@@ -157,7 +157,7 @@ getrennt. Details: `docs/FEATURE_ENTITLEMENT_ARCHITECTURE.md`, Produktstruktur: 
   Lese-Endpunkte (gilt dann auch im Nur-Lesen-Zustand nach einem Downgrade). Hintergrundjobs prüfen
   `tenant_feature.access == 'full'` selbst. Frontend nur zur Benutzerführung: `featureAccess(session, "x")`.
 - Neues Feature: Eintrag in `features.json`, Sync, Migration (Tabelle `feature`, Bestandsschutz-Backfill für bestehende
-  Mandanten, `plan_feature`), Prüfungen, Übersetzung `common.features.<code>` in allen Locales.
+  Mandanten, `plan_feature`), Prüfungen, Übersetzungen `common.features.<code>` und `common.featureDescriptions.<code>` in allen Locales (Vorrang vor den deutschen DB-Werten, `lib/feature-labels.ts`).
 - Downgrade löscht nie Daten: `downgrade: read_only` (lesen ja, ändern nein) oder `blocked` (nur für Dienste wie Domains).
 - Keine Feature-Flags für einzelne Buttons oder Einstellungen; Grundfunktionen (Datenschutz, Export, Standardrollen) nie an ein Abo binden.
 

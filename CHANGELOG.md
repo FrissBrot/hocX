@@ -8,6 +8,15 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Abo-Seite: Modulnamen und -beschreibungen in der eigenen Sprache.** Name und Beschreibung der
+  Module kamen bisher immer deutsch aus der Datenbank. Jetzt haben die Übersetzungen
+  `common.features.<code>` und `common.featureDescriptions.<code>` Vorrang (Desktop und Mobil). Die
+  Werte aus der Datenbank bleiben der Rückfall, etwa für ein neues Modul ohne Übersetzung. Ein Test
+  stellt sicher, dass jedes Modul aus `permissions/features.json` in allen Sprachen Name und
+  Beschreibung hat.
+
 ## [1.6.1] - 2026-11-26
 
 ### Behoben

@@ -220,6 +220,17 @@
     "document_designer": "Concepteur de documents",
     "todo_fines": "Amendes pour tâches"
   },
+  "featureDescriptions": {
+    "finance": "Livre de caisse, cotisations et amendes",
+    "abgabebox": "Page de dépôt publique pour les remises des participants",
+    "custom_domain": "Votre propre domaine au lieu du domaine standard hocX (configuré par hocX)",
+    "verify_domain": "Votre propre domaine pour la vérification publique d'authenticité (p. ex. verify.club.ch)",
+    "task_packages": "Créer automatiquement les tâches récurrentes de chaque cycle",
+    "custom_roles": "Créer vos propres rôles et adapter les droits des rôles standard",
+    "photo_sharing": "Liens de partage publics et albums partagés avec des clubs partenaires",
+    "document_designer": "Concevoir vos propres modèles et blocs de documents dans le Document Studio",
+    "todo_fines": "Amendes pour les tâches terminées en retard, selon des règles et des tarifs"
+  },
   "featureNotice": {
     "readOnly": "« {name} » ne fait plus partie de votre abonnement. Les données existantes restent visibles, les modifications sont bloquées.",
     "notBooked": "« {name} » n’est pas inclus dans votre abonnement. Votre administration peut étendre l’abonnement."

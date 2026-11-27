@@ -9,6 +9,7 @@ import { initials } from "@/components/protocol/collaboration-presence";
 import { bookablePurposes, domainPurposeLabel, domainsDescriptionText, domainStatus, useMainAppDomain } from "@/components/settings/tenant-domain-row";
 import { useTenantDomains } from "@/components/settings/tenant-domains-manager";
 import { useTenantGeneralForm } from "@/components/settings/tenant-general-settings";
+import { featureDescription, featureName } from "@/lib/feature-labels";
 import { FEATURE_ICONS, subscriptionCostRp, SubscriptionDiscountNote, useTenantSubscriptionData } from "@/components/settings/tenant-subscription-view";
 import { MobileTenantCharges } from "@/components/settings/tenant-charges";
 import { CATEGORY_COLORS, categoryHints, categoryLabels, StorageQuotaComposition } from "@/components/storage/storage-usage-view";
@@ -178,6 +179,7 @@ export function MobileTenantSubscription({ initialTenant }: { initialTenant: Ten
   const t = useTranslations("tenantSettings");
   const tMobile = useTranslations("mobile");
   const tStorage = useTranslations("storage");
+  const tCommon = useTranslations("common");
   const storageHints = categoryHints(tStorage);
   const storageLabels = categoryLabels(tStorage);
   const locale = useLocale() as Locale;
@@ -276,8 +278,8 @@ export function MobileTenantSubscription({ initialTenant }: { initialTenant: Ten
               }
               label={
                 <span className="mobile-row-stack">
-                  <span className="mobile-row-title">{feature.name}</span>
-                  {feature.description ? <span className="mobile-row-meta mobile-row-meta-wrap">{feature.description}</span> : null}
+                  <span className="mobile-row-title">{featureName(tCommon, feature)}</span>
+                  {featureDescription(tCommon, feature) ? <span className="mobile-row-meta mobile-row-meta-wrap">{featureDescription(tCommon, feature)}</span> : null}
                   {feature.read_only ? <span className="mobile-row-meta mobile-row-meta-wrap">{t("moduleReadOnlyHint")}</span> : null}
                   {!feature.included_in_plan && !feature.read_only && feature.standalone_price_monthly_rp !== null ? (
                     <span className="mobile-row-meta">{t("pricePerMonth", { price: formatRappen(feature.standalone_price_monthly_rp, locale) })}</span>
