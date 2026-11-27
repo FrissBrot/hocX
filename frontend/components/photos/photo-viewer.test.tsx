@@ -120,6 +120,53 @@ describe("PhotoViewer", () => {
     expect(screen.getByText("Analyse ausstehend")).toBeInTheDocument();
   });
 
+  it("groups date and place under «Wann & wo» with the same card anatomy (design 1.6.2)", () => {
+    const item = makeItem({ tags: ["Lager", "Wald"], face_analyzed_at: "2026-07-10T09:00:00Z", face_quality_score: null });
+    render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} canManage />);
+
+    expect(screen.getByRole("heading", { name: "Wann & wo" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Ort" })).not.toBeInTheDocument();
+    expect(screen.getByText("Ort · unbekannt")).toBeInTheDocument();
+    expect(screen.getByText("Kein Ort")).toBeInTheDocument();
+    expect(screen.getByText("Kein GPS in der Datei. Mit einem Ort erscheint das Foto in der Umgebungssuche.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ort setzen" })).toBeInTheDocument();
+    // Ohne Ortsnamen keine Quellenangabe der Ortsdaten
+    expect(screen.queryByText(/GeoNames/)).not.toBeInTheDocument();
+    // Status rechts neben den Titeln
+    expect(screen.getByText("2 Tags")).toBeInTheDocument();
+    expect(screen.getByText("Sichtbar und als Filter nutzbar.")).toBeInTheDocument();
+    expect(screen.getByText("Kein Gesicht")).toBeInTheDocument();
+  });
+
+  it("shows a GPS place with «Fotos in der Umgebung» and the data attribution under Details", () => {
+    const onSearchPlace = vi.fn();
+    const place = {
+      key: "geo:1", name: "Blüemlisalphütte SAC", kind: "hut", locality_name: "Kandersteg", locality_kind: "village",
+      admin1_code: "BE", country_code: "CH", near: true, source: "gps" as const, distance_m: 120,
+    };
+    const item = makeItem({ place });
+    render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} canManage onSearchPlace={onSearchPlace} />);
+
+    expect(screen.getByText("Ort · aus GPS")).toBeInTheDocument();
+    expect(screen.getByText("Aus den Kameradaten. Fotos mit GPS behalten ihren Ort.")).toBeInTheDocument();
+    // GPS-Ort lässt sich nicht von Hand ändern
+    expect(screen.queryByRole("button", { name: "Ort ändern" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Fotos in der Umgebung" }));
+    expect(onSearchPlace).toHaveBeenCalledWith("geo:1", "Blüemlisalphütte SAC", "hut");
+    expect(screen.getByText("Ortsdaten: GeoNames (CC BY 4.0), swissNAMES3D © swisstopo")).toBeInTheDocument();
+  });
+
+  it("offers «Ändern» for a place set by hand", () => {
+    const place = {
+      key: "geo:2", name: "Kandersteg", kind: "village", locality_name: null, locality_kind: null,
+      admin1_code: "BE", country_code: "CH", near: false, source: "manual" as const, distance_m: null,
+    };
+    render(<PhotoViewer items={[makeItem({ place })]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} canManage />);
+
+    expect(screen.getByText("Ort · von Hand gesetzt")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ort ändern" })).toHaveTextContent("Ändern");
+  });
+
   it("shows '0 Bytes' instead of hiding the Grösse row for a 0-byte file (audit fix, 2026-09-17)", () => {
     const item = makeItem({ file_size_bytes: 0 });
     render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);

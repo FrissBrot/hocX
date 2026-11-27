@@ -457,7 +457,6 @@
     "playLivePhoto": "Play Live Photo",
     "prevPhoto": "Previous photo",
     "refLabel": "Reference",
-    "savingSuffix": "(saving…)",
     "sharpnessFormat": "{label} · {percent}/100",
     "sharpnessFullLabel": "Sharpness (whole image)",
     "sharpnessLabel": "Sharpness",
@@ -575,7 +574,6 @@
       "error": "The album could not be changed."
     },
     "dateBox": {
-      "title": "Date taken",
       "correctedKicker": "Corrected",
       "exifKicker": "From the camera (EXIF)",
       "estimatedKicker": "Estimated",
@@ -602,10 +600,18 @@
       "confirmReset": "Remove correction?",
       "confirmHint": "The photo is re-sorted in the timeline and may be assigned to a different event. The new date is also written into the image file; the original date taken stays stored in hocX and can be restored.",
       "confirmAction": "Confirm",
-      "saved": "Date taken saved"
+      "saved": "Date taken saved",
+      "kicker": "Date taken · {source}"
     },
     "uploadJobLink": "via upload with {count, plural, one {1 file} other {# files}} ›",
-    "uploadJobLinkReconstructed": "via upload with {count, plural, one {1 file} other {# files}} (reconstructed) ›"
+    "uploadJobLinkReconstructed": "via upload with {count, plural, one {1 file} other {# files}} (reconstructed) ›",
+    "whenWhereSection": "When & where",
+    "savingStatus": "saving …",
+    "tagsCount": "{count, plural, one {1 tag} other {# tags}}",
+    "tagsHint": "Visible and usable as a filter.",
+    "keywordsStatus": "search only",
+    "faceDetectedHint": "Face detected",
+    "noFaceHint": "No face"
   },
   "dateMarker": {
     "estimated": "Estimated capture date",
@@ -758,17 +764,23 @@
     "partialError": "{count, plural, one {# part could not be saved} other {# parts could not be saved}}",
     "saveError": "The place could not be saved.",
     "searchAroundTitle": "Search photos around {place}",
-    "sectionTitle": "Place",
     "sourceManual": "set by hand",
     "sourceGps": "from GPS",
     "none": "No place",
-    "searchAround": "Show nearby",
+    "searchAround": "Photos nearby",
     "change": "Change place",
     "set": "Set place",
     "bulkAction": "Place",
     "jobAction": "Set place for all photos",
     "changesTitle": "Place changes",
     "changeSet": "Place set: {place}",
-    "changeClear": "Place removed"
+    "changeClear": "Place removed",
+    "kicker": "Place · {source}",
+    "sourceNone": "unknown",
+    "edit": "Change",
+    "gpsNote": "From the camera data. Photos with GPS keep their place.",
+    "manualNote": "No GPS in the file – assigned by hand.",
+    "noneNote": "No GPS in the file. With a place, the photo shows up in the nearby search.",
+    "noneGpsNote": "No known place matches the file's GPS data."
   }
 }

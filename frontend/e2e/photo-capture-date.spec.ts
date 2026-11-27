@@ -64,7 +64,7 @@ test("Aufnahmedatum per Mehrfachauswahl korrigieren und im Viewer wiederherstell
     await expect(page.locator(".photo-bulk-bar")).toHaveCount(0);
     await page.locator(".photo-tile", { has: select }).locator(".photo-tile-preview").click();
     const viewer = page.getByRole("dialog", { name });
-    await expect(viewer.getByText("Korrigiert", { exact: true })).toBeVisible();
+    await expect(viewer.getByText("Aufnahmedatum · Korrigiert", { exact: true })).toBeVisible();
     await expect(viewer.getByText("Das Bild hatte ursprünglich kein Aufnahmedatum.")).toBeVisible();
     await viewer.getByRole("button", { name: "Ändern" }).click();
     await viewer.getByRole("radio", { name: "Zurücksetzen" }).click();

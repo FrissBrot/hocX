@@ -11,6 +11,7 @@ import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatCaptureDateTime, formatDate } from "@/lib/utils/format";
 import type { FileBulkCaptureDateResult, StoredFileMetadata } from "@/types/api";
+import { PhotoActionIcon } from "../photo-action-icon";
 import { CaptureMoment, captureDateKind, parseWholeNumber, shiftBase, shiftPreview } from "./viewer-logic";
 
 type Mode = "set" | "shift" | "reset";
@@ -69,7 +70,10 @@ export function CaptureDateBox({
   return (
     <div className={`photo-date-box photo-date-box-${kind}`}>
       <div className="photo-date-box-head">
-        <span className="photo-date-box-kicker">{t(`${kind}Kicker`)}</span>
+        <span className="photo-date-box-kicker">
+          <PhotoActionIcon name="calendar" />
+          {t("kicker", { source: t(`${kind}Kicker`) })}
+        </span>
         {canEdit && !editing ? (
           <button type="button" className="photo-date-box-action" onClick={() => setEditing(true)}>{t("change")}</button>
         ) : null}

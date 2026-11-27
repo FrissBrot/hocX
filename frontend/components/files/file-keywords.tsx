@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { KeywordInput } from "@/components/ui/keyword-input";
@@ -20,6 +20,8 @@ export function FileKeywords({
   readOnly = false,
   className,
   titleClassName,
+  as: Wrapper = "section",
+  renderHead,
 }: {
   fileId: string;
   /** Zusätzlich gesperrt (z. B. Datei im Papierkorb). */
@@ -28,6 +30,10 @@ export function FileKeywords({
   className?: string;
   /** Klasse der Abschnittsüberschrift im jeweiligen Rahmen. */
   titleClassName?: string;
+  /** Umgebendes Element, z. B. "div", wenn der Baustein in einem gemeinsamen Abschnitt steht. */
+  as?: "section" | "div";
+  /** Eigene Kopfzeile statt Titel + «speichert …» (z. B. Foto-Ansicht mit Status rechts). */
+  renderHead?: (saving: boolean) => ReactNode;
 }) {
   const t = useTranslations("files.keywords");
   // Fehler inline statt Toast: der Baustein soll ohne Provider in jedem Rahmen laufen
@@ -78,10 +84,12 @@ export function FileKeywords({
   }
 
   return (
-    <section className={`file-keywords${className ? ` ${className}` : ""}`} data-testid="file-keywords">
-      <div className={titleClassName}>
-        {t("title")} {saving ? <span className="muted">{t("saving")}</span> : null}
-      </div>
+    <Wrapper className={`file-keywords${className ? ` ${className}` : ""}`} data-testid="file-keywords">
+      {renderHead ? renderHead(saving) : (
+        <div className={titleClassName}>
+          {t("title")} {saving ? <span className="muted">{t("saving")}</span> : null}
+        </div>
+      )}
       <KeywordInput
         value={state.keywords}
         onChange={(next) => void save(next)}
@@ -91,6 +99,6 @@ export function FileKeywords({
       />
       {error ? <StatusBanner tone="error" message={error} /> : null}
       <p className="keyword-section-hint">{t("hint")}</p>
-    </section>
+    </Wrapper>
   );
 }

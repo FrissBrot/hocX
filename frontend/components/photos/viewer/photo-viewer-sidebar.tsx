@@ -14,8 +14,9 @@ import { formatDateTime, formatFileSize } from "@/lib/utils/format";
 import type { FileAlbumRef, FileOverviewItem, PhotoAlbum, StoredFileMetadata } from "@/types/api";
 import { confirmAddToSharedAlbum } from "../album-share-release";
 import { CaptureDateBox } from "./capture-date-box";
-import { PhotoViewerPlaceSection, SearchPlaceHandler } from "./photo-viewer-place";
-import type { PhotoPlace } from "@/lib/photos/places";
+import { PhotoViewerPlaceBox, SearchPlaceHandler } from "./photo-viewer-place";
+import { PhotoActionIcon } from "../photo-action-icon";
+import { formatPlaceLabel, type PhotoPlace } from "@/lib/photos/places";
 import { describeExposure, describeSharpness, sharpnessFraction, ViewerGroup } from "./viewer-logic";
 import { RetryImage } from "@/components/ui/retry-image";
 
@@ -41,6 +42,7 @@ type Props = {
  * App-Theme (Tokens --panel/--text …), damit Felder und Auswahllisten wie überall aussehen. */
 export function PhotoViewerSidebar(props: Props) {
   const t = useTranslations("photos.viewer");
+  const tKeywords = useTranslations("files.keywords");
   const { item, metadata } = props;
   return (
     <aside className="photo-viewer-sidebar" aria-label={t("sidebarLabel")}>
@@ -55,36 +57,58 @@ export function PhotoViewerSidebar(props: Props) {
         </section>
       ) : null}
 
-      <section className="photo-viewer-section" aria-labelledby="pv-date-title">
-        <h2 className="photo-viewer-section-title" id="pv-date-title">{t("dateBox.title")}</h2>
+      {/* Aufnahmedatum und Ort: zwei Karten mit gleicher Anatomie (Herkunft · Wert · Aktion · Notiz) */}
+      <section className="photo-viewer-section" aria-labelledby="pv-when-title">
+        <h2 className="photo-viewer-section-title" id="pv-when-title">{t("whenWhereSection")}</h2>
         <CaptureDateBox key={item.id} fileId={item.id} metadataUrl={item.metadata_url} metadata={metadata} onSaved={props.onCaptureDateSaved} />
+        <PhotoViewerPlaceBox
+          key={`place-${item.id}`}
+          fileId={item.id}
+          place={props.place}
+          hasGps={Boolean(metadata?.gps)}
+          canManage={props.canManage}
+          onSearchPlace={props.onSearchPlace}
+          onChanged={() => props.onPlaceChanged?.()}
+        />
       </section>
-
-      <PhotoViewerPlaceSection
-        key={`place-${item.id}`}
-        fileId={item.id}
-        place={props.place}
-        canManage={props.canManage}
-        onSearchPlace={props.onSearchPlace}
-        onChanged={() => props.onPlaceChanged?.()}
-      />
 
       <AlbumSection item={item} albums={props.albums} canManage={props.canManage} onChange={props.onAlbumsChange} />
 
-      <section className="photo-viewer-section" aria-labelledby="pv-tags-title">
-        <h2 className="photo-viewer-section-title" id="pv-tags-title">
-          {t("tagsSection")} {props.saving ? <span className="photo-viewer-saving">{t("savingSuffix")}</span> : null}
-        </h2>
-        <TagInput value={props.tagsValue} onChange={props.onTagsChange} placeholder={t("tagPlaceholder")} alwaysShowPlaceholder readOnly={!props.canManage} />
+      {/* Tags (sichtbar, zum Filtern) und Keywords (nur für die Suche) in einem Abschnitt */}
+      <section className="photo-viewer-section photo-viewer-section-loose" aria-labelledby="pv-tags-title">
+        <div className="photo-viewer-field">
+          <div className="photo-viewer-section-head photo-viewer-section-head-status">
+            <h2 className="photo-viewer-section-title" id="pv-tags-title">{t("tagsSection")}</h2>
+            <span className="photo-viewer-section-status">{props.saving ? t("savingStatus") : t("tagsCount", { count: countTags(props.tagsValue) })}</span>
+          </div>
+          <TagInput value={props.tagsValue} onChange={props.onTagsChange} placeholder={t("tagPlaceholder")} alwaysShowPlaceholder readOnly={!props.canManage} />
+          <p className="photo-viewer-field-hint">{t("tagsHint")}</p>
+        </div>
+        {/* Keywords: eigenständiger Baustein (lädt/speichert selbst, Schreibrecht aus der API), nur für die Suche */}
+        <FileKeywords
+          fileId={item.id}
+          as="div"
+          className="photo-viewer-field"
+          renderHead={(saving) => (
+            <div className="photo-viewer-section-head photo-viewer-section-head-status">
+              <h2 className="photo-viewer-section-title photo-viewer-keywords-title">
+                {tKeywords("title")}
+                <PhotoActionIcon name="search" />
+              </h2>
+              <span className="photo-viewer-section-status">{saving ? t("savingStatus") : t("keywordsStatus")}</span>
+            </div>
+          )}
+        />
       </section>
 
-      {/* Keywords: eigenständiger Baustein (lädt/speichert selbst, Schreibrecht aus der API), nur für die Suche */}
-      <FileKeywords fileId={item.id} className="photo-viewer-section" titleClassName="photo-viewer-section-title" />
-
       <AnalysisSection item={item} />
-      <DetailsSection item={item} metadata={metadata} albums={props.albums} />
+      <DetailsSection item={item} metadata={metadata} albums={props.albums} place={props.place} />
     </aside>
   );
+}
+
+function countTags(value: string): number {
+  return value.split(",").filter((tag) => tag.trim()).length;
 }
 
 function GroupCard({ entry, currentId, onOpen }: { entry: ViewerGroup; currentId: string; onOpen: () => void }) {
@@ -213,7 +237,10 @@ function AnalysisSection({ item }: { item: FileOverviewItem }) {
   );
   return (
     <section className="photo-viewer-section" aria-labelledby="pv-analysis-title">
-      <h2 className="photo-viewer-section-title" id="pv-analysis-title">{t("analysisSection")}</h2>
+      <div className="photo-viewer-section-head photo-viewer-section-head-status">
+        <h2 className="photo-viewer-section-title" id="pv-analysis-title">{t("analysisSection")}</h2>
+        {item.face_analyzed_at !== null ? <span className="photo-viewer-section-status">{hasFace ? t("faceDetectedHint") : t("noFaceHint")}</span> : null}
+      </div>
       {hasFace ? face : null}
       <PhotoMeter
         label={hasFace ? t("sharpnessFullLabel") : t("sharpnessLabel")}
@@ -237,9 +264,12 @@ function AnalysisSection({ item }: { item: FileOverviewItem }) {
 function PhotoMeter({ label, value, fraction, tone, title }: { label: string; value: string | null; fraction: number | null; tone: "sharpness" | "exposure" | "face"; title?: string }) {
   const t = useTranslations("photos.viewer");
   return (
-    <div className="photo-meter-row" title={title}>
+    <div className={`photo-meter-row${value === null ? " photo-meter-row-pending" : ""}`} title={title}>
       <div className="photo-meter-label-row">
-        <span className="photo-meter-label">{label}</span>
+        <span className="photo-meter-label">
+          <span className={`photo-meter-swatch photo-meter-fill-${tone}`} aria-hidden="true" />
+          {label}
+        </span>
         <span className="photo-meter-value">{value ?? t("analysisPending")}</span>
       </div>
       <div className="photo-meter-bar">
@@ -249,8 +279,9 @@ function PhotoMeter({ label, value, fraction, tone, title }: { label: string; va
   );
 }
 
-function DetailsSection({ item, metadata, albums }: { item: FileOverviewItem; metadata: StoredFileMetadata | null; albums: FileAlbumRef[] }) {
+function DetailsSection({ item, metadata, albums, place }: { item: FileOverviewItem; metadata: StoredFileMetadata | null; albums: FileAlbumRef[]; place?: PhotoPlace | null }) {
   const t = useTranslations("photos.viewer");
+  const tPlaces = useTranslations("photos.places");
   const locale = useLocale();
   const dimensions = metadata?.width && metadata?.height ? t("dimensionsValue", { width: metadata.width, height: metadata.height }) : null;
   const refParts = [albums[0]?.name, item.context_label].filter(Boolean);
@@ -307,6 +338,8 @@ function DetailsSection({ item, metadata, albums }: { item: FileOverviewItem; me
           <dd>{item.origin_tag}</dd>
         </div>
       </dl>
+      {/* Quellenangabe der Ortsdaten (CC BY), sobald ein Ortsname angezeigt wird */}
+      {formatPlaceLabel(place, tPlaces, locale) ? <p className="photo-viewer-attribution">{tPlaces("attribution")}</p> : null}
     </section>
   );
 }

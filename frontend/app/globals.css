@@ -3185,22 +3185,12 @@ button.table-row-link.table-row-toggle {
   color: var(--muted);
 }
 
-.photo-viewer-sidebar .keyword-chip {
-  border-color: var(--pv-border);
-  color: var(--pv-text);
-}
-
 .photo-viewer-sidebar .keyword-input:focus-within {
   box-shadow: none;
 }
 
 .photo-viewer-sidebar .keyword-input .tag-input-text {
   width: 104px;
-}
-
-.photo-viewer-sidebar .keyword-section-hint,
-.photo-viewer-sidebar .keyword-input-empty {
-  color: var(--pv-muted);
 }
 
 /* Mehrfachbearbeitung Keywords (Fotos und Ablage) */

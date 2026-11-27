@@ -98,8 +98,8 @@ describe("Foto-Ansicht: Aufnahmedatum", () => {
     api(() => metadata({ exif_taken_at: "2023-07-14T10:30:00Z", exif_taken_offset: "+02:00", estimated_taken_on: "1999-01-01", date_source: "exif", uploaded_by_name: "Lara Meier", gps: { latitude: -33.86882, longitude: -70.66933, altitude_m: 540, direction_deg: null, accuracy_m: null, timestamp: null, source: "server" } }));
     renderViewer();
     expect(await screen.findByText("14.07.2023, 10:30 (+02:00)")).toBeInTheDocument();
-    expect(screen.getByText("Aus der Kamera (EXIF)")).toBeInTheDocument();
-    expect(screen.queryByText("Geschätzt")).toBeNull();
+    expect(screen.getByText("Aufnahmedatum · Aus der Kamera (EXIF)")).toBeInTheDocument();
+    expect(screen.queryByText("Aufnahmedatum · Geschätzt")).toBeNull();
     expect(screen.getByText(/Lara Meier/)).toBeInTheDocument();
     expect(screen.getByText("-33.86882, -70.66933 · 540 m ü. M.")).toBeInTheDocument();
   });
@@ -132,7 +132,7 @@ describe("Foto-Ansicht: Aufnahmedatum", () => {
     const patch = browserApiFetchMock.mock.calls.find(([, init]) => init?.method === "PATCH")!;
     expect(patch[0]).toBe("/api/stored-files/x/capture-correction");
     expect(JSON.parse(patch[1].body)).toEqual({ corrected_date: "2023-07-14", corrected_time: "10:30" });
-    expect(await screen.findByText("Korrigiert")).toBeInTheDocument();
+    expect(await screen.findByText("Aufnahmedatum · Korrigiert")).toBeInTheDocument();
     expect(screen.getByText("14.07.2023, 10:30")).toBeInTheDocument();
     expect(screen.getByText("Ursprünglich (EXIF): 01.01.2001, 00:05")).toBeInTheDocument();
     expect(screen.getByText("Die Bilddatei wird im Hintergrund aktualisiert.")).toBeInTheDocument();
@@ -162,7 +162,7 @@ describe("Foto-Ansicht: Aufnahmedatum", () => {
     fireEvent.change(screen.getByLabelText("Stunden"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Übernehmen" }));
     fireEvent.click(screen.getByRole("button", { name: "Bestätigen" }));
-    await waitFor(() => expect(screen.getByText("Korrigiert")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Aufnahmedatum · Korrigiert")).toBeInTheDocument());
     const post = browserApiFetchMock.mock.calls.find(([url]) => url === "/api/files/bulk-capture-date")!;
     expect(JSON.parse(post[1].body)).toEqual({ file_ids: ["x"], mode: "shift", shift_days: -1, shift_hours: 2 });
   });
@@ -189,7 +189,7 @@ describe("Foto-Ansicht: Aufnahmedatum", () => {
     await waitFor(() => expect(browserApiFetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(true));
     const patch = browserApiFetchMock.mock.calls.find(([, init]) => init?.method === "PATCH")!;
     expect(JSON.parse(patch[1].body)).toEqual({ corrected_date: null });
-    expect(await screen.findByText("Aus der Kamera (EXIF)")).toBeInTheDocument();
+    expect(await screen.findByText("Aufnahmedatum · Aus der Kamera (EXIF)")).toBeInTheDocument();
   });
 
   it("zeigt, ob die Datei das korrigierte Datum schon enthält oder das Format es nicht kann", async () => {
@@ -208,7 +208,7 @@ describe("Foto-Ansicht: Aufnahmedatum", () => {
     api(() => metadata({ can_edit_capture_date: false, estimated_taken_on: "1999-05-05", date_source: "estimated" }));
     renderViewer();
     expect(await screen.findByText("05.05.1999")).toBeInTheDocument();
-    expect(screen.getByText("Geschätzt")).toBeInTheDocument();
+    expect(screen.getByText("Aufnahmedatum · Geschätzt")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ändern" })).toBeNull();
   });
 });
