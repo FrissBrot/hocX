@@ -255,8 +255,11 @@ async def lifespan(_: FastAPI):
         runtime_metrics_task.cancel()
         for task in loop_tasks:
             task.cancel()
+        from app.api.routes.collaboration_ws import shutdown_collaboration
         from app.services.collaboration_fanout import get_collaboration_fanout
 
+        # F-12: Sockets mit 1012 schliessen und Lebenszeichen löschen, bevor das Abo endet
+        await shutdown_collaboration()
         await get_collaboration_fanout().close()
         await close_redis_pool()
     finally:

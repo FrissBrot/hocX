@@ -184,6 +184,11 @@
         "detail": "{instances, number} processus · boucle d’événements max. {maxLagMs, number} ms · pool BD {poolPeakPercent, number} % · pool de threads {threadPeakPercent, number} % · {poolTimeouts, number} dépassements de délai du pool",
         "problem": "Processus de service bloqués ou saturés"
       },
+      "collaboration": {
+        "title": "Collaboration en direct",
+        "detail": "{open, number} éditeurs ouverts · {connects, number} connexions · {publishFailed, number} événements non envoyés · {reconnects, number} reconnexions pub/sub · {rateLimited, number} limités (dernière minute)",
+        "problem": "Des événements en direct sont perdus"
+      },
       "document_verification": {
         "title": "Page publique de vérification",
         "detail": "Réponse en {latencyMs, number} ms",

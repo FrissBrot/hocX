@@ -184,6 +184,11 @@
         "detail": "{instances, number} processes · event loop max {maxLagMs, number} ms · DB pool {poolPeakPercent, number} % · thread pool {threadPeakPercent, number} % · {poolTimeouts, number} pool timeouts",
         "problem": "Service processes blocked or saturated"
       },
+      "collaboration": {
+        "title": "Live collaboration",
+        "detail": "{open, number} open editors · {connects, number} connections · {publishFailed, number} events not sent · {reconnects, number} pub/sub reconnects · {rateLimited, number} throttled (last minute)",
+        "problem": "Live events are being lost"
+      },
       "document_verification": {
         "title": "Public verification page",
         "detail": "Response in {latencyMs, number} ms",

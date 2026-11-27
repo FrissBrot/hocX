@@ -176,6 +176,11 @@ def _report_publish_error(exc: Exception) -> None:
         db.close()
 
 
+def _connection_owner_key(connection_id: str) -> str:
+    # wie collaboration_ws.connection_owner_key (dort gesetzt, hier nur gelesen)
+    return f"hocx:collab:conn:{connection_id}"
+
+
 def publish(db: Session, protocol_id: int, message: dict[str, Any]) -> None:
     """Nach dem Commit an alle offenen Editoren des Protokolls senden (best effort)."""
     import redis as redis_sync
@@ -187,11 +192,14 @@ def publish(db: Session, protocol_id: int, message: dict[str, Any]) -> None:
     revision = committed_revision(db, protocol_id)
     if revision is not None:
         payload["revision"] = revision
-    origin = origin_connection_id()
-    if origin is not None:
-        payload["origin_connection_id"] = origin
     try:
-        get_redis_sync().publish(protocol_channel(protocol_id), json.dumps(payload, default=str))
+        redis = get_redis_sync()
+        origin = origin_connection_id()
+        # Nur eine eigene Verbindung als Absender übernehmen: sonst könnte jemand mit der ID einer
+        # fremden Verbindung deren Editor dazu bringen, das Ereignis als eigenes zu überspringen.
+        if origin is not None and payload.get("user_id") and redis.get(_connection_owner_key(origin)) == payload["user_id"]:
+            payload["origin_connection_id"] = origin
+        redis.publish(protocol_channel(protocol_id), json.dumps(payload, default=str))
         runtime_metrics.count("collab_published")
     except redis_sync.RedisError as exc:
         logger.warning("Live-Ereignis für Protokoll %s nicht gesendet (Redis)", protocol_id, exc_info=True)
