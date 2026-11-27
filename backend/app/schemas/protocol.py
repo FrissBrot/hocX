@@ -316,6 +316,18 @@ class ProtocolElementUpdate(BaseModel):
     export_visible_snapshot: bool | None = None
 
 
+class ProtocolBlockChangeRead(BaseModel):
+    """Letzte Änderung eines Blocks («zuletzt geändert von X um HH:MM», Collaboration 1.7)."""
+
+    block_id: uuid.UUID
+    element_id: uuid.UUID | None = None
+    kind: str
+    changed_at: datetime
+    # None: Konto gelöscht oder Änderung ohne Person (Hintergrundjob)
+    changed_by: str | None = None
+    revision: int
+
+
 class MatrixCellChange(BaseModel):
     """Eine Matrixzelle (Spalte × Zeile) setzen; ``value`` ersetzt den ganzen Zellinhalt."""
 

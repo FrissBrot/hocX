@@ -632,6 +632,10 @@
         "title": "Conservation des incidents de sécurité",
         "description": "Supprime les incidents de la protection de connexion, avec leur chronologie et leurs notes, 365 jours après la dernière activité (quotidien)."
       },
+      "protocol_change_log_cleanup": {
+        "title": "Conservation de l’historique des procès-verbaux",
+        "description": "Supprime les entrées « modifié en dernier par » (qui, quand, quelle section) des procès-verbaux après 365 jours (quotidien)."
+      },
       "auth_security_maintenance": {
         "title": "Nettoyage de la protection des connexions",
         "description": "Toutes les heures : supprime les événements de sécurité après 90 jours, les sessions terminées et les appareils longtemps inutilisés, et répare les compteurs sans expiration."

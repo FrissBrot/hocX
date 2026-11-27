@@ -1996,6 +1996,15 @@
         "writer"
       ]
     },
+    "GET /api/protocols/{protocol_id}/block-changes": {
+      "handler": "protocol_elements.list_protocol_block_changes",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "GET /api/protocols/{protocol_id}/block-images": {
       "handler": "files.list_protocol_block_images",
       "allowed": [

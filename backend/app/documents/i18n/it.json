@@ -258,6 +258,7 @@
       "notifications": "Notifiche e-mail",
       "person": "Persona",
       "place_changes": "Modifiche del luogo",
+      "protocol_changes": "Modifiche ai verbali",
       "responsibilities": "Responsabilità",
       "security": "Accesso e abbonamenti",
       "submission_elements": "Elementi di consegna",
@@ -280,6 +281,7 @@
         "finances": "Finanze",
         "fines": "Multe",
         "members": "Membri",
+        "protocolHistory": "Cronologia dei verbali",
         "todos": "Compiti",
         "uploads": "Caricamenti"
       },
@@ -313,6 +315,7 @@
         "importItems": "Importazioni di file",
         "members": "Membri",
         "placeChanges": "Modifiche del luogo",
+        "protocolChanges": "Modifiche ai verbali",
         "todoFines": "Multe per compiti",
         "todos": "Compiti",
         "uploadItems": "Voci di caricamento",

@@ -632,6 +632,10 @@
         "title": "Conservazione degli incidenti di sicurezza",
         "description": "Elimina gli incidenti della protezione degli accessi con cronologia e note 365 giorni dopo l’ultima attività (ogni giorno)."
       },
+      "protocol_change_log_cleanup": {
+        "title": "Conservazione della cronologia dei verbali",
+        "description": "Elimina le voci «modificato l’ultima volta da» (chi, quando, quale sezione) dei verbali dopo 365 giorni (giornaliero)."
+      },
       "auth_security_maintenance": {
         "title": "Pulizia protezione accessi",
         "description": "Ogni ora: elimina gli eventi di sicurezza dopo 90 giorni, le sessioni terminate e i dispositivi inutilizzati da tempo e ripara i contatori senza scadenza."

@@ -632,6 +632,10 @@
         "title": "Security incident retention",
         "description": "Deletes sign-in protection incidents with their timeline and notes 365 days after the last activity (daily)."
       },
+      "protocol_change_log_cleanup": {
+        "title": "Protocol change history retention",
+        "description": "Deletes “last changed by” entries (who, when, which section) of protocols after 365 days (daily)."
+      },
       "auth_security_maintenance": {
         "title": "Sign-in protection cleanup",
         "description": "Hourly: deletes security events after 90 days, ended sessions and long-unused devices, and repairs counters without expiry."

@@ -2,6 +2,7 @@ import json
 import logging
 import uuid
 
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -18,6 +19,7 @@ from app.models import ElementDefinition, Event, Participant, Protocol, Protocol
 from app.schemas.protocol import (
     AttendanceStatusUpdate,
     MatrixCellsUpdate,
+    ProtocolBlockChangeRead,
     ProtocolElementBlockFromEventCreate,
     ProtocolElementBlockRead,
     ProtocolElementBlockUpdate,
@@ -252,6 +254,43 @@ def list_protocol_elements(
         raise HTTPException(status_code=404, detail="Protocol not found")
     access_service.ensure_can_read_protocol(db, user, protocol.id)
     return service.list_protocol_elements(db, protocol.id)
+
+
+@router.get("/protocols/{protocol_id}/block-changes", response_model=list[ProtocolBlockChangeRead])
+def list_protocol_block_changes(
+    protocol_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Letzte Änderung je Block aus dem Änderungsverlauf (Migration 0284): Person, Zeit, Art - ohne
+    Inhalte. Gleiche Prüfungen wie die Elemente (meetings.read, Leserecht am Protokoll; fremde
+    oder unbekannte Protokolle 404)."""
+    require_permission(user, P.MEETINGS_READ)
+    protocol = public_id_service.get_by_public_id(db, Protocol, protocol_id, tenant_id=user.current_tenant_id)
+    if protocol is None or not access_service.can_read_protocol(db, user, protocol.id):
+        raise HTTPException(status_code=404, detail="Protocol not found")
+    rows = db.execute(
+        text(
+            """
+            SELECT DISTINCT ON (l.protocol_element_block_id)
+                   b.public_id AS block_id, e.public_id AS element_id, l.kind, l.created_at, u.display_name, l.revision
+            FROM protocol_change_log l
+            JOIN protocol_element_block b ON b.id = l.protocol_element_block_id
+            JOIN protocol_element e ON e.id = b.protocol_element_id AND e.protocol_id = l.protocol_id
+            LEFT JOIN app_user u ON u.id = l.actor_user_id
+            WHERE l.protocol_id = :protocol_id AND l.tenant_id = :tenant_id
+            ORDER BY l.protocol_element_block_id, l.revision DESC, l.id DESC
+            """
+        ),
+        {"protocol_id": protocol.id, "tenant_id": protocol.tenant_id},
+    ).all()
+    return [
+        ProtocolBlockChangeRead(
+            block_id=row.block_id, element_id=row.element_id, kind=row.kind, changed_at=row.created_at,
+            changed_by=row.display_name, revision=row.revision,
+        )
+        for row in rows
+    ]
 
 
 @router.post("/protocols/{protocol_id}/elements", response_model=ProtocolElementRead, status_code=201)

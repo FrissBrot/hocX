@@ -85,6 +85,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     "password_breach_recheck": 202600070,
     # Aufbewahrung der Vorfälle des Anmeldeschutzes (1.6, Migration 0282, app/auth_security/incidents.py)
     "security_incident_retention": 202600071,
+    # Aufbewahrung des Änderungsverlaufs der Protokolle (Collaboration 1.7, Migration 0284).
+    # 202600080: 072-079 bleiben für parallel entwickelte 1.7-Jobs frei.
+    "protocol_change_log_cleanup": 202600080,
     # Kamera-Kürzel für Altfotos (Migration 0253, services/camera_serial_backfill.py)
     "camera_serial_backfill": 202600051,
     # Foto-Standorte (Migration 0260_photo_places): Ortsdaten laden, Ortsnamen nachtragen.

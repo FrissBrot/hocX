@@ -233,3 +233,26 @@ def last_actor_name(
         ),
         {"protocol_id": protocol_id, "block_id": block_id, "element_id": element_id, "kinds": list(kinds)},
     ).scalar()
+
+
+def purge_change_log(db: Session, *, retention_days: int = CHANGE_LOG_RETENTION_DAYS, batch_size: int = 5000) -> int:
+    """Einträge des Änderungsverlaufs nach ``retention_days`` löschen (Lösch-Job
+    protocol_change_log_cleanup, täglich). In Stapeln, damit keine lange Sperre entsteht."""
+    deleted = 0
+    while True:
+        count = db.execute(
+            text(
+                """
+                DELETE FROM protocol_change_log WHERE id IN (
+                    SELECT id FROM protocol_change_log
+                    WHERE created_at < now() - make_interval(days => :days)
+                    ORDER BY id LIMIT :batch
+                )
+                """
+            ),
+            {"days": int(retention_days), "batch": int(batch_size)},
+        ).rowcount
+        db.commit()
+        deleted += count or 0
+        if not count or count < batch_size:
+            return deleted

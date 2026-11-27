@@ -277,6 +277,8 @@ class Settings(BaseSettings):
     auth_event_retention_days: int = 90
     # Vorfälle des Anmeldeschutzes samt Notizen (1.6, Migration 0282): ab letzter Aktivität
     security_incident_retention_days: int = 365
+    # Änderungsverlauf der Protokolle (Collaboration 1.7, Migration 0284): wer/wann/welcher Block
+    protocol_change_log_retention_days: int = 365
     # Alarmregeln (Abschnitt 10.3)
     auth_alert_stuffing_min: int = 100
     auth_alert_stuffing_networks: int = 20
