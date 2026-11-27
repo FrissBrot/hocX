@@ -408,7 +408,10 @@ def get_protocol(protocol_id: uuid.UUID, db: Session = Depends(get_db), user: Cu
     require_permission(user, P.MEETINGS_READ)
     protocol = _get_protocol_or_404(db, protocol_id, user)
     access_service.ensure_can_read_protocol(db, user, protocol.id)
-    return _build_protocol_reads(db, [protocol], user)[0]
+    revision = collab_events.current_revision(db, protocol.id)
+    read = _build_protocol_reads(db, [protocol], user)[0]
+    read.revision = revision
+    return read
 
 
 @router.get("/protocols/{protocol_id}/pdf-coverage")

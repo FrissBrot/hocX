@@ -113,6 +113,9 @@ class ProtocolRead(PublicIdModel):
     import_source_url: str | None = None
     # Nur in der Liste (GET /api/protocols) gesetzt, siehe _build_protocol_reads.
     cycle: ProtocolListCycle | None = None
+    # Nur in GET /api/protocols/{id}: Revision des Inhalts (Collaboration 1.7, Migration 0283),
+    # gelesen vor allen Inhalten - der Editor vergleicht sie mit dem Live-Kanal.
+    revision: int | None = None
 
 
 class NextSessionAttendanceEntry(BaseModel):

@@ -151,3 +151,10 @@ def test_events_only_go_to_the_own_protocol_channel(db, published):
     element_routes.put_protocol_text(block_a.public_id, ProtocolTextUpdate(content="a"), db=db, user=anna)
     assert _events(published, protocol_b.id) == []
     assert {channel for channel, _ in published} == {protocol_channel(protocol_a.id)}
+
+
+def test_protocol_read_carries_the_revision(db, published):
+    _, protocol, _, block, (anna, _) = _setup(db)
+    assert protocol_routes.get_protocol(protocol.public_id, db=db, user=anna).revision == 0
+    element_routes.put_protocol_text(block.public_id, ProtocolTextUpdate(content="x"), db=db, user=anna)
+    assert protocol_routes.get_protocol(protocol.public_id, db=db, user=anna).revision == 1

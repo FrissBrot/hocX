@@ -640,7 +640,7 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
         Logout, Deaktivierung, Passwortwechsel (session_revoke_at), Rollenwechsel oder entzogene
         Protokollfreigabe beenden eine offene Verbindung spätestens nach einem Intervall - wie
         der REST-Pfad, der jeden Request neu prüft."""
-        nonlocal can_edit, last_revision_sent
+        nonlocal can_edit
         try:
             # Zufälliger erster Abstand: nach einem Deploy verbinden sich alle Clients fast
             # gleichzeitig neu - ohne Versatz prüften sie danach alle im selben Takt.
@@ -674,11 +674,10 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
                     pass
                 # Collaboration 1.7 (F-03): aktuelle Revision melden. Ging ein Ereignis verloren
                 # (Redis kurz weg, Schreibweg ohne Ereignis), bemerkt der Client die Lücke spätestens
-                # hier und lädt nach.
+                # hier und lädt nach. Immer senden: dient dem Client zugleich als Lebenszeichen
+                # (halboffene Verbindung erkennen, Audit R-06).
                 revision = await asyncio.to_thread(_current_revision, protocol_id, user.current_tenant_id)
-                if revision != last_revision_sent:
-                    last_revision_sent = revision
-                    await websocket.send_json({"type": "revision", "revision": revision})
+                await websocket.send_json({"type": "revision", "revision": revision})
         except asyncio.CancelledError:
             pass
         except Exception as exc:
@@ -690,7 +689,6 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
                 except RuntimeError:
                     pass
 
-    last_revision_sent: int | None = None
     revalidate_task = asyncio.create_task(revalidate_session())
 
     async def send_focus(focus: tuple[str | None, str | None, str]) -> None:
@@ -732,7 +730,6 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
         public_user_ids = await asyncio.to_thread(_public_user_id_map, outbound_user_ids, user.current_tenant_id) if outbound_user_ids else {}
         # Nach dem Abo gelesen: was danach bestätigt wird, kommt als Ereignis mit Revision.
         snapshot_revision = await asyncio.to_thread(_current_revision, protocol_id, user.current_tenant_id)
-        last_revision_sent = snapshot_revision
         public_presence = [{**entry, "user_id": str(public_user_ids[entry["user_id"]])} for entry in presence]
         public_locks = {key: _public_lock(entry, str(public_user_ids[entry["user_id"]])) for key, entry in locks.items()}
         public_focus = [
