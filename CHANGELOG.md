@@ -8,6 +8,22 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.6.2] - 2026-11-27
+
+### Behoben
+
+- **Protokollliste auf dem Handy: Status ohne Pille.** Der Status («Geplant», «Vorbereitet» …)
+  stand als nackter Text statt als farbige Pille da. Die Regeln dafür (und für den Titel-Link der
+  Desktop-Liste) lagen im Editor-CSS, das nur die Protokollseite lädt, nicht die Liste. Sie liegen
+  jetzt im CSS der Protokoll-Liste, das beide Seiten laden; Optik im Editor unverändert.
+  Die Bereichs-CSS-Prüfung (`scripts/check-css-scopes.py`) prüft jetzt jede Seite einzeln statt nur
+  das oberste Routensegment und erkennt so auch CSS aus verschachtelten Layouts, das auf einer
+  Nachbarseite gebraucht wird (neu mit Tests in `scripts/tests/test_check_css_scopes.py`).
+- **Abnahme-Skript (Test-Host), TH-25:** öffnet im Editor 1a den Pendenzenblock zuerst über
+  «Bearbeiten» und stellt den Mauszeiger vor dem Laden in die Bildmitte; am linken Rand öffnete er
+  im Schreibmodus die Seitenleiste, deren Overlay alle Klicks schluckte. Crawler und Ladezeit-Messung
+  stellen den Mauszeiger ebenso. Kein Produktfehler.
+
 ## [1.6.1] - 2026-11-26
 
 ### Behoben

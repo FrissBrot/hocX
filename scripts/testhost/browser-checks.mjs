@@ -73,6 +73,14 @@ async function login(base, prefix, who) {
 const apiFor = (base, cookies) =>
   pwRequest.newContext({ baseURL: base, ignoreHTTPSErrors: true, extraHTTPHeaders: { Origin: base }, storageState: { cookies, origins: [] } });
 
+// Der Playwright-Mauszeiger startet bei (0,0). Im Protokoll-Schreibmodus öffnet der linke Rand
+// (.sidebar-edge-trigger) die Seitenleiste, deren Overlay danach alle Klicks schluckt (Abnahme r99).
+// Darum vor dem ersten Laden in die Mitte der Ansicht stellen.
+async function parkMouse(page) {
+  const size = page.viewportSize() ?? { width: 1600, height: 1000 };
+  await page.mouse.move(Math.min(800, Math.round(size.width / 2)), Math.min(500, Math.round(size.height / 2)));
+}
+
 // --- TH-20/21: Crawler ------------------------------------------------------------------------
 // Klassen, die nur in Bereichs-CSS (frontend/app/styles) definiert sind. Trägt ein Element eine
 // solche Klasse und enthält keines der geladenen Stylesheets eine Regel dafür, fehlt auf dieser
@@ -123,6 +131,7 @@ async function crawl(browser, { label, base, cookies, starts, viewport, clicks, 
   await context.addCookies(cookies);
   if (locale) await context.addCookies([{ name: localeConfig.cookieName, value: locale, url: base }]);
   const page = await context.newPage();
+  await parkMouse(page);
   // Schreibschutz: alles ausser Lesen wird abgebrochen, auch Abmelden und Löschen.
   await page.route("**/*", (route) => {
     const method = route.request().method();
@@ -239,6 +248,7 @@ async function loadMetrics(browser, cookies, target) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, ignoreHTTPSErrors: true });
     await context.addCookies(cookies);
     const page = await context.newPage();
+    await parkMouse(page);
     const cdp = await context.newCDPSession(page);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
     await page.addInitScript(() => {
@@ -462,13 +472,22 @@ if (!main) {
           window.__keys = [];
           new PerformanceObserver((list) => list.getEntries().forEach((entry) => entry.name === "keydown" && window.__keys.push(entry.duration))).observe({ type: "event", durationThreshold: 16 });
         });
+        await parkMouse(page);
         await page.goto(`${BASE}/protocols/${created.id}`, { waitUntil: "load", timeout: 120000 });
+        // Editor 1a (1.6): Blöcke sind statisch, das Pendenzenfeld gibt es erst nach «Bearbeiten»
+        // (Abnahme r99). Den Block der eigenen Pendenz wählen, sonst den ersten Pendenzenblock.
+        await page.locator(".editor-block-card").first().waitFor({ timeout: 60000 });
+        const ownCard = page.locator(`.editor-block-card[data-block-id="${created.blockId}"]`);
+        const card = (await ownCard.count()) ? ownCard : page.locator('.editor-block-card[data-block-type="todo"]').first();
+        await card.scrollIntoViewIfNeeded();
+        const editButton = card.locator("button.editor-block-edit");
+        if (await editButton.count()) await editButton.click();
         // Die eigene Pendenz über ihren Text wählen: Vorlagen können offene Pendenzen aus früheren
         // Protokollen mitbringen, dann wäre das erste Feld eine fremde Pendenz (Abnahme r93).
-        await page.locator("textarea.todo-input").first().waitFor({ timeout: 60000 });
-        const ownIndex = await page.locator("textarea.todo-input").evaluateAll((fields) => fields.findIndex((field) => field.value === "Abnahme"));
+        await card.locator("textarea.todo-input").first().waitFor({ timeout: 60000 });
+        const ownIndex = await card.locator("textarea.todo-input").evaluateAll((fields) => fields.findIndex((field) => field.value === "Abnahme"));
         if (ownIndex < 0) throw new Error("eigene Pendenz «Abnahme» nicht im Editor gefunden");
-        const input = page.locator("textarea.todo-input").nth(ownIndex);
+        const input = card.locator("textarea.todo-input").nth(ownIndex);
         await input.scrollIntoViewIfNeeded();
         await input.click();
         await page.keyboard.press("End");
@@ -482,7 +501,9 @@ if (!main) {
         const keys = (await page.evaluate(() => window.__keys)).sort((a, b) => a - b);
         const p50 = Math.round(keys[Math.floor(keys.length / 2)] ?? 0);
         await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
-        await page.locator("body").click({ position: { x: 5, y: 5 } }).catch(() => {});
+        // Feld verlassen (speichert). Nicht mit einem Klick an den linken Rand: dort öffnet der
+        // Mauszeiger im Schreibmodus die Seitenleiste.
+        await input.evaluate((field) => field.blur()).catch(() => {});
         await page.waitForTimeout(2500);
         await context.close();
         const saved = await (await api.get(`/api/protocols/${created.id}/block-todos`)).json();

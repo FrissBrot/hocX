@@ -74,4 +74,15 @@ if HOCX_HOST_MARKER_FILE="$TEST_DIR/prod-marker" TH_OUT="$TEST_DIR/out-prod" \
   exit 1
 fi
 
+# Browserprüfungen (Abnahme r99): Mauszeiger nie am linken Rand lassen (öffnet im Schreibmodus die
+# Seitenleiste, deren Overlay alle Klicks schluckt), und TH-25 aktiviert den Pendenzenblock im
+# Editor 1a über «Bearbeiten», bevor getippt wird.
+CHECKS="$REPO_DIR/scripts/testhost/browser-checks.mjs"
+if grep -nE 'position: \{ x: [0-9], ' "$CHECKS"; then
+  echo "browser-checks.mjs klickt an den linken Rand" >&2
+  exit 1
+fi
+test "$(grep -c 'await parkMouse(page);' "$CHECKS")" -ge 3
+grep -q 'button.editor-block-edit' "$CHECKS"
+
 echo "testhost abnahme tests: ok"
