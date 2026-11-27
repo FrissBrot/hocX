@@ -106,7 +106,8 @@ export type LoginResponse = SessionInfo & {
 export type MfaFactor = {
   id: string;
   factor_type: MfaFactorType;
-  label: string;
+  /** Eigener Name; null = keiner, Anzeige über useMfaFactorName (übersetzter Typ) */
+  label: string | null;
   created_at: string;
   last_used_at: string | null;
 };

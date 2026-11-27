@@ -16,6 +16,12 @@ Installationen aktualisieren können.
   Werte aus der Datenbank bleiben der Rückfall, etwa für ein neues Modul ohne Übersetzung. Ein Test
   stellt sicher, dass jedes Modul aus `permissions/features.json` in allen Sprachen Name und
   Beschreibung hat.
+- **MFA-Faktoren ohne gespeicherte deutsche Standardbezeichnung.** Neue Authenticator-Apps und
+  Passkeys ohne eigenen Namen speichern keine Bezeichnung mehr («Authenticator App für …», «Passkey
+  für …»). Die Oberfläche zeigt dann den Typ in der eigenen Sprache (Profil, Plattform-Admin,
+  Vereinsverwaltung). Migration `0290_mfa_factor_label_optional` leert bestehende Bezeichnungen nur,
+  wenn sie exakt der alten Standardbezeichnung mit der aktuellen E-Mail entsprechen. Eigene Namen
+  bleiben.
 
 ## [1.6.1] - 2026-11-26
 

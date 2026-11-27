@@ -390,11 +390,11 @@ class MfaService:
         db.commit()
         return self.get_self_overview(db, actor, request_host)
 
-    def _default_totp_label(self, user: AppUser) -> str:
-        return f"Authenticator App für {user.email}"
-
-    def _default_passkey_label(self, user: AppUser) -> str:
-        return f"Passkey für {user.email}"
+    @staticmethod
+    def _custom_label(label: str | None) -> str | None:
+        """Eigener Name des Faktors oder None. Keine gespeicherte Standardbezeichnung mehr (0290):
+        ohne Namen zeigt die Oberfläche den übersetzten Typ."""
+        return (label or "").strip()[:200] or None
 
     def start_self_totp_enrollment(self, db: Session, actor: CurrentUser) -> TotpEnrollmentStartRead:
         user = db.get(AppUser, actor.user_id)
@@ -494,7 +494,7 @@ class MfaService:
         factor = UserMfaFactor(
             user_id=user.id,
             factor_type="totp",
-            label=(label or self._default_totp_label(user)).strip() or self._default_totp_label(user),
+            label=self._custom_label(label),
             secret_encrypted=encrypt_secret(secret),
             totp_last_counter=counter,
             last_used_at=datetime.now(UTC),
@@ -681,7 +681,7 @@ class MfaService:
     ) -> UserMfaFactor:
         factor = UserMfaFactor(
             user_id=user.id,
-            label=(label or self._default_passkey_label(user)).strip() or self._default_passkey_label(user),
+            label=self._custom_label(label),
             **passkey_factor_fields(registered, rp_id=rp_id),
         )
         db.add(factor)

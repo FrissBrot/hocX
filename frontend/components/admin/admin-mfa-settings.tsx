@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { useMfaEnrollment, formatMfaDate, mfaFactorTypeLabel } from "@/lib/hooks/use-mfa-enrollment";
+import { useMfaEnrollment, formatMfaDate, mfaFactorTypeLabel, useMfaFactorName } from "@/lib/hooks/use-mfa-enrollment";
 import { browserSupportsPasskeys } from "@/lib/webauthn";
 import type { Locale } from "@/i18n/locale-config.generated";
 import { UserMfaOverview } from "@/types/api";
@@ -44,6 +44,7 @@ type Props = {
 };
 
 export function AdminMfaSettings({ initialOverview }: Props) {
+  const factorName = useMfaFactorName();
   const t = useTranslations("admin.mfa");
   const locale = useLocale() as Locale;
   const [overview, setOverview] = useState<UserMfaOverview>(initialOverview);
@@ -140,7 +141,7 @@ export function AdminMfaSettings({ initialOverview }: Props) {
                   </div>
                   <div className="security-factor-main">
                     <div className="security-factor-row">
-                      <strong>{factor.label}</strong>
+                      <strong>{factorName(factor)}</strong>
                       <span className="pill">{mfaFactorTypeLabel(factor.factor_type)}</span>
                     </div>
                     <div className="muted">{t("setUpAt", { date: formatMfaDate(factor.created_at, locale) })}</div>
@@ -153,7 +154,7 @@ export function AdminMfaSettings({ initialOverview }: Props) {
                   className="button-secondary button-danger"
                   disabled={isLastFactor}
                   title={isLastFactor ? t("lastFactorTitle") : undefined}
-                  onClick={() => void deleteFactor(factor.id, factor.label)}
+                  onClick={() => void deleteFactor(factor.id, factorName(factor))}
                 >
                   <TrashIcon />
                   {t("remove")}

@@ -197,10 +197,10 @@ class AdminMfaService:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=_PASSKEY_INVALID) from exc
         if db.scalar(select(UserMfaFactor.id).where(UserMfaFactor.webauthn_credential_id == registered.credential_id)) is not None:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "passkey_already_registered", "message": "Diese Passkey-Anmeldung ist bereits hinterlegt"})
-        default_label = f"Passkey für {admin.email}"
         factor = UserMfaFactor(
             platform_admin_id=admin.id,
-            label=(label or default_label).strip()[:200] or default_label,
+            # ohne eigenen Namen NULL - die Oberfläche zeigt «Passkey» übersetzt (0290)
+            label=(label or "").strip()[:200] or None,
             **passkey_factor_fields(registered, rp_id=str(flow["rp_id"])),
         )
         db.add(factor)
