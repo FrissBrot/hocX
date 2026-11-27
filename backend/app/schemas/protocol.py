@@ -316,6 +316,24 @@ class ProtocolElementUpdate(BaseModel):
     export_visible_snapshot: bool | None = None
 
 
+class MatrixCellChange(BaseModel):
+    """Eine Matrixzelle (Spalte × Zeile) setzen; ``value`` ersetzt den ganzen Zellinhalt."""
+
+    column_id: str = Field(min_length=1, max_length=80)
+    row_id: str = Field(min_length=1, max_length=80)
+    value: dict[str, Any]
+    # Zellinhalt, von dem der Client ausging (None: ohne Prüfung). Weicht der Server ab und ist
+    # nicht schon gleich ``value`` -> 409 version_conflict.
+    expected: dict[str, Any] | None = None
+
+
+class MatrixCellsUpdate(BaseModel):
+    """Collaboration-Audit F-05: Zellen statt des ganzen Blocks speichern. Der Server führt sie unter
+    Zeilensperre in den aktuellen Stand ein; geprüft werden nur die Sperren genau dieser Zellen."""
+
+    cells: list[MatrixCellChange] = Field(min_length=1, max_length=50)
+
+
 class ProtocolElementBlockUpdate(BaseModel):
     block_title_snapshot: str | None = None
     description_snapshot: str | None = None

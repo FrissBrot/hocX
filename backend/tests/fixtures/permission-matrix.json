@@ -1729,6 +1729,13 @@
         "writer"
       ]
     },
+    "PATCH /api/protocol-element-blocks/{protocol_element_block_id}/matrix-cells": {
+      "handler": "protocol_elements.set_matrix_cells",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/protocol-element-blocks/{protocol_element_block_id}/rows/{row_id}/accept-tracked-change": {
       "handler": "protocol_elements.accept_tracked_row",
       "allowed": [

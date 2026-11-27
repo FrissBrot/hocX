@@ -122,6 +122,24 @@ def conflicting_lock_holder_sync(redis_client, protocol_id: int, field_key: str,
     return None
 
 
+def cell_field_key(block_field_key: str, row_id: str, column_id: str) -> str:
+    """Feldschlüssel einer Matrixzelle wie im Editor (focused-element-editor: block-<id>-cell-<zeile>-<spalte>)."""
+    return f"{block_field_key}-cell-{row_id}-{column_id}"
+
+
+def conflicting_cell_lock_holder_sync(redis_client, protocol_id: int, block_field_key: str, cell_keys: list[str], user_id: int) -> dict | None:
+    """Für das Speichern einzelner Matrixzellen (F-05): nur die Sperre des ganzen Blocks und genau
+    dieser Zellen zählt. Vorher lehnte die REST-Prüfung ab, sobald irgendeine Zelle des Blocks von
+    jemand anderem gesperrt war - zwei Personen in derselben Matrix blockierten sich gegenseitig."""
+    keys = [block_field_key, *cell_keys]
+    values = redis_client.mget([_lock_key(protocol_id, key) for key in keys])
+    for raw in values:
+        data = _parse_lock_payload(raw)
+        if data is not None and int(data.get("user_id", -1)) != user_id:
+            return data
+    return None
+
+
 class CollaborationService:
     """Ephemeral Redis-backed presence, field locks and pub/sub for live protocol editing.
     Nothing here is persisted to Postgres - state naturally resets if Redis restarts,

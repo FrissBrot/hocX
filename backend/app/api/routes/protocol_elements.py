@@ -17,6 +17,7 @@ from app.core.security import CurrentUser, get_current_user, require_permission
 from app.models import ElementDefinition, Event, Participant, Protocol, ProtocolElement, ProtocolElementBlock, TemplateElement, TemplateElementBlock
 from app.schemas.protocol import (
     AttendanceStatusUpdate,
+    MatrixCellsUpdate,
     ProtocolElementBlockFromEventCreate,
     ProtocolElementBlockRead,
     ProtocolElementBlockUpdate,
@@ -43,7 +44,9 @@ from app.services.block_config_shape import BlockConfigShapeError, check_block_c
 from app.services.autosave_service import AutosaveService, TextConflictError
 from app.services.access_service import AccessService
 from app.services import collab_events
-from app.services.collaboration_service import conflicting_lock_holder_sync
+from app.services.collaboration_service import cell_field_key, conflicting_cell_lock_holder_sync, conflicting_lock_holder_sync
+from app.services.field_conflicts import raise_on_conflict
+from app.documents.locking import lock_row as _lock_row
 from app.services.fine_tariff_service import attendance_fine_values
 from app.services.protocol_element_service import BlockConfigConflict
 from app.services.protocol_element_service import ProtocolElementService
@@ -435,6 +438,79 @@ def patch_protocol_element_block(
     if protocol_element_block is None:
         raise HTTPException(status_code=404, detail="Protocol element block not found")
     read = _block_to_read(db, protocol_element_block)
+    _broadcast_block_update(db, protocol.id, read, user)
+    return read
+
+
+def _matrix_cell_map(column: dict) -> dict:
+    """Zellen einer Spalte (neues Schema row_values, altes values) - wie matrixCellValue im Editor."""
+    cells = column.get("row_values")
+    if not isinstance(cells, dict):
+        cells = column.get("values") if isinstance(column.get("values"), dict) else {}
+    return cells
+
+
+@router.patch("/protocol-element-blocks/{protocol_element_block_id}/matrix-cells", response_model=ProtocolElementBlockRead)
+def set_matrix_cells(
+    protocol_element_block_id: uuid.UUID,
+    payload: MatrixCellsUpdate,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Collaboration-Audit F-05: einzelne Matrixzellen setzen. Der Server liest den aktuellen Stand
+    unter Zeilensperre, setzt nur diese Zellen und speichert (wie die Anwesenheit, CONC-005) - zwei
+    Personen in verschiedenen Zellen überschreiben sich nicht und erhalten keinen config_conflict.
+    Sperrprüfung nur für den Block und genau diese Zellen. Spalten anlegen/entfernen bleibt beim
+    Block-PATCH."""
+    require_permission(user, P.MEETINGS_EDIT)
+    block, protocol = _block_and_protocol_or_404(db, user, protocol_element_block_id)
+    if element_type_code(block.element_type_id) != "matrix":
+        raise HTTPException(status_code=400, detail={"code": "not_a_matrix", "message": "Block is not a matrix"})
+    block_key = f"block-{block.public_id}"
+    cell_keys = [cell_field_key(block_key, cell.row_id, cell.column_id) for cell in payload.cells]
+    try:
+        holder = conflicting_cell_lock_holder_sync(get_redis_sync(), protocol.id, block_key, cell_keys, user.user_id)
+    except RedisError:
+        # Wie _ensure_block_not_locked_by_other: Sperren sind Komfort (CONC-011), die Zeilensperre
+        # unten schützt den Inhalt.
+        logging.getLogger(__name__).warning("Zellsperren für Block %s nicht prüfbar (Redis)", block.public_id, exc_info=True)
+        holder = None
+    if holder is not None:
+        raise HTTPException(status_code=409, detail=f"Wird gerade von {holder.get('display_name', 'einer anderen Person')} bearbeitet")
+
+    block = _lock_row(db, block)
+    current = _block_to_read(db, block).configuration_snapshot_json
+    config = json.loads(json.dumps(current, default=str))
+    columns = config.get("columns") if isinstance(config.get("columns"), list) else []
+    by_id = {str(column.get("id", "")): column for column in columns if isinstance(column, dict)}
+    for cell in payload.cells:
+        column = by_id.get(cell.column_id)
+        if column is None:
+            # Spalte inzwischen entfernt: Client lädt den Block neu (erwartet, kein Fehlerprotokoll)
+            raise HTTPException(status_code=409, detail={"code": "matrix_structure_changed", "message": "Die Matrix wurde inzwischen geändert"})
+        cells = _matrix_cell_map(column)
+        before = cells.get(cell.row_id) if isinstance(cells.get(cell.row_id), dict) else {}
+        if cell.expected is not None:
+            raise_on_conflict(
+                {"cell": before}, {"cell": cell.expected}, {"cell": cell.value},
+                changed_by=collab_events.last_actor_name(db, protocol.id, block_id=block.id),
+            )
+        column["row_values"] = {**cells, cell.row_id: cell.value}
+        column.pop("values", None)
+    try:
+        check_block_config_shape(config)
+    except BlockConfigShapeError as exc:
+        raise HTTPException(status_code=400, detail={"code": "invalid_block_config", "message": str(exc)}) from exc
+    config = normalize_attendance_entries(db, config, protocol.tenant_id, stored_config=block.configuration_snapshot_json)
+    config = normalize_list_snapshot_refs(db, config, protocol.tenant_id)
+    config = list_columns.normalize_config_column_keys(db, config, tenant_id=protocol.tenant_id)
+    _note_block_change(db, protocol.id, block, "matrix_cells", user)
+    try:
+        updated = service.update_protocol_element_block(db, block.id, ProtocolElementBlockUpdate(configuration_snapshot_json=config))
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Matrix cells could not be saved") from exc
+    read = _block_to_read(db, updated)
     _broadcast_block_update(db, protocol.id, read, user)
     return read
 

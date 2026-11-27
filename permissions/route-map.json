@@ -2736,6 +2736,12 @@
         "meetings.edit"
       ]
     },
+    "PATCH /api/protocol-element-blocks/{protocol_element_block_id}/matrix-cells": {
+      "handler": "protocol_elements.set_matrix_cells",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "POST /api/protocol-element-blocks/{protocol_element_block_id}/rows/{row_id}/accept-tracked-change": {
       "handler": "protocol_elements.accept_tracked_row",
       "requires": [
