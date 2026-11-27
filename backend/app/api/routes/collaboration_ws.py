@@ -8,7 +8,6 @@ import re
 import threading
 import time
 import uuid
-from typing import get_args
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from redis.exceptions import RedisError
@@ -20,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.db import SessionLocal
 from app.core.error_log import record_system_error
+from app.core import runtime_metrics
 from app.core.redis_client import get_redis
 from app.core.permissions import P
 from app.core.security import (
@@ -35,12 +35,11 @@ from app.models import AppUser, ListDefinition, Protocol, TenantDomain
 from app.services import list_snapshot_service, public_id_service
 from app.services.access_service import AccessService
 from app.services.collaboration_fanout import Subscription, SubscriptionClosed, get_collaboration_fanout
+from app.services import collab_events
 from app.services.collaboration_service import CollaborationService
 from app.services.protocol_service import ProtocolService
 from app.services.responsible_label_service import responsible_list_definition_ids
-from app.schemas.protocol import ProtocolStatus
 
-_PROTOCOL_STATUSES = frozenset(get_args(ProtocolStatus))
 
 router = APIRouter()
 access_service = AccessService()
@@ -273,22 +272,37 @@ def _public_list_id_map(list_ids: set[int], tenant_id: int | None) -> dict[int, 
         db.close()
 
 
+def _current_revision(protocol_id: int, tenant_id: int | None) -> int:
+    """Revision des Protokolls (protocol_revision, RLS über die Hilfssession des Mandanten)."""
+    db = _tenant_session(tenant_id)
+    try:
+        return collab_events.current_revision(db, protocol_id)
+    finally:
+        db.close()
+
+
+# Client-Hinweise ohne Inhalt, die der Server noch weiterreicht (1.7): Termine sind Mandantendaten
+# ausserhalb des Protokolls - der Empfänger lädt den Termin selbst per REST (mit seinen Rechten).
+_EVENT_HINT_KEYS = {"event-created": "created", "event-updated": "updated", "event-deleted": "deleted"}
+
+
+def parse_event_hint(field_key: str, patch) -> dict | None:
+    """``event-*`` vom Client -> ``{"id": <uuid>, "action": ...}`` oder None. Nur die ID wird
+    weitergegeben, nie der mitgeschickte Inhalt (Collaboration-Audit F-13)."""
+    action = _EVENT_HINT_KEYS.get(field_key)
+    if action is None or not isinstance(patch, dict):
+        return None
+    value = patch.get("id")
+    if not isinstance(value, str) or len(value) > 36:
+        return None
+    try:
+        return {"id": str(uuid.UUID(value)), "action": action}
+    except ValueError:
+        return None
+
+
 def _can_edit(user: CurrentUser) -> bool:
     return user.can(P.MEETINGS_EDIT)
-
-
-def _field_update_requires_lock(field_key: str) -> bool:
-    """Whether broadcasting a field_update for this key requires the sender to already
-    hold its lock. True for a real per-field edit ("block-<id>" text/attendance content,
-    or a matrix cell nested under it - see holds_lock_for_broadcast) that two people could
-    otherwise clobber on each other mid-edit. False for "block-<id>-todos"/"-images": those
-    carry the whole, already REST-confirmed array for the block rather than a diff of one
-    contested value, and the only lock ever taken is on the bare "block-<id>" key, never on
-    these suffixed keys - gating them the same as a real edit meant every one of these
-    broadcasts was silently dropped (bug found 2026-09-27), same as "element-titles"/
-    "track-changes-toggle" are already deliberately left unguarded below.
-    """
-    return field_key.startswith("block-") and not field_key.endswith(("-todos", "-images"))
 
 
 def _referenced_list_ids(protocol_id: int, tenant_id: int | None) -> set[int]:
@@ -500,7 +514,7 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
         Logout, Deaktivierung, Passwortwechsel (session_revoke_at), Rollenwechsel oder entzogene
         Protokollfreigabe beenden eine offene Verbindung spätestens nach einem Intervall - wie
         der REST-Pfad, der jeden Request neu prüft."""
-        nonlocal can_edit
+        nonlocal can_edit, last_revision_sent
         try:
             # Zufälliger erster Abstand: nach einem Deploy verbinden sich alle Clients fast
             # gleichzeitig neu - ohne Versatz prüften sie danach alle im selben Takt.
@@ -523,6 +537,13 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
                 except RedisError:
                     # Präsenz ist Komfort; die Revalidierung (SEC-007) muss weiterlaufen.
                     pass
+                # Collaboration 1.7 (F-03): aktuelle Revision melden. Ging ein Ereignis verloren
+                # (Redis kurz weg, Schreibweg ohne Ereignis), bemerkt der Client die Lücke spätestens
+                # hier und lädt nach.
+                revision = await asyncio.to_thread(_current_revision, protocol_id, user.current_tenant_id)
+                if revision != last_revision_sent:
+                    last_revision_sent = revision
+                    await websocket.send_json({"type": "revision", "revision": revision})
         except asyncio.CancelledError:
             pass
         except Exception as exc:
@@ -534,6 +555,7 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
                 except RuntimeError:
                     pass
 
+    last_revision_sent: int | None = None
     revalidate_task = asyncio.create_task(revalidate_session())
 
     async def send_focus(focus: tuple[str | None, str | None, str]) -> None:
@@ -572,6 +594,9 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
         focus_entries = await collab.focus_snapshot(protocol_id)
         outbound_user_ids |= {entry["user_id"] for entry in focus_entries}
         public_user_ids = await asyncio.to_thread(_public_user_id_map, outbound_user_ids, user.current_tenant_id) if outbound_user_ids else {}
+        # Nach dem Abo gelesen: was danach bestätigt wird, kommt als Ereignis mit Revision.
+        snapshot_revision = await asyncio.to_thread(_current_revision, protocol_id, user.current_tenant_id)
+        last_revision_sent = snapshot_revision
         public_presence = [{**entry, "user_id": str(public_user_ids[entry["user_id"]])} for entry in presence]
         public_locks = {key: {**entry, "user_id": str(public_user_ids[entry["user_id"]])} for key, entry in locks.items()}
         public_focus = [
@@ -592,6 +617,7 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
             "locks": public_locks,
             "focus": public_focus,
             "self": {"user_id": str(user.user_public_id), "connection_id": connection_id, "can_edit": can_edit},
+            "revision": snapshot_revision,
         })
         await collab.publish(protocol_id, {
             "type": "presence_join",
@@ -638,37 +664,23 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
                 await collab.refresh_lock(protocol_id, field_key, user.user_id)
 
             elif msg_type == "field_update" and can_edit and field_key:
-                # Only "block-*" keys participate in the lock system at all (see
-                # focused-element-editor.tsx's lockField calls) - a few field_keys
-                # (e.g. "element-titles", "track-changes-toggle") are pure "something
-                # changed, go refetch" pings with no corresponding lock and stay
-                # unguarded, same as before. For a "block-*" key, require the sender to
-                # actually hold that lock (or, for matrix blocks, a cell lock nested
-                # under it - see holds_lock_for_broadcast) before broadcasting: this is
-                # the fix for the audit finding that field_update was broadcast
-                # unconditionally, letting a client that never acquired (or lost) the
-                # lock push a change that looked, to every other open tab, exactly like
-                # a legitimate edit from the lock holder. Rejected updates are reported
-                # only to the sender, not broadcast.
-                #
-                # "block-<id>-todos"/"block-<id>-images" are exempt from that requirement -
-                # see _field_update_requires_lock.
-                if _field_update_requires_lock(field_key) and not await collab.holds_lock_for_broadcast(
-                    protocol_id, field_key, user.user_id
-                ):
-                    await websocket.send_json({
-                        "type": "field_update_rejected",
-                        "field_key": field_key,
-                        "reason": "lock_not_held",
-                    })
-                else:
-                    await collab.publish(protocol_id, {
-                        "type": "field_update",
-                        "field_key": field_key,
-                        "patch": payload.get("patch"),
-                        "user_id": str(user.user_public_id),
-                        "display_name": user.display_name,
-                    })
+                # Collaboration 1.7: bestätigte Inhalte verteilt der Server selbst nach dem Commit
+                # (collab_events, mit Revision). Inhalte vom Client werden nicht mehr weitergereicht
+                # (F-13: vorher ungeprüft an alle). Nur Termin-Hinweise mit ID bleiben, weil Termine
+                # über die allgemeine Terminverwaltung laufen; ältere Clients senden weiter, das
+                # schadet nicht.
+                hint = parse_event_hint(field_key, payload.get("patch"))
+                if hint is None:
+                    runtime_metrics.count("collab_client_update_ignored")
+                    continue
+                await collab.publish(protocol_id, {
+                    "type": "field_update",
+                    "field_key": "event-changed",
+                    "patch": hint,
+                    "user_id": str(user.user_public_id),
+                    "display_name": user.display_name,
+                    "origin_connection_id": connection_id,
+                })
 
             elif msg_type == "focus":
                 # Lesende dürfen zeigen, wo sie sind (viewing); kanalweit nur dieses Protokoll
@@ -676,15 +688,8 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
                 if focus is not None:
                     await focus_throttle.submit(focus)
 
-            elif msg_type == "status_changed" and can_edit and payload.get("status") in _PROTOCOL_STATUSES:
-                # Nur bekannte Status weiterreichen: sonst konnte jeder Editor beliebigen Text als
-                # «Status» an alle Verbundenen senden (Toast + Neuladen bei allen).
-                await collab.publish(protocol_id, {
-                    "type": "status_changed",
-                    "status": payload.get("status"),
-                    "user_id": str(user.user_public_id),
-                    "display_name": user.display_name,
-                })
+            # «status_changed» vom Client: seit 1.7 sendet der Server den Status nach dem Speichern
+            # (P2-6); die Meldung älterer Clients wird ignoriert.
 
     except WebSocketDisconnect:
         pass

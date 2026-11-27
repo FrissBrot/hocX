@@ -5,7 +5,6 @@ Schreibrolle im eigenen Mandanten. Logik in app/services/agenda_item_service.py.
 
 from __future__ import annotations
 
-import json
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -15,7 +14,6 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
-from app.core.redis_client import publish_best_effort
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.documents.strings import normalize_language, text
@@ -43,7 +41,8 @@ from app.services import public_id_service
 from app.services.access_service import AccessService
 from app.services.agenda_item_service import AgendaItemFrozenError, AgendaItemService, Schedule
 from app.services.audit_service import AuditService
-from app.services.collaboration_service import protocol_channel
+from app.services import collab_events
+from app.services.field_conflicts import raise_on_conflict
 
 router = APIRouter()
 service = AgendaItemService()
@@ -112,19 +111,23 @@ def _affected_protocol_ids(db: Session, item: AgendaItem) -> set[int]:
     return ids
 
 
-def _broadcast(protocol_ids: set[int], user: CurrentUser) -> None:
-    """Offene Editoren der betroffenen Protokolle laden ihre Anliegen neu."""
+def _note(db: Session, protocol_ids: set[int], user: CurrentUser) -> None:
+    """Anliegen dieser Protokolle ändern sich (Revision + Verlauf, collab_events) - vor dem Commit."""
     for protocol_id in protocol_ids:
-        publish_best_effort(
-            protocol_channel(protocol_id),
-            json.dumps({
-                "type": "field_update",
-                "field_key": "agenda-items",
-                "patch": None,
-                "user_id": None,
-                "display_name": user.display_name,
-            }),
-        )
+        collab_events.note_change(db, protocol_id, "agenda_items", actor_user_id=user.user_id)
+
+
+def _broadcast(db: Session, protocol_ids: set[int], user: CurrentUser) -> None:
+    """Offene Editoren der betroffenen Protokolle laden ihre Anliegen neu (Hinweis ohne Inhalt; mit
+    Revision, collab_events)."""
+    for protocol_id in protocol_ids:
+        collab_events.publish(db, protocol_id, {
+            "type": "field_update",
+            "field_key": "agenda-items",
+            "patch": None,
+            "user_id": None,
+            "display_name": user.display_name,
+        })
 
 
 def _protocol_visibility(db: Session, user: CurrentUser):
@@ -272,7 +275,11 @@ def create_agenda_item(
         db.rollback()
         raise _write_error(exc, user) from exc
     audit.log(db, action="agenda_item.created", actor=user, entity_type="agenda_item", entity_id=item.id)
-    _broadcast(_affected_protocol_ids(db, item), user)
+    affected = _affected_protocol_ids(db, item)
+    if affected:
+        _note(db, affected, user)
+        db.commit()
+    _broadcast(db, affected, user)
     return _read_one(db, item, user)
 
 
@@ -295,7 +302,19 @@ def update_agenda_item(
         fields.discard("template_id")
     if "schedule" in fields and payload.schedule is None:
         fields.discard("schedule")
+    expected = payload.expected
+    fields.discard("expected")
+    if expected is not None:
+        # Collaboration 1.7: feldgenau statt «last write wins» (field_conflicts.py), unter Zeilensperre
+        db.execute(select(AgendaItem.id).where(AgendaItem.id == item.id).with_for_update())
+        db.refresh(item)
+        raise_on_conflict(
+            _read_one(db, item, user).model_dump(mode="json"),
+            expected,
+            payload.model_dump(exclude_unset=True, exclude={"expected"}, mode="json"),
+        )
     before = _affected_protocol_ids(db, item)
+    _note(db, before, user)
     try:
         item = service.update(
             db,
@@ -313,7 +332,7 @@ def update_agenda_item(
     # Audit 07, C12: auch Änderungen an Vorlage, Punkt, Termin und Text nachvollziehbar.
     audit.log(db, action="agenda_item.updated", actor=user, entity_type="agenda_item", entity_id=item.id,
               details={"fields": sorted(fields), "earliest_date": item.earliest_date.isoformat()})
-    _broadcast(before | _affected_protocol_ids(db, item), user)
+    _broadcast(db, before | _affected_protocol_ids(db, item), user)
     return _read_one(db, item, user)
 
 
@@ -327,6 +346,7 @@ def postpone_agenda_item(
     require_permission(user, P.MEETINGS_EDIT)
     item = _get_item_or_404(db, item_id, user, for_write=True)
     before = _affected_protocol_ids(db, item)
+    _note(db, before, user)
     try:
         item = service.postpone(db, item, _schedule(payload.schedule))
     except (SQLAlchemyError, ValueError) as exc:
@@ -334,7 +354,7 @@ def postpone_agenda_item(
         raise _write_error(exc, user) from exc
     audit.log(db, action="agenda_item.postponed", actor=user, entity_type="agenda_item", entity_id=item.id,
               details={"schedule_kind": item.schedule_kind, "earliest_date": item.earliest_date.isoformat()})
-    _broadcast(before | _affected_protocol_ids(db, item), user)
+    _broadcast(db, before | _affected_protocol_ids(db, item), user)
     return _read_one(db, item, user)
 
 
@@ -348,13 +368,14 @@ def delete_agenda_item(
     item = _get_item_or_404(db, item_id, user, for_write=True)
     before = _affected_protocol_ids(db, item)
     internal_id = item.id
+    _note(db, before, user)
     try:
         service.delete(db, item)
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         raise _write_error(exc, user) from exc
     audit.log(db, action="agenda_item.deleted", actor=user, entity_type="agenda_item", entity_id=internal_id)
-    _broadcast(before, user)
+    _broadcast(db, before, user)
 
 
 # ── Protokolleditor ──────────────────────────────────────────────────────
@@ -419,6 +440,7 @@ def create_protocol_agenda_item(
             raise HTTPException(status_code=404, detail=_msg(user, "notFound"))
     if protocol.status == "abgeschlossen":
         raise HTTPException(status_code=409, detail=_msg(user, "agendaProtocolClosed"))
+    _note(db, {protocol.id}, user)
     try:
         item = service.create_in_protocol(
             db, protocol=protocol, protocol_element=element, title=payload.title, body=payload.body, created_by=user.user_id,
@@ -427,5 +449,5 @@ def create_protocol_agenda_item(
         db.rollback()
         raise _write_error(exc, user) from exc
     audit.log(db, action="agenda_item.created", actor=user, entity_type="agenda_item", entity_id=item.id)
-    _broadcast({protocol.id}, user)
+    _broadcast(db, {protocol.id}, user)
     return _protocol_reads(db, protocol, [item])[0]

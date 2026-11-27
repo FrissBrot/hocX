@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
-from typing import Annotated, ClassVar, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -390,6 +390,9 @@ class ProtocolTodoUpdate(BaseModel):
     reference_link: str | None = None
     tags: list[str] | None = None
     closed_in_protocol_id: uuid.UUID | None = None
+    # Collaboration 1.7: Werte, von denen der Client bei den geänderten Feldern ausging (Darstellung
+    # wie ProtocolTodoRead). Abweichung desselben Felds -> 409 version_conflict (field_conflicts.py).
+    expected: dict[str, Any] | None = Field(default=None, max_length=40)
 
     _validate_reference_link = field_validator("reference_link")(_validate_reference_link)
     # Teil-Update: task und tags dürfen fehlen, aber nicht null sein. task=null scheiterte am

@@ -1,4 +1,3 @@
-import json
 import uuid
 from datetime import date
 
@@ -16,14 +15,13 @@ from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.core.db import get_db
 from app.core.rate_limit import enforce_rate_limit
-from app.core.redis_client import publish_best_effort
 from app.schemas.base import MAX_QUERY_OFFSET
 from app.schemas.protocol import AttendanceExcusePayload, NextSessionRead, ProtocolCreateFromTemplate, ProtocolCycleEventsRead, ProtocolListCycle, ProtocolRead, ProtocolTemplateChangesApply, ProtocolTemplateChangesApplyRead, ProtocolTemplateChangesRead, ProtocolTemplateSyncRead, ProtocolTodoRead, ProtocolUpdate, QuickTodoCreate, TodoListItem
 from app.schemas.deletion import DeletionPreview, DeletionRequest, DeletionResultRead
 from app.services import deletion_service, document_render_jobs, protocol_period_service, public_id_service, todo_fine_service
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
-from app.services.collaboration_service import protocol_channel
+from app.services import collab_events
 from app.services.event_service import EventService
 from app.services.protocol_service import ProtocolService
 from app.services.protocol_agenda_service import ChangesOutdated, ProtocolAgendaService
@@ -38,21 +36,45 @@ audit = AuditService()
 event_service = EventService()
 
 
-def _broadcast_template_synced(protocol_id: int, user: CurrentUser) -> None:
+def _broadcast_template_synced(db: Session, protocol_id: int, user: CurrentUser) -> None:
     """Offene Editoren dieses Protokolls laden nach einem Vorlagen-Abgleich neu (Blöcke
-    wurden ersetzt/ergänzt) - gleicher Kanal wie protocol_elements._broadcast_block_update."""
-    publish_best_effort(
-        protocol_channel(protocol_id),
-        json.dumps({
-            "type": "field_update",
-            "field_key": "template-synced",
-            "patch": None,
-            # Keine interne ID nach aussen; None statt der öffentlichen ID, weil auch die eigenen
-            # anderen Tabs neu laden sollen (das Frontend filtert eigene Updates über die ID).
-            "user_id": None,
-            "display_name": user.display_name,
-        }),
-    )
+    wurden ersetzt/ergänzt). user_id None: auch die eigenen anderen Tabs laden neu."""
+    collab_events.publish(db, protocol_id, {
+        "type": "field_update",
+        "field_key": "template-synced",
+        "patch": None,
+        "user_id": None,
+        "display_name": user.display_name,
+    })
+
+
+def _broadcast_protocol_update(db: Session, protocol: Protocol, fields: set[str], previous_status: str, user: CurrentUser) -> None:
+    """Bestätigte Änderungen am Protokoll selbst (Collaboration 1.7, P2-6): Status, Sitzungsnotizen
+    (vorher gar nicht live), Nachverfolgen, Titel/Datum. Vorher meldete der Client den Status
+    selbst (ungeprüft weitergereicht)."""
+    sender = {"user_id": str(user.user_public_id), "display_name": user.display_name}
+    if "status" in fields and protocol.status != previous_status:
+        collab_events.publish(db, protocol.id, {"type": "status_changed", "status": protocol.status, **sender})
+    if "session_notes" in fields:
+        collab_events.publish(db, protocol.id, {"type": "notes_changed", "session_notes": protocol.session_notes or "", **sender})
+    if "track_changes_enabled" in fields:
+        collab_events.publish(db, protocol.id, {
+            "type": "field_update", "field_key": "track-changes-toggle",
+            "patch": {"enabled": bool(protocol.track_changes_enabled)}, **sender,
+        })
+    if fields & {"title", "protocol_date", "event_id"}:
+        collab_events.publish(db, protocol.id, {"type": "structure_changed", "reason": "protocol_meta", **sender})
+
+
+def _note_protocol_update(db: Session, protocol_id: int, fields: set[str], user: CurrentUser) -> None:
+    kinds = {"status": "status", "session_notes": "notes", "track_changes_enabled": "track_changes"}
+    noted = False
+    for field, kind in kinds.items():
+        if field in fields:
+            collab_events.note_change(db, protocol_id, kind, actor_user_id=user.user_id)
+            noted = True
+    if not noted and fields:
+        collab_events.note_change(db, protocol_id, "protocol_updated", actor_user_id=user.user_id)
 
 
 def _get_protocol_or_404(db: Session, protocol_id: uuid.UUID, user: CurrentUser) -> Protocol:
@@ -445,6 +467,8 @@ def patch_protocol(
             status_code=409,
             detail="Die Sitzungsnotizen wurden zwischenzeitlich geändert. Der lokale Entwurf bleibt erhalten.",
         )
+    changed_fields = set(payload.model_fields_set) - {"expected_session_notes"}
+    _note_protocol_update(db, protocol_id, changed_fields, user)
     try:
         protocol = service.update_protocol(db, protocol_id, payload, actor_user_id=user.user_id, notify_todos=True)
     except ValueError as exc:
@@ -461,6 +485,7 @@ def patch_protocol(
             # Signiertes Protokoll-PDF als dauerhafter Auftrag für den job-worker (CONC-020) statt
             # als BackgroundTask im Request-Prozess (ging bei Neustart oder belegtem Compile-Platz verloren).
             document_render_jobs.enqueue_protocol_pdf(db, protocol=protocol)
+    _broadcast_protocol_update(db, protocol, changed_fields, previous_status, user)
     return protocol
 
 
@@ -494,6 +519,7 @@ def revert_protocol_status(
         # sonst stuft ein Konto ohne meetings.approve (z. B. «Aktuar» mit Vier-Augen) ein
         # freigegebenes Protokoll zurück, ändert es und verbirgt es vor Lesern ohne Entwurfsrecht.
         require_permission(user, P.MEETINGS_APPROVE)
+    _note_protocol_update(db, existing.id, {"status"}, user)
     try:
         protocol = service.update_protocol(db, existing.id, ProtocolUpdate(status=prev))
     except SQLAlchemyError as exc:
@@ -503,6 +529,7 @@ def revert_protocol_status(
         raise HTTPException(status_code=404, detail="Protocol not found")
     audit.log(db, action="protocol.status_reverted", actor=user, entity_type="protocol", entity_id=existing.id,
               details={"from": current_status, "to": prev})
+    _broadcast_protocol_update(db, protocol, {"status"}, current_status, user)
     return protocol
 
 
@@ -517,6 +544,8 @@ def sync_protocol_with_template(
     bleiben erhalten. Mit dry_run=true nur die Übersicht der Änderungen."""
     require_permission(user, P.MEETINGS_EDIT)
     existing = _get_writable_protocol_or_404(db, protocol_id, user)
+    if not dry_run:
+        collab_events.note_change(db, existing.id, "template_sync", actor_user_id=user.user_id)
     try:
         summary = service.sync_with_template(db, existing.id, dry_run=dry_run)
     except ValueError as exc:
@@ -528,7 +557,7 @@ def sync_protocol_with_template(
     if summary["applied"]:
         audit.log(db, action="protocol.template_synced", actor=user, entity_type="protocol", entity_id=existing.id,
                   details={key: value for key, value in summary.items() if key != "applied"})
-        _broadcast_template_synced(existing.id, user)
+        _broadcast_template_synced(db, existing.id, user)
     return summary
 
 
@@ -694,6 +723,7 @@ def create_quick_todo(
     # Same freeze guard as todos.py's create_todo/patch_todo/delete_todo - a frozen
     # (abgeschlossen) protocol must not gain new blocks/todos after the fact.
     service.get_protocol_or_404_not_frozen(db, existing.id)
+    collab_events.note_change(db, existing.id, "todos", actor_user_id=user.user_id)
     try:
         block, todo = service.create_quick_todo(
             db,
@@ -708,6 +738,10 @@ def create_quick_todo(
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Todo could not be created") from exc
+    # Schnell-Pendenzen wurden gar nicht live verteilt (F-08); evtl. neuer Block «Sitzungsnotizen»
+    from app.api.routes.todos import _broadcast_block_todos
+
+    _broadcast_block_todos(db, existing.id, block.id, user)
     return {
         "block_id": block.public_id,
         "todo_id": todo.public_id,

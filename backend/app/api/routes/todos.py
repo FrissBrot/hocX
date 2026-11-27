@@ -22,8 +22,9 @@ from app.schemas.protocol import (
     TodoSubmissionCreated,
     TodoSubmissionStatus,
 )
-from app.services import public_id_service
+from app.services import collab_events, public_id_service
 from app.services.access_service import AccessService
+from app.services.field_conflicts import raise_on_conflict
 from app.services.audit_service import AuditService
 from app.services.protocol_service import ProtocolService
 from app.services.protocol_todo_service import ProtocolTodoService
@@ -60,6 +61,37 @@ def _todo_block_or_404(db: Session, user: CurrentUser, block_id: uuid.UUID) -> P
     if block is None or user.current_tenant_id is None or service.repository.tenant_id_for_block(db, block.id) != user.current_tenant_id:
         raise HTTPException(status_code=404, detail="Protocol element block not found")
     return block
+
+
+def _note_todos_change(db: Session, protocol_id: int | None, block_id: int | None, user: CurrentUser) -> None:
+    """Pendenzenliste eines Protokollblocks ändert sich (Revision + Verlauf, collab_events)."""
+    if protocol_id is None or block_id is None:
+        return
+    block = db.get(ProtocolElementBlock, block_id)
+    collab_events.note_change(
+        db, protocol_id, "todos", actor_user_id=user.user_id,
+        element_id=block.protocol_element_id if block is not None else None, block_id=block_id,
+    )
+
+
+def _broadcast_block_todos(db: Session, protocol_id: int | None, block_id: int | None, user: CurrentUser) -> None:
+    """Pendenzen des Blocks nach dem Commit aus der Datenbank an alle offenen Editoren (F-08: vorher
+    schickte der Client seine eigene, evtl. unvollständige Liste und verdeckte fremde Neueinträge).
+    Abgeschlossene Protokolle zeigen die eingefrorene Momentaufnahme: dort nichts senden."""
+    if protocol_id is None or block_id is None:
+        return
+    protocol = db.get(Protocol, protocol_id)
+    block = db.get(ProtocolElementBlock, block_id)
+    if protocol is None or block is None or protocol.status == "abgeschlossen":
+        return
+    todos = service.list_todos(db, block_id)
+    collab_events.publish(db, protocol_id, {
+        "type": "field_update",
+        "field_key": f"block-{block.public_id}-todos",
+        "patch": [todo.model_dump(mode="json") for todo in todos],
+        "user_id": str(user.user_public_id),
+        "display_name": user.display_name,
+    })
 
 
 def _get_protocol_or_404(db: Session, protocol_id: int):
@@ -252,11 +284,13 @@ def create_todo(
     access_service.ensure_can_read_protocol(db, user, protocol_id, detail="Protocol element block not found")
     protocol = _get_protocol_or_404(db, protocol_id)
     track_changes_active = bool(protocol.status == "geplant" and protocol.track_changes_enabled)
+    _note_todos_change(db, protocol_id, block.id, user)
     try:
         todo = service.create_todo(db, block.id, payload, track_changes_active=track_changes_active, actor_user_id=user.user_id)
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Todo could not be created") from exc
+    _broadcast_block_todos(db, protocol_id, block.id, user)
     todos = service.list_todos(db, block.id)
     return next(item for item in todos if item.id == todo.public_id)
 
@@ -352,7 +386,7 @@ def patch_todo(
         # «Eigene Pendenzen erledigen» (Plan «Berechtigungen», Phase 3): nur den Status der
         # eigenen (zugewiesenen) Pendenz - ohne dieses Recht ist der Zugang read-only.
         require_permission(user, P.TODOS_COMPLETE_OWN)
-        if payload.model_fields_set - {"todo_status_id", "completed_at"}:
+        if payload.model_fields_set - {"todo_status_id", "completed_at", "expected"}:
             raise permission_denied()
         existing = _todo_or_404(db, user, todo_id)
         if user.user_id not in access_service._todo_assignee_user_ids(db, existing):
@@ -362,6 +396,20 @@ def patch_todo(
     # Standalone todos (protocol_id None) have no protocol at all.
     protocol = _get_protocol_or_404(db, protocol_id) if protocol_id else None
     track_changes_active = bool(protocol and protocol.status == "geplant" and protocol.track_changes_enabled)
+    expected = payload.expected
+    payload = ProtocolTodoUpdate.model_validate(payload.model_dump(exclude_unset=True, exclude={"expected"}))
+    if expected is not None:
+        # Collaboration 1.7: feldgenaue Prüfung statt «last write wins» (field_conflicts.py),
+        # unter Zeilensperre bis zum Commit
+        db.execute(select(ProtocolTodo.id).where(ProtocolTodo.id == existing.id).with_for_update())
+        current = _todo_read(db, existing.id)
+        if current is not None:
+            raise_on_conflict(
+                current.model_dump(mode="json"), expected, payload.model_dump(exclude_unset=True, mode="json"),
+                changed_by=collab_events.last_actor_name(db, protocol_id, block_id=existing.protocol_element_block_id, kinds=("todos",))
+                if protocol_id else None,
+            )
+    _note_todos_change(db, protocol_id, existing.protocol_element_block_id, user)
     fine_changes: dict = {}
     try:
         todo = service.update_todo(
@@ -390,6 +438,7 @@ def patch_todo(
     if fine_changes:
         # Fälligkeit, Verantwortliche, Tags oder Abbrechen: kann eine laufende Busse ändern
         audit.log(db, action="todo.fine_relevant_changed", actor=user, entity_type="protocol_todo", entity_id=existing.id, details=fine_changes)
+    _broadcast_block_todos(db, protocol_id, todo.protocol_element_block_id, user)
     if todo.protocol_element_block_id is None:
         # Standalone (z. B. aus einem Aufgabenpaket): nur diese eine Zeile laden statt aller
         # protokollfreien Todos.
@@ -422,6 +471,7 @@ def create_submission_from_todo(
     try:
         # Gebüsste Person selbst: Fälligkeit/Status liefen danach über die Abgabe (wie PATCH)
         todo_fine_service.ensure_may_change(db, existing, actor_user_id=user.user_id, can_manage=user.can(P.FINES_MANAGE))
+        _note_todos_change(db, protocol_id, existing.protocol_element_block_id, user)
         result = todo_submission_service.create_from_todo(db, existing, tenant_id=user.current_tenant_id)
     except todo_fine_service.TodoFineError as exc:
         raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
@@ -444,6 +494,7 @@ def create_submission_from_todo(
         db, action="submission_assignment.created", actor=user, entity_type="submission_assignment", entity_id=assignment.id,
         details={"origin": "todo", "todo_id": str(existing.public_id), "title": assignment.title},
     )
+    _broadcast_block_todos(db, protocol_id, existing.protocol_element_block_id, user)
     row = service.repository.get_row(db, existing.id)
     if row is None:
         raise HTTPException(status_code=404, detail="Todo not found")
@@ -501,6 +552,8 @@ def stop_submission_from_todo(
     try:
         # Wie create-submission: die gebüsste Person selbst ändert den Ablauf ihrer Busse nicht
         todo_fine_service.ensure_may_change(db, existing, actor_user_id=user.user_id, can_manage=user.can(P.FINES_MANAGE))
+        stop_protocol_id = access_service.repository.protocol_id_for_todo(db, todo_id=existing.id)
+        _note_todos_change(db, stop_protocol_id, existing.protocol_element_block_id, user)
         todo_submission_service.stop_collecting(db, existing, actor_user_id=user.user_id)
     except todo_fine_service.TodoFineError as exc:
         raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
@@ -515,6 +568,7 @@ def stop_submission_from_todo(
         db, action="submission_assignment.deleted", actor=user, entity_type="submission_assignment", entity_id=assignment_internal_id,
         details={"origin": "todo_stop", "todo_id": str(existing.public_id), "title": title, "deleted_files": 0, "kept_files": 0},
     )
+    _broadcast_block_todos(db, stop_protocol_id, existing.protocol_element_block_id, user)
     row = service.repository.get_row(db, existing.id)
     if row is None:
         raise HTTPException(status_code=404, detail="Todo not found")
@@ -583,6 +637,8 @@ def accept_todo_tracked_change(
     # guard consistently with patch/delete above rather than special-casing this endpoint.
     if protocol_id:
         protocol_service.get_protocol_or_404_not_frozen(db, protocol_id)
+    block_id_before = existing.protocol_element_block_id
+    _note_todos_change(db, protocol_id, block_id_before, user)
     try:
         result = service.accept_tracked_change(db, existing.id)
     except SQLAlchemyError as exc:
@@ -591,6 +647,7 @@ def accept_todo_tracked_change(
     if result is None:
         raise HTTPException(status_code=404, detail="Todo not found")
     hard_deleted, block_id = result
+    _broadcast_block_todos(db, protocol_id, block_id_before, user)
     if hard_deleted or block_id is None:
         return {"todo": None}
     todos = service.list_todos(db, block_id)
@@ -617,6 +674,8 @@ def delete_todo(
     except todo_fine_service.TodoFineError as exc:
         raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
     running_before = todo_fine_service.running_amount(db, existing)
+    block_id_before = existing.protocol_element_block_id
+    _note_todos_change(db, protocol_id, block_id_before, user)
     try:
         result = service.delete_todo(db, existing.id, track_changes_active=track_changes_active)
     except SQLAlchemyError as exc:
@@ -629,8 +688,18 @@ def delete_todo(
         db, action="todo.deleted", actor=user, entity_type="protocol_todo", entity_id=existing.id,
         details={"running_fine_before": str(running_before)} if running_before else None,
     )
+    _broadcast_block_todos(db, protocol_id, block_id_before, user)
     if hard_deleted or block_id is None:
         return {"pending_delete": False, "message": "Todo deleted", "todo": None}
     todos = service.list_todos(db, block_id)
     todo_read = next((item for item in todos if item.id == todo_id), None)
     return {"pending_delete": True, "message": "Todo pending delete", "todo": todo_read}
+
+
+def _todo_read(db: Session, todo_id: int) -> ProtocolTodoRead | None:
+    """Aktuelle Leseform einer Pendenz (für die feldgenaue Konfliktprüfung)."""
+    row = service.repository.get_row(db, todo_id)
+    if row is None:
+        return None
+    service._prime_public_ids(db, [row])
+    return service._row_to_todo_read(db, row)

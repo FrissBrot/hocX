@@ -103,7 +103,12 @@ def _write_pending_changes(session: Session) -> None:
                 """
                 INSERT INTO protocol_change_log
                     (tenant_id, protocol_id, revision, protocol_element_id, protocol_element_block_id, kind, actor_user_id)
-                SELECT p.tenant_id, p.id, :revision, :element_id, :block_id, :kind, :actor
+                SELECT p.tenant_id, p.id, :revision,
+                       (SELECT e.id FROM protocol_element e WHERE e.id = :element_id AND e.protocol_id = p.id),
+                       (SELECT b.id FROM protocol_element_block b JOIN protocol_element e ON e.id = b.protocol_element_id
+                         WHERE b.id = :block_id AND e.protocol_id = p.id),
+                       :kind,
+                       (SELECT u.id FROM app_user u WHERE u.id = :actor)
                 FROM protocol p WHERE p.id = :protocol_id
                 """
             ),
