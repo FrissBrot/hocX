@@ -132,7 +132,7 @@
         "p1": "Wir geben Personendaten nicht an Dritte weiter, ausser an die folgenden Dienstleister, soweit es für den Betrieb nötig ist, oder wenn wir gesetzlich dazu verpflichtet sind:",
         "list1": {
           "hosting": "Betrieb der Server: Hetzner Online GmbH, Rechenzentrum Helsinki (Finnland)",
-          "storage": "Dateien und Fotos liegen in einem S3-kompatiblen Objektspeicher auf unserem eigenen Server bei Hetzner in Helsinki (Finnland). Ein allfälliger späterer Umzug erfolgt nur in ein anderes EU-Land.",
+          "storage": "Dateien und Fotos liegen in einem S3-kompatiblen Objektspeicher auf unserem eigenen Server bei Hetzner in Helsinki (Finnland). Ein allfälliger späterer Umzug erfolgt nur in ein Land der EU, des EWR oder in die Schweiz.",
           "backup": "Verschlüsselte Datensicherungen: Hetzner Online GmbH (Storage Box). Die Sicherungen werden vor der Übertragung auf unserem Server verschlüsselt (BorgBackup, AES-256); Hetzner hat keinen Zugriff auf die Inhalte. Die Storage Box steht in Falkenstein (Deutschland).",
           "mail": "E-Mail-Versand: siehe Abschnitt «E-Mails».",
           "captcha": "Spam-Schutz der Abgabebox: Friendly Captcha GmbH, Deutschland.",
