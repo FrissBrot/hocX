@@ -229,8 +229,8 @@ def _apply(db: Session, tenant_id: int, kind: str, subject_id: int) -> None:
     if kind == "gallery_image":
         stored = db.scalar(select(StoredFile).where(StoredFile.id == subject_id, StoredFile.tenant_id == tenant_id))
         if stored is not None:
-            # Gleicher Pfad wie das Löschjournal: Galerie-Verweise lösen, dann FileEraser (journalisiert).
-            erasure_journal._erase(db, "stored_file", stored)
+            # Galerie-Verweise lösen, dann FileEraser (journalisiert); anderswo verwendete Dateien bleiben.
+            erasure_journal.erase_gallery_file(db, stored)
         return
     raise ValueError(f"Unbekannte Art: {kind}")
 

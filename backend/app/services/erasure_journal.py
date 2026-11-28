@@ -240,6 +240,30 @@ def _erase(db: Session, entry: ErasureEntry, target) -> None:
         _erase_stored_file(db, entry, target)
 
 
+def erase_gallery_file(db: Session, stored_file) -> None:
+    """Eine Galerie-Datei endgültig löschen (Aufbewahrungsregel «Fotos», tenant_retention_service):
+    Galerie- und Protokollbild-Verweise lösen, dann FileEraser (journalisiert). Hängt die Datei noch
+    anderswo (Einreichung, Word-Import, Pendenz, Export), bleibt sie - das ist KEIN Replay: hier gibt
+    es keinen Journal-Eintrag, der belegt, dass diese Verweise schon einmal gelöscht wurden.
+    Committet wie die übrigen Löschwege."""
+    from sqlalchemy import delete
+
+    from app.models import GalleryImage, ProtocolImage
+    from app.services.file_eraser import FileEraser, is_referenced
+    from app.services.file_service import FileService
+
+    if is_referenced(db, stored_file.id):
+        db.execute(delete(GalleryImage).where(GalleryImage.stored_file_id == stored_file.id))
+        db.execute(delete(ProtocolImage).where(ProtocolImage.stored_file_id == stored_file.id))
+        db.flush()
+        if is_referenced(db, stored_file.id):
+            raise RuntimeError("Datei wird noch verwendet")
+    eraser = FileEraser(FileService())
+    eraser.erase(db, stored_file)
+    db.commit()
+    eraser.after_commit(db)
+
+
 def _erase_stored_file(db: Session, entry: ErasureEntry, target) -> None:
     """Dateilöschung nachspielen - samt der Verweise, die im wiederhergestellten Stand wieder da sind.
 

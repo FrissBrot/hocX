@@ -244,3 +244,51 @@ def test_restore_also_replays_entries_shortly_before_the_restore_point(db):
     assert subject not in {e.subject_public_id for e in erasure_journal.entries_since(db, snapshot)}
     assert subject in {e.subject_public_id for e in erasure_journal.entries_since(db, erasure_journal.replay_since(snapshot))}
     assert erasure_journal.replay_since(snapshot) == snapshot - erasure_journal.REPLAY_OVERLAP
+
+
+def test_retention_rule_erases_a_gallery_file_through_the_public_path(db):
+    """Regression (Integration 1.7): die Aufbewahrungsregel «Fotos» rief die private Funktion
+    erasure_journal._erase mit der alten Signatur (Art als Text) auf - nach dem Umbau des Replays
+    scheiterte jeder Vorschlag mit AttributeError. Jetzt über erase_gallery_file."""
+    from app.models import GalleryImage
+    from app.services import tenant_retention_service
+
+    tenant = make_tenant(db, "Aufbewahrung Galerie")
+    stored = _stored_file(db, tenant.id, "replay/galerie.txt")
+    db.add(GalleryImage(tenant_id=tenant.id, stored_file_id=stored.id))
+    db.flush()
+    public_id = stored.public_id
+
+    tenant_retention_service._apply(db, tenant.id, "gallery_image", stored.id)
+
+    assert db.scalar(select(StoredFile.id).where(StoredFile.public_id == public_id)) is None
+    assert [entry.kind for entry in _entries(db, public_id)] == ["stored_file"]
+
+
+def test_retention_rule_keeps_a_gallery_file_that_is_used_elsewhere(db):
+    """Anders als das Replay löst die Aufbewahrungsregel nur Galerie- und Protokollbild-Verweise:
+    eine Datei, die noch an einer Pendenz hängt, bleibt (kein Journal-Eintrag belegt deren Löschung)."""
+    from app.models import GalleryImage
+
+    tenant = make_tenant(db, "Aufbewahrung verwendet")
+    protocol = make_protocol(db, tenant.id, make_template(db, tenant.id).id)
+    todo = make_protocol_todo(db, make_protocol_element_block(db, make_protocol_element(db, protocol.id).id, {}).id)
+    stored = _stored_file(db, tenant.id, "replay/verwendet.txt")
+    db.add_all([GalleryImage(tenant_id=tenant.id, stored_file_id=stored.id), ProtocolTodoFile(protocol_todo_id=todo.id, stored_file_id=stored.id)])
+    db.flush()
+
+    with pytest.raises(RuntimeError, match="noch verwendet"):
+        erasure_journal.erase_gallery_file(db, stored)
+    assert db.scalar(select(StoredFile.id).where(StoredFile.id == stored.id)) is not None
+
+
+def test_no_caller_reaches_into_private_journal_functions():
+    """Die Funktionen mit Unterstrich gehören dem Replay und ändern ihre Signatur mit ihm - andere
+    Module nutzen nur die öffentlichen (record, apply, erase_gallery_file, …)."""
+    import re
+    from pathlib import Path
+
+    app_dir = Path(__file__).resolve().parents[1] / "app"
+    offenders = [f"{path.relative_to(app_dir)}:{number}" for path in app_dir.rglob("*.py") if path.name != "erasure_journal.py"
+                 for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1) if re.search(r"erasure_journal\._[a-z]", line)]
+    assert offenders == []
