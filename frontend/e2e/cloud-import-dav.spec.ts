@@ -32,7 +32,7 @@ async function chooseSource(page: Page, tile: RegExp) {
   // Dev-Server kompiliert beim ersten Aufruf nach und lädt dabei teils die Seite neu: erst danach klicken
   await page.waitForLoadState("networkidle");
   await page.getByRole("radio", { name: tile }).click();
-  await page.getByRole("button", { name: "Weiter", exact: true }).click();
+  await page.getByRole("button", { name: /^Weiter mit / }).click();
   await page.waitForLoadState("networkidle");
 }
 
@@ -54,22 +54,22 @@ test("WebDAV: App-Passwort, gesperrte Adresse, Nextcloud-Ordner per Tastatur imp
   await shoot(page, "01-webdav-form");
 
   // Interne Adresse: abgelehnt, bevor eine Verbindung aufgebaut wird
-  await page.getByRole("combobox", { name: "Anbieter" }).selectOption("generic");
+  await page.getByRole("radio", { name: /Andere Adresse/ }).check();
   await page.getByRole("textbox", { name: "WebDAV-Adresse" }).fill("https://169.254.169.254/latest/");
   await page.getByLabel("Benutzername").fill("anna");
-  await page.getByLabel("App-Passwort").fill("app-passwort-e2e");
+  await page.getByLabel(/^App-Passwort/).fill("app-passwort-e2e");
   await page.getByRole("button", { name: "Verbinden" }).click();
   await expect(page.getByText(/Diese Adresse ist nicht erlaubt/)).toBeVisible();
 
   // Nextcloud-Vorlage mit falschem Passwort, dann richtig (per Tastatur absenden)
-  await page.getByRole("combobox", { name: "Anbieter" }).selectOption("nextcloud");
+  await page.getByRole("radio", { name: /^Nextcloud/ }).check();
   await page.getByLabel("Serveradresse").fill("cloud.verein.example");
-  await page.getByLabel("App-Passwort").fill("wrong-passwort");
+  await page.getByLabel(/^App-Passwort/).fill("wrong-passwort");
   await page.getByRole("button", { name: "Verbinden" }).click();
   await expect(page.getByText("Benutzername oder App-Passwort stimmen nicht.")).toBeVisible();
   await shoot(page, "02-webdav-error");
-  await page.getByLabel("App-Passwort").fill("app-passwort-e2e");
-  await page.getByLabel("App-Passwort").press("Enter");
+  await page.getByLabel(/^App-Passwort/).fill("app-passwort-e2e");
+  await page.getByLabel(/^App-Passwort/).press("Enter");
   await expect(page.getByText("Verbunden als anna @ cloud.verein.example", { exact: true })).toBeVisible({ timeout: 30_000 });
   // Passwort nie im Seiteninhalt
   expect(await page.content()).not.toContain("app-passwort-e2e");

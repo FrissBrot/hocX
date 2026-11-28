@@ -10,6 +10,8 @@ import { browserApiFetch } from "@/lib/api/client";
 import {
   apiErrorCode,
   cloudSelectionMode,
+  connectionScopeMissing,
+  type CloudSelection,
   startCloudLogin,
   type CloudNode,
   type CloudProvider,
@@ -17,10 +19,11 @@ import {
   type ImportJob,
   usesCredentials,
 } from "@/lib/files/file-import";
-import { formatFileSize, formatInteger } from "@/lib/utils/format";
+import { formatFileSize, formatInteger, formatTime } from "@/lib/utils/format";
 
 import { ImportCloudTree } from "./import-cloud-tree";
 import { GoogleDriveSelect, GooglePhotosSelect } from "./import-google-select";
+import { ImportHocxMark, ImportIcon, ImportSourceMark } from "./import-source-mark";
 import { ImportWebdavForm } from "./import-webdav-form";
 
 const POLL_MS = 3000;
@@ -31,18 +34,25 @@ type Props = {
   job: ImportJob;
   provider: CloudProvider | null;
   returnError: string | null;
+  selected: CloudSelection;
+  onSelectedChange: (next: CloudSelection) => void;
   onJob: (job: ImportJob) => void;
   onCancelled: () => void | Promise<void>;
 };
 
-/** Anmelden, Ordner wählen und Auflisten für API-Quellen (Plan P1, Wizard-Schritte 3-5). */
-export function ImportCloudStep({ job, provider, returnError, onJob, onCancelled }: Props) {
+const PROMISES = [
+  { key: "readOnly", icon: "eye" },
+  { key: "selectionOnly", icon: "check" },
+  { key: "removed", icon: "trash" },
+] as const;
+
+/** Verbinden, Ordner/Dateien wählen und Auflisten für API-Quellen (Unterschritte 2-4 der Quelle). */
+export function ImportCloudStep({ job, provider, returnError, selected, onSelectedChange, onJob, onCancelled }: Props) {
   const t = useTranslations("fileImport");
   const locale = useLocale();
   const showToast = useToast();
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
-  const [selected, setSelected] = useState<Map<string, CloudNode>>(new Map());
   const source = job.source as CloudProviderKey;
   const connection = job.connection ?? null;
   const connected = connection?.status === "active";
@@ -50,7 +60,7 @@ export function ImportCloudStep({ job, provider, returnError, onJob, onCancelled
   // Google Drive/Fotos haben keinen Ordnerbaum, sondern eine Auswahl beim Anbieter
   const selectionMode = cloudSelectionMode(provider);
   // Granulare Zustimmung (Google): der Zugriff auf Dateien/Fotos wurde beim Anbieter abgewählt
-  const scopeMissing = connected && connection?.tier === null && (connection?.tiers.length ?? 0) > 0;
+  const scopeMissing = connectionScopeMissing(connection);
   const credentials = usesCredentials(provider);
   // WebDAV: «Anderes Konto» zeigt das Formular erneut (statt einer OAuth-Anmeldung)
   const [otherAccount, setOtherAccount] = useState(false);
@@ -93,7 +103,7 @@ export function ImportCloudStep({ job, provider, returnError, onJob, onCancelled
     if (!ok) return;
     try {
       onJob(await browserApiFetch<ImportJob>(`/api/cloud-import/jobs/${job.id}/disconnect`, { method: "POST" }));
-      setSelected(new Map());
+      onSelectedChange(new Map());
     } catch (error) {
       showToast(errorText(error), "error");
     }
@@ -115,130 +125,182 @@ export function ImportCloudStep({ job, provider, returnError, onJob, onCancelled
     }
   }
 
-  async function cancel() {
-    const ok = await confirm({ tone: "danger", message: t("cancel.draftConfirm"), confirmLabel: t("cancel.label") });
-    if (!ok) return;
+  /** Entwurf verwerfen. Ohne Verbindung und ohne Dateien («Andere Quelle») ohne Rückfrage. */
+  async function cancel(options: { quiet?: boolean } = {}) {
+    if (!options.quiet) {
+      const ok = await confirm({ tone: "danger", message: t("cancel.draftConfirm"), confirmLabel: t("cancel.label") });
+      if (!ok) return;
+    }
     try {
       await browserApiFetch(`/api/cloud-import/jobs/${job.id}/cancel`, { method: "POST" });
+      onSelectedChange(new Map());
       await onCancelled();
     } catch (error) {
       showToast(errorText(error), "error");
     }
   }
 
-  function toggle(node: CloudNode, checked: boolean) {
-    setSelected((current) => {
-      const next = new Map(current);
-      if (checked) next.set(node.ref, node);
-      else next.delete(node.ref);
-      return next;
-    });
+  function toggle(node: CloudNode, checked: boolean, trail: string[]) {
+    const next = new Map(selected);
+    if (checked) next.set(node.ref, { node, trail });
+    else next.delete(node.ref);
+    onSelectedChange(next);
   }
 
   const providerName = t(`source.provider.${source}`);
   const errorCode = returnError ?? job.error;
+  const errorBanner = errorCode ? (
+    <StatusBanner tone="warning" message={t.has(`cloud.errors.${errorCode}`) ? t(`cloud.errors.${errorCode}`) : t("errors.generic")} />
+  ) : null;
 
   if (listing) {
+    const stats = [
+      { key: "files", value: formatInteger(job.total_items, locale) },
+      { key: "size", value: formatFileSize(job.total_bytes, locale) },
+      { key: "folders", value: formatInteger(job.listing?.folders ?? 0, locale) },
+    ] as const;
+    const throttledUntil = job.not_before && new Date(job.not_before).getTime() > Date.now() ? job.not_before : null;
     return (
-      <section className="section-card file-import-card" aria-live="polite">
-        <h2 className="section-title">{t("cloud.listingTitle")}</h2>
-        <p className="muted">{t("cloud.listingHint")}</p>
-        <progress className="gallery-upload-progress" aria-label={t("cloud.listingTitle")} />
-        <p className="file-import-listing-summary">
-          {t("cloud.listingProgress", {
-            count: job.total_items,
-            size: formatFileSize(job.total_bytes, locale),
-            folders: formatInteger(job.listing?.folders ?? 0, locale),
-          })}
-        </p>
-        {job.not_before ? <StatusBanner tone="neutral" message={t("cloud.throttled")} /> : null}
-        <div className="modal-actions">
+      <section className="section-card file-import-card" aria-live="polite" aria-labelledby="file-import-listing-title">
+        <div className="file-import-status-head">
+          <span className="file-import-status-icon" aria-hidden="true"><span className="file-import-spinner" /></span>
+          <div>
+            <h2 className="section-title file-import-card-title" id="file-import-listing-title">{t("cloud.listingTitle")}</h2>
+            <p className="muted">{t("cloud.listingHint")}</p>
+          </div>
+        </div>
+        <ul className="file-import-tiles file-import-tiles-3">
+          {stats.map((stat) => (
+            <li key={stat.key} className="file-import-tile-stat file-import-tile-stat-lg">
+              <span className="file-import-tile-stat-label">{t(`cloud.listingStats.${stat.key}`)}</span>
+              <strong>{stat.value}</strong>
+            </li>
+          ))}
+        </ul>
+        {job.not_before ? (
+          <div className="file-import-callout file-import-callout-warning">
+            <ImportIcon name="clock" />
+            <p>{throttledUntil ? t("cloud.throttledUntil", { time: formatTime(throttledUntil, locale) }) : t("cloud.throttled")}</p>
+          </div>
+        ) : null}
+        <div className="file-import-card-foot">
           <button type="button" className="button-ghost" onClick={() => void cancel()}>{t("cancel.label")}</button>
         </div>
       </section>
     );
   }
 
-  return (
-    <section className="section-card file-import-card">
-      <h2 className="section-title">{t("cloud.title", { provider: providerName })}</h2>
-      {errorCode ? (
-        <StatusBanner tone="warning" message={t.has(`cloud.errors.${errorCode}`) ? t(`cloud.errors.${errorCode}`) : t("errors.generic")} />
-      ) : null}
-      {errorCode === "admin_consent_required" || provider?.info.admin_consent_url ? (
-        <AdminConsentHelp provider={provider} open={errorCode === "admin_consent_required"} />
-      ) : null}
-      {credentials && (!connected || otherAccount) ? (
-        <>
-          <p className="muted">{t(`cloud.connectHint.${source}`)}</p>
-          <ImportWebdavForm
-            jobId={job.id}
-            onJob={(next) => {
-              setOtherAccount(false);
-              setSelected(new Map());
-              onJob(next);
-            }}
-            onCancel={otherAccount ? () => setOtherAccount(false) : () => void cancel()}
-            cancelLabel={otherAccount ? t("cloud.webdav.back") : undefined}
-          />
-        </>
-      ) : !connected ? (
-        <>
-          <p className="muted">{t(`cloud.connectHint.${source}`)}</p>
-          <p className="field-help">{t("cloud.privacy")}</p>
-          <div className="modal-actions">
-            <button type="button" className="button-ghost" disabled={busy} onClick={() => void cancel()}>{t("cancel.label")}</button>
-            <button type="button" className="button-primary" disabled={busy || !provider} onClick={() => void login({ tier: provider?.default_tier })}>
-              {t("cloud.connect", { provider: providerName })}
-            </button>
+  // Verbinden: noch kein (gültiges) Konto oder WebDAV «Anderes Konto»
+  if (!connected || (credentials && otherAccount)) {
+    return (
+      <section className="file-import-card file-import-connect" aria-labelledby="file-import-connect-title">
+        <div className="file-import-connect-hero">
+          <div className="file-import-connect-marks" aria-hidden="true">
+            <ImportSourceMark source={source} size="lg" />
+            <span className="file-import-connect-dots"><span /><span /><span /></span>
+            <ImportHocxMark />
           </div>
-        </>
-      ) : (
-        <>
-          <div className="file-import-cloud-account">
-            <span>{t("cloud.connectedAs", { account: connection?.account_label ?? providerName })}</span>
-            <button type="button" className="button-secondary button-ghost" disabled={busy} onClick={() => (credentials ? setOtherAccount(true) : void login({ tier: connection?.tier, selectAccount: true }))}>
-              {t("cloud.otherAccount")}
-            </button>
-            <button type="button" className="button-secondary button-ghost" disabled={busy} onClick={() => void disconnect()}>
-              {t("cloud.disconnect")}
-            </button>
-          </div>
-          {scopeMissing ? (
-            <>
-              <StatusBanner tone="warning" message={t("cloud.errors.missing_scope")} />
-              <div className="modal-actions">
-                <button type="button" className="button-ghost" disabled={busy} onClick={() => void cancel()}>{t("cancel.label")}</button>
-                <button type="button" className="button-primary" disabled={busy} onClick={() => void login({ tier: provider?.default_tier })}>
-                  {t("cloud.reconnect")}
-                </button>
-              </div>
-            </>
-          ) : selectionMode === "google_picker" ? (
-            <GoogleDriveSelect job={job} busy={busy} onCancel={() => void cancel()} errorText={errorText} />
-          ) : selectionMode === "photos_picker" ? (
-            <GooglePhotosSelect job={job} onJob={onJob} onCancel={() => void cancel()} errorText={errorText} />
+          <h2 className="section-title file-import-connect-title" id="file-import-connect-title">{t("cloud.title", { provider: providerName })}</h2>
+          <p className="muted">{t(`cloud.connectHint.${source}`)}</p>
+        </div>
+        <div className="file-import-connect-body">
+          {errorBanner}
+          {credentials ? (
+            <ImportWebdavForm
+              jobId={job.id}
+              onJob={(next) => {
+                setOtherAccount(false);
+                onSelectedChange(new Map());
+                onJob(next);
+              }}
+              onCancel={otherAccount ? () => setOtherAccount(false) : () => void cancel({ quiet: true })}
+              cancelLabel={otherAccount ? t("cloud.webdav.back") : t("cloud.otherSource")}
+            />
           ) : (
             <>
-              <p className="muted">{t("cloud.chooseHint")}</p>
-              {/* Neu laden, sobald sich Konto oder freigegebene Stufen ändern (zweite Zustimmung):
-                  sonst blieben die zuvor geladenen, noch gesperrten Wurzeln stehen */}
-              <ImportCloudTree
-                key={`${connection?.account_label ?? ""}|${connection?.tier ?? ""}|${(connection?.tiers ?? []).join(",")}`}
-                jobId={job.id}
-                selected={selected}
-                onToggle={toggle}
-                onRequestTier={(tier) => void login({ tier })}
-              />
-              <p className="file-import-listing-summary">{t("cloud.selected", { count: selected.size })}</p>
-              <div className="modal-actions">
-                <button type="button" className="button-ghost" disabled={busy} onClick={() => void cancel()}>{t("cancel.label")}</button>
-                <button type="button" className="button-primary" disabled={busy || selected.size === 0} onClick={() => void analyse()}>
-                  {t("cloud.analyse")}
+              <ul className="file-import-promises">
+                {PROMISES.map((entry) => (
+                  <li key={entry.key}>
+                    <span className="file-import-promise-icon" aria-hidden="true"><ImportIcon name={entry.icon} /></span>
+                    <strong>{t(`cloud.promises.${entry.key}.title`)}</strong>
+                    <span className="field-help">{t(`cloud.promises.${entry.key}.text`)}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="file-import-connect-actions">
+                <button type="button" className="button-ghost" disabled={busy} onClick={() => void cancel({ quiet: true })}>{t("cloud.otherSource")}</button>
+                <button type="button" className="button-primary" disabled={busy || !provider} onClick={() => void login({ tier: provider?.default_tier })}>
+                  {t("cloud.connect", { provider: providerName })}
+                  <ImportIcon name="external" />
                 </button>
               </div>
             </>
           )}
+          {errorCode === "admin_consent_required" || provider?.info.admin_consent_url ? (
+            <AdminConsentHelp provider={provider} open={errorCode === "admin_consent_required"} />
+          ) : null}
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="file-import-card file-import-pick" aria-labelledby="file-import-pick-title">
+      <div className="file-import-account">
+        <ImportSourceMark source={source} size="sm" />
+        <span className="file-import-account-text">
+          <span className="file-import-account-dot" aria-hidden="true" />
+          {t("cloud.connectedAs", { account: connection?.account_label ?? providerName })}
+        </span>
+        <button type="button" className="button-secondary button-ghost" disabled={busy} onClick={() => (credentials ? setOtherAccount(true) : void login({ tier: connection?.tier, selectAccount: true }))}>
+          {t("cloud.otherAccount")}
+        </button>
+        <button type="button" className="button-secondary button-ghost file-import-account-disconnect" disabled={busy} onClick={() => void disconnect()}>
+          {t("cloud.disconnect")}
+        </button>
+      </div>
+      {errorBanner ? <div className="file-import-pick-body">{errorBanner}</div> : null}
+      {scopeMissing ? (
+        <>
+          <div className="file-import-pick-body">
+            <h2 className="section-title file-import-card-title" id="file-import-pick-title">{t("cloud.scopeTitle")}</h2>
+            <StatusBanner tone="warning" message={t("cloud.errors.missing_scope")} />
+          </div>
+          <div className="file-import-card-foot file-import-pick-foot">
+            <button type="button" className="button-ghost" disabled={busy} onClick={() => void cancel()}>{t("cancel.label")}</button>
+            <button type="button" className="button-primary" disabled={busy} onClick={() => void login({ tier: provider?.default_tier })}>
+              {t("cloud.reconnect")}
+            </button>
+          </div>
+        </>
+      ) : selectionMode === "google_picker" ? (
+        <GoogleDriveSelect job={job} busy={busy} onCancel={() => void cancel()} errorText={errorText} />
+      ) : selectionMode === "photos_picker" ? (
+        <GooglePhotosSelect job={job} onJob={onJob} onCancel={() => void cancel()} errorText={errorText} />
+      ) : (
+        <>
+          <div className="file-import-pick-body">
+            <h2 className="section-title file-import-card-title" id="file-import-pick-title">{t("cloud.treeTitle")}</h2>
+            <p className="muted">{t("cloud.chooseHint")}</p>
+            {/* Neu laden, sobald sich Konto oder freigegebene Stufen ändern (zweite Zustimmung):
+                sonst blieben die zuvor geladenen, noch gesperrten Wurzeln stehen */}
+            <ImportCloudTree
+              key={`${connection?.account_label ?? ""}|${connection?.tier ?? ""}|${(connection?.tiers ?? []).join(",")}`}
+              jobId={job.id}
+              selected={selected}
+              onToggle={toggle}
+              onRequestTier={(tier) => void login({ tier })}
+            />
+          </div>
+          <div className="file-import-card-foot file-import-pick-foot">
+            <button type="button" className="button-ghost" disabled={busy} onClick={() => void cancel()}>{t("cancel.label")}</button>
+            <div className="file-import-card-foot-main">
+              <span className="muted">{t("cloud.selected", { count: selected.size })}</span>
+              <button type="button" className="button-primary" disabled={busy || selected.size === 0} onClick={() => void analyse()}>
+                {t("cloud.analyse")}
+              </button>
+            </div>
+          </div>
         </>
       )}
     </section>

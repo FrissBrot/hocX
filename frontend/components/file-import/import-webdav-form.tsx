@@ -3,11 +3,14 @@
 import { FormEvent, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { Select } from "@/components/ui/select";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { browserApiFetch } from "@/lib/api/client";
 import { docsUrl } from "@/lib/docs";
 import { apiErrorCode, webdavConnectBody, type ImportJob, type WebdavPreset } from "@/lib/files/file-import";
+
+import { ImportIcon } from "./import-source-mark";
+
+const PRESETS: WebdavPreset[] = ["kdrive", "nextcloud", "generic"];
 
 type Props = {
   jobId: string;
@@ -65,31 +68,35 @@ export function ImportWebdavForm({ jobId, onJob, reenter = false, onCancel, canc
     <form className="file-import-webdav" onSubmit={(event) => void submit(event)} aria-busy={busy}>
       {reenter ? <p className="muted">{t("cloud.webdav.reenterHint")}</p> : null}
       {error ? <StatusBanner tone="warning" message={error} /> : null}
+      <fieldset className="file-import-presets" disabled={busy}>
+        <legend className="field-label">{t("cloud.webdav.preset")}</legend>
+        {PRESETS.map((value) => (
+          <label key={value} className={preset === value ? "file-import-preset file-import-preset-selected" : "file-import-preset"}>
+            <input type="radio" name="file-import-webdav-preset" value={value} checked={preset === value} onChange={() => setPreset(value)} />
+            <span className="file-import-preset-text">
+              <span className="file-import-preset-title">{t(`cloud.webdav.presetShort.${value}`)}</span>
+              <span className="file-import-preset-sub">{t(`cloud.webdav.presetSub.${value}`)}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
       <div className="grid file-import-webdav-fields">
-        <label className="field-stack">
-          <span className="field-label">{t("cloud.webdav.preset")}</span>
-          <Select value={preset} onChange={(event) => setPreset(event.target.value as WebdavPreset)} disabled={busy}>
-            <option value="kdrive">{t("cloud.webdav.presetKdrive")}</option>
-            <option value="nextcloud">{t("cloud.webdav.presetNextcloud")}</option>
-            <option value="generic">{t("cloud.webdav.presetGeneric")}</option>
-          </Select>
-        </label>
         {preset === "kdrive" ? (
-          <label className="field-stack">
+          <label className="field-stack file-import-field-wide">
             <span className="field-label">{t("cloud.webdav.kdriveId")}</span>
             <input value={kdriveId} onChange={(event) => setKdriveId(event.target.value)} inputMode="numeric" autoComplete="off" disabled={busy} />
             <span className="field-help">{t("cloud.webdav.kdriveIdHelp")}</span>
           </label>
         ) : null}
         {preset === "nextcloud" ? (
-          <label className="field-stack">
+          <label className="field-stack file-import-field-wide">
             <span className="field-label">{t("cloud.webdav.server")}</span>
             <input value={server} onChange={(event) => setServer(event.target.value)} autoComplete="url" spellCheck={false} required disabled={busy} />
             <span className="field-help">{t("cloud.webdav.serverHelp")}</span>
           </label>
         ) : null}
         {preset === "generic" ? (
-          <label className="field-stack">
+          <label className="field-stack file-import-field-wide">
             <span className="field-label">{t("cloud.webdav.url")}</span>
             <input type="url" value={url} onChange={(event) => setUrl(event.target.value)} autoComplete="url" spellCheck={false} required disabled={busy} />
             <span className="field-help">{t("cloud.webdav.urlHelp")}</span>
@@ -98,7 +105,7 @@ export function ImportWebdavForm({ jobId, onJob, reenter = false, onCancel, canc
         <label className="field-stack">
           <span className="field-label">{t("cloud.webdav.username")}</span>
           <input value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" spellCheck={false} required disabled={busy} />
-          {preset === "kdrive" ? <span className="field-help">{t("cloud.webdav.usernameHelp")}</span> : null}
+          <span className="field-help">{t(preset === "kdrive" ? "cloud.webdav.usernameHelp" : "cloud.webdav.usernameHelpOther")}</span>
         </label>
         <label className="field-stack">
           <span className="field-label">{t("cloud.webdav.password")}</span>
@@ -106,13 +113,20 @@ export function ImportWebdavForm({ jobId, onJob, reenter = false, onCancel, canc
           <span className="field-help">{t("cloud.webdav.passwordHelp")}</span>
         </label>
       </div>
-      {help ? (
-        <p className="field-help">
-          <a href={help} target="_blank" rel="noopener noreferrer">{t("cloud.webdav.help")}</a>
+      <div className="file-import-callout file-import-callout-warning">
+        <ImportIcon name="key" />
+        <p>
+          {t("cloud.webdav.appPasswordHint")}
+          {help ? (
+            <>
+              {" "}
+              <a href={help} target="_blank" rel="noopener noreferrer">{t("cloud.webdav.help")}</a>
+            </>
+          ) : null}
         </p>
-      ) : null}
-      <div className="modal-actions">
-        {onCancel ? <button type="button" className="button-ghost" disabled={busy} onClick={onCancel}>{cancelLabel ?? t("cancel.label")}</button> : null}
+      </div>
+      <div className="file-import-card-foot">
+        {onCancel ? <button type="button" className="button-ghost" disabled={busy} onClick={onCancel}>{cancelLabel ?? t("cancel.label")}</button> : <span />}
         <button type="submit" className="button-primary" disabled={busy || !complete}>
           {busy ? t("cloud.webdav.connecting") : t("cloud.webdav.connect")}
         </button>

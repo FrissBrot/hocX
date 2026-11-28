@@ -39,7 +39,7 @@ async function choose(page: Page, provider: RegExp) {
   await page.goto("/files/import");
   await expect(page.getByRole("heading", { name: "Dateien importieren" })).toBeVisible();
   await page.getByRole("radio", { name: provider }).click();
-  await page.getByRole("button", { name: "Weiter", exact: true }).click();
+  await page.getByRole("button", { name: /^Weiter mit Google/ }).click();
 }
 
 test("Google Drive: anmelden, im Picker wählen, Google-Formate importieren", async ({ page, request }) => {

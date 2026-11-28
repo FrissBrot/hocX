@@ -72,6 +72,16 @@ describe("ImportRulesStep", () => {
     await waitFor(() => expect(onJob).toHaveBeenCalledWith(expect.objectContaining({ status: "queued" })));
   });
 
+  it("fasst die Vorschau in Worten zusammen (Balken ist nur Dekoration) und zeigt den Speicher", async () => {
+    mockApi(preview({ quota: { limit_bytes: 10_000, used_bytes: 4000, planned_bytes: 2000, fits: true } }));
+    render(<ImportRulesStep job={job} readOnly={false} onJob={() => {}} onCancelled={() => {}} />);
+    expect(await screen.findByText("1 übersprungen", {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByText("Dateien werden importiert")).toBeTruthy();
+    expect(screen.getByText(/1 Bild, 1 Dokument/)).toBeTruthy();
+    expect(screen.getByText("Speicher des Vereins")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Grundeinstellungen" })).toBeTruthy();
+  });
+
   it("blocks the start while a rule is invalid and shows the reason at the rule", async () => {
     mockApi(preview({ errors: [{ rule_id: "r", field: "name_regex", code: "regex_unsupported" }], saved: false }));
     render(<ImportRulesStep job={{ ...job, rules: [{ id: "r", enabled: true, match: { kind: "all", case_sensitive: false, name_regex: "(a)\\1" }, action: { type: "skip" } }] }} readOnly={false} onJob={() => {}} onCancelled={() => {}} />);
@@ -102,7 +112,7 @@ describe("ImportRulesStep album option", () => {
       return Promise.resolve([]);
     });
     render(<ImportRulesStep job={job} readOnly={false} onJob={() => {}} onCancelled={() => {}} />);
-    const toggle = screen.getByRole("checkbox", { name: "Bilder per Regel in Alben einordnen" }) as HTMLInputElement;
+    const toggle = screen.getByRole("switch", { name: "Bilder per Regel in Alben einordnen" }) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Regel hinzufügen" }));
     expect(screen.queryByRole("option", { name: "In Album einordnen" })).toBeNull();

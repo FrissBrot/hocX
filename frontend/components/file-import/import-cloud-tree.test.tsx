@@ -47,8 +47,12 @@ describe("ImportCloudTree", () => {
     await screen.findByText("b.jpg");
     expect(browserApiFetchMock).toHaveBeenCalledWith("/api/cloud-import/jobs/j1/browse", { method: "POST", body: JSON.stringify({ ref: "me", cursor: "next-page" }) });
 
+    // Unterordner melden die Namen der übergeordneten Ordner mit (Pfad in der Seitenleiste)
+    fireEvent.click(screen.getByRole("checkbox", { name: "Fotos" }));
+    expect(onToggle).toHaveBeenLastCalledWith(expect.objectContaining({ ref: "item:d:1" }), true, ["OneDrive"]);
+    selected.delete("item:d:1");
     fireEvent.click(screen.getAllByRole("checkbox")[0]);
-    expect(onToggle).toHaveBeenCalledWith(expect.objectContaining({ ref: "me" }), true);
+    expect(onToggle).toHaveBeenLastCalledWith(expect.objectContaining({ ref: "me" }), true, []);
     view.rerender(<ImportCloudTree jobId="j1" selected={new Map(selected)} onToggle={onToggle} onRequestTier={onRequestTier} />);
     await waitFor(() => expect(screen.getAllByRole("checkbox").slice(1).every((item) => (item as HTMLInputElement).disabled)).toBe(true));
 

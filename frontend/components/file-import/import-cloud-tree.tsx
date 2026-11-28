@@ -7,6 +7,8 @@ import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorCode, type CloudNode } from "@/lib/files/file-import";
 import { formatFileSize } from "@/lib/utils/format";
 
+import { ImportIcon } from "./import-source-mark";
+
 // Eigener Ordnerbaum (Entscheid E-4, kein Anbieter-Picker): live beim Anbieter gelesen, Ebene für
 // Ebene nachgeladen. Ein gewählter Ordner umfasst alles darunter - Kinder erscheinen dann als
 // mitgewählt (gesperrt). Bedienung: Tab über Aufklappknöpfe und Checkboxen, Leertaste/Enter.
@@ -15,8 +17,9 @@ type Branch = { nodes: CloudNode[]; cursor: string | null; loading: boolean; err
 
 type Props = {
   jobId: string;
-  selected: Map<string, CloudNode>;
-  onToggle: (node: CloudNode, checked: boolean) => void;
+  selected: ReadonlyMap<string, unknown>;
+  /** trail: Anzeigenamen der übergeordneten Ordner (für die Auswahl in der Seitenleiste). */
+  onToggle: (node: CloudNode, checked: boolean, trail: string[]) => void;
   onRequestTier: (tier: string) => void;
 };
 
@@ -64,25 +67,30 @@ export function ImportCloudTree({ jobId, selected, onToggle, onRequestTier }: Pr
     });
   }
 
-  function renderBranch(key: string, inherited: boolean, depth: number) {
+  function renderBranch(key: string, inherited: boolean, depth: number, trail: string[]) {
     const branch = branches[key];
     if (!branch) return null;
     return (
       <ul className={depth === 0 ? "file-import-tree" : "file-import-tree-children"}>
-        {branch.nodes.map((node) => (
-          <TreeRow
-            key={node.ref}
-            node={node}
-            open={open.has(node.ref)}
-            inherited={inherited}
-            checked={inherited || selected.has(node.ref)}
-            onToggleOpen={() => toggleOpen(node)}
-            onToggle={(checked) => onToggle(node, checked)}
-            onRequestTier={onRequestTier}
-          >
-            {open.has(node.ref) ? renderBranch(node.ref, inherited || selected.has(node.ref), depth + 1) : null}
-          </TreeRow>
-        ))}
+        {branch.nodes.map((node) => {
+          const name = nodeName(t, node);
+          return (
+            <TreeRow
+              key={node.ref}
+              node={node}
+              name={name}
+              root={depth === 0}
+              open={open.has(node.ref)}
+              inherited={inherited}
+              checked={inherited || selected.has(node.ref)}
+              onToggleOpen={() => toggleOpen(node)}
+              onToggle={(checked) => onToggle(node, checked, trail)}
+              onRequestTier={onRequestTier}
+            >
+              {open.has(node.ref) ? renderBranch(node.ref, inherited || selected.has(node.ref), depth + 1, [...trail, name]) : null}
+            </TreeRow>
+          );
+        })}
         {branch.loading ? (
           <li className="file-import-tree-status">
             <progress className="gallery-upload-progress" aria-label={t("cloud.loading")} />
@@ -110,11 +118,20 @@ export function ImportCloudTree({ jobId, selected, onToggle, onRequestTier }: Pr
     );
   }
 
-  return <div className="file-import-tree-shell" aria-label={t("cloud.treeLabel")} role="group">{renderBranch("", false, 0)}</div>;
+  return <div className="file-import-tree-shell" aria-label={t("cloud.treeLabel")} role="group">{renderBranch("", false, 0, [])}</div>;
+}
+
+type TFunc = ((key: string) => string) & { has: (key: string) => boolean };
+
+/** Anzeigename eines Knotens (Wurzeln wie «Mein OneDrive» übersetzt). */
+export function nodeName(t: TFunc, node: CloudNode): string {
+  return node.label_key && t.has(`cloud.roots.${node.label_key}`) ? t(`cloud.roots.${node.label_key}`) : node.name;
 }
 
 type RowProps = {
   node: CloudNode;
+  name: string;
+  root: boolean;
   open: boolean;
   inherited: boolean;
   checked: boolean;
@@ -124,42 +141,56 @@ type RowProps = {
   children: React.ReactNode;
 };
 
-function TreeRow({ node, open, inherited, checked, onToggleOpen, onToggle, onRequestTier, children }: RowProps) {
+function TreeRow({ node, name, root, open, inherited, checked, onToggleOpen, onToggle, onRequestTier, children }: RowProps) {
   const t = useTranslations("fileImport");
   const locale = useLocale();
   const folder = node.kind === "folder";
   const locked = !node.available;
-  const name = node.label_key && t.has(`cloud.roots.${node.label_key}`) ? t(`cloud.roots.${node.label_key}`) : node.name;
+  const note = locked && node.requires_tier ? t("cloud.lockedNote") : inherited ? t("cloud.inheritedNote") : null;
+  const meta = folder
+    ? node.child_count != null ? t("cloud.childCount", { count: node.child_count }) : null
+    : `${formatFileSize(node.size ?? 0, locale)}${node.file_kind === "other" ? ` · ${t("cloud.notImported")}` : ""}`;
   return (
     <li className="file-import-tree-item">
-      <div className="file-import-tree-row">
+      <div className={checked && !inherited ? "file-import-tree-row file-import-tree-row-selected" : "file-import-tree-row"}>
         {folder && !locked ? (
           <button
             type="button"
-            className="button-icon-soft button-icon-soft-sm"
+            className="button-icon-soft button-icon-soft-sm file-import-tree-toggle"
             aria-expanded={open}
             aria-label={t(open ? "cloud.collapse" : "cloud.expand", { name })}
             onClick={onToggleOpen}
           >
-            <span aria-hidden="true">{open ? "−" /* i18n-ok: Symbol */ : "+" /* i18n-ok: Symbol */}</span>
+            <ImportIcon name="chevron" className={open ? "file-import-chevron file-import-chevron-open" : "file-import-chevron"} />
           </button>
         ) : (
           <span className="file-import-tree-spacer" aria-hidden="true" />
         )}
         {node.selectable ? (
-          <label className="checkbox-row file-import-tree-label">
-            <input type="checkbox" checked={checked} disabled={inherited} onChange={(event) => onToggle(event.target.checked)} />
-            <span className="file-import-tree-name">{name}</span>
-          </label>
-        ) : (
-          <span className="file-import-tree-name file-import-tree-group">{name}</span>
-        )}
-        <span className="file-import-tree-meta muted">
-          {folder ? (node.child_count != null ? t("cloud.childCount", { count: node.child_count }) : null) : formatFileSize(node.size ?? 0, locale)}
-          {!folder && node.file_kind === "other" ? ` · ${t("cloud.notImported")}` : null}
+          <input
+            type="checkbox"
+            className="file-import-tree-check"
+            id={`file-import-node-${node.ref}`}
+            checked={checked}
+            disabled={inherited}
+            onChange={(event) => onToggle(event.target.checked)}
+          />
+        ) : null}
+        <span className={`file-import-tree-icon file-import-tree-icon-${root ? "root" : folder ? "folder" : "file"}`} aria-hidden="true">
+          <ImportIcon name={root ? "cloud" : folder ? "folder" : "file"} />
         </span>
+        <span className="file-import-tree-text">
+          {node.selectable ? (
+            <label className="file-import-tree-name" htmlFor={`file-import-node-${node.ref}`}>{name}</label>
+          ) : (
+            <span className="file-import-tree-name file-import-tree-group">{name}</span>
+          )}
+          {note ? <span className="file-import-tree-note">{note}</span> : null}
+        </span>
+        {meta ? <span className="file-import-tree-meta">{meta}</span> : null}
         {locked && node.requires_tier ? (
           <button type="button" className="button-secondary button-ghost" onClick={() => onRequestTier(node.requires_tier!)}>
+            <ImportIcon name="lock" />
             {t("cloud.grantMore")}
           </button>
         ) : null}

@@ -8,6 +8,21 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Dateien importieren: neuer Aufbau des Assistenten.** Eine Schritt-Leiste zeigt, wo der Import
+  steht (bei Cloud-Quellen mit den Unterschritten Dienst wählen, Verbinden, Ordner wählen,
+  Auflisten). Die Quellen sind gruppiert in «Direkt aus der Cloud» und «Von diesem Gerät». Rechts
+  steht neu «Dein Import» mit Konto, Auswahl (Einträge lassen sich dort entfernen), Umfang im
+  Verhältnis zur Grenze pro Import und der Zusage, was hocX mit dem Cloud-Konto macht; darunter
+  die bisherigen Importe. Auf schmalen Bildschirmen steht diese Spalte unter dem Schritt.
+  Verbinden, Ordnerbaum, Auflisten, Laufansicht (Fortschritt, Kennzahlen, Ablauf je Datei,
+  Hinweis bei Drosselung mit Uhrzeit, Karte «Neu anmelden») und Bericht sind neu gestaltet.
+- **Dateien importieren: Grundeinstellungen im Schritt «Regeln & Vorschau».** Dateitypen,
+  GPS-Daten, Ordnernamen als Tags und Alben per Regel werden nicht mehr bei der Quellenwahl
+  festgelegt, sondern zusammen mit den Regeln; die Vorschau rechnet bei jeder Änderung neu. Die
+  WebDAV-Vorlagen (kDrive, Nextcloud, andere Adresse) sind Auswahlkarten statt einer Auswahlliste.
+
 ## [1.6.1] - 2026-11-26
 
 ### Behoben

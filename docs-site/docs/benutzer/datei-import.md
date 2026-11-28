@@ -9,6 +9,23 @@ zum Beispiel den Vereinsordner aus OneDrive, Google Drive oder Dropbox. Zu finde
     sich unter *Rollen* auch eigenen Rollen geben. Für Bilder braucht es zusätzlich «Dateien & Fotos
     verwalten». Es läuft immer nur ein Import pro Verein gleichzeitig.
 
+## Aufbau des Assistenten
+
+- **Schritt-Leiste** oben: *Quelle*, *Regeln & Vorschau*, *Import*, *Bericht*. Bei Cloud-Quellen
+  zeigt sie zusätzlich die Unterschritte *Dienst wählen › Verbinden › Ordner bzw. Dateien wählen ›
+  Auflisten*.
+- **Quelle wählen:** Die Kacheln sind gruppiert in **Direkt aus der Cloud** und **Von diesem
+  Gerät** (ZIP-Archiv, Ordner hochladen). Der Knopf darunter nennt den nächsten Schritt, z. B.
+  **Weiter mit Dropbox** oder **ZIP-Archive hochladen**.
+- **Dein Import** (rechts, auf schmalen Bildschirmen unter dem Schritt): die gewählte Quelle, das
+  verbundene Konto, die Auswahl (im Ordnerbaum gewählte Einträge lassen sich hier wieder
+  entfernen) und der **Umfang** im Verhältnis zur Grenze von 50 000 Dateien bzw. 100 GB. Bei
+  Cloud-Quellen steht darunter, was hocX mit dem Konto macht.
+- **Bisherige Importe** stehen bei der Quellenwahl und beim Bericht in derselben Spalte; ein Klick
+  öffnet den Bericht eines früheren Imports.
+- **Grundeinstellungen** (Dateitypen, GPS-Daten, Ordnernamen als Tags, Alben per Regel) stehen im
+  Schritt *Regeln & Vorschau* und lassen sich bis zum Start ändern; die Vorschau rechnet sofort neu.
+
 ## Quellen
 
 | Quelle | Wann | Hinweise |
@@ -24,8 +41,8 @@ zum Beispiel den Vereinsordner aus OneDrive, Google Drive oder Dropbox. Zu finde
 
 ### Direkt aus Microsoft OneDrive und SharePoint
 
-1. Kachel **Microsoft OneDrive / SharePoint** wählen, Dateitypen und Optionen festlegen, **Weiter**.
-2. **Bei Microsoft anmelden** - die Anmeldung läuft direkt bei Microsoft (privates Konto oder Konto
+1. Kachel **Microsoft OneDrive / SharePoint** wählen, **Weiter mit OneDrive / SharePoint**.
+2. **Bei Microsoft OneDrive / SharePoint anmelden** - die Anmeldung läuft direkt bei Microsoft (privates Konto oder Konto
    von Arbeit/Schule). hocX bittet zuerst nur um **Lesezugriff auf die eigenen Dateien**.
 3. Im Ordnerbaum die gewünschten Ordner oder Dateien ankreuzen (Pfeiltasten nicht nötig: Tab zu
    «aufklappen» bzw. zur Checkbox, Enter/Leertaste). Ein gewählter Ordner umfasst alle Unterordner.
@@ -38,7 +55,8 @@ zum Beispiel den Vereinsordner aus OneDrive, Google Drive oder Dropbox. Zu finde
    offen bleiben.
 
 **«Freigabe durch die IT nötig»:** Viele Firmen- und Schulkonten erlauben neue Apps erst, wenn ein
-Administrator der Organisation zustimmt. Der Assistent zeigt dann eine Anleitung: Domain der
+Administrator der Organisation zustimmt. Unter **Firmen- oder Schulkonto? Hilfe zur Freigabe durch
+die IT** (beim Verbinden) steht die Anleitung: Domain der
 Organisation (z. B. `verein.onmicrosoft.com`) eingeben, den **Freigabe-Link** kopieren und der IT
 schicken. Nach der Freigabe erneut anmelden. Private Konten sind nicht betroffen.
 
@@ -53,7 +71,7 @@ ihn sofort. Die App-Berechtigung selbst entfernst du bei Microsoft: privat unter
 
 ### Direkt aus Google Drive
 
-1. Kachel **Google Drive** wählen, Dateitypen und Optionen festlegen, **Weiter**.
+1. Kachel **Google Drive** wählen, **Weiter mit Google Drive**.
 2. **Bei Google Drive anmelden** - die Anmeldung läuft direkt bei Google. Lässt Google dich einzelne
    Berechtigungen ankreuzen, das Häkchen für die Dateien setzen; sonst meldet der Assistent «Zugriff
    nicht erlaubt» und bietet **Neu anmelden** an.
@@ -72,7 +90,7 @@ ihn sofort. Die App-Berechtigung selbst entfernst du bei Microsoft: privat unter
 
 ### Direkt aus Google Fotos
 
-1. Kachel **Google Fotos** wählen, **Weiter**, **Bei Google Fotos anmelden**.
+1. Kachel **Google Fotos** wählen, **Weiter mit Google Fotos**, **Bei Google Fotos anmelden**.
 2. **In Google Fotos auswählen** öffnet Google Fotos in einem neuen Fenster (bzw. Tab). Dort die
    Fotos auswählen und **Fertig** tippen; das Fenster schliesst sich. Öffnet sich kein Fenster
    (Popup-Blocker), den Link **Google Fotos öffnen** benutzen.
@@ -93,14 +111,14 @@ Grenzen: höchstens 50 000 Dateien und 100 GB pro Import; Dokumente bis 20 MB, B
 
 ### Direkt aus Dropbox
 
-1. Kachel **Dropbox** wählen, Optionen festlegen, **Weiter**.
+1. Kachel **Dropbox** wählen, **Weiter mit Dropbox**.
 2. **Bei Dropbox anmelden** - die Anmeldung läuft direkt bei Dropbox. hocX bittet nur um
    **Lesezugriff** (Dateien und Ordnerangaben); Dropbox zeigt die Berechtigungen vor der Zustimmung.
 3. Im Ordnerbaum unter **Dropbox** die Ordner oder Dateien ankreuzen. Grosse Ordner werden
    seitenweise geladen (**Weitere laden**). Paper-Dokumente lassen sich nicht als Datei laden und
    erscheinen nicht.
 4. **Dateien auflisten**, danach Regeln, Vorschau und Start wie oben. Bremst Dropbox (zu viele
-   Anfragen), wartet hocX und macht automatisch weiter.
+   Anfragen), wartet hocX und macht automatisch weiter; der Assistent zeigt, ab wann.
 
 **Datenschutz:** Der Zugang wird verschlüsselt gespeichert und nach dem Import bei Dropbox
 widerrufen und gelöscht (**Verbindung trennen** sofort). Unter
@@ -111,14 +129,14 @@ widerrufen und gelöscht (**Verbindung trennen** sofort). Unter
 WebDAV ist ein offenes Verfahren, mit dem viele Schweizer und europäische Speicher Dateien
 bereitstellen. hocX meldet sich dort mit **Benutzername und App-Passwort** an.
 
-1. Kachel **WebDAV (kDrive, Nextcloud …)** wählen, Optionen festlegen, **Weiter**.
+1. Kachel **WebDAV (kDrive, Nextcloud …)** wählen, **Weiter mit WebDAV**.
 2. **Anbieter** wählen:
    - **Infomaniak kDrive:** nur Benutzername (die E-Mail-Adresse des Infomaniak-Kontos) und
      App-Passwort. Wer mehrere kDrives hat, gibt zusätzlich die **kDrive-ID** an (die Zahl in der
      Adresse, wenn kDrive im Browser offen ist).
    - **Nextcloud:** zusätzlich die **Serveradresse** des Vereins, z. B. `cloud.verein.ch` (ohne
      `https://`). Den Pfad ergänzt hocX selbst.
-   - **Andere WebDAV-Adresse** (z. B. SwissDisk): die vollständige WebDAV-Adresse mit `https://`,
+   - **Andere Adresse** (z. B. SwissDisk): die vollständige WebDAV-Adresse mit `https://`,
      wie sie der Anbieter angibt.
 3. **Verbinden** - hocX prüft Adresse und Zugangsdaten sofort. Danach wie oben Ordner wählen,
    **Dateien auflisten**, Regeln, Vorschau, Start.
@@ -208,9 +226,10 @@ Ordnerstruktur bleibt über Tags und Alben erhalten.
 
 ## Vorschau, Start, Bericht
 
-Die Vorschau zeigt für jede Datei, ob sie importiert wird, mit welchen Tags, welchem Datum und in
-welchen Alben, und welche Regeln getroffen haben. Reicht das Speicherkontingent nicht, lässt sich
-der Import nicht starten.
+Die Vorschau fasst zuerst zusammen, wie viele Dateien importiert, übersprungen oder als Konflikt
+markiert werden und wie viel Speicher des Vereins der Import braucht. Darunter zeigt sie für jede
+Datei, ob sie importiert wird, mit welchen Tags, welchem Datum und in welchen Alben, und welche
+Regeln getroffen haben. Reicht das Speicherkontingent nicht, lässt sich der Import nicht starten.
 
 Nach dem Start lassen sich die Regeln nicht mehr ändern. Jede Datei durchläuft die gleichen
 Prüfungen wie ein normaler Upload (Virenprüfung, Inhaltstyp, Duplikate, Kontingent). Bereits
@@ -219,5 +238,10 @@ Regeln dazu (nur ergänzt, nie entfernt) und erscheinen im Bericht als «Duplika
 bereits importierte Dateien bleiben. Ein unterbrochener Import (z. B. Kontingent voll) lässt sich
 fortsetzen.
 
-Der **Bericht** listet jede Datei mit Ergebnis und Grund. Er bleibt erhalten, solange mindestens
-eine importierte Datei existiert.
+Während der Import läuft, zeigt der Assistent den Fortschritt, die Zahl der importierten Dateien,
+Duplikate, Fehler und offenen Dateien sowie den Ablauf je Datei. Bremst der Cloud-Dienst oder ist
+eine neue Anmeldung nötig, steht das dort mit dem nächsten Schritt.
+
+Der **Bericht** nennt das Ergebnis in Zahlen (importiert, Duplikate, übersprungen, Fehler), die
+angelegten bzw. ergänzten Alben und listet jede Datei mit Ergebnis und Grund. Er bleibt erhalten,
+solange mindestens eine importierte Datei existiert.
