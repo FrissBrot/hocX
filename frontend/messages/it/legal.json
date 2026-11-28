@@ -132,7 +132,7 @@
         "p1": "Non comunichiamo dati personali a terzi, eccetto ai seguenti fornitori di servizi, nella misura necessaria per il funzionamento, o se vi siamo obbligati per legge:",
         "list1": {
           "hosting": "Gestione dei server: Hetzner Online GmbH, centro dati di Helsinki (Finlandia)",
-          "storage": "File e foto si trovano in un archivio di oggetti compatibile con S3 sul nostro server presso Hetzner a Helsinki (Finlandia). Un eventuale trasferimento successivo avverrebbe solo in un altro Paese dell’UE.",
+          "storage": "File e foto si trovano in un archivio di oggetti compatibile con S3 sul nostro server presso Hetzner a Helsinki (Finlandia). Un eventuale trasferimento successivo avverrebbe solo in un Paese dell’UE, dello SEE o in Svizzera.",
           "backup": "Backup cifrati: Hetzner Online GmbH (Storage Box). I backup vengono cifrati sul nostro server prima del trasferimento (BorgBackup, AES-256); Hetzner non ha accesso ai contenuti. La Storage Box si trova a Falkenstein (Germania).",
           "mail": "Invio di e-mail: vedi la sezione «E-mail».",
           "captcha": "Protezione antispam della casella di consegna: Friendly Captcha GmbH, Germania.",

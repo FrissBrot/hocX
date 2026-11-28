@@ -208,7 +208,7 @@ Stand bei Erstellung dieses Entwurfs, laut Betreiber:
 
 | Anbieter | Zweck | Staat / Ort | Hinweis |
 |---|---|---|---|
-| Hetzner Online GmbH | Server und Hosting, darauf auch der Objektspeicher für Dateien und Fotos (eigener Server) | Finnland (Helsinki) | ein allfälliger späterer Umzug nur in ein anderes EU-Land |
+| Hetzner Online GmbH | Server und Hosting, darauf auch der Objektspeicher für Dateien und Fotos (eigener Server) | Finnland (Helsinki) | ein allfälliger späterer Umzug nur in ein Land der EU, des EWR oder in die Schweiz |
 | Hetzner Online GmbH | Verschlüsselte Datensicherungen (Storage Box) | Deutschland (Falkenstein) | Sicherungen werden vor der Übertragung verschlüsselt |
 | SMTP2GO | E-Mail-Versand | Konto in der EU gehostet; Versand und Speicherung der Versanddaten laut Kontoeinstellung auf Servern in der EU | Firmensitz des Anbieters nicht belegt: `[vom Betreiber zu bestätigen]` |
 | Friendly Captcha | Spam-Schutz der Abgabebox (Captcha) | derzeit globaler Endpunkt `[Sitz vom Betreiber zu bestätigen]` | EU-Endpunkt empfohlen; beim globalen Endpunkt wird die Anfrage nicht zwingend in der EU bearbeitet |

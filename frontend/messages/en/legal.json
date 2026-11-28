@@ -132,7 +132,7 @@
         "p1": "We do not disclose personal data to third parties, except to the following service providers to the extent necessary for operation, or if we are legally obliged to do so:",
         "list1": {
           "hosting": "Server operation: Hetzner Online GmbH, data centre in Helsinki (Finland)",
-          "storage": "Files and photos are kept in S3-compatible object storage on our own server at Hetzner in Helsinki (Finland). Any later move would only be to another EU country.",
+          "storage": "Files and photos are kept in S3-compatible object storage on our own server at Hetzner in Helsinki (Finland). Any later move would only be to a country in the EU or EEA, or to Switzerland.",
           "backup": "Encrypted backups: Hetzner Online GmbH (Storage Box). The backups are encrypted on our server before transfer (BorgBackup, AES-256); Hetzner has no access to the content. The Storage Box is located in Falkenstein (Germany).",
           "mail": "Email delivery: see section “Emails”.",
           "captcha": "Spam protection for the submission box: Friendly Captcha GmbH, Germany.",
