@@ -442,12 +442,29 @@
     },
     "footer": "Ce message vient de {tenant} via hocX.",
     "greeting": "Bonjour {name}",
+    "incidentNotice": {
+      "accountsOne": "{count} compte concerné",
+      "accountsOther": "{count} comptes concernés",
+      "failuresOne": "{count} tentative échouée chez {tenant}",
+      "failuresOther": "{count} tentatives échouées chez {tenant}",
+      "hint": "La protection de connexion a bloqué les tentatives. Rappelle aux membres d'utiliser des mots de passe sûrs et un second facteur. Le support hocX répond aux questions (incident {incident}).",
+      "intro": {
+        "account": "Un compte de {tenant} a été la cible de nombreuses tentatives de connexion échouées.",
+        "net": "De nombreuses tentatives de connexion ont échoué depuis un même réseau, y compris sur des comptes de {tenant}.",
+        "other": "La protection de connexion de hocX a remarqué des tentatives qui concernent aussi {tenant}.",
+        "tenant": "De nombreux comptes de {tenant} ont eu des tentatives de connexion échouées."
+      },
+      "mandatory": "Tu reçois toujours les avis de sécurité destinés à l'administration ; ils ne peuvent pas être désactivés.",
+      "period": "Période : du {start} au {end}",
+      "subject": "{tenant} : avis de sécurité de hocX"
+    },
     "kicker": {
       "account": "Compte",
       "cloudImport": "Import de fichiers",
       "export": "Export de données",
       "fineIssued": "Nouvelle amende",
       "fineUpcoming": "Amende en vue",
+      "incident": "Sécurité",
       "invite": "Invitation",
       "reminder": "Rappel",
       "security": "Sécurité",
@@ -550,6 +567,7 @@
       "emailChanged": "Ton e-mail de connexion a été modifié",
       "exportFailed": "L'export a échoué",
       "exportReady": "Ton export est prêt",
+      "incidentNotice": "Tentatives de connexion suspectes chez {tenant}",
       "invite": "Bienvenue sur hocX",
       "loginAlert": "Connexion inhabituelle à ton compte",
       "loginCode": "Ton code de confirmation",

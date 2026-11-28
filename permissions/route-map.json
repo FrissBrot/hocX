@@ -178,8 +178,37 @@
       "admin_level": "O",
       "step_up": "security-block"
     },
+    "GET /api/admin/auth-security/incidents/{incident_id}/devices": {
+      "handler": "admin_auth_security.incident_devices",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "POST /api/admin/auth-security/incidents/{incident_id}/end-admin-sessions": {
+      "handler": "admin_auth_security.end_incident_admin_sessions",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "security-incident"
+    },
     "POST /api/admin/auth-security/incidents/{incident_id}/notes": {
       "handler": "admin_auth_security.add_incident_note",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "security-incident"
+    },
+    "POST /api/admin/auth-security/incidents/{incident_id}/notify-tenants": {
+      "handler": "admin_auth_security.notify_incident_tenants",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "security-incident"
+    },
+    "POST /api/admin/auth-security/incidents/{incident_id}/revoke-device": {
+      "handler": "admin_auth_security.revoke_incident_device",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "security-incident"
+    },
+    "POST /api/admin/auth-security/incidents/{incident_id}/self-confirm": {
+      "handler": "admin_auth_security.self_confirm_incident",
       "platform": true,
       "admin_level": "O",
       "step_up": "security-incident"

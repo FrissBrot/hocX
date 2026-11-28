@@ -1647,7 +1647,8 @@
       "fine_issued": "Multa ricevuta",
       "submission_withdrawn": "Consegna ritirata",
       "export_ready": "Esportazione dati pronta",
-      "export_failed": "Esportazione dati non riuscita"
+      "export_failed": "Esportazione dati non riuscita",
+      "security_incident_notice": "Sicurezza: avviso su un incidente"
     },
     "reasons": {
       "recipient_missing": "destinatario eliminato",

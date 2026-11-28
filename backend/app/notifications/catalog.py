@@ -75,6 +75,9 @@ KINDS: dict[str, Kind] = {
     # Passwort bei einer Anmeldung als geleakt erkannt (1.5.2, app/auth_security/breach.py): genau
     # eine Mail je Markierung, nicht je Anmeldung
     "security.password_breached": Kind("security.password_breached", "account", "account.login_alert"),
+    # Hinweis der Plattform an die Vereins-Admins zu einem Sicherheitsvorfall (1.7, Plattform-Admin ›
+    # Sicherheit › Vorfälle › «Mandanten informieren»): nur Zahlen des eigenen Vereins, Pflicht
+    "security.incident_notice": Kind("security.incident_notice", "account", "security.incident_notice"),
     # Login-E-Mail geändert: eigene Gruppe, geht an die ALTE Adresse (payload old_email, dispatch)
     "security.email_changed": Kind("security.email_changed", "account", "account.email_changed"),
     # Busse droht: 3 Tage vor der Fälligkeit einer offenen Aufgabe mit Pendenzen-Busse, ersetzt für

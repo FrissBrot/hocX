@@ -1647,7 +1647,8 @@
       "fine_issued": "Busse erhalten",
       "submission_withdrawn": "Abgabe zurückgezogen",
       "export_ready": "Datenexport fertig",
-      "export_failed": "Datenexport fehlgeschlagen"
+      "export_failed": "Datenexport fehlgeschlagen",
+      "security_incident_notice": "Sicherheit: Hinweis zu einem Vorfall"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",

@@ -712,7 +712,8 @@
       "fineUpcoming": "Fine ahead",
       "fineIssued": "New fine",
       "submissionWithdrawn": "Submission withdrawn",
-      "cloudImport": "File import"
+      "cloudImport": "File import",
+      "incident": "Security"
     },
     "title": {
       "todosNew": "New to-dos for you",
@@ -730,7 +731,8 @@
       "loginCode": "Your confirmation code",
       "cloudImportReauth": "Sign in again to continue the import",
       "cloudImportDone": "File import finished",
-      "cloudImportFailed": "File import interrupted"
+      "cloudImportFailed": "File import interrupted",
+      "incidentNotice": "Suspicious sign-in attempts at {tenant}"
     },
     "weekday": {
       "0": "Monday",
@@ -839,6 +841,22 @@
         "too_many_bytes": "The selection is too large for one import.",
         "too_many_folders": "The selection contains too many folders for one import."
       }
+    },
+    "incidentNotice": {
+      "subject": "{tenant}: Security notice from hocX",
+      "intro": {
+        "net": "There were many failed sign-in attempts from one network, including on accounts of {tenant}.",
+        "account": "An account of {tenant} was the target of many failed sign-in attempts.",
+        "tenant": "Many accounts of {tenant} had failed sign-in attempts.",
+        "other": "The hocX sign-in protection noticed sign-in attempts that also affect {tenant}."
+      },
+      "period": "Period: {start} to {end}",
+      "hint": "The sign-in protection blocked the attempts. Please remind your members to use secure passwords and a second factor. hocX support can help with questions (incident {incident}).",
+      "mandatory": "You always receive security notices for administrators; they cannot be turned off.",
+      "failuresOne": "{count} failed attempt at {tenant}",
+      "failuresOther": "{count} failed attempts at {tenant}",
+      "accountsOne": "{count} affected account",
+      "accountsOther": "{count} affected accounts"
     }
   },
   "eventField": {

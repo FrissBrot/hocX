@@ -239,6 +239,8 @@ export type SecurityIncident = {
   id: number;
   key: string;
   rule: string;
+  /** Alle gebündelten Regeln (1.7, Migration 0292); `rule` ist die erste */
+  rules: string[];
   subject: string | null;
   subject_label: string | null;
   severity: IncidentSeverity;
@@ -282,7 +284,9 @@ export type IncidentActivity = {
   kind: "activity";
   id: number;
   at: string;
-  type: "triggered" | "retriggered" | "cleared" | "escalated" | "status" | "assigned" | "note" | "block";
+  type:
+    | "triggered" | "retriggered" | "cleared" | "escalated" | "status" | "assigned" | "note" | "block"
+    | "merged" | "rule_added" | "tenant_notified" | "device_revoked" | "sessions_revoked" | "self_confirmed";
   admin: string | null;
   from: string | null;
   to: string | null;
@@ -325,7 +329,23 @@ export type SecurityIncidentDetail = SecurityIncident & {
   can_block: boolean;
   event_filter: { net?: string; subject?: string; tenant_id?: string };
   me: string;
+  /** Vorfall-Aktionen (1.7), nur owner, jede mit Passkey */
+  actions: IncidentActions;
 };
+
+export type IncidentTenantCandidate = { id: string; name: string; failures: number; accounts: number; notified_at: string | null };
+
+export type IncidentActions = {
+  notify_tenants: IncidentTenantCandidate[];
+  revoke_device: "device" | "passkey" | null;
+  end_admin_sessions: boolean;
+  self_confirm: boolean;
+};
+
+export type IncidentDevices =
+  | { kind: "device"; items: { id: string; browser: string | null; country: string | null; created_at: string; last_seen_at: string; seen_in_incident: boolean }[] }
+  | { kind: "passkey"; items: { id: string; label: string | null; created_at: string; last_used_at: string | null; locked: boolean }[] }
+  | { kind: null; items: [] };
 
 export type SituationLevel = "calm" | "elevated" | "attack" | "attack_mode";
 

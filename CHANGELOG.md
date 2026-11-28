@@ -16,6 +16,13 @@ Installationen aktualisieren können.
   Durchlauf unter seinem Repository-Lock, also nie parallel zu einem Auftrag, und zeigt das Ergebnis
   je Schritt mit verständlichem Grund. Nur owner, mit Passkey wie bei den Einstellungen, Audit
   `backup.probe.request`. Support sieht das Ergebnis, aber keinen Knopf.
+- **Sicherheit › Vorfälle: Aktionen im Vorfall** (nur owner, mit Passkey, Audit):
+  «Mandanten informieren» schickt den Vereins-Admins der beteiligten Mandanten eine Mail über den
+  bestehenden Versand. Jeder Verein bekommt nur seine eigenen Zahlen und den Zeitraum, keine Netze,
+  Pseudonyme oder anderen Vereine. «Gerät widerrufen» widerruft bei Konto-Vorfällen einzelne oder
+  alle vertrauenswürdigen Geräte des betroffenen Kontos samt deren Sitzungen; bei Admin-Vorfällen
+  sperrt es einen Passkey. «Admin-Sessions beenden» beendet alle Sitzungen des betroffenen
+  Plattform-Admins. «Das war ich» schliesst einen eigenen Admin-Vorfall als Fehlalarm ab.
 
 ### Geändert
 
@@ -39,6 +46,12 @@ Installationen aktualisieren können.
   Vereinsverwaltung). Migration `0290_mfa_factor_label_optional` leert bestehende Bezeichnungen nur,
   wenn sie exakt der alten Standardbezeichnung mit der aktuellen E-Mail entsprechen. Eigene Namen
   bleiben.
+- **Sicherheit › Vorfälle: mehrere Regeln pro Vorfall.** Regeln, die dieselbe Quelle (Netz) oder
+  dasselbe Konto bzw. denselben Plattform-Admin betreffen, landen in einem Vorfall. Die Zeitleiste
+  zeigt «Weitere Regel», Liste und Detail die gebündelten Regeln. Plattformweite Regeln (Stuffing,
+  Sperren, Limiter) bleiben einzeln. Migration `0292_security_incident_groups` führt bestehende offene
+  Vorfälle derselben Quelle in den ältesten zusammen (Zeitleiste und Notizen bleiben, Eintrag
+  «zusammengeführt»).
 
 ## [1.6.1] - 2026-11-26
 
