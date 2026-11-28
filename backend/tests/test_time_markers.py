@@ -17,11 +17,12 @@ from sqlalchemy import select, text
 from app.api.routes import files as file_routes
 from app.api.routes import time_markers as routes
 from app.models.connection_entities import PhotoTimeMarkerLink, TimeMarker
-from app.models.entities import GalleryImage, StoredFile
+from app.models.entities import GalleryImage, StoredFile, SubmissionUpload, SubmissionUploadFile
 from app.schemas.connections import FileMarkerDecision, MarkerWrite
 from app.services.connections import markers, matching
 from app.services.connections.providers.ecamp3 import wall_clock
 from tests.factories import make_app_user, make_current_user, make_tenant
+from tests.test_submission_done_notifications import box  # noqa: F401 (Fixture)
 from tests.test_tenant_rls import as_app
 
 
@@ -334,3 +335,38 @@ def test_gallery_filter_by_activity(db):
     items = FileService().list_tenant_files(db, tenant.id, only_images=True, time_marker_id=game.id)
     assert [item.id for item in items] == [inside.public_id]
     assert file_routes._visible_time_marker(db, admin, game.id) == game.id
+
+
+def test_photo_count_follows_the_callers_reach(db, box, monkeypatch):
+    """Security-Review 1.7 (H5): der Fotozähler einer Aktivität zählt nur Fotos, die die Fotoliste
+    der Person auch zeigt - bei Reichweite «nur zugewiesene» keine Abgabe-Fotos fremder Aufträge."""
+    from app.services import context_visibility_service
+    from app.services.file_service import FileService
+
+    tenant = box["tenant"]
+    admin = _user(db, tenant)
+    game = _marker(db, tenant.id, "Geländespiel", datetime(2026, 7, 12, 14), datetime(2026, 7, 12, 16))
+    gallery = _photo(db, tenant.id, taken=_floating(2026, 7, 12, 15))
+    submitted = _photo(db, tenant.id, taken=_floating(2026, 7, 12, 15, 30))
+    orphan = _photo(db, tenant.id, taken=_floating(2026, 7, 12, 15, 45))  # ohne Herkunft: in keiner Liste
+    db.add(GalleryImage(tenant_id=tenant.id, stored_file_id=gallery.id))
+    upload = SubmissionUpload(assignment_id=box["assignment"].id, event_id=box["event"].id, status="submitted", submitted_at=datetime.now(UTC))
+    db.add(upload)
+    db.flush()
+    db.add(SubmissionUploadFile(upload_id=upload.id, stored_file_id=submitted.id, sort_index=0))
+    db.flush()
+    assert set(_links(db, orphan)) == {"Geländespiel"}
+
+    def counts():
+        listed = routes.list_markers(db=db, user=admin, source_id=None, origin="all", kind=None, q=None, date_from=None, date_to=None, limit=10, offset=0)
+        single = routes.get_marker(game.id, db=db, user=admin)
+        on_photo = routes.file_markers(gallery.public_id, db=db, user=admin, include_rejected=False)
+        visible = FileService().list_tenant_files(
+            db, tenant.id, only_images=True, time_marker_id=game.id,
+            readable_assignment_ids=context_visibility_service.readable_assignment_ids(db, admin),
+        )
+        return listed.items[0].photo_count, single.photo_count, on_photo[0].marker.photo_count, len(visible)
+
+    assert counts() == (2, 2, 2, 2)
+    monkeypatch.setattr(context_visibility_service, "readable_assignment_ids", lambda db_, user: set())
+    assert counts() == (1, 1, 1, 1)

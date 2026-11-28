@@ -580,6 +580,16 @@ class StoredFileRepository:
             return None
         return build_search_plan(db, search_tenant_id, search)
 
+    def visible_image_ids(
+        self, tenant_id: int, *, readable_assignment_ids: set[int] | None = None, protocol_scope: "ProtocolReadScope | None" = None,
+    ):
+        """IDs (stored_file.id) der Fotos, die die Fotoliste dem Aufrufer zeigt - als Unterabfrage für
+        Zähler, die nicht mehr verraten dürfen als die Liste selbst (z. B. Fotos je Aktivität)."""
+        query, union_query, _scores = self._overview_query(
+            tenant_id, only_images=True, readable_assignment_ids=readable_assignment_ids, protocol_scope=protocol_scope,
+        )
+        return query.with_only_columns(union_query.c.id)
+
     def tenant_files_timeline(
         self,
         db: Session,

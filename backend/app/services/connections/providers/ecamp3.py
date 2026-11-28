@@ -275,7 +275,9 @@ class ECamp3Provider(IntegrationProvider):
                 raise InvalidSourceData("file_too_large")
             try:
                 data = json.loads(raw.decode("utf-8-sig"))
-            except (UnicodeDecodeError, ValueError) as exc:
+            except (UnicodeDecodeError, ValueError, RecursionError, MemoryError) as exc:
+                # RecursionError/MemoryError: böswillig tief verschachteltes oder aufgeblähtes JSON
+                # ist ein Eingabefehler (400), kein Serverfehler
                 raise InvalidSourceData("file_not_json") from exc
             if not isinstance(data, dict):
                 raise InvalidSourceData("file_unknown")

@@ -6,7 +6,7 @@
   ausdrücklicher Zustimmung ``consent_at``) oder ``file`` (nur Programmdatei hochladen). CHECKs
   erzwingen: Geheimnisse nur bei ``stored``, gespeichertes Passwort nur mit Zustimmung.
   Wird das Konto der einrichtenden Person gelöscht (``created_by`` → NULL), löscht ein Trigger
-  Passwort und Sitzung und pausiert die Verbindung - das Passwort gehört zu ihrem eCamp-Konto.
+  Passwort, Sitzung und die eCamp-Anmeldeadresse (``account_label``) und pausiert die Verbindung - das Passwort gehört zu ihrem eCamp-Konto.
 - ``integration_source``: ein Teil einer Verbindung (z. B. ein eCamp-Lager).
 - ``time_marker``: Zeitraum mit Titel (Lager, Aktivität …), extern, manuell oder per CSV.
   Zeiten als Wanduhrzeit im UTC-Feld wie ``stored_file.exif_taken_at`` («floating»), ``tz`` nennt
@@ -292,6 +292,8 @@ def upgrade() -> None:
                     NEW.secret_encrypted := NULL;
                     NEW.session_encrypted := NULL;
                     NEW.session_expires_at := NULL;
+                    -- Anmeldeadresse des gelöschten Kontos (Personenbezug) nicht beim Verein belassen
+                    NEW.account_label := NULL;
                     IF NEW.auth_mode = 'stored' THEN
                         NEW.status := 'paused';
                         NEW.paused_at := now();
