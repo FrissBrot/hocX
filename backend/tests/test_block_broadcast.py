@@ -7,9 +7,24 @@ from app.api.routes import protocol_elements
 from tests.factories import make_current_user, make_participant, make_protocol, make_protocol_element, make_protocol_element_block, make_template, make_tenant
 
 
+class _FakeRedis:
+    """Seit Collaboration 1.7 verteilt collab_events.publish (Revision, Absender-Verbindung) über
+    get_redis_sync - vorher rief die Route publish_best_effort direkt auf."""
+
+    def __init__(self) -> None:
+        self.published: list[tuple[str, dict]] = []
+
+    def publish(self, channel: str, message: str) -> int:
+        self.published.append((channel, json.loads(message)))
+        return 1
+
+    def get(self, key):
+        return None
+
+
 def test_attendance_broadcast_uses_public_ids_and_config_version(db, monkeypatch):
-    sent = []
-    monkeypatch.setattr(protocol_elements, "publish_best_effort", lambda channel, payload: sent.append(json.loads(payload)))
+    fake = _FakeRedis()
+    monkeypatch.setattr("app.core.redis_client.get_redis_sync", lambda: fake)
     monkeypatch.setattr(protocol_elements, "_ensure_block_not_locked_by_other", lambda *args: None)
     tenant = make_tenant(db)
     template = make_template(db, tenant.id)
@@ -24,8 +39,14 @@ def test_attendance_broadcast_uses_public_ids_and_config_version(db, monkeypatch
     read = protocol_elements.set_block_attendance_status(
         block.public_id, participant.public_id, AttendanceStatusUpdate(status="present"), db=db, user=user
     )
-    message = sent[-1]
+    from app.services.collaboration_service import protocol_channel
+
+    channel, message = fake.published[-1]
+    assert channel == protocol_channel(protocol.id)
+    assert message["type"] == "field_update"
     assert message["field_key"] == f"block-{block.public_id}"
+    # Mit der Revision des Commits, damit offene Editoren Lücken erkennen (Collaboration 1.7)
+    assert message["revision"] >= 1
     assert message["user_id"] == str(user.user_public_id)
     assert message["patch"]["config_version"] == read.config_version
     entries = message["patch"]["configuration_snapshot_json"]["attendance_entries"]

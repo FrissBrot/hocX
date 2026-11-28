@@ -212,14 +212,24 @@ def test_route_broadcasts_the_new_field_order_to_open_editors(db, monkeypatch):
     # Kanal ihres Protokolls - öffentliche Block-ID, ohne Nutzer-ID, mit neuer config_version.
     import json
 
-    from app.api.routes import protocol_elements as protocol_element_routes
     from app.api.routes import templates as template_routes
     from app.services.collaboration_service import protocol_channel
     from tests.factories import make_current_user
 
     tenant, _, _, definition, protocol = _setup(db)
     published: list[tuple[str, dict]] = []
-    monkeypatch.setattr(protocol_element_routes, "publish_best_effort", lambda channel, payload: published.append((channel, json.loads(payload))))
+
+    class _FakeRedis:
+        # Seit Collaboration 1.7 verteilt collab_events.publish über get_redis_sync (vorher
+        # publish_best_effort direkt aus der Route)
+        def publish(self, channel: str, message: str) -> int:
+            published.append((channel, json.loads(message)))
+            return 1
+
+        def get(self, key):
+            return None
+
+    monkeypatch.setattr("app.core.redis_client.get_redis_sync", lambda: _FakeRedis())
     user = make_current_user(tenant.id, role="admin")
 
     template_routes.patch_element_definition(

@@ -26,6 +26,7 @@ from app.services.event_service import EventService
 from app.services.protocol_service import ProtocolService
 from app.services.protocol_agenda_service import ChangesOutdated, ProtocolAgendaService
 from app.services.protocol_todo_service import ProtocolTodoService
+from app.models.collaboration_entities import ProtocolRevision
 from app.models.entities import AttendanceFine, CycleConfig, DocumentExport, Participant, Protocol, ProtocolElement, StoredFile, Template, Tenant, UserProtocolScroll, UserProtocolTemplatePreference, WordImportDocument
 
 router = APIRouter()
@@ -406,11 +407,24 @@ def excuse_participant(
 @router.get("/protocols/{protocol_id}", response_model=ProtocolRead)
 def get_protocol(protocol_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.MEETINGS_READ)
-    protocol = _get_protocol_or_404(db, protocol_id, user)
+    # Protokoll und Revision in einer Abfrage (Abfragebudget protocol_detail: die Revision kostete
+    # sonst eine eigene Abfrage je Aufruf). Gleiche Mandantenprüfung wie _get_protocol_or_404; die
+    # Revision steht vor dem Inhalt fest - was danach geladen wird, ist mindestens so neu
+    # (Collaboration 1.7, Nachladen im Editor).
+    statement = (
+        select(Protocol, ProtocolRevision.revision)
+        .outerjoin(ProtocolRevision, ProtocolRevision.protocol_id == Protocol.id)
+        .where(Protocol.public_id == protocol_id)
+    )
+    if user.current_tenant_id is not None:
+        statement = statement.where(Protocol.tenant_id == user.current_tenant_id)
+    row = db.execute(statement).first()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Protocol not found")
+    protocol, revision = row
     access_service.ensure_can_read_protocol(db, user, protocol.id)
-    revision = collab_events.current_revision(db, protocol.id)
     read = _build_protocol_reads(db, [protocol], user)[0]
-    read.revision = revision
+    read.revision = int(revision or 0)
     return read
 
 
