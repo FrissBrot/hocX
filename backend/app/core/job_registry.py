@@ -235,6 +235,11 @@ _BACKUP_RUN_JOBS: tuple[JobDefinition, ...] = (
                   interval_seconds=7 * 24 * 60 * 60, max_silence_seconds=21 * 24 * 60 * 60),
     JobDefinition(name="backup_restore_test", kind="worker", service="backup-worker", category="backup",
                   interval_seconds=30 * 24 * 60 * 60, max_silence_seconds=75 * 24 * 60 * 60),
+    # Kopie des Löschjournals ins Borg-Repository (app/backup/erasure_export.py): alle 15 Minuten
+    # geprüft, geschrieben nur bei Änderung und nach jedem Backup. Während eines langen Backups oder
+    # Restores wartet der Schritt (ein Schreiber am Repository) - darum die grosszügige Frist.
+    JobDefinition(name="erasure_journal_export", kind="worker", service="backup-worker", category="backup",
+                  interval_seconds=15 * 60, max_silence_seconds=24 * 60 * 60, keep_history=False),
 )
 
 # Bisherige Host-Cronjobs (scripts/backup_db.sh, scripts/backup_storage.sh): nur registriert,

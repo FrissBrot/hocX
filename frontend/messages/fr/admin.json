@@ -593,6 +593,10 @@
         "title": "Test de restauration",
         "description": "Restaure le dernier point dans une base isolée et vérifie références et application."
       },
+      "erasure_journal_export": {
+        "title": "Copie du journal des suppressions (Borg)",
+        "description": "Écrit le journal des suppressions (type, identifiants et date uniquement) dans le dépôt Borg sous forme d’archive distincte, afin qu’une restauration sans la base de données active puisse réappliquer les suppressions. Vérifié toutes les 15 minutes, écrit en cas de modification et après chaque sauvegarde."
+      },
       "document_sync": {
         "title": "Synchroniser les documents",
         "description": "Crée les documents pour les dépôts de la boîte de dépôt et les fichiers existants, et supprime les fichiers de documents orphelins."

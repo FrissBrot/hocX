@@ -146,7 +146,8 @@ class Settings(BaseSettings):
     identity_request_retention_days: int = 365
     word_import_outcome_retention_days: int = 365
     inactive_share_link_retention_days: int = 90
-    # Löschjournal: länger als jede Backup-Aufbewahrung (Migration 0144 erzwingt >= 400)
+    # Löschjournal: Mindestfrist (Migration 0144 erzwingt >= 400). Wirksam ist das Maximum aus diesem
+    # Wert und dem Alter des ältesten vorhandenen Sicherungspunkts (erasure_journal.retention_days).
     erasure_journal_retention_days: int = 400
     # Offboarding (Datenschutz-Audit G): Tage nach Vertragsende, bis /admin/system die Löschung des
     # Mandanten anmahnt (Exportfenster für den Verein)

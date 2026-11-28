@@ -593,6 +593,10 @@
         "title": "Restore test",
         "description": "Restores the latest restore point into an isolated database and checks references and the application."
       },
+      "erasure_journal_export": {
+        "title": "Erasure journal copy (Borg)",
+        "description": "Writes the erasure journal (kind, IDs and time only) to the Borg repository as its own archive, so a restore without the live database can re-apply deletions. Checked every 15 minutes, written on change and after every backup."
+      },
       "document_sync": {
         "title": "Synchronise documents",
         "description": "Creates documents for drop box uploads and existing files and removes orphaned document files."

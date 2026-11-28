@@ -395,3 +395,111 @@ def test_nav_counts_report_backup_status(db, monkeypatch):
     assert admin_overview_service.nav_counts(db, owner=False)["backup_status"] == "critical"
     monkeypatch.setenv("BACKUP_ENABLED", "false")
     assert admin_overview_service.nav_counts(db, owner=False)["backup_status"] is None
+
+
+# --- Schutz von Sicherungspunkten läuft ab (Datenschutz-Audit 2026-11-28, DEL-02) ---------------
+
+
+def test_protecting_a_point_needs_an_expiry_date_and_can_be_lifted(db):
+    row = _set(db)
+    client = _client(db)
+    url = f"/api/admin/backups/sets/{row.id}/protection"
+    until = (datetime.now(UTC) + timedelta(days=45)).date()
+
+    assert client.put(url, json={"protected": True}).status_code == 422  # ohne Datum
+    assert client.put(url, json={"protected": True, "protected_until": (datetime.now(UTC) - timedelta(days=1)).date().isoformat()}).status_code == 422
+    assert client.put(url, json={"protected": True, "protected_until": (datetime.now(UTC) + timedelta(days=4000)).date().isoformat()}).status_code == 422
+    db.refresh(row)
+    assert row.protected is False and row.protected_until is None
+
+    protected = client.put(url, json={"protected": True, "protected_until": until.isoformat(), "reason": "Jahresabschluss"})
+    assert protected.status_code == 200, protected.text
+    body = protected.json()
+    assert body["protected"] is True and body["protected_until"].startswith(until.isoformat()[:8]) and body["protected_reason"] == "Jahresabschluss"
+    db.refresh(row)
+    assert row.protected and row.protected_until.astimezone(backup_admin_service._PROTECTION_TZ).date() == until
+
+    # Verlängern: ohne Passkey. Verkürzen und Aufheben: nur über .../reduce mit Passkey-Bestätigung.
+    longer = (until + timedelta(days=30)).isoformat()
+    assert client.put(url, json={"protected": True, "protected_until": longer}).status_code == 200
+    for weaker in ({"protected": True, "protected_until": until.isoformat()}, {"protected": False}):
+        refused = client.put(url, json=weaker)
+        assert refused.status_code == 403 and refused.json()["detail"]["code"] == "protection_step_up_required"
+    db.refresh(row)
+    assert row.protected and row.protected_until.astimezone(backup_admin_service._PROTECTION_TZ).date() == until + timedelta(days=30)
+    without_passkey = _client(db)
+    without_passkey.app.dependency_overrides.pop(require_step_up("backup-settings"))
+    missing = without_passkey.put(url + "/reduce", json={"protected": False})
+    assert missing.status_code == 403 and missing.json()["detail"]["code"] == "admin_step_up_required"
+    db.refresh(row)
+    assert row.protected is True
+
+    shorter = client.put(url + "/reduce", json={"protected": True, "protected_until": until.isoformat()})  # _client: Passkey bestätigt
+    assert shorter.status_code == 200 and shorter.json()["protected"] is True
+    lifted = client.put(url + "/reduce", json={"protected": False})
+    assert lifted.status_code == 200 and lifted.json()["protected"] is False and lifted.json()["protected_until"] is None
+    from sqlalchemy import text
+
+    actions = [r.action for r in db.execute(text("SELECT action FROM audit_log WHERE action LIKE 'backup.set.%' ORDER BY id")).all()]
+    assert actions[-4:] == ["backup.set.protect", "backup.set.protect", "backup.set.protect", "backup.set.unprotect"]
+
+
+def test_protection_is_owner_only_and_unknown_or_pruned_points_are_rejected(db):
+    row = _set(db)
+    pruned = _set(db, state="pruned")
+    until = (datetime.now(UTC) + timedelta(days=10)).date().isoformat()
+    body = {"protected": True, "protected_until": until}
+
+    assert _client(db, "support").put(f"/api/admin/backups/sets/{row.id}/protection", json=body).status_code == 403
+    assert _client(db, "support").put(f"/api/admin/backups/sets/{row.id}/protection/reduce", json={"protected": False}).status_code == 403
+    assert _client(db).put(f"/api/admin/backups/sets/{uuid.uuid4()}/protection", json=body).status_code == 404
+    assert _client(db).put(f"/api/admin/backups/sets/{pruned.id}/protection", json=body).status_code == 409
+
+
+def test_manual_protected_backup_needs_an_expiry_date(db):
+    client = _client(db)
+    assert client.post("/api/admin/backups", json={"protected": True, "idempotency_key": "schutz-1"}).status_code == 422
+    until = (datetime.now(UTC) + timedelta(days=20)).date()
+    created = client.post("/api/admin/backups", json={"protected": True, "protected_until": until.isoformat(), "idempotency_key": "schutz-2"})
+    assert created.status_code == 202, created.text
+    options = db.get(BackupJob, uuid.UUID(created.json()["id"])).options
+    assert options["protected"] is True and datetime.fromisoformat(options["protected_until"]).astimezone(backup_admin_service._PROTECTION_TZ).date() == until
+
+
+def test_expired_protection_is_shown_as_lifted_and_not_counted(db):
+    now = datetime.now(UTC)
+    expired = _set(db, protected=True, protected_until=now - timedelta(days=1), trigger="pre_deploy")
+    active = _set(db, protected=True, protected_until=now + timedelta(days=5), trigger="pre_restore")
+    # Von einem älteren Worker ohne Frist geschrieben: Standardfrist ab Sicherungszeitpunkt, nie «für immer».
+    legacy = _set(db, protected=True, trigger="pre_deploy", snapshot_at=now - timedelta(days=31))
+    before = backup_admin_service.status(db).protected_count
+
+    reads = {item.id: item for item in backup_admin_service.set_reads(db, [expired, active, legacy])}
+
+    assert reads[expired.id].protected is False and reads[expired.id].protected_until is None
+    assert reads[active.id].protected is True and reads[active.id].protected_until == active.protected_until
+    assert reads[legacy.id].protected is False
+    active.protected = False
+    db.flush()
+    assert backup_admin_service.status(db).protected_count == before - 1
+
+
+def test_erasure_journal_is_kept_as_long_as_the_oldest_restore_point(db, monkeypatch):
+    """DEL-02: die Journal-Frist ist das Maximum aus 400 Tagen und dem Alter des ältesten
+    vorhandenen Sicherungspunkts (plus Reserve) - entfernte Punkte zählen nicht."""
+    from sqlalchemy import text
+
+    from app.services import erasure_journal
+
+    now = datetime.now(UTC)
+    db.execute(text("UPDATE backup_set SET state = 'pruned' WHERE state IN ('completed', 'partial')"))
+    assert erasure_journal.retention_days(db, now=now) == 400
+    _set(db, snapshot_at=now - timedelta(days=100))
+    _set(db, snapshot_at=now - timedelta(days=900), state="pruned")
+    assert erasure_journal.retention_days(db, now=now) == 400
+    _set(db, snapshot_at=now - timedelta(days=700), protected=True, protected_until=now + timedelta(days=30))
+    assert erasure_journal.retention_days(db, now=now) == 700 + 1 + erasure_journal.RETENTION_MARGIN_DAYS
+    # Ein Eintrag, der jünger ist als der älteste Punkt, überlebt die Bereinigung.
+    db.execute(text("INSERT INTO erasure_journal (kind, subject_public_id, created_at) VALUES ('stored_file', :s, :at)"),
+               {"s": uuid.uuid4(), "at": now - timedelta(days=650)})
+    assert erasure_journal.purge(db, retention_days=erasure_journal.retention_days(db, now=now)) == 0

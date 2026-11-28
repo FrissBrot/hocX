@@ -38,7 +38,7 @@ _logger = logging.getLogger("hocx.backup.borg")
 
 ARCHIVE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$")
 # Pfade innerhalb unserer Archive - nur das, was der Worker selbst schreibt.
-ARCHIVE_PATH = re.compile(r"^(pool/[0-9a-f]{2}/[0-9a-f]{64}|hocx-backup\.json|manifest\.jsonl\.gz|db/[a-z0-9_.-]{1,64}|recovery/[A-Za-z0-9_.-]{1,64})$")
+ARCHIVE_PATH = re.compile(r"^(pool/[0-9a-f]{2}/[0-9a-f]{64}|hocx-backup\.json|manifest\.jsonl\.gz|db/[a-z0-9_.-]{1,64}|recovery/[A-Za-z0-9_.-]{1,64}|erasure/journal\.jsonl)$")
 _STDERR_LIMIT = 200
 _DEFAULT_TIMEOUT = 6 * 3600
 

@@ -159,10 +159,11 @@ Upload-Rate Stunden). Danach unter System → Backups:
 - **Manuelles Backup**: System → Backups → «Backup jetzt starten» (Owner). Der Auftrag läuft im
   Hintergrund weiter, auch wenn das Browserfenster geschlossen wird.
 - **Vor Deployments** legt `deploy.sh` ein geschütztes Backup an und wartet darauf
-  (`HOCX_PRE_DEPLOY_BACKUP`). Schlägt es fehl, bricht das Update ab, bevor Migrationen laufen.
+  (`HOCX_PRE_DEPLOY_BACKUP`). Der Schutz läuft nach 30 Tagen ab ([Löschjournal](loeschjournal.md)). Schlägt es fehl, bricht das Update ab, bevor Migrationen laufen.
 - **Monitoring**: `/admin/system` zeigt die Checks *Backup*, *Backup-Repository* und
   *Backup-Prüfungen*; `/admin/jobs` die Läufe `backup_run`, `backup_verify`,
-  `backup_restore_test`, `backup_retention` und das Lebenszeichen `backup_worker`. ntfy meldet:
+  `backup_restore_test`, `backup_retention`, `erasure_journal_export` (Kopie des Löschjournals im
+  Repository) und das Lebenszeichen `backup_worker`. ntfy meldet:
   fehlgeschlagenes oder teilweises Backup, Intervall überschritten, Storage Box nicht
   erreichbar, Prüfung/Restore-Test fehlgeschlagen oder überfällig, Speicher knapp, Repository-
   Fehler (falsche ID, Passphrase, Host-Key) und jeden Restore. Erfolgsmeldungen: keine, täglich

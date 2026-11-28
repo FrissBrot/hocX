@@ -30,6 +30,7 @@ from app.schemas.backup_admin import (
     BackupJobPage,
     BackupJobRead,
     BackupProbeRead,
+    BackupSetProtection,
     BackupSetRead,
     BackupSettingsRead,
     BackupSettingsUpdate,
@@ -66,7 +67,8 @@ def _support(admin: CurrentAdmin) -> bool:
 
 
 def _error(exc: svc.BackupAdminError) -> HTTPException:
-    code = status.HTTP_409_CONFLICT if exc.code not in ("confirmation_mismatch", "rescue_reason_missing", "name_missing") else status.HTTP_422_UNPROCESSABLE_CONTENT
+    invalid_input = ("confirmation_mismatch", "rescue_reason_missing", "name_missing", "protection_date_missing", "protection_date_invalid")
+    code = status.HTTP_409_CONFLICT if exc.code not in invalid_input else status.HTTP_422_UNPROCESSABLE_CONTENT
     return HTTPException(status_code=code, detail=str(exc))
 
 
@@ -126,6 +128,42 @@ def backup_set_tenants(set_id: uuid.UUID, db: Session = Depends(get_db)) -> list
     return [BackupTenantRead(**{k: t.get(k) for k in ("id", "public_id", "name", "users", "objects", "bytes")}) for t in backup_set.tenants or []]
 
 
+def _set_protection(db: Session, admin: CurrentAdmin, set_id: uuid.UUID, payload: BackupSetProtection, *, allow_reduce: bool) -> BackupSetRead:
+    backup_set = db.get(BackupSet, set_id)
+    if backup_set is None:
+        raise HTTPException(status_code=404, detail="Sicherungspunkt nicht gefunden")
+    try:
+        change = svc.set_protection(db, backup_set, protected=payload.protected, until=payload.protected_until, reason=payload.reason,
+                                    allow_reduce=allow_reduce)
+    except svc.BackupAdminError as exc:
+        if exc.code == "protection_step_up_required":
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": exc.code, "message": str(exc)}) from None
+        raise _error(exc) from None
+    _audit(db, admin, "backup.set.protect" if payload.protected else "backup.set.unprotect", backup_set_id=backup_set.id,
+           archive=backup_set.archive_name, step_up=allow_reduce, **change)
+    return svc.set_read_with_job(db, backup_set)
+
+
+@router.put("/backups/sets/{set_id}/protection", response_model=BackupSetRead)
+def set_backup_set_protection(set_id: uuid.UUID, payload: BackupSetProtection, admin: CurrentAdmin = Depends(require_admin_write),
+                              db: Session = Depends(get_db)) -> BackupSetRead:
+    """Sicherungspunkt schützen oder die Frist VERLÄNGERN (nur mit Ablaufdatum, DEL-02). Aufheben
+    und Verkürzen lehnt diese Route ab (403 protection_step_up_required) - dafür gibt es
+    .../protection/reduce mit Passkey-Bestätigung."""
+    _limit(admin, "protection")
+    return _set_protection(db, admin, set_id, payload, allow_reduce=False)
+
+
+@router.put("/backups/sets/{set_id}/protection/reduce", dependencies=[Depends(require_step_up("backup-settings"))],
+            response_model=BackupSetRead)
+def reduce_backup_set_protection(set_id: uuid.UUID, payload: BackupSetProtection, admin: CurrentAdmin = Depends(require_admin_write),
+                                 db: Session = Depends(get_db)) -> BackupSetRead:
+    """Schutz aufheben oder Frist verkürzen: danach kann die Retention den Punkt früher entfernen -
+    darum mit frischer Passkey-Bestätigung, wie das Ändern der Aufbewahrungsregeln."""
+    _limit(admin, "protection")
+    return _set_protection(db, admin, set_id, payload, allow_reduce=True)
+
+
 @router.get("/backups", response_model=BackupJobPage)
 def backup_jobs(
     kind: str | None = Query(None), state: str | None = Query(None), trigger: str | None = Query(None),
@@ -144,14 +182,18 @@ def backup_jobs(
 @router.post("/backups", response_model=BackupJobRead, status_code=status.HTTP_202_ACCEPTED)
 def create_backup(payload: BackupCreate, admin: CurrentAdmin = Depends(require_admin_write), db: Session = Depends(get_db)) -> BackupJobRead:
     _limit(admin, "create", 10)
-    options = {"protected": True, "protected_reason": payload.reason or "Manuell geschützt"} if payload.protected else {}
     try:
+        options = {}
+        if payload.protected:
+            # Von Hand geschützt: nur mit Ablaufdatum (kein Schutz «für immer»).
+            options = {"protected": True, "protected_reason": payload.reason or "Manuell geschützt",
+                       "protected_until": svc.protection_deadline_from_date(payload.protected_until).isoformat()}
         job, created = svc.create_job(db, kind="backup", trigger="manual", actor_email=admin.email, idempotency_key=payload.idempotency_key,
                                       options=options)
     except svc.BackupAdminError as exc:
         raise _error(exc) from None
     if created:
-        _audit(db, admin, "backup.create", job_id=job.id, protected=payload.protected)
+        _audit(db, admin, "backup.create", job_id=job.id, protected=payload.protected, protected_until=options.get("protected_until"))
     return svc.job_read(db, job)
 
 

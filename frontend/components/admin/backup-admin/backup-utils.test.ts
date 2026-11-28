@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { BackupJob } from "@/types/api";
 
-import { buildTimeline, levelDue, retentionEstimate, runHoursOfDay, savingsPercent, scheduleSlotsForDay, zurichDay, zurichWallClockToInstant } from "./backup-utils";
+import { buildTimeline, isoDay, levelDue, retentionEstimate, runHoursOfDay, savingsPercent, scheduleSlotsForDay, zurichDay, zurichWallClockToInstant } from "./backup-utils";
 
 function job(overrides: Partial<BackupJob>): BackupJob {
   return {
@@ -82,5 +82,12 @@ describe("Nachweise und Speicher", () => {
     expect(estimate.lookbackDays).toBe(360);
     expect(estimate.points).toBeGreaterThan(56);
     expect(estimate.segments.map((segment) => segment.key)).toEqual(["within", "weekly", "monthly"]);
+  });
+});
+
+describe("isoDay", () => {
+  it("liefert das lokale Kalenderdatum mit führenden Nullen", () => {
+    expect(isoDay(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
+    expect(isoDay(new Date(2026, 10, 28, 0, 0))).toBe("2026-11-28");
   });
 });

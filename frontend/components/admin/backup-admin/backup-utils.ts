@@ -181,3 +181,12 @@ export function savingsPercent(originalBytes: number | null | undefined, storedB
   if (!originalBytes || storedBytes === null || storedBytes === undefined || originalBytes <= 0) return null;
   return Math.max(0, Math.min(100, Math.round((1 - storedBytes / originalBytes) * 100)));
 }
+
+/** Längste Schutzfrist eines Sicherungspunkts in Tagen (wie das Backend: PROTECT_MAX_DAYS). */
+export const PROTECT_MAX_DAYS = 3650;
+
+/** Lokales Kalenderdatum als ISO-Tag (JJJJ-MM-TT) - Grenzen für das Datumsfeld des Schutzes. */
+export function isoDay(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}

@@ -192,6 +192,11 @@ def put_object(db, key: str, data: bytes, namespace: str = "main") -> None:
     db.commit()
 
 
+def export_erasure_journal(env: RunEnv) -> dict | None:
+    """Journal-Kopie ins Repository, wie sie der Worker im Leerlauf schreibt (DEL-01)."""
+    return backup_worker.export_erasure_journal(env, datetime.now(UTC), state=backup_worker._ErasureExportState())
+
+
 def run_backup_job(env: RunEnv, kind: str = "backup", **options) -> BackupJob:
     with SessionLocal() as db:
         job = BackupJob(kind=kind, trigger="manual", options=options)
@@ -208,6 +213,8 @@ def run_backup_job(env: RunEnv, kind: str = "backup", **options) -> BackupJob:
         with SessionLocal() as db:
             job = db.get(BackupJob, job_id)
             if job.state in jobs.TERMINAL_JOB_STATES:
+                if kind == "backup":
+                    export_erasure_journal(env)  # wie der Worker: nach jedem Backup eine Journal-Kopie
                 return job
             db.execute(update(BackupJob).where(BackupJob.id == job_id).values(next_attempt_at=None, lease_expires_at=None))
             db.commit()
