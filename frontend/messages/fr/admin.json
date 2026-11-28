@@ -184,6 +184,11 @@
         "detail": "{instances, number} processus · boucle d’événements max. {maxLagMs, number} ms · pool BD {poolPeakPercent, number} % · pool de threads {threadPeakPercent, number} % · {poolTimeouts, number} dépassements de délai du pool",
         "problem": "Processus de service bloqués ou saturés"
       },
+      "collaboration": {
+        "title": "Collaboration en direct",
+        "detail": "{open, number} éditeurs ouverts · {connects, number} connexions · {publishFailed, number} événements non envoyés · {reconnects, number} reconnexions pub/sub · {rateLimited, number} limités (dernière minute)",
+        "problem": "Des événements en direct sont perdus"
+      },
       "document_verification": {
         "title": "Page publique de vérification",
         "detail": "Réponse en {latencyMs, number} ms",
@@ -635,6 +640,10 @@
       "security_incident_retention": {
         "title": "Conservation des incidents de sécurité",
         "description": "Supprime les incidents de la protection de connexion, avec leur chronologie et leurs notes, 365 jours après la dernière activité (quotidien)."
+      },
+      "protocol_change_log_cleanup": {
+        "title": "Conservation de l’historique des procès-verbaux",
+        "description": "Supprime les entrées « modifié en dernier par » (qui, quand, quelle section) des procès-verbaux après 365 jours (quotidien)."
       },
       "auth_security_maintenance": {
         "title": "Nettoyage de la protection des connexions",

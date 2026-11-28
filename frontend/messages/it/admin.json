@@ -184,6 +184,11 @@
         "detail": "{instances, number} processi · event loop max {maxLagMs, number} ms · pool DB {poolPeakPercent, number} % · pool di thread {threadPeakPercent, number} % · {poolTimeouts, number} timeout del pool",
         "problem": "Processi di servizio bloccati o saturi"
       },
+      "collaboration": {
+        "title": "Collaborazione in tempo reale",
+        "detail": "{open, number} editor aperti · {connects, number} connessioni · {publishFailed, number} eventi non inviati · {reconnects, number} riconnessioni pub/sub · {rateLimited, number} limitati (ultimo minuto)",
+        "problem": "Si perdono eventi in tempo reale"
+      },
       "document_verification": {
         "title": "Pagina pubblica di verifica",
         "detail": "Risposta in {latencyMs, number} ms",
@@ -635,6 +640,10 @@
       "security_incident_retention": {
         "title": "Conservazione degli incidenti di sicurezza",
         "description": "Elimina gli incidenti della protezione degli accessi con cronologia e note 365 giorni dopo l’ultima attività (ogni giorno)."
+      },
+      "protocol_change_log_cleanup": {
+        "title": "Conservazione della cronologia dei verbali",
+        "description": "Elimina le voci «modificato l’ultima volta da» (chi, quando, quale sezione) dei verbali dopo 365 giorni (giornaliero)."
       },
       "auth_security_maintenance": {
         "title": "Pulizia protezione accessi",

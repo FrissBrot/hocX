@@ -423,6 +423,18 @@ async def security_incident_retention_loop() -> None:
     )
 
 
+async def protocol_change_log_cleanup_loop() -> None:
+    """Änderungsverlauf der Protokolle (Collaboration 1.7, Migration 0284) nach
+    protocol_change_log_retention_days (365 Tage) löschen (Datenschutz)."""
+    from app.services import collab_events
+
+    await run_advisory_locked_loop(
+        name="protocol_change_log_cleanup",
+        interval_seconds=24 * 60 * 60,
+        task=lambda db: {"deleted": collab_events.purge_change_log(db, retention_days=settings.protocol_change_log_retention_days)},
+    )
+
+
 async def password_breach_recheck_loop() -> None:
     """Nachtjob der Leak-Prüfung (1.5.2): merkt Konten und Plattform-Admins vor, deren letzte
     Prüfung älter als PASSWORD_BREACH_RECHECK_DAYS ist - die nächste Anmeldung prüft dann ohne
@@ -486,6 +498,7 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     auth_security_maintenance_loop,
     security_incident_retention_loop,
     password_breach_recheck_loop,
+    protocol_change_log_cleanup_loop,
 )
 
 # Schwer: CPU, Speicher, ClamAV, lange Transaktionen oder grosse Löschläufe - job-worker.

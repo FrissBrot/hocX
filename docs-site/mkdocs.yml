@@ -116,6 +116,7 @@ nav:
       - Datei-Import: technik/datei-import.md
       - Upload-Verlauf: technik/upload-verlauf.md
       - Traktanden im Protokoll: technik/protokoll-traktanden.md
+      - Live-Zusammenarbeit im Protokoll: technik/zusammenarbeit.md
       - Dokument-Engine: technik/dokument-engine.md
       - Document Studio: technik/document-studio.md
       - Import-Testbook: technik/import-testbook.md

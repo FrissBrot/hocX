@@ -9,6 +9,8 @@ import { LazyRichTextEditor as RichTextEditor } from "@/components/ui/rich-text-
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
+import { expectedFor, saveWithConflictChoice } from "@/lib/collab/field-conflict";
+import { useConflictChoice } from "@/lib/hooks/use-conflict-choice";
 import { ProtocolAgendaItem } from "@/types/api";
 
 const SAVE_DELAY_MS = 800;
@@ -76,6 +78,9 @@ function AgendaItemCard({
   const [title, setTitle] = useState(item.title);
   const [body, setBody] = useState(item.body ?? "");
   const pending = useRef<{ title?: string; body?: string }>({});
+  // Stand, von dem die eigene Eingabe ausging (Collaboration 1.7, feldgenaue Konflikte)
+  const base = useRef<{ title: string; body: string | null } | null>(null);
+  const askConflict = useConflictChoice();
   const timer = useRef<number | null>(null);
 
   // Änderungen anderer (Collab-Neuladen) übernehmen, solange hier nichts aussteht.
@@ -96,7 +101,9 @@ function AgendaItemCard({
       timer.current = null;
     }
     const patch = pending.current;
+    const startedFrom = base.current ?? { title: item.title, body: item.body ?? null };
     pending.current = {};
+    base.current = null;
     if (Object.keys(patch).length === 0) return;
     if (patch.title !== undefined && !patch.title.trim()) {
       setTitle(item.title);
@@ -104,17 +111,26 @@ function AgendaItemCard({
       if (Object.keys(patch).length === 0) return;
     }
     try {
-      const saved = await browserApiFetch<{ title: string; body?: string | null }>(`/api/agenda-items/${item.id}`, {
-        method: "PATCH",
-        body: JSON.stringify(patch),
+      type Saved = { title: string; body?: string | null };
+      const result = await saveWithConflictChoice<Saved>({
+        patch,
+        expected: expectedFor(startedFrom, patch),
+        send: (body, expected) => browserApiFetch<Saved>(`/api/agenda-items/${item.id}`, { method: "PATCH", body: JSON.stringify({ ...body, expected }) }),
+        ask: (conflict, body) => askConflict({ subject: "agendaItem", conflict, mine: body }),
       });
+      const saved = result.value ?? (result.outcome === "kept_theirs" ? (result.current as Saved) : item);
       onChanged({ ...item, title: saved.title, body: saved.body ?? null });
+      if (result.outcome === "kept_theirs" && Object.keys(pending.current).length === 0) {
+        setTitle(saved.title);
+        setBody(saved.body ?? "");
+      }
     } catch (error) {
       showToast(error instanceof Error ? error.message : t("errorSave"), "error");
     }
   }
 
   function schedule(patch: { title?: string; body?: string }) {
+    if (base.current === null) base.current = { title: item.title, body: item.body ?? null };
     pending.current = { ...pending.current, ...patch };
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => void flush(), SAVE_DELAY_MS);

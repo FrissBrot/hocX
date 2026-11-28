@@ -4,7 +4,7 @@ for why this repo's tests run against the real dev DB in a rolled-back transacti
 of a separate test container/mock)."""
 from __future__ import annotations
 
-from app.api.routes.collaboration_ws import _active_app_domain_origins, _field_update_requires_lock
+from app.api.routes.collaboration_ws import _active_app_domain_origins, parse_event_hint
 from tests.factories import make_tenant, make_tenant_domain
 
 
@@ -30,24 +30,15 @@ def test_active_app_domain_origins_excludes_abgabebox_purpose_domain(db):
     assert "https://abgabe.example.org" not in _active_app_domain_origins(db)
 
 
-def test_field_update_requires_lock_for_plain_block_key():
-    assert _field_update_requires_lock("block-123") is True
+def test_event_hint_passes_only_a_valid_id():
+    # Collaboration 1.7 (F-13): vom Client geht nur noch die Termin-ID weiter, nie der Inhalt
+    event_id = "0190a3f0-1234-7abc-8def-0123456789ab"
+    assert parse_event_hint("event-updated", {"id": event_id, "title": "Gefälscht"}) == {"id": event_id, "action": "updated"}
+    assert parse_event_hint("event-deleted", {"id": event_id}) == {"id": event_id, "action": "deleted"}
+    assert parse_event_hint("event-created", {"id": "nicht-uuid"}) is None
+    assert parse_event_hint("event-created", ["x"]) is None
 
 
-def test_field_update_requires_lock_for_matrix_cell_key():
-    assert _field_update_requires_lock("block-123-cell-0-1") is True
-
-
-def test_field_update_does_not_require_lock_for_todos_and_images():
-    # Regression test: these two suffixed keys broadcast the block's whole, already
-    # REST-confirmed todos/images array rather than a diff of one contested field, and the
-    # only lock ever taken by the frontend is on the bare "block-<id>" key - never on these
-    # suffixed keys. Requiring lock ownership here (as for a plain "block-<id>" edit) meant
-    # every todo/image field_update was silently rejected since they were introduced.
-    assert _field_update_requires_lock("block-123-todos") is False
-    assert _field_update_requires_lock("block-123-images") is False
-
-
-def test_field_update_does_not_require_lock_for_unrelated_pings():
-    assert _field_update_requires_lock("element-titles") is False
-    assert _field_update_requires_lock("track-changes-toggle") is False
+def test_content_keys_are_no_longer_client_relayed():
+    for key in ("block-123", "block-123-todos", "block-123-images", "template-synced", "element-titles", "track-changes-toggle"):
+        assert parse_event_hint(key, {"id": "0190a3f0-1234-7abc-8def-0123456789ab"}) is None

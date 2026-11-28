@@ -258,6 +258,7 @@
       "notifications": "E-Mail-Benachrichtigungen",
       "person": "Person",
       "place_changes": "Ortsänderungen",
+      "protocol_changes": "Protokoll-Änderungen",
       "responsibilities": "Verantwortlichkeiten",
       "security": "Anmeldung und Abos",
       "submission_elements": "Abgabe-Elemente",
@@ -280,6 +281,7 @@
         "finances": "Finanzen",
         "fines": "Bussen",
         "members": "Mitglieder",
+        "protocolHistory": "Protokoll-Verlauf",
         "todos": "Aufgaben",
         "uploads": "Uploads"
       },
@@ -313,6 +315,7 @@
         "importItems": "Datei-Importe",
         "members": "Mitglieder",
         "placeChanges": "Ortsänderungen",
+        "protocolChanges": "Protokoll-Änderungen",
         "todoFines": "Pendenzen-Bussen",
         "todos": "Aufgaben",
         "uploadItems": "Upload-Einträge",

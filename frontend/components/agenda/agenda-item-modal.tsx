@@ -10,6 +10,8 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
+import { expectedFor, saveWithConflictChoice } from "@/lib/collab/field-conflict";
+import { useConflictChoice } from "@/lib/hooks/use-conflict-choice";
 import { formatDate } from "@/lib/utils/format";
 import { AgendaItem, AgendaSchedule, AgendaTemplateOption } from "@/types/api";
 
@@ -32,6 +34,7 @@ type Props = {
 export function AgendaItemModal({ item, templates, preferredTemplateId, canEdit, onClose, onSaved, onTemplateRemembered, onPostpone }: Props) {
   const t = useTranslations("agenda");
   const showToast = useToast();
+  const askConflict = useConflictChoice();
   const isCreate = !item;
   const initialTemplateId =
     item?.template_id ?? (templates.some((template) => template.id === preferredTemplateId) ? preferredTemplateId! : templates[0]?.id ?? null);
@@ -73,13 +76,28 @@ export function AgendaItemModal({ item, templates, preferredTemplateId, canEdit,
         }).then(() => onTemplateRemembered?.(templateId)).catch(() => undefined);
         showToast(t("created"), "success");
       } else {
-        const patch: Record<string, unknown> = { title: title.trim(), body };
+        // Nur geänderte Felder, mit dem Wert, von dem die Änderung ausging (Collaboration 1.7): ein
+        // unverändert mitgeschickter Titel überschrieb sonst die Änderung einer anderen Person.
+        const patch: Record<string, unknown> = {};
+        if (title.trim() !== item.title) patch.title = title.trim();
+        if (body !== (item.body ?? "")) patch.body = body;
         if (structureEditable) {
           if (templateId !== item.template_id) patch.template_id = templateId;
           if (point !== (item.template_element_id ?? null) || templateId !== item.template_id) patch.template_element_id = point;
           patch.schedule = schedule;
         }
-        saved = await browserApiFetch<AgendaItem>(`/api/agenda-items/${item.id}`, { method: "PATCH", body: JSON.stringify(patch) });
+        if (Object.keys(patch).length === 0) {
+          onClose();
+          return;
+        }
+        const result = await saveWithConflictChoice<AgendaItem>({
+          patch,
+          expected: expectedFor({ title: item.title, body: item.body ?? null }, patch),
+          send: (fields, expected) =>
+            browserApiFetch<AgendaItem>(`/api/agenda-items/${item.id}`, { method: "PATCH", body: JSON.stringify({ ...fields, expected }) }),
+          ask: (conflict, fields) => askConflict({ subject: "agendaItem", conflict, mine: fields }),
+        });
+        saved = result.value ?? ({ ...item, ...(result.outcome === "kept_theirs" ? result.current : {}) } as AgendaItem);
         showToast(t("saved"), "success");
       }
       onSaved(saved);

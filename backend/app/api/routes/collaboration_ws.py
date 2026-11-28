@@ -8,7 +8,6 @@ import re
 import threading
 import time
 import uuid
-from typing import get_args
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from redis.exceptions import RedisError
@@ -20,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.db import SessionLocal
 from app.core.error_log import record_system_error
+from app.core import runtime_metrics
 from app.core.redis_client import get_redis
 from app.core.permissions import P
 from app.core.security import (
@@ -35,12 +35,11 @@ from app.models import AppUser, ListDefinition, Protocol, TenantDomain
 from app.services import list_snapshot_service, public_id_service
 from app.services.access_service import AccessService
 from app.services.collaboration_fanout import Subscription, SubscriptionClosed, get_collaboration_fanout
+from app.services import collab_events
 from app.services.collaboration_service import CollaborationService
 from app.services.protocol_service import ProtocolService
 from app.services.responsible_label_service import responsible_list_definition_ids
-from app.schemas.protocol import ProtocolStatus
 
-_PROTOCOL_STATUSES = frozenset(get_args(ProtocolStatus))
 
 router = APIRouter()
 access_service = AccessService()
@@ -64,6 +63,120 @@ SEND_TIMEOUT_SECONDS = 10.0
 # «Wo ist wer» (Editor 1a): höchstens eine Fokus-Weitergabe je Intervall und Verbindung
 FOCUS_MIN_INTERVAL_SECONDS = 0.5
 _FOCUS_MODES = frozenset({"viewing", "editing"})
+
+
+# ── Prozess-Lebenszyklus (Collaboration-Audit F-12) ───────────────────────────────────────────
+# Eine ID je Prozess. Sperren und Präsenz tragen sie; fehlt der Lebenszeichen-Schlüssel, gelten sie
+# als frei bzw. abwesend (collaboration_service). Beim Herunterfahren werden die lokalen Sockets mit
+# 1012 geschlossen und das Lebenszeichen gelöscht; Freigaben, die an einem Redis-Ausfall scheiterten,
+# holt der Lebenszeichen-Task nach.
+PROCESS_ID = uuid.uuid4().hex[:16]
+# Härtung (P2-1): Sockets je Konto und Prozess, Nachrichten je Verbindung (Token-Bucket)
+MAX_SOCKETS_PER_USER = 10
+MESSAGE_RATE_PER_SECOND = 20.0
+MESSAGE_BURST = 60
+_CONNECTION_OWNER_TTL_SECONDS = 120
+
+_local_sockets: dict[WebSocket, tuple[int, str]] = {}
+_sockets_per_user: dict[int, int] = {}
+_pending_releases: list[tuple[int, str]] = []
+_heartbeat_task: asyncio.Task | None = None
+
+
+def connection_owner_key(connection_id: str) -> str:
+    """Wem gehört eine WS-Verbindung (öffentliche Nutzer-ID) - collab_events prüft damit den
+    Absender-Header X-Collab-Connection, damit niemand eine fremde Verbindung angibt."""
+    return f"hocx:collab:conn:{connection_id}"
+
+
+def _ensure_process_heartbeat() -> None:
+    global _heartbeat_task
+    if _heartbeat_task is not None and not _heartbeat_task.done() and _heartbeat_task.get_loop() is asyncio.get_running_loop():
+        return
+    _heartbeat_task = asyncio.create_task(_process_heartbeat())
+
+
+async def _process_heartbeat() -> None:
+    from app.services.collaboration_service import PROCESS_HEARTBEAT_SECONDS, PROCESS_TTL_SECONDS, process_key
+
+    redis = get_redis()
+    collab = CollaborationService(redis, process_id=PROCESS_ID)
+    while True:
+        try:
+            await redis.set(process_key(PROCESS_ID), "1", ex=PROCESS_TTL_SECONDS)
+            runtime_metrics.observe_max("collab_ws_open_max", len(_local_sockets))
+            while _pending_releases:
+                protocol_id, connection_id = _pending_releases[0]
+                released = await collab.release_all_for_connection(protocol_id, connection_id)
+                await collab.leave(protocol_id, connection_id)
+                for field_key in released:
+                    await collab.publish(protocol_id, {"type": "lock_released", "field_key": field_key})
+                _pending_releases.pop(0)
+        except asyncio.CancelledError:
+            raise
+        except RedisError:
+            # Redis weg: nächster Versuch im nächsten Takt (Sperren tragen ohnehin ein TTL)
+            pass
+        except Exception as exc:
+            await asyncio.to_thread(_record_ws_error_anonymous, exc)
+        await asyncio.sleep(PROCESS_HEARTBEAT_SECONDS)
+
+
+def _record_ws_error_anonymous(exc: Exception) -> None:
+    db = SessionLocal()
+    try:
+        record_system_error(db, exc=exc)
+    finally:
+        db.close()
+
+
+async def shutdown_collaboration() -> None:
+    """Lifespan-Ende: lokale Sockets mit 1012 schliessen (ihr finally gibt die Sperren frei),
+    Lebenszeichen löschen - verbliebene Sperren dieses Prozesses gelten damit sofort als frei."""
+    global _heartbeat_task
+    from app.services.collaboration_service import process_key
+
+    for websocket in list(_local_sockets):
+        try:
+            await asyncio.wait_for(websocket.close(code=1012), 2.0)
+        except Exception:
+            pass
+    if _heartbeat_task is not None:
+        _heartbeat_task.cancel()
+        try:
+            await _heartbeat_task
+        except (asyncio.CancelledError, Exception):
+            pass
+        _heartbeat_task = None
+    try:
+        await get_redis().delete(process_key(PROCESS_ID))
+    except RedisError:
+        pass
+
+
+class TokenBucket:
+    """Nachrichten je Verbindung (Collaboration-Audit F-13/P2-1): ``rate`` je Sekunde, bis ``burst``."""
+
+    def __init__(self, rate: float = MESSAGE_RATE_PER_SECOND, burst: int = MESSAGE_BURST, clock=time.monotonic) -> None:
+        self._rate = rate
+        self._burst = float(burst)
+        self._tokens = float(burst)
+        self._clock = clock
+        self._last = clock()
+
+    def take(self) -> bool:
+        now = self._clock()
+        self._tokens = min(self._burst, self._tokens + (now - self._last) * self._rate)
+        self._last = now
+        if self._tokens < 1.0:
+            return False
+        self._tokens -= 1.0
+        return True
+
+
+def _public_lock(entry: dict, public_user_id: str) -> dict:
+    """Sperre für den Client: öffentliche Nutzer-ID, ohne Prozess-ID."""
+    return {key: value for key, value in {**entry, "user_id": public_user_id}.items() if key != "proc"}
 
 
 def parse_focus(payload: dict, *, can_edit: bool) -> tuple[str | None, str | None, str] | None:
@@ -273,22 +386,37 @@ def _public_list_id_map(list_ids: set[int], tenant_id: int | None) -> dict[int, 
         db.close()
 
 
+def _current_revision(protocol_id: int, tenant_id: int | None) -> int:
+    """Revision des Protokolls (protocol_revision, RLS über die Hilfssession des Mandanten)."""
+    db = _tenant_session(tenant_id)
+    try:
+        return collab_events.current_revision(db, protocol_id)
+    finally:
+        db.close()
+
+
+# Client-Hinweise ohne Inhalt, die der Server noch weiterreicht (1.7): Termine sind Mandantendaten
+# ausserhalb des Protokolls - der Empfänger lädt den Termin selbst per REST (mit seinen Rechten).
+_EVENT_HINT_KEYS = {"event-created": "created", "event-updated": "updated", "event-deleted": "deleted"}
+
+
+def parse_event_hint(field_key: str, patch) -> dict | None:
+    """``event-*`` vom Client -> ``{"id": <uuid>, "action": ...}`` oder None. Nur die ID wird
+    weitergegeben, nie der mitgeschickte Inhalt (Collaboration-Audit F-13)."""
+    action = _EVENT_HINT_KEYS.get(field_key)
+    if action is None or not isinstance(patch, dict):
+        return None
+    value = patch.get("id")
+    if not isinstance(value, str) or len(value) > 36:
+        return None
+    try:
+        return {"id": str(uuid.UUID(value)), "action": action}
+    except ValueError:
+        return None
+
+
 def _can_edit(user: CurrentUser) -> bool:
     return user.can(P.MEETINGS_EDIT)
-
-
-def _field_update_requires_lock(field_key: str) -> bool:
-    """Whether broadcasting a field_update for this key requires the sender to already
-    hold its lock. True for a real per-field edit ("block-<id>" text/attendance content,
-    or a matrix cell nested under it - see holds_lock_for_broadcast) that two people could
-    otherwise clobber on each other mid-edit. False for "block-<id>-todos"/"-images": those
-    carry the whole, already REST-confirmed array for the block rather than a diff of one
-    contested value, and the only lock ever taken is on the bare "block-<id>" key, never on
-    these suffixed keys - gating them the same as a real edit meant every one of these
-    broadcasts was silently dropped (bug found 2026-09-27), same as "element-titles"/
-    "track-changes-toggle" are already deliberately left unguarded below.
-    """
-    return field_key.startswith("block-") and not field_key.endswith(("-todos", "-images"))
 
 
 def _referenced_list_ids(protocol_id: int, tenant_id: int | None) -> set[int]:
@@ -382,10 +510,20 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
 
     can_edit = _can_edit(user)
 
+    if _sockets_per_user.get(user.user_id, 0) >= MAX_SOCKETS_PER_USER:
+        # Härtung (P2-1): ein Konto hält nicht beliebig viele Sockets offen (Close vor dem Accept)
+        runtime_metrics.count("collab_ws_rejected_cap")
+        await websocket.close(code=1013)
+        return
+
     await websocket.accept()
+    runtime_metrics.count("collab_ws_connects")
+    _ensure_process_heartbeat()
     redis = get_redis()
-    collab = CollaborationService(redis)
+    collab = CollaborationService(redis, process_id=PROCESS_ID)
     connection_id = uuid.uuid4().hex
+    _local_sockets[websocket] = (user.user_id, connection_id)
+    _sockets_per_user[user.user_id] = _sockets_per_user.get(user.user_id, 0) + 1
     channel = collab.channel(protocol_id)
 
     # Collaboration-Audit F-02: kein eigenes Pub/Sub-Abo (= eigene Redis-Verbindung) mehr je
@@ -425,7 +563,9 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
             # der Client verbindet sich neu und lädt den aktuellen Stand.
             if websocket.application_state == WebSocketState.CONNECTED:
                 try:
-                    await websocket.close(code=1013 if closed.reason == "overflow" else 1011)
+                    # 1012 «Service Restart»: Pub/Sub neu verbunden oder Prozess fährt herunter
+                    code = {"overflow": 1013, "resubscribed": 1012, "shutdown": 1012}.get(closed.reason, 1011)
+                    await websocket.close(code=code)
                 except RuntimeError:
                     pass
         except Exception as exc:
@@ -517,12 +657,27 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
                 if current_protocol_id != protocol_id:
                     await websocket.close(code=4403)
                     break
+                was_editing = can_edit
                 can_edit = _can_edit(current)
+                if was_editing != can_edit:
+                    # Collaboration-Audit F-11: Rechteentzug wirkt sofort auf die Sperren dieser
+                    # Verbindung, und der Client erfährt das neue Recht (vorher nur im Snapshot).
+                    if not can_edit:
+                        for field_key in await collab.release_all_for_connection(protocol_id, connection_id):
+                            await collab.publish(protocol_id, {"type": "lock_released", "field_key": field_key})
+                    await websocket.send_json({"type": "permissions", "can_edit": can_edit})
                 try:
                     await collab.touch(protocol_id, connection_id, user.user_id, user.display_name)
+                    await redis.set(connection_owner_key(connection_id), str(user.user_public_id), ex=_CONNECTION_OWNER_TTL_SECONDS)
                 except RedisError:
                     # Präsenz ist Komfort; die Revalidierung (SEC-007) muss weiterlaufen.
                     pass
+                # Collaboration 1.7 (F-03): aktuelle Revision melden. Ging ein Ereignis verloren
+                # (Redis kurz weg, Schreibweg ohne Ereignis), bemerkt der Client die Lücke spätestens
+                # hier und lädt nach. Immer senden: dient dem Client zugleich als Lebenszeichen
+                # (halboffene Verbindung erkennen, Audit R-06).
+                revision = await asyncio.to_thread(_current_revision, protocol_id, user.current_tenant_id)
+                await websocket.send_json({"type": "revision", "revision": revision})
         except asyncio.CancelledError:
             pass
         except Exception as exc:
@@ -562,6 +717,7 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
 
     try:
         await collab.join(protocol_id, connection_id, user.user_id, user.display_name)
+        await redis.set(connection_owner_key(connection_id), str(user.user_public_id), ex=_CONNECTION_OWNER_TTL_SECONDS)
         presence = await collab.presence_snapshot(protocol_id)
         locks = await collab.locks_snapshot(protocol_id)
         # presence/locks entries carry OTHER users' internal ids too (not just `user`),
@@ -572,8 +728,10 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
         focus_entries = await collab.focus_snapshot(protocol_id)
         outbound_user_ids |= {entry["user_id"] for entry in focus_entries}
         public_user_ids = await asyncio.to_thread(_public_user_id_map, outbound_user_ids, user.current_tenant_id) if outbound_user_ids else {}
+        # Nach dem Abo gelesen: was danach bestätigt wird, kommt als Ereignis mit Revision.
+        snapshot_revision = await asyncio.to_thread(_current_revision, protocol_id, user.current_tenant_id)
         public_presence = [{**entry, "user_id": str(public_user_ids[entry["user_id"]])} for entry in presence]
-        public_locks = {key: {**entry, "user_id": str(public_user_ids[entry["user_id"]])} for key, entry in locks.items()}
+        public_locks = {key: _public_lock(entry, str(public_user_ids[entry["user_id"]])) for key, entry in locks.items()}
         public_focus = [
             {
                 "user_id": str(public_user_ids[entry["user_id"]]),
@@ -592,6 +750,7 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
             "locks": public_locks,
             "focus": public_focus,
             "self": {"user_id": str(user.user_public_id), "connection_id": connection_id, "can_edit": can_edit},
+            "revision": snapshot_revision,
         })
         await collab.publish(protocol_id, {
             "type": "presence_join",
@@ -599,8 +758,15 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
             "display_name": user.display_name,
         })
 
+        bucket = TokenBucket()
         while True:
             raw = await websocket.receive_text()
+            runtime_metrics.count("collab_ws_messages_in")
+            if not bucket.take():
+                # Härtung (P2-1): Schleife/Skript statt Bedienung - Verbindung schliessen (1008)
+                runtime_metrics.count("collab_ws_rate_limited")
+                await websocket.close(code=1008)
+                break
             try:
                 payload = json.loads(raw)
             except (TypeError, ValueError):
@@ -616,17 +782,23 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
                 if await collab.connection_lock_count(protocol_id, connection_id) >= MAX_LOCKS_PER_CONNECTION:
                     await websocket.send_json({"type": "lock_denied", "field_key": field_key, "holder": None})
                     continue
-                holder = await collab.try_acquire_lock(protocol_id, field_key, connection_id, user.user_id, user.display_name)
+                # «Hier übernehmen» (F-06): nur eine eigene Sperre aus einem anderen Tab/Gerät
+                takeover = payload.get("takeover") is True
+                holder = await collab.try_acquire_lock(
+                    protocol_id, field_key, connection_id, user.user_id, user.display_name, takeover=takeover
+                )
                 if holder is None:
                     await collab.publish(protocol_id, {
                         "type": "lock_acquired",
                         "field_key": field_key,
                         "user_id": str(user.user_public_id),
                         "display_name": user.display_name,
+                        "connection_id": connection_id,
                     })
                 else:
+                    runtime_metrics.count("collab_lock_denied")
                     holder_public_id = await asyncio.to_thread(_public_user_id_map, {holder["user_id"]}, user.current_tenant_id)
-                    public_holder = {**holder, "user_id": str(holder_public_id[holder["user_id"]])}
+                    public_holder = _public_lock(holder, str(holder_public_id[holder["user_id"]]))
                     await websocket.send_json({"type": "lock_denied", "field_key": field_key, "holder": public_holder})
 
             elif msg_type == "unlock" and field_key:
@@ -634,41 +806,28 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
                 if released:
                     await collab.publish(protocol_id, {"type": "lock_released", "field_key": field_key})
 
-            elif msg_type == "heartbeat" and field_key:
-                await collab.refresh_lock(protocol_id, field_key, user.user_id)
+            elif msg_type == "heartbeat" and can_edit and field_key:
+                # F-11: ohne Bearbeitungsrecht keine Verlängerung (Sperre läuft ab bzw. ist frei)
+                await collab.refresh_lock(protocol_id, field_key, user.user_id, connection_id)
 
             elif msg_type == "field_update" and can_edit and field_key:
-                # Only "block-*" keys participate in the lock system at all (see
-                # focused-element-editor.tsx's lockField calls) - a few field_keys
-                # (e.g. "element-titles", "track-changes-toggle") are pure "something
-                # changed, go refetch" pings with no corresponding lock and stay
-                # unguarded, same as before. For a "block-*" key, require the sender to
-                # actually hold that lock (or, for matrix blocks, a cell lock nested
-                # under it - see holds_lock_for_broadcast) before broadcasting: this is
-                # the fix for the audit finding that field_update was broadcast
-                # unconditionally, letting a client that never acquired (or lost) the
-                # lock push a change that looked, to every other open tab, exactly like
-                # a legitimate edit from the lock holder. Rejected updates are reported
-                # only to the sender, not broadcast.
-                #
-                # "block-<id>-todos"/"block-<id>-images" are exempt from that requirement -
-                # see _field_update_requires_lock.
-                if _field_update_requires_lock(field_key) and not await collab.holds_lock_for_broadcast(
-                    protocol_id, field_key, user.user_id
-                ):
-                    await websocket.send_json({
-                        "type": "field_update_rejected",
-                        "field_key": field_key,
-                        "reason": "lock_not_held",
-                    })
-                else:
-                    await collab.publish(protocol_id, {
-                        "type": "field_update",
-                        "field_key": field_key,
-                        "patch": payload.get("patch"),
-                        "user_id": str(user.user_public_id),
-                        "display_name": user.display_name,
-                    })
+                # Collaboration 1.7: bestätigte Inhalte verteilt der Server selbst nach dem Commit
+                # (collab_events, mit Revision). Inhalte vom Client werden nicht mehr weitergereicht
+                # (F-13: vorher ungeprüft an alle). Nur Termin-Hinweise mit ID bleiben, weil Termine
+                # über die allgemeine Terminverwaltung laufen; ältere Clients senden weiter, das
+                # schadet nicht.
+                hint = parse_event_hint(field_key, payload.get("patch"))
+                if hint is None:
+                    runtime_metrics.count("collab_client_update_ignored")
+                    continue
+                await collab.publish(protocol_id, {
+                    "type": "field_update",
+                    "field_key": "event-changed",
+                    "patch": hint,
+                    "user_id": str(user.user_public_id),
+                    "display_name": user.display_name,
+                    "origin_connection_id": connection_id,
+                })
 
             elif msg_type == "focus":
                 # Lesende dürfen zeigen, wo sie sind (viewing); kanalweit nur dieses Protokoll
@@ -676,15 +835,8 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
                 if focus is not None:
                     await focus_throttle.submit(focus)
 
-            elif msg_type == "status_changed" and can_edit and payload.get("status") in _PROTOCOL_STATUSES:
-                # Nur bekannte Status weiterreichen: sonst konnte jeder Editor beliebigen Text als
-                # «Status» an alle Verbundenen senden (Toast + Neuladen bei allen).
-                await collab.publish(protocol_id, {
-                    "type": "status_changed",
-                    "status": payload.get("status"),
-                    "user_id": str(user.user_public_id),
-                    "display_name": user.display_name,
-                })
+            # «status_changed» vom Client: seit 1.7 sendet der Server den Status nach dem Speichern
+            # (P2-6); die Meldung älterer Clients wird ignoriert.
 
     except WebSocketDisconnect:
         pass
@@ -710,14 +862,39 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
         await focus_throttle.close()
         await fanout.unsubscribe(subscription)
 
-        released_fields = await collab.release_all_for_connection(protocol_id, connection_id)
-        await collab.leave(protocol_id, connection_id)
-        remaining_presence = await collab.presence_snapshot(protocol_id)
-        still_present = any(int(entry.get("user_id", -1)) == user.user_id for entry in remaining_presence)
+        _local_sockets.pop(websocket, None)
+        remaining_sockets = _sockets_per_user.get(user.user_id, 1) - 1
+        if remaining_sockets > 0:
+            _sockets_per_user[user.user_id] = remaining_sockets
+        else:
+            _sockets_per_user.pop(user.user_id, None)
+        try:
+            released_fields = await collab.release_all_for_connection(protocol_id, connection_id)
+            await collab.leave(protocol_id, connection_id)
+            await redis.delete(connection_owner_key(connection_id))
+            remaining_presence = await collab.presence_snapshot(protocol_id)
+        except RedisError:
+            # Redis gerade weg (Neustart): Freigabe nachholen, sobald es wieder da ist (F-12) -
+            # vorher blieb die Sperre bis zum TTL stehen.
+            _pending_releases.append((protocol_id, connection_id))
+        else:
+            await _announce_departure(collab, protocol_id, user, connection_id, released_fields, remaining_presence, focus_throttle.sent_any)
 
+
+async def _announce_departure(
+    collab: CollaborationService,
+    protocol_id: int,
+    user: CurrentUser,
+    connection_id: str,
+    released_fields: list[str],
+    remaining_presence: list[dict],
+    sent_focus: bool,
+) -> None:
+    still_present = any(int(entry.get("user_id", -1)) == user.user_id for entry in remaining_presence)
+    try:
         for field_key in released_fields:
             await collab.publish(protocol_id, {"type": "lock_released", "field_key": field_key})
-        if focus_throttle.sent_any:
+        if sent_focus:
             await collab.publish(protocol_id, {
                 "type": "presence_focus",
                 "user_id": str(user.user_public_id),
@@ -733,3 +910,6 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
                 "user_id": str(user.user_public_id),
                 "display_name": user.display_name,
             })
+    except RedisError:
+        # Hinweise an die anderen sind Komfort: ihr nächster Snapshot/Abgleich stimmt wieder
+        pass

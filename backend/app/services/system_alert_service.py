@@ -74,6 +74,7 @@ _CHECK_TITLES_DE = {
     "photo_queue": "Bildanalyse-Warteschlange",
     "document_queue": "Dokumentverarbeitung",
     "runtime": "Auslastung der Dienstprozesse",
+    "collaboration": "Live-Zusammenarbeit",
     "overload": "Überlast-Schutz",
     "render_queue": "PDF-Aufträge",
     "cloud_import": "Cloud-Import",
@@ -107,6 +108,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "photo_queue": "Bildanalyse-Warteschlange staut sich",
     "document_queue": "Dokumentverarbeitung staut sich oder scheitert",
     "runtime": "Dienstprozesse blockiert oder ausgelastet",
+    "collaboration": "Live-Ereignisse gehen verloren",
     "overload": "Überlast: neue Nutzer werden abgewiesen",
     "render_queue": "PDF-Aufträge stauen sich oder scheitern",
     "cloud_import": "Cloud-Import: Client-Secret läuft ab oder Importe hängen",
@@ -259,6 +261,12 @@ def _check_message(check) -> str:
                 f"Event-Loop bis {params.get('maxLagMs')} ms blockiert, DB-Pool bis {params.get('poolPeakPercent')} %, "
                 f"Threadpool bis {params.get('threadPeakPercent')} % belegt, {params.get('poolTimeouts')} Pool-Zeitüberschreitungen "
                 f"({params.get('instances')} Prozesse, letzte Minute) - Logs von backend/abgabebox-backend prüfen."
+            )
+        case "collaboration":
+            return (
+                f"{params.get('publishFailed')} Live-Ereignisse nicht gesendet, {params.get('reconnects')} Pub/Sub-Neuverbindungen "
+                f"in der letzten Minute ({params.get('open')} offene Editoren) - Redis und Backend-Logs prüfen. "
+                "Clients laden über die Revision nach, Daten gehen nicht verloren."
             )
         case "overload":
             return (

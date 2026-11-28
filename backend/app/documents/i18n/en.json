@@ -258,6 +258,7 @@
       "notifications": "Email notifications",
       "person": "Person",
       "place_changes": "Place changes",
+      "protocol_changes": "Protocol changes",
       "responsibilities": "Responsibilities",
       "security": "Sign-in and feeds",
       "submission_elements": "Submission items",
@@ -280,6 +281,7 @@
         "finances": "Finances",
         "fines": "Fines",
         "members": "Members",
+        "protocolHistory": "Protocol history",
         "todos": "Tasks",
         "uploads": "Uploads"
       },
@@ -313,6 +315,7 @@
         "importItems": "File imports",
         "members": "Members",
         "placeChanges": "Place changes",
+        "protocolChanges": "Protocol changes",
         "todoFines": "Task fines",
         "todos": "Tasks",
         "uploadItems": "Upload entries",

@@ -209,8 +209,26 @@ Mehrere Personen können gleichzeitig am selben Protokoll arbeiten. Wer gerade w
 Feld bzw. welche Tabellenzelle bearbeitet, wird live angezeigt (Sperre mit Zeitlimit),
 damit sich Bearbeitungen nicht gegenseitig überschreiben. Die Schublade **Status &
 Zusammenarbeit** (Schublade **Status**) zeigt, wer mitarbeitet und wo, ob die Live-Verbindung
-steht und wie die Anwesenheit aussieht. Ist die Live-Verbindung unterbrochen («Offline»), wird
-trotzdem weiter gespeichert.
+steht und wie die Anwesenheit aussieht. Ist die Live-Verbindung unterbrochen («Abgleich
+unterbrochen – wird neu verbunden»), wird trotzdem weiter gespeichert. Sobald die Verbindung wieder
+steht, holt der Editor nach, was andere inzwischen geändert haben. Was du selbst gerade tippst und
+noch nicht gespeichert ist, bleibt dabei stehen.
+
+Unter jedem Blocktitel steht, wer den Block zuletzt geändert hat und wann («Zuletzt geändert von
+Andrea, 14:32»). Auch Sitzungsnotizen und neu hinzugefügte oder entfernte Blöcke erscheinen bei den
+anderen sofort.
+
+**Derselbe Block in zwei Tabs oder Geräten:** Hast du einen Block schon in einem anderen Tab oder
+auf einem anderen Gerät in Bearbeitung, steht dort «Von dir in einem anderen Tab oder Gerät in
+Bearbeitung». Mit **Hier übernehmen** holst du die Bearbeitung in das aktuelle Fenster.
+
+**Wenn zwei dasselbe ändern:** Ändern zwei Personen verschiedene Angaben derselben Pendenz, desselben
+Anliegens oder Termins (zum Beispiel eine den Text, die andere das Datum), bleibt beides erhalten.
+Ändern beide dieselbe Angabe, denselben Traktandentitel oder dieselbe Tabellenzelle, fragt hocX
+nach und zeigt beide Fassungen: **Fassung von … behalten** oder **Meine übernehmen**. Vorgewählt
+ist die Fassung der anderen Person: Enter oder Escape behalten sie. Deine eigene Fassung gilt nur,
+wenn du **Meine übernehmen** ausdrücklich wählst. Das gilt auch in der Mobil-Ansicht, etwa beim
+Abhaken einer Pendenz.
 
 Jeder Statuswechsel fragt nach. Arbeiten andere mit, nennt dieselbe Rückfrage ihre Namen. Die
 anderen sehen den neuen Status sofort. **Zurück auf …** in der Schublade **Status** setzt den

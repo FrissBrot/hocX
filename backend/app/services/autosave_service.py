@@ -24,6 +24,7 @@ class AutosaveService:
         track_changes_active: bool = False,
         block_config: dict | None = None,
         expected_content: str | None = None,
+        on_change=None,
     ) -> dict[str, str | int | bool | None]:
         # Audit MAIN-BE-011: Konfliktprüfung und Schreiben atomar. Die Blockzeile wird bis zum
         # Commit gesperrt (sie existiert immer, auch vor der ersten ProtocolText-Zeile), danach
@@ -46,6 +47,10 @@ class AutosaveService:
             raise TextConflictError(
                 "Der Text wurde zwischenzeitlich von einer anderen Person geändert. Der lokale Entwurf bleibt erhalten."
             )
+        changed = content != current_content or protocol_text is None
+        if changed and on_change is not None:
+            # Live-Abgleich (collab_events.note_change): nur echte Änderungen erhöhen die Revision
+            on_change()
         if protocol_text is None:
             # A block with no ProtocolText row yet has an implicit '' baseline - the first
             # ever content is "added" content just like any other tracked edit.
@@ -73,7 +78,7 @@ class AutosaveService:
                 sync_target_field=block_config.get("sync_target_field"),
                 content=content,
             )
-        return self._result(db, saved, protocol_element_block_id)
+        return {**self._result(db, saved, protocol_element_block_id), "changed": changed}
 
     def accept_tracked_changes(self, db: Session, protocol_element_block_id: int) -> dict[str, str | int | bool | None] | None:
         """'Ausblenden' for a text block's red tracked-change highlighting: resets the

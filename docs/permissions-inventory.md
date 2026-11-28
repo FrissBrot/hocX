@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 711 (Plattform-Admin: 180)
-- Mandanten-Routen mit Rechteprüfung: 440
+- Routen gesamt: 713 (Plattform-Admin: 180)
+- Mandanten-Routen mit Rechteprüfung: 442
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 91
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 24
@@ -434,6 +434,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/refresh` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/sync` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/undo` | meetings.edit |
+| `PATCH /api/protocol-element-blocks/{protocol_element_block_id}/matrix-cells` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/rows/{row_id}/accept-tracked-change` | meetings.edit |
 | `PUT /api/protocol-element-blocks/{protocol_element_block_id}/text` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/text/accept-tracked-changes` | meetings.edit |
@@ -468,6 +469,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/protocols/{protocol_id}/agenda-items` | meetings.read |
 | `POST /api/protocols/{protocol_id}/agenda-items` | meetings.edit |
 | `POST /api/protocols/{protocol_id}/attendance/{participant_id}/excuse` | meetings.edit |
+| `GET /api/protocols/{protocol_id}/block-changes` | meetings.read |
 | `GET /api/protocols/{protocol_id}/block-images` | meetings.read |
 | `GET /api/protocols/{protocol_id}/block-todos` | meetings.read |
 | `GET /api/protocols/{protocol_id}/cycle-events` | meetings.read |

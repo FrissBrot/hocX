@@ -20,6 +20,7 @@ import logging
 from collections.abc import Callable
 
 from redis.asyncio import Redis
+from redis.asyncio.client import PubSub
 
 from app.core.redis_client import get_redis_pubsub
 
@@ -44,6 +45,28 @@ class SubscriptionClosed(Exception):
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
         self.reason = reason
+
+
+class _ReconnectAwarePubSub(PubSub):
+    """redis-py verbindet ein Pub/Sub nach einem Verbindungsfehler still neu und abonniert die
+    Kanäle erneut (``on_connect``). Was dazwischen veröffentlicht wurde, ist verloren - ohne dass
+    jemand davon erfährt (Rest-Hinweis 1.6.1: «Lücke beim transparenten Pub/Sub-Reconnect»).
+    redis-py registriert ``on_connect`` erst nach dem ersten Verbinden (der Pool liefert eine schon
+    verbundene Verbindung) - jeder Aufruf ist also ein Neuverbinden und meldet ``on_reconnect``; der
+    Fanout schliesst dann alle lokalen Sockets, die Clients verbinden neu und gleichen über die
+    Revision ab."""
+
+    def __init__(self, *args, on_reconnect: Callable[[], None] | None = None, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self._on_reconnect = on_reconnect
+        # Erst nach dem ersten erfolgreichen Abo scharf: ein (in anderen redis-py-Versionen
+        # möglicher) Rückruf beim ersten Verbinden ist kein Neuverbinden.
+        self.armed = False
+
+    async def on_connect(self, connection) -> None:
+        await super().on_connect(connection)
+        if self.armed and self._on_reconnect is not None:
+            self._on_reconnect()
 
 
 class Subscription:
@@ -120,11 +143,21 @@ class CollaborationFanout:
         subscription = Subscription(channel)
         async with self._lock:
             if self._pubsub is None:
-                self._pubsub = self._redis_factory().pubsub(ignore_subscribe_messages=True)
+                redis = self._redis_factory()
+                if isinstance(redis, Redis):
+                    pubsub = _ReconnectAwarePubSub(
+                        redis.connection_pool, ignore_subscribe_messages=True, on_reconnect=lambda: self._reconnected(pubsub)
+                    )
+                else:
+                    # Testdoubles ohne Verbindungspool
+                    pubsub = redis.pubsub(ignore_subscribe_messages=True)
+                self._pubsub = pubsub
             local = self._subscribers.get(channel)
             if local is None:
                 # Erst abonnieren, dann eintragen: scheitert das Abo, bleibt nichts zurück.
                 await self._pubsub.subscribe(channel)
+                if isinstance(self._pubsub, _ReconnectAwarePubSub):
+                    self._pubsub.armed = True
                 local = self._subscribers[channel] = set()
             local.add(subscription)
             if self._task is None or self._task.done():
@@ -150,6 +183,22 @@ class CollaborationFanout:
                     # Listener verwirft sie (kein lokaler Empfänger). Fällt Redis aus, merkt es
                     # der Listener und meldet den Fehler selbst.
                     logger.warning("Pub/Sub-Abmeldung von %s fehlgeschlagen", subscription.channel, exc_info=True)
+
+    def _reconnected(self, pubsub) -> None:
+        """Pub/Sub still neu verbunden (siehe _ReconnectAwarePubSub): alle lokalen Abos schliessen.
+        Die Verbindung selbst bleibt (sie ist schon wieder abonniert); die Clients verbinden neu,
+        bekommen einen frischen Snapshot und laden nach, wenn ihre Revision nicht mehr stimmt."""
+        if self._pubsub is not pubsub:
+            return
+        from app.core import runtime_metrics
+
+        runtime_metrics.count("collab_pubsub_reconnects")
+        logger.warning("Pub/Sub der Zusammenarbeit neu verbunden: %d lokale Sockets werden neu verbunden", self.local_subscriber_count())
+        for local in self._subscribers.values():
+            for subscription in local:
+                subscription._close("resubscribed")
+        # Neue Anmeldungen kommen in frische Mengen; der Kanal bleibt bei Redis abonniert, bis der
+        # letzte alte Socket sich abmeldet (unsubscribe prüft die Menge, nicht das Abo).
 
     def local_subscriber_count(self, channel: str | None = None) -> int:
         if channel is not None:

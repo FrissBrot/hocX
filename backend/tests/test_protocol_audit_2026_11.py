@@ -126,11 +126,6 @@ def test_write_routes_answer_404_for_unreadable_draft(db):
         assert exc_info.value.status_code == 404
 
 
-def test_ws_only_relays_known_statuses():
-    assert "abgeschlossen" in collaboration_ws._PROTOCOL_STATUSES
-    assert "Frei erfundener Text" not in collaboration_ws._PROTOCOL_STATUSES
-
-
 def test_this_year_filter_uses_swiss_today(monkeypatch):
     monkeypatch.setattr(todo_fine_service, "today", lambda: date(2027, 1, 1))
     config = {"finance_filter_type": "this_year"}

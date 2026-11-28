@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
-from typing import Annotated, ClassVar, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -113,6 +113,9 @@ class ProtocolRead(PublicIdModel):
     import_source_url: str | None = None
     # Nur in der Liste (GET /api/protocols) gesetzt, siehe _build_protocol_reads.
     cycle: ProtocolListCycle | None = None
+    # Nur in GET /api/protocols/{id}: Revision des Inhalts (Collaboration 1.7, Migration 0283),
+    # gelesen vor allen Inhalten - der Editor vergleicht sie mit dem Live-Kanal.
+    revision: int | None = None
 
 
 class NextSessionAttendanceEntry(BaseModel):
@@ -314,6 +317,39 @@ class ProtocolElementUpdate(BaseModel):
     is_required_snapshot: bool | None = None
     is_visible_snapshot: bool | None = None
     export_visible_snapshot: bool | None = None
+    # Collaboration 1.7: Titel, von dem der Client beim Umbenennen ausging ({"section_name_snapshot": …},
+    # der gespeicherte oder der angezeigte Titel). Abweichung -> 409 version_conflict.
+    expected: dict[str, Any] | None = Field(default=None, max_length=10)
+
+
+class ProtocolBlockChangeRead(BaseModel):
+    """Letzte Änderung eines Blocks («zuletzt geändert von X um HH:MM», Collaboration 1.7)."""
+
+    block_id: uuid.UUID
+    element_id: uuid.UUID | None = None
+    kind: str
+    changed_at: datetime
+    # None: Konto gelöscht oder Änderung ohne Person (Hintergrundjob)
+    changed_by: str | None = None
+    revision: int
+
+
+class MatrixCellChange(BaseModel):
+    """Eine Matrixzelle (Spalte × Zeile) setzen; ``value`` ersetzt den ganzen Zellinhalt."""
+
+    column_id: str = Field(min_length=1, max_length=80)
+    row_id: str = Field(min_length=1, max_length=80)
+    value: dict[str, Any]
+    # Zellinhalt, von dem der Client ausging (None: ohne Prüfung). Weicht der Server ab und ist
+    # nicht schon gleich ``value`` -> 409 version_conflict.
+    expected: dict[str, Any] | None = None
+
+
+class MatrixCellsUpdate(BaseModel):
+    """Collaboration-Audit F-05: Zellen statt des ganzen Blocks speichern. Der Server führt sie unter
+    Zeilensperre in den aktuellen Stand ein; geprüft werden nur die Sperren genau dieser Zellen."""
+
+    cells: list[MatrixCellChange] = Field(min_length=1, max_length=50)
 
 
 class ProtocolElementBlockUpdate(BaseModel):
@@ -390,6 +426,9 @@ class ProtocolTodoUpdate(BaseModel):
     reference_link: str | None = None
     tags: list[str] | None = None
     closed_in_protocol_id: uuid.UUID | None = None
+    # Collaboration 1.7: Werte, von denen der Client bei den geänderten Feldern ausging (Darstellung
+    # wie ProtocolTodoRead). Abweichung desselben Felds -> 409 version_conflict (field_conflicts.py).
+    expected: dict[str, Any] | None = Field(default=None, max_length=40)
 
     _validate_reference_link = field_validator("reference_link")(_validate_reference_link)
     # Teil-Update: task und tags dürfen fehlen, aber nicht null sein. task=null scheiterte am

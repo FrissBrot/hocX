@@ -238,7 +238,7 @@ class EventService:
         )
         if event is None:
             return None
-        values = {k: v for k, v in payload.model_dump(exclude_unset=True).items() if k not in ("cycle_assignments", "role_ids_base")}
+        values = {k: v for k, v in payload.model_dump(exclude_unset=True).items() if k not in ("cycle_assignments", "role_ids_base", "expected")}
         next_start = values.get("event_date", event.event_date)
         next_end = values.get("event_end_date", event.event_end_date)
         if next_end and next_end < next_start:

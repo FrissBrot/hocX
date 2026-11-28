@@ -7,6 +7,15 @@ from redis.asyncio import Redis
 
 LOCK_TTL_SECONDS = 60
 PRESENCE_TTL_SECONDS = 90
+# Collaboration-Audit F-12: Jeder Backend-Prozess hält einen kurzlebigen Lebenszeichen-Schlüssel.
+# Sperren und Präsenz tragen die Prozess-ID; fehlt deren Schlüssel (Prozess beendet, abgestürzt,
+# Neustart beim Deploy), gelten sie sofort als frei bzw. abwesend statt bis zum TTL von 60/90 s.
+PROCESS_TTL_SECONDS = 15
+PROCESS_HEARTBEAT_SECONDS = 5
+
+
+def process_key(process_id: str) -> str:
+    return f"hocx:collab:proc:{process_id}"
 # Index-Sets der Sperren (siehe unten) leben etwas länger als eine Sperre und werden beim Erwerb und
 # Heartbeat verlängert; veraltete Einträge werden beim Lesen und beim Verbindungsende entfernt.
 _INDEX_TTL_SECONDS = 5 * LOCK_TTL_SECONDS
@@ -60,12 +69,23 @@ def _parse_lock_payload(raw: str | None) -> dict | None:
 # Sperren atomar (Concurrency-Audit CONC-012): vorher GET-dann-SET/EXPIRE/DEL in mehreren
 # Roundtrips - zwischen Ablauf und Neuvergabe konnten zwei Personen dieselbe Sperre halten bzw.
 # eine fremde, gerade neu vergebene Sperre gelöscht werden.
+# Sperre je Verbindung (Collaboration 1.7, F-06): auch ein zweiter Tab derselben Person bekommt
+# die Sperre nicht einfach, sondern nur mit ausdrücklicher Übernahme (ARGV[5] = '1'). Eine Sperre
+# eines nicht mehr lebenden Prozesses (F-12) gilt als frei.
 _ACQUIRE = """
 local current = redis.call('GET', KEYS[1])
 if current then
   local ok, holder = pcall(cjson.decode, current)
-  if ok and tostring(holder['user_id']) ~= ARGV[3] then
-    return current
+  if ok then
+    local alive = true
+    if type(holder['proc']) == 'string' and redis.call('EXISTS', 'hocx:collab:proc:' .. holder['proc']) == 0 then
+      alive = false
+    end
+    if alive and holder['connection_id'] ~= ARGV[4] then
+      if not (ARGV[5] == '1' and tostring(holder['user_id']) == ARGV[3]) then
+        return current
+      end
+    end
   end
 end
 redis.call('SET', KEYS[1], ARGV[1], 'EX', tonumber(ARGV[2]))
@@ -76,6 +96,7 @@ local current = redis.call('GET', KEYS[1])
 if not current then return 0 end
 local ok, holder = pcall(cjson.decode, current)
 if not ok or tostring(holder['user_id']) ~= ARGV[1] then return 0 end
+if ARGV[3] ~= '' and holder['connection_id'] ~= ARGV[3] then return 0 end
 redis.call('EXPIRE', KEYS[1], tonumber(ARGV[2]))
 return 1
 """
@@ -90,11 +111,21 @@ return 1
 """
 
 
+def _alive_sync(redis_client, holder: dict | None) -> dict | None:
+    """Sperre eines beendeten Prozesses zählt nicht (F-12)."""
+    if holder is None:
+        return None
+    proc = holder.get("proc")
+    if proc and not redis_client.exists(process_key(str(proc))):
+        return None
+    return holder
+
+
 def get_lock_holder_sync(redis_client, protocol_id: int, field_key: str) -> dict | None:
     """Sync counterpart of CollaborationService.get_lock_holder, for REST write endpoints
     (protocol_elements.py) which run in a plain sync request handler with no event loop to
     await the async Redis client in. Same key format (_lock_key) as everything else here."""
-    return _parse_lock_payload(redis_client.get(_lock_key(protocol_id, field_key)))
+    return _alive_sync(redis_client, _parse_lock_payload(redis_client.get(_lock_key(protocol_id, field_key))))
 
 
 def conflicting_lock_holder_sync(redis_client, protocol_id: int, field_key: str, user_id: int) -> dict | None:
@@ -117,7 +148,25 @@ def conflicting_lock_holder_sync(redis_client, protocol_id: int, field_key: str,
         data = _parse_lock_payload(raw)
         if data is None:
             redis_client.srem(_cell_locks_key(protocol_id, field_key), cell)
-        elif int(data.get("user_id", -1)) != user_id:
+        elif int(data.get("user_id", -1)) != user_id and _alive_sync(redis_client, data) is not None:
+            return data
+    return None
+
+
+def cell_field_key(block_field_key: str, row_id: str, column_id: str) -> str:
+    """Feldschlüssel einer Matrixzelle wie im Editor (focused-element-editor: block-<id>-cell-<zeile>-<spalte>)."""
+    return f"{block_field_key}-cell-{row_id}-{column_id}"
+
+
+def conflicting_cell_lock_holder_sync(redis_client, protocol_id: int, block_field_key: str, cell_keys: list[str], user_id: int) -> dict | None:
+    """Für das Speichern einzelner Matrixzellen (F-05): nur die Sperre des ganzen Blocks und genau
+    dieser Zellen zählt. Vorher lehnte die REST-Prüfung ab, sobald irgendeine Zelle des Blocks von
+    jemand anderem gesperrt war - zwei Personen in derselben Matrix blockierten sich gegenseitig."""
+    keys = [block_field_key, *cell_keys]
+    values = redis_client.mget([_lock_key(protocol_id, key) for key in keys])
+    for raw in values:
+        data = _parse_lock_payload(raw)
+        if data is not None and int(data.get("user_id", -1)) != user_id and _alive_sync(redis_client, data) is not None:
             return data
     return None
 
@@ -128,8 +177,20 @@ class CollaborationService:
     which is acceptable since it's a soft collaborative UX layer, not a source of truth.
     """
 
-    def __init__(self, redis: Redis) -> None:
+    def __init__(self, redis: Redis, *, process_id: str | None = None) -> None:
         self.redis = redis
+        # Prozess, zu dem die Verbindungen dieser Instanz gehören (Lebenszeichen, F-12)
+        self.process_id = process_id
+
+    async def _dead_processes(self, entries) -> set[str]:
+        procs = sorted({str(entry["proc"]) for entry in entries if isinstance(entry, dict) and entry.get("proc")})
+        if not procs:
+            return set()
+        async with self.redis.pipeline(transaction=False) as pipe:
+            for proc in procs:
+                pipe.exists(process_key(proc))
+            alive = await pipe.execute()
+        return {proc for proc, exists in zip(procs, alive) if not exists}
 
     def channel(self, protocol_id: int) -> str:
         return protocol_channel(protocol_id)
@@ -147,7 +208,7 @@ class CollaborationService:
         Vorher setzte nur der Beitritt das TTL - 90 s nach dem letzten Beitritt verschwand die
         ganze Präsenzliste, obwohl alle verbunden waren (CONC-012)."""
         key = _presence_key(protocol_id)
-        payload = json.dumps({"user_id": user_id, "display_name": display_name, "seen": int(time.time())})
+        payload = json.dumps({"user_id": user_id, "display_name": display_name, "seen": int(time.time()), "proc": self.process_id})
         async with self.redis.pipeline(transaction=True) as pipe:
             pipe.hset(key, connection_id, payload)
             pipe.expire(key, PRESENCE_TTL_SECONDS)
@@ -177,12 +238,16 @@ class CollaborationService:
         raw_presence = await self.redis.hgetall(_presence_key(protocol_id))
         cutoff = int(time.time()) - PRESENCE_TTL_SECONDS
         present: set[str] = set()
+        parsed: dict[str, dict] = {}
         for connection_id, value in raw_presence.items():
             try:
-                if int(json.loads(value).get("seen", 0)) >= cutoff:
-                    present.add(connection_id)
+                data = json.loads(value)
+                if int(data.get("seen", 0)) >= cutoff:
+                    parsed[connection_id] = data
             except (TypeError, ValueError, AttributeError):
                 continue
+        dead = await self._dead_processes(parsed.values())
+        present = {connection_id for connection_id, data in parsed.items() if str(data.get("proc") or "") not in dead}
         result: list[dict] = []
         for connection_id, value in raw_focus.items():
             if connection_id not in present:
@@ -200,11 +265,21 @@ class CollaborationService:
         cutoff = int(time.time()) - PRESENCE_TTL_SECONDS
         by_user: dict[int, dict] = {}
         stale: list[str] = []
+        entries: dict[str, dict] = {}
         for connection_id, value in raw.items():
             try:
                 data = json.loads(value)
-                if int(data.get("seen", 0)) < cutoff:
-                    stale.append(connection_id)  # Verbindung ohne Abmeldung verschwunden
+            except (TypeError, ValueError):
+                continue
+            if not isinstance(data, dict):
+                continue
+            entries[connection_id] = data
+        dead = await self._dead_processes(entries.values())
+        for connection_id, data in entries.items():
+            try:
+                if int(data.get("seen", 0)) < cutoff or str(data.get("proc") or "") in dead:
+                    # Verbindung ohne Abmeldung verschwunden bzw. Prozess beendet (F-12)
+                    stale.append(connection_id)
                     continue
                 by_user[int(data["user_id"])] = {"user_id": data["user_id"], "display_name": data.get("display_name")}
             except (TypeError, ValueError, KeyError):
@@ -216,13 +291,16 @@ class CollaborationService:
     # ── Feldsperren ────────────────────────────────────────────────────────────────────────
 
     async def try_acquire_lock(
-        self, protocol_id: int, field_key: str, connection_id: str, user_id: int, display_name: str
+        self, protocol_id: int, field_key: str, connection_id: str, user_id: int, display_name: str, *, takeover: bool = False
     ) -> dict | None:
-        """Acquires the lock (or grants it if the same user already owns it). Returns the
-        current holder info if a *different* user holds it, otherwise None on success."""
+        """Erwirbt die Sperre für diese Verbindung. Hält eine andere Verbindung sie (auch ein anderer
+        Tab derselben Person, F-06), kommt deren Halter zurück - ausser ``takeover`` und es ist
+        dieselbe Person («Hier übernehmen»). None = Sperre gehört jetzt dieser Verbindung."""
         key = _lock_key(protocol_id, field_key)
-        payload = json.dumps({"user_id": user_id, "display_name": display_name, "connection_id": connection_id})
-        holder = await self.redis.eval(_ACQUIRE, 1, key, payload, LOCK_TTL_SECONDS, str(user_id))
+        payload = json.dumps({"user_id": user_id, "display_name": display_name, "connection_id": connection_id, "proc": self.process_id})
+        holder = await self.redis.eval(
+            _ACQUIRE, 1, key, payload, LOCK_TTL_SECONDS, str(user_id), connection_id, "1" if takeover else "0"
+        )
         if holder:
             return _parse_lock_payload(holder)
         async with self.redis.pipeline(transaction=False) as pipe:
@@ -257,8 +335,8 @@ class CollaborationService:
         values = await self.redis.mget([_lock_key(protocol_id, cell) for cell in cells])
         return any((data := _parse_lock_payload(raw)) is not None and int(data.get("user_id", -1)) == user_id for raw in values)
 
-    async def refresh_lock(self, protocol_id: int, field_key: str, user_id: int) -> bool:
-        refreshed = bool(await self.redis.eval(_REFRESH, 1, _lock_key(protocol_id, field_key), str(user_id), LOCK_TTL_SECONDS))
+    async def refresh_lock(self, protocol_id: int, field_key: str, user_id: int, connection_id: str = "") -> bool:
+        refreshed = bool(await self.redis.eval(_REFRESH, 1, _lock_key(protocol_id, field_key), str(user_id), LOCK_TTL_SECONDS, connection_id))
         if refreshed:
             async with self.redis.pipeline(transaction=False) as pipe:
                 pipe.expire(_protocol_locks_key(protocol_id), _INDEX_TTL_SECONDS)
@@ -321,6 +399,12 @@ class CollaborationService:
                 expired.append(field_key)
             else:
                 result[field_key] = data
+        dead = await self._dead_processes(result.values())
+        for field_key in [key for key, data in result.items() if str(data.get("proc") or "") in dead]:
+            # Sperre eines beendeten Prozesses (F-12): freigeben statt bis zum TTL stehen lassen
+            await self.redis.eval(_RELEASE, 1, _lock_key(protocol_id, field_key), str(result[field_key].get("user_id")), str(result[field_key].get("connection_id") or ""))
+            del result[field_key]
+            expired.append(field_key)
         if expired:
             await self.redis.srem(index, *expired)
         return result

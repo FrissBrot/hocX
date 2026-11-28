@@ -184,6 +184,11 @@
         "detail": "{instances, number} Prozesse · Event-Loop max. {maxLagMs, number} ms · DB-Pool {poolPeakPercent, number} % · Threadpool {threadPeakPercent, number} % · {poolTimeouts, number} Pool-Zeitüberschreitungen",
         "problem": "Dienstprozesse blockiert oder ausgelastet"
       },
+      "collaboration": {
+        "title": "Live-Zusammenarbeit",
+        "detail": "{open, number} offene Editoren · {connects, number} Verbindungen · {publishFailed, number} Ereignisse nicht gesendet · {reconnects, number} Pub/Sub-Neuverbindungen · {rateLimited, number} gedrosselt (letzte Minute)",
+        "problem": "Live-Ereignisse gehen verloren"
+      },
       "document_verification": {
         "title": "Öffentliche Prüfseite",
         "detail": "Antwort in {latencyMs, number} ms",
@@ -635,6 +640,10 @@
       "security_incident_retention": {
         "title": "Aufbewahrung Sicherheitsvorfälle",
         "description": "Löscht Vorfälle des Anmeldeschutzes samt Zeitleiste und Notizen 365 Tage nach der letzten Aktivität (täglich)."
+      },
+      "protocol_change_log_cleanup": {
+        "title": "Aufbewahrung Protokoll-Änderungsverlauf",
+        "description": "Löscht Einträge «zuletzt geändert von» (wer, wann, welcher Abschnitt) der Protokolle nach 365 Tagen (täglich)."
       },
       "auth_security_maintenance": {
         "title": "Anmeldeschutz aufräumen",
