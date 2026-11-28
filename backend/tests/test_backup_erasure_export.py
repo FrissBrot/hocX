@@ -198,3 +198,172 @@ def test_cli_restore_refuses_to_start_without_a_journal_unless_skipped(cli_env, 
     err = capsys.readouterr().err
     # Die Meldung nennt den bewussten Weg für Sicherungen vor 1.7 vollständig.
     assert "vor hocX 1.7" in err and "--skip-erasure-replay --skip-erasure-reason" in err and "Audit-Log" in err
+
+
+# --- Security-Review 1.7: M2 (Verzicht), N3 (Zukunft), N4 (Lücken), H4 (Grössenlimit) -------------
+
+
+def test_waived_entries_survive_roundtrip_and_merge():
+    waived = ErasureEntry("tenant", uuid.uuid4(), None, NOW - timedelta(days=2), NOW - timedelta(days=1), "Irrtum, Mandant bleibt")
+    plain = _entry(days_ago=3)
+
+    raw = erasure_export.serialize([waived, plain], exported_at=NOW)
+
+    assert erasure_export.parse(raw, archive_at=NOW) == [plain, waived]
+    lines = [json.loads(line) for line in raw.decode().splitlines()[1:]]
+    assert "waived_at" not in lines[0] and lines[1]["waived_reason"] == "Irrtum, Mandant bleibt"
+    # Die Datenbank führt den Eintrag (nach einem Restore eines älteren Stands) wieder ohne Kennzeichen:
+    # der Verzicht aus dem letzten Archiv bleibt.
+    unmarked = ErasureEntry(waived.kind, waived.subject_public_id, None, waived.created_at)
+    merged = erasure_export.merge([unmarked, plain], [waived], cutoff=NOW - timedelta(days=400))
+    assert merged == [waived, plain]
+    # ... und geht auch nicht verloren, wenn die Datenbank den Eintrag gar nicht mehr kennt.
+    assert erasure_export.merge([plain], [waived], cutoff=NOW - timedelta(days=400)) == [plain, waived]
+
+
+def test_entries_after_the_time_of_their_archive_are_rejected():
+    future = ErasureEntry("tenant", uuid.uuid4(), None, NOW + timedelta(days=3650))
+    raw = erasure_export.serialize([future], exported_at=NOW)
+
+    assert erasure_export.parse(raw) == [future]  # ohne Bezug zum Archiv nur Formatprüfung
+    with pytest.raises(ErasureJournalError, match="nach dem Zeitpunkt"):
+        erasure_export.parse(raw, archive_at=NOW)
+    # Kleine Uhrenabweichung zwischen Datenbank und Worker ist kein Fehler.
+    near = ErasureEntry("app_user", uuid.uuid4(), None, NOW + timedelta(minutes=2))
+    assert erasure_export.parse(erasure_export.serialize([near], exported_at=NOW), archive_at=NOW) == [near]
+
+
+def _write_raw(borg, name: str, data: bytes) -> None:
+    process = borg.import_tar(name)
+    writer = TarStreamWriter(process.stdin)
+    writer.add_bytes(erasure_export.JOURNAL_PATH, data)
+    writer.close()
+    process.finish()
+
+
+@requires_borg
+def test_export_refuses_future_entries_and_reading_rejects_a_forged_archive(borg):
+    future = ErasureEntry("tenant", uuid.uuid4(), None, NOW + timedelta(days=30))
+    with pytest.raises(ErasureJournalError, match="Zukunft"):
+        erasure_export.export(borg, [future], retention_days=400, now=NOW)
+    assert erasure_export.list_archives(borg) == []
+    # Von Hand angefügtes Archiv mit einem Eintrag in der Zukunft: wird als Ganzes abgelehnt.
+    _write_raw(borg, erasure_export.archive_name(NOW), erasure_export.serialize([future], exported_at=NOW))
+    with pytest.raises(ErasureJournalError, match="nach dem Zeitpunkt"):
+        erasure_export.read_archive(borg, erasure_export.archive_name(NOW))
+
+
+@requires_borg
+def test_unreadable_latest_archive_is_not_skipped_silently(borg):
+    good = _entry(days_ago=2)
+    erasure_export.export(borg, [good], retention_days=400, now=NOW - timedelta(hours=1))
+    broken = erasure_export.archive_name(NOW)
+    _write_raw(borg, broken, b"kein journal\n")
+
+    with pytest.raises(erasure_export.LatestJournalUnreadable) as exc:
+        erasure_export.read_latest(borg)
+    assert exc.value.archive == broken
+    skipped: list[str] = []
+    name, entries = erasure_export.read_latest(borg, strict=False, skipped=skipped)
+    assert entries == [good] and skipped == [broken] and name != broken
+    # Der Export selbst bleibt möglich (sonst bliebe das Repository für immer ohne frische Kopie).
+    later = erasure_export.export(borg, [good, _entry(days_ago=0.5)], retention_days=400, now=NOW + timedelta(minutes=15))
+    assert later["entries"] == 2 and erasure_export.read_latest(borg)[0] == later["archive"]
+
+
+@requires_borg
+def test_cli_refuses_a_journal_gap_without_an_explicit_reason(cli_env, capsys):
+    from app.backup import cli
+
+    good = _entry(days_ago=2)
+    erasure_export.export(cli_env, [good], retention_days=400, now=NOW - timedelta(hours=1))
+    # 1. Journal älter als der Punkt, der wiederhergestellt wird
+    with pytest.raises(cli._JournalGap, match="älter als der Punkt"):
+        cli._load_journal(cli_env, None, point_at=NOW, gap_reason=None)
+    journal, gap = cli._load_journal(cli_env, None, point_at=NOW, gap_reason="Export stand seit einer Stunde")
+    assert journal[1] == [good] and gap == {"older_than_point": True, "reason": "Export stand seit einer Stunde"}
+    assert cli._load_journal(cli_env, None, point_at=NOW - timedelta(hours=2), gap_reason=None) == (journal, None)
+    # Wird das Replay ohnehin (mit Begründung) übersprungen, ist die Lücke kein Hindernis.
+    assert cli._load_journal(cli_env, None, point_at=NOW, gap_reason=None, needed=False)[1]["older_than_point"] is True
+    # 2. jüngstes Archiv unlesbar
+    broken = erasure_export.archive_name(NOW + timedelta(hours=1))
+    _write_raw(cli_env, broken, b"kein journal\n")
+    with pytest.raises(cli._JournalGap, match="nicht lesbar"):
+        cli._load_journal(cli_env, None, point_at=NOW - timedelta(hours=2), gap_reason=None)
+    journal, gap = cli._load_journal(cli_env, None, point_at=NOW - timedelta(hours=2), gap_reason="Archiv beschädigt, älteres genügt")
+    assert journal[1] == [good] and gap["unreadable"] == [broken]
+    capsys.readouterr()
+    # Befehle: Abbruch mit dem Hinweis auf den ausdrücklichen Weg; zu kurze Begründung wird abgelehnt.
+    assert cli.main(["erasure-journal", "show"]) == 1
+    assert "--accept-journal-gap-reason" in capsys.readouterr().err
+    assert cli.main(["erasure-journal", "show", "--archive", journal[0]]) == 0
+    with pytest.raises(SystemExit, match="mindestens 10"):
+        cli.main(["erasure-journal", "show", "--accept-journal-gap-reason", "kurz"])
+
+
+@requires_borg
+def test_cli_restore_stops_before_any_change_when_the_journal_is_older_than_the_point(cli_env, monkeypatch, capsys):
+    from app.backup import cli
+
+    erasure_export.export(cli_env, [], retention_days=400, now=NOW - timedelta(hours=1))
+    monkeypatch.setattr(cli, "load_restore_point", lambda view, archive: {"snapshot_at": NOW.isoformat(), "alembic_revision": "x"})
+    monkeypatch.setattr(cli, "ensure_s3_backup", lambda metadata: pytest.fail("darf mit Journal-Lücke nicht weiterlaufen"))
+
+    rc = cli.main(["restore-full", "--archive", "hocx-rp-20261128T000000Z-" + "0" * 32, "--target-db", "hocx_x", "--database-url",
+                   "postgresql://u@127.0.0.1:1/x", "--yes"])
+
+    err = capsys.readouterr().err
+    assert rc == 1 and "älter als der Punkt" in err and "--accept-journal-gap-reason" in err
+
+
+@requires_borg
+def test_oversized_journal_is_rejected_and_borg_is_stopped(borg, monkeypatch):
+    erasure_export.export(borg, [_entry(days_ago=n + 1) for n in range(20)], retention_days=400, now=NOW)
+    monkeypatch.setattr(erasure_export, "MAX_BYTES", 200)
+
+    with pytest.raises(ErasureJournalError, match="grösser als erlaubt"):
+        erasure_export.read_archive(borg, erasure_export.archive_name(NOW))
+
+
+def test_extract_stream_never_reads_the_remainder_into_memory(tmp_path, monkeypatch):
+    """H4: nach dem with-Block wird der Rest nur in Stücken verworfen; wirft der Aufrufer im Block
+    (Grössenlimit), wird borg abgebrochen und gar nicht weitergelesen."""
+    borg = Borg(local_config(tmp_path))
+    reads: list[int] = []
+
+    class _Stdout:
+        def __init__(self) -> None:
+            self.left = 5 * 1024 * 1024
+
+        def read(self, size: int = -1) -> bytes:
+            reads.append(size)
+            assert size is not None and size > 0, "unbegrenztes read() liest den ganzen Rest in den Speicher"
+            chunk = min(size, self.left)
+            self.left -= chunk
+            return b"x" * chunk
+
+    class _Process:
+        def __init__(self) -> None:
+            self.stdout = _Stdout()
+            self.killed = False
+
+        def kill(self) -> None:
+            self.killed = True
+
+        def wait(self, timeout=None) -> int:
+            return 0
+
+    process = _Process()
+    monkeypatch.setattr(borg, "_popen", lambda *args, **kwargs: (process, None))
+    monkeypatch.setattr(Borg, "_finish", staticmethod(lambda process, collector, **kwargs: None))
+
+    with borg.extract_stream("hocx-erasure-20261128T120000Z", erasure_export.JOURNAL_PATH) as stream:
+        assert len(stream.read(1024)) == 1024
+    assert process.stdout.left == 0 and max(reads) <= 1024 * 1024 and not process.killed
+
+    process = _Process()
+    with pytest.raises(RuntimeError), borg.extract_stream("hocx-erasure-20261128T120000Z", erasure_export.JOURNAL_PATH) as stream:
+        stream.read(1024)
+        raise RuntimeError("Limit")
+    assert process.killed and process.stdout.left == 5 * 1024 * 1024 - 1024
+    borg.close()

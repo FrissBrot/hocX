@@ -44,10 +44,10 @@ def _drive(env, restore_id, timeout: float = 600) -> BackupRestoreJob:
     raise AssertionError("Restore nicht rechtzeitig fertig")
 
 
-def _create_restore(archive: str) -> uuid.UUID:
+def _create_restore(archive: str, **options) -> uuid.UUID:
     with SessionLocal() as db:
         db.execute(update(BackupSettings).values(schedule_enabled=False))
-        job = BackupRestoreJob(kind="full", archive_name=archive, options={}, requested_by_email="owner@example.com")
+        job = BackupRestoreJob(kind="full", archive_name=archive, options=options, requested_by_email="owner@example.com")
         db.add(job)
         db.commit()
         return job.id
@@ -412,3 +412,58 @@ def test_full_restore_replays_a_file_deletion_made_after_the_restore_point(backu
             assert status in (None, "deleted"), status
     finally:
         _drop(pre)
+
+
+def test_waived_erasure_survives_the_restore_of_a_later_point(backup_env, monkeypatch):  # noqa: F811
+    """Security-Review 1.7 (M2), ganzer Ablauf: Datei wird nach Punkt A gelöscht (T0). Restore von A
+    OHNE Replay (mit Begründung): Datei ist wieder da, der Eintrag übernommen und als «verzichtet»
+    gekennzeichnet. Backup B kurz danach (innerhalb der 24-h-Überlappung) enthält die Datei legitim.
+    Restore von B MIT Replay darf sie nicht erneut löschen."""
+    from sqlalchemy import text
+
+    from app.models import StoredFile
+    from app.services.file_service import FileService
+
+    db, env, _ = backup_env
+    monkeypatch.setattr(settings, "maintenance_cache_seconds", 0.05)
+    tenant = make_committed_tenant(db, "Restore-Verzicht")
+    key = f"uploads/tenant-{tenant.id}/irrtum.txt"
+    put_object(db, key, b"irrtuemlich geloescht")
+    stored = StoredFile(tenant_id=tenant.id, original_name="irrtum.txt", mime_type="text/plain", storage_path=key, scan_status="clean")
+    db.add(stored)
+    db.commit()
+    public_id = stored.public_id
+    db.commit()
+    point_a = db.get(BackupSet, run_backup_job(env).backup_set_id).archive_name
+    db.commit()
+
+    FileService().delete_stored_file(db, db.get(StoredFile, stored.id))  # T0
+    db.commit()
+    db.close()
+
+    pres: list[str | None] = []
+    try:
+        first = _drive(env, _create_restore(point_a, replay_erasures=False, replay_erasures_reason="Irrtümlich gelöscht"))
+        pres.append((first.result or {}).get("pre_restore_db"))
+        assert first.state == "completed", (first.error_code, first.error_message)
+        with SessionLocal() as s:
+            assert s.scalar(select(StoredFile.id).where(StoredFile.public_id == public_id)) is not None
+            row = s.execute(text("SELECT waived_at, waived_reason FROM erasure_journal WHERE subject_public_id = :p"), {"p": public_id}).one()
+            assert row.waived_at is not None and row.waived_reason == "Irrtümlich gelöscht"
+        get_object_store().invalidate()
+
+        point_b = run_backup_job(env)  # T2: enthält die Datei wieder
+        assert point_b.state in ("completed", "partial"), (point_b.error_code, point_b.error_message)
+        with SessionLocal() as s:
+            archive_b = s.get(BackupSet, point_b.backup_set_id).archive_name
+        second = _drive(env, _create_restore(archive_b))
+        pres.append((second.result or {}).get("pre_restore_db"))
+        assert second.state == "completed", (second.error_code, second.error_message)
+        with SessionLocal() as s:
+            replayed = s.execute(text("SELECT message FROM backup_event WHERE restore_job_id = :j AND kind = 'erasures_replayed'"),
+                                 {"j": second.id}).all()
+            assert s.scalar(select(StoredFile.id).where(StoredFile.public_id == public_id)) is not None, replayed
+            assert s.scalar(text("SELECT waived_at FROM erasure_journal WHERE subject_public_id = :p"), {"p": public_id}) is not None
+    finally:
+        for pre in pres:
+            _drop(pre)

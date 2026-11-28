@@ -20,7 +20,8 @@ Befehle (Details: --help je Befehl, Ablauf: docs-site/docs/technik/backup/restor
   break-lock        verwaisten Repository-Lock entfernen
   enqueue-backup    Backup-Auftrag anlegen und optional auf das Ende warten (braucht die hocX-DB)
 
-Exit-Codes: 0 ok, 1 Fehler, 2 Prüfung mit Befund, 3 kein Löschjournal im Repository (erasure-journal show).
+Exit-Codes: 0 ok, 1 Fehler, 2 Prüfung mit Befund (auch: Löschungen fehlgeschlagen oder Mandanten zurückgehalten),
+3 kein Löschjournal im Repository (erasure-journal show).
 """
 
 from __future__ import annotations
@@ -306,6 +307,7 @@ def _database_comment(pg: PgTools, name: str) -> str:
 
 def cmd_restore_full(args: argparse.Namespace) -> int:
     skip_reason = _skip_reason(args)  # fehlende Begründung vor jedem Zugriff ablehnen
+    gap_reason = _gap_reason(args)
     if args.local_s3:
         _apply_local_s3(args)  # widersprüchliche Zielangaben vor jedem Zugriff ablehnen
     config = _config(args)
@@ -322,10 +324,8 @@ def cmd_restore_full(args: argparse.Namespace) -> int:
         # Löschjournal VOR jeder Änderung lesen: fehlt es, soll der Restore gar nicht erst beginnen,
         # ausser es wird ausdrücklich (mit Begründung) darauf verzichtet.
         snapshot_at = datetime.fromisoformat(str(metadata["snapshot_at"]))
-        if args.erasure_journal_archive:
-            journal = (args.erasure_journal_archive, erasure_export.read_archive(borg, args.erasure_journal_archive))
-        else:
-            journal = erasure_export.read_latest(borg)
+        journal, journal_gap = _load_journal(borg, args.erasure_journal_archive, point_at=snapshot_at, gap_reason=gap_reason,
+                                             needed=skip_reason is None)
         if journal is None and skip_reason is None:
             print("FEHLER: Im Repository gibt es kein Löschjournal (alle Sicherungen stammen von vor hocX 1.7, oder der Export ist "
                   "noch nie gelaufen) - Löschungen nach dem Sicherungspunkt können nicht erneut angewendet werden. Nichts verändert.\n"
@@ -336,8 +336,10 @@ def cmd_restore_full(args: argparse.Namespace) -> int:
         from app.services.erasure_journal import replay_since
 
         erasures = erasure_export.since(journal[1], replay_since(snapshot_at)) if journal is not None else []
-        report["erasure_journal"] = {"archive": journal[0] if journal else None, "entries_since_restore_point": len(erasures),
-                                     "kinds": _journal_summary("", erasures)["kinds"]}
+        # Kandidaten (mit Überlappung vor dem Punkt); was davon wirklich nachzuspielen ist, zeigt erst
+        # das Journal der wiederhergestellten Datenbank (erasure_journal.pending).
+        report["erasure_journal"] = {"archive": journal[0] if journal else None, "candidates": len(erasures),
+                                     "kinds": _journal_summary("", erasures)["kinds"], "gap": journal_gap}
         ensure_s3_backup(metadata)
         compat = schema_compatibility(metadata.get("alembic_revision"))
         report["schema"] = compat
@@ -366,12 +368,15 @@ def cmd_restore_full(args: argparse.Namespace) -> int:
         print(f"Ziel: Datenbank {db_name} auf {target.host}, Objekte nach {args.storage} (Generation {generation})"
               + (" - Fortsetzung: Datenbank bereits wiederhergestellt" if resume_db else ""))
         if skip_reason is not None:
-            print(f"Löschjournal: {len(erasures)} Löschungen nach dem Sicherungspunkt werden NICHT erneut angewendet (Begründung wird auditiert).")
+            print(f"Löschjournal: bis zu {len(erasures)} Löschungen nach dem Sicherungspunkt werden NICHT erneut angewendet "
+                  "(Begründung wird auditiert; die betroffenen Einträge gelten danach als verzichtet).")
         else:
             # Vor der Bestätigung zeigen, was gelöscht wird: das Journal kommt aus dem Repository, und
             # wer dort Archive anfügen kann, könnte auch ein falsches Journal anfügen (docs: sicherheit.md).
-            print(f"Löschjournal {journal[0]}: {len(erasures)} Löschungen nach dem Sicherungspunkt werden erneut angewendet "
+            print(f"Löschjournal {journal[0]}: bis zu {len(erasures)} Löschungen nach dem Sicherungspunkt werden erneut angewendet "
                   f"{report['erasure_journal']['kinds']}")
+            if report["erasure_journal"]["kinds"].get("tenant") and not args.allow_tenant_erasure:
+                print("  Einträge der Art «tenant» (ganze Mandanten) werden NICHT angewendet - dafür --allow-tenant-erasure angeben.")
         _confirm(args, "Fortfahren?")
         if resume_db:
             report["database"] = {"resumed": True}
@@ -400,7 +405,9 @@ def cmd_restore_full(args: argparse.Namespace) -> int:
         # Löschdienste der Anwendung laufen gegen die fertig konfigurierte Datenbank.
         try:
             report["erasures"] = _replay_erasure_journal(restored_url, erasures, archive=journal[0] if journal else None,
-                                                         skip_reason=skip_reason, source="recovery-cli:restore-full")
+                                                         skip_reason=skip_reason, source="recovery-cli:restore-full",
+                                                         allow_tenant=args.allow_tenant_erasure, gap=journal_gap,
+                                                         confirm=lambda question: _confirm(args, question))
         except Exception as exc:  # noqa: BLE001 - CLI ohne Fehlerprotokoll: klar melden, nie still ohne Replay weitermachen
             print(f"FEHLER: Löschjournal konnte nicht angewendet werden ({type(exc).__name__}: {exc}). Die Datenbank {db_name} ist "
                   "wiederhergestellt, aber Löschungen nach dem Sicherungspunkt fehlen - nicht in Betrieb nehmen; mit --resume erneut "
@@ -412,6 +419,9 @@ def cmd_restore_full(args: argparse.Namespace) -> int:
             report["maintenance"] = "aktiv - nach Prüfung im Admin-Portal freigeben"
         report["references"] = reference_report(restored_url, restored_keys_from_manifest(view, args.archive, metadata, work,
                                                                                           set(objects.get("corrupt") or [])))
+    except _JournalGap as exc:
+        _print_journal_gap(exc)
+        return 1
     except (RestoreError, BorgError, PgToolError, BackupConfigError, erasure_export.ErasureJournalError) as exc:
         print(f"FEHLER: {exc}", file=sys.stderr)
         _print(report, True)
@@ -427,7 +437,7 @@ def cmd_restore_full(args: argparse.Namespace) -> int:
     if not report["erasures"]["replayed"]:
         print(f"WARNUNG: {report['erasures']['entries']} Löschungen nach dem Sicherungspunkt wurden bewusst NICHT erneut angewendet "
               "(auditiert). Nachholen: 'erasure-journal apply --since <Punkt>'.", file=sys.stderr)
-    ok = ok and not report["erasures"].get("failed")
+    ok = ok and not report["erasures"].get("failed") and not report["erasures"].get("tenants_withheld")
     print("\nNächste Schritte: Anwendung stoppen, 'swap-database' ausführen (oder POSTGRES_DB auf die neue Datenbank setzen), "
           "Anwendung starten, im Admin-Portal prüfen und die Wartung freigeben.")
     return 0 if ok else 2
@@ -465,12 +475,67 @@ def _journal_summary(name: str, entries: list[Any]) -> dict[str, Any]:
             "oldest": min((e.created_at for e in entries), default=None), "newest": max((e.created_at for e in entries), default=None)}
 
 
+def _gap_reason(args: argparse.Namespace) -> str | None:
+    """Geprüfte Begründung für --accept-journal-gap-reason, None wenn nicht angegeben."""
+    reason = (getattr(args, "accept_journal_gap_reason", None) or "").strip()
+    if not reason:
+        return None
+    if len(reason) < _SKIP_REASON_MIN:
+        raise SystemExit(f"--accept-journal-gap-reason braucht eine Begründung mit mindestens {_SKIP_REASON_MIN} Zeichen - sie steht danach im Audit-Log")
+    return reason[:500]
+
+
+class _JournalGap(Exception):
+    """Das Journal im Repository deckt den Restore nicht sicher ab (Security-Review 1.7, N4)."""
+
+
+def _load_journal(borg: Borg, archive: str | None, *, point_at: Any, gap_reason: str | None,
+                  needed: bool = True) -> tuple[tuple[str, list[Any]] | None, dict[str, Any] | None]:
+    """Journal für einen Restore des Zeitpunkts ``point_at`` lesen. Zwei Lücken werden nicht still
+    hingenommen, sondern nur mit ausdrücklicher Begründung (--accept-journal-gap-reason, auditiert):
+    das jüngste Archiv ist unlesbar (ein älteres kennt die jüngsten Löschungen nicht), oder das
+    Journal ist älter als der Punkt (es kann dessen spätere Löschungen nicht enthalten).
+    ``needed=False`` (Replay wird ohnehin übersprungen): Lücken sind dann kein Hindernis."""
+    gap: dict[str, Any] = {}
+    skipped: list[str] = []
+    if archive:
+        journal: tuple[str, list[Any]] | None = (archive, erasure_export.read_archive(borg, archive))
+    else:
+        try:
+            journal = erasure_export.read_latest(borg)
+        except erasure_export.LatestJournalUnreadable as exc:
+            if needed and gap_reason is None:
+                raise _JournalGap(f"{exc}. Ein älteres Archiv kennt die jüngsten Löschungen nicht.") from exc
+            journal = erasure_export.read_latest(borg, strict=False, skipped=skipped)
+            gap["unreadable"] = skipped
+    # Archivnamen tragen nur Sekunden: gegen den auf Sekunden gekürzten Punkt vergleichen.
+    if journal is not None and point_at is not None and erasure_export.archive_time(journal[0]) < point_at.replace(microsecond=0):
+        if needed and gap_reason is None:
+            raise _JournalGap(f"Das Journal-Archiv {journal[0]} ist älter als der Punkt, der wiederhergestellt wird - "
+                              "es kann dessen spätere Löschungen nicht enthalten.")
+        gap["older_than_point"] = True
+    if not gap:
+        return journal, None
+    gap["reason"] = gap_reason
+    print(f"WARNUNG: Lücke im Löschjournal akzeptiert ({gap}).", file=sys.stderr)
+    return journal, gap
+
+
+def _print_journal_gap(exc: Exception) -> None:
+    print(f"FEHLER: {exc}\nNichts verändert. Bewusst trotzdem fortfahren: --accept-journal-gap-reason \"<Begründung, mind. "
+          f"{_SKIP_REASON_MIN} Zeichen>\" (wird auditiert), ein bestimmtes Archiv wählen (--erasure-journal-archive bzw. --archive) "
+          "oder das Replay mit Begründung überspringen.", file=sys.stderr)
+
+
 def _replay_erasure_journal(database_url: str, entries: list[Any], *, archive: str | None, skip_reason: str | None,
-                            source: str) -> dict[str, Any]:
-    """Wendet ``entries`` (bereits auf «nach dem Sicherungspunkt» gefiltert) auf die Datenbank an
-    und übernimmt sie in deren Journal - oder hält fest, dass bewusst darauf verzichtet wurde.
-    Braucht die Umgebung des backup-worker-Containers (App-Konfiguration)."""
-    from sqlalchemy import create_engine
+                            source: str, allow_tenant: bool = False, gap: dict[str, Any] | None = None,
+                            confirm: Any = None) -> dict[str, Any]:
+    """Wendet aus ``entries`` (Kandidaten aus dem Repository, auch verzichtete) an, was die Datenbank
+    noch nicht kennt und nicht verzichtet ist (erasure_journal.pending), und übernimmt das Erledigte
+    in deren Journal - oder hält den Verzicht fest. Einträge der Art ``tenant`` löschen ganze
+    Mandanten: sie werden mit ID und Name angezeigt (auch bei --yes) und nur mit ``allow_tenant``
+    angewendet. Braucht die Umgebung des backup-worker-Containers (App-Konfiguration)."""
+    from sqlalchemy import bindparam, create_engine, text
     from sqlalchemy.orm import Session
     from sqlalchemy.pool import NullPool
 
@@ -481,22 +546,48 @@ def _replay_erasure_journal(database_url: str, entries: list[Any], *, archive: s
     engine = create_engine(database_url, poolclass=NullPool, hide_parameters=True)
     try:
         with Session(engine) as session, get_object_store().bound_to(engine.connect):
+            pending = erasure_journal.pending(session, entries)
+            carried = [entry for entry in entries if entry.waived_at is not None]
             if skip_reason is not None:
-                # Die Einträge bleiben erhalten (ein späterer Restore oder der Handgriff
-                # «erasure-journal apply» kann sie noch anwenden) - nur gelöscht wird nichts.
-                copied = erasure_journal.copy_entries(session, entries)
+                # Verzicht: die Einträge der Objekte, die jetzt wieder da sind, werden gekennzeichnet
+                # und von jedem späteren Replay ausgenommen; das Journal bleibt vollständig.
+                waived = erasure_journal.waive_existing(session, pending, reason=skip_reason)
+                waived_count = sum(1 for entry in waived if entry.waived_at is not None)
+                copied = erasure_journal.copy_entries(session, carried + waived)
                 session.commit()
                 AuditService().log(session, action="backup.restore.erasures_not_replayed", actor_email=None, entity_type="backup",
-                                   details={"source": source, "archive": archive, "entries": len(entries), "reason": skip_reason})
-                return {"replayed": False, "reason": skip_reason, "entries": len(entries), "copied": copied, "archive": archive}
-            result = erasure_journal.apply(session, entries)
-            copied = erasure_journal.copy_entries(session, entries)
+                                   details={"source": source, "archive": archive, "entries": len(pending), "waived": waived_count,
+                                            "reason": skip_reason, "journal_gap": gap})
+                return {"replayed": False, "reason": skip_reason, "entries": len(pending), "waived": waived_count, "copied": copied,
+                        "archive": archive}
+            tenant_ids = [entry.subject_public_id for entry in pending if entry.kind == "tenant"]
+            tenants = [{"id": str(row.public_id), "name": row.name} for row in session.execute(
+                text("SELECT public_id, name FROM tenant WHERE public_id IN :ids ORDER BY name").bindparams(bindparam("ids", expanding=True)),
+                {"ids": tenant_ids})] if tenant_ids else []
+            withheld: list[dict[str, str]] = []
+            if tenants:
+                # Immer anzeigen, auch bei --yes: ein Journal aus dem Repository darf nie unbesehen
+                # ganze Mandanten löschen (Security-Review 1.7, N3).
+                print(f"ACHTUNG: Das Löschjournal verlangt die endgültige Löschung von {len(tenants)} Mandanten:", file=sys.stderr)
+                for tenant in tenants:
+                    print(f"  {tenant['id']}  {tenant['name']}", file=sys.stderr)
+                if not allow_tenant:
+                    withheld = tenants
+                    print("Diese Mandanten werden NICHT gelöscht (kein --allow-tenant-erasure). Nachholen nach Prüfung: "
+                          "'erasure-journal apply --since <Punkt> --allow-tenant-erasure'.", file=sys.stderr)
+                elif confirm is not None:
+                    confirm("Diese Mandanten samt allen Daten endgültig löschen?")
+            resolved: list[Any] = []
+            result = erasure_journal.apply(session, pending, skip_kinds=("tenant",) if withheld else (), resolved=resolved)
+            copied = erasure_journal.copy_entries(session, carried + resolved)
             session.commit()
             AuditService().log(session, action="backup.restore.erasures_replayed", actor_email=None, entity_type="backup",
-                               details={"source": source, "archive": archive, "entries": len(entries),
+                               details={"source": source, "archive": archive, "entries": len(pending), "journal_gap": gap,
+                                        "tenants_erased": [] if withheld else [tenant["id"] for tenant in tenants],
+                                        "tenants_withheld": [tenant["id"] for tenant in withheld],
                                         **{k: result[k] for k in ("applied", "missing", "failed", "skipped", "relinked")}},
                                outcome="failure" if result["failed"] else "success")
-            return {"replayed": True, "entries": len(entries), "copied": copied, "archive": archive, **result}
+            return {"replayed": True, "entries": len(pending), "copied": copied, "archive": archive, "tenants_withheld": withheld, **result}
     finally:
         engine.dispose()
 
@@ -528,13 +619,16 @@ def cmd_erasure_journal(args: argparse.Namespace) -> int:
                 raise SystemExit(f"--since ist weder ein Zeitpunkt noch ein Wiederherstellungspunkt: {args.since}") from exc
             if since.tzinfo is None:
                 raise SystemExit("--since braucht eine Zeitzone (z. B. 2026-11-28T03:15:00+00:00)")
+    gap_reason = _gap_reason(args)
     config = _config(args)
     borg = Borg(config)
+    gap = None
     try:
-        if args.archive:
-            found = (args.archive, erasure_export.read_archive(borg, args.archive))
-        else:
-            found = erasure_export.read_latest(borg)
+        # show: nur lesen, ohne Zeitvergleich; apply: wie restore-full (jüngstes Archiv lesbar, nicht älter als der Punkt).
+        found, gap = _load_journal(borg, args.archive, point_at=since if args.action == "apply" else None, gap_reason=gap_reason)
+    except _JournalGap as exc:
+        _print_journal_gap(exc)
+        return 1
     except erasure_export.ErasureJournalError as exc:
         print(f"FEHLER: {exc}", file=sys.stderr)
         return 1
@@ -545,20 +639,25 @@ def cmd_erasure_journal(args: argparse.Namespace) -> int:
         return EXIT_NO_JOURNAL
     name, entries = found
     if args.action == "show":
-        _print(_journal_summary(name, entries), args.json)
+        summary = _journal_summary(name, entries)
+        summary["waived"] = sum(1 for entry in entries if entry.waived_at is not None)
+        _print(summary, args.json)
         return 0
     from app.services.erasure_journal import replay_since
 
-    # Wie jeder Restore: mit Überlappung vor dem Zeitpunkt (Löschungen, die den Punkt überspannten).
+    # Kandidaten mit Überlappung vor dem Zeitpunkt (Löschungen, die den Punkt überspannten); angewendet
+    # wird nur, was das Journal der Zieldatenbank noch nicht kennt und nicht verzichtet ist.
     selected = erasure_export.since(entries, replay_since(since))
     database_url = _database_url(args)
     target = PgTarget.from_url(database_url)
-    print(f"Löschjournal {name}: {len(selected)} Löschungen seit {since.isoformat()} werden auf {target.database} ({target.host}) erneut angewendet.")
+    print(f"Löschjournal {name}: bis zu {len(selected)} Löschungen seit {since.isoformat()} werden auf {target.database} ({target.host}) "
+          f"erneut angewendet {_journal_summary(name, selected)['kinds']}.")
     _confirm(args, "Fortfahren?")
-    result = _replay_erasure_journal(target.sqlalchemy_url(), selected, archive=name, skip_reason=skip_reason, source="recovery-cli:apply")
+    result = _replay_erasure_journal(target.sqlalchemy_url(), selected, archive=name, skip_reason=skip_reason, source="recovery-cli:apply",
+                                     allow_tenant=args.allow_tenant_erasure, gap=gap, confirm=lambda question: _confirm(args, question))
     _print(result, True)
     _print_replay_problems(result)
-    return 2 if result.get("failed") else 0
+    return 2 if result.get("failed") or result.get("tenants_withheld") else 0
 
 
 def cmd_swap_database(args: argparse.Namespace) -> int:
@@ -791,7 +890,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--skip-erasure-replay", action="store_true",
                    help="Löschungen nach dem Sicherungspunkt NICHT erneut anwenden (nur mit --skip-erasure-reason, wird auditiert)")
     p.add_argument("--skip-erasure-reason", help="Begründung für --skip-erasure-replay")
-    p.add_argument("--erasure-journal-archive", help="bestimmtes Journal-Archiv (hocx-erasure-…) statt des jüngsten lesbaren")
+    p.add_argument("--erasure-journal-archive", help="bestimmtes Journal-Archiv (hocx-erasure-…) statt des jüngsten")
+    p.add_argument("--allow-tenant-erasure", action="store_true",
+                   help="auch Journal-Einträge der Art «tenant» anwenden (löscht ganze Mandanten; IDs und Namen werden vorher angezeigt)")
+    p.add_argument("--accept-journal-gap-reason",
+                   help="Begründung, um trotz unlesbarem jüngstem Journal-Archiv oder einem Journal, das älter ist als der Punkt, fortzufahren")
     p.add_argument("--yes", action="store_true")
     p.set_defaults(func=cmd_restore_full)
     p = sub.add_parser("swap-database")
@@ -804,7 +907,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_swap_database)
     p = sub.add_parser("erasure-journal")
     p.add_argument("action", choices=("show", "apply"))
-    p.add_argument("--archive", help="bestimmtes Journal-Archiv (hocx-erasure-…), Default: das jüngste lesbare")
+    p.add_argument("--archive", help="bestimmtes Journal-Archiv (hocx-erasure-…), Default: das jüngste")
+    p.add_argument("--allow-tenant-erasure", action="store_true",
+                   help="apply: auch Einträge der Art «tenant» anwenden (löscht ganze Mandanten; IDs und Namen werden vorher angezeigt)")
+    p.add_argument("--accept-journal-gap-reason",
+                   help="apply: Begründung, um trotz unlesbarem jüngstem Archiv oder einem Journal, das älter ist als --since, fortzufahren")
     p.add_argument("--since", help="apply: Löschungen nach diesem Zeitpunkt (ISO mit Zeitzone) bzw. nach diesem Punkt (hocx-rp-…)")
     p.add_argument("--database-url", help="apply: Zieldatenbank, Default DATABASE_URL - mit Passwort besser --database-url-file")
     p.add_argument("--database-url-file", help="Datei mit der Datenbank-URL (Passwort nicht in der Prozessliste)")

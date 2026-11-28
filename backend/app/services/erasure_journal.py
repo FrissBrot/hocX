@@ -14,8 +14,8 @@ from __future__ import annotations
 
 import logging
 import uuid
-from dataclasses import dataclass
-from datetime import datetime, timedelta
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import select, text
@@ -33,6 +33,10 @@ class ErasureEntry:
     subject_public_id: uuid.UUID
     tenant_public_id: uuid.UUID | None
     created_at: datetime
+    # «Verzichtet»: ein Restore hat diesen Eintrag bewusst NICHT angewendet (Replay abgeschaltet, mit
+    # Begründung) und das Objekt damit wieder in Kraft gesetzt. Kein späteres Replay wendet ihn an.
+    waived_at: datetime | None = None
+    waived_reason: str | None = None
 
 
 def record(db: Session, kind: str, subject_public_id: uuid.UUID, *, tenant_id: int | None = None, tenant_public_id: uuid.UUID | None = None) -> None:
@@ -49,42 +53,104 @@ def record(db: Session, kind: str, subject_public_id: uuid.UUID, *, tenant_id: i
     )
 
 
-# Ein Journal-Eintrag trägt den BEGINN seiner Transaktion (DEFAULT now()). Eine Löschung, die vor dem
-# Sicherungspunkt begann und erst danach committete (lange Mandanten- oder Aufräum-Löschung), fehlt
-# im Dump NICHT - ihr Eintrag liegt aber zeitlich vor dem Punkt und fiele durch einen exakten
-# Vergleich. Darum spielt jeder Restore auch die Einträge dieses Zeitraums vor dem Punkt nach. Das
-# ist gefahrlos: was vor dem Punkt wirklich schon gelöscht war, gibt es im Sicherungsstand nicht
-# (zählt als «bereits weg»), und eine public_id wird nie neu vergeben.
+# Welche Einträge ein Restore nachspielt (Security-Review 1.7, M2)
+#
+# Ein Eintrag trägt den BEGINN seiner Transaktion (DEFAULT now()), nicht den Commit. Der Zeitpunkt
+# allein entscheidet darum nicht, ob eine Löschung im Sicherungsstand schon enthalten ist. Genau
+# entscheidet es das Journal des Sicherungsstands selbst: der Dump enthält exakt die Einträge, deren
+# Löschung vor dem Punkt committet war. Nachgespielt wird deshalb, was
+#   1. NICHT im Journal der wiederhergestellten Datenbank steht (pending) - eine Löschung, die vor
+#      dem Punkt begann und erst danach committete, fehlt dort und wird nachgespielt; ein Objekt, das
+#      vor dem Punkt gelöscht und vor dem Punkt (Mandanten-Kopie mit gleicher public_id) legitim
+#      wieder angelegt wurde, hat seinen Eintrag dort und bleibt stehen;
+#   2. nicht als «verzichtet» gekennzeichnet ist (waived_at): hat ein Restore das Replay bewusst
+#      abgeschaltet, sind die damit wieder in Kraft gesetzten Objekte von jedem späteren Replay
+#      ausgenommen - sonst löschte der Restore eines späteren Punkts sie erneut (bei Art tenant den
+#      ganzen Mandanten).
+# REPLAY_OVERLAP ist nur noch die untere Grenze der Suche (Löschungen, die den Punkt überspannten),
+# kein Kriterium mehr.
 REPLAY_OVERLAP = timedelta(hours=24)
 
 
 def replay_since(snapshot_at: datetime) -> datetime:
-    """Ab wann Einträge für einen Restore des Punkts ``snapshot_at`` nachgespielt werden."""
+    """Untere Grenze der Einträge, die für einen Restore des Punkts ``snapshot_at`` in Frage kommen."""
     return snapshot_at - REPLAY_OVERLAP
 
 
+def entry_key(entry: ErasureEntry) -> tuple[str, str, datetime]:
+    return entry.kind, str(entry.subject_public_id), entry.created_at.astimezone(UTC)
+
+
 def entries_since(db: Session, since: datetime) -> list[ErasureEntry]:
+    """Alle Einträge nach ``since``, auch verzichtete (für Export und Übernahme); was nachgespielt
+    wird, wählt ``pending`` bzw. ``not_waived``."""
     rows = db.execute(
-        text("SELECT kind, subject_public_id, tenant_public_id, created_at FROM erasure_journal WHERE created_at > :since ORDER BY id"),
+        text("SELECT kind, subject_public_id, tenant_public_id, created_at, waived_at, waived_reason "
+             "FROM erasure_journal WHERE created_at > :since ORDER BY id"),
         {"since": since},
     ).all()
-    return [ErasureEntry(row.kind, row.subject_public_id, row.tenant_public_id, row.created_at) for row in rows]
+    return [ErasureEntry(row.kind, row.subject_public_id, row.tenant_public_id, row.created_at, row.waived_at, row.waived_reason) for row in rows]
+
+
+def not_waived(entries: list[ErasureEntry]) -> list[ErasureEntry]:
+    return [entry for entry in entries if entry.waived_at is None]
+
+
+def pending(target: Session, entries: list[ErasureEntry]) -> list[ErasureEntry]:
+    """Einträge, die auf ``target`` (wiederhergestellte Datenbank) nachzuspielen sind: nicht
+    verzichtet und nicht schon im Journal von ``target`` enthalten (siehe Kommentar oben)."""
+    candidates = not_waived(entries)
+    if not candidates:
+        return []
+    known = {
+        (row.kind, str(row.subject_public_id), row.created_at.astimezone(UTC))
+        for row in target.execute(
+            text("SELECT kind, subject_public_id, created_at FROM erasure_journal WHERE created_at >= :since"),
+            {"since": min(entry.created_at for entry in candidates)},
+        )
+    }
+    return [entry for entry in candidates if entry_key(entry) not in known]
 
 
 def copy_entries(db: Session, entries: list[ErasureEntry]) -> int:
     """Einträge in eine andere (wiederhergestellte) Datenbank übernehmen, damit ein späterer Restore
-    sie ebenfalls kennt. Idempotent (ein fortgesetzter Restore legt nichts doppelt an). Committet nicht."""
+    sie ebenfalls kennt - samt Kennzeichen «verzichtet». Idempotent (ein fortgesetzter Restore legt
+    nichts doppelt an; ein Verzicht wird nie zurückgenommen). Committet nicht."""
     copied = 0
     for entry in entries:
+        params = {"kind": entry.kind, "subject": entry.subject_public_id, "tenant": entry.tenant_public_id, "created_at": entry.created_at,
+                  "waived_at": entry.waived_at, "waived_reason": (entry.waived_reason or "")[:500] or None}
         copied += db.execute(
             text(
-                "INSERT INTO erasure_journal (kind, subject_public_id, tenant_public_id, created_at) "
-                "SELECT :kind, :subject, :tenant, :created_at WHERE NOT EXISTS ("
+                "INSERT INTO erasure_journal (kind, subject_public_id, tenant_public_id, created_at, waived_at, waived_reason) "
+                "SELECT :kind, :subject, :tenant, :created_at, :waived_at, :waived_reason WHERE NOT EXISTS ("
                 "SELECT 1 FROM erasure_journal WHERE kind = :kind AND subject_public_id = :subject AND created_at = :created_at)"
             ),
-            {"kind": entry.kind, "subject": entry.subject_public_id, "tenant": entry.tenant_public_id, "created_at": entry.created_at},
+            params,
         ).rowcount or 0
+        if entry.waived_at is not None:
+            db.execute(
+                text("UPDATE erasure_journal SET waived_at = :waived_at, waived_reason = :waived_reason "
+                     "WHERE kind = :kind AND subject_public_id = :subject AND created_at = :created_at AND waived_at IS NULL"),
+                params,
+            )
     return copied
+
+
+def waive_existing(target: Session, entries: list[ErasureEntry], *, reason: str, tenant_id: int | None = None,
+                   now: datetime | None = None) -> list[ErasureEntry]:
+    """Für einen Restore OHNE Replay: liefert ``entries`` zurück, wobei jene als «verzichtet»
+    gekennzeichnet sind, deren Objekt in ``target`` vorhanden ist - genau diese setzt der Verzicht
+    wieder in Kraft. Einträge ohne Objekt im wiederhergestellten Stand bleiben unverändert: sie
+    müssen bei einem späteren Restore eines noch älteren Punkts weiterhin greifen."""
+    stamp = now or datetime.now(UTC)
+    result = []
+    with include_trashed(target):
+        for entry in entries:
+            if entry.waived_at is None and _find(target, entry, tenant_id) is not None:
+                entry = replace(entry, waived_at=stamp, waived_reason=reason[:500])
+            result.append(entry)
+    return result
 
 
 # Reserve über das Alter des ältesten Sicherungspunkts hinaus: entfernte Punkte liegen bis zum
@@ -128,15 +194,18 @@ class StillLinked(Exception):
         self.tables = tables
 
 
-def apply(db: Session, entries: list[ErasureEntry], *, tenant_id: int | None = None, skip_kinds: tuple[str, ...] = ()) -> dict[str, Any]:
+def apply(db: Session, entries: list[ErasureEntry], *, tenant_id: int | None = None, skip_kinds: tuple[str, ...] = (),
+          resolved: list[ErasureEntry] | None = None) -> dict[str, Any]:
     """Führt die Löschungen erneut aus. ``tenant_id``: nur innerhalb dieses Mandanten (Mandanten-Kopie).
     Nicht mehr vorhandene Objekte zählen als erledigt; ein Fehler bei einem Eintrag bricht nicht ab,
     sondern wird gezählt und einzeln ausgewiesen (``failures``: Art, ID, Grund - der Restore meldet
     sie). ``relinked``: Dateien, die bewusst stehen bleiben, weil sie nach der Löschung neu verknüpft
     wurden. Eine im Sicherungsstand noch im Papierkorb liegende Datei wird ebenfalls gefunden und
-    endgültig gelöscht."""
+    endgültig gelöscht. Verzichtete Einträge (waived_at) werden nie angewendet. ``resolved``: nimmt
+    die erledigten Einträge auf (gelöscht oder bereits weg) - nur diese gehören ins Journal der
+    Zieldatenbank, damit ein erneuter Lauf Fehlgeschlagenes wieder versucht."""
     with include_trashed(db):
-        return _apply(db, entries, tenant_id=tenant_id, skip_kinds=skip_kinds)
+        return _apply(db, entries, tenant_id=tenant_id, skip_kinds=skip_kinds, resolved=resolved)
 
 
 def _detail(entry: ErasureEntry, reason: str) -> dict[str, str]:
@@ -151,29 +220,47 @@ def describe(details: list[dict[str, str]], *, limit: int = 10) -> str:
     return ", ".join(parts)
 
 
-def _apply(db: Session, entries: list[ErasureEntry], *, tenant_id: int | None, skip_kinds: tuple[str, ...]) -> dict[str, Any]:
-    from app.core.error_log import record_system_error
+def _models() -> dict[str, Any]:
     from app.models import AppUser, Event, Protocol, StoredFile, SubmissionAssignment, SubmissionUpload, Tenant
+
+    return {
+        "tenant": Tenant, "app_user": AppUser, "protocol": Protocol, "event": Event,
+        "submission_assignment": SubmissionAssignment, "submission_upload": SubmissionUpload, "stored_file": StoredFile,
+    }
+
+
+def _find(db: Session, entry: ErasureEntry, tenant_id: int | None):
+    """Das Objekt eines Eintrags in ``db`` - None, wenn es fehlt oder (Mandanten-Kopie) einem anderen
+    Mandanten gehört."""
+    model = _models()[entry.kind]
+    target = db.scalar(select(model).where(model.public_id == entry.subject_public_id))
+    if target is None or (tenant_id is not None and _tenant_of(db, entry.kind, target) != tenant_id):
+        return None
+    return target
+
+
+def _apply(db: Session, entries: list[ErasureEntry], *, tenant_id: int | None, skip_kinds: tuple[str, ...],
+           resolved: list[ErasureEntry] | None = None) -> dict[str, Any]:
+    from app.core.error_log import record_system_error
 
     failures: list[dict[str, str]] = []
     relinked: list[dict[str, str]] = []
     result: dict[str, Any] = {"applied": 0, "missing": 0, "failed": 0, "skipped": 0, "relinked": 0}
-    models = {
-        "tenant": Tenant, "app_user": AppUser, "protocol": Protocol, "event": Event,
-        "submission_assignment": SubmissionAssignment, "submission_upload": SubmissionUpload, "stored_file": StoredFile,
-    }
     for entry in entries:
-        if entry.kind in skip_kinds:
+        if entry.kind in skip_kinds or entry.waived_at is not None:
             result["skipped"] += 1
             continue
-        model = models[entry.kind]
-        target = db.scalar(select(model).where(model.public_id == entry.subject_public_id))
-        if target is None or (tenant_id is not None and _tenant_of(db, entry.kind, target) != tenant_id):
+        target = _find(db, entry, tenant_id)
+        if target is None:
             result["missing"] += 1
+            if resolved is not None:
+                resolved.append(entry)
             continue
         try:
             _erase(db, entry, target)
             result["applied"] += 1
+            if resolved is not None:
+                resolved.append(entry)
         except StillLinked as exc:
             # Kein Rollback: die Prüfung kommt vor jeder Änderung, es gibt nichts zurückzunehmen.
             result["relinked"] += 1

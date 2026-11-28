@@ -234,16 +234,121 @@ def test_copy_entries_is_idempotent(db):
     assert db.scalar(text("SELECT count(*) FROM erasure_journal WHERE subject_public_id = :p"), {"p": entry.subject_public_id}) == 1
 
 
-def test_restore_also_replays_entries_shortly_before_the_restore_point(db):
-    """Ein Eintrag trägt den Beginn seiner Transaktion; eine Löschung, die den Sicherungspunkt
-    überspannt, läge zeitlich davor. Darum beginnt das Nachspielen REPLAY_OVERLAP vor dem Punkt."""
+def test_replay_is_decided_by_the_journal_of_the_restored_state_not_by_time(db):
+    """Ein Eintrag trägt den Beginn seiner Transaktion. Ob eine Löschung im Sicherungsstand schon
+    enthalten ist, entscheidet darum dessen eigenes Journal: was dort steht, war vor dem Punkt
+    committet und wird nicht nachgespielt; was fehlt (Löschung überspannte den Punkt), schon."""
     snapshot = _now(db) + timedelta(minutes=5)  # Punkt NACH dem Beginn dieser Transaktion
-    subject = uuid.uuid4()
-    erasure_journal.record(db, "stored_file", subject)
+    in_dump, spanning = uuid.uuid4(), uuid.uuid4()
+    erasure_journal.record(db, "stored_file", in_dump)  # vor dem Punkt committet: steht im Dump
+    at = _now(db)
+    candidates = [erasure_journal.ErasureEntry("stored_file", in_dump, None, at),
+                  erasure_journal.ErasureEntry("stored_file", spanning, None, at)]  # nur in der laufenden DB / im Repository
 
-    assert subject not in {e.subject_public_id for e in erasure_journal.entries_since(db, snapshot)}
-    assert subject in {e.subject_public_id for e in erasure_journal.entries_since(db, erasure_journal.replay_since(snapshot))}
     assert erasure_journal.replay_since(snapshot) == snapshot - erasure_journal.REPLAY_OVERLAP
+    assert in_dump in {e.subject_public_id for e in erasure_journal.entries_since(db, erasure_journal.replay_since(snapshot))}
+    assert [e.subject_public_id for e in erasure_journal.pending(db, candidates)] == [spanning]
+
+
+def test_object_deleted_and_legitimately_recreated_before_the_point_is_not_erased_again(db):
+    """Normalfall der Überlappung (Security-Review M2): eine Person wird gelöscht und - z. B. per
+    Mandanten-Kopie mit gleicher public_id - noch vor dem Sicherungspunkt wieder angelegt. Ihr
+    Journal-Eintrag liegt im Suchfenster vor dem Punkt, steht aber im Journal des Sicherungsstands
+    und wird deshalb nicht nachgespielt."""
+    from app.models import AppUser
+    from app.services.participant_service import ParticipantService
+    from tests.factories import make_app_user
+
+    tenant = make_tenant(db, "Überlappung")
+    make_app_user(db, email="ueberlappung-admin@example.com", tenant_id=tenant.id, role_code="admin")
+    person = make_app_user(db, email="ueberlappung@example.com", tenant_id=tenant.id)
+    public_id = person.public_id
+    ParticipantService().delete_participant(db, person.id, tenant_id=tenant.id)
+    db.add(AppUser(public_id=public_id, tenant_id=tenant.id, display_name="Wieder angelegt", login_enabled=False))
+    db.flush()
+    snapshot = _now(db) + timedelta(minutes=1)  # Sicherungspunkt danach: der Stand enthält Person UND Eintrag
+
+    candidates = erasure_journal.entries_since(db, erasure_journal.replay_since(snapshot))
+    assert public_id in {e.subject_public_id for e in candidates}
+    todo = erasure_journal.pending(db, candidates)
+    result = erasure_journal.apply(db, todo)
+
+    assert public_id not in {e.subject_public_id for e in todo} and result["applied"] == 0
+    assert db.scalar(select(AppUser.id).where(AppUser.public_id == public_id)) is not None
+
+
+def test_waived_erasure_is_never_replayed_by_a_later_restore(db):
+    """Security-Review M2, Ablauf: (T0) eine Person wird irrtümlich endgültig gelöscht. (R) Ein
+    älterer Punkt wird OHNE Replay wiederhergestellt - die Person ist wieder da, ihr Eintrag wird
+    übernommen und als «verzichtet» gekennzeichnet. (T2) Ein späteres Backup enthält sie legitim.
+    Kein späterer Restore - weder von T2 noch von einem anderen Punkt - löscht sie erneut."""
+    from app.models import AppUser
+    from app.services.participant_service import ParticipantService
+    from tests.factories import make_app_user
+
+    tenant = make_tenant(db, "Verzicht")
+    make_app_user(db, email="verzicht-admin@example.com", tenant_id=tenant.id, role_code="admin")
+    person = make_app_user(db, email="verzicht@example.com", tenant_id=tenant.id)
+    gone = make_app_user(db, email="verzicht-weg@example.com", tenant_id=tenant.id)
+    public_id, gone_public_id = person.public_id, gone.public_id
+    older_point = _now(db) - timedelta(minutes=1)
+
+    # T0: irrtümliche Löschung (und eine zweite, gewollte, deren Objekt es im alten Punkt nicht gibt)
+    ParticipantService().delete_participant(db, person.id, tenant_id=tenant.id)
+    ParticipantService().delete_participant(db, gone.id, tenant_id=tenant.id)
+    live_journal = erasure_journal.entries_since(db, erasure_journal.replay_since(older_point))
+    mine = [e for e in live_journal if e.subject_public_id in (public_id, gone_public_id)]
+    assert len(mine) == 2
+
+    # R: wiederhergestellter älterer Stand - Person wieder da, Journal des Stands kennt beide Einträge nicht.
+    db.execute(text("DELETE FROM erasure_journal WHERE subject_public_id IN (:a, :b)"), {"a": public_id, "b": gone_public_id})
+    db.add(AppUser(public_id=public_id, tenant_id=tenant.id, display_name="Zurück", login_enabled=False))
+    db.flush()
+    waived = erasure_journal.waive_existing(db, erasure_journal.pending(db, mine), reason="Irrtümlich gelöscht, bleibt")
+    erasure_journal.copy_entries(db, waived)
+    by_subject = {e.subject_public_id: e for e in waived}
+    assert by_subject[public_id].waived_at is not None and by_subject[public_id].waived_reason == "Irrtümlich gelöscht, bleibt"
+    # Nur was der Verzicht wieder in Kraft setzt: der Eintrag ohne Objekt im Stand bleibt wirksam.
+    assert by_subject[gone_public_id].waived_at is None
+    row = db.execute(text("SELECT waived_at, waived_reason FROM erasure_journal WHERE subject_public_id = :p"), {"p": public_id}).one()
+    assert row.waived_at is not None and row.waived_reason == "Irrtümlich gelöscht, bleibt"
+
+    # T2 + Restore von T2 (innerhalb von 24 h): Kandidaten aus der laufenden Datenbank enthalten den Eintrag ...
+    t2 = _now(db) + timedelta(minutes=1)
+    candidates = erasure_journal.entries_since(db, erasure_journal.replay_since(t2))
+    assert public_id in {e.subject_public_id for e in candidates}
+    # ... er wird aber nicht nachgespielt: weder gegen den Stand T2 (kennt ihn) ...
+    assert public_id not in {e.subject_public_id for e in erasure_journal.pending(db, candidates)}
+    # ... noch gegen einen Stand, dessen Journal ihn nicht kennt (Restore eines anderen, älteren Punkts).
+    db.execute(text("DELETE FROM erasure_journal WHERE subject_public_id = :p"), {"p": public_id})
+    assert public_id not in {e.subject_public_id for e in erasure_journal.pending(db, candidates)}
+    # Selbst direkt übergeben wird ein verzichteter Eintrag nie angewendet.
+    result = erasure_journal.apply(db, [e for e in candidates if e.subject_public_id == public_id])
+    assert (result["applied"], result["skipped"]) == (0, 1)
+    assert db.scalar(select(AppUser.id).where(AppUser.public_id == public_id)) is not None
+    # Der Verzicht geht bei der Übernahme nicht verloren und wird nie zurückgenommen.
+    erasure_journal.copy_entries(db, candidates)
+    erasure_journal.copy_entries(db, [erasure_journal.ErasureEntry("app_user", public_id, tenant.public_id, by_subject[public_id].created_at)])
+    assert db.scalar(text("SELECT waived_at FROM erasure_journal WHERE subject_public_id = :p"), {"p": public_id}) is not None
+    # Gegenprobe: ohne Verzicht würde derselbe Eintrag die Person löschen.
+    unwaived = erasure_journal.ErasureEntry("app_user", public_id, tenant.public_id, by_subject[public_id].created_at + timedelta(seconds=1))
+    assert erasure_journal.apply(db, erasure_journal.pending(db, [unwaived]))["applied"] == 1
+    assert db.scalar(select(AppUser.id).where(AppUser.public_id == public_id)) is None
+
+
+def test_waiving_marks_a_tenant_entry_only_inside_the_given_tenant(db):
+    """Art ``tenant`` (ganzer Mandant) und Mandanten-Kopie: gekennzeichnet wird nur, was im
+    wiederhergestellten Stand vorhanden ist und - bei einer Kopie - zu deren Mandant gehört."""
+    kept = make_tenant(db, "Verzicht Mandant")
+    other = make_tenant(db, "Verzicht Fremd")
+    now = _now(db)
+    entries = [erasure_journal.ErasureEntry("tenant", kept.public_id, kept.public_id, now),
+               erasure_journal.ErasureEntry("tenant", uuid.uuid4(), None, now)]  # gibt es im Stand nicht
+
+    waived = erasure_journal.waive_existing(db, entries, reason="Mandant irrtümlich gelöscht")
+    assert [e.waived_at is not None for e in waived] == [True, False]
+    assert erasure_journal.pending(db, waived) == [waived[1]]
+    assert [e.waived_at for e in erasure_journal.waive_existing(db, entries[:1], reason="x", tenant_id=other.id)] == [None]
 
 
 def test_retention_rule_erases_a_gallery_file_through_the_public_path(db):

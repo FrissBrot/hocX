@@ -335,7 +335,9 @@ restore_run() {
     restore_ask erasure_reason "Begründung (mindestens 10 Zeichen, steht im Audit-Log)" || return 1
     erasure=(--skip-erasure-replay --skip-erasure-reason "$erasure_reason")
   elif [ "$journal_rc" -ne 0 ]; then
-    restore_say "    Das Löschjournal im Repository ist nicht lesbar (siehe oben)."
+    restore_say "    Das Löschjournal im Repository ist nicht lesbar (siehe oben). Der geführte Restore bricht hier ab:"
+    restore_say "    ein älteres Journal-Archiv oder ein Journal, das älter ist als der Punkt, braucht eine bewusste"
+    restore_say "    Entscheidung mit Begründung - von Hand mit restore-full (docs: technik/backup/loeschjournal.md)."
     return 1
   fi
 
@@ -343,8 +345,9 @@ restore_run() {
   local rc=0
   restore_cli restore-full --archive "$RESTORE_ARCHIVE" --target-db "$RESTORE_TARGET_DB" --local-s3 --yes ${upgrade[@]+"${upgrade[@]}"} ${resume[@]+"${resume[@]}"} ${erasure[@]+"${erasure[@]}"} || rc=$?
   if [ "$rc" -eq 2 ]; then
-    restore_say "    Achtung: Der Bericht oben meldet Abweichungen (fehlende Objekte in der Referenzprüfung oder Löschungen,"
-    restore_say "    die nicht erneut angewendet werden konnten - diese vor der Freigabe der Wartung von Hand prüfen)."
+    restore_say "    Achtung: Der Bericht oben meldet Abweichungen (fehlende Objekte in der Referenzprüfung, Löschungen,"
+    restore_say "    die nicht erneut angewendet werden konnten, oder zurückgehaltene Mandanten-Löschungen - diese vor der"
+    restore_say "    Freigabe der Wartung von Hand prüfen; Mandanten: erasure-journal apply … --allow-tenant-erasure)."
     restore_confirm "Trotzdem übernehmen?" || return 1
   elif [ "$rc" -ne 0 ]; then
     restore_say "    Wiederherstellung fehlgeschlagen (siehe oben). Mit demselben Befehl fortsetzen."
