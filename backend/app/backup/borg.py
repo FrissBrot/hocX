@@ -281,8 +281,11 @@ class Borg:
             env["BORG_RSH"] = self._borg_rsh()
         return env
 
-    def _argv(self, command: list[str], *extra: str) -> list[str]:
-        argv = [self.binary, *command, "--log-json", "--lock-wait", str(self.config.lock_wait_seconds)]
+    def _argv(self, command: list[str], *extra: str, lock_wait: int | None = None) -> list[str]:
+        # genau ein --lock-wait: ``lock_wait`` ersetzt den allgemeinen Wert (Verbindungsprüfung), statt
+        # sich auf die Reihenfolge doppelter Optionen zu verlassen
+        wait = self.config.lock_wait_seconds if lock_wait is None else max(1, int(lock_wait))
+        argv = [self.binary, *command, "--log-json", "--lock-wait", str(wait)]
         if self.config.is_remote and self.config.remote_path:
             argv += ["--remote-path", self.config.remote_path]
         argv += list(extra)
@@ -291,8 +294,8 @@ class Borg:
     # --- Ausführung ---------------------------------------------------------------------------
 
     def run(self, command: list[str], *extra: str, timeout: float = _DEFAULT_TIMEOUT, input_bytes: bytes | None = None,
-            allow_warning: bool = True) -> BorgResult:
-        argv = self._argv(command, *extra)
+            allow_warning: bool = True, lock_wait: int | None = None) -> BorgResult:
+        argv = self._argv(command, *extra, lock_wait=lock_wait)
         try:
             completed = subprocess.run(argv, input=input_bytes, capture_output=True, env=self.env(), timeout=timeout, check=False)
         except subprocess.TimeoutExpired as exc:
@@ -336,8 +339,10 @@ class Borg:
         completed = subprocess.run([self.binary, "--version"], capture_output=True, timeout=30, check=False)
         return completed.stdout.decode().strip()
 
-    def repo_info(self) -> dict[str, Any]:
-        return json.loads(self.run(["info", "--json"], "::", timeout=1800).stdout)
+    def repo_info(self, *, lock_wait: int | None = None) -> dict[str, Any]:
+        """``borg info`` nimmt die (geteilte) Repository-Sperre: hält eine andere Sitzung sie exklusiv,
+        wartet der Aufruf bis ``lock_wait`` (Standard: BACKUP_LOCK_WAIT_SECONDS)."""
+        return json.loads(self.run(["info", "--json"], "::", timeout=1800, lock_wait=lock_wait).stdout)
 
     def list_archives(self, *, glob: str | None = None) -> list[dict[str, Any]]:
         extra = ["--json"] + (["--glob-archives", glob] if glob else [])
@@ -458,9 +463,9 @@ class Borg:
 
     def with_lock(self, *, lock_wait: int, timeout: float = 300) -> None:
         """Exklusive Repository-Sperre holen und wieder freigeben (Verbindungsprüfung, app/backup/probe.py).
-        borg legt dafür Sperrdateien im Repository an - gelingt nur mit Schreibrecht. Das spätere
-        ``--lock-wait`` überschreibt das allgemeine aus ``_argv``."""
-        self.run(["with-lock"], "--lock-wait", str(int(lock_wait)), "::", "true", timeout=timeout, allow_warning=False)
+        borg legt dafür Sperrdateien im Repository an - gelingt nur mit Schreibrecht. Wartet höchstens
+        ``lock_wait`` Sekunden auf eine fremde Sperre."""
+        self.run(["with-lock"], "::", "true", timeout=timeout, allow_warning=False, lock_wait=lock_wait)
 
     def break_lock(self) -> None:
         self.run(["break-lock"], "::", timeout=600)

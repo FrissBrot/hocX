@@ -11,6 +11,10 @@ einem Backup, einer Prüfung oder einem Restore) und schreibt das Ergebnis nach 
   legt borg auf der Storage Box Sperrdateien an und entfernt sie danach wieder - das gelingt nur mit
   Schreibrecht. Ein ``LockTimeout`` heisst: eine andere Sitzung hält die Sperre (Schreiben dann
   unbestimmt), ``LockFailed`` bzw. ein Berechtigungsfehler: Schreiben scheitert.
+- Beide Schritte warten höchstens ``PROBE_LOCK_WAIT_SECONDS`` auf eine fremde Sperre. Auch ``borg
+  info`` nimmt die (geteilte) Sperre: hält eine andere Sitzung sie exklusiv, läuft schon das Lesen in
+  die Frist. Dann gelten Lesen und Schreiben als «nicht geprüft» und Sperren als ``borg_lock_timeout``
+  - der Repository-Status bleibt dabei unverändert.
 
 Ins Ergebnis kommen nur Codes (``borg_<code>``), keine Rohfehlermeldungen mit Hosts oder Pfaden -
 so darf auch Support (nur lesen) es sehen. Keine Abhängigkeit von app.core.db (siehe Paketdoku).
@@ -58,16 +62,24 @@ def run(env: Any, db: Session, *, now: datetime | None = None) -> dict[str, Any]
     requested_at = row.probe_requested_at
     started = now or datetime.now(UTC)
     steps: dict[str, dict[str, Any]] = {}
+    locked = False
     try:
-        preflight_repository(env, db)
+        # auch ``borg info`` braucht die (geteilte) Sperre: ohne kurze Frist wartete schon dieser Schritt
+        # BACKUP_LOCK_WAIT_SECONDS (Standard 10 Minuten) auf eine fremde Sitzung
+        preflight_repository(env, db, lock_wait=PROBE_LOCK_WAIT_SECONDS)
         steps["read"] = _step("ok")
     except BorgError as exc:
         db.rollback()
-        steps["read"] = _step("failed", f"borg_{exc.code}")
+        locked = exc.code == "lock_timeout" and not _write_failure(exc)
+        steps["read"] = _step("skipped") if locked else _step("failed", f"borg_{exc.code}")
     except jobs.JobFailure as exc:
         db.rollback()
         steps["read"] = _step("failed", exc.code)
-    if steps["read"]["state"] != "ok":
+    if locked:
+        # eine andere Sitzung hält die Sperre: Lesen und Schreiben bleiben unbestimmt
+        steps["write"] = _step("skipped")
+        steps["lock"] = _step("failed", "borg_lock_timeout")
+    elif steps["read"]["state"] != "ok":
         steps["write"] = _step("skipped")
         steps["lock"] = _step("skipped")
     else:

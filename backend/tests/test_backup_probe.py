@@ -184,15 +184,24 @@ def test_worker_probe_reports_lock_held_by_someone_else(backup_env, monkeypatch)
             if os.path.exists(lock_dir):
                 break
             time.sleep(0.1)
+        assert os.path.exists(lock_dir), "Halter hat die Sperre nicht bekommen"
         _request(db)
+        started = time.monotonic()
         assert backup_worker.run_requested_probe(env) is True
     finally:
         holder.kill()
         holder.wait()
+    waited = time.monotonic() - started
     result = _result(db)
     assert result["ok"] is False
-    assert result["steps"]["read"]["state"] == "ok"
+    # auch «borg info» braucht die Sperre: Lesen und Schreiben bleiben unbestimmt, nicht «fehlgeschlagen»
+    assert result["steps"]["read"] == {"state": "skipped", "code": None}
+    assert result["steps"]["write"] == {"state": "skipped", "code": None}
     assert result["steps"]["lock"] == {"state": "failed", "code": "borg_lock_timeout"}
+    # die Probe wartet nur die kurze Frist, nicht das Ende des Halters (30 s) oder BACKUP_LOCK_WAIT_SECONDS
+    assert waited < 15, waited
+    # eine gehaltene Sperre macht das Repository nicht «unerreichbar»
+    assert (db.get(BackupSettings, 1, populate_existing=True).repository_status or {}).get("error_code") != "lock_timeout"
 
 
 @requires_borg
