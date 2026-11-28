@@ -283,6 +283,13 @@ Installationen aktualisieren können.
   (DEL-03).
 - Wird das erneute Anwenden der Löschungen bei einem Voll-Restore bewusst abgeschaltet, bleiben die
   Journal-Einträge erhalten (bisher gingen sie mit dem Datenbanktausch verloren).
+- **Löschjournal (Security-Review 1.7):** Ein Restore ohne erneutes Anwenden kennzeichnet die
+  Einträge der zurückgeholten Objekte als «verzichtet» (Migration `0336`); kein späterer Restore
+  löscht sie erneut. Was nachgespielt wird, entscheidet das Journal des Sicherungsstands statt eines
+  Zeitfensters. Die Recovery-CLI löscht ganze Mandanten nur mit `--allow-tenant-erasure` (IDs und
+  Namen werden angezeigt), lehnt Journal-Einträge mit Zukunftsdatum ab und bricht bei unlesbarem
+  jüngstem Journal-Archiv oder einem Journal, das älter ist als der Sicherungspunkt, ab
+  (`--accept-journal-gap-reason`). Ein übergrosses Journal wird nicht mehr in den Speicher gelesen.
 
 ### Wichtig beim Update
 
