@@ -296,7 +296,7 @@ Installationen aktualisieren können.
   vor 1.7) braucht `--skip-erasure-replay --skip-erasure-reason "<Begründung>"`; der geführte
   Restore (`deploy.sh --restore-from-backup`) fragt danach.
 
-## [1.6.2] - 2026-11-27
+## [1.6.2] - 2026-11-28
 
 ### Behoben
 
