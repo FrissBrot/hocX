@@ -422,7 +422,8 @@
     "uploadsLink": "Uploads",
     "editUploadAction": "Edit",
     "jobSelectTruncated": "The first {count, number} photos were selected. Please narrow down by camera for the rest.",
-    "jobSelectPartial": "{count, plural, one {1 photo of this upload cannot be changed and is not selected.} other {# photos of this upload cannot be changed and are not selected.}}"
+    "jobSelectPartial": "{count, plural, one {1 photo of this upload cannot be changed and is not selected.} other {# photos of this upload cannot be changed and are not selected.}}",
+    "activitiesLink": "Activities"
   },
   "viewer": {
     "analysisPending": "Analysis pending",
@@ -770,5 +771,112 @@
     "changesTitle": "Place changes",
     "changeSet": "Place set: {place}",
     "changeClear": "Place removed"
+  },
+  "activities": {
+    "title": "Activities",
+    "description": "Time ranges with a title, for example the camp programme. Photos are matched by their capture time and can be searched by activity.",
+    "backToPhotos": "‹ Photos",
+    "backToActivities": "‹ Activities",
+    "openInSource": "Open in source",
+    "sourcesLink": "External sources",
+    "csvImport": "CSV import",
+    "create": "New activity",
+    "searchPlaceholder": "Search activities",
+    "clearSearch": "Clear search",
+    "filter": {
+      "label": "Origin",
+      "all": "All",
+      "manual": "Own (manual and CSV)"
+    },
+    "columns": {
+      "title": "Activity",
+      "time": "Time",
+      "location": "Place",
+      "source": "Source",
+      "photos": "Photos",
+      "actions": "Actions"
+    },
+    "kind": {
+      "period": "Period"
+    },
+    "origin": {
+      "manual": "Manual",
+      "csv": "CSV import"
+    },
+    "photosLink": "{count, plural, one {# photo} other {# photos}}",
+    "noPhotos": "None",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "managedExternally": "From external source",
+    "loading": "Loading activities …",
+    "empty": "No activities yet. Create one, import a CSV file or connect an eCamp camp.",
+    "emptyFiltered": "No activities for this selection.",
+    "loadError": "The activities could not be loaded.",
+    "saveError": "The activity could not be saved.",
+    "deleteError": "The activity could not be deleted.",
+    "savedToast": "Activity saved. Photos are being matched again.",
+    "deletedToast": "Activity deleted.",
+    "deleteTitle": "Delete activity",
+    "deleteMessage": "Delete “{title}”? {count, plural, =0 {No photos are matched.} one {The link to # photo is lost; the photo stays.} other {The links to # photos are lost; the photos stay.}}",
+    "createTitle": "New activity",
+    "editTitle": "Edit activity",
+    "form": {
+      "description": "Times are local time, as the camera records them.",
+      "title": "Title",
+      "allDay": "All day (e.g. whole camp or camp day)",
+      "startDate": "Date",
+      "endDate": "End date",
+      "lastDate": "Last day",
+      "startTime": "Start",
+      "endTime": "End",
+      "location": "Place",
+      "notes": "Note"
+    },
+    "errors": {
+      "title_required": "Enter a title.",
+      "end_before_start": "The end must be after the start.",
+      "range_too_long": "An activity may last 60 days at most.",
+      "invalid_kind": "This kind of activity does not exist.",
+      "managed_externally": "This activity comes from an external source and is changed there.",
+      "bad_time": "Date or time is invalid.",
+      "csv_columns_missing": "The file lacks the columns “Title” and “Start”.",
+      "csv_empty": "The file contains no rows.",
+      "csv_invalid": "The file cannot be read as CSV.",
+      "csv_too_large": "The file is too large.",
+      "csv_too_many_rows": "The file has too many rows.",
+      "too_many_markers": "There are already too many activities."
+    },
+    "csv": {
+      "title": "Import activities from CSV",
+      "description": "Columns: Title, Start, End, Place (any order, comma or semicolon separated).",
+      "file": "CSV file",
+      "fileHint": "Date with time, e.g. 12.07.2026 14:00. A date alone gives an all-day period.",
+      "summary": "{valid, plural, one {# row} other {# rows}} can be imported, {invalid, plural, =0 {none faulty} one {# faulty} other {# faulty}}.",
+      "problemLine": "Row {line}:",
+      "rowErrors": {
+        "title_required": "Title missing.",
+        "invalid_date": "Date not readable.",
+        "end_required": "End missing.",
+        "end_before_start": "End is before the start.",
+        "range_too_long": "Lasts longer than 60 days.",
+        "unknown": "Row not readable."
+      },
+      "noValidRows": "No valid rows.",
+      "import": "Import",
+      "importCount": "{count, plural, one {Import # activity} other {Import # activities}}",
+      "importedToast": "{created, plural, one {# activity} other {# activities}} imported, {skipped} skipped.",
+      "previewError": "The file could not be read.",
+      "importError": "The import failed."
+    },
+    "viewer": {
+      "title": "Activities",
+      "confirmed": "confirmed",
+      "confirm": "Confirm",
+      "remove": "Remove",
+      "removeLabel": "Remove link to “{title}”",
+      "decideError": "The link could not be changed."
+    }
   }
 }

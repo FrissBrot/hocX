@@ -43,6 +43,7 @@ class FakeResponse:
     status: int = 200
     headers: dict[str, str] = field(default_factory=dict)
     body: bytes = b""
+    set_cookies: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.headers = {key.lower(): value for key, value in self.headers.items()}
@@ -70,4 +71,4 @@ class FakeTransport:
         self.requests.append(request)
         response = self.handler(request)
         # Frische Kopie: ein Handler darf dieselbe Antwort mehrfach zurückgeben
-        return FakeResponse(response.status, dict(response.headers), response.body)
+        return FakeResponse(response.status, dict(response.headers), response.body, list(response.set_cookies))

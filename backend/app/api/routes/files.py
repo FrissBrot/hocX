@@ -170,6 +170,8 @@ def list_files(
     # Radius in km (ohne Angabe nach Ortsart); mit sort_by=relevance nach Distanz sortiert.
     near: Annotated[str | None, Query(max_length=80)] = None,
     near_km: Annotated[float | None, Query(ge=0.5, le=200)] = None,
+    # Aktivitäten (Zeitmarker, 0300): nur Fotos, die diesem Marker zugeordnet sind (404 bei fremder ID)
+    time_marker_id: Annotated[uuid.UUID | None, Query()] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -231,6 +233,7 @@ def list_files(
         protocol_scope=access_service.protocol_read_scope(db, user),
         near=photo_places.near_subquery(near_filter) if near_filter is not None else None,
         near_sort=sees_location,
+        time_marker_id=_visible_time_marker(db, user, time_marker_id) if time_marker_id is not None else None,
     )
     # Ortsname nur für Fotos des eigenen Mandanten; Distanz nur für Konten, die Koordinaten sehen
     photo_places.attach_places(db, user.current_tenant_id, items, near=near_filter, with_distance=sees_location)
@@ -274,6 +277,8 @@ def files_timeline(
     upload_job_id: Annotated[uuid.UUID | None, Query()] = None,
     near: Annotated[str | None, Query(max_length=80)] = None,
     near_km: Annotated[float | None, Query(ge=0.5, le=200)] = None,
+    # Aktivitäten (Zeitmarker, 0300): nur Fotos, die diesem Marker zugeordnet sind (404 bei fremder ID)
+    time_marker_id: Annotated[uuid.UUID | None, Query()] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -292,7 +297,20 @@ def files_timeline(
         upload_job_id=upload_job_id,
         protocol_scope=access_service.protocol_read_scope(db, user),
         near=photo_places.near_subquery(near_filter) if near_filter is not None else None,
+        time_marker_id=_visible_time_marker(db, user, time_marker_id) if time_marker_id is not None else None,
     )
+
+
+def _visible_time_marker(db: Session, user: CurrentUser, marker_id: uuid.UUID | None) -> uuid.UUID | None:
+    """Zeitmarker-Filter nur mit Fotos-Leserecht und nur für Marker des eigenen Mandanten (sonst 404)."""
+    if marker_id is None:
+        return None
+    from app.services.connections import views as connection_views
+
+    require_permission(user, P.PHOTOS_READ)
+    if connection_views.marker_for_tenant(db, user.current_tenant_id, marker_id) is None:
+        raise HTTPException(status_code=404, detail="Aktivität nicht gefunden")
+    return marker_id
 
 
 @router.get("/files/tags", response_model=list[str])

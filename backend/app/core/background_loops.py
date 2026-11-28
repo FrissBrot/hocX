@@ -99,6 +99,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     "photo_places_resolve": 202600062,
     # Verwaiste Dateien nach 7 Tagen löschen (1.6.2, services/orphaned_file_cleanup.py)
     "orphaned_file_cleanup": 202600072,
+    # Externe Quellen (1.7, Migration 0300, services/connections/sync.py). 073-079 bleiben für
+    # parallel entwickelte 1.7-Jobs frei (072 belegt seit 1.6.2).
+    "connection_sync": 202600080,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

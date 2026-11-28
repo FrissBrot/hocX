@@ -214,6 +214,18 @@
         "label": "Sicherheit & Anmeldungen ansehen",
         "description": "Sicherheitswarnungen und Anmeldeaktivität der Konten dieser Organisation (ohne IP-Adressen)."
       }
+    },
+    "integrations": {
+      "manage": {
+        "label": "Externe Quellen verwalten",
+        "description": "Verbindungen zu eCamp und anderen Quellen anlegen, abgleichen und trennen, auch mit gespeichertem Passwort."
+      }
+    },
+    "time_markers": {
+      "manage": {
+        "label": "Aktivitäten verwalten",
+        "description": "Aktivitäten der Fotos anlegen, ändern, per CSV einlesen und löschen, Zuordnungen von Fotos bestätigen oder entfernen."
+      }
     }
   },
   "permissionsHelp": "Eine Rolle bündelt Berechtigungen; ein Konto bekommt alle Berechtigungen seiner Rollen. «MFA» heisst: wer sie hat, meldet sich mit zweitem Faktor an. «Modul nicht gebucht»: wirkt erst mit dem Abo-Modul. Ausgegraut: hast du selbst nicht oder ergibt sich aus einer anderen Berechtigung.",

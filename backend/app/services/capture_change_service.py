@@ -152,6 +152,8 @@ def undo(db: Session, batch: CaptureChangeBatch, *, user_id: int | None, writabl
             if auto_link_date(stored) != old_day:
                 relink.append(stored)
     photo_event_link_service.resync_photos_after_date_change(db, batch.tenant_id, relink)
+    # Aktivitäten (Zeitmarker, 1.7) folgen minutengenau per Trigger auf stored_file
+    # (hocx_time_marker_relink_files, Migration 0300) - auch für Fotos ohne Tageswechsel.
     db.flush()
     outcome.touched_album_ids = photo_album_service.follow_capture_date_change(db, tenant_id=batch.tenant_id, stored_files=changed)
     batch.undone_at = _now()

@@ -676,6 +676,10 @@
       "photo_places_resolve": {
         "title": "Fill in photo places",
         "description": "Adds place names to photos with GPS after a data update or for older photos, per organisation in chunks."
+      },
+      "connection_sync": {
+        "title": "Sync external sources",
+        "description": "Syncs eCamp connections with a stored password at the chosen interval, pauses them when the login is rejected and re-encrypts credentials after a key rotation."
       }
     }
   },

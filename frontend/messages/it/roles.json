@@ -214,6 +214,18 @@
         "label": "Vedere sicurezza e accessi",
         "description": "Avvisi di sicurezza e attività di accesso degli account dell’organizzazione (senza indirizzi IP)."
       }
+    },
+    "integrations": {
+      "manage": {
+        "label": "Gestire le fonti esterne",
+        "description": "Creare, sincronizzare e scollegare connessioni a eCamp e ad altre fonti, anche con password salvata."
+      }
+    },
+    "time_markers": {
+      "manage": {
+        "label": "Gestire le attività",
+        "description": "Creare, modificare, importare (CSV) ed eliminare le attività delle foto; confermare o rimuovere le associazioni tra foto e attività."
+      }
     }
   },
   "permissionsHelp": "Un ruolo raggruppa autorizzazioni; un account riceve tutte le autorizzazioni dei suoi ruoli. «MFA»: chi la possiede accede con un secondo fattore. «Modulo non prenotato»: vale solo con quel modulo dell'abbonamento. In grigio: non la possiedi tu stesso oppure deriva da un'altra autorizzazione.",

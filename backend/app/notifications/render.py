@@ -803,9 +803,40 @@ def render_incident_notice(
     )
 
 
+# ── Externe Quellen: Verbindung pausiert (an die einrichtende Person) ────────
+
+
+def render_integration(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    item = items[-1]
+    reason_key = f"email.integration.reason.{item.get('reason')}"
+    reason = text(lang, reason_key) if item.get("reason") and reason_key in strings_for(lang) else text(lang, "email.integration.reason.generic")
+    body = text(lang, "email.integration.pausedBody", tenant=tenant_name, name=item.get("name") or "eCamp")
+    html_parts = [
+        _kicker(text(lang, "email.kicker.integration"), RED),
+        _title(text(lang, "email.title.integrationPaused")),
+        _greeting(greeting, f"{body} {reason}"),
+    ]
+    plain = [greeting, "", f"{body} {reason}", ""]
+    link = f"{base_url}/tenant-settings/external-sources" if base_url and can_login else None
+    button = text(lang, "email.integration.openButton")
+    if link:
+        html_parts.append(_button(button, link))
+        plain += [f"{button}: {link}", ""]
+    return _finish(
+        subject=text(lang, "email.integration.pausedSubject", tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,
+    )
+
+
 FINE_RENDERERS = {
     "fine.upcoming": render_fine_upcoming, "fine.issued": render_fine_issued, "submission.withdrawn": render_submission_withdrawn,
     "cloud_import": render_cloud_import, "security.incident_notice": render_incident_notice,
+    "integration": render_integration,
 }
 
 

@@ -55,6 +55,10 @@
         "imports": {
           "label": "Importazione di file",
           "hint": "Quando un’importazione è completata o interrotta e quando un’importazione da OneDrive, SharePoint o un altro servizio cloud attende un nuovo accesso. Solo per chi può importare file."
+        },
+        "integrations": {
+          "label": "Fonti esterne",
+          "hint": "Quando una connessione eCamp con password salvata è stata sospesa (ad esempio perché la password è cambiata). Solo per chi può gestire le fonti esterne."
         }
       },
       "securityNote": "Gli avvisi di sicurezza (password o secondo fattore modificati, accessi sospetti, molti tentativi falliti) e i link per reimpostare la password ti vengono sempre inviati."
@@ -134,6 +138,9 @@
       },
       "searchSynonyms": {
         "description": "Gestire i sinonimi per la ricerca di foto e file."
+      },
+      "externalSources": {
+        "description": "Collegare campi eCamp: importare le attività per le foto."
       }
     }
   },

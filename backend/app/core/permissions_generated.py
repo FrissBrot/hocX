@@ -27,11 +27,13 @@ class P(StrEnum):
     FILES_IMPORT = "files.import"
     PHOTOS_READ = "photos.read"
     PHOTOS_MANAGE = "photos.manage"
+    TIME_MARKERS_MANAGE = "time_markers.manage"
     SHARING_PUBLIC = "sharing.public"
     SUBMISSIONS_READ = "submissions.read"
     SUBMISSIONS_REVIEW = "submissions.review"
     SUBMISSIONS_MANAGE = "submissions.manage"
     SETTINGS_MANAGE = "settings.manage"
+    INTEGRATIONS_MANAGE = "integrations.manage"
     ACTIVITY_READ = "activity.read"
     SECURITY_READ = "security.read"
     ACCESS_MANAGE = "access.manage"
@@ -71,11 +73,13 @@ CATALOG: dict[P, PermissionDef] = {
     P.FILES_IMPORT: PermissionDef(area="files", feature=None, requires_mfa=False, implies=()),
     P.PHOTOS_READ: PermissionDef(area="files", feature=None, requires_mfa=False, implies=()),
     P.PHOTOS_MANAGE: PermissionDef(area="files", feature=None, requires_mfa=False, implies=(P.PHOTOS_READ,)),
+    P.TIME_MARKERS_MANAGE: PermissionDef(area="files", feature=None, requires_mfa=False, implies=(P.PHOTOS_READ,)),
     P.SHARING_PUBLIC: PermissionDef(area="files", feature=None, requires_mfa=False, implies=()),
     P.SUBMISSIONS_READ: PermissionDef(area="submissions", feature="abgabebox", requires_mfa=False, implies=(), scopes=("all", "assigned",)),
     P.SUBMISSIONS_REVIEW: PermissionDef(area="submissions", feature="abgabebox", requires_mfa=False, implies=(P.SUBMISSIONS_READ,), scopes=("all", "assigned",)),
     P.SUBMISSIONS_MANAGE: PermissionDef(area="submissions", feature="abgabebox", requires_mfa=False, implies=(P.SUBMISSIONS_READ,)),
     P.SETTINGS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
+    P.INTEGRATIONS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
     P.ACTIVITY_READ: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
     P.SECURITY_READ: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
     P.ACCESS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
@@ -90,7 +94,7 @@ SCOPED_PERMISSIONS: frozenset[P] = frozenset(key for key, definition in CATALOG.
 SYSTEM_ROLE_KEYS: tuple[str, ...] = ('admin', 'writer', 'kassier', 'reader')
 SYSTEM_ROLE_PERMISSIONS: dict[str, frozenset[P]] = {
     "admin": frozenset(P),
-    "writer": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.MEETINGS_EDIT, P.MEETINGS_APPROVE, P.TODOS_COMPLETE_OWN, P.TEMPLATES_EDIT, P.PARTICIPANTS_READ, P.PARTICIPANTS_CONTACTS, P.PARTICIPANTS_MANAGE, P.FINANCES_READ, P.REPORTS_PERSONAL, P.FILES_READ, P.FILES_MANAGE, P.PHOTOS_READ, P.PHOTOS_MANAGE, P.SHARING_PUBLIC, P.SUBMISSIONS_READ, P.SUBMISSIONS_REVIEW, P.SUBMISSIONS_MANAGE}),
+    "writer": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.MEETINGS_EDIT, P.MEETINGS_APPROVE, P.TODOS_COMPLETE_OWN, P.TEMPLATES_EDIT, P.PARTICIPANTS_READ, P.PARTICIPANTS_CONTACTS, P.PARTICIPANTS_MANAGE, P.FINANCES_READ, P.REPORTS_PERSONAL, P.FILES_READ, P.FILES_MANAGE, P.PHOTOS_READ, P.PHOTOS_MANAGE, P.TIME_MARKERS_MANAGE, P.SHARING_PUBLIC, P.SUBMISSIONS_READ, P.SUBMISSIONS_REVIEW, P.SUBMISSIONS_MANAGE}),
     "kassier": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.TODOS_COMPLETE_OWN, P.FINANCES_READ, P.FINANCES_MANAGE, P.FINES_MANAGE, P.REPORTS_PERSONAL, P.SUBMISSIONS_READ}),
     "reader": frozenset({P.MEETINGS_READ, P.TODOS_COMPLETE_OWN, P.FINANCES_READ, P.SUBMISSIONS_READ}),
 }

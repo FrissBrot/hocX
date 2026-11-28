@@ -49,6 +49,8 @@ CATEGORIES: dict[str, Category] = {
     "security_logins": Category("security_logins"),
     # Datei-Import aus Cloud-Diensten: Anbieter verlangt neue Anmeldung (nur mit files.import)
     "imports": Category("imports", permission="files.import"),
+    # Externe Quellen (1.7): Verbindung mit gespeichertem Passwort pausiert (nur integrations.manage)
+    "integrations": Category("integrations", permission="integrations.manage"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -97,6 +99,8 @@ KINDS: dict[str, Kind] = {
     # Datei-Import (alle Quellen) beendet bzw. unterbrochen: Zahlen und Link zum Bericht, keine Dateinamen
     "cloud_import.done": Kind("cloud_import.done", "imports", "cloud_import"),
     "cloud_import.failed": Kind("cloud_import.failed", "imports", "cloud_import"),
+    # Externe Quelle (eCamp) pausiert: Anmeldung abgelehnt oder wiederholt fehlgeschlagen (einrichtende Person)
+    "integration.paused": Kind("integration.paused", "integrations", "integration"),
 }
 
 CONFIGURABLE_CATEGORIES = tuple(key for key, category in CATEGORIES.items() if category.configurable)

@@ -440,6 +440,15 @@ run_preflight() {
     echo "CLOUD_IMPORT_TOKEN_KEY_PREVIOUS muss leer oder mindestens 32 Zeichen lang sein." >&2
     return 1
   fi
+  # Externe Quellen (RUNBOOK «Externe Quellen»): Schlüssel für gespeicherte eCamp-Passwörter
+  if [ -n "${CONNECTIONS_SECRET_KEY_PREVIOUS:-}" ] && [ "${#CONNECTIONS_SECRET_KEY_PREVIOUS}" -lt 32 ]; then
+    echo "CONNECTIONS_SECRET_KEY_PREVIOUS muss leer oder mindestens 32 Zeichen lang sein." >&2
+    return 1
+  fi
+  if [ -n "${ECAMP3_HOST:-}" ] && ! printf '%s' "$ECAMP3_HOST" | grep -Eq '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$'; then
+    echo "ECAMP3_HOST muss ein Hostname ohne Schema und Port sein (z. B. app.ecamp3.ch)." >&2
+    return 1
+  fi
   if [ -n "${CLOUD_IMPORT_MS_CLIENT_ID:-}" ]; then
     if [ -z "${CLOUD_IMPORT_MS_CLIENT_SECRET:-}" ]; then
       echo "CLOUD_IMPORT_MS_CLIENT_ID ist gesetzt, CLOUD_IMPORT_MS_CLIENT_SECRET fehlt." >&2
@@ -497,7 +506,7 @@ run_preflight() {
   esac
   for value in "$POSTGRES_PASSWORD" "$APP_DB_PASSWORD" "$AUTH_SECRET" \
     "$ADMIN_AUTH_SECRET" "${ADMIN_GATE_SECRET:-}" "$INITIAL_ADMIN_PASSWORD" "$ABGABEBOX_DB_PASSWORD" \
-    "$ABGABEBOX_CAPTCHA_SESSION_SECRET" "$PHOTO_WORKER_DB_PASSWORD" "${GEO_DB_PASSWORD:-}" "$STORAGE_CREDENTIALS_KEY" "$EXPORT_ENCRYPTION_KEY" "$CLOUD_IMPORT_TOKEN_KEY" \
+    "$ABGABEBOX_CAPTCHA_SESSION_SECRET" "$PHOTO_WORKER_DB_PASSWORD" "${GEO_DB_PASSWORD:-}" "$STORAGE_CREDENTIALS_KEY" "$EXPORT_ENCRYPTION_KEY" "$CLOUD_IMPORT_TOKEN_KEY" "$CONNECTIONS_SECRET_KEY" \
     "$GARAGE_RPC_SECRET" "$GARAGE_ADMIN_TOKEN" "$LOCAL_S3_SECRET_KEY" "$LOCAL_S3_ABGABEBOX_SECRET_KEY" "${REDIS_PASSWORD:-}"; do
     case "$value" in
       ""|ChangeMe123\!*|change-me*|changeme*|secret|hocx|hocx_app|hocx_abgabebox|hocx_photo_worker|hocx_geo|*keep-local-only*)
@@ -589,6 +598,9 @@ write_secret_files() {
   # und Client-Secret der Entra-App (leer = Microsoft nicht angeboten)
   write_secret_file "$secrets_dir" cloud_import_token_key "$CLOUD_IMPORT_TOKEN_KEY"
   write_secret_file "$secrets_dir" cloud_import_token_key_previous "${CLOUD_IMPORT_TOKEN_KEY_PREVIOUS:-}"
+  # Externe Quellen: Schlüssel gespeicherter eCamp-Zugänge und bisheriger Schlüssel einer Rotation
+  write_secret_file "$secrets_dir" connections_secret_key "$CONNECTIONS_SECRET_KEY"
+  write_secret_file "$secrets_dir" connections_secret_key_previous "${CONNECTIONS_SECRET_KEY_PREVIOUS:-}"
   write_secret_file "$secrets_dir" cloud_import_ms_client_secret "${CLOUD_IMPORT_MS_CLIENT_SECRET:-}"
   # Client-Secret des Google-Cloud-Projekts (leer = Google Drive/Fotos nicht angeboten)
   write_secret_file "$secrets_dir" cloud_import_google_client_secret "${CLOUD_IMPORT_GOOGLE_CLIENT_SECRET:-}"

@@ -235,7 +235,10 @@
       "trashed_at": "In trash since",
       "type": "Type",
       "undone_at": "Undone on",
-      "uploaded": "Uploaded"
+      "uploaded": "Uploaded",
+      "start": "Start",
+      "end": "End",
+      "photos": "Photos"
     },
     "file": {
       "personalPrefix": "Data-access",
@@ -283,7 +286,8 @@
         "members": "Members",
         "protocolHistory": "Protocol history",
         "todos": "Tasks",
-        "uploads": "Uploads"
+        "uploads": "Uploads",
+        "timeMarkers": "Activities"
       },
       "fineStatus": {
         "collected": "collected",
@@ -319,7 +323,8 @@
         "todoFines": "Task fines",
         "todos": "Tasks",
         "uploadItems": "Upload entries",
-        "uploads": "Upload history"
+        "uploads": "Upload history",
+        "timeMarkers": "Activities"
       },
       "withFiles": "Photos, submissions and documents are included as original files in the folders Photos, Submissions and Documents.",
       "withoutFiles": "This export contains no photos, submissions or documents (tables and minutes PDFs only).",
@@ -474,7 +479,8 @@
       "submission": "Submission",
       "submissionWithdrawn": "Submission withdrawn",
       "test": "Sending works",
-      "todos": "To-dos"
+      "todos": "To-dos",
+      "integration": "External sources"
     },
     "login": {
       "action": "Review security",
@@ -580,7 +586,8 @@
       "submissionDone": "Submission received",
       "submissionWithdrawn": "Submission withdrawn",
       "test": "Test email",
-      "todosNew": "New to-dos for you"
+      "todosNew": "New to-dos for you",
+      "integrationPaused": "eCamp connection paused"
     },
     "todo": {
       "due": "due {date}",
@@ -611,6 +618,17 @@
       "4": "Friday",
       "5": "Saturday",
       "6": "Sunday"
+    },
+    "integration": {
+      "pausedSubject": "{tenant}: eCamp connection paused",
+      "pausedBody": "The connection “{name}” of {tenant} no longer syncs automatically.",
+      "openButton": "Open external sources",
+      "reason": {
+        "auth_failed": "eCamp rejected the login, probably because the password was changed. hocX deleted the stored password; enter it again in the settings to continue.",
+        "creator_no_permission": "You may no longer manage external sources. hocX deleted the stored password.",
+        "secret_unreadable": "The stored password could no longer be read. Enter it again in the settings.",
+        "generic": "Syncing failed several times in a row. The settings show the reason and let you restart it."
+      }
     }
   },
   "empty": {

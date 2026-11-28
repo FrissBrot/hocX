@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 713 (Plattform-Admin: 180)
-- Mandanten-Routen mit Rechteprüfung: 442
+- Routen gesamt: 733 (Plattform-Admin: 180)
+- Mandanten-Routen mit Rechteprüfung: 462
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 91
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 24
@@ -389,6 +389,16 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/fines/{fine_id}/collect` | fines.manage |
 | `POST /api/fines/{fine_id}/reopen` | fines.manage |
 | `POST /api/fines/{fine_id}/restore` | fines.manage |
+| `GET /api/integrations/connections` | integrations.manage |
+| `POST /api/integrations/connections` | integrations.manage |
+| `POST /api/integrations/connections/upload` | integrations.manage |
+| `DELETE /api/integrations/connections/{connection_id}` | integrations.manage |
+| `PATCH /api/integrations/connections/{connection_id}` | integrations.manage |
+| `POST /api/integrations/connections/{connection_id}/sync` | integrations.manage |
+| `POST /api/integrations/connections/{connection_id}/upload` | integrations.manage |
+| `POST /api/integrations/ecamp3/camps` | integrations.manage |
+| `GET /api/integrations/providers` | integrations.manage |
+| `PATCH /api/integrations/sources/{source_id}` | integrations.manage |
 | `GET /api/list-entries` | meetings.edit |
 | `DELETE /api/list-entries/{list_entry_id}` | meetings.edit |
 | `PATCH /api/list-entries/{list_entry_id}` | meetings.edit |
@@ -525,6 +535,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/share-links/{share_link_id}` | sharing.public |
 | `GET /api/statistics/overview` | meetings.read |
 | `GET /api/storage/usage` | settings.manage |
+| `GET /api/stored-files/{file_id}/time-markers` | photos.read |
+| `PUT /api/stored-files/{file_id}/time-markers/{marker_id}` | time_markers.manage |
 | `PATCH /api/stored-files/{stored_file_id}/capture-correction` | photos.manage |
 | `PATCH /api/stored-files/{stored_file_id}/capture-date` | photos.manage |
 | `GET /api/stored-files/{stored_file_id}/content` | meetings.read |
@@ -615,6 +627,14 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/tenants/{tenant_id}/domains/{domain_id}/verify` | TenantService.require_manageable (settings.manage) |
 | `GET /api/tenants/{tenant_id}/profile-image` | Vereinslogo: angemeldet eigener Mandant/vertraute Partner, ohne Anmeldung nur Login-Branding der App-Domain bzw. Prüfseite (tenant_logo_is_public), IP-Rate-Limit, sonst 404 |
 | `GET /api/tenants/{tenant_id}/subscription` | TenantService (settings.manage) |
+| `GET /api/time-markers` | photos.read |
+| `POST /api/time-markers` | time_markers.manage |
+| `POST /api/time-markers/import-csv` | time_markers.manage |
+| `POST /api/time-markers/import-csv/preview` | time_markers.manage |
+| `GET /api/time-markers/sources` | photos.read |
+| `DELETE /api/time-markers/{marker_id}` | time_markers.manage |
+| `GET /api/time-markers/{marker_id}` | photos.read |
+| `PATCH /api/time-markers/{marker_id}` | time_markers.manage |
 | `GET /api/todo-fines` | eigene Pendenzen-Bussen; alle nur mit reports.personal (im Rumpf) · Feature todo_fines (lesen) |
 | `GET /api/todo-fines/filter-options` | fines.manage · Feature todo_fines |
 | `GET /api/todo-fines/rules` | finances.read · Feature todo_fines (lesen) |

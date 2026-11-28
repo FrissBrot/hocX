@@ -318,3 +318,12 @@ from app.models.collaboration_entities import (  # noqa: E402 - eigene Datei, si
 )
 
 __all__ += ["ProtocolChangeLog", "ProtocolRevision"]
+
+from app.models.connection_entities import (  # noqa: E402 - eigene Datei, siehe Migration 0300
+    IntegrationConnection,
+    IntegrationSource,
+    PhotoTimeMarkerLink,
+    TimeMarker,
+)
+
+__all__ += ["IntegrationConnection", "IntegrationSource", "PhotoTimeMarkerLink", "TimeMarker"]

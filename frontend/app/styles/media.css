@@ -2647,3 +2647,17 @@ div.photo-viewer-card-image {
     grid-column: 2;
   }
 }
+
+/* Aktivitäten (Zeitmarker, 1.7): Liste unter Fotos und Abschnitt der Foto-Ansicht */
+.time-markers-filters { align-items: flex-end; }
+.time-markers-scope { min-width: 220px; }
+.time-markers-name { font-weight: 600; }
+.time-markers-kind { margin-left: var(--space-2); }
+.time-markers-csv-problems { margin: 0; padding-left: var(--space-4); color: var(--warning-fg); font-size: var(--text-sm); }
+
+.photo-viewer-activities { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.photo-viewer-activity { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.photo-viewer-activity-text { display: grid; gap: 2px; min-width: 0; }
+.photo-viewer-activity-title { font-size: var(--text-base); font-weight: 600; overflow-wrap: anywhere; }
+.photo-viewer-activity-time { color: var(--muted); font-size: var(--text-sm); }
+.photo-viewer-activity-actions { display: flex; flex-shrink: 0; gap: var(--space-1); }

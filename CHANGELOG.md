@@ -99,6 +99,30 @@ Installationen aktualisieren können.
   20 Nachrichten je Sekunde; verwaiste Sperren nach einem Neustart gelten als frei. Beschreibung:
   Technik-Doku «Live-Zusammenarbeit im Protokoll».
 
+### Neu
+
+- **Externe Quellen: Programm aus eCamp als Aktivitäten für die Fotos.** Unter Einstellungen ›
+  «Externe Quellen» verbindet ein Vereins-Admin ein eCamp-Lager (neues Recht «Externe Quellen
+  verwalten»). Je Verbindung wählbar: «Nur einmalig» (hocX vergisst das Passwort sofort, Abgleich
+  per Klick mit erneuter Anmeldung) oder «Passwort in hocX merken» (nur mit ausdrücklicher
+  Zustimmung, verschlüsselt gespeichert, automatischer Abgleich). Lehnt eCamp die Anmeldung ab,
+  pausiert die Verbindung, das Passwort wird gelöscht und die einrichtende Person benachrichtigt;
+  hocX versucht es nicht endlos weiter. Für eCamp-Konten ohne Passwort (MiData, Google, cevi.db,
+  jubla.db) gibt es den Weg über eine hochgeladene Programmdatei.
+- **Fotos › Aktivitäten.** Zeiträume mit Titel (aus eCamp, von Hand oder per CSV-Import). Fotos
+  werden über ihre Aufnahmezeit automatisch zugeordnet, auch nach einer Datumskorrektur; die
+  Foto-Ansicht zeigt die Aktivitäten eines Fotos. Die Fotosuche findet Fotos über den Titel ihrer
+  Aktivität. Aktivitäten sind keine Termine.
+- **Neues Recht «Aktivitäten verwalten».** Anlegen, Ändern, CSV-Import und das Bestätigen oder
+  Entfernen von Zuordnungen. Rollen mit «Fotos verwalten» bekommen es beim Update automatisch.
+
+### Betrieb
+
+- Neue Variablen `CONNECTIONS_SECRET_KEY` (+ `_PREVIOUS`), `ECAMP3_HOST`, `ECAMP3_ENABLED`; neuer
+  Hintergrundjob `connection_sync`; Migrationen `0300_connections_time_markers` und
+  `0301_time_markers_manage`. Ausgehende
+  Verbindungen des Backends zu `app.ecamp3.ch` (https) müssen erlaubt sein.
+
 ## [1.6.2] - 2026-11-27
 
 ### Behoben
