@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // recharts' ResponsiveContainer braucht ResizeObserver, den jsdom nicht kennt.
@@ -16,6 +16,9 @@ vi.mock("@/lib/api/client", () => ({
 }));
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => showToast }));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn(async () => true) }));
+
+const adminDownloadMock = vi.fn().mockResolvedValue(undefined);
+vi.mock("@/lib/admin/download", () => ({ adminDownload: (...args: unknown[]) => adminDownloadMock(...args) }));
 
 import { AdminCashflow, todayLocalIso } from "./admin-cashflow";
 import { CashflowCost, CashflowOverview, TenantChargePage } from "@/types/api";
@@ -111,6 +114,36 @@ describe("AdminCashflow", () => {
     await waitFor(() =>
       expect(browserApiFetchMock).toHaveBeenCalledWith("/api/admin/cashflow/charges/ch1", { method: "PATCH", body: JSON.stringify({ status: "paid" }) })
     );
+  });
+
+  it("zeigt je Ausgabe den auf einen Monat umgerechneten Betrag", async () => {
+    browserApiFetchMock.mockImplementation(async (path: string) => {
+      if (path.startsWith("/api/admin/cashflow/costs")) {
+        return [
+          { ...cost, id: "c2", name: "Captcha", amount_rp: 29900, interval: "yearly", monthly_equivalent_rp: 2492 },
+          { ...cost, id: "c3", name: "Gebühren", kind: "percent", amount_rp: null, percent_bp: 290, interval: null, monthly_equivalent_rp: 0 },
+        ];
+      }
+      if (path.startsWith("/api/admin/cashflow/charges")) return charges;
+      return overview();
+    });
+    render(<AdminCashflow initialOverview={overview()} />);
+    fireEvent.click(screen.getByRole("tab", { name: /Kosten/ }));
+    expect(await screen.findByRole("columnheader", { name: "Pro Monat" })).toBeInTheDocument();
+    const yearly = (await screen.findByText("Captcha")).closest("tr") as HTMLElement;
+    expect(within(yearly).getByText(/24\.92/)).toBeInTheDocument();
+    // Prozentuale Kosten haben keinen festen Monatswert.
+    const percent = screen.getByText("Gebühren").closest("tr") as HTMLElement;
+    expect(within(percent).getAllByRole("cell")[3]).toHaveTextContent("–");
+  });
+
+  it("bietet den Jahresabschluss nur mit canExport an und lädt das gewählte Jahr", async () => {
+    const { unmount } = render(<AdminCashflow initialOverview={overview()} />);
+    expect(screen.queryByRole("button", { name: /Jahresabschluss/ })).not.toBeInTheDocument();
+    unmount();
+    render(<AdminCashflow initialOverview={overview()} canExport />);
+    fireEvent.click(screen.getByRole("button", { name: "Jahresabschluss 2026 (CSV)" }));
+    await waitFor(() => expect(adminDownloadMock).toHaveBeenCalledWith("/api/admin/cashflow/export?year=2026", "hocx-cashflow-2026.csv"));
   });
 
   it("legt eine prozentuale Ausgabe an", async () => {

@@ -260,3 +260,7 @@ Regel unklar oder Wert fehlt? Nächstliegende Stufe nehmen und im Commit erwähn
   Mandanten werden nie als ganze Liste geladen: `TenantPicker` (`SearchableSelect` mit `loadOptions`).
 - Verläufe mit `MetricHistory` (`components/admin/metric-history.tsx`): Diagramm, Zusammenfassung und
   Tabellenalternative in einem.
+- Kennzahlen direkt über einer Tabelle (Jobs, Domains, Uploads, Zustellung, Fehler): `StatTile` in
+  `<section className="admin-kpi-row" aria-label="…">` (`app/styles/admin.css`). Die Zahlen gelten für
+  alle Zeilen, nicht für den gesetzten Filter. Ein gesetzter Filter bekommt einen eigenen leeren Zustand
+  («Keine … für diese Auswahl»), damit er nicht wie «es gibt nichts» aussieht.

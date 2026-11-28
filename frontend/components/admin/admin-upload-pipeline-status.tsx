@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Badge, BadgeVariant } from "@/components/ui/badge";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { StatTile } from "@/components/ui/stat-tile";
 import { TenantPicker } from "@/components/admin/tenant-picker";
 import { SOURCE_KEY } from "@/components/files/file-detail-modal";
 import { browserApiFetch } from "@/lib/api/client";
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
-import { formatDateTime, formatFileSize } from "@/lib/utils/format";
+import { formatDateTime, formatFileSize, formatInteger } from "@/lib/utils/format";
 import {
   UploadPipelineFileEntry,
   UploadPipelineOverview,
@@ -48,6 +49,7 @@ function formatAge(seconds: number): string {
 
 export function AdminUploadPipelineStatus({ initialOverview }: Props) {
   const t = useTranslations("admin.uploadPipeline");
+  const locale = useLocale();
   // Dieselbe Herkunfts->Key-Zuordnung wie file-detail-modal.tsx (SOURCE_KEY), aber ueber den
   // "files"-Namespace uebersetzt - audit fix, 2026-09-17: eine Datei soll in der Admin-Pipeline
   // nicht anders beschriftet sein als in der mandantenseitigen Dateien-Uebersicht.
@@ -111,6 +113,19 @@ export function AdminUploadPipelineStatus({ initialOverview }: Props) {
     };
   }, [tenantId, source, scanStatus, offset]);
 
+  // Kennzahlen aus der Zusammenfassung (Herkunft × Prüfstatus); die Aufteilung nach Herkunft steht als Hinweis.
+  const totalFiles = overview.summary.reduce((sum, entry) => sum + entry.count, 0);
+  const statusCount = (status: string) => overview.summary.filter((entry) => entry.scan_status === status).reduce((sum, entry) => sum + entry.count, 0);
+  function breakdown(status: string | null): string | undefined {
+    const bySource = new Map<string, number>();
+    for (const entry of overview.summary) {
+      if (status !== null && entry.scan_status !== status) continue;
+      bySource.set(entry.source, (bySource.get(entry.source) ?? 0) + entry.count);
+    }
+    const parts = [...bySource.entries()].filter(([, count]) => count > 0).map(([entrySource, count]) => `${sourceLabel(entrySource)} ${formatInteger(count, locale)}`);
+    return parts.length > 0 ? parts.join(" · ") : undefined;
+  }
+
   function resetAndSet(setter: (value: string) => void) {
     return (value: string) => {
       setter(value);
@@ -125,16 +140,16 @@ export function AdminUploadPipelineStatus({ initialOverview }: Props) {
         description={t("description")}
       />
 
-      <article className="card">
-        <div className="filter-row" style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-          {overview.summary.map((entry) => (
-            <Badge key={`${entry.source}-${entry.scan_status}`} variant={scanStatusVariant(entry.scan_status)}>
-              {sourceLabel(entry.source)} · {scanStatusLabel(entry.scan_status)}: {entry.count}
-            </Badge>
-          ))}
-          {overview.summary.length === 0 && <span className="muted">{t("noUploadsYet")}</span>}
-        </div>
-      </article>
+      {overview.summary.length === 0 ? (
+        <p className="muted">{t("noUploadsYet")}</p>
+      ) : (
+        <section className="admin-kpi-row" aria-label={t("kpis.title")}>
+          <StatTile label={t("kpis.total")} value={formatInteger(totalFiles, locale)} hint={breakdown(null)} />
+          <StatTile label={scanStatusLabel("pending")} value={formatInteger(statusCount("pending"), locale)} hint={breakdown("pending")} />
+          <StatTile label={scanStatusLabel("infected")} value={formatInteger(statusCount("infected"), locale)} hint={breakdown("infected")} />
+          <StatTile label={scanStatusLabel("error")} value={formatInteger(statusCount("error"), locale)} hint={breakdown("error")} />
+        </section>
+      )}
 
       <article className="card">
         <div className="admin-filter-grid">

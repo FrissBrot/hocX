@@ -5,7 +5,6 @@
     "newAdmin": "New admin",
     "columns": {
       "name": "Name",
-      "email": "Email",
       "role": "Role",
       "status": "Status",
       "actions": "Actions",
@@ -73,6 +72,10 @@
       "pending": "Scan pending",
       "error": "Scan failed",
       "infected": "Infected"
+    },
+    "kpis": {
+      "title": "Upload figures",
+      "total": "Files"
     }
   },
   "system": {
@@ -695,7 +698,22 @@
         "title": "Sync external sources",
         "description": "Syncs eCamp connections with a stored password at the chosen interval, pauses them when the login is rejected and re-encrypts credentials after a key rotation."
       }
-    }
+    },
+    "kpis": {
+      "title": "Job figures",
+      "total": "Jobs",
+      "running": "{count, plural, one {# running now} other {# running now}}"
+    },
+    "filter": {
+      "all": "All",
+      "problems": "Problems"
+    },
+    "searchPlaceholder": "Search jobs",
+    "searchClear": "Clear search",
+    "emptyFiltered": "No jobs match this selection.",
+    "footer": "{shown} of {total} jobs",
+    "historyButton": "History",
+    "historyFor": "History of “{name}”"
   },
   "notifications": {
     "title": "Notifications",
@@ -819,7 +837,8 @@
       "role": "Role",
       "login": "Login",
       "actions": "Actions",
-      "mfa": "MFA"
+      "mfa": "MFA",
+      "lastLogin": "Last sign-in"
     },
     "loading": "Loading…",
     "emptyUsers": "No participants found.",
@@ -859,7 +878,13 @@
     },
     "loginViaInviteHelp": "This account has no login. The person sets up a login themselves via «Send invitation».",
     "sendInvite": "Send login invitation by email",
-    "noPasswordHelp": "Platform admins do not set passwords: the person sets their password via an invitation or reset link."
+    "noPasswordHelp": "Platform admins do not set passwords: the person sets their password via an invitation or reset link.",
+    "filterAll": "All",
+    "emptyFiltered": "No accounts match this selection.",
+    "loginInactive": "Account inactive",
+    "loginInvited": "Invited",
+    "mfaPasskeys": "{count, plural, one {# passkey} other {# passkeys}}",
+    "mfaTotp": "TOTP"
   },
   "tenantModal": {
     "close": "Close",
@@ -950,7 +975,6 @@
     "sideNote": "The organization sees plan, modules and estimated cost under Organization settings → Plan & usage.",
     "table": {
       "name": "Name",
-      "email": "Email",
       "role": "Role",
       "mfa": "MFA",
       "actionAria": "Action",
@@ -958,7 +982,16 @@
       "roleAria": "Role of {name}",
       "show": "Show",
       "delete": "Delete",
-      "empty": "This organization has no users yet."
+      "empty": "This organization has no users yet.",
+      "login": "Login",
+      "loginActive": "Active",
+      "inactive": "Account inactive",
+      "search": "Name or email",
+      "searchClear": "Clear search",
+      "shown": "{shown} of {total} users",
+      "emptyFiltered": "No users match this search.",
+      "mfaAria": "Show MFA of {name}",
+      "deleteAria": "Delete {name}"
     },
     "usersHint": "Each account belongs to exactly one organization. Create new users under \"Users\" and pick the organization there.",
     "cleanup": {
@@ -1079,7 +1112,24 @@
     "colCount": "Count",
     "colTenants": "Tenants",
     "colFirst": "First seen",
-    "colLast": "Last seen"
+    "colLast": "Last seen",
+    "kpis": {
+      "title": "Error figures",
+      "top": "Most frequent error",
+      "topCount": "{count, plural, one {# time} other {# times}}",
+      "last24h": "Errors (24 h)",
+      "tenants24h": "Affected tenants (24 h)",
+      "none24h": "no errors in 24 hours",
+      "deltaUp": "+{percent}% vs. the previous 24 h",
+      "deltaDown": "−{percent}% vs. the previous 24 h",
+      "deltaFlat": "same as the previous 24 h"
+    },
+    "searchLabel": "Search",
+    "searchPlaceholder": "Type, message or route",
+    "searchClear": "Clear search",
+    "noErrorsForSearch": "No errors match this search.",
+    "groupByType": "By type",
+    "groupByRoute": "By route"
   },
   "domains": {
     "title": "Domains",
@@ -1103,7 +1153,17 @@
     "deleteConfirmTitle": "Permanently delete \"{domain}\"?",
     "deleteConfirmMessage": "This domain will be removed from organization \"{tenant}\". The organization can then set up a new domain and verify it again.",
     "deleted": "Domain deleted",
-    "deleteFailed": "Domain could not be deleted"
+    "deleteFailed": "Domain could not be deleted",
+    "purposeVerify": "Verification page",
+    "filterAll": "All",
+    "loadFailed": "Domains could not be loaded.",
+    "noDomainsForFilter": "No domains match this selection.",
+    "kpis": {
+      "title": "Domain figures",
+      "total": "Domains",
+      "pendingHint": "DNS not confirmed yet",
+      "unreachableHint": "Unreachable at the last check"
+    }
   },
   "mfa": {
     "eyebrow": "Passkeys",
@@ -1215,7 +1275,11 @@
     "importPasswordHelp": "Only needed if a password was set during export.",
     "exportCredentials": "Include credentials",
     "exportCredentialsHint": "Password hashes, MFA secrets and link and calendar tokens. Only for a move in which all logins and links must keep working. Without this option, imported accounts get a random password and links get a new URL.",
-    "cloneDefaultName": "{name} (copy)"
+    "cloneDefaultName": "{name} (copy)",
+    "exportCsv": "CSV",
+    "exportCsvHint": "Download the list with the current filters as CSV (no personal data)",
+    "exportCsvDone": "Tenant list downloaded as CSV",
+    "exportCsvFailed": "The export failed."
   },
   "pricing": {
     "title": "Pricing",
@@ -1335,7 +1399,8 @@
       }
     },
     "planChangeAffectsTenants": "Changes to the modules apply immediately to all organizations already on this plan.",
-    "planChangeAffectsTenantsHelp": "A newly added module is fully booked for all organizations on this plan. A removed module switches to «read only» there (data is kept) or is dropped (domains). Individually booked modules stay unchanged."
+    "planChangeAffectsTenantsHelp": "A newly added module is fully booked for all organizations on this plan. A removed module switches to «read only» there (data is kept) or is dropped (domains). Individually booked modules stay unchanged.",
+    "colTenants": "Tenants"
   },
   "catalogImport": {
     "title": "Import configuration",
@@ -1696,6 +1761,12 @@
       "permission_missing": "permission no longer held at sending",
       "obsolete": "outdated (done, changed or text no longer valid)",
       "email_disabled": "delivery was turned off"
+    },
+    "searchLabel": "Search",
+    "emptyFiltered": "No emails match this selection.",
+    "kpis": {
+      "title": "Delivery figures",
+      "skippedHint": "mostly switched off by the person or obsolete"
     }
   },
   "settingsPages": {

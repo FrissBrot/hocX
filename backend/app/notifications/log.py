@@ -17,10 +17,24 @@ from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 STATUSES = ("pending", "sent", "skipped", "failed")
 
 
-def list_log(db: Session, *, status: str | None = None, search: str | None = None, limit: int = 50, offset: int = 0) -> NotificationLogPage:
+def status_counts(db: Session) -> dict[str, int]:
+    """Anzahl E-Mails je Ergebnis über das ganze Protokoll (90 Tage) - Kennzahlen über der Tabelle,
+    unabhängig von Suche und Filtern. Jeder Status ist enthalten, auch mit 0."""
+    counts = dict.fromkeys(STATUSES, 0)
+    for status, count in db.execute(select(Notification.status, func.count()).group_by(Notification.status)).all():
+        if status in counts:
+            counts[status] = int(count)
+    return counts
+
+
+def list_log(
+    db: Session, *, status: str | None = None, search: str | None = None, kind: str | None = None, limit: int = 50, offset: int = 0,
+) -> NotificationLogPage:
     conditions = []
     if status:
         conditions.append(Notification.status == status)
+    if kind:
+        conditions.append(Notification.kind == kind)
     needle = (search or "").strip()
     if needle:
         # % und _ sind Text (vorher entfernt: «max_muster@…» fand die Adresse nicht mehr)
@@ -54,4 +68,4 @@ def list_log(db: Session, *, status: str | None = None, search: str | None = Non
         )
         for row in rows
     ]
-    return NotificationLogPage(items=items, total=int(total))
+    return NotificationLogPage(items=items, total=int(total), counts=status_counts(db))

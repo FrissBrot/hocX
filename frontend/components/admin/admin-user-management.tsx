@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import type { Route } from "next";
 import { FormEvent, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { ColumnPicker, useColumnVisibility, type ColumnDef } from "@/components/admin/column-picker";
 import { getRoleOptions } from "@/components/admin/admin-tenant-settings-modal";
@@ -20,23 +22,30 @@ import { useToast } from "@/contexts/toast-context";
 import { stepUpFetch } from "@/lib/admin-step-up";
 import { useServerTable, type ServerTableConfig } from "@/lib/admin/use-server-table";
 import { rolesLabel } from "@/lib/permissions";
-import { AdminUserPage, UserSummary } from "@/types/api";
+import { formatDateTime } from "@/lib/utils/format";
+import { AdminUserPage, AdminUserSummary, UserSummary } from "@/types/api";
 import { emptyUserForm, primarySystemRole, UserFormState } from "@/components/users/user-form-shared";
 
 const PAGE_SIZE = 50;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type UserFilters = { tenant_id: string; q: string };
+const ROLE_FILTERS = ["admin", "writer", "kassier", "reader"] as const;
+
+type UserFilters = { tenant_id: string; role: string; mfa: string; q: string };
 
 // Benutzer enthalten Personendaten: in der URL steht nur die Mandanten-ID, der Suchbegriff bleibt
 // im Zustand der Seite (Plan §8.3).
 export const USER_TABLE: ServerTableConfig<UserFilters> = {
   path: "/api/admin/users",
   pageSize: PAGE_SIZE,
-  defaults: { tenant_id: "", q: "" },
+  defaults: { tenant_id: "", role: "", mfa: "", q: "" },
   textKey: "q",
   syncTextToUrl: false,
-  validate: { tenant_id: (value) => UUID.test(value) },
+  validate: {
+    tenant_id: (value) => UUID.test(value),
+    role: (value) => (ROLE_FILTERS as readonly string[]).includes(value),
+    mfa: (value) => value === "on" || value === "off",
+  },
 };
 
 type AccessLinkResult = { purpose: "password_reset" | "invite" };
@@ -57,6 +66,15 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
   const tNav = useTranslations("nav");
   const roleOptions = useMemo(() => getRoleOptions(t), [t]);
   const roleLabel = (user: UserSummary) => rolesLabel(user.roles, tNav);
+  const locale = useLocale();
+  // Art der Faktoren («2 Passkeys + TOTP»); ohne Angabe vom Server bleibt es bei «Aktiv».
+  const mfaLabel = (user: AdminUserSummary) => {
+    const parts = [
+      user.mfa_passkey_count ? tUm("mfaPasskeys", { count: user.mfa_passkey_count }) : null,
+      user.mfa_totp ? tUm("mfaTotp") : null,
+    ].filter((part): part is string => part !== null);
+    return parts.length > 0 ? parts.join(" + ") : tUm("mfaOn");
+  };
   const showToast = useToast();
   const confirm = useConfirm();
   const table = useServerTable<UserFilters, AdminUserPage>(USER_TABLE, initialPage);
@@ -75,11 +93,14 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
     { key: "tenant", label: tUm("columns.tenant") },
     { key: "role", label: tUm("columns.role") },
     { key: "login", label: tUm("columns.login") },
-    { key: "mfa", label: tUm("columns.mfa"), hidden: true },
+    { key: "mfa", label: tUm("columns.mfa") },
+    { key: "lastLogin", label: tUm("columns.lastLogin") },
     { key: "actions", label: tUm("columns.actions"), required: true },
   ];
   const cols = useColumnVisibility("users", columns);
-  const shown = columns.filter((column) => cols.isVisible(column.key));
+  // Die E-Mail steht als Zweitzeile unter dem Namen (Spaltenwahl blendet sie aus), nicht als eigene Spalte.
+  const shown = columns.filter((column) => column.key !== "email" && cols.isVisible(column.key));
+  const filtered = Boolean(table.filters.q.trim() || table.filters.tenant_id || table.filters.role || table.filters.mfa);
 
   function update(next: Partial<AdminUserForm>) {
     setUserForm((current) => ({ ...current, ...next }));
@@ -193,27 +214,63 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
           <span className="field-label">{tUm("tenant")}</span>
           <TenantPicker value={table.filters.tenant_id || null} onChange={(tenant) => table.setFilter("tenant_id", tenant?.id ?? "")} nullLabel={tUm("allTenants")} />
         </label>
+        <label className="field-stack">
+          <span className="field-label">{tUm("columns.role")}</span>
+          <Select value={table.filters.role} onChange={(event) => table.setFilter("role", event.target.value)}>
+            <option value="">{tUm("filterAll")}</option>
+            {ROLE_FILTERS.map((role) => (
+              <option key={role} value={role}>{tNav(`roles.${role}`)}</option>
+            ))}
+          </Select>
+        </label>
+        <label className="field-stack">
+          <span className="field-label">{tUm("columns.mfa")}</span>
+          <Select value={table.filters.mfa} onChange={(event) => table.setFilter("mfa", event.target.value)}>
+            <option value="">{tUm("filterAll")}</option>
+            <option value="on">{tUm("mfaOn")}</option>
+            <option value="off">{tUm("mfaOff")}</option>
+          </Select>
+        </label>
       </article>
       {table.failed ? <StatusBanner tone="error" message={tUm("loadFailed")} /> : null}
 
-      <DataTable columns={shown.map((column) => column.label)} emptyMessage={table.loading ? tUm("loading") : tUm("emptyUsers")}>
+      <DataTable columns={shown.map((column) => column.label)} emptyMessage={table.loading ? tUm("loading") : filtered ? tUm("emptyFiltered") : tUm("emptyUsers")}>
         {page.items.map((user) => (
           <tr key={user.id} className="table-row-clickable" onClick={() => openEditUser(user)} /* a11y-ok: Maus-Abkürzung, Tastatur über table-row-link (Name) */>
             <td>
               <button type="button" className="table-row-link" onClick={(event) => { event.stopPropagation(); openEditUser(user); }}>
                 {user.display_name}
               </button>
+              {cols.isVisible("email") && user.email ? <div className="muted admin-cell-sub">{user.email}</div> : null}
             </td>
-            {cols.isVisible("email") ? <td>{user.email}</td> : null}
-            {cols.isVisible("tenant") ? <td>{user.tenant_name}</td> : null}
+            {cols.isVisible("tenant") ? (
+              <td onClick={(event) => event.stopPropagation()}>
+                <Link href={`/admin/tenants/${user.tenant_id}/users` as Route}>{user.tenant_name}</Link>
+              </td>
+            ) : null}
             {cols.isVisible("role") ? (
               <td>
                 <span className="pill">{roleLabel(user)}</span>
               </td>
             ) : null}
-            {cols.isVisible("login") ? <td>{user.login_enabled ? tUm("loginActive") : tUm("loginDisabled")}</td> : null}
+            {cols.isVisible("login") ? (
+              <td>
+                {!user.is_active ? (
+                  <Badge variant="neutral" dot>{tUm("loginInactive")}</Badge>
+                ) : user.login_enabled ? (
+                  <Badge variant="success" dot>{tUm("loginActive")}</Badge>
+                ) : user.invite_pending ? (
+                  <Badge variant="info" dot>{tUm("loginInvited")}</Badge>
+                ) : (
+                  <Badge variant="neutral" dot>{tUm("loginDisabled")}</Badge>
+                )}
+              </td>
+            ) : null}
             {cols.isVisible("mfa") ? (
-              <td>{user.mfa_enabled ? <Badge variant="success">{tUm("mfaOn")}</Badge> : <Badge variant="neutral">{tUm("mfaOff")}</Badge>}</td>
+              <td>{user.mfa_enabled ? <Badge variant="success">{mfaLabel(user)}</Badge> : <Badge variant={user.login_enabled ? "warning" : "neutral"}>{tUm("mfaOff")}</Badge>}</td>
+            ) : null}
+            {cols.isVisible("lastLogin") ? (
+              <td className="muted">{user.last_login_at ? formatDateTime(user.last_login_at, locale) : "–"}</td>
             ) : null}
             <td onClick={(event) => event.stopPropagation()}>
               <div className="table-actions table-actions-start">

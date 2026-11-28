@@ -8,8 +8,10 @@ import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
+import { Select } from "@/components/ui/select";
+import { StatTile } from "@/components/ui/stat-tile";
 import { browserApiFetch } from "@/lib/api/client";
-import { formatDateTime } from "@/lib/utils/format";
+import { formatDateTime, formatInteger } from "@/lib/utils/format";
 import { NotificationLogEntry, NotificationLogPage } from "@/types/api";
 
 const PAGE_SIZE = 50;
@@ -23,6 +25,14 @@ const STATUS_BADGE: Record<NotificationLogEntry["status"], "success" | "info" | 
   skipped: "neutral",
 };
 
+// Arten für den Filter «Art» (Codes wie im Backend); die Beschriftung kommt aus emailLog.kinds.
+const KINDS = [
+  "todo.assigned", "todo.due_soon", "todo.overdue", "todo.submission_done", "fine.upcoming", "fine.issued", "submission.withdrawn",
+  "account.invite", "account.password_reset", "security.password_changed", "security.mfa_added", "security.mfa_removed", "security.email_changed",
+  "export.ready", "export.failed",
+] as const;
+const KPI_STATUSES = ["sent", "pending", "failed", "skipped"] as const;
+
 /** Versandprotokoll aller E-Mails (GET /api/admin/notifications/log): wer, was, wann, Ergebnis. */
 export function AdminEmailLog() {
   const t = useTranslations("admin.emailLog");
@@ -31,6 +41,7 @@ export function AdminEmailLog() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [offset, setOffset] = useState(0);
+  const [kind, setKind] = useState("");
   const [page, setPage] = useState<NotificationLogPage>({ items: [], total: 0 });
   const [loading, setLoading] = useState(true);
 
@@ -48,6 +59,7 @@ export function AdminEmailLog() {
     setLoading(true);
     const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
     if (status !== "all") params.set("status", status);
+    if (kind) params.set("kind", kind);
     if (query) params.set("search", query);
     browserApiFetch<NotificationLogPage>(`/api/admin/notifications/log?${params.toString()}`)
       .then((result) => {
@@ -62,7 +74,7 @@ export function AdminEmailLog() {
     return () => {
       cancelled = true;
     };
-  }, [status, query, offset]);
+  }, [status, kind, query, offset]);
 
   // Arten wie «todo.due_soon»: Punkte würde next-intl als Verschachtelung lesen
   const label = (group: "kinds" | "reasons", key: string) => {
@@ -73,28 +85,51 @@ export function AdminEmailLog() {
   return (
     <div className="grid">
       <DataToolbar title={t("title")} description={t("description")} />
-      <div className="list-filter-row">
-        <FilterTabs
-          options={[
-            { value: "all", label: t("status.all") },
-            { value: "sent", label: t("status.sent") },
-            { value: "pending", label: t("status.pending") },
-            { value: "failed", label: t("status.failed") },
-            { value: "skipped", label: t("status.skipped") },
-          ]}
-          value={status}
-          onChange={(value) => {
-            setStatus(value);
-            setOffset(0);
-          }}
-        />
-        <div className="list-filter-search">
+      {page.counts ? (
+        <section className="admin-kpi-row" aria-label={t("kpis.title")}>
+          {KPI_STATUSES.map((value) => (
+            <StatTile key={value} label={t(`status.${value}`)} value={formatInteger(page.counts?.[value] ?? 0, locale)} hint={value === "skipped" ? t("kpis.skippedHint") : undefined} />
+          ))}
+        </section>
+      ) : null}
+      <FilterTabs
+        options={[
+          { value: "all", label: t("status.all") },
+          { value: "sent", label: t("status.sent") },
+          { value: "pending", label: t("status.pending") },
+          { value: "failed", label: t("status.failed") },
+          { value: "skipped", label: t("status.skipped") },
+        ]}
+        value={status}
+        onChange={(value) => {
+          setStatus(value);
+          setOffset(0);
+        }}
+      />
+      <article className="card admin-filter-grid">
+        <label className="field-stack">
+          <span className="field-label">{t("searchLabel")}</span>
           <SearchInput value={search} onChange={setSearch} placeholder={t("searchPlaceholder")} />
-        </div>
-      </div>
+        </label>
+        <label className="field-stack">
+          <span className="field-label">{t("colKind")}</span>
+          <Select
+            value={kind}
+            onChange={(event) => {
+              setKind(event.target.value);
+              setOffset(0);
+            }}
+          >
+            <option value="">{t("status.all")}</option>
+            {KINDS.map((value) => (
+              <option key={value} value={value}>{label("kinds", value)}</option>
+            ))}
+          </Select>
+        </label>
+      </article>
       <DataTable
         columns={[t("colTime"), t("colTenant"), t("colRecipient"), t("colKind"), t("colStatus")]}
-        emptyMessage={loading ? t("loading") : t("empty")}
+        emptyMessage={loading ? t("loading") : status !== "all" || kind || query ? t("emptyFiltered") : t("empty")}
       >
         {page.items.map((entry) => (
           <tr key={entry.id}>

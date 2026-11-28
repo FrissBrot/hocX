@@ -1146,6 +1146,8 @@ export type AdminFeature = {
   name: string;
   description: string | null;
   standalone_price_monthly_rp: number | null;
+  /** Anzahl Mandanten, die das Feature gebucht haben */
+  tenant_count?: number;
 };
 
 export type AdminFeatureUpdate = {
@@ -1244,9 +1246,13 @@ export type AdminTenantCreate = {
   billing_cycle: "monthly" | "yearly";
 };
 
+/** Zähler der Status-Filter: alle Mandanten, unabhängig von Suche und Filter */
+export type AdminTenantStatusCounts = { all: number; read_only: number; contract_ending: number; unverified: number; storage_full: number };
+
 export type AdminTenantPage = {
   items: AdminTenantSummary[];
   total: number;
+  status_counts?: AdminTenantStatusCounts;
 };
 
 // User-facing groupings (see storage_service.py's docstring): uploaded images, other uploads,
@@ -1290,13 +1296,27 @@ export type AdminDomainSummary = {
   created_at: string;
 };
 
+/** Kennzahlen der Domain-Übersicht: alle Domains, unabhängig von Suche und Filter. */
+export type AdminDomainCounts = { total: number; active: number; pending: number; unreachable: number };
+
 export type AdminDomainPage = {
   items: AdminDomainSummary[];
   total: number;
+  counts?: AdminDomainCounts;
+};
+
+/** Zeile der Benutzersuche im Plattform-Admin: UserSummary plus Angaben aus vorhandenen Daten */
+export type AdminUserSummary = UserSummary & {
+  /** Letzte erfolgreiche Anmeldung laut Anmeldeprotokoll; null = keine in der Aufbewahrungsfrist */
+  last_login_at?: string | null;
+  mfa_passkey_count?: number;
+  mfa_totp?: boolean;
+  /** Offene Einladung für ein Konto ohne Login */
+  invite_pending?: boolean;
 };
 
 export type AdminUserPage = {
-  items: UserSummary[];
+  items: AdminUserSummary[];
   total: number;
 };
 
@@ -1333,6 +1353,8 @@ export type NotificationLogEntry = {
 export type NotificationLogPage = {
   items: NotificationLogEntry[];
   total: number;
+  /** Anzahl je Ergebnis über das ganze Protokoll (Kennzahlen), unabhängig von Suche und Filtern */
+  counts?: Partial<Record<NotificationLogEntry["status"], number>>;
 };
 
 export type SystemErrorLogPage = {
@@ -1340,8 +1362,19 @@ export type SystemErrorLogPage = {
   total: number;
 };
 
+/** Kennzahlen des Fehlerprotokolls für die letzten 24 Stunden (nur Zählwerte) */
+export type SystemErrorLogSummary = {
+  last_24h: number;
+  previous_24h: number;
+  tenants_24h: number;
+  top_error_type: string | null;
+  top_error_count: number;
+};
+
 export type SystemErrorLogGroup = {
   error_type: string;
+  /** Nur bei Gruppierung nach Route: Methode und Pfad mit «{id}» statt Kennungen */
+  route?: string | null;
   count: number;
   tenants: number;
   first_at: string;

@@ -16,6 +16,7 @@ import { Modal } from "@/components/ui/modal";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { TenantCloneModal, TenantExportModal, useTenantDelete } from "@/components/admin/tenant-detail/tenant-action-modals";
+import { adminDownload } from "@/lib/admin/download";
 import { browserApiFetch } from "@/lib/api/client";
 import { stepUpFetch } from "@/lib/admin-step-up";
 import { useToast } from "@/contexts/toast-context";
@@ -28,7 +29,7 @@ import {
   TenantStatusFilter,
   tenantListQuery,
 } from "@/lib/admin/tenant-list";
-import { TenantStatusBadges } from "@/components/admin/tenant-detail/tenant-status-badges";
+import { TenantStatusBadges, TenantUserCount } from "@/components/admin/tenant-detail/tenant-status-badges";
 import { AdminPlan, AdminTenantCreate, AdminTenantPage, AdminTenantSummary } from "@/types/api";
 
 
@@ -38,6 +39,8 @@ type Props = {
   initialPlanFilter?: string;
   /** Sortierung/Filter aus der URL (Admin-Redesign §5.1) - Mandantennamen sind keine Personendaten. */
   initialView?: Partial<TenantListView>;
+  /** CSV-Export der Liste: nur für owner (Backend: require_admin_owner). */
+  canExport?: boolean;
 };
 
 
@@ -50,7 +53,7 @@ const emptyCreateForm: AdminTenantCreate = {
   billing_cycle: "monthly",
 };
 
-export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFilter = "", initialView }: Props) {
+export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFilter = "", initialView, canExport = false }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const t = useTranslations("admin.tenants");
@@ -107,6 +110,21 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
       // keep showing the previous page rather than blanking the table on a transient error
     } finally {
       setLoading(false);
+    }
+  }
+
+  // Mandantenliste als CSV mit den gesetzten Filtern (ohne Personendaten, Backend auditiert).
+  const [exportBusy, setExportBusy] = useState(false);
+  async function exportCsv() {
+    setExportBusy(true);
+    try {
+      const params = tenantListQuery({ ...view, q: search }, planFilter).toString();
+      await adminDownload(`/api/admin/tenant-list/export${params ? `?${params}` : ""}`, "hocx-mandanten.csv");
+      showToast(t("exportCsvDone"), "success");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("exportCsvFailed"), "error");
+    } finally {
+      setExportBusy(false);
     }
   }
 
@@ -304,6 +322,11 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
         </div>
         <div className="table-toolbar-actions">
           <ColumnPicker columns={columnDefs} isVisible={cols.isVisible} onToggle={cols.toggle} />
+          {canExport ? (
+            <button type="button" className="button-secondary" disabled={exportBusy} title={t("exportCsvHint")} onClick={() => void exportCsv()}>
+              {t("exportCsv")}
+            </button>
+          ) : null}
           <button type="button" className="button-secondary" onClick={openImport}>
             {t("importTenant")}
           </button>
@@ -331,10 +354,10 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
           value={view.status}
           onChange={(value) => setView((current) => ({ ...current, status: value as TenantStatusFilter }))}
           options={[
-            { value: "", label: tDetail("statusFilter.all") },
-            { value: "read_only", label: tDetail("status.readOnly") },
-            { value: "contract_ending", label: tDetail("status.contractEnding") },
-            { value: "unverified", label: tDetail("status.unverified") },
+            { value: "", label: tDetail("statusFilter.all"), count: page.status_counts?.all },
+            { value: "read_only", label: tDetail("status.readOnly"), count: page.status_counts?.read_only },
+            { value: "contract_ending", label: tDetail("status.contractEnding"), count: page.status_counts?.contract_ending },
+            { value: "unverified", label: tDetail("status.unverified"), count: page.status_counts?.unverified },
           ]}
         />
         <label className="checkbox-row">
@@ -343,7 +366,9 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
             checked={view.storageFull}
             onChange={(event) => setView((current) => ({ ...current, storageFull: event.target.checked }))}
           />
-          <span>{tDetail("statusFilter.storageFull")}</span>
+          <span>
+            {page.status_counts ? tDetail("statusFilter.storageFullCount", { count: page.status_counts.storage_full }) : tDetail("statusFilter.storageFull")}
+          </span>
         </label>
       </article>
 
@@ -392,7 +417,7 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
                 ) : null}
               </td> : null}
               {cols.isVisible("participants") ? <td className="admin-cell-number">{tenant.participant_count}</td> : null}
-              {cols.isVisible("users") ? <td className="admin-cell-number">{tenant.user_count}</td> : null}
+              {cols.isVisible("users") ? <td className="admin-cell-number"><TenantUserCount tenant={tenant} /></td> : null}
               {cols.isVisible("storage") ? <td>
                 {tenant.storage_quota_bytes ? (
                   <div className={`admin-storage-cell admin-storage-${storageState}`}>

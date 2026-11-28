@@ -265,6 +265,50 @@ Installationen aktualisieren können.
   bestehender Vereine erscheint bei der Leser-Rolle ein Hinweis mit «Hier anpassen», solange sie
   diese Rechte noch hat; es gibt keinen Zwang. Die Rollenvorlage «Mitglied» folgt dem neuen Standard.
 
+- **Plattform-Admin: CSV-Exporte.** Mandantenliste (mit den gesetzten Filtern) und Jahresabschluss
+  der Plattform-Kasse als CSV, nur für Admins mit Vollzugriff. Die Dateien enthalten bewusst keine
+  Personendaten und sind darum nicht verschlüsselt; jeder Export steht im Audit-Log
+  (`admin.tenant_list_exported`, `admin.cashflow_exported`).
+- **Admin-API, neue Routen:** `GET /api/admin/tenant-list/export`, `GET /api/admin/cashflow/export`
+  (beide owner), `GET /api/admin/error-logs/summary` (owner),
+  `GET /api/admin/identity-verification-requests/counts` (jeder Admin, nur Anzahlen).
+
+### Geändert
+
+- **Plattform-Admin: Tabellen an das Admin-Panel-Design angeglichen** (Lückenliste:
+  `audit-reports/plans/2026-11-28-admin-panel-design-luecken.md`).
+  - **Jobs:** Kennzahlen (Jobs, OK, Überfällig, Fehlgeschlagen), Suche und Filter «Alle / Probleme /
+    Kategorie» (Code in der URL); alle Jobs stehen in einer Tabelle, Probleme zuoberst, mit Kategorie
+    als Zweitzeile und Knopf «Verlauf». Die Zeile ist per Tastatur über den Jobnamen erreichbar.
+  - **Domains:** Kennzahlen (Domains, Aktiv, Ausstehend, Nicht erreichbar), Filter nach Zweck und
+    Zustand (Codes in der URL), Domain als erste Spalte. Der Zweck «Prüfseite» wurde bisher als
+    «Abgabebox» angezeigt.
+  - **Benutzer suchen:** Filter nach Rolle und MFA (Codes in der URL, der Suchbegriff bleibt draussen),
+    E-Mail als Zweitzeile unter dem Namen, Mandant als Link, Login und MFA als Badge; MFA ist
+    standardmässig sichtbar.
+  - **Plattform-Admins:** E-Mail als Zweitzeile, Rolle und Status als Badge.
+  - **Mandanten:** Spalte «Benutzer» zeigt «12 / 15» und «Limit erreicht».
+  - **Mandant-Detail:** neue Karte «Abo auf einen Blick» in der Übersicht; Reiter «Benutzer» als
+    Standardtabelle mit Suche, Login-Status und E-Mail-Zweitzeile; Reiter «Aktivität» mit Filter
+    «Nur Fehlschläge».
+  - **Uploads & Scans, Zustellung, Fehler:** Kennzahlen über der Tabelle; Zustellung zusätzlich mit
+    Filter «Art».
+  - **Umsatz & Abrechnung › Kosten:** Spalte «Pro Monat».
+  - **Zähler:** Die Status-Filter der Mandantenliste und der Prüfungen zeigen, wie viele Einträge
+    dahinter stehen; im Katalog zeigt die Modul-Tabelle die Anzahl Mandanten je Modul.
+  - **Benutzer suchen:** Spalte «Letzte Anmeldung», MFA-Art je Zeile («2 Passkeys + TOTP») und
+    Login-Status «Eingeladen» bei offener Einladung.
+  - **Fehler:** Suche in Typ, Meldung und Route, Kennzahlen der letzten 24 Stunden mit Vergleich
+    zum Vortag, Gruppierung wahlweise nach Route (Kennungen als «{id}»).
+- **Admin-API:** `GET /api/admin/domains` kennt `purpose` und `state` und liefert `counts`;
+  `GET /api/admin/users` kennt `role` und `mfa` und liefert je Zeile `last_login_at`,
+  `mfa_passkey_count`, `mfa_totp` und `invite_pending`; `GET /api/admin/notifications/log` kennt
+  `kind` und liefert `counts`; `GET /api/admin/tenants` liefert `status_counts`;
+  `GET /api/admin/features` liefert `tenant_count`; `GET /api/admin/error-logs` und `…/groups`
+  kennen `q`, die Gruppen zusätzlich `group_by=route`.
+- **Plattform-Admin: Zeichen der Konsole wie im Favicon.** Das Zeichen oben in der Seitenleiste ist jetzt dasselbe Bild wie das Favicon der Konsole (dunkler Grund, helles Zeichen), in Light und Dark gleich. Vorher war es im dunklen Design blau.
+
+
 ## [1.6.2] - 2026-11-27
 
 ### Behoben

@@ -5,7 +5,6 @@
     "newAdmin": "Nouvel admin",
     "columns": {
       "name": "Nom",
-      "email": "E-mail",
       "role": "Rôle",
       "status": "Statut",
       "actions": "Actions",
@@ -73,6 +72,10 @@
       "pending": "Scan en attente",
       "error": "Échec du scan",
       "infected": "Infecté"
+    },
+    "kpis": {
+      "title": "Chiffres des envois",
+      "total": "Fichiers"
     }
   },
   "system": {
@@ -695,7 +698,22 @@
         "title": "Synchroniser les sources externes",
         "description": "Synchronise les connexions eCamp avec mot de passe enregistré à l'intervalle choisi, les suspend si la connexion est refusée et rechiffre les accès après une rotation de clé."
       }
-    }
+    },
+    "kpis": {
+      "title": "Chiffres des tâches",
+      "total": "Tâches",
+      "running": "{count, plural, one {# en cours} other {# en cours}}"
+    },
+    "filter": {
+      "all": "Toutes",
+      "problems": "Problèmes"
+    },
+    "searchPlaceholder": "Rechercher une tâche",
+    "searchClear": "Effacer la recherche",
+    "emptyFiltered": "Aucune tâche pour cette sélection.",
+    "footer": "{shown} tâches sur {total}",
+    "historyButton": "Historique",
+    "historyFor": "Historique de « {name} »"
   },
   "notifications": {
     "title": "Notifications",
@@ -819,7 +837,8 @@
       "role": "Rôle",
       "login": "Connexion",
       "actions": "Actions",
-      "mfa": "MFA"
+      "mfa": "MFA",
+      "lastLogin": "Dernière connexion"
     },
     "loading": "Chargement…",
     "emptyUsers": "Aucun participant trouvé.",
@@ -859,7 +878,13 @@
     },
     "loginViaInviteHelp": "Ce compte n'a pas d'accès. La personne configure son accès elle-même via « Envoyer une invitation ».",
     "sendInvite": "Envoyer une invitation de connexion par e-mail",
-    "noPasswordHelp": "Les admins de plateforme ne définissent pas de mot de passe : la personne le définit via un lien d'invitation ou de réinitialisation."
+    "noPasswordHelp": "Les admins de plateforme ne définissent pas de mot de passe : la personne le définit via un lien d'invitation ou de réinitialisation.",
+    "filterAll": "Tous",
+    "emptyFiltered": "Aucun compte pour cette sélection.",
+    "loginInactive": "Compte inactif",
+    "loginInvited": "Invité",
+    "mfaPasskeys": "{count, plural, one {# passkey} other {# passkeys}}",
+    "mfaTotp": "TOTP"
   },
   "tenantModal": {
     "close": "Fermer",
@@ -950,7 +975,6 @@
     "sideNote": "L'organisation voit le plan, les modules et le coût estimé sous Paramètres de l'organisation → Abonnement et utilisation.",
     "table": {
       "name": "Nom",
-      "email": "E-mail",
       "role": "Rôle",
       "mfa": "MFA",
       "actionAria": "Action",
@@ -958,7 +982,16 @@
       "roleAria": "Rôle de {name}",
       "show": "Afficher",
       "delete": "Supprimer",
-      "empty": "Cette organisation n'a pas encore d'utilisateurs."
+      "empty": "Cette organisation n'a pas encore d'utilisateurs.",
+      "login": "Connexion",
+      "loginActive": "Actif",
+      "inactive": "Compte inactif",
+      "search": "Nom ou e-mail",
+      "searchClear": "Effacer la recherche",
+      "shown": "{shown} utilisateurs sur {total}",
+      "emptyFiltered": "Aucun utilisateur pour cette recherche.",
+      "mfaAria": "Afficher la MFA de {name}",
+      "deleteAria": "Supprimer {name}"
     },
     "usersHint": "Chaque compte appartient à exactement une organisation. Créez de nouveaux utilisateurs sous « Utilisateurs » et choisissez-y l'organisation.",
     "cleanup": {
@@ -1079,7 +1112,24 @@
     "colCount": "Nombre",
     "colTenants": "Mandants",
     "colFirst": "Première fois",
-    "colLast": "Dernière fois"
+    "colLast": "Dernière fois",
+    "kpis": {
+      "title": "Chiffres des erreurs",
+      "top": "Erreur la plus fréquente",
+      "topCount": "{count, plural, one {# fois} other {# fois}}",
+      "last24h": "Erreurs (24 h)",
+      "tenants24h": "Mandants concernés (24 h)",
+      "none24h": "aucune erreur en 24 heures",
+      "deltaUp": "+{percent} % par rapport aux 24 h précédentes",
+      "deltaDown": "−{percent} % par rapport aux 24 h précédentes",
+      "deltaFlat": "identique aux 24 h précédentes"
+    },
+    "searchLabel": "Recherche",
+    "searchPlaceholder": "Type, message ou route",
+    "searchClear": "Effacer la recherche",
+    "noErrorsForSearch": "Aucune erreur pour cette recherche.",
+    "groupByType": "Par type",
+    "groupByRoute": "Par route"
   },
   "domains": {
     "title": "Domaines",
@@ -1103,7 +1153,17 @@
     "deleteConfirmTitle": "Supprimer définitivement « {domain} » ?",
     "deleteConfirmMessage": "Ce domaine sera retiré de l'organisation « {tenant} ». L'organisation pourra ensuite configurer un nouveau domaine et le revérifier.",
     "deleted": "Domaine supprimé",
-    "deleteFailed": "Le domaine n'a pas pu être supprimé"
+    "deleteFailed": "Le domaine n'a pas pu être supprimé",
+    "purposeVerify": "Page de vérification",
+    "filterAll": "Tous",
+    "loadFailed": "Impossible de charger les domaines.",
+    "noDomainsForFilter": "Aucun domaine pour cette sélection.",
+    "kpis": {
+      "title": "Chiffres des domaines",
+      "total": "Domaines",
+      "pendingHint": "DNS pas encore confirmé",
+      "unreachableHint": "Injoignable lors du dernier contrôle"
+    }
   },
   "mfa": {
     "eyebrow": "Clés d’accès",
@@ -1215,7 +1275,11 @@
     "importPasswordHelp": "Nécessaire uniquement si un mot de passe a été défini lors de l'export.",
     "exportCredentials": "Inclure les identifiants",
     "exportCredentialsHint": "Hachages de mots de passe, secrets MFA ainsi que jetons de liens et de calendrier. Uniquement pour un déménagement où tous les accès et liens doivent rester valables. Sans cette option, les comptes importés reçoivent un mot de passe aléatoire et les liens une nouvelle URL.",
-    "cloneDefaultName": "{name} (copie)"
+    "cloneDefaultName": "{name} (copie)",
+    "exportCsv": "CSV",
+    "exportCsvHint": "Télécharger la liste avec les filtres actuels en CSV (sans données personnelles)",
+    "exportCsvDone": "Liste des mandants téléchargée en CSV",
+    "exportCsvFailed": "L'export a échoué."
   },
   "pricing": {
     "title": "Tarifs",
@@ -1335,7 +1399,8 @@
       }
     },
     "planChangeAffectsTenants": "Les modifications des modules s'appliquent immédiatement à toutes les organisations qui ont déjà ce plan.",
-    "planChangeAffectsTenantsHelp": "Un module ajouté est entièrement réservé pour toutes les organisations de ce plan. Un module retiré passe en «lecture seule» (les données restent) ou disparaît (domaines). Les modules réservés individuellement restent inchangés."
+    "planChangeAffectsTenantsHelp": "Un module ajouté est entièrement réservé pour toutes les organisations de ce plan. Un module retiré passe en «lecture seule» (les données restent) ou disparaît (domaines). Les modules réservés individuellement restent inchangés.",
+    "colTenants": "Mandants"
   },
   "catalogImport": {
     "title": "Importer la configuration",
@@ -1696,6 +1761,12 @@
       "permission_missing": "autorisation retirée avant l'envoi",
       "obsolete": "obsolète (terminé, modifié ou texte plus valable)",
       "email_disabled": "l'envoi était désactivé"
+    },
+    "searchLabel": "Recherche",
+    "emptyFiltered": "Aucun e-mail pour cette sélection.",
+    "kpis": {
+      "title": "Chiffres des envois",
+      "skippedHint": "le plus souvent désactivé par la personne ou obsolète"
     }
   },
   "settingsPages": {

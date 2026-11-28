@@ -390,6 +390,12 @@
       "platform": true,
       "admin_level": "W"
     },
+    "GET /api/admin/cashflow/export": {
+      "handler": "admin_cashflow.cashflow_export",
+      "platform": true,
+      "admin_level": "O",
+      "serves_files": true
+    },
     "GET /api/admin/cashflow/overview": {
       "handler": "admin_cashflow.cashflow_overview",
       "platform": true,
@@ -501,6 +507,11 @@
       "platform": true,
       "admin_level": "O"
     },
+    "GET /api/admin/error-logs/summary": {
+      "handler": "admin.error_log_summary",
+      "platform": true,
+      "admin_level": "O"
+    },
     "GET /api/admin/features": {
       "handler": "admin.list_features",
       "platform": true,
@@ -514,6 +525,11 @@
     },
     "GET /api/admin/identity-verification-requests": {
       "handler": "admin_identity_verification.list_identity_verification_requests",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "GET /api/admin/identity-verification-requests/counts": {
+      "handler": "admin_identity_verification.count_identity_verification_requests",
       "platform": true,
       "admin_level": "A"
     },
@@ -889,6 +905,12 @@
       "handler": "admin_console.system_status_history",
       "platform": true,
       "admin_level": "O"
+    },
+    "GET /api/admin/tenant-list/export": {
+      "handler": "admin.export_tenant_list",
+      "platform": true,
+      "admin_level": "O",
+      "serves_files": true
     },
     "GET /api/admin/tenants": {
       "handler": "admin.list_tenants",

@@ -5,7 +5,6 @@
     "newAdmin": "Nuovo admin",
     "columns": {
       "name": "Nome",
-      "email": "E-mail",
       "role": "Ruolo",
       "status": "Stato",
       "actions": "Azioni",
@@ -73,6 +72,10 @@
       "pending": "Scansione in attesa",
       "error": "Scansione non riuscita",
       "infected": "Infetto"
+    },
+    "kpis": {
+      "title": "Cifre dei caricamenti",
+      "total": "File"
     }
   },
   "system": {
@@ -695,7 +698,22 @@
         "title": "Sincronizzare le fonti esterne",
         "description": "Sincronizza le connessioni eCamp con password salvata all'intervallo scelto, le sospende se l'accesso viene rifiutato e ricifra gli accessi dopo una rotazione della chiave."
       }
-    }
+    },
+    "kpis": {
+      "title": "Cifre dei job",
+      "total": "Job",
+      "running": "{count, plural, one {# in esecuzione} other {# in esecuzione}}"
+    },
+    "filter": {
+      "all": "Tutti",
+      "problems": "Problemi"
+    },
+    "searchPlaceholder": "Cerca job",
+    "searchClear": "Cancella ricerca",
+    "emptyFiltered": "Nessun job per questa selezione.",
+    "footer": "{shown} di {total} job",
+    "historyButton": "Cronologia",
+    "historyFor": "Cronologia di «{name}»"
   },
   "notifications": {
     "title": "Notifiche",
@@ -819,7 +837,8 @@
       "role": "Ruolo",
       "login": "Accesso",
       "actions": "Azioni",
-      "mfa": "MFA"
+      "mfa": "MFA",
+      "lastLogin": "Ultimo accesso"
     },
     "loading": "Caricamento…",
     "emptyUsers": "Nessun partecipante trovato.",
@@ -859,7 +878,13 @@
     },
     "loginViaInviteHelp": "Questo account non ha un accesso. La persona configura l'accesso autonomamente tramite «Invia invito».",
     "sendInvite": "Invia invito di accesso via e-mail",
-    "noPasswordHelp": "Gli admin della piattaforma non impostano password: la persona imposta la propria password tramite un link di invito o di reimpostazione."
+    "noPasswordHelp": "Gli admin della piattaforma non impostano password: la persona imposta la propria password tramite un link di invito o di reimpostazione.",
+    "filterAll": "Tutti",
+    "emptyFiltered": "Nessun account per questa selezione.",
+    "loginInactive": "Account inattivo",
+    "loginInvited": "Invitato",
+    "mfaPasskeys": "{count, plural, one {# passkey} other {# passkey}}",
+    "mfaTotp": "TOTP"
   },
   "tenantModal": {
     "close": "Chiudi",
@@ -950,7 +975,6 @@
     "sideNote": "L'organizzazione vede piano, moduli e costi stimati in Impostazioni organizzazione → Abbonamento e utilizzo.",
     "table": {
       "name": "Nome",
-      "email": "E-mail",
       "role": "Ruolo",
       "mfa": "MFA",
       "actionAria": "Azione",
@@ -958,7 +982,16 @@
       "roleAria": "Ruolo di {name}",
       "show": "Mostra",
       "delete": "Elimina",
-      "empty": "Questa organizzazione non ha ancora utenti."
+      "empty": "Questa organizzazione non ha ancora utenti.",
+      "login": "Login",
+      "loginActive": "Attivo",
+      "inactive": "Account inattivo",
+      "search": "Nome o e-mail",
+      "searchClear": "Cancella ricerca",
+      "shown": "{shown} di {total} utenti",
+      "emptyFiltered": "Nessun utente per questa ricerca.",
+      "mfaAria": "Mostra MFA di {name}",
+      "deleteAria": "Elimina {name}"
     },
     "usersHint": "Ogni account appartiene esattamente a un'organizzazione. Crea nuovi utenti in \"Utenti\" e scegli lì l'organizzazione.",
     "cleanup": {
@@ -1079,7 +1112,24 @@
     "colCount": "Numero",
     "colTenants": "Mandanti",
     "colFirst": "Prima volta",
-    "colLast": "Ultima volta"
+    "colLast": "Ultima volta",
+    "kpis": {
+      "title": "Cifre degli errori",
+      "top": "Errore più frequente",
+      "topCount": "{count, plural, one {# volta} other {# volte}}",
+      "last24h": "Errori (24 h)",
+      "tenants24h": "Mandanti interessati (24 h)",
+      "none24h": "nessun errore in 24 ore",
+      "deltaUp": "+{percent} % rispetto alle 24 h precedenti",
+      "deltaDown": "−{percent} % rispetto alle 24 h precedenti",
+      "deltaFlat": "come nelle 24 h precedenti"
+    },
+    "searchLabel": "Ricerca",
+    "searchPlaceholder": "Tipo, messaggio o route",
+    "searchClear": "Cancella ricerca",
+    "noErrorsForSearch": "Nessun errore per questa ricerca.",
+    "groupByType": "Per tipo",
+    "groupByRoute": "Per route"
   },
   "domains": {
     "title": "Domini",
@@ -1103,7 +1153,17 @@
     "deleteConfirmTitle": "Eliminare definitivamente \"{domain}\"?",
     "deleteConfirmMessage": "Questo dominio verrà rimosso dall'organizzazione \"{tenant}\". L'organizzazione potrà poi configurare un nuovo dominio e verificarlo di nuovo.",
     "deleted": "Dominio eliminato",
-    "deleteFailed": "Impossibile eliminare il dominio"
+    "deleteFailed": "Impossibile eliminare il dominio",
+    "purposeVerify": "Pagina di verifica",
+    "filterAll": "Tutti",
+    "loadFailed": "Impossibile caricare i domini.",
+    "noDomainsForFilter": "Nessun dominio per questa selezione.",
+    "kpis": {
+      "title": "Cifre dei domini",
+      "total": "Domini",
+      "pendingHint": "DNS non ancora confermato",
+      "unreachableHint": "Non raggiungibile all'ultimo controllo"
+    }
   },
   "mfa": {
     "eyebrow": "Passkey",
@@ -1215,7 +1275,11 @@
     "importPasswordHelp": "Necessaria solo se durante l'esportazione è stata impostata una password.",
     "exportCredentials": "Includi le credenziali",
     "exportCredentialsHint": "Hash delle password, segreti MFA e token di link e calendario. Solo per un trasloco in cui tutti gli accessi e i link devono restare validi. Senza questa opzione gli account importati ricevono una password casuale e i link un nuovo URL.",
-    "cloneDefaultName": "{name} (copia)"
+    "cloneDefaultName": "{name} (copia)",
+    "exportCsv": "CSV",
+    "exportCsvHint": "Scarica l'elenco con i filtri attuali in CSV (senza dati personali)",
+    "exportCsvDone": "Elenco dei mandanti scaricato in CSV",
+    "exportCsvFailed": "Esportazione non riuscita."
   },
   "pricing": {
     "title": "Prezzi",
@@ -1335,7 +1399,8 @@
       }
     },
     "planChangeAffectsTenants": "Le modifiche ai moduli valgono subito anche per tutte le organizzazioni che hanno già questo piano.",
-    "planChangeAffectsTenantsHelp": "Un modulo aggiunto viene prenotato completamente per tutte le organizzazioni con questo piano. Un modulo rimosso passa a «sola lettura» (i dati restano) o viene eliminato (domini). I moduli prenotati singolarmente restano invariati."
+    "planChangeAffectsTenantsHelp": "Un modulo aggiunto viene prenotato completamente per tutte le organizzazioni con questo piano. Un modulo rimosso passa a «sola lettura» (i dati restano) o viene eliminato (domini). I moduli prenotati singolarmente restano invariati.",
+    "colTenants": "Mandanti"
   },
   "catalogImport": {
     "title": "Importa configurazione",
@@ -1696,6 +1761,12 @@
       "permission_missing": "autorizzazione non più presente all'invio",
       "obsolete": "superato (concluso, modificato o testo non più valido)",
       "email_disabled": "l'invio era disattivato"
+    },
+    "searchLabel": "Ricerca",
+    "emptyFiltered": "Nessuna e-mail per questa selezione.",
+    "kpis": {
+      "title": "Cifre degli invii",
+      "skippedHint": "per lo più disattivato dalla persona o superato"
     }
   },
   "settingsPages": {

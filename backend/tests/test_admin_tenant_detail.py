@@ -93,6 +93,41 @@ def test_storage_ratio_filter_and_sort(db, monkeypatch):
     assert _names(service.list_tenants(db, q=MARK, sort="storage", limit=1, offset=1)) == [f"{MARK} full"]
 
 
+def test_status_counts_cover_all_tenants_independent_of_filters(db):
+    service = AdminTenantService()
+    today = date(2026, 11, 21)
+    before = service.list_tenants(db, q=MARK, today=today).status_counts
+    read_only = make_tenant(db, f"{MARK} cnt ro")
+    ending = make_tenant(db, f"{MARK} cnt ending")
+    make_tenant(db, f"{MARK} cnt plain")
+    db.add(TenantFeature(tenant_id=read_only.id, feature_code="finance", access="read_only"))
+    ending.contract_ends_on = date(2026, 12, 1)
+    read_only.identity_verified_at = datetime(2026, 1, 1, tzinfo=UTC)
+    db.flush()
+
+    # Filter und Suche ändern die Zähler nicht.
+    for kwargs in ({"q": MARK}, {"q": "gibt es nicht"}, {"status": "read_only"}):
+        counts = service.list_tenants(db, today=today, limit=1, **kwargs).status_counts
+        assert counts.all == before.all + 3
+        assert counts.read_only == before.read_only + 1
+        assert counts.contract_ending == before.contract_ending + 1
+        assert counts.unverified == before.unverified + 2
+        assert counts.storage_full == before.storage_full
+
+
+def test_features_report_number_of_tenants(db):
+    service = AdminTenantService()
+    before = {item.code: item.tenant_count for item in service.list_features(db)}
+    first = make_tenant(db, f"{MARK} feat a")
+    second = make_tenant(db, f"{MARK} feat b")
+    db.add(TenantFeature(tenant_id=first.id, feature_code="finance", access="full"))
+    db.add(TenantFeature(tenant_id=second.id, feature_code="finance", access="read_only"))
+    db.flush()
+    after = {item.code: item.tenant_count for item in service.list_features(db)}
+    assert after["finance"] == before["finance"] + 2
+    assert all(after[code] == before[code] for code in before if code != "finance")
+
+
 def test_list_route_validates_sort_and_status(db):
     client = _client(db)
     assert client.get("/api/admin/tenants?sort=evil").status_code == 422
@@ -110,6 +145,33 @@ def test_domains_filtered_by_tenant(db):
     body = client.get(f"/api/admin/domains?tenant_id={tenant.public_id}").json()
     assert [item["domain"] for item in body["items"]] == ["detail-a.example.org"]
     assert client.get(f"/api/admin/domains?tenant_id={uuid.uuid4()}").status_code == 404
+
+
+def test_domains_filtered_by_purpose_and_state_with_counts(db):
+    tenant = make_tenant(db, f"{MARK} domstate")
+    healthy = make_tenant_domain(db, tenant.id, domain="state-ok.example.org")
+    broken = make_tenant_domain(db, tenant.id, domain="state-down.example.org", purpose="abgabebox")
+    waiting = make_tenant_domain(db, tenant.id, domain="state-wait.example.org", purpose="verify")
+    healthy.status, healthy.is_healthy = "active", True
+    broken.status, broken.is_healthy = "active", False
+    waiting.status, waiting.is_healthy = "pending", False
+    db.flush()
+    client = _client(db)
+    base = f"/api/admin/domains?tenant_id={tenant.public_id}"
+
+    def domains(extra: str) -> list[str]:
+        return sorted(item["domain"] for item in client.get(base + extra).json()["items"])
+
+    assert domains("&state=active") == ["state-ok.example.org"]
+    assert domains("&state=unreachable") == ["state-down.example.org"]
+    assert domains("&state=pending") == ["state-wait.example.org"]
+    assert domains("&purpose=abgabebox") == ["state-down.example.org"]
+    # Kennzahlen zählen alle Domains des Mandanten, unabhängig vom Filter.
+    body = client.get(base + "&state=pending").json()
+    assert body["total"] == 1
+    assert body["counts"] == {"total": 3, "active": 1, "pending": 1, "unreachable": 1}
+    assert client.get("/api/admin/domains?state=broken").status_code == 422
+    assert client.get("/api/admin/domains?purpose=evil").status_code == 422
 
 
 def test_charges_filtered_by_tenant(db, monkeypatch):

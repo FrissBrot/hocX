@@ -9,9 +9,12 @@ import { DateInput } from "@/components/ui/date-input";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { SearchInput } from "@/components/ui/search-input";
+import { StatTile, type StatTileDelta } from "@/components/ui/stat-tile";
 import { TenantPicker } from "@/components/admin/tenant-picker";
 import { browserApiFetch } from "@/lib/api/client";
-import { SystemErrorLogEntry, SystemErrorLogFilterOptions, SystemErrorLogGroup, SystemErrorLogPage } from "@/types/api";
+import { formatInteger } from "@/lib/utils/format";
+import { SystemErrorLogEntry, SystemErrorLogFilterOptions, SystemErrorLogGroup, SystemErrorLogPage, SystemErrorLogSummary } from "@/types/api";
 
 type Props = {
   initialPage: SystemErrorLogPage;
@@ -24,6 +27,20 @@ const SOURCE_LABELS: Record<string, string> = {
   backend: "hocX",
   "abgabebox-backend": "Abgabebox",
 };
+
+type TFunc = ReturnType<typeof useTranslations>;
+
+/** Vergleich mit den 24 Stunden davor; weniger Fehler ist gut. Ohne Vorwert kein Vergleich. */
+function errorDelta(summary: SystemErrorLogSummary, t: TFunc): StatTileDelta | null {
+  if (summary.previous_24h === 0) return null;
+  const percent = Math.round(((summary.last_24h - summary.previous_24h) / summary.previous_24h) * 100);
+  if (percent === 0) return { text: t("kpis.deltaFlat"), direction: "flat", tone: "neutral" };
+  return {
+    text: t(percent > 0 ? "kpis.deltaUp" : "kpis.deltaDown", { percent: Math.abs(percent) }),
+    direction: percent > 0 ? "up" : "down",
+    tone: percent > 0 ? "bad" : "good",
+  };
+}
 
 export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
   const t = useTranslations("admin.errorLog");
@@ -39,7 +56,36 @@ export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
   const [dateTo, setDateTo] = useState<string>("");
   const [view, setView] = useState<"entries" | "grouped">("entries");
   const [groups, setGroups] = useState<SystemErrorLogGroup[] | null>(null);
+  const [groupBy, setGroupBy] = useState<"type" | "route">("type");
+  const [summary, setSummary] = useState<SystemErrorLogSummary | null>(null);
+  // Suche in Typ, Meldung und Pfad: nur im Seitenzustand (nie in der Adresse), verzögert abgeschickt.
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
   const locale = useLocale();
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setQuery(search.trim());
+      setOffset(0);
+      setExpandedId(null);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // Kennzahlen der letzten 24 Stunden: unabhängig von Filtern, einmal beim Öffnen.
+  useEffect(() => {
+    let cancelled = false;
+    browserApiFetch<SystemErrorLogSummary>("/api/admin/error-logs/summary")
+      .then((result) => {
+        if (!cancelled) setSummary(result);
+      })
+      .catch(() => {
+        // ohne Kennzahlen bleibt die Seite benutzbar
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (view !== "grouped") return;
@@ -49,6 +95,8 @@ export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
     if (source) params.set("source", source);
     if (dateFrom) params.set("from", dateFrom);
     if (dateTo) params.set("to", dateTo);
+    if (query) params.set("q", query);
+    if (groupBy === "route") params.set("group_by", "route");
     browserApiFetch<SystemErrorLogGroup[]>(`/api/admin/error-logs/groups?${params.toString()}`)
       .then((result) => {
         if (!cancelled) setGroups(result);
@@ -59,7 +107,7 @@ export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [view, tenantId, source, dateFrom, dateTo]);
+  }, [view, tenantId, source, dateFrom, dateTo, query, groupBy]);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,6 +120,7 @@ export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
         if (source) params.set("source", source);
         if (dateFrom) params.set("from", dateFrom);
         if (dateTo) params.set("to", dateTo);
+        if (query) params.set("q", query);
         params.set("limit", String(PAGE_SIZE));
         params.set("offset", String(offset));
         const result = await browserApiFetch<SystemErrorLogPage>(`/api/admin/error-logs?${params.toString()}`);
@@ -86,7 +135,7 @@ export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [tenantId, errorType, source, dateFrom, dateTo, offset]);
+  }, [tenantId, errorType, source, dateFrom, dateTo, query, offset]);
 
   function resetAndSet(setter: (value: string) => void) {
     return (value: string) => {
@@ -103,8 +152,24 @@ export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
         description={t("description")}
       />
 
+      {summary ? (
+        <section className="admin-kpi-row" aria-label={t("kpis.title")}>
+          <StatTile label={t("kpis.last24h")} value={formatInteger(summary.last_24h, locale)} delta={errorDelta(summary, t)} />
+          <StatTile label={t("kpis.tenants24h")} value={formatInteger(summary.tenants_24h, locale)} />
+          <StatTile
+            label={t("kpis.top")}
+            value={summary.top_error_type ?? "–"}
+            hint={summary.top_error_type ? t("kpis.topCount", { count: summary.top_error_count }) : t("kpis.none24h")}
+          />
+        </section>
+      ) : null}
+
       <article className="card">
         <div className="admin-error-filters">
+          <label className="field-stack">
+            <span className="field-label">{t("searchLabel")}</span>
+            <SearchInput value={search} onChange={setSearch} placeholder={t("searchPlaceholder")} clearLabel={t("searchClear")} />
+          </label>
           <label className="field-stack">
             <span className="field-label">{t("tenant")}</span>
             <TenantPicker value={tenantId || null} onChange={(item) => resetAndSet(setTenantId)(item ? item.id : "")} nullLabel={t("all")} />
@@ -152,12 +217,27 @@ export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
       />
 
       {view === "grouped" ? (
+        <FilterTabs<"type" | "route">
+          variant="chips"
+          options={[
+            { value: "type", label: t("groupByType") },
+            { value: "route", label: t("groupByRoute") },
+          ]}
+          value={groupBy}
+          onChange={(value) => {
+            setGroups(null);
+            setGroupBy(value);
+          }}
+        />
+      ) : null}
+
+      {view === "grouped" ? (
         <DataTable
           columns={[t("colType"), t("colCount"), t("colTenants"), t("colFirst"), t("colLast")]}
-          emptyMessage={groups === null ? t("loading") : t("noErrorsFound")}
+          emptyMessage={groups === null ? t("loading") : query ? t("noErrorsForSearch") : t("noErrorsFound")}
         >
           {(groups ?? []).map((group) => (
-            <tr key={group.error_type}>
+            <tr key={`${group.error_type} ${group.route ?? ""}`}>
               <td>
                 {/* Sprung zu den Einträgen dieses Typs */}
                 <button
@@ -170,9 +250,10 @@ export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
                 >
                   <Badge variant="danger">{group.error_type}</Badge>
                 </button>
+                {group.route ? <div className="muted admin-cell-sub">{group.route}</div> : null}
               </td>
-              <td>{group.count}</td>
-              <td className="muted">{group.tenants}</td>
+              <td className="admin-cell-number">{formatInteger(group.count, locale)}</td>
+              <td className="muted admin-cell-number">{group.tenants}</td>
               <td className="muted">{new Date(group.first_at).toLocaleString(locale)}</td>
               <td>{new Date(group.last_at).toLocaleString(locale)}</td>
             </tr>
@@ -184,7 +265,7 @@ export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
       <>
       <DataTable
         columns={[t("colTime"), t("tenant"), t("source"), t("colType"), t("colStatus"), t("colRoute"), t("colMessage")]}
-        emptyMessage={loading ? t("loading") : t("noErrorsFound")}
+        emptyMessage={loading ? t("loading") : query ? t("noErrorsForSearch") : t("noErrorsFound")}
       >
         {page.items.map((entry) => (
           <ErrorRow key={entry.id} entry={entry} expanded={expandedId === entry.id} onToggle={() => setExpandedId(expandedId === entry.id ? null : entry.id)} />

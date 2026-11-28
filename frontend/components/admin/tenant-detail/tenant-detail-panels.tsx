@@ -7,12 +7,13 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { AdminTenantSettingsModal, SettingsTab } from "@/components/admin/admin-tenant-settings-modal";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
+import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Pagination } from "@/components/ui/pagination";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
@@ -50,8 +51,14 @@ function usePagedList<T extends { total: number }>(path: string, initialPage: T)
   const [page, setPage] = useState(initialPage);
   const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(false);
+  // Die Server-Seite liefert nur die erste Seite des ungefilterten Pfads; ein Filter (anderer Pfad)
+  // lädt auch Offset 0 nach.
+  const initialPath = useRef(path);
+  // Meldung über eine Ref: Übersetzer und Toast sollen keinen erneuten Abruf auslösen.
+  const notify = useRef<(message: string | null) => void>(() => undefined);
+  notify.current = (message) => showToast(message ?? t("loadFailed"), "error");
   useEffect(() => {
-    if (offset === 0) {
+    if (offset === 0 && path === initialPath.current) {
       setPage(initialPage);
       return;
     }
@@ -62,14 +69,14 @@ function usePagedList<T extends { total: number }>(path: string, initialPage: T)
       .then((result) => {
         if (!cancelled) setPage(result);
       })
-      .catch((error: unknown) => showToast(error instanceof Error ? error.message : t("loadFailed"), "error"))
+      .catch((error: unknown) => notify.current(error instanceof Error ? error.message : null))
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [offset, path, initialPage, showToast, t]);
+  }, [offset, path, initialPage]);
   return { page, offset, setOffset, loading };
 }
 
@@ -88,20 +95,20 @@ export function TenantDomainsPanel({ tenantId, initialPage }: { tenantId: string
         <Link href={"/admin/domains" as Route}>{t("allDomains")}</Link>
       </div>
       <DataTable
-        columns={[tDomains("purpose"), tDomains("domain"), tDomains("status"), tDomains("lastChecked")]}
+        columns={[tDomains("domain"), tDomains("purpose"), tDomains("status"), tDomains("lastChecked")]}
         emptyMessage={loading ? tDomains("loading") : t("empty")}
       >
         {page.items.map((domain) => (
           <tr key={domain.id}>
-            <td>{domain.purpose === "app" ? tDomains("purposeApp") : tDomains("purposeAbgabebox")}</td>
             <td className="domain-row-domain">{domain.domain}</td>
+            <td>{domain.purpose === "app" ? tDomains("purposeApp") : domain.purpose === "verify" ? tDomains("purposeVerify") : tDomains("purposeAbgabebox")}</td>
             <td>
               {domain.status === "pending" ? (
-                <Badge variant="neutral">{tDomains("statusPending")}</Badge>
+                <Badge variant="neutral" dot>{tDomains("statusPending")}</Badge>
               ) : domain.is_healthy ? (
-                <Badge variant="success">{tDomains("statusActive")}</Badge>
+                <Badge variant="success" dot>{tDomains("statusActive")}</Badge>
               ) : (
-                <Badge variant="danger">{tDomains("statusUnreachable")}</Badge>
+                <Badge variant="danger" dot>{tDomains("statusUnreachable")}</Badge>
               )}
             </td>
             <td className="muted">{domain.last_checked_at ? formatDateTime(domain.last_checked_at, locale) : "—"}</td>
@@ -117,7 +124,11 @@ export function TenantActivityPanel({ tenantId, initialPage }: { tenantId: strin
   const t = useTranslations("adminTenantDetail.activity");
   const tActions = useTranslations("common.auditActions");
   const locale = useLocale();
-  const { page, offset, setOffset, loading } = usePagedList(`/api/admin/audit-log?tenant_id=${tenantId}`, initialPage);
+  const [outcome, setOutcome] = useState<"all" | "failure">("all");
+  const { page, offset, setOffset, loading } = usePagedList(
+    `/api/admin/audit-log?tenant_id=${tenantId}${outcome === "failure" ? "&outcome=failure" : ""}`,
+    initialPage,
+  );
   return (
     <section className="panel admin-tenant-detail-panel">
       <div className="admin-tenant-detail-section-head">
@@ -125,8 +136,19 @@ export function TenantActivityPanel({ tenantId, initialPage }: { tenantId: strin
           <h2>{t("title")}</h2>
           <p className="muted">{t("description")}</p>
         </div>
+        <FilterTabs<"all" | "failure">
+          options={[
+            { value: "all", label: t("filterAll") },
+            { value: "failure", label: t("filterFailures") },
+          ]}
+          value={outcome}
+          onChange={(value) => {
+            setOutcome(value);
+            setOffset(0);
+          }}
+        />
       </div>
-      <DataTable columns={[t("time"), t("action"), t("outcome"), t("actor")]} emptyMessage={loading ? t("loading") : t("empty")}>
+      <DataTable columns={[t("time"), t("action"), t("outcome"), t("actor")]} emptyMessage={loading ? t("loading") : outcome === "failure" ? t("emptyFailures") : t("empty")}>
         {page.items.map((entry) => (
           <tr key={entry.id}>
             <td className="muted">{formatDateTime(entry.created_at, locale)}</td>
