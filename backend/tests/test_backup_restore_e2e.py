@@ -24,7 +24,7 @@ from app.models import BackupRestoreJob, BackupSet, StoredFile, Tenant
 from app.services import tenant_import_service
 from app.workers import backup_worker
 from tests.backup_support import backup_env  # noqa: F401 - Fixture
-from tests.backup_support import put_object, requires_borg, run_backup_job
+from tests.backup_support import export_erasure_journal, put_object, requires_borg, run_backup_job
 from tests.factories import make_app_user
 from tests.storage_support import S3_ENDPOINT, committed_storage, make_committed_tenant, requires_s3  # noqa: F401 - Fixture
 
@@ -153,6 +153,69 @@ def test_cli_full_restore_into_new_database_and_new_provider(backup_env, tmp_pat
     finally:
         with PgTools(PgTarget.from_url(settings.database_url)) as pg:
             pg.drop_database(target_db)
+
+
+def test_cli_full_restore_applies_the_erasure_journal_from_the_repository(backup_env, tmp_path, monkeypatch):  # noqa: F811
+    """Datenschutz-Audit 2026-11-28 (DEL-01): Katastrophen-Restore über die CLI. Die Person wurde
+    NACH dem Sicherungspunkt gelöscht; die laufende Datenbank steht der CLI nicht zur Verfügung -
+    die Löschung kommt aus der Journal-Kopie im Repository und wird erneut angewendet. Überspringen
+    geht nur mit Begründung und steht im Audit-Log."""
+    from app.services.participant_service import ParticipantService
+
+    db, env, _ = backup_env
+    tenant = make_committed_tenant(db, "CLI-Löschjournal")
+    make_app_user(db, email=f"bleibt-{uuid.uuid4().hex[:6]}@example.com", tenant_id=tenant.id, role_code="admin")
+    person = make_app_user(db, email=f"weg-{uuid.uuid4().hex[:6]}@example.com", tenant_id=tenant.id)
+    db.commit()
+    public_id = person.public_id
+    archive = db.get(BackupSet, run_backup_job(env).backup_set_id).archive_name
+    ParticipantService().delete_participant(db, person.id, tenant_id=tenant.id)
+    db.commit()
+    # Fortlaufende Kopie: der Worker schreibt sie im Leerlauf, sobald sich das Journal ändert.
+    exported = export_erasure_journal(env)
+    assert exported and exported["archive"].startswith("hocx-erasure-")
+    for name, value in (("BACKUP_REPOSITORY_URL", env.config.repository_url), ("BACKUP_PASSPHRASE_FILE", str(env.config.passphrase_file)),
+                        ("BACKUP_WORK_DIR", str(env.config.work_dir)), ("BACKUP_ENABLED", "true")):
+        monkeypatch.setenv(name, value)
+    assert cli_main(["erasure-journal", "show"]) == 0
+
+    def restore(target_db: str, *extra: str) -> int:
+        return cli_main(["restore-full", "--archive", archive, "--target-db", target_db,
+                         *_s3_target_args(tmp_path, f"cli-{uuid.uuid4().hex[:8]}"), "--database-url", settings.database_url, "--yes", *extra])
+
+    def query(target_db: str, sql: str, **params):
+        restored = create_engine(PgTarget.from_url(settings.database_url).with_database(target_db).sqlalchemy_url(), poolclass=NullPool)
+        try:
+            with restored.connect() as conn:
+                return conn.execute(text(sql), params).scalar()
+        finally:
+            restored.dispose()
+
+    applied_db, skipped_db = f"hocx_cli_{uuid.uuid4().hex[:8]}", f"hocx_cli_{uuid.uuid4().hex[:8]}"
+    try:
+        assert restore(applied_db) == 0
+        assert query(applied_db, "SELECT count(*) FROM app_user WHERE public_id = :p", p=public_id) == 0
+        assert query(applied_db, "SELECT count(*) FROM erasure_journal WHERE kind = 'app_user' AND subject_public_id = :p", p=public_id) == 1
+        assert query(applied_db, "SELECT count(*) FROM audit_log WHERE action = 'backup.restore.erasures_replayed'") == 1
+
+        # Überspringen ohne Begründung: abgelehnt, bevor irgendetwas angefasst wird.
+        with pytest.raises(SystemExit, match="Begründung"):
+            restore(skipped_db, "--skip-erasure-replay")
+        assert restore(skipped_db, "--skip-erasure-replay", "--skip-erasure-reason", "Rechtsstreit: Daten müssen erhalten bleiben") == 0
+        assert query(skipped_db, "SELECT count(*) FROM app_user WHERE public_id = :p", p=public_id) == 1
+        # Der Eintrag bleibt für später erhalten, der Verzicht ist auditiert.
+        assert query(skipped_db, "SELECT count(*) FROM erasure_journal WHERE subject_public_id = :p", p=public_id) == 1
+        assert query(skipped_db, "SELECT details_json->>'reason' FROM audit_log WHERE action = 'backup.restore.erasures_not_replayed'") \
+            == "Rechtsstreit: Daten müssen erhalten bleiben"
+        # Handgriff danach: Journal nachträglich auf diese Datenbank anwenden.
+        url = PgTarget.from_url(settings.database_url).with_database(skipped_db).sqlalchemy_url()
+        assert cli_main(["erasure-journal", "apply", "--since", archive, "--database-url", url, "--yes"]) == 0
+        assert query(skipped_db, "SELECT count(*) FROM app_user WHERE public_id = :p", p=public_id) == 0
+    finally:
+        with PgTools(PgTarget.from_url(settings.database_url)) as pg:
+            for name in (applied_db, skipped_db):
+                if pg.database_exists(name):
+                    pg.drop_database(name)
 
 
 def _local_s3_env(monkeypatch) -> None:

@@ -377,3 +377,41 @@ def test_verify_and_restore_test_only_in_the_night_window(monkeypatch):
     assert backup_worker.in_heavy_window(datetime(2026, 10, 15, 12, 0, tzinfo=UTC)) is False  # 14:00 Zürich
     monkeypatch.setenv("BACKUP_HEAVY_WINDOW_HOURS", "22-4")
     assert backup_worker.in_heavy_window(datetime(2026, 10, 15, 21, 0, tzinfo=UTC)) is True   # 23:00
+
+
+def test_worker_exports_the_erasure_journal_on_change_and_on_request(backup_env):
+    """DEL-01: fortlaufende Kopie des Löschjournals im Repository - im Leerlauf nur bei Änderung
+    und nicht öfter als das Intervall, nach Backup/Restore (request) immer."""
+    import uuid
+
+    from sqlalchemy import text
+
+    from app.backup import erasure_export
+
+    db, env, _ = backup_env
+    state = backup_worker._ErasureExportState()
+    now = datetime.now(UTC)
+    subject, other = uuid.uuid4(), uuid.uuid4()
+    db.execute(text("INSERT INTO erasure_journal (kind, subject_public_id) VALUES ('stored_file', :s)"), {"s": subject})
+    db.commit()
+    try:
+        first = backup_worker.export_erasure_journal(env, now, state=state)  # Start des Workers: immer
+        assert first is not None and first["archive"].startswith("hocx-erasure-")
+        assert subject in {entry.subject_public_id for entry in erasure_export.read_latest(env.borg)[1]}
+        # Innerhalb des Intervalls und ohne Änderung nach dem Intervall: nichts Neues.
+        assert backup_worker.export_erasure_journal(env, now + timedelta(minutes=1), state=state) is None
+        assert backup_worker.export_erasure_journal(env, now + erasure_export.EXPORT_INTERVAL, state=state) is None
+        assert len(erasure_export.list_archives(env.borg)) == 1
+        # Neue Löschung: nach dem Intervall wird exportiert.
+        db.execute(text("INSERT INTO erasure_journal (kind, subject_public_id) VALUES ('app_user', :s)"), {"s": other})
+        db.commit()
+        changed = backup_worker.export_erasure_journal(env, now + 2 * erasure_export.EXPORT_INTERVAL, state=state)
+        assert changed is not None and changed["entries"] >= 2
+        # Angefordert (nach Backup oder Restore): sofort, auch ohne Änderung.
+        state.force = True
+        assert backup_worker.export_erasure_journal(env, now + 2 * erasure_export.EXPORT_INTERVAL + timedelta(seconds=5), state=state) is not None
+        run = db.execute(text("SELECT last_status FROM system_job_status WHERE job_name = 'erasure_journal_export'")).scalar()
+        assert run == "success"
+    finally:
+        db.execute(text("DELETE FROM erasure_journal WHERE subject_public_id IN (:a, :b)"), {"a": subject, "b": other})
+        db.commit()

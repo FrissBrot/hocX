@@ -15,7 +15,8 @@ from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import NullPool
 
-from app.backup import jobs
+from app.backup import erasure_export, jobs
+from app.backup.borg import BorgError
 from app.backup.index import ContentIndex
 from app.backup.manifest import ManifestEntry, parse_rp_name, pool_path
 from app.backup.pgtools import PgTarget, PgTools
@@ -125,8 +126,16 @@ def run_retention(env: RunEnv, db: Session, ctx: jobs.JobCtx) -> str:
         if row is not None:
             row.state = "pruned"
             row.pruned_at = now
+    # Alte Kopien des Löschjournals (app/backup/erasure_export.py): jede ist vollständig, es bleiben
+    # die jüngsten und je Tag eine. Ein Fehler hier darf die Retention nicht scheitern lassen.
+    try:
+        journal_removed = erasure_export.prune_archives(env.borg, now=now)
+    except BorgError as exc:
+        journal_removed = 0
+        jobs.event(db, ctx, "erasure_journal_prune_failed", f"Alte Kopien des Löschjournals nicht entfernt: {exc}"[:500], level="warning")
     jobs.event(db, ctx, "retention", f"{len(expired)} Wiederherstellungspunkte entfernt, {len(kept)} behalten",
-               removed=expired[:100], kept=len(kept), invalid_removed=len(stale_invalid), checkpoints_removed=len(checkpoints), **sync)
+               removed=expired[:100], kept=len(kept), invalid_removed=len(stale_invalid), checkpoints_removed=len(checkpoints),
+               erasure_journal_archives_removed=journal_removed, **sync)
     db.commit()
     result: dict[str, Any] = {"removed": len(expired), "kept": len(kept), "checkpoints_removed": len(checkpoints), **sync}
     status = config.repository_status or {}

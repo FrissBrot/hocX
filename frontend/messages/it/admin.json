@@ -583,6 +583,10 @@
         "title": "Test di ripristino",
         "description": "Ripristina l'ultimo punto in un database isolato e verifica riferimenti e applicazione."
       },
+      "erasure_journal_export": {
+        "title": "Copia del registro delle cancellazioni (Borg)",
+        "description": "Scrive il registro delle cancellazioni (solo tipo, ID e data) nel repository Borg come archivio separato, così un ripristino senza il database attivo può riapplicare le cancellazioni. Controllato ogni 15 minuti, scritto in caso di modifiche e dopo ogni backup."
+      },
       "document_sync": {
         "title": "Sincronizza documenti",
         "description": "Crea i documenti per i caricamenti della casella di consegna e i file esistenti e rimuove i file di documento orfani."

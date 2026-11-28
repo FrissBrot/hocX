@@ -73,6 +73,13 @@ def copy_entries(db: Session, entries: list[ErasureEntry]) -> int:
     return copied
 
 
+def retention_days(db: Session) -> int:
+    """Wie lange Einträge bleiben (Tabelle und Kopie im Borg-Repository)."""
+    from app.core.config import settings
+
+    return int(settings.erasure_journal_retention_days)
+
+
 def purge(db: Session, *, retention_days: int) -> int:
     deleted = db.scalar(text("SELECT erasure_journal_purge(:days)"), {"days": retention_days})
     db.commit()

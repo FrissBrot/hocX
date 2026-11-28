@@ -583,6 +583,10 @@
         "title": "Restore-Test",
         "description": "Stellt den letzten Sicherungspunkt in eine isolierte Datenbank wieder her und prüft Verweise und Anwendung."
       },
+      "erasure_journal_export": {
+        "title": "Löschjournal-Kopie (Borg)",
+        "description": "Schreibt das Löschjournal (nur Art, IDs und Zeitpunkt) als eigenes Archiv ins Borg-Repository, damit ein Restore ohne die laufende Datenbank Löschungen erneut anwenden kann. Geprüft alle 15 Minuten, geschrieben bei Änderung und nach jedem Backup."
+      },
       "document_sync": {
         "title": "Dokumente abgleichen",
         "description": "Legt Dokumente für Abgabebox-Uploads und bestehende Dateien an und räumt verwaiste Dokumentdateien auf."
