@@ -301,9 +301,7 @@
       "all_permissions": false,
       "permissions": [
         "meetings.read",
-        "todos.complete_own",
-        "finances.read",
-        "submissions.read"
+        "todos.complete_own"
       ]
     }
   ]

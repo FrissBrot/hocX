@@ -19,7 +19,23 @@ Zutun ändert sich für bestehende Konten nichts.
 | Admin | Alle Berechtigungen, auch künftige. Fest, nicht änderbar, nicht löschbar |
 | Schreiber | Sitzungen, Protokolle, Vorlagen gestalten, Teilnehmende, Dateien & Fotos, Abgaben; alle Bussen lesen |
 | Kassier | Entwürfe lesen, Finanzen und Bussen verwalten, alle Bussen lesen |
-| Leser | Abgeschlossene Protokolle lesen, PDF-Export, Kassenbuch und Abgaben ansehen, eigene Bussen |
+| Leser | Abgeschlossene Protokolle lesen, PDF-Export, eigene Pendenzen erledigen, eigene Bussen |
+
+!!! info "Leser: Kassenbuch und Einreichungen"
+    Organisationen, die **ab Version 1.7** angelegt werden, starten mit einer Leser-Rolle **ohne**
+    «Kassenbuch ansehen» und **ohne** «Abgaben ansehen». Ein einfaches Mitgliedskonto sieht damit
+    weder die Buchungen noch Dateien, die andere über die Abgabebox eingereicht haben. Wer einer
+    Abgabe als Prüfer zugewiesen wird, sieht deren Einreichungen weiterhin; die eigenen Bussen
+    bleiben sichtbar.
+
+    **Bestehende Organisationen bleiben unverändert:** dort sieht die Leser-Rolle wie bisher das
+    Kassenbuch und alle Einreichungen. Unter **Einstellungen › Rollen** steht dann ein Hinweis mit
+    dem Knopf **Hier anpassen**. Ihr entscheidet selbst: Rechte abwählen, «Abgaben ansehen» auf die
+    Reichweite «Nur zugewiesene» stellen oder alles lassen, wenn die Kassentransparenz bei euch
+    gewollt ist (z. B. laut Statuten). Es gibt keinen Zwang und keine automatische Änderung.
+
+    Wollt ihr in einer neuen Organisation, dass alle Mitglieder die Kasse sehen, hakt ihr in der
+    Leser-Rolle «Kassenbuch ansehen» an.
 
 Schreiber, Kassier und Leser lassen sich umbenennen und anpassen, aber nicht löschen. Eigene Rollen
 (z. B. «Revisor» oder «Protokollführung») legt man zusätzlich an. Wer Schreib- und Kassierrechte
@@ -76,7 +92,7 @@ verknüpft.
 | Kassier | Entwürfe ansehen, Personen ansehen, Finanzen und Bussen verwalten, Personenbezogene Daten aller, eigene Pendenzen |
 | Revisor | Nur lesend: Entwürfe, Personen, Kassenbuch, Personenbezogene Daten aller, Dateien und Fotos ansehen |
 | Abgabe-Prüfer | Sitzungen ansehen, Abgaben prüfen (Reichweite «Nur zugewiesene»), eigene Pendenzen |
-| Mitglied | Wie die Standardrolle Leser |
+| Mitglied | Wie die Standardrolle Leser neuer Organisationen: Sitzungen ansehen, eigene Pendenzen (ohne Kassenbuch und Abgaben) |
 
 Keine Vorlage enthält Administrationsrechte (die verlangen MFA); dafür gibt es die Rolle Admin.
 Berechtigungen, die du selbst nicht hast, übernimmt eine Vorlage nicht – die Auswahl zeigt, wie

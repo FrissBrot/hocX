@@ -18,6 +18,13 @@ Installationen aktualisieren können.
   wie unbekannte (durchgesetzt in der Datenbank, Migration `0333_submission_link_expiry`).
   Bestehende Links bleiben unverändert, ebenso der Standard-Link neuer Vereine, Kalender-Abos und
   Partner-Freigaben (Begründung je Link-Art: `backend/app/public_links/defaults.py`).
+- **Rolle «Leser» startet in neuen Vereinen ohne Kassenbuch und ohne fremde Einreichungen
+  (Datenschutz-Audit PBD-001).** Neu angelegte Vereine bekommen die Standardrolle «Leser» ohne
+  `finances.read` und ohne `submissions.read`; Zugriff auf Einreichungen bleibt über die Zuweisung
+  als Prüfer möglich. **Bestehende Vereine bleiben unverändert** (Migration
+  `0330_reader_role_defaults` schreibt nur `hocx_seed_tenant_roles` neu). In den Rollen-Einstellungen
+  bestehender Vereine erscheint bei der Leser-Rolle ein Hinweis mit «Hier anpassen», solange sie
+  diese Rechte noch hat; es gibt keinen Zwang. Die Rollenvorlage «Mitglied» folgt dem neuen Standard.
 
 ## [1.6.1] - 2026-11-26
 

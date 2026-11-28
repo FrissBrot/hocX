@@ -122,8 +122,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "GET /api/cloud-import/jobs": {
@@ -1294,8 +1293,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "POST /api/finance/accounts": {
@@ -1324,8 +1322,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "GET /api/finance/accounts/{account_id}/summary": {
@@ -1333,8 +1330,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "GET /api/finance/accounts/{account_id}/transactions": {
@@ -1342,8 +1338,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "POST /api/finance/accounts/{account_id}/transactions": {
@@ -1884,8 +1879,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "GET /api/protocols": {
@@ -2358,8 +2352,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "POST /api/submission-assignments": {
@@ -2381,8 +2374,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "DELETE /api/submission-assignments/{assignment_id}": {
@@ -2418,8 +2410,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ],
       "serves_files": true
     },
@@ -2428,8 +2419,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "POST /api/submission-assignments/{assignment_id}/elements/{element_ref}/close": {
@@ -2465,8 +2455,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "GET /api/submission-assignments/{assignment_id}/upload-log": {
@@ -2474,8 +2463,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "GET /api/submission-links": {
@@ -2532,8 +2520,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ],
       "serves_files": true
     },
@@ -2542,8 +2529,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "PATCH /api/submission-uploads/{upload_id}/files/{file_id}/tags": {
@@ -2558,8 +2544,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ],
       "serves_files": true
     },
@@ -2859,8 +2844,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "POST /api/todo-fines/rules": {
@@ -2917,8 +2901,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "POST /api/todo-fines/tariffs": {

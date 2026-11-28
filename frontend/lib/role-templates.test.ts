@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { expandPermissions } from "@/lib/permissions";
 import { PERMISSION_KEYS, PERMISSIONS, SYSTEM_ROLE_PERMISSIONS } from "@/lib/permissions.generated";
-import { ROLE_TEMPLATES, templateSelection } from "@/lib/role-templates";
+import { ROLE_TEMPLATES, templateSelection, type RoleTemplate } from "@/lib/role-templates";
 
 const ALL = new Set<string>(PERMISSION_KEYS);
 const MFA = new Set(PERMISSIONS.filter((permission) => permission.requiresMfa).map((permission) => permission.key));
@@ -38,13 +38,19 @@ describe("Rollen-Vorlagen (Phase 7)", () => {
 
   it("Mitglied entspricht der Standardrolle Leser", () => {
     expect([...expandPermissions(byKey("member").permissions)].sort()).toEqual([...SYSTEM_ROLE_PERMISSIONS.reader].sort());
+    // PBD-001: ohne Kassenbuch und ohne fremde Einreichungen
+    expect([...expandPermissions(byKey("member").permissions)].sort()).toEqual(["meetings.read", "todos.complete_own"]);
   });
 
   it("übernimmt nur eigene Rechte, und eigene «nur zugewiesene» bleiben zugewiesen", () => {
     const own = new Set(["meetings.read", "todos.complete_own", "finances.read", "submissions.read"]);
-    const member = templateSelection(byKey("member"), own, new Set(["submissions.read"]));
+    // Wie der Leser bestehender Vereine (vor 0330): die Vorlage «Mitglied» enthält seit PBD-001
+    // weder Kassenbuch noch Einreichungen, deshalb hier eine eigene Vorlage mit submissions.read.
+    const legacyMember = { ...byKey("member"), permissions: ["meetings.read", "todos.complete_own", "finances.read", "submissions.read"] } as RoleTemplate;
+    const member = templateSelection(legacyMember, own, new Set(["submissions.read"]));
     expect(member.omitted).toEqual([]);
     expect(member.scopes).toEqual({ "submissions.read": "assigned" });
+    expect(templateSelection(byKey("member"), own).omitted).toEqual([]);
 
     const secretary = templateSelection(byKey("secretary"), own);
     expect([...expandPermissions(secretary.selected)].sort()).toEqual(["meetings.read", "todos.complete_own"]);

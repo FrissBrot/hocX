@@ -66,6 +66,23 @@ function RoleBadge({ role }: { role: RoleRead }) {
   return null;
 }
 
+export type ReaderHint = "both" | "ledger" | "submissions";
+
+/** Hinweis für die Standardrolle «Leser» bestehender Vereine (PBD-001): hat sie noch das ganze
+ * Kassenbuch und/oder ALLE Einreichungen (Reichweite «alle»)? Neue Vereine starten ohne beides. */
+export function readerDefaultHint(
+  systemKey: RoleRead["system_key"],
+  permissions: ReadonlySet<string>,
+  submissionsScope: PermissionScope | undefined,
+): ReaderHint | null {
+  if (systemKey !== "reader") return null; // rbac-ok: Hinweis nur zur Standardrolle Leser, keine Rechteprüfung
+  const ledger = permissions.has("finances.read");
+  const submissions = permissions.has("submissions.read") && submissionsScope !== "assigned";
+  if (ledger && submissions) return "both";
+  if (ledger) return "ledger";
+  return submissions ? "submissions" : null;
+}
+
 function emptyForm(): RoleForm {
   return { name: "", description: "", selected: new Set(), scopes: {}, systemKey: null, locked: false, requireMfa: false };
 }
@@ -108,6 +125,12 @@ export function RoleManagement({ initialRoles, actorPermissions, actorAssignedOn
     ? [...effective].some((key) => !own.has(key) || (ownAssignedOnly.has(key) && scopes.get(key) === "all"))
     : false;
   const nameMissing = !!form && !form.systemKey && form.name.trim() === "";
+  // Leser-Rolle mit Kassenbuch/allen Einreichungen: dezenter Hinweis, kein Zwang (PBD-001)
+  const readerRole = roles.find((role) => role.system_key === "reader"); // rbac-ok: Hinweis zur Standardrolle, keine Rechteprüfung
+  const readerListHint = readerRole
+    ? readerDefaultHint(readerRole.system_key, new Set(readerRole.permissions), readerRole.scopes?.["submissions.read"])
+    : null;
+  const readerFormHint = form ? readerDefaultHint(form.systemKey, effective, scopes.get("submissions.read")) : null;
 
   function openRole(role: RoleRead) {
     const selected = minimalPermissions(role.permissions);
@@ -222,6 +245,17 @@ export function RoleManagement({ initialRoles, actorPermissions, actorAssignedOn
         ) : null}
       </div>
 
+      {readerRole && readerListHint ? (
+        <div className="roles-reader-hint">
+          <StatusBanner tone="neutral" message={t(`readerHint.${readerListHint}`, { role: roleName(readerRole, tNav) })} />
+          {canCustomize ? (
+            <button type="button" className="button-secondary" onClick={() => openRole(readerRole)}>
+              {t("readerHint.adjust")}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       <DataTable
         className="data-table-lg"
         columns={[t("columns.name"), t("columns.permissions"), t("columns.users"), t("columns.actions")]}
@@ -279,6 +313,7 @@ export function RoleManagement({ initialRoles, actorPermissions, actorAssignedOn
           <ModalSaveForm className="grid" onSubmit={save}>
             {form.locked ? <StatusBanner tone="neutral" message={t("lockedHint")} /> : null}
             {!form.locked && exceedsOwn ? <StatusBanner tone="error" message={t("exceedsOwn")} /> : null}
+            {readerFormHint ? <StatusBanner tone="neutral" message={t(`readerHint.form.${readerFormHint}`)} /> : null}
             {form.template ? <StatusBanner tone="neutral" message={t("templateApplied", { name: t(`templates.${form.template.key}.name`) })} /> : null}
             {form.template && form.template.omitted.length > 0 ? (
               <StatusBanner

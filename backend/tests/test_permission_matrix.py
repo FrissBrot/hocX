@@ -26,7 +26,7 @@ from fastapi.testclient import TestClient
 from app.core.db import get_db
 from app.core.features_generated import FEATURES
 from app.core.security import get_current_user
-from tests.factories import make_current_user, make_tenant
+from tests.factories import make_current_user, make_tenant, system_role_permissions
 
 MATRIX = json.loads((Path(__file__).parent / "fixtures" / "permission-matrix.json").read_text(encoding="utf-8"))
 ROLES = MATRIX["roles"]
@@ -78,7 +78,13 @@ def app_for(db):
     def client(role: str) -> TestClient:
         # Mit bestätigtem zweitem Faktor (Administrationsrechte verlangen MFA; z. B. der
         # Gesamtexport prüft mfa_verified zusätzlich zur Berechtigung)
-        actor = dataclasses.replace(make_current_user(tenant.id, role=role, features=frozenset(FEATURES)), mfa_verified=True)
+        # Standardrollen laut Katalog (Leser neuer Vereine, ohne die Bestandsrechte der Factories)
+        actor = dataclasses.replace(
+            make_current_user(
+                tenant.id, role=role, features=frozenset(FEATURES), permissions=system_role_permissions(role, legacy_reader=False)
+            ),
+            mfa_verified=True,
+        )
         main_app.dependency_overrides[get_current_user] = lambda: actor
         return TestClient(bare, raise_server_exceptions=False)
 

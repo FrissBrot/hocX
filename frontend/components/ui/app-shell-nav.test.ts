@@ -122,8 +122,11 @@ describe("buildNav", () => {
     expect(hrefsOf(settingsOf(sessionFor("kassier")), "groups.settingsAreas")).toEqual(["/fine-settings"]);
     const noFinance = { ...sessionFor("writer"), current_tenant: { ...sessionFor("writer").current_tenant!, enabled_features: ["abgabebox"] } } as SessionInfo;
     expect(allHrefs(noFinance)).not.toContain("/fine-settings");
-    // Leser haben finances.read und sahen die Bussen-Einstellungen schon bisher - sonst nichts
-    expect(hrefsOf(settingsOf(sessionFor("reader")), "groups.settingsAreas")).toEqual(["/fine-settings"]);
+    // Leser bestehender Vereine haben finances.read und sehen die Bussen-Einstellungen - sonst nichts;
+    // Leser neuer Vereine (PBD-001, ohne finances.read) sehen gar keine Einstellung
+    const legacyReader = { ...sessionFor("reader"), permissions: [...SYSTEM_ROLE_PERMISSIONS.reader, "finances.read", "submissions.read"] } as SessionInfo;
+    expect(hrefsOf(settingsOf(legacyReader), "groups.settingsAreas")).toEqual(["/fine-settings"]);
+    expect(allHrefs(sessionFor("reader"))).toEqual([]);
     expect(allHrefs(sessionFor("reader"))).not.toContain("/tenant-settings");
     expect(allHrefs(sessionFor("writer"))).not.toContain("/tenant-settings");
     // Ohne jede Einstellung: kein Knopf, keine Übersicht
