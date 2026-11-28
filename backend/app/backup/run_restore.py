@@ -227,7 +227,10 @@ def _verify(env: RunEnv, db: Session, ctx: jobs.JobCtx, job: BackupRestoreJob, v
     finally:
         restored_engine.dispose()
     if erasures is not None and erasures["failed"]:
-        raise jobs.JobFailure("erasure_replay_failed", f"{erasures['failed']} Löschungen konnten nicht erneut angewendet werden - siehe Fehlerprotokoll")
+        from app.services import erasure_journal
+
+        raise jobs.JobFailure("erasure_replay_failed", f"{erasures['failed']} Löschungen konnten nicht erneut angewendet werden: "
+                              f"{erasure_journal.describe(erasures.get('failures') or [])} - Einzelheiten im Fehlerprotokoll")
     smoke = smoke_test_database(restored_url)
     if not smoke["ok"]:
         raise jobs.JobFailure("smoke_test_failed", f"Anwendungstest gegen die wiederhergestellte Datenbank fehlgeschlagen: {smoke['problems'][:3]}")
@@ -245,22 +248,32 @@ def _replay_erasures(db: Session, ctx: jobs.JobCtx, job: BackupRestoreJob, metad
     from app.services import erasure_journal
 
     options = job.options or {}
-    if not options.get("replay_erasures", True):
-        jobs.event(db, ctx, "erasures_not_replayed", "Löschungen nach dem Sicherungspunkt bewusst NICHT erneut angewendet",
-                   reason=str(options.get("replay_erasures_reason") or ""))
-        db.commit()
-        return None
     since = datetime.fromisoformat(str(metadata["snapshot_at"]))
     entries = erasure_journal.entries_since(db, since)
     if tenant_public_id is not None:
         entries = [entry for entry in entries if str(entry.tenant_public_id) == str(tenant_public_id)]
+    if not options.get("replay_erasures", True):
+        if tenant_id is None:
+            # Das Journal hält fest, WAS gelöscht wurde - auch wenn dieser Restore es bewusst nicht
+            # anwendet. Ohne Übernahme wären die Einträge mit dem Datenbanktausch verloren und ein
+            # späterer Restore eines älteren Punkts könnte sie nie mehr nachspielen.
+            erasure_journal.copy_entries(target, entries)
+            target.commit()
+        jobs.event(db, ctx, "erasures_not_replayed", "Löschungen nach dem Sicherungspunkt bewusst NICHT erneut angewendet",
+                   level="warning", reason=str(options.get("replay_erasures_reason") or ""), entries=len(entries))
+        db.commit()
+        return None
     result = erasure_journal.apply(target, entries, tenant_id=tenant_id, skip_kinds=("tenant",) if tenant_id is not None else ())
     if tenant_id is None:
         erasure_journal.copy_entries(target, entries)
         target.commit()
-    jobs.event(db, ctx, "erasures_replayed",
-               f"{result['applied']} Löschungen nach dem Sicherungspunkt erneut angewendet "
-               f"({result['missing']} bereits weg, {result['failed']} fehlgeschlagen)", **result)
+    message = (f"{result['applied']} Löschungen nach dem Sicherungspunkt erneut angewendet "
+               f"({result['missing']} bereits weg, {result['failed']} fehlgeschlagen, {result['relinked']} neu verknüpft und belassen)")
+    # Fehlgeschlagene und belassene Einträge einzeln (Art, ID, Grund) - nicht nur als Zahl.
+    for label, key in (("Fehlgeschlagen", "failures"), ("Belassen", "relinked_items")):
+        if result[key]:
+            message += f". {label}: {erasure_journal.describe(result[key], limit=20)}"
+    jobs.event(db, ctx, "erasures_replayed", message, level="error" if result["failed"] else ("warning" if result["relinked"] else "info"), **result)
     db.commit()
     return result
 

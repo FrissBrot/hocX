@@ -29,12 +29,6 @@ from app.services.file_service import FileService
 from app.services.word_import_queue_service import WordImportQueueService
 from tests.factories import make_protocol, make_protocol_element, make_protocol_element_block, make_protocol_todo, make_template, make_tenant
 
-# Stand vor der Korrektur: das Replay löst nur Galerie- und Protokollbild-Verweise und meldet sonst
-# «Datei wird noch verwendet» (failed). Die Tests beschreiben das Soll und sind bis zur Korrektur als
-# erwarteter Fehlschlag markiert - schlagen sie hier NICHT fehl (XPASS), trifft DEL-03 nicht zu.
-_del_03 = pytest.mark.xfail(strict=True, raises=AssertionError, reason="DEL-03: Replay scheitert an wieder vorhandenen Verweisen")
-
-
 @pytest.fixture(autouse=True)
 def _isolated_storage(monkeypatch, tmp_path):
     from app.core.config import settings
@@ -77,7 +71,6 @@ def _upload(db, tenant_id: int, slug: str) -> SubmissionUpload:
     return upload
 
 
-@_del_03
 def test_replay_deletes_a_single_submission_file_that_is_linked_again(db):
     """Löschweg 1: eine von zwei Dateien einer Einreichung (delete_submission_files) - journaliert
     wird nur die Datei, die Einreichung bleibt."""
@@ -110,7 +103,6 @@ def test_replay_deletes_a_single_submission_file_that_is_linked_again(db):
     assert db.get(SubmissionUpload, upload.id) is not None
 
 
-@_del_03
 def test_replay_deletes_a_word_import_document_that_is_linked_again(db):
     """Löschweg 2: noch nicht importiertes Word-Dokument (WordImportQueueService.delete_document)."""
     tenant = make_tenant(db, "Replay Word")
@@ -139,7 +131,6 @@ def test_replay_deletes_a_word_import_document_that_is_linked_again(db):
     assert db.scalar(select(WordImportDocument.id).where(WordImportDocument.tenant_id == tenant.id)) is None
 
 
-@_del_03
 def test_replay_deletes_a_file_that_is_attached_to_a_todo_again(db):
     tenant = make_tenant(db, "Replay Pendenz")
     protocol = make_protocol(db, tenant.id, make_template(db, tenant.id).id)
@@ -159,7 +150,6 @@ def test_replay_deletes_a_file_that_is_attached_to_a_todo_again(db):
     assert db.get(type(todo), todo.id) is not None
 
 
-@_del_03
 def test_replay_deletes_a_file_behind_a_document_export_and_keeps_the_export_record(db):
     tenant = make_tenant(db, "Replay Export")
     before = _now(db) - timedelta(hours=1)
@@ -176,3 +166,69 @@ def test_replay_deletes_a_file_behind_a_document_export_and_keeps_the_export_rec
     # Wie beim Original (ON DELETE SET NULL): der Export-Datensatz bleibt ohne Datei bestehen.
     db.expire_all()
     assert db.get(DocumentExport, export.id).stored_file_id is None
+
+
+def test_a_file_linked_again_after_the_erasure_is_kept_and_reported(db):
+    """Abwägung: ein Verweis, der jünger ist als der Journal-Eintrag, kann nicht aus dem
+    Sicherungsstand stammen (spätes Anwenden nach einem Restore ohne Replay) - die Datei bleibt und
+    wird einzeln ausgewiesen, der Lauf gilt nicht als fehlgeschlagen."""
+    tenant = make_tenant(db, "Replay neu verknüpft")
+    todo_protocol = make_protocol(db, tenant.id, make_template(db, tenant.id).id)
+    todo = make_protocol_todo(db, make_protocol_element_block(db, make_protocol_element(db, todo_protocol.id).id, {}).id)
+    now = _now(db)
+    stored = _stored_file(db, tenant.id, "replay/neu.txt", created_at=now - timedelta(days=2))
+    # Alter Verweis (aus dem Sicherungsstand) und ein neuer, nach der Löschung angelegter.
+    db.add(DocumentExport(tenant_id=tenant.id, document_type="protocol", stored_file_id=stored.id, created_at=now - timedelta(days=2)))
+    db.add(ProtocolTodoFile(protocol_todo_id=todo.id, stored_file_id=stored.id, created_at=now))
+    db.flush()
+    entry = erasure_journal.ErasureEntry("stored_file", stored.public_id, tenant.public_id, now - timedelta(days=1))
+
+    result = erasure_journal.apply(db, [entry])
+
+    assert (result["applied"], result["failed"], result["relinked"]) == (0, 0, 1)
+    assert result["relinked_items"] == [{"kind": "stored_file", "id": str(stored.public_id), "reason": "neu verknüpft: protocol_todo_file"}]
+    # Nichts wurde angefasst: Datei und beide Verweise stehen noch.
+    assert db.get(StoredFile, stored.id) is not None
+    assert db.scalar(select(DocumentExport.stored_file_id).where(DocumentExport.tenant_id == tenant.id)) == stored.id
+    assert db.scalar(select(ProtocolTodoFile.stored_file_id).where(ProtocolTodoFile.protocol_todo_id == todo.id)) == stored.id
+
+
+def test_failed_entries_are_listed_individually(db, monkeypatch):
+    tenant = make_tenant(db, "Replay Fehler")
+    stored = _stored_file(db, tenant.id, "replay/fehler.txt")
+    entry = erasure_journal.ErasureEntry("stored_file", stored.public_id, tenant.public_id, _now(db))
+
+    def _boom(db, entry, target):
+        raise RuntimeError("geheim: interner Pfad")
+
+    monkeypatch.setattr(erasure_journal, "_erase_stored_file", _boom)
+
+    result = erasure_journal.apply(db, [entry])
+
+    assert result["failed"] == 1
+    # Art, ID und Grund - der Meldungstext selbst bleibt im Fehlerprotokoll.
+    assert result["failures"] == [{"kind": "stored_file", "id": str(stored.public_id), "reason": "RuntimeError"}]
+    assert "geheim" not in erasure_journal.describe(result["failures"])
+
+
+def test_replay_is_limited_to_the_tenant_of_a_copy(db):
+    """Mandanten-Kopie: die Datei eines anderen Mandanten wird auch mit Verweisen nicht angefasst."""
+    source = make_tenant(db, "Replay Quelle")
+    other = make_tenant(db, "Replay Fremd")
+    stored = _stored_file(db, other.id, "replay/fremd.txt")
+    db.add(DocumentExport(tenant_id=other.id, document_type="protocol", stored_file_id=stored.id))
+    db.flush()
+    entry = erasure_journal.ErasureEntry("stored_file", stored.public_id, source.public_id, _now(db))
+
+    result = erasure_journal.apply(db, [entry], tenant_id=source.id)
+
+    assert result["missing"] == 1 and result["applied"] == 0
+    assert db.get(StoredFile, stored.id) is not None
+
+
+def test_copy_entries_is_idempotent(db):
+    entry = erasure_journal.ErasureEntry("stored_file", uuid.uuid4(), None, _now(db) - timedelta(minutes=5))
+
+    assert erasure_journal.copy_entries(db, [entry]) == 1
+    assert erasure_journal.copy_entries(db, [entry]) == 0
+    assert db.scalar(text("SELECT count(*) FROM erasure_journal WHERE subject_public_id = :p"), {"p": entry.subject_public_id}) == 1

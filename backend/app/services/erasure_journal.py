@@ -7,7 +7,8 @@ Backup-Worker liest dafür vor dem Umschalten die Einträge der laufenden Datenb
 als der Sicherungspunkt (app/backup/run_restore.py).
 
 Bewusst nur Arten mit einem eigenen, vollständigen Löschpfad; was davon abhängt (Dateien eines
-Protokolls, Konten eines Mandanten) erledigt dieser Pfad selbst.
+Protokolls, Konten eines Mandanten) erledigt dieser Pfad selbst. Eine einzeln gelöschte Datei wird
+samt der Verweise nachgespielt, die im wiederhergestellten Stand wieder da sind (_erase_stored_file).
 """
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ import logging
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
@@ -55,17 +57,20 @@ def entries_since(db: Session, since: datetime) -> list[ErasureEntry]:
     return [ErasureEntry(row.kind, row.subject_public_id, row.tenant_public_id, row.created_at) for row in rows]
 
 
-def copy_entries(db: Session, entries: list[ErasureEntry]) -> None:
+def copy_entries(db: Session, entries: list[ErasureEntry]) -> int:
     """Einträge in eine andere (wiederhergestellte) Datenbank übernehmen, damit ein späterer Restore
-    sie ebenfalls kennt. Committet nicht."""
+    sie ebenfalls kennt. Idempotent (ein fortgesetzter Restore legt nichts doppelt an). Committet nicht."""
+    copied = 0
     for entry in entries:
-        db.execute(
+        copied += db.execute(
             text(
                 "INSERT INTO erasure_journal (kind, subject_public_id, tenant_public_id, created_at) "
-                "VALUES (:kind, :subject, :tenant, :created_at)"
+                "SELECT :kind, :subject, :tenant, :created_at WHERE NOT EXISTS ("
+                "SELECT 1 FROM erasure_journal WHERE kind = :kind AND subject_public_id = :subject AND created_at = :created_at)"
             ),
             {"kind": entry.kind, "subject": entry.subject_public_id, "tenant": entry.tenant_public_id, "created_at": entry.created_at},
-        )
+        ).rowcount or 0
+    return copied
 
 
 def purge(db: Session, *, retention_days: int) -> int:
@@ -74,20 +79,48 @@ def purge(db: Session, *, retention_days: int) -> int:
     return int(deleted or 0)
 
 
-def apply(db: Session, entries: list[ErasureEntry], *, tenant_id: int | None = None, skip_kinds: tuple[str, ...] = ()) -> dict[str, int]:
+# Höchstens so viele Einzelnachweise im Ergebnis (Ereignis/Bericht des Restores); die Zähler bleiben exakt.
+DETAIL_LIMIT = 200
+
+
+class StillLinked(Exception):
+    """Die Datei wurde NACH der ursprünglichen Löschung neu verknüpft (siehe _erase_stored_file)."""
+
+    def __init__(self, tables: list[str]) -> None:
+        super().__init__("neu verknüpft: " + ", ".join(tables))
+        self.tables = tables
+
+
+def apply(db: Session, entries: list[ErasureEntry], *, tenant_id: int | None = None, skip_kinds: tuple[str, ...] = ()) -> dict[str, Any]:
     """Führt die Löschungen erneut aus. ``tenant_id``: nur innerhalb dieses Mandanten (Mandanten-Kopie).
     Nicht mehr vorhandene Objekte zählen als erledigt; ein Fehler bei einem Eintrag bricht nicht ab,
-    sondern wird gezählt (der Restore meldet ihn). Eine im Sicherungsstand noch im Papierkorb
-    liegende Datei wird ebenfalls gefunden und endgültig gelöscht."""
+    sondern wird gezählt und einzeln ausgewiesen (``failures``: Art, ID, Grund - der Restore meldet
+    sie). ``relinked``: Dateien, die bewusst stehen bleiben, weil sie nach der Löschung neu verknüpft
+    wurden. Eine im Sicherungsstand noch im Papierkorb liegende Datei wird ebenfalls gefunden und
+    endgültig gelöscht."""
     with include_trashed(db):
         return _apply(db, entries, tenant_id=tenant_id, skip_kinds=skip_kinds)
 
 
-def _apply(db: Session, entries: list[ErasureEntry], *, tenant_id: int | None, skip_kinds: tuple[str, ...]) -> dict[str, int]:
+def _detail(entry: ErasureEntry, reason: str) -> dict[str, str]:
+    return {"kind": entry.kind, "id": str(entry.subject_public_id), "reason": reason}
+
+
+def describe(details: list[dict[str, str]], *, limit: int = 10) -> str:
+    """Einzelnachweise als Text für Meldungen: «stored_file <id> (Grund), …»."""
+    parts = [f"{item['kind']} {item['id']} ({item['reason']})" for item in details[:limit]]
+    if len(details) > limit:
+        parts.append(f"… und {len(details) - limit} weitere")
+    return ", ".join(parts)
+
+
+def _apply(db: Session, entries: list[ErasureEntry], *, tenant_id: int | None, skip_kinds: tuple[str, ...]) -> dict[str, Any]:
     from app.core.error_log import record_system_error
     from app.models import AppUser, Event, Protocol, StoredFile, SubmissionAssignment, SubmissionUpload, Tenant
 
-    result = {"applied": 0, "missing": 0, "failed": 0, "skipped": 0}
+    failures: list[dict[str, str]] = []
+    relinked: list[dict[str, str]] = []
+    result: dict[str, Any] = {"applied": 0, "missing": 0, "failed": 0, "skipped": 0, "relinked": 0}
     models = {
         "tenant": Tenant, "app_user": AppUser, "protocol": Protocol, "event": Event,
         "submission_assignment": SubmissionAssignment, "submission_upload": SubmissionUpload, "stored_file": StoredFile,
@@ -102,13 +135,23 @@ def _apply(db: Session, entries: list[ErasureEntry], *, tenant_id: int | None, s
             result["missing"] += 1
             continue
         try:
-            _erase(db, entry.kind, target)
+            _erase(db, entry, target)
             result["applied"] += 1
-        except Exception as exc:  # noqa: BLE001 - einzelner Eintrag, Restore läuft weiter und meldet die Zahl
+        except StillLinked as exc:
+            db.rollback()
+            result["relinked"] += 1
+            if len(relinked) < DETAIL_LIMIT:
+                relinked.append(_detail(entry, str(exc)))
+        except Exception as exc:  # noqa: BLE001 - einzelner Eintrag, Restore läuft weiter und weist ihn einzeln aus
             db.rollback()
             _logger.exception("Löschjournal: %s %s konnte nicht erneut gelöscht werden", entry.kind, entry.subject_public_id)
             record_system_error(db, exc=exc)
             result["failed"] += 1
+            if len(failures) < DETAIL_LIMIT:
+                # Nur die Fehlerklasse: Meldungstexte (SQL, Pfade) stehen im Fehlerprotokoll.
+                failures.append(_detail(entry, type(exc).__name__))
+    result["failures"] = failures
+    result["relinked_items"] = relinked
     return result
 
 
@@ -122,10 +165,11 @@ def _tenant_of(db: Session, kind: str, target) -> int | None:
     return target.tenant_id
 
 
-def _erase(db: Session, kind: str, target) -> None:
+def _erase(db: Session, entry: ErasureEntry, target) -> None:
     from app.services import deletion_service
     from app.services.file_service import FileService
 
+    kind = entry.kind
     if kind == "tenant":
         from app.services.admin_tenant_service import AdminTenantService
 
@@ -156,18 +200,66 @@ def _erase(db: Session, kind: str, target) -> None:
             db.delete(target)
             db.commit()
     elif kind == "stored_file":
-        from app.services.file_eraser import FileEraser, is_referenced
+        _erase_stored_file(db, entry, target)
 
-        if is_referenced(db, target.id):
-            # Wieder verknüpft (z. B. Galerie nach Restore): nur löschen, wenn nichts mehr darauf zeigt.
-            from app.models import GalleryImage, ProtocolImage
 
-            db.query(GalleryImage).filter(GalleryImage.stored_file_id == target.id).delete(synchronize_session=False)
-            db.query(ProtocolImage).filter(ProtocolImage.stored_file_id == target.id).delete(synchronize_session=False)
-            db.flush()
-            if is_referenced(db, target.id):
-                raise RuntimeError("Datei wird noch verwendet")
-        eraser = FileEraser(FileService())
-        eraser.erase(db, target)
-        db.commit()
-        eraser.after_commit(db)
+def _erase_stored_file(db: Session, entry: ErasureEntry, target) -> None:
+    """Dateilöschung nachspielen - samt der Verweise, die im wiederhergestellten Stand wieder da sind.
+
+    Als die Datei ursprünglich gelöscht wurde, zeigte nichts mehr auf sie (FileEraser löscht nur
+    Unverknüpftes bzw. der Löschweg entfernte den Verweis im selben Zug: Einreichungsdatei,
+    Word-Import-Zeile, Galerie-Eintrag). Jeder Verweis, der ÄLTER ist als der Journal-Eintrag, wurde
+    also vor oder mit der Löschung entfernt und gehört im wiederhergestellten Stand ebenfalls weg -
+    sonst käme die gelöschte Datei über genau diesen Verweis zurück (Datenschutz-Audit DEL-03:
+    bisher scheiterte der Eintrag daran und blockierte den ganzen Restore).
+
+    Abwägung «legitim neu verknüpft»: Ein Verweis, der JÜNGER ist als der Eintrag, kann nicht aus dem
+    Sicherungsstand stammen. Er entsteht nur, wenn nach einem Restore ohne Replay weitergearbeitet
+    und das Journal erst später angewendet wird (Handgriff nach Katastrophen-Restore, RUNBOOK 10).
+    Dann hat jemand die Datei bewusst neu verwendet; sie bleibt stehen und wird einzeln ausgewiesen
+    (``relinked``), statt still zu verschwinden oder den Lauf scheitern zu lassen. Im Voll-Restore
+    über die Oberfläche (Replay vor dem Umschalten) kommt das nicht vor."""
+    from sqlalchemy import delete, update
+
+    from app.core.storage import ABGABEBOX
+    from app.models import DocumentExport, GalleryImage, ProtocolImage, ProtocolTodoFile, StoredFile, SubmissionUploadFile, WordImportDocument
+    from app.services import deletion_service
+    from app.services.file_eraser import FileEraser
+    from app.services.file_service import FileService
+    from app.services.stored_file_location import namespace_for_stored_file
+
+    references = (
+        (ProtocolImage, ProtocolImage.stored_file_id), (GalleryImage, GalleryImage.stored_file_id),
+        (GalleryImage, GalleryImage.live_video_stored_file_id), (WordImportDocument, WordImportDocument.stored_file_id),
+        (SubmissionUploadFile, SubmissionUploadFile.stored_file_id), (ProtocolTodoFile, ProtocolTodoFile.stored_file_id),
+        (DocumentExport, DocumentExport.stored_file_id),
+    )
+    newer = sorted({
+        model.__tablename__ for model, column in references
+        if db.scalar(select(column).where(column == target.id, model.created_at > entry.created_at).limit(1)) is not None
+    })
+    if newer:
+        raise StillLinked(newer)
+
+    file_id = target.id
+    # Namespace (Abgabebox oder Hauptspeicher) hängt an den Einreichungszeilen - vor deren Löschung bestimmen.
+    namespace = namespace_for_stored_file(db, target)
+    upload_rows = list(db.scalars(select(SubmissionUploadFile).where(SubmissionUploadFile.stored_file_id == file_id)))
+    db.execute(delete(GalleryImage).where(GalleryImage.stored_file_id == file_id))
+    db.execute(update(GalleryImage).where(GalleryImage.live_video_stored_file_id == file_id).values(live_video_stored_file_id=None))
+    db.execute(delete(ProtocolImage).where(ProtocolImage.stored_file_id == file_id))
+    db.execute(delete(WordImportDocument).where(WordImportDocument.stored_file_id == file_id))
+    db.execute(delete(ProtocolTodoFile).where(ProtocolTodoFile.stored_file_id == file_id))
+    # Wie beim Original (ON DELETE SET NULL): der Export-Datensatz bleibt als Nachweis ohne Datei.
+    db.execute(update(DocumentExport).where(DocumentExport.stored_file_id == file_id).values(stored_file_id=None))
+    db.flush()
+    eraser = FileEraser(FileService())
+    erased = 0
+    if upload_rows:
+        # Bestehender Löschweg: räumt Album-/Linkeinträge unter der ID der Einreichungsdatei mit ab
+        # und entfernt eine dadurch leer gewordene Einreichung (samt eigenem Journal-Eintrag).
+        erased = deletion_service.delete_submission_files(db, [(row, target) for row in upload_rows], eraser=eraser)
+    if not erased and db.scalar(select(StoredFile.id).where(StoredFile.id == file_id)) is not None:
+        eraser.erase(db, target, namespace=namespace if not upload_rows else ABGABEBOX)
+    db.commit()
+    eraser.after_commit(db)
