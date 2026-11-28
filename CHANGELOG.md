@@ -65,6 +65,14 @@ Installationen aktualisieren können.
 - **Systemstatus: neue Prüfung «Admin-Konten ohne Passkey» (B-02).** Solange ein aktives
   Plattform-Admin-Konto keinen Passkey hat, genügt das Passwort allein, um den ersten zu
   hinterlegen. Besteht so ein Konto länger als 24 Stunden, warnen `/admin/system` und ntfy.
+- **Worker ohne unnötige Zugangsdaten (F-02, F-07).** Der storage-worker bekommt die
+  Owner-Datenbank-URL nicht mehr (er arbeitet als `hocx_app`), und der Prozess nutzt für
+  `AUTH_SECRET`/`ADMIN_AUTH_SECRET` nur noch Zufallswerte; der backup-worker ebenso für
+  `AUTH_SECRET`. Kein Codepfad der beiden Dienste braucht diese Werte. Die tote `REDIS_URL` des
+  backup-workers ist entfernt. Die Secret-Dateien für `AUTH_SECRET` (beide Worker) und
+  `ADMIN_AUTH_SECRET` (storage-worker) bleiben in `docker-compose.release.yml` noch für dieses
+  eine Release eingehängt, weil ein Rollback die Images von 1.6.1 mit der neuen Compose-Datei
+  startet und deren Worker ohne die Werte nicht starten; sie entfallen mit dem nächsten Release.
 
 ## [1.6.1] - 2026-11-26
 

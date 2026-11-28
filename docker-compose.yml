@@ -783,10 +783,11 @@ services:
       DB_POOL_SIZE: "3"
       DB_MAX_OVERFLOW: "2"
       HOCX_ENVIRONMENT: development
+      # Owner-URL nur als Rückfall für lokale Setups ohne APP_DATABASE_URL (app/core/db.py); im
+      # Release bekommt der Worker sie nicht. Keine AUTH_SECRET/ADMIN_AUTH_SECRET: der Prozess
+      # nutzt Zufallswerte (SECRETLESS_PROCESS_KINDS, Security-Audit 2026-11-28 F-02).
       DATABASE_URL: ${DATABASE_URL}
       APP_DATABASE_URL: ${APP_DATABASE_URL}
-      AUTH_SECRET: ${AUTH_SECRET}
-      ADMIN_AUTH_SECRET: ${ADMIN_AUTH_SECRET}
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
       EXPORT_ROOT: /app/storage/exports
@@ -834,7 +835,7 @@ services:
       DB_MAX_OVERFLOW: "2"
       HOCX_ENVIRONMENT: development
       DATABASE_URL: ${DATABASE_URL}
-      AUTH_SECRET: ${AUTH_SECRET}
+      # Kein AUTH_SECRET (SESSIONLESS_PROCESS_KINDS); ADMIN_AUTH_SECRET braucht secret_crypto.
       ADMIN_AUTH_SECRET: ${ADMIN_AUTH_SECRET}
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
@@ -843,7 +844,6 @@ services:
       ABGABEBOX_STORAGE_ROOT: /app/abgabebox-storage
       STORAGE_CREDENTIALS_KEY: ${STORAGE_CREDENTIALS_KEY:-}
       STORAGE_WORK_ROOT: /app/storage-local/work
-      REDIS_URL: redis://redis:6379/0
       BACKUP_WORK_DIR: /backup-work
     command: ["python", "-m", "app.workers.backup_worker"]
     volumes:

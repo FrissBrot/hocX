@@ -67,3 +67,111 @@ def test_job_worker_requires_the_admin_secret_in_production(monkeypatch):
     _production_env(monkeypatch, HOCX_PROCESS_KIND="job-worker")
     with pytest.raises(SystemExit):
         _settings()
+
+
+# --- Security-Audit 2026-11-28, F-02: storage-worker und backup-worker ---------------------------
+
+
+def test_storage_worker_starts_in_production_without_auth_secrets(monkeypatch):
+    """Der storage-worker nutzt weder Sitzungen noch secret_crypto (Storage-Profile verschlüsselt
+    STORAGE_CREDENTIALS_KEY) und spricht frei konfigurierbare S3-Endpunkte an."""
+    _production_env(monkeypatch, HOCX_PROCESS_KIND="storage-worker")
+    first = _settings()
+    second = _settings()
+    assert len(first.auth_secret) == 64 and len(first.admin_auth_secret) == 64
+    assert first.auth_secret != second.auth_secret and first.admin_auth_secret != second.admin_auth_secret
+
+
+def test_storage_worker_ignores_configured_secrets(monkeypatch):
+    """Bis die Compose-Datei die Secrets nicht mehr verdrahtet (Rollback-Kompatibilität mit 1.6.1):
+    konfigurierte Werte gelangen nicht in den Prozess."""
+    _production_env(monkeypatch, HOCX_PROCESS_KIND="storage-worker", AUTH_SECRET="x" * 40, ADMIN_AUTH_SECRET="y" * 40)
+    settings = _settings()
+    assert settings.auth_secret != "x" * 40 and settings.admin_auth_secret != "y" * 40
+
+
+def test_storage_worker_keeps_the_storage_credentials_key(monkeypatch):
+    key = secrets.token_hex(32)
+    _production_env(monkeypatch, HOCX_PROCESS_KIND="storage-worker", STORAGE_CREDENTIALS_KEY=key)
+    assert _settings().storage_credentials_key == key
+
+
+def test_backup_worker_keeps_admin_secret_but_never_the_session_secret(monkeypatch):
+    """Der backup-worker entschlüsselt mit ADMIN_AUTH_SECRET (ntfy-Token, Mandanten-Wiederherstellung),
+    signiert aber nie Sitzungen."""
+    monkeypatch.delenv("APP_DATABASE_URL", raising=False)
+    _production_env(monkeypatch, HOCX_PROCESS_KIND="backup-worker", ADMIN_AUTH_SECRET="y" * 40, AUTH_SECRET="x" * 40)
+    monkeypatch.delenv("APP_DATABASE_URL", raising=False)  # arbeitet mit der Owner-URL (Dump, Restore)
+    settings = _settings()
+    assert settings.admin_auth_secret == "y" * 40
+    assert settings.auth_secret != "x" * 40 and len(settings.auth_secret) == 64
+
+
+def test_backup_worker_starts_in_production_without_auth_secret_and_redis_url(monkeypatch):
+    monkeypatch.delenv("REDIS_URL", raising=False)
+    _production_env(monkeypatch, HOCX_PROCESS_KIND="backup-worker", ADMIN_AUTH_SECRET="y" * 40)
+    monkeypatch.delenv("APP_DATABASE_URL", raising=False)
+    assert len(_settings().auth_secret) == 64
+
+
+def test_backup_worker_requires_the_admin_secret_in_production(monkeypatch):
+    _production_env(monkeypatch, HOCX_PROCESS_KIND="backup-worker")
+    with pytest.raises(SystemExit):
+        _settings()
+
+
+def test_storage_worker_modules_do_not_use_the_removed_secrets():
+    """Statischer Beleg zu F-02: im Import-Graphen des storage-workers (inklusive verzögerter
+    Importe) liest kein Modul AUTH_SECRET, ADMIN_AUTH_SECRET oder die Owner-URL - ausser dem
+    Fehlerprotokoll, das für HTTP-Requests Sitzungs-Cookies liest (best_effort_actor_from_request,
+    im Worker nie aufgerufen) und wie app/core/db.py ohne APP_DATABASE_URL auf die Owner-URL
+    zurückfällt. Kommt ein neuer Nutzer dazu, muss der Worker das Secret wieder bekommen."""
+    import ast
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+
+    def module_path(name: str) -> Path | None:
+        base = root.joinpath(*name.split("."))
+        for candidate in (base.with_suffix(".py"), base / "__init__.py"):
+            if candidate.is_file():
+                return candidate
+        return None
+
+    def reachable(entries: list[str]) -> dict[str, str]:
+        seen: dict[str, str] = {}
+        queue = list(entries)
+        while queue:
+            name = queue.pop()
+            path = module_path(name)
+            if name in seen or path is None:
+                continue
+            source = path.read_text(encoding="utf-8")
+            seen[name] = source
+            package = name if path.name == "__init__.py" else name.rpartition(".")[0]
+            for node in ast.walk(ast.parse(source)):
+                if isinstance(node, ast.Import):
+                    queue.extend(alias.name for alias in node.names if alias.name.startswith("app"))
+                elif isinstance(node, ast.ImportFrom):
+                    base = node.module or ""
+                    if node.level:
+                        parts = package.split(".")
+                        base = ".".join([*parts[: len(parts) - node.level + 1], *([base] if base else [])])
+                    if base.startswith("app"):
+                        queue.append(base)
+                        queue.extend(f"{base}.{alias.name}" for alias in node.names)
+        return seen
+
+    def users(modules: dict[str, str], needle: str) -> set[str]:
+        return {name for name, source in modules.items() if needle in source and name != "app.core.config"}
+
+    storage = reachable(["app.workers.storage_worker", "app.workers.storage_backup", "app.workers.storage_verify"])
+    assert "app.services.storage_migration_service" in storage  # der Graph wird wirklich verfolgt
+    assert "app.core.secret_crypto" not in storage and "app.services.camera_serial" not in storage
+    assert users(storage, "settings.auth_secret") <= {"app.core.security"}
+    assert users(storage, "settings.admin_auth_secret") <= {"app.core.admin_security"}
+    assert users(storage, "settings.database_url") <= {"app.core.db", "app.core.error_log"}
+
+    # Gegenprobe: der backup-worker erreicht secret_crypto wirklich (deshalb behält er ADMIN_AUTH_SECRET).
+    backup = reachable(["app.workers.backup_worker", "app.backup.cli"])
+    assert "app.backup.tenant_recovery" in backup and "app.core.secret_crypto" in backup

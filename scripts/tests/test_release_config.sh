@@ -145,6 +145,44 @@ grep -q 'HOCX_PROCESS_KIND: document-worker' <<<"$document_worker_block" || {
   echo "document-worker braucht HOCX_PROCESS_KIND=document-worker." >&2
   exit 1
 }
+
+# Security-Audit 2026-11-28, F-02/F-07: Worker bekommen nur, was ein Codepfad braucht.
+# release_service_block <dienst>: Block des Dienstes ohne Kommentarzeilen.
+release_service_block() {
+  awk -v svc="  $1:" '$0 == svc {f=1; next} f && /^  [a-z][a-z0-9-]*:$/ {f=0} f && !/^ *#/' docker-compose.release.yml
+}
+storage_worker_block="$(release_service_block storage-worker)"
+backup_worker_block="$(release_service_block backup-worker)"
+test -n "$storage_worker_block" && test -n "$backup_worker_block"
+# storage-worker: nie die Owner-Datenbank-URL (arbeitet als hocx_app über APP_DATABASE_URL).
+if grep -Eq 'DATABASE_URL_FILE: /run/secrets/database_url|- database_url$|^ *DATABASE_URL:' <<< "$storage_worker_block"; then
+  echo "storage-worker darf die Owner-DB-URL (database_url) nicht erhalten (F-02)." >&2
+  exit 1
+fi
+grep -q 'APP_DATABASE_URL_FILE: /run/secrets/app_database_url' <<< "$storage_worker_block"
+grep -q -- '- app_database_url$' <<< "$storage_worker_block"
+grep -q 'HOCX_PROCESS_KIND: storage-worker' <<< "$storage_worker_block"
+# backup-worker: keine tote Redis-Konfiguration (weder Netz cache noch Passwort, F-07) ...
+if grep -Eq 'REDIS_URL|REDIS_PASSWORD|redis_password|^ *- cache$' <<< "$backup_worker_block"; then
+  echo "backup-worker hat keinen Redis-Zugang und darf keine Redis-Konfiguration tragen (F-07)." >&2
+  exit 1
+fi
+# ... behält aber Owner-URL (Dump/Restore) und ADMIN_AUTH_SECRET (secret_crypto).
+grep -q 'DATABASE_URL_FILE: /run/secrets/database_url' <<< "$backup_worker_block"
+grep -q -- '- admin_auth_secret$' <<< "$backup_worker_block"
+grep -q 'HOCX_PROCESS_KIND: backup-worker' <<< "$backup_worker_block"
+# Die Prozessarten ersetzen die Sitzungs-Secrets durch Zufallswerte (app/core/config.py).
+grep -Eq '^SECRETLESS_PROCESS_KINDS = frozenset\(\{[^}]*"storage-worker"' backend/app/core/config.py \
+  || { echo "config.py: storage-worker fehlt in SECRETLESS_PROCESS_KINDS" >&2; exit 1; }
+grep -Eq '^SESSIONLESS_PROCESS_KINDS = frozenset\(\{[^}]*"backup-worker"' backend/app/core/config.py \
+  || { echo "config.py: backup-worker fehlt in SESSIONLESS_PROCESS_KINDS" >&2; exit 1; }
+# WORKER_SECRETS_PHASE_2: auth_secret/admin_auth_secret beim storage-worker und auth_secret beim
+# backup-worker bleiben in 1.6.2 verdrahtet (ein Rollback startet die Images von 1.6.1 mit dieser
+# Compose-Datei; deren Worker brechen ohne die Werte ab). Mit dem nächsten Release in der
+# Compose-Datei entfernen und diese Prüfung aktivieren:
+#   if grep -Eq 'AUTH_SECRET|auth_secret' <<< "$storage_worker_block"; then exit 1; fi
+#   if grep -Eq '^ *AUTH_SECRET_FILE|- auth_secret$' <<< "$backup_worker_block"; then exit 1; fi
+
 test "$(grep -c 'no-new-privileges:true' docker-compose.release.yml)" -eq 14  # + job-worker, admin-frontend
 
 # Audit finding, 2026-08-27: docker-compose.traefik.yml/docker-compose.clamav.yml (the

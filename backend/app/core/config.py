@@ -44,11 +44,16 @@ PRODUCTION_ENVIRONMENT_NAMES = frozenset({"production", "prod"})
 # vertrauenswürdige Dateien) und erhalten stattdessen zufällige Werte je Prozess - damit lässt
 # sich nichts signieren, was das Backend anerkennt, und ein versehentliches Entschlüsseln mit
 # secret_crypto schlägt sichtbar fehl.
-SECRETLESS_PROCESS_KINDS = frozenset({"document-worker"})
+# storage-worker (Security-Audit 2026-11-28, F-02): spricht frei konfigurierbare S3-Endpunkte an;
+# seine Module nutzen weder Sitzungen noch secret_crypto - Zugangsdaten der Storage-Profile
+# verschlüsselt STORAGE_CREDENTIALS_KEY (objstore_client), nicht ADMIN_AUTH_SECRET.
+SECRETLESS_PROCESS_KINDS = frozenset({"document-worker", "storage-worker"})
 # Prozesse ohne Anmeldesitzungen, die aber ADMIN_AUTH_SECRET für secret_crypto brauchen (z. B.
 # Passwörter der Vereinsexporte): bekommen nur für AUTH_SECRET einen Zufallswert - damit lassen
 # sich keine Session-Cookies signieren (job-worker verarbeitet nicht vertrauenswürdige Uploads).
-SESSIONLESS_PROCESS_KINDS = frozenset({"job-worker"})
+# backup-worker (F-02): braucht ADMIN_AUTH_SECRET (ntfy-Token der Alarme, Mandanten-Wiederherstellung
+# über tenant_export/-import mit secret_crypto), aber nie AUTH_SECRET.
+SESSIONLESS_PROCESS_KINDS = frozenset({"job-worker", "backup-worker"})
 # Worker, die über app/core/db.py als eingeschränkte Rolle hocx_app arbeiten und deren Prozessart
 # nur der jeweilige Dienst setzt: in Produktion ist APP_DATABASE_URL für sie Pflicht (Security-Audit
 # 2026-11-28, A-02 - sonst fiele db.py still auf die Owner-URL zurück und die Row-Level-Security

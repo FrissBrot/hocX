@@ -785,8 +785,14 @@ services:
       DB_POOL_SIZE: "3"
       DB_MAX_OVERFLOW: "2"
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
-      DATABASE_URL_FILE: /run/secrets/database_url
+      # Nur die eingeschränkte App-Rolle (app/core/db.py nutzt APP_DATABASE_URL), nie die Owner-URL
+      # (Security-Audit 2026-11-28, F-02): kein Codepfad des Workers braucht sie.
       APP_DATABASE_URL_FILE: /run/secrets/app_database_url
+      # Ab 1.6.2 ungenutzt: der Prozess ersetzt beide durch Zufallswerte (SECRETLESS_PROCESS_KINDS,
+      # app/core/config.py). Sie bleiben für dieses eine Release verdrahtet, weil deploy.sh bei
+      # einem Rollback die Images von 1.6.1 mit dieser Compose-Datei startet und deren
+      # storage-worker ohne die Werte mit «FATAL: AUTH_SECRET …» abbricht. Mit dem nächsten Release
+      # hier und unter secrets entfernen (scripts/tests/test_release_config.sh, WORKER_SECRETS_PHASE_2).
       AUTH_SECRET_FILE: /run/secrets/auth_secret
       ADMIN_AUTH_SECRET_FILE: /run/secrets/admin_auth_secret
       PYTHONPATH: /app
@@ -798,7 +804,6 @@ services:
       STORAGE_WORK_ROOT: /app/storage-local/work
       STORAGE_FALLBACK_DAYS: ${STORAGE_FALLBACK_DAYS:-14}
     secrets:
-      - database_url
       - app_database_url
       - auth_secret
       - admin_auth_secret
@@ -853,6 +858,8 @@ services:
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
       HOCX_VERSION: ${HOCX_VERSION}
       DATABASE_URL_FILE: /run/secrets/database_url
+      # Ab 1.6.2 ungenutzt (SESSIONLESS_PROCESS_KINDS: Zufallswert je Prozess); bleibt für dieses
+      # eine Release wegen des Rollbacks auf 1.6.1 verdrahtet - siehe storage-worker.
       AUTH_SECRET_FILE: /run/secrets/auth_secret
       ADMIN_AUTH_SECRET_FILE: /run/secrets/admin_auth_secret
       PYTHONPATH: /app
@@ -863,7 +870,6 @@ services:
       STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
       STORAGE_WORK_ROOT: /app/storage-local/work
       STORAGE_FALLBACK_DAYS: ${STORAGE_FALLBACK_DAYS:-14}
-      REDIS_URL: redis://redis:6379/0
       TRAEFIK_DOMAIN: ${TRAEFIK_DOMAIN}
       # Lokales Zeitfenster (Europe/Zurich) für Verify und Restore-Test, Concurrency-Audit CONC-018.
       BACKUP_HEAVY_WINDOW_HOURS: ${BACKUP_HEAVY_WINDOW_HOURS:-1-5}
