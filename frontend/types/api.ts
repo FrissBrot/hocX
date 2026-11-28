@@ -1850,6 +1850,8 @@ export type ProtocolSummary = {
   import_source_filename?: string | null;
   import_source_url?: string | null;
   cycle?: ProtocolListCycle | null;
+  /** Revision des Inhalts (nur GET /api/protocols/{id}, Collaboration 1.7) */
+  revision?: number | null;
 };
 
 export type NextSessionAttendanceEntry = {

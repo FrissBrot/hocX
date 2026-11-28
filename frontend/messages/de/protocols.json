@@ -151,8 +151,13 @@
   "chooseParticipantNamed": "Teilnehmer wählen: {label}",
   "collaboration": {
     "editingLockedBy": "wird bearbeitet von {name}",
+    "editingLockedByOwnOther": "Von dir in einem anderen Tab oder Gerät in Bearbeitung",
     "offline": "Offline",
-    "offlineTitle": "Live-Zusammenarbeit momentan nicht verbunden – deine Änderungen werden trotzdem automatisch gespeichert."
+    "offlineTitle": "Live-Zusammenarbeit momentan nicht verbunden – deine Änderungen werden trotzdem automatisch gespeichert.",
+    "statusConnecting": "Verbindet …",
+    "statusLive": "Live verbunden",
+    "statusReconnecting": "Abgleich unterbrochen – wird neu verbunden",
+    "takeoverHere": "Hier übernehmen"
   },
   "collectFine": "Busse kassieren",
   "collectedCheckmark": "✓ Kassiert",

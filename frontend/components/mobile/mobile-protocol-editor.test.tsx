@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { ProtocolSummary } from "@/types/api";
 
@@ -12,8 +12,21 @@ vi.mock("@/contexts/toast-context", () => ({ useToast: () => vi.fn() }));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }));
 vi.mock("@/components/mobile/mobile-shell", () => ({ useMobileSession: () => ({ user: { id: "u-1", display: "Aktuar" } }) }));
 vi.mock("@/lib/hooks/use-pdf-export", () => ({ usePdfExport: () => ({ busyByProtocol: {}, openOrGeneratePdf: vi.fn() }) }));
-vi.mock("@/lib/hooks/use-protocol-collaboration", () => ({
-  useProtocolCollaboration: () => ({
+// Live-Ereignisse im Test auslösen: der Editor meldet seine Listener hier an.
+const live = vi.hoisted(() => ({
+  notes: [] as Array<(event: { session_notes: string }) => void>,
+  resync: [] as Array<() => void>,
+  markSynced: vi.fn(),
+}));
+vi.mock("@/lib/hooks/use-protocol-collaboration", () => {
+  const subscribe = <T,>(list: T[]) => (listener: T) => {
+    list.push(listener);
+    return () => {
+      list.splice(list.indexOf(listener), 1);
+    };
+  };
+  const collab = {
+    status: "live",
     hasOtherActiveEditors: () => false,
     otherPresence: [],
     isLockedByOther: () => false,
@@ -21,11 +34,17 @@ vi.mock("@/lib/hooks/use-protocol-collaboration", () => ({
     unlockField: vi.fn(),
     onFieldUpdate: () => () => {},
     onStatusChanged: () => () => {},
+    onAgendaChanged: () => () => {},
+    onListChanged: () => () => {},
+    onStructureChanged: () => () => {},
+    onNotesChanged: subscribe(live.notes),
+    onResync: subscribe(live.resync),
+    beginResync: vi.fn(),
+    markSynced: live.markSynced,
     sendFieldUpdate: vi.fn(),
-    sendStatusChanged: vi.fn(),
-  }),
-  useFieldLocks: () => ({}),
-}));
+  };
+  return { useProtocolCollaboration: () => collab, useFieldLocks: () => ({}) };
+});
 
 import { MobileProtocolEditor } from "./mobile-protocol-editor";
 
@@ -91,4 +110,41 @@ it("closing the notes sheet saves only once", () => {
   notes.unmountEditor();
   const patches = api.mock.calls.filter(([url, init]) => url === "/api/protocols/p-1" && (init as RequestInit | undefined)?.method === "PATCH");
   expect(patches).toHaveLength(1);
+});
+
+// Collaboration 1.7: Sitzungsnotizen kommen live vom Server (vorher erst nach dem Neuladen).
+it("takes over notes another person saved while nothing is typed here", () => {
+  const notes = renderEditor("durchgeführt");
+  act(() => live.notes.forEach((listener) => listener({ session_notes: "Kassier fehlt. Revisor entschuldigt." })));
+  expect(notes.value).toBe("Kassier fehlt. Revisor entschuldigt.");
+  notes.unmountEditor();
+});
+
+it("keeps unsaved own notes when another person saves theirs", () => {
+  const notes = renderEditor("durchgeführt");
+  fireEvent.change(notes, { target: { value: "Mein Entwurf" } });
+  act(() => live.notes.forEach((listener) => listener({ session_notes: "Fremde Fassung" })));
+  expect(notes.value).toBe("Mein Entwurf");
+  api.mockClear();
+  notes.unmountEditor();
+  // Gespeichert wird gegen den Stand, auf dem der Entwurf beruht: der Server meldet den Konflikt
+  const patch = api.mock.calls.find(([url, init]) => url === "/api/protocols/p-1" && (init as RequestInit | undefined)?.method === "PATCH");
+  expect(JSON.parse(String((patch![1] as RequestInit).body))).toEqual({ session_notes: "Mein Entwurf", expected_session_notes: "Kassier fehlt" });
+});
+
+// Collaboration-Audit F-03: nach einer Lücke in den Revisionen lädt der Editor den Stand nach.
+it("reloads status and notes after a missed live event and reports the revision", async () => {
+  const notes = renderEditor("durchgeführt");
+  api.mockImplementation(async (url: string) =>
+    url === "/api/protocols/p-1" ? { id: "p-1", status: "abgeschlossen", session_notes: "Vom Server", revision: 42 } : []
+  );
+  await act(async () => {
+    live.resync.forEach((listener) => listener());
+    await Promise.resolve();
+  });
+  await waitFor(() => expect(live.markSynced).toHaveBeenCalledWith(42));
+  expect(notes.value).toBe("Vom Server");
+  expect(notes.readOnly).toBe(true);
+  api.mockResolvedValue([]);
+  notes.unmountEditor();
 });

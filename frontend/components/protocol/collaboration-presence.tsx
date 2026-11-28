@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import type { CollaboratorInfo } from "@/lib/hooks/use-protocol-collaboration";
+import type { CollabConnectionStatus, CollaboratorInfo } from "@/lib/hooks/use-protocol-collaboration";
 
 const AVATAR_COLORS = ["#e07a5f", "#3d8bfd", "#588157", "#9c6ade", "#e8a33d", "#2a9d8f", "#d1495b"];
 
@@ -35,23 +35,48 @@ export function CollaboratorAvatar({ user }: { user: CollaboratorInfo }) {
   );
 }
 
-export function CollaborationPresenceBar({ users, connected }: { users: CollaboratorInfo[]; connected: boolean }) {
+export function CollaborationPresenceBar({ users, connected, status }: { users: CollaboratorInfo[]; connected: boolean; status?: CollabConnectionStatus }) {
   const t = useTranslations("protocols.collaboration");
+  // Zustand eindeutig und für Screenreader (Collaboration-Audit F-14): verbunden wird nicht eigens
+  // gemeldet, eine Unterbrechung schon - mit dem Hinweis, dass weiter gespeichert wird.
+  const state: CollabConnectionStatus = status ?? (connected ? "live" : "reconnecting");
   return (
     <div
       className="collab-presence-bar"
-      title={connected ? undefined : t("offlineTitle")}
+      title={state === "live" ? undefined : t("offlineTitle")}
     >
       {users.map((user) => (
-        <CollaboratorAvatar key={user.user_id} user={user} />
+        <CollaboratorAvatar key={user.connection_id ?? user.user_id} user={user} />
       ))}
-      {!connected && <span className="collab-presence-offline">{t("offline")}</span>}
+      <span className={state === "live" ? "visually-hidden" : "collab-presence-offline"} role="status">
+        {state === "live" ? t("statusLive") : state === "connecting" ? t("statusConnecting") : t("statusReconnecting")}
+      </span>
     </div>
   );
 }
 
-export function LockBadge({ holder }: { holder: CollaboratorInfo }) {
+export function LockBadge({ holder, onTakeover }: { holder: CollaboratorInfo; onTakeover?: () => void }) {
   const t = useTranslations("protocols.collaboration");
+  // Eigene Sperre in einem anderen Tab/Gerät (F-06): benennen und Übernahme anbieten
+  if (holder.own_other_connection) {
+    return (
+      <span className="collab-lock-badge" style={{ borderColor: colorForUser(holder.user_id) }}>
+        🔒 {t("editingLockedByOwnOther")}
+        {onTakeover ? (
+          <button
+            type="button"
+            className="collab-lock-takeover"
+            onClick={(event) => {
+              event.stopPropagation();
+              onTakeover();
+            }}
+          >
+            {t("takeoverHere")}
+          </button>
+        ) : null}
+      </span>
+    );
+  }
   return (
     <span className="collab-lock-badge" style={{ borderColor: colorForUser(holder.user_id) }}>
       🔒 {t("editingLockedBy", { name: holder.display_name })}

@@ -109,7 +109,7 @@ export function MobileProtocolEditor({
   const confirm = useConfirm();
   const pendingNotesSaveRef = useRef<Promise<boolean> | null>(null);
   const session = useMobileSession();
-  const collab = useProtocolCollaboration(protocol.id);
+  const collab = useProtocolCollaboration(protocol.id, { initialRevision: protocol.revision ?? null });
   // Sperren liegen ausserhalb des React-Zustands (K1): hier abonnieren, damit die Ansicht bei
   // fremden Sperren neu rendert.
   const fieldLocks = useFieldLocks(collab);
@@ -197,6 +197,65 @@ export function MobileProtocolEditor({
     [collab.onStatusChanged, showToast, t, tProtocols]
   );
 
+  // Stand vom Server nachladen (Collaboration 1.7, wie Desktop): nach einer Lücke in den Revisionen
+  // bzw. einer Unterbrechung alles, bei Änderungen an Traktanden/Blöcken nur die Punkte. Texte und
+  // Notizen werden mobil in einem eigenen Blatt mit eigenem Entwurf bearbeitet - der bleibt stehen,
+  // eine fremde Änderung am selben Text meldet das Speichern als Konflikt.
+  const todosByBlockRef = useRef(todosByBlock);
+  todosByBlockRef.current = todosByBlock;
+  const imagesByBlockRef = useRef(imagesByBlock);
+  imagesByBlockRef.current = imagesByBlock;
+  const reloadElements = useCallback(async () => {
+    try {
+      setElements(await browserApiFetch<ProtocolElement[]>(`/api/protocols/${protocol.id}/elements`));
+    } catch {
+      // best effort - die nächste Revisionsmeldung stösst das Nachladen erneut an
+    }
+  }, [protocol.id]);
+  const resyncRunning = useRef(false);
+  const resyncFromServer = useCallback(async () => {
+    if (resyncRunning.current) return;
+    resyncRunning.current = true;
+    try {
+      collab.beginResync();
+      // Zuerst die Revision: alles danach Geladene ist mindestens so neu
+      const head = await browserApiFetch<ProtocolSummary>(`/api/protocols/${protocol.id}`);
+      const fresh = await browserApiFetch<ProtocolElement[]>(`/api/protocols/${protocol.id}/elements`);
+      const blocks = fresh.flatMap((element) => element.blocks);
+      const todoBlocks = blocks.filter((block) => block.element_type_code === "todo" || block.id in todosByBlockRef.current).map((block) => block.id);
+      const imageBlocks = blocks.filter((block) => block.id in imagesByBlockRef.current).map((block) => block.id);
+      const [todoLists, imageLists] = await Promise.all([
+        Promise.all(todoBlocks.map((blockId) => browserApiFetch<ProtocolTodo[]>(`/api/protocol-element-blocks/${blockId}/todos`).then((list) => [blockId, list ?? []] as const))),
+        Promise.all(imageBlocks.map((blockId) => browserApiFetch<ProtocolImage[]>(`/api/protocol-element-blocks/${blockId}/images`).then((list) => [blockId, list ?? []] as const))),
+      ]);
+      setElements(fresh);
+      setTodosByBlock((current) => ({ ...current, ...Object.fromEntries(todoLists) }));
+      setImagesByBlock((current) => ({ ...current, ...Object.fromEntries(imageLists) }));
+      if (head.status) setStatus(head.status);
+      setSessionNotes(head.session_notes ?? "");
+      if (typeof head.revision === "number") collab.markSynced(head.revision);
+    } catch {
+      // best effort - die nächste Revisionsmeldung des Servers (alle 30 s) stösst es erneut an
+    } finally {
+      resyncRunning.current = false;
+    }
+  }, [collab.beginResync, collab.markSynced, protocol.id]);
+
+  useEffect(() => collab.onResync(() => void resyncFromServer()), [collab.onResync, resyncFromServer]);
+  // Traktanden bzw. Blöcke von anderen geändert (vorher mobil gar nicht live, Audit P1-4)
+  useEffect(() => collab.onAgendaChanged(() => void reloadElements()), [collab.onAgendaChanged, reloadElements]);
+  useEffect(
+    () =>
+      collab.onStructureChanged(({ reason }) => {
+        if (reason === "protocol_meta") router.refresh();
+        else void reloadElements();
+      }),
+    [collab.onStructureChanged, reloadElements, router]
+  );
+  // Titel mit Verantwortlichen aus einer Liste: nach einer Listenänderung neu laden
+  useEffect(() => collab.onListChanged(() => void reloadElements()), [collab.onListChanged, reloadElements]);
+  useEffect(() => collab.onNotesChanged(({ session_notes }) => setSessionNotes(session_notes)), [collab.onNotesChanged]);
+
   // Scroll-Spy: aktiver Abschnitt = letzter, dessen Oberkante die Chipleiste passiert hat.
   useEffect(() => {
     function onScroll() {
@@ -225,7 +284,6 @@ export function MobileProtocolEditor({
       if (blockId) {
         const next = (todosByBlock[blockId] ?? []).map((item) => (item.id === todo.id ? { ...item, ...updated, todo_status_code: updated?.todo_status_code ?? code } : item));
         setTodosByBlock((current) => ({ ...current, [blockId]: next }));
-        collab.sendFieldUpdate(`block-${blockId}-todos`, next);
       } else {
         setPendingTodos((current) => current.map((item) => (item.id === todo.id ? { ...item, todo_status_id: statusId, todo_status_code: code } : item)));
       }
@@ -252,7 +310,6 @@ export function MobileProtocolEditor({
       const created = await browserApiFetch<ProtocolImage>(`/api/protocol-element-blocks/${blockId}/images`, { method: "POST", body });
       const next = [...(imagesByBlock[blockId] ?? []), created].sort((a, b) => a.sort_index - b.sort_index);
       setImagesByBlock((current) => ({ ...current, [blockId]: next }));
-      collab.sendFieldUpdate(`block-${blockId}-images`, next);
       markSaved();
       const similarNotice = imageSimilarityNotice(created, tProtocols);
       showToast(similarNotice ?? t("editor.photoAdded"), similarNotice ? "info" : "success");
@@ -302,7 +359,6 @@ export function MobileProtocolEditor({
     try {
       await browserApiFetch(`/api/protocols/${protocol.id}`, { method: "PATCH", body: JSON.stringify({ status: nextStatus }) });
       setStatus(nextStatus);
-      collab.sendStatusChanged(nextStatus);
       showToast(t("editor.statusAdvanced", { status: protocolStatusLabel(nextStatus, tProtocols) }), "success");
       setSheet(null);
       router.refresh();
@@ -342,6 +398,9 @@ export function MobileProtocolEditor({
       <div className="mobile-editor-head">
         <h1 className="mobile-editor-title">{protocol.title || protocol.protocol_number}</h1>
         {protocol.protocol_date ? <div className="mobile-muted-sm">{dateParts.long(protocol.protocol_date, locale)}</div> : null}
+        {collab.status === "reconnecting" ? (
+          <p className="mobile-muted-sm" role="status">{tProtocols("collaboration.statusReconnecting")}</p>
+        ) : null}
         {presenceNames.length > 0 || saveState !== "idle" ? (
         <div className="mobile-editor-presence">
           <span className="mobile-inline-person">
@@ -527,7 +586,6 @@ export function MobileProtocolEditor({
             ]);
             if (freshElements) setElements(freshElements);
             setTodosByBlock((current) => ({ ...current, [blockId]: fresh ?? [] }));
-            collab.sendFieldUpdate(`block-${blockId}-todos`, fresh ?? []);
             markSaved();
           }}
           onClose={() => setSheet(null)}
@@ -873,7 +931,6 @@ function TextSheet({
       });
       const patch = { text_content: draft, tracked_dirty: result.tracked_dirty, tracked_baseline_content: result.tracked_baseline_content };
       onSaved(patch);
-      collab.sendFieldUpdate(fieldKey, patch);
       onClose();
     } catch (error) {
       onError();
@@ -991,7 +1048,6 @@ function AttendanceSheet({
         body: JSON.stringify({ status }),
       });
       onBlockChange(updated.configuration_snapshot_json);
-      collab.sendFieldUpdate(fieldKey, { configuration_snapshot_json: updated.configuration_snapshot_json });
       await syncAttendanceFine({
         canManage: canManageFines,
         protocolId: protocol.id,
@@ -1089,6 +1145,16 @@ function NotesSheet({
   const [state, setState] = useState<"saved" | "saving" | "error">("saved");
   const serverValue = useRef(value);
   const timer = useRef<number | null>(null);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+
+  // Notizen einer anderen Person (Live-Ereignis notes_changed): übernehmen, solange hier nichts
+  // Eigenes ungespeichert steht - sonst bleibt der Entwurf und das Speichern meldet den Konflikt.
+  useEffect(() => {
+    if (value === serverValue.current || draftRef.current !== serverValue.current) return;
+    serverValue.current = value;
+    setDraft(value);
+  }, [value]);
 
   const flush = useCallback(
     async (next: string): Promise<boolean> => {

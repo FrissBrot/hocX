@@ -1932,7 +1932,16 @@ function FocusedElementEditorImpl({
                   )}
                   {blockTitle && !isAutoEventBlock ? <h3>{blockTitle}</h3> : null}
                   {block.description_snapshot ? <p className="muted">{block.description_snapshot}</p> : null}
-                  {blockLockHolder ? <LockBadge holder={blockLockHolder} /> : null}
+                  {blockLockHolder ? (
+                    <LockBadge
+                      holder={blockLockHolder}
+                      onTakeover={isReadOnly ? undefined : () => {
+                        // Sperre hierher holen und den Block gleich aktivieren (er hält und löst sie)
+                        collab.takeoverField(blockFieldKey);
+                        onActivateBlock(block.id);
+                      }}
+                    />
+                  ) : null}
                 </div>
                 {canActivate ? (
                   isBlockActive ? (
@@ -3209,7 +3218,7 @@ function FocusedElementEditorImpl({
                                       <MatrixRowLabel
                                         label={String(row.label ?? t("matrixEditor.defaultRowLabel"))}
                                         locked={rowLocked}
-                                        extra={cellLockHolder ? <LockBadge holder={cellLockHolder} /> : null}
+                                        extra={cellLockHolder ? <LockBadge holder={cellLockHolder} onTakeover={isReadOnly ? undefined : () => collab.takeoverField(cellFieldKey)} /> : null}
                                       />
                                       <div className="matrix-board-row-value">
                                         {renderCell(row, rowId, column, columnId, cellEditable)}

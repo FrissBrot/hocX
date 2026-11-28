@@ -151,8 +151,13 @@
   "chooseParticipantNamed": "Scegli partecipante: {label}",
   "collaboration": {
     "editingLockedBy": "in modifica da {name}",
+    "editingLockedByOwnOther": "In modifica da te in un'altra scheda o dispositivo",
     "offline": "Offline",
-    "offlineTitle": "La collaborazione dal vivo non è al momento connessa – le tue modifiche vengono comunque salvate automaticamente."
+    "offlineTitle": "La collaborazione dal vivo non è al momento connessa – le tue modifiche vengono comunque salvate automaticamente.",
+    "statusConnecting": "Connessione …",
+    "statusLive": "Connesso dal vivo",
+    "statusReconnecting": "Sincronizzazione interrotta – riconnessione in corso",
+    "takeoverHere": "Riprendi qui"
   },
   "collectFine": "Riscuoti multa",
   "collectedCheckmark": "✓ Riscosso",

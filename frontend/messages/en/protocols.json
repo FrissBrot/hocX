@@ -151,8 +151,13 @@
   "chooseParticipantNamed": "Choose participant: {label}",
   "collaboration": {
     "editingLockedBy": "being edited by {name}",
+    "editingLockedByOwnOther": "Being edited by you in another tab or device",
     "offline": "Offline",
-    "offlineTitle": "Live collaboration is currently disconnected – your changes are still saved automatically."
+    "offlineTitle": "Live collaboration is currently disconnected – your changes are still saved automatically.",
+    "statusConnecting": "Connecting …",
+    "statusLive": "Connected live",
+    "statusReconnecting": "Sync interrupted – reconnecting",
+    "takeoverHere": "Take over here"
   },
   "collectFine": "Collect fine",
   "collectedCheckmark": "✓ Collected",

@@ -78,6 +78,7 @@ import { AgendaPostponeModal } from "@/components/agenda/agenda-item-modal";
 import { ProtocolSearchModal } from "@/components/protocol/protocol-search";
 import { useDebouncedSaveQueue } from "@/components/protocol/debounced-save-queue";
 import { blockIdOfLockKey, createDeferredUnlock, createSerialQueue } from "@/components/protocol/block-save-queue";
+import { mergeServerElements } from "@/lib/collab/merge-elements";
 import { createTextDraftStore, decideDraftRestore, settleDraftAfterSave, textDraftBaseKey, textDraftKey } from "@/components/protocol/text-drafts";
 import { useTextDraftEmptiness } from "@/components/protocol/use-text-draft";
 import { jumpToSection, prefersReducedMotion } from "@/components/protocol/document-scroll";
@@ -202,6 +203,8 @@ export function ProtocolEditor({
   todosByBlockRef.current = todosByBlock;
   const [pendingTodos, setPendingTodos] = useState<TodoListItem[]>(initialPendingTodos);
   const [imagesByBlock, setImagesByBlock] = useState<Record<string, ProtocolImage[]>>(initialImages);
+  const imagesByBlockRef = useRef(imagesByBlock);
+  imagesByBlockRef.current = imagesByBlock;
   const [financeTransactions, setFinanceTransactions] = useState<Record<string, FinanceTransaction[]>>(initialFinanceTransactions);
   // Kontostände ändern sich mit Transaktionen, die im Protokoll erfasst werden
   const [accounts, setAccounts] = useState<FinanceAccount[]>(availableAccounts);
@@ -268,7 +271,7 @@ export function ProtocolEditor({
   const confirm = useConfirm();
   const elementSaveTimerRef = useRef<number | null>(null);
   const isRestoringRef = useRef(true);
-  const collab = useProtocolCollaboration(protocol.id);
+  const collab = useProtocolCollaboration(protocol.id, { initialRevision: protocol.revision ?? null });
   // Nach der Hydration gesetzt (Tests warten darauf, bevor sie Tastenkürzel drücken)
   const [editorReady, setEditorReady] = useState(false);
   useEffect(() => setEditorReady(true), []);
@@ -375,14 +378,10 @@ export function ProtocolEditor({
           }
           return;
         }
-        if (field_key === "event-created" && patch && typeof patch === "object") {
-          const created = patch as EventSummary;
-          setEvents((current) => (current.some((event) => event.id === created.id) ? current : [...current, created]));
-          return;
-        }
-        if (field_key === "event-updated" && patch && typeof patch === "object") {
-          const updated = patch as EventSummary;
-          setEvents((current) => current.map((event) => (event.id === updated.id ? updated : event)));
+        // Termine: nur ein Hinweis mit der ID (Collaboration 1.7, F-13) - der Inhalt kommt aus der
+        // eigenen Abfrage, also mit den eigenen Rechten und nie ungeprüft von einem anderen Client.
+        if (field_key === "event-created" || field_key === "event-updated") {
+          scheduleEventsReload();
           return;
         }
         if (field_key === "event-deleted" && patch && typeof patch === "object") {
@@ -393,6 +392,16 @@ export function ProtocolEditor({
         if (!field_key.startsWith("block-")) return;
         const blockId = field_key.slice("block-".length).split("-cell-")[0];
         if (!blockId || !patch || typeof patch !== "object") return;
+        // Die Verantwortlichen in den Titeln stammen aus der Momentaufnahme der Liste: ändert sie
+        // sich (Daten aktualisieren/rückgängig bei jemand anderem), die Titel neu laden. Vorher
+        // meldete das der andere Client eigens («element-titles»).
+        const incomingConfig = (patch as { configuration_snapshot_json?: Record<string, unknown> }).configuration_snapshot_json;
+        if (incomingConfig && "list_snapshot" in incomingConfig) {
+          const known = elementsRef.current.flatMap((element) => element.blocks).find((block) => block.id === blockId);
+          if (JSON.stringify(known?.configuration_snapshot_json?.list_snapshot ?? null) !== JSON.stringify(incomingConfig.list_snapshot ?? null)) {
+            void refreshElementTitles();
+          }
+        }
         updateBlockInState(blockId, (block) => ({ ...block, ...(patch as Partial<typeof block>) }));
         // The text draft store (what the text block actually renders, see handleTextChange) is
         // separate from the elements/blocks state updated above - without this, a text
@@ -409,6 +418,41 @@ export function ProtocolEditor({
         }
       }),
     [collab.onFieldUpdate]
+  );
+
+  // Sitzungsnotizen einer anderen Person (API notes_changed, Collaboration 1.7; vorher gar nicht live)
+  useEffect(
+    () =>
+      collab.onNotesChanged(({ session_notes }) => {
+        applyRemoteSessionNotes(session_notes);
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [collab.onNotesChanged]
+  );
+
+  // Blöcke hinzugefügt/entfernt oder Titel/Datum des Protokolls geändert (API structure_changed)
+  useEffect(
+    () =>
+      collab.onStructureChanged(({ reason }) => {
+        if (reason === "protocol_meta") {
+          router.refresh();
+          return;
+        }
+        void reloadElementsFromServer();
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [collab.onStructureChanged]
+  );
+
+  // Ereignis verpasst (Lücke in den Revisionen, Verbindung war weg, Update abgelehnt): den Stand
+  // über die normalen Endpunkte nachladen (Collaboration-Audit F-03).
+  useEffect(
+    () =>
+      collab.onResync(() => {
+        void resyncFromServer();
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [collab.onResync]
   );
 
   // Live "a list this protocol references changed elsewhere" push - just bumps the list's
@@ -558,8 +602,8 @@ export function ProtocolEditor({
         method: "PATCH",
         body: JSON.stringify({ status: next }),
       });
+      // Der Server meldet den Statuswechsel selbst an die anderen (Collaboration 1.7, P2-6)
       setProtocolStatus(next);
-      collab.sendStatusChanged(next);
       // Reset the remembered scroll position so reopening the protocol later starts at the
       // top again, instead of jumping back to wherever the status-transition button was
       // (typically the last point).
@@ -1266,6 +1310,124 @@ export function ProtocolEditor({
 
   // Nach Traktanden-Änderungen (eigene oder per WS «agenda_changed»): Reihenfolge, Titel und
   // Sichtbarkeit vom Server übernehmen, neue Punkte ergänzen - Blöcke bestehender Punkte bleiben.
+  function applyRemoteSessionNotes(value: string) {
+    // Eigene, noch nicht gespeicherte Notizen bleiben stehen (der Speicherweg meldet den Konflikt)
+    if (sessionPanelRef.current && !sessionPanelRef.current.applyRemoteNotes(value)) return;
+    setSessionNotes(value);
+  }
+
+  // Termine nach einem Hinweis eines anderen Editors neu laden - gebündelt, weil Änderungen im
+  // Terminformular pro Tastendruck gespeichert werden.
+  const eventsReloadTimerRef = useRef<number | undefined>(undefined);
+  function scheduleEventsReload() {
+    if (eventsReloadTimerRef.current) window.clearTimeout(eventsReloadTimerRef.current);
+    eventsReloadTimerRef.current = window.setTimeout(() => {
+      eventsReloadTimerRef.current = undefined;
+      void reloadEventsFromServer();
+    }, 400);
+  }
+
+  async function reloadEventsFromServer() {
+    try {
+      const pageSize = 500;
+      const fresh: EventSummary[] = [];
+      for (let skip = 0; ; skip += pageSize) {
+        const page = await browserApiFetch<EventSummary[]>(`/api/events?skip=${skip}&limit=${pageSize}`);
+        fresh.push(...page);
+        if (page.length < pageSize) break;
+      }
+      const freshById = new Map(fresh.map((event) => [event.id, event]));
+      setEvents((current) => {
+        const known = new Set(current.map((event) => event.id));
+        // Termine mit einer eigenen, noch laufenden Änderung behalten ihren lokalen Stand
+        const merged = current.map((event) =>
+          queuedEventPatches.current.has(event.id) || queuedEventSaves.current.has(event.id) ? event : freshById.get(event.id) ?? event
+        );
+        return [...merged, ...fresh.filter((event) => !known.has(event.id))];
+      });
+    } catch {
+      // best effort - der nächste Hinweis oder ein Neuladen bringt den Stand
+    }
+  }
+
+  /**
+   * Übernimmt den Serverstand aller Punkte und Blöcke. Blöcke mit eigenen, noch nicht gespeicherten
+   * Änderungen behalten ihren lokalen Stand (Entscheid 3 im Collaboration-Audit); eine fremde
+   * Änderung am selben Block läuft dann über den normalen Konfliktweg (409) beim Speichern.
+   */
+  function mergeElementsFromServer(fresh: ProtocolElement[]) {
+    const merged = mergeServerElements(elementsRef.current, fresh, {
+      keepText: (blockId, localText) => {
+        // Entwurf weicht vom zuletzt bestätigten Serverstand ab: getippt, aber noch nicht gespeichert
+        const draft = textDraftStore.get(blockId);
+        return draft !== undefined && draft !== (textBaselineRef.current[blockId] ?? localText);
+      },
+      keepConfig: (blockId) => configSaveQueue.pending(blockId) > 0,
+    });
+    for (const blockId of merged.textUpdates.keys()) {
+      const text = merged.textUpdates.get(blockId) ?? "";
+      textDraftStore.set(blockId, text);
+      textBaselineRef.current[blockId] = text;
+    }
+    for (const [blockId, version] of merged.configVersions) {
+      if (version !== undefined) configVersionRef.current[blockId] = Math.max(configVersionRef.current[blockId] ?? 0, version);
+    }
+    elementsRef.current = merged.elements;
+    setElements(merged.elements);
+    return merged.elements;
+  }
+
+  async function reloadElementsFromServer() {
+    try {
+      mergeElementsFromServer(await browserApiFetch<ProtocolElement[]>(`/api/protocols/${protocol.id}/elements`));
+    } catch {
+      // best effort - die nächste Revisionsmeldung stösst das Nachladen erneut an
+    }
+  }
+
+  const resyncRunningRef = useRef(false);
+  const resyncQueuedRef = useRef(false);
+  async function resyncFromServer() {
+    if (resyncRunningRef.current) {
+      resyncQueuedRef.current = true;
+      return;
+    }
+    resyncRunningRef.current = true;
+    try {
+      collab.beginResync();
+      // Zuerst die Revision: alles danach Geladene ist mindestens so neu
+      const head = await browserApiFetch<ProtocolSummary>(`/api/protocols/${protocol.id}`);
+      const fresh = await browserApiFetch<ProtocolElement[]>(`/api/protocols/${protocol.id}/elements`);
+      const elementsNow = mergeElementsFromServer(fresh);
+      const blocks = elementsNow.flatMap((element) => element.blocks);
+      const todoBlockIds = blocks.filter((block) => block.element_type_code === "todo").map((block) => block.id);
+      const imageBlockIds = blocks.filter((block) => block.id in imagesByBlockRef.current).map((block) => block.id);
+      const [todoLists, imageLists] = await Promise.all([
+        Promise.all(todoBlockIds.map((blockId) =>
+          browserApiFetch<ProtocolTodo[]>(`/api/protocol-element-blocks/${blockId}/todos`).then((list) => [blockId, list] as const)
+        )),
+        Promise.all(imageBlockIds.map((blockId) =>
+          browserApiFetch<ProtocolImage[]>(`/api/protocol-element-blocks/${blockId}/images`).then((list) => [blockId, list] as const)
+        )),
+        reloadAgendaItems(),
+      ]);
+      setTodosByBlock((current) => ({ ...current, ...Object.fromEntries(todoLists) }));
+      setImagesByBlock((current) => ({ ...current, ...Object.fromEntries(imageLists) }));
+      if (head.status) setProtocolStatus(head.status);
+      if (typeof head.track_changes_enabled === "boolean") setTrackChangesEnabledState(head.track_changes_enabled);
+      applyRemoteSessionNotes(head.session_notes ?? "");
+      if (typeof head.revision === "number") collab.markSynced(head.revision);
+    } catch {
+      // best effort - die nächste Revisionsmeldung des Servers (alle 30 s) stösst es erneut an
+    } finally {
+      resyncRunningRef.current = false;
+      if (resyncQueuedRef.current) {
+        resyncQueuedRef.current = false;
+        void resyncFromServer();
+      }
+    }
+  }
+
   async function refreshElementStructure() {
     try {
       const fresh = await browserApiFetch<ProtocolElement[]>(`/api/protocols/${protocol.id}/elements`);
@@ -1467,7 +1629,6 @@ export function ProtocolEditor({
           config_version: updated.config_version,
         }));
         if (!newerPending) setStatus(blockId, "saved");
-        collab.sendFieldUpdate(`block-${blockId}`, { configuration_snapshot_json: updated.configuration_snapshot_json, config_version: updated.config_version });
       } catch (err: unknown) {
         if (applyConfigConflict(blockId, err)) return;
         setStatus(blockId, "error");
@@ -1516,7 +1677,6 @@ export function ProtocolEditor({
       );
       configVersionRef.current[blockId] = updated.config_version;
       updateBlockInState(blockId, (b) => ({ ...b, configuration_snapshot_json: updated.configuration_snapshot_json, config_version: updated.config_version }));
-      collab.sendFieldUpdate(`block-${blockId}`, { configuration_snapshot_json: updated.configuration_snapshot_json, config_version: updated.config_version });
     } catch (err: unknown) {
       // Nur den Eintrag dieser Person zurücksetzen, gleichzeitige Änderungen anderer bleiben.
       updateBlockInState(blockId, (b) => {
@@ -1588,11 +1748,7 @@ export function ProtocolEditor({
         setStatus(protocolElementBlockId, "saved");
         removeMutation(mutationKey);
       }
-      collab.sendFieldUpdate(`block-${protocolElementBlockId}`, {
-        text_content: content,
-        tracked_dirty: result.tracked_dirty,
-        tracked_baseline_content: result.tracked_baseline_content,
-      });
+      // Die anderen bekommen den Text vom Server (Collaboration 1.7), auch wenn die Sperre schon frei ist
       return true;
     } catch (err: unknown) {
       setStatus(protocolElementBlockId, "error");
@@ -1644,10 +1800,6 @@ export function ProtocolEditor({
         tracked_dirty: result.tracked_dirty,
         tracked_baseline_content: result.tracked_baseline_content,
       }));
-      collab.sendFieldUpdate(`block-${protocolElementBlockId}`, {
-        tracked_dirty: result.tracked_dirty,
-        tracked_baseline_content: result.tracked_baseline_content,
-      });
     } catch (err: unknown) {
       if (err instanceof Error) showToast(err.message, "error");
     }
@@ -1668,7 +1820,6 @@ export function ProtocolEditor({
       });
       const next = [...(todosByBlockRef.current[protocolElementBlockId] ?? []), created].sort((left, right) => left.sort_index - right.sort_index);
       setTodosByBlock((current) => ({ ...current, [protocolElementBlockId]: next }));
-      collab.sendFieldUpdate(`block-${protocolElementBlockId}-todos`, next);
       setNewTodoTask((current) => ({ ...current, [protocolElementBlockId]: "" }));
       setNewTodoTags((current) => ({ ...current, [protocolElementBlockId]: "" }));
       setStatus(protocolElementBlockId, "saved");
@@ -1687,7 +1838,6 @@ export function ProtocolEditor({
       });
       const next = (todosByBlockRef.current[protocolElementBlockId] ?? []).map((todo) => (todo.id === todoId ? updated : todo));
       setTodosByBlock((current) => ({ ...current, [protocolElementBlockId]: next }));
-      collab.sendFieldUpdate(`block-${protocolElementBlockId}-todos`, next);
       setStatus(protocolElementBlockId, "saved");
     } catch (err: unknown) {
       setStatus(protocolElementBlockId, "error");
@@ -1706,7 +1856,6 @@ export function ProtocolEditor({
     }
     const next = (todosByBlockRef.current[protocolElementBlockId] ?? []).map((todo) => (todo.id === todoId ? { ...todo, ...result.todo } : todo));
     setTodosByBlock((current) => ({ ...current, [protocolElementBlockId]: next }));
-    collab.sendFieldUpdate(`block-${protocolElementBlockId}-todos`, next);
     setStatus(protocolElementBlockId, "saved");
   }
 
@@ -1722,7 +1871,6 @@ export function ProtocolEditor({
       await browserApiFetch(`/api/protocol-todos/${todoId}`, { method: "DELETE" });
       const next = (todosByBlockRef.current[protocolElementBlockId] ?? []).filter((todo) => todo.id !== todoId);
       setTodosByBlock((current) => ({ ...current, [protocolElementBlockId]: next }));
-      collab.sendFieldUpdate(`block-${protocolElementBlockId}-todos`, next);
       setStatus(protocolElementBlockId, "saved");
     } catch (err: unknown) {
       setStatus(protocolElementBlockId, "error");
@@ -1771,7 +1919,6 @@ export function ProtocolEditor({
       });
       const next = [...(imagesByBlock[protocolElementBlockId] ?? []), created].sort((left, right) => left.sort_index - right.sort_index);
       setImagesByBlock((current) => ({ ...current, [protocolElementBlockId]: next }));
-      collab.sendFieldUpdate(`block-${protocolElementBlockId}-images`, next);
       setSelectedFiles((current) => ({ ...current, [protocolElementBlockId]: null }));
       setStatus(protocolElementBlockId, "saved");
       const similarNotice = imageSimilarityNotice(created, tRoot);
@@ -1794,7 +1941,6 @@ export function ProtocolEditor({
       await browserApiFetch(`/api/protocol-images/${imageId}`, { method: "DELETE" });
       const next = (imagesByBlock[protocolElementBlockId] ?? []).filter((image) => image.id !== imageId);
       setImagesByBlock((current) => ({ ...current, [protocolElementBlockId]: next }));
-      collab.sendFieldUpdate(`block-${protocolElementBlockId}-images`, next);
       setStatus(protocolElementBlockId, "saved");
     } catch (err: unknown) {
       setStatus(protocolElementBlockId, "error");
@@ -1826,7 +1972,8 @@ export function ProtocolEditor({
         }),
       });
       setEvents((current) => [...current, created]);
-      collab.sendFieldUpdate("event-created", created);
+      // Nur die ID: die anderen laden den Termin selbst (mit ihren Rechten, F-13)
+      collab.sendFieldUpdate("event-created", { id: created.id });
       if (!draftOverride) {
         setNewEventDrafts((current) => ({
           ...current,
@@ -1878,7 +2025,7 @@ export function ProtocolEditor({
         } else {
           confirmedEvents.current.set(eventId, updated);
         }
-        collab.sendFieldUpdate("event-updated", updated);
+        collab.sendFieldUpdate("event-updated", { id: updated.id });
         setStatus(protocolElementBlockId, "saved");
         return true;
       } catch (err: unknown) {
@@ -1942,7 +2089,6 @@ export function ProtocolEditor({
       );
       updateBlockInState(blockId, (block) => ({ ...block, configuration_snapshot_json: updated.configuration_snapshot_json, config_version: updated.config_version }));
       void refreshElementTitles();
-      collab.sendFieldUpdate("element-titles", null);
     } catch (err: unknown) {
       if (err instanceof Error) showToast(err.message, "error");
     }
@@ -1956,7 +2102,6 @@ export function ProtocolEditor({
       );
       updateBlockInState(blockId, (block) => ({ ...block, configuration_snapshot_json: updated.configuration_snapshot_json, config_version: updated.config_version }));
       void refreshElementTitles();
-      collab.sendFieldUpdate("element-titles", null);
     } catch (err: unknown) {
       if (err instanceof Error) showToast(err.message, "error");
     }
@@ -2000,7 +2145,6 @@ export function ProtocolEditor({
       );
       updateBlockInState(blockId, (block) => ({ ...block, configuration_snapshot_json: updated.configuration_snapshot_json, config_version: updated.config_version }));
       void refreshElementTitles();
-      collab.sendFieldUpdate("element-titles", null);
     } catch {
       // best-effort, see comment above
     }
@@ -2016,7 +2160,6 @@ export function ProtocolEditor({
         method: "PATCH",
         body: JSON.stringify({ track_changes_enabled: enabled }),
       });
-      collab.sendFieldUpdate("track-changes-toggle", { enabled });
     } catch (err: unknown) {
       setTrackChangesEnabledState(!enabled);
       if (err instanceof Error) showToast(err.message, "error");
@@ -2436,7 +2579,6 @@ export function ProtocolEditor({
       }
       const updated = await browserApiFetch<ProtocolSummary>(`/api/protocols/${protocol.id}/revert-status`, { method: "POST" });
       setProtocolStatus(updated.status);
-      collab.sendStatusChanged(updated.status);
       showToast(tBuilder("statusChanged", { status: protocolStatusLabel(updated.status, tRoot) }), "success");
       router.refresh();
     } catch (err: unknown) {
@@ -2459,8 +2601,8 @@ export function ProtocolEditor({
     },
   });
   const presenceBar = useMemo(
-    () => <CollaborationPresenceBar users={collab.otherPresence} connected={collab.connected} />,
-    [collab.otherPresence, collab.connected]
+    () => <CollaborationPresenceBar users={collab.otherPresence} connected={collab.connected} status={collab.status} />,
+    [collab.otherPresence, collab.connected, collab.status]
   );
   const outlineToggle = useMemo(
     () => (

@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { fieldLocksSignature, useFieldLocksSignature, useProtocolCollaboration } from "./use-protocol-collaboration";
+import { classifyHolder, fieldLocksSignature, reconnectDelay, useFieldLocksSignature, useProtocolCollaboration } from "./use-protocol-collaboration";
 
 // Fake-WebSocket: close() feuert onclose wie im Browser asynchron.
 class FakeWebSocket {
@@ -16,7 +16,10 @@ class FakeWebSocket {
   constructor(public url: string) {
     FakeWebSocket.instances.push(this);
   }
-  send() {}
+  sent: Array<Record<string, unknown>> = [];
+  send(data: string) {
+    this.sent.push(JSON.parse(data));
+  }
   close() {
     this.closed = true;
     this.readyState = 3;
@@ -161,5 +164,159 @@ describe("Sperren ohne Neu-Rendern des ganzen Editors (Performance-Audit K1)", (
     expect(fieldLocksSignature(locks, new Set([BLOCK_A]))).toBe(`block-${BLOCK_A}=u:U`);
     expect(fieldLocksSignature(locks, new Set([BLOCK_B]))).toBe(`block-${BLOCK_B}-cell-1-2=v:V`);
     expect(fieldLocksSignature(locks, new Set(["0190a000-0000-7000-8000-0000000000ff"]))).toBe("");
+  });
+});
+
+describe("Collaboration 1.7: Revision, Verbindung, eigene Tabs", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    FakeWebSocket.instances = [];
+    vi.stubGlobal("WebSocket", FakeWebSocket);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  function last() {
+    return FakeWebSocket.instances[FakeWebSocket.instances.length - 1];
+  }
+  function open() {
+    const socket = last();
+    socket.readyState = FakeWebSocket.OPEN;
+    act(() => socket.onopen?.());
+    return socket;
+  }
+  function receive(message: Record<string, unknown>) {
+    const socket = last();
+    act(() => socket.onmessage?.({ data: JSON.stringify(message) }));
+  }
+  function snapshot(extra: Record<string, unknown> = {}) {
+    receive({ type: "snapshot", self: { user_id: "me", can_edit: true, connection_id: "c-here" }, presence: [], locks: {}, ...extra });
+  }
+
+  it("überspringt nur das Echo der eigenen Verbindung, nicht das des eigenen anderen Tabs (F-06)", () => {
+    const { result } = renderHook(() => useProtocolCollaboration("p1", { initialRevision: 5 }));
+    open();
+    snapshot({ revision: 5 });
+    const seen: string[] = [];
+    result.current.onFieldUpdate((event) => seen.push(event.field_key));
+
+    receive({ type: "field_update", field_key: "block-a", patch: {}, user_id: "me", origin_connection_id: "c-here", revision: 6 });
+    receive({ type: "field_update", field_key: "block-b", patch: {}, user_id: "me", origin_connection_id: "c-other-tab", revision: 7 });
+
+    expect(seen).toEqual(["block-b"]);
+  });
+
+  it("wendet ein veraltetes Ereignis desselben Felds nicht an", () => {
+    const { result } = renderHook(() => useProtocolCollaboration("p1", { initialRevision: 5 }));
+    open();
+    snapshot({ revision: 5 });
+    const seen: unknown[] = [];
+    result.current.onFieldUpdate((event) => seen.push(event.patch));
+
+    receive({ type: "field_update", field_key: "block-a", patch: "neu", user_id: "x", revision: 7 });
+    receive({ type: "field_update", field_key: "block-a", patch: "alt", user_id: "x", revision: 6 });
+
+    expect(seen).toEqual(["neu"]);
+  });
+
+  it("meldet Nachladen bei einer Lücke erst nach der Wartezeit, und gar nicht, wenn sie sich schliesst (F-03)", () => {
+    const { result } = renderHook(() => useProtocolCollaboration("p1", { initialRevision: 5 }));
+    open();
+    snapshot({ revision: 5 });
+    const resync = vi.fn();
+    result.current.onResync(resync);
+
+    receive({ type: "field_update", field_key: "block-a", patch: {}, user_id: "x", revision: 7 });
+    act(() => { vi.advanceTimersByTime(1000); });
+    receive({ type: "field_update", field_key: "block-b", patch: {}, user_id: "x", revision: 6 });
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(resync).not.toHaveBeenCalled();
+
+    receive({ type: "field_update", field_key: "block-c", patch: {}, user_id: "x", revision: 9 });
+    act(() => { vi.advanceTimersByTime(3000); });
+    expect(resync).toHaveBeenCalledWith("gap");
+  });
+
+  it("lädt nach, wenn der Snapshot nach dem Wiederverbinden weiter ist als der eigene Stand", () => {
+    const { result } = renderHook(() => useProtocolCollaboration("p1", { initialRevision: 5 }));
+    open();
+    snapshot({ revision: 5 });
+    const resync = vi.fn();
+    result.current.onResync(resync);
+
+    last().close();
+    act(() => { vi.advanceTimersByTime(20_000); });
+    expect(FakeWebSocket.instances.length).toBeGreaterThan(1);
+    open();
+    snapshot({ revision: 8 });
+
+    expect(resync).toHaveBeenCalledWith("snapshot");
+  });
+
+  it("vergisst fremde Sperren und Anwesenheit bei einer Trennung und zeigt den Zustand (F-14)", () => {
+    const { result } = renderHook(() => useProtocolCollaboration("p1"));
+    expect(result.current.status).toBe("connecting");
+    open();
+    snapshot({
+      presence: [{ user_id: "other", display_name: "Andrea" }],
+      locks: { "block-a": { user_id: "other", display_name: "Andrea", connection_id: "c-x" } },
+    });
+    expect(result.current.status).toBe("live");
+    expect(result.current.isLockedByOther("block-a")).not.toBeNull();
+
+    last().close();
+    act(() => { vi.advanceTimersByTime(1); });
+
+    expect(result.current.status).toBe("reconnecting");
+    expect(result.current.isLockedByOther("block-a")).toBeNull();
+    expect(result.current.presence).toEqual([]);
+  });
+
+  it("fordert die eigene Sperre nach dem Wiederverbinden neu an (F-03)", () => {
+    const { result } = renderHook(() => useProtocolCollaboration("p1"));
+    open();
+    snapshot();
+    act(() => result.current.lockField("block-a"));
+
+    last().close();
+    act(() => { vi.advanceTimersByTime(20_000); });
+    const socket = open();
+    snapshot();
+
+    expect(socket.sent).toContainEqual({ type: "lock_request", field_key: "block-a" });
+  });
+
+  it("kennzeichnet die eigene Sperre aus einem anderen Tab und übernimmt sie auf Wunsch (F-06)", () => {
+    const { result } = renderHook(() => useProtocolCollaboration("p1"));
+    const socket = open();
+    snapshot({ locks: { "block-a": { user_id: "me", display_name: "Ich", connection_id: "c-other-tab" } } });
+
+    expect(result.current.isLockedByOther("block-a")).toMatchObject({ own_other_connection: true });
+
+    act(() => result.current.takeoverField("block-a"));
+    expect(socket.sent).toContainEqual({ type: "lock_request", field_key: "block-a", takeover: true });
+    receive({ type: "lock_acquired", field_key: "block-a", user_id: "me", display_name: "Ich", connection_id: "c-here" });
+    expect(result.current.isLockedByOther("block-a")).toBeNull();
+  });
+
+  it("verkraftet lock_denied ohne Halter (F-07)", () => {
+    const { result } = renderHook(() => useProtocolCollaboration("p1"));
+    open();
+    snapshot();
+    act(() => result.current.lockField("block-a"));
+    expect(() => receive({ type: "lock_denied", field_key: "block-a", holder: null, reason: "limit" })).not.toThrow();
+    expect(result.current.isLockedByOther("block-a")).toBeNull();
+  });
+
+  it("classifyHolder: ohne connection_id (älterer Server) zählt die Person", () => {
+    expect(classifyHolder({ user_id: "me", display_name: "Ich" }, "me", "c-here")).toBeNull();
+    expect(classifyHolder({ user_id: "x", display_name: "X" }, "me", "c-here")).toEqual({ user_id: "x", display_name: "X" });
+  });
+
+  it("reconnectDelay streut um ±50 % (P1-1)", () => {
+    expect(reconnectDelay(1000, () => 0)).toBe(500);
+    expect(reconnectDelay(1000, () => 0.999)).toBe(1499);
   });
 });

@@ -151,8 +151,13 @@
   "chooseParticipantNamed": "Choisir un participant : {label}",
   "collaboration": {
     "editingLockedBy": "en cours de modification par {name}",
+    "editingLockedByOwnOther": "En cours de modification par vous dans un autre onglet ou appareil",
     "offline": "Hors ligne",
-    "offlineTitle": "La collaboration en direct est actuellement déconnectée – vos modifications sont néanmoins enregistrées automatiquement."
+    "offlineTitle": "La collaboration en direct est actuellement déconnectée – vos modifications sont néanmoins enregistrées automatiquement.",
+    "statusConnecting": "Connexion …",
+    "statusLive": "Connecté en direct",
+    "statusReconnecting": "Synchronisation interrompue – reconnexion en cours",
+    "takeoverHere": "Reprendre ici"
   },
   "collectFine": "Encaisser l'amende",
   "collectedCheckmark": "✓ Encaissé",
