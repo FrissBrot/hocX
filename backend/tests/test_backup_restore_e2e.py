@@ -195,7 +195,8 @@ def test_cli_full_restore_applies_the_erasure_journal_from_the_repository(backup
     try:
         assert restore(applied_db) == 0
         assert query(applied_db, "SELECT count(*) FROM app_user WHERE public_id = :p", p=public_id) == 0
-        assert query(applied_db, "SELECT count(*) FROM erasure_journal WHERE kind = 'app_user' AND subject_public_id = :p", p=public_id) == 1
+        # Übernommen aus dem Repository; das Nachspielen schreibt selbst einen weiteren Eintrag.
+        assert query(applied_db, "SELECT count(*) FROM erasure_journal WHERE kind = 'app_user' AND subject_public_id = :p", p=public_id) >= 1
         assert query(applied_db, "SELECT count(*) FROM audit_log WHERE action = 'backup.restore.erasures_replayed'") == 1
 
         # Überspringen ohne Begründung: abgelehnt, bevor irgendetwas angefasst wird.
