@@ -8,6 +8,31 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Plattform-Admin: Tabellen an das Admin-Panel-Design angeglichen** (Lückenliste:
+  `audit-reports/plans/2026-11-28-admin-panel-design-luecken.md`).
+  - **Jobs:** Kennzahlen (Jobs, OK, Überfällig, Fehlgeschlagen), Suche und Filter «Alle / Probleme /
+    Kategorie» (Code in der URL); alle Jobs stehen in einer Tabelle, Probleme zuoberst, mit Kategorie
+    als Zweitzeile und Knopf «Verlauf». Die Zeile ist per Tastatur über den Jobnamen erreichbar.
+  - **Domains:** Kennzahlen (Domains, Aktiv, Ausstehend, Nicht erreichbar), Filter nach Zweck und
+    Zustand (Codes in der URL), Domain als erste Spalte. Der Zweck «Prüfseite» wurde bisher als
+    «Abgabebox» angezeigt.
+  - **Benutzer suchen:** Filter nach Rolle und MFA (Codes in der URL, der Suchbegriff bleibt draussen),
+    E-Mail als Zweitzeile unter dem Namen, Mandant als Link, Login und MFA als Badge; MFA ist
+    standardmässig sichtbar.
+  - **Plattform-Admins:** E-Mail als Zweitzeile, Rolle und Status als Badge.
+  - **Mandanten:** Spalte «Benutzer» zeigt «12 / 15» und «Limit erreicht».
+  - **Mandant-Detail:** neue Karte «Abo auf einen Blick» in der Übersicht; Reiter «Benutzer» als
+    Standardtabelle mit Suche, Login-Status und E-Mail-Zweitzeile; Reiter «Aktivität» mit Filter
+    «Nur Fehlschläge».
+  - **Uploads & Scans, Zustellung, Fehler:** Kennzahlen über der Tabelle; Zustellung zusätzlich mit
+    Filter «Art».
+  - **Umsatz & Abrechnung › Kosten:** Spalte «Pro Monat».
+- **Admin-API:** `GET /api/admin/domains` kennt `purpose` und `state` und liefert `counts`;
+  `GET /api/admin/users` kennt `role` und `mfa`; `GET /api/admin/notifications/log` kennt `kind` und
+  liefert `counts`. Keine neuen Routen, Rechte unverändert.
+
 ## [1.6.1] - 2026-11-26
 
 ### Behoben

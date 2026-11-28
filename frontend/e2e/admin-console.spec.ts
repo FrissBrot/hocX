@@ -200,6 +200,66 @@ test.describe("Sicherheit & Anmeldungen (Verein)", () => {
   });
 });
 
+// Abgleich mit dem Admin-Panel-Design (1.7): Kennzahlen über den Tabellen, Filter als Codes in der URL.
+// Filterfeld über seine Beschriftung im Filterblock (die Spaltenwahl hat gleichnamige Checkboxen).
+function filterSelect(page: Page, label: string) {
+  return page.locator("label.field-stack").filter({ has: page.locator(".field-label", { hasText: new RegExp(`^${label}$`) }) }).locator("select");
+}
+
+test.describe("Admin-Konsole: Tabellen nach Design 1.7", () => {
+  test.use({ storageState: authFiles.platformAdmin });
+  test.setTimeout(240_000);
+
+  test("Jobs: Kennzahlen, eine Tabelle, Filter in der URL, Verlauf per Tastatur", async ({ page }) => {
+    await expectHealthyPage(page, "/admin/jobs");
+    await expect(page.getByRole("region", { name: "Kennzahlen der Jobs" })).toBeVisible();
+    await expect(page.locator("table.data-table")).toHaveCount(1);
+    await page.getByRole("tab", { name: /Probleme/ }).click();
+    await expect(page).toHaveURL(/\/admin\/jobs\?filter=problems$/);
+    await page.getByRole("tab", { name: /^Alle/ }).click();
+    await expect(page).toHaveURL(/\/admin\/jobs$/);
+    const firstJob = page.locator("table.data-table tbody tr").first().locator("button.table-row-link");
+    if (await firstJob.count()) {
+      await firstJob.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.keyboard.press("Escape");
+    }
+  });
+
+  test("Domains: Kennzahlen und Filter nach Zweck und Zustand", async ({ page }) => {
+    await expectHealthyPage(page, "/admin/domains");
+    await expect(page.getByRole("region", { name: "Kennzahlen der Domains" })).toBeVisible();
+    await filterSelect(page, "Status").selectOption("unreachable");
+    await expect(page).toHaveURL(/state=unreachable/);
+    await filterSelect(page, "Zweck").selectOption("app");
+    await expect(page).toHaveURL(/purpose=app/);
+    await expect(page.getByRole("columnheader").first()).toHaveText("Domain");
+  });
+
+  test("Benutzer: Filter nach Rolle und MFA, Suchbegriff bleibt aus der URL", async ({ page }) => {
+    await expectHealthyPage(page, "/admin/users");
+    await filterSelect(page, "MFA").selectOption("off");
+    await expect(page).toHaveURL(/mfa=off/);
+    await filterSelect(page, "Rolle").selectOption("admin");
+    await expect(page).toHaveURL(/role=admin/);
+    await page.getByPlaceholder("Teilnehmer durchsuchen").fill("e2e-suche");
+    await page.waitForTimeout(600);
+    expect(page.url()).not.toContain("e2e-suche");
+  });
+
+  test("Betrieb: Kennzahlen in Uploads und Zustellung, Plattform-Admins mit Status-Badges", async ({ page }) => {
+    await expectHealthyPage(page, "/admin/operations/delivery");
+    await expect(page.getByRole("region", { name: "Kennzahlen des Versands" })).toBeVisible();
+    await expect(filterSelect(page, "Art")).toBeVisible();
+    await expectHealthyPage(page, "/admin/upload-pipeline");
+    await expect(page.locator("main#main-content")).toBeVisible();
+    await expectHealthyPage(page, "/admin/admins");
+    await expect(page.getByRole("columnheader").nth(1)).toHaveText("Rolle");
+    await expect(page.locator("table.data-table tbody .badge").first()).toBeVisible();
+  });
+});
+
 // Smartphone (390 px): keine Admin-Seite wird breiter als der Viewport - breite Tabellen, Reiter und
 // Diagramme scrollen bzw. schrumpfen in sich.
 test.describe("Admin-Konsole: 390 px ohne horizontales Überlaufen", () => {
