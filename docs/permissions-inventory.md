@@ -541,7 +541,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/share-links` | sharing.public |
 | `POST /api/share-links` | sharing.public + files.read oder photos.read · je nach Fall: files.read, photos.read · Feature photo_sharing |
 | `DELETE /api/share-links/{share_link_id}` | sharing.public |
-| `PATCH /api/share-links/{share_link_id}/expiry` | sharing.public |
+| `PATCH /api/share-links/{share_link_id}/expiry` | sharing.public + files.read oder photos.read · je nach Fall: photos.read · Feature photo_sharing |
 | `GET /api/statistics/overview` | meetings.read |
 | `GET /api/storage/usage` | settings.manage |
 | `GET /api/stored-files/{file_id}/time-markers` | photos.read |

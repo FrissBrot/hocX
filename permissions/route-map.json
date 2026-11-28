@@ -3582,6 +3582,18 @@
       "handler": "share_links.update_share_link_expiry",
       "requires": [
         "sharing.public"
+      ],
+      "requires_any": [
+        [
+          "files.read",
+          "photos.read"
+        ]
+      ],
+      "requires_if": [
+        "photos.read"
+      ],
+      "features": [
+        "photo_sharing"
       ]
     },
     "GET /api/statistics/overview": {

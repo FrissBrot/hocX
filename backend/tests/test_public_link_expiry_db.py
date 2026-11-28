@@ -22,7 +22,7 @@ from app.schemas.files import ShareLinkCreate
 from app.schemas.submission import SubmissionLinkCreate, SubmissionLinkUpdate
 from app.services import submission_link_service
 from app.services.submission_link_service import SubmissionLinkService
-from tests.factories import make_current_user, make_tenant
+from tests.factories import make_app_user, make_current_user, make_tenant
 from tests.test_share_link_routes import _FakeRequest, _make_file
 from tests.test_submission_links import _probe_as_abgabebox
 
@@ -261,3 +261,165 @@ def test_share_link_expiry_needs_public_sharing(db):
         share_links_routes.update_share_link_expiry(created.id, ShareLinkExpiryUpdate(expires_at=None), db, make_current_user(tenant.id, role="reader"))
 
     assert exc_info.value.status_code == 403
+
+
+# ── Security-Review 1.7 (M1, N1): Verlängern/Entfristen/Reaktivieren = erneut veröffentlichen ──
+
+
+def _expiry(value):
+    from app.schemas.files import ShareLinkExpiryUpdate
+
+    return ShareLinkExpiryUpdate.model_validate({"expires_at": value})
+
+
+def _partner_album_link(db, *, expires_at):
+    """Verein B (Partner) hat einen öffentlichen Link auf ein Album von Verein A."""
+    from app.services import share_link_service
+    from tests.test_album_share_pending import _make_cycle_album, _share
+
+    owner, partner = make_tenant(db, name="Besitzer A"), make_tenant(db, name="Partner B")
+    album = _make_cycle_album(db, owner.id)
+    _share(db, owner, partner, album)
+    link = share_link_service.create_for_album(db, tenant_id=partner.id, name="Partner-Link", album=album, expires_at=expires_at, created_by=None)
+    return owner, partner, album, link
+
+
+@pytest.mark.parametrize("old, new", [
+    (datetime.now(UTC) - timedelta(days=1), None),                                # abgelaufen → entfristen
+    (datetime.now(UTC) - timedelta(days=1), datetime.now(UTC) + timedelta(days=30)),  # abgelaufen → reaktivieren
+    (datetime.now(UTC) + timedelta(days=5), datetime.now(UTC) + timedelta(days=60)),  # verlängern
+    (datetime.now(UTC) + timedelta(days=5), None),                                # entfristen
+])
+def test_partner_cannot_widen_a_link_after_the_owner_disabled_public_links(db, old, new):
+    from app.services import photo_album_share_service, share_link_service
+
+    _owner, partner, album, link = _partner_album_link(db, expires_at=old)
+    photo_album_share_service.update_share_settings(db, album=album, tenant_id=partner.id, partner_public_links=False)
+    user = make_current_user(partner.id, role="writer")
+
+    with pytest.raises(HTTPException) as exc_info:
+        share_links_routes.update_share_link_expiry(link.id, _expiry(new.isoformat() if new else None), db, user)
+
+    assert exc_info.value.status_code == 403
+    db.refresh(link)
+    assert link.expires_at == old
+    assert share_link_service.resolve_active(db, link.token) is None
+
+
+def test_partner_may_still_shorten_after_the_owner_disabled_public_links(db):
+    from app.services import photo_album_share_service
+
+    old = datetime.now(UTC) + timedelta(days=60)
+    _owner, partner, album, link = _partner_album_link(db, expires_at=old)
+    photo_album_share_service.update_share_settings(db, album=album, tenant_id=partner.id, partner_public_links=False)
+
+    updated = share_links_routes.update_share_link_expiry(
+        link.id, _expiry((datetime.now(UTC) + timedelta(days=5)).isoformat()), db, make_current_user(partner.id, role="writer"),
+    )
+
+    assert updated.expires_at < old
+
+
+def test_partner_can_widen_while_the_owner_allows_public_links(db):
+    _owner, partner, _album, link = _partner_album_link(db, expires_at=datetime.now(UTC) + timedelta(days=5))
+
+    updated = share_links_routes.update_share_link_expiry(link.id, _expiry(None), db, make_current_user(partner.id, role="writer"))
+
+    assert updated.expires_at is None
+
+
+def test_album_link_with_photos_outside_the_own_scope_cannot_be_reactivated_but_shortened(db, monkeypatch):
+    """Eigener Mandant, eingeschränkte Reichweite: das Album enthält Fotos, die das Konto selbst
+    nicht öffnen darf (gleiche Prüfung wie beim Erstellen, _album_holds_unreadable_photos)."""
+    from app.services import share_link_service
+    from tests.test_album_share_pending import _make_cycle_album
+
+    tenant = make_tenant(db)
+    album = _make_cycle_album(db, tenant.id)
+    old = datetime.now(UTC) - timedelta(days=1)
+    link = share_link_service.create_for_album(db, tenant_id=tenant.id, name="Album", album=album, expires_at=old, created_by=None)
+    user = make_current_user(tenant.id, role="writer")
+    seen: list = []
+    monkeypatch.setattr(share_links_routes, "_album_holds_unreadable_photos", lambda db_, user_, album_: seen.append(album_.id) or True)
+
+    for new in (None, (datetime.now(UTC) + timedelta(days=30)).isoformat()):
+        with pytest.raises(HTTPException) as exc_info:
+            share_links_routes.update_share_link_expiry(link.id, _expiry(new), db, user)
+        assert exc_info.value.status_code == 403
+    assert seen == [album.id, album.id]
+    db.refresh(link)
+    assert link.expires_at == old
+
+    # Verkürzen (hier: früher ablaufen lassen) bleibt möglich und fragt die Prüfung nicht
+    shorter = (datetime.now(UTC) - timedelta(days=2)).isoformat()
+    assert share_links_routes.update_share_link_expiry(link.id, _expiry(shorter), db, user).expires_at < old
+    assert len(seen) == 2
+
+
+def test_creator_without_read_access_cannot_unlimit_an_own_file_link_but_may_shorten(db, monkeypatch):
+    """N1: die Ersteller-Ausnahme gilt für Sehen, Widerrufen und Verkürzen, nicht fürs Entfristen."""
+    tenant = make_tenant(db)
+    account = make_app_user(db, email="sec17-creator@example.com", tenant_id=tenant.id, role_code="writer")
+    user = make_current_user(tenant.id, role="writer", user_id=account.id)
+    stored = _make_file(db, tenant.id)
+    old = datetime.now(UTC) - timedelta(days=1)
+    created = share_links_routes.create_share_link(ShareLinkCreate(name="Eigen", file_ids=[stored.public_id], expires_at=old), db, user)
+    link = db.get(ShareLink, created.id)
+    assert link.created_by == user.user_id
+
+    def _no_access(*_args, **_kwargs):
+        raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+
+    monkeypatch.setattr(share_links_routes.access_service, "ensure_can_read_stored_file", _no_access)
+
+    for new in (None, (datetime.now(UTC) + timedelta(days=30)).isoformat()):
+        with pytest.raises(HTTPException) as exc_info:
+            share_links_routes.update_share_link_expiry(created.id, _expiry(new), db, user)
+        assert exc_info.value.status_code == 403
+    db.refresh(link)
+    assert link.expires_at == old
+
+    shorter = (datetime.now(UTC) - timedelta(days=3)).isoformat()
+    assert share_links_routes.update_share_link_expiry(created.id, _expiry(shorter), db, user).expires_at < old
+    # Sehen und Widerrufen des eigenen Links bleiben wie bisher möglich
+    share_links_routes.revoke_share_link(created.id, db, user)
+    assert db.get(ShareLink, created.id).revoked_at is not None
+
+
+def test_non_creator_without_read_access_still_gets_the_same_404_as_unknown(db, monkeypatch):
+    tenant = make_tenant(db)
+    creator = make_current_user(
+        tenant.id, role="writer", user_id=make_app_user(db, email="sec17-a@example.com", tenant_id=tenant.id, role_code="writer").id,
+    )
+    other = make_current_user(
+        tenant.id, role="writer", user_id=make_app_user(db, email="sec17-b@example.com", tenant_id=tenant.id, role_code="writer").id,
+    )
+    created = share_links_routes.create_share_link(ShareLinkCreate(name="X", file_ids=[_make_file(db, tenant.id).public_id], unlimited=True), db, creator)
+
+    def _no_access(*_args, **_kwargs):
+        raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+
+    monkeypatch.setattr(share_links_routes.access_service, "ensure_can_read_stored_file", _no_access)
+
+    answers = []
+    for link_id in (created.id, uuid.uuid4()):
+        with pytest.raises(HTTPException) as exc_info:
+            share_links_routes.update_share_link_expiry(link_id, _expiry("2031-01-15"), db, other)
+        answers.append((exc_info.value.status_code, exc_info.value.detail))
+    assert answers[0] == answers[1] == (404, "Link nicht gefunden")
+
+
+def test_widening_needs_the_sharing_feature_like_creating(db):
+    tenant = make_tenant(db)
+    user = make_current_user(tenant.id, role="writer")
+    created = share_links_routes.create_share_link(
+        ShareLinkCreate(name="X", file_ids=[_make_file(db, tenant.id).public_id], expires_at=datetime.now(UTC) + timedelta(days=5)), db, user,
+    )
+    downgraded = make_current_user(tenant.id, role="writer", features=frozenset())
+
+    with pytest.raises(HTTPException) as exc_info:
+        share_links_routes.update_share_link_expiry(created.id, _expiry(None), db, downgraded)
+    assert exc_info.value.status_code in (402, 403)
+    # Verkürzen geht auch ohne das Feature (macht nichts neu öffentlich)
+    soon = (datetime.now(UTC) + timedelta(days=1)).isoformat()
+    assert share_links_routes.update_share_link_expiry(created.id, _expiry(soon), db, downgraded).expires_at is not None
