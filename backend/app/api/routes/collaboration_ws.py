@@ -341,13 +341,19 @@ _revalidate_cache: dict[tuple[str, uuid.UUID], tuple[float, CurrentUser | None, 
 _revalidate_cache_lock = threading.Lock()
 
 
-def _revalidate(token: str | None, protocol_public_id: uuid.UUID) -> tuple[CurrentUser | None, int | None]:
-    """(aktueller Nutzer oder None, interne Protokoll-ID oder None) - eine DB-Session."""
+def _revalidate(
+    token: str | None, protocol_public_id: uuid.UUID, *, not_before: float | None = None
+) -> tuple[CurrentUser | None, int | None]:
+    """(aktueller Nutzer oder None, interne Protokoll-ID oder None) - eine DB-Session.
+
+    ``not_before`` (time.monotonic): nur ein Cache-Eintrag, dessen Prüfung danach begonnen hat, gilt.
+    Für die Sofortprüfung nach einem Statuswechsel: ein Ergebnis von vor dem Wechsel darf nicht
+    wiederverwendet werden, mehrere Tabs desselben Kontos teilen sich aber weiterhin eine Prüfung."""
     key = (hashlib.sha256((token or "").encode()).hexdigest(), protocol_public_id)
     now = time.monotonic()
     with _revalidate_cache_lock:
         cached = _revalidate_cache.get(key)
-        if cached is not None and now - cached[0] < REVALIDATE_CACHE_SECONDS:
+        if cached is not None and now - cached[0] < REVALIDATE_CACHE_SECONDS and (not_before is None or cached[0] >= not_before):
             return cached[1], cached[2]
     db = SessionLocal()
     try:
@@ -360,6 +366,47 @@ def _revalidate(token: str | None, protocol_public_id: uuid.UUID) -> tuple[Curre
             _revalidate_cache.clear()
         _revalidate_cache[key] = (now, current, protocol_id)
     return current, protocol_id
+
+
+def _is_status_change(data: str) -> bool:
+    """Live-Ereignis «Status geändert»? Billige Vorprüfung, damit nicht jede Nachricht geparst wird.
+    Nur der Server veröffentlicht diesen Typ (Client-Nachrichten dieses Typs werden nicht
+    weitergereicht)."""
+    if "status_changed" not in data:
+        return False
+    try:
+        message = json.loads(data)
+    except ValueError:
+        return False
+    return isinstance(message, dict) and message.get("type") == "status_changed"
+
+
+async def _forward_event(
+    websocket: WebSocket, data: str, *, token: str | None, protocol_public_id: uuid.UUID, protocol_id: int, user_id: int
+) -> bool:
+    """Ein Ereignis des Protokoll-Kanals an diesen Socket weiterreichen. False: Socket geschlossen.
+
+    Security-Review 1.7 (N2): Ein Statuswechsel kann die Sichtbarkeit einschränken - ein
+    abgeschlossenes Protokoll wird zurückgestuft und ist für Leser ohne meetings.read_drafts wieder
+    ein Entwurf (REST: 404). Die periodische Prüfung (30 s + Cache) liess einen offenen Socket bis
+    dahin weiter Notizen, Texte, Pendenzen und Blockkonfiguration empfangen, die der Server seit
+    1.7 selbst verteilt. Darum hier sofort neu prüfen, ohne ein Ergebnis von vor dem Wechsel aus
+    dem Cache, und Unberechtigte schliessen, BEVOR dieses oder ein späteres Ereignis gesendet wird.
+    Die Weiterleitung je Socket ist sequentiell, und das Ereignis erreicht über Redis jeden
+    Worker - die Prüfung läuft also in jedem Prozess für seine eigenen Sockets."""
+    if _is_status_change(data):
+        arrived = time.monotonic()
+        current, current_protocol_id = await asyncio.to_thread(_revalidate, token, protocol_public_id, not_before=arrived)
+        code = 4401 if current is None or current.user_id != user_id else 4403 if current_protocol_id != protocol_id else None
+        if code is not None:
+            runtime_metrics.count("collab_ws_closed_after_status_change")
+            try:
+                await websocket.close(code=code)
+            except RuntimeError:
+                pass
+            return False
+    await asyncio.wait_for(websocket.send_text(data), SEND_TIMEOUT_SECONDS)
+    return True
 
 
 def _tenant_session(tenant_id: int | None) -> Session:
@@ -548,7 +595,10 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
                 data = await subscription.get()
                 if websocket.application_state != WebSocketState.CONNECTED:
                     break
-                await asyncio.wait_for(websocket.send_text(data), SEND_TIMEOUT_SECONDS)
+                if not await _forward_event(
+                    websocket, data, token=token, protocol_public_id=protocol_public_id, protocol_id=protocol_id, user_id=user.user_id
+                ):
+                    break
         except asyncio.CancelledError:
             pass
         except asyncio.TimeoutError:

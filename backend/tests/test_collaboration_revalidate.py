@@ -95,3 +95,103 @@ def test_open_socket_does_not_keep_an_idle_session_alive(world, db, monkeypatch)
     db.get(AuthSession, record.id).last_seen_at = datetime.now(UTC) - timedelta(minutes=settings.auth_session_idle_minutes + 1)
     db.flush()
     assert ws._revalidate(token, protocol.public_id) == (None, None)
+
+
+# ── Security-Review 1.7 (N2): Sofortprüfung beim Statuswechsel ──────────────────────────────
+
+
+class _Socket:
+    def __init__(self):
+        self.sent: list[str] = []
+        self.closed: list[int] = []
+
+    async def send_text(self, data: str) -> None:
+        self.sent.append(data)
+
+    async def close(self, code: int = 1000) -> None:
+        self.closed.append(code)
+
+
+def _forward(socket, data, token, protocol, account):
+    import asyncio
+
+    return asyncio.run(
+        ws._forward_event(socket, data, token=token, protocol_public_id=protocol.public_id, protocol_id=protocol.id, user_id=account.id)
+    )
+
+
+STATUS_CHANGED = '{"type": "status_changed", "status": "durchgeführt", "user_id": "x", "display_name": "Anna", "revision": 7}'
+NOTES_CHANGED = '{"type": "notes_changed", "session_notes": "vertraulich", "revision": 8}'
+
+
+@pytest.fixture
+def reader_world(db, monkeypatch):
+    """Leser ohne meetings.read_drafts an einem abgeschlossenen Protokoll (für ihn lesbar)."""
+    ws._revalidate_cache.clear()
+    shared = _Shared(db)
+    monkeypatch.setattr(ws, "SessionLocal", shared)
+    tenant = make_tenant(db)
+    protocol = make_protocol(db, tenant.id, make_template(db, tenant.id).id, status="abgeschlossen")
+    reader = make_app_user(db, email=f"ws-{uuid.uuid4().hex[:8]}@example.com", tenant_id=tenant.id, role_code="reader")
+    writer = make_app_user(db, email=f"ws-{uuid.uuid4().hex[:8]}@example.com", tenant_id=tenant.id, role_code="writer")
+    return shared, protocol, reader, writer
+
+
+def test_reverted_protocol_closes_reader_socket_before_any_further_content(reader_world, db):
+    shared, protocol, reader, _writer = reader_world
+    token = create_session_token(reader.id)
+    socket = _Socket()
+    # Offen und berechtigt: Ergebnis liegt im Cache (wie nach Handshake/periodischer Prüfung)
+    assert ws._revalidate(token, protocol.public_id)[1] == protocol.id
+    assert _forward(socket, NOTES_CHANGED, token, protocol, reader) is True
+
+    # Zurückgestuft: für den Leser wieder ein Entwurf (REST: 404). Der Cache sagt noch «berechtigt».
+    protocol.status = "durchgeführt"
+    db.flush()
+    assert ws._revalidate(token, protocol.public_id)[1] == protocol.id  # periodische Prüfung: bis ~40 s blind
+
+    assert _forward(socket, STATUS_CHANGED, token, protocol, reader) is False
+    assert socket.closed == [4403]
+    # Weder der Statuswechsel noch ein späterer Inhalt wurde gesendet
+    assert socket.sent == [NOTES_CHANGED]
+
+
+def test_status_change_keeps_sockets_that_may_still_read(reader_world, db):
+    shared, protocol, _reader, writer = reader_world
+    token = create_session_token(writer.id)
+    socket = _Socket()
+    ws._revalidate(token, protocol.public_id)
+    protocol.status = "durchgeführt"
+    db.flush()
+    assert _forward(socket, STATUS_CHANGED, token, protocol, writer) is True
+    assert socket.closed == [] and socket.sent == [STATUS_CHANGED]
+
+
+def test_only_status_changes_trigger_the_immediate_check(reader_world):
+    shared, protocol, reader, _writer = reader_world
+    token = create_session_token(reader.id)
+    socket = _Socket()
+    opened = shared.opened
+    # Inhalt, der das Wort nur enthält, und andere Ereignisse: keine Datenbank, direkt weiter
+    for data in (NOTES_CHANGED, '{"type": "notes_changed", "session_notes": "status_changed"}', "kein json status_changed"):
+        assert _forward(socket, data, token, protocol, reader) is True
+    assert shared.opened == opened
+    assert len(socket.sent) == 3
+
+
+def test_tabs_of_one_account_share_the_immediate_check(reader_world, db):
+    shared, protocol, reader, _writer = reader_world
+    token = create_session_token(reader.id)
+    ws._revalidate(token, protocol.public_id)
+    opened = shared.opened
+    first, second = _Socket(), _Socket()
+    assert _forward(first, STATUS_CHANGED, token, protocol, reader) is True
+    assert shared.opened == opened + 1  # frisch geprüft trotz gültigem Cache
+    # Ein Ergebnis von vor dem Ereignis gilt nicht; eines von danach schon (not_before)
+    import time
+
+    current, _ = ws._revalidate(token, protocol.public_id, not_before=time.monotonic() - 5)
+    assert current is not None and shared.opened == opened + 1
+    ws._revalidate(token, protocol.public_id, not_before=time.monotonic() + 5)
+    assert shared.opened == opened + 2
+    assert second.closed == []
