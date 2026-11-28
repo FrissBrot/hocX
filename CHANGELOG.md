@@ -137,6 +137,8 @@ Installationen aktualisieren können.
 
 ### Geändert
 
+- **Protokoll-Editor: breiterer Inhalt, Gliederung scrollt mit.** Die Lesespalte des Protokolls ist 1080 statt 860 Pixel breit, es ist also mehr Text auf einmal zu sehen, und breite Tabellen und Matrizen haben mehr Platz. Die Gliederung links scrollt jetzt mit: der aktive Punkt bleibt immer sichtbar.
+
 - **Backup-Zeitplan in Schweizer Lokalzeit.** Der Versatz zählt ab Mitternacht Schweizer Zeit statt
   UTC. Die Läufe finden das ganze Jahr zur gleichen Uhrzeit statt; Worker, «Nächstes Backup»,
   Einstellungen und das 7-Tage-Raster rechnen gleich. Bei der Zeitumstellung läuft ein Termin in der

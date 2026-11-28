@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { OutlineAddItem, ProtocolOutline } from "./protocol-outline";
+import { keepVisibleInScrollParent, OutlineAddItem, ProtocolOutline } from "./protocol-outline";
 
 const items = [
   { id: "a", title: "Begrüssung", summary: "12/15 anwesend" },
@@ -43,5 +43,50 @@ describe("OutlineAddItem", () => {
     fireEvent.keyDown(field, { key: "Enter" });
     expect(onAdd).toHaveBeenCalledWith("Neues Traktandum");
     await screen.findByDisplayValue("");
+  });
+});
+
+describe("Gliederung scrollt mit", () => {
+  function rect(top: number, height: number): DOMRect {
+    return { top, bottom: top + height, height, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
+  }
+
+  /** Spalte von 400 px Höhe (Bildschirm 100–500), Inhalt 2000 px, aktueller Scrollstand `scrollTop`. */
+  function pane(scrollTop: number, itemTop: number) {
+    const parent = document.createElement("div");
+    parent.style.overflowY = "auto";
+    Object.defineProperty(parent, "scrollHeight", { value: 2000 });
+    Object.defineProperty(parent, "clientHeight", { value: 400 });
+    parent.scrollTop = scrollTop;
+    parent.getBoundingClientRect = () => rect(100, 400);
+    const item = document.createElement("button");
+    item.getBoundingClientRect = () => rect(itemTop, 60);
+    parent.appendChild(item);
+    document.body.appendChild(parent);
+    return { parent, item };
+  }
+
+  it("lässt den Scrollstand stehen, wenn der aktive Punkt sichtbar ist", () => {
+    const { parent, item } = pane(300, 250);
+    keepVisibleInScrollParent(item);
+    expect(parent.scrollTop).toBe(300);
+  });
+
+  it("scrollt nach unten, bis ein Punkt unter dem Rand samt Abstand sichtbar ist", () => {
+    const { parent, item } = pane(300, 480); // Unterkante 540, sichtbar bis 500
+    keepVisibleInScrollParent(item);
+    expect(parent.scrollTop).toBe(300 + 540 - (500 - 48));
+  });
+
+  it("scrollt nach oben, wenn der Punkt über dem Rand liegt", () => {
+    const { parent, item } = pane(300, 60); // Oberkante 60, sichtbar ab 100
+    keepVisibleInScrollParent(item);
+    expect(parent.scrollTop).toBe(300 - (100 + 48 - 60));
+  });
+
+  it("tut nichts ohne scrollbaren Vorfahren", () => {
+    const item = document.createElement("button");
+    document.body.appendChild(item);
+    expect(() => keepVisibleInScrollParent(item)).not.toThrow();
   });
 });

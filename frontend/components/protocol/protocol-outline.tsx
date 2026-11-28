@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, type ReactNode, useState } from "react";
+import { memo, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ReorderButtons } from "@/components/ui/reorder-buttons";
@@ -41,6 +41,18 @@ export const ProtocolOutline = memo(function ProtocolOutline({ items, selectedId
   const tKeyboard = useTranslations("common.keyboard");
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
+
+  // Die Gliederung scrollt mit: der aktive Punkt bleibt immer sichtbar, auch wenn er sich durch
+  // Scrollen im Dokument ändert. Bewegt wird nur der eigene Scroll-Bereich der Gliederung (nicht die
+  // Seite) und nur so weit wie nötig, mit etwas Rand, damit der Nachbarpunkt noch zu sehen ist.
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || !selectedId) return;
+    const active = nav.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!active) return;
+    keepVisibleInScrollParent(active);
+  }, [selectedId]);
 
   function finishDrag() {
     setDraggedId(null);
@@ -61,7 +73,7 @@ export const ProtocolOutline = memo(function ProtocolOutline({ items, selectedId
   }
 
   return (
-    <nav className="protocol-outline" aria-label={t("label")} id={id}>
+    <nav ref={navRef} className="protocol-outline" aria-label={t("label")} id={id}>
       <div className="protocol-outline-head">
         <span className="protocol-outline-eyebrow">{t("title")}</span>
       </div>
@@ -142,6 +154,28 @@ export const ProtocolOutline = memo(function ProtocolOutline({ items, selectedId
     </nav>
   );
 });
+
+const OUTLINE_SCROLL_MARGIN = 48;
+
+/** Nächster scrollbarer Vorfahre (die Gliederungsspalte bzw. das aufgeklappte Panel auf schmalen Fenstern). */
+function scrollParent(element: HTMLElement): HTMLElement | null {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const overflowY = getComputedStyle(node).overflowY;
+    if ((overflowY === "auto" || overflowY === "scroll") && node.scrollHeight > node.clientHeight) return node;
+  }
+  return null;
+}
+
+/** Scrollt nur den eigenen Scroll-Bereich so weit, dass `element` samt Rand sichtbar ist. */
+export function keepVisibleInScrollParent(element: HTMLElement, margin = OUTLINE_SCROLL_MARGIN): void {
+  const parent = scrollParent(element);
+  if (!parent) return;
+  const box = element.getBoundingClientRect();
+  const frame = parent.getBoundingClientRect();
+  const room = Math.max(0, Math.min(margin, (frame.height - box.height) / 2));
+  if (box.top < frame.top + room) parent.scrollTop -= frame.top + room - box.top;
+  else if (box.bottom > frame.bottom - room) parent.scrollTop += box.bottom - (frame.bottom - room);
+}
 
 /**
  * «Traktandum hinzufügen» unter der Gliederung: Enter fügt hinzu (am Ende, vor den

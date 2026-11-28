@@ -49,7 +49,9 @@ button.protocol-save-state-error { min-height: 0; width: auto; padding: 2px var(
 .protocol-workspace { position: relative; display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 0; border-top: 1px solid var(--border); }
 .protocol-main { position: relative; min-width: 0; min-height: 0; }
 .protocol-doc { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
-.protocol-doc-inner { display: flex; flex-direction: column; gap: 56px; max-width: 860px; margin: 0 auto; padding: 36px clamp(24px, 4vw, 48px) 160px; }
+/* Lesebreite des Dokuments: 1080 px (vorher 860), damit mehr Text und breite Tabellen/Matrizen auf
+   einmal Platz haben; auf schmaleren Fenstern füllt der Inhalt die Spalte. */
+.protocol-doc-inner { display: flex; flex-direction: column; gap: 56px; max-width: 1080px; margin: 0 auto; padding: 36px clamp(24px, 4vw, 48px) 160px; }
 .protocol-doc-section { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 420px; }
 .protocol-doc-section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); padding-inline: var(--space-4); }
 .protocol-doc-section-number { color: var(--muted); font-size: var(--text-base); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -3544,7 +3546,7 @@ button.protocol-save-state-error { min-height: 0; width: auto; padding: 2px var(
 .protocol-loading-meta { max-width: 240px; }
 .protocol-loading-body { display: grid; flex: 1; grid-template-columns: 260px minmax(0, 1fr); gap: var(--space-6); }
 .protocol-loading-outline { display: grid; align-content: start; gap: var(--space-3); }
-.protocol-loading-doc { display: grid; align-content: start; gap: 56px; max-width: 860px; }
+.protocol-loading-doc { display: grid; align-content: start; gap: 56px; max-width: 1080px; }
 .protocol-loading-section { display: grid; gap: var(--space-3); }
 @media (max-width: 900px) {
   .protocol-loading-body { grid-template-columns: 1fr; }
