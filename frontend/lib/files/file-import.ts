@@ -67,11 +67,13 @@ export type ImportJob = {
   counts: Partial<Record<ImportItemStatus, number>>;
   codes: Record<string, number>;
   processed_bytes: number;
-  albums: { name: string; reused: boolean; candidates: number }[];
+  /** images: Bilder aus diesem Import im Album; null/fehlend bei Importen vor 1.7 (nicht gezählt). */
+  albums: { name: string; reused: boolean; candidates: number; images?: number | null }[];
   // API-Quellen
   connection?: CloudConnection | null;
   selection_count?: number;
-  listing?: { folders: number; queued_folders: number; errors: number } | null;
+  /** current_path: Ordner, der gerade gelesen wird (nur während «listing»). */
+  listing?: { folders: number; queued_folders: number; errors: number; current_path?: string | null } | null;
   not_before?: string | null;
 };
 

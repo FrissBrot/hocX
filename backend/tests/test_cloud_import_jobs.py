@@ -609,7 +609,7 @@ def test_existing_album_with_the_same_name_is_reused_oldest_first(db):
     assert in_albums == {old.id}
     assert db.scalar(select(func.count()).select_from(PhotoAlbum).where(PhotoAlbum.tenant_id == tenant.id)) == 2
     report = routes.get_import_job(job.id, db=db, user=owner)
-    assert [(a.name, a.reused, a.candidates) for a in report.albums] == [("Lager", True, 2)]
+    assert [(a.name, a.reused, a.candidates, a.images) for a in report.albums] == [("Lager", True, 2, 1)]
 
 
 def test_duplicates_get_tags_and_albums_added_never_removed(db):

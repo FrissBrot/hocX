@@ -383,7 +383,8 @@
       "failed": "Fehler"
     },
     "albumsTitle": "Alben",
-    "detailsTitle": "Einzelheiten"
+    "detailsTitle": "Einzelheiten",
+    "albumImages": "{count, plural, one {# Bild} other {# Bilder}}"
   },
   "itemStatus": {
     "listed": "Gelistet",
@@ -571,7 +572,12 @@
         "title": "Zugang wird gelöscht",
         "text": "Verschlüsselt gespeichert und nach dem Import entfernt."
       }
-    }
+    },
+    "filter": "In geöffneten Ordnern filtern",
+    "filterClear": "Filter leeren",
+    "filterResult": "{count, plural, =0 {Kein Treffer in den geöffneten Ordnern. Ordner aufklappen, um weiter zu suchen.} one {# Treffer in den geöffneten Ordnern} other {# Treffer in den geöffneten Ordnern}}",
+    "listingReading": "Liest gerade",
+    "otherSourceConfirm": "Andere Quelle wählen? {count, plural, one {Der gewählte Eintrag wird} other {Die # gewählten Einträge werden}} verworfen."
   },
   "googlePicker": {
     "title": "Dateien aus Google Drive auswählen",

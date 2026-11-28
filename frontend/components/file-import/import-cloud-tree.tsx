@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { SearchInput } from "@/components/ui/search-input";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorCode, type CloudNode } from "@/lib/files/file-import";
 import { formatFileSize } from "@/lib/utils/format";
@@ -12,6 +13,8 @@ import { ImportIcon } from "./import-source-mark";
 // Eigener Ordnerbaum (Entscheid E-4, kein Anbieter-Picker): live beim Anbieter gelesen, Ebene für
 // Ebene nachgeladen. Ein gewählter Ordner umfasst alles darunter - Kinder erscheinen dann als
 // mitgewählt (gesperrt). Bedienung: Tab über Aufklappknöpfe und Checkboxen, Leertaste/Enter.
+// Das Filterfeld durchsucht nur, was schon geladen ist (geöffnete Ordner) - es fragt den Anbieter
+// nicht ab. Treffer bleiben mit ihren übergeordneten Ordnern sichtbar, unter einem Treffer alles.
 
 type Branch = { nodes: CloudNode[]; cursor: string | null; loading: boolean; error: string | null };
 
@@ -27,6 +30,8 @@ export function ImportCloudTree({ jobId, selected, onToggle, onRequestTier }: Pr
   const t = useTranslations("fileImport");
   const [branches, setBranches] = useState<Record<string, Branch>>({});
   const [open, setOpen] = useState<Set<string>>(new Set());
+  const [filter, setFilter] = useState("");
+  const needle = filter.trim().toLowerCase();
 
   const load = useCallback(
     async (key: string, ref: string | null, cursor: string | null) => {
@@ -67,12 +72,21 @@ export function ImportCloudTree({ jobId, selected, onToggle, onRequestTier }: Pr
     });
   }
 
-  function renderBranch(key: string, inherited: boolean, depth: number, trail: string[]) {
+  const matches = (node: CloudNode) => nodeName(t, node).toLowerCase().includes(needle);
+  // sichtbar: selbst ein Treffer oder ein geöffneter Ordner mit einem Treffer darunter
+  const visible = (node: CloudNode): boolean =>
+    matches(node) || (open.has(node.ref) && (branches[node.ref]?.nodes ?? []).some(visible));
+  const countMatches = (key: string): number =>
+    (branches[key]?.nodes ?? []).reduce((sum, node) => sum + (matches(node) ? 1 : 0) + (open.has(node.ref) ? countMatches(node.ref) : 0), 0);
+
+  /** showAll: ein übergeordneter Ordner ist selbst ein Treffer - darunter wird nichts ausgeblendet. */
+  function renderBranch(key: string, inherited: boolean, depth: number, trail: string[], showAll: boolean) {
     const branch = branches[key];
     if (!branch) return null;
+    const nodes = showAll ? branch.nodes : branch.nodes.filter(visible);
     return (
       <ul className={depth === 0 ? "file-import-tree" : "file-import-tree-children"}>
-        {branch.nodes.map((node) => {
+        {nodes.map((node) => {
           const name = nodeName(t, node);
           return (
             <TreeRow
@@ -87,7 +101,7 @@ export function ImportCloudTree({ jobId, selected, onToggle, onRequestTier }: Pr
               onToggle={(checked) => onToggle(node, checked, trail)}
               onRequestTier={onRequestTier}
             >
-              {open.has(node.ref) ? renderBranch(node.ref, inherited || selected.has(node.ref), depth + 1, [...trail, name]) : null}
+              {open.has(node.ref) ? renderBranch(node.ref, inherited || selected.has(node.ref), depth + 1, [...trail, name], showAll || matches(node)) : null}
             </TreeRow>
           );
         })}
@@ -118,10 +132,35 @@ export function ImportCloudTree({ jobId, selected, onToggle, onRequestTier }: Pr
     );
   }
 
-  return <div className="file-import-tree-shell" aria-label={t("cloud.treeLabel")} role="group">{renderBranch("", false, 0, [])}</div>;
+  return (
+    <div className="file-import-tree-wrap">
+      <SearchInput
+        className="file-import-tree-filter"
+        value={filter}
+        onChange={setFilter}
+        placeholder={t("cloud.filter")}
+        clearLabel={t("cloud.filterClear")}
+        aria-describedby={needle ? "file-import-tree-filter-result" : undefined}
+        autoComplete="off"
+        spellCheck={false}
+        onKeyDown={(event) => {
+          // Escape leert zuerst das Feld (und schliesst nichts darüber)
+          if (event.key === "Escape" && filter) {
+            event.stopPropagation();
+            setFilter("");
+          }
+        }}
+      />
+      {/* immer im DOM: Screenreader melden die Trefferzahl nur aus einer bestehenden Live-Region */}
+      <p className={needle ? "field-help file-import-tree-filter-result" : "visually-hidden"} id="file-import-tree-filter-result" role="status">
+        {needle ? t("cloud.filterResult", { count: countMatches("") }) : ""}
+      </p>
+      <div className="file-import-tree-shell" aria-label={t("cloud.treeLabel")} role="group">{renderBranch("", false, 0, [], needle === "")}</div>
+    </div>
+  );
 }
 
-type TFunc = ((key: string) => string) & { has: (key: string) => boolean };
+type TFunc = ((key: string, values?: Record<string, string | number>) => string) & { has: (key: string) => boolean };
 
 /** Anzeigename eines Knotens (Wurzeln wie «Mein OneDrive» übersetzt). */
 export function nodeName(t: TFunc, node: CloudNode): string {

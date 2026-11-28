@@ -383,7 +383,8 @@
       "failed": "Errori"
     },
     "albumsTitle": "Album",
-    "detailsTitle": "Dettagli"
+    "detailsTitle": "Dettagli",
+    "albumImages": "{count, plural, one {# immagine} other {# immagini}}"
   },
   "itemStatus": {
     "listed": "Elencato",
@@ -571,7 +572,12 @@
         "title": "L'accesso viene eliminato",
         "text": "Salvato cifrato e rimosso dopo l'importazione."
       }
-    }
+    },
+    "filter": "Filtra nelle cartelle aperte",
+    "filterClear": "Cancella il filtro",
+    "filterResult": "{count, plural, =0 {Nessun risultato nelle cartelle aperte. Apri altre cartelle per cercare ancora.} one {# risultato nelle cartelle aperte} other {# risultati nelle cartelle aperte}}",
+    "listingReading": "Lettura in corso",
+    "otherSourceConfirm": "Scegliere un'altra origine? {count, plural, one {L'elemento selezionato verrà scartato} other {I # elementi selezionati verranno scartati}}."
   },
   "googlePicker": {
     "title": "Scegli file da Google Drive",

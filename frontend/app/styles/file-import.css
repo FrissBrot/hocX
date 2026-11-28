@@ -809,7 +809,7 @@
   padding: var(--space-4) var(--space-4) var(--space-3);
 }
 
-.file-import-pick-body > .file-import-tree-shell,
+.file-import-pick-body > .file-import-tree-wrap,
 .file-import-pick-body > .status-banner,
 .file-import-pick-body > .file-import-callout {
   justify-self: stretch;
@@ -818,6 +818,20 @@
 .file-import-pick-foot {
   padding: var(--space-3) var(--space-4);
   background: color-mix(in srgb, var(--neutral-bg) 50%, var(--panel-solid));
+}
+
+.file-import-tree-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.file-import-tree-filter {
+  max-width: 320px;
+}
+
+.file-import-tree-filter-result {
+  margin: 0;
 }
 
 .file-import-tree-shell {
@@ -941,6 +955,60 @@ label.file-import-tree-name {
 
 .file-import-photos-waiting p {
   margin: 0;
+}
+
+/* Auflisten: gerade gelesener Ordner */
+.file-import-reading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--neutral-bg);
+  color: var(--neutral-fg);
+  font-size: var(--text-sm);
+}
+
+.file-import-reading-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: file-import-pulse 1.2s ease-in-out infinite;
+}
+
+.file-import-reading-label {
+  flex: none;
+}
+
+/* Lange Pfade vorne kürzen: der gerade gelesene Ordner steht am Ende */
+.file-import-reading-path {
+  overflow: hidden;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes file-import-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .file-import-reading-dot {
+    animation: none;
+  }
 }
 
 /* --- Auflisten, Laufansicht: Kennzahlen ---------------------------------------------------------- */

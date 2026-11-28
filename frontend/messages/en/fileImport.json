@@ -383,7 +383,8 @@
       "failed": "Errors"
     },
     "albumsTitle": "Albums",
-    "detailsTitle": "Details"
+    "detailsTitle": "Details",
+    "albumImages": "{count, plural, one {# image} other {# images}}"
   },
   "itemStatus": {
     "listed": "Listed",
@@ -571,7 +572,12 @@
         "title": "Access is deleted",
         "text": "Stored encrypted and removed after the import."
       }
-    }
+    },
+    "filter": "Filter in opened folders",
+    "filterClear": "Clear filter",
+    "filterResult": "{count, plural, =0 {No match in the opened folders. Expand folders to search further.} one {# match in the opened folders} other {# matches in the opened folders}}",
+    "listingReading": "Currently reading",
+    "otherSourceConfirm": "Choose another source? {count, plural, one {The selected entry is} other {The # selected entries are}} discarded."
   },
   "googlePicker": {
     "title": "Select files from Google Drive",

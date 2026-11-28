@@ -21,6 +21,8 @@ zum Beispiel den Vereinsordner aus OneDrive, Google Drive oder Dropbox. Zu finde
   verbundene Konto, die Auswahl (im Ordnerbaum gewählte Einträge lassen sich hier wieder
   entfernen) und der **Umfang** im Verhältnis zur Grenze von 50 000 Dateien bzw. 100 GB. Bei
   Cloud-Quellen steht darunter, was hocX mit dem Konto macht.
+- **Andere Quelle** (beim Verbinden) führt zurück zur Quellenwahl. Sind schon Ordner oder Dateien
+  gewählt, fragt hocX vorher nach, weil die Auswahl dabei verworfen wird.
 - **Bisherige Importe** stehen bei der Quellenwahl und beim Bericht in derselben Spalte; ein Klick
   öffnet den Bericht eines früheren Imports.
 - **Grundeinstellungen** (Dateitypen, GPS-Daten, Ordnernamen als Tags, Alben per Regel) stehen im
@@ -46,11 +48,14 @@ zum Beispiel den Vereinsordner aus OneDrive, Google Drive oder Dropbox. Zu finde
    von Arbeit/Schule). hocX bittet zuerst nur um **Lesezugriff auf die eigenen Dateien**.
 3. Im Ordnerbaum die gewünschten Ordner oder Dateien ankreuzen (Pfeiltasten nicht nötig: Tab zu
    «aufklappen» bzw. zur Checkbox, Enter/Leertaste). Ein gewählter Ordner umfasst alle Unterordner.
+   Das Feld **In geöffneten Ordnern filtern** über dem Baum blendet alles aus, was nicht zum
+   Suchtext passt. Es durchsucht nur die schon aufgeklappten Ordner; Escape leert das Feld.
    - **Mein OneDrive**: die eigenen Dateien.
    - **Für mich freigegeben** und **SharePoint-Websites**: bei Geschäftskonten erst nach einer zweiten
      Zustimmung («Zugriff erlauben»); hocX fragt erst danach, wenn du es brauchst.
 4. **Dateien auflisten** - hocX geht die Ordner im Hintergrund durch (die Seite darf geschlossen
-   werden). Danach folgen Regeln, Vorschau und Start wie beim ZIP-Import.
+   werden) und zeigt unter **Liest gerade**, welcher Ordner an der Reihe ist. Danach folgen Regeln,
+   Vorschau und Start wie beim ZIP-Import.
 5. Während des Imports lädt hocX die Dateien selbst bei Microsoft herunter; der Browser muss nicht
    offen bleiben.
 
@@ -243,5 +248,5 @@ Duplikate, Fehler und offenen Dateien sowie den Ablauf je Datei. Bremst der Clou
 eine neue Anmeldung nötig, steht das dort mit dem nächsten Schritt.
 
 Der **Bericht** nennt das Ergebnis in Zahlen (importiert, Duplikate, übersprungen, Fehler), die
-angelegten bzw. ergänzten Alben und listet jede Datei mit Ergebnis und Grund. Er bleibt erhalten,
+angelegten bzw. ergänzten Alben mit der Zahl der dort eingeordneten Bilder und listet jede Datei mit Ergebnis und Grund. Er bleibt erhalten,
 solange mindestens eine importierte Datei existiert.

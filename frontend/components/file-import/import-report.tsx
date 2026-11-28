@@ -122,6 +122,8 @@ export function ImportReport({ job, onJob }: { job: ImportJob; onJob: (job: Impo
                   {album.reused
                     ? t(album.candidates > 1 ? "report.albumReusedOldest" : "report.albumReused", { name: album.name, count: album.candidates })
                     : t("report.albumCreated", { name: album.name })}
+                  {/* Importe vor 1.7 haben keine Zählung: dann ohne Zahl */}
+                  {album.images != null ? <span> · {t("report.albumImages", { count: album.images })}</span> : null}
                 </li>
               ))}
             </ul>

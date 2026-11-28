@@ -22,6 +22,18 @@ Installationen aktualisieren können.
   GPS-Daten, Ordnernamen als Tags und Alben per Regel werden nicht mehr bei der Quellenwahl
   festgelegt, sondern zusammen mit den Regeln; die Vorschau rechnet bei jeder Änderung neu. Die
   WebDAV-Vorlagen (kDrive, Nextcloud, andere Adresse) sind Auswahlkarten statt einer Auswahlliste.
+- **Dateien importieren: Filterfeld im Ordnerbaum.** «In geöffneten Ordnern filtern» blendet in den
+  schon geladenen Ordnern alles aus, was nicht zum Suchtext passt; Treffer bleiben mit ihren
+  übergeordneten Ordnern sichtbar. Der Cloud-Dienst wird dafür nicht abgefragt. Escape leert das Feld.
+- **Dateien importieren: «Liest gerade …» beim Auflisten.** Während hocX die gewählten Ordner beim
+  Cloud-Dienst durchgeht, zeigt der Assistent den Ordner, der gerade gelesen wird. Die Angabe steht
+  nur im Auftrag des eigenen Vereins und wird nicht protokolliert.
+- **Dateien importieren: Bilderzahl je Album im Bericht.** Der Bericht nennt zu jedem angelegten
+  oder ergänzten Album, wie viele Bilder der Import dort eingeordnet hat (bei Importen vor 1.7
+  fehlt die Zahl).
+- **Dateien importieren: «Andere Quelle» fragt nach, wenn schon etwas gewählt ist.** Ohne Auswahl
+  geht es direkt zurück zur Quellenwahl; sind bereits Ordner oder Dateien gewählt, erst nach einer
+  Rückfrage.
 
 ## [1.6.1] - 2026-11-26
 

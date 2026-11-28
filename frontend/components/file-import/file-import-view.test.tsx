@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const browserApiFetchMock = vi.fn();
+const confirmMock = vi.fn();
 
 vi.mock("@/lib/api/client", () => ({
   LONG_RUNNING_TIMEOUT_MS: 1000,
@@ -10,7 +11,7 @@ vi.mock("@/lib/api/client", () => ({
   browserApiUpload: vi.fn(),
 }));
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => vi.fn() }));
-vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn() }));
+vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => confirmMock }));
 
 import type { CloudProvider, ImportJob } from "@/lib/files/file-import";
 
@@ -39,6 +40,7 @@ function mockApi(jobs: ImportJob[], created?: ImportJob) {
 describe("FileImportView", () => {
   beforeEach(() => {
     browserApiFetchMock.mockReset();
+    confirmMock.mockReset();
     window.history.replaceState(null, "", "/files/import");
   });
 
@@ -78,13 +80,59 @@ describe("FileImportView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Andere Quelle" }));
     expect(await screen.findByRole("heading", { name: "Woher kommen die Dateien?" })).toBeTruthy();
     expect(browserApiFetchMock).toHaveBeenCalledWith("/api/cloud-import/jobs/j1/cancel", { method: "POST" });
+    // ohne Auswahl: keine Rückfrage
+    expect(confirmMock).not.toHaveBeenCalled();
     // Der verworfene Entwurf erscheint weder als Bericht noch im Verlauf
     expect(screen.queryByRole("heading", { name: "Import abgebrochen" })).toBeNull();
     expect(screen.getByText("Noch keine Importe.")).toBeTruthy();
   });
 
+  it("fragt bei «Andere Quelle» nach, wenn schon Ordner oder Dateien gewählt sind", async () => {
+    // Auflisten gescheitert: zurück im Entwurf, die gespeicherte Auswahl steht noch am Auftrag
+    const chosen: ImportJob = { ...base, selection_count: 2, error: "selection_unavailable" };
+    mockApi([chosen]);
+    render(<FileImportView initialJobs={[chosen]} providers={providers} />);
+    const other = await screen.findByRole("button", { name: "Andere Quelle" });
+
+    confirmMock.mockResolvedValueOnce(false);
+    fireEvent.click(other);
+    await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1));
+    expect(confirmMock.mock.calls[0][0]).toMatchObject({ message: "Andere Quelle wählen? Die 2 gewählten Einträge werden verworfen.", confirmLabel: "Andere Quelle" });
+    // abgelehnt: nichts verworfen, der Schritt bleibt
+    expect(browserApiFetchMock.mock.calls.some(([url]) => String(url).endsWith("/cancel"))).toBe(false);
+    expect(screen.getByRole("heading", { name: "Mit Microsoft OneDrive / SharePoint verbinden" })).toBeTruthy();
+
+    confirmMock.mockResolvedValueOnce(true);
+    fireEvent.click(other);
+    expect(await screen.findByRole("heading", { name: "Woher kommen die Dateien?" })).toBeTruthy();
+    expect(browserApiFetchMock).toHaveBeenCalledWith("/api/cloud-import/jobs/j1/cancel", { method: "POST" });
+  });
+
+  it("nennt beim Auflisten den Ordner, der gerade gelesen wird", async () => {
+    const connection = { provider: "microsoft", status: "active", account_label: "anna@verein.test", account_kind: null, tier: "basic", tiers: ["basic"] } as const;
+    const listing: ImportJob = { ...base, status: "listing", connection, selection_count: 1, total_items: 12, total_bytes: 4096, listing: { folders: 3, queued_folders: 2, errors: 0, current_path: "Fotos/Sommerlager 2025" } };
+    mockApi([listing]);
+    const view = render(<FileImportView initialJobs={[listing]} providers={providers} />);
+    expect(await screen.findByRole("heading", { name: "Dateien werden aufgelistet" })).toBeTruthy();
+    const path = screen.getByText("Fotos/Sommerlager 2025");
+    expect(path.closest("p")).toHaveTextContent("Liest gerade");
+    // wechselt alle paar Sekunden: nicht als Live-Meldung vorlesen
+    expect(path.closest("p")).toHaveAttribute("aria-live", "off");
+    view.unmount();
+
+    // ohne Angabe (älteres Backend, Google-Auswahl): Zeile fehlt
+    const silent: ImportJob = { ...listing, listing: { folders: 0, queued_folders: 0, errors: 0, current_path: null } };
+    mockApi([silent]);
+    render(<FileImportView initialJobs={[silent]} providers={providers} />);
+    expect(await screen.findByRole("heading", { name: "Dateien werden aufgelistet" })).toBeTruthy();
+    expect(screen.queryByText("Liest gerade")).toBeNull();
+  });
+
   it("öffnet einen früheren Import aus dem Verlauf als Bericht", async () => {
-    const done: ImportJob = { ...base, id: "alt", source: "zip", status: "done", total_items: 4, started_at: "2026-11-20T09:00:00Z", finished_at: "2026-11-20T09:05:00Z", counts: { imported: 3, skipped: 1 } };
+    const done: ImportJob = {
+      ...base, id: "alt", source: "zip", status: "done", total_items: 4, started_at: "2026-11-20T09:00:00Z", finished_at: "2026-11-20T09:05:00Z", counts: { imported: 3, skipped: 1 },
+      albums: [{ name: "Lager", reused: false, candidates: 0, images: 3 }, { name: "Hock", reused: true, candidates: 1, images: 1 }, { name: "Früher", reused: true, candidates: 1 }],
+    };
     mockApi([done]);
     render(<FileImportView initialJobs={[done]} providers={providers} />);
     fireEvent.click(screen.getByRole("button", { name: /ZIP-Archiv · 4 Dateien/ }));
@@ -92,6 +140,10 @@ describe("FileImportView", () => {
     const steps = within(screen.getByRole("navigation", { name: "Schritte des Imports" }));
     expect(steps.getByText("Bericht").closest("li")).toHaveAttribute("aria-current", "step");
     expect(screen.getByRole("button", { name: /ZIP-Archiv · 4 Dateien/ })).toHaveAttribute("aria-current", "true");
+    // Bilderzahl je Album; Importe vor 1.7 (ohne Zählung) ohne Zahl
+    const albums = screen.getByRole("heading", { name: "Alben" }).parentElement!;
+    const rows = within(albums).getAllByRole("listitem").map((row) => row.textContent);
+    expect(rows).toEqual(["Album «Lager»: neu angelegt. · 3 Bilder", "Album «Hock»: bestehendes Album ergänzt. · 1 Bild", "Album «Früher»: bestehendes Album ergänzt."]);
     // Kein Import aktiv: ein neuer lässt sich beginnen
     fireEvent.click(screen.getByRole("button", { name: "Neuer Import" }));
     expect(await screen.findByRole("heading", { name: "Woher kommen die Dateien?" })).toBeTruthy();

@@ -383,7 +383,8 @@
       "failed": "Erreurs"
     },
     "albumsTitle": "Albums",
-    "detailsTitle": "Détails"
+    "detailsTitle": "Détails",
+    "albumImages": "{count, plural, one {# image} other {# images}}"
   },
   "itemStatus": {
     "listed": "Listé",
@@ -571,7 +572,12 @@
         "title": "L'accès est supprimé",
         "text": "Stocké chiffré et retiré après l'import."
       }
-    }
+    },
+    "filter": "Filtrer dans les dossiers ouverts",
+    "filterClear": "Effacer le filtre",
+    "filterResult": "{count, plural, =0 {Aucun résultat dans les dossiers ouverts. Ouvre d'autres dossiers pour chercher plus loin.} one {# résultat dans les dossiers ouverts} other {# résultats dans les dossiers ouverts}}",
+    "listingReading": "Lecture en cours",
+    "otherSourceConfirm": "Choisir une autre source ? {count, plural, one {L'élément sélectionné sera abandonné} other {Les # éléments sélectionnés seront abandonnés}}."
   },
   "googlePicker": {
     "title": "Choisir des fichiers dans Google Drive",

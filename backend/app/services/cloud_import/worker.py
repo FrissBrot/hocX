@@ -35,7 +35,7 @@ from app.core.tenant_scope import bind_tenant_scope
 from app.models.entities import PhotoAlbum, StoredFile
 from app.models.import_entities import IMPORT_JOB_TERMINAL_STATUSES, ImportItem, ImportJob
 from app.services.audit_service import AuditService
-from app.services.cloud_import import jobs, paths
+from app.services.cloud_import import jobs, paths, report
 from app.services.file_service import FileService, _gallery_job_viewer
 from app.services.upload_lock import UploadLockBusy
 
@@ -561,6 +561,10 @@ def _assign_albums(
             continue
         photo_album_service.add_items(db, album, file_ids, manual=not existing)
         work.touched_albums.add(album.id)
+        # Für den Bericht: Bilder dieses Imports je (per Name angelegtem bzw. ergänztem) Album
+        kind, _sep, name = key.partition(":")
+        if kind == "name":
+            job.album_report = report.with_album_images(job.album_report, name, len(set(file_ids)))
 
 
 def _recompute_albums(db: Session, service: FileService, album_ids: set[uuid.UUID]) -> None:

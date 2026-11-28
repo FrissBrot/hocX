@@ -125,7 +125,7 @@ export function ImportCloudStep({ job, provider, returnError, selected, onSelect
     }
   }
 
-  /** Entwurf verwerfen. Ohne Verbindung und ohne Dateien («Andere Quelle») ohne Rückfrage. */
+  /** Entwurf verwerfen; quiet: die Rückfrage ist schon erfolgt bzw. nicht nötig (siehe otherSource). */
   async function cancel(options: { quiet?: boolean } = {}) {
     if (!options.quiet) {
       const ok = await confirm({ tone: "danger", message: t("cancel.draftConfirm"), confirmLabel: t("cancel.label") });
@@ -138,6 +138,16 @@ export function ImportCloudStep({ job, provider, returnError, selected, onSelect
     } catch (error) {
       showToast(errorText(error), "error");
     }
+  }
+
+  /** «Andere Quelle»: ohne Auswahl sofort zurück, mit gewählten Ordnern/Dateien erst nach Rückfrage. */
+  async function otherSource() {
+    const chosen = Math.max(selected.size, job.selection_count ?? 0);
+    if (chosen > 0) {
+      const ok = await confirm({ tone: "danger", message: t("cloud.otherSourceConfirm", { count: chosen }), confirmLabel: t("cloud.otherSource") });
+      if (!ok) return;
+    }
+    await cancel({ quiet: true });
   }
 
   function toggle(node: CloudNode, checked: boolean, trail: string[]) {
@@ -177,6 +187,14 @@ export function ImportCloudStep({ job, provider, returnError, selected, onSelect
             </li>
           ))}
         </ul>
+        {/* Nicht in der Live-Region vorlesen lassen: der Pfad wechselt alle paar Sekunden */}
+        {job.listing?.current_path && !throttledUntil ? (
+          <p className="file-import-reading" aria-live="off">
+            <span className="file-import-reading-dot" aria-hidden="true" />
+            <span className="file-import-reading-label">{t("cloud.listingReading")}</span>
+            <span className="file-import-reading-path" title={job.listing.current_path}>{job.listing.current_path}</span>
+          </p>
+        ) : null}
         {job.not_before ? (
           <div className="file-import-callout file-import-callout-warning">
             <ImportIcon name="clock" />
@@ -213,7 +231,7 @@ export function ImportCloudStep({ job, provider, returnError, selected, onSelect
                 onSelectedChange(new Map());
                 onJob(next);
               }}
-              onCancel={otherAccount ? () => setOtherAccount(false) : () => void cancel({ quiet: true })}
+              onCancel={otherAccount ? () => setOtherAccount(false) : () => void otherSource()}
               cancelLabel={otherAccount ? t("cloud.webdav.back") : t("cloud.otherSource")}
             />
           ) : (
@@ -228,7 +246,7 @@ export function ImportCloudStep({ job, provider, returnError, selected, onSelect
                 ))}
               </ul>
               <div className="file-import-connect-actions">
-                <button type="button" className="button-ghost" disabled={busy} onClick={() => void cancel({ quiet: true })}>{t("cloud.otherSource")}</button>
+                <button type="button" className="button-ghost" disabled={busy} onClick={() => void otherSource()}>{t("cloud.otherSource")}</button>
                 <button type="button" className="button-primary" disabled={busy || !provider} onClick={() => void login({ tier: provider?.default_tier })}>
                   {t("cloud.connect", { provider: providerName })}
                   <ImportIcon name="external" />
