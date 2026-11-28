@@ -87,6 +87,8 @@ class ImportJobCreate(BaseModel):
     folder_tags: bool = False
     # Album-Regeln wirken nur, wenn eingeschaltet (Standard aus, User-Entscheid 2026-11-22)
     albums_enabled: bool = False
+    # Google Drive: Google-Dokumente als Office-Datei (Standard) oder PDF (1.7, Plan §3.4); andere Quellen ignorieren es
+    google_export_format: Literal["office", "pdf"] = "office"
 
 
 class ManifestEntry(BaseModel):
@@ -232,6 +234,7 @@ class ImportJobRead(BaseModel):
     folder_tags: bool
     albums_enabled: bool
     takeout: bool
+    google_export_format: str = "office"
     rules: list[dict]
     total_items: int
     total_bytes: int
@@ -297,7 +300,8 @@ def _job_read(db: Session, job: ImportJob, user: CurrentUser, *, with_counts: bo
     creator = db.get(AppUser, job.requested_by) if job.requested_by else None
     read = ImportJobRead(
         id=job.id, source=job.source, status=job.status, type_filter=job.type_filter, include_gps=job.include_gps,
-        folder_tags=job.folder_tags, albums_enabled=job.albums_enabled, takeout=job.takeout, rules=list(job.rules or []),
+        folder_tags=job.folder_tags, albums_enabled=job.albums_enabled, takeout=job.takeout, google_export_format=job.google_export_format,
+        rules=list(job.rules or []),
         total_items=job.total_items,
         total_bytes=job.total_bytes, archives=len(job.archives or []), error=job.error,
         is_owner=job.requested_by == user.user_id,
@@ -350,6 +354,7 @@ def create_import_job(payload: ImportJobCreate, db: Session = Depends(get_db), u
         job = jobs.create_job(
             db, tenant_id=tenant_id, user_id=user.user_id, source=payload.source, type_filter=payload.type_filter,
             include_gps=payload.include_gps, folder_tags=payload.folder_tags, albums_enabled=payload.albums_enabled,
+            google_export_format=payload.google_export_format,
         )
     except ImportFailure as exc:
         raise _http(exc) from None

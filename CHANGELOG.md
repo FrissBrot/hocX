@@ -23,6 +23,9 @@ Installationen aktualisieren können.
   alle vertrauenswürdigen Geräte des betroffenen Kontos samt deren Sitzungen; bei Admin-Vorfällen
   sperrt es einen Passkey. «Admin-Sessions beenden» beendet alle Sitzungen des betroffenen
   Plattform-Admins. «Das war ich» schliesst einen eigenen Admin-Vorfall als Fehlalarm ab.
+- **Datei-Import aus Google Drive: Google-Dokumente als PDF.** Im ersten Schritt des Wizards lässt sich
+  bei Google Drive «PDF statt Office-Format» wählen. Docs, Tabellen und Präsentationen kommen dann als
+  PDF. Standard bleibt DOCX/XLSX/PPTX. Migration `0293_import_job_google_export_format`.
 
 ### Geändert
 

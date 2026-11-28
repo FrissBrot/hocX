@@ -101,7 +101,7 @@ def list_jobs(db: Session, tenant_id: int, limit: int = 20) -> list[ImportJob]:
 
 def create_job(
     db: Session, *, tenant_id: int, user_id: int, source: str, type_filter: str, include_gps: bool, folder_tags: bool,
-    albums_enabled: bool = False,
+    albums_enabled: bool = False, google_export_format: str = "office",
 ) -> ImportJob:
     active = db.scalar(
         select(ImportJob.id).where(ImportJob.tenant_id == tenant_id, ImportJob.status.in_(IMPORT_JOB_ACTIVE_STATUSES))
@@ -111,6 +111,7 @@ def create_job(
     job = ImportJob(
         tenant_id=tenant_id, requested_by=user_id, source=source, type_filter=type_filter,
         include_gps=include_gps, folder_tags=folder_tags, albums_enabled=albums_enabled, status="draft",
+        google_export_format=google_export_format if source == "google_drive" else "office",
     )
     db.add(job)
     try:

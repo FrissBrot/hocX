@@ -19,7 +19,7 @@ import type { ImportJob, ImportPreview } from "@/lib/files/file-import";
 import { ImportRulesStep } from "./import-rules-step";
 
 const job: ImportJob = {
-  id: "job-1", source: "zip", status: "ready", type_filter: "all", include_gps: true, folder_tags: false, albums_enabled: false, takeout: false,
+  id: "job-1", source: "zip", status: "ready", type_filter: "all", include_gps: true, folder_tags: false, albums_enabled: false, takeout: false, google_export_format: "office",
   rules: [], total_items: 3, total_bytes: 3000, archives: 1, error: null, is_owner: true, requested_by_name: "Anna",
   created_at: "2026-11-22T10:00:00Z", started_at: null, finished_at: null, last_progress_at: null, counts: {}, codes: {}, processed_bytes: 0, albums: [],
 };

@@ -14,6 +14,7 @@ import {
   pathedFromDataTransfer,
   pathedFromInput,
   type CloudProvider,
+  type GoogleExportFormat,
   type ImportJob,
   type ImportSource,
   type ImportTypeFilter,
@@ -45,6 +46,7 @@ export function ImportSourceStep({ providers, job, blocked, onJob, onFiles, onCa
   const [includeGps, setIncludeGps] = useState(true);
   const [folderTags, setFolderTags] = useState(false);
   const [albumsEnabled, setAlbumsEnabled] = useState(false);
+  const [googleExportFormat, setGoogleExportFormat] = useState<GoogleExportFormat>("office");
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -61,7 +63,10 @@ export function ImportSourceStep({ providers, job, blocked, onJob, onFiles, onCa
     try {
       const created = await browserApiFetch<ImportJob>("/api/cloud-import/jobs", {
         method: "POST",
-        body: JSON.stringify({ source, type_filter: typeFilter, include_gps: includeGps, folder_tags: folderTags, albums_enabled: albumsEnabled }),
+        body: JSON.stringify({
+          source, type_filter: typeFilter, include_gps: includeGps, folder_tags: folderTags, albums_enabled: albumsEnabled,
+          ...(source === "google_drive" ? { google_export_format: googleExportFormat } : {}),
+        }),
       });
       onJob(created);
     } catch (error) {
@@ -206,6 +211,16 @@ export function ImportSourceStep({ providers, job, blocked, onJob, onFiles, onCa
               <option value="documents">{t("options.types.documents")}</option>
             </Select>
           </label>
+          {source === "google_drive" ? (
+            <label className="field-stack">
+              <span className="field-label">{t("options.googleExportFormat")}</span>
+              <Select value={googleExportFormat} onChange={(event) => setGoogleExportFormat(event.target.value as GoogleExportFormat)}>
+                <option value="office">{t("options.googleExport.office")}</option>
+                <option value="pdf">{t("options.googleExport.pdf")}</option>
+              </Select>
+              <span className="field-help">{t("options.googleExportHint")}</span>
+            </label>
+          ) : null}
           <label className="checkbox-row">
             <input type="checkbox" checked={includeGps} onChange={(event) => setIncludeGps(event.target.checked)} />
             {t("options.includeGps")}

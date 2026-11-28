@@ -84,7 +84,9 @@ def context_for(db: Session, job: ImportJob) -> tuple[CloudProvider, ProviderCon
     if provider is None or connection is None or connection.status != "active":
         raise ReauthRequired()
     connections.touch(connection)
-    return provider, connections.context(db, connection, provider), connection
+    ctx = connections.context(db, connection, provider)
+    ctx.export_format = job.google_export_format if job.google_export_format in ("office", "pdf") else "office"
+    return provider, ctx, connection
 
 
 def needs_reauth(db: Session, job: ImportJob) -> None:
@@ -385,7 +387,8 @@ def download_step(db: Session, job: ImportJob) -> str:
     # zweiter Worker denselben Auftrag übernimmt (Security-Review F3)
     job.lease_until = jobs.now() + timedelta(seconds=DOWNLOAD_DEADLINE + 300)
     db.commit()
-    worker_ctx = ProviderContext(ctx.client, token=lambda: token, refresh=_no_inline_refresh, account_kind=ctx.account_kind, pace=ctx._pace)
+    worker_ctx = ProviderContext(ctx.client, token=lambda: token, refresh=_no_inline_refresh, account_kind=ctx.account_kind, pace=ctx._pace,
+                                 export_format=ctx.export_format)
     outcomes: list[tuple[_Planned, object]] = []
     if len(planned) == 1 or parallel == 1:
         for plan in planned:
