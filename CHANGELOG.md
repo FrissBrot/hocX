@@ -137,6 +137,9 @@ Installationen aktualisieren können.
 
 ### Geändert
 
+- **Datei-Import: Zähler bei gleichnamigen Dateien steht vor der Endung.** Zwei gleichnamige Dateien heissen neu «Protokoll (2).docx» statt «Protokoll.docx (2)»; das gilt für alle Cloud-Quellen.
+- **Backup «Verbindung prüfen» bei gesperrtem Speicher.** Hält ein anderer Vorgang die Sperre auf dem Backup-Speicher, meldet die Prüfung das innert Sekunden als «gesperrt», statt bis zu zehn Minuten zu warten. Lesen und Schreiben gelten dann als «nicht geprüft».
+
 - **Fotos werden nicht mehr nach dem Uploaddatum einem Termin zugeordnet.** Die automatische Zuordnung gilt nur noch für Fotos mit echtem Aufnahmedatum aus der Datei oder mit einem von Hand gesetzten (korrigierten) Datum. Fotos ohne Aufnahmedatum bleiben ohne Termin, bis jemand ein Datum setzt oder den Termin von Hand wählt. Sortierung und Anzeige ändern sich nicht (dort gilt weiterhin das Uploaddatum als letzte Möglichkeit).
 
 - **Protokoll-Editor: breiterer Inhalt, Gliederung scrollt mit.** Die Lesespalte des Protokolls ist 1080 statt 860 Pixel breit, es ist also mehr Text auf einmal zu sehen, und breite Tabellen und Matrizen haben mehr Platz. Die Gliederung links scrollt jetzt mit: der aktive Punkt bleibt immer sichtbar.
