@@ -118,8 +118,9 @@ def test_status_counts_cover_all_tenants_independent_of_filters(db):
 def test_features_report_number_of_tenants(db):
     service = AdminTenantService()
     before = {item.code: item.tenant_count for item in service.list_features(db)}
-    first = make_tenant(db, f"{MARK} feat a")
-    second = make_tenant(db, f"{MARK} feat b")
+    # Ohne Bestandsschutz-Features anlegen: make_tenant bucht sonst mehrere Module, die mitzählen würden.
+    first = make_tenant(db, f"{MARK} feat a", features=())
+    second = make_tenant(db, f"{MARK} feat b", features=())
     db.add(TenantFeature(tenant_id=first.id, feature_code="finance", access="full"))
     db.add(TenantFeature(tenant_id=second.id, feature_code="finance", access="read_only"))
     db.flush()
