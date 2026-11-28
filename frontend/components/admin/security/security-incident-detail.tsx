@@ -144,6 +144,7 @@ export function SecurityIncidentDetailView({
         <code className="admin-incident-id">{incidentLabel(incidentId)}</code>
         {detail ? <Badge variant={severityVariant(detail.severity)} dot>{tRoot(`severity.${detail.severity}`)}</Badge> : null}
         {detail ? <Badge variant="neutral">{detail.active ? t("active") : t("cleared")}</Badge> : null}
+        {detail?.privacy_breach ? <Badge variant="warning">{t("detail.privacyBreachBadge")}</Badge> : null}
       </span>
       <span className="admin-incident-head-actions">
         {variant === "drawer" ? (
@@ -265,6 +266,34 @@ export function SecurityIncidentDetailView({
                 </li>
               ))}
             </ol>
+          </section>
+
+          <section className="audit-detail-section" aria-labelledby={`${headingId}-privacy`}>
+            <h3 id={`${headingId}-privacy`} className="audit-detail-title">{t("detail.privacyBreachTitle")}</h3>
+            <label className="share-metadata-option">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={detail.privacy_breach}
+                disabled={busy}
+                onChange={(event) =>
+                  void mutate(
+                    "privacy-breach",
+                    { privacy_breach: event.target.checked },
+                    event.target.checked ? t("detail.privacyBreachMarked") : t("detail.privacyBreachUnmarked"),
+                  )
+                }
+              />
+              <span className="album-picker-switch-track" aria-hidden="true" />
+              <span className="share-metadata-text">
+                <span>{t("detail.privacyBreachLabel")}</span>
+                <span className="field-help">
+                  {detail.privacy_breach && detail.privacy_breach_marked_at
+                    ? t("detail.privacyBreachSince", { date: formatDateTime(detail.privacy_breach_marked_at, locale) })
+                    : t("detail.privacyBreachHelp")}
+                </span>
+              </span>
+            </label>
           </section>
 
           <section className="audit-detail-section" aria-labelledby={`${headingId}-notes`}>

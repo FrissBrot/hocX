@@ -291,5 +291,16 @@
     "submissions": "Abgaben",
     "submissionsAll": "{count, plural, =0 {Alle Abgabe-Aufträge (zurzeit keine)} other {Alle Abgabe-Aufträge (#)}}",
     "submissionsAssigned": "{count, plural, =0 {Nur zugewiesene Abgabe-Aufträge, zurzeit keiner} other {Nur zugewiesene Abgabe-Aufträge: #}}"
+  },
+  "readerHint": {
+    "both": "Die Rolle «{role}» sieht das Kassenbuch und alle Einreichungen der Abgabebox. Neue Organisationen starten ohne diese Rechte.",
+    "ledger": "Die Rolle «{role}» sieht das ganze Kassenbuch. Neue Organisationen starten ohne dieses Recht.",
+    "submissions": "Die Rolle «{role}» sieht alle Einreichungen der Abgabebox. Neue Organisationen starten ohne dieses Recht.",
+    "adjust": "Hier anpassen",
+    "form": {
+      "both": "Diese Rolle sieht das Kassenbuch und alle Einreichungen. Wenn das nicht gewollt ist: «Kassenbuch ansehen» und «Abgaben ansehen» abwählen oder die Reichweite auf «Nur zugewiesene» stellen.",
+      "ledger": "Diese Rolle sieht das ganze Kassenbuch. Wenn das nicht gewollt ist: «Kassenbuch ansehen» abwählen.",
+      "submissions": "Diese Rolle sieht alle Einreichungen. Wenn das nicht gewollt ist: «Abgaben ansehen» abwählen oder die Reichweite auf «Nur zugewiesene» stellen."
+    }
   }
 }

@@ -66,6 +66,8 @@ _CHECK_TITLES_DE = {
     "tenant_offboarding": "Offboarding",
     "admin_passkeys": "Admin-Passkeys",
     "admin_without_passkey": "Admin-Konten ohne Passkey",
+    "subprocessors": "Unterauftragsbearbeiter",
+    "subprocessor_notice": "Unterauftragsbearbeiter: Information der Vereine",
     "captcha_endpoint": "Captcha-Endpunkt",
     "security": "Sicherheitsereignisse",
     "auth_protection": "Anmeldeschutz",
@@ -100,6 +102,8 @@ _CHECK_PROBLEM_TITLES_DE = {
     "tenant_offboarding": "Mandanten nach Vertragsende noch nicht gelöscht",
     "admin_passkeys": "Admin-Passkey gesperrt (Zähler zurückgelaufen, möglicher Klon)",
     "admin_without_passkey": "Aktives Admin-Konto ohne Passkey",
+    "subprocessors": "Liste der Unterauftragsbearbeiter ist leer",
+    "subprocessor_notice": "Unterauftragsbearbeiter geändert, Vereine noch nicht informiert",
     "captcha_endpoint": "Captcha-Endpunkt nicht erreichbar",
     "security": "Auffällige Sicherheitsereignisse",
     "auth_protection": "Anmeldeschutz gestört oder Redis fast voll",
@@ -219,6 +223,16 @@ def _check_message(check) -> str:
             return (
                 f"{params.get('count')} Mandanten haben ihr Vertragsende vor über {params.get('days')} Tagen erreicht - "
                 "Daten löschen (Adminportal → Mandanten)."
+            )
+        case "subprocessor_notice":
+            return (
+                "Die Liste der Unterauftragsbearbeiter wurde seit der letzten Information geändert - im Adminportal "
+                "unter Rechtliches «Vereine informieren» auslösen (RUNBOOK Abschnitt 29.2)."
+            )
+        case "subprocessors":
+            return (
+                "Die öffentliche Seite «Unterauftragsbearbeiter» zeigt «wird ergänzt» - Liste im Adminportal "
+                "unter Rechtliches eintragen (RUNBOOK Abschnitt 29.2)."
             )
         case "admin_passkeys":
             return (

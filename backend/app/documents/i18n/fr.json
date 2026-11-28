@@ -160,6 +160,7 @@
   },
   "dataExport": {
     "col": {
+      "accepted_at": "Accepté le",
       "action": "Opération",
       "after": "Après",
       "albums": "Albums",
@@ -236,21 +237,20 @@
       "type": "Type",
       "undone_at": "Annulé le",
       "uploaded": "Téléversés",
-      "start": "Début",
-      "end": "Fin",
-      "photos": "Photos"
+      "version": "Version"
     },
     "file": {
       "personalPrefix": "Acces-donnees",
       "readme": "LISEZMOI",
       "workbook": "Rapport de données"
     },
-    "personalReadme": "Rapport d’accès aux données pour {name} ({tenant}), créé le {date}.\\n\\nRapport de données.xlsx contient une feuille par domaine : données de base, présences (seulement tes lignes), amendes, tâches, responsabilités, rendez-vous, listes, fichiers téléversés (liste), facteurs de connexion et abonnements calendrier (sans secrets), activité et mentions dans les procès-verbaux.\\ndaten.json contient les mêmes données lisibles par machine.\\n\\nLes mentions sont trouvées par recherche du nom et peuvent être incomplètes. Les procès-verbaux et la caisse sont conservés par l’organisation ; adresse tes questions à l’organisation.",
+    "personalReadme": "Rapport d’accès aux données pour {name} ({tenant}), créé le {date}.\\n\\nRapport de données.xlsx contient une feuille par domaine : données de base, présences (seulement tes lignes), amendes, tâches, responsabilités, rendez-vous, listes, fichiers téléversés (liste), facteurs de connexion et abonnements calendrier (sans secrets), activité, versions du contrat de sous-traitance que tu as acceptées et mentions dans les procès-verbaux.\\ndaten.json contient les mêmes données lisibles par machine.\\n\\nLes mentions sont trouvées par recherche du nom et peuvent être incomplètes. Les procès-verbaux et la caisse sont conservés par l’organisation ; adresse tes questions à l’organisation.",
     "section": {
       "activity": "Activité",
       "agenda_items": "Sujets",
       "attendance": "Présences",
       "capture_changes": "Corrections de date",
+      "dpa_acceptances": "Contrat de sous-traitance",
       "events": "Rendez-vous",
       "files": "Fichiers téléversés",
       "fines": "Amendes",
@@ -286,8 +286,7 @@
         "members": "Membres",
         "protocolHistory": "Historique des procès-verbaux",
         "todos": "Tâches",
-        "uploads": "Téléversements",
-        "timeMarkers": "Activités"
+        "uploads": "Téléversements"
       },
       "fineStatus": {
         "collected": "encaissée",
@@ -323,8 +322,7 @@
         "todoFines": "Amendes pour tâches",
         "todos": "Tâches",
         "uploadItems": "Entrées de téléversement",
-        "uploads": "Historique des téléversements",
-        "timeMarkers": "Activités"
+        "uploads": "Historique des téléversements"
       },
       "withFiles": "Les photos, dépôts et documents figurent comme fichiers originaux dans les dossiers Photos, Dépôts et Documents.",
       "withoutFiles": "Cet export ne contient ni photos, ni dépôts, ni documents (uniquement les tableaux et les PDF des procès-verbaux).",
@@ -474,13 +472,13 @@
       "fineUpcoming": "Amende en vue",
       "incident": "Sécurité",
       "invite": "Invitation",
+      "platform": "Communication de l'exploitant",
       "reminder": "Rappel",
       "security": "Sécurité",
       "submission": "Dépôt",
       "submissionWithdrawn": "Remise retirée",
       "test": "L'envoi fonctionne",
-      "todos": "Tâches",
-      "integration": "Sources externes"
+      "todos": "Tâches"
     },
     "login": {
       "action": "Vérifier la sécurité",
@@ -526,6 +524,14 @@
       "validityShort": "{minutes} minutes · utilisable une seule fois"
     },
     "noLoginHint": "Des questions sur ce message ? Adresse-toi à {tenant}.",
+    "platform": {
+      "subprocessorsBody": "L'exploitant de hocX vous informe d'une modification de la liste des sous-traitants ultérieurs. Il s'agit des prestataires qui participent au traitement des données de {tenant}.",
+      "subprocessorsButton": "Voir la liste",
+      "subprocessorsEffective": "La modification s'applique dès le {date}.",
+      "subprocessorsHint": "Vous recevez cette communication parce que vous gérez les paramètres de l'organisation. Veuillez consulter la liste ; en cas d'objection, adressez-vous à l'exploitant.",
+      "subprocessorsMessageLabel": "Message de l'exploitant :",
+      "subprocessorsSubject": "hocX : modification des sous-traitants ultérieurs"
+    },
     "security": {
       "emailChanged": "E-mail de connexion modifié ({at})",
       "emailChangedByAdmin": "E-mail de connexion modifié par l’administration de ton organisation ({at})",
@@ -585,9 +591,9 @@
       "security": "Modifications de ton compte",
       "submissionDone": "Dépôt reçu",
       "submissionWithdrawn": "Remise retirée",
+      "subprocessorsChanged": "Modification des sous-traitants ultérieurs",
       "test": "E-mail de test",
-      "todosNew": "Nouvelles tâches pour toi",
-      "integrationPaused": "Connexion eCamp suspendue"
+      "todosNew": "Nouvelles tâches pour toi"
     },
     "todo": {
       "due": "échéance {date}",
@@ -618,17 +624,6 @@
       "4": "vendredi",
       "5": "samedi",
       "6": "dimanche"
-    },
-    "integration": {
-      "pausedSubject": "{tenant} : connexion eCamp suspendue",
-      "pausedBody": "La connexion « {name} » de {tenant} ne se synchronise plus automatiquement.",
-      "openButton": "Ouvrir les sources externes",
-      "reason": {
-        "auth_failed": "eCamp a refusé la connexion, probablement parce que le mot de passe a changé. hocX a supprimé le mot de passe enregistré ; saisis-le à nouveau dans les paramètres pour continuer.",
-        "creator_no_permission": "Tu n'es plus autorisé·e à gérer les sources externes. hocX a supprimé le mot de passe enregistré.",
-        "secret_unreadable": "Le mot de passe enregistré n'a plus pu être lu. Saisis-le à nouveau dans les paramètres.",
-        "generic": "La synchronisation a échoué plusieurs fois de suite. Les paramètres indiquent la raison et permettent de la relancer."
-      }
     }
   },
   "empty": {

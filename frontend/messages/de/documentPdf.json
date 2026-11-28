@@ -481,7 +481,8 @@
       "import_items": "Datei-Importe",
       "place_changes": "Ortsänderungen",
       "upload_items": "Upload-Einträge",
-      "protocol_changes": "Protokoll-Änderungen"
+      "protocol_changes": "Protokoll-Änderungen",
+      "dpa_acceptances": "Auftragsbearbeitungsvertrag"
     },
     "col": {
       "first_name": "Vorname",
@@ -559,14 +560,16 @@
       "reason": "Grund",
       "source": "Quelle",
       "tags": "Tags",
-      "undone_at": "Rückgängig gemacht am"
+      "undone_at": "Rückgängig gemacht am",
+      "version": "Version",
+      "accepted_at": "Angenommen am"
     },
     "file": {
       "workbook": "Auskunft",
       "readme": "LIESMICH",
       "personalPrefix": "Datenauskunft"
     },
-    "personalReadme": "Datenauskunft für {name} ({tenant}), erstellt am {date}.\n\nAuskunft.xlsx enthält je Bereich ein Blatt: Stammdaten, Anwesenheit (nur eigene Zeilen), Bussen, Aufgaben, Verantwortlichkeiten, Termine, Listen, selbst hochgeladene Dateien (Liste), Anmeldefaktoren und Kalender-Abos (ohne Geheimnisse), Aktivität und Erwähnungen in Protokolltexten.\ndaten.json enthält dieselben Daten maschinenlesbar.\n\nErwähnungen werden per Namenssuche gefunden und können unvollständig sein. Protokolle und Kassendaten werden von der Organisation aufbewahrt; Fragen dazu richtest du an die Organisation.",
+    "personalReadme": "Datenauskunft für {name} ({tenant}), erstellt am {date}.\n\nAuskunft.xlsx enthält je Bereich ein Blatt: Stammdaten, Anwesenheit (nur eigene Zeilen), Bussen, Aufgaben, Verantwortlichkeiten, Termine, Listen, selbst hochgeladene Dateien (Liste), Anmeldefaktoren und Kalender-Abos (ohne Geheimnisse), Aktivität, von dir angenommene Fassungen des Auftragsbearbeitungsvertrags und Erwähnungen in Protokolltexten.\ndaten.json enthält dieselben Daten maschinenlesbar.\n\nErwähnungen werden per Namenssuche gefunden und können unvollständig sein. Protokolle und Kassendaten werden von der Organisation aufbewahrt; Fragen dazu richtest du an die Organisation.",
     "tenant": {
       "prefix": "Gesamtexport",
       "yes": "ja",
@@ -716,7 +719,8 @@
       "fineIssued": "Neue Busse",
       "submissionWithdrawn": "Abgabe zurückgezogen",
       "cloudImport": "Datei-Import",
-      "incident": "Sicherheit"
+      "incident": "Sicherheit",
+      "platform": "Mitteilung des Betreibers"
     },
     "title": {
       "todosNew": "Neue Aufgaben für dich",
@@ -735,7 +739,8 @@
       "cloudImportReauth": "Neu anmelden, damit der Import weiterläuft",
       "cloudImportDone": "Datei-Import abgeschlossen",
       "cloudImportFailed": "Datei-Import unterbrochen",
-      "incidentNotice": "Auffällige Anmeldeversuche bei {tenant}"
+      "incidentNotice": "Auffällige Anmeldeversuche bei {tenant}",
+      "subprocessorsChanged": "Änderung bei den Unterauftragsbearbeitern"
     },
     "weekday": {
       "0": "Montag",
@@ -860,6 +865,14 @@
       "failuresOther": "{count} fehlgeschlagene Versuche bei {tenant}",
       "accountsOne": "{count} betroffenes Konto",
       "accountsOther": "{count} betroffene Konten"
+    },
+    "platform": {
+      "subprocessorsSubject": "hocX: Änderung bei den Unterauftragsbearbeitern",
+      "subprocessorsBody": "Der Betreiber von hocX informiert über eine Änderung der Liste der Unterauftragsbearbeiter. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
+      "subprocessorsHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Bitte sieh dir die Liste an; bei Einwänden wende dich an den Betreiber.",
+      "subprocessorsButton": "Liste ansehen",
+      "subprocessorsEffective": "Die Änderung gilt ab {date}.",
+      "subprocessorsMessageLabel": "Mitteilung des Betreibers:"
     }
   },
   "eventField": {

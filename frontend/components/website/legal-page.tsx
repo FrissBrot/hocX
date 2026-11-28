@@ -19,8 +19,8 @@ export type LegalKind = "privacy" | "terms";
 
 // Stand der Texte (ISO). Bei jeder inhaltlichen Aenderung anpassen.
 export const LEGAL_UPDATED: Record<LegalKind, string> = {
-  privacy: "2026-11-26",
-  terms: "2026-11-26",
+  privacy: "2026-11-28",
+  terms: "2026-11-28",
 };
 
 // Kontakt des Betreibers (hocX project), auch fuer Datenschutzanfragen.
@@ -80,6 +80,54 @@ function renderBlock(key: string, value: string | Record<string, string>): React
   return <p key={key}>{renderInline(value)}</p>;
 }
 
+type HeaderProps = Readonly<{
+  current: LegalKind | "subprocessors";
+  base: string;
+  appUrl: string;
+  // Fertige Texte statt eigener getTranslations-Aufrufe: so bleibt die Kopfzeile synchron und
+  // die Seiten lassen sich als ein Stueck rendern (Tests rufen die Seite direkt auf).
+  labels: { nav: string; privacy: string; terms: string; subprocessors: string; login: string };
+}>;
+
+// Kopfzeile aller Rechtsseiten (Datenschutz, Nutzungsbedingungen, Unterauftragsbearbeiter).
+export function LegalHeader({ current, base, appUrl, labels }: HeaderProps) {
+  return (
+    <header className="ws-header">
+      <div className="ws-container ws-header-inner">
+        <a href={websiteHref(base, "home")} className="ws-brand">
+          <span className="ws-logo" aria-hidden="true">
+            h
+          </span>
+          <span className="ws-brand-name">hocX</span>
+        </a>
+        <nav className="ws-nav" aria-label={labels.nav}>
+          {(["privacy", "terms", "subprocessors"] as const).map((page) => (
+            <a key={page} href={websiteHref(base, page)} aria-current={current === page ? "page" : undefined}>
+              {labels[page]}
+            </a>
+          ))}
+        </nav>
+        <div className="ws-header-actions">
+          <WebsiteLanguageSwitcher />
+          <a href={`${appUrl}/login`} className="ws-link-quiet">
+            {labels.login}
+          </a>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+type Translator = (key: string) => string;
+
+/** Texte der Kopfzeile aus den Namespaces legal und website. */
+export function legalHeaderLabels(t: Translator, tw: Translator): HeaderProps["labels"] {
+  return {
+    nav: t("common.navLabel"), privacy: t("common.privacy"), terms: t("common.terms"), subprocessors: t("common.subprocessors"),
+    login: tw("nav.login"),
+  };
+}
+
 export async function LegalPage({ kind }: Readonly<{ kind: LegalKind }>) {
   const t = await getTranslations("legal");
   const tw = await getTranslations("website");
@@ -93,30 +141,7 @@ export async function LegalPage({ kind }: Readonly<{ kind: LegalKind }>) {
 
   return (
     <div className="ws-page">
-      <header className="ws-header">
-        <div className="ws-container ws-header-inner">
-          <a href={websiteHref(base, "home")} className="ws-brand">
-            <span className="ws-logo" aria-hidden="true">
-              h
-            </span>
-            <span className="ws-brand-name">hocX</span>
-          </a>
-          <nav className="ws-nav" aria-label={t("common.navLabel")}>
-            <a href={websiteHref(base, "privacy")} aria-current={kind === "privacy" ? "page" : undefined}>
-              {t("common.privacy")}
-            </a>
-            <a href={websiteHref(base, "terms")} aria-current={kind === "terms" ? "page" : undefined}>
-              {t("common.terms")}
-            </a>
-          </nav>
-          <div className="ws-header-actions">
-            <WebsiteLanguageSwitcher />
-            <a href={`${appUrl}/login`} className="ws-link-quiet">
-              {tw("nav.login")}
-            </a>
-          </div>
-        </div>
-      </header>
+      <LegalHeader current={kind} base={base} appUrl={appUrl} labels={legalHeaderLabels(t, tw)} />
 
       <main id="top" className="ws-container ws-legal">
         <div className="ws-legal-head">
@@ -155,10 +180,18 @@ export async function LegalPage({ kind }: Readonly<{ kind: LegalKind }>) {
                 {Object.entries(section)
                   .filter(([key]) => key !== "title")
                   .map(([key, value]) => renderBlock(key, value))}
+                {/* Die Liste pflegt der Betreiber zur Laufzeit (kein Text im Image): Verweis auf die eigene Seite */}
+                {kind === "privacy" && id === "recipients" ? (
+                  <p>
+                    <a href={websiteHref(base, "subprocessors")}>{t("common.subprocessorsLink")}</a>
+                  </p>
+                ) : null}
               </section>
             ))}
             <p className="ws-legal-see-also">
               {t("common.seeAlso")} <a href={websiteHref(base, other)}>{t(`common.${other}`)}</a>
+              {" · "}
+              <a href={websiteHref(base, "subprocessors")}>{t("common.subprocessors")}</a>
               {" · "}
               <a href="#top">{t("common.backToTop")}</a>
             </p>

@@ -557,7 +557,14 @@
       "closeSave": "Confirm with passkey",
       "blockTitle": "Block network {net}",
       "blockDescription": "Manual block (stage 5) of this incident's network, IPv4 /24 or IPv6 /48. Platform admins are never blocked. Shared networks (company, school, mobile) affect everyone without a known device.",
-      "rulesLabel": "Bundled rules"
+      "rulesLabel": "Bundled rules",
+      "privacyBreachTitle": "Data protection",
+      "privacyBreachBadge": "Data breach",
+      "privacyBreachLabel": "Mark as data breach",
+      "privacyBreachHelp": "The incident is then kept for at least 2 years instead of 365 days. The register of breaches is kept separately (operations manual).",
+      "privacyBreachSince": "Marked on {date}. Kept for at least 2 years from that time.",
+      "privacyBreachMarked": "Marked as data breach, recorded in the audit log.",
+      "privacyBreachUnmarked": "Mark removed, recorded in the audit log."
     },
     "timeline": {
       "title": "Timeline",

@@ -18,6 +18,7 @@ vi.mock("@/contexts/confirm-context", () => ({
 }));
 
 import { SubmissionLinkManager } from "./submission-link-manager";
+import { defaultLinkExpiryDate } from "@/lib/public-links/default-expiry";
 import { SubmissionLink } from "@/types/api";
 
 const link = (overrides: Partial<SubmissionLink> = {}): SubmissionLink => ({
@@ -28,6 +29,8 @@ const link = (overrides: Partial<SubmissionLink> = {}): SubmissionLink => ({
   url: "https://upload.example.com/tok-standard",
   assignment_count: 2,
   created_at: "2026-09-19T10:00:00Z",
+  expires_at: null,
+  expired: false,
   ...overrides,
 });
 
@@ -66,7 +69,67 @@ describe("SubmissionLinkManager", () => {
     await waitFor(() => expect(onLinksChange).toHaveBeenCalledWith([link(), created]));
     const [url, init] = browserApiFetchMock.mock.calls[0];
     expect(url).toBe("/api/submission-links");
-    expect(JSON.parse(init.body)).toEqual({ name: "Leiterteam", is_default: false });
+    // Standardfrist als Vorschlag mitgeschickt, nicht unbefristet (ABG-002)
+    expect(JSON.parse(init.body)).toEqual({ name: "Leiterteam", is_default: false, expires_at: defaultLinkExpiryDate(), unlimited: false });
+  });
+
+  it("creates an unlimited link only after the switch was turned on (keyboard reachable)", async () => {
+    browserApiFetchMock.mockResolvedValue(link({ id: "link-4", name: "Dauerlink", is_default: false }));
+
+    render(<SubmissionLinkManager links={[]} onLinksChange={() => {}} onLinkRemoved={() => {}} />);
+
+    const unlimited = screen.getByRole("switch", { name: /Unbefristet/ });
+    expect(unlimited).not.toBeChecked();
+    unlimited.focus();
+    expect(document.activeElement).toBe(unlimited);
+    fireEvent.click(unlimited);
+    fireEvent.change(screen.getByPlaceholderText(/Name, z\. B\./), { target: { value: "Dauerlink" } });
+    fireEvent.click(screen.getByRole("button", { name: "Link erstellen" }));
+
+    await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(browserApiFetchMock.mock.calls[0][1].body)).toEqual({ name: "Dauerlink", is_default: false, expires_at: null, unlimited: true });
+  });
+
+  it("marks expired, limited and unlimited links", () => {
+    render(
+      <SubmissionLinkManager
+        links={[
+          link({ id: "a", name: "Alt", is_default: false, expires_at: "2026-01-31T22:59:59Z", expired: true }),
+          link({ id: "b", name: "Lager", is_default: false, expires_at: "2030-06-30T21:59:59Z" }),
+          link({ id: "c", name: "Dauer", is_default: false }),
+        ]}
+        onLinksChange={() => {}}
+        onLinkRemoved={() => {}}
+      />
+    );
+
+    expect(screen.getByText("Abgelaufen")).toBeTruthy();
+    expect(screen.getByText("Gültig bis 30.06.2030")).toBeTruthy();
+    // Badge des unbefristeten Links + Schalter im Formular
+    expect(screen.getAllByText("Unbefristet").length).toBe(2);
+  });
+
+  it("saves a changed expiry and clears it with an empty date", async () => {
+    const limited = link({ id: "b", name: "Lager", is_default: false, expires_at: "2030-06-30T21:59:59Z" });
+    browserApiFetchMock.mockResolvedValue({ ...limited, expires_at: null });
+    const onLinksChange = vi.fn();
+
+    render(<SubmissionLinkManager links={[limited]} onLinksChange={onLinksChange} onLinkRemoved={() => {}} />);
+
+    const save = screen.getByRole("button", { name: "Frist speichern" });
+    expect(save).toBeDisabled();
+    const field = screen.getByLabelText("Gültig bis für Link «Lager»");
+    fireEvent.change(field, { target: { value: "" } });
+    fireEvent.blur(field);
+    await waitFor(() => expect(save).not.toBeDisabled());
+    fireEvent.click(save);
+
+    await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledTimes(1));
+    const [url, init] = browserApiFetchMock.mock.calls[0];
+    expect(url).toBe("/api/submission-links/b");
+    expect(init.method).toBe("PATCH");
+    expect(JSON.parse(init.body)).toEqual({ expires_at: null });
+    await waitFor(() => expect(onLinksChange).toHaveBeenCalled());
   });
 
   it("does not delete without confirmation", async () => {

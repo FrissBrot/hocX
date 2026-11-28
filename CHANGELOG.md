@@ -197,6 +197,74 @@ Installationen aktualisieren können.
 - Wird das erneute Anwenden der Löschungen bei einem Voll-Restore bewusst abgeschaltet, bleiben die
   Journal-Einträge erhalten (bisher gingen sie mit dem Datenbanktausch verloren).
 
+### Neu
+
+- **Auftragsbearbeitungsvertrag: Annahme im Vereinsprofil (Datenschutz-Audit LEG-003).** Der
+  Betreiber pflegt Versionen des Vertrags unter Konsole › Rechtliches (Entwurf, veröffentlichen;
+  owner mit Passkey). Vereine sehen den Vertrag unter Einstellungen › Datenschutz erst, wenn eine
+  Version **veröffentlicht** ist, können ihn ansehen, herunterladen und annehmen (Recht
+  «Einstellungen verwalten», frische Anmeldung, Audit); gespeichert werden Version, Zeitpunkt,
+  Konto (nur die ID), Rolle und die Prüfsumme des Texts. Eine neue Version erzeugt einen Hinweis,
+  nie eine Sperre. Die Konsole zeigt, welcher Verein welche Version angenommen hat. Der Vertragstext
+  liegt als **Entwurf** unter `docs/legal/avv-entwurf.md` und ist vor der Verwendung juristisch zu
+  prüfen. Die Datenauskunft je Person enthält die Annahmen, bei denen ihr Konto als annehmendes
+  Konto gespeichert ist (Blatt «Auftragsbearbeitungsvertrag»). Migration `0331_dpa_versions`
+  (`dpa_version`, `tenant_dpa_acceptance` mit RLS).
+- **Öffentliche Seite «Unterauftragsbearbeiter» (Datenschutz-Audit LEG-004).** Neue Seite der
+  Website (`/subprocessors`, verlinkt aus der Datenschutzerklärung) mit der Tabelle Anbieter, Zweck,
+  Staat, Datenkategorien. Die Einträge pflegt der Betreiber unter Konsole › Rechtliches (owner mit
+  Passkey); ein Anbieterwechsel braucht keinen neuen Build. Leere Liste: die Seite zeigt «wird
+  ergänzt», und der neue Systemcheck `subprocessors` warnt. Änderungen verschicken keine Mail: der
+  Betreiber informiert die Vereins-Admins ausdrücklich über «Vereine informieren» (Vorschau des
+  Empfängerkreises, optional Datum des Wechsels und kurzer Text, Passkey, Audit, höchstens dreimal
+  je Stunde). Solange die Liste seit der letzten Information geändert wurde, weist die Konsole
+  darauf hin und der Systemcheck `subprocessor_notice` warnt. Es sind keine Anbieter vorbelegt.
+  Migration `0332_subprocessors`.
+- **Release-Sperre für Platzhalter in den Rechtstexten (Datenschutz-Audit LEG-001).**
+  `scripts/check-legal-placeholders.py` findet `[[BITTE ERGÄNZEN: …]]` in
+  `frontend/messages/*/legal.json` und in den Texten der Abgabebox. Die CI warnt (Annotation je
+  Fundstelle), der Release-Workflow prüft den getesteten Commit und bricht ab. Scharf wird die
+  Sperre, sobald die Datei `i18n/legal-placeholders-allowed` entfernt ist; solange sie existiert,
+  warnt auch der Release nur (die Texte füllt der Betreiber noch).
+- **Rechtstexte: Betreiberangaben eingetragen.** Datenschutzerklärung und Nutzungsbedingungen nennen
+  in allen vier Sprachen den Hosting-Anbieter und Standort (Hetzner Online GmbH, Helsinki), den
+  Standort der Datensicherungen (Storage Box, Falkenstein), den E-Mail-Dienst (SMTP2GO), den
+  konfigurierten Captcha-Endpunkt (global), die Löschfrist nach Vertragsende (auf Verlangen sofort,
+  spätestens 30 Tage) und verweisen auf den Auftragsbearbeitungsvertrag (Einstellungen ›
+  Datenschutz) und die Seite «Unterauftragsbearbeiter». Sechs Platzhalter je Sprache bleiben offen
+  (u. a. EU-Vertreter, Sitz von SMTP2GO, Ort des Objektspeichers, Vertragsbedingungen,
+  Gerichtsstand); `i18n/legal-placeholders-allowed` bleibt deshalb gesetzt.
+
+- **Ablauf «Datenschutzverletzung» im RUNBOOK und längere Aufbewahrung der Belege (Datenschutz-Audit
+  LEG-005, LOG-001).** Neuer RUNBOOK-Abschnitt 28: Erkennen und Einstufen, Sofortmassnahmen,
+  Beweissicherung, Rollen (Betreiber meldet als Auftragsbearbeiter dem Verein, der Verein der
+  Behörde), Fristen getrennt nach DSG Art. 24 / DSV Art. 15 und DSGVO Art. 33/34, Entscheidbaum,
+  Vorlage für das Verzeichnis der Verletzungen und Mustertexte für die Meldung an Vereine und an
+  Betroffene. Vorfälle im Sicherheitsbereich lassen sich als «Datenschutzverletzung» kennzeichnen
+  (owner mit Passkey, Audit) und bleiben dann mindestens 730 statt 365 Tage erhalten (Migration
+  `0334_security_incident_privacy_breach`, `SECURITY_INCIDENT_PRIVACY_BREACH_RETENTION_DAYS`).
+
+### Geändert
+
+- **Neue öffentliche Links laufen standardmässig ab (Datenschutz-Audit PBD-003, ABG-002).**
+  Freigabelinks für Dateien und Alben und im Dialog angelegte Abgabe-Links bekommen als Vorschlag
+  ein Ablaufdatum in 90 Tagen; «Unbefristet» ist eine bewusste Wahl (Schalter im Dialog, API-Feld
+  `unlimited`). Ohne Angabe setzt der Server die Frist selbst. Abgabe-Links haben neu überhaupt ein
+  Ablaufdatum («Gültig bis», nachträglich änderbar); abgelaufene Links beantwortet die Abgabebox
+  wie unbekannte (durchgesetzt in der Datenbank, Migration `0333_submission_link_expiry`).
+  Bestehende Links bleiben unverändert, ebenso der Standard-Link neuer Vereine, Kalender-Abos und
+  Partner-Freigaben (Begründung je Link-Art: `backend/app/public_links/defaults.py`).
+  Unter Einstellungen › Zugangslinks tragen eigene Freigabe- und Abgabe-Links ohne Datum den
+  Hinweis «unbefristet»; «Ablaufdatum setzen» legt die Frist direkt in der Zeile fest (neue Route
+  `PATCH /api/share-links/{id}/expiry`, nur eigene Links, auditiert).
+- **Rolle «Leser» startet in neuen Vereinen ohne Kassenbuch und ohne fremde Einreichungen
+  (Datenschutz-Audit PBD-001).** Neu angelegte Vereine bekommen die Standardrolle «Leser» ohne
+  `finances.read` und ohne `submissions.read`; Zugriff auf Einreichungen bleibt über die Zuweisung
+  als Prüfer möglich. **Bestehende Vereine bleiben unverändert** (Migration
+  `0330_reader_role_defaults` schreibt nur `hocx_seed_tenant_roles` neu). In den Rollen-Einstellungen
+  bestehender Vereine erscheint bei der Leser-Rolle ein Hinweis mit «Hier anpassen», solange sie
+  diese Rechte noch hat; es gibt keinen Zwang. Die Rollenvorlage «Mitglied» folgt dem neuen Standard.
+
 ## [1.6.2] - 2026-11-27
 
 ### Behoben

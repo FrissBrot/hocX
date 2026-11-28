@@ -521,5 +521,17 @@
     "visibilityHelp": "Chi può vedere i file consegnati nell’app.",
     "visibilityFilterLabel": "Vale per",
     "footerFiles": "Ammessi: {types}, {files}, max. {size} MB ciascuno."
-  }
+  },
+  "linkExpiryLabel": "Valido fino al",
+  "linkExpiryFor": "Valido fino al per il link «{name}»",
+  "linkExpirySaveButton": "Salva termine",
+  "linkExpiryEditHelp": "Dopo questo giorno la casella di consegna non è più raggiungibile tramite questo link. Vuoto significa senza scadenza.",
+  "linkExpirySavedToast": "Termine salvato",
+  "linkExpirySaveFailed": "Impossibile salvare il termine",
+  "linkExpiredBadge": "Scaduto",
+  "linkValidUntilBadge": "Valido fino al {date}",
+  "linkUnlimitedBadge": "Senza scadenza",
+  "newLinkExpiryHelp": "Proposta: {days, number} giorni. Dopo, il link non è più raggiungibile; senza data vale lo stesso termine.",
+  "linkUnlimitedLabel": "Senza scadenza",
+  "linkUnlimitedHelp": "Il link resta valido finché non viene eliminato o la sua chiave rinnovata. Chiunque l'abbia ricevuto vede anche le consegne future."
 }

@@ -122,8 +122,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "GET /api/cloud-import/jobs": {
@@ -860,6 +859,25 @@
         "reader"
       ]
     },
+    "GET /api/dpa": {
+      "handler": "dpa.get_dpa_state",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/dpa/accept": {
+      "handler": "dpa.accept_dpa",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/dpa/{version_id}/document": {
+      "handler": "dpa.download_dpa_document",
+      "allowed": [
+        "admin"
+      ],
+      "serves_files": true
+    },
     "GET /api/element-definitions": {
       "handler": "templates.list_element_definitions",
       "allowed": [
@@ -1294,8 +1312,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "POST /api/finance/accounts": {
@@ -1324,8 +1341,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "GET /api/finance/accounts/{account_id}/summary": {
@@ -1333,8 +1349,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "GET /api/finance/accounts/{account_id}/transactions": {
@@ -1342,8 +1357,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "POST /api/finance/accounts/{account_id}/transactions": {
@@ -1951,8 +1965,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "GET /api/protocols": {
@@ -2339,6 +2352,13 @@
         "writer"
       ]
     },
+    "PATCH /api/share-links/{share_link_id}/expiry": {
+      "handler": "share_links.update_share_link_expiry",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/statistics/overview": {
       "handler": "statistics.get_statistics_overview",
       "allowed": [
@@ -2448,8 +2468,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "POST /api/submission-assignments": {
@@ -2471,8 +2490,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "DELETE /api/submission-assignments/{assignment_id}": {
@@ -2508,8 +2526,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ],
       "serves_files": true
     },
@@ -2518,8 +2535,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "POST /api/submission-assignments/{assignment_id}/elements/{element_ref}/close": {
@@ -2555,8 +2571,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "GET /api/submission-assignments/{assignment_id}/upload-log": {
@@ -2564,8 +2579,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "GET /api/submission-links": {
@@ -2622,8 +2636,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ],
       "serves_files": true
     },
@@ -2632,8 +2645,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "PATCH /api/submission-uploads/{upload_id}/files/{file_id}/tags": {
@@ -2648,8 +2660,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ],
       "serves_files": true
     },
@@ -3005,8 +3016,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "POST /api/todo-fines/rules": {
@@ -3063,8 +3073,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "POST /api/todo-fines/tariffs": {

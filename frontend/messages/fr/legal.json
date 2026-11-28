@@ -9,7 +9,9 @@
     "seeAlso": "Voir aussi :",
     "backToTop": "Haut de page",
     "privacy": "Déclaration de protection des données",
-    "terms": "Conditions d’utilisation"
+    "terms": "Conditions d’utilisation",
+    "subprocessors": "Sous-traitants ultérieurs",
+    "subprocessorsLink": "Liste actuelle des sous-traitants ultérieurs (prestataire, finalité, pays, catégories de données)"
   },
   "privacy": {
     "meta": {
@@ -33,7 +35,7 @@
           "platform": "Données nécessaires à l’exploitation de la plateforme elle-même (connexion et sécurité des comptes utilisateurs, comptes de l’administration de la plateforme, facturation des abonnements) et données collectées lors de la visite de ce site web : hocX project est ici lui-même responsable du traitement."
         },
         "p2": "Si, en tant que membre d’une association, vous souhaitez obtenir des renseignements sur vos données ou leur effacement, veuillez vous adresser d’abord à votre association. Si une telle demande nous parvient, nous la transmettons à l’association et l’aidons à y répondre.",
-        "p3": "Les modalités de la sous-traitance sont réglées par le contrat conclu avec l’association. [[BITTE ERGÄNZEN: Verweis auf den Auftragsbearbeitungsvertrag (AVV) und wo Vereine ihn erhalten]]"
+        "p3": "Les modalités de la sous-traitance sont réglées par le contrat conclu avec l’association. Les associations trouvent le contrat de sous-traitance dans hocX sous Paramètres › Protection des données dès qu’il est publié ; l’association l’y accepte. Les prestataires auxquels nous faisons appel figurent sur la page « Sous-traitants ultérieurs »."
       },
       "website": {
         "title": "Visite de ce site web",
@@ -58,7 +60,7 @@
         "p1": "La boîte de dépôt permet à des personnes sans compte de transmettre des fichiers et des photos à une association. L’association est responsable de ces fichiers ; cela est indiqué avant le téléversement, avec ses informations sur la protection des données si elle en a fourni.",
         "p2": "Nous n’exigeons à cet effet ni nom ni adresse e-mail. Sont enregistrés les fichiers avec leurs métadonnées, l’heure, l’attribution à la demande de dépôt et un journal de téléversement (nom du fichier, taille, résultat de l’analyse), qui est supprimé après 90 jours. L’adresse IP n’est utilisée que sous forme pseudonymisée (en tant que hachage) afin de limiter les abus.",
         "p3": "Les données de localisation (GPS) d’une photo ne sont reprises que si vous le choisissez expressément lors du téléversement ; sinon, hocX les supprime du fichier.",
-        "p4": "Pour se protéger contre le spam, la boîte de dépôt utilise Friendly Captcha de Friendly Captcha GmbH (Allemagne). Votre navigateur résout alors une tâche de calcul et envoie le résultat à Friendly Captcha pour vérification ; aucun cookie n’est déposé à cet effet. [[BITTE ERGÄNZEN: ob der globale oder der EU-Endpunkt von Friendly Captcha konfiguriert ist]]"
+        "p4": "Pour se protéger contre le spam, la boîte de dépôt utilise Friendly Captcha de Friendly Captcha GmbH (Allemagne). Votre navigateur résout alors une tâche de calcul et envoie le résultat à Friendly Captcha pour vérification ; aucun cookie n’est déposé à cet effet. Le point d’accès global de Friendly Captcha est actuellement configuré ; la requête n’est donc pas nécessairement traitée dans l’UE."
       },
       "photos": {
         "title": "Photos, localisations et analyse des photos",
@@ -69,7 +71,7 @@
         "title": "E-mails",
         "p1": "hocX envoie des e-mails relatifs au compte et à la sécurité (invitation, réinitialisation du mot de passe, avis concernant les connexions et les modifications du compte) ainsi que des notifications de l’association (par exemple tâches nouvelles ou arrivant à échéance, dépôts reçus, exportations terminées, import depuis le cloud). Les notifications peuvent être désactivées par catégorie dans le profil, sous « Notifications » ; les messages relatifs au compte et à la sécurité ne peuvent pas l’être.",
         "p2": "Les messages envoyés et les liens à usage unique sont supprimés après 90 jours ; ceux qui ne peuvent pas être distribués sont écartés après 7 jours. Un lien de réinitialisation du mot de passe est valable 60 minutes, une invitation 7 jours.",
-        "p3": "Pour l’envoi, nous utilisons un service de messagerie électronique : [[BITTE ERGÄNZEN: Anbieter des E-Mail-Versands (SMTP) und Standort]]."
+        "p3": "Pour l’envoi, nous utilisons un service de messagerie électronique : SMTP2GO [[BITTE ERGÄNZEN: Sitz von SMTP2GO und Standort der Server]]."
       },
       "security": {
         "title": "Protection de votre compte",
@@ -130,9 +132,9 @@
         "title": "Hébergement, lieu de stockage et destinataires",
         "p1": "Nous ne communiquons pas de données personnelles à des tiers, sauf aux prestataires suivants dans la mesure nécessaire à l’exploitation, ou si nous y sommes légalement tenus :",
         "list1": {
-          "hosting": "Exploitation des serveurs : [[BITTE ERGÄNZEN: Hosting-Anbieter und Standort des Rechenzentrums (Land)]]",
+          "hosting": "Exploitation des serveurs : Hetzner Online GmbH, centre de données d’Helsinki (Finlande)",
           "storage": "Les fichiers et photos sont stockés dans un stockage objet compatible S3. [[BITTE ERGÄNZEN: auf dem eigenen Server oder bei welchem Anbieter, mit Standort]]",
-          "backup": "Sauvegardes chiffrées : Hetzner Online GmbH (Storage Box). Les sauvegardes sont chiffrées sur notre serveur avant leur transfert (BorgBackup, AES-256) ; Hetzner n’a pas accès à leur contenu. [[BITTE ERGÄNZEN: Standort der Storage Box (Deutschland oder Finnland)]]",
+          "backup": "Sauvegardes chiffrées : Hetzner Online GmbH (Storage Box). Les sauvegardes sont chiffrées sur notre serveur avant leur transfert (BorgBackup, AES-256) ; Hetzner n’a pas accès à leur contenu. La Storage Box se trouve à Falkenstein (Allemagne).",
           "mail": "Envoi des e-mails : voir la section « E-mails ».",
           "captcha": "Protection contre le spam de la boîte de dépôt : Friendly Captcha GmbH, Allemagne.",
           "dns": "Résolution de noms (DNS) : Cloudflare, Inc. Aucun contenu de hocX ne transite par Cloudflare."
@@ -219,7 +221,7 @@
       },
       "data-protection": {
         "title": "Protection des données",
-        "p1": "La manière dont nous traitons les données personnelles est décrite dans la déclaration de protection des données. L’association est responsable du traitement des données de l’association ; hocX project les traite en qualité de sous-traitant selon ses instructions. [[BITTE ERGÄNZEN: Verweis auf den Auftragsbearbeitungsvertrag (AVV)]]"
+        "p1": "La manière dont nous traitons les données personnelles est décrite dans la déclaration de protection des données. L’association est responsable du traitement des données de l’association ; hocX project les traite en qualité de sous-traitant selon ses instructions. L’association accepte le contrat de sous-traitance dans hocX sous Paramètres › Protection des données dès qu’il est publié. Les sous-traitants ultérieurs figurent sur la page « Sous-traitants ultérieurs »."
       },
       "availability": {
         "title": "Disponibilité",
@@ -237,7 +239,7 @@
         "title": "Durée, résiliation et données après la fin du contrat",
         "p1": "L’abonnement court pour la période de facturation choisie. [[BITTE ERGÄNZEN: Verlängerung, Kündigungsfrist, Form der Kündigung und Rückerstattung bei Kündigung während der Laufzeit]]",
         "p2": "En cas de violations graves des présentes conditions, nous pouvons mettre fin au contrat de manière anticipée pour de justes motifs.",
-        "p3": "Avant la fin du contrat, l’association peut exporter toutes ses données. Ensuite, nous supprimons les données de l’association. [[BITTE ERGÄNZEN: Frist für die Löschung nach Vertragsende]] Elles restent contenues dans les sauvegardes jusqu’à l’expiration de celles-ci (au maximum environ 12 mois)."
+        "p3": "Avant la fin du contrat, l’association peut exporter toutes ses données. Ensuite, nous supprimons les données de l’association. Sur demande, nous supprimons immédiatement, sinon au plus tard 30 jours après la fin du contrat. Elles restent contenues dans les sauvegardes jusqu’à l’expiration de celles-ci (au maximum environ 12 mois)."
       },
       "liability": {
         "title": "Responsabilité",
@@ -256,5 +258,23 @@
         "p3": "Si une disposition devait être invalide, les autres dispositions demeurent valables."
       }
     }
+  },
+  "subprocessors": {
+    "meta": {
+      "title": "Sous-traitants ultérieurs – hocX",
+      "description": "Prestataires qui participent au traitement de données personnelles dans hocX : prestataire, finalité, pays et catégories de données."
+    },
+    "title": "Sous-traitants ultérieurs",
+    "lead": "Nous faisons appel à ces prestataires pour l'exploitation de hocX. Ils traitent des données personnelles des organisations pour notre compte et uniquement pour la finalité indiquée.",
+    "languageNote": "Les entrées de la liste sont tenues en allemand.",
+    "columns": {
+      "name": "Prestataire",
+      "purpose": "Finalité",
+      "country": "Pays",
+      "dataCategories": "Catégories de données"
+    },
+    "empty": "La liste est en cours de complément.",
+    "unavailable": "La liste n'est pas disponible pour le moment. Veuillez réessayer plus tard.",
+    "changeNote": "Nous informons par e-mail les administratrices et administrateurs des organisations des modifications de cette liste."
   }
 }

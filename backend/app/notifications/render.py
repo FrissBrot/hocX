@@ -833,10 +833,58 @@ def render_integration(
     )
 
 
+# ── Mitteilung des Betreibers: Liste der Unterauftragsbearbeiter geändert ────────
+
+
+def render_subprocessors_changed(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    body = text(lang, "email.platform.subprocessorsBody", tenant=tenant_name)
+    hint = text(lang, "email.platform.subprocessorsHint")
+    item = items[-1]  # jüngste Information des Betreibers
+    html_parts = [
+        _kicker(text(lang, "email.kicker.platform")),
+        _title(text(lang, "email.title.subprocessorsChanged")),
+        _greeting(greeting, body),
+    ]
+    plain = [greeting, "", body, ""]
+    # Datum des Wechsels (Ankündigung vorab) und kurzer Text des Betreibers - beide optional,
+    # der Text ist Eingabe aus dem Adminportal und wird escaped
+    try:
+        effective = date.fromisoformat(str(item.get("effective_date"))).strftime("%d.%m.%Y") if item.get("effective_date") else None
+    except ValueError:
+        effective = None
+    if effective:
+        line = text(lang, "email.platform.subprocessorsEffective", date=effective)
+        html_parts.append(_p(escape(line), weight=600))
+        plain += [line, ""]
+    note = str(item.get("message") or "").strip()
+    if note:
+        label = text(lang, "email.platform.subprocessorsMessageLabel")
+        html_parts.append(_p(f"{escape(label)}<br>{escape(note)}"))
+        plain += [f"{label} {note}", ""]
+    html_parts.append(_p(escape(hint), size=13, color=MUTED))
+    plain += [hint, ""]
+    # Öffentliche Seite (keine Anmeldung nötig); ohne konfigurierte Website-Domain ohne Link
+    url = item.get("url")
+    if url:
+        button = text(lang, "email.platform.subprocessorsButton")
+        html_parts.append(_button(button, url))
+        plain += [f"{button}: {url}", ""]
+    return _finish(
+        subject=text(lang, "email.platform.subprocessorsSubject"), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,
+    )
+
+
 FINE_RENDERERS = {
     "fine.upcoming": render_fine_upcoming, "fine.issued": render_fine_issued, "submission.withdrawn": render_submission_withdrawn,
     "cloud_import": render_cloud_import, "security.incident_notice": render_incident_notice,
     "integration": render_integration,
+    "platform.subprocessors": render_subprocessors_changed,
 }
 
 

@@ -427,7 +427,12 @@ async def security_incident_retention_loop() -> None:
     await run_advisory_locked_loop(
         name="security_incident_retention",
         interval_seconds=24 * 60 * 60,
-        task=lambda db: {"deleted": incidents.purge(db, retention_days=settings.security_incident_retention_days)},
+        task=lambda db: {
+            "deleted": incidents.purge(
+                db, retention_days=settings.security_incident_retention_days,
+                breach_retention_days=settings.security_incident_privacy_breach_retention_days,
+            )
+        },
     )
 
 

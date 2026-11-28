@@ -322,6 +322,10 @@ export type SubmissionLink = {
   url: string;
   assignment_count: number;
   created_at: string;
+  /** null = unbefristet */
+  expires_at: string | null;
+  /** Abgelaufen: die Abgabebox antwortet für diesen Link wie für einen unbekannten. */
+  expired: boolean;
 };
 
 /** Fortschritt einer Abgabe: jedes Element zählt höchstens einmal (Backend summarize_states). */

@@ -11,7 +11,7 @@ from sqlalchemy.pool import NullPool
 from starlette.requests import cookie_parser
 from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError
 
-from app.api.routes import activity, admin, admin_analytics, admin_cloud_import, agenda_items, admin_auth, admin_auth_security, admin_backups, admin_cashflow, admin_document_templates, admin_identity_verification, admin_maintenance, admin_overview, admin_console, admin_storage, maintenance_public, auth, auth_security, calendar_feeds, cloud_import, cloud_import_google, cloud_import_oauth, collaboration_ws, context_visibility, cycle_configs, document_studio, document_verification, documents, events, files, managed_documents, finance, finance_settings, fines, lists, participants, photo_places, privacy_settings, protocol_elements, protocols, public_catalog, public_links, public_share, public_submission_access, retention, roles, search, search_synonyms, share_links, statistics, storage, submission_assignments, system_status, table_snapshots, tag_config, event_field_config, external_sources, task_packages, templates, tenant_data_export, tenants, time_markers, todo_fines, todos, upload_jobs, users, word_import
+from app.api.routes import activity, admin, admin_analytics, admin_cloud_import, agenda_items, admin_auth, admin_auth_security, admin_backups, admin_cashflow, admin_document_templates, admin_identity_verification, admin_maintenance, admin_overview, admin_console, admin_storage, maintenance_public, auth, auth_security, calendar_feeds, cloud_import, cloud_import_google, cloud_import_oauth, collaboration_ws, context_visibility, cycle_configs, document_studio, document_verification, documents, events, files, managed_documents, finance, finance_settings, fines, lists, participants, photo_places, privacy_settings, protocol_elements, protocols, public_catalog, public_links, public_share, public_submission_access, retention, roles, search, search_synonyms, share_links, statistics, storage, submission_assignments, system_status, table_snapshots, tag_config, event_field_config, external_sources, task_packages, templates, tenant_data_export, tenants, time_markers, todo_fines, todos, upload_jobs, users, word_import, admin_dpa, admin_subprocessors, dpa
 from app.core import runtime_metrics
 from app.core.loops import BACKEND_LOOPS
 from app.core.db import SessionLocal, engine
@@ -501,6 +501,9 @@ app.include_router(documents.router, prefix="/api", tags=["documents"])
 app.include_router(document_studio.router, prefix="/api", tags=["document-studio"])
 app.include_router(document_verification.router, prefix="/api", tags=["documents"])
 app.include_router(privacy_settings.router, prefix="/api", tags=["privacy"])
+app.include_router(dpa.router, prefix="/api", tags=["privacy"])
+app.include_router(admin_dpa.router, prefix="/api/admin", tags=["admin"])
+app.include_router(admin_subprocessors.router, prefix="/api/admin", tags=["admin"])
 app.include_router(context_visibility.router, prefix="/api", tags=["context-visibility"])
 app.include_router(finance_settings.router, prefix="/api", tags=["finance"])
 app.include_router(activity.router, prefix="/api", tags=["privacy"])

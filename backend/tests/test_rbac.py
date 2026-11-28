@@ -105,7 +105,9 @@ def test_implications_are_closed_in_the_standard_roles():
 
 
 def test_new_tenants_get_the_standard_roles_with_their_permissions(db):
-    tenant = make_tenant(db, "RBAC Neu")
+    # legacy_reader=False: die Rollen genau so, wie der Trigger sie anlegt (seit 0330 ohne
+    # Kassenbuch/Einreichungen für Leser, siehe tests/test_reader_role_defaults.py)
+    tenant = make_tenant(db, "RBAC Neu", legacy_reader=False)
     roles = {role.system_key: role for role in db.scalars(select(TenantRole).where(TenantRole.tenant_id == tenant.id))}
     assert set(roles) == set(ROLES)
     assert all(role.name is None for role in roles.values())

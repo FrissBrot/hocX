@@ -2167,6 +2167,18 @@ input[type="color"]::-moz-color-swatch {
 }
 
 /* Rollen-Vorlagen (Phase 7): Karten als <button>, eigene Klasse ohne button-Präfix (DESIGN.md 7) */
+/* Hinweis zur Leser-Rolle über der Rollenliste: Text und Knopf nebeneinander, schmal untereinander */
+.roles-reader-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.roles-reader-hint .status-banner {
+  flex: 1 1 320px;
+  margin: 0;
+}
+
 .roles-template-list {
   display: grid;
   gap: var(--space-2);

@@ -9,7 +9,9 @@
     "seeAlso": "Vedi anche:",
     "backToTop": "Torna su",
     "privacy": "Informativa sulla protezione dei dati",
-    "terms": "Condizioni d’uso"
+    "terms": "Condizioni d’uso",
+    "subprocessors": "Sub-responsabili",
+    "subprocessorsLink": "Elenco attuale dei sub-responsabili (fornitore, finalità, Stato, categorie di dati)"
   },
   "privacy": {
     "meta": {
@@ -33,7 +35,7 @@
           "platform": "Dati per il funzionamento della piattaforma stessa (accesso e sicurezza degli account utente, account dell’amministrazione della piattaforma, fatturazione degli abbonamenti) e dati raccolti durante la visita di questo sito web: in questo caso il titolare del trattamento è hocX project stesso."
         },
         "p2": "Se, in qualità di socio di un’associazione, desidera ottenere informazioni sui Suoi dati o chiederne la cancellazione, si rivolga anzitutto alla Sua associazione. Se una tale richiesta giunge a noi, la inoltriamo all’associazione e la sosteniamo nel fornire la risposta.",
-        "p3": "I dettagli del trattamento su incarico sono disciplinati dal contratto con l’associazione. [[BITTE ERGÄNZEN: Verweis auf den Auftragsbearbeitungsvertrag (AVV) und wo Vereine ihn erhalten]]"
+        "p3": "I dettagli del trattamento su incarico sono disciplinati dal contratto con l’associazione. Le associazioni trovano il contratto sul trattamento dei dati in hocX sotto Impostazioni › Protezione dei dati non appena è pubblicato; l’associazione lo accetta lì. I fornitori di cui ci avvaliamo figurano nella pagina «Sub-responsabili»."
       },
       "website": {
         "title": "Visita di questo sito web",
@@ -58,7 +60,7 @@
         "p1": "Tramite la casella di consegna, persone senza account possono trasmettere file e foto a un’associazione. Il titolare del trattamento di questi file è l’associazione; ciò viene indicato prima del caricamento, insieme alle sue informazioni sulla protezione dei dati, se ne ha depositate.",
         "p2": "A tal fine non richiediamo né nome né indirizzo e-mail. Vengono salvati i file con i relativi metadati, l’ora, l’assegnazione all’incarico e un registro dei caricamenti (nome del file, dimensione, esito del controllo), che viene cancellato dopo 90 giorni. L’indirizzo IP viene utilizzato solo in forma pseudonimizzata (come hash) per limitare gli abusi.",
         "p3": "I dati di posizione (GPS) di una foto vengono acquisiti solo se Lei lo sceglie espressamente durante il caricamento; altrimenti hocX li rimuove dal file.",
-        "p4": "Per proteggersi dallo spam, la casella di consegna utilizza Friendly Captcha di Friendly Captcha GmbH (Germania). Il Suo browser risolve un calcolo e invia il risultato a Friendly Captcha per la verifica; a tal fine non vengono impostati cookie. [[BITTE ERGÄNZEN: ob der globale oder der EU-Endpunkt von Friendly Captcha konfiguriert ist]]"
+        "p4": "Per proteggersi dallo spam, la casella di consegna utilizza Friendly Captcha di Friendly Captcha GmbH (Germania). Il Suo browser risolve un calcolo e invia il risultato a Friendly Captcha per la verifica; a tal fine non vengono impostati cookie. Attualmente è configurato l’endpoint globale di Friendly Captcha; la richiesta non viene quindi necessariamente trattata nell’UE."
       },
       "photos": {
         "title": "Foto, posizioni e analisi delle foto",
@@ -69,7 +71,7 @@
         "title": "E-mail",
         "p1": "hocX invia e-mail relative all’account e alla sicurezza (invito, reimpostazione della password, avvisi su accessi e modifiche all’account) nonché notifiche dall’associazione (ad esempio attività nuove o in scadenza, consegne ricevute, esportazioni pronte, importazione dal cloud). Le notifiche possono essere disattivate per categoria nel profilo alla voce «Notifiche»; le comunicazioni relative all’account e alla sicurezza no.",
         "p2": "Le comunicazioni inviate e i link monouso vengono cancellati dopo 90 giorni, quelle non recapitabili vengono scartate dopo 7 giorni. Un link per reimpostare la password è valido 60 minuti, un invito 7 giorni.",
-        "p3": "Per l’invio utilizziamo un servizio e-mail: [[BITTE ERGÄNZEN: Anbieter des E-Mail-Versands (SMTP) und Standort]]."
+        "p3": "Per l’invio utilizziamo un servizio e-mail: SMTP2GO [[BITTE ERGÄNZEN: Sitz von SMTP2GO und Standort der Server]]."
       },
       "security": {
         "title": "Protezione del Suo account",
@@ -130,9 +132,9 @@
         "title": "Hosting, luogo di archiviazione e destinatari",
         "p1": "Non comunichiamo dati personali a terzi, eccetto ai seguenti fornitori di servizi, nella misura necessaria per il funzionamento, o se vi siamo obbligati per legge:",
         "list1": {
-          "hosting": "Gestione dei server: [[BITTE ERGÄNZEN: Hosting-Anbieter und Standort des Rechenzentrums (Land)]]",
+          "hosting": "Gestione dei server: Hetzner Online GmbH, centro dati di Helsinki (Finlandia)",
           "storage": "File e foto si trovano in un archivio di oggetti compatibile con S3. [[BITTE ERGÄNZEN: auf dem eigenen Server oder bei welchem Anbieter, mit Standort]]",
-          "backup": "Backup cifrati: Hetzner Online GmbH (Storage Box). I backup vengono cifrati sul nostro server prima del trasferimento (BorgBackup, AES-256); Hetzner non ha accesso ai contenuti. [[BITTE ERGÄNZEN: Standort der Storage Box (Deutschland oder Finnland)]]",
+          "backup": "Backup cifrati: Hetzner Online GmbH (Storage Box). I backup vengono cifrati sul nostro server prima del trasferimento (BorgBackup, AES-256); Hetzner non ha accesso ai contenuti. La Storage Box si trova a Falkenstein (Germania).",
           "mail": "Invio di e-mail: vedi la sezione «E-mail».",
           "captcha": "Protezione antispam della casella di consegna: Friendly Captcha GmbH, Germania.",
           "dns": "Risoluzione dei nomi (DNS): Cloudflare, Inc. Nessun contenuto di hocX transita attraverso Cloudflare."
@@ -219,7 +221,7 @@
       },
       "data-protection": {
         "title": "Protezione dei dati",
-        "p1": "L’informativa sulla protezione dei dati descrive come trattiamo i dati personali. Il titolare del trattamento dei dati di un’associazione è l’associazione stessa; hocX project li tratta in qualità di responsabile del trattamento secondo le sue istruzioni. [[BITTE ERGÄNZEN: Verweis auf den Auftragsbearbeitungsvertrag (AVV)]]"
+        "p1": "L’informativa sulla protezione dei dati descrive come trattiamo i dati personali. Il titolare del trattamento dei dati di un’associazione è l’associazione stessa; hocX project li tratta in qualità di responsabile del trattamento secondo le sue istruzioni. L’associazione accetta il contratto sul trattamento dei dati in hocX sotto Impostazioni › Protezione dei dati non appena è pubblicato. I sub-responsabili figurano nella pagina «Sub-responsabili»."
       },
       "availability": {
         "title": "Disponibilità",
@@ -237,7 +239,7 @@
         "title": "Durata, disdetta e dati dopo la fine del contratto",
         "p1": "L’abbonamento ha la durata del periodo di fatturazione scelto. [[BITTE ERGÄNZEN: Verlängerung, Kündigungsfrist, Form der Kündigung und Rückerstattung bei Kündigung während der Laufzeit]]",
         "p2": "In caso di gravi violazioni delle presenti condizioni possiamo porre fine anticipatamente al contratto per motivi gravi.",
-        "p3": "Prima della fine del contratto, l’associazione può esportare tutti i propri dati. Successivamente cancelliamo i dati dell’associazione. [[BITTE ERGÄNZEN: Frist für die Löschung nach Vertragsende]] Nei backup restano contenuti fino alla loro scadenza (al massimo circa 12 mesi)."
+        "p3": "Prima della fine del contratto, l’associazione può esportare tutti i propri dati. Successivamente cancelliamo i dati dell’associazione. Su richiesta cancelliamo subito, altrimenti al più tardi 30 giorni dopo la fine del contratto. Nei backup restano contenuti fino alla loro scadenza (al massimo circa 12 mesi)."
       },
       "liability": {
         "title": "Responsabilità",
@@ -256,5 +258,23 @@
         "p3": "Qualora una disposizione fosse inefficace, le restanti rimangono valide."
       }
     }
+  },
+  "subprocessors": {
+    "meta": {
+      "title": "Sub-responsabili – hocX",
+      "description": "Fornitori che partecipano al trattamento di dati personali in hocX: fornitore, finalità, Stato e categorie di dati."
+    },
+    "title": "Sub-responsabili del trattamento",
+    "lead": "Ci avvaliamo di questi fornitori per l'esercizio di hocX. Trattano dati personali delle organizzazioni per nostro conto e solo per la finalità indicata.",
+    "languageNote": "Le voci dell'elenco sono tenute in tedesco.",
+    "columns": {
+      "name": "Fornitore",
+      "purpose": "Finalità",
+      "country": "Stato",
+      "dataCategories": "Categorie di dati"
+    },
+    "empty": "L'elenco è in fase di completamento.",
+    "unavailable": "L'elenco non è al momento disponibile. Riprovare più tardi.",
+    "changeNote": "Informiamo per e-mail le amministratrici e gli amministratori delle organizzazioni sulle modifiche di questo elenco."
   }
 }

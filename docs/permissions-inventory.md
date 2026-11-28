@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 735 (Plattform-Admin: 182)
-- Mandanten-Routen mit Rechteprüfung: 462
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 91
+- Routen gesamt: 754 (Plattform-Admin: 196)
+- Mandanten-Routen mit Rechteprüfung: 466
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 92
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
-- Routen, die Dateiinhalt ausliefern: 24
+- Routen, die Dateiinhalt ausliefern: 25
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -40,6 +40,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/document-templates/{template_id}/thumbnail` | document_studio.get_document_template_thumbnail | meetings.read |
 | `POST /api/documents/export` | documents.export_document_format | meetings.read |
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | managed_documents.get_document_file | meetings.read |
+| `GET /api/dpa/{version_id}/document` | dpa.download_dpa_document | settings.manage |
 | `GET /api/files/trash/{file_id}/thumbnail` | files.get_trash_thumbnail | files.manage oder photos.manage |
 | `GET /api/public/calendar/{token}.ics` | calendar_feeds.get_calendar_feed | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers/logos/{key}.png` | public_catalog.get_public_customer_logo | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
@@ -114,6 +115,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/public/submission-access/upload` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `POST /api/public/submission-access/view` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `POST /api/public/submission-access/withdraw` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
+| `GET /api/public/subprocessors` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/system-status/summary` | Status-Token (kein Benutzer) |
 | `GET /api/tenants` | TenantService._manageable_tenant_ids (settings.manage) |
 | `PATCH /api/tenants/{tenant_id}` | TenantService (settings.manage) |
@@ -310,6 +312,9 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/documents/{document_id}/reprocess` | meetings.edit |
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | meetings.read |
 | `GET /api/documents/{document_id}/versions/{version_id}/text` | meetings.read |
+| `GET /api/dpa` | settings.manage |
+| `POST /api/dpa/accept` | settings.manage |
+| `GET /api/dpa/{version_id}/document` | settings.manage |
 | `GET /api/element-definitions` | meetings.read |
 | `POST /api/element-definitions` | templates.edit |
 | `DELETE /api/element-definitions/{element_definition_id}` | templates.edit |
@@ -517,6 +522,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/public/submission-access/upload` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `POST /api/public/submission-access/view` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `POST /api/public/submission-access/withdraw` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
+| `GET /api/public/subprocessors` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/retention/policy` | settings.manage |
 | `PUT /api/retention/policy` | settings.manage |
 | `GET /api/retention/proposals` | settings.manage |
@@ -533,6 +539,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/share-links` | sharing.public |
 | `POST /api/share-links` | sharing.public + files.read oder photos.read · je nach Fall: files.read, photos.read · Feature photo_sharing |
 | `DELETE /api/share-links/{share_link_id}` | sharing.public |
+| `PATCH /api/share-links/{share_link_id}/expiry` | sharing.public |
 | `GET /api/statistics/overview` | meetings.read |
 | `GET /api/storage/usage` | settings.manage |
 | `GET /api/stored-files/{file_id}/time-markers` | photos.read |
@@ -566,7 +573,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/submission-links` | submissions.manage |
 | `POST /api/submission-links` | sharing.public, submissions.manage |
 | `DELETE /api/submission-links/{link_id}` | sharing.public, submissions.manage |
-| `PATCH /api/submission-links/{link_id}` | submissions.manage |
+| `PATCH /api/submission-links/{link_id}` | submissions.manage · je nach Fall: sharing.public |
 | `POST /api/submission-links/{link_id}/regenerate` | sharing.public, submissions.manage |
 | `DELETE /api/submission-uploads/{upload_id}` | submissions.manage |
 | `DELETE /api/submission-uploads/{upload_id}/files/{file_id}` | submissions.manage |

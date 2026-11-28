@@ -557,7 +557,14 @@
       "closeSave": "Confirmer avec la passkey",
       "blockTitle": "Bloquer le réseau {net}",
       "blockDescription": "Blocage manuel (niveau 5) du réseau de cet incident, IPv4 /24 ou IPv6 /48. Les admins de la plateforme ne sont jamais bloqués. Les réseaux partagés (entreprise, école, mobile) touchent tous les appareils inconnus.",
-      "rulesLabel": "Règles regroupées"
+      "rulesLabel": "Règles regroupées",
+      "privacyBreachTitle": "Protection des données",
+      "privacyBreachBadge": "Violation de données",
+      "privacyBreachLabel": "Marquer comme violation de la protection des données",
+      "privacyBreachHelp": "L'incident est alors conservé au moins 2 ans au lieu de 365 jours. Le registre des violations est tenu séparément (manuel d'exploitation).",
+      "privacyBreachSince": "Marqué le {date}. Conservation d'au moins 2 ans à partir de ce moment.",
+      "privacyBreachMarked": "Marqué comme violation de la protection des données, consigné dans le journal d'audit.",
+      "privacyBreachUnmarked": "Marquage retiré, consigné dans le journal d'audit."
     },
     "timeline": {
       "title": "Chronologie",

@@ -481,7 +481,8 @@
       "import_items": "File imports",
       "place_changes": "Place changes",
       "upload_items": "Upload entries",
-      "protocol_changes": "Protocol changes"
+      "protocol_changes": "Protocol changes",
+      "dpa_acceptances": "Data processing agreement"
     },
     "col": {
       "first_name": "First name",
@@ -559,14 +560,16 @@
       "reason": "Reason",
       "source": "Source",
       "tags": "Tags",
-      "undone_at": "Undone on"
+      "undone_at": "Undone on",
+      "version": "Version",
+      "accepted_at": "Accepted on"
     },
     "file": {
       "workbook": "Data report",
       "readme": "README",
       "personalPrefix": "Data-access"
     },
-    "personalReadme": "Data access report for {name} ({tenant}), created on {date}.\\n\\nData report.xlsx has one sheet per area: master data, attendance (own rows only), fines, tasks, responsibilities, events, lists, files you uploaded (list), sign-in factors and calendar feeds (without secrets), activity and mentions in protocol texts.\\ndaten.json contains the same data in machine-readable form.\\n\\nMentions are found by searching for the name and may be incomplete. Protocols and treasury data are kept by the organisation; please direct questions to the organisation.",
+    "personalReadme": "Data access report for {name} ({tenant}), created on {date}.\\n\\nData report.xlsx has one sheet per area: master data, attendance (own rows only), fines, tasks, responsibilities, events, lists, files you uploaded (list), sign-in factors and calendar feeds (without secrets), activity, versions of the data processing agreement you accepted and mentions in protocol texts.\\ndaten.json contains the same data in machine-readable form.\\n\\nMentions are found by searching for the name and may be incomplete. Protocols and treasury data are kept by the organisation; please direct questions to the organisation.",
     "tenant": {
       "prefix": "Organization-export",
       "yes": "yes",
@@ -716,7 +719,8 @@
       "fineIssued": "New fine",
       "submissionWithdrawn": "Submission withdrawn",
       "cloudImport": "File import",
-      "incident": "Security"
+      "incident": "Security",
+      "platform": "Notice from the operator"
     },
     "title": {
       "todosNew": "New to-dos for you",
@@ -735,7 +739,8 @@
       "cloudImportReauth": "Sign in again to continue the import",
       "cloudImportDone": "File import finished",
       "cloudImportFailed": "File import interrupted",
-      "incidentNotice": "Suspicious sign-in attempts at {tenant}"
+      "incidentNotice": "Suspicious sign-in attempts at {tenant}",
+      "subprocessorsChanged": "Change to the subprocessors"
     },
     "weekday": {
       "0": "Monday",
@@ -860,6 +865,14 @@
       "failuresOther": "{count} failed attempts at {tenant}",
       "accountsOne": "{count} affected account",
       "accountsOther": "{count} affected accounts"
+    },
+    "platform": {
+      "subprocessorsSubject": "hocX: change to the subprocessors",
+      "subprocessorsBody": "The operator of hocX informs you of a change to the list of subprocessors. These are the service providers involved in processing the data of {tenant}.",
+      "subprocessorsHint": "You receive this notice because you manage the organisation's settings. Please review the list; if you have objections, contact the operator.",
+      "subprocessorsButton": "View list",
+      "subprocessorsEffective": "The change applies from {date}.",
+      "subprocessorsMessageLabel": "Message from the operator:"
     }
   },
   "eventField": {

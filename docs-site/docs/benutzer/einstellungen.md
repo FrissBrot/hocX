@@ -116,6 +116,20 @@ Im Tab **Datenschutz** legst du fest, wer welche Personendaten sieht (z. B. ob B
 Anwesenheit je Person in der Statistik für alle sichtbar sind), und erstellst den
 **Gesamtexport** mit allen Daten der Organisation.
 
+### Auftragsbearbeitungsvertrag {#avv}
+
+Zuoberst im Tab steht der **Auftragsbearbeitungsvertrag** (AVV): der Vertrag zwischen eurer
+Organisation (verantwortlich für die Daten) und dem Betreiber von hocX (bearbeitet sie in eurem
+Auftrag). Der Abschnitt erscheint mit Inhalt, sobald der Betreiber eine Version veröffentlicht hat.
+
+- **Vertrag ansehen** zeigt den Text, **Herunterladen** speichert ihn als Datei.
+- **Vertrag annehmen** kann, wer die Einstellungen der Organisation verwaltet (Admin). hocX fragt
+  dafür nach einer frischen Anmeldung und hält Version, Zeitpunkt, Konto und Rolle als Nachweis fest.
+- Veröffentlicht der Betreiber eine **neue Version**, steht dort ein Hinweis. Es wird nichts
+  gesperrt: alle Funktionen bleiben nutzbar, bis ihr die neue Version annehmt.
+- Der **Verlauf der Annahmen** bleibt erhalten; früher angenommene Versionen lassen sich weiterhin
+  herunterladen. Wird das annehmende Konto gelöscht, bleiben Zeitpunkt, Rolle und Version stehen.
+
 ## Suche & Synonyme {#suche}
 
 Unter **Suche & Synonyme** ergänzt ihr den eingebauten Synonym-Grundstock um eigene Begriffe des
@@ -130,12 +144,16 @@ Der Tab **Zugangslinks** zeigt alles, worüber jemand **ohne Anmeldung** an Date
 
 | Art | Was der Link erlaubt | Läuft ab |
 |---|---|---|
-| Dateien, Album | Freigabelink: Dateien oder ein Album ansehen und herunterladen | am gewählten Datum oder nie |
+| Dateien, Album | Freigabelink: Dateien oder ein Album ansehen und herunterladen | am gewählten Datum (Vorschlag beim Anlegen: 90 Tage) oder, bewusst gewählt, nie |
 | Album · Partner-Link | ein Partner-Organisation hat auf euer geteiltes Album einen öffentlichen Link erstellt | wie beim Partner eingestellt |
-| Abgabebox | Dateien für die verknüpften Abgaben hochladen | solange die Abgaben offen sind |
+| Abgabebox | Dateien für die verknüpften Abgaben hochladen | am gewählten Datum (Vorschlag beim Anlegen: 90 Tage); unbefristete Links gelten, solange die Abgaben offen sind |
 | Kalender | Kalender-Abo (Termine oder Aufgaben) einer Person in ihrer Kalender-App | nie (die Person kann den Link neu erzeugen) |
 | Einladung, Passwort | Einmal-Link aus einer E-Mail, um ein Konto einzurichten oder das Passwort neu zu setzen | nach Gebrauch oder nach 7 Tagen bzw. 60 Minuten |
 | Partner-Organisation | ein Album ist mit einer anderen Organisation geteilt | bis die Freigabe aufgehoben wird |
+
+Eigene Freigabe- und Abgabe-Links ohne Ablaufdatum tragen den Hinweis **unbefristet**. Mit
+**Ablaufdatum setzen** legst du die Frist direkt in der Zeile fest (Vorschlag: 90 Tage); das
+braucht die Berechtigung «Öffentlich teilen», beim Abgabe-Link zusätzlich «Abgaben verwalten».
 
 Abgelaufene, widerrufene und benutzte Links erscheinen nicht. Über **Verwalten** gelangst du zur
 Seite, auf der du den Link änderst oder widerrufst. Links, die nie ablaufen, sind orange markiert:

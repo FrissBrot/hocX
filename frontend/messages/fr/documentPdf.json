@@ -481,7 +481,8 @@
       "import_items": "Importations de fichiers",
       "place_changes": "Modifications de lieu",
       "upload_items": "Entrées de téléversement",
-      "protocol_changes": "Modifications de procès-verbaux"
+      "protocol_changes": "Modifications de procès-verbaux",
+      "dpa_acceptances": "Contrat de sous-traitance"
     },
     "col": {
       "first_name": "Prénom",
@@ -559,14 +560,16 @@
       "reason": "Motif",
       "source": "Source",
       "tags": "Tags",
-      "undone_at": "Annulé le"
+      "undone_at": "Annulé le",
+      "version": "Version",
+      "accepted_at": "Accepté le"
     },
     "file": {
       "workbook": "Rapport de données",
       "readme": "LISEZMOI",
       "personalPrefix": "Acces-donnees"
     },
-    "personalReadme": "Rapport d’accès aux données pour {name} ({tenant}), créé le {date}.\\n\\nRapport de données.xlsx contient une feuille par domaine : données de base, présences (seulement tes lignes), amendes, tâches, responsabilités, rendez-vous, listes, fichiers téléversés (liste), facteurs de connexion et abonnements calendrier (sans secrets), activité et mentions dans les procès-verbaux.\\ndaten.json contient les mêmes données lisibles par machine.\\n\\nLes mentions sont trouvées par recherche du nom et peuvent être incomplètes. Les procès-verbaux et la caisse sont conservés par l’organisation ; adresse tes questions à l’organisation.",
+    "personalReadme": "Rapport d’accès aux données pour {name} ({tenant}), créé le {date}.\\n\\nRapport de données.xlsx contient une feuille par domaine : données de base, présences (seulement tes lignes), amendes, tâches, responsabilités, rendez-vous, listes, fichiers téléversés (liste), facteurs de connexion et abonnements calendrier (sans secrets), activité, versions du contrat de sous-traitance que tu as acceptées et mentions dans les procès-verbaux.\\ndaten.json contient les mêmes données lisibles par machine.\\n\\nLes mentions sont trouvées par recherche du nom et peuvent être incomplètes. Les procès-verbaux et la caisse sont conservés par l’organisation ; adresse tes questions à l’organisation.",
     "tenant": {
       "prefix": "Export-organisation",
       "yes": "oui",
@@ -716,7 +719,8 @@
       "fineIssued": "Nouvelle amende",
       "submissionWithdrawn": "Remise retirée",
       "cloudImport": "Import de fichiers",
-      "incident": "Sécurité"
+      "incident": "Sécurité",
+      "platform": "Communication de l'exploitant"
     },
     "title": {
       "todosNew": "Nouvelles tâches pour toi",
@@ -735,7 +739,8 @@
       "cloudImportReauth": "Reconnecte-toi pour poursuivre l’import",
       "cloudImportDone": "Import de fichiers terminé",
       "cloudImportFailed": "Import de fichiers interrompu",
-      "incidentNotice": "Tentatives de connexion suspectes chez {tenant}"
+      "incidentNotice": "Tentatives de connexion suspectes chez {tenant}",
+      "subprocessorsChanged": "Modification des sous-traitants ultérieurs"
     },
     "weekday": {
       "0": "lundi",
@@ -860,6 +865,14 @@
       "failuresOther": "{count} tentatives échouées chez {tenant}",
       "accountsOne": "{count} compte concerné",
       "accountsOther": "{count} comptes concernés"
+    },
+    "platform": {
+      "subprocessorsSubject": "hocX : modification des sous-traitants ultérieurs",
+      "subprocessorsBody": "L'exploitant de hocX vous informe d'une modification de la liste des sous-traitants ultérieurs. Il s'agit des prestataires qui participent au traitement des données de {tenant}.",
+      "subprocessorsHint": "Vous recevez cette communication parce que vous gérez les paramètres de l'organisation. Veuillez consulter la liste ; en cas d'objection, adressez-vous à l'exploitant.",
+      "subprocessorsButton": "Voir la liste",
+      "subprocessorsEffective": "La modification s'applique dès le {date}.",
+      "subprocessorsMessageLabel": "Message de l'exploitant :"
     }
   },
   "eventField": {

@@ -51,6 +51,9 @@ CATEGORIES: dict[str, Category] = {
     "imports": Category("imports", permission="files.import"),
     # Externe Quellen (1.7): Verbindung mit gespeichertem Passwort pausiert (nur integrations.manage)
     "integrations": Category("integrations", permission="integrations.manage"),
+    # Mitteilungen des Betreibers an die Verwaltung (z. B. geänderte Liste der
+    # Unterauftragsbearbeiter, LEG-004): Pflichtmitteilung, nur an Konten mit settings.manage
+    "platform_notices": Category("platform_notices", configurable=False, permission="settings.manage"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -101,6 +104,9 @@ KINDS: dict[str, Kind] = {
     "cloud_import.failed": Kind("cloud_import.failed", "imports", "cloud_import"),
     # Externe Quelle (eCamp) pausiert: Anmeldung abgelehnt oder wiederholt fehlgeschlagen (einrichtende Person)
     "integration.paused": Kind("integration.paused", "integrations", "integration"),
+    # Liste der Unterauftragsbearbeiter: der Betreiber informiert die Vereins-Admins ausdrücklich
+    # («Vereine informieren», notifications/platform.py) - sofort, keine Bündelung nötig
+    "platform.subprocessors_changed": Kind("platform.subprocessors_changed", "platform_notices", "platform.subprocessors"),
 }
 
 CONFIGURABLE_CATEGORIES = tuple(key for key, category in CATEGORIES.items() if category.configurable)

@@ -291,5 +291,16 @@
     "submissions": "Consegne",
     "submissionsAll": "{count, plural, =0 {Tutte le richieste di consegna (al momento nessuna)} other {Tutte le richieste di consegna (#)}}",
     "submissionsAssigned": "{count, plural, =0 {Solo richieste di consegna assegnate, al momento nessuna} other {Solo richieste di consegna assegnate: #}}"
+  },
+  "readerHint": {
+    "both": "Il ruolo «{role}» vede il libro cassa e tutte le consegne della casella di consegna. Le nuove organizzazioni partono senza questi diritti.",
+    "ledger": "Il ruolo «{role}» vede l'intero libro cassa. Le nuove organizzazioni partono senza questo diritto.",
+    "submissions": "Il ruolo «{role}» vede tutte le consegne della casella di consegna. Le nuove organizzazioni partono senza questo diritto.",
+    "adjust": "Adatta qui",
+    "form": {
+      "both": "Questo ruolo vede il libro cassa e tutte le consegne. Se non è voluto: deselezionare «Vedere il libro cassa» e «Vedere le consegne», oppure impostare la portata su «Solo assegnati».",
+      "ledger": "Questo ruolo vede l'intero libro cassa. Se non è voluto: deselezionare «Vedere il libro cassa».",
+      "submissions": "Questo ruolo vede tutte le consegne. Se non è voluto: deselezionare «Vedere le consegne» oppure impostare la portata su «Solo assegnati»."
+    }
   }
 }

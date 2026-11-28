@@ -427,7 +427,16 @@
         "publicLinkCreated": "Link pubblico «{name}» creato",
         "publicLinkCreatedUntil": "Link pubblico «{name}» creato, valido fino al {date}"
       }
-    }
+    },
+    "unlimited": {
+      "badge": "senza scadenza",
+      "setExpiry": "Imposta data di scadenza",
+      "dateLabel": "Data di scadenza per «{name}»",
+      "help": "Proposta: {days, number} giorni. Dopo, il link non è più raggiungibile.",
+      "save": "Salva termine"
+    },
+    "expirySaved": "Data di scadenza impostata per «{name}».",
+    "expirySaveFailed": "Impossibile impostare la data di scadenza."
   },
   "abo": {
     "tabs": {
@@ -689,6 +698,35 @@
       "too_many_markers": "Il campo ha troppe attività per una sincronizzazione.",
       "upload_required": "Questa connessione si aggiorna con un file del programma.",
       "unknown": "Si è verificato un errore durante l'ultima sincronizzazione."
+    }
+  },
+  "dpa": {
+    "title": "Contratto sul trattamento dei dati",
+    "intro": "Il contratto regola come il gestore di hocX tratta i dati della vostra organizzazione per vostro conto. Può accettarlo chi gestisce le impostazioni dell'organizzazione.",
+    "notAvailable": "Il gestore non ha ancora pubblicato un contratto. Non appena sarà disponibile una versione, apparirà qui.",
+    "statusAccepted": "Accettato",
+    "statusPending": "Non ancora accettato",
+    "pendingFirst": "Il contratto non è ancora stato accettato. Tutte le funzioni restano utilizzabili.",
+    "pendingNewVersion": "È disponibile una nuova versione ({version}) non ancora accettata. Tutte le funzioni restano utilizzabili.",
+    "versionLine": "Versione {version}, valida dal {date}",
+    "viewButton": "Visualizza il contratto",
+    "downloadButton": "Scarica",
+    "downloadVersion": "Scarica la versione {version}",
+    "acceptButton": "Accetta il contratto",
+    "acceptConfirm": "Accettare la versione {version} del contratto sul trattamento dei dati per la vostra organizzazione? Ora, account e ruolo vengono salvati come prova.",
+    "accepted": "Contratto accettato.",
+    "acceptFailed": "Impossibile accettare il contratto.",
+    "historyTitle": "Cronologia delle accettazioni",
+    "historyEmpty": "Ancora nessuna accettazione.",
+    "accountGone": "Account eliminato",
+    "viewTitle": "Contratto sul trattamento dei dati, versione {version}",
+    "hashLine": "Checksum del testo (SHA-256): {hash}",
+    "columns": {
+      "version": "Versione",
+      "acceptedAt": "Accettato il",
+      "account": "Account",
+      "role": "Ruolo",
+      "document": "Documento"
     }
   }
 }

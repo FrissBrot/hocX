@@ -160,6 +160,7 @@
   },
   "dataExport": {
     "col": {
+      "accepted_at": "Angenommen am",
       "action": "Vorgang",
       "after": "Nachher",
       "albums": "Alben",
@@ -236,21 +237,20 @@
       "type": "Art",
       "undone_at": "Rückgängig gemacht am",
       "uploaded": "Hochgeladen",
-      "start": "Beginn",
-      "end": "Ende",
-      "photos": "Fotos"
+      "version": "Version"
     },
     "file": {
       "personalPrefix": "Datenauskunft",
       "readme": "LIESMICH",
       "workbook": "Auskunft"
     },
-    "personalReadme": "Datenauskunft für {name} ({tenant}), erstellt am {date}.\n\nAuskunft.xlsx enthält je Bereich ein Blatt: Stammdaten, Anwesenheit (nur eigene Zeilen), Bussen, Aufgaben, Verantwortlichkeiten, Termine, Listen, selbst hochgeladene Dateien (Liste), Anmeldefaktoren und Kalender-Abos (ohne Geheimnisse), Aktivität und Erwähnungen in Protokolltexten.\ndaten.json enthält dieselben Daten maschinenlesbar.\n\nErwähnungen werden per Namenssuche gefunden und können unvollständig sein. Protokolle und Kassendaten werden von der Organisation aufbewahrt; Fragen dazu richtest du an die Organisation.",
+    "personalReadme": "Datenauskunft für {name} ({tenant}), erstellt am {date}.\n\nAuskunft.xlsx enthält je Bereich ein Blatt: Stammdaten, Anwesenheit (nur eigene Zeilen), Bussen, Aufgaben, Verantwortlichkeiten, Termine, Listen, selbst hochgeladene Dateien (Liste), Anmeldefaktoren und Kalender-Abos (ohne Geheimnisse), Aktivität, von dir angenommene Fassungen des Auftragsbearbeitungsvertrags und Erwähnungen in Protokolltexten.\ndaten.json enthält dieselben Daten maschinenlesbar.\n\nErwähnungen werden per Namenssuche gefunden und können unvollständig sein. Protokolle und Kassendaten werden von der Organisation aufbewahrt; Fragen dazu richtest du an die Organisation.",
     "section": {
       "activity": "Aktivität",
       "agenda_items": "Anliegen",
       "attendance": "Anwesenheit",
       "capture_changes": "Datumskorrekturen",
+      "dpa_acceptances": "Auftragsbearbeitungsvertrag",
       "events": "Termine",
       "files": "Hochgeladene Dateien",
       "fines": "Bussen",
@@ -286,8 +286,7 @@
         "members": "Mitglieder",
         "protocolHistory": "Protokoll-Verlauf",
         "todos": "Aufgaben",
-        "uploads": "Uploads",
-        "timeMarkers": "Aktivitäten"
+        "uploads": "Uploads"
       },
       "fineStatus": {
         "collected": "kassiert",
@@ -323,8 +322,7 @@
         "todoFines": "Pendenzen-Bussen",
         "todos": "Aufgaben",
         "uploadItems": "Upload-Einträge",
-        "uploads": "Upload-Verlauf",
-        "timeMarkers": "Aktivitäten"
+        "uploads": "Upload-Verlauf"
       },
       "withFiles": "Fotos, Abgaben und Dokumente liegen als Originaldateien in den Ordnern Fotos, Abgaben und Dokumente.",
       "withoutFiles": "Dieser Export enthält keine Fotos, Abgaben und Dokumente (nur Tabellen und Protokoll-PDFs).",
@@ -474,13 +472,13 @@
       "fineUpcoming": "Busse droht",
       "incident": "Sicherheit",
       "invite": "Einladung",
+      "platform": "Mitteilung des Betreibers",
       "reminder": "Erinnerung",
       "security": "Sicherheit",
       "submission": "Abgabe",
       "submissionWithdrawn": "Abgabe zurückgezogen",
       "test": "Versand funktioniert",
-      "todos": "Aufgaben",
-      "integration": "Externe Quellen"
+      "todos": "Aufgaben"
     },
     "login": {
       "action": "Sicherheit prüfen",
@@ -526,6 +524,14 @@
       "validityShort": "{minutes} Minuten · nur einmal verwendbar"
     },
     "noLoginHint": "Fragen zu dieser Nachricht? Wende dich an {tenant}.",
+    "platform": {
+      "subprocessorsBody": "Der Betreiber von hocX informiert über eine Änderung der Liste der Unterauftragsbearbeiter. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
+      "subprocessorsButton": "Liste ansehen",
+      "subprocessorsEffective": "Die Änderung gilt ab {date}.",
+      "subprocessorsHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Bitte sieh dir die Liste an; bei Einwänden wende dich an den Betreiber.",
+      "subprocessorsMessageLabel": "Mitteilung des Betreibers:",
+      "subprocessorsSubject": "hocX: Änderung bei den Unterauftragsbearbeitern"
+    },
     "security": {
       "emailChanged": "Login-E-Mail geändert ({at})",
       "emailChangedByAdmin": "Login-E-Mail durch die Verwaltung deiner Organisation geändert ({at})",
@@ -585,9 +591,9 @@
       "security": "Änderungen an deinem Konto",
       "submissionDone": "Abgabe eingegangen",
       "submissionWithdrawn": "Abgabe zurückgezogen",
+      "subprocessorsChanged": "Änderung bei den Unterauftragsbearbeitern",
       "test": "Test-E-Mail",
-      "todosNew": "Neue Aufgaben für dich",
-      "integrationPaused": "Verbindung zu eCamp pausiert"
+      "todosNew": "Neue Aufgaben für dich"
     },
     "todo": {
       "due": "fällig {date}",
@@ -618,17 +624,6 @@
       "4": "Freitag",
       "5": "Samstag",
       "6": "Sonntag"
-    },
-    "integration": {
-      "pausedSubject": "{tenant}: Verbindung zu eCamp pausiert",
-      "pausedBody": "Die Verbindung «{name}» von {tenant} gleicht nicht mehr automatisch ab.",
-      "openButton": "Externe Quellen öffnen",
-      "reason": {
-        "auth_failed": "eCamp hat die Anmeldung abgelehnt, vermutlich wurde das Passwort geändert. hocX hat das gespeicherte Passwort gelöscht; gib es in den Einstellungen neu ein, um fortzufahren.",
-        "creator_no_permission": "Du darfst externe Quellen nicht mehr verwalten. hocX hat das gespeicherte Passwort gelöscht.",
-        "secret_unreadable": "Das gespeicherte Passwort konnte nicht mehr gelesen werden. Gib es in den Einstellungen neu ein.",
-        "generic": "Der Abgleich ist mehrmals hintereinander fehlgeschlagen. In den Einstellungen siehst du den Grund und kannst ihn neu starten."
-      }
     }
   },
   "empty": {

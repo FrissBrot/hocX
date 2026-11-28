@@ -160,6 +160,7 @@
   },
   "dataExport": {
     "col": {
+      "accepted_at": "Accettato il",
       "action": "Operazione",
       "after": "Dopo",
       "albums": "Album",
@@ -236,21 +237,20 @@
       "type": "Tipo",
       "undone_at": "Annullato il",
       "uploaded": "Caricati",
-      "start": "Inizio",
-      "end": "Fine",
-      "photos": "Foto"
+      "version": "Versione"
     },
     "file": {
       "personalPrefix": "Accesso-dati",
       "readme": "LEGGIMI",
       "workbook": "Rapporto dati"
     },
-    "personalReadme": "Rapporto di accesso ai dati per {name} ({tenant}), creato il {date}.\\n\\nRapporto dati.xlsx contiene un foglio per ambito: dati anagrafici, presenze (solo le tue righe), multe, attività, responsabilità, appuntamenti, liste, file caricati (elenco), fattori di accesso e abbonamenti calendario (senza segreti), attività recenti e menzioni nei verbali.\\ndaten.json contiene gli stessi dati in formato leggibile dalle macchine.\\n\\nLe menzioni sono trovate cercando il nome e possono essere incomplete. Verbali e dati di cassa sono conservati dall'organizzazione; rivolgi le domande all'organizzazione.",
+    "personalReadme": "Rapporto di accesso ai dati per {name} ({tenant}), creato il {date}.\\n\\nRapporto dati.xlsx contiene un foglio per ambito: dati anagrafici, presenze (solo le tue righe), multe, attività, responsabilità, appuntamenti, liste, file caricati (elenco), fattori di accesso e abbonamenti calendario (senza segreti), attività recenti, versioni del contratto sul trattamento dei dati che hai accettato e menzioni nei verbali.\\ndaten.json contiene gli stessi dati in formato leggibile dalle macchine.\\n\\nLe menzioni sono trovate cercando il nome e possono essere incomplete. Verbali e dati di cassa sono conservati dall'organizzazione; rivolgi le domande all'organizzazione.",
     "section": {
       "activity": "Attività recenti",
       "agenda_items": "Argomenti",
       "attendance": "Presenze",
       "capture_changes": "Correzioni della data",
+      "dpa_acceptances": "Contratto trattamento dati",
       "events": "Appuntamenti",
       "files": "File caricati",
       "fines": "Multe",
@@ -286,8 +286,7 @@
         "members": "Membri",
         "protocolHistory": "Cronologia dei verbali",
         "todos": "Compiti",
-        "uploads": "Caricamenti",
-        "timeMarkers": "Attività"
+        "uploads": "Caricamenti"
       },
       "fineStatus": {
         "collected": "incassata",
@@ -323,8 +322,7 @@
         "todoFines": "Multe per compiti",
         "todos": "Compiti",
         "uploadItems": "Voci di caricamento",
-        "uploads": "Cronologia caricamenti",
-        "timeMarkers": "Attività"
+        "uploads": "Cronologia caricamenti"
       },
       "withFiles": "Foto, consegne e documenti sono inclusi come file originali nelle cartelle Foto, Consegne e Documenti.",
       "withoutFiles": "Questo export non contiene foto, consegne o documenti (solo tabelle e PDF dei verbali).",
@@ -474,13 +472,13 @@
       "fineUpcoming": "Multa in arrivo",
       "incident": "Sicurezza",
       "invite": "Invito",
+      "platform": "Comunicazione del gestore",
       "reminder": "Promemoria",
       "security": "Sicurezza",
       "submission": "Consegna",
       "submissionWithdrawn": "Consegna ritirata",
       "test": "L'invio funziona",
-      "todos": "Attività",
-      "integration": "Fonti esterne"
+      "todos": "Attività"
     },
     "login": {
       "action": "Verifica la sicurezza",
@@ -526,6 +524,14 @@
       "validityShort": "{minutes} minuti · utilizzabile una sola volta"
     },
     "noLoginHint": "Domande su questo messaggio? Rivolgiti a {tenant}.",
+    "platform": {
+      "subprocessorsBody": "Il gestore di hocX informa di una modifica dell'elenco dei sub-responsabili del trattamento. Sono i fornitori che partecipano al trattamento dei dati di {tenant}.",
+      "subprocessorsButton": "Visualizza l'elenco",
+      "subprocessorsEffective": "La modifica vale dal {date}.",
+      "subprocessorsHint": "Ricevi questa comunicazione perché gestisci le impostazioni dell'organizzazione. Ti preghiamo di consultare l'elenco; in caso di obiezioni rivolgiti al gestore.",
+      "subprocessorsMessageLabel": "Messaggio del gestore:",
+      "subprocessorsSubject": "hocX: modifica dei sub-responsabili"
+    },
     "security": {
       "emailChanged": "E-mail di accesso modificata ({at})",
       "emailChangedByAdmin": "E-mail di accesso modificata dall’amministrazione della tua organizzazione ({at})",
@@ -585,9 +591,9 @@
       "security": "Modifiche al tuo account",
       "submissionDone": "Consegna ricevuta",
       "submissionWithdrawn": "Consegna ritirata",
+      "subprocessorsChanged": "Modifica dei sub-responsabili",
       "test": "E-mail di prova",
-      "todosNew": "Nuove attività per te",
-      "integrationPaused": "Connessione eCamp sospesa"
+      "todosNew": "Nuove attività per te"
     },
     "todo": {
       "due": "scadenza {date}",
@@ -618,17 +624,6 @@
       "4": "venerdì",
       "5": "sabato",
       "6": "domenica"
-    },
-    "integration": {
-      "pausedSubject": "{tenant}: connessione eCamp sospesa",
-      "pausedBody": "La connessione «{name}» di {tenant} non si sincronizza più automaticamente.",
-      "openButton": "Apri fonti esterne",
-      "reason": {
-        "auth_failed": "eCamp ha rifiutato l'accesso, probabilmente perché la password è cambiata. hocX ha eliminato la password salvata; reinseriscila nelle impostazioni per continuare.",
-        "creator_no_permission": "Non puoi più gestire le fonti esterne. hocX ha eliminato la password salvata.",
-        "secret_unreadable": "Non è più stato possibile leggere la password salvata. Reinseriscila nelle impostazioni.",
-        "generic": "La sincronizzazione non è riuscita più volte di seguito. Nelle impostazioni vedi il motivo e puoi riavviarla."
-      }
     }
   },
   "empty": {

@@ -294,6 +294,9 @@ class Settings(BaseSettings):
     security_incident_retention_days: int = 365
     # Änderungsverlauf der Protokolle (Collaboration 1.7, Migration 0284): wer/wann/welcher Block
     protocol_change_log_retention_days: int = 365
+    # Als «Datenschutzverletzung» gekennzeichnete Vorfälle (0334): DSV Art. 15 Abs. 4 verlangt
+    # mindestens zwei Jahre; kleinere Werte hebt incidents.privacy_breach_retention_days auf 730 an.
+    security_incident_privacy_breach_retention_days: int = 730
     # Alarmregeln (Abschnitt 10.3)
     auth_alert_stuffing_min: int = 100
     auth_alert_stuffing_networks: int = 20

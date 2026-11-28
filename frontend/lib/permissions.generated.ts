@@ -61,5 +61,5 @@ export const SYSTEM_ROLE_PERMISSIONS: Readonly<Record<SystemRoleKey, readonly Pe
   admin: PERMISSION_KEYS,
   writer: ["meetings.read", "meetings.read_drafts", "meetings.edit", "meetings.approve", "todos.complete_own", "templates.edit", "participants.read", "participants.contacts", "participants.manage", "finances.read", "reports.personal", "files.read", "files.manage", "photos.read", "photos.manage", "time_markers.manage", "sharing.public", "submissions.read", "submissions.review", "submissions.manage"],
   kassier: ["meetings.read", "meetings.read_drafts", "todos.complete_own", "finances.read", "finances.manage", "fines.manage", "reports.personal", "submissions.read"],
-  reader: ["meetings.read", "todos.complete_own", "finances.read", "submissions.read"],
+  reader: ["meetings.read", "todos.complete_own"],
 };

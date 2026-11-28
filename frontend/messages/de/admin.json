@@ -288,6 +288,16 @@
         "title": "Cloud-Import",
         "detail": "{active, number} aktiv · {stalled, number} ohne Fortschritt · {needsReauth, number} warten auf Anmeldung{secretKnown, select, 1 { · Client-Secret noch {secretDays, number} Tage} other {}}",
         "problem": "Cloud-Import: Client-Secret läuft ab oder Importe hängen"
+      },
+      "subprocessors": {
+        "title": "Unterauftragsbearbeiter",
+        "detail": "{count, number} Einträge in der öffentlichen Liste",
+        "problem": "Liste der Unterauftragsbearbeiter ist leer"
+      },
+      "subprocessor_notice": {
+        "title": "Unterauftragsbearbeiter: Information",
+        "detail": "Vereine über den aktuellen Stand der Liste informiert",
+        "problem": "Liste der Unterauftragsbearbeiter geändert, Vereine noch nicht informiert"
       }
     },
     "problems": {
@@ -1880,5 +1890,127 @@
     "cancelConfirm": "Import von «{tenant}» abbrechen? Bereits importierte Dateien bleiben, der Cloud-Zugang wird gelöscht.",
     "cancelled": "Der Import wird abgebrochen.",
     "cancelFailed": "Der Import konnte nicht abgebrochen werden."
+  },
+  "dpa": {
+    "pageTitle": "Auftragsbearbeitungsvertrag",
+    "pageHint": "Versionen des Vertrags pflegen und veröffentlichen. Vereine sehen nur veröffentlichte Versionen und nehmen sie in ihren Datenschutz-Einstellungen an.",
+    "newDraft": "Neuer Entwurf",
+    "nothingPublished": "Es ist keine Version veröffentlicht. Vereinen wird der Vertrag nicht angeboten.",
+    "empty": "Noch keine Version.",
+    "loadFailed": "Die Daten konnten nicht geladen werden.",
+    "saved": "Entwurf gespeichert.",
+    "saveFailed": "Die Änderung ist fehlgeschlagen.",
+    "published": "Version veröffentlicht.",
+    "deleted": "Entwurf gelöscht.",
+    "view": "Ansehen",
+    "edit": "Bearbeiten",
+    "publish": "Veröffentlichen",
+    "delete": "Löschen",
+    "actionsFor": "Aktionen für Version {version}",
+    "publishConfirm": "Version {version} veröffentlichen? Vereine sehen sie ab dem Gültig-ab-Datum und können sie annehmen. Das lässt sich nicht rückgängig machen, und der Text ist danach unveränderlich. Nur veröffentlichen, wenn der Text juristisch geprüft ist.",
+    "deleteConfirm": "Entwurf {version} löschen?",
+    "status": {
+      "current": "Aktuell",
+      "published": "Veröffentlicht",
+      "draft": "Entwurf"
+    },
+    "columns": {
+      "version": "Version",
+      "title": "Titel",
+      "validFrom": "Gültig ab",
+      "status": "Status",
+      "acceptances": "Annahmen",
+      "actions": "Aktionen"
+    },
+    "acceptances": {
+      "title": "Annahmen je Verein",
+      "summary": "{current, number} von {tenants, number} Vereinen haben die aktuelle Version ({version}) angenommen, {any, number} irgendeine Version.",
+      "empty": "Keine Vereine in dieser Auswahl.",
+      "filter": {
+        "all": "Alle",
+        "current": "Aktuelle Version",
+        "outdated": "Ältere Version",
+        "none": "Keine Annahme"
+      },
+      "columns": {
+        "tenant": "Verein",
+        "version": "Version",
+        "acceptedAt": "Angenommen am",
+        "role": "Rolle",
+        "state": "Stand"
+      },
+      "state": {
+        "none": "Nicht angenommen",
+        "current": "Aktuell",
+        "outdated": "Ältere Version"
+      }
+    },
+    "form": {
+      "createTitle": "Neuer Entwurf",
+      "editTitle": "Entwurf {version} bearbeiten",
+      "viewTitle": "Version {version}",
+      "draftHint": "Entwürfe sind für Vereine unsichtbar. Erst «Veröffentlichen» bietet die Version an.",
+      "publishedHint": "Veröffentlichte Versionen sind unveränderlich. Für Änderungen eine neue Version anlegen.",
+      "version": "Version",
+      "versionHelp": "Buchstaben, Ziffern, Punkt, Bindestrich, Unterstrich (z. B. 1.0). Nachträglich nicht änderbar.",
+      "validFrom": "Gültig ab",
+      "title": "Titel",
+      "sourceRef": "Quelle (optional)",
+      "sourceRefHelp": "Verweis auf das versionierte Dokument, z. B. Pfad im Repository und Commit.",
+      "body": "Vertragstext (Markdown)",
+      "bodyHelp": "Vereine sehen und laden genau diesen Text. Mit der Veröffentlichung wird seine Prüfsumme festgehalten.",
+      "save": "Entwurf speichern"
+    }
+  },
+  "subprocessors": {
+    "title": "Unterauftragsbearbeiter",
+    "changedAt": "Stand der öffentlichen Liste: {date}",
+    "neverChanged": "Die Liste wurde noch nie gepflegt.",
+    "add": "Eintrag hinzufügen",
+    "emptyWarning": "Die Liste ist leer. Die öffentliche Seite zeigt «wird ergänzt», und der Systemstatus warnt.",
+    "publicHint": "Die Einträge erscheinen unverändert auf der öffentlichen Seite «Unterauftragsbearbeiter». Die Vereine werden nicht automatisch benachrichtigt: «Vereine informieren» schickt die Mitteilung.",
+    "empty": "Noch keine Einträge.",
+    "saved": "Gespeichert.",
+    "saveFailed": "Die Änderung ist fehlgeschlagen.",
+    "deleted": "Eintrag gelöscht.",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "actionsFor": "Aktionen für {name}",
+    "deleteConfirm": "«{name}» aus der Liste der Unterauftragsbearbeiter löschen?",
+    "columns": {
+      "name": "Anbieter",
+      "purpose": "Zweck",
+      "country": "Staat",
+      "dataCategories": "Datenkategorien",
+      "order": "Reihenfolge",
+      "actions": "Aktionen"
+    },
+    "form": {
+      "createTitle": "Unterauftragsbearbeiter hinzufügen",
+      "editTitle": "Unterauftragsbearbeiter bearbeiten",
+      "notifyHint": "Öffentlich sichtbar. Keine Personendaten und keine internen Angaben eintragen. Die Vereine informierst du danach mit «Vereine informieren».",
+      "countryHelp": "Staat des Sitzes und, falls abweichend, Ort der Bearbeitung.",
+      "orderHelp": "Kleinere Zahl steht weiter oben.",
+      "save": "Speichern"
+    },
+    "notice": {
+      "open": "Vereine informieren",
+      "title": "Vereine informieren",
+      "description": "Schickt den Admins aller Vereine eine E-Mail über die Änderung bei den Unterauftragsbearbeitern, mit Link zur öffentlichen Liste.",
+      "previewLoading": "Empfängerkreis wird ermittelt …",
+      "preview": "{recipients, plural, one {# Admin} other {# Admins}} in {tenants, plural, one {# Verein} other {# Vereinen}} erhalten die E-Mail.",
+      "noRecipients": "Es gibt keine Empfänger (kein Verein mit einem aktiven Admin).",
+      "previewFailed": "Der Empfängerkreis konnte nicht ermittelt werden.",
+      "effectiveDate": "Datum des Wechsels (optional)",
+      "effectiveDateHelp": "Ab wann die Änderung gilt. Für die Ankündigung vor einem Wechsel.",
+      "message": "Kurzer Text (optional)",
+      "messageHelp": "Erscheint in der E-Mail als Mitteilung des Betreibers. Höchstens 500 Zeichen, keine Personendaten.",
+      "send": "Jetzt informieren",
+      "sent": "{recipients, plural, one {# Admin} other {# Admins}} in {tenants, plural, one {# Verein} other {# Vereinen}} informiert.",
+      "sendFailed": "Die Information konnte nicht verschickt werden.",
+      "pendingSince": "Die Liste wurde seit der letzten Information der Vereine ({date}) geändert. Die Vereine sind noch nicht informiert.",
+      "pendingNever": "Die Vereine wurden über diese Liste noch nie informiert.",
+      "lastSent": "Vereine zuletzt informiert: {date}"
+    }
   }
 }

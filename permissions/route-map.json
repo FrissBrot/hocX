@@ -201,6 +201,12 @@
       "admin_level": "O",
       "step_up": "security-incident"
     },
+    "POST /api/admin/auth-security/incidents/{incident_id}/privacy-breach": {
+      "handler": "admin_auth_security.mark_incident_privacy_breach",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "security-incident"
+    },
     "POST /api/admin/auth-security/incidents/{incident_id}/revoke-device": {
       "handler": "admin_auth_security.revoke_incident_device",
       "platform": true,
@@ -440,6 +446,45 @@
       "handler": "admin.delete_domain",
       "platform": true,
       "admin_level": "W"
+    },
+    "GET /api/admin/dpa/acceptances": {
+      "handler": "admin_dpa.list_dpa_acceptances",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "GET /api/admin/dpa/versions": {
+      "handler": "admin_dpa.list_dpa_versions",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "POST /api/admin/dpa/versions": {
+      "handler": "admin_dpa.create_dpa_version",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "DELETE /api/admin/dpa/versions/{version_id}": {
+      "handler": "admin_dpa.delete_dpa_version",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "GET /api/admin/dpa/versions/{version_id}": {
+      "handler": "admin_dpa.get_dpa_version",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "PATCH /api/admin/dpa/versions/{version_id}": {
+      "handler": "admin_dpa.update_dpa_version",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "POST /api/admin/dpa/versions/{version_id}/publish": {
+      "handler": "admin_dpa.publish_dpa_version",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
     },
     "GET /api/admin/error-logs": {
       "handler": "admin.list_error_logs",
@@ -800,6 +845,40 @@
       "handler": "admin_storage.test_profile",
       "platform": true,
       "admin_level": "W"
+    },
+    "GET /api/admin/subprocessors": {
+      "handler": "admin_subprocessors.list_subprocessors",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "POST /api/admin/subprocessors": {
+      "handler": "admin_subprocessors.create_subprocessor",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "POST /api/admin/subprocessors/notify": {
+      "handler": "admin_subprocessors.notify_subprocessors",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "GET /api/admin/subprocessors/notify-preview": {
+      "handler": "admin_subprocessors.preview_subprocessor_notice",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "DELETE /api/admin/subprocessors/{entry_id}": {
+      "handler": "admin_subprocessors.delete_subprocessor",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "PATCH /api/admin/subprocessors/{entry_id}": {
+      "handler": "admin_subprocessors.update_subprocessor",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
     },
     "GET /api/admin/system-status": {
       "handler": "admin.get_system_status",
@@ -1891,6 +1970,25 @@
       "requires": [
         "meetings.read"
       ]
+    },
+    "GET /api/dpa": {
+      "handler": "dpa.get_dpa_state",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "POST /api/dpa/accept": {
+      "handler": "dpa.accept_dpa",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "GET /api/dpa/{version_id}/document": {
+      "handler": "dpa.download_dpa_document",
+      "requires": [
+        "settings.manage"
+      ],
+      "serves_files": true
     },
     "GET /api/element-definitions": {
       "handler": "templates.list_element_definitions",
@@ -3325,6 +3423,10 @@
       "handler": "public_submission_access.withdraw_submission",
       "note": "persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service)"
     },
+    "GET /api/public/subprocessors": {
+      "handler": "public_catalog.list_public_subprocessors",
+      "note": "öffentlicher Preis-/Kundenkatalog der Website"
+    },
     "GET /api/retention/policy": {
       "handler": "retention.get_retention_policy",
       "requires": [
@@ -3450,6 +3552,12 @@
     },
     "DELETE /api/share-links/{share_link_id}": {
       "handler": "share_links.revoke_share_link",
+      "requires": [
+        "sharing.public"
+      ]
+    },
+    "PATCH /api/share-links/{share_link_id}/expiry": {
+      "handler": "share_links.update_share_link_expiry",
       "requires": [
         "sharing.public"
       ]
@@ -3710,6 +3818,9 @@
       "handler": "submission_assignments.patch_link",
       "requires": [
         "submissions.manage"
+      ],
+      "requires_if": [
+        "sharing.public"
       ]
     },
     "POST /api/submission-links/{link_id}/regenerate": {

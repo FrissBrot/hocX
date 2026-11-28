@@ -110,6 +110,9 @@ class SecurityIncident(Base):
     acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    # Kennzeichen «Datenschutzverletzung» (0334): eigene Aufbewahrung von mindestens 730 Tagen
+    privacy_breach: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    privacy_breach_marked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class SecurityIncidentActivity(Base):

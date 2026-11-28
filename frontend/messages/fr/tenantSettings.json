@@ -427,7 +427,16 @@
         "publicLinkCreated": "Lien public « {name} » créé",
         "publicLinkCreatedUntil": "Lien public « {name} » créé, valable jusqu’au {date}"
       }
-    }
+    },
+    "unlimited": {
+      "badge": "sans limite",
+      "setExpiry": "Définir une date d'expiration",
+      "dateLabel": "Date d'expiration pour «{name}»",
+      "help": "Proposition : {days, number} jours. Ensuite, le lien n'est plus accessible.",
+      "save": "Enregistrer le délai"
+    },
+    "expirySaved": "Date d'expiration définie pour «{name}».",
+    "expirySaveFailed": "La date d'expiration n'a pas pu être définie."
   },
   "abo": {
     "tabs": {
@@ -689,6 +698,35 @@
       "too_many_markers": "Le camp comporte trop d'activités pour une synchronisation.",
       "upload_required": "Cette connexion se met à jour avec un fichier de programme.",
       "unknown": "Une erreur est survenue lors de la dernière synchronisation."
+    }
+  },
+  "dpa": {
+    "title": "Contrat de sous-traitance",
+    "intro": "Le contrat règle la manière dont l'exploitant de hocX traite les données de votre organisation pour votre compte. Il peut être accepté par toute personne qui gère les paramètres de l'organisation.",
+    "notAvailable": "L'exploitant n'a pas encore publié de contrat. Dès qu'une version sera disponible, elle apparaîtra ici.",
+    "statusAccepted": "Accepté",
+    "statusPending": "Pas encore accepté",
+    "pendingFirst": "Le contrat n'est pas encore accepté. Toutes les fonctions restent utilisables.",
+    "pendingNewVersion": "Une nouvelle version ({version}) n'a pas encore été acceptée. Toutes les fonctions restent utilisables.",
+    "versionLine": "Version {version}, valable dès le {date}",
+    "viewButton": "Voir le contrat",
+    "downloadButton": "Télécharger",
+    "downloadVersion": "Télécharger la version {version}",
+    "acceptButton": "Accepter le contrat",
+    "acceptConfirm": "Accepter la version {version} du contrat de sous-traitance pour votre organisation ? L'heure, votre compte et votre rôle sont enregistrés comme preuve.",
+    "accepted": "Contrat accepté.",
+    "acceptFailed": "Le contrat n'a pas pu être accepté.",
+    "historyTitle": "Historique des acceptations",
+    "historyEmpty": "Aucune acceptation pour l'instant.",
+    "accountGone": "Compte supprimé",
+    "viewTitle": "Contrat de sous-traitance, version {version}",
+    "hashLine": "Somme de contrôle du texte (SHA-256) : {hash}",
+    "columns": {
+      "version": "Version",
+      "acceptedAt": "Accepté le",
+      "account": "Compte",
+      "role": "Rôle",
+      "document": "Document"
     }
   }
 }

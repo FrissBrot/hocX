@@ -291,5 +291,16 @@
     "submissions": "Submissions",
     "submissionsAll": "{count, plural, =0 {All submission requests (currently none)} other {All submission requests (#)}}",
     "submissionsAssigned": "{count, plural, =0 {Assigned submission requests only, currently none} other {Assigned submission requests only: #}}"
+  },
+  "readerHint": {
+    "both": "The role “{role}” sees the cash book and all submissions of the submission box. New organisations start without these permissions.",
+    "ledger": "The role “{role}” sees the entire cash book. New organisations start without this permission.",
+    "submissions": "The role “{role}” sees all submissions of the submission box. New organisations start without this permission.",
+    "adjust": "Adjust here",
+    "form": {
+      "both": "This role sees the cash book and all submissions. If that is not intended: deselect “View cash book” and “View submissions”, or set the scope to “Assigned only”.",
+      "ledger": "This role sees the entire cash book. If that is not intended: deselect “View cash book”.",
+      "submissions": "This role sees all submissions. If that is not intended: deselect “View submissions” or set the scope to “Assigned only”."
+    }
   }
 }

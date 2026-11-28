@@ -160,6 +160,7 @@
   },
   "dataExport": {
     "col": {
+      "accepted_at": "Accepted on",
       "action": "Action",
       "after": "After",
       "albums": "Albums",
@@ -236,21 +237,20 @@
       "type": "Type",
       "undone_at": "Undone on",
       "uploaded": "Uploaded",
-      "start": "Start",
-      "end": "End",
-      "photos": "Photos"
+      "version": "Version"
     },
     "file": {
       "personalPrefix": "Data-access",
       "readme": "README",
       "workbook": "Data report"
     },
-    "personalReadme": "Data access report for {name} ({tenant}), created on {date}.\\n\\nData report.xlsx has one sheet per area: master data, attendance (own rows only), fines, tasks, responsibilities, events, lists, files you uploaded (list), sign-in factors and calendar feeds (without secrets), activity and mentions in protocol texts.\\ndaten.json contains the same data in machine-readable form.\\n\\nMentions are found by searching for the name and may be incomplete. Protocols and treasury data are kept by the organisation; please direct questions to the organisation.",
+    "personalReadme": "Data access report for {name} ({tenant}), created on {date}.\\n\\nData report.xlsx has one sheet per area: master data, attendance (own rows only), fines, tasks, responsibilities, events, lists, files you uploaded (list), sign-in factors and calendar feeds (without secrets), activity, versions of the data processing agreement you accepted and mentions in protocol texts.\\ndaten.json contains the same data in machine-readable form.\\n\\nMentions are found by searching for the name and may be incomplete. Protocols and treasury data are kept by the organisation; please direct questions to the organisation.",
     "section": {
       "activity": "Activity",
       "agenda_items": "Topics",
       "attendance": "Attendance",
       "capture_changes": "Date corrections",
+      "dpa_acceptances": "Data processing agreement",
       "events": "Events",
       "files": "Uploaded files",
       "fines": "Fines",
@@ -286,8 +286,7 @@
         "members": "Members",
         "protocolHistory": "Protocol history",
         "todos": "Tasks",
-        "uploads": "Uploads",
-        "timeMarkers": "Activities"
+        "uploads": "Uploads"
       },
       "fineStatus": {
         "collected": "collected",
@@ -323,8 +322,7 @@
         "todoFines": "Task fines",
         "todos": "Tasks",
         "uploadItems": "Upload entries",
-        "uploads": "Upload history",
-        "timeMarkers": "Activities"
+        "uploads": "Upload history"
       },
       "withFiles": "Photos, submissions and documents are included as original files in the folders Photos, Submissions and Documents.",
       "withoutFiles": "This export contains no photos, submissions or documents (tables and minutes PDFs only).",
@@ -474,13 +472,13 @@
       "fineUpcoming": "Fine ahead",
       "incident": "Security",
       "invite": "Invitation",
+      "platform": "Notice from the operator",
       "reminder": "Reminder",
       "security": "Security",
       "submission": "Submission",
       "submissionWithdrawn": "Submission withdrawn",
       "test": "Sending works",
-      "todos": "To-dos",
-      "integration": "External sources"
+      "todos": "To-dos"
     },
     "login": {
       "action": "Review security",
@@ -526,6 +524,14 @@
       "validityShort": "{minutes} minutes · single use"
     },
     "noLoginHint": "Questions about this message? Please contact {tenant}.",
+    "platform": {
+      "subprocessorsBody": "The operator of hocX informs you of a change to the list of subprocessors. These are the service providers involved in processing the data of {tenant}.",
+      "subprocessorsButton": "View list",
+      "subprocessorsEffective": "The change applies from {date}.",
+      "subprocessorsHint": "You receive this notice because you manage the organisation's settings. Please review the list; if you have objections, contact the operator.",
+      "subprocessorsMessageLabel": "Message from the operator:",
+      "subprocessorsSubject": "hocX: change to the subprocessors"
+    },
     "security": {
       "emailChanged": "Login email changed ({at})",
       "emailChangedByAdmin": "Login email changed by your organization's administration ({at})",
@@ -585,9 +591,9 @@
       "security": "Changes to your account",
       "submissionDone": "Submission received",
       "submissionWithdrawn": "Submission withdrawn",
+      "subprocessorsChanged": "Change to the subprocessors",
       "test": "Test email",
-      "todosNew": "New to-dos for you",
-      "integrationPaused": "eCamp connection paused"
+      "todosNew": "New to-dos for you"
     },
     "todo": {
       "due": "due {date}",
@@ -618,17 +624,6 @@
       "4": "Friday",
       "5": "Saturday",
       "6": "Sunday"
-    },
-    "integration": {
-      "pausedSubject": "{tenant}: eCamp connection paused",
-      "pausedBody": "The connection “{name}” of {tenant} no longer syncs automatically.",
-      "openButton": "Open external sources",
-      "reason": {
-        "auth_failed": "eCamp rejected the login, probably because the password was changed. hocX deleted the stored password; enter it again in the settings to continue.",
-        "creator_no_permission": "You may no longer manage external sources. hocX deleted the stored password.",
-        "secret_unreadable": "The stored password could no longer be read. Enter it again in the settings.",
-        "generic": "Syncing failed several times in a row. The settings show the reason and let you restart it."
-      }
     }
   },
   "empty": {

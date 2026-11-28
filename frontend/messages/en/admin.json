@@ -288,6 +288,16 @@
         "title": "Cloud import",
         "detail": "{active, number} active · {stalled, number} without progress · {needsReauth, number} waiting for sign-in{secretKnown, select, 1 { · client secret {secretDays, number} days left} other {}}",
         "problem": "Cloud import: client secret expiring or imports stuck"
+      },
+      "subprocessors": {
+        "title": "Subprocessors",
+        "detail": "{count, number} entries in the public list",
+        "problem": "List of subprocessors is empty"
+      },
+      "subprocessor_notice": {
+        "title": "Subprocessors: notice",
+        "detail": "Organisations informed about the current state of the list",
+        "problem": "List of subprocessors changed, organisations not yet informed"
       }
     },
     "problems": {
@@ -1880,5 +1890,127 @@
     "cancelConfirm": "Cancel the import of “{tenant}”? Files already imported stay, the cloud access is deleted.",
     "cancelled": "The import is being cancelled.",
     "cancelFailed": "The import could not be cancelled."
+  },
+  "dpa": {
+    "pageTitle": "Data processing agreement",
+    "pageHint": "Maintain and publish versions of the agreement. Organisations only see published versions and accept them in their privacy settings.",
+    "newDraft": "New draft",
+    "nothingPublished": "No version is published. The agreement is not offered to organisations.",
+    "empty": "No version yet.",
+    "loadFailed": "The data could not be loaded.",
+    "saved": "Draft saved.",
+    "saveFailed": "The change failed.",
+    "published": "Version published.",
+    "deleted": "Draft deleted.",
+    "view": "View",
+    "edit": "Edit",
+    "publish": "Publish",
+    "delete": "Delete",
+    "actionsFor": "Actions for version {version}",
+    "publishConfirm": "Publish version {version}? Organisations see it from the valid-from date and can accept it. This cannot be undone, and the text is immutable afterwards. Only publish once the text has been legally reviewed.",
+    "deleteConfirm": "Delete draft {version}?",
+    "status": {
+      "current": "Current",
+      "published": "Published",
+      "draft": "Draft"
+    },
+    "columns": {
+      "version": "Version",
+      "title": "Title",
+      "validFrom": "Valid from",
+      "status": "Status",
+      "acceptances": "Acceptances",
+      "actions": "Actions"
+    },
+    "acceptances": {
+      "title": "Acceptances per organisation",
+      "summary": "{current, number} of {tenants, number} organisations have accepted the current version ({version}), {any, number} any version.",
+      "empty": "No organisations in this selection.",
+      "filter": {
+        "all": "All",
+        "current": "Current version",
+        "outdated": "Older version",
+        "none": "No acceptance"
+      },
+      "columns": {
+        "tenant": "Organisation",
+        "version": "Version",
+        "acceptedAt": "Accepted on",
+        "role": "Role",
+        "state": "State"
+      },
+      "state": {
+        "none": "Not accepted",
+        "current": "Current",
+        "outdated": "Older version"
+      }
+    },
+    "form": {
+      "createTitle": "New draft",
+      "editTitle": "Edit draft {version}",
+      "viewTitle": "Version {version}",
+      "draftHint": "Drafts are invisible to organisations. Only “Publish” offers the version.",
+      "publishedHint": "Published versions are immutable. Create a new version for changes.",
+      "version": "Version",
+      "versionHelp": "Letters, digits, dot, hyphen, underscore (e.g. 1.0). Cannot be changed later.",
+      "validFrom": "Valid from",
+      "title": "Title",
+      "sourceRef": "Source (optional)",
+      "sourceRefHelp": "Reference to the versioned document, e.g. path in the repository and commit.",
+      "body": "Agreement text (Markdown)",
+      "bodyHelp": "Organisations see and download exactly this text. Its checksum is recorded on publication.",
+      "save": "Save draft"
+    }
+  },
+  "subprocessors": {
+    "title": "Subprocessors",
+    "changedAt": "Public list last changed: {date}",
+    "neverChanged": "The list has never been maintained.",
+    "add": "Add entry",
+    "emptyWarning": "The list is empty. The public page shows “being completed”, and the system status warns.",
+    "publicHint": "The entries appear unchanged on the public “Subprocessors” page. Organisations are not notified automatically: “Inform organisations” sends the notice.",
+    "empty": "No entries yet.",
+    "saved": "Saved.",
+    "saveFailed": "The change failed.",
+    "deleted": "Entry deleted.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "actionsFor": "Actions for {name}",
+    "deleteConfirm": "Delete “{name}” from the list of subprocessors?",
+    "columns": {
+      "name": "Provider",
+      "purpose": "Purpose",
+      "country": "Country",
+      "dataCategories": "Data categories",
+      "order": "Order",
+      "actions": "Actions"
+    },
+    "form": {
+      "createTitle": "Add subprocessor",
+      "editTitle": "Edit subprocessor",
+      "notifyHint": "Publicly visible. Do not enter personal data or internal details. Afterwards, inform the organisations with “Inform organisations”.",
+      "countryHelp": "Country of the registered office and, if different, place of processing.",
+      "orderHelp": "A smaller number appears further up.",
+      "save": "Save"
+    },
+    "notice": {
+      "open": "Inform organisations",
+      "title": "Inform organisations",
+      "description": "Sends the admins of all organisations an e-mail about the change to the subprocessors, with a link to the public list.",
+      "previewLoading": "Determining recipients …",
+      "preview": "{recipients, plural, one {# admin} other {# admins}} in {tenants, plural, one {# organisation} other {# organisations}} will receive the e-mail.",
+      "noRecipients": "There are no recipients (no organisation with an active admin).",
+      "previewFailed": "The recipients could not be determined.",
+      "effectiveDate": "Date of the change (optional)",
+      "effectiveDateHelp": "From when the change applies. For announcing a change in advance.",
+      "message": "Short text (optional)",
+      "messageHelp": "Appears in the e-mail as a message from the operator. At most 500 characters, no personal data.",
+      "send": "Inform now",
+      "sent": "{recipients, plural, one {# admin} other {# admins}} in {tenants, plural, one {# organisation} other {# organisations}} informed.",
+      "sendFailed": "The notice could not be sent.",
+      "pendingSince": "The list has changed since the organisations were last informed ({date}). The organisations have not been informed yet.",
+      "pendingNever": "The organisations have never been informed about this list.",
+      "lastSent": "Organisations last informed: {date}"
+    }
   }
 }

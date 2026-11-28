@@ -683,6 +683,28 @@ def assign_incident(
     return result
 
 
+class IncidentPrivacyBreach(BaseModel):
+    privacy_breach: bool
+
+
+@router.post("/auth-security/incidents/{incident_id}/privacy-breach", dependencies=[Depends(require_step_up("security-incident"))])
+def mark_incident_privacy_breach(
+    incident_id: Annotated[int, _INCIDENT_ID], payload: IncidentPrivacyBreach, db: Session = Depends(get_db),
+    admin: CurrentAdmin = Depends(require_admin_owner),
+):
+    """Vorfall als «Datenschutzverletzung» kennzeichnen oder das Kennzeichen entfernen: gekennzeichnete
+    Vorfälle bleiben mindestens 730 Tage erhalten (DSV Art. 15 Abs. 4), statt 365 Tage. Ablauf und
+    Verzeichnis der Verletzungen: RUNBOOK, Abschnitt «Datenschutzverletzung»."""
+    try:
+        result = incidents.set_privacy_breach(db, incident_id, payload.privacy_breach)
+    except (incidents.IncidentNotFound, incidents.IncidentConflict) as exc:
+        raise _incident_error(exc) from exc
+    audit.log(db, action="admin.security_incident_privacy_breach", actor_email=admin.email, entity_type="security_incident",
+              entity_id=incident_id, details={"incident": incident_id, "privacy_breach": payload.privacy_breach})
+    _incident_changed()
+    return result
+
+
 @router.post("/auth-security/incidents/{incident_id}/notes", status_code=201, dependencies=[Depends(require_step_up("security-incident"))])
 def add_incident_note(
     incident_id: Annotated[int, _INCIDENT_ID], payload: IncidentNote, db: Session = Depends(get_db),

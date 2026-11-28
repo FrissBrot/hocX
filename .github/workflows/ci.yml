@@ -33,6 +33,7 @@ jobs:
           bash scripts/tests/test_image_cleanup.sh
           bash scripts/tests/test_deploy_guards.sh
           python3 -m unittest discover -s scripts/tests -p "test_release_notes.py"
+          python3 -m unittest discover -s scripts/tests -p "test_legal_placeholders.py"
           python3 -m unittest discover -s scripts/tests -p "test_security_rules.py"
           python3 -m unittest discover -s scripts/tests -p "test_i18n_hardcoded_text.py"
           python3 -m unittest discover -s scripts/tests -p "test_keyboard_a11y.py"
@@ -87,6 +88,12 @@ jobs:
 
       - name: i18n - t()-Aufrufe loesen existierende Keys auf
         run: python3 scripts/check-i18n-key-resolution.py
+
+      # Rechtstexte (/privacy, /terms, Datenschutz-Audit LEG-001): Platzhalter [[BITTE ERGÄNZEN: …]]
+      # hier nur als Warnung (Exit 0, Annotation je Fundstelle). Die harte Sperre sitzt im
+      # Release-Workflow (--release) und greift, sobald i18n/legal-placeholders-allowed entfernt ist.
+      - name: Rechtstexte - Platzhalter (Warnung)
+        run: python3 scripts/check-legal-placeholders.py
 
       # Dokument-Engine: Typst-Tokens kommen aus design/tokens.css, die festen PDF-Texte aus
       # frontend/messages/*/documentPdf.json - beide Kopien im Backend werden nie von Hand

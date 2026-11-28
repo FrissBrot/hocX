@@ -291,5 +291,16 @@
     "submissions": "Remises",
     "submissionsAll": "{count, plural, =0 {Toutes les demandes de remise (aucune actuellement)} other {Toutes les demandes de remise (#)}}",
     "submissionsAssigned": "{count, plural, =0 {Demandes de remise attribuées uniquement, aucune actuellement} other {Demandes de remise attribuées uniquement : #}}"
+  },
+  "readerHint": {
+    "both": "Le rôle «{role}» voit le livre de caisse et tous les dépôts de la boîte de remise. Les nouvelles organisations démarrent sans ces droits.",
+    "ledger": "Le rôle «{role}» voit tout le livre de caisse. Les nouvelles organisations démarrent sans ce droit.",
+    "submissions": "Le rôle «{role}» voit tous les dépôts de la boîte de remise. Les nouvelles organisations démarrent sans ce droit.",
+    "adjust": "Adapter ici",
+    "form": {
+      "both": "Ce rôle voit le livre de caisse et tous les dépôts. Si ce n'est pas voulu : décocher «Voir le livre de caisse» et «Voir les dépôts», ou régler la portée sur «Attribués uniquement».",
+      "ledger": "Ce rôle voit tout le livre de caisse. Si ce n'est pas voulu : décocher «Voir le livre de caisse».",
+      "submissions": "Ce rôle voit tous les dépôts. Si ce n'est pas voulu : décocher «Voir les dépôts» ou régler la portée sur «Attribués uniquement»."
+    }
   }
 }

@@ -3,6 +3,7 @@ import { ResponsiveView } from "@/components/mobile/responsive-view";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
+import type { DpaState } from "@/components/settings/dpa-section";
 import { PrivacySettings, type PrivacySettingsState } from "@/components/settings/privacy-settings";
 import { AppShell } from "@/components/ui/app-shell";
 import { RouteTabs } from "@/components/ui/route-tabs";
@@ -17,15 +18,17 @@ export default async function TenantPrivacyPage() {
   if (!can(session, "settings.manage")) {
     redirect("/");
   }
-  const [t, tTenant, tSettings, state, fileVisibility] = await Promise.all([
+  const [t, tTenant, tSettings, state, fileVisibility, dpa] = await Promise.all([
     getTranslations("nav"),
     getTranslations("tenantSettings"),
     getTranslations("settings"),
     backendFetchWithSession<PrivacySettingsState>("/api/privacy-settings"),
     // Kontext-Freigaben (Plan «Berechtigungen», Phase 5)
     backendFetchWithSession<ContextVisibilityModule[]>("/api/context-visibility"),
+    // Auftragsbearbeitungsvertrag (LEG-003): Stand, aktuelle Version, Verlauf
+    backendFetchWithSession<DpaState>("/api/dpa"),
   ]);
-  const content = state ? <PrivacySettings initialState={state} fileVisibility={fileVisibility} /> : null;
+  const content = state ? <PrivacySettings initialState={state} fileVisibility={fileVisibility} dpa={dpa} /> : null;
 
   return (
     <AppShell initialSession={session}>
