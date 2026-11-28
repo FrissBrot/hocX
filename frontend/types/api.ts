@@ -1285,9 +1285,13 @@ export type AdminDomainSummary = {
   created_at: string;
 };
 
+/** Kennzahlen der Domain-Übersicht: alle Domains, unabhängig von Suche und Filter. */
+export type AdminDomainCounts = { total: number; active: number; pending: number; unreachable: number };
+
 export type AdminDomainPage = {
   items: AdminDomainSummary[];
   total: number;
+  counts?: AdminDomainCounts;
 };
 
 export type AdminUserPage = {

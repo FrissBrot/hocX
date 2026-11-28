@@ -48,7 +48,8 @@
     "recentActivity": "Attività recente",
     "allActivity": "Tutte le voci",
     "noActivity": "Ancora nessuna voce.",
-    "failure": "Non riuscito"
+    "failure": "Non riuscito",
+    "userLimitReached": "Limite raggiunto"
   },
   "domains": {
     "title": "Domini",

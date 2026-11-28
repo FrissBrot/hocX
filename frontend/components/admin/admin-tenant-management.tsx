@@ -28,7 +28,7 @@ import {
   TenantStatusFilter,
   tenantListQuery,
 } from "@/lib/admin/tenant-list";
-import { TenantStatusBadges } from "@/components/admin/tenant-detail/tenant-status-badges";
+import { TenantStatusBadges, TenantUserCount } from "@/components/admin/tenant-detail/tenant-status-badges";
 import { AdminPlan, AdminTenantCreate, AdminTenantPage, AdminTenantSummary } from "@/types/api";
 
 
@@ -392,7 +392,7 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
                 ) : null}
               </td> : null}
               {cols.isVisible("participants") ? <td className="admin-cell-number">{tenant.participant_count}</td> : null}
-              {cols.isVisible("users") ? <td className="admin-cell-number">{tenant.user_count}</td> : null}
+              {cols.isVisible("users") ? <td className="admin-cell-number"><TenantUserCount tenant={tenant} /></td> : null}
               {cols.isVisible("storage") ? <td>
                 {tenant.storage_quota_bytes ? (
                   <div className={`admin-storage-cell admin-storage-${storageState}`}>

@@ -112,6 +112,33 @@ def test_domains_filtered_by_tenant(db):
     assert client.get(f"/api/admin/domains?tenant_id={uuid.uuid4()}").status_code == 404
 
 
+def test_domains_filtered_by_purpose_and_state_with_counts(db):
+    tenant = make_tenant(db, f"{MARK} domstate")
+    healthy = make_tenant_domain(db, tenant.id, domain="state-ok.example.org")
+    broken = make_tenant_domain(db, tenant.id, domain="state-down.example.org", purpose="abgabebox")
+    waiting = make_tenant_domain(db, tenant.id, domain="state-wait.example.org", purpose="verify")
+    healthy.status, healthy.is_healthy = "active", True
+    broken.status, broken.is_healthy = "active", False
+    waiting.status, waiting.is_healthy = "pending", False
+    db.flush()
+    client = _client(db)
+    base = f"/api/admin/domains?tenant_id={tenant.public_id}"
+
+    def domains(extra: str) -> list[str]:
+        return sorted(item["domain"] for item in client.get(base + extra).json()["items"])
+
+    assert domains("&state=active") == ["state-ok.example.org"]
+    assert domains("&state=unreachable") == ["state-down.example.org"]
+    assert domains("&state=pending") == ["state-wait.example.org"]
+    assert domains("&purpose=abgabebox") == ["state-down.example.org"]
+    # Kennzahlen zählen alle Domains des Mandanten, unabhängig vom Filter.
+    body = client.get(base + "&state=pending").json()
+    assert body["total"] == 1
+    assert body["counts"] == {"total": 3, "active": 1, "pending": 1, "unreachable": 1}
+    assert client.get("/api/admin/domains?state=broken").status_code == 422
+    assert client.get("/api/admin/domains?purpose=evil").status_code == 422
+
+
 def test_charges_filtered_by_tenant(db, monkeypatch):
     monkeypatch.setattr(admin_cashflow, "_sync", lambda _db: None)
     tenant = make_tenant(db, f"{MARK} pay")

@@ -15,6 +15,32 @@ from app.core.security import hash_password
 from app.models import PlatformAdmin
 
 
+def filter_admin_users(
+    users: list[UserRead], *, q: str | None = None, tenant_public_id: uuid.UUID | None = None,
+    mfa: str | None = None, role: str | None = None,
+) -> list[UserRead]:
+    """Filter der mandantenübergreifenden Benutzerliste (vor der Paginierung). ``mfa``: "on" = mindestens
+    ein Faktor, "off" = keiner; ``role``: Schlüssel einer Standardrolle (admin, writer, kassier, reader)."""
+    if tenant_public_id is not None:
+        users = [user for user in users if user.tenant_id == tenant_public_id]
+    if mfa in ("on", "off"):
+        wanted = mfa == "on"
+        users = [user for user in users if user.mfa_enabled is wanted]
+    if role:
+        users = [user for user in users if any(ref.system_key == role for ref in user.roles)]
+    query = (q or "").strip().lower()
+    if query:
+        def _matches(user: UserRead) -> bool:
+            haystack = (
+                f"{user.display_name} {user.first_name} {user.last_name} {user.email} "
+                f"{user.tenant_name} {' '.join(ref.name or ref.system_key or '' for ref in user.roles)}"
+            ).lower()
+            return query in haystack
+
+        users = [user for user in users if _matches(user)]
+    return users
+
+
 class AdminUserService:
     """Cross-tenant AppUser management for the platform-admin panel."""
 
@@ -23,6 +49,7 @@ class AdminUserService:
 
     def list_users(
         self, db: Session, *, limit: int | None = None, offset: int = 0, q: str | None = None, tenant_public_id: uuid.UUID | None = None,
+        mfa: str | None = None, role: str | None = None,
     ) -> AdminUserPage:
         # list_all_users() already batch-loads everything in 3 queries total (see its
         # docstring) - offset/limit (and now q) are applied in Python rather than pushed
@@ -32,20 +59,7 @@ class AdminUserService:
         # frontend's search box used to filter only the 50 already-fetched items of the
         # current page, so a match on page 3 was invisible while browsing page 1 - mirrors
         # the same name/email/tenant/role substring match the frontend used to do locally.
-        all_users = self.user_service.list_all_users(db)
-        if tenant_public_id is not None:
-            all_users = [user for user in all_users if user.tenant_id == tenant_public_id]
-        if q:
-            query = q.strip().lower()
-            if query:
-                def _matches(user: UserRead) -> bool:
-                    haystack = (
-                        f"{user.display_name} {user.first_name} {user.last_name} {user.email} "
-                        f"{user.tenant_name} {' '.join(role.name or role.system_key or '' for role in user.roles)}"
-                    ).lower()
-                    return query in haystack
-
-                all_users = [user for user in all_users if _matches(user)]
+        all_users = filter_admin_users(self.user_service.list_all_users(db), q=q, tenant_public_id=tenant_public_id, mfa=mfa, role=role)
         total = len(all_users)
         items = all_users[offset : offset + limit] if limit is not None else all_users[offset:]
         return AdminUserPage(items=items, total=total)

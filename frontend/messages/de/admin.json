@@ -5,7 +5,6 @@
     "newAdmin": "Neuer Admin",
     "columns": {
       "name": "Name",
-      "email": "E-Mail",
       "role": "Rolle",
       "status": "Status",
       "actions": "Aktionen",
@@ -842,7 +841,10 @@
     },
     "loginViaInviteHelp": "Dieses Konto hat keinen Login. Einen Login richtet die Person über «Einladung senden» selbst ein.",
     "sendInvite": "Einladung zum Login per E-Mail senden",
-    "noPasswordHelp": "Plattform-Admins setzen keine Passwörter: Die Person setzt ihr Passwort selbst über einen Einladungs- oder Zurücksetzungslink."
+    "noPasswordHelp": "Plattform-Admins setzen keine Passwörter: Die Person setzt ihr Passwort selbst über einen Einladungs- oder Zurücksetzungslink.",
+    "filterAll": "Alle",
+    "emptyFiltered": "Keine Konten für diese Auswahl.",
+    "loginInactive": "Konto inaktiv"
   },
   "tenantModal": {
     "close": "Schliessen",
@@ -1095,7 +1097,17 @@
     "deleteConfirmTitle": "\"{domain}\" endgültig löschen?",
     "deleteConfirmMessage": "Diese Domain wird vom Mandanten \"{tenant}\" entfernt. Der Mandant kann danach eine neue Domain hinterlegen und erneut verifizieren.",
     "deleted": "Domain gelöscht",
-    "deleteFailed": "Domain konnte nicht gelöscht werden"
+    "deleteFailed": "Domain konnte nicht gelöscht werden",
+    "purposeVerify": "Prüfseite",
+    "filterAll": "Alle",
+    "loadFailed": "Domains konnten nicht geladen werden.",
+    "noDomainsForFilter": "Keine Domains für diese Auswahl.",
+    "kpis": {
+      "title": "Kennzahlen der Domains",
+      "total": "Domains",
+      "pendingHint": "DNS noch nicht bestätigt",
+      "unreachableHint": "Bei der letzten Prüfung nicht erreichbar"
+    }
   },
   "mfa": {
     "eyebrow": "Passkeys",

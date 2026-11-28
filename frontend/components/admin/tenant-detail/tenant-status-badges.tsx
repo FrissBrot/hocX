@@ -21,3 +21,20 @@ export function TenantStatusBadges({ tenant, compact = false }: { tenant: AdminT
     </span>
   );
 }
+
+/** Benutzerzahl einer Listenzeile: «12 / 15» mit Hinweis, sobald das Limit erreicht ist; ohne Limit nur die Zahl. */
+export function TenantUserCount({ tenant }: { tenant: Pick<AdminTenantSummary, "user_count" | "effective_user_limit"> }) {
+  const t = useTranslations("adminTenantDetail.overview");
+  const limit = tenant.effective_user_limit;
+  if (limit === null || limit === undefined) return <>{tenant.user_count}</>;
+  return (
+    <>
+      {t("usersOfLimit", { count: tenant.user_count, limit })}
+      {tenant.user_count >= limit ? (
+        <div className="admin-cell-sub">
+          <Badge variant="warning">{t("userLimitReached")}</Badge>
+        </div>
+      ) : null}
+    </>
+  );
+}

@@ -294,9 +294,19 @@ class AdminDomainRead(BaseModel):
     created_at: datetime
 
 
+class AdminDomainCounts(BaseModel):
+    """Kennzahlen der Domain-Übersicht (alle Domains, unabhängig von Suche und Filter)."""
+
+    total: int = 0
+    active: int = 0
+    pending: int = 0
+    unreachable: int = 0
+
+
 class AdminDomainPage(BaseModel):
     items: list[AdminDomainRead]
     total: int
+    counts: AdminDomainCounts = Field(default_factory=AdminDomainCounts)
 
 
 class AdminUserPage(BaseModel):

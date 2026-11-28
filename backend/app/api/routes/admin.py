@@ -175,10 +175,12 @@ def list_domains(
     offset: int = Query(0, ge=0, le=MAX_QUERY_OFFSET),
     q: str | None = Query(None),
     tenant_id: uuid.UUID | None = None,
+    purpose: Annotated[Literal["app", "abgabebox", "verify"] | None, Query()] = None,
+    state: Annotated[Literal["active", "pending", "unreachable"] | None, Query()] = None,
     db: Session = Depends(get_db),
 ):
     internal_tenant_id = _resolve_tenant_id(db, tenant_id) if tenant_id is not None else None
-    return domain_service.list_domains(db, limit=limit, offset=offset, q=q, tenant_id=internal_tenant_id)
+    return domain_service.list_domains(db, limit=limit, offset=offset, q=q, tenant_id=internal_tenant_id, purpose=purpose, state=state)
 
 
 @router.delete("/domains/{domain_id}", status_code=204)
@@ -1426,14 +1428,17 @@ def list_users(
     offset: int = Query(0, ge=0, le=MAX_QUERY_OFFSET),
     q: str | None = Query(None, max_length=200),
     tenant_id: uuid.UUID | None = None,
+    mfa: Annotated[Literal["on", "off"] | None, Query()] = None,
+    role: Annotated[Literal["admin", "writer", "kassier", "reader"] | None, Query()] = None,
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_owner),
 ):
-    """1.5.1: optional auf einen Mandanten eingeschränkt (Remote-Mandanten-Picker, ID in der URL)."""
+    """1.5.1: optional auf einen Mandanten eingeschränkt (Remote-Mandanten-Picker, ID in der URL).
+    1.7: zusätzlich nach MFA-Status und Standardrolle filterbar (nur Codes)."""
     internal_tenant_id = _resolve_tenant_id(db, tenant_id) if tenant_id is not None else None
     audit.log(db, action="admin.users_viewed", actor_email=current_admin.email, tenant_id=internal_tenant_id,
               details={"offset": offset, "search": bool(q)})
-    return user_service.list_users(db, limit=limit, offset=offset, q=q, tenant_public_id=tenant_id)
+    return user_service.list_users(db, limit=limit, offset=offset, q=q, tenant_public_id=tenant_id, mfa=mfa, role=role)
 
 
 @router.post("/users", dependencies=[Depends(require_step_up("user-manage"))], response_model=UserRead, status_code=201)

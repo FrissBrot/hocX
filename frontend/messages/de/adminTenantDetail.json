@@ -48,7 +48,8 @@
     "recentActivity": "Letzte Aktivität",
     "allActivity": "Alle Einträge",
     "noActivity": "Noch keine Einträge.",
-    "failure": "Fehlgeschlagen"
+    "failure": "Fehlgeschlagen",
+    "userLimitReached": "Limit erreicht"
   },
   "domains": {
     "title": "Domains",

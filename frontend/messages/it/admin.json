@@ -5,7 +5,6 @@
     "newAdmin": "Nuovo admin",
     "columns": {
       "name": "Nome",
-      "email": "E-mail",
       "role": "Ruolo",
       "status": "Stato",
       "actions": "Azioni",
@@ -842,7 +841,10 @@
     },
     "loginViaInviteHelp": "Questo account non ha un accesso. La persona configura l'accesso autonomamente tramite «Invia invito».",
     "sendInvite": "Invia invito di accesso via e-mail",
-    "noPasswordHelp": "Gli admin della piattaforma non impostano password: la persona imposta la propria password tramite un link di invito o di reimpostazione."
+    "noPasswordHelp": "Gli admin della piattaforma non impostano password: la persona imposta la propria password tramite un link di invito o di reimpostazione.",
+    "filterAll": "Tutti",
+    "emptyFiltered": "Nessun account per questa selezione.",
+    "loginInactive": "Account inattivo"
   },
   "tenantModal": {
     "close": "Chiudi",
@@ -1095,7 +1097,17 @@
     "deleteConfirmTitle": "Eliminare definitivamente \"{domain}\"?",
     "deleteConfirmMessage": "Questo dominio verrà rimosso dall'organizzazione \"{tenant}\". L'organizzazione potrà poi configurare un nuovo dominio e verificarlo di nuovo.",
     "deleted": "Dominio eliminato",
-    "deleteFailed": "Impossibile eliminare il dominio"
+    "deleteFailed": "Impossibile eliminare il dominio",
+    "purposeVerify": "Pagina di verifica",
+    "filterAll": "Tutti",
+    "loadFailed": "Impossibile caricare i domini.",
+    "noDomainsForFilter": "Nessun dominio per questa selezione.",
+    "kpis": {
+      "title": "Cifre dei domini",
+      "total": "Domini",
+      "pendingHint": "DNS non ancora confermato",
+      "unreachableHint": "Non raggiungibile all'ultimo controllo"
+    }
   },
   "mfa": {
     "eyebrow": "Passkey",

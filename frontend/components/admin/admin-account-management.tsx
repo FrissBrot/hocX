@@ -112,21 +112,25 @@ export function AdminAccountManagement({ initialAdmins, currentAdminId }: Props)
         }
       />
 
-      <DataTable columns={[t("columns.name"), t("columns.email"), t("columns.role"), t("columns.status"), t("columns.passkeys"), t("columns.lastLogin"), t("columns.actions")]} emptyMessage={t("emptyAdmins")}>
+      <DataTable columns={[t("columns.name"), t("columns.role"), t("columns.passkeys"), t("columns.lastLogin"), t("columns.status"), t("columns.actions")]} emptyMessage={t("emptyAdmins")}>
         {admins.map((admin) => (
           <tr key={admin.id}>
             <td>
               <strong>{admin.display_name}</strong>
-              {admin.id === currentAdminId ? <div className="muted">{t("you")}</div> : null}
+              {admin.id === currentAdminId ? <> <Badge variant="info">{t("you")}</Badge></> : null}
+              <div className="muted admin-cell-sub">{admin.email}</div>
             </td>
-            <td>{admin.email}</td>
-            <td>{admin.role === "owner" ? t("fullAccess") : t("readOnlyAccess")}</td>
-            <td>{admin.is_active ? t("active") : t("deactivated")}</td>
+            <td>
+              <Badge variant={admin.role === "owner" ? "info" : "neutral"}>{admin.role === "owner" ? t("fullAccess") : t("readOnlyAccess")}</Badge>
+            </td>
             <td>
               {/* Ohne Passkey kann sich ein Admin nicht anmelden (Passkey-Pflicht) - als Warnung zeigen */}
               <Badge variant={(admin.passkey_count ?? 0) > 0 ? "neutral" : "warning"}>{t("passkeyCount", { count: admin.passkey_count ?? 0 })}</Badge>
             </td>
             <td>{admin.last_login_at ? formatDateTime(admin.last_login_at, locale) : <span className="muted">{t("neverLoggedIn")}</span>}</td>
+            <td>
+              <Badge variant={admin.is_active ? "success" : "neutral"} dot>{admin.is_active ? t("active") : t("deactivated")}</Badge>
+            </td>
             <td>
               <div className="table-actions table-actions-start">
                 <button type="button" className="button-secondary" onClick={() => void toggleRole(admin)}>
