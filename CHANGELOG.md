@@ -8,7 +8,7 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
-### Hinzugefügt
+### Neu
 
 - **Backups: «Verbindung jetzt prüfen».** In den Backup-Einstellungen prüft ein Knopf die Storage Box
   sofort: Lesen (`borg info`, Repository-ID und Verschlüsselung), Schreiben und Sperren (`borg
@@ -34,36 +34,6 @@ Installationen aktualisieren können.
   und Präsentationen kommen dann als PDF. Standard bleibt DOCX/XLSX/PPTX. Die Wahl geht mit der
   Vorschau an den Server und lässt sich bis zum Start ändern; die bereits aufgelisteten
   Google-Dokumente bekommen dabei die passende Endung. Migration `0293_import_google_export_format`.
-
-### Geändert
-
-- **Backup-Zeitplan in Schweizer Lokalzeit.** Der Versatz zählt ab Mitternacht Schweizer Zeit statt
-  UTC. Die Läufe finden das ganze Jahr zur gleichen Uhrzeit statt; Worker, «Nächstes Backup»,
-  Einstellungen und das 7-Tage-Raster rechnen gleich. Bei der Zeitumstellung läuft ein Termin in der
-  fehlenden Stunde eine Stunde später, in der doppelten Stunde nur einmal. Migration
-  `0291_backup_local_schedule_probe` verschiebt bestehende Werte um 60 Minuten (Winterzeit), die
-  heutigen Laufzeiten bleiben also gleich. Der Idempotenzschlüssel bleibt der UTC-Zeitpunkt: kein
-  doppeltes Backup direkt nach dem Update.
-
-- **Abo-Seite: Modulnamen und -beschreibungen in der eigenen Sprache.** Name und Beschreibung der
-  Module kamen bisher immer deutsch aus der Datenbank. Jetzt haben die Übersetzungen
-  `common.features.<code>` und `common.featureDescriptions.<code>` Vorrang (Desktop und Mobil). Die
-  Werte aus der Datenbank bleiben der Rückfall, etwa für ein neues Modul ohne Übersetzung. Ein Test
-  stellt sicher, dass jedes Modul aus `permissions/features.json` in allen Sprachen Name und
-  Beschreibung hat.
-- **MFA-Faktoren ohne gespeicherte deutsche Standardbezeichnung.** Neue Authenticator-Apps und
-  Passkeys ohne eigenen Namen speichern keine Bezeichnung mehr («Authenticator App für …», «Passkey
-  für …»). Die Oberfläche zeigt dann den Typ in der eigenen Sprache (Profil, Plattform-Admin,
-  Vereinsverwaltung). Migration `0290_mfa_factor_label_optional` leert bestehende Bezeichnungen nur,
-  wenn sie exakt der alten Standardbezeichnung mit der aktuellen E-Mail entsprechen. Eigene Namen
-  bleiben.
-- **Sicherheit › Vorfälle: mehrere Regeln pro Vorfall.** Regeln, die dieselbe Quelle (Netz) oder
-  dasselbe Konto bzw. denselben Plattform-Admin betreffen, landen in einem Vorfall. Die Zeitleiste
-  zeigt «Weitere Regel», Liste und Detail die gebündelten Regeln. Plattformweite Regeln (Stuffing,
-  Sperren, Limiter) bleiben einzeln. Migration `0292_security_incident_groups` führt bestehende offene
-  Vorfälle derselben Quelle in den ältesten zusammen (Zeitleiste und Notizen bleiben, Eintrag
-  «zusammengeführt»).
-
 - **Protokoll-Editor: «Zuletzt geändert von …» je Block.** Unter jedem Blocktitel steht, wer den
   Block zuletzt geändert hat und wann. Grundlage ist ein Änderungsverlauf je Protokoll (wer, wann,
   welcher Block, Art der Änderung; keine Inhalte). Er wird 365 Tage aufbewahrt, verschwindet mit dem
@@ -82,27 +52,6 @@ Installationen aktualisieren können.
   erscheinen bei den anderen sofort (vorher erst nach dem Neuladen).
 - **Mobil-Editor:** Änderungen an Traktanden, Listen und Blöcken anderer kommen jetzt live an, und
   eine unterbrochene Live-Verbindung wird angezeigt.
-
-### Geändert
-
-- **Live-Zusammenarbeit: der Server verteilt bestätigte Änderungen.** Bisher meldete der Editor
-  seine Änderung selbst an die anderen; ging diese Meldung verloren, sahen sie einen alten Stand.
-  Jede bestätigte Änderung trägt jetzt eine lückenlose Revision des Protokolls. Fehlt eine (kurze
-  Unterbrechung, Standby, Neustart), lädt der Editor den Stand von selbst nach. Eigene, noch nicht
-  gespeicherte Eingaben bleiben dabei stehen (Collaboration-Audit F-03, F-08, F-13).
-- **Tabellen (Matrix): Zellen werden einzeln gespeichert.** Zwei Personen in verschiedenen Zellen
-  derselben Tabelle überschreiben sich nicht mehr und bekommen keinen Konflikthinweis (F-05). Ein
-  Feld nur zu verlassen, speichert nicht mehr.
-- **Verbindungsanzeige:** statt «Offline» steht «Abgleich unterbrochen – wird neu verbunden», auch
-  für Screenreader. Sperren und Anwesenheit anderer verschwinden bei einer Unterbrechung, statt
-  veraltet stehen zu bleiben; nach dem Verbinden fordert der Editor die eigene Sperre neu an (F-14).
-- **Anliegen bearbeiten** sendet nur noch die geänderten Angaben.
-- Technik: Sperren gelten je Verbindung statt je Person; Grenzen von 10 Verbindungen je Konto und
-  20 Nachrichten je Sekunde; verwaiste Sperren nach einem Neustart gelten als frei. Beschreibung:
-  Technik-Doku «Live-Zusammenarbeit im Protokoll».
-
-### Neu
-
 - **Externe Quellen: Programm aus eCamp als Aktivitäten für die Fotos.** Unter Einstellungen ›
   «Externe Quellen» verbindet ein Vereins-Admin ein eCamp-Lager (neues Recht «Externe Quellen
   verwalten»). Je Verbindung wählbar: «Nur einmalig» (hocX vergisst das Passwort sofort, Abgleich
@@ -117,56 +66,6 @@ Installationen aktualisieren können.
   Aktivität. Aktivitäten sind keine Termine.
 - **Neues Recht «Aktivitäten verwalten».** Anlegen, Ändern, CSV-Import und das Bestätigen oder
   Entfernen von Zuordnungen. Rollen mit «Fotos verwalten» bekommen es beim Update automatisch.
-
-### Betrieb
-
-- Neue Variablen `CONNECTIONS_SECRET_KEY` (+ `_PREVIOUS`), `ECAMP3_HOST`, `ECAMP3_ENABLED`; neuer
-  Hintergrundjob `connection_sync`; Migrationen `0300_connections_time_markers` und
-  `0301_time_markers_manage`. Ausgehende
-  Verbindungen des Backends zu `app.ecamp3.ch` (https) müssen erlaubt sein.
-
-### Geändert
-
-- **Dateien importieren: neuer Aufbau des Assistenten.** Eine Schritt-Leiste zeigt, wo der Import
-  steht (bei Cloud-Quellen mit den Unterschritten Dienst wählen, Verbinden, Ordner wählen,
-  Auflisten). Die Quellen sind gruppiert in «Direkt aus der Cloud» und «Von diesem Gerät». Rechts
-  steht neu «Dein Import» mit Konto, Auswahl (Einträge lassen sich dort entfernen), Umfang im
-  Verhältnis zur Grenze pro Import und der Zusage, was hocX mit dem Cloud-Konto macht; darunter
-  die bisherigen Importe. Auf schmalen Bildschirmen steht diese Spalte unter dem Schritt.
-  Verbinden, Ordnerbaum, Auflisten, Laufansicht (Fortschritt, Kennzahlen, Ablauf je Datei,
-  Hinweis bei Drosselung mit Uhrzeit, Karte «Neu anmelden») und Bericht sind neu gestaltet.
-- **Dateien importieren: Grundeinstellungen im Schritt «Regeln & Vorschau».** Dateitypen,
-  GPS-Daten, Ordnernamen als Tags und Alben per Regel werden nicht mehr bei der Quellenwahl
-  festgelegt, sondern zusammen mit den Regeln; die Vorschau rechnet bei jeder Änderung neu. Die
-  WebDAV-Vorlagen (kDrive, Nextcloud, andere Adresse) sind Auswahlkarten statt einer Auswahlliste.
-- **Dateien importieren: Filterfeld im Ordnerbaum.** «In geöffneten Ordnern filtern» blendet in den
-  schon geladenen Ordnern alles aus, was nicht zum Suchtext passt; Treffer bleiben mit ihren
-  übergeordneten Ordnern sichtbar. Der Cloud-Dienst wird dafür nicht abgefragt. Escape leert das Feld.
-- **Dateien importieren: «Liest gerade …» beim Auflisten.** Während hocX die gewählten Ordner beim
-  Cloud-Dienst durchgeht, zeigt der Assistent den Ordner, der gerade gelesen wird. Die Angabe steht
-  nur im Auftrag des eigenen Vereins und wird nicht protokolliert.
-- **Dateien importieren: Bilderzahl je Album im Bericht.** Der Bericht nennt zu jedem angelegten
-  oder ergänzten Album, wie viele Bilder der Import dort eingeordnet hat (bei Importen vor 1.7
-  fehlt die Zahl).
-- **Dateien importieren: «Andere Quelle» fragt nach, wenn schon etwas gewählt ist.** Ohne Auswahl
-  geht es direkt zurück zur Quellenwahl; sind bereits Ordner oder Dateien gewählt, erst nach einer
-  Rückfrage.
-
-### Wichtig beim Update
-
-- **Geschützte Sicherungspunkte laufen neu ab.** Migration `0320` gibt allen bisher unbefristet
-  geschützten Punkten eine Frist **ab dem Zeitpunkt des Updates**: vor einem Update geschützte
-  30 Tage, alle anderen (Rettungspunkte vor einer Wiederherstellung, von Hand oder per CLI
-  geschützte) 90 Tage. Danach gelten für sie die normalen Aufbewahrungsregeln, und sie können
-  entfernt werden. Wer einen dieser Punkte länger braucht: System → Backups → Verlauf → «Details» →
-  «Geschützt bis» vor Ablauf verlängern.
-- **`restore-full` verlangt ein Löschjournal im Repository.** Es entsteht mit dem ersten Lauf des
-  Backup-Workers nach dem Update. Ein Restore aus einem Repository ohne Journal (nur Sicherungen
-  vor 1.7) braucht `--skip-erasure-replay --skip-erasure-reason "<Begründung>"`; der geführte
-  Restore (`deploy.sh --restore-from-backup`) fragt danach.
-
-### Hinzugefügt
-
 - **Löschjournal übersteht den Verlust der Datenbank.** Der Backup-Worker legt das Löschjournal
   (nur Art, IDs und Zeitpunkt jeder Löschung) zusätzlich als eigenes kleines Archiv im
   Borg-Repository ab: nach jedem Backup und sonst alle 15 Minuten bei Änderung (Job
@@ -183,22 +82,6 @@ Installationen aktualisieren können.
   der älteste vorhandene Sicherungspunkt (DEL-02).
 - Dokumentation des Löschjournals: Zweck, was journaliert wird und was nicht, Abschalten, Handgriff
   nach einem Restore ohne Replay (RUNBOOK Abschnitt 15, Technik › Backup › Löschjournal; DEL-11).
-
-### Behoben
-
-- **Voll-Restore scheiterte am Löschjournal.** Eine nach dem Sicherungspunkt gelöschte einzelne
-  Datei einer Einreichung, ein entferntes Word-Import-Dokument, ein Pendenz-Anhang oder ein
-  Dokument-Export liessen den Restore mit `erasure_replay_failed` abbrechen, weil die Datei im
-  wiederhergestellten Stand wieder verknüpft war; zudem lehnte der Objektspeicher jede nachgespielte
-  Dateilöschung ab, weil er den Stand der laufenden statt der wiederhergestellten Datenbank prüfte.
-  Blieb nur, das Replay abzuschalten - dann kam alles Gelöschte zurück. Das Replay löscht die
-  Verweise jetzt mit; nicht nachspielbare Einträge stehen einzeln (Art, ID, Grund) im Bericht
-  (DEL-03).
-- Wird das erneute Anwenden der Löschungen bei einem Voll-Restore bewusst abgeschaltet, bleiben die
-  Journal-Einträge erhalten (bisher gingen sie mit dem Datenbanktausch verloren).
-
-### Neu
-
 - **Auftragsbearbeitungsvertrag: Annahme im Vereinsprofil (Datenschutz-Audit LEG-003).** Der
   Betreiber pflegt Versionen des Vertrags unter Konsole › Rechtliches (Entwurf, veröffentlichen;
   owner mit Passkey). Vereine sehen den Vertrag unter Einstellungen › Datenschutz erst, wenn eine
@@ -234,7 +117,6 @@ Installationen aktualisieren können.
   Datenschutz) und die Seite «Unterauftragsbearbeiter». Sechs Platzhalter je Sprache bleiben offen
   (u. a. EU-Vertreter, Sitz von SMTP2GO, Ort des Objektspeichers, Vertragsbedingungen,
   Gerichtsstand); `i18n/legal-placeholders-allowed` bleibt deshalb gesetzt.
-
 - **Ablauf «Datenschutzverletzung» im RUNBOOK und längere Aufbewahrung der Belege (Datenschutz-Audit
   LEG-005, LOG-001).** Neuer RUNBOOK-Abschnitt 28: Erkennen und Einstufen, Sofortmassnahmen,
   Beweissicherung, Rollen (Betreiber meldet als Auftragsbearbeiter dem Verein, der Verein der
@@ -243,9 +125,80 @@ Installationen aktualisieren können.
   Betroffene. Vorfälle im Sicherheitsbereich lassen sich als «Datenschutzverletzung» kennzeichnen
   (owner mit Passkey, Audit) und bleiben dann mindestens 730 statt 365 Tage erhalten (Migration
   `0334_incident_privacy_breach`, `SECURITY_INCIDENT_PRIVACY_BREACH_RETENTION_DAYS`).
+- **Plattform-Admin: CSV-Exporte.** Mandantenliste (mit den gesetzten Filtern) und Jahresabschluss
+  der Plattform-Kasse als CSV, nur für Admins mit Vollzugriff. Die Dateien enthalten bewusst keine
+  Personendaten und sind darum nicht verschlüsselt; jeder Export steht im Audit-Log
+  (`admin.tenant_list_exported`, `admin.cashflow_exported`).
+- **Admin-API, neue Routen:** `GET /api/admin/tenant-list/export`, `GET /api/admin/cashflow/export`
+  (beide owner), `GET /api/admin/error-logs/summary` (owner),
+  `GET /api/admin/identity-verification-requests/counts` (jeder Admin, nur Anzahlen).
 
 ### Geändert
 
+- **Backup-Zeitplan in Schweizer Lokalzeit.** Der Versatz zählt ab Mitternacht Schweizer Zeit statt
+  UTC. Die Läufe finden das ganze Jahr zur gleichen Uhrzeit statt; Worker, «Nächstes Backup»,
+  Einstellungen und das 7-Tage-Raster rechnen gleich. Bei der Zeitumstellung läuft ein Termin in der
+  fehlenden Stunde eine Stunde später, in der doppelten Stunde nur einmal. Migration
+  `0291_backup_local_schedule_probe` verschiebt bestehende Werte um 60 Minuten (Winterzeit), die
+  heutigen Laufzeiten bleiben also gleich. Der Idempotenzschlüssel bleibt der UTC-Zeitpunkt: kein
+  doppeltes Backup direkt nach dem Update.
+- **Abo-Seite: Modulnamen und -beschreibungen in der eigenen Sprache.** Name und Beschreibung der
+  Module kamen bisher immer deutsch aus der Datenbank. Jetzt haben die Übersetzungen
+  `common.features.<code>` und `common.featureDescriptions.<code>` Vorrang (Desktop und Mobil). Die
+  Werte aus der Datenbank bleiben der Rückfall, etwa für ein neues Modul ohne Übersetzung. Ein Test
+  stellt sicher, dass jedes Modul aus `permissions/features.json` in allen Sprachen Name und
+  Beschreibung hat.
+- **MFA-Faktoren ohne gespeicherte deutsche Standardbezeichnung.** Neue Authenticator-Apps und
+  Passkeys ohne eigenen Namen speichern keine Bezeichnung mehr («Authenticator App für …», «Passkey
+  für …»). Die Oberfläche zeigt dann den Typ in der eigenen Sprache (Profil, Plattform-Admin,
+  Vereinsverwaltung). Migration `0290_mfa_factor_label_optional` leert bestehende Bezeichnungen nur,
+  wenn sie exakt der alten Standardbezeichnung mit der aktuellen E-Mail entsprechen. Eigene Namen
+  bleiben.
+- **Sicherheit › Vorfälle: mehrere Regeln pro Vorfall.** Regeln, die dieselbe Quelle (Netz) oder
+  dasselbe Konto bzw. denselben Plattform-Admin betreffen, landen in einem Vorfall. Die Zeitleiste
+  zeigt «Weitere Regel», Liste und Detail die gebündelten Regeln. Plattformweite Regeln (Stuffing,
+  Sperren, Limiter) bleiben einzeln. Migration `0292_security_incident_groups` führt bestehende offene
+  Vorfälle derselben Quelle in den ältesten zusammen (Zeitleiste und Notizen bleiben, Eintrag
+  «zusammengeführt»).
+- **Live-Zusammenarbeit: der Server verteilt bestätigte Änderungen.** Bisher meldete der Editor
+  seine Änderung selbst an die anderen; ging diese Meldung verloren, sahen sie einen alten Stand.
+  Jede bestätigte Änderung trägt jetzt eine lückenlose Revision des Protokolls. Fehlt eine (kurze
+  Unterbrechung, Standby, Neustart), lädt der Editor den Stand von selbst nach. Eigene, noch nicht
+  gespeicherte Eingaben bleiben dabei stehen (Collaboration-Audit F-03, F-08, F-13).
+- **Tabellen (Matrix): Zellen werden einzeln gespeichert.** Zwei Personen in verschiedenen Zellen
+  derselben Tabelle überschreiben sich nicht mehr und bekommen keinen Konflikthinweis (F-05). Ein
+  Feld nur zu verlassen, speichert nicht mehr.
+- **Verbindungsanzeige:** statt «Offline» steht «Abgleich unterbrochen – wird neu verbunden», auch
+  für Screenreader. Sperren und Anwesenheit anderer verschwinden bei einer Unterbrechung, statt
+  veraltet stehen zu bleiben; nach dem Verbinden fordert der Editor die eigene Sperre neu an (F-14).
+- **Anliegen bearbeiten** sendet nur noch die geänderten Angaben.
+- Technik: Sperren gelten je Verbindung statt je Person; Grenzen von 10 Verbindungen je Konto und
+  20 Nachrichten je Sekunde; verwaiste Sperren nach einem Neustart gelten als frei. Beschreibung:
+  Technik-Doku «Live-Zusammenarbeit im Protokoll».
+- **Dateien importieren: neuer Aufbau des Assistenten.** Eine Schritt-Leiste zeigt, wo der Import
+  steht (bei Cloud-Quellen mit den Unterschritten Dienst wählen, Verbinden, Ordner wählen,
+  Auflisten). Die Quellen sind gruppiert in «Direkt aus der Cloud» und «Von diesem Gerät». Rechts
+  steht neu «Dein Import» mit Konto, Auswahl (Einträge lassen sich dort entfernen), Umfang im
+  Verhältnis zur Grenze pro Import und der Zusage, was hocX mit dem Cloud-Konto macht; darunter
+  die bisherigen Importe. Auf schmalen Bildschirmen steht diese Spalte unter dem Schritt.
+  Verbinden, Ordnerbaum, Auflisten, Laufansicht (Fortschritt, Kennzahlen, Ablauf je Datei,
+  Hinweis bei Drosselung mit Uhrzeit, Karte «Neu anmelden») und Bericht sind neu gestaltet.
+- **Dateien importieren: Grundeinstellungen im Schritt «Regeln & Vorschau».** Dateitypen,
+  GPS-Daten, Ordnernamen als Tags und Alben per Regel werden nicht mehr bei der Quellenwahl
+  festgelegt, sondern zusammen mit den Regeln; die Vorschau rechnet bei jeder Änderung neu. Die
+  WebDAV-Vorlagen (kDrive, Nextcloud, andere Adresse) sind Auswahlkarten statt einer Auswahlliste.
+- **Dateien importieren: Filterfeld im Ordnerbaum.** «In geöffneten Ordnern filtern» blendet in den
+  schon geladenen Ordnern alles aus, was nicht zum Suchtext passt; Treffer bleiben mit ihren
+  übergeordneten Ordnern sichtbar. Der Cloud-Dienst wird dafür nicht abgefragt. Escape leert das Feld.
+- **Dateien importieren: «Liest gerade …» beim Auflisten.** Während hocX die gewählten Ordner beim
+  Cloud-Dienst durchgeht, zeigt der Assistent den Ordner, der gerade gelesen wird. Die Angabe steht
+  nur im Auftrag des eigenen Vereins und wird nicht protokolliert.
+- **Dateien importieren: Bilderzahl je Album im Bericht.** Der Bericht nennt zu jedem angelegten
+  oder ergänzten Album, wie viele Bilder der Import dort eingeordnet hat (bei Importen vor 1.7
+  fehlt die Zahl).
+- **Dateien importieren: «Andere Quelle» fragt nach, wenn schon etwas gewählt ist.** Ohne Auswahl
+  geht es direkt zurück zur Quellenwahl; sind bereits Ordner oder Dateien gewählt, erst nach einer
+  Rückfrage.
 - **Neue öffentliche Links laufen standardmässig ab (Datenschutz-Audit PBD-003, ABG-002).**
   Freigabelinks für Dateien und Alben und im Dialog angelegte Abgabe-Links bekommen als Vorschlag
   ein Ablaufdatum in 90 Tagen; «Unbefristet» ist eine bewusste Wahl (Schalter im Dialog, API-Feld
@@ -264,17 +217,6 @@ Installationen aktualisieren können.
   `0330_reader_role_defaults` schreibt nur `hocx_seed_tenant_roles` neu). In den Rollen-Einstellungen
   bestehender Vereine erscheint bei der Leser-Rolle ein Hinweis mit «Hier anpassen», solange sie
   diese Rechte noch hat; es gibt keinen Zwang. Die Rollenvorlage «Mitglied» folgt dem neuen Standard.
-
-- **Plattform-Admin: CSV-Exporte.** Mandantenliste (mit den gesetzten Filtern) und Jahresabschluss
-  der Plattform-Kasse als CSV, nur für Admins mit Vollzugriff. Die Dateien enthalten bewusst keine
-  Personendaten und sind darum nicht verschlüsselt; jeder Export steht im Audit-Log
-  (`admin.tenant_list_exported`, `admin.cashflow_exported`).
-- **Admin-API, neue Routen:** `GET /api/admin/tenant-list/export`, `GET /api/admin/cashflow/export`
-  (beide owner), `GET /api/admin/error-logs/summary` (owner),
-  `GET /api/admin/identity-verification-requests/counts` (jeder Admin, nur Anzahlen).
-
-### Geändert
-
 - **Plattform-Admin: Tabellen an das Admin-Panel-Design angeglichen** (Lückenliste:
   `audit-reports/plans/2026-11-28-admin-panel-design-luecken.md`).
   - **Jobs:** Kennzahlen (Jobs, OK, Überfällig, Fehlgeschlagen), Suche und Filter «Alle / Probleme /
@@ -307,10 +249,6 @@ Installationen aktualisieren können.
   `GET /api/admin/features` liefert `tenant_count`; `GET /api/admin/error-logs` und `…/groups`
   kennen `q`, die Gruppen zusätzlich `group_by=route`.
 - **Plattform-Admin: Zeichen der Konsole wie im Favicon.** Das Zeichen oben in der Seitenleiste ist jetzt dasselbe Bild wie das Favicon der Konsole (dunkler Grund, helles Zeichen), in Light und Dark gleich. Vorher war es im dunklen Design blau.
-
-
-### Geändert
-
 - **Foto-Ansicht, Seitenleiste nach angepasstem Design:** Aufnahmedatum und Ort stehen gemeinsam
   unter «Wann & wo» als zwei gleich aufgebaute Karten (Symbol und Herkunft, Wert, Aktion, Notiz):
   «Aufnahmedatum · Aus der Kamera (EXIF)» bzw. «Ort · aus GPS / von Hand gesetzt / unbekannt». Die
@@ -323,6 +261,36 @@ Installationen aktualisieren können.
   haben ein Farbfeld wie ihr Balken, noch nicht analysierte Werte sind zurückgenommen. Keyword-Chips
   und -Hinweis der Seitenleiste nutzten noch die dunkle Viewer-Palette (im hellen Theme kaum
   lesbar); sie folgen jetzt dem App-Theme.
+
+### Behoben
+
+- **Voll-Restore scheiterte am Löschjournal.** Eine nach dem Sicherungspunkt gelöschte einzelne
+  Datei einer Einreichung, ein entferntes Word-Import-Dokument, ein Pendenz-Anhang oder ein
+  Dokument-Export liessen den Restore mit `erasure_replay_failed` abbrechen, weil die Datei im
+  wiederhergestellten Stand wieder verknüpft war; zudem lehnte der Objektspeicher jede nachgespielte
+  Dateilöschung ab, weil er den Stand der laufenden statt der wiederhergestellten Datenbank prüfte.
+  Blieb nur, das Replay abzuschalten - dann kam alles Gelöschte zurück. Das Replay löscht die
+  Verweise jetzt mit; nicht nachspielbare Einträge stehen einzeln (Art, ID, Grund) im Bericht
+  (DEL-03).
+- Wird das erneute Anwenden der Löschungen bei einem Voll-Restore bewusst abgeschaltet, bleiben die
+  Journal-Einträge erhalten (bisher gingen sie mit dem Datenbanktausch verloren).
+
+### Wichtig beim Update
+
+- Neue Variablen `CONNECTIONS_SECRET_KEY` (+ `_PREVIOUS`), `ECAMP3_HOST`, `ECAMP3_ENABLED`; neuer
+  Hintergrundjob `connection_sync`; Migrationen `0300_connections_time_markers` und
+  `0301_time_markers_manage`. Ausgehende
+  Verbindungen des Backends zu `app.ecamp3.ch` (https) müssen erlaubt sein.
+- **Geschützte Sicherungspunkte laufen neu ab.** Migration `0320` gibt allen bisher unbefristet
+  geschützten Punkten eine Frist **ab dem Zeitpunkt des Updates**: vor einem Update geschützte
+  30 Tage, alle anderen (Rettungspunkte vor einer Wiederherstellung, von Hand oder per CLI
+  geschützte) 90 Tage. Danach gelten für sie die normalen Aufbewahrungsregeln, und sie können
+  entfernt werden. Wer einen dieser Punkte länger braucht: System → Backups → Verlauf → «Details» →
+  «Geschützt bis» vor Ablauf verlängern.
+- **`restore-full` verlangt ein Löschjournal im Repository.** Es entsteht mit dem ersten Lauf des
+  Backup-Workers nach dem Update. Ein Restore aus einem Repository ohne Journal (nur Sicherungen
+  vor 1.7) braucht `--skip-erasure-replay --skip-erasure-reason "<Begründung>"`; der geführte
+  Restore (`deploy.sh --restore-from-backup`) fragt danach.
 
 ## [1.6.2] - 2026-11-27
 
