@@ -67,3 +67,29 @@ def test_update_distinguishes_untouched_from_cleared_expiry():
     assert "expires_at" not in SubmissionLinkUpdate(name="Neu").model_fields_set
     cleared = SubmissionLinkUpdate.model_validate_json('{"expires_at": null}')
     assert "expires_at" in cleared.model_fields_set and cleared.expires_at is None
+
+
+# ── Security-Review 1.7 (M1): was zählt als «länger oder wieder öffentlich»? ─────────────
+
+
+def test_widens_exposure_distinguishes_shortening_from_extending():
+    from types import SimpleNamespace
+
+    from app.api.routes.share_links import _widens_exposure
+
+    now = datetime.now(UTC)
+    past, soon, later = now - timedelta(days=1), now + timedelta(days=5), now + timedelta(days=60)
+    link = lambda expires_at: SimpleNamespace(expires_at=expires_at)  # noqa: E731
+
+    # entfristen, verlängern, reaktivieren
+    assert _widens_exposure(link(soon), None) is True
+    assert _widens_exposure(link(past), None) is True
+    assert _widens_exposure(link(soon), later) is True
+    assert _widens_exposure(link(past), soon) is True
+    # verkürzen, erstmals befristen, unverändert, sofort ablaufen lassen
+    assert _widens_exposure(link(later), soon) is False
+    assert _widens_exposure(link(None), soon) is False
+    assert _widens_exposure(link(None), None) is False
+    assert _widens_exposure(link(soon), soon) is False
+    assert _widens_exposure(link(soon), past) is False
+    assert _widens_exposure(link(past), past - timedelta(days=1)) is False

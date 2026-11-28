@@ -4,6 +4,7 @@ Download-Seite selbst liegt in public_share.py."""
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, or_, select
@@ -60,13 +61,17 @@ def _is_creator(user: CurrentUser, link: ShareLink) -> bool:
     return link.created_by is not None and link.created_by == user.user_id
 
 
-def _may_read_link_files(db: Session, user: CurrentUser, link: ShareLink, readable: dict[int, bool] | None = None) -> bool:
+def _may_read_link_files(
+    db: Session, user: CurrentUser, link: ShareLink, readable: dict[int, bool] | None = None, *, creator_exception: bool = True,
+) -> bool:
     """Datei-Link: jede Datei darin muss das Konto selbst lesen dürfen wie im Einzelabruf
     (Protokollbilder/-exporte nur aus lesbaren Protokollen, Nachtlauf 2026-11-22) - die Token-URL
     öffnet sie ohne Anmeldung. Album-Links folgen dem Album (bewusste Weitergabe, add_album_items).
     Den eigenen Link sieht und widerruft der Ersteller immer (er kennt die URL ohnehin), auch wenn
-    er das Leserecht inzwischen verloren hat. ``readable``: Zwischenspeicher je Datei für Listen."""
-    if link.album_id is not None or _is_creator(user, link):
+    er das Leserecht inzwischen verloren hat. ``readable``: Zwischenspeicher je Datei für Listen.
+    ``creator_exception=False``: ohne diese Ausnahme - für alles, was den Link länger oder wieder
+    öffentlich macht (Security-Review 1.7, N1); die Ausnahme war nur für Sehen und Widerrufen gedacht."""
+    if link.album_id is not None or (creator_exception and _is_creator(user, link)):
         return True
     cache = readable if readable is not None else {}
     internal_ids = db.scalars(
@@ -110,6 +115,47 @@ def _album_holds_unreadable_photos(db: Session, user: CurrentUser, album: PhotoA
     return bool(hidden)
 
 
+def _ensure_may_publish_album(db: Session, user: CurrentUser, album_id: uuid.UUID | None) -> PhotoAlbum:
+    """Darf dieses Konto das Album JETZT öffentlich machen? Dieselben Prüfungen beim Erstellen eines
+    Album-Links und beim Verlängern, Entfristen oder Reaktivieren eines bestehenden (Security-Review
+    1.7, M1): Album für den Mandanten sichtbar, Abgabe-Album in der eigenen Reichweite, keine Fotos,
+    die das Konto selbst nicht öffnen dürfte, und der Besitzer erlaubt öffentliche Links."""
+    require_permission(user, P.PHOTOS_READ)
+    album = photo_album_share_service.get_accessible_album(db, album_id, user.current_tenant_id) if album_id is not None else None
+    if album is None:
+        raise HTTPException(status_code=404, detail="Album nicht gefunden")
+    if album.submission_assignment_id is not None and album.tenant_id == user.current_tenant_id:
+        # Abgabe-Album eines Auftrags ausserhalb der eigenen Reichweite: wie in der Albenliste
+        # gar nicht sichtbar (list_albums_with_stats), also wie unbekannt (1.5.2, Verdacht 1)
+        readable_assignments = context_visibility_service.readable_assignment_ids(db, user)
+        if readable_assignments is not None and album.submission_assignment_id not in readable_assignments:
+            raise HTTPException(status_code=404, detail="Album nicht gefunden")
+    if _album_holds_unreadable_photos(db, user, album):
+        # Nur Rollenrechte wie beim Datei-Link: der Link zeigt das ganze Album ohne Anmeldung.
+        raise HTTPException(
+            status_code=403,
+            detail="Das Album enthält Fotos, die du selbst nicht öffnen darfst. Teilen kann es nur, wer alle Fotos sehen darf.",
+        )
+    if not photo_album_share_service.may_create_public_link(db, album, user.current_tenant_id):
+        # SEC-002: der Besitzer hat öffentliche Links für diesen Partner abgeschaltet.
+        raise HTTPException(status_code=403, detail="Der Besitzer dieses Albums erlaubt keine öffentlichen Links.")
+    return album
+
+
+def _widens_exposure(link: ShareLink, new_expiry: datetime | None) -> bool:
+    """Macht die neue Frist den Link länger oder wieder öffentlich? Entfristen, Verlängern und das
+    Reaktivieren eines abgelaufenen Links ja; Verkürzen (auch das erstmalige Befristen) nein."""
+    now = datetime.now(UTC)
+    current = link.expires_at
+    if new_expiry is None:
+        return current is not None  # entfristen (unbefristet bleibt unbefristet: keine Änderung)
+    if new_expiry <= now:
+        return False  # läuft sofort ab
+    if current is None:
+        return False  # erstmals befristen = verkürzen
+    return current <= now or new_expiry > current
+
+
 MAX_LINK_FILES = 200
 
 
@@ -133,25 +179,7 @@ def create_share_link(payload: ShareLinkCreate, db: Session = Depends(get_db), u
     expires_at = resolve_new_link_expiry(payload.expires_at, unlimited=payload.unlimited)
 
     if has_album:
-        require_permission(user, P.PHOTOS_READ)
-        album = photo_album_share_service.get_accessible_album(db, payload.album_id, user.current_tenant_id)
-        if album is None:
-            raise HTTPException(status_code=404, detail="Album nicht gefunden")
-        if album.submission_assignment_id is not None and album.tenant_id == user.current_tenant_id:
-            # Abgabe-Album eines Auftrags ausserhalb der eigenen Reichweite: wie in der Albenliste
-            # gar nicht sichtbar (list_albums_with_stats), also wie unbekannt (1.5.2, Verdacht 1)
-            readable_assignments = context_visibility_service.readable_assignment_ids(db, user)
-            if readable_assignments is not None and album.submission_assignment_id not in readable_assignments:
-                raise HTTPException(status_code=404, detail="Album nicht gefunden")
-        if _album_holds_unreadable_photos(db, user, album):
-            # Nur Rollenrechte wie beim Datei-Link: der Link zeigt das ganze Album ohne Anmeldung.
-            raise HTTPException(
-                status_code=403,
-                detail="Das Album enthält Fotos, die du selbst nicht öffnen darfst. Teilen kann es nur, wer alle Fotos sehen darf.",
-            )
-        if not photo_album_share_service.may_create_public_link(db, album, user.current_tenant_id):
-            # SEC-002: der Besitzer hat öffentliche Links für diesen Partner abgeschaltet.
-            raise HTTPException(status_code=403, detail="Der Besitzer dieses Albums erlaubt keine öffentlichen Links.")
+        album = _ensure_may_publish_album(db, user, payload.album_id)
         link = share_link_service.create_for_album(
             db, tenant_id=user.current_tenant_id, name=name or album.name[:120], album=album, expires_at=expires_at, created_by=user.user_id, metadata=metadata
         )
@@ -224,7 +252,9 @@ def update_share_link_expiry(
 ):
     """Ablaufdatum eines bestehenden Links setzen, ändern oder aufheben (Zugangslinks-Übersicht:
     «unbefristet - Ablaufdatum setzen»). Nur Links des eigenen Mandanten, deren
-    Inhalt man selbst sehen darf; fremde, unbekannte und widerrufene Links antworten gleich."""
+    Inhalt man selbst sehen darf; fremde, unbekannte und widerrufene Links antworten gleich.
+    Wer die Frist verlängert, aufhebt oder einen abgelaufenen Link reaktiviert, muss den Inhalt
+    heute noch veröffentlichen dürfen (wie beim Erstellen); Verkürzen geht immer."""
     require_permission(user, P.SHARING_PUBLIC)
     if user.current_tenant_id is None:
         raise HTTPException(status_code=400, detail="No active tenant")
@@ -239,6 +269,18 @@ def update_share_link_expiry(
         or not _may_read_link_files(db, user, link)
     ):
         raise HTTPException(status_code=404, detail="Link nicht gefunden")
+    if _widens_exposure(link, payload.expires_at):
+        # Verlängern, Entfristen, Reaktivieren = erneut veröffentlichen: dieselben Prüfungen wie
+        # beim Erstellen (Security-Review 1.7, M1/N1). Verkürzen bleibt mit den Prüfungen oben möglich.
+        require_any_permission(user, P.FILES_READ, P.PHOTOS_READ)
+        require_feature(user, F.PHOTO_SHARING, write=True)
+        if link.album_id is not None:
+            _ensure_may_publish_album(db, user, link.album_id)
+        elif not _may_read_link_files(db, user, link, creator_exception=False):
+            raise HTTPException(
+                status_code=403,
+                detail="Der Link enthält Dateien, die du selbst nicht öffnen darfst. Verlängern kann ihn nur, wer alle Dateien sehen darf.",
+            )
     share_link_service.set_expiry(db, link, payload.expires_at)
     _audit(db, user, "public_link.expiry_changed", link, expires_at=link.expires_at.isoformat() if link.expires_at else None)
     album_name = db.scalar(select(PhotoAlbum.name).where(PhotoAlbum.id == link.album_id)) if link.album_id is not None else None

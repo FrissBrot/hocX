@@ -218,7 +218,9 @@ Installationen aktualisieren können.
   Partner-Freigaben (Begründung je Link-Art: `backend/app/public_links/defaults.py`).
   Unter Einstellungen › Zugangslinks tragen eigene Freigabe- und Abgabe-Links ohne Datum den
   Hinweis «unbefristet»; «Ablaufdatum setzen» legt die Frist direkt in der Zeile fest (neue Route
-  `PATCH /api/share-links/{id}/expiry`, nur eigene Links, auditiert).
+  `PATCH /api/share-links/{id}/expiry`, nur eigene Links, auditiert). Verlängern, Entfristen und
+  das Reaktivieren eines abgelaufenen Links verlangen dieselben Prüfungen wie das Erstellen (Album
+  noch teilbar, Erlaubnis des Besitzers, alle Inhalte selbst lesbar); Verkürzen geht immer.
 - **Rolle «Leser» startet in neuen Vereinen ohne Kassenbuch und ohne fremde Einreichungen
   (Datenschutz-Audit PBD-001).** Neu angelegte Vereine bekommen die Standardrolle «Leser» ohne
   `finances.read` und ohne `submissions.read`; Zugriff auf Einreichungen bleibt über die Zuweisung
