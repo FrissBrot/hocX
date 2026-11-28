@@ -128,6 +128,26 @@ def correlate(db: Session, detected: list, *, now: datetime | None = None) -> di
             )
         )
     }
+    # «Das war ich» für eine einzelne Regel eines gebündelten Vorfalls: dieselbe Anmeldung hängt die
+    # Regel nicht wieder an - erst ein neueres auslösendes Ereignis tut das.
+    confirmed = {
+        (item.incident_id, item.to_value): item.at
+        for item in db.execute(
+            text("SELECT incident_id, to_value, max(created_at) AS at FROM security_incident_activity "
+                 "WHERE kind = 'self_confirmed' AND to_value IS NOT NULL AND incident_id = ANY(:ids) GROUP BY incident_id, to_value"),
+            {"ids": [row.id for row in rows.values()]},
+        )
+    } if rows else {}
+    for group in list(groups):
+        row = rows.get(group)
+        if row is None:
+            continue
+        groups[group] = [
+            threat for threat in groups[group]
+            if not ((at := confirmed.get((row.id, threat.rule))) is not None and threat.last_at is not None and threat.last_at <= at)
+        ]
+        if not groups[group]:
+            del groups[group]
     created = bundled = cleared = 0
     for group, threats_in_group in groups.items():
         # stärkste Regel zuerst (Titel und Schwere eines neuen Vorfalls), sonst feste Reihenfolge

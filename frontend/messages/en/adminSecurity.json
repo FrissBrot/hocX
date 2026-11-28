@@ -593,7 +593,8 @@
       "devicesRevokedAll": "All trusted devices of the account revoked",
       "passkeyRevoked": "Passkey locked",
       "sessions_revoked": "Admin sessions ended",
-      "self_confirmed": "“That was me” confirmed"
+      "self_confirmed": "“That was me” confirmed",
+      "selfConfirmedRule": "“That was me” confirmed for “{rule}”, incident stays open"
     },
     "participants": {
       "value": "Value",
@@ -650,7 +651,7 @@
       "revokeOneConfirm": "The device is no longer trusted; its sessions end immediately.",
       "revokeAllConfirm": "All trusted devices of the account are revoked and their sessions ended.",
       "revokePasskeyConfirm": "The passkey is locked and can no longer sign in. It stays locked; the admin sets up a new one if needed.",
-      "lastPasskeyWarning": "This is the admin's last active passkey. After locking it they can no longer sign in until they have a valid passkey again.",
+      "lastPasskeyWarning": "An admin’s last active passkey cannot be locked here, otherwise they could no longer sign in.",
       "revokeDone": "Revoked",
       "revokeAllDone": "All devices revoked",
       "endSessions": "End admin sessions",
@@ -661,7 +662,13 @@
       "selfConfirmTitle": "That was you?",
       "selfConfirmMessage": "The incident is closed as a false alarm, with a note in the timeline.",
       "selfConfirmDone": "Closed as false alarm",
-      "lockOneTitle": "Lock passkey?"
+      "lockOneTitle": "Lock passkey?",
+      "endSessionsSelfConfirm": "This is your own incident: your current session ends immediately as well. You will be redirected to the sign-in page and need to sign in again.",
+      "endSessionsSelfDone": "Admin sessions ended. You are being redirected to the sign-in page.",
+      "selfConfirmBundledMessage": "You only confirm the sign-in from a new device. The incident contains further rules and therefore stays open.",
+      "selfConfirmBundledDone": "New device confirmed, the incident stays open",
+      "adminPasskeysTitle": "Passkeys of the platform admin",
+      "adminPasskeysHint": "The same sign-in address also belongs to a platform admin. Their passkeys can be locked here one by one."
     }
   },
   "situation": {

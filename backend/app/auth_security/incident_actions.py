@@ -141,8 +141,10 @@ def notify_tenants(db: Session, incident_id: int, tenant_public_ids: list[uuid.U
 # ── Gerät widerrufen ──────────────────────────────────────────────────────────────────────
 
 
-def _resolve_account(db: Session, row) -> tuple[str, list[int]] | None:
-    """Konto hinter dem Pseudonym eines Konto-Vorfalls: ("user", [ids]) bzw. ("admin", [id]).
+def _resolve_account(db: Session, row) -> dict | None:
+    """Konten hinter dem Pseudonym eines Konto-Vorfalls: ``{"users": [ids], "admin": id | None}``.
+    Dieselbe Login-Adresse kann zugleich ein Vereinskonto und ein Plattform-Admin sein - dann beide
+    (User-Entscheid 2026-11-28), sonst blieben die Geräte des einen Kontos unerreichbar.
     Zuerst über Ereignisse mit Kontobezug im Bereich (ohne Zeitgrenze innerhalb der Aufbewahrung),
     sonst das volle Pseudonym gegen die Login-Adressen rechnen (wie «Person auflösen»)."""
     subject = _account_subject(row)
@@ -157,17 +159,20 @@ def _resolve_account(db: Session, row) -> tuple[str, list[int]] | None:
         ),
         scope.params,
     ).mappings().one()
-    if found["admins"]:
-        return "admin", [int(found["admins"][0])]
-    if found["users"]:
-        return "user", [int(value) for value in found["users"][:MAX_RESOLVED_ACCOUNTS]]
-    if found["full_hash"]:
+    users = sorted(int(value) for value in found["users"] or [])[:MAX_RESOLVED_ACCOUNTS]
+    admin = min(int(value) for value in found["admins"]) if found["admins"] else None
+    if not users and admin is None and found["full_hash"]:
         from app.api.routes.admin_auth_security import _resolve_by_hash
 
-        hit = _resolve_by_hash(db, found["full_hash"], admin_first=False)
-        if hit:
-            return hit[0], [hit[1]]
-    return None
+        for admin_first in (False, True):
+            hit = _resolve_by_hash(db, found["full_hash"], admin_first=admin_first)
+            if hit and hit[0] == "user" and hit[1] not in users:
+                users.append(hit[1])
+            elif hit and hit[0] == "admin":
+                admin = hit[1]
+    if not users and admin is None:
+        return None
+    return {"users": users, "admin": admin}
 
 
 def _device_cutoff() -> datetime:
@@ -176,31 +181,37 @@ def _device_cutoff() -> datetime:
     return datetime.now(UTC) - timedelta(days=settings.auth_device_ttl_days)
 
 
-def revoke_target(db: Session, row) -> tuple[str, list[int]] | None:
+def revoke_target(db: Session, row) -> dict | None:
+    """``{"users": [ids], "admin": id | None}``: Admin-Vorfall → nur der Admin; Konto-Vorfall → die
+    Vereinskonten hinter dem Pseudonym und, bei gleicher Login-Adresse, zusätzlich der Plattform-Admin."""
     admin = _admin_target(row)
     if admin is not None:
-        return "admin", [admin]
+        return {"users": [], "admin": admin}
     return _resolve_account(db, row)
 
 
+def _passkeys(db: Session, admin: int) -> list[dict]:
+    return [
+        {"id": item.public_id, "label": item.label, "created_at": item.created_at, "last_used_at": item.last_used_at,
+         "locked": item.locked_at is not None}
+        for item in db.execute(
+            text("SELECT public_id, label, created_at, last_used_at, locked_at FROM user_mfa_factor "
+                 "WHERE platform_admin_id = :admin AND factor_type = 'webauthn' ORDER BY created_at"),
+            {"admin": admin},
+        )
+    ]
+
+
 def devices(db: Session, incident_id: int) -> dict:
-    """Widerrufbare Geräte bzw. Passkeys des betroffenen Kontos, ohne Namen oder Adressen."""
+    """Widerrufbare Geräte bzw. Passkeys der betroffenen Konten, ohne Namen oder Adressen. ``items``
+    gehört zu ``kind``; ``passkeys`` sind zusätzlich die Passkeys eines Plattform-Admins mit derselben
+    Login-Adresse wie das Vereinskonto eines Konto-Vorfalls (sonst leer)."""
     row = incidents._row(db, incident_id)
     target = revoke_target(db, row)
     if target is None:
-        return {"kind": None, "items": []}
-    kind, ids = target
-    if kind == "admin":
-        items = [
-            {"id": item.public_id, "label": item.label, "created_at": item.created_at, "last_used_at": item.last_used_at,
-             "locked": item.locked_at is not None}
-            for item in db.execute(
-                text("SELECT public_id, label, created_at, last_used_at, locked_at FROM user_mfa_factor "
-                     "WHERE platform_admin_id = :admin AND factor_type = 'webauthn' ORDER BY created_at"),
-                {"admin": ids[0]},
-            )
-        ]
-        return {"kind": "passkey", "items": items}
+        return {"kind": None, "items": [], "passkeys": []}
+    if not target["users"]:
+        return {"kind": "passkey", "items": _passkeys(db, target["admin"]), "passkeys": []}
     start, end = incidents._window(row)
     scope = incidents.scope_for(row.rule, row.subject)
     items = [
@@ -214,56 +225,71 @@ def devices(db: Session, incident_id: int) -> dict:
                 "FROM auth_known_device d WHERE d.user_id = ANY(:users) AND d.revoked_at IS NULL AND d.last_seen_at >= :cutoff "
                 "ORDER BY d.last_seen_at DESC LIMIT 50"
             ),
-            {**scope.params, "start": start, "end": end, "users": ids, "cutoff": _device_cutoff()},
+            {**scope.params, "start": start, "end": end, "users": target["users"], "cutoff": _device_cutoff()},
         )
     ]
-    return {"kind": "device", "items": items}
+    return {"kind": "device", "items": items, "passkeys": _passkeys(db, target["admin"]) if target["admin"] is not None else []}
+
+
+def _lock_passkey(db: Session, row, admin: int, device_id: uuid.UUID, *, admin_id: int, now: datetime) -> dict | None:
+    """Passkey des Plattform-Admins sperren; None, wenn die ID keiner seiner Passkeys ist."""
+    factor = db.execute(
+        text("SELECT id, locked_at FROM user_mfa_factor WHERE public_id = :id AND platform_admin_id = :admin AND factor_type = 'webauthn' FOR UPDATE"),
+        {"id": device_id, "admin": admin},
+    ).first()
+    if factor is None:
+        return None
+    if factor.locked_at is not None:
+        raise incidents.IncidentConflict("already_revoked", "Dieser Passkey ist bereits gesperrt.")
+    # Nie den letzten nutzbaren Passkey sperren: sonst sind Anmeldung und Step-up des Admins bis zum
+    # CLI-Reset unmöglich (gleicher Schutz wie beim Entfernen, admin_mfa_service «last_passkey»).
+    usable = [
+        item.id for item in db.execute(
+            text("SELECT id FROM user_mfa_factor WHERE platform_admin_id = :admin AND factor_type = 'webauthn' "
+                 "AND locked_at IS NULL FOR UPDATE"),
+            {"admin": admin},
+        )
+    ]
+    if usable == [factor.id]:
+        raise incidents.IncidentConflict("last_passkey", "Der letzte nutzbare Passkey lässt sich nicht sperren.")
+    db.execute(text("UPDATE user_mfa_factor SET locked_at = :now, updated_at = :now WHERE id = :id"), {"id": factor.id, "now": now})
+    incidents._activity(db, row.id, "device_revoked", admin_id=admin_id, from_value="passkey", to_value=str(device_id)[:8])
+    incidents._touch(db, row.id)
+    db.commit()
+    return {"kind": "passkey", "count": 1, "admin_id": admin, "tenant_ids": []}
 
 
 def revoke_device(db: Session, incident_id: int, device_id: uuid.UUID | None, *, admin_id: int) -> dict:
-    """Ein Gerät bzw. einen Passkey (``device_id``) oder alle Geräte des Kontos (``None``, nur bei
-    Konto-Vorfällen) widerrufen. Liefert Art, Anzahl und betroffene Mandanten (für das Audit)."""
+    """Ein Gerät (oder alle) des betroffenen Vereinskontos samt Sitzungen widerrufen bzw. einen Passkey
+    des betroffenen Plattform-Admins sperren. Die ID wird nur unter den Konten dieses Vorfalls gesucht
+    (fremde IDs: 404). «Alle» betrifft nur vertrauenswürdige Geräte, nie Passkeys. Liefert Art, Anzahl
+    und betroffene Mandanten (für das Audit)."""
     from app.auth_security import sessions as auth_sessions
 
     row = incidents._row(db, incident_id, lock=True)
     target = revoke_target(db, row)
     if target is None:
         raise incidents.IncidentConflict("no_account", "Zu diesem Vorfall ist kein Konto bekannt.")
-    kind, ids = target
+    users, admin = target["users"], target["admin"]
     now = datetime.now(UTC)
-    if kind == "admin":
+    if not users:
         if device_id is None:
             raise incidents.IncidentConflict("passkey_required", "Bitte einen Passkey wählen.")
-        factor = db.execute(
-            text("SELECT id, locked_at FROM user_mfa_factor WHERE public_id = :id AND platform_admin_id = :admin AND factor_type = 'webauthn' FOR UPDATE"),
-            {"id": device_id, "admin": ids[0]},
-        ).first()
-        if factor is None:
+        locked = _lock_passkey(db, row, admin, device_id, admin_id=admin_id, now=now)
+        if locked is None:
             raise incidents.IncidentNotFound("passkey")
-        if factor.locked_at is not None:
-            raise incidents.IncidentConflict("already_revoked", "Dieser Passkey ist bereits gesperrt.")
-        # Nie den letzten nutzbaren Passkey sperren: sonst sind Anmeldung und Step-up des Admins bis zum
-        # CLI-Reset unmöglich (gleicher Schutz wie beim Entfernen, admin_mfa_service «last_passkey»).
-        usable = [
-            item.id for item in db.execute(
-                text("SELECT id FROM user_mfa_factor WHERE platform_admin_id = :admin AND factor_type = 'webauthn' "
-                     "AND locked_at IS NULL FOR UPDATE"),
-                {"admin": ids[0]},
-            )
-        ]
-        if usable == [factor.id]:
-            raise incidents.IncidentConflict("last_passkey", "Der letzte nutzbare Passkey lässt sich nicht sperren.")
-        db.execute(text("UPDATE user_mfa_factor SET locked_at = :now, updated_at = :now WHERE id = :id"), {"id": factor.id, "now": now})
-        incidents._activity(db, row.id, "device_revoked", admin_id=admin_id, from_value="passkey", to_value=str(device_id)[:8])
-        incidents._touch(db, row.id)
-        db.commit()
-        return {"kind": "passkey", "count": 1, "admin_id": ids[0], "tenant_ids": []}
+        return locked
     statement = "SELECT id, tenant_id FROM auth_known_device WHERE user_id = ANY(:users) AND revoked_at IS NULL"
-    params: dict = {"users": ids}
+    params: dict = {"users": users}
     if device_id is not None:
         statement += " AND public_id = :device"
         params["device"] = device_id
     found = db.execute(text(statement + " FOR UPDATE"), params).all()  # sql-ok: feste Fragmente aus dieser Funktion
+    if not found and device_id is not None and admin is not None:
+        # gleiche Login-Adresse auch als Plattform-Admin: die ID kann einer seiner Passkeys sein
+        locked = _lock_passkey(db, row, admin, device_id, admin_id=admin_id, now=now)
+        if locked is not None:
+            return locked
     if not found:
         raise incidents.IncidentNotFound("device")
     device_ids = [item.id for item in found]
@@ -294,17 +320,39 @@ def end_admin_sessions(db: Session, incident_id: int, *, admin_id: int) -> dict:
     return {"admin_id": target, "self": target == admin_id}
 
 
+SELF_CONFIRM_RULE = "admin_new_device"
+
+
 def self_confirm(db: Session, incident_id: int, *, admin_id: int) -> dict:
-    """Eigener Admin-Vorfall: «Das war ich» → Fehlalarm. Nur der betroffene Admin selbst, nur offen."""
-    row = incidents._row(db, incident_id)
+    """«Das war ich»: der betroffene Admin bestätigt die eigene Anmeldung von einem neuen Gerät.
+    Betrifft nur diese Regel (User-Entscheid 2026-11-28): Enthält der Vorfall nur sie, wird er als
+    Fehlalarm abgeschlossen. Sind weitere Regeln gebündelt (z. B. fehlgeschlagene Admin-MFA), fällt
+    nur die bestätigte Regel weg und der Vorfall bleibt offen."""
+    key = incidents._row(db, incident_id).group_key
+    db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": key})
+    row = incidents._row(db, incident_id, lock=True)
     if _admin_target(row) != admin_id:
         raise incidents.IncidentConflict("not_own", "Nur der betroffene Admin kann das bestätigen.")
     if row.status not in incidents.OPEN_STATUSES:
         raise incidents.IncidentConflict("closed", "Der Vorfall ist bereits abgeschlossen.")
-    result = incidents.set_status(db, incident_id, "false_positive", admin_id=admin_id, note=SELF_CONFIRM_NOTE)
-    incidents._activity(db, incident_id, "self_confirmed", admin_id=admin_id)
+    rules = incidents._rules(row)
+    if SELF_CONFIRM_RULE not in rules:
+        raise incidents.IncidentConflict("not_confirmable", "Dieser Vorfall enthält keine Anmeldung von einem neuen Gerät.")
+    remaining = [rule for rule in rules if rule != SELF_CONFIRM_RULE]
+    if not remaining:
+        result = incidents.set_status(db, incident_id, "false_positive", admin_id=admin_id, note=SELF_CONFIRM_NOTE)
+        incidents._activity(db, incident_id, "self_confirmed", admin_id=admin_id)
+        db.commit()
+        return {**result, "closed": True, "rule": SELF_CONFIRM_RULE}
+    # Titelregel und Regelschlüssel auf eine verbleibende Regel umhängen, falls sie die bestätigte waren
+    lead = row.rule if row.rule in remaining else remaining[0]
+    db.execute(
+        text("UPDATE security_incident SET rules = :rules, rule = :rule, rule_key = :key, updated_at = now() WHERE id = :id"),
+        {"id": row.id, "rules": remaining, "rule": lead, "key": f"auth:{lead}:{row.subject}"},
+    )
+    incidents._activity(db, row.id, "self_confirmed", admin_id=admin_id, to_value=SELF_CONFIRM_RULE)
     db.commit()
-    return result
+    return {"id": row.id, "from": row.status, "to": row.status, "closed": False, "rule": SELF_CONFIRM_RULE}
 
 
 def available(db: Session, row, *, admin_id: int) -> dict:
@@ -319,5 +367,7 @@ def available(db: Session, row, *, admin_id: int) -> dict:
         ],
         "revoke_device": "passkey" if admin is not None else "device" if _account_subject(row) else None,
         "end_admin_sessions": admin is not None,
-        "self_confirm": admin is not None and admin == admin_id and open_,
+        # beendet der Owner damit die eigene Sitzung? (Hinweis vorher, danach zur Anmeldung)
+        "end_admin_sessions_self": admin is not None and admin == admin_id,
+        "self_confirm": admin is not None and admin == admin_id and open_ and SELF_CONFIRM_RULE in incidents._rules(row),
     }

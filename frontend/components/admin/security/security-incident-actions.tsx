@@ -13,7 +13,7 @@ import { stepUpFetch } from "@/lib/admin-step-up";
 import { browserApiFetch } from "@/lib/api/client";
 import { countryName } from "@/lib/utils/country";
 import { formatDateTime } from "@/lib/utils/format";
-import type { IncidentDevices, SecurityIncidentDetail } from "@/types/admin-security";
+import type { IncidentDevices, IncidentPasskey, SecurityIncidentDetail } from "@/types/admin-security";
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -51,13 +51,22 @@ export function IncidentActionsSection({ detail, onChanged }: { detail: Security
   }
 
   async function endSessions() {
-    const ok = await confirm({ title: t("endSessionsTitle"), message: t("endSessionsConfirm"), confirmLabel: t("endSessions"), tone: "danger" });
-    if (ok) await post("end-admin-sessions", {}, t("endSessionsDone"));
+    // eigener Vorfall: der Owner beendet damit auch die Sitzung, in der er gerade arbeitet
+    const self = !!actions?.end_admin_sessions_self;
+    const ok = await confirm({
+      title: t("endSessionsTitle"), message: t(self ? "endSessionsSelfConfirm" : "endSessionsConfirm"), confirmLabel: t("endSessions"), tone: "danger",
+    });
+    if (!ok) return;
+    if (await post("end-admin-sessions", {}, t(self ? "endSessionsSelfDone" : "endSessionsDone")) && self) {
+      window.location.assign("/admin/login");
+    }
   }
 
   async function selfConfirm() {
-    const ok = await confirm({ title: t("selfConfirmTitle"), message: t("selfConfirmMessage"), confirmLabel: t("selfConfirm") });
-    if (ok) await post("self-confirm", {}, t("selfConfirmDone"));
+    // gebündelter Vorfall: nur die eigene Regel (neues Gerät) fällt weg, der Vorfall bleibt offen
+    const bundled = (detail.rules?.length ?? 1) > 1;
+    const ok = await confirm({ title: t("selfConfirmTitle"), message: t(bundled ? "selfConfirmBundledMessage" : "selfConfirmMessage"), confirmLabel: t("selfConfirm") });
+    if (ok) await post("self-confirm", {}, t(bundled ? "selfConfirmBundledDone" : "selfConfirmDone"));
   }
 
   if (!any) return null;
@@ -173,8 +182,8 @@ function RevokeDeviceModal({
     return () => { alive = false; };
   }, [detail.id, tick]);
 
-  async function revoke(deviceId: string | null) {
-    const isPasskey = devices?.kind === "passkey";
+  async function revoke(deviceId: string | null, asPasskey = false) {
+    const isPasskey = asPasskey || devices?.kind === "passkey";
     const ok = await confirm({
       title: isPasskey ? t("lockOneTitle") : deviceId ? t("revokeOneTitle") : t("revokeAllTitle"),
       message: isPasskey ? t("revokePasskeyConfirm") : deviceId ? t("revokeOneConfirm") : t("revokeAllConfirm"),
@@ -186,7 +195,30 @@ function RevokeDeviceModal({
   }
 
   const passkey = devices?.kind === "passkey";
-  const activePasskeys = passkey ? devices.items.filter((item) => !item.locked).length : 0;
+  // gleiche Login-Adresse auch als Plattform-Admin: dessen Passkeys zusätzlich zu den Geräten des Vereinskontos
+  const extraPasskeys = devices?.kind === "device" ? devices.passkeys ?? [] : [];
+  const passkeyTable = (items: IncidentPasskey[]) => {
+    const active = items.filter((item) => !item.locked).length;
+    return (
+      <>
+        {active <= 1 ? <StatusBanner tone="warning" message={t("lastPasskeyWarning")} /> : null}
+        <DataTable columns={[t("columns.passkey"), t("columns.created"), t("columns.lastUsed"), t("columns.action")]} emptyMessage={t("noDevices")}>
+          {items.map((item) => (
+            <tr key={item.id}>
+              <td>{item.label?.trim() || tMfa("webauthn")}</td>
+              <td>{formatDateTime(item.created_at, locale)}</td>
+              <td>{item.last_used_at ? formatDateTime(item.last_used_at, locale) : "–"}</td>
+              <td>
+                {item.locked ? <Badge variant="neutral">{t("locked")}</Badge> : (
+                  <button type="button" className="button-danger" disabled={busy || active <= 1} onClick={() => void revoke(item.id, true)}>{t("lock")}</button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </DataTable>
+      </>
+    );
+  };
   return (
     <Modal open title={passkey ? t("revokePasskey") : t("revokeDevice")} description={passkey ? t("passkeyDescription") : t("deviceDescription")} onClose={onClose} size="wide">
       {failed ? <StatusBanner tone="error" message={t("devicesFailed")} /> : null}
@@ -205,29 +237,18 @@ function RevokeDeviceModal({
           ))}
         </DataTable>
       ) : null}
-      {devices?.kind === "passkey" ? (
-        <>
-          {activePasskeys <= 1 ? <StatusBanner tone="warning" message={t("lastPasskeyWarning")} /> : null}
-          <DataTable columns={[t("columns.passkey"), t("columns.created"), t("columns.lastUsed"), t("columns.action")]} emptyMessage={t("noDevices")}>
-            {devices.items.map((item) => (
-              <tr key={item.id}>
-                <td>{item.label?.trim() || tMfa("webauthn")}</td>
-                <td>{formatDateTime(item.created_at, locale)}</td>
-                <td>{item.last_used_at ? formatDateTime(item.last_used_at, locale) : "–"}</td>
-                <td>
-                  {item.locked ? <Badge variant="neutral">{t("locked")}</Badge> : (
-                    <button type="button" className="button-danger" disabled={busy} onClick={() => void revoke(item.id)}>{t("lock")}</button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </DataTable>
-        </>
-      ) : null}
+      {devices?.kind === "passkey" ? passkeyTable(devices.items) : null}
       {devices?.kind === "device" && devices.items.length > 1 ? (
         <div className="modal-actions">
           <button type="button" className="button-danger" disabled={busy} onClick={() => void revoke(null)}>{t("revokeAll")}</button>
         </div>
+      ) : null}
+      {extraPasskeys.length > 0 ? (
+        <section className="admin-incident-twin" aria-labelledby={`incident-${detail.id}-twin`}>
+          <h3 id={`incident-${detail.id}-twin`} className="audit-detail-title">{t("adminPasskeysTitle")}</h3>
+          <p className="muted">{t("adminPasskeysHint")}</p>
+          {passkeyTable(extraPasskeys)}
+        </section>
       ) : null}
     </Modal>
   );

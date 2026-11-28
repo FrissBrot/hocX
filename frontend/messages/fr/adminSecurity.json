@@ -593,7 +593,8 @@
       "devicesRevokedAll": "Tous les appareils de confiance du compte révoqués",
       "passkeyRevoked": "Clé d'accès verrouillée",
       "sessions_revoked": "Sessions admin terminées",
-      "self_confirmed": "«C'était moi» confirmé"
+      "self_confirmed": "«C'était moi» confirmé",
+      "selfConfirmedRule": "« C’était moi » confirmé pour « {rule} », l’incident reste ouvert"
     },
     "participants": {
       "value": "Valeur",
@@ -650,7 +651,7 @@
       "revokeOneConfirm": "L'appareil n'est plus de confiance ; ses sessions prennent fin immédiatement.",
       "revokeAllConfirm": "Tous les appareils de confiance du compte sont révoqués et leurs sessions terminées.",
       "revokePasskeyConfirm": "La clé d'accès est verrouillée et ne peut plus se connecter. Elle le reste ; l'admin en configure une nouvelle si nécessaire.",
-      "lastPasskeyWarning": "C'est la dernière clé d'accès active de cet admin. Après le verrouillage, il ne peut plus se connecter tant qu'il n'a pas de nouveau une clé valide.",
+      "lastPasskeyWarning": "La dernière passkey active d’un admin ne peut pas être verrouillée ici, sinon il ne pourrait plus se connecter.",
       "revokeDone": "Révoqué",
       "revokeAllDone": "Tous les appareils révoqués",
       "endSessions": "Terminer les sessions admin",
@@ -661,7 +662,13 @@
       "selfConfirmTitle": "C'était toi ?",
       "selfConfirmMessage": "L'incident est clôturé comme fausse alerte, avec une mention dans la chronologie.",
       "selfConfirmDone": "Clôturé comme fausse alerte",
-      "lockOneTitle": "Verrouiller la clé d'accès ?"
+      "lockOneTitle": "Verrouiller la clé d'accès ?",
+      "endSessionsSelfConfirm": "C’est ton propre incident : ta session actuelle se termine aussi immédiatement. Tu seras ensuite redirigé vers la connexion et devras te reconnecter.",
+      "endSessionsSelfDone": "Sessions admin terminées. Tu es redirigé vers la connexion.",
+      "selfConfirmBundledMessage": "Tu confirmes uniquement la connexion depuis un nouvel appareil. L’incident contient d’autres règles et reste donc ouvert.",
+      "selfConfirmBundledDone": "Nouvel appareil confirmé, l’incident reste ouvert",
+      "adminPasskeysTitle": "Passkeys de l’admin de la plateforme",
+      "adminPasskeysHint": "La même adresse de connexion appartient aussi à un admin de la plateforme. Ses passkeys peuvent être verrouillées ici une par une."
     }
   },
   "situation": {

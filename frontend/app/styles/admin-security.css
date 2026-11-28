@@ -1464,3 +1464,10 @@
   gap: 2px;
   min-width: 0;
 }
+
+/* Vorfall-Aktion «Gerät widerrufen»: Passkeys eines Plattform-Admins mit derselben Login-Adresse */
+.admin-incident-twin {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}

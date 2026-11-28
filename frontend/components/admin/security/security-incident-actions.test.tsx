@@ -17,9 +17,9 @@ function render(ui: ReactElement) {
   return rtlRender(<ToastProvider><ConfirmProvider>{ui}</ConfirmProvider></ToastProvider>);
 }
 
-function detail(actions: Partial<IncidentActions>): SecurityIncidentDetail {
+function detail(actions: Partial<IncidentActions>, rules: string[] = ["admin_new_device"]): SecurityIncidentDetail {
   return {
-    id: 7, actions: { notify_tenants: [], revoke_device: null, end_admin_sessions: false, self_confirm: false, ...actions },
+    id: 7, rules, actions: { notify_tenants: [], revoke_device: null, end_admin_sessions: false, self_confirm: false, ...actions },
   } as unknown as SecurityIncidentDetail;
 }
 
@@ -67,6 +67,67 @@ describe("IncidentActionsSection (1.7)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Das war ich" }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Das war ich" }));
     await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("security-incident", "/api/admin/auth-security/incidents/7/self-confirm", { method: "POST", body: "{}" }));
+  });
+
+  it("eigene Sitzung beenden: Hinweis vorher, danach zur Anmeldung", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    stepUpFetchMock.mockResolvedValue({ ended: true, self: true });
+    render(<IncidentActionsSection detail={detail({ end_admin_sessions: true, end_admin_sessions_self: true })} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Admin-Sessions beenden" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText(/Auch deine jetzige Sitzung endet sofort/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Admin-Sessions beenden" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/admin/login"));
+    vi.unstubAllGlobals();
+  });
+
+  it("fremde Sitzungen beenden leitet nicht weiter", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    stepUpFetchMock.mockResolvedValue({ ended: true, self: false });
+    const onChanged = vi.fn();
+    render(<IncidentActionsSection detail={detail({ end_admin_sessions: true, end_admin_sessions_self: false })} onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("button", { name: "Admin-Sessions beenden" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).queryByText(/Auch deine jetzige Sitzung/)).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Admin-Sessions beenden" }));
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(assign).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("«Das war ich» im gebündelten Vorfall: nur die eigene Regel, der Vorfall bleibt offen", async () => {
+    stepUpFetchMock.mockResolvedValue({ closed: false });
+    render(<IncidentActionsSection detail={detail({ self_confirm: true }, ["admin_mfa", "admin_new_device"])} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Das war ich" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText(/bleibt deshalb offen/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Das war ich" }));
+    expect(await screen.findByText("Neues Gerät bestätigt, der Vorfall bleibt offen")).toBeTruthy();
+  });
+
+  it("Konto-Vorfall mit Admin gleicher Adresse: Geräte und Passkeys, letzter Passkey nicht sperrbar", async () => {
+    browserApiFetchMock.mockResolvedValue({
+      kind: "device",
+      items: [{ id: "d1", browser: "Firefox · Linux", country: "CH", created_at: "2026-11-01T08:00:00Z", last_seen_at: "2026-11-27T08:00:00Z", seen_in_incident: true }],
+      passkeys: [
+        { id: "p1", label: "YubiKey", created_at: "2026-11-01T08:00:00Z", last_used_at: null, locked: false },
+        { id: "p2", label: null, created_at: "2026-11-02T08:00:00Z", last_used_at: null, locked: false },
+      ],
+    });
+    render(<IncidentActionsSection detail={detail({ revoke_device: "device" })} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Gerät widerrufen" }));
+    const dialog = await screen.findByRole("dialog", { name: "Gerät widerrufen" });
+    expect(await within(dialog).findByText("Passkeys des Plattform-Admins")).toBeTruthy();
+    expect(within(dialog).getByText("Firefox · Linux")).toBeTruthy();
+    fireEvent.click(within(dialog).getAllByRole("button", { name: "Sperren" })[0]);
+    const confirmDialog = await screen.findByRole("alertdialog");
+    expect(within(confirmDialog).getByText(/Der Passkey wird gesperrt/)).toBeTruthy();
+    fireEvent.click(within(confirmDialog).getByRole("button", { name: "Sperren" }));
+    await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("security-incident", "/api/admin/auth-security/incidents/7/revoke-device", {
+      method: "POST", body: JSON.stringify({ device_id: "p1" }),
+    }));
   });
 
   it("Gerät widerrufen: lädt die Geräte, widerruft einzeln oder alle", async () => {

@@ -824,12 +824,14 @@ def end_incident_admin_sessions(
 def self_confirm_incident(
     incident_id: Annotated[int, _INCIDENT_ID], db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner),
 ):
-    """«Das war ich»: eigener Admin-Vorfall (Admin-MFA, neues Gerät) als Fehlalarm abschliessen."""
+    """«Das war ich»: die eigene Anmeldung von einem neuen Gerät bestätigen. Enthält der Vorfall nur
+    diese Regel, wird er als Fehlalarm abgeschlossen; sonst fällt nur sie weg und er bleibt offen."""
+    _action_limit(admin, "self-confirm")
     try:
         result = incident_actions.self_confirm(db, incident_id, admin_id=admin.admin_id)
     except (incidents.IncidentNotFound, incidents.IncidentConflict) as exc:
         raise _incident_error(exc) from exc
     audit.log(db, action="admin.security_incident_self_confirmed", actor_email=admin.email, entity_type="security_incident",
-              entity_id=incident_id, details={"incident": incident_id, "from": result["from"], "to": result["to"]})
+              entity_id=incident_id, details={"incident": incident_id, "from": result["from"], "to": result["to"], "rule": result["rule"], "closed": result["closed"]})
     _incident_changed()
     return result

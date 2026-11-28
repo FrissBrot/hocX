@@ -593,7 +593,8 @@
       "devicesRevokedAll": "Tutti i dispositivi attendibili dell'account revocati",
       "passkeyRevoked": "Passkey bloccata",
       "sessions_revoked": "Sessioni admin terminate",
-      "self_confirmed": "«Ero io» confermato"
+      "self_confirmed": "«Ero io» confermato",
+      "selfConfirmedRule": "«Ero io» confermato per «{rule}», l’incidente resta aperto"
     },
     "participants": {
       "value": "Valore",
@@ -650,7 +651,7 @@
       "revokeOneConfirm": "Il dispositivo non è più attendibile; le sue sessioni terminano subito.",
       "revokeAllConfirm": "Tutti i dispositivi attendibili dell'account vengono revocati e le loro sessioni terminate.",
       "revokePasskeyConfirm": "La passkey viene bloccata e non può più accedere. Resta bloccata; se necessario l'admin ne configura una nuova.",
-      "lastPasskeyWarning": "È l'ultima passkey attiva di questo admin. Dopo il blocco non potrà più accedere finché non avrà di nuovo una passkey valida.",
+      "lastPasskeyWarning": "L’ultima passkey attiva di un admin non può essere bloccata qui, altrimenti non potrebbe più accedere.",
       "revokeDone": "Revocato",
       "revokeAllDone": "Tutti i dispositivi revocati",
       "endSessions": "Terminare le sessioni admin",
@@ -661,7 +662,13 @@
       "selfConfirmTitle": "Eri tu?",
       "selfConfirmMessage": "L'incidente viene chiuso come falso allarme, con una nota nella cronologia.",
       "selfConfirmDone": "Chiuso come falso allarme",
-      "lockOneTitle": "Bloccare la passkey?"
+      "lockOneTitle": "Bloccare la passkey?",
+      "endSessionsSelfConfirm": "È il tuo incidente: anche la tua sessione attuale termina subito. Verrai poi reindirizzato all’accesso e dovrai accedere di nuovo.",
+      "endSessionsSelfDone": "Sessioni admin terminate. Vieni reindirizzato all’accesso.",
+      "selfConfirmBundledMessage": "Confermi solo l’accesso da un nuovo dispositivo. L’incidente contiene altre regole e resta quindi aperto.",
+      "selfConfirmBundledDone": "Nuovo dispositivo confermato, l’incidente resta aperto",
+      "adminPasskeysTitle": "Passkey dell’admin della piattaforma",
+      "adminPasskeysHint": "Lo stesso indirizzo di accesso appartiene anche a un admin della piattaforma. Le sue passkey si possono bloccare qui una per una."
     }
   },
   "situation": {

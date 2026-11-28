@@ -339,13 +339,23 @@ export type IncidentActions = {
   notify_tenants: IncidentTenantCandidate[];
   revoke_device: "device" | "passkey" | null;
   end_admin_sessions: boolean;
+  /** der Vorfall betrifft den angemeldeten Admin: «Sessions beenden» beendet auch die eigene Sitzung */
+  end_admin_sessions_self?: boolean;
+  /** nur wenn der eigene Vorfall die Regel «neues Gerät» enthält; bei gebündelten Vorfällen fällt nur sie weg */
   self_confirm: boolean;
 };
 
+export type IncidentPasskey = { id: string; label: string | null; created_at: string; last_used_at: string | null; locked: boolean };
+
 export type IncidentDevices =
-  | { kind: "device"; items: { id: string; browser: string | null; country: string | null; created_at: string; last_seen_at: string; seen_in_incident: boolean }[] }
-  | { kind: "passkey"; items: { id: string; label: string | null; created_at: string; last_used_at: string | null; locked: boolean }[] }
-  | { kind: null; items: [] };
+  | {
+      kind: "device";
+      items: { id: string; browser: string | null; country: string | null; created_at: string; last_seen_at: string; seen_in_incident: boolean }[];
+      /** Passkeys eines Plattform-Admins mit derselben Login-Adresse wie das Vereinskonto (sonst leer) */
+      passkeys?: IncidentPasskey[];
+    }
+  | { kind: "passkey"; items: IncidentPasskey[]; passkeys?: IncidentPasskey[] }
+  | { kind: null; items: []; passkeys?: IncidentPasskey[] };
 
 export type SituationLevel = "calm" | "elevated" | "attack" | "attack_mode";
 

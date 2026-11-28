@@ -354,6 +354,9 @@ function IncidentTimeline({ detail }: { detail: SecurityIncidentDetail }) {
         return t("merged", { incident: item.from ?? "" });
       case "rule_added":
         return t("ruleAdded", { rule: ruleTitle(item.to ?? "") });
+      case "self_confirmed":
+        // mit Regel: nur diese Regel eines gebündelten Vorfalls bestätigt, der Vorfall blieb offen
+        return item.to ? t("selfConfirmedRule", { rule: ruleTitle(item.to) }) : t("self_confirmed");
       case "tenant_notified": {
         const name = detail.actions?.notify_tenants.find((tenant) => tenant.id === item.to)?.name ?? t("tenantUnknown");
         return t("tenantNotified", { name, count: Number(item.from ?? 0) });

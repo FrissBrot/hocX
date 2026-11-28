@@ -285,6 +285,106 @@ def test_revoke_trusted_device_of_the_attacked_account(db):
     assert _kinds(db, incident_id).count("device_revoked") == 2
 
 
+def test_account_incident_offers_devices_of_tenant_account_and_admin_with_same_address(db):
+    """Gleiche Login-Adresse als Vereinskonto und als Plattform-Admin: beide Konten anbieten. Fremde
+    IDs (anderes Konto, anderer Verein, anderer Admin) bleiben wie nicht vorhanden."""
+    club = make_tenant(db, f"Verein {uuid.uuid4().hex[:4]}")
+    other_club = make_tenant(db, f"Fremd {uuid.uuid4().hex[:4]}")
+    user = make_app_user(db, f"both-{uuid.uuid4().hex[:6]}@example.com", tenant_id=club.id)
+    outsider = make_app_user(db, f"out-{uuid.uuid4().hex[:6]}@example.com", tenant_id=other_club.id)
+    owner, _ = _admin(db)
+    twin, _twin_row = _admin(db)
+    stranger_admin, _ = _admin(db)
+
+    def passkey(admin_id: int) -> uuid.UUID:
+        return db.scalar(text(
+            "INSERT INTO user_mfa_factor (platform_admin_id, factor_type, label, webauthn_credential_id) VALUES (:a, 'webauthn', NULL, :cred) RETURNING public_id"),
+            {"a": admin_id, "cred": f"cred-{uuid.uuid4().hex}"})
+
+    subject = "beef01" * 6
+    phone = _device(db, user, "e1" * 16)
+    foreign_device = _device(db, outsider, "e2" * 16)
+    twin_key, twin_spare = passkey(twin.admin_id), passkey(twin.admin_id)
+    foreign_key = passkey(stranger_admin.admin_id)
+    passkey(stranger_admin.admin_id)
+    _failure(db, subject=subject, tenant_id=club.id, user_id=user.id, outcome="success", event_type="login.success", device_hash="e1" * 16)
+    db.execute(
+        text("INSERT INTO auth_event (event_type, outcome, actor_kind, platform_admin_id, subject_hash, src_net_hash, ts) "
+             "VALUES ('login.password', 'failure', 'admin', :admin, :subject, :net, now() - interval '1 minute')"),
+        {"admin": twin.admin_id, "subject": subject, "net": NET},
+    )
+    incidents.correlate(db, [_threat("account_attack", subject[:12])])
+    incident_id = _open(db)[0]["id"]
+    client = _client(db, owner)
+    base = f"/api/admin/auth-security/incidents/{incident_id}"
+
+    devices = client.get(f"{base}/devices").json()
+    assert devices["kind"] == "device" and [item["id"] for item in devices["items"]] == [str(phone)]
+    assert {item["id"] for item in devices["passkeys"]} == {str(twin_key), str(twin_spare)}
+    assert user.email not in str(devices) and twin.email not in str(devices)
+
+    # fremde IDs: Gerät eines anderen Vereins, Passkey eines anderen Admins, erfundene ID
+    for foreign in (foreign_device, foreign_key, uuid.uuid4()):
+        assert client.post(f"{base}/revoke-device", json={"device_id": str(foreign)}).status_code == 404
+    assert db.scalar(text("SELECT revoked_at IS NULL FROM auth_known_device WHERE public_id = :id"), {"id": foreign_device})
+    assert db.scalar(text("SELECT locked_at IS NULL FROM user_mfa_factor WHERE public_id = :id"), {"id": foreign_key})
+
+    # Passkey des Admins mit derselben Adresse sperren, Audit ohne Mandant
+    response = client.post(f"{base}/revoke-device", json={"device_id": str(twin_key)})
+    assert response.status_code == 200 and response.json() == {"kind": "passkey", "count": 1}
+    assert db.scalar(text("SELECT locked_at IS NOT NULL FROM user_mfa_factor WHERE public_id = :id"), {"id": twin_key})
+    last = _audit(db, "admin.security_incident_device_revoked")[-1]
+    assert last["tenant_id"] is None and last["entity_id"] == twin.admin_id
+    # der letzte nutzbare Passkey bleibt auch auf diesem Weg
+    assert client.post(f"{base}/revoke-device", json={"device_id": str(twin_spare)}).json()["detail"]["code"] == "last_passkey"
+    # «alle» trifft nur die Geräte des Vereinskontos, nie Passkeys
+    assert client.post(f"{base}/revoke-device", json={"device_id": None}).json() == {"kind": "device", "count": 1}
+    assert db.scalar(text("SELECT locked_at IS NULL FROM user_mfa_factor WHERE public_id = :id"), {"id": twin_spare})
+    assert db.scalar(text("SELECT revoked_at IS NULL FROM auth_known_device WHERE public_id = :id"), {"id": foreign_device})
+    assert _audit(db, "admin.security_incident_device_revoked")[-1]["tenant_id"] == club.id
+
+
+def test_self_confirm_closes_only_the_own_rule_of_a_bundled_incident(db):
+    target, _row = _admin(db)
+    seen = datetime.now(UTC) - timedelta(minutes=5)
+    incidents.correlate(db, [_threat("admin_new_device", str(target.admin_id), last_at=seen),
+                             _threat("admin_mfa", str(target.admin_id), "critical", last_at=seen)])
+    incident_id = _open(db)[0]["id"]
+    own = _client(db, target)
+    assert own.get(f"/api/admin/auth-security/incidents/{incident_id}").json()["actions"]["self_confirm"] is True
+    response = own.post(f"/api/admin/auth-security/incidents/{incident_id}/self-confirm", json={})
+    assert response.status_code == 200 and response.json()["closed"] is False
+    row = _open(db)[0]
+    # der Vorfall bleibt offen, nur die bestätigte Regel fällt weg
+    assert row["id"] == incident_id and row["status"] == "new" and row["rules"] == ["admin_mfa"]
+    assert row["rule"] == "admin_mfa" and row["rule_key"] == f"auth:admin_mfa:{target.admin_id}" and row["severity"] == "critical"
+    assert "self_confirmed" in _kinds(db, incident_id) and "status" not in _kinds(db, incident_id)
+    audit = _audit(db, "admin.security_incident_self_confirmed")[-1]["details"]
+    assert audit["rule"] == "admin_new_device" and audit["closed"] is False
+    # ohne die eigene Regel gibt es nichts mehr zu bestätigen
+    detail = own.get(f"/api/admin/auth-security/incidents/{incident_id}").json()
+    assert detail["actions"]["self_confirm"] is False and detail["rules"] == ["admin_mfa"]
+    again = own.post(f"/api/admin/auth-security/incidents/{incident_id}/self-confirm", json={})
+    assert again.status_code == 409 and again.json()["detail"]["code"] == "not_confirmable"
+    # dieselbe Anmeldung hängt die Regel nicht wieder an, eine neuere schon
+    incidents.correlate(db, [_threat("admin_new_device", str(target.admin_id), last_at=seen),
+                             _threat("admin_mfa", str(target.admin_id), "critical", last_at=seen)])
+    assert _open(db)[0]["rules"] == ["admin_mfa"]
+    incidents.correlate(db, [_threat("admin_new_device", str(target.admin_id), last_at=datetime.now(UTC) + timedelta(seconds=5)),
+                             _threat("admin_mfa", str(target.admin_id), "critical", last_at=seen)])
+    assert sorted(_open(db)[0]["rules"]) == ["admin_mfa", "admin_new_device"]
+
+
+def test_self_confirm_is_rate_limited(db, monkeypatch):
+    calls = []
+    monkeypatch.setattr(admin_auth_security, "enforce_rate_limit", lambda key, **kwargs: calls.append((key, kwargs)))
+    target, _row = _admin(db)
+    incidents.correlate(db, [_threat("admin_new_device", str(target.admin_id))])
+    incident_id = _open(db)[0]["id"]
+    assert _client(db, target).post(f"/api/admin/auth-security/incidents/{incident_id}/self-confirm", json={}).status_code == 200
+    assert (f"admin-incident-action:self-confirm:{target.admin_id}", {"limit": 20, "period_seconds": 3600}) in calls
+
+
 def test_admin_incident_locks_passkey_ends_sessions_and_self_confirm(db):
     owner, _owner_row = _admin(db)
     target, target_row = _admin(db)
@@ -297,9 +397,10 @@ def test_admin_incident_locks_passkey_ends_sessions_and_self_confirm(db):
     detail = client.get(f"/api/admin/auth-security/incidents/{incident_id}").json()
     assert detail["actions"]["revoke_device"] == "passkey" and detail["actions"]["end_admin_sessions"] is True
     assert detail["actions"]["self_confirm"] is False  # fremder Vorfall
+    assert detail["actions"]["end_admin_sessions_self"] is False
     devices = client.get(f"/api/admin/auth-security/incidents/{incident_id}/devices").json()
     assert devices == {"kind": "passkey", "items": [{"id": str(passkey), "label": None, "created_at": devices["items"][0]["created_at"],
-                                                      "last_used_at": None, "locked": False}]}
+                                                      "last_used_at": None, "locked": False}], "passkeys": []}
     assert client.post(f"/api/admin/auth-security/incidents/{incident_id}/revoke-device", json={"device_id": None}).status_code == 409
     # der letzte nutzbare Passkey bleibt: sonst wäre der Admin bis zum CLI-Reset ausgesperrt
     last = client.post(f"/api/admin/auth-security/incidents/{incident_id}/revoke-device", json={"device_id": str(passkey)})
@@ -321,8 +422,10 @@ def test_admin_incident_locks_passkey_ends_sessions_and_self_confirm(db):
     # «Das war ich» nur für den betroffenen Admin selbst
     assert client.post(f"/api/admin/auth-security/incidents/{incident_id}/self-confirm", json={}).status_code == 409
     own = _client(db, target)
-    assert own.get(f"/api/admin/auth-security/incidents/{incident_id}").json()["actions"]["self_confirm"] is True
-    assert own.post(f"/api/admin/auth-security/incidents/{incident_id}/self-confirm", json={}).status_code == 200
+    own_actions = own.get(f"/api/admin/auth-security/incidents/{incident_id}").json()["actions"]
+    assert own_actions["self_confirm"] is True and own_actions["end_admin_sessions_self"] is True
+    confirmed = own.post(f"/api/admin/auth-security/incidents/{incident_id}/self-confirm", json={})
+    assert confirmed.status_code == 200 and confirmed.json()["closed"] is True
     row = db.execute(text("SELECT status FROM security_incident WHERE id = :id"), {"id": incident_id}).one()
     assert row.status == "false_positive"
     assert "self_confirmed" in _kinds(db, incident_id)

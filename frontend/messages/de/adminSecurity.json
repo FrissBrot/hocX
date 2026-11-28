@@ -593,7 +593,8 @@
       "devicesRevokedAll": "Alle vertrauenswürdigen Geräte des Kontos widerrufen",
       "passkeyRevoked": "Passkey gesperrt",
       "sessions_revoked": "Admin-Sessions beendet",
-      "self_confirmed": "«Das war ich» bestätigt"
+      "self_confirmed": "«Das war ich» bestätigt",
+      "selfConfirmedRule": "«Das war ich» für «{rule}» bestätigt, Vorfall bleibt offen"
     },
     "participants": {
       "value": "Wert",
@@ -650,7 +651,7 @@
       "revokeOneConfirm": "Das Gerät gilt nicht mehr als vertrauenswürdig, seine Sitzungen enden sofort.",
       "revokeAllConfirm": "Alle vertrauenswürdigen Geräte des Kontos werden widerrufen und ihre Sitzungen beendet.",
       "revokePasskeyConfirm": "Der Passkey wird gesperrt und kann sich nicht mehr anmelden. Er bleibt gesperrt; der Admin richtet bei Bedarf einen neuen ein.",
-      "lastPasskeyWarning": "Das ist der letzte aktive Passkey dieses Admins. Nach dem Sperren kann er sich nicht mehr anmelden, bis er wieder einen gültigen Passkey hat.",
+      "lastPasskeyWarning": "Der letzte aktive Passkey eines Admins lässt sich hier nicht sperren, sonst könnte er sich nicht mehr anmelden.",
       "revokeDone": "Widerrufen",
       "revokeAllDone": "Alle Geräte widerrufen",
       "endSessions": "Admin-Sessions beenden",
@@ -661,7 +662,13 @@
       "selfConfirmTitle": "Das warst du?",
       "selfConfirmMessage": "Der Vorfall wird als Fehlalarm abgeschlossen, mit Vermerk in der Zeitleiste.",
       "selfConfirmDone": "Als Fehlalarm abgeschlossen",
-      "lockOneTitle": "Passkey sperren?"
+      "lockOneTitle": "Passkey sperren?",
+      "endSessionsSelfConfirm": "Das ist dein eigener Vorfall: Auch deine jetzige Sitzung endet sofort. Du wirst danach zur Anmeldung weitergeleitet und meldest dich neu an.",
+      "endSessionsSelfDone": "Admin-Sessions beendet. Du wirst zur Anmeldung weitergeleitet.",
+      "selfConfirmBundledMessage": "Du bestätigst nur die Anmeldung von einem neuen Gerät. Der Vorfall enthält weitere Regeln und bleibt deshalb offen.",
+      "selfConfirmBundledDone": "Neues Gerät bestätigt, der Vorfall bleibt offen",
+      "adminPasskeysTitle": "Passkeys des Plattform-Admins",
+      "adminPasskeysHint": "Dieselbe Login-Adresse gehört auch zu einem Plattform-Admin. Seine Passkeys lassen sich hier einzeln sperren."
     }
   },
   "situation": {
