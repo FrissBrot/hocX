@@ -89,6 +89,7 @@ EXEMPT_COLUMNS: dict[str, str] = {
     "backup_restore_job.fencing_token": "Sperrzähler gegen parallele Wiederherstellungen, kein Zugang",
     "import_connection.access_token_encrypted": "OAuth-Token zum Cloud-Konto einer Person (Datei-Import), verschlüsselt; nur bei Google Drive geht es kurzlebig (drive.file) an den Picker derselben angemeldeten Person, kein Link",
     "import_connection.refresh_token_encrypted": "OAuth-Token zum Cloud-Konto einer Person (Datei-Import), verschlüsselt, verlässt den Server nie, kein Link",
+    "integration_connection.secret_encrypted": "Passwort einer externen Quelle (eCamp), nur mit Zustimmung und verschlüsselt gespeichert; geht ausschliesslich an den Anbieter, kein Link",
 }
 
 # Routen ohne Anmeldung, die keinen Zugang zu Vereinsdaten über einen Link geben (Pfad-Präfix).

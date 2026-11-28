@@ -159,6 +159,22 @@ STEP_UP = {
     ("PUT", "/api/admin/backups/settings"): "backup-settings",
     ("PUT", "/api/admin/backups/sets/{set_id}/protection/reduce"): "backup-settings",
     ("POST", "/api/admin/restores"): "backup-restore",
+    # 1.7: «Verbindung jetzt prüfen» (Backups) und Aktionen im Vorfall
+    ("POST", "/api/admin/backups/probe"): "backup-settings",
+    ("POST", "/api/admin/auth-security/incidents/{incident_id}/notify-tenants"): "security-incident",
+    ("POST", "/api/admin/auth-security/incidents/{incident_id}/revoke-device"): "security-incident",
+    ("POST", "/api/admin/auth-security/incidents/{incident_id}/end-admin-sessions"): "security-incident",
+    ("POST", "/api/admin/auth-security/incidents/{incident_id}/self-confirm"): "security-incident",
+    # 1.7 Datenschutz: Kennzeichen «Datenschutzverletzung», AVV-Versionen, Unterauftragsbearbeiter
+    ("POST", "/api/admin/auth-security/incidents/{incident_id}/privacy-breach"): "security-incident",
+    ("POST", "/api/admin/dpa/versions"): "platform-settings",
+    ("PATCH", "/api/admin/dpa/versions/{version_id}"): "platform-settings",
+    ("DELETE", "/api/admin/dpa/versions/{version_id}"): "platform-settings",
+    ("POST", "/api/admin/dpa/versions/{version_id}/publish"): "platform-settings",
+    ("POST", "/api/admin/subprocessors"): "platform-settings",
+    ("POST", "/api/admin/subprocessors/notify"): "platform-settings",
+    ("PATCH", "/api/admin/subprocessors/{entry_id}"): "platform-settings",
+    ("DELETE", "/api/admin/subprocessors/{entry_id}"): "platform-settings",
 }
 
 # Mutierende Admin-Routen ohne Passkey-Bestätigung - jede mit Begründung (Review-Inventar).
