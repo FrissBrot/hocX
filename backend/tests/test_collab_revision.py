@@ -152,6 +152,56 @@ def test_bump_functions_are_not_public(db):
     assert tuple(rights) == (False, False, True)
 
 
+TRIGGER_FUNCTIONS = (
+    "protocol_element", "protocol_element_block", "protocol_text", "protocol_todo", "protocol_image", "agenda_item", "protocol",
+)
+
+
+def test_trigger_functions_are_not_public_but_triggers_still_fire(db):
+    # Security-Review 1.7 (H1): SECURITY DEFINER-Triggerfunktionen ohne EXECUTE für PUBLIC ...
+    for table in TRIGGER_FUNCTIONS:
+        signature = f"public.{table}_bump_protocol_revision()"
+        public_may = db.scalar(
+            text(
+                "SELECT EXISTS (SELECT 1 FROM pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a"
+                " WHERE p.oid = CAST(:f AS regprocedure) AND a.grantee = 0 AND a.privilege_type = 'EXECUTE')"
+            ),
+            {"f": signature},
+        )
+        assert public_may is False, signature
+        for role in ("hocx_app", "hocx_abgabebox"):
+            assert db.scalar(text("SELECT has_function_privilege(:r, :f, 'EXECUTE')"), {"r": role, "f": signature}) is False, (role, signature)
+    # ... die Trigger selbst laufen weiter für die App-Rolle (EXECUTE wird beim Anlegen geprüft)
+    tenant, protocol, _, block = _protocol(db)
+    db.commit()
+    protocol_id, block_id, tenant_id = protocol.id, block.id, tenant.id
+    before = _revision(db, protocol_id)
+    with as_app(db, tenant_id):
+        db.execute(text("UPDATE protocol_element_block SET block_title_snapshot = 'neu' WHERE id = :b"), {"b": block_id})
+        db.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
+        db.execute(text("SET CONSTRAINTS ALL DEFERRED"))
+    assert _revision(db, protocol_id) == before + 1
+
+
+def test_explicit_bump_respects_the_tenant_of_the_session(db):
+    # Security-Review 1.7 (H1): protocol_revision_bump ist SECURITY DEFINER und umging die RLS -
+    # mit Mandantenbindung der Sitzung zählt es nur noch Protokolle dieses Mandanten hoch.
+    tenant_a, protocol_a, _, _ = _protocol(db)
+    tenant_b, protocol_b, _, _ = _protocol(db)
+    db.commit()
+    a_id, b_id, tenant_a_id, tenant_b_id = protocol_a.id, protocol_b.id, tenant_a.id, tenant_b.id
+
+    with as_app(db, tenant_b_id):
+        assert db.scalar(text("SELECT public.protocol_revision_bump(:p)"), {"p": a_id}) is None
+        assert db.scalar(text("SELECT public.protocol_revision_bump(:p)"), {"p": b_id}) == 1
+    assert _revision(db, a_id) == 0
+    with as_app(db, tenant_a_id):
+        assert db.scalar(text("SELECT public.protocol_revision_bump(:p)"), {"p": a_id}) == 1
+    # Ohne Mandantenbindung (Hintergrundjobs, Wartung): wie bisher jedes Protokoll
+    assert db.scalar(text("SELECT public.protocol_revision_bump(:p)"), {"p": a_id}) == 2
+    assert db.scalar(text("SELECT public.protocol_revision_bump(:p)"), {"p": b_id}) == 2
+
+
 def test_change_log_rejects_rows_of_another_tenant(db):
     tenant_a, protocol_a, _, _ = _protocol(db)
     tenant_b = make_tenant(db)
