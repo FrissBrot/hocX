@@ -7,6 +7,7 @@ from sqlalchemy import select, text
 
 from app.api.routes import finance as finance_routes
 from app.api.routes import submission_assignments as submission_routes
+from app.core.permissions import P
 from app.core.security import load_role_permissions
 from app.models import TenantRole, TenantRolePermission
 from app.schemas.submission import SubmissionAssignmentCreate
@@ -77,10 +78,22 @@ def test_new_reader_without_assignment_reads_no_submission(db):
         tenant.id, user_id=account.id, permissions=system_role_permissions("reader", legacy_reader=False), features=frozenset({"abgabebox"})
     )
 
-    assert submission_reviewer_service.can_read(db, reader, assignment) is False
-    with pytest.raises(HTTPException) as exc_info:
-        submission_routes.list_assignments(db=db, user=reader)
-    assert exc_info.value.status_code == 403
+    # Das Recht fehlt ganz: jede Abgabe-Route lehnt mit 403 ab, bevor die Reichweite geprüft wird.
+    # (can_read/sees_all prüfen bewusst NUR die Reichweite «alle/zugewiesene», nicht das Recht -
+    # siehe CurrentUser.sees_all; deshalb zählt hier die Route, nicht der Helfer allein.)
+    assert reader.can(P.SUBMISSIONS_READ) is False
+    for call in (
+        lambda: submission_routes.list_assignments(db=db, user=reader),
+        lambda: submission_routes.list_elements(assignment.public_id, db=db, user=reader),
+        lambda: submission_routes.get_assignment_summary(assignment.public_id, db=db, user=reader),
+        lambda: submission_routes.download_all_files_zip(assignment.public_id, db=db, user=reader),
+    ):
+        with pytest.raises(HTTPException) as exc_info:
+            call()
+        assert exc_info.value.status_code == 403
+    # Ohne Zuweisung als Prüfer ist der Auftrag auch nicht in der eigenen Reichweite
+    assert submission_reviewer_service._assigned_ids(db, reader) == set()
+    assert assignment.id not in submission_reviewer_service._assigned_ids(db, reader)
 
 
 def test_existing_tenant_reader_still_reads_the_ledger(db):

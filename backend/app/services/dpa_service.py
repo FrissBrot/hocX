@@ -184,10 +184,12 @@ def overview(db: Session, *, status: str = "all", offset: int = 0, limit: int = 
     (bezogen auf die aktuelle veröffentlichte Version). Keine Namen von Personen."""
     current = current_version(db)
     current_id = current.id if current is not None else None
+    # Jüngste Annahme je Verein über die ID (fortlaufend vergeben): eindeutig, auch wenn zwei
+    # Annahmen denselben Zeitstempel tragen (now() ist je Transaktion fest).
     latest = (
         select(
             TenantDpaAcceptance.tenant_id.label("tenant_id"),
-            func.max(TenantDpaAcceptance.accepted_at).label("accepted_at"),
+            func.max(TenantDpaAcceptance.id).label("acceptance_id"),
         )
         .group_by(TenantDpaAcceptance.tenant_id)
         .subquery()
@@ -200,10 +202,7 @@ def overview(db: Session, *, status: str = "all", offset: int = 0, limit: int = 
                DpaVersion.id.label("version_id"))
         .select_from(Tenant)
         .outerjoin(latest, latest.c.tenant_id == Tenant.id)
-        .outerjoin(
-            TenantDpaAcceptance,
-            (TenantDpaAcceptance.tenant_id == Tenant.id) & (TenantDpaAcceptance.accepted_at == latest.c.accepted_at),
-        )
+        .outerjoin(TenantDpaAcceptance, TenantDpaAcceptance.id == latest.c.acceptance_id)
         .outerjoin(DpaVersion, DpaVersion.id == TenantDpaAcceptance.dpa_version_id)
     )
     if status == "none":

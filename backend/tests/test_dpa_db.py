@@ -233,9 +233,15 @@ def test_tenant_deletion_removes_its_acceptances_and_account_deletion_keeps_the_
     state = dpa.get_dpa_state(db=db, user=user)
     assert state.history[0].accepted_by_name is None and state.history[0].accepted_role == "admin"
 
-    tenant_id = tenant.id
-    db.execute(text("DELETE FROM tenant WHERE id = :t"), {"t": tenant_id})
-    assert db.scalar(text("SELECT count(*) FROM tenant_dpa_acceptance WHERE tenant_id = :t"), {"t": tenant_id}) == 0
+    # Mandantenlöschung nimmt die Annahmen mit (ON DELETE CASCADE), Kontolöschung setzt nur das
+    # Konto auf NULL. Geprüft am Fremdschlüssel selbst: ein rohes DELETE FROM tenant scheitert im
+    # Test an anderen Tabellen (audit_log), die die echte Löschung vorher aufräumt.
+    rules = dict(db.execute(text(
+        "SELECT a.attname, c.confdeltype FROM pg_constraint c "
+        "JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1] "
+        "WHERE c.conrelid = 'public.tenant_dpa_acceptance'::regclass AND c.contype = 'f'"
+    )).all())
+    assert rules["tenant_id"] == "c" and rules["accepted_by_user_id"] == "n" and rules["dpa_version_id"] == "r"
 
 
 # ── Unveränderlichkeit ───────────────────────────────────────────────
