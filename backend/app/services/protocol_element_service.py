@@ -170,7 +170,7 @@ class ProtocolElementService:
         protocol_element = self.repository.get(db, protocol_element_id)
         if protocol_element is None:
             return None
-        values = payload.model_dump(exclude_unset=True)
+        values = payload.model_dump(exclude_unset=True, exclude={"expected"})
         if not values:
             return protocol_element
         agenda = ProtocolAgendaService()

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, select, update
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.csv_limits import CsvTooManyRows
@@ -16,6 +17,7 @@ from app.schemas.base import MAX_QUERY_OFFSET, reject_nul_characters
 from app.schemas.event import EVENT_TAG_MAX_LENGTH, EventCreate, EventImportPreview, EventRead, EventUpdate
 from app.services import public_id_service
 from app.services.event_service import EventService
+from app.services.field_conflicts import raise_on_conflict
 from app.services.submission_service import SubmissionService
 from app.services.audit_service import AuditService
 from app.services import photo_event_link_service
@@ -138,6 +140,14 @@ async def _import_events_csv_impl(  # loop-ok: nur über run_coroutine_in_thread
     return created
 
 
+# Felder, die patch_event mit ``expected`` feldgenau prüft (Collaboration 1.7)
+_CONFLICT_CHECKED_FIELDS = (
+    "event_date", "event_end_date", "tag", "title", "description", "participant_count", "is_cancelled",
+    "location", "spezial_text1", "spezial_text2", "spezial_text3",
+    "start_time", "end_time", "spezial_time1", "spezial_time2", "program",
+)
+
+
 @router.patch("/events/{event_id}", response_model=EventRead)
 def patch_event(
     event_id: uuid.UUID,
@@ -149,6 +159,17 @@ def patch_event(
     current = public_id_service.get_by_public_id(db, Event, event_id, tenant_id=user.current_tenant_id)
     if current is None:
         raise HTTPException(status_code=404, detail="Event not found")
+    if payload.expected is not None:
+        # Collaboration 1.7: feldgenau statt «last write wins» (field_conflicts.py), unter Zeilensperre
+        # bis zum Commit. Nur einfache Felder; Rollenlisten führt role_ids_base zusammen.
+        current = db.scalar(select(Event).where(Event.id == current.id).with_for_update().execution_options(populate_existing=True))
+        if current is None:
+            raise HTTPException(status_code=404, detail="Event not found")
+        raise_on_conflict(
+            jsonable_encoder({field: getattr(current, field) for field in _CONFLICT_CHECKED_FIELDS}),
+            payload.expected,
+            jsonable_encoder(payload.model_dump(exclude_unset=True, include=set(_CONFLICT_CHECKED_FIELDS))),
+        )
     previous_tag = current.tag
     package_todo_changes: list[dict] = []
     try:

@@ -14,15 +14,18 @@ import pytest
 from fastapi import HTTPException
 
 from app.api.routes import agenda_items as agenda_routes
+from app.api.routes import events as event_routes
 from app.api.routes import protocol_elements as element_routes
 from app.api.routes import protocols as protocol_routes
 from app.api.routes import todos as todo_routes
 from app.schemas.agenda import ProtocolAgendaItemCreate, AgendaItemUpdate
-from app.schemas.protocol import ProtocolTextUpdate, ProtocolTodoCreate, ProtocolTodoUpdate, ProtocolUpdate
+from app.schemas.event import EventUpdate
+from app.schemas.protocol import ProtocolElementUpdate, ProtocolTextUpdate, ProtocolTodoCreate, ProtocolTodoUpdate, ProtocolUpdate
 from app.services.collaboration_service import protocol_channel
 from tests.factories import (
     make_app_user,
     make_current_user,
+    make_event,
     make_protocol,
     make_protocol_element,
     make_protocol_element_block,
@@ -158,3 +161,48 @@ def test_protocol_read_carries_the_revision(db, published):
     assert protocol_routes.get_protocol(protocol.public_id, db=db, user=anna).revision == 0
     element_routes.put_protocol_text(block.public_id, ProtocolTextUpdate(content="x"), db=db, user=anna)
     assert protocol_routes.get_protocol(protocol.public_id, db=db, user=anna).revision == 1
+
+
+def test_element_title_conflict_and_display_title_counts_as_unchanged(db, published):
+    _, protocol, element, _, (anna, beat) = _setup(db)
+    base = element.section_name_snapshot
+    element_routes.patch_protocol_element(
+        element.public_id, ProtocolElementUpdate(section_name_snapshot="Kasse", expected={"section_name_snapshot": base}), db=db, user=anna
+    )
+    # Beat benennt vom alten Titel aus um: Konflikt mit dem Stand von Anna
+    with pytest.raises(HTTPException) as exc_info:
+        element_routes.patch_protocol_element(
+            element.public_id, ProtocolElementUpdate(section_name_snapshot="Finanzen", expected={"section_name_snapshot": base}), db=db, user=beat
+        )
+    assert exc_info.value.status_code == 409
+    detail = exc_info.value.detail
+    assert detail["code"] == "version_conflict" and detail["fields"] == ["section_name_snapshot"]
+    assert detail["current"] == {"section_name_snapshot": "Kasse"}
+    assert detail["changed_by"] == "Anna User"
+    # «Meine übernehmen»: auf dem Serverstand aufbauend geht es durch
+    renamed = element_routes.patch_protocol_element(
+        element.public_id, ProtocolElementUpdate(section_name_snapshot="Finanzen", expected={"section_name_snapshot": "Kasse"}), db=db, user=beat
+    )
+    assert renamed.section_name_snapshot == "Finanzen"
+    # Ohne expected (ältere Clients): wie bisher
+    legacy = element_routes.patch_protocol_element(element.public_id, ProtocolElementUpdate(section_name_snapshot="Varia"), db=db, user=anna)
+    assert legacy.section_name_snapshot == "Varia"
+
+
+def test_event_patch_merges_different_fields_and_rejects_same_field(db, published):
+    tenant, _, _, _, (anna, beat) = _setup(db)
+    event = make_event(db, tenant.id, title="Chlausabend")
+    event_routes.patch_event(event.public_id, EventUpdate(title="Chlaushock", expected={"title": "Chlausabend"}), db=db, user=anna)
+    # Anderes Feld vom selben Ausgangsstand: wird zusammengeführt
+    merged = event_routes.patch_event(event.public_id, EventUpdate(location="Waldhütte", expected={"location": None}), db=db, user=beat)
+    assert merged.title == "Chlaushock" and merged.location == "Waldhütte"
+    with pytest.raises(HTTPException) as exc_info:
+        event_routes.patch_event(event.public_id, EventUpdate(title="Samichlaus", expected={"title": "Chlausabend"}), db=db, user=beat)
+    assert exc_info.value.status_code == 409
+    detail = exc_info.value.detail
+    assert detail["code"] == "version_conflict" and detail["fields"] == ["title"]
+    assert detail["current"]["title"] == "Chlaushock"
+    # Schon derselbe Wert: kein Konflikt; ohne expected wie bisher
+    event_routes.patch_event(event.public_id, EventUpdate(title="Chlaushock", expected={"title": "Chlausabend"}), db=db, user=beat)
+    legacy = event_routes.patch_event(event.public_id, EventUpdate(title="Samichlaus"), db=db, user=beat)
+    assert legacy.title == "Samichlaus"

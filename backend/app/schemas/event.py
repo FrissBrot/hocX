@@ -146,6 +146,10 @@ class EventUpdate(BaseModel):
     # entfernt) auf den aktuellen Stand - zwei gleichzeitige Änderungen überschreiben sich nicht
     # mehr (Nachtlauf 2026-11-19). Ohne Angabe ersetzt die Liste wie bisher den Stand.
     role_ids_base: dict[str, list[uuid.UUID]] | None = None
+    # Collaboration 1.7: Werte, von denen der Client bei den geänderten Feldern ausging (Text-, Datums-
+    # und Zeitfelder wie in EventRead; Rollenlisten laufen über role_ids_base). Abweichung desselben
+    # Felds -> 409 version_conflict (field_conflicts.py). Ohne Angabe wie bisher.
+    expected: dict[str, Any] | None = Field(default=None, max_length=40)
 
     @field_validator("*")
     @classmethod

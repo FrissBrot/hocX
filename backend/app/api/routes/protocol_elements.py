@@ -384,8 +384,22 @@ def patch_protocol_element(
         raise HTTPException(status_code=404, detail="Protocol element not found")
     protocol_id = access_service.repository.protocol_id_for_element(db, protocol_element_id=element.id)
     _ensure_readable_protocol_or_404(db, user, protocol_id, "Protocol element not found")
-    protocol_service.get_protocol_or_404_not_frozen(db, protocol_id)
-    fields = payload.model_fields_set
+    frozen_checked = protocol_service.get_protocol_or_404_not_frozen(db, protocol_id)
+    fields = payload.model_fields_set - {"expected"}
+    if payload.expected is not None and payload.section_name_snapshot is not None and "section_name_snapshot" in payload.expected:
+        # Collaboration 1.7: Titel feldgenau statt «last write wins», unter Zeilensperre bis zum Commit.
+        # Der Editor kennt den angezeigten Titel (mit Verantwortlichen aus der Liste): gilt ebenfalls
+        # als «unverändert».
+        element = _lock_row(db, element)
+        stored = element.section_name_snapshot
+        base = payload.expected["section_name_snapshot"]
+        if base == resolve_display_section_title(db, element, frozen_checked.status, frozen_checked.tenant_id):
+            base = stored
+        raise_on_conflict(
+            {"section_name_snapshot": stored}, {"section_name_snapshot": base},
+            {"section_name_snapshot": payload.section_name_snapshot},
+            changed_by=collab_events.last_actor_name(db, protocol_id, element_id=element.id, kinds=("element_renamed",)),
+        )
     if payload.section_name_snapshot is not None:
         change_kind, agenda_action = "element_renamed", "renamed"
     elif payload.is_visible_snapshot is not None:
