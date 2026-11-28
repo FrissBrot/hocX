@@ -52,6 +52,9 @@ Installationen aktualisieren können.
   wie unbekannte (durchgesetzt in der Datenbank, Migration `0333_submission_link_expiry`).
   Bestehende Links bleiben unverändert, ebenso der Standard-Link neuer Vereine, Kalender-Abos und
   Partner-Freigaben (Begründung je Link-Art: `backend/app/public_links/defaults.py`).
+  Unter Einstellungen › Zugangslinks tragen eigene Freigabe- und Abgabe-Links ohne Datum den
+  Hinweis «unbefristet»; «Ablaufdatum setzen» legt die Frist direkt in der Zeile fest (neue Route
+  `PATCH /api/share-links/{id}/expiry`, nur eigene Links, auditiert).
 - **Rolle «Leser» startet in neuen Vereinen ohne Kassenbuch und ohne fremde Einreichungen
   (Datenschutz-Audit PBD-001).** Neu angelegte Vereine bekommen die Standardrolle «Leser» ohne
   `finances.read` und ohne `submissions.read`; Zugriff auf Einreichungen bleibt über die Zuweisung

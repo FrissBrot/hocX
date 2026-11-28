@@ -15,7 +15,7 @@ from app.core.features_generated import F
 from app.core.security import CurrentUser, get_current_user, require_any_permission, require_feature, require_permission
 from app.models.entities import PhotoAlbum, PhotoAlbumItem, ShareLink, ShareLinkFile, StoredFile
 from app.public_links.defaults import resolve_new_link_expiry
-from app.schemas.files import ShareLinkCreate, ShareLinkRead
+from app.schemas.files import ShareLinkCreate, ShareLinkExpiryUpdate, ShareLinkRead
 from app.services.access_service import AccessService, protocol_file_clause
 from app.services import context_visibility_service, photo_album_share_service, share_link_service
 from app.services.audit_service import AuditService
@@ -216,6 +216,33 @@ def list_share_links(db: Session = Depends(get_db), user: CurrentUser = Depends(
         for row in rows
         if share_link_service.may_see(user.can, kinds.get(row.link.id, set())) and _may_read_link_files(db, user, row.link, readable)
     ]
+
+
+@router.patch("/share-links/{share_link_id}/expiry", response_model=ShareLinkRead)
+def update_share_link_expiry(
+    share_link_id: uuid.UUID, payload: ShareLinkExpiryUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Ablaufdatum eines bestehenden Links setzen, ändern oder aufheben (Zugangslinks-Übersicht:
+    «unbefristet - Ablaufdatum setzen»). Nur Links des eigenen Mandanten, deren
+    Inhalt man selbst sehen darf; fremde, unbekannte und widerrufene Links antworten gleich."""
+    require_permission(user, P.SHARING_PUBLIC)
+    if user.current_tenant_id is None:
+        raise HTTPException(status_code=400, detail="No active tenant")
+    link = db.get(ShareLink, share_link_id)
+    if (
+        link is None
+        or link.revoked_at is not None
+        # Nur Links des eigenen Mandanten: den Link eines Partners auf ein eigenes Album darf der
+        # Besitzer widerrufen (can_manage), aber nicht verlängern oder entfristen.
+        or link.tenant_id != user.current_tenant_id
+        or not share_link_service.may_see(user.can, share_link_service.content_kinds(db, [link]).get(link.id, set()))
+        or not _may_read_link_files(db, user, link)
+    ):
+        raise HTTPException(status_code=404, detail="Link nicht gefunden")
+    share_link_service.set_expiry(db, link, payload.expires_at)
+    _audit(db, user, "public_link.expiry_changed", link, expires_at=link.expires_at.isoformat() if link.expires_at else None)
+    album_name = db.scalar(select(PhotoAlbum.name).where(PhotoAlbum.id == link.album_id)) if link.album_id is not None else None
+    return _read(link, album_name=album_name, file_count=len(share_link_service.file_ids_for_link(db, link)), created_by_name=None)
 
 
 @router.delete("/share-links/{share_link_id}", status_code=204)

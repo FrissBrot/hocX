@@ -1165,3 +1165,9 @@
   outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
 }
+
+/* Zugangslinks: Ablaufdatum in der Zeile setzen (Feld links, Knöpfe rechts wie beim Widerrufen) */
+.public-links-expiry-field {
+  flex: 1 1 240px;
+  min-width: 0;
+}

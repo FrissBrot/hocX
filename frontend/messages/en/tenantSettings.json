@@ -427,7 +427,16 @@
         "publicLinkCreated": "Created public link “{name}”",
         "publicLinkCreatedUntil": "Created public link “{name}”, valid until {date}"
       }
-    }
+    },
+    "unlimited": {
+      "badge": "no expiry",
+      "setExpiry": "Set expiry date",
+      "dateLabel": "Expiry date for “{name}”",
+      "help": "Suggestion: {days, number} days. After that the link can no longer be reached.",
+      "save": "Save expiry"
+    },
+    "expirySaved": "Expiry date set for “{name}”.",
+    "expirySaveFailed": "The expiry date could not be set."
   },
   "abo": {
     "tabs": {

@@ -2276,6 +2276,13 @@
         "writer"
       ]
     },
+    "PATCH /api/share-links/{share_link_id}/expiry": {
+      "handler": "share_links.update_share_link_expiry",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/statistics/overview": {
       "handler": "statistics.get_statistics_overview",
       "allowed": [

@@ -427,7 +427,16 @@
         "publicLinkCreated": "Lien public « {name} » créé",
         "publicLinkCreatedUntil": "Lien public « {name} » créé, valable jusqu’au {date}"
       }
-    }
+    },
+    "unlimited": {
+      "badge": "sans limite",
+      "setExpiry": "Définir une date d'expiration",
+      "dateLabel": "Date d'expiration pour «{name}»",
+      "help": "Proposition : {days, number} jours. Ensuite, le lien n'est plus accessible.",
+      "save": "Enregistrer le délai"
+    },
+    "expirySaved": "Date d'expiration définie pour «{name}».",
+    "expirySaveFailed": "La date d'expiration n'a pas pu être définie."
   },
   "abo": {
     "tabs": {

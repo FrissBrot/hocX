@@ -92,6 +92,12 @@ def create_for_album(
     return link
 
 
+def set_expiry(db: Session, link: ShareLink, expires_at: datetime | None) -> None:
+    link.expires_at = expires_at
+    db.commit()
+    db.refresh(link)
+
+
 def revoke(db: Session, link: ShareLink) -> None:
     link.revoked_at = datetime.now(UTC)
     db.commit()

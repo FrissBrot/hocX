@@ -427,7 +427,16 @@
         "publicLinkCreated": "Öffentlichen Link «{name}» erstellt",
         "publicLinkCreatedUntil": "Öffentlichen Link «{name}» erstellt, gültig bis {date}"
       }
-    }
+    },
+    "unlimited": {
+      "badge": "unbefristet",
+      "setExpiry": "Ablaufdatum setzen",
+      "dateLabel": "Ablaufdatum für «{name}»",
+      "help": "Vorschlag: {days, number} Tage. Danach ist der Link nicht mehr erreichbar.",
+      "save": "Frist speichern"
+    },
+    "expirySaved": "Ablaufdatum für «{name}» gesetzt.",
+    "expirySaveFailed": "Das Ablaufdatum konnte nicht gesetzt werden."
   },
   "abo": {
     "tabs": {

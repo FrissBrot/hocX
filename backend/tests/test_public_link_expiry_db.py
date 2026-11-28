@@ -5,6 +5,7 @@ setzt das die Datenbank durch (Migration 0333): die Rolle hocx_abgabebox sieht w
 noch irgendeine Zeile des Mandanten."""
 from __future__ import annotations
 
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -209,3 +210,54 @@ def test_no_backfill_existing_links_keep_null_expiry(db):
         text("SELECT column_default, is_nullable FROM information_schema.columns WHERE table_name = 'submission_link' AND column_name = 'expires_at'")
     ).one()
     assert default.column_default is None and default.is_nullable == "YES"
+
+
+# ── Frist nachträglich setzen (Zugangslinks: «unbefristet - Ablaufdatum setzen») ─────────
+
+
+def test_expiry_of_an_unlimited_share_link_can_be_set_and_is_audited(db):
+    from app.schemas.files import ShareLinkExpiryUpdate
+
+    tenant = make_tenant(db)
+    user = make_current_user(tenant.id, role="writer")
+    stored = _make_file(db, tenant.id)
+    created = share_links_routes.create_share_link(ShareLinkCreate(name="Alt", file_ids=[stored.public_id], unlimited=True), db, user)
+
+    updated = share_links_routes.update_share_link_expiry(created.id, ShareLinkExpiryUpdate.model_validate({"expires_at": "2031-01-15"}), db, user)
+
+    assert updated.expires_at is not None and updated.expires_at.year == 2031
+    assert collect_all(db, tenant.id)[0].expiry == "date"
+    logged = db.scalar(text("SELECT count(*) FROM audit_log WHERE action = 'public_link.expiry_changed' AND tenant_id = :t"), {"t": tenant.id})
+    assert logged == 1
+
+
+def test_share_link_expiry_of_foreign_unknown_or_revoked_links_answers_alike(db):
+    from app.schemas.files import ShareLinkExpiryUpdate
+
+    mine, other = make_tenant(db), make_tenant(db)
+    me, them = make_current_user(mine.id, role="writer"), make_current_user(other.id, role="writer")
+    foreign = share_links_routes.create_share_link(ShareLinkCreate(name="Fremd", file_ids=[_make_file(db, other.id).public_id], unlimited=True), db, them)
+    revoked = share_links_routes.create_share_link(ShareLinkCreate(name="Weg", file_ids=[_make_file(db, mine.id).public_id], unlimited=True), db, me)
+    share_links_routes.revoke_share_link(revoked.id, db, me)
+    payload = ShareLinkExpiryUpdate.model_validate({"expires_at": "2031-01-15"})
+
+    answers = []
+    for link_id in (foreign.id, revoked.id, uuid.uuid4()):
+        with pytest.raises(HTTPException) as exc_info:
+            share_links_routes.update_share_link_expiry(link_id, payload, db, me)
+        answers.append((exc_info.value.status_code, exc_info.value.detail))
+    assert answers[0] == answers[1] == answers[2] and answers[0][0] == 404
+    assert db.query(ShareLink).filter(ShareLink.id == foreign.id).one().expires_at is None
+
+
+def test_share_link_expiry_needs_public_sharing(db):
+    from app.schemas.files import ShareLinkExpiryUpdate
+
+    tenant = make_tenant(db)
+    writer = make_current_user(tenant.id, role="writer")
+    created = share_links_routes.create_share_link(ShareLinkCreate(name="X", file_ids=[_make_file(db, tenant.id).public_id], unlimited=True), db, writer)
+
+    with pytest.raises(HTTPException) as exc_info:
+        share_links_routes.update_share_link_expiry(created.id, ShareLinkExpiryUpdate(expires_at=None), db, make_current_user(tenant.id, role="reader"))
+
+    assert exc_info.value.status_code == 403

@@ -3427,6 +3427,12 @@
         "sharing.public"
       ]
     },
+    "PATCH /api/share-links/{share_link_id}/expiry": {
+      "handler": "share_links.update_share_link_expiry",
+      "requires": [
+        "sharing.public"
+      ]
+    },
     "GET /api/statistics/overview": {
       "handler": "statistics.get_statistics_overview",
       "requires": [

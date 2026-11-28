@@ -151,6 +151,10 @@ Der Tab **Zugangslinks** zeigt alles, worüber jemand **ohne Anmeldung** an Date
 | Einladung, Passwort | Einmal-Link aus einer E-Mail, um ein Konto einzurichten oder das Passwort neu zu setzen | nach Gebrauch oder nach 7 Tagen bzw. 60 Minuten |
 | Partner-Organisation | ein Album ist mit einer anderen Organisation geteilt | bis die Freigabe aufgehoben wird |
 
+Eigene Freigabe- und Abgabe-Links ohne Ablaufdatum tragen den Hinweis **unbefristet**. Mit
+**Ablaufdatum setzen** legst du die Frist direkt in der Zeile fest (Vorschlag: 90 Tage); das
+braucht die Berechtigung «Öffentlich teilen», beim Abgabe-Link zusätzlich «Abgaben verwalten».
+
 Abgelaufene, widerrufene und benutzte Links erscheinen nicht. Über **Verwalten** gelangst du zur
 Seite, auf der du den Link änderst oder widerrufst. Links, die nie ablaufen, sind orange markiert:
 prüfe ab und zu, ob sie noch gebraucht werden. Kommt in hocX eine neue Art von Link dazu, erscheint

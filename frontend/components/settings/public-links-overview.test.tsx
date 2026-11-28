@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PartnerHistoryEntry, PublicLinkItem } from "@/types/api";
-import { PublicLinksOverview, linkGroup } from "./public-links-overview";
+import { PublicLinksOverview, isUnlimitedLink, linkGroup } from "./public-links-overview";
 
 const api = vi.hoisted(() => vi.fn());
 const showToast = vi.hoisted(() => vi.fn());
@@ -144,5 +144,78 @@ describe("PublicLinksOverview", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Partner-Organisationen/ }));
     expect(screen.queryByRole("link", { name: "Organisation › Verlauf" })).not.toBeInTheDocument();
     expect(screen.getByText(/Ohne IP- und E-Mail-Adressen/)).toBeInTheDocument();
+  });
+});
+
+describe("PublicLinksOverview – unbefristete Links (PBD-003, ABG-002)", () => {
+  const UNLIMITED: PublicLinkItem[] = [
+    link({ kind: "share_files", id: "f1", label: "Fotos Fest" }),
+    link({ kind: "submission_link", id: "s1", label: "Standard", params: { count: 0, assignments: "" }, expiry: "window", manage_href: "/submission-assignments" }),
+    link({ kind: "share_album", id: "a1", label: "Lager", params: { album: "Lager", count: 3 }, expiry: "date", expires_at: "2030-06-30T21:59:59Z" }),
+    link({ kind: "calendar_events", id: "c1", label: "Kalender", params: { person: "Anna", scope: "" }, manage_href: null }),
+    link({ kind: "share_album_partner", id: "p1", label: "Partner-Link", params: { partner: "Pfadi Falkenstein", album: "Lager", count: 3 }, manage_href: null }),
+  ];
+
+  beforeEach(() => {
+    api.mockReset();
+    showToast.mockReset();
+  });
+
+  it("kennzeichnet nur eigene Freigabe- und Abgabe-Links ohne Datum", () => {
+    expect(UNLIMITED.map((item) => isUnlimitedLink(item))).toEqual([true, true, false, false, false]);
+    render(<PublicLinksOverview links={UNLIMITED} />);
+
+    expect(screen.getAllByText("unbefristet").length).toBe(2);
+    expect(screen.getAllByRole("button", { name: "Ablaufdatum setzen" }).length).toBe(2);
+  });
+
+  it("setzt die Frist eines Freigabelinks direkt in der Zeile, per Tastatur erreichbar", async () => {
+    api.mockResolvedValue({ expires_at: "2031-01-15T22:59:59Z" });
+    render(<PublicLinksOverview links={UNLIMITED} />);
+
+    const open = screen.getAllByRole("button", { name: "Ablaufdatum setzen" })[0];
+    open.focus();
+    expect(document.activeElement).toBe(open);
+    fireEvent.click(open);
+    expect(open).toHaveAttribute("aria-expanded", "true");
+    const field = screen.getByRole("textbox", { name: /Ablaufdatum für «Fotos Fest»/ }) as HTMLInputElement;
+    expect(field.value).not.toBe(""); // Vorschlag: Standardfrist
+    fireEvent.change(field, { target: { value: "15.01.2031" } });
+    fireEvent.blur(field);
+    fireEvent.click(screen.getByRole("button", { name: "Frist speichern" }));
+
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/share-links/f1/expiry", { method: "PATCH", body: JSON.stringify({ expires_at: "2031-01-15" }) }));
+    await waitFor(() => expect(screen.getAllByText("unbefristet").length).toBe(1));
+    expect(screen.getByText("bis 15.01.2031")).toBeTruthy();
+  });
+
+  it("setzt die Frist eines Abgabe-Links über dessen eigene Route", async () => {
+    api.mockResolvedValue({ expires_at: "2031-01-15T22:59:59Z" });
+    render(<PublicLinksOverview links={UNLIMITED} />);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Ablaufdatum setzen" })[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Frist speichern" }));
+
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
+    expect(api.mock.calls[0][0]).toBe("/api/submission-links/s1");
+    expect(api.mock.calls[0][1].method).toBe("PATCH");
+  });
+
+  it("zeigt den Hinweis ohne Knopf, wenn die Person nicht öffentlich teilen darf", () => {
+    render(<PublicLinksOverview links={UNLIMITED} canRevoke={false} />);
+
+    expect(screen.getAllByText("unbefristet").length).toBe(2);
+    expect(screen.queryByRole("button", { name: "Ablaufdatum setzen" })).toBeNull();
+  });
+
+  it("meldet einen Fehler des Servers und lässt den Link unbefristet", async () => {
+    api.mockRejectedValue(new Error("Keine Berechtigung"));
+    render(<PublicLinksOverview links={UNLIMITED} />);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Ablaufdatum setzen" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Frist speichern" }));
+
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("Keine Berechtigung", "error"));
+    expect(screen.getAllByText("unbefristet").length).toBe(2);
   });
 });

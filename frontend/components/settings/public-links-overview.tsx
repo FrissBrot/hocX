@@ -6,9 +6,11 @@ import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { DateInput } from "@/components/ui/date-input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
+import { DEFAULT_LINK_VALIDITY_DAYS, defaultLinkExpiryDate } from "@/lib/public-links/default-expiry";
 import { formatDateTime, formatTimestampDate } from "@/lib/utils/format";
 import type { PartnerHistoryEntry, PublicLinkItem } from "@/types/api";
 
@@ -39,6 +41,14 @@ function partnerOf(link: PublicLinkItem): string | null {
 // Aufträgen, Einladungen an Personen, Partner-Links verwaltet die Partner-Organisation).
 // Partner-Links auf eigene Alben darf der Album-Besitzer widerrufen (share_link_service.can_manage)
 const REVOCABLE = new Set(["share_files", "share_album", "share_album_partner"]);
+// Link-Arten, bei denen sich hier ein Ablaufdatum setzen lässt (eigene Freigabe- und Abgabe-Links).
+// Kalender-Abos, Partner-Freigaben und Partner-Links haben bewusst keine Frist bzw. gehören nicht uns.
+const EXPIRY_SETTABLE = new Set(["share_files", "share_album", "submission_link"]);
+
+/** Unbefristeter Freigabe- oder Abgabe-Link (PBD-003/ABG-002): Hinweis und «Ablaufdatum setzen». */
+export function isUnlimitedLink(link: Pick<PublicLinkItem, "kind" | "expires_at">): boolean {
+  return EXPIRY_SETTABLE.has(link.kind) && !link.expires_at;
+}
 
 /** Nur Tag und Monat («17.11.») - für «genutzt …» in der Zeile. */
 function dayMonth(input: string): string {
@@ -76,6 +86,9 @@ export function PublicLinksOverview({
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [partner, setPartner] = useState<string | null>(null);
+  // Zeile, in der gerade ein Ablaufdatum gesetzt wird, und der Entwurf (Vorschlag: Standardfrist)
+  const [expiryFor, setExpiryFor] = useState<string | null>(null);
+  const [expiryDraft, setExpiryDraft] = useState("");
 
   const neverExpiring = links.filter((link) => link.expiry === "never").length;
   const neverFilter = onlyNever && neverExpiring > 0;
@@ -142,6 +155,31 @@ export function PublicLinksOverview({
     return t("expiry.never");
   }
 
+  function toggleExpiry(key: string) {
+    setConfirming(null);
+    setExpiryDraft(defaultLinkExpiryDate());
+    setExpiryFor(expiryFor === key ? null : key);
+  }
+
+  async function saveExpiry(link: PublicLinkItem) {
+    if (!expiryDraft) return;
+    setBusy(link.id);
+    try {
+      const path = link.kind === "submission_link" ? `/api/submission-links/${link.id}` : `/api/share-links/${link.id}/expiry`;
+      const updated = await browserApiFetch<{ expires_at: string | null }>(path, { method: "PATCH", body: JSON.stringify({ expires_at: expiryDraft }) });
+      const expiresAt = updated?.expires_at ?? null;
+      setLinks((current) => current.map((item) => (
+        item.kind === link.kind && item.id === link.id ? { ...item, expiry: expiresAt ? "date" : item.expiry, expires_at: expiresAt } : item
+      )));
+      setExpiryFor(null);
+      showToast(t("expirySaved", { name: link.label || "—" }), "success");
+    } catch (error) {
+      showToast(error instanceof Error && error.message ? error.message : t("expirySaveFailed"), "error");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   // Erstellt/von steht nicht mehr sichtbar in der Zeile, sondern als Tooltip am Namen.
   function createdTitle(link: PublicLinkItem) {
     if (!link.created_at) return link.created_by ? t("createdBy", { name: link.created_by }) : undefined;
@@ -165,6 +203,7 @@ export function PublicLinksOverview({
     const hint = manageHint(link);
     const revocable = canRevoke && REVOCABLE.has(link.kind);
     const label = link.label || "—";
+    const unlimited = isUnlimitedLink(link);
     return (
       <li key={key} className="public-links-row">
         <div className="public-links-row-main">
@@ -177,7 +216,7 @@ export function PublicLinksOverview({
         </div>
         <div className="public-links-row-validity">
           <span className={link.expiry === "never" ? "public-links-dot public-links-dot-warning" : "public-links-dot"} aria-hidden="true" />
-          <span>{expiry(link)}</span>
+          {unlimited ? <Badge variant="warning">{t("unlimited.badge")}</Badge> : <span>{expiry(link)}</span>}
           {link.last_used_at ? <span className="muted">{" · "}{t("lastUsed", { date: dayMonth(link.last_used_at) })}</span> : null}
         </div>
         <div className="public-links-row-actions">
@@ -187,12 +226,25 @@ export function PublicLinksOverview({
               {t("showHistory")}
             </button>
           ) : null}
+          {unlimited && canRevoke ? (
+            <button
+              type="button"
+              className="row-text-action public-links-action"
+              aria-expanded={expiryFor === key}
+              onClick={() => toggleExpiry(key)}
+            >
+              {t("unlimited.setExpiry")}
+            </button>
+          ) : null}
           {revocable ? (
             <button
               type="button"
               className="row-text-action public-links-action public-links-action-revoke"
               aria-expanded={confirming === key}
-              onClick={() => setConfirming(confirming === key ? null : key)}
+              onClick={() => {
+                setExpiryFor(null);
+                setConfirming(confirming === key ? null : key);
+              }}
             >
               {t("revoke")}
             </button>
@@ -203,6 +255,21 @@ export function PublicLinksOverview({
             </Link>
           ) : null}
         </div>
+        {expiryFor === key ? (
+          <div className="public-links-row-confirm" role="group" aria-label={t("unlimited.setExpiry")}>
+            <label className="field-stack public-links-expiry-field">
+              <span className="field-label">{t("unlimited.dateLabel", { name: label })}</span>
+              <DateInput value={expiryDraft} onChange={setExpiryDraft} />
+              <span className="field-help">{t("unlimited.help", { days: DEFAULT_LINK_VALIDITY_DAYS })}</span>
+            </label>
+            <div className="public-links-row-confirm-actions">
+              <button type="button" className="button-ghost" onClick={() => setExpiryFor(null)}>{t("cancel")}</button>
+              <button type="button" className="button-primary" disabled={busy === link.id || !expiryDraft} onClick={() => void saveExpiry(link)}>
+                {t("unlimited.save")}
+              </button>
+            </div>
+          </div>
+        ) : null}
         {confirming === key ? (
           <div className="public-links-row-confirm" role="group" aria-label={t("revoke")}>
             <span className="public-links-row-confirm-text">{t("revokeInline", { name: label })}</span>

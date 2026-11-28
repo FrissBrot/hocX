@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
 from app.schemas.documents import DocumentSummary
-from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from app.schemas.photo_places import PhotoPlaceRead
 
@@ -833,6 +833,16 @@ class ShareLinkCreate(BaseModel):
         if self.unlimited and self.expires_at is not None:
             raise ValueError("Entweder ein Ablaufdatum oder unbefristet, nicht beides")
         return self
+
+
+class ShareLinkExpiryUpdate(BaseModel):
+    """Ablaufdatum eines bestehenden Links setzen, ändern oder (mit null) aufheben."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    expires_at: datetime | None
+
+    _date = field_validator("expires_at", mode="before")(ShareLinkCreate._date_means_end_of_swiss_day.__func__)
 
 
 class ShareLinkRead(BaseModel):
