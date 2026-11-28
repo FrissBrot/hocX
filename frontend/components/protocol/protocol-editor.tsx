@@ -1692,7 +1692,7 @@ export function ProtocolEditor({
     if (!(key in matrixCellBaseRef.current)) matrixCellBaseRef.current[key] = before;
   }
 
-  async function saveMatrixCell(blockId: string, columnId: string, rowId: string, value: Record<string, unknown>, before: Record<string, unknown>) {
+  async function saveMatrixCell(blockId: string, columnId: string, rowId: string, value: Record<string, unknown>, before: Record<string, unknown>) {  // i18n-ok: TS-Generic-Signatur, kein UI-Text
     const key = matrixCellKey(blockId, columnId, rowId);
     const base = matrixCellBaseRef.current[key] ?? before;
     if (sameMatrixCell(base, value)) {
@@ -1963,7 +1963,7 @@ export function ProtocolEditor({
       const known = (todosByBlockRef.current[protocolElementBlockId] ?? []).find((todo) => todo.id === todoId);
       const result = await saveWithConflictChoice<ProtocolTodo>({
         patch: patch as Record<string, unknown>,
-        expected: expectedFor(known as unknown as Record<string, unknown> | undefined, patch as Record<string, unknown>),
+        expected: expectedFor(known as unknown as Record<string, unknown> | undefined, patch as Record<string, unknown>),  // i18n-ok: TS-Generic-Signatur, kein UI-Text
         send: (body, expected) =>
           browserApiFetch<ProtocolTodo>(`/api/protocol-todos/${todoId}`, { method: "PATCH", body: JSON.stringify({ ...body, expected }) }),
         ask: (conflict, body) => askConflict({ subject: "todo", conflict, mine: body }),

@@ -8,6 +8,43 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- **Protokoll-Editor: «Zuletzt geändert von …» je Block.** Unter jedem Blocktitel steht, wer den
+  Block zuletzt geändert hat und wann. Grundlage ist ein Änderungsverlauf je Protokoll (wer, wann,
+  welcher Block, Art der Änderung; keine Inhalte). Er wird 365 Tage aufbewahrt, verschwindet mit dem
+  Protokoll und steht im Vereinsexport und in der Datenauskunft (Migrationen `0283_protocol_revision`,
+  `0284_protocol_change_log`).
+- **Rückfrage, wenn zwei dasselbe ändern.** Pendenzen, Anliegen, Termine, Traktandentitel und
+  Tabellenzellen überschrieben sich bisher still («wer zuletzt speichert, gewinnt»). Jetzt bleiben
+  Änderungen an verschiedenen Angaben beide erhalten; bei derselben Angabe zeigt eine Rückfrage beide
+  Fassungen: «Fassung von … behalten» oder «Meine übernehmen».
+- **Derselbe Block in zwei Tabs oder Geräten:** Der Block ist im zweiten Fenster als «Von dir in
+  einem anderen Tab oder Gerät in Bearbeitung» gesperrt und lässt sich mit «Hier übernehmen» holen.
+  Änderungen aus dem einen Fenster erscheinen jetzt auch im anderen.
+- **Sitzungsnotizen, hinzugefügte und entfernte Blöcke sowie Titel und Datum des Protokolls**
+  erscheinen bei den anderen sofort (vorher erst nach dem Neuladen).
+- **Mobil-Editor:** Änderungen an Traktanden, Listen und Blöcken anderer kommen jetzt live an, und
+  eine unterbrochene Live-Verbindung wird angezeigt.
+
+### Geändert
+
+- **Live-Zusammenarbeit: der Server verteilt bestätigte Änderungen.** Bisher meldete der Editor
+  seine Änderung selbst an die anderen; ging diese Meldung verloren, sahen sie einen alten Stand.
+  Jede bestätigte Änderung trägt jetzt eine lückenlose Revision des Protokolls. Fehlt eine (kurze
+  Unterbrechung, Standby, Neustart), lädt der Editor den Stand von selbst nach. Eigene, noch nicht
+  gespeicherte Eingaben bleiben dabei stehen (Collaboration-Audit F-03, F-08, F-13).
+- **Tabellen (Matrix): Zellen werden einzeln gespeichert.** Zwei Personen in verschiedenen Zellen
+  derselben Tabelle überschreiben sich nicht mehr und bekommen keinen Konflikthinweis (F-05). Ein
+  Feld nur zu verlassen, speichert nicht mehr.
+- **Verbindungsanzeige:** statt «Offline» steht «Abgleich unterbrochen – wird neu verbunden», auch
+  für Screenreader. Sperren und Anwesenheit anderer verschwinden bei einer Unterbrechung, statt
+  veraltet stehen zu bleiben; nach dem Verbinden fordert der Editor die eigene Sperre neu an (F-14).
+- **Anliegen bearbeiten** sendet nur noch die geänderten Angaben.
+- Technik: Sperren gelten je Verbindung statt je Person; Grenzen von 10 Verbindungen je Konto und
+  20 Nachrichten je Sekunde; verwaiste Sperren nach einem Neustart gelten als frei. Beschreibung:
+  Technik-Doku «Live-Zusammenarbeit im Protokoll».
+
 ## [1.6.1] - 2026-11-26
 
 ### Behoben

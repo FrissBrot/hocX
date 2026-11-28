@@ -284,7 +284,7 @@ function FocusedElementEditorImpl({
   setNewTodoTask: Dispatch<SetStateAction<Record<string, string>>>;
   saveBlockConfiguration: (blockId: string, configurationSnapshotJson: Record<string, unknown>) => Promise<void>;
   /** Eine Matrixzelle speichern (PATCH …/matrix-cells); `before`: gespeicherter Inhalt vor der Änderung */
-  saveMatrixCell: (blockId: string, columnId: string, rowId: string, value: Record<string, unknown>, before: Record<string, unknown>) => Promise<void>;
+  saveMatrixCell: (blockId: string, columnId: string, rowId: string, value: Record<string, unknown>, before: Record<string, unknown>) => Promise<void>;  // i18n-ok: TS-Generic-Signatur, kein UI-Text
   /** Erster eigener Tastendruck in einer Zelle: Ausgangswert für die Konfliktprüfung merken */
   noteMatrixCellEdit: (blockId: string, columnId: string, rowId: string, before: Record<string, unknown>) => void;
   saveAttendanceStatus: (blockId: string, participantId: string, participantName: string, status: string) => Promise<void>;
