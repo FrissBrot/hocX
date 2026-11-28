@@ -375,13 +375,30 @@ def cancel_job(db: Session, job: BackupJob, *, actor_email: str) -> BackupJob:
     return job
 
 
-def probe_read(row: BackupSettings) -> BackupProbeRead:
+PROBE_WAITING_KINDS = ("backup", "verify", "restore_test", "retention")
+
+
+def probe_waiting_for(db: Session) -> str | None:
+    """Worauf eine offene Verbindungsprüfung wartet: der Worker arbeitet in einem Thread, ein laufender
+    Auftrag blockiert die Prüfung bis zu seinem Ende. Nur die Art, keine Details."""
+    if db.scalar(select(BackupRestoreJob.id).where(BackupRestoreJob.state.in_(OPEN_RESTORE_STATES), BackupRestoreJob.state != "queued").limit(1)):
+        return "restore"
+    kind = db.scalar(
+        select(BackupJob.kind).where(BackupJob.state.in_(OPEN_JOB_STATES), BackupJob.state != "queued").limit(1)
+    )
+    if kind is None:
+        return None
+    return kind if kind in PROBE_WAITING_KINDS else "job"
+
+
+def probe_read(row: BackupSettings, db: Session | None = None) -> BackupProbeRead:
     from app.backup import probe
 
     if row.probe_requested_at is None:
         return BackupProbeRead(state="idle")
     if probe.pending(row):
-        return BackupProbeRead(state="pending", requested_at=row.probe_requested_at, requested_by_email=row.probe_requested_by_email)
+        return BackupProbeRead(state="pending", requested_at=row.probe_requested_at, requested_by_email=row.probe_requested_by_email,
+                               waiting_for=probe_waiting_for(db) if db is not None else None)
     result = row.probe_result or {}
     steps = {name: BackupProbeStepRead(**{k: v for k, v in step.items() if k in ("state", "code")})
              for name, step in (result.get("steps") or {}).items() if name in ("read", "write", "lock") and isinstance(step, dict)}
@@ -402,11 +419,11 @@ def request_probe(db: Session, *, actor_email: str, now: datetime | None = None)
     now = now or datetime.now(UTC)
     row = settings_row(db)
     if probe.pending(row) and row.probe_requested_at is not None and now - row.probe_requested_at < PROBE_STALE:
-        return probe_read(row), False
+        return probe_read(row, db), False
     row.probe_requested_at = now
     row.probe_requested_by_email = actor_email
     db.commit()
-    return probe_read(row), True
+    return probe_read(row, db), True
 
 
 def read_settings(db: Session) -> BackupSettingsRead:
@@ -421,7 +438,7 @@ def read_settings(db: Session) -> BackupSettingsRead:
         restore_test_interval_days=row.restore_test_interval_days, success_notification=row.success_notification,  # type: ignore[arg-type]
         worker_config=row.worker_config or {}, repository=repository_read(row),
         ntfy_configured=bool(notification.ntfy_server_url and notification.ntfy_topic),
-        updated_at=row.updated_at, updated_by_email=row.updated_by_email, probe=probe_read(row),
+        updated_at=row.updated_at, updated_by_email=row.updated_by_email, probe=probe_read(row, db),
     )
 
 

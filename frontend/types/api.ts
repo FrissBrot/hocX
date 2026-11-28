@@ -2766,6 +2766,8 @@ export type BackupProbe = {
   requested_by_email: string | null;
   finished_at: string | null;
   ok: boolean | null;
+  /** nur bei pending: Art des laufenden Auftrags, auf dessen Ende die Prüfung wartet */
+  waiting_for?: "backup" | "verify" | "restore_test" | "retention" | "restore" | "job" | null;
   steps: Partial<Record<BackupProbeStepName, { state: "ok" | "failed" | "skipped"; code: string | null }>>;
 };
 

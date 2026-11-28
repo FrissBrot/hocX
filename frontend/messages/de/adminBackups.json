@@ -783,6 +783,14 @@
       "borg_lock_timeout": "Eine andere Sitzung hält die Sperre (z. B. Wartung mit dem Wartungsschlüssel). Später erneut prüfen.",
       "borg_write_denied": "Kein Schreibrecht im Repository: Berechtigung bzw. Schlüssel der Storage Box prüfen.",
       "unexpected": "Unerwarteter Fehler bei der Prüfung (siehe Fehlerprotokoll)."
+    },
+    "waitingFor": {
+      "backup": "Wartet auf das laufende Backup. Die Prüfung startet, sobald es fertig ist.",
+      "verify": "Wartet auf die laufende Integritätsprüfung. Die Prüfung startet, sobald sie fertig ist.",
+      "restore_test": "Wartet auf den laufenden Restore-Test. Die Prüfung startet, sobald er fertig ist.",
+      "retention": "Wartet auf die laufende Aufbewahrung. Die Prüfung startet, sobald sie fertig ist.",
+      "restore": "Wartet auf den laufenden Restore. Die Prüfung startet, sobald er fertig ist.",
+      "job": "Wartet auf einen laufenden Auftrag. Die Prüfung startet, sobald er fertig ist."
     }
   }
 }

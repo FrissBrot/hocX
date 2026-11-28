@@ -15,14 +15,20 @@ Installationen aktualisieren können.
   with-lock` legt Sperrdateien an und entfernt sie wieder). Der backup-worker prüft beim nächsten
   Durchlauf unter seinem Repository-Lock, also nie parallel zu einem Auftrag, und zeigt das Ergebnis
   je Schritt mit verständlichem Grund. Nur owner, mit Passkey wie bei den Einstellungen, Audit
-  `backup.probe.request`. Support sieht das Ergebnis, aber keinen Knopf.
+  `backup.probe.request`. Support sieht das Ergebnis, aber keinen Knopf. Wartet die Prüfung auf ein
+  laufendes Backup, eine Integritätsprüfung oder einen Restore, steht das dabei, statt nur «angefordert».
 - **Sicherheit › Vorfälle: Aktionen im Vorfall** (nur owner, mit Passkey, Audit):
   «Mandanten informieren» schickt den Vereins-Admins der beteiligten Mandanten eine Mail über den
   bestehenden Versand. Jeder Verein bekommt nur seine eigenen Zahlen und den Zeitraum, keine Netze,
   Pseudonyme oder anderen Vereine. «Gerät widerrufen» widerruft bei Konto-Vorfällen einzelne oder
   alle vertrauenswürdigen Geräte des betroffenen Kontos samt deren Sitzungen; bei Admin-Vorfällen
-  sperrt es einen Passkey. «Admin-Sessions beenden» beendet alle Sitzungen des betroffenen
-  Plattform-Admins. «Das war ich» schliesst einen eigenen Admin-Vorfall als Fehlalarm ab.
+  sperrt es einen Passkey, nie den letzten nutzbaren. Gehört dieselbe Login-Adresse zu einem
+  Vereinskonto und zu einem Plattform-Admin, bietet der Vorfall die Geräte des Vereinskontos und die
+  Passkeys des Admins an. «Admin-Sessions beenden» beendet alle Sitzungen des betroffenen
+  Plattform-Admins; beim eigenen Vorfall weist der Dialog darauf hin, dass auch die jetzige Sitzung
+  endet, danach geht es zur Anmeldung. «Das war ich» bestätigt die eigene Anmeldung von einem neuen
+  Gerät: Enthält der Vorfall nur diese Regel, wird er als Fehlalarm abgeschlossen. Sind weitere
+  Regeln gebündelt, fällt nur sie weg und der Vorfall bleibt offen.
 - **Datei-Import aus Google Drive: Google-Dokumente als PDF.** Im ersten Schritt des Wizards lässt sich
   bei Google Drive «PDF statt Office-Format» wählen. Docs, Tabellen und Präsentationen kommen dann als
   PDF. Standard bleibt DOCX/XLSX/PPTX. Migration `0293_import_job_google_export_format`.

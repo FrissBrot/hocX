@@ -783,6 +783,14 @@
       "borg_lock_timeout": "Un'altra sessione detiene il blocco (p. es. manutenzione con la chiave di manutenzione). Verificare più tardi.",
       "borg_write_denied": "Nessun diritto di scrittura nel repository: verificare i permessi o la chiave della Storage Box.",
       "unexpected": "Errore imprevisto durante la verifica (vedi registro errori)."
+    },
+    "waitingFor": {
+      "backup": "In attesa del backup in corso. La verifica parte appena è terminato.",
+      "verify": "In attesa del controllo di integrità in corso. La verifica parte appena è terminato.",
+      "restore_test": "In attesa del test di ripristino in corso. La verifica parte appena è terminato.",
+      "retention": "In attesa della pulizia di conservazione in corso. La verifica parte appena è terminata.",
+      "restore": "In attesa del ripristino in corso. La verifica parte appena è terminato.",
+      "job": "In attesa di un’operazione in corso. La verifica parte appena è terminata."
     }
   }
 }

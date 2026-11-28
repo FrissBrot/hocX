@@ -17,7 +17,7 @@ from app.api.routes import admin_backups
 from app.backup import probe
 from app.core.admin_security import CurrentAdmin, get_current_admin
 from app.core.db import SessionLocal, get_db
-from app.models import BackupSettings, PlatformAdmin
+from app.models import BackupJob, BackupRestoreJob, BackupSettings, PlatformAdmin
 from app.services import backup_admin_service as svc
 from app.services.admin_mfa_service import AdminMfaService
 from app.workers import backup_worker
@@ -121,11 +121,27 @@ def test_probe_read_states(db):
     assert svc.probe_read(row).state == "idle"
     row.probe_requested_at = datetime(2026, 11, 27, 8, 0, tzinfo=UTC)
     assert probe.pending(row) and svc.probe_read(row).state == "pending"
+    # wartet die Prüfung auf einen laufenden Auftrag, nennt der Zustand dessen Art (wartende zählen nicht)
+    assert svc.probe_read(row, db).waiting_for is None
+    queued = BackupJob(kind="backup", trigger="manual", options={}, state="queued")
+    db.add(queued)
+    db.flush()
+    assert svc.probe_read(row, db).waiting_for is None
+    queued.state = "running"
+    db.flush()
+    assert svc.probe_read(row, db).waiting_for == "backup"
+    restore = BackupRestoreJob(kind="full", state="cutover", archive_name="a17", options={})
+    db.add(restore)
+    db.flush()
+    assert svc.probe_read(row, db).waiting_for == "restore"
+    db.delete(restore)
+    db.delete(queued)
+    db.flush()
     row.probe_result = {"requested_at": row.probe_requested_at.isoformat(), "finished_at": "2026-11-27T08:00:05+00:00", "ok": False,
                         "steps": {"read": {"state": "ok"}, "write": {"state": "failed", "code": "borg_write_denied"},
                                   "lock": {"state": "failed", "code": "borg_write_denied", "error": "nicht ausgeben"}}}
     read = svc.probe_read(row)
-    assert read.state == "done" and read.ok is False and read.steps["write"].code == "borg_write_denied"
+    assert read.state == "done" and read.ok is False and read.waiting_for is None and read.steps["write"].code == "borg_write_denied"
     assert "nicht ausgeben" not in read.model_dump_json()
 
 

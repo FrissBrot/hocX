@@ -190,6 +190,8 @@ class BackupProbeRead(BaseModel):
     requested_by_email: str | None = None
     finished_at: datetime | None = None
     ok: bool | None = None
+    # nur bei pending: Art des laufenden Auftrags, auf dessen Ende die Prüfung wartet (sonst None)
+    waiting_for: Literal["backup", "verify", "restore_test", "retention", "restore", "job"] | None = None
     steps: dict[Literal["read", "write", "lock"], BackupProbeStepRead] = Field(default_factory=dict)
 
 

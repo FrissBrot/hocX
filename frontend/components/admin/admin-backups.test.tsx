@@ -177,6 +177,16 @@ describe("AdminBackups", () => {
     expect(await screen.findByRole("button", { name: "Prüfung läuft …" })).toHaveProperty("disabled", true);
   });
 
+  it("nennt den laufenden Auftrag, auf den die Prüfung wartet", () => {
+    searchParams = new URLSearchParams("tab=settings");
+    const waiting = {
+      ...settings,
+      probe: { state: "pending" as const, requested_at: "2026-10-15T08:00:00Z", requested_by_email: "owner@example.com", finished_at: null, ok: null, waiting_for: "backup" as const, steps: {} },
+    };
+    render(<AdminBackups initialStatus={status()} initialSettings={waiting} isOwner />);
+    expect(screen.getByText(/Wartet auf das laufende Backup/)).toBeTruthy();
+  });
+
   it("zeigt ein fehlgeschlagenes Prüfergebnis mit verständlichem Grund", () => {
     searchParams = new URLSearchParams("tab=settings");
     const done = {

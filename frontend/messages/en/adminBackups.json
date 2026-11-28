@@ -783,6 +783,14 @@
       "borg_lock_timeout": "Another session holds the lock (e.g. maintenance with the maintenance key). Check again later.",
       "borg_write_denied": "No write permission in the repository: check the Storage Box permissions or key.",
       "unexpected": "Unexpected error during the check (see error log)."
+    },
+    "waitingFor": {
+      "backup": "Waiting for the running backup. The check starts as soon as it has finished.",
+      "verify": "Waiting for the running integrity check. The check starts as soon as it has finished.",
+      "restore_test": "Waiting for the running restore test. The check starts as soon as it has finished.",
+      "retention": "Waiting for the running retention job. The check starts as soon as it has finished.",
+      "restore": "Waiting for the running restore. The check starts as soon as it has finished.",
+      "job": "Waiting for a running job. The check starts as soon as it has finished."
     }
   }
 }

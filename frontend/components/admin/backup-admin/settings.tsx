@@ -240,7 +240,10 @@ function ProbePanel({ t, locale, probe, isOwner, busy, onRun }: { t: TFunc; loca
         ) : null}
       </div>
       {pending ? (
-        <StatusBanner tone="neutral" message={t("probe.pendingText", { time: formatDateTime(probe.requested_at, locale) })} />
+        <StatusBanner tone="neutral" message={[
+          t("probe.pendingText", { time: formatDateTime(probe.requested_at, locale) }),
+          probe.waiting_for ? t(`probe.waitingFor.${probe.waiting_for}`) : null,
+        ].filter(Boolean).join(" ")} />
       ) : null}
       {probe.state === "done" ? (
         <>

@@ -783,6 +783,14 @@
       "borg_lock_timeout": "Une autre session détient le verrou (p. ex. maintenance avec la clé de maintenance). Vérifier plus tard.",
       "borg_write_denied": "Pas de droit d'écriture dans le dépôt : vérifier les droits ou la clé de la Storage Box.",
       "unexpected": "Erreur inattendue lors de la vérification (voir le journal des erreurs)."
+    },
+    "waitingFor": {
+      "backup": "En attente de la sauvegarde en cours. La vérification démarre dès qu’elle est terminée.",
+      "verify": "En attente du contrôle d’intégrité en cours. La vérification démarre dès qu’il est terminé.",
+      "restore_test": "En attente du test de restauration en cours. La vérification démarre dès qu’il est terminé.",
+      "retention": "En attente du nettoyage de rétention en cours. La vérification démarre dès qu’il est terminé.",
+      "restore": "En attente de la restauration en cours. La vérification démarre dès qu’elle est terminée.",
+      "job": "En attente d’une tâche en cours. La vérification démarre dès qu’elle est terminée."
     }
   }
 }
