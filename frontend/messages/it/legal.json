@@ -9,7 +9,9 @@
     "seeAlso": "Vedi anche:",
     "backToTop": "Torna su",
     "privacy": "Informativa sulla protezione dei dati",
-    "terms": "Condizioni d’uso"
+    "terms": "Condizioni d’uso",
+    "subprocessors": "Sub-responsabili",
+    "subprocessorsLink": "Elenco attuale dei sub-responsabili (fornitore, finalità, Stato, categorie di dati)"
   },
   "privacy": {
     "meta": {
@@ -256,5 +258,23 @@
         "p3": "Qualora una disposizione fosse inefficace, le restanti rimangono valide."
       }
     }
+  },
+  "subprocessors": {
+    "meta": {
+      "title": "Sub-responsabili – hocX",
+      "description": "Fornitori che partecipano al trattamento di dati personali in hocX: fornitore, finalità, Stato e categorie di dati."
+    },
+    "title": "Sub-responsabili del trattamento",
+    "lead": "Ci avvaliamo di questi fornitori per l'esercizio di hocX. Trattano dati personali delle organizzazioni per nostro conto e solo per la finalità indicata.",
+    "languageNote": "Le voci dell'elenco sono tenute in tedesco.",
+    "columns": {
+      "name": "Fornitore",
+      "purpose": "Finalità",
+      "country": "Stato",
+      "dataCategories": "Categorie di dati"
+    },
+    "empty": "L'elenco è in fase di completamento.",
+    "unavailable": "L'elenco non è al momento disponibile. Riprovare più tardi.",
+    "changeNote": "Informiamo per e-mail le amministratrici e gli amministratori delle organizzazioni sulle modifiche di questo elenco."
   }
 }

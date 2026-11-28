@@ -712,7 +712,8 @@
       "fineUpcoming": "Fine ahead",
       "fineIssued": "New fine",
       "submissionWithdrawn": "Submission withdrawn",
-      "cloudImport": "File import"
+      "cloudImport": "File import",
+      "platform": "Notice from the operator"
     },
     "title": {
       "todosNew": "New to-dos for you",
@@ -730,7 +731,8 @@
       "loginCode": "Your confirmation code",
       "cloudImportReauth": "Sign in again to continue the import",
       "cloudImportDone": "File import finished",
-      "cloudImportFailed": "File import interrupted"
+      "cloudImportFailed": "File import interrupted",
+      "subprocessorsChanged": "List of subprocessors changed"
     },
     "weekday": {
       "0": "Monday",
@@ -839,6 +841,12 @@
         "too_many_bytes": "The selection is too large for one import.",
         "too_many_folders": "The selection contains too many folders for one import."
       }
+    },
+    "platform": {
+      "subprocessorsSubject": "hocX: list of subprocessors changed",
+      "subprocessorsBody": "The operator of hocX has changed the list of subprocessors. These are the service providers involved in processing the data of {tenant}.",
+      "subprocessorsHint": "You receive this notice because you manage the organisation's settings. Please review the list; if you have objections, contact the operator.",
+      "subprocessorsButton": "View list"
     }
   },
   "eventField": {

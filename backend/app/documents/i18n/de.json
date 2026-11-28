@@ -449,6 +449,7 @@
       "fineIssued": "Neue Busse",
       "fineUpcoming": "Busse droht",
       "invite": "Einladung",
+      "platform": "Mitteilung des Betreibers",
       "reminder": "Erinnerung",
       "security": "Sicherheit",
       "submission": "Abgabe",
@@ -500,6 +501,12 @@
       "validityShort": "{minutes} Minuten · nur einmal verwendbar"
     },
     "noLoginHint": "Fragen zu dieser Nachricht? Wende dich an {tenant}.",
+    "platform": {
+      "subprocessorsBody": "Der Betreiber von hocX hat die Liste der Unterauftragsbearbeiter geändert. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
+      "subprocessorsButton": "Liste ansehen",
+      "subprocessorsHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Bitte sieh dir die Liste an; bei Einwänden wende dich an den Betreiber.",
+      "subprocessorsSubject": "hocX: Liste der Unterauftragsbearbeiter geändert"
+    },
     "security": {
       "emailChanged": "Login-E-Mail geändert ({at})",
       "emailChangedByAdmin": "Login-E-Mail durch die Verwaltung deiner Organisation geändert ({at})",
@@ -558,6 +565,7 @@
       "security": "Änderungen an deinem Konto",
       "submissionDone": "Abgabe eingegangen",
       "submissionWithdrawn": "Abgabe zurückgezogen",
+      "subprocessorsChanged": "Liste der Unterauftragsbearbeiter geändert",
       "test": "Test-E-Mail",
       "todosNew": "Neue Aufgaben für dich"
     },

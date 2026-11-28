@@ -449,6 +449,7 @@
       "fineIssued": "New fine",
       "fineUpcoming": "Fine ahead",
       "invite": "Invitation",
+      "platform": "Notice from the operator",
       "reminder": "Reminder",
       "security": "Security",
       "submission": "Submission",
@@ -500,6 +501,12 @@
       "validityShort": "{minutes} minutes · single use"
     },
     "noLoginHint": "Questions about this message? Please contact {tenant}.",
+    "platform": {
+      "subprocessorsBody": "The operator of hocX has changed the list of subprocessors. These are the service providers involved in processing the data of {tenant}.",
+      "subprocessorsButton": "View list",
+      "subprocessorsHint": "You receive this notice because you manage the organisation's settings. Please review the list; if you have objections, contact the operator.",
+      "subprocessorsSubject": "hocX: list of subprocessors changed"
+    },
     "security": {
       "emailChanged": "Login email changed ({at})",
       "emailChangedByAdmin": "Login email changed by your organization's administration ({at})",
@@ -558,6 +565,7 @@
       "security": "Changes to your account",
       "submissionDone": "Submission received",
       "submissionWithdrawn": "Submission withdrawn",
+      "subprocessorsChanged": "List of subprocessors changed",
       "test": "Test email",
       "todosNew": "New to-dos for you"
     },

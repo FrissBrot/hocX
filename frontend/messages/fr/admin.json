@@ -278,6 +278,11 @@
         "title": "Import cloud",
         "detail": "{active, number} actifs · {stalled, number} sans progression · {needsReauth, number} en attente de connexion{secretKnown, select, 1 { · secret client encore {secretDays, number} jours} other {}}",
         "problem": "Import cloud : le secret client expire ou des imports sont bloqués"
+      },
+      "subprocessors": {
+        "title": "Sous-traitants ultérieurs",
+        "detail": "{count, number} entrées dans la liste publique",
+        "problem": "La liste des sous-traitants ultérieurs est vide"
       }
     },
     "problems": {
@@ -1923,6 +1928,38 @@
       "body": "Texte du contrat (Markdown)",
       "bodyHelp": "Les organisations voient et téléchargent exactement ce texte. Sa somme de contrôle est enregistrée à la publication.",
       "save": "Enregistrer le brouillon"
+    }
+  },
+  "subprocessors": {
+    "title": "Sous-traitants ultérieurs",
+    "changedAt": "État de la liste publique : {date}",
+    "neverChanged": "La liste n'a encore jamais été tenue.",
+    "add": "Ajouter une entrée",
+    "emptyWarning": "La liste est vide. La page publique affiche «en cours de complément» et l'état du système avertit.",
+    "publicHint": "Les entrées apparaissent telles quelles sur la page publique «Sous-traitants ultérieurs». Chaque modification avertit par e-mail les admins de toutes les organisations (au plus une fois par jour).",
+    "empty": "Aucune entrée pour l'instant.",
+    "saved": "Enregistré. Les admins des organisations seront avertis.",
+    "saveFailed": "La modification a échoué.",
+    "deleted": "Entrée supprimée. Les admins des organisations seront avertis.",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "actionsFor": "Actions pour {name}",
+    "deleteConfirm": "Supprimer «{name}» de la liste des sous-traitants ultérieurs ? Les admins des organisations seront avertis de la modification.",
+    "columns": {
+      "name": "Prestataire",
+      "purpose": "Finalité",
+      "country": "Pays",
+      "dataCategories": "Catégories de données",
+      "order": "Ordre",
+      "actions": "Actions"
+    },
+    "form": {
+      "createTitle": "Ajouter un sous-traitant ultérieur",
+      "editTitle": "Modifier le sous-traitant ultérieur",
+      "notifyHint": "Visible publiquement. Ne saisir ni données personnelles ni indications internes. L'enregistrement avertit les admins des organisations.",
+      "countryHelp": "Pays du siège et, s'il diffère, lieu du traitement.",
+      "orderHelp": "Un nombre plus petit apparaît plus haut.",
+      "save": "Enregistrer"
     }
   }
 }

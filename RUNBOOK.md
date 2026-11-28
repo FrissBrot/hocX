@@ -2342,3 +2342,27 @@ owner; Ändern mit Passkey `platform-settings`, jede Änderung im Audit-Log `adm
 
 Mit der Löschung eines Vereins verschwinden seine Annahmen (CASCADE). Wer den Nachweis darüber
 hinaus braucht, exportiert die Übersicht vorher.
+
+### 29.2 Liste der Unterauftragsbearbeiter
+
+Datenschutz-Audit 2026-11-28, LEG-004. Öffentliche Seite `https://<TRAEFIK_WEBSITE_DOMAIN>/subprocessors`
+(ohne Website-Domain: `/website/subprocessors`), verlinkt aus der Datenschutzerklärung (Abschnitt
+«Hosting, Speicherort und Empfänger») und der Kopfzeile der Rechtsseiten.
+
+- **Pflege:** Konsole › Einstellungen › Rechtliches, Abschnitt «Unterauftragsbearbeiter» (owner,
+  Passkey `platform-settings`, Audit `admin.subprocessor_*`). Je Eintrag Anbieter, Zweck, Staat
+  (Sitz und, falls abweichend, Ort der Bearbeitung) und Datenkategorien; die Reihenfolge bestimmt
+  die Zahl. Die Angaben erscheinen **unverändert öffentlich** - keine Personendaten, nichts Internes.
+  Ein Anbieterwechsel braucht keinen neuen Build (Tabelle `subprocessor`, Migration `0332`).
+- **Leere Liste:** Die Seite zeigt «Die Liste wird ergänzt», der Systemcheck `subprocessors` warnt
+  (`/admin/system`, ntfy). Nach einem Update auf 1.7 ist die Liste leer: **vor** dem Verweis an
+  Kunden füllen (mindestens Hosting, Objektspeicher falls extern, Backup-Ziel, Mailversand,
+  Captcha-Dienst - die tatsächlichen Anbieter des Betriebs).
+- **Benachrichtigung:** Jede Änderung (anlegen, ändern, löschen) erzeugt für die Konten mit
+  «Einstellungen verwalten» aller Vereine eine Mail «Liste der Unterauftragsbearbeiter geändert»
+  (Pflichtmitteilung, nicht abschaltbar; 30 Minuten verzögert und höchstens eine pro Person und Tag,
+  damit mehrere Änderungen zusammenfallen). Der Link in der Mail setzt `TRAEFIK_WEBSITE_DOMAIN` voraus.
+- **Verfahren:** Die Ankündigungsfrist vor einem Wechsel und das Widerspruchsrecht regelt der AVV
+  (Ziffer 8). Die Liste deshalb **vor** dem Wechsel anpassen, nicht danach. Stimmen Liste und
+  Datenschutzerklärung nicht mehr überein, die Erklärung im nächsten Release nachführen.
+- Die Einträge werden einsprachig (Deutsch) gepflegt; die Seite weist in anderen Sprachen darauf hin.

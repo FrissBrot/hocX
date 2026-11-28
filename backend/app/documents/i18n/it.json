@@ -449,6 +449,7 @@
       "fineIssued": "Nuova multa",
       "fineUpcoming": "Multa in arrivo",
       "invite": "Invito",
+      "platform": "Comunicazione del gestore",
       "reminder": "Promemoria",
       "security": "Sicurezza",
       "submission": "Consegna",
@@ -500,6 +501,12 @@
       "validityShort": "{minutes} minuti · utilizzabile una sola volta"
     },
     "noLoginHint": "Domande su questo messaggio? Rivolgiti a {tenant}.",
+    "platform": {
+      "subprocessorsBody": "Il gestore di hocX ha modificato l'elenco dei sub-responsabili del trattamento. Sono i fornitori che partecipano al trattamento dei dati di {tenant}.",
+      "subprocessorsButton": "Visualizza l'elenco",
+      "subprocessorsHint": "Ricevi questa comunicazione perché gestisci le impostazioni dell'organizzazione. Ti preghiamo di consultare l'elenco; in caso di obiezioni rivolgiti al gestore.",
+      "subprocessorsSubject": "hocX: elenco dei sub-responsabili modificato"
+    },
     "security": {
       "emailChanged": "E-mail di accesso modificata ({at})",
       "emailChangedByAdmin": "E-mail di accesso modificata dall’amministrazione della tua organizzazione ({at})",
@@ -558,6 +565,7 @@
       "security": "Modifiche al tuo account",
       "submissionDone": "Consegna ricevuta",
       "submissionWithdrawn": "Consegna ritirata",
+      "subprocessorsChanged": "Elenco dei sub-responsabili modificato",
       "test": "E-mail di prova",
       "todosNew": "Nuove attività per te"
     },

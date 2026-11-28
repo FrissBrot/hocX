@@ -9,7 +9,9 @@
     "seeAlso": "See also:",
     "backToTop": "Back to top",
     "privacy": "Privacy Policy",
-    "terms": "Terms of Use"
+    "terms": "Terms of Use",
+    "subprocessors": "Subprocessors",
+    "subprocessorsLink": "Current list of subprocessors (provider, purpose, country, data categories)"
   },
   "privacy": {
     "meta": {
@@ -256,5 +258,23 @@
         "p3": "Should any provision be invalid, the remaining provisions remain valid."
       }
     }
+  },
+  "subprocessors": {
+    "meta": {
+      "title": "Subprocessors – hocX",
+      "description": "Service providers involved in processing personal data in hocX: provider, purpose, country and data categories."
+    },
+    "title": "Subprocessors",
+    "lead": "We engage these service providers to operate hocX. They process personal data of the organisations on our behalf and only for the stated purpose.",
+    "languageNote": "The entries of the list are maintained in German.",
+    "columns": {
+      "name": "Provider",
+      "purpose": "Purpose",
+      "country": "Country",
+      "dataCategories": "Data categories"
+    },
+    "empty": "The list is being completed.",
+    "unavailable": "The list cannot be retrieved at the moment. Please try again later.",
+    "changeNote": "We inform the administrators of the organisations by e-mail about changes to this list."
   }
 }

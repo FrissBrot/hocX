@@ -49,6 +49,9 @@ CATEGORIES: dict[str, Category] = {
     "security_logins": Category("security_logins"),
     # Datei-Import aus Cloud-Diensten: Anbieter verlangt neue Anmeldung (nur mit files.import)
     "imports": Category("imports", permission="files.import"),
+    # Mitteilungen des Betreibers an die Verwaltung (z. B. geänderte Liste der
+    # Unterauftragsbearbeiter, LEG-004): Pflichtmitteilung, nur an Konten mit settings.manage
+    "platform_notices": Category("platform_notices", configurable=False, permission="settings.manage"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -94,6 +97,9 @@ KINDS: dict[str, Kind] = {
     # Datei-Import (alle Quellen) beendet bzw. unterbrochen: Zahlen und Link zum Bericht, keine Dateinamen
     "cloud_import.done": Kind("cloud_import.done", "imports", "cloud_import"),
     "cloud_import.failed": Kind("cloud_import.failed", "imports", "cloud_import"),
+    # Liste der Unterauftragsbearbeiter geändert: eine Mail je Vereins-Admin, kurz verzögert,
+    # damit mehrere Änderungen des Betreibers zusammenfallen (notifications/platform.py)
+    "platform.subprocessors_changed": Kind("platform.subprocessors_changed", "platform_notices", "platform.subprocessors", timedelta(minutes=30)),
 }
 
 CONFIGURABLE_CATEGORIES = tuple(key for key, category in CATEGORIES.items() if category.configurable)

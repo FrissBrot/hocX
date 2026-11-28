@@ -278,6 +278,11 @@
         "title": "Cloud import",
         "detail": "{active, number} active · {stalled, number} without progress · {needsReauth, number} waiting for sign-in{secretKnown, select, 1 { · client secret {secretDays, number} days left} other {}}",
         "problem": "Cloud import: client secret expiring or imports stuck"
+      },
+      "subprocessors": {
+        "title": "Subprocessors",
+        "detail": "{count, number} entries in the public list",
+        "problem": "List of subprocessors is empty"
       }
     },
     "problems": {
@@ -1923,6 +1928,38 @@
       "body": "Agreement text (Markdown)",
       "bodyHelp": "Organisations see and download exactly this text. Its checksum is recorded on publication.",
       "save": "Save draft"
+    }
+  },
+  "subprocessors": {
+    "title": "Subprocessors",
+    "changedAt": "Public list last changed: {date}",
+    "neverChanged": "The list has never been maintained.",
+    "add": "Add entry",
+    "emptyWarning": "The list is empty. The public page shows “being completed”, and the system status warns.",
+    "publicHint": "The entries appear unchanged on the public “Subprocessors” page. Every change notifies the admins of all organisations by e-mail (at most once a day).",
+    "empty": "No entries yet.",
+    "saved": "Saved. The organisation admins will be notified.",
+    "saveFailed": "The change failed.",
+    "deleted": "Entry deleted. The organisation admins will be notified.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "actionsFor": "Actions for {name}",
+    "deleteConfirm": "Delete “{name}” from the list of subprocessors? The organisation admins will be notified of the change.",
+    "columns": {
+      "name": "Provider",
+      "purpose": "Purpose",
+      "country": "Country",
+      "dataCategories": "Data categories",
+      "order": "Order",
+      "actions": "Actions"
+    },
+    "form": {
+      "createTitle": "Add subprocessor",
+      "editTitle": "Edit subprocessor",
+      "notifyHint": "Publicly visible. Do not enter personal data or internal details. Saving notifies the organisation admins.",
+      "countryHelp": "Country of the registered office and, if different, place of processing.",
+      "orderHelp": "A smaller number appears further up.",
+      "save": "Save"
     }
   }
 }

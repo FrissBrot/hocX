@@ -800,6 +800,29 @@
       "platform": true,
       "admin_level": "W"
     },
+    "GET /api/admin/subprocessors": {
+      "handler": "admin_subprocessors.list_subprocessors",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "POST /api/admin/subprocessors": {
+      "handler": "admin_subprocessors.create_subprocessor",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "DELETE /api/admin/subprocessors/{entry_id}": {
+      "handler": "admin_subprocessors.delete_subprocessor",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "PATCH /api/admin/subprocessors/{entry_id}": {
+      "handler": "admin_subprocessors.update_subprocessor",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
     "GET /api/admin/system-status": {
       "handler": "admin.get_system_status",
       "platform": true,
@@ -3270,6 +3293,10 @@
     "POST /api/public/submission-access/withdraw": {
       "handler": "public_submission_access.withdraw_submission",
       "note": "persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service)"
+    },
+    "GET /api/public/subprocessors": {
+      "handler": "public_catalog.list_public_subprocessors",
+      "note": "öffentlicher Preis-/Kundenkatalog der Website"
     },
     "GET /api/retention/policy": {
       "handler": "retention.get_retention_policy",

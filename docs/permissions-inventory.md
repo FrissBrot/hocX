@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 716 (Plattform-Admin: 182)
+- Routen gesamt: 721 (Plattform-Admin: 186)
 - Mandanten-Routen mit Rechteprüfung: 443
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 91
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 92
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 25
 
@@ -115,6 +115,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/public/submission-access/upload` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `POST /api/public/submission-access/view` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `POST /api/public/submission-access/withdraw` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
+| `GET /api/public/subprocessors` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/system-status/summary` | Status-Token (kein Benutzer) |
 | `GET /api/tenants` | TenantService._manageable_tenant_ids (settings.manage) |
 | `PATCH /api/tenants/{tenant_id}` | TenantService (settings.manage) |
@@ -509,6 +510,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/public/submission-access/upload` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `POST /api/public/submission-access/view` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `POST /api/public/submission-access/withdraw` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
+| `GET /api/public/subprocessors` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/retention/policy` | settings.manage |
 | `PUT /api/retention/policy` | settings.manage |
 | `GET /api/retention/proposals` | settings.manage |

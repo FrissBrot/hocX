@@ -278,6 +278,11 @@
         "title": "Cloud-Import",
         "detail": "{active, number} aktiv · {stalled, number} ohne Fortschritt · {needsReauth, number} warten auf Anmeldung{secretKnown, select, 1 { · Client-Secret noch {secretDays, number} Tage} other {}}",
         "problem": "Cloud-Import: Client-Secret läuft ab oder Importe hängen"
+      },
+      "subprocessors": {
+        "title": "Unterauftragsbearbeiter",
+        "detail": "{count, number} Einträge in der öffentlichen Liste",
+        "problem": "Liste der Unterauftragsbearbeiter ist leer"
       }
     },
     "problems": {
@@ -1923,6 +1928,38 @@
       "body": "Vertragstext (Markdown)",
       "bodyHelp": "Vereine sehen und laden genau diesen Text. Mit der Veröffentlichung wird seine Prüfsumme festgehalten.",
       "save": "Entwurf speichern"
+    }
+  },
+  "subprocessors": {
+    "title": "Unterauftragsbearbeiter",
+    "changedAt": "Stand der öffentlichen Liste: {date}",
+    "neverChanged": "Die Liste wurde noch nie gepflegt.",
+    "add": "Eintrag hinzufügen",
+    "emptyWarning": "Die Liste ist leer. Die öffentliche Seite zeigt «wird ergänzt», und der Systemstatus warnt.",
+    "publicHint": "Die Einträge erscheinen unverändert auf der öffentlichen Seite «Unterauftragsbearbeiter». Jede Änderung benachrichtigt die Admins aller Vereine per E-Mail (höchstens einmal pro Tag).",
+    "empty": "Noch keine Einträge.",
+    "saved": "Gespeichert. Die Vereins-Admins werden benachrichtigt.",
+    "saveFailed": "Die Änderung ist fehlgeschlagen.",
+    "deleted": "Eintrag gelöscht. Die Vereins-Admins werden benachrichtigt.",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "actionsFor": "Aktionen für {name}",
+    "deleteConfirm": "«{name}» aus der Liste der Unterauftragsbearbeiter löschen? Die Vereins-Admins werden über die Änderung benachrichtigt.",
+    "columns": {
+      "name": "Anbieter",
+      "purpose": "Zweck",
+      "country": "Staat",
+      "dataCategories": "Datenkategorien",
+      "order": "Reihenfolge",
+      "actions": "Aktionen"
+    },
+    "form": {
+      "createTitle": "Unterauftragsbearbeiter hinzufügen",
+      "editTitle": "Unterauftragsbearbeiter bearbeiten",
+      "notifyHint": "Öffentlich sichtbar. Keine Personendaten und keine internen Angaben eintragen. Speichern benachrichtigt die Vereins-Admins.",
+      "countryHelp": "Staat des Sitzes und, falls abweichend, Ort der Bearbeitung.",
+      "orderHelp": "Kleinere Zahl steht weiter oben.",
+      "save": "Speichern"
     }
   }
 }

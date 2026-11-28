@@ -9,7 +9,9 @@
     "seeAlso": "Siehe auch:",
     "backToTop": "Nach oben",
     "privacy": "Datenschutzerklärung",
-    "terms": "Nutzungsbedingungen"
+    "terms": "Nutzungsbedingungen",
+    "subprocessors": "Unterauftragsbearbeiter",
+    "subprocessorsLink": "Aktuelle Liste der Unterauftragsbearbeiter (Anbieter, Zweck, Staat, Datenkategorien)"
   },
   "privacy": {
     "meta": {
@@ -256,5 +258,23 @@
         "p3": "Sollte eine Bestimmung unwirksam sein, bleiben die übrigen gültig."
       }
     }
+  },
+  "subprocessors": {
+    "meta": {
+      "title": "Unterauftragsbearbeiter – hocX",
+      "description": "Dienstleister, die an der Bearbeitung von Personendaten in hocX beteiligt sind: Anbieter, Zweck, Staat und Datenkategorien."
+    },
+    "title": "Unterauftragsbearbeiter",
+    "lead": "Diese Dienstleister ziehen wir für den Betrieb von hocX bei. Sie bearbeiten Personendaten der Organisationen in unserem Auftrag und nur für den genannten Zweck.",
+    "languageNote": "Die Einträge der Liste werden auf Deutsch gepflegt.",
+    "columns": {
+      "name": "Anbieter",
+      "purpose": "Zweck",
+      "country": "Staat",
+      "dataCategories": "Datenkategorien"
+    },
+    "empty": "Die Liste wird ergänzt.",
+    "unavailable": "Die Liste ist im Moment nicht abrufbar. Bitte versuchen Sie es später noch einmal.",
+    "changeNote": "Über Änderungen dieser Liste informieren wir die Administratorinnen und Administratoren der Organisationen per E-Mail."
   }
 }

@@ -19,6 +19,13 @@ Installationen aktualisieren können.
   nie eine Sperre. Die Konsole zeigt, welcher Verein welche Version angenommen hat. Der Vertragstext
   liegt als **Entwurf** unter `docs/legal/avv-entwurf.md` und ist vor der Verwendung juristisch zu
   prüfen. Migration `0331_dpa_versions` (`dpa_version`, `tenant_dpa_acceptance` mit RLS).
+- **Öffentliche Seite «Unterauftragsbearbeiter» (Datenschutz-Audit LEG-004).** Neue Seite der
+  Website (`/subprocessors`, verlinkt aus der Datenschutzerklärung) mit der Tabelle Anbieter, Zweck,
+  Staat, Datenkategorien. Die Einträge pflegt der Betreiber unter Konsole › Rechtliches (owner mit
+  Passkey); ein Anbieterwechsel braucht keinen neuen Build. Leere Liste: die Seite zeigt «wird
+  ergänzt», und der neue Systemcheck `subprocessors` warnt. Jede Änderung benachrichtigt die
+  Vereins-Admins per E-Mail (Pflichtmitteilung, höchstens eine pro Tag). Es sind keine Anbieter
+  vorbelegt. Migration `0332_subprocessors`.
 - **Release-Sperre für Platzhalter in den Rechtstexten (Datenschutz-Audit LEG-001).**
   `scripts/check-legal-placeholders.py` findet `[[BITTE ERGÄNZEN: …]]` in
   `frontend/messages/*/legal.json` und in den Texten der Abgabebox. Die CI warnt (Annotation je

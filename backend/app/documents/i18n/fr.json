@@ -449,6 +449,7 @@
       "fineIssued": "Nouvelle amende",
       "fineUpcoming": "Amende en vue",
       "invite": "Invitation",
+      "platform": "Communication de l'exploitant",
       "reminder": "Rappel",
       "security": "Sécurité",
       "submission": "Dépôt",
@@ -500,6 +501,12 @@
       "validityShort": "{minutes} minutes · utilisable une seule fois"
     },
     "noLoginHint": "Des questions sur ce message ? Adresse-toi à {tenant}.",
+    "platform": {
+      "subprocessorsBody": "L'exploitant de hocX a modifié la liste des sous-traitants ultérieurs. Il s'agit des prestataires qui participent au traitement des données de {tenant}.",
+      "subprocessorsButton": "Voir la liste",
+      "subprocessorsHint": "Vous recevez cette communication parce que vous gérez les paramètres de l'organisation. Veuillez consulter la liste ; en cas d'objection, adressez-vous à l'exploitant.",
+      "subprocessorsSubject": "hocX : liste des sous-traitants ultérieurs modifiée"
+    },
     "security": {
       "emailChanged": "E-mail de connexion modifié ({at})",
       "emailChangedByAdmin": "E-mail de connexion modifié par l’administration de ton organisation ({at})",
@@ -558,6 +565,7 @@
       "security": "Modifications de ton compte",
       "submissionDone": "Dépôt reçu",
       "submissionWithdrawn": "Remise retirée",
+      "subprocessorsChanged": "Liste des sous-traitants ultérieurs modifiée",
       "test": "E-mail de test",
       "todosNew": "Nouvelles tâches pour toi"
     },

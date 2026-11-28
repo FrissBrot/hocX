@@ -278,6 +278,11 @@
         "title": "Importazione cloud",
         "detail": "{active, number} attive · {stalled, number} senza avanzamento · {needsReauth, number} in attesa di accesso{secretKnown, select, 1 { · client secret ancora {secretDays, number} giorni} other {}}",
         "problem": "Importazione cloud: il client secret scade o importazioni bloccate"
+      },
+      "subprocessors": {
+        "title": "Sub-responsabili",
+        "detail": "{count, number} voci nell'elenco pubblico",
+        "problem": "L'elenco dei sub-responsabili è vuoto"
       }
     },
     "problems": {
@@ -1923,6 +1928,38 @@
       "body": "Testo del contratto (Markdown)",
       "bodyHelp": "Le organizzazioni vedono e scaricano esattamente questo testo. Il suo checksum viene registrato alla pubblicazione.",
       "save": "Salva bozza"
+    }
+  },
+  "subprocessors": {
+    "title": "Sub-responsabili",
+    "changedAt": "Stato dell'elenco pubblico: {date}",
+    "neverChanged": "L'elenco non è ancora mai stato curato.",
+    "add": "Aggiungi voce",
+    "emptyWarning": "L'elenco è vuoto. La pagina pubblica mostra «in fase di completamento» e lo stato del sistema avvisa.",
+    "publicHint": "Le voci appaiono invariate nella pagina pubblica «Sub-responsabili». Ogni modifica avvisa per e-mail gli admin di tutte le organizzazioni (al massimo una volta al giorno).",
+    "empty": "Ancora nessuna voce.",
+    "saved": "Salvato. Gli admin delle organizzazioni verranno avvisati.",
+    "saveFailed": "La modifica non è riuscita.",
+    "deleted": "Voce eliminata. Gli admin delle organizzazioni verranno avvisati.",
+    "edit": "Modifica",
+    "delete": "Elimina",
+    "actionsFor": "Azioni per {name}",
+    "deleteConfirm": "Eliminare «{name}» dall'elenco dei sub-responsabili? Gli admin delle organizzazioni verranno avvisati della modifica.",
+    "columns": {
+      "name": "Fornitore",
+      "purpose": "Finalità",
+      "country": "Stato",
+      "dataCategories": "Categorie di dati",
+      "order": "Ordine",
+      "actions": "Azioni"
+    },
+    "form": {
+      "createTitle": "Aggiungi sub-responsabile",
+      "editTitle": "Modifica sub-responsabile",
+      "notifyHint": "Visibile pubblicamente. Non inserire dati personali né indicazioni interne. Il salvataggio avvisa gli admin delle organizzazioni.",
+      "countryHelp": "Stato della sede e, se diverso, luogo del trattamento.",
+      "orderHelp": "Un numero più piccolo appare più in alto.",
+      "save": "Salva"
     }
   }
 }

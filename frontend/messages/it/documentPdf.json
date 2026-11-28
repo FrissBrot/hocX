@@ -712,7 +712,8 @@
       "fineUpcoming": "Multa in arrivo",
       "fineIssued": "Nuova multa",
       "submissionWithdrawn": "Consegna ritirata",
-      "cloudImport": "Importazione di file"
+      "cloudImport": "Importazione di file",
+      "platform": "Comunicazione del gestore"
     },
     "title": {
       "todosNew": "Nuove attività per te",
@@ -730,7 +731,8 @@
       "loginCode": "Il tuo codice di conferma",
       "cloudImportReauth": "Accedi di nuovo per continuare l’importazione",
       "cloudImportDone": "Importazione di file completata",
-      "cloudImportFailed": "Importazione di file interrotta"
+      "cloudImportFailed": "Importazione di file interrotta",
+      "subprocessorsChanged": "Elenco dei sub-responsabili modificato"
     },
     "weekday": {
       "0": "lunedì",
@@ -839,6 +841,12 @@
         "too_many_bytes": "La selezione è troppo grande per un’importazione.",
         "too_many_folders": "La selezione contiene troppe cartelle per un’importazione."
       }
+    },
+    "platform": {
+      "subprocessorsSubject": "hocX: elenco dei sub-responsabili modificato",
+      "subprocessorsBody": "Il gestore di hocX ha modificato l'elenco dei sub-responsabili del trattamento. Sono i fornitori che partecipano al trattamento dei dati di {tenant}.",
+      "subprocessorsHint": "Ricevi questa comunicazione perché gestisci le impostazioni dell'organizzazione. Ti preghiamo di consultare l'elenco; in caso di obiezioni rivolgiti al gestore.",
+      "subprocessorsButton": "Visualizza l'elenco"
     }
   },
   "eventField": {

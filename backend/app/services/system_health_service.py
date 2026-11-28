@@ -661,6 +661,15 @@ def _check_admin_passkeys(db: Session) -> HealthCheckRead:
     return HealthCheckRead(key="admin_passkeys", status="critical" if locked else "ok", params={"count": locked})
 
 
+def _check_subprocessors(db: Session) -> HealthCheckRead:
+    """Liste der Unterauftragsbearbeiter (LEG-004): leer = die öffentliche Seite zeigt «wird
+    ergänzt» und die Datenschutzerklärung verweist ins Leere - Warnung, bis der Betreiber sie füllt."""
+    from app.services import subprocessor_service
+
+    entries = subprocessor_service.count(db)
+    return HealthCheckRead(key="subprocessors", status="ok" if entries else "warning", params={"count": entries})
+
+
 def _check_photo_queue(db: Session, now: datetime) -> HealthCheckRead:
     queued, oldest = db.execute(
         select(func.count(), func.min(PhotoAnalysisJob.created_at)).where(PhotoAnalysisJob.status == "queued")
@@ -992,6 +1001,7 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("captcha_endpoint", _check_captcha_endpoint, failure_status="unknown", db=db, report_errors=False)
     checks += _run_check("security", lambda: _check_security(db), failure_status="unknown", db=db)
     checks += _run_check("admin_passkeys", lambda: _check_admin_passkeys(db), failure_status="unknown", db=db)
+    checks += _run_check("subprocessors", lambda: _check_subprocessors(db), failure_status="unknown", db=db)
     checks += _run_check("auth_protection", lambda: _check_auth_protection(db), failure_status="unknown", db=db)
     # Lokale Prüfungen ohne Netz (Status aus Redis bzw. Datei): Ausfall = Bug, kein Alarm
     checks += _run_check("password_leak", _check_password_leak, failure_status="unknown", db=db)

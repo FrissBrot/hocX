@@ -9,7 +9,9 @@
     "seeAlso": "Voir aussi :",
     "backToTop": "Haut de page",
     "privacy": "Déclaration de protection des données",
-    "terms": "Conditions d’utilisation"
+    "terms": "Conditions d’utilisation",
+    "subprocessors": "Sous-traitants ultérieurs",
+    "subprocessorsLink": "Liste actuelle des sous-traitants ultérieurs (prestataire, finalité, pays, catégories de données)"
   },
   "privacy": {
     "meta": {
@@ -256,5 +258,23 @@
         "p3": "Si une disposition devait être invalide, les autres dispositions demeurent valables."
       }
     }
+  },
+  "subprocessors": {
+    "meta": {
+      "title": "Sous-traitants ultérieurs – hocX",
+      "description": "Prestataires qui participent au traitement de données personnelles dans hocX : prestataire, finalité, pays et catégories de données."
+    },
+    "title": "Sous-traitants ultérieurs",
+    "lead": "Nous faisons appel à ces prestataires pour l'exploitation de hocX. Ils traitent des données personnelles des organisations pour notre compte et uniquement pour la finalité indiquée.",
+    "languageNote": "Les entrées de la liste sont tenues en allemand.",
+    "columns": {
+      "name": "Prestataire",
+      "purpose": "Finalité",
+      "country": "Pays",
+      "dataCategories": "Catégories de données"
+    },
+    "empty": "La liste est en cours de complément.",
+    "unavailable": "La liste n'est pas disponible pour le moment. Veuillez réessayer plus tard.",
+    "changeNote": "Nous informons par e-mail les administratrices et administrateurs des organisations des modifications de cette liste."
   }
 }
