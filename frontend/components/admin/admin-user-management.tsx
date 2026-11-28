@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { FormEvent, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { ColumnPicker, useColumnVisibility, type ColumnDef } from "@/components/admin/column-picker";
 import { getRoleOptions } from "@/components/admin/admin-tenant-settings-modal";
@@ -22,7 +22,8 @@ import { useToast } from "@/contexts/toast-context";
 import { stepUpFetch } from "@/lib/admin-step-up";
 import { useServerTable, type ServerTableConfig } from "@/lib/admin/use-server-table";
 import { rolesLabel } from "@/lib/permissions";
-import { AdminUserPage, UserSummary } from "@/types/api";
+import { formatDateTime } from "@/lib/utils/format";
+import { AdminUserPage, AdminUserSummary, UserSummary } from "@/types/api";
 import { emptyUserForm, primarySystemRole, UserFormState } from "@/components/users/user-form-shared";
 
 const PAGE_SIZE = 50;
@@ -65,6 +66,15 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
   const tNav = useTranslations("nav");
   const roleOptions = useMemo(() => getRoleOptions(t), [t]);
   const roleLabel = (user: UserSummary) => rolesLabel(user.roles, tNav);
+  const locale = useLocale();
+  // Art der Faktoren («2 Passkeys + TOTP»); ohne Angabe vom Server bleibt es bei «Aktiv».
+  const mfaLabel = (user: AdminUserSummary) => {
+    const parts = [
+      user.mfa_passkey_count ? tUm("mfaPasskeys", { count: user.mfa_passkey_count }) : null,
+      user.mfa_totp ? tUm("mfaTotp") : null,
+    ].filter((part): part is string => part !== null);
+    return parts.length > 0 ? parts.join(" + ") : tUm("mfaOn");
+  };
   const showToast = useToast();
   const confirm = useConfirm();
   const table = useServerTable<UserFilters, AdminUserPage>(USER_TABLE, initialPage);
@@ -84,6 +94,7 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
     { key: "role", label: tUm("columns.role") },
     { key: "login", label: tUm("columns.login") },
     { key: "mfa", label: tUm("columns.mfa") },
+    { key: "lastLogin", label: tUm("columns.lastLogin") },
     { key: "actions", label: tUm("columns.actions"), required: true },
   ];
   const cols = useColumnVisibility("users", columns);
@@ -248,13 +259,18 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
                   <Badge variant="neutral" dot>{tUm("loginInactive")}</Badge>
                 ) : user.login_enabled ? (
                   <Badge variant="success" dot>{tUm("loginActive")}</Badge>
+                ) : user.invite_pending ? (
+                  <Badge variant="info" dot>{tUm("loginInvited")}</Badge>
                 ) : (
                   <Badge variant="neutral" dot>{tUm("loginDisabled")}</Badge>
                 )}
               </td>
             ) : null}
             {cols.isVisible("mfa") ? (
-              <td>{user.mfa_enabled ? <Badge variant="success">{tUm("mfaOn")}</Badge> : <Badge variant={user.login_enabled ? "warning" : "neutral"}>{tUm("mfaOff")}</Badge>}</td>
+              <td>{user.mfa_enabled ? <Badge variant="success">{mfaLabel(user)}</Badge> : <Badge variant={user.login_enabled ? "warning" : "neutral"}>{tUm("mfaOff")}</Badge>}</td>
+            ) : null}
+            {cols.isVisible("lastLogin") ? (
+              <td className="muted">{user.last_login_at ? formatDateTime(user.last_login_at, locale) : "–"}</td>
             ) : null}
             <td onClick={(event) => event.stopPropagation()}>
               <div className="table-actions table-actions-start">

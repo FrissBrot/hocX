@@ -8,7 +8,8 @@
   },
   "statusFilter": {
     "all": "Tutti gli stati",
-    "storageFull": "Spazio ≥ 85%"
+    "storageFull": "Spazio ≥ 85%",
+    "storageFullCount": "Spazio ≥ 85 % ({count})"
   },
   "tabs": {
     "overview": "Panoramica",

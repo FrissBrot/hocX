@@ -8,7 +8,8 @@
   },
   "statusFilter": {
     "all": "Tous les statuts",
-    "storageFull": "Stockage ≥ 85 %"
+    "storageFull": "Stockage ≥ 85 %",
+    "storageFullCount": "Stockage ≥ 85 % ({count})"
   },
   "tabs": {
     "overview": "Aperçu",

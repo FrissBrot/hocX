@@ -801,7 +801,8 @@
       "role": "Rolle",
       "login": "Login",
       "actions": "Aktionen",
-      "mfa": "MFA"
+      "mfa": "MFA",
+      "lastLogin": "Letzte Anmeldung"
     },
     "loading": "Wird geladen…",
     "emptyUsers": "Keine Teilnehmer gefunden.",
@@ -844,7 +845,10 @@
     "noPasswordHelp": "Plattform-Admins setzen keine Passwörter: Die Person setzt ihr Passwort selbst über einen Einladungs- oder Zurücksetzungslink.",
     "filterAll": "Alle",
     "emptyFiltered": "Keine Konten für diese Auswahl.",
-    "loginInactive": "Konto inaktiv"
+    "loginInactive": "Konto inaktiv",
+    "loginInvited": "Eingeladen",
+    "mfaPasskeys": "{count, plural, one {# Passkey} other {# Passkeys}}",
+    "mfaTotp": "TOTP"
   },
   "tenantModal": {
     "close": "Schliessen",
@@ -1347,7 +1351,8 @@
       }
     },
     "planChangeAffectsTenants": "Änderungen an den Modulen gelten sofort auch für alle Organisationen, die diesen Plan schon haben.",
-    "planChangeAffectsTenantsHelp": "Ein neu aufgenommenes Modul wird bei allen Organisationen auf diesem Plan voll gebucht. Ein entferntes Modul wechselt dort in «nur lesen» (Daten bleiben) oder fällt weg (Domains). Einzeln dazugebuchte Module bleiben unverändert."
+    "planChangeAffectsTenantsHelp": "Ein neu aufgenommenes Modul wird bei allen Organisationen auf diesem Plan voll gebucht. Ein entferntes Modul wechselt dort in «nur lesen» (Daten bleiben) oder fällt weg (Domains). Einzeln dazugebuchte Module bleiben unverändert.",
+    "colTenants": "Mandanten"
   },
   "catalogImport": {
     "title": "Konfiguration importieren",

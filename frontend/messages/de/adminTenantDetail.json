@@ -8,7 +8,8 @@
   },
   "statusFilter": {
     "all": "Alle Status",
-    "storageFull": "Speicher ≥ 85 %"
+    "storageFull": "Speicher ≥ 85 %",
+    "storageFullCount": "Speicher ≥ 85 % ({count})"
   },
   "tabs": {
     "overview": "Übersicht",

@@ -801,7 +801,8 @@
       "role": "Role",
       "login": "Login",
       "actions": "Actions",
-      "mfa": "MFA"
+      "mfa": "MFA",
+      "lastLogin": "Last sign-in"
     },
     "loading": "Loading…",
     "emptyUsers": "No participants found.",
@@ -844,7 +845,10 @@
     "noPasswordHelp": "Platform admins do not set passwords: the person sets their password via an invitation or reset link.",
     "filterAll": "All",
     "emptyFiltered": "No accounts match this selection.",
-    "loginInactive": "Account inactive"
+    "loginInactive": "Account inactive",
+    "loginInvited": "Invited",
+    "mfaPasskeys": "{count, plural, one {# passkey} other {# passkeys}}",
+    "mfaTotp": "TOTP"
   },
   "tenantModal": {
     "close": "Close",
@@ -1347,7 +1351,8 @@
       }
     },
     "planChangeAffectsTenants": "Changes to the modules apply immediately to all organizations already on this plan.",
-    "planChangeAffectsTenantsHelp": "A newly added module is fully booked for all organizations on this plan. A removed module switches to «read only» there (data is kept) or is dropped (domains). Individually booked modules stay unchanged."
+    "planChangeAffectsTenantsHelp": "A newly added module is fully booked for all organizations on this plan. A removed module switches to «read only» there (data is kept) or is dropped (domains). Individually booked modules stay unchanged.",
+    "colTenants": "Tenants"
   },
   "catalogImport": {
     "title": "Import configuration",

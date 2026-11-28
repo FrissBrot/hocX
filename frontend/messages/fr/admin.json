@@ -801,7 +801,8 @@
       "role": "Rôle",
       "login": "Connexion",
       "actions": "Actions",
-      "mfa": "MFA"
+      "mfa": "MFA",
+      "lastLogin": "Dernière connexion"
     },
     "loading": "Chargement…",
     "emptyUsers": "Aucun participant trouvé.",
@@ -844,7 +845,10 @@
     "noPasswordHelp": "Les admins de plateforme ne définissent pas de mot de passe : la personne le définit via un lien d'invitation ou de réinitialisation.",
     "filterAll": "Tous",
     "emptyFiltered": "Aucun compte pour cette sélection.",
-    "loginInactive": "Compte inactif"
+    "loginInactive": "Compte inactif",
+    "loginInvited": "Invité",
+    "mfaPasskeys": "{count, plural, one {# passkey} other {# passkeys}}",
+    "mfaTotp": "TOTP"
   },
   "tenantModal": {
     "close": "Fermer",
@@ -1347,7 +1351,8 @@
       }
     },
     "planChangeAffectsTenants": "Les modifications des modules s'appliquent immédiatement à toutes les organisations qui ont déjà ce plan.",
-    "planChangeAffectsTenantsHelp": "Un module ajouté est entièrement réservé pour toutes les organisations de ce plan. Un module retiré passe en «lecture seule» (les données restent) ou disparaît (domaines). Les modules réservés individuellement restent inchangés."
+    "planChangeAffectsTenantsHelp": "Un module ajouté est entièrement réservé pour toutes les organisations de ce plan. Un module retiré passe en «lecture seule» (les données restent) ou disparaît (domaines). Les modules réservés individuellement restent inchangés.",
+    "colTenants": "Mandants"
   },
   "catalogImport": {
     "title": "Importer la configuration",

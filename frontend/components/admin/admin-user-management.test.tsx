@@ -71,6 +71,29 @@ describe("AdminUserManagement", () => {
     expect(within(rows[0]).getByRole("button", { name: "Anna Muster" })).toHaveClass("table-row-link");
   });
 
+  it("zeigt letzte Anmeldung, Art der Faktoren und den Status «Eingeladen»", () => {
+    renderUsers({
+      total: 3,
+      items: [
+        { ...user({}), last_login_at: "2026-11-28T15:02:00Z", mfa_passkey_count: 2, mfa_totp: true },
+        { ...user({ id: "u2", display_name: "Ben Beispiel", mfa_enabled: true }), last_login_at: null, mfa_passkey_count: 0, mfa_totp: true },
+        { ...user({ id: "u3", display_name: "Noah Neu", login_enabled: false, mfa_enabled: false }), invite_pending: true },
+      ],
+    });
+    expect(screen.getByRole("columnheader", { name: "Letzte Anmeldung" })).toBeInTheDocument();
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(within(rows[0]).getByText("2 Passkeys + TOTP")).toHaveClass("badge-success");
+    expect(within(rows[0]).getByText(/28\.11\.2026/)).toBeInTheDocument();
+    expect(within(rows[1]).getByText("TOTP")).toBeInTheDocument();
+    expect(within(rows[1]).getAllByRole("cell")[5]).toHaveTextContent("–");
+    expect(within(rows[2]).getByText("Eingeladen")).toHaveClass("badge-info");
+  });
+
+  it("bleibt bei «Aktiv», wenn der Server keine Faktor-Art liefert", () => {
+    renderUsers();
+    expect(within(screen.getAllByRole("row")[1]).getAllByText("Aktiv", { selector: ".badge" })).toHaveLength(2);
+  });
+
   it("filtert nach Rolle und MFA über Codes", async () => {
     renderUsers();
     fireEvent.change(screen.getByLabelText("MFA"), { target: { value: "off" } });

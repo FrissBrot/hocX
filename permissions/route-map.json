@@ -426,6 +426,11 @@
       "platform": true,
       "admin_level": "A"
     },
+    "GET /api/admin/identity-verification-requests/counts": {
+      "handler": "admin_identity_verification.count_identity_verification_requests",
+      "platform": true,
+      "admin_level": "A"
+    },
     "GET /api/admin/jobs": {
       "handler": "admin.get_job_status",
       "platform": true,

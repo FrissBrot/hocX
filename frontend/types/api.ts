@@ -1141,6 +1141,8 @@ export type AdminFeature = {
   name: string;
   description: string | null;
   standalone_price_monthly_rp: number | null;
+  /** Anzahl Mandanten, die das Feature gebucht haben */
+  tenant_count?: number;
 };
 
 export type AdminFeatureUpdate = {
@@ -1239,9 +1241,13 @@ export type AdminTenantCreate = {
   billing_cycle: "monthly" | "yearly";
 };
 
+/** Zähler der Status-Filter: alle Mandanten, unabhängig von Suche und Filter */
+export type AdminTenantStatusCounts = { all: number; read_only: number; contract_ending: number; unverified: number; storage_full: number };
+
 export type AdminTenantPage = {
   items: AdminTenantSummary[];
   total: number;
+  status_counts?: AdminTenantStatusCounts;
 };
 
 // User-facing groupings (see storage_service.py's docstring): uploaded images, other uploads,
@@ -1294,8 +1300,18 @@ export type AdminDomainPage = {
   counts?: AdminDomainCounts;
 };
 
+/** Zeile der Benutzersuche im Plattform-Admin: UserSummary plus Angaben aus vorhandenen Daten */
+export type AdminUserSummary = UserSummary & {
+  /** Letzte erfolgreiche Anmeldung laut Anmeldeprotokoll; null = keine in der Aufbewahrungsfrist */
+  last_login_at?: string | null;
+  mfa_passkey_count?: number;
+  mfa_totp?: boolean;
+  /** Offene Einladung für ein Konto ohne Login */
+  invite_pending?: boolean;
+};
+
 export type AdminUserPage = {
-  items: UserSummary[];
+  items: AdminUserSummary[];
   total: number;
 };
 

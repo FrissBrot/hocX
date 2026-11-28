@@ -119,13 +119,16 @@ function DecisionModal({ decision, onClose, onDone }: { decision: Decision | nul
 }
 
 // Seite /admin/verifications: Anträge auf Verifizierung der Organisation
-export function AdminVerificationRequests({ initialRequests }: { initialRequests: AdminVerificationRequest[] }) {
+export type VerificationCounts = Partial<Record<StatusFilter, number>>;
+
+export function AdminVerificationRequests({ initialRequests, initialCounts = null }: { initialRequests: AdminVerificationRequest[]; initialCounts?: VerificationCounts | null }) {
   const t = useTranslations("admin.verification");
   const locale = useLocale();
   const toast = useToast();
   const [filter, setFilter] = useState<StatusFilter>("pending");
   const [requests, setRequests] = useState(initialRequests);
   const [decision, setDecision] = useState<Decision | null>(null);
+  const [counts, setCounts] = useState<VerificationCounts | null>(initialCounts);
 
   const load = useCallback(
     async (status: StatusFilter) => {
@@ -133,6 +136,12 @@ export function AdminVerificationRequests({ initialRequests }: { initialRequests
         setRequests(await browserApiFetch<AdminVerificationRequest[]>(`/api/admin/identity-verification-requests?status=${status}`));
       } catch (error) {
         toast(errorMessage(t, error), "error");
+      }
+      // Zähler an den Filtern mitführen; fehlen sie, bleiben die Filter ohne Zahl.
+      try {
+        setCounts(await browserApiFetch<VerificationCounts>("/api/admin/identity-verification-requests/counts"));
+      } catch {
+        // letzte bekannte Zähler stehen lassen
       }
     },
     [t, toast]
@@ -147,7 +156,8 @@ export function AdminVerificationRequests({ initialRequests }: { initialRequests
     <div className="grid">
       <DataToolbar title={t("title")} description={t("description")} />
       <FilterTabs
-        options={(["pending", "approved", "rejected", "withdrawn", "all"] as const).map((value) => ({ value, label: t(`filter.${value}`) }))}
+        variant="chips"
+        options={(["pending", "approved", "rejected", "withdrawn", "all"] as const).map((value) => ({ value, label: t(`filter.${value}`), count: counts?.[value] }))}
         value={filter}
         onChange={changeFilter}
       />

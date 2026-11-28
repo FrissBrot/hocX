@@ -8,7 +8,8 @@
   },
   "statusFilter": {
     "all": "All statuses",
-    "storageFull": "Storage ≥ 85%"
+    "storageFull": "Storage ≥ 85%",
+    "storageFullCount": "Storage ≥ 85% ({count})"
   },
   "tabs": {
     "overview": "Overview",

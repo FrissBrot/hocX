@@ -93,6 +93,41 @@ def test_storage_ratio_filter_and_sort(db, monkeypatch):
     assert _names(service.list_tenants(db, q=MARK, sort="storage", limit=1, offset=1)) == [f"{MARK} full"]
 
 
+def test_status_counts_cover_all_tenants_independent_of_filters(db):
+    service = AdminTenantService()
+    today = date(2026, 11, 21)
+    before = service.list_tenants(db, q=MARK, today=today).status_counts
+    read_only = make_tenant(db, f"{MARK} cnt ro")
+    ending = make_tenant(db, f"{MARK} cnt ending")
+    make_tenant(db, f"{MARK} cnt plain")
+    db.add(TenantFeature(tenant_id=read_only.id, feature_code="finance", access="read_only"))
+    ending.contract_ends_on = date(2026, 12, 1)
+    read_only.identity_verified_at = datetime(2026, 1, 1, tzinfo=UTC)
+    db.flush()
+
+    # Filter und Suche ändern die Zähler nicht.
+    for kwargs in ({"q": MARK}, {"q": "gibt es nicht"}, {"status": "read_only"}):
+        counts = service.list_tenants(db, today=today, limit=1, **kwargs).status_counts
+        assert counts.all == before.all + 3
+        assert counts.read_only == before.read_only + 1
+        assert counts.contract_ending == before.contract_ending + 1
+        assert counts.unverified == before.unverified + 2
+        assert counts.storage_full == before.storage_full
+
+
+def test_features_report_number_of_tenants(db):
+    service = AdminTenantService()
+    before = {item.code: item.tenant_count for item in service.list_features(db)}
+    first = make_tenant(db, f"{MARK} feat a")
+    second = make_tenant(db, f"{MARK} feat b")
+    db.add(TenantFeature(tenant_id=first.id, feature_code="finance", access="full"))
+    db.add(TenantFeature(tenant_id=second.id, feature_code="finance", access="read_only"))
+    db.flush()
+    after = {item.code: item.tenant_count for item in service.list_features(db)}
+    assert after["finance"] == before["finance"] + 2
+    assert all(after[code] == before[code] for code in before if code != "finance")
+
+
 def test_list_route_validates_sort_and_status(db):
     client = _client(db)
     assert client.get("/api/admin/tenants?sort=evil").status_code == 422

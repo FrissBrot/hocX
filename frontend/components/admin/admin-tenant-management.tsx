@@ -331,10 +331,10 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
           value={view.status}
           onChange={(value) => setView((current) => ({ ...current, status: value as TenantStatusFilter }))}
           options={[
-            { value: "", label: tDetail("statusFilter.all") },
-            { value: "read_only", label: tDetail("status.readOnly") },
-            { value: "contract_ending", label: tDetail("status.contractEnding") },
-            { value: "unverified", label: tDetail("status.unverified") },
+            { value: "", label: tDetail("statusFilter.all"), count: page.status_counts?.all },
+            { value: "read_only", label: tDetail("status.readOnly"), count: page.status_counts?.read_only },
+            { value: "contract_ending", label: tDetail("status.contractEnding"), count: page.status_counts?.contract_ending },
+            { value: "unverified", label: tDetail("status.unverified"), count: page.status_counts?.unverified },
           ]}
         />
         <label className="checkbox-row">
@@ -343,7 +343,9 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
             checked={view.storageFull}
             onChange={(event) => setView((current) => ({ ...current, storageFull: event.target.checked }))}
           />
-          <span>{tDetail("statusFilter.storageFull")}</span>
+          <span>
+            {page.status_counts ? tDetail("statusFilter.storageFullCount", { count: page.status_counts.storage_full }) : tDetail("statusFilter.storageFull")}
+          </span>
         </label>
       </article>
 
