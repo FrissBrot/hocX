@@ -95,8 +95,10 @@ Installationen aktualisieren können.
   einer Website geposteter Link `/share/<token>` konnte trotzdem als URL im Suchindex landen. Die
   Seite und alle Antworten unter `/api/public/share/` tragen jetzt `X-Robots-Tag: noindex,
   nofollow` und `Referrer-Policy: no-referrer`; dasselbe gilt für «Meine Abgabe»
-  (`/abgabe/verwalten`), `noindex` zusätzlich für die Kontoseiten unter `/auth/`. Abgabebox und
-  Kalender-Abos setzten die Header bereits.
+  (`/abgabe/verwalten`), `noindex` zusätzlich für die Kontoseiten unter `/auth/`. Damit Crawler den
+  Header überhaupt lesen, erlaubt `robots.txt` der App-Domain jetzt ausdrücklich `/share/`,
+  `/abgabe/` und `/api/public/share/`; alles andere bleibt gesperrt. Abgabebox (liefert keine
+  `robots.txt`, also nichts gesperrt) und Kalender-Abos setzten die Header bereits.
 
 ## [1.6.1] - 2026-11-26
 
