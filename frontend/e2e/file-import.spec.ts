@@ -89,7 +89,7 @@ test("ZIP importieren mit Regel, Vorschau und Bericht", async ({ page, request }
   await expect(page.getByRole("heading", { name: "Dateien importieren" })).toBeVisible();
 
   await page.getByRole("radio", { name: /ZIP-Archiv/ }).click();
-  await page.getByRole("button", { name: "Weiter", exact: true }).click();
+  await page.getByRole("button", { name: "ZIP-Archive hochladen", exact: true }).click();
   await page.locator('input[type="file"][accept*="zip"]').setInputFiles({ name: `export-${stamp}.zip`, mimeType: "application/zip", buffer: zip });
   await expect(page.getByText(/2 Dateien gefunden/)).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "Weiter zu Regeln und Vorschau" }).click();

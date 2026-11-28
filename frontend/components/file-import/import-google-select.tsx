@@ -15,6 +15,8 @@ import {
   type PhotosSession,
 } from "@/lib/files/file-import";
 
+import { ImportIcon } from "./import-source-mark";
+
 type ErrorText = (error: unknown) => string;
 
 /** Google Drive (drive.file): Auswahl im Google Picker auf eigener Origin ohne hocX-Sitzung (eigene CSP).
@@ -48,13 +50,19 @@ export function GoogleDriveSelect({
 
   return (
     <>
-      <p className="muted">{t("cloud.google.driveHint")}</p>
-      <p className="field-help">{t("cloud.google.driveFolders")}</p>
-      <div className="modal-actions">
+      <div className="file-import-pick-body">
+        <h2 className="section-title file-import-card-title" id="file-import-pick-title">{t("cloud.google.driveTitle")}</h2>
+        <p className="muted">{t("cloud.google.driveHint")}</p>
+        <div>
+          <button type="button" className="button-primary" disabled={busy || opening} onClick={() => void openPicker()}>
+            {t("cloud.google.driveChoose")}
+            <ImportIcon name="external" />
+          </button>
+        </div>
+        <p className="file-import-callout">{t("cloud.google.driveFolders")}</p>
+      </div>
+      <div className="file-import-card-foot file-import-pick-foot">
         <button type="button" className="button-ghost" disabled={busy || opening} onClick={onCancel}>{t("cancel.label")}</button>
-        <button type="button" className="button-primary" disabled={busy || opening} onClick={() => void openPicker()}>
-          {t("cloud.google.driveChoose")}
-        </button>
       </div>
     </>
   );
@@ -149,23 +157,31 @@ export function GooglePhotosSelect({
 
   return (
     <>
-      <p className="muted">{t("cloud.google.photosHint")}</p>
-      {expired ? <StatusBanner tone="warning" message={t("cloud.errors.photos_session_expired")} /> : null}
-      {session ? (
-        <div className="file-import-photos-waiting" aria-live="polite">
-          <progress className="gallery-upload-progress" aria-label={t("cloud.google.photosWaiting")} />
-          <p>{t("cloud.google.photosWaiting")}</p>
-          <p className="field-help">
-            {t("cloud.google.photosPopupHint")}{" "}
-            <a href={session.uri} target="_blank" rel="noopener noreferrer">{t("cloud.google.photosOpen")}</a>
-          </p>
+      <div className="file-import-pick-body">
+        <h2 className="section-title file-import-card-title" id="file-import-pick-title">{t("cloud.google.photosTitle")}</h2>
+        <p className="muted">{t("cloud.google.photosHint")}</p>
+        {expired ? <StatusBanner tone="warning" message={t("cloud.errors.photos_session_expired")} /> : null}
+        <div>
+          <button type="button" className={session ? "button-secondary" : "button-primary"} disabled={busy} onClick={() => void start()}>
+            {session ? t("cloud.google.photosRestart") : t("cloud.google.photosChoose")}
+            <ImportIcon name="external" />
+          </button>
         </div>
-      ) : null}
-      <div className="modal-actions">
+        {session ? (
+          <div className="file-import-photos-waiting" aria-live="polite">
+            <span className="file-import-spinner" aria-hidden="true" />
+            <div>
+              <p>{t("cloud.google.photosWaiting")}</p>
+              <p className="field-help">
+                {t("cloud.google.photosPopupHint")}{" "}
+                <a href={session.uri} target="_blank" rel="noopener noreferrer">{t("cloud.google.photosOpen")}</a>
+              </p>
+            </div>
+          </div>
+        ) : null}
+      </div>
+      <div className="file-import-card-foot file-import-pick-foot">
         <button type="button" className="button-ghost" disabled={busy} onClick={onCancel}>{t("cancel.label")}</button>
-        <button type="button" className="button-primary" disabled={busy} onClick={() => void start()}>
-          {session ? t("cloud.google.photosRestart") : t("cloud.google.photosChoose")}
-        </button>
       </div>
     </>
   );

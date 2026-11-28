@@ -35,6 +35,7 @@ from app.models.entities import AppUser, StoredFile
 from app.models.import_entities import ImportItem, ImportJob
 from app.services.audit_service import AuditService
 from app.services.cloud_import import connections, jobs, oauth, paths, providers, remote
+from app.services.cloud_import import report as import_report
 from app.services.cloud_import.http import ProviderError, ProviderThrottled
 from app.services.cloud_import.jobs import ImportFailure
 from app.services.cloud_import.providers.base import ReauthRequired
@@ -207,6 +208,8 @@ class AlbumReportRead(BaseModel):
     name: str
     reused: bool
     candidates: int
+    # Bilder aus diesem Import im Album; None bei Aufträgen vor 1.7 (nicht gezählt)
+    images: int | None = None
 
 
 class ConnectionRead(BaseModel):
@@ -223,6 +226,8 @@ class ListingRead(BaseModel):
     folders: int = 0
     queued_folders: int = 0
     errors: int = 0
+    # Ordner, der gerade gelesen wird (nur während «listing»)
+    current_path: str | None = None
 
 
 class ImportJobRead(BaseModel):
@@ -308,10 +313,7 @@ def _job_read(db: Session, job: ImportJob, user: CurrentUser, *, with_counts: bo
         requested_by_name=(creator.display_name if creator is not None and creator.tenant_id == job.tenant_id else None),
         created_at=job.created_at, started_at=job.started_at, finished_at=job.finished_at,
         last_progress_at=job.last_progress_at,
-        albums=[
-            AlbumReportRead(name=name, reused=bool(entry.get("reused")), candidates=int(entry.get("candidates") or 0))
-            for name, entry in sorted((job.album_report or {}).items())
-        ],
+        albums=[AlbumReportRead(**row) for row in import_report.album_rows(job.album_report)],
     )
     if with_counts:
         read.counts, read.codes, read.processed_bytes = jobs.status_counts(db, job)
@@ -320,7 +322,8 @@ def _job_read(db: Session, job: ImportJob, user: CurrentUser, *, with_counts: bo
         read.not_before = job.not_before
         state = job.listing_state or {}
         read.listing = ListingRead(
-            folders=int(state.get("folders") or 0), queued_folders=len(state.get("queue") or []), errors=int(state.get("errors") or 0)
+            folders=int(state.get("folders") or 0), queued_folders=len(state.get("queue") or []), errors=int(state.get("errors") or 0),
+            current_path=import_report.current_listing_path(job.status, state),
         )
         # Kontoangaben nur für die Person, der die Verbindung gehört
         connection = remote._connection(db, job) if job.requested_by == user.user_id else None

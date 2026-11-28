@@ -123,6 +123,33 @@ Installationen aktualisieren können.
   `0301_time_markers_manage`. Ausgehende
   Verbindungen des Backends zu `app.ecamp3.ch` (https) müssen erlaubt sein.
 
+### Geändert
+
+- **Dateien importieren: neuer Aufbau des Assistenten.** Eine Schritt-Leiste zeigt, wo der Import
+  steht (bei Cloud-Quellen mit den Unterschritten Dienst wählen, Verbinden, Ordner wählen,
+  Auflisten). Die Quellen sind gruppiert in «Direkt aus der Cloud» und «Von diesem Gerät». Rechts
+  steht neu «Dein Import» mit Konto, Auswahl (Einträge lassen sich dort entfernen), Umfang im
+  Verhältnis zur Grenze pro Import und der Zusage, was hocX mit dem Cloud-Konto macht; darunter
+  die bisherigen Importe. Auf schmalen Bildschirmen steht diese Spalte unter dem Schritt.
+  Verbinden, Ordnerbaum, Auflisten, Laufansicht (Fortschritt, Kennzahlen, Ablauf je Datei,
+  Hinweis bei Drosselung mit Uhrzeit, Karte «Neu anmelden») und Bericht sind neu gestaltet.
+- **Dateien importieren: Grundeinstellungen im Schritt «Regeln & Vorschau».** Dateitypen,
+  GPS-Daten, Ordnernamen als Tags und Alben per Regel werden nicht mehr bei der Quellenwahl
+  festgelegt, sondern zusammen mit den Regeln; die Vorschau rechnet bei jeder Änderung neu. Die
+  WebDAV-Vorlagen (kDrive, Nextcloud, andere Adresse) sind Auswahlkarten statt einer Auswahlliste.
+- **Dateien importieren: Filterfeld im Ordnerbaum.** «In geöffneten Ordnern filtern» blendet in den
+  schon geladenen Ordnern alles aus, was nicht zum Suchtext passt; Treffer bleiben mit ihren
+  übergeordneten Ordnern sichtbar. Der Cloud-Dienst wird dafür nicht abgefragt. Escape leert das Feld.
+- **Dateien importieren: «Liest gerade …» beim Auflisten.** Während hocX die gewählten Ordner beim
+  Cloud-Dienst durchgeht, zeigt der Assistent den Ordner, der gerade gelesen wird. Die Angabe steht
+  nur im Auftrag des eigenen Vereins und wird nicht protokolliert.
+- **Dateien importieren: Bilderzahl je Album im Bericht.** Der Bericht nennt zu jedem angelegten
+  oder ergänzten Album, wie viele Bilder der Import dort eingeordnet hat (bei Importen vor 1.7
+  fehlt die Zahl).
+- **Dateien importieren: «Andere Quelle» fragt nach, wenn schon etwas gewählt ist.** Ohne Auswahl
+  geht es direkt zurück zur Quellenwahl; sind bereits Ordner oder Dateien gewählt, erst nach einer
+  Rückfrage.
+
 ## [1.6.2] - 2026-11-27
 
 ### Behoben

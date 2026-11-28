@@ -40,7 +40,7 @@ test("Microsoft: anmelden, Ordner wählen, SharePoint nachfordern, importieren",
   const tile = page.getByRole("radio", { name: /Microsoft OneDrive/ });
   await expect(tile).toBeVisible();
   await tile.click();
-  await page.getByRole("button", { name: "Weiter", exact: true }).click();
+  await page.getByRole("button", { name: "Weiter mit OneDrive / SharePoint" }).click();
   await expect(page.getByRole("heading", { name: /Mit Microsoft OneDrive \/ SharePoint verbinden/ })).toBeVisible();
 
   // 1. Organisation verlangt eine Freigabe durch die IT: Hinweis + Link für die IT
@@ -106,7 +106,7 @@ test("Microsoft: Abbruch beim Anbieter und fremder Abschluss werden sauber gemel
   await cancelOpenImports(request);
   await page.goto("/files/import");
   await page.getByRole("radio", { name: /Microsoft OneDrive/ }).click();
-  await page.getByRole("button", { name: "Weiter", exact: true }).click();
+  await page.getByRole("button", { name: "Weiter mit OneDrive / SharePoint" }).click();
   await page.getByRole("button", { name: /Bei Microsoft OneDrive \/ SharePoint anmelden/ }).click();
   await signIn(page, "cancel");
   await expect(page.getByText("Die Anmeldung wurde abgebrochen.")).toBeVisible();
