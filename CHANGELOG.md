@@ -47,6 +47,13 @@ Installationen aktualisieren können.
   unabhängig von der vorherigen, und er läuft neu auch bei Pushes auf `main` (Vergleich mit dem
   Stand vor dem Push). Der wöchentliche `rbac-audit` scheiterte seit dem 16.11. an der Migration
   `0168_s3_only` (`LOCAL_S3_*` fehlten); er startet jetzt wie `backend-tests` ein Garage.
+- **Start-Check der Datenbankrolle (A-02).** Fehlte `APP_DATABASE_URL`, verband sich die Laufzeit
+  still als Owner-Rolle, und die Row-Level-Security war ohne jede Meldung wirkungslos. In Produktion
+  bricht der Start jetzt mit `FATAL: …` ab: storage-, document- und job-worker ohne
+  `APP_DATABASE_URL` schon beim Laden der Konfiguration, das Backend beim Start - ohne die Variable
+  oder wenn die verbundene Rolle `SUPERUSER` bzw. `BYPASSRLS` hat (`app/core/db_role_guard.py`).
+  Ausserhalb der Produktion bleibt es bei einer Warnung im Log. Migration, `admin_cli`,
+  `maintenance_cli` und der backup-worker (braucht die Owner-Rolle) sind nicht betroffen.
 
 ## [1.6.1] - 2026-11-26
 

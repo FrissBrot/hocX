@@ -74,6 +74,7 @@ def db():
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "admin_gate: Test prüft das Admin-Gate selbst (kein automatisches Öffnen)")
+    config.addinivalue_line("markers", "db_role_guard: Test prüft den Start-Check der Datenbankrolle selbst")
 
 
 @pytest.fixture(autouse=True)
@@ -89,6 +90,18 @@ def _admin_gate_open(request, monkeypatch):
         monkeypatch.setattr(admin_gate, "gate_mode", lambda: admin_gate.MODE_OPEN)
         # Start ohne Admin-Domain/Gate-Secret erlauben (die Suite läuft als «production»)
         monkeypatch.setattr(admin_gate, "validate_startup", lambda: None)
+
+
+@pytest.fixture(autouse=True)
+def _db_role_guard_open(request, monkeypatch):
+    """Der Start-Check der Datenbankrolle (app/core/db_role_guard.py) bricht in Produktion ohne
+    APP_DATABASE_URL bzw. mit einer Superuser-Rolle ab. Die Suite läuft als «production» und
+    (ausser im RLS-Testmodus) als Owner - für den Lifespan-Smoke-Test ist die Prüfung deshalb aus.
+    tests/test_db_role_guard.py prüft sie selbst (Marker `db_role_guard`)."""
+    if request.node.get_closest_marker("db_role_guard") is None:
+        from app.core import db_role_guard
+
+        monkeypatch.setattr(db_role_guard, "validate_startup", lambda *args, **kwargs: None)
 
 
 # --- RLS-Testmodus -------------------------------------------------------------------------

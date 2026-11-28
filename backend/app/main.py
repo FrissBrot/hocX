@@ -18,6 +18,7 @@ from app.core.db import SessionLocal, engine
 from app.core.config import settings
 from app.core.objstore_client import StorageUnavailable, StorageWriteFenced
 from app.core import admin_gate as admin_gate_module
+from app.core import db_role_guard
 from app.core.admin_gate import AdminGateMiddleware, log_gate_configuration
 from app.core.admin_security import parse_admin_session_token
 from app.core.audit_context import AuditContextMiddleware
@@ -223,6 +224,8 @@ async def lifespan(_: FastAPI):
     FileService().ensure_storage()
     warm_up_word_import_parse_pool()
     try:
+        # Vor allem anderen: nie als Superuser/BYPASSRLS-Rolle arbeiten (A-02)
+        db_role_guard.validate_startup()
         ensure_runtime_columns()
         ensure_no_production_demo_data()
         ensure_startup_seed_data()

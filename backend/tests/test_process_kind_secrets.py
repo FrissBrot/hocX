@@ -17,6 +17,8 @@ def _production_env(monkeypatch, **extra: str) -> None:
     # Ortsdaten-Import (0260) hat eine eigene Pflichtprüfung im job-worker (GEO_DATABASE_URL); hier
     # geht es nur um die Session-/Admin-Secrets
     monkeypatch.setenv("GEO_PLACES_AUTO_UPDATE", "false")
+    # Worker brauchen in Produktion APP_DATABASE_URL (A-02, eigene Tests in test_db_role_guard.py)
+    monkeypatch.setenv("APP_DATABASE_URL", "postgresql+psycopg://hocx_app:x@127.0.0.1:1/x")
     for name, value in extra.items():
         monkeypatch.setenv(name, value)
 

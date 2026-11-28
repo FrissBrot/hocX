@@ -49,6 +49,13 @@ SECRETLESS_PROCESS_KINDS = frozenset({"document-worker"})
 # Passwörter der Vereinsexporte): bekommen nur für AUTH_SECRET einen Zufallswert - damit lassen
 # sich keine Session-Cookies signieren (job-worker verarbeitet nicht vertrauenswürdige Uploads).
 SESSIONLESS_PROCESS_KINDS = frozenset({"job-worker"})
+# Worker, die über app/core/db.py als eingeschränkte Rolle hocx_app arbeiten und deren Prozessart
+# nur der jeweilige Dienst setzt: in Produktion ist APP_DATABASE_URL für sie Pflicht (Security-Audit
+# 2026-11-28, A-02 - sonst fiele db.py still auf die Owner-URL zurück und die Row-Level-Security
+# wäre wirkungslos). Nicht dabei: «backend» (dieselbe Prozessart haben alembic, admin_cli und
+# maintenance_cli, die ohne die Variable laufen dürfen - das Backend prüft beim Start in
+# app/core/db_role_guard.py) und «backup-worker» (braucht die Owner-Rolle für Dump und Restore).
+APP_ROLE_WORKER_KINDS = frozenset({"storage-worker", "document-worker", "job-worker"})
 
 
 class Settings(BaseSettings):
@@ -584,6 +591,13 @@ class Settings(BaseSettings):
             )
             sys.exit(1)
         if self.is_production:
+            if self.process_kind.strip().lower() in APP_ROLE_WORKER_KINDS and not self.app_database_url.strip():
+                print(
+                    "FATAL: APP_DATABASE_URL is not set (runtime DB role hocx_app) - the worker would connect "
+                    "with the owner role and row-level security would be ineffective. Run scripts/deploy.sh.",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
             if self.process_kind == "job-worker" and self.geo_places_auto_update and not self.geo_database_url:
                 print(
                     "FATAL: GEO_DATABASE_URL is not set (DB role hocx_geo for the place data import, "
