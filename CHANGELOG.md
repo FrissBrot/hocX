@@ -51,6 +51,8 @@ Installationen aktualisieren können.
   `kind` und liefert `counts`; `GET /api/admin/tenants` liefert `status_counts`;
   `GET /api/admin/features` liefert `tenant_count`; `GET /api/admin/error-logs` und `…/groups`
   kennen `q`, die Gruppen zusätzlich `group_by=route`.
+- **Plattform-Admin: Zeichen der Konsole wie im Favicon.** Das Zeichen oben in der Seitenleiste ist jetzt dasselbe Bild wie das Favicon der Konsole (dunkler Grund, helles Zeichen), in Light und Dark gleich. Vorher war es im dunklen Design blau.
+
 
 ## [1.6.1] - 2026-11-26
 

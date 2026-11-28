@@ -254,7 +254,9 @@ function AdminShellInner({ children, session, environment }: { children: ReactNo
         {mobileNavOpen && <div className="sidebar-overlay" aria-hidden="true" onClick={() => setMobileNavOpen(false)} />}
         <aside className={mobileNavOpen ? "sidebar admin-sidebar sidebar-open" : "sidebar admin-sidebar"}>
           <div className="brand-lockup">
-            <div className="brand-mark">hX</div>
+            {/* Zeichen der Konsole wie im Favicon (public/icons/console/icon.svg): dunkler Grund, helles
+                Zeichen - in Light und Dark gleich, damit Tab und Seitenleiste dasselbe Bild zeigen */}
+            <img className="brand-mark admin-brand-mark" src="/icons/console/icon.svg" alt="" aria-hidden="true" width={44} height={44} />
             <div className="admin-brand-copy">
               <div className="eyebrow">hocX</div>
               <h2 className="sidebar-title">{t("title")}</h2>

@@ -733,6 +733,13 @@
   display: none;
 }
 
+/* Zeichen der Konsole ist das Favicon-Bild (dunkel mit hellem Zeichen, in beiden Themes gleich):
+   kein Token-Hintergrund dahinter, der in Dark als blauer Rand durchscheinen würde */
+.admin-brand-mark {
+  flex-shrink: 0;
+  background: transparent;
+}
+
 .admin-brand-copy {
   min-width: 0;
 }
