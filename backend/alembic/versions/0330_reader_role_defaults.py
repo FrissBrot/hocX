@@ -11,10 +11,11 @@ will, schaltet sie in den Rollen-Einstellungen ein.
 - **Bestehende Vereine bleiben unverändert:** diese Migration fasst ``tenant_role_permission``
   nicht an. In den Rollen-Einstellungen erscheint bei der Leser-Rolle ein Hinweis, solange sie
   die beiden Rechte noch hat (kein Zwang).
-- Schreiber und Kassier bleiben, wie sie sind.
+- Schreiber und Kassier bleiben, wie sie sind. Die Funktion baut auf dem Stand von
+  ``0301_time_markers_manage`` auf (läuft in 1.7 vorher): ``writer`` behält ``time_markers.manage``.
 
 Revision ID: 0330_reader_role_defaults
-Revises: 0282_security_incidents
+Revises: 0320_backup_protected_until
 Create Date: 2026-11-28
 """
 
@@ -23,7 +24,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0330_reader_role_defaults"
-down_revision = "0282_security_incidents"
+down_revision = "0320_backup_protected_until"
 branch_labels = None
 depends_on = None
 
@@ -32,12 +33,14 @@ REMOVED_FROM_READER = ("finances.read", "submissions.read")
 
 # Standardrollen wie permissions/catalog.json (system_roles); admin hat keine Zeilen = alle Rechte.
 # tests/test_reader_role_defaults.py vergleicht diese Liste mit dem Katalog.
+# Stand nach 0301_time_markers_manage (writer mit time_markers.manage) - downgrade stellt genau
+# diesen Stand mit dem bisherigen Leser wieder her.
 SYSTEM_ROLES: dict[str, tuple[str, ...]] = {
     "writer": (
         "meetings.read", "meetings.read_drafts", "meetings.edit", "meetings.approve", "todos.complete_own",
         "templates.edit", "participants.read", "participants.contacts", "participants.manage", "finances.read",
-        "reports.personal", "files.read", "files.manage", "photos.read", "photos.manage", "sharing.public",
-        "submissions.read", "submissions.review", "submissions.manage",
+        "reports.personal", "files.read", "files.manage", "photos.read", "photos.manage", "time_markers.manage",
+        "sharing.public", "submissions.read", "submissions.review", "submissions.manage",
     ),
     "kassier": (
         "meetings.read", "meetings.read_drafts", "todos.complete_own", "finances.read", "finances.manage",

@@ -17,7 +17,7 @@ unverändert (sie erzwingt nur die Untergrenze).
 Plattformtabelle ohne Mandantendaten-Spalte, keine RLS-Änderung.
 
 Revision ID: 0320_backup_protected_until
-Revises: 0282_security_incidents
+Revises: 0301_time_markers_manage
 Create Date: 2026-11-28
 """
 
@@ -26,7 +26,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0320_backup_protected_until"
-down_revision = "0282_security_incidents"
+down_revision = "0301_time_markers_manage"
 branch_labels = None
 depends_on = None
 

@@ -10,7 +10,7 @@ E-Mail des Kontos entsprechen, werden geleert. Eigene Namen (und Standardbezeich
 inzwischen geänderten E-Mail - nicht mehr eindeutig als Standard erkennbar) bleiben.
 
 Revision ID: 0290_mfa_factor_label_optional
-Revises: 0282_security_incidents
+Revises: 0284_protocol_change_log
 Create Date: 2026-11-27
 """
 
@@ -19,7 +19,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0290_mfa_factor_label_optional"
-down_revision = "0282_security_incidents"
+down_revision = "0284_protocol_change_log"
 branch_labels = None
 depends_on = None
 
