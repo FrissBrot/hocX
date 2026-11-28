@@ -353,8 +353,9 @@ def test_restore_test_verify_and_retention_with_gc(backup_env):
 def test_scheduler_enqueues_once_per_slot(backup_env):
     db, _env, _ = backup_env
     now = datetime(2026, 10, 15, 7, 0, tzinfo=UTC)
-    assert backup_worker.schedule_slot(now, 6, 15) == datetime(2026, 10, 15, 6, 15, tzinfo=UTC)
-    assert backup_worker.schedule_slot(datetime(2026, 10, 15, 6, 14, tzinfo=UTC), 6, 15) == datetime(2026, 10, 15, 0, 15, tzinfo=UTC)
+    # Raster in Schweizer Zeit (0291): 01:15, 07:15, 13:15, 19:15 - im Oktober Sommerzeit (UTC+2)
+    assert backup_worker.schedule_slot(now, 6, 75) == datetime(2026, 10, 15, 5, 15, tzinfo=UTC)
+    assert backup_worker.schedule_slot(datetime(2026, 10, 15, 5, 14, tzinfo=UTC), 6, 75) == datetime(2026, 10, 14, 23, 15, tzinfo=UTC)
     created = backup_worker.schedule_tick(db, now)
     assert "backup" in created
     assert "backup" not in backup_worker.schedule_tick(db, now + timedelta(minutes=5))

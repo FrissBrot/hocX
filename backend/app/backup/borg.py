@@ -456,6 +456,12 @@ class Borg:
     def compact(self) -> BorgResult:
         return self.run(["compact", "--cleanup-commits"], "::", timeout=24 * 3600)
 
+    def with_lock(self, *, lock_wait: int, timeout: float = 300) -> None:
+        """Exklusive Repository-Sperre holen und wieder freigeben (Verbindungsprüfung, app/backup/probe.py).
+        borg legt dafür Sperrdateien im Repository an - gelingt nur mit Schreibrecht. Das spätere
+        ``--lock-wait`` überschreibt das allgemeine aus ``_argv``."""
+        self.run(["with-lock"], "--lock-wait", str(int(lock_wait)), "::", "true", timeout=timeout, allow_warning=False)
+
     def break_lock(self) -> None:
         self.run(["break-lock"], "::", timeout=600)
 

@@ -3,7 +3,7 @@
 Das Backend legt nur Aufträge an und liest den Zustand - ausgeführt wird alles vom
 backup-worker. Mutierende Aktionen: Owner (require_admin_write), Rate-Limit, Audit-Log,
 Idempotenzschlüssel. Restores zusätzlich mit Bestätigungsphrase und frischer Passkey-Bestätigung
-(Step-up «backup-restore»), Einstellungen mit Step-up «backup-settings».
+(Step-up «backup-restore»), Einstellungen und «Verbindung jetzt prüfen» mit Step-up «backup-settings».
 Kein Endpunkt nimmt Dateipfade, Archivpfade oder Borg-Befehle entgegen - Sicherungspunkte werden
 nur über ihre ID aus der Datenbank adressiert.
 Lesen dürfen alle Admins; Support (nur lesen) bekommt die Antworten ohne Adresse/Benutzer der
@@ -29,6 +29,7 @@ from app.schemas.backup_admin import (
     BackupJobDetailRead,
     BackupJobPage,
     BackupJobRead,
+    BackupProbeRead,
     BackupSetRead,
     BackupSettingsRead,
     BackupSettingsUpdate,
@@ -90,6 +91,22 @@ def update_backup_settings(payload: BackupSettingsUpdate, admin: CurrentAdmin = 
     result, changes = svc.update_settings(db, payload, actor_email=admin.email)
     if changes:
         _audit(db, admin, "backup.settings.update", changes=changes)
+    return result
+
+
+@router.post("/backups/probe", dependencies=[Depends(require_step_up("backup-settings"))], response_model=BackupProbeRead,
+             status_code=status.HTTP_202_ACCEPTED)
+def request_backup_probe(admin: CurrentAdmin = Depends(require_admin_write), db: Session = Depends(get_db)) -> BackupProbeRead:
+    """«Verbindung jetzt prüfen» (1.7): der backup-worker prüft Lesen, Schreiben und Sperren auf der
+    Storage Box beim nächsten Durchlauf (vor wartenden Aufträgen). Owner, Passkey wie bei den
+    Einstellungen, Audit. Das Ergebnis steht danach in ``GET /backups/settings`` (``probe``)."""
+    _limit(admin, "probe", 5)
+    try:
+        result, created = svc.request_probe(db, actor_email=admin.email)
+    except svc.BackupAdminError as exc:
+        raise _error(exc) from None
+    if created:
+        _audit(db, admin, "backup.probe.request")
     return result
 
 

@@ -252,6 +252,12 @@
       "platform": true,
       "admin_level": "W"
     },
+    "POST /api/admin/backups/probe": {
+      "handler": "admin_backups.request_backup_probe",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "backup-settings"
+    },
     "POST /api/admin/backups/restore-test": {
       "handler": "admin_backups.create_restore_test",
       "platform": true,

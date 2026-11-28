@@ -8,7 +8,24 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- **Backups: «Verbindung jetzt prüfen».** In den Backup-Einstellungen prüft ein Knopf die Storage Box
+  sofort: Lesen (`borg info`, Repository-ID und Verschlüsselung), Schreiben und Sperren (`borg
+  with-lock` legt Sperrdateien an und entfernt sie wieder). Der backup-worker prüft beim nächsten
+  Durchlauf unter seinem Repository-Lock, also nie parallel zu einem Auftrag, und zeigt das Ergebnis
+  je Schritt mit verständlichem Grund. Nur owner, mit Passkey wie bei den Einstellungen, Audit
+  `backup.probe.request`. Support sieht das Ergebnis, aber keinen Knopf.
+
 ### Geändert
+
+- **Backup-Zeitplan in Schweizer Lokalzeit.** Der Versatz zählt ab Mitternacht Schweizer Zeit statt
+  UTC. Die Läufe finden das ganze Jahr zur gleichen Uhrzeit statt; Worker, «Nächstes Backup»,
+  Einstellungen und das 7-Tage-Raster rechnen gleich. Bei der Zeitumstellung läuft ein Termin in der
+  fehlenden Stunde eine Stunde später, in der doppelten Stunde nur einmal. Migration
+  `0291_backup_local_schedule_probe` verschiebt bestehende Werte um 60 Minuten (Winterzeit), die
+  heutigen Laufzeiten bleiben also gleich. Der Idempotenzschlüssel bleibt der UTC-Zeitpunkt: kein
+  doppeltes Backup direkt nach dem Update.
 
 - **Abo-Seite: Modulnamen und -beschreibungen in der eigenen Sprache.** Name und Beschreibung der
   Module kamen bisher immer deutsch aus der Datenbank. Jetzt haben die Übersetzungen

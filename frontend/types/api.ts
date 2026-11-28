@@ -2755,6 +2755,18 @@ export type BackupSettings = {
   ntfy_configured: boolean;
   updated_at: string;
   updated_by_email: string | null;
+  /** «Verbindung jetzt prüfen» (1.7, Migration 0291) */
+  probe: BackupProbe;
+};
+
+export type BackupProbeStepName = "read" | "write" | "lock";
+export type BackupProbe = {
+  state: "idle" | "pending" | "done";
+  requested_at: string | null;
+  requested_by_email: string | null;
+  finished_at: string | null;
+  ok: boolean | null;
+  steps: Partial<Record<BackupProbeStepName, { state: "ok" | "failed" | "skipped"; code: string | null }>>;
 };
 
 export type RestorePreview = {

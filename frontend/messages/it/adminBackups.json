@@ -462,8 +462,8 @@
     "scheduleEnabled": "Backup automatici attivi",
     "interval": "Intervallo (ore)",
     "intervalHelp": "Predefinito: ogni 6 ore.",
-    "offset": "Sfasamento (minuti dopo la mezzanotte UTC)",
-    "offsetHelp": "15 significa 00:15, 06:15, 12:15 e 18:15 UTC.",
+    "offset": "Scostamento (minuti dopo la mezzanotte, ora svizzera)",
+    "offsetHelp": "75 significa 01:15, 07:15, 13:15 e 19:15, ora svizzera.",
     "retentionTitle": "Conservazione",
     "retentionHelp": "Le regole si combinano: un punto viene conservato non appena una qualsiasi regola lo mantiene. I punti protetti e l'ultimo punto completo vengono sempre conservati.",
     "keepWithin": "Tutti i punti degli ultimi giorni",
@@ -496,7 +496,7 @@
     "runsToday": "Esecuzioni oggi (ora svizzera): {times}",
     "savedNow": "Salvato – vale dalla prossima esecuzione pianificata.",
     "scheduleOffHint": "I backup automatici sono disattivati. Viene segnalato come problema.",
-    "scheduleText": "Orari in ora svizzera. È salvato lo scostamento dalla mezzanotte UTC ({offset, number} min) – in estate i backup avvengono quindi un’ora più tardi.",
+    "scheduleText": "Orari in ora svizzera, d'estate come d'inverno. Scostamento di {offset, number} min dopo la mezzanotte.",
     "scheduleTitle": "Pianificazione",
     "segment": {
       "within": "tutti",
@@ -518,7 +518,7 @@
     "unitFiles": "file",
     "unitHours": "ore",
     "unitHoursShort": "h",
-    "unitOffset": "min da 00:00 UTC",
+    "unitOffset": "min da 00:00",
     "unitPoints": "punti",
     "verifyIntervalShort": "Controllo di integrità ogni"
   },
@@ -752,5 +752,37 @@
     "asTable": "Dati come tabella",
     "colDay": "Giorno",
     "colMarks": "Verifiche ed esecuzioni manuali"
+  },
+  "probe": {
+    "title": "Verifica connessione ora",
+    "help": "Verifica subito la Storage Box: lettura, scrittura e blocco. Altrimenti il worker verifica solo la raggiungibilità ogni 30 minuti.",
+    "run": "Verifica connessione ora",
+    "running": "Verifica in corso …",
+    "requested": "Verifica richiesta. Il worker di backup verifica entro pochi secondi.",
+    "pendingText": "Richiesta {time}. Il worker di backup verifica al prossimo passaggio, dopo un'attività in corso.",
+    "okText": "Verificata {time}: lettura, scrittura e blocco funzionano.",
+    "failedText": "Verificata {time}: la Storage Box non è pienamente utilizzabile.",
+    "stepsLabel": "Risultato per fase di verifica",
+    "requestedBy": "Richiesta da {email}",
+    "step": {
+      "read": "Lettura",
+      "write": "Scrittura",
+      "lock": "Blocco"
+    },
+    "stepHelp": {
+      "read": "Repository raggiungibile, chiave e passphrase corrette, identità e cifratura corrette",
+      "write": "File di blocco creati sulla Storage Box e rimossi",
+      "lock": "Blocco esclusivo del repository ottenuto e rilasciato"
+    },
+    "state": {
+      "ok": "In ordine",
+      "failed": "Non riuscita",
+      "skipped": "Non verificato"
+    },
+    "codes": {
+      "borg_lock_timeout": "Un'altra sessione detiene il blocco (p. es. manutenzione con la chiave di manutenzione). Verificare più tardi.",
+      "borg_write_denied": "Nessun diritto di scrittura nel repository: verificare i permessi o la chiave della Storage Box.",
+      "unexpected": "Errore imprevisto durante la verifica (vedi registro errori)."
+    }
   }
 }
