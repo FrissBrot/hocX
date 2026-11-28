@@ -178,7 +178,7 @@ def validated_column_row(row: dict[str, Any]) -> dict[str, Any]:
     if not _COLUMN_KEY.fullmatch(key):
         raise ValueError("Invalid list column key in import")
     legacy_key = row.get("legacy_key")
-    if legacy_key not in (None, "column_one", "column_two"):
+    if legacy_key not in (None, *list_legacy_adapter.LEGACY_KEYS):
         raise ValueError("Invalid list column in import")
     return {
         "key": key,

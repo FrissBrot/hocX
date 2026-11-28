@@ -36,6 +36,18 @@ Installationen aktualisieren können.
   im Schreibmodus die Seitenleiste, deren Overlay alle Klicks schluckte. Crawler und Ladezeit-Messung
   stellen den Mauszeiger ebenso. Kein Produktfehler.
 
+### Sicherheit
+
+- **CI: Sicherheitsprüfungen laufen wieder (Security-Audit 2026-11-28, G-02/G-03).** Der Job
+  `security-lint` war seit dem 19.11. auf jedem Pull-Request rot: zuerst wegen eines Altfunds der
+  Regel `no-legacy-list-columns` (`tenant_import_service.py` nannte die zwei alten Spalten-Keys
+  selbst statt über `list_legacy_adapter.LEGACY_KEYS`), seit der Umstellung auf Python 3.15 weil
+  Semgrep 1.181.0 dort bei jedem Scan abstürzt (`semgrep-core exited with -11!`) - damit lief auch
+  `check-security-rules.py` nicht mehr. Der Job nutzt wieder Python 3.13, jede Prüfung läuft
+  unabhängig von der vorherigen, und er läuft neu auch bei Pushes auf `main` (Vergleich mit dem
+  Stand vor dem Push). Der wöchentliche `rbac-audit` scheiterte seit dem 16.11. an der Migration
+  `0168_s3_only` (`LOCAL_S3_*` fehlten); er startet jetzt wie `backend-tests` ein Garage.
+
 ## [1.6.1] - 2026-11-26
 
 ### Behoben

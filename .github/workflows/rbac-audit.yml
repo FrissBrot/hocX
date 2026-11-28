@@ -82,7 +82,7 @@ jobs:
       GEO_DB_PASSWORD: ci-rbac-audit-dummy-geo-password
       AUTH_SECRET: ci-rbac-audit-dummy-secret-0123456789
       ADMIN_AUTH_SECRET: ci-rbac-audit-dummy-admin-secret-0123456789
-      STORAGE_CREDENTIALS_KEY: ci-rbac-audit-dummy-storage-key-0123456789
+      # STORAGE_CREDENTIALS_KEY, LOCAL_S3_* und TEST_S3_* kommen aus dem Garage-Schritt (GITHUB_ENV).
       STORAGE_ROOT: ${{ github.workspace }}/storage
       EXPORT_ROOT: ${{ github.workspace }}/storage/exports
       UPLOAD_ROOT: ${{ github.workspace }}/storage/uploads
@@ -113,6 +113,12 @@ jobs:
 
       - name: Install backend dependencies
         run: pip install -r backend/requirements-dev.txt
+
+      # Nur noch S3 (0168_s3_only): ohne LOCAL_S3_* bricht schon die Migration ab
+      # (S3OnlyUpgradeBlocked), und die Tests legen Dateien in einem echten Garage ab - gleich wie
+      # der Job backend-tests in ci.yml.
+      - name: Start local S3 (Garage) for storage tests
+        run: bash scripts/ci/start_garage.sh
 
       - name: Migrationen auf frischer Datenbank
         working-directory: backend

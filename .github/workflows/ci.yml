@@ -594,33 +594,52 @@ jobs:
           set -o pipefail
           python3 scripts/ci/npm-audit-gate.py frontend abgabebox-frontend | tee -a "$GITHUB_STEP_SUMMARY"
 
-  # Diff-basiert (nur auf Pull-Requests): neue Verstösse gegen SECURITY-RULES.md blockieren, bis sie
-  # behoben oder in derselben Zeile begründet markiert sind - ungescopte public_id-Lookups
+  # Diff-basiert: neue Verstösse gegen SECURITY-RULES.md blockieren, bis sie behoben oder in
+  # derselben Zeile begründet markiert sind - ungescopte public_id-Lookups
   # (.semgrep/tenant-scope.yml) und die Regeln aus scripts/check-security-rules.py. Dieselbe Prüfung
   # läuft lokal im Pre-Commit-Hook und für Claude Code nach jeder Dateiänderung.
+  # Vergleichsstand: auf Pull-Requests der Basis-Commit, bei Push auf main der Stand vor dem Push
+  # (github.event.before) - so ist auch ein direkter Push bzw. Fast-Forward geprüft (Security-Audit
+  # 2026-11-28, G-02). Der Altbestand dieser Regeln ist nicht bereinigt, deshalb auch dort diff-basiert.
   security-lint:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      # Bewusst 3.13 und nicht die Version der Images: semgrep-core 1.181.0 stürzt unter
+      # Python 3.15 bei jedem Scan ab («semgrep-core exited with -11!»), der Job war seit der
+      # Umstellung (5647ce39) auf jedem Pull-Request rot. Erst mit einer Semgrep-Version anheben,
+      # die 3.15 unterstützt.
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.15"
+          python-version: "3.13"
       - name: Install semgrep
         run: pip install semgrep==1.181.0
-      - name: Neue ungescopte Lookups suchen
+      - name: Vergleichsstand bestimmen
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          base="${PR_BASE_SHA:-$PUSH_BEFORE_SHA}"
+          # Neuer Branch (nur Nullen) oder ein nach Force-Push nicht mehr vorhandener Commit:
+          # gegen den Vorgänger des geprüften Stands vergleichen.
+          if [[ ! "$base" =~ ^[0-9a-f]{40}$ || "$base" =~ ^0+$ ]] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            base="$(git rev-parse HEAD~1)"
+          fi
+          echo "Vergleichsstand: $base"
+          echo "BASE_SHA=$base" >> "$GITHUB_ENV"
+      - name: Neue ungescopte Lookups suchen
         run: semgrep scan --config .semgrep/tenant-scope.yml --baseline-commit "$BASE_SHA" --error --metrics off backend/app
+      # Die folgenden Schritte laufen auch, wenn ein Schritt davor Funde meldet oder abbricht: jede
+      # Prüfung erscheint in jedem Lauf (ein Semgrep-Ausfall verdeckt die Sicherheitsregeln nicht mehr).
       - name: Keine festen Listenspalten ausserhalb des v1-Adapters
+        if: ${{ !cancelled() }}
         run: semgrep scan --config .semgrep/no-legacy-list-columns.yml --error --metrics off backend/app frontend/app frontend/components frontend/lib frontend/types
       - name: Neue Verstösse gegen SECURITY-RULES.md suchen
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        if: ${{ !cancelled() }}
         run: python3 scripts/check-security-rules.py --base "$BASE_SHA"
 
   # Scans the PR diff for accidentally committed secrets. Unlike
