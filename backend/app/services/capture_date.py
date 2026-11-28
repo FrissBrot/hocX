@@ -18,11 +18,12 @@ folgt im Hintergrund. Wird die Korrektur entfernt, gilt wieder EXIF bzw. die Sch
 Das geschätzte Datum bleibt gespeichert, auch wenn später ein echtes Datum hinzukommt - es
 verliert dann nur den Vorrang.
 
-Automatische Termin-Zuordnung (photo_event_link_service) ist bewusst vorsichtiger: ein nur
-geschätztes Datum ist zu unsicher, um ein Foto ohne Zutun einem Termin zuzuordnen. Liegt eine
-Schätzung vor, wird deshalb weder nach ihr noch nach dem (dann erwiesenermassen falschen)
-Uploaddatum automatisch verknüpft - siehe auto_link_date/auto_link_date_sql. Ein korrigiertes
-Datum ist dagegen ausdrücklich bestätigt und zählt wie ein echtes Aufnahmedatum.
+Automatische Termin-Zuordnung (photo_event_link_service) ist bewusst vorsichtiger: verknüpft wird
+nur nach dem echten Aufnahmedatum (EXIF) oder nach dem von Hand gesetzten, korrigierten Datum -
+siehe auto_link_date/auto_link_date_sql. Ein nur geschätztes Datum ist dafür zu unsicher, und das
+Uploaddatum sagt nichts darüber, wann ein Foto entstand (seit 1.7: wer Fotos Tage später hochlädt,
+bekam sie sonst dem Termin des Upload-Tags zugeordnet). Für Sortierung und Anzeige bleibt die
+Rangfolge oben unverändert.
 """
 
 from __future__ import annotations
@@ -106,17 +107,15 @@ def auto_link_date(stored_file: Any) -> date | None:
         return corrected.date()
     if stored_file.exif_taken_at is not None:
         return stored_file.exif_taken_at.date()
-    if stored_file.estimated_taken_on is not None:
-        return None
-    return upload_day(stored_file.created_at)
+    # Weder Schätzung noch Uploaddatum: ohne echtes oder von Hand gesetztes Datum keine Zuordnung
+    return None
 
 
 def auto_link_date_sql(model: Any):
     return case(
         (model.capture_corrected_at.is_not(None), cast(model.capture_corrected_at, Date)),
         (model.exif_taken_at.is_not(None), cast(model.exif_taken_at, Date)),
-        (model.estimated_taken_on.is_not(None), cast(null(), Date)),
-        else_=upload_day_sql(model.created_at),
+        else_=cast(null(), Date),
     )
 
 

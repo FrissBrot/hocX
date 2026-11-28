@@ -206,7 +206,8 @@ def test_priority_real_then_estimated_then_upload():
 
 def test_estimated_date_alone_is_no_basis_for_automatic_termin_links():
     assert auto_link_date(_row(estimated_taken_on=date(1985, 6, 1))) is None
-    assert auto_link_date(_row()) == date(2026, 5, 1)
+    # Seit 1.7 auch kein Uploaddatum mehr: ohne echtes oder korrigiertes Datum keine Zuordnung
+    assert auto_link_date(_row()) is None
     assert auto_link_date(_row(exif_taken_at=datetime(2001, 2, 3, tzinfo=UTC))) == date(2001, 2, 3)
 
 

@@ -137,6 +137,8 @@ Installationen aktualisieren können.
 
 ### Geändert
 
+- **Fotos werden nicht mehr nach dem Uploaddatum einem Termin zugeordnet.** Die automatische Zuordnung gilt nur noch für Fotos mit echtem Aufnahmedatum aus der Datei oder mit einem von Hand gesetzten (korrigierten) Datum. Fotos ohne Aufnahmedatum bleiben ohne Termin, bis jemand ein Datum setzt oder den Termin von Hand wählt. Sortierung und Anzeige ändern sich nicht (dort gilt weiterhin das Uploaddatum als letzte Möglichkeit).
+
 - **Protokoll-Editor: breiterer Inhalt, Gliederung scrollt mit.** Die Lesespalte des Protokolls ist 1080 statt 860 Pixel breit, es ist also mehr Text auf einmal zu sehen, und breite Tabellen und Matrizen haben mehr Platz. Die Gliederung links scrollt jetzt mit: der aktive Punkt bleibt immer sichtbar.
 
 - **Backup-Zeitplan in Schweizer Lokalzeit.** Der Versatz zählt ab Mitternacht Schweizer Zeit statt
@@ -280,6 +282,8 @@ Installationen aktualisieren können.
   Journal-Einträge erhalten (bisher gingen sie mit dem Datenbanktausch verloren).
 
 ### Wichtig beim Update
+
+- **Bestehende automatische Termin-Zuordnungen aus dem Uploaddatum werden gelöst** (Migration `0335_photo_event_link_no_upload`): Fotos ohne Aufnahmedatum und ohne korrigiertes Datum, die bisher automatisch an einem Termin hingen, verlieren diese Zuordnung. Von Hand gewählte Zuordnungen, die Fotos selbst und die Alben bleiben unverändert.
 
 - Neue Variablen `CONNECTIONS_SECRET_KEY` (+ `_PREVIOUS`), `ECAMP3_HOST`, `ECAMP3_ENABLED`; neuer
   Hintergrundjob `connection_sync`; Migrationen `0300_connections_time_markers` und
