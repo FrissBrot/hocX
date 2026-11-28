@@ -24,8 +24,7 @@
       "controller": {
         "title": "Controller and contact",
         "p1": "The website and the hocX platform are operated by hocX project.",
-        "p2": "For all questions about data protection and to exercise your rights, you can reach us at info@hocx.ch.",
-        "p3": "[[BITTE ERGÄNZEN: Vertreter in der EU nach Art. 27 DSGVO, falls erforderlich – sonst diesen Absatz streichen]]"
+        "p2": "For all questions about data protection and to exercise your rights, you can reach us at info@hocx.ch."
       },
       "roles": {
         "title": "Who is responsible for what?",
@@ -71,7 +70,7 @@
         "title": "Emails",
         "p1": "hocX sends emails about your account and security (invitation, password reset, notices about sign-ins and changes to your account) as well as notifications from the club (for example new or due todos, received submissions, completed exports, cloud import). Notifications can be switched off per category in your profile under “Notifications”; account and security messages cannot.",
         "p2": "Sent messages and one-time links are deleted after 90 days; undeliverable messages are discarded after 7 days. A password reset link is valid for 60 minutes, an invitation for 7 days.",
-        "p3": "We use an email service for sending: SMTP2GO [[BITTE ERGÄNZEN: Sitz von SMTP2GO und Standort der Server]]."
+        "p3": "We use the email service SMTP2GO for sending. Our account there is hosted in the EU; according to the account settings, sending and storage of the sending data take place on servers in the EU."
       },
       "security": {
         "title": "Protecting your account",
@@ -133,7 +132,7 @@
         "p1": "We do not disclose personal data to third parties, except to the following service providers to the extent necessary for operation, or if we are legally obliged to do so:",
         "list1": {
           "hosting": "Server operation: Hetzner Online GmbH, data centre in Helsinki (Finland)",
-          "storage": "Files and photos are kept in S3-compatible object storage. [[BITTE ERGÄNZEN: auf dem eigenen Server oder bei welchem Anbieter, mit Standort]]",
+          "storage": "Files and photos are kept in S3-compatible object storage on our own server at Hetzner in Helsinki (Finland). Any later move would only be to another EU country.",
           "backup": "Encrypted backups: Hetzner Online GmbH (Storage Box). The backups are encrypted on our server before transfer (BorgBackup, AES-256); Hetzner has no access to the content. The Storage Box is located in Falkenstein (Germany).",
           "mail": "Email delivery: see section “Emails”.",
           "captcha": "Spam protection for the submission box: Friendly Captcha GmbH, Germany.",
@@ -233,11 +232,13 @@
         "p1": "hocX is offered in various subscriptions that differ in features, number of users and storage space. The prices agreed upon conclusion of the contract apply; the current overview is available on the website. All prices in CHF, excluding VAT.",
         "p2": "A subscription can be billed monthly or annually. Invoices are payable within 30 days from the start of the billing period. We change a subscription at the club's request.",
         "p3": "When switching to a smaller subscription, no data is deleted: features that are no longer included remain readable but can no longer be changed.",
-        "p4": "A free trial period is possible. We notify the club of price changes in advance; they apply from the next billing period. [[BITTE ERGÄNZEN: Dauer und Bedingungen der Testphase, Ankündigungsfrist für Preisänderungen, Folgen bei Zahlungsverzug]]"
+        "p4": "The trial period lasts 30 days, is free of charge and includes the full range of features of the chosen subscription. It ends without notice and without costs if no subscription is taken out; the data is then kept for 30 days and deleted afterwards.",
+        "p5": "We announce price changes to the club by email at least 30 days in advance; they apply from the next billing period. The club may terminate the contract with effect from that date.",
+        "p6": "If an invoice is not paid within the payment period of 30 days, we send a reminder. 30 days after the reminder we may restrict access to read-only, and after a further 30 days we may terminate the contract. The data remains exportable until it is deleted after the contract ends."
       },
       "termination": {
         "title": "Term, termination and data after the contract ends",
-        "p1": "The subscription runs for the chosen billing period. [[BITTE ERGÄNZEN: Verlängerung, Kündigungsfrist, Form der Kündigung und Rückerstattung bei Kündigung während der Laufzeit]]",
+        "p1": "The subscription runs for the chosen billing period (month or year) and renews automatically for the same duration. It can be terminated with 30 days' notice to the end of the current period, in text form; an email to the contact address is sufficient. If the contract is terminated during the term, we do not refund amounts already paid on a pro rata basis, unless the club terminates because of a price change or a material change to the contract made by us.",
         "p2": "In the event of serious breaches of these terms, we may terminate the contract early for good cause.",
         "p3": "Before the contract ends, the club can export all of its data. After that, we delete the club's data. On request we delete immediately, otherwise no later than 30 days after the contract ends. It remains in backups until they expire (at most around 12 months)."
       },
@@ -254,7 +255,7 @@
       "law": {
         "title": "Governing law and place of jurisdiction",
         "p1": "These terms are governed exclusively by Swiss law, excluding the United Nations Convention on Contracts for the International Sale of Goods (CISG).",
-        "p2": "The place of jurisdiction is [[BITTE ERGÄNZEN: Gerichtsstand (Ort)]], unless mandatory provisions provide otherwise.",
+        "p2": "The place of jurisdiction is the operator's registered office in Switzerland, unless mandatory provisions provide otherwise.",
         "p3": "Should any provision be invalid, the remaining provisions remain valid."
       }
     }

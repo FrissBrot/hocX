@@ -24,8 +24,7 @@
       "controller": {
         "title": "Titolare del trattamento e contatto",
         "p1": "Il gestore del sito web e della piattaforma hocX è hocX project.",
-        "p2": "Per qualsiasi domanda sulla protezione dei dati e per l’esercizio dei Suoi diritti può contattarci all’indirizzo info@hocx.ch.",
-        "p3": "[[BITTE ERGÄNZEN: Vertreter in der EU nach Art. 27 DSGVO, falls erforderlich – sonst diesen Absatz streichen]]"
+        "p2": "Per qualsiasi domanda sulla protezione dei dati e per l’esercizio dei Suoi diritti può contattarci all’indirizzo info@hocx.ch."
       },
       "roles": {
         "title": "Chi è responsabile di cosa?",
@@ -71,7 +70,7 @@
         "title": "E-mail",
         "p1": "hocX invia e-mail relative all’account e alla sicurezza (invito, reimpostazione della password, avvisi su accessi e modifiche all’account) nonché notifiche dall’associazione (ad esempio attività nuove o in scadenza, consegne ricevute, esportazioni pronte, importazione dal cloud). Le notifiche possono essere disattivate per categoria nel profilo alla voce «Notifiche»; le comunicazioni relative all’account e alla sicurezza no.",
         "p2": "Le comunicazioni inviate e i link monouso vengono cancellati dopo 90 giorni, quelle non recapitabili vengono scartate dopo 7 giorni. Un link per reimpostare la password è valido 60 minuti, un invito 7 giorni.",
-        "p3": "Per l’invio utilizziamo un servizio e-mail: SMTP2GO [[BITTE ERGÄNZEN: Sitz von SMTP2GO und Standort der Server]]."
+        "p3": "Per l’invio utilizziamo il servizio e-mail SMTP2GO. Il nostro account è ospitato nell’UE; l’invio e la conservazione dei dati di invio avvengono, secondo l’impostazione dell’account, su server nell’UE."
       },
       "security": {
         "title": "Protezione del Suo account",
@@ -133,7 +132,7 @@
         "p1": "Non comunichiamo dati personali a terzi, eccetto ai seguenti fornitori di servizi, nella misura necessaria per il funzionamento, o se vi siamo obbligati per legge:",
         "list1": {
           "hosting": "Gestione dei server: Hetzner Online GmbH, centro dati di Helsinki (Finlandia)",
-          "storage": "File e foto si trovano in un archivio di oggetti compatibile con S3. [[BITTE ERGÄNZEN: auf dem eigenen Server oder bei welchem Anbieter, mit Standort]]",
+          "storage": "File e foto si trovano in un archivio di oggetti compatibile con S3 sul nostro server presso Hetzner a Helsinki (Finlandia). Un eventuale trasferimento successivo avverrebbe solo in un altro Paese dell’UE.",
           "backup": "Backup cifrati: Hetzner Online GmbH (Storage Box). I backup vengono cifrati sul nostro server prima del trasferimento (BorgBackup, AES-256); Hetzner non ha accesso ai contenuti. La Storage Box si trova a Falkenstein (Germania).",
           "mail": "Invio di e-mail: vedi la sezione «E-mail».",
           "captcha": "Protezione antispam della casella di consegna: Friendly Captcha GmbH, Germania.",
@@ -233,11 +232,13 @@
         "p1": "hocX è offerto in diversi abbonamenti, che si differenziano per funzionalità, numero di utenti e spazio di archiviazione. Si applicano i prezzi concordati alla conclusione del contratto; la panoramica aggiornata è disponibile sul sito web. Tutti i prezzi in CHF, IVA esclusa.",
         "p2": "Un abbonamento può essere fatturato mensilmente o annualmente. Le fatture sono pagabili entro 30 giorni dall’inizio del periodo di fatturazione. Effettuiamo un cambio di abbonamento su richiesta dell’associazione.",
         "p3": "In caso di passaggio a un abbonamento inferiore non viene cancellato alcun dato: le funzioni non più incluse restano leggibili, ma non possono più essere modificate.",
-        "p4": "È possibile un periodo di prova gratuito. Comunichiamo anticipatamente all’associazione le modifiche di prezzo; esse si applicano a partire dal periodo di fatturazione successivo. [[BITTE ERGÄNZEN: Dauer und Bedingungen der Testphase, Ankündigungsfrist für Preisänderungen, Folgen bei Zahlungsverzug]]"
+        "p4": "Il periodo di prova dura 30 giorni, è gratuito e comprende tutte le funzionalità dell’abbonamento scelto. Termina senza disdetta e senza costi se non viene sottoscritto alcun abbonamento; i dati restano poi conservati per 30 giorni e vengono quindi cancellati.",
+        "p5": "Annunciamo le modifiche di prezzo all’associazione per e-mail con almeno 30 giorni di anticipo; esse si applicano a partire dal periodo di fatturazione successivo. L’associazione può disdire il contratto per tale data.",
+        "p6": "Se una fattura non viene pagata entro il termine di pagamento di 30 giorni, inviamo un sollecito. 30 giorni dopo il sollecito possiamo limitare l’accesso alla sola lettura e, dopo altri 30 giorni, disdire il contratto. I dati restano esportabili fino alla cancellazione dopo la fine del contratto."
       },
       "termination": {
         "title": "Durata, disdetta e dati dopo la fine del contratto",
-        "p1": "L’abbonamento ha la durata del periodo di fatturazione scelto. [[BITTE ERGÄNZEN: Verlängerung, Kündigungsfrist, Form der Kündigung und Rückerstattung bei Kündigung während der Laufzeit]]",
+        "p1": "L’abbonamento ha la durata del periodo di fatturazione scelto (mese o anno) e si rinnova automaticamente per la stessa durata. Può essere disdetto con un preavviso di 30 giorni per la fine del periodo in corso, in forma testuale; è sufficiente un’e-mail all’indirizzo di contatto. In caso di disdetta durante il periodo non rimborsiamo pro rata gli importi già pagati, salvo che l’associazione disdica a causa di una modifica di prezzo o di una modifica sostanziale del contratto da parte nostra.",
         "p2": "In caso di gravi violazioni delle presenti condizioni possiamo porre fine anticipatamente al contratto per motivi gravi.",
         "p3": "Prima della fine del contratto, l’associazione può esportare tutti i propri dati. Successivamente cancelliamo i dati dell’associazione. Su richiesta cancelliamo subito, altrimenti al più tardi 30 giorni dopo la fine del contratto. Nei backup restano contenuti fino alla loro scadenza (al massimo circa 12 mesi)."
       },
@@ -254,7 +255,7 @@
       "law": {
         "title": "Diritto applicabile e foro",
         "p1": "Si applica esclusivamente il diritto svizzero, con esclusione della Convenzione di Vienna (CVIM).",
-        "p2": "Il foro è [[BITTE ERGÄNZEN: Gerichtsstand (Ort)]], salvo che disposizioni imperative prevedano diversamente.",
+        "p2": "Il foro è la sede del gestore in Svizzera, salvo che disposizioni imperative prevedano diversamente.",
         "p3": "Qualora una disposizione fosse inefficace, le restanti rimangono valide."
       }
     }

@@ -92,10 +92,13 @@ class LegalPlaceholderTests(unittest.TestCase):
             self.assertEqual(module.main(["--root", str(self.root)]), 0)
             self.assertEqual(module.main(["--root", str(self.root), "--release"]), 1)
 
-    def test_repository_state_matches_the_switch(self):
-        """Im Repo selbst: Platzhalter nur, solange der Schalter existiert (sonst wäre der Release gesperrt)."""
-        if module.find_placeholders(REPO):
-            self.assertTrue(module.allowed(REPO), f"Platzhalter in den Rechtstexten, aber {module.ALLOW_FILE} fehlt")
+    def test_repository_has_no_placeholders_and_the_lock_is_armed(self):
+        """Im Repo selbst (seit 2026-11-28): alle Rechtstexte gefüllt, der Schalter ist entfernt -
+        die Release-Sperre ist scharf, und ein neuer Platzhalter liesse diesen Test scheitern."""
+        self.assertEqual(module.find_placeholders(REPO), [])
+        self.assertFalse(module.allowed(REPO), f"{module.ALLOW_FILE} darf nicht mehr existieren")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(module.run(REPO, release=True, out=io.StringIO()), 0)
 
 
 if __name__ == "__main__":
