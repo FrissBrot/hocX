@@ -206,15 +206,30 @@ def forget_tenant(db: Session, tenant_id: int) -> int:
     ).rowcount or 0
 
 
-def purge(db: Session, *, retention_days: int) -> int:
+# DSV Art. 15 Abs. 4: Verletzungen der Datensicherheit mindestens zwei Jahre ab der Meldung
+# dokumentieren. Kürzer lässt sich die Frist gekennzeichneter Vorfälle nicht konfigurieren.
+PRIVACY_BREACH_MIN_RETENTION_DAYS = 730
+
+
+def privacy_breach_retention_days(configured: int) -> int:
+    return max(PRIVACY_BREACH_MIN_RETENTION_DAYS, int(configured))
+
+
+def purge(db: Session, *, retention_days: int, breach_retention_days: int = PRIVACY_BREACH_MIN_RETENTION_DAYS) -> int:
     """Aufbewahrung (Plan: 365 Tage): Vorfälle samt Zeitleiste und Notizen löschen, deren letzte
-    Aktivität (Änderung oder Auslösung) älter ist - unabhängig vom Status."""
+    Aktivität (Änderung oder Auslösung) älter ist - unabhängig vom Status.
+
+    Als «Datenschutzverletzung» gekennzeichnete Vorfälle (0334) haben eine eigene Frist von
+    mindestens 730 Tagen, gerechnet ab der letzten Aktivität und frühestens ab der Kennzeichnung
+    (jede Änderung am Vorfall, auch das Kennzeichnen, setzt updated_at)."""
     deleted = db.execute(
         text(
-            "DELETE FROM security_incident WHERE updated_at < now() - make_interval(days => :days) "
-            "AND last_triggered_at < now() - make_interval(days => :days)"
+            "DELETE FROM security_incident "
+            "WHERE updated_at < now() - make_interval(days => CASE WHEN privacy_breach THEN :breach_days ELSE :days END) "
+            "AND last_triggered_at < now() - make_interval(days => CASE WHEN privacy_breach THEN :breach_days ELSE :days END) "
+            "AND (NOT privacy_breach OR privacy_breach_marked_at < now() - make_interval(days => :breach_days))"
         ),
-        {"days": max(1, int(retention_days))},
+        {"days": max(1, int(retention_days)), "breach_days": privacy_breach_retention_days(breach_retention_days)},
     ).rowcount or 0
     db.commit()
     return deleted
@@ -282,7 +297,8 @@ def _short(value: str | None) -> str | None:
 
 _INCIDENT_COLUMNS = (
     "i.id, i.rule_key, i.rule, i.subject, i.severity, i.status, i.tenant_id, i.first_seen_at, i.last_triggered_at, i.active, "
-    "i.cleared_at, i.trigger_count, i.acknowledged_at, i.closed_at, i.updated_at, a.public_id AS assignee_id, "
+    "i.cleared_at, i.trigger_count, i.acknowledged_at, i.closed_at, i.updated_at, i.privacy_breach, "
+    "i.privacy_breach_marked_at, a.public_id AS assignee_id, "
     "a.display_name AS assignee_name, t.public_id AS tenant_public_id, t.name AS tenant_name"
 )
 _INCIDENT_FROM = (
@@ -344,6 +360,8 @@ def _item(db: Session, row, *, with_spark: bool) -> dict:
         "assignee": {"id": row.assignee_id, "name": row.assignee_name} if row.assignee_id else None,
         "tenant": {"id": row.tenant_public_id, "name": row.tenant_name} if row.tenant_public_id else None,
         "window_minutes": threats.RULE_WINDOW_MINUTES.get(row.rule),
+        # Kennzeichen «Datenschutzverletzung» (0334): eigene, längere Aufbewahrung (purge)
+        "privacy_breach": bool(row.privacy_breach), "privacy_breach_marked_at": row.privacy_breach_marked_at,
         "spark": _spark(db, row) if with_spark else None,
     }
 
@@ -704,6 +722,24 @@ def add_note(db: Session, incident_id: int, note: str, *, admin_id: int) -> dict
     _touch(db, row.id)
     db.commit()
     return {"id": row.id}
+
+
+def set_privacy_breach(db: Session, incident_id: int, flagged: bool) -> dict:
+    """Kennzeichen «Datenschutzverletzung» setzen oder entfernen (owner mit Passkey, Audit in der
+    Route). Gekennzeichnete Vorfälle behält purge mindestens 730 Tage. Das Kennzeichen ersetzt nicht
+    das Verzeichnis der Verletzungen (RUNBOOK): es sichert nur die Belege im Sicherheitsbereich."""
+    row = _row(db, incident_id, lock=True)
+    if bool(row.privacy_breach) == bool(flagged):
+        raise IncidentConflict("privacy_breach_unchanged", "Der Vorfall hat dieses Kennzeichen bereits.")
+    db.execute(
+        text(
+            "UPDATE security_incident SET privacy_breach = :flagged, "
+            "privacy_breach_marked_at = CASE WHEN :flagged THEN now() ELSE NULL END, updated_at = now() WHERE id = :id"
+        ),
+        {"id": row.id, "flagged": bool(flagged)},
+    )
+    db.commit()
+    return {"id": row.id, "privacy_breach": bool(flagged)}
 
 
 def block_target(db: Session, incident_id: int) -> tuple[str, str]:

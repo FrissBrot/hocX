@@ -556,7 +556,14 @@
       "cancel": "Abbrechen",
       "closeSave": "Mit Passkey bestätigen",
       "blockTitle": "Netz {net} sperren",
-      "blockDescription": "Manuelle Sperre (Stufe 5) des Netzes dieses Vorfalls, IPv4 /24 bzw. IPv6 /48. Plattform-Admins werden nie gesperrt. Geteilte Netze (Firma, Schule, Mobilfunk) treffen alle ohne bekanntes Gerät."
+      "blockDescription": "Manuelle Sperre (Stufe 5) des Netzes dieses Vorfalls, IPv4 /24 bzw. IPv6 /48. Plattform-Admins werden nie gesperrt. Geteilte Netze (Firma, Schule, Mobilfunk) treffen alle ohne bekanntes Gerät.",
+      "privacyBreachTitle": "Datenschutz",
+      "privacyBreachBadge": "Datenschutzverletzung",
+      "privacyBreachLabel": "Als Datenschutzverletzung kennzeichnen",
+      "privacyBreachHelp": "Der Vorfall bleibt dann mindestens 2 Jahre erhalten statt 365 Tage. Das Verzeichnis der Verletzungen wird separat geführt (Betriebshandbuch).",
+      "privacyBreachSince": "Gekennzeichnet am {date}. Aufbewahrung mindestens 2 Jahre ab diesem Zeitpunkt.",
+      "privacyBreachMarked": "Als Datenschutzverletzung gekennzeichnet, im Audit-Log vermerkt.",
+      "privacyBreachUnmarked": "Kennzeichen entfernt, im Audit-Log vermerkt."
     },
     "timeline": {
       "title": "Zeitleiste",

@@ -255,6 +255,9 @@ export type SecurityIncident = {
   tenant: { id: string; name: string } | null;
   window_minutes: number | null;
   spark: number[] | null;
+  /** Kennzeichen «Datenschutzverletzung»: Aufbewahrung mind. 730 Tage statt 365 (Migration 0334) */
+  privacy_breach: boolean;
+  privacy_breach_marked_at: string | null;
 };
 
 export type SecurityIncidentList = {

@@ -556,7 +556,14 @@
       "cancel": "Annulla",
       "closeSave": "Conferma con passkey",
       "blockTitle": "Blocca la rete {net}",
-      "blockDescription": "Blocco manuale (livello 5) della rete di questo incidente, IPv4 /24 o IPv6 /48. Gli admin della piattaforma non vengono mai bloccati. Le reti condivise (azienda, scuola, rete mobile) colpiscono tutti i dispositivi sconosciuti."
+      "blockDescription": "Blocco manuale (livello 5) della rete di questo incidente, IPv4 /24 o IPv6 /48. Gli admin della piattaforma non vengono mai bloccati. Le reti condivise (azienda, scuola, rete mobile) colpiscono tutti i dispositivi sconosciuti.",
+      "privacyBreachTitle": "Protezione dei dati",
+      "privacyBreachBadge": "Violazione dei dati",
+      "privacyBreachLabel": "Contrassegna come violazione della protezione dei dati",
+      "privacyBreachHelp": "L'incidente viene allora conservato per almeno 2 anni anziché 365 giorni. Il registro delle violazioni è tenuto separatamente (manuale operativo).",
+      "privacyBreachSince": "Contrassegnato il {date}. Conservazione per almeno 2 anni da quel momento.",
+      "privacyBreachMarked": "Contrassegnato come violazione della protezione dei dati, annotato nel registro di audit.",
+      "privacyBreachUnmarked": "Contrassegno rimosso, annotato nel registro di audit."
     },
     "timeline": {
       "title": "Cronologia",

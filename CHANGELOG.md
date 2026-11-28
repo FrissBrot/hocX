@@ -17,6 +17,15 @@ Installationen aktualisieren können.
   Sperre, sobald die Datei `i18n/legal-placeholders-allowed` entfernt ist; solange sie existiert,
   warnt auch der Release nur (die Texte füllt der Betreiber noch).
 
+- **Ablauf «Datenschutzverletzung» im RUNBOOK und längere Aufbewahrung der Belege (Datenschutz-Audit
+  LEG-005, LOG-001).** Neuer RUNBOOK-Abschnitt 28: Erkennen und Einstufen, Sofortmassnahmen,
+  Beweissicherung, Rollen (Betreiber meldet als Auftragsbearbeiter dem Verein, der Verein der
+  Behörde), Fristen getrennt nach DSG Art. 24 / DSV Art. 15 und DSGVO Art. 33/34, Entscheidbaum,
+  Vorlage für das Verzeichnis der Verletzungen und Mustertexte für die Meldung an Vereine und an
+  Betroffene. Vorfälle im Sicherheitsbereich lassen sich als «Datenschutzverletzung» kennzeichnen
+  (owner mit Passkey, Audit) und bleiben dann mindestens 730 statt 365 Tage erhalten (Migration
+  `0334_security_incident_privacy_breach`, `SECURITY_INCIDENT_PRIVACY_BREACH_RETENTION_DAYS`).
+
 ### Geändert
 
 - **Neue öffentliche Links laufen standardmässig ab (Datenschutz-Audit PBD-003, ABG-002).**

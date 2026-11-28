@@ -184,6 +184,12 @@
       "admin_level": "O",
       "step_up": "security-incident"
     },
+    "POST /api/admin/auth-security/incidents/{incident_id}/privacy-breach": {
+      "handler": "admin_auth_security.mark_incident_privacy_breach",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "security-incident"
+    },
     "POST /api/admin/auth-security/incidents/{incident_id}/status": {
       "handler": "admin_auth_security.change_incident_status",
       "platform": true,
