@@ -1,6 +1,10 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useSyncExternalStore } from "react";
+import { useLocale, useTranslations } from "next-intl";
+
+import type { BlockChangesStore } from "@/lib/collab/block-changes-store";
+import { appCalendarDate, formatDateTime, formatTime } from "@/lib/utils/format";
 
 import type { CollabConnectionStatus, CollaboratorInfo } from "@/lib/hooks/use-protocol-collaboration";
 
@@ -81,5 +85,24 @@ export function LockBadge({ holder, onTakeover }: { holder: CollaboratorInfo; on
     <span className="collab-lock-badge" style={{ borderColor: colorForUser(holder.user_id) }}>
       🔒 {t("editingLockedBy", { name: holder.display_name })}
     </span>
+  );
+}
+
+/**
+ * «Zuletzt geändert von X, 14:32» unter dem Blocktitel (Collaboration 1.7, Änderungsverlauf). Heute
+ * nur die Uhrzeit, sonst Datum und Zeit. Abonniert nur den eigenen Block.
+ */
+export function BlockLastChanged({ store, blockId }: { store: BlockChangesStore; blockId: string }) {
+  const t = useTranslations("protocols.collaboration");
+  const locale = useLocale();
+  const change = useSyncExternalStore(store.subscribe, () => store.get(blockId), () => undefined);
+  if (!change) return null;
+  const today = appCalendarDate(new Date()) === appCalendarDate(change.changedAt);
+  const when = today ? formatTime(change.changedAt, locale) : formatDateTime(change.changedAt, locale);
+  if (!when) return null;
+  return (
+    <p className="collab-last-changed">
+      <time dateTime={change.changedAt}>{change.changedBy ? t("lastChangedBy", { name: change.changedBy, when }) : t("lastChanged", { when })}</time>
+    </p>
   );
 }

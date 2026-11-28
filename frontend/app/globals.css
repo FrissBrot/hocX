@@ -5353,6 +5353,13 @@ button.table-row-link.table-row-toggle {
   color: var(--muted);
 }
 
+/* «Zuletzt geändert von X, 14:32» unter dem Blocktitel (Collaboration 1.7) */
+.collab-last-changed {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
 /* «Hier übernehmen»: eigene Sperre aus einem anderen Tab/Gerät (Collaboration 1.7) */
 .collab-lock-takeover {
   border: 0;

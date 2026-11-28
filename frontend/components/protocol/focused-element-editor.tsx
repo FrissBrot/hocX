@@ -46,7 +46,8 @@ import { fetchCycleEvents } from "@/lib/api/cycle-events";
 import { TagInput } from "@/components/ui/tag-input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { bumpStatsCharts } from "@/components/protocol/chart-block";
-import { LockBadge } from "@/components/protocol/collaboration-presence";
+import { BlockLastChanged, LockBadge } from "@/components/protocol/collaboration-presence";
+import type { BlockChangesStore } from "@/lib/collab/block-changes-store";
 import { storedMatrixCell, withMatrixCell } from "@/lib/collab/matrix-cells";
 import { type CollabFieldLocks, useFieldLocksSignature } from "@/lib/hooks/use-protocol-collaboration";
 import { TagConfig } from "@/lib/hooks/use-tag-config";
@@ -134,6 +135,7 @@ const EVENT_MARKDOWN_FIELDS = new Set(["description", "program", "spezial_text1"
 
 function FocusedElementEditorImpl({
   collab,
+  blockChanges,
   trackChangesActive,
   element,
   elementIndex,
@@ -231,6 +233,8 @@ function FocusedElementEditorImpl({
   /** Stabile Sperr-Schnittstelle (useProtocolCollaboration().fieldLocks): ändert ihre Identität
    * nie, Sperren dieses Punkts kommen über das Abonnement unten. */
   collab: CollabFieldLocks;
+  /** «Zuletzt geändert von X» je Block (Collaboration 1.7); ohne Angabe keine Zeile */
+  blockChanges?: BlockChangesStore;
   trackChangesActive: boolean;
   element: ProtocolElement;
   elementIndex: number;
@@ -1952,6 +1956,7 @@ function FocusedElementEditorImpl({
                   )}
                   {blockTitle && !isAutoEventBlock ? <h3>{blockTitle}</h3> : null}
                   {block.description_snapshot ? <p className="muted">{block.description_snapshot}</p> : null}
+                  {blockChanges ? <BlockLastChanged store={blockChanges} blockId={block.id} /> : null}
                   {blockLockHolder ? (
                     <LockBadge
                       holder={blockLockHolder}

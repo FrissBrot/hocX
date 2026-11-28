@@ -79,6 +79,7 @@ import { ProtocolSearchModal } from "@/components/protocol/protocol-search";
 import { useDebouncedSaveQueue } from "@/components/protocol/debounced-save-queue";
 import { blockIdOfLockKey, createDeferredUnlock, createSerialQueue } from "@/components/protocol/block-save-queue";
 import { mergeServerElements } from "@/lib/collab/merge-elements";
+import { createBlockChangesStore } from "@/lib/collab/block-changes-store";
 import { expectedFor, saveWithConflictChoice } from "@/lib/collab/field-conflict";
 import { keepDirtyMatrixCells, matrixCellKey, matrixCellText, sameMatrixCell, withMatrixCell } from "@/lib/collab/matrix-cells";
 import { useConflictChoice } from "@/lib/hooks/use-conflict-choice";
@@ -371,6 +372,7 @@ export function ProtocolEditor({
         if (field_key.endsWith("-todos") && field_key.startsWith("block-")) {
           const blockId = field_key.slice("block-".length, -"-todos".length);
           if (blockId && Array.isArray(patch)) {
+            blockChanges.note(blockId, display_name || null, new Date().toISOString());
             setTodosByBlock((current) => ({ ...current, [blockId]: patch as ProtocolTodo[] }));
           }
           return;
@@ -378,6 +380,7 @@ export function ProtocolEditor({
         if (field_key.endsWith("-images") && field_key.startsWith("block-")) {
           const blockId = field_key.slice("block-".length, -"-images".length);
           if (blockId && Array.isArray(patch)) {
+            blockChanges.note(blockId, display_name || null, new Date().toISOString());
             setImagesByBlock((current) => ({ ...current, [blockId]: patch as ProtocolImage[] }));
           }
           return;
@@ -395,6 +398,7 @@ export function ProtocolEditor({
         }
         if (!field_key.startsWith("block-")) return;
         const blockId = field_key.slice("block-".length).split("-cell-")[0];
+        if (blockId) blockChanges.note(blockId, display_name || null, new Date().toISOString());
         if (!blockId || !patch || typeof patch !== "object") return;
         // Die Verantwortlichen in den Titeln stammen aus der Momentaufnahme der Liste: ändert sie
         // sich (Daten aktualisieren/rückgängig bei jemand anderem), die Titel neu laden. Vorher
@@ -983,7 +987,31 @@ export function ProtocolEditor({
   }, [availableTemplates, protocol.template_id, events]);
 
 
+  // «Zuletzt geändert von X» je Block (Collaboration 1.7, GET …/block-changes): beim Öffnen laden,
+  // nach eigenen Speicherungen und nach dem Nachladen gebündelt auffrischen; Live-Ereignisse anderer
+  // tragen Name und Zeit gleich selbst ein.
+  const [blockChanges] = useState(createBlockChangesStore);
+  const blockChangesTimerRef = useRef<number | undefined>(undefined);
+  const loadBlockChanges = useCallback(async () => {
+    try {
+      blockChanges.replace(await browserApiFetch<Array<{ block_id: string; changed_by?: string | null; changed_at: string }>>(`/api/protocols/${protocol.id}/block-changes`));
+    } catch {
+      // Nur eine Anzeige: ohne sie bleibt der Editor voll nutzbar
+    }
+  }, [blockChanges, protocol.id]);
+  const scheduleBlockChangesReload = useCallback(() => {
+    if (blockChangesTimerRef.current) window.clearTimeout(blockChangesTimerRef.current);
+    blockChangesTimerRef.current = window.setTimeout(() => void loadBlockChanges(), 2000);
+  }, [loadBlockChanges]);
+  useEffect(() => {
+    void loadBlockChanges();
+    return () => {
+      if (blockChangesTimerRef.current) window.clearTimeout(blockChangesTimerRef.current);
+    };
+  }, [loadBlockChanges]);
+
   function setStatus(protocolElementBlockId: string, status: SaveState) {
+    if (status === "saved") scheduleBlockChangesReload();
     // Unveränderten Status nicht neu setzen: beim Tippen kam sonst pro Taste ein zusätzlicher Render
     setBlockStatus((current) => (current[protocolElementBlockId] === status ? current : { ...current, [protocolElementBlockId]: status }));
   }
@@ -1440,6 +1468,7 @@ export function ProtocolEditor({
       if (typeof head.track_changes_enabled === "boolean") setTrackChangesEnabledState(head.track_changes_enabled);
       applyRemoteSessionNotes(head.session_notes ?? "");
       if (typeof head.revision === "number") collab.markSynced(head.revision);
+      void loadBlockChanges();
     } catch {
       // best effort - die nächste Revisionsmeldung des Servers (alle 30 s) stösst es erneut an
     } finally {
@@ -2855,6 +2884,7 @@ export function ProtocolEditor({
                   updateTagColor={updateTagColor}
                   renameTag={renameTag}
                   collab={editorFieldLocks}
+                  blockChanges={blockChanges}
                   trackChangesActive={trackChangesActive}
                   element={element}
                   elementIndex={index}
