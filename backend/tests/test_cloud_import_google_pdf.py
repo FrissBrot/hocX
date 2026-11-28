@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.api.routes import cloud_import as routes
 from app.models.entities import StoredFile
@@ -77,6 +77,58 @@ def test_switched_export_path_swaps_the_suffix_once():
     assert remote.switched_export_path("Ohne Endung", ".docx", ".pdf") == "Ohne Endung.pdf"
     assert remote._free_path("a/Statuten.pdf", ".pdf", {"a/statuten.pdf"}) == "a/Statuten (2).pdf"
     assert remote._free_path("a/Neu.pdf", ".pdf", {"a/statuten.pdf"}) == "a/Neu.pdf"
+    assert remote._free_path("a/Statuten (2).pdf", ".pdf", {"a/statuten (2).pdf"}) == "a/Statuten (3).pdf"
+    # Zähler gleichnamiger Einträge: immer vor der Endung, nie «X.docx (2).pdf»
+    assert remote.switched_export_path("Protokoll.docx (2)", ".docx", ".pdf") == "Protokoll (2).pdf"
+    assert remote.switched_export_path("Protokoll (2).docx", ".docx", ".pdf") == "Protokoll (2).pdf"
+    assert remote.switched_export_path("Protokoll (2).pdf", ".pdf", ".docx") == "Protokoll (2).docx"
+    assert remote.switched_export_path("a/Bericht.pdf.docx (3)", ".docx", ".pdf") == "a/Bericht.pdf (3).pdf"
+    # ein Titel, der selbst auf «(2)» endet, ist kein Zähler hinter der Endung
+    assert remote.switched_export_path("Plan (2)", ".docx", ".pdf") == "Plan (2).pdf"
+
+
+def test_unique_puts_the_counter_before_the_extension():
+    from app.services.cloud_import import remote
+
+    used: list[str] = []
+    assert remote._unique("Protokoll.docx", used, file=True) == "Protokoll.docx"
+    assert remote._unique("protokoll.DOCX", used, file=True) == "protokoll (2).DOCX"
+    assert remote._unique("Protokoll.docx", used, file=True) == "Protokoll (3).docx"
+    assert remote._unique("Ohne Endung", used, file=True) == "Ohne Endung"
+    assert remote._unique("Ohne Endung", used, file=True) == "Ohne Endung (2)"
+    assert remote._unique(".versteckt", used, file=True) == ".versteckt"
+    assert remote._unique(".versteckt", used, file=True) == ".versteckt (2)"
+    # Ordner: Zähler am Ende, auch wenn der Name einen Punkt hat
+    assert remote._unique("Lager v1.2", used) == "Lager v1.2"
+    assert remote._unique("Lager v1.2", used) == "Lager v1.2 (2)"
+
+
+def test_switching_keeps_the_counter_before_the_extension_and_swaps_freed_names(db, fake):
+    """Zwei gleichnamige Google-Docs und eine echte PDF gleichen Namens: nach dem Wechsel auf PDF steht
+    der Zähler vor der Endung, zurück auf Office gibt es wieder die Office-Endungen."""
+    from app.models import ImportItem
+    from app.services.cloud_import import remote
+
+    tenant = make_tenant(db)
+    user = _admin(db, tenant)
+    job_read = routes.create_import_job(routes.ImportJobCreate(source=DRIVE), db=db, user=user)
+    _connect(db, user, job_read.id)
+    fake.pick("anna", "docProtokoll")
+    routes.set_cloud_selection(job_read.id, routes.SelectionIn(refs=["docProtokoll"]), db=db, user=user)
+    _run(db)
+    job = db.get(ImportJob, job_read.id)
+    doc = "application/vnd.google-apps.document"
+    for path, mime, kind in (("Protokoll GV.docx (2)", doc, "other"), ("Protokoll GV.pdf", "application/pdf", "document")):
+        db.add(ImportItem(tenant_id=job.tenant_id, job_id=job.id, path=path, kind=kind, provider_mime=mime, size_bytes=1))
+    db.flush()
+    assert remote.apply_export_format(db, job, "pdf") == 2
+    db.flush()
+    assert set(_items(db, job.id)) == {"Protokoll GV.pdf", "Protokoll GV (2).pdf", "Protokoll GV (3).pdf"}
+    kinds = set(db.scalars(text("SELECT kind FROM import_item WHERE job_id = :id"), {"id": job.id}))
+    assert kinds == {"document"}
+    assert remote.apply_export_format(db, job, "office") == 2
+    db.flush()
+    assert set(_items(db, job.id)) == {"Protokoll GV.pdf", "Protokoll GV (2).docx", "Protokoll GV (3).docx"}
 
 
 def test_preview_switches_export_format_after_listing(db, fake):
