@@ -458,7 +458,6 @@
     "playLivePhoto": "Lire le Live Photo",
     "prevPhoto": "Photo précédente",
     "refLabel": "Référence",
-    "savingSuffix": "(enregistrement…)",
     "sharpnessFormat": "{label} · {percent}/100",
     "sharpnessFullLabel": "Netteté (image entière)",
     "sharpnessLabel": "Netteté",
@@ -576,7 +575,6 @@
       "error": "L’album n’a pas pu être modifié."
     },
     "dateBox": {
-      "title": "Date de prise de vue",
       "correctedKicker": "Corrigée",
       "exifKicker": "De l’appareil (EXIF)",
       "estimatedKicker": "Estimée",
@@ -603,10 +601,18 @@
       "confirmReset": "Supprimer la correction ?",
       "confirmHint": "La photo est reclassée dans la chronologie et peut être associée à un autre rendez-vous. La nouvelle date est aussi écrite dans le fichier image ; la date de prise de vue d’origine reste enregistrée dans hocX et peut être restaurée.",
       "confirmAction": "Confirmer",
-      "saved": "Date de prise de vue enregistrée"
+      "saved": "Date de prise de vue enregistrée",
+      "kicker": "Date de prise de vue · {source}"
     },
     "uploadJobLink": "via téléversement de {count, plural, one {1 fichier} other {# fichiers}} ›",
-    "uploadJobLinkReconstructed": "via téléversement de {count, plural, one {1 fichier} other {# fichiers}} (reconstitué) ›"
+    "uploadJobLinkReconstructed": "via téléversement de {count, plural, one {1 fichier} other {# fichiers}} (reconstitué) ›",
+    "whenWhereSection": "Quand et où",
+    "savingStatus": "enregistrement …",
+    "tagsCount": "{count, plural, one {1 tag} other {# tags}}",
+    "tagsHint": "Visibles et utilisables comme filtre.",
+    "keywordsStatus": "recherche uniquement",
+    "faceDetectedHint": "Visage détecté",
+    "noFaceHint": "Aucun visage"
   },
   "dateMarker": {
     "estimated": "Date de prise de vue estimée",
@@ -759,18 +765,24 @@
     "partialError": "{count, plural, one {# partie n’a pas pu être enregistrée} other {# parties n’ont pas pu être enregistrées}}",
     "saveError": "Le lieu n’a pas pu être enregistré.",
     "searchAroundTitle": "Rechercher des photos autour de {place}",
-    "sectionTitle": "Lieu",
     "sourceManual": "défini à la main",
     "sourceGps": "du GPS",
     "none": "Aucun lieu",
-    "searchAround": "Afficher les environs",
+    "searchAround": "Photos à proximité",
     "change": "Modifier le lieu",
     "set": "Définir le lieu",
     "bulkAction": "Lieu",
     "jobAction": "Définir le lieu de toutes les photos",
     "changesTitle": "Modifications de lieu",
     "changeSet": "Lieu défini : {place}",
-    "changeClear": "Lieu retiré"
+    "changeClear": "Lieu retiré",
+    "kicker": "Lieu · {source}",
+    "sourceNone": "inconnu",
+    "edit": "Modifier",
+    "gpsNote": "Issu des données de l’appareil. Les photos avec GPS gardent leur lieu.",
+    "manualNote": "Pas de GPS dans le fichier – attribué à la main.",
+    "noneNote": "Pas de GPS dans le fichier. Avec un lieu, la photo apparaît dans la recherche à proximité.",
+    "noneGpsNote": "Aucun lieu connu ne correspond aux données GPS du fichier."
   },
   "activities": {
     "title": "Activités",

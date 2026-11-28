@@ -44,17 +44,21 @@ export function PhotoViewerPlaceLink({ place, onSearchPlace }: { place: PhotoPla
   );
 }
 
-/** Abschnitt «Ort» der Seitenleiste: Ortsname mit Herkunft, Umgebung zeigen, Ort von Hand setzen
- * (nur ohne GPS, photos.manage). Koordinaten stehen weiter nur unter «Details» (mit Recht). */
-export function PhotoViewerPlaceSection({
+/** Karte «Ort» unter «Wann & wo» der Seitenleiste, gleich aufgebaut wie das Aufnahmedatum
+ * (Herkunft · Wert · Aktion · Notiz): Fotos in der Umgebung zeigen, Ort von Hand setzen (nur ohne
+ * GPS, photos.manage). Koordinaten und Quellenangabe der Ortsdaten stehen unter «Details». */
+export function PhotoViewerPlaceBox({
   fileId,
   place,
+  hasGps,
   canManage,
   onSearchPlace,
   onChanged,
 }: {
   fileId: string;
   place: PhotoPlace | null | undefined;
+  /** Die Datei hat GPS-Koordinaten (für die Notiz, wenn dazu kein Ort bekannt ist). */
+  hasGps: boolean;
   canManage: boolean;
   onSearchPlace?: SearchPlaceHandler;
   onChanged: () => void;
@@ -65,30 +69,34 @@ export function PhotoViewerPlaceSection({
   const label = formatPlaceLabel(place, t, locale);
   const target = place ? searchTarget(place, locale) : null;
   const canSet = canManage && place?.source !== "gps";
-  if (!label && !canSet) return null;
+  const source = place && label ? place.source : "none";
+  const note = source === "gps" ? t("gpsNote") : source === "manual" ? t("manualNote") : hasGps ? t("noneGpsNote") : t("noneNote");
   return (
-    <section className="photo-viewer-section" aria-labelledby="pv-place-title">
-      <h2 className="photo-viewer-section-title" id="pv-place-title">{t("sectionTitle")}</h2>
-      {label ? (
-        <p className="photo-viewer-empty">
-          <strong>{label}</strong> · {place?.source === "manual" ? t("sourceManual") : t("sourceGps")}
-        </p>
-      ) : (
-        <p className="photo-viewer-empty">{t("none")}</p>
-      )}
-      <div className="photo-viewer-chips">
-        {label && target && onSearchPlace ? (
-          <button type="button" className="button-secondary" onClick={() => onSearchPlace(target.key, target.label, target.kind)}>
-            {t("searchAround")}
-          </button>
-        ) : null}
+    <div className={`photo-date-box photo-place-box photo-place-box-${source}`}>
+      <div className="photo-date-box-head">
+        <span className="photo-date-box-kicker">
+          <PhotoActionIcon name="place" />
+          {t("kicker", { source: source === "gps" ? t("sourceGps") : source === "manual" ? t("sourceManual") : t("sourceNone") })}
+        </span>
         {canSet ? (
-          <button type="button" className="button-secondary" onClick={() => setDialogOpen(true)}>
-            {place ? t("change") : t("set")}
+          <button
+            type="button"
+            className="photo-date-box-action"
+            aria-label={place ? t("change") : undefined}
+            onClick={() => setDialogOpen(true)}
+          >
+            {place ? t("edit") : t("set")}
           </button>
         ) : null}
       </div>
-      {label ? <p className="field-help">{t("attribution")}</p> : null}
+      <strong className="photo-date-box-value photo-place-box-value">{label ?? t("none")}</strong>
+      {label && target && onSearchPlace ? (
+        <button type="button" className="button-secondary photo-place-box-search" onClick={() => onSearchPlace(target.key, target.label, target.kind)}>
+          <PhotoActionIcon name="search" />
+          {t("searchAround")}
+        </button>
+      ) : null}
+      <span className="photo-date-box-note">{note}</span>
       {dialogOpen ? (
         <PhotoPlaceDialog
           open
@@ -98,6 +106,6 @@ export function PhotoViewerPlaceSection({
           onDone={onChanged}
         />
       ) : null}
-    </section>
+    </div>
   );
 }

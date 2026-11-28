@@ -458,7 +458,6 @@
     "playLivePhoto": "Live Photo abspielen",
     "prevPhoto": "Vorheriges Foto",
     "refLabel": "Bezug",
-    "savingSuffix": "(speichert…)",
     "sharpnessFormat": "{label} · {percent}/100",
     "sharpnessFullLabel": "Schärfe (gesamtes Bild)",
     "sharpnessLabel": "Schärfe",
@@ -576,7 +575,6 @@
       "error": "Das Album konnte nicht geändert werden."
     },
     "dateBox": {
-      "title": "Aufnahmedatum",
       "correctedKicker": "Korrigiert",
       "exifKicker": "Aus der Kamera (EXIF)",
       "estimatedKicker": "Geschätzt",
@@ -603,10 +601,18 @@
       "confirmReset": "Korrektur entfernen?",
       "confirmHint": "Das Foto wird im Zeitstrahl neu einsortiert und eventuell einem anderen Termin zugeordnet. Das neue Datum wird auch in die Bilddatei geschrieben; das ursprüngliche Aufnahmedatum bleibt in hocX gespeichert und lässt sich wiederherstellen.",
       "confirmAction": "Bestätigen",
-      "saved": "Aufnahmedatum gespeichert"
+      "saved": "Aufnahmedatum gespeichert",
+      "kicker": "Aufnahmedatum · {source}"
     },
     "uploadJobLink": "über Upload mit {count, plural, one {1 Datei} other {# Dateien}} ›",
-    "uploadJobLinkReconstructed": "über Upload mit {count, plural, one {1 Datei} other {# Dateien}} (rekonstruiert) ›"
+    "uploadJobLinkReconstructed": "über Upload mit {count, plural, one {1 Datei} other {# Dateien}} (rekonstruiert) ›",
+    "whenWhereSection": "Wann & wo",
+    "savingStatus": "speichert …",
+    "tagsCount": "{count, plural, one {1 Tag} other {# Tags}}",
+    "tagsHint": "Sichtbar und als Filter nutzbar.",
+    "keywordsStatus": "nur Suche",
+    "faceDetectedHint": "Gesicht erkannt",
+    "noFaceHint": "Kein Gesicht"
   },
   "dateMarker": {
     "estimated": "Geschätztes Aufnahmedatum",
@@ -759,18 +765,24 @@
     "partialError": "{count, plural, one {# Teil konnte nicht gespeichert werden} other {# Teile konnten nicht gespeichert werden}}",
     "saveError": "Ort konnte nicht gespeichert werden.",
     "searchAroundTitle": "Fotos in der Umgebung von {place} suchen",
-    "sectionTitle": "Ort",
     "sourceManual": "von Hand gesetzt",
     "sourceGps": "aus GPS",
     "none": "Kein Ort",
-    "searchAround": "Umgebung zeigen",
+    "searchAround": "Fotos in der Umgebung",
     "change": "Ort ändern",
     "set": "Ort setzen",
     "bulkAction": "Ort",
     "jobAction": "Ort für alle Fotos setzen",
     "changesTitle": "Ortsänderungen",
     "changeSet": "Ort gesetzt: {place}",
-    "changeClear": "Ort entfernt"
+    "changeClear": "Ort entfernt",
+    "kicker": "Ort · {source}",
+    "sourceNone": "unbekannt",
+    "edit": "Ändern",
+    "gpsNote": "Aus den Kameradaten. Fotos mit GPS behalten ihren Ort.",
+    "manualNote": "Ohne GPS in der Datei – von Hand zugeordnet.",
+    "noneNote": "Kein GPS in der Datei. Mit einem Ort erscheint das Foto in der Umgebungssuche.",
+    "noneGpsNote": "Zu den GPS-Daten der Datei ist kein Ort bekannt."
   },
   "activities": {
     "title": "Aktivitäten",

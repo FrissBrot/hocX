@@ -458,7 +458,6 @@
     "playLivePhoto": "Riproduci Live Photo",
     "prevPhoto": "Foto precedente",
     "refLabel": "Riferimento",
-    "savingSuffix": "(salvataggio…)",
     "sharpnessFormat": "{label} · {percent}/100",
     "sharpnessFullLabel": "Nitidezza (immagine intera)",
     "sharpnessLabel": "Nitidezza",
@@ -576,7 +575,6 @@
       "error": "Non è stato possibile modificare l’album."
     },
     "dateBox": {
-      "title": "Data dello scatto",
       "correctedKicker": "Corretta",
       "exifKicker": "Dalla fotocamera (EXIF)",
       "estimatedKicker": "Stimata",
@@ -603,10 +601,18 @@
       "confirmReset": "Rimuovere la correzione?",
       "confirmHint": "La foto viene riordinata nella cronologia e può essere associata a un altro appuntamento. La nuova data viene scritta anche nel file immagine; la data originale dello scatto resta salvata in hocX e si può ripristinare.",
       "confirmAction": "Conferma",
-      "saved": "Data dello scatto salvata"
+      "saved": "Data dello scatto salvata",
+      "kicker": "Data dello scatto · {source}"
     },
     "uploadJobLink": "tramite caricamento di {count, plural, one {1 file} other {# file}} ›",
-    "uploadJobLinkReconstructed": "tramite caricamento di {count, plural, one {1 file} other {# file}} (ricostruito) ›"
+    "uploadJobLinkReconstructed": "tramite caricamento di {count, plural, one {1 file} other {# file}} (ricostruito) ›",
+    "whenWhereSection": "Quando e dove",
+    "savingStatus": "salvataggio …",
+    "tagsCount": "{count, plural, one {1 tag} other {# tag}}",
+    "tagsHint": "Visibili e utilizzabili come filtro.",
+    "keywordsStatus": "solo ricerca",
+    "faceDetectedHint": "Volto rilevato",
+    "noFaceHint": "Nessun volto"
   },
   "dateMarker": {
     "estimated": "Data di scatto stimata",
@@ -759,18 +765,24 @@
     "partialError": "{count, plural, one {# parte non è stata salvata} other {# parti non sono state salvate}}",
     "saveError": "Impossibile salvare il luogo.",
     "searchAroundTitle": "Cerca foto nei dintorni di {place}",
-    "sectionTitle": "Luogo",
     "sourceManual": "impostato a mano",
     "sourceGps": "da GPS",
     "none": "Nessun luogo",
-    "searchAround": "Mostra dintorni",
+    "searchAround": "Foto nei dintorni",
     "change": "Cambia luogo",
     "set": "Imposta luogo",
     "bulkAction": "Luogo",
     "jobAction": "Imposta luogo per tutte le foto",
     "changesTitle": "Modifiche del luogo",
     "changeSet": "Luogo impostato: {place}",
-    "changeClear": "Luogo rimosso"
+    "changeClear": "Luogo rimosso",
+    "kicker": "Luogo · {source}",
+    "sourceNone": "sconosciuto",
+    "edit": "Modifica",
+    "gpsNote": "Dai dati della fotocamera. Le foto con GPS mantengono il loro luogo.",
+    "manualNote": "Nessun GPS nel file – assegnato a mano.",
+    "noneNote": "Nessun GPS nel file. Con un luogo, la foto compare nella ricerca nei dintorni.",
+    "noneGpsNote": "Nessun luogo noto corrisponde ai dati GPS del file."
   },
   "activities": {
     "title": "Attività",

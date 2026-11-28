@@ -309,6 +309,21 @@ Installationen aktualisieren können.
 - **Plattform-Admin: Zeichen der Konsole wie im Favicon.** Das Zeichen oben in der Seitenleiste ist jetzt dasselbe Bild wie das Favicon der Konsole (dunkler Grund, helles Zeichen), in Light und Dark gleich. Vorher war es im dunklen Design blau.
 
 
+### Geändert
+
+- **Foto-Ansicht, Seitenleiste nach angepasstem Design:** Aufnahmedatum und Ort stehen gemeinsam
+  unter «Wann & wo» als zwei gleich aufgebaute Karten (Symbol und Herkunft, Wert, Aktion, Notiz):
+  «Aufnahmedatum · Aus der Kamera (EXIF)» bzw. «Ort · aus GPS / von Hand gesetzt / unbekannt». Die
+  Ortskarte erscheint immer (ohne Ort gestrichelt mit «Kein Ort»), «Ändern» bzw. «Ort setzen» steht
+  oben rechts in der Karte, «Umgebung zeigen» heisst jetzt «Fotos in der Umgebung» (mit
+  Lupensymbol), und jede Herkunft hat eine kurze Notiz. Die Quellenangabe der Ortsdaten steht unter
+  «Details». Tags und Keywords teilen sich einen Abschnitt; rechts neben dem Titel steht der Status
+  («2 Tags», «nur Suche» bzw. «speichert …»), unter den Tags ein Hinweis, Keywords zeigen ein «#»
+  und eine Lupe im Titel. «Analyse» zeigt rechts «Gesicht erkannt» bzw. «Kein Gesicht», die Werte
+  haben ein Farbfeld wie ihr Balken, noch nicht analysierte Werte sind zurückgenommen. Keyword-Chips
+  und -Hinweis der Seitenleiste nutzten noch die dunkle Viewer-Palette (im hellen Theme kaum
+  lesbar); sie folgen jetzt dem App-Theme.
+
 ## [1.6.2] - 2026-11-27
 
 ### Behoben
