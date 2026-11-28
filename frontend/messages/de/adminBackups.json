@@ -197,6 +197,7 @@
     "allKinds": "Alle Arten",
     "empty": "Noch keine Aufträge.",
     "protected": "geschützt",
+    "protectedUntil": "geschützt bis {date}",
     "newData": "{count, number} · {size}",
     "partialDetail": "{count, plural, one {# Datei fehlte} other {# Dateien fehlten}}",
     "applicationFailed": "Anwendungstest fehlgeschlagen",
@@ -270,7 +271,10 @@
     "cutover_done": "Umgeschaltet",
     "rolled_back": "Zurückgerollt",
     "collected": "Gesammelt",
-    "audit_carried": "Audit-Log übernommen"
+    "audit_carried": "Audit-Log übernommen",
+    "erasures_replayed": "Löschungen erneut angewendet",
+    "erasures_not_replayed": "Löschungen nicht erneut angewendet",
+    "erasure_journal_prune_failed": "Alte Kopien des Löschjournals nicht entfernt"
   },
   "detail": {
     "title": "{kind}: Details",
@@ -290,6 +294,19 @@
     "loadFailed": "Die Details konnten nicht geladen werden.",
     "loadingTitle": "Auftragsdetails",
     "tenants": "Mandanten im Sicherungspunkt"
+  },
+  "protection": {
+    "title": "Schutz vor der Aufbewahrung",
+    "activeUntil": "Geschützt bis {date}. Danach gelten für diesen Sicherungspunkt wieder die normalen Aufbewahrungsregeln.",
+    "inactive": "Nicht geschützt: Die normalen Aufbewahrungsregeln entscheiden, wann dieser Sicherungspunkt entfernt wird.",
+    "until": "Geschützt bis",
+    "hint": "Ein Schutz läuft immer ab. Vor einem Update geschützte Punkte bleiben 30 Tage, vor einer Wiederherstellung 90 Tage.",
+    "protect": "Schützen",
+    "change": "Frist ändern",
+    "lift": "Schutz aufheben",
+    "confirmLift": "Schutz dieses Sicherungspunkts aufheben? Er wird danach nach den normalen Aufbewahrungsregeln entfernt, möglicherweise schon beim nächsten Lauf.",
+    "saved": "Sicherungspunkt ist bis {date} geschützt.",
+    "lifted": "Schutz aufgehoben."
   },
   "warning": {
     "missing_objects": "{count, plural, one {# Datei konnte} other {# Dateien konnten}} nicht gesichert werden (im Speicher nicht vorhanden).",

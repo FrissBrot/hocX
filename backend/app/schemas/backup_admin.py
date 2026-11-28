@@ -6,7 +6,7 @@ Benutzer der Storage Box sowie rohe Fehlermeldungen - die Oberfläche übersetzt
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -28,6 +28,8 @@ class BackupSetRead(BaseModel):
     trigger: str
     protected: bool
     protected_reason: str | None
+    # Ablauf des Schutzes; danach gelten die normalen Aufbewahrungsregeln (DEL-02).
+    protected_until: datetime | None = None
     snapshot_at: datetime
     finished_at: datetime | None
     app_version: str | None
@@ -221,6 +223,16 @@ class BackupSettingsUpdate(BaseModel):
 class BackupCreate(BaseModel):
     idempotency_key: str | None = Field(default=None, max_length=100, pattern=r"^[A-Za-z0-9_.:-]+$")
     protected: bool = False
+    # Pflicht, wenn protected: letzter Tag des Schutzes (von Hand geschützte Punkte laufen nie «für immer»).
+    protected_until: date | None = None
+    reason: str | None = Field(default=None, max_length=300)
+
+
+class BackupSetProtection(BaseModel):
+    """Schutz eines vorhandenen Sicherungspunkts setzen, verlängern (protected + Datum) oder aufheben."""
+
+    protected: bool
+    protected_until: date | None = None
     reason: str | None = Field(default=None, max_length=300)
 
 

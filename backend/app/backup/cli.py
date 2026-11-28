@@ -646,6 +646,19 @@ def _print_partial_details(backup_set) -> None:
             print(f"  {item.get('namespace', 'main')}/{item.get('key')}", file=sys.stderr)
 
 
+def _protect_options(args: argparse.Namespace) -> dict[str, Any]:
+    """Optionen eines geschützten Backup-Auftrags. Der Schutz läuft ab (DEL-02): ohne --protect-days
+    gilt die Standardfrist des Auslösers (vor Deploy 30 Tage, sonst 90)."""
+    if not args.protect:
+        return {}
+    options: dict[str, Any] = {"protected": True, "protected_reason": args.reason}
+    if args.protect_days is not None:
+        from datetime import UTC, datetime, timedelta
+
+        options["protected_until"] = (datetime.now(UTC) + timedelta(days=args.protect_days)).isoformat()
+    return options
+
+
 def cmd_enqueue_backup(args: argparse.Namespace) -> int:
     """Für deploy.sh: Backup vor riskanten Migrationen. Braucht die hocX-Datenbank.
 
@@ -667,7 +680,7 @@ def cmd_enqueue_backup(args: argparse.Namespace) -> int:
             job = db.scalars(select(BackupJob).where(BackupJob.idempotency_key == key)).first()
             if job is None:
                 job = BackupJob(kind="backup", trigger=args.trigger, idempotency_key=key,
-                                options={"protected": args.protect, "protected_reason": args.reason} if args.protect else {})
+                                options=_protect_options(args))
                 db.add(job)
                 try:
                     db.commit()
@@ -706,6 +719,13 @@ def cmd_enqueue_backup(args: argparse.Namespace) -> int:
         time.sleep(args.poll_seconds)
     print("Zeitlimit erreicht - Backup läuft weiter, Ergebnis im Admin-Portal", file=sys.stderr)
     return 1
+
+
+def _protect_days(value: str) -> int:
+    days = int(value)
+    if not 1 <= days <= 3650:
+        raise argparse.ArgumentTypeError("1 bis 3650 Tage")
+    return days
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -792,7 +812,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("enqueue-backup")
     p.add_argument("--trigger", default="cli", choices=("cli", "pre_deploy", "manual"))
     p.add_argument("--key", help="Idempotenzschlüssel (z. B. Zielversion)")
-    p.add_argument("--protect", action="store_true", help="Punkt nie durch die Retention entfernen")
+    p.add_argument("--protect", action="store_true",
+                   help="Punkt vor der Retention schützen - befristet: vor Deploy 30 Tage, sonst 90 (--protect-days)")
+    p.add_argument("--protect-days", type=_protect_days, help="Dauer des Schutzes in Tagen (1-3650)")
     p.add_argument("--reason")
     p.add_argument("--wait", action="store_true")
     p.add_argument("--timeout", type=int, default=6 * 3600, help="Sekunden insgesamt (Warten auf ein laufendes Backup eingeschlossen)")

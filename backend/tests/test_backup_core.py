@@ -207,3 +207,71 @@ def test_config_validation(tmp_path):
     with pytest.raises(BackupConfigError):
         remote.validate()
     assert "passphrase" not in str(remote.public_summary()).lower().replace("passphrase_configured", "")
+
+
+# --- Schutz läuft ab (Datenschutz-Audit 2026-11-28, DEL-02) --------------------------------------
+
+
+def test_protection_has_a_default_deadline_per_trigger():
+    from app.backup.retention import PROTECT_MAX_DAYS, default_protected_until, protection_deadline
+
+    start = datetime(2026, 11, 28, 12, tzinfo=UTC)
+    assert default_protected_until("pre_deploy", start) == start + timedelta(days=30)
+    assert default_protected_until("pre_restore", start) == start + timedelta(days=90)
+    assert default_protected_until("cli", start) == default_protected_until(None, start) == start + timedelta(days=90)
+    # Gewähltes Datum (ISO aus den Auftragsoptionen) gilt; Unbrauchbares fällt auf die Standardfrist zurück.
+    chosen = start + timedelta(days=200)
+    assert protection_deadline(chosen.isoformat(), "manual", start) == chosen
+    assert protection_deadline("kein-datum", "pre_deploy", start) == start + timedelta(days=30)
+    assert protection_deadline("2027-01-01T00:00:00", "pre_deploy", start) == start + timedelta(days=30)  # ohne Zeitzone
+    assert protection_deadline((start + timedelta(days=9999)).isoformat(), "manual", start) == start + timedelta(days=PROTECT_MAX_DAYS)
+
+
+def test_expired_protection_falls_back_to_the_normal_retention():
+    from app.backup.retention import is_protected
+
+    now = datetime(2026, 11, 28, tzinfo=UTC)
+    snapshot = now - timedelta(days=200)
+    policy = RetentionPolicy(keep_within_days=14, keep_daily=0, keep_weekly=0, keep_monthly=0)
+
+    def point(name: str, until: datetime | None, trigger: str = "pre_deploy") -> RestorePoint:
+        return RestorePoint(name, snapshot, "completed", protected=is_protected(True, until, trigger=trigger, snapshot_at=snapshot, now=now))
+
+    latest = RestorePoint("latest", now - timedelta(hours=1), "completed")
+    kept = select_retained([point("active", now + timedelta(days=1)), point("expired", now - timedelta(seconds=1)),
+                            point("legacy-without-deadline", None), latest], policy, now)
+
+    assert kept["active"] == ["protected"]
+    assert "expired" not in kept and "legacy-without-deadline" not in kept
+    assert is_protected(False, now + timedelta(days=1), trigger="manual", snapshot_at=snapshot, now=now) is False
+    # Ohne Frist gilt die Standardfrist ab dem Sicherungszeitpunkt (vor Restore 90 Tage).
+    assert is_protected(True, None, trigger="pre_restore", snapshot_at=now - timedelta(days=89), now=now) is True
+
+
+def test_manual_protection_date_must_be_in_the_future_and_bounded():
+    from datetime import date
+
+    from app.services import backup_admin_service as svc
+
+    now = datetime(2026, 11, 28, 10, tzinfo=UTC)
+    deadline = svc.protection_deadline_from_date(date(2026, 12, 24), now=now)
+    assert deadline.astimezone(svc._PROTECTION_TZ).strftime("%Y-%m-%d %H:%M:%S") == "2026-12-24 23:59:59"
+    assert svc.protection_deadline_from_date(date(2026, 11, 28), now=now) > now  # heute: bis Tagesende
+    for day, code in ((None, "protection_date_missing"), (date(2026, 11, 27), "protection_date_invalid"), (date(2040, 1, 1), "protection_date_invalid")):
+        with pytest.raises(svc.BackupAdminError) as exc:
+            svc.protection_deadline_from_date(day, now=now)
+        assert exc.value.code == code
+
+
+def test_cli_protect_options_carry_a_deadline_only_when_days_are_given():
+    from app.backup.cli import _protect_options, build_parser
+
+    parser = build_parser()
+    assert _protect_options(parser.parse_args(["enqueue-backup"])) == {}
+    default = _protect_options(parser.parse_args(["enqueue-backup", "--trigger", "pre_deploy", "--protect", "--reason", "Update"]))
+    assert default == {"protected": True, "protected_reason": "Update"}  # Frist setzt der Worker: vor Deploy 30 Tage
+    custom = _protect_options(parser.parse_args(["enqueue-backup", "--protect", "--protect-days", "7"]))
+    remaining = datetime.fromisoformat(custom["protected_until"]) - datetime.now(UTC)
+    assert timedelta(days=6, hours=23) < remaining <= timedelta(days=7)
+    with pytest.raises(SystemExit):
+        parser.parse_args(["enqueue-backup", "--protect", "--protect-days", "0"])

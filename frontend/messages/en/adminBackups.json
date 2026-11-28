@@ -197,6 +197,7 @@
     "allKinds": "All types",
     "empty": "No jobs yet.",
     "protected": "protected",
+    "protectedUntil": "protected until {date}",
     "newData": "{count, number} · {size}",
     "partialDetail": "{count, plural, one {# file was missing} other {# files were missing}}",
     "applicationFailed": "Application test failed",
@@ -270,7 +271,10 @@
     "cutover_done": "Switched over",
     "rolled_back": "Rolled back",
     "collected": "Collected",
-    "audit_carried": "Audit log carried over"
+    "audit_carried": "Audit log carried over",
+    "erasures_replayed": "Deletions re-applied",
+    "erasures_not_replayed": "Deletions not re-applied",
+    "erasure_journal_prune_failed": "Old copies of the erasure journal not removed"
   },
   "detail": {
     "title": "{kind}: details",
@@ -290,6 +294,19 @@
     "loadFailed": "The details could not be loaded.",
     "loadingTitle": "Job details",
     "tenants": "Tenants in the restore point"
+  },
+  "protection": {
+    "title": "Protection from retention",
+    "activeUntil": "Protected until {date}. After that the normal retention rules apply to this restore point again.",
+    "inactive": "Not protected: the normal retention rules decide when this restore point is removed.",
+    "until": "Protected until",
+    "hint": "Protection always expires. Points protected before an update are kept for 30 days, before a restore for 90 days.",
+    "protect": "Protect",
+    "change": "Change deadline",
+    "lift": "Remove protection",
+    "confirmLift": "Remove the protection of this restore point? It will then be removed according to the normal retention rules, possibly on the next run.",
+    "saved": "Restore point is protected until {date}.",
+    "lifted": "Protection removed."
   },
   "warning": {
     "missing_objects": "{count, plural, one {# file could} other {# files could}} not be backed up (not present in storage).",

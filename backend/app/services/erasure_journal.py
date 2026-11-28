@@ -73,11 +73,27 @@ def copy_entries(db: Session, entries: list[ErasureEntry]) -> int:
     return copied
 
 
-def retention_days(db: Session) -> int:
-    """Wie lange Einträge bleiben (Tabelle und Kopie im Borg-Repository)."""
+# Reserve über das Alter des ältesten Sicherungspunkts hinaus: entfernte Punkte liegen bis zum
+# nächsten «compact» noch physisch im Repository.
+RETENTION_MARGIN_DAYS = 30
+
+
+def retention_days(db: Session, *, now: datetime | None = None) -> int:
+    """Wie lange Einträge bleiben (Tabelle und Kopie im Borg-Repository): das Maximum aus der
+    konfigurierten Frist (mindestens 400 Tage) und dem Alter des ältesten noch vorhandenen
+    Sicherungspunkts samt Reserve (Datenschutz-Audit DEL-02). Ein fester Wert genügt nicht - die
+    Aufbewahrung der Sicherungen lässt sich bis 3650 Tage einstellen, und ein Restore eines älteren
+    Punkts fände seine Löschungen sonst nicht mehr im Journal."""
+    from datetime import UTC
+
     from app.core.config import settings
 
-    return int(settings.erasure_journal_retention_days)
+    configured = int(settings.erasure_journal_retention_days)
+    oldest = db.scalar(text("SELECT min(snapshot_at) FROM backup_set WHERE state IN ('completed', 'partial')"))
+    if oldest is None:
+        return configured
+    age_days = ((now or datetime.now(UTC)) - oldest).days + 1
+    return max(configured, age_days + RETENTION_MARGIN_DAYS)
 
 
 def purge(db: Session, *, retention_days: int) -> int:

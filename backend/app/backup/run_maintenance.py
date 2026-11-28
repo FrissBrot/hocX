@@ -31,7 +31,7 @@ from app.backup.restore_core import (
     schema_compatibility,
     verify_stream,
 )
-from app.backup.retention import RestorePoint, RetentionPolicy, select_retained
+from app.backup.retention import RestorePoint, RetentionPolicy, is_protected, select_retained
 from app.backup.run_backup import RunEnv, preflight_repository
 from app.backup.status import settings_row, update_repository_status
 from app.models import BackupContent, BackupJob, BackupPoolArchive, BackupSet
@@ -107,7 +107,15 @@ def run_retention(env: RunEnv, db: Session, ctx: jobs.JobCtx) -> str:
             continue
         row = rows.get(point.name)
         state = row.state if row is not None and row.state in ("completed", "partial") else "completed"
-        candidates.append(RestorePoint(point.name, point.snapshot_at, state, protected=bool(row.protected) if row else False))
+        protected = row is not None and is_protected(bool(row.protected), row.protected_until, trigger=row.trigger,
+                                                     snapshot_at=point.snapshot_at, now=now)
+        candidates.append(RestorePoint(point.name, point.snapshot_at, state, protected=protected))
+    # Abgelaufener Schutz (DEL-02): Kennzeichen entfernen, Frist und Grund bleiben als Nachweis.
+    # Ob der Punkt geht, entscheiden danach die normalen Regeln.
+    protection_expired = [row.archive_name for row in rows.values()
+                          if row.protected and not is_protected(True, row.protected_until, trigger=row.trigger, snapshot_at=row.snapshot_at, now=now)]
+    for name in protection_expired:
+        rows[name].protected = False
     kept = select_retained(candidates, policy, now)
     expired = [p.id for p in candidates if p.id not in kept]
     stale_invalid = [p.name for p in points if p.invalid and now - p.snapshot_at > INVALID_KEEP]
@@ -135,9 +143,10 @@ def run_retention(env: RunEnv, db: Session, ctx: jobs.JobCtx) -> str:
         jobs.event(db, ctx, "erasure_journal_prune_failed", f"Alte Kopien des Löschjournals nicht entfernt: {exc}"[:500], level="warning")
     jobs.event(db, ctx, "retention", f"{len(expired)} Wiederherstellungspunkte entfernt, {len(kept)} behalten",
                removed=expired[:100], kept=len(kept), invalid_removed=len(stale_invalid), checkpoints_removed=len(checkpoints),
-               erasure_journal_archives_removed=journal_removed, **sync)
+               erasure_journal_archives_removed=journal_removed, protection_expired=protection_expired[:100], **sync)
     db.commit()
-    result: dict[str, Any] = {"removed": len(expired), "kept": len(kept), "checkpoints_removed": len(checkpoints), **sync}
+    result: dict[str, Any] = {"removed": len(expired), "kept": len(kept), "checkpoints_removed": len(checkpoints),
+                              "protection_expired": len(protection_expired), **sync}
     status = config.repository_status or {}
     last_gc = status.get("last_gc_at")
     gc_due = (job.options or {}).get("force_gc") or not last_gc or now - datetime.fromisoformat(last_gc) > GC_INTERVAL

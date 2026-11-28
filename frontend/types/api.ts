@@ -2606,6 +2606,8 @@ export type BackupSet = {
   trigger: BackupTrigger;
   protected: boolean;
   protected_reason: string | null;
+  /** Ablauf des Schutzes; danach gelten die normalen Aufbewahrungsregeln. */
+  protected_until?: string | null;
   snapshot_at: string;
   finished_at: string | null;
   app_version: string | null;

@@ -9,7 +9,7 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
-import { formatDateTime, formatFileSize, formatTime } from "@/lib/utils/format";
+import { formatDate, formatDateTime, formatFileSize, formatTime } from "@/lib/utils/format";
 import type { BackupEvent, BackupJob, BackupJobState, BackupSet, RestoreJob, RestoreJobState } from "@/types/api";
 
 import { num } from "./backup-utils";
@@ -35,6 +35,11 @@ export function durationText(t: TFunc, seconds: number | null | undefined): stri
   const minutes = Math.round(seconds / 60);
   if (minutes < 120) return t("duration.minutes", { minutes });
   return t("duration.hours", { hours: Math.round(minutes / 6) / 10 });
+}
+
+/** «geschützt bis TT.MM.JJJJ» - der Schutz eines Sicherungspunkts läuft immer ab. */
+export function protectedLabel(t: TFunc, set: Pick<BackupSet, "protected_until">): string {
+  return set.protected_until ? t("history.protectedUntil", { date: formatDate(set.protected_until) }) : t("history.protected");
 }
 
 /** Alter als «vor 3 h 12 min» / «vor 6 Tagen». */

@@ -7,13 +7,15 @@ der backup-worker meldet, und leitet daraus Status und Probleme ab. Dieselbe Bew
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.backup.retention import PROTECT_MAX_DAYS, default_protected_until, is_protected
 from app.core.config import settings
 from app.models import (
     BackupEvent,
@@ -100,9 +102,13 @@ def set_read_with_job(db: Session, row: BackupSet) -> BackupSetRead:
 
 
 def set_read(row: BackupSet, *, job_id: uuid.UUID | None = None) -> BackupSetRead:
+    # Wirksamer Schutz: ein abgelaufener gilt sofort als aufgehoben, nicht erst nach dem nächsten
+    # Retention-Lauf; ein Punkt ohne Frist (älterer Worker) zeigt die Standardfrist.
+    protected = is_protected(bool(row.protected), row.protected_until, trigger=row.trigger, snapshot_at=row.snapshot_at, now=datetime.now(UTC))
+    until = (row.protected_until or default_protected_until(row.trigger, row.snapshot_at)) if protected else None
     return BackupSetRead(
-        id=row.id, archive_name=row.archive_name, state=row.state, trigger=row.trigger, protected=row.protected,
-        protected_reason=row.protected_reason, snapshot_at=row.snapshot_at, finished_at=row.finished_at, app_version=row.app_version,
+        id=row.id, archive_name=row.archive_name, state=row.state, trigger=row.trigger, protected=protected,
+        protected_reason=row.protected_reason, protected_until=until, snapshot_at=row.snapshot_at, finished_at=row.finished_at, app_version=row.app_version,
         alembic_revision=row.alembic_revision, generation=row.generation, profile_name=row.profile_name,
         profile_provider=row.profile_provider, db_dump_bytes=row.db_dump_bytes, object_count=row.object_count,
         object_bytes=row.object_bytes, new_object_count=row.new_object_count, new_object_bytes=row.new_object_bytes,
@@ -299,7 +305,9 @@ def status(db: Session) -> BackupStatusRead:
         last_failure=job_read(db, last_failure) if last_failure else None,
         next_backup_at=next_backup_at(row, now) if backup_enabled() else None,
         restore_point_count=int(db.scalar(select(func.count()).select_from(sets.subquery())) or 0),
-        protected_count=int(db.scalar(select(func.count()).select_from(BackupSet).where(BackupSet.protected, BackupSet.state.in_(("completed", "partial")))) or 0),
+        protected_count=int(db.scalar(select(func.count()).select_from(BackupSet).where(
+            BackupSet.protected, or_(BackupSet.protected_until.is_(None), BackupSet.protected_until > now),
+            BackupSet.state.in_(("completed", "partial")))) or 0),
         latest_object_bytes=latest.object_bytes if latest else None, latest_db_bytes=latest.db_dump_bytes if latest else None,
         repository=repository_read(row), last_verified_at=verified.verified_at if verified else None,
         last_verified_archive=verified.archive_name if verified else None,
@@ -329,6 +337,43 @@ def list_jobs(db: Session, *, kind: str | None, state: str | None, trigger: str 
     set_ids = list({job.backup_set_id for job in rows if job.backup_set_id})
     job_ids = backup_job_ids(db, set_ids)
     return BackupJobPage(items=[job_read(db, job, job_ids=job_ids) for job in rows], total=total, offset=offset, limit=limit, counts=counts)
+
+
+# --- Schutz von Sicherungspunkten (DEL-02) ------------------------------------------------------
+
+_PROTECTION_TZ = ZoneInfo("Europe/Zurich")
+
+
+def protection_deadline_from_date(day: date | None, *, now: datetime | None = None) -> datetime:
+    """Pflichtdatum eines von Hand gesetzten Schutzes -> Ende dieses Tages (Schweizer Zeit).
+    Muss in der Zukunft liegen und darf PROTECT_MAX_DAYS nicht überschreiten."""
+    now = now or datetime.now(UTC)
+    if day is None:
+        raise BackupAdminError("protection_date_missing", "Für einen geschützten Sicherungspunkt ist ein Ablaufdatum erforderlich")
+    deadline = datetime.combine(day, time(23, 59, 59), _PROTECTION_TZ)
+    if deadline <= now:
+        raise BackupAdminError("protection_date_invalid", "Das Ablaufdatum des Schutzes muss in der Zukunft liegen")
+    if deadline > now + timedelta(days=PROTECT_MAX_DAYS):
+        raise BackupAdminError("protection_date_invalid", f"Das Ablaufdatum des Schutzes darf höchstens {PROTECT_MAX_DAYS} Tage in der Zukunft liegen")
+    return deadline
+
+
+def set_protection(db: Session, backup_set: BackupSet, *, protected: bool, until: date | None, reason: str | None) -> dict[str, Any]:
+    """Schutz setzen/verlängern (mit Pflichtdatum) oder aufheben. Liefert die Änderung fürs Audit-Log."""
+    if backup_set.state not in ("completed", "partial"):
+        raise BackupAdminError("set_not_available", "Dieser Sicherungspunkt ist nicht mehr vorhanden")
+    before = {"protected": bool(backup_set.protected), "protected_until": backup_set.protected_until.isoformat() if backup_set.protected_until else None}
+    if protected:
+        backup_set.protected_until = protection_deadline_from_date(until)
+        backup_set.protected = True
+        backup_set.protected_reason = (reason or "").strip() or backup_set.protected_reason or "Manuell geschützt"
+    else:
+        # Frist und Grund bleiben als Nachweis stehen; ob der Punkt geht, entscheidet die Retention.
+        backup_set.protected = False
+    backup_set.updated_at = datetime.now(UTC)
+    db.commit()
+    return {"before": before, "after": {"protected": bool(backup_set.protected),
+                                         "protected_until": backup_set.protected_until.isoformat() if backup_set.protected_until else None}}
 
 
 def _require_enabled() -> None:

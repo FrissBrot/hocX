@@ -15,7 +15,8 @@ import { formatDateTime, formatFileSize } from "@/lib/utils/format";
 import type { BackupJob, BackupJobDetail, BackupJobKind, BackupJobPage, BackupStatus } from "@/types/api";
 
 import type { BackupActions, BackupNavigate } from "./overview";
-import { durationText, errorText, EventTimeline, JOB_VARIANTS, VerificationBadges, type TFunc } from "./shared";
+import { ProtectionPanel } from "./protection";
+import { durationText, errorText, EventTimeline, JOB_VARIANTS, protectedLabel, VerificationBadges, type TFunc } from "./shared";
 
 export const HISTORY_FILTERS = ["all", "completed", "partial", "failed"] as const;
 export type HistoryFilter = (typeof HISTORY_FILTERS)[number];
@@ -144,7 +145,7 @@ export function History({ t, locale, isOwner, status, params, navigate, actions,
               <td>
                 <div className="backup-badges">
                   <Badge variant={JOB_VARIANTS[job.state]}>{t(`state.${job.state}`)}</Badge>
-                  {set?.protected ? <Badge variant="info">{t("history.protected")}</Badge> : null}
+                  {set?.protected ? <Badge variant="info">{protectedLabel(t, set)}</Badge> : null}
                 </div>
                 {problem ? <div className={job.state === "partial" ? "backup-small backup-text-warning" : "backup-small backup-text-danger"}>{problem}</div> : null}
               </td>
@@ -172,13 +173,15 @@ export function History({ t, locale, isOwner, status, params, navigate, actions,
           <Pagination offset={page.offset} limit={page.limit} total={page.total} onOffsetChange={(value) => navigate({ offset: value ? String(value) : null })} />
         </div>
       ) : null}
-      {params.job ? <JobDrawer t={t} locale={locale} jobId={params.job} onClose={() => navigate({ job: null })} /> : null}
+      {params.job ? <JobDrawer t={t} locale={locale} jobId={params.job} isOwner={isOwner} onChanged={() => void load()} onClose={() => navigate({ job: null })} /> : null}
     </section>
   );
 }
 
 /** Detail-Schublade eines Auftrags (rechts angedockter Dialog, Escape/Schliessen gibt den Fokus zurück). */
-export function JobDrawer({ t, locale, jobId, onClose }: { t: TFunc; locale: string; jobId: string; onClose: () => void }) {
+export function JobDrawer({ t, locale, jobId, onClose, isOwner = false, onChanged }: {
+  t: TFunc; locale: string; jobId: string; onClose: () => void; isOwner?: boolean; onChanged?: () => void;
+}) {
   const [detail, setDetail] = useState<BackupJobDetail | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -202,7 +205,7 @@ export function JobDrawer({ t, locale, jobId, onClose }: { t: TFunc; locale: str
           <div className="backup-badges">
             <Badge variant={JOB_VARIANTS[detail.state]} dot>{t(`state.${detail.state}`)}</Badge>
             {set && detail.kind === "backup" ? <VerificationBadges t={t} set={set} /> : null}
-            {set?.protected ? <Badge variant="info">{t("history.protected")}</Badge> : null}
+            {set?.protected ? <Badge variant="info">{protectedLabel(t, set)}</Badge> : null}
           </div>
           {["failed", "interrupted"].includes(detail.state) ? <StatusBanner tone="error" message={errorText(t, detail.error_code, detail.error_message)} /> : null}
           {set?.warnings.map((warning) => (
@@ -222,6 +225,10 @@ export function JobDrawer({ t, locale, jobId, onClose }: { t: TFunc; locale: str
               </>
             ) : null}
           </dl>
+          {set && detail.kind === "backup" ? (
+            <ProtectionPanel t={t} set={set} isOwner={isOwner}
+              onChanged={(updated) => { setDetail((value) => (value ? { ...value, backup_set: updated } : value)); onChanged?.(); }} />
+          ) : null}
           {detail.tenants.length ? (
             <div className="backup-stack">
               <h3 className="backup-subtitle">{t("detail.tenants")}</h3>

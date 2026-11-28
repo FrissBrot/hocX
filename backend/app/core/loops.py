@@ -101,7 +101,7 @@ async def log_cleanup_loop() -> None:
         # Upload-Verlauf: vom Browser verlassene Vorgänge (> 24 h offen) abschliessen
         upload_job_service.close_stale(db)
         retention_service.cleanup(db)
-        erasure_journal.purge(db, retention_days=settings.erasure_journal_retention_days)
+        erasure_journal.purge(db, retention_days=erasure_journal.retention_days(db))
         metrics_rollup_service.cleanup_samples(db)
 
     await run_advisory_locked_loop(

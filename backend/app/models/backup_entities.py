@@ -75,6 +75,8 @@ class BackupSet(Base):
     trigger: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'schedule'"))
     protected: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     protected_reason: Mapped[str | None] = mapped_column(Text)
+    # Ablauf des Schutzes (Migration 0320): danach fällt der Punkt in die normale Aufbewahrung.
+    protected_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     snapshot_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     app_version: Mapped[str | None] = mapped_column(Text)

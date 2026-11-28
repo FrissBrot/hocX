@@ -197,6 +197,7 @@
     "allKinds": "Tutti i tipi",
     "empty": "Nessuna attività finora.",
     "protected": "protetto",
+    "protectedUntil": "protetto fino al {date}",
     "newData": "{count, number} · {size}",
     "partialDetail": "{count, plural, one {# file mancante} other {# file mancanti}}",
     "applicationFailed": "Test dell’applicazione fallito",
@@ -270,7 +271,10 @@
     "cutover_done": "Commutato",
     "rolled_back": "Stato precedente ripristinato",
     "collected": "Raccolto",
-    "audit_carried": "Registro di audit ripreso"
+    "audit_carried": "Registro di audit ripreso",
+    "erasures_replayed": "Cancellazioni riapplicate",
+    "erasures_not_replayed": "Cancellazioni non riapplicate",
+    "erasure_journal_prune_failed": "Vecchie copie del registro delle cancellazioni non rimosse"
   },
   "detail": {
     "title": "{kind}: dettagli",
@@ -290,6 +294,19 @@
     "loadFailed": "Non è stato possibile caricare i dettagli.",
     "loadingTitle": "Dettagli dell’incarico",
     "tenants": "Clienti nel punto di backup"
+  },
+  "protection": {
+    "title": "Protezione dalla conservazione",
+    "activeUntil": "Protetto fino al {date}. In seguito a questo punto di backup si applicano di nuovo le normali regole di conservazione.",
+    "inactive": "Non protetto: le normali regole di conservazione decidono quando questo punto di backup viene rimosso.",
+    "until": "Protetto fino al",
+    "hint": "Una protezione scade sempre. I punti protetti prima di un aggiornamento restano 30 giorni, prima di un ripristino 90 giorni.",
+    "protect": "Proteggi",
+    "change": "Modifica scadenza",
+    "lift": "Rimuovi protezione",
+    "confirmLift": "Rimuovere la protezione di questo punto di backup? In seguito verrà rimosso secondo le normali regole di conservazione, eventualmente già alla prossima esecuzione.",
+    "saved": "Il punto di backup è protetto fino al {date}.",
+    "lifted": "Protezione rimossa."
   },
   "warning": {
     "missing_objects": "{count, plural, one {# file non è stato salvato} other {# file non sono stati salvati}} (assenti nello storage).",

@@ -415,3 +415,34 @@ def test_worker_exports_the_erasure_journal_on_change_and_on_request(backup_env)
     finally:
         db.execute(text("DELETE FROM erasure_journal WHERE subject_public_id IN (:a, :b)"), {"a": subject, "b": other})
         db.commit()
+
+
+def test_protection_expires_and_the_point_falls_back_to_the_normal_retention(backup_env):
+    """DEL-02: ein geschützter Punkt bleibt nur bis protected_until; danach entfernt ihn die
+    Retention nach den normalen Regeln. Neue Punkte bekommen die Standardfrist ihres Auslösers."""
+    db, env, _ = backup_env
+    _put(db, "uploads/schutz/a.bin", b"a")
+    expired = _run(env, protected=True, protected_reason="abgelaufen")
+    active = _run(env, protected=True, protected_reason="läuft noch",
+                  protected_until=(datetime.now(UTC) + timedelta(days=200)).isoformat())
+    latest = _run(env)
+    db.expire_all()
+    expired_set, active_set = db.get(BackupSet, expired.backup_set_id), db.get(BackupSet, active.backup_set_id)
+    # Ohne Datum: Standardfrist (Auslöser «manual» -> 90 Tage); mit Datum: genau dieses.
+    assert timedelta(days=89) < expired_set.protected_until - datetime.now(UTC) <= timedelta(days=90)
+    assert timedelta(days=199) < active_set.protected_until - datetime.now(UTC) <= timedelta(days=200)
+    expired_set.protected_until = datetime.now(UTC) - timedelta(minutes=1)
+    db.execute(update(BackupSettings).values(keep_within_days=0, keep_daily=1, keep_weekly=0, keep_monthly=0))
+    db.execute(update(BackupJob).where(BackupJob.state == "queued").values(state="cancelled"))
+    db.commit()
+
+    retention = _run(env, "retention")
+
+    assert retention.state == "completed", retention.error_message
+    db.expire_all()
+    names = {a["name"] for a in env.borg.list_archives()}
+    assert db.get(BackupSet, expired.backup_set_id).state == "pruned" and db.get(BackupSet, expired.backup_set_id).protected is False
+    assert expired_set.archive_name not in names
+    assert db.get(BackupSet, active.backup_set_id).protected is True and active_set.archive_name in names
+    assert db.get(BackupSet, latest.backup_set_id).archive_name in names
+    assert (retention.result or {}).get("protection_expired") == 1
