@@ -136,7 +136,8 @@ Das Skript führt durch alles und macht danach den normalen Deploy:
    danach `swap-database`. hocX startet in Wartung.
    `restore-full` wendet dabei das [Löschjournal](loeschjournal.md) aus dem Repository an. Gibt es
    dort keines (Sicherungen vor hocX 1.7), fragt das Skript nach Zustimmung und einer Begründung
-   (steht danach im Audit-Log). Meldet der Bericht Löschungen, die nicht erneut angewendet werden
+   (steht danach im Audit-Log); von Hand: `--skip-erasure-replay --skip-erasure-reason "<Begründung>"`,
+   siehe [Sicherung vor hocX 1.7](loeschjournal.md#sicherung-vor-hocx-17-wiederherstellen). Meldet der Bericht Löschungen, die nicht erneut angewendet werden
    konnten, fragt es vor dem Datenbanktausch nach.
 6. Migrationen, Start, Smoke-Checks wie gewohnt; am Ende die Checkliste (DNS, Anmeldung prüfen,
    Wartung freigeben, «Backup jetzt starten», alten Schlüssel aus `authorized_keys` entfernen,

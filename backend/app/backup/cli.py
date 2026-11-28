@@ -327,9 +327,11 @@ def cmd_restore_full(args: argparse.Namespace) -> int:
         else:
             journal = erasure_export.read_latest(borg)
         if journal is None and skip_reason is None:
-            print("FEHLER: Im Repository gibt es kein Löschjournal - Löschungen nach dem Sicherungspunkt können nicht erneut angewendet "
-                  "werden. Bewusst ohne fortfahren: --skip-erasure-replay --skip-erasure-reason \"<Begründung>\" (wird auditiert).",
-                  file=sys.stderr)
+            print("FEHLER: Im Repository gibt es kein Löschjournal (alle Sicherungen stammen von vor hocX 1.7, oder der Export ist "
+                  "noch nie gelaufen) - Löschungen nach dem Sicherungspunkt können nicht erneut angewendet werden. Nichts verändert.\n"
+                  "Für eine Sicherung vor 1.7 ist der bewusste Weg:\n"
+                  "  restore-full … --skip-erasure-replay --skip-erasure-reason \"<Begründung, mind. 10 Zeichen>\"\n"
+                  "Die Begründung steht danach im Audit-Log der wiederhergestellten Datenbank.", file=sys.stderr)
             return 1
         erasures = erasure_export.since(journal[1], snapshot_at) if journal is not None else []
         report["erasure_journal"] = {"archive": journal[0] if journal else None, "entries_since_restore_point": len(erasures),

@@ -441,6 +441,10 @@ def export_erasure_journal(env: RunEnv, now: datetime, *, state: _ErasureExportS
                 # (Monitoring) und dieser Job als fehlgeschlagen - nicht alle 15 Minuten ins Fehlerprotokoll.
                 if not (isinstance(exc, BorgError) and exc.transient):
                     record_system_error(db, exc=exc)
+                # Nicht in jeder Schleife erneut versuchen: nächster Versuch nach dem Intervall
+                # (Stand verworfen, also gilt das Journal dann als geändert).
+                state.signature = None
+                state.force = False
         state.checked_at = now
     finally:
         try:
@@ -495,6 +499,11 @@ def run_once(env: RunEnv | None, owner: str, *, disabled_reason: str = "disabled
         now = datetime.now(UTC)
         schedule_tick(db, now)
         daily_summary(db, now)
+    if _erasure_export.force:
+        # Angefordert (Start, Ende eines Backups oder Restores): sofort, VOR dem nächsten Auftrag -
+        # während eines langen Backups konnte nichts exportiert werden, und die danach eingeplante
+        # Retention soll die Kopie nicht weiter verzögern.
+        export_erasure_journal(env, datetime.now(UTC))
     for model in (BackupJob, BackupRestoreJob):
         ctx = jobs.claim(engine, model, owner)
         if ctx is not None:

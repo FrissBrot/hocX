@@ -195,4 +195,6 @@ def test_cli_restore_refuses_to_start_without_a_journal_unless_skipped(cli_env, 
                    "postgresql://u@127.0.0.1:1/x", "--yes"])
 
     assert rc == 1
-    assert "--skip-erasure-replay" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    # Die Meldung nennt den bewussten Weg für Sicherungen vor 1.7 vollständig.
+    assert "vor hocX 1.7" in err and "--skip-erasure-replay --skip-erasure-reason" in err and "Audit-Log" in err

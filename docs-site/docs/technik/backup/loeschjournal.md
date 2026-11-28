@@ -104,6 +104,34 @@ nur, wenn genau das gewollt ist (z. B. Wiederherstellung nach einer irrtümliche
 Aufbewahrungspflicht in einem Rechtsstreit). Die Einträge selbst bleiben erhalten und lassen sich
 später noch anwenden.
 
+## Sicherung vor hocX 1.7 wiederherstellen
+
+Ein Repository, in dem der Backup-Worker noch nie mit 1.7 oder neuer lief, enthält kein
+Löschjournal (`erasure-journal show` endet mit Exit-Code 3). `restore-full` verweigert dann den
+Start, bevor etwas verändert wird, und nennt den bewussten Weg:
+
+```bash
+… -m app.backup.cli restore-full --archive <Punkt> --target-db hocx_restored … \
+  --skip-erasure-replay --skip-erasure-reason "Sicherung vor 1.7, kein Löschjournal vorhanden"
+```
+
+Die Begründung (mindestens 10 Zeichen) steht danach als `backup.restore.erasures_not_replayed` im
+Audit-Log der wiederhergestellten Datenbank. Der geführte Restore (`deploy.sh --restore-from-backup`)
+erkennt den Fall selbst und fragt nach Zustimmung und Begründung. Folge: was nach dem gewählten Punkt
+gelöscht wurde, ist wieder da und lässt sich nicht automatisch nachholen – Löschaufträge aus dieser
+Zeit (Personen, Mandanten) von Hand erneut ausführen.
+
+Gibt es ein Journal, ist der gewählte Punkt aber älter als dessen erste Einträge (Punkt aus der
+Zeit vor 1.7, Journal seit dem Update), läuft der Restore normal: angewendet wird alles, was das
+Journal seit dem Punkt kennt. Löschungen zwischen dem Punkt und dem Update auf 1.7 stehen nur darin,
+soweit die Tabelle `erasure_journal` sie beim ersten Export noch enthielt (sie wird seit 1.2 geführt).
+
+## Passkey-Bestätigung beim Schutz
+
+Schützen und Verlängern gehen ohne. **Schutz aufheben** und **Frist verkürzen** verlangen nach einer
+Rückfrage eine frische Passkey-Bestätigung (Zweck «Backup-Einstellungen», wie das Ändern der
+Aufbewahrungsregeln): danach kann die Retention den Punkt früher entfernen.
+
 ## Handgriff: Journal nachträglich anwenden
 
 Nach einem Restore ohne Replay (alter Dump über `restore_db.sh`, übersprungenes Replay, Restore mit

@@ -845,7 +845,8 @@ können in der Kopie fehlen.
 **Fristen.** Einträge bleiben mindestens 400 Tage und immer so lange, wie der älteste vorhandene
 Sicherungspunkt alt ist (plus 30 Tage). Geschützte Sicherungspunkte laufen ab: vor Update 30 Tage,
 Rettungspunkt vor Restore 90 Tage, von Hand mit Pflichtdatum (System → Backups → Verlauf → Details:
-«geschützt bis», Frist ändern, Schutz aufheben). Danach gelten die normalen Aufbewahrungsregeln.
+«geschützt bis», Frist ändern, Schutz aufheben; Aufheben und Verkürzen nur mit Passkey-Bestätigung).
+Danach gelten die normalen Aufbewahrungsregeln.
 Beim Update auf 1.7.0 bekamen alle bis dahin unbefristet geschützten Punkte eine Frist ab dem
 Update (vor Update 30 Tage, alle anderen 90 Tage) - wer einen davon länger braucht, verlängert ihn
 vorher in den Details.
@@ -853,6 +854,12 @@ vorher in den Details.
 **Bei der Wiederherstellung.** Admin-Portal und `restore-full`/`deploy.sh --restore-from-backup`
 wenden das Journal automatisch an (CLI: aus dem Repository; ohne Journal dort startet der Restore
 nicht). Fehlgeschlagene Einträge stehen einzeln im Bericht. `scripts/restore_db.sh` wendet nichts an.
+
+**Sicherung vor hocX 1.7.** Ein Repository ohne Löschjournal (Worker lief dort nie mit 1.7+):
+`restore-full` verweigert den Start und nennt den Weg -
+`--skip-erasure-replay --skip-erasure-reason "<Begründung, mind. 10 Zeichen>"` (auditiert); der
+geführte Restore fragt danach. Was nach dem Punkt gelöscht wurde, ist dann wieder da: Löschaufträge
+aus dieser Zeit von Hand erneut ausführen.
 
 **Abschalten** nur bewusst und mit Begründung (wird auditiert): im Admin-Portal das Häkchen
 «Löschungen … erneut anwenden» entfernen, auf der CLI

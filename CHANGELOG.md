@@ -34,7 +34,8 @@ Installationen aktualisieren können.
 - **Schutz von Sicherungspunkten mit Ablaufdatum.** Vor einem Update geschützte Punkte bleiben
   30 Tage, Rettungspunkte vor einer Wiederherstellung 90 Tage; von Hand geschützte brauchen ein
   Datum. In den Details eines Backups: «geschützt bis», Frist ändern, Schutz aufheben
-  (`enqueue-backup --protect-days`). Das Löschjournal bleibt neu mindestens so lange erhalten wie
+  (`enqueue-backup --protect-days`). Aufheben und Verkürzen verlangen eine Passkey-Bestätigung,
+  Schützen und Verlängern nicht. Das Löschjournal bleibt neu mindestens so lange erhalten wie
   der älteste vorhandene Sicherungspunkt (DEL-02).
 - Dokumentation des Löschjournals: Zweck, was journaliert wird und was nicht, Abschalten, Handgriff
   nach einem Restore ohne Replay (RUNBOOK Abschnitt 15, Technik › Backup › Löschjournal; DEL-11).
