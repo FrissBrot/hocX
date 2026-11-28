@@ -24,7 +24,7 @@ import {
 } from "@/lib/files/file-import";
 import { formatDate, formatFileSize, formatInteger } from "@/lib/utils/format";
 
-import { ImportBasicSettings, type ImportBasicSettingsValue } from "./import-basic-settings";
+import { ImportBasicSettings, settingsBody, type ImportBasicSettingsValue } from "./import-basic-settings";
 import { ImportRuleCard, type AlbumOption } from "./import-rule-card";
 
 const PAGE_SIZE = 50;
@@ -50,6 +50,7 @@ export function ImportRulesStep({ job, readOnly, onJob, onCancelled }: Props) {
     include_gps: job.include_gps,
     folder_tags: job.folder_tags,
     albums_enabled: job.albums_enabled,
+    google_export_format: job.google_export_format ?? "office",
   }));
   const albumsEnabled = settings.albums_enabled;
   const [view, setView] = useState<View>("all");
@@ -75,14 +76,14 @@ export function ImportRulesStep({ job, readOnly, onJob, onCancelled }: Props) {
   const body = useMemo(
     () => ({
       rules: rules.map(cleanRule),
-      ...settings,
+      ...settingsBody(job.source, settings),
       view,
       rule_id: ruleFilter || null,
       q: query.trim() || null,
       offset,
       limit: PAGE_SIZE,
     }),
-    [rules, settings, view, ruleFilter, query, offset],
+    [rules, settings, job.source, view, ruleFilter, query, offset],
   );
 
   useEffect(() => {
@@ -162,7 +163,7 @@ export function ImportRulesStep({ job, readOnly, onJob, onCancelled }: Props) {
 
   return (
     <div className="file-import-stack file-import-rules-step">
-      <ImportBasicSettings value={settings} readOnly={readOnly} onChange={updateSettings} />
+      <ImportBasicSettings source={job.source} value={settings} readOnly={readOnly} onChange={updateSettings} />
 
       <section className="section-card file-import-card" aria-labelledby="file-import-rules-title">
         <div className="file-import-card-head">

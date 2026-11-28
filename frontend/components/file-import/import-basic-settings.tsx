@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import type { ImportTypeFilter } from "@/lib/files/file-import";
+import type { GoogleExportFormat, ImportSource, ImportTypeFilter } from "@/lib/files/file-import";
 
 /** Grundeinstellungen eines Imports (im Schritt «Regeln & Vorschau», gehen mit jeder Vorschau mit). */
 export type ImportBasicSettingsValue = {
@@ -12,7 +12,24 @@ export type ImportBasicSettingsValue = {
   include_gps: boolean;
   folder_tags: boolean;
   albums_enabled: boolean;
+  /** Nur Google Drive: Google-Dokumente als Office-Datei oder PDF (geht nur dort an den Server). */
+  google_export_format: GoogleExportFormat;
 };
+
+/** Startwerte eines neuen Auftrags (Schritt «Quelle» legt ihn damit an). */
+export const DEFAULT_SETTINGS: ImportBasicSettingsValue = {
+  type_filter: "all",
+  include_gps: true,
+  folder_tags: false,
+  albums_enabled: false,
+  google_export_format: "office",
+};
+
+/** Grundeinstellungen für den Request-Body: das Exportformat geht nur bei Google Drive mit. */
+export function settingsBody(source: ImportSource, value: ImportBasicSettingsValue) {
+  const { google_export_format, ...rest } = value;
+  return source === "google_drive" ? { ...rest, google_export_format } : rest;
+}
 
 // Schalter in Anzeigereihenfolge. Eine neue Option = ein Eintrag hier, ein Feld im Typ oben und
 // ein Übersetzungsschlüssel options.<key> (Rest der Karte bleibt gleich).
@@ -23,12 +40,13 @@ const SWITCHES = [
 ] as const satisfies readonly { field: keyof ImportBasicSettingsValue; label: string }[];
 
 type Props = {
+  source: ImportSource;
   value: ImportBasicSettingsValue;
   readOnly: boolean;
   onChange: (patch: Partial<ImportBasicSettingsValue>) => void;
 };
 
-export function ImportBasicSettings({ value, readOnly, onChange }: Props) {
+export function ImportBasicSettings({ source, value, readOnly, onChange }: Props) {
   const t = useTranslations("fileImport");
   return (
     <section className="section-card file-import-card" aria-labelledby="file-import-settings-title">
@@ -42,6 +60,19 @@ export function ImportBasicSettings({ value, readOnly, onChange }: Props) {
             <option value="documents">{t("options.types.documents")}</option>
           </Select>
         </label>
+        {source === "google_drive" ? (
+          <label className="field-stack">
+            <span className="field-label">{t("options.googleExportFormat")}</span>
+            <Select
+              value={value.google_export_format}
+              disabled={readOnly}
+              onChange={(event) => onChange({ google_export_format: event.target.value as GoogleExportFormat })}
+            >
+              <option value="office">{t("options.googleExport.office")}</option>
+              <option value="pdf">{t("options.googleExport.pdf")}</option>
+            </Select>
+          </label>
+        ) : null}
         {SWITCHES.map((entry) => (
           <Switch
             key={entry.field}
@@ -53,6 +84,7 @@ export function ImportBasicSettings({ value, readOnly, onChange }: Props) {
           />
         ))}
       </div>
+      {source === "google_drive" ? <p className="field-help">{t("options.googleExportHint")}</p> : null}
       <p className="field-help">{t("options.albumsHint")}</p>
     </section>
   );

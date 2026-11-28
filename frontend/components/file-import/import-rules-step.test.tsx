@@ -124,3 +124,45 @@ describe("ImportRulesStep album option", () => {
     );
   });
 });
+
+describe("ImportRulesStep: Google-Dokumente als PDF (1.7)", () => {
+  beforeEach(() => {
+    browserApiFetchMock.mockReset();
+    browserApiFetchMock.mockImplementation((url: string) => {
+      if (url.endsWith("/preview")) return Promise.resolve(preview());
+      return Promise.resolve([]);
+    });
+  });
+
+  function previewBodies(): Record<string, unknown>[] {
+    return browserApiFetchMock.mock.calls
+      .filter(([url]) => String(url).endsWith("/preview"))
+      .map(([, init]) => JSON.parse(String(init?.body)));
+  }
+
+  it("bietet die Auswahl nur bei Google Drive an, Startwert aus dem Auftrag", async () => {
+    render(<ImportRulesStep job={{ ...job, source: "google_drive" }} readOnly={false} onJob={() => {}} onCancelled={() => {}} />);
+    const select = screen.getByLabelText("Google-Dokumente umwandeln in") as HTMLSelectElement;
+    expect(select.value).toBe("office");
+    await waitFor(() => expect(previewBodies().at(-1)).toMatchObject({ google_export_format: "office" }), { timeout: 3000 });
+  });
+
+  it("schickt «pdf» mit der Vorschau, wenn PDF gewählt ist", async () => {
+    render(<ImportRulesStep job={{ ...job, source: "google_drive" }} readOnly={false} onJob={() => {}} onCancelled={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Google-Dokumente umwandeln in"), { target: { value: "pdf" } });
+    await waitFor(() => expect(previewBodies().at(-1)).toMatchObject({ google_export_format: "pdf" }), { timeout: 3000 });
+  });
+
+  it("zeigt bei einem gespeicherten PDF-Auftrag «pdf» und bei anderen Quellen weder Auswahl noch Feld", async () => {
+    const { unmount } = render(
+      <ImportRulesStep job={{ ...job, source: "google_drive", google_export_format: "pdf" }} readOnly={false} onJob={() => {}} onCancelled={() => {}} />,
+    );
+    expect((screen.getByLabelText("Google-Dokumente umwandeln in") as HTMLSelectElement).value).toBe("pdf");
+    unmount();
+    browserApiFetchMock.mockClear();
+    render(<ImportRulesStep job={job} readOnly={false} onJob={() => {}} onCancelled={() => {}} />);
+    expect(screen.queryByLabelText("Google-Dokumente umwandeln in")).toBeNull();
+    await waitFor(() => expect(previewBodies().length).toBeGreaterThan(0), { timeout: 3000 });
+    expect(previewBodies().at(-1)).not.toHaveProperty("google_export_format");
+  });
+});

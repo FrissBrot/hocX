@@ -144,6 +144,8 @@ class ImportSettingsIn(BaseModel):
     include_gps: bool = True
     folder_tags: bool = False
     albums_enabled: bool = False
+    # Google Drive: Exportformat der Google-Dokumente (1.7); None = unverändert, andere Quellen ignorieren es
+    google_export_format: Literal["office", "pdf"] | None = None
 
 
 class PreviewRequest(ImportSettingsIn):
@@ -428,6 +430,12 @@ def preview_import_job(
             view=payload.view, rule_id=payload.rule_id,
             q=payload.q, offset=payload.offset, limit=payload.limit,
         )
+    if editable and job.source == "google_drive" and payload.google_export_format not in (None, job.google_export_format):
+        # Vor dem Rechnen: die Endung der Google-Dokumente steckt im Pfad der Einträge (remote.apply_export_format)
+        job = _load(db, user, job_id, lock=True)
+        if job.status == "ready" and job.requested_by == user.user_id:
+            remote.apply_export_format(db, job, payload.google_export_format)
+        db.commit()  # gibt die Zeilensperre frei
     compiled, outcomes = _evaluate(db, job, payload)
     saved = False
     if editable and not compiled.errors:

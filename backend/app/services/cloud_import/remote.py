@@ -89,6 +89,67 @@ def context_for(db: Session, job: ImportJob) -> tuple[CloudProvider, ProviderCon
     return provider, ctx, connection
 
 
+def switched_export_path(path: str, old_suffix: str, new_suffix: str) -> str:
+    """Pfad eines Google-Dokuments nach einem Wechsel des Exportformats: die alte Endung weicht der
+    neuen (wie ``google_drive.export_name``: nie doppelt anhängen)."""
+    base = path[: -len(old_suffix)] if old_suffix and path.lower().endswith(old_suffix) else path
+    return base if base.lower().endswith(new_suffix) and base != path else f"{base}{new_suffix}"
+
+
+def _free_path(path: str, suffix: str, taken: set[str]) -> str:
+    """Wie ``_unique``, aber mit dem Zähler vor der Endung («Name (2).pdf»)."""
+    candidate, counter = path, 2
+    stem = path[: -len(suffix)] if path.lower().endswith(suffix) else path
+    tail = path[len(stem):]
+    while candidate.casefold() in taken:
+        candidate = f"{stem} ({counter}){tail}"
+        counter += 1
+    return candidate
+
+
+def apply_export_format(db: Session, job: ImportJob, export_format: str) -> int:
+    """Stellt das Exportformat der Google-Dokumente nach dem Auflisten um (Grundeinstellungen im
+    Schritt «Regeln & Vorschau», 1.7). Die Endung steckt seit dem Auflisten im Pfad der Einträge
+    (``google_drive.export_name``), also werden die betroffenen Einträge umbenannt; der Download
+    richtet sich danach nach ``job.google_export_format``. Nur Google Drive, nur vor dem Start.
+    Gibt die Zahl umbenannter Einträge zurück."""
+    from app.services.cloud_import.providers import google_drive
+
+    if job.source != "google_drive" or export_format not in ("office", "pdf") or export_format == job.google_export_format:
+        return 0
+    jobs.require_status(job, "ready")
+    old_format = job.google_export_format if job.google_export_format in ("office", "pdf") else "office"
+    suffixes: dict[str, tuple[str, str]] = {}
+    for mime in google_drive.EXPORTS:
+        old, new = google_drive.export_for(mime, old_format), google_drive.export_for(mime, export_format)
+        if old is not None and new is not None and old[1] != new[1]:
+            suffixes[mime] = (old[1], new[1])
+    scope = (ImportItem.tenant_id == job.tenant_id, ImportItem.job_id == job.id)
+    rows = db.execute(
+        select(ImportItem.id, ImportItem.path, ImportItem.provider_mime, ImportItem.size_bytes)
+        .where(*scope, ImportItem.provider_mime.in_(list(suffixes))).order_by(ImportItem.id)
+    ).all()
+    # Alle Pfade des Auftrags: ein neuer Name darf keinen bestehenden treffen (uq_import_item_job_path)
+    taken = {path.casefold() for path in db.scalars(select(ImportItem.path).where(*scope))}
+    renamed = 0
+    for row in rows:
+        old_suffix, new_suffix = suffixes[row.provider_mime]
+        target = switched_export_path(row.path, old_suffix, new_suffix)
+        if target == row.path:
+            continue
+        target = _free_path(target, new_suffix, taken)
+        taken.add(target.casefold())
+        kind = paths.kind_for_name(paths.file_name(target))
+        db.execute(
+            ImportItem.__table__.update().where(ImportItem.id == row.id, *scope)
+            .values(path=target, kind=kind, listing_code=paths.listing_code(kind, row.size_bytes))
+        )
+        renamed += 1
+    job.google_export_format = export_format
+    jobs.touch(job)
+    return renamed
+
+
 def needs_reauth(db: Session, job: ImportJob) -> None:
     from app.notifications import cloud_import as cloud_import_notifications
 

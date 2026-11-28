@@ -5,7 +5,7 @@ import { shootCloud } from "./cloud-shots";
 
 // Datei-Import aus Google Drive, Option «PDF statt Office-Format» (1.7, Migration 0293) mit dem
 // nachgebauten Google des E2E-Stacks (wie cloud-import-google.spec.ts). Standard bleibt DOCX/XLSX/PPTX;
-// gewählt wird im ersten Schritt des Wizards, nur bei Google Drive. Screenshots hell/dunkel 1440/390 px.
+// gewählt wird in den Grundeinstellungen (Schritt «Regeln & Vorschau»), nur bei Google Drive. Screenshots hell/dunkel 1440/390 px.
 test.use({ storageState: authFiles.admin });
 
 const OPEN = ["draft", "listing", "ready", "queued", "running", "needs_reauth"];
@@ -30,21 +30,16 @@ test("Google Drive: Google-Dokumente als PDF importieren", async ({ page, reques
   await page.goto("/files/import");
   await expect(page.getByRole("heading", { name: "Dateien importieren" })).toBeVisible();
 
-  // Die Auswahl gibt es nur bei Google Drive; per Tastatur bedienbar, Standard Office-Format
-  await expect(page.getByLabel("Google-Dokumente umwandeln in")).toHaveCount(0);
+  // Im Schritt «Quelle» gibt es die Auswahl nicht mehr; der Auftrag entsteht mit dem Standard
   await page.getByRole("radio", { name: /Google Drive/ }).click();
-  const format = page.getByLabel("Google-Dokumente umwandeln in");
-  await expect(format).toHaveValue("office");
-  await format.focus();
-  await format.selectOption("pdf");
-  await expect(format).toHaveValue("pdf");
-  await shoot(page, "01-option-pdf", { inPlace: true });
-  await page.getByRole("button", { name: "Weiter", exact: true }).click();
+  await expect(page.getByLabel("Google-Dokumente umwandeln in")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Weiter mit / }).click();
 
   await expect(page.getByRole("heading", { name: "Mit Google Drive verbinden" })).toBeVisible();
-  const job = ((await (await request.get("/api/cloud-import/jobs")).json()) as { source: string; status: string; google_export_format: string }[])
-    .find((entry) => entry.source === "google_drive" && OPEN.includes(entry.status));
-  expect(job?.google_export_format).toBe("pdf");
+  const openJob = async () =>
+    ((await (await request.get("/api/cloud-import/jobs")).json()) as { source: string; status: string; google_export_format: string }[])
+      .find((entry) => entry.source === "google_drive" && OPEN.includes(entry.status));
+  expect((await openJob())?.google_export_format).toBe("office");
 
   await page.getByRole("button", { name: "Bei Google Drive anmelden" }).click();
   await expect(page.getByRole("heading", { name: /Test-Anmeldung/ })).toBeVisible();
@@ -63,6 +58,17 @@ test("Google Drive: Google-Dokumente als PDF importieren", async ({ page, reques
   await page.waitForURL(/\/files\/import\?job=/);
   const start = page.getByRole("button", { name: "Import starten" });
   await expect(start).toBeVisible({ timeout: 120_000 });
+
+  // Grundeinstellungen im Schritt «Regeln & Vorschau»: per Tastatur bedienbar, Standard Office-Format.
+  // Die Wahl geht mit der nächsten Vorschau an den Server; die Vorschau zeigt danach die PDF-Namen.
+  const format = page.getByLabel("Google-Dokumente umwandeln in");
+  await expect(format).toHaveValue("office");
+  await format.focus();
+  await format.selectOption("pdf");
+  await expect(format).toHaveValue("pdf");
+  await expect.poll(async () => (await openJob())?.google_export_format, { timeout: 30_000 }).toBe("pdf");
+  await expect(page.getByText("Protokoll GV.pdf")).toBeVisible({ timeout: 30_000 });
+  await shoot(page, "01-option-pdf", { inPlace: true });
   await expect(start).toBeEnabled({ timeout: 30_000 });
   await start.click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Import starten" }).click();

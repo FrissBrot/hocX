@@ -62,3 +62,47 @@ def test_export_table_and_names(fake, tmp_path):
     ref = ItemRef(item_id="sheetBudget1", drive_id=None, name="Budget 2026.pdf", mime="application/vnd.google-apps.spreadsheet")
     result = provider.download(ctx, ref, tmp_path / "b.bin", 1024**2)
     assert (tmp_path / "b.bin").read_bytes().startswith(b"%PDF") and result.size > 0
+
+
+# --- Wahl in den Grundeinstellungen (Schritt «Regeln & Vorschau», Import-Assistent 1.7) ---------
+
+
+def test_switched_export_path_swaps_the_suffix_once():
+    from app.services.cloud_import import remote
+
+    assert remote.switched_export_path("Ordner/Protokoll GV.docx", ".docx", ".pdf") == "Ordner/Protokoll GV.pdf"
+    assert remote.switched_export_path("Budget 2026.pdf", ".pdf", ".xlsx") == "Budget 2026.xlsx"
+    # wie export_name: ein Dokument, das schon «….pdf» heisst, bekommt die Endung nicht doppelt
+    assert remote.switched_export_path("Bericht.pdf.docx", ".docx", ".pdf") == "Bericht.pdf"
+    assert remote.switched_export_path("Ohne Endung", ".docx", ".pdf") == "Ohne Endung.pdf"
+    assert remote._free_path("a/Statuten.pdf", ".pdf", {"a/statuten.pdf"}) == "a/Statuten (2).pdf"
+    assert remote._free_path("a/Neu.pdf", ".pdf", {"a/statuten.pdf"}) == "a/Neu.pdf"
+
+
+def test_preview_switches_export_format_after_listing(db, fake):
+    """Der Auftrag entsteht mit dem Standard (Office); die Wahl «PDF» kommt erst mit der Vorschau.
+    Die bereits aufgelisteten Google-Dokumente werden umbenannt und als PDF geholt."""
+    tenant = make_tenant(db)
+    user = _admin(db, tenant)
+    job = routes.create_import_job(routes.ImportJobCreate(source=DRIVE), db=db, user=user)
+    _connect(db, user, job.id)
+    ids = ["docProtokoll", "sheetBudget1", "pdfStatuten1"]
+    fake.pick("anna", *ids)
+    routes.set_cloud_selection(job.id, routes.SelectionIn(refs=ids), db=db, user=user)
+    _run(db)
+    assert set(_items(db, job.id)) == {"Protokoll GV.docx", "Budget 2026.xlsx", "Statuten.pdf"}
+    preview = routes.preview_import_job(job.id, routes.PreviewRequest(google_export_format="pdf"), db=db, user=user)
+    assert preview.saved and {item.path for item in preview.items} == {"Protokoll GV.pdf", "Budget 2026.pdf", "Statuten.pdf"}
+    assert routes.get_import_job(job.id, db=db, user=user).google_export_format == "pdf"
+    # ohne Angabe bleibt die Wahl; zurück auf Office benennt wieder um
+    routes.preview_import_job(job.id, routes.PreviewRequest(), db=db, user=user)
+    assert set(_items(db, job.id)) == {"Protokoll GV.pdf", "Budget 2026.pdf", "Statuten.pdf"}
+    routes.preview_import_job(job.id, routes.PreviewRequest(google_export_format="office"), db=db, user=user)
+    assert set(_items(db, job.id)) == {"Protokoll GV.docx", "Budget 2026.xlsx", "Statuten.pdf"}
+    routes.preview_import_job(job.id, routes.PreviewRequest(google_export_format="pdf"), db=db, user=user)
+    routes.start_import_job(job.id, db=db, user=user)
+    _run(db, rounds=12)
+    final = routes.get_import_job(job.id, db=db, user=user)
+    assert final.status == "done" and final.counts.get("imported") == 3, final
+    exports = [r for r in fake.requests if r.path.endswith("/export")]
+    assert exports and {r.query["mimeType"] for r in exports} == {google_drive.PDF}

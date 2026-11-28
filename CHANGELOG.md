@@ -29,9 +29,11 @@ Installationen aktualisieren können.
   endet, danach geht es zur Anmeldung. «Das war ich» bestätigt die eigene Anmeldung von einem neuen
   Gerät: Enthält der Vorfall nur diese Regel, wird er als Fehlalarm abgeschlossen. Sind weitere
   Regeln gebündelt, fällt nur sie weg und der Vorfall bleibt offen.
-- **Datei-Import aus Google Drive: Google-Dokumente als PDF.** Im ersten Schritt des Wizards lässt sich
-  bei Google Drive «PDF statt Office-Format» wählen. Docs, Tabellen und Präsentationen kommen dann als
-  PDF. Standard bleibt DOCX/XLSX/PPTX. Migration `0293_import_job_google_export_format`.
+- **Datei-Import aus Google Drive: Google-Dokumente als PDF.** In den Grundeinstellungen (Schritt
+  «Regeln & Vorschau») lässt sich bei Google Drive «PDF statt Office-Format» wählen. Docs, Tabellen
+  und Präsentationen kommen dann als PDF. Standard bleibt DOCX/XLSX/PPTX. Die Wahl geht mit der
+  Vorschau an den Server und lässt sich bis zum Start ändern; die bereits aufgelisteten
+  Google-Dokumente bekommen dabei die passende Endung. Migration `0293_import_job_google_export_format`.
 
 ### Geändert
 

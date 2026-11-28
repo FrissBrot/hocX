@@ -20,10 +20,10 @@ import {
 } from "@/lib/files/file-import";
 import { formatFileSize, formatInteger } from "@/lib/utils/format";
 
+import { DEFAULT_SETTINGS, settingsBody } from "./import-basic-settings";
 import { ImportIcon, ImportSourceMark } from "./import-source-mark";
 
 const MANIFEST_CHUNK = 5000;
-const DEFAULT_SETTINGS = { type_filter: "all", include_gps: true, folder_tags: false, albums_enabled: false } as const;
 const MAX_FOLDER_FILES = 50_000;
 // Ein ZIP-Upload kann bei 10 GB lange dauern - wie beim Galerie-Upload.
 const ARCHIVE_TIMEOUT_MS = 6 * 60 * 60 * 1000;
@@ -61,8 +61,9 @@ export function ImportSourceStep({ providers, source, onSourceChange, job, block
     try {
       const created = await browserApiFetch<ImportJob>("/api/cloud-import/jobs", {
         method: "POST",
-        // Grundeinstellungen folgen im Schritt «Regeln & Vorschau» (gehen mit jeder Vorschau mit)
-        body: JSON.stringify({ source, ...DEFAULT_SETTINGS }),
+        // Grundeinstellungen folgen im Schritt «Regeln & Vorschau» (gehen mit jeder Vorschau mit);
+        // das Exportformat der Google-Dokumente geht nur bei Google Drive mit
+        body: JSON.stringify({ source, ...settingsBody(source, DEFAULT_SETTINGS) }),
       });
       onJob(created);
     } catch (error) {
