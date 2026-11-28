@@ -17,6 +17,9 @@ vi.mock("@/lib/api/client", () => ({
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => showToast }));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn(async () => true) }));
 
+const adminDownloadMock = vi.fn().mockResolvedValue(undefined);
+vi.mock("@/lib/admin/download", () => ({ adminDownload: (...args: unknown[]) => adminDownloadMock(...args) }));
+
 import { AdminCashflow, todayLocalIso } from "./admin-cashflow";
 import { CashflowCost, CashflowOverview, TenantChargePage } from "@/types/api";
 
@@ -132,6 +135,15 @@ describe("AdminCashflow", () => {
     // Prozentuale Kosten haben keinen festen Monatswert.
     const percent = screen.getByText("Gebühren").closest("tr") as HTMLElement;
     expect(within(percent).getAllByRole("cell")[3]).toHaveTextContent("–");
+  });
+
+  it("bietet den Jahresabschluss nur mit canExport an und lädt das gewählte Jahr", async () => {
+    const { unmount } = render(<AdminCashflow initialOverview={overview()} />);
+    expect(screen.queryByRole("button", { name: /Jahresabschluss/ })).not.toBeInTheDocument();
+    unmount();
+    render(<AdminCashflow initialOverview={overview()} canExport />);
+    fireEvent.click(screen.getByRole("button", { name: "Jahresabschluss 2026 (CSV)" }));
+    await waitFor(() => expect(adminDownloadMock).toHaveBeenCalledWith("/api/admin/cashflow/export?year=2026", "hocx-cashflow-2026.csv"));
   });
 
   it("legt eine prozentuale Ausgabe an", async () => {

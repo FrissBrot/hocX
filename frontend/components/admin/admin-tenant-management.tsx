@@ -16,6 +16,7 @@ import { Modal } from "@/components/ui/modal";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { TenantCloneModal, TenantExportModal, useTenantDelete } from "@/components/admin/tenant-detail/tenant-action-modals";
+import { adminDownload } from "@/lib/admin/download";
 import { browserApiFetch } from "@/lib/api/client";
 import { stepUpFetch } from "@/lib/admin-step-up";
 import { useToast } from "@/contexts/toast-context";
@@ -38,6 +39,8 @@ type Props = {
   initialPlanFilter?: string;
   /** Sortierung/Filter aus der URL (Admin-Redesign §5.1) - Mandantennamen sind keine Personendaten. */
   initialView?: Partial<TenantListView>;
+  /** CSV-Export der Liste: nur für owner (Backend: require_admin_owner). */
+  canExport?: boolean;
 };
 
 
@@ -50,7 +53,7 @@ const emptyCreateForm: AdminTenantCreate = {
   billing_cycle: "monthly",
 };
 
-export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFilter = "", initialView }: Props) {
+export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFilter = "", initialView, canExport = false }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const t = useTranslations("admin.tenants");
@@ -107,6 +110,21 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
       // keep showing the previous page rather than blanking the table on a transient error
     } finally {
       setLoading(false);
+    }
+  }
+
+  // Mandantenliste als CSV mit den gesetzten Filtern (ohne Personendaten, Backend auditiert).
+  const [exportBusy, setExportBusy] = useState(false);
+  async function exportCsv() {
+    setExportBusy(true);
+    try {
+      const params = tenantListQuery({ ...view, q: search }, planFilter).toString();
+      await adminDownload(`/api/admin/tenant-list/export${params ? `?${params}` : ""}`, "hocx-mandanten.csv");
+      showToast(t("exportCsvDone"), "success");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("exportCsvFailed"), "error");
+    } finally {
+      setExportBusy(false);
     }
   }
 
@@ -304,6 +322,11 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
         </div>
         <div className="table-toolbar-actions">
           <ColumnPicker columns={columnDefs} isVisible={cols.isVisible} onToggle={cols.toggle} />
+          {canExport ? (
+            <button type="button" className="button-secondary" disabled={exportBusy} title={t("exportCsvHint")} onClick={() => void exportCsv()}>
+              {t("exportCsv")}
+            </button>
+          ) : null}
           <button type="button" className="button-secondary" onClick={openImport}>
             {t("importTenant")}
           </button>

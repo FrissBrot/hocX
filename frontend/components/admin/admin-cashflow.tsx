@@ -17,6 +17,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Tabs } from "@/components/ui/tabs";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
+import { adminDownload } from "@/lib/admin/download";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatDate, formatPercentNumber, formatRappen, toIntlLocale } from "@/lib/utils/format";
 import type {
@@ -87,7 +88,7 @@ function signedClass(value: number): string {
   return value < 0 ? "cashflow-negative" : value > 0 ? "cashflow-positive" : "";
 }
 
-export function AdminCashflow({ initialOverview }: { initialOverview: CashflowOverview }) {
+export function AdminCashflow({ initialOverview, canExport = false }: { initialOverview: CashflowOverview; canExport?: boolean }) {
   const t = useTranslations("adminCashflow");
   const [tab, setTab] = useState<TabId>("overview");
   const [overview, setOverview] = useState(initialOverview);
@@ -120,6 +121,20 @@ export function AdminCashflow({ initialOverview }: { initialOverview: CashflowOv
     void reloadCosts();
   }, [reloadCosts]);
 
+  // Jahresabschluss des gewählten Jahres als CSV (nur owner; ohne Personendaten, Backend auditiert).
+  const [exportBusy, setExportBusy] = useState(false);
+  async function exportYear() {
+    setExportBusy(true);
+    try {
+      await adminDownload(`/api/admin/cashflow/export?year=${year}`, `hocx-cashflow-${year}.csv`);
+      showToast(t("export.done"), "success");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("export.failed"), "error");
+    } finally {
+      setExportBusy(false);
+    }
+  }
+
   function changeYear(next: number) {
     setYear(next);
     void reloadOverview(next);
@@ -136,9 +151,16 @@ export function AdminCashflow({ initialOverview }: { initialOverview: CashflowOv
           <h1 className="page-title">{t("title")}</h1>
           <p className="muted">{t("description")}</p>
         </div>
-        <button type="button" className="button-primary" onClick={() => setEditingCost("new")}>
-          {t("actions.newCost")}
-        </button>
+        <div className="table-toolbar-actions">
+          {canExport ? (
+            <button type="button" className="button-secondary" disabled={exportBusy} title={t("export.hint")} onClick={() => void exportYear()}>
+              {t("export.button", { year })}
+            </button>
+          ) : null}
+          <button type="button" className="button-primary" onClick={() => setEditingCost("new")}>
+            {t("actions.newCost")}
+          </button>
+        </div>
       </div>
 
       <Tabs

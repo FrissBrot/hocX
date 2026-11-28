@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi import Path as PathParam
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -167,6 +167,35 @@ def list_tenants(
         db, limit=limit, offset=offset, q=q, plan_code=plan, needs_rebooking=needs_rebooking,
         sort=sort, descending=dir == "desc", status=status, storage_min_ratio=storage_min_ratio,
     )
+
+
+@router.get("/tenant-list/export")
+def export_tenant_list(
+    q: str | None = Query(None, max_length=200),
+    plan: Annotated[str | None, Query(max_length=64)] = None,
+    sort: Annotated[Literal["name", "created", "users", "storage", "plan"], Query()] = "name",
+    dir: Annotated[Literal["asc", "desc"], Query()] = "asc",
+    status: Annotated[Literal["read_only", "contract_ending", "unverified"] | None, Query()] = None,
+    storage_min_ratio: Annotated[float | None, Query(ge=0, le=10)] = None,
+    db: Session = Depends(get_db),
+    current_admin: CurrentAdmin = Depends(require_admin_owner),
+):
+    """Mandantenliste als CSV (1.7), mit denselben Filtern wie die Liste. Enthält keine Personendaten
+    (siehe admin_csv_export) und darf darum unverschlüsselt sein; nur owner, gedrosselt, auditiert
+    (Anzahl und Filter-Codes, nie der Suchbegriff)."""
+    from app.services import admin_csv_export
+
+    enforce_rate_limit(f"admin-tenant-list-export:{current_admin.admin_id}", limit=20, period_seconds=60 * 60)
+    page = tenant_service.list_tenants(
+        db, limit=None, offset=0, q=q, plan_code=plan, sort=sort, descending=dir == "desc", status=status, storage_min_ratio=storage_min_ratio,
+    )
+    content = admin_csv_export.render_csv(admin_csv_export.TENANT_HEADER, admin_csv_export.tenant_rows(page.items))
+    audit.log(
+        db, action="admin.tenant_list_exported", actor_email=current_admin.email,
+        details={"rows": len(page.items), "status": status, "plan": plan, "storage_filter": storage_min_ratio is not None, "search": bool(q and q.strip())},
+    )
+    filename = f"hocx-mandanten-{datetime.now(timezone.utc).date().isoformat()}.csv"
+    return Response(content=content, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"})
 
 
 @router.get("/domains", response_model=AdminDomainPage)

@@ -15,7 +15,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.schemas.base import MAX_QUERY_OFFSET
-from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_write
+from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_owner, require_admin_write
+from app.core.rate_limit import enforce_rate_limit
 from app.core.db import get_db
 from app.schemas.cashflow import (
     CashflowCostRead,
@@ -46,6 +47,27 @@ def _sync(db: Session) -> None:
 def cashflow_overview(year: int | None = Query(None, ge=2000, le=2100), db: Session = Depends(get_db)):
     _sync(db)
     return cashflow_service.overview(db, year)
+
+
+@router.get("/cashflow/export")
+def cashflow_export(
+    year: int | None = Query(None, ge=2000, le=2100),
+    db: Session = Depends(get_db),
+    current_admin: CurrentAdmin = Depends(require_admin_owner),
+):
+    """Jahresabschluss der Plattform-Kasse als CSV (1.7): Monatswerte und Summe. Keine Personendaten,
+    keine Mandantennamen (siehe admin_csv_export); nur owner, gedrosselt, auditiert."""
+    from app.services import admin_csv_export
+
+    enforce_rate_limit(f"admin-cashflow-export:{current_admin.admin_id}", limit=20, period_seconds=60 * 60)
+    _sync(db)
+    overview = cashflow_service.overview(db, year)
+    content = admin_csv_export.render_csv(admin_csv_export.CASHFLOW_HEADER, admin_csv_export.cashflow_rows(overview))
+    audit.log(db, action="admin.cashflow_exported", actor_email=current_admin.email, details={"year": overview.year, "rows": len(overview.months)})
+    return Response(
+        content=content, media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="hocx-cashflow-{overview.year}.csv"', "Cache-Control": "no-store"},
+    )
 
 
 @router.get("/cashflow/charges", response_model=TenantChargePage)

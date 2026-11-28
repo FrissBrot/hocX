@@ -338,6 +338,12 @@
       "platform": true,
       "admin_level": "W"
     },
+    "GET /api/admin/cashflow/export": {
+      "handler": "admin_cashflow.cashflow_export",
+      "platform": true,
+      "admin_level": "O",
+      "serves_files": true
+    },
     "GET /api/admin/cashflow/overview": {
       "handler": "admin_cashflow.cashflow_overview",
       "platform": true,
@@ -769,6 +775,12 @@
       "handler": "admin_console.system_status_history",
       "platform": true,
       "admin_level": "O"
+    },
+    "GET /api/admin/tenant-list/export": {
+      "handler": "admin.export_tenant_list",
+      "platform": true,
+      "admin_level": "O",
+      "serves_files": true
     },
     "GET /api/admin/tenants": {
       "handler": "admin.list_tenants",

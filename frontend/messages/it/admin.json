@@ -1231,7 +1231,11 @@
     "importPasswordHelp": "Necessaria solo se durante l'esportazione è stata impostata una password.",
     "exportCredentials": "Includi le credenziali",
     "exportCredentialsHint": "Hash delle password, segreti MFA e token di link e calendario. Solo per un trasloco in cui tutti gli accessi e i link devono restare validi. Senza questa opzione gli account importati ricevono una password casuale e i link un nuovo URL.",
-    "cloneDefaultName": "{name} (copia)"
+    "cloneDefaultName": "{name} (copia)",
+    "exportCsv": "CSV",
+    "exportCsvHint": "Scarica l'elenco con i filtri attuali in CSV (senza dati personali)",
+    "exportCsvDone": "Elenco dei mandanti scaricato in CSV",
+    "exportCsvFailed": "Esportazione non riuscita."
   },
   "pricing": {
     "title": "Prezzi",

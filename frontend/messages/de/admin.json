@@ -1231,7 +1231,11 @@
     "importPasswordHelp": "Nur nötig, wenn beim Export ein Passwort gesetzt wurde.",
     "exportCredentials": "Zugangsdaten mitexportieren",
     "exportCredentialsHint": "Passwort-Hashes, MFA-Secrets sowie Link- und Kalender-Tokens. Nur für einen Umzug, bei dem alle Logins und Links weiter gelten sollen. Ohne diese Option erhalten importierte Konten ein zufälliges Passwort und Links eine neue URL.",
-    "cloneDefaultName": "{name} (Kopie)"
+    "cloneDefaultName": "{name} (Kopie)",
+    "exportCsv": "CSV",
+    "exportCsvHint": "Liste mit den gesetzten Filtern als CSV herunterladen (ohne Personendaten)",
+    "exportCsvDone": "Mandantenliste als CSV heruntergeladen",
+    "exportCsvFailed": "Der Export ist fehlgeschlagen."
   },
   "pricing": {
     "title": "Preise",

@@ -180,5 +180,11 @@
     "costCreated": "Dépense saisie.",
     "costUpdated": "Dépense enregistrée.",
     "costDeleted": "Dépense supprimée."
+  },
+  "export": {
+    "button": "Clôture {year} (CSV)",
+    "hint": "Valeurs mensuelles et total de l'année choisie en CSV (sans données personnelles)",
+    "done": "Clôture annuelle téléchargée",
+    "failed": "L'export a échoué."
   }
 }

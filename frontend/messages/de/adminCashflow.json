@@ -180,5 +180,11 @@
     "costCreated": "Ausgabe erfasst.",
     "costUpdated": "Ausgabe gespeichert.",
     "costDeleted": "Ausgabe gelöscht."
+  },
+  "export": {
+    "button": "Jahresabschluss {year} (CSV)",
+    "hint": "Monatswerte und Summe des gewählten Jahres als CSV (ohne Personendaten)",
+    "done": "Jahresabschluss heruntergeladen",
+    "failed": "Der Export ist fehlgeschlagen."
   }
 }
