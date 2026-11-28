@@ -344,6 +344,56 @@ def test_account_incident_offers_devices_of_tenant_account_and_admin_with_same_a
     assert _audit(db, "admin.security_incident_device_revoked")[-1]["tenant_id"] == club.id
 
 
+def test_passkey_labels_of_other_admins_stay_hidden(db):
+    """Security-Review 1.7, H2: Die frei gewählte Bezeichnung eines Passkeys kann Namen oder Adressen
+    enthalten. Andere Owner sehen nur die laufende Nummer, der Besitzer selbst seine Bezeichnung."""
+    owner, _ = _admin(db)
+    target, _target_row = _admin(db)
+    secret = "Annas iPhone anna@example.org"
+    for index, label in enumerate((secret, None)):
+        db.execute(text(
+            "INSERT INTO user_mfa_factor (platform_admin_id, factor_type, label, webauthn_credential_id, created_at) "
+            "VALUES (:a, 'webauthn', :label, :cred, now() - make_interval(mins => :age))"),
+            {"a": target.admin_id, "label": label, "cred": f"cred-{uuid.uuid4().hex}", "age": 10 - index})
+    incidents.correlate(db, [_threat("admin_new_device", str(target.admin_id))])
+    incident_id = _open(db)[0]["id"]
+    path = f"/api/admin/auth-security/incidents/{incident_id}/devices"
+
+    foreign = _client(db, owner).get(path)
+    assert foreign.status_code == 200 and secret not in foreign.text and "anna@example.org" not in foreign.text
+    assert [(item["number"], item["label"]) for item in foreign.json()["items"]] == [(1, None), (2, None)]
+
+    own = _client(db, target).get(path).json()
+    assert [(item["number"], item["label"]) for item in own["items"]] == [(1, secret), (2, None)]
+    # gleiche IDs und Reihenfolge für beide: gesperrt wird über die ID, nicht über die Bezeichnung
+    assert [item["id"] for item in own["items"]] == [item["id"] for item in foreign.json()["items"]]
+
+
+def test_passkey_labels_stay_hidden_in_account_incidents_too(db):
+    """Konto-Vorfall mit Plattform-Admin gleicher Login-Adresse: auch die zusätzlichen Passkeys
+    kommen für einen anderen Owner ohne Bezeichnung."""
+    club = make_tenant(db, f"Verein {uuid.uuid4().hex[:4]}")
+    user = make_app_user(db, f"twin-{uuid.uuid4().hex[:6]}@example.com", tenant_id=club.id)
+    owner, _ = _admin(db)
+    twin, _twin_row = _admin(db)
+    secret = "Büro-Schlüssel Müller"
+    db.execute(text("INSERT INTO user_mfa_factor (platform_admin_id, factor_type, label, webauthn_credential_id) VALUES (:a, 'webauthn', :label, :cred)"),
+               {"a": twin.admin_id, "label": secret, "cred": f"cred-{uuid.uuid4().hex}"})
+    subject = "abcd12" * 6
+    _device(db, user, "f1" * 16)
+    _failure(db, subject=subject, tenant_id=club.id, user_id=user.id, outcome="success", event_type="login.success", device_hash="f1" * 16)
+    db.execute(
+        text("INSERT INTO auth_event (event_type, outcome, actor_kind, platform_admin_id, subject_hash, src_net_hash, ts) "
+             "VALUES ('login.password', 'failure', 'admin', :admin, :subject, :net, now() - interval '1 minute')"),
+        {"admin": twin.admin_id, "subject": subject, "net": NET},
+    )
+    incidents.correlate(db, [_threat("account_attack", subject[:12])])
+    path = f"/api/admin/auth-security/incidents/{_open(db)[0]['id']}/devices"
+    foreign = _client(db, owner).get(path)
+    assert secret not in foreign.text and [(item["number"], item["label"]) for item in foreign.json()["passkeys"]] == [(1, None)]
+    assert _client(db, twin).get(path).json()["passkeys"][0]["label"] == secret
+
+
 def test_self_confirm_closes_only_the_own_rule_of_a_bundled_incident(db):
     target, _row = _admin(db)
     seen = datetime.now(UTC) - timedelta(minutes=5)
@@ -399,7 +449,7 @@ def test_admin_incident_locks_passkey_ends_sessions_and_self_confirm(db):
     assert detail["actions"]["self_confirm"] is False  # fremder Vorfall
     assert detail["actions"]["end_admin_sessions_self"] is False
     devices = client.get(f"/api/admin/auth-security/incidents/{incident_id}/devices").json()
-    assert devices == {"kind": "passkey", "items": [{"id": str(passkey), "label": None, "created_at": devices["items"][0]["created_at"],
+    assert devices == {"kind": "passkey", "items": [{"id": str(passkey), "number": 1, "label": None, "created_at": devices["items"][0]["created_at"],
                                                       "last_used_at": None, "locked": False}], "passkeys": []}
     assert client.post(f"/api/admin/auth-security/incidents/{incident_id}/revoke-device", json={"device_id": None}).status_code == 409
     # der letzte nutzbare Passkey bleibt: sonst wäre der Admin bis zum CLI-Reset ausgesperrt

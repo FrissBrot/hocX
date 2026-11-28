@@ -631,7 +631,7 @@
       "revokeDevice": "Gerät widerrufen",
       "revokePasskey": "Passkey sperren",
       "deviceDescription": "Vertrauenswürdige Geräte des betroffenen Kontos. Ein widerrufenes Gerät muss sich bei der nächsten Anmeldung erneut bestätigen, seine Sitzungen enden sofort.",
-      "passkeyDescription": "Passkeys des betroffenen Plattform-Admins. Ein gesperrter Passkey kann sich nicht mehr anmelden.",
+      "passkeyDescription": "Passkeys des betroffenen Plattform-Admins, ohne Namen: Eigene Bezeichnungen siehst du nur bei deinen eigenen Passkeys. Ein gesperrter Passkey kann sich nicht mehr anmelden.",
       "loading": "Wird geladen …",
       "devicesFailed": "Geräte konnten nicht geladen werden.",
       "noAccount": "Zu diesem Vorfall ist kein Konto bekannt.",
@@ -675,7 +675,8 @@
       "selfConfirmBundledMessage": "Du bestätigst nur die Anmeldung von einem neuen Gerät. Der Vorfall enthält weitere Regeln und bleibt deshalb offen.",
       "selfConfirmBundledDone": "Neues Gerät bestätigt, der Vorfall bleibt offen",
       "adminPasskeysTitle": "Passkeys des Plattform-Admins",
-      "adminPasskeysHint": "Dieselbe Login-Adresse gehört auch zu einem Plattform-Admin. Seine Passkeys lassen sich hier einzeln sperren."
+      "adminPasskeysHint": "Dieselbe Login-Adresse gehört auch zu einem Plattform-Admin. Seine Passkeys lassen sich hier einzeln sperren, eigene Bezeichnungen siehst du nur bei deinen eigenen.",
+      "passkeyNumber": "Passkey {number}"
     }
   },
   "situation": {

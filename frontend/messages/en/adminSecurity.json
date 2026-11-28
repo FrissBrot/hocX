@@ -631,7 +631,7 @@
       "revokeDevice": "Revoke device",
       "revokePasskey": "Lock passkey",
       "deviceDescription": "Trusted devices of the affected account. A revoked device must confirm again at the next sign-in; its sessions end immediately.",
-      "passkeyDescription": "Passkeys of the affected platform admin. A locked passkey can no longer sign in.",
+      "passkeyDescription": "Passkeys of the affected platform admin, without names: you only see custom labels on your own passkeys. A locked passkey can no longer sign in.",
       "loading": "Loading …",
       "devicesFailed": "Devices could not be loaded.",
       "noAccount": "No account is known for this incident.",
@@ -675,7 +675,8 @@
       "selfConfirmBundledMessage": "You only confirm the sign-in from a new device. The incident contains further rules and therefore stays open.",
       "selfConfirmBundledDone": "New device confirmed, the incident stays open",
       "adminPasskeysTitle": "Passkeys of the platform admin",
-      "adminPasskeysHint": "The same sign-in address also belongs to a platform admin. Their passkeys can be locked here one by one."
+      "adminPasskeysHint": "The same sign-in address also belongs to a platform admin. Their passkeys can be locked here one by one; you only see custom labels on your own.",
+      "passkeyNumber": "Passkey {number}"
     }
   },
   "situation": {

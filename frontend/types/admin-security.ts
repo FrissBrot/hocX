@@ -348,7 +348,8 @@ export type IncidentActions = {
   self_confirm: boolean;
 };
 
-export type IncidentPasskey = { id: string; label: string | null; created_at: string; last_used_at: string | null; locked: boolean };
+/** label: eigene Bezeichnung, nur beim eigenen Passkey; sonst null und die laufende Nummer zählt */
+export type IncidentPasskey = { id: string; number?: number; label: string | null; created_at: string; last_used_at: string | null; locked: boolean };
 
 export type IncidentDevices =
   | {

@@ -69,18 +69,29 @@ async function mockIncident(page: Page, kind: "admin" | "net" | "account"): Prom
   });
   await page.route("**/api/admin/mfa/step-up/start", (route) => route.fulfill({ json: { flow_token: "e2e", public_key: { challenge: "AQ", rpId: "localhost" } } }));
   await page.route(new RegExp(`/api/admin/auth-security/incidents/${ID}$`), (route) => route.fulfill({ json: detail(kind) }));
+  // Passkeys wie die API sie liefert (H2): laufende Nummer, Bezeichnung nur beim eigenen Passkey.
+  // Der Mock merkt sich gesperrte Passkeys, damit die Liste nach «Sperren» wie im echten Ablauf neu kommt.
+  const day = 86_400_000;
+  const passkeys = [
+    { id: "11111111-2222-4333-8444-666666666666", number: 1, label: null, created_at: new Date(Date.now() - day * 90).toISOString(), last_used_at: null, locked: true },
+    { id: "11111111-2222-4333-8444-777777777777", number: 2, label: "YubiKey", created_at: new Date(Date.now() - day * 60).toISOString(), last_used_at: null, locked: false },
+    { id: "11111111-2222-4333-8444-555555555555", number: 3, label: null, created_at: new Date(Date.now() - day * 30).toISOString(), last_used_at: new Date().toISOString(), locked: false },
+  ];
   await page.route(new RegExp(`/api/admin/auth-security/incidents/${ID}/devices$`), (route) => route.fulfill({ json: kind === "admin"
-    ? { kind: "passkey", items: [
-      { id: "11111111-2222-4333-8444-555555555555", label: null, created_at: new Date(Date.now() - 86_400_000 * 30).toISOString(), last_used_at: new Date().toISOString(), locked: false },
-      { id: "11111111-2222-4333-8444-666666666666", label: "YubiKey", created_at: new Date(Date.now() - 86_400_000 * 90).toISOString(), last_used_at: null, locked: true },
-    ] }
+    ? { kind: "passkey", items: passkeys, passkeys: [] }
     : { kind: "device", items: [
       { id: "aaaaaaaa-2222-4333-8444-555555555555", browser: "Firefox · Linux", country: "CH", created_at: new Date().toISOString(), last_seen_at: new Date().toISOString(), seen_in_incident: true },
       { id: "aaaaaaaa-2222-4333-8444-666666666666", browser: "Safari · iOS", country: "CH", created_at: new Date().toISOString(), last_seen_at: new Date().toISOString(), seen_in_incident: false },
     ] } }));
   await page.route(new RegExp(`/api/admin/auth-security/incidents/${ID}/(notify-tenants|revoke-device|end-admin-sessions|self-confirm)$`), (route) => {
     const original = route.request();
-    posted.push({ path: new URL(original.url()).pathname.split("/").pop()!, body: JSON.parse(original.postData() || "{}"), stepUp: Boolean(original.headers()["x-hocx-step-up"]) });
+    const path = new URL(original.url()).pathname.split("/").pop()!;
+    const body = JSON.parse(original.postData() || "{}");
+    posted.push({ path, body, stepUp: Boolean(original.headers()["x-hocx-step-up"]) });
+    if (path === "revoke-device") {
+      const hit = passkeys.find((item) => item.id === body.device_id);
+      if (hit) hit.locked = true;
+    }
     return route.fulfill({ json: {} });
   });
   return posted;
@@ -158,14 +169,23 @@ test.describe("Sicherheitsbereich 1.7: Aktionen im Vorfall", () => {
 
       await drawer.getByRole("button", { name: "Passkey sperren" }).click();
       const modal = page.getByRole("dialog", { name: "Passkey sperren" });
-      // unbenannter Passkey: übersetzter Typ, gesperrter ohne Knopf, Warnung beim letzten aktiven
-      await expect(modal.getByRole("cell", { name: "Passkey", exact: true })).toBeVisible();
-      await expect(modal.getByText("Gesperrt")).toBeVisible();
-      await expect(modal.getByText(/letzte aktive Passkey/)).toBeVisible();
+      // ohne Bezeichnung: neutrale Nummer; eigene Bezeichnung nur, wenn die API sie liefert (H2)
+      const locked = modal.getByRole("row").filter({ hasText: "Passkey 1" });
+      const own = modal.getByRole("row").filter({ hasText: "YubiKey" });
+      const third = modal.getByRole("row").filter({ hasText: "Passkey 3" });
+      // gesperrter Passkey: Kennzeichen statt Knopf («Gesperrt» exakt - der Beschreibungstext enthält «gesperrter»)
+      await expect(locked.getByText("Gesperrt", { exact: true })).toBeVisible();
+      await expect(locked.getByRole("button")).toHaveCount(0);
+      await expect(modal.getByText(/letzte aktive Passkey/)).toHaveCount(0);
       await shots(page, "passkey-modal");
-      await modal.getByRole("button", { name: "Sperren" }).click();
+      await third.getByRole("button", { name: "Sperren" }).click();
       await page.getByRole("alertdialog").getByRole("button", { name: "Sperren" }).click();
       await expect.poll(() => posted.map((item) => item.path)).toContain("revoke-device");
+      // jetzt ist nur noch einer aktiv: Hinweis, und der letzte lässt sich nicht sperren
+      await expect(third.getByText("Gesperrt", { exact: true })).toBeVisible();
+      await expect(modal.getByText(/letzte aktive Passkey/)).toBeVisible();
+      await expect(own.getByRole("button", { name: "Sperren" })).toBeDisabled();
+      await shots(page, "passkey-modal-last");
       await page.keyboard.press("Escape");
 
       await drawer.getByRole("button", { name: "Admin-Sessions beenden" }).click();
