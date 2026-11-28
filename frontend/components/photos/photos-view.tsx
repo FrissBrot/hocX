@@ -98,11 +98,13 @@ type Props = {
   canShareWithTenants?: boolean;
   /** Upload-Verlauf: nur die Fotos dieses Vorgangs (eingebettet im Vorgangsdetail). */
   uploadJobId?: string;
+  /** Aktivitäten (Zeitmarker, 1.7): nur die Fotos dieser Aktivität (eingebettet in /photos/activities/[id]). */
+  timeMarkerId?: string;
   /** Vorgabe der Auswahl von aussen (z. B. «Nur diese Kamera»); `key` erzwingt das erneute Setzen. */
   selectionRequest?: { key: number; ids: string[] } | null;
 };
 
-export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobile = false, canManage = false, canOpenTrash = false, canShare = false, canManageSettings = false, canShareWithTenants = false, uploadJobId, selectionRequest = null }: Props) {
+export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobile = false, canManage = false, canOpenTrash = false, canShare = false, canManageSettings = false, canShareWithTenants = false, uploadJobId, timeMarkerId, selectionRequest = null }: Props) {
   const t = useTranslations("photos.view");
   const tFiles = useTranslations("files");
   // Ein Upload-Vorgang kann aus mehreren Aufträgen (Batches) plus Dateien bestehen, die der
@@ -111,7 +113,7 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
   const uploadSessionRef = useRef<{ pending: Set<string>; results: UploadFileResult[]; closed: boolean; uploadJobId?: string | null } | null>(null);
   const [uploadResults, setUploadResults] = useState<UploadFileResult[] | null>(null);
   const tMobile = useTranslations("mobile");
-  const embedded = Boolean(albumId || uploadJobId);
+  const embedded = Boolean(albumId || uploadJobId || timeMarkerId);
   const router = useRouter();
   const showToast = useToast();
   const confirm = useConfirm();
@@ -149,7 +151,7 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
   // Nach Datum sortierte Hauptgalerie: Zeitleiste mit festen Höhen und Zeitstrahl (photo-timeline.tsx)
   // statt seitenweisem Nachladen. Alben (eigene Reihenfolge, Beste zuerst) und die anderen
   // Sortierungen behalten die bisherige Liste.
-  const timelineMode = tab === "all" && sortKey === "group_date" && !albumId && !uploadJobId;
+  const timelineMode = tab === "all" && sortKey === "group_date" && !albumId && !uploadJobId && !timeMarkerId;
   const [timelineKey, setTimelineKey] = useState(0);
   const [timelineRefresh, setTimelineRefresh] = useState(0);
   const [timelineTotal, setTimelineTotal] = useState<number | null>(null);
@@ -207,6 +209,7 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
     if (albumId) params.set("album_id", albumId);
     if (albumId && sharePendingOnly) params.set("share_pending", "true");
     if (uploadJobId) params.set("upload_job_id", uploadJobId);
+    if (timeMarkerId) params.set("time_marker_id", timeMarkerId);
     params.set("skip", String(skip));
     params.set("limit", String(PAGE_SIZE));
     params.set("sort_by", sortKey);
@@ -245,7 +248,7 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
     }, firstLoad ? 0 : 50);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, tagFilter.join(","), sortKey, sortDir, albumId, sharePendingOnly, uploadJobId, placeQuery]);
+  }, [search, tagFilter.join(","), sortKey, sortDir, albumId, sharePendingOnly, uploadJobId, timeMarkerId, placeQuery]);
 
   // Auswahl von aussen (Vorgangsdetail: «Nur diese Kamera auswählen»)
   useEffect(() => {
@@ -656,6 +659,7 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
               total={analysisProgress?.total_images ?? null}
               onOpenTrash={canOpenTrash ? () => setTrashOpen(true) : undefined}
               uploadsHref={canManage ? "/photos/uploads" : undefined}
+              activitiesHref="/photos/activities"
               onUpload={() => {
                 setDroppedFiles([]);
                 setUploadModalOpen(true);

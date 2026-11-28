@@ -422,7 +422,8 @@
     "uploadsLink": "Caricamenti",
     "editUploadAction": "Modifica",
     "jobSelectTruncated": "Sono state selezionate le prime {count, number} foto. Per le altre restringi per fotocamera.",
-    "jobSelectPartial": "{count, plural, one {1 foto di questo caricamento non può essere modificata e non è selezionata.} other {# foto di questo caricamento non possono essere modificate e non sono selezionate.}}"
+    "jobSelectPartial": "{count, plural, one {1 foto di questo caricamento non può essere modificata e non è selezionata.} other {# foto di questo caricamento non possono essere modificate e non sono selezionate.}}",
+    "activitiesLink": "Attività"
   },
   "viewer": {
     "analysisPending": "Analisi in sospeso",
@@ -770,5 +771,112 @@
     "changesTitle": "Modifiche del luogo",
     "changeSet": "Luogo impostato: {place}",
     "changeClear": "Luogo rimosso"
+  },
+  "activities": {
+    "title": "Attività",
+    "description": "Intervalli di tempo con un titolo, ad esempio il programma del campo. Le foto vengono associate in base all'ora di scatto e si possono visualizzare per attività.",
+    "backToPhotos": "‹ Foto",
+    "backToActivities": "‹ Attività",
+    "openInSource": "Apri nella fonte",
+    "sourcesLink": "Fonti esterne",
+    "csvImport": "Importa CSV",
+    "create": "Nuova attività",
+    "searchPlaceholder": "Cerca attività",
+    "clearSearch": "Cancella ricerca",
+    "filter": {
+      "label": "Origine",
+      "all": "Tutte",
+      "manual": "Proprie (manuali e CSV)"
+    },
+    "columns": {
+      "title": "Attività",
+      "time": "Orario",
+      "location": "Luogo",
+      "source": "Fonte",
+      "photos": "Foto",
+      "actions": "Azioni"
+    },
+    "kind": {
+      "period": "Periodo"
+    },
+    "origin": {
+      "manual": "Manuale",
+      "csv": "Importazione CSV"
+    },
+    "photosLink": "{count, plural, one {# foto} other {# foto}}",
+    "noPhotos": "Nessuna",
+    "edit": "Modifica",
+    "delete": "Elimina",
+    "cancel": "Annulla",
+    "save": "Salva",
+    "managedExternally": "Da fonte esterna",
+    "loading": "Caricamento attività …",
+    "empty": "Ancora nessuna attività. Creane una, importa un file CSV o collega un campo eCamp.",
+    "emptyFiltered": "Nessuna attività per questa selezione.",
+    "loadError": "Impossibile caricare le attività.",
+    "saveError": "Impossibile salvare l'attività.",
+    "deleteError": "Impossibile eliminare l'attività.",
+    "savedToast": "Attività salvata. Le foto vengono riassociate.",
+    "deletedToast": "Attività eliminata.",
+    "deleteTitle": "Elimina attività",
+    "deleteMessage": "Eliminare «{title}»? {count, plural, =0 {Nessuna foto è associata.} one {L'associazione di # foto va persa; la foto resta.} other {L'associazione di # foto va persa; le foto restano.}}",
+    "createTitle": "Nuova attività",
+    "editTitle": "Modifica attività",
+    "form": {
+      "description": "Gli orari sono in ora locale, come li registra la fotocamera.",
+      "title": "Titolo",
+      "allDay": "Tutto il giorno (ad es. l'intero campo o un giorno di campo)",
+      "startDate": "Data",
+      "endDate": "Data di fine",
+      "lastDate": "Ultimo giorno",
+      "startTime": "Inizio",
+      "endTime": "Fine",
+      "location": "Luogo",
+      "notes": "Nota"
+    },
+    "errors": {
+      "title_required": "Inserisci un titolo.",
+      "end_before_start": "La fine deve essere dopo l'inizio.",
+      "range_too_long": "Un'attività può durare al massimo 60 giorni.",
+      "invalid_kind": "Questo tipo di attività non esiste.",
+      "managed_externally": "Questa attività proviene da una fonte esterna e va modificata lì.",
+      "bad_time": "Data o ora non valida.",
+      "csv_columns_missing": "Nel file mancano le colonne «Titolo» e «Inizio».",
+      "csv_empty": "Il file non contiene righe.",
+      "csv_invalid": "Il file non può essere letto come CSV.",
+      "csv_too_large": "Il file è troppo grande.",
+      "csv_too_many_rows": "Il file ha troppe righe.",
+      "too_many_markers": "Ci sono già troppe attività."
+    },
+    "csv": {
+      "title": "Importa attività da CSV",
+      "description": "Colonne: Titolo, Inizio, Fine, Luogo (ordine libero, separatore virgola o punto e virgola).",
+      "file": "File CSV",
+      "fileHint": "Data con ora, ad es. 12.07.2026 14:00. Una sola data crea un periodo di tutto il giorno.",
+      "summary": "{valid, plural, one {# riga può} other {# righe possono}} essere importate, {invalid, plural, =0 {nessuna errata} one {# errata} other {# errate}}.",
+      "problemLine": "Riga {line}:",
+      "rowErrors": {
+        "title_required": "Titolo mancante.",
+        "invalid_date": "Data non leggibile.",
+        "end_required": "Fine mancante.",
+        "end_before_start": "La fine precede l'inizio.",
+        "range_too_long": "Dura più di 60 giorni.",
+        "unknown": "Riga non leggibile."
+      },
+      "noValidRows": "Nessuna riga valida.",
+      "import": "Importa",
+      "importCount": "{count, plural, one {Importa # attività} other {Importa # attività}}",
+      "importedToast": "{created, plural, one {# attività importata} other {# attività importate}}, {skipped} saltate.",
+      "previewError": "Impossibile leggere il file.",
+      "importError": "Importazione non riuscita."
+    },
+    "viewer": {
+      "title": "Attività",
+      "confirmed": "confermata",
+      "confirm": "Conferma",
+      "remove": "Rimuovi",
+      "removeLabel": "Rimuovi associazione a «{title}»",
+      "decideError": "Impossibile modificare l'associazione."
+    }
   }
 }

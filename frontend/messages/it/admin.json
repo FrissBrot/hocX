@@ -658,6 +658,10 @@
       "photo_places_resolve": {
         "title": "Completa luoghi delle foto",
         "description": "Aggiunge i nomi dei luoghi alle foto con GPS dopo un aggiornamento dei dati o per foto meno recenti, per organizzazione a blocchi."
+      },
+      "connection_sync": {
+        "title": "Sincronizzare le fonti esterne",
+        "description": "Sincronizza le connessioni eCamp con password salvata all'intervallo scelto, le sospende se l'accesso viene rifiutato e ricifra gli accessi dopo una rotazione della chiave."
       }
     }
   },

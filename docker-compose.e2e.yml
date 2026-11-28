@@ -37,6 +37,8 @@ services:
       # Datei-Import: nachgebaute Cloud-Anbieter (services/cloud_import/fake_*.py), nur dieser
       # Wegwerf-Stack. Token-Schlüssel erzeugt scripts/e2e.sh je Stack.
       CLOUD_IMPORT_FAKE_PROVIDERS: "true"
+      # Externe Quellen: nachgebaute eCamp-API (services/connections/fake_ecamp3.py), nur Test-Stacks
+      CONNECTIONS_FAKE_PROVIDERS: "true"
       CLOUD_IMPORT_REDIRECT_BASE_URL: http://127.0.0.1:13000
       # Eigene Origin des Google Pickers: anderer Host als die App (Cookies host-only), Chromium
       # löst *.localhost selbst auf 127.0.0.1 auf
@@ -46,6 +48,8 @@ services:
       # Datei-Import: nachgebaute Cloud-Anbieter (services/cloud_import/fake_*.py), nur dieser
       # Wegwerf-Stack. Token-Schlüssel erzeugt scripts/e2e.sh je Stack.
       CLOUD_IMPORT_FAKE_PROVIDERS: "true"
+      # Externe Quellen: nachgebaute eCamp-API (services/connections/fake_ecamp3.py), nur Test-Stacks
+      CONNECTIONS_FAKE_PROVIDERS: "true"
       CLOUD_IMPORT_REDIRECT_BASE_URL: http://127.0.0.1:13000
       # Eigene Origin des Google Pickers: anderer Host als die App (Cookies host-only), Chromium
       # löst *.localhost selbst auf 127.0.0.1 auf

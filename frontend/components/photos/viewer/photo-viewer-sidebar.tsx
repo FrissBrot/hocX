@@ -14,6 +14,7 @@ import { formatDateTime, formatFileSize } from "@/lib/utils/format";
 import type { FileAlbumRef, FileOverviewItem, PhotoAlbum, StoredFileMetadata } from "@/types/api";
 import { confirmAddToSharedAlbum } from "../album-share-release";
 import { CaptureDateBox } from "./capture-date-box";
+import { PhotoViewerActivitiesSection } from "./photo-viewer-activities";
 import { PhotoViewerPlaceSection, SearchPlaceHandler } from "./photo-viewer-place";
 import type { PhotoPlace } from "@/lib/photos/places";
 import { describeExposure, describeSharpness, sharpnessFraction, ViewerGroup } from "./viewer-logic";
@@ -67,6 +68,12 @@ export function PhotoViewerSidebar(props: Props) {
         canManage={props.canManage}
         onSearchPlace={props.onSearchPlace}
         onChanged={() => props.onPlaceChanged?.()}
+      />
+
+      <PhotoViewerActivitiesSection
+        fileId={item.id}
+        canManage={props.canManage}
+        refreshKey={metadata ? `${metadata.capture_corrected_at ?? ""}|${metadata.exif_taken_at ?? ""}` : null}
       />
 
       <AlbumSection item={item} albums={props.albums} canManage={props.canManage} onChange={props.onAlbumsChange} />

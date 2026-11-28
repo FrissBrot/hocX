@@ -55,6 +55,10 @@
         "imports": {
           "label": "Datei-Import",
           "hint": "Wenn ein Import abgeschlossen oder unterbrochen ist und wenn ein Import aus OneDrive, SharePoint oder einem anderen Cloud-Dienst auf eine neue Anmeldung wartet. Nur für Personen, die Dateien importieren dürfen."
+        },
+        "integrations": {
+          "label": "Externe Quellen",
+          "hint": "Wenn eine eCamp-Verbindung mit gespeichertem Passwort pausiert wurde (z. B. weil das Passwort geändert wurde). Nur für Personen, die externe Quellen verwalten dürfen."
         }
       },
       "securityNote": "Sicherheitshinweise (Passwort oder zweiter Faktor geändert, verdächtige Anmeldungen, viele Fehlversuche) und Links zum Zurücksetzen des Passworts bekommst du immer."
@@ -134,6 +138,9 @@
       },
       "searchSynonyms": {
         "description": "Synonyme für die Suche in Fotos und Ablage pflegen."
+      },
+      "externalSources": {
+        "description": "eCamp-Lager verbinden: Aktivitäten für die Fotos holen."
       }
     }
   },

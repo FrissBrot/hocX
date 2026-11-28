@@ -32,6 +32,7 @@ class P(StrEnum):
     SUBMISSIONS_REVIEW = "submissions.review"
     SUBMISSIONS_MANAGE = "submissions.manage"
     SETTINGS_MANAGE = "settings.manage"
+    INTEGRATIONS_MANAGE = "integrations.manage"
     ACTIVITY_READ = "activity.read"
     SECURITY_READ = "security.read"
     ACCESS_MANAGE = "access.manage"
@@ -76,6 +77,7 @@ CATALOG: dict[P, PermissionDef] = {
     P.SUBMISSIONS_REVIEW: PermissionDef(area="submissions", feature="abgabebox", requires_mfa=False, implies=(P.SUBMISSIONS_READ,), scopes=("all", "assigned",)),
     P.SUBMISSIONS_MANAGE: PermissionDef(area="submissions", feature="abgabebox", requires_mfa=False, implies=(P.SUBMISSIONS_READ,)),
     P.SETTINGS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
+    P.INTEGRATIONS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
     P.ACTIVITY_READ: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
     P.SECURITY_READ: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
     P.ACCESS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),

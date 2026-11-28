@@ -214,6 +214,12 @@
         "label": "View security & sign-ins",
         "description": "Security warnings and sign-in activity of this organisation's accounts (without IP addresses)."
       }
+    },
+    "integrations": {
+      "manage": {
+        "label": "Manage external sources",
+        "description": "Create, sync and disconnect connections to eCamp and other sources, including ones with a stored password."
+      }
     }
   },
   "permissionsHelp": "A role bundles permissions; an account gets all permissions of its roles. «MFA» means: whoever has it signs in with a second factor. «Module not booked»: only takes effect with that subscription module. Greyed out: you do not have it yourself, or it follows from another permission.",

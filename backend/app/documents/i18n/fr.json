@@ -235,7 +235,10 @@
       "trashed_at": "Dans la corbeille depuis",
       "type": "Type",
       "undone_at": "Annulé le",
-      "uploaded": "Téléversés"
+      "uploaded": "Téléversés",
+      "start": "Début",
+      "end": "Fin",
+      "photos": "Photos"
     },
     "file": {
       "personalPrefix": "Acces-donnees",
@@ -281,7 +284,8 @@
         "fines": "Amendes",
         "members": "Membres",
         "todos": "Tâches",
-        "uploads": "Téléversements"
+        "uploads": "Téléversements",
+        "timeMarkers": "Activités"
       },
       "fineStatus": {
         "collected": "encaissée",
@@ -316,7 +320,8 @@
         "todoFines": "Amendes pour tâches",
         "todos": "Tâches",
         "uploadItems": "Entrées de téléversement",
-        "uploads": "Historique des téléversements"
+        "uploads": "Historique des téléversements",
+        "timeMarkers": "Activités"
       },
       "withFiles": "Les photos, dépôts et documents figurent comme fichiers originaux dans les dossiers Photos, Dépôts et Documents.",
       "withoutFiles": "Cet export ne contient ni photos, ni dépôts, ni documents (uniquement les tableaux et les PDF des procès-verbaux).",
@@ -454,7 +459,8 @@
       "submission": "Dépôt",
       "submissionWithdrawn": "Remise retirée",
       "test": "L'envoi fonctionne",
-      "todos": "Tâches"
+      "todos": "Tâches",
+      "integration": "Sources externes"
     },
     "login": {
       "action": "Vérifier la sécurité",
@@ -559,7 +565,8 @@
       "submissionDone": "Dépôt reçu",
       "submissionWithdrawn": "Remise retirée",
       "test": "E-mail de test",
-      "todosNew": "Nouvelles tâches pour toi"
+      "todosNew": "Nouvelles tâches pour toi",
+      "integrationPaused": "Connexion eCamp suspendue"
     },
     "todo": {
       "due": "échéance {date}",
@@ -590,6 +597,17 @@
       "4": "vendredi",
       "5": "samedi",
       "6": "dimanche"
+    },
+    "integration": {
+      "pausedSubject": "{tenant} : connexion eCamp suspendue",
+      "pausedBody": "La connexion « {name} » de {tenant} ne se synchronise plus automatiquement.",
+      "openButton": "Ouvrir les sources externes",
+      "reason": {
+        "auth_failed": "eCamp a refusé la connexion, probablement parce que le mot de passe a changé. hocX a supprimé le mot de passe enregistré ; saisis-le à nouveau dans les paramètres pour continuer.",
+        "creator_no_permission": "Tu n'es plus autorisé·e à gérer les sources externes. hocX a supprimé le mot de passe enregistré.",
+        "secret_unreadable": "Le mot de passe enregistré n'a plus pu être lu. Saisis-le à nouveau dans les paramètres.",
+        "generic": "La synchronisation a échoué plusieurs fois de suite. Les paramètres indiquent la raison et permettent de la relancer."
+      }
     }
   },
   "empty": {

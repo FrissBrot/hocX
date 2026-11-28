@@ -203,6 +203,7 @@ def _write_contents(db: Session, archive: EncryptedZip, job: TenantDataExport, l
             _import_items(db, tenant_id, lang, names), _capture_changes(db, tenant_id, lang, names),
             _place_changes(db, tenant_id, lang, names),
         ],
+        "timeMarkers": [_time_markers(db, tenant_id, lang)],
     }
     for key, sheets in books.items():
         archive.add_bytes(f"{_t(lang, f'tenant.file.{key}')}.xlsx", workbook.build(sheets))
@@ -602,6 +603,32 @@ def _capture_changes(db: Session, tenant_id: int, lang: str, names: dict[int, st
         [_fmt_date(r["created_at"]), names.get(r["created_by"], "") if r["created_by"] else "", r["mode"], r["original_name"] or "",
          _fmt_capture(r["prev_corrected_at"], r["prev_has_time"]), _fmt_capture(r["new_corrected_at"], r["new_has_time"]),
          _fmt_date(r["undone_at"])]
+        for r in rows
+    ])
+
+
+def _time_markers(db: Session, tenant_id: int, lang: str) -> workbook.Sheet:
+    """Aktivitäten (Zeitmarker, 0300) mit Quelle und Anzahl zugeordneter Fotos. Zeiten sind
+    Wanduhrzeit (wie die App); Zugangsdaten der Verbindungen gehören nie in den Export."""
+    rows = _rows(db, """
+        SELECT m.title, m.kind, m.starts_at, m.ends_at, m.all_day, m.location, m.origin,
+               s.title AS source_title,
+               (SELECT count(*) FROM photo_time_marker_link l
+                 WHERE l.marker_id = m.id AND l.tenant_id = m.tenant_id AND l.state <> 'rejected') AS photos
+        FROM time_marker m
+        LEFT JOIN integration_source s ON s.id = m.source_id AND s.tenant_id = m.tenant_id
+        WHERE m.tenant_id = :t AND m.deleted_at IS NULL ORDER BY m.starts_at, m.title
+    """, {"t": tenant_id})
+
+    def wall(value: datetime, all_day: bool) -> str:
+        naive = value.astimezone(UTC).replace(tzinfo=None)
+        return naive.strftime("%d.%m.%Y") if all_day else naive.strftime("%d.%m.%Y %H:%M")
+
+    columns = ["title", "kind", "start", "end", "location", "source", "photos"]
+    return _sheet(lang, "timeMarkers", columns, [
+        [r["title"], r["kind"], wall(r["starts_at"], r["all_day"]),
+         wall(r["ends_at"] - timedelta(days=1), True) if r["all_day"] else wall(r["ends_at"], False),
+         r["location"] or "", r["source_title"] or r["origin"], int(r["photos"] or 0)]
         for r in rows
     ])
 

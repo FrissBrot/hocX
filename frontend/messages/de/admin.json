@@ -658,6 +658,10 @@
       "photo_places_resolve": {
         "title": "Foto-Orte nachtragen",
         "description": "Ergänzt Ortsnamen von Fotos mit GPS nach einem Datenupdate oder für ältere Fotos, je Organisation in Stücken."
+      },
+      "connection_sync": {
+        "title": "Externe Quellen abgleichen",
+        "description": "Gleicht eCamp-Verbindungen mit gespeichertem Passwort im gewählten Intervall ab, pausiert sie bei abgelehnter Anmeldung und verschlüsselt Zugänge nach einer Schlüsselrotation neu."
       }
     }
   },

@@ -1,0 +1,173 @@
+"""Lesesichten der externen Quellen und Zeitmarker für die Routen (immer im Mandanten gebunden)."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, date, datetime, timedelta
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from app.core.sql_like import LIKE_ESCAPE, contains_pattern
+from app.models.connection_entities import IntegrationConnection, IntegrationSource, PhotoTimeMarkerLink, TimeMarker
+from app.models.entities import AppUser
+from app.schemas.connections import ConnectionRead, FileMarkerRead, MarkerRead, SourceOption, SourceRead
+from app.services.connections.markers import from_floating
+
+
+def wall(value: datetime) -> str:
+    return from_floating(value).strftime("%Y-%m-%dT%H:%M")
+
+
+def marker_for_tenant(db: Session, tenant_id: int | None, marker_id: uuid.UUID, *, include_deleted: bool = False) -> TimeMarker | None:
+    if tenant_id is None:
+        return None
+    query = select(TimeMarker).where(TimeMarker.id == marker_id, TimeMarker.tenant_id == tenant_id)
+    if not include_deleted:
+        query = query.where(TimeMarker.deleted_at.is_(None))
+    return db.scalar(query)
+
+
+def source_for_tenant(db: Session, tenant_id: int, source_id: uuid.UUID) -> IntegrationSource | None:
+    return db.scalar(select(IntegrationSource).where(IntegrationSource.id == source_id, IntegrationSource.tenant_id == tenant_id))
+
+
+def connection_read(db: Session, connection: IntegrationConnection, *, viewer_id: int | None) -> ConnectionRead:
+    sources = db.scalars(
+        select(IntegrationSource)
+        .where(IntegrationSource.tenant_id == connection.tenant_id, IntegrationSource.connection_id == connection.id)
+        .order_by(IntegrationSource.created_at)
+    ).all()
+    creator = db.get(AppUser, connection.created_by) if connection.created_by else None
+    return ConnectionRead(
+        id=connection.id, provider=connection.provider, display_name=connection.display_name, status=connection.status,
+        auth_mode=connection.auth_mode, instance_host=connection.instance_host, account_label=connection.account_label,
+        has_stored_password=connection.secret_encrypted is not None, consent_at=connection.consent_at,
+        sync_interval_minutes=connection.sync_interval_minutes, next_sync_at=connection.next_sync_at,
+        last_attempt_at=connection.last_attempt_at, last_success_at=connection.last_success_at,
+        last_error_code=connection.last_error_code, paused_at=connection.paused_at, created_at=connection.created_at,
+        created_by_name=creator.display_name if creator is not None and creator.tenant_id == connection.tenant_id else None,
+        is_own=viewer_id is not None and connection.created_by == viewer_id,
+        sources=[
+            SourceRead(
+                id=source.id, external_id=source.external_id, title=source.title, url=source.url, enabled=source.enabled,
+                marker_count=source.marker_count, last_success_at=source.last_success_at, last_error_code=source.last_error_code,
+            )
+            for source in sources
+        ],
+    )
+
+
+def list_connections(db: Session, tenant_id: int, *, viewer_id: int | None) -> list[ConnectionRead]:
+    connections = db.scalars(
+        select(IntegrationConnection).where(IntegrationConnection.tenant_id == tenant_id).order_by(IntegrationConnection.created_at)
+    ).all()
+    return [connection_read(db, connection, viewer_id=viewer_id) for connection in connections]
+
+
+def source_options(db: Session, tenant_id: int) -> list[SourceOption]:
+    rows = db.execute(
+        select(IntegrationSource.id, IntegrationSource.title, IntegrationConnection.provider, IntegrationConnection.display_name)
+        .join(
+            IntegrationConnection,
+            (IntegrationConnection.id == IntegrationSource.connection_id) & (IntegrationConnection.tenant_id == IntegrationSource.tenant_id),
+        )
+        .where(IntegrationSource.tenant_id == tenant_id)
+        .order_by(IntegrationSource.title)
+    ).all()
+    return [SourceOption(id=row[0], title=row[1], provider=row[2], connection_name=row[3]) for row in rows]
+
+
+def _marker_read(marker: TimeMarker, source_title: str | None, provider: str | None, photo_count: int) -> MarkerRead:
+    return MarkerRead(
+        id=marker.id, origin=marker.origin, kind=marker.kind, title=marker.title, description=marker.description,
+        location=marker.location, url=marker.url, starts_at=wall(marker.starts_at), ends_at=wall(marker.ends_at),
+        all_day=marker.all_day, tz=marker.tz, source_id=marker.source_id, source_title=source_title, provider=provider,
+        photo_count=photo_count, metadata={key: value for key, value in (marker.metadata_ or {}).items() if isinstance(value, (str, int))},
+        editable=marker.origin != "external",
+    )
+
+
+def _photo_counts(tenant_id: int):
+    return (
+        select(PhotoTimeMarkerLink.marker_id, func.count().label("photos"))
+        .where(PhotoTimeMarkerLink.tenant_id == tenant_id, PhotoTimeMarkerLink.state != "rejected")
+        .group_by(PhotoTimeMarkerLink.marker_id)
+        .subquery("marker_photos")
+    )
+
+
+def list_markers(
+    db: Session, tenant_id: int, *, source_id: uuid.UUID | None = None, manual_only: bool = False, query: str | None = None,
+    date_from: date | None = None, date_to: date | None = None, kind: str | None = None, limit: int = 100, offset: int = 0,
+) -> tuple[list[MarkerRead], int]:
+    counts = _photo_counts(tenant_id)
+    base = (
+        select(TimeMarker, IntegrationSource.title, IntegrationConnection.provider, func.coalesce(counts.c.photos, 0))
+        .outerjoin(IntegrationSource, (IntegrationSource.id == TimeMarker.source_id) & (IntegrationSource.tenant_id == TimeMarker.tenant_id))
+        .outerjoin(
+            IntegrationConnection,
+            (IntegrationConnection.id == IntegrationSource.connection_id) & (IntegrationConnection.tenant_id == TimeMarker.tenant_id),
+        )
+        .outerjoin(counts, counts.c.marker_id == TimeMarker.id)
+        .where(TimeMarker.tenant_id == tenant_id, TimeMarker.deleted_at.is_(None))
+    )
+    if source_id is not None:
+        base = base.where(TimeMarker.source_id == source_id)
+    if manual_only:
+        base = base.where(TimeMarker.source_id.is_(None))
+    if kind:
+        base = base.where(TimeMarker.kind == kind)
+    if query:
+        pattern = contains_pattern(query.strip()[:100])
+        base = base.where(or_(TimeMarker.title.ilike(pattern, escape=LIKE_ESCAPE), TimeMarker.location.ilike(pattern, escape=LIKE_ESCAPE)))
+    if date_from is not None:
+        base = base.where(TimeMarker.ends_at > datetime(date_from.year, date_from.month, date_from.day).replace(tzinfo=UTC))
+    if date_to is not None:
+        end = date_to + timedelta(days=1)
+        base = base.where(TimeMarker.starts_at < datetime(end.year, end.month, end.day).replace(tzinfo=UTC))
+    total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
+    rows = db.execute(base.order_by(TimeMarker.starts_at, TimeMarker.ends_at, TimeMarker.title).limit(limit).offset(offset)).all()
+    return [_marker_read(row[0], row[1], row[2], int(row[3])) for row in rows], int(total)
+
+
+def marker_read(db: Session, marker: TimeMarker) -> MarkerRead:
+    source_title = provider = None
+    if marker.source_id is not None:
+        row = db.execute(
+            select(IntegrationSource.title, IntegrationConnection.provider)
+            .join(IntegrationConnection, (IntegrationConnection.id == IntegrationSource.connection_id) & (IntegrationConnection.tenant_id == IntegrationSource.tenant_id))
+            .where(IntegrationSource.id == marker.source_id, IntegrationSource.tenant_id == marker.tenant_id)
+        ).first()
+        if row is not None:
+            source_title, provider = row[0], row[1]
+    photos = db.scalar(
+        select(func.count()).where(
+            PhotoTimeMarkerLink.tenant_id == marker.tenant_id, PhotoTimeMarkerLink.marker_id == marker.id, PhotoTimeMarkerLink.state != "rejected"
+        )
+    ) or 0
+    return _marker_read(marker, source_title, provider, int(photos))
+
+
+def markers_for_file(db: Session, tenant_id: int, stored_file_id: int, *, include_rejected: bool = False) -> list[FileMarkerRead]:
+    counts = _photo_counts(tenant_id)
+    query = (
+        select(TimeMarker, PhotoTimeMarkerLink.state, IntegrationSource.title, IntegrationConnection.provider, func.coalesce(counts.c.photos, 0))
+        .join(PhotoTimeMarkerLink, (PhotoTimeMarkerLink.marker_id == TimeMarker.id) & (PhotoTimeMarkerLink.tenant_id == TimeMarker.tenant_id))
+        .outerjoin(IntegrationSource, (IntegrationSource.id == TimeMarker.source_id) & (IntegrationSource.tenant_id == TimeMarker.tenant_id))
+        .outerjoin(
+            IntegrationConnection,
+            (IntegrationConnection.id == IntegrationSource.connection_id) & (IntegrationConnection.tenant_id == TimeMarker.tenant_id),
+        )
+        .outerjoin(counts, counts.c.marker_id == TimeMarker.id)
+        .where(
+            TimeMarker.tenant_id == tenant_id, TimeMarker.deleted_at.is_(None), PhotoTimeMarkerLink.stored_file_id == stored_file_id,
+        )
+        .order_by(TimeMarker.all_day.desc(), TimeMarker.starts_at)
+    )
+    if not include_rejected:
+        query = query.where(PhotoTimeMarkerLink.state != "rejected")
+    return [
+        FileMarkerRead(marker=_marker_read(row[0], row[2], row[3], int(row[4])), state=row[1])
+        for row in db.execute(query).all()
+    ]

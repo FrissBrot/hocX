@@ -120,6 +120,8 @@ services:
       PASSWORD_LEAK_CHECK: local-only
       # Datei-Import aus Cloud-Diensten: Token-Schlüssel nur für Tests (Anbieter nur nachgebaut)
       CLOUD_IMPORT_TOKEN_KEY: test-cloud-import-token-key-0123456789abcdef
+      # Externe Quellen: Schlüssel gespeicherter eCamp-Zugänge nur für Tests (eCamp nur nachgebaut)
+      CONNECTIONS_SECRET_KEY: test-connections-secret-key-0123456789abcdef
       # Objektspeicher-Tests (tests/test_object_storage*.py, test_storage_migration_e2e.py) gegen
       # das isolierte test-s3 - nie gegen produktive Buckets.
       TEST_S3_ENDPOINT: http://test-s3:3900

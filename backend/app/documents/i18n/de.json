@@ -235,7 +235,10 @@
       "trashed_at": "Im Papierkorb seit",
       "type": "Art",
       "undone_at": "Rückgängig gemacht am",
-      "uploaded": "Hochgeladen"
+      "uploaded": "Hochgeladen",
+      "start": "Beginn",
+      "end": "Ende",
+      "photos": "Fotos"
     },
     "file": {
       "personalPrefix": "Datenauskunft",
@@ -281,7 +284,8 @@
         "fines": "Bussen",
         "members": "Mitglieder",
         "todos": "Aufgaben",
-        "uploads": "Uploads"
+        "uploads": "Uploads",
+        "timeMarkers": "Aktivitäten"
       },
       "fineStatus": {
         "collected": "kassiert",
@@ -316,7 +320,8 @@
         "todoFines": "Pendenzen-Bussen",
         "todos": "Aufgaben",
         "uploadItems": "Upload-Einträge",
-        "uploads": "Upload-Verlauf"
+        "uploads": "Upload-Verlauf",
+        "timeMarkers": "Aktivitäten"
       },
       "withFiles": "Fotos, Abgaben und Dokumente liegen als Originaldateien in den Ordnern Fotos, Abgaben und Dokumente.",
       "withoutFiles": "Dieser Export enthält keine Fotos, Abgaben und Dokumente (nur Tabellen und Protokoll-PDFs).",
@@ -454,7 +459,8 @@
       "submission": "Abgabe",
       "submissionWithdrawn": "Abgabe zurückgezogen",
       "test": "Versand funktioniert",
-      "todos": "Aufgaben"
+      "todos": "Aufgaben",
+      "integration": "Externe Quellen"
     },
     "login": {
       "action": "Sicherheit prüfen",
@@ -559,7 +565,8 @@
       "submissionDone": "Abgabe eingegangen",
       "submissionWithdrawn": "Abgabe zurückgezogen",
       "test": "Test-E-Mail",
-      "todosNew": "Neue Aufgaben für dich"
+      "todosNew": "Neue Aufgaben für dich",
+      "integrationPaused": "Verbindung zu eCamp pausiert"
     },
     "todo": {
       "due": "fällig {date}",
@@ -590,6 +597,17 @@
       "4": "Freitag",
       "5": "Samstag",
       "6": "Sonntag"
+    },
+    "integration": {
+      "pausedSubject": "{tenant}: Verbindung zu eCamp pausiert",
+      "pausedBody": "Die Verbindung «{name}» von {tenant} gleicht nicht mehr automatisch ab.",
+      "openButton": "Externe Quellen öffnen",
+      "reason": {
+        "auth_failed": "eCamp hat die Anmeldung abgelehnt, vermutlich wurde das Passwort geändert. hocX hat das gespeicherte Passwort gelöscht; gib es in den Einstellungen neu ein, um fortzufahren.",
+        "creator_no_permission": "Du darfst externe Quellen nicht mehr verwalten. hocX hat das gespeicherte Passwort gelöscht.",
+        "secret_unreadable": "Das gespeicherte Passwort konnte nicht mehr gelesen werden. Gib es in den Einstellungen neu ein.",
+        "generic": "Der Abgleich ist mehrmals hintereinander fehlgeschlagen. In den Einstellungen siehst du den Grund und kannst ihn neu starten."
+      }
     }
   },
   "empty": {

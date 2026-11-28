@@ -235,7 +235,10 @@
       "trashed_at": "Nel cestino dal",
       "type": "Tipo",
       "undone_at": "Annullato il",
-      "uploaded": "Caricati"
+      "uploaded": "Caricati",
+      "start": "Inizio",
+      "end": "Fine",
+      "photos": "Foto"
     },
     "file": {
       "personalPrefix": "Accesso-dati",
@@ -281,7 +284,8 @@
         "fines": "Multe",
         "members": "Membri",
         "todos": "Compiti",
-        "uploads": "Caricamenti"
+        "uploads": "Caricamenti",
+        "timeMarkers": "Attività"
       },
       "fineStatus": {
         "collected": "incassata",
@@ -316,7 +320,8 @@
         "todoFines": "Multe per compiti",
         "todos": "Compiti",
         "uploadItems": "Voci di caricamento",
-        "uploads": "Cronologia caricamenti"
+        "uploads": "Cronologia caricamenti",
+        "timeMarkers": "Attività"
       },
       "withFiles": "Foto, consegne e documenti sono inclusi come file originali nelle cartelle Foto, Consegne e Documenti.",
       "withoutFiles": "Questo export non contiene foto, consegne o documenti (solo tabelle e PDF dei verbali).",
@@ -454,7 +459,8 @@
       "submission": "Consegna",
       "submissionWithdrawn": "Consegna ritirata",
       "test": "L'invio funziona",
-      "todos": "Attività"
+      "todos": "Attività",
+      "integration": "Fonti esterne"
     },
     "login": {
       "action": "Verifica la sicurezza",
@@ -559,7 +565,8 @@
       "submissionDone": "Consegna ricevuta",
       "submissionWithdrawn": "Consegna ritirata",
       "test": "E-mail di prova",
-      "todosNew": "Nuove attività per te"
+      "todosNew": "Nuove attività per te",
+      "integrationPaused": "Connessione eCamp sospesa"
     },
     "todo": {
       "due": "scadenza {date}",
@@ -590,6 +597,17 @@
       "4": "venerdì",
       "5": "sabato",
       "6": "domenica"
+    },
+    "integration": {
+      "pausedSubject": "{tenant}: connessione eCamp sospesa",
+      "pausedBody": "La connessione «{name}» di {tenant} non si sincronizza più automaticamente.",
+      "openButton": "Apri fonti esterne",
+      "reason": {
+        "auth_failed": "eCamp ha rifiutato l'accesso, probabilmente perché la password è cambiata. hocX ha eliminato la password salvata; reinseriscila nelle impostazioni per continuare.",
+        "creator_no_permission": "Non puoi più gestire le fonti esterne. hocX ha eliminato la password salvata.",
+        "secret_unreadable": "Non è più stato possibile leggere la password salvata. Reinseriscila nelle impostazioni.",
+        "generic": "La sincronizzazione non è riuscita più volte di seguito. Nelle impostazioni vedi il motivo e puoi riavviarla."
+      }
     }
   },
   "empty": {

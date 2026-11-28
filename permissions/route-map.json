@@ -2435,6 +2435,66 @@
         "fines.manage"
       ]
     },
+    "GET /api/integrations/connections": {
+      "handler": "external_sources.list_connections",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "POST /api/integrations/connections": {
+      "handler": "external_sources.create_connection",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "POST /api/integrations/connections/upload": {
+      "handler": "external_sources.create_connection_from_upload",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "DELETE /api/integrations/connections/{connection_id}": {
+      "handler": "external_sources.delete_connection",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "PATCH /api/integrations/connections/{connection_id}": {
+      "handler": "external_sources.update_connection",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "POST /api/integrations/connections/{connection_id}/sync": {
+      "handler": "external_sources.sync_connection",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "POST /api/integrations/connections/{connection_id}/upload": {
+      "handler": "external_sources.upload_program",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "POST /api/integrations/ecamp3/camps": {
+      "handler": "external_sources.list_ecamp_camps",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "GET /api/integrations/providers": {
+      "handler": "external_sources.list_providers",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "PATCH /api/integrations/sources/{source_id}": {
+      "handler": "external_sources.update_source",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
     "GET /api/list-entries": {
       "handler": "lists.list_all_entries",
       "requires": [
@@ -3351,6 +3411,21 @@
         "settings.manage"
       ]
     },
+    "GET /api/stored-files/{file_id}/time-markers": {
+      "handler": "time_markers.file_markers",
+      "requires": [
+        "photos.read"
+      ],
+      "branches": [
+        "photos.manage"
+      ]
+    },
+    "PUT /api/stored-files/{file_id}/time-markers/{marker_id}": {
+      "handler": "time_markers.decide_file_marker",
+      "requires": [
+        "photos.manage"
+      ]
+    },
     "PATCH /api/stored-files/{stored_file_id}/capture-correction": {
       "handler": "files.update_stored_file_capture_correction",
       "requires": [
@@ -3973,6 +4048,54 @@
     "GET /api/tenants/{tenant_id}/subscription": {
       "handler": "tenants.get_tenant_subscription",
       "note": "TenantService (settings.manage)"
+    },
+    "GET /api/time-markers": {
+      "handler": "time_markers.list_markers",
+      "requires": [
+        "photos.read"
+      ]
+    },
+    "POST /api/time-markers": {
+      "handler": "time_markers.create_marker",
+      "requires": [
+        "photos.manage"
+      ]
+    },
+    "POST /api/time-markers/import-csv": {
+      "handler": "time_markers.import_csv",
+      "requires": [
+        "photos.manage"
+      ]
+    },
+    "POST /api/time-markers/import-csv/preview": {
+      "handler": "time_markers.preview_csv",
+      "requires": [
+        "photos.manage"
+      ]
+    },
+    "GET /api/time-markers/sources": {
+      "handler": "time_markers.list_marker_sources",
+      "requires": [
+        "photos.read"
+      ]
+    },
+    "DELETE /api/time-markers/{marker_id}": {
+      "handler": "time_markers.delete_marker",
+      "requires": [
+        "photos.manage"
+      ]
+    },
+    "GET /api/time-markers/{marker_id}": {
+      "handler": "time_markers.get_marker",
+      "requires": [
+        "photos.read"
+      ]
+    },
+    "PATCH /api/time-markers/{marker_id}": {
+      "handler": "time_markers.update_marker",
+      "requires": [
+        "photos.manage"
+      ]
     },
     "GET /api/todo-fines": {
       "handler": "todo_fines.list_todo_fines",

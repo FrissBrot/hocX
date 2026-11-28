@@ -223,6 +223,13 @@
       "implies": []
     },
     {
+      "key": "integrations.manage",
+      "area": "administration",
+      "feature": null,
+      "requires_mfa": true,
+      "implies": []
+    },
+    {
       "key": "activity.read",
       "area": "administration",
       "feature": null,

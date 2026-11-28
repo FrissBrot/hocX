@@ -311,3 +311,12 @@ from app.models.place_entities import (  # noqa: E402 - eigene Datei, siehe Migr
 )
 
 __all__ += ["GeoPlace", "PhotoLocation", "PlaceChangeBatch", "PlaceChangeItem"]
+
+from app.models.connection_entities import (  # noqa: E402 - eigene Datei, siehe Migration 0300
+    IntegrationConnection,
+    IntegrationSource,
+    PhotoTimeMarkerLink,
+    TimeMarker,
+)
+
+__all__ += ["IntegrationConnection", "IntegrationSource", "PhotoTimeMarkerLink", "TimeMarker"]

@@ -91,6 +91,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # 202600063 hält hocx_geo_import_apply als Xact-Lock (RESERVED_LOCK_IDS).
     "geo_places_update": 202600061,
     "photo_places_resolve": 202600062,
+    # Externe Quellen (1.7, Migration 0300, services/connections/sync.py). 072-079 bleiben für
+    # parallel entwickelte 1.7-Jobs frei.
+    "connection_sync": 202600080,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

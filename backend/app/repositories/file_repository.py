@@ -436,6 +436,7 @@ class StoredFileRepository:
         upload_job_id: uuid.UUID | None = None,
         protocol_scope: "ProtocolReadScope | None" = None,
         near=None,
+        time_marker_id: uuid.UUID | None = None,
     ):
         """Gefilterte Files-Overview (ohne Sortierung/Paging) - gemeinsam für die Liste und die
         Tageszählung der Zeitleiste, damit beide genau dieselben Fotos sehen.
@@ -467,6 +468,16 @@ class StoredFileRepository:
         if near is not None:
             # Foto-Standorte (0260): nur Fotos im Umkreis (services/photo_places.near_subquery)
             query = query.join(near, near.c.stored_file_id == union_query.c.id)
+        if time_marker_id is not None:
+            # Aktivitäten (Zeitmarker, 0300): automatisch oder bestätigt zugeordnete Fotos, nur im
+            # Mandanten des Markers (fremde Marker-IDs ergeben eine leere Liste)
+            from app.models.connection_entities import PhotoTimeMarkerLink
+
+            linked = select(PhotoTimeMarkerLink.stored_file_id).where(
+                PhotoTimeMarkerLink.marker_id == time_marker_id, PhotoTimeMarkerLink.state != "rejected",
+                *((PhotoTimeMarkerLink.tenant_id == tenant_id,) if tenant_id is not None else ()),
+            )
+            query = query.where(union_query.c.id.in_(linked))
         if upload_job_id is not None:
             # Upload-Verlauf (0250): Dateien eines Vorgangs (Index idx_stored_file_upload_job)
             query = query.where(union_query.c.id.in_(select(StoredFile.id).where(StoredFile.upload_job_id == upload_job_id)))
@@ -617,6 +628,7 @@ class StoredFileRepository:
         protocol_scope: "ProtocolReadScope | None" = None,
         near=None,
         near_sort: bool = True,
+        time_marker_id: uuid.UUID | None = None,
     ) -> list[Row]:
         """Every "Dateien"/"Fotos" the tenant has produced by uploading something - protocol
         images, the raw .docx/.pdf a word-import was read from, abgabebox submission uploads,
@@ -652,6 +664,7 @@ class StoredFileRepository:
             file_ids=file_ids, album_id=album_id, exclude_album_id=exclude_album_id, album_share_pending=album_share_pending,
             date_from=date_from, date_to=date_to, viewer_tenant_id=viewer_tenant_id,
             readable_assignment_ids=readable_assignment_ids, upload_job_id=upload_job_id, protocol_scope=protocol_scope, near=near,
+            time_marker_id=time_marker_id,
         )
 
         sort_column = {

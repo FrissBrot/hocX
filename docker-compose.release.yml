@@ -272,6 +272,11 @@ services:
       CLOUD_IMPORT_PICKER_DOMAIN: ${CLOUD_IMPORT_PICKER_DOMAIN:-}
       CLOUD_IMPORT_TOKEN_KEY_FILE: /run/secrets/cloud_import_token_key
       CLOUD_IMPORT_TOKEN_KEY_PREVIOUS_FILE: /run/secrets/cloud_import_token_key_previous
+      # Externe Quellen (RUNBOOK «Externe Quellen»): gespeicherte eCamp-Zugänge (nur backend/job-worker)
+      CONNECTIONS_SECRET_KEY_FILE: /run/secrets/connections_secret_key
+      CONNECTIONS_SECRET_KEY_PREVIOUS_FILE: /run/secrets/connections_secret_key_previous
+      ECAMP3_HOST: ${ECAMP3_HOST:-app.ecamp3.ch}
+      ECAMP3_ENABLED: ${ECAMP3_ENABLED:-true}
       CLOUD_IMPORT_MS_CLIENT_SECRET_FILE: /run/secrets/cloud_import_ms_client_secret
       CLOUD_IMPORT_GOOGLE_CLIENT_SECRET_FILE: /run/secrets/cloud_import_google_client_secret
       # Dropbox (ohne App-Key nicht angeboten) und WebDAV-Schalter
@@ -347,6 +352,8 @@ services:
       - export_encryption_key
       - cloud_import_token_key
       - cloud_import_token_key_previous
+      - connections_secret_key
+      - connections_secret_key_previous
       - cloud_import_ms_client_secret
       - cloud_import_google_client_secret
       - cloud_import_dropbox_app_secret
@@ -1035,6 +1042,11 @@ services:
       CLOUD_IMPORT_PICKER_DOMAIN: ${CLOUD_IMPORT_PICKER_DOMAIN:-}
       CLOUD_IMPORT_TOKEN_KEY_FILE: /run/secrets/cloud_import_token_key
       CLOUD_IMPORT_TOKEN_KEY_PREVIOUS_FILE: /run/secrets/cloud_import_token_key_previous
+      # Externe Quellen (RUNBOOK «Externe Quellen»): gespeicherte eCamp-Zugänge (nur backend/job-worker)
+      CONNECTIONS_SECRET_KEY_FILE: /run/secrets/connections_secret_key
+      CONNECTIONS_SECRET_KEY_PREVIOUS_FILE: /run/secrets/connections_secret_key_previous
+      ECAMP3_HOST: ${ECAMP3_HOST:-app.ecamp3.ch}
+      ECAMP3_ENABLED: ${ECAMP3_ENABLED:-true}
       CLOUD_IMPORT_MS_CLIENT_SECRET_FILE: /run/secrets/cloud_import_ms_client_secret
       CLOUD_IMPORT_MAX_PARALLEL_DOWNLOADS: ${CLOUD_IMPORT_MAX_PARALLEL_DOWNLOADS:-2}
       # Token-Bucket je Konto (services/cloud_import/pacing.py), gemeinsam mit dem Backend
@@ -1072,6 +1084,8 @@ services:
       - storage_credentials_key
       - cloud_import_token_key
       - cloud_import_token_key_previous
+      - connections_secret_key
+      - connections_secret_key_previous
       - cloud_import_ms_client_secret
       - redis_password
       - cloud_import_google_client_secret
@@ -1397,6 +1411,11 @@ secrets:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/cloud_import_token_key
   cloud_import_token_key_previous:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/cloud_import_token_key_previous
+  # Externe Quellen: gespeicherte eCamp-Zugänge (nur backend und job-worker)
+  connections_secret_key:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/connections_secret_key
+  connections_secret_key_previous:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/connections_secret_key_previous
   cloud_import_ms_client_secret:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/cloud_import_ms_client_secret
   cloud_import_google_client_secret:

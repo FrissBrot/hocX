@@ -1418,6 +1418,66 @@
         "kassier"
       ]
     },
+    "GET /api/integrations/connections": {
+      "handler": "external_sources.list_connections",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/connections": {
+      "handler": "external_sources.create_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/connections/upload": {
+      "handler": "external_sources.create_connection_from_upload",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "DELETE /api/integrations/connections/{connection_id}": {
+      "handler": "external_sources.delete_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/integrations/connections/{connection_id}": {
+      "handler": "external_sources.update_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/connections/{connection_id}/sync": {
+      "handler": "external_sources.sync_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/connections/{connection_id}/upload": {
+      "handler": "external_sources.upload_program",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/ecamp3/camps": {
+      "handler": "external_sources.list_ecamp_camps",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/integrations/providers": {
+      "handler": "external_sources.list_providers",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/integrations/sources/{source_id}": {
+      "handler": "external_sources.update_source",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/list-entries": {
       "handler": "lists.list_all_entries",
       "allowed": [
@@ -2278,6 +2338,20 @@
         "admin"
       ]
     },
+    "GET /api/stored-files/{file_id}/time-markers": {
+      "handler": "time_markers.file_markers",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "PUT /api/stored-files/{file_id}/time-markers/{marker_id}": {
+      "handler": "time_markers.decide_file_marker",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "PATCH /api/stored-files/{stored_file_id}/capture-correction": {
       "handler": "files.update_stored_file_capture_correction",
       "allowed": [
@@ -2842,6 +2916,62 @@
     },
     "GET /api/tenants/trusted": {
       "handler": "tenants.search_trusted_tenants",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/time-markers": {
+      "handler": "time_markers.list_markers",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/time-markers": {
+      "handler": "time_markers.create_marker",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/time-markers/import-csv": {
+      "handler": "time_markers.import_csv",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/time-markers/import-csv/preview": {
+      "handler": "time_markers.preview_csv",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/time-markers/sources": {
+      "handler": "time_markers.list_marker_sources",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "DELETE /api/time-markers/{marker_id}": {
+      "handler": "time_markers.delete_marker",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/time-markers/{marker_id}": {
+      "handler": "time_markers.get_marker",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "PATCH /api/time-markers/{marker_id}": {
+      "handler": "time_markers.update_marker",
       "allowed": [
         "admin",
         "writer"
