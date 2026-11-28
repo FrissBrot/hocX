@@ -12,12 +12,12 @@ Plan und belegte eCamp-Fakten: `audit-reports/plans/2026-11-27-1.7-connections-e
 | Zeitmarker | `services/connections/markers.py` | CRUD, CSV, Upsert/Tombstones eines Snapshots |
 | Foto-Zuordnung | `services/connections/matching.py` | `photo_time_marker_link` (auto/confirmed/rejected), gezielte Neuberechnung |
 | Geheimnisse | `services/connections/secrets.py` | MultiFernet mit `CONNECTIONS_SECRET_KEY` (+ `_PREVIOUS`) |
-| Routen | `api/routes/external_sources.py`, `api/routes/time_markers.py` | `integrations.manage` bzw. `photos.read`/`photos.manage` |
+| Routen | `api/routes/external_sources.py`, `api/routes/time_markers.py` | `integrations.manage` bzw. `photos.read` (lesen) und `time_markers.manage` (ändern) |
 | Fake | `services/connections/fake_ecamp3.py` | eCamp-API in aufgezeichneter HAL-Form für Tests (kein Netz) |
 
 Migration `0300_connections_time_markers.py`: `integration_connection`, `integration_source`,
 `time_marker`, `photo_time_marker_link`, alle mit `tenant_id` und RLS, dazu die Berechtigung
-`integrations.manage` (Standard: Rolle admin) und der Trigger, der beim Wegfall der einrichtenden
+`integrations.manage` (Standard: Rolle admin; `time_markers.manage` folgt in `0301_time_markers_manage.py`) und der Trigger, der beim Wegfall der einrichtenden
 Person (`created_by` → NULL) Passwort und Sitzung löscht und die Verbindung pausiert.
 
 Ein neuer Anbieter ist ein Adapter plus Registry-Eintrag (`providers/__init__.py`); der Sync-Dienst
@@ -86,6 +86,22 @@ pausieren, nach Schlüsselrotation neu verschlüsseln.
   `activity` (`external_id = se:<id>`, Titel = Nummer + Aktivitätstitel). Eine Activity mit zwei
   Terminen ergibt zwei Marker.
 - Galerie: `GET /api/files?time_marker_id=…` (nur mit `photos.read`, fremde ID 404).
+- **Fotosuche:** `hocx_photo_search_refresh` nimmt die Titel der zugeordneten Aktivitäten (automatisch
+  oder bestätigt, nicht abgelehnt, nicht gelöscht) in die starken Begriffe von `photo_search_doc` auf,
+  Gewicht wie Termin und Album. 0300 ersetzt die Funktion auf dem Stand von 0260 (Keywords aus 0217,
+  Ortsnamen aus 0260). Wer die Funktion später erneut ersetzt, muss vom Stand 0300 ausgehen.
+  Trigger auf `photo_time_marker_link` und auf Titel/Löschung von `time_marker` bauen die
+  betroffenen Suchdokumente neu.
+
+## Rechte
+
+| Recht | Wofür | Standard |
+|---|---|---|
+| `integrations.manage` | Verbindungen anlegen, abgleichen, trennen, Passwort hinterlegen | admin |
+| `photos.read` | Aktivitäten und Zuordnungen sehen, Galerie-Filter | wie bisher |
+| `time_markers.manage` | Aktivitäten anlegen, ändern, löschen, CSV, Zuordnung bestätigen/entfernen | admin, writer; Migration 0301 gibt es jeder Rolle mit `photos.manage` |
+
+Die Foto-Ansicht bekommt das Recht je Eintrag vom Server (`can_decide`), nicht aus einer Rolle.
 
 ## Tests
 
@@ -95,5 +111,4 @@ pausieren, nach Schlüsselrotation neu verschlüsseln.
 
 ## Nicht in 1.7
 
-Aktivitäten als Termine (Projektion/Übernahme), Volltextsuche der Fotos nach Aktivitätstitel,
-OAuth (wartet auf eCamp-Issue #9753).
+Aktivitäten als Termine (Projektion/Übernahme), OAuth (wartet auf eCamp-Issue #9753).

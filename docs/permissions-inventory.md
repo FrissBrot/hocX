@@ -534,7 +534,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/statistics/overview` | meetings.read |
 | `GET /api/storage/usage` | settings.manage |
 | `GET /api/stored-files/{file_id}/time-markers` | photos.read |
-| `PUT /api/stored-files/{file_id}/time-markers/{marker_id}` | photos.manage |
+| `PUT /api/stored-files/{file_id}/time-markers/{marker_id}` | time_markers.manage |
 | `PATCH /api/stored-files/{stored_file_id}/capture-correction` | photos.manage |
 | `PATCH /api/stored-files/{stored_file_id}/capture-date` | photos.manage |
 | `GET /api/stored-files/{stored_file_id}/content` | meetings.read |
@@ -626,13 +626,13 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/tenants/{tenant_id}/profile-image` | Vereinslogo: angemeldet eigener Mandant/vertraute Partner, ohne Anmeldung nur Login-Branding der App-Domain bzw. Prüfseite (tenant_logo_is_public), IP-Rate-Limit, sonst 404 |
 | `GET /api/tenants/{tenant_id}/subscription` | TenantService (settings.manage) |
 | `GET /api/time-markers` | photos.read |
-| `POST /api/time-markers` | photos.manage |
-| `POST /api/time-markers/import-csv` | photos.manage |
-| `POST /api/time-markers/import-csv/preview` | photos.manage |
+| `POST /api/time-markers` | time_markers.manage |
+| `POST /api/time-markers/import-csv` | time_markers.manage |
+| `POST /api/time-markers/import-csv/preview` | time_markers.manage |
 | `GET /api/time-markers/sources` | photos.read |
-| `DELETE /api/time-markers/{marker_id}` | photos.manage |
+| `DELETE /api/time-markers/{marker_id}` | time_markers.manage |
 | `GET /api/time-markers/{marker_id}` | photos.read |
-| `PATCH /api/time-markers/{marker_id}` | photos.manage |
+| `PATCH /api/time-markers/{marker_id}` | time_markers.manage |
 | `GET /api/todo-fines` | eigene Pendenzen-Bussen; alle nur mit reports.personal (im Rumpf) · Feature todo_fines (lesen) |
 | `GET /api/todo-fines/filter-options` | fines.manage · Feature todo_fines |
 | `GET /api/todo-fines/rules` | finances.read · Feature todo_fines (lesen) |

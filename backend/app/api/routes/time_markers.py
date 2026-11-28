@@ -1,7 +1,7 @@
 """Aktivitäten (Zeitmarker) unter Fotos › «Aktivitäten» und im Fotodetail (Plan 2026-11-27, 1.7).
 
 Lesen mit Fotos-Leserecht (photos.read), Anlegen/Ändern/CSV und Bestätigen/Ablehnen von
-Zuordnungen mit photos.manage. Marker aus externen Quellen sind schreibgeschützt (Änderungen über
+Zuordnungen mit «Aktivitäten verwalten» (time_markers.manage, 0301). Externe Marker sind schreibgeschützt (Änderungen über
 die Quelle). Nur eigener Mandant, fremde IDs ergeben 404.
 """
 
@@ -102,7 +102,7 @@ def get_marker(marker_id: uuid.UUID, db: Session = Depends(get_db), user: Curren
 
 @router.post("/time-markers", response_model=MarkerRead, status_code=status.HTTP_201_CREATED)
 def create_marker(payload: MarkerWrite, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    require_permission(user, P.PHOTOS_MANAGE)
+    require_permission(user, P.TIME_MARKERS_MANAGE)
     tenant_id = _tenant(user)
     try:
         marker = markers.create_marker(db, tenant_id, _input(payload), user_id=user.user_id)
@@ -115,7 +115,7 @@ def create_marker(payload: MarkerWrite, db: Session = Depends(get_db), user: Cur
 
 @router.patch("/time-markers/{marker_id}", response_model=MarkerRead)
 def update_marker(marker_id: uuid.UUID, payload: MarkerWrite, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    require_permission(user, P.PHOTOS_MANAGE)
+    require_permission(user, P.TIME_MARKERS_MANAGE)
     tenant_id = _tenant(user)
     marker = _marker(db, tenant_id, marker_id)
     try:
@@ -129,7 +129,7 @@ def update_marker(marker_id: uuid.UUID, payload: MarkerWrite, db: Session = Depe
 
 @router.delete("/time-markers/{marker_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_marker(marker_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    require_permission(user, P.PHOTOS_MANAGE)
+    require_permission(user, P.TIME_MARKERS_MANAGE)
     tenant_id = _tenant(user)
     marker = _marker(db, tenant_id, marker_id)
     try:
@@ -150,7 +150,7 @@ def _csv(file: UploadFile) -> markers.CsvPreview:
 
 @router.post("/time-markers/import-csv/preview", response_model=CsvPreviewRead)
 def preview_csv(file: UploadFile = File(...), user: CurrentUser = Depends(get_current_user)):
-    require_permission(user, P.PHOTOS_MANAGE)
+    require_permission(user, P.TIME_MARKERS_MANAGE)
     _tenant(user)
     preview = _csv(file)
     return CsvPreviewRead(
@@ -169,7 +169,7 @@ def preview_csv(file: UploadFile = File(...), user: CurrentUser = Depends(get_cu
 
 @router.post("/time-markers/import-csv", response_model=CsvImportResult)
 def import_csv(file: UploadFile = File(...), db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    require_permission(user, P.PHOTOS_MANAGE)
+    require_permission(user, P.TIME_MARKERS_MANAGE)
     tenant_id = _tenant(user)
     preview = _csv(file)
     try:
@@ -197,7 +197,8 @@ def file_markers(
     require_permission(user, P.PHOTOS_READ)
     tenant_id = _tenant(user)
     stored = _photo(db, user, file_id, write=False)
-    return views.markers_for_file(db, tenant_id, stored.id, include_rejected=include_rejected and user.can(P.PHOTOS_MANAGE))
+    can_decide = user.can(P.TIME_MARKERS_MANAGE)
+    return views.markers_for_file(db, tenant_id, stored.id, include_rejected=include_rejected and can_decide, can_decide=can_decide)
 
 
 @router.put("/stored-files/{file_id}/time-markers/{marker_id}", response_model=list[FileMarkerRead])
@@ -206,7 +207,7 @@ def decide_file_marker(
     user: CurrentUser = Depends(get_current_user),
 ):
     """Zuordnung bestätigen (auch ohne passende Zeit), ablehnen oder an die Regel zurückgeben (auto)."""
-    require_permission(user, P.PHOTOS_MANAGE)
+    require_permission(user, P.TIME_MARKERS_MANAGE)
     tenant_id = _tenant(user)
     stored = _photo(db, user, file_id, write=True)
     marker = _marker(db, tenant_id, marker_id)
@@ -216,4 +217,4 @@ def decide_file_marker(
         details={"marker_id": str(marker.id), "state": payload.state}, commit=False,
     )
     db.commit()
-    return views.markers_for_file(db, tenant_id, stored.id, include_rejected=True)
+    return views.markers_for_file(db, tenant_id, stored.id, include_rejected=True, can_decide=True)

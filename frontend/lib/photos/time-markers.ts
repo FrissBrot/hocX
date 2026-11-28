@@ -29,7 +29,8 @@ export type TimeMarker = {
 
 export type TimeMarkerPage = { items: TimeMarker[]; total: number };
 export type TimeMarkerSource = { id: string; title: string; provider: string; connection_name: string };
-export type FileTimeMarker = { marker: TimeMarker; state: TimeMarkerLinkState };
+/** `can_decide`: das Konto hat «Aktivitäten verwalten» (time_markers.manage). */
+export type FileTimeMarker = { marker: TimeMarker; state: TimeMarkerLinkState; can_decide?: boolean };
 
 /** Kalendertag um `days` verschieben (reine Datumsrechnung in UTC, ohne Zeitzone). */
 export function shiftIsoDay(day: string, days: number): string {

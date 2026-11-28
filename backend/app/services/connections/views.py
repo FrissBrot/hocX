@@ -149,7 +149,9 @@ def marker_read(db: Session, marker: TimeMarker) -> MarkerRead:
     return _marker_read(marker, source_title, provider, int(photos))
 
 
-def markers_for_file(db: Session, tenant_id: int, stored_file_id: int, *, include_rejected: bool = False) -> list[FileMarkerRead]:
+def markers_for_file(
+    db: Session, tenant_id: int, stored_file_id: int, *, include_rejected: bool = False, can_decide: bool = False,
+) -> list[FileMarkerRead]:
     counts = _photo_counts(tenant_id)
     query = (
         select(TimeMarker, PhotoTimeMarkerLink.state, IntegrationSource.title, IntegrationConnection.provider, func.coalesce(counts.c.photos, 0))
@@ -168,6 +170,6 @@ def markers_for_file(db: Session, tenant_id: int, stored_file_id: int, *, includ
     if not include_rejected:
         query = query.where(PhotoTimeMarkerLink.state != "rejected")
     return [
-        FileMarkerRead(marker=_marker_read(row[0], row[2], row[3], int(row[4])), state=row[1])
+        FileMarkerRead(marker=_marker_read(row[0], row[2], row[3], int(row[4])), state=row[1], can_decide=can_decide)
         for row in db.execute(query).all()
     ]

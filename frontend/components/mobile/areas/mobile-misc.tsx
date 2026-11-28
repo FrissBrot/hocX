@@ -5,6 +5,7 @@ import type { Route } from "next";
 import { useTranslations } from "next-intl";
 
 import { useMobileSession, useOpenMore } from "@/components/mobile/mobile-shell";
+import { MobileIcon } from "@/components/mobile/mobile-icons";
 import { MobileDesktopHint, MobileSubHeader } from "@/components/mobile/mobile-ui";
 import { PhotosView } from "@/components/photos/photos-view";
 import { can, featureAccess } from "@/lib/permissions";
@@ -16,9 +17,21 @@ export function MobilePhotos() {
   const tMobile = useTranslations("mobile");
   const openMore = useOpenMore();
   const session = useMobileSession();
+  const router = useRouter();
   return (
     <div className="mobile-page mobile-page-list mobile-photos">
-      <MobileSubHeader title={t("pageTitle")} subtitle={t("description")} backLabel={tMobile("tabs.more")} onBack={openMore} />
+      <MobileSubHeader
+        title={t("pageTitle")}
+        subtitle={t("description")}
+        backLabel={tMobile("tabs.more")}
+        onBack={openMore}
+        actions={
+          // Aktivitäten (Zeitmarker, 1.7): mobiler Einstieg, am Desktop der Knopf im Foto-Kopf
+          <button type="button" className="mobile-icon-button" aria-label={t("activitiesLink")} onClick={() => router.push("/photos/activities" as Route)}>
+            <MobileIcon name="calendar" />
+          </button>
+        }
+      />
       <div className="mobile-section mobile-embedded">
         <PhotosView
           mobile

@@ -774,7 +774,7 @@
   },
   "activities": {
     "title": "Activités",
-    "description": "Des plages horaires avec un titre, par exemple le programme du camp. Les photos sont associées selon leur heure de prise de vue et peuvent être affichées par activité.",
+    "description": "Des plages horaires avec un titre, par exemple le programme du camp. Les photos sont associées selon leur heure de prise de vue et peuvent être recherchées par activité.",
     "backToPhotos": "‹ Photos",
     "backToActivities": "‹ Activités",
     "openInSource": "Ouvrir dans la source",

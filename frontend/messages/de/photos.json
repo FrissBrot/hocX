@@ -774,7 +774,7 @@
   },
   "activities": {
     "title": "Aktivitäten",
-    "description": "Zeiträume mit Titel, zum Beispiel das Lagerprogramm. Fotos werden über ihre Aufnahmezeit zugeordnet und lassen sich je Aktivität anzeigen.",
+    "description": "Zeiträume mit Titel, zum Beispiel das Lagerprogramm. Fotos werden über ihre Aufnahmezeit zugeordnet und lassen sich nach Aktivität suchen.",
     "backToPhotos": "‹ Fotos",
     "backToActivities": "‹ Aktivitäten",
     "openInSource": "In der Quelle öffnen",

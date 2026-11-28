@@ -184,6 +184,8 @@ class CsvImportResult(BaseModel):
 class FileMarkerRead(BaseModel):
     marker: MarkerRead
     state: LinkState
+    # «Aktivitäten verwalten» (time_markers.manage): Zuordnung bestätigen/entfernen anbieten
+    can_decide: bool = False
 
 
 class FileMarkerDecision(BaseModel):

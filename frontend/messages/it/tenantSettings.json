@@ -565,7 +565,7 @@
   },
   "externalSources": {
     "eyebrow": "Foto",
-    "intro": "Importa in hocX il programma di un campo eCamp. Le foto vengono associate alle attività in base all'ora di scatto e si possono visualizzare per attività.",
+    "intro": "Importa in hocX il programma di un campo eCamp. Le foto vengono associate alle attività in base all'ora di scatto e si possono cercare di conseguenza.",
     "providerDisabled": "La connessione a eCamp è disattivata su questa installazione.",
     "add": "Collega campo eCamp",
     "openActivities": "Vedi attività",

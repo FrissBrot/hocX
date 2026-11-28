@@ -72,7 +72,6 @@ export function PhotoViewerSidebar(props: Props) {
 
       <PhotoViewerActivitiesSection
         fileId={item.id}
-        canManage={props.canManage}
         refreshKey={metadata ? `${metadata.capture_corrected_at ?? ""}|${metadata.exif_taken_at ?? ""}` : null}
       />
 

@@ -169,8 +169,11 @@ def test_search_finds_photo_by_activity_title(db):
     tenant = make_tenant(db)
     _marker(db, tenant.id, "Seilbrückenbau", datetime(2026, 7, 12, 14), datetime(2026, 7, 12, 16))
     photo = _photo(db, tenant.id, taken=_floating(2026, 7, 12, 15))
+    # Keywords (0217) bleiben neben dem Aktivitätstitel im Suchdokument (0300 baut auf dem Stand 0260 auf)
+    db.execute(text("UPDATE stored_file SET keywords = ARRAY['zeltplatz'] WHERE id = :id"), {"id": photo.id})
+    db.flush()
     terms = db.scalar(text("SELECT strong_terms FROM photo_search_doc WHERE stored_file_id = :id"), {"id": photo.id})
-    assert "seilbruckenbau" in terms
+    assert {"seilbruckenbau", "zeltplatz"} <= set(terms)
 
 
 # --- CSV ----------------------------------------------------------------------------------------
@@ -230,9 +233,14 @@ def test_marker_routes_and_rights(db):
     viewer = make_current_user(tenant.id, role="reader", permissions=frozenset({"photos.read"}))
     page = routes.list_markers(db=db, user=viewer, source_id=None, origin="all", kind=None, q="abschluss", date_from=None, date_to=None, limit=10, offset=0)
     assert [item.title for item in page.items] == ["Abschlussabend"]
-    with pytest.raises(HTTPException) as error:
-        routes.create_marker(payload, db=db, user=viewer)
-    assert error.value.status_code == 403
+    # Eigenes Recht «Aktivitäten verwalten» (0301): Fotos verwalten allein genügt nicht
+    photo_manager = make_current_user(tenant.id, role="writer", permissions=frozenset({"photos.read", "photos.manage"}))
+    for denied in (viewer, photo_manager):
+        with pytest.raises(HTTPException) as error:
+            routes.create_marker(payload, db=db, user=denied)
+        assert error.value.status_code == 403
+    activity_manager = make_current_user(tenant.id, role="writer", permissions=frozenset({"photos.read", "time_markers.manage"}))
+    assert routes.create_marker(payload, db=db, user=activity_manager).title == "Abschlussabend"
     bad = MarkerWrite(title="x", starts_at="2026-07-17T19:00", ends_at="2026-07-17T18:00")
     with pytest.raises(HTTPException) as error:
         routes.create_marker(bad, db=db, user=admin)

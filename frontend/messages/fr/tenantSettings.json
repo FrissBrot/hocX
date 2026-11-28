@@ -565,7 +565,7 @@
   },
   "externalSources": {
     "eyebrow": "Photos",
-    "intro": "Importez le programme d'un camp eCamp dans hocX. Les photos sont associées aux activités selon leur heure de prise de vue et peuvent être affichées par activité.",
+    "intro": "Importez le programme d'un camp eCamp dans hocX. Les photos sont associées aux activités selon leur heure de prise de vue et peuvent être recherchées ainsi.",
     "providerDisabled": "La connexion à eCamp est désactivée sur cette installation.",
     "add": "Connecter un camp eCamp",
     "openActivities": "Voir les activités",

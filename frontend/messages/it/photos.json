@@ -774,7 +774,7 @@
   },
   "activities": {
     "title": "Attività",
-    "description": "Intervalli di tempo con un titolo, ad esempio il programma del campo. Le foto vengono associate in base all'ora di scatto e si possono visualizzare per attività.",
+    "description": "Intervalli di tempo con un titolo, ad esempio il programma del campo. Le foto vengono associate in base all'ora di scatto e si possono cercare per attività.",
     "backToPhotos": "‹ Foto",
     "backToActivities": "‹ Attività",
     "openInSource": "Apri nella fonte",

@@ -35,7 +35,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
     key: "secretary",
     permissions: [
       "meetings.edit", "todos.complete_own", "templates.manage", "participants.manage",
-      "files.manage", "photos.manage", "sharing.public",
+      "files.manage", "photos.manage", "time_markers.manage", "sharing.public",
     ],
   },
   {

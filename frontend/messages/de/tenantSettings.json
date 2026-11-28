@@ -565,7 +565,7 @@
   },
   "externalSources": {
     "eyebrow": "Fotos",
-    "intro": "Hole das Programm eines eCamp-Lagers nach hocX. Fotos werden über ihre Aufnahmezeit den Aktivitäten zugeordnet und lassen sich je Aktivität anzeigen.",
+    "intro": "Hole das Programm eines eCamp-Lagers nach hocX. Fotos werden über ihre Aufnahmezeit den Aktivitäten zugeordnet und lassen sich danach suchen.",
     "providerDisabled": "Die Verbindung zu eCamp ist auf dieser Installation ausgeschaltet.",
     "add": "eCamp-Lager verbinden",
     "openActivities": "Aktivitäten ansehen",

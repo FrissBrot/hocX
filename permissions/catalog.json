@@ -176,6 +176,15 @@
       ]
     },
     {
+      "key": "time_markers.manage",
+      "area": "files",
+      "feature": null,
+      "requires_mfa": false,
+      "implies": [
+        "photos.read"
+      ]
+    },
+    {
       "key": "sharing.public",
       "area": "files",
       "feature": null,
@@ -283,6 +292,7 @@
         "files.manage",
         "photos.read",
         "photos.manage",
+        "time_markers.manage",
         "sharing.public",
         "submissions.read",
         "submissions.review",

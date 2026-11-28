@@ -565,7 +565,7 @@
   },
   "externalSources": {
     "eyebrow": "Photos",
-    "intro": "Bring the programme of an eCamp camp into hocX. Photos are matched to activities by their capture time and can be viewed per activity.",
+    "intro": "Bring the programme of an eCamp camp into hocX. Photos are matched to activities by their capture time and can be searched by them.",
     "providerDisabled": "The eCamp connection is switched off on this installation.",
     "add": "Connect eCamp camp",
     "openActivities": "View activities",

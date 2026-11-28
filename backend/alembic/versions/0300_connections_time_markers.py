@@ -14,7 +14,8 @@
 - ``photo_time_marker_link``: Foto ↔ Zeitmarker (n:m), Status ``auto``/``confirmed``/``rejected``.
 - Alle Tabellen: ``tenant_id`` NOT NULL, RLS ``tenant_isolation`` (wie 0281), zusammengesetzte FKs.
 - Fotosuche: ``hocx_photo_search_refresh`` nimmt die Titel der zugeordneten Aktivitäten in die
-  starken Begriffe auf (Gewicht wie Termin); Trigger auf Links und Markertitel.
+  starken Begriffe auf (Gewicht wie Termin), aufbauend auf dem Stand 0260 (Keywords, Orte);
+  Trigger auf Links und Markertitel.
 - Neue Berechtigung ``integrations.manage`` (Standard nur Rolle «admin» über ``all_permissions``,
   ``hocx_seed_tenant_roles`` bleibt unverändert wie 0230).
 
@@ -39,7 +40,7 @@ SCOPE = "(SELECT public.hocx_rls_tenant())"
 BASE = f"({SCOPE} IS NULL OR tenant_id = {SCOPE})"
 TABLES = ("integration_connection", "integration_source", "time_marker", "photo_time_marker_link")
 
-# Anker in hocx_photo_search_refresh (0204); die Migration prüft, dass beide genau einmal vorkommen.
+# Anker in hocx_photo_search_refresh (Stand 0260); die Migration prüft, dass beide genau einmal vorkommen.
 _CTX_OLD = "concat_ws(' ', g.txt, pr.txt, wi.txt, su.txt, ex.txt, al.txt) AS ctx_text"
 _CTX_NEW = "concat_ws(' ', g.txt, pr.txt, wi.txt, su.txt, ex.txt, al.txt, tm.txt) AS ctx_text"
 _WHERE_OLD = "             WHERE sf.id = ANY(p_ids)"
@@ -169,11 +170,11 @@ _REFERENCING = {
 }
 
 
-def _load_0204():
-    """0204 als Modul laden (Dateiname beginnt mit einer Ziffer). 0204 lief produktiv und ändert
-    sich nicht mehr (SECURITY-RULES 2.5), deshalb ist der Bezug stabil."""
-    path = Path(__file__).with_name("0204_photo_search.py")
-    spec = importlib.util.spec_from_file_location("hocx_migration_0204_photo_search", path)
+def _load_migration(filename: str):
+    """Frühere Migration als Modul laden (Dateiname beginnt mit einer Ziffer). Die geladenen
+    Migrationen liefen produktiv und ändern sich nicht mehr (SECURITY-RULES 2.5)."""
+    path = Path(__file__).with_name(filename)
+    spec = importlib.util.spec_from_file_location(f"hocx_migration_{path.stem}", path)
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
     spec.loader.exec_module(module)
@@ -181,8 +182,10 @@ def _load_0204():
 
 
 def _refresh_function_sql() -> str:
-    """Die Funktion hocx_photo_search_refresh aus 0204 (nur dieser Block der FUNCTIONS_SQL)."""
-    functions = _load_0204().FUNCTIONS_SQL
+    """hocx_photo_search_refresh im Stand vor dieser Migration: 0204 mit den Keywords aus 0217 und
+    den Ortsnamen aus 0260 (letzte Migration, die die Funktion ersetzt hat). Vom rohen 0204-Text
+    auszugehen würde Keywords und Orte wieder aus dem Suchdokument entfernen."""
+    functions = _load_migration("0260_photo_places.py")._search_functions_with_places()
     start = functions.index("CREATE OR REPLACE FUNCTION public.hocx_photo_search_refresh")
     end = functions.index("$$;", functions.index("END;", start)) + 3
     return functions[start:end]
@@ -190,7 +193,8 @@ def _refresh_function_sql() -> str:
 
 def _patched_refresh_sql() -> str:
     original = _refresh_function_sql()
-    assert original.count(_CTX_OLD) == 1 and original.count(_WHERE_OLD) == 1, "0204-Anker nicht gefunden"
+    if original.count(_CTX_OLD) != 1 or original.count(_WHERE_OLD) != 1 or "kw_text" not in original or "place_text" not in original:
+        raise RuntimeError("Suchfunktion unerwartet: Anker, Keywords (0217) oder Orte (0260) fehlen")
     return original.replace(_CTX_OLD, _CTX_NEW).replace(_WHERE_OLD, _WHERE_NEW)
 
 

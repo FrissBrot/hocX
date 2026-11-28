@@ -56,11 +56,26 @@ bleiben (Fotos bleiben zugeordnet) oder mit ihren Zuordnungen gelöscht werden. 
 
 **Fotos › Aktivitäten** zeigt alle Aktivitäten mit Zeit, Ort, Quelle und Anzahl Fotos.
 
-- **Neue Aktivität / CSV-Import** (Recht «Fotos verwalten»): eigene Aktivitäten ohne eCamp. CSV mit den
+- **Neue Aktivität / CSV-Import** (Recht «Aktivitäten verwalten»): eigene Aktivitäten ohne eCamp. CSV mit den
   Spalten Titel, Start, Ende, Ort; nur ein Datum ergibt einen ganztägigen Zeitraum. Vor dem Einlesen
   siehst du eine Vorschau mit den fehlerhaften Zeilen.
 - Aktivitäten aus eCamp werden in eCamp geändert und sind in hocX nur lesbar.
 - Ein Klick auf die Fotozahl zeigt die Fotos der Aktivität.
+- Auf dem Handy öffnest du die Aktivitäten über das Kalender-Symbol oben rechts in den Fotos.
+
+### Suche {#suche}
+
+Die Fotosuche findet Fotos auch über den Titel ihrer Aktivität: «Geländespiel» zeigt alle Fotos,
+die während des Geländespiels aufgenommen wurden. Tippfehler und Wortteile werden wie bei Tags und
+Alben toleriert. Entfernst du eine Zuordnung oder löschst die Aktivität, verschwindet das Foto aus
+diesen Treffern.
+
+### Recht «Aktivitäten verwalten» {#recht}
+
+Anlegen, Ändern, CSV-Import und das Bestätigen oder Entfernen von Zuordnungen brauchen das Recht
+**Aktivitäten verwalten**. Admins und die Standardrolle «Schreiber» haben es; beim Update bekommt
+es jede Rolle, die schon «Fotos verwalten» hatte. Unter Zugriff › Rollen lässt es
+sich einzeln vergeben oder entziehen. Ansehen kann die Aktivitäten, wer Fotos ansehen darf.
 
 ### Zuordnung der Fotos {#zuordnung}
 
@@ -68,7 +83,7 @@ bleiben (Fotos bleiben zugeordnet) oder mit ihren Zuordnungen gelöscht werden. 
   Fotos ohne Uhrzeit werden nur ganztägigen Zeiträumen (Lager, Lagertag) zugeordnet.
 - Überschneiden sich Aktivitäten, gehört ein Foto zu allen passenden.
 - Korrigierst du die Aufnahmezeit, wird die Zuordnung neu berechnet.
-- In der Foto-Ansicht steht der Abschnitt «Aktivitäten». Mit «Fotos verwalten» kannst du eine
+- In der Foto-Ansicht steht der Abschnitt «Aktivitäten». Mit «Aktivitäten verwalten» kannst du eine
   Zuordnung **bestätigen** (bleibt dann fest) oder **entfernen** (kommt nicht automatisch wieder).
 - Zeiten sind Ortszeit, so wie die Kamera sie aufzeichnet. Geht die Kamerauhr falsch, zuerst die
   Aufnahmezeit korrigieren (siehe [Upload-Verlauf](upload-verlauf.md)).

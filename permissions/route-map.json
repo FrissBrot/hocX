@@ -3417,13 +3417,13 @@
         "photos.read"
       ],
       "branches": [
-        "photos.manage"
+        "time_markers.manage"
       ]
     },
     "PUT /api/stored-files/{file_id}/time-markers/{marker_id}": {
       "handler": "time_markers.decide_file_marker",
       "requires": [
-        "photos.manage"
+        "time_markers.manage"
       ]
     },
     "PATCH /api/stored-files/{stored_file_id}/capture-correction": {
@@ -4058,19 +4058,19 @@
     "POST /api/time-markers": {
       "handler": "time_markers.create_marker",
       "requires": [
-        "photos.manage"
+        "time_markers.manage"
       ]
     },
     "POST /api/time-markers/import-csv": {
       "handler": "time_markers.import_csv",
       "requires": [
-        "photos.manage"
+        "time_markers.manage"
       ]
     },
     "POST /api/time-markers/import-csv/preview": {
       "handler": "time_markers.preview_csv",
       "requires": [
-        "photos.manage"
+        "time_markers.manage"
       ]
     },
     "GET /api/time-markers/sources": {
@@ -4082,7 +4082,7 @@
     "DELETE /api/time-markers/{marker_id}": {
       "handler": "time_markers.delete_marker",
       "requires": [
-        "photos.manage"
+        "time_markers.manage"
       ]
     },
     "GET /api/time-markers/{marker_id}": {
@@ -4094,7 +4094,7 @@
     "PATCH /api/time-markers/{marker_id}": {
       "handler": "time_markers.update_marker",
       "requires": [
-        "photos.manage"
+        "time_markers.manage"
       ]
     },
     "GET /api/todo-fines": {

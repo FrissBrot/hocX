@@ -20,13 +20,16 @@ Installationen aktualisieren können.
   jubla.db) gibt es den Weg über eine hochgeladene Programmdatei.
 - **Fotos › Aktivitäten.** Zeiträume mit Titel (aus eCamp, von Hand oder per CSV-Import). Fotos
   werden über ihre Aufnahmezeit automatisch zugeordnet, auch nach einer Datumskorrektur; die
-  Foto-Ansicht zeigt die Aktivitäten eines Fotos, mit «Fotos verwalten» lässt sich eine Zuordnung
-  bestätigen oder entfernen. Aktivitäten sind keine Termine.
+  Foto-Ansicht zeigt die Aktivitäten eines Fotos. Die Fotosuche findet Fotos über den Titel ihrer
+  Aktivität. Aktivitäten sind keine Termine.
+- **Neues Recht «Aktivitäten verwalten».** Anlegen, Ändern, CSV-Import und das Bestätigen oder
+  Entfernen von Zuordnungen. Rollen mit «Fotos verwalten» bekommen es beim Update automatisch.
 
 ### Betrieb
 
 - Neue Variablen `CONNECTIONS_SECRET_KEY` (+ `_PREVIOUS`), `ECAMP3_HOST`, `ECAMP3_ENABLED`; neuer
-  Hintergrundjob `connection_sync`; Migration `0300_connections_time_markers`. Ausgehende
+  Hintergrundjob `connection_sync`; Migrationen `0300_connections_time_markers` und
+  `0301_time_markers_manage`. Ausgehende
   Verbindungen des Backends zu `app.ecamp3.ch` (https) müssen erlaubt sein.
 
 ## [1.6.1] - 2026-11-26

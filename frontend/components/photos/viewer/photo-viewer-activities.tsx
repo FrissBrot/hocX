@@ -11,11 +11,12 @@ import { formatMarkerRange, type FileTimeMarker, type TimeMarkerLinkState } from
 
 /**
  * Abschnitt «Aktivitäten» der Foto-Ansicht (Zeitmarker, hocX 1.7): die Aktivitäten, in deren
- * Zeitraum das Foto aufgenommen wurde. Mit photos.manage lässt sich eine Zuordnung bestätigen
+ * Zeitraum das Foto aufgenommen wurde. Mit «Aktivitäten verwalten» (time_markers.manage, vom Server
+ * je Eintrag als `can_decide` gemeldet) lässt sich eine Zuordnung bestätigen
  * (bleibt auch nach einer Datumskorrektur) oder entfernen. Ohne Zuordnung und ohne Leserecht
  * (Abgabe-Fotos) erscheint der Abschnitt nicht. `refreshKey` lädt nach einer Datumskorrektur neu.
  */
-export function PhotoViewerActivitiesSection({ fileId, canManage, refreshKey }: { fileId: string; canManage: boolean; refreshKey?: string | null }) {
+export function PhotoViewerActivitiesSection({ fileId, refreshKey }: { fileId: string; refreshKey?: string | null }) {
   const t = useTranslations("photos.activities");
   const showToast = useToast();
   const [entries, setEntries] = useState<FileTimeMarker[]>([]);
@@ -50,7 +51,7 @@ export function PhotoViewerActivitiesSection({ fileId, canManage, refreshKey }: 
     <section className="photo-viewer-section" aria-labelledby="pv-activities-title">
       <h2 className="photo-viewer-section-title" id="pv-activities-title">{t("viewer.title")}</h2>
       <ul className="photo-viewer-activities">
-        {entries.map(({ marker, state }) => (
+        {entries.map(({ marker, state, can_decide: canDecide }) => (
           <li key={marker.id} className="photo-viewer-activity">
             <div className="photo-viewer-activity-text">
               <Link className="photo-viewer-activity-title" href={`/photos/activities/${marker.id}` as Route}>{marker.title}</Link>
@@ -59,7 +60,7 @@ export function PhotoViewerActivitiesSection({ fileId, canManage, refreshKey }: 
                 {state === "confirmed" ? ` · ${t("viewer.confirmed")}` : ""}
               </span>
             </div>
-            {canManage ? (
+            {canDecide ? (
               <div className="photo-viewer-activity-actions">
                 {state === "auto" ? (
                   <button type="button" className="button-ghost" disabled={busy} onClick={() => void decide(marker.id, "confirmed")}>

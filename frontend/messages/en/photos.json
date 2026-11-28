@@ -774,7 +774,7 @@
   },
   "activities": {
     "title": "Activities",
-    "description": "Time ranges with a title, for example the camp programme. Photos are matched by their capture time and can be viewed per activity.",
+    "description": "Time ranges with a title, for example the camp programme. Photos are matched by their capture time and can be searched by activity.",
     "backToPhotos": "‹ Photos",
     "backToActivities": "‹ Activities",
     "openInSource": "Open in source",

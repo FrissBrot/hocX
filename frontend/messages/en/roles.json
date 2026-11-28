@@ -220,6 +220,12 @@
         "label": "Manage external sources",
         "description": "Create, sync and disconnect connections to eCamp and other sources, including ones with a stored password."
       }
+    },
+    "time_markers": {
+      "manage": {
+        "label": "Manage activities",
+        "description": "Create, change, import (CSV) and delete photo activities; confirm or remove the links between photos and activities."
+      }
     }
   },
   "permissionsHelp": "A role bundles permissions; an account gets all permissions of its roles. «MFA» means: whoever has it signs in with a second factor. «Module not booked»: only takes effect with that subscription module. Greyed out: you do not have it yourself, or it follows from another permission.",

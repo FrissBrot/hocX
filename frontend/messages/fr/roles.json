@@ -220,6 +220,12 @@
         "label": "Gérer les sources externes",
         "description": "Créer, synchroniser et déconnecter des connexions vers eCamp et d'autres sources, y compris avec un mot de passe enregistré."
       }
+    },
+    "time_markers": {
+      "manage": {
+        "label": "Gérer les activités",
+        "description": "Créer, modifier, importer (CSV) et supprimer les activités des photos ; confirmer ou retirer les associations entre photos et activités."
+      }
     }
   },
   "permissionsHelp": "Un rôle regroupe des autorisations ; un compte reçoit toutes les autorisations de ses rôles. « MFA » : qui l'a se connecte avec un second facteur. « Module non réservé » : n'agit qu'avec ce module d'abonnement. Grisé : vous ne l'avez pas vous-même ou elle découle d'une autre autorisation.",
