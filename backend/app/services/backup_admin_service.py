@@ -358,10 +358,28 @@ def protection_deadline_from_date(day: date | None, *, now: datetime | None = No
     return deadline
 
 
-def set_protection(db: Session, backup_set: BackupSet, *, protected: bool, until: date | None, reason: str | None) -> dict[str, Any]:
-    """Schutz setzen/verlängern (mit Pflichtdatum) oder aufheben. Liefert die Änderung fürs Audit-Log."""
+def reduces_protection(backup_set: BackupSet, *, protected: bool, until: date | None, now: datetime | None = None) -> bool:
+    """Schwächt die Änderung den wirksamen Schutz - aufheben oder Frist verkürzen? Das verlangt eine
+    Passkey-Bestätigung (wie das Ändern der Aufbewahrungsregeln): danach kann die Retention den Punkt
+    früher entfernen. Schützen und Verlängern nicht."""
+    now = now or datetime.now(UTC)
+    if not is_protected(bool(backup_set.protected), backup_set.protected_until, trigger=backup_set.trigger,
+                        snapshot_at=backup_set.snapshot_at, now=now):
+        return False  # nichts Wirksames da, das geschwächt würde
+    if not protected:
+        return True
+    current = backup_set.protected_until or default_protected_until(backup_set.trigger, backup_set.snapshot_at)
+    return protection_deadline_from_date(until, now=now) < current
+
+
+def set_protection(db: Session, backup_set: BackupSet, *, protected: bool, until: date | None, reason: str | None,
+                   allow_reduce: bool = False) -> dict[str, Any]:
+    """Schutz setzen/verlängern (mit Pflichtdatum) oder - nur mit ``allow_reduce`` (Route mit
+    Passkey-Bestätigung) - aufheben bzw. verkürzen. Liefert die Änderung fürs Audit-Log."""
     if backup_set.state not in ("completed", "partial"):
         raise BackupAdminError("set_not_available", "Dieser Sicherungspunkt ist nicht mehr vorhanden")
+    if not allow_reduce and reduces_protection(backup_set, protected=protected, until=until):
+        raise BackupAdminError("protection_step_up_required", "Schutz aufheben oder verkürzen verlangt eine Passkey-Bestätigung")
     before = {"protected": bool(backup_set.protected), "protected_until": backup_set.protected_until.isoformat() if backup_set.protected_until else None}
     if protected:
         backup_set.protected_until = protection_deadline_from_date(until)

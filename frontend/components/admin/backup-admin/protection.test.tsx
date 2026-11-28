@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const browserApiFetchMock = vi.fn();
 vi.mock("@/lib/api/client", () => ({ browserApiFetch: (...args: unknown[]) => browserApiFetchMock(...args) }));
+const stepUpFetchMock = vi.fn();
+vi.mock("@/lib/admin-step-up", () => ({ stepUpFetch: (...args: unknown[]) => stepUpFetchMock(...args) }));
 const toastMock = vi.fn();
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toastMock }));
 const confirmMock = vi.fn(async () => true);
@@ -43,6 +45,7 @@ function Panel({ set, isOwner = true, onChanged = vi.fn() }: { set: BackupSet; i
 describe("ProtectionPanel", () => {
   beforeEach(() => {
     browserApiFetchMock.mockReset();
+    stepUpFetchMock.mockReset();
     toastMock.mockReset();
     confirmMock.mockClear();
   });
@@ -74,6 +77,8 @@ describe("ProtectionPanel", () => {
       { method: "PUT", body: JSON.stringify({ protected: true, protected_until: until }) }));
     await waitFor(() => expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ protected: true })));
     expect(toastMock).toHaveBeenCalledWith(`Sicherungspunkt ist bis ${display(until)} geschützt.`, "success");
+    expect(stepUpFetchMock).not.toHaveBeenCalled(); // schützen: ohne Passkey
+    expect(confirmMock).not.toHaveBeenCalled();
   });
 
   it("lehnt ein Datum in der Vergangenheit ab", async () => {
@@ -85,30 +90,65 @@ describe("ProtectionPanel", () => {
     expect(browserApiFetchMock).not.toHaveBeenCalled();
   });
 
-  it("zeigt «geschützt bis», ändert die Frist erst nach einer Änderung und hebt den Schutz nach Rückfrage auf", async () => {
+  it("zeigt «geschützt bis» und hebt den Schutz erst nach Rückfrage und mit Passkey-Bestätigung auf", async () => {
     const until = inDays(20);
     const set = backupSet({ protected: true, protected_until: `${until}T22:59:59Z`, protected_reason: "Vor Update auf 1.7.0", trigger: "pre_deploy" });
-    browserApiFetchMock.mockResolvedValue(backupSet());
+    stepUpFetchMock.mockResolvedValue(backupSet());
     const onChanged = vi.fn();
     render(<Panel set={set} onChanged={onChanged} />);
     expect(screen.getByText(new RegExp(`Geschützt bis ${display(until).replaceAll(".", "\\.")}\\.`))).toBeTruthy();
     expect(screen.getByText(/Vor Update auf 1\.7\.0/)).toBeTruthy();
+    expect(screen.getByText(/Verkürzen und Aufheben verlangen eine Passkey-Bestätigung/)).toBeTruthy();
     expect(screen.getByTestId("label").textContent).toBe(`geschützt bis ${display(until)}`);
     expect((screen.getByRole("button", { name: "Frist ändern" }) as HTMLButtonElement).disabled).toBe(true); // unverändert
 
     fireEvent.click(screen.getByRole("button", { name: "Schutz aufheben" }));
-    await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith("/api/admin/backups/sets/s-1/protection",
+    await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("backup-settings", "/api/admin/backups/sets/s-1/protection/reduce",
       { method: "PUT", body: JSON.stringify({ protected: false, protected_until: null }) }));
-    expect(confirmMock).toHaveBeenCalledTimes(1);
+    expect(confirmMock).toHaveBeenCalledWith(expect.objectContaining({ confirmLabel: "Mit Passkey aufheben" }));
+    expect(browserApiFetchMock).not.toHaveBeenCalled();
     await waitFor(() => expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ protected: false })));
   });
 
-  it("hebt den Schutz nicht auf, wenn die Rückfrage abgelehnt wird", async () => {
-    confirmMock.mockResolvedValueOnce(false);
-    render(<Panel set={backupSet({ protected: true, protected_until: `${inDays(5)}T22:59:59Z` })} />);
+  it("verlängert ohne Passkey, verkürzt nur nach Rückfrage und mit Passkey-Bestätigung", async () => {
+    const until = inDays(20);
+    const set = backupSet({ protected: true, protected_until: `${until}T22:59:59Z` });
+    const longer = inDays(60);
+    const shorter = inDays(5);
+    browserApiFetchMock.mockResolvedValue(set);
+    stepUpFetchMock.mockResolvedValue(set);
+    render(<Panel set={set} />);
+    const input = screen.getByRole("textbox") as HTMLInputElement;
+
+    fireEvent.change(input, { target: { value: display(longer) } });
+    fireEvent.blur(input);
+    fireEvent.click(await screen.findByRole("button", { name: "Frist ändern" }));
+    await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith("/api/admin/backups/sets/s-1/protection",
+      { method: "PUT", body: JSON.stringify({ protected: true, protected_until: longer }) }));
+    expect(stepUpFetchMock).not.toHaveBeenCalled();
+    expect(confirmMock).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: display(shorter) } });
+    fireEvent.blur(input);
+    fireEvent.click(await screen.findByRole("button", { name: "Mit Passkey verkürzen" }));
+    await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("backup-settings", "/api/admin/backups/sets/s-1/protection/reduce",
+      { method: "PUT", body: JSON.stringify({ protected: true, protected_until: shorter }) }));
+    expect(confirmMock).toHaveBeenCalledWith(expect.objectContaining({ confirmLabel: "Mit Passkey verkürzen" }));
+  });
+
+  it("verkürzt und hebt nicht auf, wenn die Rückfrage abgelehnt wird", async () => {
+    confirmMock.mockResolvedValue(false);
+    const set = backupSet({ protected: true, protected_until: `${inDays(20)}T22:59:59Z` });
+    render(<Panel set={set} />);
     fireEvent.click(screen.getByRole("button", { name: "Schutz aufheben" }));
-    await waitFor(() => expect(confirmMock).toHaveBeenCalled());
+    const input = screen.getByRole("textbox") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: display(inDays(5)) } });
+    fireEvent.blur(input);
+    fireEvent.click(await screen.findByRole("button", { name: "Mit Passkey verkürzen" }));
+    await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(2));
+    expect(stepUpFetchMock).not.toHaveBeenCalled();
     expect(browserApiFetchMock).not.toHaveBeenCalled();
+    confirmMock.mockResolvedValue(true);
   });
 
   it("zeigt Nicht-Ownern und bei entfernten Punkten nur den Stand", () => {
@@ -120,7 +160,7 @@ describe("ProtectionPanel", () => {
   });
 
   it("meldet einen Fehler des Servers", async () => {
-    browserApiFetchMock.mockRejectedValue(new Error("Das Ablaufdatum des Schutzes muss in der Zukunft liegen"));
+    stepUpFetchMock.mockRejectedValue(new Error("Das Ablaufdatum des Schutzes muss in der Zukunft liegen"));
     render(<Panel set={backupSet({ protected: true, protected_until: `${inDays(5)}T22:59:59Z` })} />);
     fireEvent.click(screen.getByRole("button", { name: "Schutz aufheben" }));
     await waitFor(() => expect(toastMock).toHaveBeenCalledWith("Das Ablaufdatum des Schutzes muss in der Zukunft liegen", "error"));

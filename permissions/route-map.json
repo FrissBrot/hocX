@@ -267,6 +267,12 @@
       "platform": true,
       "admin_level": "W"
     },
+    "PUT /api/admin/backups/sets/{set_id}/protection/reduce": {
+      "handler": "admin_backups.reduce_backup_set_protection",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "backup-settings"
+    },
     "GET /api/admin/backups/sets/{set_id}/tenants": {
       "handler": "admin_backups.backup_set_tenants",
       "platform": true,

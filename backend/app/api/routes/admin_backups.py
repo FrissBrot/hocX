@@ -111,21 +111,40 @@ def backup_set_tenants(set_id: uuid.UUID, db: Session = Depends(get_db)) -> list
     return [BackupTenantRead(**{k: t.get(k) for k in ("id", "public_id", "name", "users", "objects", "bytes")}) for t in backup_set.tenants or []]
 
 
-@router.put("/backups/sets/{set_id}/protection", response_model=BackupSetRead)
-def set_backup_set_protection(set_id: uuid.UUID, payload: BackupSetProtection, admin: CurrentAdmin = Depends(require_admin_write),
-                              db: Session = Depends(get_db)) -> BackupSetRead:
-    """Schutz eines Sicherungspunkts setzen/verlängern (nur mit Ablaufdatum) oder aufheben (DEL-02)."""
-    _limit(admin, "protection")
+def _set_protection(db: Session, admin: CurrentAdmin, set_id: uuid.UUID, payload: BackupSetProtection, *, allow_reduce: bool) -> BackupSetRead:
     backup_set = db.get(BackupSet, set_id)
     if backup_set is None:
         raise HTTPException(status_code=404, detail="Sicherungspunkt nicht gefunden")
     try:
-        change = svc.set_protection(db, backup_set, protected=payload.protected, until=payload.protected_until, reason=payload.reason)
+        change = svc.set_protection(db, backup_set, protected=payload.protected, until=payload.protected_until, reason=payload.reason,
+                                    allow_reduce=allow_reduce)
     except svc.BackupAdminError as exc:
+        if exc.code == "protection_step_up_required":
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": exc.code, "message": str(exc)}) from None
         raise _error(exc) from None
     _audit(db, admin, "backup.set.protect" if payload.protected else "backup.set.unprotect", backup_set_id=backup_set.id,
-           archive=backup_set.archive_name, **change)
+           archive=backup_set.archive_name, step_up=allow_reduce, **change)
     return svc.set_read_with_job(db, backup_set)
+
+
+@router.put("/backups/sets/{set_id}/protection", response_model=BackupSetRead)
+def set_backup_set_protection(set_id: uuid.UUID, payload: BackupSetProtection, admin: CurrentAdmin = Depends(require_admin_write),
+                              db: Session = Depends(get_db)) -> BackupSetRead:
+    """Sicherungspunkt schützen oder die Frist VERLÄNGERN (nur mit Ablaufdatum, DEL-02). Aufheben
+    und Verkürzen lehnt diese Route ab (403 protection_step_up_required) - dafür gibt es
+    .../protection/reduce mit Passkey-Bestätigung."""
+    _limit(admin, "protection")
+    return _set_protection(db, admin, set_id, payload, allow_reduce=False)
+
+
+@router.put("/backups/sets/{set_id}/protection/reduce", dependencies=[Depends(require_step_up("backup-settings"))],
+            response_model=BackupSetRead)
+def reduce_backup_set_protection(set_id: uuid.UUID, payload: BackupSetProtection, admin: CurrentAdmin = Depends(require_admin_write),
+                                 db: Session = Depends(get_db)) -> BackupSetRead:
+    """Schutz aufheben oder Frist verkürzen: danach kann die Retention den Punkt früher entfernen -
+    darum mit frischer Passkey-Bestätigung, wie das Ändern der Aufbewahrungsregeln."""
+    _limit(admin, "protection")
+    return _set_protection(db, admin, set_id, payload, allow_reduce=True)
 
 
 @router.get("/backups", response_model=BackupJobPage)

@@ -304,9 +304,13 @@
     "protect": "Protect",
     "change": "Change deadline",
     "lift": "Remove protection",
-    "confirmLift": "Remove the protection of this restore point? It will then be removed according to the normal retention rules, possibly on the next run.",
+    "confirmLift": "Remove the protection of this restore point? It will then be removed according to the normal retention rules, possibly on the next run. The change is confirmed with your passkey.",
     "saved": "Restore point is protected until {date}.",
-    "lifted": "Protection removed."
+    "lifted": "Protection removed.",
+    "passkeyHint": "Shortening and removing require a passkey confirmation.",
+    "shortenWithPasskey": "Shorten with passkey",
+    "liftWithPasskey": "Remove with passkey",
+    "confirmShorten": "Shorten the protection to {date}? After that this restore point can be removed earlier according to the normal retention rules. The change is confirmed with your passkey."
   },
   "warning": {
     "missing_objects": "{count, plural, one {# file could} other {# files could}} not be backed up (not present in storage).",

@@ -304,9 +304,13 @@
     "protect": "Protéger",
     "change": "Modifier l’échéance",
     "lift": "Lever la protection",
-    "confirmLift": "Lever la protection de ce point de sauvegarde ? Il sera ensuite supprimé selon les règles de conservation normales, éventuellement dès la prochaine exécution.",
+    "confirmLift": "Lever la protection de ce point de sauvegarde ? Il sera ensuite supprimé selon les règles de conservation normales, éventuellement dès la prochaine exécution. La modification est confirmée avec la passkey.",
     "saved": "Le point de sauvegarde est protégé jusqu’au {date}.",
-    "lifted": "Protection levée."
+    "lifted": "Protection levée.",
+    "passkeyHint": "Raccourcir ou lever la protection exige une confirmation par passkey.",
+    "shortenWithPasskey": "Raccourcir avec la passkey",
+    "liftWithPasskey": "Lever avec la passkey",
+    "confirmShorten": "Raccourcir la protection au {date} ? Ce point de sauvegarde pourra ensuite être supprimé plus tôt selon les règles de conservation normales. La modification est confirmée avec la passkey."
   },
   "warning": {
     "missing_objects": "{count, plural, one {# fichier n'a pas pu} other {# fichiers n'ont pas pu}} être sauvegardé(s) (absent(s) du stockage).",

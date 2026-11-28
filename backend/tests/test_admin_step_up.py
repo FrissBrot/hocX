@@ -157,6 +157,7 @@ STEP_UP = {
     ("POST", "/api/admin/storage/migrations/{migration_id}/confirm-cutover"): "storage-destructive",
     ("POST", "/api/admin/storage/generations/{generation_id}/purge"): "storage-destructive",
     ("PUT", "/api/admin/backups/settings"): "backup-settings",
+    ("PUT", "/api/admin/backups/sets/{set_id}/protection/reduce"): "backup-settings",
     ("POST", "/api/admin/restores"): "backup-restore",
 }
 
@@ -179,6 +180,7 @@ EXEMPT = {
     ("POST", "/api/admin/restores/preview"): "nur Vorschau, ändert nichts",
     ("POST", "/api/admin/restores/{restore_id}/cancel"): _OPERATIONAL,
     ("POST", "/api/admin/backups"): "erstellt ein zusätzliches Backup",
+    ("PUT", "/api/admin/backups/sets/{set_id}/protection"): "nur schützen/verlängern (behält mehr); aufheben und verkürzen lehnt die Route ab -> .../protection/reduce",
     ("POST", "/api/admin/backups/restore-test"): "Probe-Wiederherstellung in isolierter Umgebung",
     ("POST", "/api/admin/backups/{job_id}/verify"): _OPERATIONAL,
     ("POST", "/api/admin/backups/{job_id}/cancel"): _OPERATIONAL,

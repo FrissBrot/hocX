@@ -419,12 +419,29 @@ def test_protecting_a_point_needs_an_expiry_date_and_can_be_lifted(db):
     db.refresh(row)
     assert row.protected and row.protected_until.astimezone(backup_admin_service._PROTECTION_TZ).date() == until
 
-    lifted = client.put(url, json={"protected": False})
+    # Verlängern: ohne Passkey. Verkürzen und Aufheben: nur über .../reduce mit Passkey-Bestätigung.
+    longer = (until + timedelta(days=30)).isoformat()
+    assert client.put(url, json={"protected": True, "protected_until": longer}).status_code == 200
+    for weaker in ({"protected": True, "protected_until": until.isoformat()}, {"protected": False}):
+        refused = client.put(url, json=weaker)
+        assert refused.status_code == 403 and refused.json()["detail"]["code"] == "protection_step_up_required"
+    db.refresh(row)
+    assert row.protected and row.protected_until.astimezone(backup_admin_service._PROTECTION_TZ).date() == until + timedelta(days=30)
+    without_passkey = _client(db)
+    without_passkey.app.dependency_overrides.pop(require_step_up("backup-settings"))
+    missing = without_passkey.put(url + "/reduce", json={"protected": False})
+    assert missing.status_code == 403 and missing.json()["detail"]["code"] == "admin_step_up_required"
+    db.refresh(row)
+    assert row.protected is True
+
+    shorter = client.put(url + "/reduce", json={"protected": True, "protected_until": until.isoformat()})  # _client: Passkey bestätigt
+    assert shorter.status_code == 200 and shorter.json()["protected"] is True
+    lifted = client.put(url + "/reduce", json={"protected": False})
     assert lifted.status_code == 200 and lifted.json()["protected"] is False and lifted.json()["protected_until"] is None
     from sqlalchemy import text
 
     actions = [r.action for r in db.execute(text("SELECT action FROM audit_log WHERE action LIKE 'backup.set.%' ORDER BY id")).all()]
-    assert actions[-2:] == ["backup.set.protect", "backup.set.unprotect"]
+    assert actions[-4:] == ["backup.set.protect", "backup.set.protect", "backup.set.protect", "backup.set.unprotect"]
 
 
 def test_protection_is_owner_only_and_unknown_or_pruned_points_are_rejected(db):
@@ -434,6 +451,7 @@ def test_protection_is_owner_only_and_unknown_or_pruned_points_are_rejected(db):
     body = {"protected": True, "protected_until": until}
 
     assert _client(db, "support").put(f"/api/admin/backups/sets/{row.id}/protection", json=body).status_code == 403
+    assert _client(db, "support").put(f"/api/admin/backups/sets/{row.id}/protection/reduce", json={"protected": False}).status_code == 403
     assert _client(db).put(f"/api/admin/backups/sets/{uuid.uuid4()}/protection", json=body).status_code == 404
     assert _client(db).put(f"/api/admin/backups/sets/{pruned.id}/protection", json=body).status_code == 409
 

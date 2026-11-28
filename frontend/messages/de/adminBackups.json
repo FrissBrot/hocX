@@ -304,9 +304,13 @@
     "protect": "Schützen",
     "change": "Frist ändern",
     "lift": "Schutz aufheben",
-    "confirmLift": "Schutz dieses Sicherungspunkts aufheben? Er wird danach nach den normalen Aufbewahrungsregeln entfernt, möglicherweise schon beim nächsten Lauf.",
+    "confirmLift": "Schutz dieses Sicherungspunkts aufheben? Er wird danach nach den normalen Aufbewahrungsregeln entfernt, möglicherweise schon beim nächsten Lauf. Die Änderung wird mit dem Passkey bestätigt.",
     "saved": "Sicherungspunkt ist bis {date} geschützt.",
-    "lifted": "Schutz aufgehoben."
+    "lifted": "Schutz aufgehoben.",
+    "passkeyHint": "Verkürzen und Aufheben verlangen eine Passkey-Bestätigung.",
+    "shortenWithPasskey": "Mit Passkey verkürzen",
+    "liftWithPasskey": "Mit Passkey aufheben",
+    "confirmShorten": "Schutz auf {date} verkürzen? Danach kann dieser Sicherungspunkt früher nach den normalen Aufbewahrungsregeln entfernt werden. Die Änderung wird mit dem Passkey bestätigt."
   },
   "warning": {
     "missing_objects": "{count, plural, one {# Datei konnte} other {# Dateien konnten}} nicht gesichert werden (im Speicher nicht vorhanden).",

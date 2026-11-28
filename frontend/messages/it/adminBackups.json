@@ -304,9 +304,13 @@
     "protect": "Proteggi",
     "change": "Modifica scadenza",
     "lift": "Rimuovi protezione",
-    "confirmLift": "Rimuovere la protezione di questo punto di backup? In seguito verrà rimosso secondo le normali regole di conservazione, eventualmente già alla prossima esecuzione.",
+    "confirmLift": "Rimuovere la protezione di questo punto di backup? In seguito verrà rimosso secondo le normali regole di conservazione, eventualmente già alla prossima esecuzione. La modifica viene confermata con la passkey.",
     "saved": "Il punto di backup è protetto fino al {date}.",
-    "lifted": "Protezione rimossa."
+    "lifted": "Protezione rimossa.",
+    "passkeyHint": "Abbreviare o rimuovere la protezione richiede una conferma con passkey.",
+    "shortenWithPasskey": "Abbrevia con passkey",
+    "liftWithPasskey": "Rimuovi con passkey",
+    "confirmShorten": "Abbreviare la protezione al {date}? In seguito questo punto di backup potrà essere rimosso prima secondo le normali regole di conservazione. La modifica viene confermata con la passkey."
   },
   "warning": {
     "missing_objects": "{count, plural, one {# file non è stato salvato} other {# file non sono stati salvati}} (assenti nello storage).",

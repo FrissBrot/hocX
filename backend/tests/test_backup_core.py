@@ -275,3 +275,32 @@ def test_cli_protect_options_carry_a_deadline_only_when_days_are_given():
     assert timedelta(days=6, hours=23) < remaining <= timedelta(days=7)
     with pytest.raises(SystemExit):
         parser.parse_args(["enqueue-backup", "--protect", "--protect-days", "0"])
+
+
+def test_lifting_or_shortening_an_active_protection_counts_as_reducing():
+    """Aufheben und Verkürzen verlangen eine Passkey-Bestätigung, Schützen und Verlängern nicht."""
+    from datetime import date
+    from types import SimpleNamespace
+
+    from app.services import backup_admin_service as svc
+
+    now = datetime(2026, 11, 28, 10, tzinfo=UTC)
+
+    def point(**values):
+        return SimpleNamespace(**{"protected": True, "protected_until": svc.protection_deadline_from_date(date(2026, 12, 24), now=now),
+                                  "trigger": "manual", "snapshot_at": now - timedelta(days=3), "state": "completed", **values})
+
+    assert svc.reduces_protection(point(), protected=False, until=None, now=now) is True
+    assert svc.reduces_protection(point(), protected=True, until=date(2026, 12, 23), now=now) is True
+    assert svc.reduces_protection(point(), protected=True, until=date(2026, 12, 24), now=now) is False  # unverändert
+    assert svc.reduces_protection(point(), protected=True, until=date(2027, 1, 31), now=now) is False
+    # Nicht (mehr) wirksam geschützt: nichts, das geschwächt würde.
+    assert svc.reduces_protection(point(protected=False), protected=False, until=None, now=now) is False
+    assert svc.reduces_protection(point(protected_until=now - timedelta(days=1)), protected=True, until=date(2026, 11, 29), now=now) is False
+    # Ohne Frist (älterer Worker) gilt die Standardfrist: vor Deploy 30 Tage ab Sicherungszeitpunkt.
+    legacy = point(protected_until=None, trigger="pre_deploy")
+    assert svc.reduces_protection(legacy, protected=True, until=date(2026, 12, 10), now=now) is True
+    assert svc.reduces_protection(legacy, protected=True, until=date(2026, 12, 30), now=now) is False
+    with pytest.raises(svc.BackupAdminError) as exc:
+        svc.set_protection(None, point(), protected=False, until=None, reason=None)
+    assert exc.value.code == "protection_step_up_required"
