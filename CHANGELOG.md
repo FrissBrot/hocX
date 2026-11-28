@@ -19,6 +19,18 @@ Installationen aktualisieren können.
   Die Bereichs-CSS-Prüfung (`scripts/check-css-scopes.py`) prüft jetzt jede Seite einzeln statt nur
   das oberste Routensegment und erkennt so auch CSS aus verschachtelten Layouts, das auf einer
   Nachbarseite gebraucht wird (neu mit Tests in `scripts/tests/test_check_css_scopes.py`).
+- **Systemstatus: neue Jobs standen nach einem Update einen Tag lang als «nie gelaufen».** Der erste
+  Lauf eines Hintergrundjobs fiel ins Wartungsfenster des Updates und wurde übersprungen; danach
+  wartete der Job sein ganzes Intervall ab, Tagesjobs also 24 Stunden (in Produktion nach dem Update
+  auf 1.6 bei `security_incident_retention` und `geo_places_update`). Ein wegen Wartung ausgefallener
+  Lauf wird jetzt nach einer Minute erneut versucht.
+- **Verwaiste Dateien werden aufgeräumt.** Die Warnung «Verwaiste Dateien im Speicher» im
+  Systemstatus blieb bisher stehen, bis jemand von Hand aufräumte. Der neue Job
+  `orphaned_file_cleanup` (job-worker, täglich) löscht Dateien endgültig, auf die seit 7 Tagen nichts
+  mehr zeigt - über denselben Löschpfad wie jede andere Löschung (Speicherobjekt, Vorschaubild,
+  Löschjournal) und mit Audit-Eintrag `file.orphan_removed` je Datei. Dateien im Papierkorb sind
+  nicht betroffen. Die Warnung erscheint weiterhin nach 24 Stunden, damit ein fehlerhafter Löschpfad
+  auffällt, bevor etwas endgültig gelöscht ist.
 - **Abnahme-Skript (Test-Host), TH-25:** öffnet im Editor 1a den Pendenzenblock zuerst über
   «Bearbeiten» und stellt den Mauszeiger vor dem Laden in die Bildmitte; am linken Rand öffnete er
   im Schreibmodus die Seitenleiste, deren Overlay alle Klicks schluckte. Crawler und Ladezeit-Messung

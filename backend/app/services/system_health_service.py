@@ -569,11 +569,11 @@ def _check_auth_protection(db: Session) -> HealthCheckRead:
 def _check_orphaned_files(db: Session) -> HealthCheckRead:
     """Dateien, auf die nichts mehr zeigt (Datenschutz-Audit PRIV-003/004): sie sind in keiner Ansicht
     erreichbar, liegen aber im Speicher und in Backups. Neue Fälle deuten auf einen Löschpfad, der
-    file_eraser.FileEraser umgeht - z. B. das Löschen eines Termins mit Abgabebox-Einreichungen."""
-    from app.models.document_entities import DocumentFile
-    from app.services.file_eraser import _REFERENCES
+    file_eraser.FileEraser umgeht - z. B. das Löschen eines Termins mit Abgabebox-Einreichungen.
+    Der Job orphaned_file_cleanup löscht sie nach 7 Tagen (services/orphaned_file_cleanup.py)."""
+    from app.services.file_eraser import unreferenced_conditions
 
-    conditions = [~select(column).where(column == StoredFile.id).exists() for column in (*_REFERENCES, DocumentFile.stored_file_id)]
+    conditions = unreferenced_conditions()
     count = db.scalar(
         select(func.count()).select_from(StoredFile).where(StoredFile.created_at < func.now() - ORPHAN_MIN_AGE, *conditions)
     ) or 0

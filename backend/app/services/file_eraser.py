@@ -53,6 +53,15 @@ _REFERENCES = (
 )
 
 
+def unreferenced_conditions() -> list:
+    """WHERE-Bedingungen für «auf diese Datei zeigt nichts mehr» - eine Quelle für den Systemstatus
+    (``_check_orphaned_files``) und den Aufräumjob (``orphaned_file_cleanup``). Zählt zusätzlich zu
+    ``_REFERENCES`` die erzeugten Dokumentdateien (``document_file``): sie gehören einem Dokument."""
+    from app.models.document_entities import DocumentFile
+
+    return [~select(column).where(column == StoredFile.id).exists() for column in (*_REFERENCES, DocumentFile.stored_file_id)]
+
+
 def is_referenced(db: Session, stored_file_id: int) -> bool:
     for column in _REFERENCES:
         if db.scalar(select(column).where(column == stored_file_id).limit(1)) is not None:

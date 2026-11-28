@@ -310,6 +310,14 @@ async def file_trash_purge_loop() -> None:
     await run_advisory_locked_loop(name="file_trash_purge", interval_seconds=60 * 60, task=file_trash_service.purge_expired)
 
 
+async def orphaned_file_cleanup_loop() -> None:
+    """Verwaiste Dateien (auf die nichts mehr zeigt) nach 7 Tagen endgültig löschen
+    (services/orphaned_file_cleanup.py). Fehler einzelner Dateien landen im Fehlerprotokoll."""
+    from app.services import orphaned_file_cleanup
+
+    await run_advisory_locked_loop(name="orphaned_file_cleanup", interval_seconds=24 * 60 * 60, task=orphaned_file_cleanup.cleanup)
+
+
 async def capture_date_file_sync_loop() -> None:
     """Korrigiertes Aufnahmedatum in die Bilddateien schreiben bzw. das Original zurückschreiben
     (services/capture_date_file_sync.py, Migration 0203). Die Anzeige gilt schon vorher."""
@@ -497,6 +505,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     notification_dispatch_loop,
     todo_reminders_loop,
     file_trash_purge_loop,
+    orphaned_file_cleanup_loop,
     capture_date_file_sync_loop,
     metrics_rollup_loop,
     geoip_update_loop,

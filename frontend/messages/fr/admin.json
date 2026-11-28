@@ -619,6 +619,10 @@
         "title": "Vider la corbeille (délai)",
         "description": "Supprime définitivement les fichiers et photos placés dans la corbeille depuis 30 jours - objet stocké, miniature et journal de suppression compris."
       },
+      "orphaned_file_cleanup": {
+        "title": "Nettoyer les fichiers orphelins",
+        "description": "Supprime définitivement les fichiers auxquels plus rien ne renvoie depuis 7 jours - objet stocké, miniature et journal de suppression compris. Les fichiers de la corbeille ne sont pas concernés."
+      },
       "capture_date_file_sync": {
         "title": "Écrire les dates de prise de vue dans les fichiers",
         "description": "Écrit les dates de prise de vue corrigées dans les fichiers image et y réécrit la date d’origine lors du rétablissement."

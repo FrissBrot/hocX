@@ -28,6 +28,9 @@ from app.core.job_runs import format_job_error, record_job_run
 _logger = logging.getLogger(__name__)
 
 _MAX_START_JITTER_SECONDS = 10.0
+# Wartezeit bis zum nächsten Versuch, wenn ein Tick wegen voller Wartung ausfiel.
+_MAINTENANCE_RETRY_SECONDS = 60.0
+_PAUSED_BY_MAINTENANCE = object()
 
 BACKGROUND_LOCK_IDS: dict[str, int] = {
     "domain_health_check": 202600003,
@@ -91,6 +94,8 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # 202600063 hält hocx_geo_import_apply als Xact-Lock (RESERVED_LOCK_IDS).
     "geo_places_update": 202600061,
     "photo_places_resolve": 202600062,
+    # Verwaiste Dateien nach 7 Tagen löschen (1.6.2, services/orphaned_file_cleanup.py)
+    "orphaned_file_cleanup": 202600072,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht
@@ -169,7 +174,7 @@ async def run_advisory_locked_loop(
     # Nachzügler warteten bis zum 30-s-Pool-Timeout (2026-10-11 im Dev-Stack gemessen: fast
     # alle ersten Ticks ~30 s, system_monitor bekam gar keine Verbindung).
     await asyncio.sleep(random.uniform(0, min(_MAX_START_JITTER_SECONDS, interval_seconds)))
-    def run_tick() -> tuple[str, datetime, datetime, str | None] | None:
+    def run_tick() -> tuple[str, datetime, datetime, str | None] | object | None:
         """Ein kompletter Tick inklusive Lock-Verbindung - läuft per asyncio.to_thread
         (Audit MAIN-BE-018): Checkout und Lock-Abfrage liefen vorher synchron auf dem
         Event-Loop und blockierten bei erschöpftem Pool den ganzen Worker bis zum
@@ -177,7 +182,7 @@ async def run_advisory_locked_loop(
         # Während voller Wartung pausieren alle nicht ausgenommenen Loops (Tick ohne Meldung,
         # wie ein übersprungener Tick - die Job-Übersicht zeigt die Wartung separat).
         if not runs_during_maintenance and current_effective_state().full_active:
-            return None
+            return _PAUSED_BY_MAINTENANCE
         if should_run is not None and not should_run():
             return None
         with engine.begin() as lock_conn:
@@ -211,7 +216,7 @@ async def run_advisory_locked_loop(
                 return ("success", started_at, datetime.now(timezone.utc), None)
 
     while True:
-        outcome: tuple[str, datetime, datetime, str | None] | None = None
+        outcome: tuple[str, datetime, datetime, str | None] | object | None = None
         try:
             outcome = await asyncio.to_thread(run_tick)
         except Exception as exc:
@@ -232,6 +237,13 @@ async def run_advisory_locked_loop(
         # sonst drei Verbindungen gleichzeitig, und wenn beim Start alle Loops zugleich ticken,
         # warten sie gegenseitig auf den erschöpften Pool (QueuePool-Timeout, 2026-10-11 im
         # Dev-Stack beobachtet).
+        if outcome is _PAUSED_BY_MAINTENANCE:
+            # Wartung (z. B. das Update-Fenster von deploy.sh) ist kein verbrauchter Tick: sonst
+            # liefe ein Tagesjob nach jedem Update erst 24 h später, und ein mit dem Update neu
+            # eingeführter Job stünde einen Tag lang als «nie gelaufen» im Systemstatus
+            # (2026-11-28 in Produktion: security_incident_retention, geo_places_update).
+            await asyncio.sleep(min(interval_seconds, _MAINTENANCE_RETRY_SECONDS))
+            continue
         if outcome is not None:
             status, started_at, finished_at, error = outcome
             await asyncio.to_thread(

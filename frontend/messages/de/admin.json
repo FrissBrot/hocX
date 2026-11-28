@@ -619,6 +619,10 @@
         "title": "Papierkorb leeren (Frist)",
         "description": "Löscht Dateien und Fotos endgültig, die seit 30 Tagen im Papierkorb liegen - mit Speicherobjekt, Vorschaubild und Löschjournal."
       },
+      "orphaned_file_cleanup": {
+        "title": "Verwaiste Dateien aufräumen",
+        "description": "Löscht Dateien endgültig, auf die seit 7 Tagen nichts mehr zeigt - mit Speicherobjekt, Vorschaubild und Löschjournal. Dateien im Papierkorb sind nicht betroffen."
+      },
       "capture_date_file_sync": {
         "title": "Aufnahmedatum in Dateien schreiben",
         "description": "Schreibt korrigierte Aufnahmedaten in die Bilddateien und stellt beim Wiederherstellen das ursprüngliche Datum in der Datei wieder her."
