@@ -332,6 +332,7 @@ Installationen aktualisieren können.
   `file.orphan_removed` je Datei. Dateien im Papierkorb sind nicht betroffen. Damit werden auch
   verwaiste Dateikopien aus Mandanten-Klonen aufgeräumt. Die Warnung erscheint weiterhin nach
   24 Stunden, damit ein fehlerhafter Löschpfad auffällt, bevor etwas endgültig gelöscht ist.
+- **Plattform-Admin › Einstellungen › Technik endete mit einem Serverfehler.** Die Seite liest den Stand der Datenbankmigrationen; der Laufzeitrolle fehlte das Leserecht auf diese Tabelle («permission denied for table alembic_version»). Migration `0282a_alembic_version_select` vergibt das Leserecht, und die Seite kommt künftig auch ohne diese Angabe. Ein neuer Test prüft, dass die Laufzeitrolle jede Tabelle lesen kann, die nicht ausdrücklich ausgenommen ist.
 - **Abnahme-Skript (Test-Host), TH-25:** öffnet im Editor 1a den Pendenzenblock zuerst über
   «Bearbeiten» und stellt den Mauszeiger vor dem Laden in die Bildmitte; am linken Rand öffnete er
   im Schreibmodus die Seitenleiste, deren Overlay alle Klicks schluckte. Crawler und Ladezeit-Messung

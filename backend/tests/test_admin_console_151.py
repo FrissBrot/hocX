@@ -488,3 +488,59 @@ def test_audit_entry_with_context_of_same_person(db):
     assert data["entry"]["actor_kind"] == "admin" and data["entry"]["actor_id"] == str(owner.admin_public_id)
     assert [item["action"] for item in data["context"]] == ["admin.c151_a", "admin.c151_b"]
     assert client.get("/api/admin/audit-log/entries/999999999").status_code == 404
+
+
+def test_settings_system_survives_missing_read_right_on_alembic_version(db, monkeypatch):
+    """Produktion 1.6.1: hocx_app hatte kein Leserecht auf alembic_version, die Seite endete mit 500.
+    Der Migrationsstand ist eine Zusatzangabe - ohne Leserecht bleibt er leer, der Rest kommt."""
+    from sqlalchemy.exc import ProgrammingError
+
+    from app.api.routes import admin_console
+
+    real_execute = db.execute
+
+    def execute(statement, *args, **kwargs):
+        if "alembic_version" in str(statement):
+            raise ProgrammingError("SELECT version_num FROM alembic_version", {}, Exception("permission denied for table alembic_version"))
+        return real_execute(statement, *args, **kwargs)
+
+    monkeypatch.setattr(db, "execute", execute)
+    result = admin_console.settings_system(db=db, _admin=None)
+    assert result["alembic_revision"] is None
+    assert result["postgres_version"]
+
+
+def test_app_role_may_read_the_migration_state(db):
+    """Migration 0282a: die Laufzeitrolle darf alembic_version lesen (nur lesen)."""
+    from sqlalchemy import text
+
+    if not db.execute(text("SELECT 1 FROM pg_roles WHERE rolname = 'hocx_app'")).scalar():
+        return
+    row = db.execute(text(
+        "SELECT has_table_privilege('hocx_app', 'public.alembic_version', 'SELECT') AS can_read, "
+        "has_table_privilege('hocx_app', 'public.alembic_version', 'UPDATE') AS can_write"
+    )).one()
+    assert row.can_read is True and row.can_write is False
+
+
+# Tabellen, die die Laufzeitrolle bewusst NICHT lesen darf (mit Grund). Alles andere im Schema
+# public muss für hocx_app lesbar sein - sonst endet irgendeine Seite in Produktion mit
+# «permission denied», während die Tests (als Eigentümerrolle) grün bleiben.
+APP_ROLE_UNREADABLE = {
+    "geo_place_import",  # Zwischentabelle des Ortsdaten-Imports, gehört allein der Rolle hocx_geo (0260)
+}
+
+
+def test_app_role_can_read_every_table_except_the_listed_ones(db):
+    from sqlalchemy import text
+
+    if not db.execute(text("SELECT 1 FROM pg_roles WHERE rolname = 'hocx_app'")).scalar():
+        return
+    unreadable = set(db.execute(text(
+        """
+        SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+         WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
+           AND NOT has_table_privilege('hocx_app', c.oid, 'SELECT')
+        """
+    )).scalars())
+    assert unreadable == APP_ROLE_UNREADABLE, f"Leserecht fehlt bzw. Ausnahme veraltet: {sorted(unreadable ^ APP_ROLE_UNREADABLE)}"
