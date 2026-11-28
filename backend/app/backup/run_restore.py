@@ -222,7 +222,9 @@ def _verify(env: RunEnv, db: Session, ctx: jobs.JobCtx, job: BackupRestoreJob, v
         raise jobs.JobFailure("reference_check_failed", f"{report['registry_without_object_count']} registrierte Objekte ohne wiederhergestellten Inhalt")
     restored_engine = create_engine(restored_url, poolclass=NullPool, hide_parameters=True)
     try:
-        with Session(restored_engine) as restored_session:
+        # Der Objektspeicher muss für das Replay den Stand der wiederhergestellten Datenbank sehen
+        # (neue Generation), sonst lehnt er jede nachgespielte Dateilöschung ab (ObjectStore.bound_to).
+        with Session(restored_engine) as restored_session, env.store.bound_to(restored_engine.connect):
             erasures = _replay_erasures(db, ctx, job, metadata, restored_session)
     finally:
         restored_engine.dispose()

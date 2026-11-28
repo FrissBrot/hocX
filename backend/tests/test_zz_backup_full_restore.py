@@ -356,3 +356,51 @@ def test_restore_resumes_in_verify_after_the_database_was_configured(backup_env,
         assert job is not None and job.state == "completed", (job.error_code, job.error_message)
     finally:
         _drop(pre)
+
+
+def test_full_restore_replays_a_file_deletion_made_after_the_restore_point(backup_env, monkeypatch):  # noqa: F811
+    """Datenschutz-Audit 2026-11-28 (DEL-03): eine nach dem Sicherungspunkt gelöschte Datei wird
+    beim Voll-Restore erneut gelöscht. Das Replay läuft gegen die wiederhergestellte Datenbank mit
+    NEUER Speichergeneration - der Objektspeicher muss dafür an sie gebunden sein
+    (ObjectStore.bound_to), sonst scheitert der Eintrag an «generation_changed» und der Restore
+    bricht mit erasure_replay_failed ab."""
+    from sqlalchemy import text
+
+    from app.models import StoredFile
+    from app.services.file_service import FileService
+
+    db, env, _ = backup_env
+    monkeypatch.setattr(settings, "maintenance_cache_seconds", 0.05)
+    tenant = make_committed_tenant(db, "Restore-Löschjournal")
+    key = f"uploads/tenant-{tenant.id}/geloescht.txt"
+    put_object(db, key, b"wird nach dem Backup geloescht")
+    kept_key = f"uploads/tenant-{tenant.id}/bleibt.txt"
+    put_object(db, kept_key, b"bleibt")
+    stored = StoredFile(tenant_id=tenant.id, original_name="geloescht.txt", mime_type="text/plain", storage_path=key, scan_status="clean")
+    kept = StoredFile(tenant_id=tenant.id, original_name="bleibt.txt", mime_type="text/plain", storage_path=kept_key, scan_status="clean")
+    db.add_all([stored, kept])
+    db.commit()
+    public_id, kept_public_id = stored.public_id, kept.public_id
+    backup = run_backup_job(env)
+    archive = db.get(BackupSet, backup.backup_set_id).archive_name
+
+    FileService().delete_stored_file(db, stored)
+    db.commit()
+    assert db.scalar(text("SELECT count(*) FROM erasure_journal WHERE subject_public_id = :p"), {"p": public_id}) == 1
+    db.close()
+
+    restore_id = _create_restore(archive)
+    job = _drive(env, restore_id)
+    pre = (job.result or {}).get("pre_restore_db")
+    try:
+        assert job.state == "completed", (job.error_code, job.error_message)
+        with SessionLocal() as s:
+            assert s.scalar(select(StoredFile.id).where(StoredFile.public_id == public_id).execution_options(include_trashed=True)) is None
+            assert s.scalar(select(StoredFile.id).where(StoredFile.public_id == kept_public_id)) is not None
+            # Der Eintrag ist in die neue Datenbank übernommen (ein späterer Restore kennt ihn).
+            assert s.scalar(text("SELECT count(*) FROM erasure_journal WHERE subject_public_id = :p"), {"p": public_id}) == 1
+            # Das Objekt ist in der neuen Generation zum Löschen vorgemerkt bzw. schon entfernt.
+            status = s.scalar(text("SELECT status FROM storage_object WHERE namespace = 'main' AND key = :k"), {"k": key})
+            assert status in (None, "deleted"), status
+    finally:
+        _drop(pre)
