@@ -254,6 +254,11 @@
         "detail": "{count, number} gesperrte Admin-Passkeys",
         "problem": "Admin-Passkey gesperrt (Zähler zurückgelaufen, möglicher Klon)"
       },
+      "admin_without_passkey": {
+        "title": "Admin-Konten ohne Passkey",
+        "detail": "{count, number} aktive Admin-Konten seit über {hours, number} Stunden ohne Passkey",
+        "problem": "Aktives Admin-Konto ohne Passkey"
+      },
       "auth_protection": {
         "title": "Anmeldeschutz",
         "detail": "{limiterErrors, number} Limiter-Ausfälle (5 min) · Redis {redisMemoryPercent, number} % · {activeBlocks, number} Sperren · {privateSourcePercent, number} % private Quellen",

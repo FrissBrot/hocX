@@ -254,6 +254,11 @@
         "detail": "{count, number} clés d’accès admin bloquées",
         "problem": "Clé d’accès admin bloquée (compteur en recul, clone possible)"
       },
+      "admin_without_passkey": {
+        "title": "Comptes admin sans clé d’accès",
+        "detail": "{count, number} comptes admin actifs sans clé d’accès depuis plus de {hours, number} heures",
+        "problem": "Compte admin actif sans clé d’accès"
+      },
       "auth_protection": {
         "title": "Protection des connexions",
         "detail": "{limiterErrors, number} pannes du limiteur (5 min) · Redis {redisMemoryPercent, number} % · {activeBlocks, number} blocages · {privateSourcePercent, number} % sources privées",

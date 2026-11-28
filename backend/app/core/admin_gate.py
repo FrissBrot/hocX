@@ -24,6 +24,18 @@ Ohne Secret:
 - Alle anderen Umgebungen (production, test): fail closed - die Admin-API antwortet überall mit
   404, und beim Start landet ein Eintrag im Fehlerprotokoll.
 
+3. **Origin** (Security-Audit 2026-11-28, B-01): Das Panel ruft die API same-origin auf
+   (relative Pfade, `frontend/lib/api/client.ts`). Trägt ein Request einen `Origin`-Header, muss
+   er der Admin-Origin sein (`https://<TRAEFIK_ADMIN_DOMAIN>`) - für **jede** Methode, auch GET
+   und OPTIONS. Die globale CORS-Allowlist und der Origin-Guard (`main.py`) lassen den Origin der
+   Hauptdomain für alle Pfade zu; liegt die Admin-Domain unter derselben registrierbaren Domain,
+   hätte ein Skript im Origin der Mandanten-App (XSS) die Admin-API mit dem Admin-Cookie lesen
+   können. Weil diese Middleware vor CORS sitzt, trägt die 404 kein
+   `Access-Control-Allow-Origin`, und ein Preflight scheitert. Requests ohne `Origin`
+   (serverseitige Aufrufe des Next.js-Servers, CLI, Smoke-Checks) bleiben unberührt. Ohne
+   Admin-Domain (nur Entwicklung/E2E) gilt same-origin über `Host`/`X-Forwarded-Host`, in der
+   Entwicklung zusätzlich die lokalen Dev-Origins.
+
 Abgelehnt wird immer mit derselben 404 wie für einen unbekannten Pfad (kein Hinweis darauf, dass
 es die Admin-API gibt). Gilt für HTTP und WebSocket.
 """
@@ -32,6 +44,8 @@ from __future__ import annotations
 
 import hmac
 import logging
+
+from urllib.parse import urlsplit
 
 from starlette.types import ASGIApp, Receive, Scope, Send
 
@@ -96,6 +110,34 @@ def admin_request_allowed(headers: dict[str, str], peer: str | None) -> bool:
     return _host_allowed(headers, peer)
 
 
+def admin_origin_allowed(headers: dict[str, str]) -> bool:
+    """B-01: ein vorhandener `Origin` muss die Admin-Origin sein (siehe Modul-Docstring, Punkt 3)."""
+    origin = headers.get("origin")
+    if origin is None:
+        return True
+    try:
+        parts = urlsplit(origin.strip())
+        hostname = (parts.hostname or "").lower().rstrip(".")
+    except ValueError:
+        # z. B. «http://[» - kein Browser sendet das
+        return False
+    if parts.scheme not in ("http", "https") or not hostname:
+        return False  # auch «null» (Sandbox, Redirect-Kette)
+    admin_domain = (settings.traefik_admin_domain or "").strip().lower().rstrip(".")
+    # Exakt wie der erwartete WebAuthn-Origin der Admin-Passkeys: https, ohne Port.
+    if admin_domain and parts.scheme == "https" and hostname == admin_domain and parts.port is None:
+        return True
+    development = is_development()
+    if admin_domain and not development:
+        return False
+    # Ohne Admin-Domain (Entwicklung, E2E-Stack) bzw. in der Entwicklung: same-origin. Der Browser
+    # spricht dort mit dem Next.js-Server, der den ursprünglichen Host in X-Forwarded-Host weiterreicht.
+    own_hosts = {h.strip().lower() for h in (headers.get("host"), *(headers.get("x-forwarded-host") or "").split(",")) if h and h.strip()}
+    if parts.netloc.lower() in own_hosts:
+        return True
+    return development and origin in {*settings.local_dev_origins, *settings.extra_cors_origin_set}
+
+
 def is_development() -> bool:
     return settings.environment.strip().lower() in DEVELOPMENT_ENVIRONMENT_NAMES
 
@@ -154,7 +196,7 @@ class AdminGateMiddleware:
             return
         headers = {key.decode("latin-1").lower(): value.decode("latin-1") for key, value in scope.get("headers", [])}
         client = scope.get("client")
-        if admin_request_allowed(headers, client[0] if client else None):
+        if admin_request_allowed(headers, client[0] if client else None) and admin_origin_allowed(headers):
             await self.app(scope, receive, send)
             return
         if scope["type"] == "websocket":

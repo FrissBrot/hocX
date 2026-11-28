@@ -54,6 +54,9 @@ PHOTO_QUEUE_WARNING_AGE = timedelta(hours=6)
 # wenige Minuten. Bleibt das Fenster offen (end-deploy und SQL-Rückfall gescheitert, Deploy
 # abgebrochen), ist die App für alle Nutzer gesperrt.
 DEPLOY_MAINTENANCE_WARNING_AGE = timedelta(minutes=30)
+# Aktives Plattform-Admin-Konto ohne Passkey: so lange genügt das Passwort allein, um den ersten
+# Passkey zu hinterlegen (Ersteinrichtung, Security-Audit 2026-11-28 B-02). Nach dieser Frist Warnung.
+ADMIN_WITHOUT_PASSKEY_WARNING_AGE = timedelta(hours=24)
 DEPLOY_MAINTENANCE_CRITICAL_AGE = timedelta(hours=2)
 # Dokumentverarbeitung (document-worker): fällige Aufträge, die so lange warten, bzw. Aufträge,
 # die in diesem Zeitraum endgültig gescheitert sind (nach max_attempts, «Erneut verarbeiten»).
@@ -661,6 +664,34 @@ def _check_admin_passkeys(db: Session) -> HealthCheckRead:
     return HealthCheckRead(key="admin_passkeys", status="critical" if locked else "ok", params={"count": locked})
 
 
+def _check_admin_without_passkey(db: Session, now: datetime) -> HealthCheckRead:
+    """Aktive Plattform-Admin-Konten, die seit über ADMIN_WITHOUT_PASSKEY_WARNING_AGE bestehen und
+    keinen Passkey haben (neu angelegt und nie angemeldet, Bootstrap-Konto, nach
+    `admin_cli reset-passkeys`): wer das Passwort kennt und den Admin-Einstieg erreicht, kann den
+    ersten Passkey selbst einrichten (admin_mfa_service.prepare_login, Status setup_required).
+    Gezählt wird wie dort: jeder hinterlegte Passkey zählt, auch ein gesperrter (dann meldet
+    admin_passkeys). Massgeblich ist das Alter des Kontos - wann ein Passkey entfernt wurde, ist
+    nicht gespeichert; nach reset-passkeys erscheint ein älteres Konto deshalb sofort."""
+    from app.models import PlatformAdmin, UserMfaFactor
+
+    has_passkey = (
+        select(UserMfaFactor.id)
+        .where(UserMfaFactor.platform_admin_id == PlatformAdmin.id, UserMfaFactor.factor_type == "webauthn")
+        .exists()
+    )
+    count = db.scalar(
+        select(func.count())
+        .select_from(PlatformAdmin)
+        .where(
+            PlatformAdmin.is_active.is_(True),
+            PlatformAdmin.created_at <= now - ADMIN_WITHOUT_PASSKEY_WARNING_AGE,
+            ~has_passkey,
+        )
+    ) or 0
+    hours = round(ADMIN_WITHOUT_PASSKEY_WARNING_AGE.total_seconds() / 3600)
+    return HealthCheckRead(key="admin_without_passkey", status="warning" if count else "ok", params={"count": count, "hours": hours})
+
+
 def _check_photo_queue(db: Session, now: datetime) -> HealthCheckRead:
     queued, oldest = db.execute(
         select(func.count(), func.min(PhotoAnalysisJob.created_at)).where(PhotoAnalysisJob.status == "queued")
@@ -992,6 +1023,7 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("captcha_endpoint", _check_captcha_endpoint, failure_status="unknown", db=db, report_errors=False)
     checks += _run_check("security", lambda: _check_security(db), failure_status="unknown", db=db)
     checks += _run_check("admin_passkeys", lambda: _check_admin_passkeys(db), failure_status="unknown", db=db)
+    checks += _run_check("admin_without_passkey", lambda: _check_admin_without_passkey(db, now), failure_status="unknown", db=db)
     checks += _run_check("auth_protection", lambda: _check_auth_protection(db), failure_status="unknown", db=db)
     # Lokale Prüfungen ohne Netz (Status aus Redis bzw. Datei): Ausfall = Bug, kein Alarm
     checks += _run_check("password_leak", _check_password_leak, failure_status="unknown", db=db)

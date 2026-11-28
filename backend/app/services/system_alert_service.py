@@ -65,6 +65,7 @@ _CHECK_TITLES_DE = {
     "orphaned_files": "Verwaiste Dateien",
     "tenant_offboarding": "Offboarding",
     "admin_passkeys": "Admin-Passkeys",
+    "admin_without_passkey": "Admin-Konten ohne Passkey",
     "captcha_endpoint": "Captcha-Endpunkt",
     "security": "Sicherheitsereignisse",
     "auth_protection": "Anmeldeschutz",
@@ -97,6 +98,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "orphaned_files": "Verwaiste Dateien im Speicher",
     "tenant_offboarding": "Mandanten nach Vertragsende noch nicht gelöscht",
     "admin_passkeys": "Admin-Passkey gesperrt (Zähler zurückgelaufen, möglicher Klon)",
+    "admin_without_passkey": "Aktives Admin-Konto ohne Passkey",
     "captcha_endpoint": "Captcha-Endpunkt nicht erreichbar",
     "security": "Auffällige Sicherheitsereignisse",
     "auth_protection": "Anmeldeschutz gestört oder Redis fast voll",
@@ -220,6 +222,12 @@ def _check_message(check) -> str:
             return (
                 f"{params.get('count')} Admin-Passkey(s) gesperrt, weil der Zähler zurücklief - Schlüssel prüfen, "
                 "danach python -m app.admin_cli reset-passkeys (RUNBOOK Abschnitt 22)."
+            )
+        case "admin_without_passkey":
+            return (
+                f"{params.get('count')} aktive(s) Plattform-Admin-Konto/Konten seit über {params.get('hours')} Stunden ohne Passkey - "
+                "bis zur Ersteinrichtung genügt das Passwort allein. Jetzt anmelden und Passkey einrichten oder das Konto "
+                "deaktivieren (Adminportal → Administratoren, RUNBOOK Abschnitt 22)."
             )
         case "photo_queue":
             return f"{params.get('queued')} Aufträge warten, der älteste seit {params.get('oldestMinutes')} Minuten."

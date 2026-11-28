@@ -85,6 +85,23 @@ assert users == ["backend"], f"ADMIN_GATE_SECRET bei: {users}"
 '
 rm -f "$gate_env"
 
+# 4c. Security-Audit 2026-11-28, B-01: das Gate weist für /api/admin jeden Origin ausser der
+#     Admin-Origin ab und sitzt ausserhalb von CORS (die 404 trägt kein Access-Control-Allow-Origin).
+#     Verhalten selbst: backend/tests/test_admin_gate.py (GET/POST/OPTIONS mit Origin der Hauptdomain).
+grep -q 'admin_request_allowed(headers, client\[0\] if client else None) and admin_origin_allowed(headers)' backend/app/core/admin_gate.py ||
+  fail "admin_gate.py: Origin-Prüfung der Admin-API fehlt (B-01)"
+python3 - << 'PY' || fail "main.py: AdminGateMiddleware ist nicht die äusserste Schicht (nach CORSMiddleware registriert)"
+import re, sys
+source = open("backend/app/main.py", encoding="utf-8").read()
+added = [m.group(1) for m in re.finditer(r"^app\.add_middleware\(\s*(\w+)", source, re.M)]
+sys.exit(0 if added and added[-1] == "AdminGateMiddleware" and "CORSMiddleware" in added[:-1] else 1)
+PY
+docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" config --format json | python3 -c '
+import json, sys
+env = json.load(sys.stdin)["services"]["backend"]["environment"]
+assert env.get("TRAEFIK_ADMIN_DOMAIN"), "backend ohne TRAEFIK_ADMIN_DOMAIN (Admin-Origin unbekannt)"
+'
+
 # 5. scripts/lib/admin_gate.sh: Datei mit korrektem YAML, Rechten 0640, ungültige Werte abgelehnt.
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT

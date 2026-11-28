@@ -254,6 +254,11 @@
         "detail": "{count, number} locked admin passkeys",
         "problem": "Admin passkey locked (counter went backwards, possible clone)"
       },
+      "admin_without_passkey": {
+        "title": "Admin accounts without passkey",
+        "detail": "{count, number} active admin accounts without a passkey for more than {hours, number} hours",
+        "problem": "Active admin account without passkey"
+      },
       "auth_protection": {
         "title": "Sign-in protection",
         "detail": "{limiterErrors, number} limiter failures (5 min) · Redis {redisMemoryPercent, number} % · {activeBlocks, number} blocks · {privateSourcePercent, number} % private sources",

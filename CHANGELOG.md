@@ -54,6 +54,17 @@ Installationen aktualisieren können.
   oder wenn die verbundene Rolle `SUPERUSER` bzw. `BYPASSRLS` hat (`app/core/db_role_guard.py`).
   Ausserhalb der Produktion bleibt es bei einer Warnung im Log. Migration, `admin_cli`,
   `maintenance_cli` und der backup-worker (braucht die Owner-Rolle) sind nicht betroffen.
+- **Admin-API nimmt keine Aufrufe aus dem Origin der Hauptdomain mehr an (B-01).** CORS-Allowlist
+  und Origin-Prüfung galten für alle Pfade gleich; lag die Admin-Domain unter derselben Domain wie
+  die Hauptanwendung, hätte ein Skript im Origin der Mandanten-App die Admin-API mit dem
+  Admin-Cookie lesen können. Für `/api/admin` weist das Admin-Gate jetzt jeden `Origin` ausser
+  `https://<TRAEFIK_ADMIN_DOMAIN>` mit derselben 404 wie für einen unbekannten Pfad ab - auch für
+  GET und OPTIONS, ohne `Access-Control-Allow-Origin`. Das Panel (same-origin) und Aufrufe ohne
+  `Origin` funktionieren unverändert; in Entwicklung und E2E gelten same-origin und die lokalen
+  Dev-Origins.
+- **Systemstatus: neue Prüfung «Admin-Konten ohne Passkey» (B-02).** Solange ein aktives
+  Plattform-Admin-Konto keinen Passkey hat, genügt das Passwort allein, um den ersten zu
+  hinterlegen. Besteht so ein Konto länger als 24 Stunden, warnen `/admin/system` und ntfy.
 
 ## [1.6.1] - 2026-11-26
 
