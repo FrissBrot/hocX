@@ -2358,11 +2358,18 @@ Datenschutz-Audit 2026-11-28, LEG-004. Öffentliche Seite `https://<TRAEFIK_WEBS
   (`/admin/system`, ntfy). Nach einem Update auf 1.7 ist die Liste leer: **vor** dem Verweis an
   Kunden füllen (mindestens Hosting, Objektspeicher falls extern, Backup-Ziel, Mailversand,
   Captcha-Dienst - die tatsächlichen Anbieter des Betriebs).
-- **Benachrichtigung:** Jede Änderung (anlegen, ändern, löschen) erzeugt für die Konten mit
-  «Einstellungen verwalten» aller Vereine eine Mail «Liste der Unterauftragsbearbeiter geändert»
-  (Pflichtmitteilung, nicht abschaltbar; 30 Minuten verzögert und höchstens eine pro Person und Tag,
-  damit mehrere Änderungen zusammenfallen). Der Link in der Mail setzt `TRAEFIK_WEBSITE_DOMAIN` voraus.
+- **Vereine informieren:** Änderungen der Liste verschicken **keine** Mail. Die Information löst
+  der Betreiber ausdrücklich aus: Knopf «Vereine informieren» (owner, Passkey `platform-settings`,
+  Audit `admin.subprocessor_notice_sent`, höchstens dreimal je Stunde). Der Dialog zeigt vorab den
+  Empfängerkreis (Zahl der Vereine und der Konten mit «Einstellungen verwalten») und nimmt optional
+  das **Datum des Wechsels** und einen **kurzen Text** auf (bis 500 Zeichen, erscheint in der Mail
+  als Mitteilung des Betreibers; keine Personendaten). Die Mail ist eine Pflichtmitteilung und geht
+  sofort raus; der Link zur Liste setzt `TRAEFIK_WEBSITE_DOMAIN` voraus.
+- **Ausstehende Information:** Wurde die Liste seit der letzten Information geändert, zeigt die
+  Konsole einen Hinweis und der Systemcheck `subprocessor_notice` warnt (`/admin/system`, ntfy), bis
+  «Vereine informieren» ausgelöst wurde.
 - **Verfahren:** Die Ankündigungsfrist vor einem Wechsel und das Widerspruchsrecht regelt der AVV
-  (Ziffer 8). Die Liste deshalb **vor** dem Wechsel anpassen, nicht danach. Stimmen Liste und
-  Datenschutzerklärung nicht mehr überein, die Erklärung im nächsten Release nachführen.
+  (Ziffer 8). Reihenfolge deshalb: Eintrag anpassen (mit dem künftigen Anbieter), **vor** dem Wechsel
+  «Vereine informieren» mit dem Datum des Wechsels, Frist abwarten, dann umstellen. Stimmen Liste
+  und Datenschutzerklärung nicht mehr überein, die Erklärung im nächsten Release nachführen.
 - Die Einträge werden einsprachig (Deutsch) gepflegt; die Seite weist in anderen Sprachen darauf hin.

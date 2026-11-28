@@ -777,15 +777,32 @@ def render_subprocessors_changed(
     greeting = text(lang, "email.greeting", name=recipient_name)
     body = text(lang, "email.platform.subprocessorsBody", tenant=tenant_name)
     hint = text(lang, "email.platform.subprocessorsHint")
+    item = items[-1]  # jüngste Information des Betreibers
     html_parts = [
         _kicker(text(lang, "email.kicker.platform")),
         _title(text(lang, "email.title.subprocessorsChanged")),
         _greeting(greeting, body),
-        _p(escape(hint), size=13, color=MUTED),
     ]
-    plain = [greeting, "", body, "", hint, ""]
+    plain = [greeting, "", body, ""]
+    # Datum des Wechsels (Ankündigung vorab) und kurzer Text des Betreibers - beide optional,
+    # der Text ist Eingabe aus dem Adminportal und wird escaped
+    try:
+        effective = date.fromisoformat(str(item.get("effective_date"))).strftime("%d.%m.%Y") if item.get("effective_date") else None
+    except ValueError:
+        effective = None
+    if effective:
+        line = text(lang, "email.platform.subprocessorsEffective", date=effective)
+        html_parts.append(_p(escape(line), weight=600))
+        plain += [line, ""]
+    note = str(item.get("message") or "").strip()
+    if note:
+        label = text(lang, "email.platform.subprocessorsMessageLabel")
+        html_parts.append(_p(f"{escape(label)}<br>{escape(note)}"))
+        plain += [f"{label} {note}", ""]
+    html_parts.append(_p(escape(hint), size=13, color=MUTED))
+    plain += [hint, ""]
     # Öffentliche Seite (keine Anmeldung nötig); ohne konfigurierte Website-Domain ohne Link
-    url = next((item.get("url") for item in reversed(items) if item.get("url")), None)
+    url = item.get("url")
     if url:
         button = text(lang, "email.platform.subprocessorsButton")
         html_parts.append(_button(button, url))

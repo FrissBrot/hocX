@@ -283,6 +283,11 @@
         "title": "Sous-traitants ultérieurs",
         "detail": "{count, number} entrées dans la liste publique",
         "problem": "La liste des sous-traitants ultérieurs est vide"
+      },
+      "subprocessor_notice": {
+        "title": "Sous-traitants ultérieurs : information",
+        "detail": "Organisations informées de l'état actuel de la liste",
+        "problem": "Liste des sous-traitants ultérieurs modifiée, organisations pas encore informées"
       }
     },
     "problems": {
@@ -1936,15 +1941,15 @@
     "neverChanged": "La liste n'a encore jamais été tenue.",
     "add": "Ajouter une entrée",
     "emptyWarning": "La liste est vide. La page publique affiche «en cours de complément» et l'état du système avertit.",
-    "publicHint": "Les entrées apparaissent telles quelles sur la page publique «Sous-traitants ultérieurs». Chaque modification avertit par e-mail les admins de toutes les organisations (au plus une fois par jour).",
+    "publicHint": "Les entrées apparaissent telles quelles sur la page publique «Sous-traitants ultérieurs». Les organisations ne sont pas averties automatiquement : «Informer les organisations» envoie la communication.",
     "empty": "Aucune entrée pour l'instant.",
-    "saved": "Enregistré. Les admins des organisations seront avertis.",
+    "saved": "Enregistré.",
     "saveFailed": "La modification a échoué.",
-    "deleted": "Entrée supprimée. Les admins des organisations seront avertis.",
+    "deleted": "Entrée supprimée.",
     "edit": "Modifier",
     "delete": "Supprimer",
     "actionsFor": "Actions pour {name}",
-    "deleteConfirm": "Supprimer «{name}» de la liste des sous-traitants ultérieurs ? Les admins des organisations seront avertis de la modification.",
+    "deleteConfirm": "Supprimer «{name}» de la liste des sous-traitants ultérieurs ?",
     "columns": {
       "name": "Prestataire",
       "purpose": "Finalité",
@@ -1956,10 +1961,29 @@
     "form": {
       "createTitle": "Ajouter un sous-traitant ultérieur",
       "editTitle": "Modifier le sous-traitant ultérieur",
-      "notifyHint": "Visible publiquement. Ne saisir ni données personnelles ni indications internes. L'enregistrement avertit les admins des organisations.",
+      "notifyHint": "Visible publiquement. Ne saisir ni données personnelles ni indications internes. Informez ensuite les organisations avec «Informer les organisations».",
       "countryHelp": "Pays du siège et, s'il diffère, lieu du traitement.",
       "orderHelp": "Un nombre plus petit apparaît plus haut.",
       "save": "Enregistrer"
+    },
+    "notice": {
+      "open": "Informer les organisations",
+      "title": "Informer les organisations",
+      "description": "Envoie aux admins de toutes les organisations un e-mail sur la modification des sous-traitants ultérieurs, avec un lien vers la liste publique.",
+      "previewLoading": "Détermination des destinataires …",
+      "preview": "{recipients, plural, one {# admin} other {# admins}} dans {tenants, plural, one {# organisation} other {# organisations}} recevront l'e-mail.",
+      "noRecipients": "Il n'y a aucun destinataire (aucune organisation avec un admin actif).",
+      "previewFailed": "Les destinataires n'ont pas pu être déterminés.",
+      "effectiveDate": "Date du changement (facultatif)",
+      "effectiveDateHelp": "À partir de quand la modification s'applique. Pour annoncer un changement à l'avance.",
+      "message": "Texte bref (facultatif)",
+      "messageHelp": "Apparaît dans l'e-mail comme message de l'exploitant. 500 caractères au plus, pas de données personnelles.",
+      "send": "Informer maintenant",
+      "sent": "{recipients, plural, one {# admin informé} other {# admins informés}} dans {tenants, plural, one {# organisation} other {# organisations}}.",
+      "sendFailed": "La communication n'a pas pu être envoyée.",
+      "pendingSince": "La liste a été modifiée depuis la dernière information des organisations ({date}). Les organisations ne sont pas encore informées.",
+      "pendingNever": "Les organisations n'ont encore jamais été informées de cette liste.",
+      "lastSent": "Dernière information des organisations : {date}"
     }
   }
 }

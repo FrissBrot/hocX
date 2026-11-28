@@ -67,9 +67,12 @@ class Subprocessor(Base):
 
 
 class SubprocessorListState(Base):
-    """Eine Zeile: Zeitpunkt der letzten Änderung der Liste (auch nach einer Löschung)."""
+    """Eine Zeile: letzte Änderung der Liste (auch nach einer Löschung) und letzte Information der Vereine."""
 
     __tablename__ = "subprocessor_list_state"
 
     id: Mapped[bool] = mapped_column(Boolean, primary_key=True, server_default=text("true"))
     changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Letzte ausdrückliche Information der Vereins-Admins («Vereine informieren»)
+    notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    notified_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))

@@ -732,7 +732,7 @@
       "cloudImportReauth": "Reconnecte-toi pour poursuivre l’import",
       "cloudImportDone": "Import de fichiers terminé",
       "cloudImportFailed": "Import de fichiers interrompu",
-      "subprocessorsChanged": "Liste des sous-traitants ultérieurs modifiée"
+      "subprocessorsChanged": "Modification des sous-traitants ultérieurs"
     },
     "weekday": {
       "0": "lundi",
@@ -843,10 +843,12 @@
       }
     },
     "platform": {
-      "subprocessorsSubject": "hocX : liste des sous-traitants ultérieurs modifiée",
-      "subprocessorsBody": "L'exploitant de hocX a modifié la liste des sous-traitants ultérieurs. Il s'agit des prestataires qui participent au traitement des données de {tenant}.",
+      "subprocessorsSubject": "hocX : modification des sous-traitants ultérieurs",
+      "subprocessorsBody": "L'exploitant de hocX vous informe d'une modification de la liste des sous-traitants ultérieurs. Il s'agit des prestataires qui participent au traitement des données de {tenant}.",
       "subprocessorsHint": "Vous recevez cette communication parce que vous gérez les paramètres de l'organisation. Veuillez consulter la liste ; en cas d'objection, adressez-vous à l'exploitant.",
-      "subprocessorsButton": "Voir la liste"
+      "subprocessorsButton": "Voir la liste",
+      "subprocessorsEffective": "La modification s'applique dès le {date}.",
+      "subprocessorsMessageLabel": "Message de l'exploitant :"
     }
   },
   "eventField": {

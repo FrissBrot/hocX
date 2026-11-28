@@ -2,12 +2,13 @@
 
 Bisher: geänderte Liste der Unterauftragsbearbeiter (LEG-004, DSG Art. 9 Abs. 3 / DSGVO Art. 28
 Abs. 2: der Verein erfährt von einem neuen oder gewechselten Unterauftragsbearbeiter). Empfänger
-sind die Konten mit ``settings.manage`` (Vereins-Admins). Pflichtmitteilung, nicht abschaltbar;
-höchstens eine je Person und Tag, kurz verzögert, damit mehrere Änderungen in einer Mail landen.
+sind die Konten mit ``settings.manage`` (Vereins-Admins). Pflichtmitteilung, nicht abschaltbar.
+Versand nur auf ausdrücklichen Auftrag des Betreibers («Vereine informieren» im Adminportal,
+User-Entscheid 2026-11-28), nie automatisch nach einer Änderung der Liste.
 """
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -47,14 +48,34 @@ def settings_managers_by_tenant(db: Session) -> dict[int, list[int]]:
     return result
 
 
-def on_subprocessors_changed(db: Session, *, now: datetime | None = None) -> int:
-    """Je Vereins-Admin eine Benachrichtigung (ohne Commit). Der Tag als Schlüssel hält es bei
-    einer Mitteilung pro Person und Tag, auch wenn die Liste mehrfach gespeichert wird."""
-    day = (now or datetime.now(UTC)).astimezone(_ZONE).date().isoformat()
+MESSAGE_MAX = 500
+
+
+def recipient_preview(db: Session) -> dict[str, int]:
+    """Empfängerkreis vor dem Versand: Zahl der Vereine mit mindestens einem Admin und der Konten."""
+    managers = settings_managers_by_tenant(db)
+    return {"tenants": len(managers), "recipients": sum(len(ids) for ids in managers.values())}
+
+
+def notify_subprocessors_changed(
+    db: Session, *, effective_date: date | None = None, message: str | None = None, now: datetime | None = None,
+) -> dict[str, int]:
+    """Je Vereins-Admin eine Benachrichtigung (ohne Commit), ausgelöst ausdrücklich durch den
+    Betreiber. ``effective_date``: Datum des Wechsels (Ankündigung vorab), ``message``: kurzer
+    Text des Betreibers. Der Zeitpunkt im Schlüssel trennt zwei bewusste Informationen."""
+    moment = (now or datetime.now(UTC)).astimezone(_ZONE)
+    payload = {
+        "effective_date": effective_date.isoformat() if effective_date else None,
+        "message": (message or "").strip()[:MESSAGE_MAX] or None,
+    }
+    managers = settings_managers_by_tenant(db)
     created = 0
-    for tenant_id, recipient_ids in settings_managers_by_tenant(db).items():
-        created += publish(db, kind=KIND_SUBPROCESSORS, tenant_id=tenant_id, recipient_ids=recipient_ids, dedupe=day)
-    return created
+    for tenant_id, recipient_ids in managers.items():
+        created += publish(
+            db, kind=KIND_SUBPROCESSORS, tenant_id=tenant_id, recipient_ids=recipient_ids, payload=payload,
+            dedupe=moment.isoformat(timespec="seconds"),
+        )
+    return {"tenants": len(managers), "recipients": created}
 
 
 def subprocessors_url() -> str | None:
@@ -66,4 +87,11 @@ def subprocessors_url() -> str | None:
 def items_for(db: Session, notifications: list, recipient_id: int, **_) -> dict[int, dict]:
     del db, recipient_id
     url = subprocessors_url()
-    return {notification.id: {"kind": notification.kind, "url": url} for notification in notifications}
+    return {
+        notification.id: {
+            "kind": notification.kind, "url": url,
+            "effective_date": (notification.payload or {}).get("effective_date"),
+            "message": (notification.payload or {}).get("message"),
+        }
+        for notification in notifications
+    }

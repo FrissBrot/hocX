@@ -283,6 +283,11 @@
         "title": "Unterauftragsbearbeiter",
         "detail": "{count, number} Einträge in der öffentlichen Liste",
         "problem": "Liste der Unterauftragsbearbeiter ist leer"
+      },
+      "subprocessor_notice": {
+        "title": "Unterauftragsbearbeiter: Information",
+        "detail": "Vereine über den aktuellen Stand der Liste informiert",
+        "problem": "Liste der Unterauftragsbearbeiter geändert, Vereine noch nicht informiert"
       }
     },
     "problems": {
@@ -1936,15 +1941,15 @@
     "neverChanged": "Die Liste wurde noch nie gepflegt.",
     "add": "Eintrag hinzufügen",
     "emptyWarning": "Die Liste ist leer. Die öffentliche Seite zeigt «wird ergänzt», und der Systemstatus warnt.",
-    "publicHint": "Die Einträge erscheinen unverändert auf der öffentlichen Seite «Unterauftragsbearbeiter». Jede Änderung benachrichtigt die Admins aller Vereine per E-Mail (höchstens einmal pro Tag).",
+    "publicHint": "Die Einträge erscheinen unverändert auf der öffentlichen Seite «Unterauftragsbearbeiter». Die Vereine werden nicht automatisch benachrichtigt: «Vereine informieren» schickt die Mitteilung.",
     "empty": "Noch keine Einträge.",
-    "saved": "Gespeichert. Die Vereins-Admins werden benachrichtigt.",
+    "saved": "Gespeichert.",
     "saveFailed": "Die Änderung ist fehlgeschlagen.",
-    "deleted": "Eintrag gelöscht. Die Vereins-Admins werden benachrichtigt.",
+    "deleted": "Eintrag gelöscht.",
     "edit": "Bearbeiten",
     "delete": "Löschen",
     "actionsFor": "Aktionen für {name}",
-    "deleteConfirm": "«{name}» aus der Liste der Unterauftragsbearbeiter löschen? Die Vereins-Admins werden über die Änderung benachrichtigt.",
+    "deleteConfirm": "«{name}» aus der Liste der Unterauftragsbearbeiter löschen?",
     "columns": {
       "name": "Anbieter",
       "purpose": "Zweck",
@@ -1956,10 +1961,29 @@
     "form": {
       "createTitle": "Unterauftragsbearbeiter hinzufügen",
       "editTitle": "Unterauftragsbearbeiter bearbeiten",
-      "notifyHint": "Öffentlich sichtbar. Keine Personendaten und keine internen Angaben eintragen. Speichern benachrichtigt die Vereins-Admins.",
+      "notifyHint": "Öffentlich sichtbar. Keine Personendaten und keine internen Angaben eintragen. Die Vereine informierst du danach mit «Vereine informieren».",
       "countryHelp": "Staat des Sitzes und, falls abweichend, Ort der Bearbeitung.",
       "orderHelp": "Kleinere Zahl steht weiter oben.",
       "save": "Speichern"
+    },
+    "notice": {
+      "open": "Vereine informieren",
+      "title": "Vereine informieren",
+      "description": "Schickt den Admins aller Vereine eine E-Mail über die Änderung bei den Unterauftragsbearbeitern, mit Link zur öffentlichen Liste.",
+      "previewLoading": "Empfängerkreis wird ermittelt …",
+      "preview": "{recipients, plural, one {# Admin} other {# Admins}} in {tenants, plural, one {# Verein} other {# Vereinen}} erhalten die E-Mail.",
+      "noRecipients": "Es gibt keine Empfänger (kein Verein mit einem aktiven Admin).",
+      "previewFailed": "Der Empfängerkreis konnte nicht ermittelt werden.",
+      "effectiveDate": "Datum des Wechsels (optional)",
+      "effectiveDateHelp": "Ab wann die Änderung gilt. Für die Ankündigung vor einem Wechsel.",
+      "message": "Kurzer Text (optional)",
+      "messageHelp": "Erscheint in der E-Mail als Mitteilung des Betreibers. Höchstens 500 Zeichen, keine Personendaten.",
+      "send": "Jetzt informieren",
+      "sent": "{recipients, plural, one {# Admin} other {# Admins}} in {tenants, plural, one {# Verein} other {# Vereinen}} informiert.",
+      "sendFailed": "Die Information konnte nicht verschickt werden.",
+      "pendingSince": "Die Liste wurde seit der letzten Information der Vereine ({date}) geändert. Die Vereine sind noch nicht informiert.",
+      "pendingNever": "Die Vereine wurden über diese Liste noch nie informiert.",
+      "lastSent": "Vereine zuletzt informiert: {date}"
     }
   }
 }

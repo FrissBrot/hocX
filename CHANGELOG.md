@@ -23,9 +23,12 @@ Installationen aktualisieren können.
   Website (`/subprocessors`, verlinkt aus der Datenschutzerklärung) mit der Tabelle Anbieter, Zweck,
   Staat, Datenkategorien. Die Einträge pflegt der Betreiber unter Konsole › Rechtliches (owner mit
   Passkey); ein Anbieterwechsel braucht keinen neuen Build. Leere Liste: die Seite zeigt «wird
-  ergänzt», und der neue Systemcheck `subprocessors` warnt. Jede Änderung benachrichtigt die
-  Vereins-Admins per E-Mail (Pflichtmitteilung, höchstens eine pro Tag). Es sind keine Anbieter
-  vorbelegt. Migration `0332_subprocessors`.
+  ergänzt», und der neue Systemcheck `subprocessors` warnt. Änderungen verschicken keine Mail: der
+  Betreiber informiert die Vereins-Admins ausdrücklich über «Vereine informieren» (Vorschau des
+  Empfängerkreises, optional Datum des Wechsels und kurzer Text, Passkey, Audit, höchstens dreimal
+  je Stunde). Solange die Liste seit der letzten Information geändert wurde, weist die Konsole
+  darauf hin und der Systemcheck `subprocessor_notice` warnt. Es sind keine Anbieter vorbelegt.
+  Migration `0332_subprocessors`.
 - **Release-Sperre für Platzhalter in den Rechtstexten (Datenschutz-Audit LEG-001).**
   `scripts/check-legal-placeholders.py` findet `[[BITTE ERGÄNZEN: …]]` in
   `frontend/messages/*/legal.json` und in den Texten der Abgabebox. Die CI warnt (Annotation je

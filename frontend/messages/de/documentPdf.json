@@ -732,7 +732,7 @@
       "cloudImportReauth": "Neu anmelden, damit der Import weiterläuft",
       "cloudImportDone": "Datei-Import abgeschlossen",
       "cloudImportFailed": "Datei-Import unterbrochen",
-      "subprocessorsChanged": "Liste der Unterauftragsbearbeiter geändert"
+      "subprocessorsChanged": "Änderung bei den Unterauftragsbearbeitern"
     },
     "weekday": {
       "0": "Montag",
@@ -843,10 +843,12 @@
       }
     },
     "platform": {
-      "subprocessorsSubject": "hocX: Liste der Unterauftragsbearbeiter geändert",
-      "subprocessorsBody": "Der Betreiber von hocX hat die Liste der Unterauftragsbearbeiter geändert. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
+      "subprocessorsSubject": "hocX: Änderung bei den Unterauftragsbearbeitern",
+      "subprocessorsBody": "Der Betreiber von hocX informiert über eine Änderung der Liste der Unterauftragsbearbeiter. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
       "subprocessorsHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Bitte sieh dir die Liste an; bei Einwänden wende dich an den Betreiber.",
-      "subprocessorsButton": "Liste ansehen"
+      "subprocessorsButton": "Liste ansehen",
+      "subprocessorsEffective": "Die Änderung gilt ab {date}.",
+      "subprocessorsMessageLabel": "Mitteilung des Betreibers:"
     }
   },
   "eventField": {

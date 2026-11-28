@@ -18,11 +18,11 @@ from app.public_links import EXEMPT_PUBLIC_ROUTES
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_change_notice_is_a_mandatory_mail_for_settings_managers():
+def test_notice_is_a_mandatory_mail_for_settings_managers():
     kind = KINDS[platform_notices.KIND_SUBPROCESSORS]
     category = CATEGORIES[kind.category]
     assert category.configurable is False and category.permission == "settings.manage"
-    assert kind.delay.total_seconds() > 0  # mehrere Änderungen landen in einer Mail
+    assert kind.delay.total_seconds() == 0  # ausdrücklich ausgelöst, sofort
     assert kind.group in ITEM_LOADERS and kind.group in render.FINE_RENDERERS
 
 
@@ -35,6 +35,30 @@ def test_mail_renders_in_every_language_with_and_without_link(lang):
     assert "/subprocessors" not in without.text
     assert with_link.subject and "email.platform" not in with_link.subject  # Schlüssel aufgelöst
     assert "<Muster>" not in with_link.html  # Vereinsname escaped
+
+
+def test_mail_carries_the_optional_date_and_the_escaped_operator_text():
+    common = dict(lang="de", recipient_name="Anna", tenant_name="Pfadi", base_url=None, can_login=True)
+    item = {"kind": platform_notices.KIND_SUBPROCESSORS, "url": None, "effective_date": "2027-02-01", "message": "Wechsel <b>Hosting</b>"}
+    full = render.render(group="platform.subprocessors", items=[item], **common)
+    assert "Die Änderung gilt ab 01.02.2027." in full.text and "01.02.2027" in full.html
+    assert "Mitteilung des Betreibers: Wechsel <b>Hosting</b>" in full.text
+    assert "<b>Hosting</b>" not in full.html and "&lt;b&gt;Hosting&lt;/b&gt;" in full.html
+
+    plain = render.render(group="platform.subprocessors", items=[{**item, "effective_date": None, "message": None}], **common)
+    assert "gilt ab" not in plain.text and "Mitteilung des Betreibers" not in plain.text
+    broken = render.render(group="platform.subprocessors", items=[{**item, "effective_date": "kein-datum"}], **common)
+    assert "gilt ab" not in broken.text
+
+
+def test_notice_schema_limits_the_text_and_rejects_unknown_fields():
+    assert admin_subprocessors.SubprocessorNotice().effective_date is None
+    assert admin_subprocessors.SubprocessorNotice(message="  kurz  ").message == "kurz"
+    with pytest.raises(ValidationError):
+        admin_subprocessors.SubprocessorNotice(message="x" * 501)
+    with pytest.raises(ValidationError):
+        admin_subprocessors.SubprocessorNotice(tenant_ids=[1])
+    assert admin_subprocessors.NOTICE_LIMIT_PER_HOUR == 3
 
 
 def test_public_url_only_with_a_configured_website_domain(monkeypatch):
@@ -64,7 +88,7 @@ def test_entries_reject_empty_overlong_and_unknown_fields():
 
 def test_every_admin_write_route_needs_owner_and_passkey():
     writes = [route for route in admin_subprocessors.router.routes if route.methods & {"POST", "PATCH", "PUT", "DELETE"}]
-    assert len(writes) == 3
+    assert len(writes) == 4  # anlegen, ändern, löschen, Vereine informieren
     for route in writes:
         dependencies = {getattr(dep.call, "__qualname__", "") for dep in route.dependant.dependencies}
         assert any("require_admin_owner" in name for name in dependencies), route.path

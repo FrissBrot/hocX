@@ -283,6 +283,11 @@
         "title": "Sub-responsabili",
         "detail": "{count, number} voci nell'elenco pubblico",
         "problem": "L'elenco dei sub-responsabili è vuoto"
+      },
+      "subprocessor_notice": {
+        "title": "Sub-responsabili: informazione",
+        "detail": "Organizzazioni informate sullo stato attuale dell'elenco",
+        "problem": "Elenco dei sub-responsabili modificato, organizzazioni non ancora informate"
       }
     },
     "problems": {
@@ -1936,15 +1941,15 @@
     "neverChanged": "L'elenco non è ancora mai stato curato.",
     "add": "Aggiungi voce",
     "emptyWarning": "L'elenco è vuoto. La pagina pubblica mostra «in fase di completamento» e lo stato del sistema avvisa.",
-    "publicHint": "Le voci appaiono invariate nella pagina pubblica «Sub-responsabili». Ogni modifica avvisa per e-mail gli admin di tutte le organizzazioni (al massimo una volta al giorno).",
+    "publicHint": "Le voci appaiono invariate nella pagina pubblica «Sub-responsabili». Le organizzazioni non vengono avvisate automaticamente: «Informa le organizzazioni» invia la comunicazione.",
     "empty": "Ancora nessuna voce.",
-    "saved": "Salvato. Gli admin delle organizzazioni verranno avvisati.",
+    "saved": "Salvato.",
     "saveFailed": "La modifica non è riuscita.",
-    "deleted": "Voce eliminata. Gli admin delle organizzazioni verranno avvisati.",
+    "deleted": "Voce eliminata.",
     "edit": "Modifica",
     "delete": "Elimina",
     "actionsFor": "Azioni per {name}",
-    "deleteConfirm": "Eliminare «{name}» dall'elenco dei sub-responsabili? Gli admin delle organizzazioni verranno avvisati della modifica.",
+    "deleteConfirm": "Eliminare «{name}» dall'elenco dei sub-responsabili?",
     "columns": {
       "name": "Fornitore",
       "purpose": "Finalità",
@@ -1956,10 +1961,29 @@
     "form": {
       "createTitle": "Aggiungi sub-responsabile",
       "editTitle": "Modifica sub-responsabile",
-      "notifyHint": "Visibile pubblicamente. Non inserire dati personali né indicazioni interne. Il salvataggio avvisa gli admin delle organizzazioni.",
+      "notifyHint": "Visibile pubblicamente. Non inserire dati personali né indicazioni interne. Informa poi le organizzazioni con «Informa le organizzazioni».",
       "countryHelp": "Stato della sede e, se diverso, luogo del trattamento.",
       "orderHelp": "Un numero più piccolo appare più in alto.",
       "save": "Salva"
+    },
+    "notice": {
+      "open": "Informa le organizzazioni",
+      "title": "Informa le organizzazioni",
+      "description": "Invia agli admin di tutte le organizzazioni un'e-mail sulla modifica dei sub-responsabili, con il link all'elenco pubblico.",
+      "previewLoading": "Determinazione dei destinatari …",
+      "preview": "{recipients, plural, one {# admin} other {# admin}} in {tenants, plural, one {# organizzazione} other {# organizzazioni}} riceveranno l'e-mail.",
+      "noRecipients": "Non ci sono destinatari (nessuna organizzazione con un admin attivo).",
+      "previewFailed": "Impossibile determinare i destinatari.",
+      "effectiveDate": "Data del cambio (facoltativo)",
+      "effectiveDateHelp": "Da quando vale la modifica. Per annunciare un cambio in anticipo.",
+      "message": "Testo breve (facoltativo)",
+      "messageHelp": "Appare nell'e-mail come messaggio del gestore. Al massimo 500 caratteri, nessun dato personale.",
+      "send": "Informa ora",
+      "sent": "{recipients, plural, one {# admin informato} other {# admin informati}} in {tenants, plural, one {# organizzazione} other {# organizzazioni}}.",
+      "sendFailed": "Impossibile inviare la comunicazione.",
+      "pendingSince": "L'elenco è stato modificato dall'ultima informazione alle organizzazioni ({date}). Le organizzazioni non sono ancora state informate.",
+      "pendingNever": "Le organizzazioni non sono ancora mai state informate su questo elenco.",
+      "lastSent": "Ultima informazione alle organizzazioni: {date}"
     }
   }
 }

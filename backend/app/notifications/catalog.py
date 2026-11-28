@@ -97,9 +97,9 @@ KINDS: dict[str, Kind] = {
     # Datei-Import (alle Quellen) beendet bzw. unterbrochen: Zahlen und Link zum Bericht, keine Dateinamen
     "cloud_import.done": Kind("cloud_import.done", "imports", "cloud_import"),
     "cloud_import.failed": Kind("cloud_import.failed", "imports", "cloud_import"),
-    # Liste der Unterauftragsbearbeiter geändert: eine Mail je Vereins-Admin, kurz verzögert,
-    # damit mehrere Änderungen des Betreibers zusammenfallen (notifications/platform.py)
-    "platform.subprocessors_changed": Kind("platform.subprocessors_changed", "platform_notices", "platform.subprocessors", timedelta(minutes=30)),
+    # Liste der Unterauftragsbearbeiter: der Betreiber informiert die Vereins-Admins ausdrücklich
+    # («Vereine informieren», notifications/platform.py) - sofort, keine Bündelung nötig
+    "platform.subprocessors_changed": Kind("platform.subprocessors_changed", "platform_notices", "platform.subprocessors"),
 }
 
 CONFIGURABLE_CATEGORIES = tuple(key for key, category in CATEGORIES.items() if category.configurable)

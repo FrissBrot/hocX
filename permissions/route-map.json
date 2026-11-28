@@ -811,6 +811,17 @@
       "admin_level": "O",
       "step_up": "platform-settings"
     },
+    "POST /api/admin/subprocessors/notify": {
+      "handler": "admin_subprocessors.notify_subprocessors",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "GET /api/admin/subprocessors/notify-preview": {
+      "handler": "admin_subprocessors.preview_subprocessor_notice",
+      "platform": true,
+      "admin_level": "O"
+    },
     "DELETE /api/admin/subprocessors/{entry_id}": {
       "handler": "admin_subprocessors.delete_subprocessor",
       "platform": true,

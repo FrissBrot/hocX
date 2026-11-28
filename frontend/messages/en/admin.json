@@ -283,6 +283,11 @@
         "title": "Subprocessors",
         "detail": "{count, number} entries in the public list",
         "problem": "List of subprocessors is empty"
+      },
+      "subprocessor_notice": {
+        "title": "Subprocessors: notice",
+        "detail": "Organisations informed about the current state of the list",
+        "problem": "List of subprocessors changed, organisations not yet informed"
       }
     },
     "problems": {
@@ -1936,15 +1941,15 @@
     "neverChanged": "The list has never been maintained.",
     "add": "Add entry",
     "emptyWarning": "The list is empty. The public page shows “being completed”, and the system status warns.",
-    "publicHint": "The entries appear unchanged on the public “Subprocessors” page. Every change notifies the admins of all organisations by e-mail (at most once a day).",
+    "publicHint": "The entries appear unchanged on the public “Subprocessors” page. Organisations are not notified automatically: “Inform organisations” sends the notice.",
     "empty": "No entries yet.",
-    "saved": "Saved. The organisation admins will be notified.",
+    "saved": "Saved.",
     "saveFailed": "The change failed.",
-    "deleted": "Entry deleted. The organisation admins will be notified.",
+    "deleted": "Entry deleted.",
     "edit": "Edit",
     "delete": "Delete",
     "actionsFor": "Actions for {name}",
-    "deleteConfirm": "Delete “{name}” from the list of subprocessors? The organisation admins will be notified of the change.",
+    "deleteConfirm": "Delete “{name}” from the list of subprocessors?",
     "columns": {
       "name": "Provider",
       "purpose": "Purpose",
@@ -1956,10 +1961,29 @@
     "form": {
       "createTitle": "Add subprocessor",
       "editTitle": "Edit subprocessor",
-      "notifyHint": "Publicly visible. Do not enter personal data or internal details. Saving notifies the organisation admins.",
+      "notifyHint": "Publicly visible. Do not enter personal data or internal details. Afterwards, inform the organisations with “Inform organisations”.",
       "countryHelp": "Country of the registered office and, if different, place of processing.",
       "orderHelp": "A smaller number appears further up.",
       "save": "Save"
+    },
+    "notice": {
+      "open": "Inform organisations",
+      "title": "Inform organisations",
+      "description": "Sends the admins of all organisations an e-mail about the change to the subprocessors, with a link to the public list.",
+      "previewLoading": "Determining recipients …",
+      "preview": "{recipients, plural, one {# admin} other {# admins}} in {tenants, plural, one {# organisation} other {# organisations}} will receive the e-mail.",
+      "noRecipients": "There are no recipients (no organisation with an active admin).",
+      "previewFailed": "The recipients could not be determined.",
+      "effectiveDate": "Date of the change (optional)",
+      "effectiveDateHelp": "From when the change applies. For announcing a change in advance.",
+      "message": "Short text (optional)",
+      "messageHelp": "Appears in the e-mail as a message from the operator. At most 500 characters, no personal data.",
+      "send": "Inform now",
+      "sent": "{recipients, plural, one {# admin} other {# admins}} in {tenants, plural, one {# organisation} other {# organisations}} informed.",
+      "sendFailed": "The notice could not be sent.",
+      "pendingSince": "The list has changed since the organisations were last informed ({date}). The organisations have not been informed yet.",
+      "pendingNever": "The organisations have never been informed about this list.",
+      "lastSent": "Organisations last informed: {date}"
     }
   }
 }

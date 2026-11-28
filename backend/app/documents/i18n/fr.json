@@ -502,10 +502,12 @@
     },
     "noLoginHint": "Des questions sur ce message ? Adresse-toi à {tenant}.",
     "platform": {
-      "subprocessorsBody": "L'exploitant de hocX a modifié la liste des sous-traitants ultérieurs. Il s'agit des prestataires qui participent au traitement des données de {tenant}.",
+      "subprocessorsBody": "L'exploitant de hocX vous informe d'une modification de la liste des sous-traitants ultérieurs. Il s'agit des prestataires qui participent au traitement des données de {tenant}.",
       "subprocessorsButton": "Voir la liste",
+      "subprocessorsEffective": "La modification s'applique dès le {date}.",
       "subprocessorsHint": "Vous recevez cette communication parce que vous gérez les paramètres de l'organisation. Veuillez consulter la liste ; en cas d'objection, adressez-vous à l'exploitant.",
-      "subprocessorsSubject": "hocX : liste des sous-traitants ultérieurs modifiée"
+      "subprocessorsMessageLabel": "Message de l'exploitant :",
+      "subprocessorsSubject": "hocX : modification des sous-traitants ultérieurs"
     },
     "security": {
       "emailChanged": "E-mail de connexion modifié ({at})",
@@ -565,7 +567,7 @@
       "security": "Modifications de ton compte",
       "submissionDone": "Dépôt reçu",
       "submissionWithdrawn": "Remise retirée",
-      "subprocessorsChanged": "Liste des sous-traitants ultérieurs modifiée",
+      "subprocessorsChanged": "Modification des sous-traitants ultérieurs",
       "test": "E-mail de test",
       "todosNew": "Nouvelles tâches pour toi"
     },

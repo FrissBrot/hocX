@@ -732,7 +732,7 @@
       "cloudImportReauth": "Sign in again to continue the import",
       "cloudImportDone": "File import finished",
       "cloudImportFailed": "File import interrupted",
-      "subprocessorsChanged": "List of subprocessors changed"
+      "subprocessorsChanged": "Change to the subprocessors"
     },
     "weekday": {
       "0": "Monday",
@@ -843,10 +843,12 @@
       }
     },
     "platform": {
-      "subprocessorsSubject": "hocX: list of subprocessors changed",
-      "subprocessorsBody": "The operator of hocX has changed the list of subprocessors. These are the service providers involved in processing the data of {tenant}.",
+      "subprocessorsSubject": "hocX: change to the subprocessors",
+      "subprocessorsBody": "The operator of hocX informs you of a change to the list of subprocessors. These are the service providers involved in processing the data of {tenant}.",
       "subprocessorsHint": "You receive this notice because you manage the organisation's settings. Please review the list; if you have objections, contact the operator.",
-      "subprocessorsButton": "View list"
+      "subprocessorsButton": "View list",
+      "subprocessorsEffective": "The change applies from {date}.",
+      "subprocessorsMessageLabel": "Message from the operator:"
     }
   },
   "eventField": {

@@ -2,9 +2,10 @@
 Vereins-Admins über Änderungen benachrichtigen.
 
 Die Einträge sind Plattformdaten ohne Mandantenbezug und ohne Personendaten; sie erscheinen
-unverändert auf der öffentlichen Seite. Jede Änderung setzt den «Stand» der Liste und erzeugt je
-Vereins-Admin eine Benachrichtigung (höchstens eine pro Tag und Person, kurz verzögert, damit
-mehrere Änderungen in einer Mail landen).
+unverändert auf der öffentlichen Seite. Jede Änderung setzt den «Stand» der Liste. Die Vereine
+werden NICHT automatisch benachrichtigt: der Betreiber löst die Information ausdrücklich aus
+(«Vereine informieren», notifications/platform.py) - so kann er einen Wechsel vorab ankündigen.
+Solange die Liste nach der letzten Information geändert wurde, gilt die Information als ausstehend.
 """
 from __future__ import annotations
 
@@ -29,6 +30,27 @@ def list_entries(db: Session) -> list[Subprocessor]:
 
 def changed_at(db: Session) -> datetime | None:
     return db.scalar(select(SubprocessorListState.changed_at))
+
+
+def state(db: Session) -> SubprocessorListState | None:
+    return db.scalar(select(SubprocessorListState))
+
+
+def notice_pending(db: Session) -> bool:
+    """Die Liste hat Einträge und wurde seit der letzten Information der Vereine geändert (oder
+    die Vereine wurden noch nie informiert). Eine leere, nie gepflegte Liste zählt nicht."""
+    row = state(db)
+    if row is None or row.changed_at is None:
+        return False
+    return row.notified_at is None or row.notified_at < row.changed_at
+
+
+def mark_notified(db: Session, *, admin_id: int | None) -> datetime:
+    now = datetime.now(UTC)
+    if db.execute(update(SubprocessorListState).values(notified_at=now, notified_by_admin_id=admin_id)).rowcount == 0:
+        db.add(SubprocessorListState(id=True, notified_at=now, notified_by_admin_id=admin_id))
+    db.flush()
+    return now
 
 
 def count(db: Session) -> int:

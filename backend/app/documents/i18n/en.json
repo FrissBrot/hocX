@@ -502,10 +502,12 @@
     },
     "noLoginHint": "Questions about this message? Please contact {tenant}.",
     "platform": {
-      "subprocessorsBody": "The operator of hocX has changed the list of subprocessors. These are the service providers involved in processing the data of {tenant}.",
+      "subprocessorsBody": "The operator of hocX informs you of a change to the list of subprocessors. These are the service providers involved in processing the data of {tenant}.",
       "subprocessorsButton": "View list",
+      "subprocessorsEffective": "The change applies from {date}.",
       "subprocessorsHint": "You receive this notice because you manage the organisation's settings. Please review the list; if you have objections, contact the operator.",
-      "subprocessorsSubject": "hocX: list of subprocessors changed"
+      "subprocessorsMessageLabel": "Message from the operator:",
+      "subprocessorsSubject": "hocX: change to the subprocessors"
     },
     "security": {
       "emailChanged": "Login email changed ({at})",
@@ -565,7 +567,7 @@
       "security": "Changes to your account",
       "submissionDone": "Submission received",
       "submissionWithdrawn": "Submission withdrawn",
-      "subprocessorsChanged": "List of subprocessors changed",
+      "subprocessorsChanged": "Change to the subprocessors",
       "test": "Test email",
       "todosNew": "New to-dos for you"
     },

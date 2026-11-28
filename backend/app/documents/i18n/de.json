@@ -502,10 +502,12 @@
     },
     "noLoginHint": "Fragen zu dieser Nachricht? Wende dich an {tenant}.",
     "platform": {
-      "subprocessorsBody": "Der Betreiber von hocX hat die Liste der Unterauftragsbearbeiter geändert. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
+      "subprocessorsBody": "Der Betreiber von hocX informiert über eine Änderung der Liste der Unterauftragsbearbeiter. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
       "subprocessorsButton": "Liste ansehen",
+      "subprocessorsEffective": "Die Änderung gilt ab {date}.",
       "subprocessorsHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Bitte sieh dir die Liste an; bei Einwänden wende dich an den Betreiber.",
-      "subprocessorsSubject": "hocX: Liste der Unterauftragsbearbeiter geändert"
+      "subprocessorsMessageLabel": "Mitteilung des Betreibers:",
+      "subprocessorsSubject": "hocX: Änderung bei den Unterauftragsbearbeitern"
     },
     "security": {
       "emailChanged": "Login-E-Mail geändert ({at})",
@@ -565,7 +567,7 @@
       "security": "Änderungen an deinem Konto",
       "submissionDone": "Abgabe eingegangen",
       "submissionWithdrawn": "Abgabe zurückgezogen",
-      "subprocessorsChanged": "Liste der Unterauftragsbearbeiter geändert",
+      "subprocessorsChanged": "Änderung bei den Unterauftragsbearbeitern",
       "test": "Test-E-Mail",
       "todosNew": "Neue Aufgaben für dich"
     },

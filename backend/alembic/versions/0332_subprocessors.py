@@ -5,7 +5,9 @@
   öffentliche Seite «Unterauftragsbearbeiter» liest sie zur Laufzeit - ein Anbieterwechsel braucht
   keinen neuen Build.
 - ``subprocessor_list_state`` (eine Zeile): Zeitpunkt der letzten Änderung der Liste (auch nach dem
-  Löschen eines Eintrags), als «Stand» auf der öffentlichen Seite.
+  Löschen eines Eintrags), als «Stand» auf der öffentlichen Seite, und Zeitpunkt der letzten
+  Information der Vereine («Vereine informieren»). Daraus leitet sich der Hinweis ab, dass die
+  Liste seit der letzten Information geändert wurde.
 - Keine vorbelegten Einträge: die Angaben liefert der Betreiber. Leere Liste = die Seite zeigt
   «wird ergänzt», der Systemstatus warnt (Check ``subprocessors``).
 
@@ -50,6 +52,8 @@ def upgrade() -> None:
         CREATE TABLE subprocessor_list_state (
             id boolean PRIMARY KEY DEFAULT true,
             changed_at timestamptz,
+            notified_at timestamptz,
+            notified_by_admin_id bigint REFERENCES platform_admin(id) ON DELETE SET NULL,
             CONSTRAINT ck_subprocessor_list_state_single CHECK (id)
         )
         """
