@@ -130,8 +130,9 @@ jobs:
 
       # Datenschutz-Audit LEG-001: kein Release mit sichtbaren Platzhaltern ([[BITTE ERGÄNZEN: …]])
       # in den Rechtstexten. Geprüft wird der getestete Commit, nicht der Stand dieses Workflows.
-      # Solange der Commit i18n/legal-placeholders-allowed enthält, bleibt es bei einer Warnung
-      # (der Betreiber füllt die Texte noch); ohne die Datei bricht der Release hier ab.
+      # Der Schalter i18n/legal-placeholders-allowed ist seit 2026-11-28 entfernt: jeder
+      # Platzhalter bricht den Release hier ab. (Ein Commit, der die Datei wieder enthält, bekäme
+      # nur eine Warnung - sie gehört deshalb nicht mehr ins Repo.)
       - name: Legal texts without placeholders
         env:
           CANDIDATE_SHA: ${{ steps.proof.outputs.candidate_sha }}

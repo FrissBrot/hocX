@@ -1637,10 +1637,10 @@ zeigt nie Test-URLs.
 4. Öffentlich erreichbare Seiten für **Datenschutzerklärung** und **Nutzungsbedingungen** (URLs). Ab 1.6
    liefert die Website sie selbst aus: `https://<TRAEFIK_WEBSITE_DOMAIN>/privacy` und `/terms`
    (Texte in `frontend/messages/<locale>/legal.json`, Platzhalter `[[BITTE ERGÄNZEN: …]]` vor der
-   Veröffentlichung ersetzen). `python3 scripts/check-legal-placeholders.py` listet die offenen
-   Platzhalter aller Sprachen; die CI warnt, der Release-Workflow bricht ab (`--release`), sobald
-   die Datei `i18n/legal-placeholders-allowed` entfernt ist. Diese Datei löschen, wenn alle Texte
-   gefüllt sind - bis dahin warnt auch der Release nur.
+   Veröffentlichung ersetzen). `python3 scripts/check-legal-placeholders.py` listet offene
+   Platzhalter aller Sprachen; die CI warnt, der Release-Workflow bricht ab (`--release`). Seit
+   2026-11-28 sind alle Platzhalter gefüllt und der Schalter `i18n/legal-placeholders-allowed` ist
+   entfernt: die Sperre ist scharf, ein neuer Platzhalter verhindert den Release.
 
 #### Schritt 1 - App registrieren
 

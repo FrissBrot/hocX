@@ -1,7 +1,0 @@
-Schalter für scripts/check-legal-placeholders.py (Datenschutz-Audit 2026-11-28, LEG-001).
-
-Solange diese Datei existiert, meldet der Release-Workflow Platzhalter ([[BITTE ERGÄNZEN: …]]) in
-den Rechtstexten (frontend/messages/*/legal.json) nur als Warnung. Der Betreiber füllt die Texte noch.
-
-Sobald alle Platzhalter ersetzt sind: diese Datei löschen. Ab dann sperrt jeder Platzhalter den
-Release (python3 scripts/check-legal-placeholders.py --release, Exit 1).

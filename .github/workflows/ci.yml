@@ -91,7 +91,8 @@ jobs:
 
       # Rechtstexte (/privacy, /terms, Datenschutz-Audit LEG-001): Platzhalter [[BITTE ERGÄNZEN: …]]
       # hier nur als Warnung (Exit 0, Annotation je Fundstelle). Die harte Sperre sitzt im
-      # Release-Workflow (--release) und greift, sobald i18n/legal-placeholders-allowed entfernt ist.
+      # Release-Workflow (--release); sie ist scharf, seit die Texte gefüllt und der Schalter
+      # i18n/legal-placeholders-allowed entfernt sind (scripts/tests/test_legal_placeholders.py).
       - name: Rechtstexte - Platzhalter (Warnung)
         run: python3 scripts/check-legal-placeholders.py
 

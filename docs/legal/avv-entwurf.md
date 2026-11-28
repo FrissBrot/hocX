@@ -128,8 +128,9 @@ verantwortlich.
 8.4 Bekanntgabe ins Ausland: Die Server stehen in Finnland, die verschlüsselten Datensicherungen
 in Deutschland (Anhang 2). Eine Bekanntgabe in Staaten ohne angemessenes Datenschutzniveau erfolgt
 nur mit einer Garantie nach Art. 16 DSG bzw. Art. 46 DSGVO (z. B. Standarddatenschutzklauseln); die
-Liste nach Ziffer 8.1 nennt Staat und Grundlage. `[Für SMTP2GO und den globalen Endpunkt von
-Friendly Captcha Staat und Grundlage ergänzen, siehe Anhang 2.]`
+Liste nach Ziffer 8.1 nennt Staat und Grundlage. Der E-Mail-Versand läuft über ein in der EU
+gehostetes Konto bei SMTP2GO. `[Für den globalen Endpunkt von Friendly Captcha Staat und Grundlage
+ergänzen, siehe Anhang 2.]`
 
 ## 9. Unterstützung des Verantwortlichen
 
@@ -207,13 +208,12 @@ Stand bei Erstellung dieses Entwurfs, laut Betreiber:
 
 | Anbieter | Zweck | Staat / Ort | Hinweis |
 |---|---|---|---|
-| Hetzner Online GmbH | Server und Hosting | Finnland (Helsinki) | |
+| Hetzner Online GmbH | Server und Hosting, darauf auch der Objektspeicher für Dateien und Fotos (eigener Server) | Finnland (Helsinki) | ein allfälliger späterer Umzug nur in ein anderes EU-Land |
 | Hetzner Online GmbH | Verschlüsselte Datensicherungen (Storage Box) | Deutschland (Falkenstein) | Sicherungen werden vor der Übertragung verschlüsselt |
-| SMTP2GO | E-Mail-Versand | `[Sitz und Standort der Server: vom Betreiber zu bestätigen]` | Grundlage der Auslandbekanntgabe ergänzen, falls ausserhalb der Schweiz/EU/EWR |
+| SMTP2GO | E-Mail-Versand | Konto in der EU gehostet; Versand und Speicherung der Versanddaten laut Kontoeinstellung auf Servern in der EU | Firmensitz des Anbieters nicht belegt: `[vom Betreiber zu bestätigen]` |
 | Friendly Captcha | Spam-Schutz der Abgabebox (Captcha) | derzeit globaler Endpunkt `[Sitz vom Betreiber zu bestätigen]` | EU-Endpunkt empfohlen; beim globalen Endpunkt wird die Anfrage nicht zwingend in der EU bearbeitet |
 
-`[Objektspeicher für Dateien und Fotos: auf dem eigenen Server oder bei einem Anbieter - vom
-Betreiber zu bestätigen. Datenkategorien je Anbieter ergänzen.]` Dieselben Einträge gehören in die
+`[Datenkategorien je Anbieter ergänzen.]` Dieselben Einträge gehören in die
 Liste im Adminportal (Rechtliches › Unterauftragsbearbeiter); dort ist nichts vorbelegt.
 
 ---

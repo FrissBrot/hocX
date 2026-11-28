@@ -106,17 +106,19 @@ Installationen aktualisieren können.
 - **Release-Sperre für Platzhalter in den Rechtstexten (Datenschutz-Audit LEG-001).**
   `scripts/check-legal-placeholders.py` findet `[[BITTE ERGÄNZEN: …]]` in
   `frontend/messages/*/legal.json` und in den Texten der Abgabebox. Die CI warnt (Annotation je
-  Fundstelle), der Release-Workflow prüft den getesteten Commit und bricht ab. Scharf wird die
-  Sperre, sobald die Datei `i18n/legal-placeholders-allowed` entfernt ist; solange sie existiert,
-  warnt auch der Release nur (die Texte füllt der Betreiber noch).
+  Fundstelle), der Release-Workflow prüft den getesteten Commit und bricht ab. Die Sperre ist
+  scharf: alle Platzhalter sind gefüllt, der Übergangsschalter `i18n/legal-placeholders-allowed`
+  ist entfernt.
 - **Rechtstexte: Betreiberangaben eingetragen.** Datenschutzerklärung und Nutzungsbedingungen nennen
   in allen vier Sprachen den Hosting-Anbieter und Standort (Hetzner Online GmbH, Helsinki), den
   Standort der Datensicherungen (Storage Box, Falkenstein), den E-Mail-Dienst (SMTP2GO), den
   konfigurierten Captcha-Endpunkt (global), die Löschfrist nach Vertragsende (auf Verlangen sofort,
   spätestens 30 Tage) und verweisen auf den Auftragsbearbeitungsvertrag (Einstellungen ›
-  Datenschutz) und die Seite «Unterauftragsbearbeiter». Sechs Platzhalter je Sprache bleiben offen
-  (u. a. EU-Vertreter, Sitz von SMTP2GO, Ort des Objektspeichers, Vertragsbedingungen,
-  Gerichtsstand); `i18n/legal-placeholders-allowed` bleibt deshalb gesetzt.
+  Datenschutz) und die Seite «Unterauftragsbearbeiter». Dazu der Ort des Objektspeichers (eigener
+  Server bei Hetzner, Helsinki), SMTP2GO mit in der EU gehostetem Konto, die Bedingungen der
+  Testphase (30 Tage), Preisänderungen (30 Tage Ankündigung), Zahlungsverzug, Laufzeit und Kündigung
+  (30 Tage auf Periodenende) und der Gerichtsstand (Sitz des Betreibers in der Schweiz). Der Absatz
+  zum EU-Vertreter entfällt: das Angebot richtet sich an Vereine in der Schweiz.
 - **Ablauf «Datenschutzverletzung» im RUNBOOK und längere Aufbewahrung der Belege (Datenschutz-Audit
   LEG-005, LOG-001).** Neuer RUNBOOK-Abschnitt 28: Erkennen und Einstufen, Sofortmassnahmen,
   Beweissicherung, Rollen (Betreiber meldet als Auftragsbearbeiter dem Verein, der Verein der
