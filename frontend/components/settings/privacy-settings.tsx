@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { DpaSection, type DpaState } from "@/components/settings/dpa-section";
 import { FileVisibilitySettings } from "@/components/settings/file-visibility-settings";
 import { TenantDataExportPanel } from "@/components/settings/tenant-data-export";
 import { useToast } from "@/contexts/toast-context";
@@ -29,7 +30,7 @@ export function isValidNoticeUrl(value: string): boolean {
 }
 
 // Mandanten-Einstellungen → Datenschutz (nur Mandanten-Admins).
-export function PrivacySettings({ initialState, fileVisibility }: { initialState: PrivacySettingsState; fileVisibility?: ContextVisibilityModule[] | null }) {
+export function PrivacySettings({ initialState, fileVisibility, dpa }: { initialState: PrivacySettingsState; fileVisibility?: ContextVisibilityModule[] | null; dpa?: DpaState | null }) {
   const t = useTranslations("tenantSettings.privacy");
   const toast = useToast();
   const [state, setState] = useState(initialState);
@@ -53,6 +54,7 @@ export function PrivacySettings({ initialState, fileVisibility }: { initialState
     <div className="docverify">
       <div className="grid docverify-main">
         <p className="muted docverify-intro">{t("intro")}</p>
+        {dpa ? <DpaSection initialState={dpa} /> : null}
         <section className="card docverify-card settings-anchor" id="privacy-statistics">
           <div className="docverify-card-head">
             <h2 className="docverify-heading">{t("statisticsTitle")}</h2>

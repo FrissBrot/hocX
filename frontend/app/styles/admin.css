@@ -1036,3 +1036,12 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Rechtliches: Vertragstext im Formular (Markdown), feste Schrift, in der Höhe ziehbar */
+.admin-dpa-body {
+  min-height: 320px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  resize: vertical;
+}

@@ -2317,3 +2317,28 @@ Verwendet der Betreiber für eigene Daten; Vereine können den Text als Vorlage 
   Verzeichniseintrag, Meldung an einen Testverein. Datum und Erkenntnisse festhalten: `[Datum]`.
 - Offen (Produkt): Datenschutzkontakt je Verein, Versand der Vorfallmeldung an die Vereins-Admins
   aus der Konsole, Vorfalltypen ausserhalb des Anmeldeschutzes.
+
+## 29. Rechtliches: Auftragsbearbeitungsvertrag und Unterauftragsbearbeiter (1.7)
+
+### 29.1 Auftragsbearbeitungsvertrag (AVV)
+
+Datenschutz-Audit 2026-11-28, LEG-003. Konsole › Einstellungen › **Rechtliches** (`/admin/legal`,
+owner; Ändern mit Passkey `platform-settings`, jede Änderung im Audit-Log `admin.dpa_version_*`).
+
+1. Der Text liegt als **Entwurf** im Repository: `docs/legal/avv-entwurf.md`. Platzhalter füllen und
+   **juristisch prüfen lassen**. Ohne Prüfung nichts veröffentlichen.
+2. «Neuer Entwurf»: Versionsnummer (z. B. `1.0`), Gültig-ab-Datum, Titel, geprüften Text einfügen,
+   als Quelle Pfad und Commit des Dokuments angeben. Entwürfe sind für Vereine unsichtbar und lassen
+   sich ändern oder löschen.
+3. **Veröffentlichen** ist der Schalter, ab dem Vereine die Version sehen (ab dem Gültig-ab-Datum)
+   und annehmen können. Nicht umkehrbar; der Text ist danach unveränderlich (auch in der Datenbank
+   per Trigger). Korrekturen erscheinen als neue Version.
+4. Vereine nehmen unter Einstellungen › Datenschutz an (Recht `settings.manage`, frische Anmeldung).
+   Gespeichert werden Version, Zeitpunkt, Konto (nur die ID), Rolle und die Prüfsumme des Texts
+   (`tenant_dpa_acceptance`, mandantengetrennt mit RLS). Eine fehlende Annahme sperrt nichts; nach
+   einer neuen Version sehen die Vereine einen Hinweis.
+5. «Annahmen je Verein» zeigt, wer die aktuelle, eine ältere oder keine Version angenommen hat.
+   Nachfassen erfolgt ausserhalb der Anwendung.
+
+Mit der Löschung eines Vereins verschwinden seine Annahmen (CASCADE). Wer den Nachweis darüber
+hinaus braucht, exportiert die Übersicht vorher.

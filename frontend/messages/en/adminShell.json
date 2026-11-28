@@ -40,7 +40,8 @@
     "settingsSecurity": "Security & sign-in",
     "settingsIntegrations": "Integrations",
     "settingsSystem": "Technical",
-    "cloudImports": "File imports"
+    "cloudImports": "File imports",
+    "legal": "Legal"
   },
   "keywords": {
     "pricing": "prices plans features storage packages rebooking",
@@ -51,7 +52,8 @@
     "settingsSecurity": "passkey step-up confirmation session sign-in",
     "settingsIntegrations": "SMTP ntfy S3 captcha ClamAV Docker backup",
     "settingsSystem": "version environment migration database domains catalogue",
-    "cloudImports": "import OneDrive SharePoint cloud ZIP Takeout"
+    "cloudImports": "import OneDrive SharePoint cloud ZIP Takeout",
+    "legal": "DPA data processing agreement subprocessors privacy"
   },
   "actions": {
     "themeLight": "Appearance: light",

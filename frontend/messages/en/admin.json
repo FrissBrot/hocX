@@ -1853,5 +1853,76 @@
     "cancelConfirm": "Cancel the import of “{tenant}”? Files already imported stay, the cloud access is deleted.",
     "cancelled": "The import is being cancelled.",
     "cancelFailed": "The import could not be cancelled."
+  },
+  "dpa": {
+    "pageTitle": "Data processing agreement",
+    "pageHint": "Maintain and publish versions of the agreement. Organisations only see published versions and accept them in their privacy settings.",
+    "newDraft": "New draft",
+    "nothingPublished": "No version is published. The agreement is not offered to organisations.",
+    "empty": "No version yet.",
+    "loadFailed": "The data could not be loaded.",
+    "saved": "Draft saved.",
+    "saveFailed": "The change failed.",
+    "published": "Version published.",
+    "deleted": "Draft deleted.",
+    "view": "View",
+    "edit": "Edit",
+    "publish": "Publish",
+    "delete": "Delete",
+    "actionsFor": "Actions for version {version}",
+    "publishConfirm": "Publish version {version}? Organisations see it from the valid-from date and can accept it. This cannot be undone, and the text is immutable afterwards. Only publish once the text has been legally reviewed.",
+    "deleteConfirm": "Delete draft {version}?",
+    "status": {
+      "current": "Current",
+      "published": "Published",
+      "draft": "Draft"
+    },
+    "columns": {
+      "version": "Version",
+      "title": "Title",
+      "validFrom": "Valid from",
+      "status": "Status",
+      "acceptances": "Acceptances",
+      "actions": "Actions"
+    },
+    "acceptances": {
+      "title": "Acceptances per organisation",
+      "summary": "{current, number} of {tenants, number} organisations have accepted the current version ({version}), {any, number} any version.",
+      "empty": "No organisations in this selection.",
+      "filter": {
+        "all": "All",
+        "current": "Current version",
+        "outdated": "Older version",
+        "none": "No acceptance"
+      },
+      "columns": {
+        "tenant": "Organisation",
+        "version": "Version",
+        "acceptedAt": "Accepted on",
+        "role": "Role",
+        "state": "State"
+      },
+      "state": {
+        "none": "Not accepted",
+        "current": "Current",
+        "outdated": "Older version"
+      }
+    },
+    "form": {
+      "createTitle": "New draft",
+      "editTitle": "Edit draft {version}",
+      "viewTitle": "Version {version}",
+      "draftHint": "Drafts are invisible to organisations. Only “Publish” offers the version.",
+      "publishedHint": "Published versions are immutable. Create a new version for changes.",
+      "version": "Version",
+      "versionHelp": "Letters, digits, dot, hyphen, underscore (e.g. 1.0). Cannot be changed later.",
+      "validFrom": "Valid from",
+      "title": "Title",
+      "sourceRef": "Source (optional)",
+      "sourceRefHelp": "Reference to the versioned document, e.g. path in the repository and commit.",
+      "body": "Agreement text (Markdown)",
+      "bodyHelp": "Organisations see and download exactly this text. Its checksum is recorded on publication.",
+      "save": "Save draft"
+    }
   }
 }

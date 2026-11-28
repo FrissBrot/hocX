@@ -1853,5 +1853,76 @@
     "cancelConfirm": "Annullare l’importazione di «{tenant}»? I file già importati restano, l’accesso cloud viene eliminato.",
     "cancelled": "L’importazione viene annullata.",
     "cancelFailed": "Non è stato possibile annullare l’importazione."
+  },
+  "dpa": {
+    "pageTitle": "Contratto sul trattamento dei dati",
+    "pageHint": "Gestire e pubblicare le versioni del contratto. Le organizzazioni vedono solo le versioni pubblicate e le accettano nelle loro impostazioni sulla protezione dei dati.",
+    "newDraft": "Nuova bozza",
+    "nothingPublished": "Nessuna versione è pubblicata. Il contratto non viene proposto alle organizzazioni.",
+    "empty": "Ancora nessuna versione.",
+    "loadFailed": "Impossibile caricare i dati.",
+    "saved": "Bozza salvata.",
+    "saveFailed": "La modifica non è riuscita.",
+    "published": "Versione pubblicata.",
+    "deleted": "Bozza eliminata.",
+    "view": "Visualizza",
+    "edit": "Modifica",
+    "publish": "Pubblica",
+    "delete": "Elimina",
+    "actionsFor": "Azioni per la versione {version}",
+    "publishConfirm": "Pubblicare la versione {version}? Le organizzazioni la vedono dalla data di validità e possono accettarla. L'operazione è irreversibile e il testo diventa immutabile. Pubblicare solo se il testo è stato verificato legalmente.",
+    "deleteConfirm": "Eliminare la bozza {version}?",
+    "status": {
+      "current": "Attuale",
+      "published": "Pubblicata",
+      "draft": "Bozza"
+    },
+    "columns": {
+      "version": "Versione",
+      "title": "Titolo",
+      "validFrom": "Valida dal",
+      "status": "Stato",
+      "acceptances": "Accettazioni",
+      "actions": "Azioni"
+    },
+    "acceptances": {
+      "title": "Accettazioni per organizzazione",
+      "summary": "{current, number} organizzazioni su {tenants, number} hanno accettato la versione attuale ({version}), {any, number} una versione qualsiasi.",
+      "empty": "Nessuna organizzazione in questa selezione.",
+      "filter": {
+        "all": "Tutte",
+        "current": "Versione attuale",
+        "outdated": "Versione precedente",
+        "none": "Nessuna accettazione"
+      },
+      "columns": {
+        "tenant": "Organizzazione",
+        "version": "Versione",
+        "acceptedAt": "Accettato il",
+        "role": "Ruolo",
+        "state": "Stato"
+      },
+      "state": {
+        "none": "Non accettato",
+        "current": "Attuale",
+        "outdated": "Versione precedente"
+      }
+    },
+    "form": {
+      "createTitle": "Nuova bozza",
+      "editTitle": "Modifica bozza {version}",
+      "viewTitle": "Versione {version}",
+      "draftHint": "Le bozze sono invisibili alle organizzazioni. Solo la pubblicazione propone la versione.",
+      "publishedHint": "Le versioni pubblicate sono immutabili. Per le modifiche creare una nuova versione.",
+      "version": "Versione",
+      "versionHelp": "Lettere, cifre, punto, trattino, trattino basso (ad es. 1.0). Non modificabile in seguito.",
+      "validFrom": "Valida dal",
+      "title": "Titolo",
+      "sourceRef": "Fonte (facoltativo)",
+      "sourceRefHelp": "Riferimento al documento versionato, ad es. percorso nel repository e commit.",
+      "body": "Testo del contratto (Markdown)",
+      "bodyHelp": "Le organizzazioni vedono e scaricano esattamente questo testo. Il suo checksum viene registrato alla pubblicazione.",
+      "save": "Salva bozza"
+    }
   }
 }

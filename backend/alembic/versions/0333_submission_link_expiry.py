@@ -12,7 +12,7 @@
   ``expires_at``: die Policy prüft über die SECURITY-DEFINER-Funktion.
 
 Revision ID: 0333_submission_link_expiry
-Revises: 0330_reader_role_defaults
+Revises: 0331_dpa_versions
 Create Date: 2026-11-28
 """
 
@@ -21,7 +21,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0333_submission_link_expiry"
-down_revision = "0330_reader_role_defaults"
+down_revision = "0331_dpa_versions"
 branch_labels = None
 depends_on = None
 

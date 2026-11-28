@@ -1147,3 +1147,21 @@
   flex-shrink: 0;
   white-space: nowrap;
 }
+
+/* Auftragsbearbeitungsvertrag: Vertragstext als reiner Text, scrollbar und per Tastatur erreichbar */
+.dpa-document {
+  max-height: min(60vh, 640px);
+  overflow-y: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dpa-document:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}

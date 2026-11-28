@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 706 (Plattform-Admin: 175)
-- Mandanten-Routen mit Rechteprüfung: 440
+- Routen gesamt: 716 (Plattform-Admin: 182)
+- Mandanten-Routen mit Rechteprüfung: 443
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 91
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
-- Routen, die Dateiinhalt ausliefern: 24
+- Routen, die Dateiinhalt ausliefern: 25
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -40,6 +40,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/document-templates/{template_id}/thumbnail` | document_studio.get_document_template_thumbnail | meetings.read |
 | `POST /api/documents/export` | documents.export_document_format | meetings.read |
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | managed_documents.get_document_file | meetings.read |
+| `GET /api/dpa/{version_id}/document` | dpa.download_dpa_document | settings.manage |
 | `GET /api/files/trash/{file_id}/thumbnail` | files.get_trash_thumbnail | files.manage oder photos.manage |
 | `GET /api/public/calendar/{token}.ics` | calendar_feeds.get_calendar_feed | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers/logos/{key}.png` | public_catalog.get_public_customer_logo | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
@@ -310,6 +311,9 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/documents/{document_id}/reprocess` | meetings.edit |
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | meetings.read |
 | `GET /api/documents/{document_id}/versions/{version_id}/text` | meetings.read |
+| `GET /api/dpa` | settings.manage |
+| `POST /api/dpa/accept` | settings.manage |
+| `GET /api/dpa/{version_id}/document` | settings.manage |
 | `GET /api/element-definitions` | meetings.read |
 | `POST /api/element-definitions` | templates.edit |
 | `DELETE /api/element-definitions/{element_definition_id}` | templates.edit |

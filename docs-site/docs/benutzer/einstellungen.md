@@ -116,6 +116,20 @@ Im Tab **Datenschutz** legst du fest, wer welche Personendaten sieht (z. B. ob B
 Anwesenheit je Person in der Statistik für alle sichtbar sind), und erstellst den
 **Gesamtexport** mit allen Daten der Organisation.
 
+### Auftragsbearbeitungsvertrag {#avv}
+
+Zuoberst im Tab steht der **Auftragsbearbeitungsvertrag** (AVV): der Vertrag zwischen eurer
+Organisation (verantwortlich für die Daten) und dem Betreiber von hocX (bearbeitet sie in eurem
+Auftrag). Der Abschnitt erscheint mit Inhalt, sobald der Betreiber eine Version veröffentlicht hat.
+
+- **Vertrag ansehen** zeigt den Text, **Herunterladen** speichert ihn als Datei.
+- **Vertrag annehmen** kann, wer die Einstellungen der Organisation verwaltet (Admin). hocX fragt
+  dafür nach einer frischen Anmeldung und hält Version, Zeitpunkt, Konto und Rolle als Nachweis fest.
+- Veröffentlicht der Betreiber eine **neue Version**, steht dort ein Hinweis. Es wird nichts
+  gesperrt: alle Funktionen bleiben nutzbar, bis ihr die neue Version annehmt.
+- Der **Verlauf der Annahmen** bleibt erhalten; früher angenommene Versionen lassen sich weiterhin
+  herunterladen. Wird das annehmende Konto gelöscht, bleiben Zeitpunkt, Rolle und Version stehen.
+
 ## Suche & Synonyme {#suche}
 
 Unter **Suche & Synonyme** ergänzt ihr den eingebauten Synonym-Grundstock um eigene Begriffe des

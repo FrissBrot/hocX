@@ -562,5 +562,34 @@
     "saveError": "Synonyme konnten nicht gespeichert werden.",
     "builtinTitle": "Eingebauter Grundstock ({count, number} Gruppen)",
     "builtinIntro": "Diese Synonyme gelten immer (Vereinsleben, Schweizer Begriffe, Deutsch/Englisch/Französisch/Italienisch)."
+  },
+  "dpa": {
+    "title": "Auftragsbearbeitungsvertrag",
+    "intro": "Der Vertrag regelt, wie der Betreiber von hocX die Daten eurer Organisation in eurem Auftrag bearbeitet. Annehmen kann ihn, wer die Einstellungen der Organisation verwaltet.",
+    "notAvailable": "Der Betreiber hat noch keinen Vertrag veröffentlicht. Sobald eine Version vorliegt, erscheint sie hier.",
+    "statusAccepted": "Angenommen",
+    "statusPending": "Noch nicht angenommen",
+    "pendingFirst": "Der Vertrag ist noch nicht angenommen. Alle Funktionen bleiben nutzbar.",
+    "pendingNewVersion": "Es gibt eine neue Version ({version}), die noch nicht angenommen ist. Alle Funktionen bleiben nutzbar.",
+    "versionLine": "Version {version}, gültig ab {date}",
+    "viewButton": "Vertrag ansehen",
+    "downloadButton": "Herunterladen",
+    "downloadVersion": "Version {version} herunterladen",
+    "acceptButton": "Vertrag annehmen",
+    "acceptConfirm": "Version {version} des Auftragsbearbeitungsvertrags für eure Organisation annehmen? Zeitpunkt, dein Konto und deine Rolle werden als Nachweis gespeichert.",
+    "accepted": "Vertrag angenommen.",
+    "acceptFailed": "Der Vertrag konnte nicht angenommen werden.",
+    "historyTitle": "Verlauf der Annahmen",
+    "historyEmpty": "Noch keine Annahme.",
+    "accountGone": "Konto gelöscht",
+    "viewTitle": "Auftragsbearbeitungsvertrag, Version {version}",
+    "hashLine": "Prüfsumme des Texts (SHA-256): {hash}",
+    "columns": {
+      "version": "Version",
+      "acceptedAt": "Angenommen am",
+      "account": "Konto",
+      "role": "Rolle",
+      "document": "Dokument"
+    }
   }
 }

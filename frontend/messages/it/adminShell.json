@@ -40,7 +40,8 @@
     "settingsSecurity": "Sicurezza e accesso",
     "settingsIntegrations": "Integrazioni",
     "settingsSystem": "Tecnica",
-    "cloudImports": "Importazioni di file"
+    "cloudImports": "Importazioni di file",
+    "legal": "Aspetti legali"
   },
   "keywords": {
     "pricing": "prezzi piani funzionalità pacchetti di archiviazione cambio",
@@ -51,7 +52,8 @@
     "settingsSecurity": "passkey conferma sessione accesso",
     "settingsIntegrations": "SMTP ntfy S3 captcha ClamAV Docker backup",
     "settingsSystem": "versione ambiente migrazione database domini catalogo",
-    "cloudImports": "importazione OneDrive SharePoint cloud ZIP Takeout"
+    "cloudImports": "importazione OneDrive SharePoint cloud ZIP Takeout",
+    "legal": "contratto responsabile del trattamento sub-responsabili protezione dei dati DPA"
   },
   "actions": {
     "themeLight": "Aspetto: chiaro",

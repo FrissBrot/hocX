@@ -401,6 +401,45 @@
       "platform": true,
       "admin_level": "W"
     },
+    "GET /api/admin/dpa/acceptances": {
+      "handler": "admin_dpa.list_dpa_acceptances",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "GET /api/admin/dpa/versions": {
+      "handler": "admin_dpa.list_dpa_versions",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "POST /api/admin/dpa/versions": {
+      "handler": "admin_dpa.create_dpa_version",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "DELETE /api/admin/dpa/versions/{version_id}": {
+      "handler": "admin_dpa.delete_dpa_version",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "GET /api/admin/dpa/versions/{version_id}": {
+      "handler": "admin_dpa.get_dpa_version",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "PATCH /api/admin/dpa/versions/{version_id}": {
+      "handler": "admin_dpa.update_dpa_version",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "POST /api/admin/dpa/versions/{version_id}/publish": {
+      "handler": "admin_dpa.publish_dpa_version",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
     "GET /api/admin/error-logs": {
       "handler": "admin.list_error_logs",
       "platform": true,
@@ -1851,6 +1890,25 @@
       "requires": [
         "meetings.read"
       ]
+    },
+    "GET /api/dpa": {
+      "handler": "dpa.get_dpa_state",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "POST /api/dpa/accept": {
+      "handler": "dpa.accept_dpa",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "GET /api/dpa/{version_id}/document": {
+      "handler": "dpa.download_dpa_document",
+      "requires": [
+        "settings.manage"
+      ],
+      "serves_files": true
     },
     "GET /api/element-definitions": {
       "handler": "templates.list_element_definitions",

@@ -859,6 +859,25 @@
         "reader"
       ]
     },
+    "GET /api/dpa": {
+      "handler": "dpa.get_dpa_state",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/dpa/accept": {
+      "handler": "dpa.accept_dpa",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/dpa/{version_id}/document": {
+      "handler": "dpa.download_dpa_document",
+      "allowed": [
+        "admin"
+      ],
+      "serves_files": true
+    },
     "GET /api/element-definitions": {
       "handler": "templates.list_element_definitions",
       "allowed": [

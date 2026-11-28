@@ -10,6 +10,15 @@ Installationen aktualisieren können.
 
 ### Neu
 
+- **Auftragsbearbeitungsvertrag: Annahme im Vereinsprofil (Datenschutz-Audit LEG-003).** Der
+  Betreiber pflegt Versionen des Vertrags unter Konsole › Rechtliches (Entwurf, veröffentlichen;
+  owner mit Passkey). Vereine sehen den Vertrag unter Einstellungen › Datenschutz erst, wenn eine
+  Version **veröffentlicht** ist, können ihn ansehen, herunterladen und annehmen (Recht
+  «Einstellungen verwalten», frische Anmeldung, Audit); gespeichert werden Version, Zeitpunkt,
+  Konto (nur die ID), Rolle und die Prüfsumme des Texts. Eine neue Version erzeugt einen Hinweis,
+  nie eine Sperre. Die Konsole zeigt, welcher Verein welche Version angenommen hat. Der Vertragstext
+  liegt als **Entwurf** unter `docs/legal/avv-entwurf.md` und ist vor der Verwendung juristisch zu
+  prüfen. Migration `0331_dpa_versions` (`dpa_version`, `tenant_dpa_acceptance` mit RLS).
 - **Release-Sperre für Platzhalter in den Rechtstexten (Datenschutz-Audit LEG-001).**
   `scripts/check-legal-placeholders.py` findet `[[BITTE ERGÄNZEN: …]]` in
   `frontend/messages/*/legal.json` und in den Texten der Abgabebox. Die CI warnt (Annotation je

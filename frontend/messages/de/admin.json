@@ -1853,5 +1853,76 @@
     "cancelConfirm": "Import von «{tenant}» abbrechen? Bereits importierte Dateien bleiben, der Cloud-Zugang wird gelöscht.",
     "cancelled": "Der Import wird abgebrochen.",
     "cancelFailed": "Der Import konnte nicht abgebrochen werden."
+  },
+  "dpa": {
+    "pageTitle": "Auftragsbearbeitungsvertrag",
+    "pageHint": "Versionen des Vertrags pflegen und veröffentlichen. Vereine sehen nur veröffentlichte Versionen und nehmen sie in ihren Datenschutz-Einstellungen an.",
+    "newDraft": "Neuer Entwurf",
+    "nothingPublished": "Es ist keine Version veröffentlicht. Vereinen wird der Vertrag nicht angeboten.",
+    "empty": "Noch keine Version.",
+    "loadFailed": "Die Daten konnten nicht geladen werden.",
+    "saved": "Entwurf gespeichert.",
+    "saveFailed": "Die Änderung ist fehlgeschlagen.",
+    "published": "Version veröffentlicht.",
+    "deleted": "Entwurf gelöscht.",
+    "view": "Ansehen",
+    "edit": "Bearbeiten",
+    "publish": "Veröffentlichen",
+    "delete": "Löschen",
+    "actionsFor": "Aktionen für Version {version}",
+    "publishConfirm": "Version {version} veröffentlichen? Vereine sehen sie ab dem Gültig-ab-Datum und können sie annehmen. Das lässt sich nicht rückgängig machen, und der Text ist danach unveränderlich. Nur veröffentlichen, wenn der Text juristisch geprüft ist.",
+    "deleteConfirm": "Entwurf {version} löschen?",
+    "status": {
+      "current": "Aktuell",
+      "published": "Veröffentlicht",
+      "draft": "Entwurf"
+    },
+    "columns": {
+      "version": "Version",
+      "title": "Titel",
+      "validFrom": "Gültig ab",
+      "status": "Status",
+      "acceptances": "Annahmen",
+      "actions": "Aktionen"
+    },
+    "acceptances": {
+      "title": "Annahmen je Verein",
+      "summary": "{current, number} von {tenants, number} Vereinen haben die aktuelle Version ({version}) angenommen, {any, number} irgendeine Version.",
+      "empty": "Keine Vereine in dieser Auswahl.",
+      "filter": {
+        "all": "Alle",
+        "current": "Aktuelle Version",
+        "outdated": "Ältere Version",
+        "none": "Keine Annahme"
+      },
+      "columns": {
+        "tenant": "Verein",
+        "version": "Version",
+        "acceptedAt": "Angenommen am",
+        "role": "Rolle",
+        "state": "Stand"
+      },
+      "state": {
+        "none": "Nicht angenommen",
+        "current": "Aktuell",
+        "outdated": "Ältere Version"
+      }
+    },
+    "form": {
+      "createTitle": "Neuer Entwurf",
+      "editTitle": "Entwurf {version} bearbeiten",
+      "viewTitle": "Version {version}",
+      "draftHint": "Entwürfe sind für Vereine unsichtbar. Erst «Veröffentlichen» bietet die Version an.",
+      "publishedHint": "Veröffentlichte Versionen sind unveränderlich. Für Änderungen eine neue Version anlegen.",
+      "version": "Version",
+      "versionHelp": "Buchstaben, Ziffern, Punkt, Bindestrich, Unterstrich (z. B. 1.0). Nachträglich nicht änderbar.",
+      "validFrom": "Gültig ab",
+      "title": "Titel",
+      "sourceRef": "Quelle (optional)",
+      "sourceRefHelp": "Verweis auf das versionierte Dokument, z. B. Pfad im Repository und Commit.",
+      "body": "Vertragstext (Markdown)",
+      "bodyHelp": "Vereine sehen und laden genau diesen Text. Mit der Veröffentlichung wird seine Prüfsumme festgehalten.",
+      "save": "Entwurf speichern"
+    }
   }
 }

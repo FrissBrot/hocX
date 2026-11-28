@@ -1853,5 +1853,76 @@
     "cancelConfirm": "Annuler l’import de « {tenant} » ? Les fichiers déjà importés restent, l’accès cloud est supprimé.",
     "cancelled": "L’import est en cours d’annulation.",
     "cancelFailed": "L’import n’a pas pu être annulé."
+  },
+  "dpa": {
+    "pageTitle": "Contrat de sous-traitance",
+    "pageHint": "Gérer et publier les versions du contrat. Les organisations ne voient que les versions publiées et les acceptent dans leurs paramètres de protection des données.",
+    "newDraft": "Nouveau brouillon",
+    "nothingPublished": "Aucune version n'est publiée. Le contrat n'est pas proposé aux organisations.",
+    "empty": "Aucune version pour l'instant.",
+    "loadFailed": "Les données n'ont pas pu être chargées.",
+    "saved": "Brouillon enregistré.",
+    "saveFailed": "La modification a échoué.",
+    "published": "Version publiée.",
+    "deleted": "Brouillon supprimé.",
+    "view": "Voir",
+    "edit": "Modifier",
+    "publish": "Publier",
+    "delete": "Supprimer",
+    "actionsFor": "Actions pour la version {version}",
+    "publishConfirm": "Publier la version {version} ? Les organisations la voient dès la date de validité et peuvent l'accepter. Cette action est irréversible et le texte devient immuable. Ne publier que si le texte a été vérifié juridiquement.",
+    "deleteConfirm": "Supprimer le brouillon {version} ?",
+    "status": {
+      "current": "Actuelle",
+      "published": "Publiée",
+      "draft": "Brouillon"
+    },
+    "columns": {
+      "version": "Version",
+      "title": "Titre",
+      "validFrom": "Valable dès le",
+      "status": "Statut",
+      "acceptances": "Acceptations",
+      "actions": "Actions"
+    },
+    "acceptances": {
+      "title": "Acceptations par organisation",
+      "summary": "{current, number} organisations sur {tenants, number} ont accepté la version actuelle ({version}), {any, number} une version quelconque.",
+      "empty": "Aucune organisation dans cette sélection.",
+      "filter": {
+        "all": "Toutes",
+        "current": "Version actuelle",
+        "outdated": "Version antérieure",
+        "none": "Aucune acceptation"
+      },
+      "columns": {
+        "tenant": "Organisation",
+        "version": "Version",
+        "acceptedAt": "Accepté le",
+        "role": "Rôle",
+        "state": "État"
+      },
+      "state": {
+        "none": "Non accepté",
+        "current": "Actuelle",
+        "outdated": "Version antérieure"
+      }
+    },
+    "form": {
+      "createTitle": "Nouveau brouillon",
+      "editTitle": "Modifier le brouillon {version}",
+      "viewTitle": "Version {version}",
+      "draftHint": "Les brouillons sont invisibles pour les organisations. Seule la publication propose la version.",
+      "publishedHint": "Les versions publiées sont immuables. Créer une nouvelle version pour toute modification.",
+      "version": "Version",
+      "versionHelp": "Lettres, chiffres, point, trait d'union, tiret bas (p. ex. 1.0). Non modifiable par la suite.",
+      "validFrom": "Valable dès le",
+      "title": "Titre",
+      "sourceRef": "Source (facultatif)",
+      "sourceRefHelp": "Référence au document versionné, p. ex. chemin dans le dépôt et commit.",
+      "body": "Texte du contrat (Markdown)",
+      "bodyHelp": "Les organisations voient et téléchargent exactement ce texte. Sa somme de contrôle est enregistrée à la publication.",
+      "save": "Enregistrer le brouillon"
+    }
   }
 }

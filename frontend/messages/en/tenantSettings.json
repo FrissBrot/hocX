@@ -562,5 +562,34 @@
     "saveError": "Synonyms could not be saved.",
     "builtinTitle": "Built-in set ({count, number} groups)",
     "builtinIntro": "These synonyms always apply (club life, Swiss terms, German/English/French/Italian)."
+  },
+  "dpa": {
+    "title": "Data processing agreement",
+    "intro": "The agreement governs how the operator of hocX processes your organisation's data on your behalf. It can be accepted by anyone who manages the organisation's settings.",
+    "notAvailable": "The operator has not published an agreement yet. As soon as a version is available, it will appear here.",
+    "statusAccepted": "Accepted",
+    "statusPending": "Not yet accepted",
+    "pendingFirst": "The agreement has not been accepted yet. All features remain available.",
+    "pendingNewVersion": "There is a new version ({version}) that has not been accepted yet. All features remain available.",
+    "versionLine": "Version {version}, valid from {date}",
+    "viewButton": "View agreement",
+    "downloadButton": "Download",
+    "downloadVersion": "Download version {version}",
+    "acceptButton": "Accept agreement",
+    "acceptConfirm": "Accept version {version} of the data processing agreement for your organisation? The time, your account and your role are stored as proof.",
+    "accepted": "Agreement accepted.",
+    "acceptFailed": "The agreement could not be accepted.",
+    "historyTitle": "Acceptance history",
+    "historyEmpty": "No acceptance yet.",
+    "accountGone": "Account deleted",
+    "viewTitle": "Data processing agreement, version {version}",
+    "hashLine": "Checksum of the text (SHA-256): {hash}",
+    "columns": {
+      "version": "Version",
+      "acceptedAt": "Accepted on",
+      "account": "Account",
+      "role": "Role",
+      "document": "Document"
+    }
   }
 }
