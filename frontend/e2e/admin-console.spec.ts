@@ -260,6 +260,53 @@ test.describe("Admin-Konsole: Tabellen nach Design 1.7", () => {
   });
 });
 
+// Kleine Punkte aus der Lückenliste (1.7): Zähler, Benutzersuche, CSV-Exporte, Fehlerprotokoll.
+test.describe("Admin-Konsole: Zähler, Exporte und Fehlersuche (1.7)", () => {
+  test.use({ storageState: authFiles.platformAdmin });
+  test.setTimeout(240_000);
+
+  test("Zähler an den Filtern von Mandanten und Prüfungen, Spalte Mandanten bei Modulen", async ({ page }) => {
+    await expectHealthyPage(page, "/admin/tenants");
+    await expect(page.getByRole("tab", { name: /Nicht verifiziert/ }).locator(".filter-tabs-count")).toBeVisible();
+    await expectHealthyPage(page, "/admin/verifications");
+    await expect(page.getByRole("tab", { name: /Offen/ }).locator(".filter-tabs-count")).toBeVisible();
+    const counts = await page.request.get("/api/admin/identity-verification-requests/counts");
+    expect(counts.status()).toBe(200);
+    expect(Object.keys(await counts.json()).sort()).toEqual(["all", "approved", "pending", "rejected", "withdrawn"]);
+  });
+
+  test("Benutzersuche: Spalte «Letzte Anmeldung» und MFA-Art", async ({ page }) => {
+    await expectHealthyPage(page, "/admin/users");
+    await expect(page.getByRole("columnheader", { name: "Letzte Anmeldung" })).toBeVisible();
+    const users = await (await page.request.get("/api/admin/users?limit=1&offset=0")).json();
+    if (users.items?.length) expect(Object.keys(users.items[0])).toEqual(expect.arrayContaining(["last_login_at", "mfa_passkey_count", "mfa_totp", "invite_pending"]));
+  });
+
+  test("CSV-Exporte: Mandantenliste und Jahresabschluss ohne Personendaten", async ({ page }) => {
+    await expectHealthyPage(page, "/admin/tenants");
+    const [tenantsFile] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "CSV", exact: true }).click()]);
+    expect(tenantsFile.suggestedFilename()).toMatch(/^hocx-mandanten-\d{4}-\d{2}-\d{2}\.csv$/);
+    const tenantsCsv = await (await page.request.get("/api/admin/tenant-list/export")).text();
+    expect(tenantsCsv.split("\r\n")[0]).toContain("id;name;plan_code");
+    expect(tenantsCsv).not.toContain("@");
+
+    await expectHealthyPage(page, "/admin/cashflow");
+    const [yearFile] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Jahresabschluss \d{4} \(CSV\)/ }).click()]);
+    expect(yearFile.suggestedFilename()).toMatch(/^hocx-cashflow-\d{4}\.csv$/);
+  });
+
+  test("Fehlerprotokoll: Suche bleibt aus der Adresse, Gruppierung nach Route", async ({ page }) => {
+    await expectHealthyPage(page, "/admin/error-logs");
+    await page.getByPlaceholder("Typ, Meldung oder Route").fill("e2e-fehlersuche");
+    await page.waitForTimeout(600);
+    expect(page.url()).not.toContain("e2e-fehlersuche");
+    await page.getByRole("tab", { name: "Gruppiert" }).click();
+    await page.getByRole("tab", { name: "Nach Route" }).click();
+    await expect(page.getByRole("tab", { name: "Nach Route" })).toHaveAttribute("aria-selected", "true");
+    expect((await page.request.get("/api/admin/error-logs/summary")).status()).toBe(200);
+  });
+});
+
 // Smartphone (390 px): keine Admin-Seite wird breiter als der Viewport - breite Tabellen, Reiter und
 // Diagramme scrollen bzw. schrumpfen in sich.
 test.describe("Admin-Konsole: 390 px ohne horizontales Überlaufen", () => {

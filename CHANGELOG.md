@@ -8,6 +8,16 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- **Plattform-Admin: CSV-Exporte.** Mandantenliste (mit den gesetzten Filtern) und Jahresabschluss
+  der Plattform-Kasse als CSV, nur für Admins mit Vollzugriff. Die Dateien enthalten bewusst keine
+  Personendaten und sind darum nicht verschlüsselt; jeder Export steht im Audit-Log
+  (`admin.tenant_list_exported`, `admin.cashflow_exported`).
+- **Admin-API, neue Routen:** `GET /api/admin/tenant-list/export`, `GET /api/admin/cashflow/export`
+  (beide owner), `GET /api/admin/error-logs/summary` (owner),
+  `GET /api/admin/identity-verification-requests/counts` (jeder Admin, nur Anzahlen).
+
 ### Geändert
 
 - **Plattform-Admin: Tabellen an das Admin-Panel-Design angeglichen** (Lückenliste:
@@ -29,9 +39,18 @@ Installationen aktualisieren können.
   - **Uploads & Scans, Zustellung, Fehler:** Kennzahlen über der Tabelle; Zustellung zusätzlich mit
     Filter «Art».
   - **Umsatz & Abrechnung › Kosten:** Spalte «Pro Monat».
+  - **Zähler:** Die Status-Filter der Mandantenliste und der Prüfungen zeigen, wie viele Einträge
+    dahinter stehen; im Katalog zeigt die Modul-Tabelle die Anzahl Mandanten je Modul.
+  - **Benutzer suchen:** Spalte «Letzte Anmeldung», MFA-Art je Zeile («2 Passkeys + TOTP») und
+    Login-Status «Eingeladen» bei offener Einladung.
+  - **Fehler:** Suche in Typ, Meldung und Route, Kennzahlen der letzten 24 Stunden mit Vergleich
+    zum Vortag, Gruppierung wahlweise nach Route (Kennungen als «{id}»).
 - **Admin-API:** `GET /api/admin/domains` kennt `purpose` und `state` und liefert `counts`;
-  `GET /api/admin/users` kennt `role` und `mfa`; `GET /api/admin/notifications/log` kennt `kind` und
-  liefert `counts`. Keine neuen Routen, Rechte unverändert.
+  `GET /api/admin/users` kennt `role` und `mfa` und liefert je Zeile `last_login_at`,
+  `mfa_passkey_count`, `mfa_totp` und `invite_pending`; `GET /api/admin/notifications/log` kennt
+  `kind` und liefert `counts`; `GET /api/admin/tenants` liefert `status_counts`;
+  `GET /api/admin/features` liefert `tenant_count`; `GET /api/admin/error-logs` und `…/groups`
+  kennen `q`, die Gruppen zusätzlich `group_by=route`.
 
 ## [1.6.1] - 2026-11-26
 
