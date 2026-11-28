@@ -8,7 +8,7 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
-## [1.6.2] - 2026-11-27
+## [1.6.2] - 2026-11-28
 
 ### Behoben
 
