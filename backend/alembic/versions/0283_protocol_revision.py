@@ -159,8 +159,14 @@ def upgrade() -> None:
         DECLARE
           v_revision bigint;
         BEGIN
+          -- Security-Review 1.7 (H1): SECURITY DEFINER umgeht die RLS. Ist die Sitzung an einen
+          -- Mandanten gebunden (app.tenant_id, hocx_rls_tenant()), zählt die Funktion nur dessen
+          -- Protokolle hoch; für ein fremdes liefert sie NULL und ändert nichts. Ohne Bindung
+          -- (Hintergrundjobs, Wartung) wie bisher jedes Protokoll.
           INSERT INTO protocol_revision (protocol_id, tenant_id, revision, last_xact)
-          SELECT p.id, p.tenant_id, 1, pg_current_xact_id() FROM protocol p WHERE p.id = p_protocol_id
+          SELECT p.id, p.tenant_id, 1, pg_current_xact_id() FROM protocol p
+          WHERE p.id = p_protocol_id
+            AND (public.hocx_rls_tenant() IS NULL OR p.tenant_id = public.hocx_rls_tenant())
           ON CONFLICT (protocol_id) DO UPDATE
             SET revision = protocol_revision.revision + 1, last_xact = EXCLUDED.last_xact, updated_at = now()
           RETURNING revision INTO v_revision;
@@ -174,6 +180,12 @@ def upgrade() -> None:
     op.execute("REVOKE ALL ON FUNCTION public.protocol_revision_bump(bigint) FROM PUBLIC")
     op.execute("REVOKE ALL ON FUNCTION public.protocol_revision_bump_deferred(bigint) FROM PUBLIC")
     op.execute("GRANT EXECUTE ON FUNCTION public.protocol_revision_bump(bigint) TO hocx_app")
+    # Auch die Trigger-Funktionen (SECURITY DEFINER) nicht für PUBLIC: PostgreSQL prüft EXECUTE beim
+    # Anlegen des Triggers (oben, als Eigentümer), nicht beim Auslösen - die Trigger laufen also
+    # weiter für jede schreibende Rolle (auch die Abgabebox), ein direkter Aufruf ist aber niemandem
+    # ausser dem Eigentümer möglich (Security-Review 1.7, H1).
+    for table in (*_TABLES, "protocol"):
+        op.execute(f"REVOKE ALL ON FUNCTION public.{table}_bump_protocol_revision() FROM PUBLIC")  # sql-ok: feste Tabellennamen
 
 def downgrade() -> None:
     op.execute("DROP TRIGGER IF EXISTS trg_protocol_protocol_revision ON public.protocol")
