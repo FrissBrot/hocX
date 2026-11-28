@@ -54,6 +54,12 @@ Verbindung gleichzeitig (Zeilensperre, sonst 409 `sync_running`).
 - Passwörter sind `SecretStr`, stehen nie in Antworten, Logs, Audit oder Benachrichtigungen;
   `ConnectionRead` kennt nur `has_stored_password`.
 - Fremde und unbekannte IDs ergeben 404.
+- Fotozähler der Aktivitäten (`photo_count`) zählen nur Fotos, die die Fotoliste der Person zeigt
+  (`StoredFileRepository.visible_image_ids`: Reichweite «nur zugewiesene», lesbare Protokolle).
+- Wird das Konto der einrichtenden Person gelöscht, leert der Trigger neben Passwort und Sitzung auch
+  `account_label` (eCamp-Anmeldeadresse).
+- Programmdateien: kaputtes, zu tief verschachteltes oder aufgeblähtes JSON ist ein Eingabefehler
+  (`file_not_json`), kein Serverfehler.
 - `activityResponsibles`, Kommentare und Profile aus eCamp werden nicht übernommen.
 
 ## Konfiguration

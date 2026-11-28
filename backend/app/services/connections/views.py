@@ -88,10 +88,18 @@ def _marker_read(marker: TimeMarker, source_title: str | None, provider: str | N
     )
 
 
-def _photo_counts(tenant_id: int):
+def _visible_clause(visible_files):
+    """``visible_files``: Unterabfrage der Foto-IDs, die der Aufrufer in der Fotoliste sieht
+    (StoredFileRepository.visible_image_ids). Zähler nennen nie mehr Fotos, als sich öffnen lassen
+    (Reichweite «nur zugewiesene», nicht lesbare Protokolle; Security-Review 1.7, H5).
+    None nur für interne Aufrufer ohne Person (Tests, Exporte)."""
+    return () if visible_files is None else (PhotoTimeMarkerLink.stored_file_id.in_(visible_files),)
+
+
+def _photo_counts(tenant_id: int, visible_files=None):
     return (
         select(PhotoTimeMarkerLink.marker_id, func.count().label("photos"))
-        .where(PhotoTimeMarkerLink.tenant_id == tenant_id, PhotoTimeMarkerLink.state != "rejected")
+        .where(PhotoTimeMarkerLink.tenant_id == tenant_id, PhotoTimeMarkerLink.state != "rejected", *_visible_clause(visible_files))
         .group_by(PhotoTimeMarkerLink.marker_id)
         .subquery("marker_photos")
     )
@@ -100,8 +108,9 @@ def _photo_counts(tenant_id: int):
 def list_markers(
     db: Session, tenant_id: int, *, source_id: uuid.UUID | None = None, manual_only: bool = False, query: str | None = None,
     date_from: date | None = None, date_to: date | None = None, kind: str | None = None, limit: int = 100, offset: int = 0,
+    visible_files=None,
 ) -> tuple[list[MarkerRead], int]:
-    counts = _photo_counts(tenant_id)
+    counts = _photo_counts(tenant_id, visible_files)
     base = (
         select(TimeMarker, IntegrationSource.title, IntegrationConnection.provider, func.coalesce(counts.c.photos, 0))
         .outerjoin(IntegrationSource, (IntegrationSource.id == TimeMarker.source_id) & (IntegrationSource.tenant_id == TimeMarker.tenant_id))
@@ -131,7 +140,7 @@ def list_markers(
     return [_marker_read(row[0], row[1], row[2], int(row[3])) for row in rows], int(total)
 
 
-def marker_read(db: Session, marker: TimeMarker) -> MarkerRead:
+def marker_read(db: Session, marker: TimeMarker, *, visible_files=None) -> MarkerRead:
     source_title = provider = None
     if marker.source_id is not None:
         row = db.execute(
@@ -143,7 +152,8 @@ def marker_read(db: Session, marker: TimeMarker) -> MarkerRead:
             source_title, provider = row[0], row[1]
     photos = db.scalar(
         select(func.count()).where(
-            PhotoTimeMarkerLink.tenant_id == marker.tenant_id, PhotoTimeMarkerLink.marker_id == marker.id, PhotoTimeMarkerLink.state != "rejected"
+            PhotoTimeMarkerLink.tenant_id == marker.tenant_id, PhotoTimeMarkerLink.marker_id == marker.id, PhotoTimeMarkerLink.state != "rejected",
+            *_visible_clause(visible_files),
         )
     ) or 0
     return _marker_read(marker, source_title, provider, int(photos))
@@ -151,8 +161,9 @@ def marker_read(db: Session, marker: TimeMarker) -> MarkerRead:
 
 def markers_for_file(
     db: Session, tenant_id: int, stored_file_id: int, *, include_rejected: bool = False, can_decide: bool = False,
+    visible_files=None,
 ) -> list[FileMarkerRead]:
-    counts = _photo_counts(tenant_id)
+    counts = _photo_counts(tenant_id, visible_files)
     query = (
         select(TimeMarker, PhotoTimeMarkerLink.state, IntegrationSource.title, IntegrationConnection.provider, func.coalesce(counts.c.photos, 0))
         .join(PhotoTimeMarkerLink, (PhotoTimeMarkerLink.marker_id == TimeMarker.id) & (PhotoTimeMarkerLink.tenant_id == TimeMarker.tenant_id))

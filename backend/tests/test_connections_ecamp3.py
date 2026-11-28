@@ -157,6 +157,15 @@ def test_upload_fallback_parses_saved_api_files(fake):
         provider.parse_upload([b"<html>Swagger</html>"], None)
 
 
+def test_upload_with_deeply_nested_json_is_an_input_error():
+    """Security-Review 1.7 (H3): tief verschachteltes JSON darf keinen 500 auslösen."""
+    provider = providers.get("ecamp3")
+    for raw in (b"[" * 200_000 + b"]" * 200_000, b'{"a":' * 200_000 + b"1" + b"}" * 200_000):
+        with pytest.raises(InvalidSourceData) as error:
+            provider.parse_upload([raw], None)
+        assert error.value.code == "file_not_json"
+
+
 # --- Modus «Nur einmalig» --------------------------------------------------------------------
 
 
@@ -321,6 +330,8 @@ def test_creator_losing_permission_or_account_clears_password(db, fake):
     row = _row(db, connection_id)
     assert row.secret_encrypted is None and row.session_encrypted is None and row.status == "paused"
     assert row.last_error_code == "creator_removed"
+    # auch die eCamp-Anmeldeadresse des gelöschten Kontos bleibt nicht beim Verein (Security-Review N5)
+    assert row.account_label is None and routes.list_connections(db=db, user=_admin(db, tenant))[0].account_label is None
 
 
 def test_creator_without_permission_is_paused_by_job(db, fake):
