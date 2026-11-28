@@ -5,7 +5,7 @@ Präsentationen → PPTX) oder ``pdf`` (alle drei als PDF). Zeichnungen kommen i
 Gewählt beim Anlegen des Auftrags im Wizard, gilt fürs Auflisten (Dateiendung) und den Export.
 Bestehende Aufträge behalten das Office-Format (Standardwert).
 
-Revision ID: 0293_import_job_google_export_format
+Revision ID: 0293_import_google_export_format
 Revises: 0292_security_incident_groups
 Create Date: 2026-11-27
 """
@@ -15,7 +15,7 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0293_import_job_google_export_format"
+revision = "0293_import_google_export_format"
 down_revision = "0292_security_incident_groups"
 branch_labels = None
 depends_on = None

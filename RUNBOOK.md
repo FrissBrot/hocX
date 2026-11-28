@@ -2288,7 +2288,7 @@ Betroffenen (nur Kategorien und Zahlen). Aufbewahrung: mindestens 2 Jahre ab der
   `security_incident_retention` 365 Tage nach der letzten Aktivität
   (`SECURITY_INCIDENT_RETENTION_DAYS`). Das ist kürzer als die zwei Jahre für dokumentierte
   Verletzungen. Deshalb das **Kennzeichen «Datenschutzverletzung»** am Vorfall (Migration
-  `0334_security_incident_privacy_breach`): gekennzeichnete Vorfälle bleiben mindestens 730 Tage
+  `0334_incident_privacy_breach`): gekennzeichnete Vorfälle bleiben mindestens 730 Tage
   erhalten, gerechnet ab der letzten Aktivität und frühestens ab der Kennzeichnung
   (`SECURITY_INCIDENT_PRIVACY_BREACH_RETENTION_DAYS`, Standard 730; kleinere Werte werden auf 730
   angehoben). Setzen und Entfernen: owner mit Passkey, Audit-Eintrag

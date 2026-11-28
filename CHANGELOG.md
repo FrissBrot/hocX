@@ -33,7 +33,7 @@ Installationen aktualisieren können.
   «Regeln & Vorschau») lässt sich bei Google Drive «PDF statt Office-Format» wählen. Docs, Tabellen
   und Präsentationen kommen dann als PDF. Standard bleibt DOCX/XLSX/PPTX. Die Wahl geht mit der
   Vorschau an den Server und lässt sich bis zum Start ändern; die bereits aufgelisteten
-  Google-Dokumente bekommen dabei die passende Endung. Migration `0293_import_job_google_export_format`.
+  Google-Dokumente bekommen dabei die passende Endung. Migration `0293_import_google_export_format`.
 
 ### Geändert
 
@@ -242,7 +242,7 @@ Installationen aktualisieren können.
   Vorlage für das Verzeichnis der Verletzungen und Mustertexte für die Meldung an Vereine und an
   Betroffene. Vorfälle im Sicherheitsbereich lassen sich als «Datenschutzverletzung» kennzeichnen
   (owner mit Passkey, Audit) und bleiben dann mindestens 730 statt 365 Tage erhalten (Migration
-  `0334_security_incident_privacy_breach`, `SECURITY_INCIDENT_PRIVACY_BREACH_RETENTION_DAYS`).
+  `0334_incident_privacy_breach`, `SECURITY_INCIDENT_PRIVACY_BREACH_RETENTION_DAYS`).
 
 ### Geändert
 

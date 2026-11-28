@@ -15,7 +15,7 @@ Das Kennzeichen ersetzt das Verzeichnis der Verletzungen nicht (RUNBOOK, Abschni
 «Datenschutzverletzung»): die Tabelle kennt nur Vorfälle des Anmeldeschutzes (``auth:%``), und mit
 einem Mandanten bzw. Konto verschwinden bzw. anonymisieren sich dessen Vorfälle weiterhin.
 
-Revision ID: 0334_security_incident_privacy_breach
+Revision ID: 0334_incident_privacy_breach
 Revises: 0333_submission_link_expiry
 Create Date: 2026-11-28
 """
@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from alembic import op
 
-revision = "0334_security_incident_privacy_breach"
+revision = "0334_incident_privacy_breach"
 down_revision = "0333_submission_link_expiry"
 branch_labels = None
 depends_on = None

@@ -20,7 +20,7 @@
   ``hocx_seed_tenant_roles`` bleibt unverändert wie 0230).
 
 Revision ID: 0300_connections_time_markers
-Revises: 0293_import_job_google_export_format
+Revises: 0293_import_google_export_format
 Create Date: 2026-11-27
 """
 
@@ -32,7 +32,7 @@ from pathlib import Path
 from alembic import op
 
 revision = "0300_connections_time_markers"
-down_revision = "0293_import_job_google_export_format"
+down_revision = "0293_import_google_export_format"
 branch_labels = None
 depends_on = None
 

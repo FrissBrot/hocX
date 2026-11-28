@@ -95,7 +95,7 @@ Zeitleiste und Notizen, deren letzte Aktivität (`updated_at` und `last_triggere
 `SECURITY_INCIDENT_RETENTION_DAYS` (Standard 365) ist. Vorfälle eines Mandanten verschwinden mit
 dessen Löschung (CASCADE).
 
-**Kennzeichen «Datenschutzverletzung» (1.7, Migration `0334_security_incident_privacy_breach`).**
+**Kennzeichen «Datenschutzverletzung» (1.7, Migration `0334_incident_privacy_breach`).**
 Dient ein Vorfall als Beleg einer Verletzung der Datensicherheit, kennzeichnet ihn ein owner im
 Vorfall (Schalter «Als Datenschutzverletzung kennzeichnen», Passkey `security-incident`,
 `POST incidents/{id}/privacy-breach`, Audit `admin.security_incident_privacy_breach`). Der Job
