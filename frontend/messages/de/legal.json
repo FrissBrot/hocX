@@ -35,7 +35,7 @@
           "platform": "Daten für den Betrieb der Plattform selbst (Anmeldung und Sicherheit der Benutzerkonten, Konten der Plattform-Administration, Abrechnung der Abos) und die Daten beim Besuch dieser Website: Hier ist hocX project selbst verantwortlich."
         },
         "p2": "Möchten Sie als Mitglied eines Vereins Auskunft über Ihre Daten oder deren Löschung, wenden Sie sich bitte zuerst an Ihren Verein. Erreicht uns eine solche Anfrage, leiten wir sie an den Verein weiter und unterstützen ihn bei der Beantwortung.",
-        "p3": "Die Einzelheiten der Auftragsbearbeitung regelt der Vertrag mit dem Verein. [[BITTE ERGÄNZEN: Verweis auf den Auftragsbearbeitungsvertrag (AVV) und wo Vereine ihn erhalten]]"
+        "p3": "Die Einzelheiten der Auftragsbearbeitung regelt der Vertrag mit dem Verein. Den Auftragsbearbeitungsvertrag (AVV) finden Vereine in hocX unter Einstellungen › Datenschutz, sobald er veröffentlicht ist; dort nimmt ihn der Verein an. Die beigezogenen Dienstleister stehen auf der Seite «Unterauftragsbearbeiter»."
       },
       "website": {
         "title": "Besuch dieser Website",
@@ -60,7 +60,7 @@
         "p1": "Über die Abgabebox können Personen ohne Konto Dateien und Fotos an einen Verein übermitteln. Verantwortlich für diese Dateien ist der Verein; das wird vor dem Hochladen angezeigt, zusammen mit seinen Datenschutzhinweisen, falls er solche hinterlegt hat.",
         "p2": "Wir verlangen dafür weder Namen noch E-Mail-Adresse. Gespeichert werden die Dateien mit ihren Metadaten, der Zeitpunkt, die Zuordnung zum Auftrag und ein Upload-Protokoll (Dateiname, Grösse, Ergebnis der Prüfung), das nach 90 Tagen gelöscht wird. Die IP-Adresse wird nur in pseudonymisierter Form (als Hash) verwendet, um Missbrauch zu begrenzen.",
         "p3": "Standortdaten (GPS) eines Fotos werden nur übernommen, wenn Sie das beim Hochladen ausdrücklich wählen; sonst entfernt hocX sie aus der Datei.",
-        "p4": "Zum Schutz vor Spam setzt die Abgabebox Friendly Captcha der Friendly Captcha GmbH (Deutschland) ein. Dabei löst Ihr Browser eine Rechenaufgabe und sendet das Ergebnis zur Prüfung an Friendly Captcha; dafür werden keine Cookies gesetzt. [[BITTE ERGÄNZEN: ob der globale oder der EU-Endpunkt von Friendly Captcha konfiguriert ist]]"
+        "p4": "Zum Schutz vor Spam setzt die Abgabebox Friendly Captcha der Friendly Captcha GmbH (Deutschland) ein. Dabei löst Ihr Browser eine Rechenaufgabe und sendet das Ergebnis zur Prüfung an Friendly Captcha; dafür werden keine Cookies gesetzt. Konfiguriert ist derzeit der globale Endpunkt von Friendly Captcha; die Anfrage wird dabei nicht zwingend in der EU bearbeitet."
       },
       "photos": {
         "title": "Fotos, Standorte und Foto-Analyse",
@@ -71,7 +71,7 @@
         "title": "E-Mails",
         "p1": "hocX versendet E-Mails zu Konto und Sicherheit (Einladung, Passwort zurücksetzen, Hinweise zu Anmeldungen und Änderungen am Konto) sowie Benachrichtigungen aus dem Verein (zum Beispiel neue oder fällige Pendenzen, eingegangene Abgaben, fertige Exporte, Cloud-Import). Benachrichtigungen lassen sich im Profil unter «Benachrichtigungen» je Kategorie abschalten; Mitteilungen zu Konto und Sicherheit nicht.",
         "p2": "Versandte Mitteilungen und Einmal-Links werden nach 90 Tagen gelöscht, nicht zustellbare nach 7 Tagen verworfen. Ein Link zum Zurücksetzen des Passworts gilt 60 Minuten, eine Einladung 7 Tage.",
-        "p3": "Für den Versand nutzen wir einen E-Mail-Dienst: [[BITTE ERGÄNZEN: Anbieter des E-Mail-Versands (SMTP) und Standort]]."
+        "p3": "Für den Versand nutzen wir einen E-Mail-Dienst: SMTP2GO [[BITTE ERGÄNZEN: Sitz von SMTP2GO und Standort der Server]]."
       },
       "security": {
         "title": "Schutz Ihres Kontos",
@@ -132,9 +132,9 @@
         "title": "Hosting, Speicherort und Empfänger",
         "p1": "Wir geben Personendaten nicht an Dritte weiter, ausser an die folgenden Dienstleister, soweit es für den Betrieb nötig ist, oder wenn wir gesetzlich dazu verpflichtet sind:",
         "list1": {
-          "hosting": "Betrieb der Server: [[BITTE ERGÄNZEN: Hosting-Anbieter und Standort des Rechenzentrums (Land)]]",
+          "hosting": "Betrieb der Server: Hetzner Online GmbH, Rechenzentrum Helsinki (Finnland)",
           "storage": "Dateien und Fotos liegen in einem S3-kompatiblen Objektspeicher. [[BITTE ERGÄNZEN: auf dem eigenen Server oder bei welchem Anbieter, mit Standort]]",
-          "backup": "Verschlüsselte Datensicherungen: Hetzner Online GmbH (Storage Box). Die Sicherungen werden vor der Übertragung auf unserem Server verschlüsselt (BorgBackup, AES-256); Hetzner hat keinen Zugriff auf die Inhalte. [[BITTE ERGÄNZEN: Standort der Storage Box (Deutschland oder Finnland)]]",
+          "backup": "Verschlüsselte Datensicherungen: Hetzner Online GmbH (Storage Box). Die Sicherungen werden vor der Übertragung auf unserem Server verschlüsselt (BorgBackup, AES-256); Hetzner hat keinen Zugriff auf die Inhalte. Die Storage Box steht in Falkenstein (Deutschland).",
           "mail": "E-Mail-Versand: siehe Abschnitt «E-Mails».",
           "captcha": "Spam-Schutz der Abgabebox: Friendly Captcha GmbH, Deutschland.",
           "dns": "Namensauflösung (DNS): Cloudflare, Inc. Über Cloudflare laufen keine Inhalte von hocX."
@@ -221,7 +221,7 @@
       },
       "data-protection": {
         "title": "Datenschutz",
-        "p1": "Wie wir Personendaten bearbeiten, beschreibt die Datenschutzerklärung. Für die Daten eines Vereins ist der Verein verantwortlich; hocX project bearbeitet sie als Auftragsbearbeiter nach seinen Weisungen. [[BITTE ERGÄNZEN: Verweis auf den Auftragsbearbeitungsvertrag (AVV)]]"
+        "p1": "Wie wir Personendaten bearbeiten, beschreibt die Datenschutzerklärung. Für die Daten eines Vereins ist der Verein verantwortlich; hocX project bearbeitet sie als Auftragsbearbeiter nach seinen Weisungen. Den Auftragsbearbeitungsvertrag (AVV) nimmt der Verein in hocX unter Einstellungen › Datenschutz an, sobald er veröffentlicht ist. Die Unterauftragsbearbeiter stehen auf der Seite «Unterauftragsbearbeiter»."
       },
       "availability": {
         "title": "Verfügbarkeit",
@@ -239,7 +239,7 @@
         "title": "Laufzeit, Kündigung und Daten nach Vertragsende",
         "p1": "Das Abo läuft für die gewählte Abrechnungsperiode. [[BITTE ERGÄNZEN: Verlängerung, Kündigungsfrist, Form der Kündigung und Rückerstattung bei Kündigung während der Laufzeit]]",
         "p2": "Bei schweren Verstössen gegen diese Bedingungen können wir den Vertrag aus wichtigem Grund vorzeitig beenden.",
-        "p3": "Vor dem Vertragsende kann der Verein alle seine Daten exportieren. Danach löschen wir die Daten des Vereins. [[BITTE ERGÄNZEN: Frist für die Löschung nach Vertragsende]] In Datensicherungen bleiben sie bis zu deren Ablauf (höchstens rund 12 Monate) enthalten."
+        "p3": "Vor dem Vertragsende kann der Verein alle seine Daten exportieren. Danach löschen wir die Daten des Vereins. Auf Verlangen löschen wir sofort, sonst spätestens 30 Tage nach Vertragsende. In Datensicherungen bleiben sie bis zu deren Ablauf (höchstens rund 12 Monate) enthalten."
       },
       "liability": {
         "title": "Haftung",

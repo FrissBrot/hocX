@@ -568,7 +568,7 @@
       "readme": "README",
       "personalPrefix": "Data-access"
     },
-    "personalReadme": "Data access report for {name} ({tenant}), created on {date}.\\n\\nData report.xlsx has one sheet per area: master data, attendance (own rows only), fines, tasks, responsibilities, events, lists, files you uploaded (list), sign-in factors and calendar feeds (without secrets), activity and mentions in protocol texts.\\ndaten.json contains the same data in machine-readable form.\\n\\nMentions are found by searching for the name and may be incomplete. Protocols and treasury data are kept by the organisation; please direct questions to the organisation.",
+    "personalReadme": "Data access report for {name} ({tenant}), created on {date}.\\n\\nData report.xlsx has one sheet per area: master data, attendance (own rows only), fines, tasks, responsibilities, events, lists, files you uploaded (list), sign-in factors and calendar feeds (without secrets), activity, versions of the data processing agreement you accepted and mentions in protocol texts.\\ndaten.json contains the same data in machine-readable form.\\n\\nMentions are found by searching for the name and may be incomplete. Protocols and treasury data are kept by the organisation; please direct questions to the organisation.",
     "tenant": {
       "prefix": "Organization-export",
       "yes": "yes",

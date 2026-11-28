@@ -19,8 +19,8 @@ export type LegalKind = "privacy" | "terms";
 
 // Stand der Texte (ISO). Bei jeder inhaltlichen Aenderung anpassen.
 export const LEGAL_UPDATED: Record<LegalKind, string> = {
-  privacy: "2026-11-26",
-  terms: "2026-11-26",
+  privacy: "2026-11-28",
+  terms: "2026-11-28",
 };
 
 // Kontakt des Betreibers (hocX project), auch fuer Datenschutzanfragen.

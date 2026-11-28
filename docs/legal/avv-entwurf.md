@@ -7,7 +7,7 @@
 > (Plattform-Admin › Rechtliches). Solange keine Version veröffentlicht ist, zeigt hocX den Vereinen
 > keinen Vertrag an.
 >
-> Stand des Entwurfs: 2026-11-28 · Version: `[Versionsnummer, z. B. 1.0]` · Gültig ab: `[Datum]`
+> Stand des Entwurfs: 2026-11-28 (Fristen und Anbieter laut Betreiber eingetragen) · Version: `[Versionsnummer, z. B. 1.0]` · Gültig ab: `[Datum]`
 > Grundlage: Datenschutz-Audit 2026-11-28, Befund LEG-003. Aufbau nach Art. 28 Abs. 3 DSGVO, deckt
 > Art. 9 DSG und Art. 7 DSV mit ab.
 
@@ -114,20 +114,22 @@ sinkt. Wesentliche Änderungen teilt er mit.
 aktuelle Liste mit Zweck, Staat und Datenkategorien steht unter `[URL der Seite
 «Unterauftragsbearbeiter»]`.
 
-8.2 Der Auftragsbearbeiter informiert den Verantwortlichen mindestens `[30]` Tage vor dem Beizug
-oder Wechsel eines Unterauftragsbearbeiters (Benachrichtigung an die Administratoren der
-Organisation in hocX). Der Verantwortliche kann innert `[14]` Tagen aus wichtigem Grund
-widersprechen. Lässt sich der Widerspruch nicht ausräumen, kann der Verantwortliche den
-Hauptvertrag auf den Zeitpunkt der Änderung kündigen. `[Folgen des Widerspruchs prüfen.]`
+8.2 Der Auftragsbearbeiter kündigt dem Verantwortlichen den Beizug oder Wechsel eines
+Unterauftragsbearbeiters mindestens 30 Tage im Voraus an (Mitteilung an die Administratoren der
+Organisation, mit dem Datum des Wechsels). Der Verantwortliche kann innert 14 Tagen ab der
+Ankündigung widersprechen. Einigen sich die Parteien nicht, kann der Verantwortliche den
+Hauptvertrag auf den Zeitpunkt der Änderung kündigen. `[Juristisch prüfen: Form des Widerspruchs,
+Rückerstattung vorausbezahlter Entgelte.]`
 
 8.3 Der Auftragsbearbeiter überbindet jedem Unterauftragsbearbeiter vertraglich mindestens die
 Pflichten dieses Vertrags und bleibt dem Verantwortlichen gegenüber für dessen Bearbeitung
 verantwortlich.
 
-8.4 Bekanntgabe ins Ausland: Personendaten werden in `[Staat/Staaten]` bearbeitet. Eine Bekanntgabe
-in Staaten ohne angemessenes Datenschutzniveau erfolgt nur mit einer Garantie nach Art. 16 DSG bzw.
-Art. 46 DSGVO (z. B. Standarddatenschutzklauseln); die Liste nach Ziffer 8.1 nennt Staat und
-Grundlage. `[Konkret ausfüllen.]`
+8.4 Bekanntgabe ins Ausland: Die Server stehen in Finnland, die verschlüsselten Datensicherungen
+in Deutschland (Anhang 2). Eine Bekanntgabe in Staaten ohne angemessenes Datenschutzniveau erfolgt
+nur mit einer Garantie nach Art. 16 DSG bzw. Art. 46 DSGVO (z. B. Standarddatenschutzklauseln); die
+Liste nach Ziffer 8.1 nennt Staat und Grundlage. `[Für SMTP2GO und den globalen Endpunkt von
+Friendly Captcha Staat und Grundlage ergänzen, siehe Anhang 2.]`
 
 ## 9. Unterstützung des Verantwortlichen
 
@@ -141,9 +143,8 @@ unterstützt er den Verantwortlichen im Rahmen des Zumutbaren. `[Vergütung für
 stellt die nötigen Angaben zur Bearbeitung zur Verfügung.
 
 9.3 Verletzungen der Datensicherheit: Der Auftragsbearbeiter meldet dem Verantwortlichen jede
-Verletzung der Datensicherheit, die dessen Daten betrifft, so rasch als möglich, spätestens innert
-`[48]` Stunden nach Kenntnis, an die Administratoren der Organisation bzw. an `[Datenschutzkontakt
-des Vereins]`. Die Meldung enthält, soweit bekannt: Art der Verletzung, Zeitpunkt und Dauer,
+Verletzung der Datensicherheit, die dessen Daten betrifft, unverzüglich, spätestens 48 Stunden nach
+Kenntnis, an die Administratoren der Organisation bzw. an `[Datenschutzkontakt des Vereins]`. Die Meldung enthält, soweit bekannt: Art der Verletzung, Zeitpunkt und Dauer,
 Kategorien und ungefähre Anzahl der betroffenen Daten und Personen, Folgen und Risiken, getroffene
 und vorgesehene Massnahmen sowie eine Ansprechperson. Fehlende Angaben werden nachgeliefert. Die
 Meldung an Behörden und Betroffene ist Sache des Verantwortlichen; der Auftragsbearbeiter
@@ -165,10 +166,13 @@ den Betrieb und die Daten anderer Kunden. `[Kostentragung regeln.]`
 11.1 Bis zum Vertragsende kann der Verantwortliche seine Daten jederzeit selbst exportieren
 (Export der Organisation in den Einstellungen).
 
-11.2 Nach Vertragsende löscht der Auftragsbearbeiter die Daten des Verantwortlichen innert `[Frist,
-z. B. 30 Tagen]`, sofern keine gesetzliche Aufbewahrungspflicht entgegensteht. In Datensicherungen
-bleiben die Daten bis zu deren Ablauf erhalten, längstens `[Höchstdauer der Sicherungen]`; bis dahin
-werden sie nicht mehr aktiv bearbeitet und nach einer Wiederherstellung erneut gelöscht.
+11.2 Nach Vertragsende löscht der Auftragsbearbeiter die Daten des Verantwortlichen auf dessen
+Verlangen sofort, sonst spätestens 30 Tage nach Vertragsende, sofern keine gesetzliche
+Aufbewahrungspflicht entgegensteht. In Datensicherungen laufen die Daten gemäss deren Aufbewahrung
+aus: nach der Standardeinstellung (alle Stände 14 Tage, dazu 14 tägliche, 8 wöchentliche und
+12 monatliche) längstens rund 12 Monate. `[Höchstdauer verbindlich festlegen: die Aufbewahrung ist
+im Betrieb einstellbar, und geschützte Sicherungspunkte haben heute keinen Ablauf.]` Bis dahin
+werden die Daten nicht mehr aktiv bearbeitet und nach einer Wiederherstellung erneut gelöscht.
 
 11.3 Der Auftragsbearbeiter bestätigt die Löschung auf Wunsch in Textform.
 
@@ -179,13 +183,18 @@ vorbehalten.]`
 
 ## 13. Schlussbestimmungen
 
-13.1 Änderungen dieses Vertrags stellt der Auftragsbearbeiter als neue Version in hocX bereit; der
-Verantwortliche wird in den Einstellungen darauf hingewiesen und nimmt die neue Version dort an.
-`[Regeln, was gilt, wenn eine neue Version nicht angenommen wird.]`
+13.1 Änderungen dieses Vertrags stellt der Auftragsbearbeiter als neue Fassung in hocX bereit; der
+Verantwortliche wird in den Einstellungen darauf hingewiesen und nimmt die neue Fassung dort an.
+Bis dahin gilt die zuletzt angenommene Fassung weiter. Die Nutzung von hocX wird nicht
+eingeschränkt, solange die neue Fassung nicht angenommen ist.
 
-13.2 Anwendbares Recht und Gerichtsstand richten sich nach dem Hauptvertrag. `[Prüfen.]`
+13.2 Lässt sich eine Änderung technisch nicht vermeiden (insbesondere der Beizug oder Wechsel eines
+Unterauftragsbearbeiters), gilt statt der Annahme das Verfahren nach Ziffer 8.2: Ankündigung 30 Tage
+im Voraus, Widerspruch innert 14 Tagen, Kündigungsrecht des Verantwortlichen ohne Einigung.
 
-13.3 Sollte eine Bestimmung unwirksam sein, bleibt der Vertrag im Übrigen wirksam.
+13.3 Anwendbares Recht und Gerichtsstand richten sich nach dem Hauptvertrag. `[Prüfen.]`
+
+13.4 Sollte eine Bestimmung unwirksam sein, bleibt der Vertrag im Übrigen wirksam.
 
 ## Anhang 1 – Technische und organisatorische Massnahmen
 
@@ -194,6 +203,18 @@ Verantwortliche wird in den Einstellungen darauf hingewiesen und nimmt die neue 
 ## Anhang 2 – Unterauftragsbearbeiter
 
 Massgebend ist die jeweils aktuelle Liste unter `[URL]` (Anbieter, Zweck, Staat, Datenkategorien).
+Stand bei Erstellung dieses Entwurfs, laut Betreiber:
+
+| Anbieter | Zweck | Staat / Ort | Hinweis |
+|---|---|---|---|
+| Hetzner Online GmbH | Server und Hosting | Finnland (Helsinki) | |
+| Hetzner Online GmbH | Verschlüsselte Datensicherungen (Storage Box) | Deutschland (Falkenstein) | Sicherungen werden vor der Übertragung verschlüsselt |
+| SMTP2GO | E-Mail-Versand | `[Sitz und Standort der Server: vom Betreiber zu bestätigen]` | Grundlage der Auslandbekanntgabe ergänzen, falls ausserhalb der Schweiz/EU/EWR |
+| Friendly Captcha | Spam-Schutz der Abgabebox (Captcha) | derzeit globaler Endpunkt `[Sitz vom Betreiber zu bestätigen]` | EU-Endpunkt empfohlen; beim globalen Endpunkt wird die Anfrage nicht zwingend in der EU bearbeitet |
+
+`[Objektspeicher für Dateien und Fotos: auf dem eigenen Server oder bei einem Anbieter - vom
+Betreiber zu bestätigen. Datenkategorien je Anbieter ergänzen.]` Dieselben Einträge gehören in die
+Liste im Adminportal (Rechtliches › Unterauftragsbearbeiter); dort ist nichts vorbelegt.
 
 ---
 

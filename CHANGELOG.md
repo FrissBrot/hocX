@@ -37,6 +37,14 @@ Installationen aktualisieren können.
   Fundstelle), der Release-Workflow prüft den getesteten Commit und bricht ab. Scharf wird die
   Sperre, sobald die Datei `i18n/legal-placeholders-allowed` entfernt ist; solange sie existiert,
   warnt auch der Release nur (die Texte füllt der Betreiber noch).
+- **Rechtstexte: Betreiberangaben eingetragen.** Datenschutzerklärung und Nutzungsbedingungen nennen
+  in allen vier Sprachen den Hosting-Anbieter und Standort (Hetzner Online GmbH, Helsinki), den
+  Standort der Datensicherungen (Storage Box, Falkenstein), den E-Mail-Dienst (SMTP2GO), den
+  konfigurierten Captcha-Endpunkt (global), die Löschfrist nach Vertragsende (auf Verlangen sofort,
+  spätestens 30 Tage) und verweisen auf den Auftragsbearbeitungsvertrag (Einstellungen ›
+  Datenschutz) und die Seite «Unterauftragsbearbeiter». Sechs Platzhalter je Sprache bleiben offen
+  (u. a. EU-Vertreter, Sitz von SMTP2GO, Ort des Objektspeichers, Vertragsbedingungen,
+  Gerichtsstand); `i18n/legal-placeholders-allowed` bleibt deshalb gesetzt.
 
 - **Ablauf «Datenschutzverletzung» im RUNBOOK und längere Aufbewahrung der Belege (Datenschutz-Audit
   LEG-005, LOG-001).** Neuer RUNBOOK-Abschnitt 28: Erkennen und Einstufen, Sofortmassnahmen,

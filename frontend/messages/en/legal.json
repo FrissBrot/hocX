@@ -35,7 +35,7 @@
           "platform": "Data for operating the platform itself (sign-in and security of user accounts, platform administration accounts, subscription billing) and data collected when you visit this website: here hocX project itself is the controller."
         },
         "p2": "If, as a member of a club, you would like information about your data or its deletion, please contact your club first. If we receive such a request, we forward it to the club and support it in responding.",
-        "p3": "The details of the processing on behalf are governed by the contract with the club. [[BITTE ERGÄNZEN: Verweis auf den Auftragsbearbeitungsvertrag (AVV) und wo Vereine ihn erhalten]]"
+        "p3": "The details of the processing on behalf are governed by the contract with the club. Clubs find the data processing agreement (DPA) in hocX under Settings › Privacy as soon as it is published; the club accepts it there. The service providers we engage are listed on the “Subprocessors” page."
       },
       "website": {
         "title": "Visiting this website",
@@ -60,7 +60,7 @@
         "p1": "Via the submission box, people without an account can send files and photos to a club. The club is the controller for these files; this is shown before uploading, together with its privacy notices if it has provided any.",
         "p2": "We do not require a name or email address for this. We store the files with their metadata, the time, the assignment to the request and an upload log (file name, size, scan result), which is deleted after 90 days. The IP address is used only in pseudonymized form (as a hash) to limit misuse.",
         "p3": "Location data (GPS) of a photo is retained only if you explicitly choose this when uploading; otherwise hocX removes it from the file.",
-        "p4": "To protect against spam, the submission box uses Friendly Captcha from Friendly Captcha GmbH (Germany). Your browser solves a computational puzzle and sends the result to Friendly Captcha for verification; no cookies are set for this. [[BITTE ERGÄNZEN: ob der globale oder der EU-Endpunkt von Friendly Captcha konfiguriert ist]]"
+        "p4": "To protect against spam, the submission box uses Friendly Captcha from Friendly Captcha GmbH (Germany). Your browser solves a computational puzzle and sends the result to Friendly Captcha for verification; no cookies are set for this. The global endpoint of Friendly Captcha is currently configured; the request is therefore not necessarily processed in the EU."
       },
       "photos": {
         "title": "Photos, locations and photo analysis",
@@ -71,7 +71,7 @@
         "title": "Emails",
         "p1": "hocX sends emails about your account and security (invitation, password reset, notices about sign-ins and changes to your account) as well as notifications from the club (for example new or due todos, received submissions, completed exports, cloud import). Notifications can be switched off per category in your profile under “Notifications”; account and security messages cannot.",
         "p2": "Sent messages and one-time links are deleted after 90 days; undeliverable messages are discarded after 7 days. A password reset link is valid for 60 minutes, an invitation for 7 days.",
-        "p3": "We use an email service for sending: [[BITTE ERGÄNZEN: Anbieter des E-Mail-Versands (SMTP) und Standort]]."
+        "p3": "We use an email service for sending: SMTP2GO [[BITTE ERGÄNZEN: Sitz von SMTP2GO und Standort der Server]]."
       },
       "security": {
         "title": "Protecting your account",
@@ -132,9 +132,9 @@
         "title": "Hosting, storage location and recipients",
         "p1": "We do not disclose personal data to third parties, except to the following service providers to the extent necessary for operation, or if we are legally obliged to do so:",
         "list1": {
-          "hosting": "Server operation: [[BITTE ERGÄNZEN: Hosting-Anbieter und Standort des Rechenzentrums (Land)]]",
+          "hosting": "Server operation: Hetzner Online GmbH, data centre in Helsinki (Finland)",
           "storage": "Files and photos are kept in S3-compatible object storage. [[BITTE ERGÄNZEN: auf dem eigenen Server oder bei welchem Anbieter, mit Standort]]",
-          "backup": "Encrypted backups: Hetzner Online GmbH (Storage Box). The backups are encrypted on our server before transfer (BorgBackup, AES-256); Hetzner has no access to the content. [[BITTE ERGÄNZEN: Standort der Storage Box (Deutschland oder Finnland)]]",
+          "backup": "Encrypted backups: Hetzner Online GmbH (Storage Box). The backups are encrypted on our server before transfer (BorgBackup, AES-256); Hetzner has no access to the content. The Storage Box is located in Falkenstein (Germany).",
           "mail": "Email delivery: see section “Emails”.",
           "captcha": "Spam protection for the submission box: Friendly Captcha GmbH, Germany.",
           "dns": "Name resolution (DNS): Cloudflare, Inc. No hocX content passes through Cloudflare."
@@ -221,7 +221,7 @@
       },
       "data-protection": {
         "title": "Data protection",
-        "p1": "How we process personal data is described in the Privacy Policy. The club is the controller for a club's data; hocX project processes it as a processor according to the club's instructions. [[BITTE ERGÄNZEN: Verweis auf den Auftragsbearbeitungsvertrag (AVV)]]"
+        "p1": "How we process personal data is described in the Privacy Policy. The club is the controller for a club's data; hocX project processes it as a processor according to the club's instructions. The club accepts the data processing agreement (DPA) in hocX under Settings › Privacy as soon as it is published. The subprocessors are listed on the “Subprocessors” page."
       },
       "availability": {
         "title": "Availability",
@@ -239,7 +239,7 @@
         "title": "Term, termination and data after the contract ends",
         "p1": "The subscription runs for the chosen billing period. [[BITTE ERGÄNZEN: Verlängerung, Kündigungsfrist, Form der Kündigung und Rückerstattung bei Kündigung während der Laufzeit]]",
         "p2": "In the event of serious breaches of these terms, we may terminate the contract early for good cause.",
-        "p3": "Before the contract ends, the club can export all of its data. After that, we delete the club's data. [[BITTE ERGÄNZEN: Frist für die Löschung nach Vertragsende]] It remains in backups until they expire (at most around 12 months)."
+        "p3": "Before the contract ends, the club can export all of its data. After that, we delete the club's data. On request we delete immediately, otherwise no later than 30 days after the contract ends. It remains in backups until they expire (at most around 12 months)."
       },
       "liability": {
         "title": "Liability",

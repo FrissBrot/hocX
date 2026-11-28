@@ -2095,10 +2095,10 @@ ab (DSGVO z. B. bei Vereinen oder Betroffenen in der EU/im EWR); im Zweifel beid
 | Dokumentation | Tatsachen, Auswirkungen, Massnahmen; **mindestens 2 Jahre ab der Meldung** aufbewahren (DSV Art. 15 Abs. 4) | **jede** Verletzung dokumentieren, auch nicht gemeldete (Art. 33 Abs. 5) |
 
 Die 72 Stunden laufen beim **Verein**, sobald er Kenntnis hat - sie lassen sich nur halten, wenn
-der Betreiber früh meldet. Interne Vorgabe: Erstmeldung an betroffene Vereine innert
-`[Frist, z. B. 24 Stunden]` nach der Einstufung als Verletzung, auch wenn noch Angaben fehlen;
-spätestens die im Auftragsbearbeitungsvertrag zugesagte Frist `[Frist laut AVV]`. Eine unvollständige
-frühe Meldung ist besser als eine vollständige späte.
+der Betreiber früh meldet. **Frist gegenüber dem Verein: unverzüglich, spätestens 48 Stunden nach
+Kenntnis** (so im Auftragsbearbeitungsvertrag, Ziffer 9.3). Die Erstmeldung geht auch dann raus,
+wenn noch Angaben fehlen; fehlende Angaben werden nachgemeldet. Eine unvollständige frühe Meldung
+ist besser als eine vollständige späte.
 
 ### 28.3 Ablauf
 
@@ -2209,6 +2209,10 @@ Abs. 3; DSGVO Art. 34 Abs. 2). Keine Angaben, die den Angriff erleichtern oder D
 
 ### 28.6 Verzeichnis der Verletzungen
 
+Für **1.8** ist ein Verzeichnis der Datenschutzverletzungen im Plattform-Admin geplant. **Bis
+dahin** wird das Verzeichnis mit der Vorlage unten ausserhalb der Anwendung geführt; bestehende
+Einträge werden später übernommen.
+
 Geführt von der Vorfallleitung **ausserhalb der Anwendung** an `[Ablageort, zugriffsbeschränkt]`,
 eine Zeile je Verletzung bzw. Verdacht. Das Verzeichnis enthält **keine** Personendaten der
 Betroffenen (nur Kategorien und Zahlen). Aufbewahrung: mindestens 2 Jahre ab der Meldung
@@ -2311,12 +2315,13 @@ Verwendet der Betreiber für eigene Daten; Vereine können den Text als Vorlage 
 
 ### 28.9 Vorbereitung und Übung
 
-- Kontakte in 28.1 und die Frist aus dem Auftragsbearbeitungsvertrag eintragen und aktuell halten;
+- Kontakte in 28.1 eintragen und aktuell halten (die Frist gegenüber den Vereinen steht in 28.2: 48 Stunden);
   Erreichbarkeit ausserhalb der Arbeitszeit regeln.
 - Einmal jährlich eine Trockenübung mit einem erfundenen Fall: Einstufen, Belege sichern,
   Verzeichniseintrag, Meldung an einen Testverein. Datum und Erkenntnisse festhalten: `[Datum]`.
-- Offen (Produkt): Datenschutzkontakt je Verein, Versand der Vorfallmeldung an die Vereins-Admins
-  aus der Konsole, Vorfalltypen ausserhalb des Anmeldeschutzes.
+- Geplant für 1.8: Verzeichnis der Datenschutzverletzungen im Plattform-Admin (28.6). Weiter offen
+  (Produkt): Datenschutzkontakt je Verein, Versand der Vorfallmeldung an die Vereins-Admins aus der
+  Konsole, Vorfalltypen ausserhalb des Anmeldeschutzes.
 
 ## 29. Rechtliches: Auftragsbearbeitungsvertrag und Unterauftragsbearbeiter (1.7)
 
