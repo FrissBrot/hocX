@@ -311,8 +311,8 @@ async def file_trash_purge_loop() -> None:
 
 
 async def orphaned_file_cleanup_loop() -> None:
-    """Verwaiste Dateien (auf die nichts mehr zeigt) nach 7 Tagen endgültig löschen
-    (services/orphaned_file_cleanup.py). Fehler einzelner Dateien landen im Fehlerprotokoll."""
+    """Verwaiste Dateien (auf die nichts mehr zeigt) nach 7 Tagen endgültig löschen, frühestens
+    24 Stunden nach der ersten Feststellung (services/orphaned_file_cleanup.py). Fehler einzelner Dateien landen im Fehlerprotokoll."""
     from app.services import orphaned_file_cleanup
 
     await run_advisory_locked_loop(name="orphaned_file_cleanup", interval_seconds=24 * 60 * 60, task=orphaned_file_cleanup.cleanup)

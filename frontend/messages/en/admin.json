@@ -626,7 +626,7 @@
       },
       "orphaned_file_cleanup": {
         "title": "Clean up orphaned files",
-        "description": "Permanently deletes files that nothing has referenced for 7 days - including the stored object, thumbnail and erasure journal. Files in the trash are not affected."
+        "description": "Permanently deletes files that are older than 7 days and no longer referenced by anything - at the earliest 24 hours after the job first found them orphaned, including the stored object, thumbnail and erasure journal. Files in the trash are not affected."
       },
       "capture_date_file_sync": {
         "title": "Write capture dates to files",

@@ -626,7 +626,7 @@
       },
       "orphaned_file_cleanup": {
         "title": "Nettoyer les fichiers orphelins",
-        "description": "Supprime définitivement les fichiers auxquels plus rien ne renvoie depuis 7 jours - objet stocké, miniature et journal de suppression compris. Les fichiers de la corbeille ne sont pas concernés."
+        "description": "Supprime définitivement les fichiers de plus de 7 jours auxquels plus rien ne renvoie - au plus tôt 24 heures après que la tâche les a constatés orphelins pour la première fois, objet stocké, miniature et journal de suppression compris. Les fichiers de la corbeille ne sont pas concernés."
       },
       "capture_date_file_sync": {
         "title": "Écrire les dates de prise de vue dans les fichiers",

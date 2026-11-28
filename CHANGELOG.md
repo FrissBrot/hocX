@@ -26,11 +26,17 @@ Installationen aktualisieren können.
   Lauf wird jetzt nach einer Minute erneut versucht.
 - **Verwaiste Dateien werden aufgeräumt.** Die Warnung «Verwaiste Dateien im Speicher» im
   Systemstatus blieb bisher stehen, bis jemand von Hand aufräumte. Der neue Job
-  `orphaned_file_cleanup` (job-worker, täglich) löscht Dateien endgültig, auf die seit 7 Tagen nichts
-  mehr zeigt - über denselben Löschpfad wie jede andere Löschung (Speicherobjekt, Vorschaubild,
-  Löschjournal) und mit Audit-Eintrag `file.orphan_removed` je Datei. Dateien im Papierkorb sind
-  nicht betroffen. Die Warnung erscheint weiterhin nach 24 Stunden, damit ein fehlerhafter Löschpfad
-  auffällt, bevor etwas endgültig gelöscht ist.
+  `orphaned_file_cleanup` (job-worker, täglich) löscht Dateien endgültig, die älter als 7 Tage sind
+  und auf die nichts mehr zeigt - nach 7 Tagen und frühestens 24 Stunden nach der ersten
+  Feststellung durch den Job. Das Alter der Datei allein genügt nicht: Mandanten-Import,
+  Wiederherstellung aus dem Backup und Klon übernehmen das Anlagedatum aus der Quelle und legen die
+  Dateien an, bevor die Verweise entstehen; der Job merkt sich deshalb (in Redis), wann er eine
+  Datei erstmals als verwaist gesehen hat, und löscht nur, was es 24 Stunden später immer noch ist.
+  Ist Redis nicht erreichbar, wird nichts gelöscht. Gelöscht wird über denselben Löschpfad wie bei
+  jeder anderen Löschung (Speicherobjekt, Vorschaubild, Löschjournal), mit Audit-Eintrag
+  `file.orphan_removed` je Datei. Dateien im Papierkorb sind nicht betroffen. Damit werden auch
+  verwaiste Dateikopien aus Mandanten-Klonen aufgeräumt. Die Warnung erscheint weiterhin nach
+  24 Stunden, damit ein fehlerhafter Löschpfad auffällt, bevor etwas endgültig gelöscht ist.
 - **Abnahme-Skript (Test-Host), TH-25:** öffnet im Editor 1a den Pendenzenblock zuerst über
   «Bearbeiten» und stellt den Mauszeiger vor dem Laden in die Bildmitte; am linken Rand öffnete er
   im Schreibmodus die Seitenleiste, deren Overlay alle Klicks schluckte. Crawler und Ladezeit-Messung

@@ -626,7 +626,7 @@
       },
       "orphaned_file_cleanup": {
         "title": "Ripulire i file orfani",
-        "description": "Elimina definitivamente i file a cui nulla fa più riferimento da 7 giorni, compresi oggetto archiviato, anteprima e registro delle cancellazioni. I file nel cestino non sono interessati."
+        "description": "Elimina definitivamente i file più vecchi di 7 giorni a cui nulla fa più riferimento - non prima di 24 ore dopo che il job li ha rilevati orfani per la prima volta, compresi oggetto archiviato, anteprima e registro delle cancellazioni. I file nel cestino non sono interessati."
       },
       "capture_date_file_sync": {
         "title": "Scrivere le date di scatto nei file",
