@@ -15,6 +15,7 @@ test_settings_have_no_secrets).
 """
 from __future__ import annotations
 
+import logging
 import os
 import platform
 import uuid
@@ -25,6 +26,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.routing import APIRoute
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_owner
@@ -34,6 +36,8 @@ from app.models import PlatformNotificationSettings, Tenant
 from app.services import public_id_service
 from app.services.audit_service import AuditService
 from app.services.metrics_rollup_service import today_local
+
+_logger = logging.getLogger(__name__)
 
 router = APIRouter(dependencies=[Depends(get_current_admin)])
 audit = AuditService()
@@ -210,7 +214,18 @@ def settings_system(db: Session = Depends(get_db), _admin: CurrentAdmin = Depend
     from app.core.locale_config_generated import LOCALES
     from app.core.permissions_generated import CATALOG
 
-    revision = db.execute(text("SELECT version_num FROM alembic_version")).scalar()
+    # Der Migrationsstand ist eine Zusatzangabe: fehlt der Laufzeitrolle das Leserecht auf
+    # alembic_version (vor Migration 0282a, oder nach einem Restore ohne Rechte), bleibt das Feld
+    # leer, statt die ganze Seite mit einem 500 zu verlieren. Savepoint, damit die Sitzung nach dem
+    # abgelehnten SELECT weiter benutzbar ist.
+    revision = None
+    try:
+        with db.begin_nested():
+            revision = db.execute(text("SELECT version_num FROM alembic_version")).scalar()
+    except DBAPIError:
+        # Bewusst kein Eintrag im Fehlerprotokoll (sonst einer je Seitenaufruf): der Zustand ist
+        # bekannt und wird mit der Migration behoben; die Warnung im Log genügt.
+        _logger.warning("Einstellungen › Technik: alembic_version nicht lesbar (Leserecht der Laufzeitrolle fehlt?)", exc_info=True)
     server_version = db.execute(text("SHOW server_version")).scalar()
     feature_rows = db.execute(text("SELECT count(*) FROM feature")).scalar()
     return {
