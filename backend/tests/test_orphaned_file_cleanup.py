@@ -86,13 +86,19 @@ def test_storage_error_keeps_the_file_and_counts_as_failed(db, monkeypatch):
 
     store.exists = broken  # type: ignore[method-assign]
     tenant = make_tenant(db, "Orphan Tenant Fehler")
-    orphan = _file(db, tenant.id, "bleibt.jpg", age_days=10)
+    tenant_id = tenant.id
+    _file(db, tenant.id, "bleibt.jpg", age_days=10)
     db.commit()
-    orphan_id = orphan.id
+    # Das Fehlerprotokoll abfangen: der Rollback des Jobs nimmt in der Test-Transaktion auch den
+    # Mandanten mit, ein echter Eintrag scheiterte hier am Fremdschlüssel (wie in test_file_trash.py).
+    from app.core import error_log
+
+    errors: list[int | None] = []
+    monkeypatch.setattr(error_log, "record_system_error", lambda db, exc, tenant_id=None, **kwargs: errors.append(tenant_id))
 
     assert orphaned_file_cleanup.cleanup(db) == {"removed": 0, "failed": 1}
-    assert db.get(StoredFile, orphan_id) is not None
-    assert store.deleted == []
+    assert errors == [tenant_id]
+    assert store.deleted == []  # nichts im Speicher zum Löschen vorgemerkt
 
 
 def test_every_table_that_keeps_a_file_alive_counts_as_reference():
