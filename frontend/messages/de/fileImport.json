@@ -84,7 +84,13 @@
     "includeGps": "GPS-Daten der Bilder übernehmen",
     "folderTags": "Ordnernamen als Tags übernehmen",
     "albumsEnabled": "Bilder per Regel in Alben einordnen",
-    "albumsHint": "Standardmässig aus: Bilder kommen in die Galerie und lassen sich später über die Mehrfachauswahl einem Album zuordnen."
+    "albumsHint": "Standardmässig aus: Bilder kommen in die Galerie und lassen sich später über die Mehrfachauswahl einem Album zuordnen.",
+    "googleExportFormat": "Google-Dokumente umwandeln in",
+    "googleExport": {
+      "office": "Office-Format (DOCX, XLSX, PPTX)",
+      "pdf": "PDF statt Office-Format"
+    },
+    "googleExportHint": "Gilt für Google Docs, Tabellen und Präsentationen. Office-Dateien bleiben bearbeitbar, PDF ist ein fester Stand. Zeichnungen kommen immer als PDF."
   },
   "cancel": {
     "label": "Import verwerfen",

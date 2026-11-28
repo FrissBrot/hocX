@@ -106,7 +106,8 @@ export type LoginResponse = SessionInfo & {
 export type MfaFactor = {
   id: string;
   factor_type: MfaFactorType;
-  label: string;
+  /** Eigener Name; null = keiner, Anzeige über useMfaFactorName (übersetzter Typ) */
+  label: string | null;
   created_at: string;
   last_used_at: string | null;
 };
@@ -2754,6 +2755,20 @@ export type BackupSettings = {
   ntfy_configured: boolean;
   updated_at: string;
   updated_by_email: string | null;
+  /** «Verbindung jetzt prüfen» (1.7, Migration 0291) */
+  probe: BackupProbe;
+};
+
+export type BackupProbeStepName = "read" | "write" | "lock";
+export type BackupProbe = {
+  state: "idle" | "pending" | "done";
+  requested_at: string | null;
+  requested_by_email: string | null;
+  finished_at: string | null;
+  ok: boolean | null;
+  /** nur bei pending: Art des laufenden Auftrags, auf dessen Ende die Prüfung wartet */
+  waiting_for?: "backup" | "verify" | "restore_test" | "retention" | "restore" | "job" | null;
+  steps: Partial<Record<BackupProbeStepName, { state: "ok" | "failed" | "skipped"; code: string | null }>>;
 };
 
 export type RestorePreview = {

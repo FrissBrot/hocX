@@ -177,6 +177,24 @@ class BackupStatusRead(BaseModel):
     worker_alive: bool
 
 
+class BackupProbeStepRead(BaseModel):
+    state: Literal["ok", "failed", "skipped"]
+    code: str | None = None
+
+
+class BackupProbeRead(BaseModel):
+    """«Verbindung jetzt prüfen» (0291): Lesen, Schreiben, Sperren auf der Storage Box. Nur Codes."""
+    # idle: nie angefordert · pending: angefordert, Worker prüft noch · done: Ergebnis zur letzten Anfrage
+    state: Literal["idle", "pending", "done"]
+    requested_at: datetime | None = None
+    requested_by_email: str | None = None
+    finished_at: datetime | None = None
+    ok: bool | None = None
+    # nur bei pending: Art des laufenden Auftrags, auf dessen Ende die Prüfung wartet (sonst None)
+    waiting_for: Literal["backup", "verify", "restore_test", "retention", "restore", "job"] | None = None
+    steps: dict[Literal["read", "write", "lock"], BackupProbeStepRead] = Field(default_factory=dict)
+
+
 class BackupSettingsRead(BaseModel):
     schedule_enabled: bool
     interval_hours: int
@@ -194,6 +212,7 @@ class BackupSettingsRead(BaseModel):
     ntfy_configured: bool
     updated_at: datetime
     updated_by_email: str | None
+    probe: BackupProbeRead = Field(default_factory=lambda: BackupProbeRead(state="idle"))
 
 
 class BackupSettingsUpdate(BaseModel):

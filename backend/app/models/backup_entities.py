@@ -28,7 +28,8 @@ class BackupSettings(Base):
     id: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
     schedule_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     interval_hours: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("6"))
-    schedule_offset_minutes: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("15"))
+    # Minuten ab 00:00 Schweizer Zeit (0291; bis 1.6 ab 00:00 UTC) - app/backup/schedule.py
+    schedule_offset_minutes: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("75"))
     keep_within_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("14"))
     keep_daily: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("14"))
     keep_weekly: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("8"))
@@ -43,6 +44,10 @@ class BackupSettings(Base):
     worker_config: Mapped[dict[str, Any]] = _jsonb()
     updated_at: Mapped[datetime] = _now()
     updated_by_email: Mapped[str | None] = mapped_column(Text)
+    # «Verbindung jetzt prüfen» (0291): Anfrage vom Backend, Ergebnis vom Worker (app/backup/probe.py)
+    probe_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    probe_requested_by_email: Mapped[str | None] = mapped_column(Text)
+    probe_result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class _LeaseMixin:

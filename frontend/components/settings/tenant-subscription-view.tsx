@@ -24,6 +24,7 @@ import { colorForUser, initials } from "@/components/protocol/collaboration-pres
 import { CATEGORY_COLORS, categoryHints, categoryLabels, StorageQuotaComposition } from "@/components/storage/storage-usage-view";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatFileSize, formatPercentNumber, formatRappen } from "@/lib/utils/format";
+import { featureDescription, featureName } from "@/lib/feature-labels";
 import { FEATURES } from "@/lib/features.generated";
 import type { StorageUsageRead, TenantPortalCharge, TenantPortalCharges, TenantSubscription, TenantSubscriptionFeature, TenantSummary, UserSummary } from "@/types/api";
 
@@ -288,6 +289,7 @@ function groupAddons(features: TenantSubscriptionFeature[]): { module: string; i
  */
 function PlanBreakdown({ subscription }: { subscription: TenantSubscription }) {
   const t = useTranslations("tenantSettings");
+  const tCommon = useTranslations("common");
   const locale = useLocale();
   const yearly = subscription.billing_cycle === "yearly";
   const factor = yearly ? 12 : 1;
@@ -327,7 +329,7 @@ function PlanBreakdown({ subscription }: { subscription: TenantSubscription }) {
             {included.map((feature) => (
               <li key={feature.code} className="tenant-plan-chip">
                 <span className="tenant-plan-chip-check" aria-hidden="true">✓</span>
-                {feature.name}
+                {featureName(tCommon, feature)}
               </li>
             ))}
           </ul>
@@ -352,8 +354,8 @@ function PlanBreakdown({ subscription }: { subscription: TenantSubscription }) {
           {group.items.map((feature) => (
             <div key={feature.code} className="tenant-plan-row">
               <div className="tenant-plan-copy tenant-plan-copy-inline">
-                <strong>{feature.name}</strong>
-                <FeatureHint text={feature.read_only ? t("moduleReadOnlyHint") : feature.description} />
+                <strong>{featureName(tCommon, feature)}</strong>
+                <FeatureHint text={feature.read_only ? t("moduleReadOnlyHint") : featureDescription(tCommon, feature)} />
               </div>
               {feature.read_only ? (
                 <Badge variant="warning" dot>{t("moduleReadOnly")}</Badge>

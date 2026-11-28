@@ -712,7 +712,8 @@
       "fineUpcoming": "Multa in arrivo",
       "fineIssued": "Nuova multa",
       "submissionWithdrawn": "Consegna ritirata",
-      "cloudImport": "Importazione di file"
+      "cloudImport": "Importazione di file",
+      "incident": "Sicurezza"
     },
     "title": {
       "todosNew": "Nuove attività per te",
@@ -730,7 +731,8 @@
       "loginCode": "Il tuo codice di conferma",
       "cloudImportReauth": "Accedi di nuovo per continuare l’importazione",
       "cloudImportDone": "Importazione di file completata",
-      "cloudImportFailed": "Importazione di file interrotta"
+      "cloudImportFailed": "Importazione di file interrotta",
+      "incidentNotice": "Tentativi di accesso sospetti presso {tenant}"
     },
     "weekday": {
       "0": "lunedì",
@@ -839,6 +841,22 @@
         "too_many_bytes": "La selezione è troppo grande per un’importazione.",
         "too_many_folders": "La selezione contiene troppe cartelle per un’importazione."
       }
+    },
+    "incidentNotice": {
+      "subject": "{tenant}: avviso di sicurezza da hocX",
+      "intro": {
+        "net": "Da una rete ci sono stati molti tentativi di accesso falliti, anche su account di {tenant}.",
+        "account": "Un account di {tenant} è stato bersaglio di molti tentativi di accesso falliti.",
+        "tenant": "Molti account di {tenant} hanno avuto tentativi di accesso falliti.",
+        "other": "La protezione degli accessi di hocX ha notato tentativi che riguardano anche {tenant}."
+      },
+      "period": "Periodo: dal {start} al {end}",
+      "hint": "La protezione degli accessi ha respinto i tentativi. Ricorda ai membri di usare password sicure e un secondo fattore. Il supporto hocX risponde alle domande (incidente {incident}).",
+      "mandatory": "Ricevi sempre gli avvisi di sicurezza per l'amministrazione; non si possono disattivare.",
+      "failuresOne": "{count} tentativo fallito presso {tenant}",
+      "failuresOther": "{count} tentativi falliti presso {tenant}",
+      "accountsOne": "{count} account interessato",
+      "accountsOther": "{count} account interessati"
     }
   },
   "eventField": {

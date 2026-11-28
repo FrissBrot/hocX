@@ -41,7 +41,7 @@ function render(ui: ReactElement) {
 const NET_SHORT = "3f9a1c07be42";
 
 const incident: SecurityIncident = {
-  id: 42, key: "auth:spraying:3f9a1c07be42", rule: "spraying", subject: "3f9a1c07be42", subject_label: null, severity: "critical",
+  id: 42, key: "auth:spraying:3f9a1c07be42", rule: "spraying", rules: ["spraying"], subject: "3f9a1c07be42", subject_label: null, severity: "critical",
   status: "new", active: true, trigger_count: 1, first_seen_at: "2026-11-26T09:12:00Z", last_triggered_at: "2026-11-26T09:50:00Z",
   cleared_at: null, acknowledged_at: null, closed_at: null, updated_at: "2026-11-26T09:12:00Z", assignee: null, tenant: null,
   window_minutes: 15, spark: [0, 1, 2, 4, 8, 12, 9, 3, 1, 0, 0, 0],
@@ -59,6 +59,7 @@ const detail: SecurityIncidentDetail = {
     { kind: "event", at: "2026-11-26T09:13:00Z", event_id: "e1", event_type: "login.password", outcome: "failure", risk_score: 35, subject: "7c2e91a0f3b1", net: "3f9a1c07be42", country: "NL", marker: "first", stage: null, block_scope: null },
   ],
   notes: [], assignees: [{ id: "me-id", name: "Remo" }], can_block: true, event_filter: { net: "3f9a1c07be42" }, me: "me-id",
+  actions: { notify_tenants: [], revoke_device: null, end_admin_sessions: false, self_confirm: false },
 };
 
 function respond(map: Record<string, unknown>) {

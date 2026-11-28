@@ -1,14 +1,18 @@
 """Vorfälle des Anmeldeschutzes (1.6, Migration 0282, Plan «1.6: Vorfälle und Lagebild").
 
-Bündelung (User-Entscheid 2026-11-23): je Regelschlüssel ``auth:<regel>[:<pseudonym>]`` genau ein
-offener Vorfall. Der Systemmonitor ruft bei jedem Durchlauf ``correlate`` mit den ausgelösten Regeln
-(``threats.detect``) auf:
+Bündelung (1.7, Migration 0292, User-Entscheid 2026-11-27 F3 a): Regeln, die dieselbe Quelle oder
+dasselbe Konto betreffen, teilen sich einen Gruppenschlüssel (``group_key_for``) - je Gruppe genau ein
+offener Vorfall mit allen beteiligten Regeln (``rules``). Netz-Regeln (Spraying, Netz,
+mandantenübergreifend) bündeln über das Netz-Pseudonym, Admin-Regeln über die Admin-ID; plattformweite
+Regeln (Stuffing, Sperren, Limiter) bleiben je Regel einzeln. Der Systemmonitor ruft bei jedem
+Durchlauf ``correlate`` mit den ausgelösten Regeln (``threats.detect``) auf:
 
-- Regel löst aus, offener Vorfall vorhanden → gebündelt (letzte Auslösung, ggf. «erneut ausgelöst»
-  nach dem Abklingen, «verschärft» bei warning → critical).
+- Regel löst aus, offener Vorfall der Gruppe vorhanden → gebündelt (letzte Auslösung, ggf. «erneut
+  ausgelöst» nach dem Abklingen, «verschärft» bei warning → critical, «weitere Regel» bei einer neuen
+  Regel der Gruppe).
 - kein offener Vorfall → neuer Vorfall, ausser das auslösende Ereignis liegt nicht nach dem
-  Abschluss des letzten Vorfalls desselben Schlüssels (derselbe Ausbruch wurde schon bearbeitet).
-- Regel klingt ab → Vorfall bleibt im Status, «abgeklungen» in der Zeitleiste. Abschliessen und
+  Abschluss des letzten Vorfalls derselben Gruppe (derselbe Ausbruch wurde schon bearbeitet).
+- alle Regeln der Gruppe klingen ab → Vorfall bleibt im Status, «abgeklungen» in der Zeitleiste. Abschliessen und
   Wiederöffnen nur durch Plattform-Admins (owner, mit Passkey; Routen in admin_auth_security.py).
 
 Fakten, Zeitleiste, Beteiligte und Gründe kommen beim Lesen aus ``auth_event`` im Bereich der Regel
@@ -53,6 +57,27 @@ _LIMIT_LAYERS = ("attempt_rate", "account_source", "source", "account")
 _SEVERITY_RANK = {"warning": 1, "critical": 2}
 
 
+def group_key_for(rule: str, subject: str | None, rule_key: str) -> str:
+    """Bündelungsschlüssel (gleiche Fallunterscheidung wie Migration 0292)."""
+    if rule in NET_RULES and _is_hex(subject):
+        return f"net:{subject}"
+    if rule in ACCOUNT_RULES and _is_hex(subject):
+        return f"account:{subject}"
+    if rule in ADMIN_RULES and str(subject or "").isdigit() and len(str(subject)) <= 18:
+        return f"admin:{subject}"
+    if rule in TENANT_RULES and str(subject or "").isdigit() and len(str(subject)) <= 18:
+        return f"tenant:{subject}"
+    return f"key:{rule_key}"
+
+
+def _group_of_key(key: str) -> str:
+    """Gruppenschlüssel zu einem Regelschlüssel ``auth:<regel>[:<subjekt>]``."""
+    parts = key.split(":", 2)
+    rule = parts[1] if len(parts) > 1 else ""
+    subject = parts[2] if len(parts) > 2 else None
+    return group_key_for(rule, subject, key)
+
+
 class IncidentNotFound(LookupError):
     pass
 
@@ -90,73 +115,107 @@ def correlate(db: Session, detected: list, *, now: datetime | None = None) -> di
     """Ausgelöste Regeln zu Vorfällen bündeln (ein Durchlauf des Systemmonitors, unter dessen
     Advisory-Lock). Liefert Zähler für Tests und Protokoll; committet selbst."""
     now = now or datetime.now(UTC)
-    active = {threat.key: threat for threat in detected if len(threat.key) <= 200}
+    groups: dict[str, list] = {}
+    for threat in detected:
+        if len(threat.key) <= 200:
+            groups.setdefault(group_key_for(threat.rule, threat.subject, threat.key), []).append(threat)
     rows = {
-        row.rule_key: row
+        row.group_key: row
         for row in db.execute(
             text(
-                "SELECT id, rule_key, severity, active, last_triggered_at FROM security_incident "
+                "SELECT id, group_key, rules, severity, active, last_triggered_at FROM security_incident "
                 "WHERE status IN ('new', 'in_progress') ORDER BY id FOR UPDATE"
             )
         )
     }
+    # «Das war ich» für eine einzelne Regel eines gebündelten Vorfalls: dieselbe Anmeldung hängt die
+    # Regel nicht wieder an - erst ein neueres auslösendes Ereignis tut das.
+    confirmed = {
+        (item.incident_id, item.to_value): item.at
+        for item in db.execute(
+            text("SELECT incident_id, to_value, max(created_at) AS at FROM security_incident_activity "
+                 "WHERE kind = 'self_confirmed' AND to_value IS NOT NULL AND incident_id = ANY(:ids) GROUP BY incident_id, to_value"),
+            {"ids": [row.id for row in rows.values()]},
+        )
+    } if rows else {}
+    for group in list(groups):
+        row = rows.get(group)
+        if row is None:
+            continue
+        groups[group] = [
+            threat for threat in groups[group]
+            if not ((at := confirmed.get((row.id, threat.rule))) is not None and threat.last_at is not None and threat.last_at <= at)
+        ]
+        if not groups[group]:
+            del groups[group]
     created = bundled = cleared = 0
-    for key, threat in active.items():
-        triggered_at = threat.last_at or now
-        row = rows.get(key)
+    for group, threats_in_group in groups.items():
+        # stärkste Regel zuerst (Titel und Schwere eines neuen Vorfalls), sonst feste Reihenfolge
+        threats_in_group.sort(key=lambda threat: (-_SEVERITY_RANK.get(threat.severity, 1), threat.rule))
+        triggered_at = max((threat.last_at or now) for threat in threats_in_group)
+        severity = threats_in_group[0].severity if threats_in_group[0].severity in SEVERITIES else "warning"
+        row = rows.get(group)
         if row is not None:
             bundled += 1
-            changes = {"last": max(row.last_triggered_at, triggered_at)}
             if not row.active:
-                _activity(db, row.id, "retriggered", to_value=threat.severity, at=now)
+                _activity(db, row.id, "retriggered", to_value=severity, at=now)
                 db.execute(
                     text("UPDATE security_incident SET active = true, trigger_count = trigger_count + 1, updated_at = :now WHERE id = :id"),
                     {"id": row.id, "now": now},
                 )
-            if _SEVERITY_RANK.get(threat.severity, 1) > _SEVERITY_RANK.get(row.severity, 1):
-                _activity(db, row.id, "escalated", from_value=row.severity, to_value=threat.severity, at=now)
+            for threat in threats_in_group:
+                if threat.rule not in row.rules:
+                    _activity(db, row.id, "rule_added", to_value=threat.rule, at=now)
+                    db.execute(
+                        text("UPDATE security_incident SET rules = array_append(rules, :rule), updated_at = :now WHERE id = :id AND NOT (:rule = ANY(rules))"),
+                        {"id": row.id, "rule": threat.rule, "now": now},
+                    )
+            if _SEVERITY_RANK.get(severity, 1) > _SEVERITY_RANK.get(row.severity, 1):
+                _activity(db, row.id, "escalated", from_value=row.severity, to_value=severity, at=now)
                 db.execute(text("UPDATE security_incident SET severity = :severity, updated_at = :now WHERE id = :id"),
-                           {"id": row.id, "severity": threat.severity, "now": now})
-            db.execute(text("UPDATE security_incident SET last_triggered_at = :last WHERE id = :id"), {"id": row.id, **changes})
+                           {"id": row.id, "severity": severity, "now": now})
+            db.execute(text("UPDATE security_incident SET last_triggered_at = :last WHERE id = :id"),
+                       {"id": row.id, "last": max(row.last_triggered_at, triggered_at)})
             continue
         # gleicher Schlüssel wie beim Wiederöffnen (set_status) - kein Wettlauf um den offenen Vorfall
-        db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": key})
+        db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": group})
         last_closed = db.scalar(
-            text("SELECT max(closed_at) FROM security_incident WHERE rule_key = :key AND status IN ('resolved', 'false_positive')"),
-            {"key": key},
+            text("SELECT max(closed_at) FROM security_incident WHERE group_key = :key AND status IN ('resolved', 'false_positive')"),
+            {"key": group},
         )
         if last_closed is not None and triggered_at <= last_closed:
             # Derselbe Ausbruch wurde schon abgeschlossen; erst ein neues Ereignis eröffnet einen Vorfall
             continue
-        tenant_id = _tenant_for(db, threat)
-        if threat.rule in TENANT_RULES and tenant_id is None:
+        first = threats_in_group[0]
+        tenant_id = _tenant_for(db, first)
+        if first.rule in TENANT_RULES and tenant_id is None:
             # Mandant (inzwischen) gelöscht: kein Vorfall, der die interne ID ohne CASCADE hielte
             continue
         incident_id = db.scalar(
             text(
-                "INSERT INTO security_incident (rule_key, rule, subject, severity, tenant_id, first_seen_at, last_triggered_at, updated_at) "
-                "VALUES (:key, :rule, :subject, :severity, :tenant, :now, :last, :now) "
-                "ON CONFLICT (rule_key) WHERE status IN ('new', 'in_progress') DO NOTHING RETURNING id"
+                "INSERT INTO security_incident (rule_key, group_key, rule, rules, subject, severity, tenant_id, first_seen_at, last_triggered_at, updated_at) "
+                "VALUES (:key, :group, :rule, :rules, :subject, :severity, :tenant, :now, :last, :now) "
+                "ON CONFLICT (group_key) WHERE status IN ('new', 'in_progress') DO NOTHING RETURNING id"
             ),
-            {"key": key, "rule": threat.rule, "subject": threat.subject, "severity": threat.severity if threat.severity in SEVERITIES else "warning",
-             "tenant": tenant_id, "now": now, "last": triggered_at},
+            {"key": first.key, "group": group, "rule": first.rule, "rules": list(dict.fromkeys(t.rule for t in threats_in_group)),
+             "subject": first.subject, "severity": severity, "tenant": tenant_id, "now": now, "last": triggered_at},
         )
         if incident_id is not None:
-            _activity(db, incident_id, "triggered", to_value=threat.severity, at=now)
+            _activity(db, incident_id, "triggered", to_value=severity, at=now)
             created += 1
-    for key, row in rows.items():
-        if key not in active and row.active:
+    for group, row in rows.items():
+        if group not in groups and row.active:
             db.execute(text("UPDATE security_incident SET active = false, cleared_at = :now, updated_at = :now WHERE id = :id"),
                        {"id": row.id, "now": now})
             _activity(db, row.id, "cleared", at=now)
             cleared += 1
-    # Abgeschlossene Vorfälle, deren Regel noch auslöste, klingen ebenfalls ab (Anzeige «aktiv»)
+    # Abgeschlossene Vorfälle, deren Regeln noch auslösten, klingen ebenfalls ab (Anzeige «aktiv»)
     db.execute(
         text(
             "UPDATE security_incident SET active = false, cleared_at = :now WHERE active AND status IN ('resolved', 'false_positive') "
-            "AND NOT (rule_key = ANY(:keys))"
+            "AND NOT (group_key = ANY(:groups))"
         ),
-        {"now": now, "keys": list(active)},
+        {"now": now, "groups": list(groups)},
     )
     db.commit()
     return {"created": created, "bundled": bundled, "cleared": cleared}
@@ -168,18 +227,28 @@ def open_new_count(db: Session) -> int:
 
 
 def open_incident_for_keys(db: Session, keys: list[str]) -> dict[str, dict]:
-    """Offener (sonst jüngster) Vorfall je Regelschlüssel - für die Warnungsliste der Alarmregeln."""
+    """Offener (sonst jüngster) Vorfall je Regelschlüssel - für die Warnungsliste der Alarmregeln.
+    Seit 1.7 über die Gruppe: der Vorfall muss die Regel enthalten."""
     if not keys:
         return {}
+    by_group: dict[str, list[str]] = {}
+    for key in keys:
+        by_group.setdefault(_group_of_key(key), []).append(key)
     rows = db.execute(
         text(
-            "SELECT DISTINCT ON (i.rule_key) i.rule_key, i.id, i.status, a.display_name AS assignee "
+            "SELECT i.group_key, i.rules, i.id, i.status, a.display_name AS assignee "
             "FROM security_incident i LEFT JOIN platform_admin a ON a.id = i.assignee_admin_id "
-            "WHERE i.rule_key = ANY(:keys) ORDER BY i.rule_key, (i.status IN ('new', 'in_progress')) DESC, i.id DESC"
+            "WHERE i.group_key = ANY(:groups) ORDER BY i.group_key, (i.status IN ('new', 'in_progress')) DESC, i.id DESC"
         ),
-        {"keys": keys},
+        {"groups": list(by_group)},
     )
-    return {row.rule_key: {"id": row.id, "status": row.status, "assignee": row.assignee} for row in rows}
+    result: dict[str, dict] = {}
+    for row in rows:
+        for key in by_group.get(row.group_key, []):
+            rule = key.split(":", 2)[1] if key.count(":") >= 1 else ""
+            if key not in result and rule in row.rules:
+                result[key] = {"id": row.id, "status": row.status, "assignee": row.assignee}
+    return result
 
 
 def forget_accounts(db: Session, prefixes: list[str]) -> int:
@@ -190,7 +259,8 @@ def forget_accounts(db: Session, prefixes: list[str]) -> int:
         return 0
     return db.execute(
         text(
-            "UPDATE security_incident SET subject = NULL, rule_key = 'auth:account_attack:erased-' || id, updated_at = now() "
+            "UPDATE security_incident SET subject = NULL, rule_key = 'auth:account_attack:erased-' || id, "
+            "group_key = 'key:auth:account_attack:erased-' || id, updated_at = now() "
             "WHERE rule = 'account_attack' AND subject = ANY(:prefixes)"
         ),
         {"prefixes": prefixes},
@@ -258,10 +328,20 @@ def scope_for(rule: str, subject: str | None) -> Scope:
     return Scope(f"({condition})", {}, False)
 
 
+def _rules(row) -> list[str]:
+    return list(getattr(row, "rules", None) or [row.rule])
+
+
+def _condition(row) -> str:
+    """Bedingung aller Regeln des Vorfalls (feste Fragmente aus threats._RULE_SQL, ODER-verknüpft)."""
+    parts = [threats._RULE_SQL.get(rule, ("false", None, ""))[0] for rule in _rules(row)]
+    return "(" + " OR ".join(f"({part})" for part in parts) + ")"
+
+
 def _window(row) -> tuple[datetime, datetime]:
     """Zeitraum des Vorfalls: Regel-Fenster vor der ersten Erkennung bis jetzt (aktiv) bzw. bis zum
-    Abklingen; höchstens MAX_SPAN."""
-    minutes = threats.RULE_WINDOW_MINUTES.get(row.rule, 60)
+    Abklingen; höchstens MAX_SPAN. Mehrere Regeln: das längste Fenster."""
+    minutes = max(threats.RULE_WINDOW_MINUTES.get(rule, 60) for rule in _rules(row))
     now = datetime.now(UTC)
     if row.active:
         end = now
@@ -281,7 +361,7 @@ def _short(value: str | None) -> str | None:
 
 
 _INCIDENT_COLUMNS = (
-    "i.id, i.rule_key, i.rule, i.subject, i.severity, i.status, i.tenant_id, i.first_seen_at, i.last_triggered_at, i.active, "
+    "i.id, i.rule_key, i.group_key, i.rules, i.rule, i.subject, i.severity, i.status, i.tenant_id, i.first_seen_at, i.last_triggered_at, i.active, "
     "i.cleared_at, i.trigger_count, i.acknowledged_at, i.closed_at, i.updated_at, a.public_id AS assignee_id, "
     "a.display_name AS assignee_name, t.public_id AS tenant_public_id, t.name AS tenant_name"
 )
@@ -320,12 +400,12 @@ def _spark(db: Session, row) -> list[int]:
 def _spark_query(db: Session, row) -> list[int]:
     start, end = _window(row)
     scope = scope_for(row.rule, row.subject)
-    condition = threats._RULE_SQL.get(row.rule, ("false", None, ""))[0]
+    condition = _condition(row)
     values = [0] * SPARK_BUCKETS
     rows = db.execute(
         text(  # sql-ok: nur feste Fragmente aus diesem Modul bzw. threats._RULE_SQL, Werte gebunden
             f"SELECT least(width_bucket(extract(epoch FROM e.ts), :s, :e, {SPARK_BUCKETS}), {SPARK_BUCKETS}) AS b, count(*) AS n "  # sql-ok: feste Zahl
-            f"FROM auth_event e WHERE e.ts >= :start AND e.ts < :end AND {scope.sql} AND ({condition}) GROUP BY 1"  # sql-ok: feste Fragmente
+            f"FROM auth_event e WHERE e.ts >= :start AND e.ts < :end AND {scope.sql} AND {condition} GROUP BY 1"  # sql-ok: feste Fragmente
         ),
         {**scope.params, "start": start, "end": end, "s": start.timestamp(), "e": end.timestamp()},
     )
@@ -337,7 +417,7 @@ def _spark_query(db: Session, row) -> list[int]:
 
 def _item(db: Session, row, *, with_spark: bool) -> dict:
     return {
-        "id": row.id, "key": row.rule_key, "rule": row.rule, "subject": row.subject, "subject_label": _subject_label(db, row),
+        "id": row.id, "key": row.rule_key, "rule": row.rule, "rules": _rules(row), "subject": row.subject, "subject_label": _subject_label(db, row),
         "severity": row.severity, "status": row.status, "active": row.active, "trigger_count": row.trigger_count,
         "first_seen_at": row.first_seen_at, "last_triggered_at": row.last_triggered_at, "cleared_at": row.cleared_at,
         "acknowledged_at": row.acknowledged_at, "closed_at": row.closed_at, "updated_at": row.updated_at,
@@ -370,7 +450,7 @@ def _filter_sql(flt: IncidentFilter, admin_id: int) -> tuple[list[str], dict]:
     term = (flt.q or "").strip().lower()
     if term:
         number = term.removeprefix("inc-").removeprefix("#").lstrip("0") or "0"
-        parts = ["i.rule = :q_rule", "(i.subject IS NOT NULL AND left(i.subject, :q_len) = :q)"]
+        parts = [":q_rule = ANY(i.rules)", "(i.subject IS NOT NULL AND left(i.subject, :q_len) = :q)"]
         params.update({"q_rule": term, "q": term, "q_len": len(term)})
         if number.isdigit() and len(number) <= 18:
             parts.append("i.id = :q_id")
@@ -546,14 +626,14 @@ TIMELINE_EVENTS = 30
 
 
 def _timeline_events(db: Session, row, start: datetime, end: datetime, scope: Scope) -> list[dict]:
-    condition = threats._RULE_SQL.get(row.rule, ("false", None, ""))[0]
+    condition = _condition(row)
     params = {**scope.params, "start": start, "end": end, "limit": TIMELINE_EVENTS}
     where = f"e.ts >= :start AND e.ts < :end AND {scope.sql}"  # sql-ok: feste Fragmente aus scope_for
     columns = "e.event_id, e.ts, e.event_type, e.outcome, e.risk_score, e.subject_hash, e.src_net_hash, e.src_country, e.details"
     picked: dict = {}
     for order in ("ASC", "DESC"):
         first = db.execute(
-            text(f"SELECT {columns} FROM auth_event e WHERE {where} AND ({condition}) ORDER BY e.ts {order}, e.id {order} LIMIT 1"),  # sql-ok: feste Fragmente
+            text(f"SELECT {columns} FROM auth_event e WHERE {where} AND {condition} ORDER BY e.ts {order}, e.id {order} LIMIT 1"),  # sql-ok: feste Fragmente
             params,
         ).mappings().first()
         if first:
@@ -561,7 +641,7 @@ def _timeline_events(db: Session, row, start: datetime, end: datetime, scope: Sc
     # plattformweite Regeln: nur die Ereignisse der Regel selbst (Sperren, Limiter-Ausfälle); gebundene
     # Regeln: alles Auffällige im Bereich (Sperren, Prüfungen, Erfolge)
     notable = condition if not scope.scoped else _NOTABLE
-    if scope.scoped or row.rule in ("blocks", "limiter"):
+    if scope.scoped or set(_rules(row)) & {"blocks", "limiter"}:
         for item in db.execute(
             text(f"SELECT {columns} FROM auth_event e WHERE {where} AND {notable} ORDER BY e.ts DESC, e.id DESC LIMIT :limit"),  # sql-ok: feste Fragmente
             params,
@@ -634,18 +714,18 @@ def set_status(db: Session, incident_id: int, status: str, *, admin_id: int, not
         raise ValueError("Status ungültig")
     # Reihenfolge wie in correlate: erst die Sperre auf den Schlüssel, dann die Zeile - so legt die
     # Bündelung nicht gleichzeitig einen offenen Vorfall desselben Schlüssels an (kein Deadlock)
-    key = _row(db, incident_id).rule_key
+    key = _row(db, incident_id).group_key
     db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": key})
     row = _row(db, incident_id, lock=True)
     if row.status == status:
         raise IncidentConflict("status_unchanged", "Der Vorfall hat diesen Status bereits.")
     if status in OPEN_STATUSES and row.status in CLOSED_STATUSES:
         other = db.scalar(
-            text("SELECT id FROM security_incident WHERE rule_key = :key AND status IN ('new', 'in_progress') AND id <> :id"),
-            {"key": row.rule_key, "id": row.id},
+            text("SELECT id FROM security_incident WHERE group_key = :key AND status IN ('new', 'in_progress') AND id <> :id"),
+            {"key": row.group_key, "id": row.id},
         )
         if other is not None:
-            raise IncidentConflict("other_open", f"Zu dieser Regel ist schon Vorfall INC-{other:04d} offen.")
+            raise IncidentConflict("other_open", f"Zu dieser Quelle ist schon Vorfall INC-{other:04d} offen.")
     db.execute(
         text(
             "UPDATE security_incident SET status = :status, updated_at = now(), "

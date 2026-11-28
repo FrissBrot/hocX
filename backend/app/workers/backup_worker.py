@@ -19,7 +19,6 @@ Das Backend legt nur Aufträge an (backup_job, backup_restore_job); dieser Worke
 from __future__ import annotations
 
 import logging
-import math
 import os
 import signal
 import socket
@@ -32,7 +31,7 @@ from typing import Any
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError, OperationalError
 
-from app.backup import jobs
+from app.backup import jobs, schedule
 from app.backup.borg import Borg, BorgError
 from app.backup.config import BackupConfigError, load_config
 from app.backup.pgtools import PgToolError
@@ -58,7 +57,6 @@ RUN_JOB_NAMES = {"backup": "backup_run", "verify": "backup_verify", "restore_tes
 POLL_SECONDS = float(os.environ.get("BACKUP_WORKER_POLL_SECONDS", "10"))
 REPOSITORY_PROBE_INTERVAL = timedelta(minutes=30)
 ADVISORY_LOCK_ID = RESERVED_LOCK_IDS["backup_worker_repository"]
-_SCHEDULE_BASE = datetime(2000, 1, 1, tzinfo=UTC)
 
 
 def build_env() -> RunEnv:
@@ -78,11 +76,8 @@ def build_env() -> RunEnv:
 
 
 def schedule_slot(now: datetime, interval_hours: int, offset_minutes: int) -> datetime:
-    """Letzter fälliger Planzeitpunkt (UTC): Raster ab 00:00 + Versatz im Abstand des Intervalls."""
-    base = _SCHEDULE_BASE + timedelta(minutes=offset_minutes)
-    interval = timedelta(hours=interval_hours)
-    steps = math.floor((now - base) / interval)
-    return base + steps * interval
+    """Letzter fälliger Planzeitpunkt (UTC) - Raster in Schweizer Lokalzeit (app/backup/schedule.py)."""
+    return schedule.schedule_slot(now, interval_hours, offset_minutes)
 
 
 # Lokale Stunden [Start, Ende) für Verify/Restore-Test, z. B. "1-5" (BACKUP_HEAVY_WINDOW_HOURS).
@@ -119,7 +114,7 @@ def schedule_tick(db, now: datetime) -> list[str]:
     if not row.schedule_enabled:
         return created
     slot = schedule_slot(now, row.interval_hours, row.schedule_offset_minutes)
-    if _enqueue(db, kind="backup", trigger="schedule", key=f"schedule:{slot.isoformat()}"):
+    if _enqueue(db, kind="backup", trigger="schedule", key=schedule.slot_key(slot)):
         created.append("backup")
     has_set = db.scalar(select(BackupSet.id).where(BackupSet.state.in_(("completed", "partial"))).limit(1)) is not None
     if not has_set:
@@ -416,6 +411,42 @@ def probe_repository(env: RunEnv, db) -> None:
         _logger.warning("Repository nicht erreichbar", exc_info=True)
 
 
+def run_requested_probe(env: RunEnv) -> bool:
+    """«Verbindung jetzt prüfen» (0291) vor wartenden Aufträgen ausführen, unter dem Repository-Lock
+    (nie parallel zu einem Auftrag). Liefert True, wenn geprüft wurde."""
+    from app.backup import probe
+
+    with SessionLocal() as db:
+        if not probe.pending(settings_row(db)):
+            return False
+    lock = _advisory_lock()
+    if lock is None:
+        return False
+    try:
+        with SessionLocal() as db:
+            if not probe.pending(settings_row(db)):
+                return False
+            try:
+                probe.run(env, db)
+            except Exception as exc:  # noqa: BLE001 - Ergebnis «fehlgeschlagen» speichern, Fehler sichtbar machen
+                db.rollback()
+                _logger.exception("Verbindungsprüfung fehlgeschlagen")
+                record_system_error(db, exc=exc)
+                row = settings_row(db)
+                row.probe_result = {
+                    "requested_at": row.probe_requested_at.isoformat() if row.probe_requested_at else None,
+                    "requested_by_email": row.probe_requested_by_email, "finished_at": datetime.now(UTC).isoformat(),
+                    "ok": False, "steps": {name: {"state": "failed", "code": "unexpected"} for name in ("read", "write", "lock")},
+                }
+                db.commit()
+        return True
+    finally:
+        try:
+            lock.execute(text("SELECT pg_advisory_unlock(:id)"), {"id": ADVISORY_LOCK_ID})
+        finally:
+            lock.close()
+
+
 def run_once(env: RunEnv | None, owner: str, *, disabled_reason: str = "disabled") -> float:
     _heartbeat_job()
     with SessionLocal() as db:
@@ -425,6 +456,8 @@ def run_once(env: RunEnv | None, owner: str, *, disabled_reason: str = "disabled
         now = datetime.now(UTC)
         schedule_tick(db, now)
         daily_summary(db, now)
+    if run_requested_probe(env):
+        return 1.0
     for model in (BackupJob, BackupRestoreJob):
         ctx = jobs.claim(engine, model, owner)
         if ctx is not None:

@@ -220,6 +220,17 @@
     "document_designer": "Designer di documenti",
     "todo_fines": "Multe per compiti"
   },
+  "featureDescriptions": {
+    "finance": "Libro cassa, quote e multe",
+    "abgabebox": "Pagina di caricamento pubblica per le consegne dei partecipanti",
+    "custom_domain": "Un dominio proprio al posto del dominio standard di hocX (configurato da hocX)",
+    "verify_domain": "Un dominio proprio per la verifica pubblica di autenticità (p. es. verify.club.ch)",
+    "task_packages": "Creare automaticamente le attività ricorrenti per ogni ciclo",
+    "custom_roles": "Creare ruoli propri e adattare i diritti dei ruoli standard",
+    "photo_sharing": "Link di condivisione pubblici e album condivisi con club partner",
+    "document_designer": "Progettare modelli e blocchi di documenti propri nel Document Studio",
+    "todo_fines": "Multe per attività completate in ritardo, secondo regole e tariffe"
+  },
   "featureNotice": {
     "readOnly": "«{name}» non fa più parte del suo abbonamento. I dati esistenti restano visibili, le modifiche sono bloccate.",
     "notBooked": "«{name}» non è incluso nel suo abbonamento. La sua amministrazione può estendere l’abbonamento."

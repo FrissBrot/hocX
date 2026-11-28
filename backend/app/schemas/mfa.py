@@ -16,7 +16,8 @@ MfaFactorType = Literal["totp", "webauthn"]
 class MfaFactorRead(PublicIdModel):
     id: uuid.UUID
     factor_type: MfaFactorType
-    label: str
+    # None = kein eigener Name, die Oberfläche zeigt den übersetzten Typ (0290)
+    label: str | None = None
     created_at: datetime
     last_used_at: datetime | None = None
 

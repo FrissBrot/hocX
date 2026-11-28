@@ -442,12 +442,29 @@
     },
     "footer": "Diese Nachricht kommt von {tenant} über hocX.",
     "greeting": "Hallo {name}",
+    "incidentNotice": {
+      "accountsOne": "{count} betroffenes Konto",
+      "accountsOther": "{count} betroffene Konten",
+      "failuresOne": "{count} fehlgeschlagener Versuch bei {tenant}",
+      "failuresOther": "{count} fehlgeschlagene Versuche bei {tenant}",
+      "hint": "Der Anmeldeschutz hat die Versuche abgewehrt. Bitte erinnere die Mitglieder an sichere Passwörter und einen zweiten Faktor. Bei Fragen hilft der hocX-Support (Vorfall {incident}).",
+      "intro": {
+        "account": "Ein Konto von {tenant} war das Ziel vieler fehlgeschlagener Anmeldeversuche.",
+        "net": "Aus einem Netz gab es viele fehlgeschlagene Anmeldeversuche, auch auf Konten von {tenant}.",
+        "other": "Der Anmeldeschutz von hocX hat Anmeldeversuche bemerkt, die auch {tenant} betreffen.",
+        "tenant": "Viele Konten von {tenant} hatten fehlgeschlagene Anmeldeversuche."
+      },
+      "mandatory": "Sicherheitshinweise an die Verwaltung bekommst du immer, sie lassen sich nicht abschalten.",
+      "period": "Zeitraum: {start} bis {end}",
+      "subject": "{tenant}: Sicherheitshinweis von hocX"
+    },
     "kicker": {
       "account": "Konto",
       "cloudImport": "Datei-Import",
       "export": "Datenexport",
       "fineIssued": "Neue Busse",
       "fineUpcoming": "Busse droht",
+      "incident": "Sicherheit",
       "invite": "Einladung",
       "reminder": "Erinnerung",
       "security": "Sicherheit",
@@ -550,6 +567,7 @@
       "emailChanged": "Deine Login-E-Mail wurde geändert",
       "exportFailed": "Export fehlgeschlagen",
       "exportReady": "Dein Export ist fertig",
+      "incidentNotice": "Auffällige Anmeldeversuche bei {tenant}",
       "invite": "Willkommen bei hocX",
       "loginAlert": "Auffällige Anmeldung an deinem Konto",
       "loginCode": "Dein Bestätigungscode",

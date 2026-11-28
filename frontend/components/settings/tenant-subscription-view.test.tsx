@@ -33,7 +33,7 @@ const subscription: TenantSubscription = {
   package_storage_bytes: 0,
   features: [
     { code: "finance", name: "Finanzen", description: null, standalone_price_monthly_rp: 790, included_in_plan: true },
-    { code: "abgabebox", name: "Abgabebox", description: "Öffentliche Upload-Seite", standalone_price_monthly_rp: 590, included_in_plan: false },
+    { code: "abgabebox", name: "Abgabe-Box (DB)", description: "Beschreibung aus der DB", standalone_price_monthly_rp: 590, included_in_plan: false },
     { code: "custom_roles", name: "Eigene Rollen", description: null, standalone_price_monthly_rp: 790, included_in_plan: false, read_only: true },
   ],
   estimated_monthly_cost_rp: 15490,
@@ -71,6 +71,10 @@ describe("TenantSubscriptionView", () => {
     const included = screen.getByRole("list", { name: "Im Plan enthalten" });
     expect(within(included).getByText("Finanzen")).toBeInTheDocument();
     expect(screen.getByText("Abgaben")).toBeInTheDocument();
+    // Modulname und Beschreibung aus common.features/featureDescriptions statt aus der DB (1.7)
+    expect(screen.getByText("Abgabebox")).toBeInTheDocument();
+    expect(screen.getByText("Öffentliche Upload-Seite für Teilnehmer-Abgaben")).toBeInTheDocument();
+    expect(screen.queryByText("Abgabe-Box (DB)")).not.toBeInTheDocument();
     expect(screen.getByText("+ CHF 5.90")).toBeInTheDocument();
     expect(screen.getByText("Nur lesen")).toBeInTheDocument();
     expect(screen.getByText("1 Zusatzmodul aktiv")).toBeInTheDocument();

@@ -462,8 +462,8 @@
     "scheduleEnabled": "Automatische Backups aktiv",
     "interval": "Intervall (Stunden)",
     "intervalHelp": "Standard: alle 6 Stunden.",
-    "offset": "Versatz (Minuten nach Mitternacht UTC)",
-    "offsetHelp": "15 bedeutet 00:15, 06:15, 12:15 und 18:15 UTC.",
+    "offset": "Versatz (Minuten nach Mitternacht, Schweizer Zeit)",
+    "offsetHelp": "75 bedeutet 01:15, 07:15, 13:15 und 19:15 Uhr Schweizer Zeit.",
     "retentionTitle": "Aufbewahrung",
     "retentionHelp": "Regeln werden vereinigt: ein Sicherungspunkt bleibt, sobald irgendeine Regel ihn hält. Geschützte Punkte und der jüngste vollständige Punkt bleiben immer.",
     "keepWithin": "Alle Punkte der letzten Tage",
@@ -496,7 +496,7 @@
     "runsToday": "Läufe heute (Schweizer Zeit): {times}",
     "savedNow": "Gespeichert – gilt ab dem nächsten Planlauf.",
     "scheduleOffHint": "Automatische Backups sind abgeschaltet. Das wird als Problem gemeldet.",
-    "scheduleText": "Uhrzeiten in Schweizer Zeit. Gespeichert ist der Versatz ab Mitternacht UTC ({offset, number} Min.) – im Sommer laufen die Backups darum eine Stunde später.",
+    "scheduleText": "Uhrzeiten in Schweizer Zeit, im Sommer wie im Winter. Versatz {offset, number} Min. ab Mitternacht.",
     "scheduleTitle": "Zeitplan",
     "segment": {
       "within": "alle",
@@ -518,7 +518,7 @@
     "unitFiles": "Dateien",
     "unitHours": "Stunden",
     "unitHoursShort": "h",
-    "unitOffset": "Min. ab 00:00 UTC",
+    "unitOffset": "Min. ab 00:00 Uhr",
     "unitPoints": "Punkte",
     "verifyIntervalShort": "Integritätsprüfung alle"
   },
@@ -752,5 +752,45 @@
     "asTable": "Daten als Tabelle",
     "colDay": "Tag",
     "colMarks": "Prüfungen und manuelle Läufe"
+  },
+  "probe": {
+    "title": "Verbindung jetzt prüfen",
+    "help": "Prüft die Storage Box sofort: lesen, schreiben und sperren. Sonst prüft der Worker alle 30 Minuten nur die Erreichbarkeit.",
+    "run": "Verbindung jetzt prüfen",
+    "running": "Prüfung läuft …",
+    "requested": "Prüfung angefordert. Der Backup-Worker prüft in wenigen Sekunden.",
+    "pendingText": "Angefordert {time}. Der Backup-Worker prüft beim nächsten Durchlauf, nach einem laufenden Auftrag.",
+    "okText": "Geprüft {time}: Lesen, Schreiben und Sperren funktionieren.",
+    "failedText": "Geprüft {time}: Die Storage Box ist nicht vollständig nutzbar.",
+    "stepsLabel": "Ergebnis je Prüfschritt",
+    "requestedBy": "Angefordert von {email}",
+    "step": {
+      "read": "Lesen",
+      "write": "Schreiben",
+      "lock": "Sperren"
+    },
+    "stepHelp": {
+      "read": "Repository erreichbar, Schlüssel und Passphrase passen, Identität und Verschlüsselung stimmen",
+      "write": "Sperrdateien auf der Storage Box angelegt und wieder entfernt",
+      "lock": "Exklusive Sperre des Repositories erhalten und freigegeben"
+    },
+    "state": {
+      "ok": "In Ordnung",
+      "failed": "Fehlgeschlagen",
+      "skipped": "Nicht geprüft"
+    },
+    "codes": {
+      "borg_lock_timeout": "Eine andere Sitzung hält die Sperre (z. B. Wartung mit dem Wartungsschlüssel). Später erneut prüfen.",
+      "borg_write_denied": "Kein Schreibrecht im Repository: Berechtigung bzw. Schlüssel der Storage Box prüfen.",
+      "unexpected": "Unerwarteter Fehler bei der Prüfung (siehe Fehlerprotokoll)."
+    },
+    "waitingFor": {
+      "backup": "Wartet auf das laufende Backup. Die Prüfung startet, sobald es fertig ist.",
+      "verify": "Wartet auf die laufende Integritätsprüfung. Die Prüfung startet, sobald sie fertig ist.",
+      "restore_test": "Wartet auf den laufenden Restore-Test. Die Prüfung startet, sobald er fertig ist.",
+      "retention": "Wartet auf die laufende Aufbewahrung. Die Prüfung startet, sobald sie fertig ist.",
+      "restore": "Wartet auf den laufenden Restore. Die Prüfung startet, sobald er fertig ist.",
+      "job": "Wartet auf einen laufenden Auftrag. Die Prüfung startet, sobald er fertig ist."
+    }
   }
 }

@@ -442,12 +442,29 @@
     },
     "footer": "This message comes from {tenant} via hocX.",
     "greeting": "Hello {name}",
+    "incidentNotice": {
+      "accountsOne": "{count} affected account",
+      "accountsOther": "{count} affected accounts",
+      "failuresOne": "{count} failed attempt at {tenant}",
+      "failuresOther": "{count} failed attempts at {tenant}",
+      "hint": "The sign-in protection blocked the attempts. Please remind your members to use secure passwords and a second factor. hocX support can help with questions (incident {incident}).",
+      "intro": {
+        "account": "An account of {tenant} was the target of many failed sign-in attempts.",
+        "net": "There were many failed sign-in attempts from one network, including on accounts of {tenant}.",
+        "other": "The hocX sign-in protection noticed sign-in attempts that also affect {tenant}.",
+        "tenant": "Many accounts of {tenant} had failed sign-in attempts."
+      },
+      "mandatory": "You always receive security notices for administrators; they cannot be turned off.",
+      "period": "Period: {start} to {end}",
+      "subject": "{tenant}: Security notice from hocX"
+    },
     "kicker": {
       "account": "Account",
       "cloudImport": "File import",
       "export": "Data export",
       "fineIssued": "New fine",
       "fineUpcoming": "Fine ahead",
+      "incident": "Security",
       "invite": "Invitation",
       "reminder": "Reminder",
       "security": "Security",
@@ -550,6 +567,7 @@
       "emailChanged": "Your login email was changed",
       "exportFailed": "Export failed",
       "exportReady": "Your export is ready",
+      "incidentNotice": "Suspicious sign-in attempts at {tenant}",
       "invite": "Welcome to hocX",
       "loginAlert": "Unusual sign-in to your account",
       "loginCode": "Your confirmation code",

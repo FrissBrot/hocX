@@ -712,7 +712,8 @@
       "fineUpcoming": "Busse droht",
       "fineIssued": "Neue Busse",
       "submissionWithdrawn": "Abgabe zurückgezogen",
-      "cloudImport": "Datei-Import"
+      "cloudImport": "Datei-Import",
+      "incident": "Sicherheit"
     },
     "title": {
       "todosNew": "Neue Aufgaben für dich",
@@ -730,7 +731,8 @@
       "loginCode": "Dein Bestätigungscode",
       "cloudImportReauth": "Neu anmelden, damit der Import weiterläuft",
       "cloudImportDone": "Datei-Import abgeschlossen",
-      "cloudImportFailed": "Datei-Import unterbrochen"
+      "cloudImportFailed": "Datei-Import unterbrochen",
+      "incidentNotice": "Auffällige Anmeldeversuche bei {tenant}"
     },
     "weekday": {
       "0": "Montag",
@@ -839,6 +841,22 @@
         "too_many_bytes": "Die Auswahl ist zu gross für einen Import.",
         "too_many_folders": "Die Auswahl enthält zu viele Ordner für einen Import."
       }
+    },
+    "incidentNotice": {
+      "subject": "{tenant}: Sicherheitshinweis von hocX",
+      "intro": {
+        "net": "Aus einem Netz gab es viele fehlgeschlagene Anmeldeversuche, auch auf Konten von {tenant}.",
+        "account": "Ein Konto von {tenant} war das Ziel vieler fehlgeschlagener Anmeldeversuche.",
+        "tenant": "Viele Konten von {tenant} hatten fehlgeschlagene Anmeldeversuche.",
+        "other": "Der Anmeldeschutz von hocX hat Anmeldeversuche bemerkt, die auch {tenant} betreffen."
+      },
+      "period": "Zeitraum: {start} bis {end}",
+      "hint": "Der Anmeldeschutz hat die Versuche abgewehrt. Bitte erinnere die Mitglieder an sichere Passwörter und einen zweiten Faktor. Bei Fragen hilft der hocX-Support (Vorfall {incident}).",
+      "mandatory": "Sicherheitshinweise an die Verwaltung bekommst du immer, sie lassen sich nicht abschalten.",
+      "failuresOne": "{count} fehlgeschlagener Versuch bei {tenant}",
+      "failuresOther": "{count} fehlgeschlagene Versuche bei {tenant}",
+      "accountsOne": "{count} betroffenes Konto",
+      "accountsOther": "{count} betroffene Konten"
     }
   },
   "eventField": {

@@ -35,6 +35,7 @@ EXPORT_LIMIT = 10 * 1024**2
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+PDF = "application/pdf"
 
 
 def _json(data, status: int = 200, headers: dict | None = None) -> FakeResponse:
@@ -121,9 +122,9 @@ class FakeGoogle:
             "formAnmeld01": ("Anmeldung Lager", "application/vnd.google-apps.form", None, None, False),
         }
         self.exports = {
-            "docProtokoll": {DOCX: _ooxml("docx", "Protokoll")},
-            "sheetBudget1": {XLSX: _ooxml("xlsx", "Budget")},
-            "slidesJahr01": {PPTX: _ooxml("pptx", "Rueckblick")},
+            "docProtokoll": {DOCX: _ooxml("docx", "Protokoll"), PDF: _pdf("Protokoll")},
+            "sheetBudget1": {XLSX: _ooxml("xlsx", "Budget"), PDF: _pdf("Budget")},
+            "slidesJahr01": {PPTX: _ooxml("pptx", "Rueckblick"), PDF: _pdf("Rueckblick")},
             # grösser als 10 MB: files.export lehnt ab, exportLinks liefert es
             "docGross0001": {DOCX: _ooxml("docx", "Jahresbericht", padding=EXPORT_LIMIT + 1024)},
         }

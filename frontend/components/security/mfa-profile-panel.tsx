@@ -7,7 +7,7 @@ import { TotpEnrollCard } from "@/components/security/totp-enroll-card";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
-import { useMfaEnrollment, formatMfaDate, mfaFactorTypeLabel } from "@/lib/hooks/use-mfa-enrollment";
+import { useMfaEnrollment, formatMfaDate, mfaFactorTypeLabel, useMfaFactorName } from "@/lib/hooks/use-mfa-enrollment";
 import { browserSupportsPasskeys } from "@/lib/webauthn";
 import type { Locale } from "@/i18n/locale-config.generated";
 import { UserMfaOverview } from "@/types/api";
@@ -17,6 +17,7 @@ type Props = {
 };
 
 export function MfaProfilePanel({ open }: Props) {
+  const factorName = useMfaFactorName();
   const t = useTranslations("security.mfaProfile");
   const tSecurity = useTranslations("security");
   const locale = useLocale() as Locale;
@@ -218,7 +219,7 @@ export function MfaProfilePanel({ open }: Props) {
               <article key={factor.id} className="security-factor-card">
                 <div className="security-factor-main">
                   <div className="security-factor-row">
-                    <strong>{factor.label}</strong>
+                    <strong>{factorName(factor)}</strong>
                     <span className="pill">{mfaFactorTypeLabel(factor.factor_type)}</span>
                   </div>
                   <div className="muted">{t("setUpAt", { date: formatMfaDate(factor.created_at, locale) })}</div>
@@ -232,7 +233,7 @@ export function MfaProfilePanel({ open }: Props) {
                   className="button-secondary button-danger"
                   disabled={isLastRequiredFactor}
                   title={isLastRequiredFactor ? t("lastRequiredFactorTitle") : undefined}
-                  onClick={() => void deleteFactor(factor.id, factor.label)}
+                  onClick={() => void deleteFactor(factor.id, factorName(factor))}
                 >
                   {t("remove")}
                 </button>

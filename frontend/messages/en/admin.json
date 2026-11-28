@@ -1656,7 +1656,8 @@
       "fine_issued": "Fine issued",
       "submission_withdrawn": "Submission withdrawn",
       "export_ready": "Data export ready",
-      "export_failed": "Data export failed"
+      "export_failed": "Data export failed",
+      "security_incident_notice": "Security: incident notice"
     },
     "reasons": {
       "recipient_missing": "recipient deleted",

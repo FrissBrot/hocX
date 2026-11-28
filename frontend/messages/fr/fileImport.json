@@ -84,7 +84,13 @@
     "includeGps": "Conserver les données GPS des images",
     "folderTags": "Utiliser les noms de dossiers comme tags",
     "albumsEnabled": "Classer les images dans des albums selon les règles",
-    "albumsHint": "Désactivé par défaut : les images arrivent dans la galerie et peuvent être ajoutées plus tard à un album via la sélection multiple."
+    "albumsHint": "Désactivé par défaut : les images arrivent dans la galerie et peuvent être ajoutées plus tard à un album via la sélection multiple.",
+    "googleExportFormat": "Convertir les documents Google en",
+    "googleExport": {
+      "office": "Format Office (DOCX, XLSX, PPTX)",
+      "pdf": "PDF au lieu du format Office"
+    },
+    "googleExportHint": "S'applique à Google Docs, Sheets et Slides. Les fichiers Office restent modifiables, le PDF est un état figé. Les dessins sont toujours importés en PDF."
   },
   "cancel": {
     "label": "Abandonner l'import",

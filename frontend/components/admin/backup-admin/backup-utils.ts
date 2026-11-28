@@ -1,17 +1,20 @@
 // Reine Hilfen der Backup-Seite (Backup-Redesign 1.6): Zeitplan in Schweizer Zeit, 7-Tage-Raster,
 // Nachweis-Fälligkeit und Aufbewahrungs-Schätzung. Ohne React, damit testbar (backup-utils.test.ts).
 //
-// Zeitplan: gespeichert ist ein Versatz ab Mitternacht UTC (User-Entscheid 2026-11-25: bleibt so).
-// Angezeigt wird die Schweizer Uhrzeit des jeweiligen Tages - im Sommer liegen die Läufe darum eine
-// Stunde später als im Winter.
+// Zeitplan (1.7, Migration 0291): Versatz in Minuten ab Mitternacht Schweizer Zeit, Raster auf der
+// Wanduhrzeit - die Läufe liegen das ganze Jahr zur gleichen Uhrzeit. Gleiche Rechnung wie im Worker
+// (backend/app/backup/schedule.py): Zeitpunkt in der fehlenden Stunde (Frühling) eine Stunde später,
+// in der doppelten Stunde (Herbst) der erste Durchgang.
 
 import type { BackupJob, BackupJobState, BackupSettings } from "@/types/api";
 
 export const ZONE = "Europe/Zurich";
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
-// Basis wie im Worker (backup_worker.schedule_slot, backup_admin_service._SCHEDULE_BASE).
+// Rasterbasis als Wanduhrzeit (01.01.2000 00:00 Schweizer Zeit), hier als «naive» Millisekunden
+// (Wanduhrzeit so gerechnet, als wäre sie UTC) - wie app/backup/schedule.py::_BASE.
 const SCHEDULE_BASE_MS = Date.UTC(2000, 0, 1);
+const MINUTE_MS = 60_000;
 /** Ab so vielen Läufen pro Tag zeigt das Raster nur noch eine Tageszusammenfassung (Frage 5 a). */
 export const MAX_SLOTS_PER_DAY = 8;
 
@@ -34,17 +37,35 @@ export function zurichHourOfDay(at: Date | number): number {
   return hour + minute / 60;
 }
 
-/** Geplante Läufe (UTC-Zeitpunkte), deren Schweizer Kalendertag `day` ist. */
+/** Wanduhrzeit in Schweizer Zeit als «naive» Millisekunden (Uhrzeit so gerechnet, als wäre sie UTC). */
+export function zurichWallClock(at: number): number {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  }).formatToParts(at);
+  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
+  return Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second")) + (at % 1000);
+}
+
+/** Schweizer Wanduhrzeit («naive» ms) → echter Zeitpunkt. Doppelte Stunde: früherer (erster
+ * Durchgang, wie fold=0); fehlende Stunde: Versatz vor der Umstellung (eine Stunde später auf der Uhr). */
+export function zurichWallClockToInstant(wall: number): number {
+  for (const offsetMinutes of [120, 60]) {
+    const candidate = wall - offsetMinutes * MINUTE_MS;
+    if (zurichWallClock(candidate) === wall) return candidate;
+  }
+  return wall - 60 * MINUTE_MS;
+}
+
+/** Geplante Läufe (echte Zeitpunkte) des Schweizer Kalendertags `day`. */
 export function scheduleSlotsForDay(day: string, intervalHours: number, offsetMinutes: number): number[] {
   const interval = Math.max(1, intervalHours) * HOUR_MS;
-  const base = SCHEDULE_BASE_MS + offsetMinutes * 60_000;
-  // Der Schweizer Tag liegt innerhalb von [day 00:00 UTC - 3 h, day 24:00 UTC + 1 h].
+  const base = SCHEDULE_BASE_MS + offsetMinutes * MINUTE_MS;
   const [year, month, date] = day.split("-").map(Number);
-  const from = Date.UTC(year, month - 1, date) - 3 * HOUR_MS;
-  const to = from + DAY_MS + 4 * HOUR_MS;
+  const from = Date.UTC(year, month - 1, date);
+  const to = from + DAY_MS;
   const slots: number[] = [];
-  for (let at = base + Math.ceil((from - base) / interval) * interval; at < to; at += interval) {
-    if (zurichDay(at) === day) slots.push(at);
+  for (let wall = base + Math.ceil((from - base) / interval) * interval; wall < to; wall += interval) {
+    slots.push(zurichWallClockToInstant(wall));
   }
   return slots;
 }
@@ -141,9 +162,18 @@ export function retentionEstimate(settings: Pick<BackupSettings, "interval_hours
   return { points, lookbackDays, segments };
 }
 
-/** Läufe eines Tages (für die 24-h-Leiste der Einstellungen) als Stunden in Schweizer Zeit. */
+/** Läufe eines Tages (für die 24-h-Leiste der Einstellungen) als Stunden in Schweizer Zeit - die
+ * Planuhrzeiten selbst, unabhängig von Sommer- oder Winterzeit. */
 export function runHoursOfDay(day: string, intervalHours: number, offsetMinutes: number): number[] {
-  return scheduleSlotsForDay(day, intervalHours, offsetMinutes).map((at) => zurichHourOfDay(at));
+  const interval = Math.max(1, intervalHours) * HOUR_MS;
+  const base = SCHEDULE_BASE_MS + offsetMinutes * MINUTE_MS;
+  const [year, month, date] = day.split("-").map(Number);
+  const from = Date.UTC(year, month - 1, date);
+  const hours: number[] = [];
+  for (let wall = base + Math.ceil((from - base) / interval) * interval; wall < from + DAY_MS; wall += interval) {
+    hours.push((wall - from) / HOUR_MS);
+  }
+  return hours;
 }
 
 /** Ersparnis durch Deduplizierung/Kompression: 1 - belegt / Summe aller Punkte. */

@@ -462,8 +462,8 @@
     "scheduleEnabled": "Sauvegardes automatiques actives",
     "interval": "Intervalle (heures)",
     "intervalHelp": "Par défaut : toutes les 6 heures.",
-    "offset": "Décalage (minutes après minuit UTC)",
-    "offsetHelp": "15 signifie 00:15, 06:15, 12:15 et 18:15 UTC.",
+    "offset": "Décalage (minutes après minuit, heure suisse)",
+    "offsetHelp": "75 signifie 01:15, 07:15, 13:15 et 19:15, heure suisse.",
     "retentionTitle": "Conservation",
     "retentionHelp": "Les règles sont combinées : un point est conservé dès qu'une règle le retient. Les points protégés et le dernier point complet sont toujours conservés.",
     "keepWithin": "Tous les points des derniers jours",
@@ -496,7 +496,7 @@
     "runsToday": "Exécutions aujourd’hui (heure suisse) : {times}",
     "savedNow": "Enregistré – s’applique dès la prochaine exécution planifiée.",
     "scheduleOffHint": "Les sauvegardes automatiques sont désactivées. C’est signalé comme problème.",
-    "scheduleText": "Heures en heure suisse. Le décalage depuis minuit UTC est enregistré ({offset, number} min) – en été, les sauvegardes ont donc lieu une heure plus tard.",
+    "scheduleText": "Heures en heure suisse, en été comme en hiver. Décalage de {offset, number} min après minuit.",
     "scheduleTitle": "Planification",
     "segment": {
       "within": "toutes",
@@ -518,7 +518,7 @@
     "unitFiles": "fichiers",
     "unitHours": "heures",
     "unitHoursShort": "h",
-    "unitOffset": "min dès 00:00 UTC",
+    "unitOffset": "min dès 00:00",
     "unitPoints": "points",
     "verifyIntervalShort": "Contrôle d’intégrité toutes les"
   },
@@ -752,5 +752,45 @@
     "asTable": "Données sous forme de tableau",
     "colDay": "Jour",
     "colMarks": "Contrôles et exécutions manuelles"
+  },
+  "probe": {
+    "title": "Vérifier la connexion maintenant",
+    "help": "Vérifie immédiatement la Storage Box : lecture, écriture et verrouillage. Sinon, le worker ne vérifie que l'accessibilité toutes les 30 minutes.",
+    "run": "Vérifier la connexion maintenant",
+    "running": "Vérification en cours …",
+    "requested": "Vérification demandée. Le worker de sauvegarde vérifie dans quelques secondes.",
+    "pendingText": "Demandée {time}. Le worker de sauvegarde vérifie lors de son prochain passage, après une tâche en cours.",
+    "okText": "Vérifiée {time} : la lecture, l'écriture et le verrouillage fonctionnent.",
+    "failedText": "Vérifiée {time} : la Storage Box n'est pas entièrement utilisable.",
+    "stepsLabel": "Résultat par étape de vérification",
+    "requestedBy": "Demandée par {email}",
+    "step": {
+      "read": "Lecture",
+      "write": "Écriture",
+      "lock": "Verrouillage"
+    },
+    "stepHelp": {
+      "read": "Dépôt joignable, clé et phrase secrète correctes, identité et chiffrement corrects",
+      "write": "Fichiers de verrou créés sur la Storage Box puis supprimés",
+      "lock": "Verrou exclusif du dépôt obtenu et libéré"
+    },
+    "state": {
+      "ok": "En ordre",
+      "failed": "Échec",
+      "skipped": "Non vérifié"
+    },
+    "codes": {
+      "borg_lock_timeout": "Une autre session détient le verrou (p. ex. maintenance avec la clé de maintenance). Vérifier plus tard.",
+      "borg_write_denied": "Pas de droit d'écriture dans le dépôt : vérifier les droits ou la clé de la Storage Box.",
+      "unexpected": "Erreur inattendue lors de la vérification (voir le journal des erreurs)."
+    },
+    "waitingFor": {
+      "backup": "En attente de la sauvegarde en cours. La vérification démarre dès qu’elle est terminée.",
+      "verify": "En attente du contrôle d’intégrité en cours. La vérification démarre dès qu’il est terminé.",
+      "restore_test": "En attente du test de restauration en cours. La vérification démarre dès qu’il est terminé.",
+      "retention": "En attente du nettoyage de rétention en cours. La vérification démarre dès qu’il est terminé.",
+      "restore": "En attente de la restauration en cours. La vérification démarre dès qu’elle est terminée.",
+      "job": "En attente d’une tâche en cours. La vérification démarre dès qu’elle est terminée."
+    }
   }
 }

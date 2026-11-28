@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.backup import schedule
 from app.core.config import settings
 from app.models import (
     BackupEvent,
@@ -32,6 +33,8 @@ from app.schemas.backup_admin import (
     BackupJobDetailRead,
     BackupJobPage,
     BackupJobRead,
+    BackupProbeRead,
+    BackupProbeStepRead,
     BackupProblemRead,
     BackupSetRead,
     BackupSettingsRead,
@@ -49,7 +52,6 @@ OPEN_RESTORE_STATES = ("queued", "preparing", "running", "verifying", "cutover")
 TERMINAL_JOB_STATES = ("completed", "partial", "failed", "cancelled", "interrupted")
 WORKER_JOB_NAME = "backup_worker"
 WORKER_STALE = timedelta(minutes=5)
-_SCHEDULE_BASE = datetime(2000, 1, 1, tzinfo=UTC)
 # Fehlermeldungen von Borg/SSH/pg können Pfade oder Hostnamen enthalten - nie Secrets (die werden
 # nie in Meldungen geschrieben), aber gekürzt, damit die Oberfläche lesbar bleibt.
 _MESSAGE_LIMIT = 600
@@ -209,10 +211,7 @@ def repository_read(row: BackupSettings) -> RepositoryStatusRead:
 def next_backup_at(row: BackupSettings, now: datetime) -> datetime | None:
     if not row.schedule_enabled:
         return None
-    base = _SCHEDULE_BASE + timedelta(minutes=row.schedule_offset_minutes)
-    interval = timedelta(hours=row.interval_hours)
-    steps = (now - base) // interval
-    return base + (steps + 1) * interval
+    return schedule.next_slot(now, row.interval_hours, row.schedule_offset_minutes)
 
 
 def evaluate(db: Session, now: datetime | None = None) -> tuple[str, list[BackupProblemRead]]:
@@ -376,6 +375,57 @@ def cancel_job(db: Session, job: BackupJob, *, actor_email: str) -> BackupJob:
     return job
 
 
+PROBE_WAITING_KINDS = ("backup", "verify", "restore_test", "retention")
+
+
+def probe_waiting_for(db: Session) -> str | None:
+    """Worauf eine offene Verbindungsprüfung wartet: der Worker arbeitet in einem Thread, ein laufender
+    Auftrag blockiert die Prüfung bis zu seinem Ende. Nur die Art, keine Details."""
+    if db.scalar(select(BackupRestoreJob.id).where(BackupRestoreJob.state.in_(OPEN_RESTORE_STATES), BackupRestoreJob.state != "queued").limit(1)):
+        return "restore"
+    kind = db.scalar(
+        select(BackupJob.kind).where(BackupJob.state.in_(OPEN_JOB_STATES), BackupJob.state != "queued").limit(1)
+    )
+    if kind is None:
+        return None
+    return kind if kind in PROBE_WAITING_KINDS else "job"
+
+
+def probe_read(row: BackupSettings, db: Session | None = None) -> BackupProbeRead:
+    from app.backup import probe
+
+    if row.probe_requested_at is None:
+        return BackupProbeRead(state="idle")
+    if probe.pending(row):
+        return BackupProbeRead(state="pending", requested_at=row.probe_requested_at, requested_by_email=row.probe_requested_by_email,
+                               waiting_for=probe_waiting_for(db) if db is not None else None)
+    result = row.probe_result or {}
+    steps = {name: BackupProbeStepRead(**{k: v for k, v in step.items() if k in ("state", "code")})
+             for name, step in (result.get("steps") or {}).items() if name in ("read", "write", "lock") and isinstance(step, dict)}
+    return BackupProbeRead(state="done", requested_at=row.probe_requested_at, requested_by_email=result.get("requested_by_email"),
+                           finished_at=result.get("finished_at"), ok=bool(result.get("ok")), steps=steps)
+
+
+# Eine offene Anfrage gilt als hängengeblieben (Worker aus), wenn sie so alt ist - dann darf neu angefordert werden.
+PROBE_STALE = timedelta(minutes=10)
+
+
+def request_probe(db: Session, *, actor_email: str, now: datetime | None = None) -> tuple[BackupProbeRead, bool]:
+    """«Verbindung jetzt prüfen» anfordern. Eine noch offene, frische Anfrage wird nicht ersetzt
+    (Doppelklick, zweiter Owner). Rückgabe: (Zustand, neu angefordert)."""
+    from app.backup import probe
+
+    _require_enabled()
+    now = now or datetime.now(UTC)
+    row = settings_row(db)
+    if probe.pending(row) and row.probe_requested_at is not None and now - row.probe_requested_at < PROBE_STALE:
+        return probe_read(row, db), False
+    row.probe_requested_at = now
+    row.probe_requested_by_email = actor_email
+    db.commit()
+    return probe_read(row, db), True
+
+
 def read_settings(db: Session) -> BackupSettingsRead:
     from app.services.notification_settings_service import NotificationSettingsService
 
@@ -388,7 +438,7 @@ def read_settings(db: Session) -> BackupSettingsRead:
         restore_test_interval_days=row.restore_test_interval_days, success_notification=row.success_notification,  # type: ignore[arg-type]
         worker_config=row.worker_config or {}, repository=repository_read(row),
         ntfy_configured=bool(notification.ntfy_server_url and notification.ntfy_topic),
-        updated_at=row.updated_at, updated_by_email=row.updated_by_email,
+        updated_at=row.updated_at, updated_by_email=row.updated_by_email, probe=probe_read(row, db),
     )
 
 

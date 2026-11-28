@@ -8,6 +8,60 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- **Backups: «Verbindung jetzt prüfen».** In den Backup-Einstellungen prüft ein Knopf die Storage Box
+  sofort: Lesen (`borg info`, Repository-ID und Verschlüsselung), Schreiben und Sperren (`borg
+  with-lock` legt Sperrdateien an und entfernt sie wieder). Der backup-worker prüft beim nächsten
+  Durchlauf unter seinem Repository-Lock, also nie parallel zu einem Auftrag, und zeigt das Ergebnis
+  je Schritt mit verständlichem Grund. Nur owner, mit Passkey wie bei den Einstellungen, Audit
+  `backup.probe.request`. Support sieht das Ergebnis, aber keinen Knopf. Wartet die Prüfung auf ein
+  laufendes Backup, eine Integritätsprüfung oder einen Restore, steht das dabei, statt nur «angefordert».
+- **Sicherheit › Vorfälle: Aktionen im Vorfall** (nur owner, mit Passkey, Audit):
+  «Mandanten informieren» schickt den Vereins-Admins der beteiligten Mandanten eine Mail über den
+  bestehenden Versand. Jeder Verein bekommt nur seine eigenen Zahlen und den Zeitraum, keine Netze,
+  Pseudonyme oder anderen Vereine. «Gerät widerrufen» widerruft bei Konto-Vorfällen einzelne oder
+  alle vertrauenswürdigen Geräte des betroffenen Kontos samt deren Sitzungen; bei Admin-Vorfällen
+  sperrt es einen Passkey, nie den letzten nutzbaren. Gehört dieselbe Login-Adresse zu einem
+  Vereinskonto und zu einem Plattform-Admin, bietet der Vorfall die Geräte des Vereinskontos und die
+  Passkeys des Admins an. «Admin-Sessions beenden» beendet alle Sitzungen des betroffenen
+  Plattform-Admins; beim eigenen Vorfall weist der Dialog darauf hin, dass auch die jetzige Sitzung
+  endet, danach geht es zur Anmeldung. «Das war ich» bestätigt die eigene Anmeldung von einem neuen
+  Gerät: Enthält der Vorfall nur diese Regel, wird er als Fehlalarm abgeschlossen. Sind weitere
+  Regeln gebündelt, fällt nur sie weg und der Vorfall bleibt offen.
+- **Datei-Import aus Google Drive: Google-Dokumente als PDF.** Im ersten Schritt des Wizards lässt sich
+  bei Google Drive «PDF statt Office-Format» wählen. Docs, Tabellen und Präsentationen kommen dann als
+  PDF. Standard bleibt DOCX/XLSX/PPTX. Migration `0293_import_job_google_export_format`.
+
+### Geändert
+
+- **Backup-Zeitplan in Schweizer Lokalzeit.** Der Versatz zählt ab Mitternacht Schweizer Zeit statt
+  UTC. Die Läufe finden das ganze Jahr zur gleichen Uhrzeit statt; Worker, «Nächstes Backup»,
+  Einstellungen und das 7-Tage-Raster rechnen gleich. Bei der Zeitumstellung läuft ein Termin in der
+  fehlenden Stunde eine Stunde später, in der doppelten Stunde nur einmal. Migration
+  `0291_backup_local_schedule_probe` verschiebt bestehende Werte um 60 Minuten (Winterzeit), die
+  heutigen Laufzeiten bleiben also gleich. Der Idempotenzschlüssel bleibt der UTC-Zeitpunkt: kein
+  doppeltes Backup direkt nach dem Update.
+
+- **Abo-Seite: Modulnamen und -beschreibungen in der eigenen Sprache.** Name und Beschreibung der
+  Module kamen bisher immer deutsch aus der Datenbank. Jetzt haben die Übersetzungen
+  `common.features.<code>` und `common.featureDescriptions.<code>` Vorrang (Desktop und Mobil). Die
+  Werte aus der Datenbank bleiben der Rückfall, etwa für ein neues Modul ohne Übersetzung. Ein Test
+  stellt sicher, dass jedes Modul aus `permissions/features.json` in allen Sprachen Name und
+  Beschreibung hat.
+- **MFA-Faktoren ohne gespeicherte deutsche Standardbezeichnung.** Neue Authenticator-Apps und
+  Passkeys ohne eigenen Namen speichern keine Bezeichnung mehr («Authenticator App für …», «Passkey
+  für …»). Die Oberfläche zeigt dann den Typ in der eigenen Sprache (Profil, Plattform-Admin,
+  Vereinsverwaltung). Migration `0290_mfa_factor_label_optional` leert bestehende Bezeichnungen nur,
+  wenn sie exakt der alten Standardbezeichnung mit der aktuellen E-Mail entsprechen. Eigene Namen
+  bleiben.
+- **Sicherheit › Vorfälle: mehrere Regeln pro Vorfall.** Regeln, die dieselbe Quelle (Netz) oder
+  dasselbe Konto bzw. denselben Plattform-Admin betreffen, landen in einem Vorfall. Die Zeitleiste
+  zeigt «Weitere Regel», Liste und Detail die gebündelten Regeln. Plattformweite Regeln (Stuffing,
+  Sperren, Limiter) bleiben einzeln. Migration `0292_security_incident_groups` führt bestehende offene
+  Vorfälle derselben Quelle in den ältesten zusammen (Zeitleiste und Notizen bleiben, Eintrag
+  «zusammengeführt»).
+
 ## [1.6.2] - 2026-11-27
 
 ### Behoben

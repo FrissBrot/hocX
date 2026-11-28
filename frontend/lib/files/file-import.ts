@@ -44,6 +44,8 @@ export type ImportRule = {
   };
 };
 
+export type GoogleExportFormat = "office" | "pdf";
+
 export type ImportJob = {
   id: string;
   source: ImportSource;
@@ -53,6 +55,8 @@ export type ImportJob = {
   folder_tags: boolean;
   albums_enabled: boolean;
   takeout: boolean;
+  /** Google Drive: Google-Dokumente als Office-Datei (Standard) oder PDF (1.7, Migration 0293) */
+  google_export_format: GoogleExportFormat;
   rules: ImportRule[];
   total_items: number;
   total_bytes: number;

@@ -93,7 +93,10 @@ class SecurityIncident(Base):
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
     rule_key: Mapped[str] = mapped_column(Text, nullable=False)
+    # Bündelung je Quelle/Konto (0292): net:<pseudonym>, account:<pseudonym>, admin:<id>, tenant:<id>, key:<rule_key>
+    group_key: Mapped[str] = mapped_column(Text, nullable=False)
     rule: Mapped[str] = mapped_column(Text, nullable=False)
+    rules: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
     subject: Mapped[str | None] = mapped_column(Text)
     severity: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'new'"))

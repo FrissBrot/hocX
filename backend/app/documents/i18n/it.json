@@ -442,12 +442,29 @@
     },
     "footer": "Questo messaggio proviene da {tenant} tramite hocX.",
     "greeting": "Ciao {name}",
+    "incidentNotice": {
+      "accountsOne": "{count} account interessato",
+      "accountsOther": "{count} account interessati",
+      "failuresOne": "{count} tentativo fallito presso {tenant}",
+      "failuresOther": "{count} tentativi falliti presso {tenant}",
+      "hint": "La protezione degli accessi ha respinto i tentativi. Ricorda ai membri di usare password sicure e un secondo fattore. Il supporto hocX risponde alle domande (incidente {incident}).",
+      "intro": {
+        "account": "Un account di {tenant} è stato bersaglio di molti tentativi di accesso falliti.",
+        "net": "Da una rete ci sono stati molti tentativi di accesso falliti, anche su account di {tenant}.",
+        "other": "La protezione degli accessi di hocX ha notato tentativi che riguardano anche {tenant}.",
+        "tenant": "Molti account di {tenant} hanno avuto tentativi di accesso falliti."
+      },
+      "mandatory": "Ricevi sempre gli avvisi di sicurezza per l'amministrazione; non si possono disattivare.",
+      "period": "Periodo: dal {start} al {end}",
+      "subject": "{tenant}: avviso di sicurezza da hocX"
+    },
     "kicker": {
       "account": "Account",
       "cloudImport": "Importazione di file",
       "export": "Esportazione dati",
       "fineIssued": "Nuova multa",
       "fineUpcoming": "Multa in arrivo",
+      "incident": "Sicurezza",
       "invite": "Invito",
       "reminder": "Promemoria",
       "security": "Sicurezza",
@@ -550,6 +567,7 @@
       "emailChanged": "L'e-mail di accesso è stata modificata",
       "exportFailed": "Esportazione non riuscita",
       "exportReady": "La tua esportazione è pronta",
+      "incidentNotice": "Tentativi di accesso sospetti presso {tenant}",
       "invite": "Benvenuto su hocX",
       "loginAlert": "Accesso insolito al tuo account",
       "loginCode": "Il tuo codice di conferma",
