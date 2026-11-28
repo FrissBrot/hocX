@@ -13,7 +13,7 @@ Befehle (Details: --help je Befehl, Ablauf: docs-site/docs/technik/backup/restor
   restore-full      Punkt in eine NEUE Datenbank und einen gewählten Objektspeicher wiederherstellen
   swap-database     wiederhergestellte Datenbank an die Stelle der Live-Datenbank setzen
   erasure-journal   Löschjournal im Repository anzeigen (show) oder nachträglich auf eine Datenbank
-                    anwenden (apply) - Handgriff nach einem Restore ohne Replay, siehe RUNBOOK 10
+                    anwenden (apply) - Handgriff nach einem Restore ohne Replay, siehe RUNBOOK 15
   init              neues Repository anlegen (nur bei der Ersteinrichtung)
   export-key        Repository-Schlüssel sichern (Papier/Datei)
   compact           Speicher freigeben (nur mit Wartungsschlüssel, nie im Normalbetrieb)
@@ -35,6 +35,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from app.backup import erasure_export
 from app.backup.borg import Borg, BorgError
 from app.backup.config import BackupConfig, BackupConfigError, load_config
 from app.backup.pgtools import PgTarget, PgToolError, PgTools, validate_db_name
@@ -316,21 +317,23 @@ def cmd_restore_full(args: argparse.Namespace) -> int:
     try:
         from datetime import datetime
 
-        from app.backup import erasure_export
-
         view = RepositoryView(borg)
         metadata = load_restore_point(view, args.archive)
         # Löschjournal VOR jeder Änderung lesen: fehlt es, soll der Restore gar nicht erst beginnen,
         # ausser es wird ausdrücklich (mit Begründung) darauf verzichtet.
         snapshot_at = datetime.fromisoformat(str(metadata["snapshot_at"]))
-        journal = erasure_export.read_latest(borg)
+        if args.erasure_journal_archive:
+            journal = (args.erasure_journal_archive, erasure_export.read_archive(borg, args.erasure_journal_archive))
+        else:
+            journal = erasure_export.read_latest(borg)
         if journal is None and skip_reason is None:
             print("FEHLER: Im Repository gibt es kein Löschjournal - Löschungen nach dem Sicherungspunkt können nicht erneut angewendet "
                   "werden. Bewusst ohne fortfahren: --skip-erasure-replay --skip-erasure-reason \"<Begründung>\" (wird auditiert).",
                   file=sys.stderr)
             return 1
         erasures = erasure_export.since(journal[1], snapshot_at) if journal is not None else []
-        report["erasure_journal"] = {"archive": journal[0] if journal else None, "entries_since_restore_point": len(erasures)}
+        report["erasure_journal"] = {"archive": journal[0] if journal else None, "entries_since_restore_point": len(erasures),
+                                     "kinds": _journal_summary("", erasures)["kinds"]}
         ensure_s3_backup(metadata)
         compat = schema_compatibility(metadata.get("alembic_revision"))
         report["schema"] = compat
@@ -358,6 +361,13 @@ def cmd_restore_full(args: argparse.Namespace) -> int:
         print(f"Wiederherstellungspunkt {args.archive} (hocX {metadata.get('app_version')}, {metadata.get('object_count')} Objekte)")
         print(f"Ziel: Datenbank {db_name} auf {target.host}, Objekte nach {args.storage} (Generation {generation})"
               + (" - Fortsetzung: Datenbank bereits wiederhergestellt" if resume_db else ""))
+        if skip_reason is not None:
+            print(f"Löschjournal: {len(erasures)} Löschungen nach dem Sicherungspunkt werden NICHT erneut angewendet (Begründung wird auditiert).")
+        else:
+            # Vor der Bestätigung zeigen, was gelöscht wird: das Journal kommt aus dem Repository, und
+            # wer dort Archive anfügen kann, könnte auch ein falsches Journal anfügen (docs: sicherheit.md).
+            print(f"Löschjournal {journal[0]}: {len(erasures)} Löschungen nach dem Sicherungspunkt werden erneut angewendet "
+                  f"{report['erasure_journal']['kinds']}")
         _confirm(args, "Fortfahren?")
         if resume_db:
             report["database"] = {"resumed": True}
@@ -398,7 +408,7 @@ def cmd_restore_full(args: argparse.Namespace) -> int:
             report["maintenance"] = "aktiv - nach Prüfung im Admin-Portal freigeben"
         report["references"] = reference_report(restored_url, restored_keys_from_manifest(view, args.archive, metadata, work,
                                                                                           set(objects.get("corrupt") or [])))
-    except (RestoreError, BorgError, PgToolError, BackupConfigError) as exc:
+    except (RestoreError, BorgError, PgToolError, BackupConfigError, erasure_export.ErasureJournalError) as exc:
         print(f"FEHLER: {exc}", file=sys.stderr)
         _print(report, True)
         return 1
@@ -495,7 +505,6 @@ def _print_replay_problems(result: dict[str, Any]) -> None:
 
 
 def cmd_erasure_journal(args: argparse.Namespace) -> int:
-    from app.backup import erasure_export
     from app.backup.manifest import parse_rp_name
 
     skip_reason = None
@@ -775,6 +784,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--skip-erasure-replay", action="store_true",
                    help="Löschungen nach dem Sicherungspunkt NICHT erneut anwenden (nur mit --skip-erasure-reason, wird auditiert)")
     p.add_argument("--skip-erasure-reason", help="Begründung für --skip-erasure-replay")
+    p.add_argument("--erasure-journal-archive", help="bestimmtes Journal-Archiv (hocx-erasure-…) statt des jüngsten lesbaren")
     p.add_argument("--yes", action="store_true")
     p.set_defaults(func=cmd_restore_full)
     p = sub.add_parser("swap-database")

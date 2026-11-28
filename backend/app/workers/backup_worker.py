@@ -437,7 +437,10 @@ def export_erasure_journal(env: RunEnv, now: datetime, *, state: _ErasureExportS
                 db.rollback()
                 error = format_job_error(exc)
                 _logger.exception("Export des Löschjournals fehlgeschlagen")
-                record_system_error(db, exc=exc)
+                # Storage Box vorübergehend nicht erreichbar: das meldet schon der Repository-Check
+                # (Monitoring) und dieser Job als fehlgeschlagen - nicht alle 15 Minuten ins Fehlerprotokoll.
+                if not (isinstance(exc, BorgError) and exc.transient):
+                    record_system_error(db, exc=exc)
         state.checked_at = now
     finally:
         try:

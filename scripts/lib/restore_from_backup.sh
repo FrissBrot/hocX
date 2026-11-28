@@ -326,7 +326,8 @@ restore_run() {
   # aus der Journal-Kopie im Repository. Fehlt sie (Sicherungen vor hocX 1.7), geht es nur mit
   # ausdrücklicher Zustimmung und Begründung weiter; beides landet im Audit-Log.
   local journal_rc=0 erasure=() erasure_reason=""
-  restore_cli erasure-journal show > /dev/null || journal_rc=$?
+  restore_say "    Löschjournal im Repository:"
+  restore_cli erasure-journal show >&2 || journal_rc=$?
   if [ "$journal_rc" -eq 3 ]; then
     restore_say "    Achtung: Im Repository gibt es kein Löschjournal. Was nach dem gewählten Punkt gelöscht wurde"
     restore_say "    (Personen, Dateien, Protokolle, Mandanten), kommt mit diesem Restore zurück."

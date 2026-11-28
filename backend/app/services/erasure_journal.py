@@ -238,7 +238,7 @@ def _erase_stored_file(db: Session, entry: ErasureEntry, target) -> None:
 
     Abwägung «legitim neu verknüpft»: Ein Verweis, der JÜNGER ist als der Eintrag, kann nicht aus dem
     Sicherungsstand stammen. Er entsteht nur, wenn nach einem Restore ohne Replay weitergearbeitet
-    und das Journal erst später angewendet wird (Handgriff nach Katastrophen-Restore, RUNBOOK 10).
+    und das Journal erst später angewendet wird (Handgriff nach Katastrophen-Restore, RUNBOOK Abschnitt 15).
     Dann hat jemand die Datei bewusst neu verwendet; sie bleibt stehen und wird einzeln ausgewiesen
     (``relinked``), statt still zu verschwinden oder den Lauf scheitern zu lassen. Im Voll-Restore
     über die Oberfläche (Replay vor dem Umschalten) kommt das nicht vor."""

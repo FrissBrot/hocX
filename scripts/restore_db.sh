@@ -155,7 +155,7 @@ log "Sicherung des vorherigen Stands: $SAFETY_FILE"
 echo
 echo "ACHTUNG Datenschutz: Der Dump kennt keine Loeschungen, die nach seiner Erstellung stattfanden - geloeschte"
 echo "Personen, Dateien, Protokolle und Mandanten sind jetzt wieder da. Vor der Freigabe das Loeschjournal aus dem"
-echo "Borg-Repository erneut anwenden (RUNBOOK Abschnitt 10, 'Loeschjournal'), mit dem Zeitpunkt des Dumps:"
+echo "Borg-Repository erneut anwenden (RUNBOOK Abschnitt 15, 'Loeschjournal'), mit dem Zeitpunkt des Dumps:"
 echo "  docker compose run --rm --no-deps --entrypoint python backup-worker -m app.backup.cli \\"
 echo "    erasure-journal apply --since <Zeitpunkt des Dumps, z. B. 2026-11-28T03:15:00+01:00>"
 echo
