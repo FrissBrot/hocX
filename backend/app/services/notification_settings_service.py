@@ -182,6 +182,10 @@ class NotificationSettingsService:
             raise ValueError("Link-Basis: nur https-URLs")
         if payload.email_enabled and (host is None or from_address is None):
             raise ValueError("Für den Versand werden SMTP-Server und Absenderadresse benötigt")
+        from app.notifications import email_transport
+
+        if host is not None and email_transport.unencrypted_transport_blocked(host, payload.smtp_security):
+            raise ValueError(email_transport.UNENCRYPTED_BLOCKED_MESSAGE)
         row = self.get_row(db)
         row.email_enabled = payload.email_enabled
         row.smtp_host = host

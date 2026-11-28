@@ -73,6 +73,15 @@ Installationen aktualisieren können.
   `ADMIN_AUTH_SECRET` (storage-worker) bleiben in `docker-compose.release.yml` noch für dieses
   eine Release eingehängt, weil ein Rollback die Images von 1.6.1 mit der neuen Compose-Datei
   startet und deren Worker ohne die Werte nicht starten; sie entfallen mit dem nächsten Release.
+- **E-Mail-Versand: in Produktion nicht mehr ohne Transportverschlüsselung (Datenschutz-Audit
+  2026-11-28, INV-04/LEG-009).** Mit der SMTP-Einstellung «Keine» gingen die Anmeldung am
+  Mailserver und alle Mails (Reset-Links, Anmeldecodes, Bussen) im Klartext über das Netz. In
+  Produktion ist «Keine» jetzt nur noch für einen lokalen Mailserver zulässig (`localhost`,
+  Loopback-Adresse oder Docker-Dienstname ohne Punkt): das Speichern einer anderen Einstellung wird
+  abgelehnt, und eine bereits gespeicherte versendet nichts mehr - der Systemstatus meldet dann
+  «E-Mail-Versand gestört: TLS-Verbindung scheitert». **Vor dem Update prüfen:** steht unter
+  Adminportal → Einstellungen → Benachrichtigungen ein externer SMTP-Server mit «Keine», auf
+  STARTTLS oder SSL/TLS umstellen. Entwicklungs-, E2E- und Test-Stacks sind nicht betroffen.
 
 ## [1.6.1] - 2026-11-26
 

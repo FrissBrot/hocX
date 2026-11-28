@@ -5,6 +5,7 @@ für den Versand entschlüsselt. Tests ersetzen den Transport über ``override_t
 """
 from __future__ import annotations
 
+import ipaddress
 import smtplib
 import socket
 import ssl
@@ -154,7 +155,38 @@ def _message(config: EmailConfig, email: OutgoingEmail) -> EmailMessage:
     return message
 
 
+def is_local_relay(host: str | None) -> bool:
+    """Mailserver auf demselben Host bzw. im internen Docker-Netz: Loopback-Adresse, ``localhost``
+    oder ein Dienstname ohne Punkt (nur über das Compose-Netz auflösbar)."""
+    name = (host or "").strip().lower().rstrip(".")
+    if not name:
+        return False
+    if name == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(name.strip("[]")).is_loopback
+    except ValueError:
+        return "." not in name
+
+
+def unencrypted_transport_blocked(host: str | None, security: str) -> bool:
+    """Produktionssperre (Datenschutz-Audit 2026-11-28, INV-04/LEG-009): ohne TLS gingen Anmeldung
+    am Mailserver, Reset-Links, Anmeldecodes und Bussenbeträge im Klartext über das Netz. In
+    Produktion ist «Keine Verschlüsselung» deshalb nur für ein lokales Relay zulässig."""
+    return settings.is_production and security == "none" and not is_local_relay(host)
+
+
+UNENCRYPTED_BLOCKED_MESSAGE = (
+    "Unverschlüsselter Versand ist in Produktion nur an einen lokalen Mailserver erlaubt "
+    "(localhost oder Docker-Dienstname) - Verschlüsselung STARTTLS oder SSL/TLS wählen."
+)
+
+
 def _smtp_session(config: EmailConfig, action: Callable[[smtplib.SMTP], None], timeout: float = SMTP_TIMEOUT_SECONDS) -> None:
+    if unencrypted_transport_blocked(config.host, config.security):
+        # Auch für eine bereits gespeicherte Einstellung: nichts senden, keine Anmeldung im Klartext.
+        # Fehlerklasse «tls»: der Dienst ist gestört (Systemstatus, Login-Hinweis), nicht die Nachricht.
+        raise EmailError(UNENCRYPTED_BLOCKED_MESSAGE, reason="tls")
     context = ssl.create_default_context()
     sending = False
     try:

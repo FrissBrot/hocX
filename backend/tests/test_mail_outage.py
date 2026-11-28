@@ -177,7 +177,8 @@ def test_smtp_error_text_has_no_recipient_address(monkeypatch):
         def send_message(self, _message):
             raise smtplib.SMTPRecipientsRefused({"geheim.person@example.com": (550, b"5.1.1 user unknown geheim.person@example.com")})
 
-    config = email_transport.EmailConfig("smtp.example.com", 587, "none", None, None, "noreply@example.com", "hocX", None)
+    # Lokales Relay: ohne TLS auch in Produktion erlaubt (die Suite läuft als «production», INV-04)
+    config = email_transport.EmailConfig("127.0.0.1", 587, "none", None, None, "noreply@example.com", "hocX", None)
     monkeypatch.setattr(email_transport.smtplib, "SMTP", Refusing)
     with pytest.raises(email_transport.EmailError) as exc:
         email_transport._smtp_send(config, email_transport.OutgoingEmail(to="geheim.person@example.com", subject="s", text="t", html="h"))
