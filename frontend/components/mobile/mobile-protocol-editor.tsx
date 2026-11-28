@@ -29,6 +29,8 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { prefersReducedMotion } from "@/components/protocol/document-scroll";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
+import { expectedFor, saveWithConflictChoice } from "@/lib/collab/field-conflict";
+import { useConflictChoice } from "@/lib/hooks/use-conflict-choice";
 import { isAlreadyUploadedLazy } from "@/lib/image-analysis/precheck-lazy";
 import { usePdfExport } from "@/lib/hooks/use-pdf-export";
 import { useFieldLocks, useProtocolCollaboration } from "@/lib/hooks/use-protocol-collaboration";
@@ -107,6 +109,7 @@ export function MobileProtocolEditor({
   const router = useRouter();
   const showToast = useToast();
   const confirm = useConfirm();
+  const askConflict = useConflictChoice();
   const pendingNotesSaveRef = useRef<Promise<boolean> | null>(null);
   const session = useMobileSession();
   const collab = useProtocolCollaboration(protocol.id, { initialRevision: protocol.revision ?? null });
@@ -280,7 +283,27 @@ export function MobileProtocolEditor({
     const code = done ? "done" : "open";
     setSaveState("saving");
     try {
-      const updated = await browserApiFetch<ProtocolTodo>(`/api/protocol-todos/${todo.id}`, { method: "PATCH", body: JSON.stringify({ todo_status_id: statusId }) });
+      // Mit dem Status, von dem das Abhaken ausging (Collaboration 1.7): hat jemand anderes ihn
+      // inzwischen anders gesetzt, fragt der Konfliktdialog nach (wie am Desktop).
+      const result = await saveWithConflictChoice<ProtocolTodo>({
+        patch: { todo_status_id: statusId },
+        expected: expectedFor(todo as unknown as Record<string, unknown>, { todo_status_id: statusId }),
+        send: (fields, expected) =>
+          browserApiFetch<ProtocolTodo>(`/api/protocol-todos/${todo.id}`, { method: "PATCH", body: JSON.stringify({ ...fields, ...(Object.keys(expected).length ? { expected } : {}) }) }),
+        ask: (conflict, fields) => askConflict({ subject: "todo", conflict, mine: fields }),
+      });
+      if (result.outcome === "kept_theirs") {
+        // «Fassung von X behalten»: Status der anderen Person anzeigen
+        const theirs = result.current as Partial<ProtocolTodo>;
+        if (blockId) {
+          setTodosByBlock((current) => ({ ...current, [blockId]: (current[blockId] ?? []).map((item) => (item.id === todo.id ? { ...item, ...theirs } : item)) }));
+        } else {
+          setPendingTodos((current) => current.map((item) => (item.id === todo.id ? { ...item, todo_status_id: theirs.todo_status_id ?? item.todo_status_id, todo_status_code: theirs.todo_status_code ?? item.todo_status_code } : item)));
+        }
+        markSaved();
+        return;
+      }
+      const updated = result.value;
       if (blockId) {
         const next = (todosByBlock[blockId] ?? []).map((item) => (item.id === todo.id ? { ...item, ...updated, todo_status_code: updated?.todo_status_code ?? code } : item));
         setTodosByBlock((current) => ({ ...current, [blockId]: next }));

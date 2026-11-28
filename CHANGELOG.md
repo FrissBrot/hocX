@@ -18,7 +18,9 @@ Installationen aktualisieren können.
 - **Rückfrage, wenn zwei dasselbe ändern.** Pendenzen, Anliegen, Termine, Traktandentitel und
   Tabellenzellen überschrieben sich bisher still («wer zuletzt speichert, gewinnt»). Jetzt bleiben
   Änderungen an verschiedenen Angaben beide erhalten; bei derselben Angabe zeigt eine Rückfrage beide
-  Fassungen: «Fassung von … behalten» oder «Meine übernehmen».
+  Fassungen: «Fassung von … behalten» oder «Meine übernehmen». Vorgewählt ist die Fassung der anderen
+  Person (Enter und Escape behalten sie); die eigene gilt nur nach ausdrücklicher Wahl. Die Rückfrage
+  erscheint auch in der Mobil-Ansicht, beim Abhaken und Bearbeiten von Pendenzen.
 - **Derselbe Block in zwei Tabs oder Geräten:** Der Block ist im zweiten Fenster als «Von dir in
   einem anderen Tab oder Gerät in Bearbeitung» gesperrt und lässt sich mit «Hier übernehmen» holen.
   Änderungen aus dem einen Fenster erscheinen jetzt auch im anderen.

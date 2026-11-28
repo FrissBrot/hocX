@@ -18,6 +18,8 @@ import { SearchInput } from "@/components/ui/search-input";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
+import { expectedFor, saveWithConflictChoice } from "@/lib/collab/field-conflict";
+import { useConflictChoice } from "@/lib/hooks/use-conflict-choice";
 import { can, featureAccess } from "@/lib/permissions";
 import { canToggleTodo } from "@/lib/todo-permissions";
 import { TodoFineSection } from "@/components/finances/todo-fine-section";
@@ -89,6 +91,7 @@ export function TodoDetailSheet({
   const submission = useTodoSubmissionStatus(todo.id, todo.submission_assignment_id, can(session, "submissions.read"));
   const showFiles = (canCollect && canCollectAsSubmission(todo)) || !!submission;
 
+  const askConflict = useConflictChoice();
   /** Eigene laufende Busse (409 todo_fine_running) verständlich melden. */
   function errorText(error: unknown, fallback: string): string {
     if (error instanceof ApiError && (error.detail as { code?: unknown } | undefined)?.code === "todo_fine_running") return tTodos("fineRunningLocked");
@@ -99,8 +102,21 @@ export function TodoDetailSheet({
     const previous = todo;
     onChange({ ...todo, ...optimistic });
     try {
-      const updated = await browserApiFetch<TodoListItem>(`/api/protocol-todos/${todo.id}`, { method: "PATCH", body: JSON.stringify(body) });
-      onChange({ ...previous, ...optimistic, ...(updated ?? {}) });
+      // Mit den Werten, von denen die Änderung ausging (Collaboration 1.7): verschiedene Felder führt
+      // der Server zusammen, bei demselben Feld fragt der Konfliktdialog nach (wie am Desktop).
+      const result = await saveWithConflictChoice<TodoListItem>({
+        patch: body as Record<string, unknown>,
+        expected: expectedFor(previous as unknown as Record<string, unknown>, body as Record<string, unknown>),  // i18n-ok: TS-Typumwandlung, kein UI-Text
+        send: (fields, expected) =>
+          browserApiFetch<TodoListItem>(`/api/protocol-todos/${todo.id}`, { method: "PATCH", body: JSON.stringify({ ...fields, ...(Object.keys(expected).length ? { expected } : {}) }) }),
+        ask: (conflict, fields) => askConflict({ subject: "todo", conflict, mine: fields }),
+      });
+      if (result.outcome === "kept_theirs") {
+        // «Fassung von X behalten»: Serverstand statt der eigenen Vorschau
+        onChange({ ...previous, ...(result.current as Partial<TodoListItem>), ...(result.value ?? {}) });
+        return;
+      }
+      onChange({ ...previous, ...optimistic, ...(result.value ?? {}) });
     } catch (error) {
       onChange(previous);
       showToast(errorText(error, tTodos("saveFailed")), "error");

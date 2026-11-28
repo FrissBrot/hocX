@@ -225,8 +225,10 @@ Bearbeitung». Mit **Hier übernehmen** holst du die Bearbeitung in das aktuelle
 **Wenn zwei dasselbe ändern:** Ändern zwei Personen verschiedene Angaben derselben Pendenz, desselben
 Anliegens oder Termins (zum Beispiel eine den Text, die andere das Datum), bleibt beides erhalten.
 Ändern beide dieselbe Angabe, denselben Traktandentitel oder dieselbe Tabellenzelle, fragt hocX
-nach und zeigt beide Fassungen: **Fassung von … behalten** oder **Meine übernehmen**. Mit Escape
-bleibt die Fassung der anderen Person.
+nach und zeigt beide Fassungen: **Fassung von … behalten** oder **Meine übernehmen**. Vorgewählt
+ist die Fassung der anderen Person: Enter oder Escape behalten sie. Deine eigene Fassung gilt nur,
+wenn du **Meine übernehmen** ausdrücklich wählst. Das gilt auch in der Mobil-Ansicht, etwa beim
+Abhaken einer Pendenz.
 
 Jeder Statuswechsel fragt nach. Arbeiten andere mit, nennt dieselbe Rückfrage ihre Namen. Die
 anderen sehen den neuen Status sofort. **Zurück auf …** in der Schublade **Status** setzt den

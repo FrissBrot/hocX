@@ -93,8 +93,11 @@ sind Komfort: den Inhalt schützen Zeilensperren und die Prüfungen unten.
 
 Feldgenau heisst: Ändern zwei Personen **verschiedene** Felder derselben Pendenz, führt der Server
 beides still zusammen. Erst dasselbe Feld löst die Rückfrage aus: beide Fassungen, **Fassung von X
-behalten** oder **Meine übernehmen**. Escape behält die fremde Fassung, es wird nie ohne ausdrückliche
-Wahl überschrieben. Ohne `expected` (ältere Clients) gilt wie bisher «wer zuletzt speichert».
+behalten** oder **Meine übernehmen** (`lib/hooks/use-conflict-choice.ts`, Desktop und Mobil).
+Tastaturvertrag: Der Startfokus liegt auf «Fassung von X behalten»; Enter, Escape und ein Klick
+daneben behalten die fremde Fassung. Die eigene Fassung zu übernehmen braucht den eigenen, als
+heikel gekennzeichneten Knopf. Ohne `expected` (ältere Clients) gilt wie bisher «wer zuletzt
+speichert».
 
 Matrixzellen gehen einzeln an den Server; er führt sie unter Zeilensperre in den aktuellen Stand ein.
 Wurde die Spalte inzwischen entfernt (`matrix_structure_changed`), lädt der Editor den Block neu.
@@ -117,9 +120,9 @@ Revisionsvergleich wie bisher.
 
 ## Bekannte Grenzen
 
-- Der Ausgangswert für Pendenzen und Traktandentitel ist der zuletzt im Editor bekannte Stand. Kam
+- Der Ausgangswert für Pendenzen (Desktop und Mobil) und Traktandentitel ist der zuletzt im Editor
+  bekannte Stand. Kam
   die fremde Änderung schon live an, während die eigene Eingabe noch offen war, wird sie nicht als
   Konflikt erkannt. Matrixzellen, Anliegen und Termine merken sich den Stand beim ersten Tastendruck.
-- Der Mobil-Editor sendet beim Abhaken von Pendenzen noch kein `expected`.
 - Termine haben keine Revision des Protokolls; sie kommen über den Hinweis mit ID, nicht über das
   Nachladen.
