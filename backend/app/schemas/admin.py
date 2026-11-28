@@ -425,10 +425,22 @@ class SystemErrorLogPage(BaseModel):
 
 class SystemErrorLogGroup(BaseModel):
     error_type: str
+    # Nur bei group_by=route: Methode und Pfad mit «{id}» statt Kennungen (z. B. «GET /api/photos/{id}»).
+    route: str | None = None
     count: int
     tenants: int
     first_at: datetime
     last_at: datetime
+
+
+class SystemErrorLogSummary(BaseModel):
+    """Kennzahlen der letzten 24 Stunden - nur Zählwerte und der häufigste Fehlertyp."""
+
+    last_24h: int = 0
+    previous_24h: int = 0
+    tenants_24h: int = 0
+    top_error_type: str | None = None
+    top_error_count: int = 0
 
 
 class SystemErrorLogFilterOptions(BaseModel):

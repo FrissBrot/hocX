@@ -63,6 +63,7 @@ from app.schemas.admin import (
     PlatformAdminUpdate,
     SystemErrorLogFilterOptions,
     SystemErrorLogGroup,
+    SystemErrorLogSummary,
     SystemErrorLogPage,
     SystemHealthEventRead,
     SystemStatusRead,
@@ -237,6 +238,8 @@ def list_error_logs(
     source: str | None = None,
     date_from: date | None = Query(None, alias="from"),
     date_to: date | None = Query(None, alias="to"),
+    # Suche in Typ, Meldung und Pfad (redigierte Felder); der Begriff wird nicht auditiert.
+    q: str | None = Query(None, max_length=200),
     limit: int = Query(50, gt=0),
     offset: int = Query(0, ge=0, le=MAX_QUERY_OFFSET),
     db: Session = Depends(get_db),
@@ -245,11 +248,21 @@ def list_error_logs(
     internal_tenant_id = _resolve_tenant_id(db, tenant_id) if tenant_id is not None else None
     # Lesezugriff auf mandantenübergreifende Fehlerdaten nachvollziehbar machen (PRIV-013).
     audit.log(db, action="admin.error_logs_viewed", actor_email=current_admin.email, tenant_id=internal_tenant_id,
-              details={"offset": offset})
+              details={"offset": offset, "search": bool(q and q.strip())})
     return error_log_service.list_errors(
-        db, tenant_id=internal_tenant_id, error_type=error_type, source=source, date_from=date_from, date_to=date_to,
+        db, tenant_id=internal_tenant_id, error_type=error_type, source=source, date_from=date_from, date_to=date_to, q=q,
         limit=min(limit, 200), offset=offset,
     )
+
+
+@router.get("/error-logs/summary", response_model=SystemErrorLogSummary)
+def error_log_summary(
+    db: Session = Depends(get_db),
+    current_admin: CurrentAdmin = Depends(require_admin_owner),
+):
+    """Kennzahlen der letzten 24 Stunden (Anzahl, Vergleich mit den 24 Stunden davor, betroffene
+    Mandanten, häufigster Fehlertyp) - nur Zählwerte, darum wie die Gruppenansicht ohne Ansichts-Audit."""
+    return error_log_service.summary(db)
 
 
 @router.get("/error-logs/groups", response_model=list[SystemErrorLogGroup])
@@ -258,13 +271,18 @@ def list_error_log_groups(
     source: str | None = None,
     date_from: date | None = Query(None, alias="from"),
     date_to: date | None = Query(None, alias="to"),
+    q: str | None = Query(None, max_length=200),
+    group_by: Annotated[Literal["type", "route"], Query()] = "type",
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_owner),
 ):
-    """Fehler gruppiert nach Typ (Anzahl, betroffene Mandanten, erstes/letztes Auftreten) - nur
-    Zählwerte, keine Meldungen oder Tracebacks; darum ohne eigenes Ansichts-Audit."""
+    """Fehler gruppiert nach Typ oder nach Typ und Route (Anzahl, betroffene Mandanten, erstes/letztes
+    Auftreten) - nur Zählwerte, keine Meldungen oder Tracebacks; darum ohne eigenes Ansichts-Audit.
+    Routen erscheinen mit «{id}» statt Kennungen; ``q`` sucht in Typ, Meldung und Pfad."""
     internal_tenant_id = _resolve_tenant_id(db, tenant_id) if tenant_id is not None else None
-    return error_log_service.group_errors(db, tenant_id=internal_tenant_id, source=source, date_from=date_from, date_to=date_to)
+    return error_log_service.group_errors(
+        db, tenant_id=internal_tenant_id, source=source, date_from=date_from, date_to=date_to, q=q, by_route=group_by == "route",
+    )
 
 
 @dataclass

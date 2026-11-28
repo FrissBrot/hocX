@@ -416,6 +416,11 @@
       "platform": true,
       "admin_level": "O"
     },
+    "GET /api/admin/error-logs/summary": {
+      "handler": "admin.error_log_summary",
+      "platform": true,
+      "admin_level": "O"
+    },
     "GET /api/admin/features": {
       "handler": "admin.list_features",
       "platform": true,

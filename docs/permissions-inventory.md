@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 705 (Plattform-Admin: 174)
+- Routen gesamt: 709 (Plattform-Admin: 178)
 - Mandanten-Routen mit Rechteprüfung: 440
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 91
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
-- Routen, die Dateiinhalt ausliefern: 24
+- Routen, die Dateiinhalt ausliefern: 26
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -32,7 +32,9 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | Route | Handler | Prüfung |
 |---|---|---|
 | `POST /api/admin/auth-security/export` | admin_auth_security.export_security_data | Plattform-Admin (W), Step-up security-export |
+| `GET /api/admin/cashflow/export` | admin_cashflow.cashflow_export | Plattform-Admin (O) |
 | `GET /api/admin/storage/migrations/{migration_id}/report` | admin_storage.download_report | Plattform-Admin (O) |
+| `GET /api/admin/tenant-list/export` | admin.export_tenant_list | Plattform-Admin (O) |
 | `POST /api/admin/tenants/{tenant_id}/export` | admin.export_tenant | Plattform-Admin (W), Step-up tenant-export |
 | `GET /api/document-assets/{asset_id}/content` | document_studio.get_document_asset_content | meetings.read |
 | `GET /api/document-studio/examples/{example_key}/thumbnail` | document_studio.get_design_example_thumbnail | meetings.read |

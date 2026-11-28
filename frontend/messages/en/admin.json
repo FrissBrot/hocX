@@ -1079,13 +1079,21 @@
     "colLast": "Last seen",
     "kpis": {
       "title": "Error figures",
-      "errors": "Errors",
-      "inRange": "in the selected period",
-      "allTime": "within the retention period",
-      "groups": "Error types",
       "top": "Most frequent error",
-      "topCount": "{count, plural, one {# time} other {# times}}"
-    }
+      "topCount": "{count, plural, one {# time} other {# times}}",
+      "last24h": "Errors (24 h)",
+      "tenants24h": "Affected tenants (24 h)",
+      "none24h": "no errors in 24 hours",
+      "deltaUp": "+{percent}% vs. the previous 24 h",
+      "deltaDown": "−{percent}% vs. the previous 24 h",
+      "deltaFlat": "same as the previous 24 h"
+    },
+    "searchLabel": "Search",
+    "searchPlaceholder": "Type, message or route",
+    "searchClear": "Clear search",
+    "noErrorsForSearch": "No errors match this search.",
+    "groupByType": "By type",
+    "groupByRoute": "By route"
   },
   "domains": {
     "title": "Domains",

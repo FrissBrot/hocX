@@ -1357,8 +1357,19 @@ export type SystemErrorLogPage = {
   total: number;
 };
 
+/** Kennzahlen des Fehlerprotokolls für die letzten 24 Stunden (nur Zählwerte) */
+export type SystemErrorLogSummary = {
+  last_24h: number;
+  previous_24h: number;
+  tenants_24h: number;
+  top_error_type: string | null;
+  top_error_count: number;
+};
+
 export type SystemErrorLogGroup = {
   error_type: string;
+  /** Nur bei Gruppierung nach Route: Methode und Pfad mit «{id}» statt Kennungen */
+  route?: string | null;
   count: number;
   tenants: number;
   first_at: string;

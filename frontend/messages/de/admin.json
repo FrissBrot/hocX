@@ -1079,13 +1079,21 @@
     "colLast": "Zuletzt",
     "kpis": {
       "title": "Kennzahlen der Fehler",
-      "errors": "Fehler",
-      "inRange": "im gewählten Zeitraum",
-      "allTime": "im aufbewahrten Zeitraum",
-      "groups": "Fehlertypen",
       "top": "Häufigster Fehler",
-      "topCount": "{count, plural, one {# Mal} other {# Mal}}"
-    }
+      "topCount": "{count, plural, one {# Mal} other {# Mal}}",
+      "last24h": "Fehler (24 h)",
+      "tenants24h": "Betroffene Mandanten (24 h)",
+      "none24h": "keine Fehler in 24 Stunden",
+      "deltaUp": "+{percent} % zu den 24 h davor",
+      "deltaDown": "−{percent} % zu den 24 h davor",
+      "deltaFlat": "gleich wie in den 24 h davor"
+    },
+    "searchLabel": "Suche",
+    "searchPlaceholder": "Typ, Meldung oder Route",
+    "searchClear": "Suche leeren",
+    "noErrorsForSearch": "Keine Fehler für diese Suche.",
+    "groupByType": "Nach Typ",
+    "groupByRoute": "Nach Route"
   },
   "domains": {
     "title": "Domains",

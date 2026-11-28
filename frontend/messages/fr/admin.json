@@ -1079,13 +1079,21 @@
     "colLast": "Dernière fois",
     "kpis": {
       "title": "Chiffres des erreurs",
-      "errors": "Erreurs",
-      "inRange": "sur la période choisie",
-      "allTime": "sur la période conservée",
-      "groups": "Types d'erreur",
       "top": "Erreur la plus fréquente",
-      "topCount": "{count, plural, one {# fois} other {# fois}}"
-    }
+      "topCount": "{count, plural, one {# fois} other {# fois}}",
+      "last24h": "Erreurs (24 h)",
+      "tenants24h": "Mandants concernés (24 h)",
+      "none24h": "aucune erreur en 24 heures",
+      "deltaUp": "+{percent} % par rapport aux 24 h précédentes",
+      "deltaDown": "−{percent} % par rapport aux 24 h précédentes",
+      "deltaFlat": "identique aux 24 h précédentes"
+    },
+    "searchLabel": "Recherche",
+    "searchPlaceholder": "Type, message ou route",
+    "searchClear": "Effacer la recherche",
+    "noErrorsForSearch": "Aucune erreur pour cette recherche.",
+    "groupByType": "Par type",
+    "groupByRoute": "Par route"
   },
   "domains": {
     "title": "Domaines",
