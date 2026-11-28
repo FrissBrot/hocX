@@ -90,6 +90,21 @@ bleibt stehen und wird einzeln ausgewiesen. Das kommt nur vor, wenn das Journal 
 einen Stand angewendet wird, in dem schon weitergearbeitet wurde: dann hat jemand die Datei nach der
 Wiederherstellung bewusst wieder verwendet. Solche Dateien von Hand prüfen.
 
+## Welche Einträge nachgespielt werden
+
+Ein Eintrag trägt den Beginn seiner Transaktion, nicht den Commit – der Zeitpunkt allein sagt also
+nicht, ob eine Löschung im Sicherungsstand schon enthalten ist. Entscheidend ist das Journal des
+Sicherungsstands selbst: der Dump enthält genau die Einträge, deren Löschung vor dem Punkt
+abgeschlossen war. Nachgespielt wird, was
+
+1. im Journal der **wiederhergestellten** Datenbank fehlt (gesucht ab 24 Stunden vor dem Punkt, damit
+   Löschungen, die den Punkt überspannten, gefunden werden), und
+2. nicht als **verzichtet** gekennzeichnet ist (nächster Abschnitt).
+
+Ein Objekt, das vor dem Punkt gelöscht und vor dem Punkt legitim wieder angelegt wurde (z. B. Mandant
+als Kopie mit gleichen IDs), hat seinen Eintrag im Journal des Stands und bleibt stehen. Bei der
+Mandanten-Kopie (Ziel ist die laufende Datenbank) zählen die Einträge des Quellmandanten nach dem Punkt.
+
 ## Abschalten
 
 Nur mit Begründung, und die Begründung wird festgehalten:
@@ -101,8 +116,15 @@ Nur mit Begründung, und die Begründung wird festgehalten:
 
 Abschalten heisst: **alles**, was seit dem Sicherungspunkt gelöscht wurde, ist wieder da. Sinnvoll
 nur, wenn genau das gewollt ist (z. B. Wiederherstellung nach einer irrtümlichen Massenlöschung,
-Aufbewahrungspflicht in einem Rechtsstreit). Die Einträge selbst bleiben erhalten und lassen sich
-später noch anwenden.
+Aufbewahrungspflicht in einem Rechtsstreit).
+
+**Verzicht.** Die Einträge der Objekte, die ein solcher Restore wieder in Kraft setzt, bleiben im
+Journal, werden aber als *verzichtet* gekennzeichnet (`erasure_journal.waived_at`, `waived_reason`;
+auch in der Kopie im Repository). Kein späterer Restore wendet sie an – sonst löschte die
+Wiederherstellung eines späteren Sicherungspunkts die bewusst zurückgeholten Daten erneut, bei einem
+Mandanten den ganzen Mandanten. Auch `erasure-journal apply` übergeht sie. Soll ein solches Objekt
+doch weg: regulär in der Anwendung löschen (ergibt einen neuen, wirksamen Eintrag). Einträge, deren
+Objekt es im wiederhergestellten Stand gar nicht gibt, bleiben wirksam.
 
 ## Sicherung vor hocX 1.7 wiederherstellen
 
@@ -132,6 +154,23 @@ Schützen und Verlängern gehen ohne. **Schutz aufheben** und **Frist verkürzen
 Rückfrage eine frische Passkey-Bestätigung (Zweck «Backup-Einstellungen», wie das Ändern der
 Aufbewahrungsregeln): danach kann die Retention den Punkt früher entfernen.
 
+## Schutz vor einem falschen oder lückenhaften Journal (CLI)
+
+Die CLI liest das Journal aus dem Repository und vertraut ihm nicht blind:
+
+- **Mandanten:** Einträge der Art `tenant` löschen ganze Mandanten. Die CLI zeigt ID und Name jedes
+  betroffenen Mandanten an (auch mit `--yes`) und wendet sie **nur** mit `--allow-tenant-erasure` an.
+  Ohne das Flag bleiben die Mandanten stehen, der Lauf endet mit Exit-Code 2, und die Löschung lässt
+  sich nach Prüfung nachholen: `erasure-journal apply --since <Punkt> --allow-tenant-erasure`.
+- **Zukunftsdaten:** Ein Archiv mit einem Eintrag, der nach dem Zeitpunkt des Archivs liegt, wird als
+  Ganzes abgelehnt (ein solcher Eintrag fiele nie aus der Frist und gälte für jeden künftigen Restore).
+- **Lücken:** Ist das jüngste Journal-Archiv unlesbar oder das Journal älter als der Punkt, der
+  wiederhergestellt wird, bricht `restore-full` (und `erasure-journal apply`) ab, bevor etwas verändert
+  wird. Bewusst trotzdem: `--accept-journal-gap-reason "<Begründung>"` (steht als `journal_gap` im
+  Audit-Eintrag), ein bestimmtes Archiv wählen (`--erasure-journal-archive` bzw. `--archive`) oder das
+  Replay mit Begründung überspringen. Der geführte Restore bricht in diesem Fall ab.
+- **Grösse:** Ein Journal über 128 MiB wird abgelehnt, ohne es weiterzulesen.
+
 ## Handgriff: Journal nachträglich anwenden
 
 Nach einem Restore ohne Replay (alter Dump über `restore_db.sh`, übersprungenes Replay, Restore mit
@@ -148,6 +187,7 @@ docker compose -p hocx run --rm --no-deps --entrypoint python backup-worker -m a
 ```
 
 Der Befehl zeigt die Anzahl, fragt nach, wendet die Einträge auf die Datenbank aus `DATABASE_URL` an,
-übernimmt sie in deren Journal und schreibt `backup.restore.erasures_replayed` ins Audit-Log. Er darf
-wiederholt werden (bereits Gelöschtes zählt als «bereits weg»). Exit-Code 2: einzelne Einträge sind
+übernimmt das Erledigte in deren Journal und schreibt `backup.restore.erasures_replayed` ins Audit-Log.
+Er darf wiederholt werden: Erledigtes steht danach im Journal der Datenbank und wird nicht noch einmal
+angefasst, Fehlgeschlagenes wird erneut versucht, Verzichtetes nie. Exit-Code 2: einzelne Einträge sind
 fehlgeschlagen – sie stehen in der Ausgabe und im Fehlerprotokoll.

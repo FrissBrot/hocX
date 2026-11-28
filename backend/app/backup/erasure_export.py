@@ -39,7 +39,7 @@ from typing import Any
 
 from app.backup.borg import Borg
 from app.backup.tarstream import StreamBroken, TarStreamWriter
-from app.services.erasure_journal import KINDS, ErasureEntry
+from app.services.erasure_journal import KINDS, ErasureEntry, entry_key
 
 _logger = logging.getLogger("hocx.backup.erasure_export")
 
@@ -55,16 +55,30 @@ KEEP_DAILY_DAYS = 30
 MAX_BYTES = 128 * 1024 * 1024
 
 
+# Einträge dürfen höchstens so weit nach dem Zeitpunkt ihres Archivs liegen (Uhrenabweichung
+# zwischen Datenbank und Worker). Ein Eintrag «aus der Zukunft» fiele nie aus der Journal-Frist und
+# gälte für jeden künftigen Restore - ein solches Archiv wird als Ganzes abgelehnt.
+MAX_FUTURE_SKEW = timedelta(minutes=5)
+
+
 class ErasureJournalError(ValueError):
     """Journal-Datei aus dem Repository ist nicht lesbar oder hat ein unbekanntes Format."""
+
+
+class LatestJournalUnreadable(ErasureJournalError):
+    """Das jüngste Journal-Archiv ist nicht lesbar. Ein älteres stillschweigend zu nehmen, liesse
+    die jüngsten Löschungen aus - der Aufrufer muss das ausdrücklich zulassen."""
+
+    def __init__(self, name: str, cause: Exception) -> None:
+        super().__init__(f"Das jüngste Journal-Archiv {name} ist nicht lesbar ({cause})")
+        self.archive = name
 
 
 def archive_name(at: datetime) -> str:
     return f"{ARCHIVE_PREFIX}{at.astimezone(UTC):%Y%m%dT%H%M%SZ}"
 
 
-def _key(entry: ErasureEntry) -> tuple[str, str, datetime]:
-    return entry.kind, str(entry.subject_public_id), entry.created_at.astimezone(UTC)
+_key = entry_key
 
 
 def serialize(entries: list[ErasureEntry], *, exported_at: datetime) -> bytes:
@@ -77,13 +91,17 @@ def serialize(entries: list[ErasureEntry], *, exported_at: datetime) -> bytes:
             "kind": entry.kind, "subject": str(entry.subject_public_id),
             "tenant": str(entry.tenant_public_id) if entry.tenant_public_id is not None else None,
             "at": entry.created_at.astimezone(UTC).isoformat(),
+            # Nur bei verzichteten Einträgen (Restore ohne Replay): nie wieder anwenden.
+            **({"waived_at": entry.waived_at.astimezone(UTC).isoformat(), "waived_reason": entry.waived_reason}
+               if entry.waived_at is not None else {}),
         }))
     return ("\n".join(lines) + "\n").encode("utf-8")
 
 
-def parse(raw: bytes) -> list[ErasureEntry]:
+def parse(raw: bytes, *, archive_at: datetime | None = None) -> list[ErasureEntry]:
     """Streng: unbekanntes Format, unbekannte Art oder eine abweichende Anzahl sind ein Fehler -
-    ein halb gelesenes Journal würde Löschungen still auslassen."""
+    ein halb gelesenes Journal würde Löschungen still auslassen. ``archive_at`` (Zeitpunkt des
+    Archivs aus seinem Namen): Einträge danach werden abgelehnt (MAX_FUTURE_SKEW)."""
     if len(raw) > MAX_BYTES:
         raise ErasureJournalError("Löschjournal ist grösser als erlaubt")
     lines = [line for line in raw.decode("utf-8", errors="strict").splitlines() if line.strip()] if raw else []
@@ -101,8 +119,17 @@ def parse(raw: bytes) -> list[ErasureEntry]:
             at = datetime.fromisoformat(item["at"])
             if at.tzinfo is None:
                 raise ErasureJournalError("Zeitpunkt ohne Zeitzone im Löschjournal")
+            if archive_at is not None and at > archive_at + MAX_FUTURE_SKEW:
+                raise ErasureJournalError("Eintrag im Löschjournal liegt nach dem Zeitpunkt seines Archivs")
+            waived_at = datetime.fromisoformat(item["waived_at"]) if item.get("waived_at") else None
+            if waived_at is not None and waived_at.tzinfo is None:
+                raise ErasureJournalError("Zeitpunkt ohne Zeitzone im Löschjournal")
+            reason = item.get("waived_reason") if waived_at is not None else None
+            if reason is not None and not isinstance(reason, str):
+                raise ErasureJournalError("Löschjournal ist beschädigt")
             entries.append(ErasureEntry(item["kind"], uuid.UUID(item["subject"]),
-                                        uuid.UUID(item["tenant"]) if item.get("tenant") else None, at))
+                                        uuid.UUID(item["tenant"]) if item.get("tenant") else None, at,
+                                        waived_at, reason[:500] if reason else None))
     except ErasureJournalError:
         raise
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
@@ -114,9 +141,12 @@ def parse(raw: bytes) -> list[ErasureEntry]:
 
 def merge(current: list[ErasureEntry], previous: list[ErasureEntry], *, cutoff: datetime) -> list[ErasureEntry]:
     """Einträge der Datenbank plus jene des letzten Archivs, die die Datenbank nicht (mehr) kennt
-    und die noch innerhalb der Journal-Frist liegen."""
+    und die noch innerhalb der Journal-Frist liegen. Ein Verzicht (waived_at) geht nie verloren: ist
+    ein Eintrag im letzten Archiv verzichtet, bleibt er es, auch wenn die Datenbank ihn (nach einem
+    Restore eines älteren Stands) wieder ohne Kennzeichen führt."""
+    waived = {_key(entry): entry for entry in previous if entry.waived_at is not None}
+    merged = [waived[_key(entry)] if entry.waived_at is None and _key(entry) in waived else entry for entry in current]
     known = {_key(entry) for entry in current}
-    merged = list(current)
     for entry in previous:
         key = _key(entry)
         if key not in known and entry.created_at >= cutoff:
@@ -126,8 +156,16 @@ def merge(current: list[ErasureEntry], previous: list[ErasureEntry], *, cutoff: 
 
 
 def since(entries: list[ErasureEntry], snapshot_at: datetime) -> list[ErasureEntry]:
-    """Wie erasure_journal.entries_since, für ein aus dem Repository gelesenes Journal."""
+    """Wie erasure_journal.entries_since, für ein aus dem Repository gelesenes Journal (auch
+    verzichtete Einträge - die Auswahl trifft erasure_journal.pending)."""
     return sorted((entry for entry in entries if entry.created_at > snapshot_at), key=lambda e: e.created_at)
+
+
+def archive_time(name: str) -> datetime:
+    match = ARCHIVE_NAME.match(name)
+    if not match:
+        raise ErasureJournalError("Kein Journal-Archiv")
+    return datetime.strptime(match.group(1), "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
 
 
 # --- Repository --------------------------------------------------------------------------------
@@ -144,21 +182,30 @@ def list_archives(borg: Borg) -> list[tuple[str, datetime]]:
 
 
 def read_archive(borg: Borg, name: str) -> list[ErasureEntry]:
-    if not ARCHIVE_NAME.match(name):
-        raise ErasureJournalError("Kein Journal-Archiv")
+    archive_at = archive_time(name)
     with borg.extract_stream(name, JOURNAL_PATH) as stream:
         raw = stream.read(MAX_BYTES + 1)
-    return parse(raw)
+        if len(raw) > MAX_BYTES:
+            # Im Block werfen: extract_stream bricht borg dann ab, statt den Rest der übergrossen
+            # Datei noch durchzulesen.
+            raise ErasureJournalError("Löschjournal ist grösser als erlaubt")
+    return parse(raw, archive_at=archive_at)
 
 
-def read_latest(borg: Borg) -> tuple[str, list[ErasureEntry]] | None:
-    """Jüngstes lesbares Journal-Archiv. Ein beschädigtes wird übersprungen (das nächstältere ist
-    wegen des Vereinigens höchstens um die seither dazugekommenen Einträge ärmer) - aber gemeldet."""
+def read_latest(borg: Borg, *, strict: bool = True, skipped: list[str] | None = None) -> tuple[str, list[ErasureEntry]] | None:
+    """Jüngstes Journal-Archiv. ``strict`` (Restore): ist es nicht lesbar, wird abgebrochen
+    (LatestJournalUnreadable) - ein älteres Archiv kennt die jüngsten Löschungen nicht. Ohne
+    ``strict`` (Export; Restore nach ausdrücklicher Bestätigung) wird das jüngste lesbare genommen,
+    die übersprungenen Namen landen in ``skipped``."""
     for name, _at in list_archives(borg):
         try:
             return name, read_archive(borg, name)
         except (ErasureJournalError, UnicodeDecodeError) as exc:
             _logger.error("Journal-Archiv %s ist nicht lesbar: %s", name, exc)
+            if strict:
+                raise LatestJournalUnreadable(name, exc) from exc
+            if skipped is not None:
+                skipped.append(name)
     return None
 
 
@@ -183,8 +230,14 @@ def export(borg: Borg, current: list[ErasureEntry], *, retention_days: int, now:
     letzten Archiv. Auch ein leeres Journal wird geschrieben: so unterscheidet der Restore «nichts
     gelöscht» von «Repository ohne Journal» (Sicherungen vor hocX 1.7, Export nie gelaufen)."""
     now = now or datetime.now(UTC)
-    latest = read_latest(borg)
-    previous = latest[1] if latest is not None else []
+    if any(entry.created_at > now + MAX_FUTURE_SKEW for entry in current):
+        # Würde beim Lesen ohnehin abgelehnt (parse) - lieber hier sichtbar scheitern als ein Archiv
+        # schreiben, das kein Restore annimmt.
+        raise ErasureJournalError("Das Löschjournal enthält einen Eintrag in der Zukunft (Uhr der Datenbank prüfen)")
+    # Nicht streng: ein beschädigtes letztes Archiv darf den Export nicht dauerhaft blockieren (der
+    # Fehler steht im Log; der Restore verlangt dafür eine ausdrückliche Bestätigung).
+    latest = read_latest(borg, strict=False)
+    previous = [entry for entry in latest[1] if entry.created_at <= now + MAX_FUTURE_SKEW] if latest is not None else []
     merged = merge(current, previous, cutoff=now - timedelta(days=retention_days))
     if latest is not None and latest[0] == archive_name(now):
         # Zwei Exporte in derselben Sekunde (Tests, Neustart): das Archiv dieser Sekunde gibt es schon.
@@ -211,5 +264,5 @@ def prune_archives(borg: Borg, *, now: datetime | None = None) -> int:
     return len(prunable)
 
 
-__all__ = ["ARCHIVE_PREFIX", "EXPORT_INTERVAL", "ErasureJournalError", "export", "list_archives", "merge", "parse",
+__all__ = ["ARCHIVE_PREFIX", "EXPORT_INTERVAL", "ErasureJournalError", "LatestJournalUnreadable", "archive_time", "export", "list_archives", "merge", "parse",
            "prune_archives", "read_archive", "read_latest", "select_prunable", "serialize", "since"]

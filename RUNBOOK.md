@@ -864,7 +864,14 @@ aus dieser Zeit von Hand erneut ausführen.
 **Abschalten** nur bewusst und mit Begründung (wird auditiert): im Admin-Portal das Häkchen
 «Löschungen … erneut anwenden» entfernen, auf der CLI
 `--skip-erasure-replay --skip-erasure-reason "<Begründung>"`. Folge: alles seit dem Punkt Gelöschte
-ist wieder da. Die Einträge bleiben erhalten und lassen sich nachholen.
+ist wieder da. Die Einträge der so zurückgeholten Objekte bleiben im Journal, gelten aber als
+**verzichtet** und werden von keinem späteren Restore (auch nicht eines späteren Punkts) mehr
+angewendet. Soll etwas davon doch weg: regulär in der Anwendung löschen.
+
+**CLI-Schutz.** `restore-full`/`erasure-journal apply` löschen ganze Mandanten nur mit
+`--allow-tenant-erasure` (ID und Name werden immer angezeigt; ohne Flag bleiben sie stehen, Exit 2).
+Ist das jüngste Journal-Archiv unlesbar oder älter als der Punkt, bricht der Restore vor jeder
+Änderung ab - bewusst weiter nur mit `--accept-journal-gap-reason "<Begründung>"` (auditiert).
 
 **Handgriff nach einem Restore ohne Replay** (vor der Freigabe der Wartung):
 

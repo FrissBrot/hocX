@@ -66,9 +66,11 @@ Grenze: Wer den Backup-Schlüssel des Servers samt Passphrase besitzt, kann Arch
 also auch ein gefälschtes Journal, das bei der nächsten Wiederherstellung über die CLI Daten in der
 *wiederhergestellten Kopie* löschen liesse. Die Sicherungen selbst bleiben unberührt (append-only),
 die Wiederherstellung lässt sich wiederholen. Darum zeigt `restore-full` vor der Bestätigung Archiv,
-Anzahl und Arten der Löschungen; bei unplausiblen Zahlen (z. B. viele `tenant`) abbrechen und mit
-`--erasure-journal-archive <älteres Archiv>` oder `--skip-erasure-replay` (mit Begründung) und
-anschliessendem `erasure-journal apply --archive …` gezielt vorgehen.
+Anzahl und Arten der Löschungen; ganze Mandanten löscht die CLI nur mit `--allow-tenant-erasure` und
+zeigt deren IDs und Namen immer an; Einträge mit einem Zeitpunkt nach dem ihres Archivs werden
+abgelehnt; ein unlesbares jüngstes Archiv oder ein Journal, das älter ist als der Punkt, braucht eine
+ausdrückliche, auditierte Begründung (`--accept-journal-gap-reason`). Einzelheiten:
+[Löschjournal](loeschjournal.md#schutz-vor-einem-falschen-oder-luckenhaften-journal-cli).
 
 ## Konsistenz und Datenintegrität bei Prozessabbrüchen
 

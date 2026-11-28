@@ -379,8 +379,11 @@ class Borg:
             process.wait()
             raise
         else:
-            # Rest lesen, damit borg nicht an einer vollen Pipe hängt.
-            process.stdout.read()
+            # Rest lesen, damit borg nicht an einer vollen Pipe hängt - in Stücken und ohne ihn zu
+            # behalten: ein Aufrufer mit Grössenlimit (Metadaten, Löschjournal) hat bewusst nur den
+            # Anfang gelesen, der Rest einer übergrossen Datei darf nie im Speicher landen.
+            while process.stdout.read(1024 * 1024):
+                pass
             self._finish(process, collector)
 
     @contextmanager
