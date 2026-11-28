@@ -89,7 +89,7 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Aufbewahrung der Vorfälle des Anmeldeschutzes (1.6, Migration 0282, app/auth_security/incidents.py)
     "security_incident_retention": 202600071,
     # Aufbewahrung des Änderungsverlaufs der Protokolle (Collaboration 1.7, Migration 0284).
-    # 202600080: 072-079 bleiben für parallel entwickelte 1.7-Jobs frei.
+    # 202600080: 073-079 bleiben für parallel entwickelte 1.7-Jobs frei (072 belegt seit 1.6.2).
     "protocol_change_log_cleanup": 202600080,
     # Kamera-Kürzel für Altfotos (Migration 0253, services/camera_serial_backfill.py)
     "camera_serial_backfill": 202600051,
@@ -99,9 +99,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     "photo_places_resolve": 202600062,
     # Verwaiste Dateien nach 7 Tagen löschen (1.6.2, services/orphaned_file_cleanup.py)
     "orphaned_file_cleanup": 202600072,
-    # Externe Quellen (1.7, Migration 0300, services/connections/sync.py). 073-079 bleiben für
-    # parallel entwickelte 1.7-Jobs frei (072 belegt seit 1.6.2).
-    "connection_sync": 202600080,
+    # Externe Quellen (1.7, Migration 0300, services/connections/sync.py). 202600081, weil
+    # protocol_change_log_cleanup (Collaboration 1.7) bereits 080 belegt; 073-079 bleiben frei.
+    "connection_sync": 202600081,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht
