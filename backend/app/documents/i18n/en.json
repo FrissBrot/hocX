@@ -160,6 +160,7 @@
   },
   "dataExport": {
     "col": {
+      "accepted_at": "Accepted on",
       "action": "Action",
       "after": "After",
       "albums": "Albums",
@@ -235,7 +236,8 @@
       "trashed_at": "In trash since",
       "type": "Type",
       "undone_at": "Undone on",
-      "uploaded": "Uploaded"
+      "uploaded": "Uploaded",
+      "version": "Version"
     },
     "file": {
       "personalPrefix": "Data-access",
@@ -248,6 +250,7 @@
       "agenda_items": "Topics",
       "attendance": "Attendance",
       "capture_changes": "Date corrections",
+      "dpa_acceptances": "Data processing agreement",
       "events": "Events",
       "files": "Uploaded files",
       "fines": "Fines",

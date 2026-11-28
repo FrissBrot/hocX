@@ -77,3 +77,17 @@ def test_migration_gives_the_tenant_table_rls_and_no_backfill():
     assert "ALTER TABLE public.tenant_dpa_acceptance ENABLE ROW LEVEL SECURITY" in sql
     assert "SECURITY DEFINER" not in sql
     assert "INSERT INTO" not in sql  # keine vorbelegte Version: nichts wird angeboten, bevor der Betreiber veröffentlicht
+
+
+def test_personal_export_has_a_translated_sheet_for_dpa_acceptances():
+    """Blatttitel (Excel: höchstens 31 Zeichen) und Spalten in jeder Sprache; Daten: test_privacy_personal_export.py."""
+    from app.core.locale_config_generated import SUPPORTED_LOCALES
+    from app.documents.strings import strings_for
+    from app.services.data_export import personal
+
+    assert personal._SECTIONS["dpa_acceptances"] == ["title", "version", "accepted_at", "role"]
+    for lang in SUPPORTED_LOCALES:
+        strings = strings_for(lang)
+        assert 0 < len(strings["dataExport.section.dpa_acceptances"]) <= 31, lang
+        for column in personal._SECTIONS["dpa_acceptances"]:
+            assert f"dataExport.col.{column}" in strings, (lang, column)

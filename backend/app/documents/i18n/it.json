@@ -160,6 +160,7 @@
   },
   "dataExport": {
     "col": {
+      "accepted_at": "Accettato il",
       "action": "Operazione",
       "after": "Dopo",
       "albums": "Album",
@@ -235,7 +236,8 @@
       "trashed_at": "Nel cestino dal",
       "type": "Tipo",
       "undone_at": "Annullato il",
-      "uploaded": "Caricati"
+      "uploaded": "Caricati",
+      "version": "Versione"
     },
     "file": {
       "personalPrefix": "Accesso-dati",
@@ -248,6 +250,7 @@
       "agenda_items": "Argomenti",
       "attendance": "Presenze",
       "capture_changes": "Correzioni della data",
+      "dpa_acceptances": "Contratto trattamento dati",
       "events": "Appuntamenti",
       "files": "File caricati",
       "fines": "Multe",

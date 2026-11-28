@@ -244,6 +244,15 @@ def collect(db: Session, person: AppUser) -> dict[str, list[dict[str, Any]]]:
         WHERE tenant_id = :tenant_id AND actor_user_id = :pid ORDER BY created_at DESC LIMIT 1000
     """, params)]
 
+    # Auftragsbearbeitungsvertrag (Migration 0331): Annahmen, bei denen das Konto dieser Person als
+    # annehmendes Konto gespeichert ist - Version, Zeitpunkt und die damals festgehaltene Rolle.
+    data["dpa_acceptances"] = [dict(row) for row in _rows(db, """
+        SELECT v.title, v.version, a.accepted_at, a.accepted_role AS role
+        FROM tenant_dpa_acceptance a JOIN dpa_version v ON v.id = a.dpa_version_id
+        WHERE a.tenant_id = :tenant_id AND a.accepted_by_user_id = :pid
+        ORDER BY a.accepted_at
+    """, params)]
+
     data["mentions"] = _mentions(db, person)
     return data
 
@@ -296,6 +305,7 @@ _SECTIONS: dict[str, list[str]] = {
     "place_changes": ["created_at", "mode", "name", "before", "after", "undone_at"],
     "security": ["kind", "detail", "label", "created_at", "last_used_at"],
     "activity": ["created_at", "action", "outcome"],
+    "dpa_acceptances": ["title", "version", "accepted_at", "role"],
     "mentions": ["protocol", "date", "block", "excerpt"],
 }
 

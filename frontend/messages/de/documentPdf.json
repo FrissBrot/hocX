@@ -480,7 +480,8 @@
       "capture_changes": "Datumskorrekturen",
       "import_items": "Datei-Importe",
       "place_changes": "Ortsänderungen",
-      "upload_items": "Upload-Einträge"
+      "upload_items": "Upload-Einträge",
+      "dpa_acceptances": "Auftragsbearbeitungsvertrag"
     },
     "col": {
       "first_name": "Vorname",
@@ -558,7 +559,9 @@
       "reason": "Grund",
       "source": "Quelle",
       "tags": "Tags",
-      "undone_at": "Rückgängig gemacht am"
+      "undone_at": "Rückgängig gemacht am",
+      "version": "Version",
+      "accepted_at": "Angenommen am"
     },
     "file": {
       "workbook": "Auskunft",

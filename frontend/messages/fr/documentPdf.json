@@ -480,7 +480,8 @@
       "capture_changes": "Corrections de date",
       "import_items": "Importations de fichiers",
       "place_changes": "Modifications de lieu",
-      "upload_items": "Entrées de téléversement"
+      "upload_items": "Entrées de téléversement",
+      "dpa_acceptances": "Contrat de sous-traitance"
     },
     "col": {
       "first_name": "Prénom",
@@ -558,7 +559,9 @@
       "reason": "Motif",
       "source": "Source",
       "tags": "Tags",
-      "undone_at": "Annulé le"
+      "undone_at": "Annulé le",
+      "version": "Version",
+      "accepted_at": "Accepté le"
     },
     "file": {
       "workbook": "Rapport de données",

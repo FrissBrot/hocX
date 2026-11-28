@@ -160,6 +160,7 @@
   },
   "dataExport": {
     "col": {
+      "accepted_at": "Angenommen am",
       "action": "Vorgang",
       "after": "Nachher",
       "albums": "Alben",
@@ -235,7 +236,8 @@
       "trashed_at": "Im Papierkorb seit",
       "type": "Art",
       "undone_at": "Rückgängig gemacht am",
-      "uploaded": "Hochgeladen"
+      "uploaded": "Hochgeladen",
+      "version": "Version"
     },
     "file": {
       "personalPrefix": "Datenauskunft",
@@ -248,6 +250,7 @@
       "agenda_items": "Anliegen",
       "attendance": "Anwesenheit",
       "capture_changes": "Datumskorrekturen",
+      "dpa_acceptances": "Auftragsbearbeitungsvertrag",
       "events": "Termine",
       "files": "Hochgeladene Dateien",
       "fines": "Bussen",

@@ -480,7 +480,8 @@
       "capture_changes": "Correzioni della data",
       "import_items": "Importazioni di file",
       "place_changes": "Modifiche del luogo",
-      "upload_items": "Voci di caricamento"
+      "upload_items": "Voci di caricamento",
+      "dpa_acceptances": "Contratto trattamento dati"
     },
     "col": {
       "first_name": "Nome",
@@ -558,7 +559,9 @@
       "reason": "Motivo",
       "source": "Origine",
       "tags": "Tag",
-      "undone_at": "Annullato il"
+      "undone_at": "Annullato il",
+      "version": "Versione",
+      "accepted_at": "Accettato il"
     },
     "file": {
       "workbook": "Rapporto dati",

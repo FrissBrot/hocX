@@ -160,6 +160,7 @@
   },
   "dataExport": {
     "col": {
+      "accepted_at": "Accepté le",
       "action": "Opération",
       "after": "Après",
       "albums": "Albums",
@@ -235,7 +236,8 @@
       "trashed_at": "Dans la corbeille depuis",
       "type": "Type",
       "undone_at": "Annulé le",
-      "uploaded": "Téléversés"
+      "uploaded": "Téléversés",
+      "version": "Version"
     },
     "file": {
       "personalPrefix": "Acces-donnees",
@@ -248,6 +250,7 @@
       "agenda_items": "Sujets",
       "attendance": "Présences",
       "capture_changes": "Corrections de date",
+      "dpa_acceptances": "Contrat de sous-traitance",
       "events": "Rendez-vous",
       "files": "Fichiers téléversés",
       "fines": "Amendes",

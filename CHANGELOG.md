@@ -18,7 +18,9 @@ Installationen aktualisieren können.
   Konto (nur die ID), Rolle und die Prüfsumme des Texts. Eine neue Version erzeugt einen Hinweis,
   nie eine Sperre. Die Konsole zeigt, welcher Verein welche Version angenommen hat. Der Vertragstext
   liegt als **Entwurf** unter `docs/legal/avv-entwurf.md` und ist vor der Verwendung juristisch zu
-  prüfen. Migration `0331_dpa_versions` (`dpa_version`, `tenant_dpa_acceptance` mit RLS).
+  prüfen. Die Datenauskunft je Person enthält die Annahmen, bei denen ihr Konto als annehmendes
+  Konto gespeichert ist (Blatt «Auftragsbearbeitungsvertrag»). Migration `0331_dpa_versions`
+  (`dpa_version`, `tenant_dpa_acceptance` mit RLS).
 - **Öffentliche Seite «Unterauftragsbearbeiter» (Datenschutz-Audit LEG-004).** Neue Seite der
   Website (`/subprocessors`, verlinkt aus der Datenschutzerklärung) mit der Tabelle Anbieter, Zweck,
   Staat, Datenkategorien. Die Einträge pflegt der Betreiber unter Konsole › Rechtliches (owner mit

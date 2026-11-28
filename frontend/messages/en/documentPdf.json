@@ -480,7 +480,8 @@
       "capture_changes": "Date corrections",
       "import_items": "File imports",
       "place_changes": "Place changes",
-      "upload_items": "Upload entries"
+      "upload_items": "Upload entries",
+      "dpa_acceptances": "Data processing agreement"
     },
     "col": {
       "first_name": "First name",
@@ -558,7 +559,9 @@
       "reason": "Reason",
       "source": "Source",
       "tags": "Tags",
-      "undone_at": "Undone on"
+      "undone_at": "Undone on",
+      "version": "Version",
+      "accepted_at": "Accepted on"
     },
     "file": {
       "workbook": "Data report",
