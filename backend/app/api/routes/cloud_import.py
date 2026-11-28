@@ -1036,7 +1036,10 @@ def _remote_context(db: Session, job: ImportJob):
     connection = remote._connection(db, job)
     if provider is None or connection is None or connection.status != "active":
         raise _http(ImportFailure(409, "reconnect_required"))
-    return provider, connections.context(db, connection, provider), connection
+    ctx = connections.context(db, connection, provider)
+    # wie remote.context_for: der Wizard zeigt Google-Dokumente mit der Endung, mit der sie importiert werden
+    ctx.export_format = job.google_export_format if job.google_export_format in ("office", "pdf") else "office"
+    return provider, ctx, connection
 
 
 class NodeRead(BaseModel):

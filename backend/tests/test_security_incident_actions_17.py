@@ -227,6 +227,7 @@ def test_notify_tenants_sends_only_own_figures_to_tenant_admins(db):
     # zweimal informieren: keine zweite Mail an dieselbe Person
     client.post(f"/api/admin/auth-security/incidents/{incident_id}/notify-tenants", json={"tenant_ids": [str(club.public_id)]})
     assert db.scalar(text("SELECT count(*) FROM notification WHERE kind = 'security.incident_notice'")) == 1
+    assert _kinds(db, incident_id).count("tenant_notified") == 1
 
     # Mailtext: eigene Zahlen, Zeitraum, keine Pseudonyme
     mail = render(group="security.incident_notice", lang="de", items=[{**payload, "kind": "security.incident_notice",
@@ -285,7 +286,7 @@ def test_revoke_trusted_device_of_the_attacked_account(db):
 
 
 def test_admin_incident_locks_passkey_ends_sessions_and_self_confirm(db):
-    owner, owner_row = _admin(db)
+    owner, _owner_row = _admin(db)
     target, target_row = _admin(db)
     passkey = db.scalar(text(
         "INSERT INTO user_mfa_factor (platform_admin_id, factor_type, label, webauthn_credential_id) VALUES (:a, 'webauthn', NULL, :cred) RETURNING public_id"),
@@ -300,7 +301,15 @@ def test_admin_incident_locks_passkey_ends_sessions_and_self_confirm(db):
     assert devices == {"kind": "passkey", "items": [{"id": str(passkey), "label": None, "created_at": devices["items"][0]["created_at"],
                                                       "last_used_at": None, "locked": False}]}
     assert client.post(f"/api/admin/auth-security/incidents/{incident_id}/revoke-device", json={"device_id": None}).status_code == 409
+    # der letzte nutzbare Passkey bleibt: sonst wäre der Admin bis zum CLI-Reset ausgesperrt
+    last = client.post(f"/api/admin/auth-security/incidents/{incident_id}/revoke-device", json={"device_id": str(passkey)})
+    assert last.status_code == 409 and last.json()["detail"]["code"] == "last_passkey"
+    assert not db.scalar(text("SELECT locked_at IS NOT NULL FROM user_mfa_factor WHERE public_id = :id"), {"id": passkey})
+    second = db.scalar(text(
+        "INSERT INTO user_mfa_factor (platform_admin_id, factor_type, label, webauthn_credential_id) VALUES (:a, 'webauthn', NULL, :cred) RETURNING public_id"),
+        {"a": target.admin_id, "cred": f"cred-{uuid.uuid4().hex}"})
     assert client.post(f"/api/admin/auth-security/incidents/{incident_id}/revoke-device", json={"device_id": str(passkey)}).status_code == 200
+    assert client.post(f"/api/admin/auth-security/incidents/{incident_id}/revoke-device", json={"device_id": str(second)}).status_code == 409
     assert db.scalar(text("SELECT locked_at IS NOT NULL FROM user_mfa_factor WHERE public_id = :id"), {"id": passkey})
     assert client.post(f"/api/admin/auth-security/incidents/{incident_id}/revoke-device", json={"device_id": str(passkey)}).status_code == 409
 

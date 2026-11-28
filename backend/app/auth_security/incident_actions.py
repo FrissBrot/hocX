@@ -128,7 +128,10 @@ def notify_tenants(db: Session, incident_id: int, tenant_public_ids: list[uuid.U
             },
             dedupe=f"incident:{row.id}",
         )
-        incidents._activity(db, row.id, "tenant_notified", admin_id=admin_id, from_value=str(created), to_value=public_id)
+        if created:
+            # nur wenn wirklich jemand benachrichtigt wurde: sonst gälte der Verein als informiert,
+            # obwohl er keinen Vereins-Admin mit Adresse hat oder die Mail schon früher ging
+            incidents._activity(db, row.id, "tenant_notified", admin_id=admin_id, from_value=str(created), to_value=public_id)
         results.append({"tenant_id": int(item["id"]), "tenant": public_id, "name": item["name"], "recipients": len(recipients), "created": created})
     incidents._touch(db, row.id)
     db.commit()
@@ -239,6 +242,17 @@ def revoke_device(db: Session, incident_id: int, device_id: uuid.UUID | None, *,
             raise incidents.IncidentNotFound("passkey")
         if factor.locked_at is not None:
             raise incidents.IncidentConflict("already_revoked", "Dieser Passkey ist bereits gesperrt.")
+        # Nie den letzten nutzbaren Passkey sperren: sonst sind Anmeldung und Step-up des Admins bis zum
+        # CLI-Reset unmöglich (gleicher Schutz wie beim Entfernen, admin_mfa_service «last_passkey»).
+        usable = [
+            item.id for item in db.execute(
+                text("SELECT id FROM user_mfa_factor WHERE platform_admin_id = :admin AND factor_type = 'webauthn' "
+                     "AND locked_at IS NULL FOR UPDATE"),
+                {"admin": ids[0]},
+            )
+        ]
+        if usable == [factor.id]:
+            raise incidents.IncidentConflict("last_passkey", "Der letzte nutzbare Passkey lässt sich nicht sperren.")
         db.execute(text("UPDATE user_mfa_factor SET locked_at = :now, updated_at = :now WHERE id = :id"), {"id": factor.id, "now": now})
         incidents._activity(db, row.id, "device_revoked", admin_id=admin_id, from_value="passkey", to_value=str(device_id)[:8])
         incidents._touch(db, row.id)

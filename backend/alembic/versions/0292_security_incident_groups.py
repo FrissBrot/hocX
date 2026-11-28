@@ -83,7 +83,7 @@ MERGE_STATEMENTS = (
         """,
     "UPDATE security_incident_activity a SET incident_id = m.keep_id FROM _incident_merge m WHERE a.incident_id = m.dup_id",
     "INSERT INTO security_incident_activity (incident_id, kind, from_value, to_value) "
-    "SELECT m.keep_id, 'merged', 'INC-' || lpad(m.dup_id::text, 4, '0'), d.rule FROM _incident_merge m JOIN security_incident d ON d.id = m.dup_id",
+    "SELECT m.keep_id, 'merged', 'INC-' || CASE WHEN m.dup_id < 10000 THEN lpad(m.dup_id::text, 4, '0') ELSE m.dup_id::text END, d.rule FROM _incident_merge m JOIN security_incident d ON d.id = m.dup_id",
     "DELETE FROM security_incident WHERE id IN (SELECT dup_id FROM _incident_merge)",
     "DROP TABLE _incident_merge",
 )
