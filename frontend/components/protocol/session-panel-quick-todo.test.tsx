@@ -1,6 +1,6 @@
 import { createRef, forwardRef, useState, type ComponentProps } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ParticipantSummary, ProtocolSummary } from "@/types/api";
 
 const apiFetch = vi.fn();
@@ -46,6 +46,10 @@ function pickPerson(person: HTMLElement, text: string) {
   fireEvent.change(person, { target: { value: text } });
   fireEvent.keyDown(person, { key: "Enter" });
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 beforeEach(() => {
   apiFetch.mockReset();
@@ -193,6 +197,10 @@ describe("Schnelle Pendenz", () => {
   });
 
   it("offers smart dates in the due field and saves the picked date", async () => {
+    // Festes Datum (Mittwoch, Monatsmitte): an den letzten Tagen eines Monats fällt «Ende Monat» auf
+    // «Morgen»/«Übermorgen» und erscheint nicht eigens - der Test schlug dann fehl (z. B. 28.11.).
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 11, 12, 0, 0));
     const { task, onQuickTodoCreated } = setup();
     const due = screen.getByRole("combobox", { name: "Fällig" });
     fireEvent.focus(due);
