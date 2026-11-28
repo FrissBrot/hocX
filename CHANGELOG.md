@@ -82,6 +82,13 @@ Installationen aktualisieren können.
   «E-Mail-Versand gestört: TLS-Verbindung scheitert». **Vor dem Update prüfen:** steht unter
   Adminportal → Einstellungen → Benachrichtigungen ein externer SMTP-Server mit «Keine», auf
   STARTTLS oder SSL/TLS umstellen. Entwicklungs-, E2E- und Test-Stacks sind nicht betroffen.
+- **Öffentliche Freigabelinks erscheinen nicht mehr in Suchmaschinen (Datenschutz-Audit
+  2026-11-28, ABG-004).** `robots.txt` verhindert nur das Crawlen; ein in einem Forum oder auf
+  einer Website geposteter Link `/share/<token>` konnte trotzdem als URL im Suchindex landen. Die
+  Seite und alle Antworten unter `/api/public/share/` tragen jetzt `X-Robots-Tag: noindex,
+  nofollow` und `Referrer-Policy: no-referrer`; dasselbe gilt für «Meine Abgabe»
+  (`/abgabe/verwalten`), `noindex` zusätzlich für die Kontoseiten unter `/auth/`. Abgabebox und
+  Kalender-Abos setzten die Header bereits.
 
 ## [1.6.1] - 2026-11-26
 

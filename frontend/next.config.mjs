@@ -10,6 +10,19 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
 ];
 
+// Öffentliche Seiten ohne Anmeldung, deren Link selbst die Zugangsberechtigung ist (Freigabelink
+// /share/<token>, «Meine Abgabe» /abgabe/verwalten#token=…) bzw. zu einem Konto gehört (Passwort
+// setzen, Domain-Wechsel): nie in einen Suchindex. robots.txt (app/robots.ts) verhindert nur das
+// Crawlen - eine anderswo verlinkte URL kann trotzdem indexiert werden (Datenschutz-Audit
+// 2026-11-28, ABG-004). Spätere Einträge überschreiben gleichnamige Header aus securityHeaders.
+const noIndexHeader = { key: "X-Robots-Tag", value: "noindex, nofollow" };
+const noReferrerHeader = { key: "Referrer-Policy", value: "no-referrer" };
+const publicLinkHeaderRules = [
+  { source: "/share/:path*", headers: [noIndexHeader, noReferrerHeader] },
+  { source: "/abgabe/:path*", headers: [noIndexHeader, noReferrerHeader] },
+  { source: "/auth/:path*", headers: [noIndexHeader] },
+];
+
 const apiProxyTarget = process.env.FRONTEND_API_PROXY_TARGET?.replace(/\/$/, "");
 
 // Kein [locale]-Routing (next-intl ohne i18n-Routing): die Sprache ist eine Benutzer-/
@@ -49,6 +62,7 @@ const nextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
+      ...publicLinkHeaderRules,
     ];
   },
   async rewrites() {

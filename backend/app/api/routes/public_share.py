@@ -16,7 +16,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -38,7 +38,19 @@ from app.services import image_export_service
 from app.services.capture_date import effective_capture_moment
 from app.services.photo_metadata_privacy import SANITIZABLE_MIME_TYPES, ImageSanitizeError, MetadataPolicy, sanitize_image
 
-router = APIRouter()
+# Der Token in der URL ist die Zugangsberechtigung: nie in einen Suchindex (ein anderswo geposteter
+# Link würde sonst trotz robots.txt als URL indexiert) und nie als Referer an Dritte
+# (Datenschutz-Audit 2026-11-28, ABG-004). Die Seite /share/<token> setzt dasselbe in next.config.mjs.
+NO_INDEX_HEADERS = {"X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"}
+
+
+def _no_index(response: Response) -> None:
+    """JSON-Antworten: FastAPI übernimmt diese Header. Datei-Antworten (eigene Response-Objekte)
+    tragen sie über ihre headers=-Angabe."""
+    response.headers.update(NO_INDEX_HEADERS)
+
+
+router = APIRouter(dependencies=[Depends(_no_index)])
 service = FileService()
 
 
@@ -277,7 +289,7 @@ def get_public_share_thumbnail(token: str, file_id: uuid.UUID, request: Request,
             raise HTTPException(status_code=404, detail="Keine Vorschau verfügbar")
         return release_for_stream(db, object_response(
             request, namespace_for_stored_file(db, preview), preview.storage_path, media_type="image/png",
-            headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600"},
+            headers={**NO_INDEX_HEADERS, "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600"},
             not_found_detail="Keine Vorschau verfügbar",
         ))
     thumbnail_path = service.ensure_thumbnail(db, stored_file, settings.storage_root)
@@ -286,7 +298,7 @@ def get_public_share_thumbnail(token: str, file_id: uuid.UUID, request: Request,
     return release_for_stream(db, FileResponse(
         path=thumbnail_path,
         media_type="image/jpeg",
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=604800, immutable"},
+        headers={**NO_INDEX_HEADERS, "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=604800, immutable"},
     ))
 
 
@@ -300,7 +312,7 @@ def view_public_share_file(token: str, file_id: uuid.UUID, request: Request, db:
     if stored_file.mime_type not in _INLINE_IMAGE_TYPES:
         raise HTTPException(status_code=404, detail="Keine Ansicht verfügbar")
     return release_for_stream(db, _public_file_response(
-        request, db, link, stored_file, attachment=False, headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600"}
+        request, db, link, stored_file, attachment=False, headers={**NO_INDEX_HEADERS, "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600"}
     ))
 
 
@@ -310,7 +322,7 @@ def download_public_share_file(token: str, file_id: uuid.UUID, request: Request,
     link = _resolve_link_or_404(db, token)
     stored_file = _resolve_file_or_404(db, link, file_id)
     return release_for_stream(db, _public_file_response(
-        request, db, link, stored_file, attachment=True, headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"}
+        request, db, link, stored_file, attachment=True, headers={**NO_INDEX_HEADERS, "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"}
     ))
 
 
@@ -336,7 +348,7 @@ def download_public_share_all(
         stored_files = [f for f in stored_files if f.public_id in wanted]
     if not stored_files:
         raise HTTPException(status_code=404, detail="Keine Dateien verfügbar")
-    headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"}
+    headers = {**NO_INDEX_HEADERS, "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"}
     policies = {stored_file.id: _policy_for(db, link, stored_file) for stored_file in stored_files}
     # Nur das komplette Album wird zwischengespeichert; Teilauswahlen (?ids=) entstehen je Anfrage
     # und werden nach der Auslieferung gelöscht - sonst liesse sich der Datenträger mit vielen

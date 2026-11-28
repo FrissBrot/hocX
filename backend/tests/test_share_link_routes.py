@@ -273,6 +273,9 @@ def test_download_public_share_file_serves_the_stored_file(db):
 
     assert response_bytes(response) == _png_bytes()
     assert 'filename="a.png"' in response.headers["content-disposition"]
+    # Datenschutz-Audit ABG-004: Datei-Antworten eines Freigabelinks nie indexieren, kein Referer
+    assert response.headers["x-robots-tag"] == "noindex, nofollow"
+    assert response.headers["referrer-policy"] == "no-referrer"
 
 
 def test_download_public_share_all_builds_a_zip_for_multiple_files(db):
@@ -870,3 +873,64 @@ def test_album_link_respects_the_assignment_scope_of_the_creator(db, monkeypatch
         share_links_routes.create_share_link(ShareLinkCreate(name="Gemischt", album_id=mixed_album.id), db, scoped)
     assert denied.value.status_code == 403
     assert db.query(ShareLink).filter(ShareLink.album_id.in_([submission_album.id, mixed_album.id])).count() == 0
+
+
+# --- Datenschutz-Audit 2026-11-28, ABG-004: Freigabelinks nie im Suchindex ---------------------
+
+
+def test_public_share_json_responses_carry_noindex_headers():
+    """Ohne Datenbank: die Router-Abhängigkeit setzt die Header auf jede JSON-Antwort unter
+    /public/share (hier an einer Ersatzroute desselben Routers geprüft)."""
+    from fastapi import FastAPI
+    from fastapi.routing import APIRoute
+    from fastapi.testclient import TestClient
+
+    from app.api.routes import public_share
+
+    routes = [route for route in public_share.router.routes if isinstance(route, APIRoute)]
+    assert routes and all(route.path.startswith("/public/share/") for route in routes)
+    for route in routes:
+        assert any(dependency.call is public_share._no_index for dependency in route.dependant.dependencies), route.path
+
+    probe = FastAPI()
+    probe.get("/probe", dependencies=[*public_share.router.dependencies])(lambda: {"ok": True})
+    response = TestClient(probe).get("/probe")
+    assert response.headers["x-robots-tag"] == "noindex, nofollow"
+    assert response.headers["referrer-policy"] == "no-referrer"
+
+
+def test_public_share_file_responses_all_pass_the_noindex_headers():
+    """Datei-Antworten sind eigene Response-Objekte (die Router-Abhängigkeit greift dort nicht):
+    jede headers=-Angabe der Datei beginnt mit NO_INDEX_HEADERS."""
+    import inspect
+    import re
+
+    from app.api.routes import public_share
+
+    source = inspect.getsource(public_share)
+    header_dicts = re.findall(r'\{[^{}]*"X-Content-Type-Options": "nosniff"[^{}]*\}', source)
+    assert len(header_dicts) == 5
+    assert all(entry.startswith("{**NO_INDEX_HEADERS,") for entry in header_dicts)
+
+
+def test_get_public_share_page_data_is_served_with_noindex(db):
+    from fastapi.testclient import TestClient
+
+    from app.core.db import get_db
+    from app.main import app
+
+    tenant = make_tenant(db)
+    user = make_current_user(tenant.id, role="writer")
+    a = _make_file(db, tenant.id, "a.png")
+    created = share_links_routes.create_share_link(ShareLinkCreate(name="X", file_ids=[a.public_id]), db, user)
+    token = created.url.removeprefix("/share/")
+    app.dependency_overrides[get_db] = lambda: db
+    try:
+        response = TestClient(app).get(f"/api/public/share/{token}")
+        missing = TestClient(app).get("/api/public/share/gibt-es-nicht")
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+    assert response.status_code == 200
+    assert response.headers["x-robots-tag"] == "noindex, nofollow"
+    assert response.headers["referrer-policy"] == "no-referrer"
+    assert missing.status_code == 404
