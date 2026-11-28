@@ -28,8 +28,12 @@ export type ConflictQuestion = {
 /**
  * Rückfrage bei einem feldgenauen Konflikt (Collaboration 1.7, Produktentscheid 1): beide Fassungen
  * zeigen, «Fassung von X behalten» oder «Meine übernehmen». Standard-Rückfrage (ConfirmProvider):
- * Fokusfalle, Enter/Escape, Fokus zurück. Escape und Abbrechen behalten die fremde Fassung - es
- * wird nie ohne ausdrückliche Wahl überschrieben.
+ * Fokusfalle, Fokus zurück.
+ *
+ * Tastaturvertrag (User-Entscheid 1.7): Der Startfokus liegt auf «Fassung von X behalten» - Enter,
+ * Escape und ein Klick daneben behalten die fremde Fassung. Die eigene Fassung zu übernehmen
+ * überschreibt die Arbeit einer anderen Person und braucht darum eine bewusste Wahl (eigener Knopf
+ * im Stil «danger»). Deshalb tone "danger": dort startet die Rückfrage auf dem Abbrechen-Knopf.
  */
 export function useConflictChoice() {
   const confirm = useConfirm();
@@ -56,6 +60,7 @@ export function useConflictChoice() {
       const takeMine = await confirm({
         title: t("conflictTitle"),
         message: [question, ...versions].join("\n\n"),
+        tone: "danger",
         confirmLabel: t("conflictTakeMine"),
         cancelLabel: name ? t("conflictKeepTheirs", { name }) : t("conflictKeepTheirsUnknown"),
       });
