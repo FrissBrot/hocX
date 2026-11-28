@@ -84,7 +84,8 @@ Installationen aktualisieren können.
   2026-11-28, INV-04/LEG-009).** Mit der SMTP-Einstellung «Keine» gingen die Anmeldung am
   Mailserver und alle Mails (Reset-Links, Anmeldecodes, Bussen) im Klartext über das Netz. In
   Produktion ist «Keine» jetzt nur noch für einen lokalen Mailserver zulässig (`localhost`,
-  Loopback-Adresse oder Docker-Dienstname ohne Punkt): das Speichern einer anderen Einstellung wird
+  Loopback-Adresse oder Docker-Dienstname ohne Punkt, der mit einem Buchstaben beginnt und beim
+  Versand ausschliesslich auf Loopback-, private oder Link-lokale Adressen auflöst): das Speichern einer anderen Einstellung wird
   abgelehnt, und eine bereits gespeicherte versendet nichts mehr - der Systemstatus meldet dann
   «E-Mail-Versand gestört: TLS-Verbindung scheitert». **Vor dem Update prüfen:** steht unter
   Adminportal → Einstellungen → Benachrichtigungen ein externer SMTP-Server mit «Keine», auf

@@ -6,6 +6,7 @@ für den Versand entschlüsselt. Tests ersetzen den Transport über ``override_t
 from __future__ import annotations
 
 import ipaddress
+import re
 import smtplib
 import socket
 import ssl
@@ -155,9 +156,16 @@ def _message(config: EmailConfig, email: OutgoingEmail) -> EmailMessage:
     return message
 
 
+# Dienstname im Compose-Netz: beginnt mit einem Buchstaben. Zahlenschreibweisen einer IPv4-Adresse
+# («134744072», «0x08080808», «010.1.1.1») haben ebenfalls keinen Punkt, lösen aber extern auf
+# (inet_aton) - sie beginnen immer mit einer Ziffer (Security-Review 1.6.2 N2).
+_SERVICE_NAME = re.compile(r"[a-z][a-z0-9-]*")
+
+
 def is_local_relay(host: str | None) -> bool:
-    """Mailserver auf demselben Host bzw. im internen Docker-Netz: Loopback-Adresse, ``localhost``
-    oder ein Dienstname ohne Punkt (nur über das Compose-Netz auflösbar)."""
+    """Mailserver auf demselben Host bzw. im internen Docker-Netz, dem Namen nach: Loopback-Adresse,
+    ``localhost`` oder ein Dienstname ohne Punkt (``[a-z][a-z0-9-]*``). Ob der Name wirklich lokal
+    auflöst, prüft der Versand (``_local_relay_address``)."""
     name = (host or "").strip().lower().rstrip(".")
     if not name:
         return False
@@ -166,7 +174,36 @@ def is_local_relay(host: str | None) -> bool:
     try:
         return ipaddress.ip_address(name.strip("[]")).is_loopback
     except ValueError:
-        return "." not in name
+        return _SERVICE_NAME.fullmatch(name) is not None
+
+
+_LOCAL_NETWORKS = tuple(
+    ipaddress.ip_network(network)
+    for network in ("127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "::1/128", "fc00::/7", "fe80::/10")
+)
+
+
+def _is_local_address(value: str) -> bool:
+    address = ipaddress.ip_address(value.split("%", 1)[0])  # ohne IPv6-Zone
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        address = address.ipv4_mapped
+    # Ausdrückliche Liste statt ip.is_private: das zählt auch Dokumentations- und reservierte Netze.
+    return any(address.version == network.version and address in network for network in _LOCAL_NETWORKS)
+
+
+def _local_relay_address(host: str, port: int) -> str:
+    """Adresse, zu der ohne TLS verbunden werden darf: der Name muss ausschliesslich auf Loopback-,
+    private oder Link-lokale Adressen auflösen (ein Dienstname, den ein Such-Suffix oder ein
+    manipuliertes DNS nach aussen auflöst, ist kein lokales Relay). Verbunden wird mit der
+    geprüften Adresse, nicht erneut mit dem Namen."""
+    try:
+        infos = socket.getaddrinfo(host.strip().strip("[]"), port, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        raise EmailError(_safe_detail(exc), reason=classify(exc)) from exc
+    addresses = [str(info[4][0]) for info in infos]
+    if not addresses or not all(_is_local_address(address) for address in addresses):
+        raise EmailError(UNENCRYPTED_BLOCKED_MESSAGE, reason="tls")
+    return addresses[0]
 
 
 def unencrypted_transport_blocked(host: str | None, security: str) -> bool:
@@ -187,13 +224,16 @@ def _smtp_session(config: EmailConfig, action: Callable[[smtplib.SMTP], None], t
         # Auch für eine bereits gespeicherte Einstellung: nichts senden, keine Anmeldung im Klartext.
         # Fehlerklasse «tls»: der Dienst ist gestört (Systemstatus, Login-Hinweis), nicht die Nachricht.
         raise EmailError(UNENCRYPTED_BLOCKED_MESSAGE, reason="tls")
+    connect_host = config.host
+    if settings.is_production and config.security == "none":
+        connect_host = _local_relay_address(config.host, config.port)
     context = ssl.create_default_context()
     sending = False
     try:
         if config.security == "ssl":
             client: smtplib.SMTP = smtplib.SMTP_SSL(config.host, config.port, timeout=timeout, context=context)
         else:
-            client = smtplib.SMTP(config.host, config.port, timeout=timeout)
+            client = smtplib.SMTP(connect_host, config.port, timeout=timeout)
         with client:
             if config.security == "starttls":
                 client.starttls(context=context)
