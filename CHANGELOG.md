@@ -8,6 +8,15 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Release-Sperre für Platzhalter in den Rechtstexten (Datenschutz-Audit LEG-001).**
+  `scripts/check-legal-placeholders.py` findet `[[BITTE ERGÄNZEN: …]]` in
+  `frontend/messages/*/legal.json` und in den Texten der Abgabebox. Die CI warnt (Annotation je
+  Fundstelle), der Release-Workflow prüft den getesteten Commit und bricht ab. Scharf wird die
+  Sperre, sobald die Datei `i18n/legal-placeholders-allowed` entfernt ist; solange sie existiert,
+  warnt auch der Release nur (die Texte füllt der Betreiber noch).
+
 ### Geändert
 
 - **Neue öffentliche Links laufen standardmässig ab (Datenschutz-Audit PBD-003, ABG-002).**
