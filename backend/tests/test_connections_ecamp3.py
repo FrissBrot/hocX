@@ -186,7 +186,7 @@ def test_wrong_password_on_create_is_audited_and_nothing_stored(db, fake):
         _create(db, admin, identifier="falsch@ecamp.test", mode="stored")
     assert _code(error) == "auth_failed"
     assert db.scalar(select(IntegrationConnection).where(IntegrationConnection.tenant_id == tenant.id)) is None
-    audited = db.execute(text("SELECT action, details FROM audit_log WHERE tenant_id = :t ORDER BY id"), {"t": tenant.id}).all()
+    audited = db.execute(text("SELECT action FROM audit_log WHERE tenant_id = :t ORDER BY id"), {"t": tenant.id}).all()
     assert [row.action for row in audited] == ["integration.login_failed"]
 
 
@@ -219,7 +219,7 @@ def test_stored_mode_encrypts_and_never_leaks_password(db, fake, caplog):
     # nirgends im Klartext: Logs, Antwort, Audit, Benachrichtigungen
     assert password not in caplog.text
     assert password not in result.model_dump_json()
-    dumped = db.execute(text("SELECT coalesce(string_agg(details::text, ' '), '') FROM audit_log WHERE tenant_id = :t"), {"t": tenant.id}).scalar()
+    dumped = db.execute(text("SELECT coalesce(string_agg(details_json::text, ' '), '') FROM audit_log WHERE tenant_id = :t"), {"t": tenant.id}).scalar()
     assert password not in dumped
     assert "password" not in repr(sync.Credentials(LEADER, password)) or password not in repr(sync.Credentials(LEADER, password))
 

@@ -17,7 +17,7 @@ from sqlalchemy import select, text
 from app.api.routes import files as file_routes
 from app.api.routes import time_markers as routes
 from app.models.connection_entities import PhotoTimeMarkerLink, TimeMarker
-from app.models.entities import StoredFile
+from app.models.entities import GalleryImage, StoredFile
 from app.schemas.connections import FileMarkerDecision, MarkerWrite
 from app.services.connections import markers, matching
 from app.services.connections.providers.ecamp3 import wall_clock
@@ -142,7 +142,8 @@ def test_correction_relinks_via_trigger_and_keeps_manual_decisions(db):
     # abgelehnt bleibt abgelehnt, auch nach Neuberechnung
     assert _links(db, other) == {"Geländespiel": "rejected"}
     # Rückgängig: Korrektur weg → wieder Geländespiel
-    photo.capture_corrected_at = None
+    # wie image_metadata_service: ohne Datum keine Uhrzeit-Angabe (ck_stored_file_capture_corrected_time)
+    photo.capture_corrected_at, photo.capture_corrected_has_time = None, False
     db.flush()
     assert _links(db, photo) == {"Geländespiel": "auto"}
     # bestätigt (auch ohne passende Zeit) überlebt eine Markeränderung
@@ -293,11 +294,16 @@ def test_rls_hides_foreign_markers_and_links(db):
     own, foreign = make_tenant(db, "A"), make_tenant(db, "B")
     _marker(db, own.id, "Eigen", datetime(2026, 7, 12, 14), datetime(2026, 7, 12, 16))
     other = _marker(db, foreign.id, "Fremd", datetime(2026, 7, 12, 14), datetime(2026, 7, 12, 16))
-    _photo(db, foreign.id, taken=_floating(2026, 7, 12, 15))
+    foreign_photo = _photo(db, foreign.id, taken=_floating(2026, 7, 12, 15))
+    # IDs vor dem Rollenwechsel lesen: as_app verwirft den Objektzustand, und die fremde Zeile
+    # liesse sich unter RLS nicht mehr nachladen
+    other_id, foreign_photo_id = other.id, foreign_photo.id
+    assert _links(db, foreign_photo) == {"Fremd": "auto"}
     with as_app(db, own.id):
         titles = set(db.scalars(select(TimeMarker.title)))
         assert titles == {"Eigen"}
-        assert db.scalar(select(PhotoTimeMarkerLink.marker_id).where(PhotoTimeMarkerLink.marker_id == other.id)) is None
+        assert db.scalar(select(PhotoTimeMarkerLink.marker_id).where(PhotoTimeMarkerLink.marker_id == other_id)) is None
+        assert db.scalar(select(PhotoTimeMarkerLink.marker_id).where(PhotoTimeMarkerLink.stored_file_id == foreign_photo_id)) is None
 
 
 def test_link_trigger_rejects_cross_tenant_rows(db):
@@ -317,8 +323,13 @@ def test_gallery_filter_by_activity(db):
     admin = _user(db, tenant, permissions=None)
     game = _marker(db, tenant.id, "Geländespiel", datetime(2026, 7, 12, 14), datetime(2026, 7, 12, 16))
     inside = _photo(db, tenant.id, taken=_floating(2026, 7, 12, 15))
-    _photo(db, tenant.id, taken=_floating(2026, 7, 12, 18))
+    outside = _photo(db, tenant.id, taken=_floating(2026, 7, 12, 18))
+    # Die Übersicht zeigt nur Dateien mit Herkunft (hier: Galerie-Upload), keine nackten stored_file-Zeilen
+    db.add_all([GalleryImage(tenant_id=tenant.id, stored_file_id=stored.id) for stored in (inside, outside)])
+    db.flush()
     from app.services.file_service import FileService
+
+    assert len(FileService().list_tenant_files(db, tenant.id, only_images=True)) == 2
 
     items = FileService().list_tenant_files(db, tenant.id, only_images=True, time_marker_id=game.id)
     assert [item.id for item in items] == [inside.public_id]

@@ -141,13 +141,15 @@ def create_connection(payload: ConnectionCreate, db: Session = Depends(get_db), 
     _login_rate_limit(user, tenant_id)
     credentials = sync.Credentials(payload.identifier, payload.password.get_secret_value())
     try:
-        connection, totals = sync.create_with_login(
-            db, tenant_id=tenant_id, user=user, provider_key=payload.provider, camp_url=payload.camp_url, credentials=credentials,
-            auth_mode=payload.auth_mode, consent=payload.consent, display_name=payload.display_name,
-            interval_minutes=payload.sync_interval_minutes,
-        )
+        # Savepoint: scheitert die Einrichtung, verschwindet nur die angefangene Verbindung (samt
+        # verschlüsseltem Passwort); die Sitzung bleibt für den Audit-Eintrag benutzbar.
+        with db.begin_nested():
+            connection, totals = sync.create_with_login(
+                db, tenant_id=tenant_id, user=user, provider_key=payload.provider, camp_url=payload.camp_url, credentials=credentials,
+                auth_mode=payload.auth_mode, consent=payload.consent, display_name=payload.display_name,
+                interval_minutes=payload.sync_interval_minutes,
+            )
     except sync.SyncFailure as exc:
-        db.rollback()
         if exc.code == "auth_failed":
             _audit(db, user, "integration.login_failed", None, provider=payload.provider, reason="auth_failed", paused=False)
             db.commit()

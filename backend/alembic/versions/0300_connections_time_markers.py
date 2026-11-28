@@ -149,6 +149,16 @@ CREATE OR REPLACE FUNCTION public.hocx_time_marker_touch_stored_file() RETURNS t
 """  # sql-ok: nur feste SQL-Bausteine dieses Moduls
 
 # Statement-Trigger wie 0204: welche stored_file-IDs eine Änderung betrifft (nur feste Bausteine)
+# Alle SECURITY-DEFINER-Funktionen dieser Migration (EXECUTE wird PUBLIC entzogen, siehe upgrade)
+DEFINER_FUNCTIONS = (
+    "hocx_time_marker_relink_files(bigint[])",
+    "hocx_time_marker_relink_markers(uuid[])",
+    "hocx_time_marker_touch_stored_file()",
+    "hocx_photo_time_marker_link_tenant_check()",
+    "hocx_photo_search_touch_photo_time_marker_link()",
+    "hocx_photo_search_touch_time_marker()",
+)
+
 SEARCH_TRIGGERS: dict[str, dict[str, str]] = {
     "photo_time_marker_link": {
         "INSERT": "SELECT stored_file_id FROM nt",
@@ -396,7 +406,7 @@ def upgrade() -> None:
     op.execute(
         """
         CREATE OR REPLACE FUNCTION public.hocx_photo_time_marker_link_tenant_check() RETURNS trigger
-            LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+            LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
             BEGIN
                 IF NOT EXISTS (SELECT 1 FROM stored_file sf WHERE sf.id = NEW.stored_file_id AND sf.tenant_id = NEW.tenant_id) THEN
                     RAISE EXCEPTION 'photo_time_marker_link: Datei gehört nicht zum Mandanten' USING ERRCODE = '23503';
@@ -430,6 +440,25 @@ def upgrade() -> None:
     for table, events in SEARCH_TRIGGERS.items():
         for statement in _search_trigger_sql(table, events):
             op.execute(statement)
+
+    # SECURITY-DEFINER-Funktionen nie für PUBLIC (SECURITY-RULES 2.4): sonst dürfte jede Rolle der
+    # Datenbank (z. B. hocx_geo, hocx_abgabebox) sie ausführen. Trigger feuern ohne EXECUTE-Recht
+    # der auslösenden Rolle; direkt ruft nur das Backend (hocx_app) die beiden Relink-Funktionen
+    # auf (services/connections/matching.py).
+    for function in DEFINER_FUNCTIONS:
+        op.execute(f"REVOKE ALL ON FUNCTION public.{function} FROM PUBLIC")  # sql-ok: feste Signaturen
+    op.execute(
+        """
+        DO $$
+        BEGIN
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'hocx_app') THEN
+                GRANT EXECUTE ON FUNCTION public.hocx_time_marker_relink_files(bigint[]) TO hocx_app;
+                GRANT EXECUTE ON FUNCTION public.hocx_time_marker_relink_markers(uuid[]) TO hocx_app;
+            END IF;
+        END
+        $$
+        """
+    )
 
     op.execute("INSERT INTO permission (key) VALUES ('integrations.manage') ON CONFLICT DO NOTHING")
 
