@@ -19,14 +19,14 @@ SECURITY DEFINER: der Trigger läuft auch für die Abgabebox-Rolle (Pendenzen-St
 Protokoll-ID der geänderten Zeile und schreibt nur den Zähler dieses Protokolls.
 
 Revision ID: 0283_protocol_revision
-Revises: 0282_security_incidents
+Revises: 0282a_alembic_version_select
 Create Date: 2026-11-27
 """
 
 from alembic import op
 
 revision = "0283_protocol_revision"
-down_revision = "0282_security_incidents"
+down_revision = "0282a_alembic_version_select"
 branch_labels = None
 depends_on = None
 
