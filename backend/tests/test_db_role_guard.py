@@ -75,9 +75,12 @@ def test_migration_cli_and_backup_worker_load_config_without_app_database_url(mo
 
 
 class _FakeEngine:
-    def __init__(self, *, rolname: str, rolsuper: bool, rolbypassrls: bool) -> None:
-        self.row = SimpleNamespace(rolname=rolname, rolsuper=rolsuper, rolbypassrls=rolbypassrls)
+    def __init__(self, *, rolname: str, rolsuper: bool, rolbypassrls: bool, rls_active: bool | None = None) -> None:
+        if rls_active is None:
+            rls_active = not (rolsuper or rolbypassrls)  # wie Postgres: für diese Rollen nie aktiv
+        self.row = SimpleNamespace(rolname=rolname, rolsuper=rolsuper, rolbypassrls=rolbypassrls, rls_active=rls_active)
         self.statements: list[str] = []
+        self.params: list[dict] = []
 
     def connect(self):
         return self
@@ -88,8 +91,9 @@ class _FakeEngine:
     def __exit__(self, *exc_info) -> bool:
         return False
 
-    def execute(self, statement):
+    def execute(self, statement, params=None):
         self.statements.append(str(statement))
+        self.params.append(params or {})
         return SimpleNamespace(one=lambda: self.row)
 
 
@@ -131,6 +135,42 @@ def test_backend_starts_in_production_as_restricted_role(monkeypatch, capsys):
     db_role_guard.validate_startup(engine)
     assert "current_user" in engine.statements[0]
     assert capsys.readouterr().err == ""
+
+
+def test_backend_refuses_production_start_as_table_owner(monkeypatch, capsys):
+    """Security-Review N1: die Eigentümerin der Tabellen ist weder SUPERUSER noch BYPASSRLS,
+    umgeht die Policies aber trotzdem (RLS ist ENABLE, nicht FORCE) - row_security_active ist false."""
+    _configure(monkeypatch, environment="production", app_database_url=APP_URL)
+    engine = _FakeEngine(rolname="hocx_owner", rolsuper=False, rolbypassrls=False, rls_active=False)
+    with pytest.raises(RuntimeError, match="FATAL: The runtime database role 'hocx_owner' has no active row-level security"):
+        db_role_guard.validate_startup(engine)
+    assert "no active row-level security on public.stored_file" in capsys.readouterr().err
+    assert "row_security_active(to_regclass(:probe))" in engine.statements[0]
+    assert engine.params[0] == {"probe": "public.stored_file"}
+
+
+def test_table_owner_outside_production_only_warns(monkeypatch, caplog):
+    _configure(monkeypatch, environment="development", app_database_url=APP_URL)
+    with caplog.at_level(logging.WARNING, logger=db_role_guard.logger.name):
+        db_role_guard.validate_startup(_FakeEngine(rolname="hocx", rolsuper=False, rolbypassrls=False, rls_active=False))
+    assert any("Row-Level-Security ist wirkungslos" in record.getMessage() for record in caplog.records)
+
+
+def test_missing_probe_table_is_not_a_problem(monkeypatch):
+    """Leere Datenbank vor der Migration: to_regclass liefert NULL, row_security_active ebenso."""
+    _configure(monkeypatch, environment="production", app_database_url=APP_URL)
+    engine = _FakeEngine(rolname="hocx_app", rolsuper=False, rolbypassrls=False)
+    engine.row.rls_active = None
+    db_role_guard.validate_startup(engine)
+
+
+def test_probe_table_has_a_tenant_policy():
+    """Die Stichprobe taugt nur, solange die Tabelle eine Mandanten-Policy hat (0132_tenant_rls)."""
+    from pathlib import Path
+
+    migration = Path(__file__).resolve().parents[1] / "alembic" / "versions" / "0132_tenant_rls.py"
+    table = db_role_guard.RLS_PROBE_TABLE.removeprefix("public.")
+    assert f'"{table}"' in migration.read_text(encoding="utf-8")
 
 
 def test_privileged_role_outside_production_only_warns(monkeypatch, caplog):

@@ -21,17 +21,27 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-_ROLE_SQL = text("SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")
+# Eine Tabelle mit Mandanten-Policy (0132_tenant_rls) als Stichprobe: row_security_active ist für
+# Superuser, BYPASSRLS-Rollen und die Eigentümerin der Tabelle false (RLS ist nur ENABLE, nicht
+# FORCE) - die Rollenattribute allein erkennen die Eigentümerin nicht (Security-Review 1.6.2 N1).
+RLS_PROBE_TABLE = "public.stored_file"
+_ROLE_SQL = text(
+    "SELECT r.rolname, r.rolsuper, r.rolbypassrls, row_security_active(to_regclass(:probe)) AS rls_active "
+    "FROM pg_roles r WHERE r.rolname = current_user"
+)
 
 
 def role_problems(connection) -> tuple[str, list[str]]:
     """Name der verbundenen Rolle und was an ihr die RLS aushebelt (leer = in Ordnung)."""
-    row = connection.execute(_ROLE_SQL).one()
+    row = connection.execute(_ROLE_SQL, {"probe": RLS_PROBE_TABLE}).one()
     problems = []
     if row.rolsuper:
         problems.append("SUPERUSER")
     if row.rolbypassrls:
         problems.append("BYPASSRLS")
+    # None: Tabelle fehlt (leere Datenbank vor der Migration) - dann gibt es nichts zu umgehen.
+    if row.rls_active is False and not problems:
+        problems.append(f"no active row-level security on {RLS_PROBE_TABLE} (table owner or RLS disabled)")
     return row.rolname, problems
 
 

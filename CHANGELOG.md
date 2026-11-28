@@ -57,7 +57,8 @@ Installationen aktualisieren können.
   still als Owner-Rolle, und die Row-Level-Security war ohne jede Meldung wirkungslos. In Produktion
   bricht der Start jetzt mit `FATAL: …` ab: storage-, document- und job-worker ohne
   `APP_DATABASE_URL` schon beim Laden der Konfiguration, das Backend beim Start - ohne die Variable
-  oder wenn die verbundene Rolle `SUPERUSER` bzw. `BYPASSRLS` hat (`app/core/db_role_guard.py`).
+  oder wenn die verbundene Rolle `SUPERUSER` bzw. `BYPASSRLS` hat oder als Eigentümerin der
+  Tabellen die Policies umgeht (`row_security_active`, `app/core/db_role_guard.py`).
   Ausserhalb der Produktion bleibt es bei einer Warnung im Log. Migration, `admin_cli`,
   `maintenance_cli` und der backup-worker (braucht die Owner-Rolle) sind nicht betroffen.
 - **Admin-API nimmt keine Aufrufe aus dem Origin der Hauptdomain mehr an (B-01).** CORS-Allowlist
