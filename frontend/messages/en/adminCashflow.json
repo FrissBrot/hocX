@@ -120,7 +120,8 @@
       "amount": "Amount",
       "start": "Subscription date",
       "next": "Next due",
-      "status": "Status"
+      "status": "Status",
+      "perMonth": "Per month"
     }
   },
   "costKind": {

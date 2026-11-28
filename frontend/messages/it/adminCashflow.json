@@ -120,7 +120,8 @@
       "amount": "Importo",
       "start": "Data abbonamento",
       "next": "Prossima scadenza",
-      "status": "Stato"
+      "status": "Stato",
+      "perMonth": "Al mese"
     }
   },
   "costKind": {

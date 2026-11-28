@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const browserApiFetchMock = vi.fn();
@@ -69,6 +69,39 @@ describe("Mandanten-Detailseite: eingebettete Einstellungen", () => {
     for (const button of screen.getAllByRole("button")) {
       if (button.getAttribute("type") === "submit") expect(button).toBeDisabled();
     }
+  });
+
+  it("zeigt die Benutzer als Tabelle mit E-Mail-Zweitzeile, Login-Status und Suche", async () => {
+    const role = (key: string) => [{ id: `r-${key}`, name: null, system_key: key }];
+    browserApiFetchMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith("/users")
+          ? [
+              { user_id: "u1", display_name: "Sara Keller", email: "sara@example.org", roles: role("admin"), login_enabled: true, is_active: true },
+              { user_id: "u2", display_name: "Noah Meier", email: "noah@example.org", roles: role("reader"), login_enabled: false, is_active: true },
+              { user_id: "u3", display_name: "Mia Zbinden", email: null, roles: role("writer"), login_enabled: false, is_active: false },
+            ]
+          : [],
+      ),
+    );
+    render(<Providers><AdminTenantSettingsModal open onClose={() => undefined} tenant={TENANT} onSaved={() => undefined} embeddedTab="benutzer" /></Providers>);
+
+    expect(await screen.findByText("Sara Keller")).toBeInTheDocument();
+    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Name", "Rolle", "Login", "MFA", "Aktion"]);
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(within(rows[0]).getByText("sara@example.org")).toBeInTheDocument();
+    expect(within(rows[0]).getByText("Aktiv")).toHaveClass("badge-success");
+    expect(within(rows[1]).getByText("Login deaktiviert")).toBeInTheDocument();
+    expect(within(rows[2]).getByText("Konto inaktiv")).toBeInTheDocument();
+    // Zeilenaktionen haben einen eindeutigen Namen (mehrere «Löschen» in einer Tabelle).
+    expect(screen.getByRole("button", { name: "Mia Zbinden löschen" })).toBeInTheDocument();
+    expect(screen.getByText("3 von 3 Benutzern")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText("Name oder E-Mail"), { target: { value: "noah@" } });
+    expect(screen.getAllByRole("row").slice(1)).toHaveLength(1);
+    expect(screen.getByText("1 von 3 Benutzern")).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("Name oder E-Mail"), { target: { value: "niemand" } });
+    expect(screen.getByText("Keine Benutzer für diese Suche.")).toBeInTheDocument();
   });
 
   it("zeigt abgeleitete Status als Text-Badges", () => {

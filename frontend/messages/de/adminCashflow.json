@@ -120,7 +120,8 @@
       "amount": "Betrag",
       "start": "Abo-Datum",
       "next": "Nächste Fälligkeit",
-      "status": "Status"
+      "status": "Status",
+      "perMonth": "Pro Monat"
     }
   },
   "costKind": {

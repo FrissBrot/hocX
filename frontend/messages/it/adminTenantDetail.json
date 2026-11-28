@@ -67,7 +67,10 @@
     "loading": "Caricamento …",
     "empty": "Nessuna voce.",
     "success": "Riuscito",
-    "failure": "Non riuscito"
+    "failure": "Non riuscito",
+    "filterAll": "Tutti",
+    "filterFailures": "Solo errori",
+    "emptyFailures": "Nessuna azione non riuscita."
   },
   "technical": {
     "errorsTitle": "Errori",
@@ -172,5 +175,29 @@
       "mfa_removed": "Secondo fattore rimosso",
       "account_locked": "Account bloccato"
     }
+  },
+  "subscriptionFacts": {
+    "title": "Abbonamento in breve",
+    "change": "Modifica abbonamento",
+    "plan": "Piano",
+    "planValue": "{plan} · {cycle}",
+    "noPlan": "Nessun piano assegnato",
+    "cycle": {
+      "monthly": "mensile",
+      "yearly": "annuale"
+    },
+    "discount": "Sconto",
+    "discountValue": "{percent} %",
+    "start": "Inizio abbonamento",
+    "notSet": "non impostato",
+    "contractEnd": "Fine del contratto",
+    "openEnded": "a tempo indeterminato",
+    "packages": "Pacchetti aggiuntivi",
+    "packageValue": "{name} × {quantity}",
+    "noPackages": "nessuno",
+    "verified": "Verifica",
+    "verifiedSince": "Verificato dal {date}",
+    "notVerified": "Non verificato",
+    "note": "Nota interna"
   }
 }

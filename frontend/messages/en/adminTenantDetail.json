@@ -67,7 +67,10 @@
     "loading": "Loading …",
     "empty": "No entries.",
     "success": "Succeeded",
-    "failure": "Failed"
+    "failure": "Failed",
+    "filterAll": "All",
+    "filterFailures": "Failures only",
+    "emptyFailures": "No failed actions."
   },
   "technical": {
     "errorsTitle": "Errors",
@@ -172,5 +175,29 @@
       "mfa_removed": "Second factor removed",
       "account_locked": "Account locked"
     }
+  },
+  "subscriptionFacts": {
+    "title": "Subscription at a glance",
+    "change": "Change subscription",
+    "plan": "Plan",
+    "planValue": "{plan} · {cycle}",
+    "noPlan": "No plan assigned",
+    "cycle": {
+      "monthly": "monthly",
+      "yearly": "yearly"
+    },
+    "discount": "Discount",
+    "discountValue": "{percent}%",
+    "start": "Subscription start",
+    "notSet": "not set",
+    "contractEnd": "Contract end",
+    "openEnded": "open-ended",
+    "packages": "Add-on packages",
+    "packageValue": "{name} × {quantity}",
+    "noPackages": "none",
+    "verified": "Verification",
+    "verifiedSince": "Verified since {date}",
+    "notVerified": "Not verified",
+    "note": "Internal note"
   }
 }

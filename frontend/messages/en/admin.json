@@ -935,7 +935,6 @@
     "sideNote": "The organization sees plan, modules and estimated cost under Organization settings → Plan & usage.",
     "table": {
       "name": "Name",
-      "email": "Email",
       "role": "Role",
       "mfa": "MFA",
       "actionAria": "Action",
@@ -943,7 +942,16 @@
       "roleAria": "Role of {name}",
       "show": "Show",
       "delete": "Delete",
-      "empty": "This organization has no users yet."
+      "empty": "This organization has no users yet.",
+      "login": "Login",
+      "loginActive": "Active",
+      "inactive": "Account inactive",
+      "search": "Name or email",
+      "searchClear": "Clear search",
+      "shown": "{shown} of {total} users",
+      "emptyFiltered": "No users match this search.",
+      "mfaAria": "Show MFA of {name}",
+      "deleteAria": "Delete {name}"
     },
     "usersHint": "Each account belongs to exactly one organization. Create new users under \"Users\" and pick the organization there.",
     "cleanup": {

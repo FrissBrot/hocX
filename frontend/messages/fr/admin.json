@@ -935,7 +935,6 @@
     "sideNote": "L'organisation voit le plan, les modules et le coût estimé sous Paramètres de l'organisation → Abonnement et utilisation.",
     "table": {
       "name": "Nom",
-      "email": "E-mail",
       "role": "Rôle",
       "mfa": "MFA",
       "actionAria": "Action",
@@ -943,7 +942,16 @@
       "roleAria": "Rôle de {name}",
       "show": "Afficher",
       "delete": "Supprimer",
-      "empty": "Cette organisation n'a pas encore d'utilisateurs."
+      "empty": "Cette organisation n'a pas encore d'utilisateurs.",
+      "login": "Connexion",
+      "loginActive": "Actif",
+      "inactive": "Compte inactif",
+      "search": "Nom ou e-mail",
+      "searchClear": "Effacer la recherche",
+      "shown": "{shown} utilisateurs sur {total}",
+      "emptyFiltered": "Aucun utilisateur pour cette recherche.",
+      "mfaAria": "Afficher la MFA de {name}",
+      "deleteAria": "Supprimer {name}"
     },
     "usersHint": "Chaque compte appartient à exactement une organisation. Créez de nouveaux utilisateurs sous « Utilisateurs » et choisissez-y l'organisation.",
     "cleanup": {

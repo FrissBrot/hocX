@@ -17,8 +17,10 @@ import {
 } from "@/components/admin/admin-plan-utils";
 import { MfaAdminModal } from "@/components/security/mfa-admin-modal";
 import { Badge } from "@/components/ui/badge";
+import { DataTable } from "@/components/ui/data-table";
 import { DateInput } from "@/components/ui/date-input";
 import { Modal } from "@/components/ui/modal";
+import { SearchInput } from "@/components/ui/search-input";
 import { Tabs } from "@/components/ui/tabs";
 import { AdminTenantVerificationPanel } from "@/components/admin/admin-identity-verification";
 import { stepUpFetch } from "@/lib/admin-step-up";
@@ -115,6 +117,13 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
 
   const [tenantUsers, setTenantUsers] = useState<AdminTenantUser[]>([]);
   const [usersLoading, setUsersLoading] = useState(false);
+  const [userSearch, setUserSearch] = useState("");
+  // Die Benutzer eines Mandanten sind ganz geladen (Plan-Limit): Suche im Browser, nie in der URL.
+  const shownTenantUsers = useMemo(() => {
+    const needle = userSearch.trim().toLocaleLowerCase();
+    if (!needle) return tenantUsers;
+    return tenantUsers.filter((u) => `${u.display_name} ${u.email ?? ""}`.toLocaleLowerCase().includes(needle));
+  }, [tenantUsers, userSearch]);
   const [mfaModalUser, setMfaModalUser] = useState<AdminTenantUser | null>(null);
 
   const [cleanupCounts, setCleanupCounts] = useState<TenantCleanupCounts | null>(null);
@@ -839,55 +848,68 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
             label: t("tenantModal.tabs.users", { count: tenantUsers.length }),
             content: (
               <div className="grid">
-                <div className="table-shell admin-user-table">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>{t("tenantModal.table.name")}</th>
-                        <th>{t("tenantModal.table.email")}</th>
-                        <th>{t("tenantModal.table.role")}</th>
-                        <th>{t("tenantModal.table.mfa")}</th>
-                        <th aria-label={t("tenantModal.table.actionAria")} />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {tenantUsers.map((u) => (
-                        <tr key={u.user_id}>
-                          <td>
-                            <div className="admin-user-name">
-                              <AdminAvatar name={u.display_name} toneKey={u.user_id} size="sm" />
-                              <div>
-                                <strong>{u.display_name}</strong>
-                                {!u.login_enabled && <div className="muted admin-cell-sub">{t("tenantModal.table.loginDisabled")}</div>}
-                              </div>
+                {tenantUsers.length > 0 ? (
+                  <div className="list-filter-row">
+                    <span className="muted">{t("tenantModal.table.shown", { shown: shownTenantUsers.length, total: tenantUsers.length })}</span>
+                    <div className="list-filter-search">
+                      <SearchInput value={userSearch} onChange={setUserSearch} placeholder={t("tenantModal.table.search")} clearLabel={t("tenantModal.table.searchClear")} />
+                    </div>
+                  </div>
+                ) : null}
+                <div className="admin-user-table">
+                  <DataTable
+                    columns={[
+                      t("tenantModal.table.name"),
+                      t("tenantModal.table.role"),
+                      t("tenantModal.table.login"),
+                      t("tenantModal.table.mfa"),
+                      { key: "actions", label: t("tenantModal.table.actionAria"), header: <span className="visually-hidden">{t("tenantModal.table.actionAria")}</span> },
+                    ]}
+                    emptyMessage={usersLoading ? undefined : tenantUsers.length === 0 ? t("tenantModal.table.empty") : t("tenantModal.table.emptyFiltered")}
+                  >
+                    {shownTenantUsers.map((u) => (
+                      <tr key={u.user_id}>
+                        <td>
+                          <div className="admin-user-name">
+                            <AdminAvatar name={u.display_name} toneKey={u.user_id} size="sm" />
+                            <div>
+                              <strong>{u.display_name}</strong>
+                              {u.email ? <div className="muted admin-cell-sub">{u.email}</div> : null}
                             </div>
-                          </td>
-                          <td className="muted">{u.email}</td>
-                          <td>
-                            <Select value={primarySystemRole(u.roles)} onChange={(event) => changeUserRole(u.user_id, event.target.value)} aria-label={t("tenantModal.table.roleAria", { name: u.display_name })}>
-                              {roleOptions.map((r) => (
-                                <option key={r.code} value={r.code}>
-                                  {r.label}
-                                </option>
-                              ))}
-                            </Select>
-                            <div className="muted admin-cell-sub">{rolesLabel(u.roles, tNav)}</div>
-                          </td>
-                          <td>
-                            <button type="button" className="button-ghost" onClick={() => setMfaModalUser(u)}>
-                              {t("tenantModal.table.show")}
-                            </button>
-                          </td>
-                          <td className="admin-cell-end">
-                            <button type="button" className="button-danger" onClick={() => removeUser(u.user_id, u.display_name)}>
-                              {t("tenantModal.table.delete")}
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {!usersLoading && tenantUsers.length === 0 && <div className="table-empty muted">{t("tenantModal.table.empty")}</div>}
+                          </div>
+                        </td>
+                        <td>
+                          <Select value={primarySystemRole(u.roles)} onChange={(event) => changeUserRole(u.user_id, event.target.value)} aria-label={t("tenantModal.table.roleAria", { name: u.display_name })}>
+                            {roleOptions.map((r) => (
+                              <option key={r.code} value={r.code}>
+                                {r.label}
+                              </option>
+                            ))}
+                          </Select>
+                          <div className="muted admin-cell-sub">{rolesLabel(u.roles, tNav)}</div>
+                        </td>
+                        <td>
+                          {!u.is_active ? (
+                            <Badge variant="neutral" dot>{t("tenantModal.table.inactive")}</Badge>
+                          ) : u.login_enabled ? (
+                            <Badge variant="success" dot>{t("tenantModal.table.loginActive")}</Badge>
+                          ) : (
+                            <Badge variant="neutral" dot>{t("tenantModal.table.loginDisabled")}</Badge>
+                          )}
+                        </td>
+                        <td>
+                          <button type="button" className="button-ghost" aria-label={t("tenantModal.table.mfaAria", { name: u.display_name })} onClick={() => setMfaModalUser(u)}>
+                            {t("tenantModal.table.show")}
+                          </button>
+                        </td>
+                        <td className="admin-cell-end">
+                          <button type="button" className="button-danger" aria-label={t("tenantModal.table.deleteAria", { name: u.display_name })} onClick={() => removeUser(u.user_id, u.display_name)}>
+                            {t("tenantModal.table.delete")}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </DataTable>
                 </div>
                 <p className="muted">{t("tenantModal.usersHint")}</p>
               </div>

@@ -656,6 +656,7 @@ function CostsTab({ t, costs, onEdit, onChanged }: {
           { key: "name", label: t("costs.columns.name") },
           { key: "kind", label: t("costs.columns.kind") },
           { key: "amount", label: t("costs.columns.amount") },
+          { key: "perMonth", label: t("costs.columns.perMonth") },
           { key: "start", label: t("costs.columns.start") },
           { key: "next", label: t("costs.columns.next") },
           { key: "status", label: t("costs.columns.status") },
@@ -675,6 +676,10 @@ function CostsTab({ t, costs, onEdit, onChanged }: {
               <Badge variant={cost.kind === "fixed" ? "neutral" : "violet"}>{t(`costKind.${cost.kind}`)}</Badge>
             </td>
             <td className="cashflow-amount">{costAmountText(t, cost, locale)}</td>
+            {/* Auf einen Monat umgerechnet (Jahresbeträge / 12); prozentuale und einmalige Kosten haben keinen Monatswert */}
+            <td className="cashflow-amount">
+              {hasMonthlyEquivalent(cost) ? formatRappen(cost.monthly_equivalent_rp, locale) : <span className="muted">–</span>}
+            </td>
             <td>
               {formatDate(cost.start_date)}
               {cost.end_date ? <div className="muted cashflow-note">{t("costs.until", { date: formatDate(cost.end_date) })}</div> : null}
@@ -698,6 +703,10 @@ function CostsTab({ t, costs, onEdit, onChanged }: {
       </DataTable>
     </div>
   );
+}
+
+function hasMonthlyEquivalent(cost: CashflowCost): boolean {
+  return cost.kind === "fixed" && cost.monthly_equivalent_rp >= 1; // i18n-ok: Zahlenvergleich
 }
 
 function DueDate({ value }: { value: string | null }) {

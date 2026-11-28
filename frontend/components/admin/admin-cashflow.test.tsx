@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // recharts' ResponsiveContainer braucht ResizeObserver, den jsdom nicht kennt.
@@ -111,6 +111,27 @@ describe("AdminCashflow", () => {
     await waitFor(() =>
       expect(browserApiFetchMock).toHaveBeenCalledWith("/api/admin/cashflow/charges/ch1", { method: "PATCH", body: JSON.stringify({ status: "paid" }) })
     );
+  });
+
+  it("zeigt je Ausgabe den auf einen Monat umgerechneten Betrag", async () => {
+    browserApiFetchMock.mockImplementation(async (path: string) => {
+      if (path.startsWith("/api/admin/cashflow/costs")) {
+        return [
+          { ...cost, id: "c2", name: "Captcha", amount_rp: 29900, interval: "yearly", monthly_equivalent_rp: 2492 },
+          { ...cost, id: "c3", name: "Gebühren", kind: "percent", amount_rp: null, percent_bp: 290, interval: null, monthly_equivalent_rp: 0 },
+        ];
+      }
+      if (path.startsWith("/api/admin/cashflow/charges")) return charges;
+      return overview();
+    });
+    render(<AdminCashflow initialOverview={overview()} />);
+    fireEvent.click(screen.getByRole("tab", { name: /Kosten/ }));
+    expect(await screen.findByRole("columnheader", { name: "Pro Monat" })).toBeInTheDocument();
+    const yearly = (await screen.findByText("Captcha")).closest("tr") as HTMLElement;
+    expect(within(yearly).getByText(/24\.92/)).toBeInTheDocument();
+    // Prozentuale Kosten haben keinen festen Monatswert.
+    const percent = screen.getByText("Gebühren").closest("tr") as HTMLElement;
+    expect(within(percent).getAllByRole("cell")[3]).toHaveTextContent("–");
   });
 
   it("legt eine prozentuale Ausgabe an", async () => {

@@ -935,7 +935,6 @@
     "sideNote": "Der Mandant sieht Plan, Module und geschätzte Kosten unter Mandant-Einstellungen → Abo & Nutzung.",
     "table": {
       "name": "Name",
-      "email": "E-Mail",
       "role": "Rolle",
       "mfa": "MFA",
       "actionAria": "Aktion",
@@ -943,7 +942,16 @@
       "roleAria": "Rolle von {name}",
       "show": "Anzeigen",
       "delete": "Löschen",
-      "empty": "Dieser Mandant hat noch keine Benutzer."
+      "empty": "Dieser Mandant hat noch keine Benutzer.",
+      "login": "Login",
+      "loginActive": "Aktiv",
+      "inactive": "Konto inaktiv",
+      "search": "Name oder E-Mail",
+      "searchClear": "Suche leeren",
+      "shown": "{shown} von {total} Benutzern",
+      "emptyFiltered": "Keine Benutzer für diese Suche.",
+      "mfaAria": "MFA von {name} anzeigen",
+      "deleteAria": "{name} löschen"
     },
     "usersHint": "Jedes Konto gehört genau einem Mandanten. Neue Benutzer legst du unter „Benutzer\" an und wählst dort den Mandanten.",
     "cleanup": {

@@ -120,7 +120,8 @@
       "amount": "Montant",
       "start": "Date d’abonnement",
       "next": "Prochaine échéance",
-      "status": "Statut"
+      "status": "Statut",
+      "perMonth": "Par mois"
     }
   },
   "costKind": {
