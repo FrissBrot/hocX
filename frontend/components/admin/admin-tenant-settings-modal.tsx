@@ -863,7 +863,9 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
                       t("tenantModal.table.role"),
                       t("tenantModal.table.login"),
                       t("tenantModal.table.mfa"),
-                      { key: "actions", label: t("tenantModal.table.actionAria"), header: <span className="visually-hidden">{t("tenantModal.table.actionAria")}</span> },
+                      // Sichtbare Beschriftung statt .visually-hidden: ein absolut positioniertes Element im
+                      // Tabellenkopf entkommt dem Scrollrahmen (.table-shell) und verbreitert die Seite (390 px).
+                      t("tenantModal.table.actionAria"),
                     ]}
                     emptyMessage={usersLoading ? undefined : tenantUsers.length === 0 ? t("tenantModal.table.empty") : t("tenantModal.table.emptyFiltered")}
                   >

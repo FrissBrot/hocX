@@ -7954,6 +7954,14 @@ button.table-row-link.table-row-toggle {
   gap: var(--space-3);
 }
 
+/* Hülle um die DataTable (Reiter Benutzer im Mandant-Detail): als Grid-Kind darf sie schmaler werden
+   als die Tabelle, sonst drückt deren Mindestbreite die Seite auf (390 px). Gescrollt wird in der
+   .table-shell darin. */
+.admin-user-table {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .admin-user-table select {
   min-width: 140px;
 }
