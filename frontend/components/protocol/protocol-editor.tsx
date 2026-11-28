@@ -79,6 +79,7 @@ import { ProtocolSearchModal } from "@/components/protocol/protocol-search";
 import { useDebouncedSaveQueue } from "@/components/protocol/debounced-save-queue";
 import { blockIdOfLockKey, createDeferredUnlock, createSerialQueue } from "@/components/protocol/block-save-queue";
 import { mergeServerElements } from "@/lib/collab/merge-elements";
+import { createResync } from "@/lib/collab/resync";
 import { createBlockChangesStore } from "@/lib/collab/block-changes-store";
 import { expectedFor, saveWithConflictChoice } from "@/lib/collab/field-conflict";
 import { keepDirtyMatrixCells, matrixCellKey, matrixCellText, sameMatrixCell, withMatrixCell } from "@/lib/collab/matrix-cells";
@@ -1436,49 +1437,40 @@ export function ProtocolEditor({
     }
   }
 
-  const resyncRunningRef = useRef(false);
-  const resyncQueuedRef = useRef(false);
-  async function resyncFromServer() {
-    if (resyncRunningRef.current) {
-      resyncQueuedRef.current = true;
-      return;
-    }
-    resyncRunningRef.current = true;
-    try {
-      collab.beginResync();
-      // Zuerst die Revision: alles danach Geladene ist mindestens so neu
-      const head = await browserApiFetch<ProtocolSummary>(`/api/protocols/${protocol.id}`);
-      const fresh = await browserApiFetch<ProtocolElement[]>(`/api/protocols/${protocol.id}/elements`);
-      const elementsNow = mergeElementsFromServer(fresh);
-      const blocks = elementsNow.flatMap((element) => element.blocks);
-      const todoBlockIds = blocks.filter((block) => block.element_type_code === "todo").map((block) => block.id);
-      const imageBlockIds = blocks.filter((block) => block.id in imagesByBlockRef.current).map((block) => block.id);
-      const [todoLists, imageLists] = await Promise.all([
-        Promise.all(todoBlockIds.map((blockId) =>
-          browserApiFetch<ProtocolTodo[]>(`/api/protocol-element-blocks/${blockId}/todos`).then((list) => [blockId, list] as const)
-        )),
-        Promise.all(imageBlockIds.map((blockId) =>
-          browserApiFetch<ProtocolImage[]>(`/api/protocol-element-blocks/${blockId}/images`).then((list) => [blockId, list] as const)
-        )),
-        reloadAgendaItems(),
-      ]);
-      setTodosByBlock((current) => ({ ...current, ...Object.fromEntries(todoLists) }));
-      setImagesByBlock((current) => ({ ...current, ...Object.fromEntries(imageLists) }));
-      if (head.status) setProtocolStatus(head.status);
-      if (typeof head.track_changes_enabled === "boolean") setTrackChangesEnabledState(head.track_changes_enabled);
-      applyRemoteSessionNotes(head.session_notes ?? "");
-      if (typeof head.revision === "number") collab.markSynced(head.revision);
-      void loadBlockChanges();
-    } catch {
-      // best effort - die nächste Revisionsmeldung des Servers (alle 30 s) stösst es erneut an
-    } finally {
-      resyncRunningRef.current = false;
-      if (resyncQueuedRef.current) {
-        resyncQueuedRef.current = false;
-        void resyncFromServer();
-      }
-    }
-  }
+  // Ablauf und Reihenfolge: lib/collab/resync.ts. Die Schritte lesen nur Refs und stabile Setter,
+  // darum genügt eine Instanz für die ganze Lebenszeit des Editors.
+  const [resyncFromServer] = useState(() =>
+    createResync<ProtocolElement, ProtocolTodo, ProtocolImage>({
+      beginResync: () => collab.beginResync(),
+      markSynced: (revision) => collab.markSynced(revision),
+      fetchHead: () => browserApiFetch<ProtocolSummary>(`/api/protocols/${protocol.id}`),
+      fetchElements: () => browserApiFetch<ProtocolElement[]>(`/api/protocols/${protocol.id}/elements`),
+      applyElements: (fresh) => resyncHandlersRef.current.mergeElementsFromServer(fresh),
+      listBlocks: (elementsNow) => {
+        const blocks = elementsNow.flatMap((element) => element.blocks);
+        return {
+          todos: blocks.filter((block) => block.element_type_code === "todo").map((block) => block.id),
+          images: blocks.filter((block) => block.id in imagesByBlockRef.current).map((block) => block.id),
+        };
+      },
+      fetchTodos: (blockId) => browserApiFetch<ProtocolTodo[]>(`/api/protocol-element-blocks/${blockId}/todos`),
+      fetchImages: (blockId) => browserApiFetch<ProtocolImage[]>(`/api/protocol-element-blocks/${blockId}/images`),
+      applyLists: (todos, images) => {
+        setTodosByBlock((current) => ({ ...current, ...todos }));
+        setImagesByBlock((current) => ({ ...current, ...images }));
+      },
+      applyHead: (head) => {
+        if (head.status) setProtocolStatus(head.status);
+        if (typeof head.track_changes_enabled === "boolean") setTrackChangesEnabledState(head.track_changes_enabled);
+        resyncHandlersRef.current.applyRemoteSessionNotes(head.session_notes ?? "");
+      },
+      reloadOther: () => reloadAgendaItems(),
+      afterSync: () => void loadBlockChanges(),
+    })
+  );
+  // Aktuelle Fassungen der Funktionen dieses Renders für die einmal erzeugte Instanz oben
+  const resyncHandlersRef = useRef({ mergeElementsFromServer, applyRemoteSessionNotes });
+  resyncHandlersRef.current = { mergeElementsFromServer, applyRemoteSessionNotes };
 
   async function refreshElementStructure() {
     try {
