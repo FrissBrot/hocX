@@ -631,7 +631,7 @@
       "revokeDevice": "Revocare dispositivo",
       "revokePasskey": "Bloccare passkey",
       "deviceDescription": "Dispositivi attendibili dell'account interessato. Un dispositivo revocato deve confermarsi di nuovo al prossimo accesso; le sue sessioni terminano subito.",
-      "passkeyDescription": "Passkey dell'admin di piattaforma interessato. Una passkey bloccata non può più accedere.",
+      "passkeyDescription": "Passkey dell’admin della piattaforma interessato, senza nomi: vedi le etichette personalizzate solo per le tue passkey. Una passkey bloccata non può più accedere.",
       "loading": "Caricamento …",
       "devicesFailed": "Impossibile caricare i dispositivi.",
       "noAccount": "Per questo incidente non è noto alcun account.",
@@ -675,7 +675,8 @@
       "selfConfirmBundledMessage": "Confermi solo l’accesso da un nuovo dispositivo. L’incidente contiene altre regole e resta quindi aperto.",
       "selfConfirmBundledDone": "Nuovo dispositivo confermato, l’incidente resta aperto",
       "adminPasskeysTitle": "Passkey dell’admin della piattaforma",
-      "adminPasskeysHint": "Lo stesso indirizzo di accesso appartiene anche a un admin della piattaforma. Le sue passkey si possono bloccare qui una per una."
+      "adminPasskeysHint": "Lo stesso indirizzo di accesso appartiene anche a un admin della piattaforma. Le sue passkey si possono bloccare qui una per una; vedi le etichette personalizzate solo per le tue.",
+      "passkeyNumber": "Passkey {number}"
     }
   },
   "situation": {

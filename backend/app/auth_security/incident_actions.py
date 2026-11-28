@@ -190,19 +190,24 @@ def revoke_target(db: Session, row) -> dict | None:
     return _resolve_account(db, row)
 
 
-def _passkeys(db: Session, admin: int) -> list[dict]:
+def _passkeys(db: Session, admin: int, *, viewer_admin_id: int | None) -> list[dict]:
+    """Passkeys eines Plattform-Admins. Die frei gewählte Bezeichnung kann Namen oder Adressen
+    enthalten (Security-Review 1.7, H2): Nur der Besitzer selbst bekommt sie, andere Owner sehen
+    ``label = None`` und unterscheiden über die laufende Nummer (Reihenfolge der Einrichtung),
+    Einrichtungsdatum und letzte Verwendung."""
+    own = viewer_admin_id is not None and viewer_admin_id == admin
     return [
-        {"id": item.public_id, "label": item.label, "created_at": item.created_at, "last_used_at": item.last_used_at,
-         "locked": item.locked_at is not None}
-        for item in db.execute(
+        {"id": item.public_id, "number": number, "label": item.label if own else None, "created_at": item.created_at,
+         "last_used_at": item.last_used_at, "locked": item.locked_at is not None}
+        for number, item in enumerate(db.execute(
             text("SELECT public_id, label, created_at, last_used_at, locked_at FROM user_mfa_factor "
-                 "WHERE platform_admin_id = :admin AND factor_type = 'webauthn' ORDER BY created_at"),
+                 "WHERE platform_admin_id = :admin AND factor_type = 'webauthn' ORDER BY created_at, id"),
             {"admin": admin},
-        )
+        ), start=1)
     ]
 
 
-def devices(db: Session, incident_id: int) -> dict:
+def devices(db: Session, incident_id: int, *, admin_id: int | None = None) -> dict:
     """Widerrufbare Geräte bzw. Passkeys der betroffenen Konten, ohne Namen oder Adressen. ``items``
     gehört zu ``kind``; ``passkeys`` sind zusätzlich die Passkeys eines Plattform-Admins mit derselben
     Login-Adresse wie das Vereinskonto eines Konto-Vorfalls (sonst leer)."""
@@ -211,7 +216,7 @@ def devices(db: Session, incident_id: int) -> dict:
     if target is None:
         return {"kind": None, "items": [], "passkeys": []}
     if not target["users"]:
-        return {"kind": "passkey", "items": _passkeys(db, target["admin"]), "passkeys": []}
+        return {"kind": "passkey", "items": _passkeys(db, target["admin"], viewer_admin_id=admin_id), "passkeys": []}
     start, end = incidents._window(row)
     scope = incidents.scope_for(row.rule, row.subject)
     items = [
@@ -228,7 +233,7 @@ def devices(db: Session, incident_id: int) -> dict:
             {**scope.params, "start": start, "end": end, "users": target["users"], "cutoff": _device_cutoff()},
         )
     ]
-    return {"kind": "device", "items": items, "passkeys": _passkeys(db, target["admin"]) if target["admin"] is not None else []}
+    return {"kind": "device", "items": items, "passkeys": _passkeys(db, target["admin"], viewer_admin_id=admin_id) if target["admin"] is not None else []}
 
 
 def _lock_passkey(db: Session, row, admin: int, device_id: uuid.UUID, *, admin_id: int, now: datetime) -> dict | None:

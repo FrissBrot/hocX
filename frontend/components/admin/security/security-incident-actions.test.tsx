@@ -112,14 +112,17 @@ describe("IncidentActionsSection (1.7)", () => {
       kind: "device",
       items: [{ id: "d1", browser: "Firefox · Linux", country: "CH", created_at: "2026-11-01T08:00:00Z", last_seen_at: "2026-11-27T08:00:00Z", seen_in_incident: true }],
       passkeys: [
-        { id: "p1", label: "YubiKey", created_at: "2026-11-01T08:00:00Z", last_used_at: null, locked: false },
-        { id: "p2", label: null, created_at: "2026-11-02T08:00:00Z", last_used_at: null, locked: false },
+        { id: "p1", number: 1, label: "YubiKey", created_at: "2026-11-01T08:00:00Z", last_used_at: null, locked: false },
+        { id: "p2", number: 2, label: null, created_at: "2026-11-02T08:00:00Z", last_used_at: null, locked: false },
       ],
     });
     render(<IncidentActionsSection detail={detail({ revoke_device: "device" })} onChanged={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Gerät widerrufen" }));
     const dialog = await screen.findByRole("dialog", { name: "Gerät widerrufen" });
     expect(await within(dialog).findByText("Passkeys des Plattform-Admins")).toBeTruthy();
+    // eigene Bezeichnung nur, wenn die API sie liefert (eigener Passkey); sonst neutrale Nummer
+    expect(within(dialog).getByText("YubiKey")).toBeTruthy();
+    expect(within(dialog).getByText("Passkey 2")).toBeTruthy();
     expect(within(dialog).getByText("Firefox · Linux")).toBeTruthy();
     fireEvent.click(within(dialog).getAllByRole("button", { name: "Sperren" })[0]);
     const confirmDialog = await screen.findByRole("alertdialog");

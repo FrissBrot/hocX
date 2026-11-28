@@ -205,7 +205,7 @@ function RevokeDeviceModal({
         <DataTable columns={[t("columns.passkey"), t("columns.created"), t("columns.lastUsed"), t("columns.action")]} emptyMessage={t("noDevices")}>
           {items.map((item) => (
             <tr key={item.id}>
-              <td>{item.label?.trim() || tMfa("webauthn")}</td>
+              <td>{item.label?.trim() || (item.number ? t("passkeyNumber", { number: item.number }) : tMfa("webauthn"))}</td>
               <td>{formatDateTime(item.created_at, locale)}</td>
               <td>{item.last_used_at ? formatDateTime(item.last_used_at, locale) : "–"}</td>
               <td>

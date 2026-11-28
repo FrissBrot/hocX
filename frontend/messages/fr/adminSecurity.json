@@ -631,7 +631,7 @@
       "revokeDevice": "Révoquer l'appareil",
       "revokePasskey": "Verrouiller la clé d'accès",
       "deviceDescription": "Appareils de confiance du compte concerné. Un appareil révoqué doit se confirmer à nouveau à la prochaine connexion ; ses sessions prennent fin immédiatement.",
-      "passkeyDescription": "Clés d'accès de l'admin de plateforme concerné. Une clé verrouillée ne peut plus se connecter.",
+      "passkeyDescription": "Passkeys de l’admin de la plateforme concerné, sans noms : tu ne vois les libellés personnalisés que pour tes propres passkeys. Une passkey verrouillée ne peut plus se connecter.",
       "loading": "Chargement …",
       "devicesFailed": "Les appareils n'ont pas pu être chargés.",
       "noAccount": "Aucun compte n'est connu pour cet incident.",
@@ -675,7 +675,8 @@
       "selfConfirmBundledMessage": "Tu confirmes uniquement la connexion depuis un nouvel appareil. L’incident contient d’autres règles et reste donc ouvert.",
       "selfConfirmBundledDone": "Nouvel appareil confirmé, l’incident reste ouvert",
       "adminPasskeysTitle": "Passkeys de l’admin de la plateforme",
-      "adminPasskeysHint": "La même adresse de connexion appartient aussi à un admin de la plateforme. Ses passkeys peuvent être verrouillées ici une par une."
+      "adminPasskeysHint": "La même adresse de connexion appartient aussi à un admin de la plateforme. Ses passkeys peuvent être verrouillées ici une par une ; tu ne vois les libellés personnalisés que pour les tiennes.",
+      "passkeyNumber": "Passkey {number}"
     }
   },
   "situation": {

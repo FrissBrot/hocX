@@ -771,12 +771,13 @@ def _action_limit(admin: CurrentAdmin, action: str, limit: int = 20) -> None:
 
 @router.get("/auth-security/incidents/{incident_id}/devices")
 def incident_devices(
-    incident_id: Annotated[int, _INCIDENT_ID], db: Session = Depends(get_db), _admin: CurrentAdmin = Depends(require_admin_owner),
+    incident_id: Annotated[int, _INCIDENT_ID], db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner),
 ):
     """Widerrufbare Geräte (Konto-Vorfall) bzw. Passkeys (Admin-Vorfall) des betroffenen Kontos -
-    ohne Namen oder Adressen (das Konto wird nur intern aufgelöst)."""
+    ohne Namen oder Adressen (das Konto wird nur intern aufgelöst). Die frei gewählte Bezeichnung
+    eines Passkeys sieht nur sein Besitzer, andere Owner eine laufende Nummer."""
     try:
-        return incident_actions.devices(db, incident_id)
+        return incident_actions.devices(db, incident_id, admin_id=admin.admin_id)
     except incidents.IncidentNotFound as exc:
         raise _incident_error(exc) from exc
 
