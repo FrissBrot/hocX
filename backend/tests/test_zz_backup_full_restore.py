@@ -363,7 +363,12 @@ def test_full_restore_replays_a_file_deletion_made_after_the_restore_point(backu
     beim Voll-Restore erneut gelöscht. Das Replay läuft gegen die wiederhergestellte Datenbank mit
     NEUER Speichergeneration - der Objektspeicher muss dafür an sie gebunden sein
     (ObjectStore.bound_to), sonst scheitert der Eintrag an «generation_changed» und der Restore
-    bricht mit erasure_replay_failed ab."""
+    bricht mit erasure_replay_failed ab.
+
+    Die Session ``db`` hält hier über das Backup hinweg eine offene Transaktion (Laden von
+    public_id nach dem Commit): der Journal-Eintrag trägt damit einen Zeitpunkt VOR dem
+    Sicherungspunkt, obwohl die Löschung erst danach committet - der Fall, für den der Restore auch
+    die Einträge kurz vor dem Punkt nachspielt (erasure_journal.REPLAY_OVERLAP)."""
     from sqlalchemy import text
 
     from app.models import StoredFile
@@ -395,10 +400,13 @@ def test_full_restore_replays_a_file_deletion_made_after_the_restore_point(backu
     try:
         assert job.state == "completed", (job.error_code, job.error_message)
         with SessionLocal() as s:
-            assert s.scalar(select(StoredFile.id).where(StoredFile.public_id == public_id).execution_options(include_trashed=True)) is None
+            replayed = s.execute(text("SELECT kind, message, details FROM backup_event WHERE restore_job_id = :j AND kind LIKE 'erasures%'"),
+                                 {"j": restore_id}).all()
+            assert s.scalar(select(StoredFile.id).where(StoredFile.public_id == public_id).execution_options(include_trashed=True)) is None, replayed
             assert s.scalar(select(StoredFile.id).where(StoredFile.public_id == kept_public_id)) is not None
             # Der Eintrag ist in die neue Datenbank übernommen (ein späterer Restore kennt ihn).
-            assert s.scalar(text("SELECT count(*) FROM erasure_journal WHERE subject_public_id = :p"), {"p": public_id}) == 1
+            # (Das Nachspielen schreibt selbst einen weiteren Eintrag mit dem Zeitpunkt des Restores.)
+            assert s.scalar(text("SELECT count(*) FROM erasure_journal WHERE subject_public_id = :p"), {"p": public_id}) >= 1
             # Das Objekt ist in der neuen Generation zum Löschen vorgemerkt bzw. schon entfernt.
             status = s.scalar(text("SELECT status FROM storage_object WHERE namespace = 'main' AND key = :k"), {"k": key})
             assert status in (None, "deleted"), status

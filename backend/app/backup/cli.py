@@ -333,7 +333,9 @@ def cmd_restore_full(args: argparse.Namespace) -> int:
                   "  restore-full … --skip-erasure-replay --skip-erasure-reason \"<Begründung, mind. 10 Zeichen>\"\n"
                   "Die Begründung steht danach im Audit-Log der wiederhergestellten Datenbank.", file=sys.stderr)
             return 1
-        erasures = erasure_export.since(journal[1], snapshot_at) if journal is not None else []
+        from app.services.erasure_journal import replay_since
+
+        erasures = erasure_export.since(journal[1], replay_since(snapshot_at)) if journal is not None else []
         report["erasure_journal"] = {"archive": journal[0] if journal else None, "entries_since_restore_point": len(erasures),
                                      "kinds": _journal_summary("", erasures)["kinds"]}
         ensure_s3_backup(metadata)
@@ -545,7 +547,10 @@ def cmd_erasure_journal(args: argparse.Namespace) -> int:
     if args.action == "show":
         _print(_journal_summary(name, entries), args.json)
         return 0
-    selected = erasure_export.since(entries, since)
+    from app.services.erasure_journal import replay_since
+
+    # Wie jeder Restore: mit Überlappung vor dem Zeitpunkt (Löschungen, die den Punkt überspannten).
+    selected = erasure_export.since(entries, replay_since(since))
     database_url = _database_url(args)
     target = PgTarget.from_url(database_url)
     print(f"Löschjournal {name}: {len(selected)} Löschungen seit {since.isoformat()} werden auf {target.database} ({target.host}) erneut angewendet.")

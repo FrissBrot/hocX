@@ -79,7 +79,7 @@ def test_replay_deletes_a_single_submission_file_that_is_linked_again(db):
     first = _stored_file(db, tenant.id, "replay/eins.txt", namespace=ABGABEBOX)
     second = _stored_file(db, tenant.id, "replay/zwei.txt", namespace=ABGABEBOX)
     first_row = SubmissionUploadFile(upload_id=upload.id, stored_file_id=first.id)
-    db.add_all([first_row, SubmissionUploadFile(upload_id=upload.id, stored_file_id=second.id)])
+    db.add_all([first_row, SubmissionUploadFile(upload_id=upload.id, stored_file_id=second.id, sort_index=1)])
     db.flush()
     public_id, second_id = first.public_id, second.id
 
@@ -232,3 +232,15 @@ def test_copy_entries_is_idempotent(db):
     assert erasure_journal.copy_entries(db, [entry]) == 1
     assert erasure_journal.copy_entries(db, [entry]) == 0
     assert db.scalar(text("SELECT count(*) FROM erasure_journal WHERE subject_public_id = :p"), {"p": entry.subject_public_id}) == 1
+
+
+def test_restore_also_replays_entries_shortly_before_the_restore_point(db):
+    """Ein Eintrag trägt den Beginn seiner Transaktion; eine Löschung, die den Sicherungspunkt
+    überspannt, läge zeitlich davor. Darum beginnt das Nachspielen REPLAY_OVERLAP vor dem Punkt."""
+    snapshot = _now(db) + timedelta(minutes=5)  # Punkt NACH dem Beginn dieser Transaktion
+    subject = uuid.uuid4()
+    erasure_journal.record(db, "stored_file", subject)
+
+    assert subject not in {e.subject_public_id for e in erasure_journal.entries_since(db, snapshot)}
+    assert subject in {e.subject_public_id for e in erasure_journal.entries_since(db, erasure_journal.replay_since(snapshot))}
+    assert erasure_journal.replay_since(snapshot) == snapshot - erasure_journal.REPLAY_OVERLAP

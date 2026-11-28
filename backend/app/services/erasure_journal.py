@@ -15,7 +15,7 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import select, text
@@ -47,6 +47,20 @@ def record(db: Session, kind: str, subject_public_id: uuid.UUID, *, tenant_id: i
         text("INSERT INTO erasure_journal (kind, subject_public_id, tenant_public_id) VALUES (:kind, :subject, :tenant)"),
         {"kind": kind, "subject": subject_public_id, "tenant": tenant_public_id},
     )
+
+
+# Ein Journal-Eintrag trägt den BEGINN seiner Transaktion (DEFAULT now()). Eine Löschung, die vor dem
+# Sicherungspunkt begann und erst danach committete (lange Mandanten- oder Aufräum-Löschung), fehlt
+# im Dump NICHT - ihr Eintrag liegt aber zeitlich vor dem Punkt und fiele durch einen exakten
+# Vergleich. Darum spielt jeder Restore auch die Einträge dieses Zeitraums vor dem Punkt nach. Das
+# ist gefahrlos: was vor dem Punkt wirklich schon gelöscht war, gibt es im Sicherungsstand nicht
+# (zählt als «bereits weg»), und eine public_id wird nie neu vergeben.
+REPLAY_OVERLAP = timedelta(hours=24)
+
+
+def replay_since(snapshot_at: datetime) -> datetime:
+    """Ab wann Einträge für einen Restore des Punkts ``snapshot_at`` nachgespielt werden."""
+    return snapshot_at - REPLAY_OVERLAP
 
 
 def entries_since(db: Session, since: datetime) -> list[ErasureEntry]:
@@ -161,7 +175,7 @@ def _apply(db: Session, entries: list[ErasureEntry], *, tenant_id: int | None, s
             _erase(db, entry, target)
             result["applied"] += 1
         except StillLinked as exc:
-            db.rollback()
+            # Kein Rollback: die Prüfung kommt vor jeder Änderung, es gibt nichts zurückzunehmen.
             result["relinked"] += 1
             if len(relinked) < DETAIL_LIMIT:
                 relinked.append(_detail(entry, str(exc)))

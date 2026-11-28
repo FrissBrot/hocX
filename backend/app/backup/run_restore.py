@@ -250,7 +250,7 @@ def _replay_erasures(db: Session, ctx: jobs.JobCtx, job: BackupRestoreJob, metad
     from app.services import erasure_journal
 
     options = job.options or {}
-    since = datetime.fromisoformat(str(metadata["snapshot_at"]))
+    since = erasure_journal.replay_since(datetime.fromisoformat(str(metadata["snapshot_at"])))
     entries = erasure_journal.entries_since(db, since)
     if tenant_public_id is not None:
         entries = [entry for entry in entries if str(entry.tenant_public_id) == str(tenant_public_id)]
