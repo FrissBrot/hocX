@@ -54,6 +54,22 @@ Nicht erreicht wird eine echte WORM-Unveränderlichkeit (Object Lock): wer den W
 oder den Hetzner-Konsolenzugang hat, kann Daten endgültig löschen. Beides gehört nicht auf den
 Produktivserver; der Konsolenzugang braucht 2FA.
 
+## Löschjournal im Repository
+
+Die Kopie des [Löschjournals](loeschjournal.md) (`hocx-erasure-*`) enthält nur Art, IDs und
+Zeitpunkt jeder Löschung - keine Namen, keine Inhalte - für alle Mandanten in einer Datei. Sie liegt
+verschlüsselt im Repository; lesen kann sie nur, wer auch die Vollsicherungen lesen kann
+(Backup-Worker, Recovery-CLI mit Schlüssel und Passphrase). Das Backend und die Mandanten haben
+keinen Zugriff.
+
+Grenze: Wer den Backup-Schlüssel des Servers samt Passphrase besitzt, kann Archive **anfügen** -
+also auch ein gefälschtes Journal, das bei der nächsten Wiederherstellung über die CLI Daten in der
+*wiederhergestellten Kopie* löschen liesse. Die Sicherungen selbst bleiben unberührt (append-only),
+die Wiederherstellung lässt sich wiederholen. Darum zeigt `restore-full` vor der Bestätigung Archiv,
+Anzahl und Arten der Löschungen; bei unplausiblen Zahlen (z. B. viele `tenant`) abbrechen und mit
+`--erasure-journal-archive <älteres Archiv>` oder `--skip-erasure-replay` (mit Begründung) und
+anschliessendem `erasure-journal apply --archive …` gezielt vorgehen.
+
 ## Konsistenz und Datenintegrität bei Prozessabbrüchen
 
 - Pool- und Wiederherstellungspunkt-Archive entstehen nur vollständig (Borg-Transaktion); ein

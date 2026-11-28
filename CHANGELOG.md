@@ -8,6 +8,50 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Wichtig beim Update
+
+- **Geschützte Sicherungspunkte laufen neu ab.** Migration `0320` gibt allen bisher unbefristet
+  geschützten Punkten eine Frist **ab dem Zeitpunkt des Updates**: vor einem Update geschützte
+  30 Tage, alle anderen (Rettungspunkte vor einer Wiederherstellung, von Hand oder per CLI
+  geschützte) 90 Tage. Danach gelten für sie die normalen Aufbewahrungsregeln, und sie können
+  entfernt werden. Wer einen dieser Punkte länger braucht: System → Backups → Verlauf → «Details» →
+  «Geschützt bis» vor Ablauf verlängern.
+- **`restore-full` verlangt ein Löschjournal im Repository.** Es entsteht mit dem ersten Lauf des
+  Backup-Workers nach dem Update. Ein Restore aus einem Repository ohne Journal (nur Sicherungen
+  vor 1.7) braucht `--skip-erasure-replay --skip-erasure-reason "<Begründung>"`; der geführte
+  Restore (`deploy.sh --restore-from-backup`) fragt danach.
+
+### Hinzugefügt
+
+- **Löschjournal übersteht den Verlust der Datenbank.** Der Backup-Worker legt das Löschjournal
+  (nur Art, IDs und Zeitpunkt jeder Löschung) zusätzlich als eigenes kleines Archiv im
+  Borg-Repository ab: nach jedem Backup und sonst alle 15 Minuten bei Änderung (Job
+  «Löschjournal-Kopie» unter Hintergrundjobs). Die Recovery-CLI (`restore-full`, damit auch
+  `deploy.sh --restore-from-backup`) wendet es auf die wiederhergestellte Datenbank an - bisher kamen
+  nach einem Katastrophen-Restore alle seit dem Sicherungspunkt gelöschten Personen, Dateien und
+  Mandanten unbemerkt zurück. Überspringen nur mit Begründung, auditiert. Neuer Befehl
+  `erasure-journal show|apply` für das nachträgliche Anwenden (Datenschutz-Audit DEL-01).
+- **Schutz von Sicherungspunkten mit Ablaufdatum.** Vor einem Update geschützte Punkte bleiben
+  30 Tage, Rettungspunkte vor einer Wiederherstellung 90 Tage; von Hand geschützte brauchen ein
+  Datum. In den Details eines Backups: «geschützt bis», Frist ändern, Schutz aufheben
+  (`enqueue-backup --protect-days`). Das Löschjournal bleibt neu mindestens so lange erhalten wie
+  der älteste vorhandene Sicherungspunkt (DEL-02).
+- Dokumentation des Löschjournals: Zweck, was journaliert wird und was nicht, Abschalten, Handgriff
+  nach einem Restore ohne Replay (RUNBOOK Abschnitt 15, Technik › Backup › Löschjournal; DEL-11).
+
+### Behoben
+
+- **Voll-Restore scheiterte am Löschjournal.** Eine nach dem Sicherungspunkt gelöschte einzelne
+  Datei einer Einreichung, ein entferntes Word-Import-Dokument, ein Pendenz-Anhang oder ein
+  Dokument-Export liessen den Restore mit `erasure_replay_failed` abbrechen, weil die Datei im
+  wiederhergestellten Stand wieder verknüpft war; zudem lehnte der Objektspeicher jede nachgespielte
+  Dateilöschung ab, weil er den Stand der laufenden statt der wiederhergestellten Datenbank prüfte.
+  Blieb nur, das Replay abzuschalten - dann kam alles Gelöschte zurück. Das Replay löscht die
+  Verweise jetzt mit; nicht nachspielbare Einträge stehen einzeln (Art, ID, Grund) im Bericht
+  (DEL-03).
+- Wird das erneute Anwenden der Löschungen bei einem Voll-Restore bewusst abgeschaltet, bleiben die
+  Journal-Einträge erhalten (bisher gingen sie mit dem Datenbanktausch verloren).
+
 ## [1.6.1] - 2026-11-26
 
 ### Behoben

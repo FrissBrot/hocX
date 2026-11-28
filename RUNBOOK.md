@@ -508,6 +508,9 @@ beim Aufruf von `deploy.sh`), der neueste immer.
   ```
   15 3 * * * /docker/hocX/scripts/run_job.sh backup_db /docker/hocX/scripts/backup_db.sh >> /docker/hocX/backups/backup_db.log 2>&1
   ```
+- **Restore eines Dumps (`scripts/restore_db.sh`) und Datenschutz:** Der Dump kennt keine
+  Löschungen nach seiner Erstellung. Vor der Freigabe das Löschjournal anwenden (Abschnitt 15,
+  «Löschjournal»); das Skript weist am Ende darauf hin.
 - **Dateiablage (Audit MAIN-OPS-006):** Der Dump enthält nur die Datenbank. Uploads,
   Abgabebox-Dateien, Vorlagen und Mandanten-Importe/-Klone sichert das Borg-Backup
   (Abschnitt 14) zusammen mit der Datenbank; ohne Borg das Objekt-Backup `backup_storage`
@@ -802,7 +805,7 @@ Wiederherstellung, Sicherheit). Kurzfassung:
 **Betrieb**: Backups alle 6 h (System → Backups → Einstellungen), Integritätsprüfung wöchentlich,
 Restore-Test monatlich; Probleme meldet ntfy (Abschnitt 12). Vor jedem Deploy legt `deploy.sh`
 ein geschütztes Backup an und bricht bei Fehlschlag ab (bewusst überspringen:
-`HOCX_PRE_DEPLOY_BACKUP=skip`). Quartalsweise mit dem Wartungsschlüssel `compact` ausführen
+`HOCX_PRE_DEPLOY_BACKUP=skip`). Der Schutz läuft nach 30 Tagen ab (Unterabschnitt «Löschjournal»). Quartalsweise mit dem Wartungsschlüssel `compact` ausführen
 (gibt durch die Retention freigegebenen Platz frei, siehe `backup/betrieb.md`).
 
 **Notfälle** (Details `backup/restore.md`):
@@ -813,10 +816,60 @@ ein geschütztes Backup an und bricht bei Fehlschlag ab (bewusst überspringen:
 | Gesamtzustand muss zurück | «Vollständige Wiederherstellung» (Rettungspunkt, isolierte DB, neue Storage-Generation, Tausch mit automatischem Rücktausch bei Fehler; Audit-Log-Einträge seit dem Punkt werden mitgenommen, Ergebnis als `backup.restore.finished`) |
 | Server verloren | neuer Server (Abschnitt 8 bis `provision_deploy_user.sh`), dann `./scripts/deploy.sh prod --restore-from-backup` - führt durch `.env`, Storage-Box-Zugang, Punktwahl und Restore ins lokale S3; danach Wartung freigeben (`backup/restore.md`) |
 | Datenbank weg, Server läuft noch | nur `db` starten, `run --rm --no-deps --entrypoint python backup-worker -m app.backup.cli restore-full …`, dann `swap-database`, Deploy, Wartung freigeben |
+| Restore ohne Löschjournal gemacht (`restore_db.sh`, Replay übersprungen, Image vor 1.7) | vor der Freigabe der Wartung `… -m app.backup.cli erasure-journal apply --since <Punkt oder Zeitpunkt>` (Unterabschnitt «Löschjournal») |
+| Restore meldet `erasure_replay_failed` bzw. `restore-full` endet mit Exit 2 | die einzeln genannten Einträge (Art, ID) im Fehlerprotokoll nachschlagen und von Hand löschen oder Ursache beheben und wiederholen; **nicht** einfach das Replay abschalten - dann kommt alles Gelöschte zurück |
 | Storage Box nicht erreichbar | Backups laufen nach Rückkehr automatisch weiter (Retry mit Backoff, Fortsetzung ohne Neuübertragung); Hetzner-Status prüfen |
 | `repository_id_mismatch`, `host_key_mismatch`, `repository_replay` | **nicht** übergehen – möglicher Angriff oder falsches Ziel; Box und Fingerprint manuell prüfen |
 | Worker hängt/abgestürzt | Container startet neu und setzt den Auftrag fort; verwaister Backup-Hold wird automatisch gelöst |
 | Verwaister Borg-Lock nach Absturz | nur wenn sicher kein Worker läuft: `… python -m app.backup.cli break-lock --yes` |
+
+### Löschjournal und geschützte Sicherungspunkte
+
+Ausführlich: `docs-site/docs/technik/backup/loeschjournal.md`.
+
+**Zweck.** Ein Backup enthält auch, was danach gelöscht wurde. Das Löschjournal hält jede endgültige
+Löschung fest (nur Art, ID, Mandanten-ID, Zeitpunkt - keine Inhalte) und jede Wiederherstellung
+löscht diese Objekte erneut. Journaliert werden Mandanten, Personen/Konten, Protokolle, Termine,
+Abgaben, Einreichungen und einzelne Dateien. **Nicht** journaliert (kommt mit einem Restore zurück,
+von Hand nacharbeiten): Pendenzen, Listen und Listeneinträge, Finanzbuchungen, Anliegen, Fotoalben,
+Document-Studio-Dokumente, widerrufene Freigabe-/Abgabe-/Kalenderlinks, entfernte MFA-Faktoren,
+Papierkorb-Zustand, deaktivierte Konten.
+
+**Wo.** Tabelle `erasure_journal` und - damit es einen Verlust der Datenbank übersteht - als eigenes
+kleines Archiv `hocx-erasure-<Zeit>` im Borg-Repository (Job `erasure_journal_export`: nach jedem
+Backup und Restore, sonst alle 15 Minuten bei Änderung; jedes Archiv ist vollständig). Borg statt
+Objektspeicher, weil das Repository ausser Haus liegt und ein Katastrophen-Restore es ohnehin
+braucht; das lokale S3 wäre mit dem Server weg. Löschungen der letzten Minuten vor einem Totalausfall
+können in der Kopie fehlen.
+
+**Fristen.** Einträge bleiben mindestens 400 Tage und immer so lange, wie der älteste vorhandene
+Sicherungspunkt alt ist (plus 30 Tage). Geschützte Sicherungspunkte laufen ab: vor Update 30 Tage,
+Rettungspunkt vor Restore 90 Tage, von Hand mit Pflichtdatum (System → Backups → Verlauf → Details:
+«geschützt bis», Frist ändern, Schutz aufheben). Danach gelten die normalen Aufbewahrungsregeln.
+Beim Update auf 1.7.0 bekamen alle bis dahin unbefristet geschützten Punkte eine Frist ab dem
+Update (vor Update 30 Tage, alle anderen 90 Tage) - wer einen davon länger braucht, verlängert ihn
+vorher in den Details.
+
+**Bei der Wiederherstellung.** Admin-Portal und `restore-full`/`deploy.sh --restore-from-backup`
+wenden das Journal automatisch an (CLI: aus dem Repository; ohne Journal dort startet der Restore
+nicht). Fehlgeschlagene Einträge stehen einzeln im Bericht. `scripts/restore_db.sh` wendet nichts an.
+
+**Abschalten** nur bewusst und mit Begründung (wird auditiert): im Admin-Portal das Häkchen
+«Löschungen … erneut anwenden» entfernen, auf der CLI
+`--skip-erasure-replay --skip-erasure-reason "<Begründung>"`. Folge: alles seit dem Punkt Gelöschte
+ist wieder da. Die Einträge bleiben erhalten und lassen sich nachholen.
+
+**Handgriff nach einem Restore ohne Replay** (vor der Freigabe der Wartung):
+
+```bash
+docker compose -p hocx run --rm --no-deps --entrypoint python backup-worker -m app.backup.cli erasure-journal show
+docker compose -p hocx run --rm --no-deps --entrypoint python backup-worker -m app.backup.cli \
+  erasure-journal apply --since <hocx-rp-… des wiederhergestellten Punkts | Zeitpunkt mit Zeitzone>
+```
+
+Wiederholbar; Exit 2 heisst, einzelne Einträge (in der Ausgabe genannt) konnten nicht gelöscht
+werden. «Neu verknüpft» in der Ausgabe: die Datei wurde nach dem Restore bereits wieder verwendet
+und bleibt deshalb stehen - von Hand prüfen.
 
 
 ## 16. Dokumentverarbeitung (PDF-Ansicht, Textextraktion)

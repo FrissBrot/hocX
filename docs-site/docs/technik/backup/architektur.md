@@ -81,6 +81,7 @@ Repository inhaltsadressiert organisiert:
 |---|---|---|
 | `hocx-pool-<backup-id>-<n>` | Objektinhalte, Pfad `pool/<sha[0:2]>/<sha256>` – jeder Inhalt genau einmal im Repository | pro Backup-Lauf nur für **neue** Inhalte, in Batches |
 | `hocx-rp-<UTC-Zeit>-<backup-id>` | **Wiederherstellungspunkt**: `hocx-backup.json` (Metadaten), `manifest.jsonl.gz` (vollständige Objektliste), `db/hocx.pgdump` (Custom-Format), `db/globals.sql` (Rollen ohne Passwörter), `recovery/README.txt` | genau einmal pro erfolgreichem Lauf, **zuletzt** |
+| `hocx-erasure-<UTC-Zeit>` | **Löschjournal**: `erasure/journal.jsonl` (Art, IDs, Zeitpunkt jeder endgültigen Löschung – keine Inhalte), siehe [Löschjournal](loeschjournal.md) | nach jedem Backup und sonst alle 15 Minuten bei Änderung; jedes Archiv ist vollständig |
 
 Ein Wiederherstellungspunkt ist vollständig, sobald sein `rp`-Archiv existiert: das Manifest
 nennt für jedes Objekt `namespace`, `key`, Grösse, SHA-256, Registerversion und das
@@ -161,7 +162,9 @@ Fehlercode. Solche Backups lassen sich nur mit einem Release bis 1.2.2 wiederher
 * Behalten: alle Punkte der letzten 14 Tage (6-stündlich), zusätzlich je Tag/Woche/Monat der
   jüngste Punkt für 14 Tage / 8 Wochen / 12 Monate (Borg-`prune`-Semantik: Perioden zählen nur,
   wenn sie einen Punkt enthalten). Regeln werden **vereinigt**: ein Punkt bleibt, sobald
-  irgendeine Regel ihn hält. Geschützte Punkte (Rettungspunkt vor Restore, vor Deploy) und der
+  irgendeine Regel ihn hält. Geschützte Punkte bleiben, solange ihr Schutz läuft (Rettungspunkt
+  vor Restore 90 Tage, vor Deploy 30 Tage, von Hand mit gewähltem Datum – danach gelten für sie
+  die normalen Regeln, siehe [Löschjournal](loeschjournal.md)). Der
   jüngste vollständige sowie der jüngste verwertbare Punkt (auch „teilweise erfolgreich“) werden
   nie entfernt – die Retention löscht also nie alle Punkte, auch wenn längere Zeit nur
   Teil-Sicherungen gelingen.
