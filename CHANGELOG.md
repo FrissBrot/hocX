@@ -137,6 +137,8 @@ Installationen aktualisieren können.
 
 ### Geändert
 
+- **Vorfall: Passkey-Bezeichnungen anderer Admins bleiben verborgen.** Die frei gewählte Bezeichnung eines Passkeys sieht im Vorfall nur noch der Besitzer selbst; andere Owner sehen «Passkey 1», «Passkey 2» mit Einrichtungsdatum und letzter Verwendung.
+
 - **Datei-Import: Zähler bei gleichnamigen Dateien steht vor der Endung.** Zwei gleichnamige Dateien heissen neu «Protokoll (2).docx» statt «Protokoll.docx (2)»; das gilt für alle Cloud-Quellen.
 - **Backup «Verbindung prüfen» bei gesperrtem Speicher.** Hält ein anderer Vorgang die Sperre auf dem Backup-Speicher, meldet die Prüfung das innert Sekunden als «gesperrt», statt bis zu zehn Minuten zu warten. Lesen und Schreiben gelten dann als «nicht geprüft».
 
