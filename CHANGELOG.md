@@ -8,6 +8,17 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Neue öffentliche Links laufen standardmässig ab (Datenschutz-Audit PBD-003, ABG-002).**
+  Freigabelinks für Dateien und Alben und im Dialog angelegte Abgabe-Links bekommen als Vorschlag
+  ein Ablaufdatum in 90 Tagen; «Unbefristet» ist eine bewusste Wahl (Schalter im Dialog, API-Feld
+  `unlimited`). Ohne Angabe setzt der Server die Frist selbst. Abgabe-Links haben neu überhaupt ein
+  Ablaufdatum («Gültig bis», nachträglich änderbar); abgelaufene Links beantwortet die Abgabebox
+  wie unbekannte (durchgesetzt in der Datenbank, Migration `0333_submission_link_expiry`).
+  Bestehende Links bleiben unverändert, ebenso der Standard-Link neuer Vereine, Kalender-Abos und
+  Partner-Freigaben (Begründung je Link-Art: `backend/app/public_links/defaults.py`).
+
 ## [1.6.1] - 2026-11-26
 
 ### Behoben

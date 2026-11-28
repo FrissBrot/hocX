@@ -14,6 +14,7 @@ from app.core.permissions import P
 from app.core.features_generated import F
 from app.core.security import CurrentUser, get_current_user, require_any_permission, require_feature, require_permission
 from app.models.entities import PhotoAlbum, PhotoAlbumItem, ShareLink, ShareLinkFile, StoredFile
+from app.public_links.defaults import resolve_new_link_expiry
 from app.schemas.files import ShareLinkCreate, ShareLinkRead
 from app.services.access_service import AccessService, protocol_file_clause
 from app.services import context_visibility_service, photo_album_share_service, share_link_service
@@ -128,6 +129,8 @@ def create_share_link(payload: ShareLinkCreate, db: Session = Depends(get_db), u
     if has_files == has_album:
         raise HTTPException(status_code=422, detail="Bitte entweder Dateien oder ein Album auswählen (genau eines).")
     metadata = MetadataPolicy(location=payload.share_location, capture_date=payload.share_capture_date, camera=payload.share_camera)
+    # Standardfrist für neue Links; unbefristet nur als bewusste Wahl (PBD-003)
+    expires_at = resolve_new_link_expiry(payload.expires_at, unlimited=payload.unlimited)
 
     if has_album:
         require_permission(user, P.PHOTOS_READ)
@@ -150,7 +153,7 @@ def create_share_link(payload: ShareLinkCreate, db: Session = Depends(get_db), u
             # SEC-002: der Besitzer hat öffentliche Links für diesen Partner abgeschaltet.
             raise HTTPException(status_code=403, detail="Der Besitzer dieses Albums erlaubt keine öffentlichen Links.")
         link = share_link_service.create_for_album(
-            db, tenant_id=user.current_tenant_id, name=name or album.name[:120], album=album, expires_at=payload.expires_at, created_by=user.user_id, metadata=metadata
+            db, tenant_id=user.current_tenant_id, name=name or album.name[:120], album=album, expires_at=expires_at, created_by=user.user_id, metadata=metadata
         )
         _audit(db, user, "public_link.created", link, expires_at=link.expires_at.isoformat() if link.expires_at else None)
         return _read(link, album_name=album.name, file_count=len(share_link_service.file_ids_for_link(db, link)), created_by_name=user.display_name)
@@ -190,7 +193,7 @@ def create_share_link(payload: ShareLinkCreate, db: Session = Depends(get_db), u
         name = (found[0].original_name or "Datei")[:120] if len(found) == 1 else f"{len(found)} Dateien"
     try:
         link = share_link_service.create_for_files(
-            db, tenant_id=user.current_tenant_id, name=name, file_ids=ids, expires_at=payload.expires_at, created_by=user.user_id, metadata=metadata
+            db, tenant_id=user.current_tenant_id, name=name, file_ids=ids, expires_at=expires_at, created_by=user.user_id, metadata=metadata
         )
     except share_link_service.ShareLinkError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None

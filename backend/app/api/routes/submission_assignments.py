@@ -152,7 +152,8 @@ def create_link(
         raise HTTPException(status_code=400, detail=detail) from exc
     # Öffentliche Links nachvollziehbar (Plan «Berechtigungen», Phase 8)
     audit.log(db, action="public_link.created", actor=user, entity_type="submission_link",
-              details={"kind": "submission_link", "name": payload.name})
+              details={"kind": "submission_link", "name": payload.name,
+                       "expires_at": created.expires_at.isoformat() if created.expires_at else None})
     return created
 
 
@@ -165,8 +166,20 @@ def patch_link(
 ):
     require_permission(user, P.SUBMISSIONS_MANAGE)
     link = _get_link_or_404(db, link_id, user)
+    expiry_change = "expires_at" in payload.model_fields_set and payload.expires_at != link.expires_at
+    if expiry_change:
+        # Frist verlängern oder aufheben öffnet den öffentlichen Upload-Link (wieder) - wie Anlegen
+        require_permission(user, P.SHARING_PUBLIC)
     try:
-        return link_service.update_link(db, link, payload)
+        updated = link_service.update_link(db, link, payload)
+        if expiry_change:
+            # Ein (wieder) gültiger oder abgelaufener Link ändert, welche URL die Pendenzen zeigen
+            for assignment in link_service.assignments_for_link(db, link):
+                service.refresh_todo_links(db, assignment)
+            audit.log(db, action="public_link.expiry_changed", actor=user, entity_type="submission_link", entity_id=link.id,
+                      details={"kind": "submission_link", "name": link.name,
+                               "expires_at": updated.expires_at.isoformat() if updated.expires_at else None})
+        return updated
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         detail = str(exc) if isinstance(exc, ValueError) else "Link konnte nicht aktualisiert werden"

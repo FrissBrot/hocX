@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import date, datetime
 from typing import Annotated, ClassVar, Literal
@@ -7,7 +8,10 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from app.models.entities import CycleConfig, ListDefinition, Tenant
+from app.public_links.defaults import end_of_swiss_day
 from app.schemas.base import PublicIdModel
+
+_LINK_DATE_ONLY_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 SubmissionSourceType = Literal["events", "list", "manual"]
 SubmissionElementStatus = Literal["open", "submitted", "closed"]
@@ -206,14 +210,39 @@ class SubmissionReviewerCandidate(BaseModel):
     display_name: str
 
 
+def _link_date_means_end_of_swiss_day(value: object) -> object:
+    """Wie ShareLinkCreate: das Formular schickt ein reines Datum, es gilt bis zum Tagesende."""
+    if isinstance(value, str) and _LINK_DATE_ONLY_RE.fullmatch(value.strip()):
+        value = date.fromisoformat(value.strip())
+    if isinstance(value, date) and not isinstance(value, datetime):
+        return end_of_swiss_day(value)
+    return value
+
+
 class SubmissionLinkCreate(BaseModel):
     name: LinkName
     is_default: bool = False
+    # Ohne Angabe gilt die Standardfrist (public_links/defaults.py); unbefristet nur mit
+    # unlimited=True (bewusste Wahl im Dialog, ABG-002).
+    expires_at: datetime | None = None
+    unlimited: bool = False
+
+    _expiry_date = field_validator("expires_at", mode="before")(_link_date_means_end_of_swiss_day)
+
+    @model_validator(mode="after")
+    def _unlimited_excludes_date(self) -> "SubmissionLinkCreate":
+        if self.unlimited and self.expires_at is not None:
+            raise ValueError("Entweder ein Ablaufdatum oder unbefristet, nicht beides")
+        return self
 
 
 class SubmissionLinkUpdate(BaseModel):
     name: LinkName | None = None
     is_default: bool | None = None
+    # Nur wenn das Feld mitgeschickt wird: Datum setzen oder mit null auf unbefristet stellen.
+    expires_at: datetime | None = None
+
+    _expiry_date = field_validator("expires_at", mode="before")(_link_date_means_end_of_swiss_day)
 
 
 class SubmissionLinkRead(BaseModel):
@@ -225,6 +254,9 @@ class SubmissionLinkRead(BaseModel):
     url: str
     assignment_count: int
     created_at: datetime
+    # None = unbefristet; expired: die Abgabebox antwortet für diesen Link wie für einen unbekannten
+    expires_at: datetime | None = None
+    expired: bool = False
 
 
 class SubmissionFileRead(BaseModel):

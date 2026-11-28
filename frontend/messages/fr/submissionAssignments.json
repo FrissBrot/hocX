@@ -521,5 +521,17 @@
     "visibilityHelp": "Qui peut voir les fichiers déposés dans l’app.",
     "visibilityFilterLabel": "S’applique à",
     "footerFiles": "Autorisé : {types}, {files}, max. {size} Mo chacun."
-  }
+  },
+  "linkExpiryLabel": "Valable jusqu'au",
+  "linkExpiryFor": "Valable jusqu'au pour le lien «{name}»",
+  "linkExpirySaveButton": "Enregistrer le délai",
+  "linkExpiryEditHelp": "Après ce jour, la boîte de remise n'est plus accessible via ce lien. Vide signifie sans limite.",
+  "linkExpirySavedToast": "Délai enregistré",
+  "linkExpirySaveFailed": "Le délai n'a pas pu être enregistré",
+  "linkExpiredBadge": "Expiré",
+  "linkValidUntilBadge": "Valable jusqu'au {date}",
+  "linkUnlimitedBadge": "Sans limite",
+  "newLinkExpiryHelp": "Proposition : {days, number} jours. Ensuite, le lien n'est plus accessible ; sans date, le même délai s'applique.",
+  "linkUnlimitedLabel": "Sans limite",
+  "linkUnlimitedHelp": "Le lien reste valable jusqu'à sa suppression ou au renouvellement de sa clé. Quiconque l'a reçu voit aussi les remises futures."
 }

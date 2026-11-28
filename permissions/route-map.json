@@ -3577,6 +3577,9 @@
       "handler": "submission_assignments.patch_link",
       "requires": [
         "submissions.manage"
+      ],
+      "requires_if": [
+        "sharing.public"
       ]
     },
     "POST /api/submission-links/{link_id}/regenerate": {

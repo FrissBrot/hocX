@@ -10,6 +10,7 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
+import { DEFAULT_LINK_VALIDITY_DAYS, defaultLinkExpiryDate } from "@/lib/public-links/default-expiry";
 import { ShareLink } from "@/types/api";
 
 type MetadataChoice = { share_location: boolean; share_capture_date: boolean; share_camera: boolean };
@@ -41,7 +42,9 @@ export function ShareLinkModal({ open, onClose, fileIds, albumId, defaultName = 
   const tCommon = useTranslations("common");
   const toast = useToast();
   const [name, setName] = useState("");
-  const [expiresAt, setExpiresAt] = useState("");
+  // Vorschlag: Standardfrist (PBD-003). Leer ohne «unbefristet» = der Server setzt dieselbe Frist.
+  const [expiresAt, setExpiresAt] = useState(() => defaultLinkExpiryDate());
+  const [unlimited, setUnlimited] = useState(false);
   const [metadata, setMetadata] = useState<MetadataChoice>(DEFAULT_METADATA);
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<ShareLink | null>(null);
@@ -56,7 +59,8 @@ export function ShareLinkModal({ open, onClose, fileIds, albumId, defaultName = 
         body: JSON.stringify({
           // Ohne Eingabe gilt der Vorschlag; ohne Vorschlag vergibt das Backend einen Namen
           name: name.trim() || defaultName.trim() || null,
-          expires_at: expiresAt || null,
+          expires_at: unlimited ? null : expiresAt || null,
+          unlimited,
           file_ids: albumId ? null : fileIds,
           album_id: albumId ?? null,
           ...(includesImages ? metadata : DEFAULT_METADATA),
@@ -75,7 +79,8 @@ export function ShareLinkModal({ open, onClose, fileIds, albumId, defaultName = 
 
   function handleClose() {
     setName("");
-    setExpiresAt("");
+    setExpiresAt(defaultLinkExpiryDate());
+    setUnlimited(false);
     setMetadata(DEFAULT_METADATA);
     setCreated(null);
     onClose();
@@ -105,8 +110,16 @@ export function ShareLinkModal({ open, onClose, fileIds, albumId, defaultName = 
           </label>
           <label className="field-stack">
             <span className="field-label">{t("createModal.expiryLabel")}</span>
-            <DateInput value={expiresAt} onChange={setExpiresAt} />
-            <span className="field-help">{t("createModal.expiryHelp")}</span>
+            <DateInput value={unlimited ? "" : expiresAt} onChange={setExpiresAt} disabled={unlimited} />
+            <span className="field-help">{t("createModal.expiryHelp", { days: DEFAULT_LINK_VALIDITY_DAYS })}</span>
+          </label>
+          <label className="share-metadata-option">
+            <input type="checkbox" role="switch" checked={unlimited} onChange={(event) => setUnlimited(event.target.checked)} />
+            <span className="album-picker-switch-track" aria-hidden="true" />
+            <span className="share-metadata-text">
+              <span>{t("createModal.unlimitedLabel")}</span>
+              <span className="field-help">{t("createModal.unlimitedHelp")}</span>
+            </span>
           </label>
           {includesImages && (
           <fieldset className="share-metadata-fieldset">

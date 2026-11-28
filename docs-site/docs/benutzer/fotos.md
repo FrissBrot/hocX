@@ -182,7 +182,9 @@ erstellst ihn über **Link teilen** in einem Album oder über die Auswahl in «A
 - **Album-Links sind «live»:** Fotos, die später ins Album kommen, erscheinen automatisch auch
   im Link – vorgemerkte Fotos erst nach der Freigabe. Ein Link auf ausgewählte Fotos bleibt
   dagegen bei genau dieser Auswahl (höchstens 200 Dateien).
-- **Ablaufdatum:** optional. Ohne Ablaufdatum gilt der Link, bis du ihn widerrufst.
+- **Ablaufdatum:** vorgeschlagen sind 90 Tage; du kannst ein anderes Datum wählen. Danach ist der
+  Link nicht mehr erreichbar. **Unbefristet** ist eine bewusste Wahl (Schalter im Dialog): der Link
+  gilt dann, bis du ihn widerrufst. Bestehende Links behalten ihre bisherige Einstellung.
 - **Foto-Metadaten:** Du wählst, ob Aufnahmedatum, Standort (GPS) und Kamera-Angaben in den
   heruntergeladenen Dateien bleiben. Standard: Datum ja, Standort und Kamera nein.
   Ausgeschaltete Angaben entfernt hocX beim Herunterladen.

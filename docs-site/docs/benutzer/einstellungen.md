@@ -130,9 +130,9 @@ Der Tab **Zugangslinks** zeigt alles, worüber jemand **ohne Anmeldung** an Date
 
 | Art | Was der Link erlaubt | Läuft ab |
 |---|---|---|
-| Dateien, Album | Freigabelink: Dateien oder ein Album ansehen und herunterladen | am gewählten Datum oder nie |
+| Dateien, Album | Freigabelink: Dateien oder ein Album ansehen und herunterladen | am gewählten Datum (Vorschlag beim Anlegen: 90 Tage) oder, bewusst gewählt, nie |
 | Album · Partner-Link | ein Partner-Organisation hat auf euer geteiltes Album einen öffentlichen Link erstellt | wie beim Partner eingestellt |
-| Abgabebox | Dateien für die verknüpften Abgaben hochladen | solange die Abgaben offen sind |
+| Abgabebox | Dateien für die verknüpften Abgaben hochladen | am gewählten Datum (Vorschlag beim Anlegen: 90 Tage); unbefristete Links gelten, solange die Abgaben offen sind |
 | Kalender | Kalender-Abo (Termine oder Aufgaben) einer Person in ihrer Kalender-App | nie (die Person kann den Link neu erzeugen) |
 | Einladung, Passwort | Einmal-Link aus einer E-Mail, um ein Konto einzurichten oder das Passwort neu zu setzen | nach Gebrauch oder nach 7 Tagen bzw. 60 Minuten |
 | Partner-Organisation | ein Album ist mit einer anderen Organisation geteilt | bis die Freigabe aufgehoben wird |

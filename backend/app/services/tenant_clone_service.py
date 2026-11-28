@@ -845,7 +845,8 @@ class TenantCloneService:
         new_links: dict[int, SubmissionLink] = {}
         for link in source_links:
             new_link = SubmissionLink(
-                tenant_id=new_tenant_id, name=link.name, is_default=link.is_default, token=submission_link_service.generate_token()
+                tenant_id=new_tenant_id, name=link.name, is_default=link.is_default, token=submission_link_service.generate_token(),
+                expires_at=link.expires_at,  # eine gesetzte Frist wandert mit, nie still «unbefristet»
             )
             db.add(new_link)
             db.flush()

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import secrets
 import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -18,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.models import SubmissionLink, TenantDomain
 from app.models.entities import SubmissionAssignment, submission_assignment_link_table
+from app.public_links.defaults import resolve_new_link_expiry
 from app.schemas.submission import SubmissionLinkCreate, SubmissionLinkRead, SubmissionLinkUpdate
 from app.services import public_id_service
 
@@ -50,6 +52,10 @@ def abgabebox_base_url(db: Session, tenant_id: int) -> str:
     if domain_row is not None:
         return f"https://{domain_row.domain}"
     return settings.abgabebox_base_url
+
+
+def is_expired(link: SubmissionLink, now: datetime | None = None) -> bool:
+    return link.expires_at is not None and link.expires_at <= (now or datetime.now(UTC))
 
 
 def link_url(base_url: str, link: SubmissionLink) -> str:
@@ -108,7 +114,8 @@ def resolve_links(db: Session, public_ids: list[uuid.UUID], *, tenant_id: int) -
 def preferred_link(assignment: SubmissionAssignment) -> SubmissionLink | None:
     """The link used where a single URL is needed (e.g. the todo reference link): the default
     link if the Abgabe is attached to it, otherwise the oldest attached link."""
-    links = list(assignment.links)
+    # Abgelaufene Links führen ins Leere (die Abgabebox antwortet wie für unbekannte)
+    links = [link for link in assignment.links if not is_expired(link)]
     return next((link for link in links if link.is_default), links[0] if links else None)
 
 
@@ -122,6 +129,8 @@ class SubmissionLinkService:
             url=link_url(base_url, link),
             assignment_count=assignment_count,
             created_at=link.created_at,
+            expires_at=link.expires_at,
+            expired=is_expired(link),
         )
 
     def _assignment_count(self, db: Session, link_id: int) -> int:
@@ -172,7 +181,11 @@ class SubmissionLinkService:
         self._ensure_name_free(db, tenant_id=tenant_id, name=payload.name)
         if payload.is_default:
             self._clear_default(db, tenant_id)
-        link = SubmissionLink(tenant_id=tenant_id, name=payload.name, token=generate_token(), is_default=payload.is_default)
+        link = SubmissionLink(
+            tenant_id=tenant_id, name=payload.name, token=generate_token(), is_default=payload.is_default,
+            # Standardfrist für im Dialog angelegte Links; unbefristet nur als bewusste Wahl (ABG-002)
+            expires_at=resolve_new_link_expiry(payload.expires_at, unlimited=payload.unlimited),
+        )
         db.add(link)
         db.commit()
         db.refresh(link)
@@ -187,6 +200,8 @@ class SubmissionLinkService:
                 self._clear_default(db, link.tenant_id)
                 db.flush()
             link.is_default = payload.is_default
+        if "expires_at" in payload.model_fields_set:
+            link.expires_at = payload.expires_at
         db.add(link)
         db.commit()
         db.refresh(link)

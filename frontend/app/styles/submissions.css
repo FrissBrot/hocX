@@ -1061,3 +1061,14 @@
   .subm-edit-actions { width: 100%; }
   .subm-edit-problem { flex-basis: 100%; }
 }
+
+/* Frist eines Abgabe-Links: Datum und Speichern-Knopf in einer Zeile, Hilfetext darunter */
+.subm-link-expiry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.subm-link-expiry-help {
+  flex-basis: 100%;
+}

@@ -521,5 +521,17 @@
     "visibilityHelp": "Who may see submitted files in the app.",
     "visibilityFilterLabel": "Applies to",
     "footerFiles": "Allowed: {types}, {files}, max. {size} MB each."
-  }
+  },
+  "linkExpiryLabel": "Valid until",
+  "linkExpiryFor": "Valid until for link “{name}”",
+  "linkExpirySaveButton": "Save expiry",
+  "linkExpiryEditHelp": "After this day the submission box can no longer be reached via this link. Empty means no expiry.",
+  "linkExpirySavedToast": "Expiry saved",
+  "linkExpirySaveFailed": "Expiry could not be saved",
+  "linkExpiredBadge": "Expired",
+  "linkValidUntilBadge": "Valid until {date}",
+  "linkUnlimitedBadge": "No expiry",
+  "newLinkExpiryHelp": "Suggestion: {days, number} days. After that the link can no longer be reached; without a date the same period applies.",
+  "linkUnlimitedLabel": "No expiry",
+  "linkUnlimitedHelp": "The link stays valid until it is deleted or its key is renewed. Anyone who ever received it also sees future submissions."
 }

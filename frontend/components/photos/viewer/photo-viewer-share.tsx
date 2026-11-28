@@ -33,6 +33,8 @@ export function PhotoViewerShare({ item, manageHref }: { item: FileOverviewItem;
         body: JSON.stringify({
           name: name.trim() || null,
           expires_at: shareExpiryDate(expiry),
+          // «Nie» ist hier die bewusste Wahl; ohne das Feld setzte der Server die Standardfrist (PBD-003)
+          unlimited: expiry === "never",
           file_ids: [item.id],
           album_id: null,
           share_location: false,

@@ -552,7 +552,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/submission-links` | submissions.manage |
 | `POST /api/submission-links` | sharing.public, submissions.manage |
 | `DELETE /api/submission-links/{link_id}` | sharing.public, submissions.manage |
-| `PATCH /api/submission-links/{link_id}` | submissions.manage |
+| `PATCH /api/submission-links/{link_id}` | submissions.manage · je nach Fall: sharing.public |
 | `POST /api/submission-links/{link_id}/regenerate` | sharing.public, submissions.manage |
 | `DELETE /api/submission-uploads/{upload_id}` | submissions.manage |
 | `DELETE /api/submission-uploads/{upload_id}/files/{file_id}` | submissions.manage |
