@@ -376,6 +376,8 @@ class NotificationLogEntry(BaseModel):
 class NotificationLogPage(BaseModel):
     items: list[NotificationLogEntry]
     total: int
+    # Anzahl je Ergebnis über das ganze Protokoll (Kennzahlen), unabhängig von Suche und Filtern.
+    counts: dict[str, int] = Field(default_factory=dict)
 
 
 class SystemErrorLogPage(BaseModel):

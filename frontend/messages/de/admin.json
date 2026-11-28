@@ -73,6 +73,10 @@
       "pending": "Prüfung ausstehend",
       "error": "Prüfung fehlgeschlagen",
       "infected": "Infiziert"
+    },
+    "kpis": {
+      "title": "Kennzahlen der Uploads",
+      "total": "Dateien"
     }
   },
   "system": {
@@ -659,7 +663,22 @@
         "title": "Foto-Orte nachtragen",
         "description": "Ergänzt Ortsnamen von Fotos mit GPS nach einem Datenupdate oder für ältere Fotos, je Organisation in Stücken."
       }
-    }
+    },
+    "kpis": {
+      "title": "Kennzahlen der Jobs",
+      "total": "Jobs",
+      "running": "{count, plural, one {# läuft gerade} other {# laufen gerade}}"
+    },
+    "filter": {
+      "all": "Alle",
+      "problems": "Probleme"
+    },
+    "searchPlaceholder": "Job suchen",
+    "searchClear": "Suche leeren",
+    "emptyFiltered": "Keine Jobs für diese Auswahl.",
+    "footer": "{shown} von {total} Jobs",
+    "historyButton": "Verlauf",
+    "historyFor": "Verlauf von «{name}»"
   },
   "notifications": {
     "title": "Benachrichtigungen",
@@ -1043,7 +1062,16 @@
     "colCount": "Anzahl",
     "colTenants": "Mandanten",
     "colFirst": "Erstmals",
-    "colLast": "Zuletzt"
+    "colLast": "Zuletzt",
+    "kpis": {
+      "title": "Kennzahlen der Fehler",
+      "errors": "Fehler",
+      "inRange": "im gewählten Zeitraum",
+      "allTime": "im aufbewahrten Zeitraum",
+      "groups": "Fehlertypen",
+      "top": "Häufigster Fehler",
+      "topCount": "{count, plural, one {# Mal} other {# Mal}}"
+    }
   },
   "domains": {
     "title": "Domains",
@@ -1659,6 +1687,12 @@
       "permission_missing": "Berechtigung beim Versand nicht mehr vorhanden",
       "obsolete": "überholt (erledigt, geändert oder Text nicht mehr gültig)",
       "email_disabled": "Versand war ausgeschaltet"
+    },
+    "searchLabel": "Suche",
+    "emptyFiltered": "Keine E-Mails für diese Auswahl.",
+    "kpis": {
+      "title": "Kennzahlen des Versands",
+      "skippedHint": "meist von der Person abgeschaltet oder überholt"
     }
   },
   "settingsPages": {

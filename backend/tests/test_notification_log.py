@@ -2,7 +2,7 @@
 from datetime import UTC, datetime
 
 from app.models import Notification
-from app.notifications.log import list_log
+from app.notifications.log import list_log, status_counts
 from tests.factories import make_app_user, make_tenant
 
 
@@ -38,3 +38,22 @@ def test_log_lists_mails_of_all_tenants_with_filters(db):
     by_tenant = list_log(db, search="Beta Gruppe")
     assert next(item for item in by_tenant.items if item.id == changed.public_id).recipient_email == "alt@example.com"
     assert not hasattr(entry, "payload")
+
+
+def test_log_filters_by_kind_and_reports_counts_independent_of_filters(db):
+    tenant = make_tenant(db, "Gamma Kind")
+    user = make_app_user(db, "kind.log@example.com", tenant_id=tenant.id, first_name="Kim", last_name="Kind")
+    before = status_counts(db)
+    assert set(before) == {"pending", "sent", "skipped", "failed"}
+    due = _notification(db, user, kind="todo.due_soon")
+    _notification(db, user, kind="todo.assigned", status="failed")
+    _notification(db, user, kind="todo.assigned", status="pending")
+
+    page = list_log(db, search="Gamma Kind", kind="todo.due_soon")
+    assert [item.id for item in page.items] == [due.public_id] and page.total == 1
+    # Die Kennzahlen zählen das ganze Protokoll, nicht nur die gefilterte Seite.
+    assert page.counts["sent"] == before["sent"] + 1
+    assert page.counts["failed"] == before["failed"] + 1
+    assert page.counts["pending"] == before["pending"] + 1
+    assert page.counts["skipped"] == before["skipped"]
+    assert list_log(db, search="Gamma Kind", kind="does.not_exist").total == 0

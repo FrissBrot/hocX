@@ -1328,6 +1328,8 @@ export type NotificationLogEntry = {
 export type NotificationLogPage = {
   items: NotificationLogEntry[];
   total: number;
+  /** Anzahl je Ergebnis über das ganze Protokoll (Kennzahlen), unabhängig von Suche und Filtern */
+  counts?: Partial<Record<NotificationLogEntry["status"], number>>;
 };
 
 export type SystemErrorLogPage = {

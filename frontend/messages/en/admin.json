@@ -73,6 +73,10 @@
       "pending": "Scan pending",
       "error": "Scan failed",
       "infected": "Infected"
+    },
+    "kpis": {
+      "title": "Upload figures",
+      "total": "Files"
     }
   },
   "system": {
@@ -659,7 +663,22 @@
         "title": "Fill in photo places",
         "description": "Adds place names to photos with GPS after a data update or for older photos, per organisation in chunks."
       }
-    }
+    },
+    "kpis": {
+      "title": "Job figures",
+      "total": "Jobs",
+      "running": "{count, plural, one {# running now} other {# running now}}"
+    },
+    "filter": {
+      "all": "All",
+      "problems": "Problems"
+    },
+    "searchPlaceholder": "Search jobs",
+    "searchClear": "Clear search",
+    "emptyFiltered": "No jobs match this selection.",
+    "footer": "{shown} of {total} jobs",
+    "historyButton": "History",
+    "historyFor": "History of “{name}”"
   },
   "notifications": {
     "title": "Notifications",
@@ -1043,7 +1062,16 @@
     "colCount": "Count",
     "colTenants": "Tenants",
     "colFirst": "First seen",
-    "colLast": "Last seen"
+    "colLast": "Last seen",
+    "kpis": {
+      "title": "Error figures",
+      "errors": "Errors",
+      "inRange": "in the selected period",
+      "allTime": "within the retention period",
+      "groups": "Error types",
+      "top": "Most frequent error",
+      "topCount": "{count, plural, one {# time} other {# times}}"
+    }
   },
   "domains": {
     "title": "Domains",
@@ -1659,6 +1687,12 @@
       "permission_missing": "permission no longer held at sending",
       "obsolete": "outdated (done, changed or text no longer valid)",
       "email_disabled": "delivery was turned off"
+    },
+    "searchLabel": "Search",
+    "emptyFiltered": "No emails match this selection.",
+    "kpis": {
+      "title": "Delivery figures",
+      "skippedHint": "mostly switched off by the person or obsolete"
     }
   },
   "settingsPages": {

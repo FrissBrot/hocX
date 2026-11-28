@@ -709,6 +709,8 @@ def send_test_email(
 def list_notification_log(
     status: str | None = Query(default=None, pattern="^(pending|sent|skipped|failed)$"),
     search: str | None = Query(default=None, max_length=100),
+    # Art der Mail als Code (z. B. «todo.due_soon»); unbekannte Codes liefern einfach keine Zeilen.
+    kind: str | None = Query(default=None, max_length=64, pattern=r"^[a-z_]+(\.[a-z_]+)*$"),
     limit: int = Query(50, gt=0, le=200),
     offset: int = Query(0, ge=0, le=MAX_QUERY_OFFSET),
     db: Session = Depends(get_db),
@@ -718,8 +720,8 @@ def list_notification_log(
     ohne Mailinhalt. Lesen personenbezogener Daten aller Mandanten wird protokolliert (PRIV-013)."""
     from app.notifications import log as notification_log
 
-    audit.log(db, action="admin.notification_log_viewed", actor_email=current_admin.email, details={"offset": offset, "status": status})
-    return notification_log.list_log(db, status=status, search=search, limit=limit, offset=offset)
+    audit.log(db, action="admin.notification_log_viewed", actor_email=current_admin.email, details={"offset": offset, "status": status, "kind": kind})
+    return notification_log.list_log(db, status=status, search=search, kind=kind, limit=limit, offset=offset)
 
 
 @router.post("/notifications/status-token", dependencies=[Depends(require_step_up("platform-settings"))], response_model=NotificationSettingsRead)

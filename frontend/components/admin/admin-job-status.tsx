@@ -1,12 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Route } from "next";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge, BadgeVariant } from "@/components/ui/badge";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
+import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Modal } from "@/components/ui/modal";
 import { Pagination } from "@/components/ui/pagination";
+import { SearchInput } from "@/components/ui/search-input";
+import { StatTile } from "@/components/ui/stat-tile";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/utils/format";
 import { JobCategory, JobRunPage, JobState, JobStatusEntry, JobStatusOverview } from "@/types/api";
@@ -21,9 +26,12 @@ type TFunc = ReturnType<typeof useTranslations>;
 const POLL_INTERVAL_MS = 30_000;
 const RUNS_PAGE_SIZE = 20;
 
-// Reihenfolge der Abschnitte; "other" sammelt meldende, aber nicht registrierte Jobs.
+// Reihenfolge der Kategorien (Filter, Sortierung); "other" sammelt meldende, aber nicht registrierte Jobs.
 const CATEGORY_ORDER: (JobCategory | "other")[] = ["virus_scan", "photo_analysis", "uploads", "documents", "storage", "backup", "cleanup", "maintenance", "other"];
 const STATE_ORDER: JobState[] = ["failing", "overdue", "never_run", "running", "ok"];
+const PROBLEM_STATES: JobState[] = ["failing", "overdue"];
+
+type JobFilter = "all" | "problems" | JobCategory | "other";
 
 const STATE_VARIANTS: Record<JobState, BadgeVariant> = {
   ok: "success",
@@ -66,11 +74,22 @@ function lastActivity(job: JobStatusEntry): string | null {
   return candidates.reduce((latest, value) => (new Date(value) > new Date(latest) ? value : latest));
 }
 
+function isJobFilter(value: string | null): value is JobFilter {
+  return value === "problems" || (value !== null && (CATEGORY_ORDER as string[]).includes(value));
+}
+
 export function AdminJobStatus({ initialOverview }: Props) {
   const t = useTranslations("admin.jobs");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [overview, setOverview] = useState(initialOverview);
   const [selectedName, setSelectedName] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const loadingRef = useRef(false);
+  // Filter steht in der URL (nur Codes): teilbar, Zurück-Taste, Sprung aus der Übersicht.
+  const requestedFilter = searchParams.get("filter");
+  const filter: JobFilter = isJobFilter(requestedFilter) ? requestedFilter : "all";
 
   useEffect(() => {
     let cancelled = false;
@@ -95,42 +114,87 @@ export function AdminJobStatus({ initialOverview }: Props) {
     };
   }, []);
 
-  const counts = STATE_ORDER.map((state) => ({ state, count: overview.items.filter((job) => job.state === state).length })).filter(
-    (entry) => entry.count > 0,
+  const selectFilter = useCallback(
+    (value: JobFilter) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (value === "all") params.delete("filter");
+      else params.set("filter", value);
+      const query = params.toString();
+      router.replace((query ? `${pathname}?${query}` : pathname) as Route, { scroll: false });
+    },
+    [pathname, router, searchParams],
   );
-  const groups = CATEGORY_ORDER.map((category) => ({
-    category,
-    jobs: overview.items.filter((job) => (job.category ?? "other") === category),
-  })).filter((group) => group.jobs.length > 0);
+
+  const categoryOf = (job: JobStatusEntry): JobCategory | "other" => job.category ?? "other";
+  const countOf = (state: JobState) => overview.items.filter((job) => job.state === state).length;
+  const problems = overview.items.filter((job) => PROBLEM_STATES.includes(job.state));
+  const firstOverdue = overview.items.find((job) => job.state === "overdue");
+  const worstFailing = overview.items
+    .filter((job) => job.state === "failing")
+    .sort((left, right) => right.consecutive_failures - left.consecutive_failures)[0];
+  const categories = CATEGORY_ORDER.filter((category) => overview.items.some((job) => categoryOf(job) === category));
+
+  // Fester Katalog (rund 50 Jobs): Suche und Filter im Browser, Sortierung Probleme zuerst.
+  const needle = search.trim().toLocaleLowerCase();
+  const visibleJobs = useMemo(
+    () =>
+      overview.items
+        .filter((job) => (filter === "all" ? true : filter === "problems" ? PROBLEM_STATES.includes(job.state) : (job.category ?? "other") === filter))
+        .filter((job) => {
+          if (!needle) return true;
+          const haystack = `${jobTitle(job, t)} ${jobDescription(job, t) ?? ""} ${job.name}`.toLocaleLowerCase();
+          return haystack.includes(needle);
+        })
+        .sort((left, right) => {
+          const byState = STATE_ORDER.indexOf(left.state) - STATE_ORDER.indexOf(right.state);
+          if (byState !== 0) return byState;
+          const byCategory = CATEGORY_ORDER.indexOf(left.category ?? "other") - CATEGORY_ORDER.indexOf(right.category ?? "other");
+          return byCategory !== 0 ? byCategory : jobTitle(left, t).localeCompare(jobTitle(right, t));
+        }),
+    [overview.items, filter, needle, t],
+  );
   const selectedJob = overview.items.find((job) => job.name === selectedName) ?? null;
 
   return (
     <div className="grid">
       <DataToolbar title={t("title")} description={t("description")} />
 
-      <article className="card">
-        <div className="admin-job-summary">
-          {counts.map(({ state, count }) => (
-            <Badge key={state} variant={STATE_VARIANTS[state]} dot>
-              {t(`state.${state}`)}: {count}
-            </Badge>
-          ))}
-          {overview.items.length === 0 && <span className="muted">{t("empty")}</span>}
-        </div>
-      </article>
+      <section className="admin-kpi-row" aria-label={t("kpis.title")}>
+        <StatTile label={t("kpis.total")} value={overview.items.length} />
+        <StatTile label={t("state.ok")} value={countOf("ok") + countOf("running")} hint={countOf("running") > 0 ? t("kpis.running", { count: countOf("running") }) : undefined} />
+        <StatTile label={t("state.overdue")} value={countOf("overdue")} hint={firstOverdue ? jobTitle(firstOverdue, t) : undefined} />
+        <StatTile
+          label={t("state.failing")}
+          value={countOf("failing")}
+          hint={worstFailing && worstFailing.consecutive_failures > 1 ? t("consecutiveFailures", { count: worstFailing.consecutive_failures }) : undefined}
+        />
+      </section>
 
-      {groups.map(({ category, jobs }) => (
-        <article key={category} className="card">
-          <DataToolbar title={t(`category.${category}`)} />
-          <DataTable
-            columns={[t("columns.job"), t("columns.service"), t("columns.interval"), t("columns.lastActivity"), t("columns.duration"), t("columns.state")]}
-          >
-            {jobs.map((job) => (
-              <JobRow key={job.name} job={job} onSelect={() => setSelectedName(job.name)} />
-            ))}
-          </DataTable>
-        </article>
-      ))}
+      <div className="list-filter-row">
+        <FilterTabs<JobFilter>
+          variant="chips"
+          value={filter}
+          onChange={selectFilter}
+          options={[
+            { value: "all", label: t("filter.all"), count: overview.items.length },
+            { value: "problems", label: t("filter.problems"), count: problems.length },
+            ...categories.map((category) => ({ value: category as JobFilter, label: t(`category.${category}`) })),
+          ]}
+        />
+        <div className="list-filter-search">
+          <SearchInput value={search} onChange={setSearch} placeholder={t("searchPlaceholder")} clearLabel={t("searchClear")} />
+        </div>
+      </div>
+
+      <DataTable
+        columns={[t("columns.job"), t("columns.service"), t("columns.interval"), t("columns.lastActivity"), t("columns.duration"), t("columns.state"), ""]}
+        emptyMessage={overview.items.length === 0 ? t("empty") : t("emptyFiltered")}
+        footer={overview.items.length > 0 ? <span className="muted">{t("footer", { shown: visibleJobs.length, total: overview.items.length })}</span> : undefined}
+      >
+        {visibleJobs.map((job) => (
+          <JobRow key={job.name} job={job} onSelect={() => setSelectedName(job.name)} />
+        ))}
+      </DataTable>
 
       {selectedJob && <JobDetailModal job={selectedJob} onClose={() => setSelectedName(null)} />}
     </div>
@@ -142,32 +206,32 @@ function JobRow({ job, onSelect }: { job: JobStatusEntry; onSelect: () => void }
   const locale = useLocale();
   const activity = lastActivity(job);
   const description = jobDescription(job, t);
+  const title = jobTitle(job, t);
   return (
-    <tr
-      className="table-row-clickable"
-      onClick={onSelect}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onSelect();
-        }
-      }}
-      tabIndex={0}
-    >
+    <tr className="table-row-clickable" onClick={onSelect} /* a11y-ok: Maus-Abkürzung, Tastatur über table-row-link (Name) */>
       <td>
-        <div className="admin-job-name">{jobTitle(job, t)}</div>
+        {/* Tastatur: Name als Knopf, die Zeile bleibt für die Maus klickbar */}
+        <button type="button" className="table-row-link admin-job-name" onClick={(event) => { event.stopPropagation(); onSelect(); }}>
+          {title}
+        </button>
         {description && <div className="muted admin-job-description">{description}</div>}
+        <div className="muted admin-cell-sub">{t(`category.${job.category ?? "other"}`)}</div>
         {!job.registered && <Badge variant="neutral">{t("unregistered")}</Badge>}
       </td>
       <td className="muted">{job.service ? t(`service.${job.service}`) : "—"}</td>
       <td className="muted">{job.registered ? formatInterval(job.interval_seconds, t) : "—"}</td>
       <td className="muted">{activity ? formatDateTime(activity, locale) : "—"}</td>
-      <td className="muted">{formatDuration(job.last_duration_ms)}</td>
+      <td className="muted admin-cell-number">{formatDuration(job.last_duration_ms)}</td>
       <td>
-        <Badge variant={STATE_VARIANTS[job.state]}>{t(`state.${job.state}`)}</Badge>
+        <Badge variant={STATE_VARIANTS[job.state]} dot>{t(`state.${job.state}`)}</Badge>
         {job.consecutive_failures > 1 && (
           <div className="muted admin-job-description">{t("consecutiveFailures", { count: job.consecutive_failures })}</div>
         )}
+      </td>
+      <td onClick={(event) => event.stopPropagation()}>
+        <button type="button" className="button-secondary" aria-label={t("historyFor", { name: title })} onClick={onSelect}>
+          {t("historyButton")}
+        </button>
       </td>
     </tr>
   );

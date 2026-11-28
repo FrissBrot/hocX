@@ -692,6 +692,20 @@
   gap: var(--space-1);
 }
 
+/* Kennzahlen-Zeile über einer Admin-Tabelle (Jobs, Domains, Uploads, Zustellung): StatTile-Kacheln,
+   die sich die Breite teilen und unter 640 px zweispaltig umbrechen. */
+.admin-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+}
+
+@media (max-width: 640px) {
+  .admin-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Filterfelder der Admin-Tabellen (Audit-Log, Fehler, Benutzer) */
 .admin-filter-grid {
   display: grid;

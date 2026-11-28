@@ -73,6 +73,10 @@
       "pending": "Scansione in attesa",
       "error": "Scansione non riuscita",
       "infected": "Infetto"
+    },
+    "kpis": {
+      "title": "Cifre dei caricamenti",
+      "total": "File"
     }
   },
   "system": {
@@ -659,7 +663,22 @@
         "title": "Completa luoghi delle foto",
         "description": "Aggiunge i nomi dei luoghi alle foto con GPS dopo un aggiornamento dei dati o per foto meno recenti, per organizzazione a blocchi."
       }
-    }
+    },
+    "kpis": {
+      "title": "Cifre dei job",
+      "total": "Job",
+      "running": "{count, plural, one {# in esecuzione} other {# in esecuzione}}"
+    },
+    "filter": {
+      "all": "Tutti",
+      "problems": "Problemi"
+    },
+    "searchPlaceholder": "Cerca job",
+    "searchClear": "Cancella ricerca",
+    "emptyFiltered": "Nessun job per questa selezione.",
+    "footer": "{shown} di {total} job",
+    "historyButton": "Cronologia",
+    "historyFor": "Cronologia di «{name}»"
   },
   "notifications": {
     "title": "Notifiche",
@@ -1043,7 +1062,16 @@
     "colCount": "Numero",
     "colTenants": "Mandanti",
     "colFirst": "Prima volta",
-    "colLast": "Ultima volta"
+    "colLast": "Ultima volta",
+    "kpis": {
+      "title": "Cifre degli errori",
+      "errors": "Errori",
+      "inRange": "nel periodo selezionato",
+      "allTime": "nel periodo conservato",
+      "groups": "Tipi di errore",
+      "top": "Errore più frequente",
+      "topCount": "{count, plural, one {# volta} other {# volte}}"
+    }
   },
   "domains": {
     "title": "Domini",
@@ -1659,6 +1687,12 @@
       "permission_missing": "autorizzazione non più presente all'invio",
       "obsolete": "superato (concluso, modificato o testo non più valido)",
       "email_disabled": "l'invio era disattivato"
+    },
+    "searchLabel": "Ricerca",
+    "emptyFiltered": "Nessuna e-mail per questa selezione.",
+    "kpis": {
+      "title": "Cifre degli invii",
+      "skippedHint": "per lo più disattivato dalla persona o superato"
     }
   },
   "settingsPages": {

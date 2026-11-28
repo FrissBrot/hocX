@@ -9,8 +9,10 @@ import { DateInput } from "@/components/ui/date-input";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { StatTile } from "@/components/ui/stat-tile";
 import { TenantPicker } from "@/components/admin/tenant-picker";
 import { browserApiFetch } from "@/lib/api/client";
+import { formatInteger } from "@/lib/utils/format";
 import { SystemErrorLogEntry, SystemErrorLogFilterOptions, SystemErrorLogGroup, SystemErrorLogPage } from "@/types/api";
 
 type Props = {
@@ -24,6 +26,10 @@ const SOURCE_LABELS: Record<string, string> = {
   backend: "hocX",
   "abgabebox-backend": "Abgabebox",
 };
+
+function topGroup(groups: SystemErrorLogGroup[]): SystemErrorLogGroup {
+  return groups.reduce((top, group) => (group.count > top.count ? group : top), groups[0]);
+}
 
 export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
   const t = useTranslations("admin.errorLog");
@@ -151,6 +157,14 @@ export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
         onChange={setView}
       />
 
+      {view === "grouped" && groups && groups.length > 0 ? (
+        <section className="admin-kpi-row" aria-label={t("kpis.title")}>
+          <StatTile label={t("kpis.errors")} value={formatInteger(groups.reduce((sum, group) => sum + group.count, 0), locale)} hint={dateFrom || dateTo ? t("kpis.inRange") : t("kpis.allTime")} />
+          <StatTile label={t("kpis.groups")} value={formatInteger(groups.length, locale)} />
+          <StatTile label={t("kpis.top")} value={topGroup(groups).error_type} hint={t("kpis.topCount", { count: topGroup(groups).count })} />
+        </section>
+      ) : null}
+
       {view === "grouped" ? (
         <DataTable
           columns={[t("colType"), t("colCount"), t("colTenants"), t("colFirst"), t("colLast")]}
@@ -171,8 +185,8 @@ export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
                   <Badge variant="danger">{group.error_type}</Badge>
                 </button>
               </td>
-              <td>{group.count}</td>
-              <td className="muted">{group.tenants}</td>
+              <td className="admin-cell-number">{formatInteger(group.count, locale)}</td>
+              <td className="muted admin-cell-number">{group.tenants}</td>
               <td className="muted">{new Date(group.first_at).toLocaleString(locale)}</td>
               <td>{new Date(group.last_at).toLocaleString(locale)}</td>
             </tr>

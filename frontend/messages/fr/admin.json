@@ -73,6 +73,10 @@
       "pending": "Scan en attente",
       "error": "Échec du scan",
       "infected": "Infecté"
+    },
+    "kpis": {
+      "title": "Chiffres des envois",
+      "total": "Fichiers"
     }
   },
   "system": {
@@ -659,7 +663,22 @@
         "title": "Compléter les lieux des photos",
         "description": "Ajoute les noms de lieux aux photos avec GPS après une mise à jour des données ou pour les photos plus anciennes, par organisation et par lots."
       }
-    }
+    },
+    "kpis": {
+      "title": "Chiffres des tâches",
+      "total": "Tâches",
+      "running": "{count, plural, one {# en cours} other {# en cours}}"
+    },
+    "filter": {
+      "all": "Toutes",
+      "problems": "Problèmes"
+    },
+    "searchPlaceholder": "Rechercher une tâche",
+    "searchClear": "Effacer la recherche",
+    "emptyFiltered": "Aucune tâche pour cette sélection.",
+    "footer": "{shown} tâches sur {total}",
+    "historyButton": "Historique",
+    "historyFor": "Historique de « {name} »"
   },
   "notifications": {
     "title": "Notifications",
@@ -1043,7 +1062,16 @@
     "colCount": "Nombre",
     "colTenants": "Mandants",
     "colFirst": "Première fois",
-    "colLast": "Dernière fois"
+    "colLast": "Dernière fois",
+    "kpis": {
+      "title": "Chiffres des erreurs",
+      "errors": "Erreurs",
+      "inRange": "sur la période choisie",
+      "allTime": "sur la période conservée",
+      "groups": "Types d'erreur",
+      "top": "Erreur la plus fréquente",
+      "topCount": "{count, plural, one {# fois} other {# fois}}"
+    }
   },
   "domains": {
     "title": "Domaines",
@@ -1659,6 +1687,12 @@
       "permission_missing": "autorisation retirée avant l'envoi",
       "obsolete": "obsolète (terminé, modifié ou texte plus valable)",
       "email_disabled": "l'envoi était désactivé"
+    },
+    "searchLabel": "Recherche",
+    "emptyFiltered": "Aucun e-mail pour cette sélection.",
+    "kpis": {
+      "title": "Chiffres des envois",
+      "skippedHint": "le plus souvent désactivé par la personne ou obsolète"
     }
   },
   "settingsPages": {
