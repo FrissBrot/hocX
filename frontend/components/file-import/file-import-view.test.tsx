@@ -10,7 +10,10 @@ vi.mock("@/lib/api/client", () => ({
   browserApiFetch: (...args: unknown[]) => browserApiFetchMock(...args),
   browserApiUpload: vi.fn(),
 }));
-vi.mock("@/contexts/toast-context", () => ({ useToast: () => vi.fn() }));
+// Stabile Referenz wie im echten ToastProvider: eine neue Funktion je Rendern liesse den
+// Mount-Effekt (Neuladen der Aufträge) nach jedem Rendern erneut laufen
+const showToastMock = vi.fn();
+vi.mock("@/contexts/toast-context", () => ({ useToast: () => showToastMock }));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => confirmMock }));
 
 import type { CloudProvider, ImportJob } from "@/lib/files/file-import";
@@ -29,10 +32,20 @@ const base: ImportJob = {
 };
 
 function mockApi(jobs: ImportJob[], created?: ImportJob) {
+  // Wie der Server: nach dem Anlegen steht der neue Auftrag auch in der Liste, nach «Andere Quelle»
+  // als abgebrochen. Sonst entfernt ihn ein Neuladen, das erst nach dem Anlegen antwortet, wieder
+  // (je nach Zeitpunkt zufällig rot, zuerst in der CI).
+  let list = jobs;
   browserApiFetchMock.mockImplementation((url: string, init?: { method?: string }) => {
-    if (url === "/api/cloud-import/jobs" && init?.method === "POST") return Promise.resolve(created);
-    if (url === "/api/cloud-import/jobs") return Promise.resolve(jobs);
-    if (url.endsWith("/cancel")) return Promise.resolve(null);
+    if (url === "/api/cloud-import/jobs" && init?.method === "POST") {
+      if (created) list = [created, ...list];
+      return Promise.resolve(created);
+    }
+    if (url === "/api/cloud-import/jobs") return Promise.resolve(list);
+    if (url.endsWith("/cancel")) {
+      list = list.map((job) => (url.includes(`/${job.id}/`) ? { ...job, status: "cancelled" } : job));
+      return Promise.resolve(null);
+    }
     return Promise.resolve({ items: [], total: 0 });
   });
 }
