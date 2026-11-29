@@ -669,7 +669,9 @@
   },
   "timeline": {
     "loading": "Loading photos",
-    "scrubberLabel": "Timeline: jump to a date"
+    "scrubberLabel": "Timeline: jump to a date",
+    "pillDayOf": "Day {day} of {days}",
+    "scrubberHint": "Arrow keys: next or previous month. Page Up/Down: year. Home/End: start or end."
   },
   "fromSubmissions": {
     "title": "Photos from submissions",
