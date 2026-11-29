@@ -1,0 +1,246 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+
+import { MobileIcon } from "@/components/mobile/mobile-icons";
+import { RemindersWizard } from "@/components/connections/reminders-wizard";
+import { TagFilterField } from "@/components/connections/tag-filter-field";
+import { Badge } from "@/components/ui/badge";
+import { DocsLink } from "@/components/ui/help-popover";
+import { Select } from "@/components/ui/select";
+import { StatusBanner } from "@/components/ui/status-banner";
+import { useConfirm } from "@/contexts/confirm-context";
+import { useToast } from "@/contexts/toast-context";
+import {
+  previewCalDav,
+  resetCalDavPassword,
+  revokeCalDavConnection,
+  updateCalDavConnection,
+  type CalDavConnection,
+  type CalDavConnectionInput,
+  type CalDavCredentials,
+} from "@/lib/caldav";
+import { formatDateTime } from "@/lib/utils/format";
+
+/**
+ * Abschnitt «Pendenzen in Apple Erinnerungen» unter Verknüpfungen: Einstieg in den Assistenten und
+ * je Gerät eine Karte (Status, letzter Abruf, Optionen, neues Passwort, entfernen). Das Wort
+ * «CalDAV» steht nur im Kleingedruckten (Plan «Bedienbarkeit»).
+ */
+export function RemindersSection({
+  initialConnections,
+  tenantName,
+  tagOptions,
+  mobile = false,
+}: {
+  initialConnections: CalDavConnection[];
+  tenantName: string;
+  tagOptions: string[];
+  mobile?: boolean;
+}) {
+  const t = useTranslations("connections.reminders");
+  const [items, setItems] = useState<CalDavConnection[]>(initialConnections);
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [resume, setResume] = useState<CalDavCredentials | null>(null);
+
+  const upsert = useCallback((next: CalDavConnection) => {
+    setItems((current) => (current.some((item) => item.id === next.id) ? current.map((item) => (item.id === next.id ? next : item)) : [...current, next]));
+  }, []);
+
+  function openWizard(credentials: CalDavCredentials | null = null) {
+    setResume(credentials);
+    setWizardOpen(true);
+  }
+
+  return (
+    <section className={`${mobile ? "mobile-card" : "section-card"} connections-card`} aria-labelledby="connections-reminders-title">
+      <div className="connections-card-header">
+        <span className="connections-card-icon" aria-hidden="true">
+          <MobileIcon name="check" size={20} />
+        </span>
+        <div className="connections-card-heading">
+          <h2 id="connections-reminders-title" className="connections-card-title">
+            {t("title")}
+          </h2>
+          <p className="connections-card-description">{t("description")}</p>
+        </div>
+      </div>
+
+      {items.length > 0 ? (
+        <ul className="reminders-list" aria-label={t("listLabel")}>
+          {items.map((item) => (
+            <ConnectionRow
+              key={item.id}
+              connection={item}
+              tagOptions={tagOptions}
+              onChange={upsert}
+              onRemoved={() => setItems((current) => current.filter((entry) => entry.id !== item.id))}
+              onReset={(credentials) => {
+                upsert(credentials.connection);
+                openWizard(credentials);
+              }}
+            />
+          ))}
+        </ul>
+      ) : null}
+
+      <div className="connections-card-footer">
+        <span className="connections-card-meta reminders-fineprint">
+          {t("fineprint")} <DocsLink page="erinnerungen">{t("docsLink")}</DocsLink>
+        </span>
+        <button type="button" className="button-primary connections-enable" onClick={() => openWizard()}>
+          {items.length > 0 ? t("addDevice") : t("entry")}
+        </button>
+      </div>
+
+      <RemindersWizard
+        open={wizardOpen}
+        tenantName={tenantName}
+        tagOptions={tagOptions}
+        resume={resume}
+        onClose={() => setWizardOpen(false)}
+        onCreated={upsert}
+      />
+    </section>
+  );
+}
+
+function ConnectionRow({
+  connection,
+  tagOptions,
+  onChange,
+  onRemoved,
+  onReset,
+}: {
+  connection: CalDavConnection;
+  tagOptions: string[];
+  onChange: (next: CalDavConnection) => void;
+  onRemoved: () => void;
+  onReset: (credentials: CalDavCredentials) => void;
+}) {
+  const t = useTranslations("connections.reminders");
+  const locale = useLocale();
+  const showToast = useToast();
+  const confirm = useConfirm();
+  const [busy, setBusy] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const optionsId = `reminders-options-${connection.id}`;
+
+  const preview = useCallback(
+    (selected: string[]) => previewCalDav(connection.todo_scope, selected).then((result) => result.count),
+    [connection.todo_scope],
+  );
+
+  async function save(patch: Partial<CalDavConnectionInput>) {
+    setBusy(true);
+    try {
+      const next = await updateCalDavConnection(connection.id, {
+        name: connection.name,
+        list_name: connection.list_name,
+        todo_scope: connection.todo_scope,
+        filter_tags: connection.filter_tags,
+        allow_complete: connection.allow_complete,
+        ...patch,
+      });
+      onChange(next);
+      showToast(t("toasts.saved"), "success");
+    } catch (error) {
+      showToast(error instanceof Error && error.message ? error.message : t("errors.failed"), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reset() {
+    if (!(await confirm({ message: t("confirm.reset"), tone: "danger", confirmLabel: t("confirm.resetLabel") }))) return;
+    setBusy(true);
+    try {
+      onReset(await resetCalDavPassword(connection.id));
+    } catch (error) {
+      showToast(error instanceof Error && error.message ? error.message : t("errors.failed"), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    if (!(await confirm({ message: t("confirm.remove", { name: connection.name }), tone: "danger", confirmLabel: t("confirm.removeLabel") }))) return;
+    setBusy(true);
+    try {
+      await revokeCalDavConnection(connection.id);
+      onRemoved();
+      showToast(t("toasts.removed"), "success");
+    } catch (error) {
+      showToast(error instanceof Error && error.message ? error.message : t("errors.failed"), "error");
+      setBusy(false);
+    }
+  }
+
+  const invalid = connection.status === "invalid";
+  return (
+    <li className="reminders-row">
+      <div className="reminders-row-head">
+        <div className="reminders-row-title">
+          <span className="reminders-row-name">{connection.name}</span>
+          <Badge variant={invalid ? "danger" : connection.last_accessed_at ? "success" : "neutral"} dot>
+            {invalid ? t("status.invalid") : connection.last_accessed_at ? t("status.connected") : t("status.waiting")}
+          </Badge>
+        </div>
+        <span className="connections-card-meta">
+          {connection.last_accessed_at
+            ? t("meta.lastAccess", { date: formatDateTime(connection.last_accessed_at, locale), client: t(`client.${connection.last_client ?? "other"}`) })
+            : t("meta.neverAccessed")}
+        </span>
+        <span className="connections-card-meta">
+          {connection.todo_scope === "mine" ? t("options.scopeMine") : t("options.scopeAll")}
+          {connection.filter_tags.length > 0 ? ` · ${t("meta.tags", { tags: connection.filter_tags.join(", ") })}` : ""}
+          {" · "}
+          {t(`writeState.short.${connection.write_state}`)}
+        </span>
+      </div>
+      {invalid ? <StatusBanner tone="error" message={t("invalid")} /> : null}
+      {connection.write_state === "blocked" && connection.allow_complete ? <StatusBanner tone="warning" message={t("writeState.blocked")} /> : null}
+      {connection.write_state === "no_permission" && connection.allow_complete ? <StatusBanner tone="warning" message={t("writeState.no_permission")} /> : null}
+
+      <button type="button" className="button-ghost reminders-more-toggle" aria-expanded={optionsOpen} aria-controls={optionsId} onClick={() => setOptionsOpen((value) => !value)}>
+        {optionsOpen ? t("wizard.lessOptions") : t("wizard.moreOptions")}
+      </button>
+      <fieldset id={optionsId} className="share-metadata-fieldset connections-options" disabled={busy} hidden={!optionsOpen}>
+        <label className="field-stack">
+          <span className="field-label">{t("options.scope")}</span>
+          <Select value={connection.todo_scope} onChange={(event) => void save({ todo_scope: event.target.value as "mine" | "all" })}>
+            <option value="mine">{t("options.scopeMine")}</option>
+            <option value="all">{t("options.scopeAll")}</option>
+          </Select>
+        </label>
+        <TagFilterField
+          label={t("options.tags")}
+          options={tagOptions}
+          value={connection.filter_tags}
+          onChange={(next) => void save({ filter_tags: next })}
+          preview={preview}
+          previewKind="todos"
+          disabled={busy}
+        />
+        <label className="share-metadata-option">
+          <input type="checkbox" role="switch" checked={connection.allow_complete} onChange={(event) => void save({ allow_complete: event.target.checked })} />
+          <span className="album-picker-switch-track" aria-hidden="true" />
+          <span className="share-metadata-text">
+            <span>{t("options.allowComplete")}</span>
+            <span className="field-help">{t("options.allowCompleteHelp")}</span>
+          </span>
+        </label>
+      </fieldset>
+
+      <div className="connections-card-actions">
+        <button type="button" className="button-ghost" disabled={busy} onClick={() => void reset()}>
+          {invalid ? t("actions.setupAgain") : t("actions.newPassword")}
+        </button>
+        <button type="button" className="button-danger" disabled={busy} onClick={() => void remove()}>
+          {t("actions.remove")}
+        </button>
+      </div>
+    </li>
+  );
+}

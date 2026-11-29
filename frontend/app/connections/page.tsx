@@ -5,7 +5,9 @@ import { AppShell } from "@/components/ui/app-shell";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { CLAUDE_API, claudeFeatureEnabled } from "@/lib/claude-access/paths";
 import type { ClaudeAccessMe, ClaudeConnection } from "@/lib/claude-access/types";
-import { CalendarFeed } from "@/types/api";
+import { CALDAV_API, type CalDavConnection } from "@/lib/caldav";
+import { can } from "@/lib/permissions";
+import { CalendarFeed, CalendarTagOptions } from "@/types/api";
 
 // "Verknuepfungen" im Benutzermenue: eigene Kalender-Abos, fuer jede Rolle erreichbar (welche
 // Kalenderarten angeboten werden, entscheidet ConnectionsView anhand der Berechtigungen).
@@ -14,11 +16,21 @@ import { CalendarFeed } from "@/types/api";
 export default async function ConnectionsPage() {
   const session = await requireSession();
   const claudeBooked = claudeFeatureEnabled(session);
-  const [feeds, claudeMe, claudeConnections] = await Promise.all([
+  const canRead = can(session, "meetings.read");
+  const [feeds, claudeMe, claudeConnections, caldav, tagOptions] = await Promise.all([
     backendFetchWithSession<CalendarFeed[]>("/api/calendar-feeds"),
     claudeBooked ? backendFetchWithSession<ClaudeAccessMe>(CLAUDE_API.me) : Promise.resolve(null),
     claudeBooked ? backendFetchWithSession<ClaudeConnection[]>(CLAUDE_API.connections) : Promise.resolve(null),
+    // 1.9: Pendenzen in Apple Erinnerungen (CalDAV) und Tag-Vorschläge für die Filter
+    canRead ? backendFetchWithSession<CalDavConnection[]>(CALDAV_API.connections).catch(() => null) : Promise.resolve(null),
+    canRead ? backendFetchWithSession<CalendarTagOptions>(CALDAV_API.tagOptions).catch(() => null) : Promise.resolve(null),
   ]);
+  const shared = {
+    initialFeeds: feeds ?? [],
+    permissions: session.permissions,
+    caldavConnections: canRead ? caldav ?? [] : null,
+    tagOptions: tagOptions ?? { events: [], todos: [] },
+  };
   const claude = (props: { mobile?: boolean }) =>
     claudeMe ? <ClaudeConnectionsSection initialMe={claudeMe} initialConnections={claudeConnections ?? []} {...props} /> : null;
   const tenantName = session.current_tenant?.name ?? "hocX"; // i18n-ok: Produktname als Rueckfall, kein UI-Text
@@ -28,8 +40,7 @@ export default async function ConnectionsPage() {
       <ResponsiveView
         mobile={
           <ConnectionsView
-            initialFeeds={feeds ?? []}
-            permissions={session.permissions}
+            {...shared}
             tenantName={tenantName}
             mobile
             extra={claude({ mobile: true })}
@@ -38,8 +49,7 @@ export default async function ConnectionsPage() {
         desktop={
           <section className="panel">
             <ConnectionsView
-              initialFeeds={feeds ?? []}
-              permissions={session.permissions}
+              {...shared}
               tenantName={tenantName}
               extra={claude({})}
             />

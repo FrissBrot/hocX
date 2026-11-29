@@ -1,7 +1,7 @@
 {
   "page": {
     "title": "Connections",
-    "description": "Show your events and todos from hocX in Apple Calendar or Google Calendar. The calendars update automatically – you keep editing in hocX.",
+    "description": "Show your events and tasks from hocX in Apple Calendar, Google Calendar or Outlook – and your tasks in Apple Reminders. The calendars update automatically – you keep editing in hocX.",
     "docsLink": "Learn more in the help"
   },
   "status": {
@@ -25,7 +25,8 @@
     "scopeAll": "All todos I can see",
     "includeCompleted": "Show completed todos",
     "hideDetails": "Only share title and date",
-    "hideDetailsHelp": "Without description, location and names. Google stores subscribed calendars on its own servers."
+    "hideDetailsHelp": "Without description, location and names. Google stores subscribed calendars on its own servers.",
+    "tags": "Only with these tags"
   },
   "actions": {
     "enable": "Create connection",
@@ -33,7 +34,8 @@
     "google": "Google Calendar",
     "regenerate": "Generate new URL",
     "remove": "Remove connection",
-    "more": "More actions"
+    "more": "More actions",
+    "outlook": "Outlook"
   },
   "url": {
     "label": "Subscription URL",
@@ -57,18 +59,200 @@
     "removed": "Connection removed",
     "failed": "That didn't work. Please try again."
   },
-  "howto": {
-    "title": "How to set it up",
-    "apple": "Apple (iPhone, iPad, Mac): tap “Apple Calendar” and confirm the subscription. It refreshes about every hour.",
-    "google": "Google: open “Google Calendar” and add it. Google only reloads subscribed calendars every few hours – changes show up with a delay.",
-    "android": "Android: use the Google option – the calendar then also appears in the calendar app on your phone.",
-    "readOnly": "The connection works in one direction: you make changes in hocX, not in the calendar."
-  },
   "hint": {
     "events": "Show events in Apple or Google Calendar",
     "todos": "Show todos in Apple or Google Calendar",
     "action": "Connect",
     "linked": "Connected to your calendar",
     "manage": "Manage"
+  },
+  "tags": {
+    "none": "All (no restriction)",
+    "search": "Search tag",
+    "noTags": "Your organisation has no tags yet",
+    "noMatch": "No matching tag",
+    "selected": "Selected tags",
+    "remove": "Remove tag “{tag}”",
+    "helpAll": "Without a selection, everything is included.",
+    "helpAny": "Included is everything that has at least one of these tags.",
+    "preview": {
+      "events": "{count, plural, =0 {No event matches right now} one {# event matches right now} other {# events match right now}}",
+      "todos": "{count, plural, =0 {No task matches right now} one {# task matches right now} other {# tasks match right now}}"
+    }
+  },
+  "guides": {
+    "calendar": {
+      "title": "How to subscribe to the calendar",
+      "readOnly": "The subscription works one way: you make changes in hocX, not in the calendar.",
+      "apple": {
+        "label": "Apple",
+        "step1": "Tap or click “Apple Calendar” above (on iPhone, iPad or Mac).",
+        "step2": "Confirm “Subscribe”. You can keep the name and colour.",
+        "step3": "The calendar appears in the Calendar app and is refreshed about every hour."
+      },
+      "google": {
+        "label": "Google",
+        "step1": "On a computer, click “Google Calendar” and sign in to Google.",
+        "step2": "Confirm “Add”. The calendar is then listed under “Other calendars”.",
+        "step3": "Android: show the new calendar in the Calendar app settings. Google only refreshes every few hours."
+      },
+      "outlook": {
+        "label": "Outlook",
+        "step1": "Click “Outlook” (Outlook on the web) – or copy the subscription URL.",
+        "step2": "In Outlook: Calendar › Add calendar › “Subscribe from web”, paste the address.",
+        "step3": "Confirm the name and import. Outlook refreshes subscribed calendars with some delay."
+      }
+    },
+    "reminders": {
+      "iphone": {
+        "step1": "Tap “Load profile” – or scan the QR code on your computer with the iPhone camera.",
+        "step2": "Confirm “Allow”. The profile is downloaded.",
+        "step3": "Open Settings. At the top you will see “Profile Downloaded” – tap it.",
+        "step4": "Tap “Install” and enter your passcode. The note “Unverified” is normal.",
+        "step5": "Open Reminders: your list appears after a short while."
+      },
+      "mac": {
+        "step1": "Click “Download profile” and open the file in your Downloads folder.",
+        "step2": "System Settings › General › Device Management (or Privacy & Security › Profiles): double-click the profile and “Install”.",
+        "step3": "Open Reminders: your list appears in the sidebar."
+      },
+      "other": {
+        "step1": "Android: install DAVx⁵ and choose “Login with URL and user name”. Thunderbird: New calendar › On the network.",
+        "step2": "Enter the server, user name and password shown below.",
+        "step3": "Enable the list. On Android, apps such as jtx Board or Tasks.org show the tasks."
+      }
+    }
+  },
+  "reminders": {
+    "entry": "Show tasks in Apple Reminders",
+    "title": "Tasks in Reminders",
+    "description": "Your tasks as a separate list in Apple Reminders (iPhone, iPad, Mac) – or in other task apps. One device, one connection.",
+    "listLabel": "Connected devices",
+    "fineprint": "Technology: CalDAV with its own app password per device.",
+    "docsLink": "Guide",
+    "addDevice": "Connect another device",
+    "listName": "hocX – Tasks ({tenant})",
+    "invalid": "Password revoked – set up again: you signed out everywhere, changed your password or may no longer see tasks. Create a new password and set up the device again.",
+    "options": {
+      "scope": "Which tasks",
+      "scopeMine": "Only my tasks",
+      "scopeAll": "All tasks I can see",
+      "tags": "Only with these tags",
+      "allowComplete": "Checking off in the app completes the task in hocX",
+      "allowCompleteHelp": "Off by default: the list is for viewing only. Title and due date can never be changed, only done or open again."
+    },
+    "errors": {
+      "failed": "That did not work. Please try again."
+    },
+    "toasts": {
+      "saved": "Saved",
+      "removed": "Device removed"
+    },
+    "confirm": {
+      "reset": "The previous password will stop working. You will set up the device again (new profile or enter the new password).",
+      "resetLabel": "New password",
+      "remove": "“{name}” will no longer receive tasks. Also remove the account on the device by hand (Settings › Apps › Reminders › Accounts, or delete the profile).",
+      "removeLabel": "Remove"
+    },
+    "status": {
+      "invalid": "Set up again",
+      "connected": "Connected",
+      "waiting": "Not fetched yet"
+    },
+    "meta": {
+      "lastAccess": "Last fetched: {date} ({client})",
+      "neverAccessed": "The device has not fetched the list yet",
+      "tags": "Tags: {tags}"
+    },
+    "client": {
+      "apple": "Apple",
+      "davx5": "DAVx⁵",
+      "thunderbird": "Thunderbird",
+      "other": "other app"
+    },
+    "writeState": {
+      "blocked": "Your organisation does not allow checking off from calendar apps – the list is for viewing only.",
+      "no_permission": "You may not complete tasks in hocX – the list is for viewing only.",
+      "short": {
+        "on": "checking off allowed",
+        "off": "view only",
+        "blocked": "view only (organisation)",
+        "no_permission": "view only"
+      }
+    },
+    "actions": {
+      "setupAgain": "Set up again",
+      "newPassword": "New password",
+      "remove": "Remove"
+    },
+    "wizard": {
+      "defaultName": {
+        "iphone": "iPhone",
+        "mac": "Mac",
+        "other": "Phone"
+      },
+      "cancel": "Cancel",
+      "create": "Continue",
+      "finish": "Done",
+      "intro": "Two steps: choose the device, then install the profile. Everything is already set up sensibly.",
+      "deviceLabel": "Which device?",
+      "device": {
+        "iphone": {
+          "title": "iPhone or iPad",
+          "hint": "Apple Reminders"
+        },
+        "mac": {
+          "title": "Mac",
+          "hint": "Apple Reminders"
+        },
+        "other": {
+          "title": "Other",
+          "hint": "Android (DAVx⁵), Thunderbird"
+        }
+      },
+      "nameLabel": "Device name",
+      "nameHelp": "Only for you, so you recognise the device later.",
+      "defaults": "Preset: only your tasks, no tag restriction, view only.",
+      "moreOptions": "More options",
+      "lessOptions": "Fewer options",
+      "setupTitle": {
+        "iphone": "Set up on iPhone or iPad",
+        "mac": "Set up on the Mac",
+        "other": "Set up in the app"
+      },
+      "detected": "Connection detected – the device fetched the list ({date}).",
+      "waiting": "Waiting for the device … As soon as it fetches the list for the first time, you will see “Connection detected” here.",
+      "qrTitle": "Scan with your iPhone",
+      "qrHelp": "Open the camera on your iPhone or iPad and point it at the code. Then tap the link and “Load profile”.",
+      "qrAlt": "QR code to open the profile on the iPhone",
+      "downloadMac": "Download profile",
+      "loadProfile": "Load profile",
+      "profileOnce": "The link is valid for 10 minutes and only once.",
+      "newLink": "Create new link",
+      "newLinkDone": "New link created – the previous password no longer works."
+    },
+    "manual": {
+      "show": "Set up manually instead",
+      "hide": "Hide details",
+      "intro": {
+        "iphone": "Settings › Apps › Reminders › Accounts › Add Account › Other › “Add CalDAV Account” and enter these details.",
+        "mac": "System Settings › Internet Accounts › Add Account › Other › “CalDAV Account”, account type “Manual”, enter these details.",
+        "other": "Enter these details in DAVx⁵ (“Login with URL and user name”) or Thunderbird."
+      },
+      "server": "Server",
+      "username": "User name",
+      "password": "Password",
+      "passwordHelp": "Shown only now. Only for this device – not your hocX password.",
+      "listUrl": "Direct address of the list",
+      "listUrlHelp": "Only needed if the app does not find the list itself (e.g. older Thunderbird versions).",
+      "fineprint": "CalDAV account, encrypted (HTTPS)."
+    }
+  },
+  "profilePage": {
+    "title": "hocX tasks on this device",
+    "intro": "Tap “Load profile”. Then install the profile in Settings – the list appears in Reminders.",
+    "load": "Load profile",
+    "expired": "This link has expired or has already been used. Create a new link in hocX under Connections.",
+    "privacy": "The profile only contains the login details for your task list and can be removed in Settings at any time."
   }
 }

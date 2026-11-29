@@ -367,7 +367,8 @@
       "account_password_reset": "Password",
       "album_partner": "Shared album",
       "submission_access": "Personal submission",
-      "claude_connection": "Claude"
+      "claude_connection": "Claude",
+      "caldav_connection": "Reminders"
     },
     "reason": {
       "share_files": "Public link to {count, plural, one {# file} other {# files}}",
@@ -381,7 +382,8 @@
       "album_partner": "Album shared with {partner}{status, select, pending { (invitation pending)} other {}}{publicLinks, select, 1 {; the partner may create public links} other {}}",
       "unknown": "Public access (new type)",
       "submission_access": "Personal link of {person} for “{assignment}”: {level, select, manage {view, withdraw and resubmit} other {view}}",
-      "claude_connection": "Claude connection “{name}” of {person} (read-only: {areas}){status, select, pending { – not connected yet} other {{hasClient, select, yes { – connected to {client}} other {}}}}"
+      "claude_connection": "Claude connection “{name}” of {person} (read-only: {areas}){status, select, pending { – not connected yet} other {{hasClient, select, yes { – connected to {client}} other {}}}}",
+      "caldav_connection": "Tasks on the device “{device}” of {person} ({scope, select, all {all visible} other {own}}{tags, select, 0 {} other {, with tag filter}}; {write, select, 1 {checking off allowed} other {read only}})"
     },
     "expiry": {
       "date": "until {date}",
@@ -861,5 +863,13 @@
     "regenerateConfirm": "Existing too",
     "regenerateSkip": "New uploads only",
     "regenerateQueued": "Turned on, {count, plural, one {# video is} other {# videos are}} being processed in the background."
+  },
+  "caldav": {
+    "title": "Calendar apps",
+    "label": "Allow checking off from calendar apps",
+    "hint": "Members can check off their tasks in Apple Reminders and similar apps (each connection still stays read-only until the person turns it on). Off: all connections are view only.",
+    "saved": "Saved",
+    "saveFailed": "The setting could not be saved.",
+    "loadFailed": "The setting could not be loaded."
   }
 }

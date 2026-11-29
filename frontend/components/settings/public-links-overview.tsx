@@ -25,6 +25,8 @@ export function linkGroup(kind: string): Exclude<Group, "all"> {
   if (kind.startsWith("share_")) return "files";
   if (kind.startsWith("submission_")) return "submissions";
   if (kind.startsWith("calendar_")) return "calendar";
+  // Pendenzen in Kalender-Apps (CalDAV, 1.9): ein Gerät je Zeile
+  if (kind.startsWith("caldav_")) return "calendar";
   if (kind.startsWith("account_")) return "accounts";
   // Claude-Zugriff (1.8): Verbindungen der Mitglieder, verwaltet unter Mandant-Einstellungen › Claude-Zugriff
   if (kind.startsWith("claude_")) return "claude";
@@ -225,7 +227,7 @@ export function PublicLinksOverview({
   // Hinweis statt «Verwalten», wo hocX den Link nicht verwaltet
   function manageHint(link: PublicLinkItem) {
     if (link.manage_href) return null;
-    if (link.kind.startsWith("calendar_")) return t("hint.calendar");
+    if (link.kind.startsWith("calendar_") || link.kind.startsWith("caldav_")) return t("hint.calendar");
     if (link.kind === "share_album_partner") return t("hint.partner");
     return null;
   }

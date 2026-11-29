@@ -3,6 +3,7 @@ import { ResponsiveView } from "@/components/mobile/responsive-view";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
+import { CalDavTenantSettings } from "@/components/settings/caldav-tenant-settings";
 import { PublicLinksOverview } from "@/components/settings/public-links-overview";
 import { AppShell } from "@/components/ui/app-shell";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
@@ -29,8 +30,20 @@ export default async function TenantPublicLinksPage() {
     canRevoke: can(session, "sharing.public"),
     canOpenActivity: can(session, "activity.read"),
   };
-  const content = <PublicLinksOverview {...props} />;
-  const mobileContent = <PublicLinksOverview {...props} mobile />;
+  // 1.9: «Abhaken aus Kalender-Apps erlauben» gehört zu den Wegen in die Vereinsdaten (CalDAV-Geräte
+  // erscheinen in dieser Liste)
+  const content = (
+    <>
+      <CalDavTenantSettings />
+      <PublicLinksOverview {...props} />
+    </>
+  );
+  const mobileContent = (
+    <>
+      <CalDavTenantSettings />
+      <PublicLinksOverview {...props} mobile />
+    </>
+  );
 
   return (
     <AppShell initialSession={session}>

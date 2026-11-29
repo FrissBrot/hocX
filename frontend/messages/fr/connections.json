@@ -1,7 +1,7 @@
 {
   "page": {
     "title": "Connexions",
-    "description": "Affichez vos rendez-vous et vos tâches de hocX dans Apple Calendrier ou Google Agenda. Les calendriers se mettent à jour automatiquement – les modifications se font toujours dans hocX.",
+    "description": "Affiche tes événements et tâches hocX dans Apple Calendrier, Google Agenda ou Outlook – et tes tâches dans Apple Rappels. Les calendriers se mettent à jour automatiquement – tu continues à modifier dans hocX.",
     "docsLink": "En savoir plus dans l'aide"
   },
   "status": {
@@ -25,7 +25,8 @@
     "scopeAll": "Toutes les tâches que je vois",
     "includeCompleted": "Afficher les tâches terminées",
     "hideDetails": "Transmettre uniquement le titre et la date",
-    "hideDetailsHelp": "Sans description, lieu ni noms. Google enregistre les calendriers abonnés sur ses propres serveurs."
+    "hideDetailsHelp": "Sans description, lieu ni noms. Google enregistre les calendriers abonnés sur ses propres serveurs.",
+    "tags": "Seulement avec ces tags"
   },
   "actions": {
     "enable": "Créer la connexion",
@@ -33,7 +34,8 @@
     "google": "Google Agenda",
     "regenerate": "Générer une nouvelle URL",
     "remove": "Supprimer la connexion",
-    "more": "Autres actions"
+    "more": "Autres actions",
+    "outlook": "Outlook"
   },
   "url": {
     "label": "URL d'abonnement",
@@ -57,18 +59,200 @@
     "removed": "Connexion supprimée",
     "failed": "Cela n'a pas fonctionné. Veuillez réessayer."
   },
-  "howto": {
-    "title": "Comment le configurer",
-    "apple": "Apple (iPhone, iPad, Mac) : touchez « Apple Calendrier » et confirmez l'abonnement. La mise à jour se fait environ toutes les heures.",
-    "google": "Google : ouvrez « Google Agenda » et ajoutez-le. Google ne recharge les calendriers abonnés que toutes les quelques heures – les modifications y apparaissent avec un délai.",
-    "android": "Android : utilisez l'option Google – le calendrier apparaît ensuite aussi dans l'application de calendrier du téléphone.",
-    "readOnly": "La connexion fonctionne dans un seul sens : les modifications se font dans hocX, pas dans le calendrier."
-  },
   "hint": {
     "events": "Afficher les rendez-vous dans Apple Calendrier ou Google Agenda",
     "todos": "Afficher les tâches dans Apple Calendrier ou Google Agenda",
     "action": "Connecter",
     "linked": "Connecté à votre calendrier",
     "manage": "Gérer"
+  },
+  "tags": {
+    "none": "Tout (sans restriction)",
+    "search": "Chercher un tag",
+    "noTags": "L'organisation n'a pas encore de tags",
+    "noMatch": "Aucun tag correspondant",
+    "selected": "Tags choisis",
+    "remove": "Retirer le tag « {tag} »",
+    "helpAll": "Sans sélection, tout est inclus.",
+    "helpAny": "Est inclus ce qui porte au moins un de ces tags.",
+    "preview": {
+      "events": "{count, plural, =0 {Aucun événement ne correspond pour l'instant} one {# événement correspond pour l'instant} other {# événements correspondent pour l'instant}}",
+      "todos": "{count, plural, =0 {Aucune tâche ne correspond pour l'instant} one {# tâche correspond pour l'instant} other {# tâches correspondent pour l'instant}}"
+    }
+  },
+  "guides": {
+    "calendar": {
+      "title": "Comment s'abonner au calendrier",
+      "readOnly": "L'abonnement fonctionne dans un seul sens : les modifications se font dans hocX, pas dans le calendrier.",
+      "apple": {
+        "label": "Apple",
+        "step1": "Touche ou clique sur « Apple Calendrier » ci-dessus (sur iPhone, iPad ou Mac).",
+        "step2": "Confirme « S'abonner ». Tu peux garder le nom et la couleur.",
+        "step3": "Le calendrier apparaît dans l'app Calendrier et se met à jour environ toutes les heures."
+      },
+      "google": {
+        "label": "Google",
+        "step1": "Sur un ordinateur, clique sur « Google Agenda » et connecte-toi à Google.",
+        "step2": "Confirme « Ajouter ». Le calendrier figure ensuite sous « Autres agendas ».",
+        "step3": "Android : affiche le nouveau calendrier dans les réglages de l'app Agenda. Google ne recharge que toutes les quelques heures."
+      },
+      "outlook": {
+        "label": "Outlook",
+        "step1": "Clique sur « Outlook » (Outlook sur le web) – ou copie l'URL d'abonnement.",
+        "step2": "Dans Outlook : Calendrier › Ajouter un calendrier › « S'abonner à partir du web », colle l'adresse.",
+        "step3": "Confirme le nom et importe. Outlook met à jour les calendriers abonnés avec un certain délai."
+      }
+    },
+    "reminders": {
+      "iphone": {
+        "step1": "Touche « Charger le profil » – ou scanne le code QR sur l'ordinateur avec l'appareil photo de l'iPhone.",
+        "step2": "Confirme « Autoriser ». Le profil est téléchargé.",
+        "step3": "Ouvre Réglages. Tout en haut figure « Profil téléchargé » – touche-le.",
+        "step4": "Touche « Installer » et saisis ton code. La mention « Non vérifié » est normale.",
+        "step5": "Ouvre Rappels : ta liste apparaît après un court instant."
+      },
+      "mac": {
+        "step1": "Clique sur « Télécharger le profil » et ouvre le fichier dans le dossier Téléchargements.",
+        "step2": "Réglages Système › Général › Gestion des appareils (ou Confidentialité et sécurité › Profils) : double-clique sur le profil et « Installer ».",
+        "step3": "Ouvre Rappels : ta liste apparaît dans la barre latérale."
+      },
+      "other": {
+        "step1": "Android : installe DAVx⁵ et choisis « Connexion avec URL et nom d'utilisateur ». Thunderbird : Nouvel agenda › Sur le réseau.",
+        "step2": "Saisis le serveur, le nom d'utilisateur et le mot de passe ci-dessous.",
+        "step3": "Active la liste. Sur Android, des apps comme jtx Board ou Tasks.org affichent les tâches."
+      }
+    }
+  },
+  "reminders": {
+    "entry": "Afficher les tâches dans Apple Rappels",
+    "title": "Tâches dans Rappels",
+    "description": "Tes tâches comme liste à part dans Apple Rappels (iPhone, iPad, Mac) – ou dans d'autres apps de tâches. Un appareil, une connexion.",
+    "listLabel": "Appareils connectés",
+    "fineprint": "Technique : CalDAV avec un mot de passe d'app propre à chaque appareil.",
+    "docsLink": "Guide",
+    "addDevice": "Connecter un autre appareil",
+    "listName": "hocX – Tâches ({tenant})",
+    "invalid": "Mot de passe révoqué – reconfigurer : tu t'es déconnecté partout, tu as changé ton mot de passe ou tu ne peux plus voir les tâches. Crée un nouveau mot de passe et reconfigure l'appareil.",
+    "options": {
+      "scope": "Quelles tâches",
+      "scopeMine": "Seulement mes tâches",
+      "scopeAll": "Toutes les tâches que je vois",
+      "tags": "Seulement avec ces tags",
+      "allowComplete": "Cocher dans l'app termine la tâche dans hocX",
+      "allowCompleteHelp": "Désactivé par défaut : la liste sert uniquement à consulter. Le titre et l'échéance ne peuvent jamais être modifiés, seulement terminé ou rouvert."
+    },
+    "errors": {
+      "failed": "Cela n'a pas fonctionné. Merci de réessayer."
+    },
+    "toasts": {
+      "saved": "Enregistré",
+      "removed": "Appareil retiré"
+    },
+    "confirm": {
+      "reset": "L'ancien mot de passe ne fonctionnera plus. Tu reconfigures l'appareil (nouveau profil ou nouveau mot de passe).",
+      "resetLabel": "Nouveau mot de passe",
+      "remove": "« {name} » ne recevra plus de tâches. Supprime aussi le compte sur l'appareil (Réglages › Apps › Rappels › Comptes, ou supprimer le profil).",
+      "removeLabel": "Retirer"
+    },
+    "status": {
+      "invalid": "À reconfigurer",
+      "connected": "Connecté",
+      "waiting": "Pas encore récupéré"
+    },
+    "meta": {
+      "lastAccess": "Dernière récupération : {date} ({client})",
+      "neverAccessed": "L'appareil n'a pas encore récupéré la liste",
+      "tags": "Tags : {tags}"
+    },
+    "client": {
+      "apple": "Apple",
+      "davx5": "DAVx⁵",
+      "thunderbird": "Thunderbird",
+      "other": "autre app"
+    },
+    "writeState": {
+      "blocked": "Ton organisation n'autorise pas de cocher depuis les apps de calendrier – la liste sert uniquement à consulter.",
+      "no_permission": "Tu ne peux pas terminer de tâches dans hocX – la liste sert uniquement à consulter.",
+      "short": {
+        "on": "cocher autorisé",
+        "off": "consultation",
+        "blocked": "consultation (organisation)",
+        "no_permission": "consultation"
+      }
+    },
+    "actions": {
+      "setupAgain": "Reconfigurer",
+      "newPassword": "Nouveau mot de passe",
+      "remove": "Retirer"
+    },
+    "wizard": {
+      "defaultName": {
+        "iphone": "iPhone",
+        "mac": "Mac",
+        "other": "Téléphone"
+      },
+      "cancel": "Annuler",
+      "create": "Continuer",
+      "finish": "Terminé",
+      "intro": "Deux étapes : choisir l'appareil, puis installer le profil. Tout est déjà réglé judicieusement.",
+      "deviceLabel": "Sur quel appareil ?",
+      "device": {
+        "iphone": {
+          "title": "iPhone ou iPad",
+          "hint": "Apple Rappels"
+        },
+        "mac": {
+          "title": "Mac",
+          "hint": "Apple Rappels"
+        },
+        "other": {
+          "title": "Autres",
+          "hint": "Android (DAVx⁵), Thunderbird"
+        }
+      },
+      "nameLabel": "Nom de l'appareil",
+      "nameHelp": "Seulement pour toi, pour reconnaître l'appareil plus tard.",
+      "defaults": "Préréglé : seulement tes tâches, sans restriction de tags, en consultation.",
+      "moreOptions": "Plus d'options",
+      "lessOptions": "Moins d'options",
+      "setupTitle": {
+        "iphone": "Configurer sur l'iPhone ou l'iPad",
+        "mac": "Configurer sur le Mac",
+        "other": "Configurer dans l'app"
+      },
+      "detected": "Connexion détectée – l'appareil a récupéré la liste ({date}).",
+      "waiting": "En attente de l'appareil … Dès qu'il récupère la liste pour la première fois, « Connexion détectée » s'affiche ici.",
+      "qrTitle": "Scanner avec l'iPhone",
+      "qrHelp": "Ouvre l'appareil photo de l'iPhone ou de l'iPad et vise le code. Touche ensuite le lien puis « Charger le profil ».",
+      "qrAlt": "Code QR pour ouvrir le profil sur l'iPhone",
+      "downloadMac": "Télécharger le profil",
+      "loadProfile": "Charger le profil",
+      "profileOnce": "Le lien est valable 10 minutes et une seule fois.",
+      "newLink": "Créer un nouveau lien",
+      "newLinkDone": "Nouveau lien créé – l'ancien mot de passe n'est plus valable."
+    },
+    "manual": {
+      "show": "Configurer plutôt à la main",
+      "hide": "Masquer les données",
+      "intro": {
+        "iphone": "Réglages › Apps › Rappels › Comptes › Ajouter un compte › Autre › « Ajouter un compte CalDAV » et saisir ces données.",
+        "mac": "Réglages Système › Comptes Internet › Ajouter un compte › Autre › « Compte CalDAV », type « Manuel », saisir ces données.",
+        "other": "Saisir ces données dans DAVx⁵ (« Connexion avec URL et nom d'utilisateur ») ou Thunderbird."
+      },
+      "server": "Serveur",
+      "username": "Nom d'utilisateur",
+      "password": "Mot de passe",
+      "passwordHelp": "Affiché seulement maintenant. Uniquement pour cet appareil – pas ton mot de passe hocX.",
+      "listUrl": "Adresse directe de la liste",
+      "listUrlHelp": "Nécessaire seulement si l'app ne trouve pas la liste elle-même (p. ex. anciennes versions de Thunderbird).",
+      "fineprint": "Compte CalDAV, chiffré (HTTPS)."
+    }
+  },
+  "profilePage": {
+    "title": "Tâches hocX sur cet appareil",
+    "intro": "Touche « Charger le profil ». Installe-le ensuite dans Réglages – la liste apparaît dans Rappels.",
+    "load": "Charger le profil",
+    "expired": "Ce lien a expiré ou a déjà été utilisé. Crée un nouveau lien dans hocX sous Connexions.",
+    "privacy": "Le profil contient uniquement les accès à ta liste de tâches et peut être supprimé à tout moment dans Réglages."
   }
 }

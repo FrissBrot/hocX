@@ -1358,3 +1358,4 @@
 
 /* Abo und Nutzung › Speicher: Video-Einstellung «Abspielkopien speichern» (1.8), Schalter wie Datenschutz */
 .tenant-media-settings { display: grid; gap: var(--space-1); margin-top: var(--space-2); }
+.tenant-caldav-settings { display: grid; gap: var(--space-1); margin-bottom: var(--space-4); }

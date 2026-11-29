@@ -661,11 +661,15 @@ export type CalendarFeed = {
   todo_scope: "mine" | "all";
   include_completed: boolean;
   hide_details: boolean;
+  /** Tag-Filter (1.9): mindestens einer der Tags; leer = alles */
+  filter_tags: string[];
   created_at: string;
   token_created_at: string;
   last_accessed_at: string | null;
   status: "active" | "invalid";
 };
+
+export type CalendarTagOptions = { events: string[]; todos: string[] };
 
 export type PublicShareFile = {
   id: string;

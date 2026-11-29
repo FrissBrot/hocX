@@ -15,12 +15,23 @@ führt ein kleiner Hinweis direkt dorthin.
 Übertragen werden Einträge von etwa einem halben Jahr zurück bis zwei Jahre voraus. Mit
 *Nur Titel und Datum übertragen* bleiben Beschreibung, Ort und Namen weg.
 
+## Tag-Filter {#tags}
+
+Mit *Nur mit diesen Tags* kommt nur, was **mindestens einen** der gewählten Tags trägt (Termine:
+das Feld *Tag*, Pendenzen: ihre Tags). Ohne Auswahl kommt alles. Die Vorschau zeigt, wie viele
+Einträge gerade passen. Den Filter kannst du jederzeit ändern – die Abo-URL bleibt gleich.
+
+Pendenzen als Liste in **Apple Erinnerungen** (statt im Kalender): siehe
+[Pendenzen in Apple Erinnerungen](erinnerungen.md).
+
 ## Einrichten
 
 1. *Verknüpfung erstellen* wählen.
 2. **Apple** (iPhone, iPad, Mac): *Apple Kalender* antippen und das Abo bestätigen.
 3. **Google** / Android: *Google Kalender* öffnen und hinzufügen. Der Kalender erscheint danach
    auch in der Kalender-App auf Android-Handys.
+4. **Outlook**: *Outlook* öffnen (Outlook im Web) oder in Outlook *Kalender hinzufügen › Aus dem
+   Internet abonnieren* und die Abo-URL einfügen.
 
 Die Verknüpfung funktioniert **nur in eine Richtung**: Änderungen werden in hocX gemacht.
 Apple lädt etwa stündlich neu, Google nur alle paar Stunden.
