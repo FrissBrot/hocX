@@ -67,11 +67,6 @@ ALLOWED = {
     # Prüfung im Service (dort mit require_permission, Tests in test_user_service.py usw.).
     "users.list_users": "UserService (access.manage)",
     "users.create_user": "UserService (access.manage)",
-    "users.get_user": "UserService (access.manage)",
-    "users.patch_user": "UserService (access.manage)",
-    "users.delete_user": "UserService (access.manage)",
-    "users.get_user_mfa": "MfaService._managed_user (access.manage)",
-    "users.delete_user_mfa_factor": "MfaService._managed_user (access.manage)",
     "tenants.list_tenants": "TenantService._manageable_tenant_ids (settings.manage)",
     "tenants.patch_tenant": "TenantService (settings.manage)",
     "tenants.get_tenant_subscription": "TenantService (settings.manage)",
