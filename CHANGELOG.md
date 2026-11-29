@@ -8,6 +8,8 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.8.0] - 2026-11-29
+
 ### Neu
 
 - **Videos in der Galerie (Inkrement 1).** MP4, MOV und M4V bis 1 GB lassen sich direkt hochladen
@@ -63,6 +65,10 @@ Installationen aktualisieren können.
   für den media-worker; fehlt es, meldet der Dienst einen Fehler und verarbeitet keine Videos.
 - **Migrationen** `0337_video_assets` und `0338_claude_access` (in dieser Reihenfolge, laufen beim
   Deploy automatisch).
+
+### Behoben
+
+- **eCamp: Aktivitäten ohne Programmnummer im Titel.** «7.1 Morgensport» heisst in hocX «Morgensport»; die Nummer bleibt intern erhalten. Bestehende Aktivitäten passen sich beim nächsten Abgleich an.
 
 ## [1.7.0] - 2026-11-29
 
