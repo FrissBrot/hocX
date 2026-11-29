@@ -200,6 +200,9 @@ async function route(request: NextRequest, requestHeaders: Headers) {
     rewrittenPathname === "/auth/set-password" ||
     // Persönlicher Abgabe-Link (Token im URL-Fragment, backend public_submission_access.py)
     rewrittenPathname === "/abgabe/verwalten" ||
+    // Zustimmung «Claude verbinden»: Anfrage-ID im Fragment; ohne Sitzung merkt sich die Seite die
+    // ID und schickt selbst auf /login (Redirect hier verlöre den Rücksprung). Zeigt ohne Sitzung nichts.
+    rewrittenPathname === "/claude-connect" ||
     rewrittenPathname === "/share" ||
     rewrittenPathname.startsWith("/share/") ||
     rewrittenPathname === WEBSITE_PATH ||
