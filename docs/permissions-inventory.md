@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 804 (Plattform-Admin: 202)
+- Routen gesamt: 805 (Plattform-Admin: 202)
 - Mandanten-Routen mit Rechteprüfung: 505
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 97
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 98
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 32
 
@@ -119,6 +119,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/public/caldav-profile` | Apple-Profil: Einmal-Ticket im POST-Body (10 min, einmalig) + Rate-Limit; Person frisch aufgelöst (meetings.read in caldav.connections._resolve_user) |
 | `GET /api/public/calendar/{token}.ics` | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers` | öffentlicher Preis-/Kundenkatalog der Website |
+| `GET /api/public/customers/count` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/logos/{key}.png` | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/maintenance-status` | öffentlicher Wartungsstatus |
 | `GET /api/public/plan-comparison` | öffentlicher Preis-/Kundenkatalog der Website |
@@ -562,6 +563,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/public/caldav-profile` | Apple-Profil: Einmal-Ticket im POST-Body (10 min, einmalig) + Rate-Limit; Person frisch aufgelöst (meetings.read in caldav.connections._resolve_user) |
 | `GET /api/public/calendar/{token}.ics` | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers` | öffentlicher Preis-/Kundenkatalog der Website |
+| `GET /api/public/customers/count` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/logos/{key}.png` | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/maintenance-status` | öffentlicher Wartungsstatus |
 | `GET /api/public/plan-comparison` | öffentlicher Preis-/Kundenkatalog der Website |

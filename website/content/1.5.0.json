@@ -1,0 +1,82 @@
+{
+  "version": "1.5.0",
+  "title": {
+    "de": "Fotosuche und Abgaben direkt aus Pendenzen",
+    "en": "Photo search and submissions straight from tasks",
+    "fr": "Recherche de photos et remises directement depuis les tâches",
+    "it": "Ricerca foto e consegne direttamente dai compiti"
+  },
+  "items": [
+    {
+      "title": {
+        "de": "Fotos finden",
+        "en": "Find photos",
+        "fr": "Trouver des photos",
+        "it": "Trovare le foto"
+      },
+      "text": {
+        "de": "Die Fotosuche findet Bilder über Dateinamen, Tags, Alben, Termine und Aufnahmedatum und verzeiht Tippfehler.",
+        "en": "Photo search finds pictures by file name, tags, albums, events and capture date, and forgives typos.",
+        "fr": "La recherche de photos trouve les images par nom de fichier, tags, albums, rendez-vous et date de prise de vue, et tolère les fautes de frappe.",
+        "it": "La ricerca foto trova le immagini per nome del file, tag, album, appuntamenti e data di scatto e perdona gli errori di battitura."
+      }
+    },
+    {
+      "feature": "abgabebox",
+      "title": {
+        "de": "Abgaben aus Pendenzen",
+        "en": "Submissions from tasks",
+        "fr": "Remises depuis les tâches",
+        "it": "Consegne dai compiti"
+      },
+      "text": {
+        "de": "Eine Pendenz kann Unterlagen über die Abgabebox einsammeln; Stand und Link stehen direkt in der Pendenz.",
+        "en": "A task can collect documents through the submission box; progress and link appear right in the task.",
+        "fr": "Une tâche peut collecter des documents via la boîte de remise ; l’avancement et le lien figurent directement dans la tâche.",
+        "it": "Un compito può raccogliere documenti tramite la casella di consegna; stato e link sono direttamente nel compito."
+      }
+    },
+    {
+      "title": {
+        "de": "Schnelle Pendenzen im Protokoll",
+        "en": "Quick tasks in the minutes",
+        "fr": "Tâches rapides dans le procès-verbal",
+        "it": "Compiti rapidi nel verbale"
+      },
+      "text": {
+        "de": "Pendenzen direkt im Traktandum erfassen, mit Vorschlägen wie «morgen» oder «nächste Sitzung».",
+        "en": "Add tasks right in the agenda item, with suggestions such as “tomorrow” or “next meeting”.",
+        "fr": "Saisir des tâches directement dans le point de l’ordre du jour, avec des suggestions comme « demain » ou « prochaine séance ».",
+        "it": "Inserire i compiti direttamente nel punto all’ordine del giorno, con proposte come «domani» o «prossima seduta»."
+      }
+    },
+    {
+      "title": {
+        "de": "Anmeldungen im Blick",
+        "en": "Sign-ins at a glance",
+        "fr": "Connexions en un coup d’œil",
+        "it": "Accessi sotto controllo"
+      },
+      "text": {
+        "de": "Admins einer Organisation sehen unter «Sicherheit & Anmeldungen» Warnungen und die Anmeldeaktivität je Konto und können Sitzungen beenden.",
+        "en": "Organisation admins see warnings and sign-in activity per account under “Security & sign-ins” and can end sessions.",
+        "fr": "Sous « Sécurité et connexions », les admins d’une organisation voient les alertes et l’activité de connexion par compte et peuvent fermer des sessions.",
+        "it": "In «Sicurezza e accessi» gli amministratori di un’organizzazione vedono avvisi e attività di accesso per account e possono terminare le sessioni."
+      }
+    },
+    {
+      "title": {
+        "de": "Alles per Tastatur",
+        "en": "Everything by keyboard",
+        "fr": "Tout au clavier",
+        "it": "Tutto da tastiera"
+      },
+      "text": {
+        "de": "Mit «?» erscheint eine Übersicht aller Tastenkürzel, die gerade gelten.",
+        "en": "Press “?” to see all keyboard shortcuts that currently apply.",
+        "fr": "La touche « ? » affiche tous les raccourcis clavier disponibles à cet endroit.",
+        "it": "Con «?» compare una panoramica di tutte le scorciatoie da tastiera valide in quel momento."
+      }
+    }
+  ]
+}

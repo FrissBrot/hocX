@@ -154,6 +154,41 @@ Wenn Test erfolgreich war:
    die GitHub-Markierung als neuester Release. Bereits veroeffentlichte Releases werden
    bei Wiederholungen beibehalten; ein Tag auf einem anderen Commit fuehrt zum Abbruch.
 
+### Website-Inhalte einer Feature-Version (Pflicht vor jedem x.y.0)
+
+Die öffentliche Website zeigt «Neu in hocX x.y», die Ankündigung im Kopf und die Seite «Neuigkeiten»
+nicht aus dem rohen CHANGELOG (zu technisch, teils interne Betriebs- und Sicherheitsdetails), sondern
+aus einer kundenverständlichen Zusammenfassung je Feature-Version: `website/content/<x.y.0>.json`.
+Preise, Abos, Funktionsvergleich und Kundenliste kommen weiterhin live aus der Datenbank.
+
+1. Während der Entwicklung: Entwurf anlegen, sobald `[Unveröffentlicht]` neue Funktionen hat
+   (`"draft": true`; der Check gibt sonst einen Hinweis). Ein Entwurf erscheint nirgends.
+2. Beim Release (Abschnitt `## [x.y.0] - JJJJ-MM-TT` im CHANGELOG anlegen): im selben Commit
+   `"draft"` entfernen, Titel und 3–6 kurze Punkte in **allen** Sprachen aus `i18n/locales.json`
+   prüfen (keine Migrationsnummern, Variablen, internen Begriffe oder Sicherheitsdetails), optional
+   `"feature": "<code>"` aus `permissions/features.json`, dann `python3 scripts/sync-website-content.py`
+   (schreibt `frontend/lib/website/releases.generated.json`, mit einchecken).
+3. Patch-Versionen (x.y.z, z > 0) bringen keine Funktionen und brauchen nichts.
+
+Beispiel `website/content/1.9.0.json`:
+
+```json
+{
+  "version": "1.9.0",
+  "title": { "de": "Kalender-Abo je Gruppe", "en": "…", "fr": "…", "it": "…" },
+  "items": [
+    { "feature": "task_packages",
+      "title": { "de": "Aufgabenpakete pro Gruppe", "en": "…", "fr": "…", "it": "…" },
+      "text": { "de": "Ein Satz, was Vereine davon haben.", "en": "…", "fr": "…", "it": "…" } }
+  ]
+}
+```
+
+`python3 scripts/sync-website-content.py --check` (CI, Pre-Commit, Release-Workflow für den
+getesteten Commit) bricht ab, wenn eine veröffentlichte x.y.0 keine Datei hat, noch `draft` trägt,
+eine Sprache fehlt, ein Feature-Code nicht mehr im Katalog steht oder die erzeugte Datei veraltet ist.
+Fehlt die Zusammenfassung, wird der Kandidat nicht promotet: Datei ergänzen, neuen Kandidaten bauen.
+
 Die Versionsnummer auf der Login-Seite oeffnet den passenden GitHub-Release samt
 Changelog in einem neuen Tab. Entwicklungs-, Test- und moving tags oeffnen die
 Release-Uebersicht. Fuer den direkten Versionslink `HOCX_VERSION` auf den exakten

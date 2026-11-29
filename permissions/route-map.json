@@ -3696,6 +3696,10 @@
       "handler": "public_catalog.list_public_customers",
       "note": "öffentlicher Preis-/Kundenkatalog der Website"
     },
+    "GET /api/public/customers/count": {
+      "handler": "public_catalog.get_public_customer_count",
+      "note": "öffentlicher Preis-/Kundenkatalog der Website"
+    },
     "GET /api/public/customers/logos/{key}.png": {
       "handler": "public_catalog.get_public_customer_logo",
       "note": "Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404",

@@ -608,6 +608,8 @@ services:
       TRAEFIK_DOCS_DOMAIN: ${TRAEFIK_DOCS_DOMAIN:-}
       # Link auf der Update-Seite, wenn ein Update länger dauert (RUNBOOK Abschnitt 20); leer = kein Link
       HOCX_STATUS_PAGE_URL: ${HOCX_STATUS_PAGE_URL:-}
+      # Link «Echtheit prüfen» in der Fusszeile der Website (wie im Backend); leer = kein Link
+      DOCUMENT_VERIFY_BASE_URL: ${DOCUMENT_VERIFY_BASE_URL:-}
       HOCX_VERSION: ${HOCX_VERSION}
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
       HOCX_FRONTEND_IMAGE: ${HOCX_FRONTEND_IMAGE:-}

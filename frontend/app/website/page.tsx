@@ -1,45 +1,71 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
-import { WebsiteFooter } from "@/components/website/website-footer";
 import { WebsiteCustomers } from "@/components/website/website-customers";
-import { WebsiteLanguageSwitcher } from "@/components/website/website-language-switcher";
+import { WebsiteFooter } from "@/components/website/website-footer";
+import { WebsiteHeader } from "@/components/website/website-header";
+import { WebsiteNewsList } from "@/components/website/website-news";
 import { WebsitePlanComparison } from "@/components/website/website-plan-comparison";
 import { WebsitePricing } from "@/components/website/website-pricing";
+import { WebsiteSearchShortcutText } from "@/components/website/website-search-shortcut";
+import { WebsiteTour } from "@/components/website/website-tour";
+import { locales } from "@/i18n/locale-config.generated";
+import type { FeatureCode } from "@/lib/features.generated";
 import { backendFetch } from "@/lib/api/client";
 import { getMainAppUrl } from "@/lib/site-config";
-import { websiteBasePath } from "@/lib/website/paths";
-import type { PublicCustomer, PublicPlanComparison } from "@/types/api";
+import { toIntlLocale } from "@/lib/utils/format";
+import { featureAvailability, languageSentence, TRIAL_DAYS, type FeatureAvailability } from "@/lib/website/facts";
+import { websiteLegalFacts } from "@/lib/website/legal-facts";
+import { websiteCustomerCount, websiteCustomers } from "@/lib/website/public-data";
+import { TOUR_FEATURES, TOUR_TABS, type TourTab } from "@/lib/website/tour";
+import { websiteBasePath, websiteHref } from "@/lib/website/paths";
+import { featureVersionLabel, latestNews, localized, WEBSITE_RELEASES } from "@/lib/website/releases";
+import type { PublicPlanComparison } from "@/types/api";
 
-// Oeffentliche Landing Page (Hauptdomain, siehe TRAEFIK_WEBSITE_DOMAIN in proxy.ts). Texte kommen
-// aus messages/<locale>/website.json, Preise, Abos und Funktionsvergleich bei jedem Request frisch
-// aus dem Preiskatalog (GET /api/public/plan-comparison), die Kundenliste aus den im Adminportal freigegebenen
-// Mandanten (GET /api/public/customers) - Aenderungen dort sind sofort sichtbar.
+// Öffentliche Landing Page (Hauptdomain, siehe TRAEFIK_WEBSITE_DOMAIN in proxy.ts), Design «hocX
+// Landing Page v2». Datenquellen:
+// - Texte: messages/<locale>/website.json (Hosting und Backups aus legal.json, eine Quelle mit der
+//   Datenschutzerklärung), Sprachen aus i18n/locales.json.
+// - Preise, Abos, Pakete und Funktionsvergleich: bei jedem Request aus dem Preiskatalog der DB
+//   (GET /api/public/plan-comparison); «enthalten ab» je Bereich ebenfalls daraus.
+// - Kunden: im Adminportal freigegebene Mandanten (GET /api/public/customers) und die abgerundete
+//   Anzahl (GET /api/public/customers/count).
+// - «Neu in hocX x.y» und Ankündigung: website/content/<x.y.0>.json (gehört zum Release,
+//   lib/website/releases.ts).
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("website.meta");
   return { title: t("title"), description: t("description") };
 }
 
-const AGENDA_KEYS = ["agendaWelcome", "agendaAttendance", "agendaFinances", "agendaAnniversary", "agendaTodos", "agendaMisc"] as const;
-const ACTIVE_AGENDA = "agendaFinances";
+const MORE_ITEMS: readonly { key: string; feature?: FeatureCode }[] = [
+  { key: "events" },
+  { key: "attendance" },
+  { key: "finance", feature: "finance" },
+  { key: "lists" },
+  { key: "search" },
+  { key: "roles", feature: "custom_roles" },
+  { key: "mobile" },
+  { key: "accessibility" },
+  { key: "languages" },
+  { key: "domain", feature: "custom_domain" },
+  { key: "export" },
+];
+const AUDIENCES = ["boards", "youth", "companies", "committees"] as const;
+const SECURITY_ITEMS = ["hosting", "backup", "login", "passwords", "contracts", "export"] as const;
+const FAQ_ITEMS = ["word", "data", "accounts", "mobile", "languages", "trial", "termination", "prices"] as const;
+const OUTLINE = ["agendaWelcome", "agendaAttendance", "agendaFinances", "agendaAnniversary", "agendaTodos", "agendaEvents", "agendaMisc"] as const;
 const TRANSACTIONS = ["tx1", "tx2", "tx3"] as const;
-const EVENTS = [
-  { key: "event1", tag: "tagBoard", tone: "board", cancelled: false },
-  { key: "event2", tag: "tagEvent", tone: "event", cancelled: false },
-  { key: "event3", tag: "tagProject", tone: "project", cancelled: true },
-] as const;
-const AVATARS = [
-  { initials: "AM", tone: "1" }, // i18n-ok: Initialen im Mockup
-  { initials: "LK", tone: "2" }, // i18n-ok: Initialen im Mockup
-  { initials: "RB", tone: "3" }, // i18n-ok: Initialen im Mockup
-] as const;
+const NEWS_LIMIT = 5;
 
 export default async function WebsitePage() {
   const t = await getTranslations("website");
-  const [comparison, customers] = await Promise.all([
+  const legalFacts = await websiteLegalFacts();
+  const locale = await getLocale();
+  const [comparison, customers, customerCount] = await Promise.all([
     backendFetch<PublicPlanComparison>("/api/public/plan-comparison").then((result) => result ?? { plans: [], features: [] }),
-    backendFetch<PublicCustomer[]>("/api/public/customers").then((result) => result ?? []),
+    websiteCustomers().then((result) => result ?? []),
+    websiteCustomerCount(),
   ]);
   const plans = comparison.plans;
   const base = await websiteBasePath();
@@ -48,268 +74,364 @@ export default async function WebsitePage() {
   const contactEmail = process.env.WEBSITE_CONTACT_EMAIL?.trim() || null;
   const contactHref = contactEmail ? `mailto:${contactEmail}` : null;
   const strong = (chunks: React.ReactNode) => <strong>{chunks}</strong>;
+  const days = TRIAL_DAYS;
+  const languages = languageSentence(locales, toIntlLocale(locale));
+  const latest = WEBSITE_RELEASES[0] ?? null;
+  const latestLabel = latest ? featureVersionLabel(latest.version) : null;
+  const news = latestNews(WEBSITE_RELEASES, NEWS_LIMIT);
+  const availability = (feature: string): FeatureAvailability => featureAvailability(feature, comparison);
+  const tourAvailability = Object.fromEntries(
+    TOUR_TABS.filter((tab) => TOUR_FEATURES[tab]).map((tab) => [tab, availability(TOUR_FEATURES[tab] as string)])
+  ) as Partial<Record<TourTab, FeatureAvailability>>;
+  // Funktionen, die laut Katalog gar nicht buchbar sind, verspricht die Seite nicht
+  const moreItems = MORE_ITEMS.map((item) => ({ ...item, available: item.feature ? availability(item.feature) : ({ kind: "all" } as const) })).filter(
+    (item) => item.available.kind !== "unavailable"
+  );
+
+  const navLinks = [
+    { href: "#produkt", label: t("nav.product") },
+    { href: "#fuer-wen", label: t("nav.audiences") },
+    { href: "#sicherheit", label: t("nav.security") },
+    { href: "#preise", label: t("nav.pricing") },
+    ...(latestLabel ? [{ href: "#neu", label: t("nav.news", { version: latestLabel }) }] : []),
+  ];
 
   return (
-    <div className="ws-page">
-      <header className="ws-header">
-        <div className="ws-container ws-header-inner">
-          <a href="#top" className="ws-brand">
-            <span className="ws-logo" aria-hidden="true">
-              h
-            </span>
-            <span className="ws-brand-name">hocX</span>
-          </a>
-          <nav className="ws-nav" aria-label={t("nav.label")}>
-            <a href="#ablauf">{t("nav.howItWorks")}</a>
-            <a href="#funktionen">{t("nav.features")}</a>
-            <a href="#preise">{t("nav.pricing")}</a>
-            {plans.length > 0 ? <a href="#vergleich">{t("nav.comparison")}</a> : null}
-          </nav>
-          <div className="ws-header-actions">
-            <WebsiteLanguageSwitcher />
-            <a href={appLoginUrl} className="ws-link-quiet">
-              {t("nav.login")}
-            </a>
-            <a href="#preise" className="ws-button ws-button-small">
-              {t("nav.tryFree")}
-            </a>
-          </div>
-        </div>
-      </header>
+    <div className="ws-page" id="top">
+      <WebsiteHeader
+        base={base}
+        brandLabel={t("brand.home")}
+        navLabel={t("nav.label")}
+        links={navLinks}
+        loginHref={appLoginUrl}
+        loginLabel={t("nav.login")}
+        cta={{ href: "#preise", label: t("nav.tryFree", { days }) }}
+      />
 
       <main>
-        <section id="top" className="ws-container ws-hero">
+        <section className="ws-container ws-hero">
           <div className="ws-hero-copy">
-            <div className="ws-announce">
-              <span className="ws-announce-tag">{t("hero.badgeNew")}</span>
-              {t("hero.badgeText")}
-            </div>
+            {latest && latestLabel ? (
+              <a href="#neu" className="ws-announce">
+                <span className="ws-chip ws-chip-solid">{latestLabel}</span>
+                <span>{localized(latest.title, locale)}</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            ) : null}
             <h1 className="ws-display">
               {t("hero.titleLead")} <em>{t("hero.titleEmphasis")}</em>
             </h1>
-            <p className="ws-hero-lead">{t("hero.lead")}</p>
-            <div className="ws-hero-actions">
+            <p className="ws-lead ws-hero-lead">{t("hero.lead")}</p>
+            <div className="ws-actions">
               <a href="#preise" className="ws-button">
-                {t("hero.ctaPrimary")}
+                {t("hero.ctaPrimary", { days })}
               </a>
-              <a href="#ablauf" className="ws-button ws-button-outline">
+              <a href="#produkt" className="ws-button ws-button-outline">
                 {t("hero.ctaSecondary")}
               </a>
-              <span className="ws-hero-note">{t("hero.note")}</span>
             </div>
+            <ul className="ws-hero-bullets" aria-label={t("hero.bulletsLabel")}>
+              {[t("hero.bulletNoCard"), languages, t("hero.bulletEurope")].map((text) => (
+                <li key={text}>
+                  <span className="ws-check" aria-hidden="true">
+                    ✓
+                  </span>
+                  {text}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div className="ws-mock-wrap" aria-hidden="true">
-            <div className="ws-mock">
-              <div className="ws-mock-bar">
-                <span className="ws-mock-dot" />
-                <span className="ws-mock-dot" />
-                <span className="ws-mock-dot" />
-                <span className="ws-mock-url">{t("mock.url")}</span>
+          <div className="ws-hero-visual" aria-hidden="true">
+            <div className="ws-ui ws-editor">
+              <div className="ws-ui-bar">
+                <span className="ws-dot" />
+                <span className="ws-dot" />
+                <span className="ws-dot" />
+                <span className="ws-mono ws-muted">{t("mock.url")}</span>
               </div>
-              <div className="ws-mock-body">
-                <div className="ws-mock-agenda">
-                  <div className="ws-eyebrow-small">{t("mock.agendaLabel")}</div>
-                  {AGENDA_KEYS.map((key, index) => (
-                    <div key={key} className={key === ACTIVE_AGENDA ? "ws-mock-agenda-item ws-mock-agenda-item-active" : "ws-mock-agenda-item"}>
-                      {t("mock.agendaItem", { number: index + 1, title: t(`mock.${key}`) })}
-                    </div>
-                  ))}
+              <div className="ws-editor-head">
+                <div className="ws-ui-stack">
+                  <strong>{t("mock.title")}</strong>
+                  <span className="ws-muted ws-small">{t("mock.meta")}</span>
                 </div>
-                <div className="ws-mock-main">
-                  <div>
-                    <div className="ws-mock-meta">{t("mock.meetingMeta")}</div>
-                    <div className="ws-mock-title">{t("mock.agendaItem", { number: 3, title: t("mock.agendaFinances") })}</div>
+                <div className="ws-ui-row ws-editor-steps">
+                  <span className="ws-chip ws-chip-mute">✓ {t("mock.stepPlanned")}</span>
+                  <span className="ws-chip ws-chip-mute">✓ {t("mock.stepPrepared")}</span>
+                  <span className="ws-chip ws-chip-info">
+                    <span className="ws-dot ws-dot-live" />
+                    {t("mock.stepRunning")}
+                  </span>
+                  <span className="ws-chip ws-chip-outline">{t("mock.stepClose")}</span>
+                </div>
+                <div className="ws-avatars">
+                  <span className="ws-avatar ws-avatar-1">AM</span>{/* i18n-ok: Initialen im Mockup */}
+                  <span className="ws-avatar ws-avatar-2">LK</span>{/* i18n-ok: Initialen im Mockup */}
+                  <span className="ws-avatar ws-avatar-3">RB</span>{/* i18n-ok: Initialen im Mockup */}
+                </div>
+              </div>
+              <div className="ws-editor-body">
+                <div className="ws-editor-outline">
+                  <span className="ws-eyebrow-small">{t("mock.outline")}</span>
+                  {OUTLINE.map((key, index) => (
+                    <span key={key} className={key === "agendaFinances" ? "ws-outline-item ws-outline-item-active" : "ws-outline-item"}>
+                      {t("mock.agendaItem", { number: index + 1, title: t(`mock.${key}`) })}
+                    </span>
+                  ))}
+                  <span className="ws-muted ws-small ws-ui-row">
+                    <span className="ws-dot ws-dot-ok" />
+                    {t("mock.saved")}
+                  </span>
+                </div>
+                <div className="ws-editor-main">
+                  <div className="ws-ui-stack">
+                    <strong className="ws-serif ws-ui-title">{t("mock.agendaItem", { number: 3, title: t("mock.agendaFinances") })}</strong>
+                    <span className="ws-muted ws-small">{t("mock.lastChanged")}</span>
                   </div>
-                  <div className="ws-mock-stats">
-                    <div className="ws-mock-stat">
-                      <div className="ws-mock-stat-label">{t("mock.balanceLabel")}</div>
-                      <div className="ws-mock-stat-value">{t("mock.balanceValue")}</div>
+                  <div className="ws-stats">
+                    <div className="ws-stat">
+                      <div className="ws-muted ws-small">{t("mock.balanceLabel")}</div>
+                      <div className="ws-stat-value">{t("mock.balanceValue")}</div>
                     </div>
-                    <div className="ws-mock-stat">
-                      <div className="ws-mock-stat-label">{t("mock.deltaLabel")}</div>
-                      <div className="ws-mock-stat-value ws-positive">{t("mock.deltaValue")}</div>
+                    <div className="ws-stat">
+                      <div className="ws-muted ws-small">{t("mock.deltaLabel")}</div>
+                      <div className="ws-stat-value ws-positive">{t("mock.deltaValue")}</div>
                     </div>
                   </div>
-                  <div className="ws-mock-table">
-                    <div className="ws-mock-row ws-mock-row-head">
+                  <div className="ws-mini-table">
+                    <div className="ws-mini-row ws-mini-head">
                       <span>{t("mock.colDate")}</span>
                       <span>{t("mock.colDescription")}</span>
                       <span className="ws-align-end">{t("mock.colAmount")}</span>
                     </div>
                     {TRANSACTIONS.map((key) => (
-                      <div key={key} className="ws-mock-row">
+                      <div key={key} className="ws-mini-row">
                         <span className="ws-muted">{t(`mock.${key}Date`)}</span>
                         <span>{t(`mock.${key}Text`)}</span>
-                        <span className="ws-align-end ws-strong">{t(`mock.${key}Amount`)}</span>
+                        <strong className="ws-align-end">{t(`mock.${key}Amount`)}</strong>
                       </div>
                     ))}
                   </div>
-                  <p className="ws-mock-note">
+                  <p className="ws-ui-text">
                     {t.rich("mock.note", { strong })}
-                    <span className="ws-mock-caret" />
+                    <span className="ws-caret" />
                   </p>
+                  <div className="ws-ui-row ws-decision">
+                    <span className="ws-chip ws-chip-info">{t("mock.decision")}</span>
+                    <span className="ws-small">{t("mock.decisionText")}</span>
+                  </div>
                 </div>
-                <div className="ws-mock-side">
-                  <div className="ws-mock-side-head">
-                    <span className="ws-eyebrow-small">{t("mock.liveLabel")}</span>
-                    <div className="ws-avatars">
-                      {AVATARS.map((avatar) => (
-                        <span key={avatar.initials} className={`ws-avatar ws-avatar-${avatar.tone}`}>
-                          {avatar.initials}
-                        </span>
-                      ))}
+                <div className="ws-editor-side">
+                  <div className="ws-ui-stack">
+                    <span className="ws-eyebrow-small">{t("mock.attendance")}</span>
+                    <div className="ws-ui-row">
+                      <span className="ws-chip ws-chip-ok">{t("mock.present", { count: 6 })}</span>
+                      <span className="ws-chip ws-chip-warn">{t("mock.excused", { count: 1 })}</span>
                     </div>
                   </div>
-                  <div className="ws-eyebrow-small">{t("mock.newTodos")}</div>
-                  <div className="ws-mock-todos">
+                  <div className="ws-ui-stack">
+                    <span className="ws-eyebrow-small">{t("mock.newTodos")}</span>
                     {(["todo1", "todo2"] as const).map((key) => (
-                      <div key={key} className="ws-mock-todo">
-                        <div className="ws-mock-todo-title">{t(`mock.${key}Title`)}</div>
-                        <div className="ws-mock-todo-meta">{t(`mock.${key}Meta`)}</div>
+                      <div key={key} className="ws-side-card">
+                        <div className="ws-small ws-strong">{t(`mock.${key}Title`)}</div>
+                        <div className="ws-muted ws-small">{t(`mock.${key}Meta`)}</div>
                       </div>
                     ))}
                   </div>
-                  <div className="ws-mock-saved">
-                    <span className="ws-mock-saved-dot" />
-                    {t("mock.autosaved")}
+                  <div className="ws-ui-stack">
+                    <span className="ws-eyebrow-small">{t("mock.nextEvents")}</span>
+                    <div className="ws-ui-row">
+                      <span className="ws-date-badge">
+                        <span>{t("mock.eventMonth")}</span>
+                        <strong>{t("mock.eventDay")}</strong>
+                      </span>
+                      <span className="ws-small">
+                        {t("mock.eventTitle")}
+                        <br />
+                        <span className="ws-muted">{t("mock.eventPlace")}</span>
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
+            <div className="ws-toast">
+              <span className="ws-toast-icon">!</span>{/* i18n-ok: Symbol im Mockup */}
+              <span className="ws-small">
+                <strong>{t("mock.conflictTitle")}</strong>
+                <br />
+                <span className="ws-muted">{t("mock.conflictText")}</span>
+              </span>
+            </div>
           </div>
         </section>
 
-        <WebsiteCustomers customers={customers} />
+        <WebsiteCustomers customers={customers} organizationsAtLeast={customerCount?.organizations_at_least ?? null} />
 
         <section id="ablauf" className="ws-container ws-section">
           <div className="ws-section-intro-split">
             <h2 className="ws-h2">{t("steps.title")}</h2>
-            <p className="ws-section-lead">{t("steps.lead")}</p>
+            <p className="ws-lead">{t("steps.lead")}</p>
           </div>
           <div className="ws-steps">
-            {(["step1", "step2", "step3"] as const).map((key) => (
-              <div key={key} className={key === "step2" ? "ws-step ws-step-highlight" : "ws-step"}>
-                <span className="ws-step-label">{t(`steps.${key}Label`)}</span>
-                <h3 className="ws-step-title">{t(`steps.${key}Title`)}</h3>
-                <p className="ws-step-text">{t(`steps.${key}Text`)}</p>
+            <article className="ws-card ws-step">
+              <span className="ws-num">{t("steps.step1Label")}</span>
+              <h3 className="ws-h3">{t("steps.step1Title")}</h3>
+              <p className="ws-muted">{t("steps.step1Text")}</p>
+              <div className="ws-step-visual" aria-hidden="true">
+                <div className="ws-ui-row ws-ui-row-between">
+                  <strong className="ws-small">{t("steps.step1Template")}</strong>
+                  <span className="ws-chip ws-chip-mute">{t("steps.step1Blocks")}</span>
+                </div>
+                <div className="ws-ui-row ws-ui-row-between">
+                  <span className="ws-small">{t("steps.step1Todos")}</span>
+                  <span className="ws-chip ws-chip-warn">{t("steps.step1TodosValue")}</span>
+                </div>
+                <div className="ws-ui-row ws-ui-row-between">
+                  <span className="ws-small">{t("steps.step1Events")}</span>
+                  <span className="ws-chip ws-chip-info">3</span>{/* i18n-ok: Zahl im Mockup */}
+                </div>
+                <div className="ws-ui-row ws-ui-row-between">
+                  <span className="ws-small">{t("steps.step1Balance")}</span>
+                  <span className="ws-mono ws-small">{t("mock.balanceValue")}</span>
+                </div>
               </div>
+            </article>
+            <article className="ws-card ws-step ws-step-highlight">
+              <span className="ws-num">{t("steps.step2Label")}</span>
+              <h3 className="ws-h3">{t("steps.step2Title")}</h3>
+              <p>{t("steps.step2Text")}</p>
+              <div className="ws-step-visual" aria-hidden="true">
+                {(["step2Live1", "step2Live2", "step2Live3"] as const).map((key, index) => (
+                  <div key={key} className="ws-ui-row">
+                    <span className={`ws-avatar ws-avatar-${index + 1}`}>{["AM", "LK", "RB"][index]}</span>{/* i18n-ok: Initialen im Mockup */}
+                    <span className="ws-small">{t.rich(`steps.${key}`, { strong })}</span>
+                  </div>
+                ))}
+              </div>
+            </article>
+            <article className="ws-card ws-step">
+              <span className="ws-num">{t("steps.step3Label")}</span>
+              <h3 className="ws-h3">{t("steps.step3Title")}</h3>
+              <p className="ws-muted">{t("steps.step3Text")}</p>
+              <div className="ws-step-visual ws-step-pdf" aria-hidden="true">
+                <div className="ws-mini-paper">
+                  <span className="ws-paper-accent" />
+                  <span className="ws-serif ws-small">{t("steps.step3Cover")}</span>
+                  <span className="ws-paper-rule" />
+                  <span className="ws-muted ws-small">{t("steps.step3Org")}</span>
+                </div>
+                <div className="ws-ui-stack">
+                  <span className="ws-ui-row ws-small">
+                    <span className="ws-chip ws-chip-ok">{t("steps.step3Pdf")}</span>
+                    {t("steps.step3Pages")}
+                  </span>
+                  <span className="ws-ui-row ws-small">
+                    <span className="ws-chip ws-chip-info">{t("steps.step3Todos")}</span>
+                    {t("steps.step3Sent")}
+                  </span>
+                  <span className="ws-muted ws-small">{t("steps.step3Version")}</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section id="produkt" className="ws-container ws-section">
+          <div className="ws-section-intro">
+            <div className="ws-eyebrow">{t("tour.eyebrow")}</div>
+            <h2 className="ws-h2">{t("tour.title")}</h2>
+          </div>
+          <WebsiteTour availability={tourAvailability} />
+        </section>
+
+        <section className="ws-container ws-section">
+          <div className="ws-section-intro-split">
+            <h2 className="ws-h2">{t("more.title")}</h2>
+            <p className="ws-lead">{t("more.lead")}</p>
+          </div>
+          <ul className="ws-more-grid">
+            {moreItems.map((item) => (
+              <li key={item.key} className="ws-more-item">
+                <strong>{t(`more.items.${item.key}.title`)}</strong>
+                <span className="ws-muted">
+                  {item.key === "search" ? (
+                    <WebsiteSearchShortcutText />
+                  ) : item.key === "languages" ? (
+                    t("more.items.languages.text", { languages })
+                  ) : (
+                    t(`more.items.${item.key}.text`)
+                  )}
+                </span>
+                {item.available.kind === "plan" ? <span className="ws-chip ws-chip-info">{t("tour.availableFrom", { plan: item.available.plan })}</span> : null}
+                {item.available.kind === "addon" ? <span className="ws-chip ws-chip-info">{t("tour.addon")}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {latest && latestLabel && news.length > 0 ? (
+          <section id="neu" className="ws-container ws-section">
+            <div className="ws-card ws-news">
+              <div className="ws-news-intro">
+                <div className="ws-eyebrow">{t("news.eyebrow", { version: latestLabel })}</div>
+                <h2 className="ws-h3 ws-news-title">{t("news.title")}</h2>
+                <p className="ws-muted">{t("news.lead")}</p>
+                <a href={websiteHref(base, "changes")} className="ws-text-link">
+                  {t("news.all")}
+                </a>
+              </div>
+              <WebsiteNewsList entries={news} locale={locale} versionLabel={(version) => t("news.version", { version })} listLabel={t("news.listLabel")} />
+            </div>
+          </section>
+        ) : null}
+
+        <section id="fuer-wen" className="ws-container ws-section">
+          <div className="ws-section-intro">
+            <div className="ws-eyebrow">{t("audiences.eyebrow")}</div>
+            <h2 className="ws-h2">{t("audiences.title")}</h2>
+          </div>
+          <div className="ws-audiences">
+            {AUDIENCES.map((key, index) => (
+              <article key={key} className="ws-audience">
+                <span className="ws-num">{String(index + 1).padStart(2, "0")}</span>
+                <h3 className="ws-h3">{t(`audiences.items.${key}.title`)}</h3>
+                <p className="ws-muted">{t(`audiences.items.${key}.text`)}</p>
+                <span className="ws-small">
+                  <span className="ws-muted">{t("audiences.typical")} </span>
+                  {t(`audiences.items.${key}.example`)}
+                </span>
+              </article>
             ))}
           </div>
         </section>
 
-        <section id="funktionen" className="ws-container ws-section">
-          <div className="ws-section-intro">
-            <div className="ws-eyebrow">{t("features.eyebrow")}</div>
-            <h2 className="ws-h2">{t("features.title")}</h2>
-          </div>
-
-          <div className="ws-feature-grid">
-            <div className="ws-feature ws-feature-wide">
-              <div className="ws-feature-copy">
-                <h3 className="ws-h3-large">{t("features.eventsTitle")}</h3>
-                <p className="ws-feature-text-large">{t("features.eventsText")}</p>
-                <div className="ws-chips">
-                  <span className="ws-tag ws-tag-meeting">{t("features.tagMeeting")}</span>
-                  <span className="ws-tag ws-tag-project">{t("features.tagProject")}</span>
-                  <span className="ws-tag ws-tag-board">{t("features.tagBoard")}</span>
-                  <span className="ws-tag ws-tag-event">{t("features.tagEvent")}</span>
+        <section id="sicherheit" className="ws-section">
+          <div className="ws-security">
+            <div className="ws-container ws-security-inner">
+              <div className="ws-security-copy">
+                <div className="ws-eyebrow">{t("security.eyebrow")}</div>
+                <h2 className="ws-h2">{t("security.title")}</h2>
+                <p>{t("security.text")}</p>
+                <div className="ws-actions">
+                  <a href={websiteHref(base, "privacy")} className="ws-text-link">
+                    {t("security.privacy")}
+                  </a>
+                  <a href={websiteHref(base, "subprocessors")} className="ws-text-link">
+                    {t("security.subprocessors")}
+                  </a>
                 </div>
               </div>
-              <div className="ws-events" aria-hidden="true">
-                {EVENTS.map((event) => (
-                  <div key={event.key} className={event.cancelled ? "ws-event ws-event-cancelled" : "ws-event"}>
-                    <div className="ws-event-date">
-                      <div className="ws-event-month">{t(`features.${event.key}Month`)}</div>
-                      <div className="ws-event-day">{t(`features.${event.key}Day`)}</div>
-                    </div>
-                    <div className="ws-event-body">
-                      <div className="ws-event-title">{t(`features.${event.key}Title`)}</div>
-                      <div className="ws-event-meta">{t(`features.${event.key}Meta`)}</div>
-                    </div>
-                    <span className={`ws-tag ws-tag-${event.tone}`}>{t(`features.${event.tag}`)}</span>
-                  </div>
+              <ul className="ws-security-grid">
+                {SECURITY_ITEMS.map((key) => (
+                  <li key={key} className="ws-security-item">
+                    <strong>{t(`security.items.${key}.title`)}</strong>
+                    <span>
+                      {key === "hosting" ? legalFacts.hosting : key === "backup" ? legalFacts.backup : t(`security.items.${key}.text`)}
+                    </span>
+                  </li>
                 ))}
-              </div>
-            </div>
-
-            <div className="ws-feature">
-              <h3 className="ws-h3">{t("features.attendanceTitle")}</h3>
-              <p className="ws-feature-text">{t("features.attendanceText")}</p>
-              <div className="ws-feature-foot ws-chips">
-                <span className="ws-status ws-status-success">{t("features.present", { count: 14 })}</span>
-                <span className="ws-status ws-status-warning">{t("features.excused", { count: 2 })}</span>
-                <span className="ws-status ws-status-danger">{t("features.absent", { count: 1 })}</span>
-              </div>
-            </div>
-
-            <div className="ws-feature">
-              <h3 className="ws-h3">{t("features.submissionTitle")}</h3>
-              <p className="ws-feature-text">{t("features.submissionText")}</p>
-              <div className="ws-feature-foot ws-dropzone">{t.rich("features.submissionUrl", { strong })}</div>
-            </div>
-
-            <div className="ws-feature">
-              <h3 className="ws-h3">{t("features.mediaTitle")}</h3>
-              <p className="ws-feature-text">{t("features.mediaText")}</p>
-              <div className="ws-feature-foot ws-thumbs" aria-hidden="true">
-                <div className="ws-thumb ws-thumb-1" />
-                <div className="ws-thumb ws-thumb-2" />
-                <div className="ws-thumb ws-thumb-3" />
-                <div className="ws-thumb ws-thumb-4">{t("features.mediaMore", { count: 248 })}</div>
-              </div>
-            </div>
-
-            <div className="ws-feature">
-              <h3 className="ws-h3">{t("features.importTitle")}</h3>
-              <p className="ws-feature-text">{t("features.importText")}</p>
-              <div className="ws-feature-foot ws-imports">
-                <div className="ws-import-row">
-                  <span>{t("features.import1File")}</span>
-                  <span className="ws-import-done">{t("features.import1Status")}</span>
-                </div>
-                <div className="ws-import-row">
-                  <span>{t("features.import2File")}</span>
-                  <span className="ws-import-review">{t("features.import2Status")}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="ws-container ws-section">
-          <div className="ws-band">
-            <div className="ws-band-copy">
-              <div className="ws-eyebrow ws-band-eyebrow">{t("layouts.eyebrow")}</div>
-              <h2 className="ws-h2 ws-h2-band">{t("layouts.title")}</h2>
-              <p className="ws-band-text">{t("layouts.text")}</p>
-            </div>
-            <div className="ws-papers" aria-hidden="true">
-              <div className="ws-paper ws-paper-cover">
-                <div className="ws-paper-accent" />
-                <div className="ws-paper-cover-title">
-                  {t("layouts.coverTitle")}
-                  <br />
-                  {t("layouts.coverSubtitle")}
-                </div>
-                <div className="ws-paper-meta">{t("layouts.coverMeta")}</div>
-                <div className="ws-paper-rule" />
-                <div className="ws-paper-org">{t("layouts.organisation")}</div>
-              </div>
-              <div className="ws-paper ws-paper-page">
-                <div className="ws-paper-header">
-                  <span>{t("layouts.organisation")}</span>
-                  <span>{t("layouts.pageNumber", { page: 3 })}</span>
-                </div>
-                <div className="ws-paper-heading">{t("mock.agendaItem", { number: 3, title: t("mock.agendaFinances") })}</div>
-                <div className="ws-paper-line" />
-                <div className="ws-paper-line ws-paper-line-85" />
-                <div className="ws-paper-line ws-paper-line-92" />
-                <div className="ws-paper-table" />
-                <div className="ws-paper-heading">{t("mock.agendaItem", { number: 4, title: t("layouts.sectionAnniversary") })}</div>
-                <div className="ws-paper-line" />
-                <div className="ws-paper-line ws-paper-line-70" />
-              </div>
+              </ul>
             </div>
           </div>
         </section>
@@ -319,14 +441,23 @@ export default async function WebsitePage() {
             plans={plans}
             contactEmail={contactEmail}
             appLoginUrl={appLoginUrl}
+            trialDays={days}
             heading={
               <div className="ws-pricing-intro">
                 <div className="ws-eyebrow">{t("pricing.eyebrow")}</div>
                 <h2 className="ws-h2">{t("pricing.title")}</h2>
-                <p className="ws-pricing-note">{t("pricing.note")}</p>
+                <p className="ws-pricing-note">{t("pricing.note", { days })}</p>
               </div>
             }
           />
+          {plans.length > 0 ? (
+            <p className="ws-pricing-foot ws-muted">
+              {comparison.storage_packages_available ? <span>{t("pricing.storagePackages")} </span> : null}
+              <a href="#vergleich" className="ws-text-link">
+                {t("pricing.compareLink")}
+              </a>
+            </p>
+          ) : null}
         </section>
 
         {plans.length > 0 ? (
@@ -334,26 +465,72 @@ export default async function WebsitePage() {
             <div className="ws-section-intro">
               <div className="ws-eyebrow">{t("comparison.eyebrow")}</div>
               <h2 className="ws-h2">{t("comparison.title")}</h2>
-              <p className="ws-section-lead">{t("comparison.lead")}</p>
+              <p className="ws-lead">{t("comparison.lead")}</p>
             </div>
             <WebsitePlanComparison plans={plans} features={comparison.features} />
           </section>
         ) : null}
 
-        <section className="ws-container ws-section ws-final">
-          <h2 className="ws-display ws-display-final">
-            {t("cta.titleLead")} <em>{t("cta.titleEmphasis")}</em>
-          </h2>
-          <p className="ws-final-text">{t("cta.text")}</p>
-          <div className="ws-final-actions">
-            <a href="#preise" className="ws-button">
-              {t("cta.start")}
-            </a>
-            {contactHref ? (
-              <a href={contactHref} className="ws-button ws-button-outline">
-                {t("cta.demo")}
+        <section className="ws-container ws-section ws-faq-section">
+          <div className="ws-faq-intro">
+            <div className="ws-eyebrow">{t("faq.eyebrow")}</div>
+            <h2 className="ws-h2">{t("faq.title")}</h2>
+            <p className="ws-muted">{t("faq.lead")}</p>
+            {contactEmail ? (
+              <a href={contactHref ?? undefined} className="ws-text-link">
+                {contactEmail}
               </a>
             ) : null}
+          </div>
+          <div className="ws-faq">
+            {FAQ_ITEMS.map((key, index) => (
+              <details key={key} className="ws-faq-item" open={index === 0}>
+                <summary className="ws-faq-question">
+                  {t(`faq.items.${key}.q`, { days })}
+                  <span className="ws-faq-icon" aria-hidden="true">
+                    +
+                  </span>
+                </summary>
+                <p className="ws-muted ws-faq-answer">
+                  {key === "data"
+                    ? t("faq.items.data.a", { hosting: legalFacts.hosting, backup: legalFacts.backup })
+                    : key === "languages"
+                      ? t("faq.items.languages.a", { languages })
+                      : key === "termination" || key === "prices"
+                        ? legalFacts[key]
+                        : t(`faq.items.${key}.a`)}
+                  {key === "termination" || key === "prices" ? (
+                    <>
+                      {" "}
+                      <a href={websiteHref(base, "terms")} className="ws-text-link">
+                        {t("faq.termsLink")}
+                      </a>
+                    </>
+                  ) : null}
+                </p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <section className="ws-container ws-section ws-final">
+          <div className="ws-final-card">
+            <h2 className="ws-display ws-display-final">
+              {t("cta.titleLead")} <em>{t("cta.titleEmphasis")}</em>
+            </h2>
+            <div className="ws-final-side">
+              <p className="ws-muted">{t("cta.text", { days })}</p>
+              <div className="ws-actions">
+                <a href="#preise" className="ws-button">
+                  {t("cta.start")}
+                </a>
+                {contactHref ? (
+                  <a href={contactHref} className="ws-button ws-button-outline">
+                    {t("cta.demo")}
+                  </a>
+                ) : null}
+              </div>
+            </div>
           </div>
         </section>
       </main>

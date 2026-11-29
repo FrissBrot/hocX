@@ -197,6 +197,11 @@ Host-Cronjobs immer über `scripts/run_job.sh <job> <befehl>` starten (meldet L�
 - Probleme haben stabile Schlüssel `<quelle>:<subjekt>[:<zusatz>]` und einen `reason`; die Oberfläche übersetzt über `admin.system.problems.<quelle>.<reason>` - neue Gründe dort ergänzen.
 - Das Backend bekommt nie den Docker-Socket, nur den `docker-socket-proxy` (nur GET auf Container) im internen Netz `docker-api`. Keine weiteren Proxy-Rechte (`POST`, `EXEC`, ...) freischalten.
 
+## Öffentliche Website (verbindlich)
+
+- Preise, Abos, Pakete, Funktionsvergleich und Kundenliste kommen live aus der DB (`routes/public_catalog.py`); nie Zahlen, Preise oder Paketlisten fest in `website.json` oder Komponenten schreiben. Vereine erscheinen nur mit dem Adminportal-Schalter `show_on_website`, sonst nur in der gerundeten Anzahl.
+- **Jede Feature-Version (x.y.0) braucht `website/content/<x.y.0>.json`** (kundenverständliche Zusammenfassung in allen Locales, optional Feature-Codes), angelegt als Entwurf (`"draft": true`) sobald `[Unveröffentlicht]` neue Funktionen hat, beim Release ohne `draft`. Danach `python3 scripts/sync-website-content.py`; `--check` läuft in CI, Pre-Commit und Release-Workflow (RUNBOOK Abschnitt 3, «Website-Inhalte»).
+
 ## Prüfen
 
 Projektabhängigkeiten und Projektbefehle laufen in Containern. Auf dem Host installiertes Node/Python dient auch Dev-Tools und ist kein Grund, Frontend- oder Backend-Abhängigkeiten auf dem Host zu installieren oder Projektbefehle dorthin zu verlagern.

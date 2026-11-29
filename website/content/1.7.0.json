@@ -1,0 +1,56 @@
+{
+  "version": "1.7.0",
+  "title": {
+    "de": "Programm aus eCamp als Aktivitäten für Ihre Fotos",
+    "en": "eCamp programmes as activities for your photos",
+    "fr": "Le programme eCamp comme activités pour vos photos",
+    "it": "Il programma eCamp come attività per le vostre foto"
+  },
+  "items": [
+    {
+      "title": { "de": "eCamp-Programm als Aktivitäten", "en": "eCamp programme as activities", "fr": "Programme eCamp comme activités", "it": "Programma eCamp come attività" },
+      "text": {
+        "de": "Lager aus eCamp verbinden: Programmblöcke werden zu Aktivitäten, Fotos landen über ihre Aufnahmezeit beim richtigen Block.",
+        "en": "Connect a camp from eCamp: programme blocks become activities, and photos land in the right block by their capture time.",
+        "fr": "Relier un camp eCamp : les blocs du programme deviennent des activités, les photos rejoignent le bon bloc selon l’heure de prise de vue.",
+        "it": "Collegare un campo da eCamp: i blocchi del programma diventano attività e le foto finiscono nel blocco giusto in base all’ora di scatto."
+      }
+    },
+    {
+      "title": { "de": "Rückfrage statt Überschreiben", "en": "Ask instead of overwriting", "fr": "Demander au lieu d’écraser", "it": "Chiedere invece di sovrascrivere" },
+      "text": {
+        "de": "Ändern zwei Personen gleichzeitig dieselbe Pendenz oder denselben Termin, zeigt hocX beide Fassungen zur Auswahl.",
+        "en": "If two people change the same task or event at the same time, hocX shows both versions to choose from.",
+        "fr": "Si deux personnes modifient en même temps la même tâche ou le même rendez-vous, hocX propose les deux versions au choix.",
+        "it": "Se due persone modificano contemporaneamente lo stesso compito o appuntamento, hocX mostra entrambe le versioni tra cui scegliere."
+      }
+    },
+    {
+      "title": { "de": "«Zuletzt geändert von» je Block", "en": "“Last changed by” for each block", "fr": "« Modifié en dernier par » pour chaque bloc", "it": "«Modificato da ultimo da» per ogni blocco" },
+      "text": {
+        "de": "Unter jedem Block im Protokoll steht, wer ihn zuletzt geändert hat und wann.",
+        "en": "Every block in the minutes shows who changed it last and when.",
+        "fr": "Chaque bloc du procès-verbal indique qui l’a modifié en dernier et quand.",
+        "it": "Ogni blocco del verbale indica chi l’ha modificato per ultimo e quando."
+      }
+    },
+    {
+      "title": { "de": "Google-Dokumente als PDF", "en": "Google documents as PDF", "fr": "Documents Google en PDF", "it": "Documenti Google come PDF" },
+      "text": {
+        "de": "Beim Import aus Google Drive kommen Google-Dokumente auf Wunsch direkt als PDF.",
+        "en": "When importing from Google Drive, Google documents can arrive directly as PDF.",
+        "fr": "Lors de l’import depuis Google Drive, les documents Google peuvent arriver directement en PDF.",
+        "it": "Importando da Google Drive, i documenti Google possono arrivare direttamente come PDF."
+      }
+    },
+    {
+      "title": { "de": "Auftragsbearbeitung im Profil", "en": "Data processing agreement in the profile", "fr": "Contrat de sous-traitance dans le profil", "it": "Accordo sul trattamento dei dati nel profilo" },
+      "text": {
+        "de": "Den Auftragsbearbeitungsvertrag nimmt die Organisation direkt im Profil an; die Unterauftragsbearbeiter stehen öffentlich auf der Website.",
+        "en": "Organisations accept the data processing agreement right in their profile; the sub-processors are listed publicly on the website.",
+        "fr": "L’organisation accepte le contrat de sous-traitance directement dans son profil ; les sous-traitants sont publiés sur le site.",
+        "it": "L’organizzazione accetta l’accordo sul trattamento dei dati direttamente nel profilo; i subresponsabili sono pubblicati sul sito."
+      }
+    }
+  ]
+}
