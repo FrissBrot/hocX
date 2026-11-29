@@ -2745,6 +2745,18 @@
         "meetings.edit"
       ]
     },
+    "GET /api/media-settings": {
+      "handler": "media_settings.get_media_settings",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "PATCH /api/media-settings": {
+      "handler": "media_settings.update_media_settings",
+      "requires": [
+        "settings.manage"
+      ]
+    },
     "DELETE /api/participants": {
       "handler": "participants.bulk_delete_participants",
       "requires": [
@@ -3703,7 +3715,7 @@
     "PATCH /api/stored-files/{stored_file_id}/name": {
       "handler": "files.rename_stored_file",
       "requires": [
-        "<P.PHOTOS_MANAGE if (stored_file.mime_type or '').startswith('image/') else P.FILES_MANAGE>"
+        "<P.PHOTOS_MANAGE if is_gallery_media_mime(stored_file.mime_type) else P.FILES_MANAGE>"
       ],
       "requires_any": [
         [
@@ -3712,10 +3724,35 @@
         ]
       ]
     },
+    "GET /api/stored-files/{stored_file_id}/playback": {
+      "handler": "files.get_video_playback",
+      "requires": [
+        "meetings.read"
+      ],
+      "branches": [
+        "files.manage",
+        "meetings.edit"
+      ],
+      "serves_files": true
+    },
+    "GET /api/stored-files/{stored_file_id}/poster": {
+      "handler": "files.get_video_poster",
+      "requires": [
+        "meetings.read"
+      ],
+      "serves_files": true
+    },
+    "GET /api/stored-files/{stored_file_id}/preview": {
+      "handler": "files.get_video_preview",
+      "requires": [
+        "meetings.read"
+      ],
+      "serves_files": true
+    },
     "PATCH /api/stored-files/{stored_file_id}/tags": {
       "handler": "files.update_stored_file_tags",
       "requires": [
-        "<P.PHOTOS_MANAGE if (stored_file.mime_type or '').startswith('image/') else P.FILES_MANAGE>"
+        "<P.PHOTOS_MANAGE if is_gallery_media_mime(stored_file.mime_type) else P.FILES_MANAGE>"
       ],
       "requires_any": [
         [
@@ -3730,6 +3767,16 @@
         "meetings.read"
       ],
       "serves_files": true
+    },
+    "POST /api/stored-files/{stored_file_id}/video/prepare": {
+      "handler": "files.prepare_video_playback",
+      "requires": [
+        "meetings.read"
+      ],
+      "branches": [
+        "files.manage",
+        "meetings.edit"
+      ]
     },
     "GET /api/submission-assignments": {
       "handler": "submission_assignments.list_assignments",

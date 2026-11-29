@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-StorageCategoryKey = Literal["photos", "files", "protocols", "trash", "other"]
+StorageCategoryKey = Literal["photos", "videos", "video_copies", "files", "protocols", "trash", "other"]
 
 
 class StorageCategoryUsage(BaseModel):

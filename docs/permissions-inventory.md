@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 758 (Plattform-Admin: 200)
-- Mandanten-Routen mit Rechteprüfung: 466
+- Routen gesamt: 764 (Plattform-Admin: 200)
+- Mandanten-Routen mit Rechteprüfung: 472
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 92
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
-- Routen, die Dateiinhalt ausliefern: 27
+- Routen, die Dateiinhalt ausliefern: 30
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -53,6 +53,9 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/public/submission-access/download` | public_submission_access.download_submission_file | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `GET /api/stored-files/{stored_file_id}/content` | files.get_stored_file_content | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/download` | files.download_stored_file | meetings.read |
+| `GET /api/stored-files/{stored_file_id}/playback` | files.get_video_playback | meetings.read |
+| `GET /api/stored-files/{stored_file_id}/poster` | files.get_video_poster | meetings.read |
+| `GET /api/stored-files/{stored_file_id}/preview` | files.get_video_preview | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/thumbnail` | files.get_stored_file_thumbnail | meetings.read |
 | `GET /api/submission-assignments/{assignment_id}/download-zip` | submission_assignments.download_all_files_zip | submissions.read |
 | `GET /api/submission-uploads/{upload_id}/files/{file_id}/content` | submission_assignments.get_submission_file_content | submissions.read |
@@ -420,6 +423,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/lists/{list_definition_id}/columns/{column_id}/usages` | meetings.edit |
 | `GET /api/lists/{list_definition_id}/entries` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/entries` | meetings.edit |
+| `GET /api/media-settings` | settings.manage |
+| `PATCH /api/media-settings` | settings.manage |
 | `DELETE /api/participants` | participants.manage · je nach Fall: access.manage |
 | `GET /api/participants` | participants.read |
 | `POST /api/participants` | participants.manage |
@@ -553,9 +558,13 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/stored-files/{stored_file_id}/keywords` | files.read oder photos.read · je nach Fall: files.read, photos.read |
 | `PATCH /api/stored-files/{stored_file_id}/keywords` | files.manage oder photos.manage · je nach Fall: files.manage, photos.manage |
 | `GET /api/stored-files/{stored_file_id}/metadata` | meetings.read |
-| `PATCH /api/stored-files/{stored_file_id}/name` | <P.PHOTOS_MANAGE if (stored_file.mime_type or '').startswith('image/') else P.FILES_MANAGE> + files.manage oder photos.manage |
-| `PATCH /api/stored-files/{stored_file_id}/tags` | <P.PHOTOS_MANAGE if (stored_file.mime_type or '').startswith('image/') else P.FILES_MANAGE> + files.manage oder photos.manage |
+| `PATCH /api/stored-files/{stored_file_id}/name` | <P.PHOTOS_MANAGE if is_gallery_media_mime(stored_file.mime_type) else P.FILES_MANAGE> + files.manage oder photos.manage |
+| `GET /api/stored-files/{stored_file_id}/playback` | meetings.read |
+| `GET /api/stored-files/{stored_file_id}/poster` | meetings.read |
+| `GET /api/stored-files/{stored_file_id}/preview` | meetings.read |
+| `PATCH /api/stored-files/{stored_file_id}/tags` | <P.PHOTOS_MANAGE if is_gallery_media_mime(stored_file.mime_type) else P.FILES_MANAGE> + files.manage oder photos.manage |
 | `GET /api/stored-files/{stored_file_id}/thumbnail` | meetings.read |
+| `POST /api/stored-files/{stored_file_id}/video/prepare` | meetings.read |
 | `GET /api/submission-assignments` | submissions.read |
 | `POST /api/submission-assignments` | submissions.manage |
 | `GET /api/submission-assignments/reviewer-candidates` | submissions.manage |

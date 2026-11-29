@@ -553,6 +553,7 @@ class AuthService:
             roles=[RoleRef(id=role.public_id, name=role.name, system_key=role.system_key) for role in user.roles],
             mfa_grace_until=user.mfa_grace_until,
             password_breached=user.password_breached,
+            video_uploads_enabled=settings.video_uploads_enabled,
         )
 
     def _finish_login(

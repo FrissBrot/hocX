@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, aliased
 if TYPE_CHECKING:
     from app.services.access_service import ProtocolReadScope
 
+from app.services.media_kind import media_kind_sql, not_gallery_media_sql, photo_sql, video_sql
 from app.models import (
     DocumentAsset,
     CycleConfig,
@@ -437,6 +438,7 @@ class StoredFileRepository:
         protocol_scope: "ProtocolReadScope | None" = None,
         near=None,
         time_marker_id: uuid.UUID | None = None,
+        media_kind: str | None = None,
     ):
         """Gefilterte Files-Overview (ohne Sortierung/Paging) - gemeinsam für die Liste und die
         Tageszählung der Zeitleiste, damit beide genau dieselben Fotos sehen.
@@ -482,11 +484,11 @@ class StoredFileRepository:
             # Upload-Verlauf (0250): Dateien eines Vorgangs (Index idx_stored_file_upload_job)
             query = query.where(union_query.c.id.in_(select(StoredFile.id).where(StoredFile.upload_job_id == upload_job_id)))
         if only_images:
-            query = query.where(union_query.c.mime_type.like("image/%"))
+            # «Fotos»-Seite = Galerie-Medien (Fotos und Videos, media_kind.py); media_kind schränkt
+            # auf eine Art ein. Begleitdateien (Clips, Abspielkopien) haben keine Herkunftszeile.
+            query = query.where(media_kind_sql(union_query.c.mime_type, media_kind))
         if exclude_images:
-            query = query.where(
-                or_(union_query.c.mime_type.is_(None), union_query.c.mime_type.notlike("image/%"))
-            )
+            query = query.where(not_gallery_media_sql(union_query.c.mime_type))
         scores = None
         search_tenant_id = tenant_id if tenant_id is not None else viewer_tenant_id
         if search and search_plan is not None and search_tenant_id is not None:
@@ -586,7 +588,8 @@ class StoredFileRepository:
         """IDs (stored_file.id) der Fotos, die die Fotoliste dem Aufrufer zeigt - als Unterabfrage für
         Zähler, die nicht mehr verraten dürfen als die Liste selbst (z. B. Fotos je Aktivität)."""
         query, union_query, _scores = self._overview_query(
-            tenant_id, only_images=True, readable_assignment_ids=readable_assignment_ids, protocol_scope=protocol_scope,
+            tenant_id, only_images=True, media_kind="image", readable_assignment_ids=readable_assignment_ids,
+            protocol_scope=protocol_scope,
         )
         return query.with_only_columns(union_query.c.id)
 
@@ -639,6 +642,7 @@ class StoredFileRepository:
         near=None,
         near_sort: bool = True,
         time_marker_id: uuid.UUID | None = None,
+        media_kind: str | None = None,
     ) -> list[Row]:
         """Every "Dateien"/"Fotos" the tenant has produced by uploading something - protocol
         images, the raw .docx/.pdf a word-import was read from, abgabebox submission uploads,
@@ -674,7 +678,7 @@ class StoredFileRepository:
             file_ids=file_ids, album_id=album_id, exclude_album_id=exclude_album_id, album_share_pending=album_share_pending,
             date_from=date_from, date_to=date_to, viewer_tenant_id=viewer_tenant_id,
             readable_assignment_ids=readable_assignment_ids, upload_job_id=upload_job_id, protocol_scope=protocol_scope, near=near,
-            time_marker_id=time_marker_id,
+            time_marker_id=time_marker_id, media_kind=media_kind,
         )
 
         sort_column = {
@@ -728,7 +732,7 @@ class StoredFileRepository:
             func.count().filter(union_query.c.face_analyzed_at.is_not(None)).label("analyzed"),
         ).where(
             union_query.c.scan_status != "infected",
-            union_query.c.mime_type.like("image/%"),
+            union_query.c.mime_type.like("image/%"),  # nur Fotos: Gesichtsanalyse
         )
         return db.execute(query).one()
 
@@ -741,10 +745,11 @@ class StoredFileRepository:
         these numbers always match what the Fotos/Dateien pages actually list."""
         branches = self._files_overview_branches(tenant_id)
         union_query = union_all(*branches.values()).subquery("files_overview")
-        is_image = union_query.c.mime_type.like("image/%")
-        is_document = or_(union_query.c.mime_type.is_(None), union_query.c.mime_type.notlike("image/%"))
+        is_image = photo_sql(union_query.c.mime_type)
+        is_document = not_gallery_media_sql(union_query.c.mime_type)
         query = select(
             func.count().filter(is_image).label("photo_count"),
+            func.count().filter(video_sql(union_query.c.mime_type)).label("video_count"),
             func.count().filter(is_document).label("document_count"),
             func.coalesce(func.sum(union_query.c.file_size_bytes), 0).label("total_bytes"),
         ).where(union_query.c.scan_status != "infected")

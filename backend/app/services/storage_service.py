@@ -14,10 +14,13 @@ from app.models import (
     WordImportDocument,
 )
 from app.models.document_entities import DocumentFile
+from app.services.media_kind import photo_sql, video_companion_ids_sql, video_sql
 from app.schemas.storage import StorageCategoryUsage, StorageUsageRead
 
 CATEGORY_LABELS: dict[str, str] = {
     "photos": "Fotos",
+    "videos": "Videos",
+    "video_copies": "Abspielkopien und Vorschauen",
     "files": "Dateien",
     "protocols": "Protokolle",
     "trash": "Papierkorb",
@@ -25,7 +28,7 @@ CATEGORY_LABELS: dict[str, str] = {
 }
 
 # "other" always last.
-_KNOWN_CATEGORY_KEYS = ("photos", "files", "protocols", "trash")
+_KNOWN_CATEGORY_KEYS = ("photos", "videos", "video_copies", "files", "protocols", "trash")
 
 
 class StorageService:
@@ -67,12 +70,17 @@ class StorageService:
         is_generated_document_file = StoredFile.id.in_(
             select(DocumentFile.stored_file_id).where(DocumentFile.is_generated.is_(True))
         )
-        is_image = StoredFile.mime_type.like("image/%")
+        is_image = photo_sql(StoredFile.mime_type)
+        # Videos (0337): Originale der Galerie und - getrennt ausgewiesen - ihre Abspielkopien und
+        # Vorschauen (eigene stored_file ohne Herkunft, zählen zum Kontingent wie Live-Clips)
+        is_video_companion = StoredFile.id.in_(video_companion_ids_sql())
         category = case(
             (StoredFile.deleted_at.is_not(None), "trash"),
             (is_export, "protocols"),
             (is_generated_document_file, "files"),
+            (is_video_companion, "video_copies"),
             (is_upload & is_image, "photos"),
+            (is_upload & video_sql(StoredFile.mime_type), "videos"),
             (is_upload, "files"),
             else_="other",
         ).label("category")

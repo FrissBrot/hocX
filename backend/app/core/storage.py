@@ -123,10 +123,13 @@ def object_response(
     attachment: bool = False,
     headers: dict[str, str] | None = None,
     not_found_detail: str = "Datei fehlt im Speicher",
+    transform=None,
+    etag_suffix: str = "",
 ) -> Response:
     """Download eines Objekts mit Range-Unterstützung (Videos in Safari brauchen 206): gestreamt,
     ohne das Objekt in den Speicher zu laden; eine einzelne Byte-Range wird an GetObject
-    durchgereicht."""
+    durchgereicht. ``transform(chunks, start)`` darf einzelne Bytes ersetzen, nie die Länge ändern
+    (Videos: Standort für Berechtigte wieder einsetzen); ``etag_suffix`` unterscheidet die Fassung."""
     store = get_object_store()
     try:
         validate_key(key)
@@ -139,7 +142,7 @@ def object_response(
     extra.update(_content_disposition(filename, attachment))
     extra["Accept-Ranges"] = "bytes"
     if info.etag:
-        extra.setdefault("ETag", f'"{info.etag}"')
+        extra.setdefault("ETag", f'"{info.etag}{etag_suffix}"')
     range_header = request.headers.get("range") if request is not None else None
     start, end, status = 0, info.size - 1, 200
     if range_header:
@@ -163,6 +166,8 @@ def object_response(
         iterator = store.iter_bytes(namespace, key, start=start, end=end if status == 206 else None)
     except ObjectNotFound as exc:
         raise HTTPException(status_code=404, detail=not_found_detail) from exc
+    if transform is not None:
+        iterator = transform(iterator, start)
     return StreamingResponse(iterator, status_code=status, media_type=media_type, headers=extra)
 
 

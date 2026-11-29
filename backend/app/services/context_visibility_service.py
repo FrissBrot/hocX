@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from sqlalchemy import BigInteger, Text, and_, cast, exists, false, null, or_, select, union_all
 from sqlalchemy.orm import Session
 
+from app.services.media_kind import gallery_media_sql
 from app.core.permissions import P
 from app.core.security import CurrentUser
 from app.models import ContextVisibility, GalleryImage, StoredFile, SubmissionAssignment, SubmissionUpload, SubmissionUploadFile
@@ -210,7 +211,7 @@ def album_gallery_clause(file_id_column, tenant_id: int):
         .where(
             GalleryImage.tenant_id == tenant_id,
             GalleryImage.submission_assignment_id.is_(None),
-            main.c.mime_type.like("image/%"),
+            gallery_media_sql(main.c.mime_type),  # Fotos und Videos der Galerie
             or_(GalleryImage.stored_file_id == file_id_column, GalleryImage.live_video_stored_file_id == file_id_column),
         )
     )
@@ -346,7 +347,8 @@ def visible_files_query(db: Session, user: CurrentUser, *, module: str = "abgabe
     tenant_id = user.current_tenant_id
     base = select(StoredFile.id).where(StoredFile.tenant_id == tenant_id, StoredFile.scan_status == "clean")
     if only_images:
-        base = base.where(StoredFile.mime_type.like("image/%"))
+        base = base.where(gallery_media_sql(StoredFile.mime_type))
+    # Regel «nur Bilder» bleibt bei Fotos (Videos nur mit «alle Dateien»)
     image = StoredFile.mime_type.like("image/%")
     rules = module_rules(db, tenant_id)
     if module == "album":

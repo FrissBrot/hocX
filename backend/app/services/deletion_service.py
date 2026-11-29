@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
+from app.services.media_kind import is_gallery_media_mime
 from app.core.storage import ABGABEBOX, MAIN
 from app.models.entities import (
     DocumentExport,
@@ -283,7 +284,7 @@ def preview_read(files: list[DeletionFile]):
     items = []
     for item in files:
         stored_file = item.stored_file
-        is_image = (stored_file.mime_type or "").startswith("image/")
+        is_image = is_gallery_media_mime(stored_file.mime_type)  # Videos: Standbild als Vorschau
         if not is_image:
             thumbnail_url = None
         elif item.group == "submission" and item.upload_public_id is not None:

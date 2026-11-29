@@ -5,13 +5,14 @@ import uuid
 import zipfile
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Annotated, Literal
 
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from app.schemas.base import MAX_QUERY_OFFSET, reject_nul_characters
 from app.models.entities import AppUser, CycleConfig, Event, GalleryUploadJob, PhotoAlbum, PhotoAlbumItem, PhotoAlbumTenantShare, SubmissionAssignment
+from app.schemas.files import VideoPrepareRead
 from app.schemas.files import PhotoAlbumCreate, PhotoAlbumItemBestUpdate, PhotoAlbumItemsRemoveResult, PhotoAlbumRead, PhotoAlbumItemsUpdate, PhotoAlbumUpdate
 from sqlalchemy.orm import Session
 
@@ -100,6 +101,10 @@ from app.core.trash_scope import TRASH_RETENTION, include_trashed
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 from app.services import apple_media
+from app.services import video_service
+from app.services.video_container import patch_chunks
+from app.models.video_entities import VideoAsset
+from app.services.media_kind import gallery_media_sql, is_gallery_media_mime, is_gallery_video_name, is_video_mime
 from app.services import context_visibility_service
 from app.services.apple_media import pair_live_clips, MAX_LIVE_CLIP_BYTES
 from app.core.storage import MAIN, ObjectNotFound, _content_disposition, get_object_store, object_response, read_bytes_or_404, write_object_to_zip
@@ -107,7 +112,7 @@ from app.services.photo_metadata_privacy import ImageSanitizeError, MetadataPoli
 from app.services.file_service import BLOCKED_SCAN_STATUSES, MAX_UPLOAD_BYTES, FileService
 from app.services import submission_upload_rules
 from app.services.submission_service import SubmissionService, _element_ref, _parse_element_ref, raw_element_key
-from app.services.upload_pipeline import _CONTROL_CHARS, GALLERY_DIRECT_IMAGE_MAX_BYTES, GALLERY_ZIP_MAX_BYTES, stage_upload_to_disk, inspect_gallery_zip, _enforce_tenant_storage_quota, safe_entry_name
+from app.services.upload_pipeline import _CONTROL_CHARS, GALLERY_DIRECT_IMAGE_MAX_BYTES, GALLERY_VIDEO_MAX_BYTES, GALLERY_ZIP_MAX_BYTES, stage_upload_to_disk, inspect_gallery_zip, _enforce_tenant_storage_quota, safe_entry_name
 from app.repositories.file_repository import StoredFileRepository
 from app.services.upload_lock import acquire_upload_lock
 from starlette.concurrency import run_in_threadpool
@@ -153,6 +158,8 @@ def list_files(
     share_pending: Annotated[bool | None, Query()] = None,
     only_images: bool = Query(default=False),
     exclude_images: bool = Query(default=False),
+    # Galerie-Filter «Fotos | Videos | Alle» (1.8.0), nur zusammen mit only_images
+    media_kind: Literal["image", "video"] | None = Query(default=None),
     search: str | None = Query(default=None),
     tags: list[str] | None = Query(default=None),
     # relevance: beste Treffer der Suche zuerst (services/photo_search.py), ohne Suche wie group_date
@@ -215,6 +222,7 @@ def list_files(
         source=source,
         only_images=only_images,
         exclude_images=exclude_images,
+        media_kind=media_kind,
         search=search,
         tags=tags,
         sort_by=sort_by,
@@ -271,6 +279,7 @@ def list_files(
 @router.get("/files/timeline", response_model=list[PhotoTimelineDay])
 def files_timeline(
     only_images: bool = Query(default=False),
+    media_kind: Literal["image", "video"] | None = Query(default=None),
     search: str | None = Query(default=None),
     tags: list[str] | None = Query(default=None),
     sort_dir: Literal["asc", "desc"] = Query(default="desc"),
@@ -292,7 +301,7 @@ def files_timeline(
         upload_job_service.get_visible_job(db, user, upload_job_id)
     near_filter = photo_places.resolve_near(db, near, near_km, user.current_tenant_id, precise=_sees_location(user))
     return service.tenant_files_timeline(
-        db, user.current_tenant_id, sort_dir=sort_dir, only_images=only_images, search=search, tags=tags,
+        db, user.current_tenant_id, sort_dir=sort_dir, only_images=only_images, media_kind=media_kind, search=search, tags=tags,
         readable_assignment_ids=context_visibility_service.readable_assignment_ids(db, user),
         upload_job_id=upload_job_id,
         protocol_scope=access_service.protocol_read_scope(db, user),
@@ -760,6 +769,9 @@ async def _upload_gallery_images_impl(  # loop-ok: nur über run_coroutine_in_th
             is_zip = name.lower().endswith(".zip")
             has_zip = has_zip or is_zip
             max_bytes = GALLERY_ZIP_MAX_BYTES if is_zip else (MAX_LIVE_CLIP_BYTES if position in clip_positions else GALLERY_DIRECT_IMAGE_MAX_BYTES)
+            if not is_zip and position not in clip_positions and settings.video_uploads_enabled and is_gallery_video_name(name):
+                # Galerie-Video (1.8.0): bis 1 GiB je Datei, verarbeitet pfadbasiert im Ingest
+                max_bytes = GALLERY_VIDEO_MAX_BYTES
             if rules is not None and not is_zip and position not in clip_positions:
                 max_bytes = min(max_bytes, rules.max_bytes)
             staged_path = await stage_upload_to_disk(
@@ -1389,6 +1401,135 @@ def _video_without_metadata(key: str) -> Path:
     return target
 
 
+# ── Galerie-Videos (1.8.0, services/video_service.py) ─────────────────────────────────────────
+# Nie ffmpeg im Request: ausgeliefert wird immer eine fertige Fassung (Kopie, Original oder die
+# vom media-worker erzeugte bereinigte Fassung), Range-fähig. Rechte wie bei Fotos.
+
+_VIDEO_HEADERS = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"}
+
+
+def _readable_video(db: Session, user: CurrentUser, stored_file_id: uuid.UUID) -> tuple[StoredFile, "VideoAsset | None"]:
+    require_permission(user, P.MEETINGS_READ)
+    stored_file = public_id_service.get_by_public_id(db, StoredFile, stored_file_id)  # nosemgrep: public-id-lookup-without-tenant -- ensure_can_read_stored_file prüft Mandant und geteilte Alben
+    if stored_file is None or not is_video_mime(stored_file.mime_type):
+        raise HTTPException(status_code=404, detail="Stored file not found")
+    access_service.ensure_can_read_stored_file(db, user, stored_file.id)
+    if stored_file.scan_status == "infected":
+        raise HTTPException(status_code=403, detail="Datei wurde von der Virenprüfung als infiziert erkannt und ist gesperrt")
+    if stored_file.scan_status == "error":
+        raise HTTPException(422, "Virenprüfung fehlgeschlagen – Datei ist gesperrt")
+    if stored_file.scan_status == "pending":
+        raise HTTPException(status_code=425, detail="Datei wird noch auf Schadsoftware geprüft, bitte in Kürze erneut versuchen")
+    return stored_file, video_service.asset_for(db, stored_file.id)
+
+
+def _mp4_name(name: str | None) -> str:
+    return str(PurePosixPath(name or "video").with_suffix(".mp4"))
+
+
+def _serve_video(request, db: Session, stored_file: StoredFile, asset, delivery, *, attachment: bool):
+    if delivery.kind == "preparing":
+        raise HTTPException(status_code=425, detail="Video wird vorbereitet, bitte in Kürze erneut versuchen")
+    if delivery.kind == "unavailable":
+        raise HTTPException(status_code=404, detail="Video ist in dieser Fassung nicht verfügbar")
+    if delivery.kind == "clean":
+        return release_for_stream(db, FileResponse(
+            path=delivery.path, media_type="video/mp4", filename=_mp4_name(stored_file.original_name),
+            content_disposition_type="attachment" if attachment else "inline", headers=_VIDEO_HEADERS,
+        ))
+    if delivery.kind == "copy":
+        return release_for_stream(db, object_response(
+            request, MAIN, delivery.stored_file.storage_path, media_type="video/mp4",
+            filename=_mp4_name(stored_file.original_name), attachment=attachment, headers=_VIDEO_HEADERS,
+            not_found_detail="File missing on filesystem",
+        ))
+    patches = video_service.location_patches(asset) if delivery.restore_location and asset is not None else []
+    transform = (lambda chunks, start: patch_chunks(chunks, start, patches)) if patches else None
+    return release_for_stream(db, object_response(
+        request, MAIN, stored_file.storage_path, media_type=stored_file.mime_type, filename=stored_file.original_name,
+        attachment=attachment, headers=_VIDEO_HEADERS, not_found_detail="File missing on filesystem",
+        transform=transform, etag_suffix="-loc" if patches else "",
+    ))
+
+
+@router.get("/stored-files/{stored_file_id}/playback")
+def get_video_playback(
+    stored_file_id: uuid.UUID,
+    request: Request = None,  # type: ignore[assignment]  # None nur bei direktem Aufruf in Tests
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Abspielbare Fassung eines Galerie-Videos für diese Person (Kopie, Original oder ohne
+    Telemetrie). 425 = wird noch vorbereitet (POST .../video/prepare), 404 = nur Download."""
+    stored_file, asset = _readable_video(db, user, stored_file_id)
+    strips = _strips_location(db, user, stored_file)
+    delivery = video_service.choose_playback(db, stored_file, asset, strips_location=strips)
+    return _serve_video(request, db, stored_file, asset, delivery, attachment=False)
+
+
+@router.post("/stored-files/{stored_file_id}/video/prepare", response_model=VideoPrepareRead)
+def prepare_video_playback(
+    stored_file_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Vor dem Abspielen: ist die Fassung für diese Person bereit? Fordert bei Bedarf die bereinigte
+    Fassung ohne Telemetriespuren an (Cache, 14 Tage nach dem letzten Abruf gelöscht)."""
+    stored_file, asset = _readable_video(db, user, stored_file_id)
+    playback_url = f"/api/stored-files/{stored_file.public_id}/playback"
+    if asset is None:
+        return VideoPrepareRead(status="unavailable", playback_url=None)
+    if asset.state in ("pending", "processing"):
+        return VideoPrepareRead(status="processing", playback_url=None)
+    if asset.state in ("failed", "blocked") or not video_service.is_playable(asset):
+        return VideoPrepareRead(status="failed" if asset.state != "ready" else "unavailable", playback_url=None)
+    delivery = video_service.choose_playback(db, stored_file, asset, strips_location=_strips_location(db, user, stored_file))
+    if delivery.kind in ("preparing", "clean"):
+        state = video_service.request_clean(db, asset)
+        db.commit()
+        if state == "failed":
+            return VideoPrepareRead(status="failed", playback_url=None)
+        return VideoPrepareRead(status="ready" if state == "ready" else "preparing", playback_url=playback_url if state == "ready" else None)
+    if delivery.kind == "unavailable":
+        return VideoPrepareRead(status="unavailable", playback_url=None)
+    return VideoPrepareRead(status="ready", playback_url=playback_url)
+
+
+@router.get("/stored-files/{stored_file_id}/poster")
+def get_video_poster(
+    stored_file_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Grosses Standbild eines Galerie-Videos (Cache des media-workers, ohne Metadaten)."""
+    stored_file, _asset = _readable_video(db, user, stored_file_id)
+    path = video_service.cached_still(stored_file, "poster")
+    if path is None:
+        raise HTTPException(status_code=404, detail="Keine Vorschau verfügbar")
+    return release_for_stream(db, FileResponse(
+        path=path, media_type="image/jpeg",
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=86400"},
+    ))
+
+
+@router.get("/stored-files/{stored_file_id}/preview")
+def get_video_preview(
+    stored_file_id: uuid.UUID,
+    request: Request = None,  # type: ignore[assignment]  # None nur bei direktem Aufruf in Tests
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Stumme Hover-Vorschau (3 s, ohne Ton, ohne Metadaten und Datenspuren)."""
+    stored_file, asset = _readable_video(db, user, stored_file_id)
+    preview = db.get(StoredFile, asset.preview_stored_file_id) if asset is not None and asset.preview_stored_file_id else None
+    if preview is None or preview.scan_status != "clean":
+        raise HTTPException(status_code=404, detail="Keine Vorschau verfügbar")
+    return release_for_stream(db, object_response(
+        request, MAIN, preview.storage_path, media_type="video/mp4", not_found_detail="File missing on filesystem",
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=604800, immutable"},
+    ))
+
+
 @router.get("/stored-files/{stored_file_id}/content")
 def get_stored_file_content(
     stored_file_id: uuid.UUID,
@@ -1407,6 +1548,17 @@ def get_stored_file_content(
         raise HTTPException(422, "Virenprüfung fehlgeschlagen – Datei ist gesperrt")
     if stored_file.scan_status == "pending":
         raise HTTPException(status_code=425, detail="Datei wird noch auf Schadsoftware geprüft, bitte in Kürze erneut versuchen")
+    if is_video_mime(stored_file.mime_type):
+        asset = video_service.asset_for(db, stored_file.id)
+        if asset is None and video_service.is_gallery_video(db, stored_file.id):
+            # Galerie-Video ohne sichtbare Verarbeitungszeile: nie auf den Live-Clip-Weg (ffmpeg im
+            # Request, ganze Datei im Speicher) durchfallen
+            raise HTTPException(status_code=404, detail="Stored file not found")
+        if asset is not None:
+            # Galerie-Video: Original (ohne Standort bzw. Telemetrie für Personen ohne Standortrecht),
+            # nie ffmpeg im Request (der Weg unten gilt nur noch für Live-Photo-Clips)
+            delivery = video_service.choose_original(db, stored_file, asset, strips_location=_strips_location(db, user, stored_file))
+            return _serve_video(request, db, stored_file, asset, delivery, attachment=False)
     # SECURITY: set nosniff so a browser never MIME-sniffs the content and renders it
     # inline against our wishes, mirroring submission_assignments.get_submission_file_content.
     # inline also covers images now, not just PDF (audit finding, 2026-08-25) - protocol
@@ -1469,7 +1621,7 @@ def update_stored_file_tags(
         raise HTTPException(status_code=404, detail="Stored file not found")
     access_service.ensure_can_read_stored_file(db, user, stored_file.id, allow_context_grant=False)  # schreibt: nur Rollenrechte
     # Fotos verwaltet photos.manage, übrige Dateien files.manage (Plan «Berechtigungen», Phase 3)
-    require_permission(user, P.PHOTOS_MANAGE if (stored_file.mime_type or "").startswith("image/") else P.FILES_MANAGE)
+    require_permission(user, P.PHOTOS_MANAGE if is_gallery_media_mime(stored_file.mime_type) else P.FILES_MANAGE)
     return service.update_stored_file_tags(db, stored_file, payload.tags)
 
 
@@ -1483,7 +1635,8 @@ def _own_file_for_keywords(db: Session, user: CurrentUser, stored_file_id: uuid.
 
 
 def _is_image(stored_file: StoredFile) -> bool:
-    return (stored_file.mime_type or "").startswith("image/")
+    """Galerie-Medium (Foto oder Video): Rechte photos.*, sonst files.* (media_kind.py)."""
+    return is_gallery_media_mime(stored_file.mime_type)
 
 
 @router.get("/stored-files/{stored_file_id}/keywords", response_model=StoredFileKeywordsRead)
@@ -1543,8 +1696,8 @@ def _require_kind_permissions(db: Session, user: CurrentUser, ids: list[uuid.UUI
     # Security-Review F2), beim Schreiben nur Rollenrechte. Nicht lesbar ergibt dasselbe 404.
     if _readable_own_ids(db, user, ids, write=write) != set(ids):
         raise HTTPException(status_code=404, detail="Datei nicht gefunden")
-    has_images = any((row.mime_type or "").startswith("image/") for row in mimes)
-    has_documents = any(not (row.mime_type or "").startswith("image/") for row in mimes)
+    has_images = any(is_gallery_media_mime(row.mime_type) for row in mimes)
+    has_documents = any(not is_gallery_media_mime(row.mime_type) for row in mimes)
     if has_images:
         require_permission(user, P.PHOTOS_MANAGE if write else P.PHOTOS_READ)
     if has_documents:
@@ -1597,7 +1750,7 @@ def rename_stored_file(
     if stored_file is None or user.current_tenant_id is None or stored_file.deleted_at is not None:
         raise HTTPException(status_code=404, detail="Stored file not found")
     access_service.ensure_can_read_stored_file(db, user, stored_file.id, allow_context_grant=False)  # schreibt: nur Rollenrechte
-    require_permission(user, P.PHOTOS_MANAGE if (stored_file.mime_type or "").startswith("image/") else P.FILES_MANAGE)
+    require_permission(user, P.PHOTOS_MANAGE if is_gallery_media_mime(stored_file.mime_type) else P.FILES_MANAGE)
     new_name = _keep_extension(stored_file.original_name, payload.name)
     if len(new_name) > MAX_STORED_FILE_NAME_LENGTH + 12:
         raise HTTPException(status_code=422, detail="Name ist zu lang")
@@ -1748,7 +1901,7 @@ def update_stored_file_capture_correction(
     if user.current_tenant_id is None:
         raise HTTPException(status_code=404, detail="Stored file not found")
     stored_file = public_id_service.get_by_public_id(db, StoredFile, stored_file_id, tenant_id=user.current_tenant_id)
-    if stored_file is None or stored_file.tenant_id != user.current_tenant_id or not (stored_file.mime_type or "").startswith("image/"):
+    if stored_file is None or stored_file.tenant_id != user.current_tenant_id or not is_gallery_media_mime(stored_file.mime_type):
         raise HTTPException(status_code=404, detail="Stored file not found")
     access_service.ensure_can_read_stored_file(db, user, stored_file.id, allow_context_grant=False)  # schreibt: nur Rollenrechte
     _ensure_files_in_scope(db, user, [stored_file.public_id])
@@ -1804,7 +1957,7 @@ def _capture_bulk_prepare(db: Session, user: CurrentUser, payload: FileBulkCaptu
         except HTTPException:
             unreadable.append(stored.public_id)
             continue
-        if not (stored.mime_type or "").startswith("image/"):
+        if not is_gallery_media_mime(stored.mime_type):
             documents.append(stored.public_id)
     writable_ids = [file_id for file_id in ids if file_id not in set(unreadable)]
     # Dokumente haben kein Aufnahmedatum: sie bleiben immer unverändert. Als «Dokument» gemeldet
@@ -2029,7 +2182,7 @@ def get_stored_file_thumbnail(
 def download_stored_file(
     stored_file_id: uuid.UUID,
     request: Request = None,  # type: ignore[assignment]  # None nur bei direktem Aufruf in Tests
-    part: Literal["image", "video", "both"] = "image",
+    part: Literal["image", "video", "both", "original", "playback"] = "image",
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -2048,6 +2201,22 @@ def download_stored_file(
         raise HTTPException(422, "Virenprüfung fehlgeschlagen – Datei ist gesperrt")
     if stored_file.scan_status == "pending":
         raise HTTPException(status_code=425, detail="Datei wird noch auf Schadsoftware geprüft, bitte in Kürze erneut versuchen")
+
+    video_asset = video_service.asset_for(db, stored_file.id) if is_video_mime(stored_file.mime_type) else None
+    if video_asset is None and is_video_mime(stored_file.mime_type) and video_service.is_gallery_video(db, stored_file.id):
+        raise HTTPException(status_code=404, detail="Stored file not found")
+    if video_asset is not None or part in ("original", "playback"):
+        # Galerie-Video: «Original» (Standort für Berechtigte wieder eingesetzt) oder «MP4» (Kopie)
+        if video_asset is None:
+            raise HTTPException(status_code=404, detail="Zu dieser Datei gibt es keine Videofassung")
+        strips = _strips_location(db, user, stored_file)
+        if part == "playback":
+            delivery = video_service.choose_playback(db, stored_file, video_asset, strips_location=strips)
+            if delivery.kind != "copy":
+                raise HTTPException(status_code=404, detail="Zu diesem Video gibt es keine MP4-Kopie")
+        else:
+            delivery = video_service.choose_original(db, stored_file, video_asset, strips_location=strips)
+        return _serve_video(request, db, stored_file, video_asset, delivery, attachment=True)
 
     live_video_id = db.scalar(select(GalleryImage.live_video_stored_file_id).where(GalleryImage.stored_file_id == stored_file.id))
     live_video = db.get(StoredFile, live_video_id) if live_video_id is not None else None
@@ -2728,7 +2897,7 @@ def list_trash(db: Session = Depends(get_db), user: CurrentUser = Depends(get_cu
             is_image=(entry.stored_file.mime_type or "").startswith("image/"),
             thumbnail_url=(
                 f"/api/files/trash/{entry.stored_file.public_id}/thumbnail"
-                if (entry.stored_file.mime_type or "").startswith("image/") and entry.stored_file.scan_status == "clean"
+                if is_gallery_media_mime(entry.stored_file.mime_type) and entry.stored_file.scan_status == "clean"
                 else None
             ),
             deleted_at=entry.stored_file.deleted_at,
@@ -2788,7 +2957,7 @@ def get_trash_thumbnail(file_id: uuid.UUID, db: Session = Depends(get_db), user:
     _require_trash_access(user)
     with include_trashed(db):
         stored_file = file_trash_service.get_trashed(db, user, file_id)
-        if stored_file is None or stored_file.scan_status != "clean" or not (stored_file.mime_type or "").startswith("image/"):
+        if stored_file is None or stored_file.scan_status != "clean" or not is_gallery_media_mime(stored_file.mime_type):
             raise HTTPException(status_code=404, detail="Datei nicht im Papierkorb")
         thumbnail_path = service.ensure_thumbnail(db, stored_file, settings.storage_root)
     if thumbnail_path is None:
@@ -2819,7 +2988,7 @@ def bulk_update_file_tags(payload: FileBulkTagsUpdate, db: Session = Depends(get
         return
     # Dokumente (keine Bilder) taggt nur, wer die Ablage verwalten darf (Phase 3, wie beim Einzel-Tag)
     mimes = db.scalars(select(StoredFile.mime_type).where(StoredFile.tenant_id == user.current_tenant_id, StoredFile.public_id.in_(ids)))
-    if any(not (mime or "").startswith("image/") for mime in mimes):
+    if any(not is_gallery_media_mime(mime) for mime in mimes):
         require_permission(user, P.FILES_MANAGE)
     service.bulk_update_tags(db, user.current_tenant_id, ids, payload.add_tags, payload.remove_tags)
 
@@ -2845,7 +3014,7 @@ def bulk_link_event(payload: FileBulkEventLink, db: Session = Depends(get_db), u
         .join(StoredFile, StoredFile.id == GalleryImage.stored_file_id)
         .where(
             GalleryImage.tenant_id == user.current_tenant_id, StoredFile.tenant_id == user.current_tenant_id,
-            StoredFile.public_id.in_(list(readable)), StoredFile.mime_type.like("image/%"),
+            StoredFile.public_id.in_(list(readable)), gallery_media_sql(StoredFile.mime_type),
         )
     ).all()
     updated: list[uuid.UUID] = []

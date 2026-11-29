@@ -3,6 +3,7 @@ from __future__ import annotations
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
+from app.services.media_kind import video_companion_ids_sql
 from app.core.trash_scope import include_trashed
 from app.core.config import settings
 from app.models import (
@@ -268,6 +269,8 @@ class TenantCleanupService:
                 ).exists(),
                 ~select(ProtocolTodoFile.stored_file_id).where(ProtocolTodoFile.stored_file_id == StoredFile.id).exists(),
                 ~select(DocumentExport.id).where(DocumentExport.stored_file_id == StoredFile.id).exists(),
+                # Abspielkopie und Vorschau eines Galerie-Videos (0337) gehören zum Original
+                ~StoredFile.id.in_(video_companion_ids_sql()),
             )
             # Sperre wie FileEraser: ein gleichzeitig neu abgelegtes Objekt (capture_date_file_sync)
             # darf nicht nach dem Löschen des alten Schlüssels zurückbleiben (Security-Review 1.5.2).

@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session, aliased
 from app import scanner
 from app.core.config import settings
 from app.core.cycle_utils import get_cycle_year
-from app.core.storage import ABGABEBOX, MAIN, InvalidObjectKey, ObjectNotFound, get_object_store, namespace_for_root
+from app.core.storage import ABGABEBOX, MAIN, InvalidObjectKey, ObjectNotFound, get_object_store, namespace_for_root, storage_work_dir
 from app.models import AppUser, Event, GalleryImage, Protocol, ProtocolElement, ProtocolElementBlock, ProtocolImage, StoredFile
 from app.models.entities import (
     CycleConfig,
@@ -64,6 +64,7 @@ from app.services.apple_media import (
 from app.core.tenant_scope import bind_tenant_scope, tenant_scope_suspended
 from app.services import gps_strip, image_metadata_service, photo_event_link_service, upload_precheck_service
 from app.services.capture_date import effective_capture
+from app.services.media_kind import gallery_media_sql, is_gallery_media_mime, is_gallery_video_name, is_video_mime, media_kind_for
 from app.services.photo_quality import compute_quality_scores
 from app.services.photo_similarity import (
     MAX_BACKGROUND_GROUPING_IMAGES,
@@ -519,6 +520,11 @@ class FileService:
         rather than mirroring the original's path, since storage_root differs between callers
         (tenant files vs. abgabebox submissions) but thumbnail_root is shared."""
         thumbnail_root = thumbnail_root or settings.thumbnail_root
+        if is_video_mime(stored_file.mime_type):
+            # Videos: nie ffmpeg im Request - nur das vom Media-Worker erzeugte Standbild (Cache)
+            from app.services import video_service
+
+            return video_service.cached_still(stored_file, "thumbnail", thumbnail_root=thumbnail_root)
         if not stored_file.mime_type or not stored_file.mime_type.startswith("image/"):
             return None
         # Nur der eigene Name "<id>.jpg" gilt (Audit MAIN-BE-003): ein aus Import/Klon oder
@@ -600,6 +606,7 @@ class FileService:
         near=None,
         near_sort: bool = True,
         time_marker_id: uuid.UUID | None = None,
+        media_kind: str | None = None,
     ) -> list[FileOverviewItem]:
         """tenant_id=None drops the tenant filter entirely (see
         StoredFileRepository._files_overview_branches) - used when album_id or file_ids
@@ -636,8 +643,12 @@ class FileService:
             near=near,
             near_sort=near_sort,
             time_marker_id=time_marker_id,
+            media_kind=media_kind,
         )
         items = [self._build_overview_item(row) for row in rows]
+        from app.services import video_service
+
+        video_service.attach_video_info(db, rows, items)
         self._attach_documents(db, rows, items)
         self._attach_submission_elements(db, rows, items)
         if viewer_tenant_id is not None:
@@ -758,6 +769,7 @@ class FileService:
             document_count=counts.document_count,
             photo_count=counts.photo_count,
             total_bytes=int(counts.total_bytes),
+            video_count=counts.video_count,
         )
 
     def attach_album_context(self, db: Session, tenant_id: int, items: list[FileOverviewItem]) -> None:
@@ -784,6 +796,8 @@ class FileService:
 
     def _build_overview_item(self, row) -> FileOverviewItem:
         is_image = bool(row.mime_type and row.mime_type.startswith("image/"))
+        # Galerie-Video: Vorschaubild ist das Standbild des Media-Workers (video_service)
+        has_still = is_image or (row.source == "gallery_upload" and is_video_mime(row.mime_type))
         if row.source == "submission_upload":
             content_url = f"/api/submission-uploads/{row.upload_public_id}/files/{row.public_id}/content"
             thumbnail_url = (
@@ -807,7 +821,7 @@ class FileService:
             ref_href = f"/protocols/{row.ref_public_id}" if row.ref_public_id is not None else None
         else:  # word_import / gallery_upload - no dedicated per-document frontend route to link to
             content_url = self.build_content_url(row.public_id)
-            thumbnail_url = self.build_thumbnail_url(row.public_id) if is_image else None
+            thumbnail_url = self.build_thumbnail_url(row.public_id) if has_still else None
             tags_url = self.build_tags_url(row.public_id)
             metadata_url = self.build_metadata_url(row.public_id)
             # A document's Bezug (see save_document_uploads) has no per-record page either -
@@ -845,6 +859,8 @@ class FileService:
             context_label=row.context_label,
             live_video_url=self.build_content_url(row.live_video_public_id) if row.live_video_public_id else None,
             scan_status=getattr(row, "scan_status", None) or "clean",
+            media_kind=media_kind_for(row.mime_type),
+            is_video=is_video_mime(row.mime_type),
         )
 
     def list_similarity_groups(
@@ -1237,6 +1253,8 @@ class FileService:
                 if exif_taken_at is None and live.taken_at is not None and stored_file.capture_exif_original is None:
                     exif_taken_at = live.taken_at.replace(tzinfo=UTC)
                 camera_make, camera_model = camera_make or live.camera_make, camera_model or live.camera_model
+        from app.services import video_service
+
         camera = image_metadata_service.ImageMetadata(camera_make=camera_make, camera_model=camera_model).camera_label
         # created_by is NULL for files this backend never attributed to a logged-in user -
         # notably abgabebox submission uploads (written by an anonymous public submitter
@@ -1306,7 +1324,9 @@ class FileService:
             camera_make=camera_make,
             camera_model=camera_model,
             gps=gps,
-            can_edit_capture_date=can_edit and is_image,
+            # Videos: Datum gilt nur in hocX (wird nicht in die Datei geschrieben)
+            can_edit_capture_date=can_edit and is_gallery_media_mime(stored_file.mime_type),
+            video=video_service.video_metadata(db, stored_file),
         )
 
     def update_estimated_capture_date(
@@ -1315,7 +1335,7 @@ class FileService:
         """Expliziter Bearbeitungsweg fuer das geschaetzte Aufnahmedatum (setzen, aendern,
         loeschen). Echtes Aufnahmedatum und Uploaddatum bleiben unveraendert; automatische
         Termin-Verknuepfungen werden neu bewertet. Committet."""
-        if not (stored_file.mime_type or "").startswith("image/"):
+        if not is_gallery_media_mime(stored_file.mime_type):
             raise ValueError("Nur Bilder haben ein Aufnahmedatum")
         changed = image_metadata_service.set_estimated_date(stored_file, estimated, user_id=user_id)
         if changed:
@@ -1365,7 +1385,7 @@ class FileService:
         query = select(StoredFile).where(
             StoredFile.tenant_id == tenant_id,
             StoredFile.public_id.in_(requested),
-            StoredFile.mime_type.like("image/%"),
+            gallery_media_sql(StoredFile.mime_type),  # Videos: Korrektur nur in der DB (capture_date_file_sync nur Fotos)
         )
         if not dry_run:
             query = query.with_for_update()
@@ -2479,6 +2499,19 @@ class FileService:
                 )
             elif resume["remaining"]:
                 resume["remaining"] -= 1
+            elif is_gallery_video_name(original_filename) and clip_path is None:
+                # Galerie-Video (1.8.0): pfadbasiert, nie read_bytes() (bis 1 GiB)
+                from app.services.video_ingest import ingest_gallery_video
+
+                self._yield_if_others_wait(db, job)
+                await ingest_gallery_video(
+                    self, db, job, staged_path, original_filename,
+                    upload_assignment=upload_assignment, upload_cycle_config=upload_cycle_config,
+                )
+                if counting_incrementally:
+                    db.refresh(job)
+                    job.total_files += 1
+                    db.commit()
             else:
                 self._yield_if_others_wait(db, job)
                 await self._ingest_gallery_batch(
@@ -2753,8 +2786,12 @@ class FileService:
         store = get_object_store()
         for stored_file in pending:
             try:
-                with store.local_copy(MAIN, stored_file.storage_path) as file_path:
-                    result = scanner.scan_file(file_path, host=settings.clamav_host, port=settings.clamav_port)
+                # Arbeitsordner auf Platte (Videos bis 1 GiB, /tmp ist im Container ein kleines tmpfs)
+                with store.local_copy(MAIN, stored_file.storage_path, work_dir=storage_work_dir("scan")) as file_path:
+                    if is_video_mime(stored_file.mime_type):
+                        result = scanner.scan_large_file(file_path, host=settings.clamav_host, port=settings.clamav_port, wait_seconds=30)
+                    else:
+                        result = scanner.scan_file(file_path, host=settings.clamav_host, port=settings.clamav_port)
             except ObjectNotFound:
                 # Wie bisher scan_file() auf eine fehlende Datei: kein Befund, nicht "clean".
                 result = "error"
