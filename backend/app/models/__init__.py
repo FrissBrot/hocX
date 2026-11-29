@@ -328,3 +328,14 @@ from app.models.connection_entities import (  # noqa: E402 - eigene Datei, siehe
 )
 
 __all__ += ["IntegrationConnection", "IntegrationSource", "PhotoTimeMarkerLink", "TimeMarker"]
+
+from app.models.claude_access_entities import (  # noqa: E402 - Claude-Zugriff, Migration 0338
+    ClaudeAccessLog,
+    ClaudeAccessPlatform,
+    ClaudeAccessTenant,
+    ClaudeAccessUser,
+    ClaudeConnection,
+    ClaudeConnectionToken,
+)
+
+__all__ += ["ClaudeAccessLog", "ClaudeAccessPlatform", "ClaudeAccessTenant", "ClaudeAccessUser", "ClaudeConnection", "ClaudeConnectionToken"]

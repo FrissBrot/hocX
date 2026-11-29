@@ -218,7 +218,8 @@
     "custom_roles": "Custom roles",
     "photo_sharing": "Photo sharing",
     "document_designer": "Document designer",
-    "todo_fines": "Task fines"
+    "todo_fines": "Task fines",
+    "claude_access": "Claude access"
   },
   "featureDescriptions": {
     "finance": "Cash book, membership fees and fines",
@@ -229,7 +230,8 @@
     "custom_roles": "Create your own roles and adjust the permissions of the standard roles",
     "photo_sharing": "Public share links and albums shared with partner clubs",
     "document_designer": "Design your own document templates and building blocks in the Document Studio",
-    "todo_fines": "Fines for tasks completed late, based on rules and rates"
+    "todo_fines": "Fines for tasks completed late, based on rules and rates",
+    "claude_access": "Members can connect selected club data, read-only, to their own Claude"
   },
   "featureNotice": {
     "readOnly": "“{name}” is no longer part of your plan. Existing data stays visible, changes are locked.",
