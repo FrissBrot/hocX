@@ -238,7 +238,7 @@ test("Foto-Ansicht: Aktivität automatisch (kleinste passende) in «Details», o
   const stem = `aktivitaet-${Date.now()}`;
   const name = `${stem}.png`;
   const id = await uploadPhoto(request, name);
-  // Eigenes Jahr, damit keine Aktivität anderer Tests passt. Die Uploadzeit (heute) zählt nie.
+  // Eigenes (vergangenes, Korrekturen in der Zukunft sind ungültig) Jahr, damit keine Aktivität anderer Tests passt. Die Uploadzeit (heute) zählt nie.
   const created: string[] = [];
   async function marker(title: string, starts_at: string, ends_at: string, all_day = false) {
     const response = await request.post("/api/time-markers", { data: { title: `${title} ${stem}`, starts_at, ends_at, all_day } });
@@ -248,9 +248,9 @@ test("Foto-Ansicht: Aktivität automatisch (kleinste passende) in «Details», o
     return body.id;
   }
   try {
-    const camp = await marker("Hauptlager", "2031-07-07T00:00", "2031-07-21T00:00", true);
-    const herbs = await marker("Kräuterkunde", "2031-07-15T10:00", "2031-07-15T12:00");
-    expect((await request.patch(`/api/stored-files/${id}/capture-correction`, { data: { corrected_date: "2031-07-15", corrected_time: "11:00" } })).ok()).toBeTruthy();
+    const camp = await marker("Hauptlager", "2019-07-07T00:00", "2019-07-21T00:00", true);
+    const herbs = await marker("Kräuterkunde", "2019-07-15T10:00", "2019-07-15T12:00");
+    expect((await request.patch(`/api/stored-files/${id}/capture-correction`, { data: { corrected_date: "2019-07-15", corrected_time: "11:00" } })).ok()).toBeTruthy();
 
     await page.goto("/photos");
     await searchOwnPhotos(page, stem, 1);
@@ -258,7 +258,7 @@ test("Foto-Ansicht: Aktivität automatisch (kleinste passende) in «Details», o
     const details = page.locator(".photo-viewer-sidebar section[aria-labelledby='pv-details-title']");
     const link = details.getByRole("link", { name: `Kräuterkunde ${stem}` });
     await expect(link).toBeVisible();
-    await expect(details.locator("div", { has: link }).locator("dt")).toHaveText("Aktivität");
+    await expect(link.locator("xpath=ancestor::div[1]/dt")).toHaveText("Aktivität");
     await expect(page.getByRole("heading", { name: "Aktivitäten" })).toHaveCount(0);
     await expect(page.locator(".photo-viewer-sidebar").getByRole("button", { name: /Bestätigen|Entfernen/ })).toHaveCount(0);
     await expect(details.getByRole("link", { name: `Hauptlager ${stem}` })).toHaveCount(0);
