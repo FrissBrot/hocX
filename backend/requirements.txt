@@ -1,11 +1,11 @@
-fastapi==0.162.2
+fastapi==0.163.0
 starlette>=1.10.0  # CVE-2026-48710 (BadHost) fix, siehe security-audit/FINDINGS.md DEP-02
 uvicorn[standard]==0.54.0
 sqlalchemy==2.1.8
 alembic==1.20.1
-psycopg[binary]==3.3.8
+psycopg[binary]==3.3.9
 pydantic==2.14.3
-pydantic-settings==2.16.2
+pydantic-settings==2.16.3
 python-multipart==0.0.33
 pyclamd==0.4.0
 redis==8.1.0
@@ -22,7 +22,7 @@ Pillow==13.0.0
 # tiaoma), Markdown-Parser, XMP-Ergänzung (pypdf, inkrementell) und XLSX-Export. Versionen
 # fest, damit Dev, CI und Produktion identisch rendern.
 typst==0.15.2
-markdown-it-py==4.2.0
+markdown-it-py==4.3.0
 pypdf==7.1.1
 # Vorschau/Thumbnails: nur die benötigten Seiten aus dem PDF rastern (TYPST-005, STUDIO-015)
 pypdfium2==5.15.2
@@ -33,7 +33,7 @@ pillow-heif==1.8.1
 ImageHash==4.3.2
 
 # S3-Objektspeicher (app/core/objstore_client.py, docs-site/docs/technik/storage/architektur.md)
-boto3==1.43.126
+boto3==1.44.3
 
 # Passwortgeschützte ZIP-Dateien (AES-256, WinZip-AE-2) für Datenauskunft und Vereinsexport
 # (app/services/personal_data_export_service.py, Datenschutz-Audit Paket 5/6) - lesbar mit 7-Zip,
