@@ -131,9 +131,14 @@ test.describe("Tastatur: Menüs und Dialoge", () => {
   test("Tab verlässt ein offenes Menü hinter dem Auslöser und schliesst es", async ({ page }) => {
     await openTodos(page);
     const trigger = page.locator(".identity-button");
-    await trigger.focus();
-    await page.keyboard.press("ArrowDown");
-    await expect(page.getByRole("menu")).toBeVisible();
+    // Ein Tastendruck vor der Hydration geht verloren (Dev-Server des E2E-Stacks, langsamer
+    // CI-Runner): wiederholen, bis das Menü offen ist (ein zweites ArrowDown bei offenem Menü
+    // landet im Menü und schliesst es nicht).
+    await expect(async () => {
+      await trigger.focus();
+      await page.keyboard.press("ArrowDown");
+      await expect(page.getByRole("menu")).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 45_000 });
     await page.keyboard.press("Tab");
     await expect(page.getByRole("menu")).toBeHidden();
     const after = await activeInfo(page);
