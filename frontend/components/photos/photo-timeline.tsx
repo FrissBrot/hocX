@@ -76,6 +76,8 @@ function documentTop(element: HTMLElement | null): number {
 // Abstände der Leiste in px: Höhe der Monatsangabe am Cursor, Mindestabstand einer Jahreszahl zum Cursor
 const CURSOR_LABEL_HEIGHT = 20;
 const YEAR_LABEL_CLEARANCE = 14;
+// Halbe Höhe einer Jahreszahl: so weit bleiben Marken vom oberen/unteren Rand der Leiste weg
+const MARK_EDGE_PX = 8;
 
 export function PhotoTimeline({
   filterQuery,
@@ -363,6 +365,12 @@ export function TimelineScrubber({
   const pendingJumpRef = useRef<number | null>(null);
   const jumpFrameRef = useRef(0);
   useEffect(() => () => cancelAnimationFrame(jumpFrameRef.current), []);
+  // Ziel des letzten Tastensprungs, bis die neue Scrollposition angekommen ist: schnell
+  // wiederholte Tasten (zweimal Bild ab, Taste gehalten) gehen sonst vom alten Stand aus.
+  const keyTargetRef = useRef<number | null>(null);
+  useEffect(() => {
+    keyTargetRef.current = null;
+  }, [scrollTop]);
 
   useLayoutEffect(() => {
     const element = railRef.current;
@@ -400,6 +408,8 @@ export function TimelineScrubber({
   const hoverDate = hover === null ? null : dateAtRatio(days, offsets, hover, scrollable);
 
   const cursorTop = position * railHeight;
+  // Marken am Rand halb ausserhalb der Leiste abgeschnitten (translateY(-50%)): nach innen rücken
+  const markTop = (y: number) => Math.min(Math.max(y, MARK_EDGE_PX), Math.max(MARK_EDGE_PX, railHeight - MARK_EDGE_PX));
   return (
     <div className="photo-timeline-scrubber">
       <div
@@ -441,23 +451,24 @@ export function TimelineScrubber({
         }}
         onKeyDown={(event) => {
           // Pfeile: Monat, Bild auf/ab: Jahr, Pos1/Ende: Anfang/Ende (timeline-orientation.ts)
-          const target = scrubberKeyTarget(event.key, days, offsets, scrollTop, scrollable);
+          const target = scrubberKeyTarget(event.key, days, offsets, keyTargetRef.current ?? scrollTop, scrollable);
           if (target === null) return;
           event.preventDefault();
+          keyTargetRef.current = target;
           onJump(target);
         }}
       >
         <span id={hintId} className="visually-hidden">{hint}</span>
         <span className="photo-timeline-line" aria-hidden="true" />
         {marks.months.map((mark) => (
-          <span key={mark.key} className="photo-timeline-dot" style={{ top: mark.y }} aria-hidden="true" />
+          <span key={mark.key} className="photo-timeline-dot" style={{ top: markTop(mark.y) }} aria-hidden="true" />
         ))}
         {marks.years
           // Die Jahreszahl direkt am Cursor verdeckte sich mit dessen Monatsangabe («Okt. 2026»
           // über «2026») - der Cursor nennt das Jahr ohnehin.
           .filter((mark) => !current || Math.abs(mark.y - cursorTop) > YEAR_LABEL_CLEARANCE)
           .map((mark) => (
-            <span key={mark.key} className="photo-timeline-year" style={{ top: mark.y }} aria-hidden="true">{mark.label}</span>
+            <span key={mark.key} className="photo-timeline-year" style={{ top: markTop(mark.y) }} aria-hidden="true">{mark.label}</span>
           ))}
         <span className="photo-timeline-cursor" style={{ transform: `translateY(${cursorTop - 1}px)` }} aria-hidden="true">
           {current ? (

@@ -44,8 +44,9 @@ describe("Zeitstrahl (Tastaturvertrag)", () => {
     const { slider, onJump } = renderScrubber(400);
     fireEvent.keyDown(slider, { key: "ArrowDown" });
     expect(onJump).toHaveBeenLastCalledWith(800);
+    // Die Scrollposition bleibt im Test stehen: jede Taste geht vom vorigen Sprungziel aus
     fireEvent.keyDown(slider, { key: "ArrowUp" });
-    expect(onJump).toHaveBeenLastCalledWith(0);
+    expect(onJump).toHaveBeenLastCalledWith(400);
     fireEvent.keyDown(slider, { key: "PageDown" });
     expect(onJump).toHaveBeenLastCalledWith(800);
     fireEvent.keyDown(slider, { key: "PageUp" });
@@ -58,6 +59,14 @@ describe("Zeitstrahl (Tastaturvertrag)", () => {
     // Tab gehört dem Browser (keine Falle)
     expect(fireEvent.keyDown(slider, { key: "Tab" })).toBe(true);
     expect(onJump).toHaveBeenCalledTimes(calls);
+  });
+
+  it("schnell wiederholte Tasten gehen vom letzten Sprungziel aus, nicht vom alten Stand", () => {
+    // Scrollposition kommt erst im nächsten Frame an: zweimal Bild ab = zwei Jahre weiter
+    const { slider, onJump } = renderScrubber(0);
+    fireEvent.keyDown(slider, { key: "PageDown" });
+    fireEvent.keyDown(slider, { key: "PageDown" });
+    expect(onJump.mock.calls.map(([offset]) => offset)).toEqual([800, 1200]);
   });
 
   it("zeigt Jahreszahlen nur als Anzeige, nicht als eigene Tab-Ziele", () => {

@@ -86,6 +86,9 @@ describe("Tastatur am Zeitstrahl", () => {
     expect(key("PageUp", 350)).toBe(300);
     expect(key("PageUp", 300)).toBe(0);
     expect(key("PageUp", 0)).toBe(0);
+    // Seitenkopf noch sichtbar (Position vor dem Inhalt): Bild ab springt trotzdem ins nächste Jahr
+    expect(key("PageDown", -150)).toBe(300);
+    expect(key("ArrowDown", -150)).toBe(200);
   });
 
   it("Pos1/Ende springen an Anfang und Ende, fremde Tasten bleiben dem Browser", () => {

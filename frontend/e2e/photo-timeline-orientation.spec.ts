@@ -43,15 +43,19 @@ test("Zeitstrahl springt per Tastatur und Ziehen zwischen Jahren, oben steht die
     await page.goto("/photos");
     await page.getByPlaceholder(/^Suchen nach Name, Tag/).fill(prefix);
     // Suche sortiert nach «Beste Treffer» - die Zeitleiste gibt es nur nach Datum
-    await page.getByRole("button", { name: /^Sortierung:/ }).click();
+    // Erst wenn die Suche greift, gibt es «Neueste zuerst» als feste Wahl (vorher ist es die Automatik)
+    const sort = page.getByRole("button", { name: "Sortierung: Beste Treffer" });
+    await expect(sort).toBeVisible();
+    await sort.click();
     await page.getByRole("menuitemradio", { name: "Neueste zuerst" }).click();
     await expect(page.locator(".photo-timeline-day")).toHaveCount(3);
 
     const slider = page.getByRole("slider", { name: "Zeitstrahl: zu einem Datum springen" });
     await expect(slider).toHaveAttribute("aria-valuetext", "März 2026");
-    // Jahreszahlen am Rand (die am Cursor blendet sich aus, der Cursor nennt das Jahr)
+    // Jahreszahlen am Rand (die am Cursor blendet sich aus, der Cursor nennt das Jahr). Die Leiste
+    // bildet die Scrollhöhe ab: was im letzten Bildschirm liegt, teilt sich das untere Ende, bei nur
+    // drei Tagen steht dort also nur eine der beiden älteren Jahreszahlen.
     await expect(slider.locator(".photo-timeline-year", { hasText: "2025" })).toBeVisible();
-    await expect(slider.locator(".photo-timeline-year", { hasText: "2024" })).toBeVisible();
     await expect(page.locator(".photo-timeline-pill")).toHaveCount(0);
 
     // Tastatur: per Tab erreichbar, Bild ab = nächstes Jahr, Pfeil hoch = Monat zurück, Pos1
@@ -69,7 +73,8 @@ test("Zeitstrahl springt per Tastatur und Ziehen zwischen Jahren, oben steht die
     await page.keyboard.press("PageDown");
     await page.keyboard.press("Home");
     await expect(slider).toHaveAttribute("aria-valuetext", "März 2026");
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(400);
+    // Pos1 = Anfang der Zeitleiste (unter dem Seitenkopf), nicht Seitenanfang
+    const atStart = await page.evaluate(() => window.scrollY);
 
     // Ziehen: von oben nach unten über die Leiste -> spätere Bilder (wie mit dem Finger)
     const box = (await slider.boundingBox())!;
@@ -79,7 +84,7 @@ test("Zeitstrahl springt per Tastatur und Ziehen zwischen Jahren, oben steht die
     await page.mouse.move(box.x + box.width / 2, box.y + box.height - 2, { steps: 4 });
     await page.mouse.up();
     await expect(slider).not.toHaveAttribute("aria-valuetext", "März 2026");
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(atStart + 200);
   } finally {
     if (ids.length) await request.post("/api/files/bulk-delete", { data: { file_ids: ids } }).catch(() => {});
   }

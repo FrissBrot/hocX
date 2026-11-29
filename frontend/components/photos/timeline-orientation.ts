@@ -83,6 +83,8 @@ export function scrubberKeyTarget(
   scrollable: number,
 ): number | null {
   const max = Math.max(0, scrollable);
+  // Vor dem Inhalt (Seitenkopf noch sichtbar) ist die Position negativ: zählt als Anfang
+  scrollTop = Math.max(0, scrollTop);
   if (key === "Home") return 0;
   if (key === "End") return max;
   const forward = key === "ArrowDown" || key === "ArrowRight" || key === "PageDown";

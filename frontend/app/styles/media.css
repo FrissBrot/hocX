@@ -1091,6 +1091,12 @@
   background: var(--accent);
 }
 
+.photo-timeline-pill-year,
+.photo-timeline-pill-dayof,
+.photo-timeline-pill-date {
+  flex: none;
+}
+
 .photo-timeline-pill-name {
   min-width: 0;
   overflow: hidden;
@@ -1160,6 +1166,11 @@
 
   .photo-timeline-pill-row {
     padding-inline: var(--space-2);
+  }
+
+  /* Schmal: Platz für den Anlass, «Tag x von y» zeigt dann der Fortschrittsbalken */
+  .photo-timeline-pill-dayof {
+    display: none;
   }
 
   /* Eine Zeile bei fester Höhe: kleinere Überschrift, Zusatzangaben nur am Computer */
