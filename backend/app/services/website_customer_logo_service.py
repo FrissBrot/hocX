@@ -96,6 +96,40 @@ _render_lock = threading.Lock()
 
 def clear_cache() -> None:
     _cache.clear()
+    invalidate_listing()
+
+
+# Antworten der öffentlichen Kundenliste (Namen/Logo-URLs bzw. gerundete Anzahl) kurz zwischenspeichern:
+# die Website ruft sie bei jedem Seitenaufruf ab. Eine Änderung der Zustimmung oder der Auswahl im
+# Adminportal leert den Speicher dieses Prozesses sofort (invalidate_listing), andere Worker folgen
+# spätestens nach LISTING_TTL_SECONDS.
+LISTING_TTL_SECONDS = 60
+_listing_lock = threading.Lock()
+_listing: dict[str, tuple[float, object]] = {}
+# Zählt jede Invalidierung: eine Berechnung, die vor dem Entlisten begann, darf ihren (alten) Stand
+# danach nicht mehr speichern.
+_listing_generation = 0
+
+
+def cached_listing(name: str, compute):
+    now = time.monotonic()
+    with _listing_lock:
+        hit = _listing.get(name)
+        if hit is not None and hit[0] > now:
+            return hit[1]
+        generation = _listing_generation
+    value = compute()
+    with _listing_lock:
+        if generation == _listing_generation:
+            _listing[name] = (now + LISTING_TTL_SECONDS, value)
+    return value
+
+
+def invalidate_listing() -> None:
+    global _listing_generation
+    with _listing_lock:
+        _listing_generation += 1
+        _listing.clear()
 
 
 def logo_key(tenant: Tenant) -> str | None:
@@ -161,16 +195,22 @@ def rendered_logo(tenant: Tenant) -> tuple[str, RenderedLogo] | None:
         return key, logo
 
 
+def _listed():
+    """Öffentlich genannt wird nur, wer im Adminportal für die Website freigegeben ist
+    (Mandant › Einstellungen «Auf der Website zeigen», ``show_on_website``, Standard aus)."""
+    return (Tenant.show_on_website.is_(True),)
+
+
 def listed_tenants(db: Session) -> list[Tenant]:
     """Für die Website freigegebene Mandanten, alphabetisch."""
-    return list(db.scalars(select(Tenant).where(Tenant.show_on_website.is_(True)).order_by(func.lower(Tenant.name))))
+    return list(db.scalars(select(Tenant).where(*_listed()).order_by(func.lower(Tenant.name))))
 
 
 def find_listed_logo(db: Session, key: str) -> RenderedLogo | None:
     """Logo zur öffentlichen Kennung - nur für gelistete Mandanten mit Logo, sonst None (die Route
     antwortet in allen Fällen gleich mit 404)."""
     candidates = db.scalars(
-        select(Tenant).where(Tenant.show_on_website.is_(True), Tenant.profile_image_path.is_not(None))
+        select(Tenant).where(*_listed(), Tenant.profile_image_path.is_not(None))
     )
     for tenant in candidates:
         candidate_key = logo_key(tenant)
