@@ -353,6 +353,7 @@
       "calendar": "Kalender",
       "accounts": "Konten",
       "partners": "Partner-Organisationen",
+      "claude": "Claude",
       "other": "Weitere"
     },
     "kind": {
@@ -365,7 +366,8 @@
       "account_invite": "Einladung",
       "account_password_reset": "Passwort",
       "album_partner": "Album geteilt",
-      "submission_access": "Persönliche Abgabe"
+      "submission_access": "Persönliche Abgabe",
+      "claude_connection": "Claude"
     },
     "reason": {
       "share_files": "Öffentlicher Link zu {count, plural, one {# Datei} other {# Dateien}}",
@@ -378,7 +380,8 @@
       "account_password_reset": "Link zum Zurücksetzen des Passworts von {person}",
       "album_partner": "Album mit {partner} geteilt{status, select, pending { (Einladung noch offen)} other {}}{publicLinks, select, 1 {; der Partner darf öffentliche Links erstellen} other {}}",
       "unknown": "Öffentlicher Zugang (neue Art)",
-      "submission_access": "Persönlicher Link von {person} für «{assignment}»: {level, select, manage {ansehen, zurückziehen und neu abgeben} other {ansehen}}"
+      "submission_access": "Persönlicher Link von {person} für «{assignment}»: {level, select, manage {ansehen, zurückziehen und neu abgeben} other {ansehen}}",
+      "claude_connection": "Claude-Verbindung «{name}» von {person}, nur lesend"
     },
     "expiry": {
       "date": "bis {date}",

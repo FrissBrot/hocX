@@ -934,6 +934,7 @@
 .public-links-kind-calendar { color: var(--success-fg); }
 .public-links-kind-accounts { color: var(--warning-fg); }
 .public-links-kind-partners { color: var(--danger-fg); }
+.public-links-kind-claude { color: var(--accent-strong); }
 .public-links-kind-other { color: var(--muted); }
 
 .public-links-row-validity {

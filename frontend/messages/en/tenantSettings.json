@@ -353,6 +353,7 @@
       "calendar": "Calendar",
       "accounts": "Accounts",
       "partners": "Partner organizations",
+      "claude": "Claude",
       "other": "Other"
     },
     "kind": {
@@ -365,7 +366,8 @@
       "account_invite": "Invitation",
       "account_password_reset": "Password",
       "album_partner": "Shared album",
-      "submission_access": "Personal submission"
+      "submission_access": "Personal submission",
+      "claude_connection": "Claude"
     },
     "reason": {
       "share_files": "Public link to {count, plural, one {# file} other {# files}}",
@@ -378,7 +380,8 @@
       "account_password_reset": "Password reset link for {person}",
       "album_partner": "Album shared with {partner}{status, select, pending { (invitation pending)} other {}}{publicLinks, select, 1 {; the partner may create public links} other {}}",
       "unknown": "Public access (new type)",
-      "submission_access": "Personal link of {person} for “{assignment}”: {level, select, manage {view, withdraw and resubmit} other {view}}"
+      "submission_access": "Personal link of {person} for “{assignment}”: {level, select, manage {view, withdraw and resubmit} other {view}}",
+      "claude_connection": "Claude connection “{name}” of {person}, read-only"
     },
     "expiry": {
       "date": "until {date}",

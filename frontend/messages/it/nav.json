@@ -72,6 +72,7 @@
   "design": "Impaginazione",
   "fineSettings": "Regole delle multe",
   "publicLinks": "Link di accesso",
+  "claudeAccess": "Accesso Claude",
   "related": {
     "openSettings": "Apri impostazione: {name}",
     "backToArea": "Torna a {area}"

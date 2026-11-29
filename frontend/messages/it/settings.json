@@ -141,6 +141,9 @@
       },
       "externalSources": {
         "description": "Collegare campi eCamp: importare le attività per le foto."
+      },
+      "claudeAccess": {
+        "description": "I membri consentono al loro Claude di leggere dati scelti: autorizzazione, limiti e collegamenti."
       }
     }
   },

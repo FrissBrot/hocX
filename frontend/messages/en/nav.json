@@ -72,6 +72,7 @@
   "design": "Design",
   "fineSettings": "Fine rules",
   "publicLinks": "Access links",
+  "claudeAccess": "Claude access",
   "related": {
     "openSettings": "Open setting: {name}",
     "backToArea": "Back to {area}"
