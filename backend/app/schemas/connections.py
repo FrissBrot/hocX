@@ -13,7 +13,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 AuthMode = Literal["once", "stored", "file"]
-LinkState = Literal["auto", "confirmed", "rejected"]
+# Zuordnung Foto → Aktivität (0355): automatisch nach der Regel oder fest (Mehrfachauswahl)
+LinkState = Literal["auto", "manual"]
 MarkerKind = Literal["period", "day", "activity", "event", "other"]
 _WALL = r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$"
 
@@ -189,12 +190,6 @@ class CsvImportResult(BaseModel):
 
 class FileMarkerRead(BaseModel):
     marker: MarkerRead
-    state: LinkState
-    # «Aktivitäten verwalten» (time_markers.manage): Zuordnung bestätigen/entfernen anbieten
-    can_decide: bool = False
-
-
-class FileMarkerDecision(BaseModel):
     state: LinkState
 
 

@@ -150,7 +150,14 @@
     "eventSet": "Fest zuordnen",
     "eventAuto": "Automatisch nach Datum",
     "eventLinkedToast": "{count, plural, one {1 Foto dem Termin zugeordnet.} other {# Fotos dem Termin zugeordnet.}}",
-    "eventAutoToast": "{count, plural, one {1 Foto wird wieder automatisch nach Datum zugeordnet.} other {# Fotos werden wieder automatisch nach Datum zugeordnet.}}"
+    "eventAutoToast": "{count, plural, one {1 Foto wird wieder automatisch nach Datum zugeordnet.} other {# Fotos werden wieder automatisch nach Datum zugeordnet.}}",
+    "activityProgress": "Aktivität wird zugeordnet",
+    "activityAction": "Aktivität",
+    "activityPlaceholder": "Aktivität wählen",
+    "activitySet": "Fest zuordnen",
+    "activityAuto": "Automatisch nach Aufnahmezeit",
+    "activityLinkedToast": "{count, plural, one {1 Foto der Aktivität zugeordnet.} other {# Fotos der Aktivität zugeordnet.}}",
+    "activityAutoToast": "{count, plural, one {1 Foto wird wieder automatisch nach Aufnahmezeit zugeordnet.} other {# Fotos werden wieder automatisch nach Aufnahmezeit zugeordnet.}}"
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# Foto} other {# Fotos}}",
@@ -875,7 +882,7 @@
     "savedToast": "Aktivität gespeichert. Die Fotos werden neu zugeordnet.",
     "deletedToast": "Aktivität gelöscht.",
     "deleteTitle": "Aktivität löschen",
-    "deleteMessage": "«{title}» löschen? {count, plural, =0 {Es sind keine Fotos zugeordnet.} one {Die Zuordnung von # Foto geht verloren, das Foto bleibt.} other {Die Zuordnung von # Fotos geht verloren, die Fotos bleiben.}}",
+    "deleteMessage": "«{title}» löschen? {count, plural, =0 {Es sind keine Fotos zugeordnet.} one {# Foto wird neu zugeordnet (zur nächstkleineren passenden Aktivität, falls es eine gibt), das Foto bleibt.} other {# Fotos werden neu zugeordnet (zur nächstkleineren passenden Aktivität, falls es eine gibt), die Fotos bleiben.}}",
     "createTitle": "Neue Aktivität",
     "editTitle": "Aktivität bearbeiten",
     "form": {
@@ -927,12 +934,7 @@
       "importError": "Der Import ist fehlgeschlagen."
     },
     "viewer": {
-      "title": "Aktivitäten",
-      "confirmed": "bestätigt",
-      "confirm": "Bestätigen",
-      "remove": "Entfernen",
-      "removeLabel": "Zuordnung zu «{title}» entfernen",
-      "decideError": "Die Zuordnung konnte nicht geändert werden."
+      "label": "Aktivität"
     }
   }
 }

@@ -473,12 +473,12 @@ class StoredFileRepository:
             # Foto-Standorte (0260): nur Fotos im Umkreis (services/photo_places.near_subquery)
             query = query.join(near, near.c.stored_file_id == union_query.c.id)
         if time_marker_id is not None:
-            # Aktivitäten (Zeitmarker, 0300): automatisch oder bestätigt zugeordnete Fotos, nur im
-            # Mandanten des Markers (fremde Marker-IDs ergeben eine leere Liste)
+            # Aktivitäten (Zeitmarker, 0300/0355): Fotos, deren Zuordnung diese Aktivität ist (gleich
+            # wie der Fotozähler), nur im Mandanten des Markers (fremde Marker-IDs: leere Liste)
             from app.models.connection_entities import PhotoTimeMarkerLink
 
             linked = select(PhotoTimeMarkerLink.stored_file_id).where(
-                PhotoTimeMarkerLink.marker_id == time_marker_id, PhotoTimeMarkerLink.state != "rejected",
+                PhotoTimeMarkerLink.marker_id == time_marker_id,
                 *((PhotoTimeMarkerLink.tenant_id == tenant_id,) if tenant_id is not None else ()),
             )
             query = query.where(union_query.c.id.in_(linked))

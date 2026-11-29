@@ -3,7 +3,7 @@
 integration_connection: Verbindung eines Vereins zu einem Anbieter (zuerst eCamp3).
 integration_source: ein Teil davon (z. B. ein eCamp-Lager).
 time_marker: Zeitraum mit Titel (extern, manuell oder per CSV), Wanduhrzeit wie exif_taken_at.
-photo_time_marker_link: Foto ↔ Zeitmarker (n:m), auto/bestätigt/abgelehnt.
+photo_time_marker_link: Foto → Zeitmarker, höchstens eine Zuordnung je Foto (0355), auto oder fest (manual).
 Alle mit tenant_id + RLS.
 """
 
@@ -144,7 +144,7 @@ class PhotoTimeMarkerLink(Base):
 
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
     stored_file_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("stored_file.id", ondelete="CASCADE"), primary_key=True)
-    marker_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    marker_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
     state: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'auto'"), default="auto")
     decided_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

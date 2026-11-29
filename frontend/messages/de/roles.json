@@ -224,7 +224,7 @@
     "time_markers": {
       "manage": {
         "label": "Aktivitäten verwalten",
-        "description": "Aktivitäten der Fotos anlegen, ändern, per CSV einlesen und löschen, Zuordnungen von Fotos bestätigen oder entfernen."
+        "description": "Aktivitäten der Fotos anlegen, ändern, per CSV einlesen und löschen. Die Fotos werden automatisch zugeordnet."
       }
     }
   },

@@ -224,7 +224,7 @@
     "time_markers": {
       "manage": {
         "label": "Gestire le attività",
-        "description": "Creare, modificare, importare (CSV) ed eliminare le attività delle foto; confermare o rimuovere le associazioni tra foto e attività."
+        "description": "Creare, modificare, importare (CSV) ed eliminare le attività delle foto. Le foto vengono assegnate automaticamente."
       }
     }
   },

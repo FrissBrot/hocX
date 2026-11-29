@@ -150,7 +150,14 @@
     "eventSet": "Link permanently",
     "eventAuto": "Automatically by date",
     "eventLinkedToast": "{count, plural, one {1 photo linked to the event.} other {# photos linked to the event.}}",
-    "eventAutoToast": "{count, plural, one {1 photo is linked automatically by date again.} other {# photos are linked automatically by date again.}}"
+    "eventAutoToast": "{count, plural, one {1 photo is linked automatically by date again.} other {# photos are linked automatically by date again.}}",
+    "activityProgress": "Linking activity",
+    "activityAction": "Activity",
+    "activityPlaceholder": "Choose activity",
+    "activitySet": "Link permanently",
+    "activityAuto": "Automatically by capture time",
+    "activityLinkedToast": "{count, plural, one {1 photo linked to the activity.} other {# photos linked to the activity.}}",
+    "activityAutoToast": "{count, plural, one {1 photo is linked automatically by capture time again.} other {# photos are linked automatically by capture time again.}}"
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# photo} other {# photos}}",
@@ -875,7 +882,7 @@
     "savedToast": "Activity saved. Photos are being matched again.",
     "deletedToast": "Activity deleted.",
     "deleteTitle": "Delete activity",
-    "deleteMessage": "Delete “{title}”? {count, plural, =0 {No photos are matched.} one {The link to # photo is lost; the photo stays.} other {The links to # photos are lost; the photos stay.}}",
+    "deleteMessage": "Delete “{title}”? {count, plural, =0 {No photos are matched.} one {# photo is matched again (to the next smaller matching activity, if any); the photo stays.} other {# photos are matched again (to the next smaller matching activity, if any); the photos stay.}}",
     "createTitle": "New activity",
     "editTitle": "Edit activity",
     "form": {
@@ -927,12 +934,7 @@
       "importError": "The import failed."
     },
     "viewer": {
-      "title": "Activities",
-      "confirmed": "confirmed",
-      "confirm": "Confirm",
-      "remove": "Remove",
-      "removeLabel": "Remove link to “{title}”",
-      "decideError": "The link could not be changed."
+      "label": "Activity"
     }
   }
 }

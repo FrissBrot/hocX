@@ -399,7 +399,8 @@ def test_changes_tombstones_and_photo_relink(db, fake):
             .where(PhotoTimeMarkerLink.stored_file_id == photo.id)
         ))
 
-    assert linked() == {"period:b1b2b3b4b5b6", "se:e00000000001"}
+    # genau eine Aktivität je Foto (0355): die Aktivität ist kürzer als die Periode
+    assert linked() == {"se:e00000000001"}
     camp = fake.camps[0]
     # Programmänderung: Geländespiel eine Stunde später, Workshop gestrichen
     camp.activities[0]["entries"][0]["start"] = "2026-07-12T15:00:00+00:00"
@@ -408,6 +409,7 @@ def test_changes_tombstones_and_photo_relink(db, fake):
     login = SyncRequest(identifier=LEADER, password=_password())
     first = routes.sync_connection(connection_id, login, db=db, user=admin)
     assert first.updated == 1 and first.deleted == 0  # Workshop fehlt erst einmal
+    # verschoben: das Foto fällt auf die Periode zurück
     assert linked() == {"period:b1b2b3b4b5b6"}
     second = routes.sync_connection(connection_id, SyncRequest(identifier=LEADER, password=_password()), db=db, user=admin)
     assert second.deleted == 1

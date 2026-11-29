@@ -5,7 +5,8 @@
 import { formatDate } from "@/lib/utils/format";
 
 export type TimeMarkerKind = "period" | "day" | "activity" | "event" | "other";
-export type TimeMarkerLinkState = "auto" | "confirmed" | "rejected";
+/** Zuordnung Foto → Aktivität (0355): automatisch (kleinste passende) oder fest (Mehrfachauswahl). */
+export type TimeMarkerLinkState = "auto" | "manual";
 
 export type TimeMarker = {
   id: string;
@@ -29,8 +30,8 @@ export type TimeMarker = {
 
 export type TimeMarkerPage = { items: TimeMarker[]; total: number };
 export type TimeMarkerSource = { id: string; title: string; provider: string; connection_name: string };
-/** `can_decide`: das Konto hat «Aktivitäten verwalten» (time_markers.manage). */
-export type FileTimeMarker = { marker: TimeMarker; state: TimeMarkerLinkState; can_decide?: boolean };
+/** Aktivität eines Fotos (GET /api/stored-files/{id}/time-markers: höchstens ein Eintrag). */
+export type FileTimeMarker = { marker: TimeMarker; state: TimeMarkerLinkState };
 
 /** Kalendertag um `days` verschieben (reine Datumsrechnung in UTC, ohne Zeitzone). */
 export function shiftIsoDay(day: string, days: number): string {

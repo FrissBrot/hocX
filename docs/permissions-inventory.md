@@ -379,6 +379,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/files/bulk-event-link` | photos.manage |
 | `POST /api/files/bulk-keywords` | files.manage oder photos.manage · je nach Fall: <P.FILES_MANAGE if write else P.FILES_READ>, <P.PHOTOS_MANAGE if write else P.PHOTOS_READ> |
 | `POST /api/files/bulk-tags` | photos.manage · je nach Fall: files.manage |
+| `POST /api/files/bulk-time-marker-link` | photos.manage |
 | `POST /api/files/discard-uploads` | files.manage oder photos.manage |
 | `POST /api/files/document-uploads` | files.manage · je nach Fall: photos.manage, submissions.manage |
 | `POST /api/files/duplicate-check` | files.read oder photos.read |
@@ -571,7 +572,6 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/statistics/overview` | meetings.read |
 | `GET /api/storage/usage` | settings.manage |
 | `GET /api/stored-files/{file_id}/time-markers` | photos.read |
-| `PUT /api/stored-files/{file_id}/time-markers/{marker_id}` | time_markers.manage |
 | `PATCH /api/stored-files/{stored_file_id}/capture-correction` | photos.manage |
 | `PATCH /api/stored-files/{stored_file_id}/capture-date` | photos.manage |
 | `GET /api/stored-files/{stored_file_id}/content` | meetings.read |

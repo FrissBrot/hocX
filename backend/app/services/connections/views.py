@@ -52,7 +52,7 @@ def _connection_photo_count(db: Session, tenant_id: int, source_ids: list[uuid.U
         select(func.count(func.distinct(PhotoTimeMarkerLink.stored_file_id)))
         .join(TimeMarker, (TimeMarker.id == PhotoTimeMarkerLink.marker_id) & (TimeMarker.tenant_id == PhotoTimeMarkerLink.tenant_id))
         .where(
-            PhotoTimeMarkerLink.tenant_id == tenant_id, PhotoTimeMarkerLink.state != "rejected",
+            PhotoTimeMarkerLink.tenant_id == tenant_id,
             TimeMarker.source_id.in_(source_ids), TimeMarker.deleted_at.is_(None),
             PhotoTimeMarkerLink.stored_file_id.in_(visible_files),
         )
@@ -131,9 +131,11 @@ def _visible_clause(visible_files):
 
 
 def _photo_counts(tenant_id: int, visible_files=None):
+    """Fotos je Aktivität: nur Fotos, deren (einzige) Zuordnung diese Aktivität ist (0355). Ein
+    Lager zählt darum nur die Fotos ohne kleinere passende Aktivität."""
     return (
         select(PhotoTimeMarkerLink.marker_id, func.count().label("photos"))
-        .where(PhotoTimeMarkerLink.tenant_id == tenant_id, PhotoTimeMarkerLink.state != "rejected", *_visible_clause(visible_files))
+        .where(PhotoTimeMarkerLink.tenant_id == tenant_id, *_visible_clause(visible_files))
         .group_by(PhotoTimeMarkerLink.marker_id)
         .subquery("marker_photos")
     )
@@ -186,17 +188,15 @@ def marker_read(db: Session, marker: TimeMarker, *, visible_files=None) -> Marke
             source_title, provider = row[0], row[1]
     photos = db.scalar(
         select(func.count()).where(
-            PhotoTimeMarkerLink.tenant_id == marker.tenant_id, PhotoTimeMarkerLink.marker_id == marker.id, PhotoTimeMarkerLink.state != "rejected",
+            PhotoTimeMarkerLink.tenant_id == marker.tenant_id, PhotoTimeMarkerLink.marker_id == marker.id,
             *_visible_clause(visible_files),
         )
     ) or 0
     return _marker_read(marker, source_title, provider, int(photos))
 
 
-def markers_for_file(
-    db: Session, tenant_id: int, stored_file_id: int, *, include_rejected: bool = False, can_decide: bool = False,
-    visible_files=None,
-) -> list[FileMarkerRead]:
+def markers_for_file(db: Session, tenant_id: int, stored_file_id: int, *, visible_files=None) -> list[FileMarkerRead]:
+    """Die Aktivität des Fotos (höchstens eine, 0355) als Liste - leer ohne Zuordnung."""
     counts = _photo_counts(tenant_id, visible_files)
     query = (
         select(TimeMarker, PhotoTimeMarkerLink.state, IntegrationSource.title, IntegrationConnection.provider, func.coalesce(counts.c.photos, 0))
@@ -208,13 +208,11 @@ def markers_for_file(
         )
         .outerjoin(counts, counts.c.marker_id == TimeMarker.id)
         .where(
-            TimeMarker.tenant_id == tenant_id, TimeMarker.deleted_at.is_(None), PhotoTimeMarkerLink.stored_file_id == stored_file_id,
+            TimeMarker.tenant_id == tenant_id, TimeMarker.deleted_at.is_(None), PhotoTimeMarkerLink.tenant_id == tenant_id,
+            PhotoTimeMarkerLink.stored_file_id == stored_file_id,
         )
-        .order_by(TimeMarker.all_day.desc(), TimeMarker.starts_at)
     )
-    if not include_rejected:
-        query = query.where(PhotoTimeMarkerLink.state != "rejected")
     return [
-        FileMarkerRead(marker=_marker_read(row[0], row[2], row[3], int(row[4])), state=row[1], can_decide=can_decide)
+        FileMarkerRead(marker=_marker_read(row[0], row[2], row[3], int(row[4])), state=row[1])
         for row in db.execute(query).all()
     ]

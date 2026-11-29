@@ -2448,6 +2448,12 @@
         "files.manage"
       ]
     },
+    "POST /api/files/bulk-time-marker-link": {
+      "handler": "files.bulk_link_time_marker",
+      "requires": [
+        "photos.manage"
+      ]
+    },
     "POST /api/files/discard-uploads": {
       "handler": "files.discard_unlinked_uploads",
       "requires_any": [
@@ -3810,15 +3816,6 @@
       "handler": "time_markers.file_markers",
       "requires": [
         "photos.read"
-      ],
-      "branches": [
-        "time_markers.manage"
-      ]
-    },
-    "PUT /api/stored-files/{file_id}/time-markers/{marker_id}": {
-      "handler": "time_markers.decide_file_marker",
-      "requires": [
-        "time_markers.manage"
       ]
     },
     "PATCH /api/stored-files/{stored_file_id}/capture-correction": {

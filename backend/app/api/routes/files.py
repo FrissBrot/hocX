@@ -76,6 +76,7 @@ from app.schemas.files import (
     FileBulkCaptureDatePreview,
     FileBulkEventLink,
     FileBulkEventLinkResult,
+    FileBulkTimeMarkerLink,
     CaptureChangeBatchRead,
     CaptureChangeUndoResult,
     MAX_STORED_FILE_NAME_LENGTH,
@@ -3034,6 +3035,49 @@ def bulk_link_event(payload: FileBulkEventLink, db: Session = Depends(get_db), u
     audit.log(
         db, action="photo.event_linked", actor=user, entity_type="stored_file", entity_id=None,
         details={"mode": payload.mode, "event_id": event.id if event else None, "file_ids": [str(i) for i in updated]},
+        commit=False,
+    )
+    db.commit()
+    done = set(updated)
+    return FileBulkEventLinkResult(updated_ids=updated, not_found_ids=[file_id for file_id in ids if file_id not in done])
+
+
+@router.post("/files/bulk-time-marker-link", response_model=FileBulkEventLinkResult)
+def bulk_link_time_marker(payload: FileBulkTimeMarkerLink, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Mehrfachauswahl «Aktivität», gleich wie «Termin» (bulk-event-link): Fotos fest einer
+    Aktivität zuordnen oder an die automatische Zuordnung zurückgeben (kleinste Aktivität, die die
+    Aufnahmezeit enthält, Migration 0355). Aktivität nur aus dem eigenen Mandanten und nicht
+    gelöscht (sonst 404), je Datei dieselbe Schreibprüfung wie bulk-event-link; nur Fotos
+    (image/*), Videos und nicht beschreibbare Dateien wie unbekannte."""
+    from app.services.connections import matching, views as marker_views
+
+    require_permission(user, P.PHOTOS_MANAGE)
+    if user.current_tenant_id is None:
+        raise HTTPException(status_code=400, detail="No active tenant")
+    tenant_id = user.current_tenant_id
+    marker = None
+    if payload.time_marker_id is not None:
+        marker = marker_views.marker_for_tenant(db, tenant_id, payload.time_marker_id)
+        if marker is None:
+            raise HTTPException(status_code=404, detail="Aktivität nicht gefunden")
+    ids = list(dict.fromkeys(payload.file_ids))
+    hidden = _files_outside_scope(db, user, ids)
+    readable = _readable_own_ids(db, user, [file_id for file_id in ids if file_id not in hidden], write=True)
+    rows = db.execute(
+        select(StoredFile.id, StoredFile.public_id).where(
+            StoredFile.tenant_id == tenant_id, StoredFile.public_id.in_(list(readable)),
+            StoredFile.mime_type.like("image/%"), StoredFile.deleted_at.is_(None),
+        )
+    ).all()
+    internal = [row.id for row in rows]
+    if marker is not None:
+        matching.set_manual(db, tenant_id, internal, marker.id, user_id=user.user_id)
+    else:
+        matching.clear_manual(db, tenant_id, internal)
+    updated = [row.public_id for row in rows]
+    audit.log(
+        db, action="photo.time_marker_linked", actor=user, entity_type="stored_file", entity_id=None,
+        details={"mode": payload.mode, "time_marker_id": str(marker.id) if marker else None, "file_ids": [str(i) for i in updated]},
         commit=False,
     )
     db.commit()
