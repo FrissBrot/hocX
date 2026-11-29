@@ -16,16 +16,19 @@ import { formatDateRange, formatDateTime } from "@/lib/utils/format";
 import { ConnectWizard } from "./external-sources-connect";
 import { DeleteDialog, EditDialog, SyncDialog, UploadDialog } from "./external-sources-dialogs";
 import {
-  errorCodeOf, KNOWN_ERRORS, KNOWN_PROVIDERS, ProviderMark, SourceIcon, SYNC_TIMEOUT_MS, useProviderName,
+  errorCodeOf, HOLIDAY_ERRORS, HOLIDAY_PROVIDER, KNOWN_ERRORS, KNOWN_PROVIDERS, ProviderMark, SourceIcon, SYNC_TIMEOUT_MS, useProviderName,
   type ExternalConnection, type ExternalProvider, type ExternalSource, type SyncResult,
 } from "./external-sources-shared";
+
+import { HolidayDeleteDialog, HolidayDialog } from "./holiday-sources";
 
 export type { ExternalConnection, ExternalProvider } from "./external-sources-shared";
 
 // Vereinseinstellungen › «Externe Quellen» (hocX 1.7, Design 2026-11-29; backend
 // routes/external_sources.py). Eine Verbindung holt das Programm eines eCamp-Lagers als
-// Aktivitäten (Zeitmarker) für die Fotos. Weitere Anbieter sind nicht geplant; die Seite listet
-// aber nur, was /api/integrations/providers meldet, und filtert erst ab zwei Anbietern.
+// Aktivitäten (Zeitmarker) für die Fotos. Seit 1.9 kommt OpenHolidays dazu (Feiertage und
+// Schulferien als Termine, holiday-sources.tsx). Die Seite listet nur, was
+// /api/integrations/providers meldet, und filtert erst ab zwei Anbietern.
 
 const STATUS_VARIANT: Record<string, BadgeVariant> = {
   active: "success", needs_reauth: "warning", paused: "warning", error: "danger", disabled: "neutral",
@@ -37,6 +40,7 @@ type Dialog =
   | { kind: "upload"; connection: ExternalConnection }
   | { kind: "edit"; connection: ExternalConnection }
   | { kind: "delete"; connection: ExternalConnection }
+  | { kind: "holiday"; connection: ExternalConnection | null }
   | null;
 
 /** Gespeichertes Passwort fehlt oder wurde nach einer Ablehnung gelöscht: erst neu eingeben. */
@@ -59,8 +63,9 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
   const usable = known.filter((entry) => entry.enabled);
   const disabledProviders = known.filter((entry) => !entry.enabled);
 
-  function errorText(error: unknown, fallback: string): string {
+  function errorText(error: unknown, fallback: string, holiday = false): string {
     const code = errorCodeOf(error);
+    if (code && holiday && HOLIDAY_ERRORS.has(code)) return t(`holidays.errors.${code}`);
     if (code && KNOWN_ERRORS.has(code)) return t(`errors.${code}`);
     if (error instanceof ApiError && error.kind !== "validation" && error.kind !== "conflict" && error.message) return error.message;
     return fallback;
@@ -83,6 +88,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
   function showResult(result: SyncResult) {
     upsert(result.connection);
     showToast(t("syncedToast", { created: result.created, updated: result.updated, deleted: result.deleted }), "success");
+    if (result.kept) showToast(t("holidays.keptToast", { count: result.kept }), "info");
   }
 
   async function syncStored(connection: ExternalConnection) {
@@ -93,7 +99,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
         method: "POST", body: JSON.stringify({}), timeoutMs: SYNC_TIMEOUT_MS,
       }));
     } catch (error) {
-      showToast(errorText(error, t("syncError")), "error");
+      showToast(errorText(error, t("syncError"), connection.provider === HOLIDAY_PROVIDER), "error");
       await reload();
     } finally {
       setBusyId(null);
@@ -101,7 +107,8 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
   }
 
   function startSync(connection: ExternalConnection) {
-    if (connection.auth_mode === "file") setDialog({ kind: "upload", connection });
+    if (connection.provider === HOLIDAY_PROVIDER) void syncStored(connection);
+    else if (connection.auth_mode === "file") setDialog({ kind: "upload", connection });
     else if (needsPassword(connection)) setDialog({ kind: "edit", connection });
     else if (connection.auth_mode === "stored") void syncStored(connection);
     else setDialog({ kind: "sync", connection });
@@ -124,6 +131,10 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
   const shown = connections.filter((connection) => activeFilter === "all" || connection.provider === activeFilter);
   const primaryProvider = usable[0] ?? null;
 
+  function openAdd(provider: ExternalProvider) {
+    setDialog(provider.key === HOLIDAY_PROVIDER ? { kind: "holiday", connection: null } : { kind: "add", provider });
+  }
+
   return (
     <div className="section-stack external-sources-page">
       <div className="page-header external-sources-header">
@@ -134,7 +145,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
         </div>
         <div className="table-actions">
           <Link className="button-secondary" href="/photos/activities">{t("openActivities")}</Link>
-          <button type="button" className="button-primary" disabled={!primaryProvider} onClick={() => primaryProvider && setDialog({ kind: "add", provider: primaryProvider })}>
+          <button type="button" className="button-primary" disabled={!primaryProvider} onClick={() => primaryProvider && openAdd(primaryProvider)}>
             <ActionIcon name="add" />
             {t("add")}
           </button>
@@ -193,7 +204,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
           anyBusy={busyId !== null}
           togglingId={togglingId}
           onSync={() => startSync(connection)}
-          onEdit={() => setDialog({ kind: "edit", connection })}
+          onEdit={() => setDialog(connection.provider === HOLIDAY_PROVIDER ? { kind: "holiday", connection } : { kind: "edit", connection })}
           onDelete={() => setDialog({ kind: "delete", connection })}
           onToggle={(source, enabled) => void toggleSource(connection, source, enabled)}
         />
@@ -220,15 +231,25 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
                   </div>
                   <p className="external-sources-provider-text">{t(`providers.${entry.key}.brings`)}</p>
                   <ul className="external-sources-provider-auth" aria-label={t("catalog.authLabel")}>
-                    <li><SourceIcon name="key" />{t("catalog.authLogin")}</li>
-                    <li><SourceIcon name="upload" />{t("catalog.authFile")}</li>
+                    {entry.key === HOLIDAY_PROVIDER ? (
+                      <>
+                        <li><SourceIcon name="globe" />{t("holidays.authPublic")}</li>
+                        <li><SourceIcon name="calendar" />{t("holidays.authEvents")}</li>
+                      </>
+                    ) : (
+                      <>
+                        <li><SourceIcon name="key" />{t("catalog.authLogin")}</li>
+                        <li><SourceIcon name="upload" />{t("catalog.authFile")}</li>
+                      </>
+                    )}
                   </ul>
+                  {entry.key === HOLIDAY_PROVIDER ? <p className="field-help">{t("holidays.license")}</p> : null}
                   <div className="external-sources-provider-foot">
                     <span className="muted">{count > 0 ? t("catalog.connections", { count }) : t("catalog.notConnected")}</span>
                     <button
                       type="button" className="button-secondary" disabled={!entry.enabled}
                       aria-label={t("catalog.connectProvider", { provider: providerName(entry.key) })}
-                      onClick={() => setDialog({ kind: "add", provider: entry })}
+                      onClick={() => openAdd(entry)}
                     >
                       {t("catalog.connect")}
                     </button>
@@ -268,7 +289,36 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
           onDone={(connection) => { setDialog(null); upsert(connection); showToast(t("savedToast"), "success"); }}
         />
       ) : null}
-      {dialog?.kind === "delete" ? (
+      {dialog?.kind === "holiday" ? (
+        <HolidayDialog
+          connection={dialog.connection}
+          errorText={(error, fallback) => errorText(error, fallback, true)}
+          onClose={() => setDialog(null)}
+          onSaved={(result, created) => {
+            setDialog(null);
+            if (created) {
+              upsert(result.connection);
+              showToast(t("holidays.createdToast", { count: result.created }), "success");
+            } else {
+              showResult(result);
+            }
+          }}
+        />
+      ) : null}
+      {dialog?.kind === "delete" && dialog.connection.provider === HOLIDAY_PROVIDER ? (
+        <HolidayDeleteDialog
+          connection={dialog.connection}
+          errorText={(error, fallback) => errorText(error, fallback, true)}
+          onClose={() => setDialog(null)}
+          onDone={() => {
+            const removed = dialog.connection.id;
+            setDialog(null);
+            setConnections((current) => current.filter((entry) => entry.id !== removed));
+            showToast(t("disconnectedToast"), "success");
+          }}
+        />
+      ) : null}
+      {dialog?.kind === "delete" && dialog.connection.provider !== HOLIDAY_PROVIDER ? (
         <DeleteDialog
           connection={dialog.connection}
           errorText={errorText}
@@ -292,11 +342,12 @@ function ConnectionCard({ connection, provider, locale, busy, anyBusy, togglingI
   const t = useTranslations("tenantSettings.externalSources");
   const providerName = useProviderName();
   const off = !provider?.enabled;
+  const holiday = connection.provider === HOLIDAY_PROVIDER;
   const markerCount = connection.sources.reduce((sum, source) => sum + source.marker_count, 0);
   const errorCode = connection.last_error_code;
   const problem = !off && (connection.status !== "active" || errorCode !== null);
   const reenter = needsPassword(connection);
-  const tone = off ? "is-off" : problem ? "is-warning" : connection.auth_mode === "stored" ? "is-auto" : "is-manual";
+  const tone = off ? "is-off" : problem ? "is-warning" : connection.auth_mode === "stored" || holiday ? "is-auto" : "is-manual";
   const statusKey = STATUS_VARIANT[connection.status] ? connection.status : "unknown";
   const nextSync = connection.auth_mode === "file"
     ? t("facts.fileOnly")
@@ -322,7 +373,7 @@ function ConnectionCard({ connection, provider, locale, busy, anyBusy, togglingI
           {busy ? <Badge variant="info" dot>{t("status.syncing")}</Badge>
             : off ? <Badge variant="neutral" dot>{t("status.disabled")}</Badge>
               : <Badge variant={STATUS_VARIANT[connection.status] ?? "neutral"} dot>{t(`status.${statusKey}`)}</Badge>}
-          <Badge variant={connection.auth_mode === "stored" ? "info" : "neutral"}>
+          <Badge variant={connection.auth_mode === "stored" || holiday ? "info" : "neutral"}>
             <SourceIcon name={connection.auth_mode === "file" ? "upload" : "sync"} />
             {t(`mode.${connection.auth_mode}`)}
           </Badge>
@@ -332,17 +383,25 @@ function ConnectionCard({ connection, provider, locale, busy, anyBusy, togglingI
       {off ? <StatusBanner tone="neutral" message={t("providerDisabledCard", { provider: providerName(connection.provider) })} /> : null}
       {problem ? (
         <div className="external-sources-problem">
-          <StatusBanner tone="warning" message={errorCode && KNOWN_ERRORS.has(errorCode) ? t(`errors.${errorCode}`) : t("errors.unknown")} />
+          <StatusBanner
+            tone="warning"
+            message={errorCode && holiday && HOLIDAY_ERRORS.has(errorCode) ? t(`holidays.errors.${errorCode}`)
+              : errorCode && KNOWN_ERRORS.has(errorCode) ? t(`errors.${errorCode}`) : t("errors.unknown")}
+          />
           {reenter ? <button type="button" className="button-secondary" onClick={onEdit} disabled={anyBusy}>{t("enterPassword")}</button> : null}
         </div>
       ) : null}
 
+      {holiday ? <HolidayFacts connection={connection} /> : null}
+
       <dl className="external-sources-facts">
-        <div>
-          <dt>{t("facts.activities")}</dt>
-          <dd>{t("facts.activitiesValue", { count: markerCount })}</dd>
-        </div>
-        {connection.photo_count !== null && connection.photo_count !== undefined ? (
+        {holiday ? null : (
+          <div>
+            <dt>{t("facts.activities")}</dt>
+            <dd>{t("facts.activitiesValue", { count: markerCount })}</dd>
+          </div>
+        )}
+        {!holiday && connection.photo_count !== null && connection.photo_count !== undefined ? (
           <div>
             <dt>{t("facts.photos")}</dt>
             <dd>{t("facts.photosValue", { count: connection.photo_count })}</dd>
@@ -362,7 +421,7 @@ function ConnectionCard({ connection, provider, locale, busy, anyBusy, togglingI
         </div>
       </dl>
 
-      {connection.sources.length > 0 ? (
+      {connection.sources.length > 0 && !holiday ? (
         <div className="external-sources-sources">
           <div className="external-sources-sources-head" aria-hidden="true">
             <span>{sourceHead}</span>
@@ -411,5 +470,39 @@ function ConnectionCard({ connection, provider, locale, busy, anyBusy, togglingI
         <button type="button" className="button-ghost external-sources-disconnect" disabled={anyBusy} onClick={onDelete}>{t("disconnect")}</button>
       </div>
     </section>
+  );
+}
+
+/** Kennzahlen einer Feiertags-Verbindung: Termine, davon von Hand geändert, Regionen, Modus. */
+function HolidayFacts({ connection }: { connection: ExternalConnection }) {
+  const t = useTranslations("tenantSettings.externalSources.holidays");
+  const config = connection.holiday_config;
+  const regions = config?.regions.length ? config.regions.map((code) => code.split("-").slice(1).join("-")).join(", ") : t("regionsCountry");
+  const kinds = config ? (["public", "school", "optional", "bank"] as const).filter((kind) => config[kind]).map((kind) => t(`kind.${kind}`)).join(", ") : "";
+  return (
+    <dl className="external-sources-facts">
+      <div>
+        <dt>{t("factEvents")}</dt>
+        <dd>{t("factEventsValue", { count: connection.event_count ?? 0 })}</dd>
+      </div>
+      {connection.modified_event_count ? (
+        <div>
+          <dt>{t("factModified")}</dt>
+          <dd>{t("factEventsValue", { count: connection.modified_event_count })}</dd>
+        </div>
+      ) : null}
+      <div>
+        <dt>{t("factRegions")}</dt>
+        <dd>{config ? `${config.country} · ${regions}` : "–"}</dd>
+      </div>
+      <div>
+        <dt>{t("factKinds")}</dt>
+        <dd>{kinds || "–"}</dd>
+      </div>
+      <div>
+        <dt>{t("mode")}</dt>
+        <dd>{config?.mode === "events" ? t("modeEvents") : t("modeInfo")}</dd>
+      </div>
+    </dl>
   );
 }

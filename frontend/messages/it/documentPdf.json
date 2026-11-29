@@ -921,5 +921,16 @@
     "due_date": "Scadenza",
     "status": "Stato",
     "origin": "Origine"
+  },
+  "holidays": {
+    "halfDay": "Mezza giornata",
+    "regions": "Vale per: {regions}",
+    "source": "Dati: OpenHolidays API (ODbL)",
+    "type": {
+      "public": "Giorno festivo",
+      "optional": "Festività facoltativa",
+      "bank": "Festività bancaria",
+      "school": "Vacanze scolastiche"
+    }
   }
 }

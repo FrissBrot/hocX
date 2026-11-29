@@ -715,6 +715,10 @@
       "claude_access_cleanup": {
         "title": "Nettoyer l’accès Claude",
         "description": "Toutes les heures : termine les connexions Claude expirées, supprime les jetons expirés, le journal d’accès après 90 jours et les connexions terminées 90 jours après leur fin."
+      },
+      "holiday_sync": {
+        "title": "Synchroniser jours fériés et vacances",
+        "description": "Récupère les jours fériés et vacances scolaires de l'OpenHolidays API (chaque semaine par connexion, année en cours et deux suivantes) et synchronise les rendez-vous."
       }
     },
     "kpis": {

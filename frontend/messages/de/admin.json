@@ -715,6 +715,10 @@
       "claude_access_cleanup": {
         "title": "Claude-Zugriff aufräumen",
         "description": "Stündlich: beendet abgelaufene Claude-Verbindungen, löscht abgelaufene Tokens, das Zugriffsprotokoll nach 90 Tagen und beendete Verbindungen 90 Tage nach dem Ende."
+      },
+      "holiday_sync": {
+        "title": "Feiertage & Schulferien abgleichen",
+        "description": "Holt Feiertage und Schulferien aus der OpenHolidays API (wöchentlich je Verbindung, laufendes und zwei Folgejahre) und gleicht die Termine ab."
       }
     },
     "kpis": {

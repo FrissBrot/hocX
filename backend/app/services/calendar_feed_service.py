@@ -11,7 +11,8 @@ Kalender nur, was sie in hocX sehen).
 Tag-Filter (1.9): ``filter_tags`` leer = alles; sonst erscheint ein Eintrag, wenn er mindestens
 einen der Tags traegt (Termine: ``event.tag``, das Feld, das die Termin-Oberflaeche als «Tag»
 zeigt; Pendenzen: ``protocol_todo.tags``). Vergleich ohne Gross-/Kleinschreibung. Aenderungen am
-Filter behalten die URL.
+Filter behalten die URL. Info-Termine «Ferien & Feiertage» (``include_holidays``) erscheinen
+unabhaengig vom Tag-Filter, sie tragen keine Vereins-Tags.
 
 Alle Eintraege sind ganztaegig: Termine haben in hocX nur ein Datum, Todos ein Faelligkeitsdatum.
 Ein eigener, kleiner Serializer statt einer iCal-Bibliothek - es werden nur VEVENTs mit
@@ -36,6 +37,7 @@ from app.core.tenant_scope import bind_tenant_scope
 from app.models.entities import AppUser, CalendarFeed, Event, Protocol
 from app.schemas.protocol import TodoListItem
 from app.services.access_service import AccessService
+from app.services.event_categories import HOLIDAY_CATEGORY_ID
 from app.services.protocol_todo_service import ProtocolTodoService
 
 KINDS = ("events", "todos")
@@ -83,6 +85,8 @@ class FeedSettings:
     include_completed: bool = False
     hide_details: bool = False
     filter_tags: tuple[str, ...] = ()
+    # Info-Termine «Ferien & Feiertage» (services/event_categories.py) mitliefern
+    include_holidays: bool = False
 
 
 # Obergrenzen des Tag-Filters (auch CHECK in Migration 0350)
@@ -144,6 +148,7 @@ def _validate(kind: str, settings: FeedSettings) -> FeedSettings:
         include_completed=settings.include_completed,
         hide_details=settings.hide_details,
         filter_tags=normalize_tags(settings.filter_tags),
+        include_holidays=settings.include_holidays,
     )
 
 
@@ -186,6 +191,7 @@ def upsert(db: Session, *, user: CurrentUser, kind: str, settings: FeedSettings)
                 include_completed=settings.include_completed,
                 hide_details=settings.hide_details,
                 filter_tags=list(settings.filter_tags),
+                include_holidays=settings.include_holidays,
                 token_hash=draft.token_hash,
                 token_encrypted=draft.token_encrypted,
                 token_created_at=draft.token_created_at,
@@ -202,6 +208,7 @@ def upsert(db: Session, *, user: CurrentUser, kind: str, settings: FeedSettings)
     feed.include_completed = settings.include_completed
     feed.hide_details = settings.hide_details
     feed.filter_tags = list(settings.filter_tags)
+    feed.include_holidays = settings.include_holidays
     feed.updated_at = datetime.now(UTC)
     db.commit()
     db.refresh(feed)
@@ -391,12 +398,18 @@ def _event_entries(db: Session, feed: CalendarFeed, user: CurrentUser, *, today:
             or_(Event.is_session_marker.is_(False), has_protocol),
             Event.event_date <= window_end,
             or_(Event.event_date >= window_start, Event.event_end_date >= window_start),
+            # Info-Termine «Ferien & Feiertage» nur, wenn das Abo sie ausdrücklich einschliesst
+            *(() if feed.include_holidays else (Event.event_category_id != HOLIDAY_CATEGORY_ID,)),
         )
         .order_by(Event.event_date, Event.id)
     ).all()
     entries = []
     for event in events:
-        if not matches_tags([event.tag] if event.tag else [], feed.filter_tags):
+        # Der Tag-Filter gilt für Vereinstermine; Info-Termine «Ferien & Feiertage» tragen keine Tags
+        # und kommen mit, sobald das Abo sie ausdrücklich einschliesst (include_holidays).
+        if event.event_category_id != HOLIDAY_CATEGORY_ID and not matches_tags(
+            [event.tag] if event.tag else [], feed.filter_tags
+        ):
             continue
         end = event.event_end_date if event.event_end_date and event.event_end_date >= event.event_date else event.event_date
         # DTEND ist exklusiv (+1 Tag): ein Enddatum am Kalenderende (Altdaten, z. B. 9999-12-31)
@@ -519,6 +532,7 @@ def preview_count(db: Session, user: CurrentUser, kind: str, settings: FeedSetti
     draft = CalendarFeed(
         kind=kind, calendar_name=settings.calendar_name, todo_scope=settings.todo_scope,
         include_completed=settings.include_completed, hide_details=True, filter_tags=list(settings.filter_tags),
+        include_holidays=settings.include_holidays,
     )
     now = now or datetime.now(UTC)
     today = (now if now.tzinfo else now.replace(tzinfo=UTC)).astimezone(_LOCAL_TZ).date()

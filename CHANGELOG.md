@@ -22,6 +22,18 @@ Installationen aktualisieren können.
 - **Kalender-Abo mit Tag-Filter.** Termine- und Pendenzen-Abo zeigen auf Wunsch nur Einträge mit
   mindestens einem der gewählten Tags, mit Vorschau; änderbar ohne neue URL. Neu auch ein Outlook-Link
   und Anleitungen für Apple, Google und Outlook.
+- **Feiertage und Schulferien als Termine (OpenHolidays).** Unter Einstellungen › Externe Quellen
+  holt «Feiertage & Schulferien» gesetzliche, optionale und Bankfeiertage sowie Schulferien aus der
+  OpenHolidays API (Daten: OpenHolidays API, ODbL) – für ein oder mehrere Kantone, optional Gemeinden
+  (lokale Feiertage) und Schulgruppen (Standard Volksschule), Vorschlag aus den Fotostandorten des
+  Vereins, Vorschau mit Tagen je Jahr. Standard ist die neue Kategorie «Ferien & Feiertage» nur zur
+  Info: keine Fotozuordnung, keine Statistik/Anwesenheit/Bussen, keine Zyklen, nicht im Dashboard;
+  in Terminlisten von Protokollen und im Document Studio mit «Ferien & Feiertage einbeziehen»
+  wählbar, im Kalender-Abo mit «Ferien & Feiertage mitliefern», in der Terminliste filter- und
+  ausblendbar. Wahlweise als normale Termine. Wöchentlicher Abgleich (laufendes + zwei Folgejahre,
+  Job `holiday_sync`), von Hand geänderte oder gelöschte Termine bleiben unberührt, gestrichene
+  Einträge verschwinden nach zwei Läufen; beim Trennen Termine behalten oder löschen. Schalter
+  `OPENHOLIDAYS_ENABLED`, Host `OPENHOLIDAYS_HOST`. Migration `0360_openholidays`.
 - **Videos in der Galerie (Inkrement 1).** MP4, MOV und M4V bis 1 GB lassen sich direkt hochladen
   und in der Galerie abspielen: Kachel mit Standbild, Dauer und stummer Vorschau beim Überfahren,
   Foto-Ansicht mit Player (Pfeiltasten blättern weiter, solange der Fokus nicht im Player liegt),

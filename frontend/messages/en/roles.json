@@ -218,7 +218,7 @@
     "integrations": {
       "manage": {
         "label": "Manage external sources",
-        "description": "Create, sync and disconnect connections to eCamp and other sources, including ones with a stored password."
+        "description": "Create, sync and disconnect connections to eCamp and other sources, including ones with a stored password. This includes creating public and school holidays as events and deleting them when disconnecting."
       }
     },
     "time_markers": {

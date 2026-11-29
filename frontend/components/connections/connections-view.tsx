@@ -22,9 +22,15 @@ import type { CalDavConnection } from "@/lib/caldav";
 import type { CalendarFeed, CalendarFeedKind, CalendarTagOptions } from "@/types/api";
 import { Select } from "@/components/ui/select";
 
-type Options = Pick<CalendarFeed, "todo_scope" | "include_completed" | "hide_details" | "filter_tags">;
+type Options = Pick<CalendarFeed, "todo_scope" | "include_completed" | "hide_details" | "filter_tags" | "include_holidays">;
 
-const DEFAULT_OPTIONS: Options = { todo_scope: "mine", include_completed: false, hide_details: true, filter_tags: [] };
+const DEFAULT_OPTIONS: Options = {
+  todo_scope: "mine",
+  include_completed: false,
+  hide_details: true,
+  filter_tags: [],
+  include_holidays: false,
+};
 
 const STATUS_VARIANT: Record<CalendarFeed["status"] | "off", BadgeVariant> = { active: "success", invalid: "danger", off: "neutral" };
 
@@ -147,13 +153,14 @@ function FeedCard({
   const status = feed?.status ?? "off";
   const previewScope = options.todo_scope;
   const previewCompleted = options.include_completed;
+  const previewHolidays = options.include_holidays ?? false;
   const preview = useCallback(
     (tags: string[]) =>
       browserApiFetch<{ count: number }>(`/api/calendar-feeds/${kind}/preview`, {
         method: "POST",
-        body: JSON.stringify({ todo_scope: previewScope, include_completed: previewCompleted, filter_tags: tags }),
+        body: JSON.stringify({ todo_scope: previewScope, include_completed: previewCompleted, filter_tags: tags, include_holidays: previewHolidays }),
       }).then((result) => result.count),
-    [kind, previewScope, previewCompleted],
+    [kind, previewScope, previewCompleted, previewHolidays],
   );
 
   async function save(next: Options, successToast: string) {
@@ -173,7 +180,15 @@ function FeedCard({
   }
 
   function updateOption(patch: Partial<Options>) {
-    const next = { todo_scope: options.todo_scope, include_completed: options.include_completed, hide_details: options.hide_details, filter_tags: options.filter_tags ?? [], ...patch };
+    // Alle Optionen mitsenden: PUT ersetzt den Stand, ein fehlendes Feld fiele auf den Standard zurück
+    const next: Options = {
+      todo_scope: options.todo_scope,
+      include_completed: options.include_completed,
+      hide_details: options.hide_details,
+      filter_tags: options.filter_tags ?? [],
+      include_holidays: options.include_holidays ?? false,
+      ...patch,
+    };
     if (feed) {
       void save(next, t("toasts.saved"));
     } else {
@@ -266,6 +281,14 @@ function FeedCard({
         ) : null}
         {kind === "todos" ? (
           <Switch checked={options.include_completed} onChange={(value) => updateOption({ include_completed: value })} label={t("options.includeCompleted")} />
+        ) : null}
+        {kind === "events" ? (
+          <Switch
+            checked={options.include_holidays ?? false}
+            onChange={(value) => updateOption({ include_holidays: value })}
+            label={t("options.includeHolidays")}
+            help={t("options.includeHolidaysHelp")}
+          />
         ) : null}
         <TagFilterField
           label={t("options.tags")}

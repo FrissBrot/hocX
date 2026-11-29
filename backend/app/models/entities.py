@@ -551,6 +551,13 @@ class Event(Base, TimestampMixin, UpdatedAtMixin):
         cascade="all, delete-orphan",
     )
 
+    @property
+    def integration_source(self) -> dict | None:
+        """Herkunft aus einer externen Quelle (OpenHolidays) für EventRead, siehe services/event_sources.py."""
+        from app.services import event_sources
+
+        return event_sources.for_event(self)
+
 
 class CycleConfig(Base, TimestampMixin, UpdatedAtMixin):
     __tablename__ = "cycle_config"
@@ -2943,6 +2950,8 @@ class CalendarFeed(Base, TimestampMixin, UpdatedAtMixin):
     hide_details: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
     # Tag-Filter (0350): ein Eintrag erscheint, wenn er mindestens einen dieser Tags trägt; leer = alles.
     filter_tags: Mapped[list[str]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)
+    # Info-Termine «Ferien & Feiertage» mitliefern (Migration 0360_openholidays)
+    include_holidays: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     last_accessed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 

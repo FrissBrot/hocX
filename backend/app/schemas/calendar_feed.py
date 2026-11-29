@@ -18,6 +18,8 @@ class CalendarFeedUpsert(BaseModel):
     hide_details: bool = True
     # Tag-Filter (1.9): mindestens einer der Tags; leer = alles
     filter_tags: list[str] = Field(default_factory=list, max_length=20)
+    # Info-Termine «Ferien & Feiertage» (OpenHolidays) im Termin-Abo mitliefern
+    include_holidays: bool = False
 
     @field_validator("*")
     @classmethod
@@ -34,6 +36,7 @@ class CalendarFeedRead(BaseModel):
     include_completed: bool
     hide_details: bool
     filter_tags: list[str] = []
+    include_holidays: bool = False
     created_at: datetime
     token_created_at: datetime
     last_accessed_at: datetime | None = None
@@ -48,6 +51,7 @@ class CalendarFeedPreview(BaseModel):
     todo_scope: Literal["mine", "all"] = "mine"
     include_completed: bool = False
     filter_tags: list[str] = Field(default_factory=list, max_length=20)
+    include_holidays: bool = False
 
     @field_validator("*")
     @classmethod

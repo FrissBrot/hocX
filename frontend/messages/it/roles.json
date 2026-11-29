@@ -218,7 +218,7 @@
     "integrations": {
       "manage": {
         "label": "Gestire le fonti esterne",
-        "description": "Creare, sincronizzare e scollegare connessioni a eCamp e ad altre fonti, anche con password salvata."
+        "description": "Creare, sincronizzare e scollegare connessioni a eCamp e ad altre fonti, anche con password salvata. Comprende la creazione di festività e vacanze scolastiche come appuntamenti e la loro eliminazione alla disconnessione."
       }
     },
     "time_markers": {

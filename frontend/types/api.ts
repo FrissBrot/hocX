@@ -663,6 +663,8 @@ export type CalendarFeed = {
   hide_details: boolean;
   /** Tag-Filter (1.9): mindestens einer der Tags; leer = alles */
   filter_tags: string[];
+  /** Info-Termine «Ferien & Feiertage» mitliefern (nur Termin-Abo) */
+  include_holidays?: boolean;
   created_at: string;
   token_created_at: string;
   last_accessed_at: string | null;
@@ -1806,6 +1808,8 @@ export type EventSummary = {
   /** Programm (Markdown), wie Beschreibung und Spezial-Texte. */
   program?: string | null;
   cycle_assignments: CycleAssignment[];
+  /** Aus einer externen Quelle verwaltet (OpenHolidays); managed false = von Hand geändert. */
+  integration_source?: { provider: string; managed: boolean } | null;
   created_at: string;
   updated_at: string;
 };

@@ -42,6 +42,7 @@ def _read(feed: CalendarFeed, app_user: AppUser | None, user: CurrentUser) -> Ca
         include_completed=feed.include_completed,
         hide_details=feed.hide_details,
         filter_tags=list(feed.filter_tags or []),
+        include_holidays=feed.include_holidays,
         created_at=feed.created_at,
         token_created_at=feed.token_created_at,
         last_accessed_at=feed.last_accessed_at,
@@ -85,6 +86,7 @@ def upsert_calendar_feed(
                 include_completed=payload.include_completed,
                 hide_details=payload.hide_details,
                 filter_tags=tuple(payload.filter_tags),
+                include_holidays=payload.include_holidays,
             ),
         )
     except calendar_feed_service.CalendarFeedError as exc:
@@ -112,7 +114,7 @@ def preview_calendar_feed(kind: FeedKind, payload: CalendarFeedPreview, db: Sess
             db, user, kind,
             calendar_feed_service.FeedSettings(
                 calendar_name="preview", todo_scope=payload.todo_scope, include_completed=payload.include_completed,
-                filter_tags=tuple(payload.filter_tags),
+                filter_tags=tuple(payload.filter_tags), include_holidays=payload.include_holidays,
             ),
         )
     except calendar_feed_service.CalendarFeedError as exc:

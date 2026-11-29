@@ -715,6 +715,10 @@
       "claude_access_cleanup": {
         "title": "Pulizia accesso Claude",
         "description": "Ogni ora: termina le connessioni Claude scadute, elimina i token scaduti, il registro degli accessi dopo 90 giorni e le connessioni terminate 90 giorni dopo la fine."
+      },
+      "holiday_sync": {
+        "title": "Sincronizza festività e vacanze",
+        "description": "Recupera festività e vacanze scolastiche dall'OpenHolidays API (settimanalmente per connessione, anno in corso e due successivi) e sincronizza gli appuntamenti."
       }
     },
     "kpis": {

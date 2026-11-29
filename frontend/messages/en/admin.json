@@ -715,6 +715,10 @@
       "claude_access_cleanup": {
         "title": "Clean up Claude access",
         "description": "Hourly: ends expired Claude connections, deletes expired tokens, the access log after 90 days and ended connections 90 days after they ended."
+      },
+      "holiday_sync": {
+        "title": "Sync holidays & school holidays",
+        "description": "Fetches public and school holidays from the OpenHolidays API (weekly per connection, current and two following years) and syncs the events."
       }
     },
     "kpis": {

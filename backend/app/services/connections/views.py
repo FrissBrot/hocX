@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.models.connection_entities import IntegrationConnection, IntegrationSource, PhotoTimeMarkerLink, TimeMarker
 from app.models.entities import AppUser
-from app.schemas.connections import ConnectionRead, FileMarkerRead, MarkerRead, SourceOption, SourceRead
+from app.schemas.connections import ConnectionRead, FileMarkerRead, HolidayConfigIn, MarkerRead, SourceOption, SourceRead
 from app.services.connections.markers import from_floating
 
 
@@ -70,6 +70,7 @@ def connection_read(db: Session, connection: IntegrationConnection, *, viewer_id
     source_ids = [source.id for source in sources]
     ranges = _source_ranges(db, connection.tenant_id, source_ids)
     creator = db.get(AppUser, connection.created_by) if connection.created_by else None
+    holiday = _holiday_fields(db, connection)
     return ConnectionRead(
         id=connection.id, provider=connection.provider, display_name=connection.display_name, status=connection.status,
         auth_mode=connection.auth_mode, instance_host=connection.instance_host, account_label=connection.account_label,
@@ -89,7 +90,23 @@ def connection_read(db: Session, connection: IntegrationConnection, *, viewer_id
             for source in sources
         ],
         photo_count=None if visible_files is None else _connection_photo_count(db, connection.tenant_id, source_ids, visible_files),
+        **holiday,
     )
+
+
+def _holiday_fields(db: Session, connection: IntegrationConnection) -> dict:
+    """OpenHolidays: Einstellung und Zahl der verknüpften Termine (keine Fotos, keine Zeitmarker)."""
+    if connection.provider != "openholidays":
+        return {}
+    from app.services.connections.holidays import sync as holiday_sync
+
+    counts = holiday_sync.link_counts(db, connection)
+    config = connection.config or {}
+    try:
+        parsed = HolidayConfigIn.model_validate(config)
+    except ValueError:
+        parsed = None
+    return {"holiday_config": parsed, "event_count": counts["events"], "modified_event_count": counts["modified"]}
 
 
 def list_connections(db: Session, tenant_id: int, *, viewer_id: int | None, visible_files=None) -> list[ConnectionRead]:
@@ -106,7 +123,8 @@ def source_options(db: Session, tenant_id: int) -> list[SourceOption]:
             IntegrationConnection,
             (IntegrationConnection.id == IntegrationSource.connection_id) & (IntegrationConnection.tenant_id == IntegrationSource.tenant_id),
         )
-        .where(IntegrationSource.tenant_id == tenant_id)
+        # Quellen mit Terminen (OpenHolidays) haben keine Zeitmarker
+        .where(IntegrationSource.tenant_id == tenant_id, IntegrationSource.mode != "events")
         .order_by(IntegrationSource.title)
     ).all()
     return [SourceOption(id=row[0], title=row[1], provider=row[2], connection_name=row[3]) for row in rows]

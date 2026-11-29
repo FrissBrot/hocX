@@ -26,7 +26,9 @@
     "includeCompleted": "Afficher les tâches terminées",
     "hideDetails": "Transmettre uniquement le titre et la date",
     "hideDetailsHelp": "Sans description, lieu ni noms. Google enregistre les calendriers abonnés sur ses propres serveurs.",
-    "tags": "Seulement avec ces tags"
+    "tags": "Seulement avec ces tags",
+    "includeHolidays": "Inclure jours fériés et vacances scolaires",
+    "includeHolidaysHelp": "Les jours fériés et vacances scolaires importés (Paramètres › Sources externes) apparaissent dans le calendrier abonné."
   },
   "actions": {
     "enable": "Créer la connexion",

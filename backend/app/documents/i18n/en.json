@@ -710,6 +710,17 @@
     "noValue": "No value",
     "unassigned": "Unassigned"
   },
+  "holidays": {
+    "halfDay": "Half day",
+    "regions": "Applies to: {regions}",
+    "source": "Data: OpenHolidays API (ODbL)",
+    "type": {
+      "bank": "Bank holiday",
+      "optional": "Optional holiday",
+      "public": "Public holiday",
+      "school": "School holidays"
+    }
+  },
   "kpi": {
     "attendanceRate": "Attendance rate",
     "balance": "Balance",
@@ -807,13 +818,11 @@
   },
   "restricted": {
     "banner": "Restricted version: this document is incomplete because you lack permission for part of the data. The affected places are marked. It is a draft, not an official document.",
-    "contactsHidden": "Not included: members’ email addresses (missing permission).",
     "fileSuffix": "restricted",
     "financeHidden": "Not included: account balance and transactions (missing permission).",
     "finesHidden": "Not included: fines of other people ({count}) (missing permission).",
     "otherFines": "Not included: fines of other people (missing permission). Amounts show only your own fines.",
     "peopleHidden": "Not included: details of further people ({count}) (missing permission). Only your own row is shown.",
-    "rolesHidden": "Not included: members’ roles (missing permission).",
     "sessionsHidden": "Not included: meetings ({count}) you are not allowed to see (missing permission).",
     "sheetTitle": "Notice",
     "statisticsScope": "Incomplete: the figures only cover the templates you have access to (missing permission).",

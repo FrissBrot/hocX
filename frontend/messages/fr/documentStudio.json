@@ -1351,6 +1351,7 @@
     "group_by_person": "Grouper par personne",
     "highlight_empty": "Mettre en évidence les valeurs vides",
     "include_cancelled": "Inclure les rendez-vous annulés",
+    "include_holidays": "Inclure jours fériés et vacances scolaires",
     "include_images": "Inclure les images",
     "include_session_todos": "Afficher les tâches",
     "label": "Libellé",

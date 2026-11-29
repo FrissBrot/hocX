@@ -459,6 +459,14 @@ class Settings(BaseSettings):
     )
     # Schalter für eCamp im Vereinsbereich (z. B. bei Problemen mit eCamp vorübergehend aus)
     ecamp3_enabled: bool = Field(default=True, validation_alias="ECAMP3_ENABLED")
+    # Feiertage und Schulferien (OpenHolidays API, services/connections/holidays, hocX 1.9): öffentliche
+    # API ohne Token. Host-Allowlist wie eCamp (nur Hostname, https:443); Schalter zum Abschalten.
+    openholidays_host: str = Field(
+        default="openholidaysapi.org", max_length=253,
+        pattern=r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$",
+        validation_alias="OPENHOLIDAYS_HOST",
+    )
+    openholidays_enabled: bool = Field(default=True, validation_alias="OPENHOLIDAYS_ENABLED")
     # Nachgebaute eCamp-API (services/connections/fake_ecamp3.py) nur für Test-Stacks; wie
     # CLOUD_IMPORT_FAKE_PROVIDERS nur mit HOCX_ENVIRONMENT=development, sonst bricht der Start ab.
     connections_fake_providers: bool = Field(default=False, validation_alias="CONNECTIONS_FAKE_PROVIDERS")

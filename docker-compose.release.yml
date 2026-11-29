@@ -285,6 +285,8 @@ services:
       CONNECTIONS_SECRET_KEY_PREVIOUS_FILE: /run/secrets/connections_secret_key_previous
       ECAMP3_HOST: ${ECAMP3_HOST:-app.ecamp3.ch}
       ECAMP3_ENABLED: ${ECAMP3_ENABLED:-true}
+      OPENHOLIDAYS_HOST: ${OPENHOLIDAYS_HOST:-openholidaysapi.org}
+      OPENHOLIDAYS_ENABLED: ${OPENHOLIDAYS_ENABLED:-true}
       CLOUD_IMPORT_MS_CLIENT_SECRET_FILE: /run/secrets/cloud_import_ms_client_secret
       CLOUD_IMPORT_GOOGLE_CLIENT_SECRET_FILE: /run/secrets/cloud_import_google_client_secret
       # Dropbox (ohne App-Key nicht angeboten) und WebDAV-Schalter
@@ -1125,6 +1127,8 @@ services:
       CONNECTIONS_SECRET_KEY_PREVIOUS_FILE: /run/secrets/connections_secret_key_previous
       ECAMP3_HOST: ${ECAMP3_HOST:-app.ecamp3.ch}
       ECAMP3_ENABLED: ${ECAMP3_ENABLED:-true}
+      OPENHOLIDAYS_HOST: ${OPENHOLIDAYS_HOST:-openholidaysapi.org}
+      OPENHOLIDAYS_ENABLED: ${OPENHOLIDAYS_ENABLED:-true}
       CLOUD_IMPORT_MS_CLIENT_SECRET_FILE: /run/secrets/cloud_import_ms_client_secret
       CLOUD_IMPORT_MAX_PARALLEL_DOWNLOADS: ${CLOUD_IMPORT_MAX_PARALLEL_DOWNLOADS:-2}
       # Token-Bucket je Konto (services/cloud_import/pacing.py), gemeinsam mit dem Backend

@@ -7,9 +7,11 @@ from app.core.config import settings
 from app.services.cloud_import import pacing
 from app.services.cloud_import.http import RealTransport, SafeHttpClient, Transport
 from app.services.connections.providers.base import IntegrationProvider
+from app.services.connections.holidays.api import OpenHolidaysProvider
 from app.services.connections.providers.ecamp3 import ECamp3Provider
 
-PROVIDERS: dict[str, IntegrationProvider] = {"ecamp3": ECamp3Provider()}
+# openholidays: Feiertage/Schulferien als Termine (services/connections/holidays, eigener Abgleich)
+PROVIDERS: dict[str, IntegrationProvider] = {"ecamp3": ECamp3Provider(), "openholidays": OpenHolidaysProvider()}
 
 
 def fake_mode() -> bool:
@@ -22,12 +24,17 @@ def get(key: str) -> IntegrationProvider | None:
 
 
 def is_enabled(key: str) -> bool:
-    return key == "ecamp3" and settings.ecamp3_enabled
+    if key == "ecamp3":
+        return settings.ecamp3_enabled
+    if key == "openholidays":
+        return settings.openholidays_enabled
+    return False
 
 
 class PacedTransport:
     """Drosselt jede Anfrage an den Anbieter (Token-Bucket je Anbieter-Host in Redis, wie
-    cloud_import.pacing): mehrere Vereine teilen sich dieselbe eCamp-Instanz."""
+    cloud_import.pacing): mehrere Vereine teilen sich dieselbe eCamp-Instanz bzw. die
+    OpenHolidays API."""
 
     def __init__(self, inner: Transport, provider: IntegrationProvider) -> None:
         self._inner = inner

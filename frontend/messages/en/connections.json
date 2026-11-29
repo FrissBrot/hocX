@@ -26,7 +26,9 @@
     "includeCompleted": "Show completed todos",
     "hideDetails": "Only share title and date",
     "hideDetailsHelp": "Without description, location and names. Google stores subscribed calendars on its own servers.",
-    "tags": "Only with these tags"
+    "tags": "Only with these tags",
+    "includeHolidays": "Include holidays & school holidays",
+    "includeHolidaysHelp": "Imported public and school holidays (Settings › External sources) appear in the subscribed calendar."
   },
   "actions": {
     "enable": "Create connection",

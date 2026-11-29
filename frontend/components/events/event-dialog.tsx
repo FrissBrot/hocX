@@ -437,6 +437,7 @@ export function EventDialog({
   // ── Reiter Übersicht ─────────────────────────────────────────────
   const overview = (
     <fieldset className="event-detail-fieldset" disabled={readOnly}>
+      <EventSourceNotice source={current.integration_source ?? null} />
       <div className="event-dialog-overview">
         <div className="event-dialog-main">
           {/* Markdown-Felder: div statt label, sonst leitet ein Klick auf die Toolbar um */}
@@ -775,5 +776,18 @@ export function EventDialog({
         ]}
       />
     </Modal>
+  );
+}
+
+/** Hinweis für Termine aus einer externen Quelle (OpenHolidays): solange der Abgleich sie
+ * nachführt bzw. nachdem sie von Hand geändert wurden (backend services/event_sources.py). */
+export function EventSourceNotice({ source }: { source: EventSummary["integration_source"] | null }) {
+  const t = useTranslations("events");
+  if (!source || source.provider !== "openholidays") return null;
+  return (
+    <StatusBanner
+      tone="neutral"
+      message={source.managed ? t("holidays.managedNotice") : t("holidays.modifiedNotice")}
+    />
   );
 }

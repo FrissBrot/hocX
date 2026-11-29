@@ -74,6 +74,7 @@ from app.services.event_filter import event_matches_filter, normalize_event_filt
 from app.services.event_service import EventService
 from app.services.participant_service import ParticipantService
 from app.services.protocol_service import ProtocolService
+from app.services.event_categories import HOLIDAY_CATEGORY_ID
 
 _GERMAN_MONTHS = {
     "januar": 1, "februar": 2, "märz": 3, "maerz": 3, "april": 4, "mai": 5, "juni": 6,
@@ -2228,7 +2229,8 @@ class WordImportService:
             (target.template_element_id, target.block_sort_index): target.label for target in text_targets
         }
 
-        all_events = list(db.execute(select(Event).where(Event.tenant_id == tenant_id)).scalars())
+        # Info-Termine «Ferien & Feiertage» sind nie der Termin eines Protokolls
+        all_events = list(db.execute(select(Event).where(Event.tenant_id == tenant_id, Event.event_category_id != HOLIDAY_CATEGORY_ID)).scalars())
         all_events_by_id = {event.id: event for event in all_events}
         # Event-repeat blocks (e.g. "Rückblick", "Scharanlässe") must be linked to a real
         # Termin from the same Zyklus-Periode as the protocol being imported (the template's
