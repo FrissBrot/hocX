@@ -42,6 +42,7 @@
     "previewOnly": "Solo immagini ridotte",
     "allPhotos": "Tutte le foto proprie dell'organizzazione"
   },
+  "maskingLimits": "Vengono mascherati solo i nomi noti delle persone del club. Soprannomi, abbreviazioni e nomi di terzi restano visibili.",
   "errors": {
     "claude_unavailable": "L'accesso Claude al momento non è possibile per te.",
     "claude_ack_required": "Conferma prima l'avviso.",
@@ -69,7 +70,7 @@
       "allTemplates": "Tutti i modelli",
       "templatesHelp": "Senza selezione valgono tutti i modelli.",
       "maskNames": "Nascondi i nomi delle persone",
-      "maskHelp": "Rimuove i nomi da presenze, responsabili ed entrate/uscite e sostituisce i nomi noti nel testo. Soprannomi e nomi di terzi nel testo libero possono restare.",
+      "maskHelp": "Rimuove i nomi da presenze, responsabili ed entrate/uscite e sostituisce i nomi noti nel testo.",
       "maskForced": "L'organizzazione richiede che i nomi siano sempre nascosti."
     },
     "photos": {
@@ -199,7 +200,31 @@
     "loadMore": "Carica i più vecchi",
     "outcomeWithReason": "{outcome}: {reason}",
     "denyReasons": {
-      "rate_limited": "Limite"
+      "unauthenticated": "Accesso scaduto o revocato",
+      "unknown_tool": "Strumento sconosciuto",
+      "invalid_arguments": "Dati non validi",
+      "platform_disabled": "Disattivato su tutta la piattaforma",
+      "feature_not_booked": "Non incluso nell’abbonamento",
+      "tenant_disabled": "Disattivato dal club",
+      "user_blocked": "Membro bloccato",
+      "user_not_allowed": "Membro non abilitato",
+      "area_not_in_connection": "Ambito non incluso nella connessione",
+      "area_capped": "Ambito disattivato dal limite",
+      "area_denied": "Ambito al momento non condiviso",
+      "permission_missing": "Nessun diritto di lettura",
+      "not_found": "Non trovato o non condiviso",
+      "originals_not_allowed": "Originali non consentiti",
+      "image_too_large": "Immagine troppo grande",
+      "image_unreadable": "Immagine non leggibile",
+      "no_verifier": "Controllo di sicurezza interno",
+      "token_reuse": "Chiave d’accesso usata due volte, connessione terminata",
+      "calls_per_minute": "Richieste al minuto",
+      "calls_per_day": "Richieste al giorno",
+      "images_per_day": "Immagini al giorno",
+      "originals_per_day": "Originali al giorno",
+      "text_chars_per_day": "Quantità di testo al giorno",
+      "limiter_unavailable": "Controllo dei limiti non disponibile",
+      "internal": "Errore interno"
     }
   },
   "user": {
@@ -258,7 +283,6 @@
   },
   "tenant": {
     "eyebrow": "Assistente IA",
-    "pageTitle": "Accesso Claude",
     "intro": "I membri possono consentire al loro Claude personale di leggere dati scelti dell'organizzazione. Decidi tu se e in che misura.",
     "loadFailed": "Non è stato possibile caricare le impostazioni.",
     "featureMissing": "L'accesso Claude non è incluso nell'abbonamento. In «Abbonamento e utilizzo» vedi quali piani lo includono.",

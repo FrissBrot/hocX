@@ -42,6 +42,7 @@
     "previewOnly": "Nur verkleinerte Bilder",
     "allPhotos": "Alle eigenen Fotos des Vereins"
   },
+  "maskingLimits": "Maskiert werden nur bekannte Namen der Vereinspersonen. Spitznamen, Abkürzungen und Namen Dritter bleiben stehen.",
   "errors": {
     "claude_unavailable": "Der Claude-Zugriff ist für dich gerade nicht möglich.",
     "claude_ack_required": "Bitte bestätige zuerst den Hinweis.",
@@ -69,7 +70,7 @@
       "allTemplates": "Alle Vorlagen",
       "templatesHelp": "Ohne Auswahl gelten alle Vorlagen.",
       "maskNames": "Personennamen ausblenden",
-      "maskHelp": "Entfernt Namen aus Anwesenheit, Zuständigen und Ein-/Austritten und ersetzt bekannte Namen im Text. Spitznamen und Namen von Dritten im Freitext können stehen bleiben.",
+      "maskHelp": "Entfernt Namen aus Anwesenheit, Zuständigen und Ein-/Austritten und ersetzt bekannte Namen im Text.",
       "maskForced": "Der Verein verlangt, dass Namen immer ausgeblendet werden."
     },
     "photos": {
@@ -199,7 +200,31 @@
     "loadMore": "Ältere laden",
     "outcomeWithReason": "{outcome}: {reason}",
     "denyReasons": {
-      "rate_limited": "Limit"
+      "unauthenticated": "Anmeldung abgelaufen oder widerrufen",
+      "unknown_tool": "Unbekanntes Werkzeug",
+      "invalid_arguments": "Ungültige Eingabe",
+      "platform_disabled": "Plattformweit abgeschaltet",
+      "feature_not_booked": "Nicht im Abo",
+      "tenant_disabled": "Vom Verein ausgeschaltet",
+      "user_blocked": "Mitglied gesperrt",
+      "user_not_allowed": "Mitglied nicht freigeschaltet",
+      "area_not_in_connection": "Bereich nicht in der Verbindung",
+      "area_capped": "Bereich durch die Obergrenze aus",
+      "area_denied": "Bereich gerade nicht freigegeben",
+      "permission_missing": "Kein Leserecht",
+      "not_found": "Nicht gefunden oder nicht freigegeben",
+      "originals_not_allowed": "Originale nicht erlaubt",
+      "image_too_large": "Bild zu gross",
+      "image_unreadable": "Bild nicht lesbar",
+      "no_verifier": "Interne Schutzprüfung",
+      "token_reuse": "Zugangsschlüssel doppelt verwendet, Verbindung beendet",
+      "calls_per_minute": "Abrufe pro Minute",
+      "calls_per_day": "Abrufe pro Tag",
+      "images_per_day": "Bilder pro Tag",
+      "originals_per_day": "Originale pro Tag",
+      "text_chars_per_day": "Textmenge pro Tag",
+      "limiter_unavailable": "Limitprüfung nicht verfügbar",
+      "internal": "Interner Fehler"
     }
   },
   "user": {
@@ -258,7 +283,6 @@
   },
   "tenant": {
     "eyebrow": "KI-Assistent",
-    "pageTitle": "Claude-Zugriff",
     "intro": "Mitglieder können ausgewählte Vereinsdaten ihrem persönlichen Claude zum Lesen freigeben. Du bestimmst, ob und in welchem Umfang.",
     "loadFailed": "Die Einstellungen konnten nicht geladen werden.",
     "featureMissing": "Der Claude-Zugriff ist im Abo nicht enthalten. Unter «Abo & Nutzung» siehst du, welche Pläne ihn enthalten.",

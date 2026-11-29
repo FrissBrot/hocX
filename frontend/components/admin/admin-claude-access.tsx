@@ -25,6 +25,8 @@ import { formatInteger } from "@/lib/utils/format";
  */
 export function AdminClaudeAccess({ initialOverview, plans }: { initialOverview: AdminClaudeAccessOverview; plans: AdminPlan[] }) {
   const t = useTranslations("admin.claudeAccess");
+  // Name des Features: eine Quelle für Abo, Plattform-Admin und Vereinseinstellungen
+  const tCommon = useTranslations("common");
   const locale = useLocale();
   const confirm = useConfirm();
   const showToast = useToast();
@@ -64,7 +66,7 @@ export function AdminClaudeAccess({ initialOverview, plans }: { initialOverview:
     <div className="grid">
       <div className="page-header">
         <div>
-          <h1 className="page-title">{t("title")}</h1>
+          <h1 className="page-title">{tCommon("features.claude_access")}</h1>
           <p className="muted">{t("intro")}</p>
         </div>
         <button
@@ -103,7 +105,7 @@ export function AdminClaudeAccess({ initialOverview, plans }: { initialOverview:
           </Link>
         }
       />
-      <DataTable columns={[t("plans.columns.plan"), t("plans.columns.included"), t("plans.columns.tenants")]} emptyMessage={t("plans.empty")}>
+      <DataTable columns={[t("plans.columns.plan"), tCommon("features.claude_access"), t("plans.columns.tenants")]} emptyMessage={t("plans.empty")}>
         {plans.map((plan) => {
           const included = plan.feature_codes.includes(CLAUDE_FEATURE_CODE);
           return (

@@ -597,6 +597,10 @@ services:
       TRAEFIK_WEBSITE_DOMAIN: ${TRAEFIK_WEBSITE_DOMAIN:-}
       # Eigene Origin des Google Pickers (proxy.ts: nur /google-picker, gelockerte CSP nur dort)
       CLOUD_IMPORT_PICKER_DOMAIN: ${CLOUD_IMPORT_PICKER_DOMAIN:-}
+      # Zustimmungsseite /claude-connect (proxy.ts, lib/csp.ts): form-action erlaubt dort nur den
+      # Connector-Host und die Origins der Redirect-URIs (303 nach dem Formular-POST); gleiche Werte wie claude-connector
+      CLAUDE_CONNECTOR_DOMAIN: ${CLAUDE_CONNECTOR_DOMAIN:-}
+      CLAUDE_ALLOWED_REDIRECT_URIS: ${CLAUDE_ALLOWED_REDIRECT_URIS:-https://claude.ai/api/mcp/auth_callback}
       WEBSITE_CONTACT_EMAIL: ${WEBSITE_CONTACT_EMAIL:-}
       # Hilfe-Links in der App (lib/docs.ts); leer = keine Links
       TRAEFIK_DOCS_DOMAIN: ${TRAEFIK_DOCS_DOMAIN:-}

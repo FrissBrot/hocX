@@ -52,6 +52,24 @@ export function isUnlimitedLink(link: Pick<PublicLinkItem, "kind" | "expires_at"
   return EXPIRY_SETTABLE.has(link.kind) && !link.expires_at;
 }
 
+type Translate = ReturnType<typeof useTranslations>;
+
+/**
+ * Parameter der Claude-Verbindung (Backend `public_links/providers.py::_claude_connections`):
+ * `name`, `person`, `status` (pending/active), `client` (Host des verbundenen Clients, leer solange
+ * nicht verbunden) und `areas` als kommagetrennte Bereichs-Codes («protocols, photos»). Die Codes
+ * werden hier übersetzt (claudeAccess.areas), `hasClient` steuert den Zusatz «verbunden mit …».
+ */
+export function claudeConnectionParams(params: PublicLinkItem["params"], tClaude: Translate): PublicLinkItem["params"] {
+  const codes = String(params.areas ?? "")
+    .split(",")
+    .map((code) => code.trim())
+    .filter(Boolean);
+  const areas = codes.length > 0 ? codes.map((code) => (tClaude.has(`areas.${code}`) ? tClaude(`areas.${code}`) : code)).join(", ") : tClaude("summary.noAreas");
+  const client = typeof params.client === "string" ? params.client.trim() : "";
+  return { ...params, areas, client, hasClient: client ? "yes" : "no", status: String(params.status ?? "") };
+}
+
 /** Nur Tag und Monat («17.11.») - für «genutzt …» in der Zeile. */
 function dayMonth(input: string): string {
   return formatTimestampDate(input).slice(0, 6);
@@ -80,6 +98,8 @@ export function PublicLinksOverview({
   canOpenActivity?: boolean;
 }) {
   const t = useTranslations("tenantSettings.publicLinks");
+  // Bereichsnamen der Claude-Verbindungen (Namespace claudeAccess, im Bereich tenantSettings geladen)
+  const tClaude = useTranslations("claudeAccess");
   const locale = useLocale();
   const showToast = useToast();
   const [links, setLinks] = useState(initialLinks);
@@ -158,7 +178,9 @@ export function PublicLinksOverview({
   }
 
   function reason(link: PublicLinkItem) {
-    return t.has(`reason.${link.kind}`) ? t(`reason.${link.kind}`, link.params) : t("reason.unknown");
+    if (!t.has(`reason.${link.kind}`)) return t("reason.unknown");
+    const params = link.kind === "claude_connection" ? claudeConnectionParams(link.params, tClaude) : link.params;
+    return t(`reason.${link.kind}`, params);
   }
 
   function expiry(link: PublicLinkItem) {

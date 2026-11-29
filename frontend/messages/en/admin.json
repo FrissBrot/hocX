@@ -306,6 +306,11 @@
         "title": "Video processing",
         "detail": "{queued, number} videos waiting · oldest job {oldestMinutes, number} min · {failed, number} failed (24 h)",
         "problem": "Video processing is piling up or failing"
+      },
+      "claude_connector": {
+        "title": "Claude connector",
+        "detail": "{configured, select, 0 {Not set up} other {Response in {latencyMs, number} ms · last hour: {denied, number} denials, {limited, number} limit hits, {errors, number} errors · {tokenReuse, number} token reuses (24 h)}}",
+        "problem": "Claude access: unusual requests"
       }
     },
     "problems": {
@@ -706,6 +711,10 @@
       "media_worker": {
         "title": "Video processing",
         "description": "Media worker: reads videos, creates still images, short previews and playable MP4 copies as well as cleaned versions without location track."
+      },
+      "claude_access_cleanup": {
+        "title": "Clean up Claude access",
+        "description": "Hourly: ends expired Claude connections, deletes expired tokens, the access log after 90 days and ended connections 90 days after they ended."
       }
     },
     "kpis": {
@@ -2093,27 +2102,7 @@
       "lastSent": "Organisations last informed: {date}"
     }
   },
-  "admin": {
-    "jobs": {
-      "jobNames": {
-        "claude_access_cleanup": {
-          "title": "Clean up Claude access",
-          "description": "Hourly: ends expired Claude connections, deletes expired tokens, the access log after 90 days and ended connections 90 days after they ended."
-        }
-      }
-    },
-    "system": {
-      "checks": {
-        "claude_connector": {
-          "title": "Claude connector",
-          "detail": "{configured, select, 0 {Not set up} other {Response in {latencyMs, number} ms · last hour: {denied, number} denials, {limited, number} limit hits, {errors, number} errors · {tokenReuse, number} token reuses (24 h)}}",
-          "problem": "Claude access: unusual requests"
-        }
-      }
-    }
-  },
   "claudeAccess": {
-    "title": "Claude access",
     "intro": "Figures of the MCP connector across all organisations, without content, object IDs or people. The kill switch blocks every request immediately.",
     "loadFailed": "The overview could not be loaded.",
     "kpis": {
@@ -2138,7 +2127,6 @@
       "notIncluded": "Not included",
       "columns": {
         "plan": "Plan",
-        "included": "Claude access",
         "tenants": "Organisations"
       }
     },

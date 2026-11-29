@@ -2,7 +2,7 @@
 //
 // Einzige Stelle im Frontend, an der die Form der API steht (zusammen mit ./paths.ts und ./api.ts).
 // Quelle: API-Vertrag audit-reports/plans/2026-11-29-claude-connector-api.md (Stand 2026-11-29,
-// erste Fassung) und Plan 2026-11-28-claude-zugriff-mcp-plan.md mit den «Entscheiden des Users».
+// Fassung (3) mit Formular-Rücksprung, Mitgliedersuche per POST und deny_reason-Liste 5a) und Plan 2026-11-28-claude-zugriff-mcp-plan.md mit den «Entscheiden des Users».
 // Ändert sich der Vertrag, wird hier und in api.ts angeglichen, nicht in den Komponenten.
 
 /** Bereiche des ersten Inkrements. Weitere (files, submissions, todos, events) folgen; die
@@ -56,6 +56,8 @@ export type ClaudeConnectionConfig = {
 /** Filter in Worten (Vereins- und Zustimmungsansicht): keine Objekt-IDs (Entscheid 4). */
 export type ClaudeConfigSummary = {
   areas: ClaudeArea[];
+  /** gespeicherte Konfiguration nicht lesbar (Backend `connections.summary`) */
+  invalid?: boolean;
   protocols?: { templates: string[]; date_from: string | null; date_to: string | null; mask_names: boolean } | null;
   photos?: {
     albums: string[];
@@ -129,8 +131,8 @@ export type ClaudeLimits = {
 export type ClaudeAccessMe = {
   available: boolean;
   reason: ClaudeUnavailableReason | null;
-  /** Zentrale Connector-URL (Entscheid 1) */
-  connector_url: string;
+  /** Zentrale Connector-URL (Entscheid 1); null, solange der Connector nicht eingerichtet ist */
+  connector_url: string | null;
   /** Obergrenze des Vereins ∩ eigene Leserechte */
   areas_allowed: ClaudeArea[];
   allow_photo_originals: boolean;
@@ -144,7 +146,8 @@ export type ClaudeAccessMe = {
 };
 
 export type ClaudeOption = { id: string; name: string };
-export type ClaudeAlbumOption = ClaudeOption & { photo_count: number };
+/** `photo_count` steht im Vertrag, das Backend liefert es (Stand 1.8-int) noch nicht. */
+export type ClaudeAlbumOption = ClaudeOption & { photo_count?: number | null };
 /** Treffer der Einzelauswahl (aus GET /api/files?only_images=true) */
 export type ClaudePhotoOption = { id: string; name: string; taken_at: string | null };
 
@@ -170,13 +173,45 @@ export type ClaudeConnectionInput = {
 
 export type ClaudeAccessOutcome = "ok" | "denied" | "limited" | "error";
 
+/** Werte von `deny_reason` (Vertrag Abschnitt 5a); `ok` hat null. */
+export type ClaudeDenyReason =
+  // outcome = "denied"
+  | "unauthenticated"
+  | "unknown_tool"
+  | "invalid_arguments"
+  | "platform_disabled"
+  | "feature_not_booked"
+  | "tenant_disabled"
+  | "user_blocked"
+  | "user_not_allowed"
+  | "area_not_in_connection"
+  | "area_capped"
+  | "area_denied"
+  | "permission_missing"
+  | "not_found"
+  | "originals_not_allowed"
+  | "image_too_large"
+  | "image_unreadable"
+  | "no_verifier"
+  | "token_reuse"
+  // outcome = "limited"
+  | "calls_per_minute"
+  | "calls_per_day"
+  | "images_per_day"
+  | "originals_per_day"
+  | "text_chars_per_day"
+  // outcome = "error"
+  | "limiter_unavailable"
+  | "internal";
+
 /** Eintrag im Zugriffsprotokoll (ohne Inhalte, ohne Suchbegriffe, ohne IP). */
 export type ClaudeAccessLogEntry = {
   at: string;
   tool: string;
   area: ClaudeArea | null;
   outcome: ClaudeAccessOutcome;
-  deny_reason: string | null;
+  /** Werte siehe ClaudeDenyReason; unbekannte (neuere) Werte zeigt die Oberfläche ohne Grund an. */
+  deny_reason: ClaudeDenyReason | (string & {}) | null;
   object_count: number;
   /** nur in der eigenen Ansicht (höchstens 50), nie für den Verein (Entscheid 4) */
   object_ids?: string[];
@@ -202,7 +237,7 @@ export type ClaudeTenantSettings = {
   updated_at: string | null;
   updated_by_name: string | null;
   available_areas: ClaudeArea[];
-  connector_url: string;
+  connector_url: string | null;
   limits: ClaudeLimits;
 };
 
@@ -227,15 +262,24 @@ export type ClaudeTenantUser = {
 
 export type ClaudePage<T> = { items: T[]; total: number };
 
+/** POST /api/claude-access/tenant/users/search - Suchbegriff nur im Body (Personendaten nicht in URL/Logs). */
+export type ClaudeTenantUserSearch = { q: string; offset: number; limit: number };
+
 export type ClaudeTenantConnection = ConnectionBase & {
-  user: { id: string; display_name: string };
+  /** null nur, wenn das Konto nicht (mehr) zum Verein gehört (Backend `_admin_connection`) */
+  user: { id: string; display_name: string } | null;
 };
 
 /** POST /api/claude-access/consent/inspect */
 export type ClaudeConsentRequest = {
   /** Host der Client-ID (CIMD), gut sichtbar */
   client_host: string;
-  /** Host der Redirect-URI - Pflichtanzeige (MCP-Spezifikation) */
+  /**
+   * Host des Connector-Dienstes: approve/deny liefern `redirect_url` = https://<connector_host>/oauth/authorize/complete.
+   * Die Seite postet nur dorthin. null = Connector nicht eingerichtet (dann wird nie weitergeleitet).
+   */
+  connector_host: string | null;
+  /** Host der Redirect-URI - Pflichtanzeige (MCP-Spezifikation); der Connector leitet danach dorthin (303) */
   redirect_host: string;
   tenant_name: string;
   /** Anfrage gültig 10 Minuten */
@@ -243,22 +287,20 @@ export type ClaudeConsentRequest = {
   available: boolean;
   reason: ClaudeUnavailableReason | "no_pending_connection" | null;
   connections: Array<{ id: string; name: string; summary: ClaudeConfigSummary; expires_at: string | null; pending_until: string | null }>;
-  /**
-   * [Annahme, nicht im Vertrag] Host des Connector-Dienstes, auf den `redirect_url` zeigt
-   * (`/oauth/authorize/complete`). Fehlt er, prüft die Seite nur https.
-   */
-  connector_host?: string | null;
 };
 
-/** approve/deny */
-export type ClaudeConsentResult = { redirect_url: string };
+/**
+ * approve/deny: danach ein Formular-POST (top-level, kein fetch) an `redirect_url` mit dem Feld
+ * `complete_token` (application/x-www-form-urlencoded). Das Token steht nie in der URL.
+ */
+export type ClaudeConsentResult = { redirect_url: string; complete_token: string };
 
 /** Plattform-Admin: GET /api/admin/claude-access */
 export type AdminClaudeAccessOverview = {
   enabled: boolean;
   updated_at: string | null;
   connector_configured: boolean;
-  connector_url: string;
+  connector_url: string | null;
   metrics: {
     tenants_enabled: number;
     tenants_with_feature: number;

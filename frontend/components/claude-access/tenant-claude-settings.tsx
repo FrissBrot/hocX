@@ -47,6 +47,11 @@ export function effectiveUserState(user: Pick<ClaudeTenantUser, "state" | "effec
   return user.effective ? "can_connect" : "not_allowed";
 }
 
+/** Name der Person einer Verbindung; `user` ist laut Backend null, wenn das Konto nicht mehr zum Verein gehört. */
+function personName(connection: ClaudeTenantConnection): string {
+  return connection.user?.display_name ?? "—";
+}
+
 function toInput(settings: ClaudeTenantSettings): ClaudeTenantSettingsInput {
   return {
     enabled: settings.enabled,
@@ -168,7 +173,7 @@ export function TenantClaudeSettings({
   async function revoke(connection: ClaudeTenantConnection) {
     const ok = await confirm({
       title: t("revokeConfirm.title"),
-      message: t("revokeConfirm.message", { name: connection.name, person: connection.user.display_name }),
+      message: t("revokeConfirm.message", { name: connection.name, person: personName(connection) }),
       tone: "danger",
       confirmLabel: t("revokeConfirm.confirm"),
     });
@@ -178,7 +183,7 @@ export function TenantClaudeSettings({
       const updated = await revokeClaudeTenantConnection(connection.id);
       setConnections((current) => current.map((item) => (item.id === connection.id ? { ...item, ...updated } : item)));
       setUsers((current) =>
-        current.map((item) => (item.id === connection.user.id ? { ...item, active_connection_count: Math.max(0, item.active_connection_count - 1) } : item)),
+        current.map((item) => (item.id === connection.user?.id ? { ...item, active_connection_count: Math.max(0, item.active_connection_count - 1) } : item)),
       );
       showToast(t("toasts.revoked", { name: connection.name }), "success");
     } catch (error) {
@@ -309,6 +314,7 @@ export function TenantClaudeSettings({
             onChange={(force_name_masking) => update({ force_name_masking })}
             label={t("rules.forceMasking")}
             help={t("rules.forceMaskingHelp")}
+            note={tAccess("maskingLimits")}
           />
         </fieldset>
 
@@ -407,7 +413,7 @@ export function TenantClaudeSettings({
             const open = connection.status === "active" || connection.status === "pending";
             return (
               <tr key={connection.id}>
-                <td>{connection.user.display_name}</td>
+                <td>{personName(connection)}</td>
                 <td>{connection.name}</td>
                 <td>
                   <AreaList areas={connection.summary.areas} />
@@ -443,7 +449,7 @@ export function TenantClaudeSettings({
       {logFor ? (
         <AccessLogModal
           open
-          connectionName={t("connections.logTitle", { name: logFor.name, person: logFor.user.display_name })}
+          connectionName={t("connections.logTitle", { name: logFor.name, person: personName(logFor) })}
           load={(before) => fetchClaudeTenantLog(logFor.id, before)}
           onClose={() => setLogFor(null)}
         />

@@ -381,7 +381,7 @@
       "album_partner": "Album condiviso con {partner}{status, select, pending { (invito in sospeso)} other {}}{publicLinks, select, 1 {; il partner può creare link pubblici} other {}}",
       "unknown": "Accesso pubblico (nuovo tipo)",
       "submission_access": "Link personale di {person} per «{assignment}»: {level, select, manage {visualizzare, ritirare e riconsegnare} other {visualizzare}}",
-      "claude_connection": "Connessione Claude «{name}» di {person} (sola lettura: {areas}){status, select, pending { – non ancora collegata} other {}}"
+      "claude_connection": "Connessione Claude «{name}» di {person} (sola lettura: {areas}){status, select, pending { – non ancora collegata} other {{hasClient, select, yes { – collegata a {client}} other {}}}}"
     },
     "expiry": {
       "date": "fino al {date}",

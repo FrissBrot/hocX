@@ -18,9 +18,10 @@ export default async function TenantClaudeAccessPage() {
   if (!can(session, "settings.manage")) {
     redirect("/");
   }
-  const [t, tTenant, settings, users, connections] = await Promise.all([
+  const [t, tTenant, tCommon, settings, users, connections] = await Promise.all([
     getTranslations("claudeAccess.tenant"),
     getTranslations("tenantSettings"),
+    getTranslations("common"),
     backendFetchWithSession<ClaudeTenantSettings>(CLAUDE_API.tenant),
     backendFetchWithSession<ClaudePage<ClaudeTenantUser>>(`${CLAUDE_API.tenantUsers}?offset=0&limit=${CLAUDE_TENANT_PAGE_SIZE}`),
     backendFetchWithSession<ClaudePage<ClaudeTenantConnection>>(`${CLAUDE_API.tenantConnections}?offset=0&limit=${CLAUDE_TENANT_PAGE_SIZE}`),
@@ -53,7 +54,7 @@ export default async function TenantClaudeAccessPage() {
               <div className="page-header">
                 <div>
                   <div className="eyebrow">{t("eyebrow")}</div>
-                  <h1 className="page-title">{t("pageTitle")}</h1>
+                  <h1 className="page-title">{tCommon("features.claude_access")}</h1>
                   <p className="muted">{t("intro")}</p>
                 </div>
               </div>

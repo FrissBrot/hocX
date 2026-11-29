@@ -22,6 +22,7 @@ import type {
   ClaudeTenantSettings,
   ClaudeTenantSettingsInput,
   ClaudeTenantUser,
+  ClaudeTenantUserSearch,
   ClaudeUserState,
 } from "@/lib/claude-access/types";
 import type { FileOverviewItem } from "@/types/api";
@@ -50,9 +51,13 @@ export function fetchClaudeOptions() {
   return browserApiFetch<ClaudeFilterOptions>(CLAUDE_API.options);
 }
 
-/** Einzelauswahl: Suche in der eigenen Galerie (nur Bilder); Partner-Alben weist das Backend beim Speichern ab. */
+/**
+ * Einzelauswahl: Suche in der eigenen Galerie, nur Fotos. Seit 1.8 liefert only_images auch
+ * Galerie-Videos; media_kind=image schliesst sie aus (Videos lehnt das Backend mit
+ * claude_invalid_reference ab). Partner-Alben weist das Backend beim Speichern ab.
+ */
 export async function searchClaudePhotos(query: string): Promise<ClaudePhotoOption[]> {
-  const params = new URLSearchParams({ only_images: "true", search: query, limit: "50" });
+  const params = new URLSearchParams({ only_images: "true", media_kind: "image", search: query, limit: "50" });
   const items = await browserApiFetch<FileOverviewItem[]>(`${CLAUDE_API.photoSearch}?${params.toString()}`);
   return (items ?? []).map((item) => ({ id: item.id, name: item.original_name, taken_at: item.group_date ?? null }));
 }
@@ -88,9 +93,17 @@ export function saveClaudeTenantSettings(input: ClaudeTenantSettingsInput) {
   return browserApiFetch<ClaudeTenantSettings>(CLAUDE_API.tenant, { method: "PUT", body: JSON.stringify(input) });
 }
 
+/**
+ * Mitgliederliste des Vereins. Mit Suchbegriff über POST /tenant/users/search (Name/E-Mail nur im
+ * Body, nie in URL oder Logs), ohne Suchbegriff über GET /tenant/users.
+ */
 export function fetchClaudeTenantUsers(query: string) {
+  const q = query.trim();
+  if (q) {
+    const body: ClaudeTenantUserSearch = { q, offset: 0, limit: CLAUDE_TENANT_PAGE_SIZE };
+    return browserApiFetch<ClaudePage<ClaudeTenantUser>>(CLAUDE_API.tenantUsersSearch, { method: "POST", body: JSON.stringify(body) });
+  }
   const params = new URLSearchParams({ offset: "0", limit: String(CLAUDE_TENANT_PAGE_SIZE) });
-  if (query) params.set("q", query);
   return browserApiFetch<ClaudePage<ClaudeTenantUser>>(`${CLAUDE_API.tenantUsers}?${params.toString()}`);
 }
 

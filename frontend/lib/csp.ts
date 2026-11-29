@@ -5,6 +5,8 @@
  * von dort nachgeladene Chunks zu, ein eingeschleustes Inline-Skript ohne Nonce läuft nicht.
  * Styles bleiben 'unsafe-inline' (React-style-Attribute, keine Skriptausführung).
  */
+import { CLAUDE_CONSENT_ROUTE } from "@/lib/claude-access/paths";
+
 export const NONCE_HEADER = "x-nonce";
 
 export function createNonce(): string {
@@ -42,11 +44,49 @@ const GOOGLE_PICKER_SOURCES = {
   ],
 };
 
-export type CspVariant = "default" | "google-picker";
+export type CspVariant = "default" | "google-picker" | "claudeConsent";
 
-/** Gelockerte Variante nur auf der Picker-Origin (Host ohne Port) und nur für die Picker-Seite. */
-export function cspVariantFor(host: string | undefined, pathname: string, pickerHost: string | undefined): CspVariant {
-  return !!pickerHost && host === pickerHost && pathname === GOOGLE_PICKER_PATH ? "google-picker" : "default";
+/**
+ * Gelockerte Variante nur auf der Picker-Origin (Host ohne Port) und nur für die Picker-Seite.
+ * `claudeConsent`: nur die Zustimmungsseite /claude-connect auf der App-Origin, und nur, wenn ein
+ * Connector-Host konfiguriert ist (`claudeConsentFormActions` nicht leer).
+ */
+export function cspVariantFor(
+  host: string | undefined,
+  pathname: string,
+  pickerHost: string | undefined,
+  claudeConsentConfigured = false,
+): CspVariant {
+  if (!!pickerHost && host === pickerHost) return pathname === GOOGLE_PICKER_PATH ? "google-picker" : "default";
+  return claudeConsentConfigured && pathname === CLAUDE_CONSENT_ROUTE ? "claudeConsent" : "default";
+}
+
+// Hostname (Kleinbuchstaben, mindestens ein Punkt) mit optionalem Port - nichts, was die CSP
+// aufbrechen könnte (Leerzeichen, «;», «*», Schema, Pfad).
+const CSP_HOST = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+(:[0-9]{1,5})?$/;
+
+/**
+ * Zusätzliche `form-action`-Quellen der Zustimmungsseite «Claude verbinden» (API-Vertrag Abschnitt 3):
+ * der Rücksprung ist ein Formular-POST an https://<CLAUDE_CONNECTOR_DOMAIN>/oauth/authorize/complete,
+ * der Connector antwortet mit 303 an die Redirect-URI des Clients. Chromium und Firefox prüfen
+ * `form-action` auch für diese Weiterleitung, deshalb kommen die Origins der fest konfigurierten
+ * Redirect-URIs (CLAUDE_ALLOWED_REDIRECT_URIS, dieselbe Liste wie im Connector) dazu. Nur https,
+ * nur exakte Origins, kein Wildcard. Ohne Connector-Domain: keine Lockerung (leere Liste).
+ */
+export function claudeConsentFormActions(connectorDomain: string | undefined, redirectUris: string | undefined): string[] {
+  const host = (connectorDomain ?? "").trim().toLowerCase();
+  if (!CSP_HOST.test(host)) return [];
+  const sources = [`https://${host}`];
+  for (const raw of (redirectUris ?? "").split(",")) {
+    try {
+      const url = new URL(raw.trim());
+      if (url.protocol !== "https:" || url.username || url.password || !CSP_HOST.test(url.host)) continue;
+      if (!sources.includes(url.origin)) sources.push(url.origin);
+    } catch {
+      // ungültiger Eintrag: weglassen
+    }
+  }
+  return sources;
 }
 
 /** Host der Picker-Origin aus CLOUD_IMPORT_PICKER_DOMAIN (ohne Port; im E2E-Stack mit Port gesetzt). */
@@ -59,6 +99,7 @@ export function contentSecurityPolicy(
   nonce: string,
   isDevelopment = process.env.NODE_ENV !== "production",
   variant: CspVariant = "default",
+  claudeFormActions: readonly string[] = [],
 ): string {
   const picker = variant === "google-picker";
   const extra = (sources: string[]) => (picker ? ` ${sources.join(" ")}` : "");
@@ -76,6 +117,6 @@ export function contentSecurityPolicy(
     picker ? `frame-src ${GOOGLE_PICKER_SOURCES.frame.join(" ")}` : "frame-src 'none'",
     "frame-ancestors 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    variant === "claudeConsent" && claudeFormActions.length > 0 ? `form-action 'self' ${claudeFormActions.join(" ")}` : "form-action 'self'",
   ].join("; ");
 }

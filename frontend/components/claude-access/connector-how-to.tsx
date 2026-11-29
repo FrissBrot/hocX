@@ -8,8 +8,10 @@ import { CopyField } from "@/components/ui/copy-field";
  * Zentrale Connector-URL (Entscheid 1) zum Kopieren und kurze Anleitung, wie man sie in Claude
  * einträgt. `pending`: Hinweis, dass eine neue Verbindung 30 Minuten lang verbunden werden kann.
  */
-export function ConnectorHowTo({ connectorUrl, pending = false }: { connectorUrl: string; pending?: boolean }) {
+export function ConnectorHowTo({ connectorUrl, pending = false }: { connectorUrl: string | null; pending?: boolean }) {
   const t = useTranslations("claudeAccess.howTo");
+  // Ohne eingerichteten Connector (connector_url null) gibt es nichts einzutragen
+  if (!connectorUrl) return null;
   return (
     <div className="section-stack claude-howto">
       {pending ? <p>{t("pendingIntro")}</p> : null}

@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const fetchMock = vi.hoisted(() => vi.fn());
 const api = vi.hoisted(() => ({ inspectClaudeConsent: vi.fn(), approveClaudeConsent: vi.fn(), denyClaudeConsent: vi.fn() }));
@@ -11,7 +11,11 @@ vi.mock("@/lib/api/client", async (importOriginal) => {
   return { ...actual, browserApiFetch: (path: string) => fetchMock(path) };
 });
 vi.mock("@/lib/claude-access/api", () => api);
-vi.mock("@/lib/claude-access/navigate", () => ({ navigateTo: (url: string) => navigate(url) }));
+// Nur navigateTo ersetzen; postConsentCompletion baut das echte Formular (submit wird unten abgefangen)
+vi.mock("@/lib/claude-access/navigate", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/claude-access/navigate")>();
+  return { ...actual, navigateTo: (url: string) => navigate(url) };
+});
 
 import { ClaudeConsentView } from "@/components/claude-access/consent-view";
 import { ApiError } from "@/lib/api/client";
@@ -36,9 +40,39 @@ const REQUEST: ClaudeConsentRequest = {
   ],
 };
 
+const COMPLETE_URL = "https://connect.example.ch/oauth/authorize/complete";
+// Zur Laufzeit erzeugt (keine festen Geheimnis-ähnlichen Werte im Repo, Gitleaks)
+const TOKEN = `ct-${crypto.randomUUID()}`;
+
+/** Abgeschickte Formulare (jsdom kennt kein echtes submit) */
+let submitted: HTMLFormElement[] = [];
+
+function expectFormPost(form: HTMLFormElement | undefined, token: string) {
+  expect(form).toBeDefined();
+  const sent = form as HTMLFormElement;
+  expect(sent.method).toBe("post");
+  expect(sent.action).toBe(COMPLETE_URL);
+  expect(sent.enctype).toBe("application/x-www-form-urlencoded");
+  expect(sent.isConnected).toBe(true);
+  const fields = Array.from(sent.elements) as HTMLInputElement[];
+  expect(fields.map((field) => [field.type, field.name, field.value])).toEqual([["hidden", "complete_token", token]]);
+  // Das Token steht nie in der URL (weder Ziel noch Adresszeile)
+  expect(sent.action).not.toContain(token);
+  expect(window.location.href).not.toContain(token);
+}
+
 describe("ClaudeConsentView", () => {
+  afterEach(() => {
+    document.querySelectorAll("form").forEach((form) => form.remove());
+    vi.restoreAllMocks();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
+    submitted = [];
+    vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(function (this: HTMLFormElement) {
+      submitted.push(this);
+    });
     window.sessionStorage.clear();
     window.history.replaceState(null, "", "/claude-connect#request=req_12345678");
     fetchMock.mockResolvedValue({ authenticated: true });
@@ -57,8 +91,8 @@ describe("ClaudeConsentView", () => {
     expect(screen.getByText("Personennamen ausgeblendet")).toBeInTheDocument();
   });
 
-  it("puts Cancel before Connect in the tab order and connects on activation", async () => {
-    api.approveClaudeConsent.mockResolvedValue({ redirect_url: "https://connect.example.ch/oauth/authorize/complete?x=1" });
+  it("puts Cancel before Connect in the tab order and connects with a form POST", async () => {
+    api.approveClaudeConsent.mockResolvedValue({ redirect_url: COMPLETE_URL, complete_token: TOKEN });
     render(<ClaudeConsentView />);
     const approve = await screen.findByRole("button", { name: "Verbinden" });
     const deny = screen.getByRole("button", { name: "Abbrechen" });
@@ -67,23 +101,51 @@ describe("ClaudeConsentView", () => {
     // Enter/Leertaste auf einem fokussierten Knopf lösen click aus
     fireEvent.click(approve);
     await waitFor(() => expect(api.approveClaudeConsent).toHaveBeenCalledWith("req_12345678", "c1"));
-    expect(navigate).toHaveBeenCalledWith("https://connect.example.ch/oauth/authorize/complete?x=1");
+    await waitFor(() => expect(submitted).toHaveLength(1));
+    expectFormPost(submitted[0], TOKEN);
+    expect(navigate).not.toHaveBeenCalled();
+    // Während die Seite wechselt, kein zweiter Klick
+    expect(approve).toBeDisabled();
   });
 
-  it("refuses a redirect to an unexpected host", async () => {
-    api.approveClaudeConsent.mockResolvedValue({ redirect_url: "https://evil.example/steal" });
+  it.each([
+    ["a foreign host", "https://evil.example/oauth/authorize/complete"],
+    ["the client redirect host", "https://claude.ai/api/mcp/auth_callback"],
+    ["plain http", "http://connect.example.ch/oauth/authorize/complete"],
+  ])("refuses to post the token to %s", async (_label, redirectUrl) => {
+    api.approveClaudeConsent.mockResolvedValue({ redirect_url: redirectUrl, complete_token: TOKEN });
     render(<ClaudeConsentView />);
     fireEvent.click(await screen.findByRole("button", { name: "Verbinden" }));
     expect(await screen.findByText(/Weiterleitung passt nicht zur Anfrage/)).toBeInTheDocument();
+    expect(submitted).toHaveLength(0);
+    expect(document.querySelector("form")).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it("denies and hands the redirect back to Claude", async () => {
-    api.denyClaudeConsent.mockResolvedValue({ redirect_url: "https://claude.ai/api/mcp/auth_callback?error=access_denied" });
+  it("never posts without a known connector host or without a token", async () => {
+    api.inspectClaudeConsent.mockResolvedValue({ ...REQUEST, connector_host: null });
+    api.approveClaudeConsent.mockResolvedValue({ redirect_url: COMPLETE_URL, complete_token: TOKEN });
+    const { unmount } = render(<ClaudeConsentView />);
+    fireEvent.click(await screen.findByRole("button", { name: "Verbinden" }));
+    expect(await screen.findByText(/Weiterleitung passt nicht zur Anfrage/)).toBeInTheDocument();
+    unmount();
+
+    api.inspectClaudeConsent.mockResolvedValue(REQUEST);
+    api.approveClaudeConsent.mockResolvedValue({ redirect_url: COMPLETE_URL, complete_token: "" });
+    render(<ClaudeConsentView />);
+    fireEvent.click(await screen.findByRole("button", { name: "Verbinden" }));
+    expect(await screen.findByText(/Weiterleitung passt nicht zur Anfrage/)).toBeInTheDocument();
+    expect(submitted).toHaveLength(0);
+  });
+
+  it("denies with the same form POST to the connector", async () => {
+    api.denyClaudeConsent.mockResolvedValue({ redirect_url: COMPLETE_URL, complete_token: "deny_token_123456" });
     render(<ClaudeConsentView />);
     fireEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
     await waitFor(() => expect(api.denyClaudeConsent).toHaveBeenCalledWith("req_12345678"));
-    expect(navigate).toHaveBeenCalledWith("https://claude.ai/api/mcp/auth_callback?error=access_denied");
+    await waitFor(() => expect(submitted).toHaveLength(1));
+    expectFormPost(submitted[0], "deny_token_123456");
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it("lets the person choose between several prepared connections in a radio group", async () => {
@@ -91,7 +153,7 @@ describe("ClaudeConsentView", () => {
       ...REQUEST,
       connections: [...REQUEST.connections, { ...REQUEST.connections[0], id: "c2", name: "Fotos Lager", summary: { areas: ["photos"] } }],
     });
-    api.approveClaudeConsent.mockResolvedValue({ redirect_url: "https://connect.example.ch/oauth/authorize/complete" });
+    api.approveClaudeConsent.mockResolvedValue({ redirect_url: COMPLETE_URL, complete_token: TOKEN });
     render(<ClaudeConsentView />);
     const second = await screen.findByRole("radio", { name: /Fotos Lager/ });
     expect(screen.getByRole("radio", { name: /Vorstand/ })).toBeChecked();

@@ -79,6 +79,19 @@ describe("TenantClaudeSettings", () => {
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 
+  it("explains the limits of enforced name masking", () => {
+    renderPage();
+    const force = screen.getByRole("switch", { name: /Personennamen immer ausblenden/ });
+    expect(force).toHaveAccessibleDescription(/Maskiert werden nur bekannte Namen der Vereinspersonen\. Spitznamen, Abkürzungen und Namen Dritter bleiben stehen\./);
+  });
+
+  it("shows «—» for a connection whose account no longer belongs to the club", () => {
+    render(<TenantClaudeSettings initialSettings={SETTINGS} initialUsers={[USER]} initialUsersTotal={1} initialConnections={[{ ...CONNECTION, user: null }]} />);
+    const row = screen.getAllByRole("row").find((item) => within(item).queryByText(CONNECTION.name));
+    expect(row).toBeDefined();
+    expect(within(row as HTMLElement).getAllByRole("cell")[0]).toHaveTextContent("—");
+  });
+
   it("asks before switching on and sends the acknowledgement", async () => {
     confirm.mockResolvedValue(true);
     api.saveClaudeTenantSettings.mockImplementation(async (input) => ({ ...SETTINGS, ...input }));

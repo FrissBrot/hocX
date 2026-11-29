@@ -31,6 +31,7 @@ export function ProtocolFilterEditor({
   forceMask: boolean;
 }) {
   const t = useTranslations("claudeAccess.filters");
+  const tAccess = useTranslations("claudeAccess");
   const rangeInvalid = Boolean(value.date_from && value.date_to && value.date_from > value.date_to);
   return (
     <fieldset className="claude-filter" aria-describedby="claude-filter-protocols-final">
@@ -68,6 +69,7 @@ export function ProtocolFilterEditor({
         onChange={(checked) => onChange({ ...value, mask_names: checked })}
         label={t("protocols.maskNames")}
         help={forceMask ? t("protocols.maskForced") : t("protocols.maskHelp")}
+        note={tAccess("maskingLimits")}
       />
     </fieldset>
   );
@@ -89,7 +91,11 @@ export function PhotoFilterEditor({
   const sourceLabel = useSourceLabel();
   const sourceOptions = useMemo<StringOption[]>(() => options.photo_sources.map((code) => ({ id: code, name: sourceLabel(code) })), [options.photo_sources, sourceLabel]);
   const tagOptions = useMemo<StringOption[]>(() => options.photo_tags.map((tag) => ({ id: tag, name: tag })), [options.photo_tags]);
-  const albumOptions = useMemo(() => options.albums.map((album) => ({ id: album.id, name: t("photos.albumOption", { name: album.name, count: album.photo_count }) })), [options.albums, t]);
+  const albumOptions = useMemo(() => options.albums.map((album) => ({
+        id: album.id,
+        // photo_count steht im Vertrag, fehlt aber (noch) in der Backend-Antwort: dann nur der Name
+        name: typeof album.photo_count === "number" ? t("photos.albumOption", { name: album.name, count: album.photo_count }) : album.name,
+      })), [options.albums, t]);
   const rangeInvalid = Boolean(value.date_from && value.date_to && value.date_from > value.date_to);
   const unbounded = photoFilterIsEmpty(value);
 

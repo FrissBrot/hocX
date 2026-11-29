@@ -38,6 +38,24 @@ beforeEach(() => {
 });
 
 describe("PublicLinksOverview", () => {
+  it("beschreibt Claude-Verbindungen mit übersetzten Bereichen und dem verbundenen Client", () => {
+    const claude = (id: string, params: PublicLinkItem["params"]) =>
+      link({ kind: "claude_connection", id, label: String(params.name), params, expiry: "date", expires_at: "2027-02-27T10:00:00Z", manage_href: "/tenant-settings/claude" });
+    render(
+      <PublicLinksOverview
+        links={[
+          claude("k1", { name: "Vorstand", person: "Anna Muster", areas: "protocols, photos", status: "active", client: "claude.ai" }),
+          claude("k2", { name: "Lager", person: "Ben Beispiel", areas: "photos", status: "pending", client: "" }),
+          claude("k3", { name: "Kaputt", person: "Cleo Test", areas: "", status: "active", client: "" }),
+        ]}
+      />,
+    );
+    expect(screen.getByText("Claude-Verbindung «Vorstand» von Anna Muster (nur lesend: Protokolle, Fotos) – verbunden mit claude.ai")).toBeInTheDocument();
+    expect(screen.getByText("Claude-Verbindung «Lager» von Ben Beispiel (nur lesend: Fotos) – noch nicht verbunden")).toBeInTheDocument();
+    expect(screen.getByText("Claude-Verbindung «Kaputt» von Cleo Test (nur lesend: Kein Bereich freigegeben)")).toBeInTheDocument();
+    expect(screen.queryByText(/protocols/)).not.toBeInTheDocument();
+  });
+
   it("ordnet Partner-Links den Partner-Organisationen zu", () => {
     expect(linkGroup("share_album_partner")).toBe("partners");
     expect(linkGroup("share_album")).toBe("files");

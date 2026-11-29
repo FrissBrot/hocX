@@ -10,21 +10,28 @@ import { formatDate } from "@/lib/utils/format";
 
 // Gemeinsame Kleinteile des Claude-Zugriffs (Verein, Person, Zustimmung, Admin).
 
-/** Schalter (Checkbox mit role="switch"), Optik wie die Freigabe-Optionen (globals.css). */
+/**
+ * Schalter (Checkbox mit role="switch"), Optik wie die Freigabe-Optionen (globals.css). `note`: ein
+ * zweiter Hilfesatz, der unabhängig vom Zustand stehen bleibt (z. B. Grenzen der Namensmaskierung).
+ */
 export function ClaudeSwitch({
   checked,
   onChange,
   label,
   help,
+  note,
   disabled,
 }: {
   checked: boolean;
   onChange: (value: boolean) => void;
   label: string;
   help?: string;
+  note?: string;
   disabled?: boolean;
 }) {
   const helpId = useId();
+  const noteId = useId();
+  const describedBy = [help ? helpId : null, note ? noteId : null].filter(Boolean).join(" ");
   return (
     <label className="share-metadata-option claude-switch">
       <input
@@ -32,13 +39,14 @@ export function ClaudeSwitch({
         role="switch"
         checked={checked}
         disabled={disabled}
-        aria-describedby={help ? helpId : undefined}
+        aria-describedby={describedBy || undefined}
         onChange={(event) => onChange(event.target.checked)}
       />
       <span className="album-picker-switch-track" aria-hidden="true" />
       <span className="share-metadata-text">
         <span>{label}</span>
         {help ? <span id={helpId} className="field-help">{help}</span> : null}
+        {note ? <span id={noteId} className="field-help">{note}</span> : null}
       </span>
     </label>
   );

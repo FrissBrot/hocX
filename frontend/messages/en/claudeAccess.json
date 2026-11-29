@@ -42,6 +42,7 @@
     "previewOnly": "Reduced images only",
     "allPhotos": "All of the organisation's own photos"
   },
+  "maskingLimits": "Only known names of the club’s people are masked. Nicknames, abbreviations and names of third parties remain.",
   "errors": {
     "claude_unavailable": "Claude access is currently not possible for you.",
     "claude_ack_required": "Please confirm the notice first.",
@@ -69,7 +70,7 @@
       "allTemplates": "All templates",
       "templatesHelp": "Without a selection, all templates apply.",
       "maskNames": "Hide person names",
-      "maskHelp": "Removes names from attendance, assignees and joins/leaves and replaces known names in the text. Nicknames and names of third parties in free text may remain.",
+      "maskHelp": "Removes names from attendance, assignees and joins/leaves and replaces known names in the text.",
       "maskForced": "The organisation requires names to always be hidden."
     },
     "photos": {
@@ -199,7 +200,31 @@
     "loadMore": "Load older",
     "outcomeWithReason": "{outcome}: {reason}",
     "denyReasons": {
-      "rate_limited": "Limit"
+      "unauthenticated": "Sign-in expired or revoked",
+      "unknown_tool": "Unknown tool",
+      "invalid_arguments": "Invalid input",
+      "platform_disabled": "Switched off platform-wide",
+      "feature_not_booked": "Not in the plan",
+      "tenant_disabled": "Switched off by the club",
+      "user_blocked": "Member blocked",
+      "user_not_allowed": "Member not enabled",
+      "area_not_in_connection": "Area not in this connection",
+      "area_capped": "Area switched off by the limit",
+      "area_denied": "Area currently not shared",
+      "permission_missing": "No read permission",
+      "not_found": "Not found or not shared",
+      "originals_not_allowed": "Originals not allowed",
+      "image_too_large": "Image too large",
+      "image_unreadable": "Image not readable",
+      "no_verifier": "Internal safety check",
+      "token_reuse": "Access key used twice, connection ended",
+      "calls_per_minute": "Requests per minute",
+      "calls_per_day": "Requests per day",
+      "images_per_day": "Images per day",
+      "originals_per_day": "Originals per day",
+      "text_chars_per_day": "Text volume per day",
+      "limiter_unavailable": "Limit check unavailable",
+      "internal": "Internal error"
     }
   },
   "user": {
@@ -258,7 +283,6 @@
   },
   "tenant": {
     "eyebrow": "AI assistant",
-    "pageTitle": "Claude access",
     "intro": "Members can let their personal Claude read selected organisation data. You decide whether and to what extent.",
     "loadFailed": "The settings could not be loaded.",
     "featureMissing": "Claude access is not included in the plan. Under “Plan & usage” you can see which plans include it.",

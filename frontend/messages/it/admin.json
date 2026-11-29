@@ -306,6 +306,11 @@
         "title": "Elaborazione video",
         "detail": "{queued, number} video in attesa · incarico più vecchio {oldestMinutes, number} min · {failed, number} falliti (24 h)",
         "problem": "L’elaborazione video si accumula o fallisce"
+      },
+      "claude_connector": {
+        "title": "Connettore Claude",
+        "detail": "{configured, select, 0 {Non configurato} other {Risposta in {latencyMs, number} ms · ultima ora: {denied, number} rifiuti, {limited, number} superamenti di limite, {errors, number} errori · {tokenReuse, number} riutilizzi di token (24 h)}}",
+        "problem": "Accesso Claude: richieste insolite"
       }
     },
     "problems": {
@@ -706,6 +711,10 @@
       "media_worker": {
         "title": "Elaborazione video",
         "description": "Media worker: legge i video, crea fotogrammi, brevi anteprime e copie MP4 riproducibili nonché versioni ripulite senza traccia di posizione."
+      },
+      "claude_access_cleanup": {
+        "title": "Pulizia accesso Claude",
+        "description": "Ogni ora: termina le connessioni Claude scadute, elimina i token scaduti, il registro degli accessi dopo 90 giorni e le connessioni terminate 90 giorni dopo la fine."
       }
     },
     "kpis": {
@@ -2093,27 +2102,7 @@
       "lastSent": "Ultima informazione alle organizzazioni: {date}"
     }
   },
-  "admin": {
-    "jobs": {
-      "jobNames": {
-        "claude_access_cleanup": {
-          "title": "Pulizia accesso Claude",
-          "description": "Ogni ora: termina le connessioni Claude scadute, elimina i token scaduti, il registro degli accessi dopo 90 giorni e le connessioni terminate 90 giorni dopo la fine."
-        }
-      }
-    },
-    "system": {
-      "checks": {
-        "claude_connector": {
-          "title": "Connettore Claude",
-          "detail": "{configured, select, 0 {Non configurato} other {Risposta in {latencyMs, number} ms · ultima ora: {denied, number} rifiuti, {limited, number} superamenti di limite, {errors, number} errori · {tokenReuse, number} riutilizzi di token (24 h)}}",
-          "problem": "Accesso Claude: richieste insolite"
-        }
-      }
-    }
-  },
   "claudeAccess": {
-    "title": "Accesso Claude",
     "intro": "Cifre del connettore MCP per tutte le organizzazioni, senza contenuti, ID di oggetti o persone. L'interruttore di emergenza blocca subito ogni richiesta.",
     "loadFailed": "Non è stato possibile caricare la panoramica.",
     "kpis": {
@@ -2138,7 +2127,6 @@
       "notIncluded": "Non incluso",
       "columns": {
         "plan": "Piano",
-        "included": "Accesso Claude",
         "tenants": "Organizzazioni"
       }
     },

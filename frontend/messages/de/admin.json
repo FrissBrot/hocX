@@ -306,6 +306,11 @@
         "title": "Video-Verarbeitung",
         "detail": "{queued, number} Videos wartend · ältester Auftrag {oldestMinutes, number} min · {failed, number} gescheitert (24 h)",
         "problem": "Video-Verarbeitung staut sich oder scheitert"
+      },
+      "claude_connector": {
+        "title": "Claude-Connector",
+        "detail": "{configured, select, 0 {Nicht eingerichtet} other {Antwort in {latencyMs, number} ms · letzte Stunde: {denied, number} Ablehnungen, {limited, number} Limitüberschreitungen, {errors, number} Fehler · {tokenReuse, number} Token-Wiederverwendungen (24 h)}}",
+        "problem": "Claude-Zugriff: auffällige Abrufe"
       }
     },
     "problems": {
@@ -706,6 +711,10 @@
       "media_worker": {
         "title": "Video-Verarbeitung",
         "description": "Media-Worker: liest Videos aus, erzeugt Standbilder, kurze Vorschauen und abspielbare MP4-Kopien sowie bereinigte Fassungen ohne Standortspur."
+      },
+      "claude_access_cleanup": {
+        "title": "Claude-Zugriff aufräumen",
+        "description": "Stündlich: beendet abgelaufene Claude-Verbindungen, löscht abgelaufene Tokens, das Zugriffsprotokoll nach 90 Tagen und beendete Verbindungen 90 Tage nach dem Ende."
       }
     },
     "kpis": {
@@ -2093,27 +2102,7 @@
       "lastSent": "Vereine zuletzt informiert: {date}"
     }
   },
-  "admin": {
-    "jobs": {
-      "jobNames": {
-        "claude_access_cleanup": {
-          "title": "Claude-Zugriff aufräumen",
-          "description": "Stündlich: beendet abgelaufene Claude-Verbindungen, löscht abgelaufene Tokens, das Zugriffsprotokoll nach 90 Tagen und beendete Verbindungen 90 Tage nach dem Ende."
-        }
-      }
-    },
-    "system": {
-      "checks": {
-        "claude_connector": {
-          "title": "Claude-Connector",
-          "detail": "{configured, select, 0 {Nicht eingerichtet} other {Antwort in {latencyMs, number} ms · letzte Stunde: {denied, number} Ablehnungen, {limited, number} Limitüberschreitungen, {errors, number} Fehler · {tokenReuse, number} Token-Wiederverwendungen (24 h)}}",
-          "problem": "Claude-Zugriff: auffällige Abrufe"
-        }
-      }
-    }
-  },
   "claudeAccess": {
-    "title": "Claude-Zugriff",
     "intro": "Kennzahlen des MCP-Connectors über alle Organisationen, ohne Inhalte, Objekt-IDs oder Personen. Der Notschalter sperrt jeden Abruf sofort.",
     "loadFailed": "Die Übersicht konnte nicht geladen werden.",
     "kpis": {
@@ -2138,7 +2127,6 @@
       "notIncluded": "Nicht enthalten",
       "columns": {
         "plan": "Plan",
-        "included": "Claude-Zugriff",
         "tenants": "Organisationen"
       }
     },

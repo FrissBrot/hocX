@@ -83,11 +83,19 @@ describe("claude-access config", () => {
     expect(needsPrepare(connection())).toBe(false);
   });
 
-  it("only follows https redirects to an expected host", () => {
-    expect(isSafeConsentRedirect("https://connect.example.ch/oauth/authorize/complete", ["connect.example.ch", "claude.ai"])).toBe(true);
-    expect(isSafeConsentRedirect("https://evil.example/x", ["connect.example.ch", "claude.ai"])).toBe(false);
-    expect(isSafeConsentRedirect("http://claude.ai/x", ["claude.ai"])).toBe(false);
-    expect(isSafeConsentRedirect("javascript:alert(1)", [])).toBe(false);
+  it("only posts back over https to exactly the connector host", () => {
+    expect(isSafeConsentRedirect("https://connect.example.ch/oauth/authorize/complete", "connect.example.ch")).toBe(true);
+    expect(isSafeConsentRedirect("https://CONNECT.example.ch/oauth/authorize/complete", "connect.example.ch")).toBe(true);
+    // Der Redirect-Host des Clients ist kein zulässiges Ziel mehr: dorthin leitet erst der Connector
+    expect(isSafeConsentRedirect("https://claude.ai/api/mcp/auth_callback", "connect.example.ch")).toBe(false);
+    expect(isSafeConsentRedirect("https://evil.example/x", "connect.example.ch")).toBe(false);
+    expect(isSafeConsentRedirect("https://connect.example.ch.evil.example/x", "connect.example.ch")).toBe(false);
+    expect(isSafeConsentRedirect("https://user@connect.example.ch/x", "connect.example.ch")).toBe(false);
+    expect(isSafeConsentRedirect("http://connect.example.ch/oauth/authorize/complete", "connect.example.ch")).toBe(false);
+    expect(isSafeConsentRedirect("javascript:alert(1)", "connect.example.ch")).toBe(false);
+    // Ohne bekannten Connector-Host nie weiterleiten
+    expect(isSafeConsentRedirect("https://connect.example.ch/oauth/authorize/complete", null)).toBe(false);
+    expect(isSafeConsentRedirect("https://connect.example.ch/oauth/authorize/complete", "")).toBe(false);
   });
 
   it("summarises a configuration without object IDs", () => {

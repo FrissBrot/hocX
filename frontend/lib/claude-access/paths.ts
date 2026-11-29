@@ -17,7 +17,10 @@ export const CLAUDE_API = {
   /** Einzelauswahl von Fotos über die bestehende Galerie (Vertrag Abschnitt 2) */
   photoSearch: "/api/files",
   tenant: "/api/claude-access/tenant",
+  /** GET nur ohne Suchbegriff */
   tenantUsers: "/api/claude-access/tenant/users",
+  /** POST {q, offset, limit}: Suche nach Name/E-Mail im Body */
+  tenantUsersSearch: "/api/claude-access/tenant/users/search",
   tenantUser: (userId: string) => `/api/claude-access/tenant/users/${encodeURIComponent(userId)}`,
   tenantConnections: "/api/claude-access/tenant/connections",
   tenantRevoke: (id: string) => `/api/claude-access/tenant/connections/${encodeURIComponent(id)}/revoke`,

@@ -10,7 +10,7 @@ import { apiErrorCode } from "@/lib/api/error-message";
 import { approveClaudeConsent, denyClaudeConsent, inspectClaudeConsent } from "@/lib/claude-access/api";
 import { isSafeConsentRedirect } from "@/lib/claude-access/config";
 import { consentRequestFromHash, rememberConsentReturn } from "@/lib/claude-access/consent-return";
-import { navigateTo } from "@/lib/claude-access/navigate";
+import { navigateTo, postConsentCompletion } from "@/lib/claude-access/navigate";
 import type { ClaudeConsentRequest } from "@/lib/claude-access/types";
 import { formatTimestampDate } from "@/lib/utils/format";
 import type { SessionInfo } from "@/types/api";
@@ -26,8 +26,9 @@ function readRequestId(): string | null {
 /**
  * Zustimmung im OAuth-Ablauf (Plan Abschnitt 1.4 und 6, API-Vertrag Abschnitt 3): zeigt Verein,
  * Client, Ziel der Weiterleitung (MCP-Spezifikation), Verbindung, Bereiche und Filter in Worten.
- * Zustimmen geht nur für eine Verbindung, die die Person selbst vorbereitet hat. Die Weiterleitung
- * folgt nur auf https und einen erwarteten Host. Ohne Sitzung: Anfrage merken, Login, Rücksprung.
+ * Zustimmen geht nur für eine Verbindung, die die Person selbst vorbereitet hat. Der Rücksprung ist
+ * ein Formular-POST mit `complete_token` an den Connector, nur auf https und genau `connector_host`.
+ * Ohne Sitzung: Anfrage merken, Login, Rücksprung.
  */
 export function ClaudeConsentView() {
   const t = useTranslations("claudeAccess.consent");
@@ -85,13 +86,13 @@ export function ClaudeConsentView() {
     setError(null);
     try {
       const result = decision === "approve" ? await approveClaudeConsent(requestId, selected as string) : await denyClaudeConsent(requestId);
-      const allowed = [state.request.connector_host, state.request.redirect_host];
-      if (!result?.redirect_url || !isSafeConsentRedirect(result.redirect_url, allowed)) {
+      if (!result?.redirect_url || !result.complete_token || !isSafeConsentRedirect(result.redirect_url, state.request.connector_host)) {
         setError(t("redirectInvalid"));
         setBusy(null);
         return;
       }
-      navigateTo(result.redirect_url);
+      // busy bleibt gesetzt: die Seite verlässt sich selbst (kein zweiter Klick)
+      postConsentCompletion(result.redirect_url, result.complete_token);
     } catch (failure) {
       const code = apiErrorCode(failure);
       setError(code && t.has(`errors.${code}`) ? t(`errors.${code}`) : t("errors.failed"));

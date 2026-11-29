@@ -306,6 +306,11 @@
         "title": "Traitement vidéo",
         "detail": "{queued, number} vidéos en attente · tâche la plus ancienne {oldestMinutes, number} min · {failed, number} échouées (24 h)",
         "problem": "Le traitement vidéo s’accumule ou échoue"
+      },
+      "claude_connector": {
+        "title": "Connecteur Claude",
+        "detail": "{configured, select, 0 {Non configuré} other {Réponse en {latencyMs, number} ms · dernière heure : {denied, number} refus, {limited, number} dépassements de limite, {errors, number} erreurs · {tokenReuse, number} réutilisations de jeton (24 h)}}",
+        "problem": "Accès Claude : requêtes inhabituelles"
       }
     },
     "problems": {
@@ -706,6 +711,10 @@
       "media_worker": {
         "title": "Traitement vidéo",
         "description": "Media worker : lit les vidéos, crée les images fixes, les courts aperçus et les copies MP4 lisibles ainsi que des versions nettoyées sans trace de localisation."
+      },
+      "claude_access_cleanup": {
+        "title": "Nettoyer l’accès Claude",
+        "description": "Toutes les heures : termine les connexions Claude expirées, supprime les jetons expirés, le journal d’accès après 90 jours et les connexions terminées 90 jours après leur fin."
       }
     },
     "kpis": {
@@ -2093,27 +2102,7 @@
       "lastSent": "Dernière information des organisations : {date}"
     }
   },
-  "admin": {
-    "jobs": {
-      "jobNames": {
-        "claude_access_cleanup": {
-          "title": "Nettoyer l’accès Claude",
-          "description": "Toutes les heures : termine les connexions Claude expirées, supprime les jetons expirés, le journal d’accès après 90 jours et les connexions terminées 90 jours après leur fin."
-        }
-      }
-    },
-    "system": {
-      "checks": {
-        "claude_connector": {
-          "title": "Connecteur Claude",
-          "detail": "{configured, select, 0 {Non configuré} other {Réponse en {latencyMs, number} ms · dernière heure : {denied, number} refus, {limited, number} dépassements de limite, {errors, number} erreurs · {tokenReuse, number} réutilisations de jeton (24 h)}}",
-          "problem": "Accès Claude : requêtes inhabituelles"
-        }
-      }
-    }
-  },
   "claudeAccess": {
-    "title": "Accès Claude",
     "intro": "Chiffres du connecteur MCP pour toutes les organisations, sans contenu, ID d'objets ni personnes. L'arrêt d'urgence bloque immédiatement chaque requête.",
     "loadFailed": "L'aperçu n'a pas pu être chargé.",
     "kpis": {
@@ -2138,7 +2127,6 @@
       "notIncluded": "Non inclus",
       "columns": {
         "plan": "Plan",
-        "included": "Accès Claude",
         "tenants": "Organisations"
       }
     },

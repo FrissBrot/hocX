@@ -112,15 +112,19 @@ export function needsPrepare(connection: Pick<ClaudeConnection, "effective_statu
 }
 
 /**
- * Weiterleitung nach der Zustimmung nur auf https und - wenn bekannt - auf den Connector-Dienst
- * oder den angezeigten Redirect-Host (kein offener Redirect).
+ * Rücksprung nach der Zustimmung (Vertrag Abschnitt 3): approve und deny liefern beide
+ * `redirect_url` = https://<connector_host>/oauth/authorize/complete. Erlaubt ist nur https auf genau
+ * diesen Host aus `consent/inspect` (kein offener Redirect, auch nicht auf den Redirect-Host des
+ * Clients - dorthin leitet erst der Connector). Ohne bekannten Connector-Host: nie.
  */
-export function isSafeConsentRedirect(url: string, allowedHosts: Array<string | null | undefined>): boolean {
+export function isSafeConsentRedirect(url: string, connectorHost: string | null | undefined): boolean {
+  const expected = (connectorHost ?? "").trim().toLowerCase();
+  if (!expected) return false;
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== "https:") return false;
-    const hosts = allowedHosts.filter((host): host is string => Boolean(host));
-    return hosts.length === 0 || hosts.includes(parsed.host);
+    if (parsed.username || parsed.password) return false;
+    return parsed.host === expected;
   } catch {
     return false;
   }

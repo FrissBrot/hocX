@@ -41,6 +41,12 @@ describe("ProtocolFilterEditor", () => {
     expect(screen.getByText(/verlangt, dass Namen immer ausgeblendet/)).toBeInTheDocument();
   });
 
+  it.each([false, true])("explains the limits of name masking next to the switch (forced: %s)", (forceMask) => {
+    render(<ProtocolFilterEditor value={defaultProtocolFilter()} onChange={vi.fn()} templates={[]} forceMask={forceMask} />);
+    const mask = screen.getByRole("switch", { name: /Personennamen ausblenden/ });
+    expect(mask).toHaveAccessibleDescription(/Maskiert werden nur bekannte Namen der Vereinspersonen\. Spitznamen, Abkürzungen und Namen Dritter bleiben stehen\./);
+  });
+
   it("takes typed dates as ISO values and warns about an inverted range", () => {
     const onChange = vi.fn();
     const { rerender } = render(<ProtocolFilterEditor value={defaultProtocolFilter()} onChange={onChange} templates={[]} forceMask={false} />);
