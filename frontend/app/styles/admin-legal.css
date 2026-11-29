@@ -1,0 +1,135 @@
+/* Plattform-Admin › Rechtliches (Design «hocX Admin-Panel» 2026-11-29): Statusband der aktuellen
+   AVV-Version, Annahme-Balken, Prüfsummen. Nur von app/admin/(console)/legal/layout.tsx geladen. */
+
+.admin-legal-band {
+  display: grid;
+  grid-template-columns: minmax(min(280px, 100%), 1fr) minmax(0, 2fr);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--success) 35%, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+}
+
+.admin-legal-band-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--success-bg) 70%, var(--panel-solid));
+}
+
+.admin-legal-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--success-fg);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.admin-legal-band-title { margin: 0; font-size: var(--text-2xl); font-weight: 600; line-height: 1.2; }
+.admin-legal-band-text { margin: 0; font-size: var(--text-sm); line-height: 1.5; }
+.admin-legal-band-as-of { font-size: var(--text-xs); }
+
+.admin-legal-band-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+.admin-legal-band-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  text-align: left;
+}
+
+/* Kachel als <button>: eigene Klasse, Hintergrund selbst (DESIGN.md Abschnitt 7) */
+.admin-legal-band-item-button {
+  border-top: 0;
+  border-right: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-legal-band-item-button:hover { background: var(--accent-soft); }
+.admin-legal-band-item-button[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); } /* design-ok: Auswahl-Unterstrich der Kachel */
+.admin-legal-band-item-label { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--muted); font-size: var(--text-sm); }
+.admin-legal-band-item-value { font-size: var(--text-md); font-weight: 600; }
+
+.admin-legal-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+.admin-legal-dot-success { background: var(--success); }
+.admin-legal-dot-warning { background: var(--warning); }
+.admin-legal-dot-danger { background: var(--danger); }
+.admin-legal-dot-info { background: var(--accent); }
+.admin-legal-dot-neutral { background: var(--border-strong); }
+
+.admin-legal-row-current td { background: color-mix(in srgb, var(--success-bg) 45%, transparent); }
+.admin-legal-row-changed td { background: color-mix(in srgb, var(--warning-bg) 45%, transparent); }
+.admin-legal-cell-sub { font-size: var(--text-xs); }
+.admin-legal-row-actions { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: var(--space-2); }
+
+.admin-legal-mono,
+.admin-legal-mono-input,
+.admin-legal-code {
+  font-family: var(--font-mono);
+}
+
+.admin-legal-mono { font-size: var(--text-xs); }
+
+.admin-legal-share { display: grid; gap: var(--space-1); min-width: 88px; font-size: var(--text-sm); }
+.admin-legal-meter { position: relative; display: block; height: 6px; overflow: hidden; border-radius: var(--radius-pill); background: var(--neutral-bg); }
+.admin-legal-meter-fill { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-pill); background: var(--success); }
+
+.admin-legal-meter-value { font-size: var(--text-3xl); font-weight: 700; line-height: 1.1; }
+.admin-legal-meter-sub { margin: 0; font-size: var(--text-sm); }
+.admin-legal-stack { display: flex; height: 10px; overflow: hidden; border-radius: var(--radius-pill); background: var(--neutral-bg); }
+.admin-legal-stack-part { height: 100%; }
+.admin-legal-stack-success { background: var(--success); }
+.admin-legal-stack-warning { background: var(--warning); }
+.admin-legal-legend { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.admin-legal-legend li { display: flex; align-items: center; gap: var(--space-2); }
+.admin-legal-legend strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+.admin-legal-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-3);
+}
+
+.admin-legal-code {
+  max-height: 420px;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin-legal-website { margin: 0; font-size: var(--text-sm); }
+
+@media (max-width: 900px) {
+  .admin-legal-band,
+  .admin-legal-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-legal-band-items { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .admin-legal-band-item { border-left: 0; }
+}
+
+.admin-legal-versions .table-row-link { white-space: nowrap; }

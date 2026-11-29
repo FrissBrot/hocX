@@ -40,6 +40,13 @@ test.describe("Admin-Screenshots", () => {
     await shoot(browser, authFiles.platformAdmin, tenantId ? [...ADMIN_PAGES, `/admin/tenants/${tenantId}`, `/admin/tenants/${tenantId}/features`, `/admin/tenants/${tenantId}/usage`, `/admin/tenants/${tenantId}/security`] : ADMIN_PAGES, "admin");
   });
 
+  test("Rechtliches und Benachrichtigungen (Design 2026-11-29): alle Reiter", async ({ browser }) => {
+    await shoot(browser, authFiles.platformAdmin, [
+      "/admin/legal", "/admin/legal?tab=sub",
+      "/admin/settings/notifications", "/admin/settings/notifications?tab=status", "/admin/settings/notifications?tab=email", "/admin/settings/notifications?tab=log",
+    ], "legal-notify");
+  });
+
   test("Audit-Log (Design 1.5.1): Liste und Detail", async ({ browser }) => {
     for (const scheme of ["light", "dark"] as const) {
       for (const width of [1440, 390]) {
