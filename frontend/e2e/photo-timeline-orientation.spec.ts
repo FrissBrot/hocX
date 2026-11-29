@@ -42,6 +42,9 @@ test("Zeitstrahl springt per Tastatur und Ziehen zwischen Jahren, oben steht die
     await page.setViewportSize({ width: 1280, height: 520 });
     await page.goto("/photos");
     await page.getByPlaceholder(/^Suchen nach Name, Tag/).fill(prefix);
+    // Suche sortiert nach «Beste Treffer» - die Zeitleiste gibt es nur nach Datum
+    await page.getByRole("button", { name: /^Sortierung:/ }).click();
+    await page.getByRole("menuitemradio", { name: "Neueste zuerst" }).click();
     await expect(page.locator(".photo-timeline-day")).toHaveCount(3);
 
     const slider = page.getByRole("slider", { name: "Zeitstrahl: zu einem Datum springen" });
