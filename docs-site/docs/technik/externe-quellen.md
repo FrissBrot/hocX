@@ -108,7 +108,7 @@ pausieren, nach Schlüsselrotation neu verschlüsseln.
   Änderungszeit). Tombstone erst nach zwei vollständigen Läufen ohne den Eintrag; taucht er wieder
   auf, wird derselbe Datensatz reaktiviert.
 - Abbildung eCamp: Camp → Quelle, Period → Marker `period` (ganztägig), ScheduleEntry → Marker
-  `activity` (`external_id = se:<id>`, Titel = Nummer + Aktivitätstitel). Eine Activity mit zwei
+  `activity` (`external_id = se:<id>`, Titel = Aktivitätstitel ohne führende Programmnummer wie «7.1 »; die Nummer steht in `metadata.number`). Eine Activity mit zwei
   Terminen ergibt zwei Marker.
 - Galerie: `GET /api/files?time_marker_id=…` (nur mit `photos.read`, fremde ID 404).
 - **Fotosuche:** `hocx_photo_search_refresh` nimmt die Titel der zugeordneten Aktivitäten (automatisch

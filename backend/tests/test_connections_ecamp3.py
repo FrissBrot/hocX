@@ -132,7 +132,7 @@ def test_normalize_maps_schedule_entries_to_activities_without_personal_data(fak
     period = by_id["period:b1b2b3b4b5b6"]
     assert period.all_day and period.starts_at == datetime(2026, 7, 11) and period.ends_at == datetime(2026, 7, 19)
     game = by_id["se:e00000000001"]
-    assert game.title == "2.a Geländespiel" and game.starts_at == datetime(2026, 7, 12, 14) and game.location == "Waldlichtung"
+    assert game.title == "Geländespiel" and game.metadata["number"] == "2.a" and game.starts_at == datetime(2026, 7, 12, 14) and game.location == "Waldlichtung"
     assert game.parent_external_id == "period:b1b2b3b4b5b6" and game.metadata["category_short"] == "LS"
     assert game.url == f"https://app.ecamp3.ch/camps/{FAKE_CAMP_ID}/SoLa26/program/activities/e00000000001"
     # eine Aktivität mit zwei Terminen → zwei Marker
@@ -527,3 +527,16 @@ def test_connection_read_has_photo_count_and_source_range(db, fake):
     assert source.first_starts_at < source.last_ends_at
     manager = make_current_user(tenant.id, role="writer", user_id=admin.user_id, permissions=frozenset({"integrations.manage"}))
     assert routes.list_connections(db=db, user=manager)[0].photo_count is None
+
+
+def test_leading_program_numbers_are_removed_from_titles():
+    from app.services.connections.providers.ecamp3 import strip_leading_number
+
+    assert strip_leading_number("7.1 Morgensport") == "Morgensport"
+    assert strip_leading_number("7.2 Zweitageswanderung Nussknacker") == "Zweitageswanderung Nussknacker"
+    assert strip_leading_number("2.a Geländespiel") == "Geländespiel"
+    assert strip_leading_number("12) Lagerfeuer") == "Lagerfeuer"
+    assert strip_leading_number("Morgenessen") == "Morgenessen"
+    assert strip_leading_number("1. August Feier") == "1. August Feier"  # Datum, keine Programmnummer
+    assert strip_leading_number("2026") == "2026"  # nur Zahl: bleibt
+    assert strip_leading_number("3 Musketiere") == "Musketiere"

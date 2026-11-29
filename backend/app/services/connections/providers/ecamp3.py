@@ -57,6 +57,20 @@ _COOKIE_SUFFIXES = ("jwt_hp", "jwt_s", "refresh_token")
 _WALL_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?")
 
 
+
+# Führende Programmnummern («7.1 », «2.a », «12) », «3 »; nicht «1. August») gehören nicht in den Titel einer Aktivität: die
+# Nummer steht in den Metadaten («number»), im Titel stört sie Sortierung und Suche (User 2026-11-29).
+_LEADING_NUMBER = re.compile(r"^\s*\d+(?:\.[0-9A-Za-z]+)*\)?\s+")
+
+
+def strip_leading_number(title: str | None) -> str | None:
+    """Entfernt eine Nummer am Titelanfang; bleibt danach nichts übrig, gilt der Originaltitel."""
+    if not title:
+        return title
+    stripped = _LEADING_NUMBER.sub("", title, count=1).strip()
+    return stripped or title
+
+
 def _now() -> datetime:
     return datetime.now(UTC)
 
@@ -333,7 +347,7 @@ class ECamp3Provider(IntegrationProvider):
             if category_id:
                 category_by_id[category_id] = (_text(category.get("short"), 16), _text(category.get("name"), 64))
         for activity in _embedded(activities, "items"):
-            activity_title = _text(activity.get("title"), MAX_TITLE)
+            activity_title = strip_leading_number(_text(activity.get("title"), MAX_TITLE))
             if not activity_title:
                 continue
             category_short, category_name = category_by_id.get(_id_from_href(_href(activity, "category")) or "", (None, None))
@@ -350,7 +364,7 @@ class ECamp3Provider(IntegrationProvider):
                 records.append(
                     MarkerRecord(
                         external_id=f"se:{entry_id}", kind="activity",
-                        title=(f"{number} {activity_title}" if number else activity_title)[:MAX_TITLE],
+                        title=activity_title,
                         starts_at=starts, ends_at=ends, location=_text(activity.get("location"), MAX_LOCATION),
                         description=None, url=self.activity_url(camp_id, slug, entry_id),
                         parent_external_id=f"period:{period_id}" if period_id else None,
