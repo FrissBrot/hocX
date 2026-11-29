@@ -119,7 +119,7 @@ export function buildStaticEntries(session: SessionInfo | null, tNav: TFunc, tSe
   const labels = new Map(entries.map((entry) => [entry.href, entry.label]));
   entries.push(...buildSettingEntries(seen, tSearch, (href) => labels.get(href)));
 
-  const account = tNav("profileEdit");
+  const account = tNav("myProfile");
   entries.push(
     { id: "action:profile", group: "settings", label: account, keywords: keywordsFor(tSearch, "profile"), action: "profile" },
     { id: `nav:${CONNECTIONS_HREF}`, group: "settings", label: tNav("connections"), keywords: keywordsFor(tSearch, "connections"), href: CONNECTIONS_HREF },
