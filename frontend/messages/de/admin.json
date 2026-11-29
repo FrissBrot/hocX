@@ -2083,5 +2083,57 @@
       "pendingNever": "Die Vereine wurden über diese Liste noch nie informiert.",
       "lastSent": "Vereine zuletzt informiert: {date}"
     }
+  },
+  "claudeAccess": {
+    "title": "Claude-Zugriff",
+    "intro": "Kennzahlen des MCP-Connectors über alle Organisationen, ohne Inhalte, Objekt-IDs oder Personen. Der Notschalter sperrt jeden Abruf sofort.",
+    "loadFailed": "Die Übersicht konnte nicht geladen werden.",
+    "kpis": {
+      "title": "Kennzahlen",
+      "tenants": "Organisationen mit Freigabe",
+      "connections": "Aktive Verbindungen",
+      "calls24h": "Abrufe 24 h",
+      "calls30d": "{count, plural, one {{formatted} Abruf in 30 Tagen} other {{formatted} Abrufe in 30 Tagen}}",
+      "denied24h": "Ablehnungen 24 h",
+      "limited24h": "Limit erreicht 24 h",
+      "withFeature": "{count, plural, one {{formatted} mit Feature} other {{formatted} mit Feature}}",
+      "pending": "{count, plural, one {{formatted} wartet auf Verbinden} other {{formatted} warten auf Verbinden}}",
+      "errors24h": "Fehler 24 h",
+      "tokenReuse30d": "Token doppelt verwendet 30 T"
+    },
+    "plans": {
+      "title": "Plan-Zuordnung",
+      "description": "In welchen Plänen das Feature «Claude-Zugriff» enthalten ist. Ändern im Plan-Editor.",
+      "edit": "Pläne bearbeiten",
+      "empty": "Keine Pläne.",
+      "included": "Enthalten",
+      "notIncluded": "Nicht enthalten",
+      "columns": {
+        "plan": "Plan",
+        "included": "Claude-Zugriff",
+        "tenants": "Organisationen"
+      }
+    },
+    "switch": {
+      "enable": "Claude-Zugriff einschalten",
+      "disable": "Notschalter: alles sperren",
+      "enableTitle": "Claude-Zugriff wieder einschalten?",
+      "disableTitle": "Claude-Zugriff für alle sperren?",
+      "enableMessage": "Organisationen mit Freigabe können wieder über Claude lesen.",
+      "disableMessage": "Jeder Abruf über den Connector wird sofort abgelehnt, für alle Organisationen. Verbindungen und Einstellungen bleiben erhalten.",
+      "enabled": "Claude-Zugriff eingeschaltet",
+      "disabled": "Claude-Zugriff für alle gesperrt",
+      "failed": "Der Schalter konnte nicht gesetzt werden.",
+      "offBanner": "Der Notschalter ist aktiv: Claude kann zurzeit bei keiner Organisation lesen."
+    },
+    "systemHint": "Den Zustand des Connector-Dienstes zeigt der <link>Systemstatus</link>.",
+    "notConfigured": "Der Connector-Dienst ist nicht eingerichtet (Domain fehlt). Einschalten ist erst danach möglich.",
+    "daily": {
+      "title": "Abrufe der letzten 30 Tage",
+      "bucket": "Tag",
+      "calls": "Abrufe",
+      "denied": "Ablehnungen",
+      "limited": "Limit erreicht"
+    }
   }
 }

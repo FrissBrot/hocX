@@ -2083,5 +2083,57 @@
       "pendingNever": "The organisations have never been informed about this list.",
       "lastSent": "Organisations last informed: {date}"
     }
+  },
+  "claudeAccess": {
+    "title": "Claude access",
+    "intro": "Figures of the MCP connector across all organisations, without content, object IDs or people. The kill switch blocks every request immediately.",
+    "loadFailed": "The overview could not be loaded.",
+    "kpis": {
+      "title": "Key figures",
+      "tenants": "Organisations with sharing",
+      "connections": "Active connections",
+      "calls24h": "Requests 24 h",
+      "calls30d": "{count, plural, one {{formatted} request in 30 days} other {{formatted} requests in 30 days}}",
+      "denied24h": "Denials 24 h",
+      "limited24h": "Limit reached 24 h",
+      "withFeature": "{count, plural, one {{formatted} with the feature} other {{formatted} with the feature}}",
+      "pending": "{count, plural, one {{formatted} waiting to connect} other {{formatted} waiting to connect}}",
+      "errors24h": "Errors 24 h",
+      "tokenReuse30d": "Token reused 30 d"
+    },
+    "plans": {
+      "title": "Plan assignment",
+      "description": "Which plans include the “Claude access” feature. Change it in the plan editor.",
+      "edit": "Edit plans",
+      "empty": "No plans.",
+      "included": "Included",
+      "notIncluded": "Not included",
+      "columns": {
+        "plan": "Plan",
+        "included": "Claude access",
+        "tenants": "Organisations"
+      }
+    },
+    "switch": {
+      "enable": "Switch on Claude access",
+      "disable": "Kill switch: block everything",
+      "enableTitle": "Switch Claude access back on?",
+      "disableTitle": "Block Claude access for everyone?",
+      "enableMessage": "Organisations with sharing can read via Claude again.",
+      "disableMessage": "Every request via the connector is denied immediately, for all organisations. Connections and settings are kept.",
+      "enabled": "Claude access switched on",
+      "disabled": "Claude access blocked for everyone",
+      "failed": "The switch could not be set.",
+      "offBanner": "The kill switch is active: Claude currently cannot read from any organisation."
+    },
+    "systemHint": "The state of the connector service is shown under <link>System status</link>.",
+    "notConfigured": "The connector service is not set up (domain missing). Switching on is only possible afterwards.",
+    "daily": {
+      "title": "Requests in the last 30 days",
+      "bucket": "Day",
+      "calls": "Requests",
+      "denied": "Denials",
+      "limited": "Limit reached"
+    }
   }
 }
