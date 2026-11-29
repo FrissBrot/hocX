@@ -41,7 +41,8 @@
     "settingsIntegrations": "Integrations",
     "settingsSystem": "Technical",
     "cloudImports": "File imports",
-    "legal": "Legal"
+    "legal": "Legal",
+    "claudeAccess": "Claude access"
   },
   "keywords": {
     "pricing": "prices plans features storage packages rebooking",
@@ -53,7 +54,8 @@
     "settingsIntegrations": "SMTP ntfy S3 captcha ClamAV Docker backup",
     "settingsSystem": "version environment migration database domains catalogue",
     "cloudImports": "import OneDrive SharePoint cloud ZIP Takeout",
-    "legal": "DPA data processing agreement subprocessors privacy"
+    "legal": "DPA data processing agreement subprocessors privacy",
+    "claudeAccess": "Claude AI MCP connector Anthropic kill switch"
   },
   "actions": {
     "themeLight": "Appearance: light",

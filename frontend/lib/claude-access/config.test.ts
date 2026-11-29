@@ -1,0 +1,112 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  canAddConnection,
+  clampConfig,
+  configAreas,
+  configProblems,
+  defaultExpiry,
+  defaultPhotoFilter,
+  defaultProtocolFilter,
+  expiryChoices,
+  isSafeConsentRedirect,
+  needsPrepare,
+  summaryFromConfig,
+  toggleArea,
+} from "@/lib/claude-access/config";
+import type { ClaudeConnection } from "@/lib/claude-access/types";
+
+function connection(overrides: Partial<ClaudeConnection> = {}): ClaudeConnection {
+  return {
+    id: "c1",
+    name: "Vorstand",
+    status: "active",
+    effective_status: "active",
+    restriction_reasons: [],
+    summary: { areas: ["protocols"] },
+    config: { schema_version: 1, protocols: defaultProtocolFilter() },
+    created_at: "2026-11-01T10:00:00Z",
+    pending_until: null,
+    authorized_at: null,
+    expires_at: null,
+    last_used_at: null,
+    revoked_at: null,
+    revoke_reason: null,
+    client_host: null,
+    ...overrides,
+  };
+}
+
+describe("claude-access config", () => {
+  it("masks names by default and never offers drafts", () => {
+    expect(defaultProtocolFilter()).toEqual({ template_ids: [], date_from: null, date_to: null, mask_names: true });
+    expect(defaultPhotoFilter().allow_originals).toBe(false);
+  });
+
+  it("toggles areas with default filters", () => {
+    const on = toggleArea({ schema_version: 1 }, "photos", true);
+    expect(configAreas(on)).toEqual(["photos"]);
+    expect(configAreas(toggleArea(on, "photos", false))).toEqual([]);
+  });
+
+  it("clamps a connection to the organisation's limits", () => {
+    const clamped = clampConfig(
+      { schema_version: 1, protocols: { ...defaultProtocolFilter(), mask_names: false }, photos: { ...defaultPhotoFilter(), allow_originals: true } },
+      { areas_allowed: ["protocols"], allow_photo_originals: false, force_name_masking: true },
+    );
+    expect(clamped.photos).toBeUndefined();
+    expect(clamped.protocols?.mask_names).toBe(true);
+  });
+
+  it("reports empty areas and inverted date ranges", () => {
+    expect(configProblems({ schema_version: 1 })).toEqual(["no_area"]);
+    const config = { schema_version: 1 as const, protocols: { ...defaultProtocolFilter(), date_from: "2026-05-01", date_to: "2026-01-01" } };
+    expect(configProblems(config)).toEqual(["protocols_range"]);
+  });
+
+  it("offers expiry choices up to the organisation's limit with 90 days as default", () => {
+    expect(expiryChoices(365)).toEqual([30, 90, 180, 365]);
+    expect(expiryChoices(60)).toEqual([30, 60]);
+    expect(defaultExpiry(365)).toBe(90);
+    expect(defaultExpiry(60)).toBe(60);
+  });
+
+  it("counts pending and active connections against the maximum of three", () => {
+    const list = [connection(), connection({ id: "c2", status: "pending" }), connection({ id: "c3", status: "revoked" })];
+    expect(canAddConnection(list, 3)).toBe(true);
+    expect(canAddConnection([...list, connection({ id: "c4" })], 3)).toBe(false);
+  });
+
+  it("offers «connect again» after the window expired or after a password change", () => {
+    expect(needsPrepare(connection({ effective_status: "pending_expired" }))).toBe(true);
+    expect(needsPrepare(connection({ effective_status: "limited", restriction_reasons: ["session_revoked"] }))).toBe(true);
+    expect(needsPrepare(connection())).toBe(false);
+  });
+
+  it("only posts back over https to exactly the connector host", () => {
+    expect(isSafeConsentRedirect("https://connect.example.ch/oauth/authorize/complete", "connect.example.ch")).toBe(true);
+    expect(isSafeConsentRedirect("https://CONNECT.example.ch/oauth/authorize/complete", "connect.example.ch")).toBe(true);
+    // Der Redirect-Host des Clients ist kein zulässiges Ziel mehr: dorthin leitet erst der Connector
+    expect(isSafeConsentRedirect("https://claude.ai/api/mcp/auth_callback", "connect.example.ch")).toBe(false);
+    expect(isSafeConsentRedirect("https://evil.example/x", "connect.example.ch")).toBe(false);
+    expect(isSafeConsentRedirect("https://connect.example.ch.evil.example/x", "connect.example.ch")).toBe(false);
+    expect(isSafeConsentRedirect("https://user@connect.example.ch/x", "connect.example.ch")).toBe(false);
+    expect(isSafeConsentRedirect("http://connect.example.ch/oauth/authorize/complete", "connect.example.ch")).toBe(false);
+    expect(isSafeConsentRedirect("javascript:alert(1)", "connect.example.ch")).toBe(false);
+    // Ohne bekannten Connector-Host nie weiterleiten
+    expect(isSafeConsentRedirect("https://connect.example.ch/oauth/authorize/complete", null)).toBe(false);
+    expect(isSafeConsentRedirect("https://connect.example.ch/oauth/authorize/complete", "")).toBe(false);
+  });
+
+  it("summarises a configuration without object IDs", () => {
+    const summary = summaryFromConfig(
+      { schema_version: 1, photos: { ...defaultPhotoFilter(), album_ids: ["a1"], file_ids: ["f1", "f2"] } },
+      { templates: [], albums: [{ id: "a1", name: "Sommerlager", photo_count: 3 }] },
+    );
+    expect(summary).toEqual({
+      areas: ["photos"],
+      photos: { albums: ["Sommerlager"], selected_photo_count: 2, sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: false },
+    });
+    expect(JSON.stringify(summary)).not.toContain("f1");
+  });
+});

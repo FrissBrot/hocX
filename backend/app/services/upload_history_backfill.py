@@ -29,6 +29,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from app.services.media_kind import is_gallery_media_mime
 from app.models.entities import (
     GalleryImage,
     GalleryUploadJob,
@@ -206,7 +207,7 @@ def _heuristic(db: Session, tenant_id: int, report: BackfillReport) -> None:
     ).all()
     groups: list[tuple[tuple, list[StoredFile], datetime]] = []
     for stored, image in rows:
-        is_image = bool(stored.mime_type and stored.mime_type.startswith("image/"))
+        is_image = is_gallery_media_mime(stored.mime_type)  # Galerie-Kanal: Fotos und Videos
         key = (
             image.created_by, image.event_id if not image.event_auto_linked else None, image.submission_assignment_id,
             image.submission_element_ref, image.cycle_config_id, is_image,

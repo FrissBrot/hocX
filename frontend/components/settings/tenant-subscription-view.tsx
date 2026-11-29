@@ -21,6 +21,7 @@ import { DocsLink, HelpPopover } from "@/components/ui/help-popover";
 import { Tabs } from "@/components/ui/tabs";
 import type { NavIconKey } from "@/components/ui/nav-icons";
 import { colorForUser, initials } from "@/components/protocol/collaboration-presence";
+import { MediaSettingsSection } from "@/components/settings/media-settings";
 import { CATEGORY_COLORS, categoryHints, categoryLabels, StorageQuotaComposition } from "@/components/storage/storage-usage-view";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatFileSize, formatPercentNumber, formatRappen } from "@/lib/utils/format";
@@ -30,6 +31,8 @@ import type { StorageUsageRead, TenantPortalCharge, TenantPortalCharges, TenantS
 
 type Props = {
   initialTenant: TenantSummary;
+  /** settings.manage: Video-Einstellung «Abspielkopien speichern» im Speicherbereich (1.8). */
+  canManageMedia?: boolean;
 };
 
 export const FEATURE_ICONS: Record<string, NavIconKey> = {
@@ -117,7 +120,7 @@ type SubscriptionTab = "subscription" | "invoices";
  * Inhalt von /tenant-settings/abo: Reiter «Abo & Nutzung» (Kennzahlen, Kostenaufstellung, Nutzer,
  * Speicher) und «Rechnungen» (?tab=invoices, Forderungen des Betreibers mit Seitenpanel).
  */
-export function TenantSubscriptionView({ initialTenant }: Props) {
+export function TenantSubscriptionView({ initialTenant, canManageMedia = false }: Props) {
   const t = useTranslations("tenantSettings");
   const router = useRouter();
   const pathname = usePathname();
@@ -186,7 +189,7 @@ export function TenantSubscriptionView({ initialTenant }: Props) {
                   <PlanBreakdown subscription={subscription} />
                   <div className="tenant-abo-side">
                     <UsersCard subscription={subscription} tenantUsers={tenantUsers} />
-                    <StorageCard subscription={subscription} storageUsage={storageUsage} />
+                    <StorageCard subscription={subscription} storageUsage={storageUsage} canManageMedia={canManageMedia} />
                   </div>
                 </div>
               </div>
@@ -442,7 +445,7 @@ function UsersCard({ subscription, tenantUsers }: { subscription: TenantSubscrip
   );
 }
 
-function StorageCard({ subscription, storageUsage }: { subscription: TenantSubscription; storageUsage: StorageUsageRead | null }) {
+function StorageCard({ subscription, storageUsage, canManageMedia }: { subscription: TenantSubscription; storageUsage: StorageUsageRead | null; canManageMedia: boolean }) {
   const t = useTranslations("tenantSettings");
   const tStorage = useTranslations("storage");
   const storageHints = categoryHints(tStorage);
@@ -506,6 +509,7 @@ function StorageCard({ subscription, storageUsage }: { subscription: TenantSubsc
           </div>
         </>
       )}
+      {canManageMedia ? <MediaSettingsSection /> : null}
     </section>
   );
 }

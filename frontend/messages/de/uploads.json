@@ -76,7 +76,8 @@
     "not_image": "Kein Bild (im ZIP übersprungen)",
     "zip_entry_corrupt": "ZIP-Eintrag beschädigt oder nicht unterstützt",
     "zip_invalid": "ZIP-Datei ungültig (beschädigt, verschlüsselt oder zu gross)",
-    "zip_no_images": "ZIP enthält keine Bilder"
+    "zip_no_images": "ZIP enthält keine Bilder",
+    "videos_disabled": "Video-Uploads abgeschaltet"
   },
   "ref": {
     "event": "Termin",

@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.services.media_kind import gallery_media_sql, is_gallery_media_mime, is_video_mime
 from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_any_permission, require_permission
@@ -261,7 +262,7 @@ def get_upload_job(job_id: uuid.UUID, db: Session = Depends(get_db), user: Curre
     _require_read(user)
     job = upload_job_service.get_visible_job(db, user, job_id)
     count_query = (
-        select(func.count(), func.count().filter(StoredFile.mime_type.like("image/%")))
+        select(func.count(), func.count().filter(gallery_media_sql(StoredFile.mime_type)))
         .select_from(StoredFile)
         .where(StoredFile.tenant_id == job.tenant_id, StoredFile.upload_job_id == job.id)
         .execution_options(include_trashed=True)
@@ -307,7 +308,7 @@ def _file_states(db: Session, user: CurrentUser, file_ids: set[int]) -> dict[int
         )
     states: dict[int, UploadJobItemFile] = {}
     for row in rows:
-        is_image = bool(row.mime_type and row.mime_type.startswith("image/"))
+        is_image = is_gallery_media_mime(row.mime_type)  # Fotos und Videos: Vorschaubild
         if row.id in trashed_hidden:
             state = "hidden"
         elif row.deleted_at is not None:
@@ -322,7 +323,7 @@ def _file_states(db: Session, user: CurrentUser, file_ids: set[int]) -> dict[int
             state = "ok"
         shown = state in ("ok", "scan_pending") and row.public_id in visible
         states[row.id] = UploadJobItemFile(
-            id=row.public_id if shown else None, state=state, is_image=is_image,
+            id=row.public_id if shown else None, state=state, is_image=is_image, is_video=is_video_mime(row.mime_type),
             thumbnail_url=service.build_thumbnail_url(row.public_id) if shown and is_image and state == "ok" else None,
         )
     return states
@@ -387,7 +388,7 @@ def list_upload_job_file_ids(
         StoredFile.tenant_id == job.tenant_id, StoredFile.upload_job_id == job.id
     )
     if only_images:
-        query = query.where(StoredFile.mime_type.like("image/%"))
+        query = query.where(gallery_media_sql(StoredFile.mime_type))
     if camera:
         query = query.where(upload_job_service.camera_clause(db, job, camera))
     rows = db.execute(query.order_by(StoredFile.id).limit(MAX_JOB_FILE_IDS + 1)).all()

@@ -2445,3 +2445,34 @@ Datenschutz-Audit 2026-11-28, LEG-004. Öffentliche Seite `https://<TRAEFIK_WEBS
   «Vereine informieren» mit dem Datum des Wechsels, Frist abwarten, dann umstellen. Stimmen Liste
   und Datenschutzerklärung nicht mehr überein, die Erklärung im nächsten Release nachführen.
 - Die Einträge werden einsprachig (Deutsch) gepflegt; die Seite weist in anderen Sprachen darauf hin.
+
+
+## 30. Videos in der Galerie (1.8)
+
+**Update**: Migration `0337_video_assets` (neue Tabelle `video_asset` mit RLS, Spalte
+`tenant.video_playback_copies`, kein Backfill). `deploy.sh` startet den neuen Dienst `media-worker`
+(Backend-Image, `python -m app.workers.media_worker`) und prüft ffmpeg/ffprobe darin. Neue Ordner
+`storage-local/video-cache` (legt `deploy.sh` mit den Rechten der anderen `storage-local`-Ordner an).
+ClamAV: `infra/clamav/clamd.conf` erlaubt jetzt 1100 MB je Scan, der Puffer liegt in
+`/var/lib/clamav/tmp` (Datenbank-Volume, Platte statt RAM) - der Dienst `clamav` muss dafür neu
+starten. Neues internes Netz `media` (Datenbank + media-worker, ohne Internet).
+
+**Schalter**: `VIDEO_UPLOADS_ENABLED` (Standard an). Aus = neue Videos werden mit Code
+`videos_disabled` abgewiesen, vorhandene bleiben abspielbar. Weitere Werte optional:
+`VIDEO_CLEAN_CACHE_DAYS` (14), `VIDEO_CLEAN_CACHE_MAX_BYTES_PER_TENANT` (20 GiB),
+`MEDIA_JOB_LEASE_SECONDS` (900).
+
+**Ressourcen** (WP0, 1.5 CPU): 4K-HEVC → 1080p H.264 rund 2.6x Echtzeit (30 min 4K ≈ 80 min),
+Spitze ~0.8 GB (`mem_limit 1536m`); 1-GiB-Scan in clamd ~46 s, plattformweit höchstens einer zur
+Zeit. Videos über 30 min werden nicht umgewandelt (nur Download).
+
+**Überwachung**: `/admin/jobs` → `media_worker` (Heartbeat jede Minute), `/admin/system` → Prüfung
+`video_queue` (wartende Videos, ältestes, in 24 h gescheiterte). Hängt die Warteschlange:
+`docker compose logs media-worker`. Aufträge mit abgelaufener Lease übernimmt ein neu gestarteter
+Worker. Mit einem externen S3-Speicherprofil braucht der media-worker eine Route dorthin (sonst nur
+Netze `media` und `storage`).
+
+**Caches**: Standbilder in `storage-local/thumbnails` (`<id>.jpg`, `<id>-poster.jpg`), bereinigte
+Fassungen ohne Telemetriespuren in `storage-local/video-cache` - beide regenerierbar, nicht im
+Backup, zählen nicht zum Kontingent. Abspielkopien und Hover-Vorschauen sind eigene Dateien im
+Objektspeicher und zählen zum Kontingent («Abspielkopien und Vorschauen»).

@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 758 (Plattform-Admin: 200)
-- Mandanten-Routen mit Rechteprüfung: 466
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 92
+- Routen gesamt: 786 (Plattform-Admin: 202)
+- Mandanten-Routen mit Rechteprüfung: 491
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 93
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
-- Routen, die Dateiinhalt ausliefern: 27
+- Routen, die Dateiinhalt ausliefern: 30
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -53,6 +53,9 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/public/submission-access/download` | public_submission_access.download_submission_file | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `GET /api/stored-files/{stored_file_id}/content` | files.get_stored_file_content | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/download` | files.download_stored_file | meetings.read |
+| `GET /api/stored-files/{stored_file_id}/playback` | files.get_video_playback | meetings.read |
+| `GET /api/stored-files/{stored_file_id}/poster` | files.get_video_poster | meetings.read |
+| `GET /api/stored-files/{stored_file_id}/preview` | files.get_video_preview | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/thumbnail` | files.get_stored_file_thumbnail | meetings.read |
 | `GET /api/submission-assignments/{assignment_id}/download-zip` | submission_assignments.download_all_files_zip | submissions.read |
 | `GET /api/submission-uploads/{upload_id}/files/{file_id}/content` | submission_assignments.get_submission_file_content | submissions.read |
@@ -98,6 +101,12 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/auth/tenant-by-domain` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `GET /api/calendar-feeds` | eigene Kalender-Abos |
 | `DELETE /api/calendar-feeds/{kind}` | eigene Kalender-Abos |
+| `POST /api/claude-access/consent/deny` | Zustimmung ablehnen (gibt nichts frei); Rate-Limit |
+| `POST /api/claude-access/consent/inspect` | Zustimmungsseite: zeigt nur eigene vorbereitete Verbindungen; Rate-Limit |
+| `GET /api/claude-access/me` | eigener Zustand des Claude-Zugriffs (Freigaben, keine Vereinsdaten) |
+| `GET /api/claude-access/me/connections` | eigene Claude-Verbindungen |
+| `GET /api/claude-access/me/connections/{connection_id}/log` | Zugriffsprotokoll der eigenen Claude-Verbindung |
+| `POST /api/claude-access/me/connections/{connection_id}/revoke` | eigene Claude-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug) |
 | `GET /api/cloud-import/oauth/{provider_key}/callback` | OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import) |
 | `POST /api/cloud-import/oauth/{provider_key}/callback` | OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import) |
 | `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) |
@@ -149,11 +158,6 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/users/me/sessions` | eigene Sitzungen (Angemeldete Geräte) |
 | `POST /api/users/me/sessions/revoke-others` | eigene übrige Sitzungen beenden |
 | `DELETE /api/users/me/sessions/{session_id}` | eigene Sitzung beenden, fremde ergeben 404 |
-| `DELETE /api/users/{user_id}` | UserService (access.manage) |
-| `GET /api/users/{user_id}` | UserService (access.manage) |
-| `PATCH /api/users/{user_id}` | UserService (access.manage) |
-| `GET /api/users/{user_id}/mfa` | MfaService._managed_user (access.manage) |
-| `DELETE /api/users/{user_id}/mfa/factors/{factor_id}` | MfaService._managed_user (access.manage) |
 | `WEBSOCKET /api/ws/protocols/{protocol_id}` | WebSocket: can_read_protocol beim Verbinden und alle 30 s, Schreiben nur mit meetings.edit (_can_edit) |
 
 ## Alle Mandanten-Routen
@@ -211,6 +215,26 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/capture-changes` | photos.manage |
 | `POST /api/capture-changes/{batch_id}/undo` | photos.manage |
 | `GET /api/clamav/status` | submissions.read |
+| `POST /api/claude-access/consent/approve` | meetings.read oder photos.read · Feature claude_access |
+| `POST /api/claude-access/consent/deny` | Zustimmung ablehnen (gibt nichts frei); Rate-Limit |
+| `POST /api/claude-access/consent/inspect` | Zustimmungsseite: zeigt nur eigene vorbereitete Verbindungen; Rate-Limit |
+| `GET /api/claude-access/me` | eigener Zustand des Claude-Zugriffs (Freigaben, keine Vereinsdaten) |
+| `GET /api/claude-access/me/connections` | eigene Claude-Verbindungen |
+| `POST /api/claude-access/me/connections` | meetings.read oder photos.read · Feature claude_access |
+| `PATCH /api/claude-access/me/connections/{connection_id}` | meetings.read oder photos.read · Feature claude_access |
+| `GET /api/claude-access/me/connections/{connection_id}/log` | Zugriffsprotokoll der eigenen Claude-Verbindung |
+| `POST /api/claude-access/me/connections/{connection_id}/prepare` | meetings.read oder photos.read · Feature claude_access |
+| `POST /api/claude-access/me/connections/{connection_id}/revoke` | eigene Claude-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug) |
+| `GET /api/claude-access/me/options` | meetings.read oder photos.read |
+| `POST /api/claude-access/me/preview` | meetings.read oder photos.read · Feature claude_access |
+| `GET /api/claude-access/tenant` | settings.manage |
+| `PUT /api/claude-access/tenant` | settings.manage · Feature claude_access |
+| `GET /api/claude-access/tenant/connections` | settings.manage |
+| `GET /api/claude-access/tenant/connections/{connection_id}/log` | settings.manage |
+| `POST /api/claude-access/tenant/connections/{connection_id}/revoke` | settings.manage |
+| `GET /api/claude-access/tenant/users` | settings.manage |
+| `POST /api/claude-access/tenant/users/search` | settings.manage |
+| `PUT /api/claude-access/tenant/users/{user_id}` | settings.manage · Feature claude_access |
 | `GET /api/cloud-import/jobs` | files.import |
 | `POST /api/cloud-import/jobs` | files.import |
 | `GET /api/cloud-import/jobs/{job_id}` | files.import |
@@ -420,6 +444,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/lists/{list_definition_id}/columns/{column_id}/usages` | meetings.edit |
 | `GET /api/lists/{list_definition_id}/entries` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/entries` | meetings.edit |
+| `GET /api/media-settings` | settings.manage |
+| `PATCH /api/media-settings` | settings.manage |
 | `DELETE /api/participants` | participants.manage · je nach Fall: access.manage |
 | `GET /api/participants` | participants.read |
 | `POST /api/participants` | participants.manage |
@@ -553,9 +579,13 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/stored-files/{stored_file_id}/keywords` | files.read oder photos.read · je nach Fall: files.read, photos.read |
 | `PATCH /api/stored-files/{stored_file_id}/keywords` | files.manage oder photos.manage · je nach Fall: files.manage, photos.manage |
 | `GET /api/stored-files/{stored_file_id}/metadata` | meetings.read |
-| `PATCH /api/stored-files/{stored_file_id}/name` | <P.PHOTOS_MANAGE if (stored_file.mime_type or '').startswith('image/') else P.FILES_MANAGE> + files.manage oder photos.manage |
-| `PATCH /api/stored-files/{stored_file_id}/tags` | <P.PHOTOS_MANAGE if (stored_file.mime_type or '').startswith('image/') else P.FILES_MANAGE> + files.manage oder photos.manage |
+| `PATCH /api/stored-files/{stored_file_id}/name` | <P.PHOTOS_MANAGE if is_gallery_media_mime(stored_file.mime_type) else P.FILES_MANAGE> + files.manage oder photos.manage |
+| `GET /api/stored-files/{stored_file_id}/playback` | meetings.read |
+| `GET /api/stored-files/{stored_file_id}/poster` | meetings.read |
+| `GET /api/stored-files/{stored_file_id}/preview` | meetings.read |
+| `PATCH /api/stored-files/{stored_file_id}/tags` | <P.PHOTOS_MANAGE if is_gallery_media_mime(stored_file.mime_type) else P.FILES_MANAGE> + files.manage oder photos.manage |
 | `GET /api/stored-files/{stored_file_id}/thumbnail` | meetings.read |
+| `POST /api/stored-files/{stored_file_id}/video/prepare` | meetings.read |
 | `GET /api/submission-assignments` | submissions.read |
 | `POST /api/submission-assignments` | submissions.manage |
 | `GET /api/submission-assignments/reviewer-candidates` | submissions.manage |
@@ -710,11 +740,11 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PUT /api/users/mfa-policy` | access.manage |
 | `GET /api/users/protocol-policy` | settings.manage |
 | `PUT /api/users/protocol-policy` | settings.manage |
-| `DELETE /api/users/{user_id}` | UserService (access.manage) |
-| `GET /api/users/{user_id}` | UserService (access.manage) |
-| `PATCH /api/users/{user_id}` | UserService (access.manage) |
+| `DELETE /api/users/{user_id}` | access.manage |
+| `GET /api/users/{user_id}` | access.manage |
+| `PATCH /api/users/{user_id}` | access.manage |
 | `GET /api/users/{user_id}/access-preview` | access.manage |
-| `GET /api/users/{user_id}/mfa` | MfaService._managed_user (access.manage) |
-| `DELETE /api/users/{user_id}/mfa/factors/{factor_id}` | MfaService._managed_user (access.manage) |
+| `GET /api/users/{user_id}/mfa` | access.manage |
+| `DELETE /api/users/{user_id}/mfa/factors/{factor_id}` | access.manage |
 | `PUT /api/users/{user_id}/roles` | access.manage |
 | `WEBSOCKET /api/ws/protocols/{protocol_id}` | WebSocket: can_read_protocol beim Verbinden und alle 30 s, Schreiben nur mit meetings.edit (_can_edit) |

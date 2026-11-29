@@ -207,7 +207,7 @@
         "own_submissions": "Uniquement son propre dépôt"
       },
       "filter": {
-        "images": "Images uniquement",
+        "images": "Photos et vidéos uniquement",
         "all": "Tous les types de fichiers"
       }
     }
@@ -353,7 +353,8 @@
       "calendar": "Calendrier",
       "accounts": "Comptes",
       "partners": "Organisations partenaires",
-      "other": "Autres"
+      "other": "Autres",
+      "claude": "Claude"
     },
     "kind": {
       "share_files": "Fichiers",
@@ -365,7 +366,8 @@
       "account_invite": "Invitation",
       "account_password_reset": "Mot de passe",
       "album_partner": "Album partagé",
-      "submission_access": "Dépôt personnel"
+      "submission_access": "Dépôt personnel",
+      "claude_connection": "Claude"
     },
     "reason": {
       "share_files": "Lien public vers {count, plural, one {# fichier} other {# fichiers}}",
@@ -378,7 +380,8 @@
       "account_password_reset": "Lien de réinitialisation du mot de passe de {person}",
       "album_partner": "Album partagé avec {partner}{status, select, pending { (invitation en attente)} other {}}{publicLinks, select, 1 { ; le partenaire peut créer des liens publics} other {}}",
       "unknown": "Accès public (nouveau type)",
-      "submission_access": "Lien personnel de {person} pour « {assignment} » : {level, select, manage {consulter, retirer et redéposer} other {consulter}}"
+      "submission_access": "Lien personnel de {person} pour « {assignment} » : {level, select, manage {consulter, retirer et redéposer} other {consulter}}",
+      "claude_connection": "Connexion Claude « {name} » de {person} (lecture seule : {areas}){status, select, pending { – pas encore connectée} other {{hasClient, select, yes { – connectée à {client}} other {}}}}"
     },
     "expiry": {
       "date": "jusqu'au {date}",
@@ -573,21 +576,21 @@
     "builtinIntro": "Ces synonymes s'appliquent toujours (vie associative, termes suisses, allemand/anglais/français/italien)."
   },
   "externalSources": {
-    "eyebrow": "Photos",
-    "intro": "Importez le programme d'un camp eCamp dans hocX. Les photos sont associées aux activités selon leur heure de prise de vue et peuvent être recherchées ainsi.",
-    "providerDisabled": "La connexion à eCamp est désactivée sur cette installation.",
-    "add": "Connecter un camp eCamp",
+    "eyebrow": "Connexions",
+    "intro": "Importe dans hocX le programme d’un camp eCamp. Il en résulte des activités : les photos y sont associées selon leur heure de prise de vue et peuvent ensuite être recherchées.",
+    "add": "Connecter une source",
     "openActivities": "Voir les activités",
     "emptyTitle": "Aucune source connectée",
-    "emptyText": "Connectez un camp eCamp pour obtenir son programme comme activités pour les photos.",
-    "providerLine": "eCamp ({host})",
+    "emptyText": "Connecte ci-dessous un camp eCamp pour que hocX récupère son programme sous forme d’activités. Sans connexion, tu peux aussi créer des activités à la main ou par CSV.",
+    "providerLine": "{provider} ({host})",
     "status": {
       "active": "Active",
       "needs_reauth": "Mot de passe requis",
       "paused": "En pause",
       "error": "Erreur",
       "disabled": "Désactivée",
-      "unknown": "Inconnu"
+      "unknown": "Inconnu",
+      "syncing": "Synchronisation en cours"
     },
     "mode": {
       "once": "Synchronisation manuelle",
@@ -603,7 +606,10 @@
       "paused": "En pause",
       "manualOnly": "Uniquement sur demande",
       "createdBy": "Configurée par",
-      "creatorGone": "Compte supprimé"
+      "creatorGone": "Compte supprimé",
+      "photos": "Photos associées",
+      "photosValue": "{count, plural, =0 {aucune photo} one {# photo} other {# photos}}",
+      "fileOnly": "Uniquement par fichier de programme"
     },
     "syncNow": "Synchroniser maintenant",
     "syncing": "Synchronisation …",
@@ -612,7 +618,6 @@
     "disconnect": "Déconnecter",
     "cancel": "Annuler",
     "save": "Enregistrer",
-    "connect": "Connecter et récupérer le programme",
     "working": "Veuillez patienter …",
     "syncedToast": "Synchronisation terminée : {created} nouvelles, {updated} modifiées, {deleted} supprimées.",
     "savedToast": "Connexion enregistrée.",
@@ -621,32 +626,26 @@
     "addError": "La connexion n'a pas pu être configurée.",
     "saveError": "La connexion n'a pas pu être enregistrée.",
     "disconnectError": "La connexion n'a pas pu être supprimée.",
-    "addTitle": "Connecter un camp eCamp",
-    "addDescription": "hocX se connecte à {host} et récupère le programme du camp.",
     "syncTitle": "Synchroniser maintenant",
     "syncDescription": "Connectez-vous à eCamp pour « {name} ». Le mot de passe est supprimé après la synchronisation.",
     "uploadTitle": "Téléverser le fichier de programme",
     "editTitle": "Modifier la connexion",
     "disconnectTitle": "Supprimer la connexion",
-    "disconnectDescription": "« {name} » sera déconnectée. Un mot de passe enregistré est supprimé immédiatement.",
+    "disconnectDescription": "« {name} » ({provider}) sera déconnecté. Un mot de passe enregistré est supprimé immédiatement.",
     "disconnectKeep": "Conserver les activités",
     "disconnectKeepHint": "Les activités sont conservées comme activités propres ; les photos restent associées.",
     "disconnectDeleteHint": "Les activités de cette connexion et leurs liens avec les photos sont supprimés. Les photos elles-mêmes sont conservées.",
     "form": {
-      "wayLegend": "Méthode",
-      "wayLogin": "Avec connexion eCamp",
-      "wayFile": "Téléverser un fichier de programme (sans mot de passe)",
+      "wayLogin": "Avec la connexion eCamp",
+      "wayFile": "Téléverser le fichier de programme",
       "identifier": "E-mail eCamp",
       "password": "Mot de passe eCamp",
       "passwordHint": "Envoyé uniquement à eCamp. hocX ne l'affiche ni ne le journalise jamais.",
-      "noPasswordHint": "Vous vous connectez à eCamp via MiData, Google, cevi.db ou jubla.db ? Votre compte n'a alors pas de mot de passe : définissez-en un dans eCamp (« Mot de passe oublié ») ou téléversez le fichier de programme.",
       "campUrl": "Adresse du camp",
       "campUrlHint": "Ouvrez le camp dans eCamp et copiez l'adresse depuis le navigateur.",
       "campUrlOptional": "Adresse du camp (facultatif)",
-      "loadCamps": "Afficher mes camps",
       "noCamps": "Aucun camp trouvé dans ce compte eCamp.",
       "campSelect": "Camp",
-      "campSelectPlaceholder": "Choisir un camp",
       "modeLegend": "Mot de passe",
       "modeOnce": "Utiliser une seule fois",
       "modeOnceHint": "hocX oublie le mot de passe immédiatement. Vous vous reconnectez pour chaque nouvelle synchronisation.",
@@ -655,14 +654,19 @@
       "modeStoredUnavailable": "Non configuré sur cette installation (pas de clé pour les accès enregistrés).",
       "interval": "Synchronisation",
       "intervalHours": "{hours, plural, one {toutes les heures} =24 {une fois par jour} other {toutes les # heures}}",
-      "consent": "J'accepte que hocX enregistre mon mot de passe eCamp sous forme chiffrée. Il vaut pour l'ensemble de mon compte eCamp.",
+      "consent": "J’accepte que hocX enregistre mon mot de passe eCamp de manière chiffrée. Il vaut pour tout mon compte eCamp.",
       "passwordNeeded": "Saisissez le mot de passe eCamp pour (re)lancer la synchronisation automatique.",
       "passwordOptional": "À remplir uniquement pour remplacer le mot de passe enregistré.",
       "switchToOnceHint": "L'enregistrement supprime immédiatement le mot de passe enregistré.",
       "name": "Nom",
       "files": "Fichier(s) de programme",
-      "filesHint": "Jusqu'à 3 fichiers JSON d'eCamp. Le guide explique comment les enregistrer.",
-      "fileIntro": "Sans mot de passe : dans votre navigateur connecté, ouvrez les données de programme du camp sur {host}, enregistrez-les dans un fichier et téléversez-le ici."
+      "filesHint": "Jusqu’à 3 fichiers JSON d’eCamp (voir le guide ci-dessus).",
+      "modeStoredMeta": "Automatique",
+      "consentLegend": "Consentement",
+      "consentHint": "Je peux supprimer l’accès à tout moment en passant à « Utiliser une seule fois » ou en déconnectant.",
+      "loginLegend": "Connexion eCamp",
+      "pausedNotice": "Connexion en pause : eCamp a refusé la connexion, le mot de passe a probablement été modifié. Le mot de passe enregistré a été supprimé.",
+      "fileModeNotice": "Cette connexion est mise à jour avec un fichier de programme. Pour une synchronisation automatique, déconnecte-la et connecte à nouveau le camp avec la connexion eCamp."
     },
     "errors": {
       "access_denied": "Ce compte eCamp n'a pas accès au camp.",
@@ -698,6 +702,117 @@
       "too_many_markers": "Le camp comporte trop d'activités pour une synchronisation.",
       "upload_required": "Cette connexion se met à jour avec un fichier de programme.",
       "unknown": "Une erreur est survenue lors de la dernière synchronisation."
+    },
+    "title": "Sources externes",
+    "providerDisabledLong": "La connexion à {provider} est désactivée sur cette installation. Les activités existantes sont conservées.",
+    "providerDisabledCard": "{provider} est désactivé sur cette installation. Les activités restent, aucune synchronisation n’est possible.",
+    "how": {
+      "label": "Comment ça marche",
+      "connect": {
+        "title": "Connecter une source",
+        "text": "Un camp eCamp, avec ta connexion eCamp ou un fichier de programme."
+      },
+      "fetch": {
+        "title": "Récupérer les activités",
+        "text": "Les blocs du programme arrivent dans hocX avec l’heure et le lieu."
+      },
+      "find": {
+        "title": "Trouver les photos",
+        "text": "Les photos rejoignent l’activité correspondante grâce à l’heure de prise de vue."
+      }
+    },
+    "connectedTitle": "Sources connectées",
+    "filterAll": "Toutes",
+    "catalog": {
+      "title": "Ajouter une source",
+      "intro": "Le service fournit des activités avec heure et lieu. Tu choisis lors de la connexion comment hocX s’authentifie.",
+      "available": "Disponible",
+      "disabled": "Désactivé",
+      "authLabel": "Connexion",
+      "authLogin": "Connexion au compte",
+      "authFile": "Fichier de programme",
+      "connections": "{count, plural, one {# connexion} other {# connexions}}",
+      "notConnected": "Pas encore connecté",
+      "connect": "Connecter",
+      "connectProvider": "Connecter {provider}"
+    },
+    "privacyNote": "Seules les personnes disposant du droit « Gérer les sources externes » voient cette page. hocX n’affiche ni ne journalise jamais les mots de passe d’autres services. Les accès enregistrés sont chiffrés et supprimés immédiatement lors de la déconnexion.",
+    "connectedToast": "Connexion configurée.",
+    "enterPassword": "Saisir le mot de passe",
+    "sourcesHead": "Sources de cette connexion",
+    "inSync": "Synchronisé",
+    "sourceOff": "Désactivé – ignoré lors de la synchronisation",
+    "lastAt": "dernière fois {time}",
+    "opensInNewTab": "(s’ouvre dans un nouvel onglet)",
+    "sourceInSync": "Synchroniser « {title} »",
+    "providers": {
+      "ecamp3": {
+        "name": "eCamp",
+        "mark": "eC",
+        "brings": "Programme du camp : chaque bloc du programme devient une activité avec heure et lieu.",
+        "sourcesHead": "Camps de cette connexion"
+      }
+    },
+    "syncWithLogin": "Se connecter et synchroniser",
+    "uploadDescription": "Importer une nouvelle version du programme pour « {name} ».",
+    "uploadSubmit": "Importer",
+    "editDescription": "{provider} · {name}",
+    "saveAndSync": "Enregistrer et synchroniser",
+    "disconnectLegend": "{count, plural, =0 {Que deviennent les activités ?} one {Que devient l’activité ?} other {Que deviennent les # activités ?}}",
+    "disconnectDelete": "Supprimer les activités",
+    "disconnectAndKeep": "Déconnecter et conserver",
+    "disconnectAndDelete": "Déconnecter et supprimer",
+    "recommended": "recommandé",
+    "guide": {
+      "title": "Comment enregistrer le fichier de programme",
+      "step1": "Connecte-toi à eCamp ({host}) dans ton navigateur.",
+      "step2": "Ouvre le camp dans eCamp. L’identifiant du camp correspond aux 12 caractères après « /camps/ » dans l’adresse. Colle l’adresse ici et hocX prépare les liens.",
+      "campUrlHint": "Sert uniquement aux liens et à l’association, n’est pas envoyé à eCamp.",
+      "invalidUrl": "Ce n’est pas l’adresse d’un camp sur {host}.",
+      "step3": "Ouvre les données du programme du camp (dans le navigateur où tu es connecté à eCamp).",
+      "activitiesLink": "Données du programme (obligatoire)",
+      "campIdPlaceholder": "ID du camp",
+      "step4": "Enregistre la page comme fichier, p. ex. avec {shortcut}.",
+      "step5": "Téléverse le fichier ici.",
+      "optional": "En option, enregistre et téléverse aussi les données du camp : elles fournissent le nom du camp et les périodes.",
+      "campLink": "Données du camp (facultatif)",
+      "again": "Pour une version plus récente du programme, téléverse à nouveau le fichier.",
+      "open": "Ouvrir"
+    },
+    "wizard": {
+      "title": "Connecter {provider}",
+      "stepsLabel": "Étapes",
+      "stepOf": "Étape {step} sur {count} :",
+      "steps": {
+        "way": "Méthode",
+        "login": "Connexion",
+        "camp": "Camp",
+        "sync": "Synchronisation",
+        "file": "Fichier de programme",
+        "done": "Terminé"
+      },
+      "wayLegend": "Comment hocX doit-il récupérer le programme ?",
+      "wayLoginHint": "hocX se connecte à {host} et récupère le programme. Sur demande, il synchronise automatiquement.",
+      "wayFileHint": "Sans mot de passe : tu enregistres les données du programme dans le navigateur et tu les téléverses ici. Synchronisation manuelle uniquement.",
+      "noPasswordTitle": "Tu te connectes à eCamp avec MiData, Google, cevi.db ou jubla.db ?",
+      "noPasswordText": "Ton compte n’a alors pas de mot de passe. Définis-en un dans eCamp (« Mot de passe oublié ») ou téléverse plutôt le fichier de programme.",
+      "switchToFile": "Téléverser le fichier de programme",
+      "campManual": "Autre camp : saisir l’adresse",
+      "nameInHocx": "Nom dans hocX",
+      "namePlaceholder": "p. ex. Camp d’automne louveteaux",
+      "nameHint": "Laisse vide pour reprendre le nom du fichier.",
+      "resultLabel": "Résultat",
+      "newActivities": "Nouvelles activités",
+      "source": "Source",
+      "photosHint": "dès que des photos sont là",
+      "doneText": "Connexion configurée. Les activités sont prêtes ; les photos dont l’heure de prise de vue correspond leur sont associées.",
+      "back": "Retour",
+      "next": "Suivant",
+      "showCamps": "Afficher mes camps",
+      "connectAndSync": "Connecter et synchroniser",
+      "readProgram": "Importer le programme",
+      "finish": "Terminé",
+      "rateLimitNote": "Au maximum 5 connexions par 10 minutes."
     }
   },
   "dpa": {
@@ -728,5 +843,23 @@
       "role": "Rôle",
       "document": "Document"
     }
+  },
+  "mediaSettings": {
+    "title": "Vidéos",
+    "copiesLabel": "Enregistrer des copies de lecture",
+    "copiesHint": "Pour les vidéos qui ne sont pas lisibles dans tous les navigateurs (p. ex. HEVC d’iPhone), hocX crée une copie MP4 lisible et un court aperçu. Copie et aperçu comptent dans le quota de stockage. Désactivé : ni copies ni aperçu ; les vidéos HEVC ne peuvent alors pas être lues dans tous les navigateurs (téléchargement uniquement). S’applique aux nouveaux envois.",
+    "saved": "Réglage enregistré.",
+    "saveFailed": "Le réglage n’a pas pu être enregistré.",
+    "loadFailed": "Le réglage vidéo n’a pas pu être chargé.",
+    "deleteCopiesTitle": "Supprimer les copies de lecture ?",
+    "deleteCopiesMessage": "Supprimer les copies et aperçus existants et libérer {size} ? {count, plural, one {# fichier} other {# fichiers}}. Les vidéos HEVC ne pourront alors plus être lues dans tous les navigateurs, seulement téléchargées. « Conserver » désactive uniquement pour les nouveaux envois.",
+    "deleteCopiesConfirm": "Supprimer",
+    "deleteCopiesKeep": "Conserver",
+    "copiesDeleted": "Désactivé, {size} libérés.",
+    "regenerateTitle": "Aussi pour les vidéos existantes ?",
+    "regenerateMessage": "Créer aussi pour les vidéos existantes ? {count, plural, one {# vidéo n’a} other {# vidéos n’ont}} pas encore de copie de lecture ni d’aperçu. hocX les crée en arrière-plan ; elles comptent dans le quota de stockage. « Nouveaux envois uniquement » laisse les vidéos existantes telles quelles.",
+    "regenerateConfirm": "Aussi les existantes",
+    "regenerateSkip": "Nouveaux envois uniquement",
+    "regenerateQueued": "Activé, {count, plural, one {# vidéo est traitée} other {# vidéos sont traitées}} en arrière-plan."
   }
 }

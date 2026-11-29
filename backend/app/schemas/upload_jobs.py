@@ -125,6 +125,8 @@ class UploadJobItemFile(BaseModel):
     id: uuid.UUID | None = None
     state: UploadItemFileState
     is_image: bool = False
+    # Galerie-Video (1.8.0): Link auf die Fotos-Seite statt die Ablage; is_image bleibt «Galerie-Medium»
+    is_video: bool = False
     thumbnail_url: str | None = None
 
 

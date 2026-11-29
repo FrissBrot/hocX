@@ -958,6 +958,15 @@ class AdminTenantService:
             self._delete_object_quietly(db, MAIN, profile_image_path)
         for thumbnail_path in thumbnail_paths:
             self._unlink_quietly(settings.thumbnail_root, thumbnail_path)
+        # Videos (0337): Standbilder und bereinigte Fassungen (lokale Caches) aller Dateien des Vereins
+        from app.services import video_service
+
+        for row in stored_files:
+            for cache_path in video_service.cache_paths(row.id)[1:]:
+                try:
+                    cache_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
         for storage_path in style_asset_paths:
             self._delete_object_quietly(db, MAIN, storage_path)
         for object_key in export_object_keys:

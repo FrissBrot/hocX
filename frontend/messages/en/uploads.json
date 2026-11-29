@@ -76,7 +76,8 @@
     "not_image": "Not an image (skipped in ZIP)",
     "zip_entry_corrupt": "ZIP entry damaged or not supported",
     "zip_invalid": "Invalid ZIP file (damaged, encrypted or too large)",
-    "zip_no_images": "ZIP contains no images"
+    "zip_no_images": "ZIP contains no images",
+    "videos_disabled": "Video uploads switched off"
   },
   "ref": {
     "event": "Event",

@@ -20,7 +20,7 @@ from app.core.config import settings
 
 JobKind = Literal["loop", "worker", "host_cron"]
 JobCategory = Literal["virus_scan", "photo_analysis", "uploads", "cleanup", "maintenance", "backup", "storage", "documents"]
-JobService = Literal["backend", "job-worker", "abgabebox-backend", "photo-analysis-worker", "storage-worker", "backup-worker", "document-worker", "host"]
+JobService = Literal["backend", "job-worker", "abgabebox-backend", "photo-analysis-worker", "storage-worker", "backup-worker", "document-worker", "media-worker", "host"]
 
 # Mindestspielraum, bevor ein Job als überfällig gilt - ein langer Tick (grosser ZIP-Import,
 # viele Dateien im Rescan) verschiebt den nächsten Lauf, ohne dass etwas kaputt ist.
@@ -126,6 +126,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("security_incident_retention", "cleanup", 24 * 60),
     # Änderungsverlauf der Protokolle nach 365 Tagen löschen (täglich, Collaboration 1.7)
     _loop("protocol_change_log_cleanup", "cleanup", 24 * 60),
+    # Claude-Zugriff: abgelaufene Verbindungen beenden, Tokens, Protokoll (90 T) und beendete
+    # Verbindungen (90 T nach Ende) löschen (app/claude_access/cleanup.py)
+    _loop("claude_access_cleanup", "cleanup", settings.claude_access_cleanup_interval_minutes),
     # Leak-Prüfung: Konten mit veralteter Prüfung für die nächste Anmeldung vormerken (täglich)
     _loop("password_breach_recheck", "maintenance", 24 * 60),
     # Kennzahlen-Rollup (Dashboard/Analysen): tickt stündlich, rechnet nur fehlende Tage.
@@ -199,6 +202,17 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
         kind="worker",
         service="document-worker",
         category="documents",
+        interval_seconds=None,
+        max_silence_seconds=15 * 60,
+    ),
+    # Galerie-Videos (eigener Container media-worker, 1.8.0): Heartbeat jede Minute und während
+    # eines langen Umwandelns über die Lease-Verlängerung; Läufe nur bei Arbeit. Warteschlange:
+    # Prüfung video_queue in /admin/system.
+    JobDefinition(
+        name="media_worker",
+        kind="worker",
+        service="media-worker",
+        category="uploads",
         interval_seconds=None,
         max_silence_seconds=15 * 60,
     ),

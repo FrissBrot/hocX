@@ -244,6 +244,8 @@ class SessionRead(BaseModel):
     mfa_grace_until: datetime | None = None
     # Passwort aus einem Datenleck bekannt (Migration 0219): Pflicht zur Änderung, nur Hinweis
     password_breached: bool = False
+    # Betriebsschalter VIDEO_UPLOADS_ENABLED (1.8.0) - nur zur Benutzerführung im Upload-Dialog
+    video_uploads_enabled: bool = False
 
 
 class BridgePreviewRead(BaseModel):

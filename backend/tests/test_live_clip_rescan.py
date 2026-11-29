@@ -12,6 +12,7 @@ from fastapi import HTTPException
 
 from app import scanner
 from app.api.routes import files as files_routes
+from app.core.config import settings
 from app.core.storage import MAIN, get_object_store
 from app.models.entities import GalleryImage, StoredFile
 from app.services.file_service import FileService
@@ -37,6 +38,12 @@ def _live_photo(db, tenant_id: int, *, photo_status: str = "clean", clip_status:
     db.add(GalleryImage(tenant_id=tenant_id, stored_file_id=photo.id, live_video_stored_file_id=clip.id))
     db.flush()
     return photo, clip
+
+
+@pytest.fixture(autouse=True)
+def _work_root(monkeypatch, tmp_path):
+    # Der Nachscan kopiert Objekte in STORAGE_WORK_ROOT (Default /app/storage-local/work).
+    monkeypatch.setattr(settings, "storage_work_root", str(tmp_path / "work"))
 
 
 def _scan_as(monkeypatch, verdicts: dict[str, str]):

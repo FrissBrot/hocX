@@ -301,6 +301,16 @@
         "title": "Unterauftragsbearbeiter: Information",
         "detail": "Vereine über den aktuellen Stand der Liste informiert",
         "problem": "Liste der Unterauftragsbearbeiter geändert, Vereine noch nicht informiert"
+      },
+      "video_queue": {
+        "title": "Video-Verarbeitung",
+        "detail": "{queued, number} Videos wartend · ältester Auftrag {oldestMinutes, number} min · {failed, number} gescheitert (24 h)",
+        "problem": "Video-Verarbeitung staut sich oder scheitert"
+      },
+      "claude_connector": {
+        "title": "Claude-Connector",
+        "detail": "{configured, select, 0 {Nicht eingerichtet} other {Antwort in {latencyMs, number} ms · letzte Stunde: {denied, number} Ablehnungen, {limited, number} Limitüberschreitungen, {errors, number} Fehler · {tokenReuse, number} Token-Wiederverwendungen (24 h)}}",
+        "problem": "Claude-Zugriff: auffällige Abrufe"
       }
     },
     "problems": {
@@ -697,6 +707,14 @@
       "connection_sync": {
         "title": "Externe Quellen abgleichen",
         "description": "Gleicht eCamp-Verbindungen mit gespeichertem Passwort im gewählten Intervall ab, pausiert sie bei abgelehnter Anmeldung und verschlüsselt Zugänge nach einer Schlüsselrotation neu."
+      },
+      "media_worker": {
+        "title": "Video-Verarbeitung",
+        "description": "Media-Worker: liest Videos aus, erzeugt Standbilder, kurze Vorschauen und abspielbare MP4-Kopien sowie bereinigte Fassungen ohne Standortspur."
+      },
+      "claude_access_cleanup": {
+        "title": "Claude-Zugriff aufräumen",
+        "description": "Stündlich: beendet abgelaufene Claude-Verbindungen, löscht abgelaufene Tokens, das Zugriffsprotokoll nach 90 Tagen und beendete Verbindungen 90 Tage nach dem Ende."
       }
     },
     "kpis": {
@@ -2082,6 +2100,56 @@
       "pendingSince": "Die Liste wurde seit der letzten Information der Vereine ({date}) geändert. Die Vereine sind noch nicht informiert.",
       "pendingNever": "Die Vereine wurden über diese Liste noch nie informiert.",
       "lastSent": "Vereine zuletzt informiert: {date}"
+    }
+  },
+  "claudeAccess": {
+    "intro": "Kennzahlen des MCP-Connectors über alle Organisationen, ohne Inhalte, Objekt-IDs oder Personen. Der Notschalter sperrt jeden Abruf sofort.",
+    "loadFailed": "Die Übersicht konnte nicht geladen werden.",
+    "kpis": {
+      "title": "Kennzahlen",
+      "tenants": "Organisationen mit Freigabe",
+      "connections": "Aktive Verbindungen",
+      "calls24h": "Abrufe 24 h",
+      "calls30d": "{count, plural, one {{formatted} Abruf in 30 Tagen} other {{formatted} Abrufe in 30 Tagen}}",
+      "denied24h": "Ablehnungen 24 h",
+      "limited24h": "Limit erreicht 24 h",
+      "withFeature": "{count, plural, one {{formatted} mit Feature} other {{formatted} mit Feature}}",
+      "pending": "{count, plural, one {{formatted} wartet auf Verbinden} other {{formatted} warten auf Verbinden}}",
+      "errors24h": "Fehler 24 h",
+      "tokenReuse30d": "Token doppelt verwendet 30 T"
+    },
+    "plans": {
+      "title": "Plan-Zuordnung",
+      "description": "In welchen Plänen das Feature «Claude-Zugriff» enthalten ist. Ändern im Plan-Editor.",
+      "edit": "Pläne bearbeiten",
+      "empty": "Keine Pläne.",
+      "included": "Enthalten",
+      "notIncluded": "Nicht enthalten",
+      "columns": {
+        "plan": "Plan",
+        "tenants": "Organisationen"
+      }
+    },
+    "switch": {
+      "enable": "Claude-Zugriff einschalten",
+      "disable": "Notschalter: alles sperren",
+      "enableTitle": "Claude-Zugriff wieder einschalten?",
+      "disableTitle": "Claude-Zugriff für alle sperren?",
+      "enableMessage": "Organisationen mit Freigabe können wieder über Claude lesen.",
+      "disableMessage": "Jeder Abruf über den Connector wird sofort abgelehnt, für alle Organisationen. Verbindungen und Einstellungen bleiben erhalten.",
+      "enabled": "Claude-Zugriff eingeschaltet",
+      "disabled": "Claude-Zugriff für alle gesperrt",
+      "failed": "Der Schalter konnte nicht gesetzt werden.",
+      "offBanner": "Der Notschalter ist aktiv: Claude kann zurzeit bei keiner Organisation lesen."
+    },
+    "systemHint": "Den Zustand des Connector-Dienstes zeigt der <link>Systemstatus</link>.",
+    "notConfigured": "Der Connector-Dienst ist nicht eingerichtet (Domain fehlt). Einschalten ist erst danach möglich.",
+    "daily": {
+      "title": "Abrufe der letzten 30 Tage",
+      "bucket": "Tag",
+      "calls": "Abrufe",
+      "denied": "Ablehnungen",
+      "limited": "Limit erreicht"
     }
   }
 }

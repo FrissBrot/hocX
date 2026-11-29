@@ -73,6 +73,10 @@ services:
   db:
     image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
     restart: unless-stopped
+    # default wie bisher; media für den media-worker (internes Netz ohne Internet)
+    networks:
+      - default
+      - media
     mem_limit: 768m
     cpus: 1.0
     # Audit finding, 2026-08-26: Postgres ran with pure factory defaults (shared_buffers
@@ -279,6 +283,7 @@ services:
       CLOUD_IMPORT_DROPBOX_APP_KEY: ${CLOUD_IMPORT_DROPBOX_APP_KEY:-}
       CLOUD_IMPORT_DROPBOX_APP_SECRET: ${CLOUD_IMPORT_DROPBOX_APP_SECRET:-}
       CLOUD_IMPORT_WEBDAV_ENABLED: ${CLOUD_IMPORT_WEBDAV_ENABLED:-true}
+      CLAUDE_CONNECTOR_DOMAIN: ${CLAUDE_CONNECTOR_DOMAIN:-}
       LOCAL_S3_ENDPOINT: http://local-s3:3900
       LOCAL_S3_BUCKET: hocx-main
       LOCAL_S3_ABGABEBOX_BUCKET: hocx-abgabebox
@@ -305,6 +310,7 @@ services:
       # auch wenn /app/storage spaeter auf ein Netzwerk-/Cloud-Volume umgehaengt wird
       # (siehe FileService.ensure_thumbnail).
       - ./storage-local/thumbnails:/app/storage-local/thumbnails
+      - ./storage-local/video-cache:/app/storage-local/video-cache
       - ./storage-local/work:/app/storage-local/work
       # Zugriff auf die von der Abgabebox geschriebenen Dateien fuer Admin-Downloads
       # und zum Loeschen beim "Wieder aufschalten" (siehe submission_service.py).
@@ -537,6 +543,10 @@ services:
       TRAEFIK_WEBSITE_DOMAIN: ${TRAEFIK_WEBSITE_DOMAIN:-}
       # Eigene Origin des Google Pickers (proxy.ts: nur /google-picker, gelockerte CSP nur dort)
       CLOUD_IMPORT_PICKER_DOMAIN: ${CLOUD_IMPORT_PICKER_DOMAIN:-}
+      # Zustimmungsseite /claude-connect (proxy.ts, lib/csp.ts): form-action erlaubt dort nur den
+      # Connector-Host und die Origins der Redirect-URIs (303 nach dem Formular-POST); gleiche Werte wie claude-connector
+      CLAUDE_CONNECTOR_DOMAIN: ${CLAUDE_CONNECTOR_DOMAIN:-}
+      CLAUDE_ALLOWED_REDIRECT_URIS: ${CLAUDE_ALLOWED_REDIRECT_URIS:-https://claude.ai/api/mcp/auth_callback}
       WEBSITE_CONTACT_EMAIL: ${WEBSITE_CONTACT_EMAIL:-}
       # Hilfe-Links in der App (lib/docs.ts); leer = keine Links
       TRAEFIK_DOCS_DOMAIN: ${TRAEFIK_DOCS_DOMAIN:-}
@@ -924,6 +934,117 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # Galerie-Videos (app/workers/media_worker.py, 1.8.0): ffprobe/ffmpeg auf nicht vertrauenswürdigen
+  # Videos, nur hier und nur in der Sandbox (services/documents/sandbox.py). Keine Anmelde-/Admin-
+  # Secrets, keine Ports, kein Internet: nur das interne Netz media (Datenbank) und storage (S3).
+  # Gemessen (WP0): 4K-HEVC → 1080p H.264 ~2.6x Echtzeit bei 1.5 CPU, Spitze ~0.8 GB.
+  media-worker:
+    build:
+      context: ./backend
+    user: "0:0"
+    # Root nur wegen der Bind-Mount-Rechte im Dev-Checkout; ohne Capabilities und ohne
+    # Rechteausweitung, weil hier nicht vertrauenswürdige Videos verarbeitet werden.
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 1.5
+    pids_limit: 256
+    environment:
+      HOCX_ENVIRONMENT: development
+      # Nur die App-Rolle und der Speicher-Schlüssel (kein env_file, keine Owner-URL, keine Secrets)
+      APP_DATABASE_URL: ${APP_DATABASE_URL}
+      HOCX_PROCESS_KIND: media-worker
+      DB_POOL_SIZE: "3"
+      DB_MAX_OVERFLOW: "2"
+      PYTHONPATH: /app
+      STORAGE_ROOT: /app/storage
+      EXPORT_ROOT: /app/storage/exports
+      UPLOAD_ROOT: /app/storage/uploads
+      THUMBNAIL_ROOT: /app/storage-local/thumbnails
+      VIDEO_CACHE_ROOT: /app/storage-local/video-cache
+      ABGABEBOX_STORAGE_ROOT: /app/abgabebox-storage
+      STORAGE_CREDENTIALS_KEY: ${STORAGE_CREDENTIALS_KEY:-}
+      STORAGE_WORK_ROOT: /app/storage-local/work
+    command: ["python", "-m", "app.workers.media_worker"]
+    volumes:
+      - ./backend:/app
+      - ${HOCX_STORAGE_PATH:-./storage}:/app/storage
+      - ./storage-local/thumbnails:/app/storage-local/thumbnails
+      - ./storage-local/video-cache:/app/storage-local/video-cache
+      - ./storage-local/work:/app/storage-local/work
+    networks:
+      - media
+      - storage
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Claude-Zugriff (MCP-Connector, 1.8): eigene App ohne die Router der Haupt-App, siehe
+  # docker-compose.release.yml. Ohne CLAUDE_CONNECTOR_DOMAIN «nicht eingerichtet».
+  claude-connector:
+    build:
+      context: ./backend
+    user: "0:0"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 256
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOCX_ENVIRONMENT: development
+      DATABASE_URL: ${DATABASE_URL}
+      APP_DATABASE_URL: ${APP_DATABASE_URL}
+      HOCX_PROCESS_KIND: claude-connector
+      DB_POOL_SIZE: "4"
+      DB_MAX_OVERFLOW: "2"
+      PYTHONPATH: /app
+      STORAGE_ROOT: /app/storage
+      UPLOAD_ROOT: /app/storage/uploads
+      STORAGE_CREDENTIALS_KEY: ${STORAGE_CREDENTIALS_KEY:-}
+      STORAGE_WORK_ROOT: /app/storage-local/work
+      REDIS_URL: redis://redis:6379/0
+      TRAEFIK_DOMAIN: ${TRAEFIK_DOMAIN:-}
+      CLAUDE_CONNECTOR_DOMAIN: ${CLAUDE_CONNECTOR_DOMAIN:-}
+    command: ["uvicorn", "app.claude_access.connector_app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]
+    volumes:
+      - ./backend:/app
+      - ${HOCX_STORAGE_PATH:-./storage}:/app/storage:ro
+      - ./storage-local/work:/app/storage-local/work
+    networks:
+      - default
+      - storage
+      - cache
+    depends_on:
+      backend:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${COMPOSE_PROJECT_NAME}_default"
+      - "traefik.http.routers.hocx-claude-connector.rule=Host(`${CLAUDE_CONNECTOR_DOMAIN:-claude-connector.invalid}`) && (Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`))"
+      - "traefik.http.routers.hocx-claude-connector.entrypoints=websecure"
+      - "traefik.http.routers.hocx-claude-connector.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.hocx-claude-connector.service=hocx-claude-connector"
+      - "traefik.http.services.hocx-claude-connector.loadbalancer.server.port=8000"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   # Schwere Hintergrundarbeit ausserhalb der uvicorn-Worker (Concurrency-Audit Paket 10,
   # app/workers/job_worker.py) - siehe docker-compose.release.yml.
   job-worker:
@@ -989,6 +1110,7 @@ services:
       - ./backend:/app
       - ${HOCX_STORAGE_PATH:-./storage}:/app/storage
       - ./storage-local/thumbnails:/app/storage-local/thumbnails
+      - ./storage-local/video-cache:/app/storage-local/video-cache
       - ./storage-local/work:/app/storage-local/work
       - ${HOCX_STORAGE_PATH:-./storage}/abgabebox-uploads:/app/abgabebox-storage
       # Job geoip_update (app/core/geoip.py) legt hier die DB-IP-Länderdatenbank ab
@@ -1013,6 +1135,9 @@ services:
     # bis zum naechsten Tag auf dem alten Stand - mit 12 Checks spaetestens nach 2 Stunden.
     environment:
       FRESHCLAM_CHECKS: "12"
+    # Videos (1.8.0): INSTREAM-Puffer bis 1 GiB auf Platte (TemporaryDirectory im Datenbank-Volume,
+    # infra/clamav/clamd.conf) statt im Container-RAM; der Ordner wird vor dem Start angelegt.
+    entrypoint: ["/bin/sh", "-c", "mkdir -p /var/lib/clamav/tmp && chown clamav:clamav /var/lib/clamav/tmp && exec /init"]
     # Grosszuegiger als die anderen Services - die Signaturdatenbank allein braucht schon
     # mehrere hundert MB im Speicher, ein zu enges Limit fuehrt zu Crash-Loops statt Schutz.
     mem_limit: 1536m
@@ -1129,6 +1254,9 @@ networks:
     internal: true
   # Objektspeicher: nur Backend, Worker, Abgabebox und Foto-Worker erreichen das lokale S3.
   storage:
+    internal: true
+  # Videos: media-worker erreicht nur die Datenbank (und über storage das S3), kein Internet.
+  media:
     internal: true
 
 volumes:

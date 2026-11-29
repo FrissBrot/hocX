@@ -234,8 +234,9 @@ export function GlobalSearch({
         label: file.name,
         sublabel: file.context || undefined,
         keywords: file.name,
-        icon: file.is_image ? "photos" : "files",
-        href: `${file.is_image ? "/photos" : "/files"}?open=${file.id}`,
+        // Videos (1.8) liegen in der Galerie wie Fotos, mit eigenem Symbol.
+        icon: file.is_video ? "video" : file.is_image ? "photos" : "files",
+        href: `${file.is_image || file.is_video ? "/photos" : "/files"}?open=${file.id}`,
       });
     }
     return result.sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));

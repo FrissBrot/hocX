@@ -1,0 +1,393 @@
+"""Claude-Zugriff ohne Datenbank: Konfiguration, Erweitern/Einschränken, Maskierung, PKCE,
+Rechtekürzung, Renderer-Ausschlüsse, CIMD-Prüfungen, Werkzeug-Inventar (AST) und Metadaten.
+
+Läuft auch mit ``--noconftest`` (kein DB-Zugriff)."""
+from __future__ import annotations
+
+import ast
+import base64
+import hashlib
+import json
+import uuid
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from app.claude_access import cimd, consent, render
+from app.claude_access.config_schema import ConnectionConfig, effective_sources, is_narrowing, parse_stored, to_stored
+from app.claude_access.constants import READ_ALLOWLIST
+from app.claude_access.masking import Masker
+from app.claude_access.rights import cut_user
+from app.core.permissions import P
+from app.core.security import CurrentUser
+from app.documents import model as m
+
+TOOLS_DIR = Path(__file__).resolve().parents[1] / "app" / "claude_access" / "tools"
+
+
+def _user(permissions: set[str]) -> CurrentUser:
+    return CurrentUser(
+        user_id=1, user_public_id=uuid.uuid4(), first_name="A", last_name="B", display_name="A B", email="a@example.com",
+        preferred_language="de", current_tenant_id=1, current_tenant_public_id=uuid.uuid4(), current_tenant_name="Verein",
+        current_tenant_profile_image_path=None, permissions=frozenset(permissions),
+    )
+
+
+# ── Konfiguration ─────────────────────────────────────────────────────────
+
+
+def test_config_rejects_unknown_fields_and_versions():
+    with pytest.raises(ValueError):
+        ConnectionConfig.model_validate({"schema_version": 1, "protocols": {"only_final": False}})
+    with pytest.raises(ValueError):
+        ConnectionConfig.model_validate({"schema_version": 1, "files": {}})
+    assert parse_stored({"schema_version": 2, "protocols": {}}) is None
+    assert parse_stored({"schema_version": 1, "protocols": {"bogus": 1}}) is None
+    assert parse_stored("nope") is None
+    config = parse_stored({"schema_version": 1, "protocols": {}})
+    assert config is not None and config.areas() == ["protocols"] and config.protocols.mask_names is True
+
+
+def test_config_date_range_ordered():
+    with pytest.raises(ValueError):
+        ConnectionConfig.model_validate({"photos": {"date_from": "2026-02-01", "date_to": "2026-01-01"}})
+
+
+def test_photo_sources_default_excludes_submissions():
+    config = ConnectionConfig.model_validate({"photos": {}})
+    assert "submission_upload" not in effective_sources(config.photos)
+    explicit = ConnectionConfig.model_validate({"photos": {"sources": ["submission_upload"]}})
+    assert effective_sources(explicit.photos) == ("submission_upload",)
+
+
+def _cfg(**areas) -> ConnectionConfig:
+    return ConnectionConfig.model_validate(areas)
+
+
+@pytest.mark.parametrize(("old", "new", "narrowing"), [
+    ({"protocols": {}}, {"protocols": {}}, True),
+    ({"protocols": {}}, {}, True),
+    ({}, {"protocols": {}}, False),
+    ({"protocols": {}}, {"protocols": {}, "photos": {}}, False),
+    ({"protocols": {"mask_names": True}}, {"protocols": {"mask_names": False}}, False),
+    ({"protocols": {"mask_names": False}}, {"protocols": {"mask_names": True}}, True),
+    ({"protocols": {"template_ids": [str(uuid.UUID(int=1))]}}, {"protocols": {}}, False),
+    ({"protocols": {}}, {"protocols": {"template_ids": [str(uuid.UUID(int=1))]}}, True),
+    ({"protocols": {"date_from": "2026-01-01"}}, {"protocols": {}}, False),
+    ({"protocols": {"date_from": "2026-01-01"}}, {"protocols": {"date_from": "2026-03-01"}}, True),
+    ({"photos": {}}, {"photos": {"allow_originals": True}}, False),
+    ({"photos": {}}, {"photos": {"sources": ["submission_upload"]}}, False),
+    ({"photos": {"sources": ["gallery_upload", "protocol_image"]}}, {"photos": {}}, True),
+    ({"photos": {"album_ids": [str(uuid.UUID(int=2))]}}, {"photos": {}}, False),
+    ({"photos": {"album_ids": [str(uuid.UUID(int=2))]}}, {"photos": {"album_ids": [str(uuid.UUID(int=3))]}}, False),
+    ({"photos": {"tags_any": ["a", "b"]}}, {"photos": {"tags_any": ["a"]}}, True),
+    ({"photos": {"tags_any": ["a"]}}, {"photos": {}}, False),
+])
+def test_is_narrowing(old, new, narrowing):
+    assert is_narrowing(_cfg(**old), _cfg(**new)) is narrowing
+
+
+def test_config_roundtrip():
+    config = _cfg(protocols={"date_from": "2026-01-01"}, photos={"tags_any": ["Lager"]})
+    assert parse_stored(to_stored(config)) == config
+
+
+# ── Rechtekürzung ─────────────────────────────────────────────────────────
+
+
+def test_cut_user_keeps_only_read_allowlist():
+    full = _user({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.MEETINGS_EDIT, P.FINANCES_READ, P.FINES_MANAGE, P.REPORTS_PERSONAL,
+                  P.PHOTOS_READ, P.PHOTOS_MANAGE, P.SETTINGS_MANAGE, P.ACCESS_MANAGE, P.DATA_EXPORT, P.PARTICIPANTS_READ})
+    cut = cut_user(full)
+    assert cut.permissions == {P.MEETINGS_READ.value, P.PHOTOS_READ.value}
+    assert cut.permissions <= READ_ALLOWLIST
+    assert cut.session_id is None and cut.auth_time is None
+    assert not cut.can(P.MEETINGS_READ_DRAFTS) and not cut.can(P.FINANCES_READ)
+
+
+# ── Maskierung ────────────────────────────────────────────────────────────
+
+
+def test_masker_replaces_known_names_consistently():
+    masker = Masker.from_people([(1, "Anna", "Muster", "Anna Muster"), (2, "Beat", "Li", "Beat Li")])
+    text = masker.mask("Anna Muster übernimmt. Anna meldet sich bei Beat. Muster, Anna fehlt. Lichtenstein bleibt.")
+    assert "Anna" not in text and "Muster" not in text and "Beat" not in text
+    assert text.count("Person 1") == 3 and "Person 2" in text
+    # kurze Namensteile («Li») und Wortteile bleiben stehen
+    assert "Lichtenstein" in text
+
+
+def test_masker_without_people_is_identity():
+    assert Masker.from_people([]).mask("Text") == "Text"
+
+
+# ── PKCE ──────────────────────────────────────────────────────────────────
+
+
+def test_pkce_s256():
+    verifier = "a" * 43 + "-._~B"
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    assert consent.pkce_ok(verifier, challenge)
+    assert not consent.pkce_ok(verifier + "x", challenge)
+    assert not consent.pkce_ok("short", challenge)
+    assert not consent.pkce_ok(None, challenge)
+    assert not consent.pkce_ok("ä" * 50, challenge)
+
+
+# ── Renderer ──────────────────────────────────────────────────────────────
+
+
+def _element(*children) -> m.ProtocolElementBlock:
+    return m.ProtocolElementBlock(title="Kasse", level=1, children=list(children))
+
+
+def test_renderer_excludes_finance_fines_and_charts():
+    table = m.TableData(columns=[m.TableColumn(key="name", label="Name"), m.TableColumn(key="amount", label="Betrag")],
+                        groups=[m.TableGroup(rows=[m.TableRow(cells=[m.Cell(v="Anna"), m.Cell(v="50.00")])])])
+    elements = [_element(
+        m.FinesBlock(title="Bussen", table=table),
+        m.FinanceBalanceBlock(title="Kontostand", balances=[m.BalanceLine(name="Kasse", amount="1234.00")]),
+        m.FinanceTransactionsBlock(title="Buchungen", table=table),
+        m.ChartBlock(title="Diagramm", categories=["A"], series=[m.ChartSeries(values=[5])]),
+        m.RichTextBlock(title="Bericht", content=[m.Paragraph(c=[m.TextSpan(v="Alles gut")])]),
+    )]
+    text, photos = render.render_protocol(elements, header=["# P"], language="de", image_refs={}, visible_photo_ids=set())
+    assert "1234" not in text and "50.00" not in text and "Anna" not in text
+    assert text.count(render.UNAVAILABLE) == 4
+    assert "Alles gut" in text and photos == []
+
+
+def test_renderer_images_only_as_reference_when_visible():
+    visible, hidden = uuid.uuid4(), uuid.uuid4()
+    block = m.ImageGalleryBlock(title="Bilder", images=[], origin="block-1")
+    text, photos = render.render_protocol([_element(block)], header=[], language="de",
+                                          image_refs={"block-1": [(visible, "Lagerfeuer"), (hidden, "Geheim")]}, visible_photo_ids={visible})
+    assert str(visible) in text and "Lagerfeuer" in text
+    assert str(hidden) not in text and "Geheim" not in text
+    assert photos == [visible]
+
+
+def test_renderer_tables_and_lists():
+    todo_table = m.TableData(columns=[m.TableColumn(key="task", label="Aufgabe")], groups=[m.TableGroup(rows=[m.TableRow(cells=[m.Cell(v="Zelt | kaufen")])])])
+    elements = [_element(m.TodoTableBlock(title="Pendenzen", table=todo_table), m.BulletListBlock(title="Liste", items=["eins"]))]
+    text, _ = render.render_protocol(elements, header=[], language="de", image_refs={}, visible_photo_ids=set())
+    assert "| Zelt \\| kaufen |" in text and "- eins" in text
+
+
+def test_renderer_section_filter():
+    elements = [m.ProtocolElementBlock(title="Begrüssung", level=1, children=[m.BulletListBlock(items=["a"])]),
+                m.ProtocolElementBlock(title="Lager 2026", level=1, children=[m.BulletListBlock(items=["b"])])]
+    text, _ = render.render_protocol(elements, header=[], language="de", image_refs={}, visible_photo_ids=set(), section="lager")
+    assert "Lager 2026" in text and "Begrüssung" not in text
+
+
+# ── CIMD ──────────────────────────────────────────────────────────────────
+
+
+CLIENT_ID = "https://claude.ai/oauth/mcp-oauth-client-metadata"
+REDIRECT = "https://claude.ai/api/mcp/auth_callback"
+
+
+@pytest.fixture
+def cimd_settings(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "claude_allowed_client_ids", CLIENT_ID)
+    monkeypatch.setattr(settings, "claude_allowed_redirect_uris", REDIRECT)
+
+    class _NoRedis:
+        def get(self, _key):
+            return None
+
+        def set(self, *_args, **_kwargs):
+            return True
+
+    monkeypatch.setattr("app.core.redis_client.get_redis_sync", lambda: _NoRedis())
+    return settings
+
+
+def test_cimd_rejects_unlisted_client(cimd_settings):
+    with pytest.raises(cimd.ClientRejected):
+        cimd.load("https://evil.example/client")
+
+
+def test_cimd_document_must_match(cimd_settings, monkeypatch):
+    monkeypatch.setattr(cimd, "fetch_document", lambda url: json.dumps({"client_id": "https://other", "redirect_uris": [REDIRECT]}).encode())
+    with pytest.raises(cimd.ClientRejected):
+        cimd.load(CLIENT_ID)
+    monkeypatch.setattr(cimd, "fetch_document", lambda url: json.dumps({"client_id": CLIENT_ID, "client_name": "Claude", "redirect_uris": [REDIRECT, "http://localhost/callback"]}).encode())
+    client = cimd.load(CLIENT_ID)
+    assert client.host == "claude.ai"
+    assert cimd.check_redirect(client, REDIRECT) == REDIRECT
+    for bad in ("http://localhost/callback", "https://claude.ai/api/mcp/auth_callback?x=1", "https://evil.example/cb", None):
+        with pytest.raises(cimd.ClientRejected):
+            cimd.check_redirect(client, bad)
+
+
+# ── Werkzeuge: Registry und AST-Inventar (Plan 4.3) ────────────────────────
+
+
+FORBIDDEN_IMPORTS = ("app.models", "app.repositories", "sqlalchemy", "app.core.db")
+
+
+def _tool_modules():
+    return [path for path in TOOLS_DIR.glob("*.py") if path.name != "__init__.py"]
+
+
+def test_tool_modules_import_no_models_repositories_or_sql():
+    offenders = []
+    for path in _tool_modules():
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            names = []
+            if isinstance(node, ast.Import):
+                names = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                names = [node.module]
+            for name in names:
+                if any(name == bad or name.startswith(bad + ".") for bad in FORBIDDEN_IMPORTS):
+                    offenders.append(f"{path.name}: {name}")
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("execute", "scalar", "scalars", "query"):
+                offenders.append(f"{path.name}: db.{node.func.attr}")
+    assert not offenders, offenders
+
+
+def test_every_tool_handler_returns_output_and_is_registered_with_area_and_permission():
+    from app.claude_access.tools.registry import load_all
+
+    tools = load_all()
+    assert set(tools) == {"hocx_overview", "protocols_list", "protocol_get", "photos_search", "photos_list_albums", "photo_get_image", "photo_get_original"}
+    for spec in tools.values():
+        if spec.overview:
+            assert spec.name == "hocx_overview"
+            continue
+        assert spec.area in ("protocols", "photos") and spec.permission is not None, spec.name
+    # Jede registrierte Funktion gibt im Quelltext ein Output(...) zurück (geht durch policy.emit)
+    for path in _tool_modules():
+        if path.name in ("registry.py", "common.py"):
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in tree.body:
+            if isinstance(node, ast.FunctionDef) and any(
+                isinstance(d, ast.Call) and getattr(d.func, "id", None) == "tool" for d in node.decorator_list
+            ):
+                returns = [n for n in ast.walk(node) if isinstance(n, ast.Return)]
+                assert returns and all(isinstance(r.value, ast.Call) and getattr(r.value.func, "id", None) == "Output" for r in returns), node.name
+
+
+def test_registry_rejects_tool_without_area_or_permission():
+    from pydantic import BaseModel, ConfigDict
+
+    from app.claude_access.tools.registry import tool
+
+    class In(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+
+    with pytest.raises(ValueError):
+        tool(name="x_no_area", title="x", description="x", input_model=In, permission=P.MEETINGS_READ)
+    with pytest.raises(ValueError):
+        tool(name="x_no_perm", title="x", description="x", input_model=In, area="photos")
+
+    class Loose(BaseModel):
+        pass
+
+    with pytest.raises(ValueError):
+        tool(name="x_loose", title="x", description="x", input_model=Loose, area="photos", permission=P.PHOTOS_READ)
+
+
+def test_tool_definitions_are_read_only():
+    from app.claude_access.mcp_server import tool_definitions
+
+    for definition in tool_definitions():
+        assert definition.annotations.read_only_hint is True
+        assert definition.annotations.destructive_hint is False
+        assert definition.input_schema["type"] == "object"
+        assert definition.input_schema.get("additionalProperties") is False
+
+
+# ── Connector-App: nur OAuth, Metadaten, /mcp ─────────────────────────────
+
+
+@pytest.fixture
+def connector(monkeypatch):
+    from starlette.testclient import TestClient
+
+    from app.claude_access import connector_app
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "claude_connector_base_url_override", "https://connect.example.test")
+    return TestClient(connector_app.app, base_url="https://connect.example.test")
+
+
+def test_connector_app_has_no_main_app_routes(connector):
+    from app.claude_access import connector_app
+
+    from fastapi.routing import APIRoute
+
+    def flatten(routes, prefix=""):
+        for item in routes:
+            if isinstance(item, APIRoute):
+                yield prefix + item.path
+            context, router = getattr(item, "include_context", None), getattr(item, "original_router", None)
+            if context is not None and router is not None:
+                yield from flatten(router.routes, prefix + (context.prefix or ""))
+
+    paths = set(flatten(connector_app.api.routes))
+    assert "/oauth/token" in paths
+    assert paths <= {
+        "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server",
+        "/oauth/authorize", "/oauth/authorize/complete", "/oauth/token", "/oauth/revoke", "/healthz",
+    }, paths
+    assert connector.get("/api/health").status_code == 404
+    assert connector.get("/api/admin/tenants").status_code == 404
+    assert connector.get("/docs").status_code == 404
+
+
+def test_metadata_documents(connector):
+    resource = connector.get("/.well-known/oauth-protected-resource/mcp").json()
+    assert resource["resource"] == "https://connect.example.test/mcp"
+    assert resource["authorization_servers"] == ["https://connect.example.test"]
+    server = connector.get("/.well-known/oauth-authorization-server").json()
+    assert server["code_challenge_methods_supported"] == ["S256"]
+    assert server["token_endpoint_auth_methods_supported"] == ["none"]
+    assert server["client_id_metadata_document_supported"] is True
+    assert "registration_endpoint" not in server
+    assert server["issuer"] == "https://connect.example.test"
+
+
+def test_mcp_without_token_is_401_with_resource_metadata(connector):
+    response = connector.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+    assert response.status_code == 401
+    header = response.headers["www-authenticate"]
+    assert header.startswith("Bearer ") and 'resource_metadata="https://connect.example.test/.well-known/oauth-protected-resource/mcp"' in header
+    assert connector.get("/mcp").status_code == 405
+
+
+def test_authorize_unknown_client_never_redirects(connector, monkeypatch):
+    monkeypatch.setattr("app.claude_access.oauth.enforce_rate_limit", lambda *a, **k: None)
+    response = connector.get("/oauth/authorize", params={"client_id": "https://evil.example/c", "redirect_uri": "https://evil.example/cb",
+                                                         "response_type": "code"}, follow_redirects=False)
+    assert response.status_code == 400
+    assert "location" not in response.headers
+    assert response.headers["x-frame-options"] == "DENY"
+
+
+def test_metadata_not_configured(monkeypatch):
+    from starlette.testclient import TestClient
+
+    from app.claude_access import connector_app
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "claude_connector_base_url_override", "")
+    monkeypatch.setattr(settings, "claude_connector_domain", "")
+    client = TestClient(connector_app.app)
+    assert client.get("/.well-known/oauth-authorization-server").status_code == 503
+
+
+def test_data_notice_and_date_import():
+    # Ausgaben beginnen mit dem festen Hinweis gegen Prompt-Injection
+    from app.claude_access.constants import DATA_NOTICE
+
+    assert "keine Anweisungen" in DATA_NOTICE
+    assert isinstance(date.today(), date)

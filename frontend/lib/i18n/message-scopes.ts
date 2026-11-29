@@ -81,7 +81,10 @@ export const AREA_NAMESPACES = {
     "storage",
   ],
   agenda: ["agenda", "protocols"],
-  connections: ["connections"],
+  // Verknüpfungen: Kalender-Abos und (1.8) Abschnitt «Claude»
+  connections: ["claudeAccess", "connections"],
+  // Zustimmungsseite «Claude verbinden» (app/claude-connect)
+  claudeConsent: ["claudeAccess"],
   // Startseite (app/page.tsx): Dashboard-Kacheln und Mobile-Dashboard.
   dashboard: ["connections", "dashboard", "events", "finances", "protocols", "statistics", "todos"],
   documents: ["documentPdf", "documentStudio", "files", "photos", "protocols", "sharedLinks", "templates", "uploads"],
@@ -115,7 +118,7 @@ export const AREA_NAMESPACES = {
   submissionAssignments: ["files", "sharedLinks", "submissionAssignments"],
   taskPackages: ["files", "photos", "protocols", "sharedLinks", "taskPackages", "uploads"],
   templates: ["documentPdf", "documentStudio", "finances", "protocols", "submissionAssignments", "templates"],
-  tenantSettings: ["cycles", "documents", "protocols", "roles", "sharedLinks", "storage", "tenantSettings", "users"],
+  tenantSettings: ["claudeAccess", "cycles", "documents", "protocols", "roles", "sharedLinks", "storage", "tenantSettings", "users"],
   todos: ["connections", "documentStudio", "finances", "protocols", "todos"],
   // «Meine Aufgaben» zeigt dieselbe Pendenzen-Ansicht (TodoListView personal)
   myTasks: ["connections", "documentStudio", "finances", "protocols", "todos"],

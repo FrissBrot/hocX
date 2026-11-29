@@ -104,6 +104,10 @@ def _group_ids(db: Session, stored_file_id: int) -> list[int]:
     )
     if live is not None:
         ids.append(live)
+    # Galerie-Video (0337): Abspielkopie und Vorschau gehen mit dem Original
+    from app.services.video_service import companion_ids
+
+    ids += [file_id for file_id in companion_ids(db, stored_file_id) if file_id not in ids]
     version_ids = select(DocumentFile.document_version_id).where(
         DocumentFile.stored_file_id == stored_file_id, DocumentFile.role == "original"
     )

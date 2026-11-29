@@ -125,6 +125,108 @@
         "kassier"
       ]
     },
+    "POST /api/claude-access/consent/approve": {
+      "handler": "claude_access.approve_consent",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/claude-access/me/connections": {
+      "handler": "claude_access.create_my_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "PATCH /api/claude-access/me/connections/{connection_id}": {
+      "handler": "claude_access.update_my_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/claude-access/me/connections/{connection_id}/prepare": {
+      "handler": "claude_access.prepare_my_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/claude-access/me/options": {
+      "handler": "claude_access.get_my_options",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/claude-access/me/preview": {
+      "handler": "claude_access.preview_my_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/claude-access/tenant": {
+      "handler": "claude_access.get_tenant_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/claude-access/tenant": {
+      "handler": "claude_access.put_tenant_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/claude-access/tenant/connections": {
+      "handler": "claude_access.list_tenant_connections",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/claude-access/tenant/connections/{connection_id}/log": {
+      "handler": "claude_access.get_tenant_connection_log",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/claude-access/tenant/connections/{connection_id}/revoke": {
+      "handler": "claude_access.revoke_tenant_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/claude-access/tenant/users": {
+      "handler": "claude_access.list_tenant_users",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/claude-access/tenant/users/search": {
+      "handler": "claude_access.search_tenant_users",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/claude-access/tenant/users/{user_id}": {
+      "handler": "claude_access.put_tenant_user",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/cloud-import/jobs": {
       "handler": "cloud_import.list_import_jobs",
       "allowed": [
@@ -1590,6 +1692,18 @@
         "writer"
       ]
     },
+    "GET /api/media-settings": {
+      "handler": "media_settings.get_media_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/media-settings": {
+      "handler": "media_settings.update_media_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
     "DELETE /api/participants": {
       "handler": "participants.bulk_delete_participants",
       "allowed": [
@@ -2449,6 +2563,36 @@
       "handler": "files.rename_stored_file",
       "allowed": []
     },
+    "GET /api/stored-files/{stored_file_id}/playback": {
+      "handler": "files.get_video_playback",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
+    "GET /api/stored-files/{stored_file_id}/poster": {
+      "handler": "files.get_video_poster",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
+    "GET /api/stored-files/{stored_file_id}/preview": {
+      "handler": "files.get_video_preview",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
     "PATCH /api/stored-files/{stored_file_id}/tags": {
       "handler": "files.update_stored_file_tags",
       "allowed": []
@@ -2462,6 +2606,15 @@
         "reader"
       ],
       "serves_files": true
+    },
+    "POST /api/stored-files/{stored_file_id}/video/prepare": {
+      "handler": "files.prepare_video_playback",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
     },
     "GET /api/submission-assignments": {
       "handler": "submission_assignments.list_assignments",
@@ -3333,8 +3486,38 @@
         "admin"
       ]
     },
+    "DELETE /api/users/{user_id}": {
+      "handler": "users.delete_user",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/users/{user_id}": {
+      "handler": "users.get_user",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/users/{user_id}": {
+      "handler": "users.patch_user",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/users/{user_id}/access-preview": {
       "handler": "roles.get_access_preview",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/users/{user_id}/mfa": {
+      "handler": "users.get_user_mfa",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "DELETE /api/users/{user_id}/mfa/factors/{factor_id}": {
+      "handler": "users.delete_user_mfa_factor",
       "allowed": [
         "admin"
       ]

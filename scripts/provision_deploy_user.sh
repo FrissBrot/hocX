@@ -120,6 +120,7 @@ install -d -m 2770 -o "$DEPLOY_USER" -g "$STORAGE_GROUP_ID" \
   "$REPO_DIR/storage/abgabebox-uploads" \
   "$REPO_DIR/storage-local" \
   "$REPO_DIR/storage-local/thumbnails" \
+  "$REPO_DIR/storage-local/video-cache" \
   "$REPO_DIR/infra/traefik/dynamic"
 
 for runtime_dir in "$REPO_DIR/storage" "$REPO_DIR/storage-local" "$REPO_DIR/infra/traefik/dynamic"; do

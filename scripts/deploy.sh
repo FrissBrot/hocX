@@ -488,6 +488,21 @@ run_preflight() {
   elif [ -n "${CLOUD_IMPORT_GOOGLE_API_KEY:-}" ]; then
     echo "Hinweis: CLOUD_IMPORT_PICKER_DOMAIN fehlt - Google Drive wird nicht angeboten (RUNBOOK 27.2)." >&2
   fi
+  # Claude-Zugriff (1.8): eigener Host des Connectors, nicht App-, Admin-, Abgabebox-, Doku-, Website-
+  # oder Picker-Domain (eigener Router, eigenes Zertifikat). Leer = Funktion nicht eingerichtet.
+  if [ -n "${CLAUDE_CONNECTOR_DOMAIN:-}" ]; then
+    if ! [[ "${CLAUDE_CONNECTOR_DOMAIN}" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$ ]]; then
+      echo "CLAUDE_CONNECTOR_DOMAIN muss ein Hostname sein (z. B. connect.hocx.ch, ohne https:// und ohne Port)." >&2
+      return 1
+    fi
+    local claude_other
+    for claude_other in "${TRAEFIK_DOMAIN:-}" "${TRAEFIK_ADMIN_DOMAIN:-}" "${TRAEFIK_ABGABEBOX_DOMAIN:-}" "${TRAEFIK_DOCS_DOMAIN:-}" "${TRAEFIK_WEBSITE_DOMAIN:-}" "${CLOUD_IMPORT_PICKER_DOMAIN:-}"; do
+      if [ -n "$claude_other" ] && [ "$claude_other" = "$CLAUDE_CONNECTOR_DOMAIN" ]; then
+        echo "CLAUDE_CONNECTOR_DOMAIN muss eine eigene Subdomain sein (nicht $claude_other)." >&2
+        return 1
+      fi
+    done
+  fi
   if [ -n "${CLOUD_IMPORT_GOOGLE_CLIENT_SECRET_EXPIRES:-}" ] && ! [[ "${CLOUD_IMPORT_GOOGLE_CLIENT_SECRET_EXPIRES}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
     echo "CLOUD_IMPORT_GOOGLE_CLIENT_SECRET_EXPIRES muss leer oder ein Datum (JJJJ-MM-TT) sein." >&2
     return 1
@@ -768,7 +783,7 @@ prepare_thumbnail_dir() {
 
   echo "==> [$ENVIRONMENT] Lokale Arbeitsverzeichnisse vorbereiten"
   prepare_traefik_dynamic_dir || return 1
-  for dir in "$base/thumbnails" "$base/work" "$PROJECT_DIR/backups/storage" "$PROJECT_DIR/backups/borg-work"; do
+  for dir in "$base/thumbnails" "$base/video-cache" "$base/work" "$PROJECT_DIR/backups/storage" "$PROJECT_DIR/backups/borg-work"; do
     if [ -L "$base" ] || [ -L "$dir" ]; then
       echo "Runtime-Pfad darf kein Symlink sein: $dir" >&2
       return 1
@@ -840,7 +855,7 @@ prepare_acme_dir() {
 # Release-Manifest merkt sich, welche davon das Release hatte - ein Rollback auf ein älteres
 # Release (z. B. 1.1.x ohne Objektspeicher/Backup/Dokumentverarbeitung) stoppt die übrigen,
 # statt sie mit dem neuen Image neben dem alten Backend weiterlaufen zu lassen.
-BACKEND_IMAGE_WORKERS=(storage-worker backup-worker document-worker job-worker)
+BACKEND_IMAGE_WORKERS=(storage-worker backup-worker document-worker job-worker media-worker claude-connector)
 
 backend_workers_in_compose() {
   local worker found=()
@@ -1278,6 +1293,11 @@ run_smoke_checks() {
   if service_exists document-worker && [ -n "$("${DC[@]}" ps -q --status running document-worker 2> /dev/null || true)" ]; then
     wait_for_exec document-worker "Document-Worker" \
       "python3 -c \"import sys, app.workers.document_worker; from app.services.documents.convert import soffice_binary; from app.services.documents.ocr import ocr_available; sys.exit(0 if soffice_binary() and ocr_available() else 1)\"" \
+      || return 1
+  fi
+  if service_exists media-worker && [ -n "$("${DC[@]}" ps -q --status running media-worker 2> /dev/null || true)" ]; then
+    wait_for_exec media-worker "Media-Worker" \
+      "python3 -c \"import shutil, sys, app.workers.media_worker; sys.exit(0 if shutil.which('ffmpeg') and shutil.which('ffprobe') else 1)\"" \
       || return 1
   fi
   if service_exists storage-worker && [ -n "$("${DC[@]}" ps -q --status running storage-worker 2> /dev/null || true)" ]; then

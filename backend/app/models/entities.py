@@ -118,6 +118,9 @@ class Tenant(Base, TimestampMixin):
     # Datenschutzhinweise des Vereins für die Abgabebox (0147, abgabebox_privacy_notice())
     privacy_notice_url: Mapped[str | None] = mapped_column(Text)
     billing_charged_until: Mapped[date | None] = mapped_column(Date)
+    # Videos (0337): Abspielkopie und Hover-Vorschau anlegen. Aus = nur das Original (HEVC dann nicht
+    # in jedem Browser abspielbar); die bereinigte Fassung ohne Telemetrie bleibt (Cache, Datenschutz).
+    video_playback_copies: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"), default=True)
 
 
 class TenantDomain(Base, TimestampMixin):

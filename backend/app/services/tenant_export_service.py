@@ -70,6 +70,7 @@ from app.models import (
     FineTariff,
     FinanceTransaction,
     GalleryImage,
+    VideoAsset,
     GroupEntity,
     Leader,
     ListColumn,
@@ -143,6 +144,14 @@ from app.services.tenant_transfer_common import (
 FORMAT_VERSION = 10  # 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
 ExportScope = Literal["structure", "structure_lists", "full", "full_abgabebox"]
 
+
+
+# video_asset: nur Metadaten des Originals und die Standort-Bereiche (für das Wiedereinsetzen beim
+# Download); Verarbeitung, Kopien und Caches entstehen auf der Zielinstallation neu.
+VIDEO_ASSET_EXPORT_COLUMNS = frozenset({
+    "stored_file_id", "duration_ms", "container", "video_codec", "video_profile", "pix_fmt", "audio_codec", "has_audio",
+    "rotation", "frame_rate", "has_telemetry", "copies_allowed", "meta_regions",
+})
 
 class TenantExportService:
     def export(self, db: Session, tenant_id: int, scope: ExportScope, *, include_credentials: bool = False) -> tuple[Path, str]:
@@ -536,8 +545,16 @@ class TenantExportService:
                 .where(SubmissionAssignment.tenant_id == tenant_id)
             ).all()
         )
+        # Videos (0337): Abspielkopien und Vorschauen werden nicht exportiert - der media-worker
+        # erzeugt sie nach dem Import neu (video_asset wird ohne sie und als «pending» übernommen).
+        video_assets = db.scalars(select(VideoAsset).where(VideoAsset.tenant_id == tenant_id)).all()
+        video_companion_ids = {
+            file_id for asset in video_assets for file_id in (asset.playback_stored_file_id, asset.preview_stored_file_id) if file_id
+        }
         stored_file_rows = []
         for f in stored_files:
+            if f.id in video_companion_ids:
+                continue
             is_abgabebox = f.id in abgabebox_stored_file_ids
             if is_abgabebox and not include_abgabebox:
                 continue
@@ -550,6 +567,13 @@ class TenantExportService:
         tables["gallery_image"] = self._rows(
             db.scalars(select(GalleryImage).where(GalleryImage.tenant_id == tenant_id)).all(), "gallery_image"
         )
+        tables["video_asset"] = [
+            {
+                key: value for key, value in self._row(asset, "video_asset").items()
+                if key in VIDEO_ASSET_EXPORT_COLUMNS
+            }
+            for asset in video_assets
+        ]
 
         if include_abgabebox:
             tables["submission_upload_file"] = self._rows(

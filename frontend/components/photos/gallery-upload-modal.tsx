@@ -17,7 +17,18 @@ import { fileMetadataHints, needsUpload, precheckToFileResult, precheckUploads }
 import { filesFromDataTransfer, isGalleryCandidate } from "@/lib/utils/folder-files";
 import { formatDateInputValue, formatFileSize } from "@/lib/utils/format";
 import { isHeicName, isLiveClipName, pairLiveClips } from "@/lib/utils/live-photo";
-import { hasLargeZip, photoUploadProblem, PHOTO_MAX_FILES, PHOTO_UPLOAD_TIMEOUT_MS, PHOTO_ZIP_MAX_BYTES } from "@/lib/utils/upload-limits";
+import {
+  formatLimit,
+  hasLargeVideo,
+  hasLargeZip,
+  photoUploadProblem,
+  PHOTO_MAX_FILES,
+  PHOTO_UPLOAD_TIMEOUT_MS,
+  PHOTO_ZIP_MAX_BYTES,
+  PhotoUploadProblem,
+  VIDEO_UPLOAD_ACCEPT,
+  videoIndexes,
+} from "@/lib/utils/upload-limits";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { splitIntoBatches } from "@/lib/utils/upload-results";
 import { completeUploadJob, openUploadJob, reportClientRejections, targetFromForm } from "@/lib/uploads/upload-jobs";
@@ -36,8 +47,19 @@ export type GalleryUploadSession = {
 };
 
 // HEIC/HEIF (iPhone) und .mov (Live-Photo-Clip) stehen mit Endung da, weil Browser ausser Safari dafür
-// keinen MIME-Typ melden. Der Clip wird nur zusammen mit dem gleichnamigen Bild angenommen.
+// keinen MIME-Typ melden. Ohne Video-Uploads (Betriebsschalter) wird ein Clip nur zusammen mit dem
+// gleichnamigen Bild angenommen; mit Video-Uploads (1.8) auch einzelne MP4/MOV/M4V bis 1 GiB.
 const GALLERY_UPLOAD_ACCEPT = "image/jpeg,image/png,image/gif,image/webp,image/bmp,image/tiff,image/heic,image/heif,.heic,.heif,video/quicktime,.mov,.zip";
+const GALLERY_UPLOAD_ACCEPT_WITH_VIDEOS = `${GALLERY_UPLOAD_ACCEPT},${VIDEO_UPLOAD_ACCEPT}`;
+
+type TFunc = (key: string, values?: Record<string, string | number>) => string;
+
+function problemText(problem: PhotoUploadProblem, t: TFunc): string {
+  if (problem.code === "too_many_files") return t("problems.tooManyFiles", { max: problem.max });
+  if (problem.code === "selection_too_large") return t("problems.selectionTooLarge", { max: `${problem.maxGib} GiB` }); // i18n-ok: Einheitenkürzel
+  if (problem.code === "videos_disabled") return t("problems.videosDisabled", { name: problem.name });
+  return t("problems.fileTooLarge", { name: problem.name, max: formatLimit(problem.maxBytes) });
+}
 
 function UploadIcon() {
   return (
@@ -101,11 +123,14 @@ function useFilePreviews(files: File[]): (string | null)[] {
 export function GalleryUploadModal({
   tagSuggestions,
   initialFiles,
+  videoUploadsEnabled = false,
   onClose,
   onQueued,
   onSessionComplete,
 }: {
   tagSuggestions: string[];
+  /** Betriebsschalter VIDEO_UPLOADS_ENABLED: einzelne Videos annehmen (sonst nur Live-Clips). */
+  videoUploadsEnabled?: boolean;
   // Files dropped onto the page before this dialog opened - they start out in the queue.
   initialFiles?: File[];
   onClose: () => void;
@@ -149,7 +174,9 @@ export function GalleryUploadModal({
   const uploadAbort = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    const pending = selectedFiles.filter((file) => !analysisCache.current.has(file));
+    // Videos und Live-Clips nie im Browser einlesen (Speicher auf Mobilgeräten): kein Hash, kein
+    // Vorab-Abgleich, Duplikate erkennt der Server.
+    const pending = selectedFiles.filter((file) => !analysisCache.current.has(file) && !isLiveClipName(file.name));
     if (pending.length === 0) {
       setAnalysisProgress(null);
       return;
@@ -229,8 +256,9 @@ export function GalleryUploadModal({
     // Copy now: an <input>'s FileList is live and gets emptied by the `value = ""` reset in
     // onChange, which runs before React invokes the state updater below.
     const all = Array.from(fileList);
-    const added = all.filter((file) => !fromFolder || isGalleryCandidate(file));
-    if (fromFolder) ignoredFiles.current = [...ignoredFiles.current, ...all.filter((file) => !isGalleryCandidate(file) && !file.name.startsWith("."))];
+    const candidate = (file: File) => isGalleryCandidate(file, { videosEnabled: videoUploadsEnabled });
+    const added = all.filter((file) => !fromFolder || candidate(file));
+    if (fromFolder) ignoredFiles.current = [...ignoredFiles.current, ...all.filter((file) => !candidate(file) && !file.name.startsWith("."))];
     setSelectedFiles((current) => [...current, ...added]);
     setFileStates([]);
     setError(null);
@@ -246,6 +274,9 @@ export function GalleryUploadModal({
   // neither for the Abgabe's rules nor for the count on the button.
   const clipIndexes = useMemo(() => new Set(pairLiveClips(selectedFiles.map((file) => file.name)).values()), [selectedFiles]);
   const photoCount = selectedFiles.length - clipIndexes.size;
+  // Einzelne Videos (kein gleichnamiges Bild in der Auswahl) - eigene Grenze und Hinweise.
+  const videoSet = useMemo(() => videoIndexes(selectedFiles, clipIndexes), [selectedFiles, clipIndexes]);
+  const showVideoHints = videoUploadsEnabled && videoSet.size > 0;
   const ruleProblems = findUploadRuleProblems(
     selectedFiles.filter((_, index) => !clipIndexes.has(index)),
     target.rules,
@@ -253,8 +284,8 @@ export function GalleryUploadModal({
     true,
   );
 
-  const sizeProblem = photoUploadProblem(selectedFiles, clipIndexes);
-  if (sizeProblem) ruleProblems.push(sizeProblem);
+  const sizeProblem = photoUploadProblem(selectedFiles, clipIndexes, { videosEnabled: videoUploadsEnabled });
+  if (sizeProblem) ruleProblems.push(problemText(sizeProblem, t));
 
   const totalBytes = selectedFiles.reduce((sum, file) => sum + file.size, 0);
   const uploadPercent = progress && progress.total > 0 ? Math.min(100, Math.round((progress.loaded / progress.total) * 100)) : null;
@@ -408,6 +439,7 @@ export function GalleryUploadModal({
       return progress ? t("statusUploadingProgress", { sent: formatFileSize(fileSentBytes(index), locale), total: formatFileSize(file.size, locale) }) : t("statusUploading");
     }
     if (clipIndexes.has(index)) return t("statusClip");
+    if (videoSet.has(index)) return t("statusVideo");
     const analysis = analyses[index];
     if (analysis?.kind === "image" && analysis.captureDate === "missing") return t("statusReadyNoDate");
     if (analysis?.kind === "image" && analysis.captureDate === "unknown") return t("statusReadyUnchecked");
@@ -420,7 +452,7 @@ export function GalleryUploadModal({
     <Modal
       open
       title={t("title")}
-      description={t("description")}
+      description={videoUploadsEnabled ? t("descriptionWithVideos") : t("description")}
       onClose={handleCancel}
       onEscape={() => (busy ? undefined : selectedFiles.length ? handleUpload() : onClose())}
       className="gallery-upload-modal"
@@ -468,7 +500,7 @@ export function GalleryUploadModal({
               ref={inputRef}
               type="file"
               multiple
-              accept={GALLERY_UPLOAD_ACCEPT}
+              accept={videoUploadsEnabled ? GALLERY_UPLOAD_ACCEPT_WITH_VIDEOS : GALLERY_UPLOAD_ACCEPT}
               hidden
               onChange={(event) => {
                 if (event.target.files) addFiles(event.target.files);
@@ -507,7 +539,7 @@ export function GalleryUploadModal({
               </button>
             </p>
             <div className="gallery-upload-formats" aria-label={t("formatsAriaLabel")}>
-              {["JPG", "PNG", "GIF", "WebP", "BMP", "TIFF", "HEIC", "Live Photo", "ZIP"].map((format) => (
+              {["JPG", "PNG", "GIF", "WebP", "BMP", "TIFF", "HEIC", "Live Photo", ...(videoUploadsEnabled ? ["MP4", "MOV"] : []), "ZIP"].map((format) => (
                 <span key={format}>{format}</span>
               ))}
             </div>
@@ -592,6 +624,8 @@ export function GalleryUploadModal({
           </div>
 
           {hasLargeZip(selectedFiles) && <StatusBanner tone="neutral" message={t("largeZipHint")} />}
+          {showVideoHints && hasLargeVideo(selectedFiles, clipIndexes) && <StatusBanner tone="neutral" message={t("largeVideoHint")} />}
+          {showVideoHints && <StatusBanner tone="neutral" message={t("videoAudioHint")} />}
           {ruleProblems.length > 0 && <p className="form-error-banner">{ruleProblems.join(" · ")}</p>}
           {error && <p className="form-error-banner">{error}</p>}
         </div>
@@ -621,7 +655,7 @@ export function GalleryUploadModal({
                 : uploading
                   ? uploadPercent !== null && !transferDone ? t("uploadingPercent", { percent: uploadPercent }) : t("uploadingPlain")
                   : selectedFiles.length > 0
-                    ? t("uploadCount", { count: photoCount })
+                    ? videoSet.size > 0 ? t("uploadCountMedia", { count: photoCount }) : t("uploadCount", { count: photoCount })
                     : t("uploadPlain")}
             </button>
           </div>

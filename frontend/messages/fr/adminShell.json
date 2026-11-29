@@ -41,7 +41,8 @@
     "settingsIntegrations": "Intégrations",
     "settingsSystem": "Technique",
     "cloudImports": "Imports de fichiers",
-    "legal": "Juridique"
+    "legal": "Juridique",
+    "claudeAccess": "Accès Claude"
   },
   "keywords": {
     "pricing": "prix plans fonctionnalités paquets de stockage changement",
@@ -53,7 +54,8 @@
     "settingsIntegrations": "SMTP ntfy S3 captcha ClamAV Docker sauvegarde",
     "settingsSystem": "version environnement migration base de données domaines catalogue",
     "cloudImports": "import OneDrive SharePoint cloud ZIP Takeout",
-    "legal": "contrat de sous-traitance sous-traitants protection des données DPA"
+    "legal": "contrat de sous-traitance sous-traitants protection des données DPA",
+    "claudeAccess": "Claude IA MCP connecteur Anthropic arrêt d'urgence"
   },
   "actions": {
     "themeLight": "Apparence : claire",

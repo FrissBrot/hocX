@@ -127,7 +127,30 @@ describe("PhotosView", () => {
   it("shows the Alle Fotos / Alben / Duplikate / Ähnliche tabs", () => {
     mockFilesAndProgress([], NO_PROGRESS);
     render(<PhotosView />);
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Alle Fotos", "Alben", "Duplikate", "Ähnliche"]);
+    const [viewTabs] = screen.getAllByRole("tablist");
+    expect(Array.from(viewTabs.querySelectorAll('[role="tab"]')).map((tab) => tab.textContent)).toEqual(["Alle Fotos", "Alben", "Duplikate", "Ähnliche"]);
+  });
+
+  it("Filter «Fotos | Videos | Alle» setzt media_kind und blendet Nur-Foto-Funktionen unter «Videos» aus", async () => {
+    mockFilesAndProgress([makeItem({ id: "a" })], NO_PROGRESS);
+    render(<PhotosView />);
+    const media = screen.getByRole("group", { name: "Medienart" });
+    expect(Array.from(media.querySelectorAll('[role="tab"]')).map((tab) => tab.textContent)).toEqual(["Fotos", "Videos", "Alle"]);
+    expect(media.querySelector('[aria-selected="true"]')?.textContent).toBe("Alle");
+    await waitFor(() => expect(browserApiFetchMock.mock.calls.some(([url]) => String(url).startsWith("/api/files/timeline?"))).toBe(true));
+    expect(browserApiFetchMock.mock.calls.some(([url]) => String(url).includes("media_kind="))).toBe(false);
+
+    fireEvent.click(screen.getByRole("tab", { name: "Videos" }));
+    await waitFor(() => expect(browserApiFetchMock.mock.calls.some(([url]) => String(url).includes("media_kind=video"))).toBe(true));
+    expect(screen.queryByRole("tab", { name: "Duplikate" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Ähnliche" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Sortierung/ }));
+    expect(screen.queryByRole("menuitemradio", { name: /Schärfe/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filter zurücksetzen" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Fotos" }));
+    await waitFor(() => expect(browserApiFetchMock.mock.calls.some(([url]) => String(url).includes("media_kind=image"))).toBe(true));
+    expect(screen.getByRole("tab", { name: "Duplikate" })).toBeInTheDocument();
   });
 
   it("sucht entprellt nach Relevanz, zeigt Anzahl und Leerzustand und setzt zurück", async () => {

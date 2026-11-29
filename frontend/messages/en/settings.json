@@ -141,6 +141,9 @@
       },
       "externalSources": {
         "description": "Connect eCamp camps: fetch activities for your photos."
+      },
+      "claudeAccess": {
+        "description": "Members let their Claude read selected organisation data: sharing, limits and connections."
       }
     }
   },

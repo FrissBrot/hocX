@@ -207,7 +207,7 @@
         "own_submissions": "Solo la propria consegna"
       },
       "filter": {
-        "images": "Solo immagini",
+        "images": "Solo foto e video",
         "all": "Tutti i tipi di file"
       }
     }
@@ -353,7 +353,8 @@
       "calendar": "Calendario",
       "accounts": "Account",
       "partners": "Organizzazioni partner",
-      "other": "Altri"
+      "other": "Altri",
+      "claude": "Claude"
     },
     "kind": {
       "share_files": "File",
@@ -365,7 +366,8 @@
       "account_invite": "Invito",
       "account_password_reset": "Password",
       "album_partner": "Album condiviso",
-      "submission_access": "Consegna personale"
+      "submission_access": "Consegna personale",
+      "claude_connection": "Claude"
     },
     "reason": {
       "share_files": "Link pubblico a {count, plural, one {# file} other {# file}}",
@@ -378,7 +380,8 @@
       "account_password_reset": "Link per reimpostare la password di {person}",
       "album_partner": "Album condiviso con {partner}{status, select, pending { (invito in sospeso)} other {}}{publicLinks, select, 1 {; il partner può creare link pubblici} other {}}",
       "unknown": "Accesso pubblico (nuovo tipo)",
-      "submission_access": "Link personale di {person} per «{assignment}»: {level, select, manage {visualizzare, ritirare e riconsegnare} other {visualizzare}}"
+      "submission_access": "Link personale di {person} per «{assignment}»: {level, select, manage {visualizzare, ritirare e riconsegnare} other {visualizzare}}",
+      "claude_connection": "Connessione Claude «{name}» di {person} (sola lettura: {areas}){status, select, pending { – non ancora collegata} other {{hasClient, select, yes { – collegata a {client}} other {}}}}"
     },
     "expiry": {
       "date": "fino al {date}",
@@ -573,21 +576,21 @@
     "builtinIntro": "Questi sinonimi valgono sempre (vita associativa, termini svizzeri, tedesco/inglese/francese/italiano)."
   },
   "externalSources": {
-    "eyebrow": "Foto",
-    "intro": "Importa in hocX il programma di un campo eCamp. Le foto vengono associate alle attività in base all'ora di scatto e si possono cercare di conseguenza.",
-    "providerDisabled": "La connessione a eCamp è disattivata su questa installazione.",
-    "add": "Collega campo eCamp",
+    "eyebrow": "Collegamenti",
+    "intro": "Porta in hocX il programma di un campo eCamp. Ne risultano attività: le foto vengono associate in base all’ora di scatto e si possono poi cercare.",
+    "add": "Collega fonte",
     "openActivities": "Vedi attività",
     "emptyTitle": "Nessuna fonte collegata",
-    "emptyText": "Collega un campo eCamp per ottenere il suo programma come attività per le foto.",
-    "providerLine": "eCamp ({host})",
+    "emptyText": "Collega qui sotto un campo eCamp affinché hocX ne recuperi il programma come attività. Senza collegamento puoi anche creare attività a mano o tramite CSV.",
+    "providerLine": "{provider} ({host})",
     "status": {
       "active": "Attiva",
       "needs_reauth": "Password necessaria",
       "paused": "In pausa",
       "error": "Errore",
       "disabled": "Disattivata",
-      "unknown": "Sconosciuto"
+      "unknown": "Sconosciuto",
+      "syncing": "Sincronizzazione in corso"
     },
     "mode": {
       "once": "Sincronizzazione manuale",
@@ -603,7 +606,10 @@
       "paused": "In pausa",
       "manualOnly": "Solo su richiesta",
       "createdBy": "Configurata da",
-      "creatorGone": "Account non più presente"
+      "creatorGone": "Account non più presente",
+      "photos": "Foto associate",
+      "photosValue": "{count, plural, =0 {nessuna foto} one {# foto} other {# foto}}",
+      "fileOnly": "Solo tramite file del programma"
     },
     "syncNow": "Sincronizza ora",
     "syncing": "Sincronizzazione …",
@@ -612,7 +618,6 @@
     "disconnect": "Scollega",
     "cancel": "Annulla",
     "save": "Salva",
-    "connect": "Collega e importa il programma",
     "working": "Attendere …",
     "syncedToast": "Sincronizzazione completata: {created} nuove, {updated} modificate, {deleted} rimosse.",
     "savedToast": "Connessione salvata.",
@@ -621,32 +626,26 @@
     "addError": "Impossibile configurare la connessione.",
     "saveError": "Impossibile salvare la connessione.",
     "disconnectError": "Impossibile rimuovere la connessione.",
-    "addTitle": "Collega campo eCamp",
-    "addDescription": "hocX accede a {host} e importa il programma del campo.",
     "syncTitle": "Sincronizza ora",
     "syncDescription": "Accedi a eCamp per «{name}». La password viene eliminata dopo la sincronizzazione.",
     "uploadTitle": "Carica file del programma",
     "editTitle": "Modifica connessione",
     "disconnectTitle": "Rimuovi connessione",
-    "disconnectDescription": "«{name}» verrà scollegata. Una password salvata viene eliminata subito.",
+    "disconnectDescription": "«{name}» ({provider}) verrà scollegato. Una password salvata viene eliminata subito.",
     "disconnectKeep": "Mantieni le attività",
     "disconnectKeepHint": "Le attività restano come attività proprie; le foto restano associate.",
     "disconnectDeleteHint": "Le attività di questa connessione e i loro collegamenti alle foto vengono eliminati. Le foto restano.",
     "form": {
-      "wayLegend": "Metodo",
       "wayLogin": "Con accesso eCamp",
-      "wayFile": "Carica file del programma (senza password)",
+      "wayFile": "Carica file del programma",
       "identifier": "E-mail eCamp",
       "password": "Password eCamp",
       "passwordHint": "Inviata solo a eCamp. hocX non la mostra né la registra mai.",
-      "noPasswordHint": "Accedi a eCamp tramite MiData, Google, cevi.db o jubla.db? Allora il tuo account non ha una password: impostane una in eCamp («Password dimenticata») oppure carica il file del programma.",
       "campUrl": "Indirizzo del campo",
       "campUrlHint": "Apri il campo in eCamp e copia l'indirizzo dal browser.",
       "campUrlOptional": "Indirizzo del campo (facoltativo)",
-      "loadCamps": "Mostra i miei campi",
       "noCamps": "Nessun campo trovato in questo account eCamp.",
       "campSelect": "Campo",
-      "campSelectPlaceholder": "Scegli un campo",
       "modeLegend": "Password",
       "modeOnce": "Usa una sola volta",
       "modeOnceHint": "hocX dimentica subito la password. Per ogni ulteriore sincronizzazione accedi di nuovo.",
@@ -655,14 +654,19 @@
       "modeStoredUnavailable": "Non configurato su questa installazione (nessuna chiave per gli accessi salvati).",
       "interval": "Sincronizzazione",
       "intervalHours": "{hours, plural, one {ogni ora} =24 {una volta al giorno} other {ogni # ore}}",
-      "consent": "Accetto che hocX salvi la mia password eCamp in forma cifrata. Vale per tutto il mio account eCamp.",
+      "consent": "Acconsento che hocX salvi la mia password eCamp in forma cifrata. Vale per tutto il mio account eCamp.",
       "passwordNeeded": "Inserisci la password eCamp per (ri)avviare la sincronizzazione automatica.",
       "passwordOptional": "Compila solo se vuoi sostituire la password salvata.",
       "switchToOnceHint": "Salvando, la password salvata viene eliminata subito.",
       "name": "Nome",
       "files": "File del programma",
-      "filesHint": "Fino a 3 file JSON da eCamp. La guida spiega come salvarli.",
-      "fileIntro": "Senza password: nel browser in cui hai effettuato l'accesso, apri i dati del programma del campo su {host}, salvali come file e caricalo qui."
+      "filesHint": "Fino a 3 file JSON da eCamp (vedi la guida sopra).",
+      "modeStoredMeta": "Automatico",
+      "consentLegend": "Consenso",
+      "consentHint": "Posso eliminare l’accesso in qualsiasi momento passando a «Usa una sola volta» o scollegando.",
+      "loginLegend": "Accesso eCamp",
+      "pausedNotice": "Collegamento in pausa: eCamp ha rifiutato l’accesso, probabilmente la password è stata cambiata. La password salvata è stata eliminata.",
+      "fileModeNotice": "Questo collegamento viene aggiornato con un file del programma. Per una sincronizzazione automatica scollegalo e collega di nuovo il campo con l’accesso."
     },
     "errors": {
       "access_denied": "Questo account eCamp non ha accesso al campo.",
@@ -698,6 +702,117 @@
       "too_many_markers": "Il campo ha troppe attività per una sincronizzazione.",
       "upload_required": "Questa connessione si aggiorna con un file del programma.",
       "unknown": "Si è verificato un errore durante l'ultima sincronizzazione."
+    },
+    "title": "Fonti esterne",
+    "providerDisabledLong": "Il collegamento a {provider} è disattivato su questa installazione. Le attività esistenti restano.",
+    "providerDisabledCard": "{provider} è disattivato su questa installazione. Le attività restano, la sincronizzazione non è possibile.",
+    "how": {
+      "label": "Come funziona",
+      "connect": {
+        "title": "Collega una fonte",
+        "text": "Un campo eCamp, con il tuo accesso eCamp o un file del programma."
+      },
+      "fetch": {
+        "title": "Recupera le attività",
+        "text": "I blocchi del programma arrivano in hocX con ora e luogo."
+      },
+      "find": {
+        "title": "Trova le foto",
+        "text": "Le foto finiscono nell’attività giusta grazie all’ora di scatto."
+      }
+    },
+    "connectedTitle": "Fonti collegate",
+    "filterAll": "Tutte",
+    "catalog": {
+      "title": "Aggiungi fonte",
+      "intro": "Il servizio fornisce attività con ora e luogo. Come hocX accede lo scegli durante il collegamento.",
+      "available": "Disponibile",
+      "disabled": "Disattivato",
+      "authLabel": "Accesso",
+      "authLogin": "Accesso con account",
+      "authFile": "File del programma",
+      "connections": "{count, plural, one {# collegamento} other {# collegamenti}}",
+      "notConnected": "Non ancora collegato",
+      "connect": "Collega",
+      "connectProvider": "Collega {provider}"
+    },
+    "privacyNote": "Solo le persone con il diritto «Gestire fonti esterne» vedono questa pagina. hocX non mostra né registra mai le password di altri servizi. Gli accessi salvati sono cifrati e vengono eliminati subito quando scolleghi.",
+    "connectedToast": "Collegamento configurato.",
+    "enterPassword": "Inserisci password",
+    "sourcesHead": "Fonti in questo collegamento",
+    "inSync": "Nella sincronizzazione",
+    "sourceOff": "Disattivato – saltato durante la sincronizzazione",
+    "lastAt": "ultima volta {time}",
+    "opensInNewTab": "(si apre in una nuova scheda)",
+    "sourceInSync": "Includi «{title}» nella sincronizzazione",
+    "providers": {
+      "ecamp3": {
+        "name": "eCamp",
+        "mark": "eC",
+        "brings": "Programma del campo: ogni blocco del programma diventa un’attività con ora e luogo.",
+        "sourcesHead": "Campi in questo collegamento"
+      }
+    },
+    "syncWithLogin": "Accedi e sincronizza",
+    "uploadDescription": "Importa una nuova versione del programma per «{name}».",
+    "uploadSubmit": "Importa",
+    "editDescription": "{provider} · {name}",
+    "saveAndSync": "Salva e sincronizza",
+    "disconnectLegend": "{count, plural, =0 {Cosa succede alle attività?} one {Cosa succede all’attività?} other {Cosa succede alle # attività?}}",
+    "disconnectDelete": "Elimina attività",
+    "disconnectAndKeep": "Scollega e mantieni",
+    "disconnectAndDelete": "Scollega ed elimina",
+    "recommended": "consigliato",
+    "guide": {
+      "title": "Come salvare il file del programma",
+      "step1": "Accedi a eCamp ({host}) nel browser.",
+      "step2": "Apri il campo in eCamp. L’ID del campo sono i 12 caratteri dopo «/camps/» nell’indirizzo. Incolla qui l’indirizzo e hocX prepara i link.",
+      "campUrlHint": "Serve solo per i link e l’associazione, non viene inviato a eCamp.",
+      "invalidUrl": "Questo non è l’indirizzo di un campo su {host}.",
+      "step3": "Apri i dati del programma del campo (nello stesso browser in cui hai effettuato l’accesso a eCamp).",
+      "activitiesLink": "Dati del programma (obbligatorio)",
+      "campIdPlaceholder": "ID del campo",
+      "step4": "Salva la pagina come file, ad es. con {shortcut}.",
+      "step5": "Carica qui il file.",
+      "optional": "Facoltativo: salva e carica anche i dati del campo, che forniscono il nome del campo e i periodi.",
+      "campLink": "Dati del campo (facoltativo)",
+      "again": "Per una versione più recente del programma carica di nuovo il file.",
+      "open": "Apri"
+    },
+    "wizard": {
+      "title": "Collega {provider}",
+      "stepsLabel": "Passaggi",
+      "stepOf": "Passaggio {step} di {count}:",
+      "steps": {
+        "way": "Metodo",
+        "login": "Accesso",
+        "camp": "Campo",
+        "sync": "Sincronizzazione",
+        "file": "File del programma",
+        "done": "Fatto"
+      },
+      "wayLegend": "Come deve recuperare hocX il programma?",
+      "wayLoginHint": "hocX accede a {host} e recupera il programma. Se vuoi, sincronizza automaticamente.",
+      "wayFileHint": "Senza password: salvi i dati del programma nel browser e li carichi qui. Sincronizzazione solo manuale.",
+      "noPasswordTitle": "Accedi a eCamp con MiData, Google, cevi.db o jubla.db?",
+      "noPasswordText": "Allora il tuo account non ha una password. Impostane una in eCamp («Password dimenticata») oppure carica il file del programma.",
+      "switchToFile": "Carica file del programma",
+      "campManual": "Altro campo: inserisci l’indirizzo",
+      "nameInHocx": "Nome in hocX",
+      "namePlaceholder": "ad es. Campo autunnale lupetti",
+      "nameHint": "Lascia vuoto per usare il nome dal file.",
+      "resultLabel": "Risultato",
+      "newActivities": "Nuove attività",
+      "source": "Fonte",
+      "photosHint": "appena ci sono foto",
+      "doneText": "Collegamento configurato. Le attività sono pronte; le foto con un’ora di scatto corrispondente vengono associate.",
+      "back": "Indietro",
+      "next": "Avanti",
+      "showCamps": "Mostra i miei campi",
+      "connectAndSync": "Collega e sincronizza",
+      "readProgram": "Importa programma",
+      "finish": "Fatto",
+      "rateLimitNote": "Al massimo 5 accessi ogni 10 minuti."
     }
   },
   "dpa": {
@@ -728,5 +843,23 @@
       "role": "Ruolo",
       "document": "Documento"
     }
+  },
+  "mediaSettings": {
+    "title": "Video",
+    "copiesLabel": "Salva copie di riproduzione",
+    "copiesHint": "Per i video che non si riproducono in tutti i browser (p. es. HEVC di iPhone), hocX crea una copia MP4 riproducibile e una breve anteprima. Copia e anteprima contano nella quota di spazio. Disattivato: nessuna copia e nessuna anteprima; i video HEVC non si possono quindi riprodurre in tutti i browser (solo download). Vale per i nuovi caricamenti.",
+    "saved": "Impostazione salvata.",
+    "saveFailed": "Non è stato possibile salvare l’impostazione.",
+    "loadFailed": "Non è stato possibile caricare l’impostazione video.",
+    "deleteCopiesTitle": "Eliminare le copie di riproduzione?",
+    "deleteCopiesMessage": "Eliminare le copie e le anteprime esistenti e liberare {size}? {count, plural, one {# file} other {# file}}. I video HEVC non potranno più essere riprodotti in tutti i browser, solo scaricati. «Mantieni» disattiva solo per i nuovi caricamenti.",
+    "deleteCopiesConfirm": "Elimina",
+    "deleteCopiesKeep": "Mantieni",
+    "copiesDeleted": "Disattivato, {size} liberati.",
+    "regenerateTitle": "Anche per i video esistenti?",
+    "regenerateMessage": "Creare anche per i video esistenti? {count, plural, one {# video non ha} other {# video non hanno}} ancora una copia di riproduzione e un’anteprima. hocX le crea in background; contano nella quota di spazio. «Solo nuovi caricamenti» lascia i video esistenti come sono.",
+    "regenerateConfirm": "Anche esistenti",
+    "regenerateSkip": "Solo nuovi caricamenti",
+    "regenerateQueued": "Attivato, {count, plural, one {# video viene elaborato} other {# video vengono elaborati}} in background."
   }
 }

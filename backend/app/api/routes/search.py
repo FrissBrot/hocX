@@ -92,7 +92,7 @@ def search_files(
     document_items = service.list_tenant_files(db, tenant_id, limit=limit, exclude_images=True, search=query, **scope) if documents else []
     image_items = service.list_tenant_files(db, tenant_id, limit=limit, only_images=True, search=query, **scope) if images else []
     return [
-        SearchFile(id=item.id, name=item.original_name, is_image=item.is_image, context=item.origin_tag or item.ref_label or "")
+        SearchFile(id=item.id, name=item.original_name, is_image=item.is_image, is_video=item.is_video, context=item.origin_tag or item.ref_label or "")
         for item in [*document_items, *image_items]
     ]
 

@@ -50,7 +50,11 @@ test("Upload-Verlauf: Vorgang bearbeiten, Zeit verschieben und rückgängig mach
     const jobId = (await (await opened).json()).id as string;
 
     // Zusammenfassung nach dem Ingest mit «Bearbeiten»
-    const toast = page.locator(".app-toast", { has: page.getByRole("button", { name: "Bearbeiten" }) });
+    // Parallele Tests desselben Mandanten zeigen eigene Upload-Toasts: auf diesen Vorgang einschränken
+    // (2 neue Bilder, 1 Duplikat).
+    const toast = page
+      .locator(".app-toast", { has: page.getByRole("button", { name: "Bearbeiten" }) })
+      .filter({ hasText: /2 hochgeladen, 1 übersprungen/ });
     await expect(toast).toBeVisible({ timeout: 90_000 });
     await toast.getByRole("button", { name: "Bearbeiten" }).click();
     await expect(page).toHaveURL(new RegExp(`/photos/uploads/${jobId}$`));

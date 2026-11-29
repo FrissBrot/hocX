@@ -16,6 +16,7 @@ class F(StrEnum):
     PHOTO_SHARING = "photo_sharing"
     DOCUMENT_DESIGNER = "document_designer"
     TODO_FINES = "todo_fines"
+    CLAUDE_ACCESS = "claude_access"
 
 
 @dataclass(frozen=True)
@@ -39,4 +40,5 @@ FEATURES: dict[F, FeatureDef] = {
     F.PHOTO_SHARING: FeatureDef(module="media", downgrade="read_only", read_permissions=frozenset(), requires=()),
     F.DOCUMENT_DESIGNER: FeatureDef(module="documents", downgrade="read_only", read_permissions=frozenset(), requires=()),
     F.TODO_FINES: FeatureDef(module="finance", downgrade="read_only", read_permissions=frozenset({"finances.read"}), requires=("finance", )),
+    F.CLAUDE_ACCESS: FeatureDef(module="administration", downgrade="blocked", read_permissions=frozenset(), requires=()),
 }

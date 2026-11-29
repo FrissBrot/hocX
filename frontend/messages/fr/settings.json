@@ -141,6 +141,9 @@
       },
       "externalSources": {
         "description": "Connecter des camps eCamp : récupérer les activités pour les photos."
+      },
+      "claudeAccess": {
+        "description": "Les membres permettent à leur Claude de lire des données choisies : autorisation, limites et connexions."
       }
     }
   },

@@ -76,7 +76,8 @@
     "not_image": "Pas une image (ignorée dans le ZIP)",
     "zip_entry_corrupt": "Entrée ZIP endommagée ou non prise en charge",
     "zip_invalid": "Fichier ZIP non valide (endommagé, chiffré ou trop volumineux)",
-    "zip_no_images": "Le ZIP ne contient aucune image"
+    "zip_no_images": "Le ZIP ne contient aucune image",
+    "videos_disabled": "Envoi de vidéos désactivé"
   },
   "ref": {
     "event": "Événement",

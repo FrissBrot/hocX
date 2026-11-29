@@ -1,7 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { adminAllowedOnHost, adminGateForwardHeaders, frontendRole, isAdminPagePath } from "@/lib/admin-gate";
-import { contentSecurityPolicy, createNonce, cspVariantFor, GOOGLE_PICKER_PATH, NONCE_HEADER, pickerHostFrom } from "@/lib/csp";
+import {
+  claudeConsentFormActions,
+  contentSecurityPolicy,
+  createNonce,
+  cspVariantFor,
+  GOOGLE_PICKER_PATH,
+  NONCE_HEADER,
+  pickerHostFrom,
+} from "@/lib/csp";
 
 // Auth-Gating lief bisher ausschliesslich in den Server-Components selbst (requireSession()/
 // requireAdminSession(), siehe lib/api/server.ts + admin-server.ts) über redirect(). Next.js
@@ -58,6 +66,11 @@ const WEBSITE_PATH = "/website";
 // gelockerter CSP. Ohne Variable gibt es die Seite nirgends (Google Drive wird dann nicht angeboten).
 const pickerHost = pickerHostFrom(process.env.CLOUD_IMPORT_PICKER_DOMAIN);
 
+// Zustimmungsseite «Claude verbinden» (/claude-connect): ihr Rücksprung ist ein Formular-POST an den
+// Connector-Dienst (CLAUDE_CONNECTOR_DOMAIN), der danach an Claude weiterleitet. Nur diese Seite
+// bekommt dafür eine erweiterte `form-action` (lib/csp.ts), alle anderen behalten 'self'.
+const claudeFormActions = claudeConsentFormActions(process.env.CLAUDE_CONNECTOR_DOMAIN, process.env.CLAUDE_ALLOWED_REDIRECT_URIS);
+
 // Favicon der hocX Konsole (public/icons/console, app/admin/layout.tsx)
 export const CONSOLE_FAVICON_PATH = "/icons/console/favicon.ico";
 
@@ -109,8 +122,8 @@ export async function proxy(request: NextRequest) {
   const variant =
     processKind === "admin" || (!!adminDomain && cspHost === adminDomain) || (!!websiteDomain && cspHost === websiteDomain)
       ? "default"
-      : cspVariantFor(cspHost, request.nextUrl.pathname, pickerHost);
-  const csp = contentSecurityPolicy(nonce, undefined, variant);
+      : cspVariantFor(cspHost, request.nextUrl.pathname, pickerHost, claudeFormActions.length > 0);
+  const csp = contentSecurityPolicy(nonce, undefined, variant, claudeFormActions);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set(NONCE_HEADER, nonce);
   requestHeaders.set("Content-Security-Policy", csp);
@@ -200,6 +213,9 @@ async function route(request: NextRequest, requestHeaders: Headers) {
     rewrittenPathname === "/auth/set-password" ||
     // Persönlicher Abgabe-Link (Token im URL-Fragment, backend public_submission_access.py)
     rewrittenPathname === "/abgabe/verwalten" ||
+    // Zustimmung «Claude verbinden»: Anfrage-ID im Fragment; ohne Sitzung merkt sich die Seite die
+    // ID und schickt selbst auf /login (Redirect hier verlöre den Rücksprung). Zeigt ohne Sitzung nichts.
+    rewrittenPathname === "/claude-connect" ||
     rewrittenPathname === "/share" ||
     rewrittenPathname.startsWith("/share/") ||
     rewrittenPathname === WEBSITE_PATH ||

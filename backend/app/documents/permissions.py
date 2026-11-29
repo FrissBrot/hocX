@@ -54,6 +54,60 @@ def sees_personal_data(user: CurrentUser) -> bool:
     return user.can(P.PARTICIPANTS_MANAGE) or user.can(P.MEETINGS_EDIT)
 
 
+# Datenrechte eines Exports (BuildContext.used_access, gespeichert in options_json.access).
+# Ab EXPORT_ACCESS_VERSION (options_json.access_version) steht «contacts» nur, wenn das Dokument
+# wirklich E-Mail-Adressen enthält; davor schloss «writer» die Kontaktdaten ein. Altbestand ganz
+# ohne Angabe zählt als EXPORT_ACCESS_TAGS (Stand vor «files»/«photos»/«roles», wie bisher lesbar).
+EXPORT_ACCESS_VERSION = 2
+EXPORT_ACCESS_TAGS = ("writer", "contacts", "finance")
+
+
+def lacking_export_access(user: CurrentUser) -> list[str]:
+    """Welche Datenrechte dem Konto für fremde Exporte fehlen - je Marke dieselbe Regel wie beim
+    Erzeugen bzw. wie die Daten-API: Personendaten (sees_personal_data), E-Mail-Adressen
+    (participants.contacts), Rollen (participants.manage/access.manage), Finanzen, Bilder aus
+    Ablage bzw. Fotos wie die Einbettungsregel der Dateien (files.read bzw. photos.read oder
+    meetings.read_drafts)."""
+    drafts = user.can(P.MEETINGS_READ_DRAFTS)
+    checks = {
+        "writer": sees_personal_data(user),
+        "contacts": user.can(P.PARTICIPANTS_CONTACTS),
+        "roles": user.can(P.PARTICIPANTS_MANAGE) or user.can(P.ACCESS_MANAGE),
+        "finance": user.can(P.FINANCES_READ),
+        "files": drafts or user.can(P.FILES_READ),
+        "photos": drafts or user.can(P.PHOTOS_READ),
+    }
+    return [tag for tag, allowed in checks.items() if not allowed]
+
+
+def export_access_tags(options: dict | None) -> set[str]:
+    """Verlangte Datenrechte eines gespeicherten Exports, Altbestand eingerechnet."""
+    options = options or {}
+    access = options.get("access")
+    if not isinstance(access, list):
+        return set(EXPORT_ACCESS_TAGS)
+    tags = set(access)
+    if "writer" in tags and options.get("access_version") != EXPORT_ACCESS_VERSION:
+        tags.add("contacts")  # vor Version 2: «writer» konnte E-Mail-Adressen enthalten
+    return tags
+
+
+def may_read_export(user: CurrentUser, options: dict | None) -> bool:
+    """Darf ``user`` einen fremden Export ohne Protokollbezug lesen, dessen Inhalt die Datenrechte
+    in ``options`` (options_json) verlangte?"""
+    return not export_access_tags(options).intersection(lacking_export_access(user))
+
+
+def may_read_protocol_export(user: CurrentUser, options: dict | None, created_by: int | None) -> bool:
+    """Fremder Export MIT Protokollbezug (Protokoll, Einladung, Traktandenliste, Anwesenheit):
+    zusätzlich zur Sicht (protocol_export_view_allows) die gespeicherten Datenrechte - eine eigene
+    Vorlage kann eine Mitgliederliste, Finanzdaten oder Bilder enthalten. Eigene Exporte immer;
+    Altbestand ohne Angabe bleibt lesbar wie bisher (die Sicht regelte ihn schon)."""
+    if created_by is not None and created_by == user.user_id:
+        return True
+    return "access" not in (options or {}) or may_read_export(user, options)
+
+
 def capabilities(user: CurrentUser) -> dict[str, bool]:
     reads = user.can(P.MEETINGS_READ)
     return {

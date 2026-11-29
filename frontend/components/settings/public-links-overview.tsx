@@ -14,7 +14,7 @@ import { DEFAULT_LINK_VALIDITY_DAYS, defaultLinkExpiryDate } from "@/lib/public-
 import { formatDateTime, formatTimestampDate } from "@/lib/utils/format";
 import type { PartnerHistoryEntry, PublicLinkItem } from "@/types/api";
 
-type Group = "all" | "files" | "submissions" | "calendar" | "accounts" | "partners" | "other";
+type Group = "all" | "files" | "submissions" | "calendar" | "accounts" | "partners" | "claude" | "other";
 
 /**
  * Gruppe einer Link-Art fürs Filtern. Partner-Links auf eigene Alben gehören zu den
@@ -26,6 +26,8 @@ export function linkGroup(kind: string): Exclude<Group, "all"> {
   if (kind.startsWith("submission_")) return "submissions";
   if (kind.startsWith("calendar_")) return "calendar";
   if (kind.startsWith("account_")) return "accounts";
+  // Claude-Zugriff (1.8): Verbindungen der Mitglieder, verwaltet unter Mandant-Einstellungen › Claude-Zugriff
+  if (kind.startsWith("claude_")) return "claude";
   return "other";
 }
 
@@ -48,6 +50,24 @@ const EXPIRY_SETTABLE = new Set(["share_files", "share_album", "submission_link"
 /** Unbefristeter Freigabe- oder Abgabe-Link (PBD-003/ABG-002): Hinweis und «Ablaufdatum setzen». */
 export function isUnlimitedLink(link: Pick<PublicLinkItem, "kind" | "expires_at">): boolean {
   return EXPIRY_SETTABLE.has(link.kind) && !link.expires_at;
+}
+
+type Translate = ReturnType<typeof useTranslations>;
+
+/**
+ * Parameter der Claude-Verbindung (Backend `public_links/providers.py::_claude_connections`):
+ * `name`, `person`, `status` (pending/active), `client` (Host des verbundenen Clients, leer solange
+ * nicht verbunden) und `areas` als kommagetrennte Bereichs-Codes («protocols, photos»). Die Codes
+ * werden hier übersetzt (claudeAccess.areas), `hasClient` steuert den Zusatz «verbunden mit …».
+ */
+export function claudeConnectionParams(params: PublicLinkItem["params"], tClaude: Translate): PublicLinkItem["params"] {
+  const codes = String(params.areas ?? "")
+    .split(",")
+    .map((code) => code.trim())
+    .filter(Boolean);
+  const areas = codes.length > 0 ? codes.map((code) => (tClaude.has(`areas.${code}`) ? tClaude(`areas.${code}`) : code)).join(", ") : tClaude("summary.noAreas");
+  const client = typeof params.client === "string" ? params.client.trim() : "";
+  return { ...params, areas, client, hasClient: client ? "yes" : "no", status: String(params.status ?? "") };
 }
 
 /** Nur Tag und Monat («17.11.») - für «genutzt …» in der Zeile. */
@@ -78,6 +98,8 @@ export function PublicLinksOverview({
   canOpenActivity?: boolean;
 }) {
   const t = useTranslations("tenantSettings.publicLinks");
+  // Bereichsnamen der Claude-Verbindungen (Namespace claudeAccess, im Bereich tenantSettings geladen)
+  const tClaude = useTranslations("claudeAccess");
   const locale = useLocale();
   const showToast = useToast();
   const [links, setLinks] = useState(initialLinks);
@@ -100,7 +122,18 @@ export function PublicLinksOverview({
     return result;
   }, [base]);
   const hasOther = links.some((link) => linkGroup(link.kind) === "other");
-  const groups: Group[] = ["all", "files", "submissions", "calendar", "accounts", "partners", ...(hasOther ? (["other"] as Group[]) : [])];
+  // Reiter «Claude» nur, wenn es Verbindungen gibt (Feature nicht in jedem Abo)
+  const hasClaude = links.some((link) => linkGroup(link.kind) === "claude");
+  const groups: Group[] = [
+    "all",
+    "files",
+    "submissions",
+    "calendar",
+    "accounts",
+    "partners",
+    ...(hasClaude ? (["claude"] as Group[]) : []),
+    ...(hasOther ? (["other"] as Group[]) : []),
+  ];
   const visible = group === "all" ? base : base.filter((link) => linkGroup(link.kind) === group);
 
   const partners = useMemo(() => {
@@ -145,7 +178,9 @@ export function PublicLinksOverview({
   }
 
   function reason(link: PublicLinkItem) {
-    return t.has(`reason.${link.kind}`) ? t(`reason.${link.kind}`, link.params) : t("reason.unknown");
+    if (!t.has(`reason.${link.kind}`)) return t("reason.unknown");
+    const params = link.kind === "claude_connection" ? claudeConnectionParams(link.params, tClaude) : link.params;
+    return t(`reason.${link.kind}`, params);
   }
 
   function expiry(link: PublicLinkItem) {

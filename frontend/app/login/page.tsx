@@ -8,6 +8,7 @@ import { DocsLink } from "@/components/ui/help-popover";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { attemptBridgeRedirect } from "@/lib/bridge-redirect";
 import { browserApiFetch } from "@/lib/api/client";
+import { takeConsentReturn } from "@/lib/claude-access/consent-return";
 import { formatDateTime } from "@/lib/utils/format";
 import { VersionNotice } from "@/components/ui/version-notice";
 import { getRuntimeConfig } from "@/lib/runtime-config";
@@ -232,6 +233,13 @@ export default function LoginPage() {
   }
 
   function finishLogin(session: LoginResponse) {
+    // Zustimmung «Claude verbinden» wartet (zentrale Domain, vor der Domain-Bridge): dorthin zurück.
+    // Das Ziel baut consent-return.ts aus fester Route und geprüfter ID (kein offener Redirect).
+    const consentTarget = takeConsentReturn();
+    if (consentTarget) {
+      window.location.assign(consentTarget);
+      return;
+    }
     if (session.bridge_redirect_url && attemptBridgeRedirect(session.bridge_redirect_url)) {
       return;
     }

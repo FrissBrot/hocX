@@ -20,7 +20,7 @@ from sqlalchemy import select, text
 from app.api.routes import external_sources as routes
 from app.core.config import settings
 from app.models.connection_entities import IntegrationConnection, IntegrationSource, PhotoTimeMarkerLink, TimeMarker
-from app.models.entities import AppUser, StoredFile
+from app.models.entities import AppUser, GalleryImage, StoredFile
 from app.schemas.connections import CampListRequest, ConnectionCreate, ConnectionUpdate, SyncRequest
 from app.services.cloud_import.fake_http import FakeResponse, FakeTransport
 from app.services.cloud_import.http import SafeHttpClient
@@ -132,7 +132,7 @@ def test_normalize_maps_schedule_entries_to_activities_without_personal_data(fak
     period = by_id["period:b1b2b3b4b5b6"]
     assert period.all_day and period.starts_at == datetime(2026, 7, 11) and period.ends_at == datetime(2026, 7, 19)
     game = by_id["se:e00000000001"]
-    assert game.title == "2.a Geländespiel" and game.starts_at == datetime(2026, 7, 12, 14) and game.location == "Waldlichtung"
+    assert game.title == "Geländespiel" and game.metadata["number"] == "2.a" and game.starts_at == datetime(2026, 7, 12, 14) and game.location == "Waldlichtung"
     assert game.parent_external_id == "period:b1b2b3b4b5b6" and game.metadata["category_short"] == "LS"
     assert game.url == f"https://app.ecamp3.ch/camps/{FAKE_CAMP_ID}/SoLa26/program/activities/e00000000001"
     # eine Aktivität mit zwei Terminen → zwei Marker
@@ -499,3 +499,44 @@ def test_job_is_registered():
     from app.core.job_registry import JOBS_BY_NAME
 
     assert "connection_sync" in BACKGROUND_LOCK_IDS and JOBS_BY_NAME["connection_sync"].service == "job-worker"
+
+
+def test_connection_read_has_photo_count_and_source_range(db, fake):
+    """Design «Externe Quellen» (2026-11-29): Fotos zugeordnet je Verbindung und Zeitraum je Lager.
+    Fotos nur mit photos.read und nur aus dem eigenen Mandanten."""
+    tenant, other = make_tenant(db, "Eigen"), make_tenant(db, "Fremd")
+    admin = _admin(db, tenant)
+    connection_id = _create(db, admin).connection.id
+    # Galeriefoto des eigenen Vereins zählt; ein Foto ohne Herkunft (in keiner Fotoliste) und ein
+    # Foto eines fremden Vereins nicht
+    for owner, in_gallery in ((tenant, True), (tenant, False), (other, True)):
+        photo = StoredFile(
+            tenant_id=owner.id, original_name="p.jpg", mime_type="image/jpeg", storage_path=f"uploads/{uuid.uuid4().hex}",
+            exif_taken_at=datetime(2026, 7, 12, 14, 30, tzinfo=UTC),
+        )
+        db.add(photo)
+        db.flush()
+        if in_gallery:
+            db.add(GalleryImage(tenant_id=owner.id, stored_file_id=photo.id))
+    db.flush()
+    listed = routes.list_connections(db=db, user=admin)
+    assert [entry.id for entry in listed] == [connection_id]
+    assert listed[0].photo_count == 1
+    source = listed[0].sources[0]
+    assert source.first_starts_at is not None and source.last_ends_at is not None
+    assert source.first_starts_at < source.last_ends_at
+    manager = make_current_user(tenant.id, role="writer", user_id=admin.user_id, permissions=frozenset({"integrations.manage"}))
+    assert routes.list_connections(db=db, user=manager)[0].photo_count is None
+
+
+def test_leading_program_numbers_are_removed_from_titles():
+    from app.services.connections.providers.ecamp3 import strip_leading_number
+
+    assert strip_leading_number("7.1 Morgensport") == "Morgensport"
+    assert strip_leading_number("7.2 Zweitageswanderung Nussknacker") == "Zweitageswanderung Nussknacker"
+    assert strip_leading_number("2.a Geländespiel") == "Geländespiel"
+    assert strip_leading_number("12) Lagerfeuer") == "Lagerfeuer"
+    assert strip_leading_number("Morgenessen") == "Morgenessen"
+    assert strip_leading_number("1. August Feier") == "1. August Feier"  # Datum, keine Programmnummer
+    assert strip_leading_number("2026") == "2026"  # nur Zahl: bleibt
+    assert strip_leading_number("3 Musketiere") == "Musketiere"

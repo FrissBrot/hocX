@@ -285,7 +285,7 @@ export function FileDetailModal({
             </span>
           ) : null}
           {metadata?.upload_job ? (
-            <Link className="file-detail-upload-job" href={`/${item.is_image ? "photos" : "files"}/uploads/${metadata.upload_job.id}`}>
+            <Link className="file-detail-upload-job" href={`/${item.is_image || item.is_video ? "photos" : "files"}/uploads/${metadata.upload_job.id}`}>
               {t(metadata.upload_job.reconstructed ? "detail.uploadJobLinkReconstructed" : "detail.uploadJobLink", { count: metadata.upload_job.uploaded_count })}
             </Link>
           ) : null}

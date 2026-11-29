@@ -102,6 +102,10 @@ class ObjectNotFound(StorageError):
     pass
 
 
+class ObjectTooLarge(StorageError):
+    """get_bytes(max_bytes=...): das Objekt ist grösser als erlaubt (kein Speicherausfall)."""
+
+
 class StorageUnavailable(StorageError):
     """Ziel nicht erreichbar, Timeout, 5xx - vorübergehend, Wiederholung sinnvoll."""
 
@@ -707,6 +711,25 @@ class ObjectStore:
         with self._lock:
             self._active = None
 
+    @contextmanager
+    def bound_to(self, connect: Callable[[], Any]) -> Iterator[None]:
+        """Für die Dauer des Blocks liest der Store seinen aktiven Stand über ``connect`` statt über
+        die Datenbank des Prozesses. Nur für Backup-Worker und Recovery-CLI, die Löschungen gegen
+        eine WIEDERHERGESTELLTE Datenbank nachspielen (Löschjournal): deren Speicherstand (Profil,
+        neue Generation) weicht von der laufenden Datenbank ab, und _begin_write lehnte sonst jede
+        Löschung als «generation_changed» ab. Nicht für Prozesse mit parallelen Schreibern
+        (Backend): die Umstellung gilt für das ganze Objekt."""
+        with self._lock:
+            previous = self._connect
+            self._connect = connect
+            self._active = None
+        try:
+            yield
+        finally:
+            with self._lock:
+                self._connect = previous
+                self._active = None
+
     def active_state(self, *, force: bool = False) -> ActiveState:
         with self._lock:
             cached = self._active
@@ -761,7 +784,7 @@ class ObjectStore:
         for chunk in self.iter_bytes(namespace, key):
             buffer.extend(chunk)
             if max_bytes is not None and len(buffer) > max_bytes:
-                raise StorageError("Objekt grösser als erlaubt")
+                raise ObjectTooLarge("Objekt grösser als erlaubt")
         return bytes(buffer)
 
     def download_to(self, namespace: str, key: str, target: Path) -> ObjectInfo:
@@ -888,6 +911,22 @@ class ObjectStore:
         self._preserve_for_backup(db, ticket, backend, namespace, key)
         with path.open("rb") as handle:
             info = backend.put_stream(namespace, key, handle, size=path.stat().st_size, sha256=sha256, content_type=content_type)
+        self._register(db, ticket, namespace, key, "put", info)
+        return info
+
+    def put_large_file(self, db: Any, namespace: str, key: str, path: Path, *, sha256: str, content_type: str | None = None) -> ObjectInfo:
+        """Wie put_file, aber ohne lokalen Puffer des ganzen Objekts (Galerie-Videos bis 1 GiB): die
+        Quelle ist schon eine Datei auf der Platte, put_stream würde sie ab 16 MiB ein zweites Mal
+        ins System-Temp (im Container ein RAM-tmpfs) kopieren. Der SHA-256 wird beim Hochladen
+        geprüft; passt er nicht, wird das Objekt gelöscht (put_stream_unbuffered)."""
+        validate_namespace(namespace)
+        validate_key(key)
+        ticket, backend = self._begin_write(db)
+        self._lock_key(db, namespace, key)
+        self._preserve_for_backup(db, ticket, backend, namespace, key)
+        upload = getattr(backend, "put_stream_unbuffered", None) or backend.put_stream
+        with path.open("rb") as handle:
+            info = upload(namespace, key, handle, size=path.stat().st_size, sha256=sha256, content_type=content_type)
         self._register(db, ticket, namespace, key, "put", info)
         return info
 

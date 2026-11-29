@@ -22,6 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
+from app.services.media_kind import video_sql
 from app.core.config import settings
 from app.core.client_ip import rate_limit_source
 from app.core.db import get_db, release_for_stream
@@ -74,7 +75,11 @@ def _clean_stored_files_for_link(db: Session, link: ShareLink) -> list[StoredFil
     file_ids = share_link_service.file_ids_for_link(db, link)
     if not file_ids:
         return []
-    statement = select(StoredFile).where(StoredFile.public_id.in_(file_ids), StoredFile.scan_status == "clean")
+    # Videos (1.8.0) sind in öffentlichen Freigaben noch nicht vorgesehen (Inkrement 2: abspielbare
+    # Fassung ohne Telemetrie, Metadaten-Overlay, Range): bis dahin nie öffentlich ausliefern.
+    statement = select(StoredFile).where(
+        StoredFile.public_id.in_(file_ids), StoredFile.scan_status == "clean", ~video_sql(StoredFile.mime_type)
+    )
     if link.album_id is None:
         # Dateilinks enthalten nur eigene Dateien (beim Anlegen geprüft). Öffentliche Sessions haben
         # keinen RLS-Kontext - die Bindung an den Link-Mandanten hier ist das Netz dafür, dass ein
@@ -97,7 +102,9 @@ def _resolve_file_or_404(db: Session, link: ShareLink, file_id: uuid.UUID) -> St
     Gleiche Regeln wie _clean_stored_files_for_link."""
     if not share_link_service.link_contains_file(db, link, file_id):
         raise HTTPException(status_code=404, detail="Datei nicht gefunden")
-    statement = select(StoredFile).where(StoredFile.public_id == file_id, StoredFile.scan_status == "clean")
+    statement = select(StoredFile).where(
+        StoredFile.public_id == file_id, StoredFile.scan_status == "clean", ~video_sql(StoredFile.mime_type)  # Videos: siehe oben
+    )
     if link.album_id is None:
         statement = statement.where(StoredFile.tenant_id == link.tenant_id)  # PRIV-016, siehe oben
     stored_file = db.scalar(statement)
