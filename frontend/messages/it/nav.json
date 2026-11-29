@@ -90,5 +90,12 @@
   "settingsOverview": "Tutte le impostazioni",
   "securityLogins": "Sicurezza e accessi",
   "searchSynonyms": "Ricerca e sinonimi",
-  "externalSources": "Fonti esterne"
+  "externalSources": "Fonti esterne",
+  "myProfile": "Il mio profilo",
+  "profileSections": {
+    "profile": "Profilo",
+    "notifications": "Notifiche",
+    "security": "Sicurezza",
+    "data": "I miei dati"
+  }
 }

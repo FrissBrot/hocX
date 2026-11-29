@@ -1,17 +1,5 @@
 {
   "profileModal": {
-    "title": "Profilo utente",
-    "description": "Impostazioni personali, lingua e sicurezza del tuo account.",
-    "tabs": {
-      "profile": "Profilo",
-      "security": "Sicurezza",
-      "data": "I miei dati",
-      "notifications": "Notifiche"
-    },
-    "languageLabel": "Lingua",
-    "save": "Salva profilo",
-    "logout": "Disconnetti",
-    "saveFailed": "Impossibile salvare il profilo.",
     "personalData": {
       "description": "Scarica tutti i dati che hocX ha salvato su di te – come file ZIP protetto da password con una cartella Excel e un file JSON leggibile da macchina.",
       "download": "Scarica i miei dati"
@@ -21,7 +9,7 @@
       "loading": "Caricamento …",
       "loadFailed": "Impossibile caricare le impostazioni.",
       "saveFailed": "Impossibile salvare l'impostazione.",
-      "platformOff": "L'invio di e-mail non è ancora configurato su questa piattaforma.",
+      "platformOff": "L'invio di e-mail non è ancora configurato su questa piattaforma. Le tue impostazioni vengono salvate e varranno non appena sarà attivo.",
       "noEmail": "Per il tuo account non è registrato alcun indirizzo e-mail.",
       "category": {
         "todo_new": {
@@ -61,11 +49,18 @@
           "hint": "Quando una connessione eCamp con password salvata è stata sospesa (ad esempio perché la password è cambiata). Solo per chi può gestire le fonti esterne."
         }
       },
-      "securityNote": "Gli avvisi di sicurezza (password o secondo fattore modificati, accessi sospetti, molti tentativi falliti) e i link per reimpostare la password ti vengono sempre inviati."
-    },
-    "docs": {
-      "notifications": "Ulteriori informazioni sulle notifiche e-mail",
-      "security": "Ulteriori informazioni su password e secondo fattore"
+      "securityNote": "Gli avvisi di sicurezza (password o secondo fattore modificati, accessi sospetti, molti tentativi falliti) e i link per reimpostare la password ti vengono sempre inviati.",
+      "platformOffTitle": "Invio e-mail non configurato",
+      "sentTo": "Le e-mail vanno a {email}. Le modifiche vengono salvate subito.",
+      "groups": {
+        "tasks": "Attività",
+        "submissions": "Consegne, importazioni e collegamenti",
+        "security": "Sicurezza",
+        "other": "Altre"
+      },
+      "columnNotification": "Notifica",
+      "columnEmail": "E-mail",
+      "alwaysTitle": "Sempre via e-mail"
     }
   },
   "logoutFailed": "Disconnessione non riuscita. Riprova.",
@@ -150,6 +145,107 @@
   "cards": {
     "searchSynonyms": {
       "description": "Sinonimi propri per la ricerca in foto e archivio."
+    }
+  },
+  "profilePage": {
+    "hero": {
+      "label": "Account",
+      "mfaActive": "MFA attiva",
+      "mfaMissing": "MFA mancante",
+      "mfaOff": "Senza MFA"
+    },
+    "logout": {
+      "title": "Disconnettersi?",
+      "message": "Verrai disconnesso su questo dispositivo. Gli altri dispositivi restano connessi."
+    },
+    "nav": {
+      "label": "Sezioni del profilo",
+      "profile": "Dati, lingua, aspetto",
+      "notifications": "Quali e-mail ricevi",
+      "security": "Password, MFA, dispositivi",
+      "data": "Esportazione dei tuoi dati",
+      "mailOff": "Invio e-mail non configurato"
+    },
+    "docs": {
+      "account": "Aiuto sull'account",
+      "notifications": "Ulteriori informazioni sulle notifiche e-mail",
+      "security": "Ulteriori informazioni su password e secondo fattore"
+    },
+    "descriptions": {
+      "profile": "Chi sei in hocX, in quale lingua e come appare hocX per te.",
+      "notifications": "Quali e-mail ricevi dalla tua organizzazione. Ne inviamo volutamente poche: le nuove attività raggruppate e, per ogni attività, un promemoria prima e uno dopo la scadenza.",
+      "security": "Password, secondo fattore e dispositivi su cui hai effettuato l'accesso.",
+      "data": "Scarica tutti i dati che hocX ha salvato su di te – come file ZIP protetto da password con una tabella Excel e un file JSON leggibile da una macchina."
+    },
+    "savedAuto": "Salvato automaticamente",
+    "account": {
+      "empty": "–",
+      "firstName": "Nome",
+      "lastName": "Cognome",
+      "displayName": "Nome visualizzato",
+      "email": "E-mail (accesso)",
+      "role": "Ruolo",
+      "roleSince": "{roles} · membro dal {date}",
+      "personalTitle": "Dati personali",
+      "personalDescription": "Provengono dalla tua voce nell'elenco dei membri di {tenant}.",
+      "personalDescriptionNoTenant": "Provengono dalla tua voce nell'elenco dei membri.",
+      "whyTitle": "Perché non posso modificarlo io?",
+      "whyText": "Nome ed e-mail fanno parte della tua voce nell'elenco dei membri e compaiono nei verbali. Li modifica l'amministrazione della tua organizzazione.",
+      "languageTitle": "Lingua",
+      "languageDescription": "Vale per l'interfaccia e per le e-mail che ricevi da hocX.",
+      "languageSub": "{name} · tradotto completamente",
+      "languageChange": "Modifica",
+      "languageChangeLabel": "Cambia lingua",
+      "languageSaved": "Lingua salvata",
+      "appearanceTitle": "Aspetto",
+      "appearanceDescription": "Solo su questo dispositivo.",
+      "appearanceHelp": "«Automatico» segue l'impostazione del tuo dispositivo.",
+      "appearanceSaved": "Salvato automaticamente"
+    },
+    "language": {
+      "title": "Scegli la lingua",
+      "description": "Vale per l'interfaccia e le tue e-mail. Le altre persone continuano a vedere hocX nella propria lingua.",
+      "formatNote": "Date e numeri seguono la notazione svizzera.",
+      "cancel": "Annulla",
+      "done": "Fatto",
+      "apply": "Usa {language}",
+      "search": "Cerca una lingua – anche «French» o «fr»",
+      "clearSearch": "Cancella ricerca",
+      "hits": "{count, plural, one {# risultato} other {# risultati}}",
+      "all": "Tutte le lingue ({count})",
+      "empty": "Nessuna lingua trovata.",
+      "currentSub": "{name} · attuale",
+      "complete": "Completa",
+      "saveFailed": "Impossibile salvare la lingua."
+    },
+    "data": {
+      "contentsTitle": "Cosa contiene",
+      "exportTitle": "Scarica l'esportazione",
+      "contents": {
+        "account": {
+          "title": "Account e profilo",
+          "text": "Nome, e-mail, lingua, ruolo, data di ingresso"
+        },
+        "attendance": {
+          "title": "Partecipazioni e presenze",
+          "text": "Appuntamenti e riunioni a cui sei iscritto"
+        },
+        "tasks": {
+          "title": "Attività, multe e consegne",
+          "text": "Le tue attività, multe e consegne"
+        },
+        "files": {
+          "title": "File e modifiche",
+          "text": "Elenco dei tuoi file e caricamenti (senza contenuto) e le tue modifiche"
+        },
+        "security": {
+          "title": "Sicurezza e attività",
+          "text": "Secondi fattori, abbonamenti al calendario, link monouso e le tue voci nel registro attività"
+        }
+      },
+      "deleteTitle": "Elimina account",
+      "deleteText": "Il tuo account appartiene a {tenant}. Se vuoi farlo eliminare, rivolgiti all'amministrazione della tua organizzazione.",
+      "deleteTextNoTenant": "Se vuoi far eliminare il tuo account, rivolgiti all'amministrazione della tua organizzazione."
     }
   }
 }

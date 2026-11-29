@@ -3,20 +3,45 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { StatusBanner } from "@/components/ui/status-banner";
+import { ProfileCallout, ProfileCard } from "@/components/profile/profile-blocks";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import type { NotificationCategory, NotificationPreferences } from "@/types/api";
 
+// Gruppen wie im Design «hocX Benutzerprofil». Eine neue Kategorie ohne Eintrag hier landet unter
+// «Weitere», damit nie ein Schalter verschwindet.
+type GroupKey = "tasks" | "submissions" | "security" | "other";
+const GROUP_OF: Partial<Record<NotificationCategory, GroupKey>> = {
+  todo_new: "tasks",
+  todo_reminders: "tasks",
+  fines: "tasks",
+  todo_submissions: "tasks",
+  submission_changes: "submissions",
+  exports: "submissions",
+  imports: "submissions",
+  integrations: "submissions",
+  security_logins: "security",
+};
+const GROUP_ORDER: GroupKey[] = ["tasks", "submissions", "security", "other"];
+
+type Props = {
+  open: boolean;
+  /** Serverseitig vorgeladen (Profilseite); ohne: beim Öffnen laden */
+  initial?: NotificationPreferences | null;
+  /** Empfangsadresse für den Hinweis «E-Mails gehen an …» */
+  email?: string;
+  onSaved?: () => void;
+};
+
 /** Eigene E-Mail-Benachrichtigungen im Profil. Jeder Schalter speichert sofort. */
-export function NotificationPreferencesPanel({ open }: { open: boolean }) {
+export function NotificationPreferencesPanel({ open, initial = null, email, onSaved }: Props) {
   const t = useTranslations("settings.profileModal.notifications");
   const showToast = useToast();
-  const [data, setData] = useState<NotificationPreferences | null>(null);
+  const [data, setData] = useState<NotificationPreferences | null>(initial);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || initial) return;
     let cancelled = false;
     browserApiFetch<NotificationPreferences>("/api/users/me/notification-preferences")
       .then((loaded) => { if (!cancelled) setData(loaded); })
@@ -32,6 +57,7 @@ export function NotificationPreferencesPanel({ open }: { open: boolean }) {
         method: "PUT",
         body: JSON.stringify({ preferences: [{ category, enabled }] }),
       }));
+      onSaved?.();
     } catch (error) {
       showToast(error instanceof Error ? error.message : t("saveFailed"), "error");
     } finally {
@@ -40,28 +66,44 @@ export function NotificationPreferencesPanel({ open }: { open: boolean }) {
   }
 
   if (!data) return <p className="muted">{t("loading")}</p>;
+  const groups = GROUP_ORDER.map((key) => ({
+    key,
+    items: data.preferences.filter((preference) => (GROUP_OF[preference.category] ?? "other") === key),
+  })).filter((group) => group.items.length > 0);
+
   return (
-    <div className="grid">
-      <p className="muted">{t("description")}</p>
-      {!data.email_enabled ? <StatusBanner tone="neutral" message={t("platformOff")} /> : null}
-      {!data.has_email ? <StatusBanner tone="neutral" message={t("noEmail")} /> : null}
-      {data.preferences.map((preference) => (
-        <label key={preference.category} className="profile-toggle">
-          <span className="profile-toggle-text">
-            <span>{t(`category.${preference.category}.label`)}</span>
-            <span className="field-help">{t(`category.${preference.category}.hint`)}</span>
-          </span>
-          <input
-            type="checkbox"
-            role="switch"
-            checked={preference.enabled}
-            disabled={busy}
-            onChange={(event) => void toggle(preference.category, event.target.checked)}
-          />
-          <span className="album-picker-switch-track" aria-hidden="true" />
-        </label>
+    <>
+      {!data.email_enabled ? (
+        <ProfileCallout tone="warning" title={t("platformOffTitle")}>{t("platformOff")}</ProfileCallout>
+      ) : data.has_email && email ? (
+        <ProfileCallout tone="info">{t("sentTo", { email })}</ProfileCallout>
+      ) : null}
+      {!data.has_email ? <ProfileCallout tone="warning">{t("noEmail")}</ProfileCallout> : null}
+      {groups.map((group) => (
+        <ProfileCard key={group.key} title={t(`groups.${group.key}`)} className="profile-notification-group">
+          <div className="profile-notification-head" aria-hidden="true">
+            <span>{t("columnNotification")}</span>
+            <span>{t("columnEmail")}</span>
+          </div>
+          {group.items.map((preference) => (
+            <label key={preference.category} className="profile-toggle profile-notification-row">
+              <span className="profile-toggle-text">
+                <span>{t(`category.${preference.category}.label`)}</span>
+                <span className="field-help">{t(`category.${preference.category}.hint`)}</span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={preference.enabled}
+                disabled={busy}
+                onChange={(event) => void toggle(preference.category, event.target.checked)}
+              />
+              <span className="album-picker-switch-track" aria-hidden="true" />
+            </label>
+          ))}
+        </ProfileCard>
       ))}
-      <p className="field-help">{t("securityNote")}</p>
-    </div>
+      <ProfileCallout title={t("alwaysTitle")}>{t("securityNote")}</ProfileCallout>
+    </>
   );
 }

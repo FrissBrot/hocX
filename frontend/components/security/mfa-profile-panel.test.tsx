@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => vi.fn());
@@ -58,4 +58,53 @@ it("names factors without a custom label by their translated type (no stored Ger
   // Typ-Pille «Passkey» plus der übersetzte Name des unbenannten Passkeys
   expect(screen.getAllByText("Passkey").length).toBeGreaterThanOrEqual(2);
   expect(screen.queryByText(/für /)).toBeNull();
+});
+
+it("sets up TOTP in three steps and can make it the login default", async () => {
+  const overview = { required: true, has_factors: false, can_add_passkey_here: false, preferred_factor_type: null, preferred_factor_label: null, factors: [] };
+  const withTotp = { ...overview, has_factors: true, factors: [{ id: "f1", factor_type: "totp", label: "Phone", created_at: "2026-11-01T08:00:00Z", last_used_at: null }] };
+  api.mockImplementation((url: string) => {
+    if (url.endsWith("/totp/start")) return Promise.resolve({ flow_token: "flow", secret: "S", manual_entry_key: "JBSW Y3DP", provisioning_uri: "otpauth://totp/hocx", issuer: "hocX", account_name: "a" });
+    if (url.endsWith("/totp/complete")) return Promise.resolve(withTotp);
+    if (url.endsWith("/preferred-method")) return Promise.resolve({ ...withTotp, preferred_factor_type: "totp" });
+    return Promise.resolve(overview);
+  });
+  render(<MfaProfilePanel open />);
+  expect(await screen.findByText("No second factor")).toBeInTheDocument();
+  // Ohne Passkey-Möglichkeit auf dieser Domain: kein Passkey-Knopf, dafür der Hinweis
+  expect(screen.queryByRole("button", { name: "Add passkey" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Set up TOTP" }));
+  const dialog = await screen.findByRole("dialog", { name: "Set up authenticator app" });
+  expect(await within(dialog).findByText("JBSW Y3DP")).toBeInTheDocument();
+  expect(within(dialog).getByText("1. Connect app").closest("li")).toHaveAttribute("aria-current", "step");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Next" }));
+  const confirmButton = within(dialog).getByRole("button", { name: "Confirm" });
+  expect(confirmButton).toBeDisabled();
+  fireEvent.change(within(dialog).getByLabelText("Six-digit code from the app"), { target: { value: "12 34 56" } });
+  fireEvent.click(within(dialog).getByRole("checkbox", { name: "Set as login default" }));
+  fireEvent.click(confirmButton);
+  expect(await within(dialog).findByText("Authenticator app set up")).toBeInTheDocument();
+  const complete = api.mock.calls.find(([url]) => String(url).endsWith("/totp/complete"));
+  expect(JSON.parse((complete![1] as { body: string }).body)).toMatchObject({ flow_token: "flow", code: "123456" });
+  expect(api).toHaveBeenCalledWith("/api/users/me/mfa/preferred-method", expect.objectContaining({ method: "PATCH" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  // Letzter Pflicht-Faktor: Entfernen gesperrt
+  expect(screen.getByRole("button", { name: "Remove Phone" })).toBeDisabled();
+});
+
+it("offers the login default only for configured methods", async () => {
+  api.mockResolvedValue({
+    required: false,
+    has_factors: true,
+    can_add_passkey_here: true,
+    preferred_factor_type: "totp",
+    preferred_factor_label: null,
+    factors: [{ id: "f1", factor_type: "totp", label: "Phone", created_at: "2026-11-01T08:00:00Z", last_used_at: null }],
+  });
+  render(<MfaProfilePanel open />);
+  const group = await screen.findByRole("radiogroup", { name: "Login default" });
+  expect(within(group).getByRole("radio", { name: /TOTP/ })).toHaveAttribute("aria-checked", "true");
+  expect(within(group).getByRole("radio", { name: /Passkey/ })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Add passkey" })).toHaveClass("button-primary");
 });

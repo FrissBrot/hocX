@@ -10,6 +10,8 @@ import { useTranslations } from "next-intl";
 import { attemptBridgeRedirect } from "@/lib/bridge-redirect";
 import { browserApiFetch } from "@/lib/api/client";
 import { CONNECTIONS_HREF } from "@/lib/calendar-feeds";
+import { PROFILE_HREF, profileHrefFromLink, profileSectionFromPath, profileSectionHref } from "@/lib/profile/sections";
+import { ShellAccountProvider, type ShellAccount } from "@/contexts/shell-account-context";
 import { getRuntimeConfig } from "@/lib/runtime-config";
 import { SessionInfo } from "@/types/api";
 
@@ -57,11 +59,6 @@ const GlobalSearch = dynamic(() => import("@/components/search/global-search").t
 // Shortcut-Hilfe («?»): erst beim Oeffnen laden.
 const ShortcutHelp = dynamic(() => import("@/components/ui/shortcut-help").then((m) => m.ShortcutHelp), { ssr: false });
 
-// Erst beim Oeffnen laden (MFA-Verwaltung, geschuetzter Export, Sprachwahl).
-const ProfileModal = dynamic(() => import("@/components/ui/profile-modal").then((m) => m.ProfileModal), {
-  ssr: false,
-});
-
 // Sitzungspruefung im Browser: Jede Seite liefert die serverseitig frisch geladene Sitzung als
 // initialSession mit; ein eigener Abruf von /api/auth/session ist daher nur noetig, wenn keine
 // mitkam oder der letzte Abruf/die letzte Seite laenger als SESSION_STALE_MS her ist (Rueckkehr
@@ -78,13 +75,6 @@ let browserSessionChecked = false;
 // Login rendert nie auf einer Mandanten-Custom-Domain — von dort muss eine volle Navigation
 // (nicht SPA-Routing) zur Hauptdomain erfolgen, sonst gäbe es dort keine Login-Seite zu zeigen.
 const PROFILE_LINK_KEY = "hocx.profileLink";
-
-/** Wert von ?profile= → Reiter-ID im Profil-Dialog (unbekannt: Profil). */
-export function profileTabFromLink(value: string): string {
-  // ?profile=security: Link «Sicherheit prüfen» aus den Sicherheitsmails (Auth-Audit 2026-11-20)
-  if (value === "security") return "sicherheit";
-  return value === "notifications" ? "benachrichtigungen" : "profil";
-}
 
 function redirectToLogin(router: ReturnType<typeof useRouter>): void {
   const mainDomain = getRuntimeConfig().mainAppDomain;
@@ -156,11 +146,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
   }, sidebarRef);
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   const [session, setSession] = useState<SessionInfo | null>(initialSession);
-  const [profileModalOpen, setProfileModalOpen] = useState(false);
-  // Reiter beim Öffnen über einen Direktlink (?profile=notifications, z. B. aus E-Mails)
-  const [profileInitialTab, setProfileInitialTab] = useState<string | undefined>(undefined);
   const [protocolExitAnimation, setProtocolExitAnimation] = useState(false);
-  const [language, setLanguage] = useState("de");
   const [sessionStatus, setSessionStatus] = useState(initialSession?.authenticated ? t("sessionReady") : t("sessionLoading"));
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchListInput, setSearchListInput] = useState<HTMLInputElement | null>(null);
@@ -283,7 +269,6 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
         return;
       }
       setSession(current);
-      setLanguage(current.user?.preferred_language ?? "de");
       setSessionStatus(t("sessionReady"));
     }
 
@@ -353,12 +338,17 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
       }
     }
     // Seiten aus dem Benutzermenue stehen nicht in der Sidebar-Navigation.
+    const profile = profileSectionFromPath(pathname);
+    if (profile) {
+      return { group: t("myProfile"), label: t(`profileSections.${profile}`), settings: false };
+    }
     if (pathname === CONNECTIONS_HREF) {
       return { group: null, label: t("connections"), settings: false };
     }
     return { group: null, label: t("dashboard"), settings: false };
   }, [navGroups, settingsGroups, pathname, t]);
 
+  const profileSection = profileSectionFromPath(pathname);
   const related = useMemo(() => relatedNavLink(navGroups, settingsGroups, pathname), [navGroups, settingsGroups, pathname]);
 
   const tenantName = session?.current_tenant?.name ?? t("defaultTenantName");
@@ -369,23 +359,6 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
     setThemePreference(nextTheme);
     window.localStorage.setItem("hocx-theme", nextTheme);
     document.documentElement.dataset.themePreference = nextTheme;
-  }
-
-  async function saveProfile() {
-    try {
-      await browserApiFetch("/api/users/me", {
-        method: "PATCH",
-        body: JSON.stringify({
-          preferred_language: language,
-        })
-      });
-      const refreshed = await browserApiFetch<SessionInfo>("/api/auth/session");
-      setSession(refreshed);
-      setProfileModalOpen(false);
-      router.refresh();
-    } catch {
-      showToast(tSettings("profileModal.saveFailed"), "error");
-    }
   }
 
   async function logout() {
@@ -406,13 +379,19 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
     }
   }
 
+  function openProfile(href: string = PROFILE_HREF) {
+    setAvatarMenuOpen(false);
+    setMobileMoreOpen(false);
+    router.push(href as Route);
+  }
+
   function runSearchAction(action: GlobalSearchAction) {
-    if (action === "profile") setProfileModalOpen(true);
+    if (action === "profile") openProfile();
     else selectTheme(action === "theme-light" ? "light" : action === "theme-dark" ? "dark" : "auto");
   }
 
-  // Direktlink ?profile=notifications|profile öffnet das Profil im passenden Reiter (Link im Fuss
-  // jeder Benachrichtigungs-Mail); der Parameter verschwindet danach aus der Adresse.
+  // Direktlink ?profile=notifications|security|profile öffnet die Profilseite im passenden Bereich
+  // (Link im Fuss jeder Benachrichtigungs-Mail); der Parameter verschwindet danach aus der Adresse.
   // Ohne Anmeldung führt die Weiterleitung zum Login ohne Parameter zurück: das Ziel bleibt bis
   // dahin im Tab gespeichert (sessionStorage) und öffnet sich, sobald eine Sitzung da ist.
   useEffect(() => {
@@ -431,9 +410,8 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
       window.sessionStorage.removeItem(PROFILE_LINK_KEY);
     } catch { /* ohne Speicher: Wert aus der Adresse */ }
     if (!pending) return;
-    setProfileInitialTab(profileTabFromLink(pending));
-    setProfileModalOpen(true);
-  }, [pathname, session]);
+    router.replace(profileHrefFromLink(pending) as Route);
+  }, [pathname, session, router]);
 
   const globalSearch = searchOpen ? (
     <GlobalSearch open onClose={() => setSearchOpen(false)} session={session} listInput={searchListInput} onAction={runSearchAction} pendingKeys={pendingSearchKeys} />
@@ -441,17 +419,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
 
   const shortcutHelp = shortcutHelpOpen ? <ShortcutHelp open onClose={() => setShortcutHelpOpen(false)} /> : null;
 
-  const profileModal = profileModalOpen ? (
-    <ProfileModal
-      open
-      initialTab={profileInitialTab}
-      onClose={() => { setProfileModalOpen(false); setProfileInitialTab(undefined); }}
-      language={language}
-      onLanguageChange={setLanguage}
-      onSave={saveProfile}
-      onLogout={() => void logout()}
-    />
-  ) : null;
+  const account: ShellAccount = { themePreference, themeReady, selectTheme, logout };
 
   // Desktop: Rahmen mit Sidebar und Kopfzeile. Mobile (bis 900 px): Tableiste statt Sidebar, nur die
   // Bereiche aus dem Mobile-Design stehen in der Navigation (siehe mobile-shell.tsx). Beide Ansichten
@@ -658,12 +626,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
                   <div className="menu-header-role">{roleLabel}</div>
                 </div>
                 <MenuDivider />
-                <MenuItem
-                  onSelect={() => {
-                    setAvatarMenuOpen(false);
-                    setProfileModalOpen(true);
-                  }}
-                >
+                <MenuItem selected={profileSection !== null} onSelect={() => openProfile()}>
                   {t("profileEdit")}
                 </MenuItem>
                 <MenuItem
@@ -716,13 +679,13 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
             {desktop ? (
               <PasswordBreachedBanner
                 breached={session?.password_breached}
-                onChange={() => { setProfileInitialTab(profileTabFromLink("security")); setProfileModalOpen(true); }}
+                onChange={() => openProfile(profileSectionHref("security"))}
               />
             ) : null}
-            {desktop ? <MfaGraceBanner until={session?.mfa_grace_until} onSetup={() => setProfileModalOpen(true)} /> : null}
+            {desktop ? <MfaGraceBanner until={session?.mfa_grace_until} onSetup={() => openProfile(profileSectionHref("security"))} /> : null}
             <InstallAppPrompt />
             <SettingsFrame groups={settingsGroups} pathname={pathname} enabled={desktop && inSettings && usesSettingsFrame(pathname)}>
-              {children}
+              <ShellAccountProvider value={account}>{children}</ShellAccountProvider>
             </SettingsFrame>
           </main>
         </div>
@@ -733,14 +696,13 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
           themePreference={themePreference}
           themeReady={themeReady}
           onSelectTheme={selectTheme}
-          onOpenProfile={() => setProfileModalOpen(true)}
+          onOpenProfile={() => openProfile()}
           onOpenSearch={() => { setMobileMoreOpen(false); openSearch(); }}
           onLogout={() => void logout()}
         />
       ) : null}
       {!desktop ? <MobileTabBar session={session} moreOpen={mobileMoreOpen} onMoreOpenChange={setMobileMoreOpen} /> : null}
 
-      {profileModal}
       {globalSearch}
       {shortcutHelp}
     </div>

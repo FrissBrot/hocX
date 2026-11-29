@@ -1,14 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { profileTabFromLink } from "./app-shell";
+import { profileHrefFromLink, profileSectionFromPath } from "@/lib/profile/sections";
 
 describe("Direktlink ins Profil (Link im Fuss der Benachrichtigungs-Mails)", () => {
-  it("öffnet den Reiter Benachrichtigungen, sonst das Profil", () => {
-    expect(profileTabFromLink("notifications")).toBe("benachrichtigungen");
-    expect(profileTabFromLink("profile")).toBe("profil");
-    expect(profileTabFromLink("<script>")).toBe("profil");
+  it("öffnet den Bereich Benachrichtigungen, sonst das Profil", () => {
+    expect(profileHrefFromLink("notifications")).toBe("/profile/notifications");
+    expect(profileHrefFromLink("profile")).toBe("/profile");
+    expect(profileHrefFromLink("<script>")).toBe("/profile");
+    expect(profileHrefFromLink("//evil.example")).toBe("/profile");
   });
 
-  it("öffnet aus den Sicherheitsmails den Reiter Sicherheit", () => {
-    expect(profileTabFromLink("security")).toBe("sicherheit");
+  it("öffnet aus den Sicherheitsmails den Bereich Sicherheit", () => {
+    expect(profileHrefFromLink("security")).toBe("/profile/security");
+  });
+});
+
+describe("Bereich der Profilseite aus dem Pfad", () => {
+  it("erkennt die vier Bereiche und nur Profilpfade", () => {
+    expect(profileSectionFromPath("/profile")).toBe("profile");
+    expect(profileSectionFromPath("/profile/security")).toBe("security");
+    expect(profileSectionFromPath("/profile/data")).toBe("data");
+    expect(profileSectionFromPath("/profiles")).toBeNull();
+    expect(profileSectionFromPath("/connections")).toBeNull();
   });
 });

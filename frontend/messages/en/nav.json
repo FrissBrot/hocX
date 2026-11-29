@@ -90,5 +90,12 @@
   "settingsOverview": "All settings",
   "securityLogins": "Security & sign-ins",
   "searchSynonyms": "Search & synonyms",
-  "externalSources": "External sources"
+  "externalSources": "External sources",
+  "myProfile": "My profile",
+  "profileSections": {
+    "profile": "Profile",
+    "notifications": "Notifications",
+    "security": "Security",
+    "data": "My data"
+  }
 }

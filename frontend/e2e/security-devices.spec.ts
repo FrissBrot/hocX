@@ -5,7 +5,7 @@ import { authFiles } from "./auth";
 
 // Auth-Audit 2026-11-20: Profil › Sicherheit › «Angemeldete Geräte» gegen das echte Backend
 // (Session-Register). Die Session aus auth.setup.ts entstand nach dem Update und erscheint als
-// «Dieses Gerät»; der Direktlink ?profile=security aus den Sicherheitsmails öffnet den Reiter.
+// «Dieses Gerät»; der Direktlink ?profile=security aus den Sicherheitsmails führt auf /profile/security.
 test.use({ storageState: authFiles.writer });
 
 test("Geräteliste zeigt die eigene Session und meldet ein anderes Gerät ab", async ({ page, browser }) => {
@@ -17,14 +17,17 @@ test("Geräteliste zeigt die eigene Session und meldet ein anderes Gerät ab", a
   test.skip(!login.ok(), "Zweites Login im Stack nicht möglich");
 
   await page.goto("/?profile=security");
+  await expect(page).toHaveURL(/\/profile\/security$/, { timeout: 30_000 });
   // Texte in der Sprache des Kontos (der Demo-Writer hat Englisch, Cookie hocx_locale)
   const locale = (await page.context().cookies()).find((cookie) => cookie.name === "hocx_locale")?.value ?? "de";
   const t = JSON.parse(await fs.readFile(`messages/${locale}/security.json`, "utf8")).sessions;
-  // Erstes Öffnen des nachgeladenen Profil-Dialogs: der Dev-Server kompiliert ihn erst
+  // Erster Aufruf der Profilseite: der Dev-Server kompiliert sie erst
   await expect(page.getByRole("heading", { name: t.title })).toBeVisible({ timeout: 30_000 });
   // «Dieses Gerät» steht bei der Sitzung und bei den bekannten Geräten
   await expect(page.getByText(t.current).first()).toBeVisible();
-  const signOut = page.getByRole("button", { name: t.revoke, exact: true });
+  // Nur in der Tabelle «Angemeldete Geräte»: der Kopf der Profilseite hat ein gleich beschriftetes
+  // «Abmelden» für die eigene Sitzung (de/it)
+  const signOut = page.getByRole("table").first().getByRole("button", { name: t.revoke, exact: true });
   await expect(signOut.first()).toBeVisible();
 
   // Einzeln abmelden (nicht «Alle anderen»: das beendete über session_revoke_at auch die
@@ -33,7 +36,7 @@ test("Geräteliste zeigt die eigene Session und meldet ein anderes Gerät ab", a
     const remaining = await signOut.count();
     if (remaining === 0) break;
     await signOut.first().click();
-    // Rückfrage (useConfirm) ist ein alertdialog über dem Profil-Dialog
+    // Rückfrage (useConfirm) ist ein alertdialog
     const dialog = page.getByRole("alertdialog");
     await dialog.getByRole("button", { name: t.revoke, exact: true }).click();
     await expect(dialog).toHaveCount(0);
