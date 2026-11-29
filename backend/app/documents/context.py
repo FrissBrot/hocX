@@ -272,6 +272,20 @@ class BuildContext:
             self.restriction_messages.append(message)
         return message
 
+    def sees_contacts(self) -> bool:
+        """E-Mail-Adressen der Mitglieder: wie ``GET /participants`` nur mit
+        ``participants.contacts`` (Plan «Berechtigungen», Phase 3) - «Personendaten»
+        (``require("writer")``) deckt Namen und Daten, nicht die Kontaktangaben."""
+        from app.core.permissions import P
+
+        return self.user is None or self.user.can(P.PARTICIPANTS_CONTACTS)
+
+    def sees_roles(self) -> bool:
+        """Rollen der Mitglieder: wie ``GET /participants`` nur für Verwaltende."""
+        from app.core.permissions import P
+
+        return self.user is None or self.user.can(P.PARTICIPANTS_MANAGE) or self.user.can(P.ACCESS_MANAGE)
+
     def own_fines_participant_id(self) -> int | None:
         """Bussen sind Personendaten: wie ``GET /api/fines`` sieht nur, wer ``reports.personal``
         hat, die Bussen aller Mitglieder. Alle anderen (z. B. Rolle «Leser» mit finances.read)
