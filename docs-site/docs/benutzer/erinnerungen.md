@@ -85,6 +85,11 @@ App erledigt die Pendenz in hocX* einschalten. Dann gilt:
 - Nur **erledigt** bzw. **wieder offen** wird übernommen – und nur bei Pendenzen, die du in hocX
   selbst erledigen darfst. Titel, Fälligkeit, Löschen oder neue Erinnerungen übernimmt hocX nie;
   beim nächsten Abruf zeigt das Gerät wieder den Stand von hocX.
+- **Mit zweitem Faktor (MFA):** Nutzt dein Konto einen zweiten Faktor oder verlangt ihn der Verein,
+  ersetzt beim Abhaken das Gerätepasswort diese Anmeldung – wer das Gerät hat, kann deine Pendenzen
+  erledigen. Der Assistent weist darauf hin. Schränke die Verbindung auf das Nötige ein (*Nur meine
+  Pendenzen*, Tag-Filter; Knopf *Empfohlene Einschränkung übernehmen*) und entferne das Gerät sofort,
+  wenn es verloren geht.
 - Der Verein kann das Abhaken für alle sperren (*Einstellungen › Zugangslinks › Abhaken aus
   Kalender-Apps erlauben*). Dann steht in der Verbindung «Verein erlaubt kein Abhaken».
 

@@ -39,6 +39,7 @@ export function ConnectionsView({
   extra = null,
   caldavConnections = null,
   tagOptions = { events: [], todos: [] },
+  mfaActive = false,
 }: {
   initialFeeds: CalendarFeed[];
   permissions: string[];
@@ -47,6 +48,8 @@ export function ConnectionsView({
   /** 1.9: Verbindungen «Pendenzen in Apple Erinnerungen» (null = ohne Leserecht, Abschnitt fehlt) */
   caldavConnections?: CalDavConnection[] | null;
   tagOptions?: CalendarTagOptions;
+  /** Konto nutzt einen zweiten Faktor bzw. der Verein verlangt ihn (Hinweis beim Abhaken) */
+  mfaActive?: boolean;
   /** Weitere Verknüpfungen unter den Kalendern (1.8: Abschnitt «Claude») */
   extra?: ReactNode;
 }) {
@@ -79,7 +82,7 @@ export function ConnectionsView({
           onChange={(next) => replaceFeed(kind, next)}
         />
       ))}
-      {caldavConnections ? <RemindersSection initialConnections={caldavConnections} tenantName={tenantName} tagOptions={tagOptions.todos} mobile={mobile} /> : null}
+      {caldavConnections ? <RemindersSection initialConnections={caldavConnections} tenantName={tenantName} tagOptions={tagOptions.todos} mfaActive={mfaActive} mobile={mobile} /> : null}
       {kinds.length > 0 ? <CalendarGuide mobile={mobile} /> : null}
       {extra}
     </>

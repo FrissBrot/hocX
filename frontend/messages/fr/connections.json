@@ -246,6 +246,10 @@
       "listUrl": "Adresse directe de la liste",
       "listUrlHelp": "Nécessaire seulement si l'app ne trouve pas la liste elle-même (p. ex. anciennes versions de Thunderbird).",
       "fineprint": "Compte CalDAV, chiffré (HTTPS)."
+    },
+    "mfaWarning": {
+      "message": "Ton compte utilise un second facteur (ou ton organisation l'exige). Pour cocher, le mot de passe de l'appareil remplace cette connexion : quiconque a l'appareil peut terminer tes tâches. Limite la connexion au nécessaire (« Seulement mes tâches », filtre de tags) et retire immédiatement l'appareil en cas de perte.",
+      "restrict": "Appliquer la restriction recommandée"
     }
   },
   "profilePage": {

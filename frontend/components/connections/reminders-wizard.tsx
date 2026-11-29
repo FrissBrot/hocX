@@ -48,6 +48,7 @@ export function RemindersWizard({
   open,
   tenantName,
   tagOptions,
+  mfaActive = false,
   resume = null,
   onClose,
   onCreated,
@@ -55,6 +56,8 @@ export function RemindersWizard({
   open: boolean;
   tenantName: string;
   tagOptions: string[];
+  /** Konto nutzt einen zweiten Faktor bzw. der Verein verlangt ihn: Hinweis, wenn Abhaken an ist */
+  mfaActive?: boolean;
   /** Neues Passwort einer bestehenden Verbindung: direkt beim Einrichten beginnen */
   resume?: CalDavCredentials | null;
   onClose: () => void;
@@ -246,6 +249,7 @@ export function RemindersWizard({
                   <span className="field-help">{t("options.allowCompleteHelp")}</span>
                 </span>
               </label>
+              {allowComplete && mfaActive ? <MfaWriteWarning scope={scope} onRestrict={() => setScope("mine")} /> : null}
             </div>
           </div>
         </form>
@@ -273,6 +277,25 @@ export function RemindersWizard({
         </div>
       ) : null}
     </Modal>
+  );
+}
+
+/**
+ * Hinweis (User-Entscheid 2026-11-29): Abhaken bleibt auch mit zweitem Faktor möglich, aber das
+ * Gerätepasswort ersetzt dabei die Anmeldung mit zweitem Faktor. Empfehlung: Verbindung auf das
+ * Nötige einschränken; «Empfohlene Einschränkung übernehmen» setzt «meine Pendenzen».
+ */
+export function MfaWriteWarning({ scope, onRestrict, disabled = false }: { scope: "mine" | "all"; onRestrict: () => void; disabled?: boolean }) {
+  const t = useTranslations("connections.reminders.mfaWarning");
+  return (
+    <div className="reminders-mfa-warning">
+      <StatusBanner tone="warning" message={t("message")} />
+      {scope === "all" ? (
+        <button type="button" className="button-secondary reminders-inline-action" disabled={disabled} onClick={onRestrict}>
+          {t("restrict")}
+        </button>
+      ) : null}
+    </div>
   );
 }
 

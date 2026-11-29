@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { MobileIcon } from "@/components/mobile/mobile-icons";
-import { RemindersWizard } from "@/components/connections/reminders-wizard";
+import { MfaWriteWarning, RemindersWizard } from "@/components/connections/reminders-wizard";
 import { TagFilterField } from "@/components/connections/tag-filter-field";
 import { Badge } from "@/components/ui/badge";
 import { DocsLink } from "@/components/ui/help-popover";
@@ -32,11 +32,13 @@ export function RemindersSection({
   initialConnections,
   tenantName,
   tagOptions,
+  mfaActive = false,
   mobile = false,
 }: {
   initialConnections: CalDavConnection[];
   tenantName: string;
   tagOptions: string[];
+  mfaActive?: boolean;
   mobile?: boolean;
 }) {
   const t = useTranslations("connections.reminders");
@@ -74,6 +76,7 @@ export function RemindersSection({
               key={item.id}
               connection={item}
               tagOptions={tagOptions}
+              mfaActive={mfaActive}
               onChange={upsert}
               onRemoved={() => setItems((current) => current.filter((entry) => entry.id !== item.id))}
               onReset={(credentials) => {
@@ -98,6 +101,7 @@ export function RemindersSection({
         open={wizardOpen}
         tenantName={tenantName}
         tagOptions={tagOptions}
+        mfaActive={mfaActive}
         resume={resume}
         onClose={() => setWizardOpen(false)}
         onCreated={upsert}
@@ -109,12 +113,14 @@ export function RemindersSection({
 function ConnectionRow({
   connection,
   tagOptions,
+  mfaActive,
   onChange,
   onRemoved,
   onReset,
 }: {
   connection: CalDavConnection;
   tagOptions: string[];
+  mfaActive: boolean;
   onChange: (next: CalDavConnection) => void;
   onRemoved: () => void;
   onReset: (credentials: CalDavCredentials) => void;
@@ -231,6 +237,9 @@ function ConnectionRow({
             <span className="field-help">{t("options.allowCompleteHelp")}</span>
           </span>
         </label>
+        {connection.allow_complete && mfaActive ? (
+          <MfaWriteWarning scope={connection.todo_scope} disabled={busy} onRestrict={() => void save({ todo_scope: "mine" })} />
+        ) : null}
       </fieldset>
 
       <div className="connections-card-actions">

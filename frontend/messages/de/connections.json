@@ -246,6 +246,10 @@
       "listUrl": "Direkte Adresse der Liste",
       "listUrlHelp": "Nur nötig, wenn die App die Liste nicht selbst findet (z. B. ältere Thunderbird-Versionen).",
       "fineprint": "CalDAV-Konto, verschlüsselt (HTTPS)."
+    },
+    "mfaWarning": {
+      "message": "Dein Konto nutzt einen zweiten Faktor (bzw. der Verein verlangt ihn). Beim Abhaken ersetzt das Gerätepasswort diese Anmeldung: wer das Gerät hat, kann deine Pendenzen erledigen. Schränke die Verbindung auf das Nötige ein («Nur meine Pendenzen», Tag-Filter) und entferne das Gerät sofort, wenn es verloren geht.",
+      "restrict": "Empfohlene Einschränkung übernehmen"
     }
   },
   "profilePage": {

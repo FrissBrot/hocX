@@ -50,8 +50,8 @@ function credentials(overrides: Partial<CalDavConnection> = {}): CalDavCredentia
   };
 }
 
-function renderWizard(onCreated = vi.fn()) {
-  render(<RemindersWizard open tenantName="Verein" tagOptions={["Lager", "Vorstand"]} onClose={vi.fn()} onCreated={onCreated} />);
+function renderWizard(onCreated = vi.fn(), mfaActive = false) {
+  render(<RemindersWizard open tenantName="Verein" tagOptions={["Lager", "Vorstand"]} mfaActive={mfaActive} onClose={vi.fn()} onCreated={onCreated} />);
   return onCreated;
 }
 
@@ -158,6 +158,37 @@ describe("RemindersWizard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
     await waitFor(() => expect(api.createCalDavConnection).toHaveBeenCalled());
     expect(api.createCalDavConnection.mock.calls[0][0]).toMatchObject({ todo_scope: "all", allow_complete: true });
+  });
+});
+
+describe("Hinweis zweiter Faktor", () => {
+  it("warnt nur bei eingeschaltetem Abhaken mit MFA und übernimmt die empfohlene Einschränkung", async () => {
+    api.createCalDavConnection.mockResolvedValue(credentials());
+    renderWizard(vi.fn(), true);
+    fireEvent.click(screen.getByRole("button", { name: "Mehr Optionen" }));
+    fireEvent.change(screen.getByLabelText("Welche Pendenzen"), { target: { value: "all" } });
+    expect(screen.queryByText(/ersetzt das Gerätepasswort/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("switch", { name: /Abhaken in der App/ }));
+    expect(screen.getByText(/ersetzt das Gerätepasswort/)).toBeInTheDocument();
+    const restrict = screen.getByRole("button", { name: "Empfohlene Einschränkung übernehmen" });
+    fireEvent.click(restrict);
+    expect(screen.getByLabelText("Welche Pendenzen")).toHaveValue("mine");
+    // Bei «meine Pendenzen» bleibt der Hinweis, der Knopf verschwindet
+    expect(screen.getByText(/ersetzt das Gerätepasswort/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Empfohlene Einschränkung übernehmen" })).not.toBeInTheDocument();
+
+    // Abhaken bleibt trotz MFA erlaubt (User-Entscheid): wird so angelegt
+    fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
+    await waitFor(() => expect(api.createCalDavConnection).toHaveBeenCalled());
+    expect(api.createCalDavConnection.mock.calls[0][0]).toMatchObject({ todo_scope: "mine", allow_complete: true });
+  });
+
+  it("ohne zweiten Faktor kein Hinweis", () => {
+    renderWizard(vi.fn(), false);
+    fireEvent.click(screen.getByRole("button", { name: "Mehr Optionen" }));
+    fireEvent.click(screen.getByRole("switch", { name: /Abhaken in der App/ }));
+    expect(screen.queryByText(/ersetzt das Gerätepasswort/)).not.toBeInTheDocument();
   });
 });
 

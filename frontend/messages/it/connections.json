@@ -246,6 +246,10 @@
       "listUrl": "Indirizzo diretto della lista",
       "listUrlHelp": "Serve solo se l'app non trova la lista da sola (p. es. versioni vecchie di Thunderbird).",
       "fineprint": "Account CalDAV, cifrato (HTTPS)."
+    },
+    "mfaWarning": {
+      "message": "Il tuo account usa un secondo fattore (o l'organizzazione lo richiede). Per spuntare, la password del dispositivo sostituisce questo accesso: chi ha il dispositivo può completare i tuoi compiti. Limita la connessione allo stretto necessario («Solo i miei compiti», filtro tag) e rimuovi subito il dispositivo se lo perdi.",
+      "restrict": "Applica la restrizione consigliata"
     }
   },
   "profilePage": {

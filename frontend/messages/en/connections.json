@@ -246,6 +246,10 @@
       "listUrl": "Direct address of the list",
       "listUrlHelp": "Only needed if the app does not find the list itself (e.g. older Thunderbird versions).",
       "fineprint": "CalDAV account, encrypted (HTTPS)."
+    },
+    "mfaWarning": {
+      "message": "Your account uses a second factor (or your organisation requires one). When checking off, the device password replaces this sign-in: whoever has the device can complete your tasks. Limit the connection to what is needed (“Only my tasks”, tag filter) and remove the device immediately if it is lost.",
+      "restrict": "Apply recommended restriction"
     }
   },
   "profilePage": {

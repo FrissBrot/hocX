@@ -506,3 +506,9 @@
     width: 100%;
   }
 }
+
+/* Hinweis «Gerätepasswort ersetzt den zweiten Faktor» (reminders-wizard.tsx, MfaWriteWarning) */
+.reminders-mfa-warning {
+  display: grid;
+  gap: var(--space-2);
+}
