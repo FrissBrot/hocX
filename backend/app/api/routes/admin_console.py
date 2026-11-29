@@ -52,11 +52,25 @@ def _tenant_internal_id(db: Session, tenant_id: uuid.UUID) -> int:
 
 # ── Einstellungen › Sicherheit & Anmeldung ─────────────────────────────────────────────────
 
-# Router unter /api/admin, deren mutierende Routen auf Step-up geprüft werden (wie
-# tests/test_admin_step_up.py, dort gegen main.py abgeglichen).
+# Alle Router unter /api/admin (Modul, Präfix) wie in main.py eingebunden. Der Test
+# tests/test_admin_console_inventory_unit.py gleicht die Liste mit main.py und das Ergebnis mit
+# STEP_UP aus tests/test_admin_step_up.py ab - eine neue Einbindung ohne Eintrag hier fällt dort auf.
 _ADMIN_ROUTE_MODULES = (
-    "admin", "admin_identity_verification", "admin_document_templates", "admin_storage", "admin_maintenance",
-    "admin_backups", "admin_cashflow", "admin_auth_security", "admin_analytics", "admin_overview", "admin_console",
+    ("admin_auth", "/api/admin/auth"),
+    ("admin", "/api/admin"),
+    ("admin_identity_verification", "/api/admin"),
+    ("admin_document_templates", "/api/admin"),
+    ("admin_cloud_import", "/api/admin"),
+    ("admin_dpa", "/api/admin"),
+    ("admin_subprocessors", "/api/admin"),
+    ("admin_storage", "/api/admin"),
+    ("admin_maintenance", "/api/admin"),
+    ("admin_backups", "/api/admin"),
+    ("admin_cashflow", "/api/admin"),
+    ("admin_auth_security", "/api/admin"),
+    ("admin_analytics", "/api/admin"),
+    ("admin_overview", "/api/admin"),
+    ("admin_console", "/api/admin"),
 )
 
 
@@ -76,7 +90,7 @@ def step_up_inventory() -> tuple[tuple[str, str, str], ...]:
 
     by_call = {require_step_up(purpose): purpose for purpose in PURPOSES} | {step_up_proof(purpose): purpose for purpose in PURPOSES}
     result: list[tuple[str, str, str]] = []
-    for module_name in _ADMIN_ROUTE_MODULES:
+    for module_name, prefix in _ADMIN_ROUTE_MODULES:
         module = importlib.import_module(f"app.api.routes.{module_name}")
         for route in module.router.routes:
             if not isinstance(route, APIRoute):
@@ -86,17 +100,19 @@ def step_up_inventory() -> tuple[tuple[str, str, str], ...]:
             if purpose is None:
                 continue
             for method in sorted(route.methods & {"POST", "PUT", "PATCH", "DELETE"}):
-                result.append((method, f"/api/admin{route.path}", purpose))
+                result.append((method, f"{prefix}{route.path}", purpose))
     return tuple(sorted(result, key=lambda item: (item[2], item[1], item[0])))
 
 
 @router.get("/settings/security")
 def settings_security():
     """Wirksame Anmelderegeln der Plattform-Admins (read-only, aus Code und Umgebung)."""
+    from app.services.admin_mfa_service import FLOW_TTL_SECONDS
+
     return {
         "admin_login": {"password": True, "passkey_required": True, "totp_allowed": False},
         "admin_session_ttl_hours": settings.admin_session_ttl_hours,
-        "step_up_flow_minutes": 2,
+        "step_up_flow_minutes": FLOW_TTL_SECONDS // 60,
         "step_up_actions": [{"method": method, "path": path, "purpose": purpose} for method, path, purpose in step_up_inventory()],
     }
 

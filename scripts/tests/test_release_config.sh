@@ -89,6 +89,31 @@ for name in set(re.findall(r"traefik_middleware_prefix\}([a-z-]+)@docker", sourc
 done
 grep -q 'endpoint: "tcp://traefik-socket-proxy:2375"' infra/traefik/traefik.yml
 
+# Audit E-01 (Q9): Die Socket-Proxys geben nur frei, was Backend (Container lesen) und Traefik
+# (zusätzlich Ereignisse) brauchen; POST bleibt aus. Das tatsächliche 403 für archive/logs/export/exec
+# prüft scripts/tests/test_socket_proxy_live.sh mit Wegwerf-Containern.
+for files in "--env-file .env.prod.example ${COMPOSE_FILES[*]}" "-p hocx-e2e --env-file .env.e2e.example -f docker-compose.yml -f docker-compose.dev.yml"; do
+  # shellcheck disable=SC2086  # bewusst in Worte zerlegt
+  docker compose $files config --format json | python3 -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+allowed = {"docker-socket-proxy": {"CONTAINERS", "PING", "VERSION"},
+           "traefik-socket-proxy": {"CONTAINERS", "EVENTS", "PING", "VERSION"}}
+for name, service in services.items():
+    if not name.endswith("socket-proxy"):
+        continue
+    assert name in allowed, f"unbekannter Socket-Proxy: {name}"
+    env = {key: str(value) for key, value in (service.get("environment") or {}).items()}
+    assert env.get("POST") == "0", (name, "POST", env.get("POST"))
+    enabled = {key for key, value in env.items() if value == "1"}
+    assert enabled <= allowed[name], f"{name}: zusätzlich freigegeben {sorted(enabled - allowed[name])}"
+    assert set(env) <= allowed[name] | {"POST", "LOG_LEVEL"}, f"{name}: unerwartete Schalter {sorted(set(env) - allowed[name])}"
+    assert service.get("read_only") is True, f"{name} nicht read-only"
+    volumes = [v for v in service.get("volumes", []) if "docker.sock" in str(v.get("source", ""))]
+    assert volumes and all(v.get("read_only") for v in volumes), f"{name}: Socket nicht nur lesend"
+'
+done
+
 # MAIN-OPS-012: Fremd-Images per Digest, Actions per Commit-SHA gepinnt (Updates via Dependabot).
 unpinned_images="$(grep -hE '^[[:space:]]*image:' docker-compose*.yml | grep -v '@sha256:' | grep -v 'HOCX_' || true)"
 test -z "$unpinned_images" || { echo "Images ohne Digest: $unpinned_images" >&2; exit 1; }
