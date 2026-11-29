@@ -14,7 +14,7 @@ test("Landing Page: Daten aus dem Katalog und Bedienung per Tastatur", async ({ 
 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/website");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("heading", { level: 1, name: /Von der Sitzung zum fertigen Protokoll/ })).toBeVisible({ timeout: 60_000 });
 
   // Abos genau wie im Katalog, Kunden genau wie freigegeben
   const pricing = page.locator("#preise");
@@ -49,13 +49,38 @@ test("Landing Page: Screenshots Light/Dark, 1440 und 390 px", async ({ page }) =
       await page.goto("/website");
       await page.evaluate((value) => localStorage.setItem("hocx-theme", value), theme);
       await page.reload();
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 60_000 });
+      // Die Seite selbst (nicht die Fehlerseite): Hero-Titel und Preisabschnitt
+      await expect(page.getByRole("heading", { level: 1, name: /Von der Sitzung zum fertigen Protokoll/ })).toBeVisible({ timeout: 60_000 });
+      await expect(page.locator("#preise")).toBeAttached();
       // keine waagrechte Scrollleiste
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-      await page.screenshot({ path: `test-results/website-v2-${theme}-${width}.png`, fullPage: true });
+      const overflow = await page.evaluate(() =>
+        document.documentElement.scrollWidth <= window.innerWidth
+          ? []
+          : [...document.querySelectorAll("body *")]
+              .filter((element) => {
+                if (element.getBoundingClientRect().right <= window.innerWidth + 1) return false;
+                // In einem eigenen Scroll-/Clip-Bereich (z. B. Vergleichstabelle) zählt es nicht
+                for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+                  if (getComputedStyle(parent).overflowX !== "visible") return false;
+                }
+                return true;
+              })
+              .slice(0, 8)
+              .map((element) => `${element.tagName.toLowerCase()}.${element.className} → ${Math.round(element.getBoundingClientRect().right)}`)
+      );
+      expect(overflow, `${theme} ${width}`).toEqual([]);
+      // Auch nichts, was nur die (versteckte) Seitenbreite vergrössert: der Inhalt bleibt in der Spalte
+      const contentWidth = await page.evaluate(() =>
+        Math.max(...[...document.querySelectorAll("main > *, header, footer")].map((element) => element.scrollWidth))
+      );
+      expect(contentWidth, `${theme} ${width}`).toBeLessThanOrEqual(width);
+      // Auf die Viewport-Breite zugeschnitten (body schneidet waagrecht ab, fullPage misst sonst mehr)
+      const height = await page.evaluate(() => document.documentElement.scrollHeight);
+      await page.screenshot({ path: `test-results/website-v2-${theme}-${width}.png`, fullPage: true, clip: { x: 0, y: 0, width, height } });
       await page.goto("/website/changes");
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await page.screenshot({ path: `test-results/website-v2-changes-${theme}-${width}.png`, fullPage: true });
+      await expect(page.getByRole("heading", { level: 1, name: "Neue Funktionen in hocX" })).toBeVisible();
+      const changesHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+      await page.screenshot({ path: `test-results/website-v2-changes-${theme}-${width}.png`, fullPage: true, clip: { x: 0, y: 0, width, height: changesHeight } });
     }
   }
 });

@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { TOUR_FEATURES, TOUR_TABS, WebsiteTour } from "./website-tour";
+import { TOUR_FEATURES, TOUR_TABS } from "@/lib/website/tour";
+
+import { WebsiteTour } from "./website-tour";
 
 describe("WebsiteTour", () => {
   it("wechselt die Bereiche per Pfeiltaste (ein Tab-Halt) und zeigt «enthalten ab» aus dem Katalog", () => {

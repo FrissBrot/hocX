@@ -4,22 +4,13 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { Tabs } from "@/components/ui/tabs";
-import type { FeatureCode } from "@/lib/features.generated";
 import type { FeatureAvailability } from "@/lib/website/facts";
+import { TOUR_TABS, type TourTab } from "@/lib/website/tour";
 
 // Produkt-Tour der Website: Reiter (gemeinsamer Baustein Tabs, APG mit Pfeiltasten) mit Text links
 // und einer stilisierten Oberfläche rechts (dekorativ, aria-hidden). Texte: website.tour.*.
 // Gehört ein Bereich zu einem buchbaren Feature, steht aus dem Preiskatalog (DB) dabei, ab welchem
-// Abo er enthalten ist (TOUR_FEATURES, Auswertung in page.tsx über featureAvailability).
-
-export const TOUR_TABS = ["protocol", "todos", "photos", "submissions", "documents", "import"] as const;
-export type TourTab = (typeof TOUR_TABS)[number];
-
-/** Buchbares Feature je Reiter (Codes aus permissions/features.json); ohne Eintrag: Grundfunktion. */
-export const TOUR_FEATURES: Partial<Record<TourTab, FeatureCode>> = {
-  submissions: "abgabebox",
-  documents: "document_designer",
-};
+// Abo er enthalten ist (TOUR_FEATURES in lib/website/tour.ts, Auswertung in page.tsx).
 
 const POINTS = ["point1", "point2", "point3", "point4"] as const;
 const strong = (chunks: ReactNode) => <strong>{chunks}</strong>;
