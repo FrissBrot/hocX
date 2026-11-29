@@ -268,7 +268,7 @@ export function MfaProfilePanel({ open, sessionCount = null }: Props) {
           description={t("passkeyDescription")}
           onClose={closeDialog}
           footer={
-            <div className="modal-actions">
+            <div className="modal-footer-actions">
               <button type="button" className="button-ghost" onClick={closeDialog} disabled={busy}>{t("cancel")}</button>
               <button type="button" className="button-primary" onClick={() => void addPasskey()} disabled={busy}>
                 {busy ? t("preparingPasskey") : t("addPasskey")}
@@ -292,7 +292,7 @@ export function MfaProfilePanel({ open, sessionCount = null }: Props) {
           title={t("totpDialogTitle")}
           onClose={closeDialog}
           footer={
-            <div className="modal-actions">
+            <div className="modal-footer-actions">
               {totpStep === 1 ? (
                 <>
                   <button type="button" className="button-ghost" onClick={closeDialog}>{t("cancel")}</button>

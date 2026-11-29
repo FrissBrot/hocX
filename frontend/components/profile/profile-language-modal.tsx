@@ -76,7 +76,7 @@ export function ProfileLanguageModal({ current, onClose, onSaved }: Props) {
       description={t("description")}
       onClose={onClose}
       footer={
-        <div className="modal-actions">
+        <div className="modal-footer-actions">
           <button type="button" className="button-ghost" onClick={onClose} disabled={busy}>
             {t("cancel")}
           </button>
