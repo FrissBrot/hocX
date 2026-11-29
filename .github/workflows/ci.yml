@@ -281,6 +281,10 @@ jobs:
           # Defaults to /app/storage-local/thumbnails (same unwritable-on-a-runner problem
           # as above) - only needs to be a writable absolute path, created on demand.
           THUMBNAIL_ROOT: ${{ github.workspace }}/storage-local/thumbnails
+          # Ebenso die lokalen Arbeitsordner (Default /app/storage-local/...): temporäre Kopien
+          # für Nachscan/Medienverarbeitung und der Video-Cache.
+          STORAGE_WORK_ROOT: ${{ github.workspace }}/storage-local/work
+          VIDEO_CACHE_ROOT: ${{ github.workspace }}/storage-local/video-cache
           # Same for the Traefik dynamic-config dir (default /app/traefik_dynamic) that the
           # app lifespan writes on startup (tests/test_app_lifespan_smoke.py).
           TRAEFIK_DYNAMIC_CONFIG_DIR: ${{ runner.temp }}/traefik_dynamic
