@@ -743,6 +743,11 @@
     "deleteCopiesMessage": "Supprimer les copies et aperçus existants et libérer {size} ? {count, plural, one {# fichier} other {# fichiers}}. Les vidéos HEVC ne pourront alors plus être lues dans tous les navigateurs, seulement téléchargées. « Conserver » désactive uniquement pour les nouveaux envois.",
     "deleteCopiesConfirm": "Supprimer",
     "deleteCopiesKeep": "Conserver",
-    "copiesDeleted": "Désactivé, {size} libérés."
+    "copiesDeleted": "Désactivé, {size} libérés.",
+    "regenerateTitle": "Aussi pour les vidéos existantes ?",
+    "regenerateMessage": "Créer aussi pour les vidéos existantes ? {count, plural, one {# vidéo n’a} other {# vidéos n’ont}} pas encore de copie de lecture ni d’aperçu. hocX les crée en arrière-plan ; elles comptent dans le quota de stockage. « Nouveaux envois uniquement » laisse les vidéos existantes telles quelles.",
+    "regenerateConfirm": "Aussi les existantes",
+    "regenerateSkip": "Nouveaux envois uniquement",
+    "regenerateQueued": "Activé, {count, plural, one {# vidéo est traitée} other {# vidéos sont traitées}} en arrière-plan."
   }
 }

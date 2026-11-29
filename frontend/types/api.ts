@@ -68,6 +68,10 @@ export type MediaSettings = {
   copies_bytes: number;
   /** Nur nach dem Löschen: freigegebener Speicher */
   freed_bytes?: number | null;
+  /** Fertige Videos ohne Kopie wegen der Einstellung (Rückfrage beim Wiedereinschalten) */
+  videos_without_copies: number;
+  /** Nur nach dem Wiedereinschalten mit Nachholen: eingereihte Videos */
+  requeued_videos?: number | null;
 };
 
 export type RoleRef = {

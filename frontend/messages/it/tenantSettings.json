@@ -743,6 +743,11 @@
     "deleteCopiesMessage": "Eliminare le copie e le anteprime esistenti e liberare {size}? {count, plural, one {# file} other {# file}}. I video HEVC non potranno più essere riprodotti in tutti i browser, solo scaricati. «Mantieni» disattiva solo per i nuovi caricamenti.",
     "deleteCopiesConfirm": "Elimina",
     "deleteCopiesKeep": "Mantieni",
-    "copiesDeleted": "Disattivato, {size} liberati."
+    "copiesDeleted": "Disattivato, {size} liberati.",
+    "regenerateTitle": "Anche per i video esistenti?",
+    "regenerateMessage": "Creare anche per i video esistenti? {count, plural, one {# video non ha} other {# video non hanno}} ancora una copia di riproduzione e un’anteprima. hocX le crea in background; contano nella quota di spazio. «Solo nuovi caricamenti» lascia i video esistenti come sono.",
+    "regenerateConfirm": "Anche esistenti",
+    "regenerateSkip": "Solo nuovi caricamenti",
+    "regenerateQueued": "Attivato, {count, plural, one {# video viene elaborato} other {# video vengono elaborati}} in background."
   }
 }

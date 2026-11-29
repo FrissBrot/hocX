@@ -6,6 +6,8 @@ Nur Mandanten-Admins (settings.manage). Jede Änderung landet im audit_log.
   (Speicherübersicht «Abspielkopien und Vorschauen»). Aus: keine Kopien und keine Vorschau für neue
   Uploads. Vorhandene Kopien bleiben, ausser der Verein lässt sie beim Ausschalten löschen
   (Entscheid 1.8: Rückfrage im Frontend mit der freiwerdenden Grösse, ``delete_existing_copies``).
+  Beim Wiedereinschalten fragt das Frontend, ob auch bestehende Videos Kopien bekommen sollen
+  (``regenerate_existing_copies``: erneut in die Warteschlange des media-workers).
   Die bereinigte Fassung ohne Telemetrie für Personen ohne
   Standortrecht bleibt (Cache, zählt nicht zum Kontingent).
 """
@@ -34,6 +36,10 @@ class MediaSettingsRead(BaseModel):
     copies_bytes: int = 0
     # Nur nach dem Löschen: so viel ist frei geworden
     freed_bytes: int | None = None
+    # Fertige Videos ohne Kopie wegen der Einstellung (Rückfrage beim Wiedereinschalten)
+    videos_without_copies: int = 0
+    # Nur nach dem Wiedereinschalten mit Nachholen: so viele Videos sind eingereiht
+    requeued_videos: int | None = None
 
 
 class MediaSettingsWrite(BaseModel):
@@ -42,6 +48,8 @@ class MediaSettingsWrite(BaseModel):
     video_playback_copies: bool
     # Nur zusammen mit video_playback_copies=false: vorhandene Kopien und Vorschauen löschen
     delete_existing_copies: bool = False
+    # Nur zusammen mit video_playback_copies=true: Kopien auch für bestehende Videos erzeugen
+    regenerate_existing_copies: bool = False
 
 
 def _tenant(db: Session, user: CurrentUser) -> Tenant:
@@ -57,10 +65,11 @@ def get_media_settings(db: Session = Depends(get_db), user: CurrentUser = Depend
     return _read(db, _tenant(db, user))
 
 
-def _read(db: Session, tenant: Tenant, *, freed_bytes: int | None = None) -> MediaSettingsRead:
+def _read(db: Session, tenant: Tenant, *, freed_bytes: int | None = None, requeued: int | None = None) -> MediaSettingsRead:
     usage = video_service.copies_usage(db, tenant.id)
     return MediaSettingsRead(
-        video_playback_copies=tenant.video_playback_copies, copies_count=usage.count, copies_bytes=usage.bytes, freed_bytes=freed_bytes
+        video_playback_copies=tenant.video_playback_copies, copies_count=usage.count, copies_bytes=usage.bytes, freed_bytes=freed_bytes,
+        videos_without_copies=video_service.count_without_copies(db, tenant.id), requeued_videos=requeued,
     )
 
 
@@ -70,6 +79,8 @@ def update_media_settings(body: MediaSettingsWrite, db: Session = Depends(get_db
     tenant = _tenant(db, user)
     if body.delete_existing_copies and body.video_playback_copies:
         raise HTTPException(status_code=422, detail="Kopien löschen geht nur zusammen mit dem Ausschalten")
+    if body.regenerate_existing_copies and not body.video_playback_copies:
+        raise HTTPException(status_code=422, detail="Kopien nachholen geht nur zusammen mit dem Einschalten")
     before = tenant.video_playback_copies
     tenant.video_playback_copies = body.video_playback_copies
     freed = None
@@ -79,14 +90,16 @@ def update_media_settings(body: MediaSettingsWrite, db: Session = Depends(get_db
         acquire_upload_lock_sync(db, tenant.id)
         usage, eraser = video_service.drop_tenant_copies(db, tenant.id)
         freed = usage.bytes
+    requeued = video_service.requeue_for_copies(db, tenant.id) if body.regenerate_existing_copies else None
     audit.log(
         db, action="media_settings.updated", actor=user, entity_type="tenant", entity_id=tenant.id,
         details={
             "video_playback_copies": {"before": before, "after": body.video_playback_copies},
             **({"deleted_copies": {"count": usage.count, "bytes": usage.bytes}} if eraser is not None else {}),
+            **({"requeued_videos": requeued} if requeued is not None else {}),
         },
     )
     db.commit()
     if eraser is not None:
         eraser.after_commit(db)
-    return _read(db, tenant, freed_bytes=freed)
+    return _read(db, tenant, freed_bytes=freed, requeued=requeued)

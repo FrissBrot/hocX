@@ -743,6 +743,11 @@
     "deleteCopiesMessage": "Delete existing copies and previews and free up {size}? {count, plural, one {# file} other {# files}}. HEVC videos can then no longer be played in every browser, only downloaded. “Keep” only turns it off for new uploads.",
     "deleteCopiesConfirm": "Delete",
     "deleteCopiesKeep": "Keep",
-    "copiesDeleted": "Turned off, {size} freed up."
+    "copiesDeleted": "Turned off, {size} freed up.",
+    "regenerateTitle": "Existing videos too?",
+    "regenerateMessage": "Also create them for existing videos? {count, plural, one {# video has} other {# videos have}} no playback copy and preview yet. hocX creates them in the background; they count towards the storage quota. “New uploads only” leaves existing videos as they are.",
+    "regenerateConfirm": "Existing too",
+    "regenerateSkip": "New uploads only",
+    "regenerateQueued": "Turned on, {count, plural, one {# video is} other {# videos are}} being processed in the background."
   }
 }

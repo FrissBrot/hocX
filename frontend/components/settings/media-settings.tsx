@@ -16,6 +16,8 @@ const API = "/api/media-settings";
  * Abo und Nutzung. Nur mit settings.manage eingebunden; der Schalter speichert sofort (PATCH).
  * Beim Ausschalten mit vorhandenen Kopien fragt hocX, ob sie gelöscht werden sollen (Entscheid 1.8):
  * «Löschen» gibt den Speicher frei, «Behalten» (auch Escape) schaltet nur für neue Uploads aus.
+ * Beim Wiedereinschalten fragt hocX, ob auch bestehende Videos ohne Kopie nachgeholt werden (im
+ * Hintergrund durch den media-worker); «Nur neue Uploads» (auch Escape) lässt sie, wie sie sind.
  */
 export function MediaSettingsSection() {
   const t = useTranslations("tenantSettings.mediaSettings");
@@ -38,6 +40,15 @@ export function MediaSettingsSection() {
 
   async function save(videoPlaybackCopies: boolean) {
     let deleteExisting = false;
+    let regenerate = false;
+    if (videoPlaybackCopies && state && state.videos_without_copies > 0) {
+      regenerate = await confirm({
+        title: t("regenerateTitle"),
+        message: t("regenerateMessage", { count: state.videos_without_copies }),
+        confirmLabel: t("regenerateConfirm"),
+        cancelLabel: t("regenerateSkip"),
+      });
+    }
     if (!videoPlaybackCopies && state && state.copies_count > 0) {
       deleteExisting = await confirm({
         title: t("deleteCopiesTitle"),
@@ -49,11 +60,17 @@ export function MediaSettingsSection() {
     }
     setBusy(true);
     try {
-      const body = { video_playback_copies: videoPlaybackCopies, ...(deleteExisting ? { delete_existing_copies: true } : {}) };
+      const body = {
+        video_playback_copies: videoPlaybackCopies,
+        ...(deleteExisting ? { delete_existing_copies: true } : {}),
+        ...(regenerate ? { regenerate_existing_copies: true } : {}),
+      };
       const next = await browserApiFetch<MediaSettings>(API, { method: "PATCH", body: JSON.stringify(body) });
       setState(next);
       if (deleteExisting) {
         toast(t("copiesDeleted", { size: formatFileSize(next.freed_bytes ?? 0, locale) }), "success");
+      } else if (regenerate) {
+        toast(t("regenerateQueued", { count: next.requeued_videos ?? 0 }), "success");
       } else {
         toast(t("saved"), "success");
       }

@@ -743,6 +743,11 @@
     "deleteCopiesMessage": "Vorhandene Kopien und Vorschauen löschen und {size} freigeben? {count, plural, one {# Datei} other {# Dateien}}. HEVC-Videos lassen sich danach nicht mehr in allen Browsern abspielen, nur herunterladen. «Behalten» schaltet nur für neue Uploads aus.",
     "deleteCopiesConfirm": "Löschen",
     "deleteCopiesKeep": "Behalten",
-    "copiesDeleted": "Ausgeschaltet, {size} freigegeben."
+    "copiesDeleted": "Ausgeschaltet, {size} freigegeben.",
+    "regenerateTitle": "Auch bestehende Videos?",
+    "regenerateMessage": "Auch für bestehende Videos erzeugen? {count, plural, one {# Video hat} other {# Videos haben}} noch keine Abspielkopie und Vorschau. hocX erzeugt sie im Hintergrund; sie zählen zum Speicherkontingent. «Nur neue Uploads» lässt bestehende Videos, wie sie sind.",
+    "regenerateConfirm": "Auch bestehende",
+    "regenerateSkip": "Nur neue Uploads",
+    "regenerateQueued": "Eingeschaltet, {count, plural, one {# Video wird} other {# Videos werden}} im Hintergrund nachgeholt."
   }
 }

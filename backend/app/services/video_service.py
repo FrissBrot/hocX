@@ -307,3 +307,37 @@ def drop_tenant_copies(db: Session, tenant_id: int):
         if companion is not None:
             eraser.erase(db, companion, namespace=MAIN)
     return usage, eraser
+
+
+def _without_copies_clause(tenant_id: int):
+    # Videos, die wegen der Einstellung ohne Kopie/Vorschau dastehen (beim Upload aus oder gelöscht)
+    return (VideoAsset.tenant_id == tenant_id) & (VideoAsset.copies_allowed.is_(False)) & (VideoAsset.state == "ready")
+
+
+def count_without_copies(db: Session, tenant_id: int) -> int:
+    from sqlalchemy import func
+
+    return int(db.scalar(select(func.count(VideoAsset.id)).where(_without_copies_clause(tenant_id))) or 0)
+
+
+def requeue_for_copies(db: Session, tenant_id: int) -> int:
+    """Entscheid 1.8: der Verein schaltet «Abspielkopien speichern» wieder ein und lässt auch
+    bestehende Videos nachholen. Alle Videos des Vereins dürfen wieder Kopien bekommen; die ohne
+    Kopie (fertig verarbeitet) kommen erneut in die Warteschlange des media-workers - mit dessen
+    Fairness (Mandant, der am längsten wartet, zuerst), Lease und Kontingentprüfung beim Ablegen
+    (``_store_companion``: voll → Video bleibt ohne Kopie, Fehlercode quota). Videos in Arbeit
+    holen die Einstellung beim Abschluss selbst nach. Gibt die Zahl der eingereihten Videos zurück;
+    der Aufrufer committet."""
+    from sqlalchemy import func
+
+    # Zeit aus der Datenbank (wie claim_next): sofort fällig, unabhängig von der Uhr des Backends
+    requeued = db.execute(
+        update(VideoAsset)
+        .where(_without_copies_clause(tenant_id))
+        .values(
+            copies_allowed=True, state="pending", attempts=0, error_code=None, next_attempt_at=func.now(),
+            lease_owner=None, lease_expires_at=None, updated_at=func.now(),
+        )
+    ).rowcount
+    db.execute(update(VideoAsset).where(VideoAsset.tenant_id == tenant_id, VideoAsset.copies_allowed.is_(False)).values(copies_allowed=True))
+    return int(requeued or 0)

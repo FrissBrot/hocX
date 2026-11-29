@@ -222,6 +222,36 @@ def test_switching_off_can_delete_existing_copies_and_frees_quota(db, tmp_path):
     assert usage.get("video_copies", 0) == 0
     assert files_routes.download_stored_file(stored.public_id, part="original", db=db, user=admin) is not None  # Original bleibt
 
+    # Wiedereinschalten (Entscheid 1.8): Rückfrage kennt die Zahl; «Ja» reiht das Video neu ein
+    assert media_settings_routes.get_media_settings(db=db, user=admin).videos_without_copies == 1
+    with pytest.raises(HTTPException):
+        media_settings_routes.update_media_settings(
+            media_settings_routes.MediaSettingsWrite(video_playback_copies=False, regenerate_existing_copies=True), db=db, user=admin
+        )
+    on = media_settings_routes.update_media_settings(
+        media_settings_routes.MediaSettingsWrite(video_playback_copies=True, regenerate_existing_copies=True), db=db, user=admin
+    )
+    assert (on.video_playback_copies, on.requeued_videos, on.videos_without_copies) == (True, 1, 0)
+    db.expire_all()
+    asset = db.get(VideoAsset, asset.id)
+    assert (asset.state, asset.copies_allowed, asset.attempts) == ("pending", True, 0)
+    assert _process(db, asset).state == "ready"
+    db.refresh(asset)
+    assert asset.playback_mode == "transcode" and asset.playback_stored_file_id and asset.preview_stored_file_id
+
+
+def test_switching_on_without_regenerate_only_affects_new_uploads(db, tmp_path):
+    tenant = make_tenant(db)
+    admin = make_current_user(tenant.id, role="admin")
+    media_settings_routes.update_media_settings(media_settings_routes.MediaSettingsWrite(video_playback_copies=False), db=db, user=admin)
+    _ingest(db, admin, [(hevc_mov(tmp_path / "src.mov"), "IMG_7.MOV")])
+    _, asset = _video(db, tenant.id)
+    _process(db, asset)
+    on = media_settings_routes.update_media_settings(media_settings_routes.MediaSettingsWrite(video_playback_copies=True), db=db, user=admin)
+    assert on.requeued_videos is None and on.videos_without_copies == 1
+    db.refresh(asset)
+    assert (asset.state, asset.copies_allowed, asset.playback_mode) == ("ready", False, "none")
+
 
 def test_switching_off_without_delete_keeps_copies(db, tmp_path):
     tenant = make_tenant(db)
