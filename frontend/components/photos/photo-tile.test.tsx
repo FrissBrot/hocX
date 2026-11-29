@@ -297,3 +297,101 @@ it("cancels a scheduled retry on unmount", () => {
   expect(vi.getTimerCount()).toBe(0);
   vi.useRealTimers();
 });
+
+// --- Videos (1.8): Poster, Play-Symbol, Dauer, Zustände und stumme Vorschau ---
+
+const videoItem = {
+  id: "video-1",
+  original_name: "ausflug.mp4",
+  thumbnail_url: "/api/stored-files/video-1/thumbnail",
+  content_url: "/api/stored-files/video-1/content",
+  width: 1920,
+  height: 1080,
+  is_image: false,
+  is_video: true,
+  media_kind: "video",
+  duration_ms: 83_000,
+  video_state: "ready",
+  video_error: null,
+  video_playback_mode: "transcode",
+  playback_url: "/api/stored-files/video-1/playback",
+  poster_url: "/api/stored-files/video-1/poster",
+  preview_url: "/api/stored-files/video-1/preview",
+  live_video_url: null,
+  is_best: true,
+  scan_status: "clean",
+} as FileOverviewItem;
+
+function renderVideoTile(overrides: Partial<FileOverviewItem> = {}) {
+  const { container } = render(<PhotoTile item={{ ...videoItem, ...overrides }} selected={false} selectionMode={false} onOpen={vi.fn()} onToggleSelect={vi.fn()} />);
+  // Ohne Poster wird gar nichts beobachtet/angefragt.
+  if (observers.length > 0) intersect(0, true);
+  return { tile: container.querySelector(".photo-tile") as HTMLElement, container };
+}
+
+it("shows a video with its poster, play symbol and duration, without photo badges", () => {
+  const { container } = renderVideoTile();
+  expect(screen.getByRole("img")).toHaveAttribute("src", "/api/stored-files/video-1/thumbnail");
+  expect(container.querySelector(".photo-tile-video-play")).not.toBeNull();
+  expect(screen.getByText("1:23")).toHaveClass("photo-tile-badge-duration");
+  expect(screen.getByRole("button", { name: "Video ausflug.mp4 öffnen, Dauer 1:23" })).toBeInTheDocument();
+  // «Beste» gibt es nur für Fotos, auch wenn das Backend is_best mitliefert.
+  expect(screen.queryByLabelText("★ Best-of")).not.toBeInTheDocument();
+});
+
+it("never loads the video original as an image when there is no poster yet", () => {
+  const { container } = renderVideoTile({ thumbnail_url: null, video_state: "processing", playback_url: null });
+  expect(container.querySelector("img")).toBeNull();
+  expect(screen.getByText("Wird verarbeitet")).toBeInTheDocument();
+  expect(screen.getByText(/Video wird verarbeitet/)).toBeInTheDocument();
+});
+
+it("marks videos that cannot be played or are download only", () => {
+  const { unmount } = render(<PhotoTile item={{ ...videoItem, video_state: "failed", video_error: "unreadable", playback_url: null }} selected={false} selectionMode={false} onOpen={vi.fn()} onToggleSelect={vi.fn()} />);
+  expect(screen.getByText("Nicht abspielbar")).toBeInTheDocument();
+  unmount();
+  render(<PhotoTile item={{ ...videoItem, video_state: "failed", video_error: "too_long", playback_url: null }} selected={false} selectionMode={false} onOpen={vi.fn()} onToggleSelect={vi.fn()} />);
+  expect(screen.getByText("Nur Download")).toBeInTheDocument();
+});
+
+it("shows a blocked video as blocked, without poster or preview", () => {
+  vi.useFakeTimers();
+  const { tile, container } = renderVideoTile({ video_state: "blocked" });
+  expect(screen.getByText("Gesperrt")).toBeInTheDocument();
+  expect(container.querySelector("img")).toBeNull();
+  fireEvent.mouseEnter(tile);
+  act(() => { vi.advanceTimersByTime(500); });
+  expect(container.querySelector("video")).toBeNull();
+  vi.useRealTimers();
+});
+
+it("plays the muted preview on hover and on keyboard focus", () => {
+  vi.useFakeTimers();
+  const { play, pause } = stubMedia();
+  const { tile, container } = renderVideoTile();
+  expect(container.querySelector("video")).toBeNull();
+  act(() => screen.getByRole("button", { name: /Video ausflug\.mp4 öffnen/ }).focus());
+  act(() => { vi.advanceTimersByTime(200); });
+  const preview = container.querySelector("video")!;
+  expect(preview).toHaveAttribute("src", "/api/stored-files/video-1/preview");
+  expect(preview).toHaveProperty("muted", true);
+  expect(preview).toHaveAttribute("playsinline");
+  expect(preview).toHaveAttribute("loop");
+  expect(play).toHaveBeenCalled();
+  act(() => screen.getByRole("button", { name: /Video ausflug\.mp4 öffnen/ }).blur());
+  expect(pause).toHaveBeenCalled();
+  fireEvent.mouseEnter(tile);
+  act(() => { vi.advanceTimersByTime(200); });
+  expect(play).toHaveBeenCalledTimes(2);
+  vi.useRealTimers();
+});
+
+it("has no hover preview when the club switched playback copies off", () => {
+  vi.useFakeTimers();
+  stubMedia();
+  const { tile, container } = renderVideoTile({ preview_url: null });
+  fireEvent.mouseEnter(tile);
+  act(() => { vi.advanceTimersByTime(500); });
+  expect(container.querySelector("video")).toBeNull();
+  vi.useRealTimers();
+});

@@ -16,6 +16,8 @@ const paths = {
   external: "M14 4h6v6M20 4l-9 9M18 14v5H5V6h5",
   live: "M12 12h.01M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8",
   search: "M11 17.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM20 20l-4.4-4.4",
+  play: "M8 5.5v13l10.5-6.5L8 5.5Z",
+  video: "M3.5 6.5h12v11h-12zM15.5 10.5l5-3v9l-5-3",
   place: "M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11ZM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z",
 };
 export function PhotoActionIcon({ name }: { name: keyof typeof paths }) {

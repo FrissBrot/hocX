@@ -728,5 +728,13 @@
       "role": "Ruolo",
       "document": "Documento"
     }
+  },
+  "mediaSettings": {
+    "title": "Video",
+    "copiesLabel": "Salva copie di riproduzione",
+    "copiesHint": "Per i video che non si riproducono in tutti i browser (p. es. HEVC di iPhone), hocX crea una copia MP4 riproducibile e una breve anteprima. Copia e anteprima contano nella quota di spazio. Disattivato: nessuna copia e nessuna anteprima; i video HEVC non si possono quindi riprodurre in tutti i browser (solo download). Vale per i nuovi caricamenti.",
+    "saved": "Impostazione salvata.",
+    "saveFailed": "Non è stato possibile salvare l’impostazione.",
+    "loadFailed": "Non è stato possibile caricare l’impostazione video."
   }
 }

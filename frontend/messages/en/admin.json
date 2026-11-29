@@ -301,6 +301,11 @@
         "title": "Subprocessors: notice",
         "detail": "Organisations informed about the current state of the list",
         "problem": "List of subprocessors changed, organisations not yet informed"
+      },
+      "video_queue": {
+        "title": "Video processing",
+        "detail": "{queued, number} videos waiting · oldest job {oldestMinutes, number} min · {failed, number} failed (24 h)",
+        "problem": "Video processing is piling up or failing"
       }
     },
     "problems": {
@@ -697,6 +702,10 @@
       "connection_sync": {
         "title": "Sync external sources",
         "description": "Syncs eCamp connections with a stored password at the chosen interval, pauses them when the login is rejected and re-encrypts credentials after a key rotation."
+      },
+      "media_worker": {
+        "title": "Video processing",
+        "description": "Media worker: reads videos, creates still images, short previews and playable MP4 copies as well as cleaned versions without location track."
       }
     },
     "kpis": {

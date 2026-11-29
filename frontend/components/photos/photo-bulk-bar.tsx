@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { HelpPopover } from "@/components/ui/help-popover";
 
+import { isVideoItem } from "@/lib/utils/video";
 import { PhotoActionIcon } from "./photo-action-icon";
 import { PhotoCaptureDateDialog } from "./photo-capture-date-dialog";
 import { PhotoPlaceDialog } from "./photo-place-dialog";
@@ -50,7 +51,7 @@ export function PhotoBulkBar({
   // Albumansicht: Auswahl aus dem Album nehmen (die Fotos bleiben erhalten).
   onRemoveFromAlbum?: () => void;
   onSelectAll?: () => void;
-  selectedItems?: { id: string; original_name: string; content_url: string }[];
+  selectedItems?: { id: string; original_name: string; content_url: string; is_video?: boolean; media_kind?: "image" | "video" | null }[];
   // Upload-Verlauf: alle beschreibbaren Fotos des Vorgangs wählen (auch nicht geladene)
   onSelectAllInJob?: () => void;
   jobSelectableCount?: number | null;
@@ -77,6 +78,7 @@ export function PhotoBulkBar({
   const [keywordsOpen, setKeywordsOpen] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false);
   const tPlaces = useTranslations("photos.places");
+  const onlyVideos = selectedItems.length > 0 && selectedItems.length === selectedIds.length && selectedItems.every(isVideoItem);
   // Fortschritt gestückelter Aktionen («Tags werden gesetzt … 400/1240») und Abbruch
   const [progress, setProgress] = useState<(ChunkProgress & { label: string }) | null>(null);
   const cancelRef = useRef(false);
@@ -222,6 +224,16 @@ export function PhotoBulkBar({
     setBusy(true);
     try {
       for (const item of selectedItems) {
+        if (isVideoItem(item)) {
+          // Videos (bis 1 GiB) nie als Blob in den Speicher laden: direkt den Download auslösen.
+          const link = document.createElement("a");
+          link.href = `${browserApiBaseUrl}/api/stored-files/${item.id}/download?part=original`;
+          link.download = item.original_name;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          continue;
+        }
         // Export-Endpunkt statt Original: trägt ein geschätztes Aufnahmedatum in die
         // heruntergeladene Kopie ein (das gespeicherte Original bleibt unverändert).
         const response = await fetch(`${browserApiBaseUrl}/api/stored-files/${item.id}/download?part=image`, { credentials: "include" });
@@ -271,14 +283,15 @@ export function PhotoBulkBar({
         </div>
         <button type="button" className="button-secondary button-ghost" onClick={() => setTaggingOpen((open) => !open)} disabled={busy} aria-expanded={taggingOpen}><PhotoActionIcon name="tag" />{t("tagsAction")}</button>
         <button type="button" className="button-secondary button-ghost" onClick={() => setKeywordsOpen(true)} disabled={busy}><PhotoActionIcon name="tag" />{t("keywordsAction")}</button>
-        <div ref={bestAnchorRef}>
+        {/* «Beste» gibt es nur für Fotos: bei einer reinen Video-Auswahl ausgeblendet. */}
+        {onlyVideos ? null : <div ref={bestAnchorRef}>
           <button type="button" className="button-secondary button-ghost photo-bulk-best" onClick={() => setBestOpen((open) => !open)} onKeyDown={menuButtonKeyDown(bestOpen, setBestOpen)} disabled={busy} aria-haspopup="menu" aria-expanded={bestOpen}><PhotoActionIcon name="star" />{t("bestAction")}</button>
           <HelpPopover topic={t("bestAction")} docs={{ page: "fotos", anchor: "best-of" }}>{t("bestHelp")}</HelpPopover>
           <Popover open={bestOpen} onOpenChange={setBestOpen} anchorRef={bestAnchorRef} className="action-menu">
             <button type="button" role="menuitem" className="action-menu-item" disabled={busy} onClick={() => { setBestOpen(false); void toggleBest("include"); }}>{t("markBest")}</button>
             <button type="button" role="menuitem" className="action-menu-item" disabled={busy} onClick={() => { setBestOpen(false); void toggleBest("exclude"); }}>{t("unmarkBest")}</button>
           </Popover>
-        </div>
+        </div>}
         <button type="button" className="button-secondary button-ghost" onClick={() => setCaptureDateOpen(true)} disabled={busy}><PhotoActionIcon name="calendar" />{tCapture("bulkAction")}</button>
         <button type="button" className="button-secondary button-ghost" onClick={() => setPlaceOpen(true)} disabled={busy}><PhotoActionIcon name="place" />{tPlaces("bulkAction")}</button>
         <div ref={eventAnchorRef}>

@@ -294,7 +294,8 @@
       "scan_failed": "Impossible de vérifier la présence de logiciels malveillants.",
       "infected": "Détecté comme infecté par l'antivirus, non enregistré.",
       "quota_exceeded": "Quota de stockage atteint, non enregistré.",
-      "heic_unreadable": "Le fichier HEIC n'a pas pu être lu."
+      "heic_unreadable": "Le fichier HEIC n'a pas pu être lu.",
+      "videos_disabled": "L’envoi de vidéos est actuellement désactivé, non enregistré."
     }
   },
   "menu": {

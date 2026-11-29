@@ -301,6 +301,11 @@
         "title": "Sous-traitants ultérieurs : information",
         "detail": "Organisations informées de l'état actuel de la liste",
         "problem": "Liste des sous-traitants ultérieurs modifiée, organisations pas encore informées"
+      },
+      "video_queue": {
+        "title": "Traitement vidéo",
+        "detail": "{queued, number} vidéos en attente · tâche la plus ancienne {oldestMinutes, number} min · {failed, number} échouées (24 h)",
+        "problem": "Le traitement vidéo s’accumule ou échoue"
       }
     },
     "problems": {
@@ -697,6 +702,10 @@
       "connection_sync": {
         "title": "Synchroniser les sources externes",
         "description": "Synchronise les connexions eCamp avec mot de passe enregistré à l'intervalle choisi, les suspend si la connexion est refusée et rechiffre les accès après une rotation de clé."
+      },
+      "media_worker": {
+        "title": "Traitement vidéo",
+        "description": "Media worker : lit les vidéos, crée les images fixes, les courts aperçus et les copies MP4 lisibles ainsi que des versions nettoyées sans trace de localisation."
       }
     },
     "kpis": {

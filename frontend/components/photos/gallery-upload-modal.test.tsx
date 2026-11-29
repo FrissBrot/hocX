@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const browserApiFetchMock = vi.fn();
@@ -188,5 +188,41 @@ describe("GalleryUploadModal – Analyse, Schätzdatum und Vorab-Abgleich", () =
   it("zeigt bei ZIP-Dateien das Schätzdatum mit Server-Hinweis an und prüft sie nicht im Browser", async () => {
     renderModal([new File([new Uint8Array([0x50, 0x4b, 3, 4])], "album.zip", { type: "application/zip" })]);
     expect(await screen.findByText(/Bilder in ZIP-Dateien prüft der Server/)).toBeInTheDocument();
+  });
+
+  it("nimmt einzelne Videos an, ohne sie im Browser einzulesen oder vorab abzugleichen", async () => {
+    mockPrecheck(() => "upload_required");
+    const video = new File([new Uint8Array([0, 0, 0, 24])], "ausflug.mp4", { type: "video/mp4" });
+    const read = vi.spyOn(video, "arrayBuffer");
+    const { onClose } = renderModal([fixture("full.jpg", "a.jpg"), video], { videoUploadsEnabled: true });
+    expect(document.querySelector('input[type="file"][accept]')?.getAttribute("accept")).toContain("video/mp4");
+    expect(await screen.findByText("Video · bereit")).toBeInTheDocument();
+    expect(screen.getByText(/Videos enthalten oft Ton/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Bilder werden geprüft…", { exact: false })).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "2 Dateien hochladen" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(read).not.toHaveBeenCalled();
+    expect(precheckBodies()[0].files).toHaveLength(1);
+    expect(uploadedNames()).toEqual([["a.jpg", "ausflug.mp4"]]);
+  });
+
+  it("begrenzt Videos auf 1 GiB und warnt bei grossen Videos vor langsamer Leitung", async () => {
+    const big = new File([new Uint8Array(1)], "lang.mov", { type: "video/quicktime" });
+    Object.defineProperty(big, "size", { value: 1024 ** 3 + 1 });
+    renderModal([big], { videoUploadsEnabled: true });
+    expect(await screen.findByText("«lang.mov» ist zu gross (maximal 1 GiB).")).toBeInTheDocument();
+    expect(screen.getByText(/Grosses Video/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "1 Datei hochladen" })).toBeDisabled();
+  });
+
+  it("weist Videos ab, wenn der Betrieb Video-Uploads abgeschaltet hat - Live-Clips bleiben", async () => {
+    const live = [fixture("full.jpg", "IMG_1.JPG"), new File([new Uint8Array(1)], "IMG_1.MOV", { type: "video/quicktime" })];
+    renderModal(live);
+    expect(document.querySelector('input[type="file"][accept]')?.getAttribute("accept")).not.toContain("video/mp4");
+    expect(await screen.findByText("Live-Photo-Video, gehört zum gleichnamigen Bild")).toBeInTheDocument();
+    expect(screen.queryByText(/Video-Uploads sind derzeit abgeschaltet/)).not.toBeInTheDocument();
+    cleanup();
+    renderModal([new File([new Uint8Array(1)], "film.mp4", { type: "video/mp4" })]);
+    expect(await screen.findByText(/«film\.mp4»: Video-Uploads sind derzeit abgeschaltet/)).toBeInTheDocument();
   });
 });

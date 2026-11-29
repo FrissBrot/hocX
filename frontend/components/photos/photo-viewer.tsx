@@ -42,6 +42,8 @@ import {
   nextAfterRemoval,
 } from "./viewer/viewer-logic";
 import { RetryImage } from "@/components/ui/retry-image";
+import { formatDuration, hasPlaybackCopy, isVideoItem } from "@/lib/utils/video";
+import { PhotoViewerVideo } from "./viewer/photo-viewer-video";
 
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
 
@@ -51,6 +53,14 @@ function liveDownloadOptions(t: TFunc) {
     { part: "image", label: t("downloadOptions.image") },
     { part: "video", label: t("downloadOptions.video") },
     { part: "both", label: t("downloadOptions.both") },
+  ];
+}
+
+// Videos (1.8): Original immer, die MP4-Abspielkopie nur, wenn sie erzeugt wurde.
+function videoDownloadOptions(t: TFunc, item: FileOverviewItem) {
+  return [
+    { part: "original", label: t("downloadOptions.videoOriginal") },
+    ...(hasPlaybackCopy(item) ? [{ part: "playback", label: t("downloadOptions.videoPlayback") }] : []),
   ];
 }
 
@@ -121,11 +131,13 @@ export function PhotoViewer({
   const locale = useLocale();
   const showToast = useToast();
   const item = items[index];
+  // Videos: Poster/Player statt Bild; content_url ist das Original und wird nie als Bild geladen.
+  const video = isVideoItem(item);
   const fileUrl = `${browserApiBaseUrl}${item.content_url}`;
-  const thumbnailUrl = item.thumbnail_url ? `${browserApiBaseUrl}${item.thumbnail_url}` : fileUrl;
+  const thumbnailUrl = video ? fileUrl : item.thumbnail_url ? `${browserApiBaseUrl}${item.thumbnail_url}` : fileUrl;
   const [readyUrl, setReadyUrl] = useState<string | null>(null);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const loadingOriginal = readyUrl !== fileUrl && failedUrl !== fileUrl;
+  const loadingOriginal = !video && readyUrl !== fileUrl && failedUrl !== fileUrl;
   const [metadata, setMetadata] = useState<StoredFileMetadata | null>(null);
   const [tagsValue, setTagsValue] = useState(item.tags.join(","));
   const [albumOverrides, setAlbumOverrides] = useState<Record<string, FileAlbumRef[]>>({});
@@ -174,6 +186,7 @@ export function PhotoViewer({
   const viewing = activeGroup === null;
 
   useEffect(() => {
+    // Videos: thumbnailUrl === fileUrl, es wird also nie ein Original als Bild vorgeladen.
     if (thumbnailUrl === fileUrl) return;
     let cancelled = false;
     const original = new Image();
@@ -201,13 +214,15 @@ export function PhotoViewer({
   // die Tasten beim Tippen (Tag-Feld) und in Widgets aus (Audit MAIN-FE-006). Im Vergleich nicht.
   useShortcut("media.previous", () => (viewing && hasPrev ? onIndexChange(index - 1) : false), { scopeRef: rootRef });
   useShortcut("media.next", () => (viewing && hasNext ? onIndexChange(index + 1) : false), { scopeRef: rootRef });
-  useShortcut("media.toggleBest", () => (viewing && canManage ? onToggleBest(item) : false), { scopeRef: rootRef });
+  useShortcut("media.toggleBest", () => (viewing && canManage && !video ? onToggleBest(item) : false), { scopeRef: rootRef });
   useShortcut("media.delete", () => (viewing && canManage ? setPop("delete") : false), { scopeRef: rootRef });
 
   // Wischgeste (Touch/Stift) zum Blättern - mobil sind die Pfeil-Buttons klein (Audit Dateien/Fotos).
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   function handlePointerDown(event: React.PointerEvent) {
     if (event.pointerType === "mouse") return;
+    // Auf dem Video gehören Gesten der Steuerung (Zeitleiste ziehen, Lautstärke), nicht dem Blättern.
+    if ((event.target as Element | null)?.closest?.("video")) return;
     swipeStartRef.current = { x: event.clientX, y: event.clientY };
   }
   function handlePointerUp(event: React.PointerEvent) {
@@ -372,7 +387,8 @@ export function PhotoViewer({
             <div className="photo-viewer-title-row">
               <span className="photo-viewer-title" title={item.original_name}>{item.original_name}</span>
               {item.live_video_url ? <span className="photo-viewer-badge-live">{t("liveBadge")}</span> : null}
-              {item.is_best ? <span className="photo-viewer-badge-best"><PhotoActionIcon name="star" />{t("bestBadge")}</span> : null}
+              {video && formatDuration(item.duration_ms) ? <span className="photo-viewer-badge-live photo-viewer-badge-duration">{formatDuration(item.duration_ms)}</span> : null}
+              {item.is_best && !video ? <span className="photo-viewer-badge-best"><PhotoActionIcon name="star" />{t("bestBadge")}</span> : null}
             </div>
             {/* Feste Zeilen (media.css): Datum und Position immer einzeilig, der Ort hat unter
                 640 px eine eigene, immer reservierte Zeile - die Kopfzeile ändert beim Blättern
@@ -399,7 +415,7 @@ export function PhotoViewer({
           </div>
         </div>
         <div className="photo-viewer-actions">
-          {canManage ? (
+          {canManage && !video ? (
             <button
               type="button"
               className={item.is_best ? "button-secondary photo-viewer-action photo-viewer-action-best" : "button-secondary photo-viewer-action"}
@@ -418,7 +434,7 @@ export function PhotoViewer({
               <span className="photo-viewer-action-label">{t("playLivePhoto")}</span>
             </button>
           ) : null}
-          {item.live_video_url ? (
+          {item.live_video_url || video ? (
             <>
               <button
                 ref={downloadRef}
@@ -431,10 +447,10 @@ export function PhotoViewer({
               >
                 <PhotoActionIcon name="download" />
               </button>
-              <Popover open={pop === "download"} onOpenChange={(open) => setPop(open ? "download" : null)} anchorRef={downloadRef} align="end" label={t("downloadLive")}>
+              <Popover open={pop === "download"} onOpenChange={(open) => setPop(open ? "download" : null)} anchorRef={downloadRef} align="end" label={video ? t("downloadVideo") : t("downloadLive")}>
                 <div className="menu">
-                  <div className="menu-section-label" aria-hidden="true">{t("downloadLive")}</div>
-                  {liveDownloadOptions(t).map((option) => (
+                  <div className="menu-section-label" aria-hidden="true">{video ? t("downloadVideo") : t("downloadLive")}</div>
+                  {(video ? videoDownloadOptions(t, item) : liveDownloadOptions(t)).map((option) => (
                     <a
                       key={option.part}
                       role="menuitem"
@@ -499,11 +515,16 @@ export function PhotoViewer({
               </Popover>
             </>
           ) : null}
-          <span className="photo-viewer-actions-divider" aria-hidden="true" />
-          <a href={fileUrl} target="_blank" rel="noreferrer" className="button-primary photo-viewer-action photo-viewer-action-original">
-            <span className="photo-viewer-action-label">{t("openOriginal")}</span>
-            <PhotoActionIcon name="external" />
-          </a>
+          {/* Ein Video-Original (bis 1 GiB, evtl. HEVC) öffnet der Browser nicht sinnvoll im Tab - Download oben. */}
+          {!video ? (
+            <>
+              <span className="photo-viewer-actions-divider" aria-hidden="true" />
+              <a href={fileUrl} target="_blank" rel="noreferrer" className="button-primary photo-viewer-action photo-viewer-action-original">
+                <span className="photo-viewer-action-label">{t("openOriginal")}</span>
+                <PhotoActionIcon name="external" />
+              </a>
+            </>
+          ) : null}
         </div>
       </header>
 
@@ -545,14 +566,14 @@ export function PhotoViewer({
                     <PhotoActionIcon name="prev" />
                   </button>
                 )}
-                <div className="photo-viewer-frame">
-                  <img
+                <div className={video ? "photo-viewer-frame photo-viewer-frame-video" : "photo-viewer-frame"}>
+                  {video ? <PhotoViewerVideo key={item.id} item={item} /> : <img
                     src={readyUrl === fileUrl ? fileUrl : thumbnailUrl}
                     alt={item.original_name}
                     className="photo-viewer-img"
                     onLoad={() => { if (thumbnailUrl === fileUrl) setReadyUrl(fileUrl); }}
                     onError={() => { if (thumbnailUrl === fileUrl) setFailedUrl(fileUrl); }}
-                  />
+                  />}
                   {item.live_video_url && (
                     <LivePhotoClip
                       key={item.id}
@@ -587,7 +608,10 @@ export function PhotoViewer({
                         aria-label={entry.original_name}
                         onClick={() => onIndexChange(entryIndex)}
                       >
-                        <RetryImage src={`${browserApiBaseUrl}${entry.thumbnail_url ?? entry.content_url}`} alt="" loading="lazy" decoding="async" draggable={false} />
+                        {isVideoItem(entry) && !entry.thumbnail_url ? null : (
+                          <RetryImage src={`${browserApiBaseUrl}${entry.thumbnail_url ?? entry.content_url}`} alt="" loading="lazy" decoding="async" draggable={false} />
+                        )}
+                        {isVideoItem(entry) ? <span className="photo-viewer-thumb-video" aria-hidden="true"><PhotoActionIcon name="play" /></span> : null}
                         {flaggedIds.has(entry.id) ? <span className="photo-viewer-thumb-flag" aria-hidden="true" /> : null}
                         {entry.is_best ? <span className="photo-viewer-thumb-best" aria-hidden="true">★</span> : null}
                       </button>
@@ -602,7 +626,7 @@ export function PhotoViewer({
         <PhotoViewerSidebar
           item={item}
           metadata={metadata}
-          groups={canManage ? groups : null}
+          groups={canManage && !video ? groups : null}
           canManage={canManage}
           albums={albums}
           tagsValue={tagsValue}

@@ -301,6 +301,11 @@
         "title": "Unterauftragsbearbeiter: Information",
         "detail": "Vereine über den aktuellen Stand der Liste informiert",
         "problem": "Liste der Unterauftragsbearbeiter geändert, Vereine noch nicht informiert"
+      },
+      "video_queue": {
+        "title": "Video-Verarbeitung",
+        "detail": "{queued, number} Videos wartend · ältester Auftrag {oldestMinutes, number} min · {failed, number} gescheitert (24 h)",
+        "problem": "Video-Verarbeitung staut sich oder scheitert"
       }
     },
     "problems": {
@@ -697,6 +702,10 @@
       "connection_sync": {
         "title": "Externe Quellen abgleichen",
         "description": "Gleicht eCamp-Verbindungen mit gespeichertem Passwort im gewählten Intervall ab, pausiert sie bei abgelehnter Anmeldung und verschlüsselt Zugänge nach einer Schlüsselrotation neu."
+      },
+      "media_worker": {
+        "title": "Video-Verarbeitung",
+        "description": "Media-Worker: liest Videos aus, erzeugt Standbilder, kurze Vorschauen und abspielbare MP4-Kopien sowie bereinigte Fassungen ohne Standortspur."
       }
     },
     "kpis": {
