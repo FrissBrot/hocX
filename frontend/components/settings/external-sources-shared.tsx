@@ -18,7 +18,20 @@ export type ExternalProvider = {
   max_interval_minutes: number;
 };
 
-export type AuthMode = "once" | "stored" | "file";
+export type AuthMode = "once" | "stored" | "file" | "none";
+
+/** Einstellung einer Feiertags-Verbindung (OpenHolidays, backend HolidayConfigIn). */
+export type HolidayConfig = {
+  country: string;
+  regions: string[];
+  groups: string[];
+  public: boolean;
+  school: boolean;
+  optional: boolean;
+  bank: boolean;
+  mode: "info" | "events";
+  language: string | null;
+};
 
 export type ExternalSource = {
   id: string;
@@ -55,15 +68,21 @@ export type ExternalConnection = {
   sources: ExternalSource[];
   /** Zugeordnete Fotos (nur sichtbare); null ohne «Fotos ansehen» */
   photo_count?: number | null;
+  /** Nur OpenHolidays: Einstellung, verknüpfte und davon von Hand geänderte Termine */
+  holiday_config?: HolidayConfig | null;
+  event_count?: number | null;
+  modified_event_count?: number | null;
 };
 
-export type SyncResult = { connection: ExternalConnection; created: number; updated: number; deleted: number; unchanged: number };
+export type SyncResult = { connection: ExternalConnection; created: number; updated: number; deleted: number; unchanged: number; kept?: number };
 export type CampOption = { external_id: string; title: string; url: string | null };
 export type ErrorText = (error: unknown, fallback: string) => string;
 
 /** Anbieter mit eigener Oberfläche (Texte unter `providers.<key>`). Ein zweiter Anbieter kommt hier
  * und in den Übersetzungen dazu; die Seite listet nur Anbieter, die das Backend meldet. */
-export const KNOWN_PROVIDERS = new Set(["ecamp3"]);
+export const KNOWN_PROVIDERS = new Set(["ecamp3", "openholidays"]);
+/** Anbieter ohne Anmeldung (öffentliche API, eigener Einrichtungsdialog). */
+export const HOLIDAY_PROVIDER = "openholidays";
 
 // Anmeldung und Abgleich bei eCamp können länger dauern als der Standard von 15 s.
 export const SYNC_TIMEOUT_MS = 90_000;
@@ -77,6 +96,14 @@ export const KNOWN_ERRORS = new Set([
   "file_other_camp", "file_too_large", "file_unknown", "file_unknown_camp", "instance_changed", "invalid_auth_mode", "invalid_camp_url",
   "login_rejected", "name_required", "network", "not_found", "paused_reenter_password", "provider_disabled", "rejected_after_login",
   "secret_storage_unavailable", "server_error", "sync_running", "too_many_markers", "upload_required",
+]);
+
+// Fehlercodes für Feiertags-Verbindungen (OpenHolidays) mit eigenem Text (holidays.errors.<code>);
+// sie haben Vorrang, weil die allgemeinen Texte von eCamp sprechen.
+export const HOLIDAY_ERRORS = new Set([
+  "bad_request", "bad_response", "creator_no_permission", "instance_changed", "internal", "invalid_config", "invalid_country", "invalid_groups", "invalid_mode",
+  "invalid_regions", "name_required", "network", "not_found", "not_supported", "nothing_selected", "provider_disabled", "region_required",
+  "server_error", "sync_running", "throttled", "too_many_connections", "too_many_records",
 ]);
 
 export function errorCodeOf(error: unknown): string | null {
@@ -99,7 +126,7 @@ export function ProviderMark({ provider, size = "md" }: { provider: string; size
   );
 }
 
-type IconName = "sync" | "upload" | "key" | "camp" | "link" | "lock" | "external" | "check";
+type IconName = "sync" | "upload" | "key" | "camp" | "link" | "lock" | "external" | "check" | "calendar" | "globe";
 const ICON_PATHS: Record<IconName, string> = {
   sync: "M20 12a8 8 0 01-14.3 4.9M4 12a8 8 0 0114.3-4.9M18.5 3v4.5H14M5.5 21v-4.5H10",
   upload: "M12 15V4m0 0L8 8m4-4 4 4M5 20h14",
@@ -109,6 +136,8 @@ const ICON_PATHS: Record<IconName, string> = {
   lock: "M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z",
   external: "M7 17L17 7M9 7h8v8",
   check: "M5 12.5l4 4L19 7",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
+  globe: "M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z",
 };
 
 /** Strichsymbole der Seite (dekorativ, Farbe aus `currentColor`). */

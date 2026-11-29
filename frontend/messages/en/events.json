@@ -295,5 +295,10 @@
     "timeFrom": "from {start}",
     "timeUntil": "until {end}",
     "dateWithTime": "{date} · {time}"
+  },
+  "holidays": {
+    "label": "Holidays & school holidays",
+    "show": "Show holidays & school holidays",
+    "showHelp": "Imported under Settings › External sources (data: OpenHolidays API, ODbL)."
   }
 }

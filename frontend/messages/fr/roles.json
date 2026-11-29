@@ -218,7 +218,7 @@
     "integrations": {
       "manage": {
         "label": "Gérer les sources externes",
-        "description": "Créer, synchroniser et déconnecter des connexions vers eCamp et d'autres sources, y compris avec un mot de passe enregistré."
+        "description": "Créer, synchroniser et déconnecter des connexions vers eCamp et d'autres sources, y compris avec un mot de passe enregistré. Cela comprend la création des jours fériés et vacances scolaires comme rendez-vous et leur suppression lors de la déconnexion."
       }
     },
     "time_markers": {

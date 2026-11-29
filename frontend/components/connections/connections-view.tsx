@@ -18,9 +18,9 @@ import { formatDateTime } from "@/lib/utils/format";
 import type { CalendarFeed, CalendarFeedKind } from "@/types/api";
 import { Select } from "@/components/ui/select";
 
-type Options = Pick<CalendarFeed, "todo_scope" | "include_completed" | "hide_details">;
+type Options = Pick<CalendarFeed, "todo_scope" | "include_completed" | "hide_details" | "include_holidays">;
 
-const DEFAULT_OPTIONS: Options = { todo_scope: "mine", include_completed: false, hide_details: true };
+const DEFAULT_OPTIONS: Options = { todo_scope: "mine", include_completed: false, hide_details: true, include_holidays: false };
 
 const STATUS_VARIANT: Record<CalendarFeed["status"] | "off", BadgeVariant> = { active: "success", invalid: "danger", off: "neutral" };
 
@@ -236,6 +236,14 @@ function FeedCard({
         ) : null}
         {kind === "todos" ? (
           <Switch checked={options.include_completed} onChange={(value) => updateOption({ include_completed: value })} label={t("options.includeCompleted")} />
+        ) : null}
+        {kind === "events" ? (
+          <Switch
+            checked={options.include_holidays ?? false}
+            onChange={(value) => updateOption({ include_holidays: value })}
+            label={t("options.includeHolidays")}
+            help={t("options.includeHolidaysHelp")}
+          />
         ) : null}
         <Switch
           checked={options.hide_details}

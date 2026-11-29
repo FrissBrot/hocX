@@ -230,19 +230,45 @@ def test_errors_back_off_then_pause_and_notify(db, fake):
     tenant = make_tenant(db)
     admin = _admin(db, tenant)
     connection_id = _create(db, admin).connection.id
+    # Drosselung (geteilte API) pausiert nie, verschiebt nur
     fake.fail_status = 503
+    row = _row(db, connection_id)
+    row.next_sync_at = datetime.now(UTC) - timedelta(seconds=1)
+    db.flush()
+    holiday_sync.process_due(db)
+    row = _row(db, connection_id)
+    assert row.status == "active" and row.failure_count == 0 and row.last_error_code == "throttled"
+    assert row.next_sync_at > datetime.now(UTC) + timedelta(minutes=100)
+    fake.fail_status = 500
     for _ in range(base_sync.MAX_FAILURES):
         row = _row(db, connection_id)
         row.next_sync_at = datetime.now(UTC) - timedelta(seconds=1)
         db.flush()
         holiday_sync.process_due(db)
     row = _row(db, connection_id)
-    assert row.status == "error" and row.next_sync_at is None and row.last_error_code == "throttled"
+    assert row.status == "error" and row.next_sync_at is None and row.last_error_code == "server_error"
     assert db.scalar(text("SELECT count(*) FROM notification WHERE kind = 'integration.paused' AND tenant_id = :t"), {"t": tenant.id}) == 1
     # «Jetzt abgleichen» setzt fort
     fake.fail_status = None
     result = routes.sync_connection(connection_id, SyncRequest(), db=db, user=admin)
     assert result.connection.status == "active" and result.connection.next_sync_at is not None
+
+
+def test_creator_without_permission_pauses_and_tombstone_keeps_referenced_events(db, fake):
+    from app.models.entities import ProtocolTodo
+
+    tenant = make_tenant(db)
+    admin = _admin(db, tenant)
+    connection_id = _create(db, admin, school=False).connection.id
+    db.execute(text("UPDATE integration_connection SET created_by = NULL, next_sync_at = now() - interval '1 second' WHERE id = :id"), {"id": connection_id})
+    holiday_sync.process_due(db)
+    row = _row(db, connection_id)
+    assert row.status == "error" and row.last_error_code == "creator_no_permission"
+    # Fortsetzen durch eine andere Admin-Person übernimmt die Verbindung
+    other = _admin(db, tenant)
+    routes.sync_connection(connection_id, SyncRequest(), db=db, user=other)
+    assert _row(db, connection_id).created_by == other.user_id and _row(db, connection_id).status == "active"
+    assert hasattr(ProtocolTodo, "due_event_id")
 
 
 def test_disconnect_keeps_or_deletes_events(db, fake):

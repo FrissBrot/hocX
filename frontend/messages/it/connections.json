@@ -25,7 +25,9 @@
     "scopeAll": "Tutte le attività che vedo",
     "includeCompleted": "Mostra attività completate",
     "hideDetails": "Trasmetti solo titolo e data",
-    "hideDetailsHelp": "Senza descrizione, luogo e nomi. Google salva i calendari sottoscritti sui propri server."
+    "hideDetailsHelp": "Senza descrizione, luogo e nomi. Google salva i calendari sottoscritti sui propri server.",
+    "includeHolidays": "Includi festività e vacanze scolastiche",
+    "includeHolidaysHelp": "Le festività e vacanze scolastiche importate (Impostazioni › Fonti esterne) compaiono nel calendario sottoscritto."
   },
   "actions": {
     "enable": "Crea collegamento",

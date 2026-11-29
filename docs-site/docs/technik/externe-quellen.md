@@ -1,4 +1,4 @@
-# Externe Quellen, Zeitmarker und eCamp3
+# Externe Quellen, Zeitmarker, eCamp3 und Feiertage
 
 Stand hocX 1.7. Benutzersicht: [Externe Quellen und Aktivitäten](../benutzer/externe-quellen.md).
 Plan und belegte eCamp-Fakten: `audit-reports/plans/2026-11-27-1.7-connections-ecamp3.md`.
@@ -137,3 +137,102 @@ Die Foto-Ansicht bekommt das Recht je Eintrag vom Server (`can_decide`), nicht a
 ## Nicht in 1.7
 
 Aktivitäten als Termine (Projektion/Übernahme), OAuth (wartet auf eCamp-Issue #9753).
+
+## Feiertage und Schulferien (OpenHolidays, 1.9) {#openholidays}
+
+Datenconnector zur [OpenHolidays API](https://openholidaysapi.org) (Lizenz **ODbL**, Namensnennung
+«Daten: OpenHolidays API (ODbL)» in Oberfläche, Terminbeschreibung und Doku). Ziel sind **Termine**
+(`event`), nicht Zeitmarker. Benutzersicht: [Feiertage und Schulferien](../benutzer/feiertage.md).
+
+### API-Befunde (geprüft 2026-11-29, Swagger v1)
+
+| Punkt | Befund |
+|---|---|
+| Zugang | öffentlich, kein Token, kein Rate-Limit-Header; Antworten `application/json` (auch `text/csv`, `text/calendar`) |
+| Endpunkte | `/Countries`, `/Languages`, `/Subdivisions?countryIsoCode=`, `/Groups?countryIsoCode=[&subdivisionCode=]`, `/PublicHolidays`, `/SchoolHolidays` (`countryIsoCode`, `validFrom`, `validTo` Pflicht; `languageIsoCode`, `subdivisionCode`, `groupCode` optional), `…ByDate`, `/Statistics/…` |
+| Zeitraum | höchstens **1095 Tage** je Anfrage (sonst 400 «The maximum date range is 1095 days»). hocX fragt je Kalenderjahr ab (3 Jahre × 2 Arten = 6 Anfragen je Abgleich) |
+| Überschneidung | geliefert wird alles, was den Zeitraum berührt (Weihnachtsferien 2025/26 in 2025 und 2026) – IDs werden zusammengefasst |
+| Sprachen | ohne `languageIsoCode` alle Sprachen in `name[]`/`comment[]` (Codes gross: DE, FR, IT, EN, teils RM); hocX wählt selbst (Vereinssprache → DE → EN) |
+| CH-Regionen | `CH-ZH` (Kanton) › `CH-ZH-ZH` (Bezirk) › `CH-ZH-ZH-ZH` (Gemeinde); `/Subdivisions?countryIsoCode=CH` ≈ 650 KB, ≈ 2000 Knoten (24 h im Prozess zwischengespeichert, flach an die Oberfläche) |
+| CH-Gruppen | 11 Schulgruppen in AI, AR, BE, GR, SO, ZH (`CH-ZH-VS` Volksschule, `-MS` Mittelschule, `-BS` Berufsfachschule, `CH-BE-EO` écoles obligatoires); Einträge ohne `groups` gelten für alle |
+| Typen | `Public`, `Optional`, `Bank`, `School`, `BackToSchool`, `EndOfLessons` (letztere zwei = Stichtage, nie importiert); `temporalScope` `FullDay`/`HalfDay` mit `comment` (z. B. «ab 12:00 Uhr»); `regionalScope` National/Regional/Local; `nationwide` |
+| Datenstand | Feiertage CH bis 2030, Schulferien teils bis 2033, Folgejahre oft unvollständig (2027/2028 weniger Kantone) |
+| Fehler | unbekanntes Land → 200 mit `[]`; Validierung → 400 `application/problem+json` |
+
+### Aufbau
+
+- `services/connections/holidays/api.py` – `OpenHolidaysProvider` im Anbieter-Register
+  (`providers/__init__.py`), Abruf nur über `SafeHttpClient` mit Host-Allowlist
+  (`OPENHOLIDAYS_HOST`), Drosselung 2 Anfragen/s (Token-Bucket wie eCamp), Antworten ≤ 8 MB und
+  ≤ 5000 Einträge, Redirects abgelehnt.
+- `normalize.py` – Einstellung (`HolidayConfig`, in `integration_connection.config`), Filter und
+  Zusammenfassen. Regel Region: Eintrag gilt, wenn `nationwide` oder eine `subdivision` gleich der
+  gewählten Region oder ihr übergeordnet ist. Schulgruppen nur, wenn für den Kanton gewählt.
+  Gleiche Art + Zeitraum + Name → ein Termin; `external_id = <art>:<von>:<bis>:<sha256(Art|Name EN)>`
+  (sprachunabhängig).
+- `sync.py` – Upsert über `integration_event_link`, Job `holiday_sync`, Einrichten/Ändern/Trennen.
+- `fake.py` + `fixtures/` – aufgezeichnete echte Antworten (2026-11-29, gekürzt auf CH national,
+  ZH, BE, LU, SO); im E2E-Stack über `CONNECTIONS_FAKE_PROVIDERS`.
+- Routen: `routes/holiday_sources.py` (`/api/integrations/openholidays/options|preview|connections`),
+  Abgleich und Trennen über die gemeinsamen `/api/integrations/connections/{id}/sync` und
+  `DELETE …?keep_events=`. Die eCamp-Routen für Passwort, Upload und Quellen-Schalter lehnen
+  Feiertags-Verbindungen mit `not_supported` ab.
+
+### Datenmodell (Migration `0360_openholidays`)
+
+- `event_category` `holiday` «Ferien & Feiertage» mit **fester ID 5** (globale Nachschlagetabelle,
+  gilt für alle Mandanten; Backend `services/event_categories.py`, Frontend `lib/events/categories.ts`).
+  Export/Import/Klonen übertragen die Kategorie über den Code.
+- `integration_connection`: Anbieter `openholidays`, Modus `none` (CHECK: nur dieser Anbieter, nie
+  Geheimnisse), Intervall bis 10080 min (wöchentlich), `config jsonb` (≤ 16 KB, keine Personendaten).
+- `integration_source.mode = 'events'` (eine Quelle je Verbindung).
+- `integration_event_link` (`tenant_id` NOT NULL, RLS `tenant_isolation`, Trigger: Termin im
+  selben Mandanten): `external_id`, `event_id` (SET NULL = von Hand gelöscht), `content_hash`
+  (zuletzt geschriebener Stand), `modified_at`, `missing_runs`.
+- `calendar_feed.include_holidays` (Standard aus).
+
+### Abgleich
+
+- Fenster: 1.1. des laufenden bis 31.12. des übernächsten Jahres. Vergangenes bleibt.
+- Termin von Hand geändert ⇔ Hash der besessenen Felder (Titel, Beschreibung, Daten, Zeiten,
+  Kategorie, Ort, Tag, abgesagt) ≠ `content_hash` → `modified_at`, nie mehr überschrieben oder
+  gelöscht. Teilnehmende/Rollen gehören nicht dazu.
+- Tombstone nach zwei vollständigen Läufen ohne Eintrag (nach geänderter Einstellung sofort).
+  Termine mit Protokoll, Abgaben oder von Hand zugeordneten Fotos bleiben als eigene.
+- Modus «normale Termine»: Kategorie `other`, Standard-Zyklen wie beim Anlegen, Fotozuordnung nach
+  dem Commit (`sync_photos_for_event`). Wechsel auf «nur Info» entfernt Zyklen und automatische Fotos.
+- Fehler: Backoff 5/15/60/180 min, nach 6 Fehlschlägen `error` («Pausiert») + Mail
+  `integration.paused` + Audit `integration.sync_paused`; «Jetzt abgleichen» setzt fort.
+- Job `holiday_sync` (job-worker, stündlich, Lock-ID 202600360, `/admin/jobs`). Keine eigene
+  Systemprüfung: die Job-Überwachung meldet Ausfälle, Pausen gehen per Mail an den Verein.
+
+### Wirkung der Kategorie «Ferien & Feiertage»
+
+| Stelle | Wirkung |
+|---|---|
+| Fotos (`photo_event_link_service`: `find_matching_event`, `_events_for_days`, `sync_photos_for_event`) | ausgeschlossen, bestehende Auto-Links werden gelöst |
+| Statistik (`statistics_common.fetch_group_*`) | ausgeschlossen (auch mit Gruppen-Tag) |
+| Anwesenheit/Bussen | nicht betroffen (kommen aus Protokollblöcken, Termine haben keine Personen) |
+| Zyklen (`event_service._apply_default_cycle_assignments`, `apply_cycle_config_to_events`) | keine Zuordnung |
+| Terminfilter (`event_filter.event_matches_filter`, Frontend `event-filter.ts`) | nur mit `include_holidays: true` – gilt für Terminliste (7), Sitzungsdatum (10), Matrix, «Pro Termin», Protokoll-PDF; Editor-Schalter «Ferien & Feiertage einbeziehen» |
+| Document Studio (`EventSelectionParams.include_holidays`) | Terminliste/Kalender/Agenda/ICS nur auf Wunsch; Bindung «nächste Termine» nie |
+| Kalender-Abo (`calendar_feed_service._event_entries`) | nur mit `include_holidays` |
+| Terminliste (Frontend `event-manager.tsx`) | sichtbar mit Badge, eigener Seitenleisten-Filter, ausblendbar (localStorage) |
+| Dashboard «Nächste Termine» (`use-dashboard-data.ts`) | ausgeschlossen |
+| Fälligkeits-Termine (`routes/todos.py` due-events), Abgaben (`submission_repository.list_events_by_tag`), Aufgabenpakete, Word-Import | ausgeschlossen |
+| Suche (Ctrl+K) | durchsucht keine Termine – keine Änderung |
+
+### Konfiguration
+
+| Variable | Bedeutung |
+|---|---|
+| `OPENHOLIDAYS_ENABLED` | Standard `true`; `false` schaltet Einrichtung und Abgleich ab (Termine bleiben) |
+| `OPENHOLIDAYS_HOST` | Hostname der API (Standard `openholidaysapi.org`, nur https:443) |
+
+### Tests
+
+`backend/tests/test_holidays_normalize.py` (ohne DB: Parser, Regionen, Gruppen, Halbtage,
+Mehrfachregionen, Sprachen, Allowlist), `backend/tests/test_connections_holidays.py` (DB: Upsert,
+Idempotenz, manuelle Änderung, Tombstone, Backoff/Pause, Trennen, RLS, fremde IDs, Wirkung auf
+Fotos/Statistik/Terminlisten/Kalender-Abo), Terminfilter-Katalog `tests/fixtures/event_filter_parity.json`,
+`frontend/components/settings/holiday-sources.test.tsx`, E2E `frontend/e2e/external-sources-holidays.spec.ts`.

@@ -556,7 +556,9 @@
       "sortAsc": "Älteste zuerst",
       "sortDesc": "Neueste zuerst",
       "limit": "Höchstens",
-      "limitPlaceholder": "alle"
+      "limitPlaceholder": "alle",
+      "includeHolidays": "Ferien & Feiertage einbeziehen",
+      "includeHolidaysHelp": "Importierte Feiertage und Schulferien (Einstellungen › Externe Quellen) erscheinen mit."
     },
     "cycle": {
       "none": "Kein Zyklus-Filter",

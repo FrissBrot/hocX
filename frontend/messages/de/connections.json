@@ -25,7 +25,9 @@
     "scopeAll": "Alle Pendenzen, die ich sehe",
     "includeCompleted": "Erledigte Pendenzen anzeigen",
     "hideDetails": "Nur Titel und Datum übertragen",
-    "hideDetailsHelp": "Ohne Beschreibung, Ort und Namen. Google speichert abonnierte Kalender auf eigenen Servern."
+    "hideDetailsHelp": "Ohne Beschreibung, Ort und Namen. Google speichert abonnierte Kalender auf eigenen Servern.",
+    "includeHolidays": "Ferien & Feiertage mitliefern",
+    "includeHolidaysHelp": "Importierte Feiertage und Schulferien (Einstellungen › Externe Quellen) erscheinen im abonnierten Kalender."
   },
   "actions": {
     "enable": "Verknüpfung erstellen",

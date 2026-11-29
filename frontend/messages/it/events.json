@@ -295,5 +295,10 @@
     "timeFrom": "dalle {start}",
     "timeUntil": "fino alle {end}",
     "dateWithTime": "{date} · {time}"
+  },
+  "holidays": {
+    "label": "Festività e vacanze",
+    "show": "Mostra festività e vacanze",
+    "showHelp": "Importate in Impostazioni › Fonti esterne (dati: OpenHolidays API, ODbL)."
   }
 }

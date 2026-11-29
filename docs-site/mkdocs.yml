@@ -103,6 +103,7 @@ nav:
       - Fotos & Alben: benutzer/fotos.md
       - Upload-Verlauf: benutzer/upload-verlauf.md
       - Externe Quellen & Aktivitäten: benutzer/externe-quellen.md
+      - Feiertage & Schulferien: benutzer/feiertage.md
       - Dateien importieren: benutzer/datei-import.md
       - Word-Import: benutzer/word-import.md
       - Dokumente & Document Studio: benutzer/dokumente.md
@@ -117,7 +118,7 @@ nav:
       - Mandanten Export/Import: technik/export-import.md
       - Datei-Import: technik/datei-import.md
       - Upload-Verlauf: technik/upload-verlauf.md
-      - Externe Quellen & eCamp: technik/externe-quellen.md
+      - Externe Quellen, eCamp & Feiertage: technik/externe-quellen.md
       - Traktanden im Protokoll: technik/protokoll-traktanden.md
       - Live-Zusammenarbeit im Protokoll: technik/zusammenarbeit.md
       - Dokument-Engine: technik/dokument-engine.md

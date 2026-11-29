@@ -295,5 +295,10 @@
     "timeFrom": "dès {start}",
     "timeUntil": "jusqu’à {end}",
     "dateWithTime": "{date} · {time}"
+  },
+  "holidays": {
+    "label": "Jours fériés et vacances",
+    "show": "Afficher jours fériés et vacances",
+    "showHelp": "Importés sous Paramètres › Sources externes (données : OpenHolidays API, ODbL)."
   }
 }

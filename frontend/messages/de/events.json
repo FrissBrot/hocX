@@ -295,5 +295,10 @@
     "timeFrom": "ab {start}",
     "timeUntil": "bis {end}",
     "dateWithTime": "{date} · {time}"
+  },
+  "holidays": {
+    "label": "Ferien & Feiertage",
+    "show": "Ferien & Feiertage zeigen",
+    "showHelp": "Importiert unter Einstellungen › Externe Quellen (Daten: OpenHolidays API, ODbL)."
   }
 }

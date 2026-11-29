@@ -341,6 +341,8 @@ def _sync_holidays(db: Session, connection, user: CurrentUser, tenant_id: int) -
     if connection.status == "error":
         connection.status = "active"
         connection.paused_at = None
+    # Wer abgleicht, übernimmt die Verbindung (Mails, Fortsetzen nach «einrichtende Person ohne Recht»)
+    connection.created_by = user.user_id
     try:
         result = holiday_sync.run(db, connection)
     except sync.SyncFailure as exc:

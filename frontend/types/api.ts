@@ -661,6 +661,8 @@ export type CalendarFeed = {
   todo_scope: "mine" | "all";
   include_completed: boolean;
   hide_details: boolean;
+  /** Info-Termine «Ferien & Feiertage» mitliefern (nur Termin-Abo) */
+  include_holidays?: boolean;
   created_at: string;
   token_created_at: string;
   last_accessed_at: string | null;

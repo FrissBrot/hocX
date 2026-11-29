@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session
 
 from app.core.locale_config_generated import DEFAULT_LOCALE
 from app.models.connection_entities import IntegrationConnection, IntegrationEventLink, IntegrationSource
-from app.models.entities import Event, EventCategory, EventCycle, GalleryImage, Protocol, SubmissionUpload, Tenant
+from app.models.entities import Event, EventCategory, EventCycle, GalleryImage, Protocol, ProtocolTodo, SubmissionUpload, Template, Tenant
 from app.services.audit_service import AuditService
 from app.services.cloud_import.http import ProviderError
 from app.services.connections import providers
@@ -211,12 +211,30 @@ def _source(db: Session, connection: IntegrationConnection) -> IntegrationSource
 
 
 def _has_attachments(db: Session, event_id: int) -> bool:
-    """Hängt am Termin etwas, das ein Tombstone nicht mitlöschen darf?"""
+    """Hängt am Termin etwas, das ein Tombstone nicht mitlöschen bzw. ein Moduswechsel nicht
+    umdeuten darf (Protokoll, Abgaben, von Hand zugeordnete Fotos, Fälligkeit einer Pendenz,
+    «nächste/letzte Sitzung» einer Vorlage)?"""
     return bool(db.scalar(select(
         exists().where(Protocol.event_id == event_id)
         | exists().where(SubmissionUpload.event_id == event_id)
         | exists().where(GalleryImage.event_id == event_id, GalleryImage.event_auto_linked.is_(False))
+        | exists().where(ProtocolTodo.due_event_id == event_id)
+        | exists().where((Template.next_event_id == event_id) | (Template.last_event_id == event_id))
     )))
+
+
+def _delete_event(db: Session, event_id: int) -> bool:
+    """Löscht einen unveränderten Termin des Abgleichs, wenn nichts an ihm hängt. Termin vorher
+    sperren (eine neue Abgabe braucht per FK eine Sperre auf ihn und wartet), danach prüfen, wie
+    EventService.delete_event; Löschung im Löschjournal (Backup-Wiederherstellung)."""
+    from app.services import erasure_journal
+
+    event = db.scalar(select(Event).where(Event.id == event_id).with_for_update().execution_options(populate_existing=True))
+    if event is None or _has_attachments(db, event.id):
+        return False
+    erasure_journal.record(db, "event", event.public_id, tenant_id=event.tenant_id)
+    db.delete(event)
+    return True
 
 
 def _set_cycles(db: Session, event: Event, *, holiday: bool) -> None:
@@ -269,6 +287,11 @@ def apply(
                 result.unchanged += 1
                 continue
             category_changed = event.event_category_id != category_id
+            if category_changed and _has_attachments(db, event.id):
+                # Moduswechsel deutet keinen Termin mit Protokoll, Abgaben … um: bleibt als eigener
+                link.modified_at = now
+                result.kept += 1
+                continue
             for key, value in values.items():
                 setattr(event, key, value)
             event.updated_at = now
@@ -302,8 +325,7 @@ def apply(
             continue
         event = db.get(Event, link.event_id) if link.event_id is not None else None
         if event is not None and event.tenant_id == connection.tenant_id:
-            if link.modified_at is None and event_hash(event) == link.content_hash and not _has_attachments(db, event.id):
-                db.delete(event)
+            if link.modified_at is None and event_hash(event) == link.content_hash and _delete_event(db, event.id):
                 result.deleted += 1
             else:
                 result.kept += 1  # bleibt als eigener Termin
@@ -333,6 +355,12 @@ def resync_photos(db: Session, event_ids: list[int]) -> None:
 
 def _record_failure(db: Session, connection: IntegrationConnection, code: str, *, retry_after: int | None = None) -> None:
     now = _now()
+    if code == "throttled":
+        # Drosselung trifft alle Vereine gemeinsam (geteilte API): später erneut, nie pausieren
+        connection.last_error_code = code
+        connection.last_error_at = connection.last_attempt_at = connection.updated_at = now
+        connection.next_sync_at = now + max(timedelta(minutes=base_sync.BACKOFF_MINUTES[-1]), timedelta(seconds=retry_after or 0))
+        return
     connection.failure_count = (connection.failure_count or 0) + 1
     connection.last_error_code = code
     connection.last_error_at = connection.last_attempt_at = now
@@ -350,6 +378,17 @@ def _record_failure(db: Session, connection: IntegrationConnection, code: str, *
         return
     minutes = base_sync.BACKOFF_MINUTES[min(connection.failure_count, len(base_sync.BACKOFF_MINUTES)) - 1]
     connection.next_sync_at = now + max(timedelta(minutes=minutes), timedelta(seconds=retry_after or 0))
+
+
+def _pause(db: Session, connection: IntegrationConnection, reason: str) -> None:
+    now = _now()
+    connection.status, connection.paused_at, connection.next_sync_at = "error", now, None
+    connection.last_error_code, connection.last_error_at, connection.updated_at = reason, now, now
+    AuditService().log(
+        db, action="integration.sync_paused", tenant_id=connection.tenant_id, entity_type="integration_connection",
+        details={"connection_id": str(connection.id), "reason": reason}, outcome="failure", commit=False,
+    )
+    base_sync._notify(db, connection)
 
 
 def schedule_next(connection: IntegrationConnection, *, after: datetime | None = None) -> None:
@@ -454,8 +493,7 @@ def delete_connection(db: Session, connection: IntegrationConnection, *, keep_ev
             event = db.get(Event, link.event_id) if link.event_id is not None else None
             if event is None or event.tenant_id != connection.tenant_id:
                 continue
-            if not keep_events and link.modified_at is None and event_hash(event) == link.content_hash and not _has_attachments(db, event.id):
-                db.delete(event)
+            if not keep_events and link.modified_at is None and event_hash(event) == link.content_hash and _delete_event(db, event.id):
                 deleted += 1
             else:
                 kept += 1
@@ -513,6 +551,12 @@ def process_due(db: Session) -> dict[str, int]:
             break
         tenant_id, connection_id = connection.tenant_id, connection.id
         try:
+            if not base_sync._creator_may_manage(db, connection):
+                # Einrichtende Person weg oder ohne Recht: pausieren statt weiter Termine zu schreiben
+                _pause(db, connection, "creator_no_permission")
+                db.commit()
+                stats["failed"] += 1
+                continue
             result = run(db, connection)
             db.commit()
             resync_photos(db, result.touched_event_ids)

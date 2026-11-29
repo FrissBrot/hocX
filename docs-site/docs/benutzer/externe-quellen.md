@@ -5,6 +5,9 @@ Titel, zum Beispiel «2.a Geländespiel, 12.07. 14:00–16:30». Fotos werden ü
 automatisch der passenden Aktivität zugeordnet. Aktivitäten sind keine Termine: sie erscheinen
 nicht in der Terminliste, in Protokollen oder Pendenzen.
 
+Feiertage und Schulferien (OpenHolidays) kommen dagegen als **Termine**: siehe
+[Feiertage und Schulferien](feiertage.md).
+
 ## Lager verbinden {#verbinden}
 
 **Einstellungen › Externe Quellen › Quelle verbinden** (Recht «Externe Quellen verwalten»,

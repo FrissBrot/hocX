@@ -25,7 +25,9 @@
     "scopeAll": "All todos I can see",
     "includeCompleted": "Show completed todos",
     "hideDetails": "Only share title and date",
-    "hideDetailsHelp": "Without description, location and names. Google stores subscribed calendars on its own servers."
+    "hideDetailsHelp": "Without description, location and names. Google stores subscribed calendars on its own servers.",
+    "includeHolidays": "Include holidays & school holidays",
+    "includeHolidaysHelp": "Imported public and school holidays (Settings › External sources) appear in the subscribed calendar."
   },
   "actions": {
     "enable": "Create connection",

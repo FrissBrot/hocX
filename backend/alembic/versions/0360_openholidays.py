@@ -46,6 +46,10 @@ def upgrade() -> None:
             INSERT INTO event_category (id, code, description)
             VALUES ({HOLIDAY_ID}, 'holiday', 'Holidays & school holidays (info only)')
             ON CONFLICT DO NOTHING;
+            -- Backend und Frontend kennen die feste ID; ein «holiday» mit anderer ID wäre still falsch
+            IF (SELECT id FROM event_category WHERE code = 'holiday') IS DISTINCT FROM {HOLIDAY_ID} THEN
+                RAISE EXCEPTION 'event_category: holiday muss ID {HOLIDAY_ID} haben';
+            END IF;
             PERFORM setval(pg_get_serial_sequence('public.event_category', 'id'),
                            GREATEST((SELECT max(id) FROM event_category), 1));
         END
