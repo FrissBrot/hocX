@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Profile nie aus der Shell übernehmen: sonst startete `up -d` den Einmal-Dienst migrate (Profil tools) mit.
+unset COMPOSE_PROFILES
 
 # Deploy/Update hocX in einer Zielumgebung.
 #
@@ -1166,6 +1168,20 @@ clear_maintenance_info() {
   write_maintenance_info "" "" "" || true
 }
 
+# Migrationen laufen im Einmal-Dienst migrate (Security-Audit 2026-11-28, M1): nur er bekommt die
+# Owner-URL und die Rollenpasswörter, das laufende Backend nie. --no-deps: db läuft schon (oben
+# gestartet und geprüft). Images vor 1.8.1 kennen die Prozessart «migrate» nicht und verlangen
+# AUTH_SECRET/ADMIN_AUTH_SECRET (z. B. ein bewusstes Zurückgehen per HOCX_VERSION, RUNBOOK
+# Abschnitt 5): dafür Wegwerfwerte nur für diesen Lauf, per -e NAME aus der Umgebung (nie als
+# Argument). Keine Migration nutzt sie; neue Images ersetzen sie ohnehin durch Zufallswerte.
+run_migrate() {
+  local throwaway_auth throwaway_admin
+  throwaway_auth="$(generate_secret)" || return 1
+  throwaway_admin="$(generate_secret)" || return 1
+  AUTH_SECRET="$throwaway_auth" ADMIN_AUTH_SECRET="$throwaway_admin" \
+    "${DC[@]}" run --rm --no-deps --pull never -e AUTH_SECRET -e ADMIN_AUTH_SECRET migrate "$@"
+}
+
 # Immer mit dem Backend-Image des neuen Releases (gemerkt bei begin): nach einem Rollback zeigt
 # HOCX_BACKEND_IMAGE auf das alte Release, das die CLI noch nicht kennen muss.
 deploy_maintenance_cli() {
@@ -1407,7 +1423,7 @@ write_maintenance_info "$DEPLOY_FROM_VERSION" "$HOCX_VERSION" update ||
   echo "    WARNUNG: Update-Info für die Wartungsseite nicht geschrieben." >&2
 begin_deploy_maintenance
 
-echo "==> [$ENVIRONMENT] Datenbankmigration"
+echo "==> [$ENVIRONMENT] Datenbankmigration (Einmal-Dienst migrate)"
 ALEMBIC_ARGS=()
 case "${HOCX_SINGLE_TENANT_RESOLUTION:-}" in
   "") ;;
@@ -1425,7 +1441,7 @@ esac
 MIGRATIONS_APPLIED=0
 MIGRATION_LOG="$(mktemp)"
 migration_status=0
-"${DC[@]}" run --rm --no-deps backend alembic ${ALEMBIC_ARGS[@]+"${ALEMBIC_ARGS[@]}"} upgrade head 2>&1 | tee "$MIGRATION_LOG" || migration_status=$?
+run_migrate alembic ${ALEMBIC_ARGS[@]+"${ALEMBIC_ARGS[@]}"} upgrade head 2>&1 | tee "$MIGRATION_LOG" || migration_status=$?
 if grep -q "Running upgrade" "$MIGRATION_LOG"; then
   MIGRATIONS_APPLIED=1
 fi

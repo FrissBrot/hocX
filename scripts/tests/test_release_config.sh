@@ -131,7 +131,7 @@ if grep -q 'env_file:' docker-compose.release.yml; then
   exit 1
 fi
 
-test "$(grep -c 'read_only: true' docker-compose.release.yml)" -eq 14  # +local-s3, storage-init, storage-worker (Objektspeicher), backup-worker, document-worker, job-worker, admin-frontend
+test "$(grep -c 'read_only: true' docker-compose.release.yml)" -eq 15  # +local-s3, storage-init, storage-worker (Objektspeicher), backup-worker, document-worker, job-worker, admin-frontend, migrate (1.8.1)
 
 # Der document-worker verarbeitet nicht vertrauenswürdige Dateien: keine Anmelde-/Admin-Secrets
 # und keine Owner-Datenbank-URL (Audit DOCMGMT-003, Entscheidung Worker-Secrets).
@@ -145,6 +145,103 @@ grep -q 'HOCX_PROCESS_KIND: document-worker' <<<"$document_worker_block" || {
   echo "document-worker braucht HOCX_PROCESS_KIND=document-worker." >&2
   exit 1
 }
+
+# Security-Audit 2026-11-28, M1 (A-01, F-01, D-03): Owner-URL und Rollenpasswörter nur im Einmal-
+# Dienst migrate. Kein Dauerdienst bekommt sie - einzige Ausnahme: backup-worker mit database_url
+# (pg_dump/Restore, ohne Rollenpasswörter) und db mit seinem Superuser-Passwort. Neue Dauerdienste
+# (z. B. aus 1.8: media-worker, claude-connector) fallen automatisch unter diese Prüfung.
+for profile_env in .env.prod.example .env.test.example; do
+  extra=()
+  [ "$profile_env" = .env.test.example ] && extra=(-f docker-compose.test.yml)
+  docker compose --env-file "$profile_env" "${COMPOSE_FILES[@]}" ${extra[@]+"${extra[@]}"} --profile tools config --format json | python3 -c '
+import json, sys
+config = json.load(sys.stdin)
+services = config["services"]
+ROLE_PASSWORDS = {"app_db_password", "abgabebox_db_password", "photo_worker_db_password", "geo_db_password"}
+MIGRATION_SECRETS = ROLE_PASSWORDS | {"database_url", "postgres_password"}
+ENV_MARKERS = ("DATABASE_URL_FILE", "APP_DB_PASSWORD", "ABGABEBOX_DB_PASSWORD", "PHOTO_WORKER_DB_PASSWORD", "GEO_DB_PASSWORD", "POSTGRES_PASSWORD")
+ALLOWED = {"migrate": MIGRATION_SECRETS - {"postgres_password"}, "backup-worker": {"database_url"}, "db": {"postgres_password"}}
+ALLOWED_ENV = {"migrate": {"DATABASE_URL_FILE", "APP_DB_PASSWORD_FILE", "ABGABEBOX_DB_PASSWORD_FILE", "PHOTO_WORKER_DB_PASSWORD_FILE", "GEO_DB_PASSWORD_FILE"},
+               "backup-worker": {"DATABASE_URL_FILE"}, "db": {"POSTGRES_PASSWORD_FILE"}}
+problems = []
+assert "migrate" in services, "Dienst migrate fehlt im Release-Stack"
+# Aliase: ein anders benanntes Secret auf dieselbe Datei zählt wie das Original.
+import os as _os
+for alias, spec in (config.get("secrets") or {}).items():
+    base = _os.path.basename(str(spec.get("file", "")))
+    if base in MIGRATION_SECRETS and base != alias:
+        problems.append(f"Secret {alias} zeigt auf {base}")
+for name, service in services.items():
+    secrets = {s["source"] for s in service.get("secrets") or []}
+    env = service.get("environment") or {}
+    bad = (secrets & MIGRATION_SECRETS) - ALLOWED.get(name, set())
+    bad_env = {k for k in env if k.startswith(ENV_MARKERS) or k in ("DATABASE_URL",)} - ALLOWED_ENV.get(name, set())
+    allowed_paths = {f"/run/secrets/{n}" for n in ALLOWED.get(name, set())}
+    bad_env |= {k for k, v in env.items() if str(v).startswith("/run/secrets/")
+                and _os.path.basename(str(v)) in MIGRATION_SECRETS and str(v) not in allowed_paths}
+    bad_mounts = {str(v.get("source", "")) for v in service.get("volumes") or []
+                  if ".secrets" in str(v.get("source", "")).split("/") or str(v.get("target", "")).startswith("/run/secrets")}
+    if bad or bad_env or bad_mounts:
+        problems.append(f"{name}: {sorted(bad | bad_env | bad_mounts)}")
+assert not problems, "Owner-URL/Rollenpasswörter bei Dauerdiensten (M1): " + "; ".join(problems)
+# Das Backend arbeitet nur als hocx_app.
+backend = services["backend"]
+assert "app_database_url" in {s["source"] for s in backend["secrets"]}, "backend ohne app_database_url"
+assert backend["environment"].get("APP_DATABASE_URL_FILE") == "/run/secrets/app_database_url"
+# migrate: Einmal-Dienst, nur über `run` (Profil), ohne Neustart, ohne Eingang und ohne Sitzungs-Secrets.
+migrate = services["migrate"]
+assert migrate.get("profiles") == ["tools"], migrate.get("profiles")
+assert migrate.get("restart") in ("no", None), migrate.get("restart")
+assert migrate["environment"].get("HOCX_PROCESS_KIND") == "migrate"
+assert migrate["image"] == backend["image"], "migrate muss das Backend-Image des Releases nutzen"
+assert list((migrate.get("networks") or {}).keys()) == ["default"], migrate.get("networks")
+assert not migrate.get("ports") and not migrate.get("labels"), "migrate ohne Ports/Traefik"
+assert not migrate.get("volumes"), migrate.get("volumes")
+migrate_secrets = {s["source"] for s in migrate["secrets"]}
+assert not migrate_secrets & {"auth_secret", "auth_secret_previous", "admin_auth_secret", "admin_gate_secret", "export_encryption_key", "redis_password"}, migrate_secrets
+assert MIGRATION_SECRETS - {"postgres_password"} <= migrate_secrets, migrate_secrets
+for key in ("read_only", "init"):
+    assert migrate.get(key) is True, key
+assert migrate.get("cap_drop") == ["ALL"] and "no-new-privileges:true" in migrate.get("security_opt", [])
+# Abhängigkeit nie umgekehrt: kein Dauerdienst startet migrate per depends_on (sonst bei jedem `up`).
+for name, service in services.items():
+    assert "migrate" not in (service.get("depends_on") or {}), f"{name} hängt von migrate ab"
+'
+done
+# Die Prozessart migrate läuft ohne Sitzungs-/Admin-Secrets (app/core/config.py).
+grep -Eq '^SECRETLESS_PROCESS_KINDS = frozenset\(\{[^}]*"migrate"' backend/app/core/config.py \
+  || { echo "config.py: migrate fehlt in SECRETLESS_PROCESS_KINDS" >&2; exit 1; }
+# deploy.sh migriert nur über den Einmal-Dienst, das Backend nie.
+grep -q '^run_migrate alembic .* upgrade head' scripts/deploy.sh || { echo "deploy.sh migriert nicht über run_migrate" >&2; exit 1; }
+# shellcheck disable=SC2016  # literales Suchmuster
+grep -q '"${DC\[@\]}" run --rm --no-deps --pull never -e AUTH_SECRET -e ADMIN_AUTH_SECRET migrate "$@"' scripts/deploy.sh \
+  || { echo "run_migrate: Aufruf des Dienstes migrate fehlt" >&2; exit 1; }
+if grep -En '(run|exec)[^|]* backend alembic|backend sh -lc "cd /app && alembic current' scripts/*.sh scripts/lib/*.sh loadtest/stack/*.sh; then
+  echo "Alembic mit Datenbankzugriff läuft nur im Dienst migrate (M1)." >&2
+  exit 1
+fi
+# Quellcode-/E2E-Stack: gleiches Muster - Backend ohne Migrationswerte und ohne alembic im Start.
+for files in "-p hocx-e2e --env-file .env.e2e.example -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.e2e.yml" "-p m1dev --env-file .env.e2e.example -f docker-compose.yml"; do
+  # shellcheck disable=SC2086  # bewusst in Worte zerlegt
+  docker compose $files config --format json | python3 -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+backend, migrate = services["backend"], services["migrate"]
+env = backend.get("environment") or {}
+leaked = [k for k in env if k == "DATABASE_URL" or k.endswith("_DB_PASSWORD")]
+assert not leaked, f"backend (Quellcode-Stack) mit Migrationswerten: {leaked}"
+command = " ".join(backend.get("command") or [])
+assert "alembic" not in command, command
+assert (backend.get("depends_on") or {}).get("migrate", {}).get("condition") == "service_completed_successfully"
+assert "alembic" in " ".join(migrate.get("command") or []) and migrate["environment"].get("HOCX_PROCESS_KIND") == "migrate"
+# Auch die Worker des Quellcode-Stacks ohne Owner-URL (nur migrate und backup-worker, Dump/Restore).
+owners = sorted(n for n, svc in services.items() if n not in ("migrate", "backup-worker")
+                and any(k == "DATABASE_URL" or k.endswith("_DB_PASSWORD") for k in (svc.get("environment") or {})))
+assert not owners, f"Owner-URL/Rollenpasswörter im Quellcode-Stack: {owners}"
+for key in ("DATABASE_URL", "APP_DB_PASSWORD", "ABGABEBOX_DB_PASSWORD", "PHOTO_WORKER_DB_PASSWORD", "GEO_DB_PASSWORD"):
+    assert migrate["environment"].get(key), f"migrate ohne {key}"
+'
+done
 
 # Security-Audit 2026-11-28, F-02/F-07: Worker bekommen nur, was ein Codepfad braucht.
 # release_service_block <dienst>: Block des Dienstes ohne Kommentarzeilen.
@@ -183,7 +280,7 @@ grep -Eq '^SESSIONLESS_PROCESS_KINDS = frozenset\(\{[^}]*"backup-worker"' backen
 #   if grep -Eq 'AUTH_SECRET|auth_secret' <<< "$storage_worker_block"; then exit 1; fi
 #   if grep -Eq '^ *AUTH_SECRET_FILE|- auth_secret$' <<< "$backup_worker_block"; then exit 1; fi
 
-test "$(grep -c 'no-new-privileges:true' docker-compose.release.yml)" -eq 14  # + job-worker, admin-frontend
+test "$(grep -c 'no-new-privileges:true' docker-compose.release.yml)" -eq 15  # + job-worker, admin-frontend, migrate
 
 # Audit finding, 2026-08-27: docker-compose.traefik.yml/docker-compose.clamav.yml (the
 # actual prod Traefik/ClamAV - deploy.sh/verify_release.sh never include the base
@@ -242,7 +339,7 @@ if [ -z "$update_line" ] || [ "$update_line" -ge "$lock_line" ] || [ "$update_li
   exit 1
 fi
 grep -q 'require_unprovisioned_dev_host' scripts/dev.sh
-grep -q 'alembic -x seed_demo=true upgrade head' docker-compose.dev.yml
+grep -q '"alembic", "-x", "seed_demo=true", "upgrade", "head"' docker-compose.dev.yml
 if grep -q 'seed_demo=true' docker-compose.release.yml scripts/deploy.sh; then
   echo "Release-Pfade duerfen Demo-Seeding nie aktivieren." >&2
   exit 1

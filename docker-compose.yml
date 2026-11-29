@@ -191,6 +191,58 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # Einmal-Dienst für die Migration wie im Release-Stack (Security-Audit M1): `up` startet ihn vor
+  # dem Backend (depends_on service_completed_successfully), er beendet sich danach. Nur er bekommt
+  # Owner-URL und Rollenpasswörter explizit; docker-compose.dev.yml/.e2e.yml setzen seed_demo.
+  migrate:
+    build:
+      context: ./backend
+    user: "0:0"
+    restart: "no"
+    mem_limit: 2048m
+    cpus: 1.5
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOCX_PROCESS_KIND: migrate
+      HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-development}
+      PYTHONPATH: /app
+      # Wie beim Backend explizit, damit e2e/tests ihre eigene --env-file durchreichen.
+      DATABASE_URL: ${DATABASE_URL}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      ABGABEBOX_DB_PASSWORD: ${ABGABEBOX_DB_PASSWORD}
+      # Migration 0067 legt hocx_photo_worker an, 0260 die Import-Rolle hocx_geo (Ortsdaten).
+      PHOTO_WORKER_DB_PASSWORD: ${PHOTO_WORKER_DB_PASSWORD}
+      GEO_DB_PASSWORD: ${GEO_DB_PASSWORD}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_DB: ${POSTGRES_DB}
+      STORAGE_ROOT: /app/storage
+      # Migration 0168 (Neuinstallation): eingebautes Profil «lokales S3»
+      STORAGE_CREDENTIALS_KEY: ${STORAGE_CREDENTIALS_KEY:-}
+      LOCAL_S3_ENDPOINT: http://local-s3:3900
+      LOCAL_S3_BUCKET: hocx-main
+      LOCAL_S3_ABGABEBOX_BUCKET: hocx-abgabebox
+      LOCAL_S3_ACCESS_KEY: ${LOCAL_S3_ACCESS_KEY:-}
+      LOCAL_S3_SECRET_KEY: ${LOCAL_S3_SECRET_KEY:-}
+      LOCAL_S3_ABGABEBOX_ACCESS_KEY: ${LOCAL_S3_ABGABEBOX_ACCESS_KEY:-}
+      LOCAL_S3_ABGABEBOX_SECRET_KEY: ${LOCAL_S3_ABGABEBOX_SECRET_KEY:-}
+    command: ["alembic", "upgrade", "head"]
+    networks:
+      - default
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+      # Migration 0115 liest Schriftdateien (Altbestand vor dem Document Studio), nur lesend
+      - ${HOCX_STORAGE_PATH:-./storage}:/app/storage:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   backend:
     build:
       context: ./backend
@@ -216,21 +268,17 @@ services:
       # HOCX_ENVIRONMENT=production in .env setzen, sonst sind /docs und /openapi.json offen und
       # die Produktionssperren aus. docker-compose.dev.yml pinnt development.
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-development}
-      DATABASE_URL: ${DATABASE_URL}
+      # Owner-URL und Rollenpasswörter nur im Einmal-Dienst migrate (wie im Release, Security-Audit
+      # M1). Hinweis: env_file lädt hier weiterhin die ganze .env dieses Checkouts - die Trennung
+      # gilt streng nur im Release-Stack; ohne .env (E2E aus einem Worktree) läuft das Backend so
+      # wirklich ohne Owner-URL.
       APP_DATABASE_URL: ${APP_DATABASE_URL}
-      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
       EXPORT_ROOT: /app/storage/exports
       UPLOAD_ROOT: /app/storage/uploads
       THUMBNAIL_ROOT: /app/storage-local/thumbnails
       ABGABEBOX_STORAGE_ROOT: /app/abgabebox-storage
-      ABGABEBOX_DB_PASSWORD: ${ABGABEBOX_DB_PASSWORD}
-      # Migration 0067 creates the hocx_photo_worker role (see photo-analysis-worker/) -
-      # needed here too since this service's `command` below runs `alembic upgrade head`.
-      PHOTO_WORKER_DB_PASSWORD: ${PHOTO_WORKER_DB_PASSWORD}
-      # Migration 0260 legt die Import-Rolle hocx_geo an (Foto-Standorte, Ortsdaten)
-      GEO_DB_PASSWORD: ${GEO_DB_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
       # `env_file: .env` below always loads the *literal* .env file, regardless of which
       # --env-file was passed to `docker compose` (e2e/tests pass a different one) - only
@@ -296,6 +344,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     volumes:
       - ./backend:/app
       # HOCX_STORAGE_PATH (.env) zeigt lokal auf ./storage; sobald ein Cloud Volume gemountet
@@ -316,7 +366,7 @@ services:
       - ./infra/traefik/dynamic:/app/traefik_dynamic
       # DB-IP-Länderdatenbank (Signal «neues Land»), nur lesend - schreibt der job-worker
       - geoip_data:/var/lib/hocx/geoip:ro
-    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --timeout-keep-alive 75 --ws-max-size 65536 --no-access-log"
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--timeout-keep-alive", "75", "--ws-max-size", "65536", "--no-access-log"]
     healthcheck:
       # Kein curl im python:3.15-slim-Image (siehe Audit) - urllib aus der Stdlib genuegt fuer
       # einen simplen Liveness-Check gegen den Health-Endpoint aus app/main.py.
@@ -489,8 +539,8 @@ services:
       - default
       - storage
     depends_on:
-      # Waits for the real healthcheck, not just "container started" - backend's `command`
-      # runs `alembic upgrade head` before uvicorn, so healthy here means the
+      # Waits for the real healthcheck, not just "container started" - backend starts only after
+      # the one-shot migrate service finished `alembic upgrade head`, so healthy here means the
       # photo_analysis_job/stored_file.face_quality_score schema already exists.
       backend:
         condition: service_healthy
@@ -787,10 +837,9 @@ services:
       DB_POOL_SIZE: "3"
       DB_MAX_OVERFLOW: "2"
       HOCX_ENVIRONMENT: development
-      # Owner-URL nur als Rückfall für lokale Setups ohne APP_DATABASE_URL (app/core/db.py); im
-      # Release bekommt der Worker sie nicht. Keine AUTH_SECRET/ADMIN_AUTH_SECRET: der Prozess
-      # nutzt Zufallswerte (SECRETLESS_PROCESS_KINDS, Security-Audit 2026-11-28 F-02).
-      DATABASE_URL: ${DATABASE_URL}
+      # Keine Owner-URL (wie im Release, Security-Audit M1; nur hocx_app über APP_DATABASE_URL).
+      # Keine AUTH_SECRET/ADMIN_AUTH_SECRET: der Prozess nutzt Zufallswerte
+      # (SECRETLESS_PROCESS_KINDS, Security-Audit 2026-11-28 F-02).
       APP_DATABASE_URL: ${APP_DATABASE_URL}
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
@@ -892,7 +941,6 @@ services:
         required: false
     environment:
       HOCX_ENVIRONMENT: development
-      DATABASE_URL: ${DATABASE_URL}
       APP_DATABASE_URL: ${APP_DATABASE_URL}
       # Keine Anmelde-/Admin-Secrets: zufällige Werte je Prozess (SECRETLESS_PROCESS_KINDS).
       HOCX_PROCESS_KIND: document-worker
@@ -943,7 +991,6 @@ services:
         required: false
     environment:
       HOCX_ENVIRONMENT: development
-      DATABASE_URL: ${DATABASE_URL}
       APP_DATABASE_URL: ${APP_DATABASE_URL}
       # Nur für den Import der Ortsdaten (Rolle hocx_geo, Migration 0260), sonst hocx_app
       GEO_DATABASE_URL: ${GEO_DATABASE_URL:-}

@@ -8,6 +8,40 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Sicherheit
+
+- **Migrationen in einem eigenen Einmal-Dienst; das laufende Backend hat keinen Owner-Zugang mehr**
+  (Security-Audit 2026-11-28, Massnahme M1, A-01/F-01/D-03). Bisher bekam der dauerhaft laufende
+  `backend`-Container die Owner-URL der Datenbank (`database_url`, Superuser) und die Passwörter aller
+  Laufzeitrollen, nur weil `deploy.sh` die Migration über ihn startete. Wer Code im Backend ausführen
+  oder Dateien lesen konnte, hätte damit RLS und Rollentrennung umgangen und auch Audit-Einträge
+  verändern können. Jetzt migriert der neue Dienst `migrate` (gleiches Image, Prozessart `migrate`,
+  ohne Sitzungs- und Admin-Secrets, nur Netz zur Datenbank, Profil `tools`): `deploy.sh` startet ihn
+  im Wartungsfenster vor den Dauerdiensten und bricht bei einem Fehler ab, die alte App läuft dann
+  weiter. `backend` und alle Worker starten ohne Owner-URL und ohne Rollenpasswörter; der
+  `backup-worker` behält die Owner-URL für Dump und Restore. `scripts/tests/test_release_config.sh`
+  schlägt fehl, sobald ein Dauerdienst diese Secrets bekommt. Sieht das Backend in Produktion
+  trotzdem eine Owner-URL (z. B. über ein lokales Compose-Override), warnt es beim Start.
+  `verify_release.sh` liest den Alembic-Stand direkt aus der Datenbank. Quellcode-, Dev- und
+  E2E-Stack folgen demselben Muster (Dienst `migrate`, Backend startet danach; Backend und Worker
+  ohne explizite Owner-URL - die Quellcode-Instanz lädt per `env_file` aber weiter die ganze `.env`).
+
+### Wichtig beim Update
+
+- **Keine Handarbeit nötig** (auch von 1.6.x/1.7.x): keine neuen Variablen, keine neuen
+  Secret-Dateien. `deploy.sh` aktualisiert seinen Code, migriert über `migrate` und erstellt das
+  Backend ohne die bisherigen Secret-Einbindungen neu. Danach zeigt
+  `docker compose … exec backend ls /run/secrets` weder `database_url` noch `*_db_password`.
+- **Eigene Abläufe anpassen:** `docker compose … run --rm backend alembic …` und
+  `exec backend alembic current` funktionieren nicht mehr (keine Owner-URL). Stattdessen
+  `docker compose … run --rm --no-deps migrate alembic …` (RUNBOOK Abschnitt 4,
+  «Migrationsdienst»). Der manuelle Ortsdaten-Import läuft im `job-worker`
+  (`exec job-worker python -m scripts.import_geo_places …`).
+- Eigene `docker-compose.local.yml`, die dem Backend `database_url` oder Rollenpasswörter
+  zurückgeben, entfernen; das Backend meldet sie sonst beim Start als Warnung.
+- Zurückgehen auf ein älteres Release per `HOCX_VERSION` funktioniert weiter: `deploy.sh` migriert
+  auch alte Images über `migrate` (mit Wegwerfwerten für deren Secret-Prüfung).
+
 ## [1.7.0] - 2026-11-29
 
 ### Neu

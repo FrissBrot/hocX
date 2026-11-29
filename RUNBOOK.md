@@ -184,6 +184,57 @@ mehreren Mandanten (`HOCX_SINGLE_TENANT_RESOLUTION=auto`) stehen im CHANGELOG un
 "Update von 1.0.x auf 1.1.0". Bricht die Migration `0078` ab, ist nichts veraendert: die
 alte Version laeuft weiter, Ursache beheben und `deploy.sh` erneut starten.
 
+### Migrationsdienst `migrate` (ab 1.8.1)
+
+Datenbankmigrationen laufen in einem eigenen, kurzlebigen Dienst `migrate` (gleiches, signiertes
+Backend-Image, `HOCX_PROCESS_KIND=migrate`, Compose-Profil `tools`). Nur er bekommt die Owner-URL
+(`.secrets/database_url`) und die Passwörter der Laufzeitrollen (`app_db_password`,
+`abgabebox_db_password`, `photo_worker_db_password`, `geo_db_password`), die die Migrationen
+0001/0067/0260 beim Anlegen der Rollen setzen. `backend`, `job-worker`, `document-worker`,
+`storage-worker` und alle anderen Dauerdienste arbeiten nur mit ihrer eingeschränkten Rolle
+(`hocx_app` usw.). Einzige Ausnahme: der `backup-worker` behält die Owner-URL für `pg_dump` und
+Restore, aber keine Rollenpasswörter (Security-Audit 2026-11-28, A-01/F-01/D-03, Massnahme M1;
+`scripts/tests/test_release_config.sh` schlägt fehl, wenn ein Dauerdienst diese Secrets bekommt).
+
+Ablauf in `deploy.sh`: Pre-Deploy-Backup → Images ziehen und prüfen → (PostgreSQL-Upgrade,
+Restore) → `db`/`redis` starten → Wartungsmodus → `run --rm --no-deps migrate alembic upgrade head`
+→ erst danach `up -d` der Dauerdienste. Scheitert die Migration, bricht `deploy.sh` ab: die alte
+App läuft unverändert weiter, die Wartung wird beendet. `up -d` und der automatische Rollback
+starten `migrate` nie (Profil). Der Dienst hängt nur im Netz `default` (Datenbank), ohne Ports,
+Traefik, S3 oder Redis, `read_only`, ohne Capabilities.
+
+Von Hand (z. B. Stand prüfen oder nach `restore_db.sh`):
+
+```bash
+DC="docker compose -p hocx --env-file .env -f docker-compose.release.yml -f docker-compose.clamav.yml -f docker-compose.traefik.yml"
+$DC run --rm --no-deps migrate alembic current
+$DC run --rm --no-deps migrate                 # = alembic upgrade head
+```
+
+`verify_release.sh` liest den Stand ohne Owner-URL direkt aus `alembic_version` (psql im
+`db`-Container) und vergleicht mit `alembic heads` aus dem Backend-Image. Die CLIs im Backend
+(`maintenance_cli`, `admin_cli`, `seed_test_tenant.py`) laufen wie bisher als `hocx_app`.
+
+Ein Backend-Image **vor 1.8.1** kennt die Prozessart `migrate` nicht und verlangt
+`AUTH_SECRET`/`ADMIN_AUTH_SECRET`. `deploy.sh` reicht dafür je Lauf Wegwerfwerte durch (keine
+Migration nutzt sie), damit ein bewusstes Zurückgehen per `HOCX_VERSION` (Abschnitt 5) weiter
+funktioniert. Wer so ein altes Image von Hand migriert, hängt
+`-e AUTH_SECRET="$(openssl rand -hex 32)" -e ADMIN_AUTH_SECRET="$(openssl rand -hex 32)"` an
+`run --rm` an.
+
+**Update bestehender Installationen (z. B. 1.6.1 → 1.8.1):** keine Handarbeit. Es kommen keine neuen
+Variablen und keine neuen Secret-Dateien dazu; `env_migrate.sh` ändert nichts, `deploy.sh`
+aktualisiert zuerst seinen Code, schreibt die Secret-Dateien wie bisher und migriert über `migrate`.
+`up -d` erstellt das Backend neu, ohne die Owner-URL und ohne Rollenpasswörter. Prüfen:
+`$DC exec backend ls /run/secrets` zeigt weder `database_url` noch `*_db_password`.
+
+**Neue Migration braucht ein neues Secret** (z. B. Passwort einer weiteren Rolle): nur beim Dienst
+`migrate` verdrahten (und bei dem Dauerdienst, der die neue Rolle nutzt, nur dessen URL), nie
+beim Backend. Für den Restore zusätzlich `restore_core.APP_ROLE_PASSWORD_ENV` und die `-e`-Liste von
+`restore_cli` in `scripts/lib/restore_from_backup.sh` ergänzen, sonst legt `restore-full` die Rolle
+nicht an. Restores und Restore-Tests des `backup-worker` migrieren ihre Zieldatenbank weiterhin
+selbst (Owner-URL des backup-workers, ohne Rollenpasswörter).
+
 ### Vor dem Update auf 1.1.10: Vorab-Check Migration 0108
 
 `0108_unified_participants` fuehrt Teilnehmer und Login-Konten zusammen und legt dabei eine
@@ -289,7 +340,8 @@ den Aufruf setzen oder den Schlüssel im GPG-Schlüsselbund des Benutzers haben.
 `ON_ERROR_STOP=1` in einer einzigen Transaktion ein. Schlägt das fehl, bleibt die Datenbank leer
 und das Skript nennt den Befehl, mit dem sich die eben gezogene Sicherung zurückspielen lässt.
 Die Dienste bleiben gestoppt, bis `deploy.sh` (bzw. auf der Quellcode-Instanz `docker compose up -d`)
-die passende Code-Version startet.
+die passende Code-Version startet; beide bringen das Schema über den Einmal-Dienst `migrate` auf den
+Stand dieser Version (Abschnitt 4, «Migrationsdienst»), nie über das Backend.
 
 **Nie** einen Dump direkt per `gunzip -c … | psql` in die laufende Datenbank pipen: Die Dumps
 sind Plain-SQL ohne `--clean`; in einer bereits migrierten, gefüllten Datenbank scheitern
@@ -1105,7 +1157,7 @@ Prüfseite und ihre API). Sie zeigen auf `maintenance-page@file`. Fehlt
 
 **Wartungsmodus während des Updates** (`deploy.sh`, `backend/app/maintenance_cli.py`):
 
-1. Vor `alembic upgrade`: `python -m app.maintenance_cli begin-deploy --version <v> --from-version <laufend>` (per
+1. Vor `alembic upgrade` (Dienst `migrate`, Abschnitt 4): `python -m app.maintenance_cli begin-deploy --version <v> --from-version <laufend>` (per
    `docker compose run --rm --no-deps backend`, mit dem Backend-Image des neuen Releases) legt ein
    volles Wartungsfenster an (`reason_code=deploy`, `source_job_type=deploy`) und setzt es sofort
    aktiv. Die noch laufenden alten Container sperren damit die API (503 `maintenance`); das
@@ -1565,7 +1617,7 @@ Mandantentabellen. `hocx_app` liest die Ortsdaten nur. Technik: `backend/UPLOAD_
 
 1. `scripts/deploy.sh` wie gewohnt ausführen. `scripts/lib/env_migrate.sh` ergänzt beide Werte in
    der `.env` (64 Hex-Zeichen, einmalig erzeugt) und meldet «ergaenzt: GEO_DB_PASSWORD»; deploy.sh
-   schreibt `.secrets/geo_db_password` (Backend, für die Migration) und `.secrets/geo_database_url`
+   schreibt `.secrets/geo_db_password` (ab 1.8.1 nur Dienst `migrate`, vorher Backend) und `.secrets/geo_database_url`
    (nur job-worker) und bricht ab, wenn das Passwort fehlt oder ein Platzhalter ist.
 2. Die Migration legt die Rolle an (fehlt `GEO_DB_PASSWORD` und gibt es die Rolle noch nicht,
    bricht sie ab - wie bei den anderen Rollen). Gibt es die Rolle schon (z. B. beim Restore älterer
@@ -1579,8 +1631,9 @@ Manuelle Installationen ohne deploy.sh (z. B. die Dev-Instanz mit `docker-compos
 Update `GEO_DB_PASSWORD` (zufällig, `openssl rand -hex 32`) und
 `GEO_DATABASE_URL=postgresql+psycopg://hocx_geo:<passwort>@db:5432/<POSTGRES_DB>` in die `.env`
 eintragen. Ohne Netz zu den Quellen: `GEO_PLACES_AUTO_UPDATE=false` und
-`docker compose exec backend python -m scripts.import_geo_places --geonames-cities … --swissnames …`
-(nutzt `GEO_DATABASE_URL`, sonst den Owner-Zugang des Backends).
+`docker compose exec job-worker python -m scripts.import_geo_places --geonames-cities … --swissnames …`
+(nutzt `GEO_DATABASE_URL`; ausserhalb des Release-Stacks ohne sie den Owner-Zugang aus der `.env`).
+Ab 1.8.1 nicht mehr im Backend: es hat weder `GEO_DATABASE_URL` noch die Owner-URL.
 
 Restore auf einen neuen Server: `restore-full` legt `hocx_geo` wie die anderen Laufzeitrollen an,
 sofern `GEO_DB_PASSWORD` gesetzt ist (`scripts/lib/restore_from_backup.sh` reicht es durch).

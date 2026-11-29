@@ -118,7 +118,8 @@ chmod +x "$LT_DIR/dc.sh"
 echo "==> Datenbank und Objektspeicher"
 "${DC[@]}" up -d db redis local-s3
 "${DC[@]}" up storage-init
-"${DC[@]}" run --rm --no-deps backend alembic upgrade head
+# Migration im Einmal-Dienst migrate (Security-Audit M1): das Backend hat keine Owner-URL
+"${DC[@]}" run --rm --no-deps migrate alembic upgrade head
 
 echo "==> Dienste starten"
 "${DC[@]}" up -d "${SERVICES[@]}"
