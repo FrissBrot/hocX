@@ -126,6 +126,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("security_incident_retention", "cleanup", 24 * 60),
     # Änderungsverlauf der Protokolle nach 365 Tagen löschen (täglich, Collaboration 1.7)
     _loop("protocol_change_log_cleanup", "cleanup", 24 * 60),
+    # Claude-Zugriff: abgelaufene Verbindungen beenden, Tokens, Protokoll (90 T) und beendete
+    # Verbindungen (90 T nach Ende) löschen (app/claude_access/cleanup.py)
+    _loop("claude_access_cleanup", "cleanup", settings.claude_access_cleanup_interval_minutes),
     # Leak-Prüfung: Konten mit veralteter Prüfung für die nächste Anmeldung vormerken (täglich)
     _loop("password_breach_recheck", "maintenance", 24 * 60),
     # Kennzahlen-Rollup (Dashboard/Analysen): tickt stündlich, rechnet nur fehlende Tage.

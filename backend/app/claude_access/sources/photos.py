@@ -13,6 +13,7 @@ Seriennummer, Kamera und Besitzer (``MetadataPolicy(location=False, capture_date
 from __future__ import annotations
 
 import io
+import threading
 import uuid
 from dataclasses import dataclass
 from datetime import date
@@ -182,66 +183,92 @@ def _load(stored_file: StoredFile) -> bytes:
         raise ToolDenied("image_too_large", "Dieses Bild ist zu gross für die Ausgabe.") from None
 
 
+# Höchstens zwei Bildaufträge gleichzeitig je Prozess (Speicher: ein grosses Bild kostet beim
+# Dekodieren mehrere hundert MB; Security-Review 1.8, Fund 2)
+_IMAGE_SLOTS = threading.BoundedSemaphore(2)
+
+
 def _open(data: bytes) -> Image.Image:
+    """Öffnet nur den Kopf (PIL dekodiert lazy) und lehnt zu viele Pixel ab, bevor dekodiert wird."""
     image = Image.open(io.BytesIO(data))
     width, height = image.size
     if width * height > IMAGE_MAX_PIXELS:
+        image.close()
         raise ToolDenied("image_too_large", "Dieses Bild ist zu gross für die Ausgabe.")
     return image
 
 
-def _encode_jpeg(image: Image.Image, *, max_edge: int, quality: int) -> bytes:
-    image = ImageOps.exif_transpose(image)
+def _scaled(image: Image.Image, max_edge: int) -> Image.Image:
+    """Verkleinert vor dem Drehen (bei JPEG schon beim Dekodieren per draft) - so liegt nie eine
+    zweite volle Kopie im Speicher. Die Ausrichtung kommt danach aus dem EXIF-Tag."""
+    if image.format == "JPEG":
+        image.draft("RGB", (max_edge, max_edge))
     image.thumbnail((max_edge, max_edge))
+    return ImageOps.exif_transpose(image)
+
+
+def _encode_jpeg(image: Image.Image, *, quality: int) -> bytes:
     if image.mode not in ("RGB", "L"):
         image = image.convert("RGB")
+    # Ohne jegliche Metadaten: info leeren (EXIF, XMP, ICC, Kommentare) und leeres EXIF schreiben
+    image.info = {}
     buffer = io.BytesIO()
-    # Ohne exif=/icc_profile=: PIL schreibt keine Metadaten in die neue Datei
-    image.save(buffer, format="JPEG", quality=quality, optimize=True)
+    image.save(buffer, format="JPEG", quality=quality, optimize=True, exif=b"")
     return buffer.getvalue()
 
 
 def preview_bytes(stored_file: StoredFile) -> bytes:
     """Längste Kante höchstens 1024 px, JPEG Q80, ohne Metadaten (Entscheid 7)."""
     data = _load(stored_file)
-    try:
-        with _open(data) as image:
-            return _encode_jpeg(image, max_edge=IMAGE_MAX_EDGE, quality=IMAGE_JPEG_QUALITY)
-    except ToolDenied:
-        raise
-    except Exception as exc:  # noqa: BLE001 - kaputtes Bild: nicht ausliefern
-        raise ToolDenied("image_unreadable", "Dieses Bild lässt sich nicht lesen.") from exc
+    with _IMAGE_SLOTS:
+        try:
+            with _open(data) as image:
+                return _encode_jpeg(_scaled(image, IMAGE_MAX_EDGE), quality=IMAGE_JPEG_QUALITY)
+        except ToolDenied:
+            raise
+        except Exception as exc:  # noqa: BLE001 - kaputtes Bild: nicht ausliefern
+            raise ToolDenied("image_unreadable", "Dieses Bild lässt sich nicht lesen.") from exc
 
 
 def original_bytes(stored_file: StoredFile) -> tuple[bytes, str, bool]:
     """Volle Auflösung ohne Standort, Seriennummer, Kamera und Besitzer (Entscheid 9). Liefert
     (Bytes, MIME, verkleinert?). Über ORIGINAL_OUTPUT_MAX_BYTES wird als JPEG neu kodiert und
-    nötigenfalls verkleinert."""
+    nötigenfalls verkleinert (ein Dekodieren, Verkleinern auf der dekodierten Kopie)."""
     from app.services.photo_metadata_privacy import ImageSanitizeError, MetadataPolicy, sanitize_image
 
     data = _load(stored_file)
     mime = stored_file.mime_type or ""
-    try:
-        with _open(data) as probe:
-            width, height = probe.size
-        if mime in _PASSTHROUGH_ORIGINAL_MIME and max(width, height) <= ORIGINAL_MAX_EDGE:
-            try:
-                cleaned = sanitize_image(data, mime, MetadataPolicy(location=False, capture_date=True, camera=False))
-            except ImageSanitizeError:
-                cleaned = b""
-            if cleaned and len(cleaned) <= ORIGINAL_OUTPUT_MAX_BYTES:
-                return cleaned, mime, False
-        edge = min(ORIGINAL_MAX_EDGE, max(width, height))
-        while True:
+    with _IMAGE_SLOTS:
+        try:
+            with _open(data) as probe:
+                width, height = probe.size
+            if mime in _PASSTHROUGH_ORIGINAL_MIME and max(width, height) <= ORIGINAL_MAX_EDGE:
+                try:
+                    cleaned = sanitize_image(data, mime, MetadataPolicy(location=False, capture_date=True, camera=False))
+                except ImageSanitizeError:
+                    cleaned = b""
+                if cleaned and len(cleaned) <= ORIGINAL_OUTPUT_MAX_BYTES:
+                    return cleaned, mime, False
             with _open(data) as image:
-                encoded = _encode_jpeg(image, max_edge=edge, quality=90)
-            if len(encoded) <= ORIGINAL_OUTPUT_MAX_BYTES or edge <= IMAGE_MAX_EDGE:
-                return encoded, "image/jpeg", edge < max(width, height)
-            edge = int(edge * 0.8)
-    except ToolDenied:
-        raise
-    except Exception as exc:  # noqa: BLE001 - kaputtes Bild: nicht ausliefern
-        raise ToolDenied("image_unreadable", "Dieses Bild lässt sich nicht lesen.") from exc
+                current = _scaled(image, min(ORIGINAL_MAX_EDGE, max(width, height)))
+                current.load()
+            while True:
+                encoded = _encode_jpeg(current, quality=90)
+                edge = max(current.size)
+                if len(encoded) <= ORIGINAL_OUTPUT_MAX_BYTES or edge <= IMAGE_MAX_EDGE:
+                    return encoded, "image/jpeg", edge < max(width, height)
+                current = current.resize((max(1, int(current.width * 0.8)), max(1, int(current.height * 0.8))))
+        except ToolDenied:
+            raise
+        except Exception as exc:  # noqa: BLE001 - kaputtes Bild: nicht ausliefern
+            raise ToolDenied("image_unreadable", "Dieses Bild lässt sich nicht lesen.") from exc
+
+
+def reserve_images(principal: Principal, *, original: bool) -> None:
+    """Tageslimit für Bilder bzw. Originale VOR dem Laden prüfen und zählen (Security-Review 1.8)."""
+    from app.claude_access import limits
+
+    limits.consume(principal.connection.id, images=1, originals=1 if original else 0)
 
 
 def attach_albums(db: Session, principal: Principal, items: list) -> None:

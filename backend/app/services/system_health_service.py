@@ -759,6 +759,38 @@ def _check_document_verification() -> HealthCheckRead:
     return HealthCheckRead(key="document_verification", status=status, params={"latencyMs": latency_ms})
 
 
+# Claude-Zugriff (1.8): Erreichbarkeit des Connectors und Alarmsignale (Plan 8, «Massenabzug»)
+CLAUDE_DENIED_WARNING_PER_HOUR = 50
+CLAUDE_ERRORS_WARNING_PER_HOUR = 10
+
+
+def _check_claude_connector(db: Session) -> HealthCheckRead:
+    """Connector-Container (``claude-connector``) antwortet auf /healthz; dazu Signale der letzten
+    Stunde: viele Ablehnungen, Limitüberschreitungen, Fehler und erkannte Token-Wiederverwendung
+    (24 h). Nicht eingerichtet (keine CLAUDE_CONNECTOR_DOMAIN): ok mit configured 0."""
+    from app.claude_access import metrics, settings_service
+
+    if not settings.claude_resource_url:
+        return HealthCheckRead(key="claude_connector", status="ok", params={
+            "configured": 0, "enabled": 0, "latencyMs": 0, "denied": 0, "limited": 0, "errors": 0, "tokenReuse": 0})
+    signals = metrics.alert_signals(db)
+    enabled = 1 if settings_service.platform_enabled(db) else 0
+    url = f"{settings.claude_connector_internal_url.rstrip('/')}/healthz"
+    started = time.monotonic()
+    with urllib.request.urlopen(urllib.request.Request(url), timeout=5) as response:  # noqa: S310 - feste interne URL
+        body = json.loads(response.read().decode() or "{}")
+    latency_ms = round((time.monotonic() - started) * 1000)
+    if body.get("status") != "ok":
+        raise RuntimeError("Unerwartete Antwort des Connectors")
+    status: HealthStatus = "ok"
+    if signals["token_reuse_24h"] or signals["denied_1h"] > CLAUDE_DENIED_WARNING_PER_HOUR or signals["errors_1h"] > CLAUDE_ERRORS_WARNING_PER_HOUR or signals["limited_1h"]:
+        status = "warning"
+    return HealthCheckRead(key="claude_connector", status=status, params={
+        "configured": 1, "enabled": enabled, "latencyMs": latency_ms, "denied": signals["denied_1h"], "limited": signals["limited_1h"],
+        "errors": signals["errors_1h"], "tokenReuse": signals["token_reuse_24h"],
+    })
+
+
 RENDER_QUEUE_WARNING_AGE = timedelta(minutes=10)
 RENDER_FAILED_WINDOW = timedelta(hours=24)
 
@@ -1081,6 +1113,7 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("collaboration", lambda: _check_collaboration(db, now), failure_status="unknown", db=db)
     checks += _run_check("overload", lambda: _check_overload(db, now), failure_status="unknown", db=db)
     checks += _run_check("document_verification", _check_document_verification)
+    checks += _run_check("claude_connector", lambda: _check_claude_connector(db), db=db)
     checks += _run_check("storage_migration", lambda: _check_storage_migration(db, now), failure_status="unknown", db=db)
     checks += _run_check("deploy_maintenance", lambda: _check_deploy_maintenance(db, now), failure_status="unknown", db=db)
     checks += _run_check("local_s3", lambda: _cached_slow_check("local_s3", lambda: _check_local_s3(db)), failure_status="unknown", db=db)

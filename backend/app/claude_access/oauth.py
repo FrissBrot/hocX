@@ -36,8 +36,8 @@ _ALLOWED_SCOPES = {SCOPE, "offline_access"}
 
 
 def _cookie_name() -> str:
-    # __Host-: nur https, kein Domain-Attribut, Pfad / (Test-Stacks ohne TLS nutzen den schlichten Namen)
-    return "__Host-hocx_claude_authz" if settings.claude_connector_base_url.startswith("https://") else "hocx_claude_authz"
+    # __Secure-: nur https (Test-Stacks ohne TLS nutzen den schlichten Namen); host-only, Pfad /oauth/
+    return "__Secure-hocx_claude_authz" if settings.claude_connector_base_url.startswith("https://") else "hocx_claude_authz"
 
 
 def _client_ip(request: Request) -> str:
@@ -150,17 +150,24 @@ def authorize(request: Request):
         resource=settings.claude_resource_url, scope=SCOPE,
     )
     response = _redirect(f"{settings.claude_consent_url}#request={auth_request.request_id}")
-    response.set_cookie(_cookie_name(), f"{auth_request.request_id}.{nonce}", max_age=AUTH_REQUEST_SECONDS, path="/",
-                        secure=settings.claude_connector_base_url.startswith("https://"), httponly=True, samesite="lax")
+    secure = settings.claude_connector_base_url.startswith("https://")
+    # SameSite=None: der Rücksprung ist ein Formular-POST von der App-Domain (ggf. eine andere
+    # Site); allein nützt das Cookie nichts (complete_token aus der Zustimmung nötig).
+    response.set_cookie(_cookie_name(), f"{auth_request.request_id}.{nonce}", max_age=AUTH_REQUEST_SECONDS, path="/oauth/",
+                        secure=secure, httponly=True, samesite="none" if secure else "lax")
     return response
 
 
-@router.get("/oauth/authorize/complete")
-def authorize_complete(request: Request):
+@router.post("/oauth/authorize/complete")
+async def authorize_complete(request: Request):
+    """Rücksprung nach der Zustimmung: Formular-POST der Zustimmungsseite mit ``complete_token``
+    (nie in der URL); dazu das Cookie aus /oauth/authorize - beides aus demselben Browser."""
     enforce_rate_limit(f"claude_authorize:{_client_ip(request)}", limit=30, period_seconds=60)
+    form = await request.form(max_files=0, max_fields=5)
     raw = request.cookies.get(_cookie_name()) or ""
     request_id, _, nonce = raw.partition(".")
-    auth_request = consent.take_decided(request_id, nonce)
+    complete_token = form.get("complete_token")
+    auth_request = consent.take_decided(request_id, nonce, complete_token if isinstance(complete_token, str) else None)
     if auth_request is None:
         return _page(400, "Diese Anfrage ist abgelaufen oder wurde in einem anderen Browser begonnen. Bitte in Claude erneut verbinden.")
     iss = settings.claude_connector_base_url
@@ -169,7 +176,9 @@ def authorize_complete(request: Request):
     else:
         code = consent.issue_code(auth_request)
         response = _client_redirect(auth_request.redirect_uri, {"code": code, "state": auth_request.state, "iss": iss})
-    response.delete_cookie(_cookie_name(), path="/")
+    # 303: der Browser folgt dem POST mit GET auf die Redirect-URI des Clients
+    response.status_code = 303
+    response.delete_cookie(_cookie_name(), path="/oauth/")
     return response
 
 

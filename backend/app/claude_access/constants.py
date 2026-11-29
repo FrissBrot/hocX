@@ -57,7 +57,7 @@ IMAGE_JPEG_QUALITY = 80
 # Originale (Entscheid 9): höchstens so gross, sonst Fehler statt Speicherspitze
 ORIGINAL_MAX_BYTES = 25 * 1024 * 1024
 # Bilder, die mehr Pixel haben, werden nicht dekodiert (Dekompressionsbombe)
-IMAGE_MAX_PIXELS = 80_000_000
+IMAGE_MAX_PIXELS = 40_000_000
 
 # Text, der jede Werkzeugantwort mit Inhalten einleitet (Plan 5, Prompt-Injection)
 DATA_NOTICE = (

@@ -7,9 +7,13 @@ Ablauf (API-Vertrag Abschnitt 3):
    Weiter auf die Zustimmungsseite der Haupt-App: ``…/claude-connect#request=<id>``.
 2. Die Seite (mit hocX-Session inkl. MFA) ruft ``inspect`` und ``approve``/``deny`` der Haupt-App
    (Step-up). ``approve`` bindet eine eigene, vorbereitete Verbindung an die Anfrage.
-3. ``GET /oauth/authorize/complete`` (Connector) prüft das Cookie - die Anfrage ist an den Browser
-   gebunden, der sie begonnen hat (ein weitergeleiteter Link nützt einem Angreifer nichts) - und
-   leitet mit Code (60 s, einmalig, an Client, Redirect-URI, PKCE und Resource gebunden) bzw.
+3. ``approve``/``deny`` liefern ein einmaliges ``complete_token`` (nur Hash in Redis). Die Seite
+   schickt es per Formular-POST an ``/oauth/authorize/complete`` (Connector). Dort zählen Cookie-
+   Nonce UND ``complete_token``: Start, Zustimmung und Rücksprung müssen im selben Browser
+   passieren. Wer einen fremden Zustimmungslink weiterreicht (Consent-Phishing), bekommt so keinen
+   Code - der Angreifer hat das Cookie, aber nicht das Token aus der Antwort an das Opfer; das
+   Opfer hat das Token, aber nicht das Cookie (Security-Review 1.8, Fund 1). Danach Weiterleitung
+   mit Code (60 s, einmalig, an Client, Redirect-URI, PKCE und Resource gebunden) bzw.
    ``error=access_denied`` zur Redirect-URI des Clients.
 """
 from __future__ import annotations
@@ -55,6 +59,7 @@ class AuthRequest:
     expires_at: str
     # Entscheidung der Person: None | "approved" | "denied"
     decision: str | None = None
+    complete_hash: str | None = None
     connection_id: int | None = None
     user_id: int | None = None
     tenant_id: int | None = None
@@ -92,8 +97,9 @@ def get_request(request_id: str | None) -> AuthRequest | None:
 
 
 def decide(request: AuthRequest, *, decision: str, connection_id: int | None = None, user_id: int | None = None,
-           tenant_id: int | None = None) -> bool:
-    """Entscheidung festhalten - nur einmal (WATCH/MULTI gegen parallele Entscheidungen)."""
+           tenant_id: int | None = None) -> str | None:
+    """Entscheidung festhalten - nur einmal (WATCH/MULTI gegen parallele Entscheidungen). Liefert
+    das einmalige ``complete_token`` für den Rücksprung (None = schon entschieden/abgelaufen)."""
     import redis as redis_sync
 
     key = _REQUEST_PREFIX + _sha(request.request_id)
@@ -103,24 +109,30 @@ def decide(request: AuthRequest, *, decision: str, connection_id: int | None = N
             pipe.watch(key)
             raw = pipe.get(key)
             if raw is None:
-                return False
+                return None
             current = AuthRequest(**json.loads(raw))
             if current.decision is not None:
-                return False
+                return None
+            complete_token = secrets.token_urlsafe(32)
             current.decision, current.connection_id, current.user_id, current.tenant_id = decision, connection_id, user_id, tenant_id
+            current.complete_hash = _sha(complete_token)
             pipe.multi()
             pipe.set(key, json.dumps(asdict(current)), ex=_DECIDED_SECONDS)
             pipe.execute()
-            return True
+            return complete_token
         except redis_sync.WatchError:
-            return False
+            return None
 
 
-def take_decided(request_id: str | None, nonce: str | None) -> AuthRequest | None:
-    """Für den Rücksprung: Anfrage samt Entscheidung, nur mit passender Browser-Nonce; danach
-    gelöscht (einmalig)."""
+def take_decided(request_id: str | None, nonce: str | None, complete_token: str | None) -> AuthRequest | None:
+    """Für den Rücksprung: Anfrage samt Entscheidung, nur mit passender Browser-Nonce UND dem
+    complete_token der Zustimmung; danach gelöscht (einmalig)."""
     request = get_request(request_id)
-    if request is None or not nonce or not hmac.compare_digest(request.nonce_hash, _sha(nonce)) or request.decision is None:
+    if request is None or not nonce or not complete_token or len(complete_token) > 128 or request.decision is None:
+        return None
+    if not hmac.compare_digest(request.nonce_hash, _sha(nonce)) or not request.complete_hash:
+        return None
+    if not hmac.compare_digest(request.complete_hash, _sha(complete_token)):
         return None
     if not _redis().delete(_REQUEST_PREFIX + _sha(request.request_id)):
         return None

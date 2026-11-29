@@ -56,6 +56,15 @@ def execute(db, access_token: str, name: str, arguments: dict | None) -> ToolCal
 
             record_system_error(db, exc=exc, tenant_id=connection.tenant_id)
 
+    try:
+        # Aufruflimit zuerst - auch Ablehnungen zählen (sonst unbegrenzt Protokollzeilen)
+        limits.consume(connection.id, calls=1)
+    except limits.LimitExceeded as exc:
+        log("limited", reason=exc.kind)
+        return _error(f"Mengenlimit erreicht ({exc.kind}). Bitte in {exc.retry_after} Sekunden erneut versuchen.", "limited", exc.kind)
+    except LimiterUnavailable:
+        log("error", reason="limiter_unavailable")
+        return _error("Vorübergehend nicht verfügbar, bitte gleich nochmals versuchen.", "error", "limiter_unavailable")
     if spec is None:
         log("denied", reason="unknown_tool")
         return _error("Unbekanntes Werkzeug.", "denied", "unknown_tool")
@@ -71,7 +80,6 @@ def execute(db, access_token: str, name: str, arguments: dict | None) -> ToolCal
                 require_permission(principal.user, spec.permission)
             except HTTPException as exc:
                 raise policy.ToolDenied("permission_missing") from exc
-        limits.consume(connection.id, calls=1)
         try:
             args = spec.input_model.model_validate(arguments or {})
         except ValidationError as exc:

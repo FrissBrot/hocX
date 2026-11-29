@@ -1,0 +1,808 @@
+"""Claude-Zugriff (1.8) mit Datenbank: REST-API, OAuth-Ablauf mit Test-Client (PKCE-, Redirect-,
+Rotationsfehler), Policy-Matrix je Werkzeug, Fremd-Mandant, Existenz-Orakel, Protokolle (nur
+abgeschlossene, Finanzen/Bussen aus, Maskierung), Fotos (Filter, Partner-Alben, Bild ohne
+Metadaten), Zugriffsprotokoll, Aufräumjob, Löschjournal, RLS."""
+from __future__ import annotations
+
+import base64
+import hashlib
+import io
+import json
+import secrets
+import uuid
+from datetime import UTC, date, datetime, timedelta
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from fastapi import HTTPException
+from PIL import Image
+from sqlalchemy import select, text
+
+from app.api.routes import claude_access as routes
+from app.claude_access import cleanup, connections, executor, settings_service, tokens
+from app.claude_access.config_schema import ConnectionConfig
+from app.core.config import settings
+from app.core.features_generated import F
+from app.core.security import build_current_user
+from app.models import ClaudeAccessLog, ClaudeConnection, ClaudeConnectionToken
+from app.models.entities import GalleryImage, PhotoAlbum, PhotoAlbumItem, PhotoAlbumTenantShare, StoredFile
+from tests.factories import (
+    grant_tenant_feature,
+    make_app_user,
+    make_protocol,
+    make_protocol_element,
+    make_protocol_element_block,
+    make_protocol_text,
+    make_template,
+    make_tenant,
+)
+
+BASE = "https://connect.example.test"
+CLIENT_ID = "https://claude.ai/oauth/mcp-oauth-client-metadata"
+REDIRECT = "https://claude.ai/api/mcp/auth_callback"
+
+
+@pytest.fixture(autouse=True)
+def connector_settings(monkeypatch):
+    from app.claude_access import cimd
+
+    monkeypatch.setattr(settings, "claude_connector_base_url_override", BASE)
+    monkeypatch.setattr(settings, "claude_connector_consent_url", "https://app.example.test/claude-connect")
+    monkeypatch.setattr(settings, "claude_allowed_client_ids", CLIENT_ID)
+    monkeypatch.setattr(settings, "claude_allowed_redirect_uris", REDIRECT)
+    document = json.dumps({"client_id": CLIENT_ID, "client_name": "Claude", "redirect_uris": [REDIRECT]})
+    monkeypatch.setattr(cimd, "fetch_document", lambda url: document.encode())
+    from app.core.redis_client import get_redis_sync
+
+    client = get_redis_sync()
+    for pattern in ("claude:*",):
+        keys = list(client.scan_iter(pattern, count=1000))
+        if keys:
+            client.delete(*keys)
+    yield
+
+
+def _user(db, app_user, *, fresh: bool = True):
+    user = build_current_user(db, app_user)
+    user.auth_time = datetime.now(UTC) if fresh else datetime.now(UTC) - timedelta(hours=2)
+    return user
+
+
+def _photo(db, tenant_id: int, name: str = "foto.jpg", *, tags: list[str] | None = None) -> StoredFile:
+    stored_file = StoredFile(tenant_id=tenant_id, original_name=name, mime_type="image/jpeg", storage_path=f"uploads/{uuid.uuid4().hex}.jpg",
+                             tags=tags or [])
+    db.add(stored_file)
+    db.flush()
+    db.add(GalleryImage(tenant_id=tenant_id, stored_file_id=stored_file.id))
+    db.flush()
+    return stored_file
+
+
+@pytest.fixture
+def club(db):
+    tenant = make_tenant(db, "Claudeverein")
+    other = make_tenant(db, "Fremdverein")
+    for t in (tenant, other):
+        grant_tenant_feature(db, t.id, F.CLAUDE_ACCESS.value)
+    settings_service.set_platform_enabled(db, True, admin_id=None)
+    admin = make_app_user(db, "admin-claude@example.com", tenant_id=tenant.id, role_code="writer", first_name="Vera", last_name="Vorstand")
+    anna = make_app_user(db, "anna-claude@example.com", tenant_id=tenant.id, role_code="writer", first_name="Anna", last_name="Muster")
+    reader = make_app_user(db, "leser-claude@example.com", tenant_id=tenant.id, role_code="reader", first_name="Leo", last_name="Leser")
+    stranger = make_app_user(db, "fremd-claude@example.com", tenant_id=other.id, role_code="writer", first_name="Fritz", last_name="Fremd")
+    template = make_template(db, tenant.id, "Vorstand")
+    template_b = make_template(db, tenant.id, "Lagerleitung")
+    final = make_protocol(db, tenant.id, template.id, "V-1/2026", date(2026, 3, 1), status="abgeschlossen")
+    draft = make_protocol(db, tenant.id, template.id, "V-2/2026", date(2026, 4, 1), status="geplant")
+    final_b = make_protocol(db, tenant.id, template_b.id, "L-1/2026", date(2026, 2, 1), status="abgeschlossen")
+    foreign_template = make_template(db, other.id, "Fremd")
+    foreign = make_protocol(db, other.id, foreign_template.id, "F-1/2026", date(2026, 3, 1), status="abgeschlossen")
+    element = make_protocol_element(db, final.id, section_name="Bericht")
+    block = make_protocol_element_block(db, element.id, {}, element_type_code="text")
+    make_protocol_text(db, block.id, "Anna Muster berichtet über das Lager. Kontakt: Vera.")
+    draft_element = make_protocol_element(db, draft.id, section_name="Geheim")
+    draft_block = make_protocol_element_block(db, draft_element.id, {}, element_type_code="text")
+    make_protocol_text(db, draft_block.id, "ENTWURF-INHALT")
+    album = PhotoAlbum(tenant_id=tenant.id, name="Sommerlager", kind="manual")
+    db.add(album)
+    db.flush()
+    in_album = _photo(db, tenant.id, "lager.jpg", tags=["Lager"])
+    outside = _photo(db, tenant.id, "privat.jpg")
+    db.add(PhotoAlbumItem(album_id=album.id, file_id=in_album.public_id))
+    foreign_photo = _photo(db, other.id, "fremd.jpg")
+    db.flush()
+    from app.models import ClaudeAccessTenant, ClaudeAccessUser
+
+    db.add(ClaudeAccessTenant(tenant_id=tenant.id, enabled=True, area_protocols=True, area_photos=True, user_mode="only_listed"))
+    db.add(ClaudeAccessTenant(tenant_id=other.id, enabled=True, area_protocols=True, area_photos=True, user_mode="all_allowed"))
+    for person in (anna, admin, reader):
+        db.add(ClaudeAccessUser(user_id=person.id, tenant_id=tenant.id, state="allowed"))
+    db.flush()
+    return {"tenant": tenant, "other": other, "admin": admin, "anna": anna, "reader": reader, "stranger": stranger, "template": template,
+            "template_b": template_b, "final": final, "draft": draft, "final_b": final_b, "foreign": foreign, "album": album,
+            "in_album": in_album, "outside": outside, "foreign_photo": foreign_photo}
+
+
+def _connection(db, app_user, config: dict, *, status: str = "active") -> tuple[ClaudeConnection, str, str]:
+    """Aktive Verbindung mit Token-Paar (wie nach der Zustimmung)."""
+    row = ClaudeConnection(tenant_id=app_user.tenant_id, user_id=app_user.id, name="Test", status=status,
+                           config=ConnectionConfig.model_validate(config).model_dump(mode="json"),
+                           expires_at=datetime.now(UTC) + timedelta(days=30), authorized_at=datetime.now(UTC),
+                           client_id=CLIENT_ID, client_host="claude.ai", resource=f"{BASE}/mcp")
+    db.add(row)
+    db.flush()
+    issued = tokens.issue(db, row)
+    db.flush()
+    return row, issued.access_token, issued.refresh_token
+
+
+def _call(db, token: str, tool: str, args: dict | None = None):
+    """Wie ein Werkzeugaufruf des Connectors. Der bindet seine (eigene) Session an den Mandanten;
+    hier teilen sich Test und Aufruf eine Session - danach wieder lösen (RLS-Testmodus)."""
+    from app.core.tenant_scope import bind_tenant_scope
+
+    try:
+        return executor.execute(db, token, tool, args or {})
+    finally:
+        bind_tenant_scope(db, None)
+
+
+def _payload(result) -> dict:
+    text_value = result.text
+    start = text_value.index("Metadaten (JSON):\n") + len("Metadaten (JSON):\n")
+    end = text_value.find("\n----- BEGINN", start)
+    return json.loads(text_value[start:end if end != -1 else None])
+
+
+# ── REST: Verein ───────────────────────────────────────────────────────────
+
+
+def test_tenant_settings_require_settings_manage_and_step_up(db, club):
+    reader = _user(db, club["reader"])
+    with pytest.raises(HTTPException) as exc:
+        routes.get_tenant_settings(db, reader)
+    assert exc.value.status_code == 403
+    admin_user = _user(db, make_app_user(db, "boss@example.com", tenant_id=club["tenant"].id, role_code="admin"), fresh=False)
+    payload = routes.TenantSettingsUpdate(enabled=True, areas=routes.AreasModel(protocols=True, photos=True), allow_photo_originals=True,
+                                          user_mode="only_listed", max_expiry_days=365, acknowledged=True)
+    with pytest.raises(HTTPException) as exc:
+        routes.put_tenant_settings(payload, db, admin_user)
+    assert exc.value.detail["code"] == "step_up_required"
+    # Einschränken ohne Step-up
+    narrow = routes.TenantSettingsUpdate(enabled=True, areas=routes.AreasModel(protocols=True, photos=False), user_mode="only_listed",
+                                         max_expiry_days=30)
+    long_row, _a, _r = _connection(db, club["anna"], {"protocols": {}})
+    result = routes.put_tenant_settings(narrow, db, admin_user)
+    assert result["areas"] == {"protocols": True, "photos": False} and result["max_expiry_days"] == 30
+    db.refresh(long_row)
+    assert long_row.expires_at <= datetime.now(UTC) + timedelta(days=30, minutes=1)
+
+
+def test_tenant_settings_without_feature(db, club):
+    from app.models import TenantFeature
+
+    db.execute(text("DELETE FROM tenant_feature WHERE tenant_id = :t AND feature_code = 'claude_access'"), {"t": club["tenant"].id})
+    db.flush()
+    db.expire_all()
+    boss = _user(db, make_app_user(db, "boss2@example.com", tenant_id=club["tenant"].id, role_code="admin"))
+    assert routes.get_tenant_settings(db, boss)["feature_booked"] is False
+    with pytest.raises(HTTPException) as exc:
+        routes.put_tenant_settings(routes.TenantSettingsUpdate(enabled=False, areas=routes.AreasModel(), max_expiry_days=90), db, boss)
+    assert exc.value.detail["code"] == "feature_not_booked"
+    assert TenantFeature  # noqa: B018
+
+
+def test_tenant_user_state_foreign_id_is_404(db, club):
+    boss = _user(db, make_app_user(db, "boss3@example.com", tenant_id=club["tenant"].id, role_code="admin"))
+    with pytest.raises(HTTPException) as exc:
+        routes.put_tenant_user(club["stranger"].public_id, routes.UserStateUpdate(state="allowed"), db, boss)
+    assert exc.value.status_code == 404
+    with pytest.raises(HTTPException) as unknown:
+        routes.put_tenant_user(uuid.uuid4(), routes.UserStateUpdate(state="allowed"), db, boss)
+    assert unknown.value.detail == exc.value.detail
+    result = routes.put_tenant_user(club["anna"].public_id, routes.UserStateUpdate(state="blocked"), db, boss)
+    assert result["state"] == "blocked" and result["effective"] is False
+    # Im Modus «alle» schaltet «Standard» frei -> Step-up wie bei «erlaubt»
+    db.execute(text("UPDATE claude_access_tenant SET user_mode = 'all_allowed' WHERE tenant_id = :t"), {"t": club["tenant"].id})
+    db.flush()
+    stale = _user(db, db.get(type(club["anna"]), boss.user_id), fresh=False)
+    with pytest.raises(HTTPException) as step:
+        routes.put_tenant_user(club["anna"].public_id, routes.UserStateUpdate(state="default"), db, stale)
+    assert step.value.detail["code"] == "step_up_required"
+
+
+def test_admin_log_has_no_object_ids_but_owner_log_has(db, club):
+    row, access, _ = _connection(db, club["anna"], {"protocols": {}})
+    assert not _call(db, access, "protocols_list").is_error
+    boss = _user(db, make_app_user(db, "boss4@example.com", tenant_id=club["tenant"].id, role_code="admin"))
+    admin_log = routes.get_tenant_connection_log(row.public_id, None, 50, db, boss)
+    assert admin_log["items"] and all("object_ids" not in item for item in admin_log["items"])
+    own_log = routes.get_my_connection_log(row.public_id, None, 50, db, _user(db, club["anna"]))
+    assert own_log["items"][0]["object_ids"]
+    # Fremder Admin sieht die Verbindung nicht (404 wie unbekannt)
+    foreign_boss = _user(db, make_app_user(db, "boss5@example.com", tenant_id=club["other"].id, role_code="admin"))
+    with pytest.raises(HTTPException) as exc:
+        routes.get_tenant_connection_log(row.public_id, None, 50, db, foreign_boss)
+    assert exc.value.status_code == 404
+
+
+# ── REST: eigene Verbindungen ──────────────────────────────────────────────
+
+
+def _create(db, user, config: dict, **kwargs):
+    payload = routes.ConnectionCreate(name=kwargs.pop("name", "Vorstand"), expires_in_days=kwargs.pop("days", 90), config=config, acknowledged=True)
+    return routes.create_my_connection(payload, db, user)
+
+
+def test_create_connection_rules(db, club):
+    anna = _user(db, club["anna"])
+    created = _create(db, anna, {"protocols": {"template_ids": [str(club["template"].public_id)]}})
+    assert created["status"] == "pending" and created["pending_until"] is not None
+    # Step-up Pflicht
+    with pytest.raises(HTTPException) as exc:
+        _create(db, _user(db, club["anna"], fresh=False), {"protocols": {}})
+    assert exc.value.detail["code"] == "step_up_required"
+    # Fremde Vorlage -> gleiche Antwort wie unbekannte
+    with pytest.raises(HTTPException) as foreign:
+        _create(db, anna, {"protocols": {"template_ids": [str(club["foreign"].template_id and uuid.uuid4())]}})
+    assert foreign.value.detail["code"] == "claude_invalid_reference"
+    foreign_template_public = db.scalar(text("SELECT public_id FROM template WHERE id = :id"), {"id": club["foreign"].template_id})
+    with pytest.raises(HTTPException) as foreign2:
+        _create(db, anna, {"protocols": {"template_ids": [str(foreign_template_public)]}})
+    assert foreign2.value.detail == foreign.value.detail
+    # Fremdes Foto bzw. fremdes Album
+    with pytest.raises(HTTPException) as photo:
+        _create(db, anna, {"photos": {"file_ids": [str(club["foreign_photo"].public_id)]}})
+    assert photo.value.detail["code"] == "claude_invalid_reference"
+    # Ablauf über der Grenze
+    db.execute(text("UPDATE claude_access_tenant SET max_expiry_days = 60 WHERE tenant_id = :t"), {"t": club["tenant"].id})
+    db.flush()
+    with pytest.raises(HTTPException) as expiry:
+        _create(db, anna, {"protocols": {}}, days=90)
+    assert expiry.value.detail["code"] == "claude_expiry_too_long" and expiry.value.detail["params"] == {"max_days": 60}
+    db.execute(text("UPDATE claude_access_tenant SET max_expiry_days = 365 WHERE tenant_id = :t"), {"t": club["tenant"].id})
+    db.flush()
+    # Originale ohne Vereinsfreigabe
+    with pytest.raises(HTTPException) as originals:
+        _create(db, anna, {"photos": {"allow_originals": True}})
+    assert originals.value.detail["code"] == "claude_originals_not_allowed"
+    # Höchstens 3
+    _create(db, anna, {"protocols": {}})
+    _create(db, anna, {"protocols": {}})
+    with pytest.raises(HTTPException) as limit:
+        _create(db, anna, {"protocols": {}})
+    assert limit.value.detail["code"] == "claude_connection_limit"
+
+
+def test_create_requires_user_allowed_and_readable_area(db, club):
+    from app.models import ClaudeAccessUser
+
+    db.execute(text("DELETE FROM claude_access_user WHERE user_id = :u"), {"u": club["anna"].id})
+    db.flush()
+    with pytest.raises(HTTPException) as exc:
+        _create(db, _user(db, club["anna"]), {"protocols": {}})
+    assert exc.value.detail == {"code": "claude_unavailable", "message": "Claude-Zugriff nicht verfügbar", "params": {"reason": "user_not_allowed"}}
+    # Leser hat kein photos.read -> Bereich Fotos nicht erlaubt
+    with pytest.raises(HTTPException) as area:
+        _create(db, _user(db, club["reader"]), {"photos": {}})
+    assert area.value.detail["code"] == "claude_area_not_allowed"
+    assert ClaudeAccessUser  # noqa: B018
+
+
+def test_update_widening_needs_step_up_narrowing_not(db, club):
+    created = _create(db, _user(db, club["anna"]), {"protocols": {}, "photos": {}})
+    stale = _user(db, club["anna"], fresh=False)
+    narrowed = routes.update_my_connection(created["id"], routes.ConnectionUpdate(config={"protocols": {}}), db, stale)
+    assert narrowed["config"]["photos"] is None
+    with pytest.raises(HTTPException) as exc:
+        routes.update_my_connection(created["id"], routes.ConnectionUpdate(config={"protocols": {"mask_names": False}}), db, stale)
+    assert exc.value.detail["code"] == "step_up_required"
+    # Fremde Verbindung: 404
+    other = _user(db, club["admin"])
+    with pytest.raises(HTTPException) as foreign:
+        routes.update_my_connection(created["id"], routes.ConnectionUpdate(name="x"), db, other)
+    assert foreign.value.status_code == 404
+
+
+def test_preview_counts_and_masked_sample(db, club):
+    preview = routes.preview_my_connection(routes.PreviewRequest(config={"protocols": {}, "photos": {}}), db, _user(db, club["anna"]))
+    assert preview["counts"]["protocols"] == 2  # zwei abgeschlossene, kein Entwurf
+    assert preview["counts"]["photos"] == 2  # nur eigene Galerie, ohne Fremdfoto
+    assert "Anna" not in preview["sample"]["markdown"]
+
+
+def test_revoke_records_erasure_journal(db, club):
+    row, access, _ = _connection(db, club["anna"], {"protocols": {}})
+    routes.revoke_my_connection(row.public_id, db, _user(db, club["anna"]))
+    db.refresh(row)
+    assert row.status == "revoked" and row.revoke_reason == "user"
+    assert db.scalar(select(ClaudeConnectionToken.id).where(ClaudeConnectionToken.connection_id == row.id)) is None
+    assert db.scalar(text("SELECT count(*) FROM erasure_journal WHERE kind = 'claude_connection' AND subject_public_id = :id"), {"id": row.public_id}) == 1
+    assert _call(db, access, "hocx_overview").reason == "unauthenticated"
+
+
+def test_erasure_replay_revokes_restored_connection(db, club):
+    from app.services import erasure_journal
+
+    row, access, _ = _connection(db, club["anna"], {"protocols": {}})
+    entry = erasure_journal.ErasureEntry("claude_connection", row.public_id, club["tenant"].public_id, datetime.now(UTC))
+    result = erasure_journal.apply(db, [entry])
+    db.refresh(row)
+    assert result["applied"] == 1 and row.status == "revoked" and row.revoke_reason == "restore"
+    assert erasure_journal.invalidate_claude_tokens(db) >= 0
+
+
+# ── OAuth-Ablauf mit Test-Client ───────────────────────────────────────────
+
+
+@pytest.fixture
+def oauth(db, monkeypatch):
+    from starlette.testclient import TestClient
+
+    from app.claude_access import connector_app
+    from app.core.db import get_db
+
+    monkeypatch.setattr("app.claude_access.oauth.enforce_rate_limit", lambda *a, **k: None)
+    connector_app.api.dependency_overrides[get_db] = lambda: db
+    with TestClient(connector_app.app, base_url=BASE) as client:
+        yield client
+    connector_app.api.dependency_overrides.clear()
+
+
+def _pkce() -> tuple[str, str]:
+    verifier = secrets.token_urlsafe(48)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    return verifier, challenge
+
+
+def _authorize(oauth, challenge: str, **overrides):
+    params = {"response_type": "code", "client_id": CLIENT_ID, "redirect_uri": REDIRECT, "code_challenge": challenge,
+              "code_challenge_method": "S256", "state": "st-1", "resource": f"{BASE}/mcp", "scope": "hocx.read"}
+    params.update(overrides)
+    return oauth.get("/oauth/authorize", params={k: v for k, v in params.items() if v is not None}, follow_redirects=False)
+
+
+def _approve(db, oauth, user_row, challenge: str) -> str:
+    response = _authorize(oauth, challenge)
+    assert response.status_code == 302
+    request_id = response.headers["location"].split("#request=", 1)[1]
+    user = _user(db, user_row)
+    inspected = routes.inspect_consent(routes.ConsentInspect(request_id=request_id), db, user)
+    assert inspected["client_host"] == "claude.ai" and inspected["redirect_host"] == "claude.ai"
+    connection_id = inspected["connections"][0]["id"]
+    result = routes.approve_consent(routes.ConsentApprove(request_id=request_id, connection_id=connection_id), db, user)
+    assert result["redirect_url"] == f"{BASE}/oauth/authorize/complete" and result["complete_token"]
+    # Ohne complete_token (nur Cookie) kein Code
+    assert oauth.post("/oauth/authorize/complete", data={}, follow_redirects=False).status_code == 400
+    complete = oauth.post("/oauth/authorize/complete", data={"complete_token": result["complete_token"]}, follow_redirects=False)
+    assert complete.status_code == 303
+    location = urlsplit(complete.headers["location"])
+    assert f"{location.scheme}://{location.netloc}{location.path}" == REDIRECT
+    query = parse_qs(location.query)
+    assert query["state"] == ["st-1"] and query["iss"] == [BASE]
+    return query["code"][0]
+
+
+def _token(oauth, **form):
+    return oauth.post("/oauth/token", data=form, headers={"content-type": "application/x-www-form-urlencoded"})
+
+
+def test_oauth_full_flow_with_rotation_and_reuse_detection(db, club, oauth):
+    _create(db, _user(db, club["anna"]), {"protocols": {}})
+    verifier, challenge = _pkce()
+    code = _approve(db, oauth, club["anna"], challenge)
+    response = _token(oauth, grant_type="authorization_code", code=code, client_id=CLIENT_ID, redirect_uri=REDIRECT, code_verifier=verifier,
+                      resource=f"{BASE}/mcp")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["token_type"] == "Bearer" and body["expires_in"] <= 30 * 60 and response.headers["cache-control"] == "no-store"
+    # Code einmalig
+    again = _token(oauth, grant_type="authorization_code", code=code, client_id=CLIENT_ID, redirect_uri=REDIRECT, code_verifier=verifier)
+    assert again.json() == {"error": "invalid_grant"}
+    # Nur Hash gespeichert
+    stored = list(db.scalars(select(ClaudeConnectionToken.token_hash)))
+    assert body["access_token"] not in stored and hashlib.sha256(body["access_token"].encode()).hexdigest() in stored
+    assert not _call(db, body["access_token"], "hocx_overview").is_error
+    # Rotation
+    rotated = _token(oauth, grant_type="refresh_token", refresh_token=body["refresh_token"], client_id=CLIENT_ID)
+    assert rotated.status_code == 200
+    new = rotated.json()
+    assert new["refresh_token"] != body["refresh_token"]
+    assert _call(db, body["access_token"], "hocx_overview").reason == "unauthenticated"  # altes Zugriffs-Token weg
+    assert not _call(db, new["access_token"], "hocx_overview").is_error
+    # Wiederverwendung des alten Refresh-Tokens widerruft die Verbindung
+    reuse = _token(oauth, grant_type="refresh_token", refresh_token=body["refresh_token"], client_id=CLIENT_ID)
+    assert reuse.json() == {"error": "invalid_grant"}
+    row = db.scalar(select(ClaudeConnection).where(ClaudeConnection.user_id == club["anna"].id))
+    db.refresh(row)
+    assert row.status == "revoked" and row.revoke_reason == "reuse_detected"
+    assert _token(oauth, grant_type="refresh_token", refresh_token=new["refresh_token"], client_id=CLIENT_ID).json() == {"error": "invalid_grant"}
+
+
+def test_oauth_pkce_and_binding_errors(db, club, oauth):
+    _create(db, _user(db, club["anna"]), {"protocols": {}})
+    verifier, challenge = _pkce()
+    code = _approve(db, oauth, club["anna"], challenge)
+    wrong = _token(oauth, grant_type="authorization_code", code=code, client_id=CLIENT_ID, redirect_uri=REDIRECT, code_verifier=_pkce()[0])
+    assert wrong.json() == {"error": "invalid_grant"}
+    # Code nach Fehlversuch verbraucht
+    assert _token(oauth, grant_type="authorization_code", code=code, client_id=CLIENT_ID, redirect_uri=REDIRECT,
+                  code_verifier=verifier).json() == {"error": "invalid_grant"}
+    # Neuer Ablauf, falsche Redirect-URI bzw. Client beim Tausch
+    routes.prepare_my_connection(db.scalar(select(ClaudeConnection.public_id).where(ClaudeConnection.user_id == club["anna"].id)), db,
+                                 _user(db, club["anna"]))
+    verifier2, challenge2 = _pkce()
+    code2 = _approve(db, oauth, club["anna"], challenge2)
+    assert _token(oauth, grant_type="authorization_code", code=code2, client_id=CLIENT_ID, redirect_uri="https://claude.ai/other",
+                  code_verifier=verifier2).json() == {"error": "invalid_grant"}
+    assert _token(oauth, grant_type="password", username="x").json() == {"error": "unsupported_grant_type"}
+    assert oauth.post("/oauth/token", json={"grant_type": "authorization_code"}).json() == {"error": "invalid_request"}
+
+
+def test_authorize_rejects_bad_redirect_without_redirecting(db, club, oauth):
+    _verifier, challenge = _pkce()
+    bad = _authorize(oauth, challenge, redirect_uri="https://evil.example/cb")
+    assert bad.status_code == 400 and "location" not in bad.headers
+    loopback = _authorize(oauth, challenge, redirect_uri="http://localhost:3118/callback")
+    assert loopback.status_code == 400
+    # Gültiger Redirect, aber Parameterfehler -> Fehler an den Client
+    no_pkce = _authorize(oauth, None, code_challenge_method=None)
+    assert no_pkce.status_code == 302 and "error=invalid_request" in no_pkce.headers["location"]
+    plain = _authorize(oauth, challenge, code_challenge_method="plain")
+    assert "error=invalid_request" in plain.headers["location"]
+    target = _authorize(oauth, challenge, resource="https://other.example/mcp")
+    assert "error=invalid_target" in target.headers["location"]
+    scope = _authorize(oauth, challenge, scope="hocx.write")
+    assert "error=invalid_scope" in scope.headers["location"]
+
+
+def test_consent_bound_to_browser_and_own_pending_connection(db, club, oauth):
+    from starlette.testclient import TestClient
+
+    from app.claude_access import connector_app
+
+    created = _create(db, _user(db, club["anna"]), {"protocols": {}})
+    _verifier, challenge = _pkce()
+    response = _authorize(oauth, challenge)
+    request_id = response.headers["location"].split("#request=", 1)[1]
+    # Andere Person kann die Verbindung von Anna nicht einsetzen
+    with pytest.raises(HTTPException) as foreign:
+        routes.approve_consent(routes.ConsentApprove(request_id=request_id, connection_id=created["id"]), db, _user(db, club["admin"]))
+    assert foreign.value.status_code == 404
+    approved = routes.approve_consent(routes.ConsentApprove(request_id=request_id, connection_id=created["id"]), db, _user(db, club["anna"]))
+    # Ein anderer Browser (ohne Cookie, aber mit Token) bekommt keinen Code
+    with TestClient(connector_app.app, base_url=BASE) as other_browser:
+        stolen = other_browser.post("/oauth/authorize/complete", data={"complete_token": approved["complete_token"]}, follow_redirects=False)
+    assert stolen.status_code == 400 and "location" not in stolen.headers
+    # Der Browser des Anfragenden (Cookie) ohne das Token aus der Zustimmung ebenso nicht (Consent-Phishing)
+    phished = oauth.post("/oauth/authorize/complete", data={"complete_token": "x" * 43}, follow_redirects=False)
+    assert phished.status_code == 400 and "location" not in phished.headers
+    # Unbekannte Anfrage: 404
+    with pytest.raises(HTTPException) as unknown:
+        routes.inspect_consent(routes.ConsentInspect(request_id="x" * 20), db, _user(db, club["anna"]))
+    assert unknown.value.status_code == 404
+
+
+def test_deny_redirects_access_denied(db, club, oauth):
+    _verifier, challenge = _pkce()
+    response = _authorize(oauth, challenge)
+    request_id = response.headers["location"].split("#request=", 1)[1]
+    denied = routes.deny_consent(routes.ConsentInspect(request_id=request_id), db, _user(db, club["anna"]))
+    complete = oauth.post("/oauth/authorize/complete", data={"complete_token": denied["complete_token"]}, follow_redirects=False)
+    assert "error=access_denied" in complete.headers["location"] and "code=" not in complete.headers["location"]
+
+
+def test_mcp_endpoint_lists_and_calls_tools(db, club, oauth, monkeypatch):
+    from app.claude_access import mcp_server
+
+    _row, access, _ = _connection(db, club["anna"], {"protocols": {}})
+    from app.claude_access import policy
+
+    monkeypatch.setattr(mcp_server, "_resolve_ok", lambda token: policy.resolve(db, token) is not None)
+    monkeypatch.setattr(mcp_server, "_run_tool", lambda token, name, args: executor.execute(db, token, name, args))
+    headers = {"authorization": f"Bearer {access}", "accept": "application/json, text/event-stream", "content-type": "application/json",
+               "mcp-protocol-version": "2025-11-25"}
+    init = oauth.post("/mcp", headers=headers, json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+        "protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}}})
+    assert init.status_code == 200, init.text
+    listed = oauth.post("/mcp", headers=headers, json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+    names = {tool["name"] for tool in listed.json()["result"]["tools"]}
+    assert "protocol_get" in names and all(tool["annotations"]["readOnlyHint"] for tool in listed.json()["result"]["tools"])
+    called = oauth.post("/mcp", headers=headers, json={"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                                                     "params": {"name": "protocols_list", "arguments": {}}})
+    result = called.json()["result"]
+    assert result["isError"] is False and "V-1/2026" in result["content"][0]["text"]
+    bad = oauth.post("/mcp", headers={**headers, "authorization": "Bearer hcxa_invalid"}, json={"jsonrpc": "2.0", "id": 4, "method": "tools/list"})
+    assert bad.status_code == 401
+
+
+# ── Policy-Matrix ──────────────────────────────────────────────────────────
+
+
+TOOL_CASES = [
+    ("protocols_list", {}, {"protocols": {}}),
+    ("protocol_get", None, {"protocols": {}}),
+    ("photos_search", {}, {"photos": {}}),
+    ("photo_get_image", None, {"photos": {}}),
+]
+
+
+def _args(club, tool, args):
+    if args is not None:
+        return args
+    return {"protocol_id": str(club["final"].public_id)} if tool == "protocol_get" else {"photo_id": str(club["in_album"].public_id)}
+
+
+@pytest.fixture
+def jpeg(monkeypatch):
+    """Bild mit GPS, Kamera und Seriennummer im EXIF."""
+    image = Image.new("RGB", (3000, 2000), (200, 100, 50))
+    exif = Image.Exif()
+    exif[0x010F] = "Kamerahersteller"
+    exif[0x0110] = "Modell X"
+    exif[0x013B] = "Besitzerin"
+    exif_ifd = {0xA431: "SERIAL-12345"}
+    gps = {1: "N", 2: (47.0, 22.0, 0.0), 3: "E", 4: (8.0, 32.0, 0.0)}
+    exif[0x8769] = exif_ifd
+    exif[0x8825] = gps
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG", exif=exif.tobytes())
+    data = buffer.getvalue()
+    monkeypatch.setattr("app.claude_access.sources.photos._load", lambda stored_file: data)
+    return data
+
+
+@pytest.mark.parametrize(("tool", "args", "config"), TOOL_CASES)
+def test_tool_matrix(db, club, jpeg, tool, args, config):
+    area = next(iter(config))
+    call_args = _args(club, tool, args)
+    # Grundfall: erlaubt
+    _row, access, _ = _connection(db, club["anna"], config)
+    assert not _call(db, access, tool, call_args).is_error
+    # Bereich nicht in der Verbindung
+    other_area = {"photos": {}} if area == "protocols" else {"protocols": {}}
+    _r, without, _ = _connection(db, club["admin"], other_area)
+    assert _call(db, without, tool, call_args).reason == "area_not_in_connection"
+    # Obergrenze aus
+    db.execute(text(f"UPDATE claude_access_tenant SET area_{area} = false WHERE tenant_id = :t"), {"t": club["tenant"].id})  # sql-ok: fester Bereichsname aus dem Test
+    db.flush()
+    assert _call(db, access, tool, call_args).reason == "area_capped"
+    db.execute(text(f"UPDATE claude_access_tenant SET area_{area} = true WHERE tenant_id = :t"), {"t": club["tenant"].id})  # sql-ok: fester Bereichsname aus dem Test
+    # Benutzer gesperrt
+    db.execute(text("UPDATE claude_access_user SET state = 'blocked' WHERE user_id = :u"), {"u": club["anna"].id})
+    db.flush()
+    assert _call(db, access, tool, call_args).reason == "user_blocked"
+    db.execute(text("UPDATE claude_access_user SET state = 'allowed' WHERE user_id = :u"), {"u": club["anna"].id})
+    # Verein aus, globaler Schalter aus, Feature weg
+    db.execute(text("UPDATE claude_access_tenant SET enabled = false WHERE tenant_id = :t"), {"t": club["tenant"].id})
+    db.flush()
+    assert _call(db, access, tool, call_args).reason == "tenant_disabled"
+    db.execute(text("UPDATE claude_access_tenant SET enabled = true WHERE tenant_id = :t"), {"t": club["tenant"].id})
+    settings_service.set_platform_enabled(db, False, admin_id=None)
+    assert _call(db, access, tool, call_args).reason == "platform_disabled"
+    settings_service.set_platform_enabled(db, True, admin_id=None)
+    db.execute(text("DELETE FROM tenant_feature WHERE tenant_id = :t AND feature_code = 'claude_access'"), {"t": club["tenant"].id})
+    db.flush()
+    assert _call(db, access, tool, call_args).reason == "feature_not_booked"
+    grant_tenant_feature(db, club["tenant"].id, F.CLAUDE_ACCESS.value)
+    assert not _call(db, access, tool, call_args).is_error
+    # Recht fehlt (Leser ohne photos.read) bzw. Konto inaktiv / Sessions widerrufen / abgelaufen
+    if area == "photos":
+        _r, reader_token, _ = _connection(db, club["reader"], config)
+        assert _call(db, reader_token, tool, call_args).reason == "permission_missing"
+    db.execute(text("UPDATE app_user SET session_revoke_at = :at WHERE id = :u"), {"u": club["anna"].id, "at": datetime.now(UTC) + timedelta(minutes=1)})
+    db.flush()
+    db.expire_all()
+    assert _call(db, access, tool, call_args).reason == "unauthenticated"
+    db.execute(text("UPDATE app_user SET session_revoke_at = NULL, is_active = false WHERE id = :u"), {"u": club["anna"].id})
+    db.flush()
+    db.expire_all()
+    assert _call(db, access, tool, call_args).reason == "unauthenticated"
+    db.execute(text("UPDATE app_user SET is_active = true WHERE id = :u"), {"u": club["anna"].id})
+    db.execute(text("UPDATE claude_connection SET expires_at = now() - interval '1 minute' WHERE id = :c"), {"c": _row.id})
+    db.flush()
+    db.expire_all()
+    assert _call(db, access, tool, call_args).reason == "unauthenticated"
+
+
+def _ids(club) -> dict:
+    """Public-IDs vorab lesen: die Aufrufe committen (Zugriffsprotokoll), danach lädt ein Zugriff
+    auf fremde Objekte im RLS-Testmodus nicht mehr nach."""
+    return {key: (value.public_id if hasattr(value, "public_id") else value.id) for key, value in club.items() if hasattr(value, "id")}
+
+
+def test_foreign_tenant_and_oracle(db, club, jpeg):
+    club = {**club, **{f"{key}_id": value for key, value in _ids(club).items()}}
+    _row, access, _ = _connection(db, club["anna"], {"protocols": {}, "photos": {}})
+    unknown = _call(db, access, "protocol_get", {"protocol_id": str(uuid.uuid4())})
+    foreign = _call(db, access, "protocol_get", {"protocol_id": str(club["foreign_id"])})
+    draft = _call(db, access, "protocol_get", {"protocol_id": str(club["draft_id"])})
+    assert unknown.text == foreign.text == draft.text and unknown.is_error
+    photo_unknown = _call(db, access, "photo_get_image", {"photo_id": str(uuid.uuid4())})
+    photo_foreign = _call(db, access, "photo_get_image", {"photo_id": str(club["foreign_photo_id"])})
+    assert photo_unknown.text == photo_foreign.text and photo_foreign.is_error
+
+
+def test_foreign_tenant_token_sees_only_own_tenant(db, club, jpeg):
+    """Eigener Test je Mandanten-Token: im RLS-Testmodus teilen sich Test und Aufrufe eine Session,
+    der Connector nutzt in Produktion je Aufruf eine eigene."""
+    _r, stranger_token, _ = _connection(db, club["stranger"], {"protocols": {}, "photos": {}})
+    listed = _payload(_call(db, stranger_token, "protocols_list"))
+    assert [item["nummer"] for item in listed["protokolle"]] == ["F-1/2026"]
+    photos = _payload(_call(db, stranger_token, "photos_search"))
+    assert [item["dateiname"] for item in photos["fotos"]] == ["fremd.jpg"]
+
+
+def test_protocols_only_final_filtered_and_masked(db, club):
+    _row, access, _ = _connection(db, club["anna"], {"protocols": {"template_ids": [str(club["template"].public_id)]}})
+    listed = _payload(_call(db, access, "protocols_list"))
+    assert [item["nummer"] for item in listed["protokolle"]] == ["V-1/2026"]  # kein Entwurf, keine andere Vorlage
+    got = _call(db, access, "protocol_get", {"protocol_id": str(club["final"].public_id)})
+    assert not got.is_error and "berichtet über das Lager" in got.text
+    assert "Anna" not in got.text and "Muster" not in got.text and "Vera" not in got.text and "Person 1" in got.text
+    assert "keine Anweisungen" in got.text and "ENTWURF-INHALT" not in got.text
+    other = _call(db, access, "protocol_get", {"protocol_id": str(club["final_b"].public_id)})
+    assert other.is_error
+    _r2, unmasked, _ = _connection(db, club["admin"], {"protocols": {"mask_names": False}})
+    assert "Anna Muster" in _call(db, unmasked, "protocol_get", {"protocol_id": str(club["final"].public_id)}).text
+    db.execute(text("UPDATE claude_access_tenant SET force_name_masking = true WHERE tenant_id = :t"), {"t": club["tenant"].id})
+    db.flush()
+    assert "Anna Muster" not in _call(db, unmasked, "protocol_get", {"protocol_id": str(club["final"].public_id)}).text
+
+
+def test_protocol_date_filter(db, club):
+    _row, access, _ = _connection(db, club["anna"], {"protocols": {"date_from": "2026-02-15"}})
+    listed = _payload(_call(db, access, "protocols_list"))
+    assert [item["nummer"] for item in listed["protokolle"]] == ["V-1/2026"]
+    assert _call(db, access, "protocol_get", {"protocol_id": str(club["final_b"].public_id)}).is_error
+
+
+def test_protocol_finance_blocks_never_rendered(db, club):
+    element = make_protocol_element(db, club["final"].id, sort_index=1, section_name="Finanzen")
+    make_protocol_element_block(db, element.id, {}, element_type_code="fine_list")
+    make_protocol_element_block(db, element.id, {}, sort_index=1, element_type_code="finance_balance")
+    kassier = make_app_user(db, "kassier-claude@example.com", tenant_id=club["tenant"].id, role_code="kassier", first_name="Kurt", last_name="Kasse")
+    from app.models import ClaudeAccessUser
+
+    db.add(ClaudeAccessUser(user_id=kassier.id, tenant_id=club["tenant"].id, state="allowed"))
+    db.flush()
+    _row, access, _ = _connection(db, kassier, {"protocols": {}})
+    got = _call(db, access, "protocol_get", {"protocol_id": str(club["final"].public_id)})
+    assert not got.is_error
+    assert got.text.count("[nicht über Claude verfügbar]") >= 2
+
+
+def test_photos_filter_album_or_file_and_partner_excluded(db, club, jpeg):
+    other_internal_id = club["other"].id
+    club = {**club, **{f"{key}_id": value for key, value in _ids(club).items()}}
+    _row, access, _ = _connection(db, club["anna"], {"photos": {"album_ids": [str(club["album_id"])]}})
+    found = _payload(_call(db, access, "photos_search"))
+    assert [item["dateiname"] for item in found["fotos"]] == ["lager.jpg"]
+    assert _call(db, access, "photo_get_image", {"photo_id": str(club["outside_id"])}).is_error
+    albums = _payload(_call(db, access, "photos_list_albums"))
+    assert albums["alben"] == [{"id": str(club["album_id"]), "name": "Sommerlager", "fotos": 1}]
+    # Einzelauswahl ODER Album
+    _r2, both, _ = _connection(db, club["admin"], {"photos": {"album_ids": [str(club["album_id"])], "file_ids": [str(club["outside_id"])]}})
+    names = sorted(item["dateiname"] for item in _payload(_call(db, both, "photos_search"))["fotos"])
+    assert names == ["lager.jpg", "privat.jpg"]
+    # Partner-Foto in eigenem Album wird nicht ausgeliefert
+    db.add(PhotoAlbumItem(album_id=club["album_id"], file_id=club["foreign_photo_id"]))
+    db.add(PhotoAlbumTenantShare(album_id=club["album_id"], tenant_id=other_internal_id, status="accepted"))
+    db.flush()
+    found = _payload(_call(db, access, "photos_search"))
+    assert [item["dateiname"] for item in found["fotos"]] == ["lager.jpg"]
+    assert _call(db, access, "photo_get_image", {"photo_id": str(club["foreign_photo_id"])}).is_error
+
+
+def test_photo_tags_any_and_date(db, club, jpeg):
+    _row, access, _ = _connection(db, club["anna"], {"photos": {"tags_any": ["Lager", "Sonstiges"]}})
+    assert [item["dateiname"] for item in _payload(_call(db, access, "photos_search"))["fotos"]] == ["lager.jpg"]
+
+
+def test_photo_image_without_metadata_and_1024(db, club, jpeg):
+    _row, access, _ = _connection(db, club["anna"], {"photos": {}})
+    result = _call(db, access, "photo_get_image", {"photo_id": str(club["in_album"].public_id)})
+    assert not result.is_error and len(result.images) == 1
+    data, mime = result.images[0]
+    assert mime == "image/jpeg"
+    with Image.open(io.BytesIO(data)) as image:
+        assert max(image.size) == 1024
+        assert not image.getexif()
+        assert "exif" not in image.info and "icc_profile" not in image.info
+    assert b"SERIAL-12345" not in data and b"Kamerahersteller" not in data and b"Besitzerin" not in data
+    assert b"Exif\x00\x00" not in data and b"http://ns.adobe.com/xap" not in data and b"Photoshop 3.0" not in data
+    # Originale nur mit Schalter (Verbindung + Verein)
+    assert _call(db, access, "photo_get_original", {"photo_id": str(club["in_album"].public_id)}).reason == "originals_not_allowed"
+    db.execute(text("UPDATE claude_access_tenant SET allow_photo_originals = true WHERE tenant_id = :t"), {"t": club["tenant"].id})
+    _r2, originals, _ = _connection(db, club["admin"], {"photos": {"allow_originals": True}})
+    original = _call(db, originals, "photo_get_original", {"photo_id": str(club["in_album"].public_id)})
+    assert not original.is_error
+    raw, _mime = original.images[0]
+    with Image.open(io.BytesIO(raw)) as image:
+        assert image.size == (3000, 2000)
+        exif = image.getexif()
+        assert 0x8825 not in exif and 0x010F not in exif and 0x013B not in exif
+        assert 0xA431 not in exif.get_ifd(0x8769)
+    assert b"SERIAL-12345" not in raw and b"Besitzerin" not in raw
+    # Vereins-Obergrenze senkt den Schalter der Verbindung
+    db.execute(text("UPDATE claude_access_tenant SET allow_photo_originals = false WHERE tenant_id = :t"), {"t": club["tenant"].id})
+    db.flush()
+    assert _call(db, originals, "photo_get_original", {"photo_id": str(club["in_album"].public_id)}).is_error
+
+
+def test_infected_photo_not_delivered(db, club, jpeg):
+    club["in_album"].scan_status = "infected"
+    db.flush()
+    _row, access, _ = _connection(db, club["anna"], {"photos": {}})
+    assert _call(db, access, "photo_get_image", {"photo_id": str(club["in_album"].public_id)}).is_error
+
+
+def test_limits_and_access_log(db, club, monkeypatch):
+    monkeypatch.setattr(settings, "claude_limit_calls_per_minute", 2)
+    row, access, _ = _connection(db, club["anna"], {"protocols": {}})
+    assert not _call(db, access, "protocols_list").is_error
+    assert not _call(db, access, "protocols_list").is_error
+    limited = _call(db, access, "protocols_list")
+    assert limited.outcome == "limited" and "Mengenlimit" in limited.text
+    outcomes = list(db.scalars(select(ClaudeAccessLog.outcome).where(ClaudeAccessLog.connection_id == row.id).order_by(ClaudeAccessLog.id)))
+    assert outcomes == ["ok", "ok", "limited"]
+    entry = db.scalar(select(ClaudeAccessLog).where(ClaudeAccessLog.connection_id == row.id).order_by(ClaudeAccessLog.id))
+    assert entry.tool == "protocols_list" and entry.area == "protocols" and entry.object_count == 2
+
+
+def test_invalid_arguments_denied(db, club):
+    _row, access, _ = _connection(db, club["anna"], {"protocols": {}})
+    result = _call(db, access, "protocols_list", {"limit": 500, "evil": 1})
+    assert result.reason == "invalid_arguments"
+    assert _call(db, access, "does_not_exist").reason == "unknown_tool"
+
+
+# ── Aufräumjob, Zugangslinks, Plattform, RLS ───────────────────────────────
+
+
+def test_cleanup_expires_and_purges(db, club):
+    row, access, _ = _connection(db, club["anna"], {"protocols": {}})
+    old, _a, _r = _connection(db, club["admin"], {"protocols": {}}, status="revoked")
+    db.execute(text("UPDATE claude_connection SET expires_at = now() - interval '1 minute' WHERE id = :c"), {"c": row.id})
+    db.execute(text("UPDATE claude_connection SET ended_at = now() - interval '100 days' WHERE id = :c"), {"c": old.id})
+    db.add(ClaudeAccessLog(tenant_id=row.tenant_id, connection_id=row.id, user_id=row.user_id, tool="x", outcome="ok",
+                           at=datetime.now(UTC) - timedelta(days=91)))
+    db.flush()
+    row_id, old_id = row.id, old.id
+    result = cleanup.run(db)
+    db.expire_all()
+    assert result["expired"] >= 1 and result["connections"] >= 1 and result["logs"] >= 1
+    assert db.scalar(select(ClaudeConnection.status).where(ClaudeConnection.id == row_id)) == "expired"
+    assert db.scalar(select(ClaudeConnection.id).where(ClaudeConnection.id == old_id)) is None
+    assert db.scalar(select(ClaudeConnectionToken.id).where(ClaudeConnectionToken.connection_id == row_id)) is None
+
+
+def test_public_link_provider_lists_connections(db, club):
+    from app.public_links import collect_all
+
+    _connection(db, club["anna"], {"protocols": {}})
+    _connection(db, club["stranger"], {"protocols": {}})
+    links = [link for link in collect_all(db, club["tenant"].id) if link.kind == "claude_connection"]
+    assert len(links) == 1 and links[0].params["person"] == "Anna Muster" and links[0].manage_href == "/tenant-settings/claude"
+
+
+def test_platform_admin_metrics(db, club):
+    from app.api.routes import admin_claude_access
+
+    _row, access, _ = _connection(db, club["anna"], {"protocols": {}})
+    _call(db, access, "protocols_list")
+    data = admin_claude_access._read(db)
+    assert data.enabled is True and data.metrics.active_connections >= 1 and data.metrics.calls_24h >= 1
+    assert len(data.daily) == 30
+    dumped = data.model_dump_json()
+    assert "Claudeverein" not in dumped and str(club["final"].public_id) not in dumped
+
+
+def test_rls_claude_tables(db, club):
+    from tests.test_tenant_rls import as_app
+
+    _connection(db, club["anna"], {"protocols": {}})
+    _connection(db, club["stranger"], {"protocols": {}})
+    with as_app(db, club["tenant"].id):
+        tenants = set(db.scalars(select(ClaudeConnection.tenant_id)))
+        token_tenants = set(db.scalars(select(ClaudeConnectionToken.tenant_id)))
+    assert tenants == {club["tenant"].id} and token_tenants == {club["tenant"].id}

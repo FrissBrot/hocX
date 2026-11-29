@@ -172,7 +172,6 @@ class Output:
     items: list[tuple[str, uuid.UUID]] = field(default_factory=list)
     content_markdown: str | None = None
     images: list[tuple[bytes, str]] = field(default_factory=list)  # (bytes, mime)
-    originals: int = 0
 
 
 @dataclass
@@ -218,7 +217,8 @@ def emit(db: Session, principal: Principal, output: Output) -> Emitted:
     text = "\n".join(parts)
     if len(text) > MAX_RESPONSE_CHARS:
         text = text[: MAX_RESPONSE_CHARS - 200] + "\n[… gekürzt: Antwort zu lang - bitte Abschnitt/offset nutzen]\n----- ENDE DATEN AUS HOCX -----"
-    limits.consume(principal.connection.id, text_chars=len(text), images=len(output.images), originals=output.originals)
+    # Bilder/Originale zählen die Quellen schon vor dem Laden (sources.photos.reserve_images)
+    limits.consume(principal.connection.id, text_chars=len(text))
     image_bytes = sum(len(data) for data, _ in output.images)
     return Emitted(text=text, images=output.images, bytes_out=len(text.encode("utf-8")) + image_bytes,
                    object_ids=[public_id for _, public_id in output.items])
