@@ -1,8 +1,8 @@
 import { headers } from "next/headers";
 
 // Pfade der oeffentlichen Website. Auf der Website-Domain (TRAEFIK_WEBSITE_DOMAIN) schreibt
-// proxy.ts jeden Pfad nach /website<pfad> um, dort heissen die Seiten also /privacy, /terms
-// und /subprocessors.
+// proxy.ts jeden Pfad nach /website<pfad> um, dort heissen die Seiten also /privacy, /terms,
+// /subprocessors und /changes (Neuigkeiten).
 // Ohne Website-Domain (Entwicklung, E2E) sind sie direkt unter /website/... erreichbar. Links
 // zwischen den Website-Seiten laufen deshalb ueber websiteBasePath(), damit sie in beiden
 // Faellen auf der Website bleiben (ein Link auf /privacy ausserhalb der Website-Domain landete
@@ -12,6 +12,7 @@ export const WEBSITE_PAGES = {
   privacy: "/privacy",
   terms: "/terms",
   subprocessors: "/subprocessors",
+  changes: "/changes",
 } as const;
 
 export type WebsitePage = keyof typeof WEBSITE_PAGES;

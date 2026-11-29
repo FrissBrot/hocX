@@ -1,39 +1,53 @@
 {
   "meta": {
-    "title": "hocX – Sitzungen und Protokolle für Organisationen und KMU",
-    "description": "hocX organisiert Sitzungen für Organisationen und KMU: Protokolle, Termine, Pendenzen, Anwesenheit und Finanzen an einem Ort."
+    "title": "hocX – Sitzungen, Protokolle und Pendenzen für Organisationen",
+    "description": "hocX ist der gemeinsame Arbeitsplatz für Vorstände, Geschäftsleitungen und Kommissionen: Traktanden, Protokoll, Pendenzen, Termine, Anwesenheit und Finanzen an einem Ort."
+  },
+  "brand": {
+    "home": "hocX – zur Startseite"
   },
   "nav": {
     "label": "Hauptnavigation",
-    "howItWorks": "So funktioniert's",
-    "features": "Funktionen",
+    "product": "Produkt",
+    "audiences": "Für wen",
+    "security": "Sicherheit",
     "pricing": "Preise",
+    "news": "Neu in {version}",
     "login": "Anmelden",
-    "tryFree": "Kostenlos testen",
+    "tryFree": "{days} Tage testen",
     "language": "Sprache",
     "comparison": "Vergleich"
   },
   "hero": {
-    "badgeNew": "Neu",
-    "badgeText": "Bestehende Word-Protokolle in Minuten importieren",
+    "announceLabel": "Neu in hocX {version}: {title}",
     "titleLead": "Von der Sitzung zum fertigen Protokoll.",
     "titleEmphasis": "Ohne Nacharbeit.",
-    "lead": "hocX organisiert Sitzungen für Organisationen und KMU: Protokolle, Termine, Pendenzen, Anwesenheit und Finanzen an einem Ort – und am Ende ein sauberes PDF in Ihrem eigenen Erscheinungsbild.",
-    "ctaPrimary": "30 Tage kostenlos testen",
-    "ctaSecondary": "So funktioniert's →",
-    "note": "Keine Kreditkarte"
+    "lead": "hocX ist der gemeinsame Arbeitsplatz für Vorstände, Geschäftsleitungen und Kommissionen: Traktanden, Protokoll, Pendenzen, Termine, Anwesenheit und Finanzen an einem Ort. Am Ende steht ein fertiges PDF.",
+    "ctaPrimary": "{days} Tage kostenlos testen",
+    "ctaSecondary": "Produkt ansehen",
+    "bulletsLabel": "Auf einen Blick",
+    "bulletNoCard": "Keine Kreditkarte",
+    "bulletEurope": "Server in Europa"
   },
   "mock": {
-    "url": "seetal.hocx.ch/protokolle/P-2026-014",
-    "agendaLabel": "Traktanden",
+    "url": "ihr-verein.hocx.ch/protokolle",
+    "title": "Vorstandssitzung August",
+    "meta": "Mi 12.08. · 19:00 · Sitzungszimmer",
+    "stepPlanned": "Geplant",
+    "stepPrepared": "Vorbereitet",
+    "stepRunning": "Laufend",
+    "stepClose": "Abschliessen",
+    "outline": "Gliederung",
     "agendaItem": "{number} · {title}",
     "agendaWelcome": "Begrüssung",
     "agendaAttendance": "Anwesenheit",
     "agendaFinances": "Finanzen",
-    "agendaAnniversary": "Jubiläum 2027",
+    "agendaAnniversary": "Jubiläum",
     "agendaTodos": "Pendenzen",
+    "agendaEvents": "Termine",
     "agendaMisc": "Varia",
-    "meetingMeta": "Vorstandssitzung · 12. August 2026",
+    "saved": "Alles gespeichert",
+    "lastChanged": "Zuletzt geändert von Anna M. · vor 1 Min",
     "balanceLabel": "Kontostand",
     "balanceValue": "CHF 12'480.00",
     "deltaLabel": "Seit letzter Sitzung",
@@ -42,90 +56,351 @@
     "colDescription": "Beschreibung",
     "colAmount": "Betrag",
     "tx1Date": "02.08.",
-    "tx1Text": "Beiträge & Zahlungen Juli",
+    "tx1Text": "Beiträge Juli",
     "tx1Amount": "+ 2'400.00",
     "tx2Date": "05.08.",
-    "tx2Text": "Sponsoring Druckerei Meier",
+    "tx2Text": "Sponsoring Druckerei",
     "tx2Amount": "+ 300.00",
     "tx3Date": "09.08.",
     "tx3Text": "Raummiete",
     "tx3Amount": "− 780.00",
-    "note": "Die Finanzverantwortliche erläutert den Stand. Der Vorstand genehmigt das Budget für das Jubiläum bis <strong>CHF 3'000.–</strong>.",
-    "liveLabel": "Live dabei",
+    "note": "Die Finanzverantwortliche erläutert den Stand. Der Vorstand genehmigt das Budget für das Jubiläum bis <strong>CHF 3'000.–</strong>",
+    "decision": "Beschluss",
+    "decisionText": "Budget Jubiläum genehmigt · 5 Ja, 0 Nein, 1 Enthaltung",
+    "attendance": "Anwesenheit",
+    "present": "{count} anwesend",
+    "excused": "{count} entschuldigt",
     "newTodos": "Neue Pendenzen",
     "todo1Title": "Offerte Festlokal einholen",
     "todo1Meta": "Luca K. · bis nächste Sitzung",
     "todo2Title": "Einladung versenden",
-    "todo2Meta": "Anna M. · 20.08.2026",
-    "autosaved": "Automatisch gespeichert"
+    "todo2Meta": "Anna M. · 20.08.",
+    "nextEvents": "Nächste Termine",
+    "eventMonth": "Aug",
+    "eventDay": "23",
+    "eventTitle": "Jahresanlass",
+    "eventPlace": "Gemeindesaal",
+    "conflictTitle": "Luca ändert gerade denselben Text.",
+    "conflictText": "Beide Fassungen bleiben erhalten – Sie entscheiden."
+  },
+  "customers": {
+    "label": "Im Einsatz bei",
+    "count": "Über {count} Organisationen arbeiten mit hocX."
   },
   "steps": {
-    "title": "Eine Sitzung, drei Phasen – hocX begleitet alle.",
-    "lead": "Die Vorlage legt fest, was in jedes Protokoll gehört. hocX füllt den Rest selbst: Termine, offene Pendenzen, Finanzen, Anwesenheit.",
+    "title": "Eine Sitzung, drei Phasen. hocX begleitet alle.",
+    "lead": "Die Vorlage legt fest, was in jedes Protokoll gehört. hocX füllt den Rest selbst ein: kommende Termine, offene Pendenzen, Kontostand, Anwesenheit.",
     "step1Label": "01 — Vorher",
     "step1Title": "Protokoll aus der Vorlage",
-    "step1Text": "Traktanden, kommende Termine und offene Pendenzen der letzten Sitzung sind bereits erfasst. Texte lassen sich aus der letzten Sitzung übernehmen.",
+    "step1Text": "Traktanden, Termine und offene Pendenzen der letzten Sitzung stehen schon drin. Texte lassen sich aus der letzten Sitzung übernehmen.",
+    "step1Template": "Vorlage «Vorstandssitzung»",
+    "step1Blocks": "7 Bausteine",
+    "step1Todos": "Offene Pendenzen",
+    "step1TodosValue": "4 übernommen",
+    "step1Events": "Termine bis nächste Sitzung",
+    "step1Balance": "Kontostand",
     "step2Label": "02 — Während",
     "step2Title": "Gemeinsam live schreiben",
-    "step2Text": "Mehrere Personen schreiben gleichzeitig. Anwesenheit erfassen, Beschlüsse festhalten, Pendenzen zuweisen – direkt im Traktandum.",
+    "step2Text": "Mehrere Personen schreiben gleichzeitig, auch auf dem Handy. Anwesenheit erfassen, Beschlüsse festhalten, Pendenzen direkt im Traktandum zuweisen.",
+    "step2Live1": "Anna schreibt in <strong>3 · Finanzen</strong>",
+    "step2Live2": "Luca ist bei <strong>4 · Jubiläum</strong>",
+    "step2Live3": "Reto erfasst die Anwesenheit",
     "step3Label": "03 — Nachher",
-    "step3Title": "PDF in Ihrem Erscheinungsbild",
-    "step3Text": "Ein Klick erzeugt das fertige Dokument mit Titelblatt, Inhaltsverzeichnis, Logo und Ihren Farben. Pendenzen landen automatisch bei den Verantwortlichen."
+    "step3Title": "Fertiges PDF, Pendenzen verteilt",
+    "step3Text": "Ein Klick erzeugt das fertige Dokument. Pendenzen gehen per E-Mail an die Verantwortlichen.",
+    "step3Cover": "Protokoll Vorstandssitzung",
+    "step3Org": "Ihre Organisation",
+    "step3Pdf": "PDF erstellt",
+    "step3Pages": "12 Seiten",
+    "step3Todos": "5 Pendenzen",
+    "step3Sent": "verteilt",
+    "step3Version": "Version 1"
   },
-  "features": {
-    "eyebrow": "Funktionen",
-    "title": "Alles, was in Vorstand und Geschäftsleitung sonst auf fünf Tools verteilt ist.",
-    "eventsTitle": "Termine & Pendenzen, die mitdenken",
-    "eventsText": "Termine nach Tags gruppiert, Absagen mit einem Klick. Pendenzen aus dem Protokoll haben Herkunft, Zuständigkeit und Fälligkeit – auch «bis zur nächsten Sitzung».",
-    "tagMeeting": "Sitzung",
-    "tagProject": "Projekt",
-    "tagBoard": "Vorstand",
-    "tagEvent": "Event",
-    "event1Month": "Aug",
-    "event1Day": "12",
-    "event1Title": "Vorstandssitzung",
-    "event1Meta": "Sitzungszimmer · 19:00",
-    "event2Month": "Aug",
-    "event2Day": "23",
-    "event2Title": "Jahresanlass",
-    "event2Meta": "Kongresshaus · ganztags",
-    "event3Month": "Sep",
-    "event3Day": "02",
-    "event3Title": "Projekt-Review",
-    "event3Meta": "Abgesagt",
-    "attendanceTitle": "Anwesenheit, Beschlüsse & Finanzen",
-    "attendanceText": "Anwesenheit und Entschuldigungen pro Sitzung erfassen, Beschlüsse nachvollziehbar dokumentieren. Kontostand und Transaktionen erscheinen direkt im Protokoll.",
-    "present": "✓ Anwesend {count}",
-    "excused": "Entschuldigt {count}",
-    "absent": "Abwesend {count}",
-    "submissionTitle": "Dokumentenabgabe ohne Login",
-    "submissionText": "Berichte, Belege, Unterlagen: Mitglieder, Mitarbeitende und Partner laden über einen sicheren Link hoch. Dateien werden auf Viren geprüft und landen direkt beim richtigen Termin.",
-    "submissionUrl": "abgabe.hocx.ch/<strong>seetal</strong>/jahresbericht",
-    "mediaTitle": "Bilder & Medien, automatisch sortiert",
-    "mediaText": "Alben nach Periode und Anlass, ähnliche Bilder gruppiert, das beste vorgeschlagen. Und mit Partnerorganisationen teilen.",
-    "mediaMore": "+{count}",
-    "importTitle": "Word-Import für alte Protokolle",
-    "importText": "Ganze Archive mit .docx hochladen. hocX erkennt Tabellen, Anwesenheit, Termine und Texte – Sie prüfen nur noch und bestätigen.",
-    "import1File": "Protokoll_GV_2024.docx",
-    "import1Status": "Importiert",
-    "import2File": "Vorstand_März_2025.docx",
-    "import2Status": "Prüfen"
+  "tour": {
+    "eyebrow": "Produkt",
+    "title": "Alles, was in Vorstand und Geschäftsleitung sonst auf fünf Werkzeuge verteilt ist.",
+    "tabsLabel": "Produktbereiche",
+    "availableFrom": "Enthalten ab {plan}",
+    "addon": "Als Zusatz buchbar",
+    "tabs": {
+      "protocol": {
+        "label": "Protokoll",
+        "title": "Ein Protokoll, an dem alle gleichzeitig schreiben.",
+        "text": "Der Editor zeigt, wer gerade wo ist, und speichert jede Änderung sofort. Ändern zwei Personen denselben Eintrag, fragt hocX nach, statt still zu überschreiben.",
+        "point1": "Live mitschreiben am Laptop und auf dem Handy",
+        "point2": "Unter jedem Block steht, wer ihn zuletzt geändert hat",
+        "point3": "Vorlagen mit Bausteinen: Text, Tabellen, Matrix, Listen, Anwesenheit, Kontostand",
+        "point4": "Beim Abschliessen zeigt hocX, was von der Vorlage abweicht"
+      },
+      "todos": {
+        "label": "Pendenzen",
+        "title": "Pendenzen, die wissen, woher sie kommen.",
+        "text": "Jede Pendenz aus dem Protokoll trägt Traktandum, Verantwortliche und Frist mit sich, auch «bis zur nächsten Sitzung». Wiederkehrende Aufgaben bündeln Sie in Aufgabenpaketen.",
+        "point1": "Sammelmail bei neuen Pendenzen, Erinnerung kurz vor der Frist",
+        "point2": "Aufgabenpakete legen Pendenzen pro Termin oder jährlich an",
+        "point3": "Optional Bussen bei verspäteten Pendenzen, mit eigenem Tarif",
+        "point4": "Dateien per Drag-and-Drop direkt an die Pendenz"
+      },
+      "photos": {
+        "label": "Fotos",
+        "title": "Tausende Fotos, und trotzdem findet man das richtige.",
+        "text": "Fotos landen über ihre Aufnahmezeit beim richtigen Anlass oder der richtigen Aktivität. Die Suche findet sie über Tags, Alben, Termine und Orte.",
+        "point1": "Aktivitäten aus eCamp, von Hand oder per CSV",
+        "point2": "Ortsnamen aus GPS, ermittelt auf dem eigenen Server",
+        "point3": "Aufnahmedatum für ganze Uploads auf einmal korrigieren",
+        "point4": "Alben mit Partnerorganisationen teilen"
+      },
+      "submissions": {
+        "label": "Abgabebox",
+        "title": "Unterlagen einsammeln, ohne dass jemand ein Konto braucht.",
+        "text": "Berichte, Belege, Anmeldungen: Mitglieder, Mitarbeitende und Partner laden über einen persönlichen Link hoch. Jede Datei wird geprüft, bevor sie jemand sieht.",
+        "point1": "Virenprüfung mit Quarantäne vor der Freigabe",
+        "point2": "Standortdaten werden aus Fotos entfernt",
+        "point3": "Eine Abgabe erledigt die passende Pendenz automatisch",
+        "point4": "Links laufen nach der Frist ab"
+      },
+      "documents": {
+        "label": "Dokumente",
+        "title": "Protokolle in Ihrem eigenen Erscheinungsbild.",
+        "text": "Im Document Studio gestalten Sie Farben, Schriften, Kopf- und Fusszeile, Titelblatt und Inhaltsverzeichnis mit Live-Vorschau. Jedes PDF lässt sich öffentlich auf Echtheit prüfen.",
+        "point1": "Vorlagen für Protokolle und Listen",
+        "point2": "Prüfseite zeigt, ob ein PDF echt und die neueste Version ist",
+        "point3": "Bestätigte Organisationen erhalten das Abzeichen «Verifiziert»",
+        "point4": "Tabellen als Excel oder CSV, Termine als Kalenderdatei"
+      },
+      "import": {
+        "label": "Import",
+        "title": "Bestehende Ablage mitnehmen, nicht abtippen.",
+        "text": "Ein Assistent übernimmt ganze Ordner aus der Cloud oder einer ZIP-Datei. Alte Word-Protokolle erkennt hocX als Protokolle, inklusive Tabellen, Anwesenheit und Terminen.",
+        "point1": "OneDrive, SharePoint, Google Drive, Google Fotos, Dropbox",
+        "point2": "kDrive, Nextcloud und andere WebDAV-Speicher",
+        "point3": "Vorschau mit Regeln vor dem Import, Bericht danach",
+        "point4": "E-Mail, sobald ein grosser Import fertig ist"
+      }
+    },
+    "mock": {
+      "protocolBlock": "4 · Jubiläum",
+      "protocolChanged": "Zuletzt geändert von Luca K. · gerade eben",
+      "protocolText": "Das OK schlägt vor, das Jubiläum am <strong>12. Juni</strong> zu feiern. Luca holt bis zur nächsten Sitzung zwei Offerten ein.",
+      "conflictChip": "Rückfrage",
+      "conflictTitle": "Anna hat diese Pendenz gleichzeitig geändert",
+      "yours": "Ihre Fassung",
+      "theirs": "Fassung von Anna",
+      "yoursText": "Offerte Festlokal einholen",
+      "yoursMeta": "Luca K. · bis 26.08.",
+      "theirsText": "Zwei Offerten Festlokal einholen",
+      "theirsMeta": "Luca K. · bis nächste Sitzung",
+      "keepMine": "Meine übernehmen",
+      "keepTheirs": "Fassung von Anna behalten",
+      "factBlocks": "Bausteine",
+      "factBlocksValue": "Text, Tabelle, Matrix, Liste, Bild",
+      "factAuto": "Automatisch",
+      "factAutoValue": "Termine, Pendenzen, Kontostand",
+      "factClose": "Beim Abschliessen",
+      "factCloseValue": "Abweichungen zur Vorlage",
+      "todosTitle": "Meine Pendenzen",
+      "todosOpen": "Offen",
+      "todosWeek": "Diese Woche",
+      "todosDone": "Erledigt",
+      "todo1": "Offerte Festlokal einholen",
+      "todo1Meta": "Aus Traktandum 4 · Luca K.",
+      "todo1Due": "bis nächste Sitzung",
+      "todo2": "Kassenbericht vorbereiten",
+      "todo2Meta": "Aufgabenpaket Jahresabschluss · Anna M.",
+      "todo2Due": "01.12.",
+      "todo2Fine": "Busse bei Verspätung",
+      "todo3": "Einladung Jahresanlass versenden",
+      "todo3Meta": "Aus Traktandum 6 · Anna M.",
+      "todo3Due": "in 3 Tagen",
+      "todo4": "Jahresbericht einreichen",
+      "todo4Meta": "Abgabebox · 14 von 18 eingegangen",
+      "todo4Due": "31.01.",
+      "todo5": "Protokoll Juli gegenlesen",
+      "todo5Meta": "Reto B.",
+      "todo5Due": "erledigt",
+      "packageChip": "Aufgabenpaket",
+      "packageText": "Jahresabschluss: 6 Pendenzen, jedes Jahr am 1. Dezember an die Kasse",
+      "albumTitle": "Sommerlager",
+      "albumMeta": "412 Fotos · 48 Aktivitäten aus eCamp",
+      "bestOf": "Best-of",
+      "grouped": "Ähnliche gruppiert",
+      "share": "Teilen",
+      "activityChip": "Aktivität",
+      "activityTitle": "Wanderung zum Bergsee",
+      "activityMeta": "Mo, 08:30 – 16:00 · 23 Fotos",
+      "similar": "+6 ähnliche",
+      "place": "Nähe Kandersteg",
+      "submissionUrl": "abgabe.ihre-organisation.ch/jahresbericht",
+      "submissionOrg": "Ihre Organisation",
+      "submissionTitle": "Jahresbericht einreichen",
+      "submissionMeta": "Frist 31.01. · PDF oder Word",
+      "submissionDrop": "Datei hierher ziehen oder wählen",
+      "file1": "Jahresbericht_Riege_A.pdf",
+      "file1Status": "Geprüft",
+      "file2": "Fotos_Ausflug.zip",
+      "file2Status": "Virenprüfung",
+      "received": "Eingegangen",
+      "receivedValue": "14 / 18",
+      "todoDone": "Pendenz erledigt",
+      "todoDoneText": "Die Abgabe von Riege A hat die Pendenz «Jahresbericht einreichen» automatisch abgeschlossen.",
+      "docCover": "Protokoll Vorstandssitzung",
+      "docMeta": "12. August · Version 1",
+      "docOrg": "Ihre Organisation",
+      "docPage": "Seite 3",
+      "docVerify": "Echtheit prüfen",
+      "verifyTitle": "Dieses Dokument ist echt.",
+      "verifyIssuer": "Ausgestellt von <strong>Ihre Organisation</strong>",
+      "verifyBadge": "Verifiziert",
+      "verifyVersion": "Protokoll · Version 1",
+      "verifyHint": "Geprüft wird ein Fingerabdruck der Datei. Das PDF selbst verlässt Ihren Browser nicht.",
+      "importStep1": "1 · Quelle",
+      "importStep2": "2 · Auswahl",
+      "importStep3": "3 · Regeln & Vorschau",
+      "importStep4": "4 · Import",
+      "importProgress": "Import aus OneDrive läuft",
+      "importCount": "2'104 von 3'280 Dateien",
+      "importFile1": "Protokoll_GV.docx",
+      "importFile1Status": "Als Protokoll übernommen",
+      "importFile2": "Vorstand_März.docx",
+      "importFile2Status": "Prüfen",
+      "sourceOneDrive": "Microsoft 365",
+      "sourceSharePoint": "Teams und Websites",
+      "sourceDrive": "inkl. Google Docs als PDF",
+      "sourcePhotos": "Fotos auswählen",
+      "sourceDropbox": "nur lesend",
+      "sourceWebdav": "über WebDAV",
+      "sourceZip": "vom eigenen Gerät",
+      "sourceWord": ".docx-Archive",
+      "sourceZipName": "ZIP oder Ordner",
+      "sourceWordName": "Word-Protokolle"
+    }
   },
-  "layouts": {
-    "eyebrow": "Dokument-Layouts",
-    "title": "Protokolle in Ihrem eigenen Erscheinungsbild.",
-    "text": "Farben, Schriften, Kopf- und Fusszeile, Titelblatt und Inhaltsverzeichnis gestalten – im Document Studio mit eigenem Corporate Design und Live-Vorschau. Jedes PDF ist sauber gesetzt, archivtauglich (PDF/A) und über die Echtheitsprüfung verifizierbar.",
-    "coverTitle": "Protokoll",
-    "coverSubtitle": "Vorstandssitzung",
-    "coverMeta": "12. August 2026 · P-2026-014",
-    "organisation": "Team Seetal",
-    "pageNumber": "Seite {page}",
-    "sectionAnniversary": "Jubiläum"
+  "more": {
+    "title": "Und alles, was im Alltag sonst liegen bleibt.",
+    "lead": "Die Grundfunktionen sind in jedem Abo dabei und greifen ineinander. Was erst in einem bestimmten Abo enthalten ist, steht dabei.",
+    "items": {
+      "events": {
+        "title": "Termine",
+        "text": "Nach Tags gruppiert, Absagen mit einem Klick und als Kalender-Abo für Outlook, Apple und Google."
+      },
+      "attendance": {
+        "title": "Anwesenheit",
+        "text": "Pro Sitzung erfasst, mit Entschuldigungen und Statistik über das ganze Jahr."
+      },
+      "finance": {
+        "title": "Kasse",
+        "text": "Konten, Transaktionen und Kontostand, der direkt im Protokoll erscheint."
+      },
+      "lists": {
+        "title": "Listen",
+        "text": "Mitgliederlisten, Ämtli, Material – mit Spalten, die Sie selbst festlegen."
+      },
+      "search": {
+        "title": "Suche",
+        "text": "{shortcut} findet Protokolle, Pendenzen, Dateien und Listen, auch mit Synonymen."
+      },
+      "roles": {
+        "title": "Rollen",
+        "text": "Vier Standardrollen – oder eigene Rollen mit genau den Rechten, die es braucht."
+      },
+      "mobile": {
+        "title": "Unterwegs",
+        "text": "Als App auf dem Homescreen, mit eigenem Editor für Sitzungen am Handy."
+      },
+      "languages": {
+        "title": "Sprachen",
+        "text": "{languages} – jede Person in ihrer eigenen Sprache."
+      },
+      "domain": {
+        "title": "Eigene Domain",
+        "text": "hocX unter Ihrer Adresse, zum Beispiel protokolle.ihre-organisation.ch."
+      },
+      "export": {
+        "title": "Gesamtexport",
+        "text": "Alle Daten Ihrer Organisation jederzeit als Datei, ohne Anfrage beim Support."
+      }
+    }
+  },
+  "news": {
+    "eyebrow": "Neu in hocX {version}",
+    "title": "Was sich in den letzten Wochen getan hat.",
+    "lead": "hocX erscheint in kurzen Abständen. Hier stehen die neuen Funktionen jeder Version.",
+    "all": "Alle Neuigkeiten →",
+    "version": "hocX {version}",
+    "listLabel": "Neue Funktionen der letzten Versionen"
+  },
+  "changes": {
+    "metaTitle": "Neuigkeiten – hocX",
+    "metaDescription": "Neue Funktionen in hocX, Version für Version.",
+    "eyebrow": "Neuigkeiten",
+    "title": "Neue Funktionen in hocX",
+    "lead": "Jede Feature-Version mit einer kurzen Zusammenfassung. Fehlerbehebungen erscheinen laufend und sind hier nicht einzeln aufgeführt.",
+    "version": "hocX {version}",
+    "empty": "Noch keine Neuigkeiten.",
+    "back": "Zur Startseite"
+  },
+  "audiences": {
+    "eyebrow": "Für wen",
+    "title": "Für Organisationen, die regelmässig zusammensitzen und danach etwas erledigen müssen.",
+    "typical": "Typisch:",
+    "items": {
+      "boards": {
+        "title": "Vorstände & Verbände",
+        "text": "Sitzungen vorbereiten, Beschlüsse festhalten, Pendenzen nachverfolgen – über Amtsperioden hinweg.",
+        "example": "Vorstandssitzung jeden Monat, Generalversammlung einmal im Jahr."
+      },
+      "youth": {
+        "title": "Jugendorganisationen",
+        "text": "Leitungssitzungen, Lager und Anlässe, mit Fotos, Abgaben und Programm aus eCamp.",
+        "example": "Anmeldungen über die Abgabebox, Lagerfotos nach Aktivität."
+      },
+      "companies": {
+        "title": "Unternehmen & KMU",
+        "text": "Geschäftsleitung und Teams protokollieren einheitlich und im eigenen Erscheinungsbild.",
+        "example": "Wöchentliche GL-Sitzung, Pendenzen mit klarer Zuständigkeit."
+      },
+      "committees": {
+        "title": "Kommissionen & Stiftungen",
+        "text": "Nachvollziehbare Protokolle mit Version und öffentlicher Echtheitsprüfung.",
+        "example": "Stiftungsrat zweimal im Jahr, Protokolle gehen an Externe."
+      }
+    }
+  },
+  "security": {
+    "eyebrow": "Sicherheit & Datenschutz",
+    "title": "Ihre Protokolle gehören Ihnen. Das merkt man im Detail.",
+    "text": "Protokolle enthalten Personendaten, Beschlüsse und Finanzen. hocX ist von Anfang an darauf ausgelegt – mit öffentlichen Rechtstexten, Auftragsbearbeitungsvertrag und einer vollständigen Liste der Unterauftragsbearbeiter.",
+    "privacy": "Datenschutzerklärung",
+    "subprocessors": "Unterauftragsbearbeiter",
+    "items": {
+      "hosting": {
+        "title": "Server in Europa"
+      },
+      "backup": {
+        "title": "Verschlüsselte Backups"
+      },
+      "login": {
+        "title": "Passkeys und zweiter Faktor",
+        "text": "Anmeldung mit Passkey oder Authenticator-App. Die Organisation kann den zweiten Faktor für alle vorschreiben."
+      },
+      "passwords": {
+        "title": "Geprüfte Passwörter",
+        "text": "Bekannt gewordene Passwörter werden abgelehnt, verdächtige Anmeldungen gemeldet."
+      },
+      "contracts": {
+        "title": "Klare Verträge",
+        "text": "Auftragsbearbeitungsvertrag direkt im Profil annehmen, Unterauftragsbearbeiter öffentlich."
+      },
+      "export": {
+        "title": "Ihre Daten zum Mitnehmen",
+        "text": "Gesamtexport jederzeit, Datenauskunft für jede Person als verschlüsselte ZIP-Datei."
+      }
+    }
   },
   "pricing": {
     "eyebrow": "Preise",
     "title": "Faire Preise, die mitwachsen.",
-    "note": "Alle Preise in CHF, exkl. MWST. Jederzeit kündbar.",
+    "note": "Alle Preise in CHF, exkl. MWST. {days} Tage kostenlos testen, danach monatlich oder jährlich.",
     "intervalLabel": "Abrechnungsintervall",
     "monthly": "Monatlich",
     "yearly": "Jährlich",
@@ -140,28 +415,69 @@
     "usersUnlimited": "Unbegrenzt Benutzer",
     "storageGb": "{gb} GB Speicher",
     "storageUnlimited": "Unbegrenzter Speicher",
-    "ctaFeatured": "30 Tage testen",
+    "ctaFeatured": "{days} Tage testen",
     "ctaDefault": "Mit {plan} beginnen",
     "mailSubject": "Anfrage hocX {plan}",
-    "empty": "Die aktuellen Preise sind gerade nicht verfügbar. Bitte versuchen Sie es später erneut."
+    "empty": "Die aktuellen Preise sind gerade nicht verfügbar. Bitte versuchen Sie es später erneut.",
+    "storagePackages": "Zusätzlicher Speicher lässt sich als Paket zubuchen.",
+    "compareLink": "Alle Funktionen im Vergleich →",
+    "perMonthEquivalent": "entspricht {price} pro Monat",
+    "orYearly": "oder {price} jährlich"
+  },
+  "faq": {
+    "eyebrow": "Fragen",
+    "title": "Was oft gefragt wird.",
+    "lead": "Etwas fehlt? Schreiben Sie uns, wir antworten persönlich.",
+    "items": {
+      "word": {
+        "q": "Können wir unsere bestehenden Word-Protokolle übernehmen?",
+        "a": "Ja. Laden Sie ganze Archive als .docx hoch oder direkt aus OneDrive, SharePoint oder Google Drive. hocX erkennt Tabellen, Anwesenheit, Termine und Texte, Sie prüfen und bestätigen."
+      },
+      "data": {
+        "q": "Wo liegen unsere Daten?",
+        "a": "{hosting}. Datensicherungen sind verschlüsselt und liegen getrennt davon. Welche Dienste wir sonst einsetzen, steht öffentlich in der Liste der Unterauftragsbearbeiter."
+      },
+      "accounts": {
+        "q": "Brauchen alle Beteiligten ein Konto?",
+        "a": "Nein. Wer nur Unterlagen abgibt, nutzt die Abgabebox über einen persönlichen Link. Konten braucht, wer Protokolle schreibt, Pendenzen erledigt oder Fotos verwaltet."
+      },
+      "mobile": {
+        "q": "Funktioniert hocX auf dem Handy?",
+        "a": "Ja. hocX lässt sich als App auf den Homescreen legen und hat einen eigenen Editor fürs Mitschreiben am Handy, live zusammen mit allen anderen."
+      },
+      "languages": {
+        "q": "In welchen Sprachen gibt es hocX?",
+        "a": "{languages}. Jede Person wählt ihre Sprache selbst, auch E-Mails kommen in dieser Sprache."
+      },
+      "trial": {
+        "q": "Was passiert nach den {days} Tagen?",
+        "a": "Die Testphase ist kostenlos und endet ohne Kosten, wenn Sie kein Abo abschliessen. Für den Test braucht es keine Kreditkarte, und Ihre Daten können Sie jederzeit exportieren."
+      }
+    }
   },
   "cta": {
     "titleLead": "Die nächste Sitzung kommt bestimmt.",
     "titleEmphasis": "Das Protokoll diesmal auch.",
-    "text": "30 Tage alle Funktionen testen. Bestehende Word-Protokolle übernehmen wir für Sie.",
+    "text": "{days} Tage alle Funktionen des gewählten Abos testen.",
     "start": "Jetzt starten",
     "demo": "Demo vereinbaren"
   },
   "footer": {
-    "copyright": "© {year} hocX",
-    "contact": "Kontakt",
-    "login": "Anmelden",
+    "tagline": "Sitzungen, Protokolle und Pendenzen für Organisationen.",
+    "navLabel": "Fusszeile",
+    "product": "Produkt",
+    "features": "Funktionen",
+    "pricing": "Preise",
+    "news": "Neuigkeiten",
+    "docs": "Dokumentation",
+    "trust": "Vertrauen",
     "privacy": "Datenschutzerklärung",
     "terms": "Nutzungsbedingungen",
-    "navLabel": "Fusszeile"
-  },
-  "customers": {
-    "label": "Im Einsatz bei"
+    "subprocessors": "Unterauftragsbearbeiter",
+    "contactTitle": "Kontakt",
+    "contact": "Kontakt",
+    "login": "Anmelden",
+    "copyright": "© {year} hocX"
   },
   "comparison": {
     "eyebrow": "Vergleich",

@@ -1,131 +1,406 @@
 {
   "meta": {
-    "title": "hocX – Meetings and minutes for organizations and SMEs",
-    "description": "hocX organises meetings for organizations and SMEs: minutes, events, action items, attendance and finances in one place."
+    "title": "hocX – meetings, minutes and tasks for organisations",
+    "description": "hocX is the shared workspace for boards, management teams and committees: agenda, minutes, tasks, events, attendance and finances in one place."
+  },
+  "brand": {
+    "home": "hocX – go to the home page"
   },
   "nav": {
     "label": "Main navigation",
-    "howItWorks": "How it works",
-    "features": "Features",
+    "product": "Product",
+    "audiences": "Who it's for",
+    "security": "Security",
     "pricing": "Pricing",
+    "news": "New in {version}",
     "login": "Sign in",
-    "tryFree": "Try for free",
+    "tryFree": "Try for {days} days",
     "language": "Language",
     "comparison": "Comparison"
   },
   "hero": {
-    "badgeNew": "New",
-    "badgeText": "Import existing Word minutes in minutes",
+    "announceLabel": "New in hocX {version}: {title}",
     "titleLead": "From the meeting to finished minutes.",
     "titleEmphasis": "No rework.",
-    "lead": "hocX organises meetings for organizations and SMEs: minutes, events, action items, attendance and finances in one place – ending with a clean PDF in your own corporate design.",
-    "ctaPrimary": "Try free for 30 days",
-    "ctaSecondary": "How it works →",
-    "note": "No credit card"
+    "lead": "hocX is the shared workspace for boards, management teams and committees: agenda, minutes, tasks, events, attendance and finances in one place. At the end you have a finished PDF.",
+    "ctaPrimary": "Try free for {days} days",
+    "ctaSecondary": "See the product",
+    "bulletsLabel": "At a glance",
+    "bulletNoCard": "No credit card",
+    "bulletEurope": "Servers in Europe"
   },
   "mock": {
-    "url": "seetal.hocx.ch/protokolle/P-2026-014",
-    "agendaLabel": "Agenda",
+    "url": "your-club.hocx.ch/minutes",
+    "title": "Board meeting August",
+    "meta": "Wed 12.08. · 19:00 · Meeting room",
+    "stepPlanned": "Planned",
+    "stepPrepared": "Prepared",
+    "stepRunning": "In progress",
+    "stepClose": "Close",
+    "outline": "Outline",
     "agendaItem": "{number} · {title}",
     "agendaWelcome": "Welcome",
     "agendaAttendance": "Attendance",
     "agendaFinances": "Finances",
-    "agendaAnniversary": "Anniversary 2027",
-    "agendaTodos": "Action items",
+    "agendaAnniversary": "Anniversary",
+    "agendaTodos": "Tasks",
+    "agendaEvents": "Events",
     "agendaMisc": "Other business",
-    "meetingMeta": "Board meeting · 12 August 2026",
+    "saved": "All changes saved",
+    "lastChanged": "Last changed by Anna M. · 1 min ago",
     "balanceLabel": "Balance",
-    "balanceValue": "CHF 12'480.00",
+    "balanceValue": "CHF 12,480.00",
     "deltaLabel": "Since last meeting",
-    "deltaValue": "+ CHF 1'920.00",
+    "deltaValue": "+ CHF 1,920.00",
     "colDate": "Date",
     "colDescription": "Description",
     "colAmount": "Amount",
     "tx1Date": "02.08.",
-    "tx1Text": "Fees & payments July",
-    "tx1Amount": "+ 2'400.00",
+    "tx1Text": "July contributions",
+    "tx1Amount": "+ 2,400.00",
     "tx2Date": "05.08.",
-    "tx2Text": "Sponsorship Meier Printing",
+    "tx2Text": "Printer sponsorship",
     "tx2Amount": "+ 300.00",
     "tx3Date": "09.08.",
     "tx3Text": "Room rental",
     "tx3Amount": "− 780.00",
-    "note": "The treasurer explains the current position. The board approves the anniversary budget up to <strong>CHF 3'000.–</strong>.",
-    "liveLabel": "Live now",
-    "newTodos": "New action items",
+    "note": "The treasurer explains the figures. The board approves the anniversary budget of up to <strong>CHF 3,000</strong>",
+    "decision": "Decision",
+    "decisionText": "Anniversary budget approved · 5 yes, 0 no, 1 abstention",
+    "attendance": "Attendance",
+    "present": "{count} present",
+    "excused": "{count} excused",
+    "newTodos": "New tasks",
     "todo1Title": "Get a quote for the venue",
     "todo1Meta": "Luca K. · by next meeting",
     "todo2Title": "Send invitations",
-    "todo2Meta": "Anna M. · 20.08.2026",
-    "autosaved": "Saved automatically"
+    "todo2Meta": "Anna M. · 20.08.",
+    "nextEvents": "Upcoming events",
+    "eventMonth": "Aug",
+    "eventDay": "23",
+    "eventTitle": "Annual event",
+    "eventPlace": "Community hall",
+    "conflictTitle": "Luca is editing the same text.",
+    "conflictText": "Both versions are kept – you decide."
+  },
+  "customers": {
+    "label": "Used by",
+    "count": "More than {count} organisations work with hocX."
   },
   "steps": {
-    "title": "One meeting, three phases – hocX supports them all.",
-    "lead": "The template defines what belongs in every set of minutes. hocX fills in the rest by itself: events, open action items, finances, attendance.",
+    "title": "One meeting, three phases. hocX supports all of them.",
+    "lead": "The template defines what belongs in every set of minutes. hocX fills in the rest: upcoming events, open tasks, balance, attendance.",
     "step1Label": "01 — Before",
     "step1Title": "Minutes from the template",
-    "step1Text": "Agenda items, upcoming events and open action items from the last meeting are already filled in. Texts can be carried over from the last meeting.",
+    "step1Text": "Agenda items, events and the open tasks from the last meeting are already there. Texts can be carried over from the last meeting.",
+    "step1Template": "Template “Board meeting”",
+    "step1Blocks": "7 blocks",
+    "step1Todos": "Open tasks",
+    "step1TodosValue": "4 carried over",
+    "step1Events": "Events until next meeting",
+    "step1Balance": "Balance",
     "step2Label": "02 — During",
-    "step2Title": "Write together, live",
-    "step2Text": "Several people write at the same time. Record attendance, capture decisions, assign action items – right inside the agenda item.",
+    "step2Title": "Write live, together",
+    "step2Text": "Several people write at the same time, on mobile too. Record attendance, capture decisions, assign tasks right in the agenda item.",
+    "step2Live1": "Anna is writing in <strong>3 · Finances</strong>",
+    "step2Live2": "Luca is at <strong>4 · Anniversary</strong>",
+    "step2Live3": "Reto is recording attendance",
     "step3Label": "03 — After",
-    "step3Title": "PDF in your corporate design",
-    "step3Text": "One click creates the finished document with cover page, table of contents, logo and your colours. Action items go straight to the people responsible."
+    "step3Title": "Finished PDF, tasks sent out",
+    "step3Text": "One click creates the finished document. Tasks are emailed to the people responsible.",
+    "step3Cover": "Minutes board meeting",
+    "step3Org": "Your organisation",
+    "step3Pdf": "PDF created",
+    "step3Pages": "12 pages",
+    "step3Todos": "5 tasks",
+    "step3Sent": "sent out",
+    "step3Version": "Version 1"
   },
-  "features": {
-    "eyebrow": "Features",
-    "title": "Everything your board or management otherwise spreads across five tools.",
-    "eventsTitle": "Events & action items that think ahead",
-    "eventsText": "Events grouped by tags, cancellations in one click. Action items from the minutes keep their origin, owner and due date – including “by the next meeting”.",
-    "tagMeeting": "Meeting",
-    "tagProject": "Project",
-    "tagBoard": "Board",
-    "tagEvent": "Event",
-    "event1Month": "Aug",
-    "event1Day": "12",
-    "event1Title": "Board meeting",
-    "event1Meta": "Meeting room · 19:00",
-    "event2Month": "Aug",
-    "event2Day": "23",
-    "event2Title": "Annual event",
-    "event2Meta": "Congress centre · all day",
-    "event3Month": "Sep",
-    "event3Day": "02",
-    "event3Title": "Project review",
-    "event3Meta": "Cancelled",
-    "attendanceTitle": "Attendance, decisions & finances",
-    "attendanceText": "Record attendance and apologies per meeting, document decisions traceably. Balance and transactions appear right in the minutes.",
-    "present": "✓ Present {count}",
-    "excused": "Excused {count}",
-    "absent": "Absent {count}",
-    "submissionTitle": "Document submission without login",
-    "submissionText": "Reports, receipts, documents: members, employees and partners upload via a secure link. Files are scanned for viruses and land right at the correct event.",
-    "submissionUrl": "abgabe.hocx.ch/<strong>seetal</strong>/jahresbericht",
-    "mediaTitle": "Photos & media, sorted automatically",
-    "mediaText": "Albums by period and occasion, similar photos grouped, the best one suggested. And shared with partner organisations.",
-    "mediaMore": "+{count}",
-    "importTitle": "Word import for old minutes",
-    "importText": "Upload entire archives of .docx files. hocX recognises tables, attendance, events and texts – you just review and confirm.",
-    "import1File": "Protokoll_GV_2024.docx",
-    "import1Status": "Imported",
-    "import2File": "Vorstand_März_2025.docx",
-    "import2Status": "Review"
+  "tour": {
+    "eyebrow": "Product",
+    "title": "Everything boards and management teams otherwise spread across five tools.",
+    "tabsLabel": "Product areas",
+    "availableFrom": "Included from {plan}",
+    "addon": "Available as an add-on",
+    "tabs": {
+      "protocol": {
+        "label": "Minutes",
+        "title": "Minutes everyone can write at the same time.",
+        "text": "The editor shows who is where and saves every change instantly. If two people change the same entry, hocX asks instead of silently overwriting.",
+        "point1": "Take minutes live on a laptop or phone",
+        "point2": "Every block shows who changed it last",
+        "point3": "Templates with blocks: text, tables, matrix, lists, attendance, balance",
+        "point4": "When closing, hocX shows what differs from the template"
+      },
+      "todos": {
+        "label": "Tasks",
+        "title": "Tasks that know where they came from.",
+        "text": "Every task from the minutes carries its agenda item, owners and due date with it, including “by the next meeting”. Recurring work is bundled in task packages.",
+        "point1": "Digest email for new tasks, reminder shortly before the due date",
+        "point2": "Task packages create tasks per event or every year",
+        "point3": "Optional fines for late tasks, with your own rates",
+        "point4": "Drag and drop files straight onto the task"
+      },
+      "photos": {
+        "label": "Photos",
+        "title": "Thousands of photos, and you still find the right one.",
+        "text": "Photos land at the right event or activity by their capture time. Search finds them by tags, albums, events and places.",
+        "point1": "Activities from eCamp, by hand or via CSV",
+        "point2": "Place names from GPS, worked out on our own server",
+        "point3": "Correct the capture date of whole uploads at once",
+        "point4": "Share albums with partner organisations"
+      },
+      "submissions": {
+        "label": "Submission box",
+        "title": "Collect documents without anyone needing an account.",
+        "text": "Reports, receipts, registrations: members, staff and partners upload through a personal link. Every file is checked before anyone sees it.",
+        "point1": "Virus scan with quarantine before release",
+        "point2": "Location data is removed from photos",
+        "point3": "A submission completes the matching task automatically",
+        "point4": "Links expire after the deadline"
+      },
+      "documents": {
+        "label": "Documents",
+        "title": "Minutes in your own corporate design.",
+        "text": "In the Document Studio you design colours, fonts, header and footer, cover page and table of contents with a live preview. Every PDF can be publicly checked for authenticity.",
+        "point1": "Templates for minutes and lists",
+        "point2": "The check page shows whether a PDF is genuine and the latest version",
+        "point3": "Confirmed organisations get the “Verified” badge",
+        "point4": "Tables as Excel or CSV, events as a calendar file"
+      },
+      "import": {
+        "label": "Import",
+        "title": "Bring your existing files, don't retype them.",
+        "text": "A wizard brings in whole folders from the cloud or a ZIP file. hocX recognises old Word minutes as minutes, including tables, attendance and events.",
+        "point1": "OneDrive, SharePoint, Google Drive, Google Photos, Dropbox",
+        "point2": "kDrive, Nextcloud and other WebDAV storage",
+        "point3": "Preview with rules before the import, report afterwards",
+        "point4": "Email as soon as a large import is finished"
+      }
+    },
+    "mock": {
+      "protocolBlock": "4 · Anniversary",
+      "protocolChanged": "Last changed by Luca K. · just now",
+      "protocolText": "The committee suggests celebrating the anniversary on <strong>12 June</strong>. Luca gets two quotes by the next meeting.",
+      "conflictChip": "Question",
+      "conflictTitle": "Anna changed this task at the same time",
+      "yours": "Your version",
+      "theirs": "Anna's version",
+      "yoursText": "Get a quote for the venue",
+      "yoursMeta": "Luca K. · by 26.08.",
+      "theirsText": "Get two quotes for the venue",
+      "theirsMeta": "Luca K. · by next meeting",
+      "keepMine": "Use mine",
+      "keepTheirs": "Keep Anna's version",
+      "factBlocks": "Blocks",
+      "factBlocksValue": "Text, table, matrix, list, image",
+      "factAuto": "Automatic",
+      "factAutoValue": "Events, tasks, balance",
+      "factClose": "When closing",
+      "factCloseValue": "Differences from the template",
+      "todosTitle": "My tasks",
+      "todosOpen": "Open",
+      "todosWeek": "This week",
+      "todosDone": "Done",
+      "todo1": "Get a quote for the venue",
+      "todo1Meta": "From agenda item 4 · Luca K.",
+      "todo1Due": "by next meeting",
+      "todo2": "Prepare treasurer's report",
+      "todo2Meta": "Task package year-end · Anna M.",
+      "todo2Due": "01.12.",
+      "todo2Fine": "Fine if late",
+      "todo3": "Send annual event invitations",
+      "todo3Meta": "From agenda item 6 · Anna M.",
+      "todo3Due": "in 3 days",
+      "todo4": "Submit annual report",
+      "todo4Meta": "Submission box · 14 of 18 received",
+      "todo4Due": "31.01.",
+      "todo5": "Proofread July minutes",
+      "todo5Meta": "Reto B.",
+      "todo5Due": "done",
+      "packageChip": "Task package",
+      "packageText": "Year-end: 6 tasks, to the treasurer every year on 1 December",
+      "albumTitle": "Summer camp",
+      "albumMeta": "412 photos · 48 activities from eCamp",
+      "bestOf": "Best of",
+      "grouped": "Similar grouped",
+      "share": "Share",
+      "activityChip": "Activity",
+      "activityTitle": "Hike to the mountain lake",
+      "activityMeta": "Mon, 08:30 – 16:00 · 23 photos",
+      "similar": "+6 similar",
+      "place": "Near Kandersteg",
+      "submissionUrl": "submit.your-organisation.ch/annual-report",
+      "submissionOrg": "Your organisation",
+      "submissionTitle": "Submit annual report",
+      "submissionMeta": "Deadline 31.01. · PDF or Word",
+      "submissionDrop": "Drag a file here or choose one",
+      "file1": "Annual_report_group_A.pdf",
+      "file1Status": "Checked",
+      "file2": "Photos_outing.zip",
+      "file2Status": "Virus scan",
+      "received": "Received",
+      "receivedValue": "14 / 18",
+      "todoDone": "Task done",
+      "todoDoneText": "Group A's submission automatically completed the task “Submit annual report”.",
+      "docCover": "Minutes board meeting",
+      "docMeta": "12 August · Version 1",
+      "docOrg": "Your organisation",
+      "docPage": "Page 3",
+      "docVerify": "Check authenticity",
+      "verifyTitle": "This document is genuine.",
+      "verifyIssuer": "Issued by <strong>Your organisation</strong>",
+      "verifyBadge": "Verified",
+      "verifyVersion": "Minutes · Version 1",
+      "verifyHint": "Only a fingerprint of the file is checked. The PDF itself never leaves your browser.",
+      "importStep1": "1 · Source",
+      "importStep2": "2 · Selection",
+      "importStep3": "3 · Rules & preview",
+      "importStep4": "4 · Import",
+      "importProgress": "Import from OneDrive running",
+      "importCount": "2,104 of 3,280 files",
+      "importFile1": "Minutes_AGM.docx",
+      "importFile1Status": "Imported as minutes",
+      "importFile2": "Board_March.docx",
+      "importFile2Status": "Review",
+      "sourceOneDrive": "Microsoft 365",
+      "sourceSharePoint": "Teams and sites",
+      "sourceDrive": "incl. Google Docs as PDF",
+      "sourcePhotos": "Pick photos",
+      "sourceDropbox": "read-only",
+      "sourceWebdav": "via WebDAV",
+      "sourceZip": "from your device",
+      "sourceWord": ".docx archives",
+      "sourceZipName": "ZIP or folder",
+      "sourceWordName": "Word minutes"
+    }
   },
-  "layouts": {
-    "eyebrow": "Document layouts",
-    "title": "Minutes in your own corporate design.",
-    "text": "Design colours, fonts, header and footer, cover page and table of contents – in the Document Studio with your own corporate design and live preview. Every PDF is cleanly typeset, fit for archiving (PDF/A) and verifiable through the authenticity check.",
-    "coverTitle": "Minutes",
-    "coverSubtitle": "Board meeting",
-    "coverMeta": "12 August 2026 · P-2026-014",
-    "organisation": "Team Seetal",
-    "pageNumber": "Page {page}",
-    "sectionAnniversary": "Anniversary"
+  "more": {
+    "title": "And everything that otherwise gets left undone.",
+    "lead": "The core features are in every plan and work together. Anything only included in a particular plan is marked.",
+    "items": {
+      "events": {
+        "title": "Events",
+        "text": "Grouped by tags, cancelled with one click and available as a calendar subscription for Outlook, Apple and Google."
+      },
+      "attendance": {
+        "title": "Attendance",
+        "text": "Recorded per meeting, with apologies and statistics for the whole year."
+      },
+      "finance": {
+        "title": "Cash book",
+        "text": "Accounts, transactions and a balance that appears right in the minutes."
+      },
+      "lists": {
+        "title": "Lists",
+        "text": "Member lists, duties, equipment – with columns you define yourself."
+      },
+      "search": {
+        "title": "Search",
+        "text": "{shortcut} finds minutes, tasks, files and lists, synonyms included."
+      },
+      "roles": {
+        "title": "Roles",
+        "text": "Four standard roles – or your own roles with exactly the rights needed."
+      },
+      "mobile": {
+        "title": "On the go",
+        "text": "As an app on your home screen, with its own editor for meetings on the phone."
+      },
+      "languages": {
+        "title": "Languages",
+        "text": "{languages} – everyone in their own language."
+      },
+      "domain": {
+        "title": "Own domain",
+        "text": "hocX at your own address, for example minutes.your-organisation.ch."
+      },
+      "export": {
+        "title": "Full export",
+        "text": "All your organisation's data as a file at any time, without asking support."
+      }
+    }
+  },
+  "news": {
+    "eyebrow": "New in hocX {version}",
+    "title": "What has happened in the last few weeks.",
+    "lead": "hocX is released at short intervals. Here are the new features of each version.",
+    "all": "All news →",
+    "version": "hocX {version}",
+    "listLabel": "New features of the latest versions"
+  },
+  "changes": {
+    "metaTitle": "News – hocX",
+    "metaDescription": "New features in hocX, version by version.",
+    "eyebrow": "News",
+    "title": "New features in hocX",
+    "lead": "Every feature release with a short summary. Bug fixes ship continuously and are not listed individually here.",
+    "version": "hocX {version}",
+    "empty": "No news yet.",
+    "back": "Back to the home page"
+  },
+  "audiences": {
+    "eyebrow": "Who it's for",
+    "title": "For organisations that meet regularly and have things to do afterwards.",
+    "typical": "Typical:",
+    "items": {
+      "boards": {
+        "title": "Boards & associations",
+        "text": "Prepare meetings, record decisions, follow up on tasks – across terms of office.",
+        "example": "Board meeting every month, general assembly once a year."
+      },
+      "youth": {
+        "title": "Youth organisations",
+        "text": "Leader meetings, camps and events, with photos, submissions and programmes from eCamp.",
+        "example": "Registrations through the submission box, camp photos by activity."
+      },
+      "companies": {
+        "title": "Companies & SMEs",
+        "text": "Management and teams take minutes consistently and in their own corporate design.",
+        "example": "Weekly management meeting, tasks with clear ownership."
+      },
+      "committees": {
+        "title": "Committees & foundations",
+        "text": "Traceable minutes with versions and public authenticity checks.",
+        "example": "Foundation board twice a year, minutes go to external parties."
+      }
+    }
+  },
+  "security": {
+    "eyebrow": "Security & privacy",
+    "title": "Your minutes belong to you. You notice it in the details.",
+    "text": "Minutes contain personal data, decisions and finances. hocX is built for that from the start – with public legal texts, a data processing agreement and a complete list of sub-processors.",
+    "privacy": "Privacy Policy",
+    "subprocessors": "Sub-processors",
+    "items": {
+      "hosting": {
+        "title": "Servers in Europe"
+      },
+      "backup": {
+        "title": "Encrypted backups"
+      },
+      "login": {
+        "title": "Passkeys and second factor",
+        "text": "Sign in with a passkey or authenticator app. The organisation can require the second factor for everyone."
+      },
+      "passwords": {
+        "title": "Checked passwords",
+        "text": "Leaked passwords are rejected, suspicious sign-ins are reported."
+      },
+      "contracts": {
+        "title": "Clear contracts",
+        "text": "Accept the data processing agreement right in the profile, sub-processors are public."
+      },
+      "export": {
+        "title": "Your data to take with you",
+        "text": "Full export at any time, data access request for every person as an encrypted ZIP file."
+      }
+    }
   },
   "pricing": {
     "eyebrow": "Pricing",
     "title": "Fair prices that grow with you.",
-    "note": "All prices in CHF, excl. VAT. Cancel anytime.",
+    "note": "All prices in CHF, excl. VAT. Try free for {days} days, then pay monthly or yearly.",
     "intervalLabel": "Billing interval",
     "monthly": "Monthly",
     "yearly": "Yearly",
@@ -140,28 +415,69 @@
     "usersUnlimited": "Unlimited users",
     "storageGb": "{gb} GB storage",
     "storageUnlimited": "Unlimited storage",
-    "ctaFeatured": "Try for 30 days",
+    "ctaFeatured": "Try for {days} days",
     "ctaDefault": "Start with {plan}",
     "mailSubject": "hocX enquiry {plan}",
-    "empty": "Current prices are not available right now. Please try again later."
+    "empty": "Current prices are not available right now. Please try again later.",
+    "storagePackages": "Extra storage can be added as a package.",
+    "compareLink": "Compare all features →",
+    "perMonthEquivalent": "equals {price} per month",
+    "orYearly": "or {price} per year"
+  },
+  "faq": {
+    "eyebrow": "Questions",
+    "title": "Frequently asked.",
+    "lead": "Something missing? Write to us, we reply personally.",
+    "items": {
+      "word": {
+        "q": "Can we bring our existing Word minutes?",
+        "a": "Yes. Upload whole archives as .docx or straight from OneDrive, SharePoint or Google Drive. hocX recognises tables, attendance, events and text; you review and confirm."
+      },
+      "data": {
+        "q": "Where is our data stored?",
+        "a": "{hosting}. Backups are encrypted and stored separately. The other services we use are listed publicly in the list of sub-processors."
+      },
+      "accounts": {
+        "q": "Does everyone involved need an account?",
+        "a": "No. Anyone who only hands in documents uses the submission box via a personal link. Accounts are for people who write minutes, complete tasks or manage photos."
+      },
+      "mobile": {
+        "q": "Does hocX work on a phone?",
+        "a": "Yes. hocX can be added to the home screen as an app and has its own editor for taking minutes on the phone, live with everyone else."
+      },
+      "languages": {
+        "q": "Which languages is hocX available in?",
+        "a": "{languages}. Everyone chooses their own language, and emails arrive in that language too."
+      },
+      "trial": {
+        "q": "What happens after the {days} days?",
+        "a": "The trial is free and ends at no cost if you don't take out a plan. No credit card is needed for the trial, and you can export your data at any time."
+      }
+    }
   },
   "cta": {
-    "titleLead": "The next meeting is sure to come.",
+    "titleLead": "The next meeting is coming.",
     "titleEmphasis": "This time, so are the minutes.",
-    "text": "Try all features for 30 days. We'll migrate your existing Word minutes for you.",
+    "text": "Try all features of the chosen plan for {days} days.",
     "start": "Get started",
     "demo": "Book a demo"
   },
   "footer": {
-    "copyright": "© {year} hocX",
-    "contact": "Contact",
-    "login": "Sign in",
+    "tagline": "Meetings, minutes and tasks for organisations.",
+    "navLabel": "Footer",
+    "product": "Product",
+    "features": "Features",
+    "pricing": "Pricing",
+    "news": "News",
+    "docs": "Documentation",
+    "trust": "Trust",
     "privacy": "Privacy Policy",
     "terms": "Terms of Use",
-    "navLabel": "Footer"
-  },
-  "customers": {
-    "label": "Used by"
+    "subprocessors": "Sub-processors",
+    "contactTitle": "Contact",
+    "contact": "Contact",
+    "login": "Sign in",
+    "copyright": "© {year} hocX"
   },
   "comparison": {
     "eyebrow": "Comparison",

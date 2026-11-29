@@ -28,6 +28,13 @@ describe("WebsiteCustomers", () => {
     expect(container.querySelectorAll("img")).toHaveLength(1);
   });
 
+  it("shows the rounded count without names when no one is listed", () => {
+    render(<WebsiteCustomers customers={[]} organizationsAtLeast={40} />);
+    const section = screen.getByRole("region", { name: "Im Einsatz bei" });
+    expect(within(section).getByText("Über 40 Organisationen arbeiten mit hocX.")).toBeVisible();
+    expect(within(section).queryByRole("list")).toBeNull();
+  });
+
   it("renders nothing without customers", () => {
     const { container } = render(<WebsiteCustomers customers={[]} />);
     expect(container).toBeEmptyDOMElement();

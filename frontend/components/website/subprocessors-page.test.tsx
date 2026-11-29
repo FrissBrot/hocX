@@ -63,7 +63,9 @@ describe("SubprocessorsPage (öffentliche Seite «Unterauftragsbearbeiter»)", (
     state.list = { items: [{ name: "<img src=x onerror=alert(1)>", purpose: "<b>x</b>", country: "CH", data_categories: "-" }], changed_at: null };
     const { container } = render(await SubprocessorsPage());
 
-    expect(container.querySelector("img")).toBeNull();
+    // Einziges Bild ist das Zeichen der Website in Kopf- und Fusszeile
+    expect(container.querySelector("main img")).toBeNull();
+    expect([...container.querySelectorAll("img")].every((img) => img.classList.contains("ws-brand-icon"))).toBe(true);
     expect(container.querySelector("tbody b")).toBeNull();
     expect(screen.getByRole("rowheader").textContent).toBe("<img src=x onerror=alert(1)>");
   });

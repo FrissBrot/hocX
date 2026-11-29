@@ -1283,7 +1283,15 @@ export type PublicFeature = {
   standalone_price_monthly_rp: number | null;
 };
 
-export type PublicPlanComparison = { plans: PublicPlan[]; features: PublicFeature[] };
+export type PublicPlanComparison = {
+  plans: PublicPlan[];
+  features: PublicFeature[];
+  /** Mindestens ein buchbares Speicher-Zusatzpaket im Katalog */
+  storage_packages_available?: boolean;
+};
+
+/** Abgerundete Anzahl Organisationen (GET /api/public/customers/count), null unter der Mindestzahl. */
+export type PublicCustomerCount = { organizations_at_least: number | null };
 
 /** Kunde fuer "Im Einsatz bei" auf der oeffentlichen Website (GET /api/public/customers). */
 export type PublicCustomerLogo = {
