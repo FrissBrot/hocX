@@ -234,9 +234,10 @@ class AccessService:
         additiv: die Freigabe wird erst gefragt, wenn die Rollenprüfung ablehnt.
         ``allow_context_grant=False`` für Schreib- und Weitergabewege (Tags, Aufnahmedatum,
         Einbetten in Dokumente, Live-Clip/ZIP): dort zählen nur Rollenrechte."""
-        if not self.protocol_export_view_allows(db, user, stored_file_id):
-            # Vor Rollen- und Kontext-Freigaben: ein Protokoll-PDF einer anderen Sicht enthält
-            # Daten, die diese Person nicht sehen darf (404 wie unbekannt, kein Existenz-Orakel)
+        if not self.protocol_export_view_allows(db, user, stored_file_id) or not self.foreign_export_allows(db, user, stored_file_id):
+            # Vor Rollen- und Kontext-Freigaben: ein Protokoll-PDF einer anderen Sicht bzw. ein
+            # fremder Export mit Mitglieder-/Finanzdaten enthält Daten, die diese Person nicht
+            # sehen darf (404 wie unbekannt, kein Existenz-Orakel)
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored file not found")
         try:
             self._ensure_role_can_read_stored_file(db, user, stored_file_id)
@@ -266,6 +267,33 @@ class AccessService:
             return True
         key = document_view_key(db, user)
         return key == FULL_VIEW or all(view == key for view in views)
+
+    def foreign_export_allows(self, db: Session, user: CurrentUser, stored_file_id: int) -> bool:
+        """Export ohne Protokollbezug (Mitgliederliste, Kassenbericht, Bussenliste …), den jemand
+        anderes erzeugt hat: die Engine hat ihn nach den Rechten des Exportierenden gefüllt. Lesbar
+        nur, wenn die eigenen Exporte vollständig wären (exports_are_complete: sonst nur eigene
+        Bussen/eigene Zeile/eigene Vorlagen) und mit den Datenrechten, die der Inhalt verlangte
+        (documents.permissions.may_read_export) - sonst lüde z. B. die Kasse die Mitgliederliste
+        mit allen E-Mail-Adressen. Eigene Exporte bleiben immer lesbar. Keine Exportdatei: keine
+        Einschränkung."""
+        from app.documents.permissions import may_read_export
+        from app.documents.service import exports_are_complete
+        from app.models.entities import DocumentExport
+
+        foreign = [
+            options or {}
+            for options, created_by in db.execute(
+                select(DocumentExport.options_json, DocumentExport.created_by).where(
+                    DocumentExport.stored_file_id == stored_file_id, DocumentExport.protocol_id.is_(None)
+                )
+            )
+            if created_by != user.user_id
+        ]
+        if not foreign:
+            return True
+        if not exports_are_complete(db, user):
+            return False
+        return all(may_read_export(user, options.get("access")) for options in foreign)
 
     def _ensure_role_can_read_stored_file(self, db: Session, user: CurrentUser, stored_file_id: int) -> None:
         protocol_ids = self.repository.protocol_ids_for_stored_file(db, stored_file_id=stored_file_id)

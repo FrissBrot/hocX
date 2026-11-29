@@ -1012,6 +1012,9 @@ def _finalize_render(
                 "verify_url": render_info.verify_link,
                 # Sicht des Exportierenden (document_view_key): Wiederverwendung nur innerhalb derselben
                 "view": document_view_key(db, user),
+                # Datenrechte, die der Inhalt verlangte (Mitgliederdaten, Finanzen): fremde Exporte
+                # ohne Protokollbezug nur mit denselben Rechten (permissions.may_read_export)
+                "access": sorted(prepared.ctx.used_access),
                 # Mandanten-ID im XMP nur mit freigegebener Anzeige (TYPST-011): Wechsel ergibt ein neues PDF
                 "identity": bool(tenant is not None and tenant.verify_show_identity),
                 # Eingeschränkte Fassung: welche Platzhalter das PDF enthält (fehlende Berechtigung)
