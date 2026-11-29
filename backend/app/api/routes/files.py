@@ -2195,7 +2195,7 @@ def download_stored_file(
     (a ZIP with IMG_1234.jpg + IMG_1234.mp4 - same names, so it can be uploaded again as a Live
     Photo). An ordinary photo has no clip: `video` is a 404, `both` is just the image."""
     require_permission(user, P.MEETINGS_READ)
-    stored_file = public_id_service.get_by_public_id(db, StoredFile, stored_file_id)
+    stored_file = public_id_service.get_by_public_id(db, StoredFile, stored_file_id)  # nosemgrep: public-id-lookup-without-tenant -- ensure_can_read_stored_file prüft Mandant und geteilte Alben
     if stored_file is None:
         raise HTTPException(status_code=404, detail="Stored file not found")
     access_service.ensure_can_read_stored_file(db, user, stored_file.id)
