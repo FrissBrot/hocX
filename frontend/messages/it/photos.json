@@ -150,7 +150,14 @@
     "eventSet": "Assegna in modo fisso",
     "eventAuto": "Automaticamente per data",
     "eventLinkedToast": "{count, plural, one {1 foto assegnata all'evento.} other {# foto assegnate all'evento.}}",
-    "eventAutoToast": "{count, plural, one {1 foto è di nuovo assegnata automaticamente per data.} other {# foto sono di nuovo assegnate automaticamente per data.}}"
+    "eventAutoToast": "{count, plural, one {1 foto è di nuovo assegnata automaticamente per data.} other {# foto sono di nuovo assegnate automaticamente per data.}}",
+    "activityProgress": "Assegnazione dell'attività",
+    "activityAction": "Attività",
+    "activityPlaceholder": "Scegli attività",
+    "activitySet": "Assegna in modo fisso",
+    "activityAuto": "Automaticamente per ora di scatto",
+    "activityLinkedToast": "{count, plural, one {1 foto assegnata all'attività.} other {# foto assegnate all'attività.}}",
+    "activityAutoToast": "{count, plural, one {1 foto è di nuovo assegnata automaticamente per ora di scatto.} other {# foto sono di nuovo assegnate automaticamente per ora di scatto.}}"
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# foto} other {# foto}}",
@@ -875,7 +882,7 @@
     "savedToast": "Attività salvata. Le foto vengono riassociate.",
     "deletedToast": "Attività eliminata.",
     "deleteTitle": "Elimina attività",
-    "deleteMessage": "Eliminare «{title}»? {count, plural, =0 {Nessuna foto è associata.} one {L'associazione di # foto va persa; la foto resta.} other {L'associazione di # foto va persa; le foto restano.}}",
+    "deleteMessage": "Eliminare «{title}»? {count, plural, =0 {Nessuna foto è associata.} one {# foto viene riassegnata (all'attività più piccola successiva che corrisponde, se esiste); la foto resta.} other {# foto vengono riassegnate (all'attività più piccola successiva che corrisponde, se esiste); le foto restano.}}",
     "createTitle": "Nuova attività",
     "editTitle": "Modifica attività",
     "form": {
@@ -927,12 +934,8 @@
       "importError": "Importazione non riuscita."
     },
     "viewer": {
-      "title": "Attività",
-      "confirmed": "confermata",
-      "confirm": "Conferma",
-      "remove": "Rimuovi",
-      "removeLabel": "Rimuovi associazione a «{title}»",
-      "decideError": "Impossibile modificare l'associazione."
+      "label": "Attività",
+      "moreTitles": "{titles}, +{count}"
     }
   }
 }

@@ -185,6 +185,46 @@ describe("PhotoBulkBar Stückelung und Termin (Upload-Verlauf)", () => {
     expect(showToastMock).toHaveBeenCalledWith("1 Foto wird wieder automatisch nach Datum zugeordnet.", "success");
   });
 
+  it("Aktivität: gleiche Bedienung wie Termin - fest zuordnen per Tastatur und zurück an die Regel", async () => {
+    browserApiFetchMock.mockImplementation((url: string) => {
+      if (url.startsWith("/api/time-markers")) {
+        return Promise.resolve({ items: [{ id: "tm-1", title: "Kräuterkunde", starts_at: "2026-07-15T10:00", ends_at: "2026-07-15T12:00", all_day: false }], total: 1 });
+      }
+      if (url === "/api/files/bulk-time-marker-link") return Promise.resolve({ updated_ids: ["a"], not_found_ids: [] });
+      return Promise.resolve([]);
+    });
+    render(<PhotoBulkBar selectedIds={["a"]} tagSuggestions={[]} onClearSelection={() => {}} onDone={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Aktivität" }));
+    const dialog = await screen.findByRole("dialog", { name: "Aktivität" });
+    const trigger = dialog.querySelector("button") as HTMLButtonElement;
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    fireEvent.click(await screen.findByRole("option", { name: /Kräuterkunde/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fest zuordnen" }));
+    await waitFor(() =>
+      expect(browserApiFetchMock).toHaveBeenCalledWith("/api/files/bulk-time-marker-link", {
+        method: "POST",
+        body: JSON.stringify({ file_ids: ["a"], mode: "set", time_marker_id: "tm-1" }),
+      }),
+    );
+    expect(showToastMock).toHaveBeenCalledWith("1 Foto der Aktivität zugeordnet.", "success");
+    fireEvent.click(screen.getByRole("button", { name: "Aktivität" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Automatisch nach Aufnahmezeit" }));
+    await waitFor(() =>
+      expect(browserApiFetchMock).toHaveBeenCalledWith("/api/files/bulk-time-marker-link", {
+        method: "POST",
+        body: JSON.stringify({ file_ids: ["a"], mode: "auto", time_marker_id: null }),
+      }),
+    );
+  });
+
+  it("ohne Aktivitäten im Verein kein Knopf «Aktivität»", async () => {
+    browserApiFetchMock.mockImplementation((url: string) => Promise.resolve(url.startsWith("/api/time-markers") ? { items: [], total: 0 } : []));
+    render(<PhotoBulkBar selectedIds={["a"]} tagSuggestions={[]} onClearSelection={() => {}} onDone={() => {}} />);
+    await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith("/api/time-markers?limit=500"));
+    expect(screen.queryByRole("button", { name: "Aktivität" })).not.toBeInTheDocument();
+  });
+
   it("bietet im Upload-Vorgang «Alle dieses Uploads auswählen» an", () => {
     browserApiFetchMock.mockResolvedValue([]);
     const onSelectAllInJob = vi.fn();

@@ -14,7 +14,7 @@ import { formatDateTime, formatFileSize } from "@/lib/utils/format";
 import type { FileAlbumRef, FileOverviewItem, PhotoAlbum, StoredFileMetadata } from "@/types/api";
 import { confirmAddToSharedAlbum } from "../album-share-release";
 import { CaptureDateBox } from "./capture-date-box";
-import { PhotoViewerActivitiesSection } from "./photo-viewer-activities";
+import { PhotoViewerActivityDetail } from "./photo-viewer-activities";
 import { PhotoViewerPlaceBox, SearchPlaceHandler } from "./photo-viewer-place";
 import { PhotoActionIcon } from "../photo-action-icon";
 import { formatPlaceLabel, type PhotoPlace } from "@/lib/photos/places";
@@ -75,12 +75,6 @@ export function PhotoViewerSidebar(props: Props) {
           onChanged={() => props.onPlaceChanged?.()}
         />
       </section>
-
-      {/* Aktivitäten (Zeitmarker, 1.7): eigener Abschnitt nach «Wann und wo» */}
-      <PhotoViewerActivitiesSection
-        fileId={item.id}
-        refreshKey={metadata ? `${metadata.capture_corrected_at ?? ""}|${metadata.exif_taken_at ?? ""}` : null}
-      />
 
       <AlbumSection item={item} albums={props.albums} canManage={props.canManage} onChange={props.onAlbumsChange} />
 
@@ -309,6 +303,13 @@ function DetailsSection({ item, metadata, albums, place }: { item: FileOverviewI
             <dd>{refParts.join(" · ")}</dd>
           </div>
         ) : null}
+        {/* Aktivität (Zeitmarker): gleich wie der Termin in «Bezug», automatisch, ohne Knöpfe */}
+        {isVideoItem(item) ? null : (
+          <PhotoViewerActivityDetail
+            fileId={item.id}
+            refreshKey={metadata ? `${metadata.capture_corrected_at ?? ""}|${metadata.exif_taken_at ?? ""}` : null}
+          />
+        )}
         <div className="photo-viewer-details-wide">
           <dt>{t("uploadedLabel")}</dt>
           <dd>

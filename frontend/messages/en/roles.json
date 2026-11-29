@@ -224,7 +224,7 @@
     "time_markers": {
       "manage": {
         "label": "Manage activities",
-        "description": "Create, change, import (CSV) and delete photo activities; confirm or remove the links between photos and activities."
+        "description": "Create, change, import (CSV) and delete photo activities. Photos are matched automatically."
       }
     }
   },

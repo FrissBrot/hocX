@@ -1,7 +1,8 @@
 """Aktivitäten (Zeitmarker) unter Fotos › «Aktivitäten» und im Fotodetail (Plan 2026-11-27, 1.7).
 
-Lesen mit Fotos-Leserecht (photos.read), Anlegen/Ändern/CSV und Bestätigen/Ablehnen von
-Zuordnungen mit «Aktivitäten verwalten» (time_markers.manage, 0301). Externe Marker sind schreibgeschützt (Änderungen über
+Lesen mit Fotos-Leserecht (photos.read), Anlegen/Ändern/CSV mit «Aktivitäten verwalten»
+(time_markers.manage, 0301). Die Zuordnung der Fotos ist automatisch (die kürzesten passenden
+Aktivitäten, parallele Programme alle, 0355); fest zuordnen wie bei Terminen über POST /files/bulk-time-marker-link. Externe Marker sind schreibgeschützt (Änderungen über
 die Quelle). Nur eigener Mandant, fremde IDs ergeben 404.
 """
 
@@ -22,7 +23,6 @@ from app.schemas.connections import (
     CsvImportResult,
     CsvPreviewRead,
     CsvPreviewRow,
-    FileMarkerDecision,
     FileMarkerRead,
     MarkerPage,
     MarkerRead,
@@ -33,7 +33,7 @@ from app.repositories.file_repository import StoredFileRepository
 from app.services import context_visibility_service, public_id_service
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
-from app.services.connections import markers, matching, views
+from app.services.connections import markers, views
 
 router = APIRouter()
 access_service = AccessService()
@@ -193,43 +193,18 @@ def import_csv(file: UploadFile = File(...), db: Session = Depends(get_db), user
     return CsvImportResult(**result)
 
 
-def _photo(db: Session, user: CurrentUser, file_id: uuid.UUID, *, write: bool) -> StoredFile:
+def _photo(db: Session, user: CurrentUser, file_id: uuid.UUID) -> StoredFile:
     stored = public_id_service.get_by_public_id(db, StoredFile, file_id, tenant_id=user.current_tenant_id)
     if stored is None or not (stored.mime_type or "").startswith("image/"):
         raise HTTPException(status_code=404, detail="Foto nicht gefunden")
-    access_service.ensure_can_read_stored_file(db, user, stored.id, allow_context_grant=not write)
+    access_service.ensure_can_read_stored_file(db, user, stored.id, allow_context_grant=True)
     return stored
 
 
 @router.get("/stored-files/{file_id}/time-markers", response_model=list[FileMarkerRead])
-def file_markers(
-    file_id: uuid.UUID, include_rejected: bool = Query(default=False), db: Session = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
-):
+def file_markers(file_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Die Aktivitäten des Fotos für die Foto-Ansicht (eine, bei parallelen Programmen mehrere; nur lesen)."""
     require_permission(user, P.PHOTOS_READ)
     tenant_id = _tenant(user)
-    stored = _photo(db, user, file_id, write=False)
-    can_decide = user.can(P.TIME_MARKERS_MANAGE)
-    return views.markers_for_file(
-        db, tenant_id, stored.id, include_rejected=include_rejected and can_decide, can_decide=can_decide,
-        visible_files=_visible_files(db, user),
-    )
-
-
-@router.put("/stored-files/{file_id}/time-markers/{marker_id}", response_model=list[FileMarkerRead])
-def decide_file_marker(
-    file_id: uuid.UUID, marker_id: uuid.UUID, payload: FileMarkerDecision, db: Session = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
-):
-    """Zuordnung bestätigen (auch ohne passende Zeit), ablehnen oder an die Regel zurückgeben (auto)."""
-    require_permission(user, P.TIME_MARKERS_MANAGE)
-    tenant_id = _tenant(user)
-    stored = _photo(db, user, file_id, write=True)
-    marker = _marker(db, tenant_id, marker_id)
-    matching.set_decision(db, tenant_id, stored.id, marker.id, payload.state, user_id=user.user_id)
-    AuditService().log(
-        db, action="time_marker.link_decided", actor=user, entity_type="stored_file", entity_id=stored.id,
-        details={"marker_id": str(marker.id), "state": payload.state}, commit=False,
-    )
-    db.commit()
-    return views.markers_for_file(db, tenant_id, stored.id, include_rejected=True, can_decide=True, visible_files=_visible_files(db, user))
+    stored = _photo(db, user, file_id)
+    return views.markers_for_file(db, tenant_id, stored.id, visible_files=_visible_files(db, user))
