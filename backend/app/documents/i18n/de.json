@@ -807,11 +807,13 @@
   },
   "restricted": {
     "banner": "Eingeschränkte Fassung: Dieses Dokument ist unvollständig, weil dir für einen Teil der Daten die Berechtigung fehlt. Die betroffenen Stellen sind markiert. Es ist ein Entwurf und kein offizielles Dokument.",
+    "contactsHidden": "Nicht enthalten: E-Mail-Adressen der Mitglieder (fehlende Berechtigung).",
     "fileSuffix": "eingeschraenkt",
     "financeHidden": "Nicht enthalten: Kontostand und Buchungen (fehlende Berechtigung).",
     "finesHidden": "Nicht enthalten: Bussen anderer Personen ({count}) (fehlende Berechtigung).",
     "otherFines": "Nicht enthalten: Bussen anderer Personen (fehlende Berechtigung). Beträge zeigen nur deine eigenen Bussen.",
     "peopleHidden": "Nicht enthalten: Angaben zu weiteren Personen ({count}) (fehlende Berechtigung). Gezeigt wird nur deine eigene Zeile.",
+    "rolesHidden": "Nicht enthalten: Rollen der Mitglieder (fehlende Berechtigung).",
     "sessionsHidden": "Nicht enthalten: Sitzungen ({count}), die du nicht sehen darfst (fehlende Berechtigung).",
     "sheetTitle": "Hinweis",
     "statisticsScope": "Unvollständig: Die Zahlen umfassen nur die Vorlagen, auf die du Zugriff hast (fehlende Berechtigung).",

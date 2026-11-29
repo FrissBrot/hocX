@@ -3486,8 +3486,38 @@
         "admin"
       ]
     },
+    "DELETE /api/users/{user_id}": {
+      "handler": "users.delete_user",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/users/{user_id}": {
+      "handler": "users.get_user",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/users/{user_id}": {
+      "handler": "users.patch_user",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/users/{user_id}/access-preview": {
       "handler": "roles.get_access_preview",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/users/{user_id}/mfa": {
+      "handler": "users.get_user_mfa",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "DELETE /api/users/{user_id}/mfa/factors/{factor_id}": {
+      "handler": "users.delete_user_mfa_factor",
       "allowed": [
         "admin"
       ]

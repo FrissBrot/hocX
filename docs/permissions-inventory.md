@@ -7,8 +7,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 ## Übersicht
 
 - Routen gesamt: 786 (Plattform-Admin: 202)
-- Mandanten-Routen mit Rechteprüfung: 486
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 98
+- Mandanten-Routen mit Rechteprüfung: 491
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 93
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 30
 
@@ -158,11 +158,6 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/users/me/sessions` | eigene Sitzungen (Angemeldete Geräte) |
 | `POST /api/users/me/sessions/revoke-others` | eigene übrige Sitzungen beenden |
 | `DELETE /api/users/me/sessions/{session_id}` | eigene Sitzung beenden, fremde ergeben 404 |
-| `DELETE /api/users/{user_id}` | UserService (access.manage) |
-| `GET /api/users/{user_id}` | UserService (access.manage) |
-| `PATCH /api/users/{user_id}` | UserService (access.manage) |
-| `GET /api/users/{user_id}/mfa` | MfaService._managed_user (access.manage) |
-| `DELETE /api/users/{user_id}/mfa/factors/{factor_id}` | MfaService._managed_user (access.manage) |
 | `WEBSOCKET /api/ws/protocols/{protocol_id}` | WebSocket: can_read_protocol beim Verbinden und alle 30 s, Schreiben nur mit meetings.edit (_can_edit) |
 
 ## Alle Mandanten-Routen
@@ -745,11 +740,11 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PUT /api/users/mfa-policy` | access.manage |
 | `GET /api/users/protocol-policy` | settings.manage |
 | `PUT /api/users/protocol-policy` | settings.manage |
-| `DELETE /api/users/{user_id}` | UserService (access.manage) |
-| `GET /api/users/{user_id}` | UserService (access.manage) |
-| `PATCH /api/users/{user_id}` | UserService (access.manage) |
+| `DELETE /api/users/{user_id}` | access.manage |
+| `GET /api/users/{user_id}` | access.manage |
+| `PATCH /api/users/{user_id}` | access.manage |
 | `GET /api/users/{user_id}/access-preview` | access.manage |
-| `GET /api/users/{user_id}/mfa` | MfaService._managed_user (access.manage) |
-| `DELETE /api/users/{user_id}/mfa/factors/{factor_id}` | MfaService._managed_user (access.manage) |
+| `GET /api/users/{user_id}/mfa` | access.manage |
+| `DELETE /api/users/{user_id}/mfa/factors/{factor_id}` | access.manage |
 | `PUT /api/users/{user_id}/roles` | access.manage |
 | `WEBSOCKET /api/ws/protocols/{protocol_id}` | WebSocket: can_read_protocol beim Verbinden und alle 30 s, Schreiben nur mit meetings.edit (_can_edit) |

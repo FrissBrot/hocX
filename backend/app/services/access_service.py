@@ -234,9 +234,11 @@ class AccessService:
         additiv: die Freigabe wird erst gefragt, wenn die Rollenprüfung ablehnt.
         ``allow_context_grant=False`` für Schreib- und Weitergabewege (Tags, Aufnahmedatum,
         Einbetten in Dokumente, Live-Clip/ZIP): dort zählen nur Rollenrechte."""
-        if not self.protocol_export_view_allows(db, user, stored_file_id):
-            # Vor Rollen- und Kontext-Freigaben: ein Protokoll-PDF einer anderen Sicht enthält
-            # Daten, die diese Person nicht sehen darf (404 wie unbekannt, kein Existenz-Orakel)
+        if not self.protocol_export_view_allows(db, user, stored_file_id) or not self.foreign_export_allows(db, user, stored_file_id):
+            # Vor Rollen- und Kontext-Freigaben: ein Protokoll-PDF einer anderen Sicht bzw. ein
+            # fremder Export (mit oder ohne Protokollbezug) mit Mitglieder-/Finanzdaten/Bildern
+            # enthält Daten, die diese Person nicht sehen darf (404 wie unbekannt, kein
+            # Existenz-Orakel)
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored file not found")
         try:
             self._ensure_role_can_read_stored_file(db, user, stored_file_id)
@@ -266,6 +268,42 @@ class AccessService:
             return True
         key = document_view_key(db, user)
         return key == FULL_VIEW or all(view == key for view in views)
+
+    def foreign_export_allows(self, db: Session, user: CurrentUser, stored_file_id: int) -> bool:
+        """Export, den jemand anderes erzeugt hat: die Engine hat ihn nach den Rechten des
+        Exportierenden gefüllt. Eigene Exporte bleiben immer lesbar. Keine Exportdatei: keine
+        Einschränkung.
+
+        - Ohne Protokollbezug (Mitgliederliste, Kassenbericht, Bussenliste …): lesbar nur, wenn die
+          eigenen Exporte vollständig wären (exports_are_complete: sonst nur eigene Bussen/eigene
+          Zeile/eigene Vorlagen) und mit den Datenrechten, die der Inhalt verlangte
+          (documents.permissions.may_read_export) - sonst lüde z. B. die Kasse die Mitgliederliste
+          mit allen E-Mail-Adressen.
+        - Mit Protokollbezug: zusätzlich zur Sicht (protocol_export_view_allows) dieselben
+          Datenrechte, denn eine eigene Vorlage für Protokoll/Einladung/Anwesenheit kann eine
+          Mitgliederliste oder Finanzdaten enthalten (may_read_protocol_export; Altbestand ohne
+          Angabe wie bisher)."""
+        from app.documents.permissions import may_read_export, may_read_protocol_export
+        from app.documents.service import exports_are_complete
+        from app.models.entities import DocumentExport
+
+        rows = [
+            (options or {}, created_by, protocol_id)
+            for options, created_by, protocol_id in db.execute(
+                select(DocumentExport.options_json, DocumentExport.created_by, DocumentExport.protocol_id).where(
+                    DocumentExport.stored_file_id == stored_file_id
+                )
+            )
+            if created_by != user.user_id
+        ]
+        if not all(may_read_protocol_export(user, options, created_by) for options, created_by, protocol_id in rows if protocol_id is not None):
+            return False
+        foreign = [options for options, _created_by, protocol_id in rows if protocol_id is None]
+        if not foreign:
+            return True
+        if not exports_are_complete(db, user):
+            return False
+        return all(may_read_export(user, options) for options in foreign)
 
     def _ensure_role_can_read_stored_file(self, db: Session, user: CurrentUser, stored_file_id: int) -> None:
         protocol_ids = self.repository.protocol_ids_for_stored_file(db, stored_file_id=stored_file_id)
