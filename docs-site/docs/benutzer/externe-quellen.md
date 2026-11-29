@@ -1,7 +1,7 @@
 # Externe Quellen und Aktivitäten (eCamp)
 
 hocX kann das Programm eines **eCamp-Lagers** holen und daraus **Aktivitäten** machen: Zeiträume mit
-Titel, zum Beispiel «2.a Geländespiel, 12.07. 14:00–16:30». Fotos werden über ihre Aufnahmezeit
+Titel, zum Beispiel «Geländespiel, 12.07. 14:00–16:30». Die Programmnummer aus eCamp (z. B. «7.1») steht nicht im Titel. Fotos werden über ihre Aufnahmezeit
 automatisch der passenden Aktivität zugeordnet. Aktivitäten sind keine Termine: sie erscheinen
 nicht in der Terminliste, in Protokollen oder Pendenzen.
 
