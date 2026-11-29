@@ -1212,27 +1212,101 @@
 
 .admin-situation-live-dot-on { background: var(--success); }
 
-.admin-situation-top {
+/* 1.8: breite Lage-Karte - Stufe gross (Badge mit Text), ein Satz, wichtigster offener Vorfall, Stufen */
+.admin-situation-posture {
   display: grid;
   min-width: 0;
-  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-3);
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, 300px);
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  padding-block: var(--space-3);
+  border-left: 4px solid var(--success);
 }
 
-.admin-situation-posture {
+.admin-situation-posture h2 { margin: 0; }
+.admin-situation-posture p { margin: 0; }
+
+.admin-situation-posture-level,
+.admin-situation-posture-body,
+.admin-situation-top-incident {
   display: flex;
   min-width: 0;
   flex-direction: column;
   gap: var(--space-2);
 }
 
-.admin-situation-posture h2 { margin: 0; }
-.admin-situation-posture p { margin: 0; }
-.admin-situation-posture-badge { align-self: flex-start; font-size: var(--text-md); }
+.admin-situation-posture-badge {
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.admin-situation-posture-text {
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
 .admin-situation-posture-attack,
-.admin-situation-posture-attack_mode { border-color: var(--danger); }
-.admin-situation-posture-elevated { border-color: var(--warning); }
+.admin-situation-posture-attack_mode { border-color: var(--danger); border-left-color: var(--danger); }
+.admin-situation-posture-elevated { border-color: var(--warning); border-left-color: var(--warning); }
+
+/* Label und Vorfall in einer Zeile, damit der Verlauf bei 1440×900 ohne Scrollen sichtbar bleibt */
+.admin-situation-top-incident { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+
+/* Vorfall als <button> (öffnet das Detail im Lagebild): eigene Klasse ohne button-Präfix */
+.admin-situation-top-link {
+  display: inline-flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-situation-top-link strong { overflow-wrap: anywhere; }
+.admin-situation-top-link:hover { border-color: var(--accent); }
+
+/* Vier grosse Kacheln in einer Reihe (wie die Übersicht vor 1.7), ab 900 px zwei je Reihe */
+.admin-kpi-row.admin-situation-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.admin-situation-kpis .stat-tile { gap: var(--space-1); padding: var(--space-3) var(--space-5); }
+.admin-situation-kpis .stat-tile-label { font-size: var(--text-sm); }
+.admin-situation-kpis .stat-tile-value { font-size: var(--text-3xl); }
+
+/* Desktop: Verlauf rechts neben der Zahl statt darunter (Kacheln niedriger, Diagramm im ersten Blick) */
+@media (min-width: 901px) {
+  .admin-situation-kpis .stat-tile { position: relative; }
+  .admin-situation-kpis .stat-tile .sparkline { position: absolute; top: var(--space-6); right: var(--space-5); margin-top: 0; }
+}
+
+/* Übrige Kennzahlen kompakt in einer Zeile */
+.admin-situation-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.admin-situation-more > div {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.admin-situation-more dt { color: var(--muted); font-weight: 600; }
+.admin-situation-more dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.admin-situation-more dd span { font-weight: 400; }
 
 .admin-situation-step-on .admin-situation-step-bar { background: var(--success); }
 .admin-situation-posture-elevated .admin-situation-step-on .admin-situation-step-bar { background: var(--warning); }
@@ -1250,13 +1324,30 @@
   gap: var(--space-3);
 }
 
-.admin-situation-incidents { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); }
+/* Ohne Auswahl: Liste über die ganze Breite, Detail erst nach Auswahl daneben */
+.admin-situation-incidents { grid-template-columns: minmax(0, 1fr); }
+.admin-situation-incidents-selected { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); }
+.admin-situation-incidents:not(.admin-situation-incidents-selected) .admin-situation-queue {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.admin-situation-detail { min-width: 0; }
+
+.admin-situation-queue-calm {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--neutral-bg);
+  color: var(--text);
+}
 
 .admin-situation-chart { min-width: 0; }
 
 .admin-situation-series {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
 }
 
@@ -1412,12 +1503,21 @@
 .admin-situation-share-home { background: var(--chart-2); }
 
 @media (max-width: 900px) {
-  .admin-situation-top,
+  .admin-situation-posture,
   .admin-situation-incidents,
+  .admin-situation-incidents-selected,
   .admin-situation-row,
   .admin-incident-board {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .admin-kpi-row.admin-situation-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .admin-situation-kpis .stat-tile { padding: var(--space-3); }
+  .admin-situation-kpis .stat-tile-value { font-size: var(--text-2xl); }
+  .admin-situation-incidents:not(.admin-situation-incidents-selected) .admin-situation-queue { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Nummer «INC-0042» nie umbrechen (schmale Tabelle neben dem Detail) */
