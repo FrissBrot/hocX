@@ -7,6 +7,8 @@ import { StorageCategoryKey, StorageUsageRead } from "@/types/api";
 
 export const CATEGORY_COLORS: Record<StorageCategoryKey, string> = {
   photos: "#db2777",
+  videos: "var(--chart-2)",
+  video_copies: "var(--chart-5)",
   files: "#6366f1",
   protocols: "#0d9488",
   trash: "var(--chart-4)",
@@ -18,6 +20,8 @@ export const CATEGORY_COLORS: Record<StorageCategoryKey, string> = {
 export function categoryLabels(t: (key: string) => string): Record<StorageCategoryKey, string> {
   return {
     photos: t("categoryLabels.photos"),
+    videos: t("categoryLabels.videos"),
+    video_copies: t("categoryLabels.video_copies"),
     files: t("categoryLabels.files"),
     protocols: t("categoryLabels.protocols"),
     trash: t("categoryLabels.trash"),
@@ -31,6 +35,8 @@ export function categoryLabels(t: (key: string) => string): Record<StorageCatego
 export function categoryHints(t: (key: string) => string): Record<StorageCategoryKey, string> {
   return {
     photos: t("categoryHints.photos"),
+    videos: t("categoryHints.videos"),
+    video_copies: t("categoryHints.video_copies"),
     files: t("categoryHints.files"),
     protocols: t("categoryHints.protocols"),
     trash: t("categoryHints.trash"),

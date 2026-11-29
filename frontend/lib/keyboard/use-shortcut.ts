@@ -64,11 +64,15 @@ export function isTextEntryTarget(target: EventTarget | null): boolean {
   return role === "textbox" || role === "combobox" || role === "searchbox" || role === "spinbutton";
 }
 
+// Ein Player mit nativer Steuerung (Videos, 1.8) nutzt Pfeile (Spulen, Lautstärke) und Leertaste
+// selbst - wie ein Slider. Ohne Fokus im Player blättern die Pfeile in der Foto-Ansicht weiter.
+const MEDIA_PLAYERS = "video[controls], audio[controls]";
+
 /** Fokus in einem zusammengesetzten Widget, das Pfeile/Buchstaben selbst nutzt. */
 export function isInsideCompositeWidget(target: EventTarget | null): boolean {
   const element = target as HTMLElement | null;
   if (!element || !element.closest) return false;
-  return Boolean(element.closest(WIDGET_ROLES) || element.hasAttribute("aria-activedescendant"));
+  return Boolean(element.closest(WIDGET_ROLES) || element.closest(MEDIA_PLAYERS) || element.hasAttribute("aria-activedescendant"));
 }
 
 /** Oberstes offenes Overlay (Dialog, Rückfrage, Popover/Menü), sonst null. */

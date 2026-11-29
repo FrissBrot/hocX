@@ -21,6 +21,9 @@ export type PhotosTab = "all" | "albums" | "duplicates" | "series";
 
 export type PhotosSortOption = { id: string; label: string };
 
+/** Fotos | Videos | Alle (1.8): "all" = beide Medienarten. */
+export type PhotosMediaFilter = "all" | "image" | "video";
+
 type HeaderProps = {
   /** Alle Fotos der Organisation (Zähler neben dem Titel); null solange unbekannt. */
   total: number | null;
@@ -83,6 +86,9 @@ type ToolbarProps = {
   mobile?: boolean;
   tab: PhotosTab;
   onTabChange: (tab: PhotosTab) => void;
+  /** Medienart der Liste «Alle»; ohne Handler wird der Filter nicht angezeigt. */
+  mediaFilter?: PhotosMediaFilter;
+  onMediaFilterChange?: (value: PhotosMediaFilter) => void;
   search: string;
   onSearchChange: (value: string) => void;
   /** Sortierung und Tag-Filter nur in Ansichten mit Liste (nicht Alben, nicht mobil). */
@@ -126,6 +132,8 @@ export function PhotosToolbar({
   mobile = false,
   tab,
   onTabChange,
+  mediaFilter = "all",
+  onMediaFilterChange,
   search,
   onSearchChange,
   showSort,
@@ -149,15 +157,25 @@ export function PhotosToolbar({
   const [tagsOpen, setTagsOpen] = useState(false);
   const sortRef = useRef<HTMLButtonElement | null>(null);
   const tagsRef = useRef<HTMLButtonElement | null>(null);
+  // Duplikate und Ähnliche gibt es nur für Fotos: unter «Videos» ausgeblendet statt deaktiviert.
+  const videosOnly = mediaFilter === "video";
   const tabOptions = [
     { value: "all" as const, label: t("tabs.all") },
     { value: "albums" as const, label: t("tabs.albums") },
-    { value: "duplicates" as const, label: t("tabs.duplicates") },
-    { value: "series" as const, label: t("tabs.series") },
+    ...(videosOnly ? [] : [
+      { value: "duplicates" as const, label: t("tabs.duplicates") },
+      { value: "series" as const, label: t("tabs.series") },
+    ]),
   ];
+  const mediaOptions = [
+    { value: "image" as const, label: t("mediaFilter.image") },
+    { value: "video" as const, label: t("mediaFilter.video") },
+    { value: "all" as const, label: t("mediaFilter.all") },
+  ];
+  const showMediaFilter = tab === "all" && Boolean(onMediaFilterChange);
   const listTab = tab !== "albums";
   const query = activeSearch.trim();
-  const filtersActive = listTab && (query !== "" || tags.length > 0 || Boolean(placeChip));
+  const filtersActive = listTab && (query !== "" || tags.length > 0 || Boolean(placeChip) || (showMediaFilter && mediaFilter !== "all"));
   const currentSort = sortOptions.find((option) => option.id === sortId) ?? sortOptions[0];
 
   return (
@@ -168,6 +186,11 @@ export function PhotosToolbar({
         ) : (
           <FilterTabs options={tabOptions} value={tab} onChange={onTabChange} />
         )}
+        {showMediaFilter && onMediaFilterChange ? (
+          <div className="photos-toolbar-media" role="group" aria-label={t("mediaFilter.label")}>
+            <FilterTabs options={mediaOptions} value={mediaFilter} onChange={onMediaFilterChange} />
+          </div>
+        ) : null}
         {listTab ? (
           <div className="photos-toolbar-search">
             <SearchInput

@@ -59,13 +59,17 @@ const AUTO_SORT = "auto";
 
 type SortKey = "group_date" | "created_at" | "sharpness_score" | "exposure_score" | "face_quality_score" | "relevance";
 type Tab = "all" | "albums" | "duplicates" | "series";
+// Filter «Fotos | Videos | Alle» (1.8): setzt media_kind; "all" lässt den Parameter weg.
+export type MediaFilter = "all" | "image" | "video";
+// Schärfe, Belichtung und Gesichter gibt es nur für Fotos - unter «Videos» ausgeblendet.
+const PHOTO_ONLY_SORT_KEYS: readonly SortKey[] = ["sharpness_score", "exposure_score", "face_quality_score"];
 
 type SortOption = { id: string; label: string; key: SortKey; dir: "asc" | "desc" };
 
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
 
-function sortOptions(t: TFunc, searching: boolean): SortOption[] {
-  return [
+function sortOptions(t: TFunc, searching: boolean, mediaFilter: MediaFilter = "all"): SortOption[] {
+  const options: SortOption[] = [
     searching
       ? { id: AUTO_SORT, label: t("sortOptions.relevance"), key: "relevance", dir: "desc" }
       : { id: AUTO_SORT, label: t("sortOptions.newest"), key: "group_date", dir: "desc" },
@@ -75,6 +79,7 @@ function sortOptions(t: TFunc, searching: boolean): SortOption[] {
     { id: "exposure_score:desc", label: t("sortOptions.exposure"), key: "exposure_score", dir: "desc" },
     { id: "face_quality_score:desc", label: t("sortOptions.faceQuality"), key: "face_quality_score", dir: "desc" },
   ];
+  return mediaFilter === "video" ? options.filter((option) => !PHOTO_ONLY_SORT_KEYS.includes(option.key)) : options;
 }
 
 type Props = {
@@ -102,9 +107,11 @@ type Props = {
   timeMarkerId?: string;
   /** Vorgabe der Auswahl von aussen (z. B. «Nur diese Kamera»); `key` erzwingt das erneute Setzen. */
   selectionRequest?: { key: number; ids: string[] } | null;
+  /** Betriebsschalter VIDEO_UPLOADS_ENABLED (SessionInfo.video_uploads_enabled): Upload nimmt Videos an. */
+  videoUploadsEnabled?: boolean;
 };
 
-export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobile = false, canManage = false, canOpenTrash = false, canShare = false, canManageSettings = false, canShareWithTenants = false, uploadJobId, timeMarkerId, selectionRequest = null }: Props) {
+export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobile = false, canManage = false, canOpenTrash = false, canShare = false, canManageSettings = false, canShareWithTenants = false, uploadJobId, timeMarkerId, selectionRequest = null, videoUploadsEnabled = false }: Props) {
   const t = useTranslations("photos.view");
   const tFiles = useTranslations("files");
   // Ein Upload-Vorgang kann aus mehreren Aufträgen (Batches) plus Dateien bestehen, die der
@@ -139,9 +146,10 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
   const locale = useLocale();
   const searching = search.trim() !== "" || placeFilter !== null;
   const [tagFilter, setTagFilter] = useState<string[]>([]);
+  const [mediaFilter, setMediaFilter] = useState<MediaFilter>("all");
   const [tagSuggestions, setTagSuggestions] = useState<string[]>([]);
   const [sortId, setSortId] = useState<string>(AUTO_SORT);
-  const SORT_OPTIONS = sortOptions(t, searching);
+  const SORT_OPTIONS = sortOptions(t, searching, mediaFilter);
   const activeSort = SORT_OPTIONS.find((option) => option.id === sortId) ?? SORT_OPTIONS[0];
   const sortKey: SortKey = activeSort.key;
   const sortDir = activeSort.dir;
@@ -158,13 +166,15 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
   // Filter der Zeitleiste (ohne Sortierung/Paging): Zählung und geladene Tage sehen dieselben Fotos.
   const timelineFilterQuery = useMemo(() => {
     const params = new URLSearchParams();
+    // only_images liefert seit 1.8 alle Galerie-Medien (Fotos und Videos), media_kind schränkt ein.
     params.set("only_images", "true");
+    if (mediaFilter !== "all") params.set("media_kind", mediaFilter);
     if (search.trim()) params.set("search", search.trim());
     tagFilter.forEach((tag) => params.append("tags", tag));
     if (placeQuery) return `${params.toString()}&${placeQuery}`;
     return params.toString();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, tagFilter.join(","), placeQuery]);
+  }, [search, tagFilter.join(","), placeQuery, mediaFilter]);
   const timelineModeRef = useRef(timelineMode);
   timelineModeRef.current = timelineMode;
   const [hasMore, setHasMore] = useState(false);
@@ -204,6 +214,7 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
   function buildUrl(skip: number) {
     const params = new URLSearchParams();
     params.set("only_images", "true");
+    if (mediaFilter !== "all") params.set("media_kind", mediaFilter);
     if (search.trim()) params.set("search", search.trim());
     tagFilter.forEach((tag) => params.append("tags", tag));
     if (albumId) params.set("album_id", albumId);
@@ -248,7 +259,7 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
     }, firstLoad ? 0 : 50);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, tagFilter.join(","), sortKey, sortDir, albumId, sharePendingOnly, uploadJobId, timeMarkerId, placeQuery]);
+  }, [search, tagFilter.join(","), sortKey, sortDir, albumId, sharePendingOnly, uploadJobId, timeMarkerId, placeQuery, mediaFilter]);
 
   // Auswahl von aussen (Vorgangsdetail: «Nur diese Kamera auswählen»)
   useEffect(() => {
@@ -274,7 +285,7 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
   // Anzahl Treffer bei aktiver Suche/Filter ausserhalb der Zeitleiste (dieselben Filter wie die Liste).
   useEffect(() => {
     setFilteredTotal(null);
-    if (embedded || timelineMode || tab !== "all" || (!searching && tagFilter.length === 0)) return;
+    if (embedded || timelineMode || tab !== "all" || (!searching && tagFilter.length === 0 && mediaFilter === "all")) return;
     let cancelled = false;
     browserApiFetch<{ date: string; count: number }[]>(`/api/files/timeline?${timelineFilterQuery}`)
       .then((days) => {
@@ -291,6 +302,13 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
     setSearchNow("");
     setTagFilter([]);
     setPlaceFilter(null);
+    setMediaFilter("all");
+  }
+
+  function changeMediaFilter(next: MediaFilter) {
+    setMediaFilter(next);
+    // Eine Foto-Sortierung (Schärfe …) gibt es unter «Videos» nicht - zurück auf «Automatisch».
+    if (next === "video" && PHOTO_ONLY_SORT_KEYS.includes(activeSort.key)) setSortId(AUTO_SORT);
   }
 
   // Klick auf den Ort in der Foto-Ansicht: Umgebungssuche um diesen Ort (Suchtext weg, Sortierung «Relevanz» = Distanz)
@@ -656,7 +674,7 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
         <>
           {!mobile ? (
             <PhotosPageHeader
-              total={analysisProgress?.total_images ?? null}
+              total={analysisProgress?.total_media ?? analysisProgress?.total_images ?? null}
               onOpenTrash={canOpenTrash ? () => setTrashOpen(true) : undefined}
               uploadsHref={canManage ? "/photos/uploads" : undefined}
               activitiesHref="/photos/activities"
@@ -732,6 +750,8 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
             mobile={mobile}
             tab={tab}
             onTabChange={setTab}
+            mediaFilter={mediaFilter}
+            onMediaFilterChange={changeMediaFilter}
             search={searchInput}
             onSearchChange={(value) => (value === "" ? setSearchNow("") : setSearchInput(value))}
             showSort={tab === "all" && !mobile}
@@ -743,7 +763,7 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
             onTagsChange={setTagFilter}
             tagSuggestions={tagSuggestions}
             resultCount={timelineMode ? timelineTotal : filteredTotal}
-            total={analysisProgress?.total_images ?? null}
+            total={analysisProgress?.total_media ?? analysisProgress?.total_images ?? null}
             activeSearch={search}
             onReset={resetFilters}
             placeChip={
@@ -849,7 +869,7 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
                 </div>
               ))}
             </div>
-          ) : items.length === 0 && !embedded && !search.trim() && tagFilter.length === 0 && !placeFilter ? (
+          ) : items.length === 0 && !embedded && !search.trim() && tagFilter.length === 0 && !placeFilter && mediaFilter === "all" ? (
             <EmptyState
               icon="image"
               title={t("emptyTitle")}
@@ -950,6 +970,7 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
         <GalleryUploadModal
           tagSuggestions={tagSuggestions}
           initialFiles={droppedFiles}
+          videoUploadsEnabled={videoUploadsEnabled}
           onClose={() => setUploadModalOpen(false)}
           onQueued={handleGalleryUploadQueued}
           onSessionComplete={handleGallerySessionComplete}

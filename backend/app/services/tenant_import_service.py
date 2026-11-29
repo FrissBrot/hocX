@@ -63,6 +63,7 @@ from app.models import (
     FineTariff,
     FinanceTransaction,
     GalleryImage,
+    VideoAsset,
     GroupEntity,
     Leader,
     ListColumn,
@@ -485,6 +486,7 @@ class TenantImportService:
             new_tenant.id, stored_file_map, event_map,
             cycle_config_map=cycle_config_map, submission_assignment_map=submission_assignment_map,
         )
+        self._import_video_assets(new_tenant.id, stored_file_map)
         protocol_map = self._import_protocols(new_tenant.id, template_map, event_map)
         self._import_word_import_documents(
             new_tenant.id, template_map, stored_file_map, protocol_map,
@@ -1569,7 +1571,11 @@ class TenantImportService:
             # Geprüft wird die entpackte Datei, bevor sie überhaupt im Objektspeicher landet.
             pdf_hash = None
             with self.source.local_file(member) as source:
-                scan_status = scanner.scan_file(source, host=settings.clamav_host, port=settings.clamav_port)
+                if (data.get("mime_type") or "").startswith("video/"):
+                    # Galerie-Videos bis 1 GiB (1.8.0): grosse Virenprüfung mit plattformweitem Slot
+                    scan_status = scanner.scan_large_file(source, host=settings.clamav_host, port=settings.clamav_port)
+                else:
+                    scan_status = scanner.scan_file(source, host=settings.clamav_host, port=settings.clamav_port)
                 # TYPST-007: Hash der mitgelieferten PDF (genau die importierten Bytes); die lokale
                 # Datei gibt es nur innerhalb dieses Blocks (Borg-Restore: temporäre Kopie).
                 if source.suffix.lower() == ".pdf" or data.get("mime_type") == "application/pdf":
@@ -1655,6 +1661,22 @@ class TenantImportService:
             if row.get("public_id"):
                 self._imported_file_public_ids.add(str(row["public_id"]).lower())
         self.db.commit()
+
+    def _import_video_assets(self, new_tenant_id: int, stored_file_map: dict[int, int]) -> None:
+        """Videos (0337): Metadaten und Standort-Bereiche übernehmen; Kopien, Vorschau und Standbilder
+        erzeugt der media-worker neu (state pending). Archive vor 1.8 haben keine Zeilen."""
+        allowed = ("duration_ms", "container", "video_codec", "video_profile", "pix_fmt", "audio_codec", "has_audio",
+                   "rotation", "frame_rate", "has_telemetry", "copies_allowed", "meta_regions")
+        for row in self._t("video_asset"):
+            new_stored_file_id = stored_file_map.get(row.get("stored_file_id"))
+            if new_stored_file_id is None:
+                continue
+            values = {key: row[key] for key in allowed if key in row}
+            regions = values.get("meta_regions")
+            if not isinstance(regions, dict):
+                values["meta_regions"] = {}
+            self.db.add(VideoAsset(tenant_id=new_tenant_id, stored_file_id=new_stored_file_id, state="pending", **values))
+        self.db.flush()
 
     def _import_gallery_images(
         self,

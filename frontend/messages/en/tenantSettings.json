@@ -728,5 +728,13 @@
       "role": "Role",
       "document": "Document"
     }
+  },
+  "mediaSettings": {
+    "title": "Videos",
+    "copiesLabel": "Store playback copies",
+    "copiesHint": "For videos that don't play in every browser (e.g. iPhone HEVC), hocX creates a playable MP4 copy and a short preview. Copy and preview count towards the storage quota. Switched off: no copies and no preview; HEVC videos then can't be played in all browsers (download only). Applies to new uploads.",
+    "saved": "Setting saved.",
+    "saveFailed": "The setting could not be saved.",
+    "loadFailed": "The video setting could not be loaded."
   }
 }

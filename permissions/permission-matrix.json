@@ -1590,6 +1590,18 @@
         "writer"
       ]
     },
+    "GET /api/media-settings": {
+      "handler": "media_settings.get_media_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/media-settings": {
+      "handler": "media_settings.update_media_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
     "DELETE /api/participants": {
       "handler": "participants.bulk_delete_participants",
       "allowed": [
@@ -2449,6 +2461,36 @@
       "handler": "files.rename_stored_file",
       "allowed": []
     },
+    "GET /api/stored-files/{stored_file_id}/playback": {
+      "handler": "files.get_video_playback",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
+    "GET /api/stored-files/{stored_file_id}/poster": {
+      "handler": "files.get_video_poster",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
+    "GET /api/stored-files/{stored_file_id}/preview": {
+      "handler": "files.get_video_preview",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
     "PATCH /api/stored-files/{stored_file_id}/tags": {
       "handler": "files.update_stored_file_tags",
       "allowed": []
@@ -2462,6 +2504,15 @@
         "reader"
       ],
       "serves_files": true
+    },
+    "POST /api/stored-files/{stored_file_id}/video/prepare": {
+      "handler": "files.prepare_video_playback",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
     },
     "GET /api/submission-assignments": {
       "handler": "submission_assignments.list_assignments",

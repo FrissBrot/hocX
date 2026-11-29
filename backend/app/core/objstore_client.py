@@ -913,6 +913,22 @@ class ObjectStore:
         self._register(db, ticket, namespace, key, "put", info)
         return info
 
+    def put_large_file(self, db: Any, namespace: str, key: str, path: Path, *, sha256: str, content_type: str | None = None) -> ObjectInfo:
+        """Wie put_file, aber ohne lokalen Puffer des ganzen Objekts (Galerie-Videos bis 1 GiB): die
+        Quelle ist schon eine Datei auf der Platte, put_stream würde sie ab 16 MiB ein zweites Mal
+        ins System-Temp (im Container ein RAM-tmpfs) kopieren. Der SHA-256 wird beim Hochladen
+        geprüft; passt er nicht, wird das Objekt gelöscht (put_stream_unbuffered)."""
+        validate_namespace(namespace)
+        validate_key(key)
+        ticket, backend = self._begin_write(db)
+        self._lock_key(db, namespace, key)
+        self._preserve_for_backup(db, ticket, backend, namespace, key)
+        upload = getattr(backend, "put_stream_unbuffered", None) or backend.put_stream
+        with path.open("rb") as handle:
+            info = upload(namespace, key, handle, size=path.stat().st_size, sha256=sha256, content_type=content_type)
+        self._register(db, ticket, namespace, key, "put", info)
+        return info
+
     def delete(self, db: Any, namespace: str, key: str) -> None:
         """Registriert die Löschung in der Transaktion des Aufrufers (Tombstone, S3-008). Physisch
         entfernt wird das Objekt erst nach dem Commit durch purge_deleted (Job storage_purge) - ein

@@ -17,6 +17,7 @@ class SearchFile(BaseModel):
     id: uuid.UUID
     name: str
     is_image: bool
+    is_video: bool = False
     # Herkunft (Protokoll, Abgabe, Album …), wie in der Dateiliste
     context: str
 

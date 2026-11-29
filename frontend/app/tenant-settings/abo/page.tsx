@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { TenantSubscriptionView } from "@/components/settings/tenant-subscription-view";
 import { AppShell } from "@/components/ui/app-shell";
 import { requireSession, resolveManageableTenant } from "@/lib/api/server";
+import { can } from "@/lib/permissions";
 
 export default async function TenantSubscriptionPage({ searchParams }: { searchParams: Promise<{ tenantId?: string }> }) {
   const { tenantId } = await searchParams;
@@ -27,7 +28,7 @@ export default async function TenantSubscriptionPage({ searchParams }: { searchP
                   <p className="muted">{tSettings("hub.cards.subscriptionAndUsage.description")}</p>
                 </div>
               </div>
-              <TenantSubscriptionView initialTenant={tenant} />
+              <TenantSubscriptionView initialTenant={tenant} canManageMedia={can(session, "settings.manage")} />
             </div>
           </section>
           </>

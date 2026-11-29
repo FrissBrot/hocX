@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.core.trash_scope import include_trashed
 from app.core.config import settings
+from app.models import VideoAsset
 from app.models import (
     AttendanceFine,
     CycleConfig,
@@ -955,7 +956,10 @@ class TenantCloneService:
         }
 
     def _clone_stored_files(self, db: Session, source_tenant_id: int, new_tenant_id: int) -> dict[int, int]:
-        rows = db.scalars(select(StoredFile).where(StoredFile.tenant_id == source_tenant_id)).all()
+        # Videos (0337): Abspielkopien/Vorschauen nicht kopieren - der media-worker erzeugt sie im Klon neu
+        video_assets = db.scalars(select(VideoAsset).where(VideoAsset.tenant_id == source_tenant_id)).all()
+        companions = {file_id for asset in video_assets for file_id in (asset.playback_stored_file_id, asset.preview_stored_file_id) if file_id}
+        rows = [row for row in db.scalars(select(StoredFile).where(StoredFile.tenant_id == source_tenant_id)).all() if row.id not in companions]
         if not rows:
             return {}
         source_ids = [row.id for row in rows]
@@ -977,6 +981,15 @@ class TenantCloneService:
             db.add(new_row)
             db.flush()
             id_map[row.id] = new_row.id
+        for asset in video_assets:
+            if asset.stored_file_id in id_map:
+                db.add(VideoAsset(
+                    tenant_id=new_tenant_id, stored_file_id=id_map[asset.stored_file_id], state="pending",
+                    duration_ms=asset.duration_ms, container=asset.container, video_codec=asset.video_codec,
+                    video_profile=asset.video_profile, pix_fmt=asset.pix_fmt, audio_codec=asset.audio_codec,
+                    has_audio=asset.has_audio, rotation=asset.rotation, frame_rate=asset.frame_rate,
+                    has_telemetry=asset.has_telemetry, copies_allowed=asset.copies_allowed, meta_regions=dict(asset.meta_regions or {}),
+                ))
         db.commit()
         return id_map
 

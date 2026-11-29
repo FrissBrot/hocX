@@ -759,6 +759,22 @@ def _check_document_verification() -> HealthCheckRead:
     return HealthCheckRead(key="document_verification", status=status, params={"latencyMs": latency_ms})
 
 
+VIDEO_QUEUE_WARNING_AGE = timedelta(minutes=90)
+
+
+def _check_video_queue(db: Session, now: datetime) -> HealthCheckRead:
+    """Galerie-Videos (video_asset, media-worker): wartet ein Video länger als 90 min (ein
+    30-Minuten-4K-Video braucht rund 80 min), läuft der media-worker nicht oder kommt nicht nach;
+    gescheiterte Videos (nicht lesbar, Zeitlimit) zeigen Formatprobleme."""
+    from app.services.media_processing_service import queue_stats
+
+    queued, oldest, failed = queue_stats(db)
+    oldest_minutes = round((now - oldest).total_seconds() / 60) if oldest else 0
+    stalled = bool(oldest and now - oldest > VIDEO_QUEUE_WARNING_AGE)
+    status: HealthStatus = "warning" if stalled else "ok"
+    return HealthCheckRead(key="video_queue", status=status, params={"queued": queued, "oldestMinutes": oldest_minutes, "failed": failed})
+
+
 RENDER_QUEUE_WARNING_AGE = timedelta(minutes=10)
 RENDER_FAILED_WINDOW = timedelta(hours=24)
 
@@ -1076,6 +1092,7 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("photo_queue", lambda: _check_photo_queue(db, now), failure_status="unknown", db=db)
     checks += _run_check("document_queue", lambda: _check_document_queue(db, now), failure_status="unknown", db=db)
     checks += _run_check("render_queue", lambda: _check_render_queue(db, now), failure_status="unknown", db=db)
+    checks += _run_check("video_queue", lambda: _check_video_queue(db, now), failure_status="unknown", db=db)
     checks += _run_check("cloud_import", lambda: _check_cloud_import(db, now), failure_status="unknown", db=db)
     checks += _run_check("runtime", lambda: _check_runtime(db, now), failure_status="unknown", db=db)
     checks += _run_check("collaboration", lambda: _check_collaboration(db, now), failure_status="unknown", db=db)

@@ -39,6 +39,7 @@ from app.models.entities import (
     SubmissionUploadFile,
     WordImportDocument,
 )
+from app.models.video_entities import VideoAsset
 from app.services import document_service
 
 # Zeilen, die eine Datei weiterhin brauchen: solange eine davon existiert, bleibt die Datei.
@@ -50,6 +51,9 @@ _REFERENCES = (
     SubmissionUploadFile.stored_file_id,
     ProtocolTodoFile.stored_file_id,
     DocumentExport.stored_file_id,
+    # Galerie-Video (0337): Abspielkopie und Hover-Vorschau gehören zum Original
+    VideoAsset.playback_stored_file_id,
+    VideoAsset.preview_stored_file_id,
 )
 
 
@@ -118,6 +122,7 @@ class FileEraser:
         from app.services import photo_album_service  # spät: photo_album_service importiert submission_service
 
         public_ids = [stored_file.public_id, *extra_public_ids]
+        self._erase_video_companions(db, stored_file)
         document_service.release_original(db, stored_file.id)
         self._touched_albums |= photo_album_service.drop_items_for_files(db, public_ids)
         db.execute(delete(ShareLinkFile).where(ShareLinkFile.file_id.in_(public_ids)))
@@ -132,6 +137,26 @@ class FileEraser:
         if thumbnail is not None:
             self._thumbnails.append(thumbnail)
         return True
+
+    def _erase_video_companions(self, db: Session, stored_file: StoredFile) -> None:
+        """Galerie-Video: Abspielkopie und Vorschau löschen, Standbilder und bereinigte Fassung
+        (lokale Caches) nach dem Commit entfernen. Die video_asset-Zeile geht vorher weg, damit die
+        Begleitdateien nicht mehr referenziert sind (ON DELETE CASCADE am Original greift erst danach)."""
+        from app.services import video_service
+
+        asset = db.scalar(select(VideoAsset).where(VideoAsset.stored_file_id == stored_file.id).with_for_update())
+        if asset is None:
+            return
+        companions = [file_id for file_id in (asset.playback_stored_file_id, asset.preview_stored_file_id) if file_id is not None]
+        self._thumbnails.extend(video_service.cache_paths(stored_file.id))
+        db.delete(asset)
+        db.flush()
+        for companion_id in companions:
+            companion = db.execute(
+                select(StoredFile).where(StoredFile.id == companion_id).execution_options(include_trashed=True)
+            ).scalar_one_or_none()
+            if companion is not None:
+                self.erase(db, companion, namespace=MAIN)
 
     def erase_if_unreferenced(self, db: Session, stored_file_ids: Iterable[int], *, namespace: str = MAIN) -> int:
         erased = 0
@@ -182,8 +207,13 @@ class FileEraser:
 
     def after_commit(self, db: Session) -> None:
         """Nach dem Commit: Vorschaubilder entfernen, «beste Bilder» betroffener Alben neu bestimmen."""
+        import logging
+
         for path in self._thumbnails:
-            path.unlink(missing_ok=True)
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:  # Cache (Standbild, bereinigte Fassung): Löschen nachholen ist nicht nötig, nur melden
+                logging.getLogger(__name__).warning("Cache-Datei %s konnte nicht gelöscht werden", path.name, exc_info=True)
         self._thumbnails.clear()
         if self._file_service is not None:
             from app.services import photo_album_service

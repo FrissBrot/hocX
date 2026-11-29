@@ -49,7 +49,7 @@ PRODUCTION_ENVIRONMENT_NAMES = frozenset({"production", "prod"})
 # storage-worker (Security-Audit 2026-11-28, F-02): spricht frei konfigurierbare S3-Endpunkte an;
 # seine Module nutzen weder Sitzungen noch secret_crypto - Zugangsdaten der Storage-Profile
 # verschlüsselt STORAGE_CREDENTIALS_KEY (objstore_client), nicht ADMIN_AUTH_SECRET.
-SECRETLESS_PROCESS_KINDS = frozenset({"document-worker", "storage-worker"})
+SECRETLESS_PROCESS_KINDS = frozenset({"document-worker", "storage-worker", "media-worker"})
 # Prozesse ohne Anmeldesitzungen, die aber ADMIN_AUTH_SECRET für secret_crypto brauchen (z. B.
 # Passwörter der Vereinsexporte): bekommen nur für AUTH_SECRET einen Zufallswert - damit lassen
 # sich keine Session-Cookies signieren (job-worker verarbeitet nicht vertrauenswürdige Uploads).
@@ -62,7 +62,7 @@ SESSIONLESS_PROCESS_KINDS = frozenset({"job-worker", "backup-worker"})
 # wäre wirkungslos). Nicht dabei: «backend» (dieselbe Prozessart haben alembic, admin_cli und
 # maintenance_cli, die ohne die Variable laufen dürfen - das Backend prüft beim Start in
 # app/core/db_role_guard.py) und «backup-worker» (braucht die Owner-Rolle für Dump und Restore).
-APP_ROLE_WORKER_KINDS = frozenset({"storage-worker", "document-worker", "job-worker"})
+APP_ROLE_WORKER_KINDS = frozenset({"storage-worker", "document-worker", "job-worker", "media-worker"})
 
 
 class Settings(BaseSettings):
@@ -383,6 +383,18 @@ class Settings(BaseSettings):
     # einrichten»). Globaler Schalter für alle API-Anbieter; ein Anbieter ohne Konfiguration wird
     # ohnehin nicht angeboten.
     cloud_import_enabled: bool = Field(default=True, validation_alias="CLOUD_IMPORT_ENABLED")
+    # Videos in der Galerie (1.8.0): Betriebsschalter für den Direkt-Upload (kein Abo-Feature).
+    # Aus = neue Videos werden mit Code videos_disabled abgewiesen; vorhandene bleiben abspielbar.
+    video_uploads_enabled: bool = Field(default=True, validation_alias="VIDEO_UPLOADS_ENABLED")
+    # Lokaler Cache (nicht persistent, kein Backup, kein Kontingent) der bereinigten Fassungen ohne
+    # Telemetriespuren; Einträge verfallen 14 Tage nach dem letzten Abruf (media-worker).
+    video_cache_root: str = Field(default="/app/storage-local/video-cache", validation_alias="VIDEO_CACHE_ROOT")
+    video_clean_cache_days: int = Field(default=14, ge=1, le=365, validation_alias="VIDEO_CLEAN_CACHE_DAYS")
+    video_clean_cache_max_bytes_per_tenant: int = Field(
+        default=20 * 1024**3, ge=1024**3, validation_alias="VIDEO_CLEAN_CACHE_MAX_BYTES_PER_TENANT"
+    )
+    media_job_lease_seconds: int = Field(default=900, ge=60, validation_alias="MEDIA_JOB_LEASE_SECONDS")
+    media_worker_poll_seconds: float = Field(default=5.0, gt=0, validation_alias="MEDIA_WORKER_POLL_SECONDS")
     # Schlüssel für die OAuth-Tokens in import_connection (MultiFernet, token_crypto.py). Nur backend
     # und job-worker. _PREVIOUS = bisheriger Schlüssel während einer Rotation (nur entschlüsseln).
     cloud_import_token_key: str = Field(default="", validation_alias="CLOUD_IMPORT_TOKEN_KEY")

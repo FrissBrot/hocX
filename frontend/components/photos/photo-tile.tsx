@@ -6,6 +6,7 @@ import { PhotoActionIcon } from "./photo-action-icon";
 import { LivePhotoClip } from "@/components/photos/live-photo-clip";
 import { browserApiBaseUrl } from "@/lib/api/client";
 import { useImageRetry } from "@/lib/hooks/use-image-retry";
+import { formatDuration, isVideoItem, videoDisplayState } from "@/lib/utils/video";
 import { FileOverviewItem } from "@/types/api";
 
 // Während der Virenprüfung (425): bis zu sechsmal im Abstand von 10 s erneut laden.
@@ -29,24 +30,34 @@ export function PhotoTile({
   square?: boolean;
 }) {
   const t = useTranslations("photos.tile");
+  // Videos (1.8): Poster statt Bild, Play-Symbol, Dauer und Verarbeitungszustand; keine Foto-Badges.
+  const video = isVideoItem(item);
+  const videoState = video ? videoDisplayState(item) : null;
+  const duration = video ? formatDuration(item.duration_ms) : null;
   const previewRef = useRef<HTMLButtonElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const [rowSpan, setRowSpan] = useState<number>();
   const [requestedUrl, setRequestedUrl] = useState<string | null>(null);
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
-  // Live Photo: der Clip spielt, solange der Zeiger auf der Kachel liegt (oder sie per Tastatur fokussiert ist).
+  // Live Photo bzw. Video-Vorschau: der stumme Clip spielt, solange der Zeiger auf der Kachel liegt
+  // (oder sie per Tastatur fokussiert ist).
   const [liveActive, setLiveActive] = useState(false);
   // Vorschau nicht ladbar: vorübergehende Fehler (503 «Vorschau wird erzeugt»/Überlast, 429,
   // Abbruch) wiederholt useImageRetry begrenzt mit Backoff; erst danach erscheint der Hinweis
   // (Bug 1.6: vorher blieb ein einzelner Fehlschlag bis zum erneuten Mounten stehen). Bei
   // "wird geprüft" (425) in festen Abständen von 10 s.
   const scanStatus = item.scan_status ?? "clean";
-  const blocked = scanStatus === "error" || scanStatus === "infected";
-  const baseThumbnailUrl = item.thumbnail_url ? `${browserApiBaseUrl}${item.thumbnail_url}` : `${browserApiBaseUrl}${item.content_url}`;
-  const image = useImageRetry(baseThumbnailUrl, scanStatus === "pending" ? { delays: PENDING_RETRY_DELAYS_MS } : undefined);
+  const blocked = scanStatus === "error" || scanStatus === "infected" || videoState === "blocked";
+  // Ein Video wird nie als <img> aus dem Original geladen: ohne Poster bleibt der Platzhalter.
+  const baseThumbnailUrl = item.thumbnail_url
+    ? `${browserApiBaseUrl}${item.thumbnail_url}`
+    : video ? null : `${browserApiBaseUrl}${item.content_url}`;
+  const image = useImageRetry(blocked ? null : baseThumbnailUrl, scanStatus === "pending" ? { delays: PENDING_RETRY_DELAYS_MS } : undefined);
   const thumbnailUrl = image.src ?? baseThumbnailUrl;
+  // Stumme Vorschau beim Überfahren: Live-Photo-Clip oder (Videos) die kurze Vorschau des Media-Workers.
+  const hoverClipUrl = item.live_video_url ?? (video && !blocked && videoState !== "processing" ? item.preview_url ?? null : null);
   // Während der Virenprüfung zeigt die Kachel schon beim Warten den Prüf-Hinweis (wie bisher).
-  const failed = image.failed || (scanStatus === "pending" && image.waiting);
+  const failed = image.failed || (scanStatus === "pending" && image.waiting) || (video && !thumbnailUrl);
   const requested = requestedUrl === thumbnailUrl;
   const loaded = loadedUrl === thumbnailUrl;
   const placeholderTone = Array.from(item.id).reduce((hash, character) => hash + character.charCodeAt(0), 0) % 6;
@@ -69,7 +80,7 @@ export function PhotoTile({
 
   useEffect(() => {
     const preview = previewRef.current;
-    if (!preview) return;
+    if (!preview || !thumbnailUrl) return;
     // No src until the placeholder actually enters the viewport. Native lazy loading
     // can prefetch images several screens away; rootMargin: 0 prevents that here.
     const observer = new IntersectionObserver((entries) => {
@@ -88,25 +99,40 @@ export function PhotoTile({
   }, [requested, thumbnailUrl]);
 
   // Reserve space even for older photos whose dimensions are not yet known.
-  const aspectRatio = square ? 1 : item.width && item.height ? item.width / item.height : 4 / 3;
+  const aspectRatio = square ? 1 : item.width && item.height ? item.width / item.height : video ? 16 / 9 : 4 / 3;
+  const videoBadge = videoState === "processing" && scanStatus !== "pending"
+    ? t("video.processingBadge")
+    : videoState === "failed"
+      ? t("video.failedBadge")
+      : videoState === "too_long" || videoState === "download_only"
+        ? t("video.downloadOnlyBadge")
+        : null;
+  const fallbackText = blocked
+    ? t("blockedHint")
+    : scanStatus === "pending"
+      ? t("scanningHint")
+      : video
+        ? videoState === "processing" ? t("video.processingHint") : null
+        : t("previewUnavailable");
 
   return (
     <div
       className={`photo-tile photo-tile-tone-${placeholderTone}${square ? " photo-tile-square" : ""}${selected ? " photo-tile-selected" : ""}`}
       style={rowSpan && !square ? { gridRowEnd: `span ${rowSpan}` } : undefined}
-      onMouseEnter={item.live_video_url ? () => setLiveActive(true) : undefined}
-      onMouseLeave={item.live_video_url ? () => setLiveActive(false) : undefined}
-      onFocus={item.live_video_url ? () => setLiveActive(true) : undefined}
-      onBlur={item.live_video_url ? () => setLiveActive(false) : undefined}
+      onMouseEnter={hoverClipUrl ? () => setLiveActive(true) : undefined}
+      onMouseLeave={hoverClipUrl ? () => setLiveActive(false) : undefined}
+      onFocus={hoverClipUrl ? () => setLiveActive(true) : undefined}
+      onBlur={hoverClipUrl ? () => setLiveActive(false) : undefined}
     >
       <button
         type="button"
         ref={previewRef}
-        className={`photo-tile-preview${loaded ? " photo-tile-preview-loaded" : ""}`}
+        className={`photo-tile-preview${loaded ? " photo-tile-preview-loaded" : ""}${video ? " photo-tile-preview-video" : ""}`}
         style={{ aspectRatio }}
+        aria-label={video ? (duration ? t("video.openAriaLabelDuration", { name: item.original_name, duration }) : t("video.openAriaLabel", { name: item.original_name })) : undefined}
         onClick={selectionMode ? onToggleSelect : onOpen}
       >
-        {!blocked && !failed && (
+        {!blocked && !failed && thumbnailUrl && (
           <img
             ref={imageRef}
             alt={item.original_name}
@@ -118,18 +144,23 @@ export function PhotoTile({
             onError={() => { if (requested) image.onError(); }}
           />
         )}
-        {(blocked || failed) && (
-          <span className="photo-tile-fallback">{blocked ? t("blockedHint") : scanStatus === "pending" ? t("scanningHint") : t("previewUnavailable")}</span>
+        {(blocked || failed) && fallbackText && <span className="photo-tile-fallback">{fallbackText}</span>}
+        {video && !blocked && (
+          <span className="photo-tile-video-play" aria-hidden="true">
+            <PhotoActionIcon name="play" />
+          </span>
         )}
       </button>
       {scanStatus === "pending" && <span className="photo-tile-badge photo-tile-badge-scan">{t("scanningBadge")}</span>}
       {blocked && <span className="photo-tile-badge photo-tile-badge-scan photo-tile-badge-blocked">{t("blockedBadge")}</span>}
-      {item.live_video_url && (
-        <>
-          <LivePhotoClip src={`${browserApiBaseUrl}${item.live_video_url}`} active={liveActive} className="photo-tile-live-video" />
-          <span className="photo-tile-badge photo-tile-badge-live">{t("liveBadge")}</span>
-        </>
+      {!blocked && videoBadge && (
+        <span className={`photo-tile-badge photo-tile-badge-scan${videoState === "processing" ? "" : " photo-tile-badge-video-unplayable"}`}>{videoBadge}</span>
       )}
+      {hoverClipUrl && (
+        <LivePhotoClip key={hoverClipUrl} src={`${browserApiBaseUrl}${hoverClipUrl}`} active={liveActive} className="photo-tile-live-video" />
+      )}
+      {item.live_video_url && <span className="photo-tile-badge photo-tile-badge-live">{t("liveBadge")}</span>}
+      {duration && !blocked && <span className="photo-tile-badge photo-tile-badge-duration">{duration}</span>}
       <button
         type="button"
         className={`photo-tile-select${selected ? " photo-tile-select-checked" : ""}`}
@@ -147,7 +178,7 @@ export function PhotoTile({
           </svg>
         )}
       </button>
-      {item.is_best && <span className="photo-tile-badge photo-tile-badge-best" aria-label={t("bestBadge")} title={t("bestBadge")}><PhotoActionIcon name="star" /></span>}
+      {item.is_best && !video && <span className="photo-tile-badge photo-tile-badge-best" aria-label={t("bestBadge")} title={t("bestBadge")}><PhotoActionIcon name="star" /></span>}
       {item.share_pending && <span className="photo-tile-badge photo-tile-badge-pending">{t("pendingBadge")}</span>}
     </div>
   );

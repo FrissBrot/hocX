@@ -258,6 +258,48 @@
   transition: opacity var(--dur-fast) ease;
 }
 
+/* Videos (1.8): Play-Symbol mittig über dem Poster, Dauer unten rechts, Zustand oben wie die
+   Virenprüfung. Die Kachel bleibt ein <button>; die Symbole sind nur Deko (aria-hidden). */
+.photo-tile-video-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(16, 24, 40, 0.6); /* design-ok: Scrim über dem Poster, in beiden Themes dunkel wie .photo-tile-badge */
+  color: var(--on-solid);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: opacity var(--dur-fast) ease;
+}
+
+.photo-tile-video-play svg {
+  width: 20px;
+  height: 20px;
+  margin-left: 2px;
+  fill: currentColor;
+}
+
+/* Während die Vorschau läuft, tritt das Play-Symbol zurück. */
+.photo-tile:has(.photo-tile-live-video-playing) .photo-tile-video-play {
+  opacity: 0;
+}
+
+.photo-tile-badge-duration {
+  left: auto;
+  right: 8px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.photo-tile-badge-video-unplayable {
+  background: var(--neutral-bg);
+  color: var(--neutral-fg);
+}
+
 .photo-series-title {
   font-weight: 700;
 }
@@ -1081,6 +1123,7 @@
 }
 .photos-toolbar-main { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2); }
 .photos-toolbar-main .filter-tabs { background: var(--neutral-bg); border-color: transparent; }
+.photos-toolbar-media { display: flex; }
 .photos-toolbar-search { flex: 1 1 200px; min-width: 200px; }
 .photos-toolbar-search .search-input input { background: var(--panel-solid); border: 1px solid var(--border-strong); }
 .photos-toolbar-search .search-input input:focus { border-color: var(--accent); box-shadow: var(--focus-ring); }
@@ -1548,6 +1591,61 @@ button.photo-viewer-place:hover { color: var(--pv-text); text-decoration: underl
 
 .photo-viewer-live-video-playing {
   opacity: 1;
+}
+
+/* Videos (1.8): nativer Player in der Bühne; ohne abspielbare Fassung Poster mit Zustand. Die
+   Steuerung des Players bekommt Gesten selbst (kein Blättern beim Ziehen der Zeitleiste). */
+.photo-viewer-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--pv-bg);
+  touch-action: manipulation;
+}
+
+.photo-viewer-video-blank {
+  width: 100%;
+  height: 100%;
+}
+
+.photo-viewer-video-status {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-5);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  max-width: min(520px, calc(100% - var(--space-5)));
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--pv-raised-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--pv-bg) 82%, transparent);
+  color: var(--pv-text);
+  font-size: var(--text-sm);
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.photo-viewer-badge-duration {
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.photo-viewer-thumb-video {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--pv-text);
+  pointer-events: none;
+}
+
+.photo-viewer-thumb-video svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
 }
 
 .photo-viewer-loading {

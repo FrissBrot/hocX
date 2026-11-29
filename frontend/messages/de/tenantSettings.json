@@ -728,5 +728,13 @@
       "role": "Rolle",
       "document": "Dokument"
     }
+  },
+  "mediaSettings": {
+    "title": "Videos",
+    "copiesLabel": "Abspielkopien speichern",
+    "copiesHint": "hocX legt für Videos, die nicht in jedem Browser laufen (z. B. iPhone-HEVC), eine abspielbare MP4-Kopie und eine kurze Vorschau an. Kopie und Vorschau zählen zum Speicherkontingent. Ausgeschaltet: keine Kopien und keine Vorschau; HEVC-Videos lassen sich dann nicht in allen Browsern abspielen (nur herunterladen). Gilt für neue Uploads.",
+    "saved": "Einstellung gespeichert.",
+    "saveFailed": "Einstellung konnte nicht gespeichert werden.",
+    "loadFailed": "Video-Einstellung konnte nicht geladen werden."
   }
 }

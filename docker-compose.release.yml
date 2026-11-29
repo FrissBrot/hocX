@@ -2,6 +2,10 @@ services:
   db:
     image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
     restart: unless-stopped
+    # default wie bisher; media für den media-worker (internes Netz ohne Internet, 1.8.0)
+    networks:
+      - default
+      - media
     # Audit I1, 2026-08-16: this file had NO resource limits at all, unlike
     # docker-compose.yml (dev) after M28 - a runaway container here could take down the
     # whole host with nothing to stop it. Values mirror docker-compose.yml's equivalents.
@@ -260,6 +264,7 @@ services:
       # Datei-Import aus Cloud-Diensten (RUNBOOK «Cloud-Import einrichten»): ohne Client-ID wird der
       # Anbieter nicht angeboten. Tokens verschlüsselt mit CLOUD_IMPORT_TOKEN_KEY (nur backend/job-worker).
       CLOUD_IMPORT_ENABLED: ${CLOUD_IMPORT_ENABLED:-true}
+      VIDEO_UPLOADS_ENABLED: ${VIDEO_UPLOADS_ENABLED:-true}
       CLOUD_IMPORT_REDIRECT_BASE_URL: ${CLOUD_IMPORT_REDIRECT_BASE_URL:-}
       CLOUD_IMPORT_MS_CLIENT_ID: ${CLOUD_IMPORT_MS_CLIENT_ID:-}
       CLOUD_IMPORT_MS_CLIENT_SECRET_EXPIRES: ${CLOUD_IMPORT_MS_CLIENT_SECRET_EXPIRES:-}
@@ -381,6 +386,9 @@ services:
       # auch wenn /app/storage spaeter auf ein Netzwerk-/Cloud-Volume umgehaengt wird
       # (siehe FileService.ensure_thumbnail).
       - ./storage-local/thumbnails:/app/storage-local/thumbnails
+      # Bereinigte Video-Fassungen ohne Telemetrie (Cache des media-workers; Backend liest und löscht
+      # sie mit dem Video bzw. Verein)
+      - ./storage-local/video-cache:/app/storage-local/video-cache
       - ./storage-local/work:/app/storage-local/work
       - ${HOCX_STORAGE_PATH:-./storage}/abgabebox-uploads:/app/abgabebox-storage
       - ./infra/traefik/dynamic:/app/traefik_dynamic
@@ -991,6 +999,62 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # Galerie-Videos (app/workers/media_worker.py, 1.8.0): ffprobe/ffmpeg auf nicht vertrauenswürdigen
+  # Videos nur hier und nur in der Sandbox (services/documents/sandbox.py). Nur app_database_url und
+  # storage_credentials_key, read_only, ohne Capabilities, ohne Internet (Netze media und storage,
+  # beide internal). Gemessen (WP0): 4K-HEVC → 1080p H.264 ~2.6x Echtzeit bei 1.5 CPU, Spitze ~0.8 GB.
+  # Hinweis: mit einem externen S3-Speicherprofil braucht der Dienst eine Route dorthin.
+  media-worker:
+    image: ${HOCX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}}
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 1.5
+    pids_limit: 256
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    entrypoint: ["python", "-m", "app.workers.media_worker"]
+    command: []
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    environment:
+      HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
+      # Keine Anmelde-/Admin-Secrets (app/core/config.py, SECRETLESS_PROCESS_KINDS).
+      HOCX_PROCESS_KIND: media-worker
+      DB_POOL_SIZE: "3"
+      DB_MAX_OVERFLOW: "2"
+      APP_DATABASE_URL_FILE: /run/secrets/app_database_url
+      PYTHONPATH: /app
+      STORAGE_ROOT: /app/storage
+      EXPORT_ROOT: /app/storage/exports
+      UPLOAD_ROOT: /app/storage/uploads
+      THUMBNAIL_ROOT: /app/storage-local/thumbnails
+      VIDEO_CACHE_ROOT: /app/storage-local/video-cache
+      ABGABEBOX_STORAGE_ROOT: /app/abgabebox-storage
+      STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
+      STORAGE_WORK_ROOT: /app/storage-local/work
+    secrets:
+      - app_database_url
+      - storage_credentials_key
+    volumes:
+      - ./storage-local/thumbnails:/app/storage-local/thumbnails
+      - ./storage-local/video-cache:/app/storage-local/video-cache
+      - ./storage-local/work:/app/storage-local/work
+    networks:
+      - media
+      - storage
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   # Schwere Hintergrundarbeit ausserhalb der uvicorn-Worker (Concurrency-Audit Paket 10,
   # app/workers/job_worker.py): Galerie-Ingest, PDF-Aufträge, Vereinsexport, Qualitäts-Backfill,
   # Album-Sync, Virenscan-Nachprüfung, Aufräumjobs. Überwacht über den Heartbeat job_worker
@@ -1036,6 +1100,7 @@ services:
       # Datei-Import aus Cloud-Diensten (RUNBOOK «Cloud-Import einrichten»): ohne Client-ID wird der
       # Anbieter nicht angeboten. Tokens verschlüsselt mit CLOUD_IMPORT_TOKEN_KEY (nur backend/job-worker).
       CLOUD_IMPORT_ENABLED: ${CLOUD_IMPORT_ENABLED:-true}
+      VIDEO_UPLOADS_ENABLED: ${VIDEO_UPLOADS_ENABLED:-true}
       CLOUD_IMPORT_REDIRECT_BASE_URL: ${CLOUD_IMPORT_REDIRECT_BASE_URL:-}
       CLOUD_IMPORT_MS_CLIENT_ID: ${CLOUD_IMPORT_MS_CLIENT_ID:-}
       CLOUD_IMPORT_MS_CLIENT_SECRET_EXPIRES: ${CLOUD_IMPORT_MS_CLIENT_SECRET_EXPIRES:-}
@@ -1099,6 +1164,8 @@ services:
     volumes:
       - ${HOCX_STORAGE_PATH:-./storage}:/app/storage
       - ./storage-local/thumbnails:/app/storage-local/thumbnails
+      # Papierkorb-Purge und Löschen entfernen auch die Video-Caches (Standbilder, bereinigte Fassung)
+      - ./storage-local/video-cache:/app/storage-local/video-cache
       - ./storage-local/work:/app/storage-local/work
       - ${HOCX_STORAGE_PATH:-./storage}/abgabebox-uploads:/app/abgabebox-storage
       # Einziger Schreiber der GeoIP-Datei (Backend: nur lesend)
@@ -1357,6 +1424,9 @@ networks:
   cache:
     internal: true
   storage:
+    internal: true
+  # Videos (1.8.0): nur Datenbank und media-worker, kein Internet
+  media:
     internal: true
 
 volumes:

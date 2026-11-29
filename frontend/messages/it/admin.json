@@ -301,6 +301,11 @@
         "title": "Sub-responsabili: informazione",
         "detail": "Organizzazioni informate sullo stato attuale dell'elenco",
         "problem": "Elenco dei sub-responsabili modificato, organizzazioni non ancora informate"
+      },
+      "video_queue": {
+        "title": "Elaborazione video",
+        "detail": "{queued, number} video in attesa · incarico più vecchio {oldestMinutes, number} min · {failed, number} falliti (24 h)",
+        "problem": "L’elaborazione video si accumula o fallisce"
       }
     },
     "problems": {
@@ -697,6 +702,10 @@
       "connection_sync": {
         "title": "Sincronizzare le fonti esterne",
         "description": "Sincronizza le connessioni eCamp con password salvata all'intervallo scelto, le sospende se l'accesso viene rifiutato e ricifra gli accessi dopo una rotazione della chiave."
+      },
+      "media_worker": {
+        "title": "Elaborazione video",
+        "description": "Media worker: legge i video, crea fotogrammi, brevi anteprime e copie MP4 riproducibili nonché versioni ripulite senza traccia di posizione."
       }
     },
     "kpis": {
