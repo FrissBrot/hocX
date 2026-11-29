@@ -100,6 +100,8 @@ def _filters(db: Session, principal: Principal, args: SearchArgs) -> dict | None
         return None
     return {
         "only_images": True,
+        # Galerie-Videos (1.8) sind Galerie-Medien, Claude liest im ersten Inkrement nur Fotos
+        "media_kind": "image",
         "tags": list(args.tags) or None,
         "album_id": args.album_id,
         "date_from": date_from,

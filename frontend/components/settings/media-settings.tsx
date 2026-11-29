@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
+import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
+import { formatFileSize } from "@/lib/utils/format";
 import type { MediaSettings } from "@/types/api";
 
 const API = "/api/media-settings";
@@ -12,10 +14,14 @@ const API = "/api/media-settings";
 /**
  * Mandanten-Einstellung «Abspielkopien speichern» (Videos, 1.8) im Speicherbereich von
  * Abo und Nutzung. Nur mit settings.manage eingebunden; der Schalter speichert sofort (PATCH).
+ * Beim Ausschalten mit vorhandenen Kopien fragt hocX, ob sie gelöscht werden sollen (Entscheid 1.8):
+ * «Löschen» gibt den Speicher frei, «Behalten» (auch Escape) schaltet nur für neue Uploads aus.
  */
 export function MediaSettingsSection() {
   const t = useTranslations("tenantSettings.mediaSettings");
   const toast = useToast();
+  const confirm = useConfirm();
+  const locale = useLocale();
   const [state, setState] = useState<MediaSettings | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -31,10 +37,26 @@ export function MediaSettingsSection() {
   }, []);
 
   async function save(videoPlaybackCopies: boolean) {
+    let deleteExisting = false;
+    if (!videoPlaybackCopies && state && state.copies_count > 0) {
+      deleteExisting = await confirm({
+        title: t("deleteCopiesTitle"),
+        message: t("deleteCopiesMessage", { size: formatFileSize(state.copies_bytes, locale), count: state.copies_count }),
+        confirmLabel: t("deleteCopiesConfirm"),
+        cancelLabel: t("deleteCopiesKeep"),
+        tone: "danger",
+      });
+    }
     setBusy(true);
     try {
-      setState(await browserApiFetch<MediaSettings>(API, { method: "PATCH", body: JSON.stringify({ video_playback_copies: videoPlaybackCopies }) }));
-      toast(t("saved"), "success");
+      const body = { video_playback_copies: videoPlaybackCopies, ...(deleteExisting ? { delete_existing_copies: true } : {}) };
+      const next = await browserApiFetch<MediaSettings>(API, { method: "PATCH", body: JSON.stringify(body) });
+      setState(next);
+      if (deleteExisting) {
+        toast(t("copiesDeleted", { size: formatFileSize(next.freed_bytes ?? 0, locale) }), "success");
+      } else {
+        toast(t("saved"), "success");
+      }
     } catch (error) {
       toast(error instanceof Error && error.message ? error.message : t("saveFailed"), "error");
     } finally {

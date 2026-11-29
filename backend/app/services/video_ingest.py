@@ -81,13 +81,23 @@ async def ingest_gallery_video(  # loop-ok: nur im Worker-Thread (Galerie-Ingest
     label = filename or "Video"
     db.refresh(job)
     size = staged_path.stat().st_size
-    job.reserved_bytes = max(0, (job.reserved_bytes or 0) - size)
-    db.flush()
     results: list[dict] = []
     errors: list[str] = []
     imported: list[str] = []
+    # Reservierung dieses Videos genau einmal freigeben, und nur in der Transaktion, die das
+    # Ergebnis festhält (checkpoint + commit) bzw. die gespeicherte Datei anlegt (Review N6): vorher
+    # wurde sie vor dem ersten Zwischen-Commit abgezogen und bei einer Wiederholung (Upload-Lock
+    # belegt, Job neu eingereiht) ein zweites Mal - das Kontingent stimmte dann nicht mehr.
+    released = False
+
+    def release() -> None:
+        nonlocal released
+        if not released:
+            job.reserved_bytes = max(0, (job.reserved_bytes or 0) - size)
+            released = True
 
     def checkpoint() -> None:
+        release()
         if job.upload_job_id is not None:
             from app.models.upload_history_entities import UploadJob
             from app.services import upload_job_service
@@ -162,6 +172,9 @@ async def ingest_gallery_video(  # loop-ok: nur im Worker-Thread (Galerie-Ingest
         return fail(_reject(label, 400, "Video konnte nicht ohne Standort gespeichert werden", "unsupported_format"))
     checksum = await asyncio.to_thread(sha256_of_file, staged_path) if regions else source_checksum
     tenant = db.get(Tenant, job.tenant_id)
+    # Kontingentprüfung unten zählt die Reservierungen offener Jobs: die eigene vorher freigeben
+    release()
+    db.flush()
     try:
         stored_file = ingest_file_from_path(
             db,
@@ -180,6 +193,7 @@ async def ingest_gallery_video(  # loop-ok: nur im Worker-Thread (Galerie-Ingest
     except HTTPException as exc:
         db.rollback()
         db.refresh(job)
+        released = False  # der Rollback hat die Freigabe zurückgenommen
         results.append(upload_failure(label, exc))
         errors.append(f"{label}: {exc.detail}")
         checkpoint()

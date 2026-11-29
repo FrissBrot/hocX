@@ -207,7 +207,7 @@
         "own_submissions": "Solo la propria consegna"
       },
       "filter": {
-        "images": "Solo immagini",
+        "images": "Solo foto e video",
         "all": "Tutti i tipi di file"
       }
     }
@@ -738,6 +738,11 @@
     "copiesHint": "Per i video che non si riproducono in tutti i browser (p. es. HEVC di iPhone), hocX crea una copia MP4 riproducibile e una breve anteprima. Copia e anteprima contano nella quota di spazio. Disattivato: nessuna copia e nessuna anteprima; i video HEVC non si possono quindi riprodurre in tutti i browser (solo download). Vale per i nuovi caricamenti.",
     "saved": "Impostazione salvata.",
     "saveFailed": "Non è stato possibile salvare l’impostazione.",
-    "loadFailed": "Non è stato possibile caricare l’impostazione video."
+    "loadFailed": "Non è stato possibile caricare l’impostazione video.",
+    "deleteCopiesTitle": "Eliminare le copie di riproduzione?",
+    "deleteCopiesMessage": "Eliminare le copie e le anteprime esistenti e liberare {size}? {count, plural, one {# file} other {# file}}. I video HEVC non potranno più essere riprodotti in tutti i browser, solo scaricati. «Mantieni» disattiva solo per i nuovi caricamenti.",
+    "deleteCopiesConfirm": "Elimina",
+    "deleteCopiesKeep": "Mantieni",
+    "copiesDeleted": "Disattivato, {size} liberati."
   }
 }

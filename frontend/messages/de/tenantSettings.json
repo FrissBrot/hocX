@@ -207,7 +207,7 @@
         "own_submissions": "Nur die eigene Einreichung"
       },
       "filter": {
-        "images": "Nur Bilder",
+        "images": "Nur Fotos und Videos",
         "all": "Alle Dateitypen"
       }
     }
@@ -738,6 +738,11 @@
     "copiesHint": "hocX legt für Videos, die nicht in jedem Browser laufen (z. B. iPhone-HEVC), eine abspielbare MP4-Kopie und eine kurze Vorschau an. Kopie und Vorschau zählen zum Speicherkontingent. Ausgeschaltet: keine Kopien und keine Vorschau; HEVC-Videos lassen sich dann nicht in allen Browsern abspielen (nur herunterladen). Gilt für neue Uploads.",
     "saved": "Einstellung gespeichert.",
     "saveFailed": "Einstellung konnte nicht gespeichert werden.",
-    "loadFailed": "Video-Einstellung konnte nicht geladen werden."
+    "loadFailed": "Video-Einstellung konnte nicht geladen werden.",
+    "deleteCopiesTitle": "Abspielkopien löschen?",
+    "deleteCopiesMessage": "Vorhandene Kopien und Vorschauen löschen und {size} freigeben? {count, plural, one {# Datei} other {# Dateien}}. HEVC-Videos lassen sich danach nicht mehr in allen Browsern abspielen, nur herunterladen. «Behalten» schaltet nur für neue Uploads aus.",
+    "deleteCopiesConfirm": "Löschen",
+    "deleteCopiesKeep": "Behalten",
+    "copiesDeleted": "Ausgeschaltet, {size} freigegeben."
   }
 }

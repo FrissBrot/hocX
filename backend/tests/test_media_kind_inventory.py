@@ -19,13 +19,14 @@ PHOTO_ONLY = {
     "api/routes/files.py": 3,  # Inline-/Live-Clip-Auslieferung, Papierkorb is_image
     "api/routes/public_share.py": 3,  # öffentliche Bildvorschau (Videos dort gesperrt bis Inkrement 2)
     "api/routes/share_links.py": 2,  # Linkarten Fotos/Dateien (Freigaben: Inkrement 2)
-    "api/routes/time_markers.py": 1,  # Aktivitäten ordnen Fotos zu
+    "api/routes/time_markers.py": 1,
+    "claude_access/connections.py": 1,  # Claude liest nur Fotos (Einzelauswahl prüfen)
+    "claude_access/sources/photos.py": 1,  # Claude liest nur Fotos (Bildabruf)  # Aktivitäten ordnen Fotos zu
     "models/entities.py": 1,  # Index Metadaten-Backfill (EXIF)
     "repositories/access_repository.py": 1,  # stored_file_is_media (Foto oder Video)
     "repositories/file_repository.py": 1,  # Gesichtsanalyse-Fortschritt
     "services/camera_serial_backfill.py": 2,  # EXIF-Seriennummer
     "services/capture_date_file_sync.py": 1,  # Datum in die Datei schreiben (nur Fotos)
-    "services/context_visibility_service.py": 2,  # Regel «nur Bilder»
     "services/file_service.py": 8,  # Ähnlichkeit, Analyse, Qualität, Thumbnails, Metadaten
     "services/file_trash_service.py": 1,  # is_media (Foto oder Video)
     "services/image_metadata_backfill.py": 1,

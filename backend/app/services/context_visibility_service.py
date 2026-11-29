@@ -11,7 +11,8 @@ Regeln:
 - ``all_participants``: jedes Konto mit Login dieses Mandanten (eine Session gibt es nur mit
   Login - Teilnehmende ohne Login sehen nie etwas). ``own_submissions``: nur Dateien von Elementen,
   für die das Konto verantwortlich ist (Quelle der Verantwortlichen oder zugewiesene Aufgabe,
-  gleiche Regel wie der persönliche Abgabe-Link). ``images``: nur ``image/*``.
+  gleiche Regel wie der persönliche Abgabe-Link). ``images``: nur Fotos und Videos
+  (Galerie-Medien, ``media_kind.is_gallery_media_mime``; Entscheid 1.8 - der Code bleibt ``images``).
 - Zurückgezogene und gelöschte Einreichungen sowie fremde Mandanten sind nie freigegeben.
 - Eine Datei kann in mehreren Kontexten verknüpft sein (Phase 2): freigegeben ist sie, wenn einer
   davon sie freigibt.
@@ -26,7 +27,7 @@ from dataclasses import dataclass
 from sqlalchemy import BigInteger, Text, and_, cast, exists, false, null, or_, select, union_all
 from sqlalchemy.orm import Session
 
-from app.services.media_kind import gallery_media_sql
+from app.services.media_kind import gallery_media_sql, is_gallery_media_mime
 from app.core.permissions import P
 from app.core.security import CurrentUser
 from app.models import ContextVisibility, GalleryImage, StoredFile, SubmissionAssignment, SubmissionUpload, SubmissionUploadFile
@@ -253,12 +254,9 @@ def abgabe_scope_allows(db: Session, user: CurrentUser, stored_file_id: int) -> 
 # ── Zentrale Prüfung ────────────────────────────────────────────────────────────────────────
 
 
-def _is_image(mime_type: str | None) -> bool:
-    return bool(mime_type and mime_type.startswith("image/"))
-
-
 def _type_ok(rule: Rule, mime_type: str | None) -> bool:
-    return rule.file_filter == "all" or _is_image(mime_type)
+    # «Nur Fotos und Videos» (Code images): Galerie-Medien, Dokumente nur mit «alle Dateien»
+    return rule.file_filter == "all" or is_gallery_media_mime(mime_type)
 
 
 def _responsible_refs(
@@ -348,8 +346,8 @@ def visible_files_query(db: Session, user: CurrentUser, *, module: str = "abgabe
     base = select(StoredFile.id).where(StoredFile.tenant_id == tenant_id, StoredFile.scan_status == "clean")
     if only_images:
         base = base.where(gallery_media_sql(StoredFile.mime_type))
-    # Regel «nur Bilder» bleibt bei Fotos (Videos nur mit «alle Dateien»)
-    image = StoredFile.mime_type.like("image/%")
+    # Regel «nur Fotos und Videos» (Code images, Entscheid 1.8)
+    image = gallery_media_sql(StoredFile.mime_type)
     rules = module_rules(db, tenant_id)
     if module == "album":
         rule = rules["album"]

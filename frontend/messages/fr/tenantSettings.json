@@ -207,7 +207,7 @@
         "own_submissions": "Uniquement son propre dépôt"
       },
       "filter": {
-        "images": "Images uniquement",
+        "images": "Photos et vidéos uniquement",
         "all": "Tous les types de fichiers"
       }
     }
@@ -738,6 +738,11 @@
     "copiesHint": "Pour les vidéos qui ne sont pas lisibles dans tous les navigateurs (p. ex. HEVC d’iPhone), hocX crée une copie MP4 lisible et un court aperçu. Copie et aperçu comptent dans le quota de stockage. Désactivé : ni copies ni aperçu ; les vidéos HEVC ne peuvent alors pas être lues dans tous les navigateurs (téléchargement uniquement). S’applique aux nouveaux envois.",
     "saved": "Réglage enregistré.",
     "saveFailed": "Le réglage n’a pas pu être enregistré.",
-    "loadFailed": "Le réglage vidéo n’a pas pu être chargé."
+    "loadFailed": "Le réglage vidéo n’a pas pu être chargé.",
+    "deleteCopiesTitle": "Supprimer les copies de lecture ?",
+    "deleteCopiesMessage": "Supprimer les copies et aperçus existants et libérer {size} ? {count, plural, one {# fichier} other {# fichiers}}. Les vidéos HEVC ne pourront alors plus être lues dans tous les navigateurs, seulement téléchargées. « Conserver » désactive uniquement pour les nouveaux envois.",
+    "deleteCopiesConfirm": "Supprimer",
+    "deleteCopiesKeep": "Conserver",
+    "copiesDeleted": "Désactivé, {size} libérés."
   }
 }

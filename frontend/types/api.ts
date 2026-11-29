@@ -63,6 +63,11 @@ export type StoredFileVideoMetadata = {
 /** GET/PATCH /api/media-settings (settings.manage) */
 export type MediaSettings = {
   video_playback_copies: boolean;
+  /** Vorhandene Abspielkopien und Vorschauen (Rückfrage beim Ausschalten) */
+  copies_count: number;
+  copies_bytes: number;
+  /** Nur nach dem Löschen: freigegebener Speicher */
+  freed_bytes?: number | null;
 };
 
 export type RoleRef = {

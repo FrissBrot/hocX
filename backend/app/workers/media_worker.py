@@ -3,7 +3,8 @@
 Eigener Container mit Backend-Image (docker-compose*.yml), ohne eingehende Ports, ohne Anmelde- und
 Admin-Secrets (HOCX_PROCESS_KIND=media-worker, SECRETLESS_PROCESS_KINDS), ohne Internet: fremde
 Videos öffnet nur dieser Dienst mit ffmpeg/ffprobe, und das nur in der Sandbox
-(services/documents/sandbox.py). Ein Video zur Zeit; mehrere Instanzen sind sicher (FOR UPDATE SKIP
+(services/documents/sandbox.py) mit Landlock-Eingrenzung (services/documents/landlock.py: kein
+Zugriff auf /run/secrets und /app, kein TCP). Ein Video zur Zeit; mehrere Instanzen sind sicher (FOR UPDATE SKIP
 LOCKED + Lease). Während voller Wartung wird nichts übernommen. Lebenszeichen und Läufe erscheinen
 unter /admin/jobs (Job media_worker), die Warteschlange unter /admin/system (Prüfung video_queue)."""
 
@@ -25,6 +26,7 @@ from app.core.db import SessionLocal, engine
 from app.core.error_log import record_system_error
 from app.core.job_runs import format_job_error, record_job_run
 from app.services import media_processing_service as processing
+from app.services.documents import landlock
 from app.services.maintenance_service import current_effective_state
 
 _logger = logging.getLogger("hocx.media_worker")
@@ -112,9 +114,27 @@ def _run_clean() -> bool:
     return True
 
 
+_sandbox_missing_reported = False
+
+
+def _sandbox_ready() -> bool:
+    """ffmpeg läuft nur mit Landlock-Eingrenzung (kein Zugriff auf /run/secrets, kein Netz, Review
+    M4). Fehlt sie (alter Kernel, Landlock nicht aktiv), verarbeitet der Worker nichts: einmal ins
+    Fehlerprotokoll, die Warteschlange meldet sich danach über die Prüfung video_queue."""
+    global _sandbox_missing_reported
+    if landlock.available():
+        return True
+    if not _sandbox_missing_reported:
+        _sandbox_missing_reported = True
+        _logger.error("media-worker: Landlock fehlt - Videos werden nicht verarbeitet")
+        with SessionLocal() as db:
+            record_system_error(db, exc=RuntimeError("media-worker: Landlock-Sandbox nicht verfügbar, Videos werden nicht verarbeitet"))
+    return False
+
+
 def run_once(owner: str) -> bool:
     """Höchstens ein Auftrag; bereinigte Fassungen haben Vorrang (eine Person wartet darauf)."""
-    if current_effective_state().full_active:
+    if current_effective_state().full_active or not _sandbox_ready():
         return False
     return _run_clean() or _run_video(owner)
 

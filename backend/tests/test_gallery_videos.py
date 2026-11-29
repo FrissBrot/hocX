@@ -186,6 +186,56 @@ def test_copies_disabled_means_no_copy_and_no_preview(db, tmp_path):
     assert exc.value.status_code == 404
 
 
+
+def test_switching_off_can_delete_existing_copies_and_frees_quota(db, tmp_path):
+    """Entscheid 1.8: beim Ausschalten fragt das Frontend; «Löschen» entfernt Abspielkopie und
+    Vorschau über den FileEraser (Kontingent frei), das Video bleibt herunterladbar."""
+    tenant = make_tenant(db)
+    admin = make_current_user(tenant.id, role="admin")
+    _ingest(db, admin, [(hevc_mov(tmp_path / "src.mov"), "IMG_5.MOV")])
+    stored, asset = _video(db, tenant.id)
+    _process(db, asset)
+    db.refresh(asset)
+    companions = [asset.playback_stored_file_id, asset.preview_stored_file_id]
+    assert all(companions)
+    before = media_settings_routes.get_media_settings(db=db, user=admin)
+    assert before.copies_count == 2 and before.copies_bytes > 0
+
+    with pytest.raises(HTTPException) as exc:
+        media_settings_routes.update_media_settings(
+            media_settings_routes.MediaSettingsWrite(video_playback_copies=True, delete_existing_copies=True), db=db, user=admin
+        )
+    assert exc.value.status_code == 422
+
+    result = media_settings_routes.update_media_settings(
+        media_settings_routes.MediaSettingsWrite(video_playback_copies=False, delete_existing_copies=True), db=db, user=admin
+    )
+    assert result.video_playback_copies is False
+    assert (result.copies_count, result.copies_bytes, result.freed_bytes) == (0, 0, before.copies_bytes)
+    db.expire_all()
+    asset = db.get(VideoAsset, asset.id)
+    assert (asset.playback_mode, asset.error_code, asset.copies_allowed) == ("none", "copies_disabled", False)
+    assert asset.playback_stored_file_id is None and asset.preview_stored_file_id is None
+    remaining = db.execute(select(StoredFile.id).where(StoredFile.id.in_(companions)).execution_options(include_trashed=True)).all()
+    assert remaining == []
+    usage = {category.key: category.bytes for category in StorageService().breakdown_for_tenant(db, tenant.id).categories}
+    assert usage.get("video_copies", 0) == 0
+    assert files_routes.download_stored_file(stored.public_id, part="original", db=db, user=admin) is not None  # Original bleibt
+
+
+def test_switching_off_without_delete_keeps_copies(db, tmp_path):
+    tenant = make_tenant(db)
+    admin = make_current_user(tenant.id, role="admin")
+    _ingest(db, admin, [(hevc_mov(tmp_path / "src.mov"), "IMG_6.MOV")])
+    _, asset = _video(db, tenant.id)
+    _process(db, asset)
+    result = media_settings_routes.update_media_settings(
+        media_settings_routes.MediaSettingsWrite(video_playback_copies=False), db=db, user=admin
+    )
+    assert result.copies_count == 2 and result.freed_bytes is None
+    db.refresh(asset)
+    assert asset.playback_stored_file_id is not None
+
 def test_telemetry_track_needs_a_clean_version_for_readers(db, tmp_path):
     tenant = make_tenant(db)
     writer = make_current_user(tenant.id, role="writer")

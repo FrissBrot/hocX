@@ -693,6 +693,21 @@ def test_photos_filter_album_or_file_and_partner_excluded(db, club, jpeg):
     assert _call(db, access, "photo_get_image", {"photo_id": str(club["foreign_photo_id"])}).is_error
 
 
+
+def test_gallery_videos_are_not_photos_for_claude(db, club, jpeg):
+    """Integration 1.8: Galerie-Videos sind Galerie-Medien, Claude liest im ersten Inkrement nur
+    Fotos - Suche, Zählung und Alben lassen Videos weg."""
+    video = StoredFile(tenant_id=club["tenant"].id, original_name="lager.mov", mime_type="video/quicktime",
+                       storage_path=f"uploads/{uuid.uuid4().hex}.mov", tags=["Lager"])
+    db.add(video)
+    db.flush()
+    db.add(GalleryImage(tenant_id=club["tenant"].id, stored_file_id=video.id))
+    db.flush()
+    _row, access, _ = _connection(db, club["anna"], {"photos": {"tags_any": ["Lager"]}})
+    names = [item["dateiname"] for item in _payload(_call(db, access, "photos_search"))["fotos"]]
+    assert "lager.mov" not in names and "lager.jpg" in names
+    assert _call(db, access, "photo_get_image", {"photo_id": str(video.public_id)}).is_error
+
 def test_photo_tags_any_and_date(db, club, jpeg):
     _row, access, _ = _connection(db, club["anna"], {"photos": {"tags_any": ["Lager", "Sonstiges"]}})
     assert [item["dateiname"] for item in _payload(_call(db, access, "photos_search"))["fotos"]] == ["lager.jpg"]

@@ -20,6 +20,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.services.documents import landlock
+
 STDERR_LIMIT = 2000
 
 
@@ -40,7 +42,7 @@ class Limits:
     cpu_seconds: int | None = None
 
 
-def _preexec(limits: Limits):
+def _preexec(limits: Limits, landlock_fd: int | None = None):
     def apply() -> None:
         import resource
 
@@ -49,6 +51,8 @@ def _preexec(limits: Limits):
         resource.setrlimit(resource.RLIMIT_AS, (limits.memory_bytes, limits.memory_bytes))
         resource.setrlimit(resource.RLIMIT_FSIZE, (limits.file_size_bytes, limits.file_size_bytes))
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+        if landlock_fd is not None:
+            landlock.restrict_self(landlock_fd)
 
     return apply
 
@@ -70,23 +74,97 @@ def minimal_env(work_dir: Path, extra: dict[str, str] | None = None) -> dict[str
     return env
 
 
-def run(args: list[str], *, work_dir: Path, limits: Limits, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
-    process = subprocess.Popen(
-        args,
-        cwd=work_dir,
-        env=env if env is not None else minimal_env(work_dir),
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        start_new_session=True,
-        preexec_fn=_preexec(limits) if sys.platform != "win32" else None,
-        close_fds=True,
-    )
+@dataclass(frozen=True)
+class CaptureLimits:
+    """Obergrenzen für das Mitlesen der Ausgaben (media-worker, Review N5): ffmpeg schreibt bei
+    kaputten Videos je Bild eine Warnung nach stderr - ungebremst gesammelt, wüchse das im
+    Worker-Speicher. stdout behält die ersten ``stdout_bytes``, stderr die letzten
+    ``stderr_bytes``; der Rest wird gelesen und verworfen (sonst blockierte der Kindprozess)."""
+
+    stdout_bytes: int
+    stderr_bytes: int = 64 * 1024
+
+
+def _drain(stream, limit: int, *, keep_tail: bool, sink: list[bytes]) -> None:
+    kept = bytearray()
     try:
-        stdout, stderr = process.communicate(timeout=limits.timeout_seconds)
+        while True:
+            chunk = stream.read(65536)
+            if not chunk:
+                break
+            if keep_tail:
+                kept += chunk
+                if len(kept) > limit:
+                    del kept[: len(kept) - limit]
+            elif len(kept) < limit:
+                kept += chunk[: limit - len(kept)]
+    finally:
+        stream.close()
+        sink.append(bytes(kept))
+
+
+def _run_bounded(process: subprocess.Popen, limits: Limits, capture: CaptureLimits) -> tuple[bytes, bytes]:
+    import threading
+
+    out: list[bytes] = []
+    err: list[bytes] = []
+    readers = [
+        threading.Thread(target=_drain, args=(process.stdout, capture.stdout_bytes), kwargs={"keep_tail": False, "sink": out}, daemon=True),
+        threading.Thread(target=_drain, args=(process.stderr, capture.stderr_bytes), kwargs={"keep_tail": True, "sink": err}, daemon=True),
+    ]
+    for reader in readers:
+        reader.start()
+    try:
+        process.wait(timeout=limits.timeout_seconds)
+    except subprocess.TimeoutExpired:
+        _kill_group(process)
+        process.wait()
+        for reader in readers:
+            reader.join(timeout=5)
+        raise
+    for reader in readers:
+        reader.join()
+    return (out[0] if out else b""), (err[0] if err else b"")
+
+
+def run(
+    args: list[str],
+    *,
+    work_dir: Path,
+    limits: Limits,
+    env: dict[str, str] | None = None,
+    capture: CaptureLimits | None = None,
+    confine: bool = False,
+) -> subprocess.CompletedProcess:
+    """``confine``: Kindprozess per Landlock auf Systempfade (lesen) und ``work_dir`` eingrenzen,
+    ohne Netz (landlock.py, media-worker). Fehlt Landlock, wirft das OSError statt ungeschützt zu
+    starten."""
+    landlock_fd = landlock.build_ruleset(work_dir) if confine else None
+    try:
+        process = subprocess.Popen(
+            args,
+            cwd=work_dir,
+            env=env if env is not None else minimal_env(work_dir),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            start_new_session=True,
+            preexec_fn=_preexec(limits, landlock_fd) if sys.platform != "win32" else None,
+            close_fds=True,
+            pass_fds=(landlock_fd,) if landlock_fd is not None else (),
+        )
+    finally:
+        if landlock_fd is not None:
+            os.close(landlock_fd)
+    try:
+        if capture is not None:
+            stdout, stderr = _run_bounded(process, limits, capture)
+        else:
+            stdout, stderr = process.communicate(timeout=limits.timeout_seconds)
     except subprocess.TimeoutExpired as exc:
         _kill_group(process)
-        process.communicate()
+        if capture is None:
+            process.communicate()
         raise SandboxTimeout(f"Zeitlimit von {int(limits.timeout_seconds)} s überschritten") from exc
     finally:
         # Hängengebliebene Helfer (z. B. oosplash) der Gruppe nie überleben lassen.

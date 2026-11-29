@@ -278,8 +278,8 @@ def preview_args(name: str, out: str, probe: Probe) -> list[str]:
 
 def _run(args: list[str], work_dir: Path, limits: sandbox.Limits) -> bytes:
     env = sandbox.minimal_env(work_dir, {"MALLOC_ARENA_MAX": "2"})
-    result = sandbox.run(args, work_dir=work_dir, limits=limits, env=env)
-    return (result.stdout or b"")[:STDOUT_LIMIT]
+    result = sandbox.run(args, work_dir=work_dir, limits=limits, env=env, capture=sandbox.CaptureLimits(stdout_bytes=STDOUT_LIMIT), confine=True)
+    return result.stdout or b""
 
 
 # ── Warteschlange ────────────────────────────────────────────────────────────────────────────
@@ -437,6 +437,14 @@ def process(db: Session, asset_id: int, owner: str) -> Outcome:
                 db.rollback()
                 preview_file_id = None
         asset = _lock_owned(db, asset_id, owner)
+        if (playback_file_id is not None or preview_file_id is not None) and not (
+            asset.copies_allowed and db.scalar(select(Tenant.video_playback_copies).where(Tenant.id == tenant_id))
+        ):
+            # Während der Verarbeitung ausgeschaltet (und vorhandene Kopien gelöscht): die eben
+            # erzeugten nicht mehr anhängen, sonst belegten sie das Kontingent unbemerkt weiter
+            playback_file_id, preview_file_id, mode, error_code = _discard_new_companions(
+                db, [playback_file_id, preview_file_id], mode, error_code
+            )
         asset.playback_mode = mode
         asset.playback_stored_file_id = playback_file_id
         asset.preview_stored_file_id = preview_file_id
@@ -449,6 +457,22 @@ def process(db: Session, asset_id: int, owner: str) -> Outcome:
         return _finish(db, asset_id, owner, state=state, error_code=error_code)
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
+
+
+def _discard_new_companions(db: Session, file_ids: list[int | None], mode: str, error_code: str | None):
+    from app.services.file_eraser import FileEraser
+
+    eraser = FileEraser()
+    for file_id in file_ids:
+        companion = db.get(StoredFile, file_id) if file_id is not None else None
+        if companion is not None:
+            eraser.erase(db, companion, namespace=MAIN)
+    db.flush()  # Begleitdateien haben kein eigenes Vorschaubild: after_commit ist nicht nötig
+    if mode == "remux":
+        return None, None, "original", error_code
+    if mode == "transcode":
+        return None, None, "none", "copies_disabled"
+    return None, None, mode, error_code
 
 
 def _limits(timeout: float) -> sandbox.Limits:

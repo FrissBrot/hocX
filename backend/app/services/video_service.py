@@ -232,3 +232,78 @@ def request_clean(db: Session, asset: VideoAsset) -> str:
                 .values(clean_state="requested", clean_requested_at=now, clean_last_access_at=now, updated_at=now)
             )
     return "preparing"
+
+
+# ── Abspielkopien eines Vereins (Einstellung «Abspielkopien speichern») ─────────────────────
+
+
+@dataclass(frozen=True)
+class CopiesUsage:
+    count: int
+    bytes: int
+
+
+def _companion_ids_for_tenant(tenant_id: int):
+    from sqlalchemy import union
+
+    return union(
+        select(VideoAsset.playback_stored_file_id).where(VideoAsset.tenant_id == tenant_id, VideoAsset.playback_stored_file_id.is_not(None)),
+        select(VideoAsset.preview_stored_file_id).where(VideoAsset.tenant_id == tenant_id, VideoAsset.preview_stored_file_id.is_not(None)),
+    )
+
+
+def copies_usage(db: Session, tenant_id: int) -> CopiesUsage:
+    """Anzahl und Grösse der Abspielkopien und Vorschauen des Vereins (inkl. Papierkorb, sie zählen
+    zum Kontingent) - für die Rückfrage beim Ausschalten."""
+    from sqlalchemy import func
+
+    row = db.execute(
+        select(func.count(StoredFile.id), func.coalesce(func.sum(StoredFile.file_size_bytes), 0))
+        .where(StoredFile.tenant_id == tenant_id, StoredFile.id.in_(_companion_ids_for_tenant(tenant_id)))
+        .execution_options(include_trashed=True)
+    ).one()
+    return CopiesUsage(count=int(row[0] or 0), bytes=int(row[1] or 0))
+
+
+def drop_tenant_copies(db: Session, tenant_id: int):
+    """Entscheid 1.8: der Verein schaltet «Abspielkopien speichern» aus und lässt die vorhandenen
+    Kopien löschen. Über den FileEraser (Objekt, Löschjournal, Caches), damit das Kontingent frei
+    wird. Jedes Video bekommt ``copies_allowed = false``, damit der media-worker für bereits
+    eingereihte Videos keine neuen anlegt (er prüft das vor dem Festhalten erneut). Videos, die nur
+    mit Kopie liefen (transcode), sind danach nur noch zum Herunterladen da (wie bei einem Upload
+    mit ausgeschalteter Einstellung: ``none``/``copies_disabled``); bei gleichen Codecs (remux) läuft
+    das Original meist trotzdem. Gibt (freigegebene Belegung, Eraser) zurück; der Aufrufer committet und ruft danach
+    ``eraser.after_commit(db)``."""
+    from app.core.storage import MAIN
+    from app.services.file_eraser import FileEraser
+
+    usage = copies_usage(db, tenant_id)
+    db.execute(update(VideoAsset).where(VideoAsset.tenant_id == tenant_id).values(copies_allowed=False))
+    eraser = FileEraser()
+    assets = db.scalars(
+        select(VideoAsset)
+        .where(
+            VideoAsset.tenant_id == tenant_id,
+            (VideoAsset.playback_stored_file_id.is_not(None)) | (VideoAsset.preview_stored_file_id.is_not(None)),
+        )
+        .order_by(VideoAsset.id)
+        .with_for_update()
+    ).all()
+    companions: list[int] = []
+    for asset in assets:
+        companions += [file_id for file_id in (asset.playback_stored_file_id, asset.preview_stored_file_id) if file_id is not None]
+        if asset.playback_mode == "remux":
+            asset.playback_mode = "original"
+        elif asset.playback_mode == "transcode":
+            asset.playback_mode, asset.error_code = "none", "copies_disabled"
+        asset.playback_stored_file_id = None
+        asset.preview_stored_file_id = None
+        asset.updated_at = datetime.now(UTC)
+    db.flush()
+    for companion_id in sorted(companions):
+        companion = db.execute(
+            select(StoredFile).where(StoredFile.id == companion_id, StoredFile.tenant_id == tenant_id).execution_options(include_trashed=True)
+        ).scalar_one_or_none()
+        if companion is not None:
+            eraser.erase(db, companion, namespace=MAIN)
+    return usage, eraser
