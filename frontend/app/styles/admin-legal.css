@@ -84,7 +84,7 @@
 
 .admin-legal-mono { font-size: var(--text-xs); }
 
-.admin-legal-share { display: grid; gap: var(--space-1); min-width: 120px; font-size: var(--text-sm); }
+.admin-legal-share { display: grid; gap: var(--space-1); min-width: 88px; font-size: var(--text-sm); }
 .admin-legal-meter { position: relative; display: block; height: 6px; overflow: hidden; border-radius: var(--radius-pill); background: var(--neutral-bg); }
 .admin-legal-meter-fill { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-pill); background: var(--success); }
 
@@ -131,3 +131,5 @@
   .admin-legal-band-items { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .admin-legal-band-item { border-left: 0; }
 }
+
+.admin-legal-versions .table-row-link { white-space: nowrap; }

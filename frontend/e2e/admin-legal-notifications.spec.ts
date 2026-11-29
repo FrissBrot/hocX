@@ -51,7 +51,10 @@ test.describe("Admin: Rechtliches und Benachrichtigungen", () => {
     const dialog = page.getByRole("dialog", { name: "Neuer Entwurf" });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByLabel(/^Version/)).toBeFocused();
-    await page.keyboard.press("Escape");
+    // Escape löst in Formular-Dialogen den Speichern-Knopf aus (Modal-Vertrag, data-modal-save) -
+    // schliessen über «Abbrechen» per Tastatur
+    await dialog.getByRole("button", { name: "Abbrechen" }).focus();
+    await page.keyboard.press("Enter");
     await expect(dialog).toBeHidden();
     await expect(newDraft).toBeFocused();
   });

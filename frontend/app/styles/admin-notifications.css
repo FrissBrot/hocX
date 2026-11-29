@@ -20,3 +20,6 @@
   line-height: 1.5;
   white-space: pre;
 }
+
+/* Felder nebeneinander oben ausrichten: ein Hilfetext unter nur einem Feld streckt sonst das andere */
+.admin-notify-page .two-col { align-items: start; }

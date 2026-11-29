@@ -247,7 +247,7 @@ export function AdminNtfySettings({ settings, onSettingsChange }: { settings: No
                 </li>
               ))}
             </ul>
-            <p className="field-help">{t("phone.hint")}</p>
+            <p className="admin-side-card-note">{t("phone.hint")}</p>
           </section>
         </div>
       </div>

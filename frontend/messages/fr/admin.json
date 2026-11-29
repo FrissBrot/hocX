@@ -2145,7 +2145,8 @@
       "current": "Actuelle",
       "planned": "Publiée · valable dès le {date}",
       "published": "Publiée",
-      "draft": "Brouillon"
+      "draft": "Brouillon",
+      "from": "valable dès le {date}"
     },
     "band": {
       "eyebrow": "Version actuelle",

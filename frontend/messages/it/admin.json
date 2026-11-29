@@ -2145,7 +2145,8 @@
       "current": "Attuale",
       "planned": "Pubblicata · valida dal {date}",
       "published": "Pubblicata",
-      "draft": "Bozza"
+      "draft": "Bozza",
+      "from": "valida dal {date}"
     },
     "band": {
       "eyebrow": "Versione attuale",

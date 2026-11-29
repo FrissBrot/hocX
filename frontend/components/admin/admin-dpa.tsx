@@ -247,7 +247,8 @@ export function AdminDpa({
 
   function badge(state: VersionState, item: AdminDpaVersion) {
     if (state === "current") return <Badge variant="success" dot>{t("status.current")}</Badge>;
-    if (state === "planned") return <Badge variant="info">{t("status.planned", { date: formatDate(item.valid_from) })}</Badge>;
+    // Geplant: kurzes Badge, Datum darunter (das lange Badge sprengte die Tabelle bei 1440 px)
+    if (state === "planned") return <><Badge variant="info">{t("status.published")}</Badge><div className="muted admin-legal-cell-sub">{t("status.from", { date: formatDate(item.valid_from) })}</div></>;
     if (state === "published") return <Badge variant="neutral">{t("status.published")}</Badge>;
     return <Badge variant="neutral">{t("status.draft")}</Badge>;
   }

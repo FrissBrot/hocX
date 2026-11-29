@@ -7107,7 +7107,7 @@ button.table-row-link.table-row-toggle {
   padding: var(--space-1) var(--space-3);
   border: 0;
   border-radius: var(--radius-sm);
-  color: var(--muted);
+  color: var(--neutral-fg); /* AA auf --neutral-bg (axe color-contrast), vorher --muted */
   font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0;

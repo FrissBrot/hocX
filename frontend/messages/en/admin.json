@@ -2145,7 +2145,8 @@
       "current": "Current",
       "planned": "Published · valid from {date}",
       "published": "Published",
-      "draft": "Draft"
+      "draft": "Draft",
+      "from": "valid from {date}"
     },
     "band": {
       "eyebrow": "Current version",
