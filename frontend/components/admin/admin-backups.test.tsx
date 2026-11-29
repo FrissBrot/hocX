@@ -50,11 +50,12 @@ function status(overrides: Partial<BackupStatus> = {}): BackupStatus {
 }
 
 const settings: BackupSettings = {
-  schedule_enabled: true, interval_hours: 6, schedule_offset_minutes: 15, keep_within_days: 14, keep_daily: 14, keep_weekly: 8, keep_monthly: 12,
+  schedule_enabled: true, interval_hours: 6, schedule_offset_minutes: 75, keep_within_days: 14, keep_daily: 14, keep_weekly: 8, keep_monthly: 12,
   verify_interval_hours: 168, verify_sample_objects: 200, restore_test_interval_days: 30, success_notification: "daily",
   worker_config: { repository: "ssh://u1@u1.your-storagebox.de:23/./hocx", host_key_pinned: true, repository_id_pinned: true,
     ssh_key_configured: true, passphrase_configured: true, staging_max_bytes: 20 * 1024 ** 3 },
   repository, ntfy_configured: true, updated_at: "2026-10-15T07:00:00Z", updated_by_email: null,
+  probe: { state: "idle", requested_at: null, requested_by_email: null, finished_at: null, ok: null, steps: {} },
 };
 
 function apiMock(overrides: Record<string, unknown> = {}) {
@@ -164,6 +165,43 @@ describe("AdminBackups", () => {
     expect(save).toHaveProperty("disabled", false);
     fireEvent.click(save);
     await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("backup-settings", "/api/admin/backups/settings", expect.objectContaining({ method: "PUT" })));
+  });
+
+  it("«Verbindung jetzt prüfen»: nur mit Passkey, zeigt danach das Ergebnis je Schritt", async () => {
+    searchParams = new URLSearchParams("tab=settings");
+    stepUpFetchMock.mockResolvedValue({ state: "pending", requested_at: "2026-10-15T08:00:00Z", requested_by_email: "owner@example.com", finished_at: null, ok: null, steps: {} });
+    render(<AdminBackups initialStatus={status()} initialSettings={settings} isOwner />);
+    const run = screen.getByRole("button", { name: "Verbindung jetzt prüfen" });
+    fireEvent.click(run);
+    await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("backup-settings", "/api/admin/backups/probe", { method: "POST" }));
+    expect(await screen.findByRole("button", { name: "Prüfung läuft …" })).toHaveProperty("disabled", true);
+  });
+
+  it("nennt den laufenden Auftrag, auf den die Prüfung wartet", () => {
+    searchParams = new URLSearchParams("tab=settings");
+    const waiting = {
+      ...settings,
+      probe: { state: "pending" as const, requested_at: "2026-10-15T08:00:00Z", requested_by_email: "owner@example.com", finished_at: null, ok: null, waiting_for: "backup" as const, steps: {} },
+    };
+    render(<AdminBackups initialStatus={status()} initialSettings={waiting} isOwner />);
+    expect(screen.getByText(/Wartet auf das laufende Backup/)).toBeTruthy();
+  });
+
+  it("zeigt ein fehlgeschlagenes Prüfergebnis mit verständlichem Grund", () => {
+    searchParams = new URLSearchParams("tab=settings");
+    const done = {
+      ...settings,
+      probe: {
+        state: "done" as const, requested_at: "2026-10-15T08:00:00Z", requested_by_email: "owner@example.com", finished_at: "2026-10-15T08:00:05Z", ok: false,
+        steps: { read: { state: "ok" as const, code: null }, write: { state: "skipped" as const, code: null }, lock: { state: "failed" as const, code: "borg_lock_timeout" } },
+      },
+    };
+    render(<AdminBackups initialStatus={status()} initialSettings={done} isOwner={false} />);
+    expect(screen.getByText(/Die Storage Box ist nicht vollständig nutzbar/)).toBeTruthy();
+    expect(screen.getByText(/Eine andere Sitzung hält die Sperre/)).toBeTruthy();
+    expect(screen.getByText("Nicht geprüft")).toBeTruthy();
+    // Support sieht das Ergebnis, aber keinen Prüfknopf
+    expect(screen.queryByRole("button", { name: "Verbindung jetzt prüfen" })).toBeNull();
   });
 
   it("Support sieht keine Verbindungsadresse, wenn die API sie nicht liefert", () => {

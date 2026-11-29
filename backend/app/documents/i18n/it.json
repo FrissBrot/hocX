@@ -160,6 +160,7 @@
   },
   "dataExport": {
     "col": {
+      "accepted_at": "Accettato il",
       "action": "Operazione",
       "after": "Dopo",
       "albums": "Album",
@@ -235,19 +236,21 @@
       "trashed_at": "Nel cestino dal",
       "type": "Tipo",
       "undone_at": "Annullato il",
-      "uploaded": "Caricati"
+      "uploaded": "Caricati",
+      "version": "Versione"
     },
     "file": {
       "personalPrefix": "Accesso-dati",
       "readme": "LEGGIMI",
       "workbook": "Rapporto dati"
     },
-    "personalReadme": "Rapporto di accesso ai dati per {name} ({tenant}), creato il {date}.\\n\\nRapporto dati.xlsx contiene un foglio per ambito: dati anagrafici, presenze (solo le tue righe), multe, attività, responsabilità, appuntamenti, liste, file caricati (elenco), fattori di accesso e abbonamenti calendario (senza segreti), attività recenti e menzioni nei verbali.\\ndaten.json contiene gli stessi dati in formato leggibile dalle macchine.\\n\\nLe menzioni sono trovate cercando il nome e possono essere incomplete. Verbali e dati di cassa sono conservati dall'organizzazione; rivolgi le domande all'organizzazione.",
+    "personalReadme": "Rapporto di accesso ai dati per {name} ({tenant}), creato il {date}.\\n\\nRapporto dati.xlsx contiene un foglio per ambito: dati anagrafici, presenze (solo le tue righe), multe, attività, responsabilità, appuntamenti, liste, file caricati (elenco), fattori di accesso e abbonamenti calendario (senza segreti), attività recenti, versioni del contratto sul trattamento dei dati che hai accettato e menzioni nei verbali.\\ndaten.json contiene gli stessi dati in formato leggibile dalle macchine.\\n\\nLe menzioni sono trovate cercando il nome e possono essere incomplete. Verbali e dati di cassa sono conservati dall'organizzazione; rivolgi le domande all'organizzazione.",
     "section": {
       "activity": "Attività recenti",
       "agenda_items": "Argomenti",
       "attendance": "Presenze",
       "capture_changes": "Correzioni della data",
+      "dpa_acceptances": "Contratto trattamento dati",
       "events": "Appuntamenti",
       "files": "File caricati",
       "fines": "Multe",
@@ -258,6 +261,7 @@
       "notifications": "Notifiche e-mail",
       "person": "Persona",
       "place_changes": "Modifiche del luogo",
+      "protocol_changes": "Modifiche ai verbali",
       "responsibilities": "Responsabilità",
       "security": "Accesso e abbonamenti",
       "submission_elements": "Elementi di consegna",
@@ -280,6 +284,7 @@
         "finances": "Finanze",
         "fines": "Multe",
         "members": "Membri",
+        "protocolHistory": "Cronologia dei verbali",
         "todos": "Compiti",
         "uploads": "Caricamenti"
       },
@@ -313,6 +318,7 @@
         "importItems": "Importazioni di file",
         "members": "Membri",
         "placeChanges": "Modifiche del luogo",
+        "protocolChanges": "Modifiche ai verbali",
         "todoFines": "Multe per compiti",
         "todos": "Compiti",
         "uploadItems": "Voci di caricamento",
@@ -442,13 +448,31 @@
     },
     "footer": "Questo messaggio proviene da {tenant} tramite hocX.",
     "greeting": "Ciao {name}",
+    "incidentNotice": {
+      "accountsOne": "{count} account interessato",
+      "accountsOther": "{count} account interessati",
+      "failuresOne": "{count} tentativo fallito presso {tenant}",
+      "failuresOther": "{count} tentativi falliti presso {tenant}",
+      "hint": "La protezione degli accessi ha respinto i tentativi. Ricorda ai membri di usare password sicure e un secondo fattore. Il supporto hocX risponde alle domande (incidente {incident}).",
+      "intro": {
+        "account": "Un account di {tenant} è stato bersaglio di molti tentativi di accesso falliti.",
+        "net": "Da una rete ci sono stati molti tentativi di accesso falliti, anche su account di {tenant}.",
+        "other": "La protezione degli accessi di hocX ha notato tentativi che riguardano anche {tenant}.",
+        "tenant": "Molti account di {tenant} hanno avuto tentativi di accesso falliti."
+      },
+      "mandatory": "Ricevi sempre gli avvisi di sicurezza per l'amministrazione; non si possono disattivare.",
+      "period": "Periodo: dal {start} al {end}",
+      "subject": "{tenant}: avviso di sicurezza da hocX"
+    },
     "kicker": {
       "account": "Account",
       "cloudImport": "Importazione di file",
       "export": "Esportazione dati",
       "fineIssued": "Nuova multa",
       "fineUpcoming": "Multa in arrivo",
+      "incident": "Sicurezza",
       "invite": "Invito",
+      "platform": "Comunicazione del gestore",
       "reminder": "Promemoria",
       "security": "Sicurezza",
       "submission": "Consegna",
@@ -500,6 +524,14 @@
       "validityShort": "{minutes} minuti · utilizzabile una sola volta"
     },
     "noLoginHint": "Domande su questo messaggio? Rivolgiti a {tenant}.",
+    "platform": {
+      "subprocessorsBody": "Il gestore di hocX informa di una modifica dell'elenco dei sub-responsabili del trattamento. Sono i fornitori che partecipano al trattamento dei dati di {tenant}.",
+      "subprocessorsButton": "Visualizza l'elenco",
+      "subprocessorsEffective": "La modifica vale dal {date}.",
+      "subprocessorsHint": "Ricevi questa comunicazione perché gestisci le impostazioni dell'organizzazione. Ti preghiamo di consultare l'elenco; in caso di obiezioni rivolgiti al gestore.",
+      "subprocessorsMessageLabel": "Messaggio del gestore:",
+      "subprocessorsSubject": "hocX: modifica dei sub-responsabili"
+    },
     "security": {
       "emailChanged": "E-mail di accesso modificata ({at})",
       "emailChangedByAdmin": "E-mail di accesso modificata dall’amministrazione della tua organizzazione ({at})",
@@ -550,6 +582,7 @@
       "emailChanged": "L'e-mail di accesso è stata modificata",
       "exportFailed": "Esportazione non riuscita",
       "exportReady": "La tua esportazione è pronta",
+      "incidentNotice": "Tentativi di accesso sospetti presso {tenant}",
       "invite": "Benvenuto su hocX",
       "loginAlert": "Accesso insolito al tuo account",
       "loginCode": "Il tuo codice di conferma",
@@ -558,6 +591,7 @@
       "security": "Modifiche al tuo account",
       "submissionDone": "Consegna ricevuta",
       "submissionWithdrawn": "Consegna ritirata",
+      "subprocessorsChanged": "Modifica dei sub-responsabili",
       "test": "E-mail di prova",
       "todosNew": "Nuove attività per te"
     },

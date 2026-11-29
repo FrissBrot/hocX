@@ -9,7 +9,8 @@
   ``drive.file``) für die Picker-Seite (nur gegen ein Picker-Ticket), dazu den öffentlichen API-Key und die App-ID (Projektnummer;
   ohne ``setAppId`` gibt der Picker der App keinen Zugriff auf die Auswahl).
 - Google-eigene Formate (§3.4): Docs → DOCX, Tabellen → XLSX, Präsentationen → PPTX, Zeichnungen →
-  PDF über ``files.export`` (max. 10 MB). Grössere Exporte (``exportSizeLimitExceeded``) über die
+  PDF über ``files.export`` (max. 10 MB). Auf Wunsch (Auftragsoption ``google_export_format = pdf``,
+  1.7) kommen Docs, Tabellen und Präsentationen als PDF. Grössere Exporte (``exportSizeLimitExceeded``) über die
   ``exportLinks`` des Dateiobjekts (``docs.google.com``, Bearer), sonst ``too_large``. Formulare,
   Sites, Maps, Verknüpfungen u. ä. lassen sich nicht exportieren → im Bericht «nicht unterstützt».
 - Hashes: ``sha256Checksum`` bzw. ``md5Checksum`` nur bei Binärdateien; bei Google-Formaten fehlen
@@ -65,9 +66,19 @@ def _parse_time(value) -> datetime | None:
         return None
 
 
-def export_name(name: str, mime: str | None) -> str:
+# Option «PDF statt Office-Format» (import_job.google_export_format = pdf)
+PDF_EXPORTS: dict[str, tuple[str, str]] = {mime: (PDF, ".pdf") for mime in EXPORTS}
+
+
+def export_for(mime: str | None, export_format: str = "office") -> tuple[str, str] | None:
+    """(Exportformat, Endung) eines Google-Formats, None für Binärdateien und nicht exportierbare."""
+    table = PDF_EXPORTS if export_format == "pdf" else EXPORTS
+    return table.get(mime or "")
+
+
+def export_name(name: str, mime: str | None, export_format: str = "office") -> str:
     """Dateiname im Import: Google-Formate bekommen die Endung ihres Exportformats."""
-    export = EXPORTS.get(mime or "")
+    export = export_for(mime, export_format)
     if export is None:
         return name
     suffix = export[1]
@@ -124,7 +135,7 @@ class GoogleDriveProvider(GoogleProvider):
     def _get(self, ctx: ProviderContext, url: str) -> dict:
         return ctx.with_token(lambda token: ctx.client.get_json(url, bearer=token))
 
-    def _node(self, item: dict) -> Node | None:
+    def _node(self, item: dict, export_format: str = "office") -> Node | None:
         item_id = item.get("id")
         if not isinstance(item_id, str) or not GOOGLE_ID.match(item_id) or item.get("trashed"):
             return None
@@ -139,7 +150,7 @@ class GoogleDriveProvider(GoogleProvider):
         elif isinstance(item.get("md5Checksum"), str):
             digest = f"md5:{item['md5Checksum']}"
         return Node(
-            ref=item_id, name=export_name(name, mime), kind="file", item_id=item_id, mime=mime,
+            ref=item_id, name=export_name(name, mime, export_format), kind="file", item_id=item_id, mime=mime,
             size=int(size) if isinstance(size, str) and size.isdigit() else None,
             modified_at=_parse_time(item.get("modifiedTime")), provider_hash=digest,
         )
@@ -163,7 +174,7 @@ class GoogleDriveProvider(GoogleProvider):
         if cursor and PAGE_TOKEN.match(cursor):
             params["pageToken"] = cursor
         data = self._get(ctx, f"{DRIVE}/files?{urlencode(params)}")
-        nodes = [node for item in data.get("files") or [] if isinstance(item, dict) and (node := self._node(item))]
+        nodes = [node for item in data.get("files") or [] if isinstance(item, dict) and (node := self._node(item, ctx.export_format))]
         token = data.get("nextPageToken")
         return Page(nodes, token if isinstance(token, str) and PAGE_TOKEN.match(token) else None)
 
@@ -171,7 +182,7 @@ class GoogleDriveProvider(GoogleProvider):
         if not self.validate_ref(ref):
             raise ProviderError("bad_request", detail="ref")
         params = urlencode({"fields": _FIELDS, "supportsAllDrives": "true"})
-        node = self._node(self._get(ctx, f"{DRIVE}/files/{quote(ref, safe='')}?{params}"))
+        node = self._node(self._get(ctx, f"{DRIVE}/files/{quote(ref, safe='')}?{params}"), ctx.export_format)
         if node is None:
             raise ProviderError("not_found")
         return node
@@ -182,7 +193,7 @@ class GoogleDriveProvider(GoogleProvider):
         if not self.validate_ref(item.item_id):
             raise ProviderError("bad_request", detail="ref")
         file_id = quote(item.item_id, safe="")
-        export = EXPORTS.get(item.mime or "")
+        export = export_for(item.mime, ctx.export_format)
         if export is None:
             if (item.mime or "").startswith(GOOGLE_APPS_PREFIX):
                 # Formulare, Sites, Verknüpfungen …: kein Inhalt (sollte schon beim Auflisten ausscheiden)

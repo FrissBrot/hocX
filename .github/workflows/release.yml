@@ -128,6 +128,21 @@ jobs:
           echo "release_tag=$release_tag" >> "$GITHUB_OUTPUT"
           echo "Release-Version aus CHANGELOG: $release_tag" >> "$GITHUB_STEP_SUMMARY"
 
+      # Datenschutz-Audit LEG-001: kein Release mit sichtbaren Platzhaltern ([[BITTE ERGÄNZEN: …]])
+      # in den Rechtstexten. Geprüft wird der getestete Commit, nicht der Stand dieses Workflows.
+      # Der Schalter i18n/legal-placeholders-allowed ist seit 2026-11-28 entfernt: jeder
+      # Platzhalter bricht den Release hier ab. (Ein Commit, der die Datei wieder enthält, bekäme
+      # nur eine Warnung - sie gehört deshalb nicht mehr ins Repo.)
+      - name: Legal texts without placeholders
+        env:
+          CANDIDATE_SHA: ${{ steps.proof.outputs.candidate_sha }}
+        run: |
+          set -euo pipefail
+          candidate_root="$RUNNER_TEMP/candidate-legal"
+          mkdir -p "$candidate_root"
+          git archive "$CANDIDATE_SHA" frontend/messages abgabebox-frontend/messages i18n | tar -x -C "$candidate_root"
+          python3 scripts/check-legal-placeholders.py --release --root "$candidate_root" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Prepare changelog and check existing tag
         env:
           CANDIDATE_SHA: ${{ steps.proof.outputs.candidate_sha }}

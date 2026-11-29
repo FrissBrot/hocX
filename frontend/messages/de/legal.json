@@ -9,7 +9,9 @@
     "seeAlso": "Siehe auch:",
     "backToTop": "Nach oben",
     "privacy": "Datenschutzerklärung",
-    "terms": "Nutzungsbedingungen"
+    "terms": "Nutzungsbedingungen",
+    "subprocessors": "Unterauftragsbearbeiter",
+    "subprocessorsLink": "Aktuelle Liste der Unterauftragsbearbeiter (Anbieter, Zweck, Staat, Datenkategorien)"
   },
   "privacy": {
     "meta": {
@@ -22,8 +24,7 @@
       "controller": {
         "title": "Verantwortlicher und Kontakt",
         "p1": "Betreiber der Website und der Plattform hocX ist hocX project.",
-        "p2": "Für alle Fragen zum Datenschutz und für die Ausübung Ihrer Rechte erreichen Sie uns unter info@hocx.ch.",
-        "p3": "[[BITTE ERGÄNZEN: Vertreter in der EU nach Art. 27 DSGVO, falls erforderlich – sonst diesen Absatz streichen]]"
+        "p2": "Für alle Fragen zum Datenschutz und für die Ausübung Ihrer Rechte erreichen Sie uns unter info@hocx.ch."
       },
       "roles": {
         "title": "Wer ist wofür verantwortlich?",
@@ -33,7 +34,7 @@
           "platform": "Daten für den Betrieb der Plattform selbst (Anmeldung und Sicherheit der Benutzerkonten, Konten der Plattform-Administration, Abrechnung der Abos) und die Daten beim Besuch dieser Website: Hier ist hocX project selbst verantwortlich."
         },
         "p2": "Möchten Sie als Mitglied eines Vereins Auskunft über Ihre Daten oder deren Löschung, wenden Sie sich bitte zuerst an Ihren Verein. Erreicht uns eine solche Anfrage, leiten wir sie an den Verein weiter und unterstützen ihn bei der Beantwortung.",
-        "p3": "Die Einzelheiten der Auftragsbearbeitung regelt der Vertrag mit dem Verein. [[BITTE ERGÄNZEN: Verweis auf den Auftragsbearbeitungsvertrag (AVV) und wo Vereine ihn erhalten]]"
+        "p3": "Die Einzelheiten der Auftragsbearbeitung regelt der Vertrag mit dem Verein. Den Auftragsbearbeitungsvertrag (AVV) finden Vereine in hocX unter Einstellungen › Datenschutz, sobald er veröffentlicht ist; dort nimmt ihn der Verein an. Die beigezogenen Dienstleister stehen auf der Seite «Unterauftragsbearbeiter»."
       },
       "website": {
         "title": "Besuch dieser Website",
@@ -58,7 +59,7 @@
         "p1": "Über die Abgabebox können Personen ohne Konto Dateien und Fotos an einen Verein übermitteln. Verantwortlich für diese Dateien ist der Verein; das wird vor dem Hochladen angezeigt, zusammen mit seinen Datenschutzhinweisen, falls er solche hinterlegt hat.",
         "p2": "Wir verlangen dafür weder Namen noch E-Mail-Adresse. Gespeichert werden die Dateien mit ihren Metadaten, der Zeitpunkt, die Zuordnung zum Auftrag und ein Upload-Protokoll (Dateiname, Grösse, Ergebnis der Prüfung), das nach 90 Tagen gelöscht wird. Die IP-Adresse wird nur in pseudonymisierter Form (als Hash) verwendet, um Missbrauch zu begrenzen.",
         "p3": "Standortdaten (GPS) eines Fotos werden nur übernommen, wenn Sie das beim Hochladen ausdrücklich wählen; sonst entfernt hocX sie aus der Datei.",
-        "p4": "Zum Schutz vor Spam setzt die Abgabebox Friendly Captcha der Friendly Captcha GmbH (Deutschland) ein. Dabei löst Ihr Browser eine Rechenaufgabe und sendet das Ergebnis zur Prüfung an Friendly Captcha; dafür werden keine Cookies gesetzt. [[BITTE ERGÄNZEN: ob der globale oder der EU-Endpunkt von Friendly Captcha konfiguriert ist]]"
+        "p4": "Zum Schutz vor Spam setzt die Abgabebox Friendly Captcha der Friendly Captcha GmbH (Deutschland) ein. Dabei löst Ihr Browser eine Rechenaufgabe und sendet das Ergebnis zur Prüfung an Friendly Captcha; dafür werden keine Cookies gesetzt. Konfiguriert ist derzeit der globale Endpunkt von Friendly Captcha; die Anfrage wird dabei nicht zwingend in der EU bearbeitet."
       },
       "photos": {
         "title": "Fotos, Standorte und Foto-Analyse",
@@ -69,7 +70,7 @@
         "title": "E-Mails",
         "p1": "hocX versendet E-Mails zu Konto und Sicherheit (Einladung, Passwort zurücksetzen, Hinweise zu Anmeldungen und Änderungen am Konto) sowie Benachrichtigungen aus dem Verein (zum Beispiel neue oder fällige Pendenzen, eingegangene Abgaben, fertige Exporte, Cloud-Import). Benachrichtigungen lassen sich im Profil unter «Benachrichtigungen» je Kategorie abschalten; Mitteilungen zu Konto und Sicherheit nicht.",
         "p2": "Versandte Mitteilungen und Einmal-Links werden nach 90 Tagen gelöscht, nicht zustellbare nach 7 Tagen verworfen. Ein Link zum Zurücksetzen des Passworts gilt 60 Minuten, eine Einladung 7 Tage.",
-        "p3": "Für den Versand nutzen wir einen E-Mail-Dienst: [[BITTE ERGÄNZEN: Anbieter des E-Mail-Versands (SMTP) und Standort]]."
+        "p3": "Für den Versand nutzen wir den E-Mail-Dienst SMTP2GO. Unser Konto ist dort in der EU gehostet; Versand und Speicherung der Versanddaten erfolgen gemäss Kontoeinstellung auf Servern in der EU."
       },
       "security": {
         "title": "Schutz Ihres Kontos",
@@ -130,9 +131,9 @@
         "title": "Hosting, Speicherort und Empfänger",
         "p1": "Wir geben Personendaten nicht an Dritte weiter, ausser an die folgenden Dienstleister, soweit es für den Betrieb nötig ist, oder wenn wir gesetzlich dazu verpflichtet sind:",
         "list1": {
-          "hosting": "Betrieb der Server: [[BITTE ERGÄNZEN: Hosting-Anbieter und Standort des Rechenzentrums (Land)]]",
-          "storage": "Dateien und Fotos liegen in einem S3-kompatiblen Objektspeicher. [[BITTE ERGÄNZEN: auf dem eigenen Server oder bei welchem Anbieter, mit Standort]]",
-          "backup": "Verschlüsselte Datensicherungen: Hetzner Online GmbH (Storage Box). Die Sicherungen werden vor der Übertragung auf unserem Server verschlüsselt (BorgBackup, AES-256); Hetzner hat keinen Zugriff auf die Inhalte. [[BITTE ERGÄNZEN: Standort der Storage Box (Deutschland oder Finnland)]]",
+          "hosting": "Betrieb der Server: Hetzner Online GmbH, Rechenzentrum Helsinki (Finnland)",
+          "storage": "Dateien und Fotos liegen in einem S3-kompatiblen Objektspeicher auf unserem eigenen Server bei Hetzner in Helsinki (Finnland). Ein allfälliger späterer Umzug erfolgt nur in ein Land der EU, des EWR oder in die Schweiz.",
+          "backup": "Verschlüsselte Datensicherungen: Hetzner Online GmbH (Storage Box). Die Sicherungen werden vor der Übertragung auf unserem Server verschlüsselt (BorgBackup, AES-256); Hetzner hat keinen Zugriff auf die Inhalte. Die Storage Box steht in Falkenstein (Deutschland).",
           "mail": "E-Mail-Versand: siehe Abschnitt «E-Mails».",
           "captcha": "Spam-Schutz der Abgabebox: Friendly Captcha GmbH, Deutschland.",
           "dns": "Namensauflösung (DNS): Cloudflare, Inc. Über Cloudflare laufen keine Inhalte von hocX."
@@ -219,7 +220,7 @@
       },
       "data-protection": {
         "title": "Datenschutz",
-        "p1": "Wie wir Personendaten bearbeiten, beschreibt die Datenschutzerklärung. Für die Daten eines Vereins ist der Verein verantwortlich; hocX project bearbeitet sie als Auftragsbearbeiter nach seinen Weisungen. [[BITTE ERGÄNZEN: Verweis auf den Auftragsbearbeitungsvertrag (AVV)]]"
+        "p1": "Wie wir Personendaten bearbeiten, beschreibt die Datenschutzerklärung. Für die Daten eines Vereins ist der Verein verantwortlich; hocX project bearbeitet sie als Auftragsbearbeiter nach seinen Weisungen. Den Auftragsbearbeitungsvertrag (AVV) nimmt der Verein in hocX unter Einstellungen › Datenschutz an, sobald er veröffentlicht ist. Die Unterauftragsbearbeiter stehen auf der Seite «Unterauftragsbearbeiter»."
       },
       "availability": {
         "title": "Verfügbarkeit",
@@ -231,13 +232,15 @@
         "p1": "hocX wird in verschiedenen Abos angeboten, die sich im Funktionsumfang, in der Anzahl Benutzer und im Speicherplatz unterscheiden. Es gelten die bei Vertragsabschluss vereinbarten Preise; die aktuelle Übersicht steht auf der Website. Alle Preise in CHF, exklusive MWST.",
         "p2": "Ein Abo kann monatlich oder jährlich abgerechnet werden. Rechnungen sind innert 30 Tagen ab Beginn der Abrechnungsperiode zahlbar. Einen Abo-Wechsel nehmen wir auf Anfrage des Vereins vor.",
         "p3": "Bei einem Wechsel auf ein kleineres Abo werden keine Daten gelöscht: Funktionen, die nicht mehr enthalten sind, bleiben lesbar, können aber nicht mehr geändert werden.",
-        "p4": "Eine kostenlose Testphase ist möglich. Preisänderungen teilen wir dem Verein im Voraus mit; sie gelten ab der nächsten Abrechnungsperiode. [[BITTE ERGÄNZEN: Dauer und Bedingungen der Testphase, Ankündigungsfrist für Preisänderungen, Folgen bei Zahlungsverzug]]"
+        "p4": "Die Testphase dauert 30 Tage, ist kostenlos und umfasst den vollen Funktionsumfang des gewählten Abos. Sie endet ohne Kündigung und ohne Kosten, wenn kein Abo abgeschlossen wird; die Daten bleiben danach 30 Tage erhalten und werden dann gelöscht.",
+        "p5": "Preisänderungen kündigen wir dem Verein mindestens 30 Tage im Voraus per E-Mail an; sie gelten ab der nächsten Abrechnungsperiode. Der Verein kann den Vertrag auf diesen Zeitpunkt kündigen.",
+        "p6": "Wird eine Rechnung nicht innert der Zahlungsfrist von 30 Tagen bezahlt, mahnen wir. 30 Tage nach der Mahnung können wir den Zugang auf «nur lesen» beschränken, nach weiteren 30 Tagen den Vertrag kündigen. Die Daten bleiben bis zur Löschung nach Vertragsende exportierbar."
       },
       "termination": {
         "title": "Laufzeit, Kündigung und Daten nach Vertragsende",
-        "p1": "Das Abo läuft für die gewählte Abrechnungsperiode. [[BITTE ERGÄNZEN: Verlängerung, Kündigungsfrist, Form der Kündigung und Rückerstattung bei Kündigung während der Laufzeit]]",
+        "p1": "Das Abo läuft für die gewählte Abrechnungsperiode (Monat oder Jahr) und verlängert sich automatisch um dieselbe Dauer. Es kann mit einer Frist von 30 Tagen auf das Ende der laufenden Periode gekündigt werden, in Textform; eine E-Mail an die Kontaktadresse genügt. Bei einer Kündigung während der Laufzeit erstatten wir bereits bezahlte Beträge nicht anteilig zurück, ausser der Verein kündigt wegen einer Preisänderung oder einer wesentlichen Vertragsänderung durch uns.",
         "p2": "Bei schweren Verstössen gegen diese Bedingungen können wir den Vertrag aus wichtigem Grund vorzeitig beenden.",
-        "p3": "Vor dem Vertragsende kann der Verein alle seine Daten exportieren. Danach löschen wir die Daten des Vereins. [[BITTE ERGÄNZEN: Frist für die Löschung nach Vertragsende]] In Datensicherungen bleiben sie bis zu deren Ablauf (höchstens rund 12 Monate) enthalten."
+        "p3": "Vor dem Vertragsende kann der Verein alle seine Daten exportieren. Danach löschen wir die Daten des Vereins. Auf Verlangen löschen wir sofort, sonst spätestens 30 Tage nach Vertragsende. In Datensicherungen bleiben sie bis zu deren Ablauf (höchstens rund 12 Monate) enthalten."
       },
       "liability": {
         "title": "Haftung",
@@ -252,9 +255,27 @@
       "law": {
         "title": "Anwendbares Recht und Gerichtsstand",
         "p1": "Es gilt ausschliesslich Schweizer Recht unter Ausschluss des UN-Kaufrechts.",
-        "p2": "Gerichtsstand ist [[BITTE ERGÄNZEN: Gerichtsstand (Ort)]], soweit nicht zwingende Bestimmungen etwas anderes vorsehen.",
+        "p2": "Gerichtsstand ist der Sitz des Betreibers in der Schweiz, soweit nicht zwingende Bestimmungen etwas anderes vorsehen.",
         "p3": "Sollte eine Bestimmung unwirksam sein, bleiben die übrigen gültig."
       }
     }
+  },
+  "subprocessors": {
+    "meta": {
+      "title": "Unterauftragsbearbeiter – hocX",
+      "description": "Dienstleister, die an der Bearbeitung von Personendaten in hocX beteiligt sind: Anbieter, Zweck, Staat und Datenkategorien."
+    },
+    "title": "Unterauftragsbearbeiter",
+    "lead": "Diese Dienstleister ziehen wir für den Betrieb von hocX bei. Sie bearbeiten Personendaten der Organisationen in unserem Auftrag und nur für den genannten Zweck.",
+    "languageNote": "Die Einträge der Liste werden auf Deutsch gepflegt.",
+    "columns": {
+      "name": "Anbieter",
+      "purpose": "Zweck",
+      "country": "Staat",
+      "dataCategories": "Datenkategorien"
+    },
+    "empty": "Die Liste wird ergänzt.",
+    "unavailable": "Die Liste ist im Moment nicht abrufbar. Bitte versuchen Sie es später noch einmal.",
+    "changeNote": "Über Änderungen dieser Liste informieren wir die Administratorinnen und Administratoren der Organisationen per E-Mail."
   }
 }

@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi import Path as PathParam
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -63,6 +63,7 @@ from app.schemas.admin import (
     PlatformAdminUpdate,
     SystemErrorLogFilterOptions,
     SystemErrorLogGroup,
+    SystemErrorLogSummary,
     SystemErrorLogPage,
     SystemHealthEventRead,
     SystemStatusRead,
@@ -169,16 +170,47 @@ def list_tenants(
     )
 
 
+@router.get("/tenant-list/export")
+def export_tenant_list(
+    q: str | None = Query(None, max_length=200),
+    plan: Annotated[str | None, Query(max_length=64)] = None,
+    sort: Annotated[Literal["name", "created", "users", "storage", "plan"], Query()] = "name",
+    dir: Annotated[Literal["asc", "desc"], Query()] = "asc",
+    status: Annotated[Literal["read_only", "contract_ending", "unverified"] | None, Query()] = None,
+    storage_min_ratio: Annotated[float | None, Query(ge=0, le=10)] = None,
+    db: Session = Depends(get_db),
+    current_admin: CurrentAdmin = Depends(require_admin_owner),
+):
+    """Mandantenliste als CSV (1.7), mit denselben Filtern wie die Liste. Enthält keine Personendaten
+    (siehe admin_csv_export) und darf darum unverschlüsselt sein; nur owner, gedrosselt, auditiert
+    (Anzahl und Filter-Codes, nie der Suchbegriff)."""
+    from app.services import admin_csv_export
+
+    enforce_rate_limit(f"admin-tenant-list-export:{current_admin.admin_id}", limit=20, period_seconds=60 * 60)
+    page = tenant_service.list_tenants(
+        db, limit=None, offset=0, q=q, plan_code=plan, sort=sort, descending=dir == "desc", status=status, storage_min_ratio=storage_min_ratio,
+    )
+    content = admin_csv_export.render_csv(admin_csv_export.TENANT_HEADER, admin_csv_export.tenant_rows(page.items))
+    audit.log(
+        db, action="admin.tenant_list_exported", actor_email=current_admin.email,
+        details={"rows": len(page.items), "status": status, "plan": plan, "storage_filter": storage_min_ratio is not None, "search": bool(q and q.strip())},
+    )
+    filename = f"hocx-mandanten-{datetime.now(timezone.utc).date().isoformat()}.csv"
+    return Response(content=content, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"})
+
+
 @router.get("/domains", response_model=AdminDomainPage)
 def list_domains(
     limit: int | None = Query(None, gt=0, le=500),
     offset: int = Query(0, ge=0, le=MAX_QUERY_OFFSET),
     q: str | None = Query(None),
     tenant_id: uuid.UUID | None = None,
+    purpose: Annotated[Literal["app", "abgabebox", "verify"] | None, Query()] = None,
+    state: Annotated[Literal["active", "pending", "unreachable"] | None, Query()] = None,
     db: Session = Depends(get_db),
 ):
     internal_tenant_id = _resolve_tenant_id(db, tenant_id) if tenant_id is not None else None
-    return domain_service.list_domains(db, limit=limit, offset=offset, q=q, tenant_id=internal_tenant_id)
+    return domain_service.list_domains(db, limit=limit, offset=offset, q=q, tenant_id=internal_tenant_id, purpose=purpose, state=state)
 
 
 @router.delete("/domains/{domain_id}", status_code=204)
@@ -206,6 +238,8 @@ def list_error_logs(
     source: str | None = None,
     date_from: date | None = Query(None, alias="from"),
     date_to: date | None = Query(None, alias="to"),
+    # Suche in Typ, Meldung und Pfad (redigierte Felder); der Begriff wird nicht auditiert.
+    q: str | None = Query(None, max_length=200),
     limit: int = Query(50, gt=0),
     offset: int = Query(0, ge=0, le=MAX_QUERY_OFFSET),
     db: Session = Depends(get_db),
@@ -214,11 +248,21 @@ def list_error_logs(
     internal_tenant_id = _resolve_tenant_id(db, tenant_id) if tenant_id is not None else None
     # Lesezugriff auf mandantenübergreifende Fehlerdaten nachvollziehbar machen (PRIV-013).
     audit.log(db, action="admin.error_logs_viewed", actor_email=current_admin.email, tenant_id=internal_tenant_id,
-              details={"offset": offset})
+              details={"offset": offset, "search": bool(q and q.strip())})
     return error_log_service.list_errors(
-        db, tenant_id=internal_tenant_id, error_type=error_type, source=source, date_from=date_from, date_to=date_to,
+        db, tenant_id=internal_tenant_id, error_type=error_type, source=source, date_from=date_from, date_to=date_to, q=q,
         limit=min(limit, 200), offset=offset,
     )
+
+
+@router.get("/error-logs/summary", response_model=SystemErrorLogSummary)
+def error_log_summary(
+    db: Session = Depends(get_db),
+    current_admin: CurrentAdmin = Depends(require_admin_owner),
+):
+    """Kennzahlen der letzten 24 Stunden (Anzahl, Vergleich mit den 24 Stunden davor, betroffene
+    Mandanten, häufigster Fehlertyp) - nur Zählwerte, darum wie die Gruppenansicht ohne Ansichts-Audit."""
+    return error_log_service.summary(db)
 
 
 @router.get("/error-logs/groups", response_model=list[SystemErrorLogGroup])
@@ -227,13 +271,18 @@ def list_error_log_groups(
     source: str | None = None,
     date_from: date | None = Query(None, alias="from"),
     date_to: date | None = Query(None, alias="to"),
+    q: str | None = Query(None, max_length=200),
+    group_by: Annotated[Literal["type", "route"], Query()] = "type",
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_owner),
 ):
-    """Fehler gruppiert nach Typ (Anzahl, betroffene Mandanten, erstes/letztes Auftreten) - nur
-    Zählwerte, keine Meldungen oder Tracebacks; darum ohne eigenes Ansichts-Audit."""
+    """Fehler gruppiert nach Typ oder nach Typ und Route (Anzahl, betroffene Mandanten, erstes/letztes
+    Auftreten) - nur Zählwerte, keine Meldungen oder Tracebacks; darum ohne eigenes Ansichts-Audit.
+    Routen erscheinen mit «{id}» statt Kennungen; ``q`` sucht in Typ, Meldung und Pfad."""
     internal_tenant_id = _resolve_tenant_id(db, tenant_id) if tenant_id is not None else None
-    return error_log_service.group_errors(db, tenant_id=internal_tenant_id, source=source, date_from=date_from, date_to=date_to)
+    return error_log_service.group_errors(
+        db, tenant_id=internal_tenant_id, source=source, date_from=date_from, date_to=date_to, q=q, by_route=group_by == "route",
+    )
 
 
 @dataclass
@@ -709,6 +758,8 @@ def send_test_email(
 def list_notification_log(
     status: str | None = Query(default=None, pattern="^(pending|sent|skipped|failed)$"),
     search: str | None = Query(default=None, max_length=100),
+    # Art der Mail als Code (z. B. «todo.due_soon»); unbekannte Codes liefern einfach keine Zeilen.
+    kind: str | None = Query(default=None, max_length=64, pattern=r"^[a-z_]+(\.[a-z_]+)*$"),
     limit: int = Query(50, gt=0, le=200),
     offset: int = Query(0, ge=0, le=MAX_QUERY_OFFSET),
     db: Session = Depends(get_db),
@@ -718,8 +769,8 @@ def list_notification_log(
     ohne Mailinhalt. Lesen personenbezogener Daten aller Mandanten wird protokolliert (PRIV-013)."""
     from app.notifications import log as notification_log
 
-    audit.log(db, action="admin.notification_log_viewed", actor_email=current_admin.email, details={"offset": offset, "status": status})
-    return notification_log.list_log(db, status=status, search=search, limit=limit, offset=offset)
+    audit.log(db, action="admin.notification_log_viewed", actor_email=current_admin.email, details={"offset": offset, "status": status, "kind": kind})
+    return notification_log.list_log(db, status=status, search=search, kind=kind, limit=limit, offset=offset)
 
 
 @router.post("/notifications/status-token", dependencies=[Depends(require_step_up("platform-settings"))], response_model=NotificationSettingsRead)
@@ -1424,14 +1475,17 @@ def list_users(
     offset: int = Query(0, ge=0, le=MAX_QUERY_OFFSET),
     q: str | None = Query(None, max_length=200),
     tenant_id: uuid.UUID | None = None,
+    mfa: Annotated[Literal["on", "off"] | None, Query()] = None,
+    role: Annotated[Literal["admin", "writer", "kassier", "reader"] | None, Query()] = None,
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_owner),
 ):
-    """1.5.1: optional auf einen Mandanten eingeschränkt (Remote-Mandanten-Picker, ID in der URL)."""
+    """1.5.1: optional auf einen Mandanten eingeschränkt (Remote-Mandanten-Picker, ID in der URL).
+    1.7: zusätzlich nach MFA-Status und Standardrolle filterbar (nur Codes)."""
     internal_tenant_id = _resolve_tenant_id(db, tenant_id) if tenant_id is not None else None
     audit.log(db, action="admin.users_viewed", actor_email=current_admin.email, tenant_id=internal_tenant_id,
               details={"offset": offset, "search": bool(q)})
-    return user_service.list_users(db, limit=limit, offset=offset, q=q, tenant_public_id=tenant_id)
+    return user_service.list_users(db, limit=limit, offset=offset, q=q, tenant_public_id=tenant_id, mfa=mfa, role=role)
 
 
 @router.post("/users", dependencies=[Depends(require_step_up("user-manage"))], response_model=UserRead, status_code=201)

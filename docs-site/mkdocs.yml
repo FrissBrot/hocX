@@ -101,6 +101,7 @@ nav:
       - Dateien & Dokumente: benutzer/dateien.md
       - Fotos & Alben: benutzer/fotos.md
       - Upload-Verlauf: benutzer/upload-verlauf.md
+      - Externe Quellen & Aktivitäten: benutzer/externe-quellen.md
       - Dateien importieren: benutzer/datei-import.md
       - Word-Import: benutzer/word-import.md
       - Dokumente & Document Studio: benutzer/dokumente.md
@@ -115,7 +116,9 @@ nav:
       - Mandanten Export/Import: technik/export-import.md
       - Datei-Import: technik/datei-import.md
       - Upload-Verlauf: technik/upload-verlauf.md
+      - Externe Quellen & eCamp: technik/externe-quellen.md
       - Traktanden im Protokoll: technik/protokoll-traktanden.md
+      - Live-Zusammenarbeit im Protokoll: technik/zusammenarbeit.md
       - Dokument-Engine: technik/dokument-engine.md
       - Document Studio: technik/document-studio.md
       - Import-Testbook: technik/import-testbook.md
@@ -142,5 +145,6 @@ nav:
           - Architektur: technik/backup/architektur.md
           - Einrichtung & Betrieb: technik/backup/betrieb.md
           - Wiederherstellung: technik/backup/restore.md
+          - Löschjournal: technik/backup/loeschjournal.md
           - Sicherheit: technik/backup/sicherheit.md
       - Bekannte offene Punkte: technik/offene-punkte.md

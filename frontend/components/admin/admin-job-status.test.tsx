@@ -7,6 +7,15 @@ vi.mock("@/lib/api/client", () => ({
   browserApiFetch: (...args: unknown[]) => browserApiFetchMock(...args),
 }));
 
+const replaceMock = vi.fn();
+let currentSearch = "";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/admin/jobs",
+  useRouter: () => ({ replace: replaceMock, push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(currentSearch),
+}));
+
 import { AdminJobStatus } from "./admin-job-status";
 import { JobStatusEntry } from "@/types/api";
 
@@ -38,31 +47,70 @@ function makeJob(overrides: Partial<JobStatusEntry> = {}): JobStatusEntry {
 describe("AdminJobStatus", () => {
   beforeEach(() => {
     browserApiFetchMock.mockReset();
+    replaceMock.mockReset();
+    currentSearch = "";
   });
 
-  it("gruppiert Jobs nach Kategorie und zeigt den Zustand", () => {
-    render(
-      <AdminJobStatus
-        initialOverview={{
-          generated_at: "2026-10-11T10:01:00Z",
-          items: [
-            makeJob(),
-            makeJob({ name: "photo_analysis_worker", kind: "worker", service: "photo-analysis-worker", category: "photo_analysis", interval_seconds: null, state: "overdue" }),
-            makeJob({ name: "backup_db", registered: false, kind: null, service: null, category: null, interval_seconds: null, max_silence_seconds: null }),
-          ],
-        }}
-      />,
-    );
+  const threeJobs = [
+    makeJob(),
+    makeJob({ name: "photo_analysis_worker", kind: "worker", service: "photo-analysis-worker", category: "photo_analysis", interval_seconds: null, state: "overdue" }),
+    makeJob({ name: "backup_db", registered: false, kind: null, service: null, category: null, interval_seconds: null, max_silence_seconds: null }),
+  ];
 
-    expect(screen.getByRole("heading", { name: "Virenprüfung" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Bildanalyse" })).toBeInTheDocument();
+  it("zeigt alle Jobs in einer Tabelle mit Kategorie, Zustand und Kennzahlen", () => {
+    render(<AdminJobStatus initialOverview={{ generated_at: "2026-10-11T10:01:00Z", items: threeJobs }} />);
+
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(3);
+    // Probleme stehen zuoberst.
+    expect(within(rows[0]).getByText("Überfällig")).toBeInTheDocument();
+    expect(within(rows[0]).getByText("Bildanalyse")).toBeInTheDocument();
     expect(screen.getByText("Nachprüfung interner Uploads")).toBeInTheDocument();
     expect(screen.getByText("alle 15 Minuten")).toBeInTheDocument();
-    expect(screen.getByText("Überfällig")).toBeInTheDocument();
-    // Nicht registrierte Jobs erscheinen unter ihrem Rohnamen im Abschnitt "Weitere".
-    expect(screen.getByRole("heading", { name: "Weitere" })).toBeInTheDocument();
+    // Nicht registrierte Jobs erscheinen unter ihrem Rohnamen in der Kategorie "Weitere".
     expect(screen.getByText("backup_db")).toBeInTheDocument();
     expect(screen.getByText("Nicht registriert")).toBeInTheDocument();
+    expect(screen.getByText("3 von 3 Jobs")).toBeInTheDocument();
+
+    const tiles = screen.getByRole("region", { name: "Kennzahlen der Jobs" });
+    expect(within(tiles).getByText("Jobs").parentElement).toHaveTextContent("3");
+    expect(within(tiles).getByText("Überfällig").parentElement).toHaveTextContent("1");
+  });
+
+  it("filtert über die URL auf Probleme und Kategorien", () => {
+    currentSearch = "filter=problems";
+    const { rerender } = render(<AdminJobStatus initialOverview={{ generated_at: "2026-10-11T10:01:00Z", items: threeJobs }} />);
+    expect(screen.getAllByRole("row").slice(1)).toHaveLength(1);
+    expect(screen.getByText("1 von 3 Jobs")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Virenprüfung/ }));
+    expect(replaceMock).toHaveBeenCalledWith("/admin/jobs?filter=virus_scan", { scroll: false });
+    fireEvent.click(screen.getByRole("tab", { name: /Alle/ }));
+    expect(replaceMock).toHaveBeenLastCalledWith("/admin/jobs", { scroll: false });
+
+    // Unbekannter Wert in der URL fällt auf «Alle» zurück.
+    currentSearch = "filter=%3Cscript%3E";
+    rerender(<AdminJobStatus initialOverview={{ generated_at: "2026-10-11T10:01:00Z", items: threeJobs }} />);
+    expect(screen.getAllByRole("row").slice(1)).toHaveLength(3);
+  });
+
+  it("sucht im Browser nach Titel und zeigt einen leeren Zustand", () => {
+    render(<AdminJobStatus initialOverview={{ generated_at: "2026-10-11T10:01:00Z", items: threeJobs }} />);
+    fireEvent.change(screen.getByPlaceholderText("Job suchen"), { target: { value: "backup" } });
+    expect(screen.getAllByRole("row").slice(1)).toHaveLength(1);
+    fireEvent.change(screen.getByPlaceholderText("Job suchen"), { target: { value: "gibt-es-nicht" } });
+    expect(screen.getByText("Keine Jobs für diese Auswahl.")).toBeInTheDocument();
+  });
+
+  it("öffnet den Verlauf per Tastatur über den Namen und über den Verlauf-Knopf", async () => {
+    browserApiFetchMock.mockResolvedValue({ items: [], total: 0 });
+    render(<AdminJobStatus initialOverview={{ generated_at: "2026-10-11T10:01:00Z", items: [makeJob()] }} />);
+    const name = screen.getByRole("button", { name: "Nachprüfung interner Uploads" });
+    name.focus();
+    expect(name).toHaveFocus();
+    fireEvent.click(name);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Verlauf von «Nachprüfung interner Uploads»" })).toBeInTheDocument();
   });
 
   it("öffnet beim Klick die Details mit letzter Fehlermeldung und Verlauf", async () => {
@@ -79,7 +127,8 @@ describe("AdminJobStatus", () => {
       />,
     );
 
-    expect(screen.getByText("3 Fehlschläge in Folge")).toBeInTheDocument();
+    // Kachel «Fehlgeschlagen» und Zeile nennen beide die Serie.
+    expect(screen.getAllByText("3 Fehlschläge in Folge")).toHaveLength(2);
     fireEvent.click(screen.getByText("Exporte aufräumen"));
 
     const dialog = await screen.findByRole("dialog");

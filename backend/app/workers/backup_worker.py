@@ -19,7 +19,6 @@ Das Backend legt nur Aufträge an (backup_job, backup_restore_job); dieser Worke
 from __future__ import annotations
 
 import logging
-import math
 import os
 import signal
 import socket
@@ -32,7 +31,7 @@ from typing import Any
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError, OperationalError
 
-from app.backup import jobs
+from app.backup import jobs, schedule
 from app.backup.borg import Borg, BorgError
 from app.backup.config import BackupConfigError, load_config
 from app.backup.pgtools import PgToolError
@@ -58,7 +57,6 @@ RUN_JOB_NAMES = {"backup": "backup_run", "verify": "backup_verify", "restore_tes
 POLL_SECONDS = float(os.environ.get("BACKUP_WORKER_POLL_SECONDS", "10"))
 REPOSITORY_PROBE_INTERVAL = timedelta(minutes=30)
 ADVISORY_LOCK_ID = RESERVED_LOCK_IDS["backup_worker_repository"]
-_SCHEDULE_BASE = datetime(2000, 1, 1, tzinfo=UTC)
 
 
 def build_env() -> RunEnv:
@@ -78,11 +76,8 @@ def build_env() -> RunEnv:
 
 
 def schedule_slot(now: datetime, interval_hours: int, offset_minutes: int) -> datetime:
-    """Letzter fälliger Planzeitpunkt (UTC): Raster ab 00:00 + Versatz im Abstand des Intervalls."""
-    base = _SCHEDULE_BASE + timedelta(minutes=offset_minutes)
-    interval = timedelta(hours=interval_hours)
-    steps = math.floor((now - base) / interval)
-    return base + steps * interval
+    """Letzter fälliger Planzeitpunkt (UTC) - Raster in Schweizer Lokalzeit (app/backup/schedule.py)."""
+    return schedule.schedule_slot(now, interval_hours, offset_minutes)
 
 
 # Lokale Stunden [Start, Ende) für Verify/Restore-Test, z. B. "1-5" (BACKUP_HEAVY_WINDOW_HOURS).
@@ -119,7 +114,7 @@ def schedule_tick(db, now: datetime) -> list[str]:
     if not row.schedule_enabled:
         return created
     slot = schedule_slot(now, row.interval_hours, row.schedule_offset_minutes)
-    if _enqueue(db, kind="backup", trigger="schedule", key=f"schedule:{slot.isoformat()}"):
+    if _enqueue(db, kind="backup", trigger="schedule", key=schedule.slot_key(slot)):
         created.append("backup")
     has_set = db.scalar(select(BackupSet.id).where(BackupSet.state.in_(("completed", "partial"))).limit(1)) is not None
     if not has_set:
@@ -362,6 +357,9 @@ def _audit_restore_finished(db, job: Any, fresh: Any, final: str) -> None:
 def _after_job(env: RunEnv, ctx: jobs.JobCtx, job: Any, final: str | None) -> None:
     if final is None or job is None:
         return
+    if ctx.model is BackupRestoreJob or job.kind == "backup":
+        # Nach jedem Backup eine frische Journal-Kopie; nach einem Restore ist die Datenbank eine andere.
+        request_erasure_export()
     with SessionLocal() as db:
         if ctx.model is BackupRestoreJob:
             labels = {"completed": "erfolgreich abgeschlossen", "failed": "fehlgeschlagen", "rolled_back": "zurückgerollt",
@@ -381,6 +379,77 @@ def _after_job(env: RunEnv, ctx: jobs.JobCtx, job: Any, final: str | None) -> No
             if final == "completed" and settings_row(db).success_notification == "each":
                 notify(db, f"{_instance()}: Backup erfolgreich", f"Sicherung {(fresh.result or {}).get('archive', '')} abgeschlossen.",
                        priority=2, tags=["floppy_disk"])
+
+
+# --- Löschjournal ins Repository (Datenschutz-Audit DEL-01) -------------------------------------
+
+ERASURE_EXPORT_JOB = "erasure_journal_export"
+
+
+class _ErasureExportState:
+    """Nur im Speicher: ein in der Datenbank gemerkter Stand käme mit einem Restore zurück und
+    könnte neue Einträge verdecken. Nach einem Neustart wird einmal mehr exportiert."""
+
+    def __init__(self) -> None:
+        self.signature: tuple[Any, ...] | None = None
+        self.checked_at: datetime | None = None
+        self.force = True
+
+
+_erasure_export = _ErasureExportState()
+
+
+def request_erasure_export() -> None:
+    """Nächster Leerlauf exportiert unabhängig von Intervall und Änderung (nach Backup und Restore)."""
+    _erasure_export.force = True
+
+
+def export_erasure_journal(env: RunEnv, now: datetime, *, state: _ErasureExportState | None = None) -> dict[str, Any] | None:
+    """Im Leerlauf des Workers: Journal ins Repository schreiben, wenn es sich geändert hat oder ein
+    Export angefordert ist. Hält denselben Advisory-Lock wie ein Auftrag (ein Schreiber am Repository)."""
+    from app.backup import erasure_export
+    from app.services import erasure_journal
+
+    state = state or _erasure_export
+    if not state.force and state.checked_at is not None and now - state.checked_at < erasure_export.EXPORT_INTERVAL:
+        return None
+    lock = _advisory_lock()
+    if lock is None:
+        return None
+    started = datetime.now(UTC)
+    result: dict[str, Any] | None = None
+    error: str | None = None
+    try:
+        with SessionLocal() as db:
+            try:
+                signature = tuple(db.execute(text("SELECT count(*), max(id), max(created_at) FROM erasure_journal")).one())
+                if state.force or signature != state.signature:
+                    entries = erasure_journal.entries_since(db, datetime(1970, 1, 1, tzinfo=UTC))
+                    result = erasure_export.export(env.borg, entries, retention_days=erasure_journal.retention_days(db), now=now)
+                state.signature = signature
+                state.force = False
+            except Exception as exc:  # noqa: BLE001 - Leerlaufschritt: melden, beim nächsten Intervall erneut versuchen
+                db.rollback()
+                error = format_job_error(exc)
+                _logger.exception("Export des Löschjournals fehlgeschlagen")
+                # Storage Box vorübergehend nicht erreichbar: das meldet schon der Repository-Check
+                # (Monitoring) und dieser Job als fehlgeschlagen - nicht alle 15 Minuten ins Fehlerprotokoll.
+                if not (isinstance(exc, BorgError) and exc.transient):
+                    record_system_error(db, exc=exc)
+                # Nicht in jeder Schleife erneut versuchen: nächster Versuch nach dem Intervall
+                # (Stand verworfen, also gilt das Journal dann als geändert).
+                state.signature = None
+                state.force = False
+        state.checked_at = now
+    finally:
+        try:
+            lock.execute(text("SELECT pg_advisory_unlock(:id)"), {"id": ADVISORY_LOCK_ID})
+        finally:
+            lock.close()
+    # Meldung erst nach Freigabe von Lock-Verbindung und Session (CLAUDE.md, Hintergrundjobs).
+    record_job_run(ERASURE_EXPORT_JOB, status="failure" if error else "success", started_at=started,
+                   finished_at=datetime.now(UTC), error=error, keep_history=False)
+    return result
 
 
 LIVENESS_FILE = os.environ.get("BACKUP_WORKER_LIVENESS_FILE", "/tmp/hocx-backup-worker.alive")
@@ -416,6 +485,42 @@ def probe_repository(env: RunEnv, db) -> None:
         _logger.warning("Repository nicht erreichbar", exc_info=True)
 
 
+def run_requested_probe(env: RunEnv) -> bool:
+    """«Verbindung jetzt prüfen» (0291) vor wartenden Aufträgen ausführen, unter dem Repository-Lock
+    (nie parallel zu einem Auftrag). Liefert True, wenn geprüft wurde."""
+    from app.backup import probe
+
+    with SessionLocal() as db:
+        if not probe.pending(settings_row(db)):
+            return False
+    lock = _advisory_lock()
+    if lock is None:
+        return False
+    try:
+        with SessionLocal() as db:
+            if not probe.pending(settings_row(db)):
+                return False
+            try:
+                probe.run(env, db)
+            except Exception as exc:  # noqa: BLE001 - Ergebnis «fehlgeschlagen» speichern, Fehler sichtbar machen
+                db.rollback()
+                _logger.exception("Verbindungsprüfung fehlgeschlagen")
+                record_system_error(db, exc=exc)
+                row = settings_row(db)
+                row.probe_result = {
+                    "requested_at": row.probe_requested_at.isoformat() if row.probe_requested_at else None,
+                    "requested_by_email": row.probe_requested_by_email, "finished_at": datetime.now(UTC).isoformat(),
+                    "ok": False, "steps": {name: {"state": "failed", "code": "unexpected"} for name in ("read", "write", "lock")},
+                }
+                db.commit()
+        return True
+    finally:
+        try:
+            lock.execute(text("SELECT pg_advisory_unlock(:id)"), {"id": ADVISORY_LOCK_ID})
+        finally:
+            lock.close()
+
+
 def run_once(env: RunEnv | None, owner: str, *, disabled_reason: str = "disabled") -> float:
     _heartbeat_job()
     with SessionLocal() as db:
@@ -425,6 +530,13 @@ def run_once(env: RunEnv | None, owner: str, *, disabled_reason: str = "disabled
         now = datetime.now(UTC)
         schedule_tick(db, now)
         daily_summary(db, now)
+    if _erasure_export.force:
+        # Angefordert (Start, Ende eines Backups oder Restores): sofort, VOR dem nächsten Auftrag -
+        # während eines langen Backups konnte nichts exportiert werden, und die danach eingeplante
+        # Retention soll die Kopie nicht weiter verzögern.
+        export_erasure_journal(env, datetime.now(UTC))
+    if run_requested_probe(env):
+        return 1.0
     for model in (BackupJob, BackupRestoreJob):
         ctx = jobs.claim(engine, model, owner)
         if ctx is not None:
@@ -432,6 +544,7 @@ def run_once(env: RunEnv | None, owner: str, *, disabled_reason: str = "disabled
             return 1.0
     with SessionLocal() as db:
         probe_repository(env, db)
+    export_erasure_journal(env, datetime.now(UTC))
     return POLL_SECONDS
 
 

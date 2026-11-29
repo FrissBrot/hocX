@@ -55,6 +55,10 @@
         "imports": {
           "label": "Import de fichiers",
           "hint": "Lorsqu’un import est terminé ou interrompu et lorsqu’un import depuis OneDrive, SharePoint ou un autre service cloud attend une nouvelle connexion. Uniquement pour les personnes autorisées à importer des fichiers."
+        },
+        "integrations": {
+          "label": "Sources externes",
+          "hint": "Lorsqu'une connexion eCamp avec mot de passe enregistré a été suspendue (par exemple parce que le mot de passe a changé). Uniquement pour les personnes autorisées à gérer les sources externes."
         }
       },
       "securityNote": "Les avis de sécurité (mot de passe ou second facteur modifié, connexions suspectes, nombreuses tentatives échouées) et les liens de réinitialisation du mot de passe te sont toujours envoyés."
@@ -134,6 +138,9 @@
       },
       "searchSynonyms": {
         "description": "Gérer les synonymes pour la recherche de photos et de fichiers."
+      },
+      "externalSources": {
+        "description": "Connecter des camps eCamp : récupérer les activités pour les photos."
       }
     }
   },

@@ -89,10 +89,37 @@ test("ZIP importieren mit Regel, Vorschau und Bericht", async ({ page, request }
   await expect(page.getByRole("heading", { name: "Dateien importieren" })).toBeVisible();
 
   await page.getByRole("radio", { name: /ZIP-Archiv/ }).click();
-  await page.getByRole("button", { name: "Weiter", exact: true }).click();
+  await page.getByRole("button", { name: "ZIP-Archive hochladen", exact: true }).click();
   await page.locator('input[type="file"][accept*="zip"]').setInputFiles({ name: `export-${stamp}.zip`, mimeType: "application/zip", buffer: zip });
   await expect(page.getByText(/2 Dateien gefunden/)).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "Weiter zu Regeln und Vorschau" }).click();
+
+  // Grundeinstellungen überstehen den Wechsel Desktop <-> Mobil (Breakpoint 900 px): der Schritt wird
+  // nicht neu gemountet, Auswahl und Schalter bleiben stehen (Gegenstück zu shell-viewport-switch.spec.ts,
+  // das keine Aufträge anlegen darf).
+  const types = page.getByLabel("Dateitypen");
+  const gps = page.getByRole("switch", { name: "GPS-Daten der Bilder übernehmen" });
+  await types.selectOption("images");
+  // Schalter per Tastatur (das Eingabefeld selbst ist unsichtbar, sichtbar ist nur die Schiene)
+  await gps.focus();
+  await page.keyboard.press("Space");
+  await expect(gps).not.toBeChecked();
+  await types.evaluate((node) => {
+    (window as unknown as { __importMarker?: Element }).__importMarker = node;
+  });
+  for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(size);
+    if (size.width > 900) await expect(page.locator(".app-frame")).toBeVisible();
+    else await expect(page.locator(".mobile-tabbar")).toBeVisible();
+    expect(await page.evaluate(() => Boolean((window as unknown as { __importMarker?: Element }).__importMarker?.isConnected))).toBe(true);
+    await expect(types).toHaveValue("images");
+    await expect(gps).not.toBeChecked();
+  }
+  // zurück auf die Ausgangswerte: der Rest prüft Regeln und Bericht mit den Standardeinstellungen
+  await types.selectOption("all");
+  await gps.focus();
+  await page.keyboard.press("Space");
+  await expect(gps).toBeChecked();
 
   // Regel per Tastatur: Pfad-Muster tippen, Aktion wählen
   await page.getByRole("button", { name: "Regel hinzufügen" }).click();

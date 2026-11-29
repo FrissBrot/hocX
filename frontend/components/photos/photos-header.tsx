@@ -30,9 +30,11 @@ type HeaderProps = {
   onUpload: () => void;
   /** Upload-Verlauf (/photos/uploads) - nur mit Recht des Bereichs. */
   uploadsHref?: string;
+  /** Aktivitäten (/photos/activities, 1.7): Zeiträume, denen Fotos zugeordnet werden. */
+  activitiesHref?: string;
 };
 
-export function PhotosPageHeader({ total, pills, onOpenTrash, onUpload, uploadsHref }: HeaderProps) {
+export function PhotosPageHeader({ total, pills, onOpenTrash, onUpload, uploadsHref, activitiesHref }: HeaderProps) {
   const t = useTranslations("photos.view");
   const tFiles = useTranslations("files");
   const locale = useLocale();
@@ -51,6 +53,11 @@ export function PhotosPageHeader({ total, pills, onOpenTrash, onUpload, uploadsH
       </div>
       <div className="table-toolbar-actions photos-header-actions">
         {pills}
+        {activitiesHref ? (
+          <Link className="button-secondary photos-header-button" href={activitiesHref as Route}>
+            {t("activitiesLink")}
+          </Link>
+        ) : null}
         {uploadsHref ? (
           <Link className="button-secondary photos-header-button" href={uploadsHref as Route}>
             <ActionIcon name="upload" />

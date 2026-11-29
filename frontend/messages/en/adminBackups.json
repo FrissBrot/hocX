@@ -197,6 +197,7 @@
     "allKinds": "All types",
     "empty": "No jobs yet.",
     "protected": "protected",
+    "protectedUntil": "protected until {date}",
     "newData": "{count, number} · {size}",
     "partialDetail": "{count, plural, one {# file was missing} other {# files were missing}}",
     "applicationFailed": "Application test failed",
@@ -270,7 +271,10 @@
     "cutover_done": "Switched over",
     "rolled_back": "Rolled back",
     "collected": "Collected",
-    "audit_carried": "Audit log carried over"
+    "audit_carried": "Audit log carried over",
+    "erasures_replayed": "Deletions re-applied",
+    "erasures_not_replayed": "Deletions not re-applied",
+    "erasure_journal_prune_failed": "Old copies of the erasure journal not removed"
   },
   "detail": {
     "title": "{kind}: details",
@@ -290,6 +294,23 @@
     "loadFailed": "The details could not be loaded.",
     "loadingTitle": "Job details",
     "tenants": "Tenants in the restore point"
+  },
+  "protection": {
+    "title": "Protection from retention",
+    "activeUntil": "Protected until {date}. After that the normal retention rules apply to this restore point again.",
+    "inactive": "Not protected: the normal retention rules decide when this restore point is removed.",
+    "until": "Protected until",
+    "hint": "Protection always expires. Points protected before an update are kept for 30 days, before a restore for 90 days.",
+    "protect": "Protect",
+    "change": "Change deadline",
+    "lift": "Remove protection",
+    "confirmLift": "Remove the protection of this restore point? It will then be removed according to the normal retention rules, possibly on the next run. The change is confirmed with your passkey.",
+    "saved": "Restore point is protected until {date}.",
+    "lifted": "Protection removed.",
+    "passkeyHint": "Shortening and removing require a passkey confirmation.",
+    "shortenWithPasskey": "Shorten with passkey",
+    "liftWithPasskey": "Remove with passkey",
+    "confirmShorten": "Shorten the protection to {date}? After that this restore point can be removed earlier according to the normal retention rules. The change is confirmed with your passkey."
   },
   "warning": {
     "missing_objects": "{count, plural, one {# file could} other {# files could}} not be backed up (not present in storage).",
@@ -462,8 +483,8 @@
     "scheduleEnabled": "Automatic backups active",
     "interval": "Interval (hours)",
     "intervalHelp": "Default: every 6 hours.",
-    "offset": "Offset (minutes after midnight UTC)",
-    "offsetHelp": "15 means 00:15, 06:15, 12:15 and 18:15 UTC.",
+    "offset": "Offset (minutes after midnight, Swiss time)",
+    "offsetHelp": "75 means 01:15, 07:15, 13:15 and 19:15 Swiss time.",
     "retentionTitle": "Retention",
     "retentionHelp": "Rules are combined: a restore point is kept as soon as any rule keeps it. Protected points and the latest complete point are always kept.",
     "keepWithin": "All points of the last days",
@@ -496,7 +517,7 @@
     "runsToday": "Runs today (Swiss time): {times}",
     "savedNow": "Saved – applies from the next scheduled run.",
     "scheduleOffHint": "Automatic backups are switched off. This is reported as a problem.",
-    "scheduleText": "Times in Swiss time. The offset from midnight UTC is stored ({offset, number} min) – in summer the backups therefore run one hour later.",
+    "scheduleText": "Times in Swiss time, in summer as in winter. Offset {offset, number} min after midnight.",
     "scheduleTitle": "Schedule",
     "segment": {
       "within": "all",
@@ -518,7 +539,7 @@
     "unitFiles": "files",
     "unitHours": "hours",
     "unitHoursShort": "h",
-    "unitOffset": "min from 00:00 UTC",
+    "unitOffset": "min from 00:00",
     "unitPoints": "points",
     "verifyIntervalShort": "Integrity check every"
   },
@@ -752,5 +773,45 @@
     "asTable": "Data as table",
     "colDay": "Day",
     "colMarks": "Checks and manual runs"
+  },
+  "probe": {
+    "title": "Check connection now",
+    "help": "Checks the Storage Box right away: read, write and lock. Otherwise the worker only checks reachability every 30 minutes.",
+    "run": "Check connection now",
+    "running": "Check running …",
+    "requested": "Check requested. The backup worker checks within a few seconds.",
+    "pendingText": "Requested {time}. The backup worker checks on its next run, after a running job.",
+    "okText": "Checked {time}: reading, writing and locking work.",
+    "failedText": "Checked {time}: the Storage Box is not fully usable.",
+    "stepsLabel": "Result per check step",
+    "requestedBy": "Requested by {email}",
+    "step": {
+      "read": "Read",
+      "write": "Write",
+      "lock": "Lock"
+    },
+    "stepHelp": {
+      "read": "Repository reachable, key and passphrase match, identity and encryption are correct",
+      "write": "Lock files created on the Storage Box and removed again",
+      "lock": "Exclusive repository lock acquired and released"
+    },
+    "state": {
+      "ok": "OK",
+      "failed": "Failed",
+      "skipped": "Not checked"
+    },
+    "codes": {
+      "borg_lock_timeout": "Another session holds the lock (e.g. maintenance with the maintenance key). Check again later.",
+      "borg_write_denied": "No write permission in the repository: check the Storage Box permissions or key.",
+      "unexpected": "Unexpected error during the check (see error log)."
+    },
+    "waitingFor": {
+      "backup": "Waiting for the running backup. The check starts as soon as it has finished.",
+      "verify": "Waiting for the running integrity check. The check starts as soon as it has finished.",
+      "restore_test": "Waiting for the running restore test. The check starts as soon as it has finished.",
+      "retention": "Waiting for the running retention job. The check starts as soon as it has finished.",
+      "restore": "Waiting for the running restore. The check starts as soon as it has finished.",
+      "job": "Waiting for a running job. The check starts as soon as it has finished."
+    }
   }
 }

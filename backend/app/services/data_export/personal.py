@@ -176,6 +176,15 @@ def collect(db: Session, person: AppUser) -> dict[str, list[dict[str, Any]]]:
         for row in place_change_rows(db, tenant_id, person_id=pid)
     ]
 
+    from app.services.data_export.tenant import protocol_change_rows
+
+    # Änderungsverlauf der Protokolle (Collaboration 1.7): eigene Änderungen, ohne Inhalte
+    data["protocol_changes"] = [
+        {"created_at": row["created_at"], "protocol": row["protocol_number"], "element": row["element"],
+         "block": row["block"], "kind": row["kind"]}
+        for row in protocol_change_rows(db, tenant_id, person_id=pid)
+    ]
+
     data["responsibilities"] = [dict(row) for row in _rows(db, """
         SELECT p.protocol_number AS protocol, p.protocol_date AS date, e.element_title_snapshot AS element
         FROM protocol_element e JOIN protocol p ON p.id = e.protocol_id
@@ -244,6 +253,15 @@ def collect(db: Session, person: AppUser) -> dict[str, list[dict[str, Any]]]:
         WHERE tenant_id = :tenant_id AND actor_user_id = :pid ORDER BY created_at DESC LIMIT 1000
     """, params)]
 
+    # Auftragsbearbeitungsvertrag (Migration 0331): Annahmen, bei denen das Konto dieser Person als
+    # annehmendes Konto gespeichert ist - Version, Zeitpunkt und die damals festgehaltene Rolle.
+    data["dpa_acceptances"] = [dict(row) for row in _rows(db, """
+        SELECT v.title, v.version, a.accepted_at, a.accepted_role AS role
+        FROM tenant_dpa_acceptance a JOIN dpa_version v ON v.id = a.dpa_version_id
+        WHERE a.tenant_id = :tenant_id AND a.accepted_by_user_id = :pid
+        ORDER BY a.accepted_at
+    """, params)]
+
     data["mentions"] = _mentions(db, person)
     return data
 
@@ -294,8 +312,10 @@ _SECTIONS: dict[str, list[str]] = {
     "import_items": ["created_at", "source", "path", "status", "reason", "estimated_date"],
     "capture_changes": ["created_at", "mode", "name", "before", "after", "undone_at"],
     "place_changes": ["created_at", "mode", "name", "before", "after", "undone_at"],
+    "protocol_changes": ["created_at", "protocol", "element", "block", "kind"],
     "security": ["kind", "detail", "label", "created_at", "last_used_at"],
     "activity": ["created_at", "action", "outcome"],
+    "dpa_acceptances": ["title", "version", "accepted_at", "role"],
     "mentions": ["protocol", "date", "block", "excerpt"],
 }
 

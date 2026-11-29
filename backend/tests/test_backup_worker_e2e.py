@@ -353,8 +353,9 @@ def test_restore_test_verify_and_retention_with_gc(backup_env):
 def test_scheduler_enqueues_once_per_slot(backup_env):
     db, _env, _ = backup_env
     now = datetime(2026, 10, 15, 7, 0, tzinfo=UTC)
-    assert backup_worker.schedule_slot(now, 6, 15) == datetime(2026, 10, 15, 6, 15, tzinfo=UTC)
-    assert backup_worker.schedule_slot(datetime(2026, 10, 15, 6, 14, tzinfo=UTC), 6, 15) == datetime(2026, 10, 15, 0, 15, tzinfo=UTC)
+    # Raster in Schweizer Zeit (0291): 01:15, 07:15, 13:15, 19:15 - im Oktober Sommerzeit (UTC+2)
+    assert backup_worker.schedule_slot(now, 6, 75) == datetime(2026, 10, 15, 5, 15, tzinfo=UTC)
+    assert backup_worker.schedule_slot(datetime(2026, 10, 15, 5, 14, tzinfo=UTC), 6, 75) == datetime(2026, 10, 14, 23, 15, tzinfo=UTC)
     created = backup_worker.schedule_tick(db, now)
     assert "backup" in created
     assert "backup" not in backup_worker.schedule_tick(db, now + timedelta(minutes=5))
@@ -377,3 +378,72 @@ def test_verify_and_restore_test_only_in_the_night_window(monkeypatch):
     assert backup_worker.in_heavy_window(datetime(2026, 10, 15, 12, 0, tzinfo=UTC)) is False  # 14:00 Zürich
     monkeypatch.setenv("BACKUP_HEAVY_WINDOW_HOURS", "22-4")
     assert backup_worker.in_heavy_window(datetime(2026, 10, 15, 21, 0, tzinfo=UTC)) is True   # 23:00
+
+
+def test_worker_exports_the_erasure_journal_on_change_and_on_request(backup_env):
+    """DEL-01: fortlaufende Kopie des Löschjournals im Repository - im Leerlauf nur bei Änderung
+    und nicht öfter als das Intervall, nach Backup/Restore (request) immer."""
+    import uuid
+
+    from sqlalchemy import text
+
+    from app.backup import erasure_export
+
+    db, env, _ = backup_env
+    state = backup_worker._ErasureExportState()
+    now = datetime.now(UTC)
+    subject, other = uuid.uuid4(), uuid.uuid4()
+    db.execute(text("INSERT INTO erasure_journal (kind, subject_public_id) VALUES ('stored_file', :s)"), {"s": subject})
+    db.commit()
+    try:
+        first = backup_worker.export_erasure_journal(env, now, state=state)  # Start des Workers: immer
+        assert first is not None and first["archive"].startswith("hocx-erasure-")
+        assert subject in {entry.subject_public_id for entry in erasure_export.read_latest(env.borg)[1]}
+        # Innerhalb des Intervalls und ohne Änderung nach dem Intervall: nichts Neues.
+        assert backup_worker.export_erasure_journal(env, now + timedelta(minutes=1), state=state) is None
+        assert backup_worker.export_erasure_journal(env, now + erasure_export.EXPORT_INTERVAL, state=state) is None
+        assert len(erasure_export.list_archives(env.borg)) == 1
+        # Neue Löschung: nach dem Intervall wird exportiert.
+        db.execute(text("INSERT INTO erasure_journal (kind, subject_public_id) VALUES ('app_user', :s)"), {"s": other})
+        db.commit()
+        changed = backup_worker.export_erasure_journal(env, now + 2 * erasure_export.EXPORT_INTERVAL, state=state)
+        assert changed is not None and changed["entries"] >= 2
+        # Angefordert (nach Backup oder Restore): sofort, auch ohne Änderung.
+        state.force = True
+        assert backup_worker.export_erasure_journal(env, now + 2 * erasure_export.EXPORT_INTERVAL + timedelta(seconds=5), state=state) is not None
+        run = db.execute(text("SELECT last_status FROM system_job_status WHERE job_name = 'erasure_journal_export'")).scalar()
+        assert run == "success"
+    finally:
+        db.execute(text("DELETE FROM erasure_journal WHERE subject_public_id IN (:a, :b)"), {"a": subject, "b": other})
+        db.commit()
+
+
+def test_protection_expires_and_the_point_falls_back_to_the_normal_retention(backup_env):
+    """DEL-02: ein geschützter Punkt bleibt nur bis protected_until; danach entfernt ihn die
+    Retention nach den normalen Regeln. Neue Punkte bekommen die Standardfrist ihres Auslösers."""
+    db, env, _ = backup_env
+    _put(db, "uploads/schutz/a.bin", b"a")
+    expired = _run(env, protected=True, protected_reason="abgelaufen")
+    active = _run(env, protected=True, protected_reason="läuft noch",
+                  protected_until=(datetime.now(UTC) + timedelta(days=200)).isoformat())
+    latest = _run(env)
+    db.expire_all()
+    expired_set, active_set = db.get(BackupSet, expired.backup_set_id), db.get(BackupSet, active.backup_set_id)
+    # Ohne Datum: Standardfrist (Auslöser «manual» -> 90 Tage); mit Datum: genau dieses.
+    assert timedelta(days=89) < expired_set.protected_until - datetime.now(UTC) <= timedelta(days=90)
+    assert timedelta(days=199) < active_set.protected_until - datetime.now(UTC) <= timedelta(days=200)
+    expired_set.protected_until = datetime.now(UTC) - timedelta(minutes=1)
+    db.execute(update(BackupSettings).values(keep_within_days=0, keep_daily=1, keep_weekly=0, keep_monthly=0))
+    db.execute(update(BackupJob).where(BackupJob.state == "queued").values(state="cancelled"))
+    db.commit()
+
+    retention = _run(env, "retention")
+
+    assert retention.state == "completed", retention.error_message
+    db.expire_all()
+    names = {a["name"] for a in env.borg.list_archives()}
+    assert db.get(BackupSet, expired.backup_set_id).state == "pruned" and db.get(BackupSet, expired.backup_set_id).protected is False
+    assert expired_set.archive_name not in names
+    assert db.get(BackupSet, active.backup_set_id).protected is True and active_set.archive_name in names
+    assert db.get(BackupSet, latest.backup_set_id).archive_name in names
+    assert (retention.result or {}).get("protection_expired") == 1

@@ -414,7 +414,8 @@ class UserMfaFactor(Base, TimestampMixin, UpdatedAtMixin):
         BigInteger, ForeignKey("platform_admin.id", ondelete="CASCADE")
     )
     factor_type: Mapped[str] = mapped_column(Text, nullable=False)
-    label: Mapped[str] = mapped_column(Text, nullable=False)
+    # Eigener Name; ohne Namen NULL - die Oberfläche zeigt den übersetzten Typ (0290)
+    label: Mapped[str | None] = mapped_column(Text)
     secret_encrypted: Mapped[str | None] = mapped_column(Text)
     totp_last_counter: Mapped[int | None] = mapped_column(BigInteger)
     webauthn_credential_id: Mapped[str | None] = mapped_column(Text)
@@ -2309,6 +2310,9 @@ class SubmissionLink(Base, TimestampMixin, UpdatedAtMixin):
     name: Mapped[str] = mapped_column(Text, nullable=False)
     token: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"))
+    # Ablauf (Migration 0333): NULL = unbefristet. Ein abgelaufener Link ist für die Abgabebox
+    # unsichtbar (hocx_rls_abgabebox_tenant + Policy), antwortet also wie ein unbekannter.
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 submission_assignment_link_table = Table(

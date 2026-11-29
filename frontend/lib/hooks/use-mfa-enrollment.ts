@@ -10,7 +10,7 @@ import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { browserSupportsPasskeys, createPasskeyCredential } from "@/lib/webauthn";
 import type { Locale } from "@/i18n/locale-config.generated";
-import { PasskeyRegistrationStart, TotpEnrollmentStart, UserMfaOverview } from "@/types/api";
+import { MfaFactor, PasskeyRegistrationStart, TotpEnrollmentStart, UserMfaOverview } from "@/types/api";
 
 // `never`/`locale` optional (Default "Noch nie"/de-CH), damit noch nicht auf useLocale()
 // umgestellte Aufrufstellen unveraendert funktionieren.
@@ -28,6 +28,13 @@ export function formatMfaDate(value: string | null, locale?: Locale, never?: str
 // Uebersetzungs-Key noetig.
 export function mfaFactorTypeLabel(type: "totp" | "webauthn") {
   return type === "totp" ? "TOTP" : "Passkey";
+}
+
+/** Anzeigename eines Faktors: eigener Name, sonst der übersetzte Typ (1.7, Migration 0290 -
+ * ohne eigenen Namen speichert das Backend keine Bezeichnung mehr). */
+export function useMfaFactorName() {
+  const t = useTranslations("security.mfaFactorName");
+  return (factor: Pick<MfaFactor, "factor_type" | "label">) => factor.label?.trim() || t(factor.factor_type);
 }
 
 /** Shared TOTP/passkey enrollment + factor-deletion state machine behind both MFA

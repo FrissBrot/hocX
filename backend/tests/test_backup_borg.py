@@ -153,3 +153,17 @@ def test_unreachable_storage_box_is_transient(tmp_path):
         Borg(server.config(tmp_path / "b")).list_archives()
     assert info.value.code in ("repository_unreachable", "connection_lost")
     assert info.value.transient
+
+
+@requires_sshd
+def test_with_lock_works_over_append_only_ssh(tmp_path):
+    """«Verbindung jetzt prüfen» (1.7): borg with-lock legt Sperrdateien auf dem Server an - auch mit
+    dem Append-only-Schlüssel der Storage Box (borg serve --append-only)."""
+    server = SshBorgServer(tmp_path / "server")
+    try:
+        Borg(server.config(tmp_path / "m", maintenance=True)).init()
+        backup = Borg(server.config(tmp_path / "b"))
+        backup.with_lock(lock_wait=5, timeout=60)
+        assert not (server.repo / "lock.exclusive").exists()  # wieder freigegeben
+    finally:
+        server.stop()

@@ -710,6 +710,25 @@ class ObjectStore:
         with self._lock:
             self._active = None
 
+    @contextmanager
+    def bound_to(self, connect: Callable[[], Any]) -> Iterator[None]:
+        """Für die Dauer des Blocks liest der Store seinen aktiven Stand über ``connect`` statt über
+        die Datenbank des Prozesses. Nur für Backup-Worker und Recovery-CLI, die Löschungen gegen
+        eine WIEDERHERGESTELLTE Datenbank nachspielen (Löschjournal): deren Speicherstand (Profil,
+        neue Generation) weicht von der laufenden Datenbank ab, und _begin_write lehnte sonst jede
+        Löschung als «generation_changed» ab. Nicht für Prozesse mit parallelen Schreibern
+        (Backend): die Umstellung gilt für das ganze Objekt."""
+        with self._lock:
+            previous = self._connect
+            self._connect = connect
+            self._active = None
+        try:
+            yield
+        finally:
+            with self._lock:
+                self._connect = previous
+                self._active = None
+
     def active_state(self, *, force: bool = False) -> ActiveState:
         with self._lock:
             cached = self._active

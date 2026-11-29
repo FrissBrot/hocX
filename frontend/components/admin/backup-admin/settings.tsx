@@ -7,13 +7,15 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
 import { stepUpFetch } from "@/lib/admin-step-up";
+import { browserApiFetch } from "@/lib/api/client";
+import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import { formatDateTime, formatFileSize } from "@/lib/utils/format";
-import type { BackupSettings } from "@/types/api";
+import type { BackupProbe, BackupProbeStepName, BackupSettings } from "@/types/api";
 
 import { num, retentionEstimate, runHoursOfDay, zurichDay } from "./backup-utils";
 import { errorText, type TFunc } from "./shared";
 
-type SettingsForm = Omit<BackupSettings, "worker_config" | "repository" | "ntfy_configured" | "updated_at" | "updated_by_email">;
+type SettingsForm = Omit<BackupSettings, "worker_config" | "repository" | "ntfy_configured" | "updated_at" | "updated_by_email" | "probe">;
 type NumberKey = { [K in keyof SettingsForm]: SettingsForm[K] extends number ? K : never }[keyof SettingsForm];
 
 function formOf(settings: BackupSettings): SettingsForm {
@@ -41,6 +43,29 @@ export function Settings({ t, locale, settings, isOwner, onSaved }: { t: TFunc; 
   const dirty = JSON.stringify(form) !== JSON.stringify(formOf(settings));
   const invalid = (Object.keys(LIMITS) as NumberKey[]).some((key) => !Number.isInteger(form[key]) || form[key] < LIMITS[key][0] || form[key] > LIMITS[key][1])
     || form.keep_within_days + form.keep_daily + form.keep_weekly + form.keep_monthly === 0;
+
+  const [probing, setProbing] = useState(false);
+  const probe = settings.probe;
+  // Ergebnis abholen, solange der Worker prüft (er nimmt die Anfrage beim nächsten Durchlauf, wenige Sekunden)
+  useVisibleInterval(() => {
+    void browserApiFetch<BackupSettings>("/api/admin/backups/settings").then((fresh) => {
+      if (fresh.probe.state !== "pending") onSaved(fresh);
+    }).catch(() => undefined);
+  }, probe.state === "pending" ? PROBE_POLL_MS : null);
+
+  async function requestProbe() {
+    if (!isOwner) return;
+    setProbing(true);
+    try {
+      const next = await stepUpFetch<BackupProbe>("backup-settings", "/api/admin/backups/probe", { method: "POST" });
+      onSaved({ ...settings, probe: next });
+      showToast(t("probe.requested"), "info");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("toast.failed"), "error");
+    } finally {
+      setProbing(false);
+    }
+  }
 
   const today = zurichDay(Date.now());
   const runs = useMemo(() => runHoursOfDay(today, Math.max(1, num(form.interval_hours)), Math.max(0, num(form.schedule_offset_minutes))), [today, form.interval_hours, form.schedule_offset_minutes]);
@@ -175,6 +200,7 @@ export function Settings({ t, locale, settings, isOwner, onSaved }: { t: TFunc; 
             </span>
           </div>
         </div>
+        <ProbePanel t={t} locale={locale} probe={probe} isOwner={isOwner} busy={probing} onRun={() => void requestProbe()} />
         {/* Adresse/Benutzer der Storage Box nur für Owner - Support bekommt das Feld nicht von der API. */}
         {typeof config.repository === "string" && config.repository ? <div className="backup-repo-url backup-mono">{config.repository}</div> : null}
         <dl className="storage-facts">
@@ -191,6 +217,65 @@ export function Settings({ t, locale, settings, isOwner, onSaved }: { t: TFunc; 
       </section>
     </div>
   );
+}
+
+const PROBE_POLL_MS = 3_000;
+const PROBE_STEPS: BackupProbeStepName[] = ["read", "write", "lock"];
+const STEP_VARIANT = { ok: "success", failed: "danger", skipped: "neutral" } as const;
+
+/** «Verbindung jetzt prüfen» (1.7): Knopf (nur owner, Passkey) und Ergebnis je Schritt. */
+function ProbePanel({ t, locale, probe, isOwner, busy, onRun }: { t: TFunc; locale: string; probe: BackupProbe; isOwner: boolean; busy: boolean; onRun: () => void }) {
+  const pending = probe.state === "pending";
+  return (
+    <div className="backup-probe" aria-live="polite">
+      <div className="backup-probe-head">
+        <div className="backup-stack-tight">
+          <strong>{t("probe.title")}</strong>
+          <span className="muted backup-small">{t("probe.help")}</span>
+        </div>
+        {isOwner ? (
+          <button type="button" className="button-secondary" disabled={busy || pending} onClick={onRun}>
+            {pending ? t("probe.running") : t("probe.run")}
+          </button>
+        ) : null}
+      </div>
+      {pending ? (
+        <StatusBanner tone="neutral" message={[
+          t("probe.pendingText", { time: formatDateTime(probe.requested_at, locale) }),
+          probe.waiting_for ? t(`probe.waitingFor.${probe.waiting_for}`) : null,
+        ].filter(Boolean).join(" ")} />
+      ) : null}
+      {probe.state === "done" ? (
+        <>
+          <StatusBanner tone={probe.ok ? "success" : "error"}
+            message={probe.ok ? t("probe.okText", { time: formatDateTime(probe.finished_at, locale) }) : t("probe.failedText", { time: formatDateTime(probe.finished_at, locale) })} />
+          <ul className="backup-probe-steps" aria-label={t("probe.stepsLabel")}>
+            {PROBE_STEPS.map((name) => {
+              const step = probe.steps[name];
+              const state = step?.state ?? "skipped";
+              return (
+                <li key={name} className="backup-probe-step">
+                  <span className="backup-stack-tight">
+                    <strong>{t(`probe.step.${name}`)}</strong>
+                    <span className="muted backup-small">
+                      {state === "failed" && step?.code ? probeCodeText(t, step.code) : t(`probe.stepHelp.${name}`)}
+                    </span>
+                  </span>
+                  <Badge variant={STEP_VARIANT[state]} dot>{t(`probe.state.${state}`)}</Badge>
+                </li>
+              );
+            })}
+          </ul>
+          {probe.requested_by_email ? <span className="muted backup-small">{t("probe.requestedBy", { email: probe.requested_by_email })}</span> : null}
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function probeCodeText(t: TFunc, code: string): string {
+  const key = `probe.codes.${code}`;
+  return t.has(key) ? t(key) : errorText(t, code, null);
 }
 
 function hourLabel(hour: number): string {

@@ -160,6 +160,7 @@
   },
   "dataExport": {
     "col": {
+      "accepted_at": "Accepté le",
       "action": "Opération",
       "after": "Après",
       "albums": "Albums",
@@ -235,19 +236,21 @@
       "trashed_at": "Dans la corbeille depuis",
       "type": "Type",
       "undone_at": "Annulé le",
-      "uploaded": "Téléversés"
+      "uploaded": "Téléversés",
+      "version": "Version"
     },
     "file": {
       "personalPrefix": "Acces-donnees",
       "readme": "LISEZMOI",
       "workbook": "Rapport de données"
     },
-    "personalReadme": "Rapport d’accès aux données pour {name} ({tenant}), créé le {date}.\\n\\nRapport de données.xlsx contient une feuille par domaine : données de base, présences (seulement tes lignes), amendes, tâches, responsabilités, rendez-vous, listes, fichiers téléversés (liste), facteurs de connexion et abonnements calendrier (sans secrets), activité et mentions dans les procès-verbaux.\\ndaten.json contient les mêmes données lisibles par machine.\\n\\nLes mentions sont trouvées par recherche du nom et peuvent être incomplètes. Les procès-verbaux et la caisse sont conservés par l’organisation ; adresse tes questions à l’organisation.",
+    "personalReadme": "Rapport d’accès aux données pour {name} ({tenant}), créé le {date}.\\n\\nRapport de données.xlsx contient une feuille par domaine : données de base, présences (seulement tes lignes), amendes, tâches, responsabilités, rendez-vous, listes, fichiers téléversés (liste), facteurs de connexion et abonnements calendrier (sans secrets), activité, versions du contrat de sous-traitance que tu as acceptées et mentions dans les procès-verbaux.\\ndaten.json contient les mêmes données lisibles par machine.\\n\\nLes mentions sont trouvées par recherche du nom et peuvent être incomplètes. Les procès-verbaux et la caisse sont conservés par l’organisation ; adresse tes questions à l’organisation.",
     "section": {
       "activity": "Activité",
       "agenda_items": "Sujets",
       "attendance": "Présences",
       "capture_changes": "Corrections de date",
+      "dpa_acceptances": "Contrat de sous-traitance",
       "events": "Rendez-vous",
       "files": "Fichiers téléversés",
       "fines": "Amendes",
@@ -258,6 +261,7 @@
       "notifications": "Notifications par e-mail",
       "person": "Personne",
       "place_changes": "Modifications de lieu",
+      "protocol_changes": "Modifications de procès-verbaux",
       "responsibilities": "Responsabilités",
       "security": "Connexion et abonnements",
       "submission_elements": "Éléments de dépôt",
@@ -280,6 +284,7 @@
         "finances": "Finances",
         "fines": "Amendes",
         "members": "Membres",
+        "protocolHistory": "Historique des procès-verbaux",
         "todos": "Tâches",
         "uploads": "Téléversements"
       },
@@ -313,6 +318,7 @@
         "importItems": "Importations de fichiers",
         "members": "Membres",
         "placeChanges": "Modifications de lieu",
+        "protocolChanges": "Modifications de procès-verbaux",
         "todoFines": "Amendes pour tâches",
         "todos": "Tâches",
         "uploadItems": "Entrées de téléversement",
@@ -442,13 +448,31 @@
     },
     "footer": "Ce message vient de {tenant} via hocX.",
     "greeting": "Bonjour {name}",
+    "incidentNotice": {
+      "accountsOne": "{count} compte concerné",
+      "accountsOther": "{count} comptes concernés",
+      "failuresOne": "{count} tentative échouée chez {tenant}",
+      "failuresOther": "{count} tentatives échouées chez {tenant}",
+      "hint": "La protection de connexion a bloqué les tentatives. Rappelle aux membres d'utiliser des mots de passe sûrs et un second facteur. Le support hocX répond aux questions (incident {incident}).",
+      "intro": {
+        "account": "Un compte de {tenant} a été la cible de nombreuses tentatives de connexion échouées.",
+        "net": "De nombreuses tentatives de connexion ont échoué depuis un même réseau, y compris sur des comptes de {tenant}.",
+        "other": "La protection de connexion de hocX a remarqué des tentatives qui concernent aussi {tenant}.",
+        "tenant": "De nombreux comptes de {tenant} ont eu des tentatives de connexion échouées."
+      },
+      "mandatory": "Tu reçois toujours les avis de sécurité destinés à l'administration ; ils ne peuvent pas être désactivés.",
+      "period": "Période : du {start} au {end}",
+      "subject": "{tenant} : avis de sécurité de hocX"
+    },
     "kicker": {
       "account": "Compte",
       "cloudImport": "Import de fichiers",
       "export": "Export de données",
       "fineIssued": "Nouvelle amende",
       "fineUpcoming": "Amende en vue",
+      "incident": "Sécurité",
       "invite": "Invitation",
+      "platform": "Communication de l'exploitant",
       "reminder": "Rappel",
       "security": "Sécurité",
       "submission": "Dépôt",
@@ -500,6 +524,14 @@
       "validityShort": "{minutes} minutes · utilisable une seule fois"
     },
     "noLoginHint": "Des questions sur ce message ? Adresse-toi à {tenant}.",
+    "platform": {
+      "subprocessorsBody": "L'exploitant de hocX vous informe d'une modification de la liste des sous-traitants ultérieurs. Il s'agit des prestataires qui participent au traitement des données de {tenant}.",
+      "subprocessorsButton": "Voir la liste",
+      "subprocessorsEffective": "La modification s'applique dès le {date}.",
+      "subprocessorsHint": "Vous recevez cette communication parce que vous gérez les paramètres de l'organisation. Veuillez consulter la liste ; en cas d'objection, adressez-vous à l'exploitant.",
+      "subprocessorsMessageLabel": "Message de l'exploitant :",
+      "subprocessorsSubject": "hocX : modification des sous-traitants ultérieurs"
+    },
     "security": {
       "emailChanged": "E-mail de connexion modifié ({at})",
       "emailChangedByAdmin": "E-mail de connexion modifié par l’administration de ton organisation ({at})",
@@ -550,6 +582,7 @@
       "emailChanged": "Ton e-mail de connexion a été modifié",
       "exportFailed": "L'export a échoué",
       "exportReady": "Ton export est prêt",
+      "incidentNotice": "Tentatives de connexion suspectes chez {tenant}",
       "invite": "Bienvenue sur hocX",
       "loginAlert": "Connexion inhabituelle à ton compte",
       "loginCode": "Ton code de confirmation",
@@ -558,6 +591,7 @@
       "security": "Modifications de ton compte",
       "submissionDone": "Dépôt reçu",
       "submissionWithdrawn": "Remise retirée",
+      "subprocessorsChanged": "Modification des sous-traitants ultérieurs",
       "test": "E-mail de test",
       "todosNew": "Nouvelles tâches pour toi"
     },

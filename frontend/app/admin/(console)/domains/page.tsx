@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+
 import { AdminDomainOverview } from "@/components/admin/admin-domain-overview";
 import { backendFetchWithSession } from "@/lib/api/server";
 import { AdminDomainPage } from "@/types/api";
@@ -8,7 +10,10 @@ export default async function AdminDomainsPage() {
   return (
     <>
       <section className="panel">
-        <AdminDomainOverview initialPage={page ?? { items: [], total: 0 }} />
+        {/* Filter stehen in der URL (useServerTable liest useSearchParams) */}
+        <Suspense fallback={null}>
+          <AdminDomainOverview initialPage={page ?? { items: [], total: 0 }} />
+        </Suspense>
       </section>
     </>
   );

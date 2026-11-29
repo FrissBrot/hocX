@@ -3,7 +3,7 @@ satisfy FK constraints for the tables these tests actually touch."""
 import uuid
 from datetime import UTC, date, datetime
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 
 from app.core.secret_crypto import encrypt_secret
 from app.core.permissions import SYSTEM_ROLE_PERMISSIONS, expand
@@ -45,8 +45,19 @@ from app.models.entities import (
 GRANDFATHERED_FEATURES = ("task_packages", "custom_roles", "photo_sharing", "document_designer")
 
 
-def make_tenant(db, name="Test Tenant", *, features: tuple[str, ...] = GRANDFATHERED_FEATURES) -> Tenant:
-    """Mandant wie ein Bestandsmandant: mit den seit 0158 buchbaren Features (Bestandsschutz).
+# Rechte, die der Leser bestehender Vereine hat, der Leser neuer Vereine aber nicht mehr
+# (Migration 0330, PBD-001). Die Factories bilden wie bei den Features einen BESTANDSVEREIN ab,
+# damit Tests zu Kassenbuch/Einreichungen mit einem Leser weiter den verbreiteten Fall prüfen;
+# den neuen Standard prüft tests/test_reader_role_defaults.py (legacy_reader=False).
+LEGACY_READER_PERMISSIONS = frozenset({"finances.read", "submissions.read"})
+
+
+def make_tenant(
+    db, name="Test Tenant", *, features: tuple[str, ...] = GRANDFATHERED_FEATURES, legacy_reader: bool = True
+) -> Tenant:
+    """Mandant wie ein Bestandsmandant: mit den seit 0158 buchbaren Features (Bestandsschutz) und
+    einer Leser-Rolle wie vor 0330 (Kassenbuch und Einreichungen lesbar). legacy_reader=False
+    lässt die Rollen so, wie der Trigger sie für einen neuen Verein anlegt.
     finance/abgabebox/custom_domain bleiben wie bisher ungebucht (grant_tenant_feature)."""
     tenant = Tenant(name=name)
     db.add(tenant)
@@ -55,6 +66,15 @@ def make_tenant(db, name="Test Tenant", *, features: tuple[str, ...] = GRANDFATH
         db.add(TenantFeature(tenant_id=tenant.id, feature_code=code))
     if features:
         db.flush()
+    if legacy_reader:
+        db.execute(
+            text(
+                "INSERT INTO tenant_role_permission (role_id, permission_key) "
+                "SELECT r.id, k FROM tenant_role r, unnest(CAST(:keys AS text[])) AS k "
+                "WHERE r.tenant_id = :tenant_id AND r.system_key = 'reader' ON CONFLICT DO NOTHING"
+            ),
+            {"tenant_id": tenant.id, "keys": sorted(LEGACY_READER_PERMISSIONS)},
+        )
     return tenant
 
 
@@ -345,11 +365,16 @@ def make_current_user(
     )
 
 
-def system_role_permissions(*roles: str) -> frozenset[str]:
-    """Effektive Berechtigungen einer Kombination von Standardrollen (Vereinigungsmenge)."""
+def system_role_permissions(*roles: str, legacy_reader: bool = True) -> frozenset[str]:
+    """Effektive Berechtigungen einer Kombination von Standardrollen (Vereinigungsmenge).
+
+    «reader» steht hier wie in make_tenant für den Leser eines Bestandsvereins (mit
+    LEGACY_READER_PERMISSIONS); legacy_reader=False liefert den Leser neuer Vereine laut Katalog."""
     result: set[str] = set()
     for role in roles:
         result |= {str(key) for key in SYSTEM_ROLE_PERMISSIONS.get(role, frozenset())}
+        if role == "reader" and legacy_reader:
+            result |= LEGACY_READER_PERMISSIONS
     return frozenset(str(key) for key in expand(result))
 
 

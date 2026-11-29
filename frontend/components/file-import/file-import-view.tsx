@@ -2,61 +2,38 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
-import { Badge, type BadgeVariant } from "@/components/ui/badge";
-import { DataTable } from "@/components/ui/data-table";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { browserApiFetch } from "@/lib/api/client";
 import { useToast } from "@/contexts/toast-context";
 import {
   apiErrorCode,
+  cloudSelectionMode,
+  cloudSubStep,
   isActive,
   isCloudSource,
+  plannedCount,
   readCloudReturn,
+  wizardStep,
   type CloudProvider,
+  type CloudSelection,
   type ImportJob,
-  type ImportJobStatus,
+  type ImportSource,
   type PathedFile,
 } from "@/lib/files/file-import";
-import { formatDateTime } from "@/lib/utils/format";
 
 import { ImportProgress } from "./import-progress";
 import { ImportReport } from "./import-report";
 import { ImportRulesStep } from "./import-rules-step";
 import { ImportCloudStep } from "./import-cloud-step";
+import { ImportSidebar } from "./import-sidebar";
+import { ImportIcon } from "./import-source-mark";
 import { ImportSourceStep } from "./import-source-step";
-
-const STATUS_VARIANT: Record<ImportJobStatus, BadgeVariant> = {
-  draft: "neutral",
-  listing: "info",
-  ready: "info",
-  queued: "info",
-  running: "info",
-  needs_reauth: "warning",
-  cancel_requested: "warning",
-  cancelled: "neutral",
-  done: "success",
-  failed: "danger",
-};
-
-export function ImportStatusBadge({ status }: { status: ImportJobStatus }) {
-  const t = useTranslations("fileImport");
-  return <Badge variant={STATUS_VARIANT[status]} dot>{t(`status.${status}`)}</Badge>;
-}
-
-const STEPS = ["source", "rules", "import", "report"] as const;
-
-function stepOf(job: ImportJob | null): (typeof STEPS)[number] {
-  if (!job || job.status === "draft" || job.status === "listing") return "source";
-  if (job.status === "ready") return "rules";
-  if (["queued", "running", "needs_reauth", "cancel_requested"].includes(job.status)) return "import";
-  return "report";
-}
+import { ImportStepBar } from "./import-step-bar";
 
 export function FileImportView({ initialJobs, providers }: { initialJobs: ImportJob[]; providers: CloudProvider[] }) {
   const t = useTranslations("fileImport");
-  const locale = useLocale();
   const showToast = useToast();
   // Rückkehr vom Anbieter (OAuth-Callback): Fehlercode in der Query, Abschluss-Token im Fragment
   const [cloudError, setCloudError] = useState<string | null>(null);
@@ -64,6 +41,9 @@ export function FileImportView({ initialJobs, providers }: { initialJobs: Import
   const [jobs, setJobs] = useState<ImportJob[]>(initialJobs);
   const [selectedId, setSelectedId] = useState<string | null>(() => initialJobs.find(isActive)?.id ?? null);
   const [startingNew, setStartingNew] = useState(false);
+  // Kachel der Quellenwahl (vor dem Anlegen des Auftrags) und Auswahl im Ordnerbaum
+  const [pendingSource, setPendingSource] = useState<ImportSource>(() => providers[0]?.key ?? "zip");
+  const [selection, setSelection] = useState<CloudSelection>(() => new Map());
   // Ordner-Quelle: die gewählten Dateien bleiben nur im Speicher dieser Seite (nie im Browser-Speicher).
   const folderFiles = useRef<Map<string, File>>(new Map());
 
@@ -81,9 +61,34 @@ export function FileImportView({ initialJobs, providers }: { initialJobs: Import
     setSelectedId(job.id);
   }, []);
 
+  // Stabile Referenz: der Auflisten-Takt im Cloud-Schritt hängt an onJob und soll nicht bei jedem
+  // Rendern neu anlaufen
+  const replaceCloudJob = useCallback(
+    (job: ImportJob) => {
+      setCloudError(null);
+      replaceJob(job);
+    },
+    [replaceJob],
+  );
+
+  // Nach dem Verwerfen zurück zur Quellenwahl. Den Auftrag sofort lokal als abgebrochen führen:
+  // sonst wählt der Effekt unten den (bis zum Neuladen noch aktiven) Entwurf gleich wieder aus.
+  const leaveJob = useCallback(async () => {
+    const left = selectedId;
+    setStartingNew(false);
+    setJobs((list) => list.map((entry) => (entry.id === left && isActive(entry) ? { ...entry, status: "cancelled" } : entry)));
+    setSelectedId(null);
+    await reload();
+  }, [reload, selectedId]);
+
   useEffect(() => {
     if (active && !selectedId && !startingNew) setSelectedId(active.id);
   }, [active, selectedId, startingNew]);
+
+  // Auswahl im Baum gehört zu genau einem Auftrag
+  useEffect(() => {
+    setSelection(new Map());
+  }, [selectedId]);
 
   useEffect(() => {
     const result = readCloudReturn(window.location.search, window.location.hash);
@@ -114,8 +119,47 @@ export function FileImportView({ initialJobs, providers }: { initialJobs: Import
     folderFiles.current = new Map(files.map((entry) => [entry.path, entry.file]));
   }
 
-  const step = startingNew ? "source" : stepOf(selected);
-  const readOnly = selected !== null && !selected.is_owner;
+  function openJob(id: string) {
+    setStartingNew(false);
+    setSelectedId(id);
+  }
+
+  const current = startingNew ? null : selected;
+  const step = wizardStep(current);
+  const readOnly = current !== null && !current.is_owner;
+  const source: ImportSource = current?.source ?? pendingSource;
+  const cloud = isCloudSource(source);
+  const provider = cloud ? providers.find((entry) => entry.key === source) ?? null : null;
+  const subStep = cloudSubStep(current);
+  const cloudStep = step === "source" && !readOnly && current !== null && isCloudSource(current.source);
+
+  const sourceShort = t(current?.takeout ? "source.takeout" : cloud ? `source.providerShort.${source}` : `source.${source}`);
+  const subtitles = {
+    source:
+      step === "source" && !current
+        ? t("steps.sub.sourceChoose")
+        : current?.connection?.status === "active"
+          ? t("steps.sub.sourceConnected", { source: sourceShort })
+          : sourceShort,
+    rules:
+      step === "import" || step === "report"
+        ? t("steps.sub.rulesDone", { rules: current?.rules.length ?? 0, files: current ? plannedCount(current) : 0 })
+        : t("steps.sub.rules"),
+    import:
+      step === "import"
+        ? t("steps.sub.importRunning")
+        : step === "report" && current
+          ? t(`steps.sub.importEnd.${current.status === "done" || current.status === "failed" ? current.status : "cancelled"}`)
+          : t("steps.sub.import"),
+    report: t("steps.sub.report"),
+  };
+  const subSteps =
+    step === "source" && cloud && providers.length
+      ? {
+          labels: [t("steps.cloud.service"), t("steps.cloud.connect"), t(cloudSelectionMode(provider) === "tree" ? "steps.cloud.folders" : "steps.cloud.files"), t("steps.cloud.listing")],
+          current: subStep,
+        }
+      : null;
 
   return (
     <div className="grid file-import-page">
@@ -125,7 +169,10 @@ export function FileImportView({ initialJobs, providers }: { initialJobs: Import
           <p className="muted">{t("intro")}</p>
         </div>
         <div className="table-toolbar-actions">
-          <Link href="/files" className="button-ghost">{t("backToFiles")}</Link>
+          <Link href="/files" className="button-secondary">
+            <ImportIcon name="back" />
+            {t("backToFiles")}
+          </Link>
           {!active && !startingNew && selected ? (
             <button type="button" className="button-primary" onClick={() => { setSelectedId(null); setStartingNew(true); }}>
               {t("newImport")}
@@ -134,78 +181,62 @@ export function FileImportView({ initialJobs, providers }: { initialJobs: Import
         </div>
       </div>
 
-      <ol className="file-import-steps" aria-label={t("steps.label")}>
-        {STEPS.map((entry, index) => (
-          <li
-            key={entry}
-            className={entry === step ? "file-import-step file-import-step-current" : "file-import-step"}
-            aria-current={entry === step ? "step" : undefined}
-          >
-            <span className="file-import-step-number">{index + 1}</span>
-            {t(`steps.${entry}`)}
-          </li>
-        ))}
-      </ol>
+      <ImportStepBar step={step} subtitles={subtitles} subSteps={subSteps} />
 
-      {readOnly && selected ? (
-        <StatusBanner tone="neutral" message={t("othersImport", { name: selected.requested_by_name ?? t("someone") })} />
-      ) : null}
+      <div className="file-import-layout">
+        <div className="file-import-main">
+          {readOnly && current ? (
+            <StatusBanner tone="neutral" message={t("othersImport", { name: current.requested_by_name ?? t("someone") })} />
+          ) : null}
 
-      {step === "source" && !readOnly && selected && !startingNew && isCloudSource(selected.source) ? (
-        <ImportCloudStep
-          job={selected}
-          provider={providers.find((entry) => entry.key === selected.source) ?? null}
-          returnError={cloudError}
-          onJob={(job) => { setCloudError(null); replaceJob(job); }}
-          onCancelled={async () => { setSelectedId(null); await reload(); }}
-        />
-      ) : null}
-      {step === "source" && !readOnly && !(selected && !startingNew && isCloudSource(selected.source)) ? (
-        <ImportSourceStep
-          providers={providers}
-          job={startingNew ? null : selected}
-          blocked={active !== null && (startingNew || selected === null)}
-          onJob={(job) => { setStartingNew(false); replaceJob(job); }}
-          onFiles={rememberFiles}
-          onCancelled={async () => { setStartingNew(false); setSelectedId(null); await reload(); }}
-        />
-      ) : null}
-      {step === "rules" && selected ? (
-        <ImportRulesStep job={selected} readOnly={readOnly} onJob={replaceJob} onCancelled={async () => { setSelectedId(null); await reload(); }} />
-      ) : null}
-      {step === "import" && selected ? (
-        <ImportProgress
-          job={selected}
-          provider={providers.find((entry) => entry.key === selected.source) ?? null}
-          onJob={replaceJob}
-          folderFiles={folderFiles}
-          onFiles={rememberFiles}
-        />
-      ) : null}
-      {step === "report" && selected ? <ImportReport job={selected} onJob={replaceJob} /> : null}
+          {cloudStep && current ? (
+            <ImportCloudStep
+              job={current}
+              provider={provider}
+              returnError={cloudError}
+              selected={selection}
+              onSelectedChange={setSelection}
+              onJob={replaceCloudJob}
+              onCancelled={leaveJob}
+            />
+          ) : null}
+          {step === "source" && !readOnly && !cloudStep ? (
+            <ImportSourceStep
+              providers={providers}
+              source={pendingSource}
+              onSourceChange={setPendingSource}
+              job={current}
+              blocked={active !== null && current === null}
+              onJob={(job) => { setStartingNew(false); replaceJob(job); }}
+              onFiles={rememberFiles}
+              onCancelled={leaveJob}
+            />
+          ) : null}
+          {step === "source" && readOnly && current ? (
+            <section className="section-card file-import-card">
+              <p className="muted">{t(`status.${current.status}`)}</p>
+            </section>
+          ) : null}
+          {step === "rules" && current ? (
+            <ImportRulesStep job={current} readOnly={readOnly} onJob={replaceJob} onCancelled={leaveJob} />
+          ) : null}
+          {step === "import" && current ? (
+            <ImportProgress job={current} provider={provider} onJob={replaceJob} folderFiles={folderFiles} onFiles={rememberFiles} />
+          ) : null}
+          {step === "report" && current ? <ImportReport job={current} onJob={replaceJob} /> : null}
+        </div>
 
-      <section className="section-card file-import-history">
-        <h2 className="section-title">{t("history.title")}</h2>
-        <DataTable
-          columns={[t("history.started"), t("history.source"), t("history.files"), t("history.status"), t("history.by"), ""]}
-          emptyMessage={t("history.empty")}
-        >
-          {jobs.map((job) => (
-            <tr key={job.id} className={job.id === selectedId ? "file-import-history-current" : undefined}>
-              <td>{formatDateTime(job.started_at ?? job.created_at, locale)}</td>
-              <td>{t(job.takeout ? "source.takeout" : isCloudSource(job.source) ? `source.provider.${job.source}` : `source.${job.source}`)}</td>
-              <td>{t("history.fileCount", { count: job.total_items })}</td>
-              <td><ImportStatusBadge status={job.status} /></td>
-              <td>{job.requested_by_name ?? "–"}</td>
-              <td>
-                <button type="button" className="button-secondary button-ghost" onClick={() => { setStartingNew(false); setSelectedId(job.id); }}>
-                  {t("history.open")}
-                </button>
-              </td>
-            </tr>
-          ))}
-        </DataTable>
-      </section>
+        <ImportSidebar
+          source={source}
+          job={current}
+          selection={selection}
+          canEditSelection={cloudStep && subStep === 2}
+          onRemoveSelection={(ref) => setSelection((value) => { const next = new Map(value); next.delete(ref); return next; })}
+          history={!current || step === "report" ? jobs : null}
+          currentId={current?.id ?? null}
+          onOpen={openJob}
+        />
+      </div>
     </div>
   );
 }

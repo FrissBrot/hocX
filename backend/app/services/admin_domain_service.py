@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models import Tenant, TenantDomain
-from app.schemas.admin import AdminDomainPage, AdminDomainRead
+from app.schemas.admin import AdminDomainCounts, AdminDomainPage, AdminDomainRead
 from app.services import traefik_config_service
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 
@@ -36,7 +36,8 @@ class AdminDomainService:
         return domain
 
     def list_domains(
-        self, db: Session, *, limit: int | None = None, offset: int = 0, q: str | None = None, tenant_id: int | None = None
+        self, db: Session, *, limit: int | None = None, offset: int = 0, q: str | None = None, tenant_id: int | None = None,
+        purpose: str | None = None, state: str | None = None,
     ) -> AdminDomainPage:
         query = (
             db.query(TenantDomain, Tenant)
@@ -51,6 +52,18 @@ class AdminDomainService:
         # Tab «Domains» der Mandanten-Detailseite
         if tenant_id is not None:
             query = query.filter(TenantDomain.tenant_id == tenant_id)
+        # Kennzahlen über der Tabelle: zählen unabhängig von Suche und Filtern (aber innerhalb des
+        # Mandanten, falls eingeschränkt), damit die Kacheln beim Filtern nicht mitspringen.
+        counts = self.count_domains(db, tenant_id=tenant_id)
+        if purpose is not None:
+            query = query.filter(TenantDomain.purpose == purpose)
+        # Abgeleiteter Zustand wie in der Oberfläche: ausstehend / aktiv (erreichbar) / nicht erreichbar.
+        if state == "pending":
+            query = query.filter(TenantDomain.status == "pending")
+        elif state == "active":
+            query = query.filter(TenantDomain.status == "active", TenantDomain.is_healthy.is_(True))
+        elif state == "unreachable":
+            query = query.filter(TenantDomain.status == "active", TenantDomain.is_healthy.is_(False))
         total = query.count()
         query = query.offset(offset)
         if limit is not None:
@@ -71,4 +84,25 @@ class AdminDomainService:
             )
             for domain, tenant in rows
         ]
-        return AdminDomainPage(items=items, total=total)
+        return AdminDomainPage(items=items, total=total, counts=counts)
+
+    def count_domains(self, db: Session, *, tenant_id: int | None = None) -> AdminDomainCounts:
+        query = db.query(TenantDomain.status, TenantDomain.is_healthy, func.count()).group_by(TenantDomain.status, TenantDomain.is_healthy)
+        if tenant_id is not None:
+            query = query.filter(TenantDomain.tenant_id == tenant_id)
+        return summarize_domain_counts(query.all())
+
+
+def summarize_domain_counts(rows: list[tuple[str, bool, int]]) -> AdminDomainCounts:
+    """(status, is_healthy, Anzahl) -> Kennzahlen. Eine ausstehende Domain zählt nie als «nicht
+    erreichbar»: sie wurde noch gar nicht geprüft."""
+    counts = AdminDomainCounts()
+    for status, is_healthy, count in rows:
+        counts.total += count
+        if status == "pending":
+            counts.pending += count
+        elif is_healthy:
+            counts.active += count
+        else:
+            counts.unreachable += count
+    return counts

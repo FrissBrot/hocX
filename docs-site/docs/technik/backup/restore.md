@@ -48,7 +48,8 @@ nächsten Versuch auf. Temp-Datenbank und Restore-Bereich werden immer gelöscht
 System → Backups → Wiederherstellung → «Vollständige Wiederherstellung». Ablauf, den der Worker
 ausführt:
 
-1. **Rettungspunkt**: geschütztes Backup des aktuellen Zustands (nur mit Begründung abwählbar).
+1. **Rettungspunkt**: geschütztes Backup des aktuellen Zustands (nur mit Begründung abwählbar;
+   der Schutz läuft nach 90 Tagen ab).
 2. **Vorbereitung**: Repository, Metadaten, Schema-Kompatibilität (neuer als der Code → Abbruch),
    keine laufende Storage-Migration, neue Generation `g<n>` im Zielprofil reservieren und prüfen,
    dass sie leer ist.
@@ -57,7 +58,10 @@ ausführt:
    ohne lokale Zwischenkopie.
 5. **Prüfung**: ggf. Alembic-Upgrade (erst jetzt), Speicher der wiederhergestellten DB auf die neue
    Generation setzen (das alte Profil wird nicht blind aktiviert), Referenzprüfung
-   (Register ↔ wiederhergestellte Objekte, DB-Verweise), Anwendungstest (alle ORM-Tabellen).
+   (Register ↔ wiederhergestellte Objekte, DB-Verweise), **Löschjournal**: was nach dem
+   Sicherungspunkt gelöscht wurde, wird in der wiederhergestellten Datenbank erneut gelöscht
+   ([Löschjournal](loeschjournal.md); schlägt ein Eintrag fehl, bricht der Restore mit
+   `erasure_replay_failed` ab und nennt ihn einzeln), Anwendungstest (alle ORM-Tabellen).
 6. **Umschaltung**: volle Wartung, Schreib-Fence, Audit-Log-Einträge seit dem Sicherungspunkt und
    die Backup-Historie in die neue DB übernehmen, Verbindungen beenden, `hocx` →
    `hocx_pre_restore_<zeit>`, `hocx_restore_<id>` → `hocx`. Vom Audit-Log werden nur Einträge mit
@@ -130,6 +134,11 @@ Das Skript führt durch alles und macht danach den normalen Deploy:
 5. Nach Eingabe von `WIEDERHERSTELLEN`: `restore-full --local-s3` in die neue Datenbank
    `hocx_restored` und das lokale S3 (das eingebaute Profil «Lokales S3» wird weiterverwendet),
    danach `swap-database`. hocX startet in Wartung.
+   `restore-full` wendet dabei das [Löschjournal](loeschjournal.md) aus dem Repository an. Gibt es
+   dort keines (Sicherungen vor hocX 1.7), fragt das Skript nach Zustimmung und einer Begründung
+   (steht danach im Audit-Log); von Hand: `--skip-erasure-replay --skip-erasure-reason "<Begründung>"`,
+   siehe [Sicherung vor hocX 1.7](loeschjournal.md#sicherung-vor-hocx-17-wiederherstellen). Meldet der Bericht Löschungen, die nicht erneut angewendet werden
+   konnten, fragt es vor dem Datenbanktausch nach.
 6. Migrationen, Start, Smoke-Checks wie gewohnt; am Ende die Checkliste (DNS, Anmeldung prüfen,
    Wartung freigeben, «Backup jetzt starten», alten Schlüssel aus `authorized_keys` entfernen,
    `verify_release.sh`).
@@ -215,6 +224,11 @@ mit der neuen Generation weiter.
 
 ## Nach der Wiederherstellung
 
+- **Löschungen:** Der Bericht von `restore-full` (`erasures`) bzw. das Ereignis «Löschungen erneut
+  angewendet» nennt, wie viele Löschungen seit dem Sicherungspunkt nachgespielt wurden und welche
+  nicht. Wurde ohne Replay wiederhergestellt (`restore_db.sh`, übersprungen): vor der Freigabe den
+  [Handgriff](loeschjournal.md#handgriff-journal-nachtraglich-anwenden) ausführen. Was das Journal
+  nicht kennt (Pendenzen, Listen, widerrufene Links …), von Hand nacharbeiten.
 - Sammel-/ZIP-Uploads, die zum Backup-Zeitpunkt noch verarbeitet wurden, sind nicht enthalten
   (nur ihr Auftrag). Sie schlagen beim nächsten Lauf von `gallery_upload_ingest` mit fehlender
   Datei fehl und müssen neu hochgeladen werden.

@@ -203,6 +203,8 @@ def _write_contents(db: Session, archive: EncryptedZip, job: TenantDataExport, l
             _import_items(db, tenant_id, lang, names), _capture_changes(db, tenant_id, lang, names),
             _place_changes(db, tenant_id, lang, names),
         ],
+        "protocolHistory": [_protocol_changes(db, tenant_id, lang, names)],
+        "timeMarkers": [_time_markers(db, tenant_id, lang)],
     }
     for key, sheets in books.items():
         archive.add_bytes(f"{_t(lang, f'tenant.file.{key}')}.xlsx", workbook.build(sheets))
@@ -606,6 +608,32 @@ def _capture_changes(db: Session, tenant_id: int, lang: str, names: dict[int, st
     ])
 
 
+def _time_markers(db: Session, tenant_id: int, lang: str) -> workbook.Sheet:
+    """Aktivitäten (Zeitmarker, 0300) mit Quelle und Anzahl zugeordneter Fotos. Zeiten sind
+    Wanduhrzeit (wie die App); Zugangsdaten der Verbindungen gehören nie in den Export."""
+    rows = _rows(db, """
+        SELECT m.title, m.kind, m.starts_at, m.ends_at, m.all_day, m.location, m.origin,
+               s.title AS source_title,
+               (SELECT count(*) FROM photo_time_marker_link l
+                 WHERE l.marker_id = m.id AND l.tenant_id = m.tenant_id AND l.state <> 'rejected') AS photos
+        FROM time_marker m
+        LEFT JOIN integration_source s ON s.id = m.source_id AND s.tenant_id = m.tenant_id
+        WHERE m.tenant_id = :t AND m.deleted_at IS NULL ORDER BY m.starts_at, m.title
+    """, {"t": tenant_id})
+
+    def wall(value: datetime, all_day: bool) -> str:
+        naive = value.astimezone(UTC).replace(tzinfo=None)
+        return naive.strftime("%d.%m.%Y") if all_day else naive.strftime("%d.%m.%Y %H:%M")
+
+    columns = ["title", "kind", "start", "end", "location", "source", "photos"]
+    return _sheet(lang, "timeMarkers", columns, [
+        [r["title"], r["kind"], wall(r["starts_at"], r["all_day"]),
+         wall(r["ends_at"] - timedelta(days=1), True) if r["all_day"] else wall(r["ends_at"], False),
+         r["location"] or "", r["source_title"] or r["origin"], int(r["photos"] or 0)]
+        for r in rows
+    ])
+
+
 PLACE_CHANGES_SQL = """
     SELECT b.created_at AS at, b.created_by AS person_id, b.mode, b.undone_at, f.original_name,
            COALESCE(gp.name, i.prev_place_key) AS before, COALESCE(gn.name, i.new_place_key) AS after
@@ -637,6 +665,31 @@ def place_change_rows(db: Session, tenant_id: int, person_id: int | None = None)
     if person_id is not None:
         params["p"] = person_id
     return _rows(db, statement, params)
+
+
+def protocol_change_rows(db: Session, tenant_id: int, *, person_id: int | None = None) -> list[dict]:
+    """Änderungsverlauf der Protokolle (Collaboration 1.7, Migration 0284): wer, wann, welches
+    Traktandum bzw. welcher Abschnitt, welche Art - ohne Inhalte. Mit ``person_id`` nur die eigenen."""
+    return _rows(db, """
+        SELECT l.created_at, l.actor_user_id, l.kind, l.revision, p.protocol_number, p.protocol_date,
+               e.section_name_snapshot AS element, b.title_snapshot AS block
+        FROM protocol_change_log l
+        JOIN protocol p ON p.id = l.protocol_id AND p.tenant_id = l.tenant_id
+        LEFT JOIN protocol_element e ON e.id = l.protocol_element_id
+        LEFT JOIN protocol_element_block b ON b.id = l.protocol_element_block_id
+        WHERE l.tenant_id = :t AND (CAST(:pid AS bigint) IS NULL OR l.actor_user_id = :pid)
+        ORDER BY l.created_at, l.id
+    """, {"t": tenant_id, "pid": person_id})
+
+
+def _protocol_changes(db: Session, tenant_id: int, lang: str, names: dict[int, str]) -> workbook.Sheet:
+    """Änderungsverlauf der Protokolle (Datenschutz analog F-6): wer, wann, was (ohne Inhalt)."""
+    columns = ["created_at", "person", "protocol", "date", "element", "block", "kind"]
+    return _sheet(lang, "protocolChanges", columns, [
+        [_fmt_date(r["created_at"]), names.get(r["actor_user_id"], "") if r["actor_user_id"] else "", r["protocol_number"],
+         _fmt_date(r["protocol_date"]), r["element"] or "", r["block"] or "", r["kind"]]
+        for r in protocol_change_rows(db, tenant_id)
+    ])
 
 
 def _place_changes(db: Session, tenant_id: int, lang: str, names: dict[int, str]) -> workbook.Sheet:

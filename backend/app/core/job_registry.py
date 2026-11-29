@@ -71,6 +71,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("tenant_data_export", "documents", 1, max_silence_seconds=6 * 60 * 60, service="job-worker"),
     # Datei-Import (services/cloud_import): Zeitscheiben je Auftrag, ein Tick kann mehrere Minuten dauern.
     _loop("cloud_import", "uploads", 5 / 60, max_silence_seconds=60 * 60, service="job-worker"),
+    # Externe Quellen (services/connections/sync.py): prüft alle 5 min, welche Verbindungen mit
+    # gespeichertem Passwort fällig sind (Intervall je Verbindung 1-24 h, Standard 3 h).
+    _loop("connection_sync", "maintenance", 5, service="job-worker"),
     _loop("retention_proposals", "cleanup", 24 * 60),
     _loop("notification_dispatch", "maintenance", 1, max_silence_seconds=30 * 60, service="job-worker"),
     _loop("todo_reminders", "maintenance", 30, service="job-worker"),
@@ -121,6 +124,8 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("auth_security_maintenance", "cleanup", 60),
     # Vorfälle des Anmeldeschutzes nach 365 Tagen ohne Aktivität löschen (täglich)
     _loop("security_incident_retention", "cleanup", 24 * 60),
+    # Änderungsverlauf der Protokolle nach 365 Tagen löschen (täglich, Collaboration 1.7)
+    _loop("protocol_change_log_cleanup", "cleanup", 24 * 60),
     # Leak-Prüfung: Konten mit veralteter Prüfung für die nächste Anmeldung vormerken (täglich)
     _loop("password_breach_recheck", "maintenance", 24 * 60),
     # Kennzahlen-Rollup (Dashboard/Analysen): tickt stündlich, rechnet nur fehlende Tage.
@@ -230,6 +235,11 @@ _BACKUP_RUN_JOBS: tuple[JobDefinition, ...] = (
                   interval_seconds=7 * 24 * 60 * 60, max_silence_seconds=21 * 24 * 60 * 60),
     JobDefinition(name="backup_restore_test", kind="worker", service="backup-worker", category="backup",
                   interval_seconds=30 * 24 * 60 * 60, max_silence_seconds=75 * 24 * 60 * 60),
+    # Kopie des Löschjournals ins Borg-Repository (app/backup/erasure_export.py): alle 15 Minuten
+    # geprüft, geschrieben nur bei Änderung und nach jedem Backup. Während eines langen Backups oder
+    # Restores wartet der Schritt (ein Schreiber am Repository) - darum die grosszügige Frist.
+    JobDefinition(name="erasure_journal_export", kind="worker", service="backup-worker", category="backup",
+                  interval_seconds=15 * 60, max_silence_seconds=24 * 60 * 60, keep_history=False),
 )
 
 # Bisherige Host-Cronjobs (scripts/backup_db.sh, scripts/backup_storage.sh): nur registriert,

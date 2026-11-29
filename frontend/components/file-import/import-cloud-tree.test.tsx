@@ -24,6 +24,62 @@ describe("ImportCloudTree", () => {
     browserApiFetchMock.mockReset();
   });
 
+  it("filtert geladene Ordner per Tastatur, ohne den Anbieter abzufragen", async () => {
+    browserApiFetchMock.mockImplementation(async (_raw: unknown, init?: { body?: string }) => {
+      const { ref } = JSON.parse(init?.body ?? "{}") as { ref: string | null };
+      if (!ref) return { nodes: [node("me", "OneDrive"), node("docs", "Dokumente")], cursor: null };
+      if (ref === "me") return { nodes: [node("f", "Fotos"), node("p", "Protokolle"), node("x", "foto-alt.jpg", { kind: "file", size: 5, file_kind: "image" })], cursor: null };
+      if (ref === "f") return { nodes: [node("s", "Sommerlager 2025")], cursor: null };
+      throw new Error(String(ref));
+    });
+    render(<ImportCloudTree jobId="j1" selected={new Map()} onToggle={vi.fn()} onRequestTier={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "OneDrive aufklappen" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Fotos aufklappen" }));
+    await screen.findByText("Sommerlager 2025");
+    const calls = browserApiFetchMock.mock.calls.length;
+
+    const filter = screen.getByRole("textbox", { name: "In geöffneten Ordnern filtern" });
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("");
+    // Gross-/Kleinschreibung egal; Treffer behalten ihre übergeordneten Ordner
+    fireEvent.change(filter, { target: { value: "  FOTO " } });
+    expect(screen.getByRole("checkbox", { name: "OneDrive" })).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "Fotos" })).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "foto-alt.jpg" })).toBeTruthy();
+    expect(screen.queryByText("Protokolle")).toBeNull();
+    expect(screen.queryByText("Dokumente")).toBeNull();
+    // unter einem Treffer bleibt alles sichtbar
+    expect(screen.getByRole("checkbox", { name: "Sommerlager 2025" })).toBeTruthy();
+    expect(status).toHaveTextContent("2 Treffer in den geöffneten Ordnern");
+    expect(filter).toHaveAccessibleDescription("2 Treffer in den geöffneten Ordnern");
+
+    // Treffer tief im Baum: die Ordner darüber bleiben, Geschwister verschwinden
+    fireEvent.change(filter, { target: { value: "sommer" } });
+    expect(screen.getByRole("checkbox", { name: "Sommerlager 2025" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Fotos zuklappen" })).toBeTruthy();
+    expect(screen.queryByText("foto-alt.jpg")).toBeNull();
+    expect(status).toHaveTextContent("1 Treffer in den geöffneten Ordnern");
+
+    fireEvent.change(filter, { target: { value: "gibt es nicht" } });
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    expect(status).toHaveTextContent("Kein Treffer in den geöffneten Ordnern.");
+
+    // Escape leert das Feld und reicht die Taste nicht weiter (ein Dialog darüber bliebe offen)
+    const escaped = fireEvent.keyDown(filter, { key: "Escape" });
+    expect(escaped).toBe(true);
+    expect(filter).toHaveValue("");
+    expect(screen.getByText("Protokolle")).toBeTruthy();
+    expect(screen.getByText("Dokumente")).toBeTruthy();
+    expect(status).toHaveTextContent("");
+
+    // Knopf zum Leeren, per Tastatur erreichbar
+    fireEvent.change(filter, { target: { value: "proto" } });
+    fireEvent.click(screen.getByRole("button", { name: "Filter leeren" }));
+    expect(filter).toHaveValue("");
+    // gefiltert wird nur lokal
+    expect(browserApiFetchMock.mock.calls.length).toBe(calls);
+  });
+
   it("lädt Ebenen nach, wählt und sperrt Kinder eines gewählten Ordners", async () => {
     browserApiFetchMock.mockImplementation(async (raw: unknown, init?: { method?: string; body?: string }) => {
       expect(init?.method).toBe("POST");
@@ -47,8 +103,12 @@ describe("ImportCloudTree", () => {
     await screen.findByText("b.jpg");
     expect(browserApiFetchMock).toHaveBeenCalledWith("/api/cloud-import/jobs/j1/browse", { method: "POST", body: JSON.stringify({ ref: "me", cursor: "next-page" }) });
 
+    // Unterordner melden die Namen der übergeordneten Ordner mit (Pfad in der Seitenleiste)
+    fireEvent.click(screen.getByRole("checkbox", { name: "Fotos" }));
+    expect(onToggle).toHaveBeenLastCalledWith(expect.objectContaining({ ref: "item:d:1" }), true, ["OneDrive"]);
+    selected.delete("item:d:1");
     fireEvent.click(screen.getAllByRole("checkbox")[0]);
-    expect(onToggle).toHaveBeenCalledWith(expect.objectContaining({ ref: "me" }), true);
+    expect(onToggle).toHaveBeenLastCalledWith(expect.objectContaining({ ref: "me" }), true, []);
     view.rerender(<ImportCloudTree jobId="j1" selected={new Map(selected)} onToggle={onToggle} onRequestTier={onRequestTier} />);
     await waitFor(() => expect(screen.getAllByRole("checkbox").slice(1).every((item) => (item as HTMLInputElement).disabled)).toBe(true));
 

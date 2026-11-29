@@ -19,7 +19,7 @@ import type { ImportJob, ImportPreview } from "@/lib/files/file-import";
 import { ImportRulesStep } from "./import-rules-step";
 
 const job: ImportJob = {
-  id: "job-1", source: "zip", status: "ready", type_filter: "all", include_gps: true, folder_tags: false, albums_enabled: false, takeout: false,
+  id: "job-1", source: "zip", status: "ready", type_filter: "all", include_gps: true, folder_tags: false, albums_enabled: false, takeout: false, google_export_format: "office",
   rules: [], total_items: 3, total_bytes: 3000, archives: 1, error: null, is_owner: true, requested_by_name: "Anna",
   created_at: "2026-11-22T10:00:00Z", started_at: null, finished_at: null, last_progress_at: null, counts: {}, codes: {}, processed_bytes: 0, albums: [],
 };
@@ -72,6 +72,16 @@ describe("ImportRulesStep", () => {
     await waitFor(() => expect(onJob).toHaveBeenCalledWith(expect.objectContaining({ status: "queued" })));
   });
 
+  it("fasst die Vorschau in Worten zusammen (Balken ist nur Dekoration) und zeigt den Speicher", async () => {
+    mockApi(preview({ quota: { limit_bytes: 10_000, used_bytes: 4000, planned_bytes: 2000, fits: true } }));
+    render(<ImportRulesStep job={job} readOnly={false} onJob={() => {}} onCancelled={() => {}} />);
+    expect(await screen.findByText("1 übersprungen", {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByText("Dateien werden importiert")).toBeTruthy();
+    expect(screen.getByText(/1 Bild, 1 Dokument/)).toBeTruthy();
+    expect(screen.getByText("Speicher des Vereins")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Grundeinstellungen" })).toBeTruthy();
+  });
+
   it("blocks the start while a rule is invalid and shows the reason at the rule", async () => {
     mockApi(preview({ errors: [{ rule_id: "r", field: "name_regex", code: "regex_unsupported" }], saved: false }));
     render(<ImportRulesStep job={{ ...job, rules: [{ id: "r", enabled: true, match: { kind: "all", case_sensitive: false, name_regex: "(a)\\1" }, action: { type: "skip" } }] }} readOnly={false} onJob={() => {}} onCancelled={() => {}} />);
@@ -102,7 +112,7 @@ describe("ImportRulesStep album option", () => {
       return Promise.resolve([]);
     });
     render(<ImportRulesStep job={job} readOnly={false} onJob={() => {}} onCancelled={() => {}} />);
-    const toggle = screen.getByRole("checkbox", { name: "Bilder per Regel in Alben einordnen" }) as HTMLInputElement;
+    const toggle = screen.getByRole("switch", { name: "Bilder per Regel in Alben einordnen" }) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Regel hinzufügen" }));
     expect(screen.queryByRole("option", { name: "In Album einordnen" })).toBeNull();
@@ -112,5 +122,47 @@ describe("ImportRulesStep album option", () => {
       () => expect(browserApiFetchMock.mock.calls.some(([url, init]) => String(url).endsWith("/preview") && JSON.parse(String(init?.body)).albums_enabled === true)).toBe(true),
       { timeout: 3000 },
     );
+  });
+});
+
+describe("ImportRulesStep: Google-Dokumente als PDF (1.7)", () => {
+  beforeEach(() => {
+    browserApiFetchMock.mockReset();
+    browserApiFetchMock.mockImplementation((url: string) => {
+      if (url.endsWith("/preview")) return Promise.resolve(preview());
+      return Promise.resolve([]);
+    });
+  });
+
+  function previewBodies(): Record<string, unknown>[] {
+    return browserApiFetchMock.mock.calls
+      .filter(([url]) => String(url).endsWith("/preview"))
+      .map(([, init]) => JSON.parse(String(init?.body)));
+  }
+
+  it("bietet die Auswahl nur bei Google Drive an, Startwert aus dem Auftrag", async () => {
+    render(<ImportRulesStep job={{ ...job, source: "google_drive" }} readOnly={false} onJob={() => {}} onCancelled={() => {}} />);
+    const select = screen.getByLabelText("Google-Dokumente umwandeln in") as HTMLSelectElement;
+    expect(select.value).toBe("office");
+    await waitFor(() => expect(previewBodies().at(-1)).toMatchObject({ google_export_format: "office" }), { timeout: 3000 });
+  });
+
+  it("schickt «pdf» mit der Vorschau, wenn PDF gewählt ist", async () => {
+    render(<ImportRulesStep job={{ ...job, source: "google_drive" }} readOnly={false} onJob={() => {}} onCancelled={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Google-Dokumente umwandeln in"), { target: { value: "pdf" } });
+    await waitFor(() => expect(previewBodies().at(-1)).toMatchObject({ google_export_format: "pdf" }), { timeout: 3000 });
+  });
+
+  it("zeigt bei einem gespeicherten PDF-Auftrag «pdf» und bei anderen Quellen weder Auswahl noch Feld", async () => {
+    const { unmount } = render(
+      <ImportRulesStep job={{ ...job, source: "google_drive", google_export_format: "pdf" }} readOnly={false} onJob={() => {}} onCancelled={() => {}} />,
+    );
+    expect((screen.getByLabelText("Google-Dokumente umwandeln in") as HTMLSelectElement).value).toBe("pdf");
+    unmount();
+    browserApiFetchMock.mockClear();
+    render(<ImportRulesStep job={job} readOnly={false} onJob={() => {}} onCancelled={() => {}} />);
+    expect(screen.queryByLabelText("Google-Dokumente umwandeln in")).toBeNull();
+    await waitFor(() => expect(previewBodies().length).toBeGreaterThan(0), { timeout: 3000 });
+    expect(previewBodies().at(-1)).not.toHaveProperty("google_export_format");
   });
 });

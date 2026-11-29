@@ -6,7 +6,7 @@ Benutzer der Storage Box sowie rohe Fehlermeldungen - die Oberfläche übersetzt
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -28,6 +28,8 @@ class BackupSetRead(BaseModel):
     trigger: str
     protected: bool
     protected_reason: str | None
+    # Ablauf des Schutzes; danach gelten die normalen Aufbewahrungsregeln (DEL-02).
+    protected_until: datetime | None = None
     snapshot_at: datetime
     finished_at: datetime | None
     app_version: str | None
@@ -177,6 +179,24 @@ class BackupStatusRead(BaseModel):
     worker_alive: bool
 
 
+class BackupProbeStepRead(BaseModel):
+    state: Literal["ok", "failed", "skipped"]
+    code: str | None = None
+
+
+class BackupProbeRead(BaseModel):
+    """«Verbindung jetzt prüfen» (0291): Lesen, Schreiben, Sperren auf der Storage Box. Nur Codes."""
+    # idle: nie angefordert · pending: angefordert, Worker prüft noch · done: Ergebnis zur letzten Anfrage
+    state: Literal["idle", "pending", "done"]
+    requested_at: datetime | None = None
+    requested_by_email: str | None = None
+    finished_at: datetime | None = None
+    ok: bool | None = None
+    # nur bei pending: Art des laufenden Auftrags, auf dessen Ende die Prüfung wartet (sonst None)
+    waiting_for: Literal["backup", "verify", "restore_test", "retention", "restore", "job"] | None = None
+    steps: dict[Literal["read", "write", "lock"], BackupProbeStepRead] = Field(default_factory=dict)
+
+
 class BackupSettingsRead(BaseModel):
     schedule_enabled: bool
     interval_hours: int
@@ -194,6 +214,7 @@ class BackupSettingsRead(BaseModel):
     ntfy_configured: bool
     updated_at: datetime
     updated_by_email: str | None
+    probe: BackupProbeRead = Field(default_factory=lambda: BackupProbeRead(state="idle"))
 
 
 class BackupSettingsUpdate(BaseModel):
@@ -221,6 +242,16 @@ class BackupSettingsUpdate(BaseModel):
 class BackupCreate(BaseModel):
     idempotency_key: str | None = Field(default=None, max_length=100, pattern=r"^[A-Za-z0-9_.:-]+$")
     protected: bool = False
+    # Pflicht, wenn protected: letzter Tag des Schutzes (von Hand geschützte Punkte laufen nie «für immer»).
+    protected_until: date | None = None
+    reason: str | None = Field(default=None, max_length=300)
+
+
+class BackupSetProtection(BaseModel):
+    """Schutz eines vorhandenen Sicherungspunkts setzen, verlängern (protected + Datum) oder aufheben."""
+
+    protected: bool
+    protected_until: date | None = None
     reason: str | None = Field(default=None, max_length=300)
 
 

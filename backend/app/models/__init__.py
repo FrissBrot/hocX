@@ -230,6 +230,7 @@ __all__ += [
     "StorageState",
 ]
 
+from app.models.legal_entities import DpaVersion, Subprocessor, SubprocessorListState, TenantDpaAcceptance  # noqa: E402 - Migration 0331, 0332
 from app.models.auth_security_entities import AuthEvent, AuthKnownDevice, AuthSession, SecurityIncident, SecurityIncidentActivity  # noqa: E402 - Migration 0206, 0282
 
 __all__ += ["AuthEvent", "AuthKnownDevice", "AuthSession", "SecurityIncident", "SecurityIncidentActivity"]
@@ -311,3 +312,19 @@ from app.models.place_entities import (  # noqa: E402 - eigene Datei, siehe Migr
 )
 
 __all__ += ["GeoPlace", "PhotoLocation", "PlaceChangeBatch", "PlaceChangeItem"]
+
+from app.models.collaboration_entities import (  # noqa: E402 - eigene Datei, siehe Migrationen 0283/0284
+    ProtocolChangeLog,
+    ProtocolRevision,
+)
+
+__all__ += ["ProtocolChangeLog", "ProtocolRevision"]
+
+from app.models.connection_entities import (  # noqa: E402 - eigene Datei, siehe Migration 0300
+    IntegrationConnection,
+    IntegrationSource,
+    PhotoTimeMarkerLink,
+    TimeMarker,
+)
+
+__all__ += ["IntegrationConnection", "IntegrationSource", "PhotoTimeMarkerLink", "TimeMarker"]

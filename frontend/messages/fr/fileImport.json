@@ -1,7 +1,7 @@
 {
   "title": "Importer des fichiers",
-  "intro": "Reprends un classement existant en quelques étapes : choisis une archive ZIP (y compris Google Takeout) ou un dossier entier, définis des règles pour les tags, la date de prise de vue et les albums, vérifie l'aperçu et lance l'import.",
-  "backToFiles": "Retour aux fichiers",
+  "intro": "Reprends un classement existant directement depuis le cloud ou depuis cet appareil. Tu choisis les dossiers, définis des règles pour les tags, la date de prise de vue et les albums, et vérifies l'aperçu avant que quoi que ce soit ne soit repris.",
+  "backToFiles": "Vers les fichiers",
   "newImport": "Nouvel import",
   "someone": "une autre personne",
   "othersImport": "Cet import a été préparé par {name}. Tu peux le consulter et l'annuler, mais pas le modifier.",
@@ -10,7 +10,30 @@
     "source": "Source",
     "rules": "Règles et aperçu",
     "import": "Import",
-    "report": "Rapport"
+    "report": "Rapport",
+    "done": "terminé",
+    "sourceLabel": "Source :",
+    "sub": {
+      "sourceChoose": "Choisir un service ou l'appareil",
+      "sourceConnected": "{source} connecté",
+      "rules": "Tags, date, albums",
+      "rulesDone": "{rules, plural, =0 {aucune règle} one {# règle} other {# règles}} · {files, plural, one {# fichier} other {# fichiers}}",
+      "import": "sur le serveur",
+      "importRunning": "en cours",
+      "importEnd": {
+        "done": "terminé",
+        "failed": "interrompu",
+        "cancelled": "annulé"
+      },
+      "report": "Résultat par fichier"
+    },
+    "cloud": {
+      "service": "Choisir le service",
+      "connect": "Connecter",
+      "folders": "Choisir les dossiers",
+      "files": "Choisir les fichiers",
+      "listing": "Inventaire"
+    }
   },
   "status": {
     "draft": "En préparation",
@@ -26,14 +49,11 @@
   },
   "history": {
     "title": "Imports précédents",
-    "started": "Démarré",
-    "source": "Source",
-    "files": "Fichiers",
-    "status": "Statut",
-    "by": "Par",
     "empty": "Aucun import pour l'instant.",
-    "fileCount": "{count, plural, one {# fichier} other {# fichiers}}",
-    "open": "Ouvrir"
+    "entry": "{source} · {count, plural, one {# fichier} other {# fichiers}}",
+    "meta": "{when} · {by}",
+    "showAll": "Afficher les {count}",
+    "showLess": "Afficher moins"
   },
   "source": {
     "title": "D'où viennent les fichiers ?",
@@ -44,7 +64,6 @@
     "takeout": "Google Takeout",
     "cloudHint": "Aucun service cloud configuré ? Télécharge le dossier ou crée un export Takeout et importe-le ici.",
     "limits": "Par import au maximum 50 000 fichiers et 100 Go ; documents jusqu'à 20 Mo, images jusqu'à 100 Mo, archives ZIP jusqu'à 10 Go chacune. Un seul import à la fois par association.",
-    "next": "Suivant",
     "uploadZipTitle": "Téléverser des archives ZIP",
     "uploadZipHint": "Seule la table des matières est lue. Pour Google Takeout, téléverse toutes les parties l'une après l'autre ; le dossier « Takeout » est détecté automatiquement.",
     "uploadFolderTitle": "Choisir un dossier",
@@ -58,7 +77,6 @@
     "listed": "{count, plural, one {# fichier trouvé} other {# fichiers trouvés}} ({size}, {archives, plural, =0 {dossier} one {# archive} other {# archives}}).",
     "takeoutDetected": "Google Takeout détecté.",
     "toRules": "Continuer vers les règles et l'aperçu",
-    "cloudHintConnected": "hocX ne lit que ce que tu sélectionnes chez le service cloud et ne conserve l’accès chiffré que jusqu’à la fin de l’import.",
     "provider": {
       "microsoft": "Microsoft OneDrive / SharePoint",
       "dropbox": "Dropbox",
@@ -72,6 +90,37 @@
       "webdav": "Connecter Infomaniak kDrive, Nextcloud, SwissDisk ou un autre stockage WebDAV avec un mot de passe d’application.",
       "google_drive": "Choisir des fichiers individuels. Google Docs, Sheets et Slides sont importés en Word, Excel et PowerPoint. Dossiers entiers via Google Takeout.",
       "google_photos": "Choisir les photos directement dans Google Photos. Les vidéos ne sont pas reprises."
+    },
+    "cloudGroup": "Directement depuis le cloud",
+    "cloudPromise": "Lecture seule · l'accès est supprimé après l'import",
+    "deviceGroup": "Depuis cet appareil",
+    "nextCloud": "Continuer avec {provider}",
+    "nextUpload": {
+      "zip": "Téléverser des archives ZIP",
+      "folder": "Choisir un dossier"
+    },
+    "providerShort": {
+      "microsoft": "OneDrive / SharePoint",
+      "dropbox": "Dropbox",
+      "webdav": "WebDAV",
+      "google_drive": "Google Drive",
+      "google_photos": "Google Photos"
+    },
+    "providerSub": {
+      "microsoft": "privé, Business, SharePoint",
+      "dropbox": "dossiers et fichiers",
+      "webdav": "kDrive, Nextcloud, SwissDisk",
+      "google_drive": "fichiers individuels",
+      "google_photos": "photos uniquement"
+    },
+    "chips": {
+      "folders": "Dossiers entiers",
+      "imagesDocs": "Images et documents",
+      "appPassword": "Mot de passe d'application",
+      "singleFiles": "Fichiers individuels",
+      "max200": "max. 200 par passage",
+      "photosOnly": "Photos uniquement",
+      "googleSelection": "Sélection chez Google"
     }
   },
   "options": {
@@ -84,7 +133,15 @@
     "includeGps": "Conserver les données GPS des images",
     "folderTags": "Utiliser les noms de dossiers comme tags",
     "albumsEnabled": "Classer les images dans des albums selon les règles",
-    "albumsHint": "Désactivé par défaut : les images arrivent dans la galerie et peuvent être ajoutées plus tard à un album via la sélection multiple."
+    "albumsHint": "Désactivé par défaut : les images arrivent dans la galerie et peuvent être ajoutées plus tard à un album via la sélection multiple.",
+    "googleExportFormat": "Convertir les documents Google en",
+    "googleExport": {
+      "office": "Format Office (DOCX, XLSX, PPTX)",
+      "pdf": "PDF au lieu du format Office"
+    },
+    "googleExportHint": "S'applique à Google Docs, Sheets et Slides. Les fichiers Office restent modifiables, le PDF est un état figé. Les dessins sont toujours importés en PDF.",
+
+    "title": "Réglages de base"
   },
   "cancel": {
     "label": "Abandonner l'import",
@@ -212,7 +269,10 @@
     "notImported": "Non importé",
     "conflict": "Conflit",
     "existingAlbums": "Ces albums existent déjà et seront complétés : {names}",
-    "fromTakeout": "depuis Takeout"
+    "fromTakeout": "depuis Takeout",
+    "storage": "Stockage de l'association",
+    "storagePlanned": "{planned} prévus · {free} libres",
+    "startSummary": "{count, plural, one {# fichier} other {# fichiers}} · {size}"
   },
   "codes": {
     "too_large": "Trop volumineux",
@@ -249,25 +309,53 @@
     "confirm": "Importer {count, plural, one {# fichier} other {# fichiers}} ({size}) ? Les règles ne pourront plus être modifiées ensuite."
   },
   "progress": {
-    "title": "Import en cours",
     "hint": "Tu peux quitter cette page. Pour un dossier, cette fenêtre doit rester ouverte jusqu'à ce que tous les fichiers soient transférés.",
     "cancelling": "L'import est en cours d'annulation …",
     "percent": "{percent} % effectué",
-    "imported": "{count, plural, one {# importé} other {# importés}}",
-    "duplicates": "{count, plural, one {# doublon} other {# doublons}}",
-    "failed": "{count, plural, one {# erreur} other {# erreurs}}",
-    "open": "{count, plural, one {# en attente} other {# en attente}}",
     "uploading": "Téléversement des fichiers ({size} transférés) …",
     "reselect": "{count} fichiers n'ont pas encore été transférés. Choisis à nouveau le même dossier pour poursuivre le téléversement.",
-    "waitingForOwner": "L'import attend des fichiers du navigateur de la personne qui l'a lancé."
+    "waitingForOwner": "L'import attend des fichiers du navigateur de la personne qui l'a lancé.",
+    "percentShort": "{percent} %",
+    "doneLabel": "terminé",
+    "badge": {
+      "running": "en cours",
+      "queued": "en attente",
+      "throttled": "ralenti",
+      "reauth": "attend la connexion",
+      "cancelling": "annulation en cours"
+    },
+    "heading": {
+      "running": "Les fichiers sont repris",
+      "queued": "L'import va démarrer",
+      "throttled": "Le service cloud ralentit",
+      "reauth": "Connexion requise",
+      "cancelling": "L'import est en cours d'annulation"
+    },
+    "text": {
+      "cloud": "hocX récupère chaque fichier directement auprès du service cloud, le soumet à l'antivirus et le range dans Fichiers ou Photos.",
+      "zip": "hocX extrait chaque fichier des archives, le soumet à l'antivirus et le range dans Fichiers ou Photos.",
+      "folder": "Ton navigateur téléverse les fichiers. hocX les soumet à l'antivirus et les range dans Fichiers ou Photos.",
+      "reauth": "L'import est en pause. Les fichiers déjà repris sont conservés.",
+      "cancelling": "Les fichiers en cours sont encore terminés. Les fichiers déjà repris sont conservés."
+    },
+    "tiles": {
+      "imported": "importés",
+      "duplicates": "Doublons",
+      "failed": "Erreurs",
+      "open": "en attente"
+    },
+    "flow": {
+      "title": "Déroulement par fichier",
+      "load_cloud": "Récupérer chez le fournisseur",
+      "load_zip": "Lire dans l'archive",
+      "load_folder": "Téléverser depuis l'appareil",
+      "scan": "Analyse antivirus",
+      "dedupe": "Recherche de doublons",
+      "store": "Ranger et appliquer les règles"
+    }
   },
   "report": {
     "title": "Rapport",
-    "status": {
-      "done": "Import terminé ({when}).",
-      "failed": "Import interrompu ({when}).",
-      "cancelled": "Import annulé ({when})."
-    },
     "cancelledCount": "{count, plural, one {# plus repris} other {# plus repris}}",
     "retention": "Le rapport est conservé tant qu'au moins un fichier importé existe.",
     "resume": "Reprendre l'import",
@@ -286,7 +374,24 @@
     "empty": "Aucun fichier dans cette vue.",
     "albumReused": "Album « {name} » : album existant complété.",
     "albumReusedOldest": "Album « {name} » : {count} albums portent ce nom, le plus ancien a été complété.",
-    "albumCreated": "Album « {name} » : nouvellement créé."
+    "albumCreated": "Album « {name} » : nouvellement créé.",
+    "heading": {
+      "done": "Import terminé",
+      "failed": "Import interrompu",
+      "cancelled": "Import annulé"
+    },
+    "meta": "{when} · depuis {source}.",
+    "accessRemoved": "L'accès au compte cloud a été supprimé.",
+    "toPhotos": "Vers les photos",
+    "tiles": {
+      "imported": "importés",
+      "duplicates": "Doublons",
+      "skipped": "ignorés",
+      "failed": "Erreurs"
+    },
+    "albumsTitle": "Albums",
+    "detailsTitle": "Détails",
+    "albumImages": "{count, plural, one {# image} other {# images}}"
   },
   "itemStatus": {
     "listed": "Listé",
@@ -301,13 +406,12 @@
   "cloud": {
     "title": "Se connecter à {provider}",
     "connect": "Se connecter à {provider}",
-    "privacy": "Tu te connectes directement chez le fournisseur. hocX obtient uniquement un accès en lecture, ne lit que les dossiers que tu sélectionnes et supprime l’accès dès la fin de l’import.",
     "connectedAs": "Connecté en tant que {account}",
     "connectedToast": "Connecté en tant que {account}.",
     "otherAccount": "Autre compte",
     "disconnect": "Déconnecter",
     "disconnectConfirm": "Déconnecter le compte cloud ? L’accès est supprimé immédiatement.",
-    "chooseHint": "Choisis les dossiers ou fichiers à reprendre. Un dossier choisi comprend tous ses sous-dossiers.",
+    "chooseHint": "Un dossier sélectionné comprend tous ses sous-dossiers. hocX lit en direct chez le fournisseur, niveau par niveau.",
     "treeLabel": "Dossiers chez le service cloud",
     "loading": "Chargement",
     "retry": "Réessayer",
@@ -321,10 +425,9 @@
     "selected": "{count, plural, =0 {Rien de sélectionné} one {# entrée sélectionnée} other {# entrées sélectionnées}}",
     "analyse": "Lister les fichiers",
     "listingTitle": "Inventaire des fichiers",
-    "listingHint": "hocX parcourt les dossiers sélectionnés chez le service cloud. Tu peux quitter la page.",
-    "listingProgress": "{count, plural, one {# fichier} other {# fichiers}} ({size}) trouvés dans {folders} dossiers.",
+    "listingHint": "hocX parcourt les dossiers choisis auprès du service cloud. Tu peux quitter la page – cela continue en arrière-plan.",
     "throttled": "Le service cloud ralentit les requêtes. hocX attend puis continue automatiquement.",
-    "throttledUntil": "Le service cloud ralentit les requêtes. Reprise à {time}.",
+    "throttledUntil": "Le service cloud ralentit. hocX attend et reprend automatiquement dès {time}.",
     "needsReauth": "Le service cloud demande une nouvelle connexion (par exemple après un changement de mot de passe). L’import reprend ensuite là où il s’était arrêté.",
     "needsReauthOther": "L’import attend que la personne qui l’a lancé se reconnecte au service cloud.",
     "reconnect": "Se reconnecter",
@@ -384,7 +487,7 @@
       "feature_read_only": "Cette fonction n'est plus disponible qu'en lecture, car elle ne fait plus partie de l'abonnement de votre organisation."
     },
     "adminConsent": {
-      "title": "Aide : autorisation par le service informatique de l’organisation",
+      "title": "Compte professionnel ou scolaire ? Aide pour l'autorisation par le service informatique",
       "explain": "Beaucoup de comptes professionnels ou scolaires n’autorisent une nouvelle application qu’après l’accord d’un administrateur de l’organisation. Les comptes personnels ne sont pas concernés.",
       "step1": "Saisis ci-dessous le domaine ou l’ID de tenant de l’organisation et copie le lien d’autorisation.",
       "step2": "Envoie le lien au service informatique. Il l’ouvre, se connecte en tant qu’administrateur et donne l’autorisation (lecture seule).",
@@ -411,9 +514,6 @@
     },
     "webdav": {
       "preset": "Fournisseur",
-      "presetKdrive": "Infomaniak kDrive",
-      "presetNextcloud": "Nextcloud",
-      "presetGeneric": "Autre adresse WebDAV (p. ex. SwissDisk)",
       "kdriveId": "ID kDrive (facultatif)",
       "kdriveIdHelp": "Nécessaire seulement si tu as plusieurs kDrive : le nombre dans l’adresse de kDrive dans le navigateur.",
       "server": "Adresse du serveur",
@@ -422,6 +522,7 @@
       "urlHelp": "Adresse complète avec https://, telle que l’indique ton fournisseur pour WebDAV.",
       "username": "Nom d’utilisateur",
       "usernameHelp": "Pour kDrive, l’adresse e-mail de ton compte Infomaniak.",
+      "usernameHelpOther": "Comme pour la connexion dans le navigateur.",
       "password": "Mot de passe d’application",
       "passwordHelp": "Enregistré chiffré et supprimé dès que l’import est terminé.",
       "connect": "Connecter",
@@ -429,7 +530,18 @@
       "help": "Comment créer un mot de passe d’application",
       "reenterTitle": "Saisir à nouveau le mot de passe",
       "reenterHint": "Le stockage a refusé les identifiants (par exemple parce que le mot de passe d’application a été supprimé). Saisis un mot de passe d’application valable ; l’import reprend ensuite.",
-      "back": "Retour"
+      "back": "Retour",
+      "presetShort": {
+        "kdrive": "Infomaniak kDrive",
+        "nextcloud": "Nextcloud",
+        "generic": "Autre adresse"
+      },
+      "presetSub": {
+        "kdrive": "e-mail + mot de passe d'application",
+        "nextcloud": "propre serveur",
+        "generic": "p. ex. SwissDisk"
+      },
+      "appPasswordHint": "Utilise un mot de passe d'application, pas ton mot de passe habituel – tu peux le supprimer chez le fournisseur après l'import."
     },
     "google": {
       "driveHint": "Ouvre le sélecteur Google et marque les fichiers à reprendre (sélection multiple possible, 200 au maximum par passage).",
@@ -440,8 +552,39 @@
       "photosRestart": "Recommencer la sélection",
       "photosWaiting": "En attente de ta sélection dans Google Photos …",
       "photosPopupHint": "Aucune nouvelle fenêtre ?",
-      "photosOpen": "Ouvrir Google Photos"
-    }
+      "photosOpen": "Ouvrir Google Photos",
+      "driveTitle": "Choisir des fichiers dans Google Drive",
+      "photosTitle": "Choisir des photos dans Google Photos"
+    },
+    "otherSource": "Autre source",
+    "scopeTitle": "Accès manquant",
+    "treeTitle": "Choisir les dossiers et les fichiers",
+    "inheritedNote": "sélectionné via le dossier parent",
+    "lockedNote": "Nécessite un second consentement chez le fournisseur",
+    "listingStats": {
+      "files": "Fichiers",
+      "size": "Volume",
+      "folders": "Dossiers"
+    },
+    "promises": {
+      "readOnly": {
+        "title": "Lecture seule",
+        "text": "hocX ne modifie et ne supprime rien chez le fournisseur."
+      },
+      "selectionOnly": {
+        "title": "Seulement ta sélection",
+        "text": "Seuls les dossiers et fichiers que tu coches sont lus."
+      },
+      "removed": {
+        "title": "L'accès est supprimé",
+        "text": "Stocké chiffré et retiré après l'import."
+      }
+    },
+    "filter": "Filtrer dans les dossiers ouverts",
+    "filterClear": "Effacer le filtre",
+    "filterResult": "{count, plural, =0 {Aucun résultat dans les dossiers ouverts. Ouvre d'autres dossiers pour chercher plus loin.} one {# résultat dans les dossiers ouverts} other {# résultats dans les dossiers ouverts}}",
+    "listingReading": "Lecture en cours",
+    "otherSourceConfirm": "Choisir une autre source ? {count, plural, one {L'élément sélectionné sera abandonné} other {Les # éléments sélectionnés seront abandonnés}}."
   },
   "googlePicker": {
     "title": "Choisir des fichiers dans Google Drive",
@@ -452,5 +595,31 @@
     "cancelled": "Le sélecteur a été fermé sans reprendre de fichiers.",
     "open": "Ouvrir le sélecteur Google",
     "back": "Retour à l’import"
+  },
+  "sidebar": {
+    "label": "Ton import",
+    "title": "Ton import",
+    "fromDevice": "depuis cet appareil",
+    "preparedBy": "préparé par {name}",
+    "connected": "Connecté",
+    "notConnected": "pas encore connecté",
+    "accessRemoved": "Accès supprimé",
+    "selection": "Sélection",
+    "remove": "Retirer {name}",
+    "savedSelection": "{count, plural, one {# élément choisi} other {# éléments choisis}}",
+    "archives": "{count, plural, one {# archive ZIP} other {# archives ZIP}}",
+    "folderPicked": "Dossier de cet appareil",
+    "selectionAfterConnect": "Après la connexion, tu choisis ici les dossiers ou les fichiers.",
+    "selectionEmpty": "Rien de sélectionné pour l'instant.",
+    "scope": "Volume",
+    "scopeValue": "{count, plural, one {# fichier} other {# fichiers}} · {size}",
+    "scopeUnknown": "—",
+    "limit": "Au maximum {files} fichiers et {size} par import",
+    "promise": {
+      "title": "Ce que hocX fait avec ton compte",
+      "readOnly": "<strong>Lecture seule</strong> – rien n'est modifié ni supprimé chez le fournisseur.",
+      "selection": "Seul ce que tu <strong>sélectionnes</strong> est lu.",
+      "encrypted": "L'accès est stocké <strong>chiffré</strong> et supprimé après l'import."
+    }
   }
 }

@@ -9,7 +9,7 @@ import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
-import { formatMfaDate, mfaFactorTypeLabel } from "@/lib/hooks/use-mfa-enrollment";
+import { formatMfaDate, mfaFactorTypeLabel, useMfaFactorName } from "@/lib/hooks/use-mfa-enrollment";
 import type { Locale } from "@/i18n/locale-config.generated";
 import { UserMfaOverview } from "@/types/api";
 
@@ -22,6 +22,7 @@ type Props = {
 };
 
 export function MfaAdminModal({ open, onClose, title, loadPath, deletePathBase }: Props) {
+  const factorName = useMfaFactorName();
   const t = useTranslations("security.mfaAdminModal");
   const tSecurity = useTranslations("security");
   const locale = useLocale() as Locale;
@@ -94,7 +95,7 @@ export function MfaAdminModal({ open, onClose, title, loadPath, deletePathBase }
             <article key={factor.id} className="security-factor-card">
               <div className="security-factor-main">
                 <div className="security-factor-row">
-                  <strong>{factor.label}</strong>
+                  <strong>{factorName(factor)}</strong>
                   <span className="pill">{mfaFactorTypeLabel(factor.factor_type)}</span>
                 </div>
                 <div className="muted">{t("setUpAt", { date: formatMfaDate(factor.created_at, locale) })}</div>
@@ -103,7 +104,7 @@ export function MfaAdminModal({ open, onClose, title, loadPath, deletePathBase }
               <button
                 type="button"
                 className="button-secondary button-danger"
-                onClick={() => void deleteFactor(factor.id, factor.label)}
+                onClick={() => void deleteFactor(factor.id, factorName(factor))}
               >
                 {t("delete")}
               </button>

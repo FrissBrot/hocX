@@ -129,3 +129,32 @@ def test_cancelling_a_termin_releases_its_automatic_photo_links(db):
     for row in (auto_photo, late_photo):
         db.refresh(row)
     assert auto_photo.event_id == event.id and late_photo.event_id == event.id
+
+
+def test_photo_without_capture_date_is_not_linked_by_its_upload_day(db):
+    """Seit 1.7: nur echtes (EXIF) oder von Hand gesetztes Datum ordnet automatisch zu. Ein Foto
+    ohne Aufnahmedatum, das am Tag eines Termins hochgeladen wird, bleibt ohne Termin - und eine
+    alte automatische Verknüpfung aus dem Uploaddatum löst sich beim nächsten Abgleich."""
+    from app.services.capture_date import upload_day
+
+    tenant = make_tenant(db)
+    stored_file = StoredFile(tenant_id=tenant.id, original_name="scan.jpg", storage_path="uploads/scan.jpg")
+    db.add(stored_file)
+    db.flush()
+    db.refresh(stored_file)
+    event = make_event(db, tenant.id, title="Upload-Tag", event_date=upload_day(stored_file.created_at))
+    gallery_image = GalleryImage(tenant_id=tenant.id, stored_file_id=stored_file.id, event_id=event.id, event_auto_linked=True)
+    db.add(gallery_image)
+    db.commit()
+
+    assert svc.capture_date(stored_file) is None
+    svc.sync_photos_for_event(db, event)
+    db.refresh(gallery_image)
+    assert gallery_image.event_id is None and gallery_image.event_auto_linked is False
+
+    # Von Hand gesetztes Datum zählt wie ein echtes Aufnahmedatum
+    stored_file.capture_corrected_at = datetime.combine(event.event_date, datetime.min.time()).replace(hour=12, tzinfo=UTC)
+    db.commit()
+    svc.sync_photos_for_event(db, event)
+    db.refresh(gallery_image)
+    assert gallery_image.event_id == event.id and gallery_image.event_auto_linked is True

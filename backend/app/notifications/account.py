@@ -322,3 +322,26 @@ def login_items_for(db: Session, notifications: list, recipient_id: int, **_) ->
             "count": int(payload.get("count") or 0),
         }
     return items
+
+
+def incident_notice_items_for(db: Session, notifications: list, recipient_id: int, **_) -> dict[int, dict]:
+    """Sicherheitshinweis zu einem Vorfall (app/auth_security/incident_actions.py): nur Regel-Art,
+    Zeitraum, Zahlen des eigenen Vereins und die Vorfall-Nummer - nichts aus anderen Vereinen."""
+    items: dict[int, dict] = {}
+    for notification in notifications:
+        payload = notification.payload or {}
+        try:
+            start = datetime.fromisoformat(payload["start"])
+            end = datetime.fromisoformat(payload["end"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        items[notification.id] = {
+            "kind": notification.kind,
+            "rule": str(payload.get("rule") or "")[:32],
+            "start": start,
+            "end": end,
+            "failures": int(payload.get("failures") or 0),
+            "accounts": int(payload.get("accounts") or 0),
+            "incident": str(payload.get("incident") or "")[:16],
+        }
+    return items

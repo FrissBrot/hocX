@@ -1,0 +1,295 @@
+"""Externe Quellen (Vereinseinstellungen › «Externe Quellen», Plan 2026-11-27, hocX 1.7).
+
+Alle Endpunkte verlangen «Externe Quellen verwalten» (integrations.manage, Standard nur
+Vereins-Admin) und arbeiten nur im eigenen Mandanten (fremde IDs: 404). Anmeldedaten kommen nur
+im Body (nie in der URL), werden nie zurückgegeben, nie geloggt (SecretStr) und nur bei
+«Passwort in hocX merken» mit ausdrücklicher Zustimmung verschlüsselt gespeichert.
+
+Rate-Limit: jede Anmeldung bei eCamp höchstens 5-mal je 10 Minuten je Person und 20-mal je
+Stunde je Verein (gegen Missbrauch als Passwort-Prüfer und zum Schutz von eCamp).
+Fehler als detail={code, message}; das Frontend übersetzt den Code.
+"""
+
+from __future__ import annotations
+
+import uuid
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from sqlalchemy.orm import Session
+
+from app.core.db import get_db
+from app.core.permissions import P
+from app.core.rate_limit import enforce_rate_limit
+from app.core.security import CurrentUser, get_current_user, require_permission
+from app.schemas.connections import (
+    CampListRequest,
+    CampOption,
+    ConnectionCreate,
+    ConnectionRead,
+    ConnectionUpdate,
+    ProviderInfo,
+    SourceUpdate,
+    SyncRequest,
+    SyncResult,
+)
+from app.services.audit_service import AuditService
+from app.services.cloud_import.http import MAX_JSON_BYTES, ProviderError
+from app.services.connections import providers, secrets, sync, views
+from app.services.connections.providers.base import AuthFailed
+
+router = APIRouter()
+
+MAX_UPLOAD_FILES = 3
+
+
+def _tenant(user: CurrentUser) -> int:
+    require_permission(user, P.INTEGRATIONS_MANAGE)
+    if user.current_tenant_id is None:
+        raise HTTPException(status_code=400, detail="No active tenant")
+    return user.current_tenant_id
+
+
+def _fail(code: str, status_code: int = 400) -> HTTPException:
+    return HTTPException(status_code=status_code, detail={"code": code, "message": code})
+
+
+def _login_rate_limit(user: CurrentUser, tenant_id: int) -> None:
+    enforce_rate_limit(f"integrations-login-user:{user.user_id}", limit=5, period_seconds=600)
+    enforce_rate_limit(f"integrations-login-tenant:{tenant_id}", limit=20, period_seconds=3600)
+
+
+def _credentials(identifier: str | None, password) -> sync.Credentials | None:
+    if not identifier and password is None:
+        return None
+    if not identifier or password is None:
+        raise _fail("credentials_incomplete")
+    return sync.Credentials(identifier=identifier.strip(), password=password.get_secret_value())
+
+
+def _load(db: Session, tenant_id: int, connection_id: uuid.UUID, *, lock: bool = False):
+    connection = sync.get_connection(db, tenant_id, connection_id, lock=lock)
+    if connection is None:
+        if lock and sync.get_connection(db, tenant_id, connection_id) is not None:
+            raise _fail("sync_running", status.HTTP_409_CONFLICT)
+        raise HTTPException(status_code=404, detail="Verbindung nicht gefunden")
+    return connection
+
+
+def _audit(db: Session, user: CurrentUser, action: str, connection_id: uuid.UUID | None, **details) -> None:
+    AuditService().log(
+        db, action=action, actor=user, entity_type="integration_connection",
+        details={"connection_id": str(connection_id) if connection_id else None, **details}, commit=False,
+    )
+
+
+def _read_uploads(files: list[UploadFile]) -> list[bytes]:
+    """Synchron lesen (Routen laufen im Threadpool, kein DB-Zugriff im Event-Loop)."""
+    if not files or len(files) > MAX_UPLOAD_FILES:
+        raise _fail("file_count")
+    documents = []
+    for upload in files:
+        data = upload.file.read(MAX_JSON_BYTES + 1)
+        if len(data) > MAX_JSON_BYTES:
+            raise _fail("file_too_large", status.HTTP_413_CONTENT_TOO_LARGE)
+        documents.append(data)
+    return documents
+
+
+@router.get("/integrations/providers", response_model=list[ProviderInfo])
+def list_providers(user: CurrentUser = Depends(get_current_user)):
+    _tenant(user)
+    return [
+        ProviderInfo(
+            key=key, enabled=providers.is_enabled(key), host=provider.host(), stored_available=secrets.is_configured(),
+            default_interval_minutes=sync.DEFAULT_INTERVAL_MINUTES, min_interval_minutes=sync.MIN_INTERVAL_MINUTES,
+            max_interval_minutes=sync.MAX_INTERVAL_MINUTES,
+        )
+        for key, provider in providers.PROVIDERS.items()
+    ]
+
+
+@router.get("/integrations/connections", response_model=list[ConnectionRead])
+def list_connections(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    tenant_id = _tenant(user)
+    return views.list_connections(db, tenant_id, viewer_id=user.user_id)
+
+
+@router.post("/integrations/ecamp3/camps", response_model=list[CampOption])
+def list_ecamp_camps(payload: CampListRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Lager des eCamp-Kontos zur Auswahl (Anmeldung nur für diesen Abruf, nichts gespeichert)."""
+    tenant_id = _tenant(user)
+    _login_rate_limit(user, tenant_id)
+    provider = providers.get("ecamp3")
+    if provider is None or not providers.is_enabled("ecamp3"):
+        raise _fail("provider_disabled", status.HTTP_409_CONFLICT)
+    client = providers.client_for(provider)
+    try:
+        session = provider.login(client, payload.identifier, payload.password.get_secret_value())
+        camps = provider.list_sources(client, session)
+    except AuthFailed:
+        _audit(db, user, "integration.login_failed", None, provider="ecamp3", reason="auth_failed", paused=False)
+        db.commit()
+        raise _fail("auth_failed") from None
+    except ProviderError as exc:
+        raise _fail(sync._provider_code(exc), status.HTTP_502_BAD_GATEWAY) from None
+    return [CampOption(external_id=camp.external_id, title=camp.title, url=camp.url) for camp in camps]
+
+
+@router.post("/integrations/connections", response_model=SyncResult, status_code=status.HTTP_201_CREATED)
+def create_connection(payload: ConnectionCreate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    tenant_id = _tenant(user)
+    _login_rate_limit(user, tenant_id)
+    credentials = sync.Credentials(payload.identifier, payload.password.get_secret_value())
+    try:
+        # Savepoint: scheitert die Einrichtung, verschwindet nur die angefangene Verbindung (samt
+        # verschlüsseltem Passwort); die Sitzung bleibt für den Audit-Eintrag benutzbar.
+        with db.begin_nested():
+            connection, totals = sync.create_with_login(
+                db, tenant_id=tenant_id, user=user, provider_key=payload.provider, camp_url=payload.camp_url, credentials=credentials,
+                auth_mode=payload.auth_mode, consent=payload.consent, display_name=payload.display_name,
+                interval_minutes=payload.sync_interval_minutes,
+            )
+    except sync.SyncFailure as exc:
+        if exc.code == "auth_failed":
+            _audit(db, user, "integration.login_failed", None, provider=payload.provider, reason="auth_failed", paused=False)
+            db.commit()
+        raise _fail(exc.code, exc.status) from None
+    _audit(
+        db, user, "integration.connection_created", connection.id, provider=connection.provider, auth_mode=connection.auth_mode,
+        password_stored=connection.secret_encrypted is not None, **totals,
+    )
+    db.commit()
+    return SyncResult(connection=views.connection_read(db, connection, viewer_id=user.user_id), **totals)
+
+
+@router.post("/integrations/connections/upload", response_model=SyncResult, status_code=status.HTTP_201_CREATED)
+def create_connection_from_upload(
+    files: list[UploadFile] = File(...),
+    camp_url: str | None = Form(default=None, max_length=500),
+    display_name: str | None = Form(default=None, max_length=200),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Rückfall ohne eCamp-Passwort: Programmdatei(en) aus eCamp hochladen (siehe Benutzeranleitung)."""
+    tenant_id = _tenant(user)
+    documents = _read_uploads(files)
+    try:
+        connection, totals = sync.create_from_upload(
+            db, tenant_id=tenant_id, user=user, provider_key="ecamp3", documents=documents, camp_url=camp_url, display_name=display_name,
+        )
+    except sync.SyncFailure as exc:
+        db.rollback()
+        raise _fail(exc.code, exc.status) from None
+    _audit(db, user, "integration.connection_created", connection.id, provider=connection.provider, auth_mode="file", **totals)
+    db.commit()
+    return SyncResult(connection=views.connection_read(db, connection, viewer_id=user.user_id), **totals)
+
+
+@router.patch("/integrations/connections/{connection_id}", response_model=ConnectionRead)
+def update_connection(
+    connection_id: uuid.UUID, payload: ConnectionUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    tenant_id = _tenant(user)
+    connection = _load(db, tenant_id, connection_id, lock=True)
+    credentials = _credentials(payload.identifier, payload.password)
+    before = {"auth_mode": connection.auth_mode, "password_stored": connection.secret_encrypted is not None}
+    if credentials is not None:
+        _login_rate_limit(user, tenant_id)
+    try:
+        sync.update_settings(
+            db, connection, user=user, display_name=payload.display_name, interval_minutes=payload.sync_interval_minutes,
+            auth_mode=payload.auth_mode, credentials=credentials, consent=payload.consent,
+        )
+        if credentials is not None:
+            # Neues Passwort sofort prüfen (sonst stünde ein falsches Passwort bis zum nächsten Lauf da)
+            totals = sync.run(db, connection, actor=user)
+        else:
+            totals = None
+    except sync.SyncFailure as exc:
+        db.rollback()
+        if exc.code in ("auth_failed", "auth_failed_paused"):
+            _audit(db, user, "integration.login_failed", connection_id, provider="ecamp3", reason="auth_failed", paused=False)
+            db.commit()
+            raise _fail("auth_failed") from None
+        raise _fail(exc.code, exc.status) from None
+    _audit(
+        db, user, "integration.connection_updated", connection.id, before=before,
+        after={"auth_mode": connection.auth_mode, "password_stored": connection.secret_encrypted is not None},
+        interval=connection.sync_interval_minutes, synced=totals,
+    )
+    db.commit()
+    return views.connection_read(db, connection, viewer_id=user.user_id)
+
+
+@router.post("/integrations/connections/{connection_id}/sync", response_model=SyncResult)
+def sync_connection(
+    connection_id: uuid.UUID, payload: SyncRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """«Jetzt abgleichen»: bei «Nur einmalig» mit Anmeldedaten im Body (danach verworfen), bei
+    gespeichertem Passwort ohne. Ein Lauf je Verbindung gleichzeitig (sonst 409)."""
+    tenant_id = _tenant(user)
+    connection = _load(db, tenant_id, connection_id, lock=True)
+    credentials = _credentials(payload.identifier, payload.password)
+    if credentials is not None or connection.auth_mode == "stored":
+        _login_rate_limit(user, tenant_id)
+    if connection.status in ("needs_reauth", "error") and connection.auth_mode == "stored" and credentials is None:
+        raise _fail("paused_reenter_password", status.HTTP_409_CONFLICT)
+    try:
+        totals = sync.run(db, connection, credentials=credentials, actor=user)
+    except sync.SyncFailure as exc:
+        db.commit()  # Fehlerstand, Pause und Audit bleiben
+        raise _fail(exc.code, exc.status) from None
+    if connection.status == "error":
+        connection.status = "active"
+        connection.paused_at = None
+        sync.schedule_next(connection)
+    _audit(db, user, "integration.sync_manual", connection.id, **totals)
+    db.commit()
+    return SyncResult(connection=views.connection_read(db, connection, viewer_id=user.user_id), **totals)
+
+
+@router.post("/integrations/connections/{connection_id}/upload", response_model=SyncResult)
+def upload_program(
+    connection_id: uuid.UUID, files: list[UploadFile] = File(...), db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    tenant_id = _tenant(user)
+    documents = _read_uploads(files)
+    connection = _load(db, tenant_id, connection_id, lock=True)
+    try:
+        totals = sync.upload(db, connection, documents)
+    except sync.SyncFailure as exc:
+        db.rollback()
+        raise _fail(exc.code, exc.status) from None
+    _audit(db, user, "integration.sync_upload", connection.id, **totals)
+    db.commit()
+    return SyncResult(connection=views.connection_read(db, connection, viewer_id=user.user_id), **totals)
+
+
+@router.patch("/integrations/sources/{source_id}", response_model=ConnectionRead)
+def update_source(source_id: uuid.UUID, payload: SourceUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    tenant_id = _tenant(user)
+    source = views.source_for_tenant(db, tenant_id, source_id)
+    if source is None:
+        raise HTTPException(status_code=404, detail="Quelle nicht gefunden")
+    source.enabled = payload.enabled
+    connection = _load(db, tenant_id, source.connection_id)
+    _audit(db, user, "integration.source_updated", connection.id, source_id=str(source.id), enabled=payload.enabled)
+    db.commit()
+    return views.connection_read(db, connection, viewer_id=user.user_id)
+
+
+@router.delete("/integrations/connections/{connection_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_connection(
+    connection_id: uuid.UUID,
+    keep_markers: bool = Query(default=False),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Trennen: Passwort und Sitzung sofort weg. Aktivitäten wahlweise als manuelle behalten."""
+    tenant_id = _tenant(user)
+    connection = _load(db, tenant_id, connection_id)
+    provider, had_password = connection.provider, connection.secret_encrypted is not None
+    kept = sync.delete_connection(db, connection, keep_markers=keep_markers)
+    _audit(db, user, "integration.connection_deleted", connection_id, provider=provider, password_deleted=had_password, kept_markers=kept)
+    db.commit()

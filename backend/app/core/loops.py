@@ -101,7 +101,7 @@ async def log_cleanup_loop() -> None:
         # Upload-Verlauf: vom Browser verlassene Vorgänge (> 24 h offen) abschliessen
         upload_job_service.close_stale(db)
         retention_service.cleanup(db)
-        erasure_journal.purge(db, retention_days=settings.erasure_journal_retention_days)
+        erasure_journal.purge(db, retention_days=erasure_journal.retention_days(db))
         metrics_rollup_service.cleanup_samples(db)
 
     await run_advisory_locked_loop(
@@ -277,6 +277,14 @@ async def cloud_import_loop() -> None:
     await run_advisory_locked_loop(name="cloud_import", interval_seconds=5, task=cloud_import_worker.process_pending)
 
 
+async def connection_sync_loop() -> None:
+    """Externe Quellen mit gespeichertem Passwort im gewählten Intervall abgleichen (eCamp3),
+    siehe services/connections/sync.py::process_due."""
+    from app.services.connections import sync as connection_sync
+
+    await run_advisory_locked_loop(name="connection_sync", interval_seconds=5 * 60, task=connection_sync.process_due)
+
+
 async def tenant_data_export_loop() -> None:
     """Baut bestellte Vereinsexporte und löscht abgelaufene (services/data_export/tenant.py)."""
     from app.services.data_export import tenant as tenant_data_export_service
@@ -419,7 +427,24 @@ async def security_incident_retention_loop() -> None:
     await run_advisory_locked_loop(
         name="security_incident_retention",
         interval_seconds=24 * 60 * 60,
-        task=lambda db: {"deleted": incidents.purge(db, retention_days=settings.security_incident_retention_days)},
+        task=lambda db: {
+            "deleted": incidents.purge(
+                db, retention_days=settings.security_incident_retention_days,
+                breach_retention_days=settings.security_incident_privacy_breach_retention_days,
+            )
+        },
+    )
+
+
+async def protocol_change_log_cleanup_loop() -> None:
+    """Änderungsverlauf der Protokolle (Collaboration 1.7, Migration 0284) nach
+    protocol_change_log_retention_days (365 Tage) löschen (Datenschutz)."""
+    from app.services import collab_events
+
+    await run_advisory_locked_loop(
+        name="protocol_change_log_cleanup",
+        interval_seconds=24 * 60 * 60,
+        task=lambda db: {"deleted": collab_events.purge_change_log(db, retention_days=settings.protocol_change_log_retention_days)},
     )
 
 
@@ -486,6 +511,7 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     auth_security_maintenance_loop,
     security_incident_retention_loop,
     password_breach_recheck_loop,
+    protocol_change_log_cleanup_loop,
 )
 
 # Schwer: CPU, Speicher, ClamAV, lange Transaktionen oder grosse Löschläufe - job-worker.
@@ -501,6 +527,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     photo_similarity_refresh_loop,
     gallery_upload_ingest_loop,
     cloud_import_loop,
+    connection_sync_loop,
     tenant_data_export_loop,
     notification_dispatch_loop,
     todo_reminders_loop,

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { TenantSubscriptionFacts } from "@/components/admin/tenant-detail/tenant-subscription-facts";
 import { Badge } from "@/components/ui/badge";
 import { adminIsOwner, loadAdminTenant } from "@/lib/admin/tenant-detail-server";
 import { backendFetchWithSession } from "@/lib/api/server";
@@ -68,6 +69,7 @@ export default async function AdminTenantOverviewPage({ params }: { params: Prom
           </article>
         ))}
       </div>
+      <TenantSubscriptionFacts tenant={tenant} />
       {isOwner ? (
         <section className="panel admin-tenant-detail-panel">
           <div className="admin-tenant-detail-section-head">

@@ -501,6 +501,11 @@
       "css_gzip_kb": 50,
       "css_raw_kb": 322
     },
+    "/tenant-settings/external-sources": {
+      "js_gzip_kb": 270,
+      "css_gzip_kb": 53,
+      "css_raw_kb": 340
+    },
     "/tenant-settings/links": {
       "js_gzip_kb": 251,
       "css_gzip_kb": 50,
@@ -590,6 +595,26 @@
       "js_gzip_kb": 214,
       "css_gzip_kb": 49,
       "css_raw_kb": 306
+    },
+    "/admin/(console)/legal": {
+      "js_gzip_kb": 243,
+      "css_gzip_kb": 56,
+      "css_raw_kb": 349
+    },
+    "/photos/activities": {
+      "js_gzip_kb": 263,
+      "css_gzip_kb": 57,
+      "css_raw_kb": 355
+    },
+    "/photos/activities/[id]": {
+      "js_gzip_kb": 327,
+      "css_gzip_kb": 57,
+      "css_raw_kb": 355
+    },
+    "/website/subprocessors": {
+      "js_gzip_kb": 214,
+      "css_gzip_kb": 50,
+      "css_raw_kb": 308
     }
   }
 }

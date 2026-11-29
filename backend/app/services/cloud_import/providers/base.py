@@ -123,8 +123,11 @@ class ProviderContext:
         self, client: SafeHttpClient, *, token: Callable[[], str], refresh: Callable[[], str],
         granted_scopes: frozenset[str] = frozenset(), account_kind: str | None = None,
         pace: Callable[[], None] | None = None,
+        export_format: str = "office",
     ) -> None:
         self.client = client
+        # Google Drive: Google-Dokumente als «office» (DOCX/XLSX/PPTX) oder «pdf» (import_job, 0293)
+        self.export_format = export_format if export_format in ("office", "pdf") else "office"
         self._token = token
         self._refresh = refresh
         # Token-Bucket je Anbieter und Konto (cloud_import.pacing); None = ohne Bremse. Optional und

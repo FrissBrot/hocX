@@ -176,6 +176,15 @@
       ]
     },
     {
+      "key": "time_markers.manage",
+      "area": "files",
+      "feature": null,
+      "requires_mfa": false,
+      "implies": [
+        "photos.read"
+      ]
+    },
+    {
       "key": "sharing.public",
       "area": "files",
       "feature": null,
@@ -217,6 +226,13 @@
     },
     {
       "key": "settings.manage",
+      "area": "administration",
+      "feature": null,
+      "requires_mfa": true,
+      "implies": []
+    },
+    {
+      "key": "integrations.manage",
       "area": "administration",
       "feature": null,
       "requires_mfa": true,
@@ -276,6 +292,7 @@
         "files.manage",
         "photos.read",
         "photos.manage",
+        "time_markers.manage",
         "sharing.public",
         "submissions.read",
         "submissions.review",
@@ -301,9 +318,7 @@
       "all_permissions": false,
       "permissions": [
         "meetings.read",
-        "todos.complete_own",
-        "finances.read",
-        "submissions.read"
+        "todos.complete_own"
       ]
     }
   ]

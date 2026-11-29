@@ -387,3 +387,95 @@ def test_nav_badge_counts_new_incidents(db):
     admin_overview_service.invalidate_nav_counts()
     assert admin_overview_service.nav_counts(db, owner=True)["security_alerts"] == 2
     admin_overview_service.invalidate_nav_counts()
+
+
+# ── Kennzeichen «Datenschutzverletzung»: eigene Aufbewahrung (0334, LEG-005 / LOG-001) ────
+
+
+def _age(db, incident_id: int, days: int, *, marked_days: int | None = None) -> None:
+    db.execute(
+        text(
+            "UPDATE security_incident SET updated_at = now() - make_interval(days => :days), "
+            "last_triggered_at = now() - make_interval(days => :days), "
+            "privacy_breach_marked_at = CASE WHEN privacy_breach THEN now() - make_interval(days => :marked) ELSE NULL END "
+            "WHERE id = :id"
+        ),
+        {"id": incident_id, "days": days, "marked": marked_days if marked_days is not None else days},
+    )
+
+
+def test_privacy_breach_incidents_survive_the_365_day_retention(db):
+    incidents.correlate(db, [_threat(), _threat(subject="ffff00001111")])
+    flagged = _incident(db)
+    plain = _incident(db, "auth:spraying:ffff00001111")
+    incidents.set_privacy_breach(db, flagged["id"], True)
+    _age(db, flagged["id"], 366)
+    _age(db, plain["id"], 366)
+
+    assert incidents.purge(db, retention_days=365) == 1
+
+    remaining = list(db.scalars(text("SELECT id FROM security_incident")))
+    assert remaining == [flagged["id"]]
+
+
+def test_privacy_breach_incidents_are_kept_at_least_730_days(db):
+    incidents.correlate(db, [_threat()])
+    flagged = _incident(db)
+    incidents.set_privacy_breach(db, flagged["id"], True)
+
+    _age(db, flagged["id"], 729)
+    # auch eine kürzer konfigurierte Frist unterschreitet die zwei Jahre nicht
+    assert incidents.purge(db, retention_days=365, breach_retention_days=30) == 0
+    assert incidents.privacy_breach_retention_days(30) == 730 and incidents.privacy_breach_retention_days(1000) == 1000
+
+    _age(db, flagged["id"], 731)
+    assert incidents.purge(db, retention_days=365) == 1
+
+
+def test_privacy_breach_retention_counts_from_the_marking(db):
+    """Spät gekennzeichnet: die zwei Jahre laufen ab der Kennzeichnung, nicht ab dem alten Vorfall."""
+    incidents.correlate(db, [_threat()])
+    flagged = _incident(db)
+    incidents.set_privacy_breach(db, flagged["id"], True)
+    _age(db, flagged["id"], 800, marked_days=10)
+
+    assert incidents.purge(db, retention_days=365) == 0
+
+
+def test_unmarking_returns_the_incident_to_the_normal_retention(db):
+    incidents.correlate(db, [_threat()])
+    flagged = _incident(db)
+    incidents.set_privacy_breach(db, flagged["id"], True)
+    incidents.set_privacy_breach(db, flagged["id"], False)
+    row = _incident(db)
+    assert row["privacy_breach"] is False and row["privacy_breach_marked_at"] is None
+    _age(db, flagged["id"], 366)
+
+    assert incidents.purge(db, retention_days=365) == 1
+
+
+def test_privacy_breach_route_needs_owner_and_passkey_and_is_audited(db):
+    incidents.correlate(db, [_threat()])
+    incident_id = _incident(db)["id"]
+    path = f"/api/admin/auth-security/incidents/{incident_id}/privacy-breach"
+
+    assert _client(db, _admin(db, "support")).post(path, json={"privacy_breach": True}).status_code == 403
+    refused = _client(db, _admin(db), step_up=False).post(path, json={"privacy_breach": True})
+    assert refused.status_code == 403 and refused.json()["detail"]["code"] == "admin_step_up_required"
+    assert _incident(db)["privacy_breach"] is False
+
+    owner = _client(db, _admin(db))
+    assert owner.post(path, json={"privacy_breach": True}).status_code == 200
+    assert owner.post(path, json={"privacy_breach": True}).status_code == 409
+    detail = owner.get(f"/api/admin/auth-security/incidents/{incident_id}").json()
+    assert detail["privacy_breach"] is True and detail["privacy_breach_marked_at"]
+    assert owner.post("/api/admin/auth-security/incidents/999999999/privacy-breach", json={"privacy_breach": True}).status_code == 404
+    logged = _audit(db, "admin.security_incident_privacy_breach")
+    assert [entry["details"]["privacy_breach"] for entry in logged] == [True]
+    assert logged[0]["entity_id"] == incident_id
+
+
+def test_new_incidents_are_never_flagged_by_default(db):
+    incidents.correlate(db, [_threat()])
+    row = _incident(db)
+    assert row["privacy_breach"] is False and row["privacy_breach_marked_at"] is None

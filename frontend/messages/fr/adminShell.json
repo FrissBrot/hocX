@@ -40,7 +40,8 @@
     "settingsSecurity": "Sécurité et connexion",
     "settingsIntegrations": "Intégrations",
     "settingsSystem": "Technique",
-    "cloudImports": "Imports de fichiers"
+    "cloudImports": "Imports de fichiers",
+    "legal": "Juridique"
   },
   "keywords": {
     "pricing": "prix plans fonctionnalités paquets de stockage changement",
@@ -51,7 +52,8 @@
     "settingsSecurity": "passkey confirmation session connexion",
     "settingsIntegrations": "SMTP ntfy S3 captcha ClamAV Docker sauvegarde",
     "settingsSystem": "version environnement migration base de données domaines catalogue",
-    "cloudImports": "import OneDrive SharePoint cloud ZIP Takeout"
+    "cloudImports": "import OneDrive SharePoint cloud ZIP Takeout",
+    "legal": "contrat de sous-traitance sous-traitants protection des données DPA"
   },
   "actions": {
     "themeLight": "Apparence : claire",

@@ -21,10 +21,10 @@ import {
   type ImportJob,
   type ImportPreview,
   type ImportRule,
-  type ImportTypeFilter,
 } from "@/lib/files/file-import";
 import { formatDate, formatFileSize, formatInteger } from "@/lib/utils/format";
 
+import { ImportBasicSettings, settingsBody, type ImportBasicSettingsValue } from "./import-basic-settings";
 import { ImportRuleCard, type AlbumOption } from "./import-rule-card";
 
 const PAGE_SIZE = 50;
@@ -45,10 +45,14 @@ export function ImportRulesStep({ job, readOnly, onJob, onCancelled }: Props) {
   const showToast = useToast();
   const confirm = useConfirm();
   const [rules, setRules] = useState<ImportRule[]>(() => job.rules ?? []);
-  const [typeFilter, setTypeFilter] = useState<ImportTypeFilter>(job.type_filter);
-  const [includeGps, setIncludeGps] = useState(job.include_gps);
-  const [folderTags, setFolderTags] = useState(job.folder_tags);
-  const [albumsEnabled, setAlbumsEnabled] = useState(job.albums_enabled);
+  const [settings, setSettings] = useState<ImportBasicSettingsValue>(() => ({
+    type_filter: job.type_filter,
+    include_gps: job.include_gps,
+    folder_tags: job.folder_tags,
+    albums_enabled: job.albums_enabled,
+    google_export_format: job.google_export_format ?? "office",
+  }));
+  const albumsEnabled = settings.albums_enabled;
   const [view, setView] = useState<View>("all");
   const [ruleFilter, setRuleFilter] = useState("");
   const [query, setQuery] = useState("");
@@ -72,17 +76,14 @@ export function ImportRulesStep({ job, readOnly, onJob, onCancelled }: Props) {
   const body = useMemo(
     () => ({
       rules: rules.map(cleanRule),
-      type_filter: typeFilter,
-      include_gps: includeGps,
-      folder_tags: folderTags,
-      albums_enabled: albumsEnabled,
+      ...settingsBody(job.source, settings),
       view,
       rule_id: ruleFilter || null,
       q: query.trim() || null,
       offset,
       limit: PAGE_SIZE,
     }),
-    [rules, typeFilter, includeGps, folderTags, albumsEnabled, view, ruleFilter, query, offset],
+    [rules, settings, job.source, view, ruleFilter, query, offset],
   );
 
   useEffect(() => {
@@ -106,6 +107,12 @@ export function ImportRulesStep({ job, readOnly, onJob, onCancelled }: Props) {
     }, DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
   }, [body, job.id, showToast]);
+
+  function updateSettings(patch: Partial<ImportBasicSettingsValue>) {
+    setSettings((current) => ({ ...current, ...patch }));
+    // GPS ändert nur die Übernahme, nicht die Liste: Seite bleibt
+    if (!("include_gps" in patch && Object.keys(patch).length === 1)) setOffset(0);
+  }
 
   function updateRules(next: ImportRule[]) {
     setRules(next);
@@ -150,43 +157,24 @@ export function ImportRulesStep({ job, readOnly, onJob, onCancelled }: Props) {
     return index >= 0 ? t("rules.ruleTitle", { number: index + 1 }) : id;
   };
 
+  const importShare = summary && summary.total ? (summary.importable / summary.total) * 100 : 0;
+  const conflictShare = summary && summary.total ? (summary.conflicts / summary.total) * 100 : 0;
+  const quotaFree = quota && quota.limit_bytes !== null ? Math.max(0, quota.limit_bytes - quota.used_bytes) : null;
+
   return (
-    <div className="grid file-import-rules-step">
-      <section className="section-card file-import-card">
+    <div className="file-import-stack file-import-rules-step">
+      <ImportBasicSettings source={job.source} value={settings} readOnly={readOnly} onChange={updateSettings} />
+
+      <section className="section-card file-import-card" aria-labelledby="file-import-rules-title">
         <div className="file-import-card-head">
-          <div>
-            <h2 className="section-title">{t("rules.title")}</h2>
-            <p className="muted">{t("rules.intro")}</p>
-          </div>
+          <h2 className="section-title file-import-card-title" id="file-import-rules-title">{t("rules.title")}</h2>
           {readOnly ? null : (
             <button type="button" className="button-secondary" onClick={() => updateRules([...rules, newRule()])} disabled={rules.length >= 50}>
               {t("rules.add")}
             </button>
           )}
         </div>
-        <div className="grid file-import-options">
-          <label className="field-stack">
-            <span className="field-label">{t("options.typeFilter")}</span>
-            <Select value={typeFilter} disabled={readOnly} onChange={(event) => { setTypeFilter(event.target.value as ImportTypeFilter); setOffset(0); }}>
-              <option value="all">{t("options.types.all")}</option>
-              <option value="images">{t("options.types.images")}</option>
-              <option value="documents">{t("options.types.documents")}</option>
-            </Select>
-          </label>
-          <label className="checkbox-row">
-            <input type="checkbox" checked={includeGps} disabled={readOnly} onChange={(event) => setIncludeGps(event.target.checked)} />
-            {t("options.includeGps")}
-          </label>
-          <label className="checkbox-row">
-            <input type="checkbox" checked={folderTags} disabled={readOnly} onChange={(event) => { setFolderTags(event.target.checked); setOffset(0); }} />
-            {t("options.folderTags")}
-          </label>
-          <label className="checkbox-row">
-            <input type="checkbox" checked={albumsEnabled} disabled={readOnly} onChange={(event) => { setAlbumsEnabled(event.target.checked); setOffset(0); }} />
-            {t("options.albumsEnabled")}
-          </label>
-        </div>
-        <p className="field-help">{t("options.albumsHint")}</p>
+        <p className="field-help">{t("rules.intro")}</p>
         {rules.length === 0 ? <p className="muted">{t("rules.empty")}</p> : null}
         <div className="file-import-rule-list">
           {rules.map((rule, index) => (
@@ -210,23 +198,55 @@ export function ImportRulesStep({ job, readOnly, onJob, onCancelled }: Props) {
         </div>
       </section>
 
-      <section className="section-card file-import-card" aria-busy={loading}>
-        <h2 className="section-title">{t("preview.title")}</h2>
+      <section className="section-card file-import-card" aria-busy={loading} aria-labelledby="file-import-preview-title">
+        <h2 className="section-title file-import-card-title" id="file-import-preview-title">{t("preview.title")}</h2>
         {summary ? (
-          <div className="file-import-stats">
-            <span><strong>{formatInteger(summary.importable, locale)}</strong> {t("preview.toImport")}</span>
-            <span>{t("preview.kinds", { images: summary.images, documents: summary.documents })}</span>
-            <span>{formatFileSize(summary.planned_bytes, locale)}</span>
-            <span>{t("preview.skipped", { count: skippedTotal })}</span>
-            {summary.conflicts ? <Badge variant="warning">{t("preview.conflicts", { count: summary.conflicts })}</Badge> : null}
-          </div>
+          <>
+            <div className="file-import-meter file-import-meter-lg" aria-hidden="true">
+              <span className="file-import-meter-part file-import-meter-import" style={{ width: `${importShare}%` }} />
+              <span className="file-import-meter-part file-import-meter-skip" style={{ width: `${Math.max(0, 100 - importShare - conflictShare)}%` }} />
+              {summary.conflicts ? <span className="file-import-meter-part file-import-meter-conflict" style={{ width: `${conflictShare}%` }} /> : null}
+            </div>
+            <ul className="file-import-legend">
+              <li>
+                <span className="file-import-legend-dot file-import-meter-import" aria-hidden="true" />
+                <span><strong>{formatInteger(summary.importable, locale)}</strong> {t("preview.toImport")}</span>
+                <span className="muted">{t("preview.kinds", { images: summary.images, documents: summary.documents })} · {formatFileSize(summary.planned_bytes, locale)}</span>
+              </li>
+              <li>
+                <span className="file-import-legend-dot file-import-meter-skip" aria-hidden="true" />
+                <span>{t("preview.skipped", { count: skippedTotal })}</span>
+              </li>
+              {summary.conflicts ? (
+                <li>
+                  <span className="file-import-legend-dot file-import-meter-conflict" aria-hidden="true" />
+                  <span>{t("preview.conflicts", { count: summary.conflicts })}</span>
+                </li>
+              ) : null}
+            </ul>
+          </>
         ) : null}
         {summary && skippedTotal ? (
-          <p className="muted">
+          <p className="field-help">
             {Object.entries(summary.skipped)
               .map(([code, count]) => `${t.has(`codes.${code}`) ? t(`codes.${code}`) : code}: ${formatInteger(count, locale)}`)
               .join(" · ")}
           </p>
+        ) : null}
+        {quota && quota.limit_bytes !== null ? (
+          <div className="file-import-quota">
+            <div className="file-import-quota-head">
+              <span className="muted">{t("preview.storage")}</span>
+              <span>{t("preview.storagePlanned", { planned: formatFileSize(quota.planned_bytes, locale), free: formatFileSize(quotaFree ?? 0, locale) })}</span>
+            </div>
+            <div className="file-import-meter" aria-hidden="true">
+              <span className="file-import-meter-part file-import-meter-used" style={{ width: `${Math.min(100, (quota.used_bytes / quota.limit_bytes) * 100)}%` }} />
+              <span
+                className={quota.fits ? "file-import-meter-part file-import-meter-planned" : "file-import-meter-part file-import-meter-over"}
+                style={{ width: `${Math.min(100, Math.max(0, 100 - (quota.used_bytes / quota.limit_bytes) * 100), (quota.planned_bytes / quota.limit_bytes) * 100)}%` }}
+              />
+            </div>
+          </div>
         ) : null}
         {quota && !quota.fits ? (
           <StatusBanner
@@ -290,16 +310,19 @@ export function ImportRulesStep({ job, readOnly, onJob, onCancelled }: Props) {
         {preview ? <Pagination offset={offset} limit={PAGE_SIZE} total={preview.filtered_total} onOffsetChange={setOffset} /> : null}
 
         {readOnly ? null : (
-          <div className="modal-actions">
+          <div className="file-import-card-foot">
             <button type="button" className="button-ghost" onClick={() => void handleCancel()}>{t("cancel.label")}</button>
-            <button
-              type="button"
-              className="button-primary"
-              disabled={starting || loading || !preview || hasErrors || !preview.saved || preview.summary.importable === 0 || !preview.quota.fits}
-              onClick={() => void handleStart()}
-            >
-              {t("start.label")}
-            </button>
+            <div className="file-import-card-foot-main">
+              {summary ? <span className="muted">{t("preview.startSummary", { count: summary.importable, size: formatFileSize(summary.planned_bytes, locale) })}</span> : null}
+              <button
+                type="button"
+                className="button-primary"
+                disabled={starting || loading || !preview || hasErrors || !preview.saved || preview.summary.importable === 0 || !preview.quota.fits}
+                onClick={() => void handleStart()}
+              >
+                {t("start.label")}
+              </button>
+            </div>
           </div>
         )}
       </section>

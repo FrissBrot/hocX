@@ -13,6 +13,7 @@ vi.mock("@/contexts/toast-context", () => ({
 }));
 
 import { ShareLinkModal } from "./share-link-modal";
+import { defaultLinkExpiryDate } from "@/lib/public-links/default-expiry";
 import { ShareLink } from "@/types/api";
 
 function makeLink(overrides: Partial<ShareLink> = {}): ShareLink {
@@ -56,6 +57,29 @@ describe("ShareLinkModal", () => {
 
     expect(await screen.findByText(`${window.location.origin}/share/tok-abc123`)).toBeTruthy();
     expect(onCreated).toHaveBeenCalledTimes(1);
+  });
+
+  it("suggests the default expiry and sends it unless «Unbefristet» was chosen", async () => {
+    browserApiFetchMock.mockResolvedValue(makeLink());
+
+    const { unmount } = render(<ShareLinkModal open onClose={() => {}} fileIds={["file-1"]} defaultName="1 Foto" />);
+    expect(screen.getByRole("switch", { name: /Unbefristet/ })).not.toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Link erstellen" }));
+    await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledTimes(1));
+    let body = JSON.parse((browserApiFetchMock.mock.calls[0][1] as RequestInit).body as string);
+    expect(body).toMatchObject({ expires_at: defaultLinkExpiryDate(), unlimited: false });
+    unmount();
+
+    browserApiFetchMock.mockClear();
+    render(<ShareLinkModal open onClose={() => {}} fileIds={["file-1"]} defaultName="1 Foto" />);
+    const unlimited = screen.getByRole("switch", { name: /Unbefristet/ });
+    unlimited.focus();
+    expect(document.activeElement).toBe(unlimited);
+    fireEvent.click(unlimited);
+    fireEvent.click(screen.getByRole("button", { name: "Link erstellen" }));
+    await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledTimes(1));
+    body = JSON.parse((browserApiFetchMock.mock.calls[0][1] as RequestInit).body as string);
+    expect(body).toMatchObject({ expires_at: null, unlimited: true });
   });
 
   it("sends the chosen photo metadata with private defaults", async () => {

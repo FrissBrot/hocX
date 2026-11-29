@@ -480,7 +480,9 @@
       "capture_changes": "Correzioni della data",
       "import_items": "Importazioni di file",
       "place_changes": "Modifiche del luogo",
-      "upload_items": "Voci di caricamento"
+      "upload_items": "Voci di caricamento",
+      "protocol_changes": "Modifiche ai verbali",
+      "dpa_acceptances": "Contratto trattamento dati"
     },
     "col": {
       "first_name": "Nome",
@@ -558,14 +560,16 @@
       "reason": "Motivo",
       "source": "Origine",
       "tags": "Tag",
-      "undone_at": "Annullato il"
+      "undone_at": "Annullato il",
+      "version": "Versione",
+      "accepted_at": "Accettato il"
     },
     "file": {
       "workbook": "Rapporto dati",
       "readme": "LEGGIMI",
       "personalPrefix": "Accesso-dati"
     },
-    "personalReadme": "Rapporto di accesso ai dati per {name} ({tenant}), creato il {date}.\\n\\nRapporto dati.xlsx contiene un foglio per ambito: dati anagrafici, presenze (solo le tue righe), multe, attività, responsabilità, appuntamenti, liste, file caricati (elenco), fattori di accesso e abbonamenti calendario (senza segreti), attività recenti e menzioni nei verbali.\\ndaten.json contiene gli stessi dati in formato leggibile dalle macchine.\\n\\nLe menzioni sono trovate cercando il nome e possono essere incomplete. Verbali e dati di cassa sono conservati dall'organizzazione; rivolgi le domande all'organizzazione.",
+    "personalReadme": "Rapporto di accesso ai dati per {name} ({tenant}), creato il {date}.\\n\\nRapporto dati.xlsx contiene un foglio per ambito: dati anagrafici, presenze (solo le tue righe), multe, attività, responsabilità, appuntamenti, liste, file caricati (elenco), fattori di accesso e abbonamenti calendario (senza segreti), attività recenti, versioni del contratto sul trattamento dei dati che hai accettato e menzioni nei verbali.\\ndaten.json contiene gli stessi dati in formato leggibile dalle macchine.\\n\\nLe menzioni sono trovate cercando il nome e possono essere incomplete. Verbali e dati di cassa sono conservati dall'organizzazione; rivolgi le domande all'organizzazione.",
     "tenant": {
       "prefix": "Export-organizzazione",
       "yes": "sì",
@@ -577,7 +581,8 @@
         "fines": "Multe",
         "finances": "Finanze",
         "todos": "Compiti",
-        "uploads": "Caricamenti"
+        "uploads": "Caricamenti",
+        "protocolHistory": "Cronologia dei verbali"
       },
       "sheet": {
         "members": "Membri",
@@ -591,7 +596,8 @@
         "captureChanges": "Correzioni della data",
         "importItems": "Importazioni di file",
         "placeChanges": "Modifiche del luogo",
-        "uploadItems": "Voci di caricamento"
+        "uploadItems": "Voci di caricamento",
+        "protocolChanges": "Modifiche ai verbali"
       },
       "folder": {
         "lists": "Liste",
@@ -712,7 +718,9 @@
       "fineUpcoming": "Multa in arrivo",
       "fineIssued": "Nuova multa",
       "submissionWithdrawn": "Consegna ritirata",
-      "cloudImport": "Importazione di file"
+      "cloudImport": "Importazione di file",
+      "incident": "Sicurezza",
+      "platform": "Comunicazione del gestore"
     },
     "title": {
       "todosNew": "Nuove attività per te",
@@ -730,7 +738,9 @@
       "loginCode": "Il tuo codice di conferma",
       "cloudImportReauth": "Accedi di nuovo per continuare l’importazione",
       "cloudImportDone": "Importazione di file completata",
-      "cloudImportFailed": "Importazione di file interrotta"
+      "cloudImportFailed": "Importazione di file interrotta",
+      "incidentNotice": "Tentativi di accesso sospetti presso {tenant}",
+      "subprocessorsChanged": "Modifica dei sub-responsabili"
     },
     "weekday": {
       "0": "lunedì",
@@ -839,6 +849,30 @@
         "too_many_bytes": "La selezione è troppo grande per un’importazione.",
         "too_many_folders": "La selezione contiene troppe cartelle per un’importazione."
       }
+    },
+    "incidentNotice": {
+      "subject": "{tenant}: avviso di sicurezza da hocX",
+      "intro": {
+        "net": "Da una rete ci sono stati molti tentativi di accesso falliti, anche su account di {tenant}.",
+        "account": "Un account di {tenant} è stato bersaglio di molti tentativi di accesso falliti.",
+        "tenant": "Molti account di {tenant} hanno avuto tentativi di accesso falliti.",
+        "other": "La protezione degli accessi di hocX ha notato tentativi che riguardano anche {tenant}."
+      },
+      "period": "Periodo: dal {start} al {end}",
+      "hint": "La protezione degli accessi ha respinto i tentativi. Ricorda ai membri di usare password sicure e un secondo fattore. Il supporto hocX risponde alle domande (incidente {incident}).",
+      "mandatory": "Ricevi sempre gli avvisi di sicurezza per l'amministrazione; non si possono disattivare.",
+      "failuresOne": "{count} tentativo fallito presso {tenant}",
+      "failuresOther": "{count} tentativi falliti presso {tenant}",
+      "accountsOne": "{count} account interessato",
+      "accountsOther": "{count} account interessati"
+    },
+    "platform": {
+      "subprocessorsSubject": "hocX: modifica dei sub-responsabili",
+      "subprocessorsBody": "Il gestore di hocX informa di una modifica dell'elenco dei sub-responsabili del trattamento. Sono i fornitori che partecipano al trattamento dei dati di {tenant}.",
+      "subprocessorsHint": "Ricevi questa comunicazione perché gestisci le impostazioni dell'organizzazione. Ti preghiamo di consultare l'elenco; in caso di obiezioni rivolgiti al gestore.",
+      "subprocessorsButton": "Visualizza l'elenco",
+      "subprocessorsEffective": "La modifica vale dal {date}.",
+      "subprocessorsMessageLabel": "Messaggio del gestore:"
     }
   },
   "eventField": {

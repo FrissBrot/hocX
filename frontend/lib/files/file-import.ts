@@ -44,6 +44,8 @@ export type ImportRule = {
   };
 };
 
+export type GoogleExportFormat = "office" | "pdf";
+
 export type ImportJob = {
   id: string;
   source: ImportSource;
@@ -53,6 +55,8 @@ export type ImportJob = {
   folder_tags: boolean;
   albums_enabled: boolean;
   takeout: boolean;
+  /** Google Drive: Google-Dokumente als Office-Datei (Standard) oder PDF (1.7, Migration 0293) */
+  google_export_format: GoogleExportFormat;
   rules: ImportRule[];
   total_items: number;
   total_bytes: number;
@@ -67,11 +71,13 @@ export type ImportJob = {
   counts: Partial<Record<ImportItemStatus, number>>;
   codes: Record<string, number>;
   processed_bytes: number;
-  albums: { name: string; reused: boolean; candidates: number }[];
+  /** images: Bilder aus diesem Import im Album; null/fehlend bei Importen vor 1.7 (nicht gezählt). */
+  albums: { name: string; reused: boolean; candidates: number; images?: number | null }[];
   // API-Quellen
   connection?: CloudConnection | null;
   selection_count?: number;
-  listing?: { folders: number; queued_folders: number; errors: number } | null;
+  /** current_path: Ordner, der gerade gelesen wird (nur während «listing»). */
+  listing?: { folders: number; queued_folders: number; errors: number; current_path?: string | null } | null;
   not_before?: string | null;
 };
 
@@ -441,3 +447,56 @@ export function webdavConnectBody(input: {
 export function usesCredentials(provider: { info: Record<string, string> } | null | undefined): boolean {
   return provider?.info.auth === "credentials";
 }
+
+// --- Wizard-Führung (Schritt-Leiste, Seitenleiste) ---------------------------------------------
+
+/** Grenzen je Import (Backend: CLOUD_IMPORT_MAX_JOB_FILES/-BYTES, Standard und Höchstwert). */
+export const MAX_JOB_FILES = 50_000;
+export const MAX_JOB_BYTES = 100 * 1024 ** 3;
+
+export const WIZARD_STEPS = ["source", "rules", "import", "report"] as const;
+export type WizardStep = (typeof WIZARD_STEPS)[number];
+
+/** Hauptschritt eines Auftrags (ohne Auftrag: Quelle wählen). */
+export function wizardStep(job: ImportJob | null): WizardStep {
+  if (!job || job.status === "draft" || job.status === "listing") return "source";
+  if (job.status === "ready") return "rules";
+  if (["queued", "running", "needs_reauth", "cancel_requested"].includes(job.status)) return "import";
+  return "report";
+}
+
+/** Bei der Anmeldung wurde der Zugriff auf Dateien/Fotos abgewählt (granulare Zustimmung, Google). */
+export function connectionScopeMissing(connection: CloudConnection | null | undefined): boolean {
+  return connection?.status === "active" && connection.tier === null && connection.tiers.length > 0;
+}
+
+/** Unterschritt einer Cloud-Quelle im Schritt «Quelle»: 0 Dienst wählen, 1 Verbinden,
+ *  2 Ordner/Dateien wählen, 3 Auflisten. */
+export function cloudSubStep(job: ImportJob | null): 0 | 1 | 2 | 3 {
+  if (!job || !isCloudSource(job.source)) return 0;
+  if (job.status === "listing") return 3;
+  if (job.status !== "draft") return 3;
+  const connection = job.connection;
+  if (connection?.status !== "active" || connectionScopeMissing(connection)) return 1;
+  return 2;
+}
+
+/** Abgebrochene Entwürfe ohne Dateien (z. B. «Andere Quelle») sind im Verlauf nur Rauschen. */
+export function isEmptyCancelledDraft(job: ImportJob): boolean {
+  return job.status === "cancelled" && !job.started_at && job.total_items === 0;
+}
+
+/** Anteil 0..100 am Höchstumfang eines Imports (Dateien oder Bytes, was knapper ist). */
+export function jobLimitShare(files: number, bytes: number): number {
+  return Math.min(100, Math.max((files / MAX_JOB_FILES) * 100, (bytes / MAX_JOB_BYTES) * 100));
+}
+
+/** Dateien, die ein gestarteter Import übernehmen will (ohne Übersprungene und noch Ungeprüfte). */
+export function plannedCount(job: ImportJob): number {
+  const counts = job.counts;
+  return Object.entries(counts).reduce((sum, [status, value]) => (status === "skipped" || status === "listed" ? sum : sum + (value ?? 0)), 0);
+}
+
+/** Gewählter Eintrag im Ordnerbaum mit den Namen der übergeordneten Ordner. */
+export type CloudSelectionEntry = { node: CloudNode; trail: string[] };
+export type CloudSelection = Map<string, CloudSelectionEntry>;

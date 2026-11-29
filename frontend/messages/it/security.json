@@ -222,5 +222,9 @@
     "forgotten": "Dispositivo dimenticato.",
     "country": "Paese: {country}",
     "countrySource": "Il paese viene determinato sul server con <link>«IP to Country Lite» di DB-IP.com</link> (CC BY 4.0). Viene salvato solo il paese, mai l’indirizzo IP."
+  },
+  "mfaFactorName": {
+    "totp": "App di autenticazione",
+    "webauthn": "Passkey"
   }
 }

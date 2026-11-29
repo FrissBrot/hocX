@@ -160,6 +160,7 @@
   },
   "dataExport": {
     "col": {
+      "accepted_at": "Accepted on",
       "action": "Action",
       "after": "After",
       "albums": "Albums",
@@ -235,19 +236,21 @@
       "trashed_at": "In trash since",
       "type": "Type",
       "undone_at": "Undone on",
-      "uploaded": "Uploaded"
+      "uploaded": "Uploaded",
+      "version": "Version"
     },
     "file": {
       "personalPrefix": "Data-access",
       "readme": "README",
       "workbook": "Data report"
     },
-    "personalReadme": "Data access report for {name} ({tenant}), created on {date}.\\n\\nData report.xlsx has one sheet per area: master data, attendance (own rows only), fines, tasks, responsibilities, events, lists, files you uploaded (list), sign-in factors and calendar feeds (without secrets), activity and mentions in protocol texts.\\ndaten.json contains the same data in machine-readable form.\\n\\nMentions are found by searching for the name and may be incomplete. Protocols and treasury data are kept by the organisation; please direct questions to the organisation.",
+    "personalReadme": "Data access report for {name} ({tenant}), created on {date}.\\n\\nData report.xlsx has one sheet per area: master data, attendance (own rows only), fines, tasks, responsibilities, events, lists, files you uploaded (list), sign-in factors and calendar feeds (without secrets), activity, versions of the data processing agreement you accepted and mentions in protocol texts.\\ndaten.json contains the same data in machine-readable form.\\n\\nMentions are found by searching for the name and may be incomplete. Protocols and treasury data are kept by the organisation; please direct questions to the organisation.",
     "section": {
       "activity": "Activity",
       "agenda_items": "Topics",
       "attendance": "Attendance",
       "capture_changes": "Date corrections",
+      "dpa_acceptances": "Data processing agreement",
       "events": "Events",
       "files": "Uploaded files",
       "fines": "Fines",
@@ -258,6 +261,7 @@
       "notifications": "Email notifications",
       "person": "Person",
       "place_changes": "Place changes",
+      "protocol_changes": "Protocol changes",
       "responsibilities": "Responsibilities",
       "security": "Sign-in and feeds",
       "submission_elements": "Submission items",
@@ -280,6 +284,7 @@
         "finances": "Finances",
         "fines": "Fines",
         "members": "Members",
+        "protocolHistory": "Protocol history",
         "todos": "Tasks",
         "uploads": "Uploads"
       },
@@ -313,6 +318,7 @@
         "importItems": "File imports",
         "members": "Members",
         "placeChanges": "Place changes",
+        "protocolChanges": "Protocol changes",
         "todoFines": "Task fines",
         "todos": "Tasks",
         "uploadItems": "Upload entries",
@@ -442,13 +448,31 @@
     },
     "footer": "This message comes from {tenant} via hocX.",
     "greeting": "Hello {name}",
+    "incidentNotice": {
+      "accountsOne": "{count} affected account",
+      "accountsOther": "{count} affected accounts",
+      "failuresOne": "{count} failed attempt at {tenant}",
+      "failuresOther": "{count} failed attempts at {tenant}",
+      "hint": "The sign-in protection blocked the attempts. Please remind your members to use secure passwords and a second factor. hocX support can help with questions (incident {incident}).",
+      "intro": {
+        "account": "An account of {tenant} was the target of many failed sign-in attempts.",
+        "net": "There were many failed sign-in attempts from one network, including on accounts of {tenant}.",
+        "other": "The hocX sign-in protection noticed sign-in attempts that also affect {tenant}.",
+        "tenant": "Many accounts of {tenant} had failed sign-in attempts."
+      },
+      "mandatory": "You always receive security notices for administrators; they cannot be turned off.",
+      "period": "Period: {start} to {end}",
+      "subject": "{tenant}: Security notice from hocX"
+    },
     "kicker": {
       "account": "Account",
       "cloudImport": "File import",
       "export": "Data export",
       "fineIssued": "New fine",
       "fineUpcoming": "Fine ahead",
+      "incident": "Security",
       "invite": "Invitation",
+      "platform": "Notice from the operator",
       "reminder": "Reminder",
       "security": "Security",
       "submission": "Submission",
@@ -500,6 +524,14 @@
       "validityShort": "{minutes} minutes · single use"
     },
     "noLoginHint": "Questions about this message? Please contact {tenant}.",
+    "platform": {
+      "subprocessorsBody": "The operator of hocX informs you of a change to the list of subprocessors. These are the service providers involved in processing the data of {tenant}.",
+      "subprocessorsButton": "View list",
+      "subprocessorsEffective": "The change applies from {date}.",
+      "subprocessorsHint": "You receive this notice because you manage the organisation's settings. Please review the list; if you have objections, contact the operator.",
+      "subprocessorsMessageLabel": "Message from the operator:",
+      "subprocessorsSubject": "hocX: change to the subprocessors"
+    },
     "security": {
       "emailChanged": "Login email changed ({at})",
       "emailChangedByAdmin": "Login email changed by your organization's administration ({at})",
@@ -550,6 +582,7 @@
       "emailChanged": "Your login email was changed",
       "exportFailed": "Export failed",
       "exportReady": "Your export is ready",
+      "incidentNotice": "Suspicious sign-in attempts at {tenant}",
       "invite": "Welcome to hocX",
       "loginAlert": "Unusual sign-in to your account",
       "loginCode": "Your confirmation code",
@@ -558,6 +591,7 @@
       "security": "Changes to your account",
       "submissionDone": "Submission received",
       "submissionWithdrawn": "Submission withdrawn",
+      "subprocessorsChanged": "Change to the subprocessors",
       "test": "Test email",
       "todosNew": "New to-dos for you"
     },

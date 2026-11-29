@@ -397,8 +397,9 @@ def test_share_page_moment_prefers_correction():
 def test_upload_date_fallback_uses_swiss_calendar_day(db):
     """Ein Bild ohne Aufnahmedatum (z. B. aus WhatsApp, ohne EXIF) gilt am Tag des Uploads -
     gemeint ist der Schweizer Kalendertag, nicht der UTC-Tag. Upload am 13.07.2024 um 00:30
-    Schweizer Zeit (= 12.07. 22:30 UTC) darf weder in der Galerie noch im Datumsfilter noch
-    bei der automatischen Termin-Zuordnung auf den 12.07. fallen."""
+    Schweizer Zeit (= 12.07. 22:30 UTC) darf weder in der Galerie noch im Datumsfilter auf den
+    12.07. fallen. Einem Termin wird es seit 1.7 nicht mehr automatisch zugeordnet: das Uploaddatum
+    sagt nichts darüber, wann das Foto entstand."""
     tenant = make_tenant(db)
     vortag = make_event(db, tenant.id, title="Vortag", event_date=date(2024, 7, 12))
     termin = make_event(db, tenant.id, title="Sommerfest", event_date=date(2024, 7, 13))
@@ -406,7 +407,7 @@ def test_upload_date_fallback_uses_swiss_calendar_day(db):
     db.expire(photo)  # wie aus der Datenbank geladen
 
     assert effective_capture(photo) == (date(2024, 7, 13), "upload")
-    assert auto_link_date(photo) == date(2024, 7, 13)
+    assert auto_link_date(photo) is None
 
     repository = StoredFileRepository()
     rows = repository.list_tenant_files(db, tenant.id, only_images=True, sort_by="group_date", sort_dir="asc")
@@ -418,9 +419,9 @@ def test_upload_date_fallback_uses_swiss_calendar_day(db):
 
     from app.services import photo_event_link_service
 
-    assert photo_event_link_service.find_matching_event(db, tenant.id, auto_link_date(photo)).id == termin.id
+    assert photo_event_link_service.find_matching_event(db, tenant.id, auto_link_date(photo)) is None
     photo_event_link_service.sync_photos_for_event(db, vortag)
     photo_event_link_service.sync_photos_for_event(db, termin)
     gallery_image = db.query(GalleryImage).filter_by(stored_file_id=photo.id).one()
     db.refresh(gallery_image)
-    assert gallery_image.event_id == termin.id
+    assert gallery_image.event_id is None

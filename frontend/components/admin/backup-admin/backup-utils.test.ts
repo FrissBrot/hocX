@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { BackupJob } from "@/types/api";
 
-import { buildTimeline, levelDue, retentionEstimate, runHoursOfDay, savingsPercent, scheduleSlotsForDay, zurichDay } from "./backup-utils";
+import { buildTimeline, isoDay, levelDue, retentionEstimate, runHoursOfDay, savingsPercent, scheduleSlotsForDay, zurichDay, zurichWallClockToInstant } from "./backup-utils";
 
 function job(overrides: Partial<BackupJob>): BackupJob {
   return {
@@ -12,25 +12,31 @@ function job(overrides: Partial<BackupJob>): BackupJob {
   };
 }
 
-describe("Zeitplan in Schweizer Zeit (UTC-Versatz bleibt, Frage 1 a)", () => {
-  it("zeigt im Winter 01:15, 07:15, 13:15, 19:15", () => {
-    expect(runHoursOfDay("2026-11-24", 6, 15)).toEqual([1.25, 7.25, 13.25, 19.25]);
+describe("Zeitplan in Schweizer Lokalzeit (1.7, Migration 0291)", () => {
+  it("zeigt im Winter und im Sommer dieselben Uhrzeiten 01:15, 07:15, 13:15, 19:15", () => {
+    expect(runHoursOfDay("2026-11-24", 6, 75)).toEqual([1.25, 7.25, 13.25, 19.25]);
+    expect(runHoursOfDay("2026-07-01", 6, 75)).toEqual([1.25, 7.25, 13.25, 19.25]);
   });
 
-  it("verschiebt die Läufe im Sommer um eine Stunde", () => {
-    expect(runHoursOfDay("2026-07-01", 6, 15)).toEqual([2.25, 8.25, 14.25, 20.25]);
-  });
-
-  it("ordnet Läufe dem Schweizer Kalendertag zu", () => {
-    const slots = scheduleSlotsForDay("2026-11-24", 6, 15);
+  it("rechnet die echten Zeitpunkte je nach Sommer- oder Winterzeit", () => {
+    expect(new Date(scheduleSlotsForDay("2026-11-24", 6, 75)[0]).toISOString()).toBe("2026-11-24T00:15:00.000Z");
+    expect(new Date(scheduleSlotsForDay("2026-07-01", 6, 75)[0]).toISOString()).toBe("2026-06-30T23:15:00.000Z");
+    const slots = scheduleSlotsForDay("2026-11-24", 6, 75);
     expect(slots).toHaveLength(4);
     expect(slots.every((at) => zurichDay(at) === "2026-11-24")).toBe(true);
-    expect(new Date(slots[0]).toISOString()).toBe("2026-11-24T00:15:00.000Z");
+  });
+
+  it("Zeitumstellung wie im Worker: fehlende Stunde eine Stunde später, doppelte Stunde einmal", () => {
+    // 29.03.2026 02:15 gibt es nicht -> 03:15 Sommerzeit = 01:15 UTC
+    expect(scheduleSlotsForDay("2026-03-29", 24, 135).map((at) => new Date(at).toISOString())).toEqual(["2026-03-29T01:15:00.000Z"]);
+    // 25.10.2026 02:15 gibt es zweimal -> erster Durchgang (Sommerzeit) = 00:15 UTC
+    expect(scheduleSlotsForDay("2026-10-25", 24, 135).map((at) => new Date(at).toISOString())).toEqual(["2026-10-25T00:15:00.000Z"]);
+    expect(zurichWallClockToInstant(Date.UTC(2026, 0, 15, 1, 15))).toBe(Date.parse("2026-01-15T00:15:00Z"));
   });
 });
 
 describe("7-Tage-Raster", () => {
-  const settings = { interval_hours: 6, schedule_offset_minutes: 15, schedule_enabled: true };
+  const settings = { interval_hours: 6, schedule_offset_minutes: 75, schedule_enabled: true };
   const now = Date.parse("2026-11-24T16:00:00Z");
 
   it("zeigt Ergebnis, verpasste und geplante Läufe", () => {
@@ -76,5 +82,12 @@ describe("Nachweise und Speicher", () => {
     expect(estimate.lookbackDays).toBe(360);
     expect(estimate.points).toBeGreaterThan(56);
     expect(estimate.segments.map((segment) => segment.key)).toEqual(["within", "weekly", "monthly"]);
+  });
+});
+
+describe("isoDay", () => {
+  it("liefert das lokale Kalenderdatum mit führenden Nullen", () => {
+    expect(isoDay(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
+    expect(isoDay(new Date(2026, 10, 28, 0, 0))).toBe("2026-11-28");
   });
 });

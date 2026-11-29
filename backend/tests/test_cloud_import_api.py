@@ -331,6 +331,34 @@ def cloud_transport(cloud):
     return providers.PROVIDERS[KEY].transport
 
 
+def test_listing_reports_the_folder_being_read_without_logging_it(db, cloud, caplog):
+    """«Liest gerade»: der Auftrag nennt den Ordner am Kopf der Warteschlange - nur während des
+    Auflistens, nur im Auftrag des Mandanten und nie im Log."""
+    caplog.set_level(logging.DEBUG)
+    tenant, other = make_tenant(db, "A"), make_tenant(db, "B")
+    user = _admin(db, tenant)
+    job = _job(db, user)
+    _connect(db, user, cloud, job.id)
+    listed = routes.set_cloud_selection(job.id, routes.SelectionIn(refs=["f1", "d1"]), db=db, user=user)
+    assert listed.status == "listing" and listed.listing.current_path is None  # noch nichts gelesen
+
+    # Zeitscheibe läuft sofort ab: nur die Auswahl wird aufgelöst, der Ordner steht in der Warteschlange
+    remote.run_listing(db, db.get(ImportJob, job.id), lambda: True)
+    reading = routes.get_import_job(job.id, db=db, user=user)
+    assert reading.status == "listing" and reading.listing.current_path == "Fotos"
+    assert "Fotos" not in caplog.text
+
+    # anderer Mandant: Auftrag (und damit der Pfad) nicht erreichbar
+    stranger = _admin(db, other)
+    with pytest.raises(HTTPException) as exc:
+        routes.get_import_job(job.id, db=db, user=stranger)
+    assert exc.value.status_code == 404
+
+    _run(db)
+    ready = routes.get_import_job(job.id, db=db, user=user)
+    assert ready.status == "ready" and ready.listing.current_path is None
+
+
 def test_finish_by_another_person_is_rejected_and_discards_the_tokens(db, cloud):
     tenant = make_tenant(db)
     owner = _admin(db, tenant)

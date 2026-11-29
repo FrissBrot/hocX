@@ -122,8 +122,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "GET /api/cloud-import/jobs": {
@@ -860,6 +859,25 @@
         "reader"
       ]
     },
+    "GET /api/dpa": {
+      "handler": "dpa.get_dpa_state",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/dpa/accept": {
+      "handler": "dpa.accept_dpa",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/dpa/{version_id}/document": {
+      "handler": "dpa.download_dpa_document",
+      "allowed": [
+        "admin"
+      ],
+      "serves_files": true
+    },
     "GET /api/element-definitions": {
       "handler": "templates.list_element_definitions",
       "allowed": [
@@ -1294,8 +1312,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "POST /api/finance/accounts": {
@@ -1324,8 +1341,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "GET /api/finance/accounts/{account_id}/summary": {
@@ -1333,8 +1349,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "GET /api/finance/accounts/{account_id}/transactions": {
@@ -1342,8 +1357,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "POST /api/finance/accounts/{account_id}/transactions": {
@@ -1416,6 +1430,66 @@
       "allowed": [
         "admin",
         "kassier"
+      ]
+    },
+    "GET /api/integrations/connections": {
+      "handler": "external_sources.list_connections",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/connections": {
+      "handler": "external_sources.create_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/connections/upload": {
+      "handler": "external_sources.create_connection_from_upload",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "DELETE /api/integrations/connections/{connection_id}": {
+      "handler": "external_sources.delete_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/integrations/connections/{connection_id}": {
+      "handler": "external_sources.update_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/connections/{connection_id}/sync": {
+      "handler": "external_sources.sync_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/connections/{connection_id}/upload": {
+      "handler": "external_sources.upload_program",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/ecamp3/camps": {
+      "handler": "external_sources.list_ecamp_camps",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/integrations/providers": {
+      "handler": "external_sources.list_providers",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/integrations/sources/{source_id}": {
+      "handler": "external_sources.update_source",
+      "allowed": [
+        "admin"
       ]
     },
     "GET /api/list-entries": {
@@ -1729,6 +1803,13 @@
         "writer"
       ]
     },
+    "PATCH /api/protocol-element-blocks/{protocol_element_block_id}/matrix-cells": {
+      "handler": "protocol_elements.set_matrix_cells",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/protocol-element-blocks/{protocol_element_block_id}/rows/{row_id}/accept-tracked-change": {
       "handler": "protocol_elements.accept_tracked_row",
       "allowed": [
@@ -1884,8 +1965,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "GET /api/protocols": {
@@ -1987,6 +2067,15 @@
       "allowed": [
         "admin",
         "writer"
+      ]
+    },
+    "GET /api/protocols/{protocol_id}/block-changes": {
+      "handler": "protocol_elements.list_protocol_block_changes",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "GET /api/protocols/{protocol_id}/block-images": {
@@ -2263,6 +2352,13 @@
         "writer"
       ]
     },
+    "PATCH /api/share-links/{share_link_id}/expiry": {
+      "handler": "share_links.update_share_link_expiry",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/statistics/overview": {
       "handler": "statistics.get_statistics_overview",
       "allowed": [
@@ -2276,6 +2372,20 @@
       "handler": "storage.get_storage_usage",
       "allowed": [
         "admin"
+      ]
+    },
+    "GET /api/stored-files/{file_id}/time-markers": {
+      "handler": "time_markers.file_markers",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "PUT /api/stored-files/{file_id}/time-markers/{marker_id}": {
+      "handler": "time_markers.decide_file_marker",
+      "allowed": [
+        "admin",
+        "writer"
       ]
     },
     "PATCH /api/stored-files/{stored_file_id}/capture-correction": {
@@ -2358,8 +2468,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "POST /api/submission-assignments": {
@@ -2381,8 +2490,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "DELETE /api/submission-assignments/{assignment_id}": {
@@ -2418,8 +2526,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ],
       "serves_files": true
     },
@@ -2428,8 +2535,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "POST /api/submission-assignments/{assignment_id}/elements/{element_ref}/close": {
@@ -2465,8 +2571,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "GET /api/submission-assignments/{assignment_id}/upload-log": {
@@ -2474,8 +2579,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "GET /api/submission-links": {
@@ -2532,8 +2636,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ],
       "serves_files": true
     },
@@ -2542,8 +2645,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "PATCH /api/submission-uploads/{upload_id}/files/{file_id}/tags": {
@@ -2558,8 +2660,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ],
       "serves_files": true
     },
@@ -2847,6 +2948,62 @@
         "writer"
       ]
     },
+    "GET /api/time-markers": {
+      "handler": "time_markers.list_markers",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/time-markers": {
+      "handler": "time_markers.create_marker",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/time-markers/import-csv": {
+      "handler": "time_markers.import_csv",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/time-markers/import-csv/preview": {
+      "handler": "time_markers.preview_csv",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/time-markers/sources": {
+      "handler": "time_markers.list_marker_sources",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "DELETE /api/time-markers/{marker_id}": {
+      "handler": "time_markers.delete_marker",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/time-markers/{marker_id}": {
+      "handler": "time_markers.get_marker",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "PATCH /api/time-markers/{marker_id}": {
+      "handler": "time_markers.update_marker",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/todo-fines/filter-options": {
       "handler": "todo_fines.get_filter_options",
       "allowed": [
@@ -2859,8 +3016,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "POST /api/todo-fines/rules": {
@@ -2917,8 +3073,7 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier",
-        "reader"
+        "kassier"
       ]
     },
     "POST /api/todo-fines/tariffs": {

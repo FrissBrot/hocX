@@ -46,7 +46,9 @@ import { fetchCycleEvents } from "@/lib/api/cycle-events";
 import { TagInput } from "@/components/ui/tag-input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { bumpStatsCharts } from "@/components/protocol/chart-block";
-import { LockBadge } from "@/components/protocol/collaboration-presence";
+import { BlockLastChanged, LockBadge } from "@/components/protocol/collaboration-presence";
+import type { BlockChangesStore } from "@/lib/collab/block-changes-store";
+import { storedMatrixCell, withMatrixCell } from "@/lib/collab/matrix-cells";
 import { type CollabFieldLocks, useFieldLocksSignature } from "@/lib/hooks/use-protocol-collaboration";
 import { TagConfig } from "@/lib/hooks/use-tag-config";
 import { browserApiFetch } from "@/lib/api/client";
@@ -133,6 +135,7 @@ const EVENT_MARKDOWN_FIELDS = new Set(["description", "program", "spezial_text1"
 
 function FocusedElementEditorImpl({
   collab,
+  blockChanges,
   trackChangesActive,
   element,
   elementIndex,
@@ -171,6 +174,8 @@ function FocusedElementEditorImpl({
   setSelectedFiles,
   setNewTodoTask,
   saveBlockConfiguration,
+  saveMatrixCell,
+  noteMatrixCellEdit,
   saveAttendanceStatus,
   updateBlockInState,
   handleTextChange,
@@ -228,6 +233,8 @@ function FocusedElementEditorImpl({
   /** Stabile Sperr-Schnittstelle (useProtocolCollaboration().fieldLocks): ändert ihre Identität
    * nie, Sperren dieses Punkts kommen über das Abonnement unten. */
   collab: CollabFieldLocks;
+  /** «Zuletzt geändert von X» je Block (Collaboration 1.7); ohne Angabe keine Zeile */
+  blockChanges?: BlockChangesStore;
   trackChangesActive: boolean;
   element: ProtocolElement;
   elementIndex: number;
@@ -276,6 +283,10 @@ function FocusedElementEditorImpl({
   setSelectedFiles: Dispatch<SetStateAction<Record<string, File | null>>>;
   setNewTodoTask: Dispatch<SetStateAction<Record<string, string>>>;
   saveBlockConfiguration: (blockId: string, configurationSnapshotJson: Record<string, unknown>) => Promise<void>;
+  /** Eine Matrixzelle speichern (PATCH …/matrix-cells); `before`: gespeicherter Inhalt vor der Änderung */
+  saveMatrixCell: (blockId: string, columnId: string, rowId: string, value: Record<string, unknown>, before: Record<string, unknown>) => Promise<void>;  // i18n-ok: TS-Generic-Signatur, kein UI-Text
+  /** Erster eigener Tastendruck in einer Zelle: Ausgangswert für die Konfliktprüfung merken */
+  noteMatrixCellEdit: (blockId: string, columnId: string, rowId: string, before: Record<string, unknown>) => void;
   saveAttendanceStatus: (blockId: string, participantId: string, participantName: string, status: string) => Promise<void>;
   updateBlockInState: (blockId: string, updater: (current: ProtocolElement["blocks"][number]) => ProtocolElement["blocks"][number]) => void;
   handleTextChange: (protocolElementBlockId: string, content: string) => void;
@@ -325,7 +336,31 @@ function FocusedElementEditorImpl({
 }) {
   // Nur fremde Sperren auf Feldern dieses Punkts lassen ihn neu rendern (K1); den Halter liest
   // der Render danach über collab.isLockedByOther.
-  useFieldLocksSignature(collab, element.blocks.map((block) => block.id));
+  const locksSignature = useFieldLocksSignature(collab, element.blocks.map((block) => block.id));
+
+  // «Hier übernehmen» einer Matrixzelle (F-06): die Sperre gehört danach diesem Tab, gelöst wird sie
+  // aber erst beim Verlassen der Zelle. Darum nach der Übernahme den Fokus in die Zelle setzen - ohne
+  // Fokus bliebe die Sperre hängen, bis jemand die Zelle einmal betritt und wieder verlässt.
+  const cellTakeoversRef = useRef(new Map<string, number>());
+  function takeOverCell(cellFieldKey: string) {
+    cellTakeoversRef.current.set(cellFieldKey, Date.now());
+    collab.takeoverField(cellFieldKey);
+  }
+  useEffect(() => {
+    for (const [cellFieldKey, since] of Array.from(cellTakeoversRef.current)) {
+      if (collab.isLockedByOther(cellFieldKey)) {
+        // Noch nicht bestätigt; nach 10 s gilt die Übernahme als abgelehnt
+        if (Date.now() - since > 10_000) cellTakeoversRef.current.delete(cellFieldKey);
+        continue;
+      }
+      cellTakeoversRef.current.delete(cellFieldKey);
+      const cell = Array.from(document.querySelectorAll<HTMLElement>("[data-cell-lock-key]")).find((node) => node.dataset.cellLockKey === cellFieldKey);
+      const target = cell?.querySelector<HTMLElement>("input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [contenteditable='true'], [tabindex]:not([tabindex='-1'])");
+      if (target) target.focus();
+      // Nichts Fokussierbares (Zelle nur lesbar): Sperre gleich wieder freigeben
+      if (!target || !cell?.contains(document.activeElement)) collab.unlockField(cellFieldKey);
+    }
+  }, [locksSignature, collab]);
   const isParticipantSelectable = useParticipantSelectable();
   const participantNames = useParticipantNameSource(availableParticipants);
   const t = useTranslations("protocols");
@@ -1202,27 +1237,16 @@ function FocusedElementEditorImpl({
     patch: Record<string, unknown>,
     persist = false
   ) {
-    updateMatrixColumn(
-      blockId,
-      blockConfig,
-      columnId,
-      (column) => {
-        // New schema: row_values; old schema: values
-        const currentValues = asObject(column.row_values ?? column.values);
-        const currentCell = asObject(currentValues[rowId]);
-        return {
-          ...column,
-          row_values: {
-            ...currentValues,
-            [rowId]: {
-              ...currentCell,
-              ...patch,
-            },
-          },
-        };
-      },
-      persist
-    );
+    // Zellen einzeln (Collaboration-Audit F-05): lokal anzeigen und nur diese Zelle speichern - mit
+    // dem Inhalt, von dem die Eingabe ausging. Vorher ging jedes Mal der ganze Block an den Server.
+    const before = storedMatrixCell(blockConfig, columnId, rowId);
+    const nextCell = { ...before, ...patch };
+    if (Object.keys(patch).length) noteMatrixCellEdit(blockId, columnId, rowId, before);
+    const nextConfig = withMatrixCell(blockConfig, columnId, rowId, nextCell);
+    if (nextConfig !== blockConfig && Object.keys(patch).length) setBlockConfigLocal(blockId, nextConfig);
+    if (!persist) return;
+    void saveMatrixCell(blockId, columnId, rowId, nextCell, before);
+    writeMatrixChangesToList(blockId, blockConfig, matrixColumns(nextConfig));
   }
 
   function updateMatrixEmbeddedBlock(
@@ -1932,7 +1956,17 @@ function FocusedElementEditorImpl({
                   )}
                   {blockTitle && !isAutoEventBlock ? <h3>{blockTitle}</h3> : null}
                   {block.description_snapshot ? <p className="muted">{block.description_snapshot}</p> : null}
-                  {blockLockHolder ? <LockBadge holder={blockLockHolder} /> : null}
+                  {blockChanges ? <BlockLastChanged store={blockChanges} blockId={block.id} /> : null}
+                  {blockLockHolder ? (
+                    <LockBadge
+                      holder={blockLockHolder}
+                      onTakeover={isReadOnly ? undefined : () => {
+                        // Sperre hierher holen und den Block gleich aktivieren (er hält und löst sie)
+                        collab.takeoverField(blockFieldKey);
+                        onActivateBlock(block.id);
+                      }}
+                    />
+                  ) : null}
                 </div>
                 {canActivate ? (
                   isBlockActive ? (
@@ -3199,6 +3233,7 @@ function FocusedElementEditorImpl({
                                     <div
                                       key={rowId}
                                       className="matrix-board-row"
+                                      data-cell-lock-key={cellFieldKey}
                                       onFocusCapture={() => collab.lockField(cellFieldKey)}
                                       onBlurCapture={(event) => {
                                         if (!event.currentTarget.contains(event.relatedTarget as Node)) {
@@ -3209,7 +3244,7 @@ function FocusedElementEditorImpl({
                                       <MatrixRowLabel
                                         label={String(row.label ?? t("matrixEditor.defaultRowLabel"))}
                                         locked={rowLocked}
-                                        extra={cellLockHolder ? <LockBadge holder={cellLockHolder} /> : null}
+                                        extra={cellLockHolder ? <LockBadge holder={cellLockHolder} onTakeover={isReadOnly ? undefined : () => takeOverCell(cellFieldKey)} /> : null}
                                       />
                                       <div className="matrix-board-row-value">
                                         {renderCell(row, rowId, column, columnId, cellEditable)}

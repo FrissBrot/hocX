@@ -2,6 +2,7 @@ import json
 import logging
 import uuid
 
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -10,13 +11,15 @@ from redis.exceptions import RedisError
 
 from app.core.db import get_db
 from app.core.element_types import element_type_code
-from app.core.redis_client import get_redis_sync, publish_best_effort
+from app.core.redis_client import get_redis_sync
 from app.core.permissions import P
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.models import ElementDefinition, Event, Participant, Protocol, ProtocolElement, ProtocolElementBlock, TemplateElement, TemplateElementBlock
 from app.schemas.protocol import (
     AttendanceStatusUpdate,
+    MatrixCellsUpdate,
+    ProtocolBlockChangeRead,
     ProtocolElementBlockFromEventCreate,
     ProtocolElementBlockRead,
     ProtocolElementBlockUpdate,
@@ -42,7 +45,10 @@ from app.services.snapshot_reference_ids import (
 from app.services.block_config_shape import BlockConfigShapeError, check_block_config_shape
 from app.services.autosave_service import AutosaveService, TextConflictError
 from app.services.access_service import AccessService
-from app.services.collaboration_service import conflicting_lock_holder_sync, protocol_channel
+from app.services import collab_events
+from app.services.collaboration_service import cell_field_key, conflicting_cell_lock_holder_sync, conflicting_lock_holder_sync
+from app.services.field_conflicts import raise_on_conflict
+from app.documents.locking import lock_row as _lock_row
 from app.services.fine_tariff_service import attendance_fine_values
 from app.services.protocol_element_service import BlockConfigConflict
 from app.services.protocol_element_service import ProtocolElementService
@@ -79,19 +85,16 @@ def _broadcast_agenda_changed(
     db: Session, protocol_id: int, action: str, element_public_id: uuid.UUID | None, user: CurrentUser
 ) -> None:
     """Andere offene Editoren über Traktanden-Änderungen informieren (Editor 1a, WS-Typ
-    agenda_changed): aktuelle Reihenfolge mit, damit «reordered» ohne Neuladen geht. Gleicher
-    Kanal wie field_update; Empfänger filtern eigene Updates über die öffentliche Nutzer-ID."""
-    publish_best_effort(
-        protocol_channel(protocol_id),
-        json.dumps({
-            "type": "agenda_changed",
-            "action": action,
-            "element_id": str(element_public_id) if element_public_id else None,
-            "element_ids": [str(element.public_id) for element in ordered_elements(db, protocol_id)],
-            "user_id": str(user.user_public_id),
-            "display_name": user.display_name,
-        }),
-    )
+    agenda_changed): aktuelle Reihenfolge mit, damit «reordered» ohne Neuladen geht. Seit 1.7 mit
+    Revision (collab_events); die Änderung muss vor dem Commit mit note_change vermerkt sein."""
+    collab_events.publish(db, protocol_id, {
+        "type": "agenda_changed",
+        "action": action,
+        "element_id": str(element_public_id) if element_public_id else None,
+        "element_ids": [str(element.public_id) for element in ordered_elements(db, protocol_id)],
+        "user_id": str(user.user_public_id),
+        "display_name": user.display_name,
+    })
 
 
 def _writable_protocol_or_404(db: Session, user: CurrentUser, protocol_id: uuid.UUID) -> Protocol:
@@ -103,45 +106,43 @@ def _writable_protocol_or_404(db: Session, user: CurrentUser, protocol_id: uuid.
     return protocol_service.get_protocol_or_404_not_frozen(db, protocol.id)
 
 
-def _broadcast_block_update(protocol_id: int, read: ProtocolElementBlockRead, user: CurrentUser) -> None:
-    """Same mechanism regular block edits already use (collaboration_ws.py's field_update
-    passthrough) - other viewers of this same protocol see the refresh/sync/undo live with
-    no new frontend WS handling needed.
+def _broadcast_block_update(db: Session, protocol_id: int, read: ProtocolElementBlockRead, user: CurrentUser | None) -> None:
+    """Bestätigte Blockkonfiguration an alle offenen Editoren (Collaboration 1.7: der Server
+    verteilt, nicht mehr der Client). Format wie bisher (field_update «block-<public_id>»), damit
+    auch ältere Clients es verstehen; dazu revision und origin_connection_id (collab_events).
 
-    Sendet dasselbe wie die REST-Antwort (_block_to_read): öffentliche Block- und Nutzer-ID
-    (das Frontend hört auf "block-<public_id>" und filtert eigene Updates über die öffentliche
-    Nutzer-ID), übersetzte Teilnehmer-Referenzen statt interner IDs und config_version, damit
-    die optimistische Sperre der anderen Bearbeiter (CONC-005) nicht auf einem alten Stand
-    bleibt. Vorher kamen diese Updates wegen der internen Block-ID nie an."""
-    publish_best_effort(
-        protocol_channel(protocol_id),
-        json.dumps({
-            "type": "field_update",
-            "field_key": f"block-{read.id}",
-            "patch": {"configuration_snapshot_json": read.configuration_snapshot_json, "config_version": read.config_version},
-            "user_id": str(user.user_public_id),
-            "display_name": user.display_name,
-        }, default=str),
+    Gleicher Inhalt wie die REST-Antwort (_block_to_read): öffentliche IDs, übersetzte
+    Teilnehmer-Referenzen und config_version (CONC-005). ``user=None``: Änderung von ausserhalb des
+    Protokolls (Vorlage), auch eigene Tabs übernehmen sie."""
+    collab_events.publish(db, protocol_id, {
+        "type": "field_update",
+        "field_key": f"block-{read.id}",
+        "patch": {"configuration_snapshot_json": read.configuration_snapshot_json, "config_version": read.config_version},
+        "user_id": str(user.user_public_id) if user is not None else None,
+        "display_name": user.display_name if user is not None else None,
+    })
+
+
+def _note_block_change(db: Session, protocol_id: int, block: ProtocolElementBlock, kind: str, user: CurrentUser) -> None:
+    collab_events.note_change(
+        db, protocol_id, kind, actor_user_id=user.user_id, element_id=block.protocol_element_id, block_id=block.id
     )
 
 
 def broadcast_template_block_config(db: Session, block: ProtocolElementBlock, user: CurrentUser) -> None:
     """Block-Konfiguration, die eine Vorlagenänderung angepasst hat (z. B. Feldanordnung «aus
     Termin», element_definition_service.propagate_source_fields), an offene Editoren des Protokolls.
-    Wie _broadcast_block_update, aber ohne Nutzer-ID: die Änderung stammt nicht aus diesem
-    Protokoll, also sollen auch eigene Tabs mit dem Protokoll sie übernehmen."""
+    Ohne Nutzer-ID: die Änderung stammt nicht aus diesem Protokoll, also sollen auch eigene Tabs mit
+    dem Protokoll sie übernehmen."""
     read = _block_to_read(db, block)
     element = db.get(ProtocolElement, block.protocol_element_id)
-    publish_best_effort(
-        protocol_channel(element.protocol_id),
-        json.dumps({
-            "type": "field_update",
-            "field_key": f"block-{read.id}",
-            "patch": {"configuration_snapshot_json": read.configuration_snapshot_json, "config_version": read.config_version},
-            "user_id": None,
-            "display_name": user.display_name,
-        }, default=str),
-    )
+    collab_events.publish(db, element.protocol_id, {
+        "type": "field_update",
+        "field_key": f"block-{read.id}",
+        "patch": {"configuration_snapshot_json": read.configuration_snapshot_json, "config_version": read.config_version},
+        "user_id": None,
+        "display_name": user.display_name,
+    })
 
 
 def _ensure_readable_protocol_or_404(db: Session, user: CurrentUser, protocol_id: int | None, detail: str) -> None:
@@ -255,6 +256,43 @@ def list_protocol_elements(
     return service.list_protocol_elements(db, protocol.id)
 
 
+@router.get("/protocols/{protocol_id}/block-changes", response_model=list[ProtocolBlockChangeRead])
+def list_protocol_block_changes(
+    protocol_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Letzte Änderung je Block aus dem Änderungsverlauf (Migration 0284): Person, Zeit, Art - ohne
+    Inhalte. Gleiche Prüfungen wie die Elemente (meetings.read, Leserecht am Protokoll; fremde
+    oder unbekannte Protokolle 404)."""
+    require_permission(user, P.MEETINGS_READ)
+    protocol = public_id_service.get_by_public_id(db, Protocol, protocol_id, tenant_id=user.current_tenant_id)
+    if protocol is None or not access_service.can_read_protocol(db, user, protocol.id):
+        raise HTTPException(status_code=404, detail="Protocol not found")
+    rows = db.execute(
+        text(
+            """
+            SELECT DISTINCT ON (l.protocol_element_block_id)
+                   b.public_id AS block_id, e.public_id AS element_id, l.kind, l.created_at, u.display_name, l.revision
+            FROM protocol_change_log l
+            JOIN protocol_element_block b ON b.id = l.protocol_element_block_id
+            JOIN protocol_element e ON e.id = b.protocol_element_id AND e.protocol_id = l.protocol_id
+            LEFT JOIN app_user u ON u.id = l.actor_user_id
+            WHERE l.protocol_id = :protocol_id AND l.tenant_id = :tenant_id
+            ORDER BY l.protocol_element_block_id, l.revision DESC, l.id DESC
+            """
+        ),
+        {"protocol_id": protocol.id, "tenant_id": protocol.tenant_id},
+    ).all()
+    return [
+        ProtocolBlockChangeRead(
+            block_id=row.block_id, element_id=row.element_id, kind=row.kind, changed_at=row.created_at,
+            changed_by=row.display_name, revision=row.revision,
+        )
+        for row in rows
+    ]
+
+
 @router.post("/protocols/{protocol_id}/elements", response_model=ProtocolElementRead, status_code=201)
 def create_protocol_element(
     protocol_id: uuid.UUID,
@@ -275,6 +313,7 @@ def create_protocol_element(
         after_internal_id = anchor.id
     try:
         element = agenda_service.add_element(db, protocol, title=payload.title, after_element_id=after_internal_id)
+        collab_events.note_change(db, protocol.id, "element_added", actor_user_id=user.user_id, element_id=element.id)
         db.commit()
     except AgendaError as exc:
         # Erwartet und vor jedem Schreiben geprüft; get_db beendet die Transaktion
@@ -311,6 +350,7 @@ def put_protocol_element_order(
             element_ids=[element.public_id for element in ordered],
             elements=[ProtocolElementOrderEntry(id=element.public_id, sort_index=element.sort_index) for element in ordered],
         )
+        collab_events.note_change(db, protocol.id, "element_order", actor_user_id=user.user_id)
         db.commit()
     except OrderConflict as exc:
         raise HTTPException(
@@ -344,7 +384,33 @@ def patch_protocol_element(
         raise HTTPException(status_code=404, detail="Protocol element not found")
     protocol_id = access_service.repository.protocol_id_for_element(db, protocol_element_id=element.id)
     _ensure_readable_protocol_or_404(db, user, protocol_id, "Protocol element not found")
-    protocol_service.get_protocol_or_404_not_frozen(db, protocol_id)
+    frozen_checked = protocol_service.get_protocol_or_404_not_frozen(db, protocol_id)
+    fields = payload.model_fields_set - {"expected"}
+    if payload.expected is not None and payload.section_name_snapshot is not None and "section_name_snapshot" in payload.expected:
+        # Collaboration 1.7: Titel feldgenau statt «last write wins», unter Zeilensperre bis zum Commit.
+        # Der Editor kennt den angezeigten Titel (mit Verantwortlichen aus der Liste): gilt ebenfalls
+        # als «unverändert».
+        element = _lock_row(db, element)
+        stored = element.section_name_snapshot
+        base = payload.expected["section_name_snapshot"]
+        if base == resolve_display_section_title(db, element, frozen_checked.status, frozen_checked.tenant_id):
+            base = stored
+        raise_on_conflict(
+            {"section_name_snapshot": stored}, {"section_name_snapshot": base},
+            {"section_name_snapshot": payload.section_name_snapshot},
+            changed_by=collab_events.last_actor_name(db, protocol_id, element_id=element.id, kinds=("element_renamed",)),
+        )
+    if payload.section_name_snapshot is not None:
+        change_kind, agenda_action = "element_renamed", "renamed"
+    elif payload.is_visible_snapshot is not None:
+        change_kind, agenda_action = "element_visibility", "visibility"
+    elif fields & {"sort_index", "section_order_snapshot"}:
+        change_kind, agenda_action = "element_order", "reordered"
+    else:
+        # Übrige Felder (Exportsichtbarkeit, Verantwortliche ...): Empfänger laden die Titel neu
+        change_kind, agenda_action = "element_updated", "renamed"
+    if fields:
+        collab_events.note_change(db, protocol_id, change_kind, actor_user_id=user.user_id, element_id=element.id)
     try:
         protocol_element = service.update_protocol_element(db, element.id, payload)
     except AgendaError as exc:
@@ -356,13 +422,10 @@ def patch_protocol_element(
     if protocol_element is None:
         raise HTTPException(status_code=404, detail="Protocol element not found")
     protocol = protocol_service.get_protocol(db, protocol_element.protocol_id)
-    fields = payload.model_fields_set
-    if payload.section_name_snapshot is not None:
-        _broadcast_agenda_changed(db, protocol.id, "renamed", protocol_element.public_id, user)
-    elif payload.is_visible_snapshot is not None:
-        _broadcast_agenda_changed(db, protocol.id, "visibility", protocol_element.public_id, user)
-    elif fields & {"sort_index", "section_order_snapshot"}:
-        _broadcast_agenda_changed(db, protocol.id, "reordered", None, user)
+    if fields:
+        _broadcast_agenda_changed(
+            db, protocol.id, agenda_action, None if agenda_action == "reordered" else protocol_element.public_id, user
+        )
     return ProtocolElementRead(
         id=protocol_element.public_id,
         protocol_id=public_id_service.resolve_public_id(db, Protocol, protocol_element.protocol_id),
@@ -405,6 +468,7 @@ def patch_protocol_element_block(
         payload.configuration_snapshot_json = list_columns.normalize_config_column_keys(
             db, payload.configuration_snapshot_json, tenant_id=protocol.tenant_id
         )
+    _note_block_change(db, protocol.id, existing, "config", user)
     try:
         protocol_element_block = service.update_protocol_element_block(db, existing.id, payload)
     except BlockConfigConflict as exc:
@@ -426,7 +490,82 @@ def patch_protocol_element_block(
         raise HTTPException(status_code=400, detail="Protocol element block could not be updated") from exc
     if protocol_element_block is None:
         raise HTTPException(status_code=404, detail="Protocol element block not found")
-    return _block_to_read(db, protocol_element_block)
+    read = _block_to_read(db, protocol_element_block)
+    _broadcast_block_update(db, protocol.id, read, user)
+    return read
+
+
+def _matrix_cell_map(column: dict) -> dict:
+    """Zellen einer Spalte (neues Schema row_values, altes values) - wie matrixCellValue im Editor."""
+    cells = column.get("row_values")
+    if not isinstance(cells, dict):
+        cells = column.get("values") if isinstance(column.get("values"), dict) else {}
+    return cells
+
+
+@router.patch("/protocol-element-blocks/{protocol_element_block_id}/matrix-cells", response_model=ProtocolElementBlockRead)
+def set_matrix_cells(
+    protocol_element_block_id: uuid.UUID,
+    payload: MatrixCellsUpdate,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Collaboration-Audit F-05: einzelne Matrixzellen setzen. Der Server liest den aktuellen Stand
+    unter Zeilensperre, setzt nur diese Zellen und speichert (wie die Anwesenheit, CONC-005) - zwei
+    Personen in verschiedenen Zellen überschreiben sich nicht und erhalten keinen config_conflict.
+    Sperrprüfung nur für den Block und genau diese Zellen. Spalten anlegen/entfernen bleibt beim
+    Block-PATCH."""
+    require_permission(user, P.MEETINGS_EDIT)
+    block, protocol = _block_and_protocol_or_404(db, user, protocol_element_block_id)
+    if element_type_code(block.element_type_id) != "matrix":
+        raise HTTPException(status_code=400, detail={"code": "not_a_matrix", "message": "Block is not a matrix"})
+    block_key = f"block-{block.public_id}"
+    cell_keys = [cell_field_key(block_key, cell.row_id, cell.column_id) for cell in payload.cells]
+    try:
+        holder = conflicting_cell_lock_holder_sync(get_redis_sync(), protocol.id, block_key, cell_keys, user.user_id)
+    except RedisError:
+        # Wie _ensure_block_not_locked_by_other: Sperren sind Komfort (CONC-011), die Zeilensperre
+        # unten schützt den Inhalt.
+        logging.getLogger(__name__).warning("Zellsperren für Block %s nicht prüfbar (Redis)", block.public_id, exc_info=True)
+        holder = None
+    if holder is not None:
+        raise HTTPException(status_code=409, detail=f"Wird gerade von {holder.get('display_name', 'einer anderen Person')} bearbeitet")
+
+    block = _lock_row(db, block)
+    current = _block_to_read(db, block).configuration_snapshot_json
+    config = json.loads(json.dumps(current, default=str))
+    columns = config.get("columns") if isinstance(config.get("columns"), list) else []
+    by_id = {str(column.get("id", "")): column for column in columns if isinstance(column, dict)}
+    for cell in payload.cells:
+        column = by_id.get(cell.column_id)
+        if column is None:
+            # Spalte inzwischen entfernt: Client lädt den Block neu (erwartet, kein Fehlerprotokoll)
+            raise HTTPException(status_code=409, detail={"code": "matrix_structure_changed", "message": "Die Matrix wurde inzwischen geändert"})
+        cells = _matrix_cell_map(column)
+        before = cells.get(cell.row_id) if isinstance(cells.get(cell.row_id), dict) else {}
+        if cell.expected is not None:
+            raise_on_conflict(
+                {"cell": before}, {"cell": cell.expected}, {"cell": cell.value},
+                changed_by=collab_events.last_actor_name(db, protocol.id, block_id=block.id),
+            )
+        column["row_values"] = {**cells, cell.row_id: cell.value}
+        column.pop("values", None)
+    try:
+        check_block_config_shape(config)
+    except BlockConfigShapeError as exc:
+        raise HTTPException(status_code=400, detail={"code": "invalid_block_config", "message": str(exc)}) from exc
+    config = normalize_attendance_entries(db, config, protocol.tenant_id, stored_config=block.configuration_snapshot_json)
+    config = normalize_list_snapshot_refs(db, config, protocol.tenant_id)
+    config = list_columns.normalize_config_column_keys(db, config, tenant_id=protocol.tenant_id)
+    _note_block_change(db, protocol.id, block, "matrix_cells", user)
+    try:
+        updated = service.update_protocol_element_block(db, block.id, ProtocolElementBlockUpdate(configuration_snapshot_json=config))
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Matrix cells could not be saved") from exc
+    read = _block_to_read(db, updated)
+    _broadcast_block_update(db, protocol.id, read, user)
+    return read
 
 
 @router.post("/protocol-element-blocks/{protocol_element_block_id}/attendance/{participant_id}", response_model=ProtocolElementBlockRead)
@@ -447,6 +586,7 @@ def set_block_attendance_status(
     if participant_internal_id is None:
         raise HTTPException(status_code=404, detail="Participant not found")
     participant = db.get(Participant, participant_internal_id)
+    _note_block_change(db, protocol.id, block, "attendance", user)
     try:
         updated = service.set_attendance_status(
             db, block.id, participant_internal_id, participant.display_name, payload.status
@@ -457,7 +597,7 @@ def set_block_attendance_status(
     if updated is None:
         raise HTTPException(status_code=404, detail="Protocol element block not found")
     read = _block_to_read(db, updated)
-    _broadcast_block_update(protocol.id, read, user)
+    _broadcast_block_update(db, protocol.id, read, user)
     return read
 
 
@@ -472,11 +612,12 @@ def refresh_block_list_snapshot(
     require_permission(user, P.MEETINGS_EDIT)
     block, protocol = _block_and_protocol_or_404(db, user, protocol_element_block_id)
     track_changes_active = protocol.status == "geplant" and protocol.track_changes_enabled
+    _note_block_change(db, protocol.id, block, "list_snapshot", user)
     block = list_snapshot_service.refresh_block_list_snapshot(
         db, block, protocol.tenant_id, keep_undo=True, protocol=protocol, track_changes_active=track_changes_active
     )
     read = _block_to_read(db, block)
-    _broadcast_block_update(protocol.id, read, user)
+    _broadcast_block_update(db, protocol.id, read, user)
     return read
 
 
@@ -492,11 +633,12 @@ def sync_block_list_snapshot(
     require_permission(user, P.MEETINGS_EDIT)
     block, protocol = _block_and_protocol_or_404(db, user, protocol_element_block_id)
     track_changes_active = protocol.status == "geplant" and protocol.track_changes_enabled
+    _note_block_change(db, protocol.id, block, "list_snapshot", user)
     block = list_snapshot_service.refresh_block_list_snapshot(
         db, block, protocol.tenant_id, keep_undo=False, protocol=protocol, track_changes_active=track_changes_active
     )
     read = _block_to_read(db, block)
-    _broadcast_block_update(protocol.id, read, user)
+    _broadcast_block_update(db, protocol.id, read, user)
     return read
 
 
@@ -508,11 +650,12 @@ def undo_block_list_snapshot(
 ):
     require_permission(user, P.MEETINGS_EDIT)
     block, protocol = _block_and_protocol_or_404(db, user, protocol_element_block_id)
+    _note_block_change(db, protocol.id, block, "list_snapshot", user)
     updated = list_snapshot_service.undo_block_list_snapshot(db, block)
     if updated is None:
         raise HTTPException(status_code=409, detail="Nothing to undo")
     read = _block_to_read(db, updated)
-    _broadcast_block_update(protocol.id, read, user)
+    _broadcast_block_update(db, protocol.id, read, user)
     return read
 
 
@@ -523,7 +666,10 @@ def delete_protocol_element_block(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.MEETINGS_EDIT)
-    existing, _ = _block_and_protocol_or_404(db, user, protocol_element_block_id)
+    existing, protocol = _block_and_protocol_or_404(db, user, protocol_element_block_id)
+    block_public_id = existing.public_id
+    # Ohne Block-Verweis: der Block ist beim Commit gelöscht (FK des Verlaufs)
+    collab_events.note_change(db, protocol.id, "block_deleted", actor_user_id=user.user_id, element_id=existing.protocol_element_id)
     try:
         found = service.delete_protocol_element_block(db, existing.id)
     except SQLAlchemyError as exc:
@@ -531,6 +677,10 @@ def delete_protocol_element_block(
         raise HTTPException(status_code=400, detail="Protocol element block could not be deleted") from exc
     if not found:
         raise HTTPException(status_code=404, detail="Protocol element block not found")
+    collab_events.publish(db, protocol.id, {
+        "type": "structure_changed", "reason": "block_deleted", "block_id": str(block_public_id),
+        "user_id": str(user.user_public_id), "display_name": user.display_name,
+    })
 
 
 @router.post("/protocol-elements/{protocol_element_id}/blocks/from-event", response_model=list[ProtocolElementBlockRead])
@@ -554,6 +704,7 @@ def create_protocol_element_block_from_event(
     event_internal_id = public_id_service.resolve_internal_id(db, Event, payload.event_id, tenant_id=user.current_tenant_id)
     if event_internal_id is None:
         raise HTTPException(status_code=400, detail="Event does not belong to current tenant")
+    collab_events.note_change(db, protocol.id, "block_added", actor_user_id=user.user_id, element_id=element.id)
     try:
         # Alle Blöcke, die das Element pro Termin vorsieht (nicht nur den ersten)
         protocol_blocks = protocol_service.add_event_blocks_to_element(
@@ -567,6 +718,10 @@ def create_protocol_element_block_from_event(
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Block could not be created") from exc
+    collab_events.publish(db, protocol.id, {
+        "type": "structure_changed", "reason": "block_added", "element_id": str(element.public_id),
+        "user_id": str(user.user_public_id), "display_name": user.display_name,
+    })
     return [_block_to_read(db, protocol_block) for protocol_block in protocol_blocks]
 
 
@@ -583,9 +738,10 @@ def accept_tracked_list_entry(
     (see the public_id migration's deferred scope for block/snapshot JSON payloads)."""
     require_permission(user, P.MEETINGS_EDIT)
     block, protocol = _block_and_protocol_or_404(db, user, protocol_element_block_id)
+    _note_block_change(db, protocol.id, block, "list_snapshot", user)
     block = list_snapshot_service.accept_tracked_list_entry(db, block, entry_id)
     read = _block_to_read(db, block)
-    _broadcast_block_update(protocol.id, read, user)
+    _broadcast_block_update(db, protocol.id, read, user)
     return read
 
 
@@ -599,9 +755,10 @@ def accept_tracked_row(
     """'Ausblenden' for one row-link ('Zeile aus Liste') form row's red tracked-change highlight."""
     require_permission(user, P.MEETINGS_EDIT)
     block, protocol = _block_and_protocol_or_404(db, user, protocol_element_block_id)
+    _note_block_change(db, protocol.id, block, "config", user)
     block = list_snapshot_service.accept_tracked_row(db, block, row_id)
     read = _block_to_read(db, block)
-    _broadcast_block_update(protocol.id, read, user)
+    _broadcast_block_update(db, protocol.id, read, user)
     return read
 
 
@@ -613,7 +770,8 @@ def accept_text_tracked_changes(
 ):
     """'Ausblenden' for a text block's red tracked-change highlight (whole block)."""
     require_permission(user, P.MEETINGS_EDIT)
-    existing, _ = _block_and_protocol_or_404(db, user, protocol_element_block_id)
+    existing, protocol = _block_and_protocol_or_404(db, user, protocol_element_block_id)
+    _note_block_change(db, protocol.id, existing, "text", user)
     try:
         result = autosave_service.accept_tracked_changes(db, existing.id)
     except SQLAlchemyError as exc:
@@ -621,7 +779,24 @@ def accept_text_tracked_changes(
         raise HTTPException(status_code=400, detail="Change could not be accepted") from exc
     if result is None:
         raise HTTPException(status_code=404, detail="Text block not found")
+    _broadcast_text(db, protocol.id, existing.public_id, result, user)
     return ProtocolTextRead(**result)
+
+
+def _broadcast_text(db: Session, protocol_id: int, block_public_id: uuid.UUID, result: dict, user: CurrentUser) -> None:
+    """Gespeicherten Text an alle offenen Editoren (1.7: Server statt Client, daher kommt auch der
+    letzte Stand an, wenn die Sperre schon frei ist - Rest von F-01)."""
+    collab_events.publish(db, protocol_id, {
+        "type": "field_update",
+        "field_key": f"block-{block_public_id}",
+        "patch": {
+            "text_content": result["content"],
+            "tracked_dirty": result["tracked_dirty"],
+            "tracked_baseline_content": result["tracked_baseline_content"],
+        },
+        "user_id": str(user.user_public_id),
+        "display_name": user.display_name,
+    })
 
 
 @router.put("/protocol-element-blocks/{protocol_element_block_id}/text", response_model=ProtocolTextRead)
@@ -644,6 +819,7 @@ def put_protocol_text(
             track_changes_active=track_changes_active,
             block_config=block.configuration_snapshot_json,
             expected_content=payload.expected_content,
+            on_change=lambda: _note_block_change(db, protocol.id, block, "text", user),
         )
     except TextConflictError as exc:
         # Konfliktprüfung läuft unter Zeilensperre im Service (Audit MAIN-BE-011).
@@ -651,4 +827,7 @@ def put_protocol_text(
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Text block could not be saved") from exc
+    if result.get("changed", True):
+        _broadcast_text(db, protocol.id, block.public_id, result, user)
+    result.pop("changed", None)
     return ProtocolTextRead(**result)

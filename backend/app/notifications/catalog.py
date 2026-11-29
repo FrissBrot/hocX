@@ -49,6 +49,11 @@ CATEGORIES: dict[str, Category] = {
     "security_logins": Category("security_logins"),
     # Datei-Import aus Cloud-Diensten: Anbieter verlangt neue Anmeldung (nur mit files.import)
     "imports": Category("imports", permission="files.import"),
+    # Externe Quellen (1.7): Verbindung mit gespeichertem Passwort pausiert (nur integrations.manage)
+    "integrations": Category("integrations", permission="integrations.manage"),
+    # Mitteilungen des Betreibers an die Verwaltung (z. B. geänderte Liste der
+    # Unterauftragsbearbeiter, LEG-004): Pflichtmitteilung, nur an Konten mit settings.manage
+    "platform_notices": Category("platform_notices", configurable=False, permission="settings.manage"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -75,6 +80,9 @@ KINDS: dict[str, Kind] = {
     # Passwort bei einer Anmeldung als geleakt erkannt (1.5.2, app/auth_security/breach.py): genau
     # eine Mail je Markierung, nicht je Anmeldung
     "security.password_breached": Kind("security.password_breached", "account", "account.login_alert"),
+    # Hinweis der Plattform an die Vereins-Admins zu einem Sicherheitsvorfall (1.7, Plattform-Admin ›
+    # Sicherheit › Vorfälle › «Mandanten informieren»): nur Zahlen des eigenen Vereins, Pflicht
+    "security.incident_notice": Kind("security.incident_notice", "account", "security.incident_notice"),
     # Login-E-Mail geändert: eigene Gruppe, geht an die ALTE Adresse (payload old_email, dispatch)
     "security.email_changed": Kind("security.email_changed", "account", "account.email_changed"),
     # Busse droht: 3 Tage vor der Fälligkeit einer offenen Aufgabe mit Pendenzen-Busse, ersetzt für
@@ -94,6 +102,11 @@ KINDS: dict[str, Kind] = {
     # Datei-Import (alle Quellen) beendet bzw. unterbrochen: Zahlen und Link zum Bericht, keine Dateinamen
     "cloud_import.done": Kind("cloud_import.done", "imports", "cloud_import"),
     "cloud_import.failed": Kind("cloud_import.failed", "imports", "cloud_import"),
+    # Externe Quelle (eCamp) pausiert: Anmeldung abgelehnt oder wiederholt fehlgeschlagen (einrichtende Person)
+    "integration.paused": Kind("integration.paused", "integrations", "integration"),
+    # Liste der Unterauftragsbearbeiter: der Betreiber informiert die Vereins-Admins ausdrücklich
+    # («Vereine informieren», notifications/platform.py) - sofort, keine Bündelung nötig
+    "platform.subprocessors_changed": Kind("platform.subprocessors_changed", "platform_notices", "platform.subprocessors"),
 }
 
 CONFIGURABLE_CATEGORIES = tuple(key for key, category in CATEGORIES.items() if category.configurable)

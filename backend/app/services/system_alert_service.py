@@ -66,6 +66,8 @@ _CHECK_TITLES_DE = {
     "tenant_offboarding": "Offboarding",
     "admin_passkeys": "Admin-Passkeys",
     "admin_without_passkey": "Admin-Konten ohne Passkey",
+    "subprocessors": "Unterauftragsbearbeiter",
+    "subprocessor_notice": "Unterauftragsbearbeiter: Information der Vereine",
     "captcha_endpoint": "Captcha-Endpunkt",
     "security": "Sicherheitsereignisse",
     "auth_protection": "Anmeldeschutz",
@@ -74,6 +76,7 @@ _CHECK_TITLES_DE = {
     "photo_queue": "Bildanalyse-Warteschlange",
     "document_queue": "Dokumentverarbeitung",
     "runtime": "Auslastung der Dienstprozesse",
+    "collaboration": "Live-Zusammenarbeit",
     "overload": "Überlast-Schutz",
     "render_queue": "PDF-Aufträge",
     "cloud_import": "Cloud-Import",
@@ -99,6 +102,8 @@ _CHECK_PROBLEM_TITLES_DE = {
     "tenant_offboarding": "Mandanten nach Vertragsende noch nicht gelöscht",
     "admin_passkeys": "Admin-Passkey gesperrt (Zähler zurückgelaufen, möglicher Klon)",
     "admin_without_passkey": "Aktives Admin-Konto ohne Passkey",
+    "subprocessors": "Liste der Unterauftragsbearbeiter ist leer",
+    "subprocessor_notice": "Unterauftragsbearbeiter geändert, Vereine noch nicht informiert",
     "captcha_endpoint": "Captcha-Endpunkt nicht erreichbar",
     "security": "Auffällige Sicherheitsereignisse",
     "auth_protection": "Anmeldeschutz gestört oder Redis fast voll",
@@ -107,6 +112,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "photo_queue": "Bildanalyse-Warteschlange staut sich",
     "document_queue": "Dokumentverarbeitung staut sich oder scheitert",
     "runtime": "Dienstprozesse blockiert oder ausgelastet",
+    "collaboration": "Live-Ereignisse gehen verloren",
     "overload": "Überlast: neue Nutzer werden abgewiesen",
     "render_queue": "PDF-Aufträge stauen sich oder scheitern",
     "cloud_import": "Cloud-Import: Client-Secret läuft ab oder Importe hängen",
@@ -218,6 +224,16 @@ def _check_message(check) -> str:
                 f"{params.get('count')} Mandanten haben ihr Vertragsende vor über {params.get('days')} Tagen erreicht - "
                 "Daten löschen (Adminportal → Mandanten)."
             )
+        case "subprocessor_notice":
+            return (
+                "Die Liste der Unterauftragsbearbeiter wurde seit der letzten Information geändert - im Adminportal "
+                "unter Rechtliches «Vereine informieren» auslösen (RUNBOOK Abschnitt 29.2)."
+            )
+        case "subprocessors":
+            return (
+                "Die öffentliche Seite «Unterauftragsbearbeiter» zeigt «wird ergänzt» - Liste im Adminportal "
+                "unter Rechtliches eintragen (RUNBOOK Abschnitt 29.2)."
+            )
         case "admin_passkeys":
             return (
                 f"{params.get('count')} Admin-Passkey(s) gesperrt, weil der Zähler zurücklief - Schlüssel prüfen, "
@@ -259,6 +275,12 @@ def _check_message(check) -> str:
                 f"Event-Loop bis {params.get('maxLagMs')} ms blockiert, DB-Pool bis {params.get('poolPeakPercent')} %, "
                 f"Threadpool bis {params.get('threadPeakPercent')} % belegt, {params.get('poolTimeouts')} Pool-Zeitüberschreitungen "
                 f"({params.get('instances')} Prozesse, letzte Minute) - Logs von backend/abgabebox-backend prüfen."
+            )
+        case "collaboration":
+            return (
+                f"{params.get('publishFailed')} Live-Ereignisse nicht gesendet, {params.get('reconnects')} Pub/Sub-Neuverbindungen "
+                f"in der letzten Minute ({params.get('open')} offene Editoren) - Redis und Backend-Logs prüfen. "
+                "Clients laden über die Revision nach, Daten gehen nicht verloren."
             )
         case "overload":
             return (

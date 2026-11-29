@@ -5,7 +5,7 @@
     "createdIntro": "Anyone with this link can download the files without logging in.",
     "creatingEllipsis": "Creating…",
     "doneButton": "Done",
-    "expiryHelp": "Optional – without an expiry date the link stays active until revoked.",
+    "expiryHelp": "Suggestion: {days, number} days. After that the link can no longer be reached; without a date the same period applies.",
     "expiryLabel": "Expiry date",
     "nameLabel": "Name (optional)",
     "nameHelp": "Shown as the title of the shared page. Leave empty to use the suggestion.",
@@ -20,7 +20,9 @@
     "metadataCameraHelp": "Model, serial number, lens and exposure settings.",
     "metadataHelp": "Details that are switched off are removed from the photos when they are downloaded.",
     "albumLiveNotice": "Album links are “live”: photos added to the album later appear in the link automatically – including automatically sorted ones once they are released.",
-    "linkHelp": "Anyone with the link can view and download the photos without signing in. Switched-off details (location, date, camera) are removed from the files. You can revoke the link at any time under «Shared links»."
+    "linkHelp": "Anyone with the link can view and download the photos without signing in. Switched-off details (location, date, camera) are removed from the files. You can revoke the link at any time under «Shared links».",
+    "unlimitedLabel": "No expiry",
+    "unlimitedHelp": "The link stays active until someone revokes it. Only choose this if the content should remain publicly reachable permanently."
   },
   "emptyDescription": "Use \"Share\" on files, photos or a photo album to create a download link without logging in.",
   "emptyTitle": "No links yet",

@@ -67,7 +67,14 @@ register(Provider(
 
 
 def _submission_links(db: Session, tenant_id: int) -> list[PublicLink]:
-    links = db.scalars(select(SubmissionLink).where(SubmissionLink.tenant_id == tenant_id).order_by(SubmissionLink.name)).all()
+    now = datetime.now(UTC)
+    links = db.scalars(
+        select(SubmissionLink).where(
+            SubmissionLink.tenant_id == tenant_id,
+            # Abgelaufene gelten nicht mehr (Modulkommentar oben)
+            or_(SubmissionLink.expires_at.is_(None), SubmissionLink.expires_at > now),
+        ).order_by(SubmissionLink.name)
+    ).all()
     if not links:
         return []
     titles: dict[int, list[str]] = {}
@@ -85,7 +92,8 @@ def _submission_links(db: Session, tenant_id: int) -> list[PublicLink]:
         PublicLink(
             kind="submission_link", id=str(link.public_id), label=link.name,
             params={"count": len(titles.get(link.id, [])), "assignments": ", ".join(titles.get(link.id, []))},
-            created_at=link.created_at, expiry="window", manage_href="/submission-assignments",
+            created_at=link.created_at, expiry="date" if link.expires_at else "window", expires_at=link.expires_at,
+            manage_href="/submission-assignments",
         )
         for link in links
     ]

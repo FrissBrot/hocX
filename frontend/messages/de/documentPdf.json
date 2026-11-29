@@ -480,7 +480,9 @@
       "capture_changes": "Datumskorrekturen",
       "import_items": "Datei-Importe",
       "place_changes": "Ortsänderungen",
-      "upload_items": "Upload-Einträge"
+      "upload_items": "Upload-Einträge",
+      "protocol_changes": "Protokoll-Änderungen",
+      "dpa_acceptances": "Auftragsbearbeitungsvertrag"
     },
     "col": {
       "first_name": "Vorname",
@@ -558,14 +560,16 @@
       "reason": "Grund",
       "source": "Quelle",
       "tags": "Tags",
-      "undone_at": "Rückgängig gemacht am"
+      "undone_at": "Rückgängig gemacht am",
+      "version": "Version",
+      "accepted_at": "Angenommen am"
     },
     "file": {
       "workbook": "Auskunft",
       "readme": "LIESMICH",
       "personalPrefix": "Datenauskunft"
     },
-    "personalReadme": "Datenauskunft für {name} ({tenant}), erstellt am {date}.\n\nAuskunft.xlsx enthält je Bereich ein Blatt: Stammdaten, Anwesenheit (nur eigene Zeilen), Bussen, Aufgaben, Verantwortlichkeiten, Termine, Listen, selbst hochgeladene Dateien (Liste), Anmeldefaktoren und Kalender-Abos (ohne Geheimnisse), Aktivität und Erwähnungen in Protokolltexten.\ndaten.json enthält dieselben Daten maschinenlesbar.\n\nErwähnungen werden per Namenssuche gefunden und können unvollständig sein. Protokolle und Kassendaten werden von der Organisation aufbewahrt; Fragen dazu richtest du an die Organisation.",
+    "personalReadme": "Datenauskunft für {name} ({tenant}), erstellt am {date}.\n\nAuskunft.xlsx enthält je Bereich ein Blatt: Stammdaten, Anwesenheit (nur eigene Zeilen), Bussen, Aufgaben, Verantwortlichkeiten, Termine, Listen, selbst hochgeladene Dateien (Liste), Anmeldefaktoren und Kalender-Abos (ohne Geheimnisse), Aktivität, von dir angenommene Fassungen des Auftragsbearbeitungsvertrags und Erwähnungen in Protokolltexten.\ndaten.json enthält dieselben Daten maschinenlesbar.\n\nErwähnungen werden per Namenssuche gefunden und können unvollständig sein. Protokolle und Kassendaten werden von der Organisation aufbewahrt; Fragen dazu richtest du an die Organisation.",
     "tenant": {
       "prefix": "Gesamtexport",
       "yes": "ja",
@@ -577,7 +581,8 @@
         "fines": "Bussen",
         "finances": "Finanzen",
         "todos": "Aufgaben",
-        "uploads": "Uploads"
+        "uploads": "Uploads",
+        "protocolHistory": "Protokoll-Verlauf"
       },
       "sheet": {
         "members": "Mitglieder",
@@ -591,7 +596,8 @@
         "captureChanges": "Datumskorrekturen",
         "importItems": "Datei-Importe",
         "placeChanges": "Ortsänderungen",
-        "uploadItems": "Upload-Einträge"
+        "uploadItems": "Upload-Einträge",
+        "protocolChanges": "Protokoll-Änderungen"
       },
       "folder": {
         "lists": "Listen",
@@ -712,7 +718,9 @@
       "fineUpcoming": "Busse droht",
       "fineIssued": "Neue Busse",
       "submissionWithdrawn": "Abgabe zurückgezogen",
-      "cloudImport": "Datei-Import"
+      "cloudImport": "Datei-Import",
+      "incident": "Sicherheit",
+      "platform": "Mitteilung des Betreibers"
     },
     "title": {
       "todosNew": "Neue Aufgaben für dich",
@@ -730,7 +738,9 @@
       "loginCode": "Dein Bestätigungscode",
       "cloudImportReauth": "Neu anmelden, damit der Import weiterläuft",
       "cloudImportDone": "Datei-Import abgeschlossen",
-      "cloudImportFailed": "Datei-Import unterbrochen"
+      "cloudImportFailed": "Datei-Import unterbrochen",
+      "incidentNotice": "Auffällige Anmeldeversuche bei {tenant}",
+      "subprocessorsChanged": "Änderung bei den Unterauftragsbearbeitern"
     },
     "weekday": {
       "0": "Montag",
@@ -839,6 +849,30 @@
         "too_many_bytes": "Die Auswahl ist zu gross für einen Import.",
         "too_many_folders": "Die Auswahl enthält zu viele Ordner für einen Import."
       }
+    },
+    "incidentNotice": {
+      "subject": "{tenant}: Sicherheitshinweis von hocX",
+      "intro": {
+        "net": "Aus einem Netz gab es viele fehlgeschlagene Anmeldeversuche, auch auf Konten von {tenant}.",
+        "account": "Ein Konto von {tenant} war das Ziel vieler fehlgeschlagener Anmeldeversuche.",
+        "tenant": "Viele Konten von {tenant} hatten fehlgeschlagene Anmeldeversuche.",
+        "other": "Der Anmeldeschutz von hocX hat Anmeldeversuche bemerkt, die auch {tenant} betreffen."
+      },
+      "period": "Zeitraum: {start} bis {end}",
+      "hint": "Der Anmeldeschutz hat die Versuche abgewehrt. Bitte erinnere die Mitglieder an sichere Passwörter und einen zweiten Faktor. Bei Fragen hilft der hocX-Support (Vorfall {incident}).",
+      "mandatory": "Sicherheitshinweise an die Verwaltung bekommst du immer, sie lassen sich nicht abschalten.",
+      "failuresOne": "{count} fehlgeschlagener Versuch bei {tenant}",
+      "failuresOther": "{count} fehlgeschlagene Versuche bei {tenant}",
+      "accountsOne": "{count} betroffenes Konto",
+      "accountsOther": "{count} betroffene Konten"
+    },
+    "platform": {
+      "subprocessorsSubject": "hocX: Änderung bei den Unterauftragsbearbeitern",
+      "subprocessorsBody": "Der Betreiber von hocX informiert über eine Änderung der Liste der Unterauftragsbearbeiter. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
+      "subprocessorsHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Bitte sieh dir die Liste an; bei Einwänden wende dich an den Betreiber.",
+      "subprocessorsButton": "Liste ansehen",
+      "subprocessorsEffective": "Die Änderung gilt ab {date}.",
+      "subprocessorsMessageLabel": "Mitteilung des Betreibers:"
     }
   },
   "eventField": {

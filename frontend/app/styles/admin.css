@@ -692,6 +692,20 @@
   gap: var(--space-1);
 }
 
+/* Kennzahlen-Zeile über einer Admin-Tabelle (Jobs, Domains, Uploads, Zustellung): StatTile-Kacheln,
+   die sich die Breite teilen und unter 640 px zweispaltig umbrechen. */
+.admin-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+}
+
+@media (max-width: 640px) {
+  .admin-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Filterfelder der Admin-Tabellen (Audit-Log, Fehler, Benutzer) */
 .admin-filter-grid {
   display: grid;
@@ -717,6 +731,13 @@
 /* «hocX» steht im Titel «hocX Konsole» */
 .admin-sidebar .admin-brand-copy .eyebrow {
   display: none;
+}
+
+/* Zeichen der Konsole ist das Favicon-Bild (dunkel mit hellem Zeichen, in beiden Themes gleich):
+   kein Token-Hintergrund dahinter, der in Dark als blauer Rand durchscheinen würde */
+.admin-brand-mark {
+  flex-shrink: 0;
+  background: transparent;
 }
 
 .admin-brand-copy {
@@ -1035,4 +1056,13 @@
   .admin-security-tiles {
     grid-template-columns: 1fr;
   }
+}
+
+/* Rechtliches: Vertragstext im Formular (Markdown), feste Schrift, in der Höhe ziehbar */
+.admin-dpa-body {
+  min-height: 320px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  resize: vertical;
 }

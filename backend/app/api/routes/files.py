@@ -170,6 +170,8 @@ def list_files(
     # Radius in km (ohne Angabe nach Ortsart); mit sort_by=relevance nach Distanz sortiert.
     near: Annotated[str | None, Query(max_length=80)] = None,
     near_km: Annotated[float | None, Query(ge=0.5, le=200)] = None,
+    # Aktivitäten (Zeitmarker, 0300): nur Fotos, die diesem Marker zugeordnet sind (404 bei fremder ID)
+    time_marker_id: Annotated[uuid.UUID | None, Query()] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -231,6 +233,7 @@ def list_files(
         protocol_scope=access_service.protocol_read_scope(db, user),
         near=photo_places.near_subquery(near_filter) if near_filter is not None else None,
         near_sort=sees_location,
+        time_marker_id=_visible_time_marker(db, user, time_marker_id) if time_marker_id is not None else None,
     )
     # Ortsname nur für Fotos des eigenen Mandanten; Distanz nur für Konten, die Koordinaten sehen
     photo_places.attach_places(db, user.current_tenant_id, items, near=near_filter, with_distance=sees_location)
@@ -274,6 +277,8 @@ def files_timeline(
     upload_job_id: Annotated[uuid.UUID | None, Query()] = None,
     near: Annotated[str | None, Query(max_length=80)] = None,
     near_km: Annotated[float | None, Query(ge=0.5, le=200)] = None,
+    # Aktivitäten (Zeitmarker, 0300): nur Fotos, die diesem Marker zugeordnet sind (404 bei fremder ID)
+    time_marker_id: Annotated[uuid.UUID | None, Query()] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -292,7 +297,20 @@ def files_timeline(
         upload_job_id=upload_job_id,
         protocol_scope=access_service.protocol_read_scope(db, user),
         near=photo_places.near_subquery(near_filter) if near_filter is not None else None,
+        time_marker_id=_visible_time_marker(db, user, time_marker_id) if time_marker_id is not None else None,
     )
+
+
+def _visible_time_marker(db: Session, user: CurrentUser, marker_id: uuid.UUID | None) -> uuid.UUID | None:
+    """Zeitmarker-Filter nur mit Fotos-Leserecht und nur für Marker des eigenen Mandanten (sonst 404)."""
+    if marker_id is None:
+        return None
+    from app.services.connections import views as connection_views
+
+    require_permission(user, P.PHOTOS_READ)
+    if connection_views.marker_for_tenant(db, user.current_tenant_id, marker_id) is None:
+        raise HTTPException(status_code=404, detail="Aktivität nicht gefunden")
+    return marker_id
 
 
 @router.get("/files/tags", response_model=list[str])
@@ -1153,8 +1171,15 @@ async def _upload_image_impl(  # loop-ok: nur über run_coroutine_in_thread (cor
         job = upload_job_service.protocol_day_job(db, tenant_id=stored_file.tenant_id, protocol_id=protocol_id, created_by=user.user_id)
         upload_job_service.record_new_file(db, job, stored_file)
 
+    from app.services import collab_events
+
+    if protocol_id is not None:
+        collab_events.note_change(
+            db, protocol_id, "images", actor_user_id=user.user_id,
+            element_id=protocol_element_block.protocol_element_id, block_id=protocol_element_block.id,
+        )
     try:
-        return await service.save_protocol_image(
+        saved = await service.save_protocol_image(
             db,
             protocol_element_block=protocol_element_block,
             file=file,
@@ -1176,6 +1201,24 @@ async def _upload_image_impl(  # loop-ok: nur über run_coroutine_in_thread (cor
             db.rollback()
             _record_protocol_image_rejection(db, user, protocol_element_block, protocol_id, file, reason)
         raise
+    if protocol_id is not None:
+        _broadcast_block_images(db, protocol_id, protocol_element_block, user)
+    return saved
+
+
+def _broadcast_block_images(db: Session, protocol_id: int, block: ProtocolElementBlock, user: CurrentUser) -> None:
+    """Bilderliste des Blocks nach dem Commit aus der Datenbank an alle offenen Editoren
+    (Collaboration-Audit F-08: vorher sendete der Client seine eigene Liste)."""
+    from app.services import collab_events
+
+    images = service.list_protocol_images(db, block.id)
+    collab_events.publish(db, protocol_id, {
+        "type": "field_update",
+        "field_key": f"block-{block.public_id}-images",
+        "patch": jsonable_encoder(images),
+        "user_id": str(user.user_public_id),
+        "display_name": user.display_name,
+    })
 
 
 def _protocol_image_rejection_reason(exc: HTTPException) -> str | None:
@@ -1230,6 +1273,12 @@ def delete_image(
         raise HTTPException(status_code=404, detail="Image not found")
     _ensure_readable_block_or_404(db, user, protocol_image.protocol_element_block_id, "Image not found")
     _ensure_block_protocol_not_frozen(db, protocol_image.protocol_element_block_id)
+    from app.services import collab_events
+
+    block = db.get(ProtocolElementBlock, protocol_image.protocol_element_block_id)
+    protocol_id = access_service.repository.protocol_id_for_block(db, protocol_element_block_id=block.id)
+    if protocol_id is not None:
+        collab_events.note_change(db, protocol_id, "images", actor_user_id=user.user_id, element_id=block.protocol_element_id, block_id=block.id)
     try:
         deleted = service.delete_protocol_image(db, protocol_image.id)
     except SQLAlchemyError as exc:
@@ -1237,6 +1286,8 @@ def delete_image(
         raise HTTPException(status_code=400, detail="Image could not be deleted") from exc
     if not deleted:
         raise HTTPException(status_code=404, detail="Image not found")
+    if protocol_id is not None:
+        _broadcast_block_images(db, protocol_id, block, user)
     return {"message": "Image deleted"}
 
 
@@ -1256,8 +1307,7 @@ def patch_image_caption(
     Block nicht von einer anderen Person gesperrt (409). Andere Editoren erhalten die neue
     Bildliste über denselben WS-Schlüssel wie beim Hochladen (block-<id>-images)."""
     from app.api.routes.protocol_elements import _ensure_block_not_locked_by_other
-    from app.core.redis_client import publish_best_effort
-    from app.services.collaboration_service import protocol_channel
+    from app.services import collab_events
 
     require_permission(user, P.MEETINGS_EDIT)
     enforce_rate_limit(f"protocol-image-caption:{user.user_id}", limit=IMAGE_CAPTION_LIMIT_PER_MINUTE, period_seconds=60)
@@ -1275,22 +1325,14 @@ def patch_image_caption(
     _ensure_block_not_locked_by_other(protocol.id, block.public_id, user)
     protocol_image.caption = payload.caption
     db.add(protocol_image)
+    collab_events.note_change(db, protocol.id, "images", actor_user_id=user.user_id, element_id=block.protocol_element_id, block_id=block.id)
     try:
         db.commit()
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Caption could not be saved") from exc
+    _broadcast_block_images(db, protocol.id, block, user)
     images = service.list_protocol_images(db, block.id)
-    publish_best_effort(
-        protocol_channel(protocol.id),
-        json.dumps({
-            "type": "field_update",
-            "field_key": f"block-{block.public_id}-images",
-            "patch": jsonable_encoder(images),
-            "user_id": str(user.user_public_id),
-            "display_name": user.display_name,
-        }),
-    )
     updated = next((image for image in images if image.id == protocol_image.public_id), None)
     if updated is None:
         raise HTTPException(status_code=404, detail="Image not found")

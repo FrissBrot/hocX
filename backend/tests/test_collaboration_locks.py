@@ -37,11 +37,16 @@ def test_lock_is_exclusive_reclaimable_and_only_released_by_its_holder():
         assert await collab.try_acquire_lock(protocol_id, "block-1", "c1", 1, "Anna") is None
         holder = await collab.try_acquire_lock(protocol_id, "block-1", "c2", 2, "Bruno")
         assert holder["user_id"] == 1
-        # Gleiche Person, zweiter Tab: übernimmt
-        assert await collab.try_acquire_lock(protocol_id, "block-1", "c3", 1, "Anna") is None
+        # Gleiche Person, zweiter Tab (1.7, F-06): nur mit ausdrücklicher Übernahme
+        assert (await collab.try_acquire_lock(protocol_id, "block-1", "c3", 1, "Anna"))["connection_id"] == "c1"
+        assert await collab.try_acquire_lock(protocol_id, "block-1", "c3", 1, "Anna", takeover=True) is None
+        # Übernahme fremder Sperren gibt es nicht
+        assert (await collab.try_acquire_lock(protocol_id, "block-1", "c2", 2, "Bruno", takeover=True))["user_id"] == 1
         assert await collab.release_lock(protocol_id, "block-1", 2, "c2") is False
         assert await collab.refresh_lock(protocol_id, "block-1", 2) is False
-        assert await collab.refresh_lock(protocol_id, "block-1", 1) is True
+        # Der alte Tab verlängert die übernommene Sperre nicht mehr
+        assert await collab.refresh_lock(protocol_id, "block-1", 1, "c1") is False
+        assert await collab.refresh_lock(protocol_id, "block-1", 1, "c3") is True
         assert await collab.release_lock(protocol_id, "block-1", 1, "c3") is True
         assert await collab.locks_snapshot(protocol_id) == {}
 
@@ -161,9 +166,46 @@ def test_delayed_unlock_of_one_tab_does_not_release_the_same_users_lock_in_anoth
     async def scenario():
         collab = CollaborationService(get_redis())
         assert await collab.try_acquire_lock(protocol_id, "block-1", "tab1", 1, "Anna") is None
-        assert await collab.try_acquire_lock(protocol_id, "block-1", "tab2", 1, "Anna") is None
+        assert await collab.try_acquire_lock(protocol_id, "block-1", "tab2", 1, "Anna", takeover=True) is None
         assert await collab.release_lock(protocol_id, "block-1", 1, "tab1") is False
         assert set(await collab.locks_snapshot(protocol_id)) == {"block-1"}
         assert await collab.release_lock(protocol_id, "block-1", 1, "tab2") is True
 
     _run(scenario())
+
+
+def test_locks_and_presence_of_a_dead_process_are_free_immediately():
+    """Collaboration-Audit F-12: nach einem Neustart (Prozess weg, kein Close) blieben Sperre und
+    Präsenz bis zu 60 bzw. 90 s stehen und REST lehnte Schreibzugriffe anderer ab."""
+    protocol_id = _protocol()
+    redis_sync = get_redis_sync()
+    dead, alive = f"dead{protocol_id}", f"alive{protocol_id}"
+    redis_sync.set(module.process_key(dead), "1", ex=30)
+    redis_sync.set(module.process_key(alive), "1", ex=30)
+
+    async def scenario():
+        crashed = CollaborationService(get_redis(), process_id=dead)
+        survivor = CollaborationService(get_redis(), process_id=alive)
+        assert await crashed.try_acquire_lock(protocol_id, "block-1", "c1", 1, "Anna") is None
+        await crashed.join(protocol_id, "c1", 1, "Anna")
+        await survivor.join(protocol_id, "c2", 2, "Bruno")
+        assert conflicting_lock_holder_sync(redis_sync, protocol_id, "block-1", 2)["user_id"] == 1
+        # Prozess beendet: Lebenszeichen weg (kill -9: läuft nach PROCESS_TTL_SECONDS ab)
+        redis_sync.delete(module.process_key(dead))
+        assert conflicting_lock_holder_sync(redis_sync, protocol_id, "block-1", 2) is None
+        assert [entry["user_id"] for entry in await survivor.presence_snapshot(protocol_id)] == [2]
+        assert await survivor.locks_snapshot(protocol_id) == {}
+        assert await survivor.try_acquire_lock(protocol_id, "block-1", "c2", 2, "Bruno") is None
+
+    _run(scenario())
+
+
+def test_token_bucket_limits_message_floods():
+    from app.api.routes.collaboration_ws import TokenBucket
+
+    now = [0.0]
+    bucket = TokenBucket(rate=10, burst=5, clock=lambda: now[0])
+    assert all(bucket.take() for _ in range(5))
+    assert not bucket.take()
+    now[0] += 0.5
+    assert sum(bucket.take() for _ in range(10)) == 5

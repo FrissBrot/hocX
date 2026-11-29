@@ -5,7 +5,6 @@
     "newAdmin": "Neuer Admin",
     "columns": {
       "name": "Name",
-      "email": "E-Mail",
       "role": "Rolle",
       "status": "Status",
       "actions": "Aktionen",
@@ -73,6 +72,10 @@
       "pending": "Prüfung ausstehend",
       "error": "Prüfung fehlgeschlagen",
       "infected": "Infiziert"
+    },
+    "kpis": {
+      "title": "Kennzahlen der Uploads",
+      "total": "Dateien"
     }
   },
   "system": {
@@ -184,6 +187,11 @@
         "detail": "{instances, number} Prozesse · Event-Loop max. {maxLagMs, number} ms · DB-Pool {poolPeakPercent, number} % · Threadpool {threadPeakPercent, number} % · {poolTimeouts, number} Pool-Zeitüberschreitungen",
         "problem": "Dienstprozesse blockiert oder ausgelastet"
       },
+      "collaboration": {
+        "title": "Live-Zusammenarbeit",
+        "detail": "{open, number} offene Editoren · {connects, number} Verbindungen · {publishFailed, number} Ereignisse nicht gesendet · {reconnects, number} Pub/Sub-Neuverbindungen · {rateLimited, number} gedrosselt (letzte Minute)",
+        "problem": "Live-Ereignisse gehen verloren"
+      },
       "document_verification": {
         "title": "Öffentliche Prüfseite",
         "detail": "Antwort in {latencyMs, number} ms",
@@ -283,6 +291,16 @@
         "title": "Cloud-Import",
         "detail": "{active, number} aktiv · {stalled, number} ohne Fortschritt · {needsReauth, number} warten auf Anmeldung{secretKnown, select, 1 { · Client-Secret noch {secretDays, number} Tage} other {}}",
         "problem": "Cloud-Import: Client-Secret läuft ab oder Importe hängen"
+      },
+      "subprocessors": {
+        "title": "Unterauftragsbearbeiter",
+        "detail": "{count, number} Einträge in der öffentlichen Liste",
+        "problem": "Liste der Unterauftragsbearbeiter ist leer"
+      },
+      "subprocessor_notice": {
+        "title": "Unterauftragsbearbeiter: Information",
+        "detail": "Vereine über den aktuellen Stand der Liste informiert",
+        "problem": "Liste der Unterauftragsbearbeiter geändert, Vereine noch nicht informiert"
       }
     },
     "problems": {
@@ -588,6 +606,10 @@
         "title": "Restore-Test",
         "description": "Stellt den letzten Sicherungspunkt in eine isolierte Datenbank wieder her und prüft Verweise und Anwendung."
       },
+      "erasure_journal_export": {
+        "title": "Löschjournal-Kopie (Borg)",
+        "description": "Schreibt das Löschjournal (nur Art, IDs und Zeitpunkt) als eigenes Archiv ins Borg-Repository, damit ein Restore ohne die laufende Datenbank Löschungen erneut anwenden kann. Geprüft alle 15 Minuten, geschrieben bei Änderung und nach jedem Backup."
+      },
       "document_sync": {
         "title": "Dokumente abgleichen",
         "description": "Legt Dokumente für Abgabebox-Uploads und bestehende Dateien an und räumt verwaiste Dokumentdateien auf."
@@ -636,6 +658,10 @@
         "title": "Aufbewahrung Sicherheitsvorfälle",
         "description": "Löscht Vorfälle des Anmeldeschutzes samt Zeitleiste und Notizen 365 Tage nach der letzten Aktivität (täglich)."
       },
+      "protocol_change_log_cleanup": {
+        "title": "Aufbewahrung Protokoll-Änderungsverlauf",
+        "description": "Löscht Einträge «zuletzt geändert von» (wer, wann, welcher Abschnitt) der Protokolle nach 365 Tagen (täglich)."
+      },
       "auth_security_maintenance": {
         "title": "Anmeldeschutz aufräumen",
         "description": "Stündlich: löscht Sicherheitsereignisse nach 90 Tagen, beendete Sitzungen und lange unbenutzte Geräte und repariert Zähler ohne Ablauf."
@@ -667,8 +693,27 @@
       "photo_places_resolve": {
         "title": "Foto-Orte nachtragen",
         "description": "Ergänzt Ortsnamen von Fotos mit GPS nach einem Datenupdate oder für ältere Fotos, je Organisation in Stücken."
+      },
+      "connection_sync": {
+        "title": "Externe Quellen abgleichen",
+        "description": "Gleicht eCamp-Verbindungen mit gespeichertem Passwort im gewählten Intervall ab, pausiert sie bei abgelehnter Anmeldung und verschlüsselt Zugänge nach einer Schlüsselrotation neu."
       }
-    }
+    },
+    "kpis": {
+      "title": "Kennzahlen der Jobs",
+      "total": "Jobs",
+      "running": "{count, plural, one {# läuft gerade} other {# laufen gerade}}"
+    },
+    "filter": {
+      "all": "Alle",
+      "problems": "Probleme"
+    },
+    "searchPlaceholder": "Job suchen",
+    "searchClear": "Suche leeren",
+    "emptyFiltered": "Keine Jobs für diese Auswahl.",
+    "footer": "{shown} von {total} Jobs",
+    "historyButton": "Verlauf",
+    "historyFor": "Verlauf von «{name}»"
   },
   "notifications": {
     "title": "Benachrichtigungen",
@@ -792,7 +837,8 @@
       "role": "Rolle",
       "login": "Login",
       "actions": "Aktionen",
-      "mfa": "MFA"
+      "mfa": "MFA",
+      "lastLogin": "Letzte Anmeldung"
     },
     "loading": "Wird geladen…",
     "emptyUsers": "Keine Teilnehmer gefunden.",
@@ -832,7 +878,13 @@
     },
     "loginViaInviteHelp": "Dieses Konto hat keinen Login. Einen Login richtet die Person über «Einladung senden» selbst ein.",
     "sendInvite": "Einladung zum Login per E-Mail senden",
-    "noPasswordHelp": "Plattform-Admins setzen keine Passwörter: Die Person setzt ihr Passwort selbst über einen Einladungs- oder Zurücksetzungslink."
+    "noPasswordHelp": "Plattform-Admins setzen keine Passwörter: Die Person setzt ihr Passwort selbst über einen Einladungs- oder Zurücksetzungslink.",
+    "filterAll": "Alle",
+    "emptyFiltered": "Keine Konten für diese Auswahl.",
+    "loginInactive": "Konto inaktiv",
+    "loginInvited": "Eingeladen",
+    "mfaPasskeys": "{count, plural, one {# Passkey} other {# Passkeys}}",
+    "mfaTotp": "TOTP"
   },
   "tenantModal": {
     "close": "Schliessen",
@@ -923,7 +975,6 @@
     "sideNote": "Der Mandant sieht Plan, Module und geschätzte Kosten unter Mandant-Einstellungen → Abo & Nutzung.",
     "table": {
       "name": "Name",
-      "email": "E-Mail",
       "role": "Rolle",
       "mfa": "MFA",
       "actionAria": "Aktion",
@@ -931,7 +982,16 @@
       "roleAria": "Rolle von {name}",
       "show": "Anzeigen",
       "delete": "Löschen",
-      "empty": "Dieser Mandant hat noch keine Benutzer."
+      "empty": "Dieser Mandant hat noch keine Benutzer.",
+      "login": "Login",
+      "loginActive": "Aktiv",
+      "inactive": "Konto inaktiv",
+      "search": "Name oder E-Mail",
+      "searchClear": "Suche leeren",
+      "shown": "{shown} von {total} Benutzern",
+      "emptyFiltered": "Keine Benutzer für diese Suche.",
+      "mfaAria": "MFA von {name} anzeigen",
+      "deleteAria": "{name} löschen"
     },
     "usersHint": "Jedes Konto gehört genau einem Mandanten. Neue Benutzer legst du unter „Benutzer\" an und wählst dort den Mandanten.",
     "cleanup": {
@@ -1052,7 +1112,24 @@
     "colCount": "Anzahl",
     "colTenants": "Mandanten",
     "colFirst": "Erstmals",
-    "colLast": "Zuletzt"
+    "colLast": "Zuletzt",
+    "kpis": {
+      "title": "Kennzahlen der Fehler",
+      "top": "Häufigster Fehler",
+      "topCount": "{count, plural, one {# Mal} other {# Mal}}",
+      "last24h": "Fehler (24 h)",
+      "tenants24h": "Betroffene Mandanten (24 h)",
+      "none24h": "keine Fehler in 24 Stunden",
+      "deltaUp": "+{percent} % zu den 24 h davor",
+      "deltaDown": "−{percent} % zu den 24 h davor",
+      "deltaFlat": "gleich wie in den 24 h davor"
+    },
+    "searchLabel": "Suche",
+    "searchPlaceholder": "Typ, Meldung oder Route",
+    "searchClear": "Suche leeren",
+    "noErrorsForSearch": "Keine Fehler für diese Suche.",
+    "groupByType": "Nach Typ",
+    "groupByRoute": "Nach Route"
   },
   "domains": {
     "title": "Domains",
@@ -1076,7 +1153,17 @@
     "deleteConfirmTitle": "\"{domain}\" endgültig löschen?",
     "deleteConfirmMessage": "Diese Domain wird vom Mandanten \"{tenant}\" entfernt. Der Mandant kann danach eine neue Domain hinterlegen und erneut verifizieren.",
     "deleted": "Domain gelöscht",
-    "deleteFailed": "Domain konnte nicht gelöscht werden"
+    "deleteFailed": "Domain konnte nicht gelöscht werden",
+    "purposeVerify": "Prüfseite",
+    "filterAll": "Alle",
+    "loadFailed": "Domains konnten nicht geladen werden.",
+    "noDomainsForFilter": "Keine Domains für diese Auswahl.",
+    "kpis": {
+      "title": "Kennzahlen der Domains",
+      "total": "Domains",
+      "pendingHint": "DNS noch nicht bestätigt",
+      "unreachableHint": "Bei der letzten Prüfung nicht erreichbar"
+    }
   },
   "mfa": {
     "eyebrow": "Passkeys",
@@ -1188,7 +1275,11 @@
     "importPasswordHelp": "Nur nötig, wenn beim Export ein Passwort gesetzt wurde.",
     "exportCredentials": "Zugangsdaten mitexportieren",
     "exportCredentialsHint": "Passwort-Hashes, MFA-Secrets sowie Link- und Kalender-Tokens. Nur für einen Umzug, bei dem alle Logins und Links weiter gelten sollen. Ohne diese Option erhalten importierte Konten ein zufälliges Passwort und Links eine neue URL.",
-    "cloneDefaultName": "{name} (Kopie)"
+    "cloneDefaultName": "{name} (Kopie)",
+    "exportCsv": "CSV",
+    "exportCsvHint": "Liste mit den gesetzten Filtern als CSV herunterladen (ohne Personendaten)",
+    "exportCsvDone": "Mandantenliste als CSV heruntergeladen",
+    "exportCsvFailed": "Der Export ist fehlgeschlagen."
   },
   "pricing": {
     "title": "Preise",
@@ -1308,7 +1399,8 @@
       }
     },
     "planChangeAffectsTenants": "Änderungen an den Modulen gelten sofort auch für alle Organisationen, die diesen Plan schon haben.",
-    "planChangeAffectsTenantsHelp": "Ein neu aufgenommenes Modul wird bei allen Organisationen auf diesem Plan voll gebucht. Ein entferntes Modul wechselt dort in «nur lesen» (Daten bleiben) oder fällt weg (Domains). Einzeln dazugebuchte Module bleiben unverändert."
+    "planChangeAffectsTenantsHelp": "Ein neu aufgenommenes Modul wird bei allen Organisationen auf diesem Plan voll gebucht. Ein entferntes Modul wechselt dort in «nur lesen» (Daten bleiben) oder fällt weg (Domains). Einzeln dazugebuchte Module bleiben unverändert.",
+    "colTenants": "Mandanten"
   },
   "catalogImport": {
     "title": "Konfiguration importieren",
@@ -1656,7 +1748,8 @@
       "fine_issued": "Busse erhalten",
       "submission_withdrawn": "Abgabe zurückgezogen",
       "export_ready": "Datenexport fertig",
-      "export_failed": "Datenexport fehlgeschlagen"
+      "export_failed": "Datenexport fehlgeschlagen",
+      "security_incident_notice": "Sicherheit: Hinweis zu einem Vorfall"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",
@@ -1668,6 +1761,12 @@
       "permission_missing": "Berechtigung beim Versand nicht mehr vorhanden",
       "obsolete": "überholt (erledigt, geändert oder Text nicht mehr gültig)",
       "email_disabled": "Versand war ausgeschaltet"
+    },
+    "searchLabel": "Suche",
+    "emptyFiltered": "Keine E-Mails für diese Auswahl.",
+    "kpis": {
+      "title": "Kennzahlen des Versands",
+      "skippedHint": "meist von der Person abgeschaltet oder überholt"
     }
   },
   "settingsPages": {
@@ -1862,5 +1961,127 @@
     "cancelConfirm": "Import von «{tenant}» abbrechen? Bereits importierte Dateien bleiben, der Cloud-Zugang wird gelöscht.",
     "cancelled": "Der Import wird abgebrochen.",
     "cancelFailed": "Der Import konnte nicht abgebrochen werden."
+  },
+  "dpa": {
+    "pageTitle": "Auftragsbearbeitungsvertrag",
+    "pageHint": "Versionen des Vertrags pflegen und veröffentlichen. Vereine sehen nur veröffentlichte Versionen und nehmen sie in ihren Datenschutz-Einstellungen an.",
+    "newDraft": "Neuer Entwurf",
+    "nothingPublished": "Es ist keine Version veröffentlicht. Vereinen wird der Vertrag nicht angeboten.",
+    "empty": "Noch keine Version.",
+    "loadFailed": "Die Daten konnten nicht geladen werden.",
+    "saved": "Entwurf gespeichert.",
+    "saveFailed": "Die Änderung ist fehlgeschlagen.",
+    "published": "Version veröffentlicht.",
+    "deleted": "Entwurf gelöscht.",
+    "view": "Ansehen",
+    "edit": "Bearbeiten",
+    "publish": "Veröffentlichen",
+    "delete": "Löschen",
+    "actionsFor": "Aktionen für Version {version}",
+    "publishConfirm": "Version {version} veröffentlichen? Vereine sehen sie ab dem Gültig-ab-Datum und können sie annehmen. Das lässt sich nicht rückgängig machen, und der Text ist danach unveränderlich. Nur veröffentlichen, wenn der Text juristisch geprüft ist.",
+    "deleteConfirm": "Entwurf {version} löschen?",
+    "status": {
+      "current": "Aktuell",
+      "published": "Veröffentlicht",
+      "draft": "Entwurf"
+    },
+    "columns": {
+      "version": "Version",
+      "title": "Titel",
+      "validFrom": "Gültig ab",
+      "status": "Status",
+      "acceptances": "Annahmen",
+      "actions": "Aktionen"
+    },
+    "acceptances": {
+      "title": "Annahmen je Verein",
+      "summary": "{current, number} von {tenants, number} Vereinen haben die aktuelle Version ({version}) angenommen, {any, number} irgendeine Version.",
+      "empty": "Keine Vereine in dieser Auswahl.",
+      "filter": {
+        "all": "Alle",
+        "current": "Aktuelle Version",
+        "outdated": "Ältere Version",
+        "none": "Keine Annahme"
+      },
+      "columns": {
+        "tenant": "Verein",
+        "version": "Version",
+        "acceptedAt": "Angenommen am",
+        "role": "Rolle",
+        "state": "Stand"
+      },
+      "state": {
+        "none": "Nicht angenommen",
+        "current": "Aktuell",
+        "outdated": "Ältere Version"
+      }
+    },
+    "form": {
+      "createTitle": "Neuer Entwurf",
+      "editTitle": "Entwurf {version} bearbeiten",
+      "viewTitle": "Version {version}",
+      "draftHint": "Entwürfe sind für Vereine unsichtbar. Erst «Veröffentlichen» bietet die Version an.",
+      "publishedHint": "Veröffentlichte Versionen sind unveränderlich. Für Änderungen eine neue Version anlegen.",
+      "version": "Version",
+      "versionHelp": "Buchstaben, Ziffern, Punkt, Bindestrich, Unterstrich (z. B. 1.0). Nachträglich nicht änderbar.",
+      "validFrom": "Gültig ab",
+      "title": "Titel",
+      "sourceRef": "Quelle (optional)",
+      "sourceRefHelp": "Verweis auf das versionierte Dokument, z. B. Pfad im Repository und Commit.",
+      "body": "Vertragstext (Markdown)",
+      "bodyHelp": "Vereine sehen und laden genau diesen Text. Mit der Veröffentlichung wird seine Prüfsumme festgehalten.",
+      "save": "Entwurf speichern"
+    }
+  },
+  "subprocessors": {
+    "title": "Unterauftragsbearbeiter",
+    "changedAt": "Stand der öffentlichen Liste: {date}",
+    "neverChanged": "Die Liste wurde noch nie gepflegt.",
+    "add": "Eintrag hinzufügen",
+    "emptyWarning": "Die Liste ist leer. Die öffentliche Seite zeigt «wird ergänzt», und der Systemstatus warnt.",
+    "publicHint": "Die Einträge erscheinen unverändert auf der öffentlichen Seite «Unterauftragsbearbeiter». Die Vereine werden nicht automatisch benachrichtigt: «Vereine informieren» schickt die Mitteilung.",
+    "empty": "Noch keine Einträge.",
+    "saved": "Gespeichert.",
+    "saveFailed": "Die Änderung ist fehlgeschlagen.",
+    "deleted": "Eintrag gelöscht.",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "actionsFor": "Aktionen für {name}",
+    "deleteConfirm": "«{name}» aus der Liste der Unterauftragsbearbeiter löschen?",
+    "columns": {
+      "name": "Anbieter",
+      "purpose": "Zweck",
+      "country": "Staat",
+      "dataCategories": "Datenkategorien",
+      "order": "Reihenfolge",
+      "actions": "Aktionen"
+    },
+    "form": {
+      "createTitle": "Unterauftragsbearbeiter hinzufügen",
+      "editTitle": "Unterauftragsbearbeiter bearbeiten",
+      "notifyHint": "Öffentlich sichtbar. Keine Personendaten und keine internen Angaben eintragen. Die Vereine informierst du danach mit «Vereine informieren».",
+      "countryHelp": "Staat des Sitzes und, falls abweichend, Ort der Bearbeitung.",
+      "orderHelp": "Kleinere Zahl steht weiter oben.",
+      "save": "Speichern"
+    },
+    "notice": {
+      "open": "Vereine informieren",
+      "title": "Vereine informieren",
+      "description": "Schickt den Admins aller Vereine eine E-Mail über die Änderung bei den Unterauftragsbearbeitern, mit Link zur öffentlichen Liste.",
+      "previewLoading": "Empfängerkreis wird ermittelt …",
+      "preview": "{recipients, plural, one {# Admin} other {# Admins}} in {tenants, plural, one {# Verein} other {# Vereinen}} erhalten die E-Mail.",
+      "noRecipients": "Es gibt keine Empfänger (kein Verein mit einem aktiven Admin).",
+      "previewFailed": "Der Empfängerkreis konnte nicht ermittelt werden.",
+      "effectiveDate": "Datum des Wechsels (optional)",
+      "effectiveDateHelp": "Ab wann die Änderung gilt. Für die Ankündigung vor einem Wechsel.",
+      "message": "Kurzer Text (optional)",
+      "messageHelp": "Erscheint in der E-Mail als Mitteilung des Betreibers. Höchstens 500 Zeichen, keine Personendaten.",
+      "send": "Jetzt informieren",
+      "sent": "{recipients, plural, one {# Admin} other {# Admins}} in {tenants, plural, one {# Verein} other {# Vereinen}} informiert.",
+      "sendFailed": "Die Information konnte nicht verschickt werden.",
+      "pendingSince": "Die Liste wurde seit der letzten Information der Vereine ({date}) geändert. Die Vereine sind noch nicht informiert.",
+      "pendingNever": "Die Vereine wurden über diese Liste noch nie informiert.",
+      "lastSent": "Vereine zuletzt informiert: {date}"
+    }
   }
 }

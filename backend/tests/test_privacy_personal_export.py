@@ -195,3 +195,47 @@ def test_personal_export_contains_only_own_place_changes(db):
         ("manual", "anna-ort.jpg", "anna Hütte"), ("set", "anna-ort.jpg", "sn:anna-huette"),
     ]
     assert "ben" not in json.dumps(rows, default=str)
+
+
+def test_personal_export_contains_the_dpa_acceptances_of_the_accepting_account_only(db):
+    """LEG-003 / DSR-001: die Annahme des Auftragsbearbeitungsvertrags speichert das Konto der
+    annehmenden Person - diese Zeilen gehören in ihre Auskunft, nicht in die anderer."""
+    from sqlalchemy import text as sql
+
+    from app.services import dpa_service
+
+    tenant, anna, ben = _setup(db)
+    other_tenant = make_tenant(db, "Anderer Verein")
+    fremd = make_app_user(db, email="fremd-avv@example.com", first_name="Fremde", last_name="Person", tenant_id=other_tenant.id)
+    db.execute(sql("DELETE FROM tenant_dpa_acceptance"))
+    db.execute(sql("ALTER TABLE dpa_version DISABLE TRIGGER trg_dpa_version_immutable"))
+    db.execute(sql("DELETE FROM dpa_version"))
+    db.execute(sql("ALTER TABLE dpa_version ENABLE TRIGGER trg_dpa_version_immutable"))
+    version = dpa_service.create_version(
+        db, version="1.0-export", valid_from=date(2026, 1, 1), title="Auftragsbearbeitungsvertrag", body_markdown="# AVV", source_ref=None, admin_id=None,
+    )
+    dpa_service.publish(db, version, admin_id=None)
+    dpa_service.accept(db, tenant_id=tenant.id, version_public_id=version.public_id, user_id=anna.id, role="admin")
+    dpa_service.accept(db, tenant_id=other_tenant.id, version_public_id=version.public_id, user_id=fremd.id, role="admin")
+    db.flush()
+
+    mine = personal.collect(db, anna)["dpa_acceptances"]
+    assert [(row["title"], row["version"], row["role"]) for row in mine] == [("Auftragsbearbeitungsvertrag", "1.0-export", "admin")]
+    assert mine[0]["accepted_at"] is not None
+    # Nicht bei einer anderen Person desselben Vereins und nicht mandantenübergreifend
+    assert personal.collect(db, ben)["dpa_acceptances"] == []
+    assert len(personal.collect(db, fremd)["dpa_acceptances"]) == 1
+
+    password = secrets.token_urlsafe(16)
+    archive, _filename = personal.build_archive(db, anna, password=password, language="de")
+    try:
+        with pyzipper.AESZipFile(archive.path) as zipped:
+            zipped.setpassword(password.encode())
+            book = load_workbook(io.BytesIO(zipped.read("Auskunft.xlsx")))
+            payload = json.loads(zipped.read("daten.json"))
+    finally:
+        archive.path.unlink(missing_ok=True)
+    sheet = book["Auftragsbearbeitungsvertrag"]
+    assert [cell.value for cell in sheet[1]] == ["Titel", "Version", "Angenommen am", "Rolle"]
+    assert sheet.cell(row=2, column=2).value == "1.0-export"
+    assert payload["dpa_acceptances"][0]["version"] == "1.0-export"

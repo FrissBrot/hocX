@@ -1147,3 +1147,46 @@
   flex-shrink: 0;
   white-space: nowrap;
 }
+
+/* Externe Quellen (eCamp, 1.7): Verbindungskarten */
+.external-sources-card { display: grid; gap: var(--space-3); }
+.external-sources-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.external-sources-head p { margin: var(--space-1) 0 0; }
+.external-sources-title { margin: 0; font-size: var(--text-lg); font-weight: 700; }
+.external-sources-badges { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.external-sources-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
+.external-sources-facts dt { color: var(--muted); font-size: var(--text-xs); font-weight: 600; }
+.external-sources-facts dd { margin: 2px 0 0; font-size: var(--text-base); }
+.external-sources-source { margin: 0; }
+.external-sources-empty p { margin: var(--space-2) 0 0; }
+.external-sources-ways { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.external-sources-modes { margin: 0; padding: 0; border: 0; }
+.external-sources-modes .field-help { margin: 0 0 var(--space-2); }
+
+@media (max-width: 900px) {
+  .external-sources-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Auftragsbearbeitungsvertrag: Vertragstext als reiner Text, scrollbar und per Tastatur erreichbar */
+.dpa-document {
+  max-height: min(60vh, 640px);
+  overflow-y: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dpa-document:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+/* Zugangslinks: Ablaufdatum in der Zeile setzen (Feld links, Knöpfe rechts wie beim Widerrufen) */
+.public-links-expiry-field {
+  flex: 1 1 240px;
+  min-width: 0;
+}

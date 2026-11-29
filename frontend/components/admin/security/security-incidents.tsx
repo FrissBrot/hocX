@@ -16,7 +16,7 @@ import {
   SecurityIncidentDetailView,
   useAffectedLabel,
   useDurationText,
-  useRuleTitle,
+  useIncidentTitle,
 } from "@/components/admin/security/security-incident-detail";
 import { SecurityPageHeader } from "@/components/admin/security/security-page-header";
 import { useAdminResource } from "@/components/admin/security/use-admin-resource";
@@ -242,7 +242,7 @@ function IncidentTable({
   const t = useTranslations("adminSecurity.incidents");
   const tRoot = useTranslations("adminSecurity");
   const locale = useLocale();
-  const ruleTitle = useRuleTitle();
+  const incidentTitle = useIncidentTitle();
   const affected = useAffectedLabel();
   const durationText = useDurationText();
   const now = useMemo(() => Date.now(), [items]); // eslint-disable-line react-hooks/exhaustive-deps -- Dauer je Abruf
@@ -259,7 +259,7 @@ function IncidentTable({
             </button>
           </td>
           <td>
-            <span>{ruleTitle(item.rule)}</span>
+            <span>{incidentTitle(item)}</span>
             <div className="muted admin-cell-sub">
               <Badge variant={severityVariant(item.severity)}>{tRoot(`severity.${item.severity}`)}</Badge>{" "}
               {item.active ? t("active") : t("cleared")} · {t("triggers", { count: item.trigger_count })}
@@ -281,7 +281,7 @@ function IncidentBoard({ items, selected, onSelect }: { items: SecurityIncident[
   const t = useTranslations("adminSecurity.incidents");
   const tRoot = useTranslations("adminSecurity");
   const locale = useLocale();
-  const ruleTitle = useRuleTitle();
+  const incidentTitle = useIncidentTitle();
   const affected = useAffectedLabel();
   return (
     <div className="admin-incident-board">
@@ -309,7 +309,7 @@ function IncidentBoard({ items, selected, onSelect }: { items: SecurityIncident[
                         <Badge variant={severityVariant(item.severity)}>{tRoot(`severity.${item.severity}`)}</Badge>
                         <span className="muted">{formatDateTime(item.first_seen_at, locale)}</span>
                       </span>
-                      <strong className="admin-incident-card-title">{ruleTitle(item.rule)}</strong>
+                      <strong className="admin-incident-card-title">{incidentTitle(item)}</strong>
                       <span className="muted">{affected(item)} · {item.assignee?.name ?? t("nobody")}</span>
                     </button>
                   </li>

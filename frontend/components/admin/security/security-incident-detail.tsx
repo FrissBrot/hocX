@@ -12,6 +12,7 @@ import { PillMenu } from "@/components/ui/pill-menu";
 import { Select } from "@/components/ui/select";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { DurationField } from "@/components/admin/security/security-blocks";
+import { IncidentActionsSection } from "@/components/admin/security/security-incident-actions";
 import { useAdminResource } from "@/components/admin/security/use-admin-resource";
 import { useToast } from "@/contexts/toast-context";
 import { stepUpFetch } from "@/lib/admin-step-up";
@@ -39,6 +40,16 @@ function errorMessage(error: unknown): string {
 export function useRuleTitle() {
   const t = useTranslations("adminSecurity");
   return (rule: string) => t(`alerts.rules.${KNOWN_RULES.has(rule) ? rule : "unknown"}`);
+}
+
+/** Titel eines Vorfalls: erste Regel, bei gebündelten Regeln mit «+ n weitere» (1.7, Migration 0292). */
+export function useIncidentTitle() {
+  const t = useTranslations("adminSecurity.incidents");
+  const ruleTitle = useRuleTitle();
+  return (incident: Pick<SecurityIncident, "rule" | "rules">) => {
+    const extra = (incident.rules ?? [incident.rule]).filter((rule) => rule !== incident.rule).length;
+    return extra ? t("moreRules", { title: ruleTitle(incident.rule), count: extra }) : ruleTitle(incident.rule);
+  };
 }
 
 /** Betroffen: Netz/Konto als gekürztes Pseudonym, Admin/Mandant mit Namen (nur owner sieht Vorfälle). */
@@ -133,6 +144,7 @@ export function SecurityIncidentDetailView({
         <code className="admin-incident-id">{incidentLabel(incidentId)}</code>
         {detail ? <Badge variant={severityVariant(detail.severity)} dot>{tRoot(`severity.${detail.severity}`)}</Badge> : null}
         {detail ? <Badge variant="neutral">{detail.active ? t("active") : t("cleared")}</Badge> : null}
+        {detail?.privacy_breach ? <Badge variant="warning">{t("detail.privacyBreachBadge")}</Badge> : null}
       </span>
       <span className="admin-incident-head-actions">
         {variant === "drawer" ? (
@@ -171,6 +183,11 @@ export function SecurityIncidentDetailView({
       {!detail ? <p className="muted">{resource.loading ? t("detail.loading") : null}</p> : (
         <>
           <h2 id={headingId} className="section-title">{ruleTitle(detail.rule)}</h2>
+          {(detail.rules ?? []).length > 1 ? (
+            <ul className="admin-incident-rules" aria-label={t("detail.rulesLabel")}>
+              {detail.rules.map((rule) => <li key={rule}><Badge variant="neutral">{ruleTitle(rule)}</Badge></li>)}
+            </ul>
+          ) : null}
           <p className="muted">
             {affected(detail)} · {t("detail.window", { start: formatDateTime(detail.window.start, locale), end: formatDateTime(detail.window.end, locale) })}
           </p>
@@ -251,6 +268,34 @@ export function SecurityIncidentDetailView({
             </ol>
           </section>
 
+          <section className="audit-detail-section" aria-labelledby={`${headingId}-privacy`}>
+            <h3 id={`${headingId}-privacy`} className="audit-detail-title">{t("detail.privacyBreachTitle")}</h3>
+            <label className="share-metadata-option">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={detail.privacy_breach}
+                disabled={busy}
+                onChange={(event) =>
+                  void mutate(
+                    "privacy-breach",
+                    { privacy_breach: event.target.checked },
+                    event.target.checked ? t("detail.privacyBreachMarked") : t("detail.privacyBreachUnmarked"),
+                  )
+                }
+              />
+              <span className="album-picker-switch-track" aria-hidden="true" />
+              <span className="share-metadata-text">
+                <span>{t("detail.privacyBreachLabel")}</span>
+                <span className="field-help">
+                  {detail.privacy_breach && detail.privacy_breach_marked_at
+                    ? t("detail.privacyBreachSince", { date: formatDateTime(detail.privacy_breach_marked_at, locale) })
+                    : t("detail.privacyBreachHelp")}
+                </span>
+              </span>
+            </label>
+          </section>
+
           <section className="audit-detail-section" aria-labelledby={`${headingId}-notes`}>
             <h3 id={`${headingId}-notes`} className="audit-detail-title">{t("detail.notesTitle")}</h3>
             {detail.notes.length === 0 ? <p className="muted">{t("detail.notesEmpty")}</p> : (
@@ -281,6 +326,8 @@ export function SecurityIncidentDetailView({
               </div>
             </ModalSaveForm>
           </section>
+
+          <IncidentActionsSection detail={detail} onChanged={() => { resource.reload(); onChanged?.(); }} />
 
           <div className="admin-security-block-actions">
             <Link href={eventsHref(detail) as Route} className="button-secondary button-ghost">{t("detail.allEvents")}</Link>
@@ -316,6 +363,7 @@ export function SecurityIncidentDetailView({
 
 function IncidentTimeline({ detail }: { detail: SecurityIncidentDetail }) {
   const t = useTranslations("adminSecurity.incidents.timeline");
+  const ruleTitle = useRuleTitle();
   const tRoot = useTranslations("adminSecurity");
   const locale = useLocale();
 
@@ -331,6 +379,19 @@ function IncidentTimeline({ detail }: { detail: SecurityIncidentDetail }) {
         return t("escalated", { to: severity(item.to) });
       case "block":
         return t("block", { net: item.to ?? "" });
+      case "merged":
+        return t("merged", { incident: item.from ?? "" });
+      case "rule_added":
+        return t("ruleAdded", { rule: ruleTitle(item.to ?? "") });
+      case "self_confirmed":
+        // mit Regel: nur diese Regel eines gebündelten Vorfalls bestätigt, der Vorfall blieb offen
+        return item.to ? t("selfConfirmedRule", { rule: ruleTitle(item.to) }) : t("self_confirmed");
+      case "tenant_notified": {
+        const name = detail.actions?.notify_tenants.find((tenant) => tenant.id === item.to)?.name ?? t("tenantUnknown");
+        return t("tenantNotified", { name, count: Number(item.from ?? 0) });
+      }
+      case "device_revoked":
+        return item.from === "passkey" ? t("passkeyRevoked") : item.to === "all" ? t("devicesRevokedAll") : t("deviceRevoked");
       default:
         return t(item.type);
     }

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -38,6 +38,8 @@ class AgendaItemUpdate(BaseModel):
     template_id: uuid.UUID | None = None
     template_element_id: uuid.UUID | None = None
     schedule: AgendaSchedule | None = None
+    # Collaboration 1.7: Ausgangswerte der geänderten Felder (wie AgendaItemRead), 409 bei Abweichung
+    expected: dict[str, Any] | None = Field(default=None, max_length=20)
 
 
 class AgendaItemPostpone(BaseModel):

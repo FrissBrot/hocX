@@ -3,7 +3,6 @@
 import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Select } from "@/components/ui/select";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
@@ -14,12 +13,15 @@ import {
   pathedFromDataTransfer,
   pathedFromInput,
   type CloudProvider,
+  type CloudProviderKey,
   type ImportJob,
   type ImportSource,
-  type ImportTypeFilter,
   type PathedFile,
 } from "@/lib/files/file-import";
 import { formatFileSize, formatInteger } from "@/lib/utils/format";
+
+import { DEFAULT_SETTINGS, settingsBody } from "./import-basic-settings";
+import { ImportIcon, ImportSourceMark } from "./import-source-mark";
 
 const MANIFEST_CHUNK = 5000;
 const MAX_FOLDER_FILES = 50_000;
@@ -28,6 +30,9 @@ const ARCHIVE_TIMEOUT_MS = 6 * 60 * 60 * 1000;
 
 type Props = {
   providers: CloudProvider[];
+  /** Gewählte Kachel (vor dem Anlegen des Auftrags; die Seitenleiste zeigt sie mit). */
+  source: ImportSource;
+  onSourceChange: (source: ImportSource) => void;
   job: ImportJob | null;
   blocked: boolean;
   onJob: (job: ImportJob) => void;
@@ -35,16 +40,11 @@ type Props = {
   onCancelled: () => void | Promise<void>;
 };
 
-export function ImportSourceStep({ providers, job, blocked, onJob, onFiles, onCancelled }: Props) {
+export function ImportSourceStep({ providers, source, onSourceChange, job, blocked, onJob, onFiles, onCancelled }: Props) {
   const t = useTranslations("fileImport");
   const locale = useLocale();
   const showToast = useToast();
   const confirm = useConfirm();
-  const [source, setSource] = useState<ImportSource>("zip");
-  const [typeFilter, setTypeFilter] = useState<ImportTypeFilter>("all");
-  const [includeGps, setIncludeGps] = useState(true);
-  const [folderTags, setFolderTags] = useState(false);
-  const [albumsEnabled, setAlbumsEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -61,7 +61,9 @@ export function ImportSourceStep({ providers, job, blocked, onJob, onFiles, onCa
     try {
       const created = await browserApiFetch<ImportJob>("/api/cloud-import/jobs", {
         method: "POST",
-        body: JSON.stringify({ source, type_filter: typeFilter, include_gps: includeGps, folder_tags: folderTags, albums_enabled: albumsEnabled }),
+        // Grundeinstellungen folgen im Schritt «Regeln & Vorschau» (gehen mit jeder Vorschau mit);
+        // das Exportformat der Google-Dokumente geht nur bei Google Drive mit
+        body: JSON.stringify({ source, ...settingsBody(source, DEFAULT_SETTINGS) }),
       });
       onJob(created);
     } catch (error) {
@@ -163,67 +165,78 @@ export function ImportSourceStep({ providers, job, blocked, onJob, onFiles, onCa
   }
 
   if (!job) {
+    const cloud = providers.some((provider) => provider.key === source);
     return (
-      <section className="section-card file-import-card">
-        <h2 className="section-title">{t("source.title")}</h2>
+      <section className="section-card file-import-card" aria-labelledby="file-import-source-title">
+        <h2 className="section-title file-import-card-title" id="file-import-source-title">{t("source.title")}</h2>
         {blocked ? <StatusBanner tone="warning" message={t("errors.import_active")} /> : null}
-        <div className="file-import-source-tiles" role="radiogroup" aria-label={t("source.title")}>
-          {/* Cloud-Anbieter nur, wenn konfiguriert (Backend liefert nur angebotene) */}
-          {providers.map((provider) => (
-            <button
-              key={provider.key}
-              type="button"
-              role="radio"
-              aria-checked={source === provider.key}
-              className={source === provider.key ? "file-import-tile file-import-tile-selected" : "file-import-tile"}
-              onClick={() => setSource(provider.key)}
-            >
-              <span className="file-import-tile-title">{t(`source.provider.${provider.key}`)}</span>
-              <span className="file-import-tile-text">{t(`source.providerHint.${provider.key}`)}</span>
-            </button>
-          ))}
-          {(["zip", "folder"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={source === value}
-              className={source === value ? "file-import-tile file-import-tile-selected" : "file-import-tile"}
-              onClick={() => setSource(value)}
-            >
-              <span className="file-import-tile-title">{t(`source.${value}`)}</span>
-              <span className="file-import-tile-text">{t(`source.${value}Hint`)}</span>
-            </button>
-          ))}
+        <div className="file-import-source-groups" role="radiogroup" aria-labelledby="file-import-source-title">
+          {providers.length ? (
+            <div className="file-import-source-group">
+              <div className="file-import-source-group-head">
+                <h3 className="file-import-eyebrow">{t("source.cloudGroup")}</h3>
+                <span className="file-import-source-promise">
+                  <ImportIcon name="shield" />
+                  {t("source.cloudPromise")}
+                </span>
+              </div>
+              <div className="file-import-source-tiles">
+                {/* Cloud-Anbieter nur, wenn konfiguriert (Backend liefert nur angebotene) */}
+                {providers.map((provider) => (
+                  <button
+                    key={provider.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={source === provider.key}
+                    className={source === provider.key ? "file-import-tile file-import-tile-selected" : "file-import-tile"}
+                    onClick={() => onSourceChange(provider.key)}
+                  >
+                    <span className="file-import-tile-head">
+                      <ImportSourceMark source={provider.key} />
+                      <span className="file-import-tile-name">
+                        <span className="file-import-tile-title">{t(`source.provider.${provider.key}`)}</span>
+                        <span className="file-import-tile-sub">{t(`source.providerSub.${provider.key}`)}</span>
+                      </span>
+                    </span>
+                    <span className="file-import-tile-text">{t(`source.providerHint.${provider.key}`)}</span>
+                    <span className="file-import-chips">
+                      {CHIPS[provider.key].map((chip) => (
+                        <span key={chip} className="file-import-chip">{t(`source.chips.${chip}`)}</span>
+                      ))}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          <div className="file-import-source-group">
+            <h3 className="file-import-eyebrow">{t("source.deviceGroup")}</h3>
+            <div className="file-import-source-tiles file-import-source-tiles-device">
+              {(["zip", "folder"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={source === value}
+                  className={source === value ? "file-import-tile file-import-tile-device file-import-tile-selected" : "file-import-tile file-import-tile-device"}
+                  onClick={() => onSourceChange(value)}
+                >
+                  <span className="file-import-tile-icon" aria-hidden="true"><ImportIcon name={value === "zip" ? "zip" : "upFolder"} /></span>
+                  <span className="file-import-tile-name">
+                    <span className="file-import-tile-title">{t(`source.${value}`)}</span>
+                    <span className="file-import-tile-text">{t(`source.${value}Hint`)}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
-        <p className="muted">{t(providers.length ? "source.cloudHintConnected" : "source.cloudHint")}</p>
-        <div className="grid file-import-options">
-          <label className="field-stack">
-            <span className="field-label">{t("options.typeFilter")}</span>
-            <Select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as ImportTypeFilter)}>
-              <option value="all">{t("options.types.all")}</option>
-              <option value="images">{t("options.types.images")}</option>
-              <option value="documents">{t("options.types.documents")}</option>
-            </Select>
-          </label>
-          <label className="checkbox-row">
-            <input type="checkbox" checked={includeGps} onChange={(event) => setIncludeGps(event.target.checked)} />
-            {t("options.includeGps")}
-          </label>
-          <label className="checkbox-row">
-            <input type="checkbox" checked={folderTags} onChange={(event) => setFolderTags(event.target.checked)} />
-            {t("options.folderTags")}
-          </label>
-          <label className="checkbox-row">
-            <input type="checkbox" checked={albumsEnabled} onChange={(event) => setAlbumsEnabled(event.target.checked)} />
-            {t("options.albumsEnabled")}
-          </label>
-        </div>
-        <p className="field-help">{t("options.albumsHint")}</p>
-        <p className="field-help">{t("source.limits")}</p>
-        <div className="modal-actions">
+        {providers.length ? null : <p className="field-help">{t("source.cloudHint")}</p>}
+        <div className="file-import-card-foot">
+          <span className="field-help file-import-limits">{t("source.limits")}</span>
           <button type="button" className="button-primary" disabled={busy || blocked} onClick={() => void createJob()}>
-            {t("source.next")}
+            {cloud ? t("source.nextCloud", { provider: t(`source.providerShort.${source}`) }) : t(`source.nextUpload.${source}`)}
+            <ImportIcon name="chevron" />
           </button>
         </div>
       </section>
@@ -234,6 +247,7 @@ export function ImportSourceStep({ providers, job, blocked, onJob, onFiles, onCa
   return (
     <section
       className="section-card file-import-card"
+      aria-labelledby="file-import-upload-title"
       onDragOver={(event) => { event.preventDefault(); setIsDragging(true); }}
       onDragLeave={() => setIsDragging(false)}
       onDrop={(event) => {
@@ -244,9 +258,15 @@ export function ImportSourceStep({ providers, job, blocked, onJob, onFiles, onCa
         else void pathedFromDataTransfer(event.dataTransfer, MAX_FOLDER_FILES + 1).then(sendFolder);
       }}
     >
-      <h2 className="section-title">{t(isZip ? "source.uploadZipTitle" : "source.uploadFolderTitle")}</h2>
-      <p className="muted">{t(isZip ? "source.uploadZipHint" : "source.uploadFolderHint")}</p>
+      <div className="file-import-status-head">
+        <ImportSourceMark source={job.source} size="lg" />
+        <div>
+          <h2 className="section-title file-import-card-title" id="file-import-upload-title">{t(isZip ? "source.uploadZipTitle" : "source.uploadFolderTitle")}</h2>
+          <p className="muted">{t(isZip ? "source.uploadZipHint" : "source.uploadFolderHint")}</p>
+        </div>
+      </div>
       <div className={isDragging ? "file-import-drop file-import-drop-active" : "file-import-drop"}>
+        <ImportIcon name={isZip ? "zip" : "upFolder"} className="file-import-drop-icon" />
         <p>{t(isZip ? "source.dropZip" : "source.dropFolder")}</p>
         <input
           ref={zipInput}
@@ -285,7 +305,7 @@ export function ImportSourceStep({ providers, job, blocked, onJob, onFiles, onCa
         <progress className="gallery-upload-progress" aria-label={t("source.progress")} />
       ) : null}
       {job.total_items > 0 ? (
-        <p className="file-import-listing-summary">
+        <p className="file-import-listing-summary" aria-live="polite">
           {t("source.listed", {
             count: job.total_items,
             size: formatFileSize(job.total_bytes, locale),
@@ -294,16 +314,25 @@ export function ImportSourceStep({ providers, job, blocked, onJob, onFiles, onCa
           {job.takeout ? ` ${t("source.takeoutDetected")}` : null}
         </p>
       ) : null}
-      <div className="modal-actions">
+      <div className="file-import-card-foot">
         <button type="button" className="button-ghost" disabled={busy} onClick={() => void handleCancel()}>
           {t("cancel.label")}
         </button>
         {isZip ? (
           <button type="button" className="button-primary" disabled={busy || job.total_items === 0} onClick={() => void handleContinue()}>
             {t("source.toRules")}
+            <ImportIcon name="chevron" />
           </button>
         ) : null}
       </div>
     </section>
   );
 }
+
+const CHIPS: Record<CloudProviderKey, string[]> = {
+  microsoft: ["folders", "imagesDocs"],
+  dropbox: ["folders", "imagesDocs"],
+  webdav: ["folders", "appPassword"],
+  google_drive: ["singleFiles", "max200"],
+  google_photos: ["photosOnly", "googleSelection"],
+};

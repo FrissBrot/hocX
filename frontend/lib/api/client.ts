@@ -90,6 +90,23 @@ export async function backendFetch<T>(path: string, init?: RequestInit): Promise
   return null;
 }
 
+// Live-Zusammenarbeit (Collaboration 1.7): WS-Verbindung des offenen Protokoll-Editors. Schreibende
+// Aufrufe nennen sie im Header X-Collab-Connection; der Server sendet sie im Live-Ereignis mit, damit
+// genau dieser Editor sein eigenes Ereignis überspringt - andere Tabs derselben Person übernehmen es.
+let collabConnectionId: string | null = null;
+
+/** Gesetzt vom Hook useProtocolCollaboration (null beim Verlassen des Editors). */
+export function setCollabConnectionId(connectionId: string | null): void {
+  collabConnectionId = connectionId;
+}
+
+function withCollabHeader(headers: HeadersInit | undefined): HeadersInit | undefined {
+  if (!collabConnectionId) return headers;
+  const merged = new Headers(headers);
+  merged.set("X-Collab-Connection", collabConnectionId);
+  return merged;
+}
+
 export async function browserApiFetch<T>(path: string, options?: BrowserApiFetchInit): Promise<T> {
   const { timeoutMs, skipStepUp, ...init } = options ?? {};
   const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
@@ -100,7 +117,7 @@ export async function browserApiFetch<T>(path: string, options?: BrowserApiFetch
       ...init,
       signal: init.signal ?? AbortSignal.timeout(timeoutMs ?? DEFAULT_BROWSER_TIMEOUT_MS),
       credentials: "include",
-      headers: isFormData ? init.headers : { "Content-Type": "application/json", ...(init.headers ?? {}) }
+      headers: withCollabHeader(isFormData ? init.headers : { "Content-Type": "application/json", ...(init.headers ?? {}) })
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "TimeoutError") throw new ApiError(clientMessage("timeout"), "timeout");

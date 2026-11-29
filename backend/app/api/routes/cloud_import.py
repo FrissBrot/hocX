@@ -35,6 +35,7 @@ from app.models.entities import AppUser, StoredFile
 from app.models.import_entities import ImportItem, ImportJob
 from app.services.audit_service import AuditService
 from app.services.cloud_import import connections, jobs, oauth, paths, providers, remote
+from app.services.cloud_import import report as import_report
 from app.services.cloud_import.http import ProviderError, ProviderThrottled
 from app.services.cloud_import.jobs import ImportFailure
 from app.services.cloud_import.providers.base import ReauthRequired
@@ -87,6 +88,8 @@ class ImportJobCreate(BaseModel):
     folder_tags: bool = False
     # Album-Regeln wirken nur, wenn eingeschaltet (Standard aus, User-Entscheid 2026-11-22)
     albums_enabled: bool = False
+    # Google Drive: Google-Dokumente als Office-Datei (Standard) oder PDF (1.7, Plan §3.4); andere Quellen ignorieren es
+    google_export_format: Literal["office", "pdf"] = "office"
 
 
 class ManifestEntry(BaseModel):
@@ -141,6 +144,8 @@ class ImportSettingsIn(BaseModel):
     include_gps: bool = True
     folder_tags: bool = False
     albums_enabled: bool = False
+    # Google Drive: Exportformat der Google-Dokumente (1.7); None = unverändert, andere Quellen ignorieren es
+    google_export_format: Literal["office", "pdf"] | None = None
 
 
 class PreviewRequest(ImportSettingsIn):
@@ -205,6 +210,8 @@ class AlbumReportRead(BaseModel):
     name: str
     reused: bool
     candidates: int
+    # Bilder aus diesem Import im Album; None bei Aufträgen vor 1.7 (nicht gezählt)
+    images: int | None = None
 
 
 class ConnectionRead(BaseModel):
@@ -221,6 +228,8 @@ class ListingRead(BaseModel):
     folders: int = 0
     queued_folders: int = 0
     errors: int = 0
+    # Ordner, der gerade gelesen wird (nur während «listing»)
+    current_path: str | None = None
 
 
 class ImportJobRead(BaseModel):
@@ -232,6 +241,7 @@ class ImportJobRead(BaseModel):
     folder_tags: bool
     albums_enabled: bool
     takeout: bool
+    google_export_format: str = "office"
     rules: list[dict]
     total_items: int
     total_bytes: int
@@ -297,17 +307,15 @@ def _job_read(db: Session, job: ImportJob, user: CurrentUser, *, with_counts: bo
     creator = db.get(AppUser, job.requested_by) if job.requested_by else None
     read = ImportJobRead(
         id=job.id, source=job.source, status=job.status, type_filter=job.type_filter, include_gps=job.include_gps,
-        folder_tags=job.folder_tags, albums_enabled=job.albums_enabled, takeout=job.takeout, rules=list(job.rules or []),
+        folder_tags=job.folder_tags, albums_enabled=job.albums_enabled, takeout=job.takeout, google_export_format=job.google_export_format,
+        rules=list(job.rules or []),
         total_items=job.total_items,
         total_bytes=job.total_bytes, archives=len(job.archives or []), error=job.error,
         is_owner=job.requested_by == user.user_id,
         requested_by_name=(creator.display_name if creator is not None and creator.tenant_id == job.tenant_id else None),
         created_at=job.created_at, started_at=job.started_at, finished_at=job.finished_at,
         last_progress_at=job.last_progress_at,
-        albums=[
-            AlbumReportRead(name=name, reused=bool(entry.get("reused")), candidates=int(entry.get("candidates") or 0))
-            for name, entry in sorted((job.album_report or {}).items())
-        ],
+        albums=[AlbumReportRead(**row) for row in import_report.album_rows(job.album_report)],
     )
     if with_counts:
         read.counts, read.codes, read.processed_bytes = jobs.status_counts(db, job)
@@ -316,7 +324,8 @@ def _job_read(db: Session, job: ImportJob, user: CurrentUser, *, with_counts: bo
         read.not_before = job.not_before
         state = job.listing_state or {}
         read.listing = ListingRead(
-            folders=int(state.get("folders") or 0), queued_folders=len(state.get("queue") or []), errors=int(state.get("errors") or 0)
+            folders=int(state.get("folders") or 0), queued_folders=len(state.get("queue") or []), errors=int(state.get("errors") or 0),
+            current_path=import_report.current_listing_path(job.status, state),
         )
         # Kontoangaben nur für die Person, der die Verbindung gehört
         connection = remote._connection(db, job) if job.requested_by == user.user_id else None
@@ -350,6 +359,7 @@ def create_import_job(payload: ImportJobCreate, db: Session = Depends(get_db), u
         job = jobs.create_job(
             db, tenant_id=tenant_id, user_id=user.user_id, source=payload.source, type_filter=payload.type_filter,
             include_gps=payload.include_gps, folder_tags=payload.folder_tags, albums_enabled=payload.albums_enabled,
+            google_export_format=payload.google_export_format,
         )
     except ImportFailure as exc:
         raise _http(exc) from None
@@ -420,6 +430,12 @@ def preview_import_job(
             view=payload.view, rule_id=payload.rule_id,
             q=payload.q, offset=payload.offset, limit=payload.limit,
         )
+    if editable and job.source == "google_drive" and payload.google_export_format not in (None, job.google_export_format):
+        # Vor dem Rechnen: die Endung der Google-Dokumente steckt im Pfad der Einträge (remote.apply_export_format)
+        job = _load(db, user, job_id, lock=True)
+        if job.status == "ready" and job.requested_by == user.user_id:
+            remote.apply_export_format(db, job, payload.google_export_format)
+        db.commit()  # gibt die Zeilensperre frei
     compiled, outcomes = _evaluate(db, job, payload)
     saved = False
     if editable and not compiled.errors:
@@ -1031,7 +1047,10 @@ def _remote_context(db: Session, job: ImportJob):
     connection = remote._connection(db, job)
     if provider is None or connection is None or connection.status != "active":
         raise _http(ImportFailure(409, "reconnect_required"))
-    return provider, connections.context(db, connection, provider), connection
+    ctx = connections.context(db, connection, provider)
+    # wie remote.context_for: der Wizard zeigt Google-Dokumente mit der Endung, mit der sie importiert werden
+    ctx.export_format = job.google_export_format if job.google_export_format in ("office", "pdf") else "office"
+    return provider, ctx, connection
 
 
 class NodeRead(BaseModel):

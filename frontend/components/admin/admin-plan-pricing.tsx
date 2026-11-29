@@ -575,7 +575,7 @@ export function AdminPlanPricing({ initialPlans, initialFeatures, initialStorage
 
       {view === "modules" ? (
         <>
-          <DataTable columns={[t("colModule"), t("colAddonPrice"), t("colIncludedIn"), t("colAsAddon"), ""]} emptyMessage={t("noModulesInCatalog")}>
+          <DataTable columns={[t("colModule"), t("colAddonPrice"), t("colIncludedIn"), t("colAsAddon"), t("colTenants"), ""]} emptyMessage={t("noModulesInCatalog")}>
             {features.map((feature) => {
               const includedIn = plans.filter((plan) => plan.feature_codes.includes(feature.code));
               return (
@@ -611,6 +611,7 @@ export function AdminPlanPricing({ initialPlans, initialFeatures, initialStorage
                       <span className="admin-status-dot admin-status-dot-on">{t("bookable")}</span>
                     )}
                   </td>
+                  <td className="admin-cell-number">{feature.tenant_count ?? "–"}</td>
                   <td className="admin-cell-end">
                     <button type="button" className="button-ghost" onClick={() => setFeatureForm(featureToForm(feature))}>
                       {t("edit")}

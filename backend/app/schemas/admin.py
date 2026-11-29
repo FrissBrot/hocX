@@ -170,6 +170,8 @@ class AdminFeatureRead(BaseModel):
     # Rappen, nicht Franken. None = nur gebuendelt ueber einen Plan verfuegbar, nie einzeln
     # zubuchbar (z.B. 'finance' heute).
     standalone_price_monthly_rp: int | None = None
+    # Anzahl Mandanten, die das Feature gebucht haben (voll oder nur lesen; Plan oder Add-on).
+    tenant_count: int = 0
 
 
 class AdminFeatureUpdate(BaseModel):
@@ -274,9 +276,21 @@ class AdminTenantSubscriptionUpdate(BaseModel):
     contract_ends_on: date | None = None
 
 
+class AdminTenantStatusCounts(BaseModel):
+    """Zähler der Status-Filter der Mandantenliste: alle Mandanten, unabhängig von Suche und Filter."""
+
+    all: int = 0
+    read_only: int = 0
+    contract_ending: int = 0
+    unverified: int = 0
+    # Mandanten mit Kontingent, deren Belegung die Warnschwelle (85 %) erreicht hat.
+    storage_full: int = 0
+
+
 class AdminTenantPage(BaseModel):
     items: list[AdminTenantRead]
     total: int
+    status_counts: AdminTenantStatusCounts = Field(default_factory=AdminTenantStatusCounts)
 
 
 class AdminDomainRead(BaseModel):
@@ -294,13 +308,37 @@ class AdminDomainRead(BaseModel):
     created_at: datetime
 
 
+class AdminDomainCounts(BaseModel):
+    """Kennzahlen der Domain-Übersicht (alle Domains, unabhängig von Suche und Filter)."""
+
+    total: int = 0
+    active: int = 0
+    pending: int = 0
+    unreachable: int = 0
+
+
 class AdminDomainPage(BaseModel):
     items: list[AdminDomainRead]
     total: int
+    counts: AdminDomainCounts = Field(default_factory=AdminDomainCounts)
+
+
+class AdminUserRead(UserRead):
+    """Zeile der mandantenübergreifenden Benutzersuche (nur owner, auditiert): UserRead plus drei
+    Angaben aus vorhandenen Daten - keine Faktordetails, keine Geräte, keine Netze."""
+
+    # Letzte erfolgreiche Anmeldung laut Anmeldeprotokoll (auth_event); None = keine innerhalb der
+    # Aufbewahrungsfrist oder noch nie.
+    last_login_at: datetime | None = None
+    # Art der eingerichteten Faktoren: Anzahl Passkeys und ob eine Authenticator-App eingerichtet ist.
+    mfa_passkey_count: int = 0
+    mfa_totp: bool = False
+    # Offene, nicht abgelaufene Einladung (account_token) für ein Konto ohne Login.
+    invite_pending: bool = False
 
 
 class AdminUserPage(BaseModel):
-    items: list[UserRead]
+    items: list[AdminUserRead]
     total: int
 
 
@@ -376,6 +414,8 @@ class NotificationLogEntry(BaseModel):
 class NotificationLogPage(BaseModel):
     items: list[NotificationLogEntry]
     total: int
+    # Anzahl je Ergebnis über das ganze Protokoll (Kennzahlen), unabhängig von Suche und Filtern.
+    counts: dict[str, int] = Field(default_factory=dict)
 
 
 class SystemErrorLogPage(BaseModel):
@@ -385,10 +425,22 @@ class SystemErrorLogPage(BaseModel):
 
 class SystemErrorLogGroup(BaseModel):
     error_type: str
+    # Nur bei group_by=route: Methode und Pfad mit «{id}» statt Kennungen (z. B. «GET /api/photos/{id}»).
+    route: str | None = None
     count: int
     tenants: int
     first_at: datetime
     last_at: datetime
+
+
+class SystemErrorLogSummary(BaseModel):
+    """Kennzahlen der letzten 24 Stunden - nur Zählwerte und der häufigste Fehlertyp."""
+
+    last_24h: int = 0
+    previous_24h: int = 0
+    tenants_24h: int = 0
+    top_error_type: str | None = None
+    top_error_count: int = 0
 
 
 class SystemErrorLogFilterOptions(BaseModel):

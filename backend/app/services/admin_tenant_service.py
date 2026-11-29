@@ -46,6 +46,7 @@ from app.schemas.admin import (
     AdminTenantCreate,
     AdminTenantPage,
     AdminTenantRead,
+    AdminTenantStatusCounts,
     AdminTenantStoragePackageItem,
     AdminTenantStoragePackageRead,
     AdminTenantSubscriptionUpdate,
@@ -72,6 +73,14 @@ def build_admin_tenant_profile_image_url(tenant_public_id: uuid.UUID, profile_im
 
 # «Vertrag endet»: Vertragsende in weniger als so vielen Tagen (Admin-Redesign §2 B, wie die Detailseite).
 CONTRACT_ENDING_DAYS = 30
+# Warnschwelle «Speicher fast voll» der Mandantenliste (wie STORAGE_WARNING_RATIO im Frontend).
+STORAGE_FULL_RATIO = 0.85
+
+
+def count_storage_full(quotas: list[tuple[int, int | None]], storage_totals: dict[int, int], ratio: float = STORAGE_FULL_RATIO) -> int:
+    """Anzahl Mandanten mit Kontingent, deren Belegung die Schwelle erreicht. Ohne Kontingent (None
+    oder 0) gibt es kein «voll»."""
+    return sum(1 for tenant_id, quota in quotas if quota and storage_totals.get(tenant_id, 0) / quota >= ratio)
 
 # Features, deren Buchung bestimmt, ob Traefik Mandanten-Domains bedient
 # (traefik_config_service.FEATURE_BY_PURPOSE)
@@ -197,14 +206,10 @@ class AdminTenantService:
             )
             query = query.filter(or_(Tenant.plan_code.in_(non_bookable_plan), Tenant.id.in_(non_bookable_package_tenants)))
         # Abgeleiteter Status (Admin-Redesign §2 B) - es gibt kein Statusfeld, nur diese Regeln.
-        if status == "read_only":
-            query = query.filter(Tenant.id.in_(select(TenantFeature.tenant_id).where(TenantFeature.access == "read_only")))
-        elif status == "contract_ending":
-            today = today or date.today()
-            query = query.filter(Tenant.contract_ends_on.is_not(None), Tenant.contract_ends_on < today + timedelta(days=CONTRACT_ENDING_DAYS))
-        elif status == "unverified":
-            query = query.filter(Tenant.identity_verified_at.is_(None))
+        today = today or date.today()
+        query = self._filter_status(query, status, today)
         storage_totals = self.storage_service.total_bytes_by_tenant(db)
+        status_counts = self._status_counts(db, storage_totals, today)
         if sort in ("storage", "users") or storage_min_ratio is not None:
             # Speicher und Benutzerzahl sind keine Spalten: über alle gefilterten Mandanten in Python
             # sortieren/filtern und erst danach paginieren (Mandantenzahl im Bereich Hunderter).
@@ -260,6 +265,7 @@ class AdminTenantService:
                 AdminTenantStoragePackageRead(package_code=package_code, name=name, bytes=pkg_bytes, quantity=quantity, total_bytes=pkg_bytes * quantity)
             )
         return AdminTenantPage(
+            status_counts=status_counts,
             items=[
                 self._read_model(
                     db,
@@ -290,11 +296,41 @@ class AdminTenantService:
         ).all()
         return {tenant_id: int(count) for tenant_id, count in rows}
 
+    @staticmethod
+    def _filter_status(query, status: str | None, today: date):
+        if status == "read_only":
+            return query.filter(Tenant.id.in_(select(TenantFeature.tenant_id).where(TenantFeature.access == "read_only")))
+        if status == "contract_ending":
+            return query.filter(Tenant.contract_ends_on.is_not(None), Tenant.contract_ends_on < today + timedelta(days=CONTRACT_ENDING_DAYS))
+        if status == "unverified":
+            return query.filter(Tenant.identity_verified_at.is_(None))
+        return query
+
+    def _status_counts(self, db: Session, storage_totals: dict[int, int], today: date) -> AdminTenantStatusCounts:
+        """Zähler der Status-Chips über alle Mandanten (nicht über die gefilterte Liste), mit denselben
+        Regeln wie der Filter. Drei Zählabfragen plus die ohnehin geladenen Speichersummen."""
+        def count(status: str | None) -> int:
+            return int(self._filter_status(db.query(func.count(Tenant.id)), status, today).scalar() or 0)
+
+        quotas = db.query(Tenant.id, Tenant.storage_quota_bytes).filter(Tenant.storage_quota_bytes.is_not(None)).all()
+        return AdminTenantStatusCounts(
+            all=count(None),
+            read_only=count("read_only"),
+            contract_ending=count("contract_ending"),
+            unverified=count("unverified"),
+            storage_full=count_storage_full(quotas, storage_totals),
+        )
+
     def list_features(self, db: Session) -> list[AdminFeatureRead]:
         features = db.query(Feature).order_by(Feature.code.asc()).all()
+        # Ein Aggregat für alle Features statt einer Zählabfrage je Zeile.
+        tenant_counts = dict(
+            db.query(TenantFeature.feature_code, func.count(func.distinct(TenantFeature.tenant_id))).group_by(TenantFeature.feature_code).all()
+        )
         return [
             AdminFeatureRead(
-                code=f.code, name=f.name, description=f.description, standalone_price_monthly_rp=f.standalone_price_monthly_rp
+                code=f.code, name=f.name, description=f.description, standalone_price_monthly_rp=f.standalone_price_monthly_rp,
+                tenant_count=int(tenant_counts.get(f.code, 0)),
             )
             for f in features
         ]
@@ -313,6 +349,9 @@ class AdminTenantService:
             name=feature.name,
             description=feature.description,
             standalone_price_monthly_rp=feature.standalone_price_monthly_rp,
+            tenant_count=int(
+                db.scalar(select(func.count(func.distinct(TenantFeature.tenant_id))).where(TenantFeature.feature_code == feature.code)) or 0
+            ),
         )
 
     def _plan_read_model(self, db: Session, plan: Plan, *, tenant_count: int | None = None) -> AdminPlanRead:

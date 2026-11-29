@@ -48,6 +48,8 @@ test.describe("Admin-Sidebar: Bereiche einklappen", () => {
     await expect(page).toHaveTitle("hocX Konsole");
     await expect(page.locator("aside.admin-sidebar h2.sidebar-title")).toHaveText("hocX Konsole");
     await expect(page.locator('link[rel="icon"][href="/icons/console/icon.svg"]')).toHaveCount(1);
+    // Zeichen in der Seitenleiste ist dasselbe Bild wie das Favicon (dunkel, in Light und Dark gleich)
+    await expect(page.locator('.admin-sidebar img.admin-brand-mark[src="/icons/console/icon.svg"]')).toBeVisible();
     await expect(page.locator('link[rel="icon"][href^="/favicon.ico"]')).toHaveCount(0);
     expect((await page.request.get("/icons/console/favicon.ico")).headers()["content-type"]).toContain("image/");
 

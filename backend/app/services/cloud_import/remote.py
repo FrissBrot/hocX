@@ -23,11 +23,12 @@ Anbieter-Fehler:
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import timedelta
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -84,7 +85,85 @@ def context_for(db: Session, job: ImportJob) -> tuple[CloudProvider, ProviderCon
     if provider is None or connection is None or connection.status != "active":
         raise ReauthRequired()
     connections.touch(connection)
-    return provider, connections.context(db, connection, provider), connection
+    ctx = connections.context(db, connection, provider)
+    ctx.export_format = job.google_export_format if job.google_export_format in ("office", "pdf") else "office"
+    return provider, ctx, connection
+
+
+_TRAILING_COUNTER = re.compile(r" \(\d{1,6}\)$")
+
+
+def switched_export_path(path: str, old_suffix: str, new_suffix: str) -> str:
+    """Pfad eines Google-Dokuments nach einem Wechsel des Exportformats: die alte Endung weicht der
+    neuen (wie ``google_drive.export_name``: nie doppelt anhängen)."""
+    counter = ""
+    # Aufträge, die vor 1.7 aufgelistet wurden, tragen den Zähler gleichnamiger Einträge hinter der
+    # Endung («X.docx (2)»): er wandert vor die neue Endung («X (2).pdf»), nie «X.docx (2).pdf»
+    match = _TRAILING_COUNTER.search(path)
+    if match and old_suffix and path[: match.start()].lower().endswith(old_suffix):
+        path, counter = path[: match.start()], match.group(0)
+    base = path[: -len(old_suffix)] if old_suffix and path.lower().endswith(old_suffix) else path
+    if not counter and base != path and base.lower().endswith(new_suffix):
+        return base
+    return f"{base}{counter}{new_suffix}"
+
+
+def _free_path(path: str, suffix: str, taken: set[str]) -> str:
+    """Wie ``_unique``, aber mit dem Zähler vor der Endung («Name (2).pdf»)."""
+    candidate, counter = path, 2
+    stem = path[: -len(suffix)] if path.lower().endswith(suffix) else path
+    tail = path[len(stem):]
+    # ein schon vorhandener Zähler wird weitergezählt («X (2).pdf» → «X (3).pdf», nicht «X (2) (2).pdf»)
+    stem = _TRAILING_COUNTER.sub("", stem) or stem
+    while candidate.casefold() in taken:
+        candidate = f"{stem} ({counter}){tail}"
+        counter += 1
+    return candidate
+
+
+def apply_export_format(db: Session, job: ImportJob, export_format: str) -> int:
+    """Stellt das Exportformat der Google-Dokumente nach dem Auflisten um (Grundeinstellungen im
+    Schritt «Regeln & Vorschau», 1.7). Die Endung steckt seit dem Auflisten im Pfad der Einträge
+    (``google_drive.export_name``), also werden die betroffenen Einträge umbenannt; der Download
+    richtet sich danach nach ``job.google_export_format``. Nur Google Drive, nur vor dem Start.
+    Gibt die Zahl umbenannter Einträge zurück."""
+    from app.services.cloud_import.providers import google_drive
+
+    if job.source != "google_drive" or export_format not in ("office", "pdf") or export_format == job.google_export_format:
+        return 0
+    jobs.require_status(job, "ready")
+    old_format = job.google_export_format if job.google_export_format in ("office", "pdf") else "office"
+    suffixes: dict[str, tuple[str, str]] = {}
+    for mime in google_drive.EXPORTS:
+        old, new = google_drive.export_for(mime, old_format), google_drive.export_for(mime, export_format)
+        if old is not None and new is not None and old[1] != new[1]:
+            suffixes[mime] = (old[1], new[1])
+    scope = (ImportItem.tenant_id == job.tenant_id, ImportItem.job_id == job.id)
+    rows = db.execute(
+        select(ImportItem.id, ImportItem.path, ImportItem.provider_mime, ImportItem.size_bytes)
+        .where(*scope, ImportItem.provider_mime.in_(list(suffixes))).order_by(ImportItem.id)
+    ).all()
+    # Alle Pfade des Auftrags: ein neuer Name darf keinen bestehenden treffen (uq_import_item_job_path)
+    taken = {path.casefold() for path in db.scalars(select(ImportItem.path).where(*scope))}
+    renamed = 0
+    for row in rows:
+        old_suffix, new_suffix = suffixes[row.provider_mime]
+        target = switched_export_path(row.path, old_suffix, new_suffix)
+        if target == row.path:
+            continue
+        # der alte Name wird frei: so tauschen zwei Einträge ihre Namen nicht gegen einen Zähler
+        taken.discard(row.path.casefold())
+        target = _free_path(target, new_suffix, taken)
+        taken.add(target.casefold())
+        kind = paths.kind_for_name(paths.file_name(target))
+        db.execute(
+            ImportItem.__table__.update().where(ImportItem.id == row.id, *scope)
+            .values(path=target, kind=kind, listing_code=paths.listing_code(kind, row.size_bytes))
+        )
+        renamed += 1
+    job.google_export_format = export_format
+    jobs.touch(job)
+    return renamed
 
 
 def needs_reauth(db: Session, job: ImportJob) -> None:
@@ -145,10 +224,18 @@ def _segment(name: str) -> str:
     return (name or "").replace("/", "_").replace("\\", "_").strip() or "_"
 
 
-def _unique(name: str, used: list[str]) -> str:
+def _unique(name: str, used: list[str], *, file: bool = False) -> str:
+    """Eindeutiger Name unter den gewählten Einträgen. Bei Dateien steht der Zähler vor der Endung
+    («Protokoll (2).docx»): so bleibt die Endung für Dateityp und Exportformat erkennbar. Ordner
+    und Dateien ohne Endung bekommen ihn ans Ende."""
+    stem, tail = name, ""
+    if file:
+        suffix = PurePosixPath(name).suffix
+        if 1 < len(suffix) <= 12 and " " not in suffix and len(suffix) < len(name):
+            stem, tail = name[: -len(suffix)], suffix
     candidate, counter = name, 2
     while candidate.casefold() in {entry.casefold() for entry in used}:
-        candidate = f"{name} ({counter})"
+        candidate = f"{stem} ({counter}){tail}"
         counter += 1
     used.append(candidate)
     return candidate
@@ -225,7 +312,7 @@ def _init_listing(db: Session, job: ImportJob, provider: CloudProvider, ctx: Pro
         if not provider.validate_ref(ref):
             continue
         node = provider.get_node(ctx, ref)
-        name = _unique(_segment(node.name), used)
+        name = _unique(_segment(node.name), used, file=node.kind != "folder")
         if node.kind == "folder":
             queue.append({"ref": node.ref, "path": name})
         else:
@@ -385,7 +472,8 @@ def download_step(db: Session, job: ImportJob) -> str:
     # zweiter Worker denselben Auftrag übernimmt (Security-Review F3)
     job.lease_until = jobs.now() + timedelta(seconds=DOWNLOAD_DEADLINE + 300)
     db.commit()
-    worker_ctx = ProviderContext(ctx.client, token=lambda: token, refresh=_no_inline_refresh, account_kind=ctx.account_kind, pace=ctx._pace)
+    worker_ctx = ProviderContext(ctx.client, token=lambda: token, refresh=_no_inline_refresh, account_kind=ctx.account_kind, pace=ctx._pace,
+                                 export_format=ctx.export_format)
     outcomes: list[tuple[_Planned, object]] = []
     if len(planned) == 1 or parallel == 1:
         for plan in planned:

@@ -35,7 +35,7 @@ reset_scenario() {
   mkdir -p "$PROJECT_DIR/.releases"
   : > "$ENV_FILE"
   : > "$TEST_DIR/calls.log"
-  SCHEMA_STATE=same RESTORED_EXISTS="" RESTORE_RC=0 EMPTY_TABLES=0
+  SCHEMA_STATE=same RESTORED_EXISTS="" RESTORE_RC=0 EMPTY_TABLES=0 JOURNAL_RC=0
   POINTS=$'hocx-rp-alt\t2026-11-10T01:15:00+00:00\t1.3.0\t2600\tFalse\nhocx-rp-neu\t2026-11-18T01:15:00+00:00\t1.4.0\t2660\tFalse\nhocx-rp-kaputt\t2026-11-19T01:15:00+00:00\t1.4.0\t10\tTrue'
 }
 
@@ -49,6 +49,7 @@ fake_dc() {
     *"app.backup.cli info") echo "repository_id_pinned_ok: True" ;;
     *"app.backup.cli list --details --tsv") printf '%s\n' "$POINTS" ;;
     *"app.backup.cli show "*"--schema-state") echo "$SCHEMA_STATE" ;;
+    *"app.backup.cli erasure-journal show") return "$JOURNAL_RC" ;;
     *"app.backup.cli restore-full "*) return "$RESTORE_RC" ;;
     *"app.backup.cli swap-database "*) return 0 ;;
     *"SELECT 1 FROM pg_database WHERE datname = 'hocx_restored'"*) [ -z "$RESTORED_EXISTS" ] || echo 1 ;;
@@ -115,6 +116,25 @@ RESTORE_RC=2
 printf '1\nWIEDERHERSTELLEN\nnein\n' > "$RESTORE_TTY"
 if restore_run 2> /dev/null; then fail "Abweichungen ohne Zustimmung müssen abbrechen"; fi
 grep -q 'swap-database' "$TEST_DIR/calls.log" && fail "ohne Zustimmung kein Datenbanktausch"
+
+# 7b) Repository ohne Löschjournal: nur mit Zustimmung und Begründung, sonst kein Restore
+reset_scenario
+JOURNAL_RC=3
+printf '1\nWIEDERHERSTELLEN\nnein\n' > "$RESTORE_TTY"
+if restore_run 2> "$TEST_DIR/out.log"; then fail "ohne Löschjournal und ohne Zustimmung muss abgebrochen werden"; fi
+grep -q 'kein Löschjournal' "$TEST_DIR/out.log" || fail "Hinweis auf das fehlende Löschjournal erwartet"
+grep -q 'restore-full' "$TEST_DIR/calls.log" && fail "restore-full darf ohne Zustimmung nicht laufen"
+reset_scenario
+JOURNAL_RC=3
+printf '1\nWIEDERHERSTELLEN\nja\nSicherung vor 1.7 ohne Journal\n' > "$RESTORE_TTY"
+restore_run 2> /dev/null || fail "mit Zustimmung und Begründung sollte der Restore laufen"
+grep -q 'restore-full .*--skip-erasure-replay --skip-erasure-reason Sicherung vor 1.7 ohne Journal$' "$TEST_DIR/calls.log" || fail "Verzicht mit Begründung erwartet"
+# Journal nicht lesbar: Abbruch
+reset_scenario
+JOURNAL_RC=1
+printf '1\nWIEDERHERSTELLEN\n' > "$RESTORE_TTY"
+if restore_run 2> /dev/null; then fail "unlesbares Löschjournal muss abbrechen"; fi
+grep -q 'restore-full' "$TEST_DIR/calls.log" && fail "restore-full darf bei unlesbarem Journal nicht laufen"
 
 # 8) .env-Werte ersetzen statt verdoppeln
 reset_scenario

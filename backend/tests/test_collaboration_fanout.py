@@ -197,3 +197,47 @@ def test_slow_socket_is_closed_on_byte_budget():
         assert closed.value.reason == "overflow"
 
     asyncio.run(scenario())
+
+
+def test_transparent_pubsub_reconnect_is_detected():
+    """Rest-Hinweis 1.6.1: redis-py verbindet das Pub/Sub still neu (on_connect) und abonniert
+    erneut - was dazwischen veröffentlicht wurde, war ohne jeden Hinweis verloren."""
+    from app.services.collaboration_fanout import _ReconnectAwarePubSub
+
+    async def scenario():
+        pool = _small_pool()
+        reconnects: list[int] = []
+        pubsub = _ReconnectAwarePubSub(pool, ignore_subscribe_messages=True, on_reconnect=lambda: reconnects.append(1))
+        try:
+            await pubsub.subscribe("hocx:collab:reconnect-probe")
+            pubsub.armed = True  # wie CollaborationFanout.subscribe nach dem ersten Abo
+            assert reconnects == []
+            await pubsub.connection.disconnect()
+            await pubsub.connection.connect()  # wie beim stillen Neuverbinden
+            assert reconnects == [1]
+            assert pubsub.subscribed
+        finally:
+            await pubsub.aclose()
+            await pool.disconnect()
+
+    asyncio.run(scenario())
+
+
+def test_reconnect_closes_all_local_subscriptions_with_resubscribed():
+    protocol_a, protocol_b = _protocol_ids()
+
+    async def scenario():
+        pool = _small_pool()
+        fanout = CollaborationFanout(lambda: Redis(connection_pool=pool))
+        try:
+            subs = [await fanout.subscribe(_channel(protocol_a)), await fanout.subscribe(_channel(protocol_b))]
+            fanout._reconnected(fanout._pubsub)
+            for subscription in subs:
+                with pytest.raises(SubscriptionClosed) as closed:
+                    await asyncio.wait_for(subscription.get(), 2)
+                assert closed.value.reason == "resubscribed"
+        finally:
+            await fanout.close()
+            await pool.disconnect()
+
+    asyncio.run(scenario())

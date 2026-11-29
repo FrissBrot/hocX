@@ -576,6 +576,7 @@ const TENANT_TABS = [
   { href: "/tenant-settings/retention", key: "retention" },
   { href: "/tenant-settings/activity", key: "activity" },
   { href: "/tenant-settings/search", key: "search" },
+  { href: "/tenant-settings/external-sources", key: "externalSources" },
 ] as const;
 
 /** Rahmen der Mandanten-Seiten: Kopf mit "‹ Mehr" und Segment statt Pill-Tabs. Inhalt sind
@@ -587,7 +588,7 @@ export function MobileTenantSettings({ title, children }: { title: string; child
   const pathname = usePathname();
   const openMore = useOpenMore();
   const active = TENANT_TABS.find((tab) => tab.href === pathname)?.key ?? "general";
-  const labels = { general: tNav("general"), domains: tNav("domains"), subscription: tNav("subscriptionAndUsage"), verification: tNav("documentVerification"), privacy: tNav("privacy"), links: tNav("publicLinks"), retention: tNav("retention"), activity: tNav("activity"), search: tNav("searchSynonyms") };
+  const labels = { general: tNav("general"), domains: tNav("domains"), subscription: tNav("subscriptionAndUsage"), verification: tNav("documentVerification"), privacy: tNav("privacy"), links: tNav("publicLinks"), retention: tNav("retention"), activity: tNav("activity"), search: tNav("searchSynonyms"), externalSources: tNav("externalSources") };
   return (
     <div className={`mobile-page${active === "domains" ? " mobile-page-list" : ""}`}>
       <MobileSubHeader title={title} backLabel={tMobile("tabs.more")} onBack={openMore} />

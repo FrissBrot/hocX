@@ -149,6 +149,10 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
         ...(managesSettings
           ? [{ href: "/tenant-settings/search", labelKey: "searchSynonyms", icon: "files" as const, area: { titleKey: "groups.storage", hrefs: ["/files", "/photos"] } }]
           : []),
+        // Externe Quellen (eCamp, 1.7): Aktivitäten für Fotos, eigenes Recht integrations.manage
+        ...(can(session, "integrations.manage")
+          ? [{ href: "/tenant-settings/external-sources", labelKey: "externalSources", icon: "share" as const, area: { titleKey: "groups.storage", hrefs: ["/photos"] } }]
+          : []),
       ],
     },
     {

@@ -28,7 +28,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
-from app.auth_security import blocks, event_query, incidents, read_service, situation
+from app.auth_security import blocks, event_query, incident_actions, incidents, read_service, situation
 from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_owner, require_admin_write
 from app.core.config import settings
 from app.core.error_log import record_system_error
@@ -626,9 +626,11 @@ def auth_security_incident_detail(
     """Vorfall mit Fakten, Zeitleiste, Beteiligten (gekürzte Pseudonyme), Gründen, Abwehrstufe und Notizen;
     ``me`` = eigene Admin-ID (für «Übernehmen»)."""
     try:
-        return {**incidents.detail(db, incident_id), "me": admin.admin_public_id}
+        data = incidents.detail(db, incident_id)
+        actions = incident_actions.available(db, incidents._row(db, incident_id), admin_id=admin.admin_id)
     except incidents.IncidentNotFound as exc:
         raise _incident_error(exc) from exc
+    return {**data, "me": admin.admin_public_id, "actions": actions}
 
 
 class IncidentStatusChange(BaseModel):
@@ -681,6 +683,28 @@ def assign_incident(
     return result
 
 
+class IncidentPrivacyBreach(BaseModel):
+    privacy_breach: bool
+
+
+@router.post("/auth-security/incidents/{incident_id}/privacy-breach", dependencies=[Depends(require_step_up("security-incident"))])
+def mark_incident_privacy_breach(
+    incident_id: Annotated[int, _INCIDENT_ID], payload: IncidentPrivacyBreach, db: Session = Depends(get_db),
+    admin: CurrentAdmin = Depends(require_admin_owner),
+):
+    """Vorfall als «Datenschutzverletzung» kennzeichnen oder das Kennzeichen entfernen: gekennzeichnete
+    Vorfälle bleiben mindestens 730 Tage erhalten (DSV Art. 15 Abs. 4), statt 365 Tage. Ablauf und
+    Verzeichnis der Verletzungen: RUNBOOK, Abschnitt «Datenschutzverletzung»."""
+    try:
+        result = incidents.set_privacy_breach(db, incident_id, payload.privacy_breach)
+    except (incidents.IncidentNotFound, incidents.IncidentConflict) as exc:
+        raise _incident_error(exc) from exc
+    audit.log(db, action="admin.security_incident_privacy_breach", actor_email=admin.email, entity_type="security_incident",
+              entity_id=incident_id, details={"incident": incident_id, "privacy_breach": payload.privacy_breach})
+    _incident_changed()
+    return result
+
+
 @router.post("/auth-security/incidents/{incident_id}/notes", status_code=201, dependencies=[Depends(require_step_up("security-incident"))])
 def add_incident_note(
     incident_id: Annotated[int, _INCIDENT_ID], payload: IncidentNote, db: Session = Depends(get_db),
@@ -726,3 +750,111 @@ def block_incident_network(
         record_system_error(db, exc=exc, actor_email=admin.email)
     _incident_changed()
     return {"subject": block.short, "until": block.until}
+
+
+# ── Aktionen im Vorfall (1.7, app/auth_security/incident_actions.py) ────────────────────────
+# owner, Passkey (Zweck security-incident), Audit je Aktion; Rate-Limit gegen Massen-Mails/-Widerrufe.
+
+
+class IncidentNotifyTenants(BaseModel):
+    tenant_ids: list[uuid.UUID] = Field(min_length=1, max_length=incident_actions.TENANT_CANDIDATES)
+
+
+class IncidentRevokeDevice(BaseModel):
+    # None = alle Geräte des Kontos (nur bei Konto-Vorfällen); bei Admin-Vorfällen Pflicht (Passkey)
+    device_id: uuid.UUID | None = None
+
+
+def _action_limit(admin: CurrentAdmin, action: str, limit: int = 20) -> None:
+    enforce_rate_limit(f"admin-incident-action:{action}:{admin.admin_id}", limit=limit, period_seconds=60 * 60)
+
+
+@router.get("/auth-security/incidents/{incident_id}/devices")
+def incident_devices(
+    incident_id: Annotated[int, _INCIDENT_ID], db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner),
+):
+    """Widerrufbare Geräte (Konto-Vorfall) bzw. Passkeys (Admin-Vorfall) des betroffenen Kontos -
+    ohne Namen oder Adressen (das Konto wird nur intern aufgelöst). Die frei gewählte Bezeichnung
+    eines Passkeys sieht nur sein Besitzer, andere Owner eine laufende Nummer."""
+    try:
+        return incident_actions.devices(db, incident_id, admin_id=admin.admin_id)
+    except incidents.IncidentNotFound as exc:
+        raise _incident_error(exc) from exc
+
+
+@router.post("/auth-security/incidents/{incident_id}/notify-tenants", dependencies=[Depends(require_step_up("security-incident"))])
+def notify_incident_tenants(
+    incident_id: Annotated[int, _INCIDENT_ID], payload: IncidentNotifyTenants, db: Session = Depends(get_db),
+    admin: CurrentAdmin = Depends(require_admin_owner),
+):
+    """Vereins-Admins der gewählten, am Vorfall beteiligten Mandanten per Mail informieren (nur deren
+    eigene Zahlen). Je Mandant ein Audit-Eintrag mit dessen ID, damit auch sein Verlauf es zeigt."""
+    _action_limit(admin, "notify", 10)
+    try:
+        results = incident_actions.notify_tenants(db, incident_id, payload.tenant_ids, admin_id=admin.admin_id)
+    except (incidents.IncidentNotFound, incidents.IncidentConflict) as exc:
+        raise _incident_error(exc) from exc
+    for item in results:
+        audit.log(db, action="admin.security_incident_tenants_notified", actor_email=admin.email, tenant_id=item["tenant_id"],
+                  entity_type="security_incident", entity_id=incident_id,
+                  details={"incident": incident_id, "recipients": item["recipients"], "created": item["created"]})
+    _incident_changed()
+    return {"tenants": [{"id": item["tenant"], "recipients": item["recipients"], "created": item["created"]} for item in results]}
+
+
+@router.post("/auth-security/incidents/{incident_id}/revoke-device", dependencies=[Depends(require_step_up("security-incident"))])
+def revoke_incident_device(
+    incident_id: Annotated[int, _INCIDENT_ID], payload: IncidentRevokeDevice, db: Session = Depends(get_db),
+    admin: CurrentAdmin = Depends(require_admin_owner),
+):
+    """Vertrauenswürdiges Gerät des betroffenen Kontos (oder alle) widerrufen, samt Sitzungen auf dem
+    Gerät; bei Admin-Vorfällen einen Passkey des Plattform-Admins sperren."""
+    _action_limit(admin, "revoke")
+    try:
+        result = incident_actions.revoke_device(db, incident_id, payload.device_id, admin_id=admin.admin_id)
+    except (incidents.IncidentNotFound, incidents.IncidentConflict) as exc:
+        raise _incident_error(exc) from exc
+    if result["kind"] == "passkey":
+        audit.log(db, action="admin.security_incident_device_revoked", actor_email=admin.email, entity_type="platform_admin",
+                  entity_id=result["admin_id"], details={"incident": incident_id, "kind": "passkey", "count": 1})
+    else:
+        for tenant_id in result["tenant_ids"]:
+            audit.log(db, action="admin.security_incident_device_revoked", actor_email=admin.email, tenant_id=tenant_id,
+                      entity_type="security_incident", entity_id=incident_id,
+                      details={"incident": incident_id, "kind": "device", "all": payload.device_id is None, "count": result["count"],
+                               "sessions": result["sessions"]})
+    _incident_changed()
+    return {"kind": result["kind"], "count": result["count"]}
+
+
+@router.post("/auth-security/incidents/{incident_id}/end-admin-sessions", dependencies=[Depends(require_step_up("security-incident"))])
+def end_incident_admin_sessions(
+    incident_id: Annotated[int, _INCIDENT_ID], db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner),
+):
+    """Alle Sitzungen des betroffenen Plattform-Admins beenden (session_revoke_at)."""
+    _action_limit(admin, "sessions")
+    try:
+        result = incident_actions.end_admin_sessions(db, incident_id, admin_id=admin.admin_id)
+    except (incidents.IncidentNotFound, incidents.IncidentConflict) as exc:
+        raise _incident_error(exc) from exc
+    audit.log(db, action="admin.security_incident_admin_sessions_ended", actor_email=admin.email, entity_type="platform_admin",
+              entity_id=result["admin_id"], details={"incident": incident_id, "self": result["self"]})
+    _incident_changed()
+    return {"ended": True, "self": result["self"]}
+
+
+@router.post("/auth-security/incidents/{incident_id}/self-confirm", dependencies=[Depends(require_step_up("security-incident"))])
+def self_confirm_incident(
+    incident_id: Annotated[int, _INCIDENT_ID], db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner),
+):
+    """«Das war ich»: die eigene Anmeldung von einem neuen Gerät bestätigen. Enthält der Vorfall nur
+    diese Regel, wird er als Fehlalarm abgeschlossen; sonst fällt nur sie weg und er bleibt offen."""
+    _action_limit(admin, "self-confirm")
+    try:
+        result = incident_actions.self_confirm(db, incident_id, admin_id=admin.admin_id)
+    except (incidents.IncidentNotFound, incidents.IncidentConflict) as exc:
+        raise _incident_error(exc) from exc
+    audit.log(db, action="admin.security_incident_self_confirmed", actor_email=admin.email, entity_type="security_incident",
+              entity_id=incident_id, details={"incident": incident_id, "from": result["from"], "to": result["to"], "rule": result["rule"], "closed": result["closed"]})
+    _incident_changed()
+    return result

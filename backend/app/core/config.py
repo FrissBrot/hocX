@@ -27,6 +27,8 @@ def _load_file_secrets() -> None:
         "CLOUD_IMPORT_TOKEN_KEY", "CLOUD_IMPORT_TOKEN_KEY_PREVIOUS", "CLOUD_IMPORT_MS_CLIENT_SECRET",
         "CLOUD_IMPORT_GOOGLE_CLIENT_SECRET",
         "CLOUD_IMPORT_DROPBOX_APP_SECRET",
+        # Externe Quellen (services/connections, 1.7): gespeicherte eCamp-Zugänge
+        "CONNECTIONS_SECRET_KEY", "CONNECTIONS_SECRET_KEY_PREVIOUS",
     ):
         file_variable = f"{variable}_FILE"
         if variable not in os.environ and (path := os.environ.get(file_variable)):
@@ -144,7 +146,8 @@ class Settings(BaseSettings):
     identity_request_retention_days: int = 365
     word_import_outcome_retention_days: int = 365
     inactive_share_link_retention_days: int = 90
-    # Löschjournal: länger als jede Backup-Aufbewahrung (Migration 0144 erzwingt >= 400)
+    # Löschjournal: Mindestfrist (Migration 0144 erzwingt >= 400). Wirksam ist das Maximum aus diesem
+    # Wert und dem Alter des ältesten vorhandenen Sicherungspunkts (erasure_journal.retention_days).
     erasure_journal_retention_days: int = 400
     # Offboarding (Datenschutz-Audit G): Tage nach Vertragsende, bis /admin/system die Löschung des
     # Mandanten anmahnt (Exportfenster für den Verein)
@@ -289,6 +292,11 @@ class Settings(BaseSettings):
     auth_event_retention_days: int = 90
     # Vorfälle des Anmeldeschutzes samt Notizen (1.6, Migration 0282): ab letzter Aktivität
     security_incident_retention_days: int = 365
+    # Änderungsverlauf der Protokolle (Collaboration 1.7, Migration 0284): wer/wann/welcher Block
+    protocol_change_log_retention_days: int = 365
+    # Als «Datenschutzverletzung» gekennzeichnete Vorfälle (0334): DSV Art. 15 Abs. 4 verlangt
+    # mindestens zwei Jahre; kleinere Werte hebt incidents.privacy_breach_retention_days auf 730 an.
+    security_incident_privacy_breach_retention_days: int = 730
     # Alarmregeln (Abschnitt 10.3)
     auth_alert_stuffing_min: int = 100
     auth_alert_stuffing_networks: int = 20
@@ -422,6 +430,24 @@ class Settings(BaseSettings):
     # Nachgebaute Anbieter für E2E/Tests (services/cloud_import/fake_*.py). Wirkt nur mit
     # HOCX_ENVIRONMENT=development; in jeder anderen Umgebung bricht der Start ab. Nie in .env*/deploy.
     cloud_import_fake_providers: bool = Field(default=False, validation_alias="CLOUD_IMPORT_FAKE_PROVIDERS")
+    # Externe Quellen / Zeitmarker (services/connections, Plan 2026-11-27, hocX 1.7).
+    # Schlüssel für gespeicherte Zugänge (eCamp-Passwort und -Sitzung bei «Passwort in hocX merken»),
+    # MultiFernet wie CLOUD_IMPORT_TOKEN_KEY, aber eigene Zuständigkeit und Rotation (Re-Encrypt im
+    # Job connection_sync). Nur backend und job-worker. Leer = «Passwort merken» wird nicht angeboten.
+    connections_secret_key: str = Field(default="", validation_alias="CONNECTIONS_SECRET_KEY")
+    connections_secret_key_previous: str = Field(default="", validation_alias="CONNECTIONS_SECRET_KEY_PREVIOUS")
+    # eCamp-Instanz (Host-Allowlist, SSRF-Schutz). Standard app.ecamp3.ch; Self-Hosting über diese
+    # Variable (nur Hostname, https:443). Lager-URLs anderer Hosts werden abgelehnt.
+    ecamp3_host: str = Field(
+        default="app.ecamp3.ch", max_length=253,
+        pattern=r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$",
+        validation_alias="ECAMP3_HOST",
+    )
+    # Schalter für eCamp im Vereinsbereich (z. B. bei Problemen mit eCamp vorübergehend aus)
+    ecamp3_enabled: bool = Field(default=True, validation_alias="ECAMP3_ENABLED")
+    # Nachgebaute eCamp-API (services/connections/fake_ecamp3.py) nur für Test-Stacks; wie
+    # CLOUD_IMPORT_FAKE_PROVIDERS nur mit HOCX_ENVIRONMENT=development, sonst bricht der Start ab.
+    connections_fake_providers: bool = Field(default=False, validation_alias="CONNECTIONS_FAKE_PROVIDERS")
     # Gleichzeitige Downloads je Import-Auftrag im job-worker (Plan §8.3). Konservativ: Anbieter
     # drosseln je App und Konto; mehr bringt selten mehr Durchsatz, aber schneller 429.
     cloud_import_max_parallel_downloads: int = Field(default=2, ge=1, le=8, validation_alias="CLOUD_IMPORT_MAX_PARALLEL_DOWNLOADS")
@@ -568,6 +594,16 @@ class Settings(BaseSettings):
         if self.cloud_import_fake_providers and self.environment.strip().lower() != "development":
             print("FATAL: CLOUD_IMPORT_FAKE_PROVIDERS is only allowed in test stacks (HOCX_ENVIRONMENT=development).", file=sys.stderr)
             sys.exit(1)
+        if self.connections_fake_providers and self.environment.strip().lower() != "development":
+            print("FATAL: CONNECTIONS_FAKE_PROVIDERS is only allowed in test stacks (HOCX_ENVIRONMENT=development).", file=sys.stderr)
+            sys.exit(1)
+        for name, value in (
+            ("CONNECTIONS_SECRET_KEY", self.connections_secret_key),
+            ("CONNECTIONS_SECRET_KEY_PREVIOUS", self.connections_secret_key_previous),
+        ):
+            if value and (value in _INSECURE_DEFAULTS or len(value) < 32):
+                print(f"FATAL: {name} must be empty or a random value of at least 32 characters.", file=sys.stderr)
+                sys.exit(1)
         for name, value in (("CLOUD_IMPORT_TOKEN_KEY", self.cloud_import_token_key), ("CLOUD_IMPORT_TOKEN_KEY_PREVIOUS", self.cloud_import_token_key_previous)):
             if value and (value in _INSECURE_DEFAULTS or len(value) < 32):
                 print(f"FATAL: {name} must be empty or a random value of at least 32 characters.", file=sys.stderr)

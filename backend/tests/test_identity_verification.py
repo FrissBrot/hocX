@@ -156,3 +156,27 @@ def test_support_admin_does_not_see_requester_email(db, setup):
     assert as_support[0].requested_by_email is None
     detail = admin_routes.get_tenant_identity_verification(tenant.public_id, db=db, _=support)
     assert detail.requests[0].requested_by_email is None
+
+
+def test_counts_per_status_for_the_filter_chips(db, setup):
+    """Zähler an den Filtern der Seite «Prüfungen»: nur Anzahlen, für jeden Admin (auch support)."""
+    tenant, user, owner = setup
+    before = admin_routes.count_identity_verification_requests(db=db, _=owner)
+    assert set(before) == {"pending", "approved", "rejected", "withdrawn", "all"}
+    routes.request_identity_verification(routes.VerificationRequestWrite(message="bitte"), db=db, user=user)
+    after = admin_routes.count_identity_verification_requests(db=db, _=owner)
+    assert after["pending"] == before["pending"] + 1
+    assert after["all"] == before["all"] + 1
+    assert after["approved"] == before["approved"]
+
+
+def test_counts_route_requires_an_admin_session(db):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.core.db import get_db
+
+    app = FastAPI()
+    app.include_router(admin_routes.router, prefix="/api/admin")
+    app.dependency_overrides[get_db] = lambda: db
+    assert TestClient(app).get("/api/admin/identity-verification-requests/counts").status_code in (401, 403)

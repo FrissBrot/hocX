@@ -13,7 +13,7 @@ import { browserApiFetch } from "@/lib/api/client";
 import { formatDateTime, formatFileSize } from "@/lib/utils/format";
 import type { BackupJob, BackupJobPage, BackupSet, BackupStatus, BackupTenant, RestoreJob, RestorePreview, StorageOverview } from "@/types/api";
 
-import { ageText, errorText, JOB_VARIANTS, RESTORE_VARIANTS, RestorePanel, useIdempotencyKey, type TFunc } from "./shared";
+import { ageText, errorText, JOB_VARIANTS, protectedLabel, RESTORE_VARIANTS, RestorePanel, useIdempotencyKey, type TFunc } from "./shared";
 
 type RestoreKind = "tenant_copy" | "full";
 const POINTS_SHOWN = 8;
@@ -21,7 +21,7 @@ const TENANT_CARDS_MAX = 6;
 
 function setBadges(t: TFunc, set: BackupSet): Array<{ label: string; variant: BadgeVariant }> {
   const badges: Array<{ label: string; variant: BadgeVariant }> = [];
-  if (set.protected) badges.push({ label: t("history.protected"), variant: "info" });
+  if (set.protected) badges.push({ label: protectedLabel(t, set), variant: "info" });
   badges.push(set.state === "partial" ? { label: t("setState.partial"), variant: "warning" } : { label: t("setState.completed"), variant: "success" });
   badges.push(set.verify_state === "verified" ? { label: t("verify.verified"), variant: "success" }
     : set.verify_state === "failed" ? { label: t("verify.failed"), variant: "danger" } : { label: t("verify.unverified"), variant: "neutral" });

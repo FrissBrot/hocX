@@ -5,7 +5,6 @@
     "newAdmin": "Nouvel admin",
     "columns": {
       "name": "Nom",
-      "email": "E-mail",
       "role": "Rôle",
       "status": "Statut",
       "actions": "Actions",
@@ -73,6 +72,10 @@
       "pending": "Scan en attente",
       "error": "Échec du scan",
       "infected": "Infecté"
+    },
+    "kpis": {
+      "title": "Chiffres des envois",
+      "total": "Fichiers"
     }
   },
   "system": {
@@ -184,6 +187,11 @@
         "detail": "{instances, number} processus · boucle d’événements max. {maxLagMs, number} ms · pool BD {poolPeakPercent, number} % · pool de threads {threadPeakPercent, number} % · {poolTimeouts, number} dépassements de délai du pool",
         "problem": "Processus de service bloqués ou saturés"
       },
+      "collaboration": {
+        "title": "Collaboration en direct",
+        "detail": "{open, number} éditeurs ouverts · {connects, number} connexions · {publishFailed, number} événements non envoyés · {reconnects, number} reconnexions pub/sub · {rateLimited, number} limités (dernière minute)",
+        "problem": "Des événements en direct sont perdus"
+      },
       "document_verification": {
         "title": "Page publique de vérification",
         "detail": "Réponse en {latencyMs, number} ms",
@@ -283,6 +291,16 @@
         "title": "Import cloud",
         "detail": "{active, number} actifs · {stalled, number} sans progression · {needsReauth, number} en attente de connexion{secretKnown, select, 1 { · secret client encore {secretDays, number} jours} other {}}",
         "problem": "Import cloud : le secret client expire ou des imports sont bloqués"
+      },
+      "subprocessors": {
+        "title": "Sous-traitants ultérieurs",
+        "detail": "{count, number} entrées dans la liste publique",
+        "problem": "La liste des sous-traitants ultérieurs est vide"
+      },
+      "subprocessor_notice": {
+        "title": "Sous-traitants ultérieurs : information",
+        "detail": "Organisations informées de l'état actuel de la liste",
+        "problem": "Liste des sous-traitants ultérieurs modifiée, organisations pas encore informées"
       }
     },
     "problems": {
@@ -588,6 +606,10 @@
         "title": "Test de restauration",
         "description": "Restaure le dernier point dans une base isolée et vérifie références et application."
       },
+      "erasure_journal_export": {
+        "title": "Copie du journal des suppressions (Borg)",
+        "description": "Écrit le journal des suppressions (type, identifiants et date uniquement) dans le dépôt Borg sous forme d’archive distincte, afin qu’une restauration sans la base de données active puisse réappliquer les suppressions. Vérifié toutes les 15 minutes, écrit en cas de modification et après chaque sauvegarde."
+      },
       "document_sync": {
         "title": "Synchroniser les documents",
         "description": "Crée les documents pour les dépôts de la boîte de dépôt et les fichiers existants, et supprime les fichiers de documents orphelins."
@@ -636,6 +658,10 @@
         "title": "Conservation des incidents de sécurité",
         "description": "Supprime les incidents de la protection de connexion, avec leur chronologie et leurs notes, 365 jours après la dernière activité (quotidien)."
       },
+      "protocol_change_log_cleanup": {
+        "title": "Conservation de l’historique des procès-verbaux",
+        "description": "Supprime les entrées « modifié en dernier par » (qui, quand, quelle section) des procès-verbaux après 365 jours (quotidien)."
+      },
       "auth_security_maintenance": {
         "title": "Nettoyage de la protection des connexions",
         "description": "Toutes les heures : supprime les événements de sécurité après 90 jours, les sessions terminées et les appareils longtemps inutilisés, et répare les compteurs sans expiration."
@@ -667,8 +693,27 @@
       "photo_places_resolve": {
         "title": "Compléter les lieux des photos",
         "description": "Ajoute les noms de lieux aux photos avec GPS après une mise à jour des données ou pour les photos plus anciennes, par organisation et par lots."
+      },
+      "connection_sync": {
+        "title": "Synchroniser les sources externes",
+        "description": "Synchronise les connexions eCamp avec mot de passe enregistré à l'intervalle choisi, les suspend si la connexion est refusée et rechiffre les accès après une rotation de clé."
       }
-    }
+    },
+    "kpis": {
+      "title": "Chiffres des tâches",
+      "total": "Tâches",
+      "running": "{count, plural, one {# en cours} other {# en cours}}"
+    },
+    "filter": {
+      "all": "Toutes",
+      "problems": "Problèmes"
+    },
+    "searchPlaceholder": "Rechercher une tâche",
+    "searchClear": "Effacer la recherche",
+    "emptyFiltered": "Aucune tâche pour cette sélection.",
+    "footer": "{shown} tâches sur {total}",
+    "historyButton": "Historique",
+    "historyFor": "Historique de « {name} »"
   },
   "notifications": {
     "title": "Notifications",
@@ -792,7 +837,8 @@
       "role": "Rôle",
       "login": "Connexion",
       "actions": "Actions",
-      "mfa": "MFA"
+      "mfa": "MFA",
+      "lastLogin": "Dernière connexion"
     },
     "loading": "Chargement…",
     "emptyUsers": "Aucun participant trouvé.",
@@ -832,7 +878,13 @@
     },
     "loginViaInviteHelp": "Ce compte n'a pas d'accès. La personne configure son accès elle-même via « Envoyer une invitation ».",
     "sendInvite": "Envoyer une invitation de connexion par e-mail",
-    "noPasswordHelp": "Les admins de plateforme ne définissent pas de mot de passe : la personne le définit via un lien d'invitation ou de réinitialisation."
+    "noPasswordHelp": "Les admins de plateforme ne définissent pas de mot de passe : la personne le définit via un lien d'invitation ou de réinitialisation.",
+    "filterAll": "Tous",
+    "emptyFiltered": "Aucun compte pour cette sélection.",
+    "loginInactive": "Compte inactif",
+    "loginInvited": "Invité",
+    "mfaPasskeys": "{count, plural, one {# passkey} other {# passkeys}}",
+    "mfaTotp": "TOTP"
   },
   "tenantModal": {
     "close": "Fermer",
@@ -923,7 +975,6 @@
     "sideNote": "L'organisation voit le plan, les modules et le coût estimé sous Paramètres de l'organisation → Abonnement et utilisation.",
     "table": {
       "name": "Nom",
-      "email": "E-mail",
       "role": "Rôle",
       "mfa": "MFA",
       "actionAria": "Action",
@@ -931,7 +982,16 @@
       "roleAria": "Rôle de {name}",
       "show": "Afficher",
       "delete": "Supprimer",
-      "empty": "Cette organisation n'a pas encore d'utilisateurs."
+      "empty": "Cette organisation n'a pas encore d'utilisateurs.",
+      "login": "Connexion",
+      "loginActive": "Actif",
+      "inactive": "Compte inactif",
+      "search": "Nom ou e-mail",
+      "searchClear": "Effacer la recherche",
+      "shown": "{shown} utilisateurs sur {total}",
+      "emptyFiltered": "Aucun utilisateur pour cette recherche.",
+      "mfaAria": "Afficher la MFA de {name}",
+      "deleteAria": "Supprimer {name}"
     },
     "usersHint": "Chaque compte appartient à exactement une organisation. Créez de nouveaux utilisateurs sous « Utilisateurs » et choisissez-y l'organisation.",
     "cleanup": {
@@ -1052,7 +1112,24 @@
     "colCount": "Nombre",
     "colTenants": "Mandants",
     "colFirst": "Première fois",
-    "colLast": "Dernière fois"
+    "colLast": "Dernière fois",
+    "kpis": {
+      "title": "Chiffres des erreurs",
+      "top": "Erreur la plus fréquente",
+      "topCount": "{count, plural, one {# fois} other {# fois}}",
+      "last24h": "Erreurs (24 h)",
+      "tenants24h": "Mandants concernés (24 h)",
+      "none24h": "aucune erreur en 24 heures",
+      "deltaUp": "+{percent} % par rapport aux 24 h précédentes",
+      "deltaDown": "−{percent} % par rapport aux 24 h précédentes",
+      "deltaFlat": "identique aux 24 h précédentes"
+    },
+    "searchLabel": "Recherche",
+    "searchPlaceholder": "Type, message ou route",
+    "searchClear": "Effacer la recherche",
+    "noErrorsForSearch": "Aucune erreur pour cette recherche.",
+    "groupByType": "Par type",
+    "groupByRoute": "Par route"
   },
   "domains": {
     "title": "Domaines",
@@ -1076,7 +1153,17 @@
     "deleteConfirmTitle": "Supprimer définitivement « {domain} » ?",
     "deleteConfirmMessage": "Ce domaine sera retiré de l'organisation « {tenant} ». L'organisation pourra ensuite configurer un nouveau domaine et le revérifier.",
     "deleted": "Domaine supprimé",
-    "deleteFailed": "Le domaine n'a pas pu être supprimé"
+    "deleteFailed": "Le domaine n'a pas pu être supprimé",
+    "purposeVerify": "Page de vérification",
+    "filterAll": "Tous",
+    "loadFailed": "Impossible de charger les domaines.",
+    "noDomainsForFilter": "Aucun domaine pour cette sélection.",
+    "kpis": {
+      "title": "Chiffres des domaines",
+      "total": "Domaines",
+      "pendingHint": "DNS pas encore confirmé",
+      "unreachableHint": "Injoignable lors du dernier contrôle"
+    }
   },
   "mfa": {
     "eyebrow": "Clés d’accès",
@@ -1188,7 +1275,11 @@
     "importPasswordHelp": "Nécessaire uniquement si un mot de passe a été défini lors de l'export.",
     "exportCredentials": "Inclure les identifiants",
     "exportCredentialsHint": "Hachages de mots de passe, secrets MFA ainsi que jetons de liens et de calendrier. Uniquement pour un déménagement où tous les accès et liens doivent rester valables. Sans cette option, les comptes importés reçoivent un mot de passe aléatoire et les liens une nouvelle URL.",
-    "cloneDefaultName": "{name} (copie)"
+    "cloneDefaultName": "{name} (copie)",
+    "exportCsv": "CSV",
+    "exportCsvHint": "Télécharger la liste avec les filtres actuels en CSV (sans données personnelles)",
+    "exportCsvDone": "Liste des mandants téléchargée en CSV",
+    "exportCsvFailed": "L'export a échoué."
   },
   "pricing": {
     "title": "Tarifs",
@@ -1308,7 +1399,8 @@
       }
     },
     "planChangeAffectsTenants": "Les modifications des modules s'appliquent immédiatement à toutes les organisations qui ont déjà ce plan.",
-    "planChangeAffectsTenantsHelp": "Un module ajouté est entièrement réservé pour toutes les organisations de ce plan. Un module retiré passe en «lecture seule» (les données restent) ou disparaît (domaines). Les modules réservés individuellement restent inchangés."
+    "planChangeAffectsTenantsHelp": "Un module ajouté est entièrement réservé pour toutes les organisations de ce plan. Un module retiré passe en «lecture seule» (les données restent) ou disparaît (domaines). Les modules réservés individuellement restent inchangés.",
+    "colTenants": "Mandants"
   },
   "catalogImport": {
     "title": "Importer la configuration",
@@ -1656,7 +1748,8 @@
       "fine_issued": "Amende reçue",
       "submission_withdrawn": "Remise retirée",
       "export_ready": "Export de données prêt",
-      "export_failed": "Échec de l'export de données"
+      "export_failed": "Échec de l'export de données",
+      "security_incident_notice": "Sécurité : avis sur un incident"
     },
     "reasons": {
       "recipient_missing": "destinataire supprimé",
@@ -1668,6 +1761,12 @@
       "permission_missing": "autorisation retirée avant l'envoi",
       "obsolete": "obsolète (terminé, modifié ou texte plus valable)",
       "email_disabled": "l'envoi était désactivé"
+    },
+    "searchLabel": "Recherche",
+    "emptyFiltered": "Aucun e-mail pour cette sélection.",
+    "kpis": {
+      "title": "Chiffres des envois",
+      "skippedHint": "le plus souvent désactivé par la personne ou obsolète"
     }
   },
   "settingsPages": {
@@ -1862,5 +1961,127 @@
     "cancelConfirm": "Annuler l’import de « {tenant} » ? Les fichiers déjà importés restent, l’accès cloud est supprimé.",
     "cancelled": "L’import est en cours d’annulation.",
     "cancelFailed": "L’import n’a pas pu être annulé."
+  },
+  "dpa": {
+    "pageTitle": "Contrat de sous-traitance",
+    "pageHint": "Gérer et publier les versions du contrat. Les organisations ne voient que les versions publiées et les acceptent dans leurs paramètres de protection des données.",
+    "newDraft": "Nouveau brouillon",
+    "nothingPublished": "Aucune version n'est publiée. Le contrat n'est pas proposé aux organisations.",
+    "empty": "Aucune version pour l'instant.",
+    "loadFailed": "Les données n'ont pas pu être chargées.",
+    "saved": "Brouillon enregistré.",
+    "saveFailed": "La modification a échoué.",
+    "published": "Version publiée.",
+    "deleted": "Brouillon supprimé.",
+    "view": "Voir",
+    "edit": "Modifier",
+    "publish": "Publier",
+    "delete": "Supprimer",
+    "actionsFor": "Actions pour la version {version}",
+    "publishConfirm": "Publier la version {version} ? Les organisations la voient dès la date de validité et peuvent l'accepter. Cette action est irréversible et le texte devient immuable. Ne publier que si le texte a été vérifié juridiquement.",
+    "deleteConfirm": "Supprimer le brouillon {version} ?",
+    "status": {
+      "current": "Actuelle",
+      "published": "Publiée",
+      "draft": "Brouillon"
+    },
+    "columns": {
+      "version": "Version",
+      "title": "Titre",
+      "validFrom": "Valable dès le",
+      "status": "Statut",
+      "acceptances": "Acceptations",
+      "actions": "Actions"
+    },
+    "acceptances": {
+      "title": "Acceptations par organisation",
+      "summary": "{current, number} organisations sur {tenants, number} ont accepté la version actuelle ({version}), {any, number} une version quelconque.",
+      "empty": "Aucune organisation dans cette sélection.",
+      "filter": {
+        "all": "Toutes",
+        "current": "Version actuelle",
+        "outdated": "Version antérieure",
+        "none": "Aucune acceptation"
+      },
+      "columns": {
+        "tenant": "Organisation",
+        "version": "Version",
+        "acceptedAt": "Accepté le",
+        "role": "Rôle",
+        "state": "État"
+      },
+      "state": {
+        "none": "Non accepté",
+        "current": "Actuelle",
+        "outdated": "Version antérieure"
+      }
+    },
+    "form": {
+      "createTitle": "Nouveau brouillon",
+      "editTitle": "Modifier le brouillon {version}",
+      "viewTitle": "Version {version}",
+      "draftHint": "Les brouillons sont invisibles pour les organisations. Seule la publication propose la version.",
+      "publishedHint": "Les versions publiées sont immuables. Créer une nouvelle version pour toute modification.",
+      "version": "Version",
+      "versionHelp": "Lettres, chiffres, point, trait d'union, tiret bas (p. ex. 1.0). Non modifiable par la suite.",
+      "validFrom": "Valable dès le",
+      "title": "Titre",
+      "sourceRef": "Source (facultatif)",
+      "sourceRefHelp": "Référence au document versionné, p. ex. chemin dans le dépôt et commit.",
+      "body": "Texte du contrat (Markdown)",
+      "bodyHelp": "Les organisations voient et téléchargent exactement ce texte. Sa somme de contrôle est enregistrée à la publication.",
+      "save": "Enregistrer le brouillon"
+    }
+  },
+  "subprocessors": {
+    "title": "Sous-traitants ultérieurs",
+    "changedAt": "État de la liste publique : {date}",
+    "neverChanged": "La liste n'a encore jamais été tenue.",
+    "add": "Ajouter une entrée",
+    "emptyWarning": "La liste est vide. La page publique affiche «en cours de complément» et l'état du système avertit.",
+    "publicHint": "Les entrées apparaissent telles quelles sur la page publique «Sous-traitants ultérieurs». Les organisations ne sont pas averties automatiquement : «Informer les organisations» envoie la communication.",
+    "empty": "Aucune entrée pour l'instant.",
+    "saved": "Enregistré.",
+    "saveFailed": "La modification a échoué.",
+    "deleted": "Entrée supprimée.",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "actionsFor": "Actions pour {name}",
+    "deleteConfirm": "Supprimer «{name}» de la liste des sous-traitants ultérieurs ?",
+    "columns": {
+      "name": "Prestataire",
+      "purpose": "Finalité",
+      "country": "Pays",
+      "dataCategories": "Catégories de données",
+      "order": "Ordre",
+      "actions": "Actions"
+    },
+    "form": {
+      "createTitle": "Ajouter un sous-traitant ultérieur",
+      "editTitle": "Modifier le sous-traitant ultérieur",
+      "notifyHint": "Visible publiquement. Ne saisir ni données personnelles ni indications internes. Informez ensuite les organisations avec «Informer les organisations».",
+      "countryHelp": "Pays du siège et, s'il diffère, lieu du traitement.",
+      "orderHelp": "Un nombre plus petit apparaît plus haut.",
+      "save": "Enregistrer"
+    },
+    "notice": {
+      "open": "Informer les organisations",
+      "title": "Informer les organisations",
+      "description": "Envoie aux admins de toutes les organisations un e-mail sur la modification des sous-traitants ultérieurs, avec un lien vers la liste publique.",
+      "previewLoading": "Détermination des destinataires …",
+      "preview": "{recipients, plural, one {# admin} other {# admins}} dans {tenants, plural, one {# organisation} other {# organisations}} recevront l'e-mail.",
+      "noRecipients": "Il n'y a aucun destinataire (aucune organisation avec un admin actif).",
+      "previewFailed": "Les destinataires n'ont pas pu être déterminés.",
+      "effectiveDate": "Date du changement (facultatif)",
+      "effectiveDateHelp": "À partir de quand la modification s'applique. Pour annoncer un changement à l'avance.",
+      "message": "Texte bref (facultatif)",
+      "messageHelp": "Apparaît dans l'e-mail comme message de l'exploitant. 500 caractères au plus, pas de données personnelles.",
+      "send": "Informer maintenant",
+      "sent": "{recipients, plural, one {# admin informé} other {# admins informés}} dans {tenants, plural, one {# organisation} other {# organisations}}.",
+      "sendFailed": "La communication n'a pas pu être envoyée.",
+      "pendingSince": "La liste a été modifiée depuis la dernière information des organisations ({date}). Les organisations ne sont pas encore informées.",
+      "pendingNever": "Les organisations n'ont encore jamais été informées de cette liste.",
+      "lastSent": "Dernière information des organisations : {date}"
+    }
   }
 }

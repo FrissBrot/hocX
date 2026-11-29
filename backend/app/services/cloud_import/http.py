@@ -234,6 +234,8 @@ class _HttpClientResponse:
         self._response = response
         self.status = response.status
         self.headers = {key.lower(): value for key, value in response.getheaders()}
+        # Mehrere Set-Cookie-Kopfzeilen (eCamp: geteiltes JWT + Refresh-Token) gingen im dict verloren
+        self.set_cookies = list(response.msg.get_all("Set-Cookie") or [])
 
     def read(self, amount: int) -> bytes:
         return self._response.read(amount)
@@ -274,6 +276,8 @@ class HttpResponse:
     status: int
     headers: dict[str, str]
     body: bytes = b""
+    # Alle Set-Cookie-Zeilen einzeln (nur für Anbieter mit Cookie-Anmeldung, z. B. eCamp3); nie loggen
+    set_cookies: list[str] = field(default_factory=list)
 
     def json(self) -> dict:
         try:
@@ -395,7 +399,7 @@ class SafeHttpClient:
                 data += chunk
                 if len(data) > max_bytes:
                     raise ProviderError("bad_response", status=raw.status, detail="too_large")
-            return HttpResponse(raw.status, dict(raw.headers), bytes(data))
+            return HttpResponse(raw.status, dict(raw.headers), bytes(data), list(getattr(raw, "set_cookies", None) or []))
         except (OSError, http.client.HTTPException) as exc:
             raise ProviderError("network", detail=type(exc).__name__) from exc
         finally:

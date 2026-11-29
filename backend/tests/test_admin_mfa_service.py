@@ -47,14 +47,14 @@ def _login(db, email: str):
     return AdminAuthService().login(db, Response(), AdminLoginRequest(email=email, password=PASSWORD))
 
 
-def _enroll_via_login(db, admin: PlatformAdmin, passkey: SoftPasskey) -> Response:
+def _enroll_via_login(db, admin: PlatformAdmin, passkey: SoftPasskey, label: str | None = "YubiKey") -> Response:
     pending = _login(db, admin.email)
     assert pending.mfa.status == "setup_required"
     service = AdminAuthService()
     start = service.start_login_passkey_setup(db, ticket=pending.mfa.ticket, request_host="ignored", request_origin=ORIGIN)
     response = Response()
     session = service.complete_login_passkey_setup(
-        db, response, flow_token=start.flow_token, label="YubiKey", credential=passkey.create(start.public_key, origin=ORIGIN)
+        db, response, flow_token=start.flow_token, label=label, credential=passkey.create(start.public_key, origin=ORIGIN)
     )
     assert session.authenticated is True
     return response
@@ -84,6 +84,14 @@ def test_admin_without_passkey_must_enroll_one_before_any_session(db):
     assert "samesite=strict" in response.headers["set-cookie"].lower()
     factor = db.scalars(select(UserMfaFactor).where(UserMfaFactor.platform_admin_id == admin.id)).one()
     assert factor.factor_type == "webauthn" and factor.webauthn_rp_id == RP_ID and factor.label == "YubiKey"
+
+
+def test_admin_passkey_without_name_stores_no_label(db):
+    """0290: keine gespeicherte deutsche Standardbezeichnung, die Oberfläche übersetzt den Typ."""
+    admin = _make_admin(db, "unnamed@example.com")
+    _enroll_via_login(db, admin, SoftPasskey(), label=None)
+    factor = db.scalars(select(UserMfaFactor).where(UserMfaFactor.platform_admin_id == admin.id)).one()
+    assert factor.label is None
 
 
 def test_login_with_registered_passkey(db):

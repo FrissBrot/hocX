@@ -508,6 +508,9 @@ beim Aufruf von `deploy.sh`), der neueste immer.
   ```
   15 3 * * * /docker/hocX/scripts/run_job.sh backup_db /docker/hocX/scripts/backup_db.sh >> /docker/hocX/backups/backup_db.log 2>&1
   ```
+- **Restore eines Dumps (`scripts/restore_db.sh`) und Datenschutz:** Der Dump kennt keine
+  Löschungen nach seiner Erstellung. Vor der Freigabe das Löschjournal anwenden (Abschnitt 15,
+  «Löschjournal»); das Skript weist am Ende darauf hin.
 - **Dateiablage (Audit MAIN-OPS-006):** Der Dump enthält nur die Datenbank. Uploads,
   Abgabebox-Dateien, Vorlagen und Mandanten-Importe/-Klone sichert das Borg-Backup
   (Abschnitt 14) zusammen mit der Datenbank; ohne Borg das Objekt-Backup `backup_storage`
@@ -802,7 +805,7 @@ Wiederherstellung, Sicherheit). Kurzfassung:
 **Betrieb**: Backups alle 6 h (System → Backups → Einstellungen), Integritätsprüfung wöchentlich,
 Restore-Test monatlich; Probleme meldet ntfy (Abschnitt 12). Vor jedem Deploy legt `deploy.sh`
 ein geschütztes Backup an und bricht bei Fehlschlag ab (bewusst überspringen:
-`HOCX_PRE_DEPLOY_BACKUP=skip`). Quartalsweise mit dem Wartungsschlüssel `compact` ausführen
+`HOCX_PRE_DEPLOY_BACKUP=skip`). Der Schutz läuft nach 30 Tagen ab (Unterabschnitt «Löschjournal»). Quartalsweise mit dem Wartungsschlüssel `compact` ausführen
 (gibt durch die Retention freigegebenen Platz frei, siehe `backup/betrieb.md`).
 
 **Notfälle** (Details `backup/restore.md`):
@@ -813,10 +816,74 @@ ein geschütztes Backup an und bricht bei Fehlschlag ab (bewusst überspringen:
 | Gesamtzustand muss zurück | «Vollständige Wiederherstellung» (Rettungspunkt, isolierte DB, neue Storage-Generation, Tausch mit automatischem Rücktausch bei Fehler; Audit-Log-Einträge seit dem Punkt werden mitgenommen, Ergebnis als `backup.restore.finished`) |
 | Server verloren | neuer Server (Abschnitt 8 bis `provision_deploy_user.sh`), dann `./scripts/deploy.sh prod --restore-from-backup` - führt durch `.env`, Storage-Box-Zugang, Punktwahl und Restore ins lokale S3; danach Wartung freigeben (`backup/restore.md`) |
 | Datenbank weg, Server läuft noch | nur `db` starten, `run --rm --no-deps --entrypoint python backup-worker -m app.backup.cli restore-full …`, dann `swap-database`, Deploy, Wartung freigeben |
+| Restore ohne Löschjournal gemacht (`restore_db.sh`, Replay übersprungen, Image vor 1.7) | vor der Freigabe der Wartung `… -m app.backup.cli erasure-journal apply --since <Punkt oder Zeitpunkt>` (Unterabschnitt «Löschjournal») |
+| Restore meldet `erasure_replay_failed` bzw. `restore-full` endet mit Exit 2 | die einzeln genannten Einträge (Art, ID) im Fehlerprotokoll nachschlagen und von Hand löschen oder Ursache beheben und wiederholen; **nicht** einfach das Replay abschalten - dann kommt alles Gelöschte zurück |
 | Storage Box nicht erreichbar | Backups laufen nach Rückkehr automatisch weiter (Retry mit Backoff, Fortsetzung ohne Neuübertragung); Hetzner-Status prüfen |
 | `repository_id_mismatch`, `host_key_mismatch`, `repository_replay` | **nicht** übergehen – möglicher Angriff oder falsches Ziel; Box und Fingerprint manuell prüfen |
 | Worker hängt/abgestürzt | Container startet neu und setzt den Auftrag fort; verwaister Backup-Hold wird automatisch gelöst |
 | Verwaister Borg-Lock nach Absturz | nur wenn sicher kein Worker läuft: `… python -m app.backup.cli break-lock --yes` |
+
+### Löschjournal und geschützte Sicherungspunkte
+
+Ausführlich: `docs-site/docs/technik/backup/loeschjournal.md`.
+
+**Zweck.** Ein Backup enthält auch, was danach gelöscht wurde. Das Löschjournal hält jede endgültige
+Löschung fest (nur Art, ID, Mandanten-ID, Zeitpunkt - keine Inhalte) und jede Wiederherstellung
+löscht diese Objekte erneut. Journaliert werden Mandanten, Personen/Konten, Protokolle, Termine,
+Abgaben, Einreichungen und einzelne Dateien. **Nicht** journaliert (kommt mit einem Restore zurück,
+von Hand nacharbeiten): Pendenzen, Listen und Listeneinträge, Finanzbuchungen, Anliegen, Fotoalben,
+Document-Studio-Dokumente, widerrufene Freigabe-/Abgabe-/Kalenderlinks, entfernte MFA-Faktoren,
+Papierkorb-Zustand, deaktivierte Konten.
+
+**Wo.** Tabelle `erasure_journal` und - damit es einen Verlust der Datenbank übersteht - als eigenes
+kleines Archiv `hocx-erasure-<Zeit>` im Borg-Repository (Job `erasure_journal_export`: nach jedem
+Backup und Restore, sonst alle 15 Minuten bei Änderung; jedes Archiv ist vollständig). Borg statt
+Objektspeicher, weil das Repository ausser Haus liegt und ein Katastrophen-Restore es ohnehin
+braucht; das lokale S3 wäre mit dem Server weg. Löschungen der letzten Minuten vor einem Totalausfall
+können in der Kopie fehlen.
+
+**Fristen.** Einträge bleiben mindestens 400 Tage und immer so lange, wie der älteste vorhandene
+Sicherungspunkt alt ist (plus 30 Tage). Geschützte Sicherungspunkte laufen ab: vor Update 30 Tage,
+Rettungspunkt vor Restore 90 Tage, von Hand mit Pflichtdatum (System → Backups → Verlauf → Details:
+«geschützt bis», Frist ändern, Schutz aufheben; Aufheben und Verkürzen nur mit Passkey-Bestätigung).
+Danach gelten die normalen Aufbewahrungsregeln.
+Beim Update auf 1.7.0 bekamen alle bis dahin unbefristet geschützten Punkte eine Frist ab dem
+Update (vor Update 30 Tage, alle anderen 90 Tage) - wer einen davon länger braucht, verlängert ihn
+vorher in den Details.
+
+**Bei der Wiederherstellung.** Admin-Portal und `restore-full`/`deploy.sh --restore-from-backup`
+wenden das Journal automatisch an (CLI: aus dem Repository; ohne Journal dort startet der Restore
+nicht). Fehlgeschlagene Einträge stehen einzeln im Bericht. `scripts/restore_db.sh` wendet nichts an.
+
+**Sicherung vor hocX 1.7.** Ein Repository ohne Löschjournal (Worker lief dort nie mit 1.7+):
+`restore-full` verweigert den Start und nennt den Weg -
+`--skip-erasure-replay --skip-erasure-reason "<Begründung, mind. 10 Zeichen>"` (auditiert); der
+geführte Restore fragt danach. Was nach dem Punkt gelöscht wurde, ist dann wieder da: Löschaufträge
+aus dieser Zeit von Hand erneut ausführen.
+
+**Abschalten** nur bewusst und mit Begründung (wird auditiert): im Admin-Portal das Häkchen
+«Löschungen … erneut anwenden» entfernen, auf der CLI
+`--skip-erasure-replay --skip-erasure-reason "<Begründung>"`. Folge: alles seit dem Punkt Gelöschte
+ist wieder da. Die Einträge der so zurückgeholten Objekte bleiben im Journal, gelten aber als
+**verzichtet** und werden von keinem späteren Restore (auch nicht eines späteren Punkts) mehr
+angewendet. Soll etwas davon doch weg: regulär in der Anwendung löschen.
+
+**CLI-Schutz.** `restore-full`/`erasure-journal apply` löschen ganze Mandanten nur mit
+`--allow-tenant-erasure` (ID und Name werden immer angezeigt; ohne Flag bleiben sie stehen, Exit 2).
+Ist das jüngste Journal-Archiv unlesbar oder älter als der Punkt, bricht der Restore vor jeder
+Änderung ab - bewusst weiter nur mit `--accept-journal-gap-reason "<Begründung>"` (auditiert).
+
+**Handgriff nach einem Restore ohne Replay** (vor der Freigabe der Wartung):
+
+```bash
+docker compose -p hocx run --rm --no-deps --entrypoint python backup-worker -m app.backup.cli erasure-journal show
+docker compose -p hocx run --rm --no-deps --entrypoint python backup-worker -m app.backup.cli \
+  erasure-journal apply --since <hocx-rp-… des wiederhergestellten Punkts | Zeitpunkt mit Zeitzone>
+```
+
+Wiederholbar; Exit 2 heisst, einzelne Einträge (in der Ausgabe genannt) konnten nicht gelöscht
+werden. «Neu verknüpft» in der Ausgabe: die Datei wurde nach dem Restore bereits wieder verwendet
+und bleibt deshalb stehen - von Hand prüfen.
 
 
 ## 16. Dokumentverarbeitung (PDF-Ansicht, Textextraktion)
@@ -1368,6 +1435,7 @@ einen neuen. Status, Zuständig, Notizen und «Netz sperren (Stufe 5)» nur für
 Quittung aus 1.5.1; 0282 hat aktive Quittungen als «In Bearbeitung» übernommen). Aufbewahrung:
 Job `security_incident_retention` (täglich) löscht Vorfälle 365 Tage nach der letzten Aktivität
 (`SECURITY_INCIDENT_RETENTION_DAYS`); mit einem Mandanten verschwinden seine Vorfälle (CASCADE).
+Als «Datenschutzverletzung» gekennzeichnete Vorfälle bleiben mindestens 730 Tage (Abschnitt 28.7).
 ntfy-Meldungen des Anmeldeschutzes verlinken jetzt `/admin/security/incidents`. Das Lagebild
 (`/admin/security`) liest `/api/admin/auth-security/situation?range=24h|7d` (30 s Cache). Vorgehen
 bei einem neuen Vorfall: übernehmen, «Alle Ereignisse» prüfen, bei einem fremden Netz ggf. sperren,
@@ -1576,7 +1644,10 @@ zeigt nie Test-URLs.
 4. Öffentlich erreichbare Seiten für **Datenschutzerklärung** und **Nutzungsbedingungen** (URLs). Ab 1.6
    liefert die Website sie selbst aus: `https://<TRAEFIK_WEBSITE_DOMAIN>/privacy` und `/terms`
    (Texte in `frontend/messages/<locale>/legal.json`, Platzhalter `[[BITTE ERGÄNZEN: …]]` vor der
-   Veröffentlichung ersetzen).
+   Veröffentlichung ersetzen). `python3 scripts/check-legal-placeholders.py` listet offene
+   Platzhalter aller Sprachen; die CI warnt, der Release-Workflow bricht ab (`--release`). Seit
+   2026-11-28 sind alle Platzhalter gefüllt und der Schalter `i18n/legal-placeholders-allowed` ist
+   entfernt: die Sperre ist scharf, ein neuer Platzhalter verhindert den Release.
 
 #### Schritt 1 - App registrieren
 
@@ -2029,3 +2100,348 @@ und App-Passwort selbst ein (Benutzerdoku «Dateien importieren», Abschnitt App
   Passwort.
 - Verbindungsversuche sind begrenzt (10 je Person in 10 min, 30 je Verein pro Stunde).
 
+
+## 28. Datenschutzverletzung (Verletzung der Datensicherheit)
+
+Dieser Abschnitt ist der Ablauf für den Ernstfall (Datenschutz-Audit 2026-11-28, LEG-005 / LOG-001).
+Er ersetzt keine Rechtsberatung. Alle Angaben in eckigen Klammern (`[…]`) legt der Betreiber fest und
+trägt sie hier ein, **bevor** der erste Vorfall eintritt (Kontakte, Stellvertretung, Fristen aus dem
+Auftragsbearbeitungsvertrag).
+
+**Begriff.** Eine Verletzung der Datensicherheit liegt vor, wenn Personendaten unbeabsichtigt oder
+widerrechtlich verloren gehen, gelöscht, vernichtet oder verändert werden oder Unbefugten offengelegt
+oder zugänglich gemacht werden (DSG Art. 5 lit. h; DSGVO Art. 4 Nr. 12). Es zählt jede der drei
+Schutzrichtungen: Vertraulichkeit, Integrität, Verfügbarkeit.
+
+Beispiele bei hocX: ein Verein sieht Daten eines anderen (Mandantenübergriff); Export, Mail oder
+Benachrichtigung an die falsche Person; ein öffentlicher Link (Freigabe, Abgabebox, Kalender) ist an
+Unbefugte gelangt und wurde benutzt; übernommenes Vereins- oder Plattform-Admin-Konto; Zugriff
+Dritter auf Server, Datenbank, Objektspeicher oder Backups; verlorenes oder offengelegtes
+Backup-Geheimnis bzw. `.env`; Schadsoftware/Ransomware; unwiederbringlicher Datenverlust (Restore
+unmöglich); Personendaten in Logs, die an Dritte gingen.
+
+**Kein** Fall für diesen Ablauf, solange nichts abgeflossen ist: abgewehrte Anmeldeversuche
+(Abschnitt 23), ein Ausfall ohne Datenverlust, ein Fehlalarm. Im Zweifel als Verdacht behandeln und
+unten einstufen.
+
+### 28.1 Rollen
+
+| Rolle | Wer | Aufgabe |
+|---|---|---|
+| Vorfallleitung | `[Name, Erreichbarkeit]`, Stellvertretung `[Name]` | entscheidet, führt das Verzeichnis, gibt Meldungen frei |
+| Technik | `[Name]` | Eindämmen, Beweise sichern, Umfang bestimmen |
+| Kommunikation | `[Name]` | Meldungen an Vereine, Rückfragen, Website-Hinweis |
+| Rechtliche Abklärung | `[Kanzlei/Person, Kontakt]` | Meldepflicht, Wortlaut, Behördenkontakt |
+
+**Wer meldet wem?**
+
+- **Daten der Vereine** (Mitglieder, Protokolle, Dateien, Finanzen …): Der Verein ist
+  Verantwortlicher, der Betreiber Auftragsbearbeiter. **Der Betreiber meldet dem Verein** - jede
+  Verletzung, unabhängig vom Risiko (DSG Art. 24 Abs. 3; DSGVO Art. 33 Abs. 2). **Der Verein**
+  entscheidet über die Meldung an den EDÖB bzw. die Aufsichtsbehörde und über die Information der
+  Betroffenen und führt sie durch; der Betreiber liefert ihm dafür die Angaben und unterstützt
+  (Mustertexte unten).
+- **Eigene Daten des Betreibers** (Plattform-Admin-Konten, Vertrags- und Abrechnungsdaten der
+  Kunden, Daten des Anmeldeschutzes, Support-Korrespondenz): Hier ist der Betreiber selbst
+  Verantwortlicher und meldet selbst an den EDÖB bzw. die Aufsichtsbehörde und informiert die
+  Betroffenen.
+- Unterauftragsbearbeiter (Hosting, Speicher, Mailversand …) melden dem Betreiber; deren Meldung
+  löst diesen Ablauf aus.
+
+### 28.2 Fristen
+
+Die beiden Rechtsordnungen getrennt halten. Welche gilt, hängt vom Verein und von den Betroffenen
+ab (DSGVO z. B. bei Vereinen oder Betroffenen in der EU/im EWR); im Zweifel beide einhalten.
+
+| | Schweiz: DSG Art. 24, DSV Art. 15 | EU: DSGVO Art. 33 und 34 |
+|---|---|---|
+| Betreiber → Verein (als Auftragsbearbeiter) | **so rasch als möglich**, jede Verletzung (Art. 24 Abs. 3) | **unverzüglich** nach Bekanntwerden (Art. 33 Abs. 2) |
+| Verantwortlicher → Behörde | **so rasch als möglich** an den EDÖB, wenn die Verletzung voraussichtlich zu einem **hohen Risiko** für die Persönlichkeit oder die Grundrechte der Betroffenen führt (Art. 24 Abs. 1) | **unverzüglich, möglichst binnen 72 Stunden** nach Bekanntwerden an die zuständige Aufsichtsbehörde, ausser die Verletzung führt voraussichtlich **nicht zu einem Risiko**; spätere Meldung mit Begründung der Verzögerung (Art. 33 Abs. 1) |
+| Verantwortlicher → Betroffene | wenn es **zu ihrem Schutz erforderlich** ist oder der EDÖB es verlangt (Art. 24 Abs. 4); Einschränkung, Aufschub oder Verzicht nur nach Art. 24 Abs. 5 | **unverzüglich** bei voraussichtlich **hohem Risiko** (Art. 34 Abs. 1); Ausnahmen Art. 34 Abs. 3 |
+| Schrittweise Meldung | zulässig, wenn nicht alle Angaben vorliegen (DSV Art. 15 Abs. 2) | zulässig (Art. 33 Abs. 4) |
+| Dokumentation | Tatsachen, Auswirkungen, Massnahmen; **mindestens 2 Jahre ab der Meldung** aufbewahren (DSV Art. 15 Abs. 4) | **jede** Verletzung dokumentieren, auch nicht gemeldete (Art. 33 Abs. 5) |
+
+Die 72 Stunden laufen beim **Verein**, sobald er Kenntnis hat - sie lassen sich nur halten, wenn
+der Betreiber früh meldet. **Frist gegenüber dem Verein: unverzüglich, spätestens 48 Stunden nach
+Kenntnis** (so im Auftragsbearbeitungsvertrag, Ziffer 9.3). Die Erstmeldung geht auch dann raus,
+wenn noch Angaben fehlen; fehlende Angaben werden nachgemeldet. Eine unvollständige frühe Meldung
+ist besser als eine vollständige späte.
+
+### 28.3 Ablauf
+
+1. **Erkennen.** Quellen: Konsole › Sicherheit (Vorfälle, Lagebild, Abschnitt 23), ntfy-Alarme,
+   Fehlerprotokoll, Audit-Log, Meldung eines Vereins, einer betroffenen Person, eines
+   Unterauftragsbearbeiters oder Dritter. Zeitpunkt der Kenntnisnahme sofort notieren (ab hier
+   laufen die Fristen) und die Vorfallleitung informieren.
+2. **Einstufen** (Vorfallleitung, innert Stunden): Sind Personendaten betroffen? Welche
+   Schutzrichtung? Verdacht oder bestätigt? Eintrag im Verzeichnis (28.6) anlegen - auch wenn sich
+   der Verdacht später nicht bestätigt.
+3. **Sofortmassnahmen** (Eindämmen, nichts zerstören):
+   - Zugang schliessen: betroffene Konten sperren bzw. Sitzungen beenden, Passwörter und
+     Passkeys zurücksetzen; betroffene öffentliche Links widerrufen (Mandant › Zugangslinks) bzw.
+     den Verein dazu auffordern; angreifende Netze sperren (Konsole › Sicherheit).
+   - Geheimnisse erneuern, die offengelegt sein könnten (`.env`-Secrets, Speicher-, SMTP-,
+     Backup-Zugänge, OAuth-Client-Secrets) - erst **nach** der Beweissicherung der betroffenen
+     Systeme, wenn die Lage es zulässt.
+   - Bei laufendem Abfluss oder unklarem Umfang: Wartungsmodus (Abschnitt 20) statt
+     weiterlaufen lassen.
+   - Fehlerhaften Stand zurücknehmen (vorheriges Image deployen) und einen laufenden Fehlversand
+     stoppen.
+4. **Beweise sichern**, bevor Löschfristen und Log-Rotation greifen:
+   - Geschütztes Backup anlegen (System › Backups, neues Backup mit «geschützt» und Begründung),
+     damit Datenbank und Dateien des Zeitpunkts erhalten bleiben und nicht der Retention
+     unterliegen (Abschnitt 15).
+   - Container-Logs der betroffenen Dienste in eine Datei ausserhalb des Hosts sichern
+     (`docker compose logs --since <Zeitpunkt> <dienst>`); sie rotieren.
+   - Auszüge aus `audit_log`, `auth_event` (Aufbewahrung nur `AUTH_EVENT_RETENTION_DAYS`, Standard
+     90 Tage) und `system_error_log` für den Zeitraum exportieren.
+   - Betrifft der Fall einen Vorfall des Sicherheitsbereichs: dort **«Als Datenschutzverletzung
+     kennzeichnen»** (Konsole › Sicherheit › Vorfälle, owner mit Passkey). Gekennzeichnete Vorfälle
+     bleiben mindestens 730 Tage erhalten statt 365 (28.7).
+   - Sicherungen verschlüsselt und zugriffsbeschränkt ablegen `[Ablageort]`; Hashwerte und Zeitpunkt
+     notieren. Keine Personendaten in Tickets, Chats oder das Verzeichnis kopieren.
+5. **Umfang bestimmen**, je Verein getrennt: welche Vereine, welche Datenkategorien (Stammdaten,
+   Kontaktdaten, Protokollinhalte, Finanzdaten, Fotos/Standorte, Einreichungen, Zugangsdaten),
+   besonders schützenswerte Daten oder Daten Minderjähriger, ungefähre Anzahl Personen und
+   Datensätze, Zeitraum, wer Zugriff hatte, ob die Daten verschlüsselt waren.
+6. **Risiko bewerten** und **entscheiden** (28.4). Entscheid und Begründung ins Verzeichnis.
+7. **Melden:**
+   - an jeden betroffenen Verein (Mustertext 28.8.1), an die Admin-Konten des Vereins und, falls
+     hinterlegt, an dessen Datenschutzkontakt. Empfänger je Verein aus der Admin-Konsole; je
+     Verein eine eigene Nachricht (nie mehrere Vereine in einer Mail, kein offenes CC).
+     Einen automatischen Versand aus der Konsole gibt es noch nicht; der Versand erfolgt von
+     `[Absenderadresse]`.
+   - für eigene Daten des Betreibers: Meldung an den EDÖB über dessen Meldeportal bzw. an die
+     zuständige EU-Aufsichtsbehörde, Information der Betroffenen (28.8.2).
+8. **Nachmelden**, sobald neue Erkenntnisse vorliegen (Umfang, Ursache, Massnahmen), bis der
+   Fall abgeschlossen ist.
+9. **Abschliessen:** Ursache beheben, Massnahmen gegen Wiederholung festhalten, Verzeichnis
+   vervollständigen, Datum des Abschlusses setzen; Nachbesprechung innert `[Frist]` und
+   Anpassungen in RUNBOOK, Tests und Monitoring.
+
+### 28.4 Entscheidbaum «meldepflichtig?»
+
+```
+Sind Personendaten betroffen (verloren, verändert, offengelegt, Unbefugten zugänglich)?
+├─ Nein → kein Datenschutzfall. Als Sicherheits-/Betriebsvorfall behandeln, Entscheid notieren.
+└─ Ja  → Verletzung der Datensicherheit. Ins Verzeichnis (28.6), immer.
+        │
+        ├─ Betroffen sind Daten eines Vereins (Betreiber = Auftragsbearbeiter)?
+        │    └─ Ja → dem Verein melden, IMMER und so rasch als möglich - unabhängig vom Risiko
+        │            (DSG Art. 24 Abs. 3, DSGVO Art. 33 Abs. 2). Der Verein prüft die Äste unten.
+        │
+        └─ Betroffen sind eigene Daten des Betreibers (Betreiber = Verantwortlicher)?
+             │
+             ├─ Schweiz (DSG): Voraussichtlich HOHES Risiko für Persönlichkeit/Grundrechte?
+             │    ├─ Ja   → EDÖB so rasch als möglich melden (Art. 24 Abs. 1).
+             │    └─ Nein → keine Meldung an den EDÖB; Entscheid und Gründe dokumentieren.
+             │    Betroffene informieren, wenn zu ihrem Schutz erforderlich (z. B. damit sie
+             │    Passwörter ändern oder auf Betrugsversuche achten) oder wenn der EDÖB es verlangt.
+             │
+             └─ EU (DSGVO, falls anwendbar): Voraussichtlich KEIN Risiko für Rechte und Freiheiten?
+                  ├─ Kein Risiko → keine Meldung; dokumentieren (Art. 33 Abs. 5).
+                  ├─ Risiko      → Aufsichtsbehörde binnen 72 Stunden (Art. 33 Abs. 1).
+                  └─ Hohes Risiko → zusätzlich Betroffene unverzüglich benachrichtigen (Art. 34).
+```
+
+Die Schwellen sind verschieden: Der EDÖB wird erst bei **hohem** Risiko angerufen, die
+EU-Aufsichtsbehörde schon bei **einem** Risiko.
+
+Anhaltspunkte für die Risikobewertung (alle festhalten):
+
+| Kriterium | erhöht das Risiko | senkt das Risiko |
+|---|---|---|
+| Datenart | besonders schützenswerte Daten (Gesundheit, Religion, Massnahmen), Daten Minderjähriger, Finanz- und Zugangsdaten, Standorte | nur Namen/Funktion ohne Kontext |
+| Umfang | viele Personen, mehrere Vereine, ganze Bestände | einzelne Datensätze |
+| Empfänger | unbekannte Dritte, öffentlich abrufbar, Angreifer | bekannte, vertrauenswürdige Person, die Löschung bestätigt |
+| Schutz der Daten | Klartext | stark verschlüsselt und Schlüssel nicht betroffen |
+| Dauer | lange unbemerkt | sofort bemerkt und geschlossen |
+| Folgen | Identitätsmissbrauch, Betrug, Blossstellung, Gefährdung von Kindern, endgültiger Verlust | keine nachteiligen Folgen erkennbar, Daten wiederhergestellt |
+
+### 28.5 Inhalt der Meldungen
+
+Angaben nach DSV Art. 15 Abs. 1 bzw. DSGVO Art. 33 Abs. 3; der Betreiber liefert sie dem Verein so
+weit wie möglich, damit dieser seine eigene Meldung machen kann:
+
+1. Art der Verletzung (was ist passiert, welche Schutzrichtung)
+2. Zeitpunkt und Dauer, soweit bekannt; Zeitpunkt der Entdeckung
+3. Kategorien und ungefähre Anzahl der betroffenen Personendaten
+4. Kategorien und ungefähre Anzahl der betroffenen Personen
+5. Folgen und Risiken für die Betroffenen
+6. Getroffene und vorgesehene Massnahmen (Behebung, Minderung der Folgen)
+7. Name und Kontaktdaten einer Ansprechperson
+
+Gegenüber Betroffenen in einfacher, verständlicher Sprache mindestens 1, 5, 6 und 7 (DSV Art. 15
+Abs. 3; DSGVO Art. 34 Abs. 2). Keine Angaben, die den Angriff erleichtern oder Dritte blossstellen.
+
+### 28.6 Verzeichnis der Verletzungen
+
+Für **1.8** ist ein Verzeichnis der Datenschutzverletzungen im Plattform-Admin geplant. **Bis
+dahin** wird das Verzeichnis mit der Vorlage unten ausserhalb der Anwendung geführt; bestehende
+Einträge werden später übernommen.
+
+Geführt von der Vorfallleitung **ausserhalb der Anwendung** an `[Ablageort, zugriffsbeschränkt]`,
+eine Zeile je Verletzung bzw. Verdacht. Das Verzeichnis enthält **keine** Personendaten der
+Betroffenen (nur Kategorien und Zahlen). Aufbewahrung: mindestens 2 Jahre ab der Meldung
+(DSV Art. 15 Abs. 4), praktisch `[Frist, z. B. 5 Jahre]`. Vorlage:
+
+| Nr. | Entdeckt am (Datum, Zeit) | Eingetreten (von-bis) | Gemeldet durch / erkannt über | Art der Verletzung | Betroffene Vereine | Datenkategorien | Anzahl Personen / Datensätze (ca.) | Ursache | Folgen und Risiko (tief/mittel/hoch, Begründung) | Sofortmassnahmen | Meldung an Vereine (Datum, Zeit) | Meldung an Behörde (welche, Datum) oder Grund für Verzicht | Information Betroffener (Datum) oder Grund für Verzicht | Verweis Belege (Vorfall-Nr., Backup, Log-Auszug) | Massnahmen gegen Wiederholung | Abgeschlossen am | Verantwortlich |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `2026-001` | | | | | | | | | | | | | | | | | |
+
+### 28.7 Aufbewahrung der Belege im System
+
+- Vorfälle des Sicherheitsbereichs (`security_incident`) löscht der Job
+  `security_incident_retention` 365 Tage nach der letzten Aktivität
+  (`SECURITY_INCIDENT_RETENTION_DAYS`). Das ist kürzer als die zwei Jahre für dokumentierte
+  Verletzungen. Deshalb das **Kennzeichen «Datenschutzverletzung»** am Vorfall (Migration
+  `0334_incident_privacy_breach`): gekennzeichnete Vorfälle bleiben mindestens 730 Tage
+  erhalten, gerechnet ab der letzten Aktivität und frühestens ab der Kennzeichnung
+  (`SECURITY_INCIDENT_PRIVACY_BREACH_RETENTION_DAYS`, Standard 730; kleinere Werte werden auf 730
+  angehoben). Setzen und Entfernen: owner mit Passkey, Audit-Eintrag
+  `admin.security_incident_privacy_breach`.
+- Grenzen, deshalb bleibt das Verzeichnis (28.6) massgebend: Die Vorfall-Tabelle kennt nur
+  Alarme des Anmeldeschutzes (kein Fehlversand, kein verlorenes Backup). Mit der Löschung eines
+  Vereins verschwinden dessen Vorfälle, mit der Löschung eines Kontos wird dessen Vorfall
+  anonymisiert - auch gekennzeichnete. `auth_event` (90 Tage) und Container-Logs fallen nicht unter
+  das Kennzeichen: Auszüge nach 28.3 Schritt 4 sichern.
+- Das Audit-Log (`audit_log`) behält Einträge gemäss seiner eigenen Frist; für den Fall nötige
+  Auszüge ebenfalls sichern.
+
+### 28.8 Mustertexte
+
+Platzhalter in `[…]` ersetzen; nichts behaupten, was nicht gesichert ist («nach heutigem Stand»).
+Die Texte vor dem ersten Einsatz juristisch prüfen lassen.
+
+#### 28.8.1 Meldung an einen Verein (Betreiber als Auftragsbearbeiter)
+
+> **Betreff:** Meldung einer Verletzung der Datensicherheit - hocX, `[Name des Vereins]`
+>
+> Guten Tag
+>
+> Als Auftragsbearbeiter Ihrer Organisation melden wir Ihnen eine Verletzung der Datensicherheit
+> nach Art. 24 Abs. 3 des Datenschutzgesetzes (DSG) bzw. Art. 33 Abs. 2 der
+> Datenschutz-Grundverordnung (DSGVO). `[Erstmeldung / Nachmeldung Nr. …]`, Stand `[Datum, Uhrzeit]`.
+>
+> **Was ist passiert:** `[Art der Verletzung in ein bis drei Sätzen]`
+>
+> **Wann:** `[Zeitraum, soweit bekannt]`. Wir haben am `[Datum, Uhrzeit]` davon erfahren.
+>
+> **Welche Daten Ihrer Organisation sind betroffen:** `[Datenkategorien]`, ungefähr
+> `[Anzahl]` Personen bzw. `[Anzahl]` Datensätze. `[Besonders schützenswerte Daten / Daten
+> Minderjähriger: ja/nein/noch offen]`
+>
+> **Mögliche Folgen:** `[Folgen und Risiken für die betroffenen Personen]`
+>
+> **Was wir getan haben und noch tun:** `[Sofortmassnahmen, geplante Massnahmen, Zeitplan]`
+>
+> **Was wir Ihnen empfehlen:** `[z. B. Passwörter zurücksetzen, Zugangslinks widerrufen, Mitglieder
+> informieren]`
+>
+> **Noch offen:** `[was noch abgeklärt wird; nächste Mitteilung bis Datum]`
+>
+> Ihre Organisation ist für diese Daten verantwortlich. Bitte prüfen Sie, ob Sie die Verletzung dem
+> Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) bzw. Ihrer Aufsichtsbehörde
+> melden und die betroffenen Personen informieren müssen. Falls für Sie die DSGVO gilt, läuft die
+> Frist von 72 Stunden ab dieser Mitteilung. Wir unterstützen Sie dabei mit allen Angaben, die uns
+> vorliegen.
+>
+> **Ansprechperson:** `[Name, Funktion, E-Mail, Telefon]`
+>
+> Freundliche Grüsse
+> `[Name, Betreiber]`
+
+#### 28.8.2 Information an betroffene Personen
+
+Verwendet der Betreiber für eigene Daten; Vereine können den Text als Vorlage übernehmen.
+
+> **Betreff:** Wichtige Information zu Ihren Daten bei `[Name des Vereins / hocX]`
+>
+> Guten Tag `[Anrede]`
+>
+> Wir informieren Sie über einen Vorfall, der Ihre Daten betrifft.
+>
+> **Was ist passiert:** `[in einfachen Worten, ohne Fachbegriffe]`
+>
+> **Welche Ihrer Daten sind betroffen:** `[z. B. Name, E-Mail-Adresse, Telefonnummer]`.
+> `[Nicht betroffen sind: …]`
+>
+> **Was das für Sie bedeuten kann:** `[mögliche Folgen, z. B. betrügerische E-Mails in unserem Namen]`
+>
+> **Was wir getan haben:** `[Massnahmen]`
+>
+> **Was Sie tun können:** `[konkrete Schritte, z. B. Passwort ändern, auch bei anderen Diensten mit
+> demselben Passwort; bei verdächtigen Nachrichten nicht auf Links klicken]`
+>
+> Bei Fragen erreichen Sie uns unter `[Name, E-Mail, Telefon]`.
+>
+> Es tut uns leid, dass es dazu gekommen ist.
+>
+> Freundliche Grüsse
+> `[Name, Organisation]`
+
+### 28.9 Vorbereitung und Übung
+
+- Kontakte in 28.1 eintragen und aktuell halten (die Frist gegenüber den Vereinen steht in 28.2: 48 Stunden);
+  Erreichbarkeit ausserhalb der Arbeitszeit regeln.
+- Einmal jährlich eine Trockenübung mit einem erfundenen Fall: Einstufen, Belege sichern,
+  Verzeichniseintrag, Meldung an einen Testverein. Datum und Erkenntnisse festhalten: `[Datum]`.
+- Geplant für 1.8: Verzeichnis der Datenschutzverletzungen im Plattform-Admin (28.6). Weiter offen
+  (Produkt): Datenschutzkontakt je Verein, Versand der Vorfallmeldung an die Vereins-Admins aus der
+  Konsole, Vorfalltypen ausserhalb des Anmeldeschutzes.
+
+## 29. Rechtliches: Auftragsbearbeitungsvertrag und Unterauftragsbearbeiter (1.7)
+
+### 29.1 Auftragsbearbeitungsvertrag (AVV)
+
+Datenschutz-Audit 2026-11-28, LEG-003. Konsole › Einstellungen › **Rechtliches** (`/admin/legal`,
+owner; Ändern mit Passkey `platform-settings`, jede Änderung im Audit-Log `admin.dpa_version_*`).
+
+1. Der Text liegt als **Entwurf** im Repository: `docs/legal/avv-entwurf.md`. Platzhalter füllen und
+   **juristisch prüfen lassen**. Ohne Prüfung nichts veröffentlichen.
+2. «Neuer Entwurf»: Versionsnummer (z. B. `1.0`), Gültig-ab-Datum, Titel, geprüften Text einfügen,
+   als Quelle Pfad und Commit des Dokuments angeben. Entwürfe sind für Vereine unsichtbar und lassen
+   sich ändern oder löschen.
+3. **Veröffentlichen** ist der Schalter, ab dem Vereine die Version sehen (ab dem Gültig-ab-Datum)
+   und annehmen können. Nicht umkehrbar; der Text ist danach unveränderlich (auch in der Datenbank
+   per Trigger). Korrekturen erscheinen als neue Version.
+4. Vereine nehmen unter Einstellungen › Datenschutz an (Recht `settings.manage`, frische Anmeldung).
+   Gespeichert werden Version, Zeitpunkt, Konto (nur die ID), Rolle und die Prüfsumme des Texts
+   (`tenant_dpa_acceptance`, mandantengetrennt mit RLS). Eine fehlende Annahme sperrt nichts; nach
+   einer neuen Version sehen die Vereine einen Hinweis.
+5. «Annahmen je Verein» zeigt, wer die aktuelle, eine ältere oder keine Version angenommen hat.
+   Nachfassen erfolgt ausserhalb der Anwendung.
+
+Mit der Löschung eines Vereins verschwinden seine Annahmen (CASCADE). Wer den Nachweis darüber
+hinaus braucht, exportiert die Übersicht vorher.
+
+### 29.2 Liste der Unterauftragsbearbeiter
+
+Datenschutz-Audit 2026-11-28, LEG-004. Öffentliche Seite `https://<TRAEFIK_WEBSITE_DOMAIN>/subprocessors`
+(ohne Website-Domain: `/website/subprocessors`), verlinkt aus der Datenschutzerklärung (Abschnitt
+«Hosting, Speicherort und Empfänger») und der Kopfzeile der Rechtsseiten.
+
+- **Pflege:** Konsole › Einstellungen › Rechtliches, Abschnitt «Unterauftragsbearbeiter» (owner,
+  Passkey `platform-settings`, Audit `admin.subprocessor_*`). Je Eintrag Anbieter, Zweck, Staat
+  (Sitz und, falls abweichend, Ort der Bearbeitung) und Datenkategorien; die Reihenfolge bestimmt
+  die Zahl. Die Angaben erscheinen **unverändert öffentlich** - keine Personendaten, nichts Internes.
+  Ein Anbieterwechsel braucht keinen neuen Build (Tabelle `subprocessor`, Migration `0332`).
+- **Leere Liste:** Die Seite zeigt «Die Liste wird ergänzt», der Systemcheck `subprocessors` warnt
+  (`/admin/system`, ntfy). Nach einem Update auf 1.7 ist die Liste leer: **vor** dem Verweis an
+  Kunden füllen (mindestens Hosting, Objektspeicher falls extern, Backup-Ziel, Mailversand,
+  Captcha-Dienst - die tatsächlichen Anbieter des Betriebs).
+- **Vereine informieren:** Änderungen der Liste verschicken **keine** Mail. Die Information löst
+  der Betreiber ausdrücklich aus: Knopf «Vereine informieren» (owner, Passkey `platform-settings`,
+  Audit `admin.subprocessor_notice_sent`, höchstens dreimal je Stunde). Der Dialog zeigt vorab den
+  Empfängerkreis (Zahl der Vereine und der Konten mit «Einstellungen verwalten») und nimmt optional
+  das **Datum des Wechsels** und einen **kurzen Text** auf (bis 500 Zeichen, erscheint in der Mail
+  als Mitteilung des Betreibers; keine Personendaten). Die Mail ist eine Pflichtmitteilung und geht
+  sofort raus; der Link zur Liste setzt `TRAEFIK_WEBSITE_DOMAIN` voraus.
+- **Ausstehende Information:** Wurde die Liste seit der letzten Information geändert, zeigt die
+  Konsole einen Hinweis und der Systemcheck `subprocessor_notice` warnt (`/admin/system`, ntfy), bis
+  «Vereine informieren» ausgelöst wurde.
+- **Verfahren:** Die Ankündigungsfrist vor einem Wechsel und das Widerspruchsrecht regelt der AVV
+  (Ziffer 8). Reihenfolge deshalb: Eintrag anpassen (mit dem künftigen Anbieter), **vor** dem Wechsel
+  «Vereine informieren» mit dem Datum des Wechsels, Frist abwarten, dann umstellen. Stimmen Liste
+  und Datenschutzerklärung nicht mehr überein, die Erklärung im nächsten Release nachführen.
+- Die Einträge werden einsprachig (Deutsch) gepflegt; die Seite weist in anderen Sprachen darauf hin.

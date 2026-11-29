@@ -9,7 +9,8 @@ Schutzgarantien: [Sicherheit](sicherheit.md).
 |---|---|
 | Dienst | `backup-worker` (gleiches Image wie das Backend, `python -m app.workers.backup_worker`) |
 | Ziel | Borg-Repository auf der Hetzner Storage Box, SSH Port 23, `repokey-blake2` |
-| Zeitplan | alle 6 Stunden (00:15, 06:15, 12:15, 18:15 UTC), einstellbar unter System → Backups → Einstellungen |
+| Zeitplan | alle 6 Stunden (01:15, 07:15, 13:15, 19:15 Uhr Schweizer Zeit, im Sommer wie im Winter; ab 1.7, vorher UTC), einstellbar unter System → Backups → Einstellungen |
+| Verbindung prüfen | alle 30 min `borg info` (Erreichbarkeit); sofort und vollständig (lesen, schreiben, sperren) über «Verbindung jetzt prüfen» in den Einstellungen (owner, Passkey, Audit `backup.probe.request`) |
 | Aufbewahrung | alle Punkte 14 Tage, dazu 14 täglich, 8 wöchentlich, 12 monatlich (Vereinigung) |
 | Prüfungen | Integritätsprüfung wöchentlich, Restore-Test monatlich (automatisch eingeplant) |
 | Lokale Daten | `backups/borg-work/` (Borg-Cache, Security-Verzeichnis, Staging für den DB-Dump, Restore-Journal) |
@@ -158,10 +159,11 @@ Upload-Rate Stunden). Danach unter System → Backups:
 - **Manuelles Backup**: System → Backups → «Backup jetzt starten» (Owner). Der Auftrag läuft im
   Hintergrund weiter, auch wenn das Browserfenster geschlossen wird.
 - **Vor Deployments** legt `deploy.sh` ein geschütztes Backup an und wartet darauf
-  (`HOCX_PRE_DEPLOY_BACKUP`). Schlägt es fehl, bricht das Update ab, bevor Migrationen laufen.
+  (`HOCX_PRE_DEPLOY_BACKUP`). Der Schutz läuft nach 30 Tagen ab ([Löschjournal](loeschjournal.md)). Schlägt es fehl, bricht das Update ab, bevor Migrationen laufen.
 - **Monitoring**: `/admin/system` zeigt die Checks *Backup*, *Backup-Repository* und
   *Backup-Prüfungen*; `/admin/jobs` die Läufe `backup_run`, `backup_verify`,
-  `backup_restore_test`, `backup_retention` und das Lebenszeichen `backup_worker`. ntfy meldet:
+  `backup_restore_test`, `backup_retention`, `erasure_journal_export` (Kopie des Löschjournals im
+  Repository) und das Lebenszeichen `backup_worker`. ntfy meldet:
   fehlgeschlagenes oder teilweises Backup, Intervall überschritten, Storage Box nicht
   erreichbar, Prüfung/Restore-Test fehlgeschlagen oder überfällig, Speicher knapp, Repository-
   Fehler (falsche ID, Passphrase, Host-Key) und jeden Restore. Erfolgsmeldungen: keine, täglich

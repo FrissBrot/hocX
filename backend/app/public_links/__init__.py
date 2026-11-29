@@ -89,6 +89,7 @@ EXEMPT_COLUMNS: dict[str, str] = {
     "backup_restore_job.fencing_token": "Sperrzähler gegen parallele Wiederherstellungen, kein Zugang",
     "import_connection.access_token_encrypted": "OAuth-Token zum Cloud-Konto einer Person (Datei-Import), verschlüsselt; nur bei Google Drive geht es kurzlebig (drive.file) an den Picker derselben angemeldeten Person, kein Link",
     "import_connection.refresh_token_encrypted": "OAuth-Token zum Cloud-Konto einer Person (Datei-Import), verschlüsselt, verlässt den Server nie, kein Link",
+    "integration_connection.secret_encrypted": "Passwort einer externen Quelle (eCamp), nur mit Zustimmung und verschlüsselt gespeichert; geht ausschliesslich an den Anbieter, kein Link",
 }
 
 # Routen ohne Anmeldung, die keinen Zugang zu Vereinsdaten über einen Link geben (Pfad-Präfix).
@@ -99,6 +100,7 @@ EXEMPT_PUBLIC_ROUTES: dict[str, str] = {
     "/api/public/maintenance-status": "öffentlicher Wartungsstatus",
     "/api/public/plans": "Preise der Website, keine Daten einer Organisation",
     "/api/public/plan-comparison": "Funktionsvergleich der Website, keine Daten einer Organisation",
+    "/api/public/subprocessors": "Liste der Unterauftragsbearbeiter für die Website (Anbieter, Zweck, Staat, Datenkategorien): vom Betreiber gepflegte Plattformangaben, keine Daten einer Organisation; Rate-Limit",
     "/api/public/customers": "Namen und Logos der Organisationen, die auf der Website erscheinen wollen (show_on_website), sonst nichts; Logo nur über nicht erratbare Kennung (HMAC)",
     "/api/system-status/summary": "Plattform-Statusseite mit eigenem Token, kein Mandant",
     "/api/cloud-import/picker/google-drive/": "Google-Picker auf eigener Origin ohne hocX-Sitzung (Datei-Import, Security-Review 1.6): Tickets einmalig, 10 min, an Person und Auftrag gebunden, vom Wizard mit Sitzung ausgestellt; Rate-Limit; keine Dauer-Links",

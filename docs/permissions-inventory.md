@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 705 (Plattform-Admin: 174)
-- Mandanten-Routen mit Rechteprüfung: 440
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 91
+- Routen gesamt: 758 (Plattform-Admin: 200)
+- Mandanten-Routen mit Rechteprüfung: 466
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 92
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
-- Routen, die Dateiinhalt ausliefern: 24
+- Routen, die Dateiinhalt ausliefern: 27
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -32,7 +32,9 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | Route | Handler | Prüfung |
 |---|---|---|
 | `POST /api/admin/auth-security/export` | admin_auth_security.export_security_data | Plattform-Admin (W), Step-up security-export |
+| `GET /api/admin/cashflow/export` | admin_cashflow.cashflow_export | Plattform-Admin (O) |
 | `GET /api/admin/storage/migrations/{migration_id}/report` | admin_storage.download_report | Plattform-Admin (O) |
+| `GET /api/admin/tenant-list/export` | admin.export_tenant_list | Plattform-Admin (O) |
 | `POST /api/admin/tenants/{tenant_id}/export` | admin.export_tenant | Plattform-Admin (W), Step-up tenant-export |
 | `GET /api/document-assets/{asset_id}/content` | document_studio.get_document_asset_content | meetings.read |
 | `GET /api/document-studio/examples/{example_key}/thumbnail` | document_studio.get_design_example_thumbnail | meetings.read |
@@ -40,6 +42,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/document-templates/{template_id}/thumbnail` | document_studio.get_document_template_thumbnail | meetings.read |
 | `POST /api/documents/export` | documents.export_document_format | meetings.read |
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | managed_documents.get_document_file | meetings.read |
+| `GET /api/dpa/{version_id}/document` | dpa.download_dpa_document | settings.manage |
 | `GET /api/files/trash/{file_id}/thumbnail` | files.get_trash_thumbnail | files.manage oder photos.manage |
 | `GET /api/public/calendar/{token}.ics` | calendar_feeds.get_calendar_feed | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers/logos/{key}.png` | public_catalog.get_public_customer_logo | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
@@ -114,6 +117,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/public/submission-access/upload` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `POST /api/public/submission-access/view` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `POST /api/public/submission-access/withdraw` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
+| `GET /api/public/subprocessors` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/system-status/summary` | Status-Token (kein Benutzer) |
 | `GET /api/tenants` | TenantService._manageable_tenant_ids (settings.manage) |
 | `PATCH /api/tenants/{tenant_id}` | TenantService (settings.manage) |
@@ -310,6 +314,9 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/documents/{document_id}/reprocess` | meetings.edit |
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | meetings.read |
 | `GET /api/documents/{document_id}/versions/{version_id}/text` | meetings.read |
+| `GET /api/dpa` | settings.manage |
+| `POST /api/dpa/accept` | settings.manage |
+| `GET /api/dpa/{version_id}/document` | settings.manage |
 | `GET /api/element-definitions` | meetings.read |
 | `POST /api/element-definitions` | templates.edit |
 | `DELETE /api/element-definitions/{element_definition_id}` | templates.edit |
@@ -389,6 +396,16 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/fines/{fine_id}/collect` | fines.manage |
 | `POST /api/fines/{fine_id}/reopen` | fines.manage |
 | `POST /api/fines/{fine_id}/restore` | fines.manage |
+| `GET /api/integrations/connections` | integrations.manage |
+| `POST /api/integrations/connections` | integrations.manage |
+| `POST /api/integrations/connections/upload` | integrations.manage |
+| `DELETE /api/integrations/connections/{connection_id}` | integrations.manage |
+| `PATCH /api/integrations/connections/{connection_id}` | integrations.manage |
+| `POST /api/integrations/connections/{connection_id}/sync` | integrations.manage |
+| `POST /api/integrations/connections/{connection_id}/upload` | integrations.manage |
+| `POST /api/integrations/ecamp3/camps` | integrations.manage |
+| `GET /api/integrations/providers` | integrations.manage |
+| `PATCH /api/integrations/sources/{source_id}` | integrations.manage |
 | `GET /api/list-entries` | meetings.edit |
 | `DELETE /api/list-entries/{list_entry_id}` | meetings.edit |
 | `PATCH /api/list-entries/{list_entry_id}` | meetings.edit |
@@ -434,6 +451,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/refresh` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/sync` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/undo` | meetings.edit |
+| `PATCH /api/protocol-element-blocks/{protocol_element_block_id}/matrix-cells` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/rows/{row_id}/accept-tracked-change` | meetings.edit |
 | `PUT /api/protocol-element-blocks/{protocol_element_block_id}/text` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/text/accept-tracked-changes` | meetings.edit |
@@ -468,6 +486,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/protocols/{protocol_id}/agenda-items` | meetings.read |
 | `POST /api/protocols/{protocol_id}/agenda-items` | meetings.edit |
 | `POST /api/protocols/{protocol_id}/attendance/{participant_id}/excuse` | meetings.edit |
+| `GET /api/protocols/{protocol_id}/block-changes` | meetings.read |
 | `GET /api/protocols/{protocol_id}/block-images` | meetings.read |
 | `GET /api/protocols/{protocol_id}/block-todos` | meetings.read |
 | `GET /api/protocols/{protocol_id}/cycle-events` | meetings.read |
@@ -505,6 +524,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/public/submission-access/upload` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `POST /api/public/submission-access/view` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `POST /api/public/submission-access/withdraw` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
+| `GET /api/public/subprocessors` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/retention/policy` | settings.manage |
 | `PUT /api/retention/policy` | settings.manage |
 | `GET /api/retention/proposals` | settings.manage |
@@ -521,8 +541,11 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/share-links` | sharing.public |
 | `POST /api/share-links` | sharing.public + files.read oder photos.read · je nach Fall: files.read, photos.read · Feature photo_sharing |
 | `DELETE /api/share-links/{share_link_id}` | sharing.public |
+| `PATCH /api/share-links/{share_link_id}/expiry` | sharing.public + files.read oder photos.read · je nach Fall: photos.read · Feature photo_sharing |
 | `GET /api/statistics/overview` | meetings.read |
 | `GET /api/storage/usage` | settings.manage |
+| `GET /api/stored-files/{file_id}/time-markers` | photos.read |
+| `PUT /api/stored-files/{file_id}/time-markers/{marker_id}` | time_markers.manage |
 | `PATCH /api/stored-files/{stored_file_id}/capture-correction` | photos.manage |
 | `PATCH /api/stored-files/{stored_file_id}/capture-date` | photos.manage |
 | `GET /api/stored-files/{stored_file_id}/content` | meetings.read |
@@ -552,7 +575,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/submission-links` | submissions.manage |
 | `POST /api/submission-links` | sharing.public, submissions.manage |
 | `DELETE /api/submission-links/{link_id}` | sharing.public, submissions.manage |
-| `PATCH /api/submission-links/{link_id}` | submissions.manage |
+| `PATCH /api/submission-links/{link_id}` | submissions.manage · je nach Fall: sharing.public |
 | `POST /api/submission-links/{link_id}/regenerate` | sharing.public, submissions.manage |
 | `DELETE /api/submission-uploads/{upload_id}` | submissions.manage |
 | `DELETE /api/submission-uploads/{upload_id}/files/{file_id}` | submissions.manage |
@@ -613,6 +636,14 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/tenants/{tenant_id}/domains/{domain_id}/verify` | TenantService.require_manageable (settings.manage) |
 | `GET /api/tenants/{tenant_id}/profile-image` | Vereinslogo: angemeldet eigener Mandant/vertraute Partner, ohne Anmeldung nur Login-Branding der App-Domain bzw. Prüfseite (tenant_logo_is_public), IP-Rate-Limit, sonst 404 |
 | `GET /api/tenants/{tenant_id}/subscription` | TenantService (settings.manage) |
+| `GET /api/time-markers` | photos.read |
+| `POST /api/time-markers` | time_markers.manage |
+| `POST /api/time-markers/import-csv` | time_markers.manage |
+| `POST /api/time-markers/import-csv/preview` | time_markers.manage |
+| `GET /api/time-markers/sources` | photos.read |
+| `DELETE /api/time-markers/{marker_id}` | time_markers.manage |
+| `GET /api/time-markers/{marker_id}` | photos.read |
+| `PATCH /api/time-markers/{marker_id}` | time_markers.manage |
 | `GET /api/todo-fines` | eigene Pendenzen-Bussen; alle nur mit reports.personal (im Rumpf) · Feature todo_fines (lesen) |
 | `GET /api/todo-fines/filter-options` | fines.manage · Feature todo_fines |
 | `GET /api/todo-fines/rules` | finances.read · Feature todo_fines (lesen) |

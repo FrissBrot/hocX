@@ -6,9 +6,12 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { CopyField } from "@/components/ui/copy-field";
+import { DateInput } from "@/components/ui/date-input";
 import { browserApiFetch } from "@/lib/api/client";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
+import { DEFAULT_LINK_VALIDITY_DAYS, defaultLinkExpiryDate } from "@/lib/public-links/default-expiry";
+import { appCalendarDate, formatTimestampDate } from "@/lib/utils/format";
 import { SubmissionLink } from "@/types/api";
 
 type Props = {
@@ -19,12 +22,47 @@ type Props = {
   onLinkRemoved: (linkId: string) => void;
 };
 
+type ExpiryProps = { link: SubmissionLink; onSave: (link: SubmissionLink, expiresAt: string | null) => Promise<boolean> };
+
+/** Frist eines bestehenden Links: Datum ändern oder leeren (= unbefristet), gespeichert mit dem Knopf. */
+function LinkExpiryField({ link, onSave }: ExpiryProps) {
+  const t = useTranslations("submissionAssignments");
+  const current = link.expires_at ? appCalendarDate(link.expires_at) : "";
+  const [draft, setDraft] = useState(current);
+  const [busy, setBusy] = useState(false);
+
+  async function save() {
+    setBusy(true);
+    try {
+      await onSave(link, draft || null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="subm-link-expiry">
+      <label className="field-stack">
+        <span className="field-label">{t("linkExpiryLabel")}</span>
+        <DateInput value={draft} onChange={setDraft} aria-label={t("linkExpiryFor", { name: link.name })} />
+      </label>
+      <button type="button" className="button-secondary" onClick={() => void save()} disabled={busy || draft === current}>
+        {t("linkExpirySaveButton")}
+      </button>
+      <span className="field-help subm-link-expiry-help">{t("linkExpiryEditHelp")}</span>
+    </div>
+  );
+}
+
 export function SubmissionLinkManager({ links, onLinksChange, onLinkRemoved }: Props) {
   const t = useTranslations("submissionAssignments");
   const tCommon = useTranslations("common");
   const showToast = useToast();
   const confirm = useConfirm();
   const [newName, setNewName] = useState("");
+  // Vorschlag: Standardfrist (ABG-002). Leer ohne «unbefristet» = der Server setzt dieselbe Frist.
+  const [newExpiresAt, setNewExpiresAt] = useState(() => defaultLinkExpiryDate());
+  const [newUnlimited, setNewUnlimited] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
 
@@ -43,10 +81,12 @@ export function SubmissionLinkManager({ links, onLinksChange, onLinkRemoved }: P
     try {
       const created = await browserApiFetch<SubmissionLink>("/api/submission-links", {
         method: "POST",
-        body: JSON.stringify({ name: newName, is_default: false }),
+        body: JSON.stringify({ name: newName, is_default: false, expires_at: newUnlimited ? null : newExpiresAt || null, unlimited: newUnlimited }),
       });
       onLinksChange([...links, created]);
       setNewName("");
+      setNewExpiresAt(defaultLinkExpiryDate());
+      setNewUnlimited(false);
       showToast(t("linkCreatedToast"), "success");
     } catch (error) {
       showToast(error instanceof Error ? error.message : t("linkCreateFailed"), "error");
@@ -68,6 +108,22 @@ export function SubmissionLinkManager({ links, onLinksChange, onLinkRemoved }: P
       setEditingId(null);
     } catch (error) {
       showToast(error instanceof Error ? error.message : t("linkRenameFailed"), "error");
+    }
+  }
+
+  async function saveExpiry(link: SubmissionLink, expiresAt: string | null): Promise<boolean> {
+    try {
+      replace(
+        await browserApiFetch<SubmissionLink>(`/api/submission-links/${link.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ expires_at: expiresAt }),
+        })
+      );
+      showToast(t("linkExpirySavedToast"), "success");
+      return true;
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("linkExpirySaveFailed"), "error");
+      return false;
     }
   }
 
@@ -156,6 +212,13 @@ export function SubmissionLinkManager({ links, onLinksChange, onLinkRemoved }: P
               <>
                 <strong>{link.name}</strong>
                 {link.is_default ? <Badge variant="success">{t("defaultLabel")}</Badge> : null}
+                {link.expired ? (
+                  <Badge variant="danger">{t("linkExpiredBadge")}</Badge>
+                ) : link.expires_at ? (
+                  <Badge variant="neutral">{t("linkValidUntilBadge", { date: formatTimestampDate(link.expires_at) })}</Badge>
+                ) : (
+                  <Badge variant="warning">{t("linkUnlimitedBadge")}</Badge>
+                )}
                 <span className="muted" style={{ flex: 1 }}>
                   {t("assignmentCountSuffix", { count: link.assignment_count })}
                 </span>
@@ -184,6 +247,8 @@ export function SubmissionLinkManager({ links, onLinksChange, onLinkRemoved }: P
             )}
           </div>
           <CopyField label={t("linkFieldLabel")} value={link.url} />
+          {/* key: nach dem Speichern mit dem neuen Stand neu aufbauen */}
+          <LinkExpiryField key={`${link.id}:${link.expires_at ?? ""}`} link={link} onSave={saveExpiry} />
           <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
             {!link.is_default ? (
               <button type="button" className="button-ghost" onClick={() => void makeDefault(link)}>
@@ -213,6 +278,19 @@ export function SubmissionLinkManager({ links, onLinksChange, onLinkRemoved }: P
           </button>
         </div>
         <span className="field-help">{t("newLinkHelp")}</span>
+        <label className="field-stack">
+          <span className="field-label">{t("linkExpiryLabel")}</span>
+          <DateInput value={newUnlimited ? "" : newExpiresAt} onChange={setNewExpiresAt} disabled={newUnlimited} />
+          <span className="field-help">{t("newLinkExpiryHelp", { days: DEFAULT_LINK_VALIDITY_DAYS })}</span>
+        </label>
+        <label className="share-metadata-option">
+          <input type="checkbox" role="switch" checked={newUnlimited} onChange={(event) => setNewUnlimited(event.target.checked)} />
+          <span className="album-picker-switch-track" aria-hidden="true" />
+          <span className="share-metadata-text">
+            <span>{t("linkUnlimitedLabel")}</span>
+            <span className="field-help">{t("linkUnlimitedHelp")}</span>
+          </span>
+        </label>
       </form>
     </div>
   );

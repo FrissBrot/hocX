@@ -692,6 +692,25 @@ def _check_admin_without_passkey(db: Session, now: datetime) -> HealthCheckRead:
     return HealthCheckRead(key="admin_without_passkey", status="warning" if count else "ok", params={"count": count, "hours": hours})
 
 
+def _check_subprocessors(db: Session) -> HealthCheckRead:
+    """Liste der Unterauftragsbearbeiter (LEG-004): leer = die öffentliche Seite zeigt «wird
+    ergänzt» und die Datenschutzerklärung verweist ins Leere - Warnung, bis der Betreiber sie füllt."""
+    from app.services import subprocessor_service
+
+    entries = subprocessor_service.count(db)
+    return HealthCheckRead(key="subprocessors", status="ok" if entries else "warning", params={"count": entries})
+
+
+def _check_subprocessor_notice(db: Session) -> HealthCheckRead:
+    """Die Liste der Unterauftragsbearbeiter wurde geändert, die Vereine sind seither nicht
+    informiert worden (User-Entscheid 2026-11-28: kein automatischer Versand) - Warnung, bis der
+    Betreiber «Vereine informieren» auslöst."""
+    from app.services import subprocessor_service
+
+    pending = subprocessor_service.notice_pending(db) and subprocessor_service.count(db) > 0
+    return HealthCheckRead(key="subprocessor_notice", status="warning" if pending else "ok")
+
+
 def _check_photo_queue(db: Session, now: datetime) -> HealthCheckRead:
     queued, oldest = db.execute(
         select(func.count(), func.min(PhotoAnalysisJob.created_at)).where(PhotoAnalysisJob.status == "queued")
@@ -867,6 +886,30 @@ def _check_runtime(db: Session, now: datetime) -> HealthCheckRead:
     )
 
 
+def _check_collaboration(db: Session, now: datetime) -> HealthCheckRead:
+    """Live-Zusammenarbeit (Collaboration 1.7, P2-4): offene WebSockets und Probleme der Verteilung
+    aus den Laufzeitkennzahlen der letzten Minute. Verlorene Ereignisse heilen sich über die
+    Revision (Clients laden nach) - wiederholte Fehler deuten aber auf ein Redis-Problem."""
+    rows = db.execute(
+        text("SELECT metrics FROM system_runtime_metric WHERE reported_at >= :since AND process_kind = 'backend'"),
+        {"since": now - RUNTIME_REPORT_MAX_AGE},
+    ).scalars().all()
+    if not rows:
+        return HealthCheckRead(key="collaboration", status="unknown", params={"instances": 0})
+    totals = {"open": 0, "connects": 0, "publishFailed": 0, "reconnects": 0, "rateLimited": 0, "rejected": 0, "lockDenied": 0}
+    keys = {
+        "connects": "collab_ws_connects", "publishFailed": "collab_publish_failed", "reconnects": "collab_pubsub_reconnects",
+        "rateLimited": "collab_ws_rate_limited", "rejected": "collab_ws_rejected_cap", "lockDenied": "collab_lock_denied",
+    }
+    for metrics in rows:
+        metrics = metrics or {}
+        totals["open"] += int(metrics.get("collab_ws_open_max") or 0)
+        for param, key in keys.items():
+            totals[param] += int(metrics.get(key) or 0)
+    status: HealthStatus = "warning" if totals["publishFailed"] or totals["reconnects"] else "ok"
+    return HealthCheckRead(key="collaboration", status=status, params={"instances": len(rows), **totals})
+
+
 # Abgewiesene neue Nutzer bei Überlast (db_admission.py, Migration 0151). Ein Fenster von fünf
 # Minuten, damit eine Überlast-Phase nicht zwischen zwei Prüfungen (alle 30 s) und den
 # 15-s-Meldungen der Worker flackernd "behoben" wirkt.
@@ -1024,6 +1067,8 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("security", lambda: _check_security(db), failure_status="unknown", db=db)
     checks += _run_check("admin_passkeys", lambda: _check_admin_passkeys(db), failure_status="unknown", db=db)
     checks += _run_check("admin_without_passkey", lambda: _check_admin_without_passkey(db, now), failure_status="unknown", db=db)
+    checks += _run_check("subprocessors", lambda: _check_subprocessors(db), failure_status="unknown", db=db)
+    checks += _run_check("subprocessor_notice", lambda: _check_subprocessor_notice(db), failure_status="unknown", db=db)
     checks += _run_check("auth_protection", lambda: _check_auth_protection(db), failure_status="unknown", db=db)
     # Lokale Prüfungen ohne Netz (Status aus Redis bzw. Datei): Ausfall = Bug, kein Alarm
     checks += _run_check("password_leak", _check_password_leak, failure_status="unknown", db=db)
@@ -1033,6 +1078,7 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("render_queue", lambda: _check_render_queue(db, now), failure_status="unknown", db=db)
     checks += _run_check("cloud_import", lambda: _check_cloud_import(db, now), failure_status="unknown", db=db)
     checks += _run_check("runtime", lambda: _check_runtime(db, now), failure_status="unknown", db=db)
+    checks += _run_check("collaboration", lambda: _check_collaboration(db, now), failure_status="unknown", db=db)
     checks += _run_check("overload", lambda: _check_overload(db, now), failure_status="unknown", db=db)
     checks += _run_check("document_verification", _check_document_verification)
     checks += _run_check("storage_migration", lambda: _check_storage_migration(db, now), failure_status="unknown", db=db)

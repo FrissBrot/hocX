@@ -9,7 +9,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_write
@@ -125,6 +125,29 @@ def list_identity_verification_requests(
         query = query.where(IdentityVerificationRequest.status == status)
     rows = db.execute(query.order_by(IdentityVerificationRequest.requested_at.asc()).limit(200)).all()
     return [_request_read(db, row, tenant, owner=owner) for row, tenant in rows]
+
+
+VERIFICATION_STATUSES = ("pending", "approved", "rejected", "withdrawn")
+
+
+def summarize_verification_counts(rows: list[tuple[str, int]]) -> dict[str, int]:
+    """(status, Anzahl) -> Zähler je Filter inkl. «all»; jeder Status ist enthalten, auch mit 0."""
+    counts = dict.fromkeys(VERIFICATION_STATUSES, 0)
+    for status, count in rows:
+        if status in counts:
+            counts[status] = int(count)
+    counts["all"] = sum(counts.values())
+    return counts
+
+
+@router.get("/identity-verification-requests/counts", response_model=dict[str, int])
+def count_identity_verification_requests(
+    db: Session = Depends(get_db),
+    _: CurrentAdmin = Depends(get_current_admin),
+):
+    """Zähler an den Filtern der Seite «Prüfungen» (nur Anzahlen, keine Antragsdaten)."""
+    rows = db.execute(select(IdentityVerificationRequest.status, func.count()).group_by(IdentityVerificationRequest.status)).all()
+    return summarize_verification_counts([(status, count) for status, count in rows])
 
 
 @router.get("/tenants/{tenant_id}/identity-verification", response_model=AdminTenantVerificationRead)

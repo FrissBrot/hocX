@@ -53,6 +53,12 @@ export type SessionPanelHandle = {
   prefillTodoFromSelection: () => void;
   /** Speichert wartende Sitzungsnotizen sofort und meldet, ob alles auf dem Server ist. */
   flushPendingSaves: () => Promise<boolean>;
+  /**
+   * Notizen einer anderen Person übernehmen (Live-Ereignis notes_changed, Collaboration 1.7).
+   * false: hier stehen eigene, noch nicht gespeicherte Notizen - sie bleiben, das Speichern meldet
+   * den Konflikt (expected_session_notes).
+   */
+  applyRemoteNotes: (value: string) => boolean;
 };
 
 export type ActivePanel = "notes" | "todo" | null;
@@ -151,6 +157,12 @@ export const SessionPanel = memo(forwardRef<SessionPanelHandle, SessionPanelProp
     useImperativeHandle(ref, () => ({
       flushPendingSaves() {
         return flushNotes();
+      },
+      applyRemoteNotes(value: string) {
+        if (latestNotesRef.current !== notesServerValueRef.current) return false;
+        notesServerValueRef.current = value;
+        setNotes(value);
+        return true;
       },
       prefillTodoFromSelection() {
         // Markierter Text (Protokollfeld oder Seite) wird zum Titel, solange das Feld leer ist

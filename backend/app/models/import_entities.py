@@ -43,6 +43,7 @@ class ImportJob(Base):
             ondelete="SET NULL (connection_id)", name="fk_import_job_connection",
         ),
         CheckConstraint("type_filter IN ('all', 'images', 'documents')", name="ck_import_job_type_filter"),
+        CheckConstraint("google_export_format IN ('office', 'pdf')", name="ck_import_job_google_export_format"),
         Index("idx_import_job_tenant", "tenant_id", text("created_at DESC")),
         Index("idx_import_job_status_lease", "status", "lease_until"),
         UniqueConstraint("tenant_id", "id", name="uq_import_job_tenant_id"),
@@ -59,6 +60,8 @@ class ImportJob(Base):
     # Album-Aktionen der Regeln wirken nur, wenn eingeschaltet (User-Entscheid: Standard aus)
     albums_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     takeout: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    # Google Drive: Google-Dokumente als Office-Datei (Standard) oder PDF (0293, Plan §3.4)
+    google_export_format: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'office'"), default="office")
     rules: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)
     # Gestagte ZIP-Archive: [{"path": <relativ zu storage_root>, "size": int}] (Name nie als Pfad)
     archives: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)

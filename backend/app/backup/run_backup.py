@@ -55,6 +55,7 @@ from app.backup.manifest import (
 )
 from app.backup.pgtools import PgTarget, PgToolError, PgTools
 from app.backup.repository import RepositoryView
+from app.backup.retention import protection_deadline
 from app.backup.tarstream import ContentMismatch, StreamBroken, TarStreamWriter
 from app.core.objstore_client import (
     BACKUP_HOLD_PREFIX,
@@ -748,8 +749,12 @@ def finalize(env: RunEnv, db: Session, ctx: jobs.JobCtx, job: BackupJob, backup_
     backup_set.job_id = job.id
     backup_set.state = state
     backup_set.trigger = job.trigger
-    backup_set.protected = bool((job.options or {}).get("protected"))
-    backup_set.protected_reason = (job.options or {}).get("protected_reason")
+    options = job.options or {}
+    backup_set.protected = bool(options.get("protected"))
+    backup_set.protected_reason = options.get("protected_reason")
+    # Schutz läuft ab (DEL-02): gewähltes Datum, sonst Standardfrist des Auslösers ab jetzt.
+    backup_set.protected_until = (protection_deadline(options.get("protected_until"), job.trigger, datetime.now(UTC))
+                                  if backup_set.protected else None)
     backup_set.finished_at = datetime.now(UTC)
     backup_set.app_version = env.app_version
     backup_set.alembic_revision = captured.get("alembic_revision")
@@ -849,15 +854,18 @@ def finish_cleanup(env: RunEnv, db: Session, captured: dict[str, Any]) -> None:
         shutil.rmtree(staging, ignore_errors=True)
 
 
-def preflight_repository(env: RunEnv, db: Session) -> dict[str, Any]:
+def preflight_repository(env: RunEnv, db: Session, *, lock_wait: int | None = None) -> dict[str, Any]:
     """Erreichbarkeit, Identität (gepinnte Repository-ID) und Version des Repositories; schreibt
-    den Status für Anzeige und Monitoring."""
+    den Status für Anzeige und Monitoring. ``lock_wait`` (Verbindungsprüfung): nur so lange auf eine
+    fremde Repository-Sperre warten; läuft diese kurze Frist ab, bleibt der Status unverändert - eine
+    gehaltene Sperre heisst nicht, dass das Repository unerreichbar ist."""
     from app.backup.status import record_repository_status
 
     try:
-        info = env.borg.repo_info()
+        info = env.borg.repo_info() if lock_wait is None else env.borg.repo_info(lock_wait=lock_wait)
     except BorgError as exc:
-        record_repository_status(db, env, ok=False, error_code=exc.code, error=str(exc))
+        if not (lock_wait is not None and exc.code == "lock_timeout"):
+            record_repository_status(db, env, ok=False, error_code=exc.code, error=str(exc))
         raise
     repo_id = info.get("repository", {}).get("id")
     if env.config.expected_repository_id and repo_id != env.config.expected_repository_id:

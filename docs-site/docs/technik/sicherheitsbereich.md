@@ -85,7 +85,7 @@ bis zum Abklingen, höchstens 14 Tage. Ältere Ereignisse sind nach `AUTH_EVENT_
 |---|---|
 | `GET situation?range=24h\|7d` | owner, 30 s Cache |
 | `GET incidents`, `incidents/stats`, `incidents/{id}` | owner |
-| `POST incidents/{id}/status`, `/assign`, `/notes` | owner + Passkey `security-incident`, Audit |
+| `POST incidents/{id}/status`, `/assign`, `/notes`, `/privacy-breach` | owner + Passkey `security-incident`, Audit |
 | `POST incidents/{id}/block` | owner + Passkey `security-block`, Audit, Sperre trägt `incident_id` |
 
 ### Aufbewahrung
@@ -94,6 +94,17 @@ Job `security_incident_retention` (täglich, Lock-ID 202600071, `/admin/jobs`) l
 Zeitleiste und Notizen, deren letzte Aktivität (`updated_at` und `last_triggered_at`) älter als
 `SECURITY_INCIDENT_RETENTION_DAYS` (Standard 365) ist. Vorfälle eines Mandanten verschwinden mit
 dessen Löschung (CASCADE).
+
+**Kennzeichen «Datenschutzverletzung» (1.7, Migration `0334_incident_privacy_breach`).**
+Dient ein Vorfall als Beleg einer Verletzung der Datensicherheit, kennzeichnet ihn ein owner im
+Vorfall (Schalter «Als Datenschutzverletzung kennzeichnen», Passkey `security-incident`,
+`POST incidents/{id}/privacy-breach`, Audit `admin.security_incident_privacy_breach`). Der Job
+behält gekennzeichnete Vorfälle mindestens 730 Tage ab der letzten Aktivität und frühestens ab der
+Kennzeichnung (`SECURITY_INCIDENT_PRIVACY_BREACH_RETENTION_DAYS`, Standard 730; kleinere Werte
+werden auf 730 angehoben - DSV Art. 15 Abs. 4 verlangt zwei Jahre). Das Kennzeichen ersetzt das
+Verzeichnis der Verletzungen nicht: die Tabelle kennt nur Alarme des Anmeldeschutzes, und die
+Löschung eines Mandanten oder Kontos entfernt bzw. anonymisiert auch gekennzeichnete Vorfälle.
+Ablauf, Fristen, Entscheidbaum und Mustertexte: RUNBOOK Abschnitt 28.
 
 ### Grenzen
 

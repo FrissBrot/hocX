@@ -19,6 +19,14 @@ import {
   isCloudSource,
   readCloudReturn,
   uploadBatches,
+  cloudSubStep,
+  connectionScopeMissing,
+  isEmptyCancelledDraft,
+  jobLimitShare,
+  MAX_JOB_BYTES,
+  MAX_JOB_FILES,
+  plannedCount,
+  wizardStep,
   type ImportJob,
 } from "./file-import";
 
@@ -143,5 +151,51 @@ describe("Google-Auswahl", () => {
   it("hängt /autoclose genau einmal an", () => {
     expect(photosPickerUrl("https://photos.google.com/picker/abc")).toBe("https://photos.google.com/picker/abc/autoclose");
     expect(photosPickerUrl("https://photos.google.com/picker/abc/autoclose")).toBe("https://photos.google.com/picker/abc/autoclose");
+  });
+});
+
+describe("Wizard-Führung", () => {
+  const base: ImportJob = {
+    id: "j", source: "microsoft", status: "draft", type_filter: "all", include_gps: true, folder_tags: false, albums_enabled: false, takeout: false,
+    rules: [], total_items: 0, total_bytes: 0, archives: 0, error: null, is_owner: true, requested_by_name: "Anna",
+    created_at: "2026-11-22T10:00:00Z", started_at: null, finished_at: null, last_progress_at: null, counts: {}, codes: {}, processed_bytes: 0, albums: [],
+  };
+  const connection = { provider: "microsoft", status: "active", account_label: "anna@verein.test", account_kind: null, tier: "basic", tiers: ["basic"] } as const;
+
+  it("ordnet jeden Status einem Hauptschritt zu", () => {
+    expect(wizardStep(null)).toBe("source");
+    expect(wizardStep(base)).toBe("source");
+    expect(wizardStep({ ...base, status: "listing" })).toBe("source");
+    expect(wizardStep({ ...base, status: "ready" })).toBe("rules");
+    for (const status of ["queued", "running", "needs_reauth", "cancel_requested"] as const) expect(wizardStep({ ...base, status })).toBe("import");
+    for (const status of ["done", "failed", "cancelled"] as const) expect(wizardStep({ ...base, status })).toBe("report");
+  });
+
+  it("führt Cloud-Quellen durch Verbinden, Wählen und Auflisten", () => {
+    expect(cloudSubStep(null)).toBe(0);
+    expect(cloudSubStep({ ...base, source: "zip" })).toBe(0);
+    expect(cloudSubStep(base)).toBe(1);
+    expect(cloudSubStep({ ...base, connection: { ...connection, status: "needs_reauth" } })).toBe(1);
+    // Zugriff bei der Anmeldung abgewählt: zurück zum Verbinden
+    expect(cloudSubStep({ ...base, connection: { ...connection, tier: null } })).toBe(1);
+    expect(connectionScopeMissing({ ...connection, tier: null })).toBe(true);
+    expect(connectionScopeMissing({ ...connection, tier: null, tiers: [] })).toBe(false);
+    expect(cloudSubStep({ ...base, connection })).toBe(2);
+    expect(cloudSubStep({ ...base, status: "listing", connection })).toBe(3);
+  });
+
+  it("rechnet Umfang und geplante Dateien", () => {
+    expect(jobLimitShare(0, 0)).toBe(0);
+    expect(jobLimitShare(MAX_JOB_FILES / 2, 0)).toBe(50);
+    expect(jobLimitShare(10, MAX_JOB_BYTES / 4)).toBe(25);
+    expect(jobLimitShare(MAX_JOB_FILES * 2, 0)).toBe(100);
+    expect(plannedCount({ ...base, counts: { imported: 5, duplicate: 2, failed: 1, queued: 3, skipped: 9, listed: 4 } })).toBe(11);
+  });
+
+  it("blendet nur leere, nie gestartete Abbrüche aus dem Verlauf aus", () => {
+    expect(isEmptyCancelledDraft({ ...base, status: "cancelled" })).toBe(true);
+    expect(isEmptyCancelledDraft({ ...base, status: "cancelled", total_items: 3 })).toBe(false);
+    expect(isEmptyCancelledDraft({ ...base, status: "cancelled", started_at: "2026-11-22T10:05:00Z" })).toBe(false);
+    expect(isEmptyCancelledDraft({ ...base, status: "done" })).toBe(false);
   });
 });

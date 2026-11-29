@@ -5,7 +5,7 @@
     "createdIntro": "Jede Person mit diesem Link kann die Dateien ohne Anmeldung herunterladen.",
     "creatingEllipsis": "Wird erstellt…",
     "doneButton": "Fertig",
-    "expiryHelp": "Optional – ohne Ablaufdatum bleibt der Link aktiv, bis er widerrufen wird.",
+    "expiryHelp": "Vorschlag: {days, number} Tage. Danach ist der Link nicht mehr erreichbar; ohne Datum gilt dieselbe Frist.",
     "expiryLabel": "Ablaufdatum",
     "nameLabel": "Name (optional)",
     "nameHelp": "Erscheint als Titel auf der geteilten Seite. Leer lassen übernimmt den Vorschlag.",
@@ -20,7 +20,9 @@
     "metadataCameraHelp": "Modell, Seriennummer, Objektiv und Belichtungswerte.",
     "metadataHelp": "Ausgeschaltete Angaben werden beim Herunterladen aus den Fotos entfernt.",
     "albumLiveNotice": "Album-Links sind «live»: Fotos, die später ins Album kommen, erscheinen automatisch im Link – auch automatisch einsortierte, sobald sie freigegeben sind.",
-    "linkHelp": "Wer den Link hat, kann die Fotos ohne Anmeldung ansehen und herunterladen. Ausgeschaltete Angaben (Standort, Datum, Kamera) werden aus den Dateien entfernt. Du kannst den Link jederzeit unter «Geteilte Links» widerrufen."
+    "linkHelp": "Wer den Link hat, kann die Fotos ohne Anmeldung ansehen und herunterladen. Ausgeschaltete Angaben (Standort, Datum, Kamera) werden aus den Dateien entfernt. Du kannst den Link jederzeit unter «Geteilte Links» widerrufen.",
+    "unlimitedLabel": "Unbefristet",
+    "unlimitedHelp": "Der Link bleibt aktiv, bis ihn jemand widerruft. Nur wählen, wenn die Inhalte dauerhaft öffentlich erreichbar sein sollen."
   },
   "emptyDescription": "Über „Teilen“ bei Dateien, Fotos oder einem Fotoalbum lässt sich ein Download-Link ohne Anmeldung erzeugen.",
   "emptyTitle": "Noch keine Links vorhanden",

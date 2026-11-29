@@ -11,19 +11,55 @@ Die Logos selbst laedt der Browser des Besuchers: diese Route hat deshalb ein IP
 from __future__ import annotations
 
 import re
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.client_ip import rate_limit_source
 from app.core.db import get_db
 from app.core.rate_limit import enforce_rate_limit
 from app.schemas.public_catalog import PublicCustomerRead, PublicPlanComparisonRead, PublicPlanRead
-from app.services import website_customer_logo_service
+from app.services import subprocessor_service, website_customer_logo_service
 from app.services.admin_tenant_service import AdminTenantService
 
 router = APIRouter()
 service = AdminTenantService()
+
+
+class PublicSubprocessorRead(BaseModel):
+    name: str
+    purpose: str
+    country: str
+    data_categories: str
+
+
+class PublicSubprocessorsRead(BaseModel):
+    items: list[PublicSubprocessorRead]
+    # Zeitpunkt der letzten Änderung der Liste («Stand»); None, solange nie etwas eingetragen wurde
+    changed_at: datetime | None
+
+
+# Die Website ruft die Liste serverseitig ab (eine Quell-IP für alle Besucher, wie die Preise) und
+# cacht sie kurz; das Limit ist deshalb grosszügig und schützt nur vor Dauerabfragen von aussen.
+SUBPROCESSORS_LIMIT_PER_MINUTE = 300
+
+
+@router.get("/public/subprocessors", response_model=PublicSubprocessorsRead)
+def list_public_subprocessors(request: Request, response: Response, db: Session = Depends(get_db)):
+    """Liste der Unterauftragsbearbeiter für die öffentliche Seite der Website (LEG-004): nur die
+    vom Betreiber gepflegten Angaben Anbieter, Zweck, Staat, Datenkategorien - keine Daten einer
+    Organisation, keine internen IDs. Leere Liste = «wird ergänzt»."""
+    enforce_rate_limit(f"public-subprocessors:{rate_limit_source(request)}", limit=SUBPROCESSORS_LIMIT_PER_MINUTE, period_seconds=60, fail_open=True)
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return PublicSubprocessorsRead(
+        items=[
+            PublicSubprocessorRead(name=row.name, purpose=row.purpose, country=row.country, data_categories=row.data_categories)
+            for row in subprocessor_service.list_entries(db)
+        ],
+        changed_at=subprocessor_service.changed_at(db),
+    )
 
 
 @router.get("/public/plans", response_model=list[PublicPlanRead])

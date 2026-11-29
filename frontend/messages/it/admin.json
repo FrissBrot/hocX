@@ -5,7 +5,6 @@
     "newAdmin": "Nuovo admin",
     "columns": {
       "name": "Nome",
-      "email": "E-mail",
       "role": "Ruolo",
       "status": "Stato",
       "actions": "Azioni",
@@ -73,6 +72,10 @@
       "pending": "Scansione in attesa",
       "error": "Scansione non riuscita",
       "infected": "Infetto"
+    },
+    "kpis": {
+      "title": "Cifre dei caricamenti",
+      "total": "File"
     }
   },
   "system": {
@@ -184,6 +187,11 @@
         "detail": "{instances, number} processi · event loop max {maxLagMs, number} ms · pool DB {poolPeakPercent, number} % · pool di thread {threadPeakPercent, number} % · {poolTimeouts, number} timeout del pool",
         "problem": "Processi di servizio bloccati o saturi"
       },
+      "collaboration": {
+        "title": "Collaborazione in tempo reale",
+        "detail": "{open, number} editor aperti · {connects, number} connessioni · {publishFailed, number} eventi non inviati · {reconnects, number} riconnessioni pub/sub · {rateLimited, number} limitati (ultimo minuto)",
+        "problem": "Si perdono eventi in tempo reale"
+      },
       "document_verification": {
         "title": "Pagina pubblica di verifica",
         "detail": "Risposta in {latencyMs, number} ms",
@@ -283,6 +291,16 @@
         "title": "Importazione cloud",
         "detail": "{active, number} attive · {stalled, number} senza avanzamento · {needsReauth, number} in attesa di accesso{secretKnown, select, 1 { · client secret ancora {secretDays, number} giorni} other {}}",
         "problem": "Importazione cloud: il client secret scade o importazioni bloccate"
+      },
+      "subprocessors": {
+        "title": "Sub-responsabili",
+        "detail": "{count, number} voci nell'elenco pubblico",
+        "problem": "L'elenco dei sub-responsabili è vuoto"
+      },
+      "subprocessor_notice": {
+        "title": "Sub-responsabili: informazione",
+        "detail": "Organizzazioni informate sullo stato attuale dell'elenco",
+        "problem": "Elenco dei sub-responsabili modificato, organizzazioni non ancora informate"
       }
     },
     "problems": {
@@ -588,6 +606,10 @@
         "title": "Test di ripristino",
         "description": "Ripristina l'ultimo punto in un database isolato e verifica riferimenti e applicazione."
       },
+      "erasure_journal_export": {
+        "title": "Copia del registro delle cancellazioni (Borg)",
+        "description": "Scrive il registro delle cancellazioni (solo tipo, ID e data) nel repository Borg come archivio separato, così un ripristino senza il database attivo può riapplicare le cancellazioni. Controllato ogni 15 minuti, scritto in caso di modifiche e dopo ogni backup."
+      },
       "document_sync": {
         "title": "Sincronizza documenti",
         "description": "Crea i documenti per i caricamenti della casella di consegna e i file esistenti e rimuove i file di documento orfani."
@@ -636,6 +658,10 @@
         "title": "Conservazione degli incidenti di sicurezza",
         "description": "Elimina gli incidenti della protezione degli accessi con cronologia e note 365 giorni dopo l’ultima attività (ogni giorno)."
       },
+      "protocol_change_log_cleanup": {
+        "title": "Conservazione della cronologia dei verbali",
+        "description": "Elimina le voci «modificato l’ultima volta da» (chi, quando, quale sezione) dei verbali dopo 365 giorni (giornaliero)."
+      },
       "auth_security_maintenance": {
         "title": "Pulizia protezione accessi",
         "description": "Ogni ora: elimina gli eventi di sicurezza dopo 90 giorni, le sessioni terminate e i dispositivi inutilizzati da tempo e ripara i contatori senza scadenza."
@@ -667,8 +693,27 @@
       "photo_places_resolve": {
         "title": "Completa luoghi delle foto",
         "description": "Aggiunge i nomi dei luoghi alle foto con GPS dopo un aggiornamento dei dati o per foto meno recenti, per organizzazione a blocchi."
+      },
+      "connection_sync": {
+        "title": "Sincronizzare le fonti esterne",
+        "description": "Sincronizza le connessioni eCamp con password salvata all'intervallo scelto, le sospende se l'accesso viene rifiutato e ricifra gli accessi dopo una rotazione della chiave."
       }
-    }
+    },
+    "kpis": {
+      "title": "Cifre dei job",
+      "total": "Job",
+      "running": "{count, plural, one {# in esecuzione} other {# in esecuzione}}"
+    },
+    "filter": {
+      "all": "Tutti",
+      "problems": "Problemi"
+    },
+    "searchPlaceholder": "Cerca job",
+    "searchClear": "Cancella ricerca",
+    "emptyFiltered": "Nessun job per questa selezione.",
+    "footer": "{shown} di {total} job",
+    "historyButton": "Cronologia",
+    "historyFor": "Cronologia di «{name}»"
   },
   "notifications": {
     "title": "Notifiche",
@@ -792,7 +837,8 @@
       "role": "Ruolo",
       "login": "Accesso",
       "actions": "Azioni",
-      "mfa": "MFA"
+      "mfa": "MFA",
+      "lastLogin": "Ultimo accesso"
     },
     "loading": "Caricamento…",
     "emptyUsers": "Nessun partecipante trovato.",
@@ -832,7 +878,13 @@
     },
     "loginViaInviteHelp": "Questo account non ha un accesso. La persona configura l'accesso autonomamente tramite «Invia invito».",
     "sendInvite": "Invia invito di accesso via e-mail",
-    "noPasswordHelp": "Gli admin della piattaforma non impostano password: la persona imposta la propria password tramite un link di invito o di reimpostazione."
+    "noPasswordHelp": "Gli admin della piattaforma non impostano password: la persona imposta la propria password tramite un link di invito o di reimpostazione.",
+    "filterAll": "Tutti",
+    "emptyFiltered": "Nessun account per questa selezione.",
+    "loginInactive": "Account inattivo",
+    "loginInvited": "Invitato",
+    "mfaPasskeys": "{count, plural, one {# passkey} other {# passkey}}",
+    "mfaTotp": "TOTP"
   },
   "tenantModal": {
     "close": "Chiudi",
@@ -923,7 +975,6 @@
     "sideNote": "L'organizzazione vede piano, moduli e costi stimati in Impostazioni organizzazione → Abbonamento e utilizzo.",
     "table": {
       "name": "Nome",
-      "email": "E-mail",
       "role": "Ruolo",
       "mfa": "MFA",
       "actionAria": "Azione",
@@ -931,7 +982,16 @@
       "roleAria": "Ruolo di {name}",
       "show": "Mostra",
       "delete": "Elimina",
-      "empty": "Questa organizzazione non ha ancora utenti."
+      "empty": "Questa organizzazione non ha ancora utenti.",
+      "login": "Login",
+      "loginActive": "Attivo",
+      "inactive": "Account inattivo",
+      "search": "Nome o e-mail",
+      "searchClear": "Cancella ricerca",
+      "shown": "{shown} di {total} utenti",
+      "emptyFiltered": "Nessun utente per questa ricerca.",
+      "mfaAria": "Mostra MFA di {name}",
+      "deleteAria": "Elimina {name}"
     },
     "usersHint": "Ogni account appartiene esattamente a un'organizzazione. Crea nuovi utenti in \"Utenti\" e scegli lì l'organizzazione.",
     "cleanup": {
@@ -1052,7 +1112,24 @@
     "colCount": "Numero",
     "colTenants": "Mandanti",
     "colFirst": "Prima volta",
-    "colLast": "Ultima volta"
+    "colLast": "Ultima volta",
+    "kpis": {
+      "title": "Cifre degli errori",
+      "top": "Errore più frequente",
+      "topCount": "{count, plural, one {# volta} other {# volte}}",
+      "last24h": "Errori (24 h)",
+      "tenants24h": "Mandanti interessati (24 h)",
+      "none24h": "nessun errore in 24 ore",
+      "deltaUp": "+{percent} % rispetto alle 24 h precedenti",
+      "deltaDown": "−{percent} % rispetto alle 24 h precedenti",
+      "deltaFlat": "come nelle 24 h precedenti"
+    },
+    "searchLabel": "Ricerca",
+    "searchPlaceholder": "Tipo, messaggio o route",
+    "searchClear": "Cancella ricerca",
+    "noErrorsForSearch": "Nessun errore per questa ricerca.",
+    "groupByType": "Per tipo",
+    "groupByRoute": "Per route"
   },
   "domains": {
     "title": "Domini",
@@ -1076,7 +1153,17 @@
     "deleteConfirmTitle": "Eliminare definitivamente \"{domain}\"?",
     "deleteConfirmMessage": "Questo dominio verrà rimosso dall'organizzazione \"{tenant}\". L'organizzazione potrà poi configurare un nuovo dominio e verificarlo di nuovo.",
     "deleted": "Dominio eliminato",
-    "deleteFailed": "Impossibile eliminare il dominio"
+    "deleteFailed": "Impossibile eliminare il dominio",
+    "purposeVerify": "Pagina di verifica",
+    "filterAll": "Tutti",
+    "loadFailed": "Impossibile caricare i domini.",
+    "noDomainsForFilter": "Nessun dominio per questa selezione.",
+    "kpis": {
+      "title": "Cifre dei domini",
+      "total": "Domini",
+      "pendingHint": "DNS non ancora confermato",
+      "unreachableHint": "Non raggiungibile all'ultimo controllo"
+    }
   },
   "mfa": {
     "eyebrow": "Passkey",
@@ -1188,7 +1275,11 @@
     "importPasswordHelp": "Necessaria solo se durante l'esportazione è stata impostata una password.",
     "exportCredentials": "Includi le credenziali",
     "exportCredentialsHint": "Hash delle password, segreti MFA e token di link e calendario. Solo per un trasloco in cui tutti gli accessi e i link devono restare validi. Senza questa opzione gli account importati ricevono una password casuale e i link un nuovo URL.",
-    "cloneDefaultName": "{name} (copia)"
+    "cloneDefaultName": "{name} (copia)",
+    "exportCsv": "CSV",
+    "exportCsvHint": "Scarica l'elenco con i filtri attuali in CSV (senza dati personali)",
+    "exportCsvDone": "Elenco dei mandanti scaricato in CSV",
+    "exportCsvFailed": "Esportazione non riuscita."
   },
   "pricing": {
     "title": "Prezzi",
@@ -1308,7 +1399,8 @@
       }
     },
     "planChangeAffectsTenants": "Le modifiche ai moduli valgono subito anche per tutte le organizzazioni che hanno già questo piano.",
-    "planChangeAffectsTenantsHelp": "Un modulo aggiunto viene prenotato completamente per tutte le organizzazioni con questo piano. Un modulo rimosso passa a «sola lettura» (i dati restano) o viene eliminato (domini). I moduli prenotati singolarmente restano invariati."
+    "planChangeAffectsTenantsHelp": "Un modulo aggiunto viene prenotato completamente per tutte le organizzazioni con questo piano. Un modulo rimosso passa a «sola lettura» (i dati restano) o viene eliminato (domini). I moduli prenotati singolarmente restano invariati.",
+    "colTenants": "Mandanti"
   },
   "catalogImport": {
     "title": "Importa configurazione",
@@ -1656,7 +1748,8 @@
       "fine_issued": "Multa ricevuta",
       "submission_withdrawn": "Consegna ritirata",
       "export_ready": "Esportazione dati pronta",
-      "export_failed": "Esportazione dati non riuscita"
+      "export_failed": "Esportazione dati non riuscita",
+      "security_incident_notice": "Sicurezza: avviso su un incidente"
     },
     "reasons": {
       "recipient_missing": "destinatario eliminato",
@@ -1668,6 +1761,12 @@
       "permission_missing": "autorizzazione non più presente all'invio",
       "obsolete": "superato (concluso, modificato o testo non più valido)",
       "email_disabled": "l'invio era disattivato"
+    },
+    "searchLabel": "Ricerca",
+    "emptyFiltered": "Nessuna e-mail per questa selezione.",
+    "kpis": {
+      "title": "Cifre degli invii",
+      "skippedHint": "per lo più disattivato dalla persona o superato"
     }
   },
   "settingsPages": {
@@ -1862,5 +1961,127 @@
     "cancelConfirm": "Annullare l’importazione di «{tenant}»? I file già importati restano, l’accesso cloud viene eliminato.",
     "cancelled": "L’importazione viene annullata.",
     "cancelFailed": "Non è stato possibile annullare l’importazione."
+  },
+  "dpa": {
+    "pageTitle": "Contratto sul trattamento dei dati",
+    "pageHint": "Gestire e pubblicare le versioni del contratto. Le organizzazioni vedono solo le versioni pubblicate e le accettano nelle loro impostazioni sulla protezione dei dati.",
+    "newDraft": "Nuova bozza",
+    "nothingPublished": "Nessuna versione è pubblicata. Il contratto non viene proposto alle organizzazioni.",
+    "empty": "Ancora nessuna versione.",
+    "loadFailed": "Impossibile caricare i dati.",
+    "saved": "Bozza salvata.",
+    "saveFailed": "La modifica non è riuscita.",
+    "published": "Versione pubblicata.",
+    "deleted": "Bozza eliminata.",
+    "view": "Visualizza",
+    "edit": "Modifica",
+    "publish": "Pubblica",
+    "delete": "Elimina",
+    "actionsFor": "Azioni per la versione {version}",
+    "publishConfirm": "Pubblicare la versione {version}? Le organizzazioni la vedono dalla data di validità e possono accettarla. L'operazione è irreversibile e il testo diventa immutabile. Pubblicare solo se il testo è stato verificato legalmente.",
+    "deleteConfirm": "Eliminare la bozza {version}?",
+    "status": {
+      "current": "Attuale",
+      "published": "Pubblicata",
+      "draft": "Bozza"
+    },
+    "columns": {
+      "version": "Versione",
+      "title": "Titolo",
+      "validFrom": "Valida dal",
+      "status": "Stato",
+      "acceptances": "Accettazioni",
+      "actions": "Azioni"
+    },
+    "acceptances": {
+      "title": "Accettazioni per organizzazione",
+      "summary": "{current, number} organizzazioni su {tenants, number} hanno accettato la versione attuale ({version}), {any, number} una versione qualsiasi.",
+      "empty": "Nessuna organizzazione in questa selezione.",
+      "filter": {
+        "all": "Tutte",
+        "current": "Versione attuale",
+        "outdated": "Versione precedente",
+        "none": "Nessuna accettazione"
+      },
+      "columns": {
+        "tenant": "Organizzazione",
+        "version": "Versione",
+        "acceptedAt": "Accettato il",
+        "role": "Ruolo",
+        "state": "Stato"
+      },
+      "state": {
+        "none": "Non accettato",
+        "current": "Attuale",
+        "outdated": "Versione precedente"
+      }
+    },
+    "form": {
+      "createTitle": "Nuova bozza",
+      "editTitle": "Modifica bozza {version}",
+      "viewTitle": "Versione {version}",
+      "draftHint": "Le bozze sono invisibili alle organizzazioni. Solo la pubblicazione propone la versione.",
+      "publishedHint": "Le versioni pubblicate sono immutabili. Per le modifiche creare una nuova versione.",
+      "version": "Versione",
+      "versionHelp": "Lettere, cifre, punto, trattino, trattino basso (ad es. 1.0). Non modificabile in seguito.",
+      "validFrom": "Valida dal",
+      "title": "Titolo",
+      "sourceRef": "Fonte (facoltativo)",
+      "sourceRefHelp": "Riferimento al documento versionato, ad es. percorso nel repository e commit.",
+      "body": "Testo del contratto (Markdown)",
+      "bodyHelp": "Le organizzazioni vedono e scaricano esattamente questo testo. Il suo checksum viene registrato alla pubblicazione.",
+      "save": "Salva bozza"
+    }
+  },
+  "subprocessors": {
+    "title": "Sub-responsabili",
+    "changedAt": "Stato dell'elenco pubblico: {date}",
+    "neverChanged": "L'elenco non è ancora mai stato curato.",
+    "add": "Aggiungi voce",
+    "emptyWarning": "L'elenco è vuoto. La pagina pubblica mostra «in fase di completamento» e lo stato del sistema avvisa.",
+    "publicHint": "Le voci appaiono invariate nella pagina pubblica «Sub-responsabili». Le organizzazioni non vengono avvisate automaticamente: «Informa le organizzazioni» invia la comunicazione.",
+    "empty": "Ancora nessuna voce.",
+    "saved": "Salvato.",
+    "saveFailed": "La modifica non è riuscita.",
+    "deleted": "Voce eliminata.",
+    "edit": "Modifica",
+    "delete": "Elimina",
+    "actionsFor": "Azioni per {name}",
+    "deleteConfirm": "Eliminare «{name}» dall'elenco dei sub-responsabili?",
+    "columns": {
+      "name": "Fornitore",
+      "purpose": "Finalità",
+      "country": "Stato",
+      "dataCategories": "Categorie di dati",
+      "order": "Ordine",
+      "actions": "Azioni"
+    },
+    "form": {
+      "createTitle": "Aggiungi sub-responsabile",
+      "editTitle": "Modifica sub-responsabile",
+      "notifyHint": "Visibile pubblicamente. Non inserire dati personali né indicazioni interne. Informa poi le organizzazioni con «Informa le organizzazioni».",
+      "countryHelp": "Stato della sede e, se diverso, luogo del trattamento.",
+      "orderHelp": "Un numero più piccolo appare più in alto.",
+      "save": "Salva"
+    },
+    "notice": {
+      "open": "Informa le organizzazioni",
+      "title": "Informa le organizzazioni",
+      "description": "Invia agli admin di tutte le organizzazioni un'e-mail sulla modifica dei sub-responsabili, con il link all'elenco pubblico.",
+      "previewLoading": "Determinazione dei destinatari …",
+      "preview": "{recipients, plural, one {# admin} other {# admin}} in {tenants, plural, one {# organizzazione} other {# organizzazioni}} riceveranno l'e-mail.",
+      "noRecipients": "Non ci sono destinatari (nessuna organizzazione con un admin attivo).",
+      "previewFailed": "Impossibile determinare i destinatari.",
+      "effectiveDate": "Data del cambio (facoltativo)",
+      "effectiveDateHelp": "Da quando vale la modifica. Per annunciare un cambio in anticipo.",
+      "message": "Testo breve (facoltativo)",
+      "messageHelp": "Appare nell'e-mail come messaggio del gestore. Al massimo 500 caratteri, nessun dato personale.",
+      "send": "Informa ora",
+      "sent": "{recipients, plural, one {# admin informato} other {# admin informati}} in {tenants, plural, one {# organizzazione} other {# organizzazioni}}.",
+      "sendFailed": "Impossibile inviare la comunicazione.",
+      "pendingSince": "L'elenco è stato modificato dall'ultima informazione alle organizzazioni ({date}). Le organizzazioni non sono ancora state informate.",
+      "pendingNever": "Le organizzazioni non sono ancora mai state informate su questo elenco.",
+      "lastSent": "Ultima informazione alle organizzazioni: {date}"
+    }
   }
 }

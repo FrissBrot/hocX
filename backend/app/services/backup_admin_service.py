@@ -7,13 +7,16 @@ der backup-worker meldet, und leitet daraus Status und Probleme ab. Dieselbe Bew
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.backup import schedule
+from app.backup.retention import PROTECT_MAX_DAYS, default_protected_until, is_protected
 from app.core.config import settings
 from app.models import (
     BackupEvent,
@@ -32,6 +35,8 @@ from app.schemas.backup_admin import (
     BackupJobDetailRead,
     BackupJobPage,
     BackupJobRead,
+    BackupProbeRead,
+    BackupProbeStepRead,
     BackupProblemRead,
     BackupSetRead,
     BackupSettingsRead,
@@ -49,7 +54,6 @@ OPEN_RESTORE_STATES = ("queued", "preparing", "running", "verifying", "cutover")
 TERMINAL_JOB_STATES = ("completed", "partial", "failed", "cancelled", "interrupted")
 WORKER_JOB_NAME = "backup_worker"
 WORKER_STALE = timedelta(minutes=5)
-_SCHEDULE_BASE = datetime(2000, 1, 1, tzinfo=UTC)
 # Fehlermeldungen von Borg/SSH/pg können Pfade oder Hostnamen enthalten - nie Secrets (die werden
 # nie in Meldungen geschrieben), aber gekürzt, damit die Oberfläche lesbar bleibt.
 _MESSAGE_LIMIT = 600
@@ -100,9 +104,13 @@ def set_read_with_job(db: Session, row: BackupSet) -> BackupSetRead:
 
 
 def set_read(row: BackupSet, *, job_id: uuid.UUID | None = None) -> BackupSetRead:
+    # Wirksamer Schutz: ein abgelaufener gilt sofort als aufgehoben, nicht erst nach dem nächsten
+    # Retention-Lauf; ein Punkt ohne Frist (älterer Worker) zeigt die Standardfrist.
+    protected = is_protected(bool(row.protected), row.protected_until, trigger=row.trigger, snapshot_at=row.snapshot_at, now=datetime.now(UTC))
+    until = (row.protected_until or default_protected_until(row.trigger, row.snapshot_at)) if protected else None
     return BackupSetRead(
-        id=row.id, archive_name=row.archive_name, state=row.state, trigger=row.trigger, protected=row.protected,
-        protected_reason=row.protected_reason, snapshot_at=row.snapshot_at, finished_at=row.finished_at, app_version=row.app_version,
+        id=row.id, archive_name=row.archive_name, state=row.state, trigger=row.trigger, protected=protected,
+        protected_reason=row.protected_reason, protected_until=until, snapshot_at=row.snapshot_at, finished_at=row.finished_at, app_version=row.app_version,
         alembic_revision=row.alembic_revision, generation=row.generation, profile_name=row.profile_name,
         profile_provider=row.profile_provider, db_dump_bytes=row.db_dump_bytes, object_count=row.object_count,
         object_bytes=row.object_bytes, new_object_count=row.new_object_count, new_object_bytes=row.new_object_bytes,
@@ -209,10 +217,7 @@ def repository_read(row: BackupSettings) -> RepositoryStatusRead:
 def next_backup_at(row: BackupSettings, now: datetime) -> datetime | None:
     if not row.schedule_enabled:
         return None
-    base = _SCHEDULE_BASE + timedelta(minutes=row.schedule_offset_minutes)
-    interval = timedelta(hours=row.interval_hours)
-    steps = (now - base) // interval
-    return base + (steps + 1) * interval
+    return schedule.next_slot(now, row.interval_hours, row.schedule_offset_minutes)
 
 
 def evaluate(db: Session, now: datetime | None = None) -> tuple[str, list[BackupProblemRead]]:
@@ -299,7 +304,9 @@ def status(db: Session) -> BackupStatusRead:
         last_failure=job_read(db, last_failure) if last_failure else None,
         next_backup_at=next_backup_at(row, now) if backup_enabled() else None,
         restore_point_count=int(db.scalar(select(func.count()).select_from(sets.subquery())) or 0),
-        protected_count=int(db.scalar(select(func.count()).select_from(BackupSet).where(BackupSet.protected, BackupSet.state.in_(("completed", "partial")))) or 0),
+        protected_count=int(db.scalar(select(func.count()).select_from(BackupSet).where(
+            BackupSet.protected, or_(BackupSet.protected_until.is_(None), BackupSet.protected_until > now),
+            BackupSet.state.in_(("completed", "partial")))) or 0),
         latest_object_bytes=latest.object_bytes if latest else None, latest_db_bytes=latest.db_dump_bytes if latest else None,
         repository=repository_read(row), last_verified_at=verified.verified_at if verified else None,
         last_verified_archive=verified.archive_name if verified else None,
@@ -329,6 +336,61 @@ def list_jobs(db: Session, *, kind: str | None, state: str | None, trigger: str 
     set_ids = list({job.backup_set_id for job in rows if job.backup_set_id})
     job_ids = backup_job_ids(db, set_ids)
     return BackupJobPage(items=[job_read(db, job, job_ids=job_ids) for job in rows], total=total, offset=offset, limit=limit, counts=counts)
+
+
+# --- Schutz von Sicherungspunkten (DEL-02) ------------------------------------------------------
+
+_PROTECTION_TZ = ZoneInfo("Europe/Zurich")
+
+
+def protection_deadline_from_date(day: date | None, *, now: datetime | None = None) -> datetime:
+    """Pflichtdatum eines von Hand gesetzten Schutzes -> Ende dieses Tages (Schweizer Zeit).
+    Muss in der Zukunft liegen und darf PROTECT_MAX_DAYS nicht überschreiten."""
+    now = now or datetime.now(UTC)
+    if day is None:
+        raise BackupAdminError("protection_date_missing", "Für einen geschützten Sicherungspunkt ist ein Ablaufdatum erforderlich")
+    deadline = datetime.combine(day, time(23, 59, 59), _PROTECTION_TZ)
+    if deadline <= now:
+        raise BackupAdminError("protection_date_invalid", "Das Ablaufdatum des Schutzes muss in der Zukunft liegen")
+    if deadline > now + timedelta(days=PROTECT_MAX_DAYS):
+        raise BackupAdminError("protection_date_invalid", f"Das Ablaufdatum des Schutzes darf höchstens {PROTECT_MAX_DAYS} Tage in der Zukunft liegen")
+    return deadline
+
+
+def reduces_protection(backup_set: BackupSet, *, protected: bool, until: date | None, now: datetime | None = None) -> bool:
+    """Schwächt die Änderung den wirksamen Schutz - aufheben oder Frist verkürzen? Das verlangt eine
+    Passkey-Bestätigung (wie das Ändern der Aufbewahrungsregeln): danach kann die Retention den Punkt
+    früher entfernen. Schützen und Verlängern nicht."""
+    now = now or datetime.now(UTC)
+    if not is_protected(bool(backup_set.protected), backup_set.protected_until, trigger=backup_set.trigger,
+                        snapshot_at=backup_set.snapshot_at, now=now):
+        return False  # nichts Wirksames da, das geschwächt würde
+    if not protected:
+        return True
+    current = backup_set.protected_until or default_protected_until(backup_set.trigger, backup_set.snapshot_at)
+    return protection_deadline_from_date(until, now=now) < current
+
+
+def set_protection(db: Session, backup_set: BackupSet, *, protected: bool, until: date | None, reason: str | None,
+                   allow_reduce: bool = False) -> dict[str, Any]:
+    """Schutz setzen/verlängern (mit Pflichtdatum) oder - nur mit ``allow_reduce`` (Route mit
+    Passkey-Bestätigung) - aufheben bzw. verkürzen. Liefert die Änderung fürs Audit-Log."""
+    if backup_set.state not in ("completed", "partial"):
+        raise BackupAdminError("set_not_available", "Dieser Sicherungspunkt ist nicht mehr vorhanden")
+    if not allow_reduce and reduces_protection(backup_set, protected=protected, until=until):
+        raise BackupAdminError("protection_step_up_required", "Schutz aufheben oder verkürzen verlangt eine Passkey-Bestätigung")
+    before = {"protected": bool(backup_set.protected), "protected_until": backup_set.protected_until.isoformat() if backup_set.protected_until else None}
+    if protected:
+        backup_set.protected_until = protection_deadline_from_date(until)
+        backup_set.protected = True
+        backup_set.protected_reason = (reason or "").strip() or backup_set.protected_reason or "Manuell geschützt"
+    else:
+        # Frist und Grund bleiben als Nachweis stehen; ob der Punkt geht, entscheidet die Retention.
+        backup_set.protected = False
+    backup_set.updated_at = datetime.now(UTC)
+    db.commit()
+    return {"before": before, "after": {"protected": bool(backup_set.protected),
+                                         "protected_until": backup_set.protected_until.isoformat() if backup_set.protected_until else None}}
 
 
 def _require_enabled() -> None:
@@ -376,6 +438,57 @@ def cancel_job(db: Session, job: BackupJob, *, actor_email: str) -> BackupJob:
     return job
 
 
+PROBE_WAITING_KINDS = ("backup", "verify", "restore_test", "retention")
+
+
+def probe_waiting_for(db: Session) -> str | None:
+    """Worauf eine offene Verbindungsprüfung wartet: der Worker arbeitet in einem Thread, ein laufender
+    Auftrag blockiert die Prüfung bis zu seinem Ende. Nur die Art, keine Details."""
+    if db.scalar(select(BackupRestoreJob.id).where(BackupRestoreJob.state.in_(OPEN_RESTORE_STATES), BackupRestoreJob.state != "queued").limit(1)):
+        return "restore"
+    kind = db.scalar(
+        select(BackupJob.kind).where(BackupJob.state.in_(OPEN_JOB_STATES), BackupJob.state != "queued").limit(1)
+    )
+    if kind is None:
+        return None
+    return kind if kind in PROBE_WAITING_KINDS else "job"
+
+
+def probe_read(row: BackupSettings, db: Session | None = None) -> BackupProbeRead:
+    from app.backup import probe
+
+    if row.probe_requested_at is None:
+        return BackupProbeRead(state="idle")
+    if probe.pending(row):
+        return BackupProbeRead(state="pending", requested_at=row.probe_requested_at, requested_by_email=row.probe_requested_by_email,
+                               waiting_for=probe_waiting_for(db) if db is not None else None)
+    result = row.probe_result or {}
+    steps = {name: BackupProbeStepRead(**{k: v for k, v in step.items() if k in ("state", "code")})
+             for name, step in (result.get("steps") or {}).items() if name in ("read", "write", "lock") and isinstance(step, dict)}
+    return BackupProbeRead(state="done", requested_at=row.probe_requested_at, requested_by_email=result.get("requested_by_email"),
+                           finished_at=result.get("finished_at"), ok=bool(result.get("ok")), steps=steps)
+
+
+# Eine offene Anfrage gilt als hängengeblieben (Worker aus), wenn sie so alt ist - dann darf neu angefordert werden.
+PROBE_STALE = timedelta(minutes=10)
+
+
+def request_probe(db: Session, *, actor_email: str, now: datetime | None = None) -> tuple[BackupProbeRead, bool]:
+    """«Verbindung jetzt prüfen» anfordern. Eine noch offene, frische Anfrage wird nicht ersetzt
+    (Doppelklick, zweiter Owner). Rückgabe: (Zustand, neu angefordert)."""
+    from app.backup import probe
+
+    _require_enabled()
+    now = now or datetime.now(UTC)
+    row = settings_row(db)
+    if probe.pending(row) and row.probe_requested_at is not None and now - row.probe_requested_at < PROBE_STALE:
+        return probe_read(row, db), False
+    row.probe_requested_at = now
+    row.probe_requested_by_email = actor_email
+    db.commit()
+    return probe_read(row, db), True
+
+
 def read_settings(db: Session) -> BackupSettingsRead:
     from app.services.notification_settings_service import NotificationSettingsService
 
@@ -388,7 +501,7 @@ def read_settings(db: Session) -> BackupSettingsRead:
         restore_test_interval_days=row.restore_test_interval_days, success_notification=row.success_notification,  # type: ignore[arg-type]
         worker_config=row.worker_config or {}, repository=repository_read(row),
         ntfy_configured=bool(notification.ntfy_server_url and notification.ntfy_topic),
-        updated_at=row.updated_at, updated_by_email=row.updated_by_email,
+        updated_at=row.updated_at, updated_by_email=row.updated_by_email, probe=probe_read(row, db),
     )
 
 

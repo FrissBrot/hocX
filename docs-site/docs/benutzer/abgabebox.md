@@ -275,6 +275,16 @@ Dort kannst du:
   ungültig**. Das ist der Weg, wenn ein Link in falsche Hände geraten ist. Danach den neuen
   Link wieder verteilen;
 - einen Link **löschen**. Auch dann funktioniert die Adresse nicht mehr.
+- eine **Frist** setzen («Gültig bis»). Ein neuer Link gilt als Vorschlag 90 Tage; du kannst ein
+  anderes Datum wählen oder ihn bewusst **unbefristet** anlegen. Nach Ablauf antwortet die
+  Abgabebox für diesen Link, als gäbe es ihn nicht; die Frist lässt sich jederzeit verlängern
+  oder aufheben. Bestehende Links und der Standard-Link, mit dem eine Organisation startet,
+  sind unbefristet, bis du eine Frist setzt.
+
+!!! tip "Je Anlass ein eigener Link"
+    Wer einen unbefristeten Link einmal erhalten hat, sieht auch alle künftigen Abgaben, die
+    darüber erreichbar sind. Für ein Lager oder einen Anlass lohnt sich ein eigener Link mit
+    Frist statt des Standard-Links.
 
 Welche Abgabe über welche Links erreichbar ist, legst du in der Abgabe selbst unter
 **Erreichbar über** fest. Pendenzen verweisen immer auf einen gültigen Link: Erzeugst du einen

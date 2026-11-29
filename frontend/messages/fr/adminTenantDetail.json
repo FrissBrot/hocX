@@ -8,7 +8,8 @@
   },
   "statusFilter": {
     "all": "Tous les statuts",
-    "storageFull": "Stockage ≥ 85 %"
+    "storageFull": "Stockage ≥ 85 %",
+    "storageFullCount": "Stockage ≥ 85 % ({count})"
   },
   "tabs": {
     "overview": "Aperçu",
@@ -48,7 +49,8 @@
     "recentActivity": "Activité récente",
     "allActivity": "Toutes les entrées",
     "noActivity": "Aucune entrée pour l’instant.",
-    "failure": "Échec"
+    "failure": "Échec",
+    "userLimitReached": "Limite atteinte"
   },
   "domains": {
     "title": "Domaines",
@@ -66,7 +68,10 @@
     "loading": "Chargement …",
     "empty": "Aucune entrée.",
     "success": "Réussi",
-    "failure": "Échec"
+    "failure": "Échec",
+    "filterAll": "Tous",
+    "filterFailures": "Échecs uniquement",
+    "emptyFailures": "Aucune action échouée."
   },
   "technical": {
     "errorsTitle": "Erreurs",
@@ -171,5 +176,29 @@
       "mfa_removed": "Second facteur supprimé",
       "account_locked": "Compte bloqué"
     }
+  },
+  "subscriptionFacts": {
+    "title": "Abonnement en bref",
+    "change": "Modifier l'abonnement",
+    "plan": "Formule",
+    "planValue": "{plan} · {cycle}",
+    "noPlan": "Aucune formule attribuée",
+    "cycle": {
+      "monthly": "mensuel",
+      "yearly": "annuel"
+    },
+    "discount": "Rabais",
+    "discountValue": "{percent} %",
+    "start": "Début de l'abonnement",
+    "notSet": "non défini",
+    "contractEnd": "Fin du contrat",
+    "openEnded": "durée indéterminée",
+    "packages": "Paquets supplémentaires",
+    "packageValue": "{name} × {quantity}",
+    "noPackages": "aucun",
+    "verified": "Vérification",
+    "verifiedSince": "Vérifié depuis le {date}",
+    "notVerified": "Non vérifié",
+    "note": "Note interne"
   }
 }

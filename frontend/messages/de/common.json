@@ -220,6 +220,17 @@
     "document_designer": "Dokument-Designer",
     "todo_fines": "Pendenzen-Bussen"
   },
+  "featureDescriptions": {
+    "finance": "Kassenbuch, Beiträge und Bussen",
+    "abgabebox": "Öffentliche Upload-Seite für Teilnehmer-Abgaben",
+    "custom_domain": "Eigene Domain statt der hocX-Standarddomain (Einrichtung durch hocX)",
+    "verify_domain": "Eigene Domain für die öffentliche Echtheitsprüfung (z. B. verify.verein.ch)",
+    "task_packages": "Wiederkehrende Aufgaben je Zyklus automatisch als Pendenzen erzeugen",
+    "custom_roles": "Eigene Rollen anlegen und die Rechte der Standardrollen anpassen",
+    "photo_sharing": "Öffentliche Freigabelinks und mit Partnervereinen geteilte Alben",
+    "document_designer": "Eigene Dokumentvorlagen und Bausteine im Document Studio gestalten",
+    "todo_fines": "Bussen für zu spät erledigte Pendenzen nach Regeln und Tarifen"
+  },
   "featureNotice": {
     "readOnly": "«{name}» ist nicht mehr in Ihrem Abo. Bestehende Daten bleiben sichtbar, Änderungen sind gesperrt.",
     "notBooked": "«{name}» ist in Ihrem Abo nicht enthalten. Ihre Administration kann das Abo erweitern."

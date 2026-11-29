@@ -521,5 +521,17 @@
     "visibilityHelp": "Wer eingereichte Dateien in der App sehen darf.",
     "visibilityFilterLabel": "Gilt für",
     "footerFiles": "Erlaubt: {types}, {files}, je max. {size} MB."
-  }
+  },
+  "linkExpiryLabel": "Gültig bis",
+  "linkExpiryFor": "Gültig bis für Link «{name}»",
+  "linkExpirySaveButton": "Frist speichern",
+  "linkExpiryEditHelp": "Nach diesem Tag ist die Abgabebox über diesen Link nicht mehr erreichbar. Leer bedeutet unbefristet.",
+  "linkExpirySavedToast": "Frist gespeichert",
+  "linkExpirySaveFailed": "Frist konnte nicht gespeichert werden",
+  "linkExpiredBadge": "Abgelaufen",
+  "linkValidUntilBadge": "Gültig bis {date}",
+  "linkUnlimitedBadge": "Unbefristet",
+  "newLinkExpiryHelp": "Vorschlag: {days, number} Tage. Danach ist der Link nicht mehr erreichbar; ohne Datum gilt dieselbe Frist.",
+  "linkUnlimitedLabel": "Unbefristet",
+  "linkUnlimitedHelp": "Der Link gilt, bis er gelöscht oder sein Schlüssel erneuert wird. Wer ihn je erhalten hat, sieht auch künftige Abgaben."
 }

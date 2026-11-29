@@ -5,7 +5,9 @@ Regeln (Default 14 Tage / 14 täglich / 8 wöchentlich / 12 monatlich, alle UTC)
 - keep_daily/weekly/monthly: wie `borg prune` - je Periode (Tag, ISO-Woche, Monat) der
   jüngste vollständige Punkt, für die jüngsten N Perioden, die überhaupt einen Punkt haben.
 - Regeln werden VEREINIGT: ein Punkt bleibt, sobald irgendeine Regel ihn hält.
-- Immer behalten: geschützte Punkte (Rettungspunkt vor Restore, vor Deploy), der jüngste
+- Immer behalten: geschützte Punkte, SOLANGE ihr Schutz läuft (Rettungspunkt vor Restore 90 Tage,
+  vor Deploy 30 Tage, von Hand mit gewähltem Datum - Datenschutz-Audit DEL-02; danach gelten für
+  sie wieder die normalen Regeln), der jüngste
   vollständige Punkt und der jüngste verwertbare Punkt (vollständig oder "partial") - auch wenn
   die Uhr falsch steht, lange kein Backup lief oder es nur noch teilweise erfolgreiche Punkte
   gibt. Die Retention entfernt also nie alle Wiederherstellungspunkte.
@@ -18,6 +20,42 @@ from __future__ import annotations
 from collections.abc import Callable, Hashable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+
+
+# Schutzfristen (Tage) je Auslöser. Ein geschützter Punkt ohne Frist gab es bis 1.6 unbegrenzt -
+# vollständige Kopien aller Daten ohne Ablauf, während das Löschjournal nach 400 Tagen gekürzt
+# wurde. PROTECT_DAYS_DEFAULT gilt für alles ohne eigene Frist (Bestand, CLI ohne Angabe).
+PROTECT_DAYS = {"pre_deploy": 30, "pre_restore": 90}
+PROTECT_DAYS_DEFAULT = 90
+PROTECT_MAX_DAYS = 3650  # wie die Obergrenze der Aufbewahrungsregeln
+
+
+def default_protected_until(trigger: str | None, start: datetime) -> datetime:
+    return start + timedelta(days=PROTECT_DAYS.get(trigger or "", PROTECT_DAYS_DEFAULT))
+
+
+def protection_deadline(requested: str | datetime | None, trigger: str | None, start: datetime) -> datetime:
+    """Frist eines neu geschützten Punkts: die gewünschte (ISO-Text aus den Auftragsoptionen), sonst
+    die Standardfrist des Auslösers; nie länger als PROTECT_MAX_DAYS."""
+    deadline: datetime | None = None
+    if isinstance(requested, datetime):
+        deadline = requested
+    elif requested:
+        try:
+            deadline = datetime.fromisoformat(str(requested))
+        except ValueError:
+            deadline = None
+    if deadline is None or deadline.tzinfo is None:
+        deadline = default_protected_until(trigger, start)
+    return min(deadline, start + timedelta(days=PROTECT_MAX_DAYS))
+
+
+def is_protected(protected: bool, protected_until: datetime | None, *, trigger: str | None, snapshot_at: datetime, now: datetime) -> bool:
+    """Gilt der Schutz noch? Ein geschützter Punkt OHNE Frist (von einem älteren Worker während
+    eines Updates geschrieben) bekommt die Standardfrist ab seinem Sicherungszeitpunkt - nie «für immer»."""
+    if not protected:
+        return False
+    return (protected_until or default_protected_until(trigger, snapshot_at)) > now
 
 
 @dataclass(frozen=True)

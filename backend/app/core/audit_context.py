@@ -67,6 +67,9 @@ class AuditContextMiddleware:
             "user_agent": (connection.headers.get("user-agent") or "")[:512] or None,
             "host": (connection.url.hostname or "")[:255] or None,
             "path": scope.get("path"),
+            # Live-Abgleich (collab_events.origin_connection_id): WS-Verbindung des Editors, der den
+            # Request schickt; wird dort gegen das Format geprüft und nur als Absender mitgesendet.
+            "collab_connection": (connection.headers.get("x-collab-connection") or "")[:64] or None,
         })
 
         async def send_with_request_id(message):

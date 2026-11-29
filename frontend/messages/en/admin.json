@@ -5,7 +5,6 @@
     "newAdmin": "New admin",
     "columns": {
       "name": "Name",
-      "email": "Email",
       "role": "Role",
       "status": "Status",
       "actions": "Actions",
@@ -73,6 +72,10 @@
       "pending": "Scan pending",
       "error": "Scan failed",
       "infected": "Infected"
+    },
+    "kpis": {
+      "title": "Upload figures",
+      "total": "Files"
     }
   },
   "system": {
@@ -184,6 +187,11 @@
         "detail": "{instances, number} processes · event loop max {maxLagMs, number} ms · DB pool {poolPeakPercent, number} % · thread pool {threadPeakPercent, number} % · {poolTimeouts, number} pool timeouts",
         "problem": "Service processes blocked or saturated"
       },
+      "collaboration": {
+        "title": "Live collaboration",
+        "detail": "{open, number} open editors · {connects, number} connections · {publishFailed, number} events not sent · {reconnects, number} pub/sub reconnects · {rateLimited, number} throttled (last minute)",
+        "problem": "Live events are being lost"
+      },
       "document_verification": {
         "title": "Public verification page",
         "detail": "Response in {latencyMs, number} ms",
@@ -283,6 +291,16 @@
         "title": "Cloud import",
         "detail": "{active, number} active · {stalled, number} without progress · {needsReauth, number} waiting for sign-in{secretKnown, select, 1 { · client secret {secretDays, number} days left} other {}}",
         "problem": "Cloud import: client secret expiring or imports stuck"
+      },
+      "subprocessors": {
+        "title": "Subprocessors",
+        "detail": "{count, number} entries in the public list",
+        "problem": "List of subprocessors is empty"
+      },
+      "subprocessor_notice": {
+        "title": "Subprocessors: notice",
+        "detail": "Organisations informed about the current state of the list",
+        "problem": "List of subprocessors changed, organisations not yet informed"
       }
     },
     "problems": {
@@ -588,6 +606,10 @@
         "title": "Restore test",
         "description": "Restores the latest restore point into an isolated database and checks references and the application."
       },
+      "erasure_journal_export": {
+        "title": "Erasure journal copy (Borg)",
+        "description": "Writes the erasure journal (kind, IDs and time only) to the Borg repository as its own archive, so a restore without the live database can re-apply deletions. Checked every 15 minutes, written on change and after every backup."
+      },
       "document_sync": {
         "title": "Synchronise documents",
         "description": "Creates documents for drop box uploads and existing files and removes orphaned document files."
@@ -636,6 +658,10 @@
         "title": "Security incident retention",
         "description": "Deletes sign-in protection incidents with their timeline and notes 365 days after the last activity (daily)."
       },
+      "protocol_change_log_cleanup": {
+        "title": "Protocol change history retention",
+        "description": "Deletes “last changed by” entries (who, when, which section) of protocols after 365 days (daily)."
+      },
       "auth_security_maintenance": {
         "title": "Sign-in protection cleanup",
         "description": "Hourly: deletes security events after 90 days, ended sessions and long-unused devices, and repairs counters without expiry."
@@ -667,8 +693,27 @@
       "photo_places_resolve": {
         "title": "Fill in photo places",
         "description": "Adds place names to photos with GPS after a data update or for older photos, per organisation in chunks."
+      },
+      "connection_sync": {
+        "title": "Sync external sources",
+        "description": "Syncs eCamp connections with a stored password at the chosen interval, pauses them when the login is rejected and re-encrypts credentials after a key rotation."
       }
-    }
+    },
+    "kpis": {
+      "title": "Job figures",
+      "total": "Jobs",
+      "running": "{count, plural, one {# running now} other {# running now}}"
+    },
+    "filter": {
+      "all": "All",
+      "problems": "Problems"
+    },
+    "searchPlaceholder": "Search jobs",
+    "searchClear": "Clear search",
+    "emptyFiltered": "No jobs match this selection.",
+    "footer": "{shown} of {total} jobs",
+    "historyButton": "History",
+    "historyFor": "History of “{name}”"
   },
   "notifications": {
     "title": "Notifications",
@@ -792,7 +837,8 @@
       "role": "Role",
       "login": "Login",
       "actions": "Actions",
-      "mfa": "MFA"
+      "mfa": "MFA",
+      "lastLogin": "Last sign-in"
     },
     "loading": "Loading…",
     "emptyUsers": "No participants found.",
@@ -832,7 +878,13 @@
     },
     "loginViaInviteHelp": "This account has no login. The person sets up a login themselves via «Send invitation».",
     "sendInvite": "Send login invitation by email",
-    "noPasswordHelp": "Platform admins do not set passwords: the person sets their password via an invitation or reset link."
+    "noPasswordHelp": "Platform admins do not set passwords: the person sets their password via an invitation or reset link.",
+    "filterAll": "All",
+    "emptyFiltered": "No accounts match this selection.",
+    "loginInactive": "Account inactive",
+    "loginInvited": "Invited",
+    "mfaPasskeys": "{count, plural, one {# passkey} other {# passkeys}}",
+    "mfaTotp": "TOTP"
   },
   "tenantModal": {
     "close": "Close",
@@ -923,7 +975,6 @@
     "sideNote": "The organization sees plan, modules and estimated cost under Organization settings → Plan & usage.",
     "table": {
       "name": "Name",
-      "email": "Email",
       "role": "Role",
       "mfa": "MFA",
       "actionAria": "Action",
@@ -931,7 +982,16 @@
       "roleAria": "Role of {name}",
       "show": "Show",
       "delete": "Delete",
-      "empty": "This organization has no users yet."
+      "empty": "This organization has no users yet.",
+      "login": "Login",
+      "loginActive": "Active",
+      "inactive": "Account inactive",
+      "search": "Name or email",
+      "searchClear": "Clear search",
+      "shown": "{shown} of {total} users",
+      "emptyFiltered": "No users match this search.",
+      "mfaAria": "Show MFA of {name}",
+      "deleteAria": "Delete {name}"
     },
     "usersHint": "Each account belongs to exactly one organization. Create new users under \"Users\" and pick the organization there.",
     "cleanup": {
@@ -1052,7 +1112,24 @@
     "colCount": "Count",
     "colTenants": "Tenants",
     "colFirst": "First seen",
-    "colLast": "Last seen"
+    "colLast": "Last seen",
+    "kpis": {
+      "title": "Error figures",
+      "top": "Most frequent error",
+      "topCount": "{count, plural, one {# time} other {# times}}",
+      "last24h": "Errors (24 h)",
+      "tenants24h": "Affected tenants (24 h)",
+      "none24h": "no errors in 24 hours",
+      "deltaUp": "+{percent}% vs. the previous 24 h",
+      "deltaDown": "−{percent}% vs. the previous 24 h",
+      "deltaFlat": "same as the previous 24 h"
+    },
+    "searchLabel": "Search",
+    "searchPlaceholder": "Type, message or route",
+    "searchClear": "Clear search",
+    "noErrorsForSearch": "No errors match this search.",
+    "groupByType": "By type",
+    "groupByRoute": "By route"
   },
   "domains": {
     "title": "Domains",
@@ -1076,7 +1153,17 @@
     "deleteConfirmTitle": "Permanently delete \"{domain}\"?",
     "deleteConfirmMessage": "This domain will be removed from organization \"{tenant}\". The organization can then set up a new domain and verify it again.",
     "deleted": "Domain deleted",
-    "deleteFailed": "Domain could not be deleted"
+    "deleteFailed": "Domain could not be deleted",
+    "purposeVerify": "Verification page",
+    "filterAll": "All",
+    "loadFailed": "Domains could not be loaded.",
+    "noDomainsForFilter": "No domains match this selection.",
+    "kpis": {
+      "title": "Domain figures",
+      "total": "Domains",
+      "pendingHint": "DNS not confirmed yet",
+      "unreachableHint": "Unreachable at the last check"
+    }
   },
   "mfa": {
     "eyebrow": "Passkeys",
@@ -1188,7 +1275,11 @@
     "importPasswordHelp": "Only needed if a password was set during export.",
     "exportCredentials": "Include credentials",
     "exportCredentialsHint": "Password hashes, MFA secrets and link and calendar tokens. Only for a move in which all logins and links must keep working. Without this option, imported accounts get a random password and links get a new URL.",
-    "cloneDefaultName": "{name} (copy)"
+    "cloneDefaultName": "{name} (copy)",
+    "exportCsv": "CSV",
+    "exportCsvHint": "Download the list with the current filters as CSV (no personal data)",
+    "exportCsvDone": "Tenant list downloaded as CSV",
+    "exportCsvFailed": "The export failed."
   },
   "pricing": {
     "title": "Pricing",
@@ -1308,7 +1399,8 @@
       }
     },
     "planChangeAffectsTenants": "Changes to the modules apply immediately to all organizations already on this plan.",
-    "planChangeAffectsTenantsHelp": "A newly added module is fully booked for all organizations on this plan. A removed module switches to «read only» there (data is kept) or is dropped (domains). Individually booked modules stay unchanged."
+    "planChangeAffectsTenantsHelp": "A newly added module is fully booked for all organizations on this plan. A removed module switches to «read only» there (data is kept) or is dropped (domains). Individually booked modules stay unchanged.",
+    "colTenants": "Tenants"
   },
   "catalogImport": {
     "title": "Import configuration",
@@ -1656,7 +1748,8 @@
       "fine_issued": "Fine issued",
       "submission_withdrawn": "Submission withdrawn",
       "export_ready": "Data export ready",
-      "export_failed": "Data export failed"
+      "export_failed": "Data export failed",
+      "security_incident_notice": "Security: incident notice"
     },
     "reasons": {
       "recipient_missing": "recipient deleted",
@@ -1668,6 +1761,12 @@
       "permission_missing": "permission no longer held at sending",
       "obsolete": "outdated (done, changed or text no longer valid)",
       "email_disabled": "delivery was turned off"
+    },
+    "searchLabel": "Search",
+    "emptyFiltered": "No emails match this selection.",
+    "kpis": {
+      "title": "Delivery figures",
+      "skippedHint": "mostly switched off by the person or obsolete"
     }
   },
   "settingsPages": {
@@ -1862,5 +1961,127 @@
     "cancelConfirm": "Cancel the import of “{tenant}”? Files already imported stay, the cloud access is deleted.",
     "cancelled": "The import is being cancelled.",
     "cancelFailed": "The import could not be cancelled."
+  },
+  "dpa": {
+    "pageTitle": "Data processing agreement",
+    "pageHint": "Maintain and publish versions of the agreement. Organisations only see published versions and accept them in their privacy settings.",
+    "newDraft": "New draft",
+    "nothingPublished": "No version is published. The agreement is not offered to organisations.",
+    "empty": "No version yet.",
+    "loadFailed": "The data could not be loaded.",
+    "saved": "Draft saved.",
+    "saveFailed": "The change failed.",
+    "published": "Version published.",
+    "deleted": "Draft deleted.",
+    "view": "View",
+    "edit": "Edit",
+    "publish": "Publish",
+    "delete": "Delete",
+    "actionsFor": "Actions for version {version}",
+    "publishConfirm": "Publish version {version}? Organisations see it from the valid-from date and can accept it. This cannot be undone, and the text is immutable afterwards. Only publish once the text has been legally reviewed.",
+    "deleteConfirm": "Delete draft {version}?",
+    "status": {
+      "current": "Current",
+      "published": "Published",
+      "draft": "Draft"
+    },
+    "columns": {
+      "version": "Version",
+      "title": "Title",
+      "validFrom": "Valid from",
+      "status": "Status",
+      "acceptances": "Acceptances",
+      "actions": "Actions"
+    },
+    "acceptances": {
+      "title": "Acceptances per organisation",
+      "summary": "{current, number} of {tenants, number} organisations have accepted the current version ({version}), {any, number} any version.",
+      "empty": "No organisations in this selection.",
+      "filter": {
+        "all": "All",
+        "current": "Current version",
+        "outdated": "Older version",
+        "none": "No acceptance"
+      },
+      "columns": {
+        "tenant": "Organisation",
+        "version": "Version",
+        "acceptedAt": "Accepted on",
+        "role": "Role",
+        "state": "State"
+      },
+      "state": {
+        "none": "Not accepted",
+        "current": "Current",
+        "outdated": "Older version"
+      }
+    },
+    "form": {
+      "createTitle": "New draft",
+      "editTitle": "Edit draft {version}",
+      "viewTitle": "Version {version}",
+      "draftHint": "Drafts are invisible to organisations. Only “Publish” offers the version.",
+      "publishedHint": "Published versions are immutable. Create a new version for changes.",
+      "version": "Version",
+      "versionHelp": "Letters, digits, dot, hyphen, underscore (e.g. 1.0). Cannot be changed later.",
+      "validFrom": "Valid from",
+      "title": "Title",
+      "sourceRef": "Source (optional)",
+      "sourceRefHelp": "Reference to the versioned document, e.g. path in the repository and commit.",
+      "body": "Agreement text (Markdown)",
+      "bodyHelp": "Organisations see and download exactly this text. Its checksum is recorded on publication.",
+      "save": "Save draft"
+    }
+  },
+  "subprocessors": {
+    "title": "Subprocessors",
+    "changedAt": "Public list last changed: {date}",
+    "neverChanged": "The list has never been maintained.",
+    "add": "Add entry",
+    "emptyWarning": "The list is empty. The public page shows “being completed”, and the system status warns.",
+    "publicHint": "The entries appear unchanged on the public “Subprocessors” page. Organisations are not notified automatically: “Inform organisations” sends the notice.",
+    "empty": "No entries yet.",
+    "saved": "Saved.",
+    "saveFailed": "The change failed.",
+    "deleted": "Entry deleted.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "actionsFor": "Actions for {name}",
+    "deleteConfirm": "Delete “{name}” from the list of subprocessors?",
+    "columns": {
+      "name": "Provider",
+      "purpose": "Purpose",
+      "country": "Country",
+      "dataCategories": "Data categories",
+      "order": "Order",
+      "actions": "Actions"
+    },
+    "form": {
+      "createTitle": "Add subprocessor",
+      "editTitle": "Edit subprocessor",
+      "notifyHint": "Publicly visible. Do not enter personal data or internal details. Afterwards, inform the organisations with “Inform organisations”.",
+      "countryHelp": "Country of the registered office and, if different, place of processing.",
+      "orderHelp": "A smaller number appears further up.",
+      "save": "Save"
+    },
+    "notice": {
+      "open": "Inform organisations",
+      "title": "Inform organisations",
+      "description": "Sends the admins of all organisations an e-mail about the change to the subprocessors, with a link to the public list.",
+      "previewLoading": "Determining recipients …",
+      "preview": "{recipients, plural, one {# admin} other {# admins}} in {tenants, plural, one {# organisation} other {# organisations}} will receive the e-mail.",
+      "noRecipients": "There are no recipients (no organisation with an active admin).",
+      "previewFailed": "The recipients could not be determined.",
+      "effectiveDate": "Date of the change (optional)",
+      "effectiveDateHelp": "From when the change applies. For announcing a change in advance.",
+      "message": "Short text (optional)",
+      "messageHelp": "Appears in the e-mail as a message from the operator. At most 500 characters, no personal data.",
+      "send": "Inform now",
+      "sent": "{recipients, plural, one {# admin} other {# admins}} in {tenants, plural, one {# organisation} other {# organisations}} informed.",
+      "sendFailed": "The notice could not be sent.",
+      "pendingSince": "The list has changed since the organisations were last informed ({date}). The organisations have not been informed yet.",
+      "pendingNever": "The organisations have never been informed about this list.",
+      "lastSent": "Organisations last informed: {date}"
+    }
   }
 }

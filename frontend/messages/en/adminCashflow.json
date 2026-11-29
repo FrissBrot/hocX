@@ -120,7 +120,8 @@
       "amount": "Amount",
       "start": "Subscription date",
       "next": "Next due",
-      "status": "Status"
+      "status": "Status",
+      "perMonth": "Per month"
     }
   },
   "costKind": {
@@ -179,5 +180,11 @@
     "costCreated": "Expense added.",
     "costUpdated": "Expense saved.",
     "costDeleted": "Expense deleted."
+  },
+  "export": {
+    "button": "Year-end {year} (CSV)",
+    "hint": "Monthly figures and total of the selected year as CSV (no personal data)",
+    "done": "Year-end statement downloaded",
+    "failed": "The export failed."
   }
 }

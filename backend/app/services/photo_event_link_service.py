@@ -20,10 +20,9 @@ from sqlalchemy.orm import Session
 from app.models.entities import Event, GalleryImage, StoredFile
 from app.services.capture_date import auto_link_date, auto_link_date_sql
 
-# Datum fuer die automatische Zuordnung, zentral definiert in capture_date.py: echtes
-# Aufnahmedatum, sonst Uploaddatum - aber NULL (keine automatische Zuordnung), sobald nur ein
-# geschaetztes Datum vorliegt. Eine Schaetzung ist zu unsicher, um ein Foto ohne Zutun einem
-# Termin zuzuordnen, und das Uploaddatum ist in diesem Fall erwiesenermassen falsch.
+# Datum fuer die automatische Zuordnung, zentral definiert in capture_date.py: korrigiertes
+# (von Hand gesetztes) oder echtes Aufnahmedatum, sonst NULL (keine automatische Zuordnung).
+# Weder ein geschaetztes Datum noch das Uploaddatum ordnen ein Foto ohne Zutun einem Termin zu.
 _capture_date_expr = auto_link_date_sql(StoredFile)
 
 

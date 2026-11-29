@@ -91,28 +91,36 @@ test.describe("Wechsel Desktop/Mobil behält den Seitenzustand", () => {
     }
   });
 
-  test("Datei-Import: gewählte Quelle und Optionen bleiben erhalten", async ({ page }) => {
+  // Seit 1.7 stehen die Grundeinstellungen (Dateitypen, GPS …) im Schritt «Regeln & Vorschau», also
+  // erst nach dem Anlegen eines Auftrags. Aufträge legt nur das Projekt «tenant-import» an (ein Import
+  // je Mandant): dass die Grundeinstellungen den Wechsel überstehen, prüft deshalb file-import.spec.ts.
+  test("Datei-Import: gewählte Quelle bleibt erhalten", async ({ page }) => {
     await page.setViewportSize(DESKTOP);
+    // Der Assistent lädt die Aufträge beim Öffnen neu. Parallel legt das Projekt «tenant-import» im
+    // selben Mandanten Importe an: taucht einer mitten im Test auf, wechselt der Assistent zu Recht
+    // zu diesem Import und die Quellenwahl verschwindet. Geprüft wird hier nur der Zustand im
+    // Browser, deshalb sieht diese Seite keine Aufträge.
+    await page.route("**/api/cloud-import/jobs", (route) => (route.request().method() === "GET" ? route.fulfill({ json: [] }) : route.continue()));
+    const reloaded = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/cloud-import/jobs" && response.request().method() === "GET");
     await page.goto("/files/import");
     await expect(page.getByRole("heading", { name: "Dateien importieren" })).toBeVisible({ timeout: 30_000 });
+    await reloaded;
     const folder = page.getByRole("radio", { name: /Ordner hochladen/ });
-    // Läuft ein Import eines früheren Laufs, gibt es keine Quellenwahl - dann nur den Knoten prüfen.
-    const sourceStep = (await folder.count()) > 0;
+    await expect(folder).toBeVisible();
     await markNode(page.getByRole("heading", { name: "Dateien importieren" }));
-    if (sourceStep) {
-      await folder.click();
-      await page.getByLabel("Dateitypen").selectOption("images");
-      await page.getByRole("checkbox", { name: "GPS-Daten der Bilder übernehmen" }).uncheck();
-    }
+    const aside = page.getByRole("complementary", { name: "Dein Import" });
+    // nicht die vorgewählte Quelle: sonst sähe ein neu gemounteter Assistent gleich aus
+    await folder.click();
+    await expect(folder).toHaveAttribute("aria-checked", "true");
+    await expect(aside.getByText("von diesem Gerät")).toBeVisible();
 
     for (const size of [MOBILE, DESKTOP]) {
       await resizeTo(page, size);
       expect(await markedNodeStillMounted(page)).toBe(true);
-      if (sourceStep) {
-        await expect(page.getByRole("radio", { name: /Ordner hochladen/ })).toHaveAttribute("aria-checked", "true");
-        await expect(page.getByLabel("Dateitypen")).toHaveValue("images");
-        await expect(page.getByRole("checkbox", { name: "GPS-Daten der Bilder übernehmen" })).not.toBeChecked();
-      }
+      await expect(folder).toHaveAttribute("aria-checked", "true");
+      // Knopf und Seitenleiste folgen der Auswahl (unter 900 px steht die Seitenleiste unter dem Schritt)
+      await expect(page.getByRole("button", { name: "Ordner wählen", exact: true })).toBeVisible();
+      await expect(aside.getByText("von diesem Gerät")).toBeVisible();
     }
   });
 

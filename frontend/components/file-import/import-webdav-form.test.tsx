@@ -49,7 +49,10 @@ describe("ImportWebdavForm", () => {
 
   it("verlangt bei Nextcloud die Serveradresse", () => {
     render(<ImportWebdavForm jobId="j1" onJob={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText("Anbieter"), { target: { value: "nextcloud" } });
+    // Vorlagen als Radiogruppe (Pfeiltasten wechseln nativ)
+    expect(screen.getByRole("group", { name: "Anbieter" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /Infomaniak kDrive/ })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: /Nextcloud/ }));
     fireEvent.change(screen.getByLabelText(/^Benutzername/), { target: { value: "anna" } });
     fireEvent.change(screen.getByLabelText(/^App-Passwort/), { target: { value: "x" } });
     expect(screen.getByRole("button", { name: "Verbinden" })).toBeDisabled();

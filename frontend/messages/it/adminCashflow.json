@@ -120,7 +120,8 @@
       "amount": "Importo",
       "start": "Data abbonamento",
       "next": "Prossima scadenza",
-      "status": "Stato"
+      "status": "Stato",
+      "perMonth": "Al mese"
     }
   },
   "costKind": {
@@ -179,5 +180,11 @@
     "costCreated": "Uscita registrata.",
     "costUpdated": "Uscita salvata.",
     "costDeleted": "Uscita eliminata."
+  },
+  "export": {
+    "button": "Chiusura {year} (CSV)",
+    "hint": "Valori mensili e totale dell'anno selezionato in CSV (senza dati personali)",
+    "done": "Chiusura annuale scaricata",
+    "failed": "Esportazione non riuscita."
   }
 }

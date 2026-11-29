@@ -18,6 +18,7 @@ import {
   SecurityIncidentDetailView,
   useAffectedLabel,
   useDurationText,
+  useIncidentTitle,
   useRuleTitle,
 } from "@/components/admin/security/security-incident-detail";
 import { SecurityPageHeader } from "@/components/admin/security/security-page-header";
@@ -259,7 +260,7 @@ function IncidentQueue({
   const t = useTranslations("adminSecurity.situation.queue");
   const tRoot = useTranslations("adminSecurity");
   const locale = useLocale();
-  const ruleTitle = useRuleTitle();
+  const incidentTitle = useIncidentTitle();
   const affected = useAffectedLabel();
   const items = list?.items ?? [];
   if (items.length === 0) return <p className="muted">{loading ? null : t("empty")}</p>;
@@ -278,7 +279,7 @@ function IncidentQueue({
               <Badge variant={severityVariant(item.severity)}>{tRoot(`severity.${item.severity}`)}</Badge>
               <span className="muted">{formatDateTime(item.first_seen_at, locale)}</span>
             </span>
-            <strong className="admin-incident-card-title">{ruleTitle(item.rule)}</strong>
+            <strong className="admin-incident-card-title">{incidentTitle(item)}</strong>
             <span className="admin-incident-card-meta">
               <Badge variant={statusVariant(item.status)} dot>{tRoot(`statuses.${item.status}`)}</Badge>
               <span className="muted">{affected(item)} · {item.assignee?.name ?? tRoot("incidents.nobody")}</span>

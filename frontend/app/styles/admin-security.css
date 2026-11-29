@@ -1422,3 +1422,52 @@
 
 /* Nummer «INC-0042» nie umbrechen (schmale Tabelle neben dem Detail) */
 .admin-incident-id-link { white-space: nowrap; }
+
+/* 1.7: gebündelte Regeln und Aktionen im Vorfall */
+.admin-incident-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-incident-actions {
+  justify-content: flex-start;
+}
+
+.admin-incident-tenant-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.admin-incident-tenant {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.admin-incident-tenant:focus-within {
+  border-color: var(--accent);
+}
+
+.admin-incident-tenant-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Vorfall-Aktion «Gerät widerrufen»: Passkeys eines Plattform-Admins mit derselben Login-Adresse */
+.admin-incident-twin {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}

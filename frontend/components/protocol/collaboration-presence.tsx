@@ -1,8 +1,12 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useSyncExternalStore } from "react";
+import { useLocale, useTranslations } from "next-intl";
 
-import type { CollaboratorInfo } from "@/lib/hooks/use-protocol-collaboration";
+import type { BlockChangesStore } from "@/lib/collab/block-changes-store";
+import { appCalendarDate, formatDateTime, formatTime } from "@/lib/utils/format";
+
+import type { CollabConnectionStatus, CollaboratorInfo } from "@/lib/hooks/use-protocol-collaboration";
 
 const AVATAR_COLORS = ["#e07a5f", "#3d8bfd", "#588157", "#9c6ade", "#e8a33d", "#2a9d8f", "#d1495b"];
 
@@ -35,26 +39,70 @@ export function CollaboratorAvatar({ user }: { user: CollaboratorInfo }) {
   );
 }
 
-export function CollaborationPresenceBar({ users, connected }: { users: CollaboratorInfo[]; connected: boolean }) {
+export function CollaborationPresenceBar({ users, connected, status }: { users: CollaboratorInfo[]; connected: boolean; status?: CollabConnectionStatus }) {
   const t = useTranslations("protocols.collaboration");
+  // Zustand eindeutig und für Screenreader (Collaboration-Audit F-14): verbunden wird nicht eigens
+  // gemeldet, eine Unterbrechung schon - mit dem Hinweis, dass weiter gespeichert wird.
+  const state: CollabConnectionStatus = status ?? (connected ? "live" : "reconnecting");
   return (
     <div
       className="collab-presence-bar"
-      title={connected ? undefined : t("offlineTitle")}
+      title={state === "live" ? undefined : t("offlineTitle")}
     >
       {users.map((user) => (
-        <CollaboratorAvatar key={user.user_id} user={user} />
+        <CollaboratorAvatar key={user.connection_id ?? user.user_id} user={user} />
       ))}
-      {!connected && <span className="collab-presence-offline">{t("offline")}</span>}
+      <span className={state === "live" ? "visually-hidden" : "collab-presence-offline"} role="status">
+        {state === "live" ? t("statusLive") : state === "connecting" ? t("statusConnecting") : t("statusReconnecting")}
+      </span>
     </div>
   );
 }
 
-export function LockBadge({ holder }: { holder: CollaboratorInfo }) {
+export function LockBadge({ holder, onTakeover }: { holder: CollaboratorInfo; onTakeover?: () => void }) {
   const t = useTranslations("protocols.collaboration");
+  // Eigene Sperre in einem anderen Tab/Gerät (F-06): benennen und Übernahme anbieten
+  if (holder.own_other_connection) {
+    return (
+      <span className="collab-lock-badge" style={{ borderColor: colorForUser(holder.user_id) }}>
+        🔒 {t("editingLockedByOwnOther")}
+        {onTakeover ? (
+          <button
+            type="button"
+            className="collab-lock-takeover"
+            onClick={(event) => {
+              event.stopPropagation();
+              onTakeover();
+            }}
+          >
+            {t("takeoverHere")}
+          </button>
+        ) : null}
+      </span>
+    );
+  }
   return (
     <span className="collab-lock-badge" style={{ borderColor: colorForUser(holder.user_id) }}>
       🔒 {t("editingLockedBy", { name: holder.display_name })}
     </span>
+  );
+}
+
+/**
+ * «Zuletzt geändert von X, 14:32» unter dem Blocktitel (Collaboration 1.7, Änderungsverlauf). Heute
+ * nur die Uhrzeit, sonst Datum und Zeit. Abonniert nur den eigenen Block.
+ */
+export function BlockLastChanged({ store, blockId }: { store: BlockChangesStore; blockId: string }) {
+  const t = useTranslations("protocols.collaboration");
+  const locale = useLocale();
+  const change = useSyncExternalStore(store.subscribe, () => store.get(blockId), () => undefined);
+  if (!change) return null;
+  const today = appCalendarDate(new Date()) === appCalendarDate(change.changedAt);
+  const when = today ? formatTime(change.changedAt, locale) : formatDateTime(change.changedAt, locale);
+  if (!when) return null;
+  return (
+    <p className="collab-last-changed">
+      <time dateTime={change.changedAt}>{change.changedBy ? t("lastChangedBy", { name: change.changedBy, when }) : t("lastChanged", { when })}</time>
+    </p>
   );
 }

@@ -93,7 +93,10 @@ class SecurityIncident(Base):
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
     rule_key: Mapped[str] = mapped_column(Text, nullable=False)
+    # Bündelung je Quelle/Konto (0292): net:<pseudonym>, account:<pseudonym>, admin:<id>, tenant:<id>, key:<rule_key>
+    group_key: Mapped[str] = mapped_column(Text, nullable=False)
     rule: Mapped[str] = mapped_column(Text, nullable=False)
+    rules: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
     subject: Mapped[str | None] = mapped_column(Text)
     severity: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'new'"))
@@ -107,6 +110,9 @@ class SecurityIncident(Base):
     acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    # Kennzeichen «Datenschutzverletzung» (0334): eigene Aufbewahrung von mindestens 730 Tagen
+    privacy_breach: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    privacy_breach_marked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class SecurityIncidentActivity(Base):

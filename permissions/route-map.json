@@ -178,8 +178,43 @@
       "admin_level": "O",
       "step_up": "security-block"
     },
+    "GET /api/admin/auth-security/incidents/{incident_id}/devices": {
+      "handler": "admin_auth_security.incident_devices",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "POST /api/admin/auth-security/incidents/{incident_id}/end-admin-sessions": {
+      "handler": "admin_auth_security.end_incident_admin_sessions",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "security-incident"
+    },
     "POST /api/admin/auth-security/incidents/{incident_id}/notes": {
       "handler": "admin_auth_security.add_incident_note",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "security-incident"
+    },
+    "POST /api/admin/auth-security/incidents/{incident_id}/notify-tenants": {
+      "handler": "admin_auth_security.notify_incident_tenants",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "security-incident"
+    },
+    "POST /api/admin/auth-security/incidents/{incident_id}/privacy-breach": {
+      "handler": "admin_auth_security.mark_incident_privacy_breach",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "security-incident"
+    },
+    "POST /api/admin/auth-security/incidents/{incident_id}/revoke-device": {
+      "handler": "admin_auth_security.revoke_incident_device",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "security-incident"
+    },
+    "POST /api/admin/auth-security/incidents/{incident_id}/self-confirm": {
+      "handler": "admin_auth_security.self_confirm_incident",
       "platform": true,
       "admin_level": "O",
       "step_up": "security-incident"
@@ -252,6 +287,12 @@
       "platform": true,
       "admin_level": "W"
     },
+    "POST /api/admin/backups/probe": {
+      "handler": "admin_backups.request_backup_probe",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "backup-settings"
+    },
     "POST /api/admin/backups/restore-test": {
       "handler": "admin_backups.create_restore_test",
       "platform": true,
@@ -261,6 +302,17 @@
       "handler": "admin_backups.backup_sets",
       "platform": true,
       "admin_level": "A"
+    },
+    "PUT /api/admin/backups/sets/{set_id}/protection": {
+      "handler": "admin_backups.set_backup_set_protection",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "PUT /api/admin/backups/sets/{set_id}/protection/reduce": {
+      "handler": "admin_backups.reduce_backup_set_protection",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "backup-settings"
     },
     "GET /api/admin/backups/sets/{set_id}/tenants": {
       "handler": "admin_backups.backup_set_tenants",
@@ -338,6 +390,12 @@
       "platform": true,
       "admin_level": "W"
     },
+    "GET /api/admin/cashflow/export": {
+      "handler": "admin_cashflow.cashflow_export",
+      "platform": true,
+      "admin_level": "O",
+      "serves_files": true
+    },
     "GET /api/admin/cashflow/overview": {
       "handler": "admin_cashflow.cashflow_overview",
       "platform": true,
@@ -395,6 +453,45 @@
       "platform": true,
       "admin_level": "W"
     },
+    "GET /api/admin/dpa/acceptances": {
+      "handler": "admin_dpa.list_dpa_acceptances",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "GET /api/admin/dpa/versions": {
+      "handler": "admin_dpa.list_dpa_versions",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "POST /api/admin/dpa/versions": {
+      "handler": "admin_dpa.create_dpa_version",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "DELETE /api/admin/dpa/versions/{version_id}": {
+      "handler": "admin_dpa.delete_dpa_version",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "GET /api/admin/dpa/versions/{version_id}": {
+      "handler": "admin_dpa.get_dpa_version",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "PATCH /api/admin/dpa/versions/{version_id}": {
+      "handler": "admin_dpa.update_dpa_version",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "POST /api/admin/dpa/versions/{version_id}/publish": {
+      "handler": "admin_dpa.publish_dpa_version",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
     "GET /api/admin/error-logs": {
       "handler": "admin.list_error_logs",
       "platform": true,
@@ -407,6 +504,11 @@
     },
     "GET /api/admin/error-logs/groups": {
       "handler": "admin.list_error_log_groups",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "GET /api/admin/error-logs/summary": {
+      "handler": "admin.error_log_summary",
       "platform": true,
       "admin_level": "O"
     },
@@ -423,6 +525,11 @@
     },
     "GET /api/admin/identity-verification-requests": {
       "handler": "admin_identity_verification.list_identity_verification_requests",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "GET /api/admin/identity-verification-requests/counts": {
+      "handler": "admin_identity_verification.count_identity_verification_requests",
       "platform": true,
       "admin_level": "A"
     },
@@ -755,6 +862,40 @@
       "platform": true,
       "admin_level": "W"
     },
+    "GET /api/admin/subprocessors": {
+      "handler": "admin_subprocessors.list_subprocessors",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "POST /api/admin/subprocessors": {
+      "handler": "admin_subprocessors.create_subprocessor",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "POST /api/admin/subprocessors/notify": {
+      "handler": "admin_subprocessors.notify_subprocessors",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "GET /api/admin/subprocessors/notify-preview": {
+      "handler": "admin_subprocessors.preview_subprocessor_notice",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "DELETE /api/admin/subprocessors/{entry_id}": {
+      "handler": "admin_subprocessors.delete_subprocessor",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "PATCH /api/admin/subprocessors/{entry_id}": {
+      "handler": "admin_subprocessors.update_subprocessor",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
     "GET /api/admin/system-status": {
       "handler": "admin.get_system_status",
       "platform": true,
@@ -764,6 +905,12 @@
       "handler": "admin_console.system_status_history",
       "platform": true,
       "admin_level": "O"
+    },
+    "GET /api/admin/tenant-list/export": {
+      "handler": "admin.export_tenant_list",
+      "platform": true,
+      "admin_level": "O",
+      "serves_files": true
     },
     "GET /api/admin/tenants": {
       "handler": "admin.list_tenants",
@@ -1846,6 +1993,25 @@
         "meetings.read"
       ]
     },
+    "GET /api/dpa": {
+      "handler": "dpa.get_dpa_state",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "POST /api/dpa/accept": {
+      "handler": "dpa.accept_dpa",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "GET /api/dpa/{version_id}/document": {
+      "handler": "dpa.download_dpa_document",
+      "requires": [
+        "settings.manage"
+      ],
+      "serves_files": true
+    },
     "GET /api/element-definitions": {
       "handler": "templates.list_element_definitions",
       "requires": [
@@ -2435,6 +2601,66 @@
         "fines.manage"
       ]
     },
+    "GET /api/integrations/connections": {
+      "handler": "external_sources.list_connections",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "POST /api/integrations/connections": {
+      "handler": "external_sources.create_connection",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "POST /api/integrations/connections/upload": {
+      "handler": "external_sources.create_connection_from_upload",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "DELETE /api/integrations/connections/{connection_id}": {
+      "handler": "external_sources.delete_connection",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "PATCH /api/integrations/connections/{connection_id}": {
+      "handler": "external_sources.update_connection",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "POST /api/integrations/connections/{connection_id}/sync": {
+      "handler": "external_sources.sync_connection",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "POST /api/integrations/connections/{connection_id}/upload": {
+      "handler": "external_sources.upload_program",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "POST /api/integrations/ecamp3/camps": {
+      "handler": "external_sources.list_ecamp_camps",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "GET /api/integrations/providers": {
+      "handler": "external_sources.list_providers",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "PATCH /api/integrations/sources/{source_id}": {
+      "handler": "external_sources.update_source",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
     "GET /api/list-entries": {
       "handler": "lists.list_all_entries",
       "requires": [
@@ -2736,6 +2962,12 @@
         "meetings.edit"
       ]
     },
+    "PATCH /api/protocol-element-blocks/{protocol_element_block_id}/matrix-cells": {
+      "handler": "protocol_elements.set_matrix_cells",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "POST /api/protocol-element-blocks/{protocol_element_block_id}/rows/{row_id}/accept-tracked-change": {
       "handler": "protocol_elements.accept_tracked_row",
       "requires": [
@@ -2991,6 +3223,12 @@
         "fines.manage"
       ]
     },
+    "GET /api/protocols/{protocol_id}/block-changes": {
+      "handler": "protocol_elements.list_protocol_block_changes",
+      "requires": [
+        "meetings.read"
+      ]
+    },
     "GET /api/protocols/{protocol_id}/block-images": {
       "handler": "files.list_protocol_block_images",
       "requires": [
@@ -3207,6 +3445,10 @@
       "handler": "public_submission_access.withdraw_submission",
       "note": "persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service)"
     },
+    "GET /api/public/subprocessors": {
+      "handler": "public_catalog.list_public_subprocessors",
+      "note": "öffentlicher Preis-/Kundenkatalog der Website"
+    },
     "GET /api/retention/policy": {
       "handler": "retention.get_retention_policy",
       "requires": [
@@ -3336,6 +3578,24 @@
         "sharing.public"
       ]
     },
+    "PATCH /api/share-links/{share_link_id}/expiry": {
+      "handler": "share_links.update_share_link_expiry",
+      "requires": [
+        "sharing.public"
+      ],
+      "requires_any": [
+        [
+          "files.read",
+          "photos.read"
+        ]
+      ],
+      "requires_if": [
+        "photos.read"
+      ],
+      "features": [
+        "photo_sharing"
+      ]
+    },
     "GET /api/statistics/overview": {
       "handler": "statistics.get_statistics_overview",
       "requires": [
@@ -3349,6 +3609,21 @@
       "handler": "storage.get_storage_usage",
       "requires": [
         "settings.manage"
+      ]
+    },
+    "GET /api/stored-files/{file_id}/time-markers": {
+      "handler": "time_markers.file_markers",
+      "requires": [
+        "photos.read"
+      ],
+      "branches": [
+        "time_markers.manage"
+      ]
+    },
+    "PUT /api/stored-files/{file_id}/time-markers/{marker_id}": {
+      "handler": "time_markers.decide_file_marker",
+      "requires": [
+        "time_markers.manage"
       ]
     },
     "PATCH /api/stored-files/{stored_file_id}/capture-correction": {
@@ -3577,6 +3852,9 @@
       "handler": "submission_assignments.patch_link",
       "requires": [
         "submissions.manage"
+      ],
+      "requires_if": [
+        "sharing.public"
       ]
     },
     "POST /api/submission-links/{link_id}/regenerate": {
@@ -3973,6 +4251,54 @@
     "GET /api/tenants/{tenant_id}/subscription": {
       "handler": "tenants.get_tenant_subscription",
       "note": "TenantService (settings.manage)"
+    },
+    "GET /api/time-markers": {
+      "handler": "time_markers.list_markers",
+      "requires": [
+        "photos.read"
+      ]
+    },
+    "POST /api/time-markers": {
+      "handler": "time_markers.create_marker",
+      "requires": [
+        "time_markers.manage"
+      ]
+    },
+    "POST /api/time-markers/import-csv": {
+      "handler": "time_markers.import_csv",
+      "requires": [
+        "time_markers.manage"
+      ]
+    },
+    "POST /api/time-markers/import-csv/preview": {
+      "handler": "time_markers.preview_csv",
+      "requires": [
+        "time_markers.manage"
+      ]
+    },
+    "GET /api/time-markers/sources": {
+      "handler": "time_markers.list_marker_sources",
+      "requires": [
+        "photos.read"
+      ]
+    },
+    "DELETE /api/time-markers/{marker_id}": {
+      "handler": "time_markers.delete_marker",
+      "requires": [
+        "time_markers.manage"
+      ]
+    },
+    "GET /api/time-markers/{marker_id}": {
+      "handler": "time_markers.get_marker",
+      "requires": [
+        "photos.read"
+      ]
+    },
+    "PATCH /api/time-markers/{marker_id}": {
+      "handler": "time_markers.update_marker",
+      "requires": [
+        "time_markers.manage"
+      ]
     },
     "GET /api/todo-fines": {
       "handler": "todo_fines.list_todo_fines",

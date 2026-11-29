@@ -766,9 +766,125 @@ def render_cloud_import(
     )
 
 
+# ── Sicherheitshinweis zu einem Vorfall (an die Vereins-Admins, 1.7) ──
+
+_INCIDENT_INTRO = {"spraying": "net", "network": "net", "cross_tenant": "net", "account_attack": "account", "tenant": "tenant"}
+
+
+def render_incident_notice(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Plattform informiert den Verein über einen Vorfall: Zeitraum und nur die eigenen Zahlen
+    (Fehlversuche, betroffene Konten), keine Netze, Pseudonyme oder andere Vereine, kein Link."""
+    brand = brand or Brand(tenant_name)
+    item = items[-1]
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    intro = text(lang, f"email.incidentNotice.intro.{_INCIDENT_INTRO.get(item['rule'], 'other')}", tenant=tenant_name)
+    rows = [
+        Row(title=text(lang, "email.incidentNotice.period", start=_local_time(item["start"]), end=_local_time(item["end"])), marker="none"),
+        Row(title=_plural(lang, "email.incidentNotice.failures", item["failures"], tenant=tenant_name), marker="none", color=RED),
+        Row(title=_plural(lang, "email.incidentNotice.accounts", item["accounts"]), marker="none"),
+    ]
+    hint = text(lang, "email.incidentNotice.hint", incident=item["incident"])
+    html_parts = [
+        _kicker(text(lang, "email.kicker.incident"), RED),
+        _title(text(lang, "email.title.incidentNotice", tenant=tenant_name)),
+        _greeting(greeting, intro),
+        _rows(rows),
+        _box(escape(hint), background=AMBER_SOFT, color=AMBER),
+    ]
+    plain = [greeting, "", intro, "", *[f"- {row.title}" for row in rows], "", hint, ""]
+    return _finish(
+        subject=text(lang, "email.incidentNotice.subject", tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)),
+        footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False, extra=(text(lang, "email.incidentNotice.mandatory"),)),
+        plain=plain,
+    )
+
+
+# ── Externe Quellen: Verbindung pausiert (an die einrichtende Person) ────────
+
+
+def render_integration(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    item = items[-1]
+    reason_key = f"email.integration.reason.{item.get('reason')}"
+    reason = text(lang, reason_key) if item.get("reason") and reason_key in strings_for(lang) else text(lang, "email.integration.reason.generic")
+    body = text(lang, "email.integration.pausedBody", tenant=tenant_name, name=item.get("name") or "eCamp")
+    html_parts = [
+        _kicker(text(lang, "email.kicker.integration"), RED),
+        _title(text(lang, "email.title.integrationPaused")),
+        _greeting(greeting, f"{body} {reason}"),
+    ]
+    plain = [greeting, "", f"{body} {reason}", ""]
+    link = f"{base_url}/tenant-settings/external-sources" if base_url and can_login else None
+    button = text(lang, "email.integration.openButton")
+    if link:
+        html_parts.append(_button(button, link))
+        plain += [f"{button}: {link}", ""]
+    return _finish(
+        subject=text(lang, "email.integration.pausedSubject", tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,
+    )
+
+
+# ── Mitteilung des Betreibers: Liste der Unterauftragsbearbeiter geändert ────────
+
+
+def render_subprocessors_changed(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    body = text(lang, "email.platform.subprocessorsBody", tenant=tenant_name)
+    hint = text(lang, "email.platform.subprocessorsHint")
+    item = items[-1]  # jüngste Information des Betreibers
+    html_parts = [
+        _kicker(text(lang, "email.kicker.platform")),
+        _title(text(lang, "email.title.subprocessorsChanged")),
+        _greeting(greeting, body),
+    ]
+    plain = [greeting, "", body, ""]
+    # Datum des Wechsels (Ankündigung vorab) und kurzer Text des Betreibers - beide optional,
+    # der Text ist Eingabe aus dem Adminportal und wird escaped
+    try:
+        effective = date.fromisoformat(str(item.get("effective_date"))).strftime("%d.%m.%Y") if item.get("effective_date") else None
+    except ValueError:
+        effective = None
+    if effective:
+        line = text(lang, "email.platform.subprocessorsEffective", date=effective)
+        html_parts.append(_p(escape(line), weight=600))
+        plain += [line, ""]
+    note = str(item.get("message") or "").strip()
+    if note:
+        label = text(lang, "email.platform.subprocessorsMessageLabel")
+        html_parts.append(_p(f"{escape(label)}<br>{escape(note)}"))
+        plain += [f"{label} {note}", ""]
+    html_parts.append(_p(escape(hint), size=13, color=MUTED))
+    plain += [hint, ""]
+    # Öffentliche Seite (keine Anmeldung nötig); ohne konfigurierte Website-Domain ohne Link
+    url = item.get("url")
+    if url:
+        button = text(lang, "email.platform.subprocessorsButton")
+        html_parts.append(_button(button, url))
+        plain += [f"{button}: {url}", ""]
+    return _finish(
+        subject=text(lang, "email.platform.subprocessorsSubject"), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,
+    )
+
+
 FINE_RENDERERS = {
     "fine.upcoming": render_fine_upcoming, "fine.issued": render_fine_issued, "submission.withdrawn": render_submission_withdrawn,
-    "cloud_import": render_cloud_import,
+    "cloud_import": render_cloud_import, "security.incident_notice": render_incident_notice,
+    "integration": render_integration,
+    "platform.subprocessors": render_subprocessors_changed,
 }
 
 

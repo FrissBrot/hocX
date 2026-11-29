@@ -422,7 +422,8 @@
     "uploadsLink": "Uploads",
     "editUploadAction": "Bearbeiten",
     "jobSelectTruncated": "Es wurden die ersten {count, number} Fotos ausgewählt. Bitte für den Rest nach Kamera eingrenzen.",
-    "jobSelectPartial": "{count, plural, one {1 Foto dieses Uploads kann nicht geändert werden und ist nicht ausgewählt.} other {# Fotos dieses Uploads können nicht geändert werden und sind nicht ausgewählt.}}"
+    "jobSelectPartial": "{count, plural, one {1 Foto dieses Uploads kann nicht geändert werden und ist nicht ausgewählt.} other {# Fotos dieses Uploads können nicht geändert werden und sind nicht ausgewählt.}}",
+    "activitiesLink": "Aktivitäten"
   },
   "viewer": {
     "analysisPending": "Analyse ausstehend",
@@ -457,7 +458,6 @@
     "playLivePhoto": "Live Photo abspielen",
     "prevPhoto": "Vorheriges Foto",
     "refLabel": "Bezug",
-    "savingSuffix": "(speichert…)",
     "sharpnessFormat": "{label} · {percent}/100",
     "sharpnessFullLabel": "Schärfe (gesamtes Bild)",
     "sharpnessLabel": "Schärfe",
@@ -575,7 +575,6 @@
       "error": "Das Album konnte nicht geändert werden."
     },
     "dateBox": {
-      "title": "Aufnahmedatum",
       "correctedKicker": "Korrigiert",
       "exifKicker": "Aus der Kamera (EXIF)",
       "estimatedKicker": "Geschätzt",
@@ -602,10 +601,18 @@
       "confirmReset": "Korrektur entfernen?",
       "confirmHint": "Das Foto wird im Zeitstrahl neu einsortiert und eventuell einem anderen Termin zugeordnet. Das neue Datum wird auch in die Bilddatei geschrieben; das ursprüngliche Aufnahmedatum bleibt in hocX gespeichert und lässt sich wiederherstellen.",
       "confirmAction": "Bestätigen",
-      "saved": "Aufnahmedatum gespeichert"
+      "saved": "Aufnahmedatum gespeichert",
+      "kicker": "Aufnahmedatum · {source}"
     },
     "uploadJobLink": "über Upload mit {count, plural, one {1 Datei} other {# Dateien}} ›",
-    "uploadJobLinkReconstructed": "über Upload mit {count, plural, one {1 Datei} other {# Dateien}} (rekonstruiert) ›"
+    "uploadJobLinkReconstructed": "über Upload mit {count, plural, one {1 Datei} other {# Dateien}} (rekonstruiert) ›",
+    "whenWhereSection": "Wann & wo",
+    "savingStatus": "speichert …",
+    "tagsCount": "{count, plural, one {1 Tag} other {# Tags}}",
+    "tagsHint": "Sichtbar und als Filter nutzbar.",
+    "keywordsStatus": "nur Suche",
+    "faceDetectedHint": "Gesicht erkannt",
+    "noFaceHint": "Kein Gesicht"
   },
   "dateMarker": {
     "estimated": "Geschätztes Aufnahmedatum",
@@ -758,17 +765,130 @@
     "partialError": "{count, plural, one {# Teil konnte nicht gespeichert werden} other {# Teile konnten nicht gespeichert werden}}",
     "saveError": "Ort konnte nicht gespeichert werden.",
     "searchAroundTitle": "Fotos in der Umgebung von {place} suchen",
-    "sectionTitle": "Ort",
     "sourceManual": "von Hand gesetzt",
     "sourceGps": "aus GPS",
     "none": "Kein Ort",
-    "searchAround": "Umgebung zeigen",
+    "searchAround": "Fotos in der Umgebung",
     "change": "Ort ändern",
     "set": "Ort setzen",
     "bulkAction": "Ort",
     "jobAction": "Ort für alle Fotos setzen",
     "changesTitle": "Ortsänderungen",
     "changeSet": "Ort gesetzt: {place}",
-    "changeClear": "Ort entfernt"
+    "changeClear": "Ort entfernt",
+    "kicker": "Ort · {source}",
+    "sourceNone": "unbekannt",
+    "edit": "Ändern",
+    "gpsNote": "Aus den Kameradaten. Fotos mit GPS behalten ihren Ort.",
+    "manualNote": "Ohne GPS in der Datei – von Hand zugeordnet.",
+    "noneNote": "Kein GPS in der Datei. Mit einem Ort erscheint das Foto in der Umgebungssuche.",
+    "noneGpsNote": "Zu den GPS-Daten der Datei ist kein Ort bekannt."
+  },
+  "activities": {
+    "title": "Aktivitäten",
+    "description": "Zeiträume mit Titel, zum Beispiel das Lagerprogramm. Fotos werden über ihre Aufnahmezeit zugeordnet und lassen sich nach Aktivität suchen.",
+    "backToPhotos": "‹ Fotos",
+    "backToActivities": "‹ Aktivitäten",
+    "openInSource": "In der Quelle öffnen",
+    "sourcesLink": "Externe Quellen",
+    "csvImport": "CSV-Import",
+    "create": "Neue Aktivität",
+    "searchPlaceholder": "Aktivitäten suchen",
+    "clearSearch": "Suche leeren",
+    "filter": {
+      "label": "Herkunft",
+      "all": "Alle",
+      "manual": "Eigene (manuell und CSV)"
+    },
+    "columns": {
+      "title": "Aktivität",
+      "time": "Zeit",
+      "location": "Ort",
+      "source": "Quelle",
+      "photos": "Fotos",
+      "actions": "Aktionen"
+    },
+    "kind": {
+      "period": "Zeitraum"
+    },
+    "origin": {
+      "manual": "Manuell",
+      "csv": "CSV-Import"
+    },
+    "photosLink": "{count, plural, one {# Foto} other {# Fotos}}",
+    "noPhotos": "Keine",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "managedExternally": "Aus externer Quelle",
+    "loading": "Aktivitäten werden geladen …",
+    "empty": "Noch keine Aktivitäten. Lege eine an, lies eine CSV-Datei ein oder verbinde ein eCamp-Lager.",
+    "emptyFiltered": "Keine Aktivitäten für diese Auswahl.",
+    "loadError": "Die Aktivitäten konnten nicht geladen werden.",
+    "saveError": "Die Aktivität konnte nicht gespeichert werden.",
+    "deleteError": "Die Aktivität konnte nicht gelöscht werden.",
+    "savedToast": "Aktivität gespeichert. Die Fotos werden neu zugeordnet.",
+    "deletedToast": "Aktivität gelöscht.",
+    "deleteTitle": "Aktivität löschen",
+    "deleteMessage": "«{title}» löschen? {count, plural, =0 {Es sind keine Fotos zugeordnet.} one {Die Zuordnung von # Foto geht verloren, das Foto bleibt.} other {Die Zuordnung von # Fotos geht verloren, die Fotos bleiben.}}",
+    "createTitle": "Neue Aktivität",
+    "editTitle": "Aktivität bearbeiten",
+    "form": {
+      "description": "Zeiten gelten als Ortszeit, so wie die Kamera sie aufzeichnet.",
+      "title": "Titel",
+      "allDay": "Ganztägig (z. B. ganzes Lager oder Lagertag)",
+      "startDate": "Datum",
+      "endDate": "Enddatum",
+      "lastDate": "Letzter Tag",
+      "startTime": "Beginn",
+      "endTime": "Ende",
+      "location": "Ort",
+      "notes": "Notiz"
+    },
+    "errors": {
+      "title_required": "Gib einen Titel an.",
+      "end_before_start": "Das Ende muss nach dem Beginn liegen.",
+      "range_too_long": "Eine Aktivität darf höchstens 60 Tage dauern.",
+      "invalid_kind": "Diese Art von Aktivität gibt es nicht.",
+      "managed_externally": "Diese Aktivität kommt aus einer externen Quelle und wird dort geändert.",
+      "bad_time": "Datum oder Uhrzeit ist ungültig.",
+      "csv_columns_missing": "In der Datei fehlen die Spalten «Titel» und «Start».",
+      "csv_empty": "Die Datei enthält keine Zeilen.",
+      "csv_invalid": "Die Datei lässt sich nicht als CSV lesen.",
+      "csv_too_large": "Die Datei ist zu gross.",
+      "csv_too_many_rows": "Die Datei hat zu viele Zeilen.",
+      "too_many_markers": "Es gibt bereits zu viele Aktivitäten."
+    },
+    "csv": {
+      "title": "Aktivitäten aus CSV einlesen",
+      "description": "Spalten: Titel, Start, Ende, Ort (Reihenfolge egal, Trennzeichen Komma oder Semikolon).",
+      "file": "CSV-Datei",
+      "fileHint": "Datum mit Uhrzeit, z. B. 12.07.2026 14:00. Nur ein Datum ergibt einen ganztägigen Zeitraum.",
+      "summary": "{valid, plural, one {# Zeile} other {# Zeilen}} können eingelesen werden, {invalid, plural, =0 {keine fehlerhaft} one {# fehlerhaft} other {# fehlerhaft}}.",
+      "problemLine": "Zeile {line}:",
+      "rowErrors": {
+        "title_required": "Titel fehlt.",
+        "invalid_date": "Datum nicht lesbar.",
+        "end_required": "Ende fehlt.",
+        "end_before_start": "Ende liegt vor dem Beginn.",
+        "range_too_long": "Dauert länger als 60 Tage.",
+        "unknown": "Zeile nicht lesbar."
+      },
+      "noValidRows": "Keine gültigen Zeilen.",
+      "import": "Einlesen",
+      "importCount": "{count, plural, one {# Aktivität einlesen} other {# Aktivitäten einlesen}}",
+      "importedToast": "{created, plural, one {# Aktivität} other {# Aktivitäten}} eingelesen, {skipped} übersprungen.",
+      "previewError": "Die Datei konnte nicht gelesen werden.",
+      "importError": "Der Import ist fehlgeschlagen."
+    },
+    "viewer": {
+      "title": "Aktivitäten",
+      "confirmed": "bestätigt",
+      "confirm": "Bestätigen",
+      "remove": "Entfernen",
+      "removeLabel": "Zuordnung zu «{title}» entfernen",
+      "decideError": "Die Zuordnung konnte nicht geändert werden."
+    }
   }
 }

@@ -2,17 +2,31 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
+import { setCollabConnectionId } from "@/lib/api/client";
+import { createRevisionTracker, type ResyncReason, type RevisionTracker } from "@/lib/collab/revision-tracker";
+
 export type CollaboratorInfo = {
   user_id: string;
   display_name: string;
+  /** Verbindung, die die Sperre hält (Server ab 1.7) */
+  connection_id?: string;
+  /** Sperre der eigenen Person in einem anderen Tab/Gerät (F-06): «Hier übernehmen» */
+  own_other_connection?: boolean;
 };
 
 export type FieldUpdateEvent = {
   field_key: string;
   patch: unknown;
-  user_id: string;
+  user_id: string | null;
   display_name: string;
+  revision?: number;
 };
+
+/** Verbindungszustand für die Anzeige (Collaboration-Audit F-14, P1-7). */
+export type CollabConnectionStatus = "connecting" | "live" | "reconnecting";
+
+export type NotesChangedEvent = { session_notes: string; user_id: string; display_name: string };
+export type StructureChangedEvent = { reason: string; user_id?: string; display_name?: string };
 
 type StatusChangedEvent = {
   status: string;
@@ -83,6 +97,8 @@ function createLockStore() {
 export type CollabFieldLocks = {
   lockField: (fieldKey: string) => void;
   unlockField: (fieldKey: string) => void;
+  /** Eigene Sperre aus einem anderen Tab/Gerät übernehmen (F-06) */
+  takeoverField: (fieldKey: string) => void;
   isLockedByOther: (fieldKey: string) => CollaboratorInfo | null;
   subscribeLocks: (listener: () => void) => () => void;
   getLocks: () => FieldLocks;
@@ -91,6 +107,16 @@ export type CollabFieldLocks = {
 const HEARTBEAT_INTERVAL_MS = 20_000;
 const RECONNECT_BASE_DELAY_MS = 1_000;
 const RECONNECT_MAX_DELAY_MS = 15_000;
+// Der Server meldet alle ~30 s die Revision. Bleibt länger alles still, ist die Verbindung
+// halboffen (Standby, NAT-Timeout; Audit R-06): schliessen und neu verbinden.
+const SILENCE_TIMEOUT_MS = 75_000;
+const SILENCE_CHECK_MS = 15_000;
+
+/** Wartezeit bis zum nächsten Versuch: exponentiell mit ±50 % Zufall, damit nach einem Deploy
+ * nicht alle Clients im selben Takt neu verbinden (Collaboration-Audit P1-1). */
+export function reconnectDelay(baseMs: number, random: () => number = Math.random): number {
+  return Math.round(baseMs * (0.5 + random()));
+}
 
 function wsUrlForProtocol(protocolId: string): string {
   // Same-origin: WS-Scheme + aktueller Host, damit das auf jeder Domain (Haupt- oder
@@ -105,8 +131,13 @@ function wsUrlForProtocol(protocolId: string): string {
  * normal REST autosave endpoints - this hook only carries the collaboration layer on top,
  * so it can fail/reconnect without affecting the ability to save.
  */
-export function useProtocolCollaboration(protocolId: string | null | undefined) {
+export function useProtocolCollaboration(
+  protocolId: string | null | undefined,
+  options?: { initialRevision?: number | null }
+) {
   const [connected, setConnected] = useState(false);
+  const [status, setStatus] = useState<CollabConnectionStatus>("connecting");
+  const [connectionId, setConnectionId] = useState<string | null>(null);
   const [canEdit, setCanEdit] = useState(true);
   const [selfUserId, setSelfUserId] = useState<string | null>(null);
   const [presence, setPresence] = useState<CollaboratorInfo[]>([]);
@@ -122,7 +153,22 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
   const reconnectTimerRef = useRef<number | null>(null);
   const reconnectDelayRef = useRef(RECONNECT_BASE_DELAY_MS);
   const heartbeatTimerRef = useRef<number | null>(null);
+  // Felder, die dieser Editor sperren möchte (aktiver Block): nach einem Reconnect neu anfordern
   const ownLocksRef = useRef<Set<string>>(new Set());
+  const connectionIdRef = useRef<string | null>(null);
+  const lastMessageAtRef = useRef(0);
+  const resyncListenersRef = useRef<Set<(reason: ResyncReason | "rejected") => void>>(new Set());
+  const notesListenersRef = useRef<Set<(event: NotesChangedEvent) => void>>(new Set());
+  const structureListenersRef = useRef<Set<(event: StructureChangedEvent) => void>>(new Set());
+  const initialRevisionRef = useRef(options?.initialRevision ?? null);
+  const trackerRef = useRef<RevisionTracker | null>(null);
+  if (trackerRef.current === null) {
+    trackerRef.current = createRevisionTracker({
+      initial: initialRevisionRef.current,
+      onResync: (reason) => resyncListenersRef.current.forEach((listener) => listener(reason)),
+    });
+  }
+  const tracker = trackerRef.current;
   // Mirrors selfUserId for the onmessage closure, which is created once per connection and
   // would otherwise only ever see the selfUserId value from the render that opened the socket.
   const selfUserIdRef = useRef<string | null>(null);
@@ -149,8 +195,28 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
     function scheduleReconnect() {
       if (disposed) return;
       if (reconnectTimerRef.current) window.clearTimeout(reconnectTimerRef.current);
-      reconnectTimerRef.current = window.setTimeout(connect, reconnectDelayRef.current);
+      reconnectTimerRef.current = window.setTimeout(connect, reconnectDelay(reconnectDelayRef.current));
       reconnectDelayRef.current = Math.min(reconnectDelayRef.current * 2, RECONNECT_MAX_DELAY_MS);
+    }
+
+    // Ist dieses Ereignis die Folge einer eigenen Aktion dieses Editors? Dann ist es lokal schon
+    // angewendet. Ab 1.7 über die Verbindung (andere Tabs derselben Person übernehmen es, F-06);
+    // ohne Absender-Verbindung (älterer Server) wie bisher über die Person.
+    function isOwnEcho(message: Record<string, any>): boolean {
+      if (typeof message.origin_connection_id === "string") return message.origin_connection_id === connectionIdRef.current;
+      return message.user_id != null && message.user_id === selfUserIdRef.current;
+    }
+
+    // Revision verbuchen (Lücken -> Nachladen). false = veraltet, nicht anwenden.
+    function accept(message: Record<string, any>, key: string): boolean {
+      return tracker.observeEvent(typeof message.revision === "number" ? message.revision : undefined, key);
+    }
+
+    function forgetOthers() {
+      // Getrennt: fremde Sperren und Anwesenheit sind unbekannt, nicht «noch da» (F-14)
+      setPresence([]);
+      setFocusByConnection({});
+      setLocks(() => EMPTY_LOCKS);
     }
 
     function connect() {
@@ -160,6 +226,8 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
 
       socket.onopen = () => {
         setConnected(true);
+        setStatus("live");
+        lastMessageAtRef.current = Date.now();
         reconnectDelayRef.current = RECONNECT_BASE_DELAY_MS;
         if (heartbeatTimerRef.current) window.clearInterval(heartbeatTimerRef.current);
         heartbeatTimerRef.current = window.setInterval(() => {
@@ -169,7 +237,12 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
 
       socket.onclose = () => {
         setConnected(false);
+        setStatus("reconnecting");
+        connectionIdRef.current = null;
+        setConnectionId(null);
+        setCollabConnectionId(null);
         if (heartbeatTimerRef.current) window.clearInterval(heartbeatTimerRef.current);
+        forgetOthers();
         scheduleReconnect();
       };
 
@@ -184,12 +257,17 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
         } catch {
           return;
         }
+        lastMessageAtRef.current = Date.now();
         switch (message.type) {
           case "snapshot": {
             const selfId = message.self?.user_id ?? null;
             selfUserIdRef.current = selfId;
             setSelfUserId(selfId);
             setCanEdit(message.self?.can_edit !== false);
+            const ownConnection = typeof message.self?.connection_id === "string" ? message.self.connection_id : null;
+            connectionIdRef.current = ownConnection;
+            setConnectionId(ownConnection);
+            setCollabConnectionId(ownConnection);
             const presenceList = Array.isArray(message.presence) ? (message.presence as CollaboratorInfo[]) : [];
             setPresence(presenceList);
             const focusList = Array.isArray(message.focus) ? (message.focus as PresenceFocus[]) : [];
@@ -198,8 +276,13 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
             lastFocusRef.current = null;
             const serverLocks = (message.locks as Record<string, CollaboratorInfo>) ?? {};
             // Nur fremde Sperren im Store: eigene ändern nichts an der Anzeige, würden aber bei
-            // jedem Fokuswechsel neu rendern lassen (eigene stehen in ownLocksRef).
-            setLocks(() => Object.fromEntries(Object.entries(serverLocks).filter(([, holder]) => holder.user_id !== selfId)));
+            // jedem Fokuswechsel neu rendern lassen (eigene stehen in ownLocksRef). Sperren der
+            // eigenen Person aus einem anderen Tab zählen als fremd (F-06).
+            setLocks(() => Object.fromEntries(
+              Object.entries(serverLocks)
+                .map(([fieldKey, holder]) => [fieldKey, classifyHolder(holder, selfId, ownConnection)] as const)
+                .filter((entry): entry is readonly [string, CollaboratorInfo] => entry[1] !== null)
+            ));
             // Reconciled against the server's authoritative snapshot on every (re)connect,
             // not left as whatever this client last knew locally (audit finding,
             // 2026-08-25) - ownLocksRef otherwise still listed a field this client held
@@ -207,11 +290,44 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
             // during the gap), so the heartbeat loop above kept renewing a lock on the new
             // connection that the server never actually granted it, and this client's own
             // editor could still believe it holds a field lock that's silently gone.
+            //
+            // 1.7 (F-03): Hält niemand das Feld, das dieser Editor bearbeitet, wird die Sperre neu
+            // angefordert (vorher nach einem Reconnect still verloren).
             for (const fieldKey of Array.from(ownLocksRef.current)) {
-              if (serverLocks[fieldKey]?.user_id !== selfId) {
+              const holder = serverLocks[fieldKey];
+              if (!holder) {
+                send({ type: "lock_request", field_key: fieldKey });
+              } else if (classifyHolder(holder, selfId, ownConnection) !== null) {
                 ownLocksRef.current.delete(fieldKey);
               }
             }
+            tracker.observeSnapshot(typeof message.revision === "number" ? message.revision : undefined);
+            break;
+          }
+          case "revision": {
+            tracker.observeServerRevision(typeof message.revision === "number" ? message.revision : undefined);
+            break;
+          }
+          case "permissions": {
+            // Rechte während der Sitzung geändert (F-11): eigene Sperren hat der Server freigegeben
+            setCanEdit(message.can_edit !== false);
+            if (message.can_edit === false) ownLocksRef.current.clear();
+            break;
+          }
+          case "field_update_rejected": {
+            // Ältere Server lehnten Live-Updates ohne Sperre ab (F-01): der Stand der anderen ist
+            // dann evtl. veraltet - nachladen statt ignorieren (Rest-Hinweis 1.6.1).
+            resyncListenersRef.current.forEach((listener) => listener("rejected"));
+            break;
+          }
+          case "notes_changed": {
+            if (!accept(message, "notes") || isOwnEcho(message)) break;
+            notesListenersRef.current.forEach((listener) => listener(message as NotesChangedEvent));
+            break;
+          }
+          case "structure_changed": {
+            if (!accept(message, `structure-${message.reason ?? ""}`) || isOwnEcho(message)) break;
+            structureListenersRef.current.forEach((listener) => listener(message as StructureChangedEvent));
             break;
           }
           case "presence_join": {
@@ -227,19 +343,30 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
           }
           case "lock_acquired":
           case "lock_denied": {
-            const holder: CollaboratorInfo = message.type === "lock_denied" ? message.holder : {
+            const fieldKey = message.field_key as string;
+            const rawHolder: CollaboratorInfo | null = message.type === "lock_denied" ? message.holder ?? null : {
               user_id: message.user_id,
               display_name: message.display_name,
+              ...(typeof message.connection_id === "string" ? { connection_id: message.connection_id } : {}),
             };
-            const fieldKey = message.field_key as string;
+            if (message.type === "lock_denied") {
+              // Nicht erhalten: nicht weiter verlängern (F-07: ohne Halter, z. B. Sperrgrenze, warf
+              // das vorher eine Ausnahme und der Client hielt die Sperre für seine)
+              ownLocksRef.current.delete(fieldKey);
+            } else if (rawHolder && classifyHolder(rawHolder, selfUserIdRef.current, connectionIdRef.current) !== null) {
+              // Ein anderer Tab hat die Sperre übernommen: hier nicht mehr verlängern
+              ownLocksRef.current.delete(fieldKey);
+            }
+            const holder = rawHolder ? classifyHolder(rawHolder, selfUserIdRef.current, connectionIdRef.current) : null;
             setLocks((current) => {
-              if (holder.user_id === selfUserIdRef.current) {
+              if (holder === null) {
                 if (!(fieldKey in current)) return current;
                 const next = { ...current };
                 delete next[fieldKey];
                 return next;
               }
-              if (current[fieldKey]?.user_id === holder.user_id) return current;
+              const existing = current[fieldKey];
+              if (existing && existing.user_id === holder.user_id && existing.connection_id === holder.connection_id) return current;
               return { ...current, [fieldKey]: holder };
             });
             break;
@@ -255,12 +382,12 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
             break;
           }
           case "field_update": {
-            if (message.user_id === selfUserIdRef.current) break;
+            if (!accept(message, String(message.field_key ?? "")) || isOwnEcho(message)) break;
             fieldUpdateListenersRef.current.forEach((listener) => listener(message as FieldUpdateEvent));
             break;
           }
           case "status_changed": {
-            if (message.user_id === selfUserIdRef.current) break;
+            if (!accept(message, "status") || isOwnEcho(message)) break;
             statusChangedListenersRef.current.forEach((listener) => listener(message as StatusChangedEvent));
             break;
           }
@@ -279,7 +406,7 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
             break;
           }
           case "agenda_changed": {
-            if (message.user_id === selfUserIdRef.current) break;
+            if (!accept(message, "agenda") || isOwnEcho(message)) break;
             agendaChangedListenersRef.current.forEach((listener) => listener(message as AgendaChangedEvent));
             break;
           }
@@ -297,8 +424,18 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
 
     connect();
 
+    // Halboffene Verbindung erkennen (Audit R-06): ohne jede Nachricht seit SILENCE_TIMEOUT_MS
+    // schliessen; onclose verbindet neu und der Snapshot gleicht ab.
+    const silenceTimer = window.setInterval(() => {
+      const socket = socketRef.current;
+      if (socket && socket.readyState === WebSocket.OPEN && Date.now() - lastMessageAtRef.current > SILENCE_TIMEOUT_MS) {
+        socket.close();
+      }
+    }, SILENCE_CHECK_MS);
+
     return () => {
       disposed = true;
+      window.clearInterval(silenceTimer);
       if (reconnectTimerRef.current) window.clearTimeout(reconnectTimerRef.current);
       if (heartbeatTimerRef.current) window.clearInterval(heartbeatTimerRef.current);
       const socket = socketRef.current;
@@ -313,6 +450,10 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
       }
       socketRef.current = null;
       ownLocksRef.current.clear();
+      connectionIdRef.current = null;
+      setCollabConnectionId(null);
+      setConnectionId(null);
+      setStatus("connecting");
       setConnected(false);
       setPresence([]);
       setFocusByConnection({});
@@ -327,6 +468,12 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
   const lockField = useCallback((fieldKey: string) => {
     ownLocksRef.current.add(fieldKey);
     send({ type: "lock_request", field_key: fieldKey });
+  }, [send]);
+
+  /** «Hier übernehmen»: eigene Sperre aus einem anderen Tab/Gerät (F-06). */
+  const takeoverField = useCallback((fieldKey: string) => {
+    ownLocksRef.current.add(fieldKey);
+    send({ type: "lock_request", field_key: fieldKey, takeover: true });
   }, [send]);
 
   const unlockField = useCallback((fieldKey: string) => {
@@ -345,9 +492,30 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
     send({ type: "field_update", field_key: fieldKey, patch });
   }, [send]);
 
-  const sendStatusChanged = useCallback((status: string) => {
-    send({ type: "status_changed", status });
-  }, [send]);
+  /** Lücke in den Revisionen, Reconnect oder abgelehntes Update: Stand per REST nachladen. */
+  const onResync = useCallback((listener: (reason: ResyncReason | "rejected") => void) => {
+    resyncListenersRef.current.add(listener);
+    return () => {
+      resyncListenersRef.current.delete(listener);
+    };
+  }, []);
+
+  const onNotesChanged = useCallback((listener: (event: NotesChangedEvent) => void) => {
+    notesListenersRef.current.add(listener);
+    return () => {
+      notesListenersRef.current.delete(listener);
+    };
+  }, []);
+
+  const onStructureChanged = useCallback((listener: (event: StructureChangedEvent) => void) => {
+    structureListenersRef.current.add(listener);
+    return () => {
+      structureListenersRef.current.delete(listener);
+    };
+  }, []);
+
+  const beginResync = useCallback(() => tracker.beginResync(), [tracker]);
+  const markSynced = useCallback((revision: number) => tracker.markSynced(revision), [tracker]);
 
   const onFieldUpdate = useCallback((listener: (event: FieldUpdateEvent) => void) => {
     fieldUpdateListenersRef.current.add(listener);
@@ -391,14 +559,14 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
   // die Sperren (useFieldLocksSignature/useFieldLocks).
   const isLockedByOther = useCallback((fieldKey: string): CollaboratorInfo | null => {
     const holder = lockStore.get()[fieldKey];
-    if (!holder || holder.user_id === selfUserIdRef.current) return null;
-    return holder;
+    if (!holder) return null;
+    return classifyHolder(holder, selfUserIdRef.current, connectionIdRef.current);
   }, [lockStore]);
 
   // Funktion statt Wert: nur in Rückfragen gebraucht, ein Wert liesse den Editor bei jeder
   // fremden Sperre neu rendern.
   const hasOtherActiveEditors = useCallback(
-    () => Object.values(lockStore.get()).some((holder) => holder.user_id !== selfUserIdRef.current),
+    () => Object.values(lockStore.get()).some((holder) => classifyHolder(holder, selfUserIdRef.current, connectionIdRef.current) !== null),
     [lockStore]
   );
 
@@ -417,8 +585,8 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
   }, [focusByConnection, selfUserId]);
 
   const fieldLocks = useMemo<CollabFieldLocks>(
-    () => ({ lockField, unlockField, isLockedByOther, subscribeLocks: lockStore.subscribe, getLocks: lockStore.get }),
-    [lockField, unlockField, isLockedByOther, lockStore]
+    () => ({ lockField, unlockField, takeoverField, isLockedByOther, subscribeLocks: lockStore.subscribe, getLocks: lockStore.get }),
+    [lockField, unlockField, takeoverField, isLockedByOther, lockStore]
   );
 
   // Ändert sich nur bei Verbindung, Bearbeitungsrecht und Anwesenheit (selten), nie bei Sperren.
@@ -426,6 +594,8 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
   return useMemo(
     () => ({
       connected,
+      status,
+      connectionId,
       canEdit,
       selfUserId,
       presence,
@@ -435,19 +605,26 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
       fieldLocks,
       lockField,
       unlockField,
+      takeoverField,
       sendFieldUpdate,
-      sendStatusChanged,
       sendFocus,
       onFieldUpdate,
       onStatusChanged,
       onListChanged,
       onAgendaChanged,
+      onResync,
+      onNotesChanged,
+      onStructureChanged,
+      beginResync,
+      markSynced,
       isLockedByOther,
       subscribeLocks: lockStore.subscribe,
       getLocks: lockStore.get,
     }),
     [
       connected,
+      status,
+      connectionId,
       canEdit,
       selfUserId,
       presence,
@@ -457,17 +634,37 @@ export function useProtocolCollaboration(protocolId: string | null | undefined) 
       fieldLocks,
       lockField,
       unlockField,
+      takeoverField,
       sendFieldUpdate,
-      sendStatusChanged,
       sendFocus,
       onFieldUpdate,
       onStatusChanged,
       onListChanged,
       onAgendaChanged,
+      onResync,
+      onNotesChanged,
+      onStructureChanged,
+      beginResync,
+      markSynced,
       isLockedByOther,
       lockStore,
     ]
   );
+}
+
+/**
+ * Sperre aus Sicht dieses Editors: null = eigene (diese Verbindung), sonst der Halter - bei der
+ * eigenen Person in einem anderen Tab mit ``own_other_connection`` (F-06). Ohne connection_id
+ * (älterer Server) zählt wie bisher die Person.
+ */
+export function classifyHolder(holder: CollaboratorInfo, selfUserId: string | null, ownConnectionId: string | null): CollaboratorInfo | null {
+  if (holder.connection_id && ownConnectionId) {
+    if (holder.connection_id === ownConnectionId) return null;
+    if (holder.user_id === selfUserId) return { ...holder, own_other_connection: true };
+    return holder;
+  }
+  if (holder.user_id === selfUserId) return null;
+  return holder;
 }
 
 const emptyLocks = () => EMPTY_LOCKS;

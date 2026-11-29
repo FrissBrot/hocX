@@ -41,10 +41,10 @@ function render(ui: ReactElement) {
 const NET_SHORT = "3f9a1c07be42";
 
 const incident: SecurityIncident = {
-  id: 42, key: "auth:spraying:3f9a1c07be42", rule: "spraying", subject: "3f9a1c07be42", subject_label: null, severity: "critical",
+  id: 42, key: "auth:spraying:3f9a1c07be42", rule: "spraying", rules: ["spraying"], subject: "3f9a1c07be42", subject_label: null, severity: "critical",
   status: "new", active: true, trigger_count: 1, first_seen_at: "2026-11-26T09:12:00Z", last_triggered_at: "2026-11-26T09:50:00Z",
   cleared_at: null, acknowledged_at: null, closed_at: null, updated_at: "2026-11-26T09:12:00Z", assignee: null, tenant: null,
-  window_minutes: 15, spark: [0, 1, 2, 4, 8, 12, 9, 3, 1, 0, 0, 0],
+  window_minutes: 15, spark: [0, 1, 2, 4, 8, 12, 9, 3, 1, 0, 0, 0], privacy_breach: false, privacy_breach_marked_at: null,
 };
 
 const detail: SecurityIncidentDetail = {
@@ -59,6 +59,7 @@ const detail: SecurityIncidentDetail = {
     { kind: "event", at: "2026-11-26T09:13:00Z", event_id: "e1", event_type: "login.password", outcome: "failure", risk_score: 35, subject: "7c2e91a0f3b1", net: "3f9a1c07be42", country: "NL", marker: "first", stage: null, block_scope: null },
   ],
   notes: [], assignees: [{ id: "me-id", name: "Remo" }], can_block: true, event_filter: { net: "3f9a1c07be42" }, me: "me-id",
+  actions: { notify_tenants: [], revoke_device: null, end_admin_sessions: false, self_confirm: false },
 };
 
 function respond(map: Record<string, unknown>) {
@@ -127,6 +128,42 @@ describe("Vorfälle (1.6)", () => {
     await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("security-incident", "/api/admin/auth-security/incidents/42/notes", {
       method: "POST", body: JSON.stringify({ note: "Hosting-Netz" }),
     }));
+  });
+
+  it("Kennzeichen «Datenschutzverletzung»: Schalter per Tastatur erreichbar, Änderung über den Passkey", async () => {
+    search = "incident=42";
+    stepUpFetchMock.mockResolvedValue({});
+    respond({
+      "/api/admin/auth-security/incidents/stats": STATS,
+      "/api/admin/auth-security/incidents/42": detail,
+      "/api/admin/auth-security/incidents?": { items: [incident], total: 1, offset: 0, limit: 50, counts: { open: 1, new: 1, in_progress: 0, closed: 0, all: 1 } },
+    });
+    render(<SecurityIncidents />);
+
+    const toggle = await screen.findByRole("switch", { name: /Als Datenschutzverletzung kennzeichnen/ });
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByText(/mindestens 2 Jahre erhalten statt 365 Tage/)).toBeTruthy();
+    toggle.focus();
+    expect(document.activeElement).toBe(toggle);
+    fireEvent.click(toggle);
+
+    await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("security-incident", "/api/admin/auth-security/incidents/42/privacy-breach", {
+      method: "POST", body: JSON.stringify({ privacy_breach: true }),
+    }));
+  });
+
+  it("zeigt einen gekennzeichneten Vorfall mit Badge und Datum", async () => {
+    search = "incident=42";
+    respond({
+      "/api/admin/auth-security/incidents/stats": STATS,
+      "/api/admin/auth-security/incidents/42": { ...detail, privacy_breach: true, privacy_breach_marked_at: "2026-11-27T08:00:00Z" },
+      "/api/admin/auth-security/incidents?": { items: [incident], total: 1, offset: 0, limit: 50, counts: { open: 1, new: 1, in_progress: 0, closed: 0, all: 1 } },
+    });
+    render(<SecurityIncidents />);
+
+    expect(await screen.findByRole("switch", { name: /Als Datenschutzverletzung kennzeichnen/ })).toBeChecked();
+    expect(screen.getByText("Datenschutzverletzung")).toBeTruthy();
+    expect(screen.getByText(/Gekennzeichnet am .*Aufbewahrung mindestens 2 Jahre/)).toBeTruthy();
   });
 
   it("support-Rolle (403) sieht einen Hinweis", async () => {
