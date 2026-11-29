@@ -8,6 +8,8 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.7.0] - 2026-11-29
+
 ### Neu
 
 - **Backups: «Verbindung jetzt prüfen».** In den Backup-Einstellungen prüft ein Knopf die Storage Box
