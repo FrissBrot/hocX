@@ -8,6 +8,22 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Videos in der Galerie (Inkrement 1).** MP4, MOV und M4V bis 1 GB lassen sich direkt hochladen
+  und in der Galerie abspielen: Kachel mit Standbild, Dauer und stummer Vorschau beim Überfahren,
+  Foto-Ansicht mit Player (Pfeiltasten blättern weiter, solange der Fokus nicht im Player liegt),
+  Filter «Fotos | Videos | Alle», Alben und Suche. Der neue Dienst `media-worker` prüft jedes Video
+  in einer Sandbox (ohne Internet und ohne Anmelde-Secrets) und legt, wo nötig, eine abspielbare
+  MP4-Kopie an (iPhone-HEVC, 10 Bit, HDR; bis 30 min, längere nur Download). Der Standort wird beim
+  Speichern aus der Datei entfernt und nur für Personen mit Standortrecht beim Herunterladen wieder
+  eingesetzt; Action-Cam-/Drohnenvideos mit Telemetriespur bekommen Personen ohne Standortrecht als
+  bereinigte Fassung (Zwischenspeicher, 14 Tage nach dem letzten Abruf gelöscht). Abspielkopien und
+  Vorschauen zählen zum Speicher und werden getrennt ausgewiesen; Vereine können sie unter «Abo und
+  Nutzung» abschalten. ClamAV prüft Videos bis 1 GB (Puffer auf Platte, ein grosser Scan zur Zeit).
+  Betriebsschalter `VIDEO_UPLOADS_ENABLED`. Noch nicht: öffentliche Freigaben (Videos werden dort
+  bis auf Weiteres nicht ausgeliefert), Cloud-Import/ZIP-Videos, Abgabebox.
+
 ## [1.7.0] - 2026-11-29
 
 ### Neu

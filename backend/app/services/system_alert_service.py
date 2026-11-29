@@ -79,6 +79,7 @@ _CHECK_TITLES_DE = {
     "collaboration": "Live-Zusammenarbeit",
     "overload": "Überlast-Schutz",
     "render_queue": "PDF-Aufträge",
+    "video_queue": "Video-Warteschlange",
     "cloud_import": "Cloud-Import",
     "document_verification": "Öffentliche Prüfseite",
     "object_storage": "Dateispeicher",
@@ -115,6 +116,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "collaboration": "Live-Ereignisse gehen verloren",
     "overload": "Überlast: neue Nutzer werden abgewiesen",
     "render_queue": "PDF-Aufträge stauen sich oder scheitern",
+    "video_queue": "Videos stauen sich in der Verarbeitung",
     "cloud_import": "Cloud-Import: Client-Secret läuft ab oder Importe hängen",
     "document_verification": "Öffentliche Prüfseite langsam",
     "object_storage": "Dateispeicher nicht erreichbar",
@@ -256,6 +258,11 @@ def _check_message(check) -> str:
             return (
                 f"{params.get('queued')} PDF-Aufträge warten (ältester seit {params.get('oldestMinutes')} Minuten), "
                 f"{params.get('failed')} in 24 h gescheitert - job-worker prüfen (docker compose logs job-worker)."
+            )
+        case "video_queue":
+            return (
+                f"{params.get('queued')} Videos warten (ältestes seit {params.get('oldestMinutes')} Minuten), "
+                f"{params.get('failed')} in 24 h nicht verarbeitbar - media-worker prüfen (docker compose logs media-worker)."
             )
         case "cloud_import":
             parts = []

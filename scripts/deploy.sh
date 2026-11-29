@@ -768,7 +768,7 @@ prepare_thumbnail_dir() {
 
   echo "==> [$ENVIRONMENT] Lokale Arbeitsverzeichnisse vorbereiten"
   prepare_traefik_dynamic_dir || return 1
-  for dir in "$base/thumbnails" "$base/work" "$PROJECT_DIR/backups/storage" "$PROJECT_DIR/backups/borg-work"; do
+  for dir in "$base/thumbnails" "$base/video-cache" "$base/work" "$PROJECT_DIR/backups/storage" "$PROJECT_DIR/backups/borg-work"; do
     if [ -L "$base" ] || [ -L "$dir" ]; then
       echo "Runtime-Pfad darf kein Symlink sein: $dir" >&2
       return 1
@@ -840,7 +840,7 @@ prepare_acme_dir() {
 # Release-Manifest merkt sich, welche davon das Release hatte - ein Rollback auf ein älteres
 # Release (z. B. 1.1.x ohne Objektspeicher/Backup/Dokumentverarbeitung) stoppt die übrigen,
 # statt sie mit dem neuen Image neben dem alten Backend weiterlaufen zu lassen.
-BACKEND_IMAGE_WORKERS=(storage-worker backup-worker document-worker job-worker)
+BACKEND_IMAGE_WORKERS=(storage-worker backup-worker document-worker job-worker media-worker)
 
 backend_workers_in_compose() {
   local worker found=()
@@ -1278,6 +1278,11 @@ run_smoke_checks() {
   if service_exists document-worker && [ -n "$("${DC[@]}" ps -q --status running document-worker 2> /dev/null || true)" ]; then
     wait_for_exec document-worker "Document-Worker" \
       "python3 -c \"import sys, app.workers.document_worker; from app.services.documents.convert import soffice_binary; from app.services.documents.ocr import ocr_available; sys.exit(0 if soffice_binary() and ocr_available() else 1)\"" \
+      || return 1
+  fi
+  if service_exists media-worker && [ -n "$("${DC[@]}" ps -q --status running media-worker 2> /dev/null || true)" ]; then
+    wait_for_exec media-worker "Media-Worker" \
+      "python3 -c \"import shutil, sys, app.workers.media_worker; sys.exit(0 if shutil.which('ffmpeg') and shutil.which('ffprobe') else 1)\"" \
       || return 1
   fi
   if service_exists storage-worker && [ -n "$("${DC[@]}" ps -q --status running storage-worker 2> /dev/null || true)" ]; then

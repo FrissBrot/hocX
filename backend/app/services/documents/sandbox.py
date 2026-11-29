@@ -36,13 +36,15 @@ class Limits:
     timeout_seconds: float
     memory_bytes: int
     file_size_bytes: int = 512 * 1024 * 1024
+    # CPU-Sekunden; Standard Wanduhr + 5 s. Mehrere Threads (ffmpeg -threads 2) brauchen mehr.
+    cpu_seconds: int | None = None
 
 
 def _preexec(limits: Limits):
     def apply() -> None:
         import resource
 
-        cpu = int(limits.timeout_seconds) + 5
+        cpu = limits.cpu_seconds or int(limits.timeout_seconds) + 5
         resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu))
         resource.setrlimit(resource.RLIMIT_AS, (limits.memory_bytes, limits.memory_bytes))
         resource.setrlimit(resource.RLIMIT_FSIZE, (limits.file_size_bytes, limits.file_size_bytes))

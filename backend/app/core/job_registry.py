@@ -20,7 +20,7 @@ from app.core.config import settings
 
 JobKind = Literal["loop", "worker", "host_cron"]
 JobCategory = Literal["virus_scan", "photo_analysis", "uploads", "cleanup", "maintenance", "backup", "storage", "documents"]
-JobService = Literal["backend", "job-worker", "abgabebox-backend", "photo-analysis-worker", "storage-worker", "backup-worker", "document-worker", "host"]
+JobService = Literal["backend", "job-worker", "abgabebox-backend", "photo-analysis-worker", "storage-worker", "backup-worker", "document-worker", "media-worker", "host"]
 
 # Mindestspielraum, bevor ein Job als überfällig gilt - ein langer Tick (grosser ZIP-Import,
 # viele Dateien im Rescan) verschiebt den nächsten Lauf, ohne dass etwas kaputt ist.
@@ -199,6 +199,17 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
         kind="worker",
         service="document-worker",
         category="documents",
+        interval_seconds=None,
+        max_silence_seconds=15 * 60,
+    ),
+    # Galerie-Videos (eigener Container media-worker, 1.8.0): Heartbeat jede Minute und während
+    # eines langen Umwandelns über die Lease-Verlängerung; Läufe nur bei Arbeit. Warteschlange:
+    # Prüfung video_queue in /admin/system.
+    JobDefinition(
+        name="media_worker",
+        kind="worker",
+        service="media-worker",
+        category="uploads",
         interval_seconds=None,
         max_silence_seconds=15 * 60,
     ),
