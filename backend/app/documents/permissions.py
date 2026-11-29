@@ -54,6 +54,28 @@ def sees_personal_data(user: CurrentUser) -> bool:
     return user.can(P.PARTICIPANTS_MANAGE) or user.can(P.MEETINGS_EDIT)
 
 
+# Datenrechte eines Exports (BuildContext.used_access, gespeichert in options_json.access)
+EXPORT_ACCESS_TAGS = ("writer", "finance")
+
+
+def lacking_export_access(user: CurrentUser) -> list[str]:
+    """Welche Datenrechte dem Konto für fremde Exporte fehlen. «writer»-Dokumente können
+    Kontaktdaten enthalten (Mitgliederliste mit E-Mail), deshalb zusätzlich participants.contacts."""
+    lacking: list[str] = []
+    if not (sees_personal_data(user) and user.can(P.PARTICIPANTS_CONTACTS)):
+        lacking.append("writer")
+    if not user.can(P.FINANCES_READ):
+        lacking.append("finance")
+    return lacking
+
+
+def may_read_export(user: CurrentUser, access: object) -> bool:
+    """Darf ``user`` einen fremden Export ohne Protokollbezug lesen, dessen Inhalt die Datenrechte
+    ``access`` verlangte? Ohne gespeicherte Angabe (Exporte vor dieser Regel) zählen alle."""
+    needed = set(access) if isinstance(access, list) else set(EXPORT_ACCESS_TAGS)
+    return not needed.intersection(lacking_export_access(user))
+
+
 def capabilities(user: CurrentUser) -> dict[str, bool]:
     reads = user.can(P.MEETINGS_READ)
     return {

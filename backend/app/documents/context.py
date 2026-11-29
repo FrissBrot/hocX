@@ -205,6 +205,10 @@ class BuildContext:
     # die Traktanden (``protocol_element``) werden dann einmal gemappt und als Kopie
     # wiederverwendet. Für die Abdeckung zählen nur Herkunft und Inhalt, nicht die Sprache.
     reuse_protocol_elements: bool = False
+    # Datenrechte, die dieser Aufbau verlangt hat (``require``: "writer", "finance"). Der Export
+    # merkt sie sich (options_json.access): ein fertiges PDF ohne Protokollbezug bekommt nur, wer
+    # dieselben Datenrechte hat (permissions.may_read_export).
+    used_access: set[str] = field(default_factory=set)
 
     def protocol_content(self, protocol: Any):
         """Alle Inhalte eines Protokolls (repository.ProtocolContent), einmal je Aufbau."""
@@ -242,6 +246,8 @@ class BuildContext:
         from app.core.permissions import P
         from app.documents.permissions import sees_personal_data
 
+        if access in ("writer", "finance"):
+            self.used_access.add(access)
         user = self.user
         if user is None:
             return
