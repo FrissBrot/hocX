@@ -28,7 +28,9 @@ services:
     # clamd over TCP (localhost:3310, same as CLAMAV_PORT below), not the unix socket, so it
     # is unaffected by this switch.
     user: "clamav"
-    entrypoint: ["/init-unprivileged"]
+    # Videos (1.8.0): INSTREAM-Puffer bis 1 GiB auf Platte (TemporaryDirectory /var/lib/clamav/tmp im
+    # Datenbank-Volume, infra/clamav/clamd.conf) statt im RAM-tmpfs - gemessen: 1 GiB in ~46 s.
+    entrypoint: ["/bin/sh", "-c", "mkdir -p /var/lib/clamav/tmp && exec /init-unprivileged"]
     cap_drop:
       - ALL
     security_opt:
