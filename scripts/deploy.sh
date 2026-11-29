@@ -488,6 +488,21 @@ run_preflight() {
   elif [ -n "${CLOUD_IMPORT_GOOGLE_API_KEY:-}" ]; then
     echo "Hinweis: CLOUD_IMPORT_PICKER_DOMAIN fehlt - Google Drive wird nicht angeboten (RUNBOOK 27.2)." >&2
   fi
+  # Claude-Zugriff (1.8): eigener Host des Connectors, nicht App-, Admin-, Abgabebox-, Doku-, Website-
+  # oder Picker-Domain (eigener Router, eigenes Zertifikat). Leer = Funktion nicht eingerichtet.
+  if [ -n "${CLAUDE_CONNECTOR_DOMAIN:-}" ]; then
+    if ! [[ "${CLAUDE_CONNECTOR_DOMAIN}" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$ ]]; then
+      echo "CLAUDE_CONNECTOR_DOMAIN muss ein Hostname sein (z. B. connect.hocx.ch, ohne https:// und ohne Port)." >&2
+      return 1
+    fi
+    local claude_other
+    for claude_other in "${TRAEFIK_DOMAIN:-}" "${TRAEFIK_ADMIN_DOMAIN:-}" "${TRAEFIK_ABGABEBOX_DOMAIN:-}" "${TRAEFIK_DOCS_DOMAIN:-}" "${TRAEFIK_WEBSITE_DOMAIN:-}" "${CLOUD_IMPORT_PICKER_DOMAIN:-}"; do
+      if [ -n "$claude_other" ] && [ "$claude_other" = "$CLAUDE_CONNECTOR_DOMAIN" ]; then
+        echo "CLAUDE_CONNECTOR_DOMAIN muss eine eigene Subdomain sein (nicht $claude_other)." >&2
+        return 1
+      fi
+    done
+  fi
   if [ -n "${CLOUD_IMPORT_GOOGLE_CLIENT_SECRET_EXPIRES:-}" ] && ! [[ "${CLOUD_IMPORT_GOOGLE_CLIENT_SECRET_EXPIRES}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
     echo "CLOUD_IMPORT_GOOGLE_CLIENT_SECRET_EXPIRES muss leer oder ein Datum (JJJJ-MM-TT) sein." >&2
     return 1
@@ -840,7 +855,7 @@ prepare_acme_dir() {
 # Release-Manifest merkt sich, welche davon das Release hatte - ein Rollback auf ein älteres
 # Release (z. B. 1.1.x ohne Objektspeicher/Backup/Dokumentverarbeitung) stoppt die übrigen,
 # statt sie mit dem neuen Image neben dem alten Backend weiterlaufen zu lassen.
-BACKEND_IMAGE_WORKERS=(storage-worker backup-worker document-worker job-worker)
+BACKEND_IMAGE_WORKERS=(storage-worker backup-worker document-worker job-worker claude-connector)
 
 backend_workers_in_compose() {
   local worker found=()

@@ -205,6 +205,9 @@ services:
       CLAMAV_HOST: clamav
       REDIS_URL: redis://redis:6379/0
       REDIS_PASSWORD_FILE: /run/secrets/redis_password
+      # Claude-Zugriff (1.8): Connector-URL für die Einstellungsseiten und den Systemcheck
+      CLAUDE_CONNECTOR_DOMAIN: ${CLAUDE_CONNECTOR_DOMAIN:-}
+      CLAUDE_CONNECTOR_CONSENT_URL: ${CLAUDE_CONNECTOR_CONSENT_URL:-}
       DOCKER_API_URL: http://docker-socket-proxy:2375
       TRAEFIK_DYNAMIC_CONFIG_DIR: /app/traefik_dynamic
       ROUTER_PREFIX: ${ROUTER_PREFIX:-hocx}
@@ -1110,6 +1113,93 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Claude-Zugriff (MCP-Connector, nur lesend, 1.8.0; app/claude_access/connector_app.py): eigene
+  # App mit nur OAuth, Metadaten und /mcp - die Router der Haupt-App (inkl. Admin-API) sind in diesem
+  # Prozess nicht vorhanden. Eigener Host (CLAUDE_CONNECTOR_DOMAIN), eigener Router, eigener DB-Pool.
+  # Ohne CLAUDE_CONNECTOR_DOMAIN läuft der Dienst, antwortet aber «nicht eingerichtet» (503).
+  claude-connector:
+    image: ${HOCX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}}
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 256
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    entrypoint: ["uvicorn", "app.claude_access.connector_app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--timeout-keep-alive", "75", "--no-access-log", "--no-server-header"]
+    command: []
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    environment:
+      HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
+      # Keine Anmelde-/Admin-Secrets (SECRETLESS_PROCESS_KINDS): signiert keine Sessions.
+      HOCX_PROCESS_KIND: claude-connector
+      DB_POOL_SIZE: "4"
+      DB_MAX_OVERFLOW: "2"
+      APP_DATABASE_URL_FILE: /run/secrets/app_database_url
+      PYTHONPATH: /app
+      STORAGE_ROOT: /app/storage
+      UPLOAD_ROOT: /app/storage/uploads
+      STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
+      STORAGE_WORK_ROOT: /app/storage-local/work
+      REDIS_URL: redis://redis:6379/0
+      REDIS_PASSWORD_FILE: /run/secrets/redis_password
+      TRAEFIK_DOMAIN: ${TRAEFIK_DOMAIN}
+      CLAUDE_CONNECTOR_DOMAIN: ${CLAUDE_CONNECTOR_DOMAIN:-}
+      CLAUDE_CONNECTOR_CONSENT_URL: ${CLAUDE_CONNECTOR_CONSENT_URL:-}
+      CLAUDE_ALLOWED_CLIENT_IDS: ${CLAUDE_ALLOWED_CLIENT_IDS:-https://claude.ai/oauth/mcp-oauth-client-metadata}
+      CLAUDE_ALLOWED_REDIRECT_URIS: ${CLAUDE_ALLOWED_REDIRECT_URIS:-https://claude.ai/api/mcp/auth_callback}
+      CLAUDE_LIMIT_CALLS_PER_MINUTE: ${CLAUDE_LIMIT_CALLS_PER_MINUTE:-60}
+      CLAUDE_LIMIT_CALLS_PER_DAY: ${CLAUDE_LIMIT_CALLS_PER_DAY:-1000}
+      CLAUDE_LIMIT_IMAGES_PER_DAY: ${CLAUDE_LIMIT_IMAGES_PER_DAY:-300}
+      CLAUDE_LIMIT_ORIGINALS_PER_DAY: ${CLAUDE_LIMIT_ORIGINALS_PER_DAY:-30}
+      CLAUDE_LIMIT_TEXT_CHARS_PER_DAY: ${CLAUDE_LIMIT_TEXT_CHARS_PER_DAY:-20000000}
+    secrets:
+      - app_database_url
+      - storage_credentials_key
+      - redis_password
+    volumes:
+      - ${HOCX_STORAGE_PATH:-./storage}:/app/storage:ro
+      - ./storage-local/work:/app/storage-local/work
+    networks:
+      - edge
+      - default
+      - storage
+      - cache
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${COMPOSE_PROJECT_NAME}_edge"
+      # Nur die Pfade des Connectors; alles andere auf diesem Host ergibt 404 von Traefik.
+      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.rule=Host(`${CLAUDE_CONNECTOR_DOMAIN:-claude-connector.invalid}`) && (Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`))"
+      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.entrypoints=websecure"
+      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.tls.certresolver=${CLAUDE_CONNECTOR_DOMAIN:+${TRAEFIK_CERTRESOLVER:-letsencrypt}}"
+      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.priority=100"
+      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.service=${ROUTER_PREFIX:-hocx}-claude-connector"
+      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.middlewares=maintenance-errors-api@file,${ROUTER_PREFIX:-hocx}-claude-inflight,${ROUTER_PREFIX:-hocx}-claude-ratelimit"
+      - "traefik.http.services.${ROUTER_PREFIX:-hocx}-claude-connector.loadbalancer.server.port=8000"
+      - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-claude-inflight.inflightreq.amount=30"
+      - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-claude-inflight.inflightreq.sourcecriterion.ipstrategy.depth=0"
+      - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-claude-ratelimit.ratelimit.average=120"
+      - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-claude-ratelimit.ratelimit.burst=60"
+      - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-claude-ratelimit.ratelimit.period=1m"
     logging:
       driver: json-file
       options:
