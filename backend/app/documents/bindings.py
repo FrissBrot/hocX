@@ -493,10 +493,14 @@ def _load_members(resolver: BindingResolver) -> dict[str, Any]:
         ctx.require("writer")
     except DocumentPermissionError:
         return values
+    # E-Mail wie in GET /participants nur mit participants.contacts; sonst leer, mit Platzhalter
+    show_email = ctx.sees_contacts()
+    if not show_email and any(getattr(row, "email", None) for row in rows):
+        ctx.restriction_note("contactsHidden")
     values["active"] = [
         {
             "name": row.display_name,
-            "email": getattr(row, "email", None) or "",
+            "email": (getattr(row, "email", None) or "") if show_email else "",
             "joined_at": getattr(row, "joined_at", None),
             "role": "",
         }

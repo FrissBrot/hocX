@@ -201,14 +201,23 @@ def _members(ctx: BuildContext, *, active_only: bool, template_ref: Any = None) 
 
 def provide_member_list(ctx: BuildContext, spec: BlockSpec, params: MemberListParams):
     members = _members(ctx, active_only=params.active_only, template_ref=params.template_id)
-    roles = role_service.role_labels(ctx.db, ctx.tenant_id, [member.id for member in members], ctx.language) if "role" in params.columns else {}
+    # Kontaktdaten und Rollen wie in GET /participants: E-Mail nur mit participants.contacts,
+    # Rollen nur für Verwaltende. Die Spalte entfällt mit Platzhalter (nie stillschweigend).
+    wanted = list(params.columns)
+    if "email" in wanted and not ctx.sees_contacts():
+        wanted.remove("email")
+        ctx.restriction_note("contactsHidden")
+    if "role" in wanted and not ctx.sees_roles():
+        wanted.remove("role")
+        ctx.restriction_note("rolesHidden")
+    roles = role_service.role_labels(ctx.db, ctx.tenant_id, [member.id for member in members], ctx.language) if "role" in wanted else {}
     columns = [col("name", "col.name", width="fill")]
     labels = {"email": "col.email", "role": "col.role", "joined_at": "col.joined", "left_at": "col.left", "status": "col.status"}
-    columns += [col(key, labels[key]) for key in params.columns]
+    columns += [col(key, labels[key]) for key in wanted]
     rows: list[TableRow] = []
     for member in members:
         cells = [text_cell(member.display_name)]
-        for key in params.columns:
+        for key in wanted:
             if key == "email":
                 cells.append(text_cell(member.email or ""))
             elif key == "role":
