@@ -155,6 +155,7 @@ def test_manual_change_and_manual_delete_are_never_overwritten(db, fake):
     connection_id = _create(db, admin).connection.id
     edited = _by_title(db, tenant.id, "Bundesfeiertag")
     edited.title, edited.description = "1. August Brunch", "Treffpunkt Waldhütte"
+    db.flush()  # vor dem nächsten _by_title (expire_all verwirft Ungespeichertes)
     removed = _by_title(db, tenant.id, "Weihnachten")
     removed_id = removed.id
     db.delete(removed)
@@ -176,7 +177,7 @@ def test_manual_change_and_manual_delete_are_never_overwritten(db, fake):
     from app.schemas.event import EventRead
 
     reader = make_current_user(tenant.id, role="reader", permissions=frozenset({"meetings.read"}))
-    listed = {item.id: EventRead.model_validate(item) for item in event_routes.list_events(skip=0, limit=500, db=db, user=reader)}
+    listed = {read.id: read for read in (EventRead.model_validate(item) for item in event_routes.list_events(skip=0, limit=500, db=db, user=reader))}
     assert listed[edited.public_id].integration_source.model_dump() == {"provider": "openholidays", "managed": False}
     managed = next(item for item in listed.values() if item.title == "Neujahrstag" and item.event_date == date(2026, 1, 1))
     assert managed.integration_source.managed is True
@@ -292,6 +293,10 @@ def test_disconnect_keeps_or_deletes_events(db, fake):
     assert len(_events(db, tenant.id)) == count
     assert db.scalar(text("SELECT count(*) FROM integration_event_link WHERE tenant_id = :t"), {"t": tenant.id}) == 0
 
+
+def test_disconnect_can_delete_events_but_keeps_edited(db, fake):
+    # Eigener Test: ein zweites Einrichten nach einem Commit verträgt sich nicht mit dem
+    # Savepoint-Neustart des db-Fixtures (begin_nested in der Route)
     other = make_tenant(db, "Zweiter")
     admin2 = _admin(db, other)
     drop_id = _create(db, admin2, school=False).connection.id
