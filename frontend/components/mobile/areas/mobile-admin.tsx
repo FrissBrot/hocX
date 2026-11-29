@@ -573,6 +573,7 @@ const TENANT_TABS = [
   { href: "/tenant-settings/verification", key: "verification" },
   { href: "/tenant-settings/privacy", key: "privacy" },
   { href: "/tenant-settings/links", key: "links" },
+  { href: "/tenant-settings/claude", key: "claude" },
   { href: "/tenant-settings/retention", key: "retention" },
   { href: "/tenant-settings/activity", key: "activity" },
   { href: "/tenant-settings/search", key: "search" },
@@ -588,7 +589,7 @@ export function MobileTenantSettings({ title, children }: { title: string; child
   const pathname = usePathname();
   const openMore = useOpenMore();
   const active = TENANT_TABS.find((tab) => tab.href === pathname)?.key ?? "general";
-  const labels = { general: tNav("general"), domains: tNav("domains"), subscription: tNav("subscriptionAndUsage"), verification: tNav("documentVerification"), privacy: tNav("privacy"), links: tNav("publicLinks"), retention: tNav("retention"), activity: tNav("activity"), search: tNav("searchSynonyms"), externalSources: tNav("externalSources") };
+  const labels = { general: tNav("general"), domains: tNav("domains"), subscription: tNav("subscriptionAndUsage"), verification: tNav("documentVerification"), privacy: tNav("privacy"), links: tNav("publicLinks"), claude: tNav("claudeAccess"), retention: tNav("retention"), activity: tNav("activity"), search: tNav("searchSynonyms"), externalSources: tNav("externalSources") };
   return (
     <div className={`mobile-page${active === "domains" ? " mobile-page-list" : ""}`}>
       <MobileSubHeader title={title} backLabel={tMobile("tabs.more")} onBack={openMore} />

@@ -2111,5 +2111,57 @@
         }
       }
     }
+  },
+  "claudeAccess": {
+    "title": "Accès Claude",
+    "intro": "Chiffres du connecteur MCP pour toutes les organisations, sans contenu, ID d'objets ni personnes. L'arrêt d'urgence bloque immédiatement chaque requête.",
+    "loadFailed": "L'aperçu n'a pas pu être chargé.",
+    "kpis": {
+      "title": "Chiffres clés",
+      "tenants": "Organisations avec autorisation",
+      "connections": "Connexions actives",
+      "calls24h": "Requêtes 24 h",
+      "calls30d": "{count, plural, one {{formatted} requête en 30 jours} other {{formatted} requêtes en 30 jours}}",
+      "denied24h": "Refus 24 h",
+      "limited24h": "Limite atteinte 24 h",
+      "withFeature": "{count, plural, one {{formatted} avec la fonction} other {{formatted} avec la fonction}}",
+      "pending": "{count, plural, one {{formatted} en attente de connexion} other {{formatted} en attente de connexion}}",
+      "errors24h": "Erreurs 24 h",
+      "tokenReuse30d": "Jeton réutilisé 30 j"
+    },
+    "plans": {
+      "title": "Attribution aux plans",
+      "description": "Quels plans incluent la fonction « Accès Claude ». À modifier dans l'éditeur de plans.",
+      "edit": "Modifier les plans",
+      "empty": "Aucun plan.",
+      "included": "Inclus",
+      "notIncluded": "Non inclus",
+      "columns": {
+        "plan": "Plan",
+        "included": "Accès Claude",
+        "tenants": "Organisations"
+      }
+    },
+    "switch": {
+      "enable": "Activer l'accès Claude",
+      "disable": "Arrêt d'urgence : tout bloquer",
+      "enableTitle": "Réactiver l'accès Claude ?",
+      "disableTitle": "Bloquer l'accès Claude pour tous ?",
+      "enableMessage": "Les organisations avec autorisation peuvent à nouveau lire via Claude.",
+      "disableMessage": "Chaque requête via le connecteur est refusée immédiatement, pour toutes les organisations. Les connexions et paramètres sont conservés.",
+      "enabled": "Accès Claude activé",
+      "disabled": "Accès Claude bloqué pour tous",
+      "failed": "Le réglage n'a pas pu être appliqué.",
+      "offBanner": "L'arrêt d'urgence est actif : Claude ne peut actuellement lire dans aucune organisation."
+    },
+    "systemHint": "L'état du service du connecteur est affiché sous <link>État du système</link>.",
+    "notConfigured": "Le service du connecteur n'est pas configuré (domaine manquant). L'activation n'est possible qu'ensuite.",
+    "daily": {
+      "title": "Requêtes des 30 derniers jours",
+      "bucket": "Jour",
+      "calls": "Requêtes",
+      "denied": "Refus",
+      "limited": "Limite atteinte"
+    }
   }
 }

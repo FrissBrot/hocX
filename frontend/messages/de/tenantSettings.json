@@ -353,7 +353,8 @@
       "calendar": "Kalender",
       "accounts": "Konten",
       "partners": "Partner-Organisationen",
-      "other": "Weitere"
+      "other": "Weitere",
+      "claude": "Claude"
     },
     "kind": {
       "share_files": "Dateien",

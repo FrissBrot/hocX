@@ -2111,5 +2111,57 @@
         }
       }
     }
+  },
+  "claudeAccess": {
+    "title": "Accesso Claude",
+    "intro": "Cifre del connettore MCP per tutte le organizzazioni, senza contenuti, ID di oggetti o persone. L'interruttore di emergenza blocca subito ogni richiesta.",
+    "loadFailed": "Non è stato possibile caricare la panoramica.",
+    "kpis": {
+      "title": "Cifre chiave",
+      "tenants": "Organizzazioni con autorizzazione",
+      "connections": "Collegamenti attivi",
+      "calls24h": "Richieste 24 h",
+      "calls30d": "{count, plural, one {{formatted} richiesta in 30 giorni} other {{formatted} richieste in 30 giorni}}",
+      "denied24h": "Rifiuti 24 h",
+      "limited24h": "Limite raggiunto 24 h",
+      "withFeature": "{count, plural, one {{formatted} con la funzione} other {{formatted} con la funzione}}",
+      "pending": "{count, plural, one {{formatted} in attesa di collegamento} other {{formatted} in attesa di collegamento}}",
+      "errors24h": "Errori 24 h",
+      "tokenReuse30d": "Token riutilizzato 30 g"
+    },
+    "plans": {
+      "title": "Assegnazione ai piani",
+      "description": "Quali piani includono la funzione «Accesso Claude». Da modificare nell'editor dei piani.",
+      "edit": "Modifica piani",
+      "empty": "Nessun piano.",
+      "included": "Incluso",
+      "notIncluded": "Non incluso",
+      "columns": {
+        "plan": "Piano",
+        "included": "Accesso Claude",
+        "tenants": "Organizzazioni"
+      }
+    },
+    "switch": {
+      "enable": "Attiva l'accesso Claude",
+      "disable": "Interruttore di emergenza: blocca tutto",
+      "enableTitle": "Riattivare l'accesso Claude?",
+      "disableTitle": "Bloccare l'accesso Claude per tutti?",
+      "enableMessage": "Le organizzazioni con autorizzazione possono di nuovo leggere tramite Claude.",
+      "disableMessage": "Ogni richiesta tramite il connettore viene rifiutata subito, per tutte le organizzazioni. Collegamenti e impostazioni restano salvati.",
+      "enabled": "Accesso Claude attivato",
+      "disabled": "Accesso Claude bloccato per tutti",
+      "failed": "Non è stato possibile impostare l'interruttore.",
+      "offBanner": "L'interruttore di emergenza è attivo: Claude non può attualmente leggere in nessuna organizzazione."
+    },
+    "systemHint": "Lo stato del servizio del connettore è visibile in <link>Stato del sistema</link>.",
+    "notConfigured": "Il servizio del connettore non è configurato (dominio mancante). L'attivazione è possibile solo dopo.",
+    "daily": {
+      "title": "Richieste degli ultimi 30 giorni",
+      "bucket": "Giorno",
+      "calls": "Richieste",
+      "denied": "Rifiuti",
+      "limited": "Limite raggiunto"
+    }
   }
 }

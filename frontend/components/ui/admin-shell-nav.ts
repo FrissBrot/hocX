@@ -84,6 +84,8 @@ const NAV: AdminNavGroup[] = [
       { href: "/admin/error-logs", labelKey: "nav.errorLogs", icon: "errors", ownerOnly: true },
       { href: "/admin/upload-pipeline", labelKey: "nav.uploadPipeline", icon: "pipeline", ownerOnly: true },
       { href: "/admin/cloud-imports", labelKey: "nav.cloudImports", icon: "pipeline", ownerOnly: true, keywordsKey: "keywords.cloudImports" },
+      // 1.8: Claude-Zugriff (MCP-Connector) - Kennzahlen, Plan-Zuordnung, globaler Notschalter
+      { href: "/admin/claude-access", labelKey: "nav.claudeAccess", icon: "system", ownerOnly: true, keywordsKey: "keywords.claudeAccess" },
       { href: "/admin/operations/delivery", labelKey: "nav.delivery", icon: "delivery", ownerOnly: true },
       { href: "/admin/storage", labelKey: "nav.storage", icon: "storage" },
       { href: "/admin/backups", labelKey: "nav.backups", icon: "backups", status: "backup_status" },

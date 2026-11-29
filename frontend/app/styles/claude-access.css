@@ -1,0 +1,441 @@
+/* Bereichs-CSS, geladen nur von: connections, tenant-settings/claude, claude-connect.
+   Claude-Zugriff (1.8, MCP-Connector nur lesend). Siehe design/DESIGN.md Abschnitt 10. */
+
+/* --- Gemeinsam: Schalter, Bereiche, Filter in Worten --- */
+.claude-switch {
+  align-items: flex-start;
+}
+
+.claude-area-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.claude-summary {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.claude-summary-area {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.claude-summary-area dt {
+  font-weight: 600;
+}
+
+.claude-summary-area dd {
+  margin: 0;
+}
+
+.claude-summary-lines {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.claude-summary-compact {
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.claude-summary-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.claude-summary-meta dt {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.claude-summary-meta dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.claude-area-choices {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.claude-area-choice-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* --- Filter-Editoren --- */
+.claude-filter {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.claude-filter-legend {
+  padding: 0 var(--space-1);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.claude-filter-fixed {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--info-bg);
+  color: var(--info-fg);
+  font-size: var(--text-sm);
+}
+
+.claude-filter-lead {
+  margin: 0;
+}
+
+.claude-photo-results {
+  display: grid;
+  gap: var(--space-1);
+  max-height: 220px;
+  margin: 0;
+  padding: var(--space-2);
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  list-style: none;
+}
+
+.claude-photo-option {
+  color: var(--text);
+}
+
+.claude-photo-selected {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.claude-photo-selected-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claude-photo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: 2px var(--space-1) 2px var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--panel-solid);
+  font-size: var(--text-sm);
+}
+
+.claude-photo-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Assistent: feste Höhe, damit Schritte und Buttons nicht springen (DESIGN.md Abschnitt 8) --- */
+@media (min-width: 901px) {
+  .claude-wizard.modal-shell {
+    height: min(760px, calc(100dvh - 2 * clamp(16px, 2.5vw, 28px)));
+  }
+}
+
+.claude-wizard-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0 0 var(--space-3);
+  border-bottom: 1px solid var(--border);
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.claude-wizard-step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.claude-wizard-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.claude-wizard-step-current {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.claude-wizard-step-current .claude-wizard-step-number {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-solid);
+}
+
+.claude-wizard-step-done .claude-wizard-step-number {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.claude-wizard-body {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.claude-wizard-heading {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.claude-consent-check {
+  align-items: flex-start;
+  color: var(--text);
+}
+
+/* --- Vorschau --- */
+.claude-preview {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+}
+
+.claude-preview-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.claude-preview-counts {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.claude-preview-sample {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.claude-preview-markdown {
+  max-height: 240px;
+  margin: 0;
+  padding: var(--space-3);
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* --- Anleitung Connector-URL --- */
+.claude-howto {
+  min-width: 0;
+}
+
+.claude-howto-steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.claude-log-body {
+  min-width: 0;
+}
+
+/* --- Abschnitt «Claude» auf Verknüpfungen --- */
+.claude-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.claude-connection-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claude-connection {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.claude-connection-closed {
+  background: var(--bg);
+}
+
+.claude-connection-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.claude-connection-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.claude-connection-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.claude-connection-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.claude-connection-details > summary {
+  cursor: pointer;
+  color: var(--accent-strong);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* --- Vereinseinstellungen --- */
+.claude-tenant-form {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.claude-tenant-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.claude-tenant-fieldset {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.claude-tenant-expiry {
+  max-width: 320px;
+}
+
+.claude-tenant-actions {
+  margin: 0;
+}
+
+.claude-user-name {
+  display: block;
+  font-weight: 500;
+}
+
+.claude-user-email {
+  display: block;
+  font-size: var(--text-xs);
+}
+
+/* --- Zustimmungsseite --- */
+.claude-consent {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.claude-consent-target {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+}
+
+.claude-consent-host {
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+.claude-consent-choices {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.claude-consent-connection {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.claude-consent-connection > p {
+  margin: 0;
+}
+
+.claude-consent-actions {
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .claude-filter {
+    padding: var(--space-3);
+  }
+
+  .claude-consent-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}

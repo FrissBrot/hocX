@@ -141,6 +141,9 @@
       },
       "externalSources": {
         "description": "eCamp-Lager verbinden: Aktivitäten für die Fotos holen."
+      },
+      "claudeAccess": {
+        "description": "Mitglieder geben ihrem Claude ausgewählte Vereinsdaten zum Lesen frei: Freigabe, Grenzen und Verbindungen."
       }
     }
   },

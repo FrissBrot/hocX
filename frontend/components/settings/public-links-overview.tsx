@@ -14,7 +14,7 @@ import { DEFAULT_LINK_VALIDITY_DAYS, defaultLinkExpiryDate } from "@/lib/public-
 import { formatDateTime, formatTimestampDate } from "@/lib/utils/format";
 import type { PartnerHistoryEntry, PublicLinkItem } from "@/types/api";
 
-type Group = "all" | "files" | "submissions" | "calendar" | "accounts" | "partners" | "other";
+type Group = "all" | "files" | "submissions" | "calendar" | "accounts" | "partners" | "claude" | "other";
 
 /**
  * Gruppe einer Link-Art fürs Filtern. Partner-Links auf eigene Alben gehören zu den
@@ -26,6 +26,8 @@ export function linkGroup(kind: string): Exclude<Group, "all"> {
   if (kind.startsWith("submission_")) return "submissions";
   if (kind.startsWith("calendar_")) return "calendar";
   if (kind.startsWith("account_")) return "accounts";
+  // Claude-Zugriff (1.8): Verbindungen der Mitglieder, verwaltet unter Mandant-Einstellungen › Claude-Zugriff
+  if (kind.startsWith("claude_")) return "claude";
   return "other";
 }
 
@@ -100,7 +102,18 @@ export function PublicLinksOverview({
     return result;
   }, [base]);
   const hasOther = links.some((link) => linkGroup(link.kind) === "other");
-  const groups: Group[] = ["all", "files", "submissions", "calendar", "accounts", "partners", ...(hasOther ? (["other"] as Group[]) : [])];
+  // Reiter «Claude» nur, wenn es Verbindungen gibt (Feature nicht in jedem Abo)
+  const hasClaude = links.some((link) => linkGroup(link.kind) === "claude");
+  const groups: Group[] = [
+    "all",
+    "files",
+    "submissions",
+    "calendar",
+    "accounts",
+    "partners",
+    ...(hasClaude ? (["claude"] as Group[]) : []),
+    ...(hasOther ? (["other"] as Group[]) : []),
+  ];
   const visible = group === "all" ? base : base.filter((link) => linkGroup(link.kind) === group);
 
   const partners = useMemo(() => {
