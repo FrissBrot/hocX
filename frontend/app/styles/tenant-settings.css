@@ -1371,6 +1371,7 @@
   font-size: var(--text-sm);
 }
 .holiday-kinds { gap: var(--space-3); }
+.holiday-fields { align-items: start; }
 .holiday-preview {
   display: grid;
   gap: var(--space-3);

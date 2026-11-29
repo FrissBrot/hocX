@@ -194,7 +194,7 @@ export function HolidayDialog({ connection, errorText, onClose, onSaved }: {
           <li>{t("guide.sync")}</li>
         </ol>
 
-        <div className="two-col">
+        <div className="two-col holiday-fields">
           <label className="field-stack">
             <span className="field-label">{t("country")}</span>
             <SearchableSelect
@@ -224,7 +224,7 @@ export function HolidayDialog({ connection, errorText, onClose, onSaved }: {
         </div>
 
         {cantons.length ? (
-          <div className="two-col">
+          <div className="two-col holiday-fields">
             <label className="field-stack">
               <span className="field-label">{t("locals")}</span>
               <SearchableMultiSelect

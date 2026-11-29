@@ -44,11 +44,12 @@ for (const width of [1440, 390]) {
     const dialog = page.getByRole("dialog", { name: "Feiertage & Schulferien einrichten" });
     await expect(dialog).toBeVisible();
     // Kanton wählen (ohne Fotostandorte kein Vorschlag): Auswahl per Tastatur
-    await dialog.getByRole("button", { name: "Nur landesweite Feiertage" }).click();
+    // Auslöser ist ein Knopf mit aria-haspopup="listbox" (im Accessibility-Baum «combobox»)
+    await dialog.locator("button.mini-menu-trigger", { hasText: "Nur landesweite Feiertage" }).click();
     await page.keyboard.type("Zürich");
     await page.keyboard.press("Enter");
     await page.keyboard.press("Escape");
-    await expect(dialog.getByRole("button", { name: /Zürich/ }).first()).toBeVisible();
+    await expect(dialog.locator("button.mini-menu-trigger", { hasText: "Zürich" })).toBeVisible();
     await expect(dialog.getByText(/\d+ Tage/).first()).toBeVisible({ timeout: 30_000 });
     // Modus per Tastatur: Pfeil wechselt zwischen den beiden Karten
     await dialog.getByRole("radio", { name: /Ferien & Feiertage \(nur zur Info\)/ }).focus();
@@ -63,7 +64,10 @@ for (const width of [1440, 390]) {
     const card = page.getByRole("region", { name: /Feiertage Zürich/ });
     await expect(card).toBeVisible();
     await expect(card.getByText("Wöchentlicher Abgleich")).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
     await shoot(page, "02-karte", width);
+    // Karte bleibt nach den Screenshots stehen (kein Neuaufbau der Seite mit leerem Stand)
+    await expect(card).toBeVisible();
 
     // Terminliste: Kennzeichen und eigener Filter
     await page.goto("/events");
@@ -74,9 +78,15 @@ for (const width of [1440, 390]) {
       await expect(page.getByText("Bundesfeiertag").first()).toBeVisible();
       await shoot(page, "03-terminliste", width);
       // Ausblenden per Schalter: der Seitenleisten-Eintrag verschwindet, der Schalter bleibt
-      await page.getByRole("switch", { name: "Ferien & Feiertage zeigen" }).uncheck();
+      // (die Checkbox liegt unter der Schiene; per Tastatur wie ein Nutzer: Fokus + Leertaste)
+      const show = page.getByRole("switch", { name: "Ferien & Feiertage zeigen" });
+      await show.focus();
+      await page.keyboard.press("Space");
+      await expect(show).not.toBeChecked();
       await expect(page.getByText("Bundesfeiertag")).toHaveCount(0);
-      await page.getByRole("switch", { name: "Ferien & Feiertage zeigen" }).check();
+      await show.focus();
+      await page.keyboard.press("Space");
+      await expect(show).toBeChecked();
     }
 
     // Kalender-Abo: Schalter vorhanden (Standard aus)
