@@ -7,13 +7,14 @@ nicht in der Terminliste, in Protokollen oder Pendenzen.
 
 ## Lager verbinden {#verbinden}
 
-**Einstellungen › Externe Quellen › eCamp-Lager verbinden** (Recht «Externe Quellen verwalten»,
-standardmässig nur Vereins-Admins).
+**Einstellungen › Externe Quellen › Quelle verbinden** (Recht «Externe Quellen verwalten»,
+standardmässig nur Vereins-Admins). Der Dialog führt in Schritten durch das Verbinden:
 
-1. E-Mail und Passwort deines eCamp-Kontos eingeben.
-2. Adresse des Lagers einfügen (Lager in eCamp öffnen, Adresse aus dem Browser kopieren) oder mit
-   «Meine Lager anzeigen» auswählen.
-3. Wählen, was mit dem Passwort geschieht:
+1. **Weg:** «Mit eCamp-Anmeldung» (empfohlen) oder «Programmdatei hochladen» (ohne Passwort, siehe unten).
+2. **Anmeldung:** E-Mail und Passwort deines eCamp-Kontos eingeben, dann «Meine Lager anzeigen».
+3. **Lager:** Lager auswählen oder unter «Anderes Lager» die Adresse einfügen (Lager in eCamp öffnen,
+   Adresse aus dem Browser kopieren). Den Namen in hocX kannst du anpassen.
+4. **Abgleich:** Wählen, was mit dem Passwort geschieht:
 
 | | Nur einmalig verwenden | Passwort in hocX merken |
 |---|---|---|
@@ -35,6 +36,11 @@ Solche eCamp-Konten haben kein Passwort. Zwei Wege:
   12 Zeichen nach `/camps/` in der Lager-Adresse), die Seite als Datei speichern und in hocX unter
   «Programmdatei hochladen» auswählen. Optional dazu `…/api/camps/<Lager-ID>.jsonhal` (liefert den
   Lagernamen und die Perioden). Für einen neuen Stand lädst du die Datei erneut hoch.
+  Die Anleitung steht auch im Dialog: Fügst du dort die Adresse des Lagers ein, erstellt hocX beide
+  Links fertig zum Öffnen oder Kopieren.
+
+Unter jeder Verbindung stehen ihre Lager mit einem Schalter «Im Abgleich»: ein ausgeschaltetes Lager
+überspringt hocX beim Abgleich, seine Aktivitäten bleiben.
 
 ## Abgleich {#abgleich}
 
