@@ -247,9 +247,11 @@ function Posture({ situation, top, onOpen }: { situation: SecuritySituation; top
               <span className="admin-security-mono">{incidentLabel(top.id)}</span>
               <Badge variant={severityVariant(top.severity)} dot>{tRoot(`severity.${top.severity}`)}</Badge>
               <strong>{incidentTitle(top)}</strong>
-              <span className="muted">{t("since", { time: formatDateTime(top.first_seen_at, locale) })}</span>
             </button>
-            {posture.open > 1 ? <span className="muted">{t("moreOpen", { count: posture.open - 1 })}</span> : null}
+            <span className="muted">
+              {t("since", { time: formatDateTime(top.first_seen_at, locale) })}
+              {posture.open > 1 ? <> · {t("moreOpen", { count: posture.open - 1 })}</> : null}
+            </span>
           </div>
         ) : null}
       </div>
@@ -400,20 +402,6 @@ function TrafficChart({ situation, onSelect }: { situation: SecuritySituation; o
           {asTable ? t("showChart") : t("showTable")}
         </button>
       </div>
-      <div className="admin-situation-series" role="group" aria-label={t("seriesLabel")}>
-        {SITUATION_SERIES.map((key) => (
-          <button
-            key={key}
-            type="button"
-            className={`button-pill${hidden.includes(key) ? "" : " button-pill-active"}`}
-            aria-pressed={!hidden.includes(key)}
-            onClick={() => setHidden((current) => (current.includes(key) ? current.filter((value) => value !== key) : [...current, key]))}
-          >
-            <span className={`admin-security-swatch admin-situation-fill-${key}`} aria-hidden="true" />
-            {t(`series.${key}`)}
-          </button>
-        ))}
-      </div>
       {asTable ? (
         <DataTable columns={[t("columns.bucket"), t("series.failures"), t("series.blocked"), t("series.challenged"), t("series.successes")]}>
           {situation.points.map((point) => (
@@ -461,6 +449,21 @@ function TrafficChart({ situation, onSelect }: { situation: SecuritySituation; o
           <div className="admin-situation-ticks" aria-hidden="true">
             {ticks.map((point) => (
               <span key={point.start} style={{ left: `${positionPercent(point.start, situation.start, situation.end)}%` }}>{label(point.start)}</span>
+            ))}
+          </div>
+          {/* Reihen als Legende unter dem Diagramm: die Balken stehen so direkt unter dem Titel (1440×900 ohne Scrollen) */}
+          <div className="admin-situation-series" role="group" aria-label={t("seriesLabel")}>
+            {SITUATION_SERIES.map((key) => (
+              <button
+                key={key}
+                type="button"
+                className={`button-pill${hidden.includes(key) ? "" : " button-pill-active"}`}
+                aria-pressed={!hidden.includes(key)}
+                onClick={() => setHidden((current) => (current.includes(key) ? current.filter((value) => value !== key) : [...current, key]))}
+              >
+                <span className={`admin-security-swatch admin-situation-fill-${key}`} aria-hidden="true" />
+                {t(`series.${key}`)}
+              </button>
             ))}
           </div>
           <p className="field-help">{t("scaleHint", { minutes: situation.bucket_minutes })}</p>

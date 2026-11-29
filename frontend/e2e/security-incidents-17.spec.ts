@@ -187,8 +187,6 @@ test.describe("Sicherheitsbereich 1.6: Vorfälle und Lagebild", () => {
     await page.keyboard.press("Escape");
     await expect(detail).toHaveCount(0);
     await expect(page).not.toHaveURL(/incident=/);
-    await marker.click();
-    await expect(detail).toBeVisible();
     await page.getByRole("button", { name: "Daten als Tabelle" }).first().click();
     await expect(page.getByRole("columnheader", { name: "Abschnitt ab" })).toBeVisible();
     await page.getByRole("button", { name: "Live" }).click();

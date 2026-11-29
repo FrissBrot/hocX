@@ -1219,6 +1219,7 @@
   grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, 300px);
   align-items: center;
   gap: var(--space-3) var(--space-5);
+  padding-block: var(--space-3);
   border-left: 4px solid var(--success);
 }
 
@@ -1250,7 +1251,8 @@
 .admin-situation-posture-attack_mode { border-color: var(--danger); border-left-color: var(--danger); }
 .admin-situation-posture-elevated { border-color: var(--warning); border-left-color: var(--warning); }
 
-.admin-situation-top-incident { align-items: flex-start; gap: var(--space-1); }
+/* Label und Vorfall in einer Zeile, damit der Verlauf bei 1440×900 ohne Scrollen sichtbar bleibt */
+.admin-situation-top-incident { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
 
 /* Vorfall als <button> (öffnet das Detail im Lagebild): eigene Klasse ohne button-Präfix */
 .admin-situation-top-link {
@@ -1275,9 +1277,15 @@
 
 /* Vier grosse Kacheln in einer Reihe (wie die Übersicht vor 1.7), ab 900 px zwei je Reihe */
 .admin-kpi-row.admin-situation-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.admin-situation-kpis .stat-tile { gap: var(--space-2); padding: var(--space-4) var(--space-5); }
+.admin-situation-kpis .stat-tile { gap: var(--space-1); padding: var(--space-3) var(--space-5); }
 .admin-situation-kpis .stat-tile-label { font-size: var(--text-sm); }
 .admin-situation-kpis .stat-tile-value { font-size: var(--text-3xl); }
+
+/* Desktop: Verlauf rechts neben der Zahl statt darunter (Kacheln niedriger, Diagramm im ersten Blick) */
+@media (min-width: 901px) {
+  .admin-situation-kpis .stat-tile { position: relative; }
+  .admin-situation-kpis .stat-tile .sparkline { position: absolute; top: var(--space-6); right: var(--space-5); margin-top: 0; }
+}
 
 /* Übrige Kennzahlen kompakt in einer Zeile */
 .admin-situation-more {
@@ -1339,6 +1347,7 @@
 .admin-situation-series {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
 }
 
@@ -1505,7 +1514,7 @@
   .admin-kpi-row.admin-situation-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .admin-situation-kpis .stat-tile { padding: var(--space-3); }
   .admin-situation-kpis .stat-tile-value { font-size: var(--text-2xl); }
   .admin-situation-incidents:not(.admin-situation-incidents-selected) .admin-situation-queue { grid-template-columns: minmax(0, 1fr); }
