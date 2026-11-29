@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { AccessLogModal } from "@/components/claude-access/access-log-modal";
-import { ConnectionWizard } from "@/components/claude-access/connection-wizard";
+import dynamic from "next/dynamic";
 import { ConnectorHowTo } from "@/components/claude-access/connector-how-to";
 import { AreaList, ConfigSummaryList, ConnectionStatusBadge, RestrictionHint } from "@/components/claude-access/shared";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
@@ -17,6 +16,11 @@ import { fetchClaudeLog, prepareClaudeConnection, revokeClaudeConnection } from 
 import { canAddConnection, needsPrepare, openConnections } from "@/lib/claude-access/config";
 import type { ClaudeAccessMe, ClaudeConnection } from "@/lib/claude-access/types";
 import { formatDateTime, formatTime, formatTimestampDate } from "@/lib/utils/format";
+
+// Assistent und Zugriffsprotokoll erst beim Öffnen laden: /connections bleibt im Bundle-Budget
+// (die Seite zeigt sonst nur Kalender-Verknüpfungen und die Verbindungsliste).
+const ConnectionWizard = dynamic(() => import("@/components/claude-access/connection-wizard").then((m) => m.ConnectionWizard), { ssr: false });
+const AccessLogModal = dynamic(() => import("@/components/claude-access/access-log-modal").then((m) => m.AccessLogModal), { ssr: false });
 
 /**
  * Abschnitt «Claude» auf «Verknüpfungen» (Plan Abschnitt 6, Benutzerkonto): eigene Verbindungen mit
@@ -188,7 +192,7 @@ export function ClaudeConnectionsSection({
           <ul className="claude-connection-list">{closed.map(card)}</ul>
         </details>
       ) : null}
-      {me.available ? (
+      {me.available && wizardOpen ? (
         <ConnectionWizard open={wizardOpen} me={me} connection={editing} onClose={() => setWizardOpen(false)} onSaved={upsert} />
       ) : null}
       {logFor ? (
