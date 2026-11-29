@@ -166,10 +166,16 @@ def _normalize_image(data: bytes) -> tuple[bytes, str]:
         image = ImageOps.exif_transpose(source)
         image.thumbnail((IMAGE_MAX_PIXELS, IMAGE_MAX_PIXELS))
         buffer = io.BytesIO()
-        if image.mode in ("RGBA", "LA", "P"):
-            image.convert("RGBA").save(buffer, format="PNG", optimize=True)
+        as_png = image.mode in ("RGBA", "LA", "P")
+        clean = image.convert("RGBA" if as_png else "RGB")
+        # Pillow schreibt einzelne Felder aus ``info`` von selbst mit (JPEG: Kommentar, je nach
+        # Version auch das XMP-Paket mit Standort/Urheber). Nur das Farbprofil bleibt.
+        icc_profile = clean.info.get("icc_profile")
+        clean.info = {"icc_profile": icc_profile} if icc_profile else {}
+        if as_png:
+            clean.save(buffer, format="PNG", optimize=True)
             return buffer.getvalue(), "png"
-        image.convert("RGB").save(buffer, format="JPEG", quality=88)
+        clean.save(buffer, format="JPEG", quality=88)
         return buffer.getvalue(), "jpg"
 
 
