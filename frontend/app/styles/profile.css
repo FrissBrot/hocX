@@ -420,11 +420,6 @@
   background: var(--accent);
 }
 
-.profile-modal-note {
-  margin-right: auto;
-  align-self: center;
-}
-
 /* Sicherheitsstatus */
 .profile-band {
   display: flex;
@@ -609,4 +604,9 @@
   .profile-row {
     flex-wrap: wrap;
   }
+}
+
+/* Passwort ändern: Hilfetext unter «Neues Passwort» darf das Nachbarfeld nicht strecken */
+.profile-form .two-col {
+  align-items: start;
 }

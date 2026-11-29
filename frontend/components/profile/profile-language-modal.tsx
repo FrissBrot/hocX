@@ -77,7 +77,6 @@ export function ProfileLanguageModal({ current, onClose, onSaved }: Props) {
       onClose={onClose}
       footer={
         <div className="modal-actions">
-          <span className="field-help profile-modal-note">{t("formatNote")}</span>
           <button type="button" className="button-ghost" onClick={onClose} disabled={busy}>
             {t("cancel")}
           </button>
@@ -123,6 +122,7 @@ export function ProfileLanguageModal({ current, onClose, onSaved }: Props) {
             })}
           </div>
         )}
+        <p className="field-help">{t("formatNote")}</p>
       </div>
     </Modal>
   );
