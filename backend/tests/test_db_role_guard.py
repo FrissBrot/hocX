@@ -62,10 +62,11 @@ def test_worker_without_app_database_url_is_allowed_outside_production(monkeypat
     assert _settings().app_database_url == ""
 
 
-@pytest.mark.parametrize("process_kind", [None, "backend", "backup-worker"])
+@pytest.mark.parametrize("process_kind", [None, "backend", "backup-worker", "migrate"])
 def test_migration_cli_and_backup_worker_load_config_without_app_database_url(monkeypatch, process_kind):
-    """`run --rm backend alembic …`, admin_cli und maintenance_cli laufen als Prozessart «backend»
-    und nur mit der Owner-URL (CI: migration-check); der backup-worker braucht die Owner-Rolle."""
+    """Der Migrationsdienst (Prozessart «migrate», M1), admin_cli/maintenance_cli und alembic
+    ausserhalb des Release-Stacks (Prozessart «backend», CI: migration-check) laufen nur mit der
+    Owner-URL; der backup-worker braucht die Owner-Rolle."""
     extra = {"HOCX_PROCESS_KIND": process_kind} if process_kind else {}
     _production_env(monkeypatch, **extra)
     assert _settings().app_database_url == ""
@@ -190,3 +191,47 @@ def test_lifespan_runs_the_check_before_anything_else():
     tree = ast.parse(inspect.getsource(main.lifespan))
     try_block = next(node for node in ast.walk(tree) if isinstance(node, ast.Try))
     assert ast.unparse(try_block.body[0]) == "db_role_guard.validate_startup()"
+
+
+# --- M1: Migrations-Secrets gehören nicht ins laufende Backend --------------------------------
+
+
+def test_backend_warns_in_production_when_it_sees_migration_secrets(monkeypatch, caplog, capsys):
+    """Ohne Abbruch (Quellcode-Instanz mit env_file), aber sichtbar; nur Namen, nie Werte."""
+    _configure(monkeypatch, environment="production", app_database_url=APP_URL)
+    owner_url = f"postgresql+psycopg://hocx:{secrets.token_hex(8)}@db:5432/hocx"
+    monkeypatch.setenv("DATABASE_URL", owner_url)
+    monkeypatch.setenv("GEO_DB_PASSWORD_FILE", "/run/secrets/geo_db_password")
+    with caplog.at_level(logging.WARNING, logger=db_role_guard.logger.name):
+        db_role_guard.validate_startup(_FakeEngine(rolname="hocx_app", rolsuper=False, rolbypassrls=False))
+    messages = [record.getMessage() for record in caplog.records]
+    assert any("DATABASE_URL, GEO_DB_PASSWORD" in message and "migrate" in message for message in messages)
+    assert not any(owner_url in message for message in messages)
+    assert capsys.readouterr().err == ""
+
+
+def test_backend_without_migration_secrets_starts_silently(monkeypatch, caplog):
+    _configure(monkeypatch, environment="production", app_database_url=APP_URL)
+    for name in db_role_guard.MIGRATION_ONLY_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+        monkeypatch.delenv(f"{name}_FILE", raising=False)
+    monkeypatch.setattr(db_role_guard, "SECRETS_DIR", "/nonexistent-hocx-secrets")
+    with caplog.at_level(logging.WARNING, logger=db_role_guard.logger.name):
+        db_role_guard.validate_startup(_FakeEngine(rolname="hocx_app", rolsuper=False, rolbypassrls=False))
+    assert caplog.records == []
+
+
+def test_migration_secret_warning_only_in_production(monkeypatch, caplog):
+    _configure(monkeypatch, environment="development", app_database_url=APP_URL)
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://hocx:x@db:5432/hocx")
+    with caplog.at_level(logging.WARNING, logger=db_role_guard.logger.name):
+        db_role_guard.validate_startup(_FakeEngine(rolname="hocx_app", rolsuper=False, rolbypassrls=False))
+    assert caplog.records == []
+
+
+def test_mounted_migration_secret_files_are_detected(tmp_path):
+    """Ein Override, das nur `secrets: - database_url` einbindet (ohne *_FILE), fällt auch auf."""
+    (tmp_path / "database_url").write_text("x", encoding="utf-8")
+    (tmp_path / "app_database_url").write_text("x", encoding="utf-8")
+    assert db_role_guard.exposed_migration_secrets({}, secrets_dir=str(tmp_path)) == ["DATABASE_URL"]
+    assert db_role_guard.exposed_migration_secrets({}, secrets_dir=str(tmp_path / "fehlt")) == []

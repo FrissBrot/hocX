@@ -6,13 +6,19 @@ ohne Fehlermeldung. ``app/core/db.py`` fällt ohne ``APP_DATABASE_URL`` bewusst 
 zurück (lokale Setups, CI, Migration und CLIs) - in Produktion darf das Backend so nicht starten.
 
 Die Prüfung läuft im Lifespan des Backends und nicht in ``Settings.validate_for_production``:
-dieselbe Prozessart «backend» nutzen auch ``alembic``, ``admin_cli`` und ``maintenance_cli``, die
-ohne ``APP_DATABASE_URL`` laufen dürfen. Für die Worker, deren Prozessart eindeutig ist, prüft
-``validate_for_production`` die Variable schon beim Import.
+dieselbe Prozessart «backend» nutzen auch ``admin_cli``, ``maintenance_cli`` und ausserhalb des
+Release-Stacks ``alembic``, die ohne ``APP_DATABASE_URL`` laufen dürfen. Für die Worker, deren
+Prozessart eindeutig ist, prüft ``validate_for_production`` die Variable schon beim Import.
+
+Seit 1.8.1 (Security-Audit M1, A-01/F-01) migriert im Release-Stack der Einmal-Dienst ``migrate``;
+das laufende Backend bekommt weder die Owner-URL noch Rollenpasswörter. Sieht der Start in
+Produktion trotzdem eine Owner-URL (z. B. über ein lokales Compose-Override), meldet er das als
+Warnung - kein Abbruch, die Quellcode-Instanz mit ``env_file: .env`` darf als Produktion laufen.
 """
 from __future__ import annotations
 
 import logging
+import os
 import sys
 
 from sqlalchemy import text
@@ -52,11 +58,36 @@ def _fatal(message: str) -> None:
     raise RuntimeError(f"FATAL: {message}")
 
 
+# Werte, die nur der Migrationsdienst braucht (docker-compose.release.yml, Dienst migrate).
+MIGRATION_ONLY_VARIABLES = (
+    "DATABASE_URL", "APP_DB_PASSWORD", "ABGABEBOX_DB_PASSWORD", "PHOTO_WORKER_DB_PASSWORD", "GEO_DB_PASSWORD",
+    "POSTGRES_PASSWORD",
+)
+SECRETS_DIR = "/run/secrets"
+
+
+def exposed_migration_secrets(environ=None, secrets_dir: str | None = None) -> list[str]:
+    """Namen der Migrations-Secrets, die dieser Prozess sieht (Wert, ``*_FILE`` oder eingebundene
+    Secret-Datei), ohne Werte."""
+    environ = os.environ if environ is None else environ
+    secrets_dir = SECRETS_DIR if secrets_dir is None else secrets_dir
+    return [
+        name for name in MIGRATION_ONLY_VARIABLES
+        if environ.get(name) or environ.get(f"{name}_FILE") or os.path.exists(os.path.join(secrets_dir, name.lower()))
+    ]
+
+
 def validate_startup(engine=None) -> None:
     if settings.is_production and not (settings.app_database_url or "").strip():
         _fatal(
             "APP_DATABASE_URL is not set - the backend would connect with the owner role and "
             "row-level security would be ineffective. Run scripts/deploy.sh (creates the role hocx_app)."
+        )
+    if settings.is_production and (exposed := exposed_migration_secrets()):
+        logger.warning(
+            "Das laufende Backend sieht Migrations-Secrets (%s): Owner-URL und Rollenpasswörter gehören nur "
+            "in den Einmal-Dienst migrate (RUNBOOK «Migrationsdienst»). Compose-Overrides prüfen.",
+            ", ".join(exposed),
         )
     if engine is None:
         from app.core.db import engine as default_engine

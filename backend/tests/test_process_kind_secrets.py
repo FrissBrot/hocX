@@ -120,6 +120,50 @@ def test_backup_worker_requires_the_admin_secret_in_production(monkeypatch):
         _settings()
 
 
+# --- Security-Audit 2026-11-28, M1: Migrationsdienst ------------------------------------------
+
+
+def test_migrate_starts_in_production_without_auth_secrets_and_app_url(monkeypatch):
+    """Der Einmal-Dienst migrate bekommt nur Owner-URL, Rollenpasswörter und die Werte für 0168."""
+    _production_env(monkeypatch, HOCX_PROCESS_KIND="migrate")
+    monkeypatch.delenv("APP_DATABASE_URL", raising=False)
+    first = _settings()
+    second = _settings()
+    assert len(first.auth_secret) == 64 and len(first.admin_auth_secret) == 64
+    assert first.auth_secret != second.auth_secret and first.admin_auth_secret != second.admin_auth_secret
+
+
+def test_migrate_ignores_throwaway_secrets_from_deploy(monkeypatch):
+    """deploy.sh reicht für Images vor 1.8.1 (kennen «migrate» nicht) Wegwerfwerte durch; das
+    neue Image ersetzt sie ohnehin."""
+    _production_env(monkeypatch, HOCX_PROCESS_KIND="migrate", AUTH_SECRET="x" * 64, ADMIN_AUTH_SECRET="y" * 64)
+    settings = _settings()
+    assert settings.auth_secret != "x" * 64 and settings.admin_auth_secret != "y" * 64
+
+
+def test_migrations_do_not_use_session_or_admin_secrets():
+    """Beleg für SECRETLESS «migrate»: keine Migration liest AUTH_SECRET/ADMIN_AUTH_SECRET oder
+    importiert secret_crypto. Kommt eine dazu, muss der Dienst migrate das Secret bekommen."""
+    import ast
+    from pathlib import Path
+
+    secret_attributes = {"auth_secret", "auth_secret_previous", "admin_auth_secret"}
+    secret_names = {f"{name}{suffix}" for name in ("AUTH_SECRET", "AUTH_SECRET_PREVIOUS", "ADMIN_AUTH_SECRET") for suffix in ("", "_FILE")}
+    versions = Path(__file__).resolve().parents[1] / "alembic" / "versions"
+    offenders = []
+    for path in sorted(versions.glob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if (
+                (isinstance(node, ast.Attribute) and node.attr in secret_attributes)
+                or (isinstance(node, ast.Constant) and node.value in secret_names)
+                or (isinstance(node, ast.ImportFrom) and "secret_crypto" in ((node.module or "") + " ".join(a.name for a in node.names)))
+                or (isinstance(node, ast.Import) and any("secret_crypto" in alias.name for alias in node.names))
+            ):
+                offenders.append(path.name)
+    assert len(list(versions.glob("*.py"))) > 150  # der Ordner wird wirklich gelesen
+    assert offenders == []
+
+
 def test_storage_worker_modules_do_not_use_the_removed_secrets():
     """Statischer Beleg zu F-02: im Import-Graphen des storage-workers (inklusive verzögerter
     Importe) liest kein Modul AUTH_SECRET, ADMIN_AUTH_SECRET oder die Owner-URL - ausser dem

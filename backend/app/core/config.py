@@ -49,7 +49,10 @@ PRODUCTION_ENVIRONMENT_NAMES = frozenset({"production", "prod"})
 # storage-worker (Security-Audit 2026-11-28, F-02): spricht frei konfigurierbare S3-Endpunkte an;
 # seine Module nutzen weder Sitzungen noch secret_crypto - Zugangsdaten der Storage-Profile
 # verschlüsselt STORAGE_CREDENTIALS_KEY (objstore_client), nicht ADMIN_AUTH_SECRET.
-SECRETLESS_PROCESS_KINDS = frozenset({"document-worker", "storage-worker"})
+# migrate (Security-Audit 2026-11-28, M1): der kurzlebige Migrationsdienst braucht die Owner-URL und
+# die Rollenpasswörter, aber weder Sitzungen noch secret_crypto (keine Migration verschlüsselt mit
+# ADMIN_AUTH_SECRET; Storage-Profile in 0168 verschlüsselt STORAGE_CREDENTIALS_KEY).
+SECRETLESS_PROCESS_KINDS = frozenset({"document-worker", "storage-worker", "migrate"})
 # Prozesse ohne Anmeldesitzungen, die aber ADMIN_AUTH_SECRET für secret_crypto brauchen (z. B.
 # Passwörter der Vereinsexporte): bekommen nur für AUTH_SECRET einen Zufallswert - damit lassen
 # sich keine Session-Cookies signieren (job-worker verarbeitet nicht vertrauenswürdige Uploads).
@@ -59,9 +62,10 @@ SESSIONLESS_PROCESS_KINDS = frozenset({"job-worker", "backup-worker"})
 # Worker, die über app/core/db.py als eingeschränkte Rolle hocx_app arbeiten und deren Prozessart
 # nur der jeweilige Dienst setzt: in Produktion ist APP_DATABASE_URL für sie Pflicht (Security-Audit
 # 2026-11-28, A-02 - sonst fiele db.py still auf die Owner-URL zurück und die Row-Level-Security
-# wäre wirkungslos). Nicht dabei: «backend» (dieselbe Prozessart haben alembic, admin_cli und
-# maintenance_cli, die ohne die Variable laufen dürfen - das Backend prüft beim Start in
-# app/core/db_role_guard.py) und «backup-worker» (braucht die Owner-Rolle für Dump und Restore).
+# wäre wirkungslos). Nicht dabei: «backend» (dieselbe Prozessart haben admin_cli, maintenance_cli
+# und ausserhalb des Release-Stacks alembic, die ohne die Variable laufen dürfen - das Backend prüft
+# beim Start in app/core/db_role_guard.py), «migrate» (Migrationsdienst, nur Owner-URL) und
+# «backup-worker» (braucht die Owner-Rolle für Dump und Restore).
 APP_ROLE_WORKER_KINDS = frozenset({"storage-worker", "document-worker", "job-worker"})
 
 
@@ -77,7 +81,9 @@ class Settings(BaseSettings):
     environment: str = Field(default="production", validation_alias="HOCX_ENVIRONMENT")
     # Art des Prozesses (backend, document-worker, ...), siehe SECRETLESS_PROCESS_KINDS.
     process_kind: str = Field(default="backend", validation_alias="HOCX_PROCESS_KIND")
-    # Admin/migration connection (superuser role) - used by alembic (see alembic/env.py).
+    # Admin/migration connection (superuser role) - used by alembic (see alembic/env.py). Im
+    # Release-Stack hat sie nur der Einmal-Dienst migrate (und der backup-worker für Dump/Restore),
+    # nie das laufende Backend (Security-Audit 2026-11-28, M1).
     database_url: str = "postgresql+psycopg://hocx:hocx@db:5432/hocx"
     # Runtime connection for the FastAPI app itself, using the least-privilege
     # 'hocx_app' role (see alembic/versions/0070_restrict_app_db_role.py) instead of the
