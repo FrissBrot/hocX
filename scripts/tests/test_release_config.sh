@@ -157,7 +157,7 @@ if grep -q 'env_file:' docker-compose.release.yml; then
   exit 1
 fi
 
-test "$(grep -c 'read_only: true' docker-compose.release.yml)" -eq 15  # +local-s3, storage-init, storage-worker (Objektspeicher), backup-worker, document-worker, job-worker, admin-frontend, claude-connector
+test "$(grep -c 'read_only: true' docker-compose.release.yml)" -eq 16  # +local-s3, storage-init, storage-worker (Objektspeicher), backup-worker, document-worker, job-worker, admin-frontend, claude-connector, media-worker
 
 # Der document-worker verarbeitet nicht vertrauenswürdige Dateien: keine Anmelde-/Admin-Secrets
 # und keine Owner-Datenbank-URL (Audit DOCMGMT-003, Entscheidung Worker-Secrets).
@@ -218,7 +218,7 @@ grep -Eq '^SESSIONLESS_PROCESS_KINDS = frozenset\(\{[^}]*"backup-worker"' backen
 #   if grep -Eq 'AUTH_SECRET|auth_secret' <<< "$storage_worker_block"; then exit 1; fi
 #   if grep -Eq '^ *AUTH_SECRET_FILE|- auth_secret$' <<< "$backup_worker_block"; then exit 1; fi
 
-test "$(grep -c 'no-new-privileges:true' docker-compose.release.yml)" -eq 15  # + job-worker, admin-frontend, claude-connector
+test "$(grep -c 'no-new-privileges:true' docker-compose.release.yml)" -eq 16  # + job-worker, admin-frontend, claude-connector, media-worker
 
 # Audit finding, 2026-08-27: docker-compose.traefik.yml/docker-compose.clamav.yml (the
 # actual prod Traefik/ClamAV - deploy.sh/verify_release.sh never include the base
@@ -325,7 +325,7 @@ fi
 
 # Worker mit dem Backend-Image (Release 1.2.0): im Release-Manifest vermerkt, beim Rollback auf
 # ein Release ohne sie gestoppt statt mit dem neuen Image weiterlaufend.
-grep -q '^BACKEND_IMAGE_WORKERS=(storage-worker backup-worker document-worker job-worker claude-connector)$' scripts/deploy.sh
+grep -q '^BACKEND_IMAGE_WORKERS=(storage-worker backup-worker document-worker job-worker media-worker claude-connector)$' scripts/deploy.sh
 grep -q 'HOCX_BACKEND_WORKERS=' scripts/deploy.sh
 for worker in storage-worker backup-worker document-worker; do
   grep -q "^  ${worker}:$" docker-compose.release.yml || { echo "$worker fehlt in docker-compose.release.yml" >&2; exit 1; }
