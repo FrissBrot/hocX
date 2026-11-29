@@ -7,7 +7,7 @@ import { AppleProfileLanding } from "@/components/connections/apple-profile-land
 // /api/public/caldav-profile, worauf Safari das Konfigurationsprofil zur Installation anbietet.
 // proxy.ts lässt die Route ohne Sitzung durch - das iPhone ist oft nicht angemeldet. Die Seite selbst
 // zeigt keine Daten.
-export const metadata: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { robots: { index: false, follow: false }, referrer: "same-origin" };
 
 export default function AppleProfilePage() {
   return <AppleProfileLanding />;

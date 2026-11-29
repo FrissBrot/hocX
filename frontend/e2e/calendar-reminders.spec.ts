@@ -153,12 +153,12 @@ test.describe("Kalender-Abo mit Tag-Filter", () => {
       expect(response.ok(), await response.text()).toBeTruthy();
     }
     await page.goto("/connections");
-    const card = page.locator("section", { has: page.getByRole("heading", { name: "Termine", exact: true }) }).first();
+    const card = page.locator('section[aria-labelledby="connections-events-title"]');
     const trigger = card.getByRole("button", { name: "Nur mit diesen Tags" });
     await trigger.focus();
     await page.keyboard.press("Enter");
-    const search = page.getByRole("combobox");
-    await search.fill(tag);
+    // Fokus liegt nach dem Öffnen im Suchfeld (SearchableMultiSelect-Vertrag)
+    await page.keyboard.type(tag);
     await page.keyboard.press("Enter");
     await page.keyboard.press("Escape");
     await expect(card.getByRole("button", { name: `Tag «${tag}» entfernen` })).toBeVisible();

@@ -574,9 +574,9 @@ def test_feed_tag_filter_events_and_todos(db):
     app_user, user = _user(db, tenant.id)
     today = datetime.now(UTC).date()
     db.add_all([
-        Event(tenant_id=tenant.id, title="Lagerwoche", event_date=today + timedelta(days=3), tag="Lager"),
-        Event(tenant_id=tenant.id, title="Sitzung", event_date=today + timedelta(days=4), tag="Vorstand"),
-        Event(tenant_id=tenant.id, title="Ohne", event_date=today + timedelta(days=5)),
+        Event(tenant_id=tenant.id, title="Lagerwoche", event_date=today + timedelta(days=3), tag="Lager", event_category_id=1),
+        Event(tenant_id=tenant.id, title="Sitzung", event_date=today + timedelta(days=4), tag="Vorstand", event_category_id=1),
+        Event(tenant_id=tenant.id, title="Ohne", event_date=today + timedelta(days=5), event_category_id=1),
     ])
     _todo(db, tenant.id, "Zelte", assigned_user_id=app_user.id, due=today + timedelta(days=2), tags=["Lager", "Material"])
     _todo(db, tenant.id, "Protokoll", assigned_user_id=app_user.id, due=today + timedelta(days=2), tags=["Vorstand"])

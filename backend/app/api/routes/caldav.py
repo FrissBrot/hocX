@@ -238,6 +238,9 @@ def _target(ctx: _Ctx) -> tuple[str, str | None] | None:
 def _dispatch(ctx: _Ctx) -> Response:
     target = _target(ctx)
     if target is None:
+        # Neue Liste/Sammlung im eigenen Home anlegen: verboten (kein bind-Recht) statt «gibt es nicht»
+        if ctx.method in ("MKCALENDAR", "MKCOL") and ctx.segments[:2] == ["calendars", ctx.cid]:
+            return _forbidden()
         return _not_found()
     kind, name = target
     method = ctx.method

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ProfileButton } from "@/components/connections/reminders-wizard";
@@ -13,8 +13,13 @@ import { tokenFromHash } from "@/lib/caldav";
 export function AppleProfileLanding() {
   const t = useTranslations("connections.profilePage");
   const [state, setState] = useState<{ token: string | null; expired: boolean } | null>(null);
+  const read = useRef(false);
 
   useEffect(() => {
+    // Nur einmal lesen: React (Strict Mode) führt Effekte in der Entwicklung doppelt aus, und nach
+    // dem ersten Lauf ist das Fragment schon aus der Adresszeile entfernt
+    if (read.current) return;
+    read.current = true;
     const hash = window.location.hash;
     const token = tokenFromHash(hash);
     // Ticket nicht im Verlauf lassen (wie Domain-Bridge und Einladungslinks)

@@ -190,7 +190,7 @@ def revoke(db: Session, connection: CalDavConnection) -> None:
 
 
 def revoke_replayed(db: Session, connection: CalDavConnection) -> None:
-    """Nachspielen aus dem Löschjournal (erasure_journal._erase): ohne neuen Journal-Eintrag."""
+    """Nachspielen aus dem Löschjournal (Replay im Löschjournal): ohne neuen Journal-Eintrag."""
     db.delete(connection)
     db.commit()
 
