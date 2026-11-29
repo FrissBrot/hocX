@@ -910,7 +910,9 @@
     "statisticsScope": "Incomplete: the figures only cover the templates you have access to (missing permission).",
     "tableBanner": "Restricted version: this data is incomplete because you lack permission for part of it. Missing:",
     "sheetTitle": "Notice",
-    "fileSuffix": "restricted"
+    "fileSuffix": "restricted",
+    "contactsHidden": "Not included: members’ email addresses (missing permission).",
+    "rolesHidden": "Not included: members’ roles (missing permission)."
   },
   "todoField": {
     "task": "Task",

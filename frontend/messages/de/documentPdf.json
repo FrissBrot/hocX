@@ -910,7 +910,9 @@
     "statisticsScope": "Unvollständig: Die Zahlen umfassen nur die Vorlagen, auf die du Zugriff hast (fehlende Berechtigung).",
     "tableBanner": "Eingeschränkte Fassung: Diese Daten sind unvollständig, weil dir für einen Teil die Berechtigung fehlt. Es fehlen:",
     "sheetTitle": "Hinweis",
-    "fileSuffix": "eingeschraenkt"
+    "fileSuffix": "eingeschraenkt",
+    "contactsHidden": "Nicht enthalten: E-Mail-Adressen der Mitglieder (fehlende Berechtigung).",
+    "rolesHidden": "Nicht enthalten: Rollen der Mitglieder (fehlende Berechtigung)."
   },
   "todoField": {
     "task": "Aufgabe",

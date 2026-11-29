@@ -910,7 +910,9 @@
     "statisticsScope": "Incomplet : les chiffres ne couvrent que les modèles auxquels tu as accès (autorisation manquante).",
     "tableBanner": "Version restreinte : ces données sont incomplètes, car il te manque l’autorisation pour une partie d’entre elles. Manquent :",
     "sheetTitle": "Remarque",
-    "fileSuffix": "restreint"
+    "fileSuffix": "restreint",
+    "contactsHidden": "Non inclus : adresses e-mail des membres (autorisation manquante).",
+    "rolesHidden": "Non inclus : rôles des membres (autorisation manquante)."
   },
   "todoField": {
     "task": "Tâche",
