@@ -86,10 +86,14 @@ sich einzeln vergeben oder entziehen. Ansehen kann die Aktivitäten, wer Fotos a
 
 ### Zuordnung der Fotos {#zuordnung}
 
-- Jedes Foto gehört zu **genau einer** Aktivität: von allen Aktivitäten, in deren Zeitraum es
-  aufgenommen wurde, zu der **kürzesten**. Ein Foto vom 15.07. um 11:00 gehört zu «Zaubertrank /
-  Kräuterkunde» (10:00–12:00), nicht zum «Hauptlager» (07.–20.07.). Sind zwei gleich lang, gilt die
-  später beginnende.
+- Ein Foto gehört zur **kürzesten** Aktivität, in deren Zeitraum es aufgenommen wurde. Ein Foto vom
+  15.07. um 11:00 gehört zu «Zaubertrank / Kräuterkunde» (10:00–12:00), nicht zum «Hauptlager»
+  (07.–20.07.). Den übergeordneten Rahmen bildet wie bisher der Termin (nach Datum).
+- **Parallele Programme:** Sind mehrere passende Aktivitäten gleich kurz (z. B. vier Gruppen auf der
+  Zweitageswanderung, alle 09:00–11:00), gehört das Foto zu allen und zählt bei jeder. Die
+  Foto-Ansicht zeigt eine Zeile mit dem gemeinsamen Anfang der Titel («Zweitageswanderung
+  Knochenknacker» und «Zweitageswanderung Bigfoots» → «Zweitageswanderung»), sonst die Titel
+  («Kochen, Basteln, +2»). Gehört das Foto zu einer bestimmten Gruppe, ordne es fest zu (siehe unten).
 - Es zählt die Aufnahmezeit (eine Korrektur geht vor dem Wert der Kamera), nie das Upload-Datum.
   Fotos ohne Uhrzeit werden nur ganztägigen Zeiträumen (Lager, Lagertag) zugeordnet.
 - Korrigierst du die Aufnahmezeit, wird die Zuordnung neu berechnet. Kommt eine kürzere Aktivität
@@ -98,7 +102,7 @@ sich einzeln vergeben oder entziehen. Ansehen kann die Aktivitäten, wer Fotos a
 - In der Foto-Ansicht steht die Aktivität unter **Details**, gleich wie der Termin, mit einem Link auf
   die Aktivität. Bestätigen ist nicht nötig.
 - **Fest zuordnen** wie beim Termin: Fotos auswählen, in der Leiste **Aktivität**, Aktivität wählen
-  und «Fest zuordnen» (bleibt dann, auch wenn sich Zeiten ändern). «Automatisch nach Aufnahmezeit»
+  und «Fest zuordnen» (genau diese eine Aktivität; bleibt dann, auch wenn sich Zeiten ändern). «Automatisch nach Aufnahmezeit»
   gibt die Fotos an die Regel zurück. Die Schaltfläche erscheint, sobald es Aktivitäten gibt.
 - Zeiten sind Ortszeit, so wie die Kamera sie aufzeichnet. Geht die Kamerauhr falsch, zuerst die
   Aufnahmezeit korrigieren (siehe [Upload-Verlauf](upload-verlauf.md)).

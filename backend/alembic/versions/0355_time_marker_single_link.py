@@ -1,40 +1,45 @@
-"""Aktivitäten: ein Foto gehört genau einer Aktivität, der kleinsten passenden (hocX 1.8).
+"""Aktivitäten: ein Foto gehört zu den kürzesten passenden Aktivitäten (hocX 1.8).
 
 Wunsch des Users (2026-11-29): Fotos müssen nicht mehr bestätigt werden. Die Zuordnung zu
-Aktivitäten (Zeitmarker, 0300) passiert immer automatisch und ergibt **genau eine** Aktivität je
-Foto: unter allen Markern, die den wirksamen Aufnahmezeitpunkt enthalten (Regel aus 0300, Korrektur
-vor EXIF, nie das Uploaddatum), die mit dem **kleinsten Zeitrahmen** (``ends_at - starts_at``).
-Gleichstand: späterer Beginn, dann kleinere Marker-ID (nur für ein festes Ergebnis).
+Aktivitäten (Zeitmarker, 0300) passiert immer automatisch: unter allen Markern, die den wirksamen
+Aufnahmezeitpunkt enthalten (Regel aus 0300, Korrektur vor EXIF, nie das Uploaddatum), gelten nur
+die mit dem **kleinsten Zeitrahmen** (``ends_at - starts_at``). Übergeordnete Aktivitäten («Hauptlager»)
+zählen nicht, solange eine kürzere passt. **Parallele Programme** (gleich kurze Aktivitäten, z. B.
+vier Gruppen 09:00-11:00) ergeben eine Zuordnung zu **allen** gleich kurzen; die Oberfläche zeigt sie
+als eine Zeile (gemeinsamer Teil der Titel, ``frontend/lib/photos/time-markers.ts``).
 
 Wie bei Terminen (``gallery_image.event_id``/``event_auto_linked``) lässt sich die Zuordnung in der
-Mehrfachauswahl fest setzen oder an die Regel zurückgeben; eine feste Zuordnung (``manual``)
-übersteht jede Neuberechnung, bis sie zurückgegeben wird oder ihr Marker wegfällt.
+Mehrfachauswahl fest auf **eine** Aktivität setzen (``manual``): sie ersetzt alle automatischen
+Zuordnungen des Fotos und übersteht jede Neuberechnung, bis sie zurückgegeben wird oder ihr Marker
+wegfällt.
 
 Schema ``photo_time_marker_link``:
 
-- Primärschlüssel ``(tenant_id, stored_file_id)`` statt ``(tenant_id, stored_file_id, marker_id)``:
-  höchstens eine Zuordnung je Foto, von der Datenbank erzwungen.
+- Primärschlüssel bleibt ``(tenant_id, stored_file_id, marker_id)`` (mehrere Zeilen je Foto nur bei
+  Gleichstand der Dauer, das stellen die Relink-Funktionen sicher).
 - ``state`` nur noch ``auto`` oder ``manual`` (vorher ``auto``/``confirmed``/``rejected``).
   ``decided_by``/``decided_at`` bleiben für die feste Zuordnung (wer, wann).
+- ``uq_photo_time_marker_link_manual``: höchstens eine feste Zuordnung je Foto; neben einer festen
+  löschen die Funktionen jede automatische (``manual`` exklusiv).
 - Index je Marker ohne Bedingung (der alte schloss ``rejected`` aus).
 - Trigger ``trg_time_marker_link_refill``: fällt eine Zuordnung weg (Marker gelöscht, Verbindung mit
-  Aktivitäten getrennt, feste Zuordnung zurückgegeben), bekommt das Foto sofort die nächstkleinere
-  passende Aktivität (z. B. wieder das Lager).
+  Aktivitäten getrennt, feste Zuordnung zurückgegeben), bekommt das Foto sofort die nächstkürzeren
+  passenden Aktivitäten (z. B. wieder das Lager).
 
 Bestand (alles neu nach der Regel):
 
-- ``rejected``: entfällt. Abgelehnt hiess «nicht diese von mehreren»; mit genau einer Zuordnung
-  entscheidet die Regel (die abgelehnte kann wieder gewählt werden, wenn sie die kleinste ist).
+- ``rejected``: entfällt. Die Regel entscheidet neu (eine früher abgelehnte kann wieder gelten, wenn
+  sie die kürzeste ist; Entscheid des Users).
 - ``confirmed`` zu einer Aktivität, die die Aufnahmezeit ohnehin enthält: entfällt (die Regel
   bestimmt; eine Bestätigung des Lagers soll die kleinere Aktivität nicht verdrängen).
 - ``confirmed`` **gegen** die Aufnahmezeit (Aktivität enthält sie nicht, z. B. falsche Kamerauhr):
-  das war ein bewusster Entscheid, den die Regel nie trifft → wird zur festen Zuordnung
-  (``manual``); bei mehreren die kleinste nach derselben Regel.
+  das war ein bewusster Entscheid, den die Regel nie trifft → feste Zuordnung (``manual``); bei
+  mehreren die kürzeste (Gleichstand: späterer Beginn, dann kleinere ID).
 - Danach werden alle Fotos der Mandanten mit Aktivitäten neu berechnet.
 
 Fotosuche und Fotozähler brauchen keine eigene Änderung: ``hocx_photo_search_refresh`` (0300) nimmt
-alle nicht abgelehnten Zuordnungen, Zähler und Galerie-Filter zählen Zuordnungen je Marker - beides
-ergibt jetzt «nur Fotos mit dieser Aktivität als Zuordnung».
+alle nicht abgelehnten Zuordnungen, Zähler und Galerie-Filter zählen Zuordnungen je Marker - ein
+parallel zugeordnetes Foto zählt bei jeder der parallelen Aktivitäten.
 
 Revision ID: 0355_time_marker_single_link
 Revises: 0338_claude_access
@@ -68,9 +73,26 @@ _M0300 = _load_migration("0300_connections_time_markers.py")
 # Die Regel «Marker enthält den Aufnahmezeitpunkt» bleibt genau die aus 0300 (eine Quelle).
 _MATCH = _M0300._MATCH
 _ELIGIBLE = _M0300._ELIGIBLE
-# Kleinster Zeitrahmen zuerst; Gleichstand: späterer Beginn, dann kleinere ID (fest, dokumentiert)
+# Nur für die Wahl einer einzigen festen Zuordnung aus mehreren Bestätigungen (Bestand):
+# kürzeste zuerst, dann späterer Beginn, dann kleinere ID
 _ORDER = "(m.ends_at - m.starts_at) ASC, m.starts_at DESC, m.id ASC"
 _MOMENT_ANY = "coalesce(sf.capture_corrected_at, sf.exif_taken_at)"
+
+# Ziel je Foto ohne feste Zuordnung: alle passenden Marker mit der kleinsten Dauer (parallele
+# Programme gleich lang → alle). Fotos eines schon gelöschten Mandanten (Kaskaden beim Löschen eines
+# Vereins in beliebiger Reihenfolge) bekommen nichts (Security-Review 0355).
+_BEST = f"""        WITH best AS (
+            SELECT c.tenant_id, c.file_id, c.marker_id FROM (
+                SELECT sf.tenant_id, sf.id AS file_id, m.id AS marker_id,
+                       rank() OVER (PARTITION BY sf.id ORDER BY (m.ends_at - m.starts_at)) AS r
+                  FROM stored_file sf JOIN time_marker m ON {_MATCH}
+                 WHERE sf.id = ANY(p_ids) AND {_ELIGIBLE}
+                   AND EXISTS (SELECT 1 FROM tenant t WHERE t.id = sf.tenant_id)
+                   AND NOT EXISTS (SELECT 1 FROM photo_time_marker_link x
+                                    WHERE x.tenant_id = sf.tenant_id AND x.stored_file_id = sf.id AND x.state = 'manual')
+            ) c WHERE c.r = 1
+        )
+"""  # sql-ok: feste Bausteine aus 0300
 
 MATCH_FUNCTIONS_SQL = f"""
 CREATE OR REPLACE FUNCTION public.hocx_time_marker_relink_files(p_ids bigint[]) RETURNS integer
@@ -88,26 +110,21 @@ CREATE OR REPLACE FUNCTION public.hocx_time_marker_relink_files(p_ids bigint[]) 
            AND NOT EXISTS (SELECT 1 FROM photo_time_marker_link l WHERE l.stored_file_id = ANY(p_ids)) THEN
             RETURN 0;
         END IF;
-        -- Automatische Zuordnung ohne jeden passenden Marker mehr: weg (feste bleiben)
-        DELETE FROM photo_time_marker_link l
+        -- Fotos sperren (feste Reihenfolge): gleichzeitige Neuberechnung und «Fest zuordnen» desselben
+        -- Fotos laufen nacheinander, sonst bliebe eine automatische Zeile neben einer festen
+        -- (Security-Review 0355). NO KEY UPDATE blockiert keine Fremdschlüssel-Prüfungen.
+        PERFORM 1 FROM stored_file WHERE id = ANY(p_ids) ORDER BY id FOR NO KEY UPDATE;
+        -- Automatische Zuordnungen, die nicht (mehr) zu den kürzesten passenden gehören, oder
+        -- neben einer festen Zuordnung stehen: weg
+{_BEST}        DELETE FROM photo_time_marker_link l
          WHERE l.state = 'auto' AND l.stored_file_id = ANY(p_ids)
-           AND NOT EXISTS (SELECT 1 FROM stored_file sf JOIN time_marker m ON m.tenant_id = sf.tenant_id
-                            WHERE sf.id = l.stored_file_id AND sf.tenant_id = l.tenant_id AND {_ELIGIBLE} AND {_MATCH});
+           AND NOT EXISTS (SELECT 1 FROM best b
+                            WHERE b.tenant_id = l.tenant_id AND b.file_id = l.stored_file_id AND b.marker_id = l.marker_id);
         GET DIAGNOSTICS removed = ROW_COUNT;
-        -- Genau eine Aktivität je Foto: die kleinste passende. Eine feste Zuordnung bleibt.
-        INSERT INTO photo_time_marker_link AS l (tenant_id, stored_file_id, marker_id, state)
-        SELECT sf.tenant_id, sf.id, best.id, 'auto'
-          FROM stored_file sf
-          CROSS JOIN LATERAL (
-              SELECT m.id FROM time_marker m WHERE {_MATCH} ORDER BY {_ORDER} LIMIT 1
-          ) best
-         WHERE sf.id = ANY(p_ids) AND {_ELIGIBLE}
-           -- Löschen eines Vereins: die Kaskaden tenant → Link/Datei/Marker laufen in beliebiger
-           -- Reihenfolge; für einen schon gelöschten Mandanten nichts neu anlegen (sonst FK-Fehler)
-           AND EXISTS (SELECT 1 FROM tenant t WHERE t.id = sf.tenant_id)
-        ON CONFLICT (tenant_id, stored_file_id) DO UPDATE
-           SET marker_id = EXCLUDED.marker_id, created_at = now()
-         WHERE l.state = 'auto' AND l.marker_id IS DISTINCT FROM EXCLUDED.marker_id;
+        -- Die kürzesten passenden ergänzen (eine feste Zuordnung bleibt allein)
+{_BEST}        INSERT INTO photo_time_marker_link (tenant_id, stored_file_id, marker_id, state)
+        SELECT b.tenant_id, b.file_id, b.marker_id, 'auto' FROM best b
+        ON CONFLICT (tenant_id, stored_file_id, marker_id) DO NOTHING;
         GET DIAGNOSTICS changed = ROW_COUNT;
         RETURN removed + changed;
     END;
@@ -185,8 +202,10 @@ def upgrade() -> None:
     op.execute(
         "ALTER TABLE photo_time_marker_link ADD CONSTRAINT ck_photo_time_marker_link_state CHECK (state IN ('auto', 'manual'))"
     )
-    op.execute("ALTER TABLE photo_time_marker_link DROP CONSTRAINT photo_time_marker_link_pkey")
-    op.execute("ALTER TABLE photo_time_marker_link ADD CONSTRAINT photo_time_marker_link_pkey PRIMARY KEY (tenant_id, stored_file_id)")
+    op.execute(
+        "CREATE UNIQUE INDEX uq_photo_time_marker_link_manual ON photo_time_marker_link (tenant_id, stored_file_id) "
+        "WHERE state = 'manual'"
+    )
     op.execute("DROP INDEX IF EXISTS idx_photo_time_marker_link_marker")
     op.execute("CREATE INDEX idx_photo_time_marker_link_marker ON photo_time_marker_link (tenant_id, marker_id)")
     op.execute("DROP TABLE IF EXISTS hocx_0355_keep")
@@ -221,10 +240,7 @@ def downgrade() -> None:
         "ALTER TABLE photo_time_marker_link ADD CONSTRAINT ck_photo_time_marker_link_state "
         "CHECK (state IN ('auto', 'confirmed', 'rejected'))"
     )
-    op.execute("ALTER TABLE photo_time_marker_link DROP CONSTRAINT photo_time_marker_link_pkey")
-    op.execute(
-        "ALTER TABLE photo_time_marker_link ADD CONSTRAINT photo_time_marker_link_pkey PRIMARY KEY (tenant_id, stored_file_id, marker_id)"
-    )
+    op.execute("DROP INDEX IF EXISTS uq_photo_time_marker_link_manual")
     op.execute("DROP INDEX IF EXISTS idx_photo_time_marker_link_marker")
     op.execute("CREATE INDEX idx_photo_time_marker_link_marker ON photo_time_marker_link (tenant_id, marker_id) WHERE state <> 'rejected'")
     op.execute(_M0300.MATCH_FUNCTIONS_SQL)

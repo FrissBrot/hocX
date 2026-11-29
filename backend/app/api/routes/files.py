@@ -3045,7 +3045,7 @@ def bulk_link_event(payload: FileBulkEventLink, db: Session = Depends(get_db), u
 @router.post("/files/bulk-time-marker-link", response_model=FileBulkEventLinkResult)
 def bulk_link_time_marker(payload: FileBulkTimeMarkerLink, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     """Mehrfachauswahl «Aktivität», gleich wie «Termin» (bulk-event-link): Fotos fest einer
-    Aktivität zuordnen oder an die automatische Zuordnung zurückgeben (kleinste Aktivität, die die
+    Aktivität zuordnen oder an die automatische Zuordnung zurückgeben (kürzeste Aktivitäten, die die
     Aufnahmezeit enthält, Migration 0355). Aktivität nur aus dem eigenen Mandanten und nicht
     gelöscht (sonst 404), je Datei dieselbe Schreibprüfung wie bulk-event-link; nur Fotos
     (image/*), Videos und nicht beschreibbare Dateien wie unbekannte."""

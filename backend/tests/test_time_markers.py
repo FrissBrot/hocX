@@ -1,8 +1,8 @@
 """Zeitmarker und Foto-Zuordnung auf die Minute (Plan 2026-11-27, Migrationen 0300 und 0355).
 
 Schwerpunkte: Wanduhrzeit wie exif_taken_at (eCamp liefert +00:00, gemeint ist Lokalzeit),
-Sommerzeitwechsel, genau eine Aktivität je Foto (die kleinste passende, Gleichstand fest), nie das
-Uploaddatum, über Mitternacht, fehlende Uhrzeit, Korrektur (Trigger), Neuberechnung bei
+Sommerzeitwechsel, die kürzesten passenden Aktivitäten je Foto (parallele Programme: alle gleich
+kurzen), nie das Uploaddatum, über Mitternacht, fehlende Uhrzeit, Korrektur (Trigger), Neuberechnung bei
 Markeränderungen, feste Zuordnung wie bei Terminen, Bestand (0355), CSV, Suche, Galerie-Filter,
 Fotozähler, Mandantentrennung und Rechte."""
 
@@ -96,11 +96,11 @@ def test_dst_spring_forward_and_fall_back(db):
     spring = _photo(db, tenant.id, taken=_floating(2026, 3, 29, 3, 10))
     assert _links(db, spring) == {"Nachtgeländespiel": "auto"}
     # 25.10.2026: doppelte Stunde 02:00-03:00 - beide Marker passen auf die Wanduhrzeit, beide
-    # 45 Minuten lang: Gleichstand → späterer Beginn
+    # 45 Minuten lang: gleich kurz → beide (parallel)
     _marker(db, tenant.id, "Wache A", datetime(2026, 10, 25, 2, 0), datetime(2026, 10, 25, 2, 45))
     _marker(db, tenant.id, "Wache B", datetime(2026, 10, 25, 2, 15), datetime(2026, 10, 25, 3, 0))
     fall = _photo(db, tenant.id, taken=_floating(2026, 10, 25, 2, 30))
-    assert _links(db, fall) == {"Wache B": "auto"}
+    assert _links(db, fall) == {"Wache A": "auto", "Wache B": "auto"}
 
 
 # --- Zuordnungsregeln -------------------------------------------------------------------------
@@ -136,19 +136,51 @@ def test_smallest_time_frame_wins_example_from_the_request(db):
     assert _links(db, other_day) == {"Hauptlager": "auto"}
 
 
-def test_tie_same_duration_later_start_then_id(db):
+def test_parallel_programmes_link_all_equally_short_activities(db):
+    """Parallele Programme (User-Entscheid 2026-11-29): gleich kurze passende Aktivitäten → alle, die
+    übergeordneten (Lager, Wanderung über zwei Tage) nicht."""
     tenant = make_tenant(db)
-    early = _marker(db, tenant.id, "Früh", datetime(2026, 7, 12, 9), datetime(2026, 7, 12, 12))
-    late = _marker(db, tenant.id, "Spät", datetime(2026, 7, 12, 10), datetime(2026, 7, 12, 13))
-    photo = _photo(db, tenant.id, taken=_floating(2026, 7, 12, 11))
-    assert _links(db, photo) == {"Spät": "auto"}
-    # gleicher Beginn und gleiche Dauer: kleinere ID
-    twin_a = _marker(db, tenant.id, "Zwilling A", datetime(2026, 7, 13, 9), datetime(2026, 7, 13, 10))
-    twin_b = _marker(db, tenant.id, "Zwilling B", datetime(2026, 7, 13, 9), datetime(2026, 7, 13, 10))
-    twin_photo = _photo(db, tenant.id, taken=_floating(2026, 7, 13, 9, 30))
-    expected = min((twin_a, twin_b), key=lambda marker: marker.id).title
-    assert _links(db, twin_photo) == {expected: "auto"}
-    assert early.id and late.id
+    _marker(db, tenant.id, "Hauptlager", datetime(2026, 8, 1), datetime(2026, 8, 15), all_day=True)
+    _marker(db, tenant.id, "Zweitageswanderung", datetime(2026, 8, 2, 8), datetime(2026, 8, 3, 17))
+    groups = ["Knochenknacker", "Bigfoots", "Waldläufer", "Murmeltiere"]
+    for group in groups:
+        _marker(db, tenant.id, f"Zweitageswanderung {group}", datetime(2026, 8, 2, 9), datetime(2026, 8, 2, 11))
+    photo = _photo(db, tenant.id, taken=_floating(2026, 8, 2, 10))
+    assert _links(db, photo) == {f"Zweitageswanderung {group}": "auto" for group in groups}
+    # gleich lang, aber verschoben: zählt ebenfalls (nur die Dauer entscheidet)
+    _marker(db, tenant.id, "Kochen", datetime(2026, 8, 2, 9, 30), datetime(2026, 8, 2, 11, 30))
+    assert set(_links(db, photo)) == {f"Zweitageswanderung {group}" for group in groups} | {"Kochen"}
+    # eine kürzere verdrängt alle parallelen
+    _marker(db, tenant.id, "Znüni", datetime(2026, 8, 2, 9, 45), datetime(2026, 8, 2, 10, 15))
+    assert _links(db, photo) == {"Znüni": "auto"}
+    # nach 11:00: nur noch die längere Wanderung
+    later = _photo(db, tenant.id, taken=_floating(2026, 8, 2, 14))
+    assert _links(db, later) == {"Zweitageswanderung": "auto"}
+
+
+def test_manual_replaces_parallel_links_and_is_exclusive(db):
+    tenant = make_tenant(db)
+    first = _marker(db, tenant.id, "Gruppe A", datetime(2026, 8, 2, 9), datetime(2026, 8, 2, 11))
+    second = _marker(db, tenant.id, "Gruppe B", datetime(2026, 8, 2, 9), datetime(2026, 8, 2, 11))
+    photo = _photo(db, tenant.id, taken=_floating(2026, 8, 2, 10))
+    assert _links(db, photo) == {"Gruppe A": "auto", "Gruppe B": "auto"}
+    matching.set_manual(db, tenant.id, [photo.id], second.id, user_id=None)
+    assert _links(db, photo) == {"Gruppe B": "manual"}
+    # neue gleich kurze Aktivität: die feste Zuordnung bleibt allein
+    _marker(db, tenant.id, "Gruppe C", datetime(2026, 8, 2, 9), datetime(2026, 8, 2, 11))
+    assert _links(db, photo) == {"Gruppe B": "manual"}
+    # umsetzen auf eine andere
+    matching.set_manual(db, tenant.id, [photo.id], first.id, user_id=None)
+    assert _links(db, photo) == {"Gruppe A": "manual"}
+    # höchstens eine feste je Foto (Datenbank)
+    with pytest.raises(Exception):
+        with db.begin_nested():
+            db.execute(
+                text("INSERT INTO photo_time_marker_link (tenant_id, stored_file_id, marker_id, state) VALUES (:t, :f, :m, 'manual')"),
+                {"t": tenant.id, "f": photo.id, "m": second.id},
+            )
+    matching.clear_manual(db, tenant.id, [photo.id])
+    assert _links(db, photo) == {"Gruppe A": "auto", "Gruppe B": "auto", "Gruppe C": "auto"}
 
 
 def test_upload_date_is_never_used(db):
@@ -316,8 +348,9 @@ def test_search_finds_photo_by_activity_title(db):
     assert {"seilbruckenbau", "zeltplatz"} <= set(terms)
 
 
-def test_search_follows_the_single_activity(db):
-    """Suche folgt der Regel: nur der Titel der zugeordneten (kleinsten) Aktivität."""
+def test_search_follows_the_assigned_activities(db):
+    """Suche folgt der Regel: nur die Titel der zugeordneten (kürzesten) Aktivitäten, bei parallelen
+    Programmen alle."""
     tenant = make_tenant(db)
     _marker(db, tenant.id, "Hauptlager", datetime(2026, 7, 7), datetime(2026, 7, 21), all_day=True)
     photo = _photo(db, tenant.id, taken=_floating(2026, 7, 15, 11))
@@ -328,7 +361,10 @@ def test_search_follows_the_single_activity(db):
     assert "hauptlager" in terms()
     herbs = _marker(db, tenant.id, "Kräuterkunde", datetime(2026, 7, 15, 10), datetime(2026, 7, 15, 12))
     assert "krauterkunde" in terms() and "hauptlager" not in terms()
+    potions = _marker(db, tenant.id, "Zaubertrank", datetime(2026, 7, 15, 10), datetime(2026, 7, 15, 12))
+    assert {"krauterkunde", "zaubertrank"} <= terms() and "hauptlager" not in terms()
     markers.delete_marker(db, herbs)
+    markers.delete_marker(db, potions)
     assert "hauptlager" in terms() and "krauterkunde" not in terms()
 
 
@@ -423,7 +459,7 @@ def test_foreign_marker_and_photo_ids_are_404(db):
         assert error.value.status_code == 404
 
 
-def test_photo_detail_route_lists_only_the_single_activity(db):
+def test_photo_detail_route_lists_only_the_shortest_activities(db):
     tenant = make_tenant(db)
     reader = make_current_user(tenant.id, role="reader", permissions=frozenset({"photos.read"}))
     _marker(db, tenant.id, "Hauptlager", datetime(2026, 7, 7), datetime(2026, 7, 21), all_day=True)
@@ -436,6 +472,10 @@ def test_photo_detail_route_lists_only_the_single_activity(db):
     # keine Entscheidungsrechte mehr in der Antwort (Knöpfe entfallen)
     assert "can_decide" not in listed[0].model_dump()
     assert not hasattr(routes, "decide_file_marker")
+    # parallel: beide gleich kurzen, nach Titel
+    _marker(db, tenant.id, "Bastelecke", datetime(2026, 7, 12, 14), datetime(2026, 7, 12, 16))
+    listed = routes.file_markers(photo.public_id, db=db, user=reader)
+    assert [item.marker.title for item in listed] == ["Bastelecke", "Geländespiel"]
 
 
 def test_external_marker_is_read_only(db):
@@ -528,10 +568,10 @@ def test_photo_count_follows_the_callers_reach(db, box, monkeypatch):
     assert counts() == (1, 1, 1, 1)
 
 
-def test_counts_and_gallery_follow_the_single_activity(db):
+def test_counts_and_gallery_follow_the_assigned_activities(db):
     """Fotozähler und Galerie-Filter: je Aktivität nur Fotos mit dieser Aktivität als Zuordnung -
-    eine kleinere Aktivität nimmt dem Lager Fotos weg (offene Frage an den User: Lager «alle Fotos
-    im Zeitraum»?)."""
+    eine kleinere Aktivität nimmt dem Lager Fotos weg (User-Entscheid: so lassen); ein parallel
+    zugeordnetes Foto zählt bei jeder der parallelen Aktivitäten."""
     from app.services.file_service import FileService
 
     tenant = make_tenant(db)
@@ -552,6 +592,11 @@ def test_counts_and_gallery_follow_the_single_activity(db):
         return listed, gallery
 
     assert state() == ({"Lager": 1, "Geländespiel": 2}, {"Lager": 1, "Geländespiel": 2})
+    craft = _marker(db, tenant.id, "Bastelecke", datetime(2026, 7, 12, 14), datetime(2026, 7, 12, 16))
+    page = routes.list_markers(db=db, user=admin, source_id=None, origin="all", kind=None, q=None, date_from=None, date_to=None, limit=10, offset=0)
+    assert {item.title: item.photo_count for item in page.items} == {"Lager": 1, "Geländespiel": 2, "Bastelecke": 2}
+    assert len(FileService().list_tenant_files(db, tenant.id, only_images=True, time_marker_id=craft.id)) == 2
+    markers.delete_marker(db, craft)
     markers.delete_marker(db, game)
     assert state() == ({"Lager": 3}, {"Lager": 3})
 

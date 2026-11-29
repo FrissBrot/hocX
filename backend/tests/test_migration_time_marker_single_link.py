@@ -1,4 +1,4 @@
-"""Migration 0355: Bestand von n:m (auto/confirmed/rejected) auf genau eine Aktivität je Foto.
+"""Migration 0355: Bestand von n:m (auto/confirmed/rejected) auf die kürzesten passenden Aktivitäten.
 
 Ablauf im Test: downgrade (Stand 0300, alte Regel «alle Treffer»), alte Entscheide anlegen,
 upgrade - alles in der zurückgerollten Testtransaktion."""
@@ -75,6 +75,9 @@ def test_existing_links_are_recomputed_to_one_activity(db, migration):
     outside = _photo(db, tenant.id, datetime(2026, 8, 1, 12))
     plain = _photo(db, tenant.id, datetime(2026, 7, 15, 11, 30))
     foreign = _photo(db, other.id, datetime(2026, 7, 15, 11))
+    _marker(db, tenant.id, "Gruppe A", datetime(2026, 7, 17, 9), datetime(2026, 7, 17, 11))
+    _marker(db, tenant.id, "Gruppe B", datetime(2026, 7, 17, 9), datetime(2026, 7, 17, 11))
+    parallel = _photo(db, tenant.id, datetime(2026, 7, 17, 10))
     # alte Regel (0300): alle Treffer
     assert _links(db, plain) == {"Hauptlager": "auto", "Kräuterkunde": "auto"}
     _decide(db, confirmed_camp, camp, "confirmed")
@@ -95,12 +98,14 @@ def test_existing_links_are_recomputed_to_one_activity(db, migration):
     assert _links(db, plain) == {"Kräuterkunde": "auto"}
     # andere Mandanten: ebenso neu, nur mit eigenen Markern
     assert _links(db, foreign) == {"Fremdaktivität": "auto"}
-    # Schema: ein Eintrag je Foto, nur auto/manual
+    # parallele Programme: beide gleich kurzen
+    assert _links(db, parallel) == {"Gruppe A": "auto", "Gruppe B": "auto"}
+    # Schema: höchstens eine feste Zuordnung je Foto, nur auto/manual
     with pytest.raises(Exception):
         with db.begin_nested():
             db.execute(
-                text("INSERT INTO photo_time_marker_link (tenant_id, stored_file_id, marker_id) VALUES (:t, :f, :m)"),
-                {"t": tenant.id, "f": plain.id, "m": camp.id},
+                text("INSERT INTO photo_time_marker_link (tenant_id, stored_file_id, marker_id, state) VALUES (:t, :f, :m, 'manual')"),
+                {"t": tenant.id, "f": outside.id, "m": camp.id},
             )
     with pytest.raises(Exception):
         with db.begin_nested():

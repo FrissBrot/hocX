@@ -1,8 +1,8 @@
 """Aktivitäten (Zeitmarker) unter Fotos › «Aktivitäten» und im Fotodetail (Plan 2026-11-27, 1.7).
 
 Lesen mit Fotos-Leserecht (photos.read), Anlegen/Ändern/CSV mit «Aktivitäten verwalten»
-(time_markers.manage, 0301). Die Zuordnung der Fotos ist automatisch (eine Aktivität je Foto, die
-kleinste passende, 0355); fest zuordnen wie bei Terminen über POST /files/bulk-time-marker-link. Externe Marker sind schreibgeschützt (Änderungen über
+(time_markers.manage, 0301). Die Zuordnung der Fotos ist automatisch (die kürzesten passenden
+Aktivitäten, parallele Programme alle, 0355); fest zuordnen wie bei Terminen über POST /files/bulk-time-marker-link. Externe Marker sind schreibgeschützt (Änderungen über
 die Quelle). Nur eigener Mandant, fremde IDs ergeben 404.
 """
 
@@ -203,7 +203,7 @@ def _photo(db: Session, user: CurrentUser, file_id: uuid.UUID) -> StoredFile:
 
 @router.get("/stored-files/{file_id}/time-markers", response_model=list[FileMarkerRead])
 def file_markers(file_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    """Die Aktivität des Fotos für die Foto-Ansicht (höchstens ein Eintrag, nur lesen)."""
+    """Die Aktivitäten des Fotos für die Foto-Ansicht (eine, bei parallelen Programmen mehrere; nur lesen)."""
     require_permission(user, P.PHOTOS_READ)
     tenant_id = _tenant(user)
     stored = _photo(db, user, file_id)

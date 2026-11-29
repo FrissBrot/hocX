@@ -1,4 +1,4 @@
-"""Foto ↔ Aktivität (Zeitmarker): genau eine Aktivität je Foto, die kleinste passende (0300, 0355).
+"""Foto ↔ Aktivität (Zeitmarker): die kürzesten passenden Aktivitäten (0300, 0355).
 
 Regeln:
 
@@ -9,15 +9,19 @@ Regeln:
 - Passend (nicht ganztägig): ``starts_at <= t < ends_at`` (halboffen). Ganztägige Marker
   (Lager/Periode/Tag): Tag des Fotos (Korrektur oder EXIF, auch ohne Uhrzeit) in
   ``[starts_at::date, ends_at::date)``.
-- Von allen passenden Markern gilt **genau einer**: der mit dem kleinsten Zeitrahmen
-  (``ends_at - starts_at``). Gleichstand: späterer Beginn, dann kleinere Marker-ID. Beispiel: Foto am
-  15.07. 11:00 → «Kräuterkunde» (10:00–12:00), nicht «Hauptlager» (07.–20.07.).
+- Von allen passenden Markern gelten nur die mit dem kleinsten Zeitrahmen (``ends_at - starts_at``).
+  Beispiel: Foto am 15.07. 11:00 → «Kräuterkunde» (10:00–12:00), nicht «Hauptlager» (07.–20.07.).
+  Übergeordnete Aktivitäten zählen nicht, solange eine kürzere passt (der Termin bleibt die
+  übergeordnete Zuordnung nach Datum, ``photo_event_link_service``).
+- **Parallele Programme:** mehrere gleich kurze passende Marker (vier Gruppen 09:00–11:00) → das Foto
+  gehört zu allen; die Oberfläche zeigt sie als eine Zeile (``lib/photos/time-markers.ts::activityLabel``).
 - Vergleich als **Wanduhrzeit**: Foto (``exif_taken_at`` «floating») und Marker liegen im
   UTC-Feld mit lokaler Uhrzeit vor, nichts wird umgerechnet.
 - Nur Bilder (``image/*``), nicht im Papierkorb.
 - Wie bei Terminen (``gallery_image.event_auto_linked``) lässt sich die Zuordnung in der
-  Mehrfachauswahl fest setzen (``manual``) oder an die Regel zurückgeben; eine feste Zuordnung
-  übersteht jede Neuberechnung, bis sie zurückgegeben wird oder ihr Marker wegfällt.
+  Mehrfachauswahl fest auf **eine** Aktivität setzen (``manual``, ersetzt alle automatischen) oder an
+  die Regel zurückgeben; eine feste Zuordnung übersteht jede Neuberechnung, bis sie zurückgegeben
+  wird oder ihr Marker wegfällt.
 
 Die Regel steht genau einmal, in den SQL-Funktionen ``hocx_time_marker_relink_files`` und
 ``hocx_time_marker_relink_markers`` (Migration 0355, Treffer-Bedingung aus 0300). Neuberechnung
@@ -38,6 +42,16 @@ from sqlalchemy.orm import Session
 
 _FILES = bindparam("file_ids", type_=ARRAY(BIGINT))
 _MARKERS = bindparam("marker_ids", type_=ARRAY(UUID(as_uuid=True)))
+
+
+def _lock_files(db: Session, tenant_id: int, file_ids: list[int]) -> None:
+    """Fotos in fester Reihenfolge sperren, wie ``hocx_time_marker_relink_files``: zwei gleichzeitige
+    «Fest zuordnen» bzw. eine Neuberechnung desselben Fotos laufen nacheinander (kein Unique-Fehler,
+    keine automatische Zeile neben einer festen; Security-Review 0355)."""
+    db.execute(
+        text("SELECT id FROM stored_file WHERE tenant_id = :tenant AND id = ANY(:file_ids) ORDER BY id FOR NO KEY UPDATE").bindparams(_FILES),
+        {"tenant": tenant_id, "file_ids": file_ids},
+    )
 
 
 def _own_files(db: Session, tenant_id: int, file_ids: list[int]) -> list[int]:
@@ -78,28 +92,47 @@ def relink_markers(db: Session, tenant_id: int, marker_ids: list[uuid.UUID]) -> 
 
 
 def set_manual(db: Session, tenant_id: int, stored_file_ids: list[int], marker_id: uuid.UUID, *, user_id: int | None) -> None:
-    """Fotos fest einer Aktivität zuordnen (wie «Termin › Fest zuordnen»). Der Aufrufer hat Datei
-    und Marker im Mandanten geprüft; die Datenbank erzwingt zusätzlich denselben Mandanten."""
+    """Fotos fest genau einer Aktivität zuordnen (wie «Termin › Fest zuordnen»); ersetzt parallele
+    und frühere Zuordnungen. Der Aufrufer hat Datei und Marker im Mandanten geprüft; die Datenbank
+    erzwingt zusätzlich denselben Mandanten. Reihenfolge: zuerst die feste Zeile, dann die übrigen
+    löschen - der Lösch-Trigger lässt Fotos mit fester Zuordnung in Ruhe."""
     own = _own_files(db, tenant_id, stored_file_ids)
     if not own:
         return
+    _lock_files(db, tenant_id, own)
+    # Eine andere feste Zuordnung zuerst lösen (höchstens eine je Foto, uq_photo_time_marker_link_manual)
+    db.execute(
+        text(
+            "DELETE FROM photo_time_marker_link WHERE tenant_id = :tenant AND stored_file_id = ANY(:file_ids) "
+            "AND state = 'manual' AND marker_id <> :marker"
+        ).bindparams(_FILES),
+        {"tenant": tenant_id, "file_ids": own, "marker": marker_id},
+    )
     db.execute(
         text(
             "INSERT INTO photo_time_marker_link (tenant_id, stored_file_id, marker_id, state, decided_by, decided_at) "
             "SELECT :tenant, f, :marker, 'manual', :user, :now FROM unnest(CAST(:file_ids AS bigint[])) AS f "
-            "ON CONFLICT (tenant_id, stored_file_id) DO UPDATE "
-            "SET marker_id = EXCLUDED.marker_id, state = 'manual', decided_by = EXCLUDED.decided_by, decided_at = EXCLUDED.decided_at"
+            "ON CONFLICT (tenant_id, stored_file_id, marker_id) DO UPDATE "
+            "SET state = 'manual', decided_by = EXCLUDED.decided_by, decided_at = EXCLUDED.decided_at"
         ).bindparams(_FILES),
         {"tenant": tenant_id, "file_ids": own, "marker": marker_id, "user": user_id, "now": datetime.now(UTC)},
+    )
+    db.execute(
+        text(
+            "DELETE FROM photo_time_marker_link WHERE tenant_id = :tenant AND stored_file_id = ANY(:file_ids) "
+            "AND marker_id <> :marker"
+        ).bindparams(_FILES),
+        {"tenant": tenant_id, "file_ids": own, "marker": marker_id},
     )
 
 
 def clear_manual(db: Session, tenant_id: int, stored_file_ids: list[int]) -> None:
     """Feste Zuordnungen an die Regel zurückgeben (wie «Termin › Automatisch nach Datum»): der
-    Lösch-Trigger ordnet die Fotos sofort der kleinsten passenden Aktivität zu."""
+    Lösch-Trigger ordnet die Fotos sofort den kürzesten passenden Aktivitäten zu."""
     own = _own_files(db, tenant_id, stored_file_ids)
     if not own:
         return
+    _lock_files(db, tenant_id, own)
     db.execute(
         text(
             "DELETE FROM photo_time_marker_link WHERE tenant_id = :tenant AND stored_file_id = ANY(:file_ids) AND state = 'manual'"

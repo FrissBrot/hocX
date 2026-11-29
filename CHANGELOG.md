@@ -46,16 +46,19 @@ Installationen aktualisieren können.
 
 ### Geändert
 
-- **Aktivitäten: jedes Foto gehört genau einer Aktivität, automatisch.** Fotos müssen nicht mehr
+- **Aktivitäten: Fotos gehören automatisch zur kürzesten passenden Aktivität.** Fotos müssen nicht mehr
   bestätigt werden. Von allen Aktivitäten, die die Aufnahmezeit enthalten (`Beginn <= Zeit < Ende`,
   korrigierte Aufnahmezeit vor EXIF, nie das Uploaddatum), gilt die mit dem **kleinsten Zeitrahmen**:
   ein Foto vom 15.07. 11:00 gehört zu «Kräuterkunde» (10–12 Uhr), nicht zum «Hauptlager»;
-  Gleichstand: späterer Beginn, dann ID. Ändert, entsteht oder verschwindet eine Aktivität, werden
+  übergeordnete Aktivitäten zählen nicht, solange eine kürzere passt. Parallele Programme (gleich
+  kurze Aktivitäten, z. B. vier Gruppen 09:00–11:00): das Foto gehört zu allen, zählt bei jeder und
+  erscheint in der Foto-Ansicht als eine Zeile mit dem gemeinsamen Teil der Titel
+  («Zweitageswanderung»), sonst «A, B, +2». Ändert, entsteht oder verschwindet eine Aktivität, werden
   die Fotos im alten und neuen Zeitraum neu zugeordnet (eine gelöschte kleinere Aktivität gibt ihre
   Fotos an die nächstgrössere zurück). Die Foto-Ansicht zeigt die Aktivität wie den Termin als Zeile
   in «Details» (ohne «Bestätigen»/«Entfernen»); wie beim Termin lässt sie sich in der
-  Mehrfachauswahl unter «Aktivität» fest zuordnen oder an die automatische Zuordnung zurückgeben
-  (Recht «Fotos verwalten»). Fotosuche, Fotozähler und der Filter «Fotos der Aktivität» folgen der
+  Mehrfachauswahl unter «Aktivität» fest genau einer Aktivität zuordnen (ersetzt parallele
+  Zuordnungen) oder an die automatische Zuordnung zurückgeben (Recht «Fotos verwalten»). Fotosuche, Fotozähler und der Filter «Fotos der Aktivität» folgen der
   Regel: ein Lager zählt nur noch die Fotos ohne kleinere passende Aktivität. Migration
   `0355_time_marker_single_link`; `PUT /api/stored-files/{id}/time-markers/{marker}` entfällt, neu
   `POST /api/files/bulk-time-marker-link`.

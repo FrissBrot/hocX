@@ -196,7 +196,8 @@ def marker_read(db: Session, marker: TimeMarker, *, visible_files=None) -> Marke
 
 
 def markers_for_file(db: Session, tenant_id: int, stored_file_id: int, *, visible_files=None) -> list[FileMarkerRead]:
-    """Die Aktivität des Fotos (höchstens eine, 0355) als Liste - leer ohne Zuordnung."""
+    """Die Aktivitäten des Fotos (0355: die kürzesten passenden, bei parallelen Programmen mehrere,
+    sonst eine; leer ohne Zuordnung). Sortiert nach Titel."""
     counts = _photo_counts(tenant_id, visible_files)
     query = (
         select(TimeMarker, PhotoTimeMarkerLink.state, IntegrationSource.title, IntegrationConnection.provider, func.coalesce(counts.c.photos, 0))
@@ -211,6 +212,7 @@ def markers_for_file(db: Session, tenant_id: int, stored_file_id: int, *, visibl
             TimeMarker.tenant_id == tenant_id, TimeMarker.deleted_at.is_(None), PhotoTimeMarkerLink.tenant_id == tenant_id,
             PhotoTimeMarkerLink.stored_file_id == stored_file_id,
         )
+        .order_by(TimeMarker.title, TimeMarker.id)
     )
     return [
         FileMarkerRead(marker=_marker_read(row[0], row[2], row[3], int(row[4])), state=row[1])

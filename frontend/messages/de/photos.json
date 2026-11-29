@@ -934,7 +934,8 @@
       "importError": "Der Import ist fehlgeschlagen."
     },
     "viewer": {
-      "label": "Aktivität"
+      "label": "Aktivität",
+      "moreTitles": "{titles}, +{count}"
     }
   }
 }

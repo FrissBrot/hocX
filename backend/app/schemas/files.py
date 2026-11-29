@@ -830,7 +830,7 @@ class FileBulkEventLink(BaseModel):
 class FileBulkTimeMarkerLink(BaseModel):
     """POST /files/bulk-time-marker-link (Mehrfachauswahl «Aktivität», gleich wie «Termin»): mode
     "set" ordnet fest der Aktivität time_marker_id zu (bleibt bei Neuberechnungen), "auto" gibt die
-    Zuordnung an die Regel zurück (kleinste Aktivität, die die Aufnahmezeit enthält)."""
+    Zuordnung an die Regel zurück (kürzeste Aktivitäten, die die Aufnahmezeit enthalten)."""
 
     file_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
     mode: Literal["set", "auto"]

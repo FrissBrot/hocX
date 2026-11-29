@@ -190,6 +190,28 @@ describe("PhotoViewer", () => {
     expect(screen.queryByRole("button", { name: /Bestätigen|Entfernen/ })).not.toBeInTheDocument();
   });
 
+  it("parallele Programme: eine Zeile mit dem gemeinsamen Teil der Titel, sonst «A, B, +N»", async () => {
+    const base = {
+      origin: "external", kind: "activity", description: null, location: null, url: null, starts_at: "2026-08-02T09:00",
+      ends_at: "2026-08-02T11:00", all_day: false, tz: "Europe/Zurich", source_id: null, source_title: null, provider: null,
+      photo_count: 1, metadata: {}, editable: false,
+    };
+    const item = makeItem();
+    let titles = ["Zweitageswanderung Bigfoots", "Zweitageswanderung Knochenknacker"];
+    browserApiFetchMock.mockImplementation((url: string) =>
+      Promise.resolve(url === `/api/stored-files/${item.id}/time-markers` ? titles.map((title, index) => ({ marker: { ...base, id: `tm-${index}`, title }, state: "auto" })) : null),
+    );
+    const view = render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    const value = await screen.findByText("Zweitageswanderung · 02.08.2026, 09:00–11:00");
+    expect(value.tagName).toBe("DD");
+    expect(screen.queryByRole("link", { name: /Zweitageswanderung/ })).not.toBeInTheDocument();
+    view.unmount();
+
+    titles = ["Kochen", "Basteln", "Singen", "Werken"];
+    render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    expect(await screen.findByText("Kochen, Basteln, +2 · 02.08.2026, 09:00–11:00")).toBeInTheDocument();
+  });
+
   it("ohne zugeordnete Aktivität keine Zeile «Aktivität», Videos fragen gar nicht nach", async () => {
     const photo = makeItem();
     render(<PhotoViewer items={[photo]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);

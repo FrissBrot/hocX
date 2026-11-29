@@ -934,7 +934,8 @@
       "importError": "Importazione non riuscita."
     },
     "viewer": {
-      "label": "Attività"
+      "label": "Attività",
+      "moreTitles": "{titles}, +{count}"
     }
   }
 }

@@ -3,7 +3,7 @@
 integration_connection: Verbindung eines Vereins zu einem Anbieter (zuerst eCamp3).
 integration_source: ein Teil davon (z. B. ein eCamp-Lager).
 time_marker: Zeitraum mit Titel (extern, manuell oder per CSV), Wanduhrzeit wie exif_taken_at.
-photo_time_marker_link: Foto → Zeitmarker, höchstens eine Zuordnung je Foto (0355), auto oder fest (manual).
+photo_time_marker_link: Foto → Zeitmarker (0355): die kürzesten passenden (parallele Programme: mehrere), auto, oder genau eine feste (manual).
 Alle mit tenant_id + RLS.
 """
 
@@ -13,7 +13,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Integer, Text, UniqueConstraint, text
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -140,11 +140,13 @@ class PhotoTimeMarkerLink(Base):
             ["tenant_id", "marker_id"], ["time_marker.tenant_id", "time_marker.id"],
             ondelete="CASCADE", name="fk_photo_time_marker_link_marker",
         ),
+        # Höchstens eine feste Zuordnung je Foto (0355)
+        Index("uq_photo_time_marker_link_manual", "tenant_id", "stored_file_id", unique=True, postgresql_where=text("state = 'manual'")),
     )
 
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
     stored_file_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("stored_file.id", ondelete="CASCADE"), primary_key=True)
-    marker_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    marker_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
     state: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'auto'"), default="auto")
     decided_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
