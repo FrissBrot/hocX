@@ -512,6 +512,21 @@ def test_xml_attacks_are_rejected(client, db):
     assert response.status_code == 400 and "root:" not in response.text
     big = "<d:propfind xmlns:d=\"DAV:\">" + "<d:prop/>" * 40000 + "</d:propfind>"
     assert _dav(client, db, "PROPFIND", "/api/caldav/", credentials, body=big).status_code in (400, 413)
+    # Viele unbekannte Eigenschaften mit Depth 1 vervielfachten sonst die Antwort (Review M1)
+    many = '<d:propfind xmlns:d="DAV:" xmlns:x="urn:x"><d:prop>' + "".join(f"<x:p{i}/>" for i in range(5000)) + "</d:prop></d:propfind>"
+    assert _dav(client, db, "PROPFIND", _list_path(credentials), credentials, body=many, depth="1").status_code == 400
+    # Ohne Anmeldung wird der Body gar nicht gelesen, zu grosse Bodies sofort abgewiesen
+    assert _dav(client, db, "PROPFIND", "/api/caldav", body="x" * 200_000).status_code == 401
+    assert _dav(client, db, "PROPFIND", "/api/caldav", credentials, body="x" * 300_000).status_code == 413
+
+
+def test_control_characters_in_titles_keep_the_list_readable(client, db):
+    tenant = make_tenant(db)
+    app_user, user = _user(db, tenant.id)
+    _todo(db, tenant.id, "Kaputt\x0bter Titel", assigned_user_id=app_user.id)
+    credentials = _connect(db, user)
+    response = _dav(client, db, "PROPFIND", _list_path(credentials), credentials, body=PROPFIND_LISTS.replace("<A:resourcetype/>", "<A:resourcetype/><A:displayname/>"), depth="1")
+    assert response.status_code == 207 and _xml(response) is not None
 
 
 def test_failed_logins_are_rate_limited(client, db):

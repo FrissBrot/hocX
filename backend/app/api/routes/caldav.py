@@ -29,7 +29,7 @@ from starlette.concurrency import run_in_threadpool
 from app.core.client_ip import rate_limit_source
 from app.core.db import get_db
 from app.core.permissions import P
-from app.core.rate_limit import enforce_rate_limit
+from app.core.rate_limit import consume_attempt, enforce_rate_limit, release_attempt
 from app.core.security import CurrentUser, require_permission
 from app.models import CalDavConnection
 from app.models.entities import ProtocolTodo
@@ -42,6 +42,7 @@ router = APIRouter()
 
 BASE = "/api/caldav"
 METHODS = ["OPTIONS", "GET", "HEAD", "PROPFIND", "REPORT", "PUT", "DELETE", "PROPPATCH", "MKCOL", "MKCALENDAR", "MOVE", "COPY", "POST", "LOCK", "UNLOCK", "ACL"]
+MAX_BODY_BYTES = 256 * 1024
 _ALLOW = "OPTIONS, GET, HEAD, PROPFIND, REPORT, PUT, DELETE, PROPPATCH"
 _DAV_HEADER = "1, 3, calendar-access"
 _XML = "application/xml; charset=utf-8"
@@ -155,8 +156,19 @@ async def _entry(request: Request, path: str, db: Session) -> Response:
     if method == "OPTIONS":
         # Ohne Anmeldung: verrät nur, was der Server kann
         return _response(200, headers={"Allow": _ALLOW})
-    body = await request.body() if method in ("PROPFIND", "REPORT", "PUT", "PROPPATCH") else b""
     headers = {key.lower(): value for key, value in request.headers.items()}
+    # Ohne lesbare Anmeldung den Body gar nicht erst lesen (Security-Review N2); Grösse vorab prüfen
+    if connections.parse_basic(headers.get("authorization")) is None:
+        return _unauthorized()
+    try:
+        declared = int(headers.get("content-length") or 0)
+    except ValueError:
+        declared = 0
+    if declared > MAX_BODY_BYTES:
+        return _response(413)
+    body = await request.body() if method in ("PROPFIND", "REPORT", "PUT", "PROPPATCH") else b""
+    if len(body) > MAX_BODY_BYTES:
+        return _response(413)
     return await run_in_threadpool(
         _handle, db, method, path, body, headers, rate_limit_source(request), request.url.scheme,
     )
@@ -166,12 +178,20 @@ def _handle(db: Session, method: str, path: str, body: bytes, headers: dict[str,
     credentials = connections.parse_basic(headers.get("authorization"))
     if credentials is None:
         return _unauthorized()
+    # Versuch vor der Prüfung zählen (gesperrt = 429 ohne Hash-Vergleich), bei Erfolg zurückgeben:
+    # so zählen nur Fehlversuche und ein Treffer nach der Grenze wird nicht mehr angenommen (N3)
+    miss_keys = (f"caldav:miss:{source}", f"caldav:miss-user:{credentials[0]}")
+    consume_attempt(miss_keys[0], limit=20, period_seconds=60, code="rate_limited")
+    try:
+        consume_attempt(miss_keys[1], limit=10, period_seconds=60, code="rate_limited")
+    except HTTPException:
+        release_attempt(miss_keys[0])
+        raise
     resolved = connections.authenticate(db, *credentials)
     if resolved is None:
-        # Nur Fehlversuche zählen je Quelle bzw. Benutzername (wie beim Kalender-Abo)
-        enforce_rate_limit(f"caldav:miss:{source}", limit=20, period_seconds=60)
-        enforce_rate_limit(f"caldav:miss-user:{credentials[0]}", limit=10, period_seconds=60)
         return _unauthorized()
+    for key in miss_keys:
+        release_attempt(key)
     connection, user = resolved
     try:
         require_permission(user, P.MEETINGS_READ)

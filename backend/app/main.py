@@ -338,7 +338,7 @@ app.add_middleware(
         # Admin-Login-Passkey (admin-isolation: Einrichtung beim ersten Login und Bestätigung)
         ("/api/admin/auth/mfa/passkey/", settings.auth_passkey_max_request_body_bytes),
         # CalDAV (Kalender-Apps): XML/ICS bleiben klein; die Routen begrenzen zusätzlich selbst
-        ("/api/caldav/", 256 * 1024),
+        ("/api/caldav", 256 * 1024),
         ("/api/public/caldav-profile", 4096),
         ("/api/auth/", settings.auth_max_request_body_bytes),
         ("/api/admin/auth/", settings.auth_max_request_body_bytes),

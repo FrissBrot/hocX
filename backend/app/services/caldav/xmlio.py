@@ -22,6 +22,8 @@ APPLE = "http://apple.com/ns/ical/"
 MAX_XML_BYTES = 128 * 1024
 MAX_DEPTH = 24
 MAX_ELEMENTS = 5000
+# Höchstens so viele Eigenschaften je Anfrage (sonst vervielfacht Depth 1 die Antwort, Review M1)
+MAX_PROPS = 64
 
 _PREFIXES = {DAV: "d", CALDAV: "cal", CS: "cs", APPLE: "ical"}
 
@@ -75,7 +77,10 @@ def prop_request(root: Element | None) -> PropRequest:
     prop = root.find(qname(DAV, "prop"))
     if prop is None:
         return PropRequest(names=(), allprop=True)
-    return PropRequest(names=tuple(dict.fromkeys(child.tag for child in prop if isinstance(child.tag, str))))
+    names = tuple(dict.fromkeys(child.tag for child in prop if isinstance(child.tag, str)))
+    if len(names) > MAX_PROPS:
+        raise XmlRequestError("Zu viele Eigenschaften")
+    return PropRequest(names=names)
 
 
 # --- Antwort -----------------------------------------------------------------------------------
@@ -102,10 +107,19 @@ def multistatus() -> Element:
 PropValue = str | list | None
 
 
+def xml_text(value: str) -> str:
+    """Nur in XML 1.0 erlaubte Zeichen (ElementTree prüft das nicht): Steuerzeichen ausser Tab/LF/CR,
+    Surrogates und U+FFFE/U+FFFF fallen weg - sonst wäre die ganze Antwort ungültig (Review N1)."""
+    return "".join(
+        ch for ch in value
+        if ch in "\t\n\r" or (0x20 <= ord(ch) <= 0xD7FF) or (0xE000 <= ord(ch) <= 0xFFFD) or ord(ch) >= 0x10000
+    )
+
+
 def _fill(parent: Element, value) -> None:
     """``value``: Text, oder Liste aus (Name, Wert)-Paaren bzw. Namen (leeres Element)."""
     if isinstance(value, str):
-        parent.text = value
+        parent.text = xml_text(value)
         return
     for item in value or ():
         if isinstance(item, tuple):
@@ -121,7 +135,7 @@ def _fill(parent: Element, value) -> None:
 
 def add_response(root: Element, href: str, found: dict[str, object], missing: list[str]) -> None:
     response = SubElement(root, "d:response")
-    SubElement(response, "d:href").text = href
+    SubElement(response, "d:href").text = xml_text(href)
     if found:
         propstat = SubElement(response, "d:propstat")
         prop = SubElement(propstat, "d:prop")
@@ -140,7 +154,7 @@ def add_response(root: Element, href: str, found: dict[str, object], missing: li
 
 def add_status_response(root: Element, href: str, status: str) -> None:
     response = SubElement(root, "d:response")
-    SubElement(response, "d:href").text = href
+    SubElement(response, "d:href").text = xml_text(href)
     SubElement(response, "d:status").text = status
 
 

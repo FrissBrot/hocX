@@ -236,3 +236,18 @@ def test_mobileconfig_payload():
         host="app.verein.example", port=443, use_ssl=True, principal_url="x", username="u", password="p",
         account_description="a", profile_name="b", organization="c", connection_id=connection_id,
     ))["PayloadUUID"] == parsed["PayloadUUID"]
+
+
+def test_too_many_requested_properties_are_rejected():
+    props = "".join(f"<x:p{i}/>" for i in range(xmlio.MAX_PROPS + 1))
+    body = f'<d:propfind xmlns:d="DAV:" xmlns:x="urn:x"><d:prop>{props}</d:prop></d:propfind>'.encode()
+    with pytest.raises(xmlio.XmlRequestError):
+        xmlio.prop_request(xmlio.parse(body))
+
+
+def test_control_characters_never_break_the_xml_answer():
+    root = xmlio.multistatus()
+    xmlio.add_response(root, "/api/caldav/x\x01/", {qname(DAV, "displayname"): "Ti\x0btel￾ ok\tja"}, [])
+    out = xmlio.serialize(root)
+    assert xmlio.parse(out) is not None
+    assert b"Titel ok\tja" in out
