@@ -37,6 +37,9 @@ class SourceRead(BaseModel):
     marker_count: int
     last_success_at: datetime | None
     last_error_code: str | None
+    # Zeitraum der Aktivitäten dieser Quelle (Wanduhrzeit wie MarkerRead), None ohne Aktivitäten
+    first_starts_at: str | None = None
+    last_ends_at: str | None = None
 
 
 class ConnectionRead(BaseModel):
@@ -59,6 +62,9 @@ class ConnectionRead(BaseModel):
     created_by_name: str | None
     is_own: bool
     sources: list[SourceRead]
+    # Fotos, die den Aktivitäten dieser Verbindung zugeordnet sind (nur die, die der Aufrufer in
+    # der Fotoliste sieht); None ohne «Fotos ansehen» (photos.read)
+    photo_count: int | None = None
 
 
 class _Login(BaseModel):

@@ -32,12 +32,43 @@ def source_for_tenant(db: Session, tenant_id: int, source_id: uuid.UUID) -> Inte
     return db.scalar(select(IntegrationSource).where(IntegrationSource.id == source_id, IntegrationSource.tenant_id == tenant_id))
 
 
-def connection_read(db: Session, connection: IntegrationConnection, *, viewer_id: int | None) -> ConnectionRead:
+def _source_ranges(db: Session, tenant_id: int, source_ids: list[uuid.UUID]) -> dict[uuid.UUID, tuple[datetime, datetime]]:
+    if not source_ids:
+        return {}
+    rows = db.execute(
+        select(TimeMarker.source_id, func.min(TimeMarker.starts_at), func.max(TimeMarker.ends_at))
+        .where(TimeMarker.tenant_id == tenant_id, TimeMarker.source_id.in_(source_ids), TimeMarker.deleted_at.is_(None))
+        .group_by(TimeMarker.source_id)
+    ).all()
+    return {row[0]: (row[1], row[2]) for row in rows}
+
+
+def _connection_photo_count(db: Session, tenant_id: int, source_ids: list[uuid.UUID], visible_files) -> int:
+    """Verschiedene Fotos mit Zuordnung zu einer (nicht gelöschten) Aktivität der Verbindung,
+    nur aus ``visible_files`` (gleiche Reichweite wie die Fotoliste, Security-Review 1.7 H5)."""
+    if not source_ids:
+        return 0
+    return int(db.scalar(
+        select(func.count(func.distinct(PhotoTimeMarkerLink.stored_file_id)))
+        .join(TimeMarker, (TimeMarker.id == PhotoTimeMarkerLink.marker_id) & (TimeMarker.tenant_id == PhotoTimeMarkerLink.tenant_id))
+        .where(
+            PhotoTimeMarkerLink.tenant_id == tenant_id, PhotoTimeMarkerLink.state != "rejected",
+            TimeMarker.source_id.in_(source_ids), TimeMarker.deleted_at.is_(None),
+            PhotoTimeMarkerLink.stored_file_id.in_(visible_files),
+        )
+    ) or 0)
+
+
+def connection_read(db: Session, connection: IntegrationConnection, *, viewer_id: int | None, visible_files=None) -> ConnectionRead:
+    """``visible_files``: Unterabfrage der Foto-IDs, die der Aufrufer sieht; ohne sie (kein
+    photos.read) bleibt ``photo_count`` leer statt geschätzt."""
     sources = db.scalars(
         select(IntegrationSource)
         .where(IntegrationSource.tenant_id == connection.tenant_id, IntegrationSource.connection_id == connection.id)
         .order_by(IntegrationSource.created_at)
     ).all()
+    source_ids = [source.id for source in sources]
+    ranges = _source_ranges(db, connection.tenant_id, source_ids)
     creator = db.get(AppUser, connection.created_by) if connection.created_by else None
     return ConnectionRead(
         id=connection.id, provider=connection.provider, display_name=connection.display_name, status=connection.status,
@@ -52,17 +83,20 @@ def connection_read(db: Session, connection: IntegrationConnection, *, viewer_id
             SourceRead(
                 id=source.id, external_id=source.external_id, title=source.title, url=source.url, enabled=source.enabled,
                 marker_count=source.marker_count, last_success_at=source.last_success_at, last_error_code=source.last_error_code,
+                first_starts_at=wall(ranges[source.id][0]) if source.id in ranges else None,
+                last_ends_at=wall(ranges[source.id][1]) if source.id in ranges else None,
             )
             for source in sources
         ],
+        photo_count=None if visible_files is None else _connection_photo_count(db, connection.tenant_id, source_ids, visible_files),
     )
 
 
-def list_connections(db: Session, tenant_id: int, *, viewer_id: int | None) -> list[ConnectionRead]:
+def list_connections(db: Session, tenant_id: int, *, viewer_id: int | None, visible_files=None) -> list[ConnectionRead]:
     connections = db.scalars(
         select(IntegrationConnection).where(IntegrationConnection.tenant_id == tenant_id).order_by(IntegrationConnection.created_at)
     ).all()
-    return [connection_read(db, connection, viewer_id=viewer_id) for connection in connections]
+    return [connection_read(db, connection, viewer_id=viewer_id, visible_files=visible_files) for connection in connections]
 
 
 def source_options(db: Session, tenant_id: int) -> list[SourceOption]:

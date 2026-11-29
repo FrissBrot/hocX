@@ -23,6 +23,25 @@ Person (`created_by` → NULL) Passwort und Sitzung löscht und die Verbindung p
 Ein neuer Anbieter ist ein Adapter plus Registry-Eintrag (`providers/__init__.py`); der Sync-Dienst
 kennt keine Anbieter-Details.
 
+### Oberfläche (Design 2026-11-29)
+
+`frontend/components/settings/external-sources-settings.tsx` (Seite, Verbindungskarten, Katalog
+«Quelle hinzufügen»), `external-sources-connect.tsx` (Verbinden in Schritten: Weg › Anmeldung ›
+Lager › Abgleich › Fertig bzw. Weg › Programmdatei › Fertig), `external-sources-dialogs.tsx`
+(Abgleich, Programmdatei mit Anleitung, Einstellungen, Trennen), `external-sources-shared.tsx`
+(Typen, `KNOWN_PROVIDERS`). Die Seite zeigt nur Anbieter aus `/api/integrations/providers`, die in
+`KNOWN_PROVIDERS` stehen und Texte unter `tenantSettings.externalSources.providers.<key>` haben; der
+Filter nach Anbieter erscheint erst ab zwei Anbietern mit Verbindungen. Weitere Anbieter sind nicht
+geplant, es gibt bewusst keine Platzhalter.
+
+Die Anleitung zur Programmdatei baut die Export-Links (`/api/camps/<id>/activities.jsonhal`,
+`/api/camps/<id>.jsonhal`) aus einer eingefügten Lager-Adresse: `lib/integrations/ecamp.ts::parseCampId`
+nimmt nur `https://<ECAMP3_HOST>/camps/<12 hex>` (Host aus der Provider-Antwort) oder die nackte ID.
+
+`ConnectionRead.photo_count` (verschiedene zugeordnete Fotos der Verbindung, nur sichtbare, `null`
+ohne `photos.read`) und `SourceRead.first_starts_at`/`last_ends_at` (Zeitraum der Aktivitäten, Wanduhrzeit)
+füllen die Kennzahlen der Karte.
+
 ## Anmeldemodi
 
 | `auth_mode` | Gespeichert | Abgleich |

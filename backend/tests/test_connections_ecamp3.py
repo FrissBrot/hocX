@@ -20,7 +20,7 @@ from sqlalchemy import select, text
 from app.api.routes import external_sources as routes
 from app.core.config import settings
 from app.models.connection_entities import IntegrationConnection, IntegrationSource, PhotoTimeMarkerLink, TimeMarker
-from app.models.entities import AppUser, StoredFile
+from app.models.entities import AppUser, GalleryImage, StoredFile
 from app.schemas.connections import CampListRequest, ConnectionCreate, ConnectionUpdate, SyncRequest
 from app.services.cloud_import.fake_http import FakeResponse, FakeTransport
 from app.services.cloud_import.http import SafeHttpClient
@@ -499,3 +499,31 @@ def test_job_is_registered():
     from app.core.job_registry import JOBS_BY_NAME
 
     assert "connection_sync" in BACKGROUND_LOCK_IDS and JOBS_BY_NAME["connection_sync"].service == "job-worker"
+
+
+def test_connection_read_has_photo_count_and_source_range(db, fake):
+    """Design «Externe Quellen» (2026-11-29): Fotos zugeordnet je Verbindung und Zeitraum je Lager.
+    Fotos nur mit photos.read und nur aus dem eigenen Mandanten."""
+    tenant, other = make_tenant(db, "Eigen"), make_tenant(db, "Fremd")
+    admin = _admin(db, tenant)
+    connection_id = _create(db, admin).connection.id
+    # Galeriefoto des eigenen Vereins zählt; ein Foto ohne Herkunft (in keiner Fotoliste) und ein
+    # Foto eines fremden Vereins nicht
+    for owner, in_gallery in ((tenant, True), (tenant, False), (other, True)):
+        photo = StoredFile(
+            tenant_id=owner.id, original_name="p.jpg", mime_type="image/jpeg", storage_path=f"uploads/{uuid.uuid4().hex}",
+            exif_taken_at=datetime(2026, 7, 12, 14, 30, tzinfo=UTC),
+        )
+        db.add(photo)
+        db.flush()
+        if in_gallery:
+            db.add(GalleryImage(tenant_id=owner.id, stored_file_id=photo.id))
+    db.flush()
+    listed = routes.list_connections(db=db, user=admin)
+    assert [entry.id for entry in listed] == [connection_id]
+    assert listed[0].photo_count == 1
+    source = listed[0].sources[0]
+    assert source.first_starts_at is not None and source.last_ends_at is not None
+    assert source.first_starts_at < source.last_ends_at
+    manager = make_current_user(tenant.id, role="writer", user_id=admin.user_id, permissions=frozenset({"integrations.manage"}))
+    assert routes.list_connections(db=db, user=manager)[0].photo_count is None

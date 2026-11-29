@@ -2767,18 +2767,27 @@
       "handler": "external_sources.list_connections",
       "requires": [
         "integrations.manage"
+      ],
+      "branches": [
+        "photos.read"
       ]
     },
     "POST /api/integrations/connections": {
       "handler": "external_sources.create_connection",
       "requires": [
         "integrations.manage"
+      ],
+      "branches": [
+        "photos.read"
       ]
     },
     "POST /api/integrations/connections/upload": {
       "handler": "external_sources.create_connection_from_upload",
       "requires": [
         "integrations.manage"
+      ],
+      "branches": [
+        "photos.read"
       ]
     },
     "DELETE /api/integrations/connections/{connection_id}": {
@@ -2791,18 +2800,27 @@
       "handler": "external_sources.update_connection",
       "requires": [
         "integrations.manage"
+      ],
+      "branches": [
+        "photos.read"
       ]
     },
     "POST /api/integrations/connections/{connection_id}/sync": {
       "handler": "external_sources.sync_connection",
       "requires": [
         "integrations.manage"
+      ],
+      "branches": [
+        "photos.read"
       ]
     },
     "POST /api/integrations/connections/{connection_id}/upload": {
       "handler": "external_sources.upload_program",
       "requires": [
         "integrations.manage"
+      ],
+      "branches": [
+        "photos.read"
       ]
     },
     "POST /api/integrations/ecamp3/camps": {
@@ -2821,6 +2839,9 @@
       "handler": "external_sources.update_source",
       "requires": [
         "integrations.manage"
+      ],
+      "branches": [
+        "photos.read"
       ]
     },
     "GET /api/list-entries": {
