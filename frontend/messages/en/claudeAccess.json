@@ -1,0 +1,453 @@
+{
+  "areas": {
+    "protocols": "Minutes",
+    "photos": "Photos"
+  },
+  "areaDescriptions": {
+    "protocols": "Finalised minutes as text, without fines and finances. Never drafts.",
+    "photos": "Photos reduced (1024 px) and without location, camera and serial number."
+  },
+  "status": {
+    "pending": "Ready to connect",
+    "pending_expired": "Time window expired",
+    "active": "Active",
+    "limited": "Restricted",
+    "revoked": "Revoked",
+    "expired": "Expired"
+  },
+  "sources": {
+    "gallery_upload": "Gallery upload",
+    "protocol_image": "Image in minutes",
+    "submission_upload": "Submission box",
+    "word_import": "Word import",
+    "protocol_export": "Minutes export",
+    "cloud_import": "Cloud import",
+    "ecamp": "eCamp"
+  },
+  "summary": {
+    "noAreas": "No area shared",
+    "onlyFinal": "Finalised minutes only, never drafts",
+    "allTemplates": "All templates",
+    "templates": "Templates: {names}",
+    "range": "Period: {from} to {to}",
+    "from": "From {from}",
+    "to": "Until {to}",
+    "masked": "Person names hidden",
+    "unmasked": "Person names visible",
+    "albums": "Albums: {names}",
+    "sources": "Sources: {names}",
+    "tags": "Tags: {names}",
+    "photoCount": "{count, plural, one {# individually selected photo} other {# individually selected photos}}",
+    "originals": "Originals allowed (without location, serial number and owner)",
+    "previewOnly": "Reduced images only",
+    "allPhotos": "All of the organisation's own photos"
+  },
+  "errors": {
+    "claude_unavailable": "Claude access is currently not possible for you.",
+    "claude_ack_required": "Please confirm the notice first.",
+    "claude_connection_limit": "You already have {max} connections. Revoke one first.",
+    "claude_expiry_too_long": "The duration is too long. At most {max_days} days.",
+    "claude_area_not_allowed": "A selected area is not allowed by the organisation.",
+    "claude_originals_not_allowed": "The organisation does not allow originals.",
+    "claude_masking_forced": "The organisation requires names to be hidden.",
+    "claude_invalid_reference": "A selected template, album or photo is no longer available.",
+    "claude_invalid_config": "The filters are invalid. Please check your input.",
+    "claude_connection_not_found": "This connection no longer exists.",
+    "claude_connection_ended": "This connection has already ended.",
+    "claude_user_not_found": "This member no longer exists.",
+    "feature_not_booked": "Claude access is not included in the organisation's plan.",
+    "rate_limited": "Too many attempts. Please wait a moment."
+  },
+  "filters": {
+    "dateFrom": "From",
+    "dateTo": "Until",
+    "rangeInvalid": "The end date is before the start date.",
+    "protocols": {
+      "legend": "Minutes",
+      "onlyFinal": "Claude only sees finalised minutes. Drafts, fines and finance blocks are never included.",
+      "templates": "Templates",
+      "allTemplates": "All templates",
+      "templatesHelp": "Without a selection, all templates apply.",
+      "maskNames": "Hide person names",
+      "maskHelp": "Removes names from attendance, assignees and joins/leaves and replaces known names in the text. Nicknames and names of third parties in free text may remain.",
+      "maskForced": "The organisation requires names to always be hidden."
+    },
+    "photos": {
+      "legend": "Photos",
+      "lead": "Choose albums and/or individual photos. Source, tags and period narrow the result further.",
+      "minorsHint": "Photos may show children and young people. Only share albums for which consent has been given.",
+      "albums": "Albums",
+      "noAlbum": "No albums selected",
+      "albumOption": "{name} ({count, plural, one {# photo} other {# photos}})",
+      "sources": "Source",
+      "anySource": "All sources",
+      "tags": "Tags",
+      "anyTag": "All tags",
+      "single": "Individual photos",
+      "singleHelp": "Additionally pick individual photos via search (file name, at least 2 characters).",
+      "searchPlaceholder": "Search photos",
+      "clearSearch": "Clear search",
+      "searching": "Searching …",
+      "searchFailed": "The search did not work.",
+      "noResults": "No photos found.",
+      "results": "Search results",
+      "photoOption": "{name} ({date})",
+      "selectedCount": "{count, plural, one {# photo selected individually} other {# photos selected individually}}",
+      "unknownPhoto": "Selected photo",
+      "remove": "Remove {name}",
+      "unbounded": "Without albums or an individual selection, Claude sees all of the organisation's own photos, limited only by source, tags and period. Better choose individual albums.",
+      "originals": "Allow originals in full resolution",
+      "originalsHelp": "For design tasks: Claude may load the original, without location, serial number and owner. Separate daily limit, every access is logged.",
+      "originalsNotAllowed": "The organisation does not allow originals. Claude only sees reduced images.",
+      "narrow": "Narrow further (applies to all photos above):"
+    }
+  },
+  "wizard": {
+    "title": "Connect Claude",
+    "titleEdit": "Change connection",
+    "stepsLabel": "Steps",
+    "steps": {
+      "name": "Name and expiry",
+      "areas": "Areas",
+      "filters": "Filters",
+      "summary": "Summary"
+    },
+    "name": {
+      "label": "Connection name",
+      "help": "To recognise it, e.g. “Board minutes”."
+    },
+    "expiry": {
+      "label": "Valid for",
+      "labelEdit": "New duration from today",
+      "keep": "Unchanged",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "help": "After that, the connection has to be created again. At most {max} days (set by the organisation)."
+    },
+    "areas": {
+      "help": "Choose what Claude may read. Everything else stays off.",
+      "none": "No area selected yet."
+    },
+    "optionsFailed": "The selection lists could not be loaded.",
+    "notice": "You are passing this data on to your Claude account. hocX has no influence on what happens with it there. Only share what you need for your work in the organisation.",
+    "consent": "I have read the notice and share this data with my Claude account.",
+    "stepUpHint": "To create it, you will confirm your sign-in once more.",
+    "done": {
+      "title": "Now connect in Claude"
+    },
+    "actions": {
+      "cancel": "Cancel",
+      "back": "Back",
+      "next": "Next",
+      "create": "Create connection",
+      "saveChanges": "Save changes",
+      "finish": "Done"
+    },
+    "toasts": {
+      "created": "Connection “{name}” created",
+      "updated": "Connection “{name}” saved",
+      "failed": "The connection could not be saved."
+    }
+  },
+  "preview": {
+    "title": "What Claude would see",
+    "loading": "Calculating preview …",
+    "failed": "The preview could not be calculated.",
+    "protocols": "{count, plural, =0 {No minutes} one {{formatted} set of minutes} other {{formatted} sets of minutes}}",
+    "photos": "{count, plural, =0 {No photos} one {{formatted} photo} other {{formatted} photos}}",
+    "photosOriginals": "(also as original)",
+    "photosReduced": "(reduced)",
+    "sample": "Example: {title}"
+  },
+  "howTo": {
+    "pendingIntro": "The connection is ready for 30 minutes. During this time, add the address below in Claude and confirm the request.",
+    "urlLabel": "Connector address",
+    "urlHelp": "The same address for all organisations. Your connection determines which data Claude sees.",
+    "step1": "In Claude (claude.ai or the app), open Settings › Connectors.",
+    "step2": "Choose “Add custom connector” and paste the address.",
+    "step3": "Claude opens hocX: sign in and confirm the connection.",
+    "step4": "After that, Claude can read the shared data, read-only.",
+    "teamHint": "In Claude Team and Enterprise accounts, an owner adds the connector."
+  },
+  "log": {
+    "title": "Access: {name}",
+    "description": "Time, tool, area and count. No content, no search terms. Entries are kept for {days} days.",
+    "loading": "Loading access log …",
+    "failed": "The access log could not be loaded.",
+    "empty": "No access in this period.",
+    "columns": {
+      "at": "Time",
+      "tool": "Tool",
+      "area": "Area",
+      "outcome": "Result",
+      "count": "Count"
+    },
+    "outcome": {
+      "ok": "Delivered",
+      "denied": "Denied",
+      "limited": "Limit reached",
+      "error": "Error"
+    },
+    "tools": {
+      "hocx_overview": "Overview",
+      "photos_search": "Search photos",
+      "photos_list_albums": "List albums",
+      "photo_get_image": "Load photo",
+      "photo_get_original": "Load original",
+      "protocols_list": "List minutes",
+      "protocol_get": "Read minutes"
+    },
+    "loadMore": "Load older",
+    "outcomeWithReason": "{outcome}: {reason}",
+    "denyReasons": {
+      "rate_limited": "Limit"
+    }
+  },
+  "user": {
+    "title": "Claude",
+    "description": "Let your personal Claude read selected organisation data. Claude cannot change anything in hocX.",
+    "empty": "No connection yet.",
+    "limitReached": "You have {max} connections, more are not possible. Revoke one to create a new one.",
+    "showFilters": "Show filters",
+    "showHowTo": "How to add hocX in Claude",
+    "closed": "{count, plural, one {# ended connection} other {# ended connections}}",
+    "unavailable": {
+      "feature_not_booked": "Claude access is not included in the organisation's plan.",
+      "platform_disabled": "Claude access is currently switched off for everyone.",
+      "tenant_disabled": "Your organisation has not switched on Claude access.",
+      "user_blocked": "Claude access is blocked for you.",
+      "user_not_allowed": "Claude access has not been enabled for you yet. Ask your organisation's administrators.",
+      "no_readable_area": "You do not have read access in any shared area.",
+      "connector_not_configured": "Claude access has not been set up on this server yet."
+    },
+    "meta": {
+      "pendingUntil": "Ready until {time}",
+      "expires": "Valid until {date}",
+      "noExpiry": "No expiry",
+      "expired": "Expired on {date}",
+      "revokedBy": {
+        "user": "Revoked by you on {date}",
+        "admin": "Revoked by the organisation on {date}",
+        "client": "Disconnected in Claude on {date}",
+        "reuse_detected": "Ended for security reasons on {date} (access key used twice)",
+        "restore": "Ended on {date} (after a restore)"
+      },
+      "lastUsed": "Last access {date}",
+      "neverUsed": "No access yet",
+      "pending": "Ready to connect",
+      "pendingExpired": "The time window for connecting has expired."
+    },
+    "actions": {
+      "connect": "Connect Claude",
+      "menu": "Actions for {name}",
+      "edit": "Change or extend",
+      "log": "View access",
+      "revoke": "Revoke",
+      "prepare": "Connect again"
+    },
+    "revokeConfirm": {
+      "title": "Revoke connection?",
+      "message": "Claude will immediately stop being able to read data via “{name}”. This cannot be undone.",
+      "confirm": "Revoke"
+    },
+    "toasts": {
+      "revoked": "Connection “{name}” revoked",
+      "failed": "That did not work.",
+      "prepared": "“{name}” is ready to connect for 30 minutes"
+    },
+    "docsLink": "Guide"
+  },
+  "tenant": {
+    "eyebrow": "AI assistant",
+    "pageTitle": "Claude access",
+    "intro": "Members can let their personal Claude read selected organisation data. You decide whether and to what extent.",
+    "loadFailed": "The settings could not be loaded.",
+    "featureMissing": "Claude access is not included in the plan. Under “Plan & usage” you can see which plans include it.",
+    "platformDisabled": "Claude access is currently switched off for all organisations. Your settings are kept.",
+    "stepUpHint": "To save an extension, you will confirm your sign-in once more.",
+    "access": {
+      "title": "Sharing",
+      "enable": "Allow Claude access",
+      "enableHelp": "The data goes to Anthropic (USA). The organisation remains responsible for it.",
+      "connectorUrl": "Connector address for members",
+      "limits": "Limits per connection: {perMinute} requests per minute, {perDay} per day, {images} images and {originals} originals per day."
+    },
+    "areas": {
+      "title": "Upper limit per area",
+      "help": "Members can only share areas that are switched on here. More areas will follow.",
+      "photosHint": "Photos may show children and young people. Only allow photos once consent has been clarified.",
+      "originals": "Allow originals in full resolution",
+      "originalsHelp": "Without location, serial number and owner. Members additionally switch it on per connection."
+    },
+    "rules": {
+      "title": "Rules",
+      "maxExpiry": "Longest duration of a connection",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "maxExpiryHelp": "The default for new connections is 90 days.",
+      "forceMasking": "Always hide person names",
+      "forceMaskingHelp": "Members then cannot switch off name masking."
+    },
+    "mode": {
+      "title": "Who may connect?",
+      "only_listed": "Selected members only",
+      "only_listedHelp": "You enable members individually (recommended).",
+      "all_allowed": "Everyone with a matching role",
+      "all_allowedHelp": "Anyone who may read minutes or photos can connect. Block individuals below."
+    },
+    "actions": {
+      "save": "Save",
+      "reset": "Discard"
+    },
+    "enableConfirm": {
+      "title": "Allow Claude access?",
+      "message": "Members can then make selected organisation data available to their personal Claude. The data goes to Anthropic (USA). The organisation remains responsible for it.",
+      "confirm": "Allow"
+    },
+    "photosConfirm": {
+      "title": "Share photos?",
+      "message": "Photos may show children and young people. Only share photos if consent has been given, and recommend that members choose individual albums only.",
+      "confirm": "Share photos"
+    },
+    "blockConfirm": {
+      "title": "Block member?",
+      "message": "{name} has {count, plural, one {# active connection} other {# active connections}}. Claude will immediately stop being able to read anything through it.",
+      "confirm": "Block"
+    },
+    "revokeConfirm": {
+      "title": "Revoke connection?",
+      "message": "Claude will immediately stop being able to read data via “{name}” of {person}. {person} will be informed by email.",
+      "confirm": "Revoke"
+    },
+    "users": {
+      "title": "Members",
+      "description": {
+        "only_listed": "Only enabled members can connect Claude. A block always applies.",
+        "all_allowed": "Everyone with read access can connect Claude, except blocked members."
+      },
+      "search": "Search member",
+      "clearSearch": "Clear search",
+      "empty": "No members.",
+      "emptyFilter": "No members for this selection.",
+      "stateLabel": "Claude access for {name}",
+      "filter": {
+        "all": "All",
+        "can_connect": "May connect",
+        "blocked": "Blocked",
+        "not_allowed": "Not enabled"
+      },
+      "columns": {
+        "name": "Member",
+        "effective": "State",
+        "connections": "Connections",
+        "state": "Setting"
+      },
+      "effective": {
+        "can_connect": "May connect",
+        "blocked": "Blocked",
+        "not_allowed": "Not enabled"
+      },
+      "state": {
+        "default": {
+          "only_listed": "Default (not enabled)",
+          "all_allowed": "Default (by role)"
+        },
+        "allowed": "Enabled",
+        "blocked": "Blocked"
+      },
+      "searchFailed": "The search did not work.",
+      "partial": "Showing {shown} of {total}. Use the search to find more."
+    },
+    "connections": {
+      "title": "Connections",
+      "description": "{count, plural, =0 {No active connection.} one {# active connection.} other {# active connections.}} You see areas, filters, times and counts, but no individual content.",
+      "empty": "No connections yet.",
+      "showFilters": "Filters",
+      "neverUsed": "Never",
+      "log": "Access",
+      "revoke": "Revoke",
+      "logTitle": "{name} ({person})",
+      "columns": {
+        "person": "Member",
+        "name": "Name",
+        "scope": "Areas",
+        "expires": "Valid until",
+        "lastUsed": "Last access",
+        "status": "Status",
+        "actions": "Actions"
+      }
+    },
+    "toasts": {
+      "saved": "Settings saved",
+      "failed": "That did not work.",
+      "revoked": "Connection “{name}” revoked",
+      "user": {
+        "allowed": "{name} is enabled",
+        "blocked": "{name} is blocked",
+        "default": "{name} follows the default again"
+      }
+    },
+    "docsLink": "Guide"
+  },
+  "consent": {
+    "title": "Connect Claude with hocX",
+    "subtitle": "{client} would like read access to data of {tenant} on your behalf.",
+    "loading": "Checking request …",
+    "redirectLabel": "After confirming, you will be redirected to",
+    "chooseConnection": "Which connection?",
+    "grant": "Claude gets read access according to the connection <strong>{name}</strong>:",
+    "expires": "Valid until {date}. You can revoke the connection at any time under “Connections”.",
+    "expiresUnknown": "You can revoke the connection at any time under “Connections”.",
+    "notice": "You are passing this data on to your Claude account. hocX has no influence on what happens with it there.",
+    "readOnly": "Claude cannot change or delete anything in hocX and cannot see finances or fines.",
+    "approve": "Connect",
+    "approving": "Connecting …",
+    "deny": "Cancel",
+    "toConnections": "Go to connections",
+    "redirectInvalid": "The redirect does not match the request and was stopped.",
+    "errors": {
+      "invalid_request": "This request is invalid. Start connecting again in Claude.",
+      "claude_consent_not_found": "This request has expired or has already been used. Start connecting again in Claude.",
+      "claude_connection_not_found": "The prepared connection has expired. Prepare it again in hocX under “Connections”.",
+      "claude_unavailable": "Claude access is currently not possible for you.",
+      "failed": "That did not work. Please try again."
+    },
+    "reasons": {
+      "no_pending_connection": "You have no prepared connection. Create it in hocX under “Connections” first, then start connecting again in Claude.",
+      "feature_not_booked": "Claude access is not included in the organisation's plan.",
+      "platform_disabled": "Claude access is currently switched off for everyone.",
+      "tenant_disabled": "Your organisation has not switched on Claude access.",
+      "user_blocked": "Claude access is blocked for you.",
+      "user_not_allowed": "Claude access has not been enabled for you.",
+      "no_readable_area": "You do not have read access in any shared area.",
+      "connector_not_configured": "Claude access has not been set up on this server yet.",
+      "other": "Connecting is currently not possible."
+    }
+  },
+  "restrictions": {
+    "user": {
+      "platform_disabled": "Claude access is currently switched off for everyone.",
+      "feature_not_booked": "The organisation's plan no longer includes Claude access.",
+      "tenant_disabled": "The organisation has switched off Claude access.",
+      "user_blocked": "The organisation has blocked you from Claude access.",
+      "user_not_allowed": "You are no longer enabled for Claude access.",
+      "area_capped": "At least one area is no longer allowed by the organisation.",
+      "originals_capped": "The organisation no longer allows originals.",
+      "session_revoked": "After a password change or “sign out everywhere” you need to connect again.",
+      "account_inactive": "Your account is not active.",
+      "invalid_config": "The filters are no longer valid. Please change the connection.",
+      "other": "The connection is currently restricted."
+    },
+    "tenant": {
+      "platform_disabled": "Switched off platform-wide.",
+      "feature_not_booked": "No longer in the plan.",
+      "tenant_disabled": "Claude access switched off.",
+      "user_blocked": "Member blocked.",
+      "user_not_allowed": "Member not enabled.",
+      "area_capped": "Area off due to the upper limit.",
+      "originals_capped": "Originals not allowed.",
+      "session_revoked": "Waiting to be connected again (password change).",
+      "account_inactive": "Account not active.",
+      "invalid_config": "Filters invalid.",
+      "other": "Restricted."
+    }
+  }
+}
