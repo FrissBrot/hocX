@@ -685,7 +685,7 @@
     "live": "Live",
     "paused": "Paused",
     "liveLabel": "Refresh automatically every 30 seconds",
-    "detailEmpty": "No incident selected.",
+    "auditLink": "Open audit log",
     "posture": {
       "title": "Situation",
       "levels": {
@@ -700,14 +700,19 @@
         "attack": "{critical, plural, one {# critical incident} other {# critical incidents}} open, the rule is still firing. Defences act automatically.",
         "attack_mode": "Many failed attempts from many networks: attack mode additionally verifies unknown devices."
       },
-      "stepsLabel": "Situation levels"
+      "stepsLabel": "Situation levels",
+      "topIncident": "Most important open incident",
+      "since": "since {time}",
+      "moreOpen": "{count, plural, one {and # more open incident} other {and # more open incidents}}"
     },
     "kpis": {
+      "label": "Key figures",
       "openIncidents": "Open incidents",
       "openHint": "{count, plural, =0 {none critical} other {# critical}}",
       "failures": "Failed attempts {range}",
       "blocked": "Rejected {range}",
-      "blockedHint": "{count, plural, =0 {no active block} one {# active block} other {# active blocks}}",
+      "activeBlocks": "Active blocks",
+      "blockedCount": "Rejected {range}: {count, number}",
       "challenged": "Extra verifications {range}",
       "challengedHint": "Email code or second factor",
       "successes": "Successful {range}",
@@ -716,7 +721,8 @@
       "mttaHint": "last {days} days",
       "vsPrevious": "{change} % vs. previous period ({previous})",
       "noPrevious": "Previous period: {previous}",
-      "sparkLabel": "Trend: {label}"
+      "sparkLabel": "Trend: {label}",
+      "moreLabel": "More key figures"
     },
     "queue": {
       "title": "Incidents",
@@ -727,7 +733,8 @@
         "closed": "Closed",
         "all": "All"
       },
-      "empty": "No incidents for this selection."
+      "empty": "No incidents for this selection.",
+      "calm": "No open incidents. New alerts are bundled into incidents here automatically."
     },
     "chart": {
       "title": "Sign-ins in this period",
@@ -787,7 +794,7 @@
       "unknown": "unknown"
     },
     "networks": {
-      "title": "Conspicuous networks",
+      "title": "Conspicuous networks ({range})",
       "empty": "No failed attempts from individual networks.",
       "net": "Network",
       "failures": "Failed attempts",
@@ -795,7 +802,7 @@
       "metaText": "{accounts, plural, one {# account} other {# accounts}} · {tenants, plural, one {# tenant} other {# tenants}}"
     },
     "accounts": {
-      "title": "Conspicuous accounts",
+      "title": "Affected accounts ({range})",
       "empty": "No failed attempts on individual accounts.",
       "account": "Account",
       "failures": "Failed attempts",

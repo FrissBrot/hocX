@@ -160,18 +160,35 @@ test.describe("Sicherheitsbereich 1.6: Vorfälle und Lagebild", () => {
   });
 
   test("Lagebild: Zeitraum in der URL, Tabellenalternativen, Vorfall-Markierung öffnet das Detail", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/admin/security");
     await expect(page.getByRole("heading", { name: "Lagebild", level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Lage" })).toBeVisible();
+    // 1.8: vier grosse Kacheln, Verlauf ohne Scrollen sichtbar, Detail erst nach Auswahl
+    await expect(page.getByRole("region", { name: "Kennzahlen" }).locator(".stat-tile")).toHaveCount(4);
+    const chart = page.getByRole("img", { name: "Anmeldungen im Zeitraum" });
+    await expect(chart).toBeInViewport();
+    await expect(page.locator("aside.admin-incident-detail")).toHaveCount(0);
+    await expect(page.getByText("Kein Vorfall ausgewählt.")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Auffällige Netze (24 h)" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Betroffene Konten (24 h)" })).toBeVisible();
     await page.getByRole("tab", { name: "7 T" }).click();
     await expect(page).toHaveURL(/range=7d/);
-    const chart = page.getByRole("img", { name: "Anmeldungen im Zeitraum" });
     await expect(chart).toHaveAttribute("aria-describedby", /.+/);
     const marker = page.getByRole("button", { name: /^#\d+ öffnen, erkannt/ }).first();
     await marker.focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/incident=\d+/);
-    await expect(page.locator("aside.admin-incident-detail")).toBeVisible();
+    const detail = page.locator("aside.admin-incident-detail");
+    await expect(detail).toBeVisible();
+    await expect(page.locator(".admin-situation-detail")).toBeFocused();
+    // Escape im Detail schliesst es, die Liste bekommt den Platz zurück
+    await detail.getByRole("link").first().focus();
+    await page.keyboard.press("Escape");
+    await expect(detail).toHaveCount(0);
+    await expect(page).not.toHaveURL(/incident=/);
+    await marker.click();
+    await expect(detail).toBeVisible();
     await page.getByRole("button", { name: "Daten als Tabelle" }).first().click();
     await expect(page.getByRole("columnheader", { name: "Abschnitt ab" })).toBeVisible();
     await page.getByRole("button", { name: "Live" }).click();
