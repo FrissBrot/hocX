@@ -29,6 +29,7 @@ jobs:
           bash scripts/tests/test_maintenance_page.sh
           bash scripts/tests/test_admin_isolation.sh
           bash scripts/tests/test_admin_isolation_live.sh
+          bash scripts/tests/test_socket_proxy_live.sh
           bash scripts/tests/test_local_hotfix_cleanup.sh
           bash scripts/tests/test_image_cleanup.sh
           bash scripts/tests/test_deploy_guards.sh
