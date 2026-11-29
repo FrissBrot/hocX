@@ -746,15 +746,21 @@ def download_all_files_zip(
     # Galerie-Videos (1.8): dieselbe Fassung wie beim Einzel-Download - mit Telemetriespur (GPS)
     # bekommt eine Person ohne Standortrecht bzw. ein «ohne GPS» hochgeladenes Video nur die
     # bereinigte Fassung; ist sie nicht bereit, fehlt das Video und steht in einer Notiz (Review M1).
-    from app.api.routes.files import _strips_location
+    # Fotos (Entscheid 1.8): Personen ohne Standortrecht bekommen sie ohne Standort, gleiche Regel
+    # wie die Einzelauslieferung (_strips_location, sanitize_image); lässt sich ein beschädigtes Bild
+    # nicht bereinigen, fehlt es und steht in der Notiz (nie ungefiltert).
+    from app.api.routes.files import _WITHOUT_LOCATION, _strips_location
     from app.models.video_entities import VideoAsset
     from app.services import video_service
+    from app.services.media_kind import is_photo_mime
+    from app.services.photo_metadata_privacy import ImageSanitizeError, sanitize_image
 
     assets = {
         asset.stored_file_id: asset
         for asset in db.scalars(select(VideoAsset).where(VideoAsset.stored_file_id.in_([row.id for row in stored_files.values()])))
     } if stored_files else {}
     skipped_videos: list[str] = []
+    skipped_photos: list[str] = []
     try:
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
             for element in elements:
@@ -777,8 +783,22 @@ def download_all_files_zip(
                             continue
                     if not get_object_store().exists(namespace, stored_file.storage_path):
                         continue
+                    if is_photo_mime(stored_file.mime_type) and _strips_location(db, user, stored_file):
+                        try:
+                            content = sanitize_image(get_object_store().get_bytes(namespace, stored_file.storage_path), stored_file.mime_type, _WITHOUT_LOCATION)
+                        except ImageSanitizeError:
+                            skipped_photos.append(name)
+                            continue
+                        zf.writestr(_unique_arcname(f"{folder}/{name}" if folder else name, used_names), content)
+                        continue
                     arcname = _unique_arcname(f"{folder}/{name}" if folder else name, used_names)
                     write_object_to_zip(zf, namespace, stored_file.storage_path, arcname)
+            if skipped_photos:
+                zf.writestr(
+                    _unique_arcname("Bilder-nicht-enthalten.txt", used_names),
+                    "Diese Bilder sind beschädigt und lassen sich nicht ohne Standort ausliefern.\n\n"
+                    + "\n".join(skipped_photos) + "\n",
+                )
             if skipped_videos:
                 zf.writestr(
                     _unique_arcname("Videos-nicht-enthalten.txt", used_names),

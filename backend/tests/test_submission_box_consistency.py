@@ -15,6 +15,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import func, select
 
 from app.api.routes import submission_assignments as routes
@@ -326,6 +327,69 @@ def test_zip_gives_telemetry_videos_only_as_clean_version(db, box, monkeypatch, 
     response = routes.download_all_files_zip(box["assignment"].public_id, db=db, user=make_current_user(box["tenant"].id, role="admin"))
     with zipfile.ZipFile(response.path) as archive:
         assert archive.read("Wanderung/drohne.mp4") == b"original"
+
+
+def _jpeg_with_gps() -> bytes:
+    import io
+
+    from PIL import Image
+
+    exif = Image.Exif()
+    exif[0x8825] = {1: "N", 2: (47.0, 3.0, 0.0), 3: "E", 4: (8.0, 15.0, 0.0)}
+    buffer = io.BytesIO()
+    Image.new("RGB", (8, 8), "red").save(buffer, format="JPEG", exif=exif)
+    return buffer.getvalue()
+
+
+def _has_gps(content: bytes) -> bool:
+    import io
+
+    from PIL import Image
+
+    with Image.open(io.BytesIO(content)) as image:
+        return bool(image.getexif().get_ifd(0x8825))
+
+
+def test_zip_gives_photos_without_location_to_people_without_location_right(db, box, monkeypatch, tmp_path):
+    """Entscheid 1.8: Fotos im Abgabe-ZIP ohne Standort für Personen ohne Standortrecht (gleiche
+    Regel wie die Einzelauslieferung), mit Standort für Berechtigte; Partner sehen die Abgabe nicht."""
+    original = _jpeg_with_gps()
+    assert _has_gps(original)
+    monkeypatch.setattr(routes.settings, "upload_root", str(tmp_path))
+    store = SimpleNamespace(exists=lambda namespace, key: True, get_bytes=lambda namespace, key, **_: original)
+    monkeypatch.setattr(routes, "get_object_store", lambda: store)
+    monkeypatch.setattr(routes, "write_object_to_zip", lambda archive, namespace, key, name: archive.writestr(name, original))
+    photo = StoredFile(tenant_id=box["tenant"].id, original_name="gipfel.jpg", mime_type="image/jpeg", storage_path="main/gipfel.jpg")
+    db.add(photo)
+    db.flush()
+    db.add(GalleryImage(
+        tenant_id=box["tenant"].id, stored_file_id=photo.id, submission_assignment_id=box["assignment"].id,
+        submission_element_ref=f"event-{box['second'].public_id}",
+    ))
+    db.flush()
+
+    reader = make_current_user(box["tenant"].id, role="reader", permissions=frozenset({"submissions.read", "photos.read", "meetings.read"}))
+    response = routes.download_all_files_zip(box["assignment"].public_id, db=db, user=reader)
+    with zipfile.ZipFile(response.path) as archive:
+        assert not _has_gps(archive.read("Wanderung/gipfel.jpg"))
+
+    admin = make_current_user(box["tenant"].id, role="admin")
+    response = routes.download_all_files_zip(box["assignment"].public_id, db=db, user=admin)
+    with zipfile.ZipFile(response.path) as archive:
+        assert _has_gps(archive.read("Wanderung/gipfel.jpg"))
+
+    # Beschädigtes Bild: nie ungefiltert, sondern in der Notiz
+    store.get_bytes = lambda namespace, key, **_: b"\xff\xd8kaputt"
+    response = routes.download_all_files_zip(box["assignment"].public_id, db=db, user=reader)
+    with zipfile.ZipFile(response.path) as archive:
+        assert "Wanderung/gipfel.jpg" not in archive.namelist()
+        assert "gipfel.jpg" in archive.read("Bilder-nicht-enthalten.txt").decode()
+
+    # Partner (anderer Mandant) erreicht die Abgabe gar nicht
+    partner = make_current_user(box["other"].id, role="admin")
+    with pytest.raises(HTTPException) as exc:
+        routes.download_all_files_zip(box["assignment"].public_id, db=db, user=partner)
+    assert exc.value.status_code == 404
 
 def test_unique_arcname_and_segment():
     used: set[str] = set()
