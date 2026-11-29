@@ -579,11 +579,11 @@
   },
   "externalSources": {
     "eyebrow": "Connections",
-    "intro": "Bring the programme of an eCamp camp into hocX. It becomes activities: photos are matched by the time they were taken and can then be searched.",
+    "intro": "Bring data from other services into hocX: the programme of an eCamp camp as activities (photos are matched by the time they were taken and can then be searched) or public and school holidays as events.",
     "add": "Connect source",
     "openActivities": "View activities",
     "emptyTitle": "No source connected yet",
-    "emptyText": "Connect an eCamp camp below so hocX fetches its programme as activities. Without a connection you can also create activities by hand or via CSV.",
+    "emptyText": "Connect a source below: an eCamp camp so hocX fetches its programme as activities, or “Holidays & school holidays” for your region. You can also create activities by hand or via CSV.",
     "providerLine": "{provider} ({host})",
     "status": {
       "active": "Active",
@@ -713,15 +713,15 @@
       "label": "How it works",
       "connect": {
         "title": "Connect a source",
-        "text": "An eCamp camp, with your eCamp login or a programme file."
+        "text": "An eCamp camp with your eCamp login or a programme file, or public and school holidays for your country, region and municipality."
       },
       "fetch": {
-        "title": "Fetch activities",
-        "text": "Programme blocks come to hocX with time and place."
+        "title": "Fetch data",
+        "text": "Programme blocks arrive as activities with time and place, holidays as events. hocX syncs regularly."
       },
       "find": {
-        "title": "Find photos",
-        "text": "Photos are matched to the right activity by the time they were taken."
+        "title": "Use it",
+        "text": "Photos are matched to the right activity by the time they were taken; holidays appear in the event list and, if you like, in the calendar subscription."
       }
     },
     "connectedTitle": "Connected sources",

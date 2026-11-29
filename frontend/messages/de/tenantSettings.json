@@ -579,11 +579,11 @@
   },
   "externalSources": {
     "eyebrow": "Verbindungen",
-    "intro": "Hole das Programm eines eCamp-Lagers nach hocX. Daraus entstehen Aktivitäten: Fotos werden über ihre Aufnahmezeit zugeordnet und lassen sich danach suchen.",
+    "intro": "Hole Daten aus anderen Diensten nach hocX: das Programm eines eCamp-Lagers als Aktivitäten (Fotos werden über ihre Aufnahmezeit zugeordnet und lassen sich danach suchen) oder Feiertage und Schulferien als Termine.",
     "add": "Quelle verbinden",
     "openActivities": "Aktivitäten ansehen",
     "emptyTitle": "Noch keine Quelle verbunden",
-    "emptyText": "Verbinde unten ein eCamp-Lager, damit hocX dessen Programm als Aktivitäten holt. Ohne Verbindung kannst du Aktivitäten auch von Hand oder per CSV anlegen.",
+    "emptyText": "Verbinde unten eine Quelle: ein eCamp-Lager, damit hocX dessen Programm als Aktivitäten holt, oder «Feiertage & Schulferien» für deine Region. Aktivitäten kannst du auch von Hand oder per CSV anlegen.",
     "providerLine": "{provider} ({host})",
     "status": {
       "active": "Aktiv",
@@ -713,15 +713,15 @@
       "label": "So funktioniert's",
       "connect": {
         "title": "Quelle verbinden",
-        "text": "eCamp-Lager mit deiner eCamp-Anmeldung oder einer Programmdatei."
+        "text": "Ein eCamp-Lager mit deiner eCamp-Anmeldung oder einer Programmdatei, oder Feiertage und Schulferien für Land, Kanton und Gemeinde."
       },
       "fetch": {
-        "title": "Aktivitäten holen",
-        "text": "Programmblöcke kommen mit Zeit und Ort nach hocX."
+        "title": "Daten holen",
+        "text": "Programmblöcke kommen als Aktivitäten mit Zeit und Ort, Feiertage und Ferien als Termine. hocX gleicht regelmässig ab."
       },
       "find": {
-        "title": "Fotos finden",
-        "text": "Fotos landen über die Aufnahmezeit bei der passenden Aktivität."
+        "title": "Nutzen",
+        "text": "Fotos landen über die Aufnahmezeit bei der passenden Aktivität; Feiertage stehen in der Terminliste und auf Wunsch im Kalender-Abo."
       }
     },
     "connectedTitle": "Verbundene Quellen",

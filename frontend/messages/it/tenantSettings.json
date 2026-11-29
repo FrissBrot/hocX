@@ -579,11 +579,11 @@
   },
   "externalSources": {
     "eyebrow": "Collegamenti",
-    "intro": "Porta in hocX il programma di un campo eCamp. Ne risultano attività: le foto vengono associate in base all’ora di scatto e si possono poi cercare.",
+    "intro": "Porta in hocX dati da altri servizi: il programma di un campo eCamp come attività (le foto vengono associate in base all’ora di scatto e si possono poi cercare) oppure festività e vacanze scolastiche come eventi.",
     "add": "Collega fonte",
     "openActivities": "Vedi attività",
     "emptyTitle": "Nessuna fonte collegata",
-    "emptyText": "Collega qui sotto un campo eCamp affinché hocX ne recuperi il programma come attività. Senza collegamento puoi anche creare attività a mano o tramite CSV.",
+    "emptyText": "Collega qui sotto una fonte: un campo eCamp affinché hocX ne recuperi il programma come attività, oppure «Festività e vacanze scolastiche» per la tua regione. Puoi anche creare attività a mano o tramite CSV.",
     "providerLine": "{provider} ({host})",
     "status": {
       "active": "Attiva",
@@ -713,15 +713,15 @@
       "label": "Come funziona",
       "connect": {
         "title": "Collega una fonte",
-        "text": "Un campo eCamp, con il tuo accesso eCamp o un file del programma."
+        "text": "Un campo eCamp con il tuo accesso eCamp o un file del programma, oppure festività e vacanze scolastiche per paese, cantone e comune."
       },
       "fetch": {
-        "title": "Recupera le attività",
-        "text": "I blocchi del programma arrivano in hocX con ora e luogo."
+        "title": "Recupera i dati",
+        "text": "I blocchi del programma arrivano come attività con ora e luogo, festività e vacanze come eventi. hocX sincronizza regolarmente."
       },
       "find": {
-        "title": "Trova le foto",
-        "text": "Le foto finiscono nell’attività giusta grazie all’ora di scatto."
+        "title": "Usa",
+        "text": "Le foto finiscono nell’attività giusta grazie all’ora di scatto; le festività compaiono nell’elenco degli eventi e, se vuoi, nell’abbonamento al calendario."
       }
     },
     "connectedTitle": "Fonti collegate",

@@ -579,11 +579,11 @@
   },
   "externalSources": {
     "eyebrow": "Connexions",
-    "intro": "Importe dans hocX le programme d’un camp eCamp. Il en résulte des activités : les photos y sont associées selon leur heure de prise de vue et peuvent ensuite être recherchées.",
+    "intro": "Importe dans hocX des données d’autres services : le programme d’un camp eCamp sous forme d’activités (les photos y sont associées selon leur heure de prise de vue et peuvent ensuite être recherchées) ou les jours fériés et vacances scolaires sous forme d’événements.",
     "add": "Connecter une source",
     "openActivities": "Voir les activités",
     "emptyTitle": "Aucune source connectée",
-    "emptyText": "Connecte ci-dessous un camp eCamp pour que hocX récupère son programme sous forme d’activités. Sans connexion, tu peux aussi créer des activités à la main ou par CSV.",
+    "emptyText": "Connecte une source ci-dessous : un camp eCamp pour que hocX récupère son programme sous forme d’activités, ou « Jours fériés et vacances scolaires » pour ta région. Tu peux aussi créer des activités à la main ou par CSV.",
     "providerLine": "{provider} ({host})",
     "status": {
       "active": "Active",
@@ -713,15 +713,15 @@
       "label": "Comment ça marche",
       "connect": {
         "title": "Connecter une source",
-        "text": "Un camp eCamp, avec ta connexion eCamp ou un fichier de programme."
+        "text": "Un camp eCamp, avec ta connexion eCamp ou un fichier de programme, ou les jours fériés et vacances scolaires de ton pays, canton et commune."
       },
       "fetch": {
-        "title": "Récupérer les activités",
-        "text": "Les blocs du programme arrivent dans hocX avec l’heure et le lieu."
+        "title": "Récupérer les données",
+        "text": "Les blocs du programme arrivent comme activités avec l’heure et le lieu, les jours fériés et vacances comme événements. hocX synchronise régulièrement."
       },
       "find": {
-        "title": "Trouver les photos",
-        "text": "Les photos rejoignent l’activité correspondante grâce à l’heure de prise de vue."
+        "title": "Utiliser",
+        "text": "Les photos rejoignent l’activité correspondante grâce à l’heure de prise de vue ; les jours fériés figurent dans la liste des événements et, si tu le souhaites, dans l’abonnement au calendrier."
       }
     },
     "connectedTitle": "Sources connectées",
