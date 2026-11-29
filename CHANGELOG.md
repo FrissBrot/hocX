@@ -20,9 +20,49 @@ Installationen aktualisieren können.
   eingesetzt; Action-Cam-/Drohnenvideos mit Telemetriespur bekommen Personen ohne Standortrecht als
   bereinigte Fassung (Zwischenspeicher, 14 Tage nach dem letzten Abruf gelöscht). Abspielkopien und
   Vorschauen zählen zum Speicher und werden getrennt ausgewiesen; Vereine können sie unter «Abo und
-  Nutzung» abschalten. ClamAV prüft Videos bis 1 GB (Puffer auf Platte, ein grosser Scan zur Zeit).
+  Nutzung» abschalten und werden dabei gefragt, ob vorhandene Kopien und Vorschauen gelöscht werden
+  sollen (der Dialog nennt den frei werdenden Speicher). Die Kontext-Freigabe «Nur Bilder» heisst
+  jetzt «Nur Fotos und Videos» und gibt auch Videos frei. ffmpeg läuft im media-worker zusätzlich mit
+  Landlock eingegrenzt (kein Zugriff auf Secrets und App-Code, kein Netz); ohne Landlock im Kernel
+  verarbeitet der Dienst keine Videos. Im Abgabe-ZIP bekommen Personen ohne Standortrecht Videos mit
+  Telemetriespur nur als bereinigte Fassung (fehlt sie noch, steht das Video in einer Notiz).
+  ClamAV prüft Videos bis 1 GB (Puffer auf Platte, ein grosser Scan zur Zeit).
   Betriebsschalter `VIDEO_UPLOADS_ENABLED`. Noch nicht: öffentliche Freigaben (Videos werden dort
-  bis auf Weiteres nicht ausgeliefert), Cloud-Import/ZIP-Videos, Abgabebox.
+  bis auf Weiteres nicht ausgeliefert), Cloud-Import/ZIP-Videos, Abgabebox. Migration `0337_video_assets`.
+- **Claude-Zugriff (Inkrement 1, nur lesend).** Mitglieder können ausgewählte Vereinsdaten mit ihrem
+  eigenen Claude verbinden (MCP-Connector «Eigenen Connector hinzufügen», OAuth mit PKCE). Gebaut sind
+  die Bereiche Protokolle (nur abgeschlossene, Personennamen standardmässig maskiert) und Fotos (ohne
+  Ort, Kamera und Seriennummer; Videos nicht). Der Verein schaltet unter Mandant-Einstellungen ›
+  Claude-Zugriff frei: Obergrenze der Bereiche, Originale, wer verbinden darf, maximale Laufzeit,
+  Namensmaskierung erzwingen; er sieht alle Verbindungen mit Zugriffsprotokoll (ohne Objekt-IDs) und
+  kann sie widerrufen. Die Person legt unter «Verknüpfungen» bis zu drei Verbindungen mit Filtern
+  an (Vorlagen, Zeitraum, Alben, Einzelfotos, Tags), sieht eine Vorschau dessen, was Claude sähe,
+  und bestätigt in Claude auf der Zustimmungsseite. Grenzen je Verbindung (Aufrufe pro Minute/Tag,
+  Bilder, Originale, Textmenge), Step-up für jede Erweiterung, Refresh-Token-Rotation mit Widerruf
+  bei Wiederverwendung. Plattform-Admin › Claude-Zugriff mit Kennzahlen und Notschalter (nur owner),
+  Systemprüfung `claude_connector`, Job `claude_access_cleanup`. Feature `claude_access` (in keinem
+  Plan enthalten), Migration `0338_claude_access`. Hinweis in der Oberfläche: die Maskierung ersetzt
+  nur bekannte Namen der Vereinspersonen, Spitznamen und Namen Dritter bleiben stehen.
+
+### Wichtig beim Update
+
+- **Zwei neue Dienste:** `media-worker` (Videos, Backend-Image, Netze `media` und `storage`, nur
+  `app_database_url` und `storage_credentials_key`) und `claude-connector` (eigener Container mit
+  Traefik-Router, nur `/mcp`, `/oauth/*`, `/.well-known/oauth-*`). `deploy.sh` startet beide mit.
+- **Neue Env-Variable `CLAUDE_CONNECTOR_DOMAIN`** (z. B. `claude.<domain>`) samt **DNS-Eintrag** auf
+  den Server; ohne sie ist der Claude-Zugriff «nicht eingerichtet» und lässt sich nicht einschalten.
+  Optional `CLAUDE_ALLOWED_CLIENT_IDS`/`CLAUDE_ALLOWED_REDIRECT_URIS` (Standard: claude.ai). Das
+  Frontend bekommt dieselben Werte für die CSP der Zustimmungsseite.
+- **Globaler Schalter standardmässig aus:** Plattform-Admin › Claude-Zugriff einschalten (Passkey) und
+  das Feature `claude_access` den gewünschten Plänen oder Vereinen geben.
+- **clamd-Grenzen:** für Videos bis 1 GB müssen `StreamMaxLength`/`MaxScanSize`/`MaxFileSize` der
+  ClamAV-Konfiguration mindestens 1 GB erlauben (`infra/clamav/clamd.conf`: 1100M; eigene clamd-
+  Konfigurationen anpassen, auch Speicher des clamav-Dienstes), sonst scheitert der Scan
+  grosser Videos.
+- **Kernel mit Landlock** (Linux ≥ 5.13, Landlock in der LSM-Liste, z. B. Debian 12/13, Ubuntu ≥ 22.04)
+  für den media-worker; fehlt es, meldet der Dienst einen Fehler und verarbeitet keine Videos.
+- **Migrationen** `0337_video_assets` und `0338_claude_access` (in dieser Reihenfolge, laufen beim
+  Deploy automatisch).
 
 ## [1.7.0] - 2026-11-29
 

@@ -33,7 +33,7 @@ export default defineConfig({
   },
   projects: [
     { name: "setup", testMatch: /auth\.setup\.ts/ },
-    { name: "chromium", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["setup"], testIgnore: [/auth\.setup\.ts/, /feature-gating\.spec\.ts/, /storage-quota\.spec\.ts/, /storage-packages\.spec\.ts/, IMPORT_SPECS] },
+    { name: "chromium", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["setup"], testIgnore: [/auth\.setup\.ts/, /feature-gating\.spec\.ts/, /storage-quota\.spec\.ts/, /storage-packages\.spec\.ts/, /claude-access\.spec\.ts/, IMPORT_SPECS] },
     // Datei-Import (ZIP/Ordner und Cloud-Quellen): ein Import je Mandant gleichzeitig, und jede Spec bricht
     // zu Beginn offene Importe ab. Parallel brach file-import.spec den Microsoft-Import der anderen
     // Worker-Instanz ab - deshalb ein Worker für alle Import-Specs (parallel zu «chromium»).
@@ -48,6 +48,9 @@ export default defineConfig({
     // Kontingent). Deshalb nacheinander und erst nach allen anderen.
     { name: "tenant-quota", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["tenant-wide"], testMatch: /storage-quota\.spec\.ts/ },
     { name: "tenant-packages", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["tenant-quota"], testMatch: /storage-packages\.spec\.ts/ },
+    // Claude-Zugriff schaltet Feature, Plattform-Schalter und Vereinseinstellung des Demo-Mandanten um
+    // (wie feature-gating): eigenes Projekt nach allen anderen, ein Worker.
+    { name: "tenant-claude", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["tenant-packages"], testMatch: /claude-access\.spec\.ts/, workers: 1 },
   ],
   outputDir: "test-results/playwright",
 });
