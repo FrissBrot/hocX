@@ -67,7 +67,10 @@ logger = logging.getLogger(__name__)
 _PASSKEY_INVALID = {"code": "passkey_invalid", "message": "Der Passkey konnte nicht geprüft werden"}
 
 _FLOW_PREFIX = "admin-mfa:flow:"
-_FLOW_TTL_SECONDS = 10 * 60
+# Gültigkeit eines MFA-Vorgangs (Login, Einrichtung, Step-up) zwischen Start und Prüfung. Die Seite
+# «Einstellungen › Sicherheit» zeigt diesen Wert an (admin_console.settings_security).
+FLOW_TTL_SECONDS = 10 * 60
+_FLOW_TTL_SECONDS = FLOW_TTL_SECONDS
 _ISSUER = "hocX Admin"
 _PASSKEY_LABEL = "Passkey"
 
