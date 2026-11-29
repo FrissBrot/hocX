@@ -343,3 +343,7 @@ from app.models.claude_access_entities import (  # noqa: E402 - Claude-Zugriff, 
 )
 
 __all__ += ["ClaudeAccessLog", "ClaudeAccessPlatform", "ClaudeAccessTenant", "ClaudeAccessUser", "ClaudeConnection", "ClaudeConnectionToken"]
+
+from app.models.caldav_entities import CalDavConnection, CalDavProfileTicket  # noqa: E402 - Pendenzen in Kalender-Apps, Migration 0350
+
+__all__ += ["CalDavConnection", "CalDavProfileTicket"]

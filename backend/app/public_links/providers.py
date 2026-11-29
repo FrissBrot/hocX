@@ -253,3 +253,34 @@ register(Provider(
     kind="claude_connection", token_columns=("claude_connection_token.token_hash",), public_routes=(), collect=_claude_connections,
     services=("claude-connector: /mcp, /oauth/token, /oauth/revoke (eigener Container, app/claude_access/connector_app.py)",),
 ))
+
+
+
+# ── Pendenzen in Kalender-Apps (CalDAV, 1.9) ─────────────────────────
+
+
+def _caldav_connections(db: Session, tenant_id: int) -> list[PublicLink]:
+    """Eine Zeile je Gerät: Person, Umfang, ob Abhaken erlaubt ist, letzter Abruf. Widerrufen kann
+    nur die Person selbst (Verknüpfungen); der Verein kann das Abhaken für alle sperren."""
+    from app.models import CalDavConnection
+
+    rows = db.scalars(select(CalDavConnection).where(CalDavConnection.tenant_id == tenant_id).order_by(CalDavConnection.created_at)).all()
+    names = _names(db, {row.user_id for row in rows})
+    return [
+        PublicLink(
+            kind="caldav_connection", id=str(row.public_id), label=row.name,
+            params={"person": names.get(row.user_id, ""), "device": row.name, "scope": row.todo_scope,
+                    "write": 1 if row.allow_complete else 0, "tags": len(row.filter_tags or [])},
+            created_at=row.secret_created_at, created_by=names.get(row.user_id), expiry="never",
+            last_used_at=row.last_accessed_at, manage_href=None,
+        )
+        for row in rows
+    ]
+
+
+register(Provider(
+    kind="caldav_connection",
+    token_columns=("caldav_connection.secret_hash", "caldav_profile_ticket.token_hash", "caldav_profile_ticket.secret_encrypted"),
+    # App-Passwort per Basic-Auth bzw. Einmal-Ticket für das Apple-Profil im POST-Body
+    public_routes=("/api/caldav", "/api/public/caldav-profile"), collect=_caldav_connections,
+))

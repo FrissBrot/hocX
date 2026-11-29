@@ -1273,9 +1273,83 @@
       "handler": "auth.tenant_by_domain",
       "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
     },
+    "ANY /api/caldav": {
+      "handler": "caldav.caldav_root",
+      "requires": [
+        "meetings.read"
+      ],
+      "serves_files": true
+    },
+    "GET /api/caldav-connections": {
+      "handler": "caldav_connections.list_caldav_connections",
+      "branches": [
+        "meetings.read"
+      ],
+      "note": "eigene CalDAV-Verbindungen (Kalender-Apps)"
+    },
+    "POST /api/caldav-connections": {
+      "handler": "caldav_connections.create_caldav_connection",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "POST /api/caldav-connections/preview": {
+      "handler": "caldav_connections.preview_caldav_connection",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "DELETE /api/caldav-connections/{connection_id}": {
+      "handler": "caldav_connections.revoke_caldav_connection",
+      "note": "eigene CalDAV-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug)"
+    },
+    "GET /api/caldav-connections/{connection_id}": {
+      "handler": "caldav_connections.get_caldav_connection",
+      "branches": [
+        "meetings.read"
+      ],
+      "note": "eigene CalDAV-Verbindung (Prüfung «Verbindung erkannt»)"
+    },
+    "PATCH /api/caldav-connections/{connection_id}": {
+      "handler": "caldav_connections.update_caldav_connection",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "POST /api/caldav-connections/{connection_id}/reset-password": {
+      "handler": "caldav_connections.reset_caldav_password",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "GET /api/caldav-settings": {
+      "handler": "caldav_connections.get_caldav_settings",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "PATCH /api/caldav-settings": {
+      "handler": "caldav_connections.update_caldav_settings",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "ANY /api/caldav/{path:path}": {
+      "handler": "caldav.caldav_endpoint",
+      "requires": [
+        "meetings.read"
+      ],
+      "serves_files": true
+    },
     "GET /api/calendar-feeds": {
       "handler": "calendar_feeds.list_calendar_feeds",
       "note": "eigene Kalender-Abos"
+    },
+    "GET /api/calendar-feeds/tag-options": {
+      "handler": "calendar_feeds.calendar_feed_tag_options",
+      "requires": [
+        "meetings.read"
+      ]
     },
     "DELETE /api/calendar-feeds/{kind}": {
       "handler": "calendar_feeds.delete_calendar_feed",
@@ -1283,6 +1357,12 @@
     },
     "PUT /api/calendar-feeds/{kind}": {
       "handler": "calendar_feeds.upsert_calendar_feed",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "POST /api/calendar-feeds/{kind}/preview": {
+      "handler": "calendar_feeds.preview_calendar_feed",
       "requires": [
         "meetings.read"
       ]
@@ -3572,6 +3652,10 @@
       "requires": [
         "settings.manage"
       ]
+    },
+    "POST /api/public/caldav-profile": {
+      "handler": "caldav_connections.download_caldav_profile",
+      "note": "Apple-Profil: Einmal-Ticket im POST-Body (10 min, einmalig) + Rate-Limit; Person frisch aufgelöst (meetings.read in caldav.connections._resolve_user)"
     },
     "GET /api/public/calendar/{token}.ics": {
       "handler": "calendar_feeds.get_calendar_feed",
