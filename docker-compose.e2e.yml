@@ -64,6 +64,13 @@ services:
       # Foto-Standorte: keine Downloads im E2E-Stack - scripts/e2e.sh lädt den kleinen Testdatensatz
       GEO_PLACES_AUTO_UPDATE: "false"
   frontend:
+    # Der Dev-Server (`next dev`, Turbopack) behält jede einmal kompilierte Route im Speicher; über
+    # die ganze Suite (rund 210 Tests, 2 Worker) wächst er auf gut 3,3 GB (gemessen 2026-11-29). Mit
+    # den 3072m aus docker-compose.dev.yml beendete ihn der Kernel mitten im Lauf (Cgroup-OOM um
+    # Test 100, Neustart über restart: unless-stopped; schon in 1.6.2 einmal, mit 1.7 regelmässig) -
+    # die gerade laufenden Tests scheiterten mit ERR_SOCKET_NOT_CONNECTED/ECONNRESET. Nur der
+    # Wegwerf-Stack; produktiv läuft `next start` ohne dieses Wachstum.
+    mem_limit: 4g
     ports: !override
       - "127.0.0.1:13000:3000"
     environment:
