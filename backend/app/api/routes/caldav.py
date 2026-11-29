@@ -179,8 +179,11 @@ def _handle(db: Session, method: str, path: str, body: bytes, headers: dict[str,
     if credentials is None:
         return _unauthorized()
     # Versuch vor der Prüfung zählen (gesperrt = 429 ohne Hash-Vergleich), bei Erfolg zurückgeben:
-    # so zählen nur Fehlversuche und ein Treffer nach der Grenze wird nicht mehr angenommen (N3)
-    miss_keys = (f"caldav:miss:{source}", f"caldav:miss-user:{credentials[0]}")
+    # so zählen nur Fehlversuche und ein Treffer nach der Grenze wird nicht mehr angenommen (N3).
+    # Der Benutzernamen-Zähler gilt je Quelle (wie login_lockout_keys: Konto + Quelle): sonst könnte
+    # jemand, der den Benutzernamen kennt, das Gerät mit Fehlversuchen von aussen aussperren. Raten
+    # über viele Quellen hilft nicht, das Gerätepasswort ist zufällig erzeugt (generate_password).
+    miss_keys = (f"caldav:miss:{source}", f"caldav:miss-user:{source}:{credentials[0]}")
     consume_attempt(miss_keys[0], limit=20, period_seconds=60, code="rate_limited")
     try:
         consume_attempt(miss_keys[1], limit=10, period_seconds=60, code="rate_limited")
