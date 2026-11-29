@@ -754,6 +754,7 @@ class FileService:
         active_job_image_count = sum(len(job.stored_file_ids) for job in active_jobs)
         return PhotoAnalysisProgress(
             total_images=counts.total,
+            total_media=counts.total + counts.videos,
             analyzed_images=counts.analyzed,
             pending_images=counts.total - counts.analyzed,
             active_jobs=len(active_jobs),

@@ -707,6 +707,8 @@ class PhotoAnalysisProgress(BaseModel):
     bewertet" progress bar and "Analyse läuft · N Bilder" pill."""
 
     total_images: int
+    # Fotos und Videos (Zähler der Galerie, 1.8.0); total_images bleibt «nur Fotos» (Analyse)
+    total_media: int = 0
     analyzed_images: int
     pending_images: int
     active_jobs: int

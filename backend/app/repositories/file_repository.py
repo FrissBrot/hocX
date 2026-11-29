@@ -727,13 +727,12 @@ class StoredFileRepository:
         a "Foto" here."""
         branches = self._files_overview_branches(tenant_id)
         union_query = union_all(*branches.values()).subquery("files_overview")
+        is_photo = photo_sql(union_query.c.mime_type)  # Gesichtsanalyse nur für Fotos
         query = select(
-            func.count().label("total"),
-            func.count().filter(union_query.c.face_analyzed_at.is_not(None)).label("analyzed"),
-        ).where(
-            union_query.c.scan_status != "infected",
-            union_query.c.mime_type.like("image/%"),  # nur Fotos: Gesichtsanalyse
-        )
+            func.count().filter(is_photo).label("total"),
+            func.count().filter(is_photo, union_query.c.face_analyzed_at.is_not(None)).label("analyzed"),
+            func.count().filter(video_sql(union_query.c.mime_type)).label("videos"),
+        ).where(union_query.c.scan_status != "infected")
         return db.execute(query).one()
 
     def tenant_file_stats(
