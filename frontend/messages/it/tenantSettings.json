@@ -367,7 +367,8 @@
       "account_password_reset": "Password",
       "album_partner": "Album condiviso",
       "submission_access": "Consegna personale",
-      "claude_connection": "Claude"
+      "claude_connection": "Claude",
+      "caldav_connection": "Promemoria"
     },
     "reason": {
       "share_files": "Link pubblico a {count, plural, one {# file} other {# file}}",
@@ -381,7 +382,8 @@
       "album_partner": "Album condiviso con {partner}{status, select, pending { (invito in sospeso)} other {}}{publicLinks, select, 1 {; il partner può creare link pubblici} other {}}",
       "unknown": "Accesso pubblico (nuovo tipo)",
       "submission_access": "Link personale di {person} per «{assignment}»: {level, select, manage {visualizzare, ritirare e riconsegnare} other {visualizzare}}",
-      "claude_connection": "Connessione Claude «{name}» di {person} (sola lettura: {areas}){status, select, pending { – non ancora collegata} other {{hasClient, select, yes { – collegata a {client}} other {}}}}"
+      "claude_connection": "Connessione Claude «{name}» di {person} (sola lettura: {areas}){status, select, pending { – non ancora collegata} other {{hasClient, select, yes { – collegata a {client}} other {}}}}",
+      "caldav_connection": "Compiti sul dispositivo «{device}» di {person} ({scope, select, all {tutti quelli visibili} other {propri}}{tags, select, 0 {} other {, con filtro tag}}; {write, select, 1 {spuntare consentito} other {sola lettura}})"
     },
     "expiry": {
       "date": "fino al {date}",
@@ -861,5 +863,13 @@
     "regenerateConfirm": "Anche esistenti",
     "regenerateSkip": "Solo nuovi caricamenti",
     "regenerateQueued": "Attivato, {count, plural, one {# video viene elaborato} other {# video vengono elaborati}} in background."
+  },
+  "caldav": {
+    "title": "App di calendario",
+    "label": "Consenti di spuntare dalle app di calendario",
+    "hint": "I membri possono spuntare i loro compiti in Apple Promemoria e app simili (ogni connessione resta comunque in sola lettura finché la persona non la attiva). Disattivato: tutte le connessioni solo da consultare.",
+    "saved": "Salvato",
+    "saveFailed": "Non è stato possibile salvare l'impostazione.",
+    "loadFailed": "Non è stato possibile caricare l'impostazione."
   }
 }

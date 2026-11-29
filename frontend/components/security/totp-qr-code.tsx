@@ -7,9 +7,11 @@ import { useTranslations } from "next-intl";
 type Props = {
   value: string;
   size?: number;
+  /** Eigener Alternativtext (z. B. Profil-Link der Erinnerungen-Einrichtung) */
+  alt?: string;
 };
 
-export function TotpQrCode({ value, size = 196 }: Props) {
+export function TotpQrCode({ value, size = 196, alt }: Props) {
   const t = useTranslations("security");
   const [dataUrl, setDataUrl] = useState<string | null>(null);
 
@@ -32,7 +34,7 @@ export function TotpQrCode({ value, size = 196 }: Props) {
     <div className="totp-qr-frame" style={{ width: size, height: size }}>
       {dataUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={dataUrl} alt={t("qrCodeAlt")} width={size} height={size} />
+        <img src={dataUrl} alt={alt ?? t("qrCodeAlt")} width={size} height={size} />
       ) : (
         <div className="totp-qr-placeholder" aria-hidden="true" />
       )}

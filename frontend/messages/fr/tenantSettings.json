@@ -367,7 +367,8 @@
       "account_password_reset": "Mot de passe",
       "album_partner": "Album partagé",
       "submission_access": "Dépôt personnel",
-      "claude_connection": "Claude"
+      "claude_connection": "Claude",
+      "caldav_connection": "Rappels"
     },
     "reason": {
       "share_files": "Lien public vers {count, plural, one {# fichier} other {# fichiers}}",
@@ -381,7 +382,8 @@
       "album_partner": "Album partagé avec {partner}{status, select, pending { (invitation en attente)} other {}}{publicLinks, select, 1 { ; le partenaire peut créer des liens publics} other {}}",
       "unknown": "Accès public (nouveau type)",
       "submission_access": "Lien personnel de {person} pour « {assignment} » : {level, select, manage {consulter, retirer et redéposer} other {consulter}}",
-      "claude_connection": "Connexion Claude « {name} » de {person} (lecture seule : {areas}){status, select, pending { – pas encore connectée} other {{hasClient, select, yes { – connectée à {client}} other {}}}}"
+      "claude_connection": "Connexion Claude « {name} » de {person} (lecture seule : {areas}){status, select, pending { – pas encore connectée} other {{hasClient, select, yes { – connectée à {client}} other {}}}}",
+      "caldav_connection": "Tâches sur l'appareil « {device} » de {person} ({scope, select, all {toutes les visibles} other {les siennes}}{tags, select, 0 {} other {, avec filtre de tags}} ; {write, select, 1 {cocher autorisé} other {lecture seule}})"
     },
     "expiry": {
       "date": "jusqu'au {date}",
@@ -861,5 +863,13 @@
     "regenerateConfirm": "Aussi les existantes",
     "regenerateSkip": "Nouveaux envois uniquement",
     "regenerateQueued": "Activé, {count, plural, one {# vidéo est traitée} other {# vidéos sont traitées}} en arrière-plan."
+  },
+  "caldav": {
+    "title": "Apps de calendrier",
+    "label": "Autoriser de cocher depuis les apps de calendrier",
+    "hint": "Les membres peuvent cocher leurs tâches dans Apple Rappels et apps similaires (chaque connexion reste en lecture seule tant que la personne ne l'active pas). Désactivé : toutes les connexions en consultation.",
+    "saved": "Enregistré",
+    "saveFailed": "Le réglage n'a pas pu être enregistré.",
+    "loadFailed": "Le réglage n'a pas pu être chargé."
   }
 }

@@ -30,7 +30,7 @@ from app.services.protocol_service import ProtocolService
 from app.services.protocol_todo_service import ProtocolTodoService
 from app.services.file_service import FileService
 from app.services import submission_reviewer_service as submission_reviewers
-from app.services import todo_fine_service, todo_submission_service
+from app.services import todo_fine_service, todo_status_service, todo_submission_service
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 
 router = APIRouter()
@@ -64,34 +64,13 @@ def _todo_block_or_404(db: Session, user: CurrentUser, block_id: uuid.UUID) -> P
 
 
 def _note_todos_change(db: Session, protocol_id: int | None, block_id: int | None, user: CurrentUser) -> None:
-    """Pendenzenliste eines Protokollblocks ändert sich (Revision + Verlauf, collab_events)."""
-    if protocol_id is None or block_id is None:
-        return
-    block = db.get(ProtocolElementBlock, block_id)
-    collab_events.note_change(
-        db, protocol_id, "todos", actor_user_id=user.user_id,
-        element_id=block.protocol_element_id if block is not None else None, block_id=block_id,
-    )
+    """Pendenzenliste eines Protokollblocks ändert sich (gemeinsam mit CalDAV, todo_status_service)."""
+    todo_status_service.note_todos_change(db, protocol_id, block_id, user)
 
 
 def _broadcast_block_todos(db: Session, protocol_id: int | None, block_id: int | None, user: CurrentUser) -> None:
-    """Pendenzen des Blocks nach dem Commit aus der Datenbank an alle offenen Editoren (F-08: vorher
-    schickte der Client seine eigene, evtl. unvollständige Liste und verdeckte fremde Neueinträge).
-    Abgeschlossene Protokolle zeigen die eingefrorene Momentaufnahme: dort nichts senden."""
-    if protocol_id is None or block_id is None:
-        return
-    protocol = db.get(Protocol, protocol_id)
-    block = db.get(ProtocolElementBlock, block_id)
-    if protocol is None or block is None or protocol.status == "abgeschlossen":
-        return
-    todos = service.list_todos(db, block_id)
-    collab_events.publish(db, protocol_id, {
-        "type": "field_update",
-        "field_key": f"block-{block.public_id}-todos",
-        "patch": [todo.model_dump(mode="json") for todo in todos],
-        "user_id": str(user.user_public_id),
-        "display_name": user.display_name,
-    })
+    """Pendenzen des Blocks an offene Editoren (gemeinsam mit CalDAV, todo_status_service)."""
+    todo_status_service.broadcast_block_todos(db, protocol_id, block_id, user)
 
 
 def _get_protocol_or_404(db: Session, protocol_id: int):
@@ -389,7 +368,7 @@ def patch_todo(
         if payload.model_fields_set - {"todo_status_id", "completed_at", "expected"}:
             raise permission_denied()
         existing = _todo_or_404(db, user, todo_id)
-        if user.user_id not in access_service._todo_assignee_user_ids(db, existing):
+        if not todo_status_service.is_assignee(db, user, existing):
             raise HTTPException(status_code=404, detail="Todo not found")  # wie fremde: kein Orakel
     previous_status_id = existing.todo_status_id
     protocol_id = access_service.repository.protocol_id_for_todo(db, todo_id=existing.id)

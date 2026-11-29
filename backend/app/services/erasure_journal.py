@@ -27,7 +27,9 @@ _logger = logging.getLogger(__name__)
 KINDS = ("tenant", "app_user", "protocol", "event", "submission_assignment", "submission_upload", "stored_file",
          # Widerruf einer Claude-Verbindung (Migration 0338): ein Backup von vor dem Widerruf brächte
          # sie sonst zurück. Nachgespielt wird der Widerruf (Tokens weg), nicht eine Löschung.
-         "claude_connection")
+         "claude_connection",
+         # Widerruf einer CalDAV-Verbindung (Migration 0350): das App-Passwort käme sonst zurück.
+         "caldav_connection")
 
 
 @dataclass(frozen=True)
@@ -224,12 +226,13 @@ def describe(details: list[dict[str, str]], *, limit: int = 10) -> str:
 
 
 def _models() -> dict[str, Any]:
-    from app.models import AppUser, ClaudeConnection, Event, Protocol, StoredFile, SubmissionAssignment, SubmissionUpload, Tenant
+    from app.models import AppUser, CalDavConnection, ClaudeConnection, Event, Protocol, StoredFile, SubmissionAssignment, SubmissionUpload, Tenant
 
     return {
         "tenant": Tenant, "app_user": AppUser, "protocol": Protocol, "event": Event,
         "submission_assignment": SubmissionAssignment, "submission_upload": SubmissionUpload, "stored_file": StoredFile,
         "claude_connection": ClaudeConnection,
+        "caldav_connection": CalDavConnection,
     }
 
 
@@ -333,6 +336,10 @@ def _erase(db: Session, entry: ErasureEntry, target) -> None:
         from app.claude_access import connections
 
         connections.revoke_replayed(db, target)
+    elif kind == "caldav_connection":
+        from app.services.caldav import connections as caldav_connections
+
+        caldav_connections.revoke_replayed(db, target)
 
 
 def invalidate_claude_tokens(db: Session, *, tenant_id: int | None = None) -> int:

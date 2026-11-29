@@ -1,7 +1,7 @@
 {
   "page": {
     "title": "Verknüpfungen",
-    "description": "Zeige deine Termine und Pendenzen aus hocX in Apple Kalender oder Google Kalender an. Die Kalender aktualisieren sich automatisch – bearbeitet wird weiterhin in hocX.",
+    "description": "Zeige deine Termine und Pendenzen aus hocX in Apple Kalender, Google Kalender oder Outlook an – und deine Pendenzen in Apple Erinnerungen. Die Kalender aktualisieren sich automatisch – bearbeitet wird weiterhin in hocX.",
     "docsLink": "Mehr dazu in der Hilfe"
   },
   "status": {
@@ -25,7 +25,8 @@
     "scopeAll": "Alle Pendenzen, die ich sehe",
     "includeCompleted": "Erledigte Pendenzen anzeigen",
     "hideDetails": "Nur Titel und Datum übertragen",
-    "hideDetailsHelp": "Ohne Beschreibung, Ort und Namen. Google speichert abonnierte Kalender auf eigenen Servern."
+    "hideDetailsHelp": "Ohne Beschreibung, Ort und Namen. Google speichert abonnierte Kalender auf eigenen Servern.",
+    "tags": "Nur mit diesen Tags"
   },
   "actions": {
     "enable": "Verknüpfung erstellen",
@@ -33,7 +34,8 @@
     "google": "Google Kalender",
     "regenerate": "Neue URL erzeugen",
     "remove": "Verknüpfung entfernen",
-    "more": "Weitere Aktionen"
+    "more": "Weitere Aktionen",
+    "outlook": "Outlook"
   },
   "url": {
     "label": "Abo-URL",
@@ -57,18 +59,204 @@
     "removed": "Verknüpfung entfernt",
     "failed": "Das hat nicht geklappt. Bitte erneut versuchen."
   },
-  "howto": {
-    "title": "So richtest du es ein",
-    "apple": "Apple (iPhone, iPad, Mac): „Apple Kalender“ antippen und das Abo bestätigen. Aktualisiert wird etwa stündlich.",
-    "google": "Google: „Google Kalender“ öffnen und hinzufügen. Google lädt abonnierte Kalender nur alle paar Stunden neu – Änderungen erscheinen dort verzögert.",
-    "android": "Android: den Google-Weg nutzen – der Kalender erscheint danach auch in der Kalender-App auf dem Handy.",
-    "readOnly": "Die Verknüpfung funktioniert in eine Richtung: Änderungen machst du in hocX, nicht im Kalender."
-  },
   "hint": {
     "events": "Termine in Apple oder Google Kalender anzeigen",
     "todos": "Pendenzen in Apple oder Google Kalender anzeigen",
     "action": "Verknüpfen",
     "linked": "Mit deinem Kalender verknüpft",
     "manage": "Verwalten"
+  },
+  "tags": {
+    "none": "Alle (keine Einschränkung)",
+    "search": "Tag suchen",
+    "noTags": "Im Verein gibt es noch keine Tags",
+    "noMatch": "Kein passender Tag",
+    "selected": "Gewählte Tags",
+    "remove": "Tag «{tag}» entfernen",
+    "helpAll": "Ohne Auswahl kommt alles.",
+    "helpAny": "Es kommt, was mindestens einen dieser Tags trägt.",
+    "preview": {
+      "events": "{count, plural, =0 {Zurzeit passt kein Termin} one {Zurzeit passt # Termin} other {Zurzeit passen # Termine}}",
+      "todos": "{count, plural, =0 {Zurzeit passt keine Pendenz} one {Zurzeit passt # Pendenz} other {Zurzeit passen # Pendenzen}}"
+    }
+  },
+  "guides": {
+    "calendar": {
+      "title": "So abonnierst du den Kalender",
+      "readOnly": "Das Abo funktioniert in eine Richtung: Änderungen machst du in hocX, nicht im Kalender.",
+      "apple": {
+        "label": "Apple",
+        "step1": "Tippe bzw. klicke oben auf «Apple Kalender» (auf iPhone, iPad oder Mac).",
+        "step2": "Bestätige «Abonnieren». Den Namen und die Farbe kannst du lassen.",
+        "step3": "Der Kalender erscheint in der Kalender-App und wird etwa stündlich aktualisiert."
+      },
+      "google": {
+        "label": "Google",
+        "step1": "Klicke am Computer auf «Google Kalender» und melde dich bei Google an.",
+        "step2": "Bestätige «Hinzufügen». Der Kalender steht danach unter «Weitere Kalender».",
+        "step3": "Android: in der Kalender-App unter Einstellungen den neuen Kalender einblenden. Google lädt nur alle paar Stunden neu."
+      },
+      "outlook": {
+        "label": "Outlook",
+        "step1": "Klicke auf «Outlook» (Outlook im Web) – oder kopiere die Abo-URL.",
+        "step2": "In Outlook: Kalender › Kalender hinzufügen › «Aus dem Internet abonnieren», die Adresse einfügen.",
+        "step3": "Namen bestätigen und importieren. Outlook aktualisiert abonnierte Kalender mit etwas Verzögerung."
+      }
+    },
+    "reminders": {
+      "iphone": {
+        "step1": "Tippe auf «Profil laden» – oder scanne am Computer den QR-Code mit der Kamera des iPhones.",
+        "step2": "Bestätige «Zulassen». Das Profil wird geladen.",
+        "step3": "Öffne die Einstellungen. Ganz oben steht «Profil geladen» – antippen.",
+        "step4": "Tippe auf «Installieren» und gib deinen Gerätecode ein. Der Hinweis «Nicht überprüft» ist normal.",
+        "step5": "Öffne Erinnerungen: deine Liste erscheint nach kurzer Zeit."
+      },
+      "mac": {
+        "step1": "Klicke auf «Profil herunterladen» und öffne die Datei im Ordner «Downloads».",
+        "step2": "Systemeinstellungen › Allgemein › Geräteverwaltung (bzw. Datenschutz & Sicherheit › Profile): das Profil doppelklicken und «Installieren».",
+        "step3": "Öffne Erinnerungen: deine Liste erscheint in der Seitenleiste."
+      },
+      "other": {
+        "step1": "Android: installiere DAVx⁵ und wähle «Mit URL und Benutzername anmelden». Thunderbird: Neuer Kalender › Im Netzwerk.",
+        "step2": "Trage Server, Benutzername und Passwort von unten ein.",
+        "step3": "Aktiviere die Liste. Auf Android zeigt z. B. jtx Board oder Tasks.org die Pendenzen an."
+      }
+    }
+  },
+  "reminders": {
+    "entry": "Pendenzen in Apple Erinnerungen anzeigen",
+    "title": "Pendenzen in Erinnerungen",
+    "description": "Deine Pendenzen als eigene Liste in Apple Erinnerungen (iPhone, iPad, Mac) – oder in anderen Aufgaben-Apps. Ein Gerät, eine Verbindung.",
+    "listLabel": "Verbundene Geräte",
+    "fineprint": "Technik: CalDAV mit eigenem App-Passwort je Gerät.",
+    "docsLink": "Anleitung",
+    "addDevice": "Weiteres Gerät verbinden",
+    "listName": "hocX – Pendenzen ({tenant})",
+    "invalid": "Passwort widerrufen – neu einrichten: Du hast dich überall abgemeldet, dein Passwort geändert oder darfst Pendenzen nicht mehr sehen. Erzeuge ein neues Passwort und richte das Gerät neu ein.",
+    "options": {
+      "scope": "Welche Pendenzen",
+      "scopeMine": "Nur meine Pendenzen",
+      "scopeAll": "Alle Pendenzen, die ich sehe",
+      "tags": "Nur mit diesen Tags",
+      "allowComplete": "Abhaken in der App erledigt die Pendenz in hocX",
+      "allowCompleteHelp": "Standard aus: die Liste ist nur zum Anschauen. Titel und Fälligkeit ändern geht nie, nur erledigt bzw. wieder offen."
+    },
+    "errors": {
+      "failed": "Das hat nicht geklappt. Bitte erneut versuchen."
+    },
+    "toasts": {
+      "saved": "Gespeichert",
+      "removed": "Gerät entfernt"
+    },
+    "confirm": {
+      "reset": "Das bisherige Passwort funktioniert danach nicht mehr. Du richtest das Gerät neu ein (neues Profil oder neues Passwort eingeben).",
+      "resetLabel": "Neues Passwort",
+      "remove": "«{name}» bekommt danach keine Pendenzen mehr. Entferne das Konto auf dem Gerät zusätzlich von Hand (Einstellungen › Apps › Erinnerungen › Accounts bzw. Profil löschen).",
+      "removeLabel": "Entfernen"
+    },
+    "status": {
+      "invalid": "Neu einrichten",
+      "connected": "Verbunden",
+      "waiting": "Noch nicht abgerufen"
+    },
+    "meta": {
+      "lastAccess": "Zuletzt abgerufen: {date} ({client})",
+      "neverAccessed": "Das Gerät hat die Liste noch nicht abgerufen",
+      "tags": "Tags: {tags}"
+    },
+    "client": {
+      "apple": "Apple",
+      "davx5": "DAVx⁵",
+      "thunderbird": "Thunderbird",
+      "other": "andere App"
+    },
+    "writeState": {
+      "blocked": "Dein Verein erlaubt kein Abhaken aus Kalender-Apps – die Liste ist nur zum Anschauen.",
+      "no_permission": "Du darfst in hocX keine Pendenzen erledigen – die Liste ist nur zum Anschauen.",
+      "short": {
+        "on": "Abhaken erlaubt",
+        "off": "nur anschauen",
+        "blocked": "nur anschauen (Verein)",
+        "no_permission": "nur anschauen"
+      }
+    },
+    "actions": {
+      "setupAgain": "Neu einrichten",
+      "newPassword": "Neues Passwort",
+      "remove": "Entfernen"
+    },
+    "wizard": {
+      "defaultName": {
+        "iphone": "iPhone",
+        "mac": "Mac",
+        "other": "Handy"
+      },
+      "cancel": "Abbrechen",
+      "create": "Weiter",
+      "finish": "Fertig",
+      "intro": "In zwei Schritten: Gerät wählen, dann das Profil installieren. Wir haben schon alles sinnvoll voreingestellt.",
+      "deviceLabel": "Auf welchem Gerät?",
+      "device": {
+        "iphone": {
+          "title": "iPhone oder iPad",
+          "hint": "Apple Erinnerungen"
+        },
+        "mac": {
+          "title": "Mac",
+          "hint": "Apple Erinnerungen"
+        },
+        "other": {
+          "title": "Andere",
+          "hint": "Android (DAVx⁵), Thunderbird"
+        }
+      },
+      "nameLabel": "Name des Geräts",
+      "nameHelp": "Nur für dich, damit du das Gerät später wiedererkennst.",
+      "defaults": "Voreingestellt: nur deine Pendenzen, keine Tag-Einschränkung, nur zum Anschauen.",
+      "moreOptions": "Mehr Optionen",
+      "lessOptions": "Weniger Optionen",
+      "setupTitle": {
+        "iphone": "Auf dem iPhone oder iPad einrichten",
+        "mac": "Auf dem Mac einrichten",
+        "other": "In der App einrichten"
+      },
+      "detected": "Verbindung erkannt – das Gerät hat die Liste abgerufen ({date}).",
+      "waiting": "Warte auf das Gerät … Sobald es die Liste zum ersten Mal abruft, steht hier «Verbindung erkannt».",
+      "qrTitle": "Mit dem iPhone scannen",
+      "qrHelp": "Öffne die Kamera des iPhones oder iPads und richte sie auf den Code. Tippe dann auf den Link und auf «Profil laden».",
+      "qrAlt": "QR-Code zum Öffnen des Profils auf dem iPhone",
+      "downloadMac": "Profil herunterladen",
+      "loadProfile": "Profil laden",
+      "profileOnce": "Der Link gilt 10 Minuten und nur einmal.",
+      "newLink": "Neuen Link erzeugen",
+      "newLinkDone": "Neuer Link erzeugt – das bisherige Passwort gilt nicht mehr."
+    },
+    "manual": {
+      "show": "Lieber von Hand einrichten",
+      "hide": "Angaben ausblenden",
+      "intro": {
+        "iphone": "Einstellungen › Apps › Erinnerungen › Accounts › Account hinzufügen › Andere › «CalDAV-Account hinzufügen» und diese Angaben eintragen.",
+        "mac": "Systemeinstellungen › Internetaccounts › Account hinzufügen › Andere › «CalDAV-Account», Accounttyp «Manuell», diese Angaben eintragen.",
+        "other": "Diese Angaben in DAVx⁵ («Mit URL und Benutzername anmelden») bzw. Thunderbird eintragen."
+      },
+      "server": "Server",
+      "username": "Benutzername",
+      "password": "Passwort",
+      "passwordHelp": "Wird nur jetzt angezeigt. Nur für dieses Gerät – nicht dein hocX-Passwort.",
+      "listUrl": "Direkte Adresse der Liste",
+      "listUrlHelp": "Nur nötig, wenn die App die Liste nicht selbst findet (z. B. ältere Thunderbird-Versionen).",
+      "fineprint": "CalDAV-Konto, verschlüsselt (HTTPS)."
+    },
+    "mfaWarning": {
+      "message": "Dein Konto nutzt einen zweiten Faktor (bzw. der Verein verlangt ihn). Beim Abhaken ersetzt das Gerätepasswort diese Anmeldung: wer das Gerät hat, kann deine Pendenzen erledigen. Schränke die Verbindung auf das Nötige ein («Nur meine Pendenzen», Tag-Filter) und entferne das Gerät sofort, wenn es verloren geht.",
+      "restrict": "Empfohlene Einschränkung übernehmen"
+    }
+  },
+  "profilePage": {
+    "title": "hocX-Pendenzen auf diesem Gerät",
+    "intro": "Tippe auf «Profil laden». Danach in den Einstellungen das Profil installieren – die Liste erscheint in Erinnerungen.",
+    "load": "Profil laden",
+    "expired": "Dieser Link ist abgelaufen oder wurde schon benutzt. Erzeuge in hocX unter Verknüpfungen einen neuen Link.",
+    "privacy": "Das Profil enthält nur die Zugangsdaten für deine Pendenzenliste und lässt sich jederzeit in den Einstellungen wieder entfernen."
   }
 }

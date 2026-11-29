@@ -1,0 +1,244 @@
+import { expect, test, type APIRequestContext } from "@playwright/test";
+
+// Kalender-Abo mit Tag-Filter und «Pendenzen in Apple Erinnerungen» (CalDAV, 1.9):
+// - Assistent nur per Tastatur (Einstieg, Gerät wählen, anlegen, QR-Code, Schliessen mit Fokus zurück)
+// - Profil-Download über die öffentliche Seite hinter dem QR-Code (Formular-POST, einmalig)
+// - CalDAV-Abruf über dieselbe Origin wie im Betrieb (PROPFIND/REPORT durch den Proxy, /.well-known/caldav)
+// - Kalender-Abo mit Tag-Filter: Vorschau und Inhalt des .ics
+// Screenshots (Light/Dark × 1440/390) nur mit CALDAV_SHOTS_DIR.
+
+const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:13000";
+const origin = new URL(baseURL).origin;
+const suffix = Date.now().toString(36);
+const shotsDir = process.env.CALDAV_SHOTS_DIR;
+
+type Credentials = { connection: { id: string; username: string; list_url: string }; password: string; profile_token: string };
+
+async function createConnection(request: APIRequestContext, name: string): Promise<Credentials> {
+  const response = await request.post("/api/caldav-connections", {
+    headers: { Origin: origin },
+    data: { name, list_name: `hocX – Pendenzen E2E ${suffix}`, todo_scope: "all", filter_tags: [], allow_complete: false },
+  });
+  expect(response.status(), await response.text()).toBe(201);
+  return (await response.json()) as Credentials;
+}
+
+async function removeConnection(request: APIRequestContext, id: string) {
+  await request.delete(`/api/caldav-connections/${id}`, { headers: { Origin: origin } });
+}
+
+function basic(credentials: Credentials): string {
+  return "Basic " + Buffer.from(`${credentials.connection.username}:${credentials.password}`).toString("base64");
+}
+
+test.describe("Pendenzen in Apple Erinnerungen", () => {
+  test("Assistent nur per Tastatur", async ({ page }) => {
+    await page.goto("/connections");
+    const entry = page.getByRole("button", { name: "Pendenzen in Apple Erinnerungen anzeigen" });
+    await entry.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Pendenzen in Apple Erinnerungen anzeigen" });
+    await expect(dialog).toBeVisible();
+
+    // Gerät per Pfeiltasten (native Radiogruppe)
+    const iphone = dialog.getByRole("radio", { name: /iPhone oder iPad/ });
+    await iphone.focus();
+    await page.keyboard.press("Space");
+    await expect(iphone).toBeChecked();
+    await page.keyboard.press("Tab");
+    await expect(dialog.getByRole("textbox", { name: /Name des Geräts/ })).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type(`E2E iPhone ${suffix}`);
+
+    // «Mehr Optionen» aufklappen per Tastatur, dann wieder zu
+    const more = dialog.getByRole("button", { name: "Mehr Optionen" });
+    await more.focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog.getByRole("button", { name: "Weniger Optionen" })).toHaveAttribute("aria-expanded", "true");
+    await expect(dialog.getByRole("switch", { name: /Abhaken in der App/ })).not.toBeChecked();
+    await page.keyboard.press("Enter");
+
+    await dialog.getByRole("button", { name: "Weiter" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog.getByRole("heading", { name: "Auf dem iPhone oder iPad einrichten" })).toBeFocused();
+    await expect(dialog.getByRole("img", { name: /QR-Code/ })).toBeVisible();
+    await expect(dialog.getByText(/Warte auf das Gerät/)).toBeVisible();
+    const manual = dialog.getByRole("button", { name: "Lieber von Hand einrichten" });
+    await manual.focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog.getByText("Benutzername")).toBeVisible();
+
+    if (shotsDir) await page.screenshot({ path: `${shotsDir}/wizard-setup-keyboard.png`, fullPage: true });
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(entry.or(page.getByRole("button", { name: "Weiteres Gerät verbinden" }))).toBeFocused();
+    await expect(page.getByText(`E2E iPhone ${suffix}`)).toBeVisible();
+
+    // Aufräumen
+    const list = (await (await page.request.get("/api/caldav-connections")).json()) as { id: string; name: string }[];
+    for (const item of list.filter((entryItem) => entryItem.name === `E2E iPhone ${suffix}`)) await removeConnection(page.request, item.id);
+  });
+
+  test("Profil-Download über die Seite hinter dem QR-Code, einmalig", async ({ page, browser }) => {
+    const credentials = await createConnection(page.request, `E2E Profil ${suffix}`);
+    // Das iPhone ist nicht angemeldet: neuer Kontext ohne Sitzung
+    const anonymous = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const phone = await anonymous.newPage();
+    await phone.goto(`/connections/apple-profile#t=${credentials.profile_token}`);
+    // Ticket ist aus der Adresszeile entfernt
+    await expect.poll(() => phone.url()).not.toContain("#t=");
+    const download = phone.waitForEvent("download");
+    await phone.getByRole("button", { name: "Profil laden" }).click();
+    const file = await download;
+    const path = await file.path();
+    const fs = await import("node:fs");
+    const content = fs.readFileSync(path, "utf-8");
+    expect(content).toContain("com.apple.caldav.account");
+    expect(content).toContain(credentials.connection.username);
+    expect(file.suggestedFilename()).toMatch(/\.mobileconfig$/);
+
+    // Zweiter Versuch mit demselben Ticket: verständliche Meldung statt Profil
+    await phone.goto(`/connections/apple-profile#t=${credentials.profile_token}`);
+    await phone.getByRole("button", { name: "Profil laden" }).click();
+    await expect(phone.getByText(/abgelaufen oder wurde schon benutzt/)).toBeVisible();
+    await anonymous.close();
+    await removeConnection(page.request, credentials.connection.id);
+  });
+
+  test("CalDAV über dieselbe Origin: well-known, PROPFIND, REPORT, Widerruf", async ({ page, playwright }) => {
+    const todo = await page.request.post("/api/todos", { headers: { Origin: origin }, data: { task: `E2E CalDAV ${suffix}` } });
+    expect(todo.ok(), await todo.text()).toBeTruthy();
+    const credentials = await createConnection(page.request, `E2E DAV ${suffix}`);
+    const dav = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
+
+    const wellKnown = await dav.fetch("/.well-known/caldav", { method: "PROPFIND", maxRedirects: 0, headers: { Depth: "0" } });
+    expect([301, 308]).toContain(wellKnown.status());
+    expect(wellKnown.headers()["location"]).toMatch(/\/api\/caldav\/$/);
+
+    const unauthenticated = await dav.fetch("/api/caldav/", { method: "PROPFIND", headers: { Depth: "0" } });
+    expect(unauthenticated.status()).toBe(401);
+
+    const propfind = await dav.fetch(new URL(credentials.connection.list_url).pathname, {
+      method: "PROPFIND",
+      headers: { Depth: "1", Authorization: basic(credentials), "Content-Type": "application/xml" },
+      data: '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/><d:displayname/></d:prop></d:propfind>',
+    });
+    expect(propfind.status()).toBe(207);
+    const body = await propfind.text();
+    expect(body).toContain(`E2E CalDAV ${suffix}`);
+
+    const report = await dav.fetch(new URL(credentials.connection.list_url).pathname, {
+      method: "REPORT",
+      headers: { Depth: "1", Authorization: basic(credentials), "Content-Type": "application/xml" },
+      data: '<?xml version="1.0"?><d:sync-collection xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:sync-token/><d:sync-level>1</d:sync-level><d:prop><d:getetag/><c:calendar-data/></d:prop></d:sync-collection>',
+    });
+    expect(report.status()).toBe(207);
+    expect(await report.text()).toContain("BEGIN:VTODO");
+
+    await removeConnection(page.request, credentials.connection.id);
+    const revoked = await dav.fetch("/api/caldav/", { method: "PROPFIND", headers: { Depth: "0", Authorization: basic(credentials) } });
+    expect(revoked.status()).toBe(401);
+    await dav.dispose();
+  });
+});
+
+test.describe("Kalender-Abo mit Tag-Filter", () => {
+  test("Tag wählen, Vorschau, nur passende Termine im .ics", async ({ page }) => {
+    const tag = `E2E-Tag-${suffix}`;
+    const today = new Date();
+    const date = new Date(today.getTime() + 3 * 86400000).toISOString().slice(0, 10);
+    for (const [title, eventTag] of [[`E2E Mit Tag ${suffix}`, tag], [`E2E Ohne Tag ${suffix}`, null]] as const) {
+      const response = await page.request.post("/api/events", { headers: { Origin: origin }, data: { title, event_date: date, tag: eventTag } });
+      expect(response.ok(), await response.text()).toBeTruthy();
+    }
+    await page.goto("/connections");
+    const card = page.locator('section[aria-labelledby="connections-events-title"]');
+    const trigger = card.getByRole("button", { name: "Nur mit diesen Tags" });
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    // Fokus liegt nach dem Öffnen im Suchfeld (SearchableMultiSelect-Vertrag)
+    await page.keyboard.type(tag);
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Escape");
+    await expect(card.getByRole("button", { name: `Tag «${tag}» entfernen` })).toBeVisible();
+    await expect(card.getByText(/Zurzeit passt 1 Termin/)).toBeVisible();
+
+    const enable = card.getByRole("button", { name: "Verknüpfung erstellen" });
+    if (await enable.isVisible()) await enable.click();
+    await expect(card.getByText("Abo-URL")).toBeVisible();
+    if (shotsDir) await page.screenshot({ path: `${shotsDir}/feed-tag-filter.png`, fullPage: true });
+
+    const feeds = (await (await page.request.get("/api/calendar-feeds")).json()) as { kind: string; path: string; filter_tags: string[] }[];
+    const events = feeds.find((feed) => feed.kind === "events");
+    expect(events?.filter_tags).toEqual([tag]);
+    const ics = await (await page.request.get(events!.path)).text();
+    expect(ics).toContain(`E2E Mit Tag ${suffix}`);
+    expect(ics).not.toContain(`E2E Ohne Tag ${suffix}`);
+
+    // Filter wieder leeren: gleiche URL
+    await card.getByRole("button", { name: `Tag «${tag}» entfernen` }).click();
+    await expect.poll(async () => ((await (await page.request.get("/api/calendar-feeds")).json()) as { kind: string; path: string; filter_tags: string[] }[]).find((feed) => feed.kind === "events")?.filter_tags).toEqual([]);
+    const after = ((await (await page.request.get("/api/calendar-feeds")).json()) as { kind: string; path: string }[]).find((feed) => feed.kind === "events");
+    expect(after?.path).toBe(events?.path);
+  });
+});
+
+test.describe("Screenshots Verknüpfungen", () => {
+  test.skip(!shotsDir, "nur mit CALDAV_SHOTS_DIR");
+  test.setTimeout(240_000);
+
+  test("Light/Dark × 1440/390", async ({ browser }) => {
+    for (const scheme of ["light", "dark"] as const) {
+      for (const width of [1440, 390]) {
+        const context = await browser.newContext({ storageState: "e2e/.auth/admin.json", colorScheme: scheme, viewport: { width, height: width > 600 ? 900 : 844 } });
+        const page = await context.newPage();
+        await page.goto("/connections");
+        await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), scheme);
+        await page.waitForLoadState("networkidle").catch(() => undefined);
+        await page.screenshot({ path: `${shotsDir}/connections-${scheme}-${width}.png`, fullPage: true });
+
+        await page.getByRole("button", { name: /Pendenzen in Apple Erinnerungen anzeigen|Weiteres Gerät verbinden/ }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.getByRole("button", { name: "Mehr Optionen" }).click();
+        await page.screenshot({ path: `${shotsDir}/wizard-options-${scheme}-${width}.png`, fullPage: false });
+        await dialog.getByRole("radio", { name: /iPhone oder iPad/ }).check();
+        await dialog.getByRole("textbox", { name: /Name des Geräts/ }).fill(`Screenshot ${scheme} ${width}`);
+        await dialog.getByRole("button", { name: "Weiter" }).click();
+        await expect(dialog.getByRole("heading", { name: "Auf dem iPhone oder iPad einrichten" })).toBeVisible();
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: `${shotsDir}/wizard-setup-${scheme}-${width}.png`, fullPage: false });
+        await dialog.getByRole("button", { name: "Fertig" }).click();
+
+        const list = (await (await page.request.get("/api/caldav-connections")).json()) as { id: string; name: string }[];
+        for (const item of list.filter((entry) => entry.name.startsWith("Screenshot "))) {
+          if (item.name !== `Screenshot ${scheme} ${width}`) continue;
+          await page.reload();
+          await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), scheme);
+          await page.screenshot({ path: `${shotsDir}/connections-with-device-${scheme}-${width}.png`, fullPage: true });
+          await page.request.delete(`/api/caldav-connections/${item.id}`, { headers: { Origin: origin } });
+        }
+
+        const anonymous = await browser.newContext({ storageState: { cookies: [], origins: [] }, colorScheme: scheme, viewport: { width, height: width > 600 ? 900 : 844 } });
+        const phone = await anonymous.newPage();
+        await phone.goto("/connections/apple-profile#t=abcdefghijklmnopqrstuvwxyz012345");
+        await phone.evaluate((value) => document.documentElement.setAttribute("data-theme", value), scheme);
+        await phone.screenshot({ path: `${shotsDir}/apple-profile-${scheme}-${width}.png`, fullPage: true });
+        await anonymous.close();
+        await context.close();
+      }
+    }
+    // Zugangslinks mit Vereinseinstellung
+    for (const scheme of ["light", "dark"] as const) {
+      for (const width of [1440, 390]) {
+        const context = await browser.newContext({ storageState: "e2e/.auth/admin.json", colorScheme: scheme, viewport: { width, height: width > 600 ? 900 : 844 } });
+        const page = await context.newPage();
+        await page.goto("/tenant-settings/links");
+        await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), scheme);
+        await page.waitForLoadState("networkidle").catch(() => undefined);
+        await page.screenshot({ path: `${shotsDir}/tenant-links-${scheme}-${width}.png`, fullPage: true });
+        await context.close();
+      }
+    }
+  });
+});

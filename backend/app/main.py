@@ -11,6 +11,7 @@ from sqlalchemy.pool import NullPool
 from starlette.requests import cookie_parser
 from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError
 
+from app.api.routes import caldav, caldav_connections
 from app.api.routes import activity, admin, admin_analytics, admin_cloud_import, agenda_items, admin_auth, admin_auth_security, admin_backups, admin_cashflow, admin_document_templates, admin_identity_verification, admin_maintenance, admin_overview, admin_console, admin_storage, maintenance_public, auth, auth_security, calendar_feeds, cloud_import, cloud_import_google, cloud_import_oauth, collaboration_ws, context_visibility, cycle_configs, document_studio, document_verification, documents, events, files, managed_documents, finance, finance_settings, fines, lists, media_settings, participants, photo_places, privacy_settings, protocol_elements, protocols, public_catalog, public_links, public_share, public_submission_access, retention, roles, search, search_synonyms, share_links, statistics, storage, submission_assignments, system_status, table_snapshots, tag_config, event_field_config, external_sources, task_packages, templates, tenant_data_export, tenants, time_markers, todo_fines, todos, upload_jobs, users, word_import, admin_dpa, admin_subprocessors, dpa, claude_access, admin_claude_access
 from app.core import runtime_metrics
 from app.core.loops import BACKEND_LOOPS
@@ -336,6 +337,9 @@ app.add_middleware(
         ("/api/auth/mfa/passkeys/setup/", settings.auth_passkey_max_request_body_bytes),
         # Admin-Login-Passkey (admin-isolation: Einrichtung beim ersten Login und Bestätigung)
         ("/api/admin/auth/mfa/passkey/", settings.auth_passkey_max_request_body_bytes),
+        # CalDAV (Kalender-Apps): XML/ICS bleiben klein; die Routen begrenzen zusätzlich selbst
+        ("/api/caldav", 256 * 1024),
+        ("/api/public/caldav-profile", 4096),
         ("/api/auth/", settings.auth_max_request_body_bytes),
         ("/api/admin/auth/", settings.auth_max_request_body_bytes),
     ),
@@ -553,6 +557,8 @@ app.include_router(public_share.router, prefix="/api", tags=["public-share"])
 app.include_router(public_submission_access.router, prefix="/api", tags=["public-submission-access"])
 app.include_router(public_catalog.router, prefix="/api", tags=["public-catalog"])
 app.include_router(calendar_feeds.router, prefix="/api", tags=["calendar-feeds"])
+app.include_router(caldav_connections.router, prefix="/api", tags=["caldav"])
+app.include_router(caldav.router, prefix="/api", tags=["caldav"])
 app.include_router(storage.router, prefix="/api", tags=["storage"])
 app.include_router(finance.router, prefix="/api", tags=["finance"])
 app.include_router(fines.router, prefix="/api", tags=["fines"])

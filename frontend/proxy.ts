@@ -216,6 +216,9 @@ async function route(request: NextRequest, requestHeaders: Headers) {
     // Zustimmung «Claude verbinden»: Anfrage-ID im Fragment; ohne Sitzung merkt sich die Seite die
     // ID und schickt selbst auf /login (Redirect hier verlöre den Rücksprung). Zeigt ohne Sitzung nichts.
     rewrittenPathname === "/claude-connect" ||
+    // Apple-Profil für «Pendenzen in Apple Erinnerungen» (1.9): Einmal-Ticket im Fragment, das iPhone
+    // ist oft nicht angemeldet. Zeigt ohne Ticket nichts.
+    rewrittenPathname === "/connections/apple-profile" ||
     rewrittenPathname === "/share" ||
     rewrittenPathname.startsWith("/share/") ||
     rewrittenPathname === WEBSITE_PATH ||

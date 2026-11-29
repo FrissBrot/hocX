@@ -8,6 +8,11 @@ Konten, "ueberall abmelden" und Rollen-/Zugriffsaenderungen wirken sofort auf de
 laufen durch dieselben Listing-Helfer wie GET /todos (eingeschraenkte Leser sehen also auch im
 Kalender nur, was sie in hocX sehen).
 
+Tag-Filter (1.9): ``filter_tags`` leer = alles; sonst erscheint ein Eintrag, wenn er mindestens
+einen der Tags traegt (Termine: ``event.tag``, das Feld, das die Termin-Oberflaeche als «Tag»
+zeigt; Pendenzen: ``protocol_todo.tags``). Vergleich ohne Gross-/Kleinschreibung. Aenderungen am
+Filter behalten die URL.
+
 Alle Eintraege sind ganztaegig: Termine haben in hocX nur ein Datum, Todos ein Faelligkeitsdatum.
 Ein eigener, kleiner Serializer statt einer iCal-Bibliothek - es werden nur VEVENTs mit
 DATE-Werten erzeugt; Escaping und Zeilenfaltung folgen RFC 5545 (Abschnitte 3.1 und 3.3.11)."""
@@ -77,6 +82,36 @@ class FeedSettings:
     todo_scope: str = "mine"
     include_completed: bool = False
     hide_details: bool = False
+    filter_tags: tuple[str, ...] = ()
+
+
+# Obergrenzen des Tag-Filters (auch CHECK in Migration 0350)
+MAX_FILTER_TAGS = 20
+MAX_TAG_LENGTH = 80
+
+
+def normalize_tags(tags) -> tuple[str, ...]:
+    """Getrimmt, Leerraum zusammengefasst, ohne Dubletten (Gross-/Kleinschreibung egal), in der
+    Reihenfolge der Eingabe. CalendarFeedError bei zu vielen oder zu langen Tags."""
+    seen: dict[str, str] = {}
+    for raw in tags or ():
+        value = " ".join(str(raw).split())
+        if not value:
+            continue
+        if len(value) > MAX_TAG_LENGTH:
+            raise CalendarFeedError(f"Ein Tag darf höchstens {MAX_TAG_LENGTH} Zeichen lang sein")
+        seen.setdefault(value.casefold(), value)
+    if len(seen) > MAX_FILTER_TAGS:
+        raise CalendarFeedError(f"Höchstens {MAX_FILTER_TAGS} Tags im Filter")
+    return tuple(seen.values())
+
+
+def matches_tags(item_tags, filter_tags) -> bool:
+    """«Mindestens einer der Tags»; ohne Filter passt alles."""
+    if not filter_tags:
+        return True
+    wanted = {tag.casefold() for tag in filter_tags}
+    return any(" ".join(str(tag).split()).casefold() in wanted for tag in item_tags or () if tag)
 
 
 def generate_token() -> str:
@@ -108,6 +143,7 @@ def _validate(kind: str, settings: FeedSettings) -> FeedSettings:
         todo_scope=settings.todo_scope,
         include_completed=settings.include_completed,
         hide_details=settings.hide_details,
+        filter_tags=normalize_tags(settings.filter_tags),
     )
 
 
@@ -149,6 +185,7 @@ def upsert(db: Session, *, user: CurrentUser, kind: str, settings: FeedSettings)
                 todo_scope=settings.todo_scope,
                 include_completed=settings.include_completed,
                 hide_details=settings.hide_details,
+                filter_tags=list(settings.filter_tags),
                 token_hash=draft.token_hash,
                 token_encrypted=draft.token_encrypted,
                 token_created_at=draft.token_created_at,
@@ -164,6 +201,7 @@ def upsert(db: Session, *, user: CurrentUser, kind: str, settings: FeedSettings)
     feed.todo_scope = settings.todo_scope
     feed.include_completed = settings.include_completed
     feed.hide_details = settings.hide_details
+    feed.filter_tags = list(settings.filter_tags)
     feed.updated_at = datetime.now(UTC)
     db.commit()
     db.refresh(feed)
@@ -358,6 +396,8 @@ def _event_entries(db: Session, feed: CalendarFeed, user: CurrentUser, *, today:
     ).all()
     entries = []
     for event in events:
+        if not matches_tags([event.tag] if event.tag else [], feed.filter_tags):
+            continue
         end = event.event_end_date if event.event_end_date and event.event_end_date >= event.event_date else event.event_date
         # DTEND ist exklusiv (+1 Tag): ein Enddatum am Kalenderende (Altdaten, z. B. 9999-12-31)
         # brächte sonst den ganzen Feed mit OverflowError zum Absturz.
@@ -380,9 +420,14 @@ def _event_entries(db: Session, feed: CalendarFeed, user: CurrentUser, *, today:
 
 
 def _visible_todos(db: Session, feed: CalendarFeed, user: CurrentUser) -> list[TodoListItem]:
-    """Dieselben Listing-Helfer und dieselbe Rechte-Logik wie GET /todos bzw. /todos/my."""
+    return [todo for todo in visible_todos(db, user, feed.todo_scope) if matches_tags(todo.tags, feed.filter_tags)]
+
+
+def visible_todos(db: Session, user: CurrentUser, todo_scope: str) -> list[TodoListItem]:
+    """Dieselben Listing-Helfer und dieselbe Rechte-Logik wie GET /todos bzw. /todos/my (auch fuer
+    die CalDAV-Listen, services/caldav)."""
     tenant_id = user.current_tenant_id
-    if feed.todo_scope == "mine":
+    if todo_scope == "mine":
         return _todo_service.list_todos_for_user(db, tenant_id, user.user_id, limit=_TODO_LIMIT)
     if _access_service.is_restricted_reader(db, user):
         protocol_ids = _access_service.repository.list_protocol_ids(db, user_id=user.user_id, tenant_id=tenant_id)
@@ -445,3 +490,37 @@ def render(db: Session, feed: CalendarFeed, user: CurrentUser, *, now: datetime 
     else:
         entries = _todo_entries(db, feed, user, today=today)
     return _render_calendar(feed.calendar_name, entries)
+
+
+# --- Tag-Auswahl und Vorschau (Verwaltung) -----------------------------------------------------
+
+
+def tag_options(db: Session, user: CurrentUser) -> dict[str, list[str]]:
+    """Vorschläge für den Tag-Filter: Tags der Termine des Mandanten und Tags der Pendenzen, die
+    die Person sieht (eingeschränkte Leser also nur aus ihren Pendenzen - kein Blick auf fremde)."""
+    def _sorted(values) -> list[str]:
+        seen: dict[str, str] = {}
+        for raw in values:
+            value = " ".join(str(raw or "").split())
+            if value:
+                seen.setdefault(value.casefold(), value)
+        return sorted(seen.values(), key=str.casefold)[:500]
+
+    event_tags = db.scalars(
+        select(Event.tag).where(Event.tenant_id == user.current_tenant_id, Event.tag.is_not(None)).distinct().limit(2000)
+    ).all()
+    todo_tags = [tag for todo in visible_todos(db, user, "all") for tag in (todo.tags or [])]
+    return {"events": _sorted(event_tags), "todos": _sorted(todo_tags)}
+
+
+def preview_count(db: Session, user: CurrentUser, kind: str, settings: FeedSettings, *, now: datetime | None = None) -> int:
+    """So viele Einträge enthielte ein Abo mit diesen Optionen gerade (Vorschau «x passen»)."""
+    settings = _validate(kind, settings)
+    draft = CalendarFeed(
+        kind=kind, calendar_name=settings.calendar_name, todo_scope=settings.todo_scope,
+        include_completed=settings.include_completed, hide_details=True, filter_tags=list(settings.filter_tags),
+    )
+    now = now or datetime.now(UTC)
+    today = (now if now.tzinfo else now.replace(tzinfo=UTC)).astimezone(_LOCAL_TZ).date()
+    entries = _event_entries(db, draft, user, today=today) if kind == "events" else _todo_entries(db, draft, user, today=today)
+    return len(entries)

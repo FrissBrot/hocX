@@ -85,8 +85,94 @@
         "admin"
       ]
     },
+    "ANY /api/caldav": {
+      "handler": "caldav.caldav_root",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
+    "POST /api/caldav-connections": {
+      "handler": "caldav_connections.create_caldav_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/caldav-connections/preview": {
+      "handler": "caldav_connections.preview_caldav_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "PATCH /api/caldav-connections/{connection_id}": {
+      "handler": "caldav_connections.update_caldav_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/caldav-connections/{connection_id}/reset-password": {
+      "handler": "caldav_connections.reset_caldav_password",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/caldav-settings": {
+      "handler": "caldav_connections.get_caldav_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/caldav-settings": {
+      "handler": "caldav_connections.update_caldav_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "ANY /api/caldav/{path:path}": {
+      "handler": "caldav.caldav_endpoint",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
+    "GET /api/calendar-feeds/tag-options": {
+      "handler": "calendar_feeds.calendar_feed_tag_options",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "PUT /api/calendar-feeds/{kind}": {
       "handler": "calendar_feeds.upsert_calendar_feed",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/calendar-feeds/{kind}/preview": {
+      "handler": "calendar_feeds.preview_calendar_feed",
       "allowed": [
         "admin",
         "writer",

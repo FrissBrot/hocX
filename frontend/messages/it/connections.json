@@ -1,7 +1,7 @@
 {
   "page": {
     "title": "Collegamenti",
-    "description": "Mostra i tuoi appuntamenti e le tue attività di hocX in Calendario Apple o Google Calendar. I calendari si aggiornano automaticamente – le modifiche si fanno sempre in hocX.",
+    "description": "Mostra i tuoi eventi e compiti di hocX in Apple Calendario, Google Calendar o Outlook – e i tuoi compiti in Apple Promemoria. I calendari si aggiornano automaticamente – le modifiche si fanno sempre in hocX.",
     "docsLink": "Maggiori informazioni nella guida"
   },
   "status": {
@@ -25,7 +25,8 @@
     "scopeAll": "Tutte le attività che vedo",
     "includeCompleted": "Mostra attività completate",
     "hideDetails": "Trasmetti solo titolo e data",
-    "hideDetailsHelp": "Senza descrizione, luogo e nomi. Google salva i calendari sottoscritti sui propri server."
+    "hideDetailsHelp": "Senza descrizione, luogo e nomi. Google salva i calendari sottoscritti sui propri server.",
+    "tags": "Solo con questi tag"
   },
   "actions": {
     "enable": "Crea collegamento",
@@ -33,7 +34,8 @@
     "google": "Google Calendar",
     "regenerate": "Genera nuovo URL",
     "remove": "Rimuovi collegamento",
-    "more": "Altre azioni"
+    "more": "Altre azioni",
+    "outlook": "Outlook"
   },
   "url": {
     "label": "URL di sottoscrizione",
@@ -57,18 +59,204 @@
     "removed": "Collegamento rimosso",
     "failed": "Non ha funzionato. Riprova."
   },
-  "howto": {
-    "title": "Come configurarlo",
-    "apple": "Apple (iPhone, iPad, Mac): tocca «Calendario Apple» e conferma la sottoscrizione. L'aggiornamento avviene circa ogni ora.",
-    "google": "Google: apri «Google Calendar» e aggiungilo. Google ricarica i calendari sottoscritti solo ogni poche ore – le modifiche compaiono con ritardo.",
-    "android": "Android: usa l'opzione Google – il calendario compare poi anche nell'app calendario del telefono.",
-    "readOnly": "Il collegamento funziona in una sola direzione: le modifiche si fanno in hocX, non nel calendario."
-  },
   "hint": {
     "events": "Mostra gli appuntamenti in Calendario Apple o Google Calendar",
     "todos": "Mostra le attività in Calendario Apple o Google Calendar",
     "action": "Collega",
     "linked": "Collegato al tuo calendario",
     "manage": "Gestisci"
+  },
+  "tags": {
+    "none": "Tutto (nessuna restrizione)",
+    "search": "Cerca tag",
+    "noTags": "L'organizzazione non ha ancora tag",
+    "noMatch": "Nessun tag corrispondente",
+    "selected": "Tag scelti",
+    "remove": "Rimuovi il tag «{tag}»",
+    "helpAll": "Senza selezione viene incluso tutto.",
+    "helpAny": "Viene incluso ciò che ha almeno uno di questi tag.",
+    "preview": {
+      "events": "{count, plural, =0 {Al momento nessun evento corrisponde} one {Al momento corrisponde # evento} other {Al momento corrispondono # eventi}}",
+      "todos": "{count, plural, =0 {Al momento nessun compito corrisponde} one {Al momento corrisponde # compito} other {Al momento corrispondono # compiti}}"
+    }
+  },
+  "guides": {
+    "calendar": {
+      "title": "Come abbonarsi al calendario",
+      "readOnly": "L'abbonamento funziona in una sola direzione: le modifiche si fanno in hocX, non nel calendario.",
+      "apple": {
+        "label": "Apple",
+        "step1": "Tocca o clicca «Apple Calendario» qui sopra (su iPhone, iPad o Mac).",
+        "step2": "Conferma «Abbonati». Puoi lasciare nome e colore.",
+        "step3": "Il calendario appare nell'app Calendario e si aggiorna circa ogni ora."
+      },
+      "google": {
+        "label": "Google",
+        "step1": "Al computer clicca «Google Calendar» e accedi a Google.",
+        "step2": "Conferma «Aggiungi». Il calendario si trova poi sotto «Altri calendari».",
+        "step3": "Android: mostra il nuovo calendario nelle impostazioni dell'app Calendario. Google aggiorna solo ogni poche ore."
+      },
+      "outlook": {
+        "label": "Outlook",
+        "step1": "Clicca «Outlook» (Outlook sul web) – oppure copia l'URL dell'abbonamento.",
+        "step2": "In Outlook: Calendario › Aggiungi calendario › «Sottoscrivi dal Web», incolla l'indirizzo.",
+        "step3": "Conferma il nome e importa. Outlook aggiorna i calendari sottoscritti con un certo ritardo."
+      }
+    },
+    "reminders": {
+      "iphone": {
+        "step1": "Tocca «Carica profilo» – oppure scansiona il codice QR sul computer con la fotocamera dell'iPhone.",
+        "step2": "Conferma «Consenti». Il profilo viene scaricato.",
+        "step3": "Apri Impostazioni. In alto compare «Profilo scaricato» – toccalo.",
+        "step4": "Tocca «Installa» e inserisci il codice. L'avviso «Non verificato» è normale.",
+        "step5": "Apri Promemoria: la tua lista appare dopo poco."
+      },
+      "mac": {
+        "step1": "Clicca «Scarica profilo» e apri il file nella cartella Download.",
+        "step2": "Impostazioni di Sistema › Generali › Gestione dispositivi (o Privacy e sicurezza › Profili): fai doppio clic sul profilo e «Installa».",
+        "step3": "Apri Promemoria: la tua lista appare nella barra laterale."
+      },
+      "other": {
+        "step1": "Android: installa DAVx⁵ e scegli «Accedi con URL e nome utente». Thunderbird: Nuovo calendario › In rete.",
+        "step2": "Inserisci server, nome utente e password indicati qui sotto.",
+        "step3": "Attiva la lista. Su Android app come jtx Board o Tasks.org mostrano i compiti."
+      }
+    }
+  },
+  "reminders": {
+    "entry": "Mostra i compiti in Apple Promemoria",
+    "title": "Compiti in Promemoria",
+    "description": "I tuoi compiti come lista a sé in Apple Promemoria (iPhone, iPad, Mac) – o in altre app per compiti. Un dispositivo, una connessione.",
+    "listLabel": "Dispositivi collegati",
+    "fineprint": "Tecnica: CalDAV con una password per app propria per ogni dispositivo.",
+    "docsLink": "Guida",
+    "addDevice": "Collega un altro dispositivo",
+    "listName": "hocX – Compiti ({tenant})",
+    "invalid": "Password revocata – configura di nuovo: ti sei disconnesso ovunque, hai cambiato la password o non puoi più vedere i compiti. Crea una nuova password e configura di nuovo il dispositivo.",
+    "options": {
+      "scope": "Quali compiti",
+      "scopeMine": "Solo i miei compiti",
+      "scopeAll": "Tutti i compiti che vedo",
+      "tags": "Solo con questi tag",
+      "allowComplete": "Spuntare nell'app completa il compito in hocX",
+      "allowCompleteHelp": "Disattivato di default: la lista è solo da consultare. Titolo e scadenza non si possono mai modificare, solo completato o riaperto."
+    },
+    "errors": {
+      "failed": "Non ha funzionato. Riprova."
+    },
+    "toasts": {
+      "saved": "Salvato",
+      "removed": "Dispositivo rimosso"
+    },
+    "confirm": {
+      "reset": "La password attuale smetterà di funzionare. Configurerai di nuovo il dispositivo (nuovo profilo o nuova password).",
+      "resetLabel": "Nuova password",
+      "remove": "«{name}» non riceverà più compiti. Rimuovi anche l'account sul dispositivo (Impostazioni › App › Promemoria › Account, oppure elimina il profilo).",
+      "removeLabel": "Rimuovi"
+    },
+    "status": {
+      "invalid": "Da configurare",
+      "connected": "Collegato",
+      "waiting": "Non ancora scaricato"
+    },
+    "meta": {
+      "lastAccess": "Ultimo scaricamento: {date} ({client})",
+      "neverAccessed": "Il dispositivo non ha ancora scaricato la lista",
+      "tags": "Tag: {tags}"
+    },
+    "client": {
+      "apple": "Apple",
+      "davx5": "DAVx⁵",
+      "thunderbird": "Thunderbird",
+      "other": "altra app"
+    },
+    "writeState": {
+      "blocked": "La tua organizzazione non consente di spuntare dalle app di calendario – la lista è solo da consultare.",
+      "no_permission": "In hocX non puoi completare compiti – la lista è solo da consultare.",
+      "short": {
+        "on": "spuntare consentito",
+        "off": "solo consultazione",
+        "blocked": "solo consultazione (organizzazione)",
+        "no_permission": "solo consultazione"
+      }
+    },
+    "actions": {
+      "setupAgain": "Configura di nuovo",
+      "newPassword": "Nuova password",
+      "remove": "Rimuovi"
+    },
+    "wizard": {
+      "defaultName": {
+        "iphone": "iPhone",
+        "mac": "Mac",
+        "other": "Telefono"
+      },
+      "cancel": "Annulla",
+      "create": "Continua",
+      "finish": "Fine",
+      "intro": "Due passi: scegli il dispositivo, poi installa il profilo. È già tutto impostato in modo sensato.",
+      "deviceLabel": "Su quale dispositivo?",
+      "device": {
+        "iphone": {
+          "title": "iPhone o iPad",
+          "hint": "Apple Promemoria"
+        },
+        "mac": {
+          "title": "Mac",
+          "hint": "Apple Promemoria"
+        },
+        "other": {
+          "title": "Altri",
+          "hint": "Android (DAVx⁵), Thunderbird"
+        }
+      },
+      "nameLabel": "Nome del dispositivo",
+      "nameHelp": "Solo per te, per riconoscere il dispositivo in seguito.",
+      "defaults": "Preimpostato: solo i tuoi compiti, nessuna restrizione di tag, solo consultazione.",
+      "moreOptions": "Altre opzioni",
+      "lessOptions": "Meno opzioni",
+      "setupTitle": {
+        "iphone": "Configura su iPhone o iPad",
+        "mac": "Configura sul Mac",
+        "other": "Configura nell'app"
+      },
+      "detected": "Connessione rilevata – il dispositivo ha scaricato la lista ({date}).",
+      "waiting": "In attesa del dispositivo … Appena scarica la lista per la prima volta, qui compare «Connessione rilevata».",
+      "qrTitle": "Scansiona con l'iPhone",
+      "qrHelp": "Apri la fotocamera dell'iPhone o iPad e inquadra il codice. Tocca poi il link e «Carica profilo».",
+      "qrAlt": "Codice QR per aprire il profilo sull'iPhone",
+      "downloadMac": "Scarica profilo",
+      "loadProfile": "Carica profilo",
+      "profileOnce": "Il link vale 10 minuti e una sola volta.",
+      "newLink": "Crea un nuovo link",
+      "newLinkDone": "Nuovo link creato – la password precedente non vale più."
+    },
+    "manual": {
+      "show": "Configura piuttosto a mano",
+      "hide": "Nascondi dati",
+      "intro": {
+        "iphone": "Impostazioni › App › Promemoria › Account › Aggiungi account › Altro › «Aggiungi account CalDAV» e inserisci questi dati.",
+        "mac": "Impostazioni di Sistema › Account Internet › Aggiungi account › Altro › «Account CalDAV», tipo «Manuale», inserisci questi dati.",
+        "other": "Inserisci questi dati in DAVx⁵ («Accedi con URL e nome utente») o in Thunderbird."
+      },
+      "server": "Server",
+      "username": "Nome utente",
+      "password": "Password",
+      "passwordHelp": "Mostrata solo ora. Solo per questo dispositivo – non è la tua password hocX.",
+      "listUrl": "Indirizzo diretto della lista",
+      "listUrlHelp": "Serve solo se l'app non trova la lista da sola (p. es. versioni vecchie di Thunderbird).",
+      "fineprint": "Account CalDAV, cifrato (HTTPS)."
+    },
+    "mfaWarning": {
+      "message": "Il tuo account usa un secondo fattore (o l'organizzazione lo richiede). Per spuntare, la password del dispositivo sostituisce questo accesso: chi ha il dispositivo può completare i tuoi compiti. Limita la connessione allo stretto necessario («Solo i miei compiti», filtro tag) e rimuovi subito il dispositivo se lo perdi.",
+      "restrict": "Applica la restrizione consigliata"
+    }
+  },
+  "profilePage": {
+    "title": "Compiti hocX su questo dispositivo",
+    "intro": "Tocca «Carica profilo». Poi installa il profilo in Impostazioni – la lista appare in Promemoria.",
+    "load": "Carica profilo",
+    "expired": "Questo link è scaduto o è già stato usato. Crea un nuovo link in hocX sotto Collegamenti.",
+    "privacy": "Il profilo contiene solo i dati di accesso alla tua lista di compiti e si può rimuovere in qualsiasi momento in Impostazioni."
   }
 }

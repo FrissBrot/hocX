@@ -367,7 +367,8 @@
       "account_password_reset": "Passwort",
       "album_partner": "Album geteilt",
       "submission_access": "Persönliche Abgabe",
-      "claude_connection": "Claude"
+      "claude_connection": "Claude",
+      "caldav_connection": "Erinnerungen"
     },
     "reason": {
       "share_files": "Öffentlicher Link zu {count, plural, one {# Datei} other {# Dateien}}",
@@ -381,7 +382,8 @@
       "album_partner": "Album mit {partner} geteilt{status, select, pending { (Einladung noch offen)} other {}}{publicLinks, select, 1 {; der Partner darf öffentliche Links erstellen} other {}}",
       "unknown": "Öffentlicher Zugang (neue Art)",
       "submission_access": "Persönlicher Link von {person} für «{assignment}»: {level, select, manage {ansehen, zurückziehen und neu abgeben} other {ansehen}}",
-      "claude_connection": "Claude-Verbindung «{name}» von {person} (nur lesend: {areas}){status, select, pending { – noch nicht verbunden} other {{hasClient, select, yes { – verbunden mit {client}} other {}}}}"
+      "claude_connection": "Claude-Verbindung «{name}» von {person} (nur lesend: {areas}){status, select, pending { – noch nicht verbunden} other {{hasClient, select, yes { – verbunden mit {client}} other {}}}}",
+      "caldav_connection": "Pendenzen auf dem Gerät «{device}» von {person} ({scope, select, all {alle sichtbaren} other {eigene}}{tags, select, 0 {} other {, mit Tag-Filter}}; {write, select, 1 {Abhaken erlaubt} other {nur lesend}})"
     },
     "expiry": {
       "date": "bis {date}",
@@ -861,5 +863,13 @@
     "regenerateConfirm": "Auch bestehende",
     "regenerateSkip": "Nur neue Uploads",
     "regenerateQueued": "Eingeschaltet, {count, plural, one {# Video wird} other {# Videos werden}} im Hintergrund nachgeholt."
+  },
+  "caldav": {
+    "title": "Kalender-Apps",
+    "label": "Abhaken aus Kalender-Apps erlauben",
+    "hint": "Mitglieder können ihre Pendenzen in Apple Erinnerungen & Co. abhaken (jede Verbindung ist trotzdem nur lesend, bis die Person es einschaltet). Aus: alle Verbindungen nur zum Anschauen.",
+    "saved": "Gespeichert",
+    "saveFailed": "Die Einstellung konnte nicht gespeichert werden.",
+    "loadFailed": "Die Einstellung konnte nicht geladen werden."
   }
 }

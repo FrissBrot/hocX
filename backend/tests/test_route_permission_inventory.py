@@ -39,6 +39,7 @@ ALLOWED = {
     "cloud_import_oauth.oauth_callback_query": "OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import)",
     "system_status.*": "Status-Token (kein Benutzer)",
     "calendar_feeds.get_calendar_feed": "öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve",
+    "caldav_connections.download_caldav_profile": "Apple-Profil: Einmal-Ticket im POST-Body (10 min, einmalig) + Rate-Limit; Person frisch aufgelöst (meetings.read in caldav.connections._resolve_user)",
     "tenants.tenant_profile_image": "Vereinslogo: angemeldet eigener Mandant/vertraute Partner, ohne Anmeldung nur Login-Branding der App-Domain bzw. Prüfseite (tenant_logo_is_public), IP-Rate-Limit, sonst 404",
     # Eigene Daten (Ressourcenregel R4): ohne Permission, nur das eigene Konto.
     "users.get_me": "eigenes Konto",
@@ -61,6 +62,9 @@ ALLOWED = {
     "users.put_my_notification_preferences": "eigene E-Mail-Benachrichtigungen",
     "calendar_feeds.list_calendar_feeds": "eigene Kalender-Abos",
     "calendar_feeds.delete_calendar_feed": "eigene Kalender-Abos",
+    "caldav_connections.list_caldav_connections": "eigene CalDAV-Verbindungen (Kalender-Apps)",
+    "caldav_connections.get_caldav_connection": "eigene CalDAV-Verbindung (Prüfung «Verbindung erkannt»)",
+    "caldav_connections.revoke_caldav_connection": "eigene CalDAV-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug)",
     "fines.list_fines": "eigene Bussen; alle nur mit reports.personal (im Rumpf)",
     "fines.open_fines_summary": "Summe der eigenen Bussen; alle nur mit reports.personal (im Rumpf, wie list_fines)",
     "todo_fines.list_todo_fines": "eigene Pendenzen-Bussen; alle nur mit reports.personal (im Rumpf)",

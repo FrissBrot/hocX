@@ -12,6 +12,16 @@ Installationen aktualisieren können.
 
 ### Neu
 
+- **Pendenzen in Apple Erinnerungen (1.9).** Unter *Verknüpfungen* richtet ein Assistent eine eigene
+  Liste in Apple Erinnerungen (iPhone, iPad, Mac) bzw. in DAVx⁵/Thunderbird ein: Konfigurationsprofil
+  per Antippen oder QR-Code, Rückfall mit Server/Benutzer/Passwort, «Verbindung erkannt» beim ersten
+  Abruf, bebilderte Anleitungen. Eine Verbindung je Gerät mit eigenem App-Passwort (widerrufbar, in den
+  Zugangslinks sichtbar). Standard nur lesend; Abhaken lässt sich je Verbindung einschalten (nur
+  erledigt/wieder offen, nur eigene Rechte), der Verein kann es sperren. Technisch CalDAV unter
+  `/api/caldav/` (`/.well-known/caldav` leitet weiter). Migration `0350_calendar_tags_caldav`.
+- **Kalender-Abo mit Tag-Filter.** Termine- und Pendenzen-Abo zeigen auf Wunsch nur Einträge mit
+  mindestens einem der gewählten Tags, mit Vorschau; änderbar ohne neue URL. Neu auch ein Outlook-Link
+  und Anleitungen für Apple, Google und Outlook.
 - **Videos in der Galerie (Inkrement 1).** MP4, MOV und M4V bis 1 GB lassen sich direkt hochladen
   und in der Galerie abspielen: Kachel mit Standbild, Dauer und stummer Vorschau beim Überfahren,
   Foto-Ansicht mit Player (Pfeiltasten blättern weiter, solange der Fokus nicht im Player liegt),
