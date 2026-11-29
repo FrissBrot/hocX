@@ -6,6 +6,8 @@ import {
   formatDateInputValue,
   formatDateRange,
   formatDateTime,
+  formatShortMonthYear,
+  formatWeekdayDayMonth,
   parseDateInputValue,
 } from "./format";
 
@@ -117,5 +119,16 @@ describe("formatLongDateRange (Aufnahmedaten der Teilen-Seite)", () => {
     expect(formatLongDateRange("2024-07-12T23:30:00Z", "2024-07-12T23:45:00Z", "de")).toBe("12. Juli 2024");
     expect(formatLongDateRange("2024-07-10T09:00:00Z", "2024-07-12T23:30:00Z", "de")).toBe("10.–12. Juli 2024");
     expect(formatLongDateRange("2024-12-31T23:30:00Z", null, "de")).toBe("31. Dezember 2024");
+  });
+});
+
+describe("Foto-Zeitleiste: Monat/Jahr und Wochentag in der UI-Sprache", () => {
+  it("formatiert ohne Zeitzonenverschiebung", () => {
+    expect(formatShortMonthYear("2026-10-01", "de")).toMatch(/^Okt\.? 2026$/);
+    expect(formatShortMonthYear("2026-10-31", "en")).toMatch(/^Oct 2026$/);
+    expect(formatShortMonthYear("kaputt", "de")).toBe("");
+    expect(formatWeekdayDayMonth("2026-10-09", "de")).toContain("9. Okt");
+    expect(formatWeekdayDayMonth("2026-10-09", "fr")).toMatch(/ven/);
+    expect(formatWeekdayDayMonth("", "de")).toBe("");
   });
 });

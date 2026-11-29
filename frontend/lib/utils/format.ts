@@ -255,6 +255,24 @@ export function formatMonthYear(input: string | null | undefined, locale?: strin
   return new Intl.DateTimeFormat(toIntlLocale(locale), { month: "long", year: "numeric", timeZone: "UTC" }).format(parsed);
 }
 
+// Abgekürzter Monat und Jahr ("Okt. 2026") eines ISO-Datums, ohne Zeitzone gerechnet - Cursor des
+// Foto-Zeitstrahls.
+export function formatShortMonthYear(input: string | null | undefined, locale?: string) {
+  const match = /^(\d{4})-(\d{2})/.exec(String(input ?? ""));
+  if (!match) return "";
+  const parsed = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 15));
+  return new Intl.DateTimeFormat(toIntlLocale(locale), { month: "short", year: "numeric", timeZone: "UTC" }).format(parsed);
+}
+
+// Kurzer Wochentag, Tag und abgekürzter Monat ohne Jahr ("Fr., 9. Okt.") eines ISO-Datums, ohne
+// Zeitzone gerechnet - Ortsangabe der Foto-Zeitleiste.
+export function formatWeekdayDayMonth(input: string | null | undefined, locale?: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(input ?? ""));
+  if (!match) return "";
+  const parsed = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return new Intl.DateTimeFormat(toIntlLocale(locale), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(parsed);
+}
+
 // Teile einer Datums-Kachel ("18" / "Mi" / "Nov.") für ein ISO-Datum, ohne Zeitzone gerechnet.
 export function formatDateTileParts(input: string | null | undefined, locale?: string): { day: string; weekday: string; month: string } {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(input ?? ""));

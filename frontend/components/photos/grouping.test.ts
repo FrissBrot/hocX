@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { groupPhotosByDate } from "./grouping";
+import { groupEventInfo, groupPhotosByDate } from "./grouping";
 import type { FileAlbumRef, FileOverviewItem } from "@/types/api";
 
 function makeAlbum(overrides: Partial<FileAlbumRef> = {}): FileAlbumRef {
@@ -138,5 +138,25 @@ describe("groupPhotosByDate", () => {
     const groups = groupPhotosByDate(items);
 
     expect(groups.map((group) => group.date)).toEqual(["2026-08-12", "2026-07-10"]);
+  });
+});
+
+describe("groupEventInfo (Ortsangabe der Zeitleiste)", () => {
+  it("nennt den Anlass und den Tag im mehrtägigen Termin", () => {
+    const items = [
+      makeItem({ context_label: "Sommerlager 2026", ref_date: "2026-07-12", ref_end_date: "2026-07-25", group_date: "2026-07-13" }),
+      makeItem({ context_label: "Sommerlager 2026", ref_date: "2026-07-12", ref_end_date: "2026-07-25", group_date: "2026-07-13" }),
+    ];
+    expect(groupEventInfo(items, "2026-07-13")).toEqual({ name: "Sommerlager 2026", day: 2, days: 14 });
+  });
+
+  it("nimmt sonst das Zyklus-Album und lässt den Tag bei eintägigem Anlass weg", () => {
+    expect(groupEventInfo([makeItem({ albums: [makeAlbum({ name: "Herbstlager" })] })], "2026-07-10")).toEqual({ name: "Herbstlager" });
+    expect(groupEventInfo([makeItem({ context_label: "HV", ref_date: "2026-03-14" })], "2026-03-14")).toEqual({ name: "HV" });
+  });
+
+  it("ohne Kontext kein Anlass, ausserhalb des Termins kein Tag", () => {
+    expect(groupEventInfo([makeItem()], "2026-07-10")).toBeUndefined();
+    expect(groupEventInfo([makeItem({ context_label: "Lager", ref_date: "2026-07-12", ref_end_date: "2026-07-14" })], "2026-07-20")).toEqual({ name: "Lager" });
   });
 });

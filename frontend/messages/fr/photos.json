@@ -676,7 +676,9 @@
   },
   "timeline": {
     "loading": "Chargement des photos",
-    "scrubberLabel": "Frise chronologique : aller à une date"
+    "scrubberLabel": "Frise chronologique : aller à une date",
+    "pillDayOf": "Jour {day} sur {days}",
+    "scrubberHint": "Flèches : mois suivant ou précédent. Page préc./suiv. : année. Début/Fin : début ou fin."
   },
   "fromSubmissions": {
     "title": "Photos des dépôts",

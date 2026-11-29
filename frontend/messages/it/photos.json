@@ -676,7 +676,9 @@
   },
   "timeline": {
     "loading": "Caricamento delle foto",
-    "scrubberLabel": "Linea del tempo: vai a una data"
+    "scrubberLabel": "Linea del tempo: vai a una data",
+    "pillDayOf": "Giorno {day} di {days}",
+    "scrubberHint": "Frecce: mese successivo o precedente. Pag su/giù: anno. Home/Fine: inizio o fine."
   },
   "fromSubmissions": {
     "title": "Foto dalle consegne",

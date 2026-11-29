@@ -676,7 +676,9 @@
   },
   "timeline": {
     "loading": "Fotos werden geladen",
-    "scrubberLabel": "Zeitstrahl: zu einem Datum springen"
+    "scrubberLabel": "Zeitstrahl: zu einem Datum springen",
+    "pillDayOf": "Tag {day} von {days}",
+    "scrubberHint": "Pfeiltasten: Monat vor oder zurück. Bild auf/ab: Jahr. Pos1/Ende: Anfang oder Ende."
   },
   "fromSubmissions": {
     "title": "Fotos aus Abgaben",
