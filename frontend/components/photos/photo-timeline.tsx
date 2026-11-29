@@ -380,8 +380,8 @@ export function TimelineScrubber({
   // genau dort landet, wo die Beschriftung steht.
   const marks = useMemo(() => scrubberMarks(days, offsets, scrollable, railHeight), [days, offsets, scrollable, railHeight]);
   const position = ratioAtOffset(scrollTop, scrollable);
-  const currentIndex = dayIndexAt(offsets, Math.max(0, scrollTop));
-  const current = days[Math.max(0, currentIndex)];
+  // Derselbe Tag wie in der Ortsangabe oben (Kopf knapp unter dem oberen Rand)
+  const current = days[Math.max(0, pillDayIndex(offsets, Math.max(0, scrollTop)))];
 
   const ratioFor = (clientY: number) => {
     const rect = railRef.current?.getBoundingClientRect();
