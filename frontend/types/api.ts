@@ -1606,6 +1606,8 @@ export type SystemHealthEvent = {
   title: string;
   message: string;
   created_at: string;
+  /** Von ntfy angenommen; null = (noch) nicht zugestellt */
+  notified_at?: string | null;
 };
 
 /** Abgewiesene neue Nutzer bei Überlast je Mandant (letzte 7 Tage). */

@@ -734,13 +734,9 @@
     "historyFor": "History of “{name}”"
   },
   "notifications": {
-    "title": "Notifications",
-    "description": "Alerts for problems from system status and jobs via ntfy - plus a status endpoint for external monitoring (e.g. Uptime Kuma).",
     "ntfyTitle": "ntfy",
     "ntfyDescription": "Notifies when a problem appears (after 90 seconds, so deployments don't trigger alerts), gets worse, persists or is resolved.",
     "enabledLabel": "Notifications enabled",
-    "no": "No",
-    "yes": "Yes",
     "serverUrl": "ntfy server",
     "topic": "Topic",
     "topicHelp": "Letters, digits, - and _ (max. 64 characters).",
@@ -752,10 +748,9 @@
     "adminUrlHelp": "Optional. Tapping a notification then opens the matching page directly.",
     "reminderHours": "Remind after (hours)",
     "reminderHelp": "Notify again about problems that are still open. 0 = no reminders.",
-    "lastError": "Last delivery failed ({time}): {error}",
     "lastSent": "Last notification delivered: {time}",
     "removeToken": "Remove token",
-    "removeTokenConfirm": "Remove the ntfy access token?",
+    "removeTokenConfirm": "Without a token, hocX can only send to public topics. A protected server will then reject the messages.",
     "sendTest": "Send test message",
     "save": "Save",
     "saveBeforeTest": "Save first - the test message uses the saved settings.",
@@ -763,32 +758,29 @@
     "saveFailed": "Saving failed.",
     "testSent": "Test message sent.",
     "testFailed": "Test message failed: {error}",
-    "statusTitle": "External monitoring (Uptime Kuma)",
+    "statusTitle": "Status endpoint",
     "statusDescription": "Responds with HTTP 200 as long as no critical problem is open, otherwise with 503 - even if monitoring itself is stuck or ntfy is unreachable.",
     "createToken": "Create token",
     "rotate": "Create new token",
-    "rotateConfirm": "Create a new token? The current URL will stop working - update it in Uptime Kuma.",
+    "rotateConfirm": "The previous URL will stop working – enter the new one in Uptime Kuma, otherwise the monitor reports an outage.",
     "rotated": "New token created.",
     "statusUrl": "URL for the HTTP monitor",
-    "statusHelp": "Add it in Uptime Kuma as monitor type HTTP(s). Accepted status codes: 200-299. The response only contains counts, no details.",
     "noStatusToken": "No token created yet.",
     "email": {
       "title": "Email (SMTP)",
       "description": "Delivery of notifications to members (new tasks, reminders). The sender is a hocX address; the organization name appears in the subject.",
       "enabledLabel": "Email delivery active",
-      "yes": "Yes",
-      "no": "No",
       "host": "SMTP server",
       "port": "Port",
       "security": "Encryption",
-      "securityStarttls": "STARTTLS (usually port 587)",
-      "securitySsl": "SSL/TLS (usually port 465)",
+      "securityStarttls": "STARTTLS (587)",
+      "securitySsl": "SSL/TLS (465)",
       "securityNone": "None (internal only)",
       "username": "Username",
       "password": "Password",
       "passwordKeep": "Saved – leave empty to keep it",
       "removePassword": "Remove password",
-      "removePasswordConfirm": "Remove the stored SMTP password?",
+      "removePasswordConfirm": "If the server requires a login, sending fails until a new password is saved.",
       "fromAddress": "Sender address",
       "fromName": "Sender name",
       "linkBase": "Base URL for links",
@@ -796,19 +788,168 @@
       "save": "Save",
       "saved": "Email settings saved.",
       "saveFailed": "Saving failed.",
-      "testTo": "Send test email to",
-      "sendTest": "Send test email",
+      "testTo": "To",
+      "sendTest": "Send",
       "saveBeforeTest": "Save first.",
       "testSent": "Test email sent.",
       "testFailed": "Test email failed: {error}",
-      "lastSent": "Last sent: {date}",
       "neverSent": "Nothing sent yet",
-      "lastError": "Last error ({date}): {error}",
-      "queue": "Waiting: {pending} · Failed: {failed}"
+      "queue": "Waiting: {pending} · Failed: {failed}",
+      "enabledHelp": "Notifications to members: new tasks, reminders, security notices.",
+      "sections": {
+        "server": "Server",
+        "sender": "Sender"
+      },
+      "securityNoneHelp": "Only for an internal server: otherwise emails would travel across the network unencrypted.",
+      "removePasswordTitle": "Remove the SMTP password?",
+      "stepUpNote": "Saving requires confirmation with your passkey.",
+      "testTitle": "Test email",
+      "loadFailed": "The email settings could not be loaded.",
+      "state": {
+        "title": "Status",
+        "lastSent": "Last sent",
+        "queue": "Queue",
+        "lastError": "Last error",
+        "lastErrorValue": "{date} · {error}",
+        "noError": "None",
+        "delivery": "View delivery"
+      },
+      "preview": {
+        "title": "How an email arrives",
+        "fromLabel": "From",
+        "from": "{name} · {address}",
+        "subjectLabel": "Subject (example)",
+        "subject": "[Name of the organisation] 2 new tasks"
+      }
     },
     "reminderPopover": "If a problem stays open, the reminder «Still: …» is sent after this many hours. 0 turns reminders off. If ntfy could not deliver a message, hocX resends it for up to 24 hours.",
     "statusTokenOnce": "This URL with the status token is shown only now. Copy it into Uptime Kuma; after reloading it is no longer visible.",
-    "statusTokenMasked": "A status token is set (ends in “{hint}”). It is only shown right after it is created – if lost, create a new one."
+    "statusTokenMasked": "Set, ends in «{hint}». It is only shown in full right after it is created – if lost, create a new one.",
+    "pageTitle": "Notifications & email",
+    "pageDescription": "How hocX reaches you when there are problems, how it is monitored from outside and which server sends emails to members.",
+    "enabledHelp": "Reports problems from system status and jobs to your phone.",
+    "sections": {
+      "connection": "Connection",
+      "reminder": "Reminder"
+    },
+    "failing": {
+      "title": "Last delivery failed ({time})",
+      "text": "{error}. hocX retries undelivered messages for up to 24 hours.",
+      "replaceToken": "Replace token"
+    },
+    "removeTokenTitle": "Remove the ntfy access token?",
+    "stepUpNote": "Saving requires confirmation with your passkey.",
+    "when": {
+      "title": "When a message is sent",
+      "opened": {
+        "title": "Problem occurs",
+        "text": "After 90 seconds – so that a deploy does not trigger an alert."
+      },
+      "escalated": {
+        "title": "Problem gets worse",
+        "text": "A warning turns into a critical problem."
+      },
+      "reminder": {
+        "title": "Still open",
+        "off": "Reminder switched off.",
+        "every": "Reminder every {hours, plural, one {# hour} other {# hours}}."
+      },
+      "resolved": {
+        "title": "Resolved",
+        "text": "As soon as the check is green again."
+      }
+    },
+    "phone": {
+      "title": "What it looks like on your phone",
+      "warning": {
+        "title": "hocX · Warning: ClamAV responds slowly",
+        "text": "Tapping opens the system status."
+      },
+      "resolved": {
+        "title": "hocX · Resolved: ClamAV responds slowly",
+        "text": "Back to normal."
+      },
+      "hint": "Example. Without an admin portal address, tapping opens no page."
+    },
+    "rotateTitle": "Create a new status token?",
+    "statusUrlMasked": "…/api/system-status/summary?token=••••{hint}",
+    "statusToken": "Token",
+    "kuma": {
+      "title": "Set up in Uptime Kuma",
+      "type": "Monitor type «HTTP(s)»",
+      "url": "Paste the URL from the left",
+      "codes": "Accepted status codes: 200–299",
+      "interval": "Interval e.g. 60 seconds"
+    },
+    "response": {
+      "title": "Current response",
+      "description": "Only counters, no details – the URL may be stored in an external service."
+    },
+    "kpis": {
+      "title": "Channel status",
+      "ntfy": "Alerts (ntfy)",
+      "status": "External monitoring",
+      "email": "Email (SMTP)",
+      "active": "Active",
+      "off": "Off",
+      "error": "Error",
+      "noToken": "No token",
+      "http": "HTTP {code}",
+      "ntfyFailed": "Last delivery failed · {time}",
+      "ntfySent": "Last delivered {time}",
+      "ntfyNever": "Nothing sent yet",
+      "statusHint": "Token ends in «{hint}» · {warnings, plural, one {# warning} other {# warnings}}, {critical, number} critical",
+      "ntfyState": {
+        "ok": "OK",
+        "failing": "Error",
+        "off": "Switched off"
+      },
+      "statusState": {
+        "ok": "No critical problem",
+        "failing": "Reports outage",
+        "unknown": "Not set up"
+      },
+      "emailState": {
+        "ok": "OK",
+        "problems": "With errors",
+        "off": "Switched off"
+      }
+    },
+    "tabs": {
+      "ntfy": "Alerts (ntfy)",
+      "status": "External monitoring",
+      "email": "Email (SMTP)",
+      "log": "History"
+    },
+    "log": {
+      "title": "Sent alerts",
+      "description": "The last 50 system monitoring events and whether ntfy accepted them. Test messages and reminders («Still») do not appear here.",
+      "filter": {
+        "all": "All",
+        "problem": "Problems",
+        "resolved": "Resolved",
+        "undelivered": "Not delivered"
+      },
+      "columns": {
+        "time": "Time",
+        "kind": "Type",
+        "message": "Message",
+        "channel": "Channel",
+        "delivery": "Delivery"
+      },
+      "kind": {
+        "problem": "Problem",
+        "critical": "Critical",
+        "resolved": "Resolved",
+        "container_restart": "Restart"
+      },
+      "ntfy": "ntfy",
+      "delivered": "Delivered {time}",
+      "undelivered": "Not delivered",
+      "empty": "No events yet.",
+      "emptyFiltered": "No events for this selection.",
+      "loadFailed": "The history could not be loaded."
+    }
   },
   "login": {
     "title": "Admin sign-in",
@@ -1981,27 +2122,59 @@
     "cancelFailed": "The import could not be cancelled."
   },
   "dpa": {
-    "pageTitle": "Data processing agreement",
-    "pageHint": "Maintain and publish versions of the agreement. Organisations only see published versions and accept them in their privacy settings.",
-    "newDraft": "New draft",
-    "nothingPublished": "No version is published. The agreement is not offered to organisations.",
-    "empty": "No version yet.",
     "loadFailed": "The data could not be loaded.",
     "saved": "Draft saved.",
     "saveFailed": "The change failed.",
     "published": "Version published.",
     "deleted": "Draft deleted.",
-    "view": "View",
-    "edit": "Edit",
+    "newDraft": "New draft",
     "publish": "Publish",
-    "delete": "Delete",
-    "actionsFor": "Actions for version {version}",
-    "publishConfirm": "Publish version {version}? Organisations see it from the valid-from date and can accept it. This cannot be undone, and the text is immutable afterwards. Only publish once the text has been legally reviewed.",
-    "deleteConfirm": "Delete draft {version}?",
+    "download": "Download as Markdown",
+    "deleteDraft": "Delete draft",
+    "deleteTitle": "Delete draft {version}?",
+    "deleteConfirm": "The draft was never published and is invisible to organisations. It will be deleted permanently.",
+    "deleteFor": "Delete draft {version}",
+    "downloadFor": "Download version {version} as Markdown",
+    "empty": "No version yet.",
+    "versionLabel": "Version {version}",
+    "publishedOn": "published {date}",
+    "createdOn": "created {date}",
+    "acceptanceShare": "{count, number} of {tenants, number}",
+    "stepUpNote": "Saving requires confirmation with your passkey.",
     "status": {
       "current": "Current",
+      "planned": "Published · valid from {date}",
       "published": "Published",
       "draft": "Draft"
+    },
+    "band": {
+      "eyebrow": "Current version",
+      "label": "DPA {version}",
+      "text": "Valid since {date}. Organisations see the agreement under Settings › Privacy and accept it with one click.",
+      "textNext": "Version {next} is published and replaces {version} on {date}.",
+      "checksum": "Checksum sha256 {hash}",
+      "current": "Accepted current version",
+      "currentValue": "{count, number} of {tenants, number} ({percent, number} %)",
+      "outdated": "Older version only",
+      "none": "Not accepted yet",
+      "tenants": "{count, plural, one {# organisation} other {# organisations}}",
+      "next": "Next change",
+      "nextValue": "{version} from {date}",
+      "noNext": "None planned"
+    },
+    "noCurrent": {
+      "title": "No version in force yet",
+      "text": "A version is published but only applies from {date}. Until then, organisations cannot accept anything."
+    },
+    "nothingPublished": {
+      "title": "No version is published",
+      "viewDraft": "View draft",
+      "textDraft": "The agreement is not offered to organisations. Draft {version} is ready – once published, all organisations see it under Settings › Privacy and can accept it.",
+      "text": "The agreement is not offered to organisations. Create a draft and publish it once the text has been legally reviewed."
+    },
+    "versions": {
+      "title": "Versions",
+      "description": "Drafts are invisible to organisations. Published versions cannot be changed; create a new version for changes."
     },
     "columns": {
       "version": "Version",
@@ -2009,24 +2182,36 @@
       "validFrom": "Valid from",
       "status": "Status",
       "acceptances": "Acceptances",
+      "checksum": "Checksum",
       "actions": "Actions"
+    },
+    "meter": {
+      "title": "Acceptance status",
+      "value": "{percent, number} %",
+      "sub": "of organisations have accepted version {version}",
+      "subNone": "No version in force yet",
+      "current": "Current version",
+      "outdated": "Older version",
+      "none": "Not accepted"
     },
     "acceptances": {
       "title": "Acceptances per organisation",
-      "summary": "{current, number} of {tenants, number} organisations have accepted the current version ({version}), {any, number} any version.",
-      "empty": "No organisations in this selection.",
+      "description": "Most recently accepted version per organisation. No names of people – only role and time.",
+      "empty": "No organisations yet.",
+      "emptyFiltered": "No organisations in this selection.",
+      "afterPublish": "Acceptances per organisation appear here once a version is published.",
       "filter": {
         "all": "All",
         "current": "Current version",
         "outdated": "Older version",
-        "none": "No acceptance"
+        "none": "Not accepted"
       },
       "columns": {
         "tenant": "Organisation",
         "version": "Version",
         "acceptedAt": "Accepted on",
         "role": "Role",
-        "state": "State"
+        "state": "Status"
       },
       "state": {
         "none": "Not accepted",
@@ -2035,11 +2220,12 @@
       }
     },
     "form": {
+      "eyebrow": "Data processing agreement",
       "createTitle": "New draft",
       "editTitle": "Edit draft {version}",
       "viewTitle": "Version {version}",
-      "draftHint": "Drafts are invisible to organisations. Only “Publish” offers the version.",
-      "publishedHint": "Published versions are immutable. Create a new version for changes.",
+      "draftHint": "Drafts are invisible to organisations. Only «Publish» offers the version – after that it cannot be changed.",
+      "publishedHint": "Published versions cannot be changed. Create a new version for changes.",
       "version": "Version",
       "versionHelp": "Letters, digits, dot, hyphen, underscore (e.g. 1.0). Cannot be changed later.",
       "validFrom": "Valid from",
@@ -2047,59 +2233,92 @@
       "sourceRef": "Source (optional)",
       "sourceRefHelp": "Reference to the versioned document, e.g. path in the repository and commit.",
       "body": "Agreement text (Markdown)",
-      "bodyHelp": "Organisations see and download exactly this text. Its checksum is recorded on publication.",
+      "bodyHelp": "Organisations see and download exactly this text. Its checksum is recorded when publishing.",
+      "length": "Length: {count, number} of {max, number} characters.",
       "save": "Save draft"
+    },
+    "view": {
+      "published": "Published",
+      "acceptances": "{count, plural, one {# organisation} other {# organisations}}",
+      "source": "Source",
+      "checksum": "Checksum (sha256)",
+      "body": "Agreement text",
+      "newFrom": "New version from this"
+    },
+    "publishDialog": {
+      "title": "Publish version {version}?",
+      "irreversible": "This cannot be undone",
+      "textNow": "From now on, all {tenants, plural, one {# organisation} other {# organisations}} see the agreement in their privacy settings and can accept it. The text can no longer be changed.",
+      "textFuture": "Organisations see the version from {date} and can accept it then. Until then the previous version stays current; earlier acceptances then count as «Older version». The text can no longer be changed from now on.",
+      "legalCheck": "Only publish once the text has been legally reviewed.",
+      "confirm": "Publish irrevocably"
     }
   },
   "subprocessors": {
-    "title": "Subprocessors",
-    "changedAt": "Public list last changed: {date}",
+    "title": "Public list",
+    "publicHint": "Appears unchanged on the public «Subprocessors» page.",
+    "changedAt": "As of {date}.",
     "neverChanged": "The list has never been maintained.",
+    "publicPage": "Public page",
     "add": "Add entry",
-    "emptyWarning": "The list is empty. The public page shows “being completed”, and the system status warns.",
-    "publicHint": "The entries appear unchanged on the public “Subprocessors” page. Organisations are not notified automatically: “Inform organisations” sends the notice.",
+    "emptyWarning": "The list is empty. The public page shows «to be added», and the system status warns.",
     "empty": "No entries yet.",
     "saved": "Saved.",
     "saveFailed": "The change failed.",
     "deleted": "Entry deleted.",
     "edit": "Edit",
     "delete": "Delete",
-    "actionsFor": "Actions for {name}",
-    "deleteConfirm": "Delete “{name}” from the list of subprocessors?",
+    "editFor": "Edit {name}",
+    "deleteFor": "Delete {name}",
+    "deleteTitle": "Delete «{name}» from the list?",
+    "deleteConfirm": "The entry disappears from the public page immediately. Inform the organisations about the change afterwards.",
+    "changedBadge": "changed {date}",
+    "stepUpNote": "Requires confirmation with your passkey.",
     "columns": {
+      "order": "Order",
       "name": "Provider",
       "purpose": "Purpose",
       "country": "Country",
       "dataCategories": "Data categories",
-      "order": "Order",
       "actions": "Actions"
+    },
+    "guide": {
+      "title": "What belongs here",
+      "text": "Only service providers that process personal data of the organisations on our behalf. The entries are public – do not enter internal details or personal data. The system status warns as long as the list is empty or organisations have not been informed after a change."
     },
     "form": {
       "createTitle": "Add subprocessor",
       "editTitle": "Edit subprocessor",
-      "notifyHint": "Publicly visible. Do not enter personal data or internal details. Afterwards, inform the organisations with “Inform organisations”.",
+      "notifyHint": "Publicly visible. Do not enter personal data or internal details. Afterwards, inform the organisations with «Inform organisations».",
       "countryHelp": "Country of the registered office and, if different, place of processing.",
-      "orderHelp": "A smaller number appears further up.",
+      "orderHelp": "Smaller numbers appear higher up.",
       "save": "Save"
     },
     "notice": {
       "open": "Inform organisations",
       "title": "Inform organisations",
-      "description": "Sends the admins of all organisations an e-mail about the change to the subprocessors, with a link to the public list.",
+      "description": "Sends the admins of all organisations an email about the change in subprocessors, with a link to the public list.",
+      "kpis": "Recipients and changes",
+      "recipients": "Recipients",
+      "recipientsValue": "{count, plural, one {# admin} other {# admins}}",
+      "recipientsHint": "in {count, plural, one {# organisation} other {# organisations}}",
+      "changesSince": "Changed since {date}",
+      "entries": "Entries in the list",
       "previewLoading": "Determining recipients …",
-      "preview": "{recipients, plural, one {# admin} other {# admins}} in {tenants, plural, one {# organisation} other {# organisations}} will receive the e-mail.",
+      "preview": "{recipients, plural, one {# admin} other {# admins}} in {tenants, plural, one {# organisation} other {# organisations}} will receive the email.",
       "noRecipients": "There are no recipients (no organisation with an active admin).",
       "previewFailed": "The recipients could not be determined.",
       "effectiveDate": "Date of the change (optional)",
-      "effectiveDateHelp": "From when the change applies. For announcing a change in advance.",
+      "effectiveDateHelp": "When the change takes effect. For announcing it before a change.",
       "message": "Short text (optional)",
-      "messageHelp": "Appears in the e-mail as a message from the operator. At most 500 characters, no personal data.",
+      "messageHelp": "Appears in the email as a message from the operator. At most 500 characters, no personal data.",
       "send": "Inform now",
       "sent": "{recipients, plural, one {# admin} other {# admins}} in {tenants, plural, one {# organisation} other {# organisations}} informed.",
-      "sendFailed": "The notice could not be sent.",
-      "pendingSince": "The list has changed since the organisations were last informed ({date}). The organisations have not been informed yet.",
-      "pendingNever": "The organisations have never been informed about this list.",
-      "lastSent": "Organisations last informed: {date}"
+      "sendFailed": "The information could not be sent.",
+      "pendingTitle": "Organisations not informed yet",
+      "pendingSince": "The list was changed on {changed}. The admins of the organisations were last informed on {date}.",
+      "pendingNever": "The admins of the organisations have never been informed about this list.",
+      "lastSent": "Organisations last informed: {date}."
     }
   },
   "claudeAccess": {
@@ -2150,6 +2369,20 @@
       "calls": "Requests",
       "denied": "Denials",
       "limited": "Limit reached"
+    }
+  },
+  "legal": {
+    "title": "Legal",
+    "description": "Data processing agreement and subprocessors. Organisations only see published versions and accept them in their privacy settings.",
+    "tabs": {
+      "avv": "Data processing agreement",
+      "sub": "Subprocessors"
+    },
+    "website": {
+      "text": "The website's privacy policy and terms of use are maintained in the repository, not here.",
+      "privacy": "Privacy policy",
+      "terms": "Terms of use",
+      "subprocessors": "Public list of subprocessors"
     }
   }
 }

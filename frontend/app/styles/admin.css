@@ -1066,3 +1066,85 @@
   line-height: 1.5;
   resize: vertical;
 }
+
+/* Hinweis mit Titel und Aktionen (components/admin/admin-callout.tsx), z. B. Rechtliches und
+   Benachrichtigungen. Farben nur aus den Status-Tokens, damit Light und Dark stimmen. */
+.admin-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--neutral-bg);
+  color: var(--text);
+}
+
+.admin-callout-info { border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); background: var(--info-bg); color: var(--info-fg); }
+.admin-callout-warning { border-color: color-mix(in srgb, var(--warning) 40%, var(--border)); background: var(--warning-bg); color: var(--warning-fg); }
+.admin-callout-danger { border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); background: var(--danger-bg); color: var(--danger-fg); }
+.admin-callout-icon { flex: none; margin-top: 1px; } /* design-ok: Symbol auf die erste Textzeile ausgerichtet */
+.admin-callout-body { display: flex; flex: 1; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.admin-callout-title { font-size: var(--text-base); font-weight: 600; }
+.admin-callout-text { font-size: var(--text-sm); line-height: 1.5; }
+.admin-callout-text p { margin: 0; }
+.admin-callout-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); }
+
+/* Zweispaltige Inhaltsfläche einer Admin-Seite: breiter Hauptteil, schmale Seitenspalte
+   (Formular + Erklärungen). Unter 900 px untereinander. */
+.admin-split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.admin-split-narrow-first { grid-template-columns: minmax(240px, 1fr) minmax(0, 2.4fr); }
+.admin-split-side { display: grid; gap: var(--space-4); min-width: 0; }
+
+@media (max-width: 900px) {
+  .admin-split,
+  .admin-split-narrow-first {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Abschnitt mit Überschrift innerhalb einer Formularkarte (Admin-Design «sep») */
+.admin-form-section-title {
+  margin: var(--space-2) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Erklärliste in einer Seitenkarte: Symbol/Nummer, Titel, Zusatz (Admin-Design «list») */
+.admin-info-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.admin-info-list li { display: flex; align-items: flex-start; gap: var(--space-3); min-width: 0; }
+.admin-info-list-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--neutral-bg);
+  color: var(--neutral-fg);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.admin-info-list-mark-info { background: var(--info-bg); color: var(--info-fg); }
+.admin-info-list-mark-success { background: var(--success-bg); color: var(--success-fg); }
+.admin-info-list-mark-warning { background: var(--warning-bg); color: var(--warning-fg); }
+.admin-info-list-mark-danger { background: var(--danger-bg); color: var(--danger-fg); }
+.admin-info-list-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; font-size: var(--text-sm); }
+.admin-info-list-title { font-weight: 600; overflow-wrap: anywhere; }
+.admin-info-list-meta { color: var(--muted); font-size: var(--text-xs); white-space: nowrap; }
+
+.admin-side-card { display: grid; gap: var(--space-3); padding: var(--space-4); }
+.admin-side-card-title { margin: 0; font-size: var(--text-base); font-weight: 600; }
