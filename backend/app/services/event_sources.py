@@ -12,13 +12,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, object_session
 
 from app.models.connection_entities import IntegrationConnection, IntegrationEventLink, IntegrationSource
+from app.services.connections.holidays.hashing import event_hash
 
 ATTRIBUTE = "_integration_source"
 
 
 def _info(event, provider: str, content_hash: str, modified_at) -> dict:
-    from app.services.connections.holidays.sync import event_hash
-
     return {"provider": provider, "managed": modified_at is None and event_hash(event) == content_hash}
 
 

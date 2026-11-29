@@ -18,12 +18,10 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 import logging
 import uuid
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
@@ -36,6 +34,7 @@ from app.services.cloud_import.http import ProviderError
 from app.services.connections import providers
 from app.services.connections import sync as base_sync
 from app.services.connections.holidays.api import OpenHolidaysProvider
+from app.services.connections.holidays.hashing import event_hash, values_hash
 from app.services.connections.holidays.normalize import HolidayConfig, HolidayRecord, normalize
 from app.services.connections.providers.base import InvalidSourceData
 from app.services.event_categories import DEFAULT_CATEGORY_CODE, HOLIDAY_CATEGORY_ID
@@ -142,8 +141,8 @@ def preview(db: Session, tenant_id: int, config: HolidayConfig, *, today: date |
 
 # --- Termine schreiben ---------------------------------------------------------------------------
 
-# Felder, die der Abgleich besitzt; nur sie zählen für «von Hand geändert»
-_OWNED = ("title", "description", "event_date", "event_end_date", "start_time", "end_time", "event_category_id", "location", "tag", "is_cancelled")
+# Felder, die der Abgleich besitzt, und ihr Inhalts-Hash: holidays/hashing.py (auch für
+# services/event_sources.py, ohne den Connector-Stapel zu laden)
 
 
 def _category_id(db: Session, config: HolidayConfig) -> int:
@@ -161,21 +160,6 @@ def event_values(record: HolidayRecord, category_id: int) -> dict:
         "event_end_date": record.ends_on if record.ends_on > record.starts_on else None, "start_time": None, "end_time": None,
         "event_category_id": category_id, "location": None, "tag": None, "is_cancelled": False,
     }
-
-
-def _plain(value):
-    if isinstance(value, (date, time)):
-        return value.isoformat()
-    return value
-
-
-def values_hash(values: dict) -> str:
-    payload = {key: _plain(values.get(key)) for key in _OWNED}
-    return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=True).encode("ascii")).hexdigest()
-
-
-def event_hash(event: Event) -> str:
-    return values_hash({key: getattr(event, key) for key in _OWNED})
 
 
 @dataclass

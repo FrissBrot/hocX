@@ -441,6 +441,33 @@ def test_calendar_feed_includes_holidays_only_on_request(db, fake):
         assert any(entry.summary == "Bundesfeiertag" for entry in entries) is include
 
 
+def test_calendar_feed_tag_filter_and_holidays_together(db, fake):
+    """1.9-Integration: Tag-Filter (calendar-reminders) und include_holidays (openholidays) im selben
+    Abo. Info-Termine tragen keine Vereins-Tags und kommen trotzdem mit, wenn sie eingeschlossen sind;
+    Vereinstermine folgen weiter dem Tag-Filter. Die Vorschau zählt gleich wie der Feed."""
+    from app.services import calendar_feed_service
+
+    tenant = make_tenant(db)
+    admin = _admin(db, tenant)
+    _create(db, admin, school=False)
+    tagged = make_event(db, tenant.id, title="Sommerlager", event_date=date(2026, 7, 10))
+    tagged.tag = "Lager"
+    make_event(db, tenant.id, title="Ohne Tag", event_date=date(2026, 7, 11))
+    db.flush()
+    for include in (False, True):
+        settings_ = calendar_feed_service.FeedSettings(calendar_name="Termine", filter_tags=("lager",), include_holidays=include)
+        feed, _ = calendar_feed_service.upsert(db, user=admin, kind="events", settings=settings_)
+        assert feed.include_holidays is include and feed.filter_tags == ["lager"]
+        entries = calendar_feed_service._event_entries(db, feed, admin, today=date(2026, 7, 1))
+        summaries = {entry.summary for entry in entries}
+        assert "Sommerlager" in summaries and "Ohne Tag" not in summaries
+        assert ("Bundesfeiertag" in summaries) is include
+        count = calendar_feed_service.preview_count(
+            db, admin, "events", settings_, now=datetime(2026, 7, 1, 12, tzinfo=UTC),
+        )
+        assert count == len(entries)
+
+
 def test_job_is_registered():
     from app.core.background_loops import BACKGROUND_LOCK_IDS
     from app.core.job_registry import JOBS_BY_NAME
