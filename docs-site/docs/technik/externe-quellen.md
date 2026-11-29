@@ -197,6 +197,10 @@ Datenconnector zur [OpenHolidays API](https://openholidaysapi.org) (Lizenz **ODb
 - Termin von Hand geändert ⇔ Hash der besessenen Felder (Titel, Beschreibung, Daten, Zeiten,
   Kategorie, Ort, Tag, abgesagt) ≠ `content_hash` → `modified_at`, nie mehr überschrieben oder
   gelöscht. Teilnehmende/Rollen gehören nicht dazu.
+- Termin-API: `EventRead.integration_source` = `{provider, managed}` (`services/event_sources.py`,
+  Eigenschaft `Event.integration_source`, in `GET /events` und CSV-Import in einer Abfrage je Mandant
+  vorgeladen, sonst je Termin nachgeladen; immer an `event.tenant_id` gebunden). Der Termin-Dialog
+  zeigt daraus den Hinweis «nachgeführt» bzw. «von Hand geändert».
 - Tombstone nach zwei vollständigen Läufen ohne Eintrag (nach geänderter Einstellung sofort).
   Termine mit Protokoll, Abgaben oder von Hand zugeordneten Fotos bleiben als eigene.
 - Modus «normale Termine»: Kategorie `other`, Standard-Zyklen wie beim Anlegen, Fotozuordnung nach

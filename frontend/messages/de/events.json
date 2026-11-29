@@ -299,6 +299,8 @@
   "holidays": {
     "label": "Ferien & Feiertage",
     "show": "Ferien & Feiertage zeigen",
-    "showHelp": "Importiert unter Einstellungen › Externe Quellen (Daten: OpenHolidays API, ODbL)."
+    "showHelp": "Importiert unter Einstellungen › Externe Quellen (Daten: OpenHolidays API, ODbL).",
+    "managedNotice": "Aus OpenHolidays übernommen. Änderst du ihn, wird er nicht mehr automatisch nachgeführt.",
+    "modifiedNotice": "Von Hand geändert – wird nicht mehr nachgeführt."
   }
 }

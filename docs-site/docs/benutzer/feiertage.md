@@ -50,6 +50,8 @@ hocX gleicht jede Woche ab: das laufende und die zwei folgenden Jahre. Neue Jahr
 Abgleichen hintereinander fehlen. «Jetzt abgleichen» auf der Karte startet sofort.
 
 - **Von Hand geänderte Termine** (Titel, Datum, Beschreibung, Ort, Tag …) überschreibt hocX nie mehr.
+  Im Termin steht dazu ein Hinweis: «Aus OpenHolidays übernommen …» solange hocX ihn nachführt,
+  «Von Hand geändert – wird nicht mehr nachgeführt.» danach.
 - **Von Hand gelöschte Termine** legt hocX nicht neu an.
 - Ändert ihr die Einstellung (z. B. einen Kanton weniger), verschwinden die nicht mehr passenden
   Termine sofort; von Hand geänderte bleiben.

@@ -548,6 +548,13 @@ class Event(Base, TimestampMixin, UpdatedAtMixin):
         cascade="all, delete-orphan",
     )
 
+    @property
+    def integration_source(self) -> dict | None:
+        """Herkunft aus einer externen Quelle (OpenHolidays) für EventRead, siehe services/event_sources.py."""
+        from app.services import event_sources
+
+        return event_sources.for_event(self)
+
 
 class CycleConfig(Base, TimestampMixin, UpdatedAtMixin):
     __tablename__ = "cycle_config"

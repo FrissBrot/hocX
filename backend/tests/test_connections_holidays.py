@@ -171,6 +171,18 @@ def test_manual_change_and_manual_delete_are_never_overwritten(db, fake):
     assert not any(event.title.startswith("Weihnachten") and event.event_date == date(2026, 12, 25) for event in _events(db, tenant.id))
     link = db.scalar(select(IntegrationEventLink).where(IntegrationEventLink.event_id == edited.id))
     assert link is not None and link.modified_at is not None
+    # Termin-API: Herkunft «von Hand geändert» bzw. «nachgeführt», nur für eigene Termine
+    from app.api.routes import events as event_routes
+    from app.schemas.event import EventRead
+
+    reader = make_current_user(tenant.id, role="reader", permissions=frozenset({"meetings.read"}))
+    listed = {item.id: EventRead.model_validate(item) for item in event_routes.list_events(skip=0, limit=500, db=db, user=reader)}
+    assert listed[edited.public_id].integration_source.model_dump() == {"provider": "openholidays", "managed": False}
+    managed = next(item for item in listed.values() if item.title == "Neujahrstag" and item.event_date == date(2026, 1, 1))
+    assert managed.integration_source.managed is True
+    other = make_tenant(db, "Ohne Feiertage")
+    own_event = make_event(db, other.id, title="Hock")
+    assert EventRead.model_validate(own_event).integration_source is None
     assert result.connection.modified_event_count >= 1
 
 

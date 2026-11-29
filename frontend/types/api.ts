@@ -1804,6 +1804,8 @@ export type EventSummary = {
   /** Programm (Markdown), wie Beschreibung und Spezial-Texte. */
   program?: string | null;
   cycle_assignments: CycleAssignment[];
+  /** Aus einer externen Quelle verwaltet (OpenHolidays); managed false = von Hand geändert. */
+  integration_source?: { provider: string; managed: boolean } | null;
   created_at: string;
   updated_at: string;
 };
