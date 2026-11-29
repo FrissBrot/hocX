@@ -600,6 +600,7 @@ class FileService:
         near=None,
         near_sort: bool = True,
         time_marker_id: uuid.UUID | None = None,
+        connector_scope=None,
     ) -> list[FileOverviewItem]:
         """tenant_id=None drops the tenant filter entirely (see
         StoredFileRepository._files_overview_branches) - used when album_id or file_ids
@@ -636,6 +637,7 @@ class FileService:
             near=near,
             near_sort=near_sort,
             time_marker_id=time_marker_id,
+            connector_scope=connector_scope,
         )
         items = [self._build_overview_item(row) for row in rows]
         self._attach_documents(db, rows, items)
