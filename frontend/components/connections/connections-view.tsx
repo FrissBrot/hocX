@@ -32,11 +32,14 @@ export function ConnectionsView({
   permissions,
   tenantName,
   mobile = false,
+  extra = null,
 }: {
   initialFeeds: CalendarFeed[];
   permissions: string[];
   tenantName: string;
   mobile?: boolean;
+  /** Weitere Verknüpfungen unter den Kalendern (1.8: Abschnitt «Claude») */
+  extra?: ReactNode;
 }) {
   const t = useTranslations("connections");
   const [feeds, setFeeds] = useState<CalendarFeed[]>(initialFeeds);
@@ -67,6 +70,7 @@ export function ConnectionsView({
         />
       ))}
       <HowTo mobile={mobile} />
+      {extra}
     </>
   );
 
