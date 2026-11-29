@@ -600,6 +600,17 @@ class Settings(BaseSettings):
         if self.is_sessionless_process:
             self.auth_secret = secrets.token_hex(32)
             self.auth_secret_previous = ""
+            if self.process_kind.strip().lower() == "claude-connector" and self.app_database_url.strip():
+                # Der Connector signiert nichts; auth_secret keyt bei ihm nur die Pseudonyme der
+                # Redis-Zähler (Tageslimits je Verbindung, Rate-Limits je IP). Ein Zufallswert je
+                # Prozess setzte sie bei jedem Neustart zurück und vervielfachte sie bei mehreren
+                # Workern (Security-Review 1.8, N3) - darum stabil aus dem vorhandenen Secret abgeleitet.
+                import hashlib
+                import hmac
+
+                self.auth_secret = hmac.new(
+                    self.app_database_url.strip().encode(), b"hocx-claude-connector-counter-pseudonym", hashlib.sha256
+                ).hexdigest()
         if self.is_secretless_process:
             self.admin_auth_secret = secrets.token_hex(32)
 

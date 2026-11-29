@@ -25,11 +25,13 @@ class PhotosSearchInput(BaseModel):
     limit: Limit = 30
 
 
-def _photo_item(item) -> dict:
-    # Bewusst ohne Ort, Kamera, Seriennummer, Gesichter, Dateigrösse und Speicherpfade
+def _photo_item(item, album_ids: set | None = None) -> dict:
+    # Bewusst ohne Ort, Kamera, Seriennummer, Gesichter, Dateigrösse und Speicherpfade. Alben: bei
+    # einem Albumfilter der Verbindung nur diese (Security-Review 1.8, H1: sonst Namen weiterer Alben)
+    albums = [album for album in (item.albums or []) if album_ids is None or getattr(album, "id", None) in album_ids]
     return {
         "id": str(item.id), "dateiname": item.original_name, "datum": item.group_date.isoformat() if item.group_date else None,
-        "quelle": item.source, "tags": list(item.tags or []), "alben": [album.name for album in (item.albums or [])],
+        "quelle": item.source, "tags": list(item.tags or []), "alben": [album.name for album in albums],
         "breite": item.width, "hoehe": item.height,
     }
 
@@ -50,8 +52,10 @@ def photos_search(db, principal: Principal, args: PhotosSearchInput) -> Output:
         offset=offset, limit=args.limit,
     )
     source.attach_albums(db, principal, items)
+    photos = principal.config.photos
+    album_ids = set(photos.album_ids) if photos is not None and photos.album_ids else None
     return Output(
-        data={"fotos": [_photo_item(item) for item in items], "next_cursor": next_cursor(offset, args.limit, len(items))},
+        data={"fotos": [_photo_item(item, album_ids) for item in items], "next_cursor": next_cursor(offset, args.limit, len(items))},
         area="photos", items=[("photos", item.id) for item in items],
     )
 

@@ -743,6 +743,18 @@ def download_all_files_zip(
     zip_path = work_dir / f"{uuid.uuid4().hex}.zip"
     used_names: set[str] = set()
     folder_per_element = len(elements) > 1
+    # Galerie-Videos (1.8): dieselbe Fassung wie beim Einzel-Download - mit Telemetriespur (GPS)
+    # bekommt eine Person ohne Standortrecht bzw. ein «ohne GPS» hochgeladenes Video nur die
+    # bereinigte Fassung; ist sie nicht bereit, fehlt das Video und steht in einer Notiz (Review M1).
+    from app.api.routes.files import _strips_location
+    from app.models.video_entities import VideoAsset
+    from app.services import video_service
+
+    assets = {
+        asset.stored_file_id: asset
+        for asset in db.scalars(select(VideoAsset).where(VideoAsset.stored_file_id.in_([row.id for row in stored_files.values()])))
+    } if stored_files else {}
+    skipped_videos: list[str] = []
     try:
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
             for element in elements:
@@ -752,12 +764,28 @@ def download_all_files_zip(
                     if stored_file is None or stored_file.scan_status != "clean":
                         continue
                     namespace = ABGABEBOX if stored_file.id in box_file_ids else MAIN
-                    if not get_object_store().exists(namespace, stored_file.storage_path):
-                        continue
                     # Dateiname ohne Pfadanteile: «../x» darf beim Entpacken nicht aus dem Ordner führen
                     name = _zip_segment(stored_file.original_name.replace("\\", "/").rsplit("/", 1)[-1])
+                    asset = assets.get(stored_file.id)
+                    if asset is not None:
+                        delivery = video_service.choose_original(db, stored_file, asset, strips_location=_strips_location(db, user, stored_file))
+                        if delivery.kind == "clean" and delivery.path is not None:
+                            zf.write(delivery.path, _unique_arcname(f"{folder}/{name}" if folder else name, used_names))
+                            continue
+                        if delivery.kind != "original":
+                            skipped_videos.append(name)
+                            continue
+                    if not get_object_store().exists(namespace, stored_file.storage_path):
+                        continue
                     arcname = _unique_arcname(f"{folder}/{name}" if folder else name, used_names)
                     write_object_to_zip(zf, namespace, stored_file.storage_path, arcname)
+            if skipped_videos:
+                zf.writestr(
+                    _unique_arcname("Videos-nicht-enthalten.txt", used_names),
+                    "Diese Videos enthalten Standortspuren und sind ohne bereinigte Fassung nicht im ZIP.\n"
+                    "Einzeln in der Galerie öffnen, dann wird die Fassung ohne Standort vorbereitet.\n\n"
+                    + "\n".join(skipped_videos) + "\n",
+                )
     except BaseException:
         zip_path.unlink(missing_ok=True)
         raise

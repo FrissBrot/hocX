@@ -708,6 +708,13 @@ def test_gallery_videos_are_not_photos_for_claude(db, club, jpeg):
     assert "lager.mov" not in names and "lager.jpg" in names
     assert _call(db, access, "photo_get_image", {"photo_id": str(video.public_id)}).is_error
 
+
+def test_my_options_lists_templates_and_own_albums(db, club):
+    """Auswahlwerte des Filter-Editors (lief beim E2E-Lauf 1.8 in einen ImportError)."""
+    options = routes.get_my_options(db=db, user=_user(db, club["anna"]))
+    assert {"templates", "albums", "photo_tags", "photo_sources"} <= set(options)
+    assert all(set(album) == {"id", "name"} for album in options["albums"])
+
 def test_photo_tags_any_and_date(db, club, jpeg):
     _row, access, _ = _connection(db, club["anna"], {"photos": {"tags_any": ["Lager", "Sonstiges"]}})
     assert [item["dateiname"] for item in _payload(_call(db, access, "photos_search"))["fotos"]] == ["lager.jpg"]

@@ -593,7 +593,12 @@ class StoredFileRepository:
                 )
         return query, union_query, scores
 
-    def _search_plan(self, db: Session, tenant_id: int | None, search: str | None, viewer_tenant_id: int | None):
+    def _search_plan(self, db: Session, tenant_id: int | None, search: str | None, viewer_tenant_id: int | None, connector_scope=None):
+        if connector_scope is not None:
+            # Claude-Connector: keine gerankte Suche über das Suchdokument - es enthält Ortsnamen,
+            # Kamera und hochladende Person, die der Connector nicht preisgibt (Security-Review 1.8,
+            # N1). Stattdessen die schlichte Suche über Name, Bezug, Herkunft und Tags.
+            return None
         search_tenant_id = tenant_id if tenant_id is not None else viewer_tenant_id
         if not search or not search.strip() or search_tenant_id is None:
             return None
@@ -625,7 +630,7 @@ class StoredFileRepository:
     ) -> list[Row]:
         """Anzahl Einträge je group_date (Tag) mit denselben Filtern wie list_tenant_files. Damit
         kennt die Fotogalerie Höhe und Zeitstrahl des ganzen Bestands, bevor ein Bild geladen ist."""
-        plan = self._search_plan(db, tenant_id, filters.get("search"), filters.get("viewer_tenant_id"))
+        plan = self._search_plan(db, tenant_id, filters.get("search"), filters.get("viewer_tenant_id"), filters.get("connector_scope"))
         query, _union, _scores = self._overview_query(tenant_id, search_plan=plan, **filters)
         filtered = query.subquery("timeline_source")
         day = filtered.c.group_date
@@ -695,7 +700,7 @@ class StoredFileRepository:
         False blendet noch nicht freigegebene Fotos aus (Partner-Sicht), True zeigt nur diese.
         date_from/date_to (inklusive) begrenzen auf group_date - die Zeitleiste der Fotos lädt
         damit gezielt die sichtbaren Tage statt seitenweise von oben."""
-        plan = self._search_plan(db, tenant_id, search, viewer_tenant_id)
+        plan = self._search_plan(db, tenant_id, search, viewer_tenant_id, connector_scope)
         query, union_query, scores = self._overview_query(
             tenant_id, search_plan=plan, source=source, only_images=only_images, exclude_images=exclude_images, search=search, tags=tags,
             file_ids=file_ids, album_id=album_id, exclude_album_id=exclude_album_id, album_share_pending=album_share_pending,

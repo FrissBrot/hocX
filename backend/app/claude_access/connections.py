@@ -188,8 +188,24 @@ def validate_references(db: Session, user: CurrentUser, config: ConnectionConfig
         if config.photos.file_ids:
             found = set(db.scalars(select(StoredFile.public_id).where(
                 StoredFile.public_id.in_(config.photos.file_ids), StoredFile.tenant_id == tenant_id, StoredFile.mime_type.like("image/%"))))
-            if found != set(config.photos.file_ids):
+            if found != set(config.photos.file_ids) or not _readable_photos(db, principal, list(found)):
                 raise _invalid_reference()
+
+
+def _readable_photos(db: Session, principal: CurrentUser, file_ids: list[uuid.UUID]) -> bool:
+    """Alle einzeln gewählten Fotos sind für den gekürzten Benutzer lesbar (dieselbe Übersicht wie
+    sources.photos.verify: Reichweite «nur zugewiesene», Protokollregel). Sonst verriete das Speichern,
+    ob eine fremde Foto-ID im Verein existiert (Security-Review 1.8, N4)."""
+    from app.claude_access.sources.photos import protocol_scope_for_user
+    from app.services import context_visibility_service
+    from app.services.file_service import FileService
+
+    items = FileService().list_tenant_files(
+        db, principal.current_tenant_id, skip=0, limit=len(file_ids), file_ids=file_ids, only_images=True, media_kind="image",
+        readable_assignment_ids=context_visibility_service.readable_assignment_ids(db, principal),
+        protocol_scope=protocol_scope_for_user(db, principal),
+    )
+    return {item.id for item in items} == set(file_ids)
 
 
 def _expiry(caps: settings_service.TenantCaps, days: int) -> datetime:

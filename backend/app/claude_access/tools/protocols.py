@@ -30,7 +30,7 @@ class ProtocolsListInput(BaseModel):
     input_model=ProtocolsListInput,
     description=(
         "Listet abgeschlossene Sitzungsprotokolle des Vereins, die diese Verbindung freigibt (neueste zuerst): "
-        "ID, Nummer, Titel, Datum, Vorlage. Filter: template_id, date_from/date_to (JJJJ-MM-TT), query (Nummer/Titel). "
+        "ID, Nummer, Titel, Datum, Vorlage. Filter: template_id, date_from/date_to (JJJJ-MM-TT), query (Nummer/Titel, bei Namensmaskierung nur Nummer). "
         "Mit cursor aus next_cursor weiterblättern. Den Inhalt liefert protocol_get."
     ),
 )

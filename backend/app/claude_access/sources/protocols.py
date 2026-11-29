@@ -62,7 +62,12 @@ def list_protocols(db: Session, principal: Principal, args: ListArgs, *, offset:
         statement = statement.where(Protocol.protocol_date <= args.date_to)
     if args.query:
         pattern = contains_pattern(args.query)
-        statement = statement.where(Protocol.protocol_number.ilike(pattern, escape=LIKE_ESCAPE) | Protocol.title.ilike(pattern, escape=LIKE_ESCAPE))
+        if principal.mask_names:
+            # Mit Namensmaskierung nur in der Nummer suchen: eine Suche im unmaskierten Titel verriete
+            # über die Treffer, in welchen Titeln ein Name steht (Security-Review 1.8, N2)
+            statement = statement.where(Protocol.protocol_number.ilike(pattern, escape=LIKE_ESCAPE))
+        else:
+            statement = statement.where(Protocol.protocol_number.ilike(pattern, escape=LIKE_ESCAPE) | Protocol.title.ilike(pattern, escape=LIKE_ESCAPE))
     rows = list(db.scalars(statement.order_by(Protocol.protocol_date.desc(), Protocol.id.desc()).offset(offset).limit(limit)))
     names = _template_names(db, principal.tenant_id, {row.template_id for row in rows})
     return [(row, names.get(row.template_id, "")) for row in rows]

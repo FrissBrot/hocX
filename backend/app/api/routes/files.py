@@ -1485,6 +1485,10 @@ def prepare_video_playback(
         return VideoPrepareRead(status="failed" if asset.state != "ready" else "unavailable", playback_url=None)
     delivery = video_service.choose_playback(db, stored_file, asset, strips_location=_strips_location(db, user, stored_file))
     if delivery.kind in ("preparing", "clean"):
+        # Je Person begrenzt (Security-Review 1.8, H2): ein Auftrag je Video, aber ohne Grenze je Person
+        # liesse sich der media-worker mit vielen Telemetrie-Videos beschäftigen; Abfragen beim Warten
+        # (Player fragt alle paar Sekunden) bleiben weit darunter.
+        enforce_rate_limit(f"video-prepare:{user.user_id}", limit=120, period_seconds=60)
         state = video_service.request_clean(db, asset)
         db.commit()
         if state == "failed":

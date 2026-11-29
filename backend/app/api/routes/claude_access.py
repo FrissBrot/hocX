@@ -335,7 +335,8 @@ def get_my_options(db: Session = Depends(get_db), user: CurrentUser = Depends(ge
     """Auswahlwerte der Filter-Editoren - nur, was die Person lesen darf."""
     require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ)
     from app.claude_access.rights import cut_user
-    from app.models import PhotoAlbum, Template
+    from app.models import Template
+    from app.models.entities import PhotoAlbum
     from app.services.access_service import AccessService
 
     principal_user = cut_user(user)

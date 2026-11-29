@@ -104,16 +104,3 @@ def consume(connection_id: int, *, calls: int = 0, images: int = 0, originals: i
         key = counters[int(index) - 1][0]
         scope = key[len("ratelimit:"):].split(":", 1)[0]
         raise LimitExceeded(kinds.get(scope, "limit"), counters[int(index) - 1][4])
-
-
-def usage_ratio(connection_id: int, *, now: float | None = None) -> float:
-    """Anteil des Tageskontingents der Aufrufe (für die Alarmregel > 80 %). 0 bei Redis-Fehler."""
-    from app.core.redis_client import get_ratelimit_redis_sync
-
-    now = time.time() if now is None else now
-    day, _ = _window(86_400, now)
-    try:
-        value = get_ratelimit_redis_sync().get(f"{redis_key('claude_calls_day', str(connection_id))}:{day}")
-    except (redis_sync.ConnectionError, redis_sync.TimeoutError, redis_sync.ResponseError):
-        return 0.0
-    return int(value or 0) / max(1, settings.claude_limit_calls_per_day)
