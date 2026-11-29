@@ -4,8 +4,8 @@ hocX schickt dir E-Mails zu Dingen, die dich direkt betreffen – zum Beispiel n
 eine Erinnerung, bevor eine Aufgabe fällig wird. Wir schicken bewusst wenig: neue Aufgaben kommen
 gesammelt, und jede Erinnerung gibt es je Aufgabe nur einmal.
 
-Welche E-Mails du bekommst, stellst du selbst ein: **Mein Profil** (Benutzermenü → **Profil
-bearbeiten**) → Bereich **Benachrichtigungen**. Die Schalter sind nach Aufgaben, Abgaben/Importe/
+Welche E-Mails du bekommst, stellst du selbst ein: **Mein Profil** (im
+Benutzermenü) → Bereich **Benachrichtigungen**. Die Schalter sind nach Aufgaben, Abgaben/Importe/
 Verbindungen und Sicherheit gruppiert; jeder speichert sofort («Automatisch gespeichert»).
 
 !!! info "Voraussetzungen"

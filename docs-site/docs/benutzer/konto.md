@@ -41,7 +41,7 @@ wenn der E-Mail-Versand eingerichtet ist; sonst setzt die Verwaltung ein neues P
 
 ## Mein Profil {#profil}
 
-Über das Benutzermenü (Name unten links, auf dem Handy unter **Mehr**) → **Profil bearbeiten**
+Über das Benutzermenü (Name unten links, auf dem Handy unter **Mehr**) → **Mein Profil**
 öffnet sich die Seite **Mein Profil** mit vier Bereichen: **Profil**, **Benachrichtigungen**,
 **Sicherheit** und **Meine Daten**. Oben stehen Name, E-Mail, Rolle, Organisation und ob MFA aktiv
 ist, daneben **Abmelden** (mit Rückfrage; andere Geräte bleiben angemeldet).
@@ -56,7 +56,7 @@ Im Bereich **Profil**:
 
 ## Passwort ändern {#passwort-aendern}
 
-**Mein Profil** (Benutzermenü → **Profil bearbeiten**) → Bereich **Sicherheit** → **Passwort ändern**: aktuelles Passwort und
+**Mein Profil** (Benutzermenü) → Bereich **Sicherheit** → **Passwort ändern**: aktuelles Passwort und
 zweimal das neue (mindestens 12 Zeichen) eingeben.
 
 Du bleibst auf dem aktuellen Gerät angemeldet; alle anderen Sitzungen (zum Beispiel auf dem

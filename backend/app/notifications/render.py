@@ -250,6 +250,12 @@ def _frame(*, brand: Brand | None, label: str, card: str, footer_html: str) -> s
     )
 
 
+# Ziele der Links «Einstellungen»/«Sicherheit prüfen» (Profilseite, seit 1.8 eigene Routen; alte
+# Mails mit /?profile=… leitet die App-Shell weiter, frontend/lib/profile/sections.ts)
+PROFILE_NOTIFICATIONS_PATH = "/profile/notifications"
+PROFILE_SECURITY_PATH = "/profile/security"
+
+
 def _footer(lang: str, tenant_name: str, *, base_url: str | None, can_login: bool, settings: bool = True, extra: tuple[str, ...] = ()) -> tuple[str, list[str]]:
     """Fusszeile (HTML, Text): Herkunft; mit Login der Weg zu den Einstellungen, ohne Login an wen
     man sich wendet. ``settings=False`` für Pflichtmitteilungen ohne Einstellung."""
@@ -257,9 +263,9 @@ def _footer(lang: str, tenant_name: str, *, base_url: str | None, can_login: boo
     lines_text = [text(lang, "email.footer", tenant=tenant_name)]
     if settings:
         if base_url and can_login:
-            # Direkt in die persönlichen Benachrichtigungs-Einstellungen (Profil, Reiter
-            # «Benachrichtigungen»; app-shell.tsx öffnet ihn über ?profile=notifications)
-            url = f"{base_url}/?profile=notifications"
+            # Direkt in die persönlichen Benachrichtigungs-Einstellungen (Mein Profil ›
+            # Benachrichtigungen, frontend/app/profile/notifications)
+            url = f"{base_url}{PROFILE_NOTIFICATIONS_PATH}"
             link = f'<a href="{escape(url, quote=True)}" style="color:{MUTED}">{escape(text(lang, "email.settingsLink"))}</a>'
             lines_html.append(escape(text(lang, "email.settingsHintHtml", link="\x00")).replace("\x00", link))
             lines_text.append(text(lang, "email.settingsHint", url=url))
@@ -526,8 +532,8 @@ LOGIN_KIND_KEYS = {
 
 
 def _security_url(base_url: str | None, can_login: bool) -> str | None:
-    # Profil › Sicherheit (app-shell.tsx öffnet den Reiter über ?profile=security)
-    return f"{base_url}/?profile=security" if base_url and can_login else None
+    # Mein Profil › Sicherheit (frontend/app/profile/security)
+    return f"{base_url}{PROFILE_SECURITY_PATH}" if base_url and can_login else None
 
 
 def _render_login(

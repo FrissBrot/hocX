@@ -627,7 +627,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
                 </div>
                 <MenuDivider />
                 <MenuItem selected={profileSection !== null} onSelect={() => openProfile()}>
-                  {t("profileEdit")}
+                  {t("myProfile")}
                 </MenuItem>
                 <MenuItem
                   selected={pathname === CONNECTIONS_HREF}
