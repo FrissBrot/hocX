@@ -143,6 +143,19 @@ jobs:
           git archive "$CANDIDATE_SHA" frontend/messages abgabebox-frontend/messages i18n | tar -x -C "$candidate_root"
           python3 scripts/check-legal-placeholders.py --release --root "$candidate_root" | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # Website v2: eine Feature-Version (x.y.0) wird nur mit gepflegter Website-Zusammenfassung in
+      # allen Sprachen veröffentlicht (website/content/<x.y.0>.json, kein «draft» mehr); geprüft wird
+      # der getestete Commit. Patch-Versionen brauchen nichts.
+      - name: Website content for the release
+        env:
+          CANDIDATE_SHA: ${{ steps.proof.outputs.candidate_sha }}
+        run: |
+          set -euo pipefail
+          candidate_root="$RUNNER_TEMP/candidate-website"
+          mkdir -p "$candidate_root"
+          git archive "$CANDIDATE_SHA" CHANGELOG.md website/content i18n/locales.json permissions/features.json frontend/lib/website/releases.generated.json | tar -x -C "$candidate_root"
+          python3 scripts/sync-website-content.py --check --root "$candidate_root" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Prepare changelog and check existing tag
         env:
           CANDIDATE_SHA: ${{ steps.proof.outputs.candidate_sha }}

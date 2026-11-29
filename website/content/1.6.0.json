@@ -1,0 +1,56 @@
+{
+  "version": "1.6.0",
+  "title": {
+    "de": "Neuer Protokoll-Editor und Import aus der Cloud",
+    "en": "New minutes editor and import from the cloud",
+    "fr": "Nouvel éditeur de procès-verbaux et import depuis le cloud",
+    "it": "Nuovo editor dei verbali e importazione dal cloud"
+  },
+  "items": [
+    {
+      "title": { "de": "Neuer Protokoll-Editor", "en": "New minutes editor", "fr": "Nouvel éditeur de procès-verbaux", "it": "Nuovo editor dei verbali" },
+      "text": {
+        "de": "Workflow-Leiste im Kopf, Traktanden direkt im Protokoll hinzufügen, umbenennen und verschieben.",
+        "en": "A workflow bar at the top; add, rename and move agenda items right in the minutes.",
+        "fr": "Barre de déroulement en haut ; ajouter, renommer et déplacer les points directement dans le procès-verbal.",
+        "it": "Barra di avanzamento in alto; aggiungere, rinominare e spostare i punti direttamente nel verbale."
+      }
+    },
+    {
+      "title": { "de": "Import aus der Cloud", "en": "Import from the cloud", "fr": "Import depuis le cloud", "it": "Importazione dal cloud" },
+      "text": {
+        "de": "Ein Assistent übernimmt Ordner aus OneDrive, SharePoint, Google Drive, Google Fotos, Dropbox, WebDAV oder einer ZIP-Datei.",
+        "en": "A wizard brings in folders from OneDrive, SharePoint, Google Drive, Google Photos, Dropbox, WebDAV or a ZIP file.",
+        "fr": "Un assistant reprend des dossiers depuis OneDrive, SharePoint, Google Drive, Google Photos, Dropbox, WebDAV ou un fichier ZIP.",
+        "it": "Una procedura guidata importa cartelle da OneDrive, SharePoint, Google Drive, Google Foto, Dropbox, WebDAV o da un file ZIP."
+      }
+    },
+    {
+      "title": { "de": "Ortsnamen für Fotos", "en": "Place names for photos", "fr": "Noms de lieux pour les photos", "it": "Nomi dei luoghi per le foto" },
+      "text": {
+        "de": "Fotos mit GPS bekommen automatisch einen Ortsnamen wie «Nähe Kandersteg».",
+        "en": "Photos with GPS automatically get a place name such as “near Kandersteg”.",
+        "fr": "Les photos avec GPS reçoivent automatiquement un nom de lieu comme « près de Kandersteg ».",
+        "it": "Le foto con GPS ricevono automaticamente un nome di luogo come «vicino a Kandersteg»."
+      }
+    },
+    {
+      "title": { "de": "Upload-Verlauf und Aufnahmedatum", "en": "Upload history and capture date", "fr": "Historique des envois et date de prise de vue", "it": "Cronologia caricamenti e data di scatto" },
+      "text": {
+        "de": "Jeder Upload ist nachvollziehbar, und das Aufnahmedatum ganzer Uploads lässt sich auf einmal korrigieren.",
+        "en": "Every upload can be traced, and the capture date of a whole upload can be corrected in one go.",
+        "fr": "Chaque envoi est traçable, et la date de prise de vue d’un envoi entier se corrige en une fois.",
+        "it": "Ogni caricamento è tracciabile e la data di scatto di un intero caricamento si corregge in una volta."
+      }
+    },
+    {
+      "title": { "de": "Abweichungen zur Vorlage", "en": "Differences from the template", "fr": "Écarts par rapport au modèle", "it": "Differenze rispetto al modello" },
+      "text": {
+        "de": "Beim Abschliessen zeigt hocX, was im Protokoll von der Vorlage abweicht.",
+        "en": "When closing minutes, hocX shows what differs from the template.",
+        "fr": "À la clôture, hocX montre ce qui s’écarte du modèle dans le procès-verbal.",
+        "it": "Alla chiusura, hocX mostra cosa nel verbale si discosta dal modello."
+      }
+    }
+  ]
+}
