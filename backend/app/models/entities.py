@@ -2938,6 +2938,8 @@ class CalendarFeed(Base, TimestampMixin, UpdatedAtMixin):
     todo_scope: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'mine'"), default="mine")
     include_completed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     hide_details: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
+    # Info-Termine «Ferien & Feiertage» mitliefern (Migration 0360_openholidays)
+    include_holidays: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     last_accessed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 

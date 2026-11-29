@@ -58,9 +58,12 @@ def select_events(ctx: BuildContext, params: EventSelectionParams, *, default_ra
     events = tenant_events(ctx)
     if params.event_filter:
         normalized = normalize_event_filter(params.event_filter, default_range_mode=default_range_mode)
+        # Schalter des Bausteins gilt auch mit gespeichertem Filter (einer von beiden genügt)
+        normalized["include_holidays"] = normalized["include_holidays"] or params.include_holidays
         selected = filter_events(ctx.db, events, normalized, protocol=ctx.reference_protocol())
     else:
         event_filter = default_event_filter(range_mode="all")
+        event_filter["include_holidays"] = params.include_holidays
         if params.tags:
             event_filter["tags"] = split_tags(params.tags)
         selected = filter_events(ctx.db, events, event_filter, protocol=ctx.reference_protocol())

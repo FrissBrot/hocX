@@ -322,12 +322,13 @@ __all__ += ["ProtocolChangeLog", "ProtocolRevision"]
 
 from app.models.connection_entities import (  # noqa: E402 - eigene Datei, siehe Migration 0300
     IntegrationConnection,
+    IntegrationEventLink,
     IntegrationSource,
     PhotoTimeMarkerLink,
     TimeMarker,
 )
 
-__all__ += ["IntegrationConnection", "IntegrationSource", "PhotoTimeMarkerLink", "TimeMarker"]
+__all__ += ["IntegrationConnection", "IntegrationEventLink", "IntegrationSource", "PhotoTimeMarkerLink", "TimeMarker"]
 
 from app.models.video_entities import VideoAsset  # noqa: E402 - eigene Datei, siehe Migration 0337
 

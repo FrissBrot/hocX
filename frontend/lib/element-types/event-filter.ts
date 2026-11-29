@@ -2,6 +2,7 @@
 // Logik, gleiches Speicherformat). Genutzt von Wiederholung «Pro Termin» (repeat_event_filter),
 // Terminliste und Sitzungsdatum (event_filter), Matrix-Automodus (auto_source.event_filter) und
 // Matrixzeilen vom Typ "events"/"7" (row_config.event_filter).
+import { isHolidayEvent } from "@/lib/events/categories";
 import { eventMatchesCycleFilter } from "@/lib/utils/cycle";
 
 export type EventRangeMode = "all" | "future" | "past" | "window";
@@ -20,6 +21,8 @@ export type EventFilter = {
   use_column_filter: boolean;
   sort: "asc" | "desc";
   limit: number | null;
+  /** Info-Termine «Ferien & Feiertage» einschliessen (sonst nie in der Auswahl). */
+  include_holidays: boolean;
 };
 
 export const RANGE_MODES: readonly EventRangeMode[] = ["future", "past", "all", "window"];
@@ -39,6 +42,7 @@ export function defaultEventFilter(rangeMode: EventRangeMode = "all"): EventFilt
     use_column_filter: false,
     sort: "asc",
     limit: null,
+    include_holidays: false,
   };
 }
 
@@ -83,6 +87,7 @@ export function normalizeEventFilter(raw: unknown, defaultRangeMode: EventRangeM
     use_column_filter: source.use_column_filter === true,
     sort: source.sort === "desc" ? "desc" : "asc",
     limit: limit > 0 ? limit : null,
+    include_holidays: source.include_holidays === true,
   };
 }
 
@@ -105,6 +110,7 @@ export type FilterableEvent = {
   tag?: string | null;
   event_date: string;
   event_end_date?: string | null;
+  event_category_id?: number | null;
   cycle_assignments?: { cycle_config_id: string; cycle_year: number }[] | null;
 };
 
@@ -140,6 +146,7 @@ function matchesRange(event: FilterableEvent, filter: EventFilter, protocolDate:
 }
 
 export function eventMatchesFilter(event: FilterableEvent, filter: EventFilter, context: EventFilterContext = {}): boolean {
+  if (isHolidayEvent(event) && filter.include_holidays !== true) return false;
   const eventTag = String(event.tag ?? "");
   if (filter.tags.length && !matchesAnyTag(eventTag, filter.tags)) return false;
   if (filter.use_column_filter && context.column) {

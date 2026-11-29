@@ -32,6 +32,7 @@ from app.services.file_service import FileService
 from app.services import submission_reviewer_service as submission_reviewers
 from app.services import todo_fine_service, todo_submission_service
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
+from app.services.event_categories import HOLIDAY_CATEGORY_ID
 
 router = APIRouter()
 _file_service = FileService()
@@ -325,6 +326,8 @@ def get_todo_due_events(
     stmt = select(Event).where(
         Event.tenant_id == user.current_tenant_id,
         Event.event_date >= today,
+        # Info-Termine «Ferien & Feiertage» sind keine Fälligkeitstermine (services/event_categories.py)
+        Event.event_category_id != HOLIDAY_CATEGORY_ID,
     )
     if tag_filter:
         tag_lower = tag_filter.strip().lower()

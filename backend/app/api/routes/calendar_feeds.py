@@ -41,6 +41,7 @@ def _read(feed: CalendarFeed, app_user: AppUser | None, user: CurrentUser) -> Ca
         todo_scope=feed.todo_scope,
         include_completed=feed.include_completed,
         hide_details=feed.hide_details,
+        include_holidays=feed.include_holidays,
         created_at=feed.created_at,
         token_created_at=feed.token_created_at,
         last_accessed_at=feed.last_accessed_at,
@@ -83,6 +84,7 @@ def upsert_calendar_feed(
                 todo_scope=payload.todo_scope,
                 include_completed=payload.include_completed,
                 hide_details=payload.hide_details,
+                include_holidays=payload.include_holidays,
             ),
         )
     except calendar_feed_service.CalendarFeedError as exc:

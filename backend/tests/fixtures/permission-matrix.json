@@ -1582,6 +1582,30 @@
         "admin"
       ]
     },
+    "POST /api/integrations/openholidays/connections": {
+      "handler": "holiday_sources.create_holiday_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/integrations/openholidays/connections/{connection_id}": {
+      "handler": "holiday_sources.update_holiday_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/integrations/openholidays/options": {
+      "handler": "holiday_sources.holiday_options",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/openholidays/preview": {
+      "handler": "holiday_sources.holiday_preview",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/integrations/providers": {
       "handler": "external_sources.list_providers",
       "allowed": [

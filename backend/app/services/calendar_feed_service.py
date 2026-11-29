@@ -31,6 +31,7 @@ from app.core.tenant_scope import bind_tenant_scope
 from app.models.entities import AppUser, CalendarFeed, Event, Protocol
 from app.schemas.protocol import TodoListItem
 from app.services.access_service import AccessService
+from app.services.event_categories import HOLIDAY_CATEGORY_ID
 from app.services.protocol_todo_service import ProtocolTodoService
 
 KINDS = ("events", "todos")
@@ -77,6 +78,8 @@ class FeedSettings:
     todo_scope: str = "mine"
     include_completed: bool = False
     hide_details: bool = False
+    # Info-Termine «Ferien & Feiertage» (services/event_categories.py) mitliefern
+    include_holidays: bool = False
 
 
 def generate_token() -> str:
@@ -108,6 +111,7 @@ def _validate(kind: str, settings: FeedSettings) -> FeedSettings:
         todo_scope=settings.todo_scope,
         include_completed=settings.include_completed,
         hide_details=settings.hide_details,
+        include_holidays=settings.include_holidays,
     )
 
 
@@ -149,6 +153,7 @@ def upsert(db: Session, *, user: CurrentUser, kind: str, settings: FeedSettings)
                 todo_scope=settings.todo_scope,
                 include_completed=settings.include_completed,
                 hide_details=settings.hide_details,
+                include_holidays=settings.include_holidays,
                 token_hash=draft.token_hash,
                 token_encrypted=draft.token_encrypted,
                 token_created_at=draft.token_created_at,
@@ -164,6 +169,7 @@ def upsert(db: Session, *, user: CurrentUser, kind: str, settings: FeedSettings)
     feed.todo_scope = settings.todo_scope
     feed.include_completed = settings.include_completed
     feed.hide_details = settings.hide_details
+    feed.include_holidays = settings.include_holidays
     feed.updated_at = datetime.now(UTC)
     db.commit()
     db.refresh(feed)
@@ -353,6 +359,8 @@ def _event_entries(db: Session, feed: CalendarFeed, user: CurrentUser, *, today:
             or_(Event.is_session_marker.is_(False), has_protocol),
             Event.event_date <= window_end,
             or_(Event.event_date >= window_start, Event.event_end_date >= window_start),
+            # Info-Termine «Ferien & Feiertage» nur, wenn das Abo sie ausdrücklich einschliesst
+            *(() if feed.include_holidays else (Event.event_category_id != HOLIDAY_CATEGORY_ID,)),
         )
         .order_by(Event.event_date, Event.id)
     ).all()

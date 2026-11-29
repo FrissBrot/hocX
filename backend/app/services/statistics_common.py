@@ -31,6 +31,7 @@ from app.models.entities import (
     ProtocolTodo,
     TodoStatus,
 )
+from app.services.event_categories import HOLIDAY_CATEGORY_ID
 
 # Welche Listen die Gruppen liefern, markiert list_definition.is_group_source (Migration 0176,
 # vorher fest der Listenname «Gruppen» - eine umbenannte Liste liess den Abschnitt still leer).
@@ -524,9 +525,13 @@ def fetch_group_tagged_cycles(db: Session, tenant_id: int, bounds: tuple[date, d
               AND (CAST(:date_start AS date) IS NULL OR e.event_date >= :date_start)
               AND (CAST(:date_end AS date) IS NULL OR e.event_date <= :date_end)
               AND e.tag IN ({_GROUP_TAGS_SUBQUERY})
+              AND e.event_category_id <> :holiday_category
             ORDER BY ec.cycle_config_id, ec.cycle_year
         """),
-        {"tenant_id": tenant_id, "date_start": bounds[0] if bounds else None, "date_end": bounds[1] if bounds else None},
+        {
+            "tenant_id": tenant_id, "date_start": bounds[0] if bounds else None, "date_end": bounds[1] if bounds else None,
+            "holiday_category": HOLIDAY_CATEGORY_ID,
+        },
     ).all()
 
 
@@ -550,10 +555,15 @@ def fetch_group_session_rows(db: Session, tenant_id: int, bounds: tuple[date, da
               AND (CAST(:date_end AS date) IS NULL OR e.event_date <= :date_end)
               AND e.tag IS NOT NULL
               AND e.tag IN ({_GROUP_TAGS_SUBQUERY})
+              -- Info-Termine «Ferien & Feiertage» zählen nie in der Statistik (services/event_categories.py)
+              AND e.event_category_id <> :holiday_category
             GROUP BY e.tag, ec.cycle_config_id, ec.cycle_year
             ORDER BY e.tag, ec.cycle_year
         """),
-        {"tenant_id": tenant_id, "date_start": bounds[0] if bounds else None, "date_end": bounds[1] if bounds else None},
+        {
+            "tenant_id": tenant_id, "date_start": bounds[0] if bounds else None, "date_end": bounds[1] if bounds else None,
+            "holiday_category": HOLIDAY_CATEGORY_ID,
+        },
     ).all()
 
 

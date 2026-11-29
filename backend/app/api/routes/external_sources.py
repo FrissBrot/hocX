@@ -38,6 +38,7 @@ from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 from app.services.cloud_import.http import MAX_JSON_BYTES, ProviderError
 from app.services.connections import providers, secrets, sync, views
+from app.services.connections.holidays import sync as holiday_sync
 from app.services.connections.providers.base import AuthFailed
 
 router = APIRouter()
@@ -212,6 +213,8 @@ def update_connection(
 ):
     tenant_id = _tenant(user)
     connection = _load(db, tenant_id, connection_id, lock=True)
+    if connection.provider == holiday_sync.PROVIDER_KEY:
+        raise _fail("not_supported", status.HTTP_409_CONFLICT)  # eigene Route holiday_sources.py
     credentials = _credentials(payload.identifier, payload.password)
     before = {"auth_mode": connection.auth_mode, "password_stored": connection.secret_encrypted is not None}
     if credentials is not None:
@@ -250,6 +253,8 @@ def sync_connection(
     gespeichertem Passwort ohne. Ein Lauf je Verbindung gleichzeitig (sonst 409)."""
     tenant_id = _tenant(user)
     connection = _load(db, tenant_id, connection_id, lock=True)
+    if connection.provider == holiday_sync.PROVIDER_KEY:
+        return _sync_holidays(db, connection, user, tenant_id)
     credentials = _credentials(payload.identifier, payload.password)
     if credentials is not None or connection.auth_mode == "stored":
         _login_rate_limit(user, tenant_id)
@@ -277,6 +282,8 @@ def upload_program(
     tenant_id = _tenant(user)
     documents = _read_uploads(files)
     connection = _load(db, tenant_id, connection_id, lock=True)
+    if connection.provider == holiday_sync.PROVIDER_KEY:
+        raise _fail("not_supported", status.HTTP_409_CONFLICT)
     try:
         totals = sync.upload(db, connection, documents)
     except sync.SyncFailure as exc:
@@ -293,6 +300,8 @@ def update_source(source_id: uuid.UUID, payload: SourceUpdate, db: Session = Dep
     source = views.source_for_tenant(db, tenant_id, source_id)
     if source is None:
         raise HTTPException(status_code=404, detail="Quelle nicht gefunden")
+    if source.mode == "events":
+        raise _fail("not_supported", status.HTTP_409_CONFLICT)  # Feiertage: Einstellung statt Schalter
     source.enabled = payload.enabled
     connection = _load(db, tenant_id, source.connection_id)
     _audit(db, user, "integration.source_updated", connection.id, source_id=str(source.id), enabled=payload.enabled)
@@ -304,13 +313,40 @@ def update_source(source_id: uuid.UUID, payload: SourceUpdate, db: Session = Dep
 def delete_connection(
     connection_id: uuid.UUID,
     keep_markers: bool = Query(default=False),
+    keep_events: bool = Query(default=True),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    """Trennen: Passwort und Sitzung sofort weg. Aktivitäten wahlweise als manuelle behalten."""
+    """Trennen: Passwort und Sitzung sofort weg. Aktivitäten wahlweise als manuelle behalten.
+    Feiertage (OpenHolidays): Termine wahlweise als eigene behalten (``keep_events``) oder löschen;
+    von Hand geänderte und solche mit Protokoll, Abgaben oder Fotos bleiben immer."""
     tenant_id = _tenant(user)
     connection = _load(db, tenant_id, connection_id)
+    if connection.provider == holiday_sync.PROVIDER_KEY:
+        counts = holiday_sync.delete_connection(db, connection, keep_events=keep_events)
+        _audit(db, user, "integration.connection_deleted", connection_id, provider=holiday_sync.PROVIDER_KEY, keep_events=keep_events, **counts)
+        db.commit()
+        return
     provider, had_password = connection.provider, connection.secret_encrypted is not None
     kept = sync.delete_connection(db, connection, keep_markers=keep_markers)
     _audit(db, user, "integration.connection_deleted", connection_id, provider=provider, password_deleted=had_password, kept_markers=kept)
     db.commit()
+
+
+def _sync_holidays(db: Session, connection, user: CurrentUser, tenant_id: int) -> SyncResult:
+    """«Jetzt abgleichen» für Feiertage: öffentliche API, kein Zugang; setzt eine pausierte
+    Verbindung fort. Begrenzt wie die Auswahllisten (Schutz der API)."""
+    enforce_rate_limit(f"holidays-api-user:{user.user_id}", limit=60, period_seconds=600)
+    enforce_rate_limit(f"holidays-api-tenant:{tenant_id}", limit=240, period_seconds=3600)
+    if connection.status == "error":
+        connection.status = "active"
+        connection.paused_at = None
+    try:
+        result = holiday_sync.run(db, connection)
+    except sync.SyncFailure as exc:
+        db.commit()  # Fehlerstand und Backoff bleiben
+        raise _fail(exc.code, exc.status) from None
+    _audit(db, user, "integration.sync_manual", connection.id, **result.as_dict())
+    db.commit()
+    holiday_sync.resync_photos(db, result.touched_event_ids)
+    return SyncResult(connection=_read(db, connection, user), **result.as_dict())

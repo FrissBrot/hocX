@@ -16,6 +16,8 @@ class CalendarFeedUpsert(BaseModel):
     include_completed: bool = False
     # Datensparsam voreingestellt (PRIV-018): Kalenderanbieter speichern abonnierte Inhalte.
     hide_details: bool = True
+    # Info-Termine «Ferien & Feiertage» (OpenHolidays) im Termin-Abo mitliefern
+    include_holidays: bool = False
 
     @field_validator("*")
     @classmethod
@@ -31,6 +33,7 @@ class CalendarFeedRead(BaseModel):
     todo_scope: Literal["mine", "all"]
     include_completed: bool
     hide_details: bool
+    include_holidays: bool = False
     created_at: datetime
     token_created_at: datetime
     last_accessed_at: datetime | None = None

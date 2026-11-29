@@ -285,6 +285,14 @@ async def connection_sync_loop() -> None:
     await run_advisory_locked_loop(name="connection_sync", interval_seconds=5 * 60, task=connection_sync.process_due)
 
 
+async def holiday_sync_loop() -> None:
+    """Feiertage und Schulferien (OpenHolidays) wöchentlich je Verbindung abgleichen,
+    siehe services/connections/holidays/sync.py::process_due."""
+    from app.services.connections.holidays import sync as holiday_sync
+
+    await run_advisory_locked_loop(name="holiday_sync", interval_seconds=60 * 60, task=holiday_sync.process_due)
+
+
 async def tenant_data_export_loop() -> None:
     """Baut bestellte Vereinsexporte und löscht abgelaufene (services/data_export/tenant.py)."""
     from app.services.data_export import tenant as tenant_data_export_service
@@ -541,6 +549,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     gallery_upload_ingest_loop,
     cloud_import_loop,
     connection_sync_loop,
+    holiday_sync_loop,
     tenant_data_export_loop,
     notification_dispatch_loop,
     todo_reminders_loop,

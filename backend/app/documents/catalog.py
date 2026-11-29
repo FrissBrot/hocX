@@ -208,6 +208,8 @@ class EventSelectionParams(_Params):
     date_from: date | None = None
     date_to: date | None = None
     include_cancelled: bool = True
+    # Info-Termine «Ferien & Feiertage» (OpenHolidays, services/event_categories.py) nur auf Wunsch
+    include_holidays: bool = False
     # Gespeicherter Terminfilter wie im Element-Editor (event_filter.py); hat Vorrang.
     event_filter: dict[str, Any] | None = Field(None, json_schema_extra={"x-widget": "hidden"})
 
