@@ -1,3 +1,4 @@
+import { cleanStatusPageUrl } from "@/lib/status-page-url";
 import { websiteHref } from "@/lib/website/paths";
 
 import { WebsiteBrand } from "./website-brand";
@@ -7,6 +8,12 @@ import { WebsiteBrand } from "./website-brand";
 export const WEBSITE_CONTACT_FALLBACK = "info@hocx.ch"; // i18n-ok: E-Mail-Adresse des Betreibers, kein UI-Text
 
 type FooterT = (key: string, values?: { year: number }) => string;
+
+/** Öffentliche Prüfseite für PDFs (DOCUMENT_VERIFY_BASE_URL, wie im Backend), nur einfache
+ *  https-Adressen (gleiche Regel wie die Statusseite); null, wenn nicht gesetzt. */
+export function websiteVerifyUrl(): string | null {
+  return cleanStatusPageUrl(process.env.DOCUMENT_VERIFY_BASE_URL);
+}
 
 /** Benutzer-Doku (TRAEFIK_DOCS_DOMAIN), null ohne Doku-Domain. */
 export function websiteDocsUrl(): string | null {
@@ -22,6 +29,8 @@ export function WebsiteFooter({
 }: Readonly<{ t: FooterT; base: string; appLoginUrl: string; contactHref?: string | null }>) {
   const contact = contactHref ?? `mailto:${WEBSITE_CONTACT_FALLBACK}`;
   const docsUrl = websiteDocsUrl();
+  const verifyUrl = websiteVerifyUrl();
+  const statusUrl = cleanStatusPageUrl(process.env.HOCX_STATUS_PAGE_URL);
   return (
     <footer className="ws-footer">
       <div className="ws-container">
@@ -40,9 +49,11 @@ export function WebsiteFooter({
             </div>
             <div className="ws-footer-column">
               <strong>{t("trust")}</strong>
+              {verifyUrl ? <a href={verifyUrl}>{t("verify")}</a> : null}
               <a href={websiteHref(base, "privacy")}>{t("privacy")}</a>
               <a href={websiteHref(base, "terms")}>{t("terms")}</a>
               <a href={websiteHref(base, "subprocessors")}>{t("subprocessors")}</a>
+              {statusUrl ? <a href={statusUrl}>{t("status")}</a> : null}
             </div>
             <div className="ws-footer-column">
               <strong>{t("contactTitle")}</strong>

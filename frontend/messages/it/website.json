@@ -27,7 +27,7 @@
     "ctaSecondary": "Scoprire il prodotto",
     "bulletsLabel": "In breve",
     "bulletNoCard": "Senza carta di credito",
-    "bulletEurope": "Server in Europa"
+    "bulletEurope": "Server nell’UE"
   },
   "mock": {
     "url": "la-vostra-societa.hocx.ch/verbali",
@@ -307,6 +307,10 @@
         "title": "In viaggio",
         "text": "Come app sulla schermata iniziale, con un editor dedicato per le sedute dal telefono."
       },
+      "accessibility": {
+        "title": "Utilizzabile da tastiera",
+        "text": "Tutto si usa senza mouse, con focus visibile e una panoramica di tutte le scorciatoie da tastiera (tasto «?»)."
+      },
       "languages": {
         "title": "Lingue",
         "text": "{languages} – ognuno nella propria lingua."
@@ -374,7 +378,7 @@
     "subprocessors": "Subresponsabili",
     "items": {
       "hosting": {
-        "title": "Server in Europa"
+        "title": "Server nell’UE, backup in Germania"
       },
       "backup": {
         "title": "Backup cifrati"
@@ -435,7 +439,7 @@
       },
       "data": {
         "q": "Dove si trovano i nostri dati?",
-        "a": "{hosting}. I backup sono cifrati e conservati separatamente. Gli altri servizi che usiamo sono elencati pubblicamente nella lista dei subresponsabili."
+        "a": "{hosting}. {backup} Gli altri servizi che usiamo sono elencati pubblicamente nella lista dei subresponsabili."
       },
       "accounts": {
         "q": "Tutte le persone coinvolte hanno bisogno di un account?",
@@ -452,8 +456,15 @@
       "trial": {
         "q": "Cosa succede dopo i {days} giorni?",
         "a": "La prova è gratuita e termina senza costi se non sottoscrivete un abbonamento. Per la prova non serve una carta di credito, e potete esportare i vostri dati in qualsiasi momento."
+      },
+      "termination": {
+        "q": "Come disdiciamo, e cosa succede ai nostri dati?"
+      },
+      "prices": {
+        "q": "I prezzi possono cambiare, e quando scade una fattura?"
       }
-    }
+    },
+    "termsLink": "Di più nelle condizioni d’uso"
   },
   "cta": {
     "titleLead": "La prossima seduta arriverà.",
@@ -477,7 +488,9 @@
     "contactTitle": "Contatto",
     "contact": "Contatto",
     "login": "Accedi",
-    "copyright": "© {year} hocX"
+    "copyright": "© {year} hocX",
+    "status": "Pagina di stato",
+    "verify": "Verificare l’autenticità"
   },
   "comparison": {
     "eyebrow": "Confronto",

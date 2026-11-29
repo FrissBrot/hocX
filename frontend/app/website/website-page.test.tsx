@@ -118,4 +118,30 @@ describe("WebsitePage", () => {
     const legal = loadMessages("de").legal as { privacy: { sections: { recipients: { list1: { hosting: string } } } } };
     expect(screen.getAllByText(legal.privacy.sections.recipients.list1.hosting).length).toBeGreaterThan(0);
   });
+
+  it("beantwortet Kündigung und Preise wörtlich aus den Nutzungsbedingungen, Hosting und Backups aus der Datenschutzerklärung", async () => {
+    render(await WebsitePage());
+    const legal = loadMessages("de").legal as {
+      terms: { sections: { termination: { p1: string; p3: string }; pricing: { p2: string; p5: string } } };
+      privacy: { sections: { recipients: { list1: { backup: string } } } };
+    };
+    const { termination, pricing } = legal.terms.sections;
+    expect(screen.getByText(new RegExp(termination.p3.slice(0, 40).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(pricing.p5.slice(0, 40).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))).toBeInTheDocument();
+    expect(screen.getAllByText(legal.privacy.sections.recipients.list1.backup).length).toBeGreaterThan(0);
+    expect(screen.getByText("Per Tastatur bedienbar")).toBeVisible();
+  });
+
+  it("zeigt Statusseite und Echtheitsprüfung nur, wenn konfiguriert", async () => {
+    const first = render(await WebsitePage());
+    expect(screen.queryByRole("link", { name: "Statusseite" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Echtheit prüfen" })).toBeNull();
+    first.unmount();
+    vi.stubEnv("HOCX_STATUS_PAGE_URL", "https://status.example.test");
+    vi.stubEnv("DOCUMENT_VERIFY_BASE_URL", "https://pruefen.example.test/verify");
+    render(await WebsitePage());
+    expect(screen.getByRole("link", { name: "Statusseite" })).toHaveAttribute("href", "https://status.example.test");
+    expect(screen.getByRole("link", { name: "Echtheit prüfen" })).toHaveAttribute("href", "https://pruefen.example.test/verify");
+    vi.unstubAllEnvs();
+  });
 });

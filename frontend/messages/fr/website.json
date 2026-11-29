@@ -27,7 +27,7 @@
     "ctaSecondary": "Découvrir le produit",
     "bulletsLabel": "En bref",
     "bulletNoCard": "Sans carte de crédit",
-    "bulletEurope": "Serveurs en Europe"
+    "bulletEurope": "Serveurs dans l’UE"
   },
   "mock": {
     "url": "votre-societe.hocx.ch/proces-verbaux",
@@ -307,6 +307,10 @@
         "title": "En déplacement",
         "text": "Comme app sur l’écran d’accueil, avec un éditeur dédié pour les séances sur téléphone."
       },
+      "accessibility": {
+        "title": "Utilisable au clavier",
+        "text": "Tout s’utilise sans souris, avec un focus visible et un aperçu de tous les raccourcis clavier (touche « ? »)."
+      },
       "languages": {
         "title": "Langues",
         "text": "{languages} – chacun dans sa propre langue."
@@ -374,7 +378,7 @@
     "subprocessors": "Sous-traitants",
     "items": {
       "hosting": {
-        "title": "Serveurs en Europe"
+        "title": "Serveurs dans l’UE, sauvegardes en Allemagne"
       },
       "backup": {
         "title": "Sauvegardes chiffrées"
@@ -435,7 +439,7 @@
       },
       "data": {
         "q": "Où sont stockées nos données ?",
-        "a": "{hosting}. Les sauvegardes sont chiffrées et conservées séparément. Les autres services que nous utilisons figurent publiquement dans la liste des sous-traitants."
+        "a": "{hosting}. {backup} Les autres services que nous utilisons figurent publiquement dans la liste des sous-traitants."
       },
       "accounts": {
         "q": "Toutes les personnes impliquées ont-elles besoin d’un compte ?",
@@ -452,8 +456,15 @@
       "trial": {
         "q": "Que se passe-t-il après les {days} jours ?",
         "a": "L’essai est gratuit et se termine sans frais si vous ne souscrivez pas d’abonnement. Aucune carte de crédit n’est nécessaire, et vous pouvez exporter vos données à tout moment."
+      },
+      "termination": {
+        "q": "Comment résilier, et qu’advient-il de nos données ?"
+      },
+      "prices": {
+        "q": "Les prix peuvent-ils changer, et quand une facture est-elle due ?"
       }
-    }
+    },
+    "termsLink": "Plus de détails dans les conditions d’utilisation"
   },
   "cta": {
     "titleLead": "La prochaine séance arrive.",
@@ -477,7 +488,9 @@
     "contactTitle": "Contact",
     "contact": "Contact",
     "login": "Se connecter",
-    "copyright": "© {year} hocX"
+    "copyright": "© {year} hocX",
+    "status": "Page d’état",
+    "verify": "Vérifier l’authenticité"
   },
   "comparison": {
     "eyebrow": "Comparaison",

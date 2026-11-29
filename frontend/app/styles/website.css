@@ -999,12 +999,30 @@
   grid-row: span 2;
 }
 
-.ws-photo img {
+.ws-photo-art {
   width: 100%;
   height: 100%;
-  object-fit: cover;
   display: block;
 }
+
+.ws-photo {
+  --ws-art-sky: var(--info-bg);
+  --ws-art-sun: var(--warning);
+  --ws-art-far: var(--chart-2);
+  --ws-art-near: var(--chart-1);
+}
+
+.ws-photo-2 { --ws-art-sky: var(--warning-bg); --ws-art-sun: var(--danger); --ws-art-far: var(--chart-4); --ws-art-near: var(--chart-3); }
+.ws-photo-3 { --ws-art-sky: var(--success-bg); --ws-art-far: var(--chart-3); --ws-art-near: var(--success); }
+.ws-photo-4 { --ws-art-sky: var(--accent-soft); --ws-art-far: var(--chart-1); --ws-art-near: var(--chart-5); }
+.ws-photo-5 { --ws-art-sky: var(--neutral-bg); --ws-art-sun: var(--chart-4); --ws-art-far: var(--chart-5); --ws-art-near: var(--chart-2); }
+.ws-photo-6 { --ws-art-sky: var(--danger-bg); --ws-art-sun: var(--warning); --ws-art-far: var(--chart-4); --ws-art-near: var(--violet); }
+.ws-photo-7 { --ws-art-sky: var(--info-bg); --ws-art-sun: var(--on-solid); --ws-art-far: var(--chart-5); --ws-art-near: var(--chart-3); }
+
+.ws-art-sky { fill: var(--ws-art-sky); }
+.ws-art-sun { fill: var(--ws-art-sun); }
+.ws-art-far { fill: var(--ws-art-far); opacity: 0.75; }
+.ws-art-near { fill: var(--ws-art-near); }
 
 .ws-photo-tag {
   position: absolute;

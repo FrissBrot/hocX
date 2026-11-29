@@ -27,7 +27,7 @@
     "ctaSecondary": "Produkt ansehen",
     "bulletsLabel": "Auf einen Blick",
     "bulletNoCard": "Keine Kreditkarte",
-    "bulletEurope": "Server in Europa"
+    "bulletEurope": "Server in der EU"
   },
   "mock": {
     "url": "ihr-verein.hocx.ch/protokolle",
@@ -307,6 +307,10 @@
         "title": "Unterwegs",
         "text": "Als App auf dem Homescreen, mit eigenem Editor für Sitzungen am Handy."
       },
+      "accessibility": {
+        "title": "Per Tastatur bedienbar",
+        "text": "Alles lässt sich ohne Maus bedienen, mit sichtbarem Fokus und einer Übersicht aller Tastenkürzel (Taste «?»)."
+      },
       "languages": {
         "title": "Sprachen",
         "text": "{languages} – jede Person in ihrer eigenen Sprache."
@@ -374,7 +378,7 @@
     "subprocessors": "Unterauftragsbearbeiter",
     "items": {
       "hosting": {
-        "title": "Server in Europa"
+        "title": "Server in der EU, Backups in Deutschland"
       },
       "backup": {
         "title": "Verschlüsselte Backups"
@@ -435,7 +439,7 @@
       },
       "data": {
         "q": "Wo liegen unsere Daten?",
-        "a": "{hosting}. Datensicherungen sind verschlüsselt und liegen getrennt davon. Welche Dienste wir sonst einsetzen, steht öffentlich in der Liste der Unterauftragsbearbeiter."
+        "a": "{hosting}. {backup} Welche Dienste wir sonst einsetzen, steht öffentlich in der Liste der Unterauftragsbearbeiter."
       },
       "accounts": {
         "q": "Brauchen alle Beteiligten ein Konto?",
@@ -452,8 +456,15 @@
       "trial": {
         "q": "Was passiert nach den {days} Tagen?",
         "a": "Die Testphase ist kostenlos und endet ohne Kosten, wenn Sie kein Abo abschliessen. Für den Test braucht es keine Kreditkarte, und Ihre Daten können Sie jederzeit exportieren."
+      },
+      "termination": {
+        "q": "Wie kündigen wir, und was passiert mit unseren Daten?"
+      },
+      "prices": {
+        "q": "Können sich die Preise ändern, und wann ist eine Rechnung fällig?"
       }
-    }
+    },
+    "termsLink": "Mehr in den Nutzungsbedingungen"
   },
   "cta": {
     "titleLead": "Die nächste Sitzung kommt bestimmt.",
@@ -477,7 +488,9 @@
     "contactTitle": "Kontakt",
     "contact": "Kontakt",
     "login": "Anmelden",
-    "copyright": "© {year} hocX"
+    "copyright": "© {year} hocX",
+    "status": "Statusseite",
+    "verify": "Echtheit prüfen"
   },
   "comparison": {
     "eyebrow": "Vergleich",

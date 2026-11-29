@@ -27,7 +27,7 @@
     "ctaSecondary": "See the product",
     "bulletsLabel": "At a glance",
     "bulletNoCard": "No credit card",
-    "bulletEurope": "Servers in Europe"
+    "bulletEurope": "Servers in the EU"
   },
   "mock": {
     "url": "your-club.hocx.ch/minutes",
@@ -307,6 +307,10 @@
         "title": "On the go",
         "text": "As an app on your home screen, with its own editor for meetings on the phone."
       },
+      "accessibility": {
+        "title": "Keyboard friendly",
+        "text": "Everything works without a mouse, with a visible focus and an overview of all keyboard shortcuts (press “?”)."
+      },
       "languages": {
         "title": "Languages",
         "text": "{languages} – everyone in their own language."
@@ -374,7 +378,7 @@
     "subprocessors": "Sub-processors",
     "items": {
       "hosting": {
-        "title": "Servers in Europe"
+        "title": "Servers in the EU, backups in Germany"
       },
       "backup": {
         "title": "Encrypted backups"
@@ -435,7 +439,7 @@
       },
       "data": {
         "q": "Where is our data stored?",
-        "a": "{hosting}. Backups are encrypted and stored separately. The other services we use are listed publicly in the list of sub-processors."
+        "a": "{hosting}. {backup} The other services we use are listed publicly in the list of sub-processors."
       },
       "accounts": {
         "q": "Does everyone involved need an account?",
@@ -452,8 +456,15 @@
       "trial": {
         "q": "What happens after the {days} days?",
         "a": "The trial is free and ends at no cost if you don't take out a plan. No credit card is needed for the trial, and you can export your data at any time."
+      },
+      "termination": {
+        "q": "How do we cancel, and what happens to our data?"
+      },
+      "prices": {
+        "q": "Can prices change, and when is an invoice due?"
       }
-    }
+    },
+    "termsLink": "More in the Terms of Use"
   },
   "cta": {
     "titleLead": "The next meeting is coming.",
@@ -477,7 +488,9 @@
     "contactTitle": "Contact",
     "contact": "Contact",
     "login": "Sign in",
-    "copyright": "© {year} hocX"
+    "copyright": "© {year} hocX",
+    "status": "Status page",
+    "verify": "Check authenticity"
   },
   "comparison": {
     "eyebrow": "Comparison",

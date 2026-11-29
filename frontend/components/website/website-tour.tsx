@@ -7,14 +7,6 @@ import { Tabs } from "@/components/ui/tabs";
 import type { FeatureCode } from "@/lib/features.generated";
 import type { FeatureAvailability } from "@/lib/website/facts";
 
-import photoCampfire from "./tour-photos/photo-01-lager-feuer.jpg";
-import photoTent from "./tour-photos/photo-02-lager-zelt.jpg";
-import photoForest from "./tour-photos/photo-03-lager-wald.jpg";
-import photoLake from "./tour-photos/photo-04-lager-see.jpg";
-import photoGroup from "./tour-photos/photo-05-lager-gruppe.jpg";
-import photoHike from "./tour-photos/photo-06-lager-wanderung.jpg";
-import photoGame from "./tour-photos/photo-07-lager-spiel.jpg";
-
 // Produkt-Tour der Website: Reiter (gemeinsamer Baustein Tabs, APG mit Pfeiltasten) mit Text links
 // und einer stilisierten Oberfläche rechts (dekorativ, aria-hidden). Texte: website.tour.*.
 // Gehört ein Bereich zu einem buchbaren Feature, steht aus dem Preiskatalog (DB) dabei, ab welchem
@@ -32,15 +24,28 @@ export const TOUR_FEATURES: Partial<Record<TourTab, FeatureCode>> = {
 const POINTS = ["point1", "point2", "point3", "point4"] as const;
 const strong = (chunks: ReactNode) => <strong>{chunks}</strong>;
 
+// Gezeichnete Platzhalter statt Fotos (keine Bildrechte nötig): Landschaft als SVG, Farben aus
+// Tokens je Variante (website.css, .ws-photo-1 … .ws-photo-7), in Light und Dark.
 const PHOTOS = [
-  { src: photoLake, wide: true, tag: "bestOf", place: true },
-  { src: photoCampfire },
-  { src: photoForest, tag: "similar" },
-  { src: photoHike },
-  { src: photoGroup },
-  { src: photoTent },
-  { src: photoGame },
+  { variant: 1, wide: true, tag: "bestOf", place: true },
+  { variant: 2 },
+  { variant: 3, tag: "similar" },
+  { variant: 4 },
+  { variant: 5 },
+  { variant: 6 },
+  { variant: 7 },
 ] as const;
+
+function PhotoArt() {
+  return (
+    <svg className="ws-photo-art" viewBox="0 0 120 90" preserveAspectRatio="xMidYMid slice" focusable="false">
+      <rect className="ws-art-sky" width="120" height="90" />
+      <circle className="ws-art-sun" cx="88" cy="24" r="10" />
+      <path className="ws-art-far" d="M0 62 L26 34 L44 50 L66 26 L94 54 L120 40 L120 90 L0 90 Z" />
+      <path className="ws-art-near" d="M0 74 L30 56 L58 70 L86 52 L120 68 L120 90 L0 90 Z" />
+    </svg>
+  );
+}
 
 const SOURCES = [
   { key: "OneDrive", sub: "sourceOneDrive", logo: "On", active: true }, // i18n-ok: Produktname und Kürzel im Mockup
@@ -160,9 +165,8 @@ function PhotosMock({ t }: { t: T }) {
       </div>
       <div className="ws-photo-grid">
         {PHOTOS.map((photo, index) => (
-          <div key={index} className={"wide" in photo ? "ws-photo ws-photo-wide" : "ws-photo"}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo.src.src} alt="" width={photo.src.width} height={photo.src.height} loading="lazy" decoding="async" />
+          <div key={index} className={`ws-photo ws-photo-${photo.variant}${"wide" in photo ? " ws-photo-wide" : ""}`}>
+            <PhotoArt />
             {"tag" in photo ? <span className="ws-chip ws-chip-solid ws-photo-tag">{t(`mock.${photo.tag}`)}</span> : null}
             {"place" in photo ? <span className="ws-photo-place">{t("mock.place")}</span> : null}
           </div>

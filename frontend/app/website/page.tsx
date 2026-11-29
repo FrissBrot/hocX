@@ -45,13 +45,14 @@ const MORE_ITEMS: readonly { key: string; feature?: FeatureCode }[] = [
   { key: "search" },
   { key: "roles", feature: "custom_roles" },
   { key: "mobile" },
+  { key: "accessibility" },
   { key: "languages" },
   { key: "domain", feature: "custom_domain" },
   { key: "export" },
 ];
 const AUDIENCES = ["boards", "youth", "companies", "committees"] as const;
 const SECURITY_ITEMS = ["hosting", "backup", "login", "passwords", "contracts", "export"] as const;
-const FAQ_ITEMS = ["word", "data", "accounts", "mobile", "languages", "trial"] as const;
+const FAQ_ITEMS = ["word", "data", "accounts", "mobile", "languages", "trial", "termination", "prices"] as const;
 const OUTLINE = ["agendaWelcome", "agendaAttendance", "agendaFinances", "agendaAnniversary", "agendaTodos", "agendaEvents", "agendaMisc"] as const;
 const TRANSACTIONS = ["tx1", "tx2", "tx3"] as const;
 const NEWS_LIMIT = 5;
@@ -491,10 +492,20 @@ export default async function WebsitePage() {
                 </summary>
                 <p className="ws-muted ws-faq-answer">
                   {key === "data"
-                    ? t("faq.items.data.a", { hosting: legalFacts.hosting })
+                    ? t("faq.items.data.a", { hosting: legalFacts.hosting, backup: legalFacts.backup })
                     : key === "languages"
                       ? t("faq.items.languages.a", { languages })
-                      : t(`faq.items.${key}.a`)}
+                      : key === "termination" || key === "prices"
+                        ? legalFacts[key]
+                        : t(`faq.items.${key}.a`)}
+                  {key === "termination" || key === "prices" ? (
+                    <>
+                      {" "}
+                      <a href={websiteHref(base, "terms")} className="ws-text-link">
+                        {t("faq.termsLink")}
+                      </a>
+                    </>
+                  ) : null}
                 </p>
               </details>
             ))}
