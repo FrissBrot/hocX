@@ -49,7 +49,9 @@ PRODUCTION_ENVIRONMENT_NAMES = frozenset({"production", "prod"})
 # storage-worker (Security-Audit 2026-11-28, F-02): spricht frei konfigurierbare S3-Endpunkte an;
 # seine Module nutzen weder Sitzungen noch secret_crypto - Zugangsdaten der Storage-Profile
 # verschlüsselt STORAGE_CREDENTIALS_KEY (objstore_client), nicht ADMIN_AUTH_SECRET.
-SECRETLESS_PROCESS_KINDS = frozenset({"document-worker", "storage-worker"})
+# claude-connector (1.8): Connector-Dienst für Claude, liest Vereinsdaten nur über eigene Tokens -
+# signiert keine Sessions und braucht kein secret_crypto.
+SECRETLESS_PROCESS_KINDS = frozenset({"document-worker", "storage-worker", "claude-connector"})
 # Prozesse ohne Anmeldesitzungen, die aber ADMIN_AUTH_SECRET für secret_crypto brauchen (z. B.
 # Passwörter der Vereinsexporte): bekommen nur für AUTH_SECRET einen Zufallswert - damit lassen
 # sich keine Session-Cookies signieren (job-worker verarbeitet nicht vertrauenswürdige Uploads).
@@ -62,7 +64,7 @@ SESSIONLESS_PROCESS_KINDS = frozenset({"job-worker", "backup-worker"})
 # wäre wirkungslos). Nicht dabei: «backend» (dieselbe Prozessart haben alembic, admin_cli und
 # maintenance_cli, die ohne die Variable laufen dürfen - das Backend prüft beim Start in
 # app/core/db_role_guard.py) und «backup-worker» (braucht die Owner-Rolle für Dump und Restore).
-APP_ROLE_WORKER_KINDS = frozenset({"storage-worker", "document-worker", "job-worker"})
+APP_ROLE_WORKER_KINDS = frozenset({"storage-worker", "document-worker", "job-worker", "claude-connector"})
 
 
 class Settings(BaseSettings):
@@ -540,6 +542,34 @@ class Settings(BaseSettings):
     estimator_cutover_seconds: int = 60
     estimator_healthcheck_seconds: int = 60
 
+    # ── Claude-Zugriff (MCP-Connector, nur lesend, 1.8.0; app/claude_access) ──────────────────
+    # Host des Connector-Dienstes (eigener Container claude-connector, eigener Traefik-Router),
+    # z. B. connect.example.ch. Leer: Funktion nicht eingerichtet (Seiten zeigen einen Hinweis).
+    claude_connector_domain: str = ""
+    # Nur für Test-Stacks ohne TLS (E2E): Basis-URL statt https://<domain>
+    claude_connector_base_url_override: str = ""
+    # Zustimmungsseite in der Haupt-App (zentrale Domain); leer = https://<TRAEFIK_DOMAIN>/claude-connect
+    claude_connector_consent_url: str = ""
+    # Zulässige Client-ID-Metadaten-Dokumente (CIMD), kommagetrennt: nur Claude. Die genaue URL der
+    # gehosteten Claude-Apps ist beim ersten echten Verbindungsversuch zu bestätigen (Log
+    # «claude-connector: unbekannte client_id»).
+    claude_allowed_client_ids: str = "https://claude.ai/oauth/mcp-oauth-client-metadata"
+    # Exakte Redirect-URIs (Claude Web/Desktop/Mobile). Claude Code (Loopback) bewusst nicht.
+    claude_allowed_redirect_uris: str = "https://claude.ai/api/mcp/auth_callback"
+    # Nur Test-Stacks (HOCX_ENVIRONMENT=development): fester CIMD-Inhalt für einen Schein-Client
+    # (JSON mit client_id, client_name, redirect_uris) statt eines Abrufs übers Netz.
+    claude_test_client_metadata: str = ""
+    # Mengenlimits je Verbindung (Plan 5)
+    claude_limit_calls_per_minute: int = 60
+    claude_limit_calls_per_day: int = 1000
+    claude_limit_images_per_day: int = 300
+    claude_limit_originals_per_day: int = 30
+    claude_limit_text_chars_per_day: int = 20_000_000
+    # Interne Adresse des Connector-Dienstes für den Systemcheck (ohne Traefik)
+    claude_connector_internal_url: str = "http://claude-connector:8000"
+    # Takt des Aufräumjobs claude_access_cleanup (Minuten)
+    claude_access_cleanup_interval_minutes: int = 60
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property
@@ -646,6 +676,9 @@ class Settings(BaseSettings):
                     file=sys.stderr,
                 )
                 sys.exit(1)
+            if self.claude_connector_base_url_override.strip() or self.claude_test_client_metadata.strip():
+                print("FATAL: CLAUDE_CONNECTOR_BASE_URL_OVERRIDE/CLAUDE_TEST_CLIENT_METADATA are only allowed in test stacks.", file=sys.stderr)
+                sys.exit(1)
             if not self.auth_secure_cookies:
                 print("FATAL: AUTH_SECURE_COOKIES must be true in production.", file=sys.stderr)
                 sys.exit(1)
@@ -655,6 +688,34 @@ class Settings(BaseSettings):
             if self.initial_admin_password == "ChangeMe123!":
                 print("FATAL: The known development admin password is forbidden in production.", file=sys.stderr)
                 sys.exit(1)
+
+    @property
+    def claude_connector_base_url(self) -> str:
+        """Basis-URL des Connector-Dienstes ohne Schrägstrich am Ende ('' = nicht eingerichtet)."""
+        if self.claude_connector_base_url_override.strip():
+            return self.claude_connector_base_url_override.strip().rstrip("/")
+        domain = self.claude_connector_domain.strip().lower()
+        return f"https://{domain}" if domain else ""
+
+    @property
+    def claude_resource_url(self) -> str:
+        """RFC 9728 ``resource``: exakt die URL, die die Person in Claude einträgt."""
+        base = self.claude_connector_base_url
+        return f"{base}/mcp" if base else ""
+
+    @property
+    def claude_consent_url(self) -> str:
+        if self.claude_connector_consent_url.strip():
+            return self.claude_connector_consent_url.strip()
+        return f"https://{self.traefik_domain}/claude-connect" if self.traefik_domain else ""
+
+    @property
+    def claude_allowed_client_id_set(self) -> frozenset[str]:
+        return frozenset(item.strip() for item in self.claude_allowed_client_ids.split(",") if item.strip())
+
+    @property
+    def claude_allowed_redirect_uri_set(self) -> frozenset[str]:
+        return frozenset(item.strip() for item in self.claude_allowed_redirect_uris.split(",") if item.strip())
 
     @property
     def verify_base_url(self) -> str:

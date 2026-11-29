@@ -1,0 +1,228 @@
+"""Durchsetzung je Aufruf (Plan 4.1). Ein Modul, eine Reihenfolge:
+
+1. Token gültig, nicht abgelaufen; Verbindung für diese Resource und einen zulässigen Client.
+2. Verbindung ``active``, ``expires_at`` in der Zukunft.
+3. Konto aktiv, Login erlaubt, nicht ausgetreten, gleicher Mandant, ``session_revoke_at`` nicht
+   nach der Zustimmung; verlangt das Konto MFA und hat keinen Faktor: abgelehnt.
+   -> Schritte 1-3 schlagen als ``None`` fehl (HTTP 401, Claude meldet die Person neu an).
+4. Globaler Schalter an, Feature gebucht, Verein ``enabled``.
+5. Person nicht gesperrt und (bei «nur ausgewählte») freigeschaltet.
+   -> Schritte 4-5 ergeben ``Principal.blocked_reason``: jeder Werkzeugaufruf wird abgelehnt und
+      protokolliert (keine Anmeldeschleife in Claude).
+6. RLS binden.
+7. Rechte kürzen (``rights.cut_user``).
+8. Bereich: Vereins-Obergrenze ∧ Verbindung ∧ Leserecht (``Principal.area_denial``).
+9. ``require_permission`` mit dem gekürzten Benutzer (in ``tools/registry.py``), dann Service.
+10. Ausgabe nur über ``emit``: Prüfung der ausgegebenen Objekte gegen den Filter, Rahmen gegen
+    Prompt-Injection, Grössen- und Mengenlimits, Zugriffsprotokoll.
+
+Rollen, Rechte und Features kommen bei jedem Aufruf frisch aus der Datenbank (build_current_user).
+"""
+from __future__ import annotations
+
+import json
+import logging
+import time
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy import exists, select
+from sqlalchemy.orm import Session
+
+from app.claude_access import connections, settings_service, tokens
+from app.claude_access.config_schema import ConnectionConfig, parse_stored
+from app.claude_access.constants import AREA_PERMISSION, DATA_NOTICE, MAX_RESPONSE_CHARS
+from app.claude_access.rights import cut_user
+from app.core.config import settings
+from app.core.features_generated import F
+from app.core.mfa_policy import account_requires_mfa
+from app.core.security import CurrentUser, build_current_user
+from app.core.tenant_scope import bind_tenant_scope
+from app.models import AppUser, ClaudeConnection, Tenant, UserMfaFactor
+
+_logger = logging.getLogger("hocx.claude_access")
+
+
+@dataclass
+class Principal:
+    connection: ClaudeConnection
+    owner: AppUser
+    # Gekürzter Benutzer: nur Leserechte der Allowlist (Schritt 7)
+    user: CurrentUser
+    config: ConnectionConfig
+    caps: settings_service.TenantCaps
+    tenant_name: str
+    # Grund aus Schritt 4/5, der jeden Werkzeugaufruf sperrt (None = frei)
+    blocked_reason: str | None = None
+
+    @property
+    def tenant_id(self) -> int:
+        return self.connection.tenant_id
+
+    def area_denial(self, area: str) -> str | None:
+        """Warum ``area`` gerade nicht abrufbar ist (None = erlaubt)."""
+        if self.blocked_reason is not None:
+            return self.blocked_reason
+        if getattr(self.config, area, None) is None:
+            return "area_not_in_connection"
+        if area not in self.caps.areas:
+            return "area_capped"
+        if not self.user.can(AREA_PERMISSION[area]):
+            return "permission_missing"
+        return None
+
+    @property
+    def originals_allowed(self) -> bool:
+        photos = self.config.photos
+        return bool(photos is not None and photos.allow_originals and self.caps.allow_photo_originals)
+
+    @property
+    def mask_names(self) -> bool:
+        protocols = self.config.protocols
+        return self.caps.force_name_masking or protocols is None or protocols.mask_names
+
+
+def _account_ok(db: Session, owner: AppUser | None, connection: ClaudeConnection) -> bool:
+    if owner is None or not owner.is_active or not owner.login_enabled or owner.has_left:
+        return False
+    if owner.tenant_id != connection.tenant_id:
+        return False
+    return not connections.session_revoked_since(owner, connection)
+
+
+def resolve(db: Session, access_token: str | None, *, now: datetime | None = None) -> Principal | None:
+    """Schritte 1-8. ``None`` für jeden Grund aus 1-3 gleich (kein Orakel)."""
+    now = now or datetime.now(UTC)
+    row = tokens.find(db, access_token, "access")
+    if row is None or row.expires_at <= now:
+        return None
+    connection = db.get(ClaudeConnection, row.connection_id)
+    if connection is None or connection.status != "active" or connection.expires_at <= now:
+        return None
+    if not settings.claude_resource_url or connection.resource != settings.claude_resource_url:
+        return None
+    if connection.client_id not in settings.claude_allowed_client_id_set:
+        return None
+    owner = db.get(AppUser, connection.user_id)
+    if not _account_ok(db, owner, connection):
+        return None
+    config = parse_stored(connection.config)
+    if config is None:
+        return None
+    full_user = build_current_user(db, owner)
+    if full_user.current_tenant_id != connection.tenant_id:
+        return None
+    has_factor = bool(db.scalar(select(exists().where(UserMfaFactor.user_id == owner.id))))
+    if not has_factor and account_requires_mfa(
+        db, owner.id, permissions=full_user.permissions, tenant_id=full_user.current_tenant_id, role_requires_mfa=full_user.role_requires_mfa,
+    ):
+        return None
+    # Schritt 6: ab hier sieht die Session nur noch diesen Mandanten
+    bind_tenant_scope(db, connection.tenant_id)
+    caps = settings_service.tenant_caps(db, connection.tenant_id)
+    blocked = None
+    if not settings_service.platform_enabled(db):
+        blocked = "platform_disabled"
+    elif not full_user.has_feature(F.CLAUDE_ACCESS):
+        blocked = "feature_not_booked"
+    elif not caps.enabled:
+        blocked = "tenant_disabled"
+    else:
+        state = settings_service.user_state(db, connection.tenant_id, owner.id)
+        if state == "blocked":
+            blocked = "user_blocked"
+        elif not settings_service.user_effectively_allowed(caps, state):
+            blocked = "user_not_allowed"
+    tenant_name = db.scalar(select(Tenant.name).where(Tenant.id == connection.tenant_id)) or ""
+    return Principal(connection=connection, owner=owner, user=cut_user(full_user), config=config, caps=caps,
+                     tenant_name=tenant_name, blocked_reason=blocked)
+
+
+# ── Ausgabe ───────────────────────────────────────────────────────────────
+
+
+class ToolDenied(Exception):
+    """Ablehnung mit festem Grund; Text für Claude ohne Details (kein Orakel)."""
+
+    def __init__(self, reason: str, message: str = "Dieser Abruf ist für diese Verbindung nicht freigegeben.") -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.message = message
+
+
+class NotFound(ToolDenied):
+    """Fremde, nicht existierende und ausgefilterte IDs - wortgleich dieselbe Antwort."""
+
+    MESSAGE = "Nicht gefunden oder für diese Verbindung nicht freigegeben."
+
+    def __init__(self) -> None:
+        super().__init__("not_found", self.MESSAGE)
+
+
+@dataclass
+class Output:
+    """Ergebnis eines Werkzeugs vor ``emit``: strukturierte Daten, optional Markdown-Inhalt und
+    Bilder. ``items`` sind (area, public_id) aller ausgegebenen Objekte für die Nachprüfung."""
+
+    data: dict[str, Any]
+    area: str | None = None
+    items: list[tuple[str, uuid.UUID]] = field(default_factory=list)
+    content_markdown: str | None = None
+    images: list[tuple[bytes, str]] = field(default_factory=list)  # (bytes, mime)
+    originals: int = 0
+
+
+@dataclass
+class Emitted:
+    text: str
+    images: list[tuple[bytes, str]]
+    bytes_out: int
+    object_ids: list[uuid.UUID]
+
+
+# Nachprüfung je Bereich: liefert die Teilmenge der IDs, die der Filter erlaubt (sources/*)
+Verifier = Callable[[Session, Principal, list[uuid.UUID]], set[uuid.UUID]]
+VERIFIERS: dict[str, Verifier] = {}
+
+
+def register_verifier(area: str, verifier: Verifier) -> None:
+    VERIFIERS[area] = verifier
+
+
+def emit(db: Session, principal: Principal, output: Output) -> Emitted:
+    """Prüft jedes Objekt erneut gegen den Filter seines Bereichs, rahmt Inhalte, kürzt auf das
+    Grössenlimit und zählt Text/Bilder gegen die Tageslimits. Wirft NotFound, wenn ein Objekt
+    durch die Nachprüfung fällt (Programmfehler in einer Quelle - lieber nichts als zu viel)."""
+    from app.claude_access import limits
+
+    by_area: dict[str, list[uuid.UUID]] = {}
+    for area, public_id in output.items:
+        by_area.setdefault(area, []).append(public_id)
+    for area, ids in by_area.items():
+        if principal.area_denial(area) is not None:
+            raise ToolDenied("area_denied")
+        verifier = VERIFIERS.get(area)
+        if verifier is None:
+            raise ToolDenied("no_verifier")
+        allowed = verifier(db, principal, ids)
+        if not set(ids) <= allowed:
+            _logger.error("claude-connector: Nachprüfung verwirft Objekte (Bereich %s)", area)
+            raise NotFound()
+    payload = json.dumps(output.data, ensure_ascii=False, default=str)
+    parts = [f"[hocX] {DATA_NOTICE}", "Metadaten (JSON):", payload]
+    if output.content_markdown is not None:
+        parts += ["----- BEGINN DATEN AUS HOCX -----", output.content_markdown, "----- ENDE DATEN AUS HOCX -----"]
+    text = "\n".join(parts)
+    if len(text) > MAX_RESPONSE_CHARS:
+        text = text[: MAX_RESPONSE_CHARS - 200] + "\n[… gekürzt: Antwort zu lang - bitte Abschnitt/offset nutzen]\n----- ENDE DATEN AUS HOCX -----"
+    limits.consume(principal.connection.id, text_chars=len(text), images=len(output.images), originals=output.originals)
+    image_bytes = sum(len(data) for data, _ in output.images)
+    return Emitted(text=text, images=output.images, bytes_out=len(text.encode("utf-8")) + image_bytes,
+                   object_ids=[public_id for _, public_id in output.items])
+
+
+def elapsed_ms(started: float) -> int:
+    return int((time.monotonic() - started) * 1000)
