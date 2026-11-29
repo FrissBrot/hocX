@@ -82,6 +82,7 @@ _CHECK_TITLES_DE = {
     "video_queue": "Video-Warteschlange",
     "cloud_import": "Cloud-Import",
     "document_verification": "Öffentliche Prüfseite",
+    "claude_connector": "Claude-Connector",
     "object_storage": "Dateispeicher",
     "storage_migration": "Storage-Migration",
     "deploy_maintenance": "Wartungsmodus des Updates",
@@ -119,6 +120,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "video_queue": "Videos stauen sich in der Verarbeitung",
     "cloud_import": "Cloud-Import: Client-Secret läuft ab oder Importe hängen",
     "document_verification": "Öffentliche Prüfseite langsam",
+    "claude_connector": "Claude-Zugriff: auffällige Abrufe",
     "object_storage": "Dateispeicher nicht erreichbar",
     "storage_migration": "Storage-Migration braucht Aufmerksamkeit",
     "deploy_maintenance": "Wartungsmodus eines Updates ist noch aktiv",
@@ -297,6 +299,12 @@ def _check_message(check) -> str:
             )
         case "document_verification":
             return f"Prüf-Endpoint der Abgabebox antwortet nach {params.get('latencyMs')} ms - abgabebox-backend und Datenbank prüfen."
+        case "claude_connector":
+            return (
+                f"Letzte Stunde: {params.get('denied')} Ablehnungen, {params.get('limited')} Limitüberschreitungen, "
+                f"{params.get('errors')} Fehler; {params.get('tokenReuse')} widerrufene Verbindungen wegen Token-Wiederverwendung (24 h) "
+                "- Adminportal, Claude-Zugriff, prüfen; im Notfall den globalen Schalter ausschalten."
+            )
         case "object_storage":
             return "Der aktive Dateispeicher (S3) antwortet nicht - Uploads und Downloads schlagen fehl."
         case "backup":

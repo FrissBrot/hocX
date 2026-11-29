@@ -283,6 +283,7 @@ services:
       CLOUD_IMPORT_DROPBOX_APP_KEY: ${CLOUD_IMPORT_DROPBOX_APP_KEY:-}
       CLOUD_IMPORT_DROPBOX_APP_SECRET: ${CLOUD_IMPORT_DROPBOX_APP_SECRET:-}
       CLOUD_IMPORT_WEBDAV_ENABLED: ${CLOUD_IMPORT_WEBDAV_ENABLED:-true}
+      CLAUDE_CONNECTOR_DOMAIN: ${CLAUDE_CONNECTOR_DOMAIN:-}
       LOCAL_S3_ENDPOINT: http://local-s3:3900
       LOCAL_S3_BUCKET: hocx-main
       LOCAL_S3_ABGABEBOX_BUCKET: hocx-abgabebox
@@ -976,6 +977,64 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Claude-Zugriff (MCP-Connector, 1.8): eigene App ohne die Router der Haupt-App, siehe
+  # docker-compose.release.yml. Ohne CLAUDE_CONNECTOR_DOMAIN «nicht eingerichtet».
+  claude-connector:
+    build:
+      context: ./backend
+    user: "0:0"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 256
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOCX_ENVIRONMENT: development
+      DATABASE_URL: ${DATABASE_URL}
+      APP_DATABASE_URL: ${APP_DATABASE_URL}
+      HOCX_PROCESS_KIND: claude-connector
+      DB_POOL_SIZE: "4"
+      DB_MAX_OVERFLOW: "2"
+      PYTHONPATH: /app
+      STORAGE_ROOT: /app/storage
+      UPLOAD_ROOT: /app/storage/uploads
+      STORAGE_CREDENTIALS_KEY: ${STORAGE_CREDENTIALS_KEY:-}
+      STORAGE_WORK_ROOT: /app/storage-local/work
+      REDIS_URL: redis://redis:6379/0
+      TRAEFIK_DOMAIN: ${TRAEFIK_DOMAIN:-}
+      CLAUDE_CONNECTOR_DOMAIN: ${CLAUDE_CONNECTOR_DOMAIN:-}
+    command: ["uvicorn", "app.claude_access.connector_app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]
+    volumes:
+      - ./backend:/app
+      - ${HOCX_STORAGE_PATH:-./storage}:/app/storage:ro
+      - ./storage-local/work:/app/storage-local/work
+    networks:
+      - default
+      - storage
+      - cache
+    depends_on:
+      backend:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${COMPOSE_PROJECT_NAME}_default"
+      - "traefik.http.routers.hocx-claude-connector.rule=Host(`${CLAUDE_CONNECTOR_DOMAIN:-claude-connector.invalid}`) && (Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`))"
+      - "traefik.http.routers.hocx-claude-connector.entrypoints=websecure"
+      - "traefik.http.routers.hocx-claude-connector.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.hocx-claude-connector.service=hocx-claude-connector"
+      - "traefik.http.services.hocx-claude-connector.loadbalancer.server.port=8000"
     logging:
       driver: json-file
       options:

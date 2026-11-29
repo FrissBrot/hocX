@@ -332,3 +332,14 @@ __all__ += ["IntegrationConnection", "IntegrationSource", "PhotoTimeMarkerLink",
 from app.models.video_entities import VideoAsset  # noqa: E402 - eigene Datei, siehe Migration 0337
 
 __all__ += ["VideoAsset"]
+
+from app.models.claude_access_entities import (  # noqa: E402 - Claude-Zugriff, Migration 0338
+    ClaudeAccessLog,
+    ClaudeAccessPlatform,
+    ClaudeAccessTenant,
+    ClaudeAccessUser,
+    ClaudeConnection,
+    ClaudeConnectionToken,
+)
+
+__all__ += ["ClaudeAccessLog", "ClaudeAccessPlatform", "ClaudeAccessTenant", "ClaudeAccessUser", "ClaudeConnection", "ClaudeConnectionToken"]

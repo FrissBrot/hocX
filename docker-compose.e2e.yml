@@ -43,6 +43,19 @@ services:
       # Eigene Origin des Google Pickers: anderer Host als die App (Cookies host-only), Chromium
       # löst *.localhost selbst auf 127.0.0.1 auf
       CLOUD_IMPORT_PICKER_DOMAIN: picker.localhost:13000
+      # Claude-Zugriff: Connector ohne TLS auf Port 18100, Schein-Client (CIMD fest, nur Test-Stacks)
+      CLAUDE_CONNECTOR_BASE_URL_OVERRIDE: http://127.0.0.1:18100
+      CLAUDE_CONNECTOR_CONSENT_URL: http://127.0.0.1:13000/claude-connect
+      CLAUDE_CONNECTOR_INTERNAL_URL: http://claude-connector:8000
+  claude-connector:
+    ports: !override
+      - "127.0.0.1:18100:8000"
+    environment:
+      CLAUDE_CONNECTOR_BASE_URL_OVERRIDE: http://127.0.0.1:18100
+      CLAUDE_CONNECTOR_CONSENT_URL: http://127.0.0.1:13000/claude-connect
+      CLAUDE_ALLOWED_CLIENT_IDS: https://claude-e2e.test/client-metadata
+      CLAUDE_ALLOWED_REDIRECT_URIS: https://claude-e2e.test/callback
+      CLAUDE_TEST_CLIENT_METADATA: '{"client_id": "https://claude-e2e.test/client-metadata", "client_name": "E2E-Client", "redirect_uris": ["https://claude-e2e.test/callback"]}'
   job-worker:
     environment:
       # Datei-Import: nachgebaute Cloud-Anbieter (services/cloud_import/fake_*.py), nur dieser

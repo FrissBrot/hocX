@@ -125,6 +125,108 @@
         "kassier"
       ]
     },
+    "POST /api/claude-access/consent/approve": {
+      "handler": "claude_access.approve_consent",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/claude-access/me/connections": {
+      "handler": "claude_access.create_my_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "PATCH /api/claude-access/me/connections/{connection_id}": {
+      "handler": "claude_access.update_my_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/claude-access/me/connections/{connection_id}/prepare": {
+      "handler": "claude_access.prepare_my_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/claude-access/me/options": {
+      "handler": "claude_access.get_my_options",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/claude-access/me/preview": {
+      "handler": "claude_access.preview_my_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/claude-access/tenant": {
+      "handler": "claude_access.get_tenant_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/claude-access/tenant": {
+      "handler": "claude_access.put_tenant_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/claude-access/tenant/connections": {
+      "handler": "claude_access.list_tenant_connections",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/claude-access/tenant/connections/{connection_id}/log": {
+      "handler": "claude_access.get_tenant_connection_log",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/claude-access/tenant/connections/{connection_id}/revoke": {
+      "handler": "claude_access.revoke_tenant_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/claude-access/tenant/users": {
+      "handler": "claude_access.list_tenant_users",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/claude-access/tenant/users/search": {
+      "handler": "claude_access.search_tenant_users",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/claude-access/tenant/users/{user_id}": {
+      "handler": "claude_access.put_tenant_user",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/cloud-import/jobs": {
       "handler": "cloud_import.list_import_jobs",
       "allowed": [

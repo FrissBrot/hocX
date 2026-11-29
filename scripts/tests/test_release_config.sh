@@ -16,7 +16,8 @@ docker compose -p hocx-tests -f docker-compose.tests.yml --profile tests config 
 docker compose -p hocx-e2e --env-file .env.e2e.example -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.e2e.yml config --quiet
 
 # MAIN-OPS-005: Redis haengt nur im internen Netz "cache", das ausser Redis nur backend und job-worker
-# nutzen (job-worker seit 1.6: Token-Bucket der Cloud-Downloads, CHANGELOG [1.6.0]).
+# nutzen (job-worker seit 1.6: Token-Bucket der Cloud-Downloads, CHANGELOG [1.6.0]; claude-connector
+# seit 1.8: Autorisierungscodes, Mengenlimits und Zähler des Claude-Zugriffs).
 assert_redis_isolated() {
   EXPECTED_CACHE_USERS="$1" python3 -c '
 import json, os, sys
@@ -28,8 +29,8 @@ expected = os.environ["EXPECTED_CACHE_USERS"].split()
 assert users == expected, f"cache-Netz genutzt von: {users}"
 '
 }
-docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" config --format json | assert_redis_isolated "backend job-worker redis"
-docker compose -p hocx-e2e --env-file .env.e2e.example -f docker-compose.yml -f docker-compose.dev.yml config --format json | assert_redis_isolated "backend redis"
+docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" config --format json | assert_redis_isolated "backend claude-connector job-worker redis"
+docker compose -p hocx-e2e --env-file .env.e2e.example -f docker-compose.yml -f docker-compose.dev.yml config --format json | assert_redis_isolated "backend claude-connector redis"
 
 # Jeder von Traefik angesprochene Dienst in mehr als einem Netz nennt das Netz für Traefik - sonst
 # wählt Traefik je nach Reihenfolge eine IP in einem internen Netz, das es nicht erreicht (504).
@@ -131,7 +132,7 @@ if grep -q 'env_file:' docker-compose.release.yml; then
   exit 1
 fi
 
-test "$(grep -c 'read_only: true' docker-compose.release.yml)" -eq 14  # +local-s3, storage-init, storage-worker (Objektspeicher), backup-worker, document-worker, job-worker, admin-frontend
+test "$(grep -c 'read_only: true' docker-compose.release.yml)" -eq 15  # +local-s3, storage-init, storage-worker (Objektspeicher), backup-worker, document-worker, job-worker, admin-frontend, claude-connector
 
 # Der document-worker verarbeitet nicht vertrauenswürdige Dateien: keine Anmelde-/Admin-Secrets
 # und keine Owner-Datenbank-URL (Audit DOCMGMT-003, Entscheidung Worker-Secrets).
@@ -171,6 +172,15 @@ fi
 grep -q 'DATABASE_URL_FILE: /run/secrets/database_url' <<< "$backup_worker_block"
 grep -q -- '- admin_auth_secret$' <<< "$backup_worker_block"
 grep -q 'HOCX_PROCESS_KIND: backup-worker' <<< "$backup_worker_block"
+# claude-connector (1.8): keine Sitzungs-/Admin-Secrets, keine Owner-URL, nur hocx_app.
+claude_connector_block="$(release_service_block claude-connector)"
+test -n "$claude_connector_block" || { echo "claude-connector fehlt in docker-compose.release.yml" >&2; exit 1; }
+if grep -Eq 'AUTH_SECRET|auth_secret|DATABASE_URL_FILE: /run/secrets/database_url|- database_url$|^ *DATABASE_URL:|docker-api' <<< "$claude_connector_block"; then
+  echo "claude-connector darf weder AUTH_SECRET/ADMIN_AUTH_SECRET noch die Owner-DB-URL noch docker-api erhalten." >&2
+  exit 1
+fi
+grep -q 'HOCX_PROCESS_KIND: claude-connector' <<< "$claude_connector_block"
+grep -q 'APP_DATABASE_URL_FILE: /run/secrets/app_database_url' <<< "$claude_connector_block"
 # Die Prozessarten ersetzen die Sitzungs-Secrets durch Zufallswerte (app/core/config.py).
 grep -Eq '^SECRETLESS_PROCESS_KINDS = frozenset\(\{[^}]*"storage-worker"' backend/app/core/config.py \
   || { echo "config.py: storage-worker fehlt in SECRETLESS_PROCESS_KINDS" >&2; exit 1; }
@@ -183,7 +193,7 @@ grep -Eq '^SESSIONLESS_PROCESS_KINDS = frozenset\(\{[^}]*"backup-worker"' backen
 #   if grep -Eq 'AUTH_SECRET|auth_secret' <<< "$storage_worker_block"; then exit 1; fi
 #   if grep -Eq '^ *AUTH_SECRET_FILE|- auth_secret$' <<< "$backup_worker_block"; then exit 1; fi
 
-test "$(grep -c 'no-new-privileges:true' docker-compose.release.yml)" -eq 14  # + job-worker, admin-frontend
+test "$(grep -c 'no-new-privileges:true' docker-compose.release.yml)" -eq 15  # + job-worker, admin-frontend, claude-connector
 
 # Audit finding, 2026-08-27: docker-compose.traefik.yml/docker-compose.clamav.yml (the
 # actual prod Traefik/ClamAV - deploy.sh/verify_release.sh never include the base
@@ -290,7 +300,7 @@ fi
 
 # Worker mit dem Backend-Image (Release 1.2.0): im Release-Manifest vermerkt, beim Rollback auf
 # ein Release ohne sie gestoppt statt mit dem neuen Image weiterlaufend.
-grep -q '^BACKEND_IMAGE_WORKERS=(storage-worker backup-worker document-worker job-worker)$' scripts/deploy.sh
+grep -q '^BACKEND_IMAGE_WORKERS=(storage-worker backup-worker document-worker job-worker claude-connector)$' scripts/deploy.sh
 grep -q 'HOCX_BACKEND_WORKERS=' scripts/deploy.sh
 for worker in storage-worker backup-worker document-worker; do
   grep -q "^  ${worker}:$" docker-compose.release.yml || { echo "$worker fehlt in docker-compose.release.yml" >&2; exit 1; }

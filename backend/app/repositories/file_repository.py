@@ -37,6 +37,7 @@ from app.services import public_id_service
 from app.services.capture_date import date_source_sql, effective_capture_date_sql
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.services.photo_search import SearchPlan, build_search_plan, search_scores_subquery
+from app.repositories.connector_scope import ConnectorPhotoScope
 
 # Cap for the "list every tag/origin-tag currently in use" suggestion query - this app is
 # per-tenant scout/school data (hundreds to low thousands of files), not enterprise scale,
@@ -439,6 +440,7 @@ class StoredFileRepository:
         near=None,
         time_marker_id: uuid.UUID | None = None,
         media_kind: str | None = None,
+        connector_scope: "ConnectorPhotoScope | None" = None,
     ):
         """Gefilterte Files-Overview (ohne Sortierung/Paging) - gemeinsam für die Liste und die
         Tageszählung der Zeitleiste, damit beide genau dieselben Fotos sehen.
@@ -551,6 +553,21 @@ class StoredFileRepository:
             query = query.where(union_query.c.group_date >= date_from)
         if date_to is not None:
             query = query.where(union_query.c.group_date <= date_to)
+        if connector_scope is not None:
+            # Claude-Zugriff (app/claude_access): Filter einer Verbindung - mehrere Quellen, Tags
+            # mit ODER, Alben und Einzelfotos mit ODER (zusätzlich zu allen übrigen Filtern).
+            query = query.where(union_query.c.source.in_(list(connector_scope.sources)))
+            if connector_scope.tags_any:
+                query = query.where(or_(*[
+                    or_(union_query.c.tags.op("@>")(cast(literal(json.dumps([tag]), type_=String), JSONB)), union_query.c.origin_tag == tag)
+                    for tag in connector_scope.tags_any
+                ]))
+            if connector_scope.album_ids or connector_scope.file_ids:
+                in_album = select(PhotoAlbumItem.file_id).where(PhotoAlbumItem.album_id.in_(list(connector_scope.album_ids)))
+                query = query.where(or_(
+                    union_query.c.public_id.in_(in_album) if connector_scope.album_ids else literal(False),
+                    union_query.c.public_id.in_(list(connector_scope.file_ids)) if connector_scope.file_ids else literal(False),
+                ))
         if readable_assignment_ids is not None:
             # Reichweite «nur zugewiesene» (Phase 4/5): Abgabe-Dateien nicht lesbarer Aufträge fehlen
             from app.services.context_visibility_service import abgabe_scope_clause
@@ -592,6 +609,11 @@ class StoredFileRepository:
             protocol_scope=protocol_scope,
         )
         return query.with_only_columns(union_query.c.id)
+
+    def count_tenant_files(self, db: Session, tenant_id: int, **filters) -> int:
+        """Anzahl der Einträge mit denselben Filtern wie list_tenant_files (ohne Suche)."""
+        query, union_query, _scores = self._overview_query(tenant_id, **filters)
+        return int(db.scalar(select(func.count()).select_from(query.with_only_columns(union_query.c.id).subquery())) or 0)
 
     def tenant_files_timeline(
         self,
@@ -643,6 +665,7 @@ class StoredFileRepository:
         near_sort: bool = True,
         time_marker_id: uuid.UUID | None = None,
         media_kind: str | None = None,
+        connector_scope: "ConnectorPhotoScope | None" = None,
     ) -> list[Row]:
         """Every "Dateien"/"Fotos" the tenant has produced by uploading something - protocol
         images, the raw .docx/.pdf a word-import was read from, abgabebox submission uploads,
@@ -678,7 +701,7 @@ class StoredFileRepository:
             file_ids=file_ids, album_id=album_id, exclude_album_id=exclude_album_id, album_share_pending=album_share_pending,
             date_from=date_from, date_to=date_to, viewer_tenant_id=viewer_tenant_id,
             readable_assignment_ids=readable_assignment_ids, upload_job_id=upload_job_id, protocol_scope=protocol_scope, near=near,
-            time_marker_id=time_marker_id, media_kind=media_kind,
+            time_marker_id=time_marker_id, media_kind=media_kind, connector_scope=connector_scope,
         )
 
         sort_column = {

@@ -1,0 +1,150 @@
+"""Protokolle für den Claude-Zugriff (Plan 2.3, 4.1; Entscheid 11: nur abgeschlossene).
+
+Lesbar ist, was die App dem gekürzten Benutzer zeigt (``AccessService.protocol_read_scope``) -
+geschnitten mit «abgeschlossen» (auch eingeschränkte Leser sehen nie Entwürfe) und den Filtern der
+Verbindung (Vorlagen, Sitzungsdatum). Text kommt aus ``element_blocks`` (``render``).
+"""
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+from datetime import date
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.claude_access import render
+from app.claude_access.masking import Masker
+from app.claude_access.policy import NotFound, Principal, register_verifier
+from app.core.sql_like import LIKE_ESCAPE, contains_pattern
+from app.models import AppUser, Protocol, Template
+from app.services.access_service import FINAL_PROTOCOL_STATUS, AccessService
+
+
+@dataclass(frozen=True)
+class ListArgs:
+    template_id: uuid.UUID | None = None
+    date_from: date | None = None
+    date_to: date | None = None
+    query: str | None = None
+
+
+def _base(db: Session, principal: Principal):
+    """Alle Protokolle, die die Verbindung zeigt - als Select (ohne Sortierung/Paging)."""
+    filters = principal.config.protocols
+    if filters is None or principal.area_denial("protocols") is not None:
+        return None
+    scope = AccessService().protocol_read_scope(db, principal.user)
+    statement = select(Protocol).where(Protocol.tenant_id == principal.tenant_id, Protocol.status == FINAL_PROTOCOL_STATUS)
+    if scope is not None:
+        # Ohne meetings.read_drafts ist scope nie None; sonst gilt die Regel der App (final/assigned/none)
+        statement = statement.where(scope.readable(Protocol.id))
+    if filters.template_ids:
+        statement = statement.where(Protocol.template_id.in_(
+            select(Template.id).where(Template.public_id.in_(filters.template_ids), Template.tenant_id == principal.tenant_id)))
+    if filters.date_from is not None:
+        statement = statement.where(Protocol.protocol_date >= filters.date_from)
+    if filters.date_to is not None:
+        statement = statement.where(Protocol.protocol_date <= filters.date_to)
+    return statement
+
+
+def list_protocols(db: Session, principal: Principal, args: ListArgs, *, offset: int, limit: int) -> list[tuple[Protocol, str]]:
+    statement = _base(db, principal)
+    if statement is None:
+        return []
+    if args.template_id is not None:
+        statement = statement.where(Protocol.template_id.in_(
+            select(Template.id).where(Template.public_id == args.template_id, Template.tenant_id == principal.tenant_id)))
+    if args.date_from is not None:
+        statement = statement.where(Protocol.protocol_date >= args.date_from)
+    if args.date_to is not None:
+        statement = statement.where(Protocol.protocol_date <= args.date_to)
+    if args.query:
+        pattern = contains_pattern(args.query)
+        statement = statement.where(Protocol.protocol_number.ilike(pattern, escape=LIKE_ESCAPE) | Protocol.title.ilike(pattern, escape=LIKE_ESCAPE))
+    rows = list(db.scalars(statement.order_by(Protocol.protocol_date.desc(), Protocol.id.desc()).offset(offset).limit(limit)))
+    names = _template_names(db, principal.tenant_id, {row.template_id for row in rows})
+    return [(row, names.get(row.template_id, "")) for row in rows]
+
+
+def count(db: Session, principal: Principal) -> int:
+    from sqlalchemy import func
+
+    statement = _base(db, principal)
+    if statement is None:
+        return 0
+    return int(db.scalar(select(func.count()).select_from(statement.with_only_columns(Protocol.id).subquery())) or 0)
+
+
+def _template_names(db: Session, tenant_id: int, ids: set[int]) -> dict[int, str]:
+    if not ids:
+        return {}
+    return dict(db.execute(select(Template.id, Template.name).where(Template.id.in_(ids), Template.tenant_id == tenant_id)).all())
+
+
+def verify(db: Session, principal: Principal, ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    statement = _base(db, principal)
+    if statement is None or not ids:
+        return set()
+    return set(db.scalars(statement.with_only_columns(Protocol.public_id).where(Protocol.public_id.in_(list(dict.fromkeys(ids))))))
+
+
+register_verifier("protocols", verify)
+
+
+def get_protocol(db: Session, principal: Principal, protocol_id: uuid.UUID) -> tuple[Protocol, str]:
+    """Protokoll der Verbindung oder NotFound - fremde, unbekannte, Entwürfe und ausgefilterte
+    ergeben dieselbe Antwort."""
+    statement = _base(db, principal)
+    if statement is None:
+        raise NotFound()
+    protocol = db.scalar(statement.where(Protocol.public_id == protocol_id))
+    if protocol is None or not AccessService().can_read_protocol(db, principal.user, protocol.id):
+        raise NotFound()
+    return protocol, _template_names(db, principal.tenant_id, {protocol.template_id}).get(protocol.template_id, "")
+
+
+def masker(db: Session, tenant_id: int) -> Masker:
+    rows = db.execute(select(AppUser.id, AppUser.first_name, AppUser.last_name, AppUser.display_name).where(AppUser.tenant_id == tenant_id)).all()
+    return Masker.from_people([(row.id, row.first_name, row.last_name, row.display_name) for row in rows])
+
+
+def _image_refs(db: Session, ctx, protocol: Protocol) -> dict[str, list[tuple[uuid.UUID, str]]]:
+    content = ctx.protocol_content(protocol)
+    refs: dict[str, list[tuple[uuid.UUID, str]]] = {}
+    for element in content.elements:
+        for block in content.blocks(element.id):
+            images = content.images(block.id)
+            if images:
+                refs[str(block.public_id)] = [
+                    (row.StoredFile.public_id, row.ProtocolImage.caption or row.ProtocolImage.title or row.StoredFile.original_name)
+                    for row in images
+                ]
+    return refs
+
+
+@dataclass(frozen=True)
+class RenderedProtocol:
+    markdown: str
+    photo_ids: list[uuid.UUID]
+
+
+def render_markdown(db: Session, principal: Principal, protocol: Protocol, template_name: str, *, section: str | None = None,
+                    mask: bool | None = None) -> RenderedProtocol:
+    from app.claude_access.sources import photos
+    from app.documents.providers.protocol import element_blocks
+
+    language = principal.owner.preferred_language or "de"
+    ctx = render.build_context(db, tenant_id=principal.tenant_id, user=principal.user, language=language, protocol=protocol)
+    elements = element_blocks(ctx, protocol)
+    refs = _image_refs(db, ctx, protocol)
+    all_photo_ids = [photo_id for items in refs.values() for photo_id, _ in items]
+    visible = photos.verify(db, principal, all_photo_ids) if principal.area_denial("photos") is None else set()
+    title = protocol.title or protocol.protocol_number
+    header = [f"# Protokoll {protocol.protocol_number}: {title}", f"Datum: {protocol.protocol_date.isoformat()} · Vorlage: {template_name}"]
+    text, referenced = render.render_protocol(elements, header=header, language=language, image_refs=refs, visible_photo_ids=visible,
+                                              section=section)
+    if principal.mask_names if mask is None else mask:
+        text = masker(db, principal.tenant_id).mask(text)
+    return RenderedProtocol(markdown=text, photo_ids=referenced)

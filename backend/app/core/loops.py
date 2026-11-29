@@ -448,6 +448,18 @@ async def protocol_change_log_cleanup_loop() -> None:
     )
 
 
+async def claude_access_cleanup_loop() -> None:
+    """Claude-Zugriff (1.8): abgelaufene Verbindungen beenden, abgelaufene Tokens, Zugriffsprotokoll
+    nach 90 Tagen und beendete Verbindungen 90 Tage nach dem Ende löschen."""
+    from app.claude_access import cleanup
+
+    await run_advisory_locked_loop(
+        name="claude_access_cleanup",
+        interval_seconds=settings.claude_access_cleanup_interval_minutes * 60,
+        task=cleanup.run,
+    )
+
+
 async def password_breach_recheck_loop() -> None:
     """Nachtjob der Leak-Prüfung (1.5.2): merkt Konten und Plattform-Admins vor, deren letzte
     Prüfung älter als PASSWORD_BREACH_RECHECK_DAYS ist - die nächste Anmeldung prüft dann ohne
@@ -512,6 +524,7 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     security_incident_retention_loop,
     password_breach_recheck_loop,
     protocol_change_log_cleanup_loop,
+    claude_access_cleanup_loop,
 )
 
 # Schwer: CPU, Speicher, ClamAV, lange Transaktionen oder grosse Löschläufe - job-worker.

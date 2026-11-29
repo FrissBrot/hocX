@@ -218,7 +218,8 @@
     "custom_roles": "Ruoli personalizzati",
     "photo_sharing": "Condivisione di foto",
     "document_designer": "Designer di documenti",
-    "todo_fines": "Multe per compiti"
+    "todo_fines": "Multe per compiti",
+    "claude_access": "Accesso Claude"
   },
   "featureDescriptions": {
     "finance": "Libro cassa, quote e multe",
@@ -229,7 +230,8 @@
     "custom_roles": "Creare ruoli propri e adattare i diritti dei ruoli standard",
     "photo_sharing": "Link di condivisione pubblici e album condivisi con club partner",
     "document_designer": "Progettare modelli e blocchi di documenti propri nel Document Studio",
-    "todo_fines": "Multe per attività completate in ritardo, secondo regole e tariffe"
+    "todo_fines": "Multe per attività completate in ritardo, secondo regole e tariffe",
+    "claude_access": "I membri possono collegare dati selezionati del club, in sola lettura, al proprio Claude"
   },
   "featureNotice": {
     "readOnly": "«{name}» non fa più parte del suo abbonamento. I dati esistenti restano visibili, le modifiche sono bloccate.",

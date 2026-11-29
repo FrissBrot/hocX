@@ -546,6 +546,9 @@ def _replay_erasure_journal(database_url: str, entries: list[Any], *, archive: s
     engine = create_engine(database_url, poolclass=NullPool, hide_parameters=True)
     try:
         with Session(engine) as session, get_object_store().bound_to(engine.connect):
+            # Claude-Zugriff: Tokens aus dem Sicherungsstand nie weiterverwenden (auch ohne Replay)
+            erasure_journal.invalidate_claude_tokens(session)
+            session.commit()
             pending = erasure_journal.pending(session, entries)
             carried = [entry for entry in entries if entry.waived_at is not None]
             if skip_reason is not None:

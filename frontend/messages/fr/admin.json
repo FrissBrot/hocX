@@ -2092,5 +2092,24 @@
       "pendingNever": "Les organisations n'ont encore jamais été informées de cette liste.",
       "lastSent": "Dernière information des organisations : {date}"
     }
+  },
+  "admin": {
+    "jobs": {
+      "jobNames": {
+        "claude_access_cleanup": {
+          "title": "Nettoyer l’accès Claude",
+          "description": "Toutes les heures : termine les connexions Claude expirées, supprime les jetons expirés, le journal d’accès après 90 jours et les connexions terminées 90 jours après leur fin."
+        }
+      }
+    },
+    "system": {
+      "checks": {
+        "claude_connector": {
+          "title": "Connecteur Claude",
+          "detail": "{configured, select, 0 {Non configuré} other {Réponse en {latencyMs, number} ms · dernière heure : {denied, number} refus, {limited, number} dépassements de limite, {errors, number} erreurs · {tokenReuse, number} réutilisations de jeton (24 h)}}",
+          "problem": "Accès Claude : requêtes inhabituelles"
+        }
+      }
+    }
   }
 }

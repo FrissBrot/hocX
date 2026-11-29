@@ -250,6 +250,9 @@ def _replay_erasures(db: Session, ctx: jobs.JobCtx, job: BackupRestoreJob, metad
     from app.services import erasure_journal
 
     options = job.options or {}
+    # Claude-Zugriff: Tokens aus dem Sicherungsstand nie weiterverwenden (auch ohne Replay)
+    erasure_journal.invalidate_claude_tokens(target, tenant_id=tenant_id)
+    target.commit()
     snapshot_at = datetime.fromisoformat(str(metadata["snapshot_at"]))
     # Kandidaten (auch verzichtete - sie werden mit übernommen, aber nie angewendet).
     candidates = erasure_journal.entries_since(db, erasure_journal.replay_since(snapshot_at))
