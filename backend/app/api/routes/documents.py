@@ -16,7 +16,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from sqlalchemy import and_, not_, or_, select
+from sqlalchemy import and_, false, or_, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -560,22 +560,18 @@ def list_document_exports(
     view = document_service.document_view_key(db, user)
     if view != document_service.FULL_VIEW:
         statement = statement.where(or_(DocumentExport.protocol_id.is_(None), DocumentExport.options_json["view"].astext == view))
-    # Fremde Exporte ohne Protokollbezug (AccessService.foreign_export_allows): nur, wenn die
-    # eigenen Exporte vollständig wären, und nur mit den Datenrechten, die ihr Inhalt verlangte
-    # (Mitgliederdaten, Finanzen) - sonst stünde z. B. die Mitgliederliste mit E-Mail-Adressen für
-    # die Kasse zum Download bereit. Exporte ohne gespeicherte Angabe (Altbestand) zählen als «alle».
-    own_or_protocol = or_(DocumentExport.protocol_id.is_not(None), DocumentExport.created_by == user.user_id)
-    lacking = permissions.lacking_export_access(user)
-    if not document_service.exports_are_complete(db, user):
-        statement = statement.where(own_or_protocol)
-    elif lacking:
-        statement = statement.where(or_(
-            own_or_protocol,
-            and_(
-                DocumentExport.options_json.has_key("access"),
-                *(not_(DocumentExport.options_json.contains({"access": [tag]})) for tag in lacking),
-            ),
-        ))
+    # Fremde Exporte (AccessService.foreign_export_allows): nur mit den Datenrechten, die ihr Inhalt
+    # verlangte (Mitgliederdaten, Finanzen, Bilder) - sonst stünde z. B. die Mitgliederliste mit
+    # E-Mail-Adressen für die Kasse zum Download bereit, auch als Teil einer eigenen
+    # Protokollvorlage. Ohne Protokollbezug zusätzlich nur, wenn die eigenen Exporte vollständig
+    # wären. Altbestand ohne gespeicherte Angabe: ohne Protokollbezug EXPORT_ACCESS_TAGS, mit
+    # Protokollbezug wie bisher (nur die Sicht).
+    non_protocol_ok = document_service.export_access_clause(user, protocol=False) if document_service.exports_are_complete(db, user) else false()
+    statement = statement.where(or_(
+        DocumentExport.created_by == user.user_id,
+        and_(DocumentExport.protocol_id.is_not(None), document_service.export_access_clause(user, protocol=True)),
+        and_(DocumentExport.protocol_id.is_(None), non_protocol_ok),
+    ))
     if document_type:
         statement = statement.where(DocumentExport.document_type == document_type)
     exports = db.scalars(statement.order_by(DocumentExport.created_at.desc(), DocumentExport.id.desc()).offset(offset).limit(limit))

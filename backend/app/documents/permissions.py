@@ -54,26 +54,45 @@ def sees_personal_data(user: CurrentUser) -> bool:
     return user.can(P.PARTICIPANTS_MANAGE) or user.can(P.MEETINGS_EDIT)
 
 
-# Datenrechte eines Exports (BuildContext.used_access, gespeichert in options_json.access)
+# Datenrechte eines Exports (BuildContext.used_access, gespeichert in options_json.access).
+# Altbestand ohne Angabe zählt als diese beiden (Stand vor «files»/«photos», wie bisher lesbar).
 EXPORT_ACCESS_TAGS = ("writer", "finance")
 
 
 def lacking_export_access(user: CurrentUser) -> list[str]:
     """Welche Datenrechte dem Konto für fremde Exporte fehlen. «writer»-Dokumente können
-    Kontaktdaten enthalten (Mitgliederliste mit E-Mail), deshalb zusätzlich participants.contacts."""
+    Kontaktdaten enthalten (Mitgliederliste mit E-Mail), deshalb zusätzlich participants.contacts.
+    Bilder aus der Ablage bzw. den Fotos (Bausteine image/image_gallery) wie die Rollenprüfung der
+    Dateien: files.read bzw. photos.read."""
     lacking: list[str] = []
     if not (sees_personal_data(user) and user.can(P.PARTICIPANTS_CONTACTS)):
         lacking.append("writer")
     if not user.can(P.FINANCES_READ):
         lacking.append("finance")
+    if not user.can(P.FILES_READ):
+        lacking.append("files")
+    if not user.can(P.PHOTOS_READ):
+        lacking.append("photos")
     return lacking
 
 
 def may_read_export(user: CurrentUser, access: object) -> bool:
     """Darf ``user`` einen fremden Export ohne Protokollbezug lesen, dessen Inhalt die Datenrechte
-    ``access`` verlangte? Ohne gespeicherte Angabe (Exporte vor dieser Regel) zählen alle."""
+    ``access`` verlangte? Ohne gespeicherte Angabe (Exporte vor dieser Regel) zählen
+    EXPORT_ACCESS_TAGS."""
     needed = set(access) if isinstance(access, list) else set(EXPORT_ACCESS_TAGS)
     return not needed.intersection(lacking_export_access(user))
+
+
+def may_read_protocol_export(user: CurrentUser, options: dict | None, created_by: int | None) -> bool:
+    """Fremder Export MIT Protokollbezug (Protokoll, Einladung, Traktandenliste, Anwesenheit):
+    zusätzlich zur Sicht (protocol_export_view_allows) die gespeicherten Datenrechte - eine eigene
+    Vorlage kann eine Mitgliederliste, Finanzdaten oder Bilder enthalten. Eigene Exporte immer;
+    Altbestand ohne Angabe bleibt lesbar wie bisher (die Sicht regelte ihn schon)."""
+    if created_by is not None and created_by == user.user_id:
+        return True
+    access = (options or {}).get("access")
+    return access is None or may_read_export(user, access)
 
 
 def capabilities(user: CurrentUser) -> dict[str, bool]:

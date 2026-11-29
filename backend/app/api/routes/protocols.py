@@ -150,17 +150,21 @@ def _protocol_list_cycle(protocol_date: date, cfg: CycleConfig | None, *, today:
 
 
 def _export_view_clause(db: Session, user: CurrentUser | None) -> list:
-    """Nur PDFs in der Sicht der Person (AccessService.protocol_export_view_allows): eine
-    eingeschränkte Person bekommt nie den Link auf das gemeinsame PDF (alle Bussen, Kontostand)
-    oder das PDF einer anderen Person. Ohne Person (interne Aufrufe) keine Einschränkung."""
-    from app.documents.service import FULL_VIEW, document_view_key
+    """Nur PDFs in der Sicht der Person (AccessService.protocol_export_view_allows) und mit ihren
+    Datenrechten (foreign_export_allows): eine eingeschränkte Person bekommt nie den Link auf das
+    gemeinsame PDF (alle Bussen, Kontostand) oder das PDF einer anderen Person. Ohne Person
+    (interne Aufrufe) keine Einschränkung."""
+    from app.documents.service import FULL_VIEW, document_view_key, export_access_clause
 
     if user is None:
         return []
+    # Fremde PDFs nur mit den Datenrechten ihres Inhalts (eigene Vorlage mit Mitgliederliste,
+    # Finanzdaten, Bildern; AccessService.foreign_export_allows) - sonst zeigte der Link auf 404
+    clauses = [export_access_clause(user, protocol=True)]
     key = document_view_key(db, user)
     if key == FULL_VIEW:
-        return []
-    return [DocumentExport.options_json["view"].astext == key]
+        return clauses
+    return [DocumentExport.options_json["view"].astext == key, *clauses]
 
 
 def _build_protocol_reads(db: Session, protocols: list, user: CurrentUser | None = None) -> list[ProtocolRead]:

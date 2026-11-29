@@ -290,6 +290,8 @@ def _finance_hidden(ctx: BuildContext) -> str | None:
     from app.core.permissions import P
 
     if ctx.user is None or ctx.user.can(P.FINANCES_READ):
+        # Finanzdaten im Dokument: fremde Exporte nur mit finances.read (permissions.may_read_export)
+        ctx.used_access.add("finance")
         return None
     return ctx.restriction_note("financeHidden")
 
@@ -963,6 +965,11 @@ def provide_image(ctx: BuildContext, spec: BlockSpec, params: ImageParams):
             from app.documents.context import DocumentPermissionError
 
             raise DocumentPermissionError("file") from exc
+    # Bild aus Fotos (photos.read) bzw. Ablage (files.read) - dieselbe Unterscheidung wie die
+    # Rollenprüfung (stored_file_is_media): fremde Exporte nur mit diesem Recht (may_read_export)
+    from app.repositories.access_repository import AccessRepository
+
+    ctx.used_access.add("photos" if AccessRepository().stored_file_is_media(ctx.db, stored_file_id=stored_file.id) else "files")
     return [ImageBlock(**spec_fields(spec), image=_image_ref(ctx, stored_file, params.caption))]
 
 

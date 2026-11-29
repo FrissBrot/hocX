@@ -331,6 +331,9 @@ class BindingResolver:
         if definition.needs_protocol and (self.ctx is None or self.ctx.protocol is None):
             return None
         values = self._load_group(definition.group)
+        if path == "members.active" and values.get("_contacts_hidden") and self.ctx is not None:
+            # E-Mail-Adressen fehlen (participants.contacts): eingeschränkte Fassung
+            self.ctx.restriction_note("contactsHidden")
         return values.get(path.split(".", 1)[1])
 
     def _check_access(self, definition: BindingDef) -> None:
@@ -478,6 +481,7 @@ def _load_events(resolver: BindingResolver) -> dict[str, Any]:
 def _load_members(resolver: BindingResolver) -> dict[str, Any]:
     from sqlalchemy import or_, select
 
+    from app.documents.permissions import sees_personal_data
     from app.models import Participant
 
     ctx = resolver.ctx
@@ -488,15 +492,14 @@ def _load_members(resolver: BindingResolver) -> dict[str, Any]:
         or_(Participant.left_at.is_(None), Participant.left_at >= ctx.today),
     ).order_by(Participant.display_name)))
     values: dict[str, Any] = {"active_count": len(rows)}
-    # Personendaten (Namen, E-Mail) nur mit Schreibrecht; die Anzahl ist für alle lesbar
-    try:
-        ctx.require("writer")
-    except DocumentPermissionError:
+    # Personendaten (Namen, E-Mail) nur mit Schreibrecht; die Anzahl ist für alle lesbar. Hier nur
+    # prüfen, nicht vermerken: der Lader läuft auch für members.active_count. Vermerk («writer»)
+    # und Platzhalter erst, wenn members.active wirklich aufgelöst wird (resolve/_check_access).
+    if ctx.user is not None and not sees_personal_data(ctx.user):
         return values
     # E-Mail wie in GET /participants nur mit participants.contacts; sonst leer, mit Platzhalter
     show_email = ctx.sees_contacts()
-    if not show_email and any(getattr(row, "email", None) for row in rows):
-        ctx.restriction_note("contactsHidden")
+    values["_contacts_hidden"] = not show_email and any(getattr(row, "email", None) for row in rows)
     values["active"] = [
         {
             "name": row.display_name,

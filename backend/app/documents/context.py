@@ -211,9 +211,10 @@ class BuildContext:
     # die Traktanden (``protocol_element``) werden dann einmal gemappt und als Kopie
     # wiederverwendet. Für die Abdeckung zählen nur Herkunft und Inhalt, nicht die Sprache.
     reuse_protocol_elements: bool = False
-    # Datenrechte, die dieser Aufbau verlangt hat (``require``: "writer", "finance"). Der Export
-    # merkt sie sich (options_json.access): ein fertiges PDF ohne Protokollbezug bekommt nur, wer
-    # dieselben Datenrechte hat (permissions.may_read_export).
+    # Datenrechte, deren Daten dieser Aufbau enthält (``require``: "writer", "finance"; Bilder aus
+    # Ablage/Fotos: "files", "photos"). Der Export merkt sie sich (options_json.access): ein
+    # fertiges PDF einer anderen Person bekommt nur, wer dieselben Datenrechte hat
+    # (permissions.may_read_export).
     used_access: set[str] = field(default_factory=set)
 
     def protocol_content(self, protocol: Any):
@@ -252,22 +253,21 @@ class BuildContext:
         from app.core.permissions import P
         from app.documents.permissions import sees_personal_data
 
-        if access in ("writer", "finance"):
-            self.used_access.add(access)
         user = self.user
-        if user is None:
-            return
         if access == "reader":
             return
         if access == "writer":
-            if not sees_personal_data(user):
+            if user is not None and not sees_personal_data(user):
                 raise DocumentPermissionError("writer")
-            return
-        if access == "finance":
-            if not user.can(P.FINANCES_READ):
+        elif access == "finance":
+            if user is not None and not user.can(P.FINANCES_READ):
                 raise DocumentPermissionError("finance")
+        else:
+            if user is not None:
+                raise DocumentPermissionError(access)
             return
-        raise DocumentPermissionError(access)
+        # Erst nach bestandener Prüfung vermerken: ohne Recht fehlen die Daten im Dokument
+        self.used_access.add(access)
 
     def restriction_note(self, key: str, **params: object) -> str:
         """Platzhalter-Text für Daten, die der Exportierende nicht sehen darf (``restricted.<key>``

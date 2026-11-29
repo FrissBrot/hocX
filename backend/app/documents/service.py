@@ -745,7 +745,7 @@ async def render(db: Session, user: CurrentUser | None, tenant_id: int, request:
         )
         prepared = await _prepare_off_loop(db, user, tenant_id, request, render_info=render_info)
         view = await run_in_threadpool(document_view_key, db, user)
-        reused = await run_in_threadpool(_reuse_existing_export, db, request, prepared, render_info.verify_link, view)
+        reused = await run_in_threadpool(_reuse_existing_export, db, request, prepared, render_info.verify_link, view, user=user)
         if reused is not None:
             return reused
         compiled = prepared.compiled
@@ -810,6 +810,32 @@ def exports_are_complete(db: Session, user: CurrentUser) -> bool:
     return not missing_export_permissions(db, user)
 
 
+def export_access_clause(user: CurrentUser, *, protocol: bool):
+    """SQL-Gegenstück zu AccessService.foreign_export_allows für Listen und «neuestes PDF»:
+    eigene Exporte, sonst nur mit den gespeicherten Datenrechten (permissions.may_read_export).
+    Altbestand ohne Angabe: mit Protokollbezug lesbar wie bisher, ohne Protokollbezug nur mit
+    EXPORT_ACCESS_TAGS. ``exports_are_complete`` (nur ohne Protokollbezug) prüft der Aufrufer."""
+    from sqlalchemy import and_, not_
+
+    from app.documents.permissions import lacking_export_access, may_read_export
+
+    has_access = DocumentExport.options_json.has_key("access").is_(True)
+    access_ok = and_(has_access, *(not_(DocumentExport.options_json.contains({"access": [tag]})) for tag in lacking_export_access(user)))
+    legacy_ok = protocol or may_read_export(user, None)
+    return or_(
+        DocumentExport.created_by == user.user_id,
+        or_(not_(has_access), access_ok) if legacy_ok else access_ok,
+    )
+
+
+def _reusable_for(export: DocumentExport, user: CurrentUser | None) -> bool:
+    """Ein bestehendes Protokoll-PDF nur wiederverwenden, wenn die Person es auch laden darf
+    (AccessService.foreign_export_allows) - sonst bekäme sie 404 statt eines eigenen PDFs."""
+    from app.documents.permissions import may_read_protocol_export
+
+    return user is None or may_read_protocol_export(user, export.options_json, export.created_by)
+
+
 def _verify_base(url: str | None) -> str:
     return (url or "").split("?", 1)[0].rstrip("/")
 
@@ -819,7 +845,7 @@ def _view_of(export: DocumentExport) -> str | None:
 
 
 def _reuse_existing_export(
-    db: Session, request: DocumentRequest, prepared: PreparedDocument, verify_link: str | None, view: str
+    db: Session, request: DocumentRequest, prepared: PreparedDocument, verify_link: str | None, view: str, *, user: CurrentUser | None = None
 ) -> RenderResult | None:
     """Ein Protokoll-PDF entsteht nur, wenn sich etwas geändert hat. Abgeschlossen: immer das finale
     PDF (_reuse_closed_export). Sonst das letzte PDF, wenn Inhalt (content_hash), Gestaltung
@@ -830,7 +856,7 @@ def _reuse_existing_export(
     if protocol is None or prepared.document_type != "protocol" or prepared.version is None or prepared.title_overridden:
         return None
     if protocol.status == "abgeschlossen":
-        return _reuse_closed_export(db, request, prepared, view)
+        return _reuse_closed_export(db, request, prepared, view, user=user)
     latest = db.execute(
         select(DocumentExport, _Registry.status_code)
         .join(_Registry, _Registry.public_id == DocumentExport.public_id)
@@ -850,6 +876,7 @@ def _reuse_existing_export(
     options = export.options_json or {}
     unchanged = (
         export.stored_file_id is not None
+        and _reusable_for(export, user)
         and status_code == protocol.status
         and export.content_hash == prepared.content_hash
         and export.design_hash == prepared.design_hash
@@ -873,10 +900,12 @@ def _reuse_existing_export(
 def reuse_closed_export(db: Session, user: CurrentUser | None, request: DocumentRequest, prepared: PreparedDocument) -> RenderResult | None:
     """Finales PDF eines abgeschlossenen Protokolls für diese Person (ihre Sicht), falls vorhanden -
     für die Route, die damit den Umweg über den job-worker spart. Gleiche Regeln wie render()."""
-    return _reuse_closed_export(db, request, prepared, document_view_key(db, user))
+    return _reuse_closed_export(db, request, prepared, document_view_key(db, user), user=user)
 
 
-def _reuse_closed_export(db: Session, request: DocumentRequest, prepared: PreparedDocument, view: str) -> RenderResult | None:
+def _reuse_closed_export(
+    db: Session, request: DocumentRequest, prepared: PreparedDocument, view: str, *, user: CurrentUser | None = None
+) -> RenderResult | None:
     """Abgeschlossenes Protokoll: das finale PDF bleibt dasselbe (gleiche Dokument-ID, gleiche
     Bytes, gleicher Prüf-Hash), egal wie oft es geöffnet wird - erst nach Zurückstufen und
     erneutem Abschluss entsteht eine neue Version (supersede_closed_exports gibt dann die alten
@@ -916,6 +945,8 @@ def _reuse_closed_export(db: Session, request: DocumentRequest, prepared: Prepar
     wanted_options = request.options.model_dump(mode="json")
     explicit_options = "options" in request.model_fields_set
     for export in candidates:
+        if not _reusable_for(export, user):
+            continue
         if request.language and export.language != prepared.language:
             continue
         if request.template_id is not None and export.template_id != wanted_template:
@@ -950,7 +981,7 @@ def _finalize_render(
         locked = lock_row(db, prepared.protocol)
         # Gleichzeitig entstandenes PDF (z. B. Auto-PDF beim Abschliessen und «PDF öffnen»
         # parallel): unter der Sperre erneut prüfen, dann bleibt es bei einem einzigen.
-        reused = _reuse_existing_export(db, request, prepared, render_info.verify_link, document_view_key(db, user))
+        reused = _reuse_existing_export(db, request, prepared, render_info.verify_link, document_view_key(db, user), user=user)
         if reused is not None:
             db.rollback()  # Sperre freigeben; gespeichert wird nichts
             db.refresh(reused.export)
