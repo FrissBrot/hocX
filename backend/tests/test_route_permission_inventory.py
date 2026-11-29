@@ -64,6 +64,12 @@ ALLOWED = {
     "fines.list_fines": "eigene Bussen; alle nur mit reports.personal (im Rumpf)",
     "fines.open_fines_summary": "Summe der eigenen Bussen; alle nur mit reports.personal (im Rumpf, wie list_fines)",
     "todo_fines.list_todo_fines": "eigene Pendenzen-Bussen; alle nur mit reports.personal (im Rumpf)",
+    "claude_access.get_my_access": "eigener Zustand des Claude-Zugriffs (Freigaben, keine Vereinsdaten)",
+    "claude_access.list_my_connections": "eigene Claude-Verbindungen",
+    "claude_access.revoke_my_connection": "eigene Claude-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug)",
+    "claude_access.get_my_connection_log": "Zugriffsprotokoll der eigenen Claude-Verbindung",
+    "claude_access.inspect_consent": "Zustimmungsseite: zeigt nur eigene vorbereitete Verbindungen; Rate-Limit",
+    "claude_access.deny_consent": "Zustimmung ablehnen (gibt nichts frei); Rate-Limit",
     # Prüfung im Service (dort mit require_permission, Tests in test_user_service.py usw.).
     "users.list_users": "UserService (access.manage)",
     "users.create_user": "UserService (access.manage)",

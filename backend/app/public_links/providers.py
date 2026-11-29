@@ -220,3 +220,36 @@ register(Provider(
     kind="submission_access", token_columns=("submission_access_token.token_hash",),
     public_routes=("/api/public/submission-access/",), collect=_submission_access,
 ))
+
+
+# ── Claude-Zugriff (MCP-Connector, 1.8) ──────────────────────────────
+
+
+def _claude_connections(db: Session, tenant_id: int) -> list[PublicLink]:
+    """Offene Verbindungen (vorbereitet/aktiv, nicht abgelaufen): Person, Bereiche, Ablauf, letzter
+    Zugriff. Verwaltet und widerrufen unter Mandant-Einstellungen › Claude-Zugriff."""
+    from app.claude_access.config_schema import parse_stored
+    from app.models import ClaudeConnection
+
+    now = datetime.now(UTC)
+    rows = db.scalars(select(ClaudeConnection).where(
+        ClaudeConnection.tenant_id == tenant_id, ClaudeConnection.status.in_(("pending", "active")), ClaudeConnection.expires_at > now,
+    ).order_by(ClaudeConnection.created_at)).all()
+    names = _names(db, {row.user_id for row in rows})
+    links = []
+    for row in rows:
+        config = parse_stored(row.config)
+        links.append(PublicLink(
+            kind="claude_connection", id=str(row.public_id), label=row.name,
+            params={"name": row.name, "person": names.get(row.user_id, ""), "areas": ", ".join(config.areas()) if config else "",
+                    "status": row.status, "client": row.client_host or ""},
+            created_at=row.created_at, created_by=names.get(row.user_id), expiry="date", expires_at=row.expires_at,
+            last_used_at=row.last_used_at, manage_href="/tenant-settings/claude",
+        ))
+    return links
+
+
+register(Provider(
+    kind="claude_connection", token_columns=("claude_connection_token.token_hash",), public_routes=(), collect=_claude_connections,
+    services=("claude-connector: /mcp, /oauth/token, /oauth/revoke (eigener Container, app/claude_access/connector_app.py)",),
+))

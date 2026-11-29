@@ -365,7 +365,8 @@
       "account_invite": "Invito",
       "account_password_reset": "Password",
       "album_partner": "Album condiviso",
-      "submission_access": "Consegna personale"
+      "submission_access": "Consegna personale",
+      "claude_connection": "Claude"
     },
     "reason": {
       "share_files": "Link pubblico a {count, plural, one {# file} other {# file}}",
@@ -378,7 +379,8 @@
       "account_password_reset": "Link per reimpostare la password di {person}",
       "album_partner": "Album condiviso con {partner}{status, select, pending { (invito in sospeso)} other {}}{publicLinks, select, 1 {; il partner può creare link pubblici} other {}}",
       "unknown": "Accesso pubblico (nuovo tipo)",
-      "submission_access": "Link personale di {person} per «{assignment}»: {level, select, manage {visualizzare, ritirare e riconsegnare} other {visualizzare}}"
+      "submission_access": "Link personale di {person} per «{assignment}»: {level, select, manage {visualizzare, ritirare e riconsegnare} other {visualizzare}}",
+      "claude_connection": "Connessione Claude «{name}» di {person} (sola lettura: {areas}){status, select, pending { – non ancora collegata} other {}}"
     },
     "expiry": {
       "date": "fino al {date}",

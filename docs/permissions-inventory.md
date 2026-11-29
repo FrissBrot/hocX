@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 758 (Plattform-Admin: 200)
-- Mandanten-Routen mit Rechteprüfung: 466
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 92
+- Routen gesamt: 780 (Plattform-Admin: 202)
+- Mandanten-Routen mit Rechteprüfung: 480
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 98
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 27
 
@@ -98,6 +98,12 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/auth/tenant-by-domain` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `GET /api/calendar-feeds` | eigene Kalender-Abos |
 | `DELETE /api/calendar-feeds/{kind}` | eigene Kalender-Abos |
+| `POST /api/claude-access/consent/deny` | Zustimmung ablehnen (gibt nichts frei); Rate-Limit |
+| `POST /api/claude-access/consent/inspect` | Zustimmungsseite: zeigt nur eigene vorbereitete Verbindungen; Rate-Limit |
+| `GET /api/claude-access/me` | eigener Zustand des Claude-Zugriffs (Freigaben, keine Vereinsdaten) |
+| `GET /api/claude-access/me/connections` | eigene Claude-Verbindungen |
+| `GET /api/claude-access/me/connections/{connection_id}/log` | Zugriffsprotokoll der eigenen Claude-Verbindung |
+| `POST /api/claude-access/me/connections/{connection_id}/revoke` | eigene Claude-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug) |
 | `GET /api/cloud-import/oauth/{provider_key}/callback` | OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import) |
 | `POST /api/cloud-import/oauth/{provider_key}/callback` | OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import) |
 | `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) |
@@ -211,6 +217,26 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/capture-changes` | photos.manage |
 | `POST /api/capture-changes/{batch_id}/undo` | photos.manage |
 | `GET /api/clamav/status` | submissions.read |
+| `POST /api/claude-access/consent/approve` | meetings.read oder photos.read · Feature claude_access |
+| `POST /api/claude-access/consent/deny` | Zustimmung ablehnen (gibt nichts frei); Rate-Limit |
+| `POST /api/claude-access/consent/inspect` | Zustimmungsseite: zeigt nur eigene vorbereitete Verbindungen; Rate-Limit |
+| `GET /api/claude-access/me` | eigener Zustand des Claude-Zugriffs (Freigaben, keine Vereinsdaten) |
+| `GET /api/claude-access/me/connections` | eigene Claude-Verbindungen |
+| `POST /api/claude-access/me/connections` | meetings.read oder photos.read · Feature claude_access |
+| `PATCH /api/claude-access/me/connections/{connection_id}` | meetings.read oder photos.read · Feature claude_access |
+| `GET /api/claude-access/me/connections/{connection_id}/log` | Zugriffsprotokoll der eigenen Claude-Verbindung |
+| `POST /api/claude-access/me/connections/{connection_id}/prepare` | meetings.read oder photos.read · Feature claude_access |
+| `POST /api/claude-access/me/connections/{connection_id}/revoke` | eigene Claude-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug) |
+| `GET /api/claude-access/me/options` | meetings.read oder photos.read |
+| `POST /api/claude-access/me/preview` | meetings.read oder photos.read · Feature claude_access |
+| `GET /api/claude-access/tenant` | settings.manage |
+| `PUT /api/claude-access/tenant` | settings.manage · Feature claude_access |
+| `GET /api/claude-access/tenant/connections` | settings.manage |
+| `GET /api/claude-access/tenant/connections/{connection_id}/log` | settings.manage |
+| `POST /api/claude-access/tenant/connections/{connection_id}/revoke` | settings.manage |
+| `GET /api/claude-access/tenant/users` | settings.manage |
+| `POST /api/claude-access/tenant/users/search` | settings.manage |
+| `PUT /api/claude-access/tenant/users/{user_id}` | settings.manage · Feature claude_access |
 | `GET /api/cloud-import/jobs` | files.import |
 | `POST /api/cloud-import/jobs` | files.import |
 | `GET /api/cloud-import/jobs/{job_id}` | files.import |
