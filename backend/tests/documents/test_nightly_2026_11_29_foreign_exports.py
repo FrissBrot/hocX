@@ -66,14 +66,16 @@ def _listed(db, user) -> set:
 def test_member_list_export_is_not_shared_with_roles_without_personal_data(db, club):
     tenant, users = club
     export = _export(db, tenant, users["admin"], "members")
-    for name in ("kassier", "files"):
+    # Protokollführung: Kontaktrecht, aber keine Rollenverwaltung - die Standard-Mitgliederliste
+    # enthält die Spalte «Rolle» (Review 9b725771: Marke «roles» wie sees_roles beim Erzeugen)
+    for name in ("kassier", "files", "minutes"):
         assert not _can_download(db, users[name], export), name
         assert export.public_id not in _listed(db, users[name]), name
     # Gleiche Datenrechte: der gemeinsame Verlauf bleibt
-    for name in ("admin", "writer", "minutes"):
+    for name in ("admin", "writer"):
         assert _can_download(db, users[name], export), name
         assert export.public_id in _listed(db, users[name]), name
-    assert (export.options_json or {}).get("access") == ["writer"]
+    assert (export.options_json or {}).get("access") == ["contacts", "roles", "writer"]
 
 
 def test_finance_export_is_not_shared_with_roles_without_finance_permission(db, club):

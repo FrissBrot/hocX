@@ -331,9 +331,13 @@ class BindingResolver:
         if definition.needs_protocol and (self.ctx is None or self.ctx.protocol is None):
             return None
         values = self._load_group(definition.group)
-        if path == "members.active" and values.get("_contacts_hidden") and self.ctx is not None:
-            # E-Mail-Adressen fehlen (participants.contacts): eingeschränkte Fassung
-            self.ctx.restriction_note("contactsHidden")
+        if path == "members.active" and self.ctx is not None:
+            if values.get("_contacts_hidden"):
+                # E-Mail-Adressen fehlen (participants.contacts): eingeschränkte Fassung
+                self.ctx.restriction_note("contactsHidden")
+            elif values.get("_has_contacts"):
+                # E-Mail-Adressen im Dokument: fremde Exporte nur mit participants.contacts
+                self.ctx.used_access.add("contacts")
         return values.get(path.split(".", 1)[1])
 
     def _check_access(self, definition: BindingDef) -> None:
@@ -499,7 +503,9 @@ def _load_members(resolver: BindingResolver) -> dict[str, Any]:
         return values
     # E-Mail wie in GET /participants nur mit participants.contacts; sonst leer, mit Platzhalter
     show_email = ctx.sees_contacts()
-    values["_contacts_hidden"] = not show_email and any(getattr(row, "email", None) for row in rows)
+    has_email = any(getattr(row, "email", None) for row in rows)
+    values["_contacts_hidden"] = not show_email and has_email
+    values["_has_contacts"] = show_email and has_email
     values["active"] = [
         {
             "name": row.display_name,

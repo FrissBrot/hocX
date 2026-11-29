@@ -1,7 +1,7 @@
 import uuid
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import func, not_, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -160,7 +160,11 @@ def _export_view_clause(db: Session, user: CurrentUser | None) -> list:
         return []
     # Fremde PDFs nur mit den Datenrechten ihres Inhalts (eigene Vorlage mit Mitgliederliste,
     # Finanzdaten, Bildern; AccessService.foreign_export_allows) - sonst zeigte der Link auf 404
-    clauses = [export_access_clause(user, protocol=True)]
+    # Persönliche PDFs anderer (documents.service._shadows_foreign_pdf) sind nie «das» PDF
+    clauses = [
+        export_access_clause(user, protocol=True),
+        or_(DocumentExport.created_by == user.user_id, not_(DocumentExport.options_json.contains({"personal": True}))),
+    ]
     key = document_view_key(db, user)
     if key == FULL_VIEW:
         return clauses

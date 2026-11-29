@@ -55,33 +55,47 @@ def sees_personal_data(user: CurrentUser) -> bool:
 
 
 # Datenrechte eines Exports (BuildContext.used_access, gespeichert in options_json.access).
-# Altbestand ohne Angabe zählt als diese beiden (Stand vor «files»/«photos», wie bisher lesbar).
-EXPORT_ACCESS_TAGS = ("writer", "finance")
+# Ab EXPORT_ACCESS_VERSION (options_json.access_version) steht «contacts» nur, wenn das Dokument
+# wirklich E-Mail-Adressen enthält; davor schloss «writer» die Kontaktdaten ein. Altbestand ganz
+# ohne Angabe zählt als EXPORT_ACCESS_TAGS (Stand vor «files»/«photos»/«roles», wie bisher lesbar).
+EXPORT_ACCESS_VERSION = 2
+EXPORT_ACCESS_TAGS = ("writer", "contacts", "finance")
 
 
 def lacking_export_access(user: CurrentUser) -> list[str]:
-    """Welche Datenrechte dem Konto für fremde Exporte fehlen. «writer»-Dokumente können
-    Kontaktdaten enthalten (Mitgliederliste mit E-Mail), deshalb zusätzlich participants.contacts.
-    Bilder aus der Ablage bzw. den Fotos (Bausteine image/image_gallery) wie die Rollenprüfung der
-    Dateien: files.read bzw. photos.read."""
-    lacking: list[str] = []
-    if not (sees_personal_data(user) and user.can(P.PARTICIPANTS_CONTACTS)):
-        lacking.append("writer")
-    if not user.can(P.FINANCES_READ):
-        lacking.append("finance")
-    if not user.can(P.FILES_READ):
-        lacking.append("files")
-    if not user.can(P.PHOTOS_READ):
-        lacking.append("photos")
-    return lacking
+    """Welche Datenrechte dem Konto für fremde Exporte fehlen - je Marke dieselbe Regel wie beim
+    Erzeugen bzw. wie die Daten-API: Personendaten (sees_personal_data), E-Mail-Adressen
+    (participants.contacts), Rollen (participants.manage/access.manage), Finanzen, Bilder aus
+    Ablage bzw. Fotos wie die Einbettungsregel der Dateien (files.read bzw. photos.read oder
+    meetings.read_drafts)."""
+    drafts = user.can(P.MEETINGS_READ_DRAFTS)
+    checks = {
+        "writer": sees_personal_data(user),
+        "contacts": user.can(P.PARTICIPANTS_CONTACTS),
+        "roles": user.can(P.PARTICIPANTS_MANAGE) or user.can(P.ACCESS_MANAGE),
+        "finance": user.can(P.FINANCES_READ),
+        "files": drafts or user.can(P.FILES_READ),
+        "photos": drafts or user.can(P.PHOTOS_READ),
+    }
+    return [tag for tag, allowed in checks.items() if not allowed]
 
 
-def may_read_export(user: CurrentUser, access: object) -> bool:
+def export_access_tags(options: dict | None) -> set[str]:
+    """Verlangte Datenrechte eines gespeicherten Exports, Altbestand eingerechnet."""
+    options = options or {}
+    access = options.get("access")
+    if not isinstance(access, list):
+        return set(EXPORT_ACCESS_TAGS)
+    tags = set(access)
+    if "writer" in tags and options.get("access_version") != EXPORT_ACCESS_VERSION:
+        tags.add("contacts")  # vor Version 2: «writer» konnte E-Mail-Adressen enthalten
+    return tags
+
+
+def may_read_export(user: CurrentUser, options: dict | None) -> bool:
     """Darf ``user`` einen fremden Export ohne Protokollbezug lesen, dessen Inhalt die Datenrechte
-    ``access`` verlangte? Ohne gespeicherte Angabe (Exporte vor dieser Regel) zählen
-    EXPORT_ACCESS_TAGS."""
-    needed = set(access) if isinstance(access, list) else set(EXPORT_ACCESS_TAGS)
-    return not needed.intersection(lacking_export_access(user))
+    in ``options`` (options_json) verlangte?"""
+    return not export_access_tags(options).intersection(lacking_export_access(user))
 
 
 def may_read_protocol_export(user: CurrentUser, options: dict | None, created_by: int | None) -> bool:
@@ -91,8 +105,7 @@ def may_read_protocol_export(user: CurrentUser, options: dict | None, created_by
     Altbestand ohne Angabe bleibt lesbar wie bisher (die Sicht regelte ihn schon)."""
     if created_by is not None and created_by == user.user_id:
         return True
-    access = (options or {}).get("access")
-    return access is None or may_read_export(user, access)
+    return "access" not in (options or {}) or may_read_export(user, options)
 
 
 def capabilities(user: CurrentUser) -> dict[str, bool]:

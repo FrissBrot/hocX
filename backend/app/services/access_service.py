@@ -303,7 +303,7 @@ class AccessService:
             return True
         if not exports_are_complete(db, user):
             return False
-        return all(may_read_export(user, options.get("access")) for options in foreign)
+        return all(may_read_export(user, options) for options in foreign)
 
     def _ensure_role_can_read_stored_file(self, db: Session, user: CurrentUser, stored_file_id: int) -> None:
         protocol_ids = self.repository.protocol_ids_for_stored_file(db, stored_file_id=stored_file_id)

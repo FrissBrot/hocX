@@ -210,6 +210,11 @@ def provide_member_list(ctx: BuildContext, spec: BlockSpec, params: MemberListPa
     if "role" in wanted and not ctx.sees_roles():
         wanted.remove("role")
         ctx.restriction_note("rolesHidden")
+    # Was wirklich im Dokument steht, für fremde Exporte vermerken (permissions.may_read_export)
+    if "email" in wanted and any(member.email for member in members):
+        ctx.used_access.add("contacts")
+    if "role" in wanted and members:
+        ctx.used_access.add("roles")
     roles = role_service.role_labels(ctx.db, ctx.tenant_id, [member.id for member in members], ctx.language) if "role" in wanted else {}
     columns = [col("name", "col.name", width="fill")]
     labels = {"email": "col.email", "role": "col.role", "joined_at": "col.joined", "left_at": "col.left", "status": "col.status"}
