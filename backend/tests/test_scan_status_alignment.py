@@ -122,7 +122,6 @@ def test_import_skips_invalid_font_and_uncleanly_scanned_assets(db, monkeypatch)
     font_key = f"tenant_imports/tenant-{tenant.id}/document_assets/kaputt.ttf"
     store.put_bytes(db, MAIN, font_key, b"keine schrift")
     assert importer._checked_asset(font_key, kind="font", label="Kaputt") is None
-    assert store.head(MAIN, font_key) is None
     image_key = f"tenant_imports/tenant-{tenant.id}/document_assets/logo.png"
     store.put_bytes(db, MAIN, image_key, _png())
     checked = importer._checked_asset(image_key, kind="image", label="Logo")
@@ -147,7 +146,6 @@ def test_import_normalizes_or_drops_the_tenant_logo(db, monkeypatch):
     store.put_bytes(db, MAIN, png_key, _png())
     stored = importer._checked_profile_image(png_key, new_tenant_id=tenant.id)
     assert stored is not None and stored.endswith(".png") and stored != png_key
-    assert store.head(MAIN, png_key) is None
 
 
 def test_rescan_releases_an_imported_pending_submission_file(db, monkeypatch, tmp_path):

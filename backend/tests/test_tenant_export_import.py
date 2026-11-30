@@ -80,6 +80,7 @@ from app.services.tenant_transfer_common import (
     remap_word_import_analysis,
     remap_word_import_profile_config,
 )
+from tests.image_fixtures import png as png_bytes
 from tests.factories import (
     make_app_user,
     make_cycle_config,
@@ -304,7 +305,8 @@ def test_full_backup_roundtrip_keeps_remaining_tenant_state(db, monkeypatch, tmp
     from app.documents.brand import BrandTokens
     from app.documents.layout import TemplateContent
 
-    get_object_store().put_bytes(db, MAIN, "document_assets/logo.png", b"png-logo")
+    # Echtes PNG: der Import prüft Assets seit 1.9.1 wie beim Upload (Security-Audit C-05)
+    get_object_store().put_bytes(db, MAIN, "document_assets/logo.png", png_bytes())
     logo = DocumentAsset(tenant_id=tenant.id, kind="image", category="logo", name="Logo", storage_path="document_assets/logo.png", mime_type="image/png")
     db.add(logo)
     db.flush()
@@ -374,7 +376,7 @@ def test_full_backup_roundtrip_keeps_remaining_tenant_state(db, monkeypatch, tmp
     assert get_object_store().get_bytes(MAIN, db.get(StoredFile, cache.stored_file_id).storage_path) == b"pdf-cache"
     assert imported_brand.is_default and imported_logo.category == "logo"
     assert brand_service.tokens_of(brand_service.current_revision(db, imported_brand)).assets.logo == imported_logo.public_id
-    assert get_object_store().get_bytes(MAIN, imported_logo.storage_path) == b"png-logo"
+    assert get_object_store().get_bytes(MAIN, imported_logo.storage_path) == png_bytes()
     assert imported_document_template.brand_id == imported_brand.id
     published = db.get(DocumentTemplateRevision, imported_document_template.published_revision_id)
     assert published.status == "published"
@@ -1027,7 +1029,8 @@ def test_export_import_roundtrip_remaps_the_live_photo_clip(db, monkeypatch, tmp
 
     tenant_a = make_tenant(db, "Tenant A")
     get_object_store().put_bytes(db, MAIN, "gallery/photo.jpg", b"fake-jpeg-bytes")
-    get_object_store().put_bytes(db, MAIN, "gallery/photo.mp4", b"fake-mp4-bytes")
+    # MP4-Signatur: der Import bestimmt den MIME-Typ seit 1.9.1 aus dem Inhalt (Security-Audit C-04)
+    get_object_store().put_bytes(db, MAIN, "gallery/photo.mp4", b"\x00\x00\x00\x18ftypmp42fake-mp4")
     photo = StoredFile(
         tenant_id=tenant_a.id, original_name="photo.jpg", mime_type="image/jpeg",
         storage_path="gallery/photo.jpg", file_size_bytes=15,
