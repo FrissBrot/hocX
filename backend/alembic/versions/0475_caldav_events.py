@@ -50,6 +50,10 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # Ohne die neuen Spalten liefert der alte Code jeder Verbindung Pendenzen. Geräte, die nur
+    # «Termine» abrufen, würden so ungefragt Pendenzen bekommen: diese Verbindungen entfallen
+    # (Tickets per ON DELETE CASCADE). Die Person richtet das Gerät bei Bedarf neu ein.
+    op.execute("DELETE FROM caldav_connection WHERE NOT include_todos")
     for constraint in ("ck_caldav_connection_event_filter_tags", "ck_caldav_connection_event_list_name", "ck_caldav_connection_collections"):
         op.execute(f"ALTER TABLE caldav_connection DROP CONSTRAINT IF EXISTS {constraint}")  # sql-ok: feste Bezeichner
     for column in ("event_sync_snapshot", "include_holidays", "event_filter_tags", "event_list_name", "include_todos", "include_events"):

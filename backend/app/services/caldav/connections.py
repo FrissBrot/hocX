@@ -59,6 +59,8 @@ PROFILE_TICKET_TTL = timedelta(minutes=10)
 # danach verschwinden sie, damit die Liste klein bleibt.
 COMPLETED_VISIBLE_DAYS = 30
 MAX_ITEMS = 1000
+# Obergrenze der Termin-Abfrage je Abruf (vor Tag-Filter und Kürzung auf MAX_ITEMS)
+MAX_EVENT_ROWS = 5000
 # Historie für sync-collection: so viele letzte Stände kennt der Server
 SYNC_HISTORY = 4
 _ACCESS_WRITE_INTERVAL = timedelta(minutes=5)
@@ -445,11 +447,18 @@ def members(db: Session, connection: CalDavConnection, user: CurrentUser, *, lin
 def visible_events(db: Session, user: CurrentUser, *, filter_tags, include_holidays: bool, now: datetime | None = None):
     """Termine wie im Kalender-Abo (gleiche Abfrage, gleiches Zeitfenster), mit Details: das Gerät
     meldet sich mit eigenem Passwort an, anders als eine Abo-URL, die man weitergeben kann."""
+    today = calendar_feed_service.local_today(now)
     entries = calendar_feed_service.event_entries(
-        db, user, filter_tags=filter_tags, include_holidays=include_holidays, hide_details=False,
-        today=calendar_feed_service.local_today(now),
+        db, user, filter_tags=filter_tags, include_holidays=include_holidays, hide_details=False, today=today,
+        max_rows=MAX_EVENT_ROWS,
     )
-    return entries[:MAX_ITEMS]
+    if len(entries) <= MAX_ITEMS:
+        return entries
+    # Zu viele: kommende Termine zuerst behalten, dann die jüngste Vergangenheit
+    upcoming = [entry for entry in entries if entry.end_inclusive >= today]
+    past = [entry for entry in entries if entry.end_inclusive < today]
+    kept = upcoming[:MAX_ITEMS] + past[::-1][: max(0, MAX_ITEMS - len(upcoming))]
+    return sorted(kept, key=lambda entry: (entry.start, entry.uid))
 
 
 def event_members(db: Session, connection: CalDavConnection, user: CurrentUser, *, url: str | None) -> list[Member]:

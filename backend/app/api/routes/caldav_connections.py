@@ -76,6 +76,13 @@ def _read(db: Session, connection: CalDavConnection, user: CurrentUser, request:
     )
 
 
+def _filter_settings(connection: CalDavConnection) -> dict[str, object]:
+    return {
+        "todo_scope": connection.todo_scope, "filter_tags": list(connection.filter_tags or []),
+        "event_filter_tags": list(connection.event_filter_tags or []), "include_holidays": connection.include_holidays,
+    }
+
+
 def _own_or_404(db: Session, user: CurrentUser, connection_id: uuid.UUID) -> CalDavConnection:
     connection = connections.get_own(db, user, connection_id)
     if connection is None:
@@ -131,6 +138,7 @@ def update_caldav_connection(connection_id: uuid.UUID, payload: CalDavConnection
     connection = _own_or_404(db, user, connection_id)
     before = connection.allow_complete
     before_collections = connections.enabled_collections(connection)
+    before_settings = _filter_settings(connection)
     try:
         connection = connections.update(db, connection, _settings(payload))
     except connections.CalDavError as exc:
@@ -142,6 +150,12 @@ def update_caldav_connection(connection_id: uuid.UUID, payload: CalDavConnection
     if before_collections != after_collections:
         audit.log(db, action="caldav_connection.collections_changed", actor=user, entity_type="caldav_connection", entity_id=connection.id,
                   details={"collections": {"before": list(before_collections), "after": list(after_collections)}})
+    after_settings = _filter_settings(connection)
+    changed = sorted(key for key in after_settings if after_settings[key] != before_settings[key])
+    if changed:
+        # Nur Feldnamen (Tags können sprechende Namen sein)
+        audit.log(db, action="caldav_connection.settings_changed", actor=user, entity_type="caldav_connection", entity_id=connection.id,
+                  details={"fields": changed})
     return _read(db, connection, user, request)
 
 

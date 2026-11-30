@@ -23,6 +23,8 @@ class CalDavConnection(Base):
         CheckConstraint("length(btrim(list_name)) BETWEEN 1 AND 120", name="ck_caldav_connection_list_name"),
         CheckConstraint("todo_scope IN ('mine', 'all')", name="ck_caldav_connection_todo_scope"),
         CheckConstraint("include_events OR include_todos", name="ck_caldav_connection_collections"),
+        CheckConstraint("event_list_name IS NULL OR length(btrim(event_list_name)) BETWEEN 1 AND 120", name="ck_caldav_connection_event_list_name"),
+        CheckConstraint("jsonb_typeof(event_filter_tags) = 'array' AND jsonb_array_length(event_filter_tags) <= 20", name="ck_caldav_connection_event_filter_tags"),
         Index("idx_caldav_connection_tenant", "tenant_id"),
         Index("idx_caldav_connection_user", "user_id"),
     )

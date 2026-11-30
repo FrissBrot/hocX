@@ -309,3 +309,18 @@ def test_sync_tokens_are_separate_per_collection():
     assert connection.sync_snapshot is None and connection.event_sync_snapshot["history"][0]["token"] == event_token
     assert connections.changes_since(connection, event_token, items) is None
     assert connections.changes_since(connection, event_token, items, connections.COLLECTION_EVENTS) == ([], [])
+
+
+def test_too_many_events_keep_upcoming_first(monkeypatch):
+    from app.services import calendar_feed_service
+
+    today = date(2026, 11, 30)
+    entries = [_entry(uid=f"event-{i}@hocx", start=today + timedelta(days=i - 5), end_inclusive=today + timedelta(days=i - 5)) for i in range(12)]
+    monkeypatch.setattr(calendar_feed_service, "event_entries", lambda *args, **kwargs: entries)
+    monkeypatch.setattr(calendar_feed_service, "local_today", lambda now=None: today)
+    monkeypatch.setattr(connections, "MAX_ITEMS", 8)
+    kept = connections.visible_events(None, None, filter_tags=(), include_holidays=False)
+    starts = [entry.start for entry in kept]
+    assert len(kept) == 8 and starts == sorted(starts)
+    # alle 7 kommenden (heute bis +6) und der jüngste vergangene Tag
+    assert min(starts) == today - timedelta(days=1) and max(starts) == today + timedelta(days=6)

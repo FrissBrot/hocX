@@ -410,10 +410,13 @@ def local_today(now: datetime | None = None) -> date:
     return (now if now.tzinfo else now.replace(tzinfo=UTC)).astimezone(_LOCAL_TZ).date()
 
 
-def event_entries(db: Session, user: CurrentUser, *, filter_tags, include_holidays: bool, hide_details: bool, today: date) -> list[_Entry]:
+def event_entries(
+    db: Session, user: CurrentUser, *, filter_tags, include_holidays: bool, hide_details: bool, today: date, max_rows: int | None = None,
+) -> list[_Entry]:
     """Termine, die die Person sieht (wie GET /events: ganzer Mandant mit ``meetings.read``), im
     Zeitfenster des Abos und nach Tag-Filter bzw. «Ferien & Feiertage». Gemeinsam für das
-    Kalender-Abo und die CalDAV-Sammlung «Termine» (services/caldav/collections.py)."""
+    Kalender-Abo und die CalDAV-Sammlung «Termine» (services/caldav/connections.py).
+    ``max_rows`` begrenzt die Abfrage (CalDAV ruft oft ab); None = ganzes Fenster wie bisher."""
     window_start = today - timedelta(days=WINDOW_PAST_DAYS)
     window_end = today + timedelta(days=WINDOW_FUTURE_DAYS)
     # Gleiche Sichtbarkeit wie EventRepository.list: automatisch erzeugte Sitzungs-Platzhalter erst,
@@ -430,6 +433,7 @@ def event_entries(db: Session, user: CurrentUser, *, filter_tags, include_holida
             *(() if include_holidays else (Event.event_category_id != HOLIDAY_CATEGORY_ID,)),
         )
         .order_by(Event.event_date, Event.id)
+        .limit(max_rows)
     ).all()
     entries = []
     for event in events:
