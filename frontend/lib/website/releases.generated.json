@@ -2,6 +2,93 @@
   "_hinweis": "Generiert von scripts/sync-website-content.py aus website/content/*.json und CHANGELOG.md - nicht von Hand bearbeiten.",
   "releases": [
     {
+      "version": "1.9.0",
+      "date": "2026-11-30",
+      "title": {
+        "de": "Pendenzen in Apple Erinnerungen, Feiertage und Ferien",
+        "en": "Tasks in Apple Reminders, public and school holidays",
+        "fr": "Tâches dans Rappels d’Apple, jours fériés et vacances",
+        "it": "Attività in Promemoria di Apple, festività e vacanze"
+      },
+      "items": [
+        {
+          "feature": null,
+          "title": {
+            "de": "Pendenzen in Apple Erinnerungen",
+            "en": "Tasks in Apple Reminders",
+            "fr": "Les tâches dans Rappels d’Apple",
+            "it": "Attività in Promemoria di Apple"
+          },
+          "text": {
+            "de": "Ihre Pendenzen erscheinen als eigene Liste in Apple Erinnerungen auf iPhone, iPad und Mac oder in anderen Kalender-Apps. Ein Assistent richtet das Gerät per Antippen oder QR-Code ein; Abhaken lässt sich auf Wunsch einschalten.",
+            "en": "Your tasks appear as a list of their own in Apple Reminders on iPhone, iPad and Mac or in other calendar apps. A wizard sets up the device with a tap or a QR code; ticking tasks off can be switched on if you want.",
+            "fr": "Vos tâches apparaissent comme une liste à part dans Rappels d’Apple sur iPhone, iPad et Mac ou dans d’autres applications de calendrier. Un assistant configure l’appareil d’un simple toucher ou par code QR ; cocher les tâches peut être activé sur demande.",
+            "it": "Le vostre attività compaiono come elenco a sé in Promemoria di Apple su iPhone, iPad e Mac o in altre app di calendario. Una procedura guidata configura il dispositivo con un tocco o un codice QR; spuntare le attività si può attivare a richiesta."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Feiertage und Schulferien",
+            "en": "Public and school holidays",
+            "fr": "Jours fériés et vacances scolaires",
+            "it": "Festività e vacanze scolastiche"
+          },
+          "text": {
+            "de": "Feiertage und Schulferien Ihres Kantons und Ihrer Gemeinde kommen automatisch als Termine nach hocX, zur Information oder als normale Termine, und lassen sich auch im Kalender-Abo mitliefern.",
+            "en": "Public and school holidays of your canton and municipality arrive in hocX automatically as events, for information or as regular events, and can also be included in the calendar subscription.",
+            "fr": "Les jours fériés et vacances scolaires de votre canton et de votre commune arrivent automatiquement dans hocX comme événements, pour information ou comme événements normaux, et peuvent aussi figurer dans l’abonnement au calendrier.",
+            "it": "Le festività e le vacanze scolastiche del vostro cantone e del vostro comune arrivano automaticamente in hocX come eventi, a titolo informativo o come eventi normali, e possono comparire anche nell’abbonamento al calendario."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Kalender-Abo nach Tags",
+            "en": "Calendar subscription by tags",
+            "fr": "Abonnement au calendrier par tags",
+            "it": "Abbonamento al calendario per tag"
+          },
+          "text": {
+            "de": "Das Kalender-Abo für Termine und Pendenzen zeigt auf Wunsch nur Einträge mit bestimmten Tags, mit Vorschau und ohne neuen Link. Dazu Anleitungen für Apple, Google und Outlook.",
+            "en": "The calendar subscription for events and tasks can show only entries with certain tags, with a preview and without a new link. Plus guides for Apple, Google and Outlook.",
+            "fr": "L’abonnement au calendrier des événements et des tâches peut n’afficher que les entrées portant certains tags, avec aperçu et sans nouveau lien. Avec des guides pour Apple, Google et Outlook.",
+            "it": "L’abbonamento al calendario per eventi e attività può mostrare solo le voci con determinati tag, con anteprima e senza un nuovo link. In più guide per Apple, Google e Outlook."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Fotos automatisch bei der richtigen Aktivität",
+            "en": "Photos automatically with the right activity",
+            "fr": "Les photos automatiquement dans la bonne activité",
+            "it": "Foto automaticamente nell’attività giusta"
+          },
+          "text": {
+            "de": "Fotos landen ohne Bestätigen bei der kürzesten passenden Aktivität, etwa beim Workshop statt beim ganzen Lager. In der Galerie zeigt eine Ortsangabe beim Scrollen Jahr, Anlass und Tag.",
+            "en": "Photos go to the shortest matching activity without confirmation, for example the workshop rather than the whole camp. In the gallery, a position indicator shows year, occasion and day while scrolling.",
+            "fr": "Les photos rejoignent sans confirmation l’activité correspondante la plus courte, par exemple l’atelier plutôt que tout le camp. Dans la galerie, un repère affiche l’année, l’occasion et le jour pendant le défilement.",
+            "it": "Le foto finiscono senza conferma nell’attività corrispondente più breve, per esempio il laboratorio invece dell’intero campo. Nella galleria un indicatore mostra anno, occasione e giorno durante lo scorrimento."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Neue Seite «Mein Profil»",
+            "en": "New “My profile” page",
+            "fr": "Nouvelle page « Mon profil »",
+            "it": "Nuova pagina «Il mio profilo»"
+          },
+          "text": {
+            "de": "Profil, Benachrichtigungen, Sicherheit und Ihre Daten übersichtlich auf einer eigenen Seite, mit einfacher Einrichtung von Passkeys und zweitem Faktor.",
+            "en": "Profile, notifications, security and your data clearly arranged on a page of their own, with easy setup of passkeys and a second factor.",
+            "fr": "Profil, notifications, sécurité et vos données clairement présentés sur une page dédiée, avec une configuration simple des passkeys et du second facteur.",
+            "it": "Profilo, notifiche, sicurezza e i vostri dati in modo chiaro su una pagina dedicata, con configurazione semplice di passkey e secondo fattore."
+          }
+        }
+      ]
+    },
+    {
       "version": "1.8.0",
       "date": "2026-11-29",
       "title": {

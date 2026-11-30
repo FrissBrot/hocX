@@ -8,6 +8,8 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.9.0] - 2026-11-30
+
 ### Neu
 
 - **Pendenzen in Apple Erinnerungen.** Unter *Verknüpfungen* richtet ein Assistent eine eigene

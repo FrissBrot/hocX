@@ -1,7 +1,5 @@
 {
   "version": "1.9.0",
-  "draft": true,
-  "_hinweis": "Entwurf aus [Unveröffentlicht] - erscheint erst, wenn 1.9.0 im CHANGELOG veröffentlicht und draft entfernt ist (der Check verlangt beides gemeinsam).",
   "title": {
     "de": "Pendenzen in Apple Erinnerungen, Feiertage und Ferien",
     "en": "Tasks in Apple Reminders, public and school holidays",
