@@ -334,6 +334,52 @@ class _Entry:
     end_time: time | None = None
 
 
+# Öffentlicher Name für services/caldav (Sammlung «Termine»)
+EventEntry = _Entry
+
+
+def vevent_lines(entry: _Entry, *, url: str | None = None) -> list[str]:
+    """Ein VEVENT (ungefaltete Zeilen) - gemeinsam für das Kalender-Abo und die CalDAV-Sammlung
+    «Termine» (services/caldav), damit beide dieselben Termine gleich darstellen."""
+    modified = _timestamp(entry.updated_at)
+    lines = [
+        "BEGIN:VEVENT",
+        f"UID:{entry.uid}",
+        # Bewusst updated_at statt "jetzt": so ist die Ausgabe bei unveraenderten Daten
+        # byte-gleich und der ETag-Abgleich (304) der Route greift.
+        f"DTSTAMP:{modified}",
+        f"LAST-MODIFIED:{modified}",
+    ]
+    if entry.start_time is not None and entry.end_inclusive == entry.start:
+        # Mit Uhrzeit: in UTC ausgeben (Suffix Z), dann braucht es keinen VTIMEZONE-Block.
+        start_utc = datetime.combine(entry.start, entry.start_time, tzinfo=_LOCAL_TZ).astimezone(UTC)
+        if entry.end_time is not None and entry.end_time > entry.start_time:
+            end_utc = datetime.combine(entry.start, entry.end_time, tzinfo=_LOCAL_TZ).astimezone(UTC)
+        else:
+            end_utc = start_utc + TIMED_EVENT_DURATION
+        lines += [
+            f"DTSTART:{start_utc.strftime('%Y%m%dT%H%M%SZ')}",
+            f"DTEND:{end_utc.strftime('%Y%m%dT%H%M%SZ')}",
+        ]
+    else:
+        lines += [
+            f"DTSTART;VALUE=DATE:{_date(entry.start)}",
+            # DTEND ist bei Ganztagesterminen exklusiv - der Tag nach dem letzten Tag.
+            f"DTEND;VALUE=DATE:{_date(entry.end_inclusive + timedelta(days=1))}",
+        ]
+    lines.append(f"SUMMARY:{_escape(entry.summary)}")
+    if entry.description:
+        lines.append(f"DESCRIPTION:{_escape(entry.description)}")
+    if entry.location:
+        lines.append(f"LOCATION:{_escape(entry.location)}")
+    lines.append(f"STATUS:{'CANCELLED' if entry.cancelled else 'CONFIRMED'}")
+    lines.append(f"TRANSP:{'TRANSPARENT' if entry.transparent else 'OPAQUE'}")
+    if url:
+        lines.append(f"URL;VALUE=URI:{url}")
+    lines.append("END:VEVENT")
+    return lines
+
+
 def _render_calendar(name: str, entries: list[_Entry]) -> str:
     lines = [
         "BEGIN:VCALENDAR",
@@ -347,45 +393,27 @@ def _render_calendar(name: str, entries: list[_Entry]) -> str:
         "X-PUBLISHED-TTL:PT1H",
     ]
     for entry in entries:
-        modified = _timestamp(entry.updated_at)
-        lines += [
-            "BEGIN:VEVENT",
-            f"UID:{entry.uid}",
-            # Bewusst updated_at statt "jetzt": so ist die Ausgabe bei unveraenderten Daten
-            # byte-gleich und der ETag-Abgleich (304) der Route greift.
-            f"DTSTAMP:{modified}",
-            f"LAST-MODIFIED:{modified}",
-        ]
-        if entry.start_time is not None and entry.end_inclusive == entry.start:
-            # Mit Uhrzeit: in UTC ausgeben (Suffix Z), dann braucht es keinen VTIMEZONE-Block.
-            start_utc = datetime.combine(entry.start, entry.start_time, tzinfo=_LOCAL_TZ).astimezone(UTC)
-            if entry.end_time is not None and entry.end_time > entry.start_time:
-                end_utc = datetime.combine(entry.start, entry.end_time, tzinfo=_LOCAL_TZ).astimezone(UTC)
-            else:
-                end_utc = start_utc + TIMED_EVENT_DURATION
-            lines += [
-                f"DTSTART:{start_utc.strftime('%Y%m%dT%H%M%SZ')}",
-                f"DTEND:{end_utc.strftime('%Y%m%dT%H%M%SZ')}",
-            ]
-        else:
-            lines += [
-                f"DTSTART;VALUE=DATE:{_date(entry.start)}",
-                # DTEND ist bei Ganztagesterminen exklusiv - der Tag nach dem letzten Tag.
-                f"DTEND;VALUE=DATE:{_date(entry.end_inclusive + timedelta(days=1))}",
-            ]
-        lines.append(f"SUMMARY:{_escape(entry.summary)}")
-        if entry.description:
-            lines.append(f"DESCRIPTION:{_escape(entry.description)}")
-        if entry.location:
-            lines.append(f"LOCATION:{_escape(entry.location)}")
-        lines.append(f"STATUS:{'CANCELLED' if entry.cancelled else 'CONFIRMED'}")
-        lines.append(f"TRANSP:{'TRANSPARENT' if entry.transparent else 'OPAQUE'}")
-        lines.append("END:VEVENT")
+        lines += vevent_lines(entry)
     lines.append("END:VCALENDAR")
     return "".join(_fold(line) + "\r\n" for line in lines)
 
 
 def _event_entries(db: Session, feed: CalendarFeed, user: CurrentUser, *, today: date) -> list[_Entry]:
+    return event_entries(
+        db, user, filter_tags=feed.filter_tags, include_holidays=feed.include_holidays, hide_details=feed.hide_details, today=today,
+    )
+
+
+def local_today(now: datetime | None = None) -> date:
+    """Fachliches «heute» in Schweizer Zeit (Fenstergrenzen, überfällige Pendenzen)."""
+    now = now or datetime.now(UTC)
+    return (now if now.tzinfo else now.replace(tzinfo=UTC)).astimezone(_LOCAL_TZ).date()
+
+
+def event_entries(db: Session, user: CurrentUser, *, filter_tags, include_holidays: bool, hide_details: bool, today: date) -> list[_Entry]:
+    """Termine, die die Person sieht (wie GET /events: ganzer Mandant mit ``meetings.read``), im
+    Zeitfenster des Abos und nach Tag-Filter bzw. «Ferien & Feiertage». Gemeinsam für das
+    Kalender-Abo und die CalDAV-Sammlung «Termine» (services/caldav/collections.py)."""
     window_start = today - timedelta(days=WINDOW_PAST_DAYS)
     window_end = today + timedelta(days=WINDOW_FUTURE_DAYS)
     # Gleiche Sichtbarkeit wie EventRepository.list: automatisch erzeugte Sitzungs-Platzhalter erst,
@@ -399,7 +427,7 @@ def _event_entries(db: Session, feed: CalendarFeed, user: CurrentUser, *, today:
             Event.event_date <= window_end,
             or_(Event.event_date >= window_start, Event.event_end_date >= window_start),
             # Info-Termine «Ferien & Feiertage» nur, wenn das Abo sie ausdrücklich einschliesst
-            *(() if feed.include_holidays else (Event.event_category_id != HOLIDAY_CATEGORY_ID,)),
+            *(() if include_holidays else (Event.event_category_id != HOLIDAY_CATEGORY_ID,)),
         )
         .order_by(Event.event_date, Event.id)
     ).all()
@@ -408,7 +436,7 @@ def _event_entries(db: Session, feed: CalendarFeed, user: CurrentUser, *, today:
         # Der Tag-Filter gilt für Vereinstermine; Info-Termine «Ferien & Feiertage» tragen keine Tags
         # und kommen mit, sobald das Abo sie ausdrücklich einschliesst (include_holidays).
         if event.event_category_id != HOLIDAY_CATEGORY_ID and not matches_tags(
-            [event.tag] if event.tag else [], feed.filter_tags
+            [event.tag] if event.tag else [], filter_tags
         ):
             continue
         end = event.event_end_date if event.event_end_date and event.event_end_date >= event.event_date else event.event_date
@@ -422,8 +450,8 @@ def _event_entries(db: Session, feed: CalendarFeed, user: CurrentUser, *, today:
                 end_inclusive=end,
                 summary=event.title,
                 updated_at=event.updated_at,
-                description=None if feed.hide_details else (event.description or None),
-                location=None if feed.hide_details else (event.location or None),
+                description=None if hide_details else (event.description or None),
+                location=None if hide_details else (event.location or None),
                 cancelled=event.is_cancelled,
                 start_time=event.start_time,
                 end_time=event.end_time,

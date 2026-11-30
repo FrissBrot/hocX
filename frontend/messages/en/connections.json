@@ -111,37 +111,45 @@
         "step2": "Confirm “Allow”. The profile is downloaded.",
         "step3": "Open Settings. At the top you will see “Profile Downloaded” – tap it.",
         "step4": "Tap “Install” and enter your passcode. The note “Unverified” is normal.",
-        "step5": "Open Reminders: your list appears after a short while."
+        "step5": "Open Calendar or Reminders: “hocX – Events” and “hocX – Tasks” appear shortly."
       },
       "mac": {
         "step1": "Click “Download profile” and open the file in your Downloads folder.",
         "step2": "System Settings › General › Device Management (or Privacy & Security › Profiles): double-click the profile and “Install”.",
-        "step3": "Open Reminders: your list appears in the sidebar."
+        "step3": "Open Calendar or Reminders: the events and your list appear in the sidebar."
       },
       "other": {
         "step1": "Android: install DAVx⁵ and choose “Login with URL and user name”. Thunderbird: New calendar › On the network.",
         "step2": "Enter the server, user name and password shown below.",
-        "step3": "Enable the list. On Android, apps such as jtx Board or Tasks.org show the tasks."
+        "step3": "Enable the calendar and the list. Events show up in your calendar, tasks e.g. in jtx Board or Tasks.org."
       }
     }
   },
   "reminders": {
-    "entry": "Show tasks in Apple Reminders",
-    "title": "Tasks in Reminders",
-    "description": "Your tasks as a separate list in Apple Reminders (iPhone, iPad, Mac) – or in other task apps. One device, one connection.",
+    "entry": "Show events and tasks on a device",
+    "title": "Events and tasks on your device",
+    "description": "One account per device: your events as a separate calendar (view only) and your tasks as a list in Reminders – on iPhone, iPad, Mac or in other calendar apps.",
     "listLabel": "Connected devices",
     "fineprint": "Technology: CalDAV with its own app password per device.",
     "docsLink": "Guide",
     "addDevice": "Connect another device",
     "listName": "hocX – Tasks ({tenant})",
-    "invalid": "Password revoked – set up again: you signed out everywhere, changed your password or may no longer see tasks. Create a new password and set up the device again.",
+    "invalid": "Password revoked – set up again: you signed out everywhere, changed your password or may no longer see events and tasks. Create a new password and set up the device again.",
     "options": {
       "scope": "Which tasks",
       "scopeMine": "Only my tasks",
       "scopeAll": "All tasks I can see",
       "tags": "Only with these tags",
       "allowComplete": "Checking off in the app completes the task in hocX",
-      "allowCompleteHelp": "Off by default: the list is for viewing only. Title and due date can never be changed, only done or open again."
+      "allowCompleteHelp": "Off by default: the list is for viewing only. Title and due date can never be changed, only done or open again.",
+      "contentLabel": "On the device",
+      "reloadHint": "Appears as a separate calendar after the next sync – view only.",
+      "eventsTitle": "Events",
+      "eventTags": "Only events with these tags",
+      "includeHolidays": "Include holidays & school breaks",
+      "includeHolidaysHelp": "Imported public holidays and school holidays (Settings › External sources) appear as well.",
+      "eventsReadOnly": "Events are view-only on the device – you still edit them in hocX.",
+      "todosTitle": "Tasks"
     },
     "errors": {
       "failed": "That did not work. Please try again."
@@ -153,7 +161,7 @@
     "confirm": {
       "reset": "The previous password will stop working. You will set up the device again (new profile or enter the new password).",
       "resetLabel": "New password",
-      "remove": "“{name}” will no longer receive tasks. Also remove the account on the device by hand (Settings › Apps › Reminders › Accounts, or delete the profile).",
+      "remove": "“{name}” will no longer receive events and tasks. Also remove the account on the device manually (Settings › Apps › Calendar › Accounts or delete the profile).",
       "removeLabel": "Remove"
     },
     "status": {
@@ -163,8 +171,12 @@
     },
     "meta": {
       "lastAccess": "Last fetched: {date} ({client})",
-      "neverAccessed": "The device has not fetched the list yet",
-      "tags": "Tags: {tags}"
+      "neverAccessed": "The device hasn't fetched anything yet",
+      "tags": "Tags: {tags}",
+      "events": "Events",
+      "todos": "Tasks",
+      "withHolidays": "with holidays & school breaks",
+      "readOnly": "view only"
     },
     "client": {
       "apple": "Apple",
@@ -196,16 +208,16 @@
       "cancel": "Cancel",
       "create": "Continue",
       "finish": "Done",
-      "intro": "Two steps: choose the device, then install the profile. Everything is already set up sensibly.",
+      "intro": "Choose the device, pick what should appear, install the profile. Everything is already set up sensibly.",
       "deviceLabel": "Which device?",
       "device": {
         "iphone": {
           "title": "iPhone or iPad",
-          "hint": "Apple Reminders"
+          "hint": "Apple Calendar and Reminders"
         },
         "mac": {
           "title": "Mac",
-          "hint": "Apple Reminders"
+          "hint": "Apple Calendar and Reminders"
         },
         "other": {
           "title": "Other",
@@ -214,7 +226,7 @@
       },
       "nameLabel": "Device name",
       "nameHelp": "Only for you, so you recognise the device later.",
-      "defaults": "Preset: only your tasks, no tag restriction, view only.",
+      "defaults": "Defaults: all events without holidays, only your tasks, no tag filter, everything view-only. If that's fine, just click “Set up”.",
       "moreOptions": "More options",
       "lessOptions": "Fewer options",
       "setupTitle": {
@@ -222,8 +234,8 @@
         "mac": "Set up on the Mac",
         "other": "Set up in the app"
       },
-      "detected": "Connection detected – the device fetched the list ({date}).",
-      "waiting": "Waiting for the device … As soon as it fetches the list for the first time, you will see “Connection detected” here.",
+      "detected": "Connection detected – the device has fetched data ({date}).",
+      "waiting": "Waiting for the device … As soon as it fetches for the first time, “Connection detected” appears here.",
       "qrTitle": "Scan with your iPhone",
       "qrHelp": "Open the camera on your iPhone or iPad and point it at the code. Then tap the link and “Load profile”.",
       "qrAlt": "QR code to open the profile on the iPhone",
@@ -231,7 +243,30 @@
       "loadProfile": "Load profile",
       "profileOnce": "The link is valid for 10 minutes and only once.",
       "newLink": "Create new link",
-      "newLinkDone": "New link created – the previous password no longer works."
+      "newLinkDone": "New link created – the previous password no longer works.",
+      "back": "Back",
+      "setUp": "Set up",
+      "stepOf": "Step {step} of {total}",
+      "contentTitle": "What should appear on the device?",
+      "contentLabel": "Content",
+      "content": {
+        "events": {
+          "title": "Events",
+          "hint": "As a separate calendar “hocX – Events” – view only."
+        },
+        "todos": {
+          "title": "Tasks",
+          "hint": "As a list “hocX – Tasks” in Reminders or your task app."
+        }
+      },
+      "contentRequired": "Choose at least events or tasks.",
+      "optionsTitle": "Options",
+      "moreWays": {
+        "title": "More options",
+        "text": "Google Calendar or Outlook? They only support a subscription link (read-only, refreshed less often).",
+        "action": "Set up subscription link"
+      },
+      "passwordNote": "The profile contains its own password just for this device, not your hocX password."
     },
     "manual": {
       "show": "Set up manually instead",
@@ -245,20 +280,26 @@
       "username": "User name",
       "password": "Password",
       "passwordHelp": "Shown only now. Only for this device – not your hocX password.",
-      "listUrl": "Direct address of the list",
-      "listUrlHelp": "Only needed if the app does not find the list itself (e.g. older Thunderbird versions).",
-      "fineprint": "CalDAV account, encrypted (HTTPS)."
+      "listUrl": "Direct address “Tasks”",
+      "listUrlHelp": "Only needed if the app doesn't find the calendar and list by itself (e.g. older Thunderbird versions).",
+      "fineprint": "CalDAV account, encrypted (HTTPS).",
+      "eventsUrl": "Direct address “Events”"
     },
     "mfaWarning": {
       "message": "Your account uses a second factor (or your organisation requires one). When checking off, the device password replaces this sign-in: whoever has the device can complete your tasks. Limit the connection to what is needed (“Only my tasks”, tag filter) and remove the device immediately if it is lost.",
       "restrict": "Apply recommended restriction"
-    }
+    },
+    "eventListName": "hocX – Events ({tenant})"
   },
   "profilePage": {
-    "title": "hocX tasks on this device",
-    "intro": "Tap “Load profile”. Then install the profile in Settings – the list appears in Reminders.",
+    "title": "hocX events and tasks on this device",
+    "intro": "Tap “Load profile”. Then install the profile in Settings – events appear in Calendar, tasks in Reminders.",
     "load": "Load profile",
     "expired": "This link has expired or has already been used. Create a new link in hocX under Connections.",
-    "privacy": "The profile only contains the login details for your task list and can be removed in Settings at any time."
+    "privacy": "The profile contains its own password just for this device (not your hocX password) and can be removed in Settings at any time."
+  },
+  "moreWays": {
+    "title": "More options: subscription link",
+    "description": "For Google Calendar, Outlook or if you don't want to add an account on the device: events and tasks as a subscribable calendar (read-only, refreshed less often)."
   }
 }

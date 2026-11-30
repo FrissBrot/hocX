@@ -518,3 +518,39 @@
 .reminders-manual > [hidden] {
   display: none;
 }
+
+/* 1.10: Assistent in vier Schritten (Gerät, Inhalt, Optionen, Einrichten) */
+.reminders-wizard-step {
+  margin: 0 0 var(--space-2);
+}
+
+.reminders-content-choice,
+.reminders-options-group {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.reminders-more-ways {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.reminders-more-ways p {
+  margin: 0;
+}
+
+.reminders-password-note {
+  margin: 0;
+}
+
+/* «Weitere Möglichkeiten»: Abo-Link nach dem Gerät */
+.connections-more-ways {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.connections-more-ways .muted {
+  margin: 0;
+}

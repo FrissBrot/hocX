@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 
-// Kalender-Abo mit Tag-Filter und «Pendenzen in Apple Erinnerungen» (CalDAV, 1.9):
-// - Assistent nur per Tastatur (Einstieg, Gerät wählen, anlegen, QR-Code, Schliessen mit Fokus zurück)
+// Kalender-Abo mit Tag-Filter und «Termine und Pendenzen auf dem Gerät» (CalDAV, 1.9/1.10):
+// - Assistent nur per Tastatur (Einstieg, Gerät, Termine/Pendenzen, Optionen, QR-Code, Schliessen mit Fokus zurück)
 // - Profil-Download über die öffentliche Seite hinter dem QR-Code (Formular-POST, einmalig)
 // - CalDAV-Abruf über dieselbe Origin wie im Betrieb (PROPFIND/REPORT durch den Proxy, /.well-known/caldav)
 // - Kalender-Abo mit Tag-Filter: Vorschau und Inhalt des .ics
@@ -12,12 +12,16 @@ const origin = new URL(baseURL).origin;
 const suffix = Date.now().toString(36);
 const shotsDir = process.env.CALDAV_SHOTS_DIR;
 
-type Credentials = { connection: { id: string; username: string; list_url: string }; password: string; profile_token: string };
+type Credentials = {
+  connection: { id: string; username: string; list_url: string; events_url: string | null };
+  password: string;
+  profile_token: string;
+};
 
-async function createConnection(request: APIRequestContext, name: string): Promise<Credentials> {
+async function createConnection(request: APIRequestContext, name: string, extra: Record<string, unknown> = {}): Promise<Credentials> {
   const response = await request.post("/api/caldav-connections", {
     headers: { Origin: origin },
-    data: { name, list_name: `hocX – Pendenzen E2E ${suffix}`, todo_scope: "all", filter_tags: [], allow_complete: false },
+    data: { name, list_name: `hocX – Pendenzen E2E ${suffix}`, todo_scope: "all", filter_tags: [], allow_complete: false, ...extra },
   });
   expect(response.status(), await response.text()).toBe(201);
   return (await response.json()) as Credentials;
@@ -31,13 +35,13 @@ function basic(credentials: Credentials): string {
   return "Basic " + Buffer.from(`${credentials.connection.username}:${credentials.password}`).toString("base64");
 }
 
-test.describe("Pendenzen in Apple Erinnerungen", () => {
+test.describe("Termine und Pendenzen auf dem Gerät", () => {
   test("Assistent nur per Tastatur", async ({ page }) => {
     await page.goto("/connections");
-    const entry = page.getByRole("button", { name: "Pendenzen in Apple Erinnerungen anzeigen" });
+    const entry = page.getByRole("button", { name: "Termine und Pendenzen auf dem Gerät anzeigen" });
     await entry.focus();
     await page.keyboard.press("Enter");
-    const dialog = page.getByRole("dialog", { name: "Pendenzen in Apple Erinnerungen anzeigen" });
+    const dialog = page.getByRole("dialog", { name: "Termine und Pendenzen auf dem Gerät anzeigen" });
     await expect(dialog).toBeVisible();
 
     // Gerät per Pfeiltasten (native Radiogruppe)
@@ -50,17 +54,29 @@ test.describe("Pendenzen in Apple Erinnerungen", () => {
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type(`E2E iPhone ${suffix}`);
 
-    // «Mehr Optionen» aufklappen per Tastatur, dann wieder zu
-    const more = dialog.getByRole("button", { name: "Mehr Optionen" });
-    await more.focus();
+    // Schritt 2 per Enter im Formular: Termine und Pendenzen vorausgewählt, Leertaste schaltet
     await page.keyboard.press("Enter");
-    await expect(dialog.getByRole("button", { name: "Weniger Optionen" })).toHaveAttribute("aria-expanded", "true");
-    await expect(dialog.getByRole("switch", { name: /Abhaken in der App/ })).not.toBeChecked();
-    await page.keyboard.press("Enter");
+    await expect(dialog.getByRole("heading", { name: "Was soll auf dem Gerät erscheinen?" })).toBeFocused();
+    const events = dialog.getByRole("switch", { name: /^Termine/ });
+    await expect(events).toBeChecked();
+    await expect(dialog.getByRole("switch", { name: /^Pendenzen/ })).toBeChecked();
+    await events.focus();
+    await page.keyboard.press("Space");
+    await expect(events).not.toBeChecked();
+    await page.keyboard.press("Space");
+    await expect(events).toBeChecked();
 
+    // Schritt 3: Optionen mit Standards
     await dialog.getByRole("button", { name: "Weiter" }).focus();
     await page.keyboard.press("Enter");
+    await expect(dialog.getByRole("heading", { name: "Optionen" })).toBeFocused();
+    await expect(dialog.getByRole("switch", { name: /Abhaken in der App/ })).not.toBeChecked();
+    await expect(dialog.getByRole("switch", { name: /Ferien & Feiertage/ })).not.toBeChecked();
+
+    await dialog.getByRole("button", { name: "Einrichten" }).focus();
+    await page.keyboard.press("Enter");
     await expect(dialog.getByRole("heading", { name: "Auf dem iPhone oder iPad einrichten" })).toBeFocused();
+    await expect(dialog.getByText(/eigenes Passwort nur für dieses Gerät/)).toBeVisible();
     await expect(dialog.getByRole("img", { name: /QR-Code/ })).toBeVisible();
     await expect(dialog.getByText(/Warte auf das Gerät/)).toBeVisible();
     const manual = dialog.getByRole("button", { name: "Lieber von Hand einrichten" });
@@ -141,6 +157,52 @@ test.describe("Pendenzen in Apple Erinnerungen", () => {
     expect(revoked.status()).toBe(401);
     await dav.dispose();
   });
+
+  test("Sammlung «Termine»: im Home gelistet, VEVENT, nur lesend", async ({ page, playwright }) => {
+    const date = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+    const created = await page.request.post("/api/events", { headers: { Origin: origin }, data: { title: `E2E DAV-Termin ${suffix}`, event_date: date } });
+    expect(created.ok(), await created.text()).toBeTruthy();
+    const credentials = await createConnection(page.request, `E2E DAV Termine ${suffix}`, {
+      include_events: true,
+      event_list_name: `hocX – Termine E2E ${suffix}`,
+    });
+    expect(credentials.connection.events_url).toBeTruthy();
+    const eventsPath = new URL(credentials.connection.events_url!).pathname;
+    const dav = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
+    const headers = { Authorization: basic(credentials), "Content-Type": "application/xml" };
+
+    const home = await dav.fetch(eventsPath.replace(/events\/$/, ""), {
+      method: "PROPFIND",
+      headers: { ...headers, Depth: "1" },
+      data: '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:displayname/><c:supported-calendar-component-set/><d:current-user-privilege-set/></d:prop></d:propfind>',
+    });
+    expect(home.status()).toBe(207);
+    const homeBody = await home.text();
+    expect(homeBody).toContain(`hocX – Termine E2E ${suffix}`);
+    expect(homeBody).toContain('name="VEVENT"');
+    expect(homeBody).toContain('name="VTODO"');
+
+    const report = await dav.fetch(eventsPath, {
+      method: "REPORT",
+      headers: { ...headers, Depth: "1" },
+      data: '<?xml version="1.0"?><d:sync-collection xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:sync-token/><d:sync-level>1</d:sync-level><d:prop><d:getetag/><c:calendar-data/></d:prop></d:sync-collection>',
+    });
+    expect(report.status()).toBe(207);
+    const reportBody = await report.text();
+    expect(reportBody).toContain("BEGIN:VEVENT");
+    expect(reportBody).toContain(`E2E DAV-Termin ${suffix}`);
+    const href = /<d:href>([^<]*event-[^<]*\.ics)<\/d:href>/.exec(reportBody)?.[1];
+    expect(href).toBeTruthy();
+
+    const put = await dav.fetch(href!, { method: "PUT", headers: { Authorization: basic(credentials), "Content-Type": "text/calendar" }, data: "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n" });
+    expect(put.status()).toBe(403);
+    expect(await put.text()).toContain("need-privileges");
+    const remove = await dav.fetch(href!, { method: "DELETE", headers: { Authorization: basic(credentials) } });
+    expect(remove.status()).toBe(403);
+
+    await removeConnection(page.request, credentials.connection.id);
+    await dav.dispose();
+  });
 });
 
 test.describe("Kalender-Abo mit Tag-Filter", () => {
@@ -198,13 +260,16 @@ test.describe("Screenshots Verknüpfungen", () => {
         await page.waitForLoadState("networkidle").catch(() => undefined);
         await page.screenshot({ path: `${shotsDir}/connections-${scheme}-${width}.png`, fullPage: true });
 
-        await page.getByRole("button", { name: /Pendenzen in Apple Erinnerungen anzeigen|Weiteres Gerät verbinden/ }).click();
+        await page.getByRole("button", { name: /Termine und Pendenzen auf dem Gerät anzeigen|Weiteres Gerät verbinden/ }).click();
         const dialog = page.getByRole("dialog");
-        await dialog.getByRole("button", { name: "Mehr Optionen" }).click();
-        await page.screenshot({ path: `${shotsDir}/wizard-options-${scheme}-${width}.png`, fullPage: false });
         await dialog.getByRole("radio", { name: /iPhone oder iPad/ }).check();
         await dialog.getByRole("textbox", { name: /Name des Geräts/ }).fill(`Screenshot ${scheme} ${width}`);
+        await page.screenshot({ path: `${shotsDir}/wizard-device-${scheme}-${width}.png`, fullPage: false });
         await dialog.getByRole("button", { name: "Weiter" }).click();
+        await page.screenshot({ path: `${shotsDir}/wizard-content-${scheme}-${width}.png`, fullPage: false });
+        await dialog.getByRole("button", { name: "Weiter" }).click();
+        await page.screenshot({ path: `${shotsDir}/wizard-options-${scheme}-${width}.png`, fullPage: false });
+        await dialog.getByRole("button", { name: "Einrichten" }).click();
         await expect(dialog.getByRole("heading", { name: "Auf dem iPhone oder iPad einrichten" })).toBeVisible();
         await page.waitForTimeout(300);
         await page.screenshot({ path: `${shotsDir}/wizard-setup-${scheme}-${width}.png`, fullPage: false });

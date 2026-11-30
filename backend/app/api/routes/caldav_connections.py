@@ -1,4 +1,4 @@
-"""Verwaltung «Pendenzen in Apple Erinnerungen» (CalDAV): eigene Verbindungen (angemeldet, immer nur
+"""Verwaltung «Termine und Pendenzen auf dem Gerät» (CalDAV): eigene Verbindungen (angemeldet, immer nur
 die eigenen), Vereinseinstellung «Abhaken aus Kalender-Apps erlauben» (settings.manage) und der
 einmalige Download des Apple-Konfigurationsprofils (ohne Anmeldung, Einmal-Ticket im POST-Body).
 
@@ -58,6 +58,11 @@ def _read(db: Session, connection: CalDavConnection, user: CurrentUser, request:
         todo_scope=connection.todo_scope,
         filter_tags=list(connection.filter_tags or []),
         allow_complete=connection.allow_complete,
+        include_events=connection.include_events,
+        include_todos=connection.include_todos,
+        event_list_name=connection.event_list_name,
+        event_filter_tags=list(connection.event_filter_tags or []),
+        include_holidays=connection.include_holidays,
         write_state=connections.write_state(db, connection, user),
         status="active" if valid else "invalid",
         created_at=connection.created_at,
@@ -67,6 +72,7 @@ def _read(db: Session, connection: CalDavConnection, user: CurrentUser, request:
         server_url=f"{base}{CALDAV_BASE}/",
         principal_url=f"{base}{CALDAV_BASE}/principals/{connection.public_id}/",
         list_url=f"{base}{CALDAV_BASE}/calendars/{connection.public_id}/todos/",
+        events_url=f"{base}{CALDAV_BASE}/calendars/{connection.public_id}/events/" if connection.include_events else None,
     )
 
 
@@ -81,6 +87,8 @@ def _settings(payload: CalDavConnectionWrite) -> connections.ConnectionSettings:
     return connections.ConnectionSettings(
         name=payload.name, list_name=payload.list_name, todo_scope=payload.todo_scope,
         filter_tags=tuple(payload.filter_tags), allow_complete=payload.allow_complete,
+        include_events=payload.include_events, include_todos=payload.include_todos, event_list_name=payload.event_list_name,
+        event_filter_tags=tuple(payload.event_filter_tags), include_holidays=payload.include_holidays,
     )
 
 
@@ -112,7 +120,8 @@ def create_caldav_connection(payload: CalDavConnectionWrite, request: Request, d
     except connections.CalDavError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     audit.log(db, action="caldav_connection.created", actor=user, entity_type="caldav_connection", entity_id=connection.id,
-              details={"todo_scope": connection.todo_scope, "tags": len(connection.filter_tags or []), "allow_complete": connection.allow_complete})
+              details={"todo_scope": connection.todo_scope, "tags": len(connection.filter_tags or []), "allow_complete": connection.allow_complete,
+                       "events": connection.include_events, "todos": connection.include_todos})
     return _credentials(db, connection, user, request, password, ticket)
 
 
@@ -121,6 +130,7 @@ def update_caldav_connection(connection_id: uuid.UUID, payload: CalDavConnection
     require_permission(user, P.MEETINGS_READ)
     connection = _own_or_404(db, user, connection_id)
     before = connection.allow_complete
+    before_collections = connections.enabled_collections(connection)
     try:
         connection = connections.update(db, connection, _settings(payload))
     except connections.CalDavError as exc:
@@ -128,6 +138,10 @@ def update_caldav_connection(connection_id: uuid.UUID, payload: CalDavConnection
     if before != connection.allow_complete:
         audit.log(db, action="caldav_connection.write_changed", actor=user, entity_type="caldav_connection", entity_id=connection.id,
                   details={"allow_complete": {"before": before, "after": connection.allow_complete}})
+    after_collections = connections.enabled_collections(connection)
+    if before_collections != after_collections:
+        audit.log(db, action="caldav_connection.collections_changed", actor=user, entity_type="caldav_connection", entity_id=connection.id,
+                  details={"collections": {"before": list(before_collections), "after": list(after_collections)}})
     return _read(db, connection, user, request)
 
 
@@ -153,12 +167,14 @@ def revoke_caldav_connection(connection_id: uuid.UUID, db: Session = Depends(get
 
 @router.post("/caldav-connections/preview", response_model=CalDavPreviewRead)
 def preview_caldav_connection(payload: CalDavPreview, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    """So viele Pendenzen stünden mit diesen Optionen in der Liste (speichert nichts)."""
+    """So viele Pendenzen bzw. Termine stünden mit diesen Optionen in der Sammlung (speichert nichts)."""
     require_permission(user, P.MEETINGS_READ)
     try:
         tags = connections.calendar_feed_service.normalize_tags(payload.filter_tags)
     except connections.calendar_feed_service.CalendarFeedError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if payload.kind == "events":
+        return CalDavPreviewRead(count=len(connections.visible_events(db, user, filter_tags=tags, include_holidays=payload.include_holidays)))
     return CalDavPreviewRead(count=len(connections.visible(db, user, todo_scope=payload.todo_scope, filter_tags=tags)))
 
 
@@ -230,7 +246,7 @@ def _profile_response(db: Session, token: str, host_header: str | None, scheme: 
         host=origin.host, port=origin.port, use_ssl=origin.scheme == "https",
         principal_url=f"{origin.base}{CALDAV_BASE}/principals/{connection.public_id}/",
         username=connection.username, password=password,
-        account_description=connection.list_name, profile_name=connection.list_name, organization=tenant_name,
+        account_description=connections.account_name(tenant_name), profile_name=connections.account_name(tenant_name), organization=tenant_name,
         connection_id=connection.public_id,
     )
     audit.log(db, action="caldav_connection.profile_downloaded", actor=user, entity_type="caldav_connection", entity_id=connection.id)

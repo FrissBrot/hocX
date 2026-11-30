@@ -1,4 +1,4 @@
-"""Verwaltung der Verbindungen «Pendenzen in Apple Erinnerungen» (CalDAV, routes/caldav_connections.py)."""
+"""Verwaltung der Verbindungen «Termine und Pendenzen auf dem Gerät» (CalDAV, routes/caldav_connections.py)."""
 from __future__ import annotations
 
 import uuid
@@ -21,6 +21,13 @@ class CalDavConnectionWrite(BaseModel):
     filter_tags: list[str] = Field(default_factory=list, max_length=20)
     # Standard: nur lesend (Entscheid User)
     allow_complete: bool = False
+    # 1.10: Sammlungen (mindestens eine). API-Standard wie bisher: nur Pendenzen; der Assistent
+    # wählt beide vor. Termine sind nur lesend.
+    include_events: bool = False
+    include_todos: bool = True
+    event_list_name: str | None = Field(default=None, min_length=1, max_length=200)
+    event_filter_tags: list[str] = Field(default_factory=list, max_length=20)
+    include_holidays: bool = False
 
     @field_validator("*")
     @classmethod
@@ -31,8 +38,11 @@ class CalDavConnectionWrite(BaseModel):
 class CalDavPreview(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    # Was gezählt wird: Pendenzen (Standard, wie bisher) oder Termine
+    kind: Literal["todos", "events"] = "todos"
     todo_scope: Literal["mine", "all"] = "mine"
     filter_tags: list[str] = Field(default_factory=list, max_length=20)
+    include_holidays: bool = False
 
     @field_validator("*")
     @classmethod
@@ -52,6 +62,11 @@ class CalDavConnectionRead(BaseModel):
     todo_scope: Literal["mine", "all"]
     filter_tags: list[str]
     allow_complete: bool
+    include_events: bool
+    include_todos: bool
+    event_list_name: str | None = None
+    event_filter_tags: list[str]
+    include_holidays: bool
     # on | off | blocked (Verein sperrt) | no_permission (Person darf in hocX nicht erledigen)
     write_state: Literal["on", "off", "blocked", "no_permission"]
     # invalid: Passwort gilt nicht mehr («überall abgemeldet», Konto ohne Login, Recht entzogen)
@@ -63,7 +78,9 @@ class CalDavConnectionRead(BaseModel):
     # Für die manuelle Einrichtung (ohne Profil)
     server_url: str
     principal_url: str
+    # Sammlung «Pendenzen» bzw. «Termine» (für DAVx⁵/Thunderbird; None = ausgeschaltet)
     list_url: str
+    events_url: str | None = None
 
 
 class CalDavCredentials(BaseModel):

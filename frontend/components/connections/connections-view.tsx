@@ -32,6 +32,8 @@ const DEFAULT_OPTIONS: Options = {
   include_holidays: false,
 };
 
+const SUBSCRIPTIONS_ID = "connections-subscriptions";
+
 const STATUS_VARIANT: Record<CalendarFeed["status"] | "off", BadgeVariant> = { active: "success", invalid: "danger", off: "neutral" };
 
 /** Seite "Verknuepfungen" (Benutzermenue): Termine und Todos als abonnierbare Kalender fuer
@@ -74,8 +76,35 @@ export function ConnectionsView({
     setFeeds((current) => [...current.filter((feed) => feed.kind !== kind), ...(next ? [next] : [])]);
   }
 
+  function showSubscriptions() {
+    // «Weitere Möglichkeiten» aus dem Assistenten: zum Abo-Link (Google Kalender, Outlook)
+    const target = document.getElementById(SUBSCRIPTIONS_ID);
+    target?.scrollIntoView({ block: "start" });
+    target?.focus();
+  }
+
+  // 1.10: Standard ist das Gerät (Termine + Pendenzen per Konto); der Abo-Link folgt als «Weitere Möglichkeiten»
   const cards = (
     <>
+      {caldavConnections ? (
+        <RemindersSection
+          initialConnections={caldavConnections}
+          tenantName={tenantName}
+          tagOptions={tagOptions.todos}
+          eventTagOptions={tagOptions.events}
+          mfaActive={mfaActive}
+          mobile={mobile}
+          onUseSubscription={kinds.length > 0 ? showSubscriptions : undefined}
+        />
+      ) : null}
+      {caldavConnections && kinds.length > 0 ? (
+        <div className="connections-more-ways">
+          <h2 id={SUBSCRIPTIONS_ID} tabIndex={-1} className="connections-card-title">
+            {t("moreWays.title")}
+          </h2>
+          <p className="muted">{t("moreWays.description")}</p>
+        </div>
+      ) : null}
       {kinds.map((kind) => (
         <FeedCard
           key={kind}
@@ -88,7 +117,6 @@ export function ConnectionsView({
           onChange={(next) => replaceFeed(kind, next)}
         />
       ))}
-      {caldavConnections ? <RemindersSection initialConnections={caldavConnections} tenantName={tenantName} tagOptions={tagOptions.todos} mfaActive={mfaActive} mobile={mobile} /> : null}
       {kinds.length > 0 ? <CalendarGuide mobile={mobile} /> : null}
       {extra}
     </>

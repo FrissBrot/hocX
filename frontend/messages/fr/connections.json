@@ -111,37 +111,45 @@
         "step2": "Confirme « Autoriser ». Le profil est téléchargé.",
         "step3": "Ouvre Réglages. Tout en haut figure « Profil téléchargé » – touche-le.",
         "step4": "Touche « Installer » et saisis ton code. La mention « Non vérifié » est normale.",
-        "step5": "Ouvre Rappels : ta liste apparaît après un court instant."
+        "step5": "Ouvre Calendrier ou Rappels : « hocX – Rendez-vous » et « hocX – Tâches » apparaissent peu après."
       },
       "mac": {
         "step1": "Clique sur « Télécharger le profil » et ouvre le fichier dans le dossier Téléchargements.",
         "step2": "Réglages Système › Général › Gestion des appareils (ou Confidentialité et sécurité › Profils) : double-clique sur le profil et « Installer ».",
-        "step3": "Ouvre Rappels : ta liste apparaît dans la barre latérale."
+        "step3": "Ouvre Calendrier ou Rappels : les rendez-vous et ta liste apparaissent dans la barre latérale."
       },
       "other": {
         "step1": "Android : installe DAVx⁵ et choisis « Connexion avec URL et nom d'utilisateur ». Thunderbird : Nouvel agenda › Sur le réseau.",
         "step2": "Saisis le serveur, le nom d'utilisateur et le mot de passe ci-dessous.",
-        "step3": "Active la liste. Sur Android, des apps comme jtx Board ou Tasks.org affichent les tâches."
+        "step3": "Active le calendrier et la liste. Le calendrier affiche les rendez-vous, les tâches p. ex. jtx Board ou Tasks.org."
       }
     }
   },
   "reminders": {
-    "entry": "Afficher les tâches dans Apple Rappels",
-    "title": "Tâches dans Rappels",
-    "description": "Tes tâches comme liste à part dans Apple Rappels (iPhone, iPad, Mac) – ou dans d'autres apps de tâches. Un appareil, une connexion.",
+    "entry": "Afficher rendez-vous et tâches sur un appareil",
+    "title": "Rendez-vous et tâches sur ton appareil",
+    "description": "Un compte par appareil : tes rendez-vous comme calendrier séparé (consultation seule) et tes tâches comme liste dans Rappels – sur iPhone, iPad, Mac ou dans d'autres apps de calendrier.",
     "listLabel": "Appareils connectés",
     "fineprint": "Technique : CalDAV avec un mot de passe d'app propre à chaque appareil.",
     "docsLink": "Guide",
     "addDevice": "Connecter un autre appareil",
     "listName": "hocX – Tâches ({tenant})",
-    "invalid": "Mot de passe révoqué – reconfigurer : tu t'es déconnecté partout, tu as changé ton mot de passe ou tu ne peux plus voir les tâches. Crée un nouveau mot de passe et reconfigure l'appareil.",
+    "invalid": "Mot de passe révoqué – à reconfigurer : tu t'es déconnecté partout, as changé ton mot de passe ou ne peux plus voir les rendez-vous et tâches. Crée un nouveau mot de passe et reconfigure l'appareil.",
     "options": {
       "scope": "Quelles tâches",
       "scopeMine": "Seulement mes tâches",
       "scopeAll": "Toutes les tâches que je vois",
       "tags": "Seulement avec ces tags",
       "allowComplete": "Cocher dans l'app termine la tâche dans hocX",
-      "allowCompleteHelp": "Désactivé par défaut : la liste sert uniquement à consulter. Le titre et l'échéance ne peuvent jamais être modifiés, seulement terminé ou rouvert."
+      "allowCompleteHelp": "Désactivé par défaut : la liste sert uniquement à consulter. Le titre et l'échéance ne peuvent jamais être modifiés, seulement terminé ou rouvert.",
+      "contentLabel": "Sur l'appareil",
+      "reloadHint": "Apparaît comme calendrier séparé après la prochaine synchronisation – consultation seule.",
+      "eventsTitle": "Rendez-vous",
+      "eventTags": "Seulement les rendez-vous avec ces tags",
+      "includeHolidays": "Inclure vacances et jours fériés",
+      "includeHolidaysHelp": "Les jours fériés et vacances scolaires importés (Paramètres › Sources externes) apparaissent aussi.",
+      "eventsReadOnly": "Sur l'appareil, les rendez-vous sont en consultation seule – les modifications se font dans hocX.",
+      "todosTitle": "Tâches"
     },
     "errors": {
       "failed": "Cela n'a pas fonctionné. Merci de réessayer."
@@ -153,7 +161,7 @@
     "confirm": {
       "reset": "L'ancien mot de passe ne fonctionnera plus. Tu reconfigures l'appareil (nouveau profil ou nouveau mot de passe).",
       "resetLabel": "Nouveau mot de passe",
-      "remove": "« {name} » ne recevra plus de tâches. Supprime aussi le compte sur l'appareil (Réglages › Apps › Rappels › Comptes, ou supprimer le profil).",
+      "remove": "« {name} » ne recevra plus de rendez-vous ni de tâches. Supprime aussi le compte sur l'appareil (Réglages › Apps › Calendrier › Comptes ou supprimer le profil).",
       "removeLabel": "Retirer"
     },
     "status": {
@@ -163,8 +171,12 @@
     },
     "meta": {
       "lastAccess": "Dernière récupération : {date} ({client})",
-      "neverAccessed": "L'appareil n'a pas encore récupéré la liste",
-      "tags": "Tags : {tags}"
+      "neverAccessed": "L'appareil n'a encore rien récupéré",
+      "tags": "Tags : {tags}",
+      "events": "Rendez-vous",
+      "todos": "Tâches",
+      "withHolidays": "avec vacances et jours fériés",
+      "readOnly": "consultation seule"
     },
     "client": {
       "apple": "Apple",
@@ -196,16 +208,16 @@
       "cancel": "Annuler",
       "create": "Continuer",
       "finish": "Terminé",
-      "intro": "Deux étapes : choisir l'appareil, puis installer le profil. Tout est déjà réglé judicieusement.",
+      "intro": "Choisir l'appareil, choisir ce qui doit apparaître, installer le profil. Tout est déjà préréglé judicieusement.",
       "deviceLabel": "Sur quel appareil ?",
       "device": {
         "iphone": {
           "title": "iPhone ou iPad",
-          "hint": "Apple Rappels"
+          "hint": "Calendrier et Rappels Apple"
         },
         "mac": {
           "title": "Mac",
-          "hint": "Apple Rappels"
+          "hint": "Calendrier et Rappels Apple"
         },
         "other": {
           "title": "Autres",
@@ -214,7 +226,7 @@
       },
       "nameLabel": "Nom de l'appareil",
       "nameHelp": "Seulement pour toi, pour reconnaître l'appareil plus tard.",
-      "defaults": "Préréglé : seulement tes tâches, sans restriction de tags, en consultation.",
+      "defaults": "Préréglé : tous les rendez-vous sans vacances, seulement tes tâches, sans filtre de tags, tout en consultation seule. Sinon, clique simplement sur « Configurer ».",
       "moreOptions": "Plus d'options",
       "lessOptions": "Moins d'options",
       "setupTitle": {
@@ -222,8 +234,8 @@
         "mac": "Configurer sur le Mac",
         "other": "Configurer dans l'app"
       },
-      "detected": "Connexion détectée – l'appareil a récupéré la liste ({date}).",
-      "waiting": "En attente de l'appareil … Dès qu'il récupère la liste pour la première fois, « Connexion détectée » s'affiche ici.",
+      "detected": "Connexion détectée – l'appareil a récupéré les données ({date}).",
+      "waiting": "En attente de l'appareil … Dès qu'il récupère les données pour la première fois, « Connexion détectée » s'affiche ici.",
       "qrTitle": "Scanner avec l'iPhone",
       "qrHelp": "Ouvre l'appareil photo de l'iPhone ou de l'iPad et vise le code. Touche ensuite le lien puis « Charger le profil ».",
       "qrAlt": "Code QR pour ouvrir le profil sur l'iPhone",
@@ -231,7 +243,30 @@
       "loadProfile": "Charger le profil",
       "profileOnce": "Le lien est valable 10 minutes et une seule fois.",
       "newLink": "Créer un nouveau lien",
-      "newLinkDone": "Nouveau lien créé – l'ancien mot de passe n'est plus valable."
+      "newLinkDone": "Nouveau lien créé – l'ancien mot de passe n'est plus valable.",
+      "back": "Retour",
+      "setUp": "Configurer",
+      "stepOf": "Étape {step} sur {total}",
+      "contentTitle": "Qu'est-ce qui doit apparaître sur l'appareil ?",
+      "contentLabel": "Contenu",
+      "content": {
+        "events": {
+          "title": "Rendez-vous",
+          "hint": "Comme calendrier séparé « hocX – Rendez-vous » – consultation seule."
+        },
+        "todos": {
+          "title": "Tâches",
+          "hint": "Comme liste « hocX – Tâches » dans Rappels ou ton app de tâches."
+        }
+      },
+      "contentRequired": "Choisis au moins les rendez-vous ou les tâches.",
+      "optionsTitle": "Options",
+      "moreWays": {
+        "title": "Autres possibilités",
+        "text": "Google Agenda ou Outlook ? Seul un lien d'abonnement y fonctionne (lecture seule, actualisé moins souvent).",
+        "action": "Configurer le lien d'abonnement"
+      },
+      "passwordNote": "Le profil contient un mot de passe propre à cet appareil, pas ton mot de passe hocX."
     },
     "manual": {
       "show": "Configurer plutôt à la main",
@@ -245,20 +280,26 @@
       "username": "Nom d'utilisateur",
       "password": "Mot de passe",
       "passwordHelp": "Affiché seulement maintenant. Uniquement pour cet appareil – pas ton mot de passe hocX.",
-      "listUrl": "Adresse directe de la liste",
-      "listUrlHelp": "Nécessaire seulement si l'app ne trouve pas la liste elle-même (p. ex. anciennes versions de Thunderbird).",
-      "fineprint": "Compte CalDAV, chiffré (HTTPS)."
+      "listUrl": "Adresse directe « Tâches »",
+      "listUrlHelp": "Nécessaire seulement si l'app ne trouve pas le calendrier et la liste elle-même (p. ex. anciennes versions de Thunderbird).",
+      "fineprint": "Compte CalDAV, chiffré (HTTPS).",
+      "eventsUrl": "Adresse directe « Rendez-vous »"
     },
     "mfaWarning": {
       "message": "Ton compte utilise un second facteur (ou ton organisation l'exige). Pour cocher, le mot de passe de l'appareil remplace cette connexion : quiconque a l'appareil peut terminer tes tâches. Limite la connexion au nécessaire (« Seulement mes tâches », filtre de tags) et retire immédiatement l'appareil en cas de perte.",
       "restrict": "Appliquer la restriction recommandée"
-    }
+    },
+    "eventListName": "hocX – Rendez-vous ({tenant})"
   },
   "profilePage": {
-    "title": "Tâches hocX sur cet appareil",
-    "intro": "Touche « Charger le profil ». Installe-le ensuite dans Réglages – la liste apparaît dans Rappels.",
+    "title": "Rendez-vous et tâches hocX sur cet appareil",
+    "intro": "Touche « Charger le profil ». Installe ensuite le profil dans Réglages – les rendez-vous apparaissent dans Calendrier, les tâches dans Rappels.",
     "load": "Charger le profil",
     "expired": "Ce lien a expiré ou a déjà été utilisé. Crée un nouveau lien dans hocX sous Connexions.",
-    "privacy": "Le profil contient uniquement les accès à ta liste de tâches et peut être supprimé à tout moment dans Réglages."
+    "privacy": "Le profil contient un mot de passe propre à cet appareil (pas ton mot de passe hocX) et peut être supprimé à tout moment dans Réglages."
+  },
+  "moreWays": {
+    "title": "Autres possibilités : lien d'abonnement",
+    "description": "Pour Google Agenda, Outlook ou si tu ne veux pas ajouter de compte sur l'appareil : rendez-vous et tâches comme calendrier abonnable (lecture seule, actualisé moins souvent)."
   }
 }
