@@ -1323,6 +1323,7 @@
   .external-sources-facts { grid-template-columns: minmax(0, 1fr); }
   .external-sources-provider-item { flex-wrap: wrap; }
   .external-sources-provider-item .external-sources-provider-text { flex-basis: calc(100% - 60px); }
+  .external-sources-nowrap { white-space: normal; }
 }
 
 /* Auftragsbearbeitungsvertrag: Vertragstext als reiner Text, scrollbar und per Tastatur erreichbar */

@@ -112,15 +112,15 @@ for (const width of [1440, 390]) {
 
     // Tabelle «Aktivitäten für Fotos»
     const table = page.getByRole("region", { name: /^Aktivitäten für Fotos/ });
-    await expect(table.getByRole("button", { name: "SoLa 2026 Test" })).toBeVisible();
+    await expect(table.getByRole("button", { name: "SoLa 2026 Test", exact: true })).toBeVisible();
     await expect(table.getByText("Aktiv", { exact: true })).toBeVisible();
     await shoot(page, "08-tabelle", width);
 
     // Seitenleiste per Tastatur: Name fokussieren, Enter, Lager-Schalter mit Leertaste, Escape
-    const nameButton = table.getByRole("button", { name: "SoLa 2026 Test" });
+    const nameButton = table.getByRole("button", { name: "SoLa 2026 Test", exact: true });
     await nameButton.focus();
     await page.keyboard.press("Enter");
-    const drawer = page.getByRole("dialog", { name: "SoLa 2026 Test" });
+    const drawer = page.getByRole("dialog", { name: "SoLa 2026 Test", exact: true });
     await expect(drawer.getByRole("heading", { name: "Lager in dieser Verbindung" })).toBeVisible();
     await expect(drawer.getByRole("heading", { name: "Verlauf" })).toBeVisible();
     await expect(drawer.getByText("Einrichtung")).toBeVisible();

@@ -92,13 +92,13 @@ for (const width of [1440, 390]) {
 
     // Tabelle «Termine» und Seitenleiste mit nächsten Einträgen
     const table = page.getByRole("region", { name: /^Termine/ });
-    const nameButton = table.getByRole("button", { name: /Feiertage Zürich/ });
+    const nameButton = table.getByRole("button", { name: "Feiertage Zürich", exact: true });
     await expect(nameButton).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     await shoot(page, "05-tabelle", width);
     await nameButton.focus();
     await page.keyboard.press("Enter");
-    const drawer = page.getByRole("dialog", { name: /Feiertage Zürich/ });
+    const drawer = page.getByRole("dialog", { name: "Feiertage Zürich", exact: true });
     await expect(drawer.getByRole("heading", { name: "Nächste Einträge" })).toBeVisible();
     await expect(drawer.getByText("Daten: OpenHolidays API (ODbL)", { exact: false })).toBeVisible();
     await expect(drawer.locator(".external-sources-mini-table tbody tr").first()).toBeVisible();
@@ -136,8 +136,8 @@ for (const width of [1440, 390]) {
 
     // Trennen und Termine löschen
     await page.goto("/tenant-settings/external-sources");
-    await page.getByRole("region", { name: /^Termine/ }).getByRole("button", { name: /Feiertage Zürich/ }).click();
-    await page.getByRole("dialog", { name: /Feiertage Zürich/ }).getByRole("button", { name: "Trennen" }).click();
+    await page.getByRole("region", { name: /^Termine/ }).getByRole("button", { name: "Feiertage Zürich", exact: true }).click();
+    await page.getByRole("dialog", { name: "Feiertage Zürich", exact: true }).getByRole("button", { name: "Trennen" }).click();
     const remove = page.getByRole("dialog", { name: /trennen\?$/ });
     await expect(remove.getByRole("radio", { name: /Termine behalten/ })).toBeChecked();
     await remove.getByRole("radio", { name: /Termine löschen/ }).check();
