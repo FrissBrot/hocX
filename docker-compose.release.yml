@@ -190,6 +190,8 @@ services:
       PHOTO_WORKER_DB_PASSWORD_FILE: /run/secrets/photo_worker_db_password
       # Migration 0260 legt die Import-Rolle hocx_geo an (Foto-Standorte)
       GEO_DB_PASSWORD_FILE: /run/secrets/geo_db_password
+      # Migration 0371 legt die Rolle des Claude-Connectors an (hocx_connector, 1.9.1)
+      CONNECTOR_DB_PASSWORD_FILE: /run/secrets/connector_db_password
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
       EXPORT_ROOT: /app/storage/exports
@@ -358,6 +360,7 @@ services:
       - abgabebox_db_password
       - photo_worker_db_password
       - geo_db_password
+      - connector_db_password
       - storage_credentials_key
       - export_encryption_key
       - cloud_import_token_key
@@ -1222,7 +1225,8 @@ services:
       HOCX_PROCESS_KIND: claude-connector
       DB_POOL_SIZE: "4"
       DB_MAX_OVERFLOW: "2"
-      APP_DATABASE_URL_FILE: /run/secrets/app_database_url
+      # Eigene, nur lesende Rolle hocx_connector (Migration 0371) statt hocx_app
+      APP_DATABASE_URL_FILE: /run/secrets/connector_database_url
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
       UPLOAD_ROOT: /app/storage/uploads
@@ -1241,7 +1245,7 @@ services:
       CLAUDE_LIMIT_ORIGINALS_PER_DAY: ${CLAUDE_LIMIT_ORIGINALS_PER_DAY:-30}
       CLAUDE_LIMIT_TEXT_CHARS_PER_DAY: ${CLAUDE_LIMIT_TEXT_CHARS_PER_DAY:-20000000}
     secrets:
-      - app_database_url
+      - connector_database_url
       - storage_credentials_key
       - redis_password
     volumes:
@@ -1574,6 +1578,10 @@ secrets:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/geo_db_password
   geo_database_url:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/geo_database_url
+  connector_db_password:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/connector_db_password
+  connector_database_url:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/connector_database_url
   friendly_captcha_api_key:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/friendly_captcha_api_key
   abgabebox_captcha_session_secret:

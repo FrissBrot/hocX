@@ -235,6 +235,8 @@ services:
       PHOTO_WORKER_DB_PASSWORD: ${PHOTO_WORKER_DB_PASSWORD}
       # Migration 0260 legt die Import-Rolle hocx_geo an (Foto-Standorte, Ortsdaten)
       GEO_DB_PASSWORD: ${GEO_DB_PASSWORD}
+      # Migration 0371: Rolle hocx_connector des Claude-Connectors (ohne Passwort NOLOGIN)
+      CONNECTOR_DB_PASSWORD: ${CONNECTOR_DB_PASSWORD:-}
       POSTGRES_DB: ${POSTGRES_DB}
       # `env_file: .env` below always loads the *literal* .env file, regardless of which
       # --env-file was passed to `docker compose` (e2e/tests pass a different one) - only
@@ -1009,7 +1011,8 @@ services:
     environment:
       HOCX_ENVIRONMENT: development
       DATABASE_URL: ${DATABASE_URL}
-      APP_DATABASE_URL: ${APP_DATABASE_URL}
+      # Eigene Rolle hocx_connector (0371); ältere .env ohne CONNECTOR_DATABASE_URL: wie bisher hocx_app
+      APP_DATABASE_URL: ${CONNECTOR_DATABASE_URL:-${APP_DATABASE_URL}}
       HOCX_PROCESS_KIND: claude-connector
       DB_POOL_SIZE: "4"
       DB_MAX_OVERFLOW: "2"

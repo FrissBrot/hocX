@@ -8,6 +8,35 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Wichtig beim Update
+
+- **Neue Datenbankrolle `hocx_connector` (Claude-Connector).** `deploy.sh` ergänzt
+  `CONNECTOR_DB_PASSWORD`/`CONNECTOR_DATABASE_URL` in der `.env` automatisch und schreibt die
+  Secret-Dateien `connector_db_password`/`connector_database_url`; Migration `0371_connector_db_role`
+  legt die Rolle an. Bei manuell gepflegten Umgebungen beide Werte ergänzen (siehe `.env.example`),
+  sonst entsteht die Rolle ohne Anmeldung und der Dienst `claude-connector` startet nicht.
+- **Aufbewahrung des Audit-Logs mindestens 365 Tage.** Ein kleinerer Wert in
+  `AUDIT_LOG_RETENTION_DAYS` wird angehoben (Warnung im Log). Anmeldeereignisse lassen sich nicht
+  unter 30 Tage, Vorfälle nicht unter 90 Tage kürzen (Standard 90 bzw. 365 Tage, unverändert).
+
+### Sicherheit
+
+- **Sicherheitsprotokolle gegen Löschen geschützt** (Security-Audit 2026-11-28, M18). Die
+  Laufzeitrolle `hocx_app` darf Anmeldeereignisse (`auth_event`) und die Zeitleiste der Vorfälle nur
+  noch anlegen und lesen, Vorfälle nicht mehr löschen. Aufbewahrung und Anonymisierung laufen über
+  schmale Datenbankfunktionen mit fester Untergrenze; Ereignisse eines Mandanten lassen sich nur
+  nach dessen Löschung entfernen. Migration `0370_security_log_append_only`.
+- **Ausdrücklicher Systemkontext für Hintergrundjobs und Systempfade** (M8). Jobs, Worker,
+  Plattform-Admin, Anmeldung und öffentliche Freigabelinks setzen einen benannten Systemkontext
+  (`app.rls_system`), statt implizit ohne Mandant zu laufen; neue Sessions ohne Bindung meldet die
+  Sicherheitsprüfung (`unbound-session`). Grundlage für «kein Kontext = keine Zeilen» in 1.10.0.
+- **Ganze Backend-Suite im RLS-Testmodus** (M9): der wöchentliche RBAC-Audit führt alle
+  Backend-Tests unter `hocx_app` mit aktiver Row-Level-Security aus und listet das Ergebnis in der
+  Job-Summary.
+- **Claude-Connector mit eigener, nur lesender Datenbankrolle.** Der öffentlich erreichbare Dienst
+  verbindet sich nicht mehr als `hocx_app`: er liest nur die Tabellen seiner Werkzeuge und schreibt
+  nur Tokens, Zugriffsprotokoll, Löschjournal und Fehlerprotokoll.
+
 ## [1.9.0] - 2026-11-30
 
 ### Neu
