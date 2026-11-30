@@ -107,7 +107,10 @@ for name, service in services.items():
     assert env.get("POST") == "0", (name, "POST", env.get("POST"))
     enabled = {key for key, value in env.items() if value == "1"}
     assert enabled <= allowed[name], f"{name}: zusätzlich freigegeben {sorted(enabled - allowed[name])}"
-    assert set(env) <= allowed[name] | {"POST", "LOG_LEVEL"}, f"{name}: unerwartete Schalter {sorted(set(env) - allowed[name])}"
+    # EVENTS ist im Image ohne Angabe an (Vorgabe 1): wer es nicht braucht, schaltet es ausdrücklich ab.
+    if "EVENTS" not in allowed[name]:
+        assert env.get("EVENTS") == "0", (name, "EVENTS", env.get("EVENTS"))
+    assert set(env) <= allowed[name] | {"POST", "EVENTS", "LOG_LEVEL"}, f"{name}: unerwartete Schalter {sorted(set(env) - allowed[name])}"
     assert service.get("read_only") is True, f"{name} nicht read-only"
     volumes = [v for v in service.get("volumes", []) if "docker.sock" in str(v.get("source", ""))]
     assert volumes and all(v.get("read_only") for v in volumes), f"{name}: Socket nicht nur lesend"
@@ -157,7 +160,7 @@ if grep -q 'env_file:' docker-compose.release.yml; then
   exit 1
 fi
 
-test "$(grep -c 'read_only: true' docker-compose.release.yml)" -eq 16  # +local-s3, storage-init, storage-worker (Objektspeicher), backup-worker, document-worker, job-worker, admin-frontend, claude-connector, media-worker
+test "$(grep -c 'read_only: true' docker-compose.release.yml)" -eq 18  # +local-s3, storage-init, storage-worker (Objektspeicher), backup-worker, document-worker, job-worker, admin-frontend, claude-connector, media-worker, db, redis (1.9.1, E-04)
 
 # Der document-worker verarbeitet nicht vertrauenswürdige Dateien: keine Anmelde-/Admin-Secrets
 # und keine Owner-Datenbank-URL (Audit DOCMGMT-003, Entscheidung Worker-Secrets).
@@ -218,7 +221,7 @@ grep -Eq '^SESSIONLESS_PROCESS_KINDS = frozenset\(\{[^}]*"backup-worker"' backen
 #   if grep -Eq 'AUTH_SECRET|auth_secret' <<< "$storage_worker_block"; then exit 1; fi
 #   if grep -Eq '^ *AUTH_SECRET_FILE|- auth_secret$' <<< "$backup_worker_block"; then exit 1; fi
 
-test "$(grep -c 'no-new-privileges:true' docker-compose.release.yml)" -eq 16  # + job-worker, admin-frontend, claude-connector, media-worker
+test "$(grep -c 'no-new-privileges:true' docker-compose.release.yml)" -eq 18  # + job-worker, admin-frontend, claude-connector, media-worker, db, redis (1.9.1, E-04)
 
 # Audit finding, 2026-08-27: docker-compose.traefik.yml/docker-compose.clamav.yml (the
 # actual prod Traefik/ClamAV - deploy.sh/verify_release.sh never include the base
@@ -333,5 +336,86 @@ for worker in storage-worker backup-worker document-worker; do
   grep -q 'HOCX_BACKEND_IMAGE' <<< "$worker_block" \
     || { echo "$worker muss das Backend-Image nutzen (sonst stimmt der Rollback nicht)" >&2; exit 1; }
 done
+
+# Netzplan 1.9.1 (Security-Audit 2026-11-28: M2/C-01/E-02, M16/E-03): jedes Netz genau mit den
+# Diensten, die es brauchen. Datenbank, ClamAV und die Parser-Worker ohne Internet; Frontends und
+# docs nur in edge (kein Weg zur Datenbank); kein Dienst mehr im flachen Standardnetz.
+docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" config --format json | python3 -c '
+import json, sys
+config = json.load(sys.stdin)
+services, networks = config["services"], config["networks"]
+expected = {
+    "edge": ["abgabebox-backend", "abgabebox-frontend", "admin-frontend", "backend", "claude-connector", "docs", "frontend", "traefik"],
+    "database": ["abgabebox-backend", "backend", "backup-worker", "claude-connector", "db", "document-worker", "job-worker",
+                 "media-worker", "photo-analysis-worker", "storage-worker"],
+    "scan": ["abgabebox-backend", "backend", "clamav", "job-worker"],
+    "egress": ["backup-worker", "clamav", "job-worker", "storage-worker"],
+    "parser-egress": ["document-worker", "media-worker", "photo-analysis-worker"],
+    "storage": ["abgabebox-backend", "backend", "backup-worker", "claude-connector", "document-worker", "job-worker", "local-s3",
+                "media-worker", "photo-analysis-worker", "storage-worker"],
+    "cache": ["backend", "claude-connector", "job-worker", "redis"],
+}
+for net, members in expected.items():
+    actual = sorted(n for n, s in services.items() if net in (s.get("networks") or {}))
+    assert actual == members, f"Netz {net}: {actual} statt {members}"
+users_of_default = sorted(n for n, s in services.items() if "default" in (s.get("networks") or {}) or
+                          (not s.get("networks") and not s.get("network_mode")))
+assert not users_of_default, f"im Standardnetz: {users_of_default}"
+for net in ("database", "scan", "storage", "cache", "docker-api", "traefik-docker-api", "maintenance", "parser-egress"):
+    assert networks[net].get("internal") is True, f"{net} nicht intern"
+for net in ("egress", "parser-egress"):
+    assert networks[net].get("driver_opts", {}).get("com.docker.network.bridge.enable_icc") == "false", f"{net}: ICC an"
+# Nur diese Dienste haben einen Weg nach draussen (edge oder egress); alle anderen keinen.
+open_nets = {n for n, d in networks.items() if not d.get("internal")}
+outside = sorted(n for n, s in services.items() if open_nets & set(s.get("networks") or {}))
+assert outside == ["abgabebox-backend", "abgabebox-frontend", "admin-frontend", "backend", "backup-worker", "clamav",
+                   "claude-connector", "docs", "frontend", "job-worker", "storage-worker", "traefik"], outside
+'
+# Externes S3: der Betreiber öffnet parser-egress ausdrücklich (PARSER_NETWORK_INTERNAL=false).
+PARSER_NETWORK_INTERNAL=false docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" config --format json \
+  | python3 -c 'import json,sys; assert not json.load(sys.stdin)["networks"]["parser-egress"].get("internal")'
+
+# M16/E-03: Backend, Connector und Abgabebox werten X-Forwarded-For nur von Traefik aus.
+docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" config --format json | python3 -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+for name in ("backend", "claude-connector", "abgabebox-backend"):
+    assert services[name]["environment"].get("TRUSTED_PROXY_HOSTS") == "traefik", name
+'
+
+# E-05/E-07: jeder Dauerläufer hat Speicher- und Prozessgrenzen, /tmp der eigenen Dienste ist noexec
+# (ausser den begründeten Upload-Volumes von backend und abgabebox-backend), Traefik und die
+# Socket-Proxys haben einen Healthcheck.
+docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" config --format json | python3 -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+for name, service in services.items():
+    assert service.get("mem_limit"), f"{name}: mem_limit fehlt"
+    assert service.get("pids_limit"), f"{name}: pids_limit fehlt"
+    for mount in service.get("tmpfs") or []:
+        if mount.startswith("/tmp:") or mount == "/tmp":
+            assert "noexec" in mount, f"{name}: /tmp ohne noexec"
+for name in ("traefik", "traefik-socket-proxy", "docker-socket-proxy"):
+    assert services[name].get("healthcheck", {}).get("test"), f"{name}: Healthcheck fehlt"
+'
+grep -q 'entryPoint: ping' infra/traefik/traefik.yml
+grep -q 'address: "127.0.0.1:8082"' infra/traefik/traefik.yml
+
+# E-08: HSTS nur aus Traefik (security.yml), keine zweite Quelle in den Apps.
+if grep -rqiE '["(]strict-transport-security' frontend/next.config.mjs abgabebox-frontend/next.config.mjs backend/app; then
+  echo "Strict-Transport-Security nur in infra/traefik/dynamic/security.yml setzen (E-08)." >&2
+  exit 1
+fi
+grep -q 'stsSeconds:' infra/traefik/dynamic/security.yml
+
+# E-06: Die Prüfung traefik_files kennt genau die versionierten Dateien des Dateiprovider-Verzeichnisses.
+python3 - <<'PY'
+import re, subprocess
+known = set(re.search(r"TRAEFIK_KNOWN_DYNAMIC_FILES = frozenset\(\{([^}]*)\}", open("backend/app/services/system_health_service.py").read()).group(1)
+            .replace('"', "").replace(" ", "").split(","))
+versioned = {line.rsplit("/", 1)[-1] for line in subprocess.check_output(["git", "ls-files", "--", "infra/traefik/dynamic"], text=True).split()
+             if line.endswith((".yml", ".yaml", ".toml"))}
+assert known == versioned | {"tenant-domains.yml", "admin-gate.yml"}, (sorted(known), sorted(versioned))
+PY
 
 echo "release config tests: ok"

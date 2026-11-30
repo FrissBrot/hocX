@@ -290,3 +290,29 @@ def test_forwarded_for_only_from_trusted_proxy():
     assert client_ip(request("172.18.0.5", "198.51.100.1, 203.0.113.7")) == "203.0.113.7"
     # Direkt von aussen: X-Forwarded-For wird ignoriert
     assert client_ip(request("203.0.113.9", "198.51.100.1")) == "203.0.113.9"
+
+
+def test_forwarded_for_only_from_named_proxy(monkeypatch):
+    """TRUSTED_PROXY_HOSTS=traefik (Release, M16/E-03): nur Traefiks Adresse zählt als Proxy,
+    nicht jeder Container im privaten Netz."""
+    import socket
+
+    from starlette.requests import Request
+
+    from app import client_source
+    from app.config import settings
+
+    def request(peer: str, forwarded: str) -> Request:
+        return Request({"type": "http", "headers": [(b"x-forwarded-for", forwarded.encode())], "client": (peer, 1234)})
+
+    def resolve(name, *_args, **_kwargs):
+        if name != "traefik":
+            raise socket.gaierror(socket.EAI_NONAME, "unknown")
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("172.18.0.5", 0))]
+
+    monkeypatch.setattr(settings, "trusted_proxy_hosts", "traefik")
+    monkeypatch.setattr(client_source, "_hosts_cache", {})
+    monkeypatch.setattr(client_source.socket, "getaddrinfo", resolve)
+    assert client_source.client_ip(request("172.18.0.5", "203.0.113.7")) == "203.0.113.7"
+    # Anderer Container im selben Netz (z. B. abgabebox-frontend) mit gefälschtem Header
+    assert client_source.client_ip(request("172.18.0.9", "203.0.113.7")) == "172.18.0.9"

@@ -626,6 +626,53 @@ def _check_captcha_endpoint() -> HealthCheckRead:
     return HealthCheckRead(key="captcha_endpoint", status="ok", params={"region": region})
 
 
+def _check_parser_network(db: Session) -> HealthCheckRead:
+    """Netz der Parser-Worker (document-, photo-analysis-, media-worker, Security-Audit 2026-11-28
+    M2): sie haben kein Internet. Ist ein externes S3-Profil aktiv, erreichen sie den Speicher nicht
+    mehr - Warnung, bis der Betreiber PARSER_NETWORK_INTERNAL=false setzt. Umgekehrt nur ein
+    Hinweis (Route offen, obwohl das lokale S3 aktiv ist)."""
+    provider = db.execute(
+        text("SELECT p.provider FROM storage_state s JOIN storage_profile p ON p.id = s.active_profile_id")
+    ).scalar()
+    external = provider is not None and provider != "garage_local"
+    if settings.parser_network_internal:
+        state = "blocked" if external else "isolated"
+    else:
+        state = "open" if external else "open_unneeded"
+    return HealthCheckRead(key="parser_network", status="warning" if state == "blocked" else "ok", params={"state": state})
+
+
+# Versionierte Dateien in infra/traefik/dynamic (scripts/tests/test_release_config.sh vergleicht mit
+# git ls-files) und die beiden generierten (tenant-domains.yml: Backend, admin-gate.yml: deploy.sh).
+TRAEFIK_KNOWN_DYNAMIC_FILES = frozenset({"admin-isolation.yml", "maintenance.yml", "security.yml", "tenant-domains.yml", "admin-gate.yml"})
+_TRAEFIK_CONFIG_SUFFIXES = (".yml", ".yaml", ".toml")
+
+
+def _check_traefik_files() -> HealthCheckRead:
+    """Dateiprovider-Verzeichnis von Traefik (Security-Audit 2026-11-28, E-06): das Backend schreibt
+    dort tenant-domains.yml und könnte (nach einer Übernahme) weitere Dateien mit eigenen Routern
+    anlegen, die Traefik sofort lädt. deploy.sh/verify_release.sh prüfen das nur beim Update; hier
+    alle paar Sekunden. Unbekannte Konfigurationsdateien oder Unterordner = kritisch. Ohne
+    Verzeichnis (Entwicklung ohne Traefik-Dateiprovider): nicht eingerichtet."""
+    import os
+
+    directory = settings.traefik_dynamic_config_dir
+    if not directory or not os.path.isdir(directory):
+        return HealthCheckRead(key="traefik_files", status="unknown", params={"state": "not_configured", "unexpected": 0, "names": ""})
+    allowed = set(TRAEFIK_KNOWN_DYNAMIC_FILES)
+    allowed |= {name for name in settings.traefik_host_dynamic_files.replace(",", " ").split() if name}
+    unexpected = sorted(
+        entry.name
+        for entry in os.scandir(directory)
+        if entry.is_dir(follow_symlinks=False) or (entry.name.endswith(_TRAEFIK_CONFIG_SUFFIXES) and entry.name not in allowed)
+    )
+    status: HealthStatus = "critical" if unexpected else "ok"
+    names = ", ".join(unexpected)[:300]
+    return HealthCheckRead(
+        key="traefik_files", status=status, params={"state": "unexpected" if unexpected else "ok", "unexpected": len(unexpected), "names": names},
+    )
+
+
 def _check_tenant_offboarding(db: Session) -> HealthCheckRead:
     """Mandanten nach Vertragsende plus Exportfenster (Datenschutz-Audit G): ihre Daten gehören
     gelöscht. Gelöscht wird bewusst von Hand (Adminportal → Mandant löschen), nie automatisch."""
@@ -1121,6 +1168,8 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     # Lokale Prüfungen ohne Netz (Status aus Redis bzw. Datei): Ausfall = Bug, kein Alarm
     checks += _run_check("password_leak", _check_password_leak, failure_status="unknown", db=db)
     checks += _run_check("geoip", _check_geoip, failure_status="unknown", db=db)
+    checks += _run_check("parser_network", lambda: _check_parser_network(db), failure_status="unknown", db=db)
+    checks += _run_check("traefik_files", _check_traefik_files, failure_status="unknown", db=db)
     checks += _run_check("photo_queue", lambda: _check_photo_queue(db, now), failure_status="unknown", db=db)
     checks += _run_check("document_queue", lambda: _check_document_queue(db, now), failure_status="unknown", db=db)
     checks += _run_check("render_queue", lambda: _check_render_queue(db, now), failure_status="unknown", db=db)

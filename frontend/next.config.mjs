@@ -7,7 +7,8 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+  // Kein Strict-Transport-Security hier: einzige Quelle ist Traefik (infra/traefik/dynamic/
+  // security.yml, Security-Audit 2026-11-28 E-08) - zwei Quellen mit verschiedenen Angaben.
 ];
 
 // Öffentliche Seiten ohne Anmeldung, deren Link selbst die Zugangsberechtigung ist (Freigabelink

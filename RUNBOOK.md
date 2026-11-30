@@ -2490,7 +2490,8 @@ Datenschutz-Audit 2026-11-28, LEG-004. Öffentliche Seite `https://<TRAEFIK_WEBS
 `storage-local/video-cache` (legt `deploy.sh` mit den Rechten der anderen `storage-local`-Ordner an).
 ClamAV: `infra/clamav/clamd.conf` erlaubt jetzt 1100 MB je Scan, der Puffer liegt in
 `/var/lib/clamav/tmp` (Datenbank-Volume, Platte statt RAM) - der Dienst `clamav` muss dafür neu
-starten. Neues internes Netz `media` (Datenbank + media-worker, ohne Internet).
+starten. Neues internes Netz `media` (Datenbank + media-worker, ohne Internet; ab 1.9.1 im Netz
+`database` aufgegangen, Abschnitt 31).
 
 **Schalter**: `VIDEO_UPLOADS_ENABLED` (Standard an). Aus = neue Videos werden mit Code
 `videos_disabled` abgewiesen, vorhandene bleiben abspielbar. Weitere Werte optional:
@@ -2504,10 +2505,68 @@ Zeit. Videos über 30 min werden nicht umgewandelt (nur Download).
 **Überwachung**: `/admin/jobs` → `media_worker` (Heartbeat jede Minute), `/admin/system` → Prüfung
 `video_queue` (wartende Videos, ältestes, in 24 h gescheiterte). Hängt die Warteschlange:
 `docker compose logs media-worker`. Aufträge mit abgelaufener Lease übernimmt ein neu gestarteter
-Worker. Mit einem externen S3-Speicherprofil braucht der media-worker eine Route dorthin (sonst nur
-Netze `media` und `storage`).
+Worker. Mit einem externen S3-Speicherprofil braucht der media-worker eine Route dorthin
+(`PARSER_NETWORK_INTERNAL=false`, Abschnitt 31).
 
 **Caches**: Standbilder in `storage-local/thumbnails` (`<id>.jpg`, `<id>-poster.jpg`), bereinigte
 Fassungen ohne Telemetriespuren in `storage-local/video-cache` - beide regenerierbar, nicht im
 Backup, zählen nicht zum Kontingent. Abspielkopien und Hover-Vorschauen sind eigene Dateien im
 Objektspeicher und zählen zum Kontingent («Abspielkopien und Vorschauen»).
+
+## 31. Netze und Container-Härtung (1.9.1)
+
+Security-Audit 2026-11-28 (M2, M16, M17, E-02 bis E-08). Der Release-Stack hat kein flaches
+Standardnetz mehr; jeder Dienst hängt nur in den Netzen, die er braucht
+(`scripts/tests/test_release_config.sh` prüft die Mitglieder):
+
+| Netz | intern | Mitglieder | Zweck |
+|---|---|---|---|
+| `edge` | nein | traefik, backend, frontend, admin-frontend, abgabebox-backend, abgabebox-frontend, docs, claude-connector | Traefik → Apps; Frontends → `backend:8000`; Ausgang dieser Dienste |
+| `database` | ja | db, backend, migrate, backup-worker, storage-worker, document-worker, media-worker, photo-analysis-worker, job-worker, claude-connector, abgabebox-backend | Postgres (ersetzt `default` und `media`) |
+| `scan` | ja | clamav, backend, job-worker, abgabebox-backend | ClamAV :3310 |
+| `egress` | nein, ohne Verbindungen untereinander | job-worker, backup-worker, storage-worker, clamav | nur Weg nach draussen (SMTP, Datei-Import, GeoIP, eCamp/OpenHolidays, Storage Box, externes S3, freshclam) |
+| `parser-egress` | ja (Standard) | document-worker, media-worker, photo-analysis-worker | Route zu einem externen S3-Profil, nur mit `PARSER_NETWORK_INTERNAL=false` |
+| `storage`, `cache`, `docker-api`, `traefik-docker-api`, `maintenance` | ja | unverändert | |
+
+**Kein Internet** haben: db, redis, die Socket-Proxys, local-s3, maintenance-page und die
+Parser-Worker (document-, media-, photo-analysis-worker). Die Kindprozesse des document-worker
+(LibreOffice, Poppler, Tesseract, Parser) laufen zusätzlich unter Landlock wie ffmpeg im
+media-worker (kein Zugriff auf `/run/secrets` und Speicherpfade, kein TCP). Fehlt Landlock im
+Kernel, verarbeitet der document-worker weiter ohne diese Eingrenzung und meldet das einmal im
+Fehlerprotokoll.
+
+**Externes S3-Speicherprofil** (Hetzner, AWS, S3-kompatibel): die Parser-Worker erreichen es nur,
+wenn `PARSER_NETWORK_INTERNAL=false` in `.env` steht, danach `deploy.sh`. `/admin/system` meldet
+den Fall als Warnung «Netz der Parser-Worker». Mit dem lokalen S3 die Variable wieder entfernen.
+
+**Client-IP**: Backend, Connector und Abgabebox werten `X-Forwarded-For` nur aus, wenn die
+Verbindung von `traefik` kommt (`TRUSTED_PROXY_HOSTS`, Standard `traefik`, Namensauflösung im Netz
+`edge`, 30 s zwischengespeichert). Leer gesetzt (`TRUSTED_PROXY_HOSTS=`) gilt wieder jede private
+Adresse als Proxy (Stand bis 1.9.0). Zeigt `/admin/system` → Anmeldeschutz viele private
+Quelladressen, ist die Auflösung gestört.
+
+**Traefik-Dateiprovider** (E-06): `/admin/system` → «Traefik-Konfigurationsdateien» listet
+unbekannte `*.yml`/`*.yaml`/`*.toml` oder Unterordner in `infra/traefik/dynamic` (kritisch, ntfy).
+Herkunft klären (das Backend kann dort schreiben), Datei entfernen oder als host-eigene Datei in
+`TRAEFIK_HOST_DYNAMIC_FILES` freigeben. Bekannte Dateien: `TRAEFIK_KNOWN_DYNAMIC_FILES` in
+`backend/app/services/system_health_service.py`.
+
+**Härtung**: `db` und `redis` laufen read-only mit `no-new-privileges` (Redis ohne
+Standard-Capabilities, `/data` im RAM - kurzlebige Zustände gingen schon bisher bei jedem
+Neuerstellen verloren); jeder Dienst hat `pids_limit`; job-worker-`/tmp` ist `noexec`; Traefik
+(`/ping` nur auf 127.0.0.1:8082 im Container) und die Socket-Proxys haben Healthchecks; der
+Backend-Socket-Proxy gibt keine Docker-Ereignisse mehr frei (`EVENTS: 0`). HSTS setzt nur Traefik
+(`infra/traefik/dynamic/security.yml`, Entscheid zu Vereinsdomains dort).
+
+**Prüfen nach dem Update** (Test-Host):
+
+```bash
+P=hocx; docker compose ps   # alle healthy, traefik mit Health-Status
+docker network ls | grep "${P}_"   # database, scan, egress, parser-egress neu; alte default/media leer
+docker exec ${P}-document-worker-1 python3 -c "import socket; socket.create_connection(('1.1.1.1', 443), timeout=5)"   # muss scheitern
+docker exec ${P}-job-worker-1 python3 -c "import socket; socket.create_connection(('openholidaysapi.org', 443), timeout=5)"   # klappt
+docker run --rm --network ${P}_edge alpine:3.20 nc -zw3 db 5432   # muss scheitern (bad address)
+```
+
+Leere alte Netze (`<projekt>_default`, `<projekt>_media`) räumt `docker network rm` weg, sobald
+kein Container mehr daran hängt; sie stören nicht.

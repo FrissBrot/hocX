@@ -17,6 +17,8 @@ services:
     # 16GB/8 cores - not a response to an observed crash here specifically.
     mem_limit: 2048m
     cpus: 1.5
+    # clamd (MaxThreads) und freshclam (E-05)
+    pids_limit: 256
     init: true
     read_only: true
     # Runs the image's unprivileged entrypoint/user (see clamav/clamav-docker's README,
@@ -48,6 +50,11 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+    # Netzplan 1.9.1 (docker-compose.release.yml): scan für die scannenden Dienste, egress für
+    # freshclam (Signaturen). Nicht mehr im Standardnetz mit Datenbank und Frontends.
+    networks:
+      - scan
+      - egress
     volumes:
       - clamav_db:/var/lib/clamav
       - ./infra/clamav/clamd.conf:/etc/clamav/clamd.conf:ro
@@ -60,3 +67,11 @@ services:
 
 volumes:
   clamav_db:
+
+# Wie in docker-compose.release.yml (diese Datei läuft nur zusammen mit ihr)
+networks:
+  scan:
+    internal: true
+  egress:
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "false"

@@ -75,7 +75,7 @@ _SECURITY_HEADERS = [
     (b"x-frame-options", b"DENY"),
     # Nichts dieser App ist einbettbar oder lädt Ressourcen (nur JSON, Weiterleitungen, Fehlerseiten)
     (b"content-security-policy", b"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"),
-    (b"strict-transport-security", b"max-age=31536000"),
+    # Strict-Transport-Security setzt nur Traefik (infra/traefik/dynamic/security.yml, E-08).
 ]
 
 

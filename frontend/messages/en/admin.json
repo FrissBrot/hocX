@@ -311,6 +311,16 @@
         "title": "Claude connector",
         "detail": "{configured, select, 0 {Not set up} other {Response in {latencyMs, number} ms · last hour: {denied, number} denials, {limited, number} limit hits, {errors, number} errors · {tokenReuse, number} token reuses (24 h)}}",
         "problem": "Claude access: unusual requests"
+      },
+      "parser_network": {
+        "title": "Parser worker network",
+        "detail": "{state, select, blocked {External S3 profile active, but the document, photo and video workers have no internet access – set PARSER_NETWORK_INTERNAL=false} open {Internet route open (external S3 profile)} open_unneeded {Internet route open although local S3 is active – remove PARSER_NETWORK_INTERNAL} other {No internet access (local S3)}}",
+        "problem": "Parser workers cannot reach the external S3"
+      },
+      "traefik_files": {
+        "title": "Traefik configuration files",
+        "detail": "{state, select, unexpected {{unexpected, number} unknown files: {names}} not_configured {Not configured} other {Known files only}}",
+        "problem": "Unknown file in the Traefik file provider"
       }
     },
     "problems": {

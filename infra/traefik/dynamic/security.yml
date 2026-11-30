@@ -61,6 +61,12 @@ http:
           - application/manifest+json
     security-headers:
       headers:
+        # HSTS (Security-Audit 2026-11-28, E-08): einzige Quelle - Frontends, Abgabebox und Connector
+        # setzen keinen eigenen Header mehr. Gilt für alle Domains am Entrypoint, auch für eigene
+        # Domains der Vereine. Entscheid 1.9.1: unverändert mit includeSubDomains und preload.
+        # preload wirkt erst, wenn der Inhaber einer Domain sie selbst bei hstspreload.org meldet;
+        # includeSubDomains betrifft nur Unterdomains genau des Hosts, der auf hocX zeigt (z. B.
+        # *.hocx.verein.ch), nicht die übrige Vereinsdomain. Systemdomains behalten ihren Stand.
         stsSeconds: 31536000
         stsIncludeSubdomains: true
         stsPreload: true
