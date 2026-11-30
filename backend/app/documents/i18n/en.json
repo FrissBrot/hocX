@@ -530,6 +530,7 @@
       "breachSubject": "hocX: notification of a personal data breach – {tenant} ({reference})",
       "dpaBody": "The operator of hocX has published version {version} of the data processing agreement for {tenant}.",
       "dpaButton": "Review and accept",
+      "dpaChanges": "What's new?",
       "dpaHint": "You receive this notice because you manage the organisation's settings. Review and accept it under Settings › Privacy.",
       "dpaNoPrevious": "Your organisation has not accepted any version yet.",
       "dpaPrevious": "Until it is accepted, the accepted version {version} remains in force.",

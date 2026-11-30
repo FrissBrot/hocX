@@ -37,6 +37,8 @@ class DpaVersionRead(BaseModel):
     valid_from: date
     title: str
     body_markdown: str
+    # «Was ist neu?» (1.10): kurze Änderungsübersicht des Betreibers, None = keine
+    change_summary: str | None = None
     content_sha256: str
     published_at: datetime | None
 
@@ -71,7 +73,7 @@ class DpaAccept(BaseModel):
 def _version(row: DpaVersion) -> DpaVersionRead:
     return DpaVersionRead(
         id=row.public_id, version=row.version, valid_from=row.valid_from, title=row.title, body_markdown=row.body_markdown,
-        content_sha256=row.content_sha256, published_at=row.published_at,
+        change_summary=row.change_summary, content_sha256=row.content_sha256, published_at=row.published_at,
     )
 
 
@@ -159,6 +161,7 @@ class DpaNoticeRead(BaseModel):
     title: str
     valid_from: date
     previous_version: str | None
+    change_summary: str | None = None
 
 
 class SubprocessorNoticeRead(BaseModel):
@@ -196,6 +199,7 @@ def get_legal_notices(db: Session = Depends(get_db), user: CurrentUser = Depends
         dpa=DpaNoticeRead(
             version_id=dpa_notice.version_id, version=dpa_notice.version, title=dpa_notice.title,
             valid_from=dpa_notice.valid_from, previous_version=dpa_notice.previous_version,
+            change_summary=dpa_notice.change_summary,
         ) if dpa_notice is not None else None,
         subprocessors=SubprocessorNoticeRead(
             id=sub.notice_id, notified_at=sub.notified_at, effective_date=effective, message=sub.message, url=sub.url,

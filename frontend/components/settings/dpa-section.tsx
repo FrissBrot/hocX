@@ -18,6 +18,8 @@ export type DpaVersion = {
   valid_from: string;
   title: string;
   body_markdown: string;
+  /** «Was ist neu?» (1.10), kurze Änderungsübersicht des Betreibers */
+  change_summary?: string | null;
   content_sha256: string;
   published_at: string | null;
 };

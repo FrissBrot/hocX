@@ -38,9 +38,10 @@ def _tenant_admin(db, tenant, email: str):
     return account, user
 
 
-def _draft(db, label="1.0", valid_from=date(2026, 1, 1)):
+def _draft(db, label="1.0", valid_from=date(2026, 1, 1), change_summary=None):
     return dpa_service.create_version(
         db, version=f"{label}-{uuid.uuid4().hex[:6]}", valid_from=valid_from, title="AVV", body_markdown=TEXT, source_ref=None, admin_id=None,
+        change_summary=change_summary,
     )
 
 
@@ -64,7 +65,7 @@ def test_publishing_notifies_settings_managers_once_and_the_popup_shows_until_ac
     dpa_service.accept(db, tenant_id=tenant.id, version_public_id=first.public_id, user_id=account.id, role="admin")
     assert dpa.get_legal_notices(db=db, user=user).dpa is None
 
-    second = _draft(db, "2.0", valid_from=date(2026, 6, 1))
+    second = _draft(db, "2.0", valid_from=date(2026, 6, 1), change_summary="  Neuer Speicherort  ")
     result = admin_dpa.publish_dpa_version(second.public_id, None, db=db, admin=owner)
 
     rows = db.scalars(select(Notification).where(Notification.kind == platform_notices.KIND_DPA, Notification.tenant_id == tenant.id)).all()
@@ -74,10 +75,12 @@ def test_publishing_notifies_settings_managers_once_and_the_popup_shows_until_ac
     assert result.notified_recipients is not None and result.notified_recipients >= 1
     notice = dpa.get_legal_notices(db=db, user=user).dpa
     assert notice is not None and notice.version == second.version and notice.previous_version == first.version
+    assert notice.change_summary == "Neuer Speicherort"
+    assert dpa.get_dpa_state(db=db, user=user).current.change_summary == "Neuer Speicherort"
 
     # Der Versand entfällt, sobald der Verein angenommen hat
     items = platform_notices.dpa_items_for(db, rows, account.id)
-    assert items[rows[0].id]["previous"] == first.version
+    assert items[rows[0].id]["previous"] == first.version and items[rows[0].id]["change_summary"] == "Neuer Speicherort"
     dpa_service.accept(db, tenant_id=tenant.id, version_public_id=second.public_id, user_id=account.id, role="admin")
     assert platform_notices.dpa_items_for(db, rows, account.id) == {}
     assert dpa.get_legal_notices(db=db, user=user).dpa is None
@@ -144,3 +147,21 @@ def test_acknowledgements_are_tenant_isolated(db):
         assert db.scalar(text("SELECT count(*) FROM legal_notice_ack")) == 0
     with as_app(db, tenant_a.id):
         assert db.scalar(text("SELECT count(*) FROM legal_notice_ack")) == 1
+
+
+def test_change_summary_is_editable_in_drafts_and_frozen_after_publishing(db):
+    draft = _draft(db, "3.0")
+    dpa_service.update_draft(db, draft, change_summary="Erste Fassung der Übersicht")
+    assert draft.change_summary == "Erste Fassung der Übersicht"
+    dpa_service.update_draft(db, draft, change_summary="")
+    assert draft.change_summary is None
+    dpa_service.update_draft(db, draft, change_summary="Was ist neu")
+    dpa_service.publish(db, draft, admin_id=None)
+    with pytest.raises(dpa_service.DpaError):
+        dpa_service.update_draft(db, draft, change_summary="Nachträglich")
+    # Auch direkt in der Datenbank unveränderlich (Trigger aus 0432)
+    from sqlalchemy.exc import DBAPIError
+
+    with pytest.raises(DBAPIError):
+        with db.begin_nested():
+            db.execute(text("UPDATE dpa_version SET change_summary = 'x' WHERE id = :id"), {"id": draft.id})

@@ -10,7 +10,7 @@ import { browserApiFetch } from "@/lib/api/client";
 import { formatDate } from "@/lib/utils/format";
 
 export type LegalNotices = {
-  dpa: { version_id: string; version: string; title: string; valid_from: string; previous_version: string | null } | null;
+  dpa: { version_id: string; version: string; title: string; valid_from: string; previous_version: string | null; change_summary?: string | null } | null;
   subprocessors: { id: string; notified_at: string; effective_date: string | null; message: string | null; url: string | null } | null;
 };
 
@@ -120,6 +120,12 @@ export function LegalNoticePrompt({ tenantId, enabled, pathname, tenantName }: {
       <Modal open onClose={later} title={t("dpa.title", { version: dpa.version })}>
         <div className="grid">
           <p>{t("dpa.intro", { tenant: tenantName, version: dpa.version, date: formatDate(dpa.valid_from) })}</p>
+          {dpa.change_summary ? (
+            <div className="grid">
+              <span className="field-label">{t("dpa.changes")}</span>
+              <p className="legal-notice-message">{dpa.change_summary}</p>
+            </div>
+          ) : null}
           <p className="muted">
             {dpa.previous_version ? t("dpa.previous", { version: dpa.previous_version }) : t("dpa.noPrevious")}
           </p>

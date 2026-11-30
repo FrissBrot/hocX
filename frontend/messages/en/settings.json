@@ -256,7 +256,8 @@
       "noPrevious": "Your organisation has not accepted any version yet.",
       "noLock": "Nothing is locked. This notice will appear again until the version has been accepted.",
       "later": "Later",
-      "review": "Review and accept"
+      "review": "Review and accept",
+      "changes": "What's new?"
     },
     "subprocessors": {
       "title": "Change to the subprocessors",

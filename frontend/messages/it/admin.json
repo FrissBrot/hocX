@@ -2245,7 +2245,9 @@
       "body": "Testo del contratto (Markdown)",
       "bodyHelp": "Le organizzazioni vedono e scaricano esattamente questo testo. Alla pubblicazione viene registrata la sua somma di controllo.",
       "length": "Lunghezza: {count, number} di {max, number} caratteri.",
-      "save": "Salva bozza"
+      "save": "Salva bozza",
+      "changeSummary": "Novità (facoltativo)",
+      "changeSummaryHelp": "Breve riepilogo delle modifiche rispetto all’ultima versione, in parole semplici. Le organizzazioni lo vedono nel popup, nell’e-mail e nelle impostazioni sulla protezione dei dati. Lasciare vuoto per la prima versione."
     },
     "view": {
       "published": "Pubblicata",
@@ -2264,7 +2266,8 @@
       "confirm": "Pubblica definitivamente",
       "notify": "Informa le organizzazioni via e-mail",
       "notifyHelp": "Comunicazione obbligatoria all’amministrazione: {tenants, plural, one {# organizzazione} other {# organizzazioni}}, {recipients, plural, one {# account} other {# account}} con «Gestire le impostazioni». Il popup all’apertura appare comunque dalla data di validità.",
-      "notifyHelpUnknown": "Comunicazione obbligatoria a tutti gli account con «Gestire le impostazioni». Il popup all’apertura appare comunque dalla data di validità."
+      "notifyHelpUnknown": "Comunicazione obbligatoria a tutti gli account con «Gestire le impostazioni». Il popup all’apertura appare comunque dalla data di validità.",
+      "noChangeSummary": "Senza riepilogo «Novità» – le organizzazioni vedono solo il testo del contratto."
     },
     "publishedNotified": "Versione pubblicata. {count, plural, one {# account viene informato} other {# account vengono informati}} via e-mail."
   },

@@ -2245,7 +2245,9 @@
       "body": "Texte du contrat (Markdown)",
       "bodyHelp": "Les organisations voient et téléchargent exactement ce texte. Sa somme de contrôle est enregistrée lors de la publication.",
       "length": "Longueur : {count, number} sur {max, number} caractères.",
-      "save": "Enregistrer le brouillon"
+      "save": "Enregistrer le brouillon",
+      "changeSummary": "Quoi de neuf ? (facultatif)",
+      "changeSummaryHelp": "Bref résumé des modifications par rapport à la dernière version, en termes simples. Les organisations le voient dans la fenêtre, dans l’e-mail et dans les paramètres de protection des données. Laisser vide pour la première version."
     },
     "view": {
       "published": "Publiée",
@@ -2264,7 +2266,8 @@
       "confirm": "Publier définitivement",
       "notify": "Informer les organisations par e-mail",
       "notifyHelp": "Communication obligatoire à l’administration : {tenants, plural, one {# organisation} other {# organisations}}, {recipients, plural, one {# compte} other {# comptes}} avec « Gérer les paramètres ». La fenêtre à l’ouverture apparaît de toute façon dès la date de validité.",
-      "notifyHelpUnknown": "Communication obligatoire à tous les comptes avec « Gérer les paramètres ». La fenêtre à l’ouverture apparaît de toute façon dès la date de validité."
+      "notifyHelpUnknown": "Communication obligatoire à tous les comptes avec « Gérer les paramètres ». La fenêtre à l’ouverture apparaît de toute façon dès la date de validité.",
+      "noChangeSummary": "Sans résumé « Quoi de neuf ? » – les organisations ne voient que le texte du contrat."
     },
     "publishedNotified": "Version publiée. {count, plural, one {# compte est informé} other {# comptes sont informés}} par e-mail."
   },

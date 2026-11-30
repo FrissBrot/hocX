@@ -530,6 +530,7 @@
       "breachSubject": "hocX: Meldung einer Verletzung der Datensicherheit – {tenant} ({reference})",
       "dpaBody": "Der Betreiber von hocX hat die Version {version} des Auftragsbearbeitungsvertrags für {tenant} veröffentlicht.",
       "dpaButton": "Ansehen und annehmen",
+      "dpaChanges": "Was ist neu?",
       "dpaHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Ansehen und annehmen unter Einstellungen › Datenschutz.",
       "dpaNoPrevious": "Deine Organisation hat noch keine Version angenommen.",
       "dpaPrevious": "Bis zur Annahme gilt weiterhin die angenommene Version {version}.",

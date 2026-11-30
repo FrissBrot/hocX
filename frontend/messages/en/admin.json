@@ -2245,7 +2245,9 @@
       "body": "Agreement text (Markdown)",
       "bodyHelp": "Organisations see and download exactly this text. Its checksum is recorded when publishing.",
       "length": "Length: {count, number} of {max, number} characters.",
-      "save": "Save draft"
+      "save": "Save draft",
+      "changeSummary": "What's new? (optional)",
+      "changeSummaryHelp": "Short summary of the changes compared with the last version, in plain words. Organisations see it in the pop-up, in the email and in the privacy settings. Leave empty for the first version."
     },
     "view": {
       "published": "Published",
@@ -2264,7 +2266,8 @@
       "confirm": "Publish irrevocably",
       "notify": "Notify organisations by email",
       "notifyHelp": "Mandatory notice to administrators: {tenants, plural, one {# organisation} other {# organisations}}, {recipients, plural, one {# account} other {# accounts}} with “Manage settings”. The pop-up on opening appears from the valid-from date either way.",
-      "notifyHelpUnknown": "Mandatory notice to all accounts with “Manage settings”. The pop-up on opening appears from the valid-from date either way."
+      "notifyHelpUnknown": "Mandatory notice to all accounts with “Manage settings”. The pop-up on opening appears from the valid-from date either way.",
+      "noChangeSummary": "No “What's new?” summary – organisations only see the agreement text."
     },
     "publishedNotified": "Version published. {count, plural, one {# account is} other {# accounts are}} being notified by email."
   },

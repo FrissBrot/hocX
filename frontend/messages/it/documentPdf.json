@@ -885,7 +885,8 @@
       "mandatory": "Comunicazione obbligatoria all’amministrazione dell’organizzazione, non disattivabile.",
       "breachSubject": "hocX: notifica di una violazione della sicurezza dei dati – {tenant} ({reference})",
       "breachIntro": "In qualità di responsabile del trattamento per {tenant}, il gestore di hocX notifica una violazione della sicurezza dei dati (voce {reference}):",
-      "breachHint": "Ricevi questa comunicazione perché gestisci le impostazioni dell’organizzazione. La tua organizzazione è titolare dei dati e decide sulle notifiche all’autorità e alle persone interessate."
+      "breachHint": "Ricevi questa comunicazione perché gestisci le impostazioni dell’organizzazione. La tua organizzazione è titolare dei dati e decide sulle notifiche all’autorità e alle persone interessate.",
+      "dpaChanges": "Novità"
     }
   },
   "eventField": {

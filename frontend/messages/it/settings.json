@@ -256,7 +256,8 @@
       "noPrevious": "La tua organizzazione non ha ancora accettato nessuna versione.",
       "noLock": "Non viene bloccato nulla. Questo avviso riapparirà finché la versione non sarà accettata.",
       "later": "Più tardi",
-      "review": "Consulta e accetta"
+      "review": "Consulta e accetta",
+      "changes": "Novità"
     },
     "subprocessors": {
       "title": "Modifica dei sub-responsabili",

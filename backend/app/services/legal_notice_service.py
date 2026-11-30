@@ -39,6 +39,7 @@ class DpaNotice:
     valid_from: object
     # Zuletzt angenommene Version des Vereins (gilt bis zur Annahme weiter), None = noch keine
     previous_version: str | None
+    change_summary: str | None = None
 
 
 @dataclass(frozen=True)
@@ -63,7 +64,7 @@ def dpa_notice(db: Session, tenant_id: int) -> DpaNotice | None:
     )
     return DpaNotice(
         version_id=current.public_id, version=current.version, title=current.title, valid_from=current.valid_from,
-        previous_version=previous,
+        previous_version=previous, change_summary=current.change_summary,
     )
 
 

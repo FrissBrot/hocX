@@ -530,6 +530,7 @@
       "breachSubject": "hocX : notification d’une violation de la sécurité des données – {tenant} ({reference})",
       "dpaBody": "L’exploitant de hocX a publié la version {version} du contrat de sous-traitance pour {tenant}.",
       "dpaButton": "Consulter et accepter",
+      "dpaChanges": "Quoi de neuf ?",
       "dpaHint": "Tu reçois cette communication parce que tu gères les paramètres de l’organisation. Consulter et accepter sous Paramètres › Protection des données.",
       "dpaNoPrevious": "Ton organisation n’a encore accepté aucune version.",
       "dpaPrevious": "Jusqu’à l’acceptation, la version acceptée {version} reste en vigueur.",

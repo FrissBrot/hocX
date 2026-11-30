@@ -2245,7 +2245,9 @@
       "body": "Vertragstext (Markdown)",
       "bodyHelp": "Organisationen sehen und laden genau diesen Text. Beim Veröffentlichen wird seine Prüfsumme festgehalten.",
       "length": "Länge: {count, number} von {max, number} Zeichen.",
-      "save": "Entwurf speichern"
+      "save": "Entwurf speichern",
+      "changeSummary": "Was ist neu? (optional)",
+      "changeSummaryHelp": "Kurze Übersicht der Änderungen gegenüber der letzten Version, in einfachen Worten. Organisationen sehen sie im Popup, in der Mail und in den Datenschutz-Einstellungen. Bei der ersten Version leer lassen."
     },
     "view": {
       "published": "Veröffentlicht",
@@ -2264,7 +2266,8 @@
       "confirm": "Unwiderruflich veröffentlichen",
       "notify": "Organisationen per E-Mail informieren",
       "notifyHelp": "Pflichtmitteilung an die Verwaltung: {tenants, plural, one {# Organisation} other {# Organisationen}}, {recipients, plural, one {# Konto} other {# Konten}} mit «Einstellungen verwalten». Das Popup beim Öffnen erscheint so oder so ab dem Gültig-ab-Datum.",
-      "notifyHelpUnknown": "Pflichtmitteilung an alle Konten mit «Einstellungen verwalten». Das Popup beim Öffnen erscheint so oder so ab dem Gültig-ab-Datum."
+      "notifyHelpUnknown": "Pflichtmitteilung an alle Konten mit «Einstellungen verwalten». Das Popup beim Öffnen erscheint so oder so ab dem Gültig-ab-Datum.",
+      "noChangeSummary": "Ohne Übersicht «Was ist neu?» – Organisationen sehen nur den Vertragstext."
     },
     "publishedNotified": "Version veröffentlicht. {count, plural, one {# Konto wird} other {# Konten werden}} per E-Mail informiert."
   },

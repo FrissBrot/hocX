@@ -256,7 +256,8 @@
       "noPrevious": "Deine Organisation hat noch keine Version angenommen.",
       "noLock": "Es wird nichts gesperrt. Dieser Hinweis erscheint wieder, bis die Version angenommen ist.",
       "later": "Später",
-      "review": "Ansehen und annehmen"
+      "review": "Ansehen und annehmen",
+      "changes": "Was ist neu?"
     },
     "subprocessors": {
       "title": "Änderung bei den Unterauftragsbearbeitern",

@@ -530,6 +530,7 @@
       "breachSubject": "hocX: notifica di una violazione della sicurezza dei dati – {tenant} ({reference})",
       "dpaBody": "Il gestore di hocX ha pubblicato la versione {version} del contratto di trattamento dei dati per {tenant}.",
       "dpaButton": "Consulta e accetta",
+      "dpaChanges": "Novità",
       "dpaHint": "Ricevi questa comunicazione perché gestisci le impostazioni dell’organizzazione. Consulta e accetta in Impostazioni › Protezione dei dati.",
       "dpaNoPrevious": "La tua organizzazione non ha ancora accettato nessuna versione.",
       "dpaPrevious": "Fino all’accettazione resta in vigore la versione accettata {version}.",

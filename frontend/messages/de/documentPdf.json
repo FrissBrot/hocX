@@ -885,7 +885,8 @@
       "mandatory": "Pflichtmitteilung an die Verwaltung der Organisation, nicht abschaltbar.",
       "breachSubject": "hocX: Meldung einer Verletzung der Datensicherheit – {tenant} ({reference})",
       "breachIntro": "Der Betreiber von hocX meldet als Auftragsbearbeiter von {tenant} eine Verletzung der Datensicherheit (Eintrag {reference}):",
-      "breachHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Deine Organisation ist für die Daten verantwortlich und entscheidet über Meldungen an die Behörde und an Betroffene."
+      "breachHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Deine Organisation ist für die Daten verantwortlich und entscheidet über Meldungen an die Behörde und an Betroffene.",
+      "dpaChanges": "Was ist neu?"
     }
   },
   "eventField": {

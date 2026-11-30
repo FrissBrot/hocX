@@ -32,6 +32,7 @@ VersionLabel = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Body = Annotated[str, StringConstraints(min_length=1, max_length=BODY_MAX)]
 SourceRef = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
+ChangeSummary = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
 
 
 class AdminDpaVersionRead(BaseModel):
@@ -40,6 +41,8 @@ class AdminDpaVersionRead(BaseModel):
     valid_from: date
     title: str
     source_ref: str | None
+    # «Was ist neu?» - kurze Änderungsübersicht (1.10), bei der ersten Version meist leer
+    change_summary: str | None
     content_sha256: str
     published_at: datetime | None
     created_at: datetime
@@ -74,6 +77,7 @@ class AdminDpaVersionCreate(BaseModel):
     title: Title
     body_markdown: Body
     source_ref: SourceRef | None = None
+    change_summary: ChangeSummary | None = None
 
 
 class AdminDpaVersionUpdate(BaseModel):
@@ -84,6 +88,8 @@ class AdminDpaVersionUpdate(BaseModel):
     body_markdown: Body | None = None
     # "" entfernt den Verweis
     source_ref: SourceRef | None = None
+    # "" entfernt die Übersicht
+    change_summary: ChangeSummary | None = None
 
 
 def _counts(db: Session) -> dict[int, int]:
@@ -93,6 +99,7 @@ def _counts(db: Session) -> dict[int, int]:
 def _read(row: DpaVersion, *, current_id: int | None, count: int, detail: bool = False):
     values = dict(
         id=row.public_id, version=row.version, valid_from=row.valid_from, title=row.title, source_ref=row.source_ref,
+        change_summary=row.change_summary,
         content_sha256=row.content_sha256, published_at=row.published_at, created_at=row.created_at,
         is_current=current_id is not None and row.id == current_id, acceptance_count=count,
     )
@@ -133,7 +140,7 @@ def create_dpa_version(payload: AdminDpaVersionCreate, db: Session = Depends(get
     try:
         row = dpa_service.create_version(
             db, version=payload.version, valid_from=payload.valid_from, title=payload.title, body_markdown=payload.body_markdown,
-            source_ref=payload.source_ref, admin_id=admin.admin_id,
+            source_ref=payload.source_ref, admin_id=admin.admin_id, change_summary=payload.change_summary,
         )
     except dpa_service.DpaError as exc:
         raise _conflict(exc) from None
@@ -152,6 +159,7 @@ def update_dpa_version(
         dpa_service.update_draft(
             db, row, valid_from=payload.valid_from, title=payload.title, body_markdown=payload.body_markdown,
             source_ref=payload.source_ref or None, clear_source_ref=payload.source_ref == "",
+            change_summary=payload.change_summary,
         )
     except dpa_service.DpaError as exc:
         raise _conflict(exc) from None

@@ -32,12 +32,14 @@ def test_new_kinds_are_mandatory_mails_for_settings_managers(kind):
 @pytest.mark.parametrize("lang", sorted(SUPPORTED_LOCALES))
 def test_dpa_mail_renders_in_every_language(lang):
     common = dict(lang=lang, recipient_name="Anna", tenant_name="Pfadi <Muster>", base_url="https://app.example.ch", can_login=True)
-    item = {"kind": platform_notices.KIND_DPA, "version": "2.0", "valid_from": "2027-01-01", "previous": "1.0"}
+    item = {"kind": platform_notices.KIND_DPA, "version": "2.0", "valid_from": "2027-01-01", "previous": "1.0",
+            "change_summary": "Neuer <Speicherort>\nKürzere Frist"}
     mail = render.render(group="platform.dpa", items=[item], **common)
     assert "2.0" in mail.subject and "email.platform" not in mail.subject
     assert "01.01.2027" in mail.text and "1.0" in mail.text
     assert "https://app.example.ch/tenant-settings/privacy?dpa=review" in mail.text
     assert "<Muster>" not in mail.html
+    assert "Kürzere Frist" in mail.text and "&lt;Speicherort&gt;<br>Kürzere Frist" in mail.html
 
 
 def test_dpa_mail_without_login_or_previous_version_has_no_link():

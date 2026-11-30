@@ -885,7 +885,8 @@
       "mandatory": "Communication obligatoire à l’administration de l’organisation, ne peut pas être désactivée.",
       "breachSubject": "hocX : notification d’une violation de la sécurité des données – {tenant} ({reference})",
       "breachIntro": "En tant que sous-traitant de {tenant}, l’exploitant de hocX notifie une violation de la sécurité des données (entrée {reference}) :",
-      "breachHint": "Tu reçois cette communication parce que tu gères les paramètres de l’organisation. Ton organisation est responsable des données et décide des annonces à l’autorité et aux personnes concernées."
+      "breachHint": "Tu reçois cette communication parce que tu gères les paramètres de l’organisation. Ton organisation est responsable des données et décide des annonces à l’autorité et aux personnes concernées.",
+      "dpaChanges": "Quoi de neuf ?"
     }
   },
   "eventField": {

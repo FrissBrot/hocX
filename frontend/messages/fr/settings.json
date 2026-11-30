@@ -256,7 +256,8 @@
       "noPrevious": "Ton organisation n’a encore accepté aucune version.",
       "noLock": "Rien n’est bloqué. Cet avis réapparaîtra jusqu’à ce que la version soit acceptée.",
       "later": "Plus tard",
-      "review": "Consulter et accepter"
+      "review": "Consulter et accepter",
+      "changes": "Quoi de neuf ?"
     },
     "subprocessors": {
       "title": "Modification des sous-traitants ultérieurs",

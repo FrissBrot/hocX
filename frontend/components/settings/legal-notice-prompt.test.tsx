@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: pushMock, replace:
 
 import { DPA_REVIEW_HREF, LegalNoticePrompt, laterKey, resetLegalNoticeCheck, type LegalNotices } from "./legal-notice-prompt";
 
-const dpa = { version_id: "v2", version: "2.0", title: "AVV", valid_from: "2027-01-01", previous_version: "1.0" };
+const dpa = { version_id: "v2", version: "2.0", title: "AVV", valid_from: "2027-01-01", previous_version: "1.0", change_summary: "Neuer Speicherort\nKürzere Löschfrist" };
 const subprocessors = { id: "n1", notified_at: "2026-11-30T10:00:00Z", effective_date: "2027-02-01", message: "Neuer Mailversand", url: null };
 
 function mount(notices: LegalNotices, pathname = "/") {
@@ -30,6 +30,8 @@ describe("LegalNoticePrompt (Hinweise des Betreibers beim Öffnen)", () => {
     mount({ dpa, subprocessors });
     const dialog = await screen.findByRole("dialog", { name: "Neue Version 2.0 des Auftragsbearbeitungsvertrags" });
     expect(dialog.textContent).toContain("weiterhin die angenommene Version 1.0");
+    expect(dialog.textContent).toContain("Was ist neu?");
+    expect(dialog.textContent).toContain("Kürzere Löschfrist");
     fireEvent.click(screen.getByRole("button", { name: "Später" }));
     expect(window.sessionStorage.getItem(laterKey("t1", "v2"))).toBe("1");
     expect(await screen.findByRole("dialog", { name: "Änderung bei den Unterauftragsbearbeitern" })).toBeTruthy();

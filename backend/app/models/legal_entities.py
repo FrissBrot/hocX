@@ -25,6 +25,8 @@ class DpaVersion(Base):
     title: Mapped[str] = mapped_column(Text, nullable=False)
     body_markdown: Mapped[str] = mapped_column(Text, nullable=False)
     source_ref: Mapped[str | None] = mapped_column(Text)
+    # «Was ist neu?» (Migration 0432): kurze Änderungsübersicht, Teil des veröffentlichten Stands
+    change_summary: Mapped[str | None] = mapped_column(Text)
     content_sha256: Mapped[str] = mapped_column(Text, nullable=False)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     published_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))

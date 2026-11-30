@@ -913,6 +913,12 @@ def render_dpa_published(
     keep = text(lang, "email.platform.dpaPrevious", version=previous) if previous else text(lang, "email.platform.dpaNoPrevious")
     html_parts.append(_p(escape(keep)))
     plain += [keep, ""]
+    # «Was ist neu?» - Text des Betreibers (escaped, Zeilenumbrüche bleiben)
+    summary = str(item.get("change_summary") or "").strip()
+    if summary:
+        label = text(lang, "email.platform.dpaChanges")
+        html_parts.append(_box(f'<strong style="font-weight:600">{escape(label)}</strong><br>{escape(summary).replace(chr(10), "<br>")}'))
+        plain += [label, summary, ""]
     hint = text(lang, "email.platform.dpaHint")
     html_parts.append(_p(escape(hint), size=13, color=MUTED))
     plain += [hint, ""]

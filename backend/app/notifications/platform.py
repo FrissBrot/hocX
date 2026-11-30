@@ -148,7 +148,7 @@ def dpa_items_for(db: Session, notifications: list, recipient_id: int, **_) -> d
             continue
         items[notification.id] = {
             "kind": notification.kind, "version": version.version, "valid_from": version.valid_from.isoformat(),
-            "previous": accepted[0].version if accepted else None,
+            "previous": accepted[0].version if accepted else None, "change_summary": version.change_summary,
         }
     return items
 

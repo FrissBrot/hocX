@@ -885,7 +885,8 @@
       "mandatory": "Mandatory notice to the organisation's administrators; it cannot be turned off.",
       "breachSubject": "hocX: notification of a personal data breach – {tenant} ({reference})",
       "breachIntro": "As the processor for {tenant}, the operator of hocX is notifying you of a personal data breach (entry {reference}):",
-      "breachHint": "You receive this notice because you manage the organisation's settings. Your organisation is the controller of the data and decides on notifications to the authority and to the people concerned."
+      "breachHint": "You receive this notice because you manage the organisation's settings. Your organisation is the controller of the data and decides on notifications to the authority and to the people concerned.",
+      "dpaChanges": "What's new?"
     }
   },
   "eventField": {

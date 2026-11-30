@@ -27,6 +27,8 @@ export type AdminDpaVersion = {
   valid_from: string;
   title: string;
   source_ref: string | null;
+  /** «Was ist neu?» (1.10), kurze Änderungsübersicht */
+  change_summary: string | null;
   content_sha256: string;
   published_at: string | null;
   created_at: string;
@@ -47,10 +49,10 @@ export type AdminDpaAcceptances = {
   current_version: string | null;
 };
 
-type Form = { id: string | null; version: string; validFrom: string; title: string; sourceRef: string; body: string };
+type Form = { id: string | null; version: string; validFrom: string; title: string; sourceRef: string; changeSummary: string; body: string };
 
 const API = "/api/admin/dpa";
-const EMPTY: Form = { id: null, version: "", validFrom: "", title: "", sourceRef: "", body: "" };
+const EMPTY: Form = { id: null, version: "", validFrom: "", title: "", sourceRef: "", changeSummary: "", body: "" };
 const VERSION_PATTERN = /^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$/;
 const BODY_MAX = 200000;
 
@@ -189,7 +191,7 @@ export function AdminDpa({
       setViewing(detail);
       return;
     }
-    setForm({ id: detail.id, version: detail.version, validFrom: detail.valid_from, title: detail.title, sourceRef: detail.source_ref ?? "", body: detail.body_markdown });
+    setForm({ id: detail.id, version: detail.version, validFrom: detail.valid_from, title: detail.title, sourceRef: detail.source_ref ?? "", changeSummary: detail.change_summary ?? "", body: detail.body_markdown });
   }
 
   // «Neue Version daraus»: Text, Titel und Quelle einer veröffentlichten Version als neuer Entwurf
@@ -208,12 +210,15 @@ export function AdminDpa({
     if (!form || !formValid || busy) return;
     setBusy(true);
     try {
-      const shared = { valid_from: form.validFrom, title: form.title.trim(), body_markdown: form.body, source_ref: form.sourceRef.trim() };
+      const shared = {
+        valid_from: form.validFrom, title: form.title.trim(), body_markdown: form.body, source_ref: form.sourceRef.trim(),
+        change_summary: form.changeSummary.trim(),
+      };
       if (form.id) {
         await stepUpFetch("platform-settings", `${API}/versions/${form.id}`, { method: "PATCH", body: JSON.stringify(shared) });
       } else {
         await stepUpFetch("platform-settings", `${API}/versions`, {
-          method: "POST", body: JSON.stringify({ ...shared, version: form.version.trim(), source_ref: shared.source_ref || null }),
+          method: "POST", body: JSON.stringify({ ...shared, version: form.version.trim(), source_ref: shared.source_ref || null, change_summary: shared.change_summary || null }),
         });
       }
       await reloadVersions();
@@ -467,6 +472,11 @@ export function AdminDpa({
               <span className="field-help">{t("form.sourceRefHelp")}</span>
             </label>
             <label className="field-stack">
+              <span className="field-label">{t("form.changeSummary")}</span>
+              <textarea rows={3} maxLength={2000} value={form.changeSummary} onChange={(event) => setForm({ ...form, changeSummary: event.target.value })} />
+              <span className="field-help">{t("form.changeSummaryHelp")}</span>
+            </label>
+            <label className="field-stack">
               <span className="field-label">{t("form.body")}</span>
               <textarea className="admin-dpa-body" value={form.body} rows={16} maxLength={BODY_MAX} onChange={(event) => setForm({ ...form, body: event.target.value })} />
               <span className="field-help">
@@ -498,6 +508,7 @@ export function AdminDpa({
               <div><dt>{t("view.published")}</dt><dd>{viewing.published_at ? formatDateTime(viewing.published_at, locale) : "–"}</dd></div>
               <div><dt>{t("columns.acceptances")}</dt><dd>{t("view.acceptances", { count: viewing.acceptance_count })}</dd></div>
               <div><dt>{t("view.source")}</dt><dd>{viewing.source_ref ? <code>{viewing.source_ref}</code> : "–"}</dd></div>
+              <div><dt>{t("form.changeSummary")}</dt><dd className="legal-notice-message">{viewing.change_summary ?? "–"}</dd></div>
               <div><dt>{t("view.checksum")}</dt><dd><code>{viewing.content_sha256}</code></dd></div>
             </dl>
             <section className="grid" aria-labelledby="admin-legal-view-body">
@@ -528,6 +539,12 @@ export function AdminDpa({
                 : t("publishDialog.textNow", { tenants })}</p>
               <p>{t("publishDialog.legalCheck")}</p>
             </AdminCallout>
+            <div className="grid">
+              <span className="field-label">{t("form.changeSummary")}</span>
+              {publishing.change_summary
+                ? <p className="legal-notice-message">{publishing.change_summary}</p>
+                : <p className="muted">{t("publishDialog.noChangeSummary")}</p>}
+            </div>
             <Switch
               checked={notify}
               onChange={setNotify}

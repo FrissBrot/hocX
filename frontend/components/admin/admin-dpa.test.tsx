@@ -94,7 +94,7 @@ describe("AdminDpa (Plattform-Admin › Rechtliches)", () => {
     await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledTimes(1));
     const [purpose, path, init] = stepUpFetchMock.mock.calls[0];
     expect([purpose, path, init.method]).toEqual(["platform-settings", "/api/admin/dpa/versions", "POST"]);
-    expect(JSON.parse(init.body)).toEqual({ valid_from: "2027-01-01", title: "AVV Entwurf", body_markdown: "# AVV", source_ref: null, version: "1.0" });
+    expect(JSON.parse(init.body)).toEqual({ valid_from: "2027-01-01", title: "AVV Entwurf", body_markdown: "# AVV", source_ref: null, change_summary: null, version: "1.0" });
   });
 
   it("veröffentlicht erst im Bestätigungsdialog (nicht umkehrbar, mit Passkey)", async () => {
