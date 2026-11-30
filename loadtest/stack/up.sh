@@ -67,6 +67,8 @@ LOCAL_S3_ACCESS_KEY=GK$(openssl rand -hex 12)
 LOCAL_S3_SECRET_KEY=$(hex)
 LOCAL_S3_ABGABEBOX_ACCESS_KEY=GK$(openssl rand -hex 12)
 LOCAL_S3_ABGABEBOX_SECRET_KEY=$(hex)
+LOCAL_S3_PHOTO_WORKER_ACCESS_KEY=GK$(openssl rand -hex 12)
+LOCAL_S3_PHOTO_WORKER_SECRET_KEY=$(hex)
 BACKUP_ENABLED=false
 HOCX_BACKEND_IMAGE=$LT_PROJECT-backend:$SHA
 HOCX_ABGABEBOX_BACKEND_IMAGE=$LT_PROJECT-abgabebox-backend:$SHA
@@ -95,7 +97,7 @@ secret friendly_captcha_api_key ""; secret abgabebox_captcha_session_secret "$AB
 secret cf_dns_api_token ""; secret storage_credentials_key "$STORAGE_CREDENTIALS_KEY"
 secret export_encryption_key "$EXPORT_ENCRYPTION_KEY"; secret garage_rpc_secret "$GARAGE_RPC_SECRET"
 secret garage_admin_token "$GARAGE_ADMIN_TOKEN"; secret local_s3_secret_key "$LOCAL_S3_SECRET_KEY"
-secret local_s3_abgabebox_secret_key "$LOCAL_S3_ABGABEBOX_SECRET_KEY"; secret redis_password "$REDIS_PASSWORD"
+secret local_s3_abgabebox_secret_key "$LOCAL_S3_ABGABEBOX_SECRET_KEY"; secret local_s3_photo_worker_secret_key "$LOCAL_S3_PHOTO_WORKER_SECRET_KEY"; secret redis_password "$REDIS_PASSWORD"
 secret backup_passphrase ""; secret backup_ssh_key ""; secret backup_known_hosts ""
 
 # infra/ als Kopie (Backend schreibt Traefik-Konfiguration), Laufzeitverzeichnisse für uid 5000/gid 5001

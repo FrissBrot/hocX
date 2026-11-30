@@ -16,6 +16,42 @@ Installationen aktualisieren können.
   fremde und unbekannte Domain-IDs ergeben dieselbe Antwort (Nachtlauf 2026-11-29).
 - **Passkey-Registrierung:** eine bereits plattformweit vergebene Credential-ID ergibt auch in einer an
   den Mandanten gebundenen Session 409 statt eines Serverfehlers (Nachtlauf 2026-11-29).
+- **Einheitliches Pixel-Limit (80 MP) vor jeder Bilddekodierung** in Backend, Abgabebox und Foto-Worker
+  (Security-Audit M3/C-02, Schutz vor Dekompressionsbomben über die öffentliche Abgabebox). Grössere Bilder
+  werden weiter gespeichert, aber ohne Vorschaubild, pHash und Qualitätswerte; in Dokumenten erscheinen sie
+  als «fehlt» (JPEG wird vorher verkleinert dekodiert). HEIC über 80 MP (bisher 120 MP) wird nicht mehr
+  umgewandelt.
+- **Scan-Status auf allen Eingangswegen** (Security-Audit M12): Document-Studio-Assets werden bei
+  ausgefallenem Virenscanner abgelehnt («später erneut versuchen») statt ungeprüft gespeichert; Dateien
+  werden nur noch für eine feste Typenliste inline ausgeliefert (nie SVG/HTML), Assets mit fremdem Typ als
+  Download; der Mandantenimport bestimmt den MIME-Typ aus dem Inhalt und prüft Assets und Vereinslogo
+  wie beim Upload (Virenprüfung, Bild-/Schriftprüfung, Logo neu als PNG; Ungültiges wird mit Hinweis
+  übersprungen); importierte Abgabebox-Dateien mit offenem Scan werden beim Nachscan freigegeben statt
+  dauerhaft gesperrt.
+- **Staging-Ordner aufgeräumt:** `_staging/documents`, `_staging/submission-access` und `_staging/live`
+  werden nach 24 h geleert, falls ein Request hart abbrach (Security-Audit C-08).
+- **Foto-Worker nur lesend auf den Objektspeicher** (Security-Audit M21/F-04): eigener Garage-Schlüssel nur
+  mit Leserecht; für externe S3-Profile optional im Adminportal (Speicher › Profil, «Nur-Lese-Zugang
+  Foto-Worker»), ohne Eintrag Warnhinweis und Rückfall auf den Hauptschlüssel. Migration
+  `0381_storage_readonly_key`.
+- **Restore bringt keine alten Zugänge zurück:** ein zurückgesetztes CalDAV-Passwort, eine neu erzeugte
+  Kalender-Abo-URL und ein gelöschtes Abo stehen im Löschjournal; nach einem Restore von davor gilt das alte
+  Passwort bzw. die alte URL nicht mehr (CalDAV: Passwort in den Verknüpfungen neu setzen; Abo: neue URL in
+  den Einstellungen). Migration `0380_erasure_secret_kinds`.
+- **Fehlerprotokoll:** Ausfälle der OpenHolidays-API landen wieder im Fehlerprotokoll (`from exc` statt
+  `from None`), kuratierte Fehler weiterhin nicht.
+
+### Wichtig beim Update
+
+- **Neuer Nur-Lese-Schlüssel für den Foto-Worker (lokales S3):** `deploy.sh` ergänzt
+  `LOCAL_S3_PHOTO_WORKER_ACCESS_KEY`/`LOCAL_S3_PHOTO_WORKER_SECRET_KEY` in `.env` automatisch
+  (`env_migrate`), schreibt die Secret-Datei `local_s3_photo_worker_secret_key` und `storage-init` legt den
+  Schlüssel in Garage nur mit Leserecht an. Kein Handgriff nötig; wer `.env`/Secrets selbst verwaltet,
+  ergänzt beide Werte (Access Key `GK` + 24 Hex, Secret 64 Hex).
+- **Externe S3-Profile:** beim Anbieter einen Schlüssel nur mit Leserecht (GetObject auf Haupt- und
+  Abgabebox-Bucket, kein Put/Delete) anlegen und im Adminportal unter Speicher › Profil bearbeiten
+  eintragen. Bis dahin nutzt der Foto-Worker weiter den Hauptschlüssel (Badge «Foto-Worker mit
+  Vollzugriff»).
 
 ## [1.9.0] - 2026-11-30
 

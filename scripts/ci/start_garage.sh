@@ -24,7 +24,8 @@ endpoint="http://$host_ip:3900"
 storage_key="$(openssl rand -hex 32)"; admin_token="$(openssl rand -hex 32)"; rpc_secret="$(openssl rand -hex 32)"
 main_key="GK$(openssl rand -hex 12)"; main_secret="$(openssl rand -hex 32)"
 box_key="GK$(openssl rand -hex 12)"; box_secret="$(openssl rand -hex 32)"
-for value in "$storage_key" "$admin_token" "$rpc_secret" "$main_key" "$main_secret" "$box_key" "$box_secret"; do
+photo_key="GK$(openssl rand -hex 12)"; photo_secret="$(openssl rand -hex 32)"
+for value in "$storage_key" "$admin_token" "$rpc_secret" "$main_key" "$main_secret" "$box_key" "$box_secret" "$photo_key" "$photo_secret"; do
   echo "::add-mask::$value"
 done
 {
@@ -36,11 +37,15 @@ done
   echo "LOCAL_S3_SECRET_KEY=$main_secret"
   echo "LOCAL_S3_ABGABEBOX_ACCESS_KEY=$box_key"
   echo "LOCAL_S3_ABGABEBOX_SECRET_KEY=$box_secret"
+  echo "LOCAL_S3_PHOTO_WORKER_ACCESS_KEY=$photo_key"
+  echo "LOCAL_S3_PHOTO_WORKER_SECRET_KEY=$photo_secret"
   echo "TEST_S3_ENDPOINT=$endpoint"
   echo "TEST_S3_ACCESS_KEY=$main_key"
   echo "TEST_S3_SECRET_KEY=$main_secret"
   echo "TEST_S3_ABGABEBOX_ACCESS_KEY=$box_key"
   echo "TEST_S3_ABGABEBOX_SECRET_KEY=$box_secret"
+  echo "TEST_S3_PHOTO_WORKER_ACCESS_KEY=$photo_key"
+  echo "TEST_S3_PHOTO_WORKER_SECRET_KEY=$photo_secret"
 } >> "$GITHUB_ENV"
 
 docker run -d --name ci-s3 --network host \
@@ -55,6 +60,7 @@ GARAGE_ADMIN_URL=http://127.0.0.1:3903 GARAGE_ADMIN_TOKEN="$admin_token" GARAGE_
   LOCAL_S3_BUCKET=hocx-main LOCAL_S3_ABGABEBOX_BUCKET=hocx-abgabebox \
   LOCAL_S3_ACCESS_KEY="$main_key" LOCAL_S3_SECRET_KEY="$main_secret" \
   LOCAL_S3_ABGABEBOX_ACCESS_KEY="$box_key" LOCAL_S3_ABGABEBOX_SECRET_KEY="$box_secret" \
+  LOCAL_S3_PHOTO_WORKER_ACCESS_KEY="$photo_key" LOCAL_S3_PHOTO_WORKER_SECRET_KEY="$photo_secret" \
   python3 "$REPO_DIR/infra/garage/bootstrap.py"
 
 # Erreichbarkeit über die private IP prüfen (anonym: 403 ist die erwartete Antwort von Garage).

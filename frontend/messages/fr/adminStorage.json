@@ -117,6 +117,7 @@
     "inMigration": "En migration",
     "pinned": "Données en période de repli",
     "sharedCredentials": "Boîte de dépôt sans identifiants propres",
+    "photoWorkerFullAccess": "Worker photo avec accès complet",
     "encrypted": "Chiffré"
   },
   "test": {
@@ -229,6 +230,9 @@
     "restrictedAccessKey": "Access key (boîte de dépôt, restreinte)",
     "restrictedSecretKey": "Secret key (boîte de dépôt, restreinte)",
     "restrictedHelp": "La boîte de dépôt accessible publiquement utilise ces identifiants. Sans eux, elle utilise les identifiants principaux.",
+    "readonlyAccessKey": "Access key (worker photo, lecture seule)",
+    "readonlySecretKey": "Secret key (worker photo, lecture seule)",
+    "readonlyHelp": "Le worker photo analyse les images et n’a besoin que d’un accès en lecture aux deux buckets. Sans ces identifiants, il utilise les identifiants principaux (écriture et suppression comprises).",
     "tlsVerify": "Vérifier le certificat TLS",
     "caBundle": "Certificat CA personnalisé (PEM, facultatif)",
     "caBundleStored": "Un certificat CA est enregistré",

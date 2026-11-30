@@ -318,7 +318,8 @@ def purge_generation_objects(backend: Backend) -> int:
 
 PROFILE_COLUMNS = (
     "provider", "endpoint_url", "region", "bucket", "abgabebox_bucket", "prefix", "addressing_style", "access_key_enc",
-    "secret_key_enc", "restricted_access_key_enc", "restricted_secret_key_enc", "tls_verify", "ca_bundle_pem",
+    "secret_key_enc", "restricted_access_key_enc", "restricted_secret_key_enc", "readonly_access_key_enc", "readonly_secret_key_enc",
+    "tls_verify", "ca_bundle_pem",
 )
 # Untypisierte Spalten (sqlalchemy.table/column): die Werte kommen roh aus der Sicherung und gehen
 # ohne TypeDecorator des Modells zurück - wie vorher als gebundene Parameter, nur ohne f-String-SQL.
@@ -342,6 +343,13 @@ def configure_restored_database(database_url: str, *, profile: dict[str, Any], g
         with engine.begin() as conn:
             row = conn.execute(text("SELECT id FROM storage_profile WHERE public_id = :pid"), {"pid": profile["public_id"]}).first()
             values = {column: profile.get(column) for column in PROFILE_COLUMNS}
+            if row is not None:
+                # Eingeschränkte/Nur-Lese-Schlüssel, die die Quelle nicht mitbringt (CLI-Restore auf
+                # externes S3), nicht still löschen - sonst arbeiteten Abgabebox bzw. Foto-Worker danach
+                # ohne Hinweis mit dem Hauptschlüssel (Security-Review 1.9.1).
+                for column in ("restricted_access_key_enc", "restricted_secret_key_enc", "readonly_access_key_enc", "readonly_secret_key_enc"):
+                    if values.get(column) is None:
+                        values.pop(column, None)
             if row is not None:
                 profile_id = int(row.id)
                 conn.execute(

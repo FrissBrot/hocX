@@ -137,7 +137,8 @@ migrate_env_file() {
   # CONNECTIONS_SECRET_KEY (Externe Quellen 1.7): verschlüsselt gespeicherte eCamp-Passwörter; ein
   # Neuerzeugen pausiert diese Verbindungen (Passwort neu eingeben).
   for storage_key in STORAGE_CREDENTIALS_KEY EXPORT_ENCRYPTION_KEY ADMIN_GATE_SECRET CLOUD_IMPORT_TOKEN_KEY CONNECTIONS_SECRET_KEY GARAGE_RPC_SECRET GARAGE_ADMIN_TOKEN \
-    LOCAL_S3_ACCESS_KEY LOCAL_S3_SECRET_KEY LOCAL_S3_ABGABEBOX_ACCESS_KEY LOCAL_S3_ABGABEBOX_SECRET_KEY; do
+    LOCAL_S3_ACCESS_KEY LOCAL_S3_SECRET_KEY LOCAL_S3_ABGABEBOX_ACCESS_KEY LOCAL_S3_ABGABEBOX_SECRET_KEY \
+    LOCAL_S3_PHOTO_WORKER_ACCESS_KEY LOCAL_S3_PHOTO_WORKER_SECRET_KEY; do
     if [ -n "$(env_file_value "$tmp_file" "$storage_key")" ]; then
       continue
     fi

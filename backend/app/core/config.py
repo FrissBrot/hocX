@@ -21,7 +21,7 @@ def _load_file_secrets() -> None:
     """Resolve Docker-style VAR_FILE inputs without exposing values in Config.Env."""
     for variable in (
         "DATABASE_URL", "APP_DATABASE_URL", "AUTH_SECRET", "AUTH_SECRET_PREVIOUS", "ADMIN_AUTH_SECRET", "INITIAL_ADMIN_PASSWORD",
-        "STORAGE_CREDENTIALS_KEY", "LOCAL_S3_SECRET_KEY", "LOCAL_S3_ABGABEBOX_SECRET_KEY", "REDIS_PASSWORD",
+        "STORAGE_CREDENTIALS_KEY", "LOCAL_S3_SECRET_KEY", "LOCAL_S3_ABGABEBOX_SECRET_KEY", "LOCAL_S3_PHOTO_WORKER_SECRET_KEY", "REDIS_PASSWORD",
         "EXPORT_ENCRYPTION_KEY", "ADMIN_GATE_SECRET", "GEO_DATABASE_URL",
         # Datei-Import aus der Cloud (services/cloud_import, Plan 2026-11-21 §12.1)
         "CLOUD_IMPORT_TOKEN_KEY", "CLOUD_IMPORT_TOKEN_KEY_PREVIOUS", "CLOUD_IMPORT_MS_CLIENT_SECRET",
@@ -518,6 +518,10 @@ class Settings(BaseSettings):
     local_s3_secret_key: str = ""
     local_s3_abgabebox_access_key: str = ""
     local_s3_abgabebox_secret_key: str = ""
+    # Nur-Lese-Schlüssel des Foto-Workers auf den Haupt-Bucket (Security-Audit M21/F-04). Leer =
+    # der Foto-Worker nutzt wie bisher den Hauptschlüssel (Warnung im Adminportal).
+    local_s3_photo_worker_access_key: str = ""
+    local_s3_photo_worker_secret_key: str = ""
     # Wie lange eine abgelöste Speichergeneration nach einem Cutover garantiert erhalten bleibt.
     storage_fallback_days: int = 14
     # Lokaler Arbeitsbereich für materialisierte Vorlagen-Snapshots und temporäre Kopien.
