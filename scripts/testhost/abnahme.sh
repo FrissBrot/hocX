@@ -139,7 +139,9 @@ server_checks() {
   local current head
   current="$(sql 'select version_num from alembic_version' | head -1)"
   # Reine Merge-Köpfe gibt es hier nicht: Die Kette ist linear, die höchste Nummer ist der Kopf.
-  head="$(find "$REPO_DIR/backend/alembic/versions" -maxdepth 1 -name '[0-9]*.py' -printf '%f\n' | sort | tail -1 | sed 's/\.py$//')"
+  # LC_ALL=C: bytegenau sortieren; mit Gebietsschema ignoriert sort «_» und reiht z. B.
+  # 0282a_… hinter 0283_… ein (Fehlalarm TH-02, Abnahme 1.7).
+  head="$(find "$REPO_DIR/backend/alembic/versions" -maxdepth 1 -name '[0-9]*.py' -printf '%f\n' | LC_ALL=C sort | tail -1 | sed 's/\.py$//')"
   if [ "$current" = "$head" ]; then
     record TH-02 PASS "Migration $current ist der Kopf des Checkouts"
   else

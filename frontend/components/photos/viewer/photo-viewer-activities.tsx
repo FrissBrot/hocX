@@ -5,22 +5,21 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
-import { formatMarkerRange, type FileTimeMarker, type TimeMarkerLinkState } from "@/lib/photos/time-markers";
+import { activityLabel, formatMarkerRange, type FileTimeMarker } from "@/lib/photos/time-markers";
 
 /**
- * Abschnitt «Aktivitäten» der Foto-Ansicht (Zeitmarker, hocX 1.7): die Aktivitäten, in deren
- * Zeitraum das Foto aufgenommen wurde. Mit «Aktivitäten verwalten» (time_markers.manage, vom Server
- * je Eintrag als `can_decide` gemeldet) lässt sich eine Zuordnung bestätigen
- * (bleibt auch nach einer Datumskorrektur) oder entfernen. Ohne Zuordnung und ohne Leserecht
- * (Abgabe-Fotos) erscheint der Abschnitt nicht. `refreshKey` lädt nach einer Datumskorrektur neu.
+ * Aktivität des Fotos (Zeitmarker, 0355) als Zeile im Abschnitt «Details» der Foto-Ansicht - gleich
+ * wie der Termin (Zeile «Bezug»): nur Anzeige, keine Knöpfe. Die Zuordnung ist automatisch (die
+ * kürzesten Aktivitäten, die die Aufnahmezeit enthalten); fest zuordnen wie beim Termin in der
+ * Mehrfachauswahl («Aktivität»). Parallele Programme (mehrere gleich kurze) bleiben eine Zeile:
+ * gemeinsamer Teil der Titel (`activityLabel`), sonst «A, B, +2». Eine einzelne Aktivität ist ein
+ * Link auf ihre Seite. Ohne Zuordnung oder ohne Leserecht erscheint die Zeile nicht.
+ * `refreshKey` lädt nach einer Datumskorrektur neu.
  */
-export function PhotoViewerActivitiesSection({ fileId, refreshKey }: { fileId: string; refreshKey?: string | null }) {
-  const t = useTranslations("photos.activities");
-  const showToast = useToast();
+export function PhotoViewerActivityDetail({ fileId, refreshKey }: { fileId: string; refreshKey?: string | null }) {
+  const t = useTranslations("photos.activities.viewer");
   const [entries, setEntries] = useState<FileTimeMarker[]>([]);
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -31,50 +30,19 @@ export function PhotoViewerActivitiesSection({ fileId, refreshKey }: { fileId: s
     return () => { active = false; };
   }, [fileId, refreshKey]);
 
-  async function decide(markerId: string, state: TimeMarkerLinkState) {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const result = await browserApiFetch<FileTimeMarker[]>(`/api/stored-files/${fileId}/time-markers/${markerId}`, {
-        method: "PUT", body: JSON.stringify({ state }),
-      });
-      setEntries((Array.isArray(result) ? result : []).filter((entry) => entry.state !== "rejected"));
-    } catch {
-      showToast(t("viewer.decideError"), "error");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (entries.length === 0) return null;
+  const label = activityLabel(entries.map((entry) => entry.marker.title));
+  if (!label || entries.length === 0) return null;
+  const ranges = Array.from(new Set(entries.map((entry) => formatMarkerRange(entry.marker))));
+  const text = label.kind === "title"
+    ? label.title
+    : label.more > 0 ? t("moreTitles", { titles: label.titles.join(", "), count: label.more }) : label.titles.join(", "); // i18n-ok: Trennzeichen zwischen Titeln
   return (
-    <section className="photo-viewer-section" aria-labelledby="pv-activities-title">
-      <h2 className="photo-viewer-section-title" id="pv-activities-title">{t("viewer.title")}</h2>
-      <ul className="photo-viewer-activities">
-        {entries.map(({ marker, state, can_decide: canDecide }) => (
-          <li key={marker.id} className="photo-viewer-activity">
-            <div className="photo-viewer-activity-text">
-              <Link className="photo-viewer-activity-title" href={`/photos/activities/${marker.id}` as Route}>{marker.title}</Link>
-              <span className="photo-viewer-activity-time">
-                {formatMarkerRange(marker)}
-                {state === "confirmed" ? ` · ${t("viewer.confirmed")}` : ""}
-              </span>
-            </div>
-            {canDecide ? (
-              <div className="photo-viewer-activity-actions">
-                {state === "auto" ? (
-                  <button type="button" className="button-ghost" disabled={busy} onClick={() => void decide(marker.id, "confirmed")}>
-                    {t("viewer.confirm")}
-                  </button>
-                ) : null}
-                <button type="button" className="button-ghost" disabled={busy} aria-label={t("viewer.removeLabel", { title: marker.title })} onClick={() => void decide(marker.id, "rejected")}>
-                  {t("viewer.remove")}
-                </button>
-              </div>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    </section>
+    <div className="photo-viewer-details-wide">
+      <dt>{t("label")}</dt>
+      <dd>
+        {entries.length === 1 ? <Link href={`/photos/activities/${entries[0].marker.id}` as Route}>{text}</Link> : text}
+        {ranges.length === 1 ? ` · ${ranges[0]}` : ""}
+      </dd>
+    </div>
   );
 }

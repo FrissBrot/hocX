@@ -340,7 +340,7 @@
     },
     "filterLabel": "Welche Dateien?",
     "filter": {
-      "images": "Nur Bilder",
+      "images": "Nur Fotos und Videos",
       "all": "Alle Dateitypen"
     }
   },

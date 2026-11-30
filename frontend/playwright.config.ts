@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Specs, die Datei-Importe des Demo-Mandanten anlegen und abbrechen (Projekt «tenant-import»).
 const IMPORT_SPECS = /(file-import|cloud-import-[a-z]+)\.spec\.ts/;
+const SOURCE_SPECS = /external-sources-[a-z]+\.spec\.ts/;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -33,10 +34,14 @@ export default defineConfig({
   },
   projects: [
     { name: "setup", testMatch: /auth\.setup\.ts/ },
-    { name: "chromium", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["setup"], testIgnore: [/auth\.setup\.ts/, /feature-gating\.spec\.ts/, /storage-quota\.spec\.ts/, /storage-packages\.spec\.ts/, IMPORT_SPECS] },
+    { name: "chromium", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["setup"], testIgnore: [/auth\.setup\.ts/, /feature-gating\.spec\.ts/, /storage-quota\.spec\.ts/, /storage-packages\.spec\.ts/, /claude-access\.spec\.ts/, IMPORT_SPECS, SOURCE_SPECS] },
     // Datei-Import (ZIP/Ordner und Cloud-Quellen): ein Import je Mandant gleichzeitig, und jede Spec bricht
     // zu Beginn offene Importe ab. Parallel brach file-import.spec den Microsoft-Import der anderen
     // Worker-Instanz ab - deshalb ein Worker für alle Import-Specs (parallel zu «chromium»).
+    // Externe Quellen (eCamp, Feiertage): beide räumen zu Beginn Verbindungen des Demo-Mandanten auf,
+    // die eCamp-Spec erwartet den leeren Zustand. Parallel löschte sie die Feiertags-Verbindung der
+    // anderen Spec mitten im Lauf (1.9-Integration) - deshalb ein Worker für beide.
+    { name: "tenant-sources", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["setup"], testMatch: SOURCE_SPECS, workers: 1 },
     { name: "tenant-import", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["setup"], testMatch: IMPORT_SPECS, workers: 1 },
     // feature-gating.spec.ts schaltet alle Module des gemeinsamen Demo-Mandanten kurz ab. Parallel
     // zu anderen Specs liefen deren Abgabebox-/Finanz-Aufrufe dann zufaellig in 403 (z.B.
@@ -48,6 +53,9 @@ export default defineConfig({
     // Kontingent). Deshalb nacheinander und erst nach allen anderen.
     { name: "tenant-quota", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["tenant-wide"], testMatch: /storage-quota\.spec\.ts/ },
     { name: "tenant-packages", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["tenant-quota"], testMatch: /storage-packages\.spec\.ts/ },
+    // Claude-Zugriff schaltet Feature, Plattform-Schalter und Vereinseinstellung des Demo-Mandanten um
+    // (wie feature-gating): eigenes Projekt nach allen anderen, ein Worker.
+    { name: "tenant-claude", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["tenant-packages"], testMatch: /claude-access\.spec\.ts/, workers: 1 },
   ],
   outputDir: "test-results/playwright",
 });

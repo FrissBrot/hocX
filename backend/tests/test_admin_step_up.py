@@ -140,6 +140,8 @@ STEP_UP = {
     # 1.5.1: Zurücksetzungslink statt Passwort setzen
     ("POST", "/api/admin/users/{user_id}/password-reset"): "user-credentials",
     ("POST", "/api/admin/tenants/import/authorize"): "tenant-import",
+    # Claude-Zugriff (1.8): globaler Notschalter, nur owner
+    ("PUT", "/api/admin/claude-access"): "platform-settings",
     ("PUT", "/api/admin/notifications"): "platform-settings",
     ("PUT", "/api/admin/notifications/email"): "platform-settings",
     ("POST", "/api/admin/notifications/status-token"): "platform-settings",

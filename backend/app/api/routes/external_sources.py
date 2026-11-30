@@ -32,12 +32,18 @@ from app.schemas.connections import (
     SyncRequest,
     SyncResult,
 )
+from app.repositories.file_repository import StoredFileRepository
+from app.services import context_visibility_service
+from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 from app.services.cloud_import.http import MAX_JSON_BYTES, ProviderError
 from app.services.connections import providers, secrets, sync, views
+from app.services.connections.holidays import sync as holiday_sync
 from app.services.connections.providers.base import AuthFailed
 
 router = APIRouter()
+access_service = AccessService()
+file_repository = StoredFileRepository()
 
 MAX_UPLOAD_FILES = 3
 
@@ -47,6 +53,22 @@ def _tenant(user: CurrentUser) -> int:
     if user.current_tenant_id is None:
         raise HTTPException(status_code=400, detail="No active tenant")
     return user.current_tenant_id
+
+
+def _visible_files(db: Session, user: CurrentUser):
+    """Fotos, die die Fotoliste dieser Person zeigt (wie routes/time_markers.py): «Fotos zugeordnet»
+    je Verbindung zählt nur diese; ohne photos.read gibt es keine Zahl (None)."""
+    if not user.can(P.PHOTOS_READ):
+        return None
+    return file_repository.visible_image_ids(
+        user.current_tenant_id,
+        readable_assignment_ids=context_visibility_service.readable_assignment_ids(db, user),
+        protocol_scope=access_service.protocol_read_scope(db, user),
+    )
+
+
+def _read(db: Session, connection, user: CurrentUser):
+    return views.connection_read(db, connection, viewer_id=user.user_id, visible_files=_visible_files(db, user))
 
 
 def _fail(code: str, status_code: int = 400) -> HTTPException:
@@ -111,7 +133,7 @@ def list_providers(user: CurrentUser = Depends(get_current_user)):
 @router.get("/integrations/connections", response_model=list[ConnectionRead])
 def list_connections(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     tenant_id = _tenant(user)
-    return views.list_connections(db, tenant_id, viewer_id=user.user_id)
+    return views.list_connections(db, tenant_id, viewer_id=user.user_id, visible_files=_visible_files(db, user))
 
 
 @router.post("/integrations/ecamp3/camps", response_model=list[CampOption])
@@ -159,7 +181,7 @@ def create_connection(payload: ConnectionCreate, db: Session = Depends(get_db), 
         password_stored=connection.secret_encrypted is not None, **totals,
     )
     db.commit()
-    return SyncResult(connection=views.connection_read(db, connection, viewer_id=user.user_id), **totals)
+    return SyncResult(connection=_read(db, connection, user), **totals)
 
 
 @router.post("/integrations/connections/upload", response_model=SyncResult, status_code=status.HTTP_201_CREATED)
@@ -182,7 +204,7 @@ def create_connection_from_upload(
         raise _fail(exc.code, exc.status) from None
     _audit(db, user, "integration.connection_created", connection.id, provider=connection.provider, auth_mode="file", **totals)
     db.commit()
-    return SyncResult(connection=views.connection_read(db, connection, viewer_id=user.user_id), **totals)
+    return SyncResult(connection=_read(db, connection, user), **totals)
 
 
 @router.patch("/integrations/connections/{connection_id}", response_model=ConnectionRead)
@@ -191,6 +213,8 @@ def update_connection(
 ):
     tenant_id = _tenant(user)
     connection = _load(db, tenant_id, connection_id, lock=True)
+    if connection.provider == holiday_sync.PROVIDER_KEY:
+        raise _fail("not_supported", status.HTTP_409_CONFLICT)  # eigene Route holiday_sources.py
     credentials = _credentials(payload.identifier, payload.password)
     before = {"auth_mode": connection.auth_mode, "password_stored": connection.secret_encrypted is not None}
     if credentials is not None:
@@ -218,7 +242,7 @@ def update_connection(
         interval=connection.sync_interval_minutes, synced=totals,
     )
     db.commit()
-    return views.connection_read(db, connection, viewer_id=user.user_id)
+    return _read(db, connection, user)
 
 
 @router.post("/integrations/connections/{connection_id}/sync", response_model=SyncResult)
@@ -229,6 +253,8 @@ def sync_connection(
     gespeichertem Passwort ohne. Ein Lauf je Verbindung gleichzeitig (sonst 409)."""
     tenant_id = _tenant(user)
     connection = _load(db, tenant_id, connection_id, lock=True)
+    if connection.provider == holiday_sync.PROVIDER_KEY:
+        return _sync_holidays(db, connection, user, tenant_id)
     credentials = _credentials(payload.identifier, payload.password)
     if credentials is not None or connection.auth_mode == "stored":
         _login_rate_limit(user, tenant_id)
@@ -245,7 +271,7 @@ def sync_connection(
         sync.schedule_next(connection)
     _audit(db, user, "integration.sync_manual", connection.id, **totals)
     db.commit()
-    return SyncResult(connection=views.connection_read(db, connection, viewer_id=user.user_id), **totals)
+    return SyncResult(connection=_read(db, connection, user), **totals)
 
 
 @router.post("/integrations/connections/{connection_id}/upload", response_model=SyncResult)
@@ -256,6 +282,8 @@ def upload_program(
     tenant_id = _tenant(user)
     documents = _read_uploads(files)
     connection = _load(db, tenant_id, connection_id, lock=True)
+    if connection.provider == holiday_sync.PROVIDER_KEY:
+        raise _fail("not_supported", status.HTTP_409_CONFLICT)
     try:
         totals = sync.upload(db, connection, documents)
     except sync.SyncFailure as exc:
@@ -263,7 +291,7 @@ def upload_program(
         raise _fail(exc.code, exc.status) from None
     _audit(db, user, "integration.sync_upload", connection.id, **totals)
     db.commit()
-    return SyncResult(connection=views.connection_read(db, connection, viewer_id=user.user_id), **totals)
+    return SyncResult(connection=_read(db, connection, user), **totals)
 
 
 @router.patch("/integrations/sources/{source_id}", response_model=ConnectionRead)
@@ -272,24 +300,55 @@ def update_source(source_id: uuid.UUID, payload: SourceUpdate, db: Session = Dep
     source = views.source_for_tenant(db, tenant_id, source_id)
     if source is None:
         raise HTTPException(status_code=404, detail="Quelle nicht gefunden")
+    if source.mode == "events":
+        raise _fail("not_supported", status.HTTP_409_CONFLICT)  # Feiertage: Einstellung statt Schalter
     source.enabled = payload.enabled
     connection = _load(db, tenant_id, source.connection_id)
     _audit(db, user, "integration.source_updated", connection.id, source_id=str(source.id), enabled=payload.enabled)
     db.commit()
-    return views.connection_read(db, connection, viewer_id=user.user_id)
+    return _read(db, connection, user)
 
 
 @router.delete("/integrations/connections/{connection_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_connection(
     connection_id: uuid.UUID,
     keep_markers: bool = Query(default=False),
+    keep_events: bool = Query(default=True),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    """Trennen: Passwort und Sitzung sofort weg. Aktivitäten wahlweise als manuelle behalten."""
+    """Trennen: Passwort und Sitzung sofort weg. Aktivitäten wahlweise als manuelle behalten.
+    Feiertage (OpenHolidays): Termine wahlweise als eigene behalten (``keep_events``) oder löschen;
+    von Hand geänderte und solche mit Protokoll, Abgaben oder Fotos bleiben immer."""
     tenant_id = _tenant(user)
     connection = _load(db, tenant_id, connection_id)
+    if connection.provider == holiday_sync.PROVIDER_KEY:
+        counts = holiday_sync.delete_connection(db, connection, keep_events=keep_events)
+        _audit(db, user, "integration.connection_deleted", connection_id, provider=holiday_sync.PROVIDER_KEY, keep_events=keep_events, **counts)
+        db.commit()
+        return
     provider, had_password = connection.provider, connection.secret_encrypted is not None
     kept = sync.delete_connection(db, connection, keep_markers=keep_markers)
     _audit(db, user, "integration.connection_deleted", connection_id, provider=provider, password_deleted=had_password, kept_markers=kept)
     db.commit()
+
+
+def _sync_holidays(db: Session, connection, user: CurrentUser, tenant_id: int) -> SyncResult:
+    """«Jetzt abgleichen» für Feiertage: öffentliche API, kein Zugang; setzt eine pausierte
+    Verbindung fort. Begrenzt wie die Auswahllisten (Schutz der API)."""
+    enforce_rate_limit(f"holidays-api-user:{user.user_id}", limit=60, period_seconds=600)
+    enforce_rate_limit(f"holidays-api-tenant:{tenant_id}", limit=240, period_seconds=3600)
+    if connection.status == "error":
+        connection.status = "active"
+        connection.paused_at = None
+    # Wer abgleicht, übernimmt die Verbindung (Mails, Fortsetzen nach «einrichtende Person ohne Recht»)
+    connection.created_by = user.user_id
+    try:
+        result = holiday_sync.run(db, connection)
+    except sync.SyncFailure as exc:
+        db.commit()  # Fehlerstand und Backoff bleiben
+        raise _fail(exc.code, exc.status) from None
+    _audit(db, user, "integration.sync_manual", connection.id, **result.as_dict())
+    db.commit()
+    holiday_sync.resync_photos(db, result.touched_event_ids)
+    return SyncResult(connection=_read(db, connection, user), **result.as_dict())

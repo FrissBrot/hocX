@@ -294,7 +294,8 @@
       "scan_failed": "Impossibile verificare la presenza di malware.",
       "infected": "Rilevato come infetto dall'antivirus, non salvato.",
       "quota_exceeded": "Quota di archiviazione raggiunta, non salvato.",
-      "heic_unreadable": "Impossibile leggere il file HEIC."
+      "heic_unreadable": "Impossibile leggere il file HEIC.",
+      "videos_disabled": "Il caricamento di video è attualmente disattivato, non salvato."
     }
   },
   "menu": {

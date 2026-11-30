@@ -285,6 +285,14 @@ async def connection_sync_loop() -> None:
     await run_advisory_locked_loop(name="connection_sync", interval_seconds=5 * 60, task=connection_sync.process_due)
 
 
+async def holiday_sync_loop() -> None:
+    """Feiertage und Schulferien (OpenHolidays) wöchentlich je Verbindung abgleichen,
+    siehe services/connections/holidays/sync.py::process_due."""
+    from app.services.connections.holidays import sync as holiday_sync
+
+    await run_advisory_locked_loop(name="holiday_sync", interval_seconds=60 * 60, task=holiday_sync.process_due)
+
+
 async def tenant_data_export_loop() -> None:
     """Baut bestellte Vereinsexporte und löscht abgelaufene (services/data_export/tenant.py)."""
     from app.services.data_export import tenant as tenant_data_export_service
@@ -448,6 +456,18 @@ async def protocol_change_log_cleanup_loop() -> None:
     )
 
 
+async def claude_access_cleanup_loop() -> None:
+    """Claude-Zugriff (1.8): abgelaufene Verbindungen beenden, abgelaufene Tokens, Zugriffsprotokoll
+    nach 90 Tagen und beendete Verbindungen 90 Tage nach dem Ende löschen."""
+    from app.claude_access import cleanup
+
+    await run_advisory_locked_loop(
+        name="claude_access_cleanup",
+        interval_seconds=settings.claude_access_cleanup_interval_minutes * 60,
+        task=cleanup.run,
+    )
+
+
 async def password_breach_recheck_loop() -> None:
     """Nachtjob der Leak-Prüfung (1.5.2): merkt Konten und Plattform-Admins vor, deren letzte
     Prüfung älter als PASSWORD_BREACH_RECHECK_DAYS ist - die nächste Anmeldung prüft dann ohne
@@ -512,6 +532,7 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     security_incident_retention_loop,
     password_breach_recheck_loop,
     protocol_change_log_cleanup_loop,
+    claude_access_cleanup_loop,
 )
 
 # Schwer: CPU, Speicher, ClamAV, lange Transaktionen oder grosse Löschläufe - job-worker.
@@ -528,6 +549,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     gallery_upload_ingest_loop,
     cloud_import_loop,
     connection_sync_loop,
+    holiday_sync_loop,
     tenant_data_export_loop,
     notification_dispatch_loop,
     todo_reminders_loop,

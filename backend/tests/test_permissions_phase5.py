@@ -2,8 +2,8 @@
 
 1. Seed: jeder Mandant hat die drei Modul-Standards «nur Rolle» - für bestehende Mandanten wird
    nichts sichtbar, was vorher unsichtbar war.
-2. Freigabe «alle Teilnehmenden» + «nur Bilder» für Abgaben: Teilnehmende ohne Rollenrecht sehen
-   Abgabe-Bilder, nicht Abgabe-PDFs und nicht Protokoll-Dateien; Inhalt, Vorschau, Download,
+2. Freigabe «alle Teilnehmenden» + «nur Fotos und Videos» (Code images, Entscheid 1.8) für Abgaben:
+   Teilnehmende ohne Rollenrecht sehen Abgabe-Fotos und -Videos, nicht Abgabe-PDFs und nicht Protokoll-Dateien; Inhalt, Vorschau, Download,
    Metadaten und ZIP gleich geschützt; nie Schreibzugriff.
 3. Override je Auftrag (auditiert), «nur eigene Einreichungen», Liste «Fotos aus Abgaben».
 4. Fremder Mandant 404, ohne Login nichts, RLS der neuen Tabelle.
@@ -180,7 +180,7 @@ def test_default_seed_changes_nothing(db, org):
     assert all(_can_read(db, admin, stored) for stored in files)
 
 
-# ── 2. Freigabe für alle Teilnehmenden, nur Bilder ──────────────────────────────────────────
+# ── 2. Freigabe für alle Teilnehmenden, nur Fotos und Videos ──────────────────────────────────────────
 
 
 def test_participants_see_submission_images_only(db, org):
@@ -188,7 +188,7 @@ def test_participants_see_submission_images_only(db, org):
     member = _user(db, org.member)
     assert _can_read(db, member, org.lager_photo)
     assert _can_read(db, member, org.andere_photo)
-    assert not _can_read(db, member, org.lager_pdf)  # nur Bilder
+    assert not _can_read(db, member, org.lager_pdf)  # nur Fotos und Videos
     assert not _can_read(db, member, org.protocol_photo)  # Protokolle: nur Rolle
     assert not _can_read(db, member, org.gallery_photo)  # Album-Standard bleibt «nur Rolle»
     assert visibility.any_submission_grant(db, org.tenant.id) is True
@@ -198,6 +198,18 @@ def test_participants_see_submission_images_only(db, org):
     assert {item.id for item in page.items} == {org.lager_photo.public_id, org.andere_photo.public_id}
     assert {item.assignment_title for item in page.items} == {"Lager", "Andere"}
 
+
+
+def test_images_rule_includes_videos(db, org):
+    """Entscheid 1.8: die Regel «nur Fotos und Videos» (Code images) gibt Videos frei wie Fotos,
+    Dokumente weiterhin nicht - Punktprüfung und Listenabfrage gleich."""
+    _share_submissions(db, org)
+    video = _submit(db, org.lager, "lager-film.mov", "video/quicktime")
+    member = _user(db, org.member)
+    assert _can_read(db, member, video)
+    assert visibility.context_grant_allows(db, member, video)
+    visible = set(db.scalars(visibility.visible_files_query(db, member)))
+    assert video.id in visible and org.lager_photo.id in visible and org.lager_pdf.id not in visible
 
 def test_album_grant(db, org):
     visibility_routes.put_context_visibility(

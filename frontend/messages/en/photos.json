@@ -150,7 +150,14 @@
     "eventSet": "Link permanently",
     "eventAuto": "Automatically by date",
     "eventLinkedToast": "{count, plural, one {1 photo linked to the event.} other {# photos linked to the event.}}",
-    "eventAutoToast": "{count, plural, one {1 photo is linked automatically by date again.} other {# photos are linked automatically by date again.}}"
+    "eventAutoToast": "{count, plural, one {1 photo is linked automatically by date again.} other {# photos are linked automatically by date again.}}",
+    "activityProgress": "Linking activity",
+    "activityAction": "Activity",
+    "activityPlaceholder": "Choose activity",
+    "activitySet": "Link permanently",
+    "activityAuto": "Automatically by capture time",
+    "activityLinkedToast": "{count, plural, one {1 photo linked to the activity.} other {# photos linked to the activity.}}",
+    "activityAutoToast": "{count, plural, one {1 photo is linked automatically by capture time again.} other {# photos are linked automatically by capture time again.}}"
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# photo} other {# photos}}",
@@ -209,7 +216,18 @@
     "includeGps": "Include the image’s GPS data",
     "helpTopic": "Uploading photos",
     "help": "Single images up to 100 MB, ZIP files up to 10 GB. Exactly identical images are not stored twice; new photos are visible everywhere only after the virus check.",
-    "helpLabel": "Limits, duplicates and virus check"
+    "helpLabel": "Limits, duplicates and virus check",
+    "descriptionWithVideos": "Images up to 100 MB, videos (MP4, MOV, M4V) up to 1 GB, ZIPs up to 10 GB, whole folders too. Large selections are split into several jobs automatically. Images are checked in the browser first and existing ones are not transferred again; everything is checked for viruses.",
+    "statusVideo": "Video · ready",
+    "largeVideoHint": "Large video: on a slow connection the upload takes a long time and may stop after an hour. Keep this window open until the upload has finished.",
+    "videoAudioHint": "Videos often contain sound – including other people's voices. Only upload videos that may be shown within the club.",
+    "uploadCountMedia": "{count, plural, one {Upload # file} other {Upload # files}}",
+    "problems": {
+      "tooManyFiles": "At most {max, number} files per selection. For larger collections, please use a ZIP.",
+      "selectionTooLarge": "A selection may be at most {max} in total.",
+      "fileTooLarge": "“{name}” is too large (maximum {max}).",
+      "videosDisabled": "“{name}”: video uploads are currently switched off. Live Photos (image with a clip of the same name) still work."
+    }
   },
   "shareModal": {
     "actionAriaLabelActive": "Remove access for {name}",
@@ -332,7 +350,15 @@
     "blockedBadge": "Blocked",
     "scanningHint": "Virus check in progress – the preview will appear shortly.",
     "blockedHint": "Blocked: the file could not be checked for viruses.",
-    "previewUnavailable": "Preview not available"
+    "previewUnavailable": "Preview not available",
+    "video": {
+      "processingBadge": "Processing",
+      "failedBadge": "Can't be played",
+      "downloadOnlyBadge": "Download only",
+      "processingHint": "Video is being processed – the still image will appear shortly.",
+      "openAriaLabel": "Open video {name}",
+      "openAriaLabelDuration": "Open video {name}, duration {duration}"
+    }
   },
   "view": {
     "albumLinkWithCount": "{name} ({count})",
@@ -423,7 +449,13 @@
     "editUploadAction": "Edit",
     "jobSelectTruncated": "The first {count, number} photos were selected. Please narrow down by camera for the rest.",
     "jobSelectPartial": "{count, plural, one {1 photo of this upload cannot be changed and is not selected.} other {# photos of this upload cannot be changed and are not selected.}}",
-    "activitiesLink": "Activities"
+    "activitiesLink": "Activities",
+    "mediaFilter": {
+      "label": "Media type",
+      "image": "Photos",
+      "video": "Videos",
+      "all": "All"
+    }
   },
   "viewer": {
     "analysisPending": "Analysis pending",
@@ -438,7 +470,9 @@
     "downloadOptions": {
       "both": "Image and video (ZIP)",
       "image": "Image (JPEG)",
-      "video": "Video (MP4)"
+      "video": "Video (MP4)",
+      "videoOriginal": "Original",
+      "videoPlayback": "MP4 (playable copy)"
     },
     "exposureFormat": "{label} · {percent}%",
     "exposureLabel": "Exposure",
@@ -612,7 +646,24 @@
     "tagsHint": "Visible and usable as a filter.",
     "keywordsStatus": "search only",
     "faceDetectedHint": "Face detected",
-    "noFaceHint": "No face"
+    "noFaceHint": "No face",
+    "downloadVideo": "Download video",
+    "video": {
+      "preparing": "Preparing video …",
+      "processing": "Processing video …",
+      "timeout": "Preparation is taking longer than expected. Please open it again later.",
+      "failed": "This video can't be played – download only.",
+      "tooLong": "Longer than 30 minutes – download only.",
+      "downloadOnly": "This video doesn't play in every browser and has no playable copy – download only.",
+      "downloadOnlyQuota": "The playable copy of this video is missing because the storage quota has been reached – download only.",
+      "blocked": "Blocked: the video could not be checked for viruses.",
+      "downloadOriginal": "Download original",
+      "captureDateHint": "For videos, a corrected capture date only applies in hocX – the file itself is not changed.",
+      "durationLabel": "Duration",
+      "codecLabel": "Format",
+      "frameRateValue": "{fps, number} fps",
+      "downloadOnlyCopiesDisabled": "Without a playback copy this video doesn't play in every browser – please download it."
+    }
   },
   "dateMarker": {
     "estimated": "Estimated capture date",
@@ -625,7 +676,9 @@
   },
   "timeline": {
     "loading": "Loading photos",
-    "scrubberLabel": "Timeline: jump to a date"
+    "scrubberLabel": "Timeline: jump to a date",
+    "pillDayOf": "Day {day} of {days}",
+    "scrubberHint": "Arrow keys: next or previous month. Page Up/Down: year. Home/End: start or end."
   },
   "fromSubmissions": {
     "title": "Photos from submissions",
@@ -831,7 +884,7 @@
     "savedToast": "Activity saved. Photos are being matched again.",
     "deletedToast": "Activity deleted.",
     "deleteTitle": "Delete activity",
-    "deleteMessage": "Delete “{title}”? {count, plural, =0 {No photos are matched.} one {The link to # photo is lost; the photo stays.} other {The links to # photos are lost; the photos stay.}}",
+    "deleteMessage": "Delete “{title}”? {count, plural, =0 {No photos are matched.} one {# photo is matched again (to the next smaller matching activity, if any); the photo stays.} other {# photos are matched again (to the next smaller matching activity, if any); the photos stay.}}",
     "createTitle": "New activity",
     "editTitle": "Edit activity",
     "form": {
@@ -883,12 +936,8 @@
       "importError": "The import failed."
     },
     "viewer": {
-      "title": "Activities",
-      "confirmed": "confirmed",
-      "confirm": "Confirm",
-      "remove": "Remove",
-      "removeLabel": "Remove link to “{title}”",
-      "decideError": "The link could not be changed."
+      "label": "Activity",
+      "moreTitles": "{titles}, +{count}"
     }
   }
 }

@@ -294,7 +294,8 @@
       "scan_failed": "Konnte nicht auf Schadsoftware geprüft werden.",
       "infected": "Von der Virenprüfung als infiziert erkannt, nicht gespeichert.",
       "quota_exceeded": "Speicherkontingent erreicht, nicht gespeichert.",
-      "heic_unreadable": "HEIC-Datei konnte nicht gelesen werden."
+      "heic_unreadable": "HEIC-Datei konnte nicht gelesen werden.",
+      "videos_disabled": "Video-Uploads sind derzeit abgeschaltet, nicht gespeichert."
     }
   },
   "menu": {

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { HelpPopover } from "@/components/ui/help-popover";
 
+import { isVideoItem } from "@/lib/utils/video";
 import { PhotoActionIcon } from "./photo-action-icon";
 import { PhotoCaptureDateDialog } from "./photo-capture-date-dialog";
 import { PhotoPlaceDialog } from "./photo-place-dialog";
@@ -20,6 +21,7 @@ import { browserApiBaseUrl, browserApiFetch } from "@/lib/api/client";
 import { fetchAllPages } from "@/components/mobile/mobile-data";
 import { ChunkProgress, runInChunks } from "@/lib/uploads/upload-jobs";
 import { formatDate } from "@/lib/utils/format";
+import { formatMarkerRange, type TimeMarker, type TimeMarkerPage } from "@/lib/photos/time-markers";
 import { EventSummary, FileBulkDeleteResult, FileOverviewItem, PhotoAlbum } from "@/types/api";
 
 // Grenzen der Bulk-Endpunkte (Backend): Tags, Album, Löschen, Termin, Keywords je 200 Dateien.
@@ -50,7 +52,7 @@ export function PhotoBulkBar({
   // Albumansicht: Auswahl aus dem Album nehmen (die Fotos bleiben erhalten).
   onRemoveFromAlbum?: () => void;
   onSelectAll?: () => void;
-  selectedItems?: { id: string; original_name: string; content_url: string }[];
+  selectedItems?: { id: string; original_name: string; content_url: string; is_video?: boolean; media_kind?: "image" | "video" | null }[];
   // Upload-Verlauf: alle beschreibbaren Fotos des Vorgangs wählen (auch nicht geladene)
   onSelectAllInJob?: () => void;
   jobSelectableCount?: number | null;
@@ -77,6 +79,7 @@ export function PhotoBulkBar({
   const [keywordsOpen, setKeywordsOpen] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false);
   const tPlaces = useTranslations("photos.places");
+  const onlyVideos = selectedItems.length > 0 && selectedItems.length === selectedIds.length && selectedItems.every(isVideoItem);
   // Fortschritt gestückelter Aktionen («Tags werden gesetzt … 400/1240») und Abbruch
   const [progress, setProgress] = useState<(ChunkProgress & { label: string }) | null>(null);
   const cancelRef = useRef(false);
@@ -84,6 +87,19 @@ export function PhotoBulkBar({
   const [eventOpen, setEventOpen] = useState(false);
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [selectedEventId, setSelectedEventId] = useState("");
+  // «Aktivität» wie «Termin» (Zeitmarker, 0355): nur, wenn der Verein Aktivitäten hat
+  const markerAnchorRef = useRef<HTMLDivElement>(null);
+  const [markerOpen, setMarkerOpen] = useState(false);
+  const [timeMarkers, setTimeMarkers] = useState<TimeMarker[]>([]);
+  const [selectedMarkerId, setSelectedMarkerId] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    browserApiFetch<TimeMarkerPage>("/api/time-markers?limit=500")
+      .then((page) => { if (active) setTimeMarkers(Array.isArray(page?.items) ? page.items : []); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!eventOpen || events.length > 0) return;
@@ -116,6 +132,25 @@ export function PhotoBulkBar({
       const updated = outcome.results.reduce((sum, result) => sum + (result?.updated_ids.length ?? 0), 0);
       if (updated > 0) showToast(mode === "set" ? t("eventLinkedToast", { count: updated }) : t("eventAutoToast", { count: updated }), "success");
       setEventOpen(false);
+      onDone();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function linkTimeMarker(mode: "set" | "auto") {
+    if (busy || (mode === "set" && !selectedMarkerId)) return;
+    setBusy(true);
+    try {
+      const outcome = await chunked(t("activityProgress"), (ids) =>
+        browserApiFetch<{ updated_ids: string[]; not_found_ids: string[] }>("/api/files/bulk-time-marker-link", {
+          method: "POST",
+          body: JSON.stringify({ file_ids: ids, mode, time_marker_id: mode === "set" ? selectedMarkerId : null }),
+        }),
+      );
+      const updated = outcome.results.reduce((sum, result) => sum + (result?.updated_ids.length ?? 0), 0);
+      if (updated > 0) showToast(mode === "set" ? t("activityLinkedToast", { count: updated }) : t("activityAutoToast", { count: updated }), "success");
+      setMarkerOpen(false);
       onDone();
     } finally {
       setBusy(false);
@@ -222,6 +257,16 @@ export function PhotoBulkBar({
     setBusy(true);
     try {
       for (const item of selectedItems) {
+        if (isVideoItem(item)) {
+          // Videos (bis 1 GiB) nie als Blob in den Speicher laden: direkt den Download auslösen.
+          const link = document.createElement("a");
+          link.href = `${browserApiBaseUrl}/api/stored-files/${item.id}/download?part=original`;
+          link.download = item.original_name;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          continue;
+        }
         // Export-Endpunkt statt Original: trägt ein geschätztes Aufnahmedatum in die
         // heruntergeladene Kopie ein (das gespeicherte Original bleibt unverändert).
         const response = await fetch(`${browserApiBaseUrl}/api/stored-files/${item.id}/download?part=image`, { credentials: "include" });
@@ -271,14 +316,15 @@ export function PhotoBulkBar({
         </div>
         <button type="button" className="button-secondary button-ghost" onClick={() => setTaggingOpen((open) => !open)} disabled={busy} aria-expanded={taggingOpen}><PhotoActionIcon name="tag" />{t("tagsAction")}</button>
         <button type="button" className="button-secondary button-ghost" onClick={() => setKeywordsOpen(true)} disabled={busy}><PhotoActionIcon name="tag" />{t("keywordsAction")}</button>
-        <div ref={bestAnchorRef}>
+        {/* «Beste» gibt es nur für Fotos: bei einer reinen Video-Auswahl ausgeblendet. */}
+        {onlyVideos ? null : <div ref={bestAnchorRef}>
           <button type="button" className="button-secondary button-ghost photo-bulk-best" onClick={() => setBestOpen((open) => !open)} onKeyDown={menuButtonKeyDown(bestOpen, setBestOpen)} disabled={busy} aria-haspopup="menu" aria-expanded={bestOpen}><PhotoActionIcon name="star" />{t("bestAction")}</button>
           <HelpPopover topic={t("bestAction")} docs={{ page: "fotos", anchor: "best-of" }}>{t("bestHelp")}</HelpPopover>
           <Popover open={bestOpen} onOpenChange={setBestOpen} anchorRef={bestAnchorRef} className="action-menu">
             <button type="button" role="menuitem" className="action-menu-item" disabled={busy} onClick={() => { setBestOpen(false); void toggleBest("include"); }}>{t("markBest")}</button>
             <button type="button" role="menuitem" className="action-menu-item" disabled={busy} onClick={() => { setBestOpen(false); void toggleBest("exclude"); }}>{t("unmarkBest")}</button>
           </Popover>
-        </div>
+        </div>}
         <button type="button" className="button-secondary button-ghost" onClick={() => setCaptureDateOpen(true)} disabled={busy}><PhotoActionIcon name="calendar" />{tCapture("bulkAction")}</button>
         <button type="button" className="button-secondary button-ghost" onClick={() => setPlaceOpen(true)} disabled={busy}><PhotoActionIcon name="place" />{tPlaces("bulkAction")}</button>
         <div ref={eventAnchorRef}>
@@ -298,6 +344,26 @@ export function PhotoBulkBar({
             <button type="button" className="button-secondary" onClick={() => void linkEvent("auto")} disabled={busy}>{t("eventAuto")}</button>
           </Popover>
         </div>
+        {/* Aktivität: gleiche Bedienung wie «Termin» (fest zuordnen oder automatisch); Videos haben keine Aktivität */}
+        {timeMarkers.length > 0 && !onlyVideos ? (
+          <div ref={markerAnchorRef}>
+            <button type="button" className="button-secondary button-ghost" onClick={() => setMarkerOpen((open) => !open)} disabled={busy} aria-expanded={markerOpen}><PhotoActionIcon name="link" />{t("activityAction")}</button>
+            <Popover open={markerOpen} onOpenChange={setMarkerOpen} anchorRef={markerAnchorRef} className="photo-bulk-album-popover" role="dialog" label={t("activityAction")}>
+              <SearchableSelect
+                className="photo-bulk-bar-album-select"
+                options={timeMarkers}
+                getId={(marker) => marker.id}
+                getLabel={(marker) => `${marker.title} (${formatMarkerRange(marker)})`}
+                value={selectedMarkerId || null}
+                onChange={(marker) => setSelectedMarkerId(marker?.id ?? "")}
+                nullLabel={t("activityPlaceholder")}
+                disabled={busy}
+              />
+              <button type="button" className="button-primary" onClick={() => void linkTimeMarker("set")} disabled={busy || !selectedMarkerId}>{t("activitySet")}</button>
+              <button type="button" className="button-secondary" onClick={() => void linkTimeMarker("auto")} disabled={busy}>{t("activityAuto")}</button>
+            </Popover>
+          </div>
+        ) : null}
         {selectedItems.length > 0 && <button type="button" className="button-secondary button-ghost" onClick={() => void downloadSelected()} disabled={busy}><PhotoActionIcon name="download" />{t("download")}</button>}
         <button type="button" className="button-secondary button-ghost" onClick={() => setShareOpen(true)} disabled={busy}><PhotoActionIcon name="share" />{t("share")}</button>
         {onRemoveFromAlbum && <button type="button" className="button-secondary button-ghost photo-bulk-remove-from-album" onClick={onRemoveFromAlbum} disabled={busy}><PhotoActionIcon name="album" />{t("removeFromAlbum")}</button>}

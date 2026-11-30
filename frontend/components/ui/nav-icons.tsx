@@ -14,6 +14,7 @@ export type NavIconKey =
   | "submissions"
   | "files"
   | "photos"
+  | "video"
   | "share"
   | "templates"
   | "elements"
@@ -137,6 +138,13 @@ const ICONS: Record<NavIconKey, (props: IconProps) => React.ReactElement> = {
       <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
       <circle cx="8.7" cy="9.7" r="1.7" fill="currentColor" stroke="none" />
       <path d="M4.5 16.8l4.9-5.2a1.4 1.4 0 012.05-.03l2.4 2.55a1.4 1.4 0 002.03-.02l3.15-3.33" />
+    </Icon>
+  ),
+  video: (props) => (
+    <Icon {...props}>
+      <rect x="3.5" y="6" width="12.5" height="12" rx="2" />
+      <path d="M16 10.4l4.5-2.6v8.4L16 13.6" />
+      <path d="M8.6 9.6v4.8l3.8-2.4-3.8-2.4z" />
     </Icon>
   ),
   share: (props) => (

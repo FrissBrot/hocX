@@ -118,6 +118,12 @@ class Tenant(Base, TimestampMixin):
     # Datenschutzhinweise des Vereins für die Abgabebox (0147, abgabebox_privacy_notice())
     privacy_notice_url: Mapped[str | None] = mapped_column(Text)
     billing_charged_until: Mapped[date | None] = mapped_column(Date)
+    # Videos (0337): Abspielkopie und Hover-Vorschau anlegen. Aus = nur das Original (HEVC dann nicht
+    # in jedem Browser abspielbar); die bereinigte Fassung ohne Telemetrie bleibt (Cache, Datenschutz).
+    video_playback_copies: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"), default=True)
+    # Pendenzen in Kalender-Apps (CalDAV, 0350): «Abhaken aus Kalender-Apps erlauben». Aus = jede
+    # Verbindung nur lesend, unabhängig von ihrer eigenen Einstellung (services/caldav).
+    caldav_write_allowed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"), default=True)
 
 
 class TenantDomain(Base, TimestampMixin):
@@ -544,6 +550,13 @@ class Event(Base, TimestampMixin, UpdatedAtMixin):
         lazy="selectin",
         cascade="all, delete-orphan",
     )
+
+    @property
+    def integration_source(self) -> dict | None:
+        """Herkunft aus einer externen Quelle (OpenHolidays) für EventRead, siehe services/event_sources.py."""
+        from app.services import event_sources
+
+        return event_sources.for_event(self)
 
 
 class CycleConfig(Base, TimestampMixin, UpdatedAtMixin):
@@ -2935,6 +2948,10 @@ class CalendarFeed(Base, TimestampMixin, UpdatedAtMixin):
     todo_scope: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'mine'"), default="mine")
     include_completed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     hide_details: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
+    # Tag-Filter (0350): ein Eintrag erscheint, wenn er mindestens einen dieser Tags trägt; leer = alles.
+    filter_tags: Mapped[list[str]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)
+    # Info-Termine «Ferien & Feiertage» mitliefern (Migration 0360_openholidays)
+    include_holidays: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     last_accessed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 

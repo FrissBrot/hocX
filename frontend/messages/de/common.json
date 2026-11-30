@@ -218,7 +218,8 @@
     "custom_roles": "Eigene Rollen",
     "photo_sharing": "Teilen von Fotos",
     "document_designer": "Dokument-Designer",
-    "todo_fines": "Pendenzen-Bussen"
+    "todo_fines": "Pendenzen-Bussen",
+    "claude_access": "Claude-Zugriff"
   },
   "featureDescriptions": {
     "finance": "Kassenbuch, Beiträge und Bussen",
@@ -229,7 +230,8 @@
     "custom_roles": "Eigene Rollen anlegen und die Rechte der Standardrollen anpassen",
     "photo_sharing": "Öffentliche Freigabelinks und mit Partnervereinen geteilte Alben",
     "document_designer": "Eigene Dokumentvorlagen und Bausteine im Document Studio gestalten",
-    "todo_fines": "Bussen für zu spät erledigte Pendenzen nach Regeln und Tarifen"
+    "todo_fines": "Bussen für zu spät erledigte Pendenzen nach Regeln und Tarifen",
+    "claude_access": "Mitglieder können ausgewählte Vereinsdaten nur lesend mit ihrem eigenen Claude verbinden"
   },
   "featureNotice": {
     "readOnly": "«{name}» ist nicht mehr in Ihrem Abo. Bestehende Daten bleiben sichtbar, Änderungen sind gesperrt.",

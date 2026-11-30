@@ -1,0 +1,395 @@
+{
+  "_hinweis": "Generiert von scripts/sync-website-content.py aus website/content/*.json und CHANGELOG.md - nicht von Hand bearbeiten.",
+  "releases": [
+    {
+      "version": "1.9.0",
+      "date": "2026-11-30",
+      "title": {
+        "de": "Pendenzen in Apple Erinnerungen, Feiertage und Ferien",
+        "en": "Tasks in Apple Reminders, public and school holidays",
+        "fr": "Tâches dans Rappels d’Apple, jours fériés et vacances",
+        "it": "Attività in Promemoria di Apple, festività e vacanze"
+      },
+      "items": [
+        {
+          "feature": null,
+          "title": {
+            "de": "Pendenzen in Apple Erinnerungen",
+            "en": "Tasks in Apple Reminders",
+            "fr": "Les tâches dans Rappels d’Apple",
+            "it": "Attività in Promemoria di Apple"
+          },
+          "text": {
+            "de": "Ihre Pendenzen erscheinen als eigene Liste in Apple Erinnerungen auf iPhone, iPad und Mac oder in anderen Kalender-Apps. Ein Assistent richtet das Gerät per Antippen oder QR-Code ein; Abhaken lässt sich auf Wunsch einschalten.",
+            "en": "Your tasks appear as a list of their own in Apple Reminders on iPhone, iPad and Mac or in other calendar apps. A wizard sets up the device with a tap or a QR code; ticking tasks off can be switched on if you want.",
+            "fr": "Vos tâches apparaissent comme une liste à part dans Rappels d’Apple sur iPhone, iPad et Mac ou dans d’autres applications de calendrier. Un assistant configure l’appareil d’un simple toucher ou par code QR ; cocher les tâches peut être activé sur demande.",
+            "it": "Le vostre attività compaiono come elenco a sé in Promemoria di Apple su iPhone, iPad e Mac o in altre app di calendario. Una procedura guidata configura il dispositivo con un tocco o un codice QR; spuntare le attività si può attivare a richiesta."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Feiertage und Schulferien",
+            "en": "Public and school holidays",
+            "fr": "Jours fériés et vacances scolaires",
+            "it": "Festività e vacanze scolastiche"
+          },
+          "text": {
+            "de": "Feiertage und Schulferien Ihres Kantons und Ihrer Gemeinde kommen automatisch als Termine nach hocX, zur Information oder als normale Termine, und lassen sich auch im Kalender-Abo mitliefern.",
+            "en": "Public and school holidays of your canton and municipality arrive in hocX automatically as events, for information or as regular events, and can also be included in the calendar subscription.",
+            "fr": "Les jours fériés et vacances scolaires de votre canton et de votre commune arrivent automatiquement dans hocX comme événements, pour information ou comme événements normaux, et peuvent aussi figurer dans l’abonnement au calendrier.",
+            "it": "Le festività e le vacanze scolastiche del vostro cantone e del vostro comune arrivano automaticamente in hocX come eventi, a titolo informativo o come eventi normali, e possono comparire anche nell’abbonamento al calendario."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Kalender-Abo nach Tags",
+            "en": "Calendar subscription by tags",
+            "fr": "Abonnement au calendrier par tags",
+            "it": "Abbonamento al calendario per tag"
+          },
+          "text": {
+            "de": "Das Kalender-Abo für Termine und Pendenzen zeigt auf Wunsch nur Einträge mit bestimmten Tags, mit Vorschau und ohne neuen Link. Dazu Anleitungen für Apple, Google und Outlook.",
+            "en": "The calendar subscription for events and tasks can show only entries with certain tags, with a preview and without a new link. Plus guides for Apple, Google and Outlook.",
+            "fr": "L’abonnement au calendrier des événements et des tâches peut n’afficher que les entrées portant certains tags, avec aperçu et sans nouveau lien. Avec des guides pour Apple, Google et Outlook.",
+            "it": "L’abbonamento al calendario per eventi e attività può mostrare solo le voci con determinati tag, con anteprima e senza un nuovo link. In più guide per Apple, Google e Outlook."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Fotos automatisch bei der richtigen Aktivität",
+            "en": "Photos automatically with the right activity",
+            "fr": "Les photos automatiquement dans la bonne activité",
+            "it": "Foto automaticamente nell’attività giusta"
+          },
+          "text": {
+            "de": "Fotos landen ohne Bestätigen bei der kürzesten passenden Aktivität, etwa beim Workshop statt beim ganzen Lager. In der Galerie zeigt eine Ortsangabe beim Scrollen Jahr, Anlass und Tag.",
+            "en": "Photos go to the shortest matching activity without confirmation, for example the workshop rather than the whole camp. In the gallery, a position indicator shows year, occasion and day while scrolling.",
+            "fr": "Les photos rejoignent sans confirmation l’activité correspondante la plus courte, par exemple l’atelier plutôt que tout le camp. Dans la galerie, un repère affiche l’année, l’occasion et le jour pendant le défilement.",
+            "it": "Le foto finiscono senza conferma nell’attività corrispondente più breve, per esempio il laboratorio invece dell’intero campo. Nella galleria un indicatore mostra anno, occasione e giorno durante lo scorrimento."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Neue Seite «Mein Profil»",
+            "en": "New “My profile” page",
+            "fr": "Nouvelle page « Mon profil »",
+            "it": "Nuova pagina «Il mio profilo»"
+          },
+          "text": {
+            "de": "Profil, Benachrichtigungen, Sicherheit und Ihre Daten übersichtlich auf einer eigenen Seite, mit einfacher Einrichtung von Passkeys und zweitem Faktor.",
+            "en": "Profile, notifications, security and your data clearly arranged on a page of their own, with easy setup of passkeys and a second factor.",
+            "fr": "Profil, notifications, sécurité et vos données clairement présentés sur une page dédiée, avec une configuration simple des passkeys et du second facteur.",
+            "it": "Profilo, notifiche, sicurezza e i vostri dati in modo chiaro su una pagina dedicata, con configurazione semplice di passkey e secondo fattore."
+          }
+        }
+      ]
+    },
+    {
+      "version": "1.8.0",
+      "date": "2026-11-29",
+      "title": {
+        "de": "Videos in der Galerie",
+        "en": "Videos in the gallery",
+        "fr": "Des vidéos dans la galerie",
+        "it": "Video nella galleria"
+      },
+      "items": [
+        {
+          "feature": null,
+          "title": {
+            "de": "Videos in der Galerie",
+            "en": "Videos in the gallery",
+            "fr": "Des vidéos dans la galerie",
+            "it": "Video nella galleria"
+          },
+          "text": {
+            "de": "Videos bis 1 GB direkt hochladen und in der Galerie abspielen, auch vom iPhone. Der Standort wird nur Personen gezeigt, die ihn sehen dürfen.",
+            "en": "Upload videos up to 1 GB and play them in the gallery, iPhone videos included. The location is only shown to people allowed to see it.",
+            "fr": "Envoyer des vidéos jusqu’à 1 Go et les lire dans la galerie, y compris depuis l’iPhone. Le lieu n’est montré qu’aux personnes autorisées.",
+            "it": "Caricare video fino a 1 GB e riprodurli nella galleria, anche da iPhone. Il luogo è mostrato solo a chi è autorizzato a vederlo."
+          }
+        },
+        {
+          "feature": "claude_access",
+          "title": {
+            "de": "Vereinsdaten mit Claude nutzen",
+            "en": "Use organisation data with Claude",
+            "fr": "Utiliser les données de l’organisation avec Claude",
+            "it": "Usare i dati dell’organizzazione con Claude"
+          },
+          "text": {
+            "de": "Mitglieder verbinden ausgewählte, abgeschlossene Protokolle und Fotos nur lesend mit ihrem eigenen Claude; die Organisation entscheidet, was erlaubt ist.",
+            "en": "Members connect selected, closed minutes and photos read-only to their own Claude; the organisation decides what is allowed.",
+            "fr": "Les membres relient en lecture seule des procès-verbaux clôturés et des photos choisis à leur propre Claude ; l’organisation décide de ce qui est permis.",
+            "it": "I membri collegano in sola lettura verbali chiusi e foto selezionati al proprio Claude; l’organizzazione decide cosa è consentito."
+          }
+        }
+      ]
+    },
+    {
+      "version": "1.7.0",
+      "date": "2026-11-29",
+      "title": {
+        "de": "Programm aus eCamp als Aktivitäten für Ihre Fotos",
+        "en": "eCamp programmes as activities for your photos",
+        "fr": "Le programme eCamp comme activités pour vos photos",
+        "it": "Il programma eCamp come attività per le vostre foto"
+      },
+      "items": [
+        {
+          "feature": null,
+          "title": {
+            "de": "eCamp-Programm als Aktivitäten",
+            "en": "eCamp programme as activities",
+            "fr": "Programme eCamp comme activités",
+            "it": "Programma eCamp come attività"
+          },
+          "text": {
+            "de": "Lager aus eCamp verbinden: Programmblöcke werden zu Aktivitäten, Fotos landen über ihre Aufnahmezeit beim richtigen Block.",
+            "en": "Connect a camp from eCamp: programme blocks become activities, and photos land in the right block by their capture time.",
+            "fr": "Relier un camp eCamp : les blocs du programme deviennent des activités, les photos rejoignent le bon bloc selon l’heure de prise de vue.",
+            "it": "Collegare un campo da eCamp: i blocchi del programma diventano attività e le foto finiscono nel blocco giusto in base all’ora di scatto."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Rückfrage statt Überschreiben",
+            "en": "Ask instead of overwriting",
+            "fr": "Demander au lieu d’écraser",
+            "it": "Chiedere invece di sovrascrivere"
+          },
+          "text": {
+            "de": "Ändern zwei Personen gleichzeitig dieselbe Pendenz oder denselben Termin, zeigt hocX beide Fassungen zur Auswahl.",
+            "en": "If two people change the same task or event at the same time, hocX shows both versions to choose from.",
+            "fr": "Si deux personnes modifient en même temps la même tâche ou le même rendez-vous, hocX propose les deux versions au choix.",
+            "it": "Se due persone modificano contemporaneamente lo stesso compito o appuntamento, hocX mostra entrambe le versioni tra cui scegliere."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "«Zuletzt geändert von» je Block",
+            "en": "“Last changed by” for each block",
+            "fr": "« Modifié en dernier par » pour chaque bloc",
+            "it": "«Modificato da ultimo da» per ogni blocco"
+          },
+          "text": {
+            "de": "Unter jedem Block im Protokoll steht, wer ihn zuletzt geändert hat und wann.",
+            "en": "Every block in the minutes shows who changed it last and when.",
+            "fr": "Chaque bloc du procès-verbal indique qui l’a modifié en dernier et quand.",
+            "it": "Ogni blocco del verbale indica chi l’ha modificato per ultimo e quando."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Google-Dokumente als PDF",
+            "en": "Google documents as PDF",
+            "fr": "Documents Google en PDF",
+            "it": "Documenti Google come PDF"
+          },
+          "text": {
+            "de": "Beim Import aus Google Drive kommen Google-Dokumente auf Wunsch direkt als PDF.",
+            "en": "When importing from Google Drive, Google documents can arrive directly as PDF.",
+            "fr": "Lors de l’import depuis Google Drive, les documents Google peuvent arriver directement en PDF.",
+            "it": "Importando da Google Drive, i documenti Google possono arrivare direttamente come PDF."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Auftragsbearbeitung im Profil",
+            "en": "Data processing agreement in the profile",
+            "fr": "Contrat de sous-traitance dans le profil",
+            "it": "Accordo sul trattamento dei dati nel profilo"
+          },
+          "text": {
+            "de": "Den Auftragsbearbeitungsvertrag nimmt die Organisation direkt im Profil an; die Unterauftragsbearbeiter stehen öffentlich auf der Website.",
+            "en": "Organisations accept the data processing agreement right in their profile; the sub-processors are listed publicly on the website.",
+            "fr": "L’organisation accepte le contrat de sous-traitance directement dans son profil ; les sous-traitants sont publiés sur le site.",
+            "it": "L’organizzazione accetta l’accordo sul trattamento dei dati direttamente nel profilo; i subresponsabili sono pubblicati sul sito."
+          }
+        }
+      ]
+    },
+    {
+      "version": "1.6.0",
+      "date": "2026-11-26",
+      "title": {
+        "de": "Neuer Protokoll-Editor und Import aus der Cloud",
+        "en": "New minutes editor and import from the cloud",
+        "fr": "Nouvel éditeur de procès-verbaux et import depuis le cloud",
+        "it": "Nuovo editor dei verbali e importazione dal cloud"
+      },
+      "items": [
+        {
+          "feature": null,
+          "title": {
+            "de": "Neuer Protokoll-Editor",
+            "en": "New minutes editor",
+            "fr": "Nouvel éditeur de procès-verbaux",
+            "it": "Nuovo editor dei verbali"
+          },
+          "text": {
+            "de": "Workflow-Leiste im Kopf, Traktanden direkt im Protokoll hinzufügen, umbenennen und verschieben.",
+            "en": "A workflow bar at the top; add, rename and move agenda items right in the minutes.",
+            "fr": "Barre de déroulement en haut ; ajouter, renommer et déplacer les points directement dans le procès-verbal.",
+            "it": "Barra di avanzamento in alto; aggiungere, rinominare e spostare i punti direttamente nel verbale."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Import aus der Cloud",
+            "en": "Import from the cloud",
+            "fr": "Import depuis le cloud",
+            "it": "Importazione dal cloud"
+          },
+          "text": {
+            "de": "Ein Assistent übernimmt Ordner aus OneDrive, SharePoint, Google Drive, Google Fotos, Dropbox, WebDAV oder einer ZIP-Datei.",
+            "en": "A wizard brings in folders from OneDrive, SharePoint, Google Drive, Google Photos, Dropbox, WebDAV or a ZIP file.",
+            "fr": "Un assistant reprend des dossiers depuis OneDrive, SharePoint, Google Drive, Google Photos, Dropbox, WebDAV ou un fichier ZIP.",
+            "it": "Una procedura guidata importa cartelle da OneDrive, SharePoint, Google Drive, Google Foto, Dropbox, WebDAV o da un file ZIP."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Ortsnamen für Fotos",
+            "en": "Place names for photos",
+            "fr": "Noms de lieux pour les photos",
+            "it": "Nomi dei luoghi per le foto"
+          },
+          "text": {
+            "de": "Fotos mit GPS bekommen automatisch einen Ortsnamen wie «Nähe Kandersteg».",
+            "en": "Photos with GPS automatically get a place name such as “near Kandersteg”.",
+            "fr": "Les photos avec GPS reçoivent automatiquement un nom de lieu comme « près de Kandersteg ».",
+            "it": "Le foto con GPS ricevono automaticamente un nome di luogo come «vicino a Kandersteg»."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Upload-Verlauf und Aufnahmedatum",
+            "en": "Upload history and capture date",
+            "fr": "Historique des envois et date de prise de vue",
+            "it": "Cronologia caricamenti e data di scatto"
+          },
+          "text": {
+            "de": "Jeder Upload ist nachvollziehbar, und das Aufnahmedatum ganzer Uploads lässt sich auf einmal korrigieren.",
+            "en": "Every upload can be traced, and the capture date of a whole upload can be corrected in one go.",
+            "fr": "Chaque envoi est traçable, et la date de prise de vue d’un envoi entier se corrige en une fois.",
+            "it": "Ogni caricamento è tracciabile e la data di scatto di un intero caricamento si corregge in una volta."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Abweichungen zur Vorlage",
+            "en": "Differences from the template",
+            "fr": "Écarts par rapport au modèle",
+            "it": "Differenze rispetto al modello"
+          },
+          "text": {
+            "de": "Beim Abschliessen zeigt hocX, was im Protokoll von der Vorlage abweicht.",
+            "en": "When closing minutes, hocX shows what differs from the template.",
+            "fr": "À la clôture, hocX montre ce qui s’écarte du modèle dans le procès-verbal.",
+            "it": "Alla chiusura, hocX mostra cosa nel verbale si discosta dal modello."
+          }
+        }
+      ]
+    },
+    {
+      "version": "1.5.0",
+      "date": "2026-11-21",
+      "title": {
+        "de": "Fotosuche und Abgaben direkt aus Pendenzen",
+        "en": "Photo search and submissions straight from tasks",
+        "fr": "Recherche de photos et remises directement depuis les tâches",
+        "it": "Ricerca foto e consegne direttamente dai compiti"
+      },
+      "items": [
+        {
+          "feature": null,
+          "title": {
+            "de": "Fotos finden",
+            "en": "Find photos",
+            "fr": "Trouver des photos",
+            "it": "Trovare le foto"
+          },
+          "text": {
+            "de": "Die Fotosuche findet Bilder über Dateinamen, Tags, Alben, Termine und Aufnahmedatum und verzeiht Tippfehler.",
+            "en": "Photo search finds pictures by file name, tags, albums, events and capture date, and forgives typos.",
+            "fr": "La recherche de photos trouve les images par nom de fichier, tags, albums, rendez-vous et date de prise de vue, et tolère les fautes de frappe.",
+            "it": "La ricerca foto trova le immagini per nome del file, tag, album, appuntamenti e data di scatto e perdona gli errori di battitura."
+          }
+        },
+        {
+          "feature": "abgabebox",
+          "title": {
+            "de": "Abgaben aus Pendenzen",
+            "en": "Submissions from tasks",
+            "fr": "Remises depuis les tâches",
+            "it": "Consegne dai compiti"
+          },
+          "text": {
+            "de": "Eine Pendenz kann Unterlagen über die Abgabebox einsammeln; Stand und Link stehen direkt in der Pendenz.",
+            "en": "A task can collect documents through the submission box; progress and link appear right in the task.",
+            "fr": "Une tâche peut collecter des documents via la boîte de remise ; l’avancement et le lien figurent directement dans la tâche.",
+            "it": "Un compito può raccogliere documenti tramite la casella di consegna; stato e link sono direttamente nel compito."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Schnelle Pendenzen im Protokoll",
+            "en": "Quick tasks in the minutes",
+            "fr": "Tâches rapides dans le procès-verbal",
+            "it": "Compiti rapidi nel verbale"
+          },
+          "text": {
+            "de": "Pendenzen direkt im Traktandum erfassen, mit Vorschlägen wie «morgen» oder «nächste Sitzung».",
+            "en": "Add tasks right in the agenda item, with suggestions such as “tomorrow” or “next meeting”.",
+            "fr": "Saisir des tâches directement dans le point de l’ordre du jour, avec des suggestions comme « demain » ou « prochaine séance ».",
+            "it": "Inserire i compiti direttamente nel punto all’ordine del giorno, con proposte come «domani» o «prossima seduta»."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Anmeldungen im Blick",
+            "en": "Sign-ins at a glance",
+            "fr": "Connexions en un coup d’œil",
+            "it": "Accessi sotto controllo"
+          },
+          "text": {
+            "de": "Admins einer Organisation sehen unter «Sicherheit & Anmeldungen» Warnungen und die Anmeldeaktivität je Konto und können Sitzungen beenden.",
+            "en": "Organisation admins see warnings and sign-in activity per account under “Security & sign-ins” and can end sessions.",
+            "fr": "Sous « Sécurité et connexions », les admins d’une organisation voient les alertes et l’activité de connexion par compte et peuvent fermer des sessions.",
+            "it": "In «Sicurezza e accessi» gli amministratori di un’organizzazione vedono avvisi e attività di accesso per account e possono terminare le sessioni."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Alles per Tastatur",
+            "en": "Everything by keyboard",
+            "fr": "Tout au clavier",
+            "it": "Tutto da tastiera"
+          },
+          "text": {
+            "de": "Mit «?» erscheint eine Übersicht aller Tastenkürzel, die gerade gelten.",
+            "en": "Press “?” to see all keyboard shortcuts that currently apply.",
+            "fr": "La touche « ? » affiche tous les raccourcis clavier disponibles à cet endroit.",
+            "it": "Con «?» compare una panoramica di tutte le scorciatoie da tastiera valide in quel momento."
+          }
+        }
+      ]
+    }
+  ]
+}

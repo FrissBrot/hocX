@@ -414,6 +414,8 @@ class EventFilterConfig(_Strict):
     use_column_filter: bool = False
     sort: Literal["asc", "desc"] = "asc"
     limit: int | None = Field(default=None, ge=1, le=500)
+    # Info-Termine «Ferien & Feiertage» einschliessen (services/event_categories.py, 1.9)
+    include_holidays: bool = False
 
 
 class EventFieldConfig(_Strict):

@@ -1,0 +1,288 @@
+import crypto from "node:crypto";
+
+import { expect, request, test, type APIRequestContext, type BrowserContext } from "@playwright/test";
+
+import { authFiles, platformAdminSpecPasskeyFile } from "./auth";
+import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
+import { confirmTenantStepUp, withTenantStepUp } from "./step-up";
+
+// Claude-Zugriff 1.8 (MCP-Connector, nur lesend) mit Schein-OAuth-Client (Plan Paket 14):
+// Verein schaltet frei, Person legt die Verbindung per Tastatur an, verbindet über die
+// Zustimmungsseite (echter Browser: /oauth/authorize → /claude-connect → Formular-POST mit
+// complete_token → 303 an den Client), ruft über /mcp ab, ändert den Filter, verliert ein Recht,
+// der Plattform-Admin sperrt global, die Person widerruft.
+//
+// Der Connector läuft im E2E-Stack ohne TLS auf 127.0.0.1:18100, heisst nach aussen aber
+// https://connect-e2e.test (docker-compose.e2e.yml): der Browser-Kontext leitet diese Origin per
+// route.fetch dorthin um. So laufen CSP (form-action), __Secure-Cookie und die https-Prüfung der
+// Zustimmungsseite wie produktiv. Der Client (https://claude-e2e.test) existiert nur als Route.
+// Eigenes Projekt «tenant-claude» (playwright.config.ts): schaltet Feature, Plattform-Schalter und
+// Vereinseinstellungen des Demo-Mandanten um.
+
+const ADMIN_EMAIL = process.env.E2E_USER_EMAIL ?? "admin@hocx.local";
+const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:13000";
+const origin = new URL(baseURL).origin;
+const CONNECTOR_PUBLIC = "https://connect-e2e.test";
+const CONNECTOR_DIRECT = process.env.E2E_CLAUDE_CONNECTOR_URL ?? "http://127.0.0.1:18100";
+const CLIENT_ID = "https://claude-e2e.test/client-metadata";
+const REDIRECT_URI = "https://claude-e2e.test/callback";
+const RESOURCE = `${CONNECTOR_PUBLIC}/mcp`;
+const CONNECTION_NAME = `E2E Vorstand ${Date.now().toString(36)}`;
+
+type Json = Record<string, any>;
+
+async function api(storageState: string): Promise<APIRequestContext> {
+  return request.newContext({ baseURL, storageState, extraHTTPHeaders: { Origin: origin } });
+}
+
+async function platformSwitch(admin: APIRequestContext, passkey: SoftPasskey, enabled: boolean) {
+  const body = JSON.stringify({ enabled });
+  const headers = await stepUpHeaders(admin, passkey, origin, "platform-settings", "PUT", "/api/admin/claude-access", body);
+  const response = await admin.put("/api/admin/claude-access", { headers: { ...headers, "content-type": "application/json" }, data: body });
+  expect(response.ok(), await response.text()).toBeTruthy();
+}
+
+async function putTenantSettings(tenant: APIRequestContext, changes: Json) {
+  const current = (await (await tenant.get("/api/claude-access/tenant")).json()) as Json;
+  const body = {
+    enabled: current.enabled, areas: current.areas, allow_photo_originals: current.allow_photo_originals, user_mode: current.user_mode,
+    max_expiry_days: current.max_expiry_days, force_name_masking: current.force_name_masking, acknowledged: true, ...changes,
+  };
+  const response = await withTenantStepUp(tenant, ADMIN_EMAIL, () => tenant.put("/api/claude-access/tenant", { data: body }));
+  expect(response.ok(), await response.text()).toBeTruthy();
+  return (await response.json()) as Json;
+}
+
+// Browser: https://connect-e2e.test → Connector im Stack (Antwort inkl. Set-Cookie und Weiterleitung
+// unverändert an den Browser); https://claude-e2e.test/callback → Schein-Client, merkt sich die URL.
+async function routeConnectorAndClient(context: BrowserContext): Promise<{ callbacks: URL[] }> {
+  const callbacks: URL[] = [];
+  await context.route(`${CONNECTOR_PUBLIC}/**`, async (route) => {
+    const original = route.request();
+    const target = original.url().replace(CONNECTOR_PUBLIC, CONNECTOR_DIRECT);
+    const headers = { ...(await original.allHeaders()), host: new URL(CONNECTOR_PUBLIC).host };
+    const response = await route.fetch({ url: target, headers, maxRedirects: 0 });
+    const location = response.headers()["location"] ?? "";
+    if (location.startsWith("https://claude-e2e.test/")) {
+      // 303 des Connectors an den Client: Chromium bricht einer abgefangenen POST-Navigation die
+      // Weiterleitung auf einen zweiten abgefangenen Host ab (chrome-error). Der Schein-Client nimmt
+      // den Rücksprung deshalb hier entgegen (Code, state, iss aus derselben Antwort).
+      callbacks.push(new URL(location));
+      await route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>E2E-Client</title><h1>E2E-Client</h1>" });
+      return;
+    }
+    await route.fulfill({ response });
+  });
+  await context.route("https://claude-e2e.test/**", async (route) => {
+    callbacks.push(new URL(route.request().url()));
+    await route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>E2E-Client</title><h1>E2E-Client</h1>" });
+  });
+  return { callbacks };
+}
+
+function pkce() {
+  const verifier = crypto.randomBytes(48).toString("base64url");
+  const challenge = crypto.createHash("sha256").update(verifier).digest("base64url");
+  return { verifier, challenge };
+}
+
+async function exchangeCode(code: string, verifier: string): Promise<Json> {
+  const connector = await request.newContext({ baseURL: CONNECTOR_DIRECT });
+  try {
+    const response = await connector.post("/oauth/token", {
+      form: { grant_type: "authorization_code", code, client_id: CLIENT_ID, redirect_uri: REDIRECT_URI, code_verifier: verifier, resource: RESOURCE },
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return (await response.json()) as Json;
+  } finally {
+    await connector.dispose();
+  }
+}
+
+// Ein Werkzeugaufruf über /mcp wie Claude (stateless, JSON-Antworten). ok = 200 und kein isError.
+async function callTool(accessToken: string, name: string, args: Json = {}): Promise<{ ok: boolean; status: number; text: string }> {
+  const connector = await request.newContext({ baseURL: CONNECTOR_DIRECT });
+  try {
+    const headers = {
+      authorization: `Bearer ${accessToken}`, accept: "application/json, text/event-stream", "content-type": "application/json",
+      "mcp-protocol-version": "2025-11-25", host: new URL(CONNECTOR_PUBLIC).host,
+    };
+    const response = await connector.post("/mcp", {
+      headers, data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
+    });
+    const text = await response.text();
+    if (!response.ok()) return { ok: false, status: response.status(), text };
+    const result = (JSON.parse(text) as Json).result as Json | undefined;
+    const content = (result?.content ?? []) as { text?: string }[];
+    return { ok: !!result && result.isError === false, status: response.status(), text: content.map((part) => part.text ?? "").join("\n") };
+  } finally {
+    await connector.dispose();
+  }
+}
+
+test.describe.configure({ mode: "serial" });
+
+test.describe("Claude-Zugriff", () => {
+  let platform: APIRequestContext;
+  let tenant: APIRequestContext;
+  let passkey: SoftPasskey;
+  let tenantId: string;
+  let featuresBefore: string[] = [];
+
+  test.beforeAll(async () => {
+    const loaded = await SoftPasskey.load(platformAdminSpecPasskeyFile("claude-access"));
+    expect(loaded, "Software-Passkey aus auth.setup.ts fehlt").toBeTruthy();
+    passkey = loaded!;
+    platform = await api(authFiles.platformAdmin);
+    tenant = await api(authFiles.admin);
+    const session = (await (await tenant.get("/api/auth/session")).json()) as Json;
+    tenantId = session.current_tenant.id as string;
+    featuresBefore = session.current_tenant.enabled_features as string[];
+    // Feature buchen (Standard: in keinem Plan) und den globalen Schalter einschalten (Standard aus)
+    const features = await platform.put(`/api/admin/tenants/${tenantId}/features`, {
+      data: { enabled_codes: [...new Set([...featuresBefore, "claude_access"])] },
+    });
+    expect(features.ok(), await features.text()).toBeTruthy();
+    await platformSwitch(platform, passkey, true);
+    // Höchstens 3 offene Verbindungen je Person: Reste früherer Läufe widerrufen
+    const mine = await tenant.get("/api/claude-access/me/connections");
+    for (const item of mine.ok() ? ((await mine.json()) as Json[]) : []) {
+      if (item.status === "pending" || item.status === "active") await tenant.post(`/api/claude-access/me/connections/${item.id}/revoke`);
+    }
+  });
+
+  test.afterAll(async () => {
+    try {
+      await putTenantSettings(tenant, { enabled: false }).catch(() => undefined);
+      await platformSwitch(platform, passkey, false).catch(() => undefined);
+      await platform.put(`/api/admin/tenants/${tenantId}/features`, { data: { enabled_codes: featuresBefore } });
+    } finally {
+      await platform.dispose();
+      await tenant.dispose();
+    }
+  });
+
+  test("Zustimmungsseite ohne gültige Anfrage", async ({ page }) => {
+    await page.goto("/claude-connect#request=e2e_unknown_request");
+    await expect(page.getByRole("heading", { name: "Claude mit hocX verbinden" })).toBeVisible();
+    await expect(page.getByText(/abgelaufen oder wurde schon verwendet/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Zu den Verknüpfungen" }).first()).toBeVisible();
+  });
+
+  test("verbinden, abrufen, Filter ändern, Recht entziehen, Admin sperrt, Widerruf", async ({ page, context }) => {
+    test.setTimeout(240_000);
+
+    // Verein: Mandant-Einstellungen › Claude-Zugriff (Freigabe mit Step-up und Hinweis)
+    await putTenantSettings(tenant, { enabled: true, areas: { protocols: true, photos: true }, user_mode: "only_listed" });
+    await page.goto("/tenant-settings/claude");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // sich selbst freischalten (Modus «nur ausgewählte»)
+    const users = (await (await tenant.post("/api/claude-access/tenant/users/search", { data: { q: ADMIN_EMAIL } })).json()) as Json;
+    const me = (users.items as Json[]).find((item) => item.email === ADMIN_EMAIL);
+    expect(me, "Admin in der Mitgliederliste").toBeTruthy();
+    const allow = await withTenantStepUp(tenant, ADMIN_EMAIL, () => tenant.put(`/api/claude-access/tenant/users/${me!.id}`, { data: { state: "allowed" } }));
+    expect(allow.ok(), await allow.text()).toBeTruthy();
+
+    // Person: Verknüpfungen › Claude verbinden, nur Tastatur
+    await confirmTenantStepUp(page.request, ADMIN_EMAIL);
+    await page.goto("/connections");
+    const connect = page.getByRole("button", { name: "Claude verbinden" });
+    await connect.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Claude verbinden" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("textbox", { name: /Name der Verbindung/ }).fill(CONNECTION_NAME);
+    await dialog.getByRole("button", { name: "Weiter" }).press("Enter");
+    const protocols = dialog.getByRole("checkbox", { name: /Protokolle/ });
+    await protocols.focus();
+    await page.keyboard.press("Space");
+    await expect(protocols).toBeChecked();
+    await dialog.getByRole("button", { name: "Weiter" }).press("Enter");
+    await expect(dialog.getByText(/Maskiert werden nur bekannte Namen/).first()).toBeVisible();
+    await dialog.getByRole("button", { name: "Weiter" }).press("Enter");
+    await dialog.getByRole("checkbox", { name: /gebe diese Daten/ }).press("Space");
+    await dialog.getByRole("button", { name: "Verbindung anlegen" }).press("Enter");
+    await expect(dialog.getByRole("heading", { name: "Jetzt in Claude verbinden" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByText(CONNECTION_NAME).first()).toBeVisible();
+
+    // Schein-Client: /oauth/authorize im selben Browser → Zustimmungsseite → Formular-POST → Code
+    const { callbacks } = await routeConnectorAndClient(context);
+    const { verifier, challenge } = pkce();
+    const state = crypto.randomBytes(12).toString("hex");
+    const authorize = new URL(`${CONNECTOR_PUBLIC}/oauth/authorize`);
+    for (const [key, value] of Object.entries({
+      response_type: "code", client_id: CLIENT_ID, redirect_uri: REDIRECT_URI, code_challenge: challenge, code_challenge_method: "S256",
+      state, resource: RESOURCE, scope: "hocx.read",
+    })) authorize.searchParams.set(key, value);
+    await page.goto(authorize.toString());
+    await expect(page).toHaveURL(/\/claude-connect#request=/);
+    await expect(page.getByRole("heading", { name: "Claude mit hocX verbinden" })).toBeVisible();
+    await expect(page.getByText("claude-e2e.test").first()).toBeVisible();
+    // Mehrere vorbereitete Verbindungen: Auswahl als Radio; eine einzige steht direkt da
+    const choice = page.getByRole("radio", { name: new RegExp(CONNECTION_NAME) });
+    if (await choice.count()) await choice.check();
+    else await expect(page.getByText(CONNECTION_NAME).first()).toBeVisible();
+    // Step-up «mfa» gilt noch von oben (dieselbe Sitzung, 10 min)
+    await page.getByRole("button", { name: "Verbinden" }).click();
+    await expect.poll(() => callbacks.length, { timeout: 20_000 }).toBeGreaterThan(0);
+    const callback = callbacks[callbacks.length - 1];
+    expect(callback.searchParams.get("state")).toBe(state);
+    const code = callback.searchParams.get("code");
+    expect(code, callback.toString()).toBeTruthy();
+    expect(page.url()).not.toContain("complete_token");
+
+    // Token holen und abrufen (nur abgeschlossene Protokolle, Namen maskiert)
+    const issued = await exchangeCode(code!, verifier);
+    const accessToken = issued.access_token as string;
+    const listed = await callTool(accessToken, "protocols_list");
+    expect(listed.ok, listed.text).toBeTruthy();
+    // Zugangslinks des Vereins zeigen die aktive Verbindung
+    await page.goto("/tenant-settings/links");
+    await expect(page.getByText(/Claude-Verbindung/).first()).toBeVisible();
+    // Fotos sind in der Verbindung nicht freigegeben
+    expect((await callTool(accessToken, "photos_search")).ok).toBeFalsy();
+
+    // Filter ändern: Fotos dazu (Erweitern mit Step-up), danach abrufbar
+    const mine = (await (await page.request.get("/api/claude-access/me/connections")).json()) as Json[];
+    const connection = mine.find((item) => item.name === CONNECTION_NAME)!;
+    expect(connection.effective_status).toBe("active");
+    const widened = await page.request.patch(`/api/claude-access/me/connections/${connection.id}`, {
+      data: { config: { ...connection.config, photos: { album_ids: [], file_ids: [], sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: false } } },
+      headers: { Origin: origin },
+    });
+    expect(widened.ok(), await widened.text()).toBeTruthy();
+    const photos = await callTool(accessToken, "photos_search");
+    expect(photos.ok, photos.text).toBeTruthy();
+
+    // Recht entziehen: der Verein nimmt Protokolle aus der Obergrenze → sofort abgelehnt
+    await putTenantSettings(tenant, { areas: { protocols: false, photos: true } });
+    expect((await callTool(accessToken, "protocols_list")).ok).toBeFalsy();
+    expect((await callTool(accessToken, "photos_search")).ok).toBeTruthy();
+    await putTenantSettings(tenant, { areas: { protocols: true, photos: true } });
+
+    // Plattform-Admin sperrt global (Notschalter) → nichts mehr abrufbar, danach wieder
+    await platformSwitch(platform, passkey, false);
+    expect((await callTool(accessToken, "protocols_list")).ok).toBeFalsy();
+    await platformSwitch(platform, passkey, true);
+    expect((await callTool(accessToken, "protocols_list")).ok).toBeTruthy();
+
+    // Zugriffsprotokoll des Vereins ohne Objekt-IDs
+    const adminList = (await (await tenant.get("/api/claude-access/tenant/connections")).json()) as Json;
+    const adminRow = (adminList.items as Json[]).find((item) => item.id === connection.id)!;
+    const log = (await (await tenant.get(`/api/claude-access/tenant/connections/${adminRow.id}/log`)).json()) as Json;
+    expect((log.items as Json[]).length).toBeGreaterThan(0);
+    expect(JSON.stringify(log)).not.toContain("object_ids");
+
+    // Widerruf durch die Person in der Oberfläche → Token wirkungslos
+    await page.goto("/connections");
+    // Aktionsmenü der Verbindung per Tastatur: öffnen, «Widerrufen», Rückfrage bestätigen
+    const menu = page.getByRole("button", { name: `Aktionen für ${CONNECTION_NAME}` });
+    await menu.focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("menuitem", { name: "Widerrufen" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Widerrufen" }).click();
+    await expect(menu).toHaveCount(0);
+    const after = await callTool(accessToken, "protocols_list");
+    expect(after.ok).toBeFalsy();
+  });});

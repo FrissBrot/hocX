@@ -4,14 +4,18 @@
     "files": "Files",
     "protocols": "Protocols",
     "trash": "Trash",
-    "other": "Other"
+    "other": "Other",
+    "videos": "Videos",
+    "video_copies": "Video copies"
   },
   "categoryHints": {
     "photos": "Gallery, protocol images and submission-box images",
     "files": "Word imports, submission-box documents and other uploads",
     "protocols": "Generated PDF exports",
     "trash": "Deleted files and photos until they are permanently removed (counts towards the quota)",
-    "other": "Logos, imports and other files"
+    "other": "Logos, imports and other files",
+    "videos": "Uploaded original videos",
+    "video_copies": "Playable copies (MP4) and short previews of videos"
   },
   "quotaComposition": {
     "fromPlan": "{size} from plan",

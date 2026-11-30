@@ -207,7 +207,7 @@
         "own_submissions": "Nur die eigene Einreichung"
       },
       "filter": {
-        "images": "Nur Bilder",
+        "images": "Nur Fotos und Videos",
         "all": "Alle Dateitypen"
       }
     }
@@ -353,7 +353,8 @@
       "calendar": "Kalender",
       "accounts": "Konten",
       "partners": "Partner-Organisationen",
-      "other": "Weitere"
+      "other": "Weitere",
+      "claude": "Claude"
     },
     "kind": {
       "share_files": "Dateien",
@@ -365,7 +366,9 @@
       "account_invite": "Einladung",
       "account_password_reset": "Passwort",
       "album_partner": "Album geteilt",
-      "submission_access": "Persönliche Abgabe"
+      "submission_access": "Persönliche Abgabe",
+      "claude_connection": "Claude",
+      "caldav_connection": "Erinnerungen"
     },
     "reason": {
       "share_files": "Öffentlicher Link zu {count, plural, one {# Datei} other {# Dateien}}",
@@ -378,7 +381,9 @@
       "account_password_reset": "Link zum Zurücksetzen des Passworts von {person}",
       "album_partner": "Album mit {partner} geteilt{status, select, pending { (Einladung noch offen)} other {}}{publicLinks, select, 1 {; der Partner darf öffentliche Links erstellen} other {}}",
       "unknown": "Öffentlicher Zugang (neue Art)",
-      "submission_access": "Persönlicher Link von {person} für «{assignment}»: {level, select, manage {ansehen, zurückziehen und neu abgeben} other {ansehen}}"
+      "submission_access": "Persönlicher Link von {person} für «{assignment}»: {level, select, manage {ansehen, zurückziehen und neu abgeben} other {ansehen}}",
+      "claude_connection": "Claude-Verbindung «{name}» von {person} (nur lesend: {areas}){status, select, pending { – noch nicht verbunden} other {{hasClient, select, yes { – verbunden mit {client}} other {}}}}",
+      "caldav_connection": "Pendenzen auf dem Gerät «{device}» von {person} ({scope, select, all {alle sichtbaren} other {eigene}}{tags, select, 0 {} other {, mit Tag-Filter}}; {write, select, 1 {Abhaken erlaubt} other {nur lesend}})"
     },
     "expiry": {
       "date": "bis {date}",
@@ -573,26 +578,27 @@
     "builtinIntro": "Diese Synonyme gelten immer (Vereinsleben, Schweizer Begriffe, Deutsch/Englisch/Französisch/Italienisch)."
   },
   "externalSources": {
-    "eyebrow": "Fotos",
-    "intro": "Hole das Programm eines eCamp-Lagers nach hocX. Fotos werden über ihre Aufnahmezeit den Aktivitäten zugeordnet und lassen sich danach suchen.",
-    "providerDisabled": "Die Verbindung zu eCamp ist auf dieser Installation ausgeschaltet.",
-    "add": "eCamp-Lager verbinden",
+    "eyebrow": "Verbindungen",
+    "intro": "Hole Daten aus anderen Diensten nach hocX: das Programm eines eCamp-Lagers als Aktivitäten (Fotos werden über ihre Aufnahmezeit zugeordnet und lassen sich danach suchen) oder Feiertage und Schulferien als Termine.",
+    "add": "Quelle verbinden",
     "openActivities": "Aktivitäten ansehen",
     "emptyTitle": "Noch keine Quelle verbunden",
-    "emptyText": "Verbinde ein eCamp-Lager, um dessen Programm als Aktivitäten für die Fotos zu erhalten.",
-    "providerLine": "eCamp ({host})",
+    "emptyText": "Verbinde unten eine Quelle: ein eCamp-Lager, damit hocX dessen Programm als Aktivitäten holt, oder «Feiertage & Schulferien» für deine Region. Aktivitäten kannst du auch von Hand oder per CSV anlegen.",
+    "providerLine": "{provider} ({host})",
     "status": {
       "active": "Aktiv",
       "needs_reauth": "Passwort nötig",
       "paused": "Pausiert",
       "error": "Fehler",
       "disabled": "Ausgeschaltet",
-      "unknown": "Unbekannt"
+      "unknown": "Unbekannt",
+      "syncing": "Abgleich läuft"
     },
     "mode": {
       "once": "Abgleich per Klick",
       "stored": "Automatischer Abgleich",
-      "file": "Programmdatei"
+      "file": "Programmdatei",
+      "none": "Wöchentlicher Abgleich"
     },
     "facts": {
       "activities": "Aktivitäten",
@@ -603,7 +609,10 @@
       "paused": "Pausiert",
       "manualOnly": "Nur per Klick",
       "createdBy": "Eingerichtet von",
-      "creatorGone": "Konto nicht mehr vorhanden"
+      "creatorGone": "Konto nicht mehr vorhanden",
+      "photos": "Fotos zugeordnet",
+      "photosValue": "{count, plural, =0 {keine Fotos} one {# Foto} other {# Fotos}}",
+      "fileOnly": "Nur per Programmdatei"
     },
     "syncNow": "Jetzt abgleichen",
     "syncing": "Abgleich läuft …",
@@ -612,7 +621,6 @@
     "disconnect": "Trennen",
     "cancel": "Abbrechen",
     "save": "Speichern",
-    "connect": "Verbinden und Programm holen",
     "working": "Bitte warten …",
     "syncedToast": "Abgleich fertig: {created} neu, {updated} geändert, {deleted} entfernt.",
     "savedToast": "Verbindung gespeichert.",
@@ -621,32 +629,26 @@
     "addError": "Die Verbindung konnte nicht eingerichtet werden.",
     "saveError": "Die Verbindung konnte nicht gespeichert werden.",
     "disconnectError": "Die Verbindung konnte nicht getrennt werden.",
-    "addTitle": "eCamp-Lager verbinden",
-    "addDescription": "hocX meldet sich bei {host} an und holt das Programm des Lagers.",
     "syncTitle": "Jetzt abgleichen",
     "syncDescription": "Melde dich für «{name}» bei eCamp an. Das Passwort wird nach dem Abgleich verworfen.",
     "uploadTitle": "Programmdatei hochladen",
     "editTitle": "Verbindung bearbeiten",
     "disconnectTitle": "Verbindung trennen",
-    "disconnectDescription": "«{name}» wird getrennt. Ein gespeichertes Passwort wird sofort gelöscht.",
+    "disconnectDescription": "«{name}» ({provider}) wird getrennt. Ein gespeichertes Passwort wird sofort gelöscht.",
     "disconnectKeep": "Aktivitäten behalten",
     "disconnectKeepHint": "Die Aktivitäten bleiben als eigene Aktivitäten erhalten, Fotos bleiben zugeordnet.",
     "disconnectDeleteHint": "Die Aktivitäten dieser Verbindung und ihre Zuordnungen zu Fotos werden gelöscht. Die Fotos selbst bleiben.",
     "form": {
-      "wayLegend": "Weg",
       "wayLogin": "Mit eCamp-Anmeldung",
-      "wayFile": "Programmdatei hochladen (ohne Passwort)",
+      "wayFile": "Programmdatei hochladen",
       "identifier": "E-Mail bei eCamp",
       "password": "eCamp-Passwort",
       "passwordHint": "Geht nur an eCamp. hocX zeigt und protokolliert es nie.",
-      "noPasswordHint": "Anmeldung bei eCamp über MiData, Google, cevi.db oder jubla.db? Dann hat dein Konto kein Passwort: setze in eCamp eines («Passwort vergessen») oder lade die Programmdatei hoch.",
       "campUrl": "Adresse des Lagers",
       "campUrlHint": "Öffne das Lager in eCamp und kopiere die Adresse aus dem Browser.",
       "campUrlOptional": "Adresse des Lagers (optional)",
-      "loadCamps": "Meine Lager anzeigen",
       "noCamps": "In diesem eCamp-Konto wurden keine Lager gefunden.",
       "campSelect": "Lager",
-      "campSelectPlaceholder": "Lager wählen",
       "modeLegend": "Passwort",
       "modeOnce": "Nur einmalig verwenden",
       "modeOnceHint": "hocX vergisst das Passwort sofort. Für jeden weiteren Abgleich meldest du dich neu an.",
@@ -661,8 +663,13 @@
       "switchToOnceHint": "Beim Speichern wird das gespeicherte Passwort sofort gelöscht.",
       "name": "Name",
       "files": "Programmdatei(en)",
-      "filesHint": "Bis zu 3 JSON-Dateien aus eCamp. Wie du sie speicherst, steht in der Anleitung.",
-      "fileIntro": "Ohne Passwort: Öffne in deinem angemeldeten Browser die Programmdaten des Lagers auf {host}, speichere sie als Datei und lade sie hier hoch."
+      "filesHint": "Bis zu 3 JSON-Dateien aus eCamp (siehe Anleitung oben).",
+      "modeStoredMeta": "Automatisch",
+      "consentLegend": "Zustimmung",
+      "consentHint": "Ich kann den Zugang jederzeit löschen, indem ich auf «Nur einmalig» wechsle oder die Verbindung trenne.",
+      "loginLegend": "eCamp-Anmeldung",
+      "pausedNotice": "Verbindung pausiert: eCamp hat die Anmeldung abgelehnt, vermutlich wurde das Passwort geändert. Das gespeicherte Passwort ist gelöscht.",
+      "fileModeNotice": "Diese Verbindung wird mit einer Programmdatei aktualisiert. Für einen automatischen Abgleich trenne sie und verbinde das Lager mit der Anmeldung neu."
     },
     "errors": {
       "access_denied": "Dieses eCamp-Konto hat keinen Zugriff auf das Lager.",
@@ -698,6 +705,228 @@
       "too_many_markers": "Das Lager hat zu viele Aktivitäten für einen Abgleich.",
       "upload_required": "Diese Verbindung wird mit einer Programmdatei aktualisiert.",
       "unknown": "Beim letzten Abgleich ist ein Fehler aufgetreten."
+    },
+    "title": "Externe Quellen",
+    "providerDisabledLong": "Die Verbindung zu {provider} ist auf dieser Installation ausgeschaltet. Bestehende Aktivitäten bleiben erhalten.",
+    "providerDisabledCard": "{provider} ist auf dieser Installation ausgeschaltet. Die Aktivitäten bleiben, ein Abgleich ist nicht möglich.",
+    "how": {
+      "label": "So funktioniert's",
+      "connect": {
+        "title": "Quelle verbinden",
+        "text": "Ein eCamp-Lager mit deiner eCamp-Anmeldung oder einer Programmdatei, oder Feiertage und Schulferien für Land, Kanton und Gemeinde."
+      },
+      "fetch": {
+        "title": "Daten holen",
+        "text": "Programmblöcke kommen als Aktivitäten mit Zeit und Ort, Feiertage und Ferien als Termine. hocX gleicht regelmässig ab."
+      },
+      "find": {
+        "title": "Nutzen",
+        "text": "Fotos landen über die Aufnahmezeit bei der passenden Aktivität; Feiertage stehen in der Terminliste und auf Wunsch im Kalender-Abo."
+      }
+    },
+    "connectedTitle": "Verbundene Quellen",
+    "filterAll": "Alle",
+    "catalog": {
+      "title": "Quelle hinzufügen",
+      "intro": "Der Dienst liefert Aktivitäten mit Zeit und Ort. Wie hocX sich anmeldet, wählst du beim Verbinden.",
+      "available": "Verfügbar",
+      "disabled": "Ausgeschaltet",
+      "authLabel": "Anmeldung",
+      "authLogin": "Konto-Anmeldung",
+      "authFile": "Programmdatei",
+      "connections": "{count, plural, one {# Verbindung} other {# Verbindungen}}",
+      "notConnected": "Noch nicht verbunden",
+      "connect": "Verbinden",
+      "connectProvider": "{provider} verbinden"
+    },
+    "privacyNote": "Nur Personen mit dem Recht «Externe Quellen verwalten» sehen diese Seite. Passwörter anderer Dienste zeigt und protokolliert hocX nie. Gespeicherte Zugänge liegen verschlüsselt und werden beim Trennen sofort gelöscht.",
+    "connectedToast": "Verbindung eingerichtet.",
+    "enterPassword": "Passwort eingeben",
+    "sourcesHead": "Quellen in dieser Verbindung",
+    "inSync": "Im Abgleich",
+    "sourceOff": "Ausgeschaltet – wird beim Abgleich übersprungen",
+    "lastAt": "zuletzt {time}",
+    "opensInNewTab": "(öffnet in neuem Tab)",
+    "sourceInSync": "«{title}» im Abgleich",
+    "providers": {
+      "ecamp3": {
+        "name": "eCamp",
+        "mark": "eC",
+        "brings": "Lagerprogramm: jeder Programmblock wird zu einer Aktivität mit Zeit und Ort.",
+        "sourcesHead": "Lager in dieser Verbindung"
+      },
+      "openholidays": {
+        "name": "Feiertage & Schulferien",
+        "mark": "FS",
+        "brings": "Gesetzliche Feiertage und Schulferien deines Kantons als Termine – automatisch nachgeführt.",
+        "sourcesHead": "Kalender in dieser Verbindung"
+      }
+    },
+    "syncWithLogin": "Anmelden und abgleichen",
+    "uploadDescription": "Neue Version des Programms für «{name}» einlesen.",
+    "uploadSubmit": "Einlesen",
+    "editDescription": "{provider} · {name}",
+    "saveAndSync": "Speichern und abgleichen",
+    "disconnectLegend": "{count, plural, =0 {Was passiert mit den Aktivitäten?} one {Was passiert mit der # Aktivität?} other {Was passiert mit den # Aktivitäten?}}",
+    "disconnectDelete": "Aktivitäten löschen",
+    "disconnectAndKeep": "Trennen und behalten",
+    "disconnectAndDelete": "Trennen und löschen",
+    "recommended": "empfohlen",
+    "guide": {
+      "title": "So speicherst du die Programmdatei",
+      "step1": "Melde dich im Browser bei eCamp ({host}) an.",
+      "step2": "Öffne das Lager in eCamp. Die Lager-ID sind die 12 Zeichen nach «/camps/» in der Adresse. Füge die Adresse hier ein, dann erstellt hocX die Links fertig.",
+      "campUrlHint": "Nur für die Links und die Zuordnung, wird nicht an eCamp geschickt.",
+      "invalidUrl": "Das ist keine Adresse eines Lagers auf {host}.",
+      "step3": "Öffne die Programmdaten des Lagers (im selben Browser, in dem du bei eCamp angemeldet bist).",
+      "activitiesLink": "Programmdaten (Pflicht)",
+      "campIdPlaceholder": "Lager-ID",
+      "step4": "Speichere die Seite als Datei, z. B. mit {shortcut}.",
+      "step5": "Lade die Datei hier hoch.",
+      "optional": "Optional zusätzlich die Lagerdaten speichern und mit hochladen: Sie liefern den Lagernamen und die Perioden.",
+      "campLink": "Lagerdaten (optional)",
+      "again": "Für einen neuen Stand des Programms lädst du die Datei erneut hoch.",
+      "open": "Öffnen"
+    },
+    "wizard": {
+      "title": "{provider} verbinden",
+      "stepsLabel": "Schritte",
+      "stepOf": "Schritt {step} von {count}:",
+      "steps": {
+        "way": "Weg",
+        "login": "Anmeldung",
+        "camp": "Lager",
+        "sync": "Abgleich",
+        "file": "Programmdatei",
+        "done": "Fertig"
+      },
+      "wayLegend": "Wie soll hocX das Programm holen?",
+      "wayLoginHint": "hocX meldet sich bei {host} an und holt das Programm. Auf Wunsch gleicht es automatisch ab.",
+      "wayFileHint": "Ohne Passwort: Du speicherst die Programmdaten im Browser und lädst sie hier hoch. Abgleich nur von Hand.",
+      "noPasswordTitle": "Du meldest dich bei eCamp mit MiData, Google, cevi.db oder jubla.db an?",
+      "noPasswordText": "Dann hat dein Konto kein Passwort. Setze in eCamp eines («Passwort vergessen») oder lade stattdessen die Programmdatei hoch.",
+      "switchToFile": "Programmdatei hochladen",
+      "campManual": "Anderes Lager: Adresse eingeben",
+      "nameInHocx": "Name in hocX",
+      "namePlaceholder": "z. B. Herbstlager Wolfsstufe",
+      "nameHint": "Leer lassen, um den Namen aus der Datei zu übernehmen.",
+      "resultLabel": "Ergebnis",
+      "newActivities": "Neue Aktivitäten",
+      "source": "Quelle",
+      "photosHint": "sobald Fotos da sind",
+      "doneText": "Verbindung eingerichtet. Die Aktivitäten stehen bereit; Fotos mit passender Aufnahmezeit werden ihnen zugeordnet.",
+      "back": "Zurück",
+      "next": "Weiter",
+      "showCamps": "Meine Lager anzeigen",
+      "connectAndSync": "Verbinden und abgleichen",
+      "readProgram": "Programm einlesen",
+      "finish": "Fertig",
+      "rateLimitNote": "Höchstens 5 Anmeldungen je 10 Minuten."
+    },
+    "holidays": {
+      "authPublic": "Öffentliche Daten, keine Anmeldung",
+      "authEvents": "Als Termine in «Ferien & Feiertage»",
+      "license": "Daten: OpenHolidays API (ODbL)",
+      "createdToast": "{count, plural, =0 {Verbunden, noch keine Termine im Zeitraum.} one {Verbunden: # Termin importiert.} other {Verbunden: # Termine importiert.}}",
+      "keptToast": "{count, plural, one {# von Hand geänderter Termin blieb unverändert.} other {# von Hand geänderte Termine blieben unverändert.}}",
+      "createTitle": "Feiertage & Schulferien einrichten",
+      "editTitle": "Feiertage & Schulferien ändern",
+      "intro": "Holt Feiertage und Schulferien aus der OpenHolidays API und legt sie als Termine an – für das laufende und die zwei folgenden Jahre.",
+      "guide": {
+        "label": "So funktioniert es",
+        "where": "Wähle Land und Kanton(e); für lokale Feiertage (z. B. Sechseläuten) zusätzlich die Gemeinde.",
+        "what": "Wähle, was du willst: Feiertage, Schulferien, optionale oder Bankfeiertage.",
+        "sync": "hocX gleicht jede Woche ab. Termine, die du von Hand änderst, bleiben so, wie du sie geändert hast."
+      },
+      "country": "Land",
+      "loading": "Wird geladen …",
+      "suggested": "Vorgeschlagen nach den Fotostandorten des Vereins.",
+      "regions": "Kantone / Regionen",
+      "regionsNone": "Nur landesweite Feiertage",
+      "regionsHelp": "Mehrere möglich. Gleiche Tage werden zusammengefasst, sonst steht die Region in Klammern.",
+      "regionsCountry": "landesweit",
+      "locals": "Gemeinden (optional)",
+      "localsNone": "Keine Gemeinde",
+      "localsHelp": "Nur für lokale Feiertage einer Gemeinde oder eines Bezirks.",
+      "groups": "Schulgruppe",
+      "groupsAll": "Alle Schulen",
+      "groupsNone": "Keine Unterscheidung",
+      "groupsHelp": "Wo Kantone unterscheiden (Volks-, Mittel-, Berufsfachschule). Standard: Volksschule.",
+      "kinds": "Was importieren?",
+      "kind": {
+        "public": "Feiertage",
+        "school": "Schulferien",
+        "optional": "Optionale Feiertage",
+        "bank": "Bankfeiertage"
+      },
+      "kindHelp": {
+        "public": "Gesetzliche Feiertage des Landes und der gewählten Kantone.",
+        "school": "Mehrtägige Schulferien der gewählten Kantone.",
+        "optional": "Feiertage, die nur teilweise frei sind (z. B. Berchtoldstag in Zürich).",
+        "bank": "Tage, an denen Banken geschlossen sind."
+      },
+      "nothingSelected": "Wähle mindestens eine Art aus.",
+      "regionRequired": "Für Schulferien braucht es mindestens einen Kanton.",
+      "mode": "Wie erscheinen die Termine?",
+      "modeInfo": "Ferien & Feiertage (nur zur Info)",
+      "modeInfoHint": "Eigene Kategorie: keine Fotos, Anwesenheit, Bussen, Zyklen oder Statistik. In Terminlisten von Protokollen wählbar.",
+      "modeEvents": "Als normale Termine",
+      "modeEventsHint": "Verhalten wie jeder andere Termin (Fotos, Zyklen, Statistik).",
+      "name": "Name in hocX",
+      "defaultName": "Feiertage {regions}",
+      "defaultNameCountry": "Feiertage {country}",
+      "preview": "Vorschau",
+      "previewHint": "Wähle Land und Arten, dann siehst du hier, was importiert wird.",
+      "previewLoading": "Vorschau wird geladen …",
+      "previewDays": "{count, plural, one {# Tag} other {# Tage}}",
+      "previewEvents": "{count, plural, one {# Termin} other {# Termine}}",
+      "previewFirst": "Nächste Einträge",
+      "previewEmpty": "Für diese Auswahl gibt es im Zeitraum keine Einträge.",
+      "previewAnnounce": "{count, plural, one {Vorschau: # Termin} other {Vorschau: # Termine}}",
+      "previewError": "Vorschau konnte nicht geladen werden.",
+      "loadError": "Länder und Regionen konnten nicht geladen werden.",
+      "saveError": "Speichern fehlgeschlagen.",
+      "halfDay": "Halbtag",
+      "modifiedKept": "{count, plural, one {# Termin wurde von Hand geändert und bleibt unverändert.} other {# Termine wurden von Hand geändert und bleiben unverändert.}}",
+      "create": "Verbinden und importieren",
+      "save": "Speichern und abgleichen",
+      "factEvents": "Termine",
+      "factEventsValue": "{count, plural, one {# Termin} other {# Termine}}",
+      "factModified": "Von Hand geändert",
+      "factRegions": "Regionen",
+      "factKinds": "Arten",
+      "disconnectDescription": "«{name}» wird getrennt. Danach gleicht hocX nichts mehr ab.",
+      "disconnectLegend": "{count, plural, =0 {Was passiert mit den Terminen?} one {Was passiert mit dem # Termin?} other {Was passiert mit den # Terminen?}}",
+      "disconnectKeep": "Termine behalten",
+      "disconnectKeepHint": "Sie bleiben als eigene Termine und werden nicht mehr nachgeführt.",
+      "disconnectDelete": "Termine löschen",
+      "disconnectDeleteHint": "Von Hand geänderte Termine und solche mit Protokoll, Abgaben oder Fotos bleiben trotzdem.",
+      "disconnectAndKeep": "Trennen, Termine behalten",
+      "disconnectAndDelete": "Trennen und Termine löschen",
+      "errors": {
+        "bad_request": "Die OpenHolidays API hat die Anfrage abgelehnt.",
+        "bad_response": "Die OpenHolidays API hat unerwartet geantwortet.",
+        "instance_changed": "Die Adresse der OpenHolidays API wurde geändert. Bitte neu verbinden.",
+        "internal": "Unerwarteter Fehler beim Abgleich. Das Team ist informiert.",
+        "invalid_config": "Die Einstellung ist ungültig.",
+        "invalid_country": "Dieses Land wird nicht unterstützt.",
+        "invalid_groups": "Eine Schulgruppe passt nicht zum Land.",
+        "invalid_mode": "Unbekannte Darstellung.",
+        "invalid_regions": "Eine Region passt nicht zum Land.",
+        "name_required": "Bitte einen Namen angeben.",
+        "network": "Die OpenHolidays API ist gerade nicht erreichbar. hocX versucht es später wieder.",
+        "not_found": "Nicht gefunden.",
+        "not_supported": "Für Feiertage nicht möglich.",
+        "nothing_selected": "Wähle mindestens eine Art aus.",
+        "provider_disabled": "Feiertage & Schulferien sind auf diesem Server abgeschaltet.",
+        "region_required": "Für Schulferien braucht es mindestens einen Kanton.",
+        "server_error": "Die OpenHolidays API meldet einen Fehler. hocX versucht es später wieder.",
+        "sync_running": "Der Abgleich läuft gerade. Bitte kurz warten.",
+        "throttled": "Zu viele Anfragen an die OpenHolidays API. Bitte später nochmals versuchen.",
+        "too_many_connections": "Höchstens fünf Feiertags-Verbindungen je Verein.",
+        "too_many_records": "Zu viele Einträge für diese Auswahl.",
+        "creator_no_permission": "Die einrichtende Person hat das Recht «Externe Quellen verwalten» nicht mehr. «Jetzt abgleichen» übernimmt die Verbindung."
+      }
     }
   },
   "dpa": {
@@ -728,5 +957,31 @@
       "role": "Rolle",
       "document": "Dokument"
     }
+  },
+  "mediaSettings": {
+    "title": "Videos",
+    "copiesLabel": "Abspielkopien speichern",
+    "copiesHint": "hocX legt für Videos, die nicht in jedem Browser laufen (z. B. iPhone-HEVC), eine abspielbare MP4-Kopie und eine kurze Vorschau an. Kopie und Vorschau zählen zum Speicherkontingent. Ausgeschaltet: keine Kopien und keine Vorschau; HEVC-Videos lassen sich dann nicht in allen Browsern abspielen (nur herunterladen). Gilt für neue Uploads.",
+    "saved": "Einstellung gespeichert.",
+    "saveFailed": "Einstellung konnte nicht gespeichert werden.",
+    "loadFailed": "Video-Einstellung konnte nicht geladen werden.",
+    "deleteCopiesTitle": "Abspielkopien löschen?",
+    "deleteCopiesMessage": "Vorhandene Kopien und Vorschauen löschen und {size} freigeben? {count, plural, one {# Datei} other {# Dateien}}. HEVC-Videos lassen sich danach nicht mehr in allen Browsern abspielen, nur herunterladen. «Behalten» schaltet nur für neue Uploads aus.",
+    "deleteCopiesConfirm": "Löschen",
+    "deleteCopiesKeep": "Behalten",
+    "copiesDeleted": "Ausgeschaltet, {size} freigegeben.",
+    "regenerateTitle": "Auch bestehende Videos?",
+    "regenerateMessage": "Auch für bestehende Videos erzeugen? {count, plural, one {# Video hat} other {# Videos haben}} noch keine Abspielkopie und Vorschau. hocX erzeugt sie im Hintergrund; sie zählen zum Speicherkontingent. «Nur neue Uploads» lässt bestehende Videos, wie sie sind.",
+    "regenerateConfirm": "Auch bestehende",
+    "regenerateSkip": "Nur neue Uploads",
+    "regenerateQueued": "Eingeschaltet, {count, plural, one {# Video wird} other {# Videos werden}} im Hintergrund nachgeholt."
+  },
+  "caldav": {
+    "title": "Kalender-Apps",
+    "label": "Abhaken aus Kalender-Apps erlauben",
+    "hint": "Mitglieder können ihre Pendenzen in Apple Erinnerungen & Co. abhaken (jede Verbindung ist trotzdem nur lesend, bis die Person es einschaltet). Aus: alle Verbindungen nur zum Anschauen.",
+    "saved": "Gespeichert",
+    "saveFailed": "Die Einstellung konnte nicht gespeichert werden.",
+    "loadFailed": "Die Einstellung konnte nicht geladen werden."
   }
 }

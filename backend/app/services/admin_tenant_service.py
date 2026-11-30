@@ -51,7 +51,7 @@ from app.schemas.admin import (
     AdminTenantStoragePackageRead,
     AdminTenantSubscriptionUpdate,
 )
-from app.schemas.public_catalog import PublicCustomerLogo, PublicCustomerRead, PublicFeatureRead, PublicPlanComparisonRead, PublicPlanFeature, PublicPlanRead
+from app.schemas.public_catalog import PublicCustomerCountRead, PublicCustomerLogo, PublicCustomerRead, PublicFeatureRead, PublicPlanComparisonRead, PublicPlanFeature, PublicPlanRead
 from app.schemas.user import TenantUpdate
 from app.services.file_service import _safe_storage_path
 from app.services import plan_pricing, website_customer_logo_service
@@ -61,6 +61,17 @@ from app.services.tenant_service import apply_tenant_profile_image
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 
 _logger = logging.getLogger(__name__)
+
+# Öffentliche Anzahl Organisationen (Website): erst ab dieser Zahl, abgerundet auf die Stufe
+PUBLIC_COUNT_MINIMUM = 20
+
+
+def round_public_count(total: int) -> int | None:
+    """20-99 auf Zehner, 100-999 auf Fünfziger, darüber auf Hunderter abrunden; darunter None."""
+    if total < PUBLIC_COUNT_MINIMUM:
+        return None
+    step = 10 if total < 100 else 50 if total < 1000 else 100
+    return total // step * step
 
 
 _logger = logging.getLogger(__name__)
@@ -396,7 +407,20 @@ class AdminTenantService:
             return None
         tenant.show_on_website = show_on_website
         db.commit()
+        # Website zeigt die Änderung sofort (zwischengespeicherte Kundenliste dieses Prozesses)
+        website_customer_logo_service.invalidate_listing()
         return self.get_tenant(db, tenant_id)
+
+    def public_customer_count(self, db: Session) -> PublicCustomerCountRead:
+        """Gerundete Anzahl Organisationen für die Website - ohne Namen, also ohne Zustimmung
+        zulässig. Abgerundet (nie mehr versprechen als wahr ist), erst ab PUBLIC_COUNT_MINIMUM,
+        damit kleine Zahlen keine Rückschlüsse erlauben."""
+        # Nur laufende Verträge: ein abgelaufenes Vertragsende zählt nicht mehr (Offboarding, 0146)
+        today = date.today()
+        total = int(
+            db.scalar(select(func.count(Tenant.id)).where(or_(Tenant.contract_ends_on.is_(None), Tenant.contract_ends_on >= today))) or 0
+        )
+        return PublicCustomerCountRead(organizations_at_least=round_public_count(total))
 
     def list_public_customers(self, db: Session) -> list[PublicCustomerRead]:
         """Für die Website freigegebene Mandanten, alphabetisch, mit Logo, falls eines lesbar ist."""
@@ -474,7 +498,8 @@ class AdminTenantService:
             if feature.code in in_plans or feature.standalone_price_monthly_rp is not None
         ]
         features.sort(key=lambda item: (module_order.get(item.module, len(module_order)), item.name.lower()))
-        return PublicPlanComparisonRead(plans=plans, features=features)
+        storage_packages = db.scalar(select(StoragePackage.code).where(StoragePackage.is_bookable.is_(True)).limit(1)) is not None
+        return PublicPlanComparisonRead(plans=plans, features=features, storage_packages_available=storage_packages)
 
     @staticmethod
     def _generate_code(db: Session, model: type, name: str) -> str:
@@ -958,6 +983,15 @@ class AdminTenantService:
             self._delete_object_quietly(db, MAIN, profile_image_path)
         for thumbnail_path in thumbnail_paths:
             self._unlink_quietly(settings.thumbnail_root, thumbnail_path)
+        # Videos (0337): Standbilder und bereinigte Fassungen (lokale Caches) aller Dateien des Vereins
+        from app.services import video_service
+
+        for row in stored_files:
+            for cache_path in video_service.cache_paths(row.id)[1:]:
+                try:
+                    cache_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
         for storage_path in style_asset_paths:
             self._delete_object_quietly(db, MAIN, storage_path)
         for object_key in export_object_keys:

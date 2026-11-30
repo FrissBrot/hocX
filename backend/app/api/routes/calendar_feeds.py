@@ -17,7 +17,7 @@ from app.core.rate_limit import enforce_rate_limit
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.models.entities import AppUser, CalendarFeed
-from app.schemas.calendar_feed import CalendarFeedRead, CalendarFeedUpsert
+from app.schemas.calendar_feed import CalendarFeedPreview, CalendarFeedPreviewRead, CalendarFeedRead, CalendarFeedUpsert, CalendarTagOptions
 from app.services import calendar_feed_service
 from app.services.audit_service import AuditService
 
@@ -41,6 +41,8 @@ def _read(feed: CalendarFeed, app_user: AppUser | None, user: CurrentUser) -> Ca
         todo_scope=feed.todo_scope,
         include_completed=feed.include_completed,
         hide_details=feed.hide_details,
+        filter_tags=list(feed.filter_tags or []),
+        include_holidays=feed.include_holidays,
         created_at=feed.created_at,
         token_created_at=feed.token_created_at,
         last_accessed_at=feed.last_accessed_at,
@@ -83,6 +85,8 @@ def upsert_calendar_feed(
                 todo_scope=payload.todo_scope,
                 include_completed=payload.include_completed,
                 hide_details=payload.hide_details,
+                filter_tags=tuple(payload.filter_tags),
+                include_holidays=payload.include_holidays,
             ),
         )
     except calendar_feed_service.CalendarFeedError as exc:
@@ -92,6 +96,30 @@ def upsert_calendar_feed(
         response.status_code = 201
         audit.log(db, action="calendar_feed.created", actor=user, entity_type="calendar_feed", entity_id=feed.id, details={"kind": kind})
     return _read(feed, db.get(AppUser, user.user_id), user)
+
+
+@router.get("/calendar-feeds/tag-options", response_model=CalendarTagOptions)
+def calendar_feed_tag_options(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Vorschläge für den Tag-Filter (Termine und Pendenzen, die die Person sieht)."""
+    require_permission(user, P.MEETINGS_READ)
+    return CalendarTagOptions(**calendar_feed_service.tag_options(db, user))
+
+
+@router.post("/calendar-feeds/{kind}/preview", response_model=CalendarFeedPreviewRead)
+def preview_calendar_feed(kind: FeedKind, payload: CalendarFeedPreview, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Wie viele Einträge ein Abo mit diesen Optionen gerade hätte (speichert nichts)."""
+    require_permission(user, P.MEETINGS_READ)
+    try:
+        count = calendar_feed_service.preview_count(
+            db, user, kind,
+            calendar_feed_service.FeedSettings(
+                calendar_name="preview", todo_scope=payload.todo_scope, include_completed=payload.include_completed,
+                filter_tags=tuple(payload.filter_tags), include_holidays=payload.include_holidays,
+            ),
+        )
+    except calendar_feed_service.CalendarFeedError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return CalendarFeedPreviewRead(count=count)
 
 
 @router.post("/calendar-feeds/{kind}/regenerate", response_model=CalendarFeedRead)

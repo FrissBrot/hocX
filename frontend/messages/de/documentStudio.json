@@ -1351,6 +1351,7 @@
     "group_by_person": "Nach Person gruppieren",
     "highlight_empty": "Leere Werte hervorheben",
     "include_cancelled": "Abgesagte Termine einbeziehen",
+    "include_holidays": "Ferien & Feiertage einbeziehen",
     "include_images": "Bilder einbeziehen",
     "include_session_todos": "Pendenzen anzeigen",
     "label": "Bezeichnung",

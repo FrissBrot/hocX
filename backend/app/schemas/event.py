@@ -183,10 +183,16 @@ class EventUpdate(BaseModel):
         return check_event_date_range(value)
 
 
+class EventIntegrationSource(BaseModel):
+    provider: str
+    managed: bool
+
+
 class EventRead(PublicIdModel, EventBase):
     _fk_models: ClassVar[dict[str, type]] = {"tenant_id": Tenant}
     _fk_list_models: ClassVar[dict[str, type]] = {field: Participant for field in _PARTICIPANT_ID_FIELDS}
-    _relationship_fields: ClassVar[tuple[str, ...]] = ("cycle_assignments",)
+    # integration_source ist eine Eigenschaft von Event (services/event_sources.py), keine Spalte
+    _relationship_fields: ClassVar[tuple[str, ...]] = ("cycle_assignments", "integration_source")
 
     id: uuid.UUID
     tenant_id: uuid.UUID
@@ -194,6 +200,8 @@ class EventRead(PublicIdModel, EventBase):
     # public_id migration's excluded-tables list).
     event_category_id: int
     cycle_assignments: list[CycleAssignment] = []
+    # Aus einer externen Quelle verwaltet (OpenHolidays): managed False = von Hand geändert
+    integration_source: EventIntegrationSource | None = None
     created_at: datetime
     updated_at: datetime
 

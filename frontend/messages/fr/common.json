@@ -218,7 +218,8 @@
     "custom_roles": "Rôles personnalisés",
     "photo_sharing": "Partage de photos",
     "document_designer": "Concepteur de documents",
-    "todo_fines": "Amendes pour tâches"
+    "todo_fines": "Amendes pour tâches",
+    "claude_access": "Accès Claude"
   },
   "featureDescriptions": {
     "finance": "Livre de caisse, cotisations et amendes",
@@ -229,7 +230,8 @@
     "custom_roles": "Créer vos propres rôles et adapter les droits des rôles standard",
     "photo_sharing": "Liens de partage publics et albums partagés avec des clubs partenaires",
     "document_designer": "Concevoir vos propres modèles et blocs de documents dans le Document Studio",
-    "todo_fines": "Amendes pour les tâches terminées en retard, selon des règles et des tarifs"
+    "todo_fines": "Amendes pour les tâches terminées en retard, selon des règles et des tarifs",
+    "claude_access": "Les membres peuvent relier certaines données du club, en lecture seule, à leur propre Claude"
   },
   "featureNotice": {
     "readOnly": "« {name} » ne fait plus partie de votre abonnement. Les données existantes restent visibles, les modifications sont bloquées.",

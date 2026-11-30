@@ -86,8 +86,9 @@ export function useMfaEnrollment(
     }
   }
 
-  async function completeTotp() {
-    if (!totpSetup) return;
+  /** true, wenn der Faktor angelegt ist (Dialog kann zum Schritt «Fertig»). */
+  async function completeTotp(): Promise<boolean> {
+    if (!totpSetup) return false;
     setBusy(true);
     try {
       const next = await browserApiFetch<UserMfaOverview>(`${basePath}/totp/complete`, {
@@ -103,17 +104,20 @@ export function useMfaEnrollment(
       setTotpCode("");
       setTotpLabel("");
       showToast(t("totpSetUp"), "success");
+      return true;
     } catch (error) {
       showToast(apiErrorMessage(error, tSecurity, "apiErrors", t("totpConfirmFailed")), "error");
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
-  async function startPasskey() {
+  /** true, wenn der Passkey angelegt ist. */
+  async function startPasskey(): Promise<boolean> {
     if (!browserSupportsPasskeys()) {
       showToast(t("passkeyUnsupportedBrowser"), "error");
-      return;
+      return false;
     }
     setBusy(true);
     try {
@@ -134,8 +138,10 @@ export function useMfaEnrollment(
       setOverview(next);
       setPasskeyLabel("");
       showToast(t("passkeySetUp"), "success");
+      return true;
     } catch (error) {
       showToast(apiErrorMessage(error, tSecurity, "apiErrors", t("passkeySetupFailed")), "error");
+      return false;
     } finally {
       setBusy(false);
     }

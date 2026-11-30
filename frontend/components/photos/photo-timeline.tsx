@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { groupPhotosByDate } from "./grouping";
+import { groupEventInfo, groupPhotosByDate, type PhotoDayEvent } from "./grouping";
 import { dateMarkersFor, PhotoDateMarker } from "./photo-date-marker";
 import { PhotoTile } from "./photo-tile";
 import { browserApiFetch } from "@/lib/api/client";
-import { formatWeekdayDate } from "@/lib/utils/format";
+import { formatMonthYear, formatShortMonthYear, formatWeekdayDate, formatWeekdayDayMonth } from "@/lib/utils/format";
 import { FileOverviewItem } from "@/types/api";
 import {
   buildTimelineLayout,
@@ -16,6 +16,16 @@ import {
   scrubberMarks,
   type TimelineDay,
 } from "./timeline-layout";
+import {
+  dateAtRatio,
+  eventProgress,
+  offsetAtRatio,
+  PILL_MIN_SCROLL,
+  pillDayIndex,
+  ratioAtOffset,
+  scrubberKeyTarget,
+  snapToYear,
+} from "./timeline-orientation";
 
 // Fotogalerie nach Datum (Nextcloud-Prinzip): das Backend liefert zuerst nur die Anzahl Fotos je
 // Tag (GET /api/files/timeline). Daraus stehen Höhe und Position jedes Tages fest, bevor ein Bild
@@ -66,6 +76,8 @@ function documentTop(element: HTMLElement | null): number {
 // Abstände der Leiste in px: Höhe der Monatsangabe am Cursor, Mindestabstand einer Jahreszahl zum Cursor
 const CURSOR_LABEL_HEIGHT = 20;
 const YEAR_LABEL_CLEARANCE = 14;
+// Halbe Höhe einer Jahreszahl: so weit bleiben Marken vom oberen/unteren Rand der Leiste weg
+const MARK_EDGE_PX = 8;
 
 export function PhotoTimeline({
   filterQuery,
@@ -228,12 +240,31 @@ export function PhotoTimeline({
   const groups = useMemo(() => new Map(groupPhotosByDate(items).map((group) => [group.date, group])), [items]);
   const selectionMode = selectedIds.size > 0;
 
+  // Ortsangabe oben: Tag unter der Angabe; Anlass nur aus geladenen Fotos (der Tag ist sichtbar,
+  // also geladen). Nur bei Indexwechsel neu berechnet, nicht in jedem Scroll-Frame.
+  const pillIndex = layout ? pillDayIndex(layout.offsets, scrollTop) : -1;
+  const pillDate = layout && pillIndex >= 0 ? layout.days[pillIndex].date : null;
+  const pillGroup = pillDate ? groups.get(pillDate) : undefined;
+  const pillEvent = useMemo(() => (pillGroup && pillDate ? groupEventInfo(pillGroup.items, pillDate) : undefined), [pillGroup, pillDate]);
+  // Bei Mehrfachauswahl steht oben die Auswahlleiste - dann keine Ortsangabe darüber
+  const showPill = Boolean(pillDate) && scrollTop > PILL_MIN_SCROLL && !selectionMode;
+
   // Der Inhaltsbereich ist immer da: seine Breite bestimmt das Layout, auch schon vor der Zählung.
   const rendered = layout ? layout.days.slice(visible.start, visible.end + 1) : [];
 
   return (
     <div className="photo-timeline">
       <div ref={contentRef} className="photo-timeline-content" style={{ height: layout?.total ?? 0 }}>
+        <div className="photo-timeline-pill-anchor" aria-hidden="true">
+          {showPill && pillDate ? (
+            <TimelinePill
+              date={pillDate}
+              event={pillEvent}
+              locale={locale}
+              dayOfLabel={pillEvent?.day && pillEvent.days && pillEvent.days > 1 ? t("pillDayOf", { day: pillEvent.day, days: pillEvent.days }) : undefined}
+            />
+          ) : null}
+        </div>
         {!days ? <div className="photo-timeline-loading" role="status" aria-label={t("loading")} /> : null}
         {layout && rendered.map((day, offset) => {
           const index = visible.start + offset;
@@ -296,6 +327,7 @@ export function PhotoTimeline({
         viewportHeight={viewportHeight}
         locale={locale}
         label={t("scrubberLabel")}
+        hint={t("scrubberHint")}
         onJump={(offset) => window.scrollTo({ top: documentTop(contentRef.current) + offset })}
       />
       ) : null}
@@ -303,7 +335,7 @@ export function PhotoTimeline({
   );
 }
 
-function TimelineScrubber({
+export function TimelineScrubber({
   days,
   offsets,
   total,
@@ -311,6 +343,7 @@ function TimelineScrubber({
   viewportHeight,
   locale,
   label,
+  hint,
   onJump,
 }: {
   days: TimelineDay[];
@@ -320,13 +353,24 @@ function TimelineScrubber({
   viewportHeight: number;
   locale: string;
   label: string;
+  hint: string;
   onJump: (offset: number) => void;
 }) {
   const railRef = useRef<HTMLDivElement>(null);
+  const hintId = useId();
   const [railHeight, setRailHeight] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
   const draggingRef = useRef(false);
-  const monthFormat = useMemo(() => new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" }), [locale]);
+  // Ziehen: höchstens ein Sprung pro Frame (pointermove feuert oft schneller als gezeichnet wird)
+  const pendingJumpRef = useRef<number | null>(null);
+  const jumpFrameRef = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(jumpFrameRef.current), []);
+  // Ziel des letzten Tastensprungs, bis die neue Scrollposition angekommen ist: schnell
+  // wiederholte Tasten (zweimal Bild ab, Taste gehalten) gehen sonst vom alten Stand aus.
+  const keyTargetRef = useRef<number | null>(null);
+  useEffect(() => {
+    keyTargetRef.current = null;
+  }, [scrollTop]);
 
   useLayoutEffect(() => {
     const element = railRef.current;
@@ -343,22 +387,29 @@ function TimelineScrubber({
   // Marken auf derselben Skala wie Cursor und Sprung (Scrollhöhe), damit ein Klick auf «2023»
   // genau dort landet, wo die Beschriftung steht.
   const marks = useMemo(() => scrubberMarks(days, offsets, scrollable, railHeight), [days, offsets, scrollable, railHeight]);
-  const position = Math.min(1, Math.max(0, scrollTop / scrollable));
-  const currentIndex = dayIndexAt(offsets, Math.max(0, scrollTop));
-  const current = days[Math.max(0, currentIndex)];
-  const monthOf = (date: string) => monthFormat.format(new Date(`${date}T00:00:00Z`));
+  const position = ratioAtOffset(scrollTop, scrollable);
+  // Derselbe Tag wie in der Ortsangabe oben (Kopf knapp unter dem oberen Rand)
+  const current = days[Math.max(0, pillDayIndex(offsets, Math.max(0, scrollTop)))];
 
-  // Position auf der Leiste <-> Stelle im Inhalt: proportional zur Scrollhöhe, damit oben und
-  // unten exakt Anfang und Ende des Bestands treffen.
-  const offsetFor = (clientY: number) => {
+  const ratioFor = (clientY: number) => {
     const rect = railRef.current?.getBoundingClientRect();
     if (!rect || rect.height <= 0) return 0;
-    const ratio = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
-    return ratio * scrollable;
+    return (clientY - rect.top) / rect.height;
   };
-  const hoverDate = hover === null ? null : days[Math.max(0, dayIndexAt(offsets, hover))]?.date;
+  const scheduleJump = (offset: number) => {
+    pendingJumpRef.current = offset;
+    if (jumpFrameRef.current) return;
+    jumpFrameRef.current = requestAnimationFrame(() => {
+      jumpFrameRef.current = 0;
+      if (pendingJumpRef.current !== null) onJump(pendingJumpRef.current);
+      pendingJumpRef.current = null;
+    });
+  };
+  const hoverDate = hover === null ? null : dateAtRatio(days, offsets, hover, scrollable);
 
   const cursorTop = position * railHeight;
+  // Marken am Rand halb ausserhalb der Leiste abgeschnitten (translateY(-50%)): nach innen rücken
+  const markTop = (y: number) => Math.min(Math.max(y, MARK_EDGE_PX), Math.max(MARK_EDGE_PX, railHeight - MARK_EDGE_PX));
   return (
     <div className="photo-timeline-scrubber">
       <div
@@ -367,67 +418,101 @@ function TimelineScrubber({
         role="slider"
         tabIndex={0}
         aria-label={label}
+        aria-describedby={hintId}
+        aria-orientation="vertical"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(position * 100)}
-        aria-valuetext={current ? monthOf(current.date) : undefined}
+        aria-valuetext={current ? formatMonthYear(current.date, locale) : undefined}
         onPointerDown={(event) => {
           draggingRef.current = true;
           event.currentTarget.setPointerCapture(event.pointerId);
-          onJump(offsetFor(event.clientY));
+          // Klick auf eine Jahreszahl: genau an den Jahresanfang
+          const y = event.clientY - (railRef.current?.getBoundingClientRect().top ?? 0);
+          onJump(snapToYear(y, marks.years, offsetAtRatio(ratioFor(event.clientY), scrollable)));
         }}
         onPointerMove={(event) => {
-          const offset = offsetFor(event.clientY);
-          setHover(offset);
-          if (draggingRef.current) onJump(offset);
+          const ratio = ratioFor(event.clientY);
+          setHover(Math.min(1, Math.max(0, ratio)));
+          if (draggingRef.current) scheduleJump(offsetAtRatio(ratio, scrollable));
         }}
         onPointerUp={(event) => {
           draggingRef.current = false;
-          event.currentTarget.releasePointerCapture(event.pointerId);
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+          // Touch: kein «Überfahren» nach dem Loslassen
+          if (event.pointerType !== "mouse") setHover(null);
+        }}
+        onPointerCancel={() => {
+          draggingRef.current = false;
+          setHover(null);
         }}
         onPointerLeave={() => {
           if (!draggingRef.current) setHover(null);
         }}
         onKeyDown={(event) => {
-          // Pfeile: ein Monat weiter/zurück, Bild auf/ab: ein Bildschirm, Pos1/Ende: Anfang/Ende
-          const step = event.key === "PageDown" ? viewportHeight : event.key === "PageUp" ? -viewportHeight : 0;
-          if (step) return onJump(Math.max(0, scrollTop + step));
-          if (event.key === "Home") return onJump(0);
-          if (event.key === "End") return onJump(scrollable);
-          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-            event.preventDefault();
-            const monthStarts = marks.months.map((mark) => mark.offset);
-            const target = event.key === "ArrowDown"
-              ? monthStarts.find((offset) => offset > scrollTop + 1)
-              : [...monthStarts].reverse().find((offset) => offset < scrollTop - 1);
-            if (target !== undefined) onJump(target);
-          }
+          // Pfeile: Monat, Bild auf/ab: Jahr, Pos1/Ende: Anfang/Ende (timeline-orientation.ts)
+          const target = scrubberKeyTarget(event.key, days, offsets, keyTargetRef.current ?? scrollTop, scrollable);
+          if (target === null) return;
+          event.preventDefault();
+          keyTargetRef.current = target;
+          onJump(target);
         }}
       >
+        <span id={hintId} className="visually-hidden">{hint}</span>
+        <span className="photo-timeline-line" aria-hidden="true" />
         {marks.months.map((mark) => (
-          <span key={mark.key} className="photo-timeline-dot" style={{ top: mark.y }} aria-hidden="true" />
+          <span key={mark.key} className="photo-timeline-dot" style={{ top: markTop(mark.y) }} aria-hidden="true" />
         ))}
         {marks.years
           // Die Jahreszahl direkt am Cursor verdeckte sich mit dessen Monatsangabe («Okt. 2026»
           // über «2026») - der Cursor nennt das Jahr ohnehin.
           .filter((mark) => !current || Math.abs(mark.y - cursorTop) > YEAR_LABEL_CLEARANCE)
           .map((mark) => (
-            <span key={mark.key} className="photo-timeline-year" style={{ top: mark.y }} aria-hidden="true">{mark.label}</span>
+            <span key={mark.key} className="photo-timeline-year" style={{ top: markTop(mark.y) }} aria-hidden="true">{mark.label}</span>
           ))}
-        <span className="photo-timeline-cursor" style={{ top: cursorTop }} aria-hidden="true">
+        <span className="photo-timeline-cursor" style={{ transform: `translateY(${cursorTop - 1}px)` }} aria-hidden="true">
           {current ? (
             // Am oberen Rand unter statt über der Linie, sonst ragt die Angabe aus der Leiste
             <span className={cursorTop < CURSOR_LABEL_HEIGHT ? "photo-timeline-cursor-label photo-timeline-cursor-label-below" : "photo-timeline-cursor-label"}>
-              {monthOf(current.date)}
+              {formatShortMonthYear(current.date, locale)}
             </span>
           ) : null}
         </span>
         {hover !== null && hoverDate ? (
-          <span className="photo-timeline-hover" style={{ top: (hover / scrollable) * railHeight }} aria-hidden="true">
-            {monthOf(hoverDate)}
+          <span className="photo-timeline-hover" style={{ top: hover * railHeight }} aria-hidden="true">
+            {formatShortMonthYear(hoverDate, locale)}
           </span>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/** Ortsangabe oben (nur Anzeige, nicht im Tab-Fluss): Jahr · Anlass · Tag x von y · Datum. */
+export function TimelinePill({ date, event, locale, dayOfLabel }: { date: string; event?: PhotoDayEvent; locale: string; dayOfLabel?: string }) {
+  const progress = eventProgress(event?.day, event?.days);
+  return (
+    <div className="photo-timeline-pill">
+      <span className="photo-timeline-pill-row">
+        <span className="photo-timeline-pill-year">{date.slice(0, 4)}</span>
+        {event ? (
+          <>
+            <span className="photo-timeline-pill-sep">·</span>
+            <span className="photo-timeline-pill-event">
+              <span className="photo-timeline-pill-dot" />
+              <span className="photo-timeline-pill-name">{event.name}</span>
+            </span>
+            {dayOfLabel ? <span className="photo-timeline-pill-dayof">{dayOfLabel}</span> : null}
+          </>
+        ) : null}
+        <span className="photo-timeline-pill-sep">·</span>
+        <span className="photo-timeline-pill-date">{formatWeekdayDayMonth(date, locale)}</span>
+      </span>
+      {progress !== null ? (
+        <span className="photo-timeline-pill-progress">
+          <span style={{ width: `${progress}%` }} />
+        </span>
+      ) : null}
     </div>
   );
 }

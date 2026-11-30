@@ -162,3 +162,359 @@
     max-width: none;
   }
 }
+
+/* 1.9 Tag-Filter (tag-filter-field.tsx): gewählte Tags als Chips, Vorschau «x passen». */
+.connections-tags {
+  min-width: 0;
+}
+
+.connections-tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.connections-tag-preview {
+  min-height: 1.2em;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* Anleitungen mit eigenen Illustrationen (setup-guides.tsx, guide-illustration.tsx). */
+.connections-guide-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.connections-guide-step {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+
+.connections-guide-step-text {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.connections-guide-step-number {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-solid);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.connections-guide-panel {
+  padding-top: var(--space-3);
+}
+
+.guide-art {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.guide-art-frame {
+  fill: var(--panel-solid);
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+
+.guide-art-screen {
+  fill: var(--bg);
+}
+
+.guide-art-card {
+  fill: var(--panel-solid);
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.guide-art-muted {
+  fill: var(--border);
+}
+
+.guide-art-ink {
+  fill: var(--text);
+}
+
+.guide-art-accent {
+  fill: var(--accent);
+}
+
+.guide-art-accent-soft {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+
+.guide-art-ring {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+
+.guide-art-on-accent,
+.guide-art-on-accent-stroke {
+  fill: none;
+  stroke: var(--on-solid);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.guide-art-accent-stroke {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* «Pendenzen in Apple Erinnerungen» (reminders-section.tsx, reminders-wizard.tsx). */
+.reminders-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reminders-row {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
+.reminders-row-head {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.reminders-row-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.reminders-row-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.reminders-more-toggle,
+.reminders-inline-action {
+  justify-self: start;
+  width: auto;
+}
+
+.reminders-fineprint {
+  font-size: var(--text-xs);
+}
+
+.reminders-wizard-body {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.reminders-wizard-heading {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.reminders-device-choice {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.reminders-device-choice legend {
+  margin-bottom: var(--space-2);
+}
+
+.reminders-device {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+  cursor: pointer;
+}
+
+.reminders-device:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.reminders-device-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.reminders-device input {
+  width: auto;
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+
+.reminders-device-text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.reminders-device-title {
+  font-weight: 600;
+}
+
+.reminders-more[hidden] {
+  display: none;
+}
+
+.reminders-waiting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.reminders-waiting-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--warning);
+  animation: reminders-pulse 1.6s var(--ease-out) infinite;
+}
+
+@keyframes reminders-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reminders-waiting-dot {
+    animation: none;
+  }
+}
+
+.reminders-profile {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.reminders-profile-form {
+  display: flex;
+}
+
+.reminders-profile-form button {
+  width: auto;
+}
+
+.reminders-qr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.reminders-qr-text {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.reminders-qr-title {
+  margin: 0 0 var(--space-1);
+  font-weight: 600;
+}
+
+.reminders-manual {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.reminders-manual .wizard-dns-value {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  white-space: normal;
+}
+
+/* Öffentliche Seite hinter dem QR-Code (apple-profile-landing.tsx). */
+.apple-profile-page {
+  display: grid;
+  justify-items: center;
+  min-height: 100dvh;
+  padding: var(--space-5) var(--space-4);
+  background: var(--bg);
+}
+
+.apple-profile-card {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 640px;
+  align-content: start;
+}
+
+@media (max-width: 640px) {
+  .reminders-device-choice {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .connections-guide-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .reminders-profile-form,
+  .reminders-profile-form button {
+    width: 100%;
+  }
+}
+
+/* Hinweis «Gerätepasswort ersetzt den zweiten Faktor» (reminders-wizard.tsx, MfaWriteWarning) */
+.reminders-mfa-warning {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Aufklappbare Bereiche: Bereichsklassen mit display überschreiben sonst das hidden-Attribut */
+.reminders-row .connections-options[hidden],
+.reminders-manual > [hidden] {
+  display: none;
+}

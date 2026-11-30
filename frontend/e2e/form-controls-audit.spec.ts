@@ -11,7 +11,7 @@ import fs from "node:fs/promises";
 const ROUTES = [
   "/", "/agenda", "/connections", "/cycles", "/documents", "/documents/assets", "/documents/brand",
   "/documents/exports", "/elements", "/events", "/files", "/finances", "/fines",
-  "/lists", "/participants", "/photos", "/protocols", "/settings", "/shared-links", "/statistics",
+  "/lists", "/participants", "/photos", "/profile", "/profile/notifications", "/profile/security", "/profile/data", "/protocols", "/settings", "/shared-links", "/statistics",
   "/submission-assignments", "/task-packages", "/templates", "/tenant-settings", "/tenant-settings/abo",
   "/tenant-settings/activity", "/tenant-settings/domains", "/tenant-settings/privacy",
   "/tenant-settings/retention", "/tenant-settings/verification", "/todos", "/tools", "/tools/import",

@@ -8,17 +8,15 @@ import { AppShell } from "@/components/ui/app-shell";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { can } from "@/lib/permissions";
 
-// Externe Quellen (eCamp, hocX 1.7): Verbindungen des Vereins, eigenes Recht integrations.manage
+// Externe Quellen (eCamp, hocX 1.7, Design 2026-11-29): Verbindungen des Vereins, eigenes Recht integrations.manage
 // (backend routes/external_sources.py).
 export default async function TenantExternalSourcesPage() {
   const session = await requireSession();
   if (!can(session, "integrations.manage")) {
     redirect("/");
   }
-  const [t, tTenant, tSources, connections, providers] = await Promise.all([
-    getTranslations("nav"),
+  const [tTenant, connections, providers] = await Promise.all([
     getTranslations("tenantSettings"),
-    getTranslations("tenantSettings.externalSources"),
     backendFetchWithSession<ExternalConnection[]>("/api/integrations/connections"),
     backendFetchWithSession<ExternalProvider[]>("/api/integrations/providers"),
   ]);
@@ -33,18 +31,8 @@ export default async function TenantExternalSourcesPage() {
           </MobileTenantSettings>
         }
         desktop={
-          <section className="panel">
-            <div className="section-stack">
-              <div className="page-header">
-                <div>
-                  <div className="eyebrow">{tSources("eyebrow")}</div>
-                  <h1 className="page-title">{t("externalSources")}</h1>
-                  <p className="muted">{tSources("intro")}</p>
-                </div>
-              </div>
-              {content}
-            </div>
-          </section>
+          // Kopf mit Titel und Aktionen rendert ExternalSourcesSettings selbst (Design 2026-11-29)
+          <section className="panel">{content}</section>
         }
       />
     </AppShell>

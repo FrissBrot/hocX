@@ -129,6 +129,18 @@ class FileOverviewItem(BaseModel):
     share_pending: bool = False
     # Foto-Standorte (0260): Ortsname für Fotos des eigenen Mandanten, nie für Partnerfotos
     place: PhotoPlaceRead | None = None
+    # Videos (0337, services/video_service.py): Galerie-Medium neben dem Foto - is_image bleibt
+    # für Videos false. playback_url ist die für die Person abspielbare Fassung (None = nur
+    # Download), poster_url das grosse Standbild, preview_url die stumme Hover-Vorschau.
+    media_kind: Literal["image", "video"] | None = None
+    is_video: bool = False
+    duration_ms: int | None = None
+    video_state: Literal["pending", "processing", "ready", "failed", "blocked"] | None = None
+    video_error: str | None = None
+    video_playback_mode: Literal["original", "remux", "transcode", "none"] | None = None
+    playback_url: str | None = None
+    poster_url: str | None = None
+    preview_url: str | None = None
 
 
 class SimilarityGroup(BaseModel):
@@ -527,6 +539,30 @@ class StoredFileMetadata(BaseModel):
     upload_job: "UploadJobOfFile | None" = None
     # Ortsname (0260) - für alle, die das Foto sehen; Koordinaten bleiben in ``gps``
     place: PhotoPlaceRead | None = None
+    # Videos (0337): technische Angaben fürs Detail; None bei Fotos und Dokumenten
+    video: "VideoMetadataRead | None" = None
+
+
+class VideoPrepareRead(BaseModel):
+    """POST /stored-files/{id}/video/prepare: ready (abspielen), preparing (bereinigte Fassung wird
+    erzeugt), processing (Video wird noch verarbeitet), failed/unavailable (nur Download)."""
+
+    status: Literal["ready", "preparing", "processing", "failed", "unavailable"]
+    playback_url: str | None = None
+
+
+class VideoMetadataRead(BaseModel):
+    duration_ms: int | None = None
+    container: str | None = None
+    video_codec: str | None = None
+    audio_codec: str | None = None
+    frame_rate: float | None = None
+    width: int | None = None
+    height: int | None = None
+    playback_mode: Literal["original", "remux", "transcode", "none"] | None = None
+    state: Literal["pending", "processing", "ready", "failed", "blocked"]
+    error_code: str | None = None
+    has_telemetry: bool = False
 
 
 class PhotoAlbumCreate(BaseModel):
@@ -671,6 +707,8 @@ class PhotoAnalysisProgress(BaseModel):
     bewertet" progress bar and "Analyse läuft · N Bilder" pill."""
 
     total_images: int
+    # Fotos und Videos (Zähler der Galerie, 1.8.0); total_images bleibt «nur Fotos» (Analyse)
+    total_media: int = 0
     analyzed_images: int
     pending_images: int
     active_jobs: int
@@ -683,6 +721,7 @@ class FileStats(BaseModel):
     document_count: int
     photo_count: int
     total_bytes: int
+    video_count: int = 0
 
 
 class FileBulkDelete(BaseModel):
@@ -785,6 +824,22 @@ class FileBulkEventLink(BaseModel):
     def _check(self) -> "FileBulkEventLink":
         if (self.mode == "set") != (self.event_id is not None):
             raise ValueError("event_id nur und immer mit mode 'set'")
+        return self
+
+
+class FileBulkTimeMarkerLink(BaseModel):
+    """POST /files/bulk-time-marker-link (Mehrfachauswahl «Aktivität», gleich wie «Termin»): mode
+    "set" ordnet fest der Aktivität time_marker_id zu (bleibt bei Neuberechnungen), "auto" gibt die
+    Zuordnung an die Regel zurück (kürzeste Aktivitäten, die die Aufnahmezeit enthalten)."""
+
+    file_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+    mode: Literal["set", "auto"]
+    time_marker_id: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> "FileBulkTimeMarkerLink":
+        if (self.mode == "set") != (self.time_marker_id is not None):
+            raise ValueError("time_marker_id nur und immer mit mode 'set'")
         return self
 
 

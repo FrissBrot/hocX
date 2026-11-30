@@ -685,7 +685,7 @@
     "live": "Live",
     "paused": "Pausiert",
     "liveLabel": "Automatisch alle 30 Sekunden aktualisieren",
-    "detailEmpty": "Kein Vorfall ausgewählt.",
+    "auditLink": "Audit-Log öffnen",
     "posture": {
       "title": "Lage",
       "levels": {
@@ -700,14 +700,19 @@
         "attack": "{critical, plural, one {# kritischer Vorfall} other {# kritische Vorfälle}} offen, die Regel löst noch aus. Die Abwehr greift automatisch.",
         "attack_mode": "Viele Fehlversuche aus vielen Netzen: Der Angriffsmodus prüft unbekannte Geräte zusätzlich."
       },
-      "stepsLabel": "Stufen der Lage"
+      "stepsLabel": "Stufen der Lage",
+      "topIncident": "Wichtigster offener Vorfall",
+      "since": "seit {time}",
+      "moreOpen": "{count, plural, one {und # weiterer offener Vorfall} other {und # weitere offene Vorfälle}}"
     },
     "kpis": {
+      "label": "Kennzahlen",
       "openIncidents": "Offene Vorfälle",
       "openHint": "{count, plural, =0 {keiner kritisch} other {# kritisch}}",
       "failures": "Fehlversuche {range}",
       "blocked": "Abgewiesen {range}",
-      "blockedHint": "{count, plural, =0 {keine Sperre aktiv} one {# Sperre aktiv} other {# Sperren aktiv}}",
+      "activeBlocks": "Aktive Sperren",
+      "blockedCount": "Abgewiesen {range}: {count, number}",
       "challenged": "Zusatzprüfungen {range}",
       "challengedHint": "E-Mail-Code oder zweiter Faktor",
       "successes": "Erfolgreich {range}",
@@ -716,7 +721,8 @@
       "mttaHint": "letzte {days} Tage",
       "vsPrevious": "{change} % ggü. Vorperiode ({previous})",
       "noPrevious": "Vorperiode: {previous}",
-      "sparkLabel": "Verlauf: {label}"
+      "sparkLabel": "Verlauf: {label}",
+      "moreLabel": "Weitere Kennzahlen"
     },
     "queue": {
       "title": "Vorfälle",
@@ -727,7 +733,8 @@
         "closed": "Abgeschlossen",
         "all": "Alle"
       },
-      "empty": "Keine Vorfälle für diese Auswahl."
+      "empty": "Keine Vorfälle für diese Auswahl.",
+      "calm": "Keine offenen Vorfälle. Neue Warnungen werden hier automatisch zu Vorfällen gebündelt."
     },
     "chart": {
       "title": "Anmeldungen im Zeitraum",
@@ -787,7 +794,7 @@
       "unknown": "unbekannt"
     },
     "networks": {
-      "title": "Auffällige Netze",
+      "title": "Auffällige Netze ({range})",
       "empty": "Keine Fehlversuche aus einzelnen Netzen.",
       "net": "Netz",
       "failures": "Fehlversuche",
@@ -795,7 +802,7 @@
       "metaText": "{accounts, plural, one {# Konto} other {# Konten}} · {tenants, plural, one {# Mandant} other {# Mandanten}}"
     },
     "accounts": {
-      "title": "Auffällige Konten",
+      "title": "Betroffene Konten ({range})",
       "empty": "Keine Fehlversuche auf einzelne Konten.",
       "account": "Konto",
       "failures": "Fehlversuche",

@@ -101,7 +101,7 @@ EXEMPT_PUBLIC_ROUTES: dict[str, str] = {
     "/api/public/plans": "Preise der Website, keine Daten einer Organisation",
     "/api/public/plan-comparison": "Funktionsvergleich der Website, keine Daten einer Organisation",
     "/api/public/subprocessors": "Liste der Unterauftragsbearbeiter für die Website (Anbieter, Zweck, Staat, Datenkategorien): vom Betreiber gepflegte Plattformangaben, keine Daten einer Organisation; Rate-Limit",
-    "/api/public/customers": "Namen und Logos der Organisationen, die auf der Website erscheinen wollen (show_on_website), sonst nichts; Logo nur über nicht erratbare Kennung (HMAC)",
+    "/api/public/customers": "Namen und Logos der Organisationen, die auf der Website erscheinen wollen (show_on_website), sonst nichts; dazu nur eine abgerundete Gesamtzahl ab Mindestzahl (/count); Logo nur über nicht erratbare Kennung (HMAC); Rate-Limit",
     "/api/system-status/summary": "Plattform-Statusseite mit eigenem Token, kein Mandant",
     "/api/cloud-import/picker/google-drive/": "Google-Picker auf eigener Origin ohne hocX-Sitzung (Datei-Import, Security-Review 1.6): Tickets einmalig, 10 min, an Person und Auftrag gebunden, vom Wizard mit Sitzung ausgestellt; Rate-Limit; keine Dauer-Links",
     "/api/cloud-import/oauth/{provider_key}/callback": "OAuth-Rückkehr vom Cloud-Anbieter (Datei-Import): einmaliger state + PKCE, Rate-Limit; legt nichts an - die Verbindung entsteht erst mit der Sitzung derselben Person (/oauth/finish)",

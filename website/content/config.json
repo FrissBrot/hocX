@@ -1,0 +1,4 @@
+{
+  "_hinweis": "Website-Inhalte je Feature-Version (x.y.0), siehe RUNBOOK «Release» und scripts/sync-website-content.py. since = älteste Version, die die Website zeigt; ab dort braucht jede veröffentlichte x.y.0 im CHANGELOG eine Datei <version>.json mit Texten in allen Sprachen aus i18n/locales.json. Patch-Versionen brauchen nichts.",
+  "since": "1.5.0"
+}

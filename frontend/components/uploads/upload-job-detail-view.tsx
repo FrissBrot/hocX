@@ -258,7 +258,7 @@ function FileState({ file }: { file: UploadJobItemFile | null }) {
         {file.thumbnail_url ? (
           <RetryImage className="upload-item-thumb" src={`${browserApiBaseUrl}${file.thumbnail_url}`} alt="" loading="lazy" />
         ) : null}
-        <Link href={file.is_image ? `/photos?open=${file.id}` : `/files?open=${file.id}`}>{t("fileState.open")}</Link>
+        <Link href={file.is_image || file.is_video ? `/photos?open=${file.id}` : `/files?open=${file.id}`}>{t("fileState.open")}</Link>
       </span>
     );
   }

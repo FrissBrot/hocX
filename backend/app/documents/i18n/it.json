@@ -710,6 +710,17 @@
     "noValue": "Senza valore",
     "unassigned": "Non assegnato"
   },
+  "holidays": {
+    "halfDay": "Mezza giornata",
+    "regions": "Vale per: {regions}",
+    "source": "Dati: OpenHolidays API (ODbL)",
+    "type": {
+      "bank": "Festività bancaria",
+      "optional": "Festività facoltativa",
+      "public": "Giorno festivo",
+      "school": "Vacanze scolastiche"
+    }
+  },
   "kpi": {
     "attendanceRate": "Tasso di presenza",
     "balance": "Saldo",
@@ -807,11 +818,13 @@
   },
   "restricted": {
     "banner": "Versione limitata: questo documento è incompleto perché ti manca l’autorizzazione per una parte dei dati. I punti interessati sono segnalati. È una bozza, non un documento ufficiale.",
+    "contactsHidden": "Non inclusi: indirizzi e-mail dei membri (autorizzazione mancante).",
     "fileSuffix": "limitato",
     "financeHidden": "Non inclusi: saldo e movimenti del conto (autorizzazione mancante).",
     "finesHidden": "Non incluse: multe di altre persone ({count}) (autorizzazione mancante).",
     "otherFines": "Non incluse: multe di altre persone (autorizzazione mancante). Gli importi mostrano solo le tue multe.",
     "peopleHidden": "Non inclusi: dati di altre persone ({count}) (autorizzazione mancante). È mostrata solo la tua riga.",
+    "rolesHidden": "Non inclusi: ruoli dei membri (autorizzazione mancante).",
     "sessionsHidden": "Non incluse: sedute ({count}) che non puoi vedere (autorizzazione mancante).",
     "sheetTitle": "Avviso",
     "statisticsScope": "Incompleto: i dati comprendono solo i modelli a cui hai accesso (autorizzazione mancante).",

@@ -28,6 +28,7 @@ export default async function PhotosPage() {
               canShare={can(session, "sharing.public") && featureAccess(session, "photo_sharing") === "full"}
               canManageSettings={can(session, "settings.manage")}
               canShareWithTenants={can(session, "photos.manage") && featureAccess(session, "photo_sharing") === "full"}
+              videoUploadsEnabled={session.video_uploads_enabled === true}
             />
           </section>
           </>

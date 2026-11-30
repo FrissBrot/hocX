@@ -301,6 +301,16 @@
         "title": "Sub-responsabili: informazione",
         "detail": "Organizzazioni informate sullo stato attuale dell'elenco",
         "problem": "Elenco dei sub-responsabili modificato, organizzazioni non ancora informate"
+      },
+      "video_queue": {
+        "title": "Elaborazione video",
+        "detail": "{queued, number} video in attesa · incarico più vecchio {oldestMinutes, number} min · {failed, number} falliti (24 h)",
+        "problem": "L’elaborazione video si accumula o fallisce"
+      },
+      "claude_connector": {
+        "title": "Connettore Claude",
+        "detail": "{configured, select, 0 {Non configurato} other {Risposta in {latencyMs, number} ms · ultima ora: {denied, number} rifiuti, {limited, number} superamenti di limite, {errors, number} errori · {tokenReuse, number} riutilizzi di token (24 h)}}",
+        "problem": "Accesso Claude: richieste insolite"
       }
     },
     "problems": {
@@ -697,6 +707,18 @@
       "connection_sync": {
         "title": "Sincronizzare le fonti esterne",
         "description": "Sincronizza le connessioni eCamp con password salvata all'intervallo scelto, le sospende se l'accesso viene rifiutato e ricifra gli accessi dopo una rotazione della chiave."
+      },
+      "media_worker": {
+        "title": "Elaborazione video",
+        "description": "Media worker: legge i video, crea fotogrammi, brevi anteprime e copie MP4 riproducibili nonché versioni ripulite senza traccia di posizione."
+      },
+      "claude_access_cleanup": {
+        "title": "Pulizia accesso Claude",
+        "description": "Ogni ora: termina le connessioni Claude scadute, elimina i token scaduti, il registro degli accessi dopo 90 giorni e le connessioni terminate 90 giorni dopo la fine."
+      },
+      "holiday_sync": {
+        "title": "Sincronizza festività e vacanze",
+        "description": "Recupera festività e vacanze scolastiche dall'OpenHolidays API (settimanalmente per connessione, anno in corso e due successivi) e sincronizza gli appuntamenti."
       }
     },
     "kpis": {
@@ -716,13 +738,9 @@
     "historyFor": "Cronologia di «{name}»"
   },
   "notifications": {
-    "title": "Notifiche",
-    "description": "Avvisi ntfy per i problemi dello stato del sistema e dei job - e un endpoint di stato per il monitoraggio esterno (ad es. Uptime Kuma).",
     "ntfyTitle": "ntfy",
     "ntfyDescription": "Notifica quando un problema compare (dopo 90 secondi, così i deploy non generano allarmi), peggiora, persiste o viene risolto.",
     "enabledLabel": "Notifiche attive",
-    "no": "No",
-    "yes": "Sì",
     "serverUrl": "Server ntfy",
     "topic": "Topic",
     "topicHelp": "Lettere, cifre, - e _ (max. 64 caratteri).",
@@ -734,10 +752,9 @@
     "adminUrlHelp": "Facoltativo. Toccando la notifica si apre direttamente la pagina giusta.",
     "reminderHours": "Promemoria dopo (ore)",
     "reminderHelp": "Segnalare di nuovo i problemi ancora aperti. 0 = nessun promemoria.",
-    "lastError": "Ultimo invio non riuscito ({time}): {error}",
     "lastSent": "Ultima notifica inviata: {time}",
     "removeToken": "Rimuovi token",
-    "removeTokenConfirm": "Rimuovere il token di accesso ntfy?",
+    "removeTokenConfirm": "Senza token hocX può inviare solo a topic pubblici. Un server protetto rifiuterà poi i messaggi.",
     "sendTest": "Invia messaggio di prova",
     "save": "Salva",
     "saveBeforeTest": "Prima salvare - il messaggio di prova usa le impostazioni salvate.",
@@ -745,32 +762,29 @@
     "saveFailed": "Salvataggio non riuscito.",
     "testSent": "Messaggio di prova inviato.",
     "testFailed": "Messaggio di prova non riuscito: {error}",
-    "statusTitle": "Monitoraggio esterno (Uptime Kuma)",
+    "statusTitle": "Endpoint di stato",
     "statusDescription": "Risponde con HTTP 200 finché non c'è alcun problema critico aperto, altrimenti con 503 - anche se il monitoraggio stesso è bloccato o ntfy non è raggiungibile.",
     "createToken": "Crea token",
     "rotate": "Crea nuovo token",
-    "rotateConfirm": "Creare un nuovo token? L'URL attuale smetterà di funzionare - aggiornarlo in Uptime Kuma.",
+    "rotateConfirm": "L'URL attuale smetterà di funzionare – inserisci quello nuovo in Uptime Kuma, altrimenti il monitor segnala un guasto.",
     "rotated": "Nuovo token creato.",
     "statusUrl": "URL per il monitor HTTP",
-    "statusHelp": "Aggiungerlo in Uptime Kuma come monitor di tipo HTTP(s). Codici accettati: 200-299. La risposta contiene solo conteggi, nessun dettaglio.",
     "noStatusToken": "Nessun token creato finora.",
     "email": {
       "title": "E-mail (SMTP)",
       "description": "Invio delle notifiche ai membri (nuovi compiti, promemoria). Il mittente è un indirizzo hocX, il nome dell'organizzazione appare nell'oggetto.",
       "enabledLabel": "Invio e-mail attivo",
-      "yes": "Sì",
-      "no": "No",
       "host": "Server SMTP",
       "port": "Porta",
       "security": "Crittografia",
-      "securityStarttls": "STARTTLS (di solito porta 587)",
-      "securitySsl": "SSL/TLS (di solito porta 465)",
+      "securityStarttls": "STARTTLS (587)",
+      "securitySsl": "SSL/TLS (465)",
       "securityNone": "Nessuna (solo interno)",
       "username": "Nome utente",
       "password": "Password",
       "passwordKeep": "Salvata – lascia vuoto per mantenerla",
       "removePassword": "Rimuovi password",
-      "removePasswordConfirm": "Rimuovere la password SMTP salvata?",
+      "removePasswordConfirm": "Se il server richiede un accesso, l'invio non riesce finché non viene salvata una nuova password.",
       "fromAddress": "Indirizzo mittente",
       "fromName": "Nome mittente",
       "linkBase": "URL di base per i link",
@@ -778,19 +792,168 @@
       "save": "Salva",
       "saved": "Impostazioni e-mail salvate.",
       "saveFailed": "Salvataggio non riuscito.",
-      "testTo": "Invia e-mail di prova a",
-      "sendTest": "Invia e-mail di prova",
+      "testTo": "A",
+      "sendTest": "Invia",
       "saveBeforeTest": "Salva prima.",
       "testSent": "E-mail di prova inviata.",
       "testFailed": "E-mail di prova non riuscita: {error}",
-      "lastSent": "Ultimo invio: {date}",
       "neverSent": "Ancora nulla inviato",
-      "lastError": "Ultimo errore ({date}): {error}",
-      "queue": "In attesa: {pending} · Non riusciti: {failed}"
+      "queue": "In attesa: {pending} · Non riusciti: {failed}",
+      "enabledHelp": "Notifiche ai membri: nuovi compiti, promemoria, avvisi di sicurezza.",
+      "sections": {
+        "server": "Server",
+        "sender": "Mittente"
+      },
+      "securityNoneHelp": "Solo per un server interno: altrimenti le e-mail viaggerebbero in rete senza cifratura.",
+      "removePasswordTitle": "Rimuovere la password SMTP?",
+      "stepUpNote": "Il salvataggio richiede una conferma con la tua passkey.",
+      "testTitle": "E-mail di prova",
+      "loadFailed": "Non è stato possibile caricare le impostazioni e-mail.",
+      "state": {
+        "title": "Stato",
+        "lastSent": "Ultimo invio",
+        "queue": "Coda",
+        "lastError": "Ultimo errore",
+        "lastErrorValue": "{date} · {error}",
+        "noError": "Nessuno",
+        "delivery": "Vedi recapito"
+      },
+      "preview": {
+        "title": "Ecco come arriva un'e-mail",
+        "fromLabel": "Da",
+        "from": "{name} · {address}",
+        "subjectLabel": "Oggetto (esempio)",
+        "subject": "[Nome dell'organizzazione] 2 nuovi compiti"
+      }
     },
     "reminderPopover": "Se un problema resta aperto, dopo questo numero di ore arriva il promemoria «Ancora: …». 0 disattiva i promemoria. Se ntfy non ha potuto recapitare un messaggio, hocX lo reinvia per al massimo 24 ore.",
     "statusTokenOnce": "Questo URL con il token di stato è mostrato solo ora. Copialo in Uptime Kuma; dopo il ricaricamento non sarà più visibile.",
-    "statusTokenMasked": "È impostato un token di stato (termina con «{hint}»). Viene mostrato solo subito dopo la creazione – se perso, crearne uno nuovo."
+    "statusTokenMasked": "Impostato, termina con «{hint}». Viene mostrato per intero solo subito dopo la creazione – se perso, crearne uno nuovo.",
+    "pageTitle": "Notifiche ed e-mail",
+    "pageDescription": "Come hocX ti raggiunge in caso di problemi, come viene monitorato dall'esterno e da quale server partono le e-mail ai membri.",
+    "enabledHelp": "Segnala sul tuo telefono i problemi dello stato del sistema e dei job.",
+    "sections": {
+      "connection": "Connessione",
+      "reminder": "Promemoria"
+    },
+    "failing": {
+      "title": "Ultimo invio non riuscito ({time})",
+      "text": "{error}. hocX ritenta i messaggi non recapitati per al massimo 24 ore.",
+      "replaceToken": "Sostituisci token"
+    },
+    "removeTokenTitle": "Rimuovere il token di accesso ntfy?",
+    "stepUpNote": "Il salvataggio richiede una conferma con la tua passkey.",
+    "when": {
+      "title": "Quando arriva un messaggio",
+      "opened": {
+        "title": "Si verifica un problema",
+        "text": "Dopo 90 secondi – così un deploy non fa scattare l'allarme."
+      },
+      "escalated": {
+        "title": "Il problema si aggrava",
+        "text": "Un avviso diventa un problema critico."
+      },
+      "reminder": {
+        "title": "Ancora aperto",
+        "off": "Promemoria disattivato.",
+        "every": "Promemoria ogni {hours, plural, one {# ora} other {# ore}}."
+      },
+      "resolved": {
+        "title": "Risolto",
+        "text": "Appena il controllo torna verde."
+      }
+    },
+    "phone": {
+      "title": "Ecco come appare sul telefono",
+      "warning": {
+        "title": "hocX · Avviso: ClamAV risponde lentamente",
+        "text": "Un tocco apre lo stato del sistema."
+      },
+      "resolved": {
+        "title": "hocX · Risolto: ClamAV risponde lentamente",
+        "text": "Di nuovo tutto in ordine."
+      },
+      "hint": "Esempio. Senza l'indirizzo del portale di amministrazione un tocco non apre alcuna pagina."
+    },
+    "rotateTitle": "Creare un nuovo token di stato?",
+    "statusUrlMasked": "…/api/system-status/summary?token=••••{hint}",
+    "statusToken": "Token",
+    "kuma": {
+      "title": "Configurare in Uptime Kuma",
+      "type": "Tipo di monitor «HTTP(s)»",
+      "url": "Incolla l'URL a sinistra",
+      "codes": "Codici di stato accettati: 200–299",
+      "interval": "Intervallo p. es. 60 secondi"
+    },
+    "response": {
+      "title": "Risposta attuale",
+      "description": "Solo contatori, nessun dettaglio – l'URL può stare in un servizio esterno."
+    },
+    "kpis": {
+      "title": "Stato dei canali",
+      "ntfy": "Allarmi (ntfy)",
+      "status": "Monitoraggio esterno",
+      "email": "E-mail (SMTP)",
+      "active": "Attivo",
+      "off": "Spento",
+      "error": "Errore",
+      "noToken": "Nessun token",
+      "http": "HTTP {code}",
+      "ntfyFailed": "Ultimo invio non riuscito · {time}",
+      "ntfySent": "Ultimo recapito {time}",
+      "ntfyNever": "Ancora niente inviato",
+      "statusHint": "Il token termina con «{hint}» · {warnings, plural, one {# avviso} other {# avvisi}}, {critical, number} critici",
+      "ntfyState": {
+        "ok": "In ordine",
+        "failing": "Errore",
+        "off": "Disattivato"
+      },
+      "statusState": {
+        "ok": "Nessun problema critico",
+        "failing": "Segnala un guasto",
+        "unknown": "Non configurato"
+      },
+      "emailState": {
+        "ok": "In ordine",
+        "problems": "Con errori",
+        "off": "Disattivato"
+      }
+    },
+    "tabs": {
+      "ntfy": "Allarmi (ntfy)",
+      "status": "Monitoraggio esterno",
+      "email": "E-mail (SMTP)",
+      "log": "Cronologia"
+    },
+    "log": {
+      "title": "Allarmi inviati",
+      "description": "Gli ultimi 50 eventi del monitoraggio di sistema e se ntfy li ha accettati. Messaggi di test e promemoria («Ancora») non compaiono qui.",
+      "filter": {
+        "all": "Tutti",
+        "problem": "Problemi",
+        "resolved": "Risolti",
+        "undelivered": "Non recapitati"
+      },
+      "columns": {
+        "time": "Ora",
+        "kind": "Tipo",
+        "message": "Messaggio",
+        "channel": "Canale",
+        "delivery": "Recapito"
+      },
+      "kind": {
+        "problem": "Problema",
+        "critical": "Critico",
+        "resolved": "Risolto",
+        "container_restart": "Riavvio"
+      },
+      "ntfy": "ntfy",
+      "delivered": "Recapitato {time}",
+      "undelivered": "Non recapitato",
+      "empty": "Ancora nessun evento.",
+      "emptyFiltered": "Nessun evento per questa selezione.",
+      "loadFailed": "Non è stato possibile caricare la cronologia."
+    }
   },
   "login": {
     "title": "Accesso amministratore",
@@ -1963,27 +2126,60 @@
     "cancelFailed": "Non è stato possibile annullare l’importazione."
   },
   "dpa": {
-    "pageTitle": "Contratto sul trattamento dei dati",
-    "pageHint": "Gestire e pubblicare le versioni del contratto. Le organizzazioni vedono solo le versioni pubblicate e le accettano nelle loro impostazioni sulla protezione dei dati.",
-    "newDraft": "Nuova bozza",
-    "nothingPublished": "Nessuna versione è pubblicata. Il contratto non viene proposto alle organizzazioni.",
-    "empty": "Ancora nessuna versione.",
-    "loadFailed": "Impossibile caricare i dati.",
+    "loadFailed": "Non è stato possibile caricare i dati.",
     "saved": "Bozza salvata.",
     "saveFailed": "La modifica non è riuscita.",
     "published": "Versione pubblicata.",
     "deleted": "Bozza eliminata.",
-    "view": "Visualizza",
-    "edit": "Modifica",
+    "newDraft": "Nuova bozza",
     "publish": "Pubblica",
-    "delete": "Elimina",
-    "actionsFor": "Azioni per la versione {version}",
-    "publishConfirm": "Pubblicare la versione {version}? Le organizzazioni la vedono dalla data di validità e possono accettarla. L'operazione è irreversibile e il testo diventa immutabile. Pubblicare solo se il testo è stato verificato legalmente.",
-    "deleteConfirm": "Eliminare la bozza {version}?",
+    "download": "Scarica come Markdown",
+    "deleteDraft": "Elimina bozza",
+    "deleteTitle": "Eliminare la bozza {version}?",
+    "deleteConfirm": "La bozza non è mai stata pubblicata ed è invisibile alle organizzazioni. Verrà eliminata definitivamente.",
+    "deleteFor": "Elimina la bozza {version}",
+    "downloadFor": "Scarica la versione {version} come Markdown",
+    "empty": "Ancora nessuna versione.",
+    "versionLabel": "Versione {version}",
+    "publishedOn": "pubblicata il {date}",
+    "createdOn": "creata il {date}",
+    "acceptanceShare": "{count, number} su {tenants, number}",
+    "stepUpNote": "Il salvataggio richiede una conferma con la tua passkey.",
     "status": {
       "current": "Attuale",
+      "planned": "Pubblicata · valida dal {date}",
       "published": "Pubblicata",
-      "draft": "Bozza"
+      "draft": "Bozza",
+      "from": "valida dal {date}"
+    },
+    "band": {
+      "eyebrow": "Versione attuale",
+      "label": "Contratto {version}",
+      "text": "Valida dal {date}. Le organizzazioni vedono il contratto in Impostazioni › Protezione dei dati e lo accettano con un clic.",
+      "textNext": "La versione {next} è pubblicata e sostituisce la {version} il {date}.",
+      "checksum": "Somma di controllo sha256 {hash}",
+      "current": "Versione attuale accettata",
+      "currentValue": "{count, number} su {tenants, number} ({percent, number} %)",
+      "outdated": "Solo una versione precedente",
+      "none": "Non ancora accettata",
+      "tenants": "{count, plural, one {# organizzazione} other {# organizzazioni}}",
+      "next": "Prossimo cambio",
+      "nextValue": "{version} dal {date}",
+      "noNext": "Nessuno previsto"
+    },
+    "noCurrent": {
+      "title": "Ancora nessuna versione in vigore",
+      "text": "Una versione è pubblicata ma vale solo dal {date}. Fino ad allora le organizzazioni non possono accettare nulla."
+    },
+    "nothingPublished": {
+      "title": "Nessuna versione pubblicata",
+      "viewDraft": "Vedi bozza",
+      "textDraft": "Il contratto non viene proposto alle organizzazioni. La bozza {version} è pronta – dopo la pubblicazione tutte le organizzazioni la vedono in Impostazioni › Protezione dei dati e possono accettarla.",
+      "text": "Il contratto non viene proposto alle organizzazioni. Crea una bozza e pubblicala appena il testo è stato verificato giuridicamente."
+    },
+    "versions": {
+      "title": "Versioni",
+      "description": "Le bozze sono invisibili alle organizzazioni. Le versioni pubblicate non sono modificabili; per le modifiche creare una nuova versione."
     },
     "columns": {
       "version": "Versione",
@@ -1991,12 +2187,24 @@
       "validFrom": "Valida dal",
       "status": "Stato",
       "acceptances": "Accettazioni",
+      "checksum": "Somma di controllo",
       "actions": "Azioni"
+    },
+    "meter": {
+      "title": "Stato delle accettazioni",
+      "value": "{percent, number} %",
+      "sub": "delle organizzazioni ha accettato la versione {version}",
+      "subNone": "Ancora nessuna versione in vigore",
+      "current": "Versione attuale",
+      "outdated": "Versione precedente",
+      "none": "Nessuna accettazione"
     },
     "acceptances": {
       "title": "Accettazioni per organizzazione",
-      "summary": "{current, number} organizzazioni su {tenants, number} hanno accettato la versione attuale ({version}), {any, number} una versione qualsiasi.",
-      "empty": "Nessuna organizzazione in questa selezione.",
+      "description": "Ultima versione accettata per organizzazione. Senza nomi di persone – solo ruolo e momento.",
+      "empty": "Ancora nessuna organizzazione.",
+      "emptyFiltered": "Nessuna organizzazione in questa selezione.",
+      "afterPublish": "Le accettazioni per organizzazione compaiono qui non appena una versione è pubblicata.",
       "filter": {
         "all": "Tutte",
         "current": "Versione attuale",
@@ -2006,60 +2214,87 @@
       "columns": {
         "tenant": "Organizzazione",
         "version": "Versione",
-        "acceptedAt": "Accettato il",
+        "acceptedAt": "Accettata il",
         "role": "Ruolo",
         "state": "Stato"
       },
       "state": {
-        "none": "Non accettato",
+        "none": "Non accettata",
         "current": "Attuale",
         "outdated": "Versione precedente"
       }
     },
     "form": {
+      "eyebrow": "Contratto per il trattamento dei dati",
       "createTitle": "Nuova bozza",
-      "editTitle": "Modifica bozza {version}",
+      "editTitle": "Modifica la bozza {version}",
       "viewTitle": "Versione {version}",
-      "draftHint": "Le bozze sono invisibili alle organizzazioni. Solo la pubblicazione propone la versione.",
-      "publishedHint": "Le versioni pubblicate sono immutabili. Per le modifiche creare una nuova versione.",
+      "draftHint": "Le bozze sono invisibili alle organizzazioni. Solo «Pubblica» propone la versione – dopodiché non è più modificabile.",
+      "publishedHint": "Le versioni pubblicate non sono modificabili. Per le modifiche creare una nuova versione.",
       "version": "Versione",
-      "versionHelp": "Lettere, cifre, punto, trattino, trattino basso (ad es. 1.0). Non modificabile in seguito.",
+      "versionHelp": "Lettere, cifre, punto, trattino, trattino basso (p. es. 1.0). Non modificabile in seguito.",
       "validFrom": "Valida dal",
       "title": "Titolo",
-      "sourceRef": "Fonte (facoltativo)",
-      "sourceRefHelp": "Riferimento al documento versionato, ad es. percorso nel repository e commit.",
+      "sourceRef": "Fonte (facoltativa)",
+      "sourceRefHelp": "Riferimento al documento versionato, p. es. percorso nel repository e commit.",
       "body": "Testo del contratto (Markdown)",
-      "bodyHelp": "Le organizzazioni vedono e scaricano esattamente questo testo. Il suo checksum viene registrato alla pubblicazione.",
+      "bodyHelp": "Le organizzazioni vedono e scaricano esattamente questo testo. Alla pubblicazione viene registrata la sua somma di controllo.",
+      "length": "Lunghezza: {count, number} di {max, number} caratteri.",
       "save": "Salva bozza"
+    },
+    "view": {
+      "published": "Pubblicata",
+      "acceptances": "{count, plural, one {# organizzazione} other {# organizzazioni}}",
+      "source": "Fonte",
+      "checksum": "Somma di controllo (sha256)",
+      "body": "Testo del contratto",
+      "newFrom": "Nuova versione da questa"
+    },
+    "publishDialog": {
+      "title": "Pubblicare la versione {version}?",
+      "irreversible": "Non si può annullare",
+      "textNow": "Da subito {tenants, plural, one {# organizzazione vede} other {tutte le # organizzazioni vedono}} il contratto nelle impostazioni sulla protezione dei dati e possono accettarlo. Il testo poi non è più modificabile.",
+      "textFuture": "Le organizzazioni vedono la versione dal {date} e possono accettarla da allora. Fino ad allora resta attuale la versione precedente; le accettazioni precedenti contano poi come «Versione precedente». Il testo non è più modificabile da subito.",
+      "legalCheck": "Pubblica solo se il testo è stato verificato giuridicamente.",
+      "confirm": "Pubblica definitivamente"
     }
   },
   "subprocessors": {
-    "title": "Sub-responsabili",
-    "changedAt": "Stato dell'elenco pubblico: {date}",
-    "neverChanged": "L'elenco non è ancora mai stato curato.",
+    "title": "Elenco pubblico",
+    "publicHint": "Compare invariato sulla pagina pubblica «Subincaricati».",
+    "changedAt": "Stato: {date}.",
+    "neverChanged": "L'elenco non è mai stato curato.",
+    "publicPage": "Pagina pubblica",
     "add": "Aggiungi voce",
-    "emptyWarning": "L'elenco è vuoto. La pagina pubblica mostra «in fase di completamento» e lo stato del sistema avvisa.",
-    "publicHint": "Le voci appaiono invariate nella pagina pubblica «Sub-responsabili». Le organizzazioni non vengono avvisate automaticamente: «Informa le organizzazioni» invia la comunicazione.",
+    "emptyWarning": "L'elenco è vuoto. La pagina pubblica mostra «in aggiornamento» e lo stato del sistema avverte.",
     "empty": "Ancora nessuna voce.",
     "saved": "Salvato.",
     "saveFailed": "La modifica non è riuscita.",
     "deleted": "Voce eliminata.",
     "edit": "Modifica",
     "delete": "Elimina",
-    "actionsFor": "Azioni per {name}",
-    "deleteConfirm": "Eliminare «{name}» dall'elenco dei sub-responsabili?",
+    "editFor": "Modifica {name}",
+    "deleteFor": "Elimina {name}",
+    "deleteTitle": "Eliminare «{name}» dall'elenco?",
+    "deleteConfirm": "La voce scompare subito dalla pagina pubblica. Informa poi le organizzazioni della modifica.",
+    "changedBadge": "modificato il {date}",
+    "stepUpNote": "Richiede una conferma con la tua passkey.",
     "columns": {
+      "order": "Ordine",
       "name": "Fornitore",
-      "purpose": "Finalità",
+      "purpose": "Scopo",
       "country": "Stato",
       "dataCategories": "Categorie di dati",
-      "order": "Ordine",
       "actions": "Azioni"
     },
+    "guide": {
+      "title": "Cosa va inserito qui",
+      "text": "Solo i fornitori che trattano per nostro conto dati personali delle organizzazioni. Le voci sono pubbliche – non inserire informazioni interne o dati personali. Lo stato del sistema avverte finché l'elenco è vuoto o le organizzazioni non sono state informate dopo una modifica."
+    },
     "form": {
-      "createTitle": "Aggiungi sub-responsabile",
-      "editTitle": "Modifica sub-responsabile",
-      "notifyHint": "Visibile pubblicamente. Non inserire dati personali né indicazioni interne. Informa poi le organizzazioni con «Informa le organizzazioni».",
+      "createTitle": "Aggiungi subincaricato",
+      "editTitle": "Modifica subincaricato",
+      "notifyHint": "Visibile pubblicamente. Non inserire dati personali né informazioni interne. Informa poi le organizzazioni con «Informa le organizzazioni».",
       "countryHelp": "Stato della sede e, se diverso, luogo del trattamento.",
       "orderHelp": "Un numero più piccolo appare più in alto.",
       "save": "Salva"
@@ -2067,21 +2302,92 @@
     "notice": {
       "open": "Informa le organizzazioni",
       "title": "Informa le organizzazioni",
-      "description": "Invia agli admin di tutte le organizzazioni un'e-mail sulla modifica dei sub-responsabili, con il link all'elenco pubblico.",
+      "description": "Invia agli admin di tutte le organizzazioni un'e-mail sulla modifica dei subincaricati, con un link all'elenco pubblico.",
+      "kpis": "Destinatari e modifiche",
+      "recipients": "Destinatari",
+      "recipientsValue": "{count, plural, one {# admin} other {# admin}}",
+      "recipientsHint": "in {count, plural, one {# organizzazione} other {# organizzazioni}}",
+      "changesSince": "Modificato dal {date}",
+      "entries": "Voci nell'elenco",
       "previewLoading": "Determinazione dei destinatari …",
       "preview": "{recipients, plural, one {# admin} other {# admin}} in {tenants, plural, one {# organizzazione} other {# organizzazioni}} riceveranno l'e-mail.",
       "noRecipients": "Non ci sono destinatari (nessuna organizzazione con un admin attivo).",
-      "previewFailed": "Impossibile determinare i destinatari.",
-      "effectiveDate": "Data del cambio (facoltativo)",
-      "effectiveDateHelp": "Da quando vale la modifica. Per annunciare un cambio in anticipo.",
+      "previewFailed": "Non è stato possibile determinare i destinatari.",
+      "effectiveDate": "Data del cambio (facoltativa)",
+      "effectiveDateHelp": "Da quando vale la modifica. Per annunciarla prima di un cambio.",
       "message": "Testo breve (facoltativo)",
-      "messageHelp": "Appare nell'e-mail come messaggio del gestore. Al massimo 500 caratteri, nessun dato personale.",
+      "messageHelp": "Compare nell'e-mail come comunicazione del gestore. Al massimo 500 caratteri, nessun dato personale.",
       "send": "Informa ora",
       "sent": "{recipients, plural, one {# admin informato} other {# admin informati}} in {tenants, plural, one {# organizzazione} other {# organizzazioni}}.",
-      "sendFailed": "Impossibile inviare la comunicazione.",
-      "pendingSince": "L'elenco è stato modificato dall'ultima informazione alle organizzazioni ({date}). Le organizzazioni non sono ancora state informate.",
-      "pendingNever": "Le organizzazioni non sono ancora mai state informate su questo elenco.",
-      "lastSent": "Ultima informazione alle organizzazioni: {date}"
+      "sendFailed": "Non è stato possibile inviare l'informazione.",
+      "pendingTitle": "Organizzazioni non ancora informate",
+      "pendingSince": "L'elenco è stato modificato il {changed}. Gli admin delle organizzazioni sono stati informati l'ultima volta il {date}.",
+      "pendingNever": "Gli admin delle organizzazioni non sono mai stati informati su questo elenco.",
+      "lastSent": "Organizzazioni informate l'ultima volta: {date}."
+    }
+  },
+  "claudeAccess": {
+    "intro": "Cifre del connettore MCP per tutte le organizzazioni, senza contenuti, ID di oggetti o persone. L'interruttore di emergenza blocca subito ogni richiesta.",
+    "loadFailed": "Non è stato possibile caricare la panoramica.",
+    "kpis": {
+      "title": "Cifre chiave",
+      "tenants": "Organizzazioni con autorizzazione",
+      "connections": "Collegamenti attivi",
+      "calls24h": "Richieste 24 h",
+      "calls30d": "{count, plural, one {{formatted} richiesta in 30 giorni} other {{formatted} richieste in 30 giorni}}",
+      "denied24h": "Rifiuti 24 h",
+      "limited24h": "Limite raggiunto 24 h",
+      "withFeature": "{count, plural, one {{formatted} con la funzione} other {{formatted} con la funzione}}",
+      "pending": "{count, plural, one {{formatted} in attesa di collegamento} other {{formatted} in attesa di collegamento}}",
+      "errors24h": "Errori 24 h",
+      "tokenReuse30d": "Token riutilizzato 30 g"
+    },
+    "plans": {
+      "title": "Assegnazione ai piani",
+      "description": "Quali piani includono la funzione «Accesso Claude». Da modificare nell'editor dei piani.",
+      "edit": "Modifica piani",
+      "empty": "Nessun piano.",
+      "included": "Incluso",
+      "notIncluded": "Non incluso",
+      "columns": {
+        "plan": "Piano",
+        "tenants": "Organizzazioni"
+      }
+    },
+    "switch": {
+      "enable": "Attiva l'accesso Claude",
+      "disable": "Interruttore di emergenza: blocca tutto",
+      "enableTitle": "Riattivare l'accesso Claude?",
+      "disableTitle": "Bloccare l'accesso Claude per tutti?",
+      "enableMessage": "Le organizzazioni con autorizzazione possono di nuovo leggere tramite Claude.",
+      "disableMessage": "Ogni richiesta tramite il connettore viene rifiutata subito, per tutte le organizzazioni. Collegamenti e impostazioni restano salvati.",
+      "enabled": "Accesso Claude attivato",
+      "disabled": "Accesso Claude bloccato per tutti",
+      "failed": "Non è stato possibile impostare l'interruttore.",
+      "offBanner": "L'interruttore di emergenza è attivo: Claude non può attualmente leggere in nessuna organizzazione."
+    },
+    "systemHint": "Lo stato del servizio del connettore è visibile in <link>Stato del sistema</link>.",
+    "notConfigured": "Il servizio del connettore non è configurato (dominio mancante). L'attivazione è possibile solo dopo.",
+    "daily": {
+      "title": "Richieste degli ultimi 30 giorni",
+      "bucket": "Giorno",
+      "calls": "Richieste",
+      "denied": "Rifiuti",
+      "limited": "Limite raggiunto"
+    }
+  },
+  "legal": {
+    "title": "Aspetti legali",
+    "description": "Contratto per il trattamento dei dati e subincaricati. Le organizzazioni vedono solo le versioni pubblicate e le accettano nelle loro impostazioni sulla protezione dei dati.",
+    "tabs": {
+      "avv": "Contratto per il trattamento dei dati",
+      "sub": "Subincaricati"
+    },
+    "website": {
+      "text": "L'informativa sulla privacy e le condizioni d'uso del sito sono gestite nel repository, non qui.",
+      "privacy": "Informativa sulla privacy",
+      "terms": "Condizioni d'uso",
+      "subprocessors": "Elenco pubblico dei subincaricati"
     }
   }
 }

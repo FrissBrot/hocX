@@ -38,6 +38,7 @@ export function MobilePhotos() {
           canManage={can(session, "photos.manage")}
           canShare={can(session, "sharing.public") && featureAccess(session, "photo_sharing") === "full"}
           canManageSettings={can(session, "settings.manage")}
+          videoUploadsEnabled={session?.video_uploads_enabled === true}
         />
       </div>
     </div>

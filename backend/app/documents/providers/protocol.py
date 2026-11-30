@@ -290,6 +290,8 @@ def _finance_hidden(ctx: BuildContext) -> str | None:
     from app.core.permissions import P
 
     if ctx.user is None or ctx.user.can(P.FINANCES_READ):
+        # Finanzdaten im Dokument: fremde Exporte nur mit finances.read (permissions.may_read_export)
+        ctx.used_access.add("finance")
         return None
     return ctx.restriction_note("financeHidden")
 
@@ -963,6 +965,15 @@ def provide_image(ctx: BuildContext, spec: BlockSpec, params: ImageParams):
             from app.documents.context import DocumentPermissionError
 
             raise DocumentPermissionError("file") from exc
+    # Bild aus Fotos bzw. Ablage: Marke = Einbettungsregel (_ensure_role_can_read_stored_file).
+    # Fremde Exporte verlangen dann photos.read bzw. files.read oder meetings.read_drafts
+    # (permissions.lacking_export_access). Ein Protokollbild ist über sein Protokoll lesbar und
+    # bekommt keine Marke.
+    from app.repositories.access_repository import AccessRepository
+
+    repository = AccessRepository()
+    if not repository.protocol_ids_for_stored_file(ctx.db, stored_file_id=stored_file.id):
+        ctx.used_access.add("photos" if repository.stored_file_is_media(ctx.db, stored_file_id=stored_file.id) else "files")
     return [ImageBlock(**spec_fields(spec), image=_image_ref(ctx, stored_file, params.caption))]
 
 

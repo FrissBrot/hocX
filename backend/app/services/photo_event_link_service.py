@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.models.entities import Event, GalleryImage, StoredFile
 from app.services.capture_date import auto_link_date, auto_link_date_sql
+from app.services.event_categories import HOLIDAY_CATEGORY_ID, is_holiday
 
 # Datum fuer die automatische Zuordnung, zentral definiert in capture_date.py: korrigiertes
 # (von Hand gesetztes) oder echtes Aufnahmedatum, sonst NULL (keine automatische Zuordnung).
@@ -48,6 +49,8 @@ def find_matching_event(db: Session, tenant_id: int, on_date: date | None) -> Ev
         .where(
             Event.tenant_id == tenant_id,
             Event.is_cancelled.is_(False),
+            # Info-Termine «Ferien & Feiertage» bekommen nie Fotos (services/event_categories.py)
+            Event.event_category_id != HOLIDAY_CATEGORY_ID,
             Event.event_date <= on_date,
             func.coalesce(Event.event_end_date, Event.event_date) >= on_date,
         )
@@ -68,7 +71,9 @@ def sync_photos_for_event(db: Session, event: Event) -> None:
 
     # Ein abgesagter Termin bekommt wie in find_matching_event nie automatisch Fotos; wird er
     # abgesagt, lösen sich alle seine automatischen Verknüpfungen (manuelle bleiben).
-    to_link = [] if event.is_cancelled else db.execute(
+    # Dasselbe gilt für Info-Termine «Ferien & Feiertage» (nie Fotos, auch nicht nach einer Änderung).
+    detached = bool(event.is_cancelled) or is_holiday(event)
+    to_link = [] if detached else db.execute(
         select(GalleryImage)
         .join(StoredFile, StoredFile.id == GalleryImage.stored_file_id)
         .where(
@@ -89,7 +94,7 @@ def sync_photos_for_event(db: Session, event: Event) -> None:
         .where(
             GalleryImage.event_id == event.id,
             GalleryImage.event_auto_linked.is_(True),
-            *(() if event.is_cancelled else (out_of_range,)),
+            *(() if detached else (out_of_range,)),
         )
     ).scalars().all()
     for gallery_image in to_unlink:
@@ -130,6 +135,7 @@ def _events_for_days(db: Session, tenant_id: int, days: list[date]) -> list[Even
             .where(
                 Event.tenant_id == tenant_id,
                 Event.is_cancelled.is_(False),
+                Event.event_category_id != HOLIDAY_CATEGORY_ID,
                 Event.event_date <= high,
                 func.coalesce(Event.event_end_date, Event.event_date) >= low,
             )

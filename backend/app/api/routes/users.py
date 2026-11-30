@@ -31,7 +31,7 @@ from app.schemas.mfa import (
 from app.schemas.user import UserCreate, UserPasswordChange, UserRead, UserSelfUpdate, UserUpdate
 from app.core.rate_limit import enforce_rate_limit
 from app.schemas.data_export import ProtectedExportRequest
-from app.services import public_id_service
+from app.services import public_id_service, role_service
 from app.services.data_export import personal as personal_data
 from app.services.audit_service import AuditService
 from app.services.mfa_service import MfaService
@@ -303,9 +303,7 @@ def delete_my_mfa_factor(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_recent_auth(user, kind=MFA, action="mfa.remove")
-    internal_factor_id = public_id_service.resolve_internal_id(db, UserMfaFactor, factor_id)
-    if internal_factor_id is None:
-        raise HTTPException(status_code=404, detail="MFA factor not found")
+    internal_factor_id = _resolve_factor_id(db, factor_id, owner_user_id=user.user_id)
     result = mfa_service.delete_self_factor(db, user, internal_factor_id)
     _after_factor_change(db, response, user, method=None)
     return result.model_copy(update={"can_add_passkey_here": mfa_service.can_add_passkey_here(_request_hostname(request))})
@@ -475,10 +473,24 @@ def put_my_notification_preferences(
         raise HTTPException(status_code=400, detail="Preferences could not be saved") from exc
 
 
-def _resolve_user_id(db: Session, user_id: uuid.UUID) -> int:
-    internal_id = public_id_service.resolve_internal_id(db, AppUser, user_id)
+def _resolve_user_id(db: Session, user_id: uuid.UUID, user: CurrentUser) -> int:
+    """Konto des eigenen Mandanten. Erst das Recht, dann die an den Mandanten gebundene Suche:
+    fremde und unbekannte IDs ergeben dasselbe 404, ohne access.manage immer 403 (kein
+    Existenz-Orakel, SECURITY-RULES 1.1/1.3/1.6)."""
+    require_permission(user, P.ACCESS_MANAGE)
+    internal_id = public_id_service.resolve_internal_id(db, AppUser, user_id, tenant_id=user.current_tenant_id)
     if internal_id is None:
         raise HTTPException(status_code=404, detail="User not found")
+    return internal_id
+
+
+def _resolve_factor_id(db: Session, factor_id: uuid.UUID, *, owner_user_id: int) -> int:
+    """Faktor genau dieses Kontos; ein Faktor eines anderen Kontos antwortet wie ein unbekannter."""
+    internal_id = db.scalar(
+        select(UserMfaFactor.id).where(UserMfaFactor.public_id == factor_id, UserMfaFactor.user_id == owner_user_id)
+    )
+    if internal_id is None:
+        raise HTTPException(status_code=404, detail="MFA factor not found")
     return internal_id
 
 
@@ -488,7 +500,7 @@ def get_user_mfa(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    internal_user_id = _resolve_user_id(db, user_id)
+    internal_user_id = _resolve_user_id(db, user_id, user)
     return mfa_service.get_managed_user_overview(db, user, internal_user_id)
 
 
@@ -499,11 +511,13 @@ def delete_user_mfa_factor(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
+    require_permission(user, P.ACCESS_MANAGE)
     require_recent_auth(user, kind=ADMIN, action="user.mfa_reset")
-    internal_user_id = _resolve_user_id(db, user_id)
-    internal_factor_id = public_id_service.resolve_internal_id(db, UserMfaFactor, factor_id)
-    if internal_factor_id is None:
-        raise HTTPException(status_code=404, detail="MFA factor not found")
+    internal_user_id = _resolve_user_id(db, user_id, user)
+    # Schutzregel (keine Konten Höherberechtigter) vor der Faktorsuche, sonst verriete 403/404,
+    # ob ein Faktor dieses Kontos existiert.
+    role_service.ensure_can_manage_account(db, user, internal_user_id)
+    internal_factor_id = _resolve_factor_id(db, factor_id, owner_user_id=internal_user_id)
     result = mfa_service.delete_managed_user_factor(db, user, internal_user_id, internal_factor_id)
     audit.log(
         db,
@@ -522,7 +536,7 @@ def get_user(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    internal_user_id = _resolve_user_id(db, user_id)
+    internal_user_id = _resolve_user_id(db, user_id, user)
     current = service.get_user(db, internal_user_id, user)
     if current is None:
         raise HTTPException(status_code=404, detail="User not found")
@@ -536,7 +550,7 @@ def patch_user(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    internal_user_id = _resolve_user_id(db, user_id)
+    internal_user_id = _resolve_user_id(db, user_id, user)
     try:
         current = service.update_user(db, internal_user_id, payload, user)
     except ValueError as exc:
@@ -559,7 +573,7 @@ def delete_user(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    internal_user_id = _resolve_user_id(db, user_id)
+    internal_user_id = _resolve_user_id(db, user_id, user)
     try:
         deleted = service.delete_user(db, internal_user_id, user)
     except SQLAlchemyError as exc:

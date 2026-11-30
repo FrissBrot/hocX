@@ -208,8 +208,27 @@ describe("Lagebild (1.6)", () => {
     expect(await screen.findByText("1 kritischer Vorfall offen, die Regel löst noch aus. Die Abwehr greift automatisch.")).toBeInTheDocument();
     expect(screen.getByText("1381 % ggü. Vorperiode (31)")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^#42 öffnen, erkannt/ })).toBeInTheDocument();
-    // ohne Auswahl: der offene Vorfall im Detail
+    // vier grosse Kacheln (Übersicht vor 1.7), die übrigen kompakt darunter
+    const kpis = screen.getByRole("region", { name: "Kennzahlen" });
+    expect(within(kpis).getAllByRole("link")).toHaveLength(3);
+    expect(within(kpis).getByText("Aktive Sperren")).toBeInTheDocument();
+    expect(within(kpis).getByText("Abgewiesen 24 h: 0")).toBeInTheDocument();
+    expect(within(kpis).getByText("1 kritisch")).toBeInTheDocument();
+    expect(screen.getByText("Zusatzprüfungen 24 h")).toBeInTheDocument();
+    expect(screen.getByText("Ø bis Übernahme")).toBeInTheDocument();
+    // auffällige Netze und betroffene Konten als Tabellen
+    expect(screen.getByRole("heading", { name: "Auffällige Netze (24 h)" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Betroffene Konten (24 h)" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "7c2e91a0f3b1" })).toHaveAttribute("href", "/admin/security/events?range=7d&subject=7c2e91a0f3b1");
+    // ohne Auswahl kein Detail (kein leerer Platzhalter); die Lage-Karte öffnet den wichtigsten offenen Vorfall
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.queryByText("Kein Vorfall ausgewählt.")).toBeNull();
+    const posture = screen.getByRole("region", { name: "Lage" });
+    fireEvent.click(await within(posture).findByRole("button", { name: /INC-0042.*Password Spraying aus einem Netz/ }));
     expect(await screen.findByRole("complementary", { name: "Password Spraying aus einem Netz" })).toBeInTheDocument();
+    // Schliessen gibt den Platz wieder frei
+    fireEvent.click(screen.getByRole("button", { name: "Vorfall schliessen" }));
+    await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
     const heatmap = screen.getByRole("img", { name: "Fehlversuche nach Wochentag und Stunde" });
     expect(heatmap).toHaveAttribute("aria-describedby");
     const toggles = screen.getAllByRole("button", { name: "Daten als Tabelle" });
@@ -221,5 +240,21 @@ describe("Lagebild (1.6)", () => {
     const live = screen.getByRole("button", { name: "Live" });
     fireEvent.click(live);
     expect(screen.getByRole("button", { name: "Pausiert" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("ohne offene Vorfälle: ruhige Lage, kurze Leerdarstellung, keine Vorfall-Verknüpfung", async () => {
+    respond({
+      "/api/admin/auth-security/situation": {
+        ...situation, posture: { level: "calm", attack_mode: false, open: 0, critical: 0, active_rules: 0, rules_near: 0 }, markers: [],
+        incident_stats: { ...STATS, open: 0, critical: 0 },
+      },
+      "/api/admin/auth-security/incidents?": { items: [], total: 0, offset: 0, limit: 8, counts: { open: 0, new: 0, in_progress: 0, closed: 0, all: 0 } },
+      "/api/admin/auth-security/alert-rules": [],
+    });
+    render(<SecuritySituationView />);
+    expect(await screen.findByText("Fehlversuche im gewohnten Rahmen, keine offenen Vorfälle.")).toBeInTheDocument();
+    expect(await screen.findByText(/^Keine offenen Vorfälle\. Neue Warnungen/)).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Lage" })).queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("complementary")).toBeNull();
   });
 });

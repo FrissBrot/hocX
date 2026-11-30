@@ -42,6 +42,172 @@ Installationen aktualisieren können.
 - Zurückgehen auf ein älteres Release per `HOCX_VERSION` funktioniert weiter: `deploy.sh` migriert
   auch alte Images über `migrate` (mit Wegwerfwerten für deren Secret-Prüfung).
 
+## [1.9.0] - 2026-11-30
+
+### Neu
+
+- **Pendenzen in Apple Erinnerungen.** Unter *Verknüpfungen* richtet ein Assistent eine eigene
+  Liste in Apple Erinnerungen (iPhone, iPad, Mac) bzw. in DAVx⁵/Thunderbird ein: Konfigurationsprofil
+  per Antippen oder QR-Code, Rückfall mit Server/Benutzer/Passwort, «Verbindung erkannt» beim ersten
+  Abruf, bebilderte Anleitungen. Eine Verbindung je Gerät mit eigenem App-Passwort (widerrufbar, in den
+  Zugangslinks sichtbar). Standard nur lesend; Abhaken lässt sich je Verbindung einschalten (nur
+  erledigt/wieder offen, nur eigene Rechte), der Verein kann es sperren. Technisch CalDAV unter
+  `/api/caldav/` (`/.well-known/caldav` leitet weiter). Migration `0350_calendar_tags_caldav`.
+- **Kalender-Abo mit Tag-Filter.** Termine- und Pendenzen-Abo zeigen auf Wunsch nur Einträge mit
+  mindestens einem der gewählten Tags, mit Vorschau; änderbar ohne neue URL. Neu auch ein Outlook-Link
+  und Anleitungen für Apple, Google und Outlook. Zusammen mit «Ferien & Feiertage mitliefern» kommen die Info-Termine
+  unabhängig vom Tag-Filter mit (sie tragen keine Vereins-Tags).
+- **Feiertage und Schulferien als Termine (OpenHolidays).** Unter Einstellungen › Externe Quellen
+  holt «Feiertage & Schulferien» gesetzliche, optionale und Bankfeiertage sowie Schulferien aus der
+  OpenHolidays API (Daten: OpenHolidays API, ODbL) – für ein oder mehrere Kantone, optional Gemeinden
+  (lokale Feiertage) und Schulgruppen (Standard Volksschule), Vorschlag aus den Fotostandorten des
+  Vereins, Vorschau mit Tagen je Jahr. Standard ist die neue Kategorie «Ferien & Feiertage» nur zur
+  Info: keine Fotozuordnung, keine Statistik/Anwesenheit/Bussen, keine Zyklen, nicht im Dashboard;
+  in Terminlisten von Protokollen und im Document Studio mit «Ferien & Feiertage einbeziehen»
+  wählbar, im Kalender-Abo mit «Ferien & Feiertage mitliefern», in der Terminliste filter- und
+  ausblendbar. Wahlweise als normale Termine. Wöchentlicher Abgleich (laufendes + zwei Folgejahre,
+  Job `holiday_sync`), von Hand geänderte oder gelöschte Termine bleiben unberührt, gestrichene
+  Einträge verschwinden nach zwei Läufen; beim Trennen Termine behalten oder löschen. Schalter
+  `OPENHOLIDAYS_ENABLED`, Host `OPENHOLIDAYS_HOST`. Migration `0360_openholidays`.
+- **Neue Website (Landing Page v2).** Kopf mit Ankündigung der letzten Feature-Version, Hero mit
+  Protokoll-Editor, Kunden, Ablauf in drei Phasen, Produkt-Tour (sechs Bereiche, per Tastatur
+  bedienbar), weitere Funktionen, «Neu in hocX x.y», Für wen, Sicherheit & Datenschutz, Preise und
+  Vergleich live aus dem Katalog, Fragen (Antworten zu Hosting, Kündigung und Preisänderung wörtlich
+  aus Datenschutzerklärung und Nutzungsbedingungen) und neue Fusszeile mit «Echtheit prüfen» und
+  Statusseite (je nur, wenn konfiguriert). Neue Seite `/website/changes` («Neuigkeiten», alle
+  Feature-Versionen) aus versionierten, kundenverständlichen Inhalten `website/content/<x.y.0>.json`
+  (Prüfung `scripts/sync-website-content.py`, auch im Release). Gezeichnete Illustrationen statt
+  Seed-Fotos.
+- **Seite «Mein Profil».** Der Profil-Dialog wird zur Seite `/profile` mit den Bereichen Profil,
+  Benachrichtigungen, Sicherheit und Meine Daten (eigene Adressen `/profile/…`): Kopf mit Name, Rolle,
+  Verein und Status des zweiten Faktors, Sprache über einen Auswahldialog, Darstellung als
+  Umschalter; Benachrichtigungen gruppiert mit Empfangsadresse; Sicherheit mit Statusstreifen,
+  Passkey- und TOTP-Einrichtung im Dialog, Standard beim Login, Passwort, Geräten und Sitzungen;
+  Meine Daten mit Inhaltsübersicht und Export. Benutzermenü, Mehr-Panel und Suche heissen «Mein
+  Profil»; Mails verlinken direkt auf `/profile/notifications` bzw. `/profile/security` (alte
+  `?profile=`-Links leiten weiter). «Abmelden» fragt neu nach.
+
+### Geändert
+
+- **Aktivitäten: Fotos gehören automatisch zur kürzesten passenden Aktivität.** Fotos müssen nicht mehr
+  bestätigt werden. Von allen Aktivitäten, die die Aufnahmezeit enthalten (`Beginn <= Zeit < Ende`,
+  korrigierte Aufnahmezeit vor EXIF, nie das Uploaddatum), gilt die mit dem **kleinsten Zeitrahmen**:
+  ein Foto vom 15.07. 11:00 gehört zu «Kräuterkunde» (10–12 Uhr), nicht zum «Hauptlager»;
+  übergeordnete Aktivitäten zählen nicht, solange eine kürzere passt. Parallele Programme (gleich
+  kurze Aktivitäten, z. B. vier Gruppen 09:00–11:00): das Foto gehört zu allen, zählt bei jeder und
+  erscheint in der Foto-Ansicht als eine Zeile mit dem gemeinsamen Teil der Titel
+  («Zweitageswanderung»), sonst «A, B, +2». Ändert, entsteht oder verschwindet eine Aktivität, werden
+  die Fotos im alten und neuen Zeitraum neu zugeordnet (eine gelöschte kleinere Aktivität gibt ihre
+  Fotos an die nächstgrössere zurück). Die Foto-Ansicht zeigt die Aktivität wie den Termin als Zeile
+  in «Details» (ohne «Bestätigen»/«Entfernen»); wie beim Termin lässt sie sich in der
+  Mehrfachauswahl unter «Aktivität» fest genau einer Aktivität zuordnen (ersetzt parallele
+  Zuordnungen) oder an die automatische Zuordnung zurückgeben (Recht «Fotos verwalten»). Fotosuche, Fotozähler und der Filter «Fotos der Aktivität» folgen der
+  Regel: ein Lager zählt nur noch die Fotos ohne kleinere passende Aktivität. Migration
+  `0355_time_marker_single_link`; `PUT /api/stored-files/{id}/time-markers/{marker}` entfällt, neu
+  `POST /api/files/bulk-time-marker-link`.
+- **Galerie: Orientierung in der Zeitleiste.** Beim Scrollen zeigt eine schwebende Ortsangabe Jahr,
+  Anlass, «Tag x von y» und Datum (mit Fortschritt bei mehrtägigen Anlässen); der überarbeitete
+  Zeitstrahl hat Monatspunkte, Jahreszahlen und einen Cursor mit Monat/Jahr. Tastatur: Pfeile =
+  Monat, Bild auf/ab = Jahr, Pos1/Ende; Klick auf eine Jahreszahl springt an den Jahresanfang.
+- **Externe Quellen allgemein beschrieben.** Einleitung, Leerzustand und «So funktioniert's» nennen
+  eCamp und Feiertage/Schulferien statt nur eCamp.
+- **Plattform-Admin › Sicherheit: Lagebild auf den ersten Blick.** Breite Lage-Karte mit Stufe, einem
+  Satz zur Lage und dem wichtigsten offenen Vorfall, vier grosse Kacheln (offene Vorfälle,
+  Fehlversuche mit Vorperiode, aktive Sperren, Admin-Anmeldungen), Verlauf direkt darunter; Vorfall-
+  Detail erst nach Auswahl, auffällige Netze und betroffene Konten wieder als eigene Tabellen. Nur
+  Anzeige, keine Rechte- oder Logikänderung.
+- **Plattform-Admin › Rechtliches und Benachrichtigungen neu gestaltet.** Rechtliches mit Reitern AVV
+  und Unterauftragsbearbeiter (Statusband mit Filterkacheln, Versionstabelle mit «gilt ab»,
+  Annahme-Balken, Ansicht veröffentlichter Versionen, «Organisationen informieren» als Hauptaktion);
+  Benachrichtigungen & E-Mail mit Kennzahlen je Kanal, Reitern ntfy, Überwachung von aussen, E-Mail
+  und Alarm-Verlauf (mit Zustellzeitpunkt). `SegmentedControl`: nicht gewählte Optionen mit
+  besserem Kontrast.
+
+### Wichtig beim Update
+
+- **Migrationen** `0350_calendar_tags_caldav`, `0355_time_marker_single_link` und
+  `0360_openholidays` (in dieser Reihenfolge, laufen beim Deploy automatisch).
+- **Aktivitäten neu zugeordnet** (Migration `0355_time_marker_single_link`): alle Fotos der Vereine
+  mit Aktivitäten werden nach der neuen Regel berechnet. Bisher «entfernte» Zuordnungen gelten nicht
+  mehr; «bestätigte» bleiben nur als feste Zuordnung, wo sie der Aufnahmezeit widersprachen (sonst
+  entscheidet die Regel). Fotozahlen von Lagern und Perioden werden dadurch kleiner.
+- **Neue Python-Abhängigkeit `defusedxml`** (CalDAV-XML ohne DTD/Entitäten); im Backend-Image
+  enthalten, eigene Builds brauchen `backend/requirements.txt` neu.
+- **Neue Env-Variablen** `OPENHOLIDAYS_ENABLED` (Standard `true`) und `OPENHOLIDAYS_HOST` (Standard
+  `openholidaysapi.org`, nur Hostname, https): Backend und `job-worker` brauchen ausgehend HTTPS zu
+  diesem Host; `OPENHOLIDAYS_ENABLED=false` schaltet die Quelle ab.
+- **CalDAV-Pfade:** Kalender-Apps sprechen `/api/caldav/` an (WebDAV-Methoden `PROPFIND`, `REPORT`,
+  `PUT` u. a. mit Basic-Anmeldung per Gerätepasswort), `/.well-known/caldav` leitet das Frontend per
+  301 dorthin, das Profil-QR zeigt auf `/connections/apple-profile` (ohne Sitzung erreichbar). Die
+  Traefik-Regel für `/api` deckt das ab; ein **eigener vorgeschalteter Proxy** muss diese Methoden
+  und den `Authorization`-Header durchlassen und darf `/.well-known/caldav` nicht abfangen.
+- **Neuer Job `holiday_sync`** (job-worker, stündliche Prüfung, Abgleich wöchentlich je Verbindung,
+  Lock-ID 202600360) erscheint unter `/admin/jobs`.
+- **Website:** `DOCUMENT_VERIFY_BASE_URL` wird neu auch an den Frontend-Dienst gegeben (Link «Echtheit
+  prüfen» in der Website-Fusszeile, leer = kein Link).
+
+## [1.8.0] - 2026-11-29
+
+### Neu
+
+- **Videos in der Galerie (Inkrement 1).** MP4, MOV und M4V bis 1 GB lassen sich direkt hochladen
+  und in der Galerie abspielen: Kachel mit Standbild, Dauer und stummer Vorschau beim Überfahren,
+  Foto-Ansicht mit Player (Pfeiltasten blättern weiter, solange der Fokus nicht im Player liegt),
+  Filter «Fotos | Videos | Alle», Alben und Suche. Der neue Dienst `media-worker` prüft jedes Video
+  in einer Sandbox (ohne Internet und ohne Anmelde-Secrets) und legt, wo nötig, eine abspielbare
+  MP4-Kopie an (iPhone-HEVC, 10 Bit, HDR; bis 30 min, längere nur Download). Der Standort wird beim
+  Speichern aus der Datei entfernt und nur für Personen mit Standortrecht beim Herunterladen wieder
+  eingesetzt; Action-Cam-/Drohnenvideos mit Telemetriespur bekommen Personen ohne Standortrecht als
+  bereinigte Fassung (Zwischenspeicher, 14 Tage nach dem letzten Abruf gelöscht). Abspielkopien und
+  Vorschauen zählen zum Speicher und werden getrennt ausgewiesen; Vereine können sie unter «Abo und
+  Nutzung» abschalten und werden dabei gefragt, ob vorhandene Kopien und Vorschauen gelöscht werden
+  sollen (der Dialog nennt den frei werdenden Speicher). Die Kontext-Freigabe «Nur Bilder» heisst
+  jetzt «Nur Fotos und Videos» und gibt auch Videos frei. ffmpeg läuft im media-worker zusätzlich mit
+  Landlock eingegrenzt (kein Zugriff auf Secrets und App-Code, kein Netz); ohne Landlock im Kernel
+  verarbeitet der Dienst keine Videos. Im Abgabe-ZIP bekommen Personen ohne Standortrecht Videos mit
+  Telemetriespur nur als bereinigte Fassung (fehlt sie noch, steht das Video in einer Notiz).
+  ClamAV prüft Videos bis 1 GB (Puffer auf Platte, ein grosser Scan zur Zeit).
+  Betriebsschalter `VIDEO_UPLOADS_ENABLED`. Noch nicht: öffentliche Freigaben (Videos werden dort
+  bis auf Weiteres nicht ausgeliefert), Cloud-Import/ZIP-Videos, Abgabebox. Migration `0337_video_assets`.
+- **Claude-Zugriff (Inkrement 1, nur lesend).** Mitglieder können ausgewählte Vereinsdaten mit ihrem
+  eigenen Claude verbinden (MCP-Connector «Eigenen Connector hinzufügen», OAuth mit PKCE). Gebaut sind
+  die Bereiche Protokolle (nur abgeschlossene, Personennamen standardmässig maskiert) und Fotos (ohne
+  Ort, Kamera und Seriennummer; Videos nicht). Der Verein schaltet unter Mandant-Einstellungen ›
+  Claude-Zugriff frei: Obergrenze der Bereiche, Originale, wer verbinden darf, maximale Laufzeit,
+  Namensmaskierung erzwingen; er sieht alle Verbindungen mit Zugriffsprotokoll (ohne Objekt-IDs) und
+  kann sie widerrufen. Die Person legt unter «Verknüpfungen» bis zu drei Verbindungen mit Filtern
+  an (Vorlagen, Zeitraum, Alben, Einzelfotos, Tags), sieht eine Vorschau dessen, was Claude sähe,
+  und bestätigt in Claude auf der Zustimmungsseite. Grenzen je Verbindung (Aufrufe pro Minute/Tag,
+  Bilder, Originale, Textmenge), Step-up für jede Erweiterung, Refresh-Token-Rotation mit Widerruf
+  bei Wiederverwendung. Plattform-Admin › Claude-Zugriff mit Kennzahlen und Notschalter (nur owner),
+  Systemprüfung `claude_connector`, Job `claude_access_cleanup`. Feature `claude_access` (in keinem
+  Plan enthalten), Migration `0338_claude_access`. Hinweis in der Oberfläche: die Maskierung ersetzt
+  nur bekannte Namen der Vereinspersonen, Spitznamen und Namen Dritter bleiben stehen.
+
+### Wichtig beim Update
+
+- **Zwei neue Dienste:** `media-worker` (Videos, Backend-Image, Netze `media` und `storage`, nur
+  `app_database_url` und `storage_credentials_key`) und `claude-connector` (eigener Container mit
+  Traefik-Router, nur `/mcp`, `/oauth/*`, `/.well-known/oauth-*`). `deploy.sh` startet beide mit.
+- **Neue Env-Variable `CLAUDE_CONNECTOR_DOMAIN`** (z. B. `claude.<domain>`) samt **DNS-Eintrag** auf
+  den Server; ohne sie ist der Claude-Zugriff «nicht eingerichtet» und lässt sich nicht einschalten.
+  Optional `CLAUDE_ALLOWED_CLIENT_IDS`/`CLAUDE_ALLOWED_REDIRECT_URIS` (Standard: claude.ai). Das
+  Frontend bekommt dieselben Werte für die CSP der Zustimmungsseite.
+- **Globaler Schalter standardmässig aus:** Plattform-Admin › Claude-Zugriff einschalten (Passkey) und
+  das Feature `claude_access` den gewünschten Plänen oder Vereinen geben.
+- **clamd-Grenzen:** für Videos bis 1 GB müssen `StreamMaxLength`/`MaxScanSize`/`MaxFileSize` der
+  ClamAV-Konfiguration mindestens 1 GB erlauben (`infra/clamav/clamd.conf`: 1100M; eigene clamd-
+  Konfigurationen anpassen, auch Speicher des clamav-Dienstes), sonst scheitert der Scan
+  grosser Videos.
+- **Kernel mit Landlock** (Linux ≥ 5.13, Landlock in der LSM-Liste, z. B. Debian 12/13, Ubuntu ≥ 22.04)
+  für den media-worker; fehlt es, meldet der Dienst einen Fehler und verarbeitet keine Videos.
+- **Migrationen** `0337_video_assets` und `0338_claude_access` (in dieser Reihenfolge, laufen beim
+  Deploy automatisch).
+
+### Behoben
+
+- **eCamp: Aktivitäten ohne Programmnummer im Titel.** «7.1 Morgensport» heisst in hocX «Morgensport»; die Nummer bleibt intern erhalten. Bestehende Aktivitäten passen sich beim nächsten Abgleich an.
+
 ## [1.7.0] - 2026-11-29
 
 ### Neu

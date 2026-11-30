@@ -39,9 +39,24 @@ Aus Datenschutzgründen zeigt hocX nicht an, ob es zu einer Adresse ein Konto gi
 Mail, prüfe den Spam-Ordner oder frag die Verwaltung. Der Link «Passwort vergessen» erscheint nur,
 wenn der E-Mail-Versand eingerichtet ist; sonst setzt die Verwaltung ein neues Passwort.
 
+## Mein Profil {#profil}
+
+Über das Benutzermenü (Name unten links, auf dem Handy unter **Mehr**) → **Mein Profil**
+öffnet sich die Seite **Mein Profil** mit vier Bereichen: **Profil**, **Benachrichtigungen**,
+**Sicherheit** und **Meine Daten**. Oben stehen Name, E-Mail, Rolle, Organisation und ob MFA aktiv
+ist, daneben **Abmelden** (mit Rückfrage; andere Geräte bleiben angemeldet).
+
+Im Bereich **Profil**:
+
+- **Persönliche Angaben** (Vor- und Nachname, Anzeigename, Login-E-Mail, Rolle) kommen aus deinem
+  Eintrag in der Mitgliederliste und lassen sich nur von der Verwaltung deiner Organisation ändern.
+- **Sprache** → **Ändern**: Sprache suchen (auch mit dem englischen Namen oder dem Kürzel, z. B.
+  «fr») und übernehmen. Sie gilt für die Oberfläche und für deine E-Mails.
+- **Darstellung**: Hell, Dunkel oder Automatisch (folgt dem Gerät); gilt nur auf diesem Gerät.
+
 ## Passwort ändern {#passwort-aendern}
 
-**Profil** (oben rechts) → Reiter **Sicherheit** → **Passwort ändern**: aktuelles Passwort und
+**Mein Profil** (Benutzermenü) → Bereich **Sicherheit** → **Passwort ändern**: aktuelles Passwort und
 zweimal das neue (mindestens 12 Zeichen) eingeben.
 
 Du bleibst auf dem aktuellen Gerät angemeldet; alle anderen Sitzungen (zum Beispiel auf dem
@@ -79,15 +94,18 @@ Wird dein Passwort bei einer Anmeldung als geleakt erkannt:
 
 Ein zweiter Faktor schützt dein Konto, auch wenn jemand dein Passwort kennt. Pflicht ist er, wenn
 du eine Administrationsberechtigung hast, eine deiner Rollen MFA verlangt oder deine Organisation
-MFA für alle Logins verlangt. Einrichten unter **Profil** → **Sicherheit**:
+MFA für alle Logins verlangt. Einrichten unter **Mein Profil** → **Sicherheit** → **Zweiter Faktor**:
 
-- **Authenticator-App** (z. B. eine App für Einmalcodes): QR-Code scannen und den 6-stelligen
-  Code bestätigen.
+- **TOTP einrichten** (Authenticator-App, z. B. eine App für Einmalcodes): in drei Schritten
+  QR-Code scannen (oder den Schlüssel abtippen), den 6-stelligen Code bestätigen, fertig. Auf Wunsch
+  wird die App dabei gleich zum Standard beim Login.
 - **Passkey**: Anmeldung per Fingerabdruck, Gesichtserkennung oder Sicherheitsschlüssel. Passkeys
   lassen sich nur auf der Hauptadresse von hocX hinzufügen.
 
-Du kannst mehrere Faktoren einrichten und einen als Standard wählen. Ist ein zweiter Faktor
-Pflicht, lässt sich der letzte nicht entfernen.
+Du kannst mehrere Faktoren einrichten und unter **Standard beim Login** wählen, ob hocX zuerst nach
+dem Passkey oder nach dem Code fragt. Ist ein zweiter Faktor Pflicht, lässt sich der letzte nicht
+entfernen. Der Statusstreifen oben im Bereich zeigt, ob MFA aktiv ist, wie viele Faktoren und
+Geräte es gibt und ob der Browser Passkeys kann.
 
 **Frist von 3 Tagen:** Wird der zweite Faktor für dein bestehendes Konto neu Pflicht (über eine
 Rolle oder die Organisation), hast du 3 Tage Zeit. Bis dahin erscheint die Einrichtung bei jeder
@@ -117,7 +135,7 @@ Rechteänderungen (andere Rollen) wirken sofort, ohne neue Anmeldung.
 
 ## Angemeldete Geräte und Land {#geraete}
 
-Unter **Profil** → **Sicherheit** → **Angemeldete Geräte** siehst du deine aktiven Sitzungen und
+Unter **Mein Profil** → **Sicherheit** → **Angemeldete Geräte** siehst du deine aktiven Sitzungen und
 bekannten Geräte mit grober Gerätebeschreibung («Firefox · Windows») und – falls eingerichtet – dem
 **Land** der Anmeldung. Hinweis-Mails zu einer Anmeldung von einem neuen Gerät oder mit erhöhtem
 Risiko nennen ebenfalls das Land.
@@ -133,5 +151,7 @@ kann hocX einen zweiten Faktor oder einen Bestätigungscode per E-Mail verlangen
 
 ## Eigene Daten herunterladen {#daten}
 
-Unter **Profil** → **Daten** lädst du alle Daten, die hocX über dich speichert, als
-passwortgeschützte ZIP-Datei herunter.
+Unter **Mein Profil** → **Meine Daten** lädst du alle Daten, die hocX über dich speichert, als
+passwortgeschützte ZIP-Datei herunter. Die Liste «Was drin ist» zeigt die enthaltenen Bereiche.
+Löschen kannst du dein Konto nicht selbst: Name, E-Mail und Konto gehören zu deinem Eintrag in der
+Mitgliederliste, darum wendest du dich dafür an die Verwaltung deiner Organisation.

@@ -2,6 +2,10 @@ services:
   db:
     image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
     restart: unless-stopped
+    # default wie bisher; media für den media-worker (internes Netz ohne Internet, 1.8.0)
+    networks:
+      - default
+      - media
     # Audit I1, 2026-08-16: this file had NO resource limits at all, unlike
     # docker-compose.yml (dev) after M28 - a runaway container here could take down the
     # whole host with nothing to stop it. Values mirror docker-compose.yml's equivalents.
@@ -266,6 +270,9 @@ services:
       CLAMAV_HOST: clamav
       REDIS_URL: redis://redis:6379/0
       REDIS_PASSWORD_FILE: /run/secrets/redis_password
+      # Claude-Zugriff (1.8): Connector-URL für die Einstellungsseiten und den Systemcheck
+      CLAUDE_CONNECTOR_DOMAIN: ${CLAUDE_CONNECTOR_DOMAIN:-}
+      CLAUDE_CONNECTOR_CONSENT_URL: ${CLAUDE_CONNECTOR_CONSENT_URL:-}
       DOCKER_API_URL: http://docker-socket-proxy:2375
       TRAEFIK_DYNAMIC_CONFIG_DIR: /app/traefik_dynamic
       ROUTER_PREFIX: ${ROUTER_PREFIX:-hocx}
@@ -321,6 +328,7 @@ services:
       # Datei-Import aus Cloud-Diensten (RUNBOOK «Cloud-Import einrichten»): ohne Client-ID wird der
       # Anbieter nicht angeboten. Tokens verschlüsselt mit CLOUD_IMPORT_TOKEN_KEY (nur backend/job-worker).
       CLOUD_IMPORT_ENABLED: ${CLOUD_IMPORT_ENABLED:-true}
+      VIDEO_UPLOADS_ENABLED: ${VIDEO_UPLOADS_ENABLED:-true}
       CLOUD_IMPORT_REDIRECT_BASE_URL: ${CLOUD_IMPORT_REDIRECT_BASE_URL:-}
       CLOUD_IMPORT_MS_CLIENT_ID: ${CLOUD_IMPORT_MS_CLIENT_ID:-}
       CLOUD_IMPORT_MS_CLIENT_SECRET_EXPIRES: ${CLOUD_IMPORT_MS_CLIENT_SECRET_EXPIRES:-}
@@ -338,6 +346,8 @@ services:
       CONNECTIONS_SECRET_KEY_PREVIOUS_FILE: /run/secrets/connections_secret_key_previous
       ECAMP3_HOST: ${ECAMP3_HOST:-app.ecamp3.ch}
       ECAMP3_ENABLED: ${ECAMP3_ENABLED:-true}
+      OPENHOLIDAYS_HOST: ${OPENHOLIDAYS_HOST:-openholidaysapi.org}
+      OPENHOLIDAYS_ENABLED: ${OPENHOLIDAYS_ENABLED:-true}
       CLOUD_IMPORT_MS_CLIENT_SECRET_FILE: /run/secrets/cloud_import_ms_client_secret
       CLOUD_IMPORT_GOOGLE_CLIENT_SECRET_FILE: /run/secrets/cloud_import_google_client_secret
       # Dropbox (ohne App-Key nicht angeboten) und WebDAV-Schalter
@@ -437,6 +447,9 @@ services:
       # auch wenn /app/storage spaeter auf ein Netzwerk-/Cloud-Volume umgehaengt wird
       # (siehe FileService.ensure_thumbnail).
       - ./storage-local/thumbnails:/app/storage-local/thumbnails
+      # Bereinigte Video-Fassungen ohne Telemetrie (Cache des media-workers; Backend liest und löscht
+      # sie mit dem Video bzw. Verein)
+      - ./storage-local/video-cache:/app/storage-local/video-cache
       - ./storage-local/work:/app/storage-local/work
       - ${HOCX_STORAGE_PATH:-./storage}/abgabebox-uploads:/app/abgabebox-storage
       - ./infra/traefik/dynamic:/app/traefik_dynamic
@@ -642,11 +655,17 @@ services:
       TRAEFIK_WEBSITE_DOMAIN: ${TRAEFIK_WEBSITE_DOMAIN:-}
       # Eigene Origin des Google Pickers (proxy.ts: nur /google-picker, gelockerte CSP nur dort)
       CLOUD_IMPORT_PICKER_DOMAIN: ${CLOUD_IMPORT_PICKER_DOMAIN:-}
+      # Zustimmungsseite /claude-connect (proxy.ts, lib/csp.ts): form-action erlaubt dort nur den
+      # Connector-Host und die Origins der Redirect-URIs (303 nach dem Formular-POST); gleiche Werte wie claude-connector
+      CLAUDE_CONNECTOR_DOMAIN: ${CLAUDE_CONNECTOR_DOMAIN:-}
+      CLAUDE_ALLOWED_REDIRECT_URIS: ${CLAUDE_ALLOWED_REDIRECT_URIS:-https://claude.ai/api/mcp/auth_callback}
       WEBSITE_CONTACT_EMAIL: ${WEBSITE_CONTACT_EMAIL:-}
       # Hilfe-Links in der App (lib/docs.ts); leer = keine Links
       TRAEFIK_DOCS_DOMAIN: ${TRAEFIK_DOCS_DOMAIN:-}
       # Link auf der Update-Seite, wenn ein Update länger dauert (RUNBOOK Abschnitt 20); leer = kein Link
       HOCX_STATUS_PAGE_URL: ${HOCX_STATUS_PAGE_URL:-}
+      # Link «Echtheit prüfen» in der Fusszeile der Website (wie im Backend); leer = kein Link
+      DOCUMENT_VERIFY_BASE_URL: ${DOCUMENT_VERIFY_BASE_URL:-}
       HOCX_VERSION: ${HOCX_VERSION}
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
       HOCX_FRONTEND_IMAGE: ${HOCX_FRONTEND_IMAGE:-}
@@ -1047,6 +1066,62 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # Galerie-Videos (app/workers/media_worker.py, 1.8.0): ffprobe/ffmpeg auf nicht vertrauenswürdigen
+  # Videos nur hier und nur in der Sandbox (services/documents/sandbox.py). Nur app_database_url und
+  # storage_credentials_key, read_only, ohne Capabilities, ohne Internet (Netze media und storage,
+  # beide internal). Gemessen (WP0): 4K-HEVC → 1080p H.264 ~2.6x Echtzeit bei 1.5 CPU, Spitze ~0.8 GB.
+  # Hinweis: mit einem externen S3-Speicherprofil braucht der Dienst eine Route dorthin.
+  media-worker:
+    image: ${HOCX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}}
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 1.5
+    pids_limit: 256
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    entrypoint: ["python", "-m", "app.workers.media_worker"]
+    command: []
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    environment:
+      HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
+      # Keine Anmelde-/Admin-Secrets (app/core/config.py, SECRETLESS_PROCESS_KINDS).
+      HOCX_PROCESS_KIND: media-worker
+      DB_POOL_SIZE: "3"
+      DB_MAX_OVERFLOW: "2"
+      APP_DATABASE_URL_FILE: /run/secrets/app_database_url
+      PYTHONPATH: /app
+      STORAGE_ROOT: /app/storage
+      EXPORT_ROOT: /app/storage/exports
+      UPLOAD_ROOT: /app/storage/uploads
+      THUMBNAIL_ROOT: /app/storage-local/thumbnails
+      VIDEO_CACHE_ROOT: /app/storage-local/video-cache
+      ABGABEBOX_STORAGE_ROOT: /app/abgabebox-storage
+      STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
+      STORAGE_WORK_ROOT: /app/storage-local/work
+    secrets:
+      - app_database_url
+      - storage_credentials_key
+    volumes:
+      - ./storage-local/thumbnails:/app/storage-local/thumbnails
+      - ./storage-local/video-cache:/app/storage-local/video-cache
+      - ./storage-local/work:/app/storage-local/work
+    networks:
+      - media
+      - storage
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   # Schwere Hintergrundarbeit ausserhalb der uvicorn-Worker (Concurrency-Audit Paket 10,
   # app/workers/job_worker.py): Galerie-Ingest, PDF-Aufträge, Vereinsexport, Qualitäts-Backfill,
   # Album-Sync, Virenscan-Nachprüfung, Aufräumjobs. Überwacht über den Heartbeat job_worker
@@ -1092,6 +1167,7 @@ services:
       # Datei-Import aus Cloud-Diensten (RUNBOOK «Cloud-Import einrichten»): ohne Client-ID wird der
       # Anbieter nicht angeboten. Tokens verschlüsselt mit CLOUD_IMPORT_TOKEN_KEY (nur backend/job-worker).
       CLOUD_IMPORT_ENABLED: ${CLOUD_IMPORT_ENABLED:-true}
+      VIDEO_UPLOADS_ENABLED: ${VIDEO_UPLOADS_ENABLED:-true}
       CLOUD_IMPORT_REDIRECT_BASE_URL: ${CLOUD_IMPORT_REDIRECT_BASE_URL:-}
       CLOUD_IMPORT_MS_CLIENT_ID: ${CLOUD_IMPORT_MS_CLIENT_ID:-}
       CLOUD_IMPORT_MS_CLIENT_SECRET_EXPIRES: ${CLOUD_IMPORT_MS_CLIENT_SECRET_EXPIRES:-}
@@ -1109,6 +1185,8 @@ services:
       CONNECTIONS_SECRET_KEY_PREVIOUS_FILE: /run/secrets/connections_secret_key_previous
       ECAMP3_HOST: ${ECAMP3_HOST:-app.ecamp3.ch}
       ECAMP3_ENABLED: ${ECAMP3_ENABLED:-true}
+      OPENHOLIDAYS_HOST: ${OPENHOLIDAYS_HOST:-openholidaysapi.org}
+      OPENHOLIDAYS_ENABLED: ${OPENHOLIDAYS_ENABLED:-true}
       CLOUD_IMPORT_MS_CLIENT_SECRET_FILE: /run/secrets/cloud_import_ms_client_secret
       CLOUD_IMPORT_MAX_PARALLEL_DOWNLOADS: ${CLOUD_IMPORT_MAX_PARALLEL_DOWNLOADS:-2}
       # Token-Bucket je Konto (services/cloud_import/pacing.py), gemeinsam mit dem Backend
@@ -1155,6 +1233,8 @@ services:
     volumes:
       - ${HOCX_STORAGE_PATH:-./storage}:/app/storage
       - ./storage-local/thumbnails:/app/storage-local/thumbnails
+      # Papierkorb-Purge und Löschen entfernen auch die Video-Caches (Standbilder, bereinigte Fassung)
+      - ./storage-local/video-cache:/app/storage-local/video-cache
       - ./storage-local/work:/app/storage-local/work
       - ${HOCX_STORAGE_PATH:-./storage}/abgabebox-uploads:/app/abgabebox-storage
       # Einziger Schreiber der GeoIP-Datei (Backend: nur lesend)
@@ -1166,6 +1246,93 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Claude-Zugriff (MCP-Connector, nur lesend, 1.8.0; app/claude_access/connector_app.py): eigene
+  # App mit nur OAuth, Metadaten und /mcp - die Router der Haupt-App (inkl. Admin-API) sind in diesem
+  # Prozess nicht vorhanden. Eigener Host (CLAUDE_CONNECTOR_DOMAIN), eigener Router, eigener DB-Pool.
+  # Ohne CLAUDE_CONNECTOR_DOMAIN läuft der Dienst, antwortet aber «nicht eingerichtet» (503).
+  claude-connector:
+    image: ${HOCX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}}
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 256
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    entrypoint: ["uvicorn", "app.claude_access.connector_app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--timeout-keep-alive", "75", "--no-access-log", "--no-server-header"]
+    command: []
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    environment:
+      HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
+      # Keine Anmelde-/Admin-Secrets (SECRETLESS_PROCESS_KINDS): signiert keine Sessions.
+      HOCX_PROCESS_KIND: claude-connector
+      DB_POOL_SIZE: "4"
+      DB_MAX_OVERFLOW: "2"
+      APP_DATABASE_URL_FILE: /run/secrets/app_database_url
+      PYTHONPATH: /app
+      STORAGE_ROOT: /app/storage
+      UPLOAD_ROOT: /app/storage/uploads
+      STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
+      STORAGE_WORK_ROOT: /app/storage-local/work
+      REDIS_URL: redis://redis:6379/0
+      REDIS_PASSWORD_FILE: /run/secrets/redis_password
+      TRAEFIK_DOMAIN: ${TRAEFIK_DOMAIN}
+      CLAUDE_CONNECTOR_DOMAIN: ${CLAUDE_CONNECTOR_DOMAIN:-}
+      CLAUDE_CONNECTOR_CONSENT_URL: ${CLAUDE_CONNECTOR_CONSENT_URL:-}
+      CLAUDE_ALLOWED_CLIENT_IDS: ${CLAUDE_ALLOWED_CLIENT_IDS:-https://claude.ai/oauth/mcp-oauth-client-metadata}
+      CLAUDE_ALLOWED_REDIRECT_URIS: ${CLAUDE_ALLOWED_REDIRECT_URIS:-https://claude.ai/api/mcp/auth_callback}
+      CLAUDE_LIMIT_CALLS_PER_MINUTE: ${CLAUDE_LIMIT_CALLS_PER_MINUTE:-60}
+      CLAUDE_LIMIT_CALLS_PER_DAY: ${CLAUDE_LIMIT_CALLS_PER_DAY:-1000}
+      CLAUDE_LIMIT_IMAGES_PER_DAY: ${CLAUDE_LIMIT_IMAGES_PER_DAY:-300}
+      CLAUDE_LIMIT_ORIGINALS_PER_DAY: ${CLAUDE_LIMIT_ORIGINALS_PER_DAY:-30}
+      CLAUDE_LIMIT_TEXT_CHARS_PER_DAY: ${CLAUDE_LIMIT_TEXT_CHARS_PER_DAY:-20000000}
+    secrets:
+      - app_database_url
+      - storage_credentials_key
+      - redis_password
+    volumes:
+      - ${HOCX_STORAGE_PATH:-./storage}:/app/storage:ro
+      - ./storage-local/work:/app/storage-local/work
+    networks:
+      - edge
+      - default
+      - storage
+      - cache
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${COMPOSE_PROJECT_NAME}_edge"
+      # Nur die Pfade des Connectors; alles andere auf diesem Host ergibt 404 von Traefik.
+      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.rule=Host(`${CLAUDE_CONNECTOR_DOMAIN:-claude-connector.invalid}`) && (Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`))"
+      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.entrypoints=websecure"
+      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.tls.certresolver=${CLAUDE_CONNECTOR_DOMAIN:+${TRAEFIK_CERTRESOLVER:-letsencrypt}}"
+      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.priority=100"
+      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.service=${ROUTER_PREFIX:-hocx}-claude-connector"
+      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.middlewares=maintenance-errors-api@file,${ROUTER_PREFIX:-hocx}-claude-inflight,${ROUTER_PREFIX:-hocx}-claude-ratelimit"
+      - "traefik.http.services.${ROUTER_PREFIX:-hocx}-claude-connector.loadbalancer.server.port=8000"
+      - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-claude-inflight.inflightreq.amount=30"
+      - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-claude-inflight.inflightreq.sourcecriterion.ipstrategy.depth=0"
+      - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-claude-ratelimit.ratelimit.average=120"
+      - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-claude-ratelimit.ratelimit.burst=60"
+      - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-claude-ratelimit.ratelimit.period=1m"
     logging:
       driver: json-file
       options:
@@ -1413,6 +1580,9 @@ networks:
   cache:
     internal: true
   storage:
+    internal: true
+  # Videos (1.8.0): nur Datenbank und media-worker, kein Internet
+  media:
     internal: true
 
 volumes:

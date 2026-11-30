@@ -28,6 +28,50 @@ export type SessionInfo = {
   shared_submission_photos?: boolean;
   roles: RoleRef[];
   bridge_redirect_url: string | null;
+  /** Betriebsschalter VIDEO_UPLOADS_ENABLED (1.8): false = Galerie-Upload nimmt keine Videos an. */
+  video_uploads_enabled?: boolean;
+};
+
+export type MediaKind = "image" | "video";
+export type VideoState = "pending" | "processing" | "ready" | "failed" | "blocked";
+// copies_disabled: Verein hat Abspielkopien abgeschaltet, Video nicht browsertauglich (mode "none").
+// quota bei video_state "ready": abspielbar über das Original, nur die Kopie fehlt (Hinweis, kein Fehler).
+export type VideoError = "unreadable" | "timeout" | "too_long" | "quota" | "storage" | "copies_disabled";
+export type VideoPlaybackMode = "original" | "remux" | "transcode" | "none";
+
+/** POST /api/stored-files/{id}/video/prepare */
+export type VideoPrepareResult = {
+  status: "ready" | "preparing" | "processing" | "failed" | "unavailable";
+  playback_url: string | null;
+};
+
+/** GET /api/stored-files/{id}/metadata → video (1.8) */
+export type StoredFileVideoMetadata = {
+  duration_ms: number | null;
+  container: string | null;
+  video_codec: string | null;
+  audio_codec: string | null;
+  frame_rate: number | null;
+  width: number | null;
+  height: number | null;
+  playback_mode: VideoPlaybackMode | null;
+  state: VideoState | null;
+  error_code: VideoError | null;
+  has_telemetry: boolean;
+};
+
+/** GET/PATCH /api/media-settings (settings.manage) */
+export type MediaSettings = {
+  video_playback_copies: boolean;
+  /** Vorhandene Abspielkopien und Vorschauen (Rückfrage beim Ausschalten) */
+  copies_count: number;
+  copies_bytes: number;
+  /** Nur nach dem Löschen: freigegebener Speicher */
+  freed_bytes?: number | null;
+  /** Fertige Videos ohne Kopie wegen der Einstellung (Rückfrage beim Wiedereinschalten) */
+  videos_without_copies: number;
+  /** Nur nach dem Wiedereinschalten mit Nachholen: eingereihte Videos */
+  requeued_videos?: number | null;
 };
 
 export type RoleRef = {
@@ -450,7 +494,24 @@ export type FileOverviewItem = {
   created_at: string;
   source: FileOverviewSource;
   is_image: boolean;
+  /** Videos (1.8): Galerie-Medium der Art Video; is_image bleibt dann false. Fehlt bei älteren Antworten. */
+  is_video?: boolean;
+  /** "image" | "video" für Galerie-Medien, null für Dokumente. */
+  media_kind?: MediaKind | null;
+  /** Videos: Dauer in Millisekunden (null solange unbekannt). */
+  duration_ms?: number | null;
+  /** Videos: Verarbeitung durch den Media-Worker (null für Nicht-Videos). */
+  video_state?: VideoState | null;
+  video_error?: VideoError | null;
+  video_playback_mode?: VideoPlaybackMode | null;
+  /** Videos: Range-fähiger Strom der für die Person richtigen Fassung - nie content_url abspielen. */
+  playback_url?: string | null;
+  /** Videos: grosses Standbild (404, solange nicht erzeugt). */
+  poster_url?: string | null;
+  /** Videos: stumme Hover-Vorschau (null, wenn keine erzeugt wird). */
+  preview_url?: string | null;
   content_url: string;
+  /** Bei Videos das kleine Poster (480 px), 404 solange der Media-Worker es nicht erzeugt hat. */
   thumbnail_url: string | null;
   tags_url: string;
   metadata_url: string;
@@ -600,11 +661,17 @@ export type CalendarFeed = {
   todo_scope: "mine" | "all";
   include_completed: boolean;
   hide_details: boolean;
+  /** Tag-Filter (1.9): mindestens einer der Tags; leer = alles */
+  filter_tags: string[];
+  /** Info-Termine «Ferien & Feiertage» mitliefern (nur Termin-Abo) */
+  include_holidays?: boolean;
   created_at: string;
   token_created_at: string;
   last_accessed_at: string | null;
   status: "active" | "invalid";
 };
+
+export type CalendarTagOptions = { events: string[]; todos: string[] };
 
 export type PublicShareFile = {
   id: string;
@@ -648,6 +715,8 @@ export type SimilarityGroupList = {
 
 export type PhotoAnalysisProgress = {
   total_images: number;
+  /** Fotos und Videos (1.8); für den Zähler der Galerie */
+  total_media?: number;
   analyzed_images: number;
   pending_images: number;
   active_jobs: number;
@@ -657,6 +726,8 @@ export type PhotoAnalysisProgress = {
 export type FileStats = {
   document_count: number;
   photo_count: number;
+  /** Videos (1.8), getrennt von photo_count. */
+  video_count?: number;
   total_bytes: number;
 };
 
@@ -796,7 +867,7 @@ export type UploadJobDetail = UploadJob & {
   file_count: number;
 };
 export type UploadItemFileState = "ok" | "trashed" | "deleted" | "infected_later" | "scan_pending" | "hidden";
-export type UploadJobItemFile = { id: string | null; state: UploadItemFileState; is_image: boolean; thumbnail_url: string | null };
+export type UploadJobItemFile = { id: string | null; state: UploadItemFileState; is_image: boolean; is_video?: boolean; thumbnail_url: string | null };
 export type UploadJobItem = {
   id: number;
   position: number;
@@ -900,7 +971,9 @@ export type UploadFailureCode =
   | "infected"
   | "quota_exceeded"
   | "heic_unreadable"
-  | "rule_violation";
+  | "rule_violation"
+  // Betrieb hat Video-Uploads abgeschaltet (VIDEO_UPLOADS_ENABLED=false, 1.8)
+  | "videos_disabled";
 
 export type GalleryUploadJobDetail = GalleryUploadJob & {
   imported_items: FileOverviewItem[];
@@ -974,6 +1047,8 @@ export type StoredFileMetadata = {
   upload_job?: UploadJobOfFile | null;
   // Ortsname (0260) für alle, die das Foto sehen; Koordinaten nur in gps
   place?: PhotoPlace | null;
+  /** Videos (1.8): technische Angaben, null für Bilder */
+  video?: StoredFileVideoMetadata | null;
 };
 
 export type SubmissionUploadLogEntry = {
@@ -1214,7 +1289,15 @@ export type PublicFeature = {
   standalone_price_monthly_rp: number | null;
 };
 
-export type PublicPlanComparison = { plans: PublicPlan[]; features: PublicFeature[] };
+export type PublicPlanComparison = {
+  plans: PublicPlan[];
+  features: PublicFeature[];
+  /** Mindestens ein buchbares Speicher-Zusatzpaket im Katalog */
+  storage_packages_available?: boolean;
+};
+
+/** Abgerundete Anzahl Organisationen (GET /api/public/customers/count), null unter der Mindestzahl. */
+export type PublicCustomerCount = { organizations_at_least: number | null };
 
 /** Kunde fuer "Im Einsatz bei" auf der oeffentlichen Website (GET /api/public/customers). */
 export type PublicCustomerLogo = {
@@ -1257,7 +1340,8 @@ export type AdminTenantPage = {
 
 // User-facing groupings (see storage_service.py's docstring): uploaded images, other uploads,
 // generated PDF exports, and the catch-all "everything else" bucket.
-export type StorageCategoryKey = "photos" | "files" | "protocols" | "trash" | "other";
+// videos: Original-Videos; video_copies: Abspielkopien und Hover-Vorschauen (1.8)
+export type StorageCategoryKey = "photos" | "videos" | "video_copies" | "files" | "protocols" | "trash" | "other";
 
 export type StorageCategoryUsage = {
   key: StorageCategoryKey;
@@ -1536,6 +1620,8 @@ export type SystemHealthEvent = {
   title: string;
   message: string;
   created_at: string;
+  /** Von ntfy angenommen; null = (noch) nicht zugestellt */
+  notified_at?: string | null;
 };
 
 /** Abgewiesene neue Nutzer bei Überlast je Mandant (letzte 7 Tage). */
@@ -1732,6 +1818,8 @@ export type EventSummary = {
   /** Programm (Markdown), wie Beschreibung und Spezial-Texte. */
   program?: string | null;
   cycle_assignments: CycleAssignment[];
+  /** Aus einer externen Quelle verwaltet (OpenHolidays); managed false = von Hand geändert. */
+  integration_source?: { provider: string; managed: boolean } | null;
   created_at: string;
   updated_at: string;
 };
@@ -3210,7 +3298,7 @@ export type ParticipantInvite = {
 /** POST /api/search (routes/search.py): Treffer der globalen Suche aus der Datenbank. */
 export type GlobalSearchResult = {
   people: { id: string; name: string; email: string | null; is_active: boolean }[];
-  files: { id: string; name: string; is_image: boolean; context: string }[];
+  files: { id: string; name: string; is_image: boolean; is_video?: boolean; context: string }[];
   /** Elemente der Bibliothek und ihre Blöcke (nur mit templates.edit) */
   elements?: { id: string; title: string; description: string | null }[];
   blocks?: { element_id: string; element_title: string; block_id: number; title: string }[];

@@ -150,7 +150,14 @@
     "eventSet": "Assegna in modo fisso",
     "eventAuto": "Automaticamente per data",
     "eventLinkedToast": "{count, plural, one {1 foto assegnata all'evento.} other {# foto assegnate all'evento.}}",
-    "eventAutoToast": "{count, plural, one {1 foto è di nuovo assegnata automaticamente per data.} other {# foto sono di nuovo assegnate automaticamente per data.}}"
+    "eventAutoToast": "{count, plural, one {1 foto è di nuovo assegnata automaticamente per data.} other {# foto sono di nuovo assegnate automaticamente per data.}}",
+    "activityProgress": "Assegnazione dell'attività",
+    "activityAction": "Attività",
+    "activityPlaceholder": "Scegli attività",
+    "activitySet": "Assegna in modo fisso",
+    "activityAuto": "Automaticamente per ora di scatto",
+    "activityLinkedToast": "{count, plural, one {1 foto assegnata all'attività.} other {# foto assegnate all'attività.}}",
+    "activityAutoToast": "{count, plural, one {1 foto è di nuovo assegnata automaticamente per ora di scatto.} other {# foto sono di nuovo assegnate automaticamente per ora di scatto.}}"
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# foto} other {# foto}}",
@@ -209,7 +216,18 @@
     "includeGps": "Invia i dati GPS dell’immagine",
     "helpTopic": "Caricare foto",
     "help": "Immagini fino a 100 MB, file ZIP fino a 10 GB. Le immagini identiche non vengono salvate due volte; le nuove foto sono visibili ovunque solo dopo il controllo antivirus.",
-    "helpLabel": "Limiti, duplicati e controllo antivirus"
+    "helpLabel": "Limiti, duplicati e controllo antivirus",
+    "descriptionWithVideos": "Immagini fino a 100 MB, video (MP4, MOV, M4V) fino a 1 GB, ZIP fino a 10 GB, anche intere cartelle. Le selezioni grandi vengono suddivise automaticamente in più incarichi. Le immagini vengono prima verificate nel browser e quelle già presenti non vengono ritrasferite; tutto viene controllato per virus.",
+    "statusVideo": "Video · pronto",
+    "largeVideoHint": "Video grande: con una connessione lenta il caricamento dura a lungo e può interrompersi dopo un’ora. Lascia aperta questa finestra finché il caricamento è terminato.",
+    "videoAudioHint": "I video contengono spesso audio – anche le voci di altre persone. Carica solo video che possono essere mostrati all’interno della società.",
+    "uploadCountMedia": "{count, plural, one {Carica # file} other {Carica # file}}",
+    "problems": {
+      "tooManyFiles": "Al massimo {max, number} file per selezione. Per raccolte più grandi usa un file ZIP.",
+      "selectionTooLarge": "Una selezione può essere al massimo di {max} in totale.",
+      "fileTooLarge": "«{name}» è troppo grande (massimo {max}).",
+      "videosDisabled": "«{name}»: il caricamento di video è attualmente disattivato. Le Live Photo (immagine con clip omonimo) funzionano ancora."
+    }
   },
   "shareModal": {
     "actionAriaLabelActive": "Rimuovi l’accesso per {name}",
@@ -332,7 +350,15 @@
     "blockedBadge": "Bloccata",
     "scanningHint": "Controllo antivirus in corso – l’anteprima apparirà a breve.",
     "blockedHint": "Bloccata: non è stato possibile controllare il file per virus.",
-    "previewUnavailable": "Anteprima non disponibile"
+    "previewUnavailable": "Anteprima non disponibile",
+    "video": {
+      "processingBadge": "In elaborazione",
+      "failedBadge": "Non riproducibile",
+      "downloadOnlyBadge": "Solo download",
+      "processingHint": "Il video è in elaborazione – il fotogramma apparirà a breve.",
+      "openAriaLabel": "Apri il video {name}",
+      "openAriaLabelDuration": "Apri il video {name}, durata {duration}"
+    }
   },
   "view": {
     "albumLinkWithCount": "{name} ({count})",
@@ -423,7 +449,13 @@
     "editUploadAction": "Modifica",
     "jobSelectTruncated": "Sono state selezionate le prime {count, number} foto. Per le altre restringi per fotocamera.",
     "jobSelectPartial": "{count, plural, one {1 foto di questo caricamento non può essere modificata e non è selezionata.} other {# foto di questo caricamento non possono essere modificate e non sono selezionate.}}",
-    "activitiesLink": "Attività"
+    "activitiesLink": "Attività",
+    "mediaFilter": {
+      "label": "Tipo di media",
+      "image": "Foto",
+      "video": "Video",
+      "all": "Tutti"
+    }
   },
   "viewer": {
     "analysisPending": "Analisi in sospeso",
@@ -438,7 +470,9 @@
     "downloadOptions": {
       "both": "Immagine e video (ZIP)",
       "image": "Immagine (JPEG)",
-      "video": "Video (MP4)"
+      "video": "Video (MP4)",
+      "videoOriginal": "Originale",
+      "videoPlayback": "MP4 (copia riproducibile)"
     },
     "exposureFormat": "{label} · {percent}%",
     "exposureLabel": "Esposizione",
@@ -612,7 +646,24 @@
     "tagsHint": "Visibili e utilizzabili come filtro.",
     "keywordsStatus": "solo ricerca",
     "faceDetectedHint": "Volto rilevato",
-    "noFaceHint": "Nessun volto"
+    "noFaceHint": "Nessun volto",
+    "downloadVideo": "Scarica video",
+    "video": {
+      "preparing": "Preparazione del video …",
+      "processing": "Elaborazione del video …",
+      "timeout": "La preparazione richiede più tempo del previsto. Riapri il video più tardi.",
+      "failed": "Questo video non può essere riprodotto – solo download.",
+      "tooLong": "Più di 30 minuti – solo download.",
+      "downloadOnly": "Questo video non si riproduce in tutti i browser e non ha una copia riproducibile – solo download.",
+      "downloadOnlyQuota": "Manca la copia riproducibile di questo video perché è stata raggiunta la quota di spazio – solo download.",
+      "blocked": "Bloccato: non è stato possibile controllare il video per virus.",
+      "downloadOriginal": "Scarica l’originale",
+      "captureDateHint": "Per i video una data di scatto corretta vale solo in hocX – il file stesso non viene modificato.",
+      "durationLabel": "Durata",
+      "codecLabel": "Formato",
+      "frameRateValue": "{fps, number} fps",
+      "downloadOnlyCopiesDisabled": "Senza copia di riproduzione questo video non si riproduce in tutti i browser – scaricalo."
+    }
   },
   "dateMarker": {
     "estimated": "Data di scatto stimata",
@@ -625,7 +676,9 @@
   },
   "timeline": {
     "loading": "Caricamento delle foto",
-    "scrubberLabel": "Linea del tempo: vai a una data"
+    "scrubberLabel": "Linea del tempo: vai a una data",
+    "pillDayOf": "Giorno {day} di {days}",
+    "scrubberHint": "Frecce: mese successivo o precedente. Pag su/giù: anno. Home/Fine: inizio o fine."
   },
   "fromSubmissions": {
     "title": "Foto dalle consegne",
@@ -831,7 +884,7 @@
     "savedToast": "Attività salvata. Le foto vengono riassociate.",
     "deletedToast": "Attività eliminata.",
     "deleteTitle": "Elimina attività",
-    "deleteMessage": "Eliminare «{title}»? {count, plural, =0 {Nessuna foto è associata.} one {L'associazione di # foto va persa; la foto resta.} other {L'associazione di # foto va persa; le foto restano.}}",
+    "deleteMessage": "Eliminare «{title}»? {count, plural, =0 {Nessuna foto è associata.} one {# foto viene riassegnata (all'attività più piccola successiva che corrisponde, se esiste); la foto resta.} other {# foto vengono riassegnate (all'attività più piccola successiva che corrisponde, se esiste); le foto restano.}}",
     "createTitle": "Nuova attività",
     "editTitle": "Modifica attività",
     "form": {
@@ -883,12 +936,8 @@
       "importError": "Importazione non riuscita."
     },
     "viewer": {
-      "title": "Attività",
-      "confirmed": "confermata",
-      "confirm": "Conferma",
-      "remove": "Rimuovi",
-      "removeLabel": "Rimuovi associazione a «{title}»",
-      "decideError": "Impossibile modificare l'associazione."
+      "label": "Attività",
+      "moreTitles": "{titles}, +{count}"
     }
   }
 }

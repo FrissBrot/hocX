@@ -1,0 +1,86 @@
+import { test, expect } from "@playwright/test";
+
+// Landing Page v2 (Design «hocX Landing Page v2»): Inhalte aus den öffentlichen Endpunkten
+// (Abos, Kunden), Neuigkeiten aus website/content, Bedienung per Tastatur (Produkt-Tour, Fragen),
+// Seite «Neuigkeiten». Legt Screenshots (Light/Dark, 1440 und 390 px) ab.
+
+test("Landing Page: Daten aus dem Katalog und Bedienung per Tastatur", async ({ page }) => {
+  test.setTimeout(180_000);
+  const comparison = await (await page.request.get("/api/public/plan-comparison")).json();
+  const customers: { name: string }[] = await (await page.request.get("/api/public/customers")).json();
+  const count = await page.request.get("/api/public/customers/count");
+  expect(count.ok()).toBe(true);
+  expect(Object.keys(await count.json())).toEqual(["organizations_at_least"]);
+
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/website");
+  await expect(page.getByRole("heading", { level: 1, name: /Von der Sitzung zum fertigen Protokoll/ })).toBeVisible({ timeout: 60_000 });
+
+  // Abos genau wie im Katalog, Kunden genau wie freigegeben
+  const pricing = page.locator("#preise");
+  for (const plan of comparison.plans) await expect(pricing.getByRole("heading", { name: plan.name, exact: true })).toBeVisible();
+  for (const customer of customers) await expect(page.getByRole("region", { name: "Im Einsatz bei" }).getByText(customer.name, { exact: true })).toBeVisible();
+
+  // Produkt-Tour: ein Tab-Halt, Pfeiltasten wechseln den Bereich
+  const firstTab = page.getByRole("tab").first();
+  await firstTab.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Pendenzen" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Pendenzen" })).toBeFocused();
+
+  // Fragen: per Tastatur auf- und zuklappen
+  const question = page.locator(".ws-faq-question").nth(1);
+  await question.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".ws-faq-item").nth(1)).toHaveAttribute("open", "");
+
+  // Neuigkeiten
+  await page.getByRole("link", { name: "Alle Neuigkeiten →" }).click();
+  await expect(page).toHaveURL(/\/website\/changes$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Neue Funktionen in hocX" })).toBeVisible();
+  await expect(page.locator(".ws-release").first()).toBeVisible();
+});
+
+test("Landing Page: Screenshots Light/Dark, 1440 und 390 px", async ({ page }) => {
+  test.setTimeout(240_000);
+  for (const theme of ["light", "dark"]) {
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto("/website");
+      await page.evaluate((value) => localStorage.setItem("hocx-theme", value), theme);
+      await page.reload();
+      // Die Seite selbst (nicht die Fehlerseite): Hero-Titel und Preisabschnitt
+      await expect(page.getByRole("heading", { level: 1, name: /Von der Sitzung zum fertigen Protokoll/ })).toBeVisible({ timeout: 60_000 });
+      await expect(page.locator("#preise")).toBeAttached();
+      // keine waagrechte Scrollleiste
+      const overflow = await page.evaluate(() =>
+        document.documentElement.scrollWidth <= window.innerWidth
+          ? []
+          : [...document.querySelectorAll("body *")]
+              .filter((element) => {
+                if (element.getBoundingClientRect().right <= window.innerWidth + 1) return false;
+                // In einem eigenen Scroll-/Clip-Bereich (z. B. Vergleichstabelle) zählt es nicht
+                for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+                  if (getComputedStyle(parent).overflowX !== "visible") return false;
+                }
+                return true;
+              })
+              .slice(0, 8)
+              .map((element) => `${element.tagName.toLowerCase()}.${element.className} → ${Math.round(element.getBoundingClientRect().right)}`)
+      );
+      expect(overflow, `${theme} ${width}`).toEqual([]);
+      // Auch nichts, was nur die (versteckte) Seitenbreite vergrössert: der Inhalt bleibt in der Spalte
+      const contentWidth = await page.evaluate(() =>
+        Math.max(...[...document.querySelectorAll("main > *, header, footer")].map((element) => element.scrollWidth))
+      );
+      expect(contentWidth, `${theme} ${width}`).toBeLessThanOrEqual(width);
+      // Auf die Viewport-Breite zugeschnitten (body schneidet waagrecht ab, fullPage misst sonst mehr)
+      const height = await page.evaluate(() => document.documentElement.scrollHeight);
+      await page.screenshot({ path: `test-results/website-v2-${theme}-${width}.png`, fullPage: true, clip: { x: 0, y: 0, width, height } });
+      await page.goto("/website/changes");
+      await expect(page.getByRole("heading", { level: 1, name: "Neue Funktionen in hocX" })).toBeVisible();
+      const changesHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+      await page.screenshot({ path: `test-results/website-v2-changes-${theme}-${width}.png`, fullPage: true, clip: { x: 0, y: 0, width, height: changesHeight } });
+    }
+  }
+});

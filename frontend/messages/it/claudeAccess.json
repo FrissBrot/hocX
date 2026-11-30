@@ -1,0 +1,477 @@
+{
+  "areas": {
+    "protocols": "Verbali",
+    "photos": "Foto"
+  },
+  "areaDescriptions": {
+    "protocols": "Verbali conclusi come testo, senza multe né finanze. Mai le bozze.",
+    "photos": "Foto ridotte (1024 px) e senza luogo, fotocamera e numero di serie."
+  },
+  "status": {
+    "pending": "Pronto per il collegamento",
+    "pending_expired": "Finestra temporale scaduta",
+    "active": "Attivo",
+    "limited": "Limitato",
+    "revoked": "Revocato",
+    "expired": "Scaduto"
+  },
+  "sources": {
+    "gallery_upload": "Caricamento in galleria",
+    "protocol_image": "Immagine nel verbale",
+    "submission_upload": "Casella di consegna",
+    "word_import": "Importazione Word",
+    "protocol_export": "Esportazione del verbale",
+    "cloud_import": "Importazione cloud",
+    "ecamp": "eCamp"
+  },
+  "summary": {
+    "noAreas": "Nessun ambito condiviso",
+    "onlyFinal": "Solo verbali conclusi, mai bozze",
+    "allTemplates": "Tutti i modelli",
+    "templates": "Modelli: {names}",
+    "range": "Periodo: dal {from} al {to}",
+    "from": "Dal {from}",
+    "to": "Fino al {to}",
+    "masked": "Nomi delle persone nascosti",
+    "unmasked": "Nomi delle persone visibili",
+    "albums": "Album: {names}",
+    "sources": "Fonti: {names}",
+    "tags": "Tag: {names}",
+    "photoCount": "{count, plural, one {# foto scelta singolarmente} other {# foto scelte singolarmente}}",
+    "originals": "Originali consentiti (senza luogo, numero di serie e proprietario)",
+    "previewOnly": "Solo immagini ridotte",
+    "allPhotos": "Tutte le foto proprie dell'organizzazione"
+  },
+  "maskingLimits": "Vengono mascherati solo i nomi noti delle persone del club. Soprannomi, abbreviazioni e nomi di terzi restano visibili.",
+  "errors": {
+    "claude_unavailable": "L'accesso Claude al momento non è possibile per te.",
+    "claude_ack_required": "Conferma prima l'avviso.",
+    "claude_connection_limit": "Hai già {max} collegamenti. Revocane prima uno.",
+    "claude_expiry_too_long": "La durata è troppo lunga. Al massimo {max_days} giorni.",
+    "claude_area_not_allowed": "Un ambito scelto non è consentito dall'organizzazione.",
+    "claude_originals_not_allowed": "L'organizzazione non consente gli originali.",
+    "claude_masking_forced": "L'organizzazione richiede che i nomi siano nascosti.",
+    "claude_invalid_reference": "Un modello, un album o una foto scelti non sono più disponibili.",
+    "claude_invalid_config": "I filtri non sono validi. Controlla i dati inseriti.",
+    "claude_connection_not_found": "Questo collegamento non esiste più.",
+    "claude_connection_ended": "Questo collegamento è già terminato.",
+    "claude_user_not_found": "Questo membro non esiste più.",
+    "feature_not_booked": "L'accesso Claude non è incluso nell'abbonamento dell'organizzazione.",
+    "rate_limited": "Troppi tentativi. Attendi un momento."
+  },
+  "filters": {
+    "dateFrom": "Dal",
+    "dateTo": "Al",
+    "rangeInvalid": "La data di fine è precedente alla data d'inizio.",
+    "protocols": {
+      "legend": "Verbali",
+      "onlyFinal": "Claude vede solo i verbali conclusi. Bozze, multe e blocchi finanziari non sono mai inclusi.",
+      "templates": "Modelli",
+      "allTemplates": "Tutti i modelli",
+      "templatesHelp": "Senza selezione valgono tutti i modelli.",
+      "maskNames": "Nascondi i nomi delle persone",
+      "maskHelp": "Rimuove i nomi da presenze, responsabili ed entrate/uscite e sostituisce i nomi noti nel testo.",
+      "maskForced": "L'organizzazione richiede che i nomi siano sempre nascosti."
+    },
+    "photos": {
+      "legend": "Foto",
+      "lead": "Scegli album e/o singole foto. Fonte, tag e periodo limitano ulteriormente il risultato.",
+      "minorsHint": "Le foto possono mostrare bambini e giovani. Condividi solo album per i quali esiste un consenso.",
+      "albums": "Album",
+      "noAlbum": "Nessun album scelto",
+      "albumOption": "{name} ({count, plural, one {# foto} other {# foto}})",
+      "sources": "Fonte",
+      "anySource": "Tutte le fonti",
+      "tags": "Tag",
+      "anyTag": "Tutti i tag",
+      "single": "Singole foto",
+      "singleHelp": "Scegli inoltre singole foto tramite la ricerca (nome del file, almeno 2 caratteri).",
+      "searchPlaceholder": "Cerca foto",
+      "clearSearch": "Cancella la ricerca",
+      "searching": "Ricerca in corso …",
+      "searchFailed": "La ricerca non è riuscita.",
+      "noResults": "Nessuna foto trovata.",
+      "results": "Risultati",
+      "photoOption": "{name} ({date})",
+      "selectedCount": "{count, plural, one {# foto scelta singolarmente} other {# foto scelte singolarmente}}",
+      "unknownPhoto": "Foto scelta",
+      "remove": "Rimuovi {name}",
+      "unbounded": "Senza album né selezione singola, Claude vede tutte le foto proprie dell'organizzazione, limitate solo da fonte, tag e periodo. Meglio scegliere singoli album.",
+      "originals": "Consenti gli originali in piena risoluzione",
+      "originalsHelp": "Per lavori di grafica: Claude può caricare l'originale, senza luogo, numero di serie e proprietario. Limite giornaliero proprio, ogni accesso è registrato.",
+      "originalsNotAllowed": "L'organizzazione non consente gli originali. Claude vede solo immagini ridotte.",
+      "narrow": "Limita ulteriormente (vale per tutte le foto sopra):"
+    }
+  },
+  "wizard": {
+    "title": "Collega Claude",
+    "titleEdit": "Modifica il collegamento",
+    "stepsLabel": "Passaggi",
+    "steps": {
+      "name": "Nome e scadenza",
+      "areas": "Ambiti",
+      "filters": "Filtri",
+      "summary": "Riepilogo"
+    },
+    "name": {
+      "label": "Nome del collegamento",
+      "help": "Per riconoscerlo, ad es. «Verbali del comitato»."
+    },
+    "expiry": {
+      "label": "Valido per",
+      "labelEdit": "Nuova durata da oggi",
+      "keep": "Invariata",
+      "days": "{count, plural, one {# giorno} other {# giorni}}",
+      "help": "Dopo, il collegamento va creato di nuovo. Al massimo {max} giorni (stabilito dall'organizzazione)."
+    },
+    "areas": {
+      "help": "Scegli cosa può leggere Claude. Tutto il resto resta disattivato.",
+      "none": "Nessun ambito scelto."
+    },
+    "optionsFailed": "Non è stato possibile caricare gli elenchi di selezione.",
+    "notice": "Trasmetti questi dati al tuo account Claude. hocX non ha alcuna influenza su ciò che vi succede. Condividi solo ciò che ti serve per il tuo lavoro nell'organizzazione.",
+    "consent": "Ho letto l'avviso e condivido questi dati con il mio account Claude.",
+    "stepUpHint": "Per crearlo confermi ancora una volta il tuo accesso.",
+    "done": {
+      "title": "Ora collega in Claude"
+    },
+    "actions": {
+      "cancel": "Annulla",
+      "back": "Indietro",
+      "next": "Avanti",
+      "create": "Crea collegamento",
+      "saveChanges": "Salva le modifiche",
+      "finish": "Fine"
+    },
+    "toasts": {
+      "created": "Collegamento «{name}» creato",
+      "updated": "Collegamento «{name}» salvato",
+      "failed": "Non è stato possibile salvare il collegamento."
+    }
+  },
+  "preview": {
+    "title": "Cosa vedrebbe Claude",
+    "loading": "Calcolo dell'anteprima …",
+    "failed": "Non è stato possibile calcolare l'anteprima.",
+    "protocols": "{count, plural, =0 {Nessun verbale} one {{formatted} verbale} other {{formatted} verbali}}",
+    "photos": "{count, plural, =0 {Nessuna foto} one {{formatted} foto} other {{formatted} foto}}",
+    "photosOriginals": "(anche come originale)",
+    "photosReduced": "(ridotte)",
+    "sample": "Esempio: {title}"
+  },
+  "howTo": {
+    "pendingIntro": "Il collegamento è pronto per 30 minuti. In questo tempo aggiungi l'indirizzo qui sotto in Claude e conferma la richiesta.",
+    "urlLabel": "Indirizzo del connettore",
+    "urlHelp": "Lo stesso indirizzo per tutte le organizzazioni. Il tuo collegamento determina quali dati vede Claude.",
+    "step1": "In Claude (claude.ai o l'app) apri Impostazioni › Connettori.",
+    "step2": "Scegli «Aggiungi connettore personalizzato» e incolla l'indirizzo.",
+    "step3": "Claude apre hocX: accedi e conferma il collegamento.",
+    "step4": "Dopo, Claude può leggere i dati condivisi, solo in lettura.",
+    "teamHint": "Negli account Claude Team ed Enterprise il connettore viene aggiunto da un owner."
+  },
+  "log": {
+    "title": "Accessi: {name}",
+    "description": "Momento, strumento, ambito e numero. Nessun contenuto, nessun termine di ricerca. Le voci restano {days} giorni.",
+    "loading": "Caricamento degli accessi …",
+    "failed": "Non è stato possibile caricare gli accessi.",
+    "empty": "Nessun accesso in questo periodo.",
+    "columns": {
+      "at": "Ora",
+      "tool": "Strumento",
+      "area": "Ambito",
+      "outcome": "Risultato",
+      "count": "Numero"
+    },
+    "outcome": {
+      "ok": "Fornito",
+      "denied": "Rifiutato",
+      "limited": "Limite raggiunto",
+      "error": "Errore"
+    },
+    "tools": {
+      "hocx_overview": "Panoramica",
+      "photos_search": "Cerca foto",
+      "photos_list_albums": "Elenca album",
+      "photo_get_image": "Carica foto",
+      "photo_get_original": "Carica originale",
+      "protocols_list": "Elenca verbali",
+      "protocol_get": "Leggi verbale"
+    },
+    "loadMore": "Carica i più vecchi",
+    "outcomeWithReason": "{outcome}: {reason}",
+    "denyReasons": {
+      "unauthenticated": "Accesso scaduto o revocato",
+      "unknown_tool": "Strumento sconosciuto",
+      "invalid_arguments": "Dati non validi",
+      "platform_disabled": "Disattivato su tutta la piattaforma",
+      "feature_not_booked": "Non incluso nell’abbonamento",
+      "tenant_disabled": "Disattivato dal club",
+      "user_blocked": "Membro bloccato",
+      "user_not_allowed": "Membro non abilitato",
+      "area_not_in_connection": "Ambito non incluso nella connessione",
+      "area_capped": "Ambito disattivato dal limite",
+      "area_denied": "Ambito al momento non condiviso",
+      "permission_missing": "Nessun diritto di lettura",
+      "not_found": "Non trovato o non condiviso",
+      "originals_not_allowed": "Originali non consentiti",
+      "image_too_large": "Immagine troppo grande",
+      "image_unreadable": "Immagine non leggibile",
+      "no_verifier": "Controllo di sicurezza interno",
+      "token_reuse": "Chiave d’accesso usata due volte, connessione terminata",
+      "calls_per_minute": "Richieste al minuto",
+      "calls_per_day": "Richieste al giorno",
+      "images_per_day": "Immagini al giorno",
+      "originals_per_day": "Originali al giorno",
+      "text_chars_per_day": "Quantità di testo al giorno",
+      "limiter_unavailable": "Controllo dei limiti non disponibile",
+      "internal": "Errore interno"
+    }
+  },
+  "user": {
+    "title": "Claude",
+    "description": "Consenti al tuo Claude personale di leggere dati scelti dell'organizzazione. Claude non può modificare nulla in hocX.",
+    "empty": "Ancora nessun collegamento.",
+    "limitReached": "Hai {max} collegamenti, non è possibile aggiungerne altri. Revocane uno per crearne uno nuovo.",
+    "showFilters": "Mostra filtri",
+    "showHowTo": "Come aggiungere hocX in Claude",
+    "closed": "{count, plural, one {# collegamento terminato} other {# collegamenti terminati}}",
+    "unavailable": {
+      "feature_not_booked": "L'accesso Claude non è incluso nell'abbonamento dell'organizzazione.",
+      "platform_disabled": "L'accesso Claude è attualmente disattivato per tutti.",
+      "tenant_disabled": "La tua organizzazione non ha attivato l'accesso Claude.",
+      "user_blocked": "L'accesso Claude è bloccato per te.",
+      "user_not_allowed": "L'accesso Claude non è ancora attivato per te. Chiedi agli amministratori della tua organizzazione.",
+      "no_readable_area": "Non hai diritti di lettura in nessun ambito condiviso.",
+      "connector_not_configured": "L'accesso Claude non è ancora configurato su questo server."
+    },
+    "meta": {
+      "pendingUntil": "Pronto fino alle {time}",
+      "expires": "Valido fino al {date}",
+      "noExpiry": "Senza scadenza",
+      "expired": "Scaduto il {date}",
+      "revokedBy": {
+        "user": "Revocato da te il {date}",
+        "admin": "Revocato dall'organizzazione il {date}",
+        "client": "Scollegato in Claude il {date}",
+        "reuse_detected": "Terminato per motivi di sicurezza il {date} (chiave di accesso usata due volte)",
+        "restore": "Terminato il {date} (dopo un ripristino)"
+      },
+      "lastUsed": "Ultimo accesso {date}",
+      "neverUsed": "Ancora nessun accesso",
+      "pending": "Pronto per il collegamento",
+      "pendingExpired": "La finestra temporale per collegarsi è scaduta."
+    },
+    "actions": {
+      "connect": "Collega Claude",
+      "menu": "Azioni per {name}",
+      "edit": "Modifica o prolunga",
+      "log": "Vedi accessi",
+      "revoke": "Revoca",
+      "prepare": "Ricollega"
+    },
+    "revokeConfirm": {
+      "title": "Revocare il collegamento?",
+      "message": "Claude non potrà più leggere subito alcun dato tramite «{name}». L'operazione non può essere annullata.",
+      "confirm": "Revoca"
+    },
+    "toasts": {
+      "revoked": "Collegamento «{name}» revocato",
+      "failed": "Non ha funzionato.",
+      "prepared": "«{name}» è pronto per il collegamento per 30 minuti"
+    },
+    "docsLink": "Guida"
+  },
+  "tenant": {
+    "eyebrow": "Assistente IA",
+    "intro": "I membri possono consentire al loro Claude personale di leggere dati scelti dell'organizzazione. Decidi tu se e in che misura.",
+    "loadFailed": "Non è stato possibile caricare le impostazioni.",
+    "featureMissing": "L'accesso Claude non è incluso nell'abbonamento. In «Abbonamento e utilizzo» vedi quali piani lo includono.",
+    "platformDisabled": "L'accesso Claude è attualmente disattivato per tutte le organizzazioni. Le tue impostazioni restano salvate.",
+    "stepUpHint": "Per salvare un'estensione confermi ancora una volta il tuo accesso.",
+    "access": {
+      "title": "Autorizzazione",
+      "enable": "Consenti l'accesso Claude",
+      "enableHelp": "I dati vanno ad Anthropic (USA). L'organizzazione ne resta responsabile.",
+      "connectorUrl": "Indirizzo del connettore per i membri",
+      "limits": "Limiti per collegamento: {perMinute} richieste al minuto, {perDay} al giorno, {images} immagini e {originals} originali al giorno."
+    },
+    "areas": {
+      "title": "Limite per ambito",
+      "help": "I membri possono condividere solo gli ambiti attivati qui. Seguiranno altri ambiti.",
+      "photosHint": "Le foto possono mostrare bambini e giovani. Consenti le foto solo se i consensi sono chiariti.",
+      "originals": "Consenti gli originali in piena risoluzione",
+      "originalsHelp": "Senza luogo, numero di serie e proprietario. I membri lo attivano inoltre per ogni collegamento."
+    },
+    "rules": {
+      "title": "Regole",
+      "maxExpiry": "Durata massima di un collegamento",
+      "days": "{count, plural, one {# giorno} other {# giorni}}",
+      "maxExpiryHelp": "Il valore predefinito per i nuovi collegamenti è di 90 giorni.",
+      "forceMasking": "Nascondi sempre i nomi delle persone",
+      "forceMaskingHelp": "I membri non possono allora disattivare il mascheramento dei nomi."
+    },
+    "mode": {
+      "title": "Chi può collegarsi?",
+      "only_listed": "Solo membri scelti",
+      "only_listedHelp": "Attivi i membri singolarmente (consigliato).",
+      "all_allowed": "Tutti con un ruolo adatto",
+      "all_allowedHelp": "Chi può leggere verbali o foto può collegarsi. Blocca singole persone qui sotto."
+    },
+    "actions": {
+      "save": "Salva",
+      "reset": "Annulla modifiche"
+    },
+    "enableConfirm": {
+      "title": "Consentire l'accesso Claude?",
+      "message": "I membri possono così rendere accessibili dati scelti dell'organizzazione al loro Claude personale. I dati vanno ad Anthropic (USA). L'organizzazione ne resta responsabile.",
+      "confirm": "Consenti"
+    },
+    "photosConfirm": {
+      "title": "Condividere le foto?",
+      "message": "Le foto possono mostrare bambini e giovani. Condividi le foto solo se esistono i consensi e consiglia ai membri di scegliere solo singoli album.",
+      "confirm": "Condividi le foto"
+    },
+    "blockConfirm": {
+      "title": "Bloccare il membro?",
+      "message": "{name} ha {count, plural, one {# collegamento attivo} other {# collegamenti attivi}}. Claude non potrà più leggere subito nulla tramite essi.",
+      "confirm": "Blocca"
+    },
+    "revokeConfirm": {
+      "title": "Revocare il collegamento?",
+      "message": "Claude non potrà più leggere subito alcun dato tramite «{name}» di {person}. {person} viene informato/a per e-mail.",
+      "confirm": "Revoca"
+    },
+    "users": {
+      "title": "Membri",
+      "description": {
+        "only_listed": "Solo i membri attivati possono collegare Claude. Un blocco vale sempre.",
+        "all_allowed": "Chiunque abbia il diritto di lettura può collegare Claude, tranne chi è bloccato."
+      },
+      "search": "Cerca membro",
+      "clearSearch": "Cancella la ricerca",
+      "empty": "Nessun membro.",
+      "emptyFilter": "Nessun membro per questa selezione.",
+      "stateLabel": "Accesso Claude per {name}",
+      "filter": {
+        "all": "Tutti",
+        "can_connect": "Può collegarsi",
+        "blocked": "Bloccato",
+        "not_allowed": "Non attivato"
+      },
+      "columns": {
+        "name": "Membro",
+        "effective": "Stato",
+        "connections": "Collegamenti",
+        "state": "Impostazione"
+      },
+      "effective": {
+        "can_connect": "Può collegarsi",
+        "blocked": "Bloccato",
+        "not_allowed": "Non attivato"
+      },
+      "state": {
+        "default": {
+          "only_listed": "Predefinito (non attivato)",
+          "all_allowed": "Predefinito (secondo il ruolo)"
+        },
+        "allowed": "Attivato",
+        "blocked": "Bloccato"
+      },
+      "searchFailed": "La ricerca non è riuscita.",
+      "partial": "Mostra {shown} di {total}. Usa la ricerca per trovarne altri."
+    },
+    "connections": {
+      "title": "Collegamenti",
+      "description": "{count, plural, =0 {Nessun collegamento attivo.} one {# collegamento attivo.} other {# collegamenti attivi.}} Vedi ambiti, filtri, momenti e numeri, ma nessun contenuto singolo.",
+      "empty": "Ancora nessun collegamento.",
+      "showFilters": "Filtri",
+      "neverUsed": "Mai",
+      "log": "Accessi",
+      "revoke": "Revoca",
+      "logTitle": "{name} ({person})",
+      "columns": {
+        "person": "Membro",
+        "name": "Nome",
+        "scope": "Ambiti",
+        "expires": "Valido fino al",
+        "lastUsed": "Ultimo accesso",
+        "status": "Stato",
+        "actions": "Azioni"
+      }
+    },
+    "toasts": {
+      "saved": "Impostazioni salvate",
+      "failed": "Non ha funzionato.",
+      "revoked": "Collegamento «{name}» revocato",
+      "user": {
+        "allowed": "{name} è attivato/a",
+        "blocked": "{name} è bloccato/a",
+        "default": "{name} segue di nuovo il valore predefinito"
+      }
+    },
+    "docsLink": "Guida"
+  },
+  "consent": {
+    "title": "Collegare Claude con hocX",
+    "subtitle": "{client} vorrebbe accedere in lettura, a tuo nome, ai dati di {tenant}.",
+    "loading": "Verifica della richiesta …",
+    "redirectLabel": "Dopo la conferma, inoltro a",
+    "chooseConnection": "Quale collegamento?",
+    "grant": "Claude ottiene l'accesso in lettura secondo il collegamento <strong>{name}</strong>:",
+    "expires": "Valido fino al {date}. Puoi revocare il collegamento in qualsiasi momento in «Collegamenti».",
+    "expiresUnknown": "Puoi revocare il collegamento in qualsiasi momento in «Collegamenti».",
+    "notice": "Trasmetti questi dati al tuo account Claude. hocX non ha alcuna influenza su ciò che vi succede.",
+    "readOnly": "Claude non può modificare né eliminare nulla in hocX e non vede né finanze né multe.",
+    "approve": "Collega",
+    "approving": "Collegamento in corso …",
+    "deny": "Annulla",
+    "toConnections": "Ai collegamenti",
+    "redirectInvalid": "L'inoltro non corrisponde alla richiesta ed è stato fermato.",
+    "errors": {
+      "invalid_request": "Questa richiesta non è valida. Riavvia il collegamento in Claude.",
+      "claude_consent_not_found": "Questa richiesta è scaduta o è già stata usata. Riavvia il collegamento in Claude.",
+      "claude_connection_not_found": "Il collegamento preparato è scaduto. Preparalo di nuovo in hocX in «Collegamenti».",
+      "claude_unavailable": "L'accesso Claude al momento non è possibile per te.",
+      "failed": "Non ha funzionato. Riprova."
+    },
+    "reasons": {
+      "no_pending_connection": "Non hai alcun collegamento preparato. Crealo prima in hocX in «Collegamenti» e poi riavvia il collegamento in Claude.",
+      "feature_not_booked": "L'accesso Claude non è incluso nell'abbonamento dell'organizzazione.",
+      "platform_disabled": "L'accesso Claude è attualmente disattivato per tutti.",
+      "tenant_disabled": "La tua organizzazione non ha attivato l'accesso Claude.",
+      "user_blocked": "L'accesso Claude è bloccato per te.",
+      "user_not_allowed": "L'accesso Claude non è attivato per te.",
+      "no_readable_area": "Non hai diritti di lettura in nessun ambito condiviso.",
+      "connector_not_configured": "L'accesso Claude non è ancora configurato su questo server.",
+      "other": "Il collegamento al momento non è possibile."
+    }
+  },
+  "restrictions": {
+    "user": {
+      "platform_disabled": "L'accesso Claude è attualmente disattivato per tutti.",
+      "feature_not_booked": "L'abbonamento dell'organizzazione non include più l'accesso Claude.",
+      "tenant_disabled": "L'organizzazione ha disattivato l'accesso Claude.",
+      "user_blocked": "L'organizzazione ti ha bloccato per l'accesso Claude.",
+      "user_not_allowed": "Non sei più attivato/a per l'accesso Claude.",
+      "area_capped": "Almeno un ambito non è più consentito dall'organizzazione.",
+      "originals_capped": "L'organizzazione non consente più gli originali.",
+      "session_revoked": "Dopo un cambio di password o «esci ovunque» devi ricollegarti.",
+      "account_inactive": "Il tuo account non è attivo.",
+      "invalid_config": "I filtri non sono più validi. Modifica il collegamento.",
+      "other": "Il collegamento è attualmente limitato."
+    },
+    "tenant": {
+      "platform_disabled": "Disattivato su tutta la piattaforma.",
+      "feature_not_booked": "Non più nell'abbonamento.",
+      "tenant_disabled": "Accesso Claude disattivato.",
+      "user_blocked": "Membro bloccato.",
+      "user_not_allowed": "Membro non attivato.",
+      "area_capped": "Ambito disattivato dal limite.",
+      "originals_capped": "Originali non consentiti.",
+      "session_revoked": "In attesa di un nuovo collegamento (cambio di password).",
+      "account_inactive": "Account non attivo.",
+      "invalid_config": "Filtri non validi.",
+      "other": "Limitato."
+    }
+  }
+}

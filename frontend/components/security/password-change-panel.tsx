@@ -53,10 +53,10 @@ export function PasswordChangePanel() {
   }
 
   return (
-    <form className="grid" onSubmit={(event) => void submit(event)}>
-      <div>
-        <h3>{t("title")}</h3>
-        <p className="muted">{t("description")}</p>
+    <form className="profile-card profile-card-full profile-form" onSubmit={(event) => void submit(event)}>
+      <div className="profile-card-heading">
+        <h3 className="profile-card-title">{t("title")}</h3>
+        <p className="profile-card-description">{t("description")}</p>
       </div>
       <label className="field-stack">
         <span className="field-label">{t("current")}</span>

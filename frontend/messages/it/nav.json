@@ -43,7 +43,6 @@
     "reader": "Lettore",
     "status": "Stato"
   },
-  "profileEdit": "Modifica profilo",
   "appearance": "Aspetto",
   "themeLight": "Chiaro",
   "themeDark": "Scuro",
@@ -72,6 +71,7 @@
   "design": "Impaginazione",
   "fineSettings": "Regole delle multe",
   "publicLinks": "Link di accesso",
+  "claudeAccess": "Accesso Claude",
   "related": {
     "openSettings": "Apri impostazione: {name}",
     "backToArea": "Torna a {area}"
@@ -89,5 +89,12 @@
   "settingsOverview": "Tutte le impostazioni",
   "securityLogins": "Sicurezza e accessi",
   "searchSynonyms": "Ricerca e sinonimi",
-  "externalSources": "Fonti esterne"
+  "externalSources": "Fonti esterne",
+  "myProfile": "Il mio profilo",
+  "profileSections": {
+    "profile": "Profilo",
+    "notifications": "Notifiche",
+    "security": "Sicurezza",
+    "data": "I miei dati"
+  }
 }

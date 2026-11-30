@@ -1,17 +1,5 @@
 {
   "profileModal": {
-    "title": "Benutzerprofil",
-    "description": "Persönliche Einstellungen, Sprache und Sicherheit deines Kontos.",
-    "tabs": {
-      "profile": "Profil",
-      "security": "Sicherheit",
-      "data": "Meine Daten",
-      "notifications": "Benachrichtigungen"
-    },
-    "languageLabel": "Sprache",
-    "save": "Profil speichern",
-    "logout": "Logout",
-    "saveFailed": "Profil konnte nicht gespeichert werden.",
     "personalData": {
       "description": "Lade alle Daten herunter, die hocX über dich gespeichert hat – als passwortgeschützte ZIP-Datei mit einer Excel-Tabelle und einer maschinenlesbaren JSON-Datei.",
       "download": "Meine Daten herunterladen"
@@ -21,7 +9,7 @@
       "loading": "Wird geladen …",
       "loadFailed": "Einstellungen konnten nicht geladen werden.",
       "saveFailed": "Einstellung konnte nicht gespeichert werden.",
-      "platformOff": "Der E-Mail-Versand ist auf dieser Plattform noch nicht eingerichtet.",
+      "platformOff": "Der E-Mail-Versand ist auf dieser Plattform noch nicht eingerichtet. Deine Einstellungen werden gespeichert und gelten, sobald er läuft.",
       "noEmail": "Für dein Konto ist keine E-Mail-Adresse hinterlegt.",
       "category": {
         "todo_new": {
@@ -61,11 +49,18 @@
           "hint": "Wenn eine eCamp-Verbindung mit gespeichertem Passwort pausiert wurde (z. B. weil das Passwort geändert wurde). Nur für Personen, die externe Quellen verwalten dürfen."
         }
       },
-      "securityNote": "Sicherheitshinweise (Passwort oder zweiter Faktor geändert, verdächtige Anmeldungen, viele Fehlversuche) und Links zum Zurücksetzen des Passworts bekommst du immer."
-    },
-    "docs": {
-      "notifications": "Mehr zu E-Mail-Benachrichtigungen",
-      "security": "Mehr zu Passwort und zweitem Faktor"
+      "securityNote": "Sicherheitshinweise (Passwort oder zweiter Faktor geändert, verdächtige Anmeldungen, viele Fehlversuche) und Links zum Zurücksetzen des Passworts bekommst du immer.",
+      "platformOffTitle": "E-Mail-Versand nicht eingerichtet",
+      "sentTo": "E-Mails gehen an {email}. Änderungen werden sofort gespeichert.",
+      "groups": {
+        "tasks": "Aufgaben",
+        "submissions": "Abgaben, Importe und Verbindungen",
+        "security": "Sicherheit",
+        "other": "Weitere"
+      },
+      "columnNotification": "Benachrichtigung",
+      "columnEmail": "E-Mail",
+      "alwaysTitle": "Immer per E-Mail"
     }
   },
   "logoutFailed": "Abmelden fehlgeschlagen. Bitte erneut versuchen.",
@@ -141,12 +136,116 @@
       },
       "externalSources": {
         "description": "eCamp-Lager verbinden: Aktivitäten für die Fotos holen."
+      },
+      "claudeAccess": {
+        "description": "Mitglieder geben ihrem Claude ausgewählte Vereinsdaten zum Lesen frei: Freigabe, Grenzen und Verbindungen."
       }
     }
   },
   "cards": {
     "searchSynonyms": {
       "description": "Eigene Synonyme für die Suche in Fotos und Ablage."
+    }
+  },
+  "profilePage": {
+    "hero": {
+      "label": "Konto",
+      "mfaActive": "MFA aktiv",
+      "mfaMissing": "MFA fehlt",
+      "mfaOff": "Ohne MFA"
+    },
+    "logout": {
+      "title": "Abmelden?",
+      "message": "Du wirst auf diesem Gerät abgemeldet. Andere Geräte bleiben angemeldet."
+    },
+    "nav": {
+      "label": "Profilbereiche",
+      "profile": "Angaben, Sprache, Darstellung",
+      "notifications": "Welche E-Mails du bekommst",
+      "security": "Passwort, MFA, Geräte",
+      "data": "Export deiner Daten",
+      "mailOff": "E-Mail-Versand nicht eingerichtet"
+    },
+    "docs": {
+      "account": "Hilfe zum Konto",
+      "notifications": "Mehr zu E-Mail-Benachrichtigungen",
+      "security": "Mehr zu Passwort und zweitem Faktor"
+    },
+    "descriptions": {
+      "profile": "Wer du in hocX bist, in welcher Sprache und wie hocX für dich aussieht.",
+      "notifications": "Welche E-Mails du von deiner Organisation bekommst. Wir schicken bewusst wenig: neue Aufgaben gesammelt und je Aufgabe eine Erinnerung vor und nach der Fälligkeit.",
+      "security": "Passwort, zweiter Faktor und die Geräte, auf denen du angemeldet bist.",
+      "data": "Lade alle Daten herunter, die hocX über dich gespeichert hat – als passwortgeschützte ZIP-Datei mit einer Excel-Tabelle und einer maschinenlesbaren JSON-Datei."
+    },
+    "savedAuto": "Automatisch gespeichert",
+    "account": {
+      "empty": "–",
+      "firstName": "Vorname",
+      "lastName": "Nachname",
+      "displayName": "Anzeigename",
+      "email": "E-Mail (Login)",
+      "role": "Rolle",
+      "roleSince": "{roles} · Mitglied seit {date}",
+      "personalTitle": "Persönliche Angaben",
+      "personalDescription": "Kommen aus deinem Eintrag in der Mitgliederliste von {tenant}.",
+      "personalDescriptionNoTenant": "Kommen aus deinem Eintrag in der Mitgliederliste.",
+      "whyTitle": "Warum kann ich das nicht selbst ändern?",
+      "whyText": "Name und E-Mail gehören zu deinem Eintrag in der Mitgliederliste und erscheinen in Protokollen. Die Verwaltung deiner Organisation passt sie an.",
+      "languageTitle": "Sprache",
+      "languageDescription": "Gilt für die Oberfläche und für E-Mails, die du von hocX bekommst.",
+      "languageSub": "{name} · vollständig übersetzt",
+      "languageChange": "Ändern",
+      "languageChangeLabel": "Sprache ändern",
+      "languageSaved": "Sprache gespeichert",
+      "appearanceTitle": "Darstellung",
+      "appearanceDescription": "Nur auf diesem Gerät.",
+      "appearanceHelp": "«Automatisch» folgt der Einstellung deines Geräts.",
+      "appearanceSaved": "Automatisch gespeichert"
+    },
+    "language": {
+      "title": "Sprache wählen",
+      "description": "Gilt für die Oberfläche und deine E-Mails. Andere Personen sehen hocX weiterhin in ihrer eigenen Sprache.",
+      "formatNote": "Datum und Zahlen folgen der Schweizer Schreibweise.",
+      "cancel": "Abbrechen",
+      "done": "Fertig",
+      "apply": "{language} übernehmen",
+      "search": "Sprache suchen – auch «French» oder «fr»",
+      "clearSearch": "Suche leeren",
+      "hits": "{count, plural, one {# Treffer} other {# Treffer}}",
+      "all": "Alle Sprachen ({count})",
+      "empty": "Keine Sprache gefunden.",
+      "currentSub": "{name} · aktuell",
+      "complete": "Vollständig",
+      "saveFailed": "Die Sprache konnte nicht gespeichert werden."
+    },
+    "data": {
+      "contentsTitle": "Was drin ist",
+      "exportTitle": "Export herunterladen",
+      "contents": {
+        "account": {
+          "title": "Konto und Profil",
+          "text": "Name, E-Mail, Sprache, Rolle, Eintritt"
+        },
+        "attendance": {
+          "title": "Teilnahmen und Anwesenheit",
+          "text": "Termine und Sitzungen, bei denen du eingetragen bist"
+        },
+        "tasks": {
+          "title": "Aufgaben, Bussen und Abgaben",
+          "text": "Deine Pendenzen, Bussen und Abgaben"
+        },
+        "files": {
+          "title": "Dateien und Änderungen",
+          "text": "Liste deiner Dateien und Uploads (ohne Inhalt) und deine Änderungen"
+        },
+        "security": {
+          "title": "Sicherheit und Aktivität",
+          "text": "Zweite Faktoren, Kalender-Abos, Einmal-Links und deine Einträge im Aktivitätsprotokoll"
+        }
+      },
+      "deleteTitle": "Konto löschen",
+      "deleteText": "Dein Konto gehört zu {tenant}. Möchtest du es löschen lassen, wende dich an die Verwaltung deiner Organisation.",
+      "deleteTextNoTenant": "Möchtest du dein Konto löschen lassen, wende dich an die Verwaltung deiner Organisation."
     }
   }
 }

@@ -28,7 +28,7 @@ export function uploadResultsSummary(results: UploadFileResult[], t: TFunc, noun
 // Codes, für die es eine eigene Übersetzung gibt. Regelverstösse (rule_violation) tragen den
 // Regeltext selbst in `message`; unbekannte Codes (neuerer Server) fallen auf `message` zurück.
 const TRANSLATED_FAILURES: readonly UploadFailureCode[] = [
-  "too_large", "unsupported_format", "scan_failed", "infected", "quota_exceeded", "heic_unreadable",
+  "too_large", "unsupported_format", "scan_failed", "infected", "quota_exceeded", "heic_unreadable", "videos_disabled",
 ];
 
 /** Übersetzter Grund eines Fehlschlags (IMGMETA-012) statt des deutschen Servertexts. */

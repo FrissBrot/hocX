@@ -102,6 +102,12 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Externe Quellen (1.7, Migration 0300, services/connections/sync.py). 202600081, weil
     # protocol_change_log_cleanup (Collaboration 1.7) bereits 080 belegt; 073-079 bleiben frei.
     "connection_sync": 202600081,
+    # Claude-Zugriff (1.8, Migration 0338, app/claude_access/cleanup.py). 202600090: 082-089 bleiben
+    # für parallel entwickelte 1.8-Jobs frei (z. B. Videos).
+    "claude_access_cleanup": 202600090,
+    # Feiertage/Schulferien (1.9, Migration 0360_openholidays, services/connections/holidays/sync.py).
+    # 202600360 nach der Migrationsnummer: 091-359 bleiben für parallel entwickelte Jobs frei.
+    "holiday_sync": 202600360,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

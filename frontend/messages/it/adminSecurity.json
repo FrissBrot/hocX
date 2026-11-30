@@ -685,7 +685,7 @@
     "live": "Live",
     "paused": "In pausa",
     "liveLabel": "Aggiorna automaticamente ogni 30 secondi",
-    "detailEmpty": "Nessun incidente selezionato.",
+    "auditLink": "Apri il registro di audit",
     "posture": {
       "title": "Situazione",
       "levels": {
@@ -700,14 +700,19 @@
         "attack": "{critical, plural, one {# incidente critico aperto} other {# incidenti critici aperti}}, la regola scatta ancora. La difesa agisce automaticamente.",
         "attack_mode": "Molti tentativi falliti da molte reti: la modalità attacco verifica in più i dispositivi sconosciuti."
       },
-      "stepsLabel": "Livelli della situazione"
+      "stepsLabel": "Livelli della situazione",
+      "topIncident": "Incidente aperto più importante",
+      "since": "dal {time}",
+      "moreOpen": "{count, plural, one {e # altro incidente aperto} other {e altri # incidenti aperti}}"
     },
     "kpis": {
+      "label": "Indicatori",
       "openIncidents": "Incidenti aperti",
       "openHint": "{count, plural, =0 {nessuno critico} one {# critico} other {# critici}}",
       "failures": "Tentativi falliti {range}",
       "blocked": "Respinti {range}",
-      "blockedHint": "{count, plural, =0 {nessun blocco attivo} one {# blocco attivo} other {# blocchi attivi}}",
+      "activeBlocks": "Blocchi attivi",
+      "blockedCount": "Respinti {range}: {count, number}",
       "challenged": "Verifiche aggiuntive {range}",
       "challengedHint": "Codice via e-mail o secondo fattore",
       "successes": "Riusciti {range}",
@@ -716,7 +721,8 @@
       "mttaHint": "ultimi {days} giorni",
       "vsPrevious": "{change} % rispetto al periodo precedente ({previous})",
       "noPrevious": "Periodo precedente: {previous}",
-      "sparkLabel": "Andamento: {label}"
+      "sparkLabel": "Andamento: {label}",
+      "moreLabel": "Altri indicatori"
     },
     "queue": {
       "title": "Incidenti",
@@ -727,7 +733,8 @@
         "closed": "Chiusi",
         "all": "Tutti"
       },
-      "empty": "Nessun incidente per questa selezione."
+      "empty": "Nessun incidente per questa selezione.",
+      "calm": "Nessun incidente aperto. I nuovi avvisi vengono raggruppati qui automaticamente in incidenti."
     },
     "chart": {
       "title": "Accessi nel periodo",
@@ -787,7 +794,7 @@
       "unknown": "sconosciuto"
     },
     "networks": {
-      "title": "Reti sospette",
+      "title": "Reti sospette ({range})",
       "empty": "Nessun tentativo fallito da singole reti.",
       "net": "Rete",
       "failures": "Tentativi falliti",
@@ -795,7 +802,7 @@
       "metaText": "{accounts, plural, one {# account} other {# account}} · {tenants, plural, one {# organizzazione} other {# organizzazioni}}"
     },
     "accounts": {
-      "title": "Account sospetti",
+      "title": "Account coinvolti ({range})",
       "empty": "Nessun tentativo fallito su singoli account.",
       "account": "Account",
       "failures": "Tentativi falliti",

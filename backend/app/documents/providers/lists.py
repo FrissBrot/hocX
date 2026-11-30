@@ -8,8 +8,9 @@ from typing import Any
 
 from sqlalchemy import select
 
+from app.core.permissions import P
 from app.documents.catalog import BlockSpec, ListTableParams
-from app.documents.context import BuildContext, format_date_range
+from app.documents.context import BuildContext, DocumentPermissionError, format_date_range
 from app.documents.model import Cell, ListTableBlock, TableColumn, TableData, TableGroup, TableRow
 from app.documents.providers.common import inline_text, sort_key, spec_fields, text_cell
 from app.models import Event, ListDefinition, ListEntry, Participant
@@ -230,6 +231,11 @@ def list_table(ctx: BuildContext, list_definition_id: int | None, config: dict |
 
 
 def provide(ctx: BuildContext, spec: BlockSpec, params: ListTableParams):
+    # Wie die Listen-API (/lists, /lists/{id}/entries) und /documents/sources/lists: nur mit
+    # meetings.edit. Der Katalog-Zugriff "writer" lässt auch participants.manage zu (Mitgliederdaten),
+    # das die Listen sonst nirgends öffnet.
+    if ctx.user is not None and not ctx.user.can(P.MEETINGS_EDIT):
+        raise DocumentPermissionError("writer")
     definition = ctx.require_entity(ListDefinition, params.list_id) if params.list_id else None
     config = {
         "linked_list_group_by": params.group_by,

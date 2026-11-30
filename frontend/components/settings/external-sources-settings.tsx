@@ -1,113 +1,71 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useRef, useState } from "react";
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
-import { Modal } from "@/components/ui/modal";
-import { Select } from "@/components/ui/select";
+import { FilterTabs } from "@/components/ui/filter-tabs";
 import { StatusBanner } from "@/components/ui/status-banner";
+import { Switch } from "@/components/ui/switch";
+import { ActionIcon } from "@/components/ui/action-icons";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
-import { formatDateTime } from "@/lib/utils/format";
+import { formatDateRange, formatDateTime } from "@/lib/utils/format";
 
-// Vereinseinstellungen › «Externe Quellen» (hocX 1.7, backend routes/external_sources.py).
-// Eine Verbindung holt das Programm eines eCamp-Lagers als Aktivitäten (Zeitmarker) für die Fotos.
-// Das eCamp-Passwort verlässt dieses Formular nur im Body der Anfrage, wird hier nach dem Absenden
-// geleert und vom Server nur bei «Passwort in hocX merken» (mit Zustimmung) verschlüsselt gespeichert.
+import { ConnectWizard } from "./external-sources-connect";
+import { DeleteDialog, EditDialog, SyncDialog, UploadDialog } from "./external-sources-dialogs";
+import {
+  errorCodeOf, HOLIDAY_ERRORS, HOLIDAY_PROVIDER, KNOWN_ERRORS, KNOWN_PROVIDERS, ProviderMark, SourceIcon, SYNC_TIMEOUT_MS, useProviderName,
+  type ExternalConnection, type ExternalProvider, type ExternalSource, type SyncResult,
+} from "./external-sources-shared";
 
-export type ExternalProvider = {
-  key: string;
-  enabled: boolean;
-  host: string;
-  stored_available: boolean;
-  default_interval_minutes: number;
-  min_interval_minutes: number;
-  max_interval_minutes: number;
-};
+import { HolidayDeleteDialog, HolidayDialog } from "./holiday-sources";
 
-type AuthMode = "once" | "stored" | "file";
+export type { ExternalConnection, ExternalProvider } from "./external-sources-shared";
 
-export type ExternalSource = {
-  id: string;
-  external_id: string;
-  title: string;
-  url: string | null;
-  enabled: boolean;
-  marker_count: number;
-  last_success_at: string | null;
-  last_error_code: string | null;
-};
-
-export type ExternalConnection = {
-  id: string;
-  provider: string;
-  display_name: string;
-  status: string;
-  auth_mode: AuthMode;
-  instance_host: string;
-  account_label: string | null;
-  has_stored_password: boolean;
-  consent_at: string | null;
-  sync_interval_minutes: number;
-  next_sync_at: string | null;
-  last_attempt_at: string | null;
-  last_success_at: string | null;
-  last_error_code: string | null;
-  paused_at: string | null;
-  created_at: string;
-  created_by_name: string | null;
-  is_own: boolean;
-  sources: ExternalSource[];
-};
-
-type SyncResult = { connection: ExternalConnection; created: number; updated: number; deleted: number; unchanged: number };
-type CampOption = { external_id: string; title: string; url: string | null };
-
-// Anmeldung und Abgleich bei eCamp können länger dauern als der Standard von 15 s.
-const SYNC_TIMEOUT_MS = 90_000;
-const INTERVALS = [60, 180, 360, 720, 1440];
-const MAX_UPLOAD_FILES = 3;
-
-// Fehlercodes des Backends (detail.code), für die es einen eigenen Text gibt (errors.<code>).
-const KNOWN_ERRORS = new Set([
-  "access_denied", "auth_failed", "auth_failed_paused", "bad_request", "bad_response", "consent_required", "creator_no_permission",
-  "creator_removed", "credentials_incomplete", "credentials_required", "file_count", "file_missing_activities", "file_not_json",
-  "file_other_camp", "file_too_large", "file_unknown", "file_unknown_camp", "instance_changed", "invalid_auth_mode", "invalid_camp_url",
-  "login_rejected", "name_required", "network", "not_found", "paused_reenter_password", "provider_disabled", "rejected_after_login",
-  "secret_storage_unavailable", "server_error", "sync_running", "too_many_markers", "upload_required",
-]);
+// Vereinseinstellungen › «Externe Quellen» (hocX 1.7, Design 2026-11-29; backend
+// routes/external_sources.py). Eine Verbindung holt das Programm eines eCamp-Lagers als
+// Aktivitäten (Zeitmarker) für die Fotos. Seit 1.9 kommt OpenHolidays dazu (Feiertage und
+// Schulferien als Termine, holiday-sources.tsx). Die Seite listet nur, was
+// /api/integrations/providers meldet, und filtert erst ab zwei Anbietern.
 
 const STATUS_VARIANT: Record<string, BadgeVariant> = {
   active: "success", needs_reauth: "warning", paused: "warning", error: "danger", disabled: "neutral",
 };
 
-function errorCodeOf(error: unknown): string | null {
-  if (!(error instanceof ApiError)) return null;
-  const detail = error.detail as { code?: unknown } | undefined;
-  return detail && typeof detail.code === "string" ? detail.code : null;
-}
-
 type Dialog =
-  | { kind: "add" }
+  | { kind: "add"; provider: ExternalProvider }
   | { kind: "sync"; connection: ExternalConnection }
   | { kind: "upload"; connection: ExternalConnection }
   | { kind: "edit"; connection: ExternalConnection }
   | { kind: "delete"; connection: ExternalConnection }
+  | { kind: "holiday"; connection: ExternalConnection | null }
   | null;
+
+/** Gespeichertes Passwort fehlt oder wurde nach einer Ablehnung gelöscht: erst neu eingeben. */
+function needsPassword(connection: ExternalConnection): boolean {
+  return connection.auth_mode === "stored" && (!connection.has_stored_password || connection.status !== "active");
+}
 
 export function ExternalSourcesSettings({ initialConnections, providers }: { initialConnections: ExternalConnection[]; providers: ExternalProvider[] }) {
   const t = useTranslations("tenantSettings.externalSources");
   const locale = useLocale();
   const showToast = useToast();
+  const providerName = useProviderName();
   const [connections, setConnections] = useState(initialConnections);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const provider = providers.find((entry) => entry.key === "ecamp3") ?? null;
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [filter, setFilter] = useState("all");
+  const known = providers.filter((entry) => KNOWN_PROVIDERS.has(entry.key));
+  const providerOf = (key: string) => providers.find((entry) => entry.key === key) ?? null;
+  const usable = known.filter((entry) => entry.enabled);
+  const disabledProviders = known.filter((entry) => !entry.enabled);
 
-  function errorText(error: unknown, fallback: string): string {
+  function errorText(error: unknown, fallback: string, holiday = false): string {
     const code = errorCodeOf(error);
+    if (code && holiday && HOLIDAY_ERRORS.has(code)) return t(`holidays.errors.${code}`);
     if (code && KNOWN_ERRORS.has(code)) return t(`errors.${code}`);
     if (error instanceof ApiError && error.kind !== "validation" && error.kind !== "conflict" && error.message) return error.message;
     return fallback;
@@ -130,6 +88,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
   function showResult(result: SyncResult) {
     upsert(result.connection);
     showToast(t("syncedToast", { created: result.created, updated: result.updated, deleted: result.deleted }), "success");
+    if (result.kept) showToast(t("holidays.keptToast", { count: result.kept }), "info");
   }
 
   async function syncStored(connection: ExternalConnection) {
@@ -140,7 +99,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
         method: "POST", body: JSON.stringify({}), timeoutMs: SYNC_TIMEOUT_MS,
       }));
     } catch (error) {
-      showToast(errorText(error, t("syncError")), "error");
+      showToast(errorText(error, t("syncError"), connection.provider === HOLIDAY_PROVIDER), "error");
       await reload();
     } finally {
       setBusyId(null);
@@ -148,101 +107,172 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
   }
 
   function startSync(connection: ExternalConnection) {
-    if (connection.auth_mode === "file") setDialog({ kind: "upload", connection });
-    else if (connection.auth_mode === "stored" && connection.has_stored_password && connection.status === "active") void syncStored(connection);
-    else if (connection.auth_mode === "stored") setDialog({ kind: "edit", connection });
+    if (connection.provider === HOLIDAY_PROVIDER) void syncStored(connection);
+    else if (connection.auth_mode === "file") setDialog({ kind: "upload", connection });
+    else if (needsPassword(connection)) setDialog({ kind: "edit", connection });
+    else if (connection.auth_mode === "stored") void syncStored(connection);
     else setDialog({ kind: "sync", connection });
   }
 
+  async function toggleSource(connection: ExternalConnection, source: ExternalSource, enabled: boolean) {
+    if (togglingId) return;
+    setTogglingId(source.id);
+    try {
+      upsert(await browserApiFetch<ExternalConnection>(`/api/integrations/sources/${source.id}`, { method: "PATCH", body: JSON.stringify({ enabled }) }));
+    } catch (error) {
+      showToast(errorText(error, t("saveError")), "error");
+    } finally {
+      setTogglingId(null);
+    }
+  }
+
+  const providersInUse = [...new Set(connections.map((connection) => connection.provider))];
+  const activeFilter = providersInUse.includes(filter) ? filter : "all";
+  const shown = connections.filter((connection) => activeFilter === "all" || connection.provider === activeFilter);
+  const primaryProvider = usable[0] ?? null;
+
+  function openAdd(provider: ExternalProvider) {
+    setDialog(provider.key === HOLIDAY_PROVIDER ? { kind: "holiday", connection: null } : { kind: "add", provider });
+  }
+
   return (
-    <div className="section-stack external-sources">
-      {provider && !provider.enabled ? <StatusBanner tone="warning" message={t("providerDisabled")} /> : null}
-      <div className="table-actions table-actions-start">
-        <button type="button" className="button-primary" disabled={!provider?.enabled} onClick={() => setDialog({ kind: "add" })}>
-          {t("add")}
-        </button>
-        <Link className="button-secondary" href="/photos/activities">{t("openActivities")}</Link>
+    <div className="section-stack external-sources-page">
+      <div className="page-header external-sources-header">
+        <div>
+          <div className="eyebrow">{t("eyebrow")}</div>
+          <h1 className="page-title">{t("title")}</h1>
+          <p className="muted">{t("intro")}</p>
+        </div>
+        <div className="table-actions">
+          <Link className="button-secondary" href="/photos/activities">{t("openActivities")}</Link>
+          <button type="button" className="button-primary" disabled={!primaryProvider} onClick={() => primaryProvider && openAdd(primaryProvider)}>
+            <ActionIcon name="add" />
+            {t("add")}
+          </button>
+        </div>
+      </div>
+
+      {disabledProviders.map((entry) => (
+        <StatusBanner key={entry.key} tone="warning" message={t("providerDisabledLong", { provider: providerName(entry.key) })} />
+      ))}
+
+      <ol className="external-sources-how" aria-label={t("how.label")}>
+        {(["connect", "fetch", "find"] as const).map((step, index) => (
+          <li key={step} className="external-sources-how-step">
+            <span className="external-sources-how-number" aria-hidden="true">{index + 1}</span>
+            <span className="external-sources-how-text">
+              <strong>{t(`how.${step}.title`)}</strong>
+              <span>{t(`how.${step}.text`)}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      <div className="external-sources-section-head">
+        <h2 className="external-sources-section-title">
+          {t("connectedTitle")}
+          <Badge variant="neutral">{connections.length}</Badge>
+        </h2>
+        {providersInUse.length > 1 ? (
+          <FilterTabs
+            variant="chips"
+            value={activeFilter}
+            onChange={setFilter}
+            options={[
+              { value: "all", label: t("filterAll"), count: connections.length },
+              ...providersInUse.map((key) => ({ value: key, label: providerName(key), count: connections.filter((entry) => entry.provider === key).length })),
+            ]}
+          />
+        ) : null}
       </div>
 
       {connections.length === 0 ? (
-        <section className="card external-sources-empty">
-          <h2 className="external-sources-title">{t("emptyTitle")}</h2>
+        <section className="external-sources-empty">
+          <span className="external-sources-empty-icon" aria-hidden="true"><SourceIcon name="link" /></span>
+          <h3 className="external-sources-empty-title">{t("emptyTitle")}</h3>
           <p className="muted">{t("emptyText")}</p>
         </section>
       ) : null}
 
-      {connections.map((connection) => {
-        const markerCount = connection.sources.reduce((sum, source) => sum + source.marker_count, 0);
-        const problem = connection.status !== "active" || connection.last_error_code !== null;
-        const errorCode = connection.last_error_code;
-        return (
-          <section key={connection.id} className="card external-sources-card" aria-label={connection.display_name}>
-            <div className="external-sources-head">
-              <div>
-                <h2 className="external-sources-title">{connection.display_name}</h2>
-                <p className="muted">
-                  {t("providerLine", { host: connection.instance_host })}
-                  {connection.account_label ? ` · ${connection.account_label}` : ""}
-                </p>
-              </div>
-              <div className="external-sources-badges">
-                <Badge variant={STATUS_VARIANT[connection.status] ?? "neutral"} dot>{t(`status.${STATUS_VARIANT[connection.status] ? connection.status : "unknown"}`)}</Badge>
-                <Badge variant={connection.auth_mode === "stored" ? "info" : "neutral"}>{t(`mode.${connection.auth_mode}`)}</Badge>
-              </div>
-            </div>
+      {shown.map((connection) => (
+        <ConnectionCard
+          key={connection.id}
+          connection={connection}
+          provider={providerOf(connection.provider)}
+          locale={locale}
+          busy={busyId === connection.id}
+          anyBusy={busyId !== null}
+          togglingId={togglingId}
+          onSync={() => startSync(connection)}
+          onEdit={() => setDialog(connection.provider === HOLIDAY_PROVIDER ? { kind: "holiday", connection } : { kind: "edit", connection })}
+          onDelete={() => setDialog({ kind: "delete", connection })}
+          onToggle={(source, enabled) => void toggleSource(connection, source, enabled)}
+        />
+      ))}
 
-            {problem && errorCode ? (
-              <StatusBanner tone="warning" message={KNOWN_ERRORS.has(errorCode) ? t(`errors.${errorCode}`) : t("errors.unknown")} />
-            ) : null}
+      {known.length > 0 ? (
+        <section className="external-sources-catalog" aria-labelledby="external-sources-catalog-title">
+          <div className="external-sources-catalog-head">
+            <h2 className="external-sources-section-title" id="external-sources-catalog-title">{t("catalog.title")}</h2>
+            <p className="muted">{t("catalog.intro")}</p>
+          </div>
+          <div className="external-sources-catalog-grid">
+            {known.map((entry) => {
+              const count = connections.filter((connection) => connection.provider === entry.key).length;
+              return (
+                <article key={entry.key} className="external-sources-provider" aria-labelledby={`external-sources-provider-${entry.key}`}>
+                  <div className="external-sources-provider-head">
+                    <ProviderMark provider={entry.key} />
+                    <span className="external-sources-provider-name">
+                      <strong id={`external-sources-provider-${entry.key}`}>{providerName(entry.key)}</strong>
+                      <span className="muted">{entry.host}</span>
+                    </span>
+                    <Badge variant={entry.enabled ? "success" : "warning"}>{t(entry.enabled ? "catalog.available" : "catalog.disabled")}</Badge>
+                  </div>
+                  <p className="external-sources-provider-text">{t(`providers.${entry.key}.brings`)}</p>
+                  <ul className="external-sources-provider-auth" aria-label={t("catalog.authLabel")}>
+                    {entry.key === HOLIDAY_PROVIDER ? (
+                      <>
+                        <li><SourceIcon name="globe" />{t("holidays.authPublic")}</li>
+                        <li><SourceIcon name="calendar" />{t("holidays.authEvents")}</li>
+                      </>
+                    ) : (
+                      <>
+                        <li><SourceIcon name="key" />{t("catalog.authLogin")}</li>
+                        <li><SourceIcon name="upload" />{t("catalog.authFile")}</li>
+                      </>
+                    )}
+                  </ul>
+                  {entry.key === HOLIDAY_PROVIDER ? <p className="field-help">{t("holidays.license")}</p> : null}
+                  <div className="external-sources-provider-foot">
+                    <span className="muted">{count > 0 ? t("catalog.connections", { count }) : t("catalog.notConnected")}</span>
+                    <button
+                      type="button" className="button-secondary" disabled={!entry.enabled}
+                      aria-label={t("catalog.connectProvider", { provider: providerName(entry.key) })}
+                      onClick={() => openAdd(entry)}
+                    >
+                      {t("catalog.connect")}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
-            <dl className="external-sources-facts">
-              <div>
-                <dt>{t("facts.activities")}</dt>
-                <dd>{t("facts.activitiesValue", { count: markerCount })}</dd>
-              </div>
-              <div>
-                <dt>{t("facts.lastSuccess")}</dt>
-                <dd>{connection.last_success_at ? formatDateTime(connection.last_success_at, locale) : t("facts.never")}</dd>
-              </div>
-              <div>
-                <dt>{t("facts.nextSync")}</dt>
-                <dd>
-                  {connection.auth_mode === "stored" && connection.next_sync_at
-                    ? formatDateTime(connection.next_sync_at, locale)
-                    : t(connection.auth_mode === "stored" ? "facts.paused" : "facts.manualOnly")}
-                </dd>
-              </div>
-              <div>
-                <dt>{t("facts.createdBy")}</dt>
-                <dd>{connection.created_by_name ?? t("facts.creatorGone")}</dd>
-              </div>
-            </dl>
+      <p className="muted external-sources-privacy">
+        <SourceIcon name="lock" />
+        <span>{t("privacyNote")}</span>
+      </p>
 
-            {connection.sources.map((source) => (
-              <p key={source.id} className="muted external-sources-source">
-                {source.url ? <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a> : source.title}
-                {" · "}
-                {t("facts.activitiesValue", { count: source.marker_count })}
-              </p>
-            ))}
-
-            <div className="table-actions table-actions-start">
-              <button type="button" className="button-secondary" disabled={busyId !== null || !provider?.enabled} onClick={() => startSync(connection)}>
-                {busyId === connection.id ? t("syncing") : t(connection.auth_mode === "file" ? "uploadAgain" : "syncNow")}
-              </button>
-              <button type="button" className="button-ghost" disabled={busyId !== null} onClick={() => setDialog({ kind: "edit", connection })}>
-                {t("settings")}
-              </button>
-              <button type="button" className="button-ghost" disabled={busyId !== null} onClick={() => setDialog({ kind: "delete", connection })}>
-                {t("disconnect")}
-              </button>
-            </div>
-          </section>
-        );
-      })}
-
-      {dialog?.kind === "add" && provider ? (
-        <AddDialog provider={provider} errorText={errorText} onClose={() => setDialog(null)} onDone={(result) => { setDialog(null); showResult(result); }} />
+      {dialog?.kind === "add" ? (
+        <ConnectWizard
+          provider={dialog.provider}
+          errorText={errorText}
+          onClose={() => setDialog(null)}
+          onCreated={(result) => { upsert(result.connection); showToast(t("connectedToast"), "success"); }}
+        />
       ) : null}
       {dialog?.kind === "sync" ? (
         <SyncDialog connection={dialog.connection} errorText={errorText} onClose={() => setDialog(null)} onDone={(result) => { setDialog(null); showResult(result); }} />
@@ -250,16 +280,45 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
       {dialog?.kind === "upload" ? (
         <UploadDialog connection={dialog.connection} errorText={errorText} onClose={() => setDialog(null)} onDone={(result) => { setDialog(null); showResult(result); }} />
       ) : null}
-      {dialog?.kind === "edit" && provider ? (
+      {dialog?.kind === "edit" && providerOf(dialog.connection.provider) ? (
         <EditDialog
           connection={dialog.connection}
-          provider={provider}
+          provider={providerOf(dialog.connection.provider)!}
           errorText={errorText}
           onClose={() => setDialog(null)}
           onDone={(connection) => { setDialog(null); upsert(connection); showToast(t("savedToast"), "success"); }}
         />
       ) : null}
-      {dialog?.kind === "delete" ? (
+      {dialog?.kind === "holiday" ? (
+        <HolidayDialog
+          connection={dialog.connection}
+          errorText={(error, fallback) => errorText(error, fallback, true)}
+          onClose={() => setDialog(null)}
+          onSaved={(result, created) => {
+            setDialog(null);
+            if (created) {
+              upsert(result.connection);
+              showToast(t("holidays.createdToast", { count: result.created }), "success");
+            } else {
+              showResult(result);
+            }
+          }}
+        />
+      ) : null}
+      {dialog?.kind === "delete" && dialog.connection.provider === HOLIDAY_PROVIDER ? (
+        <HolidayDeleteDialog
+          connection={dialog.connection}
+          errorText={(error, fallback) => errorText(error, fallback, true)}
+          onClose={() => setDialog(null)}
+          onDone={() => {
+            const removed = dialog.connection.id;
+            setDialog(null);
+            setConnections((current) => current.filter((entry) => entry.id !== removed));
+            showToast(t("disconnectedToast"), "success");
+          }}
+        />
+      ) : null}
+      {dialog?.kind === "delete" && dialog.connection.provider !== HOLIDAY_PROVIDER ? (
         <DeleteDialog
           connection={dialog.connection}
           errorText={errorText}
@@ -276,425 +335,174 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
   );
 }
 
-type ErrorText = (error: unknown, fallback: string) => string;
-
-/** E-Mail und Passwort des eCamp-Kontos. Kein Autofill mit dem hocX-Passwort (autoComplete aus). */
-function LoginFields({ identifier, password, onIdentifier, onPassword, disabled }: {
-  identifier: string; password: string; onIdentifier: (value: string) => void; onPassword: (value: string) => void; disabled: boolean;
+function ConnectionCard({ connection, provider, locale, busy, anyBusy, togglingId, onSync, onEdit, onDelete, onToggle }: {
+  connection: ExternalConnection; provider: ExternalProvider | null; locale: string; busy: boolean; anyBusy: boolean; togglingId: string | null;
+  onSync: () => void; onEdit: () => void; onDelete: () => void; onToggle: (source: ExternalSource, enabled: boolean) => void;
 }) {
   const t = useTranslations("tenantSettings.externalSources");
+  const providerName = useProviderName();
+  const off = !provider?.enabled;
+  const holiday = connection.provider === HOLIDAY_PROVIDER;
+  const markerCount = connection.sources.reduce((sum, source) => sum + source.marker_count, 0);
+  const errorCode = connection.last_error_code;
+  const problem = !off && (connection.status !== "active" || errorCode !== null);
+  const reenter = needsPassword(connection);
+  const tone = off ? "is-off" : problem ? "is-warning" : connection.auth_mode === "stored" || holiday ? "is-auto" : "is-manual";
+  const statusKey = STATUS_VARIANT[connection.status] ? connection.status : "unknown";
+  const nextSync = connection.auth_mode === "file"
+    ? t("facts.fileOnly")
+    : connection.auth_mode === "once"
+      ? t("facts.manualOnly")
+      : connection.status === "active" && connection.next_sync_at ? formatDateTime(connection.next_sync_at, locale) : t("facts.paused");
+  const primaryLabel = busy ? t("syncing") : connection.auth_mode === "file" ? t("uploadAgain") : reenter ? t("enterPassword") : t("syncNow");
+  const primaryIcon = connection.auth_mode === "file" ? "upload" : reenter ? "key" : "sync";
+  const sourceHead = KNOWN_PROVIDERS.has(connection.provider) ? t(`providers.${connection.provider}.sourcesHead`) : t("sourcesHead");
+
   return (
-    <>
-      <label className="field-stack">
-        <span className="field-label">{t("form.identifier")}</span>
-        <input type="email" value={identifier} onChange={(event) => onIdentifier(event.target.value)} autoComplete="off" maxLength={254} required disabled={disabled} />
-      </label>
-      <label className="field-stack">
-        <span className="field-label">{t("form.password")}</span>
-        <input type="password" value={password} onChange={(event) => onPassword(event.target.value)} autoComplete="off" maxLength={512} required disabled={disabled} />
-        <span className="field-help">{t("form.passwordHint")}</span>
-      </label>
-    </>
-  );
-}
-
-function ModeFields({ mode, consent, interval, storedAvailable, onMode, onConsent, onInterval, disabled }: {
-  mode: "once" | "stored"; consent: boolean; interval: number; storedAvailable: boolean;
-  onMode: (mode: "once" | "stored") => void; onConsent: (value: boolean) => void; onInterval: (value: number) => void; disabled: boolean;
-}) {
-  const t = useTranslations("tenantSettings.externalSources");
-  return (
-    <fieldset className="field-stack external-sources-modes" disabled={disabled}>
-      <legend className="field-label">{t("form.modeLegend")}</legend>
-      <label className="checkbox-row">
-        <input type="radio" name="external-source-mode" checked={mode === "once"} onChange={() => onMode("once")} />
-        <span>{t("form.modeOnce")}</span>
-      </label>
-      <p className="field-help">{t("form.modeOnceHint")}</p>
-      <label className="checkbox-row">
-        <input type="radio" name="external-source-mode" checked={mode === "stored"} onChange={() => onMode("stored")} disabled={!storedAvailable} />
-        <span>{t("form.modeStored")}</span>
-      </label>
-      <p className="field-help">{storedAvailable ? t("form.modeStoredHint") : t("form.modeStoredUnavailable")}</p>
-      {mode === "stored" ? (
-        <>
-          <label className="field-stack">
-            <span className="field-label">{t("form.interval")}</span>
-            <Select value={String(interval)} onChange={(event) => onInterval(Number(event.target.value))}>
-              {INTERVALS.map((minutes) => <option key={minutes} value={minutes}>{t("form.intervalHours", { hours: minutes / 60 })}</option>)}
-            </Select>
-          </label>
-          <label className="checkbox-row">
-            <input type="checkbox" checked={consent} onChange={(event) => onConsent(event.target.checked)} />
-            <span>{t("form.consent")}</span>
-          </label>
-        </>
-      ) : null}
-    </fieldset>
-  );
-}
-
-function FileField({ onFiles, disabled }: { onFiles: (files: File[]) => void; disabled: boolean }) {
-  const t = useTranslations("tenantSettings.externalSources");
-  return (
-    <label className="field-stack">
-      <span className="field-label">{t("form.files")}</span>
-      <input
-        type="file"
-        accept="application/json,.json"
-        multiple
-        required
-        disabled={disabled}
-        onChange={(event) => onFiles(Array.from(event.target.files ?? []).slice(0, MAX_UPLOAD_FILES))}
-      />
-      <span className="field-help">{t("form.filesHint")}</span>
-    </label>
-  );
-}
-
-function closestInterval(minutes: number): number {
-  return INTERVALS.reduce((best, value) => (Math.abs(value - minutes) < Math.abs(best - minutes) ? value : best), INTERVALS[0]);
-}
-
-function AddDialog({ provider, errorText, onClose, onDone }: { provider: ExternalProvider; errorText: ErrorText; onClose: () => void; onDone: (result: SyncResult) => void }) {
-  const t = useTranslations("tenantSettings.externalSources");
-  const [way, setWay] = useState<"login" | "file">("login");
-  const [campUrl, setCampUrl] = useState("");
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
-  const [mode, setMode] = useState<"once" | "stored">("once");
-  const [consent, setConsent] = useState(false);
-  const [interval, setInterval] = useState(closestInterval(provider.default_interval_minutes));
-  const [files, setFiles] = useState<File[]>([]);
-  const [camps, setCamps] = useState<CampOption[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function loadCamps() {
-    if (busy || !identifier.trim() || !password) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await browserApiFetch<CampOption[]>("/api/integrations/ecamp3/camps", {
-        method: "POST", body: JSON.stringify({ identifier: identifier.trim(), password }), timeoutMs: SYNC_TIMEOUT_MS,
-      });
-      setCamps(result ?? []);
-    } catch (caught) {
-      setError(errorText(caught, t("addError")));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      let result: SyncResult;
-      if (way === "file") {
-        const body = new FormData();
-        files.forEach((file) => body.append("files", file));
-        if (campUrl.trim()) body.append("camp_url", campUrl.trim());
-        result = await browserApiFetch<SyncResult>("/api/integrations/connections/upload", { method: "POST", body, timeoutMs: SYNC_TIMEOUT_MS });
-      } else {
-        result = await browserApiFetch<SyncResult>("/api/integrations/connections", {
-          method: "POST",
-          timeoutMs: SYNC_TIMEOUT_MS,
-          body: JSON.stringify({
-            provider: "ecamp3", camp_url: campUrl.trim(), identifier: identifier.trim(), password, auth_mode: mode,
-            consent: mode === "stored" && consent, sync_interval_minutes: mode === "stored" ? interval : null,
-          }),
-        });
-      }
-      setPassword("");
-      onDone(result);
-    } catch (caught) {
-      setError(errorText(caught, t("addError")));
-      setBusy(false);
-    }
-  }
-
-  const loginReady = campUrl.trim().length >= 12 && identifier.trim().length >= 3 && password.length > 0 && (mode === "once" || consent);
-  const ready = way === "file" ? files.length > 0 : loginReady;
-  return (
-    <Modal open title={t("addTitle")} description={t("addDescription", { host: provider.host })} onClose={onClose}>
-      <form className="section-stack" onSubmit={(event) => void submit(event)}>
-        <div className="external-sources-ways" role="radiogroup" aria-label={t("form.wayLegend")}>
-          <label className="checkbox-row">
-            <input type="radio" name="external-source-way" checked={way === "login"} onChange={() => setWay("login")} disabled={busy} />
-            <span>{t("form.wayLogin")}</span>
-          </label>
-          <label className="checkbox-row">
-            <input type="radio" name="external-source-way" checked={way === "file"} onChange={() => setWay("file")} disabled={busy} />
-            <span>{t("form.wayFile")}</span>
-          </label>
+    <section className={`card external-sources-card ${tone}`} aria-labelledby={`external-sources-card-${connection.id}`}>
+      <div className="external-sources-head">
+        <ProviderMark provider={connection.provider} />
+        <div className="external-sources-head-text">
+          <h3 className="external-sources-title" id={`external-sources-card-${connection.id}`}>{connection.display_name}</h3>
+          <p className="muted">
+            {t("providerLine", { provider: providerName(connection.provider), host: connection.instance_host })}
+            {connection.account_label ? ` · ${connection.account_label}` : ""}
+          </p>
         </div>
-
-        {way === "login" ? (
-          <>
-            <LoginFields identifier={identifier} password={password} onIdentifier={setIdentifier} onPassword={setPassword} disabled={busy} />
-            <p className="field-help">{t("form.noPasswordHint")}</p>
-            <label className="field-stack">
-              <span className="field-label">{t("form.campUrl")}</span>
-              <input
-                type="text"
-                value={campUrl}
-                onChange={(event) => setCampUrl(event.target.value)}
-                placeholder={`https://${provider.host}/camps/…`}
-                maxLength={500}
-                required
-                disabled={busy}
-              />
-              <span className="field-help">{t("form.campUrlHint")}</span>
-            </label>
-            <div className="table-actions table-actions-start">
-              <button type="button" className="button-ghost" disabled={busy || !identifier.trim() || !password} onClick={() => void loadCamps()}>
-                {t("form.loadCamps")}
-              </button>
-            </div>
-            {camps !== null && camps.length === 0 ? <p className="muted">{t("form.noCamps")}</p> : null}
-            {camps && camps.length > 0 ? (
-              <label className="field-stack">
-                <span className="field-label">{t("form.campSelect")}</span>
-                <Select value={camps.some((camp) => camp.external_id === campUrl) ? campUrl : ""} onChange={(event) => setCampUrl(event.target.value)} disabled={busy}>
-                  <option value="">{t("form.campSelectPlaceholder")}</option>
-                  {camps.map((camp) => <option key={camp.external_id} value={camp.external_id}>{camp.title}</option>)}
-                </Select>
-              </label>
-            ) : null}
-            <ModeFields
-              mode={mode} consent={consent} interval={interval} storedAvailable={provider.stored_available}
-              onMode={setMode} onConsent={setConsent} onInterval={setInterval} disabled={busy}
-            />
-          </>
-        ) : (
-          <>
-            <p className="muted">{t("form.fileIntro", { host: provider.host })}</p>
-            <FileField onFiles={setFiles} disabled={busy} />
-            <label className="field-stack">
-              <span className="field-label">{t("form.campUrlOptional")}</span>
-              <input type="text" value={campUrl} onChange={(event) => setCampUrl(event.target.value)} maxLength={500} disabled={busy} />
-            </label>
-          </>
-        )}
-
-        {error ? <StatusBanner tone="error" message={error} /> : null}
-        <div className="modal-actions">
-          <button type="button" className="button-ghost" onClick={onClose} disabled={busy}>{t("cancel")}</button>
-          <button type="submit" className="button-primary" disabled={busy || !ready}>{busy ? t("working") : t("connect")}</button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
-
-function SyncDialog({ connection, errorText, onClose, onDone }: { connection: ExternalConnection; errorText: ErrorText; onClose: () => void; onDone: (result: SyncResult) => void }) {
-  const t = useTranslations("tenantSettings.externalSources");
-  const [identifier, setIdentifier] = useState(connection.account_label ?? "");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await browserApiFetch<SyncResult>(`/api/integrations/connections/${connection.id}/sync`, {
-        method: "POST", body: JSON.stringify({ identifier: identifier.trim(), password }), timeoutMs: SYNC_TIMEOUT_MS,
-      });
-      setPassword("");
-      onDone(result);
-    } catch (caught) {
-      setError(errorText(caught, t("syncError")));
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Modal open title={t("syncTitle")} description={t("syncDescription", { name: connection.display_name })} onClose={onClose}>
-      <form className="section-stack" onSubmit={(event) => void submit(event)}>
-        <LoginFields identifier={identifier} password={password} onIdentifier={setIdentifier} onPassword={setPassword} disabled={busy} />
-        {error ? <StatusBanner tone="error" message={error} /> : null}
-        <div className="modal-actions">
-          <button type="button" className="button-ghost" onClick={onClose} disabled={busy}>{t("cancel")}</button>
-          <button type="submit" className="button-primary" disabled={busy || identifier.trim().length < 3 || !password}>{busy ? t("working") : t("syncNow")}</button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
-
-function UploadDialog({ connection, errorText, onClose, onDone }: { connection: ExternalConnection; errorText: ErrorText; onClose: () => void; onDone: (result: SyncResult) => void }) {
-  const t = useTranslations("tenantSettings.externalSources");
-  const [files, setFiles] = useState<File[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (busy || files.length === 0) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const body = new FormData();
-      files.forEach((file) => body.append("files", file));
-      onDone(await browserApiFetch<SyncResult>(`/api/integrations/connections/${connection.id}/upload`, { method: "POST", body, timeoutMs: SYNC_TIMEOUT_MS }));
-    } catch (caught) {
-      setError(errorText(caught, t("syncError")));
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Modal open title={t("uploadTitle")} description={t("form.fileIntro", { host: connection.instance_host })} onClose={onClose}>
-      <form className="section-stack" onSubmit={(event) => void submit(event)}>
-        <FileField onFiles={setFiles} disabled={busy} />
-        {error ? <StatusBanner tone="error" message={error} /> : null}
-        <div className="modal-actions">
-          <button type="button" className="button-ghost" onClick={onClose} disabled={busy}>{t("cancel")}</button>
-          <button type="submit" className="button-primary" disabled={busy || files.length === 0}>{busy ? t("working") : t("uploadAgain")}</button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
-
-function EditDialog({ connection, provider, errorText, onClose, onDone }: {
-  connection: ExternalConnection; provider: ExternalProvider; errorText: ErrorText; onClose: () => void; onDone: (connection: ExternalConnection) => void;
-}) {
-  const t = useTranslations("tenantSettings.externalSources");
-  const isFile = connection.auth_mode === "file";
-  const [name, setName] = useState(connection.display_name);
-  const [mode, setMode] = useState<"once" | "stored">(connection.auth_mode === "stored" ? "stored" : "once");
-  const [interval, setInterval] = useState(closestInterval(connection.sync_interval_minutes));
-  const [identifier, setIdentifier] = useState(connection.account_label ?? "");
-  const [password, setPassword] = useState("");
-  const [consent, setConsent] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  // Passwort nötig: neu auf «merken» gestellt, oder die Verbindung wartet auf ein neues Passwort.
-  const needsPassword = !isFile && mode === "stored" && (!connection.has_stored_password || connection.status !== "active");
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    const withLogin = !isFile && mode === "stored" && password.length > 0;
-    try {
-      const result = await browserApiFetch<ExternalConnection>(`/api/integrations/connections/${connection.id}`, {
-        method: "PATCH",
-        timeoutMs: SYNC_TIMEOUT_MS,
-        body: JSON.stringify({
-          display_name: name.trim() || null,
-          ...(isFile ? {} : { auth_mode: mode }),
-          ...(mode === "stored" && !isFile ? { sync_interval_minutes: interval } : {}),
-          ...(withLogin ? { identifier: identifier.trim(), password, consent } : {}),
-        }),
-      });
-      setPassword("");
-      onDone(result);
-    } catch (caught) {
-      setError(errorText(caught, t("saveError")));
-      setBusy(false);
-    }
-  }
-
-  const ready = name.trim().length > 0 && (!needsPassword || (identifier.trim().length >= 3 && password.length > 0 && consent))
-    && (password.length === 0 || mode !== "stored" || consent);
-  return (
-    <Modal open title={t("editTitle")} description={connection.display_name} onClose={onClose}>
-      <form className="section-stack" onSubmit={(event) => void submit(event)}>
-        <label className="field-stack">
-          <span className="field-label">{t("form.name")}</span>
-          <input type="text" value={name} onChange={(event) => setName(event.target.value)} maxLength={200} required disabled={busy} />
-        </label>
-        {isFile ? null : (
-          <>
-            <ModeFields
-              mode={mode} consent={consent} interval={interval} storedAvailable={provider.stored_available}
-              onMode={setMode} onConsent={setConsent} onInterval={setInterval} disabled={busy}
-            />
-            {mode === "stored" ? (
-              <>
-                <p className="field-help">{needsPassword ? t("form.passwordNeeded") : t("form.passwordOptional")}</p>
-                <LoginFieldsOptional
-                  identifier={identifier} password={password} onIdentifier={setIdentifier} onPassword={setPassword} disabled={busy} required={needsPassword}
-                />
-              </>
-            ) : connection.has_stored_password ? (
-              <p className="field-help">{t("form.switchToOnceHint")}</p>
-            ) : null}
-          </>
-        )}
-        {error ? <StatusBanner tone="error" message={error} /> : null}
-        <div className="modal-actions">
-          <button type="button" className="button-ghost" onClick={onClose} disabled={busy}>{t("cancel")}</button>
-          <button type="submit" className="button-primary" disabled={busy || !ready}>{busy ? t("working") : t("save")}</button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
-
-function LoginFieldsOptional({ identifier, password, onIdentifier, onPassword, disabled, required }: {
-  identifier: string; password: string; onIdentifier: (value: string) => void; onPassword: (value: string) => void; disabled: boolean; required: boolean;
-}) {
-  const t = useTranslations("tenantSettings.externalSources");
-  return (
-    <>
-      <label className="field-stack">
-        <span className="field-label">{t("form.identifier")}</span>
-        <input type="email" value={identifier} onChange={(event) => onIdentifier(event.target.value)} autoComplete="off" maxLength={254} required={required} disabled={disabled} />
-      </label>
-      <label className="field-stack">
-        <span className="field-label">{t("form.password")}</span>
-        <input type="password" value={password} onChange={(event) => onPassword(event.target.value)} autoComplete="off" maxLength={512} required={required} disabled={disabled} />
-      </label>
-    </>
-  );
-}
-
-function DeleteDialog({ connection, errorText, onClose, onDone }: { connection: ExternalConnection; errorText: ErrorText; onClose: () => void; onDone: () => void }) {
-  const t = useTranslations("tenantSettings.externalSources");
-  const [keep, setKeep] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const submitted = useRef(false);
-
-  async function submit() {
-    if (submitted.current) return;
-    submitted.current = true;
-    setBusy(true);
-    setError(null);
-    try {
-      await browserApiFetch<null>(`/api/integrations/connections/${connection.id}?keep_markers=${keep ? "true" : "false"}`, { method: "DELETE" });
-      onDone();
-    } catch (caught) {
-      submitted.current = false;
-      setError(errorText(caught, t("disconnectError")));
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Modal open title={t("disconnectTitle")} description={t("disconnectDescription", { name: connection.display_name })} onClose={onClose}>
-      <div className="section-stack">
-        <label className="checkbox-row">
-          <input type="checkbox" checked={keep} onChange={(event) => setKeep(event.target.checked)} disabled={busy} />
-          <span>{t("disconnectKeep")}</span>
-        </label>
-        <p className="field-help">{t(keep ? "disconnectKeepHint" : "disconnectDeleteHint")}</p>
-        {error ? <StatusBanner tone="error" message={error} /> : null}
-        <div className="modal-actions">
-          <button type="button" className="button-ghost" onClick={onClose} disabled={busy}>{t("cancel")}</button>
-          <button type="button" className="button-danger" onClick={() => void submit()} disabled={busy}>{busy ? t("working") : t("disconnect")}</button>
+        <div className="external-sources-badges">
+          {busy ? <Badge variant="info" dot>{t("status.syncing")}</Badge>
+            : off ? <Badge variant="neutral" dot>{t("status.disabled")}</Badge>
+              : <Badge variant={STATUS_VARIANT[connection.status] ?? "neutral"} dot>{t(`status.${statusKey}`)}</Badge>}
+          <Badge variant={connection.auth_mode === "stored" || holiday ? "info" : "neutral"}>
+            <SourceIcon name={connection.auth_mode === "file" ? "upload" : "sync"} />
+            {t(`mode.${connection.auth_mode}`)}
+          </Badge>
         </div>
       </div>
-    </Modal>
+
+      {off ? <StatusBanner tone="neutral" message={t("providerDisabledCard", { provider: providerName(connection.provider) })} /> : null}
+      {problem ? (
+        <div className="external-sources-problem">
+          <StatusBanner
+            tone="warning"
+            message={errorCode && holiday && HOLIDAY_ERRORS.has(errorCode) ? t(`holidays.errors.${errorCode}`)
+              : errorCode && KNOWN_ERRORS.has(errorCode) ? t(`errors.${errorCode}`) : t("errors.unknown")}
+          />
+          {reenter ? <button type="button" className="button-secondary" onClick={onEdit} disabled={anyBusy}>{t("enterPassword")}</button> : null}
+        </div>
+      ) : null}
+
+      {holiday ? <HolidayFacts connection={connection} /> : null}
+
+      <dl className="external-sources-facts">
+        {holiday ? null : (
+          <div>
+            <dt>{t("facts.activities")}</dt>
+            <dd>{t("facts.activitiesValue", { count: markerCount })}</dd>
+          </div>
+        )}
+        {!holiday && connection.photo_count !== null && connection.photo_count !== undefined ? (
+          <div>
+            <dt>{t("facts.photos")}</dt>
+            <dd>{t("facts.photosValue", { count: connection.photo_count })}</dd>
+          </div>
+        ) : null}
+        <div>
+          <dt>{t("facts.lastSuccess")}</dt>
+          <dd>{connection.last_success_at ? formatDateTime(connection.last_success_at, locale) : t("facts.never")}</dd>
+        </div>
+        <div>
+          <dt>{t("facts.nextSync")}</dt>
+          <dd className={connection.auth_mode === "stored" && connection.status !== "active" ? "external-sources-fact-warning" : undefined}>{nextSync}</dd>
+        </div>
+        <div>
+          <dt>{t("facts.createdBy")}</dt>
+          <dd className={connection.created_by_name ? undefined : "muted"}>{connection.created_by_name ?? t("facts.creatorGone")}</dd>
+        </div>
+      </dl>
+
+      {connection.sources.length > 0 && !holiday ? (
+        <div className="external-sources-sources">
+          <div className="external-sources-sources-head" aria-hidden="true">
+            <span>{sourceHead}</span>
+            <span>{t("inSync")}</span>
+          </div>
+          <ul aria-label={sourceHead}>
+            {connection.sources.map((source) => {
+              const range = formatDateRange(source.first_starts_at ?? null, source.last_ends_at ?? null);
+              const meta = source.enabled
+                ? [t("facts.activitiesValue", { count: source.marker_count }), range, source.last_success_at ? t("lastAt", { time: formatDateTime(source.last_success_at, locale) }) : null]
+                  .filter(Boolean).join(" · ")
+                : t("sourceOff");
+              return (
+                <li key={source.id} className="external-sources-source">
+                  <span className="external-sources-source-icon" aria-hidden="true"><SourceIcon name="camp" /></span>
+                  <span className="external-sources-source-text">
+                    {source.url ? (
+                      <a href={source.url} target="_blank" rel="noopener noreferrer">
+                        {source.title}
+                        <SourceIcon name="external" />
+                        <span className="visually-hidden"> {t("opensInNewTab")}</span>
+                      </a>
+                    ) : <strong>{source.title}</strong>}
+                    <span className="muted">{meta}</span>
+                  </span>
+                  <Switch
+                    className="external-sources-source-switch"
+                    checked={source.enabled}
+                    disabled={togglingId !== null || anyBusy}
+                    onChange={(enabled) => onToggle(source, enabled)}
+                    label={<span className="visually-hidden">{t("sourceInSync", { title: source.title })}</span>}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+
+      <div className="external-sources-actions">
+        <button type="button" className="button-secondary" disabled={anyBusy || off} onClick={onSync}>
+          <SourceIcon name={primaryIcon} className={busy ? "is-spinning" : undefined} />
+          {primaryLabel}
+        </button>
+        <button type="button" className="button-ghost" disabled={anyBusy} onClick={onEdit}>{t("settings")}</button>
+        <button type="button" className="button-ghost external-sources-disconnect" disabled={anyBusy} onClick={onDelete}>{t("disconnect")}</button>
+      </div>
+    </section>
+  );
+}
+
+/** Kennzahlen einer Feiertags-Verbindung: Termine, davon von Hand geändert, Regionen, Modus. */
+function HolidayFacts({ connection }: { connection: ExternalConnection }) {
+  const t = useTranslations("tenantSettings.externalSources.holidays");
+  const config = connection.holiday_config;
+  const regions = config?.regions.length ? config.regions.map((code) => code.split("-").slice(1).join("-")).join(", ") : t("regionsCountry");
+  const kinds = config ? (["public", "school", "optional", "bank"] as const).filter((kind) => config[kind]).map((kind) => t(`kind.${kind}`)).join(", ") : "";
+  return (
+    <dl className="external-sources-facts">
+      <div>
+        <dt>{t("factEvents")}</dt>
+        <dd>{t("factEventsValue", { count: connection.event_count ?? 0 })}</dd>
+      </div>
+      {connection.modified_event_count ? (
+        <div>
+          <dt>{t("factModified")}</dt>
+          <dd>{t("factEventsValue", { count: connection.modified_event_count })}</dd>
+        </div>
+      ) : null}
+      <div>
+        <dt>{t("factRegions")}</dt>
+        <dd>{config ? `${config.country} · ${regions}` : "–"}</dd>
+      </div>
+      <div>
+        <dt>{t("factKinds")}</dt>
+        <dd>{kinds || "–"}</dd>
+      </div>
+      <div>
+        <dt>{t("mode")}</dt>
+        <dd>{config?.mode === "events" ? t("modeEvents") : t("modeInfo")}</dd>
+      </div>
+    </dl>
   );
 }

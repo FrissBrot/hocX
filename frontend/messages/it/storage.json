@@ -4,14 +4,18 @@
     "files": "File",
     "protocols": "Verbali",
     "trash": "Cestino",
-    "other": "Altro"
+    "other": "Altro",
+    "videos": "Video",
+    "video_copies": "Copie video"
   },
   "categoryHints": {
     "photos": "Galleria, immagini dei verbali e immagini della cassetta di consegna",
     "files": "Import Word, documenti della cassetta di consegna e altri caricamenti",
     "protocols": "Esportazioni PDF generate",
     "trash": "File e foto eliminati, fino alla rimozione definitiva (conta nella quota)",
-    "other": "Loghi, import e altri file"
+    "other": "Loghi, import e altri file",
+    "videos": "Video originali caricati",
+    "video_copies": "Copie riproducibili (MP4) e brevi anteprime dei video"
   },
   "quotaComposition": {
     "fromPlan": "{size} dal piano",

@@ -232,3 +232,61 @@ test("Foto-Ansicht: Kopfzeile behält beim Blättern mit ←/→ ihre Höhe (144
     await request.post("/api/files/bulk-delete", { data: { file_ids: ids } }).catch(() => {});
   }
 });
+
+test("Foto-Ansicht: Aktivität automatisch (kleinste passende) in «Details», ohne Bestätigen/Entfernen", async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const stem = `aktivitaet-${Date.now()}`;
+  const name = `${stem}.png`;
+  const id = await uploadPhoto(request, name);
+  // Eigenes (vergangenes, Korrekturen in der Zukunft sind ungültig) Jahr, damit keine Aktivität anderer Tests passt. Die Uploadzeit (heute) zählt nie.
+  const created: string[] = [];
+  async function marker(title: string, starts_at: string, ends_at: string, all_day = false) {
+    const response = await request.post("/api/time-markers", { data: { title: `${title} ${stem}`, starts_at, ends_at, all_day } });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    const body = (await response.json()) as { id: string };
+    created.push(body.id);
+    return body.id;
+  }
+  try {
+    const camp = await marker("Hauptlager", "2019-07-07T00:00", "2019-07-21T00:00", true);
+    const herbs = await marker("Kräuterkunde", "2019-07-15T10:00", "2019-07-15T12:00");
+    expect((await request.patch(`/api/stored-files/${id}/capture-correction`, { data: { corrected_date: "2019-07-15", corrected_time: "11:00" } })).ok()).toBeTruthy();
+
+    await page.goto("/photos");
+    await searchOwnPhotos(page, stem, 1);
+    await page.locator(".photo-tile").first().locator(".photo-tile-preview").click();
+    const details = page.locator(".photo-viewer-sidebar section[aria-labelledby='pv-details-title']");
+    const link = details.getByRole("link", { name: `Kräuterkunde ${stem}` });
+    await expect(link).toBeVisible();
+    await expect(link.locator("xpath=ancestor::div[1]/dt")).toHaveText("Aktivität");
+    await expect(page.getByRole("heading", { name: "Aktivitäten" })).toHaveCount(0);
+    await expect(page.locator(".photo-viewer-sidebar").getByRole("button", { name: /Bestätigen|Entfernen/ })).toHaveCount(0);
+    await expect(details.getByRole("link", { name: `Hauptlager ${stem}` })).toHaveCount(0);
+
+    // Zähler je Aktivität folgen der Regel
+    const counts = async () => {
+      const page_ = await (await request.get(`/api/time-markers?q=${encodeURIComponent(stem)}`)).json();
+      return Object.fromEntries((page_.items as { id: string; photo_count: number }[]).map((item) => [item.id, item.photo_count]));
+    };
+    expect(await counts()).toEqual({ [camp]: 0, [herbs]: 1 });
+
+    // Kleinere Aktivität gelöscht: das Foto fällt aufs Lager zurück
+    expect((await request.delete(`/api/time-markers/${herbs}`)).ok()).toBeTruthy();
+    created.splice(created.indexOf(herbs), 1);
+    expect(await counts()).toEqual({ [camp]: 1 });
+    await page.keyboard.press("Escape");
+    await page.locator(".photo-tile").first().locator(".photo-tile-preview").click();
+    const campLink = details.getByRole("link", { name: `Hauptlager ${stem}` });
+    await expect(campLink).toBeVisible();
+
+    // Tastatur: Link fokussieren, Enter öffnet die Aktivität
+    await campLink.focus();
+    await page.keyboard.press("Enter");
+    // Im Dev-Stack wird die Route beim ersten Aufruf kompiliert (seit die eCamp-Spec im Projekt
+    // tenant-sources läuft, ist das oft hier der erste Aufruf): mehr als die üblichen 5 s
+    await expect(page).toHaveURL(new RegExp(`/photos/activities/${camp}$`), { timeout: 30_000 });
+  } finally {
+    for (const markerId of created) await request.delete(`/api/time-markers/${markerId}`);
+    await request.post("/api/files/bulk-delete", { data: { file_ids: [id] } }).catch(() => null);
+  }
+});

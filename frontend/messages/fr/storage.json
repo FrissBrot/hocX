@@ -4,14 +4,18 @@
     "files": "Fichiers",
     "protocols": "Procès-verbaux",
     "trash": "Corbeille",
-    "other": "Autres"
+    "other": "Autres",
+    "videos": "Vidéos",
+    "video_copies": "Copies vidéo"
   },
   "categoryHints": {
     "photos": "Galerie, images de procès-verbaux et images de la boîte de dépôt",
     "files": "Imports Word, documents de la boîte de dépôt et autres téléversements",
     "protocols": "Exports PDF générés",
     "trash": "Fichiers et photos supprimés, jusqu'à leur suppression définitive (compte dans le quota)",
-    "other": "Logos, imports et autres fichiers"
+    "other": "Logos, imports et autres fichiers",
+    "videos": "Vidéos originales envoyées",
+    "video_copies": "Copies lisibles (MP4) et courts aperçus des vidéos"
   },
   "quotaComposition": {
     "fromPlan": "{size} de l'abonnement",

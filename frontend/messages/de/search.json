@@ -70,7 +70,8 @@
     "cycles": "Abläufe Zyklen Zyklen",
     "myTasks": "Meine Pendenzen Aufgaben To-do Abgaben offene Punkte erledigen",
     "settings": "Einstellungen Konfiguration Übersicht Optionen",
-    "tenant-settings-search": "Suche Synonyme Keywords Suchbegriffe gleichbedeutend Wörter"
+    "tenant-settings-search": "Suche Synonyme Keywords Suchbegriffe gleichbedeutend Wörter",
+    "claudeAccess": "Claude KI Assistent MCP Connector Anthropic"
   },
   "blockIn": "Block in «{element}»",
   "roleLabel": "Rolle",

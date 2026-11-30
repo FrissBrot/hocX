@@ -18,6 +18,11 @@ export function googleSubscribeUrl(path: string, origin: string): string {
   return `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(appleSubscribeUrl(path, origin))}`;
 }
 
+/** Outlook im Web (outlook.com/Microsoft 365): «Aus dem Internet abonnieren» mit Adresse und Namen. */
+export function outlookSubscribeUrl(path: string, origin: string, name: string): string {
+  return `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(calendarFeedUrl(path, origin))}&name=${encodeURIComponent(name)}`;
+}
+
 /** Spiegelt calendar_feed_service.can_subscribe: beide Abos mit meetings.read - dieselbe
  * Berechtigung wie die Termin- und Aufgabenlisten selbst. */
 export function canSubscribeCalendar(permissions: readonly string[] | null | undefined, kind: CalendarFeedKind): boolean {

@@ -70,7 +70,8 @@
     "cycles": "déroulements cycles Cycles",
     "myTasks": "Mes tâches à faire remises",
     "settings": "paramètres configuration vue d'ensemble options réglages",
-    "tenant-settings-search": "recherche synonymes mots-clés termes équivalents"
+    "tenant-settings-search": "recherche synonymes mots-clés termes équivalents",
+    "claudeAccess": "Claude IA assistant MCP connecteur Anthropic"
   },
   "blockIn": "Bloc dans «{element}»",
   "roleLabel": "Rôle",

@@ -41,7 +41,8 @@
     "settingsIntegrations": "Integrationen",
     "settingsSystem": "Technik",
     "cloudImports": "Datei-Importe",
-    "legal": "Rechtliches"
+    "legal": "Rechtliches",
+    "claudeAccess": "Claude-Zugriff"
   },
   "keywords": {
     "pricing": "Preise Pläne Features Speicherpakete Umbuchung",
@@ -53,7 +54,8 @@
     "settingsIntegrations": "SMTP ntfy S3 Captcha ClamAV Docker Backup",
     "settingsSystem": "Version Umgebung Migration Datenbank Domains Katalog",
     "cloudImports": "Import OneDrive SharePoint Cloud ZIP Takeout",
-    "legal": "AVV Auftragsbearbeitung Vertrag Unterauftragsbearbeiter Datenschutz DPA"
+    "legal": "AVV Auftragsbearbeitung Vertrag Unterauftragsbearbeiter Datenschutz DPA",
+    "claudeAccess": "Claude KI MCP Connector Anthropic Notschalter"
   },
   "actions": {
     "themeLight": "Darstellung: hell",

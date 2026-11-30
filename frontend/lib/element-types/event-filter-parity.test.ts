@@ -11,7 +11,7 @@ import { applyEventFilter, normalizeEventFilter } from "./event-filter";
 // weggefiltert sind.
 const CORPUS_PATH = path.resolve(__dirname, "../../../backend/tests/fixtures/event_filter_parity.json");
 
-type CorpusEvent = { id: number; uuid: string; event_date: string; event_end_date: string | null; title: string; tag: string | null; description: string | null };
+type CorpusEvent = { id: number; uuid: string; event_date: string; event_end_date: string | null; title: string; tag: string | null; description: string | null; event_category_id?: number };
 type CorpusCase = { name: string; filter: unknown; column: { title?: string; event_tag_filter?: string } | null; expected: number[] };
 const corpus = JSON.parse(readFileSync(CORPUS_PATH, "utf8")) as { protocol_date: string; events: CorpusEvent[]; cases: CorpusCase[] };
 

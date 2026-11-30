@@ -910,7 +910,9 @@
     "statisticsScope": "Incompleto: i dati comprendono solo i modelli a cui hai accesso (autorizzazione mancante).",
     "tableBanner": "Versione limitata: questi dati sono incompleti perché ti manca l’autorizzazione per una parte. Mancano:",
     "sheetTitle": "Avviso",
-    "fileSuffix": "limitato"
+    "fileSuffix": "limitato",
+    "contactsHidden": "Non inclusi: indirizzi e-mail dei membri (autorizzazione mancante).",
+    "rolesHidden": "Non inclusi: ruoli dei membri (autorizzazione mancante)."
   },
   "todoField": {
     "task": "Compito",
@@ -919,5 +921,16 @@
     "due_date": "Scadenza",
     "status": "Stato",
     "origin": "Origine"
+  },
+  "holidays": {
+    "halfDay": "Mezza giornata",
+    "regions": "Vale per: {regions}",
+    "source": "Dati: OpenHolidays API (ODbL)",
+    "type": {
+      "public": "Giorno festivo",
+      "optional": "Festività facoltativa",
+      "bank": "Festività bancaria",
+      "school": "Vacanze scolastiche"
+    }
   }
 }

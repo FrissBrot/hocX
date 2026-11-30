@@ -69,6 +69,16 @@ describe("event-filter (gleiche Fälle wie backend/tests/test_element_config.py)
       use_column_filter: false,
       sort: "asc",
       limit: null,
+      include_holidays: false,
     });
+  });
+
+  it("schliesst Ferien & Feiertage nur mit include_holidays ein", () => {
+    const holiday = { id: "h", title: "Bundesfeiertag", event_date: "2026-08-01", event_category_id: 5 };
+    const normal = { id: "n", title: "Hock", event_date: "2026-08-01", event_category_id: 4 };
+    expect(applyEventFilter([holiday, normal], normalizeEventFilter({})).map((event) => event.id)).toEqual(["n"]);
+    expect(applyEventFilter([holiday, normal], normalizeEventFilter({ include_holidays: true })).map((event) => event.id)).toEqual(["h", "n"]);
+    // nur echtes true zählt (wie im Backend)
+    expect(normalizeEventFilter({ include_holidays: "ja" }).include_holidays).toBe(false);
   });
 });

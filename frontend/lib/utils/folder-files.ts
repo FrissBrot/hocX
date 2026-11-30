@@ -46,9 +46,11 @@ export async function filesFromDataTransfer(dataTransfer: DataTransfer, limit = 
   return { files: out, fromFolder: true };
 }
 
-/** Nur Dateien, die der Galerie-Upload annimmt (Bilder, HEIC, Live-Clips, ZIP) - Ordner
- * enthalten oft Begleitdateien (XMP-Sidecars, Videos, Dokumente). */
-export function isGalleryCandidate(file: File): boolean {
+/** Nur Dateien, die der Galerie-Upload annimmt (Bilder, HEIC, Live-Clips, ZIP, ab 1.8 Videos) -
+ * Ordner enthalten oft Begleitdateien (XMP-Sidecars, Dokumente). Ohne Video-Uploads
+ * (`videosEnabled: false`) bleibt nur .mov für Live-Photo-Clips. */
+export function isGalleryCandidate(file: File, { videosEnabled = false }: { videosEnabled?: boolean } = {}): boolean {
   if (file.type.startsWith("image/")) return true;
+  if (videosEnabled && /\.(mp4|m4v)$/i.test(file.name)) return true;
   return /\.(jpe?g|png|gif|webp|bmp|tiff?|heic|heif|mov|zip)$/i.test(file.name);
 }

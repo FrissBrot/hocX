@@ -417,6 +417,17 @@
       "platform": true,
       "admin_level": "W"
     },
+    "GET /api/admin/claude-access": {
+      "handler": "admin_claude_access.get_claude_access",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "PUT /api/admin/claude-access": {
+      "handler": "admin_claude_access.put_claude_access",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
     "GET /api/admin/cloud-imports": {
       "handler": "admin_cloud_import.get_cloud_imports",
       "platform": true,
@@ -1262,9 +1273,83 @@
       "handler": "auth.tenant_by_domain",
       "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
     },
+    "ANY /api/caldav": {
+      "handler": "caldav.caldav_root",
+      "requires": [
+        "meetings.read"
+      ],
+      "serves_files": true
+    },
+    "GET /api/caldav-connections": {
+      "handler": "caldav_connections.list_caldav_connections",
+      "branches": [
+        "meetings.read"
+      ],
+      "note": "eigene CalDAV-Verbindungen (Kalender-Apps)"
+    },
+    "POST /api/caldav-connections": {
+      "handler": "caldav_connections.create_caldav_connection",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "POST /api/caldav-connections/preview": {
+      "handler": "caldav_connections.preview_caldav_connection",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "DELETE /api/caldav-connections/{connection_id}": {
+      "handler": "caldav_connections.revoke_caldav_connection",
+      "note": "eigene CalDAV-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug)"
+    },
+    "GET /api/caldav-connections/{connection_id}": {
+      "handler": "caldav_connections.get_caldav_connection",
+      "branches": [
+        "meetings.read"
+      ],
+      "note": "eigene CalDAV-Verbindung (Prüfung «Verbindung erkannt»)"
+    },
+    "PATCH /api/caldav-connections/{connection_id}": {
+      "handler": "caldav_connections.update_caldav_connection",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "POST /api/caldav-connections/{connection_id}/reset-password": {
+      "handler": "caldav_connections.reset_caldav_password",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "GET /api/caldav-settings": {
+      "handler": "caldav_connections.get_caldav_settings",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "PATCH /api/caldav-settings": {
+      "handler": "caldav_connections.update_caldav_settings",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "ANY /api/caldav/{path:path}": {
+      "handler": "caldav.caldav_endpoint",
+      "requires": [
+        "meetings.read"
+      ],
+      "serves_files": true
+    },
     "GET /api/calendar-feeds": {
       "handler": "calendar_feeds.list_calendar_feeds",
       "note": "eigene Kalender-Abos"
+    },
+    "GET /api/calendar-feeds/tag-options": {
+      "handler": "calendar_feeds.calendar_feed_tag_options",
+      "requires": [
+        "meetings.read"
+      ]
     },
     "DELETE /api/calendar-feeds/{kind}": {
       "handler": "calendar_feeds.delete_calendar_feed",
@@ -1272,6 +1357,12 @@
     },
     "PUT /api/calendar-feeds/{kind}": {
       "handler": "calendar_feeds.upsert_calendar_feed",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "POST /api/calendar-feeds/{kind}/preview": {
+      "handler": "calendar_feeds.preview_calendar_feed",
       "requires": [
         "meetings.read"
       ]
@@ -1298,6 +1389,157 @@
       "handler": "submission_assignments.get_clamav_status",
       "requires": [
         "submissions.read"
+      ]
+    },
+    "POST /api/claude-access/consent/approve": {
+      "handler": "claude_access.approve_consent",
+      "requires_any": [
+        [
+          "meetings.read",
+          "photos.read"
+        ]
+      ],
+      "features": [
+        "claude_access"
+      ]
+    },
+    "POST /api/claude-access/consent/deny": {
+      "handler": "claude_access.deny_consent",
+      "note": "Zustimmung ablehnen (gibt nichts frei); Rate-Limit"
+    },
+    "POST /api/claude-access/consent/inspect": {
+      "handler": "claude_access.inspect_consent",
+      "note": "Zustimmungsseite: zeigt nur eigene vorbereitete Verbindungen; Rate-Limit"
+    },
+    "GET /api/claude-access/me": {
+      "handler": "claude_access.get_my_access",
+      "note": "eigener Zustand des Claude-Zugriffs (Freigaben, keine Vereinsdaten)"
+    },
+    "GET /api/claude-access/me/connections": {
+      "handler": "claude_access.list_my_connections",
+      "note": "eigene Claude-Verbindungen"
+    },
+    "POST /api/claude-access/me/connections": {
+      "handler": "claude_access.create_my_connection",
+      "requires_any": [
+        [
+          "meetings.read",
+          "photos.read"
+        ]
+      ],
+      "features": [
+        "claude_access"
+      ]
+    },
+    "PATCH /api/claude-access/me/connections/{connection_id}": {
+      "handler": "claude_access.update_my_connection",
+      "requires_any": [
+        [
+          "meetings.read",
+          "photos.read"
+        ]
+      ],
+      "features": [
+        "claude_access"
+      ]
+    },
+    "GET /api/claude-access/me/connections/{connection_id}/log": {
+      "handler": "claude_access.get_my_connection_log",
+      "note": "Zugriffsprotokoll der eigenen Claude-Verbindung"
+    },
+    "POST /api/claude-access/me/connections/{connection_id}/prepare": {
+      "handler": "claude_access.prepare_my_connection",
+      "requires_any": [
+        [
+          "meetings.read",
+          "photos.read"
+        ]
+      ],
+      "features": [
+        "claude_access"
+      ]
+    },
+    "POST /api/claude-access/me/connections/{connection_id}/revoke": {
+      "handler": "claude_access.revoke_my_connection",
+      "note": "eigene Claude-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug)"
+    },
+    "GET /api/claude-access/me/options": {
+      "handler": "claude_access.get_my_options",
+      "requires_any": [
+        [
+          "meetings.read",
+          "photos.read"
+        ]
+      ],
+      "branches": [
+        "meetings.read",
+        "photos.read"
+      ]
+    },
+    "POST /api/claude-access/me/preview": {
+      "handler": "claude_access.preview_my_connection",
+      "requires_any": [
+        [
+          "meetings.read",
+          "photos.read"
+        ]
+      ],
+      "features": [
+        "claude_access"
+      ]
+    },
+    "GET /api/claude-access/tenant": {
+      "handler": "claude_access.get_tenant_settings",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "PUT /api/claude-access/tenant": {
+      "handler": "claude_access.put_tenant_settings",
+      "requires": [
+        "settings.manage"
+      ],
+      "features": [
+        "claude_access"
+      ]
+    },
+    "GET /api/claude-access/tenant/connections": {
+      "handler": "claude_access.list_tenant_connections",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "GET /api/claude-access/tenant/connections/{connection_id}/log": {
+      "handler": "claude_access.get_tenant_connection_log",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "POST /api/claude-access/tenant/connections/{connection_id}/revoke": {
+      "handler": "claude_access.revoke_tenant_connection",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "GET /api/claude-access/tenant/users": {
+      "handler": "claude_access.list_tenant_users",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "POST /api/claude-access/tenant/users/search": {
+      "handler": "claude_access.search_tenant_users",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "PUT /api/claude-access/tenant/users/{user_id}": {
+      "handler": "claude_access.put_tenant_user",
+      "requires": [
+        "settings.manage"
+      ],
+      "features": [
+        "claude_access"
       ]
     },
     "GET /api/cloud-import/jobs": {
@@ -2286,6 +2528,12 @@
         "files.manage"
       ]
     },
+    "POST /api/files/bulk-time-marker-link": {
+      "handler": "files.bulk_link_time_marker",
+      "requires": [
+        "photos.manage"
+      ]
+    },
     "POST /api/files/discard-uploads": {
       "handler": "files.discard_unlinked_uploads",
       "requires_any": [
@@ -2605,18 +2853,27 @@
       "handler": "external_sources.list_connections",
       "requires": [
         "integrations.manage"
+      ],
+      "branches": [
+        "photos.read"
       ]
     },
     "POST /api/integrations/connections": {
       "handler": "external_sources.create_connection",
       "requires": [
         "integrations.manage"
+      ],
+      "branches": [
+        "photos.read"
       ]
     },
     "POST /api/integrations/connections/upload": {
       "handler": "external_sources.create_connection_from_upload",
       "requires": [
         "integrations.manage"
+      ],
+      "branches": [
+        "photos.read"
       ]
     },
     "DELETE /api/integrations/connections/{connection_id}": {
@@ -2629,22 +2886,55 @@
       "handler": "external_sources.update_connection",
       "requires": [
         "integrations.manage"
+      ],
+      "branches": [
+        "photos.read"
       ]
     },
     "POST /api/integrations/connections/{connection_id}/sync": {
       "handler": "external_sources.sync_connection",
       "requires": [
         "integrations.manage"
+      ],
+      "branches": [
+        "photos.read"
       ]
     },
     "POST /api/integrations/connections/{connection_id}/upload": {
       "handler": "external_sources.upload_program",
       "requires": [
         "integrations.manage"
+      ],
+      "branches": [
+        "photos.read"
       ]
     },
     "POST /api/integrations/ecamp3/camps": {
       "handler": "external_sources.list_ecamp_camps",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "POST /api/integrations/openholidays/connections": {
+      "handler": "holiday_sources.create_holiday_connection",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "PATCH /api/integrations/openholidays/connections/{connection_id}": {
+      "handler": "holiday_sources.update_holiday_connection",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "GET /api/integrations/openholidays/options": {
+      "handler": "holiday_sources.holiday_options",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "POST /api/integrations/openholidays/preview": {
+      "handler": "holiday_sources.holiday_preview",
       "requires": [
         "integrations.manage"
       ]
@@ -2659,6 +2949,9 @@
       "handler": "external_sources.update_source",
       "requires": [
         "integrations.manage"
+      ],
+      "branches": [
+        "photos.read"
       ]
     },
     "GET /api/list-entries": {
@@ -2743,6 +3036,18 @@
       "handler": "lists.create_entry",
       "requires": [
         "meetings.edit"
+      ]
+    },
+    "GET /api/media-settings": {
+      "handler": "media_settings.get_media_settings",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "PATCH /api/media-settings": {
+      "handler": "media_settings.update_media_settings",
+      "requires": [
+        "settings.manage"
       ]
     },
     "DELETE /api/participants": {
@@ -3378,6 +3683,10 @@
         "settings.manage"
       ]
     },
+    "POST /api/public/caldav-profile": {
+      "handler": "caldav_connections.download_caldav_profile",
+      "note": "Apple-Profil: Einmal-Ticket im POST-Body (10 min, einmalig) + Rate-Limit; Person frisch aufgelöst (meetings.read in caldav.connections._resolve_user)"
+    },
     "GET /api/public/calendar/{token}.ics": {
       "handler": "calendar_feeds.get_calendar_feed",
       "note": "öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve",
@@ -3385,6 +3694,10 @@
     },
     "GET /api/public/customers": {
       "handler": "public_catalog.list_public_customers",
+      "note": "öffentlicher Preis-/Kundenkatalog der Website"
+    },
+    "GET /api/public/customers/count": {
+      "handler": "public_catalog.get_public_customer_count",
       "note": "öffentlicher Preis-/Kundenkatalog der Website"
     },
     "GET /api/public/customers/logos/{key}.png": {
@@ -3615,15 +3928,6 @@
       "handler": "time_markers.file_markers",
       "requires": [
         "photos.read"
-      ],
-      "branches": [
-        "time_markers.manage"
-      ]
-    },
-    "PUT /api/stored-files/{file_id}/time-markers/{marker_id}": {
-      "handler": "time_markers.decide_file_marker",
-      "requires": [
-        "time_markers.manage"
       ]
     },
     "PATCH /api/stored-files/{stored_file_id}/capture-correction": {
@@ -3703,7 +4007,7 @@
     "PATCH /api/stored-files/{stored_file_id}/name": {
       "handler": "files.rename_stored_file",
       "requires": [
-        "<P.PHOTOS_MANAGE if (stored_file.mime_type or '').startswith('image/') else P.FILES_MANAGE>"
+        "<P.PHOTOS_MANAGE if is_gallery_media_mime(stored_file.mime_type) else P.FILES_MANAGE>"
       ],
       "requires_any": [
         [
@@ -3712,10 +4016,35 @@
         ]
       ]
     },
+    "GET /api/stored-files/{stored_file_id}/playback": {
+      "handler": "files.get_video_playback",
+      "requires": [
+        "meetings.read"
+      ],
+      "branches": [
+        "files.manage",
+        "meetings.edit"
+      ],
+      "serves_files": true
+    },
+    "GET /api/stored-files/{stored_file_id}/poster": {
+      "handler": "files.get_video_poster",
+      "requires": [
+        "meetings.read"
+      ],
+      "serves_files": true
+    },
+    "GET /api/stored-files/{stored_file_id}/preview": {
+      "handler": "files.get_video_preview",
+      "requires": [
+        "meetings.read"
+      ],
+      "serves_files": true
+    },
     "PATCH /api/stored-files/{stored_file_id}/tags": {
       "handler": "files.update_stored_file_tags",
       "requires": [
-        "<P.PHOTOS_MANAGE if (stored_file.mime_type or '').startswith('image/') else P.FILES_MANAGE>"
+        "<P.PHOTOS_MANAGE if is_gallery_media_mime(stored_file.mime_type) else P.FILES_MANAGE>"
       ],
       "requires_any": [
         [
@@ -3730,6 +4059,16 @@
         "meetings.read"
       ],
       "serves_files": true
+    },
+    "POST /api/stored-files/{stored_file_id}/video/prepare": {
+      "handler": "files.prepare_video_playback",
+      "requires": [
+        "meetings.read"
+      ],
+      "branches": [
+        "files.manage",
+        "meetings.edit"
+      ]
     },
     "GET /api/submission-assignments": {
       "handler": "submission_assignments.list_assignments",
@@ -4766,15 +5105,21 @@
     },
     "DELETE /api/users/{user_id}": {
       "handler": "users.delete_user",
-      "note": "UserService (access.manage)"
+      "requires": [
+        "access.manage"
+      ]
     },
     "GET /api/users/{user_id}": {
       "handler": "users.get_user",
-      "note": "UserService (access.manage)"
+      "requires": [
+        "access.manage"
+      ]
     },
     "PATCH /api/users/{user_id}": {
       "handler": "users.patch_user",
-      "note": "UserService (access.manage)"
+      "requires": [
+        "access.manage"
+      ]
     },
     "GET /api/users/{user_id}/access-preview": {
       "handler": "roles.get_access_preview",
@@ -4784,11 +5129,15 @@
     },
     "GET /api/users/{user_id}/mfa": {
       "handler": "users.get_user_mfa",
-      "note": "MfaService._managed_user (access.manage)"
+      "requires": [
+        "access.manage"
+      ]
     },
     "DELETE /api/users/{user_id}/mfa/factors/{factor_id}": {
       "handler": "users.delete_user_mfa_factor",
-      "note": "MfaService._managed_user (access.manage)"
+      "requires": [
+        "access.manage"
+      ]
     },
     "PUT /api/users/{user_id}/roles": {
       "handler": "roles.set_user_roles",

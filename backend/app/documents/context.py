@@ -166,10 +166,16 @@ def _normalize_image(data: bytes) -> tuple[bytes, str]:
         image = ImageOps.exif_transpose(source)
         image.thumbnail((IMAGE_MAX_PIXELS, IMAGE_MAX_PIXELS))
         buffer = io.BytesIO()
-        if image.mode in ("RGBA", "LA", "P"):
-            image.convert("RGBA").save(buffer, format="PNG", optimize=True)
+        as_png = image.mode in ("RGBA", "LA", "P")
+        clean = image.convert("RGBA" if as_png else "RGB")
+        # Pillow schreibt einzelne Felder aus ``info`` von selbst mit (JPEG: Kommentar, je nach
+        # Version auch das XMP-Paket mit Standort/Urheber). Nur das Farbprofil bleibt.
+        icc_profile = clean.info.get("icc_profile")
+        clean.info = {"icc_profile": icc_profile} if icc_profile else {}
+        if as_png:
+            clean.save(buffer, format="PNG", optimize=True)
             return buffer.getvalue(), "png"
-        image.convert("RGB").save(buffer, format="JPEG", quality=88)
+        clean.save(buffer, format="JPEG", quality=88)
         return buffer.getvalue(), "jpg"
 
 
@@ -205,6 +211,11 @@ class BuildContext:
     # die Traktanden (``protocol_element``) werden dann einmal gemappt und als Kopie
     # wiederverwendet. Für die Abdeckung zählen nur Herkunft und Inhalt, nicht die Sprache.
     reuse_protocol_elements: bool = False
+    # Datenrechte, deren Daten dieser Aufbau enthält (``require``: "writer", "finance"; Bilder aus
+    # Ablage/Fotos: "files", "photos"). Der Export merkt sie sich (options_json.access): ein
+    # fertiges PDF einer anderen Person bekommt nur, wer dieselben Datenrechte hat
+    # (permissions.may_read_export).
+    used_access: set[str] = field(default_factory=set)
 
     def protocol_content(self, protocol: Any):
         """Alle Inhalte eines Protokolls (repository.ProtocolContent), einmal je Aufbau."""
@@ -243,19 +254,20 @@ class BuildContext:
         from app.documents.permissions import sees_personal_data
 
         user = self.user
-        if user is None:
-            return
         if access == "reader":
             return
         if access == "writer":
-            if not sees_personal_data(user):
+            if user is not None and not sees_personal_data(user):
                 raise DocumentPermissionError("writer")
-            return
-        if access == "finance":
-            if not user.can(P.FINANCES_READ):
+        elif access == "finance":
+            if user is not None and not user.can(P.FINANCES_READ):
                 raise DocumentPermissionError("finance")
+        else:
+            if user is not None:
+                raise DocumentPermissionError(access)
             return
-        raise DocumentPermissionError(access)
+        # Erst nach bestandener Prüfung vermerken: ohne Recht fehlen die Daten im Dokument
+        self.used_access.add(access)
 
     def restriction_note(self, key: str, **params: object) -> str:
         """Platzhalter-Text für Daten, die der Exportierende nicht sehen darf (``restricted.<key>``
@@ -271,6 +283,20 @@ class BuildContext:
         if message not in self.restriction_messages:
             self.restriction_messages.append(message)
         return message
+
+    def sees_contacts(self) -> bool:
+        """E-Mail-Adressen der Mitglieder: wie ``GET /participants`` nur mit
+        ``participants.contacts`` (Plan «Berechtigungen», Phase 3) - «Personendaten»
+        (``require("writer")``) deckt Namen und Daten, nicht die Kontaktangaben."""
+        from app.core.permissions import P
+
+        return self.user is None or self.user.can(P.PARTICIPANTS_CONTACTS)
+
+    def sees_roles(self) -> bool:
+        """Rollen der Mitglieder: wie ``GET /participants`` nur für Verwaltende."""
+        from app.core.permissions import P
+
+        return self.user is None or self.user.can(P.PARTICIPANTS_MANAGE) or self.user.can(P.ACCESS_MANAGE)
 
     def own_fines_participant_id(self) -> int | None:
         """Bussen sind Personendaten: wie ``GET /api/fines`` sieht nur, wer ``reports.personal``

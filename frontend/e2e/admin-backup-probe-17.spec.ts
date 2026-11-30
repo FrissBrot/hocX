@@ -30,6 +30,10 @@ async function realStepUps(page: Page) {
   const seen: { stepUp: boolean }[] = [];
   await page.route(/\/api\/admin\/backups\/probe$/, async (route) => {
     const original = route.request();
+    // Nur der Start (POST) braucht den Passkey; Statusabfragen ohne Eingriff durchlassen. Sonst
+    // lief nach Testende noch ein Handler mit dem schon geschlossenen API-Kontext («Request
+    // context disposed», wiederholt in den 1.8-Läufen).
+    if (original.method() !== "POST") return route.continue();
     seen.push({ stepUp: Boolean(original.headers()["x-hocx-step-up"]) });
     const confirm = await stepUpHeaders(api, passkey!, origin, "backup-settings", "POST", "/api/admin/backups/probe", original.postData() ?? "");
     const headers = Object.fromEntries(Object.entries(original.headers()).filter(([name]) => name.toLowerCase() !== "x-hocx-step-up"));
@@ -75,6 +79,7 @@ test.describe("Backups 1.7: Verbindung jetzt prüfen", () => {
       expect(bare.status()).toBe(403);
       expect((await bare.json()).detail.code).toBe("admin_step_up_required");
     } finally {
+      await page.unrouteAll({ behavior: "wait" });
       await api.dispose();
     }
   });

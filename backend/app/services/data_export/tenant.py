@@ -615,7 +615,7 @@ def _time_markers(db: Session, tenant_id: int, lang: str) -> workbook.Sheet:
         SELECT m.title, m.kind, m.starts_at, m.ends_at, m.all_day, m.location, m.origin,
                s.title AS source_title,
                (SELECT count(*) FROM photo_time_marker_link l
-                 WHERE l.marker_id = m.id AND l.tenant_id = m.tenant_id AND l.state <> 'rejected') AS photos
+                 WHERE l.marker_id = m.id AND l.tenant_id = m.tenant_id) AS photos
         FROM time_marker m
         LEFT JOIN integration_source s ON s.id = m.source_id AND s.tenant_id = m.tenant_id
         WHERE m.tenant_id = :t AND m.deleted_at IS NULL ORDER BY m.starts_at, m.title

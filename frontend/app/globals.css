@@ -7107,7 +7107,7 @@ button.table-row-link.table-row-toggle {
   padding: var(--space-1) var(--space-3);
   border: 0;
   border-radius: var(--radius-sm);
-  color: var(--muted);
+  color: var(--neutral-fg); /* AA auf --neutral-bg (axe color-contrast), vorher --muted */
   font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0;
@@ -8884,43 +8884,8 @@ button.table-row-link.table-row-toggle {
   font-weight: 400;
 }
 
-/* Profil-Dialog (profile-modal.tsx): Sprach-Dropdown mit Chevron und Einstellungs-Schalter
-   als Karte. Schalter-Optik geteilt mit .album-picker-switch oben. */
-.profile-select {
-  position: relative;
-  display: block;
-}
-
-.modal-content .profile-select select {
-  background-image: none;
-  padding-right: 44px;
-  font-size: var(--text-base);
-  font-weight: 500;
-}
-
-.profile-select::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: 18px;
-  width: 8px;
-  height: 8px;
-  border-right: 2px solid var(--muted);
-  border-bottom: 2px solid var(--muted);
-  transform: translateY(-70%) rotate(45deg);
-  pointer-events: none;
-  transition: border-color var(--dur-base) ease, transform var(--dur-base) var(--ease-out);
-}
-
-.profile-select:hover::after,
-.profile-select:focus-within::after {
-  border-color: var(--accent);
-}
-
-.profile-select:focus-within::after {
-  transform: translateY(-30%) rotate(225deg);
-}
-
+/* Einstellungs-Schalter als Karte (Profil › Benachrichtigungen u. a.). Schalter-Optik geteilt mit
+   .album-picker-switch oben. */
 .profile-toggle {
   position: relative;
   display: flex;

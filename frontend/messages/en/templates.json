@@ -556,7 +556,9 @@
       "sortAsc": "Oldest first",
       "sortDesc": "Newest first",
       "limit": "At most",
-      "limitPlaceholder": "all"
+      "limitPlaceholder": "all",
+      "includeHolidays": "Include holidays & school holidays",
+      "includeHolidaysHelp": "Imported public and school holidays (Settings › External sources) are listed too."
     },
     "cycle": {
       "none": "No cycle filter",

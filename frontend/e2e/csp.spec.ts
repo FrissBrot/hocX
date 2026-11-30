@@ -7,7 +7,7 @@ import { authFiles } from "./auth";
 
 const tenantRoutes = [
   "/", "/connections", "/cycles", "/elements", "/events", "/files", "/finances", "/fines", "/lists",
-  "/participants", "/photos", "/protocols", "/settings", "/shared-links", "/statistics",
+  "/participants", "/photos", "/profile", "/profile/security", "/protocols", "/settings", "/shared-links", "/statistics",
   "/submission-assignments", "/task-packages", "/templates", "/tenant-settings", "/tenant-settings/abo",
   "/tenant-settings/domains", "/todos", "/agenda", "/tools", "/tools/import", "/tools/word-import", "/users",
 ];
@@ -16,7 +16,7 @@ const platformAdminRoutes = [
   "/admin/plans", "/admin/security", "/admin/account", "/admin/analytics", "/admin/system", "/admin/tenants", "/admin/upload-pipeline",
   "/admin/users",
 ];
-const publicRoutes = ["/login", "/admin/login", "/website", "/website/privacy", "/website/terms", "/auth/bridge#token=ungueltig", "/share/ungueltig"];
+const publicRoutes = ["/login", "/admin/login", "/website", "/website/privacy", "/website/terms", "/website/changes", "/auth/bridge#token=ungueltig", "/share/ungueltig"];
 
 async function collectViolations(page: Page): Promise<string[]> {
   const violations: string[] = [];

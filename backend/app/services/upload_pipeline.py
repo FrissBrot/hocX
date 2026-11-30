@@ -66,6 +66,11 @@ GALLERY_ZIP_MAX_EXPANDED_BYTES = 20 * 1024**3
 GALLERY_ZIP_MAX_ENTRIES = 10_000
 GALLERY_REQUEST_MAX_BYTES = GALLERY_ZIP_MAX_BYTES + 1024**2  # Multipart-Overhead
 
+# Galerie-Videos (1.8.0): je Datei bis 1 GiB, passend zu clamd StreamMaxLength 1100M. Verarbeitet
+# wird pfadbasiert (ingest_file_from_path), nie als Bytes im Speicher.
+GALLERY_VIDEO_MAX_BYTES = 1024**3
+HASH_CHUNK_BYTES = 8 * 1024 * 1024
+
 # Protokollbilder und Word-Import behalten ihre kleineren Grenzen.
 MAX_ZIP_ENTRIES = 300
 MAX_ZIP_TOTAL_BYTES = 100 * 1024 * 1024
@@ -764,3 +769,67 @@ def ingest_file(
             stored_file.height = height
 
     return UploadPipelineResult(stored_file=stored_file, duplicate_warning=duplicate_warning)
+
+
+def sha256_of_file(path: Path) -> str:
+    """SHA-256 in Blöcken (höchstens HASH_CHUNK_BYTES im Speicher)."""
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        while chunk := handle.read(HASH_CHUNK_BYTES):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def ingest_file_from_path(
+    db: Session,
+    *,
+    tenant_id: int,
+    path: Path,
+    mime: str,
+    checksum: str,
+    original_filename: str,
+    scan_status: str,
+    max_bytes: int,
+    storage_subdir_parts: tuple[str, ...],
+    created_by: int | None,
+    tags: list[str] | None = None,
+    stored_file_repository: StoredFileRepository | None = None,
+    count_quota: bool = True,
+) -> StoredFile:
+    """Wie ingest_file, aber für grosse Dateien (Galerie-Videos und ihre Kopien): die Datei liegt
+    auf der Platte und wird nie ganz gelesen. Der Aufrufer hat Signatur (mime) und Prüfsumme
+    (checksum, nach allen Änderungen an der Datei) bestimmt; hier: Grösse per stat, Virenbefund,
+    Kontingent, Streaming in den Objektspeicher (Objekt wird bei Rollback wieder gelöscht), StoredFile
+    ohne pHash und ohne Thumbnail. Flush, kein Commit."""
+    repo = stored_file_repository or StoredFileRepository()
+    size = path.stat().st_size
+    if size > max_bytes:
+        raise UploadRejected(413, f"Datei zu gross. Maximum {max_bytes // 1024 // 1024} MB", code="too_large",
+                             params={"max_mb": max_bytes // 1024 // 1024})
+    if scan_status == "error":
+        raise UploadRejected(422, "Datei konnte nicht auf Schadsoftware geprüft werden", code="scan_failed")
+    if scan_status == "infected":
+        raise UploadRejected(400, "Datei wurde von der Virenprüfung als infiziert erkannt und wurde nicht gespeichert", code="infected")
+    if count_quota:
+        _enforce_tenant_storage_quota(db, tenant_id=tenant_id, repo=repo, incoming_bytes=size)
+    original_filename = _CONTROL_CHARS.sub("", original_filename or "").strip() or "video"
+    upload_prefix = Path(settings.upload_root).resolve().relative_to(Path(settings.storage_root).resolve()).as_posix()
+    relative_path = new_object_key(
+        *[part for part in (upload_prefix, *storage_subdir_parts) if part and part != "."],
+        filename=original_filename,
+    )
+    get_object_store().put_large_file(db, MAIN, relative_path, path, sha256=checksum, content_type=mime)
+    _track_uncommitted_object(db, MAIN, relative_path)
+    stored_file = StoredFile(
+        tenant_id=tenant_id,
+        original_name=original_filename,
+        mime_type=mime,
+        storage_path=str(relative_path),
+        file_size_bytes=size,
+        checksum_sha256=checksum,
+        tags=tags or [],
+        created_by=created_by,
+        scan_status=scan_status,
+    )
+    return repo.create(db, stored_file)
+

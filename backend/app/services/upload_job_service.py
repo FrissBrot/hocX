@@ -46,6 +46,8 @@ _REJECT_CODES = {
     "too_large", "unsupported_format", "quota_exceeded", "heic_unreadable", "rule_violation", "client_rejected",
     # ZIP-Einträge (Galerie-Ingest) und ganze ZIPs
     "not_image", "zip_entry_corrupt", "zip_invalid", "zip_no_images",
+    # Galerie-Videos (1.8.0): Betrieb hat Video-Uploads abgeschaltet
+    "videos_disabled",
 }
 COUNTER_BY_STATUS = {
     "uploaded": "uploaded",

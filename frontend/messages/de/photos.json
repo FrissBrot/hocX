@@ -150,7 +150,14 @@
     "eventSet": "Fest zuordnen",
     "eventAuto": "Automatisch nach Datum",
     "eventLinkedToast": "{count, plural, one {1 Foto dem Termin zugeordnet.} other {# Fotos dem Termin zugeordnet.}}",
-    "eventAutoToast": "{count, plural, one {1 Foto wird wieder automatisch nach Datum zugeordnet.} other {# Fotos werden wieder automatisch nach Datum zugeordnet.}}"
+    "eventAutoToast": "{count, plural, one {1 Foto wird wieder automatisch nach Datum zugeordnet.} other {# Fotos werden wieder automatisch nach Datum zugeordnet.}}",
+    "activityProgress": "Aktivität wird zugeordnet",
+    "activityAction": "Aktivität",
+    "activityPlaceholder": "Aktivität wählen",
+    "activitySet": "Fest zuordnen",
+    "activityAuto": "Automatisch nach Aufnahmezeit",
+    "activityLinkedToast": "{count, plural, one {1 Foto der Aktivität zugeordnet.} other {# Fotos der Aktivität zugeordnet.}}",
+    "activityAutoToast": "{count, plural, one {1 Foto wird wieder automatisch nach Aufnahmezeit zugeordnet.} other {# Fotos werden wieder automatisch nach Aufnahmezeit zugeordnet.}}"
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# Foto} other {# Fotos}}",
@@ -209,7 +216,18 @@
     "includeGps": "GPS-Daten des Bildes mitsenden",
     "helpTopic": "Fotos hochladen",
     "help": "Einzelbilder bis 100 MB, ZIP-Dateien bis 10 GB. Exakt gleiche Bilder werden nicht doppelt gespeichert; neue Fotos sind erst nach der Virenprüfung überall sichtbar.",
-    "helpLabel": "Grenzen, Duplikate und Virenprüfung"
+    "helpLabel": "Grenzen, Duplikate und Virenprüfung",
+    "descriptionWithVideos": "Bilder bis 100 MB, Videos (MP4, MOV, M4V) bis 1 GB, ZIPs bis 10 GB, auch ganze Ordner. Grosse Auswahlen werden automatisch in mehrere Aufträge geteilt. Bilder werden vorab im Browser geprüft, bereits vorhandene nicht erneut übertragen; alles wird virengeprüft.",
+    "statusVideo": "Video · bereit",
+    "largeVideoHint": "Grosses Video: Bei langsamer Verbindung dauert der Upload lange und kann nach einer Stunde abbrechen. Lass das Fenster offen, bis der Upload fertig ist.",
+    "videoAudioHint": "Videos enthalten oft Ton – auch Stimmen anderer Personen. Lade nur Videos hoch, die im Verein gezeigt werden dürfen.",
+    "uploadCountMedia": "{count, plural, one {# Datei hochladen} other {# Dateien hochladen}}",
+    "problems": {
+      "tooManyFiles": "Maximal {max, number} Dateien pro Auswahl. Für grössere Sammlungen bitte ein ZIP verwenden.",
+      "selectionTooLarge": "Eine Auswahl darf insgesamt maximal {max} gross sein.",
+      "fileTooLarge": "«{name}» ist zu gross (maximal {max}).",
+      "videosDisabled": "«{name}»: Video-Uploads sind derzeit abgeschaltet. Live Photos (Bild mit gleichnamigem Clip) gehen weiterhin."
+    }
   },
   "shareModal": {
     "actionAriaLabelActive": "Freigabe für {name} entfernen",
@@ -332,7 +350,15 @@
     "blockedBadge": "Gesperrt",
     "scanningHint": "Virenprüfung läuft – die Vorschau erscheint gleich.",
     "blockedHint": "Gesperrt: Die Datei konnte nicht auf Viren geprüft werden.",
-    "previewUnavailable": "Vorschau nicht verfügbar"
+    "previewUnavailable": "Vorschau nicht verfügbar",
+    "video": {
+      "processingBadge": "Wird verarbeitet",
+      "failedBadge": "Nicht abspielbar",
+      "downloadOnlyBadge": "Nur Download",
+      "processingHint": "Video wird verarbeitet – das Standbild erscheint gleich.",
+      "openAriaLabel": "Video {name} öffnen",
+      "openAriaLabelDuration": "Video {name} öffnen, Dauer {duration}"
+    }
   },
   "view": {
     "albumLinkWithCount": "{name} ({count})",
@@ -423,7 +449,13 @@
     "editUploadAction": "Bearbeiten",
     "jobSelectTruncated": "Es wurden die ersten {count, number} Fotos ausgewählt. Bitte für den Rest nach Kamera eingrenzen.",
     "jobSelectPartial": "{count, plural, one {1 Foto dieses Uploads kann nicht geändert werden und ist nicht ausgewählt.} other {# Fotos dieses Uploads können nicht geändert werden und sind nicht ausgewählt.}}",
-    "activitiesLink": "Aktivitäten"
+    "activitiesLink": "Aktivitäten",
+    "mediaFilter": {
+      "label": "Medienart",
+      "image": "Fotos",
+      "video": "Videos",
+      "all": "Alle"
+    }
   },
   "viewer": {
     "analysisPending": "Analyse ausstehend",
@@ -438,7 +470,9 @@
     "downloadOptions": {
       "both": "Bild und Video (ZIP)",
       "image": "Bild (JPEG)",
-      "video": "Video (MP4)"
+      "video": "Video (MP4)",
+      "videoOriginal": "Original",
+      "videoPlayback": "MP4 (abspielbare Kopie)"
     },
     "exposureFormat": "{label} · {percent}%",
     "exposureLabel": "Belichtung",
@@ -612,7 +646,24 @@
     "tagsHint": "Sichtbar und als Filter nutzbar.",
     "keywordsStatus": "nur Suche",
     "faceDetectedHint": "Gesicht erkannt",
-    "noFaceHint": "Kein Gesicht"
+    "noFaceHint": "Kein Gesicht",
+    "downloadVideo": "Video herunterladen",
+    "video": {
+      "preparing": "Video wird vorbereitet …",
+      "processing": "Video wird verarbeitet …",
+      "timeout": "Die Vorbereitung dauert länger als erwartet. Bitte später erneut öffnen.",
+      "failed": "Dieses Video kann nicht abgespielt werden – nur Download.",
+      "tooLong": "Länger als 30 Minuten – nur Download.",
+      "downloadOnly": "Dieses Video läuft nicht in jedem Browser und hat keine abspielbare Kopie – nur Download.",
+      "downloadOnlyQuota": "Für dieses Video fehlt die abspielbare Kopie, weil das Speicherkontingent erreicht ist – nur Download.",
+      "blocked": "Gesperrt: Das Video konnte nicht auf Viren geprüft werden.",
+      "downloadOriginal": "Original herunterladen",
+      "captureDateHint": "Bei Videos gilt ein korrigiertes Aufnahmedatum nur in hocX – die Datei selbst wird nicht geändert.",
+      "durationLabel": "Dauer",
+      "codecLabel": "Format",
+      "frameRateValue": "{fps, number} fps",
+      "downloadOnlyCopiesDisabled": "Ohne Abspielkopie nicht in jedem Browser abspielbar – bitte herunterladen."
+    }
   },
   "dateMarker": {
     "estimated": "Geschätztes Aufnahmedatum",
@@ -625,7 +676,9 @@
   },
   "timeline": {
     "loading": "Fotos werden geladen",
-    "scrubberLabel": "Zeitstrahl: zu einem Datum springen"
+    "scrubberLabel": "Zeitstrahl: zu einem Datum springen",
+    "pillDayOf": "Tag {day} von {days}",
+    "scrubberHint": "Pfeiltasten: Monat vor oder zurück. Bild auf/ab: Jahr. Pos1/Ende: Anfang oder Ende."
   },
   "fromSubmissions": {
     "title": "Fotos aus Abgaben",
@@ -831,7 +884,7 @@
     "savedToast": "Aktivität gespeichert. Die Fotos werden neu zugeordnet.",
     "deletedToast": "Aktivität gelöscht.",
     "deleteTitle": "Aktivität löschen",
-    "deleteMessage": "«{title}» löschen? {count, plural, =0 {Es sind keine Fotos zugeordnet.} one {Die Zuordnung von # Foto geht verloren, das Foto bleibt.} other {Die Zuordnung von # Fotos geht verloren, die Fotos bleiben.}}",
+    "deleteMessage": "«{title}» löschen? {count, plural, =0 {Es sind keine Fotos zugeordnet.} one {# Foto wird neu zugeordnet (zur nächstkleineren passenden Aktivität, falls es eine gibt), das Foto bleibt.} other {# Fotos werden neu zugeordnet (zur nächstkleineren passenden Aktivität, falls es eine gibt), die Fotos bleiben.}}",
     "createTitle": "Neue Aktivität",
     "editTitle": "Aktivität bearbeiten",
     "form": {
@@ -883,12 +936,8 @@
       "importError": "Der Import ist fehlgeschlagen."
     },
     "viewer": {
-      "title": "Aktivitäten",
-      "confirmed": "bestätigt",
-      "confirm": "Bestätigen",
-      "remove": "Entfernen",
-      "removeLabel": "Zuordnung zu «{title}» entfernen",
-      "decideError": "Die Zuordnung konnte nicht geändert werden."
+      "label": "Aktivität",
+      "moreTitles": "{titles}, +{count}"
     }
   }
 }

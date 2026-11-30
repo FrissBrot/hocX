@@ -64,6 +64,7 @@ from app.models import (
     TodoStatus,
 )
 from app.services.responsible_label_service import _resolve_ids_for_assignments
+from app.services.event_categories import HOLIDAY_CATEGORY_ID
 
 _logger = logging.getLogger(__name__)
 
@@ -149,6 +150,7 @@ def occurrences_for(
                 Event.tenant_id == tenant_id,
                 Event.tag == tag,
                 Event.is_cancelled.is_(False),
+                Event.event_category_id != HOLIDAY_CATEGORY_ID,
                 Event.event_date >= start,
                 Event.event_date <= end,
             )

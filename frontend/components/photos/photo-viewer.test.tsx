@@ -167,6 +167,58 @@ describe("PhotoViewer", () => {
     expect(screen.getByRole("button", { name: "Ort ändern" })).toHaveTextContent("Ändern");
   });
 
+  it("zeigt die Aktivität wie den Termin als Zeile in «Details», ohne Bestätigen/Entfernen (0355)", async () => {
+    const item = makeItem({ context_label: "Sommerlager" });
+    const marker = {
+      id: "tm-1", origin: "external", kind: "activity", title: "Zaubertrank / Kräuterkunde", description: null, location: null, url: null,
+      starts_at: "2026-07-15T10:00", ends_at: "2026-07-15T12:00", all_day: false, tz: "Europe/Zurich", source_id: null,
+      source_title: null, provider: null, photo_count: 3, metadata: {}, editable: false,
+    };
+    browserApiFetchMock.mockImplementation((url: string) =>
+      Promise.resolve(url === `/api/stored-files/${item.id}/time-markers` ? [{ marker, state: "auto" }] : null),
+    );
+    render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} canManage />);
+
+    const link = await screen.findByRole("link", { name: "Zaubertrank / Kräuterkunde" });
+    expect(link).toHaveAttribute("href", "/photos/activities/tm-1");
+    const row = link.closest("div")!;
+    expect(row.querySelector("dt")).toHaveTextContent("Aktivität");
+    expect(row.querySelector("dd")).toHaveTextContent("Zaubertrank / Kräuterkunde · 15.07.2026, 10:00–12:00");
+    // gleiche Stelle wie der Termin (Bezug) im Abschnitt «Details», kein eigener Abschnitt «Aktivitäten»
+    expect(link.closest("section")).toHaveAttribute("aria-labelledby", "pv-details-title");
+    expect(screen.queryByRole("heading", { name: "Aktivitäten" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Bestätigen|Entfernen/ })).not.toBeInTheDocument();
+  });
+
+  it("parallele Programme: eine Zeile mit dem gemeinsamen Teil der Titel, sonst «A, B, +N»", async () => {
+    const base = {
+      origin: "external", kind: "activity", description: null, location: null, url: null, starts_at: "2026-08-02T09:00",
+      ends_at: "2026-08-02T11:00", all_day: false, tz: "Europe/Zurich", source_id: null, source_title: null, provider: null,
+      photo_count: 1, metadata: {}, editable: false,
+    };
+    const item = makeItem();
+    let titles = ["Zweitageswanderung Bigfoots", "Zweitageswanderung Knochenknacker"];
+    browserApiFetchMock.mockImplementation((url: string) =>
+      Promise.resolve(url === `/api/stored-files/${item.id}/time-markers` ? titles.map((title, index) => ({ marker: { ...base, id: `tm-${index}`, title }, state: "auto" })) : null),
+    );
+    const view = render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    const value = await screen.findByText("Zweitageswanderung · 02.08.2026, 09:00–11:00");
+    expect(value.tagName).toBe("DD");
+    expect(screen.queryByRole("link", { name: /Zweitageswanderung/ })).not.toBeInTheDocument();
+    view.unmount();
+
+    titles = ["Kochen", "Basteln", "Singen", "Werken"];
+    render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    expect(await screen.findByText("Kochen, Basteln, +2 · 02.08.2026, 09:00–11:00")).toBeInTheDocument();
+  });
+
+  it("ohne zugeordnete Aktivität keine Zeile «Aktivität», Videos fragen gar nicht nach", async () => {
+    const photo = makeItem();
+    render(<PhotoViewer items={[photo]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith(`/api/stored-files/${photo.id}/time-markers`));
+    expect(screen.queryByText("Aktivität")).not.toBeInTheDocument();
+  });
+
   it("shows '0 Bytes' instead of hiding the Grösse row for a 0-byte file (audit fix, 2026-09-17)", () => {
     const item = makeItem({ file_size_bytes: 0 });
     render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
@@ -470,5 +522,158 @@ describe("Foto-Ansicht: Tastatur, Löschen und Vergleich", () => {
     expect(props.onClose).not.toHaveBeenCalled();
     fireEvent.keyDown(window, { key: "Escape" });
     await waitFor(() => expect(props.onClose).toHaveBeenCalled());
+  });
+});
+
+describe("PhotoViewer – Videos (1.8)", () => {
+  function makeVideo(overrides: Partial<FileOverviewItem> = {}): FileOverviewItem {
+    const id = overrides.id ?? "vid-1";
+    return makeItem({
+      id,
+      original_name: "ausflug.mov",
+      mime_type: "video/quicktime",
+      is_image: false,
+      is_video: true,
+      media_kind: "video",
+      duration_ms: 125_000,
+      video_state: "ready",
+      video_error: null,
+      video_playback_mode: "transcode",
+      playback_url: `/api/stored-files/${id}/playback`,
+      poster_url: `/api/stored-files/${id}/poster`,
+      preview_url: `/api/stored-files/${id}/preview`,
+      sharpness_score: null,
+      exposure_score: null,
+      ...overrides,
+    });
+  }
+
+  function prepareCalls(): string[] {
+    return browserApiFetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.endsWith("/video/prepare"));
+  }
+
+  beforeEach(() => {
+    browserApiFetchMock.mockReset();
+    browserApiFetchMock.mockResolvedValue(null);
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("bereitet das Video vor und spielt danach die Abspielfassung, nie das Original", async () => {
+    browserApiFetchMock.mockImplementation((url: string, init?: { method?: string }) =>
+      url.endsWith("/video/prepare") && init?.method === "POST"
+        ? Promise.resolve({ status: "ready", playback_url: "/api/stored-files/vid-1/playback" })
+        : Promise.resolve(null),
+    );
+    render(<PhotoViewer items={[makeVideo()]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} canManage />);
+    expect(screen.getByRole("status")).toHaveTextContent("Video wird vorbereitet …");
+    const video = await waitFor(() => {
+      const element = document.querySelector("video.photo-viewer-video");
+      expect(element).not.toBeNull();
+      return element as HTMLVideoElement;
+    });
+    expect(video).toHaveAttribute("src", "/api/stored-files/vid-1/playback");
+    expect(video).toHaveAttribute("poster", "/api/stored-files/vid-1/poster");
+    expect(video).toHaveAttribute("controls");
+    expect(video).toHaveAttribute("playsinline");
+    expect(video).toHaveAttribute("preload", "metadata");
+    // Keine Foto-Funktionen und kein «Original öffnen» für Videos
+    expect(screen.queryByRole("button", { name: /Best-of/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Schärfe")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Original/ })).not.toBeInTheDocument();
+    expect(screen.getAllByText("2:05").length).toBeGreaterThan(0);
+  });
+
+  it("fragt alle 4 s erneut, solange die bereinigte Fassung vorbereitet wird", async () => {
+    vi.useFakeTimers();
+    let answers = 0;
+    browserApiFetchMock.mockImplementation((url: string) => {
+      if (!url.endsWith("/video/prepare")) return Promise.resolve(null);
+      answers += 1;
+      return Promise.resolve(answers < 3 ? { status: "preparing", playback_url: null } : { status: "ready", playback_url: "/api/stored-files/vid-1/playback?variant=clean" });
+    });
+    render(<PhotoViewer items={[makeVideo()]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    await act(async () => { await Promise.resolve(); });
+    expect(prepareCalls()).toHaveLength(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(3900); });
+    expect(prepareCalls()).toHaveLength(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    expect(prepareCalls()).toHaveLength(2);
+    expect(document.querySelector("video.photo-viewer-video")).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
+    expect(prepareCalls()).toHaveLength(3);
+    expect(document.querySelector("video.photo-viewer-video")).toHaveAttribute("src", "/api/stored-files/vid-1/playback?variant=clean");
+    await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
+    expect(prepareCalls()).toHaveLength(3);
+  });
+
+  it("gibt nach rund 5 Minuten Vorbereitung mit einem Hinweis auf", async () => {
+    vi.useFakeTimers();
+    browserApiFetchMock.mockImplementation((url: string) =>
+      Promise.resolve(url.endsWith("/video/prepare") ? { status: "preparing", playback_url: null } : null),
+    );
+    render(<PhotoViewer items={[makeVideo()]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(6 * 60_000); });
+    expect(prepareCalls()).toHaveLength(75);
+    expect(screen.getByRole("status")).toHaveTextContent("länger als erwartet");
+  });
+
+  it("Pfeiltasten blättern, ausser der Fokus liegt im Video (dort gehören sie dem Player)", async () => {
+    browserApiFetchMock.mockImplementation((url: string) =>
+      Promise.resolve(url.endsWith("/video/prepare") ? { status: "ready", playback_url: "/api/stored-files/vid-2/playback" } : null),
+    );
+    const onIndexChange = vi.fn();
+    const items = [makeItem({ id: "a" }), makeVideo({ id: "vid-2" }), makeItem({ id: "c" })];
+    render(<PhotoViewer items={items} index={1} onIndexChange={onIndexChange} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    const video = await waitFor(() => {
+      const element = document.querySelector("video.photo-viewer-video") as HTMLVideoElement | null;
+      expect(element).not.toBeNull();
+      return element!;
+    });
+    video.focus();
+    fireEvent.keyDown(video, { key: "ArrowRight" });
+    fireEvent.keyDown(video, { key: "ArrowLeft" });
+    expect(onIndexChange).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(onIndexChange).toHaveBeenCalledWith(2);
+  });
+
+  it("hält das Video an, wenn zum nächsten Medium gewechselt wird", async () => {
+    browserApiFetchMock.mockImplementation((url: string) =>
+      Promise.resolve(url.endsWith("/video/prepare") ? { status: "ready", playback_url: "/api/stored-files/vid-3/playback" } : null),
+    );
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    vi.stubGlobal("Image", vi.fn(function () { return { src: "", decode: () => Promise.resolve() }; }));
+    const items = [makeVideo({ id: "vid-3" }), makeItem({ id: "next" })];
+    const { rerender } = render(<PhotoViewer items={items} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    await waitFor(() => expect(document.querySelector("video.photo-viewer-video")).not.toBeNull());
+    pause.mockClear();
+    rerender(<PhotoViewer items={items} index={1} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    expect(pause).toHaveBeenCalled();
+    expect(document.querySelector("video.photo-viewer-video")).toBeNull();
+  });
+
+  it("Download-Menü: Original immer, MP4 nur mit erzeugter Kopie", () => {
+    const { unmount } = render(<PhotoViewer items={[makeVideo({ id: "dl" })]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Herunterladen/ }));
+    expect(screen.getByRole("menuitem", { name: "Original" })).toHaveAttribute("href", "/api/stored-files/dl/download?part=original");
+    expect(screen.getByRole("menuitem", { name: "MP4 (abspielbare Kopie)" })).toHaveAttribute("href", "/api/stored-files/dl/download?part=playback");
+    unmount();
+    render(<PhotoViewer items={[makeVideo({ id: "orig", video_playback_mode: "original" })]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Herunterladen/ }));
+    expect(screen.getAllByRole("menuitem")).toHaveLength(1);
+  });
+
+  it("erklärt nicht abspielbare Videos und fragt dann nichts vor", () => {
+    const { unmount } = render(<PhotoViewer items={[makeVideo({ id: "long", video_state: "failed", video_error: "too_long", playback_url: null })]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Länger als 30 Minuten – nur Download.");
+    expect(screen.getByRole("link", { name: "Original herunterladen" })).toHaveAttribute("href", "/api/stored-files/long/download?part=original");
+    unmount();
+    render(<PhotoViewer items={[makeVideo({ id: "hevc", video_playback_mode: "none", playback_url: null })]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    expect(screen.getByRole("status")).toHaveTextContent("keine abspielbare Kopie");
+    expect(prepareCalls()).toHaveLength(0);
   });
 });

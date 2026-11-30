@@ -150,7 +150,14 @@
     "eventSet": "Attribuer définitivement",
     "eventAuto": "Automatiquement selon la date",
     "eventLinkedToast": "{count, plural, one {1 photo attribuée à l'événement.} other {# photos attribuées à l'événement.}}",
-    "eventAutoToast": "{count, plural, one {1 photo est de nouveau attribuée automatiquement selon la date.} other {# photos sont de nouveau attribuées automatiquement selon la date.}}"
+    "eventAutoToast": "{count, plural, one {1 photo est de nouveau attribuée automatiquement selon la date.} other {# photos sont de nouveau attribuées automatiquement selon la date.}}",
+    "activityProgress": "Attribution de l'activité",
+    "activityAction": "Activité",
+    "activityPlaceholder": "Choisir l'activité",
+    "activitySet": "Attribuer définitivement",
+    "activityAuto": "Automatiquement selon l'heure de prise de vue",
+    "activityLinkedToast": "{count, plural, one {1 photo attribuée à l'activité.} other {# photos attribuées à l'activité.}}",
+    "activityAutoToast": "{count, plural, one {1 photo est de nouveau attribuée automatiquement selon l'heure de prise de vue.} other {# photos sont de nouveau attribuées automatiquement selon l'heure de prise de vue.}}"
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# photo} other {# photos}}",
@@ -209,7 +216,18 @@
     "includeGps": "Envoyer les données GPS de l’image",
     "helpTopic": "Téléverser des photos",
     "help": "Images jusqu’à 100 Mo, fichiers ZIP jusqu’à 10 Go. Les images strictement identiques ne sont pas enregistrées deux fois ; les nouvelles photos ne sont visibles partout qu’après le contrôle antivirus.",
-    "helpLabel": "Limites, doublons et contrôle antivirus"
+    "helpLabel": "Limites, doublons et contrôle antivirus",
+    "descriptionWithVideos": "Images jusqu’à 100 Mo, vidéos (MP4, MOV, M4V) jusqu’à 1 Go, ZIP jusqu’à 10 Go, aussi des dossiers entiers. Les grandes sélections sont réparties automatiquement en plusieurs tâches. Les images sont d’abord vérifiées dans le navigateur et celles déjà présentes ne sont pas retransférées ; tout passe le contrôle antivirus.",
+    "statusVideo": "Vidéo · prête",
+    "largeVideoHint": "Grande vidéo : avec une connexion lente, l’envoi dure longtemps et peut s’interrompre au bout d’une heure. Laissez cette fenêtre ouverte jusqu’à la fin de l’envoi.",
+    "videoAudioHint": "Les vidéos contiennent souvent du son – y compris la voix d’autres personnes. N’envoyez que des vidéos qui peuvent être montrées au sein de la société.",
+    "uploadCountMedia": "{count, plural, one {Envoyer # fichier} other {Envoyer # fichiers}}",
+    "problems": {
+      "tooManyFiles": "{max, number} fichiers au maximum par sélection. Pour de plus grandes collections, veuillez utiliser un ZIP.",
+      "selectionTooLarge": "Une sélection ne peut pas dépasser {max} au total.",
+      "fileTooLarge": "« {name} » est trop volumineux (maximum {max}).",
+      "videosDisabled": "« {name} » : l’envoi de vidéos est actuellement désactivé. Les Live Photos (image avec un clip du même nom) restent possibles."
+    }
   },
   "shareModal": {
     "actionAriaLabelActive": "Retirer l’accès de {name}",
@@ -332,7 +350,15 @@
     "blockedBadge": "Bloquée",
     "scanningHint": "Contrôle antivirus en cours – l’aperçu apparaîtra sous peu.",
     "blockedHint": "Bloquée : le fichier n’a pas pu être contrôlé contre les virus.",
-    "previewUnavailable": "Aperçu indisponible"
+    "previewUnavailable": "Aperçu indisponible",
+    "video": {
+      "processingBadge": "En traitement",
+      "failedBadge": "Lecture impossible",
+      "downloadOnlyBadge": "Téléchargement seul",
+      "processingHint": "La vidéo est en cours de traitement – l’image fixe apparaîtra sous peu.",
+      "openAriaLabel": "Ouvrir la vidéo {name}",
+      "openAriaLabelDuration": "Ouvrir la vidéo {name}, durée {duration}"
+    }
   },
   "view": {
     "albumLinkWithCount": "{name} ({count})",
@@ -423,7 +449,13 @@
     "editUploadAction": "Modifier",
     "jobSelectTruncated": "Les {count, number} premières photos ont été sélectionnées. Pour le reste, filtrez par appareil.",
     "jobSelectPartial": "{count, plural, one {1 photo de ce téléversement ne peut pas être modifiée et n'est pas sélectionnée.} other {# photos de ce téléversement ne peuvent pas être modifiées et ne sont pas sélectionnées.}}",
-    "activitiesLink": "Activités"
+    "activitiesLink": "Activités",
+    "mediaFilter": {
+      "label": "Type de média",
+      "image": "Photos",
+      "video": "Vidéos",
+      "all": "Tous"
+    }
   },
   "viewer": {
     "analysisPending": "Analyse en attente",
@@ -438,7 +470,9 @@
     "downloadOptions": {
       "both": "Image et vidéo (ZIP)",
       "image": "Image (JPEG)",
-      "video": "Vidéo (MP4)"
+      "video": "Vidéo (MP4)",
+      "videoOriginal": "Original",
+      "videoPlayback": "MP4 (copie lisible)"
     },
     "exposureFormat": "{label} · {percent}%",
     "exposureLabel": "Exposition",
@@ -612,7 +646,24 @@
     "tagsHint": "Visibles et utilisables comme filtre.",
     "keywordsStatus": "recherche uniquement",
     "faceDetectedHint": "Visage détecté",
-    "noFaceHint": "Aucun visage"
+    "noFaceHint": "Aucun visage",
+    "downloadVideo": "Télécharger la vidéo",
+    "video": {
+      "preparing": "Préparation de la vidéo …",
+      "processing": "Traitement de la vidéo …",
+      "timeout": "La préparation prend plus de temps que prévu. Veuillez rouvrir la vidéo plus tard.",
+      "failed": "Cette vidéo ne peut pas être lue – téléchargement uniquement.",
+      "tooLong": "Plus de 30 minutes – téléchargement uniquement.",
+      "downloadOnly": "Cette vidéo n’est pas lisible dans tous les navigateurs et n’a pas de copie lisible – téléchargement uniquement.",
+      "downloadOnlyQuota": "La copie lisible de cette vidéo manque, car le quota de stockage est atteint – téléchargement uniquement.",
+      "blocked": "Bloquée : la vidéo n’a pas pu être contrôlée contre les virus.",
+      "downloadOriginal": "Télécharger l’original",
+      "captureDateHint": "Pour les vidéos, une date de prise de vue corrigée ne vaut que dans hocX – le fichier lui-même n’est pas modifié.",
+      "durationLabel": "Durée",
+      "codecLabel": "Format",
+      "frameRateValue": "{fps, number} i/s",
+      "downloadOnlyCopiesDisabled": "Sans copie de lecture, cette vidéo n’est pas lisible dans tous les navigateurs – veuillez la télécharger."
+    }
   },
   "dateMarker": {
     "estimated": "Date de prise de vue estimée",
@@ -625,7 +676,9 @@
   },
   "timeline": {
     "loading": "Chargement des photos",
-    "scrubberLabel": "Frise chronologique : aller à une date"
+    "scrubberLabel": "Frise chronologique : aller à une date",
+    "pillDayOf": "Jour {day} sur {days}",
+    "scrubberHint": "Flèches : mois suivant ou précédent. Page préc./suiv. : année. Début/Fin : début ou fin."
   },
   "fromSubmissions": {
     "title": "Photos des dépôts",
@@ -831,7 +884,7 @@
     "savedToast": "Activité enregistrée. Les photos sont réassociées.",
     "deletedToast": "Activité supprimée.",
     "deleteTitle": "Supprimer l'activité",
-    "deleteMessage": "Supprimer « {title} » ? {count, plural, =0 {Aucune photo n'est associée.} one {L'association de # photo est perdue ; la photo est conservée.} other {L'association de # photos est perdue ; les photos sont conservées.}}",
+    "deleteMessage": "Supprimer « {title} » ? {count, plural, =0 {Aucune photo n'est associée.} one {# photo est réattribuée (à la plus petite activité suivante qui correspond, s'il y en a une) ; la photo est conservée.} other {# photos sont réattribuées (à la plus petite activité suivante qui correspond, s'il y en a une) ; les photos sont conservées.}}",
     "createTitle": "Nouvelle activité",
     "editTitle": "Modifier l'activité",
     "form": {
@@ -883,12 +936,8 @@
       "importError": "L'import a échoué."
     },
     "viewer": {
-      "title": "Activités",
-      "confirmed": "confirmée",
-      "confirm": "Confirmer",
-      "remove": "Retirer",
-      "removeLabel": "Retirer l'association à « {title} »",
-      "decideError": "L'association n'a pas pu être modifiée."
+      "label": "Activité",
+      "moreTitles": "{titles}, +{count}"
     }
   }
 }

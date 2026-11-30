@@ -2,8 +2,12 @@
 Liefert nur buchbare Plaene - Aenderungen im Adminportal (Preise, Limits, Features,
 "Beliebteste Wahl") erscheinen damit ohne Deployment auf der Website. Kein IP-Rate-Limit: der
 Abruf kommt serverseitig vom Frontend (eine IP fuer alle Besucher) und ist ein reiner,
-kleiner Katalog-Read ohne Enumerations-Risiko. Dasselbe gilt fuer die Kundenliste: nur Namen
-(und Logo-URLs) von Mandanten, die im Adminportal ausdruecklich fuer die Website freigegeben wurden.
+kleiner Katalog-Read ohne Enumerations-Risiko.
+
+Kundenliste: nur Namen (und Logo-URLs) von Mandanten, die im Adminportal ausdruecklich fuer die
+Website freigegeben wurden (show_on_website, Standard aus); alle anderen zaehlen nur in der
+abgerundeten Anzahl (/public/customers/count, erst ab einer Mindestzahl). Beide Antworten sind kurz
+zwischengespeichert und haben ein grosszuegiges Rate-Limit (Schutz vor Dauerabfragen).
 
 Die Logos selbst laedt der Browser des Besuchers: diese Route hat deshalb ein IP-Rate-Limit
 (gesamt und strenger fuer Fehlversuche) und liefert nur Logos gelisteter Mandanten."""
@@ -20,7 +24,7 @@ from sqlalchemy.orm import Session
 from app.core.client_ip import rate_limit_source
 from app.core.db import get_db
 from app.core.rate_limit import enforce_rate_limit
-from app.schemas.public_catalog import PublicCustomerRead, PublicPlanComparisonRead, PublicPlanRead
+from app.schemas.public_catalog import PublicCustomerCountRead, PublicCustomerRead, PublicPlanComparisonRead, PublicPlanRead
 from app.services import subprocessor_service, website_customer_logo_service
 from app.services.admin_tenant_service import AdminTenantService
 
@@ -73,9 +77,28 @@ def get_public_plan_comparison(db: Session = Depends(get_db)):
     return service.public_plan_comparison(db)
 
 
+# Wie die Unterauftragsbearbeiter: die Website ruft serverseitig ab (eine Quell-IP); das Frontend
+# hält die Antworten selbst 60 s (lib/website/public-data.ts), damit Besucher dieses Limit nie
+# gemeinsam ausschöpfen. Es trifft nur Dauerabfragen von aussen.
+CUSTOMERS_LIMIT_PER_MINUTE = 600
+CUSTOMERS_CACHE_CONTROL = "public, max-age=60"
+
+
 @router.get("/public/customers", response_model=list[PublicCustomerRead])
-def list_public_customers(db: Session = Depends(get_db)):
-    return service.list_public_customers(db)
+def list_public_customers(request: Request, response: Response, db: Session = Depends(get_db)):
+    """Namen und Logo-URLs der freigegebenen Vereine. Feste Felder (name, logo), keine IDs, Slugs
+    oder Personendaten."""
+    enforce_rate_limit(f"public-customers:{rate_limit_source(request)}", limit=CUSTOMERS_LIMIT_PER_MINUTE, period_seconds=60, fail_open=True)
+    response.headers["Cache-Control"] = CUSTOMERS_CACHE_CONTROL
+    return website_customer_logo_service.cached_listing("customers", lambda: service.list_public_customers(db))
+
+
+@router.get("/public/customers/count", response_model=PublicCustomerCountRead)
+def get_public_customer_count(request: Request, response: Response, db: Session = Depends(get_db)):
+    """Abgerundete Anzahl Organisationen («über N»), erst ab einer Mindestzahl - ohne Namen."""
+    enforce_rate_limit(f"public-customer-count:{rate_limit_source(request)}", limit=CUSTOMERS_LIMIT_PER_MINUTE, period_seconds=60, fail_open=True)
+    response.headers["Cache-Control"] = CUSTOMERS_CACHE_CONTROL
+    return website_customer_logo_service.cached_listing("count", lambda: service.public_customer_count(db))
 
 
 # Ein Seitenaufruf laedt alle Logos der Kundenleiste; Fehlversuche (Raten von Kennungen) strenger.

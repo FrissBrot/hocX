@@ -1,19 +1,23 @@
 # Externe Quellen und Aktivitäten (eCamp)
 
 hocX kann das Programm eines **eCamp-Lagers** holen und daraus **Aktivitäten** machen: Zeiträume mit
-Titel, zum Beispiel «2.a Geländespiel, 12.07. 14:00–16:30». Fotos werden über ihre Aufnahmezeit
-automatisch der passenden Aktivität zugeordnet. Aktivitäten sind keine Termine: sie erscheinen
+Titel, zum Beispiel «Geländespiel, 12.07. 14:00–16:30». Die Programmnummer aus eCamp (z. B. «7.1») steht nicht im Titel. Fotos werden über ihre Aufnahmezeit
+automatisch einer Aktivität zugeordnet, ohne dass jemand bestätigen muss. Aktivitäten sind keine Termine: sie erscheinen
 nicht in der Terminliste, in Protokollen oder Pendenzen.
+
+Feiertage und Schulferien (OpenHolidays) kommen dagegen als **Termine**: siehe
+[Feiertage und Schulferien](feiertage.md).
 
 ## Lager verbinden {#verbinden}
 
-**Einstellungen › Externe Quellen › eCamp-Lager verbinden** (Recht «Externe Quellen verwalten»,
-standardmässig nur Vereins-Admins).
+**Einstellungen › Externe Quellen › Quelle verbinden** (Recht «Externe Quellen verwalten»,
+standardmässig nur Vereins-Admins). Der Dialog führt in Schritten durch das Verbinden:
 
-1. E-Mail und Passwort deines eCamp-Kontos eingeben.
-2. Adresse des Lagers einfügen (Lager in eCamp öffnen, Adresse aus dem Browser kopieren) oder mit
-   «Meine Lager anzeigen» auswählen.
-3. Wählen, was mit dem Passwort geschieht:
+1. **Weg:** «Mit eCamp-Anmeldung» (empfohlen) oder «Programmdatei hochladen» (ohne Passwort, siehe unten).
+2. **Anmeldung:** E-Mail und Passwort deines eCamp-Kontos eingeben, dann «Meine Lager anzeigen».
+3. **Lager:** Lager auswählen oder unter «Anderes Lager» die Adresse einfügen (Lager in eCamp öffnen,
+   Adresse aus dem Browser kopieren). Den Namen in hocX kannst du anpassen.
+4. **Abgleich:** Wählen, was mit dem Passwort geschieht:
 
 | | Nur einmalig verwenden | Passwort in hocX merken |
 |---|---|---|
@@ -35,6 +39,11 @@ Solche eCamp-Konten haben kein Passwort. Zwei Wege:
   12 Zeichen nach `/camps/` in der Lager-Adresse), die Seite als Datei speichern und in hocX unter
   «Programmdatei hochladen» auswählen. Optional dazu `…/api/camps/<Lager-ID>.jsonhal` (liefert den
   Lagernamen und die Perioden). Für einen neuen Stand lädst du die Datei erneut hoch.
+  Die Anleitung steht auch im Dialog: Fügst du dort die Adresse des Lagers ein, erstellt hocX beide
+  Links fertig zum Öffnen oder Kopieren.
+
+Unter jeder Verbindung stehen ihre Lager mit einem Schalter «Im Abgleich»: ein ausgeschaltetes Lager
+überspringt hocX beim Abgleich, seine Aktivitäten bleiben.
 
 ## Abgleich {#abgleich}
 
@@ -50,7 +59,7 @@ Solche eCamp-Konten haben kein Passwort. Zwei Wege:
 ## Trennen {#trennen}
 
 «Trennen» löscht Passwort und Sitzung sofort. Du wählst, ob die Aktivitäten als eigene Aktivitäten
-bleiben (Fotos bleiben zugeordnet) oder mit ihren Zuordnungen gelöscht werden. Fotos werden nie gelöscht.
+bleiben (Fotos bleiben zugeordnet) oder gelöscht werden (die Fotos gehören dann zu einer anderen passenden Aktivität, falls es eine gibt). Fotos werden nie gelöscht.
 
 ## Aktivitäten {#aktivitaeten}
 
@@ -60,30 +69,43 @@ bleiben (Fotos bleiben zugeordnet) oder mit ihren Zuordnungen gelöscht werden. 
   Spalten Titel, Start, Ende, Ort; nur ein Datum ergibt einen ganztägigen Zeitraum. Vor dem Einlesen
   siehst du eine Vorschau mit den fehlerhaften Zeilen.
 - Aktivitäten aus eCamp werden in eCamp geändert und sind in hocX nur lesbar.
-- Ein Klick auf die Fotozahl zeigt die Fotos der Aktivität.
+- Ein Klick auf die Fotozahl zeigt die Fotos der Aktivität. Gezählt werden nur Fotos, die dieser
+  Aktivität zugeordnet sind: ein Lager zählt die Fotos, für die keine kleinere Aktivität passt.
 - Auf dem Handy öffnest du die Aktivitäten über das Kalender-Symbol oben rechts in den Fotos.
 
 ### Suche {#suche}
 
 Die Fotosuche findet Fotos auch über den Titel ihrer Aktivität: «Geländespiel» zeigt alle Fotos,
-die während des Geländespiels aufgenommen wurden. Tippfehler und Wortteile werden wie bei Tags und
-Alben toleriert. Entfernst du eine Zuordnung oder löschst die Aktivität, verschwindet das Foto aus
-diesen Treffern.
+die dem Geländespiel zugeordnet sind. Tippfehler und Wortteile werden wie bei Tags und
+Alben toleriert. Löschst du die Aktivität, findet die Suche das Foto über die Aktivität, der es
+danach zugeordnet ist.
 
 ### Recht «Aktivitäten verwalten» {#recht}
 
-Anlegen, Ändern, CSV-Import und das Bestätigen oder Entfernen von Zuordnungen brauchen das Recht
-**Aktivitäten verwalten**. Admins und die Standardrolle «Schreiber» haben es; beim Update bekommt
+Anlegen, Ändern und CSV-Import brauchen das Recht **Aktivitäten verwalten**. Fotos fest einer
+Aktivität zuordnen (siehe unten) braucht wie beim Termin «Fotos verwalten». Admins und die Standardrolle «Schreiber» haben es; beim Update bekommt
 es jede Rolle, die schon «Fotos verwalten» hatte. Unter Zugriff › Rollen lässt es
 sich einzeln vergeben oder entziehen. Ansehen kann die Aktivitäten, wer Fotos ansehen darf.
 
 ### Zuordnung der Fotos {#zuordnung}
 
+- Ein Foto gehört zur **kürzesten** Aktivität, in deren Zeitraum es aufgenommen wurde. Ein Foto vom
+  15.07. um 11:00 gehört zu «Zaubertrank / Kräuterkunde» (10:00–12:00), nicht zum «Hauptlager»
+  (07.–20.07.). Den übergeordneten Rahmen bildet wie bisher der Termin (nach Datum).
+- **Parallele Programme:** Sind mehrere passende Aktivitäten gleich kurz (z. B. vier Gruppen auf der
+  Zweitageswanderung, alle 09:00–11:00), gehört das Foto zu allen und zählt bei jeder. Die
+  Foto-Ansicht zeigt eine Zeile mit dem gemeinsamen Anfang der Titel («Zweitageswanderung
+  Knochenknacker» und «Zweitageswanderung Bigfoots» → «Zweitageswanderung»), sonst die Titel
+  («Kochen, Basteln, +2»). Gehört das Foto zu einer bestimmten Gruppe, ordne es fest zu (siehe unten).
 - Es zählt die Aufnahmezeit (eine Korrektur geht vor dem Wert der Kamera), nie das Upload-Datum.
   Fotos ohne Uhrzeit werden nur ganztägigen Zeiträumen (Lager, Lagertag) zugeordnet.
-- Überschneiden sich Aktivitäten, gehört ein Foto zu allen passenden.
-- Korrigierst du die Aufnahmezeit, wird die Zuordnung neu berechnet.
-- In der Foto-Ansicht steht der Abschnitt «Aktivitäten». Mit «Aktivitäten verwalten» kannst du eine
-  Zuordnung **bestätigen** (bleibt dann fest) oder **entfernen** (kommt nicht automatisch wieder).
+- Korrigierst du die Aufnahmezeit, wird die Zuordnung neu berechnet. Kommt eine kürzere Aktivität
+  dazu, wechseln die Fotos dorthin; wird sie gelöscht oder verkürzt, gehören die Fotos wieder zur
+  nächstgrösseren (z. B. zum Lager).
+- In der Foto-Ansicht steht die Aktivität unter **Details**, gleich wie der Termin, mit einem Link auf
+  die Aktivität. Bestätigen ist nicht nötig.
+- **Fest zuordnen** wie beim Termin: Fotos auswählen, in der Leiste **Aktivität**, Aktivität wählen
+  und «Fest zuordnen» (genau diese eine Aktivität; bleibt dann, auch wenn sich Zeiten ändern). «Automatisch nach Aufnahmezeit»
+  gibt die Fotos an die Regel zurück. Die Schaltfläche erscheint, sobald es Aktivitäten gibt.
 - Zeiten sind Ortszeit, so wie die Kamera sie aufzeichnet. Geht die Kamerauhr falsch, zuerst die
   Aufnahmezeit korrigieren (siehe [Upload-Verlauf](upload-verlauf.md)).

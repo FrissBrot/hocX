@@ -162,7 +162,12 @@ def version_view_allowed(db: Session, user: CurrentUser, document: Document, ver
     if document.source_kind != DOCUMENT_SOURCE_PROTOCOL_EXPORT:
         return True
     file_ids = db.scalars(select(DocumentFile.stored_file_id).where(DocumentFile.document_version_id == version_id))
-    return all(access_service.protocol_export_view_allows(db, user, file_id) for file_id in file_ids)
+    # Zusätzlich die Datenrechte des Inhalts (foreign_export_allows): eine eigene Protokollvorlage
+    # mit Mitgliederliste oder Finanzdaten nicht über den Dateien-Tab an die Kasse
+    return all(
+        access_service.protocol_export_view_allows(db, user, file_id) and access_service.foreign_export_allows(db, user, file_id)
+        for file_id in file_ids
+    )
 
 
 def build_detail(db: Session, document: Document, *, can_write: bool, user: CurrentUser | None = None) -> DocumentDetail:

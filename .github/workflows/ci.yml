@@ -29,11 +29,13 @@ jobs:
           bash scripts/tests/test_maintenance_page.sh
           bash scripts/tests/test_admin_isolation.sh
           bash scripts/tests/test_admin_isolation_live.sh
+          bash scripts/tests/test_socket_proxy_live.sh
           bash scripts/tests/test_local_hotfix_cleanup.sh
           bash scripts/tests/test_image_cleanup.sh
           bash scripts/tests/test_deploy_guards.sh
           python3 -m unittest discover -s scripts/tests -p "test_release_notes.py"
           python3 -m unittest discover -s scripts/tests -p "test_legal_placeholders.py"
+          python3 -m unittest discover -s scripts/tests -p "test_website_content.py"
           python3 -m unittest discover -s scripts/tests -p "test_security_rules.py"
           python3 -m unittest discover -s scripts/tests -p "test_i18n_hardcoded_text.py"
           python3 -m unittest discover -s scripts/tests -p "test_keyboard_a11y.py"
@@ -95,6 +97,12 @@ jobs:
       # i18n/legal-placeholders-allowed entfernt sind (scripts/tests/test_legal_placeholders.py).
       - name: Rechtstexte - Platzhalter (Warnung)
         run: python3 scripts/check-legal-placeholders.py
+
+      # Website-Inhalte je Feature-Version (website/content/<x.y.0>.json): jede veröffentlichte x.y.0
+      # im CHANGELOG braucht eine Zusammenfassung in allen Sprachen, Feature-Verweise müssen im
+      # Katalog stehen, die erzeugte frontend/lib/website/releases.generated.json muss aktuell sein.
+      - name: Website-Inhalte - Release-Zusammenfassungen vollständig und generiert
+        run: python3 scripts/sync-website-content.py --check
 
       # Dokument-Engine: Typst-Tokens kommen aus design/tokens.css, die festen PDF-Texte aus
       # frontend/messages/*/documentPdf.json - beide Kopien im Backend werden nie von Hand
@@ -280,6 +288,10 @@ jobs:
           # Defaults to /app/storage-local/thumbnails (same unwritable-on-a-runner problem
           # as above) - only needs to be a writable absolute path, created on demand.
           THUMBNAIL_ROOT: ${{ github.workspace }}/storage-local/thumbnails
+          # Ebenso die lokalen Arbeitsordner (Default /app/storage-local/...): temporäre Kopien
+          # für Nachscan/Medienverarbeitung und der Video-Cache.
+          STORAGE_WORK_ROOT: ${{ github.workspace }}/storage-local/work
+          VIDEO_CACHE_ROOT: ${{ github.workspace }}/storage-local/video-cache
           # Same for the Traefik dynamic-config dir (default /app/traefik_dynamic) that the
           # app lifespan writes on startup (tests/test_app_lifespan_smoke.py).
           TRAEFIK_DYNAMIC_CONFIG_DIR: ${{ runner.temp }}/traefik_dynamic

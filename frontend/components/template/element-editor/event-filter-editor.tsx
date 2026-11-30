@@ -171,6 +171,14 @@ export function EventFilterEditor({
         </label>
       ) : null}
 
+      <label className="checkbox-row">
+        <input type="checkbox" checked={value.include_holidays} onChange={(event) => patch({ include_holidays: event.target.checked })} />
+        <span>
+          {t("filter.includeHolidays")}
+          <span className="field-help">{t("filter.includeHolidaysHelp")}</span>
+        </span>
+      </label>
+
       {hasAdvanced ? (
         <div className="event-filter-advanced">
           <button

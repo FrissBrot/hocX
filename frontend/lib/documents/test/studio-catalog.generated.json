@@ -2112,6 +2112,11 @@
        "title": "Include Cancelled",
        "type": "boolean"
       },
+      "include_holidays": {
+       "default": false,
+       "title": "Include Holidays",
+       "type": "boolean"
+      },
       "show_tag_colors": {
        "default": false,
        "title": "Show Tag Colors",
@@ -2184,6 +2189,11 @@
        "title": "Include Cancelled",
        "type": "boolean"
       },
+      "include_holidays": {
+       "default": false,
+       "title": "Include Holidays",
+       "type": "boolean"
+      },
       "tags": {
        "items": {
         "type": "string"
@@ -2249,6 +2259,11 @@
       "include_cancelled": {
        "default": true,
        "title": "Include Cancelled",
+       "type": "boolean"
+      },
+      "include_holidays": {
+       "default": false,
+       "title": "Include Holidays",
        "type": "boolean"
       },
       "show_location": {

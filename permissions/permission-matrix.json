@@ -85,8 +85,94 @@
         "admin"
       ]
     },
+    "ANY /api/caldav": {
+      "handler": "caldav.caldav_root",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
+    "POST /api/caldav-connections": {
+      "handler": "caldav_connections.create_caldav_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/caldav-connections/preview": {
+      "handler": "caldav_connections.preview_caldav_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "PATCH /api/caldav-connections/{connection_id}": {
+      "handler": "caldav_connections.update_caldav_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/caldav-connections/{connection_id}/reset-password": {
+      "handler": "caldav_connections.reset_caldav_password",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/caldav-settings": {
+      "handler": "caldav_connections.get_caldav_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/caldav-settings": {
+      "handler": "caldav_connections.update_caldav_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "ANY /api/caldav/{path:path}": {
+      "handler": "caldav.caldav_endpoint",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
+    "GET /api/calendar-feeds/tag-options": {
+      "handler": "calendar_feeds.calendar_feed_tag_options",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "PUT /api/calendar-feeds/{kind}": {
       "handler": "calendar_feeds.upsert_calendar_feed",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/calendar-feeds/{kind}/preview": {
+      "handler": "calendar_feeds.preview_calendar_feed",
       "allowed": [
         "admin",
         "writer",
@@ -123,6 +209,108 @@
         "admin",
         "writer",
         "kassier"
+      ]
+    },
+    "POST /api/claude-access/consent/approve": {
+      "handler": "claude_access.approve_consent",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/claude-access/me/connections": {
+      "handler": "claude_access.create_my_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "PATCH /api/claude-access/me/connections/{connection_id}": {
+      "handler": "claude_access.update_my_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/claude-access/me/connections/{connection_id}/prepare": {
+      "handler": "claude_access.prepare_my_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/claude-access/me/options": {
+      "handler": "claude_access.get_my_options",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/claude-access/me/preview": {
+      "handler": "claude_access.preview_my_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/claude-access/tenant": {
+      "handler": "claude_access.get_tenant_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/claude-access/tenant": {
+      "handler": "claude_access.put_tenant_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/claude-access/tenant/connections": {
+      "handler": "claude_access.list_tenant_connections",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/claude-access/tenant/connections/{connection_id}/log": {
+      "handler": "claude_access.get_tenant_connection_log",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/claude-access/tenant/connections/{connection_id}/revoke": {
+      "handler": "claude_access.revoke_tenant_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/claude-access/tenant/users": {
+      "handler": "claude_access.list_tenant_users",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/claude-access/tenant/users/search": {
+      "handler": "claude_access.search_tenant_users",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/claude-access/tenant/users/{user_id}": {
+      "handler": "claude_access.put_tenant_user",
+      "allowed": [
+        "admin"
       ]
     },
     "GET /api/cloud-import/jobs": {
@@ -1151,6 +1339,13 @@
         "writer"
       ]
     },
+    "POST /api/files/bulk-time-marker-link": {
+      "handler": "files.bulk_link_time_marker",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/files/discard-uploads": {
       "handler": "files.discard_unlinked_uploads",
       "allowed": [
@@ -1480,6 +1675,30 @@
         "admin"
       ]
     },
+    "POST /api/integrations/openholidays/connections": {
+      "handler": "holiday_sources.create_holiday_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/integrations/openholidays/connections/{connection_id}": {
+      "handler": "holiday_sources.update_holiday_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/integrations/openholidays/options": {
+      "handler": "holiday_sources.holiday_options",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/openholidays/preview": {
+      "handler": "holiday_sources.holiday_preview",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/integrations/providers": {
       "handler": "external_sources.list_providers",
       "allowed": [
@@ -1588,6 +1807,18 @@
       "allowed": [
         "admin",
         "writer"
+      ]
+    },
+    "GET /api/media-settings": {
+      "handler": "media_settings.get_media_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/media-settings": {
+      "handler": "media_settings.update_media_settings",
+      "allowed": [
+        "admin"
       ]
     },
     "DELETE /api/participants": {
@@ -2381,13 +2612,6 @@
         "writer"
       ]
     },
-    "PUT /api/stored-files/{file_id}/time-markers/{marker_id}": {
-      "handler": "time_markers.decide_file_marker",
-      "allowed": [
-        "admin",
-        "writer"
-      ]
-    },
     "PATCH /api/stored-files/{stored_file_id}/capture-correction": {
       "handler": "files.update_stored_file_capture_correction",
       "allowed": [
@@ -2449,6 +2673,36 @@
       "handler": "files.rename_stored_file",
       "allowed": []
     },
+    "GET /api/stored-files/{stored_file_id}/playback": {
+      "handler": "files.get_video_playback",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
+    "GET /api/stored-files/{stored_file_id}/poster": {
+      "handler": "files.get_video_poster",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
+    "GET /api/stored-files/{stored_file_id}/preview": {
+      "handler": "files.get_video_preview",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
     "PATCH /api/stored-files/{stored_file_id}/tags": {
       "handler": "files.update_stored_file_tags",
       "allowed": []
@@ -2462,6 +2716,15 @@
         "reader"
       ],
       "serves_files": true
+    },
+    "POST /api/stored-files/{stored_file_id}/video/prepare": {
+      "handler": "files.prepare_video_playback",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
     },
     "GET /api/submission-assignments": {
       "handler": "submission_assignments.list_assignments",
@@ -3333,8 +3596,38 @@
         "admin"
       ]
     },
+    "DELETE /api/users/{user_id}": {
+      "handler": "users.delete_user",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/users/{user_id}": {
+      "handler": "users.get_user",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/users/{user_id}": {
+      "handler": "users.patch_user",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/users/{user_id}/access-preview": {
       "handler": "roles.get_access_preview",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/users/{user_id}/mfa": {
+      "handler": "users.get_user_mfa",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "DELETE /api/users/{user_id}/mfa/factors/{factor_id}": {
+      "handler": "users.delete_user_mfa_factor",
       "allowed": [
         "admin"
       ]

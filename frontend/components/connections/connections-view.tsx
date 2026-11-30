@@ -1,8 +1,11 @@
 "use client";
 
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { RemindersSection } from "@/components/connections/reminders-section";
+import { CalendarGuide } from "@/components/connections/setup-guides";
+import { TagFilterField } from "@/components/connections/tag-filter-field";
 import { MobileIcon } from "@/components/mobile/mobile-icons";
 import { useOpenMore } from "@/components/mobile/mobile-shell";
 import { MobileSubHeader } from "@/components/mobile/mobile-ui";
@@ -13,14 +16,21 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
-import { appleSubscribeUrl, calendarFeedUrl, canSubscribeCalendar, googleSubscribeUrl } from "@/lib/calendar-feeds";
+import { appleSubscribeUrl, calendarFeedUrl, canSubscribeCalendar, googleSubscribeUrl, outlookSubscribeUrl } from "@/lib/calendar-feeds";
 import { formatDateTime } from "@/lib/utils/format";
-import type { CalendarFeed, CalendarFeedKind } from "@/types/api";
+import type { CalDavConnection } from "@/lib/caldav";
+import type { CalendarFeed, CalendarFeedKind, CalendarTagOptions } from "@/types/api";
 import { Select } from "@/components/ui/select";
 
-type Options = Pick<CalendarFeed, "todo_scope" | "include_completed" | "hide_details">;
+type Options = Pick<CalendarFeed, "todo_scope" | "include_completed" | "hide_details" | "filter_tags" | "include_holidays">;
 
-const DEFAULT_OPTIONS: Options = { todo_scope: "mine", include_completed: false, hide_details: true };
+const DEFAULT_OPTIONS: Options = {
+  todo_scope: "mine",
+  include_completed: false,
+  hide_details: true,
+  filter_tags: [],
+  include_holidays: false,
+};
 
 const STATUS_VARIANT: Record<CalendarFeed["status"] | "off", BadgeVariant> = { active: "success", invalid: "danger", off: "neutral" };
 
@@ -32,11 +42,22 @@ export function ConnectionsView({
   permissions,
   tenantName,
   mobile = false,
+  extra = null,
+  caldavConnections = null,
+  tagOptions = { events: [], todos: [] },
+  mfaActive = false,
 }: {
   initialFeeds: CalendarFeed[];
   permissions: string[];
   tenantName: string;
   mobile?: boolean;
+  /** 1.9: Verbindungen «Pendenzen in Apple Erinnerungen» (null = ohne Leserecht, Abschnitt fehlt) */
+  caldavConnections?: CalDavConnection[] | null;
+  tagOptions?: CalendarTagOptions;
+  /** Konto nutzt einen zweiten Faktor bzw. der Verein verlangt ihn (Hinweis beim Abhaken) */
+  mfaActive?: boolean;
+  /** Weitere Verknüpfungen unter den Kalendern (1.8: Abschnitt «Claude») */
+  extra?: ReactNode;
 }) {
   const t = useTranslations("connections");
   const [feeds, setFeeds] = useState<CalendarFeed[]>(initialFeeds);
@@ -63,10 +84,13 @@ export function ConnectionsView({
           tenantName={tenantName}
           origin={origin}
           mobile={mobile}
+          tagOptions={tagOptions[kind]}
           onChange={(next) => replaceFeed(kind, next)}
         />
       ))}
-      <HowTo mobile={mobile} />
+      {caldavConnections ? <RemindersSection initialConnections={caldavConnections} tenantName={tenantName} tagOptions={tagOptions.todos} mfaActive={mfaActive} mobile={mobile} /> : null}
+      {kinds.length > 0 ? <CalendarGuide mobile={mobile} /> : null}
+      {extra}
     </>
   );
 
@@ -107,6 +131,7 @@ function FeedCard({
   tenantName,
   origin,
   mobile,
+  tagOptions,
   onChange,
 }: {
   kind: CalendarFeedKind;
@@ -114,6 +139,7 @@ function FeedCard({
   tenantName: string;
   origin: string | null;
   mobile: boolean;
+  tagOptions: string[];
   onChange: (next: CalendarFeed | null) => void;
 }) {
   const t = useTranslations("connections");
@@ -125,6 +151,17 @@ function FeedCard({
   const [draft, setDraft] = useState<Options>(DEFAULT_OPTIONS);
   const options: Options = feed ?? draft;
   const status = feed?.status ?? "off";
+  const previewScope = options.todo_scope;
+  const previewCompleted = options.include_completed;
+  const previewHolidays = options.include_holidays ?? false;
+  const preview = useCallback(
+    (tags: string[]) =>
+      browserApiFetch<{ count: number }>(`/api/calendar-feeds/${kind}/preview`, {
+        method: "POST",
+        body: JSON.stringify({ todo_scope: previewScope, include_completed: previewCompleted, filter_tags: tags, include_holidays: previewHolidays }),
+      }).then((result) => result.count),
+    [kind, previewScope, previewCompleted, previewHolidays],
+  );
 
   async function save(next: Options, successToast: string) {
     setBusy(true);
@@ -143,7 +180,15 @@ function FeedCard({
   }
 
   function updateOption(patch: Partial<Options>) {
-    const next = { ...options, ...patch };
+    // Alle Optionen mitsenden: PUT ersetzt den Stand, ein fehlendes Feld fiele auf den Standard zurück
+    const next: Options = {
+      todo_scope: options.todo_scope,
+      include_completed: options.include_completed,
+      hide_details: options.hide_details,
+      filter_tags: options.filter_tags ?? [],
+      include_holidays: options.include_holidays ?? false,
+      ...patch,
+    };
     if (feed) {
       void save(next, t("toasts.saved"));
     } else {
@@ -211,6 +256,10 @@ function FeedCard({
               <ExternalGlyph />
               {t("actions.google")}
             </a>
+            <a className="connections-subscribe-link" href={outlookSubscribeUrl(feed.path, origin, feed.calendar_name)} target="_blank" rel="noopener noreferrer">
+              <ExternalGlyph />
+              {t("actions.outlook")}
+            </a>
           </div>
           <div className="field-stack connections-url">
             <span className="field-label">{t("url.label")}</span>
@@ -233,6 +282,23 @@ function FeedCard({
         {kind === "todos" ? (
           <Switch checked={options.include_completed} onChange={(value) => updateOption({ include_completed: value })} label={t("options.includeCompleted")} />
         ) : null}
+        {kind === "events" ? (
+          <Switch
+            checked={options.include_holidays ?? false}
+            onChange={(value) => updateOption({ include_holidays: value })}
+            label={t("options.includeHolidays")}
+            help={t("options.includeHolidaysHelp")}
+          />
+        ) : null}
+        <TagFilterField
+          label={t("options.tags")}
+          options={tagOptions}
+          value={options.filter_tags ?? []}
+          onChange={(next) => updateOption({ filter_tags: next })}
+          preview={preview}
+          previewKind={kind}
+          disabled={busy}
+        />
         <Switch
           checked={options.hide_details}
           onChange={(value) => updateOption({ hide_details: value })}
@@ -276,23 +342,6 @@ function Switch({ checked, onChange, label, help }: { checked: boolean; onChange
         {help ? <span className="field-help">{help}</span> : null}
       </span>
     </label>
-  );
-}
-
-function HowTo({ mobile }: { mobile: boolean }) {
-  const t = useTranslations("connections");
-  return (
-    <section className={`${mobile ? "mobile-card" : "section-card"} connections-card connections-howto`} aria-labelledby="connections-howto-title">
-      <h2 id="connections-howto-title" className="connections-card-title">
-        {t("howto.title")}
-      </h2>
-      <ul className="connections-howto-list">
-        <li>{t("howto.apple")}</li>
-        <li>{t("howto.google")}</li>
-        <li>{t("howto.android")}</li>
-        <li>{t("howto.readOnly")}</li>
-      </ul>
-    </section>
   );
 }
 

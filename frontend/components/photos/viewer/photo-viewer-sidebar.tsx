@@ -14,12 +14,13 @@ import { formatDateTime, formatFileSize } from "@/lib/utils/format";
 import type { FileAlbumRef, FileOverviewItem, PhotoAlbum, StoredFileMetadata } from "@/types/api";
 import { confirmAddToSharedAlbum } from "../album-share-release";
 import { CaptureDateBox } from "./capture-date-box";
-import { PhotoViewerActivitiesSection } from "./photo-viewer-activities";
+import { PhotoViewerActivityDetail } from "./photo-viewer-activities";
 import { PhotoViewerPlaceBox, SearchPlaceHandler } from "./photo-viewer-place";
 import { PhotoActionIcon } from "../photo-action-icon";
 import { formatPlaceLabel, type PhotoPlace } from "@/lib/photos/places";
 import { describeExposure, describeSharpness, sharpnessFraction, ViewerGroup } from "./viewer-logic";
 import { RetryImage } from "@/components/ui/retry-image";
+import { formatDuration, isVideoItem } from "@/lib/utils/video";
 
 type Props = {
   item: FileOverviewItem;
@@ -62,6 +63,8 @@ export function PhotoViewerSidebar(props: Props) {
       <section className="photo-viewer-section" aria-labelledby="pv-when-title">
         <h2 className="photo-viewer-section-title" id="pv-when-title">{t("whenWhereSection")}</h2>
         <CaptureDateBox key={item.id} fileId={item.id} metadataUrl={item.metadata_url} metadata={metadata} onSaved={props.onCaptureDateSaved} />
+        {/* Videos: die Korrektur wird nicht in die Datei geschrieben (anders als bei JPEG/HEIC). */}
+        {isVideoItem(item) ? <p className="photo-viewer-field-hint">{t("video.captureDateHint")}</p> : null}
         <PhotoViewerPlaceBox
           key={`place-${item.id}`}
           fileId={item.id}
@@ -72,12 +75,6 @@ export function PhotoViewerSidebar(props: Props) {
           onChanged={() => props.onPlaceChanged?.()}
         />
       </section>
-
-      {/* Aktivitäten (Zeitmarker, 1.7): eigener Abschnitt nach «Wann und wo» */}
-      <PhotoViewerActivitiesSection
-        fileId={item.id}
-        refreshKey={metadata ? `${metadata.capture_corrected_at ?? ""}|${metadata.exif_taken_at ?? ""}` : null}
-      />
 
       <AlbumSection item={item} albums={props.albums} canManage={props.canManage} onChange={props.onAlbumsChange} />
 
@@ -108,7 +105,8 @@ export function PhotoViewerSidebar(props: Props) {
         />
       </section>
 
-      <AnalysisSection item={item} />
+      {/* Schärfe, Belichtung und Gesichter gibt es nur für Fotos. */}
+      {isVideoItem(item) ? null : <AnalysisSection item={item} />}
       <DetailsSection item={item} metadata={metadata} albums={props.albums} place={props.place} />
     </aside>
   );
@@ -290,7 +288,9 @@ function DetailsSection({ item, metadata, albums, place }: { item: FileOverviewI
   const t = useTranslations("photos.viewer");
   const tPlaces = useTranslations("photos.places");
   const locale = useLocale();
-  const dimensions = metadata?.width && metadata?.height ? t("dimensionsValue", { width: metadata.width, height: metadata.height }) : null;
+  const width = metadata?.width ?? metadata?.video?.width ?? null;
+  const height = metadata?.height ?? metadata?.video?.height ?? null;
+  const dimensions = width && height ? t("dimensionsValue", { width, height }) : null;
   const refParts = [albums[0]?.name, item.context_label].filter(Boolean);
   const uploaded = [formatDateTime(item.created_at, locale), metadata?.uploaded_by_name].filter(Boolean).join(" · ");
   return (
@@ -303,6 +303,13 @@ function DetailsSection({ item, metadata, albums, place }: { item: FileOverviewI
             <dd>{refParts.join(" · ")}</dd>
           </div>
         ) : null}
+        {/* Aktivität (Zeitmarker): gleich wie der Termin in «Bezug», automatisch, ohne Knöpfe */}
+        {isVideoItem(item) ? null : (
+          <PhotoViewerActivityDetail
+            fileId={item.id}
+            refreshKey={metadata ? `${metadata.capture_corrected_at ?? ""}|${metadata.exif_taken_at ?? ""}` : null}
+          />
+        )}
         <div className="photo-viewer-details-wide">
           <dt>{t("uploadedLabel")}</dt>
           <dd>
@@ -332,6 +339,7 @@ function DetailsSection({ item, metadata, albums, place }: { item: FileOverviewI
           <dt>{t("dimensionsLabel")}</dt>
           <dd>{dimensions || "—"}</dd>
         </div>
+        {isVideoItem(item) ? <VideoDetails item={item} metadata={metadata} /> : null}
         <div>
           <dt>{t("sizeLabel")}</dt>
           <dd>{item.file_size_bytes !== null && item.file_size_bytes !== undefined ? formatFileSize(item.file_size_bytes) : "—"}</dd>
@@ -348,5 +356,29 @@ function DetailsSection({ item, metadata, albums, place }: { item: FileOverviewI
       {/* Quellenangabe der Ortsdaten (CC BY), sobald ein Ortsname angezeigt wird */}
       {formatPlaceLabel(place, tPlaces, locale) ? <p className="photo-viewer-attribution">{tPlaces("attribution")}</p> : null}
     </section>
+  );
+}
+
+/** Dauer und Codecs eines Videos (GET …/metadata → video). Fragmente innerhalb von DetailsSection. */
+function VideoDetails({ item, metadata }: { item: FileOverviewItem; metadata: StoredFileMetadata | null }) {
+  const t = useTranslations("photos.viewer.video");
+  const info = metadata?.id === item.id ? metadata.video ?? null : null;
+  const duration = formatDuration(info?.duration_ms ?? item.duration_ms);
+  const codecs = [info?.video_codec, info?.audio_codec].filter(Boolean).join(" / ");
+  const format = [info?.container, codecs || null].filter(Boolean).join(" · ");
+  return (
+    <>
+      <div>
+        <dt>{t("durationLabel")}</dt>
+        <dd>{duration ?? "—"}</dd>
+      </div>
+      <div>
+        <dt>{t("codecLabel")}</dt>
+        <dd>
+          {format || "—"}
+          {info?.frame_rate ? ` · ${t("frameRateValue", { fps: Math.round(info.frame_rate * 100) / 100 })}` : ""}
+        </dd>
+      </div>
+    </>
   );
 }

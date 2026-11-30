@@ -49,6 +49,7 @@ from app.documents.doc_types import get_type
 from app.documents.hashing import content_hash, design_hash
 from app.documents.layout import LayoutJson, TemplateContent, content_json, parse_content
 from app.documents.model import DocumentMeta, RenderInfo
+from app.documents.permissions import EXPORT_ACCESS_VERSION
 from app.documents.node_boxes import node_boxes, page_size_pt
 from app.documents.providers.common import PROTOCOL_STATUS_CODES
 from app.documents.locking import lock_row
@@ -745,7 +746,7 @@ async def render(db: Session, user: CurrentUser | None, tenant_id: int, request:
         )
         prepared = await _prepare_off_loop(db, user, tenant_id, request, render_info=render_info)
         view = await run_in_threadpool(document_view_key, db, user)
-        reused = await run_in_threadpool(_reuse_existing_export, db, request, prepared, render_info.verify_link, view)
+        reused = await run_in_threadpool(_reuse_existing_export, db, request, prepared, render_info.verify_link, view, user=user)
         if reused is not None:
             return reused
         compiled = prepared.compiled
@@ -810,6 +811,105 @@ def exports_are_complete(db: Session, user: CurrentUser) -> bool:
     return not missing_export_permissions(db, user)
 
 
+def export_access_clause(user: CurrentUser, *, protocol: bool):
+    """SQL-Gegenstück zu AccessService.foreign_export_allows für Listen und «neuestes PDF»:
+    eigene Exporte, sonst nur mit den gespeicherten Datenrechten (permissions.export_access_tags,
+    may_read_export). Altbestand ohne Angabe: mit Protokollbezug lesbar wie bisher, ohne
+    Protokollbezug nur mit EXPORT_ACCESS_TAGS. ``exports_are_complete`` (nur ohne Protokollbezug)
+    prüft der Aufrufer."""
+    from sqlalchemy import and_, not_
+
+    from app.documents.permissions import EXPORT_ACCESS_TAGS, EXPORT_ACCESS_VERSION, lacking_export_access
+
+    options = DocumentExport.options_json
+    lacking = lacking_export_access(user)
+    has_access = options.has_key("access").is_(True)
+    conditions = [not_(options.contains({"access": [tag]})) for tag in lacking]
+    if "contacts" in lacking:
+        # Vor EXPORT_ACCESS_VERSION schloss «writer» die E-Mail-Adressen ein
+        current = options.contains({"access_version": EXPORT_ACCESS_VERSION})
+        conditions.append(or_(current, not_(options.contains({"access": ["writer"]}))))
+    access_ok = and_(has_access, *conditions)
+    legacy_ok = protocol or not set(EXPORT_ACCESS_TAGS).intersection(lacking)
+    return or_(
+        DocumentExport.created_by == user.user_id,
+        or_(not_(has_access), access_ok) if legacy_ok else access_ok,
+    )
+
+
+def _reusable_for(export: DocumentExport, user: CurrentUser | None) -> bool:
+    """Ein bestehendes Protokoll-PDF nur wiederverwenden, wenn die Person es auch laden darf
+    (AccessService.foreign_export_allows) - sonst bekäme sie 404 statt eines eigenen PDFs. Das
+    persönliche PDF einer anderen Person (_shadows_foreign_pdf) nie."""
+    from app.documents.permissions import may_read_protocol_export
+
+    if user is None:
+        return not (export.options_json or {}).get("personal")
+    if (export.options_json or {}).get("personal") and export.created_by != user.user_id:
+        return False
+    return may_read_protocol_export(user, export.options_json, export.created_by)
+
+
+def _shadows_foreign_pdf(db: Session, prepared: PreparedDocument, user: CurrentUser | None, view: str) -> bool:
+    """Gibt es für dieses Protokoll in derselben Sicht ein PDF, das diese Person nicht laden darf
+    (Datenrechte, permissions.may_read_protocol_export)? Dann ist ihr eigenes PDF nur persönlich:
+    kein Register-Status, keine Version im Dateien-Tab, kein Freigeben älterer Dateien - eine
+    Person verdrängt nie das finale bzw. gemeinsame PDF (gleiche Dokument-ID und Prüf-Hash für
+    alle anderen, test_closed_protocol_pdf_stable)."""
+    protocol = prepared.protocol
+    if user is None or protocol is None or prepared.document_type != "protocol":
+        return False
+    exports = db.scalars(
+        select(DocumentExport).where(
+            DocumentExport.tenant_id == protocol.tenant_id,
+            DocumentExport.protocol_id == protocol.id,
+            DocumentExport.document_type == "protocol",
+            DocumentExport.stored_file_id.is_not(None),
+            DocumentExport.options_json["view"].astext == view,
+        )
+    )
+    return any(not (export.options_json or {}).get("personal") and not _reusable_for(export, user) for export in exports)
+
+
+def _reuse_own_personal_export(
+    db: Session, request: DocumentRequest, prepared: PreparedDocument, verify_link: str | None, user: CurrentUser
+) -> RenderResult | None:
+    """Das eigene persönliche PDF (_shadows_foreign_pdf) bei unverändertem Inhalt erneut liefern,
+    statt bei jedem «PDF öffnen» neu zu rendern."""
+    protocol = prepared.protocol
+    if protocol is None:
+        return None
+    export = db.scalar(
+        select(DocumentExport)
+        .where(
+            DocumentExport.tenant_id == protocol.tenant_id,
+            DocumentExport.protocol_id == protocol.id,
+            DocumentExport.document_type == "protocol",
+            DocumentExport.created_by == user.user_id,
+            DocumentExport.stored_file_id.is_not(None),
+            DocumentExport.options_json.contains({"personal": True}),
+        )
+        .order_by(DocumentExport.created_at.desc(), DocumentExport.id.desc())
+        .limit(1)
+    )
+    if export is None:
+        return None
+    options = export.options_json or {}
+    if not (
+        export.content_hash == prepared.content_hash
+        and export.design_hash == prepared.design_hash
+        and export.language == prepared.language
+        and export.template_id == (prepared.template.id if prepared.template is not None else None)
+        and options.get("options") == request.options.model_dump(mode="json")
+        and _verify_base(options.get("verify_url")) == _verify_base(verify_link)
+    ):
+        return None
+    stored = db.get(StoredFile, export.stored_file_id)
+    if stored is None or stored.tenant_id != protocol.tenant_id:
+        return None
+    return RenderResult(export=export, stored_file=stored)
+
+
 def _verify_base(url: str | None) -> str:
     return (url or "").split("?", 1)[0].rstrip("/")
 
@@ -819,7 +919,7 @@ def _view_of(export: DocumentExport) -> str | None:
 
 
 def _reuse_existing_export(
-    db: Session, request: DocumentRequest, prepared: PreparedDocument, verify_link: str | None, view: str
+    db: Session, request: DocumentRequest, prepared: PreparedDocument, verify_link: str | None, view: str, *, user: CurrentUser | None = None
 ) -> RenderResult | None:
     """Ein Protokoll-PDF entsteht nur, wenn sich etwas geändert hat. Abgeschlossen: immer das finale
     PDF (_reuse_closed_export). Sonst das letzte PDF, wenn Inhalt (content_hash), Gestaltung
@@ -829,8 +929,10 @@ def _reuse_existing_export(
     protocol = prepared.protocol
     if protocol is None or prepared.document_type != "protocol" or prepared.version is None or prepared.title_overridden:
         return None
+    if user is not None and _shadows_foreign_pdf(db, prepared, user, view):
+        return _reuse_own_personal_export(db, request, prepared, verify_link, user)
     if protocol.status == "abgeschlossen":
-        return _reuse_closed_export(db, request, prepared, view)
+        return _reuse_closed_export(db, request, prepared, view, user=user)
     latest = db.execute(
         select(DocumentExport, _Registry.status_code)
         .join(_Registry, _Registry.public_id == DocumentExport.public_id)
@@ -850,6 +952,7 @@ def _reuse_existing_export(
     options = export.options_json or {}
     unchanged = (
         export.stored_file_id is not None
+        and _reusable_for(export, user)
         and status_code == protocol.status
         and export.content_hash == prepared.content_hash
         and export.design_hash == prepared.design_hash
@@ -873,10 +976,12 @@ def _reuse_existing_export(
 def reuse_closed_export(db: Session, user: CurrentUser | None, request: DocumentRequest, prepared: PreparedDocument) -> RenderResult | None:
     """Finales PDF eines abgeschlossenen Protokolls für diese Person (ihre Sicht), falls vorhanden -
     für die Route, die damit den Umweg über den job-worker spart. Gleiche Regeln wie render()."""
-    return _reuse_closed_export(db, request, prepared, document_view_key(db, user))
+    return _reuse_closed_export(db, request, prepared, document_view_key(db, user), user=user)
 
 
-def _reuse_closed_export(db: Session, request: DocumentRequest, prepared: PreparedDocument, view: str) -> RenderResult | None:
+def _reuse_closed_export(
+    db: Session, request: DocumentRequest, prepared: PreparedDocument, view: str, *, user: CurrentUser | None = None
+) -> RenderResult | None:
     """Abgeschlossenes Protokoll: das finale PDF bleibt dasselbe (gleiche Dokument-ID, gleiche
     Bytes, gleicher Prüf-Hash), egal wie oft es geöffnet wird - erst nach Zurückstufen und
     erneutem Abschluss entsteht eine neue Version (supersede_closed_exports gibt dann die alten
@@ -916,6 +1021,8 @@ def _reuse_closed_export(db: Session, request: DocumentRequest, prepared: Prepar
     wanted_options = request.options.model_dump(mode="json")
     explicit_options = "options" in request.model_fields_set
     for export in candidates:
+        if not _reusable_for(export, user):
+            continue
         if request.language and export.language != prepared.language:
             continue
         if request.template_id is not None and export.template_id != wanted_template:
@@ -950,7 +1057,7 @@ def _finalize_render(
         locked = lock_row(db, prepared.protocol)
         # Gleichzeitig entstandenes PDF (z. B. Auto-PDF beim Abschliessen und «PDF öffnen»
         # parallel): unter der Sperre erneut prüfen, dann bleibt es bei einem einzigen.
-        reused = _reuse_existing_export(db, request, prepared, render_info.verify_link, document_view_key(db, user))
+        reused = _reuse_existing_export(db, request, prepared, render_info.verify_link, document_view_key(db, user), user=user)
         if reused is not None:
             db.rollback()  # Sperre freigeben; gespeichert wird nichts
             db.refresh(reused.export)
@@ -986,6 +1093,12 @@ def _finalize_render(
         protocol.version_final_minor = new_final
         minor = new_final if major else new_minor
         db.add(protocol)
+    # Ein PDF, das ein gemeinsames verdrängen würde, das diese Person nicht laden darf, bleibt
+    # persönlich (_shadows_foreign_pdf): wie eine eingeschränkte Fassung kein Register-Status,
+    # keine Version im Dateien-Tab, kein Freigeben fremder Dateien.
+    view = document_view_key(db, user)
+    personal = _shadows_foreign_pdf(db, prepared, user, view)
+    shared = not prepared.restricted and not personal
     # Datei, StoredFile, Export und Register-Eintrag gemeinsam: scheitert ein Teil, gibt es
     # nichts (die Datei wird beim Rollback entfernt).
     stored = _store_pdf(db, tenant_id, pdf, _filename(meta.title, meta.version), user.user_id if user else None)
@@ -1011,7 +1124,13 @@ def _finalize_render(
                 # Prüf-Link genau wie im PDF (Prüf-Domain des Mandanten kann später wechseln)
                 "verify_url": render_info.verify_link,
                 # Sicht des Exportierenden (document_view_key): Wiederverwendung nur innerhalb derselben
-                "view": document_view_key(db, user),
+                "view": view,
+                # Nur für die exportierende Person (_shadows_foreign_pdf), nie das gemeinsame PDF
+                "personal": personal,
+                # Datenrechte, die der Inhalt verlangte (Mitgliederdaten, Finanzen): fremde Exporte
+                # ohne Protokollbezug nur mit denselben Rechten (permissions.may_read_export)
+                "access": sorted(prepared.ctx.used_access),
+                "access_version": EXPORT_ACCESS_VERSION,
                 # Mandanten-ID im XMP nur mit freigegebener Anzeige (TYPST-011): Wechsel ergibt ein neues PDF
                 "identity": bool(tenant is not None and tenant.verify_show_identity),
                 # Eingeschränkte Fassung: welche Platzhalter das PDF enthält (fehlende Berechtigung)
@@ -1030,7 +1149,7 @@ def _finalize_render(
                 # Eingeschränkte Fassung auf der Prüfseite als solche erkennbar (nie «Protokoll»)
                 document_type=f"{prepared.document_type}_restricted" if prepared.restricted else prepared.document_type,
                 title=meta.title,
-                status_code=protocol.status if protocol is not None and prepared.document_type == "protocol" and not prepared.restricted else None,
+                status_code=protocol.status if protocol is not None and prepared.document_type == "protocol" and shared else None,
                 version_major=major,
                 version_minor=minor,
                 version_label=meta.version,
@@ -1044,8 +1163,8 @@ def _finalize_render(
             )
         )
         db.flush()
-        if protocol is not None and not prepared.restricted:
-            # Eingeschränkte Fassungen sind keine Version des Protokoll-Dokuments.
+        if protocol is not None and shared:
+            # Eingeschränkte und persönliche Fassungen sind keine Version des Protokoll-Dokuments.
             # Logisches Dokument im Dateien-Tab (feature/document-management): neuer Inhalt = neue
             # Version, gleicher Inhalt ersetzt nur die Darstellung. Vor dem Freigeben älterer
             # Dateien, damit der Backfill sie noch als Versionen übernehmen kann.
@@ -1054,7 +1173,10 @@ def _finalize_render(
             protocol_export_document_service.record_export(db, protocol=protocol, export=export, stored_file=stored)
         # Ältere Dateien als Tombstones in derselben Transaktion (S3-008); physisch löscht der
         # Job storage_purge nach dem Commit. Dateien von Dokumentversionen bleiben (_release_files).
-        _prune_superseded_files(db, export)
+        if personal:
+            _prune_own_personal_files(db, export)
+        else:
+            _prune_superseded_files(db, export)
         db.commit()
     except Exception:
         db.rollback()
@@ -1100,6 +1222,22 @@ def _release_files(db: Session, exports: list[DocumentExport]) -> list[str]:
         except InvalidObjectKey:
             logger.warning("Ungültiger Speicher-Key eines Exports übersprungen: %s", key)
     return keys
+
+
+def _prune_own_personal_files(db: Session, export: DocumentExport) -> list[str]:
+    """Persönliches PDF (_shadows_foreign_pdf): nur ältere persönliche PDFs derselben Person zu
+    diesem Protokoll freigeben, nie ein gemeinsames."""
+    older = list(db.scalars(
+        select(DocumentExport).where(
+            DocumentExport.protocol_id == export.protocol_id,
+            DocumentExport.document_type == "protocol",
+            DocumentExport.id != export.id,
+            DocumentExport.created_by == export.created_by,
+            DocumentExport.stored_file_id.is_not(None),
+            DocumentExport.options_json.contains({"personal": True}),
+        )
+    ))
+    return _release_files(db, older)
 
 
 def _prune_superseded_files(db: Session, export: DocumentExport) -> list[str]:

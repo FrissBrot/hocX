@@ -21,6 +21,8 @@ export const DOCS_PAGES = {
   termine: "benutzer/termine/",
   zyklen: "benutzer/zyklen/",
   verknuepfungen: "benutzer/verknuepfungen/",
+  erinnerungen: "benutzer/erinnerungen/",
+  claudeZugriff: "benutzer/claude-zugriff/",
   mitglieder: "benutzer/mitglieder/",
   rollen: "benutzer/rollen/",
   konto: "benutzer/konto/",

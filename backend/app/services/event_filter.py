@@ -13,6 +13,7 @@ teils abweichender Logik (Tag «enthält» vs. exakt). Jetzt gibt es ein Speiche
         "use_column_filter": False,       # nur Matrix: Spalten-Tag-Filter zusätzlich anwenden
         "sort": "asc",
         "limit": None,
+        "include_holidays": False,        # Info-Termine «Ferien & Feiertage» einschliessen
     }
 
 range.mode: "all" | "future" (endet am/nach dem Protokolldatum) | "past" (endet vor dem
@@ -36,6 +37,7 @@ from typing import Any, Iterable
 from sqlalchemy.orm import Session
 
 from app.core.cycle_utils import get_cycle_year
+from app.services.event_categories import is_holiday
 
 RANGE_MODES = ("all", "future", "past", "window")
 DEFAULT_WINDOW_START_DAYS = 0
@@ -57,6 +59,8 @@ def default_event_filter(*, range_mode: str = "all") -> dict:
         "use_column_filter": False,
         "sort": "asc",
         "limit": None,
+        # Info-Termine «Ferien & Feiertage» (services/event_categories.py) nur auf Wunsch
+        "include_holidays": False,
     }
 
 
@@ -120,6 +124,7 @@ def normalize_event_filter(raw: Any, *, default_range_mode: str = "all") -> dict
     result["sort"] = "desc" if raw.get("sort") == "desc" else "asc"
     limit = _int(raw.get("limit"), 0)
     result["limit"] = limit if limit > 0 else None
+    result["include_holidays"] = raw.get("include_holidays") is True
     return result
 
 
@@ -149,6 +154,8 @@ def event_matches_filter(
     nicht auflösbar - dann wird nicht nach Zyklus gefiltert, wie bisher bei fehlendem
     Vorlagen-Zyklus). column: Matrixspalte, nur relevant mit use_column_filter.
     """
+    if is_holiday(event) and event_filter.get("include_holidays") is not True:
+        return False
     tags = event_filter.get("tags") or []
     event_tag = str(getattr(event, "tag", None) or "")
     if tags and not _matches_any_tag(event_tag, tags):

@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // Eigene Origin des Google Pickers (proxy.ts liest die Variable beim Laden des Moduls)
 vi.hoisted(() => {
   process.env.CLOUD_IMPORT_PICKER_DOMAIN = "picker.example.ch";
+  // Zustimmungsseite «Claude verbinden»: Formular-POST an den Connector, der an Claude weiterleitet
+  process.env.CLAUDE_CONNECTOR_DOMAIN = "connect.example.ch";
+  process.env.CLAUDE_ALLOWED_REDIRECT_URIS = "https://claude.ai/api/mcp/auth_callback, http://insecure.example/cb, https://*.evil.example/x";
 });
 
 import { proxy } from "./proxy";
@@ -101,6 +104,35 @@ describe("proxy", () => {
       if (path.startsWith("/google-picker")) expect(appResponse.status, path).toBe(404);
       expect(directive(csp, "frame-src"), path).toBe("frame-src 'none'");
       expect(csp, path).not.toContain("google");
+    }
+  });
+
+  it("erlaubt den Formular-POST an den Connector nur auf /claude-connect (Vertrag Abschnitt 3)", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ authenticated: true }), { status: 200 }));
+    const directive = (csp: string, name: string) => csp.split("; ").find((entry) => entry.startsWith(`${name} `)) ?? "";
+    const onHost = (host: string, path: string) => proxy(new NextRequest(`https://${host}${path}`, { headers: { host } }));
+
+    const consent = (await onHost("app.example.ch", "/claude-connect")).headers.get("content-security-policy") ?? "";
+    // Connector-Host und die https-Origin der Redirect-URI (303 nach dem POST); http und Wildcards fallen weg
+    expect(directive(consent, "form-action")).toBe("form-action 'self' https://connect.example.ch https://claude.ai");
+    expect(consent).not.toContain("insecure.example");
+    expect(consent).not.toContain("*");
+    expect(directive(consent, "script-src")).not.toContain("'unsafe-inline'");
+    expect(directive(consent, "frame-ancestors")).toBe("frame-ancestors 'none'");
+    expect(directive(consent, "connect-src")).toBe("connect-src 'self'");
+
+    // Alle anderen Seiten (und /claude-connect auf fremden Origins) behalten form-action 'self'
+    const others: Array<[string, string]> = [
+      ["app.example.ch", "/"],
+      ["app.example.ch", "/login"],
+      ["app.example.ch", "/connections"],
+      ["app.example.ch", "/claude-connect/x"],
+      ["picker.example.ch", "/google-picker"],
+    ];
+    for (const [host, path] of others) {
+      const csp = (await onHost(host, path)).headers.get("content-security-policy") ?? "";
+      expect(directive(csp, "form-action"), `${host}${path}`).toBe("form-action 'self'");
+      expect(csp, `${host}${path}`).not.toContain("connect.example.ch");
     }
   });
 

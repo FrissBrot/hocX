@@ -556,7 +556,9 @@
       "sortAsc": "Plus anciens d’abord",
       "sortDesc": "Plus récents d’abord",
       "limit": "Au maximum",
-      "limitPlaceholder": "tous"
+      "limitPlaceholder": "tous",
+      "includeHolidays": "Inclure jours fériés et vacances scolaires",
+      "includeHolidaysHelp": "Les jours fériés et vacances scolaires importés (Paramètres › Sources externes) sont aussi listés."
     },
     "cycle": {
       "none": "Pas de filtre de cycle",

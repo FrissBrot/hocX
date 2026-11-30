@@ -1,0 +1,243 @@
+"""Verwaltung «Pendenzen in Apple Erinnerungen» (CalDAV): eigene Verbindungen (angemeldet, immer nur
+die eigenen), Vereinseinstellung «Abhaken aus Kalender-Apps erlauben» (settings.manage) und der
+einmalige Download des Apple-Konfigurationsprofils (ohne Anmeldung, Einmal-Ticket im POST-Body).
+
+Protokoll selbst: routes/caldav.py, Logik: services/caldav."""
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime
+from urllib.parse import parse_qs
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
+
+from app.core.client_ip import rate_limit_source
+from app.core.db import get_db
+from app.core.permissions import P
+from app.core.rate_limit import enforce_rate_limit
+from app.core.security import CurrentUser, get_current_user, require_permission
+from app.models import CalDavConnection
+from app.models.entities import AppUser, Tenant
+from app.schemas.caldav import (
+    CalDavConnectionRead,
+    CalDavConnectionWrite,
+    CalDavCredentials,
+    CalDavPreview,
+    CalDavPreviewRead,
+    CalDavTenantSettings,
+)
+from app.services.audit_service import AuditService
+from app.services.caldav import connections, profile
+from app.services.caldav.origin import public_origin
+
+router = APIRouter()
+audit = AuditService()
+
+CALDAV_BASE = "/api/caldav"
+PROFILE_MAX_BODY = 4096
+PROFILE_PAGE = "/connections/apple-profile"
+
+
+def _origin(db: Session, tenant_id: int, request: Request):
+    return public_origin(
+        db, tenant_id, request_host=request.headers.get("x-forwarded-host") or request.headers.get("host"), request_scheme=request.url.scheme,
+    )
+
+
+def _read(db: Session, connection: CalDavConnection, user: CurrentUser, request: Request) -> CalDavConnectionRead:
+    app_user = db.get(AppUser, connection.user_id)
+    valid = connections.is_secret_valid_for(connection, app_user) and user.can(P.MEETINGS_READ)
+    base = _origin(db, connection.tenant_id, request).base
+    return CalDavConnectionRead(
+        id=connection.public_id,
+        name=connection.name,
+        list_name=connection.list_name,
+        username=connection.username,
+        todo_scope=connection.todo_scope,
+        filter_tags=list(connection.filter_tags or []),
+        allow_complete=connection.allow_complete,
+        write_state=connections.write_state(db, connection, user),
+        status="active" if valid else "invalid",
+        created_at=connection.created_at,
+        secret_created_at=connection.secret_created_at,
+        last_accessed_at=connection.last_accessed_at,
+        last_client=connection.last_client,
+        server_url=f"{base}{CALDAV_BASE}/",
+        principal_url=f"{base}{CALDAV_BASE}/principals/{connection.public_id}/",
+        list_url=f"{base}{CALDAV_BASE}/calendars/{connection.public_id}/todos/",
+    )
+
+
+def _own_or_404(db: Session, user: CurrentUser, connection_id: uuid.UUID) -> CalDavConnection:
+    connection = connections.get_own(db, user, connection_id)
+    if connection is None:
+        raise HTTPException(status_code=404, detail="Verbindung nicht gefunden")
+    return connection
+
+
+def _settings(payload: CalDavConnectionWrite) -> connections.ConnectionSettings:
+    return connections.ConnectionSettings(
+        name=payload.name, list_name=payload.list_name, todo_scope=payload.todo_scope,
+        filter_tags=tuple(payload.filter_tags), allow_complete=payload.allow_complete,
+    )
+
+
+def _credentials(db: Session, connection: CalDavConnection, user: CurrentUser, request: Request, password: str, ticket: str) -> CalDavCredentials:
+    return CalDavCredentials(
+        connection=_read(db, connection, user, request), password=password, profile_token=ticket,
+        profile_expires_at=datetime.now(UTC) + connections.PROFILE_TICKET_TTL,
+    )
+
+
+@router.get("/caldav-connections", response_model=list[CalDavConnectionRead])
+def list_caldav_connections(request: Request, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    # Eigene Verbindungen ansehen und widerrufen sind eigene Daten - keine Permission nötig (RBAC R4).
+    return [_read(db, connection, user, request) for connection in connections.list_for_user(db, user.user_id) if connection.tenant_id == user.current_tenant_id]
+
+
+@router.get("/caldav-connections/{connection_id}", response_model=CalDavConnectionRead)
+def get_caldav_connection(connection_id: uuid.UUID, request: Request, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    # Eigene Verbindung (Prüfung «Verbindung erkannt» im Assistenten) - keine Permission nötig (RBAC R4).
+    return _read(db, _own_or_404(db, user, connection_id), user, request)
+
+
+@router.post("/caldav-connections", response_model=CalDavCredentials, status_code=201)
+def create_caldav_connection(payload: CalDavConnectionWrite, request: Request, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.MEETINGS_READ)
+    enforce_rate_limit(f"caldav:create:{user.user_id}", limit=10, period_seconds=600)
+    try:
+        connection, password, ticket = connections.create(db, user=user, settings=_settings(payload))
+    except connections.CalDavError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    audit.log(db, action="caldav_connection.created", actor=user, entity_type="caldav_connection", entity_id=connection.id,
+              details={"todo_scope": connection.todo_scope, "tags": len(connection.filter_tags or []), "allow_complete": connection.allow_complete})
+    return _credentials(db, connection, user, request, password, ticket)
+
+
+@router.patch("/caldav-connections/{connection_id}", response_model=CalDavConnectionRead)
+def update_caldav_connection(connection_id: uuid.UUID, payload: CalDavConnectionWrite, request: Request, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.MEETINGS_READ)
+    connection = _own_or_404(db, user, connection_id)
+    before = connection.allow_complete
+    try:
+        connection = connections.update(db, connection, _settings(payload))
+    except connections.CalDavError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if before != connection.allow_complete:
+        audit.log(db, action="caldav_connection.write_changed", actor=user, entity_type="caldav_connection", entity_id=connection.id,
+                  details={"allow_complete": {"before": before, "after": connection.allow_complete}})
+    return _read(db, connection, user, request)
+
+
+@router.post("/caldav-connections/{connection_id}/reset-password", response_model=CalDavCredentials)
+def reset_caldav_password(connection_id: uuid.UUID, request: Request, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.MEETINGS_READ)
+    enforce_rate_limit(f"caldav:create:{user.user_id}", limit=10, period_seconds=600)
+    connection = _own_or_404(db, user, connection_id)
+    password, ticket = connections.reset_password(db, connection)
+    audit.log(db, action="caldav_connection.password_reset", actor=user, entity_type="caldav_connection", entity_id=connection.id)
+    return _credentials(db, connection, user, request, password, ticket)
+
+
+@router.delete("/caldav-connections/{connection_id}", status_code=204)
+def revoke_caldav_connection(connection_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    # Eigene Verbindung widerrufen - immer erlaubt, auch nach Rechteentzug (RBAC R4).
+    connection = _own_or_404(db, user, connection_id)
+    connection_pk = connection.id
+    connections.revoke(db, connection)
+    audit.log(db, action="caldav_connection.revoked", actor=user, entity_type="caldav_connection", entity_id=connection_pk)
+    return Response(status_code=204)
+
+
+@router.post("/caldav-connections/preview", response_model=CalDavPreviewRead)
+def preview_caldav_connection(payload: CalDavPreview, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """So viele Pendenzen stünden mit diesen Optionen in der Liste (speichert nichts)."""
+    require_permission(user, P.MEETINGS_READ)
+    try:
+        tags = connections.calendar_feed_service.normalize_tags(payload.filter_tags)
+    except connections.calendar_feed_service.CalendarFeedError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return CalDavPreviewRead(count=len(connections.visible(db, user, todo_scope=payload.todo_scope, filter_tags=tags)))
+
+
+# --- Vereinseinstellung --------------------------------------------------------------------------
+
+
+def _tenant(db: Session, user: CurrentUser) -> Tenant:
+    tenant = db.get(Tenant, user.current_tenant_id) if user.current_tenant_id is not None else None
+    if tenant is None:
+        raise HTTPException(status_code=404, detail="Tenant not found")
+    return tenant
+
+
+@router.get("/caldav-settings", response_model=CalDavTenantSettings)
+def get_caldav_settings(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.SETTINGS_MANAGE)
+    return CalDavTenantSettings(write_allowed=_tenant(db, user).caldav_write_allowed)
+
+
+@router.patch("/caldav-settings", response_model=CalDavTenantSettings)
+def update_caldav_settings(payload: CalDavTenantSettings, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.SETTINGS_MANAGE)
+    tenant = _tenant(db, user)
+    before = tenant.caldav_write_allowed
+    tenant.caldav_write_allowed = payload.write_allowed
+    audit.log(db, action="caldav_settings.updated", actor=user, entity_type="tenant", entity_id=tenant.id,
+              details={"write_allowed": {"before": before, "after": payload.write_allowed}}, commit=False)
+    db.commit()
+    return CalDavTenantSettings(write_allowed=tenant.caldav_write_allowed)
+
+
+# --- Apple-Profil (ohne Anmeldung) ---------------------------------------------------------------
+
+
+@router.post("/public/caldav-profile")
+async def download_caldav_profile(request: Request, db: Session = Depends(get_db)):
+    """Formular-POST der Seite /connections/apple-profile (Token aus dem URL-Fragment) oder direkt aus
+    dem Assistenten. Einmalig: das Ticket ist danach verbraucht. Safari auf iPhone/iPad bietet das
+    Profil zur Installation an, auf dem Mac landet es in «Downloads»."""
+    source = rate_limit_source(request)
+    enforce_rate_limit(f"caldav-profile:{source}", limit=20, period_seconds=600)
+    body = await request.body()
+    if len(body) > PROFILE_MAX_BODY:
+        raise HTTPException(status_code=413, detail="Anfrage zu gross")
+    content_type = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
+    if content_type == "application/json":
+        import json
+
+        try:
+            token = str((json.loads(body or b"{}") or {}).get("token") or "")
+        except (ValueError, AttributeError) as exc:
+            raise HTTPException(status_code=400, detail="Ungültige Anfrage") from exc
+    else:
+        token = (parse_qs(body.decode("utf-8", "replace")).get("token") or [""])[0]
+    host_header = request.headers.get("x-forwarded-host") or request.headers.get("host")
+    return await run_in_threadpool(_profile_response, db, token, host_header, request.url.scheme)
+
+
+def _profile_response(db: Session, token: str, host_header: str | None, scheme: str) -> Response:
+    redeemed = connections.redeem_ticket(db, token.strip())
+    if redeemed is None:
+        # Unbekannt, abgelaufen, schon benutzt, Konto inaktiv - gleiche Antwort. Der Formular-POST
+        # kommt aus dem Browser: zurück auf die Seite (relativer Pfad), die das verständlich erklärt.
+        return Response(status_code=303, headers={"Location": PROFILE_PAGE + "#expired", "Cache-Control": "no-store"})
+    connection, user, password = redeemed
+    origin = public_origin(db, connection.tenant_id, request_host=host_header, request_scheme=scheme)
+    tenant_name = db.get(Tenant, connection.tenant_id).name
+    data = profile.build(
+        host=origin.host, port=origin.port, use_ssl=origin.scheme == "https",
+        principal_url=f"{origin.base}{CALDAV_BASE}/principals/{connection.public_id}/",
+        username=connection.username, password=password,
+        account_description=connection.list_name, profile_name=connection.list_name, organization=tenant_name,
+        connection_id=connection.public_id,
+    )
+    audit.log(db, action="caldav_connection.profile_downloaded", actor=user, entity_type="caldav_connection", entity_id=connection.id)
+    return Response(
+        content=data, media_type=profile.CONTENT_TYPE,
+        headers={
+            "Content-Disposition": 'attachment; filename="hocx-pendenzen.mobileconfig"',
+            "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer",
+        },
+    )

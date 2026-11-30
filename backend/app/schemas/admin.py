@@ -597,6 +597,9 @@ class SystemHealthEventRead(BaseModel):
     title: str
     message: str
     created_at: datetime
+    # Von ntfy angenommen (system_alert_service); None = (noch) nicht zugestellt. Für den Verlauf
+    # unter Einstellungen › Benachrichtigungen.
+    notified_at: datetime | None = None
 
 
 class OverloadTenantRead(BaseModel):

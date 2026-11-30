@@ -43,7 +43,6 @@
     "reader": "Leser",
     "status": "Status"
   },
-  "profileEdit": "Profil bearbeiten",
   "appearance": "Darstellung",
   "themeLight": "Hell",
   "themeDark": "Dunkel",
@@ -72,6 +71,7 @@
   "design": "Gestaltung",
   "fineSettings": "Bussen-Regeln",
   "publicLinks": "Zugangslinks",
+  "claudeAccess": "Claude-Zugriff",
   "related": {
     "openSettings": "Einstellung öffnen: {name}",
     "backToArea": "Zurück zu {area}"
@@ -89,5 +89,12 @@
   "settingsOverview": "Alle Einstellungen",
   "securityLogins": "Sicherheit & Anmeldungen",
   "searchSynonyms": "Suche & Synonyme",
-  "externalSources": "Externe Quellen"
+  "externalSources": "Externe Quellen",
+  "myProfile": "Mein Profil",
+  "profileSections": {
+    "profile": "Profil",
+    "notifications": "Benachrichtigungen",
+    "security": "Sicherheit",
+    "data": "Meine Daten"
+  }
 }

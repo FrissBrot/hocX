@@ -474,6 +474,9 @@ if (!main) {
         });
         await parkMouse(page);
         await page.goto(`${BASE}/protocols/${created.id}`, { waitUntil: "load", timeout: 120000 });
+        // Mauszeiger in die Seitenmitte: nach dem Laden steht er sonst am linken Rand und öffnet im
+        // Schreibmodus die Seitenleiste über dem Editor (Fehlalarm TH-25, Abnahme 1.7).
+        await page.mouse.move(800, 500);
         // Editor 1a (1.6): Blöcke sind statisch, das Pendenzenfeld gibt es erst nach «Bearbeiten»
         // (Abnahme r99). Den Block der eigenen Pendenz wählen, sonst den ersten Pendenzenblock.
         await page.locator(".editor-block-card").first().waitFor({ timeout: 60000 });
