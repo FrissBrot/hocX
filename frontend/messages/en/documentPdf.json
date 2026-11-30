@@ -872,7 +872,26 @@
       "subprocessorsHint": "You receive this notice because you manage the organisation's settings. Please review the list; if you have objections, contact the operator.",
       "subprocessorsButton": "View list",
       "subprocessorsEffective": "The change applies from {date}.",
-      "subprocessorsMessageLabel": "Message from the operator:"
+      "subprocessorsMessageLabel": "Message from the operator:",
+      "announcementSubject": "hocX: {subject}",
+      "announcementFallbackSubject": "Message from the operator",
+      "announcementHint": "You are receiving this message from the hocX operator because you manage the settings of {tenant}."
+    },
+    "chargeReminder": {
+      "subject1": "Payment reminder for {tenant}",
+      "subject2": "Second reminder for {tenant}",
+      "subject3": "Final reminder for {tenant}",
+      "title1": "Payment reminder",
+      "title2": "Second reminder",
+      "title3": "Final reminder",
+      "body1": "An invoice from hocX for {tenant} of {amount} is still open. Please settle the amount in the next few days.",
+      "body2": "The hocX invoice for {tenant} of {amount} is still open despite a reminder. Please settle the amount promptly.",
+      "body3": "The hocX invoice for {tenant} of {amount} remains open. Please settle the amount immediately or contact the operator so we can find a solution.",
+      "period": "Period: {start} to {end}",
+      "due": "Due since: {date}",
+      "hint": "Already paid? Then please disregard this message.",
+      "button": "View subscription and invoices",
+      "mandatory": "Payment reminders to administrators are always sent and cannot be turned off."
     }
   },
   "eventField": {

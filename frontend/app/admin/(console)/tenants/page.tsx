@@ -26,6 +26,7 @@ export default async function AdminTenantsPage({ searchParams }: { searchParams:
       initialPlanFilter={plan}
       initialView={view}
       canExport={isOwner}
+      canBulk={isOwner}
     />
   );
 }

@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import SessionLocal, engine
 from app.core.error_log import record_system_error
+from app.core import job_triggers
 from app.core.job_runs import format_job_error, record_job_run
 
 _logger = logging.getLogger(__name__)
@@ -181,12 +182,14 @@ async def run_advisory_locked_loop(
     lock_id = BACKGROUND_LOCK_IDS[name]
     keep_history = JOBS_BY_NAME[name].keep_history
     runs_during_maintenance = JOBS_BY_NAME[name].runs_during_maintenance
+    # Handaktion «Jetzt ausführen» (core/job_triggers.py): nur bei manual=True
+    manual = JOBS_BY_NAME[name].manual
     # Startversatz: beim Hochfahren tickten sonst alle Loops im selben Moment, jeder mit
     # Lock-Verbindung + Session - bei 11 Loops 22 Verbindungen für einen Pool von 15. Die
     # Nachzügler warteten bis zum 30-s-Pool-Timeout (2026-10-11 im Dev-Stack gemessen: fast
     # alle ersten Ticks ~30 s, system_monitor bekam gar keine Verbindung).
     await asyncio.sleep(random.uniform(0, min(_MAX_START_JITTER_SECONDS, interval_seconds)))
-    def run_tick() -> tuple[str, datetime, datetime, str | None] | object | None:
+    def run_tick(triggered: bool = False) -> tuple[str, datetime, datetime, str | None] | object | None:
         """Ein kompletter Tick inklusive Lock-Verbindung - läuft per asyncio.to_thread
         (Audit MAIN-BE-018): Checkout und Lock-Abfrage liefen vorher synchron auf dem
         Event-Loop und blockierten bei erschöpftem Pool den ganzen Worker bis zum
@@ -210,6 +213,13 @@ async def run_advisory_locked_loop(
             if not acquired:
                 return None
             with SessionLocal() as db:
+                if manual:
+                    # Von Hand angestossen: nur wer die Anforderung abholt, läuft zusätzlich (ein
+                    # anderer Prozess war schneller -> kein Doppellauf). Im Takt wird eine offene
+                    # Anforderung mit erledigt.
+                    claimed = job_triggers.claim(db, name)
+                    if triggered and not claimed:
+                        return None
                 started_at = datetime.now(timezone.utc)
                 try:
                     task(db)
@@ -227,10 +237,11 @@ async def run_advisory_locked_loop(
                     return result
                 return ("success", started_at, datetime.now(timezone.utc), None)
 
+    triggered = False
     while True:
         outcome: tuple[str, datetime, datetime, str | None] | object | None = None
         try:
-            outcome = await asyncio.to_thread(run_tick)
+            outcome = await asyncio.to_thread(run_tick, triggered)
         except Exception as exc:
             # Fehler ausserhalb von task(db) - Lock-Verbindung nicht zu bekommen (Pool erschöpft,
             # DB weg), should_run() wirft, ... Ohne dieses except beendete so ein Fehler den
@@ -267,4 +278,7 @@ async def run_advisory_locked_loop(
                 error=error,
                 keep_history=keep_history,
             )
-        await asyncio.sleep(interval_seconds)
+        if triggered and outcome is None:
+            # Geweckt, aber nicht gelaufen (anderer Prozess hält den Lock/hat abgeholt): nicht im Sekundentakt erneut wecken
+            await job_triggers.backoff_after_unclaimed(interval_seconds)
+        triggered = await job_triggers.wait_for_next_tick(name, interval_seconds, manual=manual)

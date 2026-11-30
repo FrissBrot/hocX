@@ -78,7 +78,33 @@
     },
     "actions": {
       "details": "Details and payment",
-      "recalculate": "Recalculate amount"
+      "recalculate": "Recalculate amount",
+      "remind": "Send reminder"
+    },
+    "bulk": {
+      "paid": "Mark as paid",
+      "waived": "Waive",
+      "paidTitle": "Mark charges as paid?",
+      "waivedTitle": "Waive charges?",
+      "paidConfirm": "{count, plural, one {# charge will be marked as paid with today's date.} other {# charges will be marked as paid with today's date.}} You confirm with your passkey.",
+      "waivedConfirm": "{count, plural, one {# charge will be waived.} other {# charges will be waived.}} You confirm with your passkey.",
+      "done": "{count, plural, one {# charge changed.} other {# charges changed.}}"
+    },
+    "reminder": {
+      "level1": "Send payment reminder?",
+      "level2": "Send second reminder?",
+      "level3": "Send final reminder?",
+      "confirm": "{tenant}: {amount} open. {count, plural, one {# admin of the organisation receives} other {# admins of the organisation receive}} reminder level {level} by email.",
+      "send": "Send reminder",
+      "sent": "{count, plural, one {Reminder queued for # person.} other {Reminder queued for # people.}}",
+      "badge": "Reminder level {level}",
+      "errors": {
+        "not_overdue": "Only overdue, open charges can be reminded.",
+        "max_level": "The final reminder level has already been reached.",
+        "too_soon": "The last reminder was less than 7 days ago.",
+        "no_recipients": "The organisation has no admins with email.",
+        "tenant_gone": "The tenant no longer exists."
+      }
     }
   },
   "charge": {

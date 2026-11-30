@@ -393,6 +393,22 @@
       "resetSubject": "hocX: Reset your password",
       "resetValidity": "The link is valid for {minutes} minutes and works only once."
     },
+    "chargeReminder": {
+      "body1": "An invoice from hocX for {tenant} of {amount} is still open. Please settle the amount in the next few days.",
+      "body2": "The hocX invoice for {tenant} of {amount} is still open despite a reminder. Please settle the amount promptly.",
+      "body3": "The hocX invoice for {tenant} of {amount} remains open. Please settle the amount immediately or contact the operator so we can find a solution.",
+      "button": "View subscription and invoices",
+      "due": "Due since: {date}",
+      "hint": "Already paid? Then please disregard this message.",
+      "mandatory": "Payment reminders to administrators are always sent and cannot be turned off.",
+      "period": "Period: {start} to {end}",
+      "subject1": "Payment reminder for {tenant}",
+      "subject2": "Second reminder for {tenant}",
+      "subject3": "Final reminder for {tenant}",
+      "title1": "Payment reminder",
+      "title2": "Second reminder",
+      "title3": "Final reminder"
+    },
     "cloudImport": {
       "doneBody": "Your file import for {tenant} has finished. Imported: {imported} · already present: {duplicates} · errors: {failed}. See the report for details.",
       "doneSubject": "{tenant}: file import finished",
@@ -525,6 +541,9 @@
     },
     "noLoginHint": "Questions about this message? Please contact {tenant}.",
     "platform": {
+      "announcementFallbackSubject": "Message from the operator",
+      "announcementHint": "You are receiving this message from the hocX operator because you manage the settings of {tenant}.",
+      "announcementSubject": "hocX: {subject}",
       "subprocessorsBody": "The operator of hocX informs you of a change to the list of subprocessors. These are the service providers involved in processing the data of {tenant}.",
       "subprocessorsButton": "View list",
       "subprocessorsEffective": "The change applies from {date}.",

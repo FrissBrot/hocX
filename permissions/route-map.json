@@ -355,6 +355,12 @@
       "platform": true,
       "admin_level": "A"
     },
+    "POST /api/admin/cashflow/charges/bulk": {
+      "handler": "admin_actions.bulk_update_charges",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "charge-bulk"
+    },
     "PATCH /api/admin/cashflow/charges/{charge_id}": {
       "handler": "admin_cashflow.update_charge",
       "platform": true,
@@ -364,6 +370,16 @@
       "handler": "admin_cashflow.recalculate_charge",
       "platform": true,
       "admin_level": "W"
+    },
+    "POST /api/admin/cashflow/charges/{charge_id}/reminder": {
+      "handler": "admin_actions.send_charge_reminder",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "POST /api/admin/cashflow/charges/{charge_id}/reminder/preview": {
+      "handler": "admin_actions.preview_charge_reminder",
+      "platform": true,
+      "admin_level": "O"
     },
     "GET /api/admin/cashflow/costs": {
       "handler": "admin_cashflow.list_costs",
@@ -459,8 +475,23 @@
       "platform": true,
       "admin_level": "A"
     },
+    "POST /api/admin/domains/check": {
+      "handler": "admin_actions.check_all_domains",
+      "platform": true,
+      "admin_level": "W"
+    },
     "DELETE /api/admin/domains/{domain_id}": {
       "handler": "admin.delete_domain",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "GET /api/admin/domains/{domain_id}": {
+      "handler": "admin_actions.get_domain",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "POST /api/admin/domains/{domain_id}/check": {
+      "handler": "admin_actions.check_domain_now",
       "platform": true,
       "admin_level": "W"
     },
@@ -518,6 +549,11 @@
       "platform": true,
       "admin_level": "O"
     },
+    "PATCH /api/admin/error-logs/groups/{fingerprint}": {
+      "handler": "admin_actions.update_error_group",
+      "platform": true,
+      "admin_level": "W"
+    },
     "GET /api/admin/error-logs/summary": {
       "handler": "admin.error_log_summary",
       "platform": true,
@@ -548,6 +584,12 @@
       "handler": "admin.get_job_status",
       "platform": true,
       "admin_level": "O"
+    },
+    "POST /api/admin/jobs/{job_name}/run": {
+      "handler": "admin_actions.run_job_now",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "job-run"
     },
     "GET /api/admin/jobs/{job_name}/runs": {
       "handler": "admin.list_job_runs",
@@ -652,6 +694,11 @@
       "handler": "admin.list_notification_log",
       "platform": true,
       "admin_level": "O"
+    },
+    "POST /api/admin/notifications/log/{notification_id}/retry": {
+      "handler": "admin_actions.retry_notification",
+      "platform": true,
+      "admin_level": "W"
     },
     "POST /api/admin/notifications/status-token": {
       "handler": "admin.rotate_status_token",
@@ -933,6 +980,28 @@
       "platform": true,
       "admin_level": "W"
     },
+    "POST /api/admin/tenants/bulk/announcement": {
+      "handler": "admin_actions.send_bulk_announcement",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "tenant-bulk"
+    },
+    "POST /api/admin/tenants/bulk/announcement/preview": {
+      "handler": "admin_actions.preview_bulk_announcement",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "POST /api/admin/tenants/bulk/subscription": {
+      "handler": "admin_actions.apply_bulk_subscription",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "tenant-bulk"
+    },
+    "POST /api/admin/tenants/bulk/subscription/preview": {
+      "handler": "admin_actions.preview_bulk_subscription",
+      "platform": true,
+      "admin_level": "O"
+    },
     "POST /api/admin/tenants/import": {
       "handler": "admin.import_tenant",
       "platform": true,
@@ -1011,6 +1080,26 @@
     },
     "POST /api/admin/tenants/{tenant_id}/identity-verification/revoke": {
       "handler": "admin_identity_verification.revoke_identity_verification",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "GET /api/admin/tenants/{tenant_id}/notes": {
+      "handler": "admin_actions.list_tenant_notes",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "POST /api/admin/tenants/{tenant_id}/notes": {
+      "handler": "admin_actions.create_tenant_note",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "DELETE /api/admin/tenants/{tenant_id}/notes/{note_id}": {
+      "handler": "admin_actions.delete_tenant_note",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "PATCH /api/admin/tenants/{tenant_id}/notes/{note_id}": {
+      "handler": "admin_actions.update_tenant_note",
       "platform": true,
       "admin_level": "W"
     },

@@ -47,6 +47,8 @@ ITEM_LOADERS = {
     "fine.issued": fines.issued_items_for,
     "submission.withdrawn": submissions.items_for,
     "platform.subprocessors": platform.items_for,
+    "platform.announcement": platform.announcement_items_for,
+    "platform.charge_reminder": platform.charge_reminder_items_for,
     "cloud_import": cloud_import.items_for,
     "integration": integrations.items_for,
 }

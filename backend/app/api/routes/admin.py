@@ -273,6 +273,8 @@ def list_error_log_groups(
     date_to: date | None = Query(None, alias="to"),
     q: str | None = Query(None, max_length=200),
     group_by: Annotated[Literal["type", "route"], Query()] = "type",
+    # Fehlergruppen mit Status (1.10): nur Einträge von Gruppen mit diesem Status
+    status: Annotated[Literal["open", "resolved", "ignored"] | None, Query()] = None,
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_owner),
 ):
@@ -282,6 +284,7 @@ def list_error_log_groups(
     internal_tenant_id = _resolve_tenant_id(db, tenant_id) if tenant_id is not None else None
     return error_log_service.group_errors(
         db, tenant_id=internal_tenant_id, source=source, date_from=date_from, date_to=date_to, q=q, by_route=group_by == "route",
+        status=status,
     )
 
 

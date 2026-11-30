@@ -92,6 +92,9 @@ class TenantChargeRead(BaseModel):
     # Periodenbeginn + Zahlungsfrist; überfällig = offen und Fälligkeit vor heute.
     due_on: date
     is_overdue: bool = False
+    # Mahnung von Hand (1.10): letzte Stufe (0 = keine) und Zeitpunkt
+    reminder_level: int = 0
+    reminder_sent_at: datetime | None = None
 
 
 class TenantChargeStatusTotals(BaseModel):

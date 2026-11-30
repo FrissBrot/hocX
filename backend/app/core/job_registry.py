@@ -43,11 +43,15 @@ class JobDefinition:
     # Backend-Loops pausieren dann (run_advisory_locked_loop), damit kein Hintergrundjob
     # während einer vollen Wartung (z. B. Restore) Daten verändert.
     runs_during_maintenance: bool = False
+    # Darf im Adminportal von Hand angestossen werden (Jobs › «Jetzt ausführen», core/job_triggers.py).
+    # Nur Backend-Loops, die bei einem zusätzlichen Lauf nichts Unumkehrbares tun - keine Lösch-,
+    # Backup- oder Restore-Jobs (die haben eigene Wege mit Step-up bzw. laufen nur im Takt).
+    manual: bool = False
 
 
 def _loop(
     name: str, category: JobCategory, interval_minutes: float, *, max_silence_seconds: int | None = None,
-    runs_during_maintenance: bool = False, service: JobService = "backend",
+    runs_during_maintenance: bool = False, service: JobService = "backend", manual: bool = False,
 ) -> JobDefinition:
     interval_seconds = int(interval_minutes * 60)
     return JobDefinition(
@@ -59,6 +63,7 @@ def _loop(
         max_silence_seconds=max_silence_seconds or max(interval_seconds * 3, _MIN_MAX_SILENCE_SECONDS),
         keep_history=interval_seconds >= 60,
         runs_during_maintenance=runs_during_maintenance,
+        manual=manual,
     )
 
 
@@ -73,12 +78,12 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("cloud_import", "uploads", 5 / 60, max_silence_seconds=60 * 60, service="job-worker"),
     # Externe Quellen (services/connections/sync.py): prüft alle 5 min, welche Verbindungen mit
     # gespeichertem Passwort fällig sind (Intervall je Verbindung 1-24 h, Standard 3 h).
-    _loop("connection_sync", "maintenance", 5, service="job-worker"),
+    _loop("connection_sync", "maintenance", 5, service="job-worker", manual=True),
     # Feiertage/Schulferien (services/connections/holidays/sync.py): prüft stündlich, welche
     # OpenHolidays-Verbindungen fällig sind (Abgleich wöchentlich je Verbindung).
-    _loop("holiday_sync", "maintenance", 60, service="job-worker"),
+    _loop("holiday_sync", "maintenance", 60, service="job-worker", manual=True),
     _loop("retention_proposals", "cleanup", 24 * 60),
-    _loop("notification_dispatch", "maintenance", 1, max_silence_seconds=30 * 60, service="job-worker"),
+    _loop("notification_dispatch", "maintenance", 1, max_silence_seconds=30 * 60, service="job-worker", manual=True),
     _loop("todo_reminders", "maintenance", 30, service="job-worker"),
     # Läuft nur im konfigurierten Zeitfenster und bei niedriger Host-Last (should_run) - ein
     # Tag ohne Lauf ist darum noch kein Fehler.
@@ -89,13 +94,13 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
         max_silence_seconds=26 * 60 * 60,
     ),
     _loop("photo_quality_backfill", "photo_analysis", settings.photo_quality_backfill_interval_minutes, service="job-worker"),
-    _loop("thumbnail_backfill", "uploads", settings.thumbnail_backfill_interval_minutes, service="job-worker"),
+    _loop("thumbnail_backfill", "uploads", settings.thumbnail_backfill_interval_minutes, service="job-worker", manual=True),
     # Liest für Altfotos die Seriennummer aus der EXIF und speichert nur das Kürzel (E-13). Ist alles
     # nachgetragen, bleibt jeder Tick kurz (nichts zu tun) - er meldet trotzdem.
     _loop("camera_serial_backfill", "photo_analysis", settings.camera_serial_backfill_interval_minutes, service="job-worker"),
     _loop("photo_album_sync", "photo_analysis", settings.photo_album_sync_interval_minutes, service="job-worker"),
     _loop("photo_similarity_refresh", "photo_analysis", settings.photo_similarity_refresh_interval_minutes, service="job-worker"),
-    _loop("domain_health_check", "maintenance", settings.domain_health_check_interval_minutes),
+    _loop("domain_health_check", "maintenance", settings.domain_health_check_interval_minutes, manual=True),
     _loop("cycle_snapshot", "maintenance", settings.cycle_snapshot_check_interval_minutes),
     _loop("task_package_rollover", "maintenance", settings.task_package_rollover_interval_minutes),
     _loop("submission_todo_sync", "maintenance", settings.submission_todo_sync_interval_minutes),
@@ -109,7 +114,7 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Sammelt den Systemstatus und verschickt ntfy-Alarme. Hängt er, fällt das nicht hier auf
     # (er wertet sich selbst aus), sondern über den veralteten Snapshot: Seite und der
     # Summary-Endpoint für Uptime Kuma melden dann "veraltet".
-    _loop("system_monitor", "maintenance", settings.system_monitor_interval_seconds / 60, runs_during_maintenance=True),
+    _loop("system_monitor", "maintenance", settings.system_monitor_interval_seconds / 60, runs_during_maintenance=True, manual=True),
     # Steuert geplante/manuelle Wartungsfenster, markiert Überschreitungen und führt Schätzungen
     # nach. Beendet nie eine Wartung (die Freigabe hängt an den Bedingungen).
     _loop(
@@ -119,7 +124,7 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Entfernt alte Einträge des Speicher-Änderungsjournals, die keine offene Migration mehr braucht.
     _loop("storage_journal_cleanup", "storage", 24 * 60),
     # Legt Dokumente für Abgabebox-Uploads und den Bestand an, räumt verwaiste Dokumentdateien auf.
-    _loop("document_sync", "documents", settings.document_sync_interval_minutes),
+    _loop("document_sync", "documents", settings.document_sync_interval_minutes, manual=True),
     # Entfernt gelöschte Objekte physisch, sobald die Löschung committet ist (Tombstones, S3-008).
     # Pausiert während voller Wartung; ein Write-Fence beendet den Tick ohne Fehler.
     _loop("storage_purge", "storage", 1),
@@ -135,12 +140,12 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Leak-Prüfung: Konten mit veralteter Prüfung für die nächste Anmeldung vormerken (täglich)
     _loop("password_breach_recheck", "maintenance", 24 * 60),
     # Kennzahlen-Rollup (Dashboard/Analysen): tickt stündlich, rechnet nur fehlende Tage.
-    _loop("metrics_rollup", "maintenance", 60, service="job-worker"),
+    _loop("metrics_rollup", "maintenance", 60, service="job-worker", manual=True),
     # Länder-Geolocation (Signal «neues Land»): prüft täglich, lädt die DB-IP-Datei nur, wenn eine
     # neuere Monatsausgabe da ist (also etwa monatlich). Ein paar Tage Ausfall sind harmlos.
-    _loop("geoip_update", "maintenance", 24 * 60, max_silence_seconds=4 * 24 * 60 * 60, service="job-worker"),
+    _loop("geoip_update", "maintenance", 24 * 60, max_silence_seconds=4 * 24 * 60 * 60, service="job-worker", manual=True),
     # Foto-Standorte: prüft täglich, lädt GeoNames/swissNAMES3D nur bei neuer Ausgabe (etwa monatlich).
-    _loop("geo_places_update", "maintenance", 24 * 60, max_silence_seconds=4 * 24 * 60 * 60, service="job-worker"),
+    _loop("geo_places_update", "maintenance", 24 * 60, max_silence_seconds=4 * 24 * 60 * 60, service="job-worker", manual=True),
     # Ortsnamen der Fotos nach einem Datenupdate bzw. für den Altbestand nachtragen (je Mandant in Stücken).
     _loop("photo_places_resolve", "photo_analysis", 10, max_silence_seconds=2 * 60 * 60, service="job-worker"),
     # Takt kommt aus abgabebox-backend/app/config.py (ABGABEBOX_QUARANTINE_CLEANUP_INTERVAL_MINUTES,
@@ -288,6 +293,11 @@ else:
 
 JOBS_BY_NAME: dict[str, JobDefinition] = {job.name: job for job in JOB_DEFINITIONS}
 assert len(JOBS_BY_NAME) == len(JOB_DEFINITIONS), "duplicate job name in JOB_DEFINITIONS"
+
+# Von Hand anstossbar sind nur Loops mit Advisory-Lock (sonst gäbe es niemanden, der die Anforderung abholt).
+_bad_manual = [job.name for job in JOB_DEFINITIONS if job.manual and (job.kind != "loop" or job.name not in BACKGROUND_LOCK_IDS)]
+assert not _bad_manual, f"manual=True only for backend loops: {_bad_manual}"
+MANUAL_JOB_NAMES: frozenset[str] = frozenset(job.name for job in JOB_DEFINITIONS if job.manual)
 
 _missing_loops = set(BACKGROUND_LOCK_IDS) - {job.name for job in JOB_DEFINITIONS if job.service in ("backend", "job-worker")}
 assert not _missing_loops, f"BACKGROUND_LOCK_IDS has loop(s) without a JOB_DEFINITIONS entry: {sorted(_missing_loops)}"

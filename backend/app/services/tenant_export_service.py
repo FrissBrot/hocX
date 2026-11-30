@@ -43,6 +43,7 @@ from app.core.config import settings
 from app.core.secret_crypto import decrypt_secret
 from app.models import (
     AppUser,
+    TenantAdminNote,
     TenantRole,
     TenantRolePermission,
     UserRole,
@@ -401,6 +402,13 @@ class TenantExportService:
         tables["tenant_domain"] = self._rows(
             db.scalars(select(TenantDomain).where(TenantDomain.tenant_id == tenant_id)).all(), "tenant_domain"
         )
+        # Interne Notizen der Plattform-Admins (1.10, Migration 0440): können Personen nennen und
+        # gehören darum zum Export des Mandanten (Auskunft, Datenschutz-Plan §6.2). Ohne Admin-IDs
+        # (gelten nur auf dieser Plattform). Der Import übernimmt sie bewusst nicht.
+        tables["tenant_admin_note"] = [
+            {"public_id": str(note.public_id), "body": note.body, "created_at": note.created_at.isoformat(), "updated_at": note.updated_at.isoformat()}
+            for note in db.scalars(select(TenantAdminNote).where(TenantAdminNote.tenant_id == tenant_id).order_by(TenantAdminNote.created_at)).all()
+        ]
         # Learned Word-import mappings are template configuration and therefore belong
         # to every structure backup, not only to exports containing operational data.
         tables["word_import_profile"] = self._rows(

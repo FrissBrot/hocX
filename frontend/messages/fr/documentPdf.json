@@ -872,7 +872,26 @@
       "subprocessorsHint": "Vous recevez cette communication parce que vous gérez les paramètres de l'organisation. Veuillez consulter la liste ; en cas d'objection, adressez-vous à l'exploitant.",
       "subprocessorsButton": "Voir la liste",
       "subprocessorsEffective": "La modification s'applique dès le {date}.",
-      "subprocessorsMessageLabel": "Message de l'exploitant :"
+      "subprocessorsMessageLabel": "Message de l'exploitant :",
+      "announcementSubject": "hocX : {subject}",
+      "announcementFallbackSubject": "Message de l'exploitant",
+      "announcementHint": "Tu reçois ce message de l'exploitant de hocX parce que tu gères les paramètres de {tenant}."
+    },
+    "chargeReminder": {
+      "subject1": "Rappel de paiement pour {tenant}",
+      "subject2": "2e rappel pour {tenant}",
+      "subject3": "Dernier rappel pour {tenant}",
+      "title1": "Rappel de paiement",
+      "title2": "2e rappel",
+      "title3": "Dernier rappel",
+      "body1": "Une facture hocX de {amount} pour {tenant} est encore ouverte. Merci de régler le montant dans les prochains jours.",
+      "body2": "La facture hocX de {amount} pour {tenant} est toujours ouverte malgré un rappel. Merci de régler le montant sans tarder.",
+      "body3": "La facture hocX de {amount} pour {tenant} est toujours ouverte. Merci de régler le montant immédiatement ou de contacter l'exploitant afin de trouver une solution.",
+      "period": "Période : du {start} au {end}",
+      "due": "Échue depuis le : {date}",
+      "hint": "Tu as déjà payé ? Dans ce cas, ne tiens pas compte de ce message.",
+      "button": "Voir l'abonnement et les factures",
+      "mandatory": "Les rappels de paiement destinés à l'administration sont toujours envoyés et ne peuvent pas être désactivés."
     }
   },
   "eventField": {

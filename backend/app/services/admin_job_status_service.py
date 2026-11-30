@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core import job_triggers
 from app.core.job_registry import JOB_DEFINITIONS, JOBS_BY_NAME, JobDefinition
 from app.models import SystemJobRun, SystemJobStatus
 from app.schemas.admin import JobRunPage, JobRunRead, JobState, JobStatusOverview, JobStatusRead
@@ -38,6 +39,9 @@ class AdminJobStatusService:
         rows = {row.job_name: row for row in db.scalars(select(SystemJobStatus))}
 
         items = [self._to_read(definition.name, definition, rows.get(definition.name), now) for definition in JOB_DEFINITIONS]
+        pending = job_triggers.pending_jobs(db, now=now)
+        for item in items:
+            item.trigger_pending_since = pending.get(item.name)
         # Meldende, aber nicht registrierte Jobs (z. B. ein neuer Host-Cronjob) trotzdem zeigen.
         items.extend(
             self._to_read(name, None, rows[name], now) for name in sorted(rows) if name not in JOBS_BY_NAME
@@ -96,4 +100,5 @@ class AdminJobStatusService:
             consecutive_failures=row.consecutive_failures if row else 0,
             run_count=row.run_count if row else 0,
             failure_count=row.failure_count if row else 0,
+            manual=bool(definition and definition.manual),
         )

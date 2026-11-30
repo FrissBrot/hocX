@@ -393,6 +393,22 @@
       "resetSubject": "hocX: reimposta la password",
       "resetValidity": "Il link è valido per {minutes} minuti e funziona una sola volta."
     },
+    "chargeReminder": {
+      "body1": "Una fattura di hocX per {tenant} di {amount} è ancora aperta. Ti preghiamo di saldare l'importo nei prossimi giorni.",
+      "body2": "La fattura di hocX per {tenant} di {amount} è ancora aperta nonostante un promemoria. Ti preghiamo di saldare l'importo al più presto.",
+      "body3": "La fattura di hocX per {tenant} di {amount} è ancora aperta. Ti preghiamo di saldare subito l'importo o di contattare il gestore per trovare una soluzione.",
+      "button": "Vedi abbonamento e fatture",
+      "due": "Scaduta dal: {date}",
+      "hint": "Hai già pagato? Allora considera questo messaggio come nullo.",
+      "mandatory": "I promemoria di pagamento all'amministrazione vengono sempre inviati e non possono essere disattivati.",
+      "period": "Periodo: dal {start} al {end}",
+      "subject1": "Promemoria di pagamento per {tenant}",
+      "subject2": "2° sollecito per {tenant}",
+      "subject3": "Ultimo sollecito per {tenant}",
+      "title1": "Promemoria di pagamento",
+      "title2": "2° sollecito",
+      "title3": "Ultimo sollecito"
+    },
     "cloudImport": {
       "doneBody": "La tua importazione di file per {tenant} è completata. Importati: {imported} · già presenti: {duplicates} · errori: {failed}. I dettagli sono nel rapporto.",
       "doneSubject": "{tenant}: importazione di file completata",
@@ -525,6 +541,9 @@
     },
     "noLoginHint": "Domande su questo messaggio? Rivolgiti a {tenant}.",
     "platform": {
+      "announcementFallbackSubject": "Comunicazione del gestore",
+      "announcementHint": "Ricevi questa comunicazione del gestore di hocX perché gestisci le impostazioni di {tenant}.",
+      "announcementSubject": "hocX: {subject}",
       "subprocessorsBody": "Il gestore di hocX informa di una modifica dell'elenco dei sub-responsabili del trattamento. Sono i fornitori che partecipano al trattamento dei dati di {tenant}.",
       "subprocessorsButton": "Visualizza l'elenco",
       "subprocessorsEffective": "La modifica vale dal {date}.",

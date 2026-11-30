@@ -78,7 +78,33 @@
     },
     "actions": {
       "details": "Dettagli e pagamento",
-      "recalculate": "Ricalcola importo"
+      "recalculate": "Ricalcola importo",
+      "remind": "Invia sollecito"
+    },
+    "bulk": {
+      "paid": "Segna come pagato",
+      "waived": "Condona",
+      "paidTitle": "Segnare i crediti come pagati?",
+      "waivedTitle": "Condonare i crediti?",
+      "paidConfirm": "{count, plural, one {# credito verrà segnato come pagato con la data di oggi.} other {# crediti verranno segnati come pagati con la data di oggi.}} Confermi con la tua passkey.",
+      "waivedConfirm": "{count, plural, one {# credito verrà condonato.} other {# crediti verranno condonati.}} Confermi con la tua passkey.",
+      "done": "{count, plural, one {# credito modificato.} other {# crediti modificati.}}"
+    },
+    "reminder": {
+      "level1": "Inviare un promemoria di pagamento?",
+      "level2": "Inviare il 2° sollecito?",
+      "level3": "Inviare l'ultimo sollecito?",
+      "confirm": "{tenant}: {amount} aperti. {count, plural, one {# admin della società riceve} other {# admin della società ricevono}} il livello di sollecito {level} per e-mail.",
+      "send": "Invia sollecito",
+      "sent": "{count, plural, one {Sollecito pianificato per # persona.} other {Sollecito pianificato per # persone.}}",
+      "badge": "Livello di sollecito {level}",
+      "errors": {
+        "not_overdue": "Si possono sollecitare solo crediti aperti e scaduti.",
+        "max_level": "L'ultimo livello di sollecito è già stato raggiunto.",
+        "too_soon": "L'ultimo sollecito risale a meno di 7 giorni fa.",
+        "no_recipients": "La società non ha admin con e-mail.",
+        "tenant_gone": "Il mandante non esiste più."
+      }
     }
   },
   "charge": {

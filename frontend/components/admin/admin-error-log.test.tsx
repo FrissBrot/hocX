@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const browserApiFetchMock = vi.fn();
+vi.mock("@/contexts/toast-context", () => ({ useToast: () => () => undefined }));
+vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => () => Promise.resolve(true) }));
 vi.mock("@/lib/api/client", () => ({
   browserApiFetch: (...args: unknown[]) => browserApiFetchMock(...args),
 }));
@@ -32,6 +34,8 @@ describe("AdminErrorLog", () => {
   it("zeigt die Gruppenansicht und springt per Klick zu den Einträgen des Typs", async () => {
     renderLog();
     fireEvent.click(screen.getByRole("tab", { name: "Gruppiert" }));
+    // Standard ist «nach Route» (Status je Gruppe, 1.10); hier die Gruppierung nach Typ
+    fireEvent.click(await screen.findByRole("tab", { name: "Nach Typ" }));
     expect((await screen.findAllByText("7")).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "KeyError" }));
     await waitFor(() => expect(browserApiFetchMock).toHaveBeenLastCalledWith(expect.stringContaining("error_type=KeyError")));
@@ -56,11 +60,10 @@ describe("AdminErrorLog", () => {
     expect(screen.getByRole("tab", { name: "Einträge" })).toBeInTheDocument();
   });
 
-  it("gruppiert auf Wunsch nach Route und zeigt sie als Zweitzeile", async () => {
+  it("gruppiert standardmässig nach Route mit Statusfilter «offen» und zeigt die Route als Zweitzeile", async () => {
     renderLog();
     fireEvent.click(screen.getByRole("tab", { name: "Gruppiert" }));
-    fireEvent.click(await screen.findByRole("tab", { name: "Nach Route" }));
-    await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith(expect.stringContaining("group_by=route")));
+    await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith(expect.stringMatching(/group_by=route.*status=open/)));
     expect(await screen.findByText("GET /api/photos/albums/{id}")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "TimeoutError" })).toHaveClass("table-row-link");
   });
@@ -72,5 +75,23 @@ describe("AdminErrorLog", () => {
     expect(await screen.findByText("Keine Fehler für diese Suche.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Gruppiert" }));
     await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/error-logs\/groups\?.*q=timeout/)));
+  });
+});
+
+describe("AdminErrorLog - Fehlergruppen mit Status", () => {
+  it("setzt den Status einer Gruppe über das Pill-Menü", async () => {
+    const group = { ...ROUTE_GROUPS[0], fingerprint: "a".repeat(32), status: "open" };
+    browserApiFetchMock.mockReset();
+    browserApiFetchMock.mockImplementation((path: string) =>
+      Promise.resolve(path.includes("/groups?") ? [group] : path.includes("/summary") ? { ...SUMMARY, open_groups: 2 } : respond(path)),
+    );
+    render(<AdminErrorLog initialPage={{ items: [], total: 0 }} initialFilterOptions={{ error_types: [], sources: [] }} canWrite />);
+    expect(await screen.findByText("Gruppen offen")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Gruppiert" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Offen" }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Erledigt" }));
+    await waitFor(() =>
+      expect(browserApiFetchMock).toHaveBeenCalledWith(`/api/admin/error-logs/groups/${"a".repeat(32)}`, { method: "PATCH", body: JSON.stringify({ status: "resolved" }) }),
+    );
   });
 });

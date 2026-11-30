@@ -1378,6 +1378,20 @@ export type AdminDomainSummary = {
   last_checked_at: string | null;
   verified_at: string | null;
   created_at: string;
+  /** Prüf-Job (1.10): Ablauf des ausgelieferten Zertifikats und Code der letzten Prüfung */
+  cert_expires_at?: string | null;
+  check_code?: DomainCheckCode | null;
+};
+
+export type DomainCheckCode = "ok" | "not_booked" | "no_target" | "dns_missing" | "dns_mismatch" | "tls_invalid" | "tls_unreachable";
+
+/** Drawer im Adminportal: erwartetes/gefundenes DNS-Ziel der letzten Prüfung */
+export type AdminDomainDetail = AdminDomainSummary & {
+  expected_host: string | null;
+  expected_ips: string[];
+  found_ips: string[];
+  tls: string | null;
+  detail_checked_at: string | null;
 };
 
 /** Kennzahlen der Domain-Übersicht: alle Domains, unabhängig von Suche und Filter. */
@@ -1432,6 +1446,8 @@ export type NotificationLogEntry = {
   skip_reason: string | null;
   attempts: number;
   last_error: string | null;
+  /** «Erneut senden» (1.10): nur fehlgeschlagene Mails */
+  can_retry?: boolean;
 };
 
 export type NotificationLogPage = {
@@ -1453,7 +1469,11 @@ export type SystemErrorLogSummary = {
   tenants_24h: number;
   top_error_type: string | null;
   top_error_count: number;
+  /** Fehlergruppen mit Status «offen» (1.10) */
+  open_groups?: number;
 };
+
+export type ErrorGroupStatus = "open" | "resolved" | "ignored";
 
 export type SystemErrorLogGroup = {
   error_type: string;
@@ -1463,6 +1483,13 @@ export type SystemErrorLogGroup = {
   tenants: number;
   first_at: string;
   last_at: string;
+  /** Nur bei Gruppierung nach Route (1.10): Fingerabdruck und Bearbeitungsstand */
+  fingerprint?: string | null;
+  status?: ErrorGroupStatus | null;
+  status_changed_at?: string | null;
+  status_changed_by?: string | null;
+  regressed_at?: string | null;
+  note?: string | null;
 };
 
 export type SystemErrorLogFilterOptions = {
@@ -1540,6 +1567,9 @@ export type JobStatusEntry = {
   consecutive_failures: number;
   run_count: number;
   failure_count: number;
+  /** Handaktion (1.10): darf von Hand angestossen werden; offene Anforderung seit */
+  manual?: boolean;
+  trigger_pending_since?: string | null;
 };
 
 export type JobStatusOverview = {
@@ -2977,6 +3007,9 @@ export type TenantCharge = {
   updated_at: string;
   due_on: string;
   is_overdue: boolean;
+  /** Mahnung von Hand (1.10): letzte Stufe (0 = keine) */
+  reminder_level?: number;
+  reminder_sent_at?: string | null;
 };
 
 export type TenantChargeStatusTotals = { count: number; amount_rp: number };
@@ -3264,7 +3297,7 @@ export type EmailSettingsWrite = {
   email_link_base_url: string | null;
 };
 
-export type NotificationCategory = "todo_new" | "todo_reminders" | "todo_submissions" | "fines" | "submission_changes" | "exports" | "security_logins" | "imports" | "integrations";
+export type NotificationCategory = "todo_new" | "todo_reminders" | "todo_submissions" | "fines" | "submission_changes" | "exports" | "security_logins" | "imports" | "integrations" | "platform_announcements";
 
 export type NotificationPreferences = {
   preferences: { category: NotificationCategory; enabled: boolean }[];
@@ -3385,4 +3418,60 @@ export type KnownDevice = {
   last_seen_at: string;
   current: boolean;
   country?: string | null;
+};
+
+// ── Admin-Handaktionen 1.10 (Sammelaktionen, Notizen, Mahnungen) ─────────────────────────────
+
+export type TenantAdminNote = {
+  id: string;
+  body: string;
+  author_name: string | null;
+  author_email: string | null;
+  edited_by_name: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type BulkResultItem = { id: string; name: string | null; outcome: "ok" | "unchanged" | "not_found" | "error"; detail: string | null };
+export type BulkResult = { items: BulkResultItem[]; succeeded: number; failed: number };
+export type BulkAnnouncementResult = BulkResult & { recipients: number };
+
+export type BulkSubscriptionPreviewItem = {
+  id: string;
+  name: string | null;
+  found: boolean;
+  current_plan_code: string | null;
+  current_plan_name: string | null;
+  unchanged: boolean;
+  billing_cycle: "monthly" | "yearly" | null;
+  new_price_rp: number | null;
+  discount_percent: number;
+  read_only_features: string[];
+  removed_features: string[];
+  user_count: number;
+  new_user_limit: number | null;
+  exceeds_user_limit: boolean;
+  storage_used_bytes: number;
+  new_storage_quota_bytes: number | null;
+  exceeds_storage: boolean;
+};
+
+export type BulkSubscriptionPreview = { plan_code: string; plan_name: string; items: BulkSubscriptionPreviewItem[] };
+
+export type BulkAnnouncementPreview = {
+  items: { id: string; name: string | null; found: boolean; recipients: number }[];
+  total_recipients: number;
+  max_recipients: number;
+  sample_subject: string;
+  sample_text: string;
+};
+
+export type ChargeReminderPreview = {
+  charge_id: string;
+  tenant_name: string;
+  level: number;
+  recipients: number;
+  amount_rp: number;
+  due_on: string;
+  last_reminder_at: string | null;
 };

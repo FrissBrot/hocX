@@ -200,5 +200,26 @@
     "verifiedSince": "Verificato dal {date}",
     "notVerified": "Non verificato",
     "note": "Nota interna"
+  },
+  "notes": {
+    "title": "Note interne",
+    "hint": "Visibili solo agli admin della piattaforma, mai alla società. Non inserire password o credenziali.",
+    "add": "Aggiungi nota",
+    "edit": "Modifica nota",
+    "delete": "Elimina",
+    "deleteTitle": "Eliminare la nota?",
+    "deleteConfirm": "La nota verrà eliminata definitivamente.",
+    "deleted": "Nota eliminata.",
+    "saved": "Nota salvata.",
+    "saveFailed": "Non è stato possibile salvare la nota.",
+    "empty": "Ancora nessuna nota.",
+    "meta": "{author} · {date}",
+    "unknownAuthor": "Account admin eliminato",
+    "edited": "modificata da {name}, {date}",
+    "actionsFor": "Azioni per la nota del {date}",
+    "bodyLabel": "Nota",
+    "bodyHelp": "{count, plural, one {Ancora # carattere} other {Ancora # caratteri}}",
+    "cancel": "Annulla",
+    "save": "Salva"
   }
 }

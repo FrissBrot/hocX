@@ -352,6 +352,8 @@ def nav_counts(db: Session, *, owner: bool) -> dict:
             "verifications_open": _scalar(db, "SELECT count(*) FROM identity_verification_request WHERE status = 'pending'"),
             "security_alerts": None,
             "operations_problems": None,
+            # 1.10: offene Fehlergruppen (nur Owner sieht das Fehlerprotokoll)
+            "error_groups_open": None,
             "backup_status": _backup_status(db),
         }
         if owner:
@@ -364,15 +366,16 @@ def nav_counts(db: Session, *, owner: bool) -> dict:
 
             result["security_alerts"] = incidents.open_new_count(db)
             result["operations_problems"] = sum(1 for problem in problems if problem.source != "auth")
+            result["error_groups_open"] = _scalar(db, "SELECT count(*) FROM system_error_group WHERE status = 'open'")
         return result
 
-    return _cached(f"admin-nav-counts:v2:{'owner' if owner else 'support'}", NAV_COUNTS_TTL_SECONDS, compute)
+    return _cached(f"admin-nav-counts:v3:{'owner' if owner else 'support'}", NAV_COUNTS_TTL_SECONDS, compute)
 
 
 def invalidate_nav_counts() -> None:
     """Nach einer Änderung an einem Vorfall: Zähler sofort neu rechnen statt bis zu 60 s alt zeigen."""
     try:
-        get_redis_sync().delete("admin-nav-counts:v2:owner", "admin-nav-counts:v2:support")
+        get_redis_sync().delete("admin-nav-counts:v3:owner", "admin-nav-counts:v3:support")
     except Exception:  # noqa: BLE001 - Cache ist optional
         _logger.warning("Admin-Übersicht: Zähler-Cache nicht löschbar", exc_info=True)
 

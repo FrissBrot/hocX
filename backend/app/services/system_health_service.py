@@ -443,9 +443,31 @@ def _check_backup(db: Session, now: datetime) -> list[HealthCheckRead]:
     return checks
 
 
+CERT_WARNING_DAYS = 14
+
+
+def _check_domain_certs(db: Session, now: datetime) -> HealthCheckRead:
+    """Zertifikate eigener Domains (1.10): Ablauf aus dem Domain-Prüf-Job (TLS-Handshake). Warnung,
+    wenn eines in weniger als 14 Tagen abläuft, kritisch, wenn eines abgelaufen ist. Domains ohne
+    bekannten Ablauf (noch nicht geprüft, Handshake nicht möglich) zählen nicht."""
+    from app.models import TenantDomain
+
+    expiring, expired = db.execute(
+        select(
+            func.count().filter(TenantDomain.cert_expires_at < now + timedelta(days=CERT_WARNING_DAYS), TenantDomain.cert_expires_at >= now),
+            func.count().filter(TenantDomain.cert_expires_at < now),
+        ).where(TenantDomain.status == "active", TenantDomain.is_healthy.is_(True), TenantDomain.cert_expires_at.is_not(None))
+    ).one()
+    status: HealthStatus = "critical" if expired else "warning" if expiring else "ok"
+    return HealthCheckRead(key="domain_certs", status=status, params={"expiring": int(expiring or 0), "expired": int(expired or 0), "days": CERT_WARNING_DAYS})
+
+
 def _check_error_rate(db: Session) -> HealthCheckRead:
-    last_hour = db.scalar(select(func.count()).select_from(SystemErrorLog).where(SystemErrorLog.created_at >= func.now() - timedelta(hours=1))) or 0
-    last_day = db.scalar(select(func.count()).select_from(SystemErrorLog).where(SystemErrorLog.created_at >= func.now() - timedelta(days=1))) or 0
+    # Fehlergruppen mit Status «ignoriert» (1.10) zählen nicht
+    from app.services.admin_error_log_service import not_ignored
+
+    last_hour = db.scalar(select(func.count()).select_from(SystemErrorLog).where(SystemErrorLog.created_at >= func.now() - timedelta(hours=1), not_ignored())) or 0
+    last_day = db.scalar(select(func.count()).select_from(SystemErrorLog).where(SystemErrorLog.created_at >= func.now() - timedelta(days=1), not_ignored())) or 0
     status: HealthStatus = "ok"
     if last_hour >= ERRORS_PER_HOUR_WARNING:
         status = "warning"
@@ -1136,6 +1158,7 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("local_s3", lambda: _cached_slow_check("local_s3", lambda: _check_local_s3(db)), failure_status="unknown", db=db)
     checks += _run_check("backup", lambda: _check_backup(db, now), failure_status="unknown", db=db)
     checks += _run_check("email", lambda: _check_email(db), failure_status="unknown", db=db)
+    checks += _run_check("domain_certs", lambda: _check_domain_certs(db, now), failure_status="unknown", db=db)
     return checks
 
 

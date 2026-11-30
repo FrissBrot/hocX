@@ -47,6 +47,10 @@
         "integrations": {
           "label": "External sources",
           "hint": "When an eCamp connection with a stored password was paused (for example because the password was changed). Only for people who may manage external sources."
+        },
+        "platform_announcements": {
+          "label": "Messages from the operator",
+          "hint": "Notices from the hocX operator to administrators, e.g. about maintenance or changes. Only for people who manage the organisation's settings."
         }
       },
       "securityNote": "Security notices (password or second factor changed, suspicious sign-ins, many failed attempts) and password reset links are always sent.",

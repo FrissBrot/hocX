@@ -886,11 +886,87 @@ def render_subprocessors_changed(
     )
 
 
+# ── Mitteilung des Betreibers an die Vereins-Admins (Sammelaktion im Adminportal, 1.10) ──────
+
+
+def render_announcement(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Betreff und Text kommen vom Betreiber (Eingabe im Adminportal) und werden escaped;
+    Zeilenumbrüche bleiben erhalten. Jüngste Mitteilung zuerst, falls mehrere zusammenkommen."""
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    # Kommen mehrere Mitteilungen im selben Versandlauf zusammen, stehen alle in der Mail.
+    fallback = text(lang, "email.platform.announcementFallbackSubject")
+    subject = str(items[-1].get("subject") or "").strip() or fallback
+    hint = text(lang, "email.platform.announcementHint", tenant=tenant_name)
+    html_parts = [_kicker(text(lang, "email.kicker.platform")), _title(subject), _greeting(greeting)]
+    plain = [greeting, ""]
+    for index, item in enumerate(items):
+        own_subject = str(item.get("subject") or "").strip() or fallback
+        message = str(item.get("message") or "").strip()
+        if len(items) > 1:
+            html_parts.append(_p(escape(own_subject), weight=600, margin="16px 0 4px" if index else "0 0 4px"))
+            plain.append(own_subject)
+        html_parts.append(_p("<br>".join(escape(line) for line in message.splitlines())))
+        plain += [message, ""]
+    html_parts.append(_p(escape(hint), size=13, color=MUTED))
+    plain += [hint, ""]
+    return _finish(
+        subject=text(lang, "email.platform.announcementSubject", subject=subject), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,
+    )
+
+
+# ── Zahlungserinnerung / Mahnung (Cashflow, von Hand, 1.10) ────────────────────────────────
+
+
+def render_charge_reminder(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    # Mehrere Forderungen im selben Versandlauf: eine Mail, höchste Stufe, jede Forderung als Kasten
+    level = min(max(max(int(item.get("level") or 1) for item in items), 1), 3)
+    total = money(Decimal(sum(int(item.get("amount_rp") or 0) for item in items)) / 100, "CHF")
+    title = text(lang, f"email.chargeReminder.title{level}")
+    body = text(lang, f"email.chargeReminder.body{level}", tenant=tenant_name, amount=total)
+    hint = text(lang, "email.chargeReminder.hint")
+    html_parts = [_kicker(text(lang, "email.kicker.platform"), AMBER if level < 3 else RED), _title(title), _greeting(greeting, body)]
+    plain = [greeting, "", body, ""]
+    for item in items:
+        amount = money(Decimal(int(item.get("amount_rp") or 0)) / 100, "CHF")
+        period = text(
+            lang, "email.chargeReminder.period",
+            start=_fmt(date.fromisoformat(item["period_start"])), end=_fmt(date.fromisoformat(item["period_end"])),
+        )
+        due = text(lang, "email.chargeReminder.due", date=_fmt(date.fromisoformat(item["due_on"])))
+        html_parts.append(_box(f"<strong>{escape(amount)}</strong><br>{escape(period)}<br>{escape(due)}"))
+        plain += [amount, period, due, ""]
+    html_parts.append(_p(escape(hint), size=13, color=MUTED))
+    plain += [hint, ""]
+    url = items[-1].get("url")
+    if url and can_login:
+        button = text(lang, "email.chargeReminder.button")
+        html_parts.append(_button(button, url))
+        plain += [f"{button}: {url}", ""]
+    return _finish(
+        subject=text(lang, f"email.chargeReminder.subject{level}", tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)),
+        footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False, extra=(text(lang, "email.chargeReminder.mandatory"),)),
+        plain=plain,
+    )
+
+
 FINE_RENDERERS = {
     "fine.upcoming": render_fine_upcoming, "fine.issued": render_fine_issued, "submission.withdrawn": render_submission_withdrawn,
     "cloud_import": render_cloud_import, "security.incident_notice": render_incident_notice,
     "integration": render_integration,
     "platform.subprocessors": render_subprocessors_changed,
+    "platform.announcement": render_announcement,
+    "platform.charge_reminder": render_charge_reminder,
 }
 
 

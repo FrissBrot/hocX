@@ -12,12 +12,18 @@ import { Modal } from "@/components/ui/modal";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { StatTile } from "@/components/ui/stat-tile";
+import { useConfirm } from "@/contexts/confirm-context";
+import { useToast } from "@/contexts/toast-context";
+import { stepUpFetch } from "@/lib/admin-step-up";
 import { browserApiFetch } from "@/lib/api/client";
+import { apiErrorCode } from "@/lib/api/error-message";
 import { formatDateTime } from "@/lib/utils/format";
 import { JobCategory, JobRunPage, JobState, JobStatusEntry, JobStatusOverview } from "@/types/api";
 
 type Props = {
   initialOverview: JobStatusOverview;
+  /** «Jetzt ausführen» nur für Owner (Backend: require_step_up("job-run")) */
+  canRun?: boolean;
 };
 
 type TFunc = ReturnType<typeof useTranslations>;
@@ -78,7 +84,7 @@ function isJobFilter(value: string | null): value is JobFilter {
   return value === "problems" || (value !== null && (CATEGORY_ORDER as string[]).includes(value));
 }
 
-export function AdminJobStatus({ initialOverview }: Props) {
+export function AdminJobStatus({ initialOverview, canRun = false }: Props) {
   const t = useTranslations("admin.jobs");
   const router = useRouter();
   const pathname = usePathname();
@@ -196,7 +202,20 @@ export function AdminJobStatus({ initialOverview }: Props) {
         ))}
       </DataTable>
 
-      {selectedJob && <JobDetailModal job={selectedJob} onClose={() => setSelectedName(null)} />}
+      {selectedJob && (
+        <JobDetailModal
+          job={selectedJob}
+          canRun={canRun}
+          onClose={() => setSelectedName(null)}
+          onRequested={async () => {
+            try {
+              setOverview(await browserApiFetch<JobStatusOverview>("/api/admin/jobs"));
+            } catch {
+              // nächster Abruf im Takt
+            }
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -217,6 +236,7 @@ function JobRow({ job, onSelect }: { job: JobStatusEntry; onSelect: () => void }
         {description && <div className="muted admin-job-description">{description}</div>}
         <div className="muted admin-cell-sub">{t(`category.${job.category ?? "other"}`)}</div>
         {!job.registered && <Badge variant="neutral">{t("unregistered")}</Badge>}
+        {job.trigger_pending_since && <Badge variant="info">{t("run.pending")}</Badge>}
       </td>
       <td className="muted">{job.service ? t(`service.${job.service}`) : "—"}</td>
       <td className="muted">{job.registered ? formatInterval(job.interval_seconds, t) : "—"}</td>
@@ -237,9 +257,29 @@ function JobRow({ job, onSelect }: { job: JobStatusEntry; onSelect: () => void }
   );
 }
 
-function JobDetailModal({ job, onClose }: { job: JobStatusEntry; onClose: () => void }) {
+function JobDetailModal({ job, canRun, onClose, onRequested }: { job: JobStatusEntry; canRun: boolean; onClose: () => void; onRequested: () => Promise<void> }) {
   const t = useTranslations("admin.jobs");
   const locale = useLocale();
+  const confirm = useConfirm();
+  const showToast = useToast();
+  const [running, setRunning] = useState(false);
+
+  // Handaktion (1.10): legt nur eine Anforderung ab; der Job läuft im eigenen Dienst innert Sekunden.
+  async function runNow() {
+    const ok = await confirm({ title: t("run.confirmTitle"), message: t("run.confirm", { name: jobTitle(job, t) }), confirmLabel: t("run.button") });
+    if (!ok) return;
+    setRunning(true);
+    try {
+      await stepUpFetch("job-run", `/api/admin/jobs/${encodeURIComponent(job.name)}/run`, { method: "POST" });
+      showToast(t("run.requested"), "success");
+      await onRequested();
+    } catch (error) {
+      const code = apiErrorCode(error);
+      showToast(code === "already_requested" ? t("run.alreadyRequested") : error instanceof Error ? error.message : t("run.failed"), "error");
+    } finally {
+      setRunning(false);
+    }
+  }
   const [runs, setRuns] = useState<JobRunPage | null>(null);
   const [offset, setOffset] = useState(0);
   const [expandedRunId, setExpandedRunId] = useState<number | null>(null);
@@ -287,6 +327,15 @@ function JobDetailModal({ job, onClose }: { job: JobStatusEntry; onClose: () => 
           <dt>{t("details.runs")}</dt>
           <dd>{t("details.runCounts", { runs: job.run_count, failures: job.failure_count })}</dd>
         </dl>
+
+        {canRun && job.manual ? (
+          <div className="admin-job-run">
+            <button type="button" className="button-secondary" disabled={running || Boolean(job.trigger_pending_since)} onClick={() => void runNow()}>
+              {job.trigger_pending_since ? t("run.pending") : t("run.button")}
+            </button>
+            <span className="muted">{t("run.hint")}</span>
+          </div>
+        ) : null}
 
         {job.last_error && (
           <div className="grid admin-job-error-block">
