@@ -24,6 +24,7 @@ import pillow_heif
 from PIL import Image, ImageOps
 
 from app.core.config import settings
+from app.core.image_limits import IMAGE_PIXEL_LIMIT, exceeds_pixel_limit
 
 pillow_heif.register_heif_opener()
 
@@ -41,7 +42,7 @@ MAX_LIVE_CLIP_BYTES = 30 * 1024 * 1024  # Eingabe, unkomprimierte iPhone-Clips s
 LIVE_CLIP_MAX_SECONDS = 6
 LIVE_CLIP_MAX_WIDTH = 1280
 LIVE_CLIP_TRANSCODE_TIMEOUT_SECONDS = 90
-HEIC_MAX_PIXELS = 120_000_000  # Schutz gegen Dekompressionsbomben, ein 48-MP-iPhone-Foto hat 48 M
+HEIC_MAX_PIXELS = IMAGE_PIXEL_LIMIT  # einheitliches Pixel-Limit (Security-Audit M3), bisher 120 MP; ein 48-MP-iPhone-Foto hat 48 M
 HEIC_JPEG_QUALITY = 92
 
 
@@ -65,7 +66,7 @@ def convert_heic_to_jpeg(content: bytes) -> bytes | None:
     unverhaeltnismaessig gross waere."""
     try:
         with Image.open(io.BytesIO(content)) as image:
-            if image.width * image.height > HEIC_MAX_PIXELS:
+            if exceeds_pixel_limit(image.width, image.height, limit=HEIC_MAX_PIXELS):
                 return None
             image = ImageOps.exif_transpose(image)
             exif = image.getexif()

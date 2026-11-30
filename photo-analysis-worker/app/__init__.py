@@ -7,3 +7,9 @@ import os
 # je nach Laufzeit sogar 2777/0666. Gilt für jeden Prozess, der dieses Paket lädt (Web, Worker,
 # Skripte); Geheimnisse und SSH-Schlüssel setzen ihre Rechte weiterhin selbst (0600).
 os.umask(0o007)
+
+# Einheitliches Pixel-Limit vor jeder Bilddekodierung (Security-Audit M3/C-02, gleicher Wert wie
+# backend/app/core/image_limits.py): OpenCV liest die Grenze beim Laden von cv2 aus der Umgebung
+# (Standard 2^30 Pixel). Darüber liefert cv2.imdecode None, ohne zu dekodieren.
+IMAGE_PIXEL_LIMIT = 80_000_000
+os.environ["OPENCV_IO_MAX_IMAGE_PIXELS"] = str(IMAGE_PIXEL_LIMIT)

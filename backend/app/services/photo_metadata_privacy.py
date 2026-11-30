@@ -31,6 +31,8 @@ from dataclasses import dataclass
 import pillow_heif
 from PIL import Image, ImageOps
 
+from app.core.image_limits import ensure_decodable
+
 pillow_heif.register_heif_opener()
 
 
@@ -310,6 +312,7 @@ def _reencode_without_metadata(data: bytes, mime_type: str, policy: MetadataPoli
     """Neu schreiben ueber PIL. Image.copy() verliert tag_v2/info, damit nimmt PIL keine
     XMP-/IPTC-Bloecke des Originals mit; EXIF kommt nur gefiltert zurueck."""
     with Image.open(io.BytesIO(data)) as image:
+        ensure_decodable(image)  # einheitliches Pixel-Limit vor load() (Security-Audit M3)
         exif_bytes = image.info.get("exif")
         if exif_bytes is None and hasattr(image, "getexif"):
             raw = image.getexif()
@@ -377,7 +380,7 @@ def sanitize_image(data: bytes, mime_type: str | None, policy: MetadataPolicy) -
 def _pixels_without_metadata(data: bytes, mime_type: str) -> bytes:
     # Pixel ohne jegliche Metadaten, Ausrichtung vorher angewendet.
     with Image.open(io.BytesIO(data)) as image:
-        upright = ImageOps.exif_transpose(image)
+        upright = ImageOps.exif_transpose(ensure_decodable(image))
         upright.info = {}
         target = {
             "image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP", "image/tiff": "TIFF", "image/heic": "HEIF", "image/heif": "HEIF",
