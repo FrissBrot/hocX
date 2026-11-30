@@ -2,16 +2,20 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.schemas.base import reject_null
+from app.schemas.event import EVENT_TAG_MAX_LENGTH
 from app.schemas.protocol import _validate_reference_link
 
 RecurrenceType = Literal["once", "monthly", "weekly", "events"]
 DueRuleType = Literal["none", "fixed", "offset"]
 TodoDeleteMode = Literal["all", "future", "none"]
+
+# Höchstzahl Termin-Tags einer Wiederholung "pro Termin" (eine Aufgabe für mehrere Terminarten).
+EVENT_TAGS_MAX = 20
 
 # sort_index ist INTEGER; ohne Grenze scheiterte z. B. 2**31 erst in PostgreSQL (DataError,
 # 400 plus Fehlerprotokoll). Die Oberfläche sendet keinen Wert, Umsortieren vergibt 0..n.
@@ -50,20 +54,55 @@ class TaskPackageRecurrence(BaseModel):
     day_of_month: int | None = Field(default=None, ge=1, le=31)
     # weekly: 0 = Montag ... 6 = Sonntag
     weekday: int | None = Field(default=None, ge=0, le=6)
-    # events: Termine mit diesem Tag im Zyklus
-    event_tag: str | None = None
+    # events: Termine mit einem dieser Tags im Zyklus (einer genügt; ein Termin zählt nur einmal).
+    # Früher ein einzelnes event_tag - wird beim Lesen noch angenommen (_legacy_event_tag).
+    event_tags: list[str] | None = None
     # events: Pendenz eines Termins erst X Tage vor dem Termindatum anlegen (None = sofort).
     # strict: "14", 14.0 oder true sind kein gültiger Vorlauf.
     create_days_before: int | None = Field(default=None, ge=0, le=3650, strict=True)
 
+    @model_validator(mode="before")
+    @classmethod
+    def _legacy_event_tag(cls, data: Any) -> Any:
+        """Ältere Clients (während eines Updates) senden noch event_tag: in event_tags übernehmen."""
+        if isinstance(data, dict) and "event_tag" in data:
+            data = dict(data)
+            legacy = data.pop("event_tag")
+            if isinstance(legacy, str) and legacy.strip():
+                current = data.get("event_tags")
+                tags = list(current) if isinstance(current, list) else []
+                data["event_tags"] = [*tags, legacy]
+        return data
+
+    @field_validator("event_tags")
+    @classmethod
+    def _clean_event_tags(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        result: list[str] = []
+        for raw in value:
+            tag = raw.strip()
+            if not tag:
+                continue
+            if len(tag) > EVENT_TAG_MAX_LENGTH:
+                raise ValueError("Termin-Tag ist zu lang")
+            if tag not in result:
+                result.append(tag)
+        if len(result) > EVENT_TAGS_MAX:
+            raise ValueError(f"Höchstens {EVENT_TAGS_MAX} Termin-Tags")
+        return result
+
     @model_validator(mode="after")
     def _required_fields(self) -> TaskPackageRecurrence:
+        if self.type != "events":
+            # Nur "pro Termin" speichert Tags
+            self.event_tags = None
+        elif not self.event_tags:
+            raise ValueError("Wiederholung pro Termin braucht mindestens einen Termin-Tag")
         if self.type == "monthly" and self.day_of_month is None:
             raise ValueError("Monatliche Wiederholung braucht einen Tag im Monat")
         if self.type == "weekly" and self.weekday is None:
             raise ValueError("Wöchentliche Wiederholung braucht einen Wochentag")
-        if self.type == "events" and not (self.event_tag or "").strip():
-            raise ValueError("Wiederholung pro Termin braucht einen Termin-Tag")
         if self.type != "events" and self.create_days_before is not None:
             raise ValueError("Ein Vorlauf zum Erstellen ist nur bei Wiederholung pro Termin möglich")
         return self
@@ -150,6 +189,36 @@ class TaskPackageUpdate(BaseModel):
     _reject_null = field_validator("name", "is_active")(reject_null)
 
 
+class TaskPackageDuplicate(BaseModel):
+    name: str = Field(min_length=1)
+
+    _clean_name = field_validator("name")(_clean_package_name)
+
+
+class TaskPackageNextDue(BaseModel):
+    """Früheste Fälligkeit ab heute unter den offenen Instanzen des Pakets."""
+
+    due_date: date
+    task: str
+
+
+class TaskPackageEventTag(BaseModel):
+    tag: str
+    event_count: int
+    next_date: date | None = None
+
+
+class TaskPackageRemovalCount(BaseModel):
+    deleted: int = 0
+    kept: int = 0
+
+
+class TaskPackageRemovalImpact(BaseModel):
+    all: TaskPackageRemovalCount
+    future: TaskPackageRemovalCount
+    none: TaskPackageRemovalCount
+
+
 class TaskPackageRead(BaseModel):
     id: uuid.UUID
     name: str
@@ -159,6 +228,7 @@ class TaskPackageRead(BaseModel):
     items: list[TaskPackageItemRead] = []
     open_todo_count: int = 0
     todo_count: int = 0
+    next_due: TaskPackageNextDue | None = None
     created_at: datetime
     updated_at: datetime
 

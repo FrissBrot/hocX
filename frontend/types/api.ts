@@ -2418,6 +2418,9 @@ export type TaskPackageRecurrence = {
   day_of_month?: number | null;
   /** 0 = Montag ... 6 = Sonntag */
   weekday?: number | null;
+  /** events: Termine mit einem dieser Tags (einer genügt, jeder Termin zählt einmal) */
+  event_tags?: string[] | null;
+  /** Altformat (vor 1.10): ein einzelner Tag. Wird beim Lesen in event_tags umgewandelt. */
   event_tag?: string | null;
   /** events: Pendenz erst so viele Tage vor dem Termin anlegen (null = sofort) */
   create_days_before?: number | null;
@@ -2461,9 +2464,27 @@ export type TaskPackage = {
   items: TaskPackageItem[];
   open_todo_count: number;
   todo_count: number;
+  /** Früheste Fälligkeit (ab heute) unter den offenen Pendenzen des Pakets */
+  next_due?: TaskPackageNextDue | null;
   created_at: string;
   updated_at: string;
 };
+
+export type TaskPackageNextDue = {
+  due_date: string;
+  task: string;
+};
+
+/** Termin-Tag mit Anzahl Termine (ohne abgesagte und Feiertage) und nächstem Datum ab heute */
+export type TaskPackageEventTag = {
+  tag: string;
+  event_count: number;
+  next_date: string | null;
+};
+
+export type TaskPackageRemovalCounts = { deleted: number; kept: number };
+
+export type TaskPackageRemovalImpact = Record<TaskPackageTodoDeleteMode, TaskPackageRemovalCounts>;
 
 export type TaskPackagePreviewEntry = {
   item_id: string;

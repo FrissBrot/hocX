@@ -8,6 +8,24 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Aufgabenpakete: mehrere Termin-Tags.** Eine Aufgabe «pro Termin» gilt für Termine mit einem von
+  mehreren Tags (z. B. «Höck» und «Leitersitzung»); einer genügt, jeder Termin erzeugt die Pendenz
+  genau einmal. Hinweis «Termin-Tag fehlt», wenn ein gewählter Tag bei keinem Termin vorkommt.
+  `recurrence_json.event_tag` wird zu `event_tags` (Liste); die API nimmt `event_tag` weiterhin an.
+  Migration `0485_task_pkg_event_tags` (Downgrade behält bei mehreren Tags den ersten als `event_tag`).
+- **Aufgabenpakete: Duplizieren und Vorlagen.** Pakete lassen sich duplizieren (ohne Zyklus); im
+  leeren Zustand stehen drei Vorlagen (Sommerlager, Vereinsjahr, Elternabend) bereit.
+
+### Geändert
+
+- **Seite «Aufgabenpakete» neu gestaltet** (Design 2026-11-30): Pakete als Reiter (ab sieben ein
+  Paketwähler mit Suche und Filtern), Kopf mit Zyklen, offenen Pendenzen und nächster Fälligkeit,
+  Hinweise für pausierte Pakete und Pakete ohne Zyklus, Aufgaben-Dialog mit «Wer / Wann / Bis wann»
+  und Beispiel aus echten Terminen, Löschen mit den tatsächlichen Anzahlen je Variante, Vorschau mit
+  Kennzahlen. Die Seite ist jetzt auch auf dem Smartphone bedienbar.
+
 ## [1.9.0] - 2026-11-30
 
 ### Neu

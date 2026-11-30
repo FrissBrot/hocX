@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 805 (Plattform-Admin: 202)
-- Mandanten-Routen mit Rechteprüfung: 505
+- Routen gesamt: 808 (Plattform-Admin: 202)
+- Mandanten-Routen mit Rechteprüfung: 508
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 98
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 32
@@ -650,17 +650,20 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PATCH /api/tag-config` | templates.manage |
 | `GET /api/task-packages` | templates.manage · Feature task_packages (lesen) |
 | `POST /api/task-packages` | templates.manage · Feature task_packages |
+| `GET /api/task-packages/event-tags` | templates.manage · Feature task_packages (lesen) |
 | `DELETE /api/task-packages/{package_id}` | templates.manage · Feature task_packages |
 | `GET /api/task-packages/{package_id}` | templates.manage · Feature task_packages (lesen) |
 | `PUT /api/task-packages/{package_id}` | templates.manage · Feature task_packages |
 | `POST /api/task-packages/{package_id}/cycles` | templates.manage · Feature task_packages |
 | `DELETE /api/task-packages/{package_id}/cycles/{package_cycle_id}` | templates.manage · Feature task_packages |
 | `PATCH /api/task-packages/{package_id}/cycles/{package_cycle_id}` | templates.manage · Feature task_packages |
+| `POST /api/task-packages/{package_id}/duplicate` | templates.manage · Feature task_packages |
 | `POST /api/task-packages/{package_id}/items` | templates.manage · Feature task_packages |
 | `POST /api/task-packages/{package_id}/items/reorder` | templates.manage · Feature task_packages |
 | `DELETE /api/task-packages/{package_id}/items/{item_id}` | templates.manage · Feature task_packages |
 | `PUT /api/task-packages/{package_id}/items/{item_id}` | templates.manage · Feature task_packages |
 | `GET /api/task-packages/{package_id}/preview` | templates.manage · Feature task_packages (lesen) |
+| `GET /api/task-packages/{package_id}/removal-impact` | templates.manage · Feature task_packages (lesen) |
 | `POST /api/task-packages/{package_id}/sync` | templates.manage · Feature task_packages |
 | `DELETE /api/template-elements/{template_element_id}` | templates.edit |
 | `PATCH /api/template-elements/{template_element_id}` | templates.edit |

@@ -2994,6 +2994,12 @@
         "admin"
       ]
     },
+    "GET /api/task-packages/event-tags": {
+      "handler": "task_packages.list_task_package_event_tags",
+      "allowed": [
+        "admin"
+      ]
+    },
     "DELETE /api/task-packages/{package_id}": {
       "handler": "task_packages.delete_task_package",
       "allowed": [
@@ -3030,6 +3036,12 @@
         "admin"
       ]
     },
+    "POST /api/task-packages/{package_id}/duplicate": {
+      "handler": "task_packages.duplicate_task_package",
+      "allowed": [
+        "admin"
+      ]
+    },
     "POST /api/task-packages/{package_id}/items": {
       "handler": "task_packages.create_task_package_item",
       "allowed": [
@@ -3056,6 +3068,12 @@
     },
     "GET /api/task-packages/{package_id}/preview": {
       "handler": "task_packages.preview_task_package",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/task-packages/{package_id}/removal-impact": {
+      "handler": "task_packages.task_package_removal_impact",
       "allowed": [
         "admin"
       ]
