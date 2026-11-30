@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ActionIcon } from "@/components/ui/action-icons";
@@ -44,7 +45,11 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
   const t = useTranslations("tenantSettings.externalSources");
   const showToast = useToast();
   const providerName = useProviderName();
+  const router = useRouter();
   const [connections, setConnections] = useState(initialConnections);
+  // Nach jeder Änderung lädt router.refresh() die Serverdaten neu: mountet die Seite neu (Wechsel
+  // Desktop/Mobil in ResponsiveView), startet sie mit dem aktuellen Stand statt dem vom Seitenaufruf.
+  useEffect(() => { setConnections(initialConnections); }, [initialConnections]);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -66,11 +71,13 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
     setConnections((current) => (current.some((entry) => entry.id === connection.id)
       ? current.map((entry) => (entry.id === connection.id ? connection : entry))
       : [...current, connection]));
+    router.refresh();
   }
 
   function remove(id: string) {
     setDialog(null);
     setConnections((current) => current.filter((entry) => entry.id !== id));
+    router.refresh();
     showToast(t("disconnectedToast"), "success");
   }
 
