@@ -58,8 +58,8 @@ from app.services.apple_media import (
     convert_heic_to_jpeg,
     is_heic,
     jpeg_filename,
+    MAX_LIVE_CLIP_BYTES,
     pair_live_clips,
-    transcode_live_clip,
 )
 from app.core.tenant_scope import bind_tenant_scope, tenant_scope_suspended
 from app.services import gps_strip, image_metadata_service, photo_event_link_service, upload_precheck_service
@@ -87,6 +87,7 @@ from app.services.upload_pipeline import (
     ALLOWED_IMAGE_MIME_TYPES,
     GALLERY_DIRECT_IMAGE_MAX_BYTES,
     GalleryZipClip,
+    GalleryZipVideo,
     GalleryZipRejection,
     MAX_UPLOAD_BYTES,
     MAX_ZIP_TOTAL_BYTES,
@@ -1922,6 +1923,12 @@ class FileService:
                 )
             )
             db.flush()
+            if live_video_file is not None:
+                from app.services import live_clip_service
+
+                gallery_row_id = db.scalar(select(GalleryImage.id).where(GalleryImage.stored_file_id == stored_file.id))
+                live_clip_service.enqueue(db, tenant_id=tenant_id, gallery_image_id=gallery_row_id, clip_id=live_video_file.id, mode="transcode")
+                db.flush()
 
             if result.duplicate_warning is not None:
                 errors.append(f"{label}: Hinweis - ähnelt einem bereits im Mandanten hochgeladenen Bild")
@@ -2111,20 +2118,24 @@ class FileService:
             return None, "Live-Photo-Video konnte nicht auf Schadsoftware geprüft werden"
         if scan_status == "infected":
             return None, "Live-Photo-Video wurde von der Virenprüfung als infiziert erkannt und nicht gespeichert"
-        transcoded = await asyncio.to_thread(transcode_live_clip, clip)
-        if transcoded is None:
+        # Seit 1.10 kein ffmpeg mehr hier (job-worker mit Secrets): der Clip wird roh gespeichert und
+        # vom media-worker in der Sandbox umgewandelt (live_clip_service, Auftrag nach dem Bild).
+        # Standort-Texte vorher entfernen, damit auch der rohe Clip keinen Standort enthält.
+        from app.services.video_container import sniff_video_mime
+
+        clip_mime = sniff_video_mime(clip[:64 * 1024])
+        if clip_mime is None:
             return None, "Live-Photo-Video konnte nicht verarbeitet werden, als normales Foto gespeichert"
-        if not include_gps:
-            transcoded = await asyncio.to_thread(gps_strip.strip_gps, transcoded, "video/mp4")
+        stripped = await asyncio.to_thread(gps_strip.strip_gps, clip, clip_mime)
         try:
             result = ingest_file(
                 db,
                 tenant_id=tenant_id,
-                content=transcoded,
+                content=stripped,
                 original_filename=str(PurePosixPath(image_filename).with_suffix(".mp4")),
                 scan_status=scan_status,
-                sniff=_sniff_live_clip_mime,
-                max_bytes=MAX_UPLOAD_BYTES,
+                sniff=lambda content: clip_mime if _sniff_live_clip_mime(content) is not None else None,
+                max_bytes=MAX_LIVE_CLIP_BYTES,
                 storage_subdir_parts=(f"tenant-{tenant_id}", "gallery"),
                 enable_perceptual_dedupe=False,
                 enable_thumbnail=False,
@@ -2607,6 +2618,20 @@ class FileService:
                 job.errors = list(dict.fromkeys([*job.errors, item]))
                 db.commit()
                 continue
+            if isinstance(item, GalleryZipVideo):
+                # Video (1.10): einzeln, pfadbasiert wie ein direkt hochgeladenes Video; die Bilder
+                # davor zuerst, damit die Reihenfolge (und die Wiederaufnahme) stimmt
+                skip_clip = False
+                if resume["remaining"] > 0:
+                    resume["remaining"] -= 1
+                    continue
+                if batch:
+                    await flush()
+                self._yield_if_others_wait(db, job)
+                await self._ingest_gallery_zip_video(
+                    db, job, item, upload_assignment=upload_assignment, upload_cycle_config=upload_cycle_config, remember=remember,
+                )
+                continue
             if isinstance(item, GalleryZipClip):
                 # Always directly follows its image (see iter_gallery_zip_entries), which is
                 # why a batch is only flushed *before* the next image is added, never right
@@ -2633,6 +2658,30 @@ class FileService:
                 remember(GalleryZipRejection(name="", code="zip_no_images", message=None))
         record_rejections()
         db.commit()
+
+    async def _ingest_gallery_zip_video(  # loop-ok: nur im Worker-Thread (Galerie-Ingest)
+        self, db: Session, job: GalleryUploadJob, item: "GalleryZipVideo", *, upload_assignment, upload_cycle_config, remember,
+    ) -> None:
+        from app.services.video_ingest import ingest_gallery_video
+
+        db.refresh(job)
+        job.total_files += 1
+        db.commit()
+        work_dir = Path(settings.upload_root) / "_staging" / "gallery-zip-video"
+        extracted = await asyncio.to_thread(item.extract, work_dir)
+        if isinstance(extracted, str):
+            remember(GalleryZipRejection(item.name, extracted, None, item.size))
+            db.refresh(job)
+            job.errors = [*job.errors, f"{item.name}: Video konnte nicht aus dem ZIP gelesen werden, übersprungen"]
+            job.processed_files += 1
+            db.commit()
+            return
+        try:
+            await ingest_gallery_video(
+                self, db, job, extracted, item.name, upload_assignment=upload_assignment, upload_cycle_config=upload_cycle_config,
+            )
+        finally:
+            extracted.unlink(missing_ok=True)
 
     async def _ingest_gallery_batch(  # loop-ok: nur im Worker-Thread (core/offload.run_coroutine_in_thread bzw. Galerie-Ingest)
         self,

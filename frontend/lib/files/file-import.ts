@@ -3,7 +3,8 @@
 /** API-Anbieter (Backend: services/cloud_import/providers); angeboten werden nur konfigurierte. */
 export type CloudProviderKey = "microsoft" | "google_drive" | "google_photos" | "dropbox" | "webdav";
 export type ImportSource = "zip" | "folder" | CloudProviderKey;
-export type ImportTypeFilter = "all" | "images" | "documents";
+/** «images» = nur Fotos (Bestandsschutz), «media» = Fotos und Videos (1.10). */
+export type ImportTypeFilter = "all" | "images" | "videos" | "media" | "documents";
 export type ImportJobStatus =
   | "draft"
   | "listing"
@@ -31,7 +32,7 @@ export type ImportRule = {
     folder?: string | null;
     path_glob?: string | null;
     name_regex?: string | null;
-    kind: "all" | "images" | "documents";
+    kind: ImportTypeFilter;
     case_sensitive: boolean;
   };
   action: {
@@ -132,6 +133,8 @@ export type ImportPreview = {
     total: number;
     importable: number;
     images: number;
+    /** Videos (1.10); ältere Antworten ohne Feld */
+    videos?: number;
     documents: number;
     planned_bytes: number;
     conflicts: number;

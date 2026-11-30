@@ -330,9 +330,9 @@ from app.models.connection_entities import (  # noqa: E402 - eigene Datei, siehe
 
 __all__ += ["IntegrationConnection", "IntegrationEventLink", "IntegrationSource", "PhotoTimeMarkerLink", "TimeMarker"]
 
-from app.models.video_entities import VideoAsset  # noqa: E402 - eigene Datei, siehe Migration 0337
+from app.models.video_entities import LiveClipJob, VideoAsset  # noqa: E402 - eigene Datei, siehe Migration 0337/0400
 
-__all__ += ["VideoAsset"]
+__all__ += ["LiveClipJob", "VideoAsset"]
 
 from app.models.claude_access_entities import (  # noqa: E402 - Claude-Zugriff, Migration 0338
     ClaudeAccessLog,

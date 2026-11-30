@@ -89,7 +89,7 @@
       "dropbox": "Connecter directement ton Dropbox et choisir les dossiers dans hocX.",
       "webdav": "Connecter Infomaniak kDrive, Nextcloud, SwissDisk ou un autre stockage WebDAV avec un mot de passe d’application.",
       "google_drive": "Choisir des fichiers individuels. Google Docs, Sheets et Slides sont importés en Word, Excel et PowerPoint. Dossiers entiers via Google Takeout.",
-      "google_photos": "Choisir les photos directement dans Google Photos. Les vidéos ne sont pas reprises."
+      "google_photos": "Choisir les photos et vidéos directement dans Google Photos. Les vidéos suivent dès que Google a fini de les traiter."
     },
     "cloudGroup": "Directement depuis le cloud",
     "cloudPromise": "Lecture seule · l'accès est supprimé après l'import",
@@ -111,24 +111,26 @@
       "dropbox": "dossiers et fichiers",
       "webdav": "kDrive, Nextcloud, SwissDisk",
       "google_drive": "fichiers individuels",
-      "google_photos": "photos uniquement"
+      "google_photos": "photos et vidéos"
     },
     "chips": {
       "folders": "Dossiers entiers",
-      "imagesDocs": "Images et documents",
+      "imagesDocs": "Images, vidéos et documents",
       "appPassword": "Mot de passe d'application",
       "singleFiles": "Fichiers individuels",
       "max200": "max. 200 par passage",
-      "photosOnly": "Photos uniquement",
+      "photosOnly": "Photos et vidéos",
       "googleSelection": "Sélection chez Google"
     }
   },
   "options": {
     "typeFilter": "Types de fichiers",
     "types": {
-      "all": "Images et documents",
+      "all": "Images, vidéos et documents",
       "images": "Images uniquement",
-      "documents": "Documents uniquement"
+      "documents": "Documents uniquement",
+      "videos": "Vidéos uniquement",
+      "media": "Images et vidéos"
     },
     "includeGps": "Conserver les données GPS des images",
     "folderTags": "Utiliser les noms de dossiers comme tags",
@@ -140,7 +142,6 @@
       "pdf": "PDF au lieu du format Office"
     },
     "googleExportHint": "S'applique à Google Docs, Sheets et Slides. Les fichiers Office restent modifiables, le PDF est un état figé. Les dessins sont toujours importés en PDF.",
-
     "title": "Réglages de base"
   },
   "cancel": {
@@ -217,7 +218,7 @@
     "searchAlbum": "Rechercher un album",
     "noAlbums": "Aucun album",
     "newAlbumName": "Nom du nouvel album",
-    "imagesOnly": "S'applique uniquement aux images.",
+    "imagesOnly": "S'applique uniquement aux images et vidéos.",
     "folderLevel": "Quel dossier",
     "folderLevels": {
       "parent": "Dossier contenant le fichier",
@@ -241,7 +242,7 @@
   "preview": {
     "title": "Aperçu",
     "toImport": "fichiers seront importés",
-    "kinds": "{images, plural, one {# image} other {# images}}, {documents, plural, one {# document} other {# documents}}",
+    "kinds": "{images, plural, one {# image} other {# images}}, {videos, plural, one {# vidéo} other {# vidéos}}, {documents, plural, one {# document} other {# documents}}",
     "skipped": "{count, plural, one {# ignoré} other {# ignorés}}",
     "conflicts": "{count, plural, one {# conflit} other {# conflits}}",
     "quotaExceeded": "L'import nécessite jusqu'à {planned}, il reste {free} de libre. Réduis la sélection avec des règles ou libère de la place.",
@@ -297,12 +298,18 @@
     "not_found": "N’existe plus chez le service cloud",
     "access_denied": "Pas d’accès chez le service cloud",
     "host_not_allowed": "Destination de téléchargement non autorisée",
-    "download_failed": "Échec du téléchargement"
+    "download_failed": "Échec du téléchargement",
+    "video_too_large": "Vidéo trop volumineuse (plus de 1 Go)",
+    "video_not_ready": "Vidéo pas encore traitée par Google",
+    "live_photo_clip": "Vidéo Live Photo (appartient à l'image du même nom)",
+    "videos_disabled": "Téléversement de vidéos désactivé",
+    "disk_full": "Espace de stockage insuffisant sur le serveur"
   },
   "kinds": {
     "image": "Image",
     "document": "Document",
-    "other": "Autre"
+    "other": "Autre",
+    "video": "Vidéo"
   },
   "start": {
     "label": "Lancer l'import",
@@ -503,7 +510,7 @@
       "dropbox": "Connecte-toi à Dropbox. hocX obtient uniquement un accès en lecture aux fichiers et aux informations des dossiers.",
       "webdav": "Saisis les identifiants de ton stockage. Utilise un mot de passe d’application plutôt que ton mot de passe habituel ; tu pourras le supprimer chez le fournisseur après l’import.",
       "google_drive": "Connecte-toi à Google. hocX ne verra ensuite que les fichiers que tu sélectionnes à l’étape suivante dans le sélecteur Google, rien d’autre de ton Drive.",
-      "google_photos": "Connecte-toi à Google. Tu choisis ensuite les photos directement dans Google Photos ; hocX ne voit que cette sélection."
+      "google_photos": "Connecte-toi à Google. Tu choisis ensuite les photos et vidéos directement dans Google Photos ; hocX ne voit que cette sélection."
     },
     "roots": {
       "microsoft_me": "Mon OneDrive",
@@ -547,7 +554,7 @@
       "driveHint": "Ouvre le sélecteur Google et marque les fichiers à reprendre (sélection multiple possible, 200 au maximum par passage).",
       "driveFolders": "Google ne peut pas partager des dossiers entiers de cette manière. Crée plutôt un export Takeout et importe-le comme archive ZIP.",
       "driveChoose": "Choisir dans Google Drive",
-      "photosHint": "Google Photos s’ouvre dans une nouvelle fenêtre. Choisis-y les photos et touche « OK ». La suite se fait ensuite automatiquement ici.",
+      "photosHint": "Google Photos s’ouvre dans une nouvelle fenêtre. Choisis-y les photos et vidéos et touche « OK ». La suite se fait ensuite automatiquement ici.",
       "photosChoose": "Choisir dans Google Photos",
       "photosRestart": "Recommencer la sélection",
       "photosWaiting": "En attente de ta sélection dans Google Photos …",

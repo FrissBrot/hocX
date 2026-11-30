@@ -932,6 +932,13 @@ class PublicShareFile(BaseModel):
     download_url: str
     # Seitenzahl eines Dokuments (PDF, Word, …), sobald die Dokument-Pipeline es gelesen hat.
     page_count: int | None = None
+    # Videos (1.10): view_url ist dann die abspielbare Fassung (Range), poster_url das Standbild.
+    # video_state: ready (abspielbar) | preparing (Fassung ohne Metadaten entsteht gerade) |
+    # unavailable (nur Download, z. B. ohne abspielbare Kopie).
+    is_video: bool = False
+    duration_ms: int | None = None
+    poster_url: str | None = None
+    video_state: Literal["ready", "preparing", "unavailable"] | None = None
 
 
 class PublicShareRead(BaseModel):
@@ -947,6 +954,9 @@ class PublicShareRead(BaseModel):
     files: list[PublicShareFile]
     # Immer ein ZIP; mit ?ids=<uuid>,<uuid> nur die Auswahl.
     download_all_url: str | None = None
+    # «Alle herunterladen» nimmt Videos nur bis zur ZIP-Grenze (2 GB) auf; True = mindestens ein
+    # Video fehlt im ZIP und muss einzeln heruntergeladen werden.
+    zip_omits_videos: bool = False
 
 
 from app.schemas.upload_jobs import UploadJobOfFile  # noqa: E402 - Vorwärtsreferenz in StoredFileMetadata

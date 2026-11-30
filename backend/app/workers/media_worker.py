@@ -1,4 +1,5 @@
-"""media-worker: verarbeitet Galerie-Videos (video_asset, Migration 0337).
+"""media-worker: verarbeitet Galerie-Videos (video_asset, Migration 0337) und Live-Photo-Clips
+(live_clip_job, Migration 0400).
 
 Eigener Container mit Backend-Image (docker-compose*.yml), ohne eingehende Ports, ohne Anmelde- und
 Admin-Secrets (HOCX_PROCESS_KIND=media-worker, SECRETLESS_PROCESS_KINDS), ohne Internet: fremde
@@ -114,6 +115,24 @@ def _run_clean() -> bool:
     return True
 
 
+def _run_live_clip(owner: str, mode: str) -> bool:
+    """Ein Live-Photo-Clip (1.10): neue Uploads (transcode) vor dem Bestand (sanitize)."""
+    with SessionLocal() as db:
+        job_id = processing.claim_live_clip(db, owner, mode)
+    if job_id is None:
+        return False
+    try:
+        with SessionLocal() as db:
+            result = processing.process_live_clip(db, job_id, owner)
+        _logger.info("Live-Clip-Auftrag %s (%s): %s", job_id, mode, result)
+    except Exception as exc:
+        # Unerwartet: protokollieren; nach Ablauf der Lease erneut übernommen
+        _logger.exception("Live-Clip-Auftrag %s: unerwarteter Fehler", job_id)
+        with SessionLocal() as db:
+            record_system_error(db, exc=exc)
+    return True
+
+
 _sandbox_missing_reported = False
 
 
@@ -133,10 +152,11 @@ def _sandbox_ready() -> bool:
 
 
 def run_once(owner: str) -> bool:
-    """Höchstens ein Auftrag; bereinigte Fassungen haben Vorrang (eine Person wartet darauf)."""
+    """Höchstens ein Auftrag; bereinigte Fassungen haben Vorrang (eine Person wartet darauf), dann neue
+    Live-Clips (Sekunden), Galerie-Videos und zuletzt die Bereinigung alter Live-Clips (Bestand)."""
     if current_effective_state().full_active or not _sandbox_ready():
         return False
-    return _run_clean() or _run_video(owner)
+    return _run_clean() or _run_live_clip(owner, "transcode") or _run_video(owner) or _run_live_clip(owner, "sanitize")
 
 
 def _expire() -> None:

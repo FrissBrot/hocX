@@ -13,7 +13,8 @@ import unicodedata
 from pathlib import PurePosixPath
 from zoneinfo import ZoneInfo
 
-from app.services.upload_pipeline import DOCUMENT_UPLOAD_EXTENSIONS, GALLERY_DIRECT_IMAGE_MAX_BYTES, MAX_UPLOAD_BYTES
+from app.services.media_kind import GALLERY_VIDEO_EXTENSIONS
+from app.services.upload_pipeline import DOCUMENT_UPLOAD_EXTENSIONS, GALLERY_DIRECT_IMAGE_MAX_BYTES, GALLERY_VIDEO_MAX_BYTES, MAX_UPLOAD_BYTES
 
 MAX_PATH_LENGTH = 1024
 MAX_NAME_LENGTH = 255
@@ -21,13 +22,19 @@ MAX_DEPTH = 64
 
 IMAGE_EXTENSIONS = frozenset({".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".heic", ".heif"})
 DOCUMENT_EXTENSIONS = frozenset(DOCUMENT_UPLOAD_EXTENSIONS)
+# Videos (1.10): wie der Galerie-Upload MP4/M4V/MOV bis 1 GiB (Dauer wie dort: bis 30 min abspielbare
+# Kopie, länger nur Download - entscheidet der media-worker)
+VIDEO_EXTENSIONS = frozenset(GALLERY_VIDEO_EXTENSIONS)
 
 KIND_IMAGE = "image"
+KIND_VIDEO = "video"
 KIND_DOCUMENT = "document"
 KIND_OTHER = "other"
+# Galerie-Medien (Regeln «Datum setzen», «Album», Takeout-Datum)
+MEDIA_KINDS = frozenset({KIND_IMAGE, KIND_VIDEO})
 
 # Grenzen je Datei = die bestehenden Upload-Grenzen (User-Entscheid E-5).
-MAX_BYTES_BY_KIND = {KIND_IMAGE: GALLERY_DIRECT_IMAGE_MAX_BYTES, KIND_DOCUMENT: MAX_UPLOAD_BYTES}
+MAX_BYTES_BY_KIND = {KIND_IMAGE: GALLERY_DIRECT_IMAGE_MAX_BYTES, KIND_VIDEO: GALLERY_VIDEO_MAX_BYTES, KIND_DOCUMENT: MAX_UPLOAD_BYTES}
 
 _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 # Bidi-Steuerzeichen (Trojan-Source-artige Anzeige-Tricks) und unsichtbare Formatzeichen
@@ -81,6 +88,8 @@ def kind_for_name(name: str) -> str:
     suffix = PurePosixPath(name).suffix.lower()
     if suffix in IMAGE_EXTENSIONS:
         return KIND_IMAGE
+    if suffix in VIDEO_EXTENSIONS:
+        return KIND_VIDEO
     if suffix in DOCUMENT_EXTENSIONS:
         return KIND_DOCUMENT
     return KIND_OTHER
@@ -91,8 +100,23 @@ def listing_code(kind: str, size: int) -> str | None:
     if kind == KIND_OTHER:
         return "unsupported_format"
     if size > MAX_BYTES_BY_KIND[kind]:
-        return "too_large"
+        return "video_too_large" if kind == KIND_VIDEO else "too_large"
     return None
+
+
+def live_photo_clip_ids(items: list[tuple[int, str, str]]) -> set[int]:
+    """IDs der Videos, die zu einem gleichnamigen Bild im selben Ordner gehören (Live Photo:
+    IMG_1.HEIC + IMG_1.MOV). items: (id, Pfad, Art). Sie werden nicht als eigenes Video importiert -
+    sonst käme jedes iPhone-Live-Photo zusätzlich als Video in die Galerie."""
+    images: set[str] = set()
+    videos: list[tuple[int, str]] = []
+    for item_id, path, kind in items:
+        key = str(PurePosixPath(path).with_suffix("")).lower()
+        if kind == KIND_IMAGE:
+            images.add(key)
+        elif kind == KIND_VIDEO:
+            videos.append((item_id, key))
+    return {item_id for item_id, key in videos if key in images}
 
 
 # --- Google Takeout -------------------------------------------------------------------------
@@ -172,7 +196,7 @@ def match_takeout_sidecars(all_paths: list[str]) -> dict[str, str]:
             base = _sidecar_base(name)
             if base is not None:
                 by_folder.setdefault(folder, []).append((path, base[0], base[1]))
-        elif kind_for_name(name) == KIND_IMAGE:
+        elif kind_for_name(name) in MEDIA_KINDS:
             images_by_folder.setdefault(folder, []).append(path)
     matches: dict[str, str] = {}
     for folder, images in images_by_folder.items():

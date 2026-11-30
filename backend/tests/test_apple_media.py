@@ -24,6 +24,7 @@ from app.services import apple_media, file_service as file_service_module, publi
 from app.services.file_service import FileService
 from app.services.upload_pipeline import GalleryZipClip, GalleryZipRejection, _sniff_image_mime, iter_gallery_zip_entries
 from tests.factories import make_current_user, make_tenant
+from tests.video_fixtures import process_live_clips
 
 needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg nicht installiert")
 
@@ -35,6 +36,9 @@ def _isolated_storage_root(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "storage_root", str(tmp_path))
     monkeypatch.setattr(settings, "upload_root", str(tmp_path / "uploads"))
     monkeypatch.setattr(settings, "thumbnail_root", str(tmp_path / "thumbnails"))
+    # Live-Clips wandelt seit 1.10 der media-worker (Sandbox) um
+    monkeypatch.setattr(settings, "storage_work_root", str(tmp_path / "work"))
+    monkeypatch.setattr(settings, "video_cache_root", str(tmp_path / "video-cache"))
 
 
 def _heic_bytes(size=(64, 48), color=(200, 40, 40), orientation: int | None = None, taken_at: str | None = None) -> bytes:
@@ -242,6 +246,10 @@ def test_live_photo_is_stored_as_photo_plus_playable_mp4(db):
 
     assert errors == []
     assert len(items) == 1
+    # Seit 1.10 roh gespeichert, der media-worker wandelt um (live_clip_service)
+    assert items[0].live_video_url is None
+    assert process_live_clips(db) == ["done"]
+    items = service.list_tenant_files(db, tenant.id, limit=10)
     assert items[0].live_video_url is not None
     gallery_row = db.query(GalleryImage).filter_by(tenant_id=tenant.id).one()
     video = db.get(StoredFile, gallery_row.live_video_stored_file_id)
@@ -275,6 +283,7 @@ def test_live_clip_does_not_show_up_as_a_gallery_item_of_its_own(db):
             live_clips={"IMG_0003.HEIC": _mov_bytes()},
         )
     )
+    process_live_clips(db)
 
     rows = service.list_tenant_files(db, tenant.id, limit=50)
 
@@ -301,7 +310,9 @@ def test_an_unusable_live_clip_leaves_a_plain_photo_and_a_note(db):
 
     assert len(items) == 1
     assert items[0].live_video_url is None
-    assert errors == ["IMG_0004.HEIC: Live-Photo-Video konnte nicht verarbeitet werden, als normales Foto gespeichert"]
+    # Seit 1.10 merkt das erst der media-worker: der Clip fällt weg, das Bild bleibt ein Foto
+    assert errors == []
+    assert process_live_clips(db)[-1] == "dropped"
     assert db.query(StoredFile).filter_by(tenant_id=tenant.id).count() == 1
 
 
@@ -381,6 +392,7 @@ def test_route_pairs_separately_uploaded_heic_and_mov(db):
     assert job.status == "done"
     assert job.processed_files == 2
     assert len(job.imported_file_ids) == 2
+    process_live_clips(db)
     detail = files_routes.get_gallery_upload_job(queued.id, db=db, user=writer)
     by_name = {item.original_name: item for item in detail.imported_items}
     assert set(by_name) == {"IMG_0007.jpg", "daneben.png"}
@@ -418,6 +430,7 @@ def test_zip_with_live_photos_keeps_pairs_together_across_batches(db, monkeypatc
     job = db.get(GalleryUploadJob, queued.id)
     assert job.status == "done"
     assert job.total_files == 3 and job.processed_files == 3
+    process_live_clips(db)
     detail = files_routes.get_gallery_upload_job(queued.id, db=db, user=writer)
     assert len(detail.imported_items) == 3
     assert all(item.live_video_url is not None for item in detail.imported_items)
@@ -440,6 +453,8 @@ def test_live_clip_is_served_inline_as_video_mp4(db, monkeypatch):
             live_clips={"IMG_0008.HEIC": _mov_bytes()},
         )
     )
+    process_live_clips(db)
+    items = service.list_tenant_files(db, tenant.id, limit=10)
     clip_public_id = items[0].live_video_url.split("/")[-2]
 
     response = files_routes.get_stored_file_content(clip_public_id, db=db, user=writer)
@@ -456,6 +471,7 @@ def _save_live_photo(db, tenant, monkeypatch, name="IMG_0009.HEIC"):
             db, tenant_id=tenant.id, files=[(name, _heic_bytes())], tags=[], created_by=None, live_clips={name: _mov_bytes()}
         )
     )
+    process_live_clips(db)
     return items[0].id
 
 

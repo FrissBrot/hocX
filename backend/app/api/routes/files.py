@@ -101,8 +101,7 @@ from app.services import document_service, file_trash_service, image_export_serv
 from app.core.trash_scope import TRASH_RETENTION, include_trashed
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
-from app.services import apple_media
-from app.services import video_service
+from app.services import live_clip_service, video_service
 from app.services.video_container import patch_chunks
 from app.models.video_entities import VideoAsset
 from app.services.media_kind import gallery_media_sql, is_gallery_media_mime, is_gallery_video_name, is_video_mime
@@ -1381,27 +1380,6 @@ def _strips_location(db: Session, user: CurrentUser, stored_file: StoredFile) ->
     )
 
 
-def _temporary_copy(suffix: str) -> Path:
-    work_dir = Path(settings.upload_root) / "_staging" / "download"
-    work_dir.mkdir(parents=True, exist_ok=True)
-    return work_dir / f"{uuid.uuid4().hex}{suffix}"
-
-
-def _video_without_metadata(key: str) -> Path:
-    """Live-Photo-Clip aus dem Objektspeicher ohne Container-Metadaten als temporäre Datei
-    (ffmpeg braucht einen Pfad); der Aufrufer löscht sie nach dem Senden."""
-    target = _temporary_copy(".mp4")
-    try:
-        with get_object_store().local_copy(MAIN, key, work_dir=target.parent, suffix=".mp4") as source:
-            cleaned = apple_media.clip_without_metadata(source, target)
-    except ObjectNotFound as exc:
-        raise HTTPException(status_code=404, detail="File missing on filesystem") from exc
-    if not cleaned:
-        target.unlink(missing_ok=True)
-        raise HTTPException(status_code=404, detail="Video ist ohne Standortdaten nicht verfügbar")
-    return target
-
-
 # ── Galerie-Videos (1.8.0, services/video_service.py) ─────────────────────────────────────────
 # Nie ffmpeg im Request: ausgeliefert wird immer eine fertige Fassung (Kopie, Original oder die
 # vom media-worker erzeugte bereinigte Fassung), Range-fähig. Rechte wie bei Fotos.
@@ -1564,6 +1542,10 @@ def get_stored_file_content(
             # nie ffmpeg im Request (der Weg unten gilt nur noch für Live-Photo-Clips)
             delivery = video_service.choose_original(db, stored_file, asset, strips_location=_strips_location(db, user, stored_file))
             return _serve_video(request, db, stored_file, asset, delivery, attachment=False)
+        # Live-Photo-Clip (1.10): roh gespeichert bzw. vor 1.10 noch mit Metadaten - der media-worker
+        # bereitet ihn auf; bis dahin nie roh und ohne Standortrecht gar nicht (live_clip_service)
+        if not live_clip_service.clip_servable(db, stored_file.id, strips_location=_strips_location(db, user, stored_file)):
+            raise HTTPException(status_code=404, detail="Video ist noch nicht verfügbar")
     # SECURITY: set nosniff so a browser never MIME-sniffs the content and renders it
     # inline against our wishes, mirroring submission_assignments.get_submission_file_content.
     # inline also covers images now, not just PDF (audit finding, 2026-08-25) - protocol
@@ -1574,20 +1556,11 @@ def get_stored_file_content(
     # for a real image mime type.
     # video/mp4 is the Live Photo clip (see apple_media.py) the Fotos grid plays via <video src>.
     is_inline_safe = stored_file.mime_type in {"application/pdf", "video/mp4"} or (stored_file.mime_type or "").startswith("image/")
-    # Partner-Mandant ohne Standortfreigabe (IMGMETA-007): Standort aus Bild bzw. Clip entfernen.
-    is_media = stored_file.mime_type == "video/mp4" or (stored_file.mime_type or "").startswith("image/")
+    # Partner-Mandant ohne Standortfreigabe (IMGMETA-007): Standort aus dem Bild entfernen. Clips
+    # (video/*) enthalten seit 1.10 keine Metadaten mehr (media-worker, oben geprüft).
+    is_media = (stored_file.mime_type or "").startswith("image/")
     if is_media and _strips_location(db, user, stored_file):
         no_store = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"}
-        if stored_file.mime_type == "video/mp4":
-            clean_path = _video_without_metadata(stored_file.storage_path)
-            return release_for_stream(db, FileResponse(
-                path=clean_path,
-                media_type=stored_file.mime_type,
-                filename=stored_file.original_name,
-                content_disposition_type="inline",
-                headers=no_store,
-                background=BackgroundTask(clean_path.unlink, missing_ok=True),
-            ))
         content = read_bytes_or_404(MAIN, stored_file.storage_path, detail="File missing on filesystem")
         return Response(
             content=_sanitized_or_422(content, stored_file.mime_type),
@@ -2210,6 +2183,11 @@ def download_stored_file(
     video_asset = video_service.asset_for(db, stored_file.id) if is_video_mime(stored_file.mime_type) else None
     if video_asset is None and is_video_mime(stored_file.mime_type) and video_service.is_gallery_video(db, stored_file.id):
         raise HTTPException(status_code=404, detail="Stored file not found")
+    if video_asset is None and is_video_mime(stored_file.mime_type) and not live_clip_service.clip_servable(
+        db, stored_file.id, strips_location=_strips_location(db, user, stored_file)
+    ):
+        # Live-Clip direkt über seine eigene ID: roh bzw. unbereinigt nie (Review 1.10 M2)
+        raise HTTPException(status_code=404, detail="Video ist noch nicht verfügbar")
     if video_asset is not None or part in ("original", "playback"):
         # Galerie-Video: «Original» (Standort für Berechtigte wieder eingesetzt) oder «MP4» (Kopie)
         if video_asset is None:
@@ -2226,6 +2204,9 @@ def download_stored_file(
     live_video_id = db.scalar(select(GalleryImage.live_video_stored_file_id).where(GalleryImage.stored_file_id == stored_file.id))
     live_video = db.get(StoredFile, live_video_id) if live_video_id is not None else None
     if live_video is not None and live_video.scan_status != "clean":
+        live_video = None
+    # 1.10: roher bzw. noch nicht bereinigter Clip (live_clip_service) - wie ohne Clip
+    if live_video is not None and not live_clip_service.clip_servable(db, live_video.id, strips_location=_strips_location(db, user, stored_file)):
         live_video = None
     if part == "video" and live_video is None:
         raise HTTPException(status_code=404, detail="Zu diesem Foto gibt es kein Live-Photo-Video")
@@ -2266,17 +2247,7 @@ def download_stored_file(
 
     if not store.exists(MAIN, live_video.storage_path):
         raise HTTPException(status_code=404, detail="File missing on filesystem")
-    cleanup_video = _video_without_metadata(live_video.storage_path) if strip_location else None
     if part == "video":
-        if cleanup_video is not None:
-            return release_for_stream(db, FileResponse(
-                path=cleanup_video,
-                media_type="video/mp4",
-                filename=live_video.original_name,
-                content_disposition_type="attachment",
-                headers=headers,
-                background=BackgroundTask(cleanup_video.unlink, missing_ok=True),
-            ))
         return release_for_stream(db, object_response(
             request, MAIN, live_video.storage_path, media_type="video/mp4",
             filename=live_video.original_name, attachment=True, headers=headers,
@@ -2293,16 +2264,10 @@ def download_stored_file(
                 archive.writestr((safe_entry_name(stored_file.original_name) or "foto"), export_content)
             else:
                 write_object_to_zip(archive, MAIN, stored_file.storage_path, (safe_entry_name(stored_file.original_name) or "foto"))
-            if cleanup_video is not None:
-                archive.write(cleanup_video, arcname=(safe_entry_name(live_video.original_name) or "video"))
-            else:
-                write_object_to_zip(archive, MAIN, live_video.storage_path, (safe_entry_name(live_video.original_name) or "video"))
+            write_object_to_zip(archive, MAIN, live_video.storage_path, (safe_entry_name(live_video.original_name) or "video"))
     except ObjectNotFound as exc:
         zip_path.unlink(missing_ok=True)
         raise HTTPException(status_code=404, detail="File missing on filesystem") from exc
-    finally:
-        if cleanup_video is not None:
-            cleanup_video.unlink(missing_ok=True)
     return release_for_stream(db, FileResponse(
         path=zip_path,
         media_type="application/zip",

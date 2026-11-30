@@ -89,7 +89,7 @@
       "dropbox": "Connect your Dropbox directly and choose the folders in hocX.",
       "webdav": "Connect Infomaniak kDrive, Nextcloud, SwissDisk or another WebDAV storage with an app password.",
       "google_drive": "Pick individual files. Google Docs, Sheets and Slides are imported as Word, Excel and PowerPoint. Whole folders via Google Takeout.",
-      "google_photos": "Pick photos directly in Google Photos. Videos are not imported."
+      "google_photos": "Pick photos and videos directly in Google Photos. Videos follow as soon as Google has finished processing them."
     },
     "cloudGroup": "Straight from the cloud",
     "cloudPromise": "Read-only access · access is deleted after the import",
@@ -111,24 +111,26 @@
       "dropbox": "folders and files",
       "webdav": "kDrive, Nextcloud, SwissDisk",
       "google_drive": "individual files",
-      "google_photos": "photos only"
+      "google_photos": "photos and videos"
     },
     "chips": {
       "folders": "Whole folders",
-      "imagesDocs": "Images & documents",
+      "imagesDocs": "Images, videos & documents",
       "appPassword": "App password",
       "singleFiles": "Individual files",
       "max200": "max. 200 per round",
-      "photosOnly": "Photos only",
+      "photosOnly": "Photos & videos",
       "googleSelection": "Selection at Google"
     }
   },
   "options": {
     "typeFilter": "File types",
     "types": {
-      "all": "Images and documents",
+      "all": "Images, videos and documents",
       "images": "Images only",
-      "documents": "Documents only"
+      "documents": "Documents only",
+      "videos": "Videos only",
+      "media": "Images and videos"
     },
     "includeGps": "Keep GPS data of images",
     "folderTags": "Use folder names as tags",
@@ -140,7 +142,6 @@
       "pdf": "PDF instead of Office format"
     },
     "googleExportHint": "Applies to Google Docs, Sheets and Slides. Office files stay editable, PDF is a fixed snapshot. Drawings are always imported as PDF.",
-
     "title": "Basic settings"
   },
   "cancel": {
@@ -217,7 +218,7 @@
     "searchAlbum": "Search album",
     "noAlbums": "No albums",
     "newAlbumName": "Name of the new album",
-    "imagesOnly": "Applies to images only.",
+    "imagesOnly": "Applies to images and videos only.",
     "folderLevel": "Which folder",
     "folderLevels": {
       "parent": "Folder containing the file",
@@ -241,7 +242,7 @@
   "preview": {
     "title": "Preview",
     "toImport": "files will be imported",
-    "kinds": "{images, plural, one {# image} other {# images}}, {documents, plural, one {# document} other {# documents}}",
+    "kinds": "{images, plural, one {# image} other {# images}}, {videos, plural, one {# video} other {# videos}}, {documents, plural, one {# document} other {# documents}}",
     "skipped": "{count, plural, one {# skipped} other {# skipped}}",
     "conflicts": "{count, plural, one {# conflict} other {# conflicts}}",
     "quotaExceeded": "The import needs up to {planned}, only {free} is free. Reduce the selection with rules or free up space.",
@@ -297,12 +298,18 @@
     "not_found": "No longer at the cloud service",
     "access_denied": "No access at the cloud service",
     "host_not_allowed": "Download target not allowed",
-    "download_failed": "Download failed"
+    "download_failed": "Download failed",
+    "video_too_large": "Video too large (over 1 GB)",
+    "video_not_ready": "Video not yet processed by Google",
+    "live_photo_clip": "Live Photo video (belongs to the image with the same name)",
+    "videos_disabled": "Video uploads switched off",
+    "disk_full": "Not enough storage space on the server"
   },
   "kinds": {
     "image": "Image",
     "document": "Document",
-    "other": "Other"
+    "other": "Other",
+    "video": "Video"
   },
   "start": {
     "label": "Start import",
@@ -503,7 +510,7 @@
       "dropbox": "Sign in to Dropbox. hocX only gets read access to files and folder details.",
       "webdav": "Enter the credentials of your storage. Use an app password instead of your normal password; you can delete it at the provider after the import.",
       "google_drive": "Sign in with Google. hocX will then only see the files you select in the Google picker in the next step, nothing else from your Drive.",
-      "google_photos": "Sign in with Google. You then pick the photos directly in Google Photos; hocX only sees that selection."
+      "google_photos": "Sign in with Google. You then pick the photos and videos directly in Google Photos; hocX only sees that selection."
     },
     "roots": {
       "microsoft_me": "My OneDrive",
@@ -547,7 +554,7 @@
       "driveHint": "Open the Google picker and select the files you want to import (multiple selection possible, up to 200 per round).",
       "driveFolders": "Google cannot share whole folders this way. Create a Takeout export instead and import it as a ZIP archive.",
       "driveChoose": "Select in Google Drive",
-      "photosHint": "Google Photos opens in a new window. Select the photos there and tap “Done”. This page then continues automatically.",
+      "photosHint": "Google Photos opens in a new window. Select the photos and videos there and tap “Done”. This page then continues automatically.",
       "photosChoose": "Select in Google Photos",
       "photosRestart": "Restart selection",
       "photosWaiting": "Waiting for your selection in Google Photos …",

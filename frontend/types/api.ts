@@ -687,6 +687,11 @@ export type PublicShareFile = {
   download_url: string;
   /** Seitenzahl eines Dokuments, sobald die Dokument-Pipeline es gelesen hat. */
   page_count?: number | null;
+  /** Videos (1.10): view_url = abspielbare Fassung, poster_url = Standbild. */
+  is_video?: boolean;
+  duration_ms?: number | null;
+  poster_url?: string | null;
+  video_state?: "ready" | "preparing" | "unavailable" | null;
 };
 
 export type PublicShare = {
@@ -700,6 +705,8 @@ export type PublicShare = {
   date_to: string | null;
   files: PublicShareFile[];
   download_all_url: string | null;
+  /** «Alle herunterladen» lässt Videos über der ZIP-Grenze (2 GB) bzw. noch nicht bereite aus. */
+  zip_omits_videos?: boolean;
 };
 
 export type SimilarityGroup = {

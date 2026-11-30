@@ -8,6 +8,41 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Videos in öffentlichen Freigabe-Links.** Ein Link auf Fotos/Alben spielt Videos direkt im Browser
+  ab (abspielbare Fassung, Range-Anfragen, Vollbild-Ansicht mit Standbild und Dauer). Datum und
+  Kamera blendet der Link nach seiner Einstellung aus (die Bytes werden beim Ausliefern überlagert,
+  keine Kopie); den Standort enthält ein Video im Link nie. Videos mit Telemetriespuren oder nicht
+  einzuordnenden Metadaten (sowie Videos von vor 1.10, wenn der Link etwas ausblendet) laufen über
+  die bereinigte Fassung des media-workers, die beim Anlegen des Links vorbereitet wird (Seite zeigt
+  «wird vorbereitet»). «Alle herunterladen» nimmt Videos bis 2 GB ins ZIP auf, sonst einzeln.
+- **Videos im Datei-Import.** ZIP/Takeout, Ordner-Upload, OneDrive/SharePoint, Google Drive,
+  Google Fotos (`=dv`, erst wenn Google das Video fertig verarbeitet hat: sonst «noch nicht bereit»),
+  Dropbox und WebDAV übernehmen MP4/M4V/MOV bis 1 GB über denselben Weg wie der Galerie-Upload
+  (Standort in place entfernt, Virenprüfung, media-worker). Neue Dateitypen «Nur Videos» und «Bilder
+  und Videos» für Auftrag und Regeln; bestehende Einstellung «Nur Bilder» bleibt «nur Fotos». Datum-
+  und Album-Regeln sowie Takeout-Datum gelten auch für Videos. Ein Video mit gleichnamigem Bild im
+  selben Ordner (Live Photo) wird nicht als eigenes Video importiert. Downloads aus der Cloud mit
+  Byte-Budget (3 GB, höchstens zwei Videos gleichzeitig). Auch ZIPs im Galerie-Upload nehmen Videos
+  jetzt auf (gestreamt auf die Platte, nie in den Speicher).
+
+### Sicherheit
+
+- **Live-Photo-Clips nur noch in der Sandbox.** ffmpeg läuft für Live-Clips nicht mehr im job-worker
+  (mit Secrets) bzw. im Backend-Request, sondern im media-worker (Landlock, RLIMITs, ohne Netz). Ein
+  neuer Clip wird roh gespeichert (Standort-Texte entfernt) und erst nach der Umwandlung (H.264-MP4
+  ohne Metadaten) ausgeliefert; bis dahin zeigt die Galerie ein normales Foto. Bestehende Clips werden
+  ohne Metadaten neu verpackt (Migration `0400_videos_increment2`, Tabelle `live_clip_job`) und gehen
+  bis dahin nur an Personen mit Standortrecht.
+
+### Wichtig beim Update
+
+- Migration `0400_videos_increment2` reiht jeden bestehenden Live-Photo-Clip zur Bereinigung ein; der
+  media-worker arbeitet sie nach neuen Uploads und Galerie-Videos ab (Sekundenbruchteile je Clip). Bis
+  dahin sehen Personen ohne Standortrecht (z. B. Partner geteilter Alben) bei alten Live Photos nur
+  das Standbild. Der media-worker muss laufen (Landlock wie bei 1.8).
+
 ## [1.9.0] - 2026-11-30
 
 ### Neu

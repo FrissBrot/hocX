@@ -97,6 +97,9 @@ class Node:
     selectable: bool = True
     # Feste Wurzeln (Mein OneDrive, Freigaben …): Übersetzungsschlüssel statt Anbietername
     label_key: str | None = None
+    # Grund, warum die Datei schon beim Auflisten nicht importierbar ist (Bericht), z. B.
+    # «video_not_ready» (Google Fotos verarbeitet das Video noch)
+    listing_code: str | None = None
 
 
 @dataclass

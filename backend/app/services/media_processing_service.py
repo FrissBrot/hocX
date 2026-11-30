@@ -723,3 +723,200 @@ def queue_stats(db: Session) -> tuple[int, datetime | None, int]:
         text("SELECT count(*) FROM video_asset WHERE state = 'failed' AND processed_at >= NOW() - interval '24 hours'")
     ) or 0
     return int(queued or 0), oldest, int(failed)
+
+
+# ── Live-Photo-Clips (1.10, Migration 0400, services/live_clip_service.py) ─────────────────
+
+LIVE_CLIP_LIMITS = sandbox.Limits(timeout_seconds=90, memory_bytes=_FFMPEG_MEMORY, file_size_bytes=64 * 1024**2, cpu_seconds=185)
+
+
+def claim_live_clip(db: Session, owner: str, mode: str) -> int | None:
+    """Nächster fälliger Clip-Auftrag einer Art (transcode = neue Uploads, sanitize = Bestand)."""
+    row = db.execute(
+        text(
+            """
+            UPDATE live_clip_job SET
+                state = 'processing', lease_owner = :owner,
+                lease_expires_at = NOW() + make_interval(secs => :lease),
+                attempts = attempts + 1, updated_at = NOW()
+            WHERE id = (
+                SELECT id FROM live_clip_job
+                WHERE mode = :mode
+                  AND ((state = 'pending' AND next_attempt_at <= NOW())
+                    OR (state = 'processing' AND lease_expires_at < NOW()))
+                ORDER BY next_attempt_at, id
+                LIMIT 1
+                FOR UPDATE SKIP LOCKED
+            )
+            RETURNING id
+            """
+        ),
+        {"owner": owner, "lease": settings.media_job_lease_seconds, "mode": mode},
+    ).first()
+    db.commit()
+    return row[0] if row else None
+
+
+def process_live_clip(db: Session, job_id: int, owner: str) -> str:
+    """Clip umwandeln (transcode) bzw. ohne Metadaten neu verpacken (sanitize), Ergebnis an das Bild
+    hängen, alten Clip löschen. Gibt den Ausgang zurück: done | dropped | retry | failed | gone."""
+    from app.models.entities import GalleryImage
+    from app.models.video_entities import LiveClipJob
+    from app.services.apple_media import live_clip_sanitize_args, live_clip_transcode_args
+
+    job = db.get(LiveClipJob, job_id)
+    if job is None or job.lease_owner != owner:
+        return "gone"
+    bind_tenant_scope(db, job.tenant_id)
+    image = db.get(GalleryImage, job.gallery_image_id)
+    source = db.execute(
+        select(StoredFile).where(StoredFile.id == job.source_stored_file_id).execution_options(include_trashed=True)
+    ).scalar_one_or_none()
+    if image is None or source is None or image.live_video_stored_file_id != source.id:
+        # Bild gelöscht oder Clip inzwischen ersetzt: Auftrag erledigt
+        db.delete(job)
+        db.commit()
+        return "gone"
+    if source.scan_status == "pending":
+        job.state, job.lease_owner, job.lease_expires_at = "pending", None, None
+        job.attempts = max(job.attempts - 1, 0)
+        job.next_attempt_at = _now() + SCAN_PENDING_DELAY
+        db.commit()
+        return "retry"
+    mode, tenant_id, attempts = job.mode, job.tenant_id, job.attempts
+    storage_path, original_name, deleted_at, deleted_by = source.storage_path, source.original_name, source.deleted_at, source.deleted_by
+    scan_status = source.scan_status
+    db.commit()
+    if scan_status != "clean":
+        return _live_clip_give_up(db, job_id, mode, "scan", owner)
+
+    work_dir = storage_work_dir("media", uuid.uuid4().hex)
+    try:
+        try:
+            with get_object_store().local_copy(MAIN, storage_path, work_dir=work_dir, suffix=".video") as local:
+                os.replace(local, work_dir / "input.video")
+        except ObjectNotFound:
+            return _live_clip_give_up(db, job_id, mode, "storage", owner)
+        except StorageError:
+            return _live_clip_retry(db, job_id, attempts, "storage", count=False)
+        out = work_dir / "clip.mp4"
+        builders = [live_clip_transcode_args] if mode == "transcode" else [live_clip_sanitize_args, live_clip_transcode_args]
+        produced = False
+        for build in builders:
+            out.unlink(missing_ok=True)
+            try:
+                _run(build("input.video", out.name), work_dir, LIVE_CLIP_LIMITS)
+            except sandbox.SandboxError:
+                continue
+            if out.is_file() and out.stat().st_size > 0:
+                produced = True
+                break
+        if not produced:
+            if attempts >= MAX_ATTEMPTS:
+                return _live_clip_give_up(db, job_id, mode, "unreadable", owner)
+            return _live_clip_retry(db, job_id, attempts, "unreadable")
+        from app.services.upload_lock import BACKGROUND_TIMEOUT_SECONDS, acquire_upload_lock_sync
+
+        try:
+            acquire_upload_lock_sync(db, tenant_id, timeout_seconds=BACKGROUND_TIMEOUT_SECONDS)
+            stored = ingest_file_from_path(
+                db, tenant_id=tenant_id, path=out, mime="video/mp4", checksum=sha256_of_file(out),
+                original_filename=str(PurePosixPath(original_name or "live").with_suffix(".mp4")),
+                scan_status="clean",  # aus dem geprüften Clip erzeugt
+                max_bytes=64 * 1024**2, storage_subdir_parts=(f"tenant-{tenant_id}", "gallery"), created_by=None,
+                # Ersetzt den gleich gelöschten Clip; das Kontingent prüft schon der Upload
+                count_quota=False,
+            )
+        except UploadLockBusy:
+            db.rollback()
+            return _live_clip_retry(db, job_id, attempts, "storage", count=False)
+        stored.deleted_at, stored.deleted_by = deleted_at, deleted_by  # Papierkorb wie das Bild
+        return _live_clip_swap(db, job_id, owner, stored.id)
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
+
+
+def _live_clip_swap(db: Session, job_id: int, owner: str, new_id: int) -> str:
+    from app.models.entities import GalleryImage
+    from app.models.video_entities import LiveClipJob
+    from app.services.file_eraser import FileEraser
+
+    job = db.scalar(select(LiveClipJob).where(LiveClipJob.id == job_id).with_for_update())
+    image = db.scalar(select(GalleryImage).where(GalleryImage.id == job.gallery_image_id).with_for_update()) if job is not None else None
+    eraser = FileEraser()
+    new_file = db.execute(select(StoredFile).where(StoredFile.id == new_id).execution_options(include_trashed=True)).scalar_one()
+    if job is None or job.lease_owner != owner or image is None or image.live_video_stored_file_id != job.source_stored_file_id:
+        # Inzwischen gelöscht, ersetzt oder von einem anderen Worker übernommen: Ergebnis verwerfen
+        eraser.erase(db, new_file, namespace=MAIN)
+        db.commit()
+        return "gone"
+    old = db.execute(
+        select(StoredFile).where(StoredFile.id == job.source_stored_file_id).execution_options(include_trashed=True)
+    ).scalar_one_or_none()
+    image.live_video_stored_file_id = new_id
+    db.delete(job)
+    db.flush()
+    if old is not None:
+        eraser.erase(db, old, namespace=MAIN)
+    db.commit()
+    eraser.after_commit(db)
+    return "done"
+
+
+def _live_clip_retry(db: Session, job_id: int, attempts: int, code: str, *, count: bool = True) -> str:
+    """count=False: vorübergehend (Upload-Lock belegt, Speicher nicht erreichbar) - zählt nicht als
+    Versuch, damit ein Clip deswegen nie verloren geht (Review 1.10 L1)."""
+    from app.models.video_entities import LiveClipJob
+
+    if count and attempts >= MAX_ATTEMPTS:
+        return _live_clip_give_up(db, job_id, None, code)
+    job = db.get(LiveClipJob, job_id)
+    if job is None:
+        return "gone"
+    if not count:
+        job.attempts = max(job.attempts - 1, 0)
+    job.state, job.error_code, job.lease_owner, job.lease_expires_at = "pending", code, None, None
+    job.next_attempt_at = _now() + timedelta(seconds=BACKOFF_BASE_SECONDS * 2 ** max(attempts - 1, 0))
+    job.updated_at = _now()
+    db.commit()
+    return "retry"
+
+
+def _live_clip_give_up(db: Session, job_id: int, mode: str | None, code: str, owner: str | None = None) -> str:
+    """Endgültig gescheitert. Neuer Clip (transcode): wie bisher bei einem unlesbaren Clip bleibt das
+    Bild ein normales Foto, der rohe Clip wird gelöscht. Bestand (sanitize): Clip bleibt, aber nur für
+    Personen mit Standortrecht (Auftrag bleibt als failed stehen)."""
+    from app.models.entities import GalleryImage
+    from app.models.video_entities import LiveClipJob
+    from app.services.file_eraser import FileEraser
+
+    job = db.scalar(select(LiveClipJob).where(LiveClipJob.id == job_id).with_for_update())
+    if job is None or (owner is not None and job.lease_owner != owner):
+        # Inzwischen von einem anderen Worker übernommen (Lease abgelaufen): nichts löschen
+        db.commit()
+        return "gone"
+    if (mode or job.mode) == "sanitize":
+        job.state, job.error_code, job.lease_owner, job.lease_expires_at = "failed", code, None, None
+        job.updated_at = _now()
+        db.commit()
+        _logger.info("Live-Clip-Auftrag %s: Bereinigung gescheitert (%s)", job_id, code)
+        return "failed"
+    image = db.scalar(select(GalleryImage).where(GalleryImage.id == job.gallery_image_id).with_for_update())
+    source = db.execute(
+        select(StoredFile).where(StoredFile.id == job.source_stored_file_id).execution_options(include_trashed=True)
+    ).scalar_one_or_none()
+    if image is not None and image.live_video_stored_file_id == job.source_stored_file_id:
+        image.live_video_stored_file_id = None
+    db.delete(job)
+    db.flush()
+    eraser = FileEraser()
+    if source is not None:
+        eraser.erase(db, source, namespace=MAIN)
+    db.commit()
+    eraser.after_commit(db)
+    _logger.info("Live-Clip-Auftrag %s: nicht umwandelbar (%s), Bild bleibt ein Foto", job_id, code)
+    return "dropped"
+
+
+def live_clip_queue_length(db: Session) -> int:
+    return int(db.scalar(text("SELECT count(*) FROM live_clip_job WHERE state IN ('pending', 'processing')")) or 0)

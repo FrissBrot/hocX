@@ -1675,6 +1675,10 @@ class TenantImportService:
             regions = values.get("meta_regions")
             if not isinstance(regions, dict):
                 values["meta_regions"] = {}
+            else:
+                # Datums-/Kamerabereiche für öffentliche Links nie aus einem Archiv übernehmen: ohne
+                # sie liefert ein Link, der etwas ausblendet, die bereinigte Fassung (1.10)
+                values["meta_regions"] = {key: value for key, value in regions.items() if key != "overlay"}
             self.db.add(VideoAsset(tenant_id=new_tenant_id, stored_file_id=new_stored_file_id, state="pending", **values))
         self.db.flush()
 
@@ -1726,6 +1730,17 @@ class TenantImportService:
                     else None
                 ),
             }))
+        self.db.flush()
+        # Live-Photo-Clips aus dem Archiv (1.10): Herkunft und Metadaten unbekannt - der media-worker
+        # verpackt sie ohne Metadaten neu, bis dahin nur für Personen mit Standortrecht
+        from app.services import live_clip_service
+
+        for image_id, clip_id in self.db.execute(
+            select(GalleryImage.id, GalleryImage.live_video_stored_file_id).where(
+                GalleryImage.tenant_id == new_tenant_id, GalleryImage.live_video_stored_file_id.is_not(None)
+            )
+        ).all():
+            live_clip_service.enqueue(self.db, tenant_id=new_tenant_id, gallery_image_id=image_id, clip_id=clip_id, mode="sanitize")
         self.db.commit()
 
     def _import_protocols(self, new_tenant_id: int, template_map, event_map) -> dict[int, int]:

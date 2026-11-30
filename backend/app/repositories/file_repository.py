@@ -33,7 +33,7 @@ from app.models import (
 # straight from .entities instead, same convention photo_album_service.py already uses.
 from app.models.entities import PhotoAlbumItem
 from app.models.document_entities import Document, DocumentFile, DocumentVersion
-from app.services import public_id_service
+from app.services import live_clip_service, public_id_service
 from app.services.capture_date import date_source_sql, effective_capture_date_sql
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.services.photo_search import SearchPlan, build_search_plan, search_scores_subquery
@@ -352,7 +352,14 @@ class StoredFileRepository:
             .select_from(StoredFile)
             .join(Tenant, Tenant.id == StoredFile.tenant_id)
             .join(GalleryImage, GalleryImage.stored_file_id == StoredFile.id)
-            .outerjoin(live_video, live_video.id == GalleryImage.live_video_stored_file_id)
+            # Roher Clip (1.10, media-worker wandelt ihn noch um): bis dahin ein normales Foto
+            .outerjoin(
+                live_video,
+                and_(
+                    live_video.id == GalleryImage.live_video_stored_file_id,
+                    live_video.id.not_in(live_clip_service.unprocessed_clip_ids_sql()),
+                ),
+            )
             # Outer joins: most gallery uploads have no Termin/Zyklus/Abgabe at all, and those
             # must still be listed (group_date/context_label just fall back to created_at/None).
             .outerjoin(Event, Event.id == GalleryImage.event_id)
