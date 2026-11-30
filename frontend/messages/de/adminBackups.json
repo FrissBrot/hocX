@@ -828,7 +828,7 @@
     "stepsTitle": "So geht's",
     "step1": "Skript anzeigen (Passkey-Bestätigung) und kopieren.",
     "step2": "Auf dem hocX-Server als Deploy-Benutzer im Projektverzeichnis (z. B. sudo -iu hocx-deploy, dann cd zum Repo) in eine Datei einfügen, z. B. nano /tmp/notfallmappe.sh.",
-    "step3": "Ausführen: bash /tmp/notfallmappe.sh – es fragt ein Passwort ab und schreibt hocx-notfallmappe-<Umgebung>-<Datum>.yaml.gpg (Rechte 0600) ins Home-Verzeichnis. Werte erscheinen nie in der Ausgabe.",
+    "step3": "Ausführen: bash /tmp/notfallmappe.sh – es fragt ein Passwort ab und schreibt hocx-notfallmappe-UMGEBUNG-DATUM.yaml.gpg (Rechte 0600) ins Home-Verzeichnis. Werte erscheinen nie in der Ausgabe.",
     "step4": "Datei vom Server holen, im Passwortmanager oder Tresor ablegen (Passwort getrennt), auf dem Server mit shred -u löschen.",
     "step5": "Hier bestätigen: «Mappe erstellt und abgelegt».",
     "privateKeyHint": "Der private Schlüssel der lokalen Dumps (dump-private.asc) liegt absichtlich nicht auf dem Server und ist nicht Teil der Mappe – getrennt aufbewahren.",

@@ -828,7 +828,7 @@
     "stepsTitle": "Come procedere",
     "step1": "Mostrare lo script (conferma con passkey) e copiarlo.",
     "step2": "Sul server hocX, come utente di deploy nella directory del progetto (ad es. sudo -iu hocx-deploy, poi cd al repository), incollarlo in un file, ad es. nano /tmp/notfallmappe.sh.",
-    "step3": "Eseguire: bash /tmp/notfallmappe.sh – chiede una password e scrive hocx-notfallmappe-<ambiente>-<data>.yaml.gpg (permessi 0600) nella directory home. I valori non compaiono mai nell'output.",
+    "step3": "Eseguire: bash /tmp/notfallmappe.sh – chiede una password e scrive hocx-notfallmappe-AMBIENTE-DATA.yaml.gpg (permessi 0600) nella directory home. I valori non compaiono mai nell'output.",
     "step4": "Copiare il file dal server, conservarlo in un gestore di password o in cassaforte (password separata), cancellarlo sul server con shred -u.",
     "step5": "Confermare qui: «Kit creato e archiviato».",
     "privateKeyHint": "La chiave privata dei dump locali (dump-private.asc) volutamente non si trova sul server e non fa parte del kit – conservarla separatamente.",

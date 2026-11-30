@@ -828,7 +828,7 @@
     "stepsTitle": "Marche à suivre",
     "step1": "Afficher le script (confirmation par passkey) et le copier.",
     "step2": "Sur le serveur hocX, en tant qu'utilisateur de déploiement dans le répertoire du projet (p. ex. sudo -iu hocx-deploy, puis cd vers le dépôt), le coller dans un fichier, p. ex. nano /tmp/notfallmappe.sh.",
-    "step3": "Exécuter : bash /tmp/notfallmappe.sh – il demande un mot de passe et écrit hocx-notfallmappe-<environnement>-<date>.yaml.gpg (droits 0600) dans le répertoire personnel. Les valeurs n'apparaissent jamais dans la sortie.",
+    "step3": "Exécuter : bash /tmp/notfallmappe.sh – il demande un mot de passe et écrit hocx-notfallmappe-ENVIRONNEMENT-DATE.yaml.gpg (droits 0600) dans le répertoire personnel. Les valeurs n'apparaissent jamais dans la sortie.",
     "step4": "Récupérer le fichier du serveur, le ranger dans un gestionnaire de mots de passe ou un coffre (mot de passe séparé), le supprimer sur le serveur avec shred -u.",
     "step5": "Confirmer ici : « Dossier créé et rangé ».",
     "privateKeyHint": "La clé privée des dumps locaux (dump-private.asc) ne se trouve volontairement pas sur le serveur et ne fait pas partie du dossier – la conserver séparément.",

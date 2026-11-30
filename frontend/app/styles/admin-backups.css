@@ -492,3 +492,4 @@
   white-space: pre;
 }
 .backup-kit-script:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: 2px; }
+.backup-kit-view p { margin: 0; }

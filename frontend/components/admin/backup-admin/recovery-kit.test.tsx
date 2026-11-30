@@ -48,6 +48,8 @@ describe("RecoveryKit", () => {
     render(<Kit />);
     expect(await screen.findByText(/noch keine Notfallmappe bestätigt/)).toBeTruthy();
     expect(screen.queryByLabelText("Skript der Notfallmappe")).toBeNull();
+    // ICU: keine <…> im Text (wären Rich-Text-Tags -> MISSING/FORMATTING_ERROR)
+    expect(screen.getByText(/hocx-notfallmappe-UMGEBUNG-DATUM\.yaml\.gpg/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Skript anzeigen" }));
     expect(await screen.findByLabelText("Skript der Notfallmappe")).toBeTruthy();
     expect(stepUpFetchMock).toHaveBeenCalledWith("recovery-kit", "/api/admin/backups/recovery-kit/script", { method: "POST" });

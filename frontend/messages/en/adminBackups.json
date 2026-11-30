@@ -828,7 +828,7 @@
     "stepsTitle": "How it works",
     "step1": "Show the script (passkey confirmation) and copy it.",
     "step2": "On the hocX server, as the deploy user in the project directory (e.g. sudo -iu hocx-deploy, then cd to the repo), paste it into a file, e.g. nano /tmp/notfallmappe.sh.",
-    "step3": "Run: bash /tmp/notfallmappe.sh – it asks for a password and writes hocx-notfallmappe-<environment>-<date>.yaml.gpg (mode 0600) to the home directory. Values never appear in the output.",
+    "step3": "Run: bash /tmp/notfallmappe.sh – it asks for a password and writes hocx-notfallmappe-ENVIRONMENT-DATE.yaml.gpg (mode 0600) to the home directory. Values never appear in the output.",
     "step4": "Copy the file off the server, store it in a password manager or safe (password kept separately), delete it on the server with shred -u.",
     "step5": "Confirm here: “Kit created and stored”.",
     "privateKeyHint": "The private key of the local dumps (dump-private.asc) is intentionally not on the server and not part of the kit – keep it separately.",

@@ -88,7 +88,7 @@ test.describe("Backups 1.9.1: Notfallmappe", () => {
       const confirmButton = page.getByRole("button", { name: "Mappe erstellt und abgelegt" });
       await confirmButton.focus();
       await page.keyboard.press("Enter");
-      const dialog = page.getByRole("dialog");
+      const dialog = page.getByRole("alertdialog", { name: "Notfallmappe bestätigen" });
       await expect(dialog.getByText(/vom Server geholt/)).toBeVisible();
       await dialog.getByRole("button", { name: "Ja, abgelegt" }).click();
       await expect(page.getByText(/Zuletzt erstellt am/)).toBeVisible();
