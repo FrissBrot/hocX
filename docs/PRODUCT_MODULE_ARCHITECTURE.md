@@ -64,7 +64,7 @@ Jede Zeile ist im Feature-Katalog (`docs/COMPLETE_FEATURE_CATALOG.md`) einem Fea
 | Aufgabenpakete (wiederkehrende Aufgaben je Zyklus) | vollständig (nur Desktop) | `routes/task_packages.py`, Job `task_package_rollover` |
 | Word-/PDF-Import (Analyse, Warteschlange, Assistent, Lernmodell) | vollständig; zwei parallele Oberflächen | `routes/word_import.py`, `/tools/import`, `/tools/word-import` |
 | Dashboard und Statistik | vollständig | `/`, `/statistics`, `routes/statistics.py` |
-| Kalender-Abos (ICS für Termine und Pendenzen) | vollständig | `routes/calendar_feeds.py`, `/connections` |
+| Kalender-Abos (ICS für Termine und Pendenzen) | vollständig | `routes/calendar_feeds.py`, `/profile/connections` |
 | Einladung und Traktandenliste als PDF | vollständig (Versand fehlt) | Dokumenttypen `invitation`, `agenda` |
 | Mitglieder-Benachrichtigungen (E-Mail, In-App) | nicht vorhanden | – |
 | Globale Suche | nicht vorhanden | – |

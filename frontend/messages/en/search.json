@@ -56,7 +56,7 @@
     "tenant-settings-activity": "activity log history audit logs logbook changes trail who changed what",
     "import": "import word tools",
     "profile": "profile account password language mfa security my two-factor 2fa authenticator passkey notifications email",
-    "connections": "calendar subscription connections ics",
+    "connections": "connections calendar subscription ics reminders caldav claude",
     "theme": "appearance theme dark light mode night colour scheme",
     "tenant-settings-links": "links shares public access sharing drop box calendar",
     "calendar": "calendar events dates Events",

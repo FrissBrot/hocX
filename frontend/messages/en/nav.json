@@ -54,7 +54,6 @@
   "defaultTenantName": "Organization",
   "sessionReady": "Ready",
   "sessionLoading": "Loading workspace…",
-  "connections": "Connections",
   "taskPackages": "Task packages",
   "documentVerification": "Authenticity check",
   "documentStudio": "Templates",
@@ -95,6 +94,7 @@
     "profile": "Profile",
     "notifications": "Notifications",
     "security": "Security",
+    "connections": "Connections",
     "data": "My data"
   }
 }

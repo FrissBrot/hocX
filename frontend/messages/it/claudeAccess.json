@@ -418,8 +418,8 @@
     "redirectLabel": "Dopo la conferma, inoltro a",
     "chooseConnection": "Quale collegamento?",
     "grant": "Claude ottiene l'accesso in lettura secondo il collegamento <strong>{name}</strong>:",
-    "expires": "Valido fino al {date}. Puoi revocare il collegamento in qualsiasi momento in «Collegamenti».",
-    "expiresUnknown": "Puoi revocare il collegamento in qualsiasi momento in «Collegamenti».",
+    "expires": "Valido fino al {date}. Puoi revocare il collegamento in qualsiasi momento in «Il mio profilo › Collegamenti».",
+    "expiresUnknown": "Puoi revocare il collegamento in qualsiasi momento in «Il mio profilo › Collegamenti».",
     "notice": "Trasmetti questi dati al tuo account Claude. hocX non ha alcuna influenza su ciò che vi succede.",
     "readOnly": "Claude non può modificare né eliminare nulla in hocX e non vede né finanze né multe.",
     "approve": "Collega",
@@ -430,12 +430,12 @@
     "errors": {
       "invalid_request": "Questa richiesta non è valida. Riavvia il collegamento in Claude.",
       "claude_consent_not_found": "Questa richiesta è scaduta o è già stata usata. Riavvia il collegamento in Claude.",
-      "claude_connection_not_found": "Il collegamento preparato è scaduto. Preparalo di nuovo in hocX in «Collegamenti».",
+      "claude_connection_not_found": "Il collegamento preparato è scaduto. Preparalo di nuovo in hocX in «Il mio profilo › Collegamenti».",
       "claude_unavailable": "L'accesso Claude al momento non è possibile per te.",
       "failed": "Non ha funzionato. Riprova."
     },
     "reasons": {
-      "no_pending_connection": "Non hai alcun collegamento preparato. Crealo prima in hocX in «Collegamenti» e poi riavvia il collegamento in Claude.",
+      "no_pending_connection": "Non hai alcun collegamento preparato. Crealo prima in hocX in «Il mio profilo › Collegamenti» e poi riavvia il collegamento in Claude.",
       "feature_not_booked": "L'accesso Claude non è incluso nell'abbonamento dell'organizzazione.",
       "platform_disabled": "L'accesso Claude è attualmente disattivato per tutti.",
       "tenant_disabled": "La tua organizzazione non ha attivato l'accesso Claude.",

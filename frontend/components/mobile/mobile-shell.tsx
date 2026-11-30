@@ -13,7 +13,6 @@ import { buildNav, buildSettingsNav, formatRoleLabel, isNavLinkActive, type NavG
 import { NavIcon } from "@/components/ui/nav-icons";
 import { browserApiFetch } from "@/lib/api/client";
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
-import { CONNECTIONS_HREF } from "@/lib/calendar-feeds";
 import type { SessionInfo, TodoListItem } from "@/types/api";
 import { can } from "@/lib/permissions";
 
@@ -264,13 +263,6 @@ export function MobileMorePanel({
 
       <MobileGroup label={t("more.account")}>
         <MobileListRow label={tNav("myProfile")} onClick={onOpenProfile} />
-        <Link
-          href={CONNECTIONS_HREF as Route}
-          className={`mobile-list-row${pathname === CONNECTIONS_HREF ? " mobile-list-row-current" : ""}`}
-        >
-          <span className="mobile-list-row-label">{tNav("connections")}</span>
-          <MobileIcon name="chevronRight" size={16} strokeWidth={2.2} className="mobile-list-row-chevron" />
-        </Link>
         <button type="button" className="mobile-list-row mobile-list-row-danger" onClick={onLogout}>
           <span className="mobile-list-row-label">{tNav("logout")}</span>
         </button>

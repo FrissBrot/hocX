@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { CONNECTIONS_PATH, openFeedRow } from "./connections-page";
 
 import { authFiles } from "./auth";
 
@@ -101,9 +102,10 @@ for (const width of [1440, 390]) {
     }
 
     // Kalender-Abo: Schalter vorhanden (Standard aus)
-    await page.goto("/connections");
+    await page.goto(CONNECTIONS_PATH);
     await page.waitForLoadState("networkidle");
-    await expect(page.getByRole("switch", { name: "Ferien & Feiertage mitliefern" })).not.toBeChecked();
+    const eventsRow = await openFeedRow(page, "events");
+    await expect(eventsRow.getByRole("switch", { name: "Ferien & Feiertage mitliefern" })).not.toBeChecked();
 
     // Trennen und Termine löschen
     await page.goto("/tenant-settings/external-sources");

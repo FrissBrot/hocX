@@ -29,4 +29,16 @@ export function canSubscribeCalendar(permissions: readonly string[] | null | und
   return (kind === "events" || kind === "todos") && (permissions ?? []).includes("meetings.read");
 }
 
-export const CONNECTIONS_HREF = "/connections";
+/** «Mein Profil › Verbindungen» (1.9.1; früher /connections, leitet dauerhaft hierher weiter). */
+export const CONNECTIONS_HREF = "/profile/connections";
+
+/** Sprungziele der Blöcke auf der Verbindungsseite (bleiben auch als kurze «Einrichten»-Zeile stehen). */
+export const CONNECTIONS_ANCHORS = {
+  calendar: "connections-calendar",
+  reminders: "connections-reminders",
+  claude: "connections-claude",
+} as const;
+
+export function connectionsHref(anchor?: keyof typeof CONNECTIONS_ANCHORS): string {
+  return anchor ? `${CONNECTIONS_HREF}#${CONNECTIONS_ANCHORS[anchor]}` : CONNECTIONS_HREF;
+}
