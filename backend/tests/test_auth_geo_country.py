@@ -59,6 +59,7 @@ def _success(db, user, country: str | None) -> None:
     db.commit()
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung ändert auth_event (append-only für hocx_app, 0370)")
 def test_baseline_needs_a_previous_login_with_known_country(db):
     user = make_app_user(db, email="geo-baseline@example.com", tenant_id=make_tenant(db).id)
     db.commit()
@@ -109,6 +110,7 @@ def test_login_stores_only_the_country_and_flags_a_new_one(db):
     assert latest.src_country == "DE" and "new_country" in latest.risk_reasons
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung ändert auth_event (append-only für hocx_app, 0370)")
 def test_without_geoip_database_no_country_and_no_signal(db, tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "geoip_db_path", str(tmp_path / "fehlt.mmdb"))
     geoip.reset()

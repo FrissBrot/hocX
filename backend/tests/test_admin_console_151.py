@@ -224,6 +224,7 @@ def _event(db, **values) -> uuid.UUID:
     return db.execute(text(f"INSERT INTO auth_event (event_type, outcome, actor_kind, {columns}) VALUES ('login.password', 'failure', 'anonymous', {params}) RETURNING event_id"), values).scalar()  # sql-ok: Spaltennamen aus dem Test selbst
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung ändert auth_event (append-only für hocx_app, 0370)")
 def test_resolve_subject_via_event_related_and_hash(db):
     owner = _admin(db)
     client = _client(db, owner)

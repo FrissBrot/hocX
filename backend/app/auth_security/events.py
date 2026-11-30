@@ -181,12 +181,12 @@ _INSERT = text(
 def _write(params: dict) -> None:
     import json
 
-    from app.core.db import SessionLocal
+    from app.core.db import system_session
 
     global _lost, _last_error_logged
     payload = {**params, "details": json.dumps(params["details"])}
     try:
-        with SessionLocal() as session:
+        with system_session("auth:event_writer") as session:
             session.execute(_INSERT, payload)
             session.commit()
     except Exception as exc:  # noqa: BLE001 - Ereignis-Verlust darf den Login nicht verhindern
@@ -208,9 +208,15 @@ def _write(params: dict) -> None:
                 _logger.exception("Fehlerprotokoll nicht erreichbar")
 
 
+# Untergrenze der DEFINER-Funktion hocx_auth_event_purge (Migration 0370, M18). Kürzer konfigurierte
+# Fristen werden angehoben statt den Job scheitern zu lassen.
+AUTH_EVENT_MIN_RETENTION_DAYS = 30
+
+
 def forget_user(db, user_ids: list[int]) -> int:
-    """Personenbezug gelöschter Konten entfernen (vor dem Löschen, ohne Commit): Konto, Subjekt-
-    und Geräte-Pseudonym. Die Ereignisse bleiben als anonyme Zählbasis bis zum Fristende."""
+    """Personenbezug gelöschter Konten entfernen (NACH dem Löschen in derselben Transaktion, ohne
+    Commit): Konto, Subjekt- und Geräte-Pseudonym. Die Ereignisse bleiben als anonyme Zählbasis bis
+    zum Fristende. Die DEFINER-Funktion (0370) lehnt noch bestehende Konten ab."""
     if not user_ids:
         return 0
     # Vorfälle «Konto unter Beschuss» tragen das gekürzte Subjekt-Pseudonym (1.6): mit anonymisieren
@@ -221,22 +227,21 @@ def forget_user(db, user_ids: list[int]) -> int:
         {"ids": list(user_ids)},
     ))
     incidents.forget_accounts(db, prefixes)
-    return db.execute(
-        text("UPDATE auth_event SET actor_user_id = NULL, subject_hash = NULL, device_hash = NULL WHERE actor_user_id = ANY(:ids)"),
-        {"ids": list(user_ids)},
-    ).rowcount or 0
+    # hocx_app darf auth_event weder ändern noch löschen (0370, M18): schmale DEFINER-Funktion
+    return int(db.scalar(text("SELECT hocx_auth_event_forget_users(CAST(:ids AS bigint[]))"), {"ids": list(user_ids)}) or 0)
 
 
 def forget_tenant(db, tenant_id: int) -> int:
+    """Ereignisse und Vorfälle eines gelöschten Mandanten entfernen. Erst NACH dem DELETE auf tenant
+    (gleiche Transaktion, geflusht) aufrufen: die Funktionen (0370) lehnen bestehende Mandanten ab."""
     from app.auth_security import incidents
 
     incidents.forget_tenant(db, tenant_id)
-    return db.execute(text("DELETE FROM auth_event WHERE tenant_id = :tenant_id"), {"tenant_id": tenant_id}).rowcount or 0
+    return int(db.scalar(text("SELECT hocx_auth_event_forget_tenant(:tenant_id)"), {"tenant_id": int(tenant_id)}) or 0)
 
 
 def purge(db, *, retention_days: int) -> int:
-    deleted = db.execute(
-        text("DELETE FROM auth_event WHERE ts < now() - make_interval(days => :days)"), {"days": max(1, int(retention_days))}
-    ).rowcount or 0
+    days = max(AUTH_EVENT_MIN_RETENTION_DAYS, int(retention_days))
+    deleted = int(db.scalar(text("SELECT hocx_auth_event_purge(:days)"), {"days": days}) or 0)
     db.commit()
     return deleted

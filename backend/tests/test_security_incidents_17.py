@@ -13,6 +13,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 
 from app.api.routes import admin_auth_security
 from app.auth_security import blocks, incidents, read_service, situation
@@ -26,6 +27,9 @@ from tests.factories import make_tenant
 
 NET = "abc123def4567890"
 
+
+# Die Vorbereitung leert security_incident - das darf die Laufzeitrolle seit 0370 (M18) nicht mehr.
+pytestmark = pytest.mark.owner_setup(reason="Vorbereitung löscht security_incident (append-only für hocx_app, 0370)")
 
 @pytest.fixture(autouse=True)
 def _clean(monkeypatch):
@@ -163,11 +167,27 @@ def test_forgotten_account_and_tenant_are_removed_from_incidents(db):
     )
     incidents.correlate(db, [_threat(rule="account_attack", subject=subject[:12]), _threat(rule="tenant", subject=str(tenant.id))])
     attack = _incident(db, f"auth:account_attack:{subject[:12]}")
-    events.forget_user(db, [user.id])
+    # Nur für gelöschte Konten (Migration 0370, M18)
+    with pytest.raises(DBAPIError):
+        nested = db.begin_nested()
+        try:
+            events.forget_user(db, [user.id])
+        finally:
+            nested.rollback()
+    db.execute(text("UPDATE auth_event SET actor_user_id = :gone WHERE actor_user_id = :user"), {"gone": -user.id, "user": user.id})
+    events.forget_user(db, [-user.id])
     anonymised = db.execute(text("SELECT subject, rule_key FROM security_incident WHERE id = :id"), {"id": attack["id"]}).one()
     assert anonymised.subject is None and anonymised.rule_key == f"auth:account_attack:erased-{attack['id']}"
     # Mandantenvorfall auch ohne Verknüpfung (tenant_id) über den Schlüssel
     db.execute(text("UPDATE security_incident SET tenant_id = NULL WHERE rule = 'tenant'"))
+    # Nur für gelöschte Mandanten (Migration 0370, M18)
+    with pytest.raises(DBAPIError):
+        nested = db.begin_nested()
+        try:
+            events.forget_tenant(db, tenant.id)
+        finally:
+            nested.rollback()
+    db.execute(text("DELETE FROM tenant WHERE id = :id"), {"id": tenant.id})
     events.forget_tenant(db, tenant.id)
     assert _incident(db, f"auth:tenant:{tenant.id}") is None
 
@@ -479,3 +499,38 @@ def test_new_incidents_are_never_flagged_by_default(db):
     incidents.correlate(db, [_threat()])
     row = _incident(db)
     assert row["privacy_breach"] is False and row["privacy_breach_marked_at"] is None
+
+
+def test_runtime_role_cannot_delete_or_backdate_incidents(db):
+    """M18 (0370): hocx_app löscht Vorfälle und Anmeldeereignisse nicht selbst und kann die
+    Löschfrist nicht per UPDATE zurückdatieren (Trigger hält die Zeitstempel monoton)."""
+    incidents.correlate(db, [_threat(subject="dddd00001111")])
+    incident = _incident(db, "auth:spraying:dddd00001111")
+    before = db.execute(text("SELECT updated_at, last_triggered_at FROM security_incident WHERE id = :id"), {"id": incident["id"]}).one()
+    db.execute(text("SET ROLE hocx_app"))
+    try:
+        for statement in ("DELETE FROM security_incident WHERE id = :id", "DELETE FROM auth_event WHERE id = :id",
+                          "UPDATE auth_event SET outcome = 'success' WHERE id = :id",
+                          "DELETE FROM security_incident_activity WHERE incident_id = :id"):
+            _denied(db, statement, {"id": incident["id"]})
+        db.execute(
+            text("UPDATE security_incident SET updated_at = now() - interval '1000 days', "
+                 "last_triggered_at = now() - interval '1000 days' WHERE id = :id"),
+            {"id": incident["id"]},
+        )
+        _denied(db, "SELECT hocx_security_incident_purge(30, 730)")
+        _denied(db, "SELECT hocx_auth_event_purge(7)")
+        _denied(db, "SELECT audit_log_purge(364)")
+    finally:
+        db.execute(text("RESET ROLE"))
+    after = db.execute(text("SELECT updated_at, last_triggered_at FROM security_incident WHERE id = :id"), {"id": incident["id"]}).one()
+    assert after.updated_at >= before.updated_at and after.last_triggered_at >= before.last_triggered_at
+
+
+def _denied(db, statement: str, params: dict | None = None) -> None:
+    with pytest.raises(DBAPIError):
+        nested = db.begin_nested()
+        try:
+            db.execute(text(statement), params or {})
+        finally:
+            nested.rollback()
