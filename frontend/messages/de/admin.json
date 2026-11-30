@@ -1975,7 +1975,8 @@
         "security-export": "Sicherheitsdaten exportieren",
         "security-resolve": "Pseudonym einem Konto zuordnen",
         "cloud-import-cancel": "Datei-Import notfallmässig abbrechen",
-        "security-incident": "Sicherheitsvorfälle bearbeiten (Status, Zuständig, Notizen)"
+        "security-incident": "Sicherheitsvorfälle bearbeiten (Status, Zuständig, Notizen)",
+        "recovery-kit": "Notfallmappe: Skript anzeigen"
       }
     },
     "integrations": {

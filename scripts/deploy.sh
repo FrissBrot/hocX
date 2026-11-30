@@ -3,12 +3,14 @@ set -euo pipefail
 
 # Deploy/Update hocX in einer Zielumgebung.
 #
-# Usage: scripts/deploy.sh <test|prod> [--restore-from-backup]
+# Usage: scripts/deploy.sh <test|prod> [--restore-from-backup [--recovery-kit DATEI]]
 #
 # --restore-from-backup: neuer, leerer Server aus dem Borg-Backup. Führt durch .env (aus der
 #       Notfallmappe), Zugang zur Storage Box (neuer SSH-Schlüssel, Host-Key prüfen), Wahl des
 #       Wiederherstellungspunkts und stellt Datenbank und Dateien ins lokale S3 her; danach
 #       läuft der normale Deploy weiter. Siehe scripts/lib/restore_from_backup.sh.
+#       --recovery-kit DATEI: Notfallmappe aus Admin-Konsole › Backups › Notfallmappe (verschlüsselt
+#       oder Klartext); Werte werden übernommen statt abgefragt (scripts/lib/recovery_kit.sh).
 #
 # test: laeuft direkt auf dem dedizierten Test-Host aus dessen Repo-Checkout. Der Stack
 #       ist derselbe wie auf Prod (Release-Images, ClamAV, eigener Traefik), aber mit
@@ -42,10 +44,21 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENVIRONMENT="${1:-}"
 RESTORE_MODE=0
+RECOVERY_KIT_FILE=""
 case "${2:-}" in
   "") ;;
   --restore-from-backup) RESTORE_MODE=1 ;;
-  *) echo "Usage: $0 <test|prod> [--restore-from-backup]" >&2; exit 1 ;;
+  *) echo "Usage: $0 <test|prod> [--restore-from-backup [--recovery-kit DATEI]]" >&2; exit 1 ;;
+esac
+case "${3:-}" in
+  "") ;;
+  --recovery-kit)
+    [ "$RESTORE_MODE" = 1 ] && [ -n "${4:-}" ] && [ -z "${5:-}" ] || { echo "Usage: $0 <test|prod> --restore-from-backup --recovery-kit DATEI" >&2; exit 1; }
+    # Absolut machen: deploy.sh startet sich nach dem Deploy-Code-Update neu (exec mit "$@")
+    recovery_kit_dir="$(cd "$(dirname "$4")" && pwd)" || { echo "Verzeichnis der Notfallmappe nicht gefunden: $4" >&2; exit 1; }
+    RECOVERY_KIT_FILE="$recovery_kit_dir/$(basename "$4")"
+    ;;
+  *) echo "Usage: $0 <test|prod> [--restore-from-backup [--recovery-kit DATEI]]" >&2; exit 1 ;;
 esac
 
 # shellcheck source=scripts/lib/env.sh
@@ -70,6 +83,8 @@ source "$REPO_DIR/scripts/lib/pg_upgrade.sh"
 source "$REPO_DIR/scripts/lib/storage_gate.sh"
 # shellcheck source=scripts/lib/restore_from_backup.sh
 source "$REPO_DIR/scripts/lib/restore_from_backup.sh"
+# shellcheck source=scripts/lib/recovery_kit.sh
+source "$REPO_DIR/scripts/lib/recovery_kit.sh"
 
 case "$ENVIRONMENT" in
   test)

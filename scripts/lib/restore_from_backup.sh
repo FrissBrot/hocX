@@ -3,7 +3,9 @@
 #
 # Ablauf (eingebunden in scripts/deploy.sh, Details docs-site/docs/technik/backup/restore.md):
 #   1. restore_guard          nur auf einem leeren Server (oder Fortsetzung eines abgebrochenen Laufs)
-#   2. restore_prepare_env    .env aus der Notfallmappe übernehmen (oder neu, dann die Schlüssel abfragen)
+#   2. restore_prepare_env    .env aus der Notfallmappe übernehmen (Datei aus Admin-Konsole › Backups ›
+#                             Notfallmappe, --recovery-kit; oder eine gesicherte .env; oder neu, dann die
+#                             Schlüssel abfragen) - scripts/lib/recovery_kit.sh
 #   3. restore_setup_backup   Zugang zur Storage Box: Werte, neuer SSH-Schlüssel, Host-Key prüfen
 #   4. (deploy.sh)            Images ziehen und prüfen, Secret-Dateien schreiben
 #   5. restore_run            Punkt wählen, restore-full ins lokale S3, Datenbank an ihren Platz
@@ -114,14 +116,22 @@ restore_guard() {
 
 # .env aus der Notfallmappe übernehmen. Ohne sie legt deploy.sh eine neue an (create_env_file);
 # danach fragt restore_import_keys die Schlüssel ab, ohne die alte Daten nicht lesbar wären.
+# Die Notfallmappe (--recovery-kit bzw. Pfad bei der Abfrage) bringt zusätzlich Backup-Schlüssel und
+# Host-Key mit; ihre Prüfsumme und Schema-Version werden vor der Übernahme geprüft.
 restore_prepare_env() {
-  [ ! -f "$ENV_FILE" ] || return 0
+  if [ -f "$ENV_FILE" ]; then
+    [ -z "${RECOVERY_KIT_FILE:-}" ] || recovery_kit_reload "$RECOVERY_KIT_FILE" || return 1
+    return 0
+  fi
   restore_say "==> [$ENVIRONMENT] Wiederherstellung: Konfiguration"
-  restore_say "    Am besten die .env aus der Notfallmappe (Passwortmanager): sie enthält die Schlüssel,"
-  restore_say "    mit denen Zwei-Faktor-Anmeldungen und gespeicherte Zugangsdaten verschlüsselt sind."
-  local source=""
-  printf '  Pfad zur gesicherten .env (leer = neu anlegen): ' >&2
-  restore_read source || return 1
+  local source="${RECOVERY_KIT_FILE:-}"
+  if [ -z "$source" ]; then
+    restore_say "    Am besten die Notfallmappe (Admin-Konsole › Backups › Notfallmappe) oder die gesicherte .env:"
+    restore_say "    sie enthalten die Schlüssel, mit denen Zwei-Faktor-Anmeldungen und gespeicherte Zugangsdaten"
+    restore_say "    verschlüsselt sind."
+    printf '  Pfad zur Notfallmappe oder gesicherten .env (leer = neu anlegen): ' >&2
+    restore_read source || return 1
+  fi
   if [ -z "$source" ]; then
     RESTORE_NEW_ENV=1
     return 0
@@ -130,8 +140,23 @@ restore_prepare_env() {
     restore_say "    $source ist keine reguläre Datei."
     return 1
   fi
+  if restore_is_recovery_kit "$source"; then
+    recovery_kit_read "$source" || return 1
+    recovery_kit_parse || return 1
+    recovery_kit_apply || return 1
+    unset RECOVERY_KIT_TEXT
+    return 0
+  fi
   install -m 600 "$source" "$ENV_FILE"
   restore_say "    .env übernommen (Dateirechte 600)."
+}
+
+# Notfallmappe (Klartext, gpg oder age) statt einer gesicherten .env?
+restore_is_recovery_kit() {
+  local head
+  case "$1" in *.gpg | *.age | *notfallmappe*.yaml) return 0 ;; esac
+  head="$(head -c 64 "$1" | tr -d '\0')"
+  [[ "$head" == "# hocX Notfallmappe"* || "$head" == "age-encryption.org/"* ]]
 }
 
 # Nach create_env_file: die Schlüssel der alten Installation eintragen, soweit vorhanden.
@@ -174,7 +199,7 @@ restore_setup_backup() {
   local key_path="${BACKUP_SSH_KEY_PATH:-$HOME/.hocx-backup/id_backup}"
   local repo_path="${BACKUP_REPOSITORY_PATH:-hocx-borg}"
   repo_path="${repo_path#./}"
-  if [ ! -f "$key_path" ]; then
+  if [ ! -f "$key_path" ] && ! recovery_kit_offer_ssh_key "$key_path"; then
     mkdir -p "$(dirname "$key_path")"
     chmod 700 "$(dirname "$key_path")"
     ssh-keygen -q -t ed25519 -N "" -C "hocx-backup $(hostname)" -f "$key_path" || return 1
@@ -212,6 +237,8 @@ restore_setup_backup() {
     install -m 600 "$scanned" "$known_hosts"
     rm -f "$scanned"
   fi
+  # Aus der Notfallmappe übernommen: muss zum dort festgehaltenen Fingerabdruck passen
+  recovery_kit_check_host_key "$known_hosts" || { restore_say "    Abgebrochen: Host-Key passt nicht zur Notfallmappe."; return 1; }
   restore_set_env BACKUP_KNOWN_HOSTS_PATH "$known_hosts"
 }
 

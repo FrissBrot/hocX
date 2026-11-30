@@ -6,7 +6,8 @@
     "overview": "Overview",
     "history": "History",
     "restore": "Restore",
-    "settings": "Settings"
+    "settings": "Settings",
+    "recoveryKit": "Recovery kit"
   },
   "actions": {
     "backupNow": "Start backup now",
@@ -813,5 +814,37 @@
       "restore": "Waiting for the running restore. The check starts as soon as it has finished.",
       "job": "Waiting for a running job. The check starts as soon as it has finished."
     }
+  },
+  "recoveryKit": {
+    "title": "Recovery kit",
+    "description": "Everything a restore on a new server needs: .env, secret files, Borg passphrase and key, repository ID, Storage Box host key and domains. A script collects the values directly on the server – the console never sees them.",
+    "neverConfirmed": "No recovery kit has been confirmed for this installation yet. Without it, backups can only be restored on a new server with great effort, or not at all.",
+    "lastConfirmed": "Last created on {date} by {email} (hocX {version}).",
+    "keysChanged": "The list of keys has changed since the last recovery kit – please create a new one.",
+    "addedKeys": "New: {keys}",
+    "removedKeys": "Removed: {keys}",
+    "rotationHint": "Create a new kit after every key change (rotation, RUNBOOK section 31), after changes to the Storage Box and after an update that adds keys.",
+    "expected": "Expected: {env, number} keys from .env, {files, number} secret files.",
+    "stepsTitle": "How it works",
+    "step1": "Show the script (passkey confirmation) and copy it.",
+    "step2": "On the hocX server, as the deploy user in the project directory (e.g. sudo -iu hocx-deploy, then cd to the repo), paste it into a file, e.g. nano /tmp/notfallmappe.sh.",
+    "step3": "Run: bash /tmp/notfallmappe.sh – it asks for a password and writes hocx-notfallmappe-<environment>-<date>.yaml.gpg (mode 0600) to the home directory. Values never appear in the output.",
+    "step4": "Copy the file off the server, store it in a password manager or safe (password kept separately), delete it on the server with shred -u.",
+    "step5": "Confirm here: “Kit created and stored”.",
+    "privateKeyHint": "The private key of the local dumps (dump-private.asc) is intentionally not on the server and not part of the kit – keep it separately.",
+    "show": "Show script",
+    "hide": "Hide script",
+    "scriptLabel": "Recovery kit script",
+    "scriptMeta": "Generated {date} for the {environment} environment. Contains no keys – only the expected list for this version.",
+    "copy": "Copy script",
+    "copied": "Script copied to the clipboard.",
+    "copyFailed": "Copying is not possible – select the text and copy it manually.",
+    "confirm": "Kit created and stored",
+    "confirmTitle": "Confirm recovery kit",
+    "confirmMessage": "Has the kit been created completely (script finished without missing values), copied off the server, stored safely and deleted on the server?",
+    "confirmLabel": "Yes, stored",
+    "confirmed": "Recovery kit recorded as stored.",
+    "loadFailed": "Could not load the recovery kit status.",
+    "failed": "Action failed."
   }
 }

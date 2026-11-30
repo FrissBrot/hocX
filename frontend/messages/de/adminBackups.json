@@ -6,7 +6,8 @@
     "overview": "Übersicht",
     "history": "Verlauf",
     "restore": "Wiederherstellung",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "recoveryKit": "Notfallmappe"
   },
   "actions": {
     "backupNow": "Backup jetzt starten",
@@ -813,5 +814,37 @@
       "restore": "Wartet auf den laufenden Restore. Die Prüfung startet, sobald er fertig ist.",
       "job": "Wartet auf einen laufenden Auftrag. Die Prüfung startet, sobald er fertig ist."
     }
+  },
+  "recoveryKit": {
+    "title": "Notfallmappe",
+    "description": "Alles, was ein Restore auf einem neuen Server braucht: .env, Secret-Dateien, Borg-Passphrase und -Schlüssel, Repository-ID, Host-Key der Storage Box und Domains. Ein Skript sammelt die Werte direkt auf dem Server – die Konsole sieht sie nie.",
+    "neverConfirmed": "Für diese Installation wurde noch keine Notfallmappe bestätigt. Ohne sie lassen sich Backups auf einem neuen Server nur mit grossem Aufwand oder gar nicht wiederherstellen.",
+    "lastConfirmed": "Zuletzt erstellt am {date} von {email} (hocX {version}).",
+    "keysChanged": "Seit der letzten Notfallmappe hat sich die Liste der Schlüssel geändert – bitte neu erstellen.",
+    "addedKeys": "Neu: {keys}",
+    "removedKeys": "Entfallen: {keys}",
+    "rotationHint": "Nach jedem Schlüsselwechsel (Rotation, RUNBOOK Abschnitt 31), nach Änderungen an der Storage Box und nach einem Update mit neuen Schlüsseln die Mappe neu erstellen.",
+    "expected": "Erwartet: {env, number} Schlüssel aus der .env, {files, number} Secret-Dateien.",
+    "stepsTitle": "So geht's",
+    "step1": "Skript anzeigen (Passkey-Bestätigung) und kopieren.",
+    "step2": "Auf dem hocX-Server als Deploy-Benutzer im Projektverzeichnis (z. B. sudo -iu hocx-deploy, dann cd zum Repo) in eine Datei einfügen, z. B. nano /tmp/notfallmappe.sh.",
+    "step3": "Ausführen: bash /tmp/notfallmappe.sh – es fragt ein Passwort ab und schreibt hocx-notfallmappe-<Umgebung>-<Datum>.yaml.gpg (Rechte 0600) ins Home-Verzeichnis. Werte erscheinen nie in der Ausgabe.",
+    "step4": "Datei vom Server holen, im Passwortmanager oder Tresor ablegen (Passwort getrennt), auf dem Server mit shred -u löschen.",
+    "step5": "Hier bestätigen: «Mappe erstellt und abgelegt».",
+    "privateKeyHint": "Der private Schlüssel der lokalen Dumps (dump-private.asc) liegt absichtlich nicht auf dem Server und ist nicht Teil der Mappe – getrennt aufbewahren.",
+    "show": "Skript anzeigen",
+    "hide": "Skript ausblenden",
+    "scriptLabel": "Skript der Notfallmappe",
+    "scriptMeta": "Erzeugt {date} für die Umgebung {environment}. Enthält keine Schlüssel – nur die Erwartungsliste dieser Version.",
+    "copy": "Skript kopieren",
+    "copied": "Skript in die Zwischenablage kopiert.",
+    "copyFailed": "Kopieren nicht möglich – Text markieren und von Hand kopieren.",
+    "confirm": "Mappe erstellt und abgelegt",
+    "confirmTitle": "Notfallmappe bestätigen",
+    "confirmMessage": "Ist die Mappe vollständig erstellt (Skript ohne fehlende Werte beendet), vom Server geholt, sicher abgelegt und auf dem Server gelöscht?",
+    "confirmLabel": "Ja, abgelegt",
+    "confirmed": "Notfallmappe als abgelegt vermerkt.",
+    "loadFailed": "Stand der Notfallmappe konnte nicht geladen werden.",
+    "failed": "Aktion fehlgeschlagen."
   }
 }

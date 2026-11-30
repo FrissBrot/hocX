@@ -44,6 +44,7 @@ jobs:
           bash scripts/tests/test_env_migrate.sh
           bash scripts/tests/test_run_job.sh
           bash scripts/tests/test_backup_restore.sh
+          bash scripts/tests/test_recovery_kit.sh
           bash scripts/tests/test_legacy_backup_guard.sh
           bash scripts/tests/test_pg_upgrade.sh
           bash scripts/tests/test_storage_gate.sh
@@ -65,6 +66,11 @@ jobs:
       # Prüft zusätzlich Übersetzungen, Migration und Verwendung jeder Berechtigung.
       - name: Berechtigungskatalog ist aktuell generiert
         run: python3 scripts/sync-permission-catalog.py --check
+
+      # Notfallmappe: Erwartungsliste (backend/app/core/recovery_kit_generated.py) muss zur Allowlist
+      # in scripts/lib/env.sh und zu den Secret-Dateien in scripts/deploy.sh passen.
+      - name: Notfallmappe-Katalog ist aktuell generiert
+        run: python3 scripts/sync-recovery-kit-catalog.py --check
 
       # Buchbare Features (Abo-Entitlements) kommen ausschliesslich aus permissions/features.json.
       - name: Feature-Katalog ist aktuell generiert

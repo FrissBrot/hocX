@@ -1975,7 +1975,8 @@
         "security-export": "Esportare dati di sicurezza",
         "security-resolve": "Associare uno pseudonimo a un account",
         "cloud-import-cancel": "Interrompere d’emergenza un’importazione di file",
-        "security-incident": "Gestire gli incidenti di sicurezza (stato, responsabile, note)"
+        "security-incident": "Gestire gli incidenti di sicurezza (stato, responsabile, note)",
+        "recovery-kit": "Kit di emergenza: mostra lo script"
       }
     },
     "integrations": {

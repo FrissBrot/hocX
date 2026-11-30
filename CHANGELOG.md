@@ -8,6 +8,27 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Sicherheit
+
+- **Notfallmappe für den Restore auf einem neuen Server.** Admin-Konsole › System › Backups hat den
+  Reiter «Notfallmappe» (nur Owner): ein Skript, das die Konsole aus dem aktuellen Stand erzeugt
+  (Version, Umgebung, erwartete `.env`-Schlüssel und Secret-Dateien dieser Version, aktive Funktionen,
+  Domains, Borg-Repository und -ID - keine Secret-Werte), wird erst nach Passkey-Bestätigung angezeigt
+  und auf dem Server als Deploy-Benutzer ausgeführt. Es liest `.env` (als Daten) und `.secrets/`,
+  prüft die Vollständigkeit, exportiert den Borg-Schlüssel und schreibt **eine** verschlüsselte Datei
+  `hocx-notfallmappe-<umgebung>-<datum>.yaml.gpg` (gpg AES256 bzw. age, Passwort interaktiv, 0600;
+  Klartext nur mit `--plaintext`), lesbar für Menschen (Kommentar je Schlüssel: wofür, was ohne
+  verloren geht) und Maschinen (YAML, Schema-Version, SHA-256-Prüfsumme). «Mappe erstellt und
+  abgelegt» speichert Zeitpunkt und Person (auditiert); ändert sich die Liste der Schlüssel, meldet
+  die Konsole die Mappe als veraltet. `deploy.sh <env> --restore-from-backup --recovery-kit <datei>`
+  liest die Mappe ein (Prüfsumme, Schema, Host-Key-Vergleich) und übernimmt die Werte, statt sie
+  abzufragen. Migration `0366_recovery_kit`.
+
+### Wichtig beim Update
+
+- Nach dem Update auf 1.9.1 als Owner unter System › Backups › «Notfallmappe» die Mappe erstellen,
+  ablegen und bestätigen - und nach jeder Secret-Rotation erneut.
+
 ## [1.9.0] - 2026-11-30
 
 ### Neu

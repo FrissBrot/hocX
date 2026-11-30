@@ -6,7 +6,8 @@
     "overview": "Panoramica",
     "history": "Cronologia",
     "restore": "Ripristino",
-    "settings": "Impostazioni"
+    "settings": "Impostazioni",
+    "recoveryKit": "Kit di emergenza"
   },
   "actions": {
     "backupNow": "Avvia backup ora",
@@ -813,5 +814,37 @@
       "restore": "In attesa del ripristino in corso. La verifica parte appena è terminato.",
       "job": "In attesa di un’operazione in corso. La verifica parte appena è terminata."
     }
+  },
+  "recoveryKit": {
+    "title": "Kit di emergenza",
+    "description": "Tutto ciò che serve per un ripristino su un nuovo server: .env, file segreti, passphrase e chiave Borg, ID del repository, chiave host della Storage Box e domini. Uno script raccoglie i valori direttamente sul server – la console non li vede mai.",
+    "neverConfirmed": "Per questa installazione non è ancora stato confermato alcun kit di emergenza. Senza di esso i backup si possono ripristinare su un nuovo server solo con grande fatica o per nulla.",
+    "lastConfirmed": "Ultima creazione il {date} da {email} (hocX {version}).",
+    "keysChanged": "L'elenco delle chiavi è cambiato dall'ultimo kit di emergenza – crearne uno nuovo.",
+    "addedKeys": "Nuove: {keys}",
+    "removedKeys": "Rimosse: {keys}",
+    "rotationHint": "Ricreare il kit dopo ogni cambio di chiave (rotazione, RUNBOOK sezione 31), dopo modifiche alla Storage Box e dopo un aggiornamento che aggiunge chiavi.",
+    "expected": "Previsti: {env, number} chiavi dal .env, {files, number} file segreti.",
+    "stepsTitle": "Come procedere",
+    "step1": "Mostrare lo script (conferma con passkey) e copiarlo.",
+    "step2": "Sul server hocX, come utente di deploy nella directory del progetto (ad es. sudo -iu hocx-deploy, poi cd al repository), incollarlo in un file, ad es. nano /tmp/notfallmappe.sh.",
+    "step3": "Eseguire: bash /tmp/notfallmappe.sh – chiede una password e scrive hocx-notfallmappe-<ambiente>-<data>.yaml.gpg (permessi 0600) nella directory home. I valori non compaiono mai nell'output.",
+    "step4": "Copiare il file dal server, conservarlo in un gestore di password o in cassaforte (password separata), cancellarlo sul server con shred -u.",
+    "step5": "Confermare qui: «Kit creato e archiviato».",
+    "privateKeyHint": "La chiave privata dei dump locali (dump-private.asc) volutamente non si trova sul server e non fa parte del kit – conservarla separatamente.",
+    "show": "Mostra script",
+    "hide": "Nascondi script",
+    "scriptLabel": "Script del kit di emergenza",
+    "scriptMeta": "Generato il {date} per l'ambiente {environment}. Non contiene chiavi – solo l'elenco previsto per questa versione.",
+    "copy": "Copia script",
+    "copied": "Script copiato negli appunti.",
+    "copyFailed": "Copia non possibile – selezionare il testo e copiarlo manualmente.",
+    "confirm": "Kit creato e archiviato",
+    "confirmTitle": "Conferma kit di emergenza",
+    "confirmMessage": "Il kit è stato creato completamente (script terminato senza valori mancanti), copiato dal server, archiviato in sicurezza e cancellato sul server?",
+    "confirmLabel": "Sì, archiviato",
+    "confirmed": "Kit di emergenza registrato come archiviato.",
+    "loadFailed": "Impossibile caricare lo stato del kit di emergenza.",
+    "failed": "Azione non riuscita."
   }
 }

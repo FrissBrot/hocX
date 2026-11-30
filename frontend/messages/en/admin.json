@@ -1975,7 +1975,8 @@
         "security-export": "Export security data",
         "security-resolve": "Map pseudonym to an account",
         "cloud-import-cancel": "Emergency-cancel a file import",
-        "security-incident": "Handle security incidents (status, assignee, notes)"
+        "security-incident": "Handle security incidents (status, assignee, notes)",
+        "recovery-kit": "Recovery kit: show script"
       }
     },
     "integrations": {

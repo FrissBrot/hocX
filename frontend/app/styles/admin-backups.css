@@ -466,3 +466,29 @@
   .modal-shell.backup-drawer { border-radius: 0; }
   .backup-wizard-body { padding: var(--space-4); }
 }
+
+/* Notfallmappe (1.9.1): Skript zum Kopieren, Anleitung, Status */
+.backup-kit-view { display: grid; gap: var(--space-4); }
+.backup-kit-view > * { min-width: 0; }
+.backup-kit-last { margin: 0; }
+.backup-kit-changed { display: grid; gap: var(--space-2); }
+.backup-kit-keys { margin: 0; font-family: var(--font-mono); word-break: break-all; }
+.backup-kit-steps { display: grid; gap: var(--space-2); margin: 0; padding-left: var(--space-5); }
+.backup-kit-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }
+.backup-kit-script-wrap { display: grid; gap: var(--space-2); min-width: 0; }
+.backup-kit-script-wrap .muted { margin: 0; }
+.backup-kit-script {
+  max-height: 420px;
+  margin: 0;
+  overflow: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  white-space: pre;
+}
+.backup-kit-script:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: 2px; }

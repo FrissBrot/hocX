@@ -132,6 +132,9 @@ Ausdruck plus Passphrase getrennt und offline aufbewahren (Tresor/Passwortmanage
 Passphrase **und** Schlüssel sind die Backups unbrauchbar – auch für Hetzner und für uns.
 Zusätzlich gehören `STORAGE_CREDENTIALS_KEY`, `ADMIN_AUTH_SECRET` und die `.env` in dieselbe
 Notfallmappe (für einen Restore auf einem neuen Server, siehe [Wiederherstellung](restore.md)).
+Ab hocX 1.9.1 erstellt Admin-Konsole › System › Backups › «Notfallmappe» ein Skript, das all das
+(inklusive Borg-Schlüssel-Export) in eine verschlüsselte Datei schreibt - siehe
+[Notfallmappe](restore.md#notfallmappe-ab-hocx-191).
 
 ### 6. Aktivieren und erstes Backup
 

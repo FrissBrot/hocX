@@ -293,6 +293,22 @@
       "admin_level": "W",
       "step_up": "backup-settings"
     },
+    "GET /api/admin/backups/recovery-kit": {
+      "handler": "admin_backups.recovery_kit_status",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "POST /api/admin/backups/recovery-kit/confirm": {
+      "handler": "admin_backups.recovery_kit_confirm",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "POST /api/admin/backups/recovery-kit/script": {
+      "handler": "admin_backups.recovery_kit_script",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "recovery-kit"
+    },
     "POST /api/admin/backups/restore-test": {
       "handler": "admin_backups.create_restore_test",
       "platform": true,

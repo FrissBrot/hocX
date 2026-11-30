@@ -6,7 +6,8 @@
     "overview": "Aperçu",
     "history": "Historique",
     "restore": "Restauration",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "recoveryKit": "Dossier d'urgence"
   },
   "actions": {
     "backupNow": "Lancer une sauvegarde",
@@ -813,5 +814,37 @@
       "restore": "En attente de la restauration en cours. La vérification démarre dès qu’elle est terminée.",
       "job": "En attente d’une tâche en cours. La vérification démarre dès qu’elle est terminée."
     }
+  },
+  "recoveryKit": {
+    "title": "Dossier d'urgence",
+    "description": "Tout ce dont une restauration sur un nouveau serveur a besoin : .env, fichiers secrets, phrase de passe et clé Borg, ID du dépôt, clé d'hôte de la Storage Box et domaines. Un script collecte les valeurs directement sur le serveur – la console ne les voit jamais.",
+    "neverConfirmed": "Aucun dossier d'urgence n'a encore été confirmé pour cette installation. Sans lui, les sauvegardes ne peuvent être restaurées sur un nouveau serveur qu'avec beaucoup d'efforts, voire pas du tout.",
+    "lastConfirmed": "Dernière création le {date} par {email} (hocX {version}).",
+    "keysChanged": "La liste des clés a changé depuis le dernier dossier d'urgence – veuillez en créer un nouveau.",
+    "addedKeys": "Nouvelles : {keys}",
+    "removedKeys": "Supprimées : {keys}",
+    "rotationHint": "Recréer le dossier après chaque changement de clé (rotation, RUNBOOK section 31), après des modifications de la Storage Box et après une mise à jour qui ajoute des clés.",
+    "expected": "Attendu : {env, number} clés du .env, {files, number} fichiers secrets.",
+    "stepsTitle": "Marche à suivre",
+    "step1": "Afficher le script (confirmation par passkey) et le copier.",
+    "step2": "Sur le serveur hocX, en tant qu'utilisateur de déploiement dans le répertoire du projet (p. ex. sudo -iu hocx-deploy, puis cd vers le dépôt), le coller dans un fichier, p. ex. nano /tmp/notfallmappe.sh.",
+    "step3": "Exécuter : bash /tmp/notfallmappe.sh – il demande un mot de passe et écrit hocx-notfallmappe-<environnement>-<date>.yaml.gpg (droits 0600) dans le répertoire personnel. Les valeurs n'apparaissent jamais dans la sortie.",
+    "step4": "Récupérer le fichier du serveur, le ranger dans un gestionnaire de mots de passe ou un coffre (mot de passe séparé), le supprimer sur le serveur avec shred -u.",
+    "step5": "Confirmer ici : « Dossier créé et rangé ».",
+    "privateKeyHint": "La clé privée des dumps locaux (dump-private.asc) ne se trouve volontairement pas sur le serveur et ne fait pas partie du dossier – la conserver séparément.",
+    "show": "Afficher le script",
+    "hide": "Masquer le script",
+    "scriptLabel": "Script du dossier d'urgence",
+    "scriptMeta": "Généré le {date} pour l'environnement {environment}. Ne contient aucune clé – seulement la liste attendue pour cette version.",
+    "copy": "Copier le script",
+    "copied": "Script copié dans le presse-papiers.",
+    "copyFailed": "Copie impossible – sélectionner le texte et le copier manuellement.",
+    "confirm": "Dossier créé et rangé",
+    "confirmTitle": "Confirmer le dossier d'urgence",
+    "confirmMessage": "Le dossier a-t-il été entièrement créé (script terminé sans valeurs manquantes), récupéré du serveur, rangé en sécurité et supprimé sur le serveur ?",
+    "confirmLabel": "Oui, rangé",
+    "confirmed": "Dossier d'urgence enregistré comme rangé.",
+    "loadFailed": "Impossible de charger l'état du dossier d'urgence.",
+    "failed": "L'action a échoué."
   }
 }
