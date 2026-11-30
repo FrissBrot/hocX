@@ -24,6 +24,13 @@ class PublicCustomerRead(BaseModel):
     logo: PublicCustomerLogo | None = None
 
 
+class PublicCustomerCountRead(BaseModel):
+    """Aggregierte, abgerundete Anzahl Organisationen («über N») - keine Namen, keine IDs.
+    None, solange es weniger als die Mindestzahl sind."""
+
+    organizations_at_least: int | None = None
+
+
 class PublicPlanRead(BaseModel):
     """Preiskarte der oeffentlichen Website. Bewusst ohne interne Felder (tenant_count,
     sort_order, is_bookable) - nur, was auf der Landing Page sichtbar ist."""
@@ -60,3 +67,5 @@ class PublicPlanComparisonRead(BaseModel):
 
     plans: list[PublicPlanRead]
     features: list[PublicFeatureRead]
+    # Mindestens ein buchbares Speicher-Zusatzpaket im Katalog (Hinweis unter den Preiskarten)
+    storage_packages_available: bool = False

@@ -33,17 +33,18 @@ describe("AdminSubprocessors (Plattform-Admin › Rechtliches)", () => {
 
     expect(screen.getByRole("alert").textContent).toContain("Die Liste ist leer");
     // Leere Liste: nichts zu informieren
-    expect(screen.getByRole("button", { name: "Vereine informieren" })).toBeDisabled();
-    expect(screen.getByText("Die Liste wurde noch nie gepflegt.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Organisationen informieren" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Eintrag hinzufügen" }).className).toBe("button-primary");
+    expect(screen.getByText(/Die Liste wurde noch nie gepflegt\./)).toBeTruthy();
   });
 
-  it("legt einen Eintrag über den Passkey an, ohne die Vereine automatisch zu benachrichtigen", async () => {
+  it("legt einen Eintrag über den Passkey an, ohne die Organisationen automatisch zu benachrichtigen", async () => {
     stepUpFetchMock.mockResolvedValue(filled);
     render(<AdminSubprocessors initialList={empty} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Eintrag hinzufügen" }));
     const dialog = screen.getByRole("dialog", { name: "Unterauftragsbearbeiter hinzufügen" });
-    expect(within(dialog).getByText(/Die Vereine informierst du danach mit «Vereine informieren»/)).toBeTruthy();
+    expect(within(dialog).getByText(/Die Organisationen informierst du danach mit «Organisationen informieren»/)).toBeTruthy();
     const save = within(dialog).getByRole("button", { name: "Speichern" });
     expect(save).toBeDisabled();
     fireEvent.change(within(dialog).getByLabelText("Anbieter"), { target: { value: " Beispiel Hosting AG " } });
@@ -69,46 +70,56 @@ describe("AdminSubprocessors (Plattform-Admin › Rechtliches)", () => {
     stepUpFetchMock.mockResolvedValue({ ...empty, changed_at: "2026-11-28T11:00:00Z" });
     render(<AdminSubprocessors initialList={filled} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Aktionen für Beispiel Hosting AG" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Löschen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Beispiel Hosting AG löschen" }));
     await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1));
+    expect(confirmMock.mock.calls[0][0]).toMatchObject({ title: "«Beispiel Hosting AG» aus der Liste löschen?", tone: "danger" });
     expect(stepUpFetchMock).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Aktionen für Beispiel Hosting AG" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Löschen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Beispiel Hosting AG löschen" }));
     await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("platform-settings", "/api/admin/subprocessors/s1", { method: "DELETE", body: "" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Beispiel Hosting AG" })).toBeNull());
   });
 
-  it("weist darauf hin, dass die Liste seit der letzten Information geändert wurde", () => {
+  it("weist darauf hin, dass die Liste seit der letzten Information geändert wurde, mit «informieren» als Hauptaktion", () => {
     const { unmount } = render(<AdminSubprocessors initialList={filled} />);
-    expect(screen.getByText("Die Vereine wurden über diese Liste noch nie informiert.")).toBeTruthy();
+    expect(screen.getByText("Organisationen noch nicht informiert")).toBeTruthy();
+    expect(screen.getByText("Die Admins der Organisationen wurden über diese Liste noch nie informiert.")).toBeTruthy();
     unmount();
 
     render(<AdminSubprocessors initialList={{ ...filled, notified_at: "2026-11-20T09:00:00Z" }} />);
-    expect(screen.getByText(/seit der letzten Information der Vereine .* geändert/)).toBeTruthy();
+    expect(screen.getByText(/Die Liste wurde am 28.11.2026 geändert. .* zuletzt am 20.11.2026 informiert/)).toBeTruthy();
+    // Eintrag seit der Information geändert: markiert
+    expect(within(screen.getByRole("button", { name: "Beispiel Hosting AG" }).closest("tr")!).getByText("geändert 28.11.2026")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Organisationen informieren" }).className).toBe("button-primary");
+    expect(screen.getByRole("button", { name: "Eintrag hinzufügen" }).className).toBe("button-secondary");
+    expect(document.querySelectorAll(".button-primary")).toHaveLength(1);
+  });
+
+  it("verlinkt die öffentliche Seite, wenn sie erreichbar ist", () => {
+    render(<AdminSubprocessors initialList={filled} publicUrl="https://website.example/subprocessors" />);
+    expect(screen.getByRole("link", { name: "Öffentliche Seite" }).getAttribute("href")).toBe("https://website.example/subprocessors");
   });
 
   it("zeigt ohne ausstehende Änderung nur, wann zuletzt informiert wurde", () => {
     render(<AdminSubprocessors initialList={{ ...filled, notified_at: "2026-11-28T12:00:00Z", notice_pending: false }} />);
 
-    expect(screen.getByText(/Vereine zuletzt informiert:/)).toBeTruthy();
+    expect(screen.getByText(/Organisationen zuletzt informiert:/)).toBeTruthy();
     expect(screen.queryByText(/noch nicht informiert/)).toBeNull();
   });
 
-  it("«Vereine informieren»: Vorschau des Empfängerkreises, optionales Datum und Text, Versand über den Passkey", async () => {
+  it("«Organisationen informieren»: Vorschau des Empfängerkreises, optionales Datum und Text, Versand über den Passkey", async () => {
     browserApiFetchMock.mockResolvedValue({ tenants: 3, recipients: 5 });
     stepUpFetchMock.mockResolvedValue({ ...filled, notified_at: "2026-11-28T12:00:00Z", notice_pending: false, tenants: 3, recipients: 5 });
     render(<AdminSubprocessors initialList={filled} />);
 
-    const open = screen.getByRole("button", { name: "Vereine informieren" });
+    const open = screen.getByRole("button", { name: "Organisationen informieren" });
     open.focus();
     expect(document.activeElement).toBe(open);
     fireEvent.click(open);
-    const dialog = screen.getByRole("dialog", { name: "Vereine informieren" });
+    const dialog = screen.getByRole("dialog", { name: "Organisationen informieren" });
     const send = within(dialog).getByRole("button", { name: "Jetzt informieren" });
     expect(send).toBeDisabled(); // erst mit Vorschau
-    expect(await within(dialog).findByText("5 Admins in 3 Vereinen erhalten die E-Mail.")).toBeTruthy();
+    expect(await within(dialog).findByText("5 Admins in 3 Organisationen erhalten die E-Mail.")).toBeTruthy();
     expect(browserApiFetchMock).toHaveBeenCalledWith("/api/admin/subprocessors/notify-preview");
     const dateField = within(dialog).getByRole("textbox", { name: /Datum des Wechsels/ });
     fireEvent.change(dateField, { target: { value: "01.02.2027" } });
@@ -119,16 +130,17 @@ describe("AdminSubprocessors (Plattform-Admin › Rechtliches)", () => {
     await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("platform-settings", "/api/admin/subprocessors/notify", {
       method: "POST", body: JSON.stringify({ effective_date: "2027-02-01", message: "Wechsel des Hosting-Anbieters" }),
     }));
-    await waitFor(() => expect(toastMock).toHaveBeenCalledWith("5 Admins in 3 Vereinen informiert.", "success"));
+    await waitFor(() => expect(toastMock).toHaveBeenCalledWith("5 Admins in 3 Organisationen informiert.", "success"));
     expect(screen.queryByText(/noch nie informiert/)).toBeNull();
+    expect(screen.queryByText("Organisationen noch nicht informiert")).toBeNull();
   });
 
   it("verschickt nichts, wenn es keine Empfänger gibt", async () => {
     browserApiFetchMock.mockResolvedValue({ tenants: 0, recipients: 0 });
     render(<AdminSubprocessors initialList={filled} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Vereine informieren" }));
-    const dialog = screen.getByRole("dialog", { name: "Vereine informieren" });
+    fireEvent.click(screen.getByRole("button", { name: "Organisationen informieren" }));
+    const dialog = screen.getByRole("dialog", { name: "Organisationen informieren" });
     expect(await within(dialog).findByText(/keine Empfänger/)).toBeTruthy();
     expect(within(dialog).getByRole("button", { name: "Jetzt informieren" })).toBeDisabled();
     expect(stepUpFetchMock).not.toHaveBeenCalled();

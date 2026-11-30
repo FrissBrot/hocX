@@ -21,6 +21,8 @@ import { Modal } from "@/components/ui/modal";
 import { computePopoverPosition, Popover, usePopoverDismiss } from "@/components/ui/popover";
 import { SearchInput } from "@/components/ui/search-input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { Switch } from "@/components/ui/switch";
+import { isHolidayEvent } from "@/lib/events/categories";
 import { browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { useToast } from "@/contexts/toast-context";
@@ -80,6 +82,9 @@ type TimeFilter = "upcoming" | "all" | "past";
 
 // Sidebar-Eintrag für Termine ohne Tag.
 const NO_TAG_FILTER = "__no_tag__";
+// Info-Termine «Ferien & Feiertage» (OpenHolidays, lib/events/categories.ts) als eigener Eintrag der Seitenleiste
+const HOLIDAY_FILTER = "__holidays__";
+const HOLIDAYS_HIDDEN_KEY = "hocx.events.hideHolidays";
 
 // Zyklus-Filter: aktuelle Periode aller Zyklen oder nur eines bestimmten (Zyklus-ID).
 const ALL_CYCLES_FILTER = "all";
@@ -114,6 +119,7 @@ export function EventManager({
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [search, setSearch] = useState("");
   const [tagFilter, setTagFilter] = useState("all");
+  const [hideHolidays, setHideHolidays] = useState(false);
   const [timeFilter, setTimeFilter] = useState<TimeFilter>("all");
   const [rowFields, setRowFields] = useState<Set<RowFieldKey>>(() => new Set(DEFAULT_ROW_FIELDS));
   const [createDate, setCreateDate] = useState<string | null>(null);
@@ -217,29 +223,52 @@ export function EventManager({
   }
 
   // Basis für Sidebar-Zähler und Liste: nur der Zyklus-Filter, noch ohne Tag/Zeit/Suche.
+  // Gemerkte Wahl «Ferien & Feiertage zeigen» (nur Komfort je Browser, ohne Speicher gilt «zeigen»)
+  useEffect(() => {
+    try {
+      setHideHolidays(window.localStorage.getItem(HOLIDAYS_HIDDEN_KEY) === "1");
+    } catch {
+      // Speicher gesperrt (privates Fenster): Standard bleibt
+    }
+  }, []);
+
+  function changeHideHolidays(hidden: boolean) {
+    setHideHolidays(hidden);
+    if (hidden && tagFilter === HOLIDAY_FILTER) setTagFilter("all");
+    try {
+      window.localStorage.setItem(HOLIDAYS_HIDDEN_KEY, hidden ? "1" : "0");
+    } catch {
+      // Speicher gesperrt: Wahl gilt nur für diese Ansicht
+    }
+  }
+
   const periodEvents = useMemo(
-    () => (showAllPeriods ? events : events.filter((event) => isInCurrentPeriod(event))),
+    () => (showAllPeriods ? events : events.filter((event) => isInCurrentPeriod(event))).filter((event) => !hideHolidays || !isHolidayEvent(event)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeCycles, events, showAllPeriods]
+    [activeCycles, events, showAllPeriods, hideHolidays]
   );
 
   const tagCounts = useMemo(() => {
     const counts = new Map<string, number>();
     let untagged = 0;
+    let holidays = 0;
     periodEvents.forEach((event) => {
       const tag = (event.tag ?? "").trim();
-      if (tag) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      if (isHolidayEvent(event)) holidays += 1;
+      else if (tag) counts.set(tag, (counts.get(tag) ?? 0) + 1);
       else untagged += 1;
     });
     const tags = sortTagsByImportance(Array.from(counts.entries()), tagConfig, ([tag]) => tag);
-    return { tags, untagged };
+    return { tags, untagged, holidays };
   }, [periodEvents, tagConfig]);
 
   // Verschwindet der gewählte Tag durch einen Zykluswechsel aus der Seitenleiste, wieder alle zeigen.
   useEffect(() => {
     if (tagFilter === "all") return;
     const stillListed =
-      tagFilter === NO_TAG_FILTER ? tagCounts.untagged > 0 : tagCounts.tags.some(([tag]) => tag === tagFilter);
+      tagFilter === NO_TAG_FILTER ? tagCounts.untagged > 0
+        : tagFilter === HOLIDAY_FILTER ? tagCounts.holidays > 0
+          : tagCounts.tags.some(([tag]) => tag === tagFilter);
     if (!stillListed) setTagFilter("all");
   }, [tagCounts, tagFilter]);
 
@@ -253,7 +282,10 @@ export function EventManager({
         if (timeFilter === "upcoming" && isPast) return false;
         if (timeFilter === "past" && !isPast) return false;
         const tag = (event.tag ?? "").trim();
-        if (tagFilter === NO_TAG_FILTER ? tag !== "" : tagFilter !== "all" && tag !== tagFilter) {
+        const holiday = isHolidayEvent(event);
+        if (tagFilter === HOLIDAY_FILTER) {
+          if (!holiday) return false;
+        } else if (tagFilter === NO_TAG_FILTER ? tag !== "" || holiday : tagFilter !== "all" && tag !== tagFilter) {
           return false;
         }
         if (!query) {
@@ -373,7 +405,7 @@ export function EventManager({
   function filterSummary(): string {
     const count = filteredEvents.length;
     const query = search.trim();
-    const tag = tagFilter === NO_TAG_FILTER ? t("noTag") : tagFilter;
+    const tag = tagFilter === NO_TAG_FILTER ? t("noTag") : tagFilter === HOLIDAY_FILTER ? t("holidays.label") : tagFilter;
     if (tagFilter !== "all" && query) return t("list.summaryTagQuery", { count, tag, query });
     if (tagFilter !== "all") return t("list.summaryTag", { count, tag });
     return t("list.summaryQuery", { count, query });
@@ -546,6 +578,7 @@ export function EventManager({
                 </span>
               ) : null}
               {item.is_cancelled ? <Badge variant="danger">{t("columns.cancelled")}</Badge> : null}
+              {isHolidayEvent(item) ? <Badge variant="info">{t("holidays.label")}</Badge> : null}
               {item.event_end_date && item.event_end_date !== item.event_date ? (
                 <span className="event-list-meta-item">{formatDateRange(item.event_date, item.event_end_date)}</span>
               ) : null}
@@ -788,7 +821,28 @@ export function EventManager({
                   <span className="event-tag-sidebar-count">{tagCounts.untagged}</span>
                 </button>
               )}
+              {tagCounts.holidays > 0 && (
+                <button
+                  type="button"
+                  className={`event-tag-sidebar-item${tagFilter === HOLIDAY_FILTER ? " event-tag-sidebar-item-active" : ""}`}
+                  aria-pressed={tagFilter === HOLIDAY_FILTER}
+                  onClick={() => setTagFilter(HOLIDAY_FILTER)}
+                >
+                  <span className="event-tag-dot event-tag-dot-holiday" />
+                  <span className="event-tag-sidebar-label">{t("holidays.label")}</span>
+                  <span className="event-tag-sidebar-count">{tagCounts.holidays}</span>
+                </button>
+              )}
             </div>
+            {hideHolidays || tagCounts.holidays > 0 ? (
+              <Switch
+                className="event-holiday-switch"
+                checked={!hideHolidays}
+                onChange={(shown) => changeHideHolidays(!shown)}
+                label={t("holidays.show")}
+                help={t("holidays.showHelp")}
+              />
+            ) : null}
           </aside>
 
           <div className="event-main">

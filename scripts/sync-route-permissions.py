@@ -254,6 +254,17 @@ def _route_decorators(node: ast.FunctionDef | ast.AsyncFunctionDef):
         if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id == "router" and func.attr in METHODS:
             path = decorator.args[0].value if decorator.args and isinstance(decorator.args[0], ast.Constant) else ""
             yield func.attr.upper(), path
+        elif isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id == "router" and func.attr == "api_route":
+            # Mehrere Methoden an einer Route (CalDAV: PROPFIND, REPORT …): methods=[…] als Liste
+            # von Konstanten oder als Name einer Modulkonstante (dann als «*»)
+            path = decorator.args[0].value if decorator.args and isinstance(decorator.args[0], ast.Constant) else ""
+            methods = next((kw.value for kw in decorator.keywords if kw.arg == "methods"), None)
+            if isinstance(methods, (ast.List, ast.Tuple)):
+                for item in methods.elts:
+                    if isinstance(item, ast.Constant):
+                        yield str(item.value).upper(), path
+            else:
+                yield "ANY", path
 
 
 def build() -> dict[str, dict]:

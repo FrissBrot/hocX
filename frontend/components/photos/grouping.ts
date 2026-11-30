@@ -63,6 +63,33 @@ function groupContextLabel(items: FileOverviewItem[], groupDate: string): string
   return dayLabel ? `${base}, ${dayLabel}` : base;
 }
 
+export type PhotoDayEvent = {
+  /** Anlass des Tages (Termin-/Protokolltitel bzw. Zyklus-Album), Mehrheit der Fotos. */
+  name: string;
+  /** Tag im mehrtägigen Termin (1-basiert) und dessen Dauer; fehlt bei eintägigem/ohne Termin. */
+  day?: number;
+  days?: number;
+};
+
+// Anlass eines Tages für die Ortsangabe der Zeitleiste (photo-timeline.tsx): kurz gehalten, daher
+// nur ein Name (Kontext vor Zyklus-Album) statt der zusammengesetzten Überschrift.
+export function groupEventInfo(items: FileOverviewItem[], groupDate: string): PhotoDayEvent | undefined {
+  const contextLabel = mostFrequent(items.map((item) => item.context_label).filter((label): label is string => Boolean(label)));
+  const albumName = mostFrequent(items.flatMap((item) => item.albums.filter((album) => album.kind === "cycle").map((album) => album.name)));
+  const name = contextLabel ?? albumName;
+  if (!name) return undefined;
+  const range = mostFrequent(
+    items
+      .filter((item) => item.ref_date && item.ref_end_date && item.ref_end_date > item.ref_date)
+      .map((item) => `${item.ref_date}|${item.ref_end_date}`),
+  );
+  if (!range) return { name };
+  const [from, to] = range.split("|");
+  const day = daysBetween(from, groupDate) + 1;
+  const days = daysBetween(from, to) + 1;
+  return day >= 1 && day <= days ? { name, day, days } : { name };
+}
+
 // Groups a page of photos (already sorted by group_date, newest first) into contiguous
 // date sections - only meaningful while sorted that way, since grouping doesn't itself
 // re-sort. Each item's own group_date/context_label/albums come from the backend (see

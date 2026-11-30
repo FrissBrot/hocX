@@ -21,6 +21,10 @@ const publicLinkHeaderRules = [
   { source: "/share/:path*", headers: [noIndexHeader, noReferrerHeader] },
   { source: "/abgabe/:path*", headers: [noIndexHeader, noReferrerHeader] },
   { source: "/auth/:path*", headers: [noIndexHeader] },
+  // Ziel des QR-Codes «Pendenzen in Apple Erinnerungen» (Einmal-Ticket im Fragment, das nie im
+  // Referer steht). Bewusst nicht no-referrer: dann sendet der Browser beim Formular-POST
+  // «Origin: null», und die Origin-Prüfung des Backends lehnt den Profil-Download ab.
+  { source: "/connections/apple-profile", headers: [noIndexHeader, { key: "Referrer-Policy", value: "same-origin" }] },
 ];
 
 const apiProxyTarget = process.env.FRONTEND_API_PROXY_TARGET?.replace(/\/$/, "");
@@ -64,6 +68,11 @@ const nextConfig = {
       },
       ...publicLinkHeaderRules,
     ];
+  },
+  // CalDAV-Erkennung (RFC 6764): Kalender-Apps fragen /.well-known/caldav (auch per PROPFIND) und
+  // folgen der Weiterleitung auf den Kontext-Pfad des Backends (routes/caldav.py).
+  async redirects() {
+    return [{ source: "/.well-known/caldav", destination: "/api/caldav/", statusCode: 301 }];
   },
   async rewrites() {
     if (!apiProxyTarget) {

@@ -367,7 +367,8 @@
       "account_password_reset": "Mot de passe",
       "album_partner": "Album partagé",
       "submission_access": "Dépôt personnel",
-      "claude_connection": "Claude"
+      "claude_connection": "Claude",
+      "caldav_connection": "Rappels"
     },
     "reason": {
       "share_files": "Lien public vers {count, plural, one {# fichier} other {# fichiers}}",
@@ -381,7 +382,8 @@
       "album_partner": "Album partagé avec {partner}{status, select, pending { (invitation en attente)} other {}}{publicLinks, select, 1 { ; le partenaire peut créer des liens publics} other {}}",
       "unknown": "Accès public (nouveau type)",
       "submission_access": "Lien personnel de {person} pour « {assignment} » : {level, select, manage {consulter, retirer et redéposer} other {consulter}}",
-      "claude_connection": "Connexion Claude « {name} » de {person} (lecture seule : {areas}){status, select, pending { – pas encore connectée} other {{hasClient, select, yes { – connectée à {client}} other {}}}}"
+      "claude_connection": "Connexion Claude « {name} » de {person} (lecture seule : {areas}){status, select, pending { – pas encore connectée} other {{hasClient, select, yes { – connectée à {client}} other {}}}}",
+      "caldav_connection": "Tâches sur l'appareil « {device} » de {person} ({scope, select, all {toutes les visibles} other {les siennes}}{tags, select, 0 {} other {, avec filtre de tags}} ; {write, select, 1 {cocher autorisé} other {lecture seule}})"
     },
     "expiry": {
       "date": "jusqu'au {date}",
@@ -577,11 +579,11 @@
   },
   "externalSources": {
     "eyebrow": "Connexions",
-    "intro": "Importe dans hocX le programme d’un camp eCamp. Il en résulte des activités : les photos y sont associées selon leur heure de prise de vue et peuvent ensuite être recherchées.",
+    "intro": "Importe dans hocX des données d’autres services : le programme d’un camp eCamp sous forme d’activités (les photos y sont associées selon leur heure de prise de vue et peuvent ensuite être recherchées) ou les jours fériés et vacances scolaires sous forme d’événements.",
     "add": "Connecter une source",
     "openActivities": "Voir les activités",
     "emptyTitle": "Aucune source connectée",
-    "emptyText": "Connecte ci-dessous un camp eCamp pour que hocX récupère son programme sous forme d’activités. Sans connexion, tu peux aussi créer des activités à la main ou par CSV.",
+    "emptyText": "Connecte une source ci-dessous : un camp eCamp pour que hocX récupère son programme sous forme d’activités, ou « Jours fériés et vacances scolaires » pour ta région. Tu peux aussi créer des activités à la main ou par CSV.",
     "providerLine": "{provider} ({host})",
     "status": {
       "active": "Active",
@@ -595,7 +597,8 @@
     "mode": {
       "once": "Synchronisation manuelle",
       "stored": "Synchronisation automatique",
-      "file": "Fichier de programme"
+      "file": "Fichier de programme",
+      "none": "Synchronisation hebdomadaire"
     },
     "facts": {
       "activities": "Activités",
@@ -710,15 +713,15 @@
       "label": "Comment ça marche",
       "connect": {
         "title": "Connecter une source",
-        "text": "Un camp eCamp, avec ta connexion eCamp ou un fichier de programme."
+        "text": "Un camp eCamp, avec ta connexion eCamp ou un fichier de programme, ou les jours fériés et vacances scolaires de ton pays, canton et commune."
       },
       "fetch": {
-        "title": "Récupérer les activités",
-        "text": "Les blocs du programme arrivent dans hocX avec l’heure et le lieu."
+        "title": "Récupérer les données",
+        "text": "Les blocs du programme arrivent comme activités avec l’heure et le lieu, les jours fériés et vacances comme événements. hocX synchronise régulièrement."
       },
       "find": {
-        "title": "Trouver les photos",
-        "text": "Les photos rejoignent l’activité correspondante grâce à l’heure de prise de vue."
+        "title": "Utiliser",
+        "text": "Les photos rejoignent l’activité correspondante grâce à l’heure de prise de vue ; les jours fériés figurent dans la liste des événements et, si tu le souhaites, dans l’abonnement au calendrier."
       }
     },
     "connectedTitle": "Sources connectées",
@@ -751,6 +754,12 @@
         "mark": "eC",
         "brings": "Programme du camp : chaque bloc du programme devient une activité avec heure et lieu.",
         "sourcesHead": "Camps de cette connexion"
+      },
+      "openholidays": {
+        "name": "Jours fériés et vacances scolaires",
+        "mark": "JF",
+        "brings": "Jours fériés et vacances scolaires de ton canton comme rendez-vous – mis à jour automatiquement.",
+        "sourcesHead": "Calendriers de cette connexion"
       }
     },
     "syncWithLogin": "Se connecter et synchroniser",
@@ -813,6 +822,111 @@
       "readProgram": "Importer le programme",
       "finish": "Terminé",
       "rateLimitNote": "Au maximum 5 connexions par 10 minutes."
+    },
+    "holidays": {
+      "authPublic": "Données publiques, sans connexion",
+      "authEvents": "Comme rendez-vous « Jours fériés et vacances »",
+      "license": "Données : OpenHolidays API (ODbL)",
+      "createdToast": "{count, plural, =0 {Connecté, pas encore de rendez-vous dans la période.} one {Connecté : # rendez-vous importé.} other {Connecté : # rendez-vous importés.}}",
+      "keptToast": "{count, plural, one {# rendez-vous modifié à la main est resté inchangé.} other {# rendez-vous modifiés à la main sont restés inchangés.}}",
+      "createTitle": "Configurer jours fériés et vacances scolaires",
+      "editTitle": "Modifier jours fériés et vacances scolaires",
+      "intro": "Récupère jours fériés et vacances scolaires de l'OpenHolidays API et les crée comme rendez-vous – pour l'année en cours et les deux suivantes.",
+      "guide": {
+        "label": "Comment ça marche",
+        "where": "Choisis le pays et le(s) canton(s) ; pour les fêtes locales (p. ex. Sechseläuten), aussi la commune.",
+        "what": "Choisis ce que tu veux : jours fériés, vacances scolaires, fêtes facultatives ou bancaires.",
+        "sync": "hocX synchronise chaque semaine. Les rendez-vous que tu modifies à la main restent tels quels."
+      },
+      "country": "Pays",
+      "loading": "Chargement …",
+      "suggested": "Proposé d'après les lieux des photos du club.",
+      "regions": "Cantons / régions",
+      "regionsNone": "Uniquement les jours fériés nationaux",
+      "regionsHelp": "Plusieurs possibles. Les jours identiques sont regroupés, sinon la région figure entre parenthèses.",
+      "regionsCountry": "national",
+      "locals": "Communes (facultatif)",
+      "localsNone": "Aucune commune",
+      "localsHelp": "Uniquement pour les fêtes locales d'une commune ou d'un district.",
+      "groups": "Type d'école",
+      "groupsAll": "Toutes les écoles",
+      "groupsNone": "Pas de distinction",
+      "groupsHelp": "Là où les cantons distinguent (école obligatoire, secondaire II, professionnelle). Par défaut : école obligatoire.",
+      "kinds": "Quoi importer ?",
+      "kind": {
+        "public": "Jours fériés",
+        "school": "Vacances scolaires",
+        "optional": "Fêtes facultatives",
+        "bank": "Jours fériés bancaires"
+      },
+      "kindHelp": {
+        "public": "Jours fériés légaux du pays et des cantons choisis.",
+        "school": "Vacances scolaires de plusieurs jours des cantons choisis.",
+        "optional": "Fêtes seulement partiellement chômées (p. ex. Saint-Berchtold à Zurich).",
+        "bank": "Jours de fermeture des banques."
+      },
+      "nothingSelected": "Choisis au moins un type.",
+      "regionRequired": "Les vacances scolaires nécessitent au moins un canton.",
+      "mode": "Comment les rendez-vous apparaissent-ils ?",
+      "modeInfo": "Jours fériés et vacances (info seulement)",
+      "modeInfoHint": "Catégorie propre : pas de photos, présences, amendes, cycles ni statistiques. Sélectionnable dans les listes de rendez-vous des procès-verbaux.",
+      "modeEvents": "Comme rendez-vous normaux",
+      "modeEventsHint": "Comportement comme tout autre rendez-vous (photos, cycles, statistiques).",
+      "name": "Nom dans hocX",
+      "defaultName": "Jours fériés {regions}",
+      "defaultNameCountry": "Jours fériés {country}",
+      "preview": "Aperçu",
+      "previewHint": "Choisis le pays et les types pour voir ce qui sera importé.",
+      "previewLoading": "Chargement de l'aperçu …",
+      "previewDays": "{count, plural, one {# jour} other {# jours}}",
+      "previewEvents": "{count, plural, one {# rendez-vous} other {# rendez-vous}}",
+      "previewFirst": "Prochaines entrées",
+      "previewEmpty": "Aucune entrée dans la période pour cette sélection.",
+      "previewAnnounce": "{count, plural, one {Aperçu : # rendez-vous} other {Aperçu : # rendez-vous}}",
+      "previewError": "L'aperçu n'a pas pu être chargé.",
+      "loadError": "Les pays et régions n'ont pas pu être chargés.",
+      "saveError": "L'enregistrement a échoué.",
+      "halfDay": "Demi-journée",
+      "modifiedKept": "{count, plural, one {# rendez-vous a été modifié à la main et reste inchangé.} other {# rendez-vous ont été modifiés à la main et restent inchangés.}}",
+      "create": "Connecter et importer",
+      "save": "Enregistrer et synchroniser",
+      "factEvents": "Rendez-vous",
+      "factEventsValue": "{count, plural, one {# rendez-vous} other {# rendez-vous}}",
+      "factModified": "Modifiés à la main",
+      "factRegions": "Régions",
+      "factKinds": "Types",
+      "disconnectDescription": "« {name} » sera déconnecté. hocX ne synchronisera plus rien.",
+      "disconnectLegend": "{count, plural, =0 {Que deviennent les rendez-vous ?} one {Que devient le # rendez-vous ?} other {Que deviennent les # rendez-vous ?}}",
+      "disconnectKeep": "Garder les rendez-vous",
+      "disconnectKeepHint": "Ils restent comme rendez-vous propres et ne sont plus mis à jour.",
+      "disconnectDelete": "Supprimer les rendez-vous",
+      "disconnectDeleteHint": "Les rendez-vous modifiés à la main et ceux avec procès-verbal, remises ou photos restent malgré tout.",
+      "disconnectAndKeep": "Déconnecter, garder les rendez-vous",
+      "disconnectAndDelete": "Déconnecter et supprimer les rendez-vous",
+      "errors": {
+        "bad_request": "L'OpenHolidays API a refusé la requête.",
+        "bad_response": "L'OpenHolidays API a répondu de façon inattendue.",
+        "instance_changed": "L'adresse de l'OpenHolidays API a changé. Merci de te reconnecter.",
+        "internal": "Erreur inattendue lors de la synchronisation. L'équipe est informée.",
+        "invalid_config": "Le réglage n'est pas valable.",
+        "invalid_country": "Ce pays n'est pas pris en charge.",
+        "invalid_groups": "Un type d'école ne correspond pas au pays.",
+        "invalid_mode": "Affichage inconnu.",
+        "invalid_regions": "Une région ne correspond pas au pays.",
+        "name_required": "Merci d'indiquer un nom.",
+        "network": "L'OpenHolidays API n'est pas joignable pour le moment. hocX réessaiera plus tard.",
+        "not_found": "Introuvable.",
+        "not_supported": "Impossible pour les jours fériés.",
+        "nothing_selected": "Choisis au moins un type.",
+        "provider_disabled": "Les jours fériés et vacances scolaires sont désactivés sur ce serveur.",
+        "region_required": "Les vacances scolaires nécessitent au moins un canton.",
+        "server_error": "L'OpenHolidays API signale une erreur. hocX réessaiera plus tard.",
+        "sync_running": "Une synchronisation est en cours. Merci de patienter.",
+        "throttled": "Trop de requêtes vers l'OpenHolidays API. Merci de réessayer plus tard.",
+        "too_many_connections": "Au maximum cinq connexions de jours fériés par club.",
+        "too_many_records": "Trop d'entrées pour cette sélection.",
+        "creator_no_permission": "La personne qui a configuré la connexion n'a plus le droit « Gérer les sources externes ». « Synchroniser » reprend la connexion."
+      }
     }
   },
   "dpa": {
@@ -861,5 +975,13 @@
     "regenerateConfirm": "Aussi les existantes",
     "regenerateSkip": "Nouveaux envois uniquement",
     "regenerateQueued": "Activé, {count, plural, one {# vidéo est traitée} other {# vidéos sont traitées}} en arrière-plan."
+  },
+  "caldav": {
+    "title": "Apps de calendrier",
+    "label": "Autoriser de cocher depuis les apps de calendrier",
+    "hint": "Les membres peuvent cocher leurs tâches dans Apple Rappels et apps similaires (chaque connexion reste en lecture seule tant que la personne ne l'active pas). Désactivé : toutes les connexions en consultation.",
+    "saved": "Enregistré",
+    "saveFailed": "Le réglage n'a pas pu être enregistré.",
+    "loadFailed": "Le réglage n'a pas pu être chargé."
   }
 }

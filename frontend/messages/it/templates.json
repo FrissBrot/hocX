@@ -556,7 +556,9 @@
       "sortAsc": "Prima i meno recenti",
       "sortDesc": "Prima i più recenti",
       "limit": "Al massimo",
-      "limitPlaceholder": "tutti"
+      "limitPlaceholder": "tutti",
+      "includeHolidays": "Includi festività e vacanze scolastiche",
+      "includeHolidaysHelp": "Anche le festività e vacanze scolastiche importate (Impostazioni › Fonti esterne) vengono elencate."
     },
     "cycle": {
       "none": "Nessun filtro ciclo",

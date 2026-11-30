@@ -1273,9 +1273,83 @@
       "handler": "auth.tenant_by_domain",
       "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
     },
+    "ANY /api/caldav": {
+      "handler": "caldav.caldav_root",
+      "requires": [
+        "meetings.read"
+      ],
+      "serves_files": true
+    },
+    "GET /api/caldav-connections": {
+      "handler": "caldav_connections.list_caldav_connections",
+      "branches": [
+        "meetings.read"
+      ],
+      "note": "eigene CalDAV-Verbindungen (Kalender-Apps)"
+    },
+    "POST /api/caldav-connections": {
+      "handler": "caldav_connections.create_caldav_connection",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "POST /api/caldav-connections/preview": {
+      "handler": "caldav_connections.preview_caldav_connection",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "DELETE /api/caldav-connections/{connection_id}": {
+      "handler": "caldav_connections.revoke_caldav_connection",
+      "note": "eigene CalDAV-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug)"
+    },
+    "GET /api/caldav-connections/{connection_id}": {
+      "handler": "caldav_connections.get_caldav_connection",
+      "branches": [
+        "meetings.read"
+      ],
+      "note": "eigene CalDAV-Verbindung (Prüfung «Verbindung erkannt»)"
+    },
+    "PATCH /api/caldav-connections/{connection_id}": {
+      "handler": "caldav_connections.update_caldav_connection",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "POST /api/caldav-connections/{connection_id}/reset-password": {
+      "handler": "caldav_connections.reset_caldav_password",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "GET /api/caldav-settings": {
+      "handler": "caldav_connections.get_caldav_settings",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "PATCH /api/caldav-settings": {
+      "handler": "caldav_connections.update_caldav_settings",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "ANY /api/caldav/{path:path}": {
+      "handler": "caldav.caldav_endpoint",
+      "requires": [
+        "meetings.read"
+      ],
+      "serves_files": true
+    },
     "GET /api/calendar-feeds": {
       "handler": "calendar_feeds.list_calendar_feeds",
       "note": "eigene Kalender-Abos"
+    },
+    "GET /api/calendar-feeds/tag-options": {
+      "handler": "calendar_feeds.calendar_feed_tag_options",
+      "requires": [
+        "meetings.read"
+      ]
     },
     "DELETE /api/calendar-feeds/{kind}": {
       "handler": "calendar_feeds.delete_calendar_feed",
@@ -1283,6 +1357,12 @@
     },
     "PUT /api/calendar-feeds/{kind}": {
       "handler": "calendar_feeds.upsert_calendar_feed",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "POST /api/calendar-feeds/{kind}/preview": {
+      "handler": "calendar_feeds.preview_calendar_feed",
       "requires": [
         "meetings.read"
       ]
@@ -2448,6 +2528,12 @@
         "files.manage"
       ]
     },
+    "POST /api/files/bulk-time-marker-link": {
+      "handler": "files.bulk_link_time_marker",
+      "requires": [
+        "photos.manage"
+      ]
+    },
     "POST /api/files/discard-uploads": {
       "handler": "files.discard_unlinked_uploads",
       "requires_any": [
@@ -2825,6 +2911,30 @@
     },
     "POST /api/integrations/ecamp3/camps": {
       "handler": "external_sources.list_ecamp_camps",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "POST /api/integrations/openholidays/connections": {
+      "handler": "holiday_sources.create_holiday_connection",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "PATCH /api/integrations/openholidays/connections/{connection_id}": {
+      "handler": "holiday_sources.update_holiday_connection",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "GET /api/integrations/openholidays/options": {
+      "handler": "holiday_sources.holiday_options",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
+    "POST /api/integrations/openholidays/preview": {
+      "handler": "holiday_sources.holiday_preview",
       "requires": [
         "integrations.manage"
       ]
@@ -3573,6 +3683,10 @@
         "settings.manage"
       ]
     },
+    "POST /api/public/caldav-profile": {
+      "handler": "caldav_connections.download_caldav_profile",
+      "note": "Apple-Profil: Einmal-Ticket im POST-Body (10 min, einmalig) + Rate-Limit; Person frisch aufgelöst (meetings.read in caldav.connections._resolve_user)"
+    },
     "GET /api/public/calendar/{token}.ics": {
       "handler": "calendar_feeds.get_calendar_feed",
       "note": "öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve",
@@ -3580,6 +3694,10 @@
     },
     "GET /api/public/customers": {
       "handler": "public_catalog.list_public_customers",
+      "note": "öffentlicher Preis-/Kundenkatalog der Website"
+    },
+    "GET /api/public/customers/count": {
+      "handler": "public_catalog.get_public_customer_count",
       "note": "öffentlicher Preis-/Kundenkatalog der Website"
     },
     "GET /api/public/customers/logos/{key}.png": {
@@ -3810,15 +3928,6 @@
       "handler": "time_markers.file_markers",
       "requires": [
         "photos.read"
-      ],
-      "branches": [
-        "time_markers.manage"
-      ]
-    },
-    "PUT /api/stored-files/{file_id}/time-markers/{marker_id}": {
-      "handler": "time_markers.decide_file_marker",
-      "requires": [
-        "time_markers.manage"
       ]
     },
     "PATCH /api/stored-files/{stored_file_id}/capture-correction": {

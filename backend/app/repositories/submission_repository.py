@@ -23,6 +23,7 @@ from app.models import (
     Tenant,
 )
 from app.services import public_id_service
+from app.services.event_categories import HOLIDAY_CATEGORY_ID
 
 # element_ref des Standard-Elements einer manuellen Abgabe (weder Termin noch Listen-Eintrag); weitere
 # von Hand angelegte Elemente heissen "manual-<public_id>" (Migration 0198).
@@ -90,7 +91,8 @@ class SubmissionRepository:
         cycle_config_id: int | None = None,
         cycle_years: set[int] | None = None,
     ) -> list[Event]:
-        statement = select(Event).where(Event.tenant_id == tenant_id, Event.tag == tag)
+        # Info-Termine «Ferien & Feiertage» bekommen nie Abgaben (services/event_categories.py)
+        statement = select(Event).where(Event.tenant_id == tenant_id, Event.tag == tag, Event.event_category_id != HOLIDAY_CATEGORY_ID)
         if cycle_config_id is not None:
             statement = statement.where(
                 Event.id.in_(

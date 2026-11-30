@@ -715,6 +715,10 @@
       "claude_access_cleanup": {
         "title": "Claude-Zugriff aufräumen",
         "description": "Stündlich: beendet abgelaufene Claude-Verbindungen, löscht abgelaufene Tokens, das Zugriffsprotokoll nach 90 Tagen und beendete Verbindungen 90 Tage nach dem Ende."
+      },
+      "holiday_sync": {
+        "title": "Feiertage & Schulferien abgleichen",
+        "description": "Holt Feiertage und Schulferien aus der OpenHolidays API (wöchentlich je Verbindung, laufendes und zwei Folgejahre) und gleicht die Termine ab."
       }
     },
     "kpis": {
@@ -734,13 +738,9 @@
     "historyFor": "Verlauf von «{name}»"
   },
   "notifications": {
-    "title": "Benachrichtigungen",
-    "description": "Meldungen bei Problemen aus Systemstatus und Jobs per ntfy - und ein Statusendpunkt für die Überwachung von aussen (z. B. Uptime Kuma).",
     "ntfyTitle": "ntfy",
     "ntfyDescription": "Benachrichtigt, wenn ein Problem auftritt (nach 90 Sekunden, damit Deploys keinen Alarm auslösen), sich verschärft, weiter besteht oder behoben ist.",
     "enabledLabel": "Benachrichtigungen aktiv",
-    "no": "Nein",
-    "yes": "Ja",
     "serverUrl": "ntfy-Server",
     "topic": "Topic",
     "topicHelp": "Buchstaben, Ziffern, - und _ (max. 64 Zeichen).",
@@ -752,10 +752,9 @@
     "adminUrlHelp": "Optional. Dann öffnet ein Tipp auf die Benachrichtigung direkt die passende Seite.",
     "reminderHours": "Erinnerung nach (Stunden)",
     "reminderHelp": "Weiterhin offene Probleme erneut melden. 0 = keine Erinnerung.",
-    "lastError": "Letzter Versand fehlgeschlagen ({time}): {error}",
     "lastSent": "Letzte Benachrichtigung erfolgreich verschickt: {time}",
     "removeToken": "Token entfernen",
-    "removeTokenConfirm": "Zugangstoken für ntfy entfernen?",
+    "removeTokenConfirm": "Ohne Token kann hocX nur an öffentliche Topics senden. Ein geschützter Server lehnt die Nachrichten danach ab.",
     "sendTest": "Testnachricht senden",
     "save": "Speichern",
     "saveBeforeTest": "Erst speichern - die Testnachricht nutzt die gespeicherten Einstellungen.",
@@ -763,32 +762,29 @@
     "saveFailed": "Speichern fehlgeschlagen.",
     "testSent": "Testnachricht verschickt.",
     "testFailed": "Testnachricht fehlgeschlagen: {error}",
-    "statusTitle": "Überwachung von aussen (Uptime Kuma)",
+    "statusTitle": "Statusendpunkt",
     "statusDescription": "Antwortet mit HTTP 200, solange kein kritisches Problem offen ist, sonst mit 503 - auch dann, wenn das Monitoring selbst hängt oder ntfy nicht erreichbar ist.",
     "createToken": "Token erzeugen",
     "rotate": "Neues Token erzeugen",
-    "rotateConfirm": "Neues Token erzeugen? Die bisherige URL funktioniert danach nicht mehr - in Uptime Kuma anpassen.",
+    "rotateConfirm": "Die bisherige URL funktioniert danach nicht mehr – trage die neue in Uptime Kuma ein, sonst meldet der Monitor einen Ausfall.",
     "rotated": "Neues Token erzeugt.",
     "statusUrl": "URL für den HTTP-Monitor",
-    "statusHelp": "In Uptime Kuma als Monitor-Typ HTTP(s) eintragen. Akzeptierte Statuscodes: 200-299. Die Antwort enthält nur Zähler, keine Details.",
     "noStatusToken": "Noch kein Token erzeugt.",
     "email": {
       "title": "E-Mail (SMTP)",
       "description": "Versand der Benachrichtigungen an Mitglieder (neue Aufgaben, Erinnerungen). Absender ist eine hocX-Adresse, der Name der Organisation steht im Betreff.",
       "enabledLabel": "E-Mail-Versand aktiv",
-      "yes": "Ja",
-      "no": "Nein",
       "host": "SMTP-Server",
       "port": "Port",
       "security": "Verschlüsselung",
-      "securityStarttls": "STARTTLS (meist Port 587)",
-      "securitySsl": "SSL/TLS (meist Port 465)",
+      "securityStarttls": "STARTTLS (587)",
+      "securitySsl": "SSL/TLS (465)",
       "securityNone": "Keine (nur intern)",
       "username": "Benutzername",
       "password": "Passwort",
       "passwordKeep": "Gespeichert – leer lassen, um es zu behalten",
       "removePassword": "Passwort entfernen",
-      "removePasswordConfirm": "Das gespeicherte SMTP-Passwort entfernen?",
+      "removePasswordConfirm": "Verlangt der Server eine Anmeldung, schlägt der Versand danach fehl, bis ein neues Passwort gespeichert ist.",
       "fromAddress": "Absenderadresse",
       "fromName": "Absendername",
       "linkBase": "Basis-URL für Links",
@@ -796,19 +792,168 @@
       "save": "Speichern",
       "saved": "E-Mail-Einstellungen gespeichert.",
       "saveFailed": "Speichern fehlgeschlagen.",
-      "testTo": "Test-E-Mail an",
-      "sendTest": "Test-E-Mail senden",
+      "testTo": "An",
+      "sendTest": "Senden",
       "saveBeforeTest": "Zuerst speichern.",
       "testSent": "Test-E-Mail versendet.",
       "testFailed": "Test-E-Mail fehlgeschlagen: {error}",
-      "lastSent": "Zuletzt versendet: {date}",
       "neverSent": "Noch nichts versendet",
-      "lastError": "Letzter Fehler ({date}): {error}",
-      "queue": "Wartend: {pending} · Fehlgeschlagen: {failed}"
+      "queue": "Wartend: {pending} · Fehlgeschlagen: {failed}",
+      "enabledHelp": "Benachrichtigungen an Mitglieder: neue Aufgaben, Erinnerungen, Sicherheitshinweise.",
+      "sections": {
+        "server": "Server",
+        "sender": "Absender"
+      },
+      "securityNoneHelp": "Nur für einen internen Server: E-Mails gingen sonst unverschlüsselt über das Netz.",
+      "removePasswordTitle": "SMTP-Passwort entfernen?",
+      "stepUpNote": "Speichern verlangt eine Bestätigung mit deinem Passkey.",
+      "testTitle": "Test-E-Mail",
+      "loadFailed": "Die E-Mail-Einstellungen konnten nicht geladen werden.",
+      "state": {
+        "title": "Zustand",
+        "lastSent": "Zuletzt versendet",
+        "queue": "Warteschlange",
+        "lastError": "Letzter Fehler",
+        "lastErrorValue": "{date} · {error}",
+        "noError": "Keiner",
+        "delivery": "Zustellung ansehen"
+      },
+      "preview": {
+        "title": "So kommt eine E-Mail an",
+        "fromLabel": "Von",
+        "from": "{name} · {address}",
+        "subjectLabel": "Betreff (Beispiel)",
+        "subject": "[Name der Organisation] 2 neue Aufgaben"
+      }
     },
     "reminderPopover": "Bleibt ein Problem offen, kommt nach dieser Anzahl Stunden die Erinnerung «Weiterhin: …». 0 schaltet Erinnerungen aus. Konnte ntfy eine Nachricht nicht zustellen, sendet hocX sie bis zu 24 Stunden lang erneut.",
     "statusTokenOnce": "Diese URL mit dem Status-Token wird nur jetzt angezeigt. Kopiere sie in Uptime Kuma; nach dem Neuladen ist sie nicht mehr sichtbar.",
-    "statusTokenMasked": "Status-Token ist gesetzt (endet auf «{hint}»). Er wird nur direkt nach dem Erzeugen angezeigt – bei Verlust einen neuen erzeugen."
+    "statusTokenMasked": "Gesetzt, endet auf «{hint}». Es wird nur direkt nach dem Erzeugen vollständig angezeigt – bei Verlust ein neues erzeugen.",
+    "pageTitle": "Benachrichtigungen & E-Mail",
+    "pageDescription": "Wie hocX dich bei Problemen erreicht, wie es von aussen überwacht wird und über welchen Server E-Mails an Mitglieder gehen.",
+    "enabledHelp": "Meldet Probleme aus Systemstatus und Jobs an dein Handy.",
+    "sections": {
+      "connection": "Verbindung",
+      "reminder": "Erinnerung"
+    },
+    "failing": {
+      "title": "Letzter Versand fehlgeschlagen ({time})",
+      "text": "{error}. hocX versucht nicht zugestellte Meldungen bis zu 24 Stunden lang erneut.",
+      "replaceToken": "Token ersetzen"
+    },
+    "removeTokenTitle": "Zugangstoken für ntfy entfernen?",
+    "stepUpNote": "Speichern verlangt eine Bestätigung mit deinem Passkey.",
+    "when": {
+      "title": "Wann eine Meldung kommt",
+      "opened": {
+        "title": "Problem tritt auf",
+        "text": "Nach 90 Sekunden – damit ein Deploy keinen Alarm auslöst."
+      },
+      "escalated": {
+        "title": "Problem verschärft sich",
+        "text": "Aus einer Warnung wird ein kritisches Problem."
+      },
+      "reminder": {
+        "title": "Weiterhin offen",
+        "off": "Erinnerung ausgeschaltet.",
+        "every": "Erinnerung alle {hours, plural, one {# Stunde} other {# Stunden}}."
+      },
+      "resolved": {
+        "title": "Behoben",
+        "text": "Sobald die Prüfung wieder grün ist."
+      }
+    },
+    "phone": {
+      "title": "So sieht es auf dem Handy aus",
+      "warning": {
+        "title": "hocX · Warnung: ClamAV antwortet langsam",
+        "text": "Tippen öffnet den Systemstatus."
+      },
+      "resolved": {
+        "title": "hocX · Behoben: ClamAV antwortet langsam",
+        "text": "Wieder in Ordnung."
+      },
+      "hint": "Beispiel. Ohne Adresse des Admin-Portals öffnet ein Tipp keine Seite."
+    },
+    "rotateTitle": "Neues Status-Token erzeugen?",
+    "statusUrlMasked": "…/api/system-status/summary?token=••••{hint}",
+    "statusToken": "Token",
+    "kuma": {
+      "title": "In Uptime Kuma einrichten",
+      "type": "Monitor-Typ «HTTP(s)»",
+      "url": "URL von links einfügen",
+      "codes": "Akzeptierte Statuscodes: 200–299",
+      "interval": "Intervall z. B. 60 Sekunden"
+    },
+    "response": {
+      "title": "Aktuelle Antwort",
+      "description": "Nur Zähler, keine Details – die URL darf in einem externen Dienst liegen."
+    },
+    "kpis": {
+      "title": "Zustand der Kanäle",
+      "ntfy": "Alarme (ntfy)",
+      "status": "Überwachung von aussen",
+      "email": "E-Mail (SMTP)",
+      "active": "Aktiv",
+      "off": "Aus",
+      "error": "Fehler",
+      "noToken": "Kein Token",
+      "http": "HTTP {code}",
+      "ntfyFailed": "Letzter Versand fehlgeschlagen · {time}",
+      "ntfySent": "Zuletzt zugestellt {time}",
+      "ntfyNever": "Noch nichts verschickt",
+      "statusHint": "Token endet auf «{hint}» · {warnings, plural, one {# Warnung} other {# Warnungen}}, {critical, number} kritisch",
+      "ntfyState": {
+        "ok": "In Ordnung",
+        "failing": "Fehler",
+        "off": "Ausgeschaltet"
+      },
+      "statusState": {
+        "ok": "Kein kritisches Problem",
+        "failing": "Meldet Ausfall",
+        "unknown": "Nicht eingerichtet"
+      },
+      "emailState": {
+        "ok": "In Ordnung",
+        "problems": "Mit Fehlern",
+        "off": "Ausgeschaltet"
+      }
+    },
+    "tabs": {
+      "ntfy": "Alarme (ntfy)",
+      "status": "Überwachung von aussen",
+      "email": "E-Mail (SMTP)",
+      "log": "Verlauf"
+    },
+    "log": {
+      "title": "Verschickte Alarme",
+      "description": "Die letzten 50 Ereignisse des Systemmonitorings und ob ntfy sie angenommen hat. Testnachrichten und Erinnerungen («Weiterhin») erscheinen hier nicht.",
+      "filter": {
+        "all": "Alle",
+        "problem": "Probleme",
+        "resolved": "Behoben",
+        "undelivered": "Nicht zugestellt"
+      },
+      "columns": {
+        "time": "Zeit",
+        "kind": "Art",
+        "message": "Meldung",
+        "channel": "Kanal",
+        "delivery": "Zustellung"
+      },
+      "kind": {
+        "problem": "Problem",
+        "critical": "Kritisch",
+        "resolved": "Behoben",
+        "container_restart": "Neustart"
+      },
+      "ntfy": "ntfy",
+      "delivered": "Zugestellt {time}",
+      "undelivered": "Nicht zugestellt",
+      "empty": "Noch keine Ereignisse.",
+      "emptyFiltered": "Keine Ereignisse für diese Auswahl.",
+      "loadFailed": "Der Verlauf konnte nicht geladen werden."
+    }
   },
   "login": {
     "title": "Admin-Anmeldung",
@@ -1981,27 +2126,60 @@
     "cancelFailed": "Der Import konnte nicht abgebrochen werden."
   },
   "dpa": {
-    "pageTitle": "Auftragsbearbeitungsvertrag",
-    "pageHint": "Versionen des Vertrags pflegen und veröffentlichen. Vereine sehen nur veröffentlichte Versionen und nehmen sie in ihren Datenschutz-Einstellungen an.",
-    "newDraft": "Neuer Entwurf",
-    "nothingPublished": "Es ist keine Version veröffentlicht. Vereinen wird der Vertrag nicht angeboten.",
-    "empty": "Noch keine Version.",
     "loadFailed": "Die Daten konnten nicht geladen werden.",
     "saved": "Entwurf gespeichert.",
     "saveFailed": "Die Änderung ist fehlgeschlagen.",
     "published": "Version veröffentlicht.",
     "deleted": "Entwurf gelöscht.",
-    "view": "Ansehen",
-    "edit": "Bearbeiten",
+    "newDraft": "Neuer Entwurf",
     "publish": "Veröffentlichen",
-    "delete": "Löschen",
-    "actionsFor": "Aktionen für Version {version}",
-    "publishConfirm": "Version {version} veröffentlichen? Vereine sehen sie ab dem Gültig-ab-Datum und können sie annehmen. Das lässt sich nicht rückgängig machen, und der Text ist danach unveränderlich. Nur veröffentlichen, wenn der Text juristisch geprüft ist.",
-    "deleteConfirm": "Entwurf {version} löschen?",
+    "download": "Als Markdown herunterladen",
+    "deleteDraft": "Entwurf löschen",
+    "deleteTitle": "Entwurf {version} löschen?",
+    "deleteConfirm": "Der Entwurf wurde nie veröffentlicht und ist für Organisationen unsichtbar. Er wird endgültig gelöscht.",
+    "deleteFor": "Entwurf {version} löschen",
+    "downloadFor": "Version {version} als Markdown herunterladen",
+    "empty": "Noch keine Version.",
+    "versionLabel": "Version {version}",
+    "publishedOn": "veröffentlicht {date}",
+    "createdOn": "angelegt {date}",
+    "acceptanceShare": "{count, number} von {tenants, number}",
+    "stepUpNote": "Speichern verlangt eine Bestätigung mit deinem Passkey.",
     "status": {
       "current": "Aktuell",
+      "planned": "Veröffentlicht · gilt ab {date}",
       "published": "Veröffentlicht",
-      "draft": "Entwurf"
+      "draft": "Entwurf",
+      "from": "gilt ab {date}"
+    },
+    "band": {
+      "eyebrow": "Aktuelle Version",
+      "label": "AVV {version}",
+      "text": "Gilt seit {date}. Organisationen sehen den Vertrag unter Einstellungen › Datenschutz und nehmen ihn mit einem Klick an.",
+      "textNext": "Version {next} ist veröffentlicht und löst {version} am {date} ab.",
+      "checksum": "Prüfsumme sha256 {hash}",
+      "current": "Aktuelle Version angenommen",
+      "currentValue": "{count, number} von {tenants, number} ({percent, number} %)",
+      "outdated": "Nur ältere Version",
+      "none": "Noch nicht angenommen",
+      "tenants": "{count, plural, one {# Organisation} other {# Organisationen}}",
+      "next": "Nächster Wechsel",
+      "nextValue": "{version} ab {date}",
+      "noNext": "Keiner geplant"
+    },
+    "noCurrent": {
+      "title": "Noch keine Version gültig",
+      "text": "Eine Version ist veröffentlicht, gilt aber erst ab {date}. Bis dahin können Organisationen nichts annehmen."
+    },
+    "nothingPublished": {
+      "title": "Es ist keine Version veröffentlicht",
+      "viewDraft": "Entwurf ansehen",
+      "textDraft": "Organisationen wird der Vertrag nicht angeboten. Der Entwurf {version} ist bereit – nach dem Veröffentlichen sehen ihn alle Organisationen unter Einstellungen › Datenschutz und können ihn annehmen.",
+      "text": "Organisationen wird der Vertrag nicht angeboten. Lege einen Entwurf an und veröffentliche ihn, sobald der Text juristisch geprüft ist."
+    },
+    "versions": {
+      "title": "Versionen",
+      "description": "Entwürfe sind für Organisationen unsichtbar. Veröffentlichte Versionen sind unveränderlich; für Änderungen eine neue Version anlegen."
     },
     "columns": {
       "version": "Version",
@@ -2009,12 +2187,24 @@
       "validFrom": "Gültig ab",
       "status": "Status",
       "acceptances": "Annahmen",
+      "checksum": "Prüfsumme",
       "actions": "Aktionen"
     },
+    "meter": {
+      "title": "Stand der Annahmen",
+      "value": "{percent, number} %",
+      "sub": "der Organisationen haben Version {version} angenommen",
+      "subNone": "Noch keine Version gültig",
+      "current": "Aktuelle Version",
+      "outdated": "Ältere Version",
+      "none": "Keine Annahme"
+    },
     "acceptances": {
-      "title": "Annahmen je Verein",
-      "summary": "{current, number} von {tenants, number} Vereinen haben die aktuelle Version ({version}) angenommen, {any, number} irgendeine Version.",
-      "empty": "Keine Vereine in dieser Auswahl.",
+      "title": "Annahmen je Organisation",
+      "description": "Zuletzt angenommene Version je Organisation. Ohne Personennamen – nur Rolle und Zeitpunkt.",
+      "empty": "Noch keine Organisationen.",
+      "emptyFiltered": "Keine Organisationen in dieser Auswahl.",
+      "afterPublish": "Annahmen je Organisation erscheinen hier, sobald eine Version veröffentlicht ist.",
       "filter": {
         "all": "Alle",
         "current": "Aktuelle Version",
@@ -2022,7 +2212,7 @@
         "none": "Keine Annahme"
       },
       "columns": {
-        "tenant": "Verein",
+        "tenant": "Organisation",
         "version": "Version",
         "acceptedAt": "Angenommen am",
         "role": "Rolle",
@@ -2035,10 +2225,11 @@
       }
     },
     "form": {
+      "eyebrow": "Auftragsbearbeitungsvertrag",
       "createTitle": "Neuer Entwurf",
       "editTitle": "Entwurf {version} bearbeiten",
       "viewTitle": "Version {version}",
-      "draftHint": "Entwürfe sind für Vereine unsichtbar. Erst «Veröffentlichen» bietet die Version an.",
+      "draftHint": "Entwürfe sind für Organisationen unsichtbar. Erst «Veröffentlichen» bietet die Version an – danach ist sie unveränderlich.",
       "publishedHint": "Veröffentlichte Versionen sind unveränderlich. Für Änderungen eine neue Version anlegen.",
       "version": "Version",
       "versionHelp": "Buchstaben, Ziffern, Punkt, Bindestrich, Unterstrich (z. B. 1.0). Nachträglich nicht änderbar.",
@@ -2047,59 +2238,92 @@
       "sourceRef": "Quelle (optional)",
       "sourceRefHelp": "Verweis auf das versionierte Dokument, z. B. Pfad im Repository und Commit.",
       "body": "Vertragstext (Markdown)",
-      "bodyHelp": "Vereine sehen und laden genau diesen Text. Mit der Veröffentlichung wird seine Prüfsumme festgehalten.",
+      "bodyHelp": "Organisationen sehen und laden genau diesen Text. Beim Veröffentlichen wird seine Prüfsumme festgehalten.",
+      "length": "Länge: {count, number} von {max, number} Zeichen.",
       "save": "Entwurf speichern"
+    },
+    "view": {
+      "published": "Veröffentlicht",
+      "acceptances": "{count, plural, one {# Organisation} other {# Organisationen}}",
+      "source": "Quelle",
+      "checksum": "Prüfsumme (sha256)",
+      "body": "Vertragstext",
+      "newFrom": "Neue Version daraus"
+    },
+    "publishDialog": {
+      "title": "Version {version} veröffentlichen?",
+      "irreversible": "Das lässt sich nicht rückgängig machen",
+      "textNow": "Ab sofort sehen alle {tenants, plural, one {# Organisation} other {# Organisationen}} den Vertrag in ihren Datenschutz-Einstellungen und können ihn annehmen. Der Text ist danach unveränderlich.",
+      "textFuture": "Organisationen sehen die Version ab dem {date} und können sie dann annehmen. Bis dahin bleibt die bisherige Version aktuell; bisherige Annahmen gelten danach als «Ältere Version». Der Text ist ab sofort unveränderlich.",
+      "legalCheck": "Nur veröffentlichen, wenn der Text juristisch geprüft ist.",
+      "confirm": "Unwiderruflich veröffentlichen"
     }
   },
   "subprocessors": {
-    "title": "Unterauftragsbearbeiter",
-    "changedAt": "Stand der öffentlichen Liste: {date}",
+    "title": "Öffentliche Liste",
+    "publicHint": "Erscheint unverändert auf der öffentlichen Seite «Unterauftragsbearbeiter».",
+    "changedAt": "Stand: {date}.",
     "neverChanged": "Die Liste wurde noch nie gepflegt.",
+    "publicPage": "Öffentliche Seite",
     "add": "Eintrag hinzufügen",
     "emptyWarning": "Die Liste ist leer. Die öffentliche Seite zeigt «wird ergänzt», und der Systemstatus warnt.",
-    "publicHint": "Die Einträge erscheinen unverändert auf der öffentlichen Seite «Unterauftragsbearbeiter». Die Vereine werden nicht automatisch benachrichtigt: «Vereine informieren» schickt die Mitteilung.",
     "empty": "Noch keine Einträge.",
     "saved": "Gespeichert.",
     "saveFailed": "Die Änderung ist fehlgeschlagen.",
     "deleted": "Eintrag gelöscht.",
     "edit": "Bearbeiten",
     "delete": "Löschen",
-    "actionsFor": "Aktionen für {name}",
-    "deleteConfirm": "«{name}» aus der Liste der Unterauftragsbearbeiter löschen?",
+    "editFor": "{name} bearbeiten",
+    "deleteFor": "{name} löschen",
+    "deleteTitle": "«{name}» aus der Liste löschen?",
+    "deleteConfirm": "Der Eintrag verschwindet sofort von der öffentlichen Seite. Informiere die Organisationen danach über die Änderung.",
+    "changedBadge": "geändert {date}",
+    "stepUpNote": "Verlangt eine Bestätigung mit deinem Passkey.",
     "columns": {
+      "order": "Reihenfolge",
       "name": "Anbieter",
       "purpose": "Zweck",
       "country": "Staat",
       "dataCategories": "Datenkategorien",
-      "order": "Reihenfolge",
       "actions": "Aktionen"
+    },
+    "guide": {
+      "title": "Was hier hineingehört",
+      "text": "Nur Dienstleister, die in unserem Auftrag Personendaten der Organisationen bearbeiten. Die Einträge sind öffentlich – keine internen Angaben oder Personendaten eintragen. Der Systemstatus warnt, solange die Liste leer ist oder Organisationen nach einer Änderung nicht informiert wurden."
     },
     "form": {
       "createTitle": "Unterauftragsbearbeiter hinzufügen",
       "editTitle": "Unterauftragsbearbeiter bearbeiten",
-      "notifyHint": "Öffentlich sichtbar. Keine Personendaten und keine internen Angaben eintragen. Die Vereine informierst du danach mit «Vereine informieren».",
+      "notifyHint": "Öffentlich sichtbar. Keine Personendaten und keine internen Angaben eintragen. Die Organisationen informierst du danach mit «Organisationen informieren».",
       "countryHelp": "Staat des Sitzes und, falls abweichend, Ort der Bearbeitung.",
       "orderHelp": "Kleinere Zahl steht weiter oben.",
       "save": "Speichern"
     },
     "notice": {
-      "open": "Vereine informieren",
-      "title": "Vereine informieren",
-      "description": "Schickt den Admins aller Vereine eine E-Mail über die Änderung bei den Unterauftragsbearbeitern, mit Link zur öffentlichen Liste.",
+      "open": "Organisationen informieren",
+      "title": "Organisationen informieren",
+      "description": "Schickt den Admins aller Organisationen eine E-Mail über die Änderung bei den Unterauftragsbearbeitern, mit Link zur öffentlichen Liste.",
+      "kpis": "Empfänger und Änderungen",
+      "recipients": "Empfänger",
+      "recipientsValue": "{count, plural, one {# Admin} other {# Admins}}",
+      "recipientsHint": "in {count, plural, one {# Organisation} other {# Organisationen}}",
+      "changesSince": "Geändert seit {date}",
+      "entries": "Einträge in der Liste",
       "previewLoading": "Empfängerkreis wird ermittelt …",
-      "preview": "{recipients, plural, one {# Admin} other {# Admins}} in {tenants, plural, one {# Verein} other {# Vereinen}} erhalten die E-Mail.",
-      "noRecipients": "Es gibt keine Empfänger (kein Verein mit einem aktiven Admin).",
+      "preview": "{recipients, plural, one {# Admin} other {# Admins}} in {tenants, plural, one {# Organisation} other {# Organisationen}} erhalten die E-Mail.",
+      "noRecipients": "Es gibt keine Empfänger (keine Organisation mit einem aktiven Admin).",
       "previewFailed": "Der Empfängerkreis konnte nicht ermittelt werden.",
       "effectiveDate": "Datum des Wechsels (optional)",
       "effectiveDateHelp": "Ab wann die Änderung gilt. Für die Ankündigung vor einem Wechsel.",
       "message": "Kurzer Text (optional)",
       "messageHelp": "Erscheint in der E-Mail als Mitteilung des Betreibers. Höchstens 500 Zeichen, keine Personendaten.",
       "send": "Jetzt informieren",
-      "sent": "{recipients, plural, one {# Admin} other {# Admins}} in {tenants, plural, one {# Verein} other {# Vereinen}} informiert.",
+      "sent": "{recipients, plural, one {# Admin} other {# Admins}} in {tenants, plural, one {# Organisation} other {# Organisationen}} informiert.",
       "sendFailed": "Die Information konnte nicht verschickt werden.",
-      "pendingSince": "Die Liste wurde seit der letzten Information der Vereine ({date}) geändert. Die Vereine sind noch nicht informiert.",
-      "pendingNever": "Die Vereine wurden über diese Liste noch nie informiert.",
-      "lastSent": "Vereine zuletzt informiert: {date}"
+      "pendingTitle": "Organisationen noch nicht informiert",
+      "pendingSince": "Die Liste wurde am {changed} geändert. Die Admins der Organisationen wurden zuletzt am {date} informiert.",
+      "pendingNever": "Die Admins der Organisationen wurden über diese Liste noch nie informiert.",
+      "lastSent": "Organisationen zuletzt informiert: {date}."
     }
   },
   "claudeAccess": {
@@ -2150,6 +2374,20 @@
       "calls": "Abrufe",
       "denied": "Ablehnungen",
       "limited": "Limit erreicht"
+    }
+  },
+  "legal": {
+    "title": "Rechtliches",
+    "description": "Auftragsbearbeitungsvertrag und Unterauftragsbearbeiter. Organisationen sehen nur veröffentlichte Versionen und nehmen sie in ihren Datenschutz-Einstellungen an.",
+    "tabs": {
+      "avv": "Auftragsbearbeitungsvertrag",
+      "sub": "Unterauftragsbearbeiter"
+    },
+    "website": {
+      "text": "Datenschutzerklärung und Nutzungsbedingungen der Website werden im Repository gepflegt, nicht hier.",
+      "privacy": "Datenschutzerklärung",
+      "terms": "Nutzungsbedingungen",
+      "subprocessors": "Öffentliche Liste der Unterauftragsbearbeiter"
     }
   }
 }

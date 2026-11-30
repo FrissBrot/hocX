@@ -710,6 +710,17 @@
     "noValue": "Ohne Wert",
     "unassigned": "Ohne Zuweisung"
   },
+  "holidays": {
+    "halfDay": "Halbtag",
+    "regions": "Gilt für: {regions}",
+    "source": "Daten: OpenHolidays API (ODbL)",
+    "type": {
+      "bank": "Bankfeiertag",
+      "optional": "Optionaler Feiertag",
+      "public": "Feiertag",
+      "school": "Schulferien"
+    }
+  },
   "kpi": {
     "attendanceRate": "Anwesenheitsquote",
     "balance": "Kontostand",

@@ -21,6 +21,7 @@ import { browserApiBaseUrl, browserApiFetch } from "@/lib/api/client";
 import { fetchAllPages } from "@/components/mobile/mobile-data";
 import { ChunkProgress, runInChunks } from "@/lib/uploads/upload-jobs";
 import { formatDate } from "@/lib/utils/format";
+import { formatMarkerRange, type TimeMarker, type TimeMarkerPage } from "@/lib/photos/time-markers";
 import { EventSummary, FileBulkDeleteResult, FileOverviewItem, PhotoAlbum } from "@/types/api";
 
 // Grenzen der Bulk-Endpunkte (Backend): Tags, Album, Löschen, Termin, Keywords je 200 Dateien.
@@ -86,6 +87,19 @@ export function PhotoBulkBar({
   const [eventOpen, setEventOpen] = useState(false);
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [selectedEventId, setSelectedEventId] = useState("");
+  // «Aktivität» wie «Termin» (Zeitmarker, 0355): nur, wenn der Verein Aktivitäten hat
+  const markerAnchorRef = useRef<HTMLDivElement>(null);
+  const [markerOpen, setMarkerOpen] = useState(false);
+  const [timeMarkers, setTimeMarkers] = useState<TimeMarker[]>([]);
+  const [selectedMarkerId, setSelectedMarkerId] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    browserApiFetch<TimeMarkerPage>("/api/time-markers?limit=500")
+      .then((page) => { if (active) setTimeMarkers(Array.isArray(page?.items) ? page.items : []); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!eventOpen || events.length > 0) return;
@@ -118,6 +132,25 @@ export function PhotoBulkBar({
       const updated = outcome.results.reduce((sum, result) => sum + (result?.updated_ids.length ?? 0), 0);
       if (updated > 0) showToast(mode === "set" ? t("eventLinkedToast", { count: updated }) : t("eventAutoToast", { count: updated }), "success");
       setEventOpen(false);
+      onDone();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function linkTimeMarker(mode: "set" | "auto") {
+    if (busy || (mode === "set" && !selectedMarkerId)) return;
+    setBusy(true);
+    try {
+      const outcome = await chunked(t("activityProgress"), (ids) =>
+        browserApiFetch<{ updated_ids: string[]; not_found_ids: string[] }>("/api/files/bulk-time-marker-link", {
+          method: "POST",
+          body: JSON.stringify({ file_ids: ids, mode, time_marker_id: mode === "set" ? selectedMarkerId : null }),
+        }),
+      );
+      const updated = outcome.results.reduce((sum, result) => sum + (result?.updated_ids.length ?? 0), 0);
+      if (updated > 0) showToast(mode === "set" ? t("activityLinkedToast", { count: updated }) : t("activityAutoToast", { count: updated }), "success");
+      setMarkerOpen(false);
       onDone();
     } finally {
       setBusy(false);
@@ -311,6 +344,26 @@ export function PhotoBulkBar({
             <button type="button" className="button-secondary" onClick={() => void linkEvent("auto")} disabled={busy}>{t("eventAuto")}</button>
           </Popover>
         </div>
+        {/* Aktivität: gleiche Bedienung wie «Termin» (fest zuordnen oder automatisch); Videos haben keine Aktivität */}
+        {timeMarkers.length > 0 && !onlyVideos ? (
+          <div ref={markerAnchorRef}>
+            <button type="button" className="button-secondary button-ghost" onClick={() => setMarkerOpen((open) => !open)} disabled={busy} aria-expanded={markerOpen}><PhotoActionIcon name="link" />{t("activityAction")}</button>
+            <Popover open={markerOpen} onOpenChange={setMarkerOpen} anchorRef={markerAnchorRef} className="photo-bulk-album-popover" role="dialog" label={t("activityAction")}>
+              <SearchableSelect
+                className="photo-bulk-bar-album-select"
+                options={timeMarkers}
+                getId={(marker) => marker.id}
+                getLabel={(marker) => `${marker.title} (${formatMarkerRange(marker)})`}
+                value={selectedMarkerId || null}
+                onChange={(marker) => setSelectedMarkerId(marker?.id ?? "")}
+                nullLabel={t("activityPlaceholder")}
+                disabled={busy}
+              />
+              <button type="button" className="button-primary" onClick={() => void linkTimeMarker("set")} disabled={busy || !selectedMarkerId}>{t("activitySet")}</button>
+              <button type="button" className="button-secondary" onClick={() => void linkTimeMarker("auto")} disabled={busy}>{t("activityAuto")}</button>
+            </Popover>
+          </div>
+        ) : null}
         {selectedItems.length > 0 && <button type="button" className="button-secondary button-ghost" onClick={() => void downloadSelected()} disabled={busy}><PhotoActionIcon name="download" />{t("download")}</button>}
         <button type="button" className="button-secondary button-ghost" onClick={() => setShareOpen(true)} disabled={busy}><PhotoActionIcon name="share" />{t("share")}</button>
         {onRemoveFromAlbum && <button type="button" className="button-secondary button-ghost photo-bulk-remove-from-album" onClick={onRemoveFromAlbum} disabled={busy}><PhotoActionIcon name="album" />{t("removeFromAlbum")}</button>}

@@ -1,0 +1,25 @@
+/* Plattform-Admin › Einstellungen › Benachrichtigungen & E-Mail (Design «hocX Admin-Panel»
+   2026-11-29). Nur von app/admin/(console)/settings/notifications/layout.tsx geladen. */
+
+.admin-notify-mono-input { font-family: var(--font-mono); }
+.admin-notify-reminder { max-width: 320px; }
+.admin-notify-help-danger { color: var(--danger-fg); }
+.admin-notify-facts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.admin-notify-side-link { justify-self: start; }
+.admin-notify-log-message { font-size: var(--text-xs); }
+
+.admin-notify-code {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  white-space: pre;
+}
+
+/* Felder nebeneinander oben ausrichten: ein Hilfetext unter nur einem Feld streckt sonst das andere */
+.admin-notify-page .two-col { align-items: start; }

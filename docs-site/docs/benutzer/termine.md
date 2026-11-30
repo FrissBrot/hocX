@@ -107,6 +107,13 @@ und Teilnehmer zu, dazu drei frei verwendbare Personenfelder («Spezial 1–3»)
 Wofür die Spezialfelder stehen, legt ihr selbst fest: Unter **Organisation › Profil**
 lassen sie sich umbenennen (z. B. «Küche», «Material») oder ausblenden.
 
+## Ferien & Feiertage {#ferien-feiertage}
+
+Importierte Feiertage und Schulferien (Einstellungen › Externe Quellen) tragen das Kennzeichen
+«Ferien & Feiertage». In der Seitenleiste lassen sie sich als eigener Eintrag filtern oder mit
+«Ferien & Feiertage zeigen» ausblenden. Sie zählen nicht in Statistik, Anwesenheit und Bussen und
+bekommen keine Fotos – Details unter [Feiertage und Schulferien](feiertage.md#kategorie).
+
 ## Mobil {#mobil}
 
 Auf dem Smartphone zeigt hocX eine vereinfachte Terminliste mit Tag-Filter. Ein Tipp öffnet

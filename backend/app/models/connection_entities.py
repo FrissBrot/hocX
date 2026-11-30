@@ -3,27 +3,29 @@
 integration_connection: Verbindung eines Vereins zu einem Anbieter (zuerst eCamp3).
 integration_source: ein Teil davon (z. B. ein eCamp-Lager).
 time_marker: Zeitraum mit Titel (extern, manuell oder per CSV), Wanduhrzeit wie exif_taken_at.
-photo_time_marker_link: Foto ↔ Zeitmarker (n:m), auto/bestätigt/abgelehnt.
+photo_time_marker_link: Foto → Zeitmarker (0355): die kürzesten passenden (parallele Programme: mehrere), auto, oder genau eine feste (manual).
+integration_event_link: Termin ↔ Quelle + externe ID (OpenHolidays, Migration 0360_openholidays).
 Alle mit tenant_id + RLS.
 """
 
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Integer, Text, UniqueConstraint, text
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, SmallInteger, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 
-CONNECTION_PROVIDERS = ("ecamp3",)
+CONNECTION_PROVIDERS = ("ecamp3", "openholidays")
 CONNECTION_STATUSES = ("active", "paused", "needs_reauth", "error", "disabled")
 # once: Passwort nur für einen Abruf · stored: Passwort verschlüsselt gemerkt · file: nur Datei-Upload
-CONNECTION_AUTH_MODES = ("once", "stored", "file")
+# none: öffentliche API ohne Zugang (OpenHolidays)
+CONNECTION_AUTH_MODES = ("once", "stored", "file", "none")
 MARKER_ORIGINS = ("external", "manual", "csv")
 MARKER_KINDS = ("period", "day", "activity", "event", "other")
 LINK_STATES = ("auto", "confirmed", "rejected")
@@ -32,7 +34,7 @@ LINK_STATES = ("auto", "confirmed", "rejected")
 class IntegrationConnection(Base):
     __tablename__ = "integration_connection"
     __table_args__ = (
-        CheckConstraint("provider IN ('ecamp3')", name="ck_integration_connection_provider"),
+        CheckConstraint("provider IN ('ecamp3', 'openholidays')", name="ck_integration_connection_provider"),
         UniqueConstraint("tenant_id", "id", name="uq_integration_connection_tenant_id"),
     )
 
@@ -58,6 +60,8 @@ class IntegrationConnection(Base):
     last_error_code: Mapped[str | None] = mapped_column(Text)
     last_error_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Einstellung je Anbieter (OpenHolidays: Land, Regionen, Arten, Modus); nie Geheimnisse
+    config: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"), default=dict)
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
@@ -140,6 +144,8 @@ class PhotoTimeMarkerLink(Base):
             ["tenant_id", "marker_id"], ["time_marker.tenant_id", "time_marker.id"],
             ondelete="CASCADE", name="fk_photo_time_marker_link_marker",
         ),
+        # Höchstens eine feste Zuordnung je Foto (0355)
+        Index("uq_photo_time_marker_link_manual", "tenant_id", "stored_file_id", unique=True, postgresql_where=text("state = 'manual'")),
     )
 
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
@@ -149,3 +155,33 @@ class PhotoTimeMarkerLink(Base):
     decided_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class IntegrationEventLink(Base):
+    """Termin ↔ Quelle + externe ID (services/connections/holidays/sync.py).
+
+    ``content_hash``: Stand, den der Abgleich zuletzt in den Termin geschrieben hat; weicht der
+    Termin ab, wurde er von Hand geändert (``modified_at``) und wird nie mehr überschrieben.
+    ``event_id`` NULL: Termin von Hand gelöscht, wird nicht neu angelegt."""
+
+    __tablename__ = "integration_event_link"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "source_id"], ["integration_source.tenant_id", "integration_source.id"],
+            ondelete="CASCADE", name="fk_integration_event_link_source",
+        ),
+        CheckConstraint("ends_on >= starts_on", name="ck_integration_event_link_range"),
+    )
+
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
+    source_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    external_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    event_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("event.id", ondelete="SET NULL"))
+    starts_on: Mapped[date] = mapped_column(Date, nullable=False)
+    ends_on: Mapped[date] = mapped_column(Date, nullable=False)
+    content_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    modified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    missing_runs: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))

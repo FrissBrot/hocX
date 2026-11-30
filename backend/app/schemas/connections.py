@@ -7,13 +7,14 @@ kein Browser sie in seine eigene Zone umrechnet. Zugangsdaten stehen nie in eine
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
-AuthMode = Literal["once", "stored", "file"]
-LinkState = Literal["auto", "confirmed", "rejected"]
+AuthMode = Literal["once", "stored", "file", "none"]
+# Zuordnung Foto → Aktivität (0355): automatisch nach der Regel oder fest (Mehrfachauswahl)
+LinkState = Literal["auto", "manual"]
 MarkerKind = Literal["period", "day", "activity", "event", "other"]
 _WALL = r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$"
 
@@ -26,6 +27,90 @@ class ProviderInfo(BaseModel):
     default_interval_minutes: int
     min_interval_minutes: int
     max_interval_minutes: int
+
+
+_REGION = r"^[A-Za-z]{2}(-[A-Za-z0-9]{1,12}){1,5}$"
+
+
+class HolidayConfigIn(BaseModel):
+    """Einstellung einer Feiertags-Verbindung (geprüft in holidays.normalize.HolidayConfig.parse)."""
+
+    country: str = Field(pattern=r"^[A-Za-z]{2}$")
+    regions: list[str] = Field(default_factory=list, max_length=30)
+    groups: list[str] = Field(default_factory=list, max_length=30)
+    public: bool = True
+    school: bool = True
+    optional: bool = False
+    bank: bool = False
+    mode: Literal["info", "events"] = "info"
+    language: str | None = Field(default=None, max_length=10)
+
+    @field_validator("regions", "groups")
+    @classmethod
+    def _codes(cls, value: list[str]) -> list[str]:
+        import re
+
+        for item in value:
+            if not isinstance(item, str) or not re.match(_REGION, item):
+                raise ValueError("invalid code")
+        return value
+
+
+class HolidayConnectionCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    display_name: str = Field(min_length=1, max_length=200)
+    config: HolidayConfigIn
+
+
+class HolidayConnectionUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    display_name: str | None = Field(default=None, max_length=200)
+    config: HolidayConfigIn | None = None
+
+
+class HolidayRegionOption(BaseModel):
+    code: str
+    short: str
+    name: str
+    category: str
+    level: int = 1
+    parent: str | None = None
+
+
+class HolidayCountryOption(BaseModel):
+    code: str
+    name: str
+
+
+class HolidayOptions(BaseModel):
+    countries: list[HolidayCountryOption]
+    country: str
+    subdivisions: list[HolidayRegionOption]
+    groups: list[HolidayRegionOption]
+    # Vorschlag aus den Vereinsdaten (Fotostandorte), sonst CH ohne Region
+    suggested_country: str
+    suggested_regions: list[str]
+    language: str
+
+
+class HolidayPreviewYear(BaseModel):
+    year: int
+    events: int
+    days: int
+
+
+class HolidayPreviewItem(BaseModel):
+    title: str
+    kind: Literal["public", "optional", "bank", "school"]
+    starts_on: date
+    ends_on: date
+    half_day: bool
+
+
+class HolidayPreview(BaseModel):
+    total: int
+    years: list[HolidayPreviewYear]
+    items: list[HolidayPreviewItem]
 
 
 class SourceRead(BaseModel):
@@ -65,6 +150,10 @@ class ConnectionRead(BaseModel):
     # Fotos, die den Aktivitäten dieser Verbindung zugeordnet sind (nur die, die der Aufrufer in
     # der Fotoliste sieht); None ohne «Fotos ansehen» (photos.read)
     photo_count: int | None = None
+    # Nur OpenHolidays: Einstellung (Land, Regionen, Arten, Modus) und verknüpfte Termine
+    holiday_config: HolidayConfigIn | None = None
+    event_count: int | None = None
+    modified_event_count: int | None = None
 
 
 class _Login(BaseModel):
@@ -116,6 +205,8 @@ class SyncResult(BaseModel):
     updated: int = 0
     deleted: int = 0
     unchanged: int = 0
+    # OpenHolidays: von Hand geänderte/gelöschte Termine, die der Abgleich unberührt liess
+    kept: int = 0
 
 
 class SourceUpdate(BaseModel):
@@ -189,12 +280,6 @@ class CsvImportResult(BaseModel):
 
 class FileMarkerRead(BaseModel):
     marker: MarkerRead
-    state: LinkState
-    # «Aktivitäten verwalten» (time_markers.manage): Zuordnung bestätigen/entfernen anbieten
-    can_decide: bool = False
-
-
-class FileMarkerDecision(BaseModel):
     state: LinkState
 
 

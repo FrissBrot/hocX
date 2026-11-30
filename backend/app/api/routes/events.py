@@ -19,6 +19,7 @@ from app.services import public_id_service
 from app.services.event_service import EventService
 from app.services.field_conflicts import raise_on_conflict
 from app.services.submission_service import SubmissionService
+from app.services import event_sources
 from app.services.audit_service import AuditService
 from app.services import photo_event_link_service
 from app.services.task_package_service import sync_packages_after_change
@@ -42,6 +43,8 @@ def list_events(
     rows = service.list_events(db, tenant_id=user.current_tenant_id, skip=skip, limit=limit)
     # Teilnehmer-public_ids aller Zeilen mit einer Abfrage vorladen statt bis zu 6 je Termin (N+1).
     EventRead.prime_public_ids(db, rows)
+    # Herkunft (OpenHolidays) mit einer Abfrage statt je Termin
+    event_sources.prime(db, rows)
     return rows
 
 
@@ -137,6 +140,7 @@ async def _import_events_csv_impl(  # loop-ok: nur über run_coroutine_in_thread
         submission_service.sync_todos_for_tenant(db, tenant_id=user.current_tenant_id)
     for tag in sorted({event.tag for event in created if event.tag}):
         sync_packages_after_change(db, tenant_id=user.current_tenant_id, event_tag=tag)
+    event_sources.prime(db, created)
     return created
 
 

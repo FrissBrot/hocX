@@ -17,6 +17,7 @@ from app.schemas.event import EVENT_DATE_MAX, EVENT_DATE_MIN, EVENT_PARTICIPANT_
 from app.schemas.protocol import ProtocolCycleInfo
 from app.services import public_id_service
 from app.services.event_cycle_service import list_cycle_event_ids, lock_cycle_assignments, resolve_protocol_cycle
+from app.services.event_categories import HOLIDAY_CATEGORY_ID, is_holiday
 
 
 def swiss_today() -> date:
@@ -345,10 +346,15 @@ class EventService:
         - Stichtag geändert: Termine, deren Zuordnung zu diesem Zyklus noch genau dem Standard
           des alten Stichtags entspricht, wandern auf den Standard des neuen Stichtags. Manuell
           abweichende Zuordnungen bleiben unverändert.
-        Automatisch erzeugte Sitzungs-Platzhalter bleiben aussen vor (sie haben nie Zuordnungen).
+        Automatisch erzeugte Sitzungs-Platzhalter und Info-Termine «Ferien & Feiertage» bleiben
+        aussen vor (sie haben nie Zuordnungen).
         Committet nicht. Gibt die Zahl geänderter Termine zurück."""
         events = db.execute(
-            select(Event.id, Event.event_date).where(Event.tenant_id == config.tenant_id, Event.is_session_marker.is_(False))
+            select(Event.id, Event.event_date).where(
+                Event.tenant_id == config.tenant_id, Event.is_session_marker.is_(False),
+                # Info-Termine «Ferien & Feiertage» haben nie Zyklen (services/event_categories.py)
+                Event.event_category_id != HOLIDAY_CATEGORY_ID,
+            )
         ).all()
         if not events:
             return 0
@@ -386,6 +392,9 @@ class EventService:
         return {(row.cycle_config_id, row.cycle_year) for row in rows}
 
     def _apply_default_cycle_assignments(self, db: Session, event_id: int, event_date: date, *, tenant_id: int) -> None:
+        event = db.get(Event, event_id)
+        if event is not None and is_holiday(event):
+            return  # Info-Termine «Ferien & Feiertage» bekommen nie Zyklen
         for cycle_config_id, cycle_year in self._default_cycle_keys(db, event_date, tenant_id=tenant_id):
             db.add(EventCycle(event_id=event_id, cycle_config_id=cycle_config_id, cycle_year=cycle_year))
 

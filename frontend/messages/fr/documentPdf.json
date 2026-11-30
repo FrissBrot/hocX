@@ -921,5 +921,16 @@
     "due_date": "Échéance",
     "status": "Statut",
     "origin": "Origine"
+  },
+  "holidays": {
+    "halfDay": "Demi-journée",
+    "regions": "Valable pour : {regions}",
+    "source": "Données : OpenHolidays API (ODbL)",
+    "type": {
+      "public": "Jour férié",
+      "optional": "Jour férié facultatif",
+      "bank": "Jour férié bancaire",
+      "school": "Vacances scolaires"
+    }
   }
 }

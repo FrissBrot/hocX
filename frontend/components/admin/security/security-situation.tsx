@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +28,7 @@ import {
   SITUATION_SERIES,
   heatmapGrid,
   incidentLabel,
+  isOpenStatus,
   parseIncidentId,
   percentChange,
   positionPercent,
@@ -40,7 +41,7 @@ import {
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import { countryName } from "@/lib/utils/country";
 import { formatDateTime, formatShortWeekdayDate, formatTime } from "@/lib/utils/format";
-import type { AlertRuleRow, SecurityIncidentList, SecuritySituation, SituationLevel } from "@/types/admin-security";
+import type { AlertRuleRow, SecurityIncident, SecurityIncidentList, SecuritySituation, SituationLevel } from "@/types/admin-security";
 
 const POLL_MS = 30_000;
 const QUEUE_FILTERS = ["open", "closed", "all"] as const;
@@ -77,9 +78,10 @@ function useSituationUrlState() {
   return { ...state, update };
 }
 
-/** /admin/security (1.6, Design «hocX Sicherheit Lagebild»): Lage-Stufe, Kennzahlen mit Verlauf,
- * Vorfälle mit Detail, Verlauf mit Vorfall-Markierungen, Wochenmuster, Alarmregeln, Herkunft. Nur
- * echte Daten; jedes Diagramm mit Zusammenfassung und Tabellenalternative. */
+/** /admin/security (1.6, Design «hocX Sicherheit Lagebild», 1.8 überarbeitet): oben die Lage mit dem
+ * wichtigsten offenen Vorfall und vier grosse Kennzahlen, darunter der Verlauf, die Vorfälle (Detail
+ * erst nach Auswahl), auffällige Netze und Konten, Alarmregeln, Herkunft und Wochenmuster. Nur echte
+ * Daten; jedes Diagramm mit Zusammenfassung und Tabellenalternative. */
 export function SecuritySituationView() {
   const t = useTranslations("adminSecurity.situation");
   const tRoot = useTranslations("adminSecurity");
@@ -87,19 +89,45 @@ export function SecuritySituationView() {
   const [live, setLive] = useState(true);
   const data = useAdminResource<SecuritySituation>(`/api/admin/auth-security/situation?range=${range}`);
   const queueList = useAdminResource<SecurityIncidentList>(`/api/admin/auth-security/incidents?status=${queue}&limit=8&spark=false`);
+  // Wichtigster offener Vorfall für die Lage-Karte, unabhängig vom Filter der Warteschlange
+  const topOpen = useAdminResource<SecurityIncidentList>("/api/admin/auth-security/incidents?status=open&limit=1&spark=false");
   const rules = useAdminResource<AlertRuleRow[]>("/api/admin/auth-security/alert-rules");
   const reloadData = data.reload;
   const reloadQueue = queueList.reload;
+  const reloadTop = topOpen.reload;
   const reloadRules = rules.reload;
   const poll = useCallback(() => {
     reloadData();
     reloadQueue();
+    reloadTop();
     reloadRules();
-  }, [reloadData, reloadQueue, reloadRules]);
+  }, [reloadData, reloadQueue, reloadTop, reloadRules]);
   useVisibleInterval(poll, live ? POLL_MS : null);
 
-  // Ohne Auswahl: der schwerste offene Vorfall (wie im Design)
-  const selected = incident ?? queueList.data?.items.find((item) => item.status === "new" || item.status === "in_progress")?.id ?? null;
+  // Detail nur nach Auswahl. Aus Lage-Karte oder Markierung geht der Fokus ins Detail (es steht weiter
+  // unten); beim Schliessen zurück auf die Karte des Vorfalls in der Liste, sonst auf die Überschrift.
+  const detailRef = useRef<HTMLDivElement>(null);
+  const queueRef = useRef<HTMLElement>(null);
+  const focusDetail = useRef(false);
+  const lastClosed = useRef<number | null>(null);
+  const openIncident = useCallback((id: number, moveFocus: boolean) => {
+    focusDetail.current = moveFocus;
+    update({ incident: id });
+  }, [update]);
+  const closeIncident = useCallback(() => {
+    lastClosed.current = incident;
+    update({ incident: null });
+  }, [incident, update]);
+  useEffect(() => {
+    if (incident && focusDetail.current) {
+      focusDetail.current = false;
+      detailRef.current?.focus();
+    } else if (!incident && lastClosed.current) {
+      const card = queueRef.current?.querySelector<HTMLElement>(`[data-incident="${lastClosed.current}"]`);
+      (card ?? queueRef.current?.querySelector<HTMLElement>("h2"))?.focus();
+      lastClosed.current = null;
+    }
+  }, [incident]);
 
   const header = (
     <SecurityPageHeader
@@ -132,64 +160,101 @@ export function SecuritySituationView() {
     );
   }
 
+  const top = topOpen.data?.items.find((item) => isOpenStatus(item.status)) ?? null;
+
   return (
     <>
       {header}
       {data.failed || queueList.failed ? <StatusBanner tone="error" message={tRoot("loadFailed")} /> : null}
       {data.data ? (
-        <div className="admin-situation-top">
-          <Posture situation={data.data} />
+        <>
+          <Posture situation={data.data} top={top} onOpen={(id) => openIncident(id, true)} />
           <Kpis situation={data.data} />
-        </div>
+          <TrafficChart situation={data.data} onSelect={(id) => openIncident(id, true)} />
+        </>
       ) : null}
 
-      <div className="admin-situation-incidents">
-        <section className="card section-stack" aria-labelledby="situation-queue">
+      <div className={`admin-situation-incidents${selectedClass(incident)}`}>
+        <section ref={queueRef} className="card section-stack" aria-labelledby="situation-queue">
           <div className="admin-security-section-head">
-            <h2 id="situation-queue" className="section-title">{t("queue.title")}</h2>
+            <h2 id="situation-queue" className="section-title" tabIndex={-1}>{t("queue.title")}</h2>
             <Link href={"/admin/security/incidents" as Route} className="admin-security-inline-link">{t("queue.all")}</Link>
           </div>
-          <p className="muted">{t("queue.hint")}</p>
           <FilterTabs
             variant="chips"
             options={QUEUE_FILTERS.map((value) => ({ value, label: t(`queue.filters.${value}`), count: queueList.data?.counts[value] }))}
             value={queue}
             onChange={(value) => update({ queue: value })}
           />
-          <IncidentQueue list={queueList.data} loading={queueList.loading} selected={selected} onSelect={(id) => update({ incident: id })} />
+          <IncidentQueue
+            list={queueList.data}
+            loading={queueList.loading}
+            calm={queue === "open"}
+            selected={incident}
+            onSelect={(id) => (id === incident ? closeIncident() : openIncident(id, false))}
+          />
         </section>
-        {selected ? (
-          <SecurityIncidentDetailView key={selected} incidentId={selected} variant="panel" onChanged={poll} />
-        ) : (
-          <section className="card"><p className="muted">{t("detailEmpty")}</p></section>
-        )}
+        {incident ? (
+          <div ref={detailRef} tabIndex={-1} className="admin-situation-detail">
+            <SecurityIncidentDetailView key={incident} incidentId={incident} variant="panel" onClose={closeIncident} onChanged={poll} />
+          </div>
+        ) : null}
       </div>
 
       {data.data ? (
         <>
           <div className="admin-situation-row">
-            <TrafficChart situation={data.data} onSelect={(id) => update({ incident: id })} />
-            <Heatmap situation={data.data} />
+            <Networks situation={data.data} />
+            <Accounts situation={data.data} />
           </div>
           <div className="admin-situation-row">
             <RuleMeters rules={rules.data ?? []} />
-            <Origins situation={data.data} />
+            <Countries situation={data.data} />
           </div>
+          <Heatmap situation={data.data} />
         </>
       ) : null}
+      <p>
+        <Link href={"/admin/security/audit" as Route} className="admin-security-inline-link">{t("auditLink")}</Link>
+      </p>
     </>
   );
 }
 
-function Posture({ situation }: { situation: SecuritySituation }) {
+function selectedClass(incident: number | null) {
+  return incident ? " admin-situation-incidents-selected" : "";
+}
+
+function Posture({ situation, top, onOpen }: { situation: SecuritySituation; top: SecurityIncident | null; onOpen: (id: number) => void }) {
   const t = useTranslations("adminSecurity.situation.posture");
+  const tRoot = useTranslations("adminSecurity");
+  const locale = useLocale();
+  const incidentTitle = useIncidentTitle();
   const { posture } = situation;
   const index = LEVELS.indexOf(posture.level);
   return (
     <section className={`card admin-situation-posture admin-situation-posture-${posture.level}`} aria-labelledby="situation-posture">
-      <h2 id="situation-posture" className="field-label">{t("title")}</h2>
-      <HealthBadge state={LEVEL_HEALTH[posture.level]} label={t(`levels.${posture.level}`)} className="admin-situation-posture-badge" />
-      <p>{t(`texts.${posture.level}`, { open: posture.open, critical: posture.critical, near: posture.rules_near })}</p>
+      <div className="admin-situation-posture-level">
+        <h2 id="situation-posture" className="field-label">{t("title")}</h2>
+        <HealthBadge state={LEVEL_HEALTH[posture.level]} label={t(`levels.${posture.level}`)} className="admin-situation-posture-badge" />
+      </div>
+      <div className="admin-situation-posture-body">
+        <p className="admin-situation-posture-text">{t(`texts.${posture.level}`, { open: posture.open, critical: posture.critical, near: posture.rules_near })}</p>
+        {top ? (
+          <div className="admin-situation-top-incident">
+            <span className="field-label">{t("topIncident")}</span>
+            <button type="button" className="admin-situation-top-link" onClick={() => onOpen(top.id)}>
+              <span className="admin-security-mono">{incidentLabel(top.id)}</span>
+              <Badge variant={severityVariant(top.severity)} dot>{tRoot(`severity.${top.severity}`)}</Badge>
+              <strong>{incidentTitle(top)}</strong>
+            </button>
+            <span className="muted">
+              {t("since", { time: formatDateTime(top.first_seen_at, locale) })}
+              {posture.open > 1 ? <> · {t("moreOpen", { count: posture.open - 1 })}</> : null}
+            </span>
+          </div>
+        ) : null}
+      </div>
       <ol className="admin-situation-steps" aria-label={t("stepsLabel")}>
         {LEVELS.map((level, step) => (
           <li key={level} className={`admin-situation-step${step <= index ? " admin-situation-step-on" : ""}`} aria-current={step === index ? "step" : undefined}>
@@ -202,6 +267,7 @@ function Posture({ situation }: { situation: SecuritySituation }) {
   );
 }
 
+/** Vier grosse Kennzahlen (wie die Übersicht vor 1.7), die übrigen kompakt darunter. */
 function Kpis({ situation }: { situation: SecuritySituation }) {
   const t = useTranslations("adminSecurity.situation.kpis");
   const tRange = useTranslations("common.timeRange");
@@ -222,38 +288,55 @@ function Kpis({ situation }: { situation: SecuritySituation }) {
   }
   const series = (key: SituationSeries) => situation.points.map((point) => point[key]);
   const stats = situation.incident_stats;
+  const successes = delta("successes", false);
   return (
-    <div className="admin-situation-kpis">
-      <StatTile
-        label={t("openIncidents")}
-        value={number(stats.open)}
-        status={stats.critical > 0 ? "critical" : stats.open > 0 ? "warning" : "ok"}
-        statusLabel={t("openHint", { count: stats.critical })}
-        href="/admin/security/incidents"
-      />
-      <StatTile label={t("failures", { range: rangeLabel })} value={number(situation.totals.failures)} delta={delta("failures", true)} href="/admin/security/events?outcome=failure">
-        <Sparkline values={series("failures")} tone="danger" label={t("sparkLabel", { label: t("failures", { range: rangeLabel }) })} />
-      </StatTile>
-      <StatTile label={t("blocked", { range: rangeLabel })} value={number(situation.totals.blocked)} hint={t("blockedHint", { count: situation.active_blocks })} href="/admin/security/blocks">
-        <Sparkline values={series("blocked")} tone="warning" label={t("sparkLabel", { label: t("blocked", { range: rangeLabel }) })} />
-      </StatTile>
-      <StatTile label={t("challenged", { range: rangeLabel })} value={number(situation.totals.challenged)} hint={t("challengedHint")}>
-        <Sparkline values={series("challenged")} tone="accent" label={t("sparkLabel", { label: t("challenged", { range: rangeLabel }) })} />
-      </StatTile>
-      <StatTile label={t("successes", { range: rangeLabel })} value={number(situation.totals.successes)} delta={delta("successes", false)}>
-        <Sparkline values={series("successes")} tone="success" label={t("sparkLabel", { label: t("successes", { range: rangeLabel }) })} />
-      </StatTile>
-      <StatTile label={t("adminLogins", { range: rangeLabel })} value={number(situation.totals.admin_logins)} delta={delta("admin_logins", true)} />
-      <StatTile label={t("mtta")} value={durationText(stats.mtta_seconds)} hint={t("mttaHint", { days: stats.days })} />
-    </div>
+    <>
+      <section className="admin-kpi-row admin-situation-kpis" aria-label={t("label")}>
+        <StatTile
+          label={t("openIncidents")}
+          value={number(stats.open)}
+          status={stats.critical > 0 ? "critical" : stats.open > 0 ? "warning" : "ok"}
+          statusLabel={t("openHint", { count: stats.critical })}
+          href="/admin/security/incidents"
+        />
+        <StatTile label={t("failures", { range: rangeLabel })} value={number(situation.totals.failures)} delta={delta("failures", true)} href="/admin/security/events?outcome=failure">
+          <Sparkline values={series("failures")} tone="danger" label={t("sparkLabel", { label: t("failures", { range: rangeLabel }) })} />
+        </StatTile>
+        <StatTile
+          label={t("activeBlocks")}
+          value={number(situation.active_blocks)}
+          hint={t("blockedCount", { range: rangeLabel, count: situation.totals.blocked })}
+          href="/admin/security/blocks"
+        >
+          <Sparkline values={series("blocked")} tone="warning" label={t("sparkLabel", { label: t("blocked", { range: rangeLabel }) })} />
+        </StatTile>
+        <StatTile label={t("adminLogins", { range: rangeLabel })} value={number(situation.totals.admin_logins)} delta={delta("admin_logins", true)} />
+      </section>
+      <dl className="admin-situation-more" aria-label={t("moreLabel")}>
+        <div>
+          <dt>{t("challenged", { range: rangeLabel })}</dt>
+          <dd>{number(situation.totals.challenged)} <span className="muted">{t("challengedHint")}</span></dd>
+        </div>
+        <div>
+          <dt>{t("successes", { range: rangeLabel })}</dt>
+          <dd>{number(situation.totals.successes)} <span className={`stat-tile-delta stat-tile-delta-${successes.tone}`}>{successes.text}</span></dd>
+        </div>
+        <div>
+          <dt>{t("mtta")}</dt>
+          <dd>{durationText(stats.mtta_seconds)} <span className="muted">{t("mttaHint", { days: stats.days })}</span></dd>
+        </div>
+      </dl>
+    </>
   );
 }
 
 function IncidentQueue({
-  list, loading, selected, onSelect,
+  list, loading, calm, selected, onSelect,
 }: {
   list: SecurityIncidentList | null;
   loading: boolean;
+  /** Filter «Offen»: ruhige Leerdarstellung statt «keine für diese Auswahl» */
+  calm: boolean;
   selected: number | null;
   onSelect: (id: number) => void;
 }) {
@@ -263,31 +346,38 @@ function IncidentQueue({
   const incidentTitle = useIncidentTitle();
   const affected = useAffectedLabel();
   const items = list?.items ?? [];
-  if (items.length === 0) return <p className="muted">{loading ? null : t("empty")}</p>;
+  if (items.length === 0) {
+    if (loading) return null;
+    return calm ? <p className="admin-situation-queue-calm">{t("calm")}</p> : <p className="muted">{t("empty")}</p>;
+  }
   return (
-    <ul className="admin-situation-queue">
-      {items.map((item) => (
-        <li key={item.id}>
-          <button
-            type="button"
-            className={`admin-incident-card admin-incident-card-${item.severity}${selected === item.id ? " admin-incident-card-selected" : ""}`}
-            aria-pressed={selected === item.id}
-            onClick={() => onSelect(item.id)}
-          >
-            <span className="admin-incident-card-meta">
-              <span className="admin-security-mono">{incidentLabel(item.id)}</span>
-              <Badge variant={severityVariant(item.severity)}>{tRoot(`severity.${item.severity}`)}</Badge>
-              <span className="muted">{formatDateTime(item.first_seen_at, locale)}</span>
-            </span>
-            <strong className="admin-incident-card-title">{incidentTitle(item)}</strong>
-            <span className="admin-incident-card-meta">
-              <Badge variant={statusVariant(item.status)} dot>{tRoot(`statuses.${item.status}`)}</Badge>
-              <span className="muted">{affected(item)} · {item.assignee?.name ?? tRoot("incidents.nobody")}</span>
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
+    <>
+      <p className="muted">{t("hint")}</p>
+      <ul className="admin-situation-queue">
+        {items.map((item) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              data-incident={item.id}
+              className={`admin-incident-card admin-incident-card-${item.severity}${selected === item.id ? " admin-incident-card-selected" : ""}`}
+              aria-pressed={selected === item.id}
+              onClick={() => onSelect(item.id)}
+            >
+              <span className="admin-incident-card-meta">
+                <span className="admin-security-mono">{incidentLabel(item.id)}</span>
+                <Badge variant={severityVariant(item.severity)}>{tRoot(`severity.${item.severity}`)}</Badge>
+                <span className="muted">{formatDateTime(item.first_seen_at, locale)}</span>
+              </span>
+              <strong className="admin-incident-card-title">{incidentTitle(item)}</strong>
+              <span className="admin-incident-card-meta">
+                <Badge variant={statusVariant(item.status)} dot>{tRoot(`statuses.${item.status}`)}</Badge>
+                <span className="muted">{affected(item)} · {item.assignee?.name ?? tRoot("incidents.nobody")}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -311,20 +401,6 @@ function TrafficChart({ situation, onSelect }: { situation: SecuritySituation; o
         <button type="button" className="button-secondary button-ghost" aria-pressed={asTable} onClick={() => setAsTable((value) => !value)}>
           {asTable ? t("showChart") : t("showTable")}
         </button>
-      </div>
-      <div className="admin-situation-series" role="group" aria-label={t("seriesLabel")}>
-        {SITUATION_SERIES.map((key) => (
-          <button
-            key={key}
-            type="button"
-            className={`button-pill${hidden.includes(key) ? "" : " button-pill-active"}`}
-            aria-pressed={!hidden.includes(key)}
-            onClick={() => setHidden((current) => (current.includes(key) ? current.filter((value) => value !== key) : [...current, key]))}
-          >
-            <span className={`admin-security-swatch admin-situation-fill-${key}`} aria-hidden="true" />
-            {t(`series.${key}`)}
-          </button>
-        ))}
       </div>
       {asTable ? (
         <DataTable columns={[t("columns.bucket"), t("series.failures"), t("series.blocked"), t("series.challenged"), t("series.successes")]}>
@@ -373,6 +449,21 @@ function TrafficChart({ situation, onSelect }: { situation: SecuritySituation; o
           <div className="admin-situation-ticks" aria-hidden="true">
             {ticks.map((point) => (
               <span key={point.start} style={{ left: `${positionPercent(point.start, situation.start, situation.end)}%` }}>{label(point.start)}</span>
+            ))}
+          </div>
+          {/* Reihen als Legende unter dem Diagramm: die Balken stehen so direkt unter dem Titel (1440×900 ohne Scrollen) */}
+          <div className="admin-situation-series" role="group" aria-label={t("seriesLabel")}>
+            {SITUATION_SERIES.map((key) => (
+              <button
+                key={key}
+                type="button"
+                className={`button-pill${hidden.includes(key) ? "" : " button-pill-active"}`}
+                aria-pressed={!hidden.includes(key)}
+                onClick={() => setHidden((current) => (current.includes(key) ? current.filter((value) => value !== key) : [...current, key]))}
+              >
+                <span className={`admin-security-swatch admin-situation-fill-${key}`} aria-hidden="true" />
+                {t(`series.${key}`)}
+              </button>
             ))}
           </div>
           <p className="field-help">{t("scaleHint", { minutes: situation.bucket_minutes })}</p>
@@ -489,23 +580,22 @@ function RuleMeters({ rules }: { rules: AlertRuleRow[] }) {
   );
 }
 
-function Origins({ situation }: { situation: SecuritySituation }) {
-  const t = useTranslations("adminSecurity.situation");
+function Countries({ situation }: { situation: SecuritySituation }) {
+  const t = useTranslations("adminSecurity.situation.countries");
   const tRange = useTranslations("common.timeRange");
   const locale = useLocale();
-  const summaryId = useId();
   const max = Math.max(1, ...situation.countries.map((country) => country.failures));
   return (
     <section className="card section-stack" aria-labelledby="situation-origins">
       <div>
-        <h2 id="situation-origins" className="section-title">{t("countries.title")}</h2>
-        <p className="muted" id={summaryId}>{t("countries.hint", { range: tRange(situation.range) })}</p>
+        <h2 id="situation-origins" className="section-title">{t("title")}</h2>
+        <p className="muted">{t("hint", { range: tRange(situation.range) })}</p>
       </div>
-      {situation.countries.length === 0 ? <p className="muted">{t("countries.empty")}</p> : (
-        <DataTable columns={[t("countries.country"), t("countries.share"), t("countries.failures")]}>
+      {situation.countries.length === 0 ? <p className="muted">{t("empty")}</p> : (
+        <DataTable columns={[t("country"), t("share"), t("failures")]}>
           {situation.countries.map((country) => (
             <tr key={country.code ?? "unknown"}>
-              <td>{country.code ? `${countryName(country.code, locale) ?? country.code} (${country.code})` : t("countries.unknown")}</td>
+              <td>{country.code ? `${countryName(country.code, locale) ?? country.code} (${country.code})` : t("unknown")}</td>
               <td aria-hidden="true">
                 <span className="admin-situation-share">
                   {/* Breite = Anteil am grössten Land */}
@@ -517,9 +607,19 @@ function Origins({ situation }: { situation: SecuritySituation }) {
           ))}
         </DataTable>
       )}
-      <h3 className="audit-detail-title">{t("networks.title")}</h3>
-      {situation.networks.length === 0 ? <p className="muted">{t("networks.empty")}</p> : (
-        <DataTable columns={[t("networks.net"), t("networks.failures"), t("networks.meta")]}>
+    </section>
+  );
+}
+
+function Networks({ situation }: { situation: SecuritySituation }) {
+  const t = useTranslations("adminSecurity.situation.networks");
+  const tRange = useTranslations("common.timeRange");
+  const locale = useLocale();
+  return (
+    <section className="card section-stack" aria-labelledby="situation-networks">
+      <h2 id="situation-networks" className="section-title">{t("title", { range: tRange(situation.range) })}</h2>
+      {situation.networks.length === 0 ? <p className="muted">{t("empty")}</p> : (
+        <DataTable columns={[t("net"), t("failures"), t("meta")]}>
           {situation.networks.map((net) => (
             <tr key={net.net}>
               <td>
@@ -527,16 +627,26 @@ function Origins({ situation }: { situation: SecuritySituation }) {
               </td>
               <td>{net.failures.toLocaleString(locale)}</td>
               <td>
-                {t("networks.metaText", { accounts: net.accounts, tenants: net.tenants })}
+                {t("metaText", { accounts: net.accounts, tenants: net.tenants })}
                 {net.country ? ` · ${countryName(net.country, locale) ?? net.country}` : null}
               </td>
             </tr>
           ))}
         </DataTable>
       )}
-      <h3 className="audit-detail-title">{t("accounts.title")}</h3>
-      {situation.accounts.length === 0 ? <p className="muted">{t("accounts.empty")}</p> : (
-        <DataTable columns={[t("accounts.account"), t("accounts.failures"), t("accounts.networks")]}>
+    </section>
+  );
+}
+
+function Accounts({ situation }: { situation: SecuritySituation }) {
+  const t = useTranslations("adminSecurity.situation.accounts");
+  const tRange = useTranslations("common.timeRange");
+  const locale = useLocale();
+  return (
+    <section className="card section-stack" aria-labelledby="situation-accounts">
+      <h2 id="situation-accounts" className="section-title">{t("title", { range: tRange(situation.range) })}</h2>
+      {situation.accounts.length === 0 ? <p className="muted">{t("empty")}</p> : (
+        <DataTable columns={[t("account"), t("failures"), t("networks")]}>
           {situation.accounts.map((account) => (
             <tr key={account.subject}>
               <td>

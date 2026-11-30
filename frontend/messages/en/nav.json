@@ -43,7 +43,6 @@
     "reader": "Reader",
     "status": "Status"
   },
-  "profileEdit": "Edit profile",
   "appearance": "Appearance",
   "themeLight": "Light",
   "themeDark": "Dark",
@@ -90,5 +89,12 @@
   "settingsOverview": "All settings",
   "securityLogins": "Security & sign-ins",
   "searchSynonyms": "Search & synonyms",
-  "externalSources": "External sources"
+  "externalSources": "External sources",
+  "myProfile": "My profile",
+  "profileSections": {
+    "profile": "Profile",
+    "notifications": "Notifications",
+    "security": "Security",
+    "data": "My data"
+  }
 }

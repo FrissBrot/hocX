@@ -2,7 +2,7 @@
   "_hinweis": "Erzeugt mit scripts/check-bundle-budget.py --update (Messwert + 10 % Reserve, KB; rohes CSS höchstens 400). Anheben nur begründet im Commit.",
   "routes": {
     "/": {
-      "js_gzip_kb": 275,
+      "js_gzip_kb": 304,
       "css_gzip_kb": 50,
       "css_raw_kb": 320
     },
@@ -102,9 +102,9 @@
       "css_raw_kb": 378
     },
     "/admin/(console)/security": {
-      "js_gzip_kb": 234,
-      "css_gzip_kb": 59,
-      "css_raw_kb": 378
+      "js_gzip_kb": 258,
+      "css_gzip_kb": 61,
+      "css_raw_kb": 382
     },
     "/admin/(console)/security/alerts": {
       "js_gzip_kb": 231,
@@ -272,9 +272,14 @@
       "css_raw_kb": 316
     },
     "/connections": {
-      "js_gzip_kb": 245,
+      "js_gzip_kb": 283,
       "css_gzip_kb": 48,
       "css_raw_kb": 307
+    },
+    "/connections/apple-profile": {
+      "js_gzip_kb": 239,
+      "css_gzip_kb": 46,
+      "css_raw_kb": 286
     },
     "/cycles": {
       "js_gzip_kb": 252,
@@ -586,6 +591,11 @@
       "css_gzip_kb": 53,
       "css_raw_kb": 335
     },
+    "/website/changes": {
+      "js_gzip_kb": 214,
+      "css_gzip_kb": 53,
+      "css_raw_kb": 335
+    },
     "/website/privacy": {
       "js_gzip_kb": 214,
       "css_gzip_kb": 49,
@@ -630,6 +640,26 @@
       "js_gzip_kb": 272,
       "css_gzip_kb": 50,
       "css_raw_kb": 310
+    },
+    "/profile": {
+      "js_gzip_kb": 277,
+      "css_gzip_kb": 45,
+      "css_raw_kb": 282
+    },
+    "/profile/data": {
+      "js_gzip_kb": 277,
+      "css_gzip_kb": 45,
+      "css_raw_kb": 282
+    },
+    "/profile/notifications": {
+      "js_gzip_kb": 277,
+      "css_gzip_kb": 45,
+      "css_raw_kb": 282
+    },
+    "/profile/security": {
+      "js_gzip_kb": 277,
+      "css_gzip_kb": 45,
+      "css_raw_kb": 282
     }
   }
 }

@@ -263,7 +263,7 @@ export function MobileMorePanel({
       </MobileGroup>
 
       <MobileGroup label={t("more.account")}>
-        <MobileListRow label={tNav("profileEdit")} onClick={onOpenProfile} />
+        <MobileListRow label={tNav("myProfile")} onClick={onOpenProfile} />
         <Link
           href={CONNECTIONS_HREF as Route}
           className={`mobile-list-row${pathname === CONNECTIONS_HREF ? " mobile-list-row-current" : ""}`}

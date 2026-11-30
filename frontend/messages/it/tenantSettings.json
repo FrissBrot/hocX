@@ -367,7 +367,8 @@
       "account_password_reset": "Password",
       "album_partner": "Album condiviso",
       "submission_access": "Consegna personale",
-      "claude_connection": "Claude"
+      "claude_connection": "Claude",
+      "caldav_connection": "Promemoria"
     },
     "reason": {
       "share_files": "Link pubblico a {count, plural, one {# file} other {# file}}",
@@ -381,7 +382,8 @@
       "album_partner": "Album condiviso con {partner}{status, select, pending { (invito in sospeso)} other {}}{publicLinks, select, 1 {; il partner può creare link pubblici} other {}}",
       "unknown": "Accesso pubblico (nuovo tipo)",
       "submission_access": "Link personale di {person} per «{assignment}»: {level, select, manage {visualizzare, ritirare e riconsegnare} other {visualizzare}}",
-      "claude_connection": "Connessione Claude «{name}» di {person} (sola lettura: {areas}){status, select, pending { – non ancora collegata} other {{hasClient, select, yes { – collegata a {client}} other {}}}}"
+      "claude_connection": "Connessione Claude «{name}» di {person} (sola lettura: {areas}){status, select, pending { – non ancora collegata} other {{hasClient, select, yes { – collegata a {client}} other {}}}}",
+      "caldav_connection": "Compiti sul dispositivo «{device}» di {person} ({scope, select, all {tutti quelli visibili} other {propri}}{tags, select, 0 {} other {, con filtro tag}}; {write, select, 1 {spuntare consentito} other {sola lettura}})"
     },
     "expiry": {
       "date": "fino al {date}",
@@ -577,11 +579,11 @@
   },
   "externalSources": {
     "eyebrow": "Collegamenti",
-    "intro": "Porta in hocX il programma di un campo eCamp. Ne risultano attività: le foto vengono associate in base all’ora di scatto e si possono poi cercare.",
+    "intro": "Porta in hocX dati da altri servizi: il programma di un campo eCamp come attività (le foto vengono associate in base all’ora di scatto e si possono poi cercare) oppure festività e vacanze scolastiche come eventi.",
     "add": "Collega fonte",
     "openActivities": "Vedi attività",
     "emptyTitle": "Nessuna fonte collegata",
-    "emptyText": "Collega qui sotto un campo eCamp affinché hocX ne recuperi il programma come attività. Senza collegamento puoi anche creare attività a mano o tramite CSV.",
+    "emptyText": "Collega qui sotto una fonte: un campo eCamp affinché hocX ne recuperi il programma come attività, oppure «Festività e vacanze scolastiche» per la tua regione. Puoi anche creare attività a mano o tramite CSV.",
     "providerLine": "{provider} ({host})",
     "status": {
       "active": "Attiva",
@@ -595,7 +597,8 @@
     "mode": {
       "once": "Sincronizzazione manuale",
       "stored": "Sincronizzazione automatica",
-      "file": "File del programma"
+      "file": "File del programma",
+      "none": "Sincronizzazione settimanale"
     },
     "facts": {
       "activities": "Attività",
@@ -710,15 +713,15 @@
       "label": "Come funziona",
       "connect": {
         "title": "Collega una fonte",
-        "text": "Un campo eCamp, con il tuo accesso eCamp o un file del programma."
+        "text": "Un campo eCamp con il tuo accesso eCamp o un file del programma, oppure festività e vacanze scolastiche per paese, cantone e comune."
       },
       "fetch": {
-        "title": "Recupera le attività",
-        "text": "I blocchi del programma arrivano in hocX con ora e luogo."
+        "title": "Recupera i dati",
+        "text": "I blocchi del programma arrivano come attività con ora e luogo, festività e vacanze come eventi. hocX sincronizza regolarmente."
       },
       "find": {
-        "title": "Trova le foto",
-        "text": "Le foto finiscono nell’attività giusta grazie all’ora di scatto."
+        "title": "Usa",
+        "text": "Le foto finiscono nell’attività giusta grazie all’ora di scatto; le festività compaiono nell’elenco degli eventi e, se vuoi, nell’abbonamento al calendario."
       }
     },
     "connectedTitle": "Fonti collegate",
@@ -736,7 +739,7 @@
       "connect": "Collega",
       "connectProvider": "Collega {provider}"
     },
-    "privacyNote": "Solo le persone con il diritto «Gestire fonti esterne» vedono questa pagina. hocX non mostra né registra mai le password di altri servizi. Gli accessi salvati sono cifrati e vengono eliminati subito quando scolleghi.",
+    "privacyNote": "Solo le persone con il diritto «Gestire le fonti esterne» vedono questa pagina. hocX non mostra né registra mai le password di altri servizi. Gli accessi salvati sono cifrati e vengono eliminati subito quando scolleghi.",
     "connectedToast": "Collegamento configurato.",
     "enterPassword": "Inserisci password",
     "sourcesHead": "Fonti in questo collegamento",
@@ -751,6 +754,12 @@
         "mark": "eC",
         "brings": "Programma del campo: ogni blocco del programma diventa un’attività con ora e luogo.",
         "sourcesHead": "Campi in questo collegamento"
+      },
+      "openholidays": {
+        "name": "Festività e vacanze scolastiche",
+        "mark": "FV",
+        "brings": "Giorni festivi e vacanze scolastiche del tuo cantone come appuntamenti – aggiornati automaticamente.",
+        "sourcesHead": "Calendari in questa connessione"
       }
     },
     "syncWithLogin": "Accedi e sincronizza",
@@ -813,6 +822,111 @@
       "readProgram": "Importa programma",
       "finish": "Fatto",
       "rateLimitNote": "Al massimo 5 accessi ogni 10 minuti."
+    },
+    "holidays": {
+      "authPublic": "Dati pubblici, senza accesso",
+      "authEvents": "Come appuntamenti «Festività e vacanze»",
+      "license": "Dati: OpenHolidays API (ODbL)",
+      "createdToast": "{count, plural, =0 {Collegato, ancora nessun appuntamento nel periodo.} one {Collegato: # appuntamento importato.} other {Collegato: # appuntamenti importati.}}",
+      "keptToast": "{count, plural, one {# appuntamento modificato a mano è rimasto invariato.} other {# appuntamenti modificati a mano sono rimasti invariati.}}",
+      "createTitle": "Configura festività e vacanze scolastiche",
+      "editTitle": "Modifica festività e vacanze scolastiche",
+      "intro": "Recupera festività e vacanze scolastiche dall'OpenHolidays API e le crea come appuntamenti – per l'anno in corso e i due successivi.",
+      "guide": {
+        "label": "Come funziona",
+        "where": "Scegli paese e cantone/i; per feste locali (p. es. Sechseläuten) anche il comune.",
+        "what": "Scegli cosa vuoi: festività, vacanze scolastiche, festività facoltative o bancarie.",
+        "sync": "hocX sincronizza ogni settimana. Gli appuntamenti che modifichi a mano restano come li hai modificati."
+      },
+      "country": "Paese",
+      "loading": "Caricamento …",
+      "suggested": "Proposto in base ai luoghi delle foto dell'associazione.",
+      "regions": "Cantoni / regioni",
+      "regionsNone": "Solo festività nazionali",
+      "regionsHelp": "Più scelte possibili. I giorni uguali vengono uniti, altrimenti la regione è indicata tra parentesi.",
+      "regionsCountry": "nazionale",
+      "locals": "Comuni (facoltativo)",
+      "localsNone": "Nessun comune",
+      "localsHelp": "Solo per feste locali di un comune o distretto.",
+      "groups": "Tipo di scuola",
+      "groupsAll": "Tutte le scuole",
+      "groupsNone": "Nessuna distinzione",
+      "groupsHelp": "Dove i cantoni distinguono (scuola dell'obbligo, media, professionale). Predefinito: scuola dell'obbligo.",
+      "kinds": "Cosa importare?",
+      "kind": {
+        "public": "Giorni festivi",
+        "school": "Vacanze scolastiche",
+        "optional": "Festività facoltative",
+        "bank": "Festività bancarie"
+      },
+      "kindHelp": {
+        "public": "Giorni festivi legali del paese e dei cantoni scelti.",
+        "school": "Vacanze scolastiche di più giorni dei cantoni scelti.",
+        "optional": "Festività solo in parte libere (p. es. Santo Berchtoldo a Zurigo).",
+        "bank": "Giorni di chiusura delle banche."
+      },
+      "nothingSelected": "Scegli almeno un tipo.",
+      "regionRequired": "Le vacanze scolastiche richiedono almeno un cantone.",
+      "mode": "Come appaiono gli appuntamenti?",
+      "modeInfo": "Festività e vacanze (solo informativo)",
+      "modeInfoHint": "Categoria propria: niente foto, presenze, multe, cicli o statistiche. Selezionabile negli elenchi appuntamenti dei verbali.",
+      "modeEvents": "Come appuntamenti normali",
+      "modeEventsHint": "Si comportano come qualsiasi altro appuntamento (foto, cicli, statistiche).",
+      "name": "Nome in hocX",
+      "defaultName": "Festività {regions}",
+      "defaultNameCountry": "Festività {country}",
+      "preview": "Anteprima",
+      "previewHint": "Scegli paese e tipi per vedere cosa verrà importato.",
+      "previewLoading": "Caricamento anteprima …",
+      "previewDays": "{count, plural, one {# giorno} other {# giorni}}",
+      "previewEvents": "{count, plural, one {# appuntamento} other {# appuntamenti}}",
+      "previewFirst": "Prossime voci",
+      "previewEmpty": "Per questa selezione non ci sono voci nel periodo.",
+      "previewAnnounce": "{count, plural, one {Anteprima: # appuntamento} other {Anteprima: # appuntamenti}}",
+      "previewError": "Impossibile caricare l'anteprima.",
+      "loadError": "Impossibile caricare paesi e regioni.",
+      "saveError": "Salvataggio non riuscito.",
+      "halfDay": "Mezza giornata",
+      "modifiedKept": "{count, plural, one {# appuntamento è stato modificato a mano e resta invariato.} other {# appuntamenti sono stati modificati a mano e restano invariati.}}",
+      "create": "Collega e importa",
+      "save": "Salva e sincronizza",
+      "factEvents": "Appuntamenti",
+      "factEventsValue": "{count, plural, one {# appuntamento} other {# appuntamenti}}",
+      "factModified": "Modificati a mano",
+      "factRegions": "Regioni",
+      "factKinds": "Tipi",
+      "disconnectDescription": "«{name}» verrà scollegato. hocX non sincronizzerà più nulla.",
+      "disconnectLegend": "{count, plural, =0 {Cosa succede agli appuntamenti?} one {Cosa succede al # appuntamento?} other {Cosa succede ai # appuntamenti?}}",
+      "disconnectKeep": "Mantieni gli appuntamenti",
+      "disconnectKeepHint": "Restano come appuntamenti propri e non vengono più aggiornati.",
+      "disconnectDelete": "Elimina gli appuntamenti",
+      "disconnectDeleteHint": "Gli appuntamenti modificati a mano e quelli con verbale, consegne o foto restano comunque.",
+      "disconnectAndKeep": "Scollega, mantieni appuntamenti",
+      "disconnectAndDelete": "Scollega ed elimina appuntamenti",
+      "errors": {
+        "bad_request": "L'OpenHolidays API ha rifiutato la richiesta.",
+        "bad_response": "L'OpenHolidays API ha risposto in modo inatteso.",
+        "instance_changed": "L'indirizzo dell'OpenHolidays API è cambiato. Collegati di nuovo.",
+        "internal": "Errore inatteso durante la sincronizzazione. Il team è stato informato.",
+        "invalid_config": "L'impostazione non è valida.",
+        "invalid_country": "Questo paese non è supportato.",
+        "invalid_groups": "Un tipo di scuola non corrisponde al paese.",
+        "invalid_mode": "Visualizzazione sconosciuta.",
+        "invalid_regions": "Una regione non corrisponde al paese.",
+        "name_required": "Indica un nome.",
+        "network": "L'OpenHolidays API non è raggiungibile al momento. hocX riproverà più tardi.",
+        "not_found": "Non trovato.",
+        "not_supported": "Non possibile per le festività.",
+        "nothing_selected": "Scegli almeno un tipo.",
+        "provider_disabled": "Festività e vacanze scolastiche sono disattivate su questo server.",
+        "region_required": "Le vacanze scolastiche richiedono almeno un cantone.",
+        "server_error": "L'OpenHolidays API segnala un errore. hocX riproverà più tardi.",
+        "sync_running": "È in corso una sincronizzazione. Attendi un momento.",
+        "throttled": "Troppe richieste all'OpenHolidays API. Riprova più tardi.",
+        "too_many_connections": "Al massimo cinque connessioni festività per associazione.",
+        "too_many_records": "Troppe voci per questa selezione.",
+        "creator_no_permission": "La persona che ha configurato la connessione non ha più il permesso «Gestire le fonti esterne». «Sincronizza ora» rileva la connessione."
+      }
     }
   },
   "dpa": {
@@ -861,5 +975,13 @@
     "regenerateConfirm": "Anche esistenti",
     "regenerateSkip": "Solo nuovi caricamenti",
     "regenerateQueued": "Attivato, {count, plural, one {# video viene elaborato} other {# video vengono elaborati}} in background."
+  },
+  "caldav": {
+    "title": "App di calendario",
+    "label": "Consenti di spuntare dalle app di calendario",
+    "hint": "I membri possono spuntare i loro compiti in Apple Promemoria e app simili (ogni connessione resta comunque in sola lettura finché la persona non la attiva). Disattivato: tutte le connessioni solo da consultare.",
+    "saved": "Salvato",
+    "saveFailed": "Non è stato possibile salvare l'impostazione.",
+    "loadFailed": "Non è stato possibile caricare l'impostazione."
   }
 }

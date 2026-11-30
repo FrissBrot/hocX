@@ -1,131 +1,410 @@
 {
   "meta": {
-    "title": "hocX – Séances et procès-verbaux pour organisations et PME",
-    "description": "hocX organise les séances des organisations et PME : procès-verbaux, rendez-vous, tâches, présences et finances au même endroit."
+    "title": "hocX – séances, procès-verbaux et tâches pour les organisations",
+    "description": "hocX est l’espace de travail commun des comités, directions et commissions : ordre du jour, procès-verbal, tâches, rendez-vous, présences et finances au même endroit."
+  },
+  "brand": {
+    "home": "hocX – vers la page d’accueil"
   },
   "nav": {
     "label": "Navigation principale",
-    "howItWorks": "Comment ça marche",
-    "features": "Fonctionnalités",
+    "product": "Produit",
+    "audiences": "Pour qui",
+    "security": "Sécurité",
     "pricing": "Tarifs",
+    "news": "Nouveau dans {version}",
     "login": "Se connecter",
-    "tryFree": "Essai gratuit",
+    "tryFree": "Essayer {days} jours",
     "language": "Langue",
     "comparison": "Comparaison"
   },
   "hero": {
-    "badgeNew": "Nouveau",
-    "badgeText": "Importer vos procès-verbaux Word en quelques minutes",
+    "announceLabel": "Nouveau dans hocX {version} : {title}",
     "titleLead": "De la séance au procès-verbal terminé.",
     "titleEmphasis": "Sans retouches.",
-    "lead": "hocX organise les séances des organisations et PME : procès-verbaux, rendez-vous, tâches, présences et finances au même endroit – et à la fin, un PDF soigné à votre image.",
-    "ctaPrimary": "Essai gratuit de 30 jours",
-    "ctaSecondary": "Comment ça marche →",
-    "note": "Sans carte de crédit"
+    "lead": "hocX est l’espace de travail commun des comités, directions et commissions : ordre du jour, procès-verbal, tâches, rendez-vous, présences et finances au même endroit. À la fin, vous obtenez un PDF prêt.",
+    "ctaPrimary": "Essai gratuit de {days} jours",
+    "ctaSecondary": "Découvrir le produit",
+    "bulletsLabel": "En bref",
+    "bulletNoCard": "Sans carte de crédit",
+    "bulletEurope": "Serveurs dans l’UE"
   },
   "mock": {
-    "url": "seetal.hocx.ch/protokolle/P-2026-014",
-    "agendaLabel": "Ordre du jour",
+    "url": "votre-societe.hocx.ch/proces-verbaux",
+    "title": "Séance du comité d’août",
+    "meta": "Me 12.08. · 19:00 · Salle de réunion",
+    "stepPlanned": "Planifiée",
+    "stepPrepared": "Préparée",
+    "stepRunning": "En cours",
+    "stepClose": "Clôturer",
+    "outline": "Plan",
     "agendaItem": "{number} · {title}",
     "agendaWelcome": "Accueil",
     "agendaAttendance": "Présences",
     "agendaFinances": "Finances",
-    "agendaAnniversary": "Jubilé 2027",
+    "agendaAnniversary": "Jubilé",
     "agendaTodos": "Tâches",
+    "agendaEvents": "Rendez-vous",
     "agendaMisc": "Divers",
-    "meetingMeta": "Séance du comité · 12 août 2026",
+    "saved": "Tout est enregistré",
+    "lastChanged": "Modifié en dernier par Anna M. · il y a 1 min",
     "balanceLabel": "Solde",
-    "balanceValue": "CHF 12'480.00",
+    "balanceValue": "CHF 12 480.00",
     "deltaLabel": "Depuis la dernière séance",
-    "deltaValue": "+ CHF 1'920.00",
+    "deltaValue": "+ CHF 1 920.00",
     "colDate": "Date",
     "colDescription": "Description",
     "colAmount": "Montant",
     "tx1Date": "02.08.",
-    "tx1Text": "Cotisations & paiements juillet",
-    "tx1Amount": "+ 2'400.00",
+    "tx1Text": "Cotisations juillet",
+    "tx1Amount": "+ 2 400.00",
     "tx2Date": "05.08.",
-    "tx2Text": "Sponsoring Imprimerie Meier",
+    "tx2Text": "Sponsoring imprimerie",
     "tx2Amount": "+ 300.00",
     "tx3Date": "09.08.",
     "tx3Text": "Location de salle",
     "tx3Amount": "− 780.00",
-    "note": "La responsable des finances présente la situation. Le comité approuve le budget du jubilé jusqu’à <strong>CHF 3'000.–</strong>.",
-    "liveLabel": "En direct",
+    "note": "La responsable des finances présente la situation. Le comité approuve un budget de jubilé jusqu’à <strong>CHF 3 000.–</strong>",
+    "decision": "Décision",
+    "decisionText": "Budget du jubilé approuvé · 5 oui, 0 non, 1 abstention",
+    "attendance": "Présences",
+    "present": "{count, plural, one {# présent} other {# présents}}",
+    "excused": "{count, plural, one {# excusé} other {# excusés}}",
     "newTodos": "Nouvelles tâches",
     "todo1Title": "Demander une offre pour la salle",
     "todo1Meta": "Luca K. · d’ici la prochaine séance",
     "todo2Title": "Envoyer l’invitation",
-    "todo2Meta": "Anna M. · 20.08.2026",
-    "autosaved": "Enregistré automatiquement"
+    "todo2Meta": "Anna M. · 20.08.",
+    "nextEvents": "Prochains rendez-vous",
+    "eventMonth": "août",
+    "eventDay": "23",
+    "eventTitle": "Fête annuelle",
+    "eventPlace": "Salle communale",
+    "conflictTitle": "Luca modifie le même texte en ce moment.",
+    "conflictText": "Les deux versions sont conservées – vous décidez."
+  },
+  "customers": {
+    "label": "Ils nous font confiance",
+    "count": "Plus de {count} organisations travaillent avec hocX."
   },
   "steps": {
-    "title": "Une séance, trois phases – hocX vous accompagne dans chacune.",
-    "lead": "Le modèle définit ce qui figure dans chaque procès-verbal. hocX complète le reste lui-même : rendez-vous, tâches ouvertes, finances, présences.",
+    "title": "Une séance, trois phases. hocX vous accompagne dans chacune.",
+    "lead": "Le modèle définit ce qui figure dans chaque procès-verbal. hocX complète le reste : prochains rendez-vous, tâches ouvertes, solde, présences.",
     "step1Label": "01 — Avant",
     "step1Title": "Procès-verbal à partir du modèle",
-    "step1Text": "Les points de l’ordre du jour, les prochains rendez-vous et les tâches ouvertes de la dernière séance sont déjà saisis. Les textes peuvent être repris de la dernière séance.",
+    "step1Text": "Points de l’ordre du jour, rendez-vous et tâches ouvertes de la dernière séance sont déjà là. Les textes peuvent être repris de la dernière séance.",
+    "step1Template": "Modèle « Séance du comité »",
+    "step1Blocks": "7 blocs",
+    "step1Todos": "Tâches ouvertes",
+    "step1TodosValue": "4 reprises",
+    "step1Events": "Rendez-vous jusqu’à la prochaine séance",
+    "step1Balance": "Solde",
     "step2Label": "02 — Pendant",
     "step2Title": "Rédiger ensemble en direct",
-    "step2Text": "Plusieurs personnes écrivent simultanément. Saisir les présences, consigner les décisions, attribuer les tâches – directement dans le point de l’ordre du jour.",
+    "step2Text": "Plusieurs personnes écrivent en même temps, aussi sur le téléphone. Saisir les présences, consigner les décisions, attribuer les tâches directement dans le point.",
+    "step2Live1": "Anna écrit dans <strong>3 · Finances</strong>",
+    "step2Live2": "Luca est sur <strong>4 · Jubilé</strong>",
+    "step2Live3": "Reto saisit les présences",
     "step3Label": "03 — Après",
-    "step3Title": "PDF à votre image",
-    "step3Text": "Un clic génère le document final avec page de titre, table des matières, logo et vos couleurs. Les tâches parviennent automatiquement aux responsables."
+    "step3Title": "PDF prêt, tâches distribuées",
+    "step3Text": "Un clic crée le document final. Les tâches partent par e-mail aux responsables.",
+    "step3Cover": "Procès-verbal séance du comité",
+    "step3Org": "Votre organisation",
+    "step3Pdf": "PDF créé",
+    "step3Pages": "12 pages",
+    "step3Todos": "5 tâches",
+    "step3Sent": "distribuées",
+    "step3Version": "Version 1"
   },
-  "features": {
-    "eyebrow": "Fonctionnalités",
+  "tour": {
+    "eyebrow": "Produit",
     "title": "Tout ce qui, au comité et à la direction, est sinon réparti sur cinq outils.",
-    "eventsTitle": "Rendez-vous et tâches qui anticipent",
-    "eventsText": "Rendez-vous regroupés par tags, annulations en un clic. Les tâches issues du procès-verbal conservent leur origine, leur responsable et leur échéance – y compris « d’ici la prochaine séance ».",
-    "tagMeeting": "Séance",
-    "tagProject": "Projet",
-    "tagBoard": "Comité",
-    "tagEvent": "Événement",
-    "event1Month": "août",
-    "event1Day": "12",
-    "event1Title": "Séance du comité",
-    "event1Meta": "Salle de réunion · 19:00",
-    "event2Month": "août",
-    "event2Day": "23",
-    "event2Title": "Manifestation annuelle",
-    "event2Meta": "Palais des congrès · toute la journée",
-    "event3Month": "sept.",
-    "event3Day": "02",
-    "event3Title": "Revue de projet",
-    "event3Meta": "Annulé",
-    "attendanceTitle": "Présences, décisions et finances",
-    "attendanceText": "Saisir les présences et excuses par séance, documenter les décisions de manière traçable. Le solde et les transactions apparaissent directement dans le procès-verbal.",
-    "present": "✓ Présents {count}",
-    "excused": "Excusés {count}",
-    "absent": "Absents {count}",
-    "submissionTitle": "Remise de documents sans connexion",
-    "submissionText": "Rapports, justificatifs, documents : membres, collaborateurs et partenaires les téléversent via un lien sécurisé. Les fichiers sont analysés contre les virus et arrivent directement au bon rendez-vous.",
-    "submissionUrl": "abgabe.hocx.ch/<strong>seetal</strong>/jahresbericht",
-    "mediaTitle": "Photos et médias, triés automatiquement",
-    "mediaText": "Albums par période et occasion, photos similaires regroupées, la meilleure suggérée. Et partage avec des organisations partenaires.",
-    "mediaMore": "+{count}",
-    "importTitle": "Import Word des anciens procès-verbaux",
-    "importText": "Téléversez des archives entières au format .docx. hocX reconnaît les tableaux, présences, rendez-vous et textes – il ne vous reste qu’à vérifier et confirmer.",
-    "import1File": "Protokoll_GV_2024.docx",
-    "import1Status": "Importé",
-    "import2File": "Vorstand_März_2025.docx",
-    "import2Status": "À vérifier"
+    "tabsLabel": "Domaines du produit",
+    "availableFrom": "Inclus dès {plan}",
+    "addon": "Disponible en option",
+    "tabs": {
+      "protocol": {
+        "label": "Procès-verbal",
+        "title": "Un procès-verbal que tous rédigent en même temps.",
+        "text": "L’éditeur montre qui est où et enregistre chaque modification immédiatement. Si deux personnes modifient la même entrée, hocX demande au lieu d’écraser en silence.",
+        "point1": "Prendre le procès-verbal en direct sur l’ordinateur ou le téléphone",
+        "point2": "Chaque bloc indique qui l’a modifié en dernier",
+        "point3": "Modèles avec blocs : texte, tableaux, matrice, listes, présences, solde",
+        "point4": "À la clôture, hocX montre ce qui s’écarte du modèle"
+      },
+      "todos": {
+        "label": "Tâches",
+        "title": "Des tâches qui savent d’où elles viennent.",
+        "text": "Chaque tâche du procès-verbal garde son point, ses responsables et son échéance, même « d’ici la prochaine séance ». Les tâches récurrentes se regroupent en paquets de tâches.",
+        "point1": "E-mail récapitulatif pour les nouvelles tâches, rappel peu avant l’échéance",
+        "point2": "Les paquets de tâches créent des tâches par rendez-vous ou chaque année",
+        "point3": "Amendes facultatives pour les tâches en retard, selon votre propre tarif",
+        "point4": "Glisser-déposer des fichiers directement sur la tâche"
+      },
+      "photos": {
+        "label": "Photos",
+        "title": "Des milliers de photos, et l’on trouve quand même la bonne.",
+        "text": "Les photos rejoignent le bon événement ou la bonne activité selon leur heure de prise de vue. La recherche les trouve par tags, albums, rendez-vous et lieux.",
+        "point1": "Activités depuis eCamp, à la main ou par CSV",
+        "point2": "Noms de lieux à partir du GPS, déterminés sur notre propre serveur",
+        "point3": "Corriger en une fois la date de prise de vue d’envois entiers",
+        "point4": "Partager des albums avec des organisations partenaires"
+      },
+      "submissions": {
+        "label": "Boîte de remise",
+        "title": "Collecter des documents sans que personne n’ait besoin d’un compte.",
+        "text": "Rapports, justificatifs, inscriptions : membres, collaborateurs et partenaires envoient via un lien personnel. Chaque fichier est contrôlé avant que quiconque le voie.",
+        "point1": "Analyse antivirus avec quarantaine avant la libération",
+        "point2": "Les données de localisation sont retirées des photos",
+        "point3": "Une remise termine automatiquement la tâche correspondante",
+        "point4": "Les liens expirent après le délai"
+      },
+      "documents": {
+        "label": "Documents",
+        "title": "Des procès-verbaux à votre image.",
+        "text": "Dans le Document Studio, vous définissez couleurs, polices, en-tête et pied de page, page de titre et table des matières avec aperçu en direct. Chaque PDF peut être vérifié publiquement.",
+        "point1": "Modèles pour procès-verbaux et listes",
+        "point2": "La page de vérification indique si un PDF est authentique et à jour",
+        "point3": "Les organisations confirmées reçoivent le badge « Vérifiée »",
+        "point4": "Tableaux en Excel ou CSV, rendez-vous en fichier calendrier"
+      },
+      "import": {
+        "label": "Import",
+        "title": "Reprendre vos archives, sans tout retaper.",
+        "text": "Un assistant reprend des dossiers entiers depuis le cloud ou un fichier ZIP. hocX reconnaît les anciens procès-verbaux Word comme procès-verbaux, avec tableaux, présences et rendez-vous.",
+        "point1": "OneDrive, SharePoint, Google Drive, Google Photos, Dropbox",
+        "point2": "kDrive, Nextcloud et autres stockages WebDAV",
+        "point3": "Aperçu avec règles avant l’import, rapport après",
+        "point4": "E-mail dès qu’un gros import est terminé"
+      }
+    },
+    "mock": {
+      "protocolBlock": "4 · Jubilé",
+      "protocolChanged": "Modifié en dernier par Luca K. · à l’instant",
+      "protocolText": "Le CO propose de fêter le jubilé le <strong>12 juin</strong>. Luca demande deux offres d’ici la prochaine séance.",
+      "conflictChip": "Question",
+      "conflictTitle": "Anna a modifié cette tâche en même temps",
+      "yours": "Votre version",
+      "theirs": "Version d’Anna",
+      "yoursText": "Demander une offre pour la salle",
+      "yoursMeta": "Luca K. · d’ici le 26.08.",
+      "theirsText": "Demander deux offres pour la salle",
+      "theirsMeta": "Luca K. · d’ici la prochaine séance",
+      "keepMine": "Reprendre la mienne",
+      "keepTheirs": "Garder la version d’Anna",
+      "factBlocks": "Blocs",
+      "factBlocksValue": "Texte, tableau, matrice, liste, image",
+      "factAuto": "Automatique",
+      "factAutoValue": "Rendez-vous, tâches, solde",
+      "factClose": "À la clôture",
+      "factCloseValue": "Écarts par rapport au modèle",
+      "todosTitle": "Mes tâches",
+      "todosOpen": "Ouvertes",
+      "todosWeek": "Cette semaine",
+      "todosDone": "Terminées",
+      "todo1": "Demander une offre pour la salle",
+      "todo1Meta": "Du point 4 · Luca K.",
+      "todo1Due": "prochaine séance",
+      "todo2": "Préparer le rapport de caisse",
+      "todo2Meta": "Paquet de tâches clôture annuelle · Anna M.",
+      "todo2Due": "01.12.",
+      "todo2Fine": "Amende en cas de retard",
+      "todo3": "Envoyer l’invitation à la fête annuelle",
+      "todo3Meta": "Du point 6 · Anna M.",
+      "todo3Due": "dans 3 jours",
+      "todo4": "Remettre le rapport annuel",
+      "todo4Meta": "Boîte de remise · 14 sur 18 reçus",
+      "todo4Due": "31.01.",
+      "todo5": "Relire le procès-verbal de juillet",
+      "todo5Meta": "Reto B.",
+      "todo5Due": "terminée",
+      "packageChip": "Paquet de tâches",
+      "packageText": "Clôture annuelle : 6 tâches, chaque année le 1er décembre à la caisse",
+      "albumTitle": "Camp d’été",
+      "albumMeta": "412 photos · 48 activités depuis eCamp",
+      "bestOf": "Best-of",
+      "grouped": "Similaires regroupées",
+      "share": "Partager",
+      "activityChip": "Activité",
+      "activityTitle": "Randonnée au lac de montagne",
+      "activityMeta": "Lu, 08:30 – 16:00 · 23 photos",
+      "similar": "+6 similaires",
+      "place": "Près de Kandersteg",
+      "submissionUrl": "remise.votre-organisation.ch/rapport-annuel",
+      "submissionOrg": "Votre organisation",
+      "submissionTitle": "Remettre le rapport annuel",
+      "submissionMeta": "Délai 31.01. · PDF ou Word",
+      "submissionDrop": "Glisser un fichier ici ou le choisir",
+      "file1": "Rapport_annuel_groupe_A.pdf",
+      "file1Status": "Contrôlé",
+      "file2": "Photos_sortie.zip",
+      "file2Status": "Analyse antivirus",
+      "received": "Reçus",
+      "receivedValue": "14 / 18",
+      "todoDone": "Tâche terminée",
+      "todoDoneText": "La remise du groupe A a terminé automatiquement la tâche « Remettre le rapport annuel ».",
+      "docCover": "Procès-verbal séance du comité",
+      "docMeta": "12 août · Version 1",
+      "docOrg": "Votre organisation",
+      "docPage": "Page 3",
+      "docVerify": "Vérifier l’authenticité",
+      "verifyTitle": "Ce document est authentique.",
+      "verifyIssuer": "Émis par <strong>Votre organisation</strong>",
+      "verifyBadge": "Vérifiée",
+      "verifyVersion": "Procès-verbal · Version 1",
+      "verifyHint": "Seule une empreinte du fichier est vérifiée. Le PDF lui-même ne quitte pas votre navigateur.",
+      "importStep1": "1 · Source",
+      "importStep2": "2 · Sélection",
+      "importStep3": "3 · Règles et aperçu",
+      "importStep4": "4 · Import",
+      "importProgress": "Import depuis OneDrive en cours",
+      "importCount": "2 104 sur 3 280 fichiers",
+      "importFile1": "PV_AG.docx",
+      "importFile1Status": "Repris comme procès-verbal",
+      "importFile2": "Comite_mars.docx",
+      "importFile2Status": "À vérifier",
+      "sourceOneDrive": "Microsoft 365",
+      "sourceSharePoint": "Teams et sites",
+      "sourceDrive": "Google Docs en PDF inclus",
+      "sourcePhotos": "Choisir des photos",
+      "sourceDropbox": "lecture seule",
+      "sourceWebdav": "via WebDAV",
+      "sourceZip": "depuis votre appareil",
+      "sourceWord": "archives .docx",
+      "sourceZipName": "ZIP ou dossier",
+      "sourceWordName": "Procès-verbaux Word"
+    }
   },
-  "layouts": {
-    "eyebrow": "Mises en page",
-    "title": "Des procès-verbaux à votre image.",
-    "text": "Concevez couleurs, polices, en-tête et pied de page, page de titre et table des matières – dans le Document Studio avec votre propre identité visuelle et aperçu en direct. Chaque PDF est proprement composé, apte à l’archivage (PDF/A) et vérifiable grâce au contrôle d’authenticité.",
-    "coverTitle": "Procès-verbal",
-    "coverSubtitle": "Séance du comité",
-    "coverMeta": "12 août 2026 · P-2026-014",
-    "organisation": "Team Seetal",
-    "pageNumber": "Page {page}",
-    "sectionAnniversary": "Jubilé"
+  "more": {
+    "title": "Et tout ce qui, sinon, reste en suspens au quotidien.",
+    "lead": "Les fonctions de base sont incluses dans chaque abonnement et s’articulent entre elles. Ce qui n’est inclus qu’à partir d’un abonnement donné est indiqué.",
+    "items": {
+      "events": {
+        "title": "Rendez-vous",
+        "text": "Regroupés par tags, annulés en un clic et disponibles en abonnement de calendrier pour Outlook, Apple et Google."
+      },
+      "attendance": {
+        "title": "Présences",
+        "text": "Saisies par séance, avec excuses et statistiques sur toute l’année."
+      },
+      "finance": {
+        "title": "Caisse",
+        "text": "Comptes, transactions et un solde qui apparaît directement dans le procès-verbal."
+      },
+      "lists": {
+        "title": "Listes",
+        "text": "Listes de membres, tâches, matériel – avec les colonnes que vous définissez."
+      },
+      "search": {
+        "title": "Recherche",
+        "text": "{shortcut} trouve procès-verbaux, tâches, fichiers et listes, synonymes compris."
+      },
+      "roles": {
+        "title": "Rôles",
+        "text": "Quatre rôles standard – ou vos propres rôles avec exactement les droits nécessaires."
+      },
+      "mobile": {
+        "title": "En déplacement",
+        "text": "Comme app sur l’écran d’accueil, avec un éditeur dédié pour les séances sur téléphone."
+      },
+      "accessibility": {
+        "title": "Utilisable au clavier",
+        "text": "Tout s’utilise sans souris, avec un focus visible et un aperçu de tous les raccourcis clavier (touche « ? »)."
+      },
+      "languages": {
+        "title": "Langues",
+        "text": "{languages} – chacun dans sa propre langue."
+      },
+      "domain": {
+        "title": "Domaine propre",
+        "text": "hocX à votre adresse, par exemple pv.votre-organisation.ch."
+      },
+      "export": {
+        "title": "Export complet",
+        "text": "Toutes les données de votre organisation à tout moment en fichier, sans passer par le support."
+      }
+    }
+  },
+  "news": {
+    "eyebrow": "Nouveau dans hocX {version}",
+    "title": "Ce qui a changé ces dernières semaines.",
+    "lead": "hocX paraît à intervalles rapprochés. Voici les nouvelles fonctions de chaque version.",
+    "all": "Toutes les nouveautés →",
+    "version": "hocX {version}",
+    "listLabel": "Nouvelles fonctions des dernières versions"
+  },
+  "changes": {
+    "metaTitle": "Nouveautés – hocX",
+    "metaDescription": "Les nouvelles fonctions de hocX, version par version.",
+    "eyebrow": "Nouveautés",
+    "title": "Nouvelles fonctions dans hocX",
+    "lead": "Chaque version de fonctionnalités avec un bref résumé. Les corrections paraissent en continu et ne sont pas détaillées ici.",
+    "version": "hocX {version}",
+    "empty": "Pas encore de nouveautés.",
+    "back": "Retour à la page d’accueil"
+  },
+  "audiences": {
+    "eyebrow": "Pour qui",
+    "title": "Pour les organisations qui se réunissent régulièrement et doivent ensuite agir.",
+    "typical": "Typiquement :",
+    "items": {
+      "boards": {
+        "title": "Comités et fédérations",
+        "text": "Préparer les séances, consigner les décisions, suivre les tâches – au fil des mandats.",
+        "example": "Séance du comité chaque mois, assemblée générale une fois par an."
+      },
+      "youth": {
+        "title": "Organisations de jeunesse",
+        "text": "Séances de direction, camps et événements, avec photos, remises et programme depuis eCamp.",
+        "example": "Inscriptions via la boîte de remise, photos de camp par activité."
+      },
+      "companies": {
+        "title": "Entreprises et PME",
+        "text": "Direction et équipes rédigent des procès-verbaux uniformes, à leur image.",
+        "example": "Séance de direction hebdomadaire, tâches avec responsabilités claires."
+      },
+      "committees": {
+        "title": "Commissions et fondations",
+        "text": "Des procès-verbaux traçables, avec version et vérification publique d’authenticité.",
+        "example": "Conseil de fondation deux fois par an, procès-verbaux transmis à des tiers."
+      }
+    }
+  },
+  "security": {
+    "eyebrow": "Sécurité et protection des données",
+    "title": "Vos procès-verbaux vous appartiennent. Cela se voit dans les détails.",
+    "text": "Les procès-verbaux contiennent des données personnelles, des décisions et des finances. hocX est conçu pour cela dès le départ – avec des textes juridiques publics, un contrat de sous-traitance et la liste complète des sous-traitants.",
+    "privacy": "Déclaration de protection des données",
+    "subprocessors": "Sous-traitants",
+    "items": {
+      "hosting": {
+        "title": "Serveurs dans l’UE, sauvegardes en Allemagne"
+      },
+      "backup": {
+        "title": "Sauvegardes chiffrées"
+      },
+      "login": {
+        "title": "Passkeys et second facteur",
+        "text": "Connexion par passkey ou application d’authentification. L’organisation peut imposer le second facteur à tous."
+      },
+      "passwords": {
+        "title": "Mots de passe vérifiés",
+        "text": "Les mots de passe divulgués sont refusés, les connexions suspectes signalées."
+      },
+      "contracts": {
+        "title": "Contrats clairs",
+        "text": "Accepter le contrat de sous-traitance directement dans le profil, sous-traitants publics."
+      },
+      "export": {
+        "title": "Vos données à emporter",
+        "text": "Export complet à tout moment, droit d’accès pour chaque personne sous forme de fichier ZIP chiffré."
+      }
+    }
   },
   "pricing": {
     "eyebrow": "Tarifs",
     "title": "Des prix équitables qui évoluent avec vous.",
-    "note": "Tous les prix en CHF, hors TVA. Résiliable à tout moment.",
+    "note": "Tous les prix en CHF, hors TVA. Essai gratuit de {days} jours, ensuite au mois ou à l’année.",
     "intervalLabel": "Période de facturation",
     "monthly": "Mensuel",
     "yearly": "Annuel",
@@ -140,28 +419,78 @@
     "usersUnlimited": "Utilisateurs illimités",
     "storageGb": "{gb} Go de stockage",
     "storageUnlimited": "Stockage illimité",
-    "ctaFeatured": "Essayer 30 jours",
+    "ctaFeatured": "Essayer {days} jours",
     "ctaDefault": "Commencer avec {plan}",
     "mailSubject": "Demande hocX {plan}",
-    "empty": "Les prix actuels ne sont pas disponibles pour le moment. Veuillez réessayer plus tard."
+    "empty": "Les prix actuels ne sont pas disponibles pour le moment. Veuillez réessayer plus tard.",
+    "storagePackages": "Du stockage supplémentaire peut être ajouté sous forme de forfait.",
+    "compareLink": "Comparer toutes les fonctions →",
+    "perMonthEquivalent": "soit {price} par mois",
+    "orYearly": "ou {price} par an"
+  },
+  "faq": {
+    "eyebrow": "Questions",
+    "title": "Questions fréquentes.",
+    "lead": "Il manque quelque chose ? Écrivez-nous, nous répondons personnellement.",
+    "items": {
+      "word": {
+        "q": "Pouvons-nous reprendre nos procès-verbaux Word existants ?",
+        "a": "Oui. Envoyez des archives entières en .docx ou directement depuis OneDrive, SharePoint ou Google Drive. hocX reconnaît tableaux, présences, rendez-vous et textes ; vous vérifiez et confirmez."
+      },
+      "data": {
+        "q": "Où sont stockées nos données ?",
+        "a": "{hosting}. {backup} Les autres services que nous utilisons figurent publiquement dans la liste des sous-traitants."
+      },
+      "accounts": {
+        "q": "Toutes les personnes impliquées ont-elles besoin d’un compte ?",
+        "a": "Non. Qui ne fait que remettre des documents utilise la boîte de remise via un lien personnel. Un compte est nécessaire pour rédiger des procès-verbaux, traiter des tâches ou gérer des photos."
+      },
+      "mobile": {
+        "q": "hocX fonctionne-t-il sur le téléphone ?",
+        "a": "Oui. hocX s’installe comme app sur l’écran d’accueil et dispose d’un éditeur dédié pour prendre le procès-verbal sur le téléphone, en direct avec tous les autres."
+      },
+      "languages": {
+        "q": "Dans quelles langues hocX est-il disponible ?",
+        "a": "{languages}. Chaque personne choisit sa langue, les e-mails arrivent aussi dans cette langue."
+      },
+      "trial": {
+        "q": "Que se passe-t-il après les {days} jours ?",
+        "a": "L’essai est gratuit et se termine sans frais si vous ne souscrivez pas d’abonnement. Aucune carte de crédit n’est nécessaire, et vous pouvez exporter vos données à tout moment."
+      },
+      "termination": {
+        "q": "Comment résilier, et qu’advient-il de nos données ?"
+      },
+      "prices": {
+        "q": "Les prix peuvent-ils changer, et quand une facture est-elle due ?"
+      }
+    },
+    "termsLink": "Plus de détails dans les conditions d’utilisation"
   },
   "cta": {
-    "titleLead": "La prochaine séance arrive à coup sûr.",
-    "titleEmphasis": "Le procès-verbal aussi, cette fois.",
-    "text": "Testez toutes les fonctionnalités pendant 30 jours. Nous reprenons vos procès-verbaux Word existants pour vous.",
+    "titleLead": "La prochaine séance arrive.",
+    "titleEmphasis": "Cette fois, le procès-verbal aussi.",
+    "text": "Essayez pendant {days} jours toutes les fonctions de l’abonnement choisi.",
     "start": "Commencer",
     "demo": "Demander une démo"
   },
   "footer": {
-    "copyright": "© {year} hocX",
-    "contact": "Contact",
-    "login": "Se connecter",
+    "tagline": "Séances, procès-verbaux et tâches pour les organisations.",
+    "navLabel": "Pied de page",
+    "product": "Produit",
+    "features": "Fonctions",
+    "pricing": "Tarifs",
+    "news": "Nouveautés",
+    "docs": "Documentation",
+    "trust": "Confiance",
     "privacy": "Déclaration de protection des données",
     "terms": "Conditions d’utilisation",
-    "navLabel": "Pied de page"
-  },
-  "customers": {
-    "label": "Ils nous font confiance"
+    "subprocessors": "Sous-traitants",
+    "contactTitle": "Contact",
+    "contact": "Contact",
+    "login": "Se connecter",
+    "copyright": "© {year} hocX",
+    "status": "Page d’état",
+    "verify": "Vérifier l’authenticité"
   },
   "comparison": {
     "eyebrow": "Comparaison",

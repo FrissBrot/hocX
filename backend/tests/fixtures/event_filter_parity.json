@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Gemeinsamer Prüfkatalog für den Terminfilter: Editor (frontend/lib/element-types/event-filter.ts, Test event-filter-parity.test.ts) und PDF (backend/app/services/event_filter.py, Test tests/test_event_filter_parity.py) müssen für jeden Fall genau diese Termine in dieser Reihenfolge liefern. id = interne ID, uuid = public_id (Editor).",
+  "_hinweis": "Gemeinsamer Prüfkatalog für den Terminfilter: Editor (frontend/lib/element-types/event-filter.ts, Test event-filter-parity.test.ts) und PDF (backend/app/services/event_filter.py, Test tests/test_event_filter_parity.py) müssen für jeden Fall genau diese Termine in dieser Reihenfolge liefern. id = interne ID, uuid = public_id (Editor). event_category_id 5 = «Ferien & Feiertage» (nur mit include_holidays: true).",
   "protocol_date": "2026-06-15",
   "events": [
     {
@@ -73,6 +73,16 @@
       "title": "Elternabend",
       "tag": "Info",
       "description": null
+    },
+    {
+      "id": 9,
+      "uuid": "0190a000-0000-7000-8000-000000000065",
+      "event_date": "2026-07-13",
+      "event_end_date": "2026-08-15",
+      "title": "Sommerferien (ZH)",
+      "tag": null,
+      "description": null,
+      "event_category_id": 5
     }
   ],
   "cases": [
@@ -299,6 +309,53 @@
         6,
         7
       ]
+    },
+    {
+      "name": "ferien_feiertage_eingeschlossen",
+      "filter": {
+        "include_holidays": true
+      },
+      "column": null,
+      "expected": [
+        1,
+        2,
+        3,
+        4,
+        8,
+        5,
+        6,
+        9,
+        7
+      ]
+    },
+    {
+      "name": "ferien_feiertage_zukunft",
+      "filter": {
+        "include_holidays": true,
+        "range": {
+          "mode": "future"
+        }
+      },
+      "column": null,
+      "expected": [
+        2,
+        3,
+        4,
+        8,
+        5,
+        6,
+        9,
+        7
+      ]
+    },
+    {
+      "name": "ferien_feiertage_nur_mit_schalter",
+      "filter": {
+        "include_holidays": "ja",
+        "title": "ferien"
+      },
+      "column": null,
+      "expected": []
     }
   ]
 }

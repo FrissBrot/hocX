@@ -7,6 +7,7 @@ import { effectiveEndDate } from "@/components/events/event-utils";
 import { useAllEvents, useAllPages } from "@/components/mobile/mobile-data";
 import { isTodoDone, isTodoOverdue, todayIso } from "@/components/mobile/mobile-utils";
 import { browserApiFetch } from "@/lib/api/client";
+import { isHolidayEvent } from "@/lib/events/categories";
 import { fineTotalsByCurrency, formatFineTotals } from "@/lib/utils/fine-stats";
 import { formatMoney } from "@/lib/utils/format";
 import type { AttendanceFineListItem, FinanceAccount, OpenFinesSummary, SubmissionAssignment, TodoListItem } from "@/types/api";
@@ -66,7 +67,8 @@ export function useDashboardData({
   const upcomingEvents = useMemo(
     () =>
       events
-        .filter((event) => !event.is_cancelled && effectiveEndDate(event).slice(0, 10) >= today)
+        // Info-Termine «Ferien & Feiertage» gehören nicht zu den nächsten Terminen des Vereins
+        .filter((event) => !event.is_cancelled && !isHolidayEvent(event) && effectiveEndDate(event).slice(0, 10) >= today)
         .sort((a, b) => a.event_date.localeCompare(b.event_date)),
     [events, today]
   );

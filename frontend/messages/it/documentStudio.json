@@ -1351,6 +1351,7 @@
     "group_by_person": "Raggruppa per persona",
     "highlight_empty": "Evidenzia valori vuoti",
     "include_cancelled": "Includi appuntamenti annullati",
+    "include_holidays": "Includi festività e vacanze scolastiche",
     "include_images": "Includi immagini",
     "include_session_todos": "Mostra le attività da fare",
     "label": "Etichetta",

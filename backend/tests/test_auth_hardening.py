@@ -498,7 +498,7 @@ def test_login_code_mail_renders_in_all_languages():
         assert rendered.subject.startswith("482917") and "Verein" in rendered.subject
         assert "14:52" in rendered.text and "14:52" in rendered.html
         assert "{" not in rendered.text and "email." not in rendered.text and "email." not in rendered.html
-        assert "https://app.example.com/?profile=security" in rendered.text and "?profile=security" in rendered.html
+        assert "https://app.example.com/profile/security" in rendered.text and "/profile/security" in rendered.html
         assert "482917" not in rendered.html.split("href=")[-1].split(">")[0]  # der Code steht nie in einem Link
     without_link = render_login_code(lang="de", code="000001", minutes=10, recipient_name="Anna", tenant_name="Verein", now=now)
     assert "href=" not in without_link.html.split("Hast du dich")[1].split("</td>")[0]
@@ -514,8 +514,8 @@ def test_login_mails_render_in_all_languages_without_secrets():
             items=[{"kind": "security.failed_attempts", "at": datetime.now(UTC), "device": "Firefox · Linux", "reasons": ["new_network"], "count": 31}],
         )
         assert "email." not in rendered.subject and "email.login" not in rendered.text
-        assert "https://app.example.com/?profile=security" in rendered.text
-        assert "https://app.example.com/?profile=notifications" in rendered.text
+        assert "https://app.example.com/profile/security" in rendered.text
+        assert "https://app.example.com/profile/notifications" in rendered.text
         notice = render(
             lang=lang, group="account.login_notice", recipient_name="Anna", tenant_name="Verein", base_url="https://app.example.com", can_login=True,
             items=[{"kind": "security.login_new_device", "at": datetime.now(UTC), "device": "Safari · iOS", "reasons": [], "count": 0}],

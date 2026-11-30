@@ -31,6 +31,7 @@ const ADMIN_PAGES = [
   "/admin/maintenance",
   "/admin/analytics",
   "/admin/settings/notifications",
+  "/admin/legal",
   "/admin/settings/security",
   "/admin/settings/integrations",
   "/admin/settings/system",

@@ -710,6 +710,17 @@
     "noValue": "Sans valeur",
     "unassigned": "Non attribué"
   },
+  "holidays": {
+    "halfDay": "Demi-journée",
+    "regions": "Valable pour : {regions}",
+    "source": "Données : OpenHolidays API (ODbL)",
+    "type": {
+      "bank": "Jour férié bancaire",
+      "optional": "Jour férié facultatif",
+      "public": "Jour férié",
+      "school": "Vacances scolaires"
+    }
+  },
   "kpi": {
     "attendanceRate": "Taux de présence",
     "balance": "Solde",

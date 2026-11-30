@@ -1,0 +1,30 @@
+{
+  "version": "1.8.0",
+  "title": {
+    "de": "Videos in der Galerie",
+    "en": "Videos in the gallery",
+    "fr": "Des vidéos dans la galerie",
+    "it": "Video nella galleria"
+  },
+  "items": [
+    {
+      "title": { "de": "Videos in der Galerie", "en": "Videos in the gallery", "fr": "Des vidéos dans la galerie", "it": "Video nella galleria" },
+      "text": {
+        "de": "Videos bis 1 GB direkt hochladen und in der Galerie abspielen, auch vom iPhone. Der Standort wird nur Personen gezeigt, die ihn sehen dürfen.",
+        "en": "Upload videos up to 1 GB and play them in the gallery, iPhone videos included. The location is only shown to people allowed to see it.",
+        "fr": "Envoyer des vidéos jusqu’à 1 Go et les lire dans la galerie, y compris depuis l’iPhone. Le lieu n’est montré qu’aux personnes autorisées.",
+        "it": "Caricare video fino a 1 GB e riprodurli nella galleria, anche da iPhone. Il luogo è mostrato solo a chi è autorizzato a vederlo."
+      }
+    },
+    {
+      "feature": "claude_access",
+      "title": { "de": "Vereinsdaten mit Claude nutzen", "en": "Use organisation data with Claude", "fr": "Utiliser les données de l’organisation avec Claude", "it": "Usare i dati dell’organizzazione con Claude" },
+      "text": {
+        "de": "Mitglieder verbinden ausgewählte, abgeschlossene Protokolle und Fotos nur lesend mit ihrem eigenen Claude; die Organisation entscheidet, was erlaubt ist.",
+        "en": "Members connect selected, closed minutes and photos read-only to their own Claude; the organisation decides what is allowed.",
+        "fr": "Les membres relient en lecture seule des procès-verbaux clôturés et des photos choisis à leur propre Claude ; l’organisation décide de ce qui est permis.",
+        "it": "I membri collegano in sola lettura verbali chiusi e foto selezionati al proprio Claude; l’organizzazione decide cosa è consentito."
+      }
+    }
+  ]
+}

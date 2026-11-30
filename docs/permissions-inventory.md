@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 786 (Plattform-Admin: 202)
-- Mandanten-Routen mit Rechteprüfung: 491
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 93
+- Routen gesamt: 805 (Plattform-Admin: 202)
+- Mandanten-Routen mit Rechteprüfung: 505
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 98
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
-- Routen, die Dateiinhalt ausliefern: 30
+- Routen, die Dateiinhalt ausliefern: 32
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -36,6 +36,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/admin/storage/migrations/{migration_id}/report` | admin_storage.download_report | Plattform-Admin (O) |
 | `GET /api/admin/tenant-list/export` | admin.export_tenant_list | Plattform-Admin (O) |
 | `POST /api/admin/tenants/{tenant_id}/export` | admin.export_tenant | Plattform-Admin (W), Step-up tenant-export |
+| `ANY /api/caldav` | caldav.caldav_root | meetings.read |
+| `ANY /api/caldav/{path:path}` | caldav.caldav_endpoint | meetings.read |
 | `GET /api/document-assets/{asset_id}/content` | document_studio.get_document_asset_content | meetings.read |
 | `GET /api/document-studio/examples/{example_key}/thumbnail` | document_studio.get_design_example_thumbnail | meetings.read |
 | `GET /api/document-studio/fonts/{file_name}` | document_studio.get_builtin_font | meetings.read |
@@ -99,6 +101,9 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/auth/step-up` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/step-up/passkey/start` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `GET /api/auth/tenant-by-domain` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `GET /api/caldav-connections` | eigene CalDAV-Verbindungen (Kalender-Apps) |
+| `DELETE /api/caldav-connections/{connection_id}` | eigene CalDAV-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug) |
+| `GET /api/caldav-connections/{connection_id}` | eigene CalDAV-Verbindung (Prüfung «Verbindung erkannt») |
 | `GET /api/calendar-feeds` | eigene Kalender-Abos |
 | `DELETE /api/calendar-feeds/{kind}` | eigene Kalender-Abos |
 | `POST /api/claude-access/consent/deny` | Zustimmung ablehnen (gibt nichts frei); Rate-Limit |
@@ -111,8 +116,10 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/cloud-import/oauth/{provider_key}/callback` | OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import) |
 | `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) |
 | `GET /api/fines/open-summary` | Summe der eigenen Bussen; alle nur mit reports.personal (im Rumpf, wie list_fines) |
+| `POST /api/public/caldav-profile` | Apple-Profil: Einmal-Ticket im POST-Body (10 min, einmalig) + Rate-Limit; Person frisch aufgelöst (meetings.read in caldav.connections._resolve_user) |
 | `GET /api/public/calendar/{token}.ics` | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers` | öffentlicher Preis-/Kundenkatalog der Website |
+| `GET /api/public/customers/count` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/logos/{key}.png` | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/maintenance-status` | öffentlicher Wartungsstatus |
 | `GET /api/public/plan-comparison` | öffentlicher Preis-/Kundenkatalog der Website |
@@ -208,9 +215,22 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/auth/step-up` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/step-up/passkey/start` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `GET /api/auth/tenant-by-domain` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `ANY /api/caldav` | meetings.read |
+| `GET /api/caldav-connections` | eigene CalDAV-Verbindungen (Kalender-Apps) |
+| `POST /api/caldav-connections` | meetings.read |
+| `POST /api/caldav-connections/preview` | meetings.read |
+| `DELETE /api/caldav-connections/{connection_id}` | eigene CalDAV-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug) |
+| `GET /api/caldav-connections/{connection_id}` | eigene CalDAV-Verbindung (Prüfung «Verbindung erkannt») |
+| `PATCH /api/caldav-connections/{connection_id}` | meetings.read |
+| `POST /api/caldav-connections/{connection_id}/reset-password` | meetings.read |
+| `GET /api/caldav-settings` | settings.manage |
+| `PATCH /api/caldav-settings` | settings.manage |
+| `ANY /api/caldav/{path:path}` | meetings.read |
 | `GET /api/calendar-feeds` | eigene Kalender-Abos |
+| `GET /api/calendar-feeds/tag-options` | meetings.read |
 | `DELETE /api/calendar-feeds/{kind}` | eigene Kalender-Abos |
 | `PUT /api/calendar-feeds/{kind}` | meetings.read |
+| `POST /api/calendar-feeds/{kind}/preview` | meetings.read |
 | `POST /api/calendar-feeds/{kind}/regenerate` | meetings.read |
 | `GET /api/capture-changes` | photos.manage |
 | `POST /api/capture-changes/{batch_id}/undo` | photos.manage |
@@ -379,6 +399,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/files/bulk-event-link` | photos.manage |
 | `POST /api/files/bulk-keywords` | files.manage oder photos.manage · je nach Fall: <P.FILES_MANAGE if write else P.FILES_READ>, <P.PHOTOS_MANAGE if write else P.PHOTOS_READ> |
 | `POST /api/files/bulk-tags` | photos.manage · je nach Fall: files.manage |
+| `POST /api/files/bulk-time-marker-link` | photos.manage |
 | `POST /api/files/discard-uploads` | files.manage oder photos.manage |
 | `POST /api/files/document-uploads` | files.manage · je nach Fall: photos.manage, submissions.manage |
 | `POST /api/files/duplicate-check` | files.read oder photos.read |
@@ -428,6 +449,10 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/integrations/connections/{connection_id}/sync` | integrations.manage |
 | `POST /api/integrations/connections/{connection_id}/upload` | integrations.manage |
 | `POST /api/integrations/ecamp3/camps` | integrations.manage |
+| `POST /api/integrations/openholidays/connections` | integrations.manage |
+| `PATCH /api/integrations/openholidays/connections/{connection_id}` | integrations.manage |
+| `GET /api/integrations/openholidays/options` | integrations.manage |
+| `POST /api/integrations/openholidays/preview` | integrations.manage |
 | `GET /api/integrations/providers` | integrations.manage |
 | `PATCH /api/integrations/sources/{source_id}` | integrations.manage |
 | `GET /api/list-entries` | meetings.edit |
@@ -535,8 +560,10 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/protocols/{protocol_id}/template-changes/apply` | meetings.edit, templates.edit |
 | `GET /api/public-links` | settings.manage |
 | `GET /api/public-links/partner-history` | settings.manage |
+| `POST /api/public/caldav-profile` | Apple-Profil: Einmal-Ticket im POST-Body (10 min, einmalig) + Rate-Limit; Person frisch aufgelöst (meetings.read in caldav.connections._resolve_user) |
 | `GET /api/public/calendar/{token}.ics` | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers` | öffentlicher Preis-/Kundenkatalog der Website |
+| `GET /api/public/customers/count` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/logos/{key}.png` | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/maintenance-status` | öffentlicher Wartungsstatus |
 | `GET /api/public/plan-comparison` | öffentlicher Preis-/Kundenkatalog der Website |
@@ -571,7 +598,6 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/statistics/overview` | meetings.read |
 | `GET /api/storage/usage` | settings.manage |
 | `GET /api/stored-files/{file_id}/time-markers` | photos.read |
-| `PUT /api/stored-files/{file_id}/time-markers/{marker_id}` | time_markers.manage |
 | `PATCH /api/stored-files/{stored_file_id}/capture-correction` | photos.manage |
 | `PATCH /api/stored-files/{stored_file_id}/capture-date` | photos.manage |
 | `GET /api/stored-files/{stored_file_id}/content` | meetings.read |

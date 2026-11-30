@@ -921,5 +921,16 @@
     "due_date": "Fällig",
     "status": "Status",
     "origin": "Herkunft"
+  },
+  "holidays": {
+    "halfDay": "Halbtag",
+    "regions": "Gilt für: {regions}",
+    "source": "Daten: OpenHolidays API (ODbL)",
+    "type": {
+      "public": "Feiertag",
+      "optional": "Optionaler Feiertag",
+      "bank": "Bankfeiertag",
+      "school": "Schulferien"
+    }
   }
 }

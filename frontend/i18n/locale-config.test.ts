@@ -97,12 +97,13 @@ describe("zentrale Locale-Konfiguration", () => {
   });
 
   describe("Erweiterbarkeit (Abschnitt 18: eine fuenfte Sprache ohne Code-Aenderung)", () => {
-    it("der Language Selector (profile-modal.tsx) iteriert ueber `locales`/`localeConfig`, keine hart codierte Options-Liste", () => {
-      const source = fs.readFileSync(path.join(__dirname, "..", "components/ui/profile-modal.tsx"), "utf-8");
-      expect(source).toContain("locales.map");
+    it("der Language Selector (profile-language-modal.tsx) iteriert ueber `locales`/`localeConfig`, keine hart codierte Liste", () => {
+      const source = fs.readFileSync(path.join(__dirname, "..", "components/profile/profile-language-modal.tsx"), "utf-8");
+      expect(source).toContain("locales.filter");
       expect(source).toContain("localeConfig[code].nativeLabel");
       // Keine hart codierten <option value="de">-artigen Eintraege mehr.
       expect(source).not.toMatch(/<option value="(de|en|fr|it)"/);
+      expect(source).not.toMatch(/\[\s*"de"\s*,\s*"en"/);
     });
 
     // abgabebox-frontend ist ein separates Deployment/Docker-Image (siehe

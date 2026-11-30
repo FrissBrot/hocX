@@ -85,8 +85,94 @@
         "admin"
       ]
     },
+    "ANY /api/caldav": {
+      "handler": "caldav.caldav_root",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
+    "POST /api/caldav-connections": {
+      "handler": "caldav_connections.create_caldav_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/caldav-connections/preview": {
+      "handler": "caldav_connections.preview_caldav_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "PATCH /api/caldav-connections/{connection_id}": {
+      "handler": "caldav_connections.update_caldav_connection",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/caldav-connections/{connection_id}/reset-password": {
+      "handler": "caldav_connections.reset_caldav_password",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/caldav-settings": {
+      "handler": "caldav_connections.get_caldav_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/caldav-settings": {
+      "handler": "caldav_connections.update_caldav_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "ANY /api/caldav/{path:path}": {
+      "handler": "caldav.caldav_endpoint",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
+    "GET /api/calendar-feeds/tag-options": {
+      "handler": "calendar_feeds.calendar_feed_tag_options",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "PUT /api/calendar-feeds/{kind}": {
       "handler": "calendar_feeds.upsert_calendar_feed",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/calendar-feeds/{kind}/preview": {
+      "handler": "calendar_feeds.preview_calendar_feed",
       "allowed": [
         "admin",
         "writer",
@@ -1253,6 +1339,13 @@
         "writer"
       ]
     },
+    "POST /api/files/bulk-time-marker-link": {
+      "handler": "files.bulk_link_time_marker",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/files/discard-uploads": {
       "handler": "files.discard_unlinked_uploads",
       "allowed": [
@@ -1578,6 +1671,30 @@
     },
     "POST /api/integrations/ecamp3/camps": {
       "handler": "external_sources.list_ecamp_camps",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/openholidays/connections": {
+      "handler": "holiday_sources.create_holiday_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/integrations/openholidays/connections/{connection_id}": {
+      "handler": "holiday_sources.update_holiday_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/integrations/openholidays/options": {
+      "handler": "holiday_sources.holiday_options",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/openholidays/preview": {
+      "handler": "holiday_sources.holiday_preview",
       "allowed": [
         "admin"
       ]
@@ -2490,13 +2607,6 @@
     },
     "GET /api/stored-files/{file_id}/time-markers": {
       "handler": "time_markers.file_markers",
-      "allowed": [
-        "admin",
-        "writer"
-      ]
-    },
-    "PUT /api/stored-files/{file_id}/time-markers/{marker_id}": {
-      "handler": "time_markers.decide_file_marker",
       "allowed": [
         "admin",
         "writer"

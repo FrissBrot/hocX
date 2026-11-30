@@ -1,17 +1,5 @@
 {
   "profileModal": {
-    "title": "User profile",
-    "description": "Personal settings, language and security for your account.",
-    "tabs": {
-      "profile": "Profile",
-      "security": "Security",
-      "data": "My data",
-      "notifications": "Notifications"
-    },
-    "languageLabel": "Language",
-    "save": "Save profile",
-    "logout": "Log out",
-    "saveFailed": "Profile could not be saved.",
     "personalData": {
       "description": "Download all data hocX has stored about you – as a password-protected ZIP file with an Excel workbook and a machine-readable JSON file.",
       "download": "Download my data"
@@ -21,7 +9,7 @@
       "loading": "Loading …",
       "loadFailed": "Settings could not be loaded.",
       "saveFailed": "Setting could not be saved.",
-      "platformOff": "Email delivery is not yet set up on this platform.",
+      "platformOff": "Email delivery has not been set up on this platform yet. Your settings are saved and apply as soon as it runs.",
       "noEmail": "Your account has no email address.",
       "category": {
         "todo_new": {
@@ -61,11 +49,18 @@
           "hint": "When an eCamp connection with a stored password was paused (for example because the password was changed). Only for people who may manage external sources."
         }
       },
-      "securityNote": "Security notices (password or second factor changed, suspicious sign-ins, many failed attempts) and password reset links are always sent."
-    },
-    "docs": {
-      "notifications": "More about email notifications",
-      "security": "More about password and second factor"
+      "securityNote": "Security notices (password or second factor changed, suspicious sign-ins, many failed attempts) and password reset links are always sent.",
+      "platformOffTitle": "Email delivery not set up",
+      "sentTo": "Emails go to {email}. Changes are saved immediately.",
+      "groups": {
+        "tasks": "Tasks",
+        "submissions": "Submissions, imports and connections",
+        "security": "Security",
+        "other": "Other"
+      },
+      "columnNotification": "Notification",
+      "columnEmail": "Email",
+      "alwaysTitle": "Always by email"
     }
   },
   "logoutFailed": "Logout failed. Please try again.",
@@ -150,6 +145,107 @@
   "cards": {
     "searchSynonyms": {
       "description": "Your own synonyms for searching photos and files."
+    }
+  },
+  "profilePage": {
+    "hero": {
+      "label": "Account",
+      "mfaActive": "MFA active",
+      "mfaMissing": "MFA missing",
+      "mfaOff": "No MFA"
+    },
+    "logout": {
+      "title": "Log out?",
+      "message": "You will be logged out on this device. Other devices stay logged in."
+    },
+    "nav": {
+      "label": "Profile sections",
+      "profile": "Details, language, appearance",
+      "notifications": "Which emails you receive",
+      "security": "Password, MFA, devices",
+      "data": "Export of your data",
+      "mailOff": "Email delivery not set up"
+    },
+    "docs": {
+      "account": "Help with your account",
+      "notifications": "More about email notifications",
+      "security": "More about password and second factor"
+    },
+    "descriptions": {
+      "profile": "Who you are in hocX, which language you use and how hocX looks for you.",
+      "notifications": "Which emails you receive from your organisation. We deliberately send few: new tasks in a digest and one reminder before and one after each task is due.",
+      "security": "Password, second factor and the devices you are logged in on.",
+      "data": "Download all data hocX has stored about you – as a password-protected ZIP file with an Excel spreadsheet and a machine-readable JSON file."
+    },
+    "savedAuto": "Saved automatically",
+    "account": {
+      "empty": "–",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "displayName": "Display name",
+      "email": "Email (login)",
+      "role": "Role",
+      "roleSince": "{roles} · member since {date}",
+      "personalTitle": "Personal details",
+      "personalDescription": "Taken from your entry in the member list of {tenant}.",
+      "personalDescriptionNoTenant": "Taken from your entry in the member list.",
+      "whyTitle": "Why can't I change this myself?",
+      "whyText": "Your name and email belong to your entry in the member list and appear in minutes. The administrators of your organisation change them.",
+      "languageTitle": "Language",
+      "languageDescription": "Applies to the interface and to emails you receive from hocX.",
+      "languageSub": "{name} · fully translated",
+      "languageChange": "Change",
+      "languageChangeLabel": "Change language",
+      "languageSaved": "Language saved",
+      "appearanceTitle": "Appearance",
+      "appearanceDescription": "On this device only.",
+      "appearanceHelp": "“Automatic” follows your device setting.",
+      "appearanceSaved": "Saved automatically"
+    },
+    "language": {
+      "title": "Choose language",
+      "description": "Applies to the interface and your emails. Other people keep seeing hocX in their own language.",
+      "formatNote": "Dates and numbers follow the Swiss notation.",
+      "cancel": "Cancel",
+      "done": "Done",
+      "apply": "Use {language}",
+      "search": "Search language – also “Französisch” or “fr”",
+      "clearSearch": "Clear search",
+      "hits": "{count, plural, one {# result} other {# results}}",
+      "all": "All languages ({count})",
+      "empty": "No language found.",
+      "currentSub": "{name} · current",
+      "complete": "Complete",
+      "saveFailed": "The language could not be saved."
+    },
+    "data": {
+      "contentsTitle": "What is included",
+      "exportTitle": "Download export",
+      "contents": {
+        "account": {
+          "title": "Account and profile",
+          "text": "Name, email, language, role, joining date"
+        },
+        "attendance": {
+          "title": "Participation and attendance",
+          "text": "Events and meetings you are listed in"
+        },
+        "tasks": {
+          "title": "Tasks, fines and submissions",
+          "text": "Your tasks, fines and submissions"
+        },
+        "files": {
+          "title": "Files and changes",
+          "text": "List of your files and uploads (without content) and your changes"
+        },
+        "security": {
+          "title": "Security and activity",
+          "text": "Second factors, calendar subscriptions, one-time links and your entries in the activity log"
+        }
+      },
+      "deleteTitle": "Delete account",
+      "deleteText": "Your account belongs to {tenant}. If you want it deleted, contact the administrators of your organisation.",
+      "deleteTextNoTenant": "If you want your account deleted, contact the administrators of your organisation."
     }
   }
 }

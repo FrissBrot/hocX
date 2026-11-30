@@ -1351,6 +1351,7 @@
     "group_by_person": "Group by person",
     "highlight_empty": "Highlight empty values",
     "include_cancelled": "Include cancelled events",
+    "include_holidays": "Include holidays & school holidays",
     "include_images": "Include images",
     "include_session_todos": "Show to-dos",
     "label": "Label",

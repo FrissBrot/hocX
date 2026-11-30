@@ -167,6 +167,58 @@ describe("PhotoViewer", () => {
     expect(screen.getByRole("button", { name: "Ort ändern" })).toHaveTextContent("Ändern");
   });
 
+  it("zeigt die Aktivität wie den Termin als Zeile in «Details», ohne Bestätigen/Entfernen (0355)", async () => {
+    const item = makeItem({ context_label: "Sommerlager" });
+    const marker = {
+      id: "tm-1", origin: "external", kind: "activity", title: "Zaubertrank / Kräuterkunde", description: null, location: null, url: null,
+      starts_at: "2026-07-15T10:00", ends_at: "2026-07-15T12:00", all_day: false, tz: "Europe/Zurich", source_id: null,
+      source_title: null, provider: null, photo_count: 3, metadata: {}, editable: false,
+    };
+    browserApiFetchMock.mockImplementation((url: string) =>
+      Promise.resolve(url === `/api/stored-files/${item.id}/time-markers` ? [{ marker, state: "auto" }] : null),
+    );
+    render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} canManage />);
+
+    const link = await screen.findByRole("link", { name: "Zaubertrank / Kräuterkunde" });
+    expect(link).toHaveAttribute("href", "/photos/activities/tm-1");
+    const row = link.closest("div")!;
+    expect(row.querySelector("dt")).toHaveTextContent("Aktivität");
+    expect(row.querySelector("dd")).toHaveTextContent("Zaubertrank / Kräuterkunde · 15.07.2026, 10:00–12:00");
+    // gleiche Stelle wie der Termin (Bezug) im Abschnitt «Details», kein eigener Abschnitt «Aktivitäten»
+    expect(link.closest("section")).toHaveAttribute("aria-labelledby", "pv-details-title");
+    expect(screen.queryByRole("heading", { name: "Aktivitäten" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Bestätigen|Entfernen/ })).not.toBeInTheDocument();
+  });
+
+  it("parallele Programme: eine Zeile mit dem gemeinsamen Teil der Titel, sonst «A, B, +N»", async () => {
+    const base = {
+      origin: "external", kind: "activity", description: null, location: null, url: null, starts_at: "2026-08-02T09:00",
+      ends_at: "2026-08-02T11:00", all_day: false, tz: "Europe/Zurich", source_id: null, source_title: null, provider: null,
+      photo_count: 1, metadata: {}, editable: false,
+    };
+    const item = makeItem();
+    let titles = ["Zweitageswanderung Bigfoots", "Zweitageswanderung Knochenknacker"];
+    browserApiFetchMock.mockImplementation((url: string) =>
+      Promise.resolve(url === `/api/stored-files/${item.id}/time-markers` ? titles.map((title, index) => ({ marker: { ...base, id: `tm-${index}`, title }, state: "auto" })) : null),
+    );
+    const view = render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    const value = await screen.findByText("Zweitageswanderung · 02.08.2026, 09:00–11:00");
+    expect(value.tagName).toBe("DD");
+    expect(screen.queryByRole("link", { name: /Zweitageswanderung/ })).not.toBeInTheDocument();
+    view.unmount();
+
+    titles = ["Kochen", "Basteln", "Singen", "Werken"];
+    render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    expect(await screen.findByText("Kochen, Basteln, +2 · 02.08.2026, 09:00–11:00")).toBeInTheDocument();
+  });
+
+  it("ohne zugeordnete Aktivität keine Zeile «Aktivität», Videos fragen gar nicht nach", async () => {
+    const photo = makeItem();
+    render(<PhotoViewer items={[photo]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith(`/api/stored-files/${photo.id}/time-markers`));
+    expect(screen.queryByText("Aktivität")).not.toBeInTheDocument();
+  });
+
   it("shows '0 Bytes' instead of hiding the Grösse row for a 0-byte file (audit fix, 2026-09-17)", () => {
     const item = makeItem({ file_size_bytes: 0 });
     render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);

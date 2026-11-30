@@ -661,11 +661,17 @@ export type CalendarFeed = {
   todo_scope: "mine" | "all";
   include_completed: boolean;
   hide_details: boolean;
+  /** Tag-Filter (1.9): mindestens einer der Tags; leer = alles */
+  filter_tags: string[];
+  /** Info-Termine «Ferien & Feiertage» mitliefern (nur Termin-Abo) */
+  include_holidays?: boolean;
   created_at: string;
   token_created_at: string;
   last_accessed_at: string | null;
   status: "active" | "invalid";
 };
+
+export type CalendarTagOptions = { events: string[]; todos: string[] };
 
 export type PublicShareFile = {
   id: string;
@@ -1283,7 +1289,15 @@ export type PublicFeature = {
   standalone_price_monthly_rp: number | null;
 };
 
-export type PublicPlanComparison = { plans: PublicPlan[]; features: PublicFeature[] };
+export type PublicPlanComparison = {
+  plans: PublicPlan[];
+  features: PublicFeature[];
+  /** Mindestens ein buchbares Speicher-Zusatzpaket im Katalog */
+  storage_packages_available?: boolean;
+};
+
+/** Abgerundete Anzahl Organisationen (GET /api/public/customers/count), null unter der Mindestzahl. */
+export type PublicCustomerCount = { organizations_at_least: number | null };
 
 /** Kunde fuer "Im Einsatz bei" auf der oeffentlichen Website (GET /api/public/customers). */
 export type PublicCustomerLogo = {
@@ -1606,6 +1620,8 @@ export type SystemHealthEvent = {
   title: string;
   message: string;
   created_at: string;
+  /** Von ntfy angenommen; null = (noch) nicht zugestellt */
+  notified_at?: string | null;
 };
 
 /** Abgewiesene neue Nutzer bei Überlast je Mandant (letzte 7 Tage). */
@@ -1802,6 +1818,8 @@ export type EventSummary = {
   /** Programm (Markdown), wie Beschreibung und Spezial-Texte. */
   program?: string | null;
   cycle_assignments: CycleAssignment[];
+  /** Aus einer externen Quelle verwaltet (OpenHolidays); managed false = von Hand geändert. */
+  integration_source?: { provider: string; managed: boolean } | null;
   created_at: string;
   updated_at: string;
 };

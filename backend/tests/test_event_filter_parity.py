@@ -27,6 +27,7 @@ EVENTS = [
         title=row["title"],
         tag=row["tag"],
         description=row["description"],
+        event_category_id=row.get("event_category_id", 4),
     )
     for row in CORPUS["events"]
 ]

@@ -16,13 +16,16 @@ type Props = {
   /** Ziel der Karten-Buttons: mailto mit Plan im Betreff, sonst der Login der App. */
   contactEmail: string | null;
   appLoginUrl: string;
+  /** Testphase in Tagen (lib/website/facts.ts) für den Knopf des empfohlenen Abos */
+  trialDays: number;
 };
 
-export function WebsitePricing({ heading, plans, contactEmail, appLoginUrl }: Props) {
+export function WebsitePricing({ heading, plans, contactEmail, appLoginUrl, trialDays }: Props) {
   const t = useTranslations("website.pricing");
   const locale = useLocale();
   const hasYearly = plans.some((p) => p.price_yearly_rp !== null);
-  const [interval, setBillingInterval] = useState<Interval>("month");
+  // Wie im Design zuerst jährlich, sofern ein Abo einen Jahrespreis hat
+  const [interval, setBillingInterval] = useState<Interval>(hasYearly ? "year" : "month");
   const savings = yearlySavings(plans);
 
   if (plans.length === 0) {
@@ -85,6 +88,11 @@ export function WebsitePricing({ heading, plans, contactEmail, appLoginUrl }: Pr
                 <span className="ws-plan-amount">{priceRp === null ? t("onRequest") : formatPlanPrice(priceRp, locale)}</span>
                 {unit ? <span className="ws-plan-unit">{unit}</span> : null}
               </div>
+              {yearlyPrice && plan.price_yearly_rp !== null ? (
+                <span className="ws-plan-note">{t("perMonthEquivalent", { price: formatPlanPrice(Math.round(plan.price_yearly_rp / 12), locale) })}</span>
+              ) : interval === "month" && plan.price_monthly_rp !== null && plan.price_yearly_rp !== null ? (
+                <span className="ws-plan-note">{t("orYearly", { price: formatPlanPrice(plan.price_yearly_rp, locale) })}</span>
+              ) : null}
               <ul className="ws-plan-features">
                 {lines.map((line) => (
                   <li key={line}>
@@ -96,7 +104,7 @@ export function WebsitePricing({ heading, plans, contactEmail, appLoginUrl }: Pr
                 ))}
               </ul>
               <a className="ws-plan-cta" href={ctaHref}>
-                {plan.is_featured ? t("ctaFeatured") : t("ctaDefault", { plan: plan.name })}
+                {plan.is_featured ? t("ctaFeatured", { days: trialDays }) : t("ctaDefault", { plan: plan.name })}
               </a>
             </article>
           );

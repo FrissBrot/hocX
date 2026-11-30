@@ -43,7 +43,6 @@
     "reader": "Lecteur",
     "status": "Statut"
   },
-  "profileEdit": "Modifier le profil",
   "appearance": "Apparence",
   "themeLight": "Clair",
   "themeDark": "Sombre",
@@ -90,5 +89,12 @@
   "settingsOverview": "Tous les paramètres",
   "securityLogins": "Sécurité et connexions",
   "searchSynonyms": "Recherche et synonymes",
-  "externalSources": "Sources externes"
+  "externalSources": "Sources externes",
+  "myProfile": "Mon profil",
+  "profileSections": {
+    "profile": "Profil",
+    "notifications": "Notifications",
+    "security": "Sécurité",
+    "data": "Mes données"
+  }
 }

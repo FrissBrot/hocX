@@ -710,6 +710,17 @@
     "noValue": "No value",
     "unassigned": "Unassigned"
   },
+  "holidays": {
+    "halfDay": "Half day",
+    "regions": "Applies to: {regions}",
+    "source": "Data: OpenHolidays API (ODbL)",
+    "type": {
+      "bank": "Bank holiday",
+      "optional": "Optional holiday",
+      "public": "Public holiday",
+      "school": "School holidays"
+    }
+  },
   "kpi": {
     "attendanceRate": "Attendance rate",
     "balance": "Balance",

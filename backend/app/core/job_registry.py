@@ -74,6 +74,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Externe Quellen (services/connections/sync.py): prüft alle 5 min, welche Verbindungen mit
     # gespeichertem Passwort fällig sind (Intervall je Verbindung 1-24 h, Standard 3 h).
     _loop("connection_sync", "maintenance", 5, service="job-worker"),
+    # Feiertage/Schulferien (services/connections/holidays/sync.py): prüft stündlich, welche
+    # OpenHolidays-Verbindungen fällig sind (Abgleich wöchentlich je Verbindung).
+    _loop("holiday_sync", "maintenance", 60, service="job-worker"),
     _loop("retention_proposals", "cleanup", 24 * 60),
     _loop("notification_dispatch", "maintenance", 1, max_silence_seconds=30 * 60, service="job-worker"),
     _loop("todo_reminders", "maintenance", 30, service="job-worker"),

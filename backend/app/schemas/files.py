@@ -827,6 +827,22 @@ class FileBulkEventLink(BaseModel):
         return self
 
 
+class FileBulkTimeMarkerLink(BaseModel):
+    """POST /files/bulk-time-marker-link (Mehrfachauswahl «Aktivität», gleich wie «Termin»): mode
+    "set" ordnet fest der Aktivität time_marker_id zu (bleibt bei Neuberechnungen), "auto" gibt die
+    Zuordnung an die Regel zurück (kürzeste Aktivitäten, die die Aufnahmezeit enthalten)."""
+
+    file_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+    mode: Literal["set", "auto"]
+    time_marker_id: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> "FileBulkTimeMarkerLink":
+        if (self.mode == "set") != (self.time_marker_id is not None):
+            raise ValueError("time_marker_id nur und immer mit mode 'set'")
+        return self
+
+
 class FileBulkEventLinkResult(BaseModel):
     updated_ids: list[uuid.UUID]
     # Unbekannt, fremd, nicht beschreibbar oder keine Galerie-Datei - nicht unterschieden

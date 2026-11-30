@@ -1,7 +1,8 @@
-import { AdminEmailSettings } from "@/components/admin/admin-email-settings";
-import { AdminNotificationSettings } from "@/components/admin/admin-notification-settings";
+import { Suspense } from "react";
+
+import { AdminNotificationCenter } from "@/components/admin/admin-notification-center";
 import { backendFetchWithSession } from "@/lib/api/server";
-import { EmailSettings, NotificationSettings } from "@/types/api";
+import type { EmailSettings, NotificationSettings, SystemStatus } from "@/types/api";
 
 const EMPTY_SETTINGS: NotificationSettings = {
   ntfy_enabled: false,
@@ -19,20 +20,19 @@ const EMPTY_SETTINGS: NotificationSettings = {
   last_send_error_at: null,
 };
 
+// Einstellungen › Benachrichtigungen & E-Mail. Der Systemstatus liefert die aktuelle Antwort des
+// Statusendpunkts und den Verlauf der Alarme (system_health_event, inkl. Zustellung an ntfy).
+// Reiter in der URL (useSearchParams, daher Suspense).
 export default async function AdminNotificationsPage() {
-  const [settings, emailSettings] = await Promise.all([
+  const [settings, emailSettings, systemStatus] = await Promise.all([
     backendFetchWithSession<NotificationSettings>("/api/admin/notifications"),
     backendFetchWithSession<EmailSettings>("/api/admin/notifications/email"),
+    backendFetchWithSession<SystemStatus>("/api/admin/system-status"),
   ]);
 
   return (
-    <>
-      <section className="panel">
-        <AdminNotificationSettings initialSettings={settings ?? EMPTY_SETTINGS} />
-      </section>
-      <section className="panel">
-        {emailSettings ? <AdminEmailSettings initialSettings={emailSettings} /> : null}
-      </section>
-    </>
+    <Suspense fallback={null}>
+      <AdminNotificationCenter initialSettings={settings ?? EMPTY_SETTINGS} initialEmail={emailSettings} systemStatus={systemStatus} />
+    </Suspense>
   );
 }

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { WebsiteFooter, WEBSITE_CONTACT_FALLBACK } from "@/components/website/website-footer";
+import { WebsiteBrand } from "@/components/website/website-brand";
 import { WebsiteLanguageSwitcher } from "@/components/website/website-language-switcher";
 import { defaultLocale } from "@/i18n/locale-config.generated";
 import { websiteBasePath, websiteHref } from "@/lib/website/paths";
@@ -86,7 +87,7 @@ type HeaderProps = Readonly<{
   appUrl: string;
   // Fertige Texte statt eigener getTranslations-Aufrufe: so bleibt die Kopfzeile synchron und
   // die Seiten lassen sich als ein Stueck rendern (Tests rufen die Seite direkt auf).
-  labels: { nav: string; privacy: string; terms: string; subprocessors: string; login: string };
+  labels: { nav: string; privacy: string; terms: string; subprocessors: string; login: string; home: string };
 }>;
 
 // Kopfzeile aller Rechtsseiten (Datenschutz, Nutzungsbedingungen, Unterauftragsbearbeiter).
@@ -94,12 +95,7 @@ export function LegalHeader({ current, base, appUrl, labels }: HeaderProps) {
   return (
     <header className="ws-header">
       <div className="ws-container ws-header-inner">
-        <a href={websiteHref(base, "home")} className="ws-brand">
-          <span className="ws-logo" aria-hidden="true">
-            h
-          </span>
-          <span className="ws-brand-name">hocX</span>
-        </a>
+        <WebsiteBrand base={base} label={labels.home} />
         <nav className="ws-nav" aria-label={labels.nav}>
           {(["privacy", "terms", "subprocessors"] as const).map((page) => (
             <a key={page} href={websiteHref(base, page)} aria-current={current === page ? "page" : undefined}>
@@ -124,7 +120,7 @@ type Translator = (key: string) => string;
 export function legalHeaderLabels(t: Translator, tw: Translator): HeaderProps["labels"] {
   return {
     nav: t("common.navLabel"), privacy: t("common.privacy"), terms: t("common.terms"), subprocessors: t("common.subprocessors"),
-    login: tw("nav.login"),
+    login: tw("nav.login"), home: tw("brand.home"),
   };
 }
 

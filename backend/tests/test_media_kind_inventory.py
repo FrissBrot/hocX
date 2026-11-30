@@ -16,7 +16,7 @@ PATTERN = re.compile(r"""image/%|startswith\(\s*["']image/["']\s*\)""")
 # Datei -> Anzahl bewusster «nur Foto»-Stellen (Stand 1.8.0, eingeordnet im Video-Inkrement 1)
 PHOTO_ONLY = {
     "api/routes/documents.py": 1,  # Bildauswahl im Document Studio
-    "api/routes/files.py": 3,  # Inline-/Live-Clip-Auslieferung, Papierkorb is_image
+    "api/routes/files.py": 4,  # Inline-/Live-Clip-Auslieferung, Papierkorb is_image, Aktivität fest zuordnen (nur Fotos)
     "api/routes/public_share.py": 3,  # öffentliche Bildvorschau (Videos dort gesperrt bis Inkrement 2)
     "api/routes/share_links.py": 2,  # Linkarten Fotos/Dateien (Freigaben: Inkrement 2)
     "api/routes/time_markers.py": 1,

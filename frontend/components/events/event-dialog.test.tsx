@@ -214,3 +214,19 @@ describe("Hilfsfunktionen", () => {
     expect(createEventBody(draft, undefined).title).toBe("Lager");
   });
 });
+
+describe("EventDialog – Herkunft OpenHolidays", () => {
+  it("zeigt den Hinweis für nachgeführte und von Hand geänderte Termine", () => {
+    const { unmount } = renderDialog({ event: makeEvent({ title: "Bundesfeiertag", event_category_id: 5, integration_source: { provider: "openholidays", managed: true } }) });
+    expect(screen.getByText("Aus OpenHolidays übernommen. Änderst du ihn, wird er nicht mehr automatisch nachgeführt.")).toBeInTheDocument();
+    unmount();
+    renderDialog({ event: makeEvent({ title: "1. August Brunch", integration_source: { provider: "openholidays", managed: false } }) });
+    expect(screen.getByText("Von Hand geändert – wird nicht mehr nachgeführt.")).toBeInTheDocument();
+  });
+
+  it("zeigt nichts bei eigenen Terminen", () => {
+    renderDialog({ event: makeEvent({ integration_source: null }) });
+    expect(screen.queryByText(/OpenHolidays/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/nicht mehr nachgeführt/)).not.toBeInTheDocument();
+  });
+});
