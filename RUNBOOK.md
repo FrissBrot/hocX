@@ -2447,7 +2447,9 @@ owner; Ändern mit Passkey `platform-settings`, jede Änderung im Audit-Log `adm
 1. Der Text liegt als **Entwurf** im Repository: `docs/legal/avv-entwurf.md`. Platzhalter füllen und
    **juristisch prüfen lassen**. Ohne Prüfung nichts veröffentlichen.
 2. «Neuer Entwurf»: Versionsnummer (z. B. `1.0`), Gültig-ab-Datum, Titel, geprüften Text einfügen,
-   als Quelle Pfad und Commit des Dokuments angeben. Entwürfe sind für Vereine unsichtbar und lassen
+   als Quelle Pfad und Commit des Dokuments angeben. Ab 1.10 optional «Was ist neu?»: kurze Übersicht der Änderungen
+   gegenüber der letzten Version in einfachen Worten (erscheint im Popup, in der Mail und in den
+   Datenschutz-Einstellungen; nach dem Veröffentlichen unveränderlich). Entwürfe sind für Vereine unsichtbar und lassen
    sich ändern oder löschen.
 3. **Veröffentlichen** ist der Schalter, ab dem Vereine die Version sehen (ab dem Gültig-ab-Datum)
    und annehmen können. Nicht umkehrbar; der Text ist danach unveränderlich (auch in der Datenbank

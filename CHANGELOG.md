@@ -16,7 +16,9 @@ Installationen aktualisieren können.
   dem Gültig-ab-Datum beim nächsten Öffnen von hocX ein Popup «Ansehen und annehmen» / «Später». Es
   erscheint in jeder neuen Sitzung wieder, bis die Version angenommen ist; bis dahin gilt die zuletzt
   angenommene Fassung weiter, nichts wird gesperrt. Die Annahme bleibt mit Version, Zeit, Konto und
-  Rolle im Verein sichtbar (Einstellungen › Datenschutz).
+  Rolle im Verein sichtbar (Einstellungen › Datenschutz). Neu je Version eine kurze Übersicht «Was ist neu?»
+  (im Entwurf auszufüllen, bei der ersten Version leer), die Popup, Mail und Datenschutz-Seite
+  zeigen (Migration `0432_dpa_change_summary`).
 - **Geänderte Unterauftragsbearbeiter: einmaliges Popup.** Nach «Vereine informieren» sehen die
   Vereins-Admins neben der Mail beim nächsten Öffnen einmal ein Popup mit Datum und Mitteilung des
   Betreibers (Migration `0430_legal_notice_ack`).
