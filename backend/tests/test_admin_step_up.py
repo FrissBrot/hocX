@@ -173,6 +173,12 @@ STEP_UP = {
     ("PATCH", "/api/admin/dpa/versions/{version_id}"): "platform-settings",
     ("DELETE", "/api/admin/dpa/versions/{version_id}"): "platform-settings",
     ("POST", "/api/admin/dpa/versions/{version_id}/publish"): "platform-settings",
+    # 1.10 Verzeichnis der Datenschutzverletzungen
+    ("POST", "/api/admin/privacy-breaches"): "privacy-breach",
+    ("PATCH", "/api/admin/privacy-breaches/{breach_id}"): "privacy-breach",
+    ("POST", "/api/admin/privacy-breaches/{breach_id}/tenants"): "privacy-breach",
+    ("DELETE", "/api/admin/privacy-breaches/{breach_id}/tenants/{entry_id}"): "privacy-breach",
+    ("POST", "/api/admin/privacy-breaches/{breach_id}/notify"): "privacy-breach",
     ("POST", "/api/admin/subprocessors"): "platform-settings",
     ("POST", "/api/admin/subprocessors/notify"): "platform-settings",
     ("PATCH", "/api/admin/subprocessors/{entry_id}"): "platform-settings",

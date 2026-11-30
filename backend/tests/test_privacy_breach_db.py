@@ -139,9 +139,9 @@ def test_list_counts_cover_all_entries_and_filters(db):
     _create(db, admin)
     closed = _create(db, admin)
     routes.update_privacy_breach(closed.id, routes.BreachUpdate(status="dismissed"), db=db, admin=admin)
-    listing = routes.list_privacy_breaches(status="open", db=db, admin=admin)
+    listing = routes.list_privacy_breaches(status="open", offset=0, limit=50, db=db, admin=admin)
     assert listing.total == 1 and listing.counts["total"] == 2 and listing.counts["open"] == 1
-    assert routes.list_privacy_breaches(status="dismissed", db=db, admin=admin).total == 1
+    assert routes.list_privacy_breaches(status="dismissed", offset=0, limit=50, db=db, admin=admin).total == 1
 
 
 def test_retention_deletes_only_closed_entries_five_years_after_the_last_event(db):
