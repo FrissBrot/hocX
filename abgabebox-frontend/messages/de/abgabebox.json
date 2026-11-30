@@ -60,6 +60,7 @@
   },
   "upload": {
     "typeLabelDefault": "Bilder, PDF und Office-Dokumente",
+    "typeLabelDefaultWithVideos": "Bilder, Videos, PDF und Office-Dokumente",
     "dropLabelSelected": "{count, plural, one {# Datei ausgewählt} other {# Dateien ausgewählt}}",
     "dropLabelEmpty": "Datei auswählen oder hierher ziehen",
     "dropLabelEmptyTouch": "Datei auswählen",
@@ -67,7 +68,8 @@
     "hintMaxFiles": "{count, plural, one {max. # Datei} other {max. # Dateien}}",
     "hintMaxFilesRemaining": "{count, plural, one {max. # weitere Datei} other {max. # weitere Dateien}}",
     "hintPerFile": "je {size} MB",
-    "hintTotal": "insgesamt maximal 150 MB",
+    "hintPerVideo": "Videos je {size} MB",
+    "hintTotal": "insgesamt maximal 2 GB",
     "removeFile": "{filename} entfernen",
     "offlineNotice": "Offline – Uploads sind erst nach Wiederherstellung der Verbindung möglich. Die Auswahl bleibt in diesem Tab erhalten.",
     "alreadyUploaded": "{count, plural, one {Bereits # Datei für diese Abgabe hochgeladen.} other {Bereits # Dateien für diese Abgabe hochgeladen.}}",
@@ -90,7 +92,7 @@
       "uploadFailedGeneric": "Upload fehlgeschlagen",
       "connectionLost": "Verbindung während des Uploads unterbrochen. Prüfe vor dem erneuten Senden, ob die Abgabe bereits angekommen ist.",
       "tooManyFiles": "Maximal 50 Dateien pro Upload erlaubt.",
-      "selectionTooLarge": "Die Auswahl ist grösser als 150 MB. Bitte auf mehrere Uploads aufteilen.",
+      "selectionTooLarge": "Die Auswahl ist grösser als 2 GB. Bitte auf mehrere Uploads aufteilen.",
       "maxFilesTotal": "{maxFiles, plural, one {Maximal # Datei insgesamt erlaubt} other {Maximal # Dateien insgesamt erlaubt}} ({remaining, number} noch möglich)",
       "unsupportedType": "„{filename}“ wird nicht angenommen: {kind, select, missing {Dateien ohne Endung sind nicht erlaubt} other {die Endung .{extension} ist nicht erlaubt}}. Erlaubt: {allowed}.",
       "disallowedType": "„{filename}“ hat ein nicht erlaubtes Dateiformat (erlaubt: {allowed})",
@@ -111,11 +113,13 @@
         "too_many_files_total": "{maxFiles, plural, one {Maximal # Datei insgesamt erlaubt} other {Maximal # Dateien insgesamt erlaubt}} ({remaining, number} noch möglich)",
         "save_failed": "Die Datei konnte nicht gespeichert werden. Bitte erneut versuchen.",
         "malware": "Eine oder mehrere Dateien wurden als Schadsoftware eingestuft und nicht angenommen.",
-        "scan_failed": "Eine Datei konnte nicht auf Schadsoftware geprüft werden (max. 100 MB). Bitte eine kleinere Datei senden.",
+        "scan_failed": "Eine Datei konnte nicht auf Schadsoftware geprüft werden. Bitte später erneut versuchen oder eine kleinere Datei senden.",
         "upload_busy": "Gerade werden andere Dateien verarbeitet – bitte gleich erneut versuchen.",
         "db_busy": "Die Abgabebox ist gerade ausgelastet. Bitte gleich erneut versuchen.",
         "storage_write_fenced": "Hochladen ist gerade kurz gesperrt. Bitte in Kürze erneut versuchen.",
-        "maintenance": "Die Abgabebox wird gerade gewartet. Bitte später erneut versuchen."
+        "maintenance": "Die Abgabebox wird gerade gewartet. Bitte später erneut versuchen.",
+        "videos_disabled": "Videos können derzeit nicht eingereicht werden.",
+        "video_unreadable": "Ein Video konnte nicht gelesen werden. Unterstützt sind MP4-, M4V- und MOV-Dateien."
       }
     },
     "dropLabelRelease": "Loslassen zum Hinzufügen",
@@ -129,7 +133,8 @@
       "files": "Dateien",
       "receivedAt": "Eingegangen"
     },
-    "includeGps": "GPS-Daten des Bildes mitsenden",
+    "includeGps": "Standort (GPS) der Fotos und Videos mitsenden",
+    "videoHint": "Grosse Videos brauchen auf einer langsamen Verbindung lange. Bricht die Übertragung nach einer Stunde ab, das Video kürzen oder einzeln senden. Videos enthalten oft Ton – bitte nur senden, wenn alle Beteiligten einverstanden sind.",
     "privacyResponsible": "Verantwortlich für deine Dateien ist {tenant}.",
     "privacyLink": "Datenschutzhinweise",
     "privacyCaptcha": "Zum Schutz vor Spam prüft Friendly Captcha deinen Browser ohne Cookies und ohne Tracking.",

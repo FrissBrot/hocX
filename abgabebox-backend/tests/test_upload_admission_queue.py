@@ -80,3 +80,65 @@ def test_exhausted_pool_answers_503_with_retry_after():
     response = asyncio.run(db_pool_timeout_handler(None, PoolTimeout("QueuePool limit")))
     assert response.status_code == 503
     assert response.headers["Retry-After"] == "5"
+
+
+def test_concurrent_uploads_reserve_disk_space(monkeypatch):
+    """Security-Review 1.10 (M1): laufende Uploads reservieren ihren Platz, ein weiterer grosser Upload
+    besteht die Platzprüfung nicht mehr nur deshalb, weil noch nichts geschrieben ist."""
+    import shutil
+    from collections import namedtuple
+
+    usage = namedtuple("usage", "total used free")
+    monkeypatch.setattr(shutil, "disk_usage", lambda path: usage(0, 0, 1000))
+    started = asyncio.Event()
+    statuses = []
+
+    async def app(scope, receive, send):
+        started.set()
+        await asyncio.sleep(0.2)
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+
+    middleware = UploadAdmissionMiddleware(
+        app, path="/api/public/", path_suffix="/upload", max_bytes=10_000, max_active=4, staging_copies=2, disk_reserve_bytes=100,
+    )
+
+    def scope(length):
+        return {"type": "http", "method": "POST", "path": UPLOAD, "headers": [(b"content-length", str(length).encode())]}
+
+    async def send(message):
+        if message["type"] == "http.response.start":
+            statuses.append(message["status"])
+
+    async def scenario():
+        first = asyncio.create_task(middleware(scope(400), _receive, send))
+        await started.wait()
+        await middleware(scope(300), _receive, send)  # 2x400 + 2x300 + 100 > 1000
+        await first
+
+    asyncio.run(scenario())
+    assert sorted(statuses) == [200, 507]
+    assert middleware.reserved_bytes == 0
+
+
+def test_stalled_upload_is_aborted():
+    """Security-Review 1.10 (M2): ein Upload, der keine Daten mehr schickt, gibt seinen Platz frei."""
+    statuses = []
+
+    async def stalled():
+        await asyncio.sleep(10)
+
+    async def app(scope, receive, send):
+        try:
+            await receive()
+        except Exception:
+            await send({"type": "http.response.start", "status": 400, "headers": []})
+
+    async def send(message):
+        if message["type"] == "http.response.start":
+            statuses.append(message["status"])
+
+    middleware = UploadAdmissionMiddleware(
+        app, path="/api/public/", path_suffix="/upload", max_bytes=10_000, max_active=1, idle_timeout_seconds=0.05,
+    )
+    asyncio.run(middleware(_scope(UPLOAD), stalled, send))
+    assert statuses == [408]

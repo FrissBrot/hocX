@@ -5,7 +5,12 @@ import hashlib
 import io
 import logging
 import re
+import shutil
+import struct
+import tempfile
 import uuid
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 
 import imagehash
@@ -13,7 +18,7 @@ from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from PIL import Image
 from sqlalchemy.orm import Session
 
-from app import element_resolver, gps_strip, image_metadata, repository, scanner
+from app import element_resolver, gps_strip, image_metadata, repository, scanner, video_container
 from app.captcha import mint_captcha_session_token, verify_captcha, verify_captcha_session_token
 from app.config import settings
 from app.db import UploadLockBusy, get_db, serialized_upload, tenant_upload_lock
@@ -121,38 +126,40 @@ def _content_matches_extension(content: bytes, extension: str) -> bool:
     return False
 
 
-# H11 (2026-08-12 Audit) had set this to the worst-case legitimate total (20 files x 100 MB
-# = 2000 MB) either of a tenant's assignment.max_file_size_mb/max_files_per_element settings
-# could ever combine to, reasoning it could then never reject a real upload. But every file in
-# `files` gets read into memory and held there (in `contents` below) simultaneously through
-# checksum/perceptual-hash computation and quarantine-writing, all before this request can
-# release any of it - a legitimate-per-that-reasoning ~500 MB-2000 MB upload comfortably clears
-# this cap yet reliably OOM-kills the whole abgabebox-backend container (mem_limit: 384m in
-# docker-compose.yml, 2 workers), taking down every tenant's submission box at once, not just
-# the uploader's (audit finding, 2026-08-25). Lowered to a ceiling this container can actually
-# survive rather than one merely reachable in theory - a proper fix would stream each file to
-# quarantine as it's read instead of accumulating all of them in memory first, but that touches
-# every validation step below (dedup, perceptual-hash cross-comparison, quota) that currently
-# assumes the whole batch is available in memory at once; recalibrating the cap is the safe,
-# contained fix for this pass. The abgabebox-upload-body-limit Traefik middleware
-# (docker-compose.yml) enforces the same number one layer earlier; keep both in sync.
-MAX_UPLOAD_REQUEST_BYTES = 150 * 1024 * 1024  # Nutzdaten
+# Grenze für eine ganze Anfrage (Nutzdaten). Bis 1.9 lagen alle Dateien einer Anfrage gleichzeitig
+# im Speicher, deshalb 150 MB (OOM-Gefahr, Audit 2026-08-25). Seit 1.10 (Videos) wird jede Datei
+# einzeln auf die Platte gestreamt (Upload-Staging im /tmp-Volume, siehe _stage_upload) und von dort
+# geprüft, gehasht, gescannt und in den Objektspeicher gestreamt - im Speicher liegt höchstens ein
+# Bild (bis max_file_size_mb, höchstens 100 MB) für Metadaten und GPS. Die Grenze schützt jetzt die
+# Platte: zwei Videos zu 1 GiB oder viele Fotos. UploadAdmissionMiddleware (main.py) setzt sie schon
+# vor dem Multipart-Parser durch (Content-Length und mitgezählte Bytes, freier Platz); einen
+# Traefik-Puffer gibt es für diesen Pfad wie beim Galerie-Upload nicht mehr (er hätte jede Anfrage
+# vollständig in Traefik zwischengespeichert).
+MAX_UPLOAD_REQUEST_BYTES = 2 * 1024**3  # Nutzdaten
 MAX_UPLOAD_BODY_BYTES = MAX_UPLOAD_REQUEST_BYTES + 1024 * 1024
+
+# Videos (1.10, Entscheid Videos-Plan Frage 6): wie in der Galerie MP4/M4V/MOV bis 1 GiB je Datei.
+# Den gespeicherten MIME-Typ legt die Signatur fest (video_container.sniff_video_mime), nie der Name.
+VIDEO_EXTENSIONS = frozenset({"mp4", "m4v", "mov"})
+MAX_VIDEO_BYTES = 1024**3
+_STAGE_CHUNK_BYTES = 1024 * 1024
+_HEAD_BYTES = 64 * 1024
 
 _IMAGE_MIME_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
 # Hamming-Distanz (von 64 Bit) zweier pHashes, ab der zwei Bilder als "wahrscheinlich
 # dasselbe Motiv" gelten - gleicher Richtwert wie backend/app/services/file_service.py
-# (bewusst dupliziert statt geteilt, siehe _read_upload_within_limit-Docstring oben).
+# (bewusst dupliziert statt geteilt, siehe _stage_upload-Docstring).
 PERCEPTUAL_DUPLICATE_THRESHOLD = 5
 
 
-def _compute_perceptual_hash(content: bytes, mime_type: str) -> str | None:
+def _compute_perceptual_hash(content: bytes | Path, mime_type: str) -> str | None:
     """DCT-based perceptual hash (pHash) for the tenant-wide image-similarity warning.
-    Returns None for non-image mime types or content PIL can't decode."""
+    Returns None for non-image mime types or content PIL can't decode. Nimmt Bytes oder den Pfad
+    der gestagten Datei (PIL dekodiert dann direkt von der Platte)."""
     if mime_type not in _IMAGE_MIME_TYPES:
         return None
     try:
-        with Image.open(io.BytesIO(content)) as image:
+        with Image.open(content if isinstance(content, Path) else io.BytesIO(content)) as image:
             return str(imagehash.phash(image))
     except Exception:
         return None
@@ -163,25 +170,115 @@ def _has_close_perceptual_match(perceptual_hash: str, candidates: list[str]) -> 
     return any(this_hash - imagehash.hex_to_hash(candidate) <= PERCEPTUAL_DUPLICATE_THRESHOLD for candidate in candidates)
 
 
-async def _read_upload_within_limit(file: UploadFile, max_bytes: int) -> bytes | None:
-    """Defense in depth for H11: rejects an oversized upload using Starlette's already-known
-    `.size` (populated by the multipart parser before the route runs) instead of unconditionally
-    buffering the whole thing into a second `bytes` object first just to measure it - a file
-    already known to be oversized never gets that extra full copy. Same pattern as
-    backend/app/api/routes/word_import.py's _read_upload_within_limit, deliberately duplicated
-    rather than imported to keep this public-facing service's dependency surface isolated from
-    the main backend (see storage.py's move_from_quarantine docstring for the same rationale
-    elsewhere in this file).
+def _staging_root() -> Path:
+    """Upload-Staging: im Container das /tmp-Volume auf der Platte (docker-compose: abgabebox_upload_tmp),
+    nie ein RAM-tmpfs. Der Multipart-Parser legt dieselben Dateien dort ab."""
+    root = Path(tempfile.gettempdir()) / "abgabebox-staging"
+    root.mkdir(parents=True, exist_ok=True)
+    return root
 
-    This alone does NOT stop Starlette from buffering the entire request body to disk before the
-    route (and therefore this function) ever runs - that's what the Traefik maxRequestBodyBytes
-    middleware above is for. Returns None if too large."""
-    if file.size is not None and file.size > max_bytes:
-        return None
-    content = await file.read()
-    if len(content) > max_bytes:
-        return None
-    return content
+
+def _stage_upload(source, target: Path, max_bytes: int) -> int | None:
+    """Kopiert eine hochgeladene Datei blockweise (1 MiB) ins Staging und bricht ab, sobald sie
+    ``max_bytes`` überschreitet (None). Ersetzt das frühere ``await upload_file.read()`` (H11),
+    das jede Datei vollständig in den Speicher las. Bewusst nicht aus dem Backend importiert
+    (Isolationsgrenze dieses öffentlichen Dienstes, siehe storage.move_from_quarantine)."""
+    source.seek(0)
+    size = 0
+    with target.open("wb") as out:
+        while chunk := source.read(_STAGE_CHUNK_BYTES):
+            size += len(chunk)
+            if size > max_bytes:
+                return None
+            out.write(chunk)
+    return size
+
+
+def _read_head(path: Path) -> bytes:
+    with path.open("rb") as handle:
+        return handle.read(_HEAD_BYTES)
+
+
+def _sha256_of_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        while chunk := handle.read(_STAGE_CHUNK_BYTES):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _strip_gps_file(path: Path, mime_type: str) -> None:
+    """«GPS mitsenden» aus (Paket 9.3) für Dokumente und Bilder: Standort an Ort und Stelle entfernen.
+    Liest die eine Datei (höchstens max_file_size_mb) in den Speicher - Videos nie (eigener Weg)."""
+    content = path.read_bytes()
+    stripped = gps_strip.strip_gps(content, mime_type)
+    if stripped != content:
+        path.write_bytes(stripped)
+
+
+def _video_limit_mb(assignment: dict) -> int:
+    """Grenze je Video dieser Abgabe (Backend-Migration 0410), höchstens 1 GiB; 0 = keine Videos."""
+    if not settings.video_uploads_enabled:
+        return 0
+    configured = assignment.get("max_video_size_mb")
+    if configured is None:
+        configured = assignment.get("max_file_size_mb") or 0
+    return max(0, min(int(configured), MAX_VIDEO_BYTES // (1024 * 1024)))
+
+
+def _video_metadata(info, *, include_gps: bool) -> dict:
+    """Spaltenwerte wie image_metadata.extract, aus dem Box-Parser (nie aus den Mediendaten).
+    Aufnahmezeit als «floating» Ortszeit mit UTC-Kennzeichnung (Konvention exif_taken_at)."""
+    values: dict = {}
+    if info.taken_at is not None:
+        values["exif_taken_at"] = info.taken_at.replace(tzinfo=UTC)
+        values["exif_taken_offset"] = info.taken_offset
+        values["exif_taken_source"] = "server"
+    values["camera_make"] = info.camera_make
+    values["camera_model"] = info.camera_model
+    if include_gps and info.latitude is not None and info.longitude is not None:
+        values["gps_latitude"] = round(info.latitude, 7)
+        values["gps_longitude"] = round(info.longitude, 7)
+        values["gps_source"] = "server"
+        if info.altitude_m is not None and -12000 <= info.altitude_m <= 60000:
+            values["gps_altitude_m"] = info.altitude_m
+    values = {key: value for key, value in values.items() if value is not None}
+    found = any(key in values for key in ("exif_taken_at", "gps_latitude", "camera_make", "camera_model"))
+    values["metadata_scan_status"] = "ok" if found else "no_metadata"
+    values["metadata_scanned_at"] = datetime.now(UTC)
+    return values
+
+
+@dataclass
+class _StagedFile:
+    path: Path
+    client_name: str
+    suffix: str
+    mime_type: str
+    size: int
+    checksum: str
+    perceptual_hash: str | None = None
+    image_metadata: dict = field(default_factory=dict)
+    # Nur Videos: Parameter für abgabebox_register_video (Backend-Migration 0410)
+    video: dict | None = None
+
+
+async def _scan_files(paths: list[Path]) -> list[str]:
+    """Virenprüfung vom Pfad: bis 100 MB wie bisher (Prozess-Slots), Videos darüber über den
+    plattformweiten Einzel-Slot für grosse Scans (gleiche Strategie wie Galerie-Videos im Backend).
+    Kein Slot frei oder ClamAV weg → "pending" (Quarantäne, Nachscan abgabebox_rescan)."""
+    from app.db import engine
+
+    semaphore = asyncio.Semaphore(2)
+
+    async def scan_one(path: Path) -> str:
+        async with semaphore:
+            return await asyncio.to_thread(
+                scanner.scan_large_file, path, host=settings.clamav_host, port=settings.clamav_port,
+                wait_seconds=settings.large_scan_wait_seconds, connect=engine.connect,
+            )
+
+    return list(await asyncio.gather(*(scan_one(path) for path in paths)))
 
 
 def _exceeds_max_files_per_request(file_count: int) -> bool:
@@ -300,6 +397,7 @@ def get_assignment(link_token: str, assignment_slug: str, db: Session = Depends(
         allowed_file_types=assignment["allowed_file_types"] or [],
         max_files_per_element=assignment["max_files_per_element"],
         max_file_size_mb=assignment["max_file_size_mb"],
+        max_video_size_mb=_video_limit_mb(assignment),
         tenant_name=notice.get("tenant_name"),
         privacy_notice_url=notice.get("privacy_notice_url") or settings.default_privacy_url or None,
     )
@@ -363,8 +461,9 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (upload)
     element_ref: str,
     captcha_session_token: str = Form(...),
     files: list[UploadFile] = File(default_factory=list),
-    # «GPS-Daten des Bildes mitsenden» (Datenschutz-Audit Paket 9.3), Standard an. Aus: Standort
-    # wird vor dem Speichern aus den Dateien entfernt (gps_strip), alles andere bleibt.
+    # «GPS-Daten mitsenden» (Datenschutz-Audit Paket 9.3), Standard an. Aus: Standort wird vor dem
+    # Speichern aus den Dateien entfernt (gps_strip), alles andere bleibt. Videos: Standort wird
+    # immer entfernt (wie in der Galerie); mit «mitsenden» bleiben die Originalwerte nur in der DB.
     include_gps: bool = Form(True),
     db: Session = Depends(get_db),
 ):
@@ -434,45 +533,164 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (upload)
             params={"max": settings.max_files_per_upload_request},
         )
 
-    max_files = assignment["max_files_per_element"]
+    # Eigenes Staging-Verzeichnis je Anfrage (Name vom Server, nie aus dem Dateinamen), am Ende
+    # immer gelöscht - auch bei Fehlern und Ablehnungen.
+    staging_dir = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix="upload-", dir=_staging_root()))
+    try:
+        return await _process_upload(
+            db, request_ref=request_ref, tenant=tenant, assignment=assignment, element=element, element_ref=element_ref,
+            files=files, include_gps=include_gps, staging_dir=staging_dir, log=_log, log_files=_log_files,
+        )
+    finally:
+        await asyncio.to_thread(shutil.rmtree, staging_dir, True)
 
+
+async def _stage_all(  # loop-ok: nur über run_coroutine_in_thread (upload)
+    files: list[UploadFile], *, assignment: dict, include_gps: bool, staging_dir: Path, log, log_files,
+) -> list[_StagedFile]:
+    """Schritt 0: jede Datei einzeln prüfen und aufs Staging streamen. Endung, Grösse (Dokumente und
+    Bilder max_file_size_mb, Videos max_video_size_mb bis 1 GiB), Inhalt passend zur Endung
+    (Signatur), GPS. Videos: Box-Parser (nur ftyp/moov, nie die Mediendaten), Standort an Ort und
+    Stelle entfernen (gleiche Länge), Dauer/Abmessungen/Datum/Kamera."""
     allowed_types = {str(t).lower().lstrip(".") for t in (assignment["allowed_file_types"] or [])}
     max_bytes = assignment["max_file_size_mb"] * 1024 * 1024
-
-    contents: list[tuple[bytes, str, str | None]] = []
+    video_limit_mb = _video_limit_mb(assignment)
+    staged: list[_StagedFile] = []
     total_bytes_read = 0
-    for upload_file in files:
+    for position, upload_file in enumerate(files):
         suffix = Path(upload_file.filename or "").suffix.lower().lstrip(".")
         if allowed_types and suffix not in allowed_types:
-            _log_files([("unsupported_format", upload_file.filename, upload_file.size)])
-            _log("validation_failed", f"Dateityp nicht erlaubt: .{suffix}")
+            log_files([("unsupported_format", upload_file.filename, upload_file.size)])
+            log("validation_failed", f"Dateityp nicht erlaubt: .{suffix}")
             raise PublicError(400, "file_type_not_allowed", f"Dateityp '.{suffix}' nicht erlaubt", params={"extension": suffix})
-        # H11: bounded read (see _read_upload_within_limit above) instead of an unconditional
-        # `await upload_file.read()` on the whole body.
-        content = await _read_upload_within_limit(upload_file, max_bytes)
-        if content is None:
-            _log_files([("too_large", upload_file.filename, upload_file.size)])
-            _log("validation_failed", f"Datei zu gross: {upload_file.filename} (max. {assignment['max_file_size_mb']} MB)")
-            raise PublicError(400, "file_too_large", f"Datei zu gross (max. {assignment['max_file_size_mb']} MB)", params={"maxMb": assignment["max_file_size_mb"]})
-        total_bytes_read += len(content)
+        is_video = suffix in VIDEO_EXTENSIONS
+        if is_video and video_limit_mb <= 0:
+            log_files([("unsupported_format", upload_file.filename, upload_file.size)])
+            log("validation_failed", "Videos sind derzeit abgeschaltet")
+            raise PublicError(400, "videos_disabled", "Videos können derzeit nicht eingereicht werden")
+        limit_mb = video_limit_mb if is_video else assignment["max_file_size_mb"]
+        limit_bytes = video_limit_mb * 1024 * 1024 if is_video else max_bytes
+        target = staging_dir / f"{position}.upload"
+        # H11: begrenzt kopieren, nie die ganze Datei in den Speicher. Bekannte Grösse (Multipart-
+        # Parser) zuerst - eine schon als zu gross bekannte Datei wird gar nicht erst kopiert.
+        size = None
+        if upload_file.size is None or upload_file.size <= limit_bytes:
+            size = await asyncio.to_thread(_stage_upload, upload_file.file, target, limit_bytes)
+        # Temporäre Datei des Multipart-Parsers sofort freigeben: belegt sonst bis zum Ende der
+        # Anfrage dieselben Bytes ein zweites Mal auf der Platte.
+        await upload_file.close()
+        if size is None:
+            log_files([("too_large", upload_file.filename, upload_file.size)])
+            log("validation_failed", f"Datei zu gross: {upload_file.filename} (max. {limit_mb} MB)")
+            raise PublicError(400, "file_too_large", f"Datei zu gross (max. {limit_mb} MB)", params={"maxMb": limit_mb})
+        total_bytes_read += size
         if total_bytes_read > MAX_UPLOAD_REQUEST_BYTES:
-            _log_files([("too_large", upload_file.filename, len(content))])
-            _log("validation_failed", f"Upload insgesamt zu gross ({total_bytes_read // 1024 // 1024} MB)")
+            log_files([("too_large", upload_file.filename, size)])
+            log("validation_failed", f"Upload insgesamt zu gross ({total_bytes_read // 1024 // 1024} MB)")
             raise PublicError(400, "upload_too_large", "Upload insgesamt zu gross")
-        if not _content_matches_extension(content, suffix):
-            _log_files([("unsupported_format", upload_file.filename, len(content))])
-            _log("validation_failed", f"Dateiinhalt passt nicht zur Endung: .{suffix}")
+        head = await asyncio.to_thread(_read_head, target)
+        client_name = upload_file.filename or "datei"
+        if is_video:
+            # Server-seitiger MIME-Typ aus der Signatur (nie Content-Type oder Endung des Clients)
+            mime_type = video_container.sniff_video_mime(head)
+            if mime_type is None:
+                log_files([("unsupported_format", upload_file.filename, size)])
+                log("validation_failed", f"Dateiinhalt passt nicht zur Endung: .{suffix}")
+                raise PublicError(400, "content_mismatch", f"Dateiinhalt passt nicht zur angegebenen Endung '.{suffix}'", params={"extension": suffix})
+            try:
+                info = await asyncio.to_thread(video_container.parse_video_file, target)
+                # Standort immer entfernen (Videos-Plan 2.6): die Datei im Staging ist unsere Kopie
+                await asyncio.to_thread(video_container.strip_location_in_place, target, info.location_regions)
+            except (video_container.ContainerError, struct.error):
+                # Nicht lesbar (erwartet, kein Programmfehler): ablehnen, sonst wäre nicht sicher,
+                # dass kein Standort gespeichert wird
+                log_files([("unsupported_format", upload_file.filename, size)])
+                log("validation_failed", "Video konnte nicht gelesen werden")
+                raise PublicError(400, "video_unreadable", "Video konnte nicht gelesen werden") from None
+            regions = info.location_regions
+            video = {
+                "duration_ms": info.duration_ms,
+                "rotation": info.rotation,
+                "width": info.width,
+                "height": info.height,
+                "has_telemetry": info.has_telemetry,
+                "meta_regions": {
+                    **({"location": [region.as_json(keep_original=include_gps) for region in regions]} if regions else {}),
+                    # «GPS nicht mitsenden»: Spuren (Telemetrie, nicht erkannte Metadaten) erhält niemand
+                    **({"location_withheld": True} if not include_gps else {}),
+                },
+            }
+            staged.append(_StagedFile(
+                path=target, client_name=client_name, suffix=suffix, mime_type=mime_type, size=size,
+                checksum=await asyncio.to_thread(_sha256_of_file, target),
+                image_metadata=_video_metadata(info, include_gps=include_gps), video=video,
+            ))
+            continue
+        if not _content_matches_extension(head, suffix):
+            log_files([("unsupported_format", upload_file.filename, size)])
+            log("validation_failed", f"Dateiinhalt passt nicht zur Endung: .{suffix}")
             raise PublicError(400, "content_mismatch", f"Dateiinhalt passt nicht zur angegebenen Endung '.{suffix}'", params={"extension": suffix})
         # Server-derived mime type, never the client-sent Content-Type header - see comment above.
         mime_type = _EXTENSION_MIME_MAP.get(suffix, "application/octet-stream")
         if not include_gps:
             # Vor Duplikat-Prüfung, Hash und Quarantäne: gespeichert wird nur die Fassung ohne Standort.
-            content = await asyncio.to_thread(gps_strip.strip_gps, content, mime_type)
-        contents.append((content, upload_file.filename or "datei", mime_type))
+            await asyncio.to_thread(_strip_gps_file, target, mime_type)
+            size = target.stat().st_size
+        metadata: dict = {}
+        if mime_type in _IMAGE_MIME_TYPES:
+            content = await asyncio.to_thread(target.read_bytes)
+            metadata = _without_gps(image_metadata.extract(content), include_gps)
+            del content
+        staged.append(_StagedFile(
+            path=target, client_name=client_name, suffix=suffix, mime_type=mime_type, size=size,
+            checksum=await asyncio.to_thread(_sha256_of_file, target), image_metadata=metadata,
+        ))
+    return staged
+
+
+async def _precheck_before_scan(  # loop-ok: nur über run_coroutine_in_thread (upload)
+    db: Session, *, tenant: dict, assignment: dict, element: dict, items: list[_StagedFile], log, log_files,
+) -> None:
+    incoming = sum(item.size for item in items)
+    tenant_quota_bytes = repository.get_tenant_storage_quota_bytes(db, tenant_id=tenant["id"])
+    if tenant_quota_bytes is not None and repository.get_tenant_storage_usage_bytes(db, tenant_id=tenant["id"]) + incoming > tenant_quota_bytes:
+        log_files([("quota_exceeded", item.client_name, item.size) for item in items])
+        log("validation_failed", "Speicherkontingent der Organisation erreicht")
+        raise PublicError(400, "storage_limit", "Speicherkontingent der Organisation erreicht")
+    quota_bytes = settings.tenant_storage_quota_mb * 1024 * 1024
+    if await asyncio.to_thread(tenant_storage_bytes, db, tenant["id"]) + incoming > quota_bytes:
+        log_files([("quota_exceeded", item.client_name, item.size) for item in items])
+        log("validation_failed", f"Speicherlimit des Mandanten erreicht (max. {quota_bytes // 1024 // 1024} MB)")
+        raise PublicError(400, "storage_limit", "Speicherlimit erreicht - bitte die Organisation kontaktieren")
+    if repository.latest_status_by_element(db, assignment_id=assignment["id"]).get(repository.element_key(element)) == "closed":
+        log("element_closed", "Element ist nicht (mehr) offen")
+        raise PublicError(400, "element_closed", "Element ist nicht (mehr) offen")
+    max_files = assignment["max_files_per_element"]
+    if max_files is not None:
+        already = repository.count_files_by_element(db, assignment_id=assignment["id"]).get(repository.element_key(element), 0)
+        if already + len(items) > max_files:
+            remaining = max(0, max_files - already)
+            log_files([("rule_violation", item.client_name, item.size) for item in items])
+            log("validation_failed", f"Zu viele Dateien (max. {max_files} insgesamt, {remaining} noch möglich)")
+            raise PublicError(
+                400, "too_many_files_total", f"Maximal {max_files} Dateien insgesamt erlaubt ({remaining} noch möglich)",
+                params={"maxFiles": max_files, "remaining": remaining},
+            )
+
+
+async def _process_upload(  # loop-ok: nur über run_coroutine_in_thread (upload)
+    db: Session, *, request_ref, tenant: dict, assignment: dict, element: dict, element_ref: str,
+    files: list[UploadFile], include_gps: bool, staging_dir: Path, log, log_files,
+):
+    _log, _log_files = log, log_files
+    max_files = assignment["max_files_per_element"]
+    contents = await _stage_all(
+        files, assignment=assignment, include_gps=include_gps, staging_dir=staging_dir, log=log, log_files=log_files
+    )
 
     _log("upload_received", f"{len(contents)} Datei(en) empfangen")
 
-    # Virenscan vor dem Upload-Lock des Vereins, aus dem Speicher (Concurrency-Audit CONC-008):
+    # Virenscan vor dem Upload-Lock des Vereins, vom Staging (Concurrency-Audit CONC-008):
     # vorher lief ClamAV (bis 60 s je Datei) unter dem Lock, und alle anderen Uploads des Vereins -
     # auch Galerie und Protokollbilder im Backend - warteten so lange. Reihenfolge der Ablage
     # bleibt: zuerst Quarantäne, nach sauberem Ergebnis verschieben.
@@ -484,14 +702,19 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (upload)
         manual_element_id=element.get("manual_element_id"),
     )
     known_checksums = set(known_checksums)
-    to_scan = []
-    for content, _, _ in contents:
-        checksum = hashlib.sha256(content).hexdigest()
-        if checksum not in known_checksums:  # auch Duplikate innerhalb dieser Einreichung
-            known_checksums.add(checksum)
-            to_scan.append(content)
-    prescan = await scanner.scan_many(to_scan, host=settings.clamav_host, port=settings.clamav_port) if to_scan else []
-    scan_by_content = {id(content): status for content, status in zip(to_scan, prescan)}
+    to_scan: list[_StagedFile] = []
+    for item in contents:
+        if item.checksum not in known_checksums:  # auch Duplikate innerhalb dieser Einreichung
+            known_checksums.add(item.checksum)
+            to_scan.append(item)
+    if to_scan:
+        # Vorprüfung ohne Lock, VOR der teuren Virenprüfung (Security-Review 1.10, M3): ein Upload,
+        # der am Kontingent, an der Höchstzahl oder an einem geschlossenen Element scheitert, belegt
+        # nie ClamAV bzw. den plattformweiten Slot für grosse Scans. Massgebend bleibt die Prüfung
+        # unter dem Lock weiter unten.
+        await _precheck_before_scan(db, tenant=tenant, assignment=assignment, element=element, items=to_scan, log=_log, log_files=_log_files)
+    prescan = await _scan_files([item.path for item in to_scan]) if to_scan else []
+    scan_by_checksum = {item.checksum: status for item, status in zip(to_scan, prescan)}
 
     # Hold across checksum lookup, quarantine and the final database commit.
     async with serialized_upload(tenant["id"]):
@@ -502,17 +725,14 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (upload)
             db, assignment_id=assignment["id"], event_id=element["event_id"], list_entry_id=element["list_entry_id"],
             manual_element_id=element.get("manual_element_id"),
         )
-        unique_contents = []
-        checksums = []
+        unique_contents: list[_StagedFile] = []
         duplicates: list[tuple[str, str | None, int | None]] = []
         for item in contents:
-            checksum = hashlib.sha256(item[0]).hexdigest()
-            if checksum not in existing_checksums:
+            if item.checksum not in existing_checksums:
                 unique_contents.append(item)
-                checksums.append(checksum)
-                existing_checksums.add(checksum)
+                existing_checksums.add(item.checksum)
             else:
-                duplicates.append(("duplicate_exact", item[1], len(item[0])))
+                duplicates.append(("duplicate_exact", item.client_name, item.size))
         contents = unique_contents
         if not contents:
             _log_files(duplicates)
@@ -521,17 +741,17 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (upload)
         # Bild-Aehnlichkeitspruefung (Perceptual Hash): nur Warnung, blockiert nicht - siehe
         # _compute_perceptual_hash. Nur innerhalb dieser Abgabe (Security-Audit SEC-011): ein
         # mandantenweiter Vergleich verriet anonymen Link-Inhabern, ob ein Foto im Verein existiert.
-        perceptual_hashes = [_compute_perceptual_hash(content, mime) for content, _, mime in contents]
+        for item in contents:
+            item.perceptual_hash = await asyncio.to_thread(_compute_perceptual_hash, item.path, item.mime_type)
         tenant_image_hashes = [phash for _id, phash in repository.list_assignment_image_hashes(db, assignment_id=assignment["id"])]
         image_duplicate_files: list[str] = []
-        for i, ((_content, original_name, _mime), phash) in enumerate(zip(contents, perceptual_hashes)):
-            if phash is None:
+        for i, item in enumerate(contents):
+            if item.perceptual_hash is None:
                 continue
-            other_hashes_in_request = [h for j, h in enumerate(perceptual_hashes) if h is not None and j != i]
-            if _has_close_perceptual_match(phash, tenant_image_hashes + other_hashes_in_request):
-                image_duplicate_files.append(original_name)
+            other_hashes_in_request = [other.perceptual_hash for j, other in enumerate(contents) if other.perceptual_hash is not None and j != i]
+            if _has_close_perceptual_match(item.perceptual_hash, tenant_image_hashes + other_hashes_in_request):
+                image_duplicate_files.append(item.client_name)
 
-        incoming_bytes = sum(len(content) for content, _, _ in contents)
         tenant_quota_bytes = repository.get_tenant_storage_quota_bytes(db, tenant_id=tenant["id"])
         quota_bytes = settings.tenant_storage_quota_mb * 1024 * 1024
 
@@ -550,7 +770,7 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (upload)
         # H12: quota check + Step 1 (writing to quarantine, which is what actually changes what
         # tenant_storage_bytes() sees) both happen inside a per-tenant advisory lock so two
         # near-simultaneous uploads for the same tenant can't both pass the check before either has
-        # written its bytes to disk (TOCTOU) - see db.tenant_upload_lock for the full rationale,
+        # written its bytes (TOCTOU) - see db.tenant_upload_lock for the full rationale,
         # including why this is a cross-process Postgres lock and not an in-process asyncio.Lock.
         quarantine_files: list[dict] = []
         with tenant_upload_lock(tenant["id"]):
@@ -558,43 +778,25 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (upload)
                 db, assignment_id=assignment["id"], event_id=element["event_id"], list_entry_id=element["list_entry_id"],
                 manual_element_id=element.get("manual_element_id"),
             )
-            remaining_files = [
-                (item, checksum, phash)
-                for item, checksum, phash in zip(contents, checksums, perceptual_hashes)
-                if checksum not in existing_checksums_locked
-            ]
             duplicates += [
-                ("duplicate_exact", item[1], len(item[0]))
-                for item, checksum in zip(contents, checksums)
-                if checksum in existing_checksums_locked
+                ("duplicate_exact", item.client_name, item.size) for item in contents if item.checksum in existing_checksums_locked
             ]
-            if not remaining_files:
+            contents = [item for item in contents if item.checksum not in existing_checksums_locked]
+            if not contents:
                 _log_files(duplicates)
                 return UploadResult(ok=True, files_received=files_received)
-            contents = [item for item, _, _ in remaining_files]
-            checksums = [checksum for _, checksum, _ in remaining_files]
-            perceptual_hashes = [phash for _, _, phash in remaining_files]
-            incoming_bytes = sum(len(content) for content, _, _ in contents)
+            incoming_bytes = sum(item.size for item in contents)
 
-            # (Medium, audit finding 2026-08-27): tenant_storage_bytes() does a synchronous
-            # Path.rglob()+stat() walk over every file ever stored for this tenant - cost grows with
-            # total accumulated files, and it's called here while holding the cross-process
-            # tenant_upload_lock above. Run off the event loop via asyncio.to_thread so a tenant with
-            # a lot of accumulated files doesn't freeze this worker (and everyone else on it) for the
-            # duration of the walk. A running per-tenant byte counter would avoid the walk
-            # altogether, but this storage_root is also written to directly by the separate main
-            # backend (see storage.py's move_from_quarantine docstring - the quarantine-path
-            # transform, and therefore the files landing under the same tenant-N/ directories, is
-            # shared with backend/app/services/submission_service.py's rescan/move flow), so an
-            # in-process counter maintained only here could not stay accurate; asyncio.to_thread is
-            # the safe, contained fix for this pass.
+            # (Medium, audit finding 2026-08-27): tenant_storage_bytes() walks the object register
+            # for this tenant - run off the event loop via asyncio.to_thread, while holding the
+            # cross-process tenant_upload_lock above.
             total_usage = repository.get_tenant_storage_usage_bytes(db, tenant_id=tenant["id"])
             if tenant_quota_bytes is not None and total_usage + incoming_bytes > tenant_quota_bytes:
-                _log_files([("quota_exceeded", name, len(content)) for content, name, _mime in contents])
+                _log_files([("quota_exceeded", item.client_name, item.size) for item in contents])
                 _log("validation_failed", "Speicherkontingent der Organisation erreicht")
                 raise PublicError(400, "storage_limit", "Speicherkontingent der Organisation erreicht")
             if await asyncio.to_thread(tenant_storage_bytes, db, tenant["id"]) + incoming_bytes > quota_bytes:
-                _log_files([("quota_exceeded", name, len(content)) for content, name, _mime in contents])
+                _log_files([("quota_exceeded", item.client_name, item.size) for item in contents])
                 _log("validation_failed", f"Speicherlimit des Mandanten erreicht (max. {quota_bytes // 1024 // 1024} MB)")
                 raise PublicError(400, "storage_limit", "Speicherlimit erreicht - bitte die Organisation kontaktieren")
 
@@ -622,7 +824,7 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (upload)
                 )
                 if already_uploaded + len(contents) > max_files:
                     remaining = max(0, max_files - already_uploaded)
-                    _log_files([("rule_violation", name, len(content)) for content, name, _mime in contents])
+                    _log_files([("rule_violation", item.client_name, item.size) for item in contents])
                     _log("validation_failed", f"Zu viele Dateien (max. {max_files} insgesamt, {remaining} noch möglich)")
                     raise PublicError(
                         400,
@@ -632,13 +834,15 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (upload)
                     )
 
             # Step 1: Save ALL files to quarantine first — nothing ever enters regular storage unscanned.
-            for i, (content, original_name, mime_type) in enumerate(contents):
-                suffix = Path(original_name).suffix.lower()
+            # Vom Staging gestreamt (Objektspeicher-Client, bei S3 Multipart), nie ganz im Speicher.
+            for i, item in enumerate(contents):
+                suffix = f".{item.suffix}" if item.suffix else ""
                 try:
                     # Objektspeicher-I/O (bei S3 ein Netzwerk-Upload mit Retries) nie im Event-Loop
                     # (S3-004); die Session wird währenddessen von nichts anderem benutzt.
                     q_path, checksum = await asyncio.to_thread(
-                        save_to_quarantine, db, content, tenant_id=tenant["id"], assignment_id=assignment["id"], suffix=suffix
+                        save_to_quarantine, db, item.path, tenant_id=tenant["id"], assignment_id=assignment["id"], suffix=suffix,
+                        sha256=item.checksum,
                     )
                 except StorageWriteFenced:
                     # Cutover/Wartung: erwartet, kein Fehler - 503 mit Retry-After (Handler in main.py).
@@ -652,14 +856,16 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (upload)
                 quarantine_files.append({
                     "tenant_id": tenant["id"],
                     "original_name": display_name,
-                    "mime_type": mime_type,
+                    "mime_type": item.mime_type,
                     "storage_path": q_path,
-                    "file_size_bytes": len(content),
-                    "checksum_sha256": checksum,
-                    "perceptual_hash": perceptual_hashes[i],
-                    "image_metadata": _without_gps(image_metadata.extract(content), include_gps) if mime_type in _IMAGE_MIME_TYPES else {},
-                    "_content": content,
-                    "_client_name": original_name,
+                    "file_size_bytes": item.size,
+                    "checksum_sha256": checksum or item.checksum,
+                    "perceptual_hash": item.perceptual_hash,
+                    "image_metadata": item.image_metadata,
+                    "video": item.video,
+                    "_checksum": item.checksum,
+                    "_path": item.path,
+                    "_client_name": item.client_name,
                 })
 
         # _log() committet die Session (repository.insert_upload_log) - damit endet die
@@ -667,19 +873,14 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (upload)
         # nie auf ClamAV.
         _log("quarantined", "In Quarantäne gespeichert, Scan wird gestartet")
 
-        # Step 2: Scan every file via ClamAV stream.
-        # (Critical, audit finding 2026-08-27): scanner.scan_bytes() is a blocking call (raw
-        # synchronous clamd socket, up to a 30s timeout) - calling it directly here would block this
-        # entire async worker (every tenant, every other in-flight request) for the duration of each
-        # scan. scan_many() runs each scan in a worker thread (asyncio.to_thread) with a small bounded
-        # concurrency instead of a fully sequential loop - see scanner.py for the full rationale.
-        # Vorab gescannt (s. o.). Selten: eine bei der Vorprüfung bekannte Datei wurde inzwischen
-        # gelöscht und ist jetzt neu - die wird hier nachgescannt.
-        unscanned = [f["_content"] for f in quarantine_files if id(f["_content"]) not in scan_by_content]
+        # Step 2: Scan every file via ClamAV stream (vorab gescannt, s. o.). Selten: eine bei der
+        # Vorprüfung bekannte Datei wurde inzwischen gelöscht und ist jetzt neu - die wird hier
+        # nachgescannt.
+        unscanned = [f for f in quarantine_files if f["_checksum"] not in scan_by_checksum]
         if unscanned:
-            late = await scanner.scan_many(unscanned, host=settings.clamav_host, port=settings.clamav_port)
-            scan_by_content.update({id(content): status for content, status in zip(unscanned, late)})
-        scan_results = [scan_by_content[id(f["_content"])] for f in quarantine_files]
+            late = await _scan_files([f["_path"] for f in unscanned])
+            scan_by_checksum.update({f["_checksum"]: status for f, status in zip(unscanned, late)})
+        scan_results = [scan_by_checksum[f["_checksum"]] for f in quarantine_files]
 
         # Step 3: Infected → delete quarantine files, reject upload.
         if "infected" in scan_results or "error" in scan_results:
@@ -697,7 +898,7 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (upload)
             ])
             if "error" in scan_results and "infected" not in scan_results:
                 _log("scan_error", "Virenprüfung konnte nicht abgeschlossen werden")
-                raise PublicError(422, "scan_failed", "Datei konnte nicht auf Schadsoftware geprüft werden (maximal 100 MiB)")
+                raise PublicError(422, "scan_failed", "Datei konnte nicht auf Schadsoftware geprüft werden")
             _log("scan_infected", "Schadware gefunden – Upload abgelehnt")
             raise PublicError(400, "malware", "Eine oder mehrere Dateien wurden als Schadware eingestuft")
 
@@ -727,7 +928,7 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (upload)
         if not any_pending:
             _log("moved_to_storage", "Aus Quarantäne in die Abgabe verschoben")
 
-        # Step 5: Single DB transaction.
+        # Step 5: Single DB transaction (Videos samt video_asset für den media-worker).
         close_after = _closes_after_upload(assignment, files_after_upload=already_uploaded + len(saved_files))
         try:
             upload_id = repository.insert_full_upload(
@@ -786,8 +987,7 @@ async def upload(
     element_ref: str,
     captcha_session_token: str = Form(...),
     files: list[UploadFile] = File(default_factory=list),
-    # «GPS-Daten des Bildes mitsenden» (Datenschutz-Audit Paket 9.3), Standard an. Aus: Standort
-    # wird vor dem Speichern aus den Dateien entfernt (gps_strip), alles andere bleibt.
+    # «GPS-Daten mitsenden» (Datenschutz-Audit Paket 9.3), Standard an - siehe _upload_impl.
     include_gps: bool = Form(True),
     db: Session = Depends(get_db),
 ):

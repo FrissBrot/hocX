@@ -139,13 +139,24 @@ Wie Zyklen funktionieren, steht unter [Zyklen & Vorlagen](vorlagen.md).
 ## Dateitypen, Anzahl und Grösse {#dateien}
 
 - **Erlaubte Dateitypen**: Wähle einzelne Typen oder ganze Gruppen (PDF, Office-Dateien,
-  Bilddateien, Apple-Dateien). Ohne Auswahl sind alle angebotenen Dateitypen erlaubt. hocX
-  prüft zusätzlich, ob der Inhalt einer Datei wirklich zur Endung passt.
+  Bilddateien, Apple-Dateien, Videos). Ohne Auswahl sind alle angebotenen Dateitypen erlaubt,
+  auch Videos. hocX prüft zusätzlich, ob der Inhalt einer Datei wirklich zur Endung passt.
 - **Max. Dateien**: wie viele Dateien ein Abgabefeld **insgesamt** aufnehmen kann (Standard: 5).
   Gezählt werden alle Dateien aller Einreichungen dieses Abgabefelds, auch Dateien, die
   jemand in der App unter *Dateien* oder *Fotos* mit diesem Abgabefeld verknüpft hat (siehe
   [Ablage](#ablage)). Leer = unbegrenzt.
 - **Max. Grösse (MB)**: Höchstgrösse je Datei, zwischen 1 und 100 MB (Standard: 20 MB).
+- **Max. Grösse je Video**: Höchstgrösse je Video (MP4, M4V, MOV), zwischen 1 und 1024 MB
+  (Standard für neue Abgaben: 1024 MB, wie in der Galerie). Erscheint, sobald die Abgabe Videos
+  annimmt. Abgaben, die es vor hocX 1.10 schon gab, übernehmen ihre bisherige Höchstgrösse je Datei.
+
+!!! note "Videos"
+    Eingereichte Videos verarbeitet hocX wie Videos in der Galerie: Der Standort wird beim
+    Speichern aus der Datei entfernt (mit «Standort mitsenden» bleiben die Koordinaten nur für
+    Personen mit Standortrecht sichtbar), danach entstehen Standbild, Vorschau und – sofern unter
+    *Einstellungen* die Abspielkopien eingeschaltet sind – eine abspielbare Kopie. Bis dahin
+    zeigt die Abgabe «Wird verarbeitet». Grosse Videos zählen voll zum Speicherkontingent des
+    Vereins.
 
 Die Einreichenden sehen in der Abgabebox, wie viele Dateien schon hochgeladen sind. Wäre die
 Höchstzahl überschritten, lehnt die Abgabebox den Upload mit einem Hinweis ab, wie viele Dateien

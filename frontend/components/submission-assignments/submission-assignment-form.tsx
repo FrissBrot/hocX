@@ -84,6 +84,8 @@ export type FormState = {
   allowed_file_types: string[];
   max_files_per_element: number | "";
   max_file_size_mb: number;
+  /** Grenze je Video (.mp4/.m4v/.mov), bis 1024 MB (Migration 0410). */
+  max_video_size_mb: number;
   sort_order: SubmissionSortOrder;
   auto_close: SubmissionAutoClose;
   /** Nach dem Enddatum offen halten, bis auto_close oder Schliessen von Hand (Migration 0173). */
@@ -121,6 +123,7 @@ export const initialForm: FormState = {
   allowed_file_types: [],
   max_files_per_element: 5,
   max_file_size_mb: 20,
+  max_video_size_mb: 1024,
   sort_order: "date",
   auto_close: "never",
   keep_open_after_end: false,
@@ -169,6 +172,7 @@ function fileTypeGroups(t: TFunc) {
     { label: t("fileGroupOffice"), types: ["doc", "docx", "xls", "xlsx", "ppt", "pptx"] },
     { label: t("fileGroupImages"), types: ["jpg", "jpeg", "png", "gif", "webp"] },
     { label: t("fileGroupApple"), types: ["pages", "key", "numbers", "heic", "heif"] },
+    { label: t("fileGroupVideos"), types: [...VIDEO_FILE_TYPES] },
   ];
 }
 
@@ -212,6 +216,7 @@ export function formFromAssignment(assignment: SubmissionAssignment): FormState 
     allowed_file_types: assignment.allowed_file_types,
     max_files_per_element: assignment.max_files_per_element ?? "",
     max_file_size_mb: assignment.max_file_size_mb,
+    max_video_size_mb: assignment.max_video_size_mb ?? 1024,
     sort_order: assignment.sort_order,
     auto_close: assignment.auto_close ?? "never",
     keep_open_after_end: assignment.keep_open_after_end ?? false,
@@ -256,6 +261,7 @@ export function assignmentPayload(form: FormState) {
     allowed_file_types: form.allowed_file_types,
     max_files_per_element: form.max_files_per_element === "" ? null : Number(form.max_files_per_element),
     max_file_size_mb: Number(form.max_file_size_mb),
+    max_video_size_mb: Number(form.max_video_size_mb),
     sort_order: form.sort_order,
     auto_close: form.auto_close,
     keep_open_after_end: hasEnd(form) && form.keep_open_after_end,
@@ -585,6 +591,15 @@ const MAX_CHIPS = 12;
 export const MAX_FILES_PER_ELEMENT = 999;
 // Grösste Datei in MB (Backend: max_file_size_mb le=100)
 export const MAX_FILE_SIZE_MB = 100;
+// Grösstes Video in MB (Backend: max_video_size_mb le=1024, Galerie-Grenze 1 GiB)
+export const MAX_VIDEO_SIZE_MB = 1024;
+// Videos, die die Abgabebox annimmt (abgabebox-backend VIDEO_EXTENSIONS)
+export const VIDEO_FILE_TYPES = ["mp4", "mov", "m4v"] as const;
+
+/** Nimmt die Abgabe Videos an? Ohne Auswahl sind alle Typen erlaubt, also auch Videos. */
+export function acceptsVideos(allowedFileTypes: string[]): boolean {
+  return allowedFileTypes.length === 0 || allowedFileTypes.some((type) => (VIDEO_FILE_TYPES as readonly string[]).includes(type));
+}
 // Gültigkeit des persönlichen Links (Backend: owner_access_days 1–90)
 export const OWNER_ACCESS_DAYS_MAX = 90;
 // Vorschläge «+ tag» unter dem Tag-Feld der Pendenzen
@@ -1403,6 +1418,21 @@ export function SubmissionAssignmentFormModal({
                     <span>{t("fields.mb")}</span>
                   </div>
                 </div>
+                {acceptsVideos(form.allowed_file_types) ? (
+                  <div className="subm-amount">
+                    <span className="subm-window-caption">{t("fields.maxVideoSizeLabel")}</span>
+                    <div className="subm-field-inline">
+                      <NumberStepper
+                        value={form.max_video_size_mb}
+                        onChange={(value) => setForm((c) => ({ ...c, max_video_size_mb: value === "" ? c.max_video_size_mb : value }))}
+                        min={1}
+                        max={MAX_VIDEO_SIZE_MB}
+                        label={t("fields.maxVideoSizeLabel")}
+                      />
+                      <span>{t("fields.mb")}</span>
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </FieldRow>
 

@@ -803,8 +803,10 @@ class FileService:
         has_still = is_image or (row.source == "gallery_upload" and is_video_mime(row.mime_type))
         if row.source == "submission_upload":
             content_url = f"/api/submission-uploads/{row.upload_public_id}/files/{row.public_id}/content"
+            # Abgabebox-Videos (1.10): Standbild des Media-Workers wie in der Galerie
             thumbnail_url = (
-                f"/api/submission-uploads/{row.upload_public_id}/files/{row.public_id}/thumbnail" if is_image else None
+                f"/api/submission-uploads/{row.upload_public_id}/files/{row.public_id}/thumbnail"
+                if is_image or is_video_mime(row.mime_type) else None
             )
             tags_url = f"/api/submission-uploads/{row.upload_public_id}/files/{row.public_id}/tags"
             metadata_url = f"/api/submission-uploads/{row.upload_public_id}/files/{row.public_id}/metadata"

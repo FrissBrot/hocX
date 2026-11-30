@@ -18,9 +18,21 @@ from starlette.responses import JSONResponse
 class UploadAdmissionMiddleware:
     def __init__(
         self, app, *, path: str, max_bytes: int, max_active: int = 1, wait_seconds: float = 0.0,
-        path_suffix: str | None = None, small_max_bytes: int = 64 * 1024,
+        path_suffix: str | None = None, small_max_bytes: int = 64 * 1024, staging_copies: int = 1,
+        disk_reserve_bytes: int = 256 * 1024**2, idle_timeout_seconds: float | None = None,
     ):
         self.app = app
+        # Wie oft ein Upload kurzzeitig auf der Platte liegt (1.10: Multipart-Datei + Staging-Kopie
+        # der gerade verarbeiteten Datei) - so viel freier Platz wird vor der Annahme verlangt.
+        self.staging_copies = max(1, staging_copies)
+        # Platz, der immer frei bleiben muss (Platte des Hosts: auch Datenbank und Logs), und der von
+        # laufenden Uploads dieses Prozesses schon zugesagte Platz (Security-Review 1.10, M1): sonst
+        # bestehen mehrere gleichzeitige grosse Uploads dieselbe Platzprüfung.
+        self.disk_reserve_bytes = disk_reserve_bytes
+        self.reserved_bytes = 0
+        # Abbruch, wenn ein Upload so lange keine Daten mehr schickt (Security-Review 1.10, M2): ohne
+        # Traefik-Puffer hielte ein tröpfelnder Client sonst bis zu einer Stunde einen Platz.
+        self.idle_timeout_seconds = idle_timeout_seconds
         self.small_max_bytes = small_max_bytes
         self.path = path
         self.path_suffix = path_suffix
@@ -78,24 +90,39 @@ class UploadAdmissionMiddleware:
 
     async def _guarded(self, scope, receive, send, length: int, max_bytes: int):
         """Platz- und Byteprüfung während des Empfangs (für jeden POST unter path)."""
-        if shutil.disk_usage(tempfile.gettempdir()).free < length + 256 * 1024**2:
+        is_upload = max_bytes == self.max_bytes
+        copies = self.staging_copies if is_upload else 1
+        needed = length * copies
+        reserve = self.disk_reserve_bytes if is_upload else 256 * 1024**2
+        if shutil.disk_usage(tempfile.gettempdir()).free < self.reserved_bytes + needed + reserve:
             return await JSONResponse({"detail": "Zu wenig freier Speicher für den Upload"}, 507)(scope, receive, send)
+        self.reserved_bytes += needed
         self.active += 1
         received = 0
         failure_status = None
         next_disk_check = 4 * 1024**2
+        body_complete = False
 
         async def bounded_receive():
-            nonlocal received, failure_status, next_disk_check
-            message = await receive()
+            nonlocal received, failure_status, next_disk_check, body_complete
+            # Nur solange der Body noch läuft - danach wartet receive() bewusst auf das Trennen
+            if self.idle_timeout_seconds and is_upload and not body_complete:
+                try:
+                    message = await asyncio.wait_for(receive(), timeout=self.idle_timeout_seconds)
+                except asyncio.TimeoutError:
+                    failure_status = 408
+                    raise MultiPartException("Upload abgebrochen: keine Daten mehr empfangen") from None
+            else:
+                message = await receive()
             if message["type"] == "http.request":
+                body_complete = not message.get("more_body", False)
                 received += len(message.get("body", b""))
                 if received > max_bytes:
                     failure_status = 413
                     raise MultiPartException("Upload insgesamt zu gross")
                 if received >= next_disk_check:
                     next_disk_check = received + 4 * 1024**2
-                    if shutil.disk_usage(tempfile.gettempdir()).free < 256 * 1024**2:
+                    if shutil.disk_usage(tempfile.gettempdir()).free < min(reserve, 256 * 1024**2):
                         failure_status = 507
                         raise MultiPartException("Zu wenig freier Speicher für den Upload")
             return message
@@ -109,6 +136,7 @@ class UploadAdmissionMiddleware:
             await self.app(scope, bounded_receive, bounded_send)
         finally:
             self.active -= 1
+            self.reserved_bytes -= needed
 
 
 class _SlotBusy(Exception):

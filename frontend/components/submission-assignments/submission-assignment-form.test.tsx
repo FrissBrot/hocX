@@ -298,6 +298,20 @@ describe("SubmissionAssignmentFormModal – Anlegen in fünf Schritten", () => {
     fireEvent.click(images);
     expect(latest.allowed_file_types).toEqual([]);
   });
+
+  it("zeigt die Video-Grenze nur, solange die Abgabe Videos annimmt (1.10)", () => {
+    let latest: FormState = initialForm;
+    render(<Harness onChange={(form) => (latest = form)} />);
+    goTo(/4\. Dateien/);
+    // Ohne Auswahl sind alle Typen erlaubt, also auch Videos
+    expect(screen.getByText("Max. Grösse je Video")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: ".pdf" }));
+    expect(screen.queryByText("Max. Grösse je Video")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Videos" }));
+    expect(latest.allowed_file_types).toEqual(["pdf", "mp4", "mov", "m4v"]);
+    expect(screen.getByText("Max. Grösse je Video")).toBeInTheDocument();
+    expect(assignmentPayload(latest).max_video_size_mb).toBe(1024);
+  });
 });
 
 describe("SubmissionAssignmentFormModal – Bearbeiten als Karten", () => {

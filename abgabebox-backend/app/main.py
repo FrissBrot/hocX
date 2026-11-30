@@ -167,6 +167,11 @@ app.add_middleware(
     max_bytes=public.MAX_UPLOAD_BODY_BYTES,
     max_active=settings.upload_concurrency,
     wait_seconds=settings.upload_slot_wait_seconds,
+    # Multipart-Datei und Staging-Kopie (routes/public.py::_stage_upload) liegen kurz gleichzeitig vor
+    staging_copies=2,
+    # Mindestens 1 GiB bleibt auf der Platte frei (Host: auch Datenbank und Logs), Security-Review 1.10
+    disk_reserve_bytes=1024**3,
+    idle_timeout_seconds=120,
 )
 
 from app.maintenance import MaintenanceMiddleware, current_state, retry_after

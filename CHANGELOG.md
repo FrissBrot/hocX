@@ -8,6 +8,41 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Videos in der Abgabebox.** Über den öffentlichen Abgabelink lassen sich jetzt auch Videos
+  (MP4, M4V, MOV) einreichen, wie in der Galerie bis 1 GB je Video. Neue Grenze je Abgabe «Max.
+  Grösse je Video» (1–1024 MB) und Dateigruppe «Videos» im Abgabe-Formular; bestehende Abgaben
+  nehmen Videos höchstens so gross an wie bisher jede andere Datei (Bestandsschutz) und nur, wenn
+  die Endung erlaubt ist bzw. keine Endungen eingeschränkt sind. Der Inhalt wird an der Signatur
+  geprüft (ftyp/QuickTime), der Standort immer an Ort und Stelle entfernt (Originalwerte mit
+  «Standort mitsenden» nur in der Datenbank, für Standortberechtigte beim Download wieder
+  eingesetzt), Virenprüfung grosser Videos über den plattformweiten Slot wie bei Galerie-Videos.
+  Danach erstellt der media-worker Standbild, Vorschau und – je nach Vereins-Schalter
+  «Abspielkopien» – die abspielbare Kopie; die Videos erscheinen unter Fotos und auf der Abgabe-Seite
+  wie Galerie-Videos (Download/ZIP ohne Standort für Personen ohne Standortrecht). Migration
+  `0410_abgabebox_videos` (Spalte `submission_assignment.max_video_size_mb`, Funktion
+  `abgabebox_register_video`).
+
+### Geändert
+
+- **Abgabebox nimmt Uploads Datei für Datei auf der Platte an.** Bisher lagen alle Dateien einer
+  Einreichung gleichzeitig im Speicher (Grenze 150 MB je Anfrage). Jetzt wird jede Datei einzeln ins
+  Upload-Staging gestreamt und von dort geprüft, gescannt und in den Objektspeicher übertragen; der
+  Speicherbedarf bleibt konstant. Grenze je Anfrage 2 GB. Der Traefik-Puffer (`abgabebox-upload-body-limit`)
+  entfällt; Grösse und freien Platz prüft die Upload-Annahme der Abgabebox vor dem Einlesen.
+- Der Nachscan der Abgabebox (`abgabebox_rescan`) prüft Dateien über 100 MB über den plattformweiten
+  Slot für grosse Virenprüfungen, Arbeitskopie auf der Platte.
+
+### Wichtig beim Update
+
+- Neue optionale Variablen für `abgabebox-backend`: `VIDEO_UPLOADS_ENABLED` (gleicher Schalter wie die
+  Galerie, Standard an) und `ABGABEBOX_LARGE_SCAN_WAIT_SECONDS` (Standard 60). Das Volume
+  `abgabebox_upload_tmp` (/tmp der Abgabebox) braucht Platz für zwei gleichzeitige Uploads zu 2 GB je
+  Worker plus die Staging-Kopie; die Annahme lehnt mit 507 ab, wenn der Platz fehlt.
+- `ABGABEBOX_TENANT_STORAGE_QUOTA_MB` (Standard 2048 MB je Verein für die Abgabebox) begrenzt Videos
+  zusätzlich zum Vereinskontingent – bei Vereinen mit vielen Videos anheben.
+
 ## [1.9.0] - 2026-11-30
 
 ### Neu

@@ -120,7 +120,7 @@ async def ingest_gallery_video(  # loop-ok: nur im Worker-Thread (Galerie-Ingest
         from app.services import submission_upload_rules
 
         rules = submission_upload_rules.load_rules(db, upload_assignment, job.upload_element_ref)
-        problem = rules.check_extension(label) or rules.check_size(size)
+        problem = rules.check_extension(label) or rules.check_size(size, label)
         if problem is None and rules.remaining is not None and rules.remaining <= 0:
             problem = "Limit der Abgabe erreicht (keine weiteren Dateien möglich)"
         if problem is not None:

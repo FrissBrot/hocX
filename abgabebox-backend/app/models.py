@@ -72,6 +72,8 @@ submission_assignment_table = Table(
     Column("allowed_file_types", JSONB),
     Column("max_files_per_element", Integer),
     Column("max_file_size_mb", Integer),
+    # Videos (.mp4/.m4v/.mov) bis zur Galerie-Grenze 1 GiB (Backend-Migration 0410)
+    Column("max_video_size_mb", Integer),
     Column("is_active", Boolean),
     Column("sort_order", Text),
     Column("auto_close", Text),

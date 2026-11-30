@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.objstore_client import ObjectNotFound, StorageError
 from app.core.storage import MAIN, get_object_store, storage_work_dir
+from app.services.stored_file_location import namespace_for_stored_file
 from app.core.tenant_scope import bind_tenant_scope
 from app.models import StoredFile, Tenant
 from app.models.video_entities import VideoAsset
@@ -376,6 +377,8 @@ def process(db: Session, asset_id: int, owner: str) -> Outcome:
     if asset.attempts > MAX_ATTEMPTS:
         return _finish(db, asset_id, owner, state="failed", error_code=asset.error_code or "attempts")
     storage_path, tenant_id, file_id = stored_file.storage_path, stored_file.tenant_id, stored_file.id
+    # Abgabebox-Videos (1.10) liegen im Namespace der Abgabebox, Kopien immer im Haupt-Namespace
+    namespace = namespace_for_stored_file(db, file_id)
     original_name = stored_file.original_name
     copies_allowed = asset.copies_allowed and bool(db.scalar(select(Tenant.video_playback_copies).where(Tenant.id == tenant_id)))
     db.commit()  # keine Transaktion über Download und ffmpeg halten
@@ -383,7 +386,7 @@ def process(db: Session, asset_id: int, owner: str) -> Outcome:
     work_dir = storage_work_dir("media", uuid.uuid4().hex)
     try:
         try:
-            with get_object_store().local_copy(MAIN, storage_path, work_dir=work_dir, suffix=".video") as source:
+            with get_object_store().local_copy(namespace, storage_path, work_dir=work_dir, suffix=".video") as source:
                 input_path = work_dir / "input.video"
                 os.replace(source, input_path)
         except ObjectNotFound:
@@ -637,10 +640,11 @@ def process_clean(db: Session, asset_id: int) -> str:
         db.commit()
         return "failed"
     storage_path, tenant_id, file_id = stored_file.storage_path, asset.tenant_id, stored_file.id
+    namespace = namespace_for_stored_file(db, file_id)
     db.commit()
     work_dir = storage_work_dir("media", uuid.uuid4().hex)
     try:
-        with get_object_store().local_copy(MAIN, storage_path, work_dir=work_dir, suffix=".video") as source:
+        with get_object_store().local_copy(namespace, storage_path, work_dir=work_dir, suffix=".video") as source:
             input_path = work_dir / "input.video"
             os.replace(source, input_path)
         out = work_dir / "clean.mp4"

@@ -24,6 +24,8 @@ export const SERVER_ERROR_CODES = [
   "db_busy",
   "storage_write_fenced",
   "maintenance",
+  "videos_disabled",
+  "video_unreadable",
 ] as const;
 
 export type ServerErrorCode = (typeof SERVER_ERROR_CODES)[number];

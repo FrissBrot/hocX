@@ -33,7 +33,8 @@ describe.each(locales)("upload messages (%s)", (locale) => {
 
   it("uses MB instead of MiB", () => {
     expect(t("hintPerFile", { size: 20 })).toContain("20 MB");
-    expect(t("hintTotal")).toContain("MB");
+    expect(t("hintTotal")).toMatch(/\d+ [MG]B/);
+    expect(t("hintPerVideo", { size: 1024 })).toContain("1024 MB");
     expect(JSON.stringify(messagesFor(locale))).not.toContain("MiB");
   });
 

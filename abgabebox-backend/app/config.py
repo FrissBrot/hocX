@@ -84,11 +84,18 @@ class Settings(BaseSettings):
     # to 1000 files. Enforced in routes/public.py's upload() before any file is read or scanned,
     # regardless of what max_files_per_element says.
     max_files_per_upload_request: int = Field(default=50, ge=1, le=50, validation_alias="ABGABEBOX_MAX_FILES_PER_UPLOAD_REQUEST")
-    # Gleichzeitig verarbeitete Uploads je uvicorn-Worker (Concurrency-Audit CONC-007). Ein Upload
-    # hält bis 150 MiB im Speicher; 2 je Worker passen in das 1-GiB-Budget des Containers. Weitere
+    # Gleichzeitig verarbeitete Uploads je uvicorn-Worker (Concurrency-Audit CONC-007). Seit 1.10 liegt
+    # ein Upload Datei für Datei auf der Platte (/tmp-Volume); im Speicher höchstens ein Bild (bis
+    # 100 MB) für Metadaten/GPS. 2 je Worker passen in das 1-GiB-Budget des Containers. Weitere
     # Uploads warten bis upload_slot_wait_seconds auf einen freien Platz, statt sofort 503 zu bekommen.
     upload_concurrency: int = Field(default=2, ge=1, le=8, validation_alias="ABGABEBOX_UPLOAD_CONCURRENCY")
     upload_slot_wait_seconds: float = Field(default=120.0, ge=0, le=600, validation_alias="ABGABEBOX_UPLOAD_SLOT_WAIT_SECONDS")
+    # Betriebsschalter wie im Backend (VIDEO_UPLOADS_ENABLED, 1.8/1.10): aus = keine Videos (.mp4/.m4v/.mov)
+    video_uploads_enabled: bool = Field(default=True, validation_alias="VIDEO_UPLOADS_ENABLED")
+    # So lange wartet ein Upload auf den plattformweiten Slot für grosse Virenprüfungen (Videos über
+    # 100 MB, scanner.scan_large_file); danach bleibt das Video in der Quarantäne (pending) und der
+    # Nachscan des Backends (abgabebox_rescan) prüft es später.
+    large_scan_wait_seconds: float = Field(default=60.0, ge=0, le=600, validation_alias="ABGABEBOX_LARGE_SCAN_WAIT_SECONDS")
     # Distinguishes genuine local dev/test stacks (where running without a FriendlyCaptcha
     # account is a deliberate, accepted choice - see captcha.py's captcha_enabled()) from a real
     # deployment (audit finding, 2026-08-27: production must fail CLOSED - reject uploads -
