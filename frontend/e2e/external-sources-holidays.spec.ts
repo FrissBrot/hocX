@@ -43,9 +43,20 @@ for (const width of [1440, 390]) {
 
     const dialog = page.getByRole("dialog", { name: "Feiertage & Schulferien einrichten" });
     await expect(dialog).toBeVisible();
-    // Kanton wählen (ohne Fotostandorte kein Vorschlag): Auswahl per Tastatur
-    // Auslöser ist ein Knopf mit aria-haspopup="listbox" (im Accessibility-Baum «combobox»)
-    await dialog.locator("button.mini-menu-trigger", { hasText: "Nur landesweite Feiertage" }).click();
+    // Kanton wählen: Auswahl per Tastatur. Auslöser ist ein Knopf mit aria-haspopup="listbox" (im
+    // Accessibility-Baum «combobox»); Land = erster, Kantone = zweiter Auslöser. Im vollen Lauf haben
+    // andere Specs schon Fotos mit Ort hochgeladen, dann schlägt der Dialog Kantone vor (Vorschlag aus
+    // den Fotostandorten) - diese zuerst abwählen, damit nur Zürich gewählt ist.
+    const regions = dialog.locator("button.mini-menu-trigger").nth(1);
+    await expect(regions).toBeEnabled({ timeout: 30_000 });
+    await regions.click();
+    const regionList = page.locator('[role="listbox"][aria-multiselectable="true"]');
+    await expect(regionList.getByRole("option").first()).toBeVisible();
+    const suggested = regionList.getByRole("option", { selected: true });
+    if ((await suggested.count()) > 0) {
+      while ((await suggested.count()) > 0) await suggested.first().click();
+      await page.locator('.assignee-popover-portal input[role="combobox"]').focus();
+    }
     await page.keyboard.type("Zürich");
     await page.keyboard.press("Enter");
     await page.keyboard.press("Escape");
