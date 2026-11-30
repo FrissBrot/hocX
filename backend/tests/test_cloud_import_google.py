@@ -529,7 +529,7 @@ def test_export_links_only_on_export_paths_and_base_url_refresh_is_single_flight
         thread.join()
     assert not errors
     pages = len([r for r in fake.requests if r.path == "/v1/mediaItems"]) - before
-    assert pages == 2  # 4 Medien, 2 je Seite: genau ein Durchgang
+    assert pages == 3  # 5 Medien, 2 je Seite: genau ein Durchgang
 
 
 # --- Picker auf eigener Origin (Security-Review 1.6, N3) ---------------------------------------

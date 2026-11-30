@@ -22,7 +22,7 @@ from app.core.storage import MAIN, get_object_store
 from app.models.entities import GalleryImage, GalleryUploadJob, StoredFile
 from app.services import apple_media, file_service as file_service_module, public_id_service
 from app.services.file_service import FileService
-from app.services.upload_pipeline import GalleryZipClip, GalleryZipRejection, _sniff_image_mime, iter_gallery_zip_entries
+from app.services.upload_pipeline import GalleryZipClip, GalleryZipRejection, GalleryZipVideo, _sniff_image_mime, iter_gallery_zip_entries
 from tests.factories import make_current_user, make_tenant
 from tests.video_fixtures import process_live_clips
 
@@ -36,7 +36,9 @@ def _isolated_storage_root(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "storage_root", str(tmp_path))
     monkeypatch.setattr(settings, "upload_root", str(tmp_path / "uploads"))
     monkeypatch.setattr(settings, "thumbnail_root", str(tmp_path / "thumbnails"))
-    # Live-Clips wandelt seit 1.10 der media-worker (Sandbox) um
+    # Live-Clips wandelt seit 1.10 der media-worker (Sandbox) um; er wartet auf die Virenprüfung,
+    # die hier ohne clamd «sauber» meldet (einzelne Tests überschreiben das)
+    monkeypatch.setattr(file_service_module.scanner, "scan_bytes", lambda content, host, port=3310: "clean")
     monkeypatch.setattr(settings, "storage_work_root", str(tmp_path / "work"))
     monkeypatch.setattr(settings, "video_cache_root", str(tmp_path / "video-cache"))
 
@@ -165,13 +167,11 @@ def test_zip_yields_the_clip_right_after_its_image_and_skips_orphan_clips(tmp_pa
 
     items = list(iter_gallery_zip_entries(zip_path))
 
-    # Der verwaiste Clip ist kein Bild: er wird nicht importiert, im Upload-Verlauf als eigene
-    # Ablehnungs-Zeile geführt (GalleryZipRejection, 0254) und im Text zusammengefasst gemeldet.
-    assert [type(item) for item in items] == [tuple, GalleryZipClip, GalleryZipRejection, str]
+    # Der verwaiste Clip ist seit 1.10 ein Galerie-Video (gestreamt entpackt, wie ein Direkt-Upload)
+    assert [type(item) for item in items] == [tuple, GalleryZipClip, GalleryZipVideo]
     assert items[0][0] == "IMG_1.HEIC"
     assert items[1].image_name == "IMG_1.HEIC"
-    assert (items[2].name, items[2].code) == ("ohne-bild.MOV", "not_image")
-    assert "kein Bild" in items[3]
+    assert items[2].name == "ohne-bild.MOV"
 
 
 # --- Speichern ----------------------------------------------------------------------------

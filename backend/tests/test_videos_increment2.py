@@ -270,7 +270,7 @@ def test_legacy_clip_reaches_readers_without_location_only_after_sanitizing(db, 
     _ffmpeg("-f", "lavfi", "-i", "color=c=red:s=32x32:d=1", "-metadata", "location=+47.3769+008.5417/",
             "-metadata", "make=OldPhone", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(source))
     key = f"tenant-{tenant.id}/gallery/{uuid.uuid4().hex}.mp4"
-    get_object_store().put_bytes(MAIN, key, source.read_bytes())
+    get_object_store().put_bytes(db, MAIN, key, source.read_bytes())
     photo = StoredFile(tenant_id=tenant.id, original_name="IMG_3.jpg", mime_type="image/jpeg", storage_path=f"tenant-{tenant.id}/gallery/p.jpg", scan_status="clean")
     clip = StoredFile(tenant_id=tenant.id, original_name="IMG_3.mp4", mime_type="video/mp4", storage_path=key, scan_status="clean",
                       file_size_bytes=source.stat().st_size, checksum_sha256=uuid.uuid4().hex)

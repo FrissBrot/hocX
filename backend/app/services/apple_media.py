@@ -112,7 +112,7 @@ def live_clip_transcode_args(name: str, out: str) -> list[str]:
     (-protocol_whitelist file), damit ein präparierter Container nichts nachladen kann."""
     return [
         "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file", "-threads", "2",
-        "-i", name,
+        "-f", "mov", "-format_whitelist", "mov,mp4,m4a,3gp,3g2,mj2", "-i", name,
         "-map", "0:v:0", "-t", str(LIVE_CLIP_MAX_SECONDS), "-an", "-dn", "-sn",
         "-map_metadata", "-1", "-map_chapters", "-1",
         "-vf", f"scale='min({LIVE_CLIP_MAX_WIDTH},iw)':-2,format=yuv420p",
@@ -125,7 +125,7 @@ def live_clip_sanitize_args(name: str, out: str) -> list[str]:
     """Clip von vor 1.10 (schon H.264-MP4) ohne Container-Metadaten neu verpacken (-c copy)."""
     return [
         "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file", "-threads", "2",
-        "-i", name,
+        "-f", "mov", "-format_whitelist", "mov,mp4,m4a,3gp,3g2,mj2", "-i", name,
         "-map", "0:v:0", "-an", "-dn", "-sn", "-map_metadata", "-1", "-map_chapters", "-1",
         "-c", "copy", "-movflags", "+faststart", "-f", "mp4", "-y", out,
     ]

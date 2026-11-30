@@ -242,7 +242,7 @@
   "preview": {
     "title": "Anteprima",
     "toImport": "file verranno importati",
-    "kinds": "{images, plural, one {# immagine} other {# immagini}}, {videos, plural, one {# video} other {# video}}, {documents, plural, one {# documento} other {# documenti}}",
+    "kinds": "{images, plural, one {# immagine} other {# immagini}}, {documents, plural, one {# documento} other {# documenti}}",
     "skipped": "{count, plural, one {# saltato} other {# saltati}}",
     "conflicts": "{count, plural, one {# conflitto} other {# conflitti}}",
     "quotaExceeded": "L'importazione richiede fino a {planned}, liberi sono ancora {free}. Riduci la selezione con regole o libera spazio.",
@@ -273,7 +273,8 @@
     "fromTakeout": "da Takeout",
     "storage": "Spazio dell'associazione",
     "storagePlanned": "{planned} previsti · {free} liberi",
-    "startSummary": "{count, plural, one {# file} other {# file}} · {size}"
+    "startSummary": "{count, plural, one {# file} other {# file}} · {size}",
+    "kindsWithVideos": "{images, plural, one {# immagine} other {# immagini}}, {videos, plural, one {# video} other {# video}}, {documents, plural, one {# documento} other {# documenti}}"
   },
   "codes": {
     "too_large": "Troppo grande",

@@ -1967,7 +1967,8 @@ class FileService:
                     estimated_taken_on=stored_file.estimated_taken_on,
                     capture_corrected_at=stored_file.capture_corrected_at,
                     context_label=linked_event.title if linked_event is not None else None,
-                    live_video_url=self.build_content_url(live_video_file.public_id) if live_video_file is not None else None,
+                    # Clip erst nach der Umwandlung im media-worker abspielbar (1.10, live_clip_service)
+                    live_video_url=None,
                 )
             )
 

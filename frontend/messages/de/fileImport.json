@@ -242,7 +242,7 @@
   "preview": {
     "title": "Vorschau",
     "toImport": "Dateien werden importiert",
-    "kinds": "{images, plural, one {# Bild} other {# Bilder}}, {videos, plural, one {# Video} other {# Videos}}, {documents, plural, one {# Dokument} other {# Dokumente}}",
+    "kinds": "{images, plural, one {# Bild} other {# Bilder}}, {documents, plural, one {# Dokument} other {# Dokumente}}",
     "skipped": "{count, plural, one {# übersprungen} other {# übersprungen}}",
     "conflicts": "{count, plural, one {# Konflikt} other {# Konflikte}}",
     "quotaExceeded": "Der Import braucht bis zu {planned}, frei sind noch {free}. Verkleinere die Auswahl mit Regeln oder schaffe Platz.",
@@ -273,7 +273,8 @@
     "fromTakeout": "aus Takeout",
     "storage": "Speicher des Vereins",
     "storagePlanned": "{planned} geplant · {free} frei",
-    "startSummary": "{count, plural, one {# Datei} other {# Dateien}} · {size}"
+    "startSummary": "{count, plural, one {# Datei} other {# Dateien}} · {size}",
+    "kindsWithVideos": "{images, plural, one {# Bild} other {# Bilder}}, {videos, plural, one {# Video} other {# Videos}}, {documents, plural, one {# Dokument} other {# Dokumente}}"
   },
   "codes": {
     "too_large": "Zu gross",

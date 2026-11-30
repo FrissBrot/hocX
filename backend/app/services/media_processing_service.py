@@ -65,6 +65,9 @@ _MP4_BRANDS = {"isom", "iso2", "iso3", "iso4", "iso5", "iso6", "mp41", "mp42", "
 _H264_PROFILES = {"baseline", "constrained baseline", "main", "high"}
 _HDR_TRANSFERS = {"smpte2084", "arib-std-b67"}
 _COMMON_ARGS = ["-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file", "-threads", "2"]
+# Demuxer erzwingen (Review 1.10): Galerie-Videos und Live-Clips sind nach Signatur MP4/MOV; eine
+# präparierte Datei darf keinen anderen Demuxer (hls, concat, image2 …) auslösen
+INPUT_FORMAT_ARGS = ["-f", "mov", "-format_whitelist", "mov,mp4,m4a,3gp,3g2,mj2"]
 
 
 class LeaseLost(Exception):
@@ -230,13 +233,13 @@ def _video_filter(probe: Probe, max_edge: int, *, extra: str | None = None) -> s
 def ffprobe_args(name: str) -> list[str]:
     return [
         "ffprobe", "-v", "error", "-hide_banner", "-protocol_whitelist", "file", "-probesize", "50M", "-analyzeduration", "20M",
-        "-show_format", "-show_streams", "-of", "json", name,
+        *INPUT_FORMAT_ARGS, "-show_format", "-show_streams", "-of", "json", name,
     ]
 
 
 def transcode_args(name: str, out: str, probe: Probe) -> list[str]:
     return [
-        "ffmpeg", *_COMMON_ARGS, "-i", name, "-map", "0:v:0", "-map", "0:a:0?", "-dn", "-sn", "-map_metadata", "-1",
+        "ffmpeg", *_COMMON_ARGS, *INPUT_FORMAT_ARGS, "-i", name, "-map", "0:v:0", "-map", "0:a:0?", "-dn", "-sn", "-map_metadata", "-1",
         "-map_chapters", "-1", "-vf", _video_filter(probe, PLAYBACK_MAX_EDGE), "-fpsmax", "60",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-profile:v", "high", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "128k", "-ac", "2", "-movflags", "+faststart", "-f", "mp4", "-y", out,
@@ -248,7 +251,7 @@ def remux_args(name: str, out: str, *, all_streams: bool = False) -> list[str]:
     Video-/Tonspuren behalten (bereinigte Fassung des Originals)."""
     mapping = ["-map", "0:v", "-map", "0:a?"] if all_streams else ["-map", "0:v:0", "-map", "0:a:0?"]
     return [
-        "ffmpeg", *_COMMON_ARGS, "-i", name, *mapping, "-dn", "-sn", "-map_metadata", "-1", "-map_chapters", "-1",
+        "ffmpeg", *_COMMON_ARGS, *INPUT_FORMAT_ARGS, "-i", name, *mapping, "-dn", "-sn", "-map_metadata", "-1", "-map_chapters", "-1",
         "-c", "copy", "-movflags", "+faststart", "-f", "mp4", "-y", out,
     ]
 
@@ -261,7 +264,7 @@ def seek_seconds(duration_ms: int | None) -> float:
 
 def poster_args(name: str, out: str, probe: Probe) -> list[str]:
     return [
-        "ffmpeg", *_COMMON_ARGS, "-ss", str(seek_seconds(probe.duration_ms)), "-i", name, "-frames:v", "1", "-an", "-dn", "-sn",
+        "ffmpeg", *_COMMON_ARGS, "-ss", str(seek_seconds(probe.duration_ms)), *INPUT_FORMAT_ARGS, "-i", name, "-frames:v", "1", "-an", "-dn", "-sn",
         "-map_metadata", "-1", "-vf", _video_filter(probe, POSTER_MAX_EDGE).replace(",format=yuv420p", "") + ",thumbnail=24",
         "-q:v", "3", "-y", out,
     ]
@@ -269,7 +272,7 @@ def poster_args(name: str, out: str, probe: Probe) -> list[str]:
 
 def preview_args(name: str, out: str, probe: Probe) -> list[str]:
     return [
-        "ffmpeg", *_COMMON_ARGS, "-ss", str(seek_seconds(probe.duration_ms)), "-t", str(PREVIEW_SECONDS), "-i", name,
+        "ffmpeg", *_COMMON_ARGS, "-ss", str(seek_seconds(probe.duration_ms)), "-t", str(PREVIEW_SECONDS), *INPUT_FORMAT_ARGS, "-i", name,
         "-map", "0:v:0", "-an", "-dn", "-sn", "-map_metadata", "-1", "-map_chapters", "-1",
         "-vf", _video_filter(probe, THUMB_MAX_EDGE, extra="fps=24"), "-c:v", "libx264", "-preset", "veryfast", "-crf", "30",
         "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-f", "mp4", "-y", out,

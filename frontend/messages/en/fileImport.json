@@ -242,7 +242,7 @@
   "preview": {
     "title": "Preview",
     "toImport": "files will be imported",
-    "kinds": "{images, plural, one {# image} other {# images}}, {videos, plural, one {# video} other {# videos}}, {documents, plural, one {# document} other {# documents}}",
+    "kinds": "{images, plural, one {# image} other {# images}}, {documents, plural, one {# document} other {# documents}}",
     "skipped": "{count, plural, one {# skipped} other {# skipped}}",
     "conflicts": "{count, plural, one {# conflict} other {# conflicts}}",
     "quotaExceeded": "The import needs up to {planned}, only {free} is free. Reduce the selection with rules or free up space.",
@@ -273,7 +273,8 @@
     "fromTakeout": "from Takeout",
     "storage": "Club storage",
     "storagePlanned": "{planned} planned · {free} free",
-    "startSummary": "{count, plural, one {# file} other {# files}} · {size}"
+    "startSummary": "{count, plural, one {# file} other {# files}} · {size}",
+    "kindsWithVideos": "{images, plural, one {# image} other {# images}}, {videos, plural, one {# video} other {# videos}}, {documents, plural, one {# document} other {# documents}}"
   },
   "codes": {
     "too_large": "Too large",
