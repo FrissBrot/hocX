@@ -2524,7 +2524,8 @@ Standardnetz mehr; jeder Dienst hängt nur in den Netzen, die er braucht
 | `edge` | nein | traefik, backend, frontend, admin-frontend, abgabebox-backend, abgabebox-frontend, docs, claude-connector | Traefik → Apps; Frontends → `backend:8000`; Ausgang dieser Dienste |
 | `database` | ja | db, backend, migrate, backup-worker, storage-worker, document-worker, media-worker, photo-analysis-worker, job-worker, claude-connector, abgabebox-backend | Postgres (ersetzt `default` und `media`) |
 | `scan` | ja | clamav, backend, job-worker, abgabebox-backend | ClamAV :3310 |
-| `egress` | nein, ohne Verbindungen untereinander | job-worker, backup-worker, storage-worker, clamav | nur Weg nach draussen (SMTP, Datei-Import, GeoIP, eCamp/OpenHolidays, Storage Box, externes S3, freshclam) |
+| `egress` | nein, ohne Verbindungen untereinander | job-worker, backup-worker, storage-worker | nur Weg nach draussen (SMTP, Datei-Import, GeoIP, eCamp/OpenHolidays, Storage Box, externes S3) |
+| `clamav-egress` | nein | clamav | freshclam (Signaturen) |
 | `parser-egress` | ja (Standard) | document-worker, media-worker, photo-analysis-worker | Route zu einem externen S3-Profil, nur mit `PARSER_NETWORK_INTERNAL=false` |
 | `storage`, `cache`, `docker-api`, `traefik-docker-api`, `maintenance` | ja | unverändert | |
 
@@ -2562,7 +2563,7 @@ Backend-Socket-Proxy gibt keine Docker-Ereignisse mehr frei (`EVENTS: 0`). HSTS 
 
 ```bash
 P=hocx; docker compose ps   # alle healthy, traefik mit Health-Status
-docker network ls | grep "${P}_"   # database, scan, egress, parser-egress neu; alte default/media leer
+docker network ls | grep "${P}_"   # database, scan, egress, clamav-egress, parser-egress neu; alte default/media leer
 docker exec ${P}-document-worker-1 python3 -c "import socket; socket.create_connection(('1.1.1.1', 443), timeout=5)"   # muss scheitern
 docker exec ${P}-job-worker-1 python3 -c "import socket; socket.create_connection(('openholidaysapi.org', 443), timeout=5)"   # klappt
 docker run --rm --network ${P}_edge alpine:3.20 nc -zw3 db 5432   # muss scheitern (bad address)

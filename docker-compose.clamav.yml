@@ -50,11 +50,13 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-    # Netzplan 1.9.1 (docker-compose.release.yml): scan für die scannenden Dienste, egress für
-    # freshclam (Signaturen). Nicht mehr im Standardnetz mit Datenbank und Frontends.
+    # Netzplan 1.9.1 (docker-compose.release.yml): scan für die scannenden Dienste, ein eigenes Netz
+    # für freshclam (Signaturen). Nicht mehr im Standardnetz mit Datenbank und Frontends. Bewusst
+    # nicht in egress: Docker löst «clamav» sonst für den job-worker auch zur egress-Adresse auf, wo
+    # Verbindungen untereinander gesperrt sind (live gefunden in der Release-Probe).
     networks:
       - scan
-      - egress
+      - clamav-egress
     volumes:
       - clamav_db:/var/lib/clamav
       - ./infra/clamav/clamd.conf:/etc/clamav/clamd.conf:ro
@@ -72,6 +74,5 @@ volumes:
 networks:
   scan:
     internal: true
-  egress:
-    driver_opts:
-      com.docker.network.bridge.enable_icc: "false"
+  # Nur ClamAV (freshclam)
+  clamav-egress: {}

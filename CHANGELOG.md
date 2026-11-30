@@ -14,8 +14,8 @@ Installationen aktualisieren können.
   mehr im Release-Stack: Datenbank im internen Netz `database` nur mit den Diensten, die sie
   brauchen; Frontends und Doku nur noch im Netz `edge` (kein Weg zur Datenbank); ClamAV im internen
   Netz `scan`. Dokument-, Foto- und Video-Worker haben kein Internet mehr; Dienste mit echtem
-  Bedarf (job-worker, backup-worker, storage-worker, ClamAV) gehen über ein eigenes Netz `egress`
-  ohne Verbindungen untereinander hinaus. Übersicht: RUNBOOK Abschnitt 31.
+  Bedarf (job-worker, backup-worker, storage-worker) gehen über ein eigenes Netz `egress` ohne
+  Verbindungen untereinander hinaus, ClamAV (freshclam) über `clamav-egress`. Übersicht: RUNBOOK Abschnitt 31.
 - **Landlock für den document-worker.** LibreOffice, Poppler, Tesseract und die Parser laufen wie
   ffmpeg im media-worker eingegrenzt: kein Zugriff auf Secrets, Speicherpfade und fremde
   Arbeitsordner, keine TCP-Verbindungen. Ohne Landlock im Kernel läuft die Verarbeitung wie bisher
@@ -37,7 +37,7 @@ Installationen aktualisieren können.
   erreichen Dokument-, Foto- und Video-Worker den Speicher nicht mehr (PDF-Ansicht, Textextraktion,
   Bildanalyse und Videos bleiben liegen). `/admin/system` warnt («Netz der Parser-Worker»). Mit dem
   lokalen S3 nichts tun.
-- Neue Netze `database`, `scan`, `egress`, `parser-egress`; die alten Netze `<projekt>_default` und
+- Neue Netze `database`, `scan`, `egress`, `clamav-egress`, `parser-egress`; die alten Netze `<projekt>_default` und
   `<projekt>_media` bleiben leer zurück und können mit `docker network rm` entfernt werden.
   Traefik wird wegen des neuen Healthchecks neu erstellt (kurzer Unterbruch wie bei jedem
   Traefik-Update).

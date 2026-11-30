@@ -1611,9 +1611,11 @@ networks:
     internal: true
   # Ausgehender Zugang für Dienste ohne edge, die das Internet brauchen: job-worker (SMTP,
   # Datei-Import, GeoIP/Ortsdaten, eCamp/OpenHolidays), backup-worker (Storage Box per SSH),
-  # storage-worker (externe S3-Profile), clamav (freshclam). Ohne Verbindungen untereinander
-  # (enable_icc false): das Netz dient nur dem Weg nach draussen. Backend, abgabebox-backend,
-  # claude-connector, Frontends und docs gehen über edge hinaus.
+  # storage-worker (externe S3-Profile). Ohne Verbindungen untereinander (enable_icc false): das
+  # Netz dient nur dem Weg nach draussen. Backend, abgabebox-backend, claude-connector, Frontends
+  # und docs gehen über edge hinaus, ClamAV über clamav-egress (docker-compose.clamav.yml). Kein
+  # Dienst darf mit einem Partner, den er anspricht, zusätzlich in egress hängen: Docker liefert
+  # dessen Namen dann auch mit der egress-Adresse aus, und die Verbindung scheitert zeitweise.
   egress:
     driver_opts:
       com.docker.network.bridge.enable_icc: "false"
