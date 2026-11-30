@@ -322,3 +322,16 @@ def test_profile_contains_one_account_for_both_collections(client, db):
     assert again["PayloadContent"][0]["CalDAVPassword"] == fresh.password != credentials.password
     row = db.scalar(select(CalDavConnection).where(CalDavConnection.public_id == credentials.connection.id))
     assert row.event_sync_snapshot is None
+
+
+def test_access_links_show_collections(db):
+    """Vereins-Admins sehen unter Zugangslinks, ob ein Gerät Termine und/oder Pendenzen abruft."""
+    from app.public_links.providers import _caldav_connections
+
+    tenant = make_tenant(db)
+    _, user = _user(db, tenant.id)
+    both = _connect(db, user)
+    legacy = routes.create_caldav_connection(CalDavConnectionWrite(name="Alt", list_name=TODOS_NAME), _request(), db, user)
+    params = {link.id: link.params for link in _caldav_connections(db, tenant.id)}
+    assert params[str(both.connection.id)]["events"] == 1 and params[str(both.connection.id)]["todos"] == 1
+    assert params[str(legacy.connection.id)]["events"] == 0 and params[str(legacy.connection.id)]["todos"] == 1

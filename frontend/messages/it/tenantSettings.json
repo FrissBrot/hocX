@@ -368,7 +368,7 @@
       "album_partner": "Album condiviso",
       "submission_access": "Consegna personale",
       "claude_connection": "Claude",
-      "caldav_connection": "Promemoria"
+      "caldav_connection": "Dispositivi (calendario)"
     },
     "reason": {
       "share_files": "Link pubblico a {count, plural, one {# file} other {# file}}",
@@ -383,7 +383,7 @@
       "unknown": "Accesso pubblico (nuovo tipo)",
       "submission_access": "Link personale di {person} per «{assignment}»: {level, select, manage {visualizzare, ritirare e riconsegnare} other {visualizzare}}",
       "claude_connection": "Connessione Claude «{name}» di {person} (sola lettura: {areas}){status, select, pending { – non ancora collegata} other {{hasClient, select, yes { – collegata a {client}} other {}}}}",
-      "caldav_connection": "Compiti sul dispositivo «{device}» di {person} ({scope, select, all {tutti quelli visibili} other {propri}}{tags, select, 0 {} other {, con filtro tag}}; {write, select, 1 {spuntare consentito} other {sola lettura}})"
+      "caldav_connection": "{events, select, 1 {Appuntamenti (sola lettura)} other {}}{events, select, 1 {{todos, select, 1 { e } other {}}} other {}}{todos, select, 1 {{events, select, 1 {compiti} other {Compiti}} ({scope, select, all {tutti quelli visibili} other {propri}}{tags, select, 0 {} other {, con filtro tag}}; {write, select, 1 {spuntare consentito} other {sola lettura}})} other {}} sul dispositivo «{device}» di {person}"
     },
     "expiry": {
       "date": "fino al {date}",
