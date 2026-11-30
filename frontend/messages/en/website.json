@@ -28,7 +28,7 @@
     "ctaSecondary": "See the product",
     "bulletsLabel": "At a glance",
     "bulletNoCard": "No credit card",
-    "bulletEurope": "Swiss provider, servers in Europe"
+    "bulletEurope": "Swiss provider, servers and backups in the EU"
   },
   "mock": {
     "url": "your-club.hocx.ch/minutes",
@@ -629,16 +629,16 @@
         "text": "From the local gym club to the umbrella association: prepare meetings, record decisions, follow up on tasks – across terms of office.",
         "example": "Board meeting every month, general meeting once a year.",
         "use1": "Board meeting minutes finished the same evening",
-        "use2": "Cash book, member list and duties in one place",
+        "use2": "Record all members – only people with a login count towards the user limit",
         "use3": "AGM election minutes with an authenticity check for the bank"
       },
       "youth": {
         "title": "Youth organisations",
-        "text": "For groups, troops and camp teams, for example in Jubla or the Scouts: leadership meetings, events and camps with photos, submissions and the programme from eCamp.",
+        "text": "For youth associations, youth groups and camp teams: leadership meetings, events and camps with photos, submissions and the programme from eCamp.",
         "example": "Leaders’ meeting every two weeks, summer camp with 400 photos.",
         "use1": "Duties and camp tasks assigned automatically every year",
         "use2": "Camp photos sorted by activity, photos from the submission box without location",
-        "use3": "Collect registrations and forms from parents without accounts"
+        "use3": "Record all participants, even without a login – only people with a login count towards the user limit"
       },
       "companies": {
         "title": "Companies & SMEs",
@@ -661,16 +661,16 @@
   "security": {
     "eyebrow": "Security & privacy",
     "title": "Your data belongs to you. You notice it in the details.",
-    "text": "Minutes contain names, decisions and finances, photos often show children. hocX is built for this from the start: a Swiss provider following the Swiss Data Protection Act, servers in Europe, public legal texts and a complete list of the service providers involved.",
+    "text": "Minutes contain names, decisions and finances, photos often show children. hocX is built for this from the start: a Swiss provider following the Swiss Data Protection Act, servers and backups in the EU, public legal texts and a complete list of the service providers involved.",
     "privacy": "Privacy Policy",
     "subprocessors": "Sub-processors",
     "items": {
       "hosting": {
-        "title": "Servers in Europe"
+        "title": "Servers and backups in the EU"
       },
       "backup": {
-        "title": "Encrypted backup in a second location",
-        "text": "Your data is backed up regularly and encrypted on our server before it goes to a second data centre in Germany. The storage provider cannot read it."
+        "title": "Encrypted backups",
+        "text": "Your data is backed up regularly and encrypted on our server before it goes to a second data centre in the EU. The storage provider cannot read it."
       },
       "login": {
         "title": "Secure sign-in",
@@ -723,7 +723,8 @@
     "storagePackages": "Extra storage can be added as a package.",
     "compareLink": "Compare all features →",
     "perMonthEquivalent": "equals {price} per month",
-    "orYearly": "or {price} per year"
+    "orYearly": "or {price} per year",
+    "loginsOnly": "Only people with a login count towards the user limit – you can record members without a login without any limit."
   },
   "faq": {
     "eyebrow": "Questions",
@@ -736,7 +737,7 @@
       },
       "data": {
         "q": "Where is our data stored?",
-        "a": "{hosting}. Backups are stored encrypted in a second data centre in Germany. hocX is a Swiss provider and follows the Swiss Data Protection Act and, where required, the GDPR. The other services we use are listed publicly in the list of sub-processors."
+        "a": "Servers and backups are in the EU. {hosting}; the encrypted backups are kept in a second data centre in the EU. hocX is a Swiss provider and follows the Swiss Data Protection Act and, where required, the GDPR. The other services we use are listed publicly in the list of sub-processors."
       },
       "accounts": {
         "q": "Does everyone involved need an account?",
@@ -783,6 +784,10 @@
       "verify": {
         "q": "How can someone check that our minutes are genuine?",
         "a": "By default, every PDF from hocX carries a QR code and a check link at the end. Whoever received the file drops it on the check page and sees immediately whether it is unchanged, when it was created and whether there is a newer version. The file is not uploaded for this, and nobody needs an account."
+      },
+      "members": {
+        "q": "Do all members count towards the user limit?",
+        "a": "No. Only people with a login and open invitations count towards the plan’s user limit. You can record members without a login without any limit; they still appear in attendance, fines and tasks. People who have left no longer count."
       }
     },
     "termsLink": "More in the Terms of Use"

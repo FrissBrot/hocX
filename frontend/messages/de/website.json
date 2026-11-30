@@ -28,7 +28,7 @@
     "ctaSecondary": "Produkt ansehen",
     "bulletsLabel": "Auf einen Blick",
     "bulletNoCard": "Keine Kreditkarte",
-    "bulletEurope": "Schweizer Anbieter, Server in Europa"
+    "bulletEurope": "Schweizer Anbieter, Server und Backups in der EU"
   },
   "mock": {
     "url": "ihr-verein.hocx.ch/protokolle",
@@ -629,16 +629,16 @@
         "text": "Vom Turnverein bis zum Dachverband: Sitzungen vorbereiten, Beschlüsse festhalten, Pendenzen nachverfolgen – über Amtsperioden hinweg.",
         "example": "Vorstandssitzung jeden Monat, Generalversammlung einmal im Jahr.",
         "use1": "Protokoll der Vorstandssitzung am selben Abend fertig",
-        "use2": "Kasse, Mitgliederliste und Ämtli an einem Ort",
+        "use2": "Alle Mitglieder erfassen – zum Benutzerlimit zählen nur Personen mit Login",
         "use3": "Wahlprotokoll der GV mit Echtheitsprüfung für die Bank"
       },
       "youth": {
         "title": "Jugendorganisationen",
-        "text": "Für Scharen, Abteilungen und Lagerteams, zum Beispiel in Jubla oder Pfadi: Leitungssitzungen, Anlässe und Lager mit Fotos, Abgaben und Programm aus eCamp.",
+        "text": "Für Jugendverbände, Jugendgruppen und Lagerteams: Leitungssitzungen, Anlässe und Lager mit Fotos, Abgaben und Programm aus eCamp.",
         "example": "Leitungshöck alle zwei Wochen, Sommerlager mit 400 Fotos.",
         "use1": "Ämtli und Lageraufgaben jedes Jahr automatisch verteilt",
         "use2": "Lagerfotos nach Aktivität sortiert, Fotos aus der Abgabebox ohne Standort",
-        "use3": "Anmeldungen und Formulare von Eltern ohne Konto einsammeln"
+        "use3": "Alle Teilnehmenden erfassen, auch ohne Login – zum Benutzerlimit zählen nur Personen mit Login"
       },
       "companies": {
         "title": "Unternehmen & KMU",
@@ -661,16 +661,16 @@
   "security": {
     "eyebrow": "Sicherheit & Datenschutz",
     "title": "Ihre Daten gehören Ihnen. Das merkt man im Detail.",
-    "text": "Protokolle enthalten Namen, Beschlüsse und Finanzen, Fotos zeigen oft Kinder. hocX ist von Anfang an darauf ausgelegt: Schweizer Anbieter nach Schweizer Datenschutzgesetz, Server in Europa, öffentliche Rechtstexte und eine vollständige Liste der beigezogenen Dienstleister.",
+    "text": "Protokolle enthalten Namen, Beschlüsse und Finanzen, Fotos zeigen oft Kinder. hocX ist von Anfang an darauf ausgelegt: Schweizer Anbieter nach Schweizer Datenschutzgesetz, Server und Backups in der EU, öffentliche Rechtstexte und eine vollständige Liste der beigezogenen Dienstleister.",
     "privacy": "Datenschutzerklärung",
     "subprocessors": "Unterauftragsbearbeiter",
     "items": {
       "hosting": {
-        "title": "Server in Europa"
+        "title": "Server und Backups in der EU"
       },
       "backup": {
-        "title": "Verschlüsselte Sicherung an einem zweiten Ort",
-        "text": "Ihre Daten werden regelmässig gesichert und schon auf unserem Server verschlüsselt, bevor sie in ein zweites Rechenzentrum in Deutschland gehen. Der Anbieter des Speichers kann sie nicht lesen."
+        "title": "Verschlüsselte Backups",
+        "text": "Ihre Daten werden regelmässig gesichert und schon auf unserem Server verschlüsselt, bevor sie in ein zweites Rechenzentrum in der EU gehen. Der Anbieter des Speichers kann sie nicht lesen."
       },
       "login": {
         "title": "Sichere Anmeldung",
@@ -723,7 +723,8 @@
     "storagePackages": "Zusätzlicher Speicher lässt sich als Paket zubuchen.",
     "compareLink": "Alle Funktionen im Vergleich →",
     "perMonthEquivalent": "entspricht {price} pro Monat",
-    "orYearly": "oder {price} jährlich"
+    "orYearly": "oder {price} jährlich",
+    "loginsOnly": "Zum Benutzerlimit zählen nur Personen mit Login – Mitglieder ohne Login erfassen Sie ohne Begrenzung."
   },
   "faq": {
     "eyebrow": "Fragen",
@@ -736,7 +737,7 @@
       },
       "data": {
         "q": "Wo liegen unsere Daten?",
-        "a": "{hosting}. Sicherungen liegen verschlüsselt in einem zweiten Rechenzentrum in Deutschland. hocX ist ein Schweizer Anbieter und richtet sich nach dem Schweizer Datenschutzgesetz und, wo nötig, nach der DSGVO. Welche Dienste wir sonst einsetzen, steht öffentlich in der Liste der Unterauftragsbearbeiter."
+        "a": "Server und Backups stehen in der EU. {hosting}; die verschlüsselten Backups liegen in einem zweiten Rechenzentrum in der EU. hocX ist ein Schweizer Anbieter und richtet sich nach dem Schweizer Datenschutzgesetz und, wo nötig, nach der DSGVO. Welche Dienste wir sonst einsetzen, steht öffentlich in der Liste der Unterauftragsbearbeiter."
       },
       "accounts": {
         "q": "Brauchen alle Beteiligten ein Konto?",
@@ -783,6 +784,10 @@
       "verify": {
         "q": "Wie kann jemand prüfen, ob unser Protokoll echt ist?",
         "a": "Jedes PDF aus hocX trägt standardmässig am Ende einen QR-Code und einen Prüf-Link. Wer die Datei erhalten hat, legt sie auf der Prüfseite ab und sieht sofort, ob sie unverändert ist, wann sie erstellt wurde und ob es eine neuere Version gibt. Die Datei wird dafür nicht hochgeladen, und niemand braucht ein Konto."
+      },
+      "members": {
+        "q": "Zählen alle Mitglieder zum Benutzerlimit?",
+        "a": "Nein. Zum Benutzerlimit des Abos zählen nur Personen mit Login und offene Einladungen. Mitglieder ohne Login erfassen Sie ohne Begrenzung; sie erscheinen trotzdem in Anwesenheit, Bussen und Pendenzen. Ausgetretene Personen zählen nicht mehr."
       }
     },
     "termsLink": "Mehr in den Nutzungsbedingungen"

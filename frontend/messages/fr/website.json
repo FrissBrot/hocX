@@ -28,7 +28,7 @@
     "ctaSecondary": "Découvrir le produit",
     "bulletsLabel": "En bref",
     "bulletNoCard": "Sans carte de crédit",
-    "bulletEurope": "Fournisseur suisse, serveurs en Europe"
+    "bulletEurope": "Fournisseur suisse, serveurs et sauvegardes dans l’UE"
   },
   "mock": {
     "url": "votre-societe.hocx.ch/proces-verbaux",
@@ -629,16 +629,16 @@
         "text": "De la société de gym à la fédération faîtière : préparer les séances, consigner les décisions, suivre les tâches – au fil des mandats.",
         "example": "Séance de comité chaque mois, assemblée générale une fois par an.",
         "use1": "Procès-verbal de la séance de comité prêt le soir même",
-        "use2": "Caisse, liste des membres et charges au même endroit",
+        "use2": "Saisir tous les membres – seules les personnes avec accès comptent dans la limite d’utilisateurs",
         "use3": "Procès-verbal d’élection de l’AG avec vérification d’authenticité pour la banque"
       },
       "youth": {
         "title": "Organisations de jeunesse",
-        "text": "Pour groupes, sections et équipes de camp, par exemple chez Jubla ou les scouts : séances de direction, événements et camps avec photos, remises et programme depuis eCamp.",
+        "text": "Pour fédérations de jeunesse, groupes de jeunes et équipes de camp : séances de direction, événements et camps avec photos, remises et programme depuis eCamp.",
         "example": "Séance des responsables toutes les deux semaines, camp d’été avec 400 photos.",
         "use1": "Charges et tâches du camp réparties automatiquement chaque année",
         "use2": "Photos du camp triées par activité, photos de la boîte de remise sans localisation",
-        "use3": "Collecter inscriptions et formulaires des parents sans compte"
+        "use3": "Saisir tous les participants, même sans accès – seules les personnes avec accès comptent dans la limite d’utilisateurs"
       },
       "companies": {
         "title": "Entreprises & PME",
@@ -661,16 +661,16 @@
   "security": {
     "eyebrow": "Sécurité et protection des données",
     "title": "Vos données vous appartiennent. Cela se voit dans les détails.",
-    "text": "Les procès-verbaux contiennent des noms, des décisions et des finances, les photos montrent souvent des enfants. hocX est conçu pour cela dès le départ : fournisseur suisse soumis à la loi suisse sur la protection des données, serveurs en Europe, textes juridiques publics et liste complète des prestataires impliqués.",
+    "text": "Les procès-verbaux contiennent des noms, des décisions et des finances, les photos montrent souvent des enfants. hocX est conçu pour cela dès le départ : fournisseur suisse soumis à la loi suisse sur la protection des données, serveurs et sauvegardes dans l’UE, textes juridiques publics et liste complète des prestataires impliqués.",
     "privacy": "Déclaration de protection des données",
     "subprocessors": "Sous-traitants",
     "items": {
       "hosting": {
-        "title": "Serveurs en Europe"
+        "title": "Serveurs et sauvegardes dans l’UE"
       },
       "backup": {
-        "title": "Sauvegarde chiffrée sur un second site",
-        "text": "Vos données sont sauvegardées régulièrement et chiffrées sur notre serveur avant de partir vers un second centre de données en Allemagne. Le fournisseur du stockage ne peut pas les lire."
+        "title": "Sauvegardes chiffrées",
+        "text": "Vos données sont sauvegardées régulièrement et chiffrées sur notre serveur avant de partir vers un second centre de données dans l’UE. Le fournisseur du stockage ne peut pas les lire."
       },
       "login": {
         "title": "Connexion sécurisée",
@@ -723,7 +723,8 @@
     "storagePackages": "Du stockage supplémentaire peut être ajouté sous forme de forfait.",
     "compareLink": "Comparer toutes les fonctions →",
     "perMonthEquivalent": "soit {price} par mois",
-    "orYearly": "ou {price} par an"
+    "orYearly": "ou {price} par an",
+    "loginsOnly": "Seules les personnes avec accès comptent dans la limite d’utilisateurs – vous saisissez les membres sans accès sans limite."
   },
   "faq": {
     "eyebrow": "Questions",
@@ -736,7 +737,7 @@
       },
       "data": {
         "q": "Où sont stockées nos données ?",
-        "a": "{hosting}. Les sauvegardes sont stockées chiffrées dans un second centre de données en Allemagne. hocX est un fournisseur suisse et respecte la loi suisse sur la protection des données et, si nécessaire, le RGPD. Les autres services que nous utilisons figurent publiquement dans la liste des sous-traitants."
+        "a": "Serveurs et sauvegardes se trouvent dans l’UE. {hosting} ; les sauvegardes chiffrées sont conservées dans un second centre de données dans l’UE. hocX est un fournisseur suisse et respecte la loi suisse sur la protection des données et, si nécessaire, le RGPD. Les autres services que nous utilisons figurent publiquement dans la liste des sous-traitants."
       },
       "accounts": {
         "q": "Toutes les personnes impliquées ont-elles besoin d’un compte ?",
@@ -783,6 +784,10 @@
       "verify": {
         "q": "Comment quelqu’un peut-il vérifier que notre procès-verbal est authentique ?",
         "a": "Par défaut, chaque PDF de hocX porte à la fin un code QR et un lien de vérification. Qui a reçu le fichier le dépose sur la page de vérification et voit aussitôt s’il est inchangé, quand il a été créé et s’il existe une version plus récente. Le fichier n’est pas téléversé pour cela, et personne n’a besoin de compte."
+      },
+      "members": {
+        "q": "Tous les membres comptent-ils dans la limite d’utilisateurs ?",
+        "a": "Non. Seules les personnes avec accès et les invitations en cours comptent dans la limite d’utilisateurs de l’abonnement. Vous saisissez les membres sans accès sans limite ; ils apparaissent quand même dans les présences, amendes et tâches. Les personnes qui sont parties ne comptent plus."
       }
     },
     "termsLink": "Plus de détails dans les conditions d’utilisation"

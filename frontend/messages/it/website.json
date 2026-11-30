@@ -28,7 +28,7 @@
     "ctaSecondary": "Scoprire il prodotto",
     "bulletsLabel": "In breve",
     "bulletNoCard": "Senza carta di credito",
-    "bulletEurope": "Fornitore svizzero, server in Europa"
+    "bulletEurope": "Fornitore svizzero, server e backup nell’UE"
   },
   "mock": {
     "url": "la-vostra-societa.hocx.ch/verbali",
@@ -629,16 +629,16 @@
         "text": "Dalla società di ginnastica alla federazione mantello: preparare le sedute, registrare le decisioni, seguire i compiti – attraverso i mandati.",
         "example": "Seduta di comitato ogni mese, assemblea generale una volta all’anno.",
         "use1": "Verbale della seduta di comitato pronto la sera stessa",
-        "use2": "Cassa, lista dei membri e incarichi in un unico posto",
+        "use2": "Registrare tutti i membri – nel limite di utenti contano solo le persone con accesso",
         "use3": "Verbale delle elezioni dell’AG con verifica di autenticità per la banca"
       },
       "youth": {
         "title": "Organizzazioni giovanili",
-        "text": "Per gruppi, sezioni e team di campo, ad esempio in Jubla o negli scout: sedute di direzione, eventi e campi con foto, consegne e programma da eCamp.",
+        "text": "Per federazioni giovanili, gruppi giovanili e team di campo: sedute di direzione, eventi e campi con foto, consegne e programma da eCamp.",
         "example": "Riunione dei monitori ogni due settimane, campo estivo con 400 foto.",
         "use1": "Incarichi e compiti del campo distribuiti automaticamente ogni anno",
         "use2": "Foto del campo ordinate per attività, foto dalla casella di consegna senza posizione",
-        "use3": "Raccogliere iscrizioni e moduli dei genitori senza account"
+        "use3": "Registrare tutti i partecipanti, anche senza accesso – nel limite di utenti contano solo le persone con accesso"
       },
       "companies": {
         "title": "Aziende & PMI",
@@ -661,16 +661,16 @@
   "security": {
     "eyebrow": "Sicurezza e protezione dei dati",
     "title": "I vostri dati vi appartengono. Si nota nei dettagli.",
-    "text": "I verbali contengono nomi, decisioni e finanze, le foto mostrano spesso bambini. hocX è pensato per questo fin dall’inizio: fornitore svizzero soggetto alla legge svizzera sulla protezione dei dati, server in Europa, testi legali pubblici e un elenco completo dei fornitori di servizi coinvolti.",
+    "text": "I verbali contengono nomi, decisioni e finanze, le foto mostrano spesso bambini. hocX è pensato per questo fin dall’inizio: fornitore svizzero soggetto alla legge svizzera sulla protezione dei dati, server e backup nell’UE, testi legali pubblici e un elenco completo dei fornitori di servizi coinvolti.",
     "privacy": "Informativa sulla protezione dei dati",
     "subprocessors": "Subresponsabili",
     "items": {
       "hosting": {
-        "title": "Server in Europa"
+        "title": "Server e backup nell’UE"
       },
       "backup": {
-        "title": "Backup cifrato in un secondo luogo",
-        "text": "I vostri dati vengono salvati regolarmente e cifrati già sul nostro server, prima di andare in un secondo centro dati in Germania. Il fornitore dello spazio di archiviazione non può leggerli."
+        "title": "Backup cifrati",
+        "text": "I vostri dati vengono salvati regolarmente e cifrati già sul nostro server, prima di andare in un secondo centro dati nell’UE. Il fornitore dello spazio di archiviazione non può leggerli."
       },
       "login": {
         "title": "Accesso sicuro",
@@ -723,7 +723,8 @@
     "storagePackages": "Spazio aggiuntivo si può aggiungere come pacchetto.",
     "compareLink": "Confrontare tutte le funzioni →",
     "perMonthEquivalent": "pari a {price} al mese",
-    "orYearly": "oppure {price} all’anno"
+    "orYearly": "oppure {price} all’anno",
+    "loginsOnly": "Nel limite di utenti contano solo le persone con accesso – i membri senza accesso li registrate senza limiti."
   },
   "faq": {
     "eyebrow": "Domande",
@@ -736,7 +737,7 @@
       },
       "data": {
         "q": "Dove si trovano i nostri dati?",
-        "a": "{hosting}. I backup sono conservati cifrati in un secondo centro dati in Germania. hocX è un fornitore svizzero e rispetta la legge svizzera sulla protezione dei dati e, dove necessario, il GDPR. Gli altri servizi che utilizziamo sono elencati pubblicamente nella lista dei subresponsabili."
+        "a": "Server e backup si trovano nell’UE. {hosting}; i backup cifrati sono conservati in un secondo centro dati nell’UE. hocX è un fornitore svizzero e rispetta la legge svizzera sulla protezione dei dati e, dove necessario, il GDPR. Gli altri servizi che utilizziamo sono elencati pubblicamente nella lista dei subresponsabili."
       },
       "accounts": {
         "q": "Tutte le persone coinvolte hanno bisogno di un account?",
@@ -783,6 +784,10 @@
       "verify": {
         "q": "Come può qualcuno verificare che il nostro verbale è autentico?",
         "a": "Per impostazione predefinita, ogni PDF di hocX porta alla fine un codice QR e un link di verifica. Chi ha ricevuto il file lo deposita sulla pagina di verifica e vede subito se è invariato, quando è stato creato e se esiste una versione più recente. Il file non viene caricato, e nessuno ha bisogno di un account."
+      },
+      "members": {
+        "q": "Tutti i membri contano nel limite di utenti?",
+        "a": "No. Nel limite di utenti dell’abbonamento contano solo le persone con accesso e gli inviti aperti. I membri senza accesso li registrate senza limiti; compaiono comunque in presenze, multe e compiti. Le persone uscite non contano più."
       }
     },
     "termsLink": "Di più nelle condizioni d’uso"

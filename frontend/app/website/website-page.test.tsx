@@ -127,10 +127,14 @@ describe("WebsitePage", () => {
     const { termination, pricing } = legal.terms.sections;
     expect(screen.getByText(new RegExp(termination.p3.slice(0, 40).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))).toBeInTheDocument();
     expect(screen.getByText(new RegExp(pricing.p5.slice(0, 40).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))).toBeInTheDocument();
-    expect(screen.getByText("Verschlüsselte Sicherung an einem zweiten Ort")).toBeVisible();
+    const text = document.body.textContent ?? "";
+    expect(screen.getByText("Verschlüsselte Backups")).toBeVisible();
+    // Einheitliche Standortangabe, keine Verbandsnamen, Benutzerlimit zählt nur Logins
+    expect(screen.getAllByText(/Server und Backups in der EU/).length).toBeGreaterThan(0);
+    expect(text).not.toMatch(/Jubla|Pfadi|Deutschland|Server in Europa/);
+    expect(screen.getAllByText(/zählen nur Personen mit Login/).length).toBeGreaterThan(0);
     expect(screen.getByText("Per Tastatur bedienbar")).toBeVisible();
     // Verkaufsseite in Alltagssprache: keine Werkzeug- oder Fachbegriffe
-    const text = document.body.textContent ?? "";
     for (const term of ["Borg", "AES", "Storage Box", "ClamAV", "S3", "WebDAV", "CalDAV", "MCP", "GPS", "RLS", "SHA-256"]) expect(text).not.toContain(term);
   });
 

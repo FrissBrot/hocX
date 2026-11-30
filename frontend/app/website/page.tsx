@@ -69,6 +69,7 @@ const FAQ_ITEMS = [
   "notTechnical",
   "word",
   "costs",
+  "members",
   "handover",
   "children",
   "verify",
@@ -560,6 +561,7 @@ export default async function WebsitePage() {
           />
           {plans.length > 0 ? (
             <p className="ws-pricing-foot ws-muted">
+              <span>{t("pricing.loginsOnly")} </span>
               {comparison.storage_packages_available ? <span>{t("pricing.storagePackages")} </span> : null}
               <a href="#vergleich" className="ws-text-link">
                 {t("pricing.compareLink")}
