@@ -258,6 +258,7 @@
     "title": "hocX-Pendenzen auf diesem Gerät",
     "intro": "Tippe auf «Profil laden». Danach in den Einstellungen das Profil installieren – die Liste erscheint in Erinnerungen.",
     "load": "Profil laden",
+    "nothingHappens": "Passiert nichts? Tippe unten rechts auf das Kompass-Symbol (In Safari öffnen) und dann erneut auf «Profil laden».",
     "expired": "Dieser Link ist abgelaufen oder wurde schon benutzt. Erzeuge in hocX unter Verknüpfungen einen neuen Link.",
     "privacy": "Das Profil enthält nur die Zugangsdaten für deine Pendenzenliste und lässt sich jederzeit in den Einstellungen wieder entfernen."
   }

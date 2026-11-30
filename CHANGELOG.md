@@ -8,6 +8,10 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Pendenzen in Apple Erinnerungen: «Profil laden» auf dem iPhone zeigte `{"detail":"Method Not Allowed"}`.** Safari auf iPhone/iPad (vor allem die Safari-Ansicht nach dem Scan des QR-Codes mit der Kamera) lädt eine Datei aus der Antwort eines Formular-POST offenbar per erneutem GET nach; die Route kannte nur POST. Der POST löst das Einmal-Ticket jetzt ein und leitet auf einen kurzlebigen Download (zufällige ID, 2 Minuten, höchstens 3 Abrufe, verschlüsselt in Redis) um; ein GET auf die alte Adresse führt zurück auf die Seite. Gilt auch für den Mac-Download und den Knopf im Assistenten. Die Seite hinter dem QR-Code lässt das Ticket bis zum Tippen in der Adresszeile, damit «In Safari öffnen» (Kompass-Symbol) es mitnimmt, und erklärt das mit einem Hinweis.
+
 ## [1.9.0] - 2026-11-30
 
 ### Neu

@@ -258,6 +258,7 @@
     "title": "Compiti hocX su questo dispositivo",
     "intro": "Tocca «Carica profilo». Poi installa il profilo in Impostazioni – la lista appare in Promemoria.",
     "load": "Carica profilo",
+    "nothingHappens": "Non succede nulla? Tocca l’icona della bussola in basso a destra (Apri in Safari) e poi di nuovo «Carica profilo».",
     "expired": "Questo link è scaduto o è già stato usato. Crea un nuovo link in hocX sotto Collegamenti.",
     "privacy": "Il profilo contiene solo i dati di accesso alla tua lista di compiti e si può rimuovere in qualsiasi momento in Impostazioni."
   }

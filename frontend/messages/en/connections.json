@@ -258,6 +258,7 @@
     "title": "hocX tasks on this device",
     "intro": "Tap “Load profile”. Then install the profile in Settings – the list appears in Reminders.",
     "load": "Load profile",
+    "nothingHappens": "Nothing happens? Tap the compass icon at the bottom right (Open in Safari), then tap “Load profile” again.",
     "expired": "This link has expired or has already been used. Create a new link in hocX under Connections.",
     "privacy": "The profile only contains the login details for your task list and can be removed in Settings at any time."
   }
