@@ -282,7 +282,9 @@ test("Foto-Ansicht: Aktivität automatisch (kleinste passende) in «Details», o
     // Tastatur: Link fokussieren, Enter öffnet die Aktivität
     await campLink.focus();
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(new RegExp(`/photos/activities/${camp}$`));
+    // Im Dev-Stack wird die Route beim ersten Aufruf kompiliert (seit die eCamp-Spec im Projekt
+    // tenant-sources läuft, ist das oft hier der erste Aufruf): mehr als die üblichen 5 s
+    await expect(page).toHaveURL(new RegExp(`/photos/activities/${camp}$`), { timeout: 30_000 });
   } finally {
     for (const markerId of created) await request.delete(`/api/time-markers/${markerId}`);
     await request.post("/api/files/bulk-delete", { data: { file_ids: [id] } }).catch(() => null);
