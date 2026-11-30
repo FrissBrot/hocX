@@ -152,15 +152,11 @@
   "seatsPendingInvites": "{count, plural, one {# offene Einladung belegt einen Platz} other {# offene Einladungen belegen Plätze}}",
   "noFilesYet": "noch keine Dateien gespeichert",
   "privacy": {
-    "intro": "Legt fest, wer welche Personendaten sieht. Gilt für alle Mitglieder dieser Organisation.",
     "statisticsTitle": "Statistik",
     "statisticsPerPersonPublic": "Bussen und Anwesenheit je Person für alle sichtbar",
-    "statisticsPerPersonPublicHint": "Aus: Mitglieder mit Leserecht sehen in der Statistik nur ihre eigenen Werte. Schreibende, Kassier und Admins sehen immer alle.",
     "saved": "Gespeichert",
     "saveFailed": "Speichern fehlgeschlagen",
     "export": {
-      "title": "Gesamtexport",
-      "description": "Alle Daten der Organisation für die Weiterarbeit: Excel-Tabellen (Mitglieder, Termine, Anwesenheit, Bussen, Finanzen, Aufgaben, Listen), die PDFs abgeschlossener Protokolle und auf Wunsch Fotos, Abgaben und Dokumente als Originaldateien. Ohne Zugangsdaten. Der Export wird im Hintergrund erstellt und ist danach 7 Tage abrufbar. Erfordert eine Anmeldung mit Zwei-Faktor-Bestätigung.",
       "includeFiles": "Fotos, Abgaben und Dokumente mitexportieren",
       "password": "Passwort für die ZIP-Datei",
       "passwordHelp": "Mindestens {min} Zeichen. Wird nur bis zur Erstellung verschlüsselt gespeichert – ohne Passwort lässt sich die Datei nicht öffnen.",
@@ -171,7 +167,6 @@
       "queued": "Export wird erstellt. Du kannst die Seite verlassen.",
       "failed": "Export konnte nicht gestartet werden.",
       "download": "Herunterladen",
-      "expires": "abrufbar bis {date}",
       "missingFiles": "{count, plural, one {# Datei fehlte} other {# Dateien fehlten}}",
       "status": {
         "queued": "In Warteschlange",
@@ -179,11 +174,50 @@
         "done": "Bereit",
         "failed": "Fehlgeschlagen",
         "expired": "Abgelaufen"
-      }
+      },
+      "includeFilesHint": "Macht die Datei deutlich grösser.",
+      "stepUpHint": "Erfordert eine Anmeldung mit Zwei-Faktor-Bestätigung.",
+      "running": "Export läuft …",
+      "contentsTitle": "Was drin ist",
+      "newTitle": "Neuen Export erstellen",
+      "historyTitle": "Bisherige Exporte",
+      "empty": "Noch kein Export erstellt.",
+      "facts": {
+        "tables": "Excel-Tabellen",
+        "tablesValue": "Mitglieder, Termine, Anwesenheit, Bussen, Finanzen, Aufgaben, Listen",
+        "pdf": "PDF",
+        "pdfValue": "Abgeschlossene Protokolle",
+        "files": "Originaldateien",
+        "filesValue": "Fotos, Abgaben und Dokumente",
+        "filesNone": "nicht dabei",
+        "protection": "Schutz"
+      },
+      "contentDone": "{size} · abrufbar bis {date}",
+      "contentExpiredSize": "{size} · nicht mehr abrufbar",
+      "contentExpired": "Nicht mehr abrufbar",
+      "contentFailed": "Bitte neu erstellen",
+      "contentRunning": "Kann einige Minuten dauern",
+      "withFiles": "mit Originaldateien",
+      "withoutFiles": "ohne Originaldateien",
+      "columns": {
+        "created": "Erstellt",
+        "status": "Zustand",
+        "content": "Inhalt",
+        "action": "Aktion"
+      },
+      "confirmTitle": "Export erstellen?",
+      "confirmText": "hocX erstellt den Export im Hintergrund. Du bekommst eine Benachrichtigung, sobald er bereit ist.",
+      "confirmContent": "Inhalt",
+      "confirmContentFiles": "Tabellen, Protokoll-PDFs und Originaldateien",
+      "confirmContentTables": "Tabellen und Protokoll-PDFs",
+      "confirmAvailable": "Abrufbar",
+      "confirmAvailableValue": "7 Tage nach Fertigstellung",
+      "confirmSecurity": "Bestätigung",
+      "cancel": "Abbrechen",
+      "confirmButton": "Weiter"
     },
     "noticeTitle": "Datenschutzhinweise",
     "noticeUrl": "Link zu euren Datenschutzhinweisen",
-    "noticeUrlHint": "Die Abgabebox zeigt vor dem Hochladen, dass eure Organisation verantwortlich ist, und verlinkt diese Seite. Leer = Standardhinweis der Plattform.",
     "noticeUrlInvalid": "Bitte eine vollständige Adresse mit https:// eingeben, ohne Leerzeichen.",
     "noticeSave": "Link speichern",
     "fileVisibility": {
@@ -209,8 +243,85 @@
       "filter": {
         "images": "Nur Fotos und Videos",
         "all": "Alle Dateitypen"
+      },
+      "fixedHint": "Dateien in Protokollen folgen immer dem Protokoll (Entwürfe, Teilnehmer-Zuordnung) – hier nicht einstellbar."
+    },
+    "pageIntro": "Wer welche Personendaten sieht, wie lange ihr Daten aufbewahrt und der Vertrag mit dem Betreiber. Gilt für alle Mitglieder eurer Organisation.",
+    "overview": {
+      "label": "Bereiche",
+      "contract": {
+        "none": "Kein Vertrag veröffentlicht",
+        "noneSub": "Erscheint, sobald der Betreiber ihn veröffentlicht",
+        "accepted": "Vertrag angenommen",
+        "acceptedSub": "Version {version} · {date}",
+        "versionSub": "Version {version}",
+        "newVersion": "Version {version} offen",
+        "never": "Noch nicht angenommen",
+        "pendingSub": "Alle Funktionen bleiben nutzbar"
+      },
+      "visibility": {
+        "statsAll": "Statistik für alle",
+        "statsOwn": "Statistik: nur eigene Werte",
+        "sub": "Fotos: {album} · Abgaben: {abgabe}",
+        "audience": {
+          "role_only": "nur Rollenrechte",
+          "all_participants": "alle mit Login",
+          "own_submissions": "nur eigene"
+        }
+      },
+      "retention": {
+        "active": "{count} von {total} Fristen aktiv",
+        "none": "Keine Frist aktiv",
+        "proposals": "{count, plural, one {# Vorschlag offen} other {# Vorschläge offen}}",
+        "noProposals": "Keine offenen Vorschläge"
+      },
+      "export": {
+        "running": "Wird erstellt …",
+        "runningSub": "Du kannst die Seite verlassen",
+        "ready": "Bereit bis {date}",
+        "readySub": "{size} · AES-verschlüsselt",
+        "none": "Kein Export bereit",
+        "noneSub": "Alle Daten als verschlüsselte ZIP-Datei"
       }
-    }
+    },
+    "sections": {
+      "contract": {
+        "title": "Vertrag & Hinweise"
+      },
+      "visibility": {
+        "title": "Sichtbarkeit",
+        "description": "Zusätzlich zu den Rollenrechten. Freigaben sind nur zum Ansehen, nie zum Ändern. Personen ohne Login sehen nie etwas."
+      },
+      "retention": {
+        "title": "Aufbewahrung",
+        "description": "Alle Fristen sind aus, bis du sie einschaltest. hocX prüft täglich und schlägt passende Einträge vor; du bestätigst oder verwirfst sie."
+      },
+      "export": {
+        "title": "Gesamtexport",
+        "description": "Alle Daten der Organisation für die Weiterarbeit, ohne Zugangsdaten. Der Export wird im Hintergrund erstellt und ist danach 7 Tage abrufbar."
+      }
+    },
+    "noticeDescription": "Die Abgabebox zeigt vor dem Hochladen, dass eure Organisation verantwortlich ist, und verlinkt diese Seite.",
+    "noticeUrlHelp": "Leer = Standardhinweis der Plattform. Nur vollständige Adressen mit https://, ohne Leerzeichen.",
+    "noticePreview": "Vorschau",
+    "noticePreviewTitle": "So sieht es in der Abgabebox aus",
+    "noticePreviewHint": "Mit dem Link aus dem Feld, auch wenn er noch nicht gespeichert ist.",
+    "noticePreviewLabel": "Hinweis vor dem Hochladen",
+    "noticePreviewResponsible": "Verantwortlich für deine Dateien ist {tenant}.",
+    "noticePreviewLink": "Datenschutzhinweise",
+    "noticePreviewDefault": "Ohne eigenen Link verweist die Abgabebox auf den Standardhinweis der Plattform.",
+    "noticePreviewTarget": "Der Link öffnet {url} in einem neuen Fenster.",
+    "statisticsOn": "An: Alle mit Leserecht sehen die Werte aller Personen.",
+    "statisticsOff": "Aus: Mitglieder mit Leserecht sehen nur ihre eigenen Werte.",
+    "statisticsWhoTitle": "Wer sieht was in der Statistik",
+    "statisticsWhoHint": "Für die Standardrollen. Eigene Rollen sehen die Werte aller nur mit der Berechtigung «Personenbezogene Daten aller» oder wenn die Statistik für alle sichtbar ist.",
+    "statisticsColumns": {
+      "role": "Rolle",
+      "own": "Eigene Werte",
+      "all": "Werte aller Personen"
+    },
+    "yes": "Ja",
+    "no": "Nein"
   },
   "activity": {
     "intro": "Änderungen, Anmeldungen und Zugriffe der hocX-Plattform auf Daten dieser Organisation. Ohne IP- und E-Mail-Adressen.",
@@ -246,7 +357,6 @@
     "privacyHint": "Erfolgreiche Anmeldungen bleiben hier 30 Tage sichtbar, Fehlversuche und Änderungen länger. Wer diesen Verlauf öffnet, erscheint selbst darin. Bitte erwähnt die Protokollierung in der Datenschutzerklärung eures Vereins."
   },
   "retention": {
-    "intro": "Lege fest, wie lange die Organisation bestimmte Daten aufbewahrt. Alle Regeln sind aus, bis du sie einschaltest. hocX schlägt passende Einträge täglich vor; du bestätigst oder verwirfst sie. Ausgetretene Mitglieder sind ab dem Tag nach dem Austritt automatisch gesperrt; ihre Daten bleiben erhalten.",
     "rulesTitle": "Fristen",
     "rules": {
       "submissions_months": {
@@ -263,7 +373,6 @@
       "years": "Jahre"
     },
     "valueRange": "Ganze Zahl von 1 bis {max}",
-    "autoApply": "Vorschläge für Einreichungen und ehemalige Mitglieder automatisch umsetzen",
     "autoApplyHint": "Galeriebilder bleiben immer ein Vorschlag. Jede Umsetzung steht im Verlauf.",
     "save": "Speichern",
     "saved": "Aufbewahrung gespeichert.",
@@ -272,16 +381,47 @@
     "proposalsTitle": "Vorschläge",
     "refresh": "Jetzt prüfen",
     "empty": "Keine offenen Vorschläge.",
-    "kind": {
-      "submission_upload": "Einreichungen ({count})",
-      "gallery_image": "Galeriebilder ({count})"
-    },
     "unnamed": "Ohne Bezeichnung",
-    "selectAll": "Alle auswählen",
     "dismiss": "Verwerfen",
     "apply": "Umsetzen",
-    "applyConfirm": "{count, plural, one {Einen Vorschlag umsetzen?} other {# Vorschläge umsetzen?}} Einreichungen und Galeriebilder werden endgültig gelöscht, Mitglieder deaktiviert.",
-    "decided": "{done} erledigt, {failed} fehlgeschlagen."
+    "decided": "{done} erledigt, {failed} fehlgeschlagen.",
+    "autoApplySubmissions": "Vorschläge für Einreichungen automatisch umsetzen",
+    "suffix": {
+      "submissions_months": "nach Abgabeschluss",
+      "unlinked_gallery_years": "nach Aufnahme"
+    },
+    "formerTitle": "Ausgetretene Mitglieder",
+    "formerText": "Sind ab dem Tag nach dem Austritt automatisch gesperrt. Ihre Daten bleiben erhalten – dafür braucht es keine Frist.",
+    "proposalsHint": "hocX prüft täglich. «Jetzt prüfen» berechnet die Vorschläge sofort, setzt aber nichts um.",
+    "refreshed": "{count, plural, one {Geprüft: # Vorschlag offen.} other {Geprüft: # Vorschläge offen.}}",
+    "refreshedNone": "Geprüft: keine Vorschläge.",
+    "filter": {
+      "all": "Alle",
+      "submission_upload": "Einreichungen",
+      "gallery_image": "Galeriebilder"
+    },
+    "kindLabel": {
+      "submission_upload": "Einreichung",
+      "gallery_image": "Galeriebild"
+    },
+    "columns": {
+      "select": "Auswahl",
+      "entry": "Eintrag",
+      "kind": "Art",
+      "referenceDate": "Bezugsdatum"
+    },
+    "selectItem": "{label} auswählen",
+    "selectionLabel": "Ausgewählte Vorschläge",
+    "selectedCount": "{count} ausgewählt",
+    "selectAllCount": "Alle {count} auswählen",
+    "selectNone": "Auswahl aufheben",
+    "applyTitle": "{count, plural, one {Einen Vorschlag umsetzen?} other {# Vorschläge umsetzen?}}",
+    "applySubmissions": "{count, plural, one {# Einreichung: Dateien samt Vorschau werden endgültig gelöscht.} other {# Einreichungen: Dateien samt Vorschau werden endgültig gelöscht.}}",
+    "applyGallery": "{count, plural, one {# Galeriebild wird endgültig gelöscht.} other {# Galeriebilder werden endgültig gelöscht.}}",
+    "applyIrreversible": "Das lässt sich nicht rückgängig machen. Jede Umsetzung steht im Verlauf.",
+    "applyConfirmLabel": "Endgültig löschen",
+    "dismissTitle": "{count, plural, one {Einen Vorschlag verwerfen?} other {# Vorschläge verwerfen?}}",
+    "dismissConfirm": "Die Einträge bleiben erhalten und werden nicht noch einmal vorgeschlagen."
   },
   "eventFields": {
     "eyebrow": "Spezialfelder der Termine",
@@ -956,7 +1096,23 @@
       "account": "Konto",
       "role": "Rolle",
       "document": "Dokument"
-    }
+    },
+    "cardTitle": "Auftragsbearbeitungsvertrag (AVV)",
+    "acceptTitle": "Vertrag annehmen?",
+    "facts": {
+      "status": "Stand",
+      "version": "Aktuelle Version",
+      "acceptedBy": "Angenommen von",
+      "acceptedAt": "Am"
+    },
+    "versionValue": "{version} · gültig ab {date}",
+    "acceptedByValue": "{name} ({role})",
+    "whatsNew": "Was ist neu?",
+    "validFrom": "Gültig ab {date}",
+    "whatsNewTitle": "Neu in Version {version}",
+    "whatsNewText": "Eure Organisation hat bisher Version {previous} angenommen; sie gilt bis zur Annahme weiter. Die Änderungen stehen im Vertragstext unten.",
+    "documentLabel": "Vertragstext",
+    "hashLabel": "Prüfsumme des Texts (SHA-256)"
   },
   "mediaSettings": {
     "title": "Videos",

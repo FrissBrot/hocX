@@ -152,15 +152,11 @@
   "seatsPendingInvites": "{count, plural, one {# open invitation takes a seat} other {# open invitations take seats}}",
   "noFilesYet": "no files stored yet",
   "privacy": {
-    "intro": "Decide who sees which personal data. Applies to all members of this organization.",
     "statisticsTitle": "Statistics",
     "statisticsPerPersonPublic": "Fines and attendance per person visible to everyone",
-    "statisticsPerPersonPublicHint": "Off: members with read access only see their own figures in the statistics. Writers, treasurers and admins always see everyone.",
     "saved": "Saved",
     "saveFailed": "Saving failed",
     "export": {
-      "title": "Organization export",
-      "description": "All organization data for further use: Excel tables (members, events, attendance, fines, finances, tasks, lists), the PDFs of closed minutes and optionally photos, submissions and documents as original files. Without credentials. The export is created in the background and can be downloaded for 7 days. Requires a sign-in confirmed with two-factor authentication.",
       "includeFiles": "Include photos, submissions and documents",
       "password": "Password for the ZIP file",
       "passwordHelp": "At least {min} characters. Stored encrypted only until the export is created – without the password the file cannot be opened.",
@@ -171,7 +167,6 @@
       "queued": "The export is being created. You can leave this page.",
       "failed": "The export could not be started.",
       "download": "Download",
-      "expires": "available until {date}",
       "missingFiles": "{count, plural, one {# file was missing} other {# files were missing}}",
       "status": {
         "queued": "Queued",
@@ -179,11 +174,50 @@
         "done": "Ready",
         "failed": "Failed",
         "expired": "Expired"
-      }
+      },
+      "includeFilesHint": "Makes the file considerably larger.",
+      "stepUpHint": "Requires a sign-in with two-factor confirmation.",
+      "running": "Export running …",
+      "contentsTitle": "What it contains",
+      "newTitle": "Create a new export",
+      "historyTitle": "Previous exports",
+      "empty": "No export created yet.",
+      "facts": {
+        "tables": "Excel tables",
+        "tablesValue": "Members, events, attendance, fines, finances, tasks, lists",
+        "pdf": "PDF",
+        "pdfValue": "Completed minutes",
+        "files": "Original files",
+        "filesValue": "Photos, submissions and documents",
+        "filesNone": "not included",
+        "protection": "Protection"
+      },
+      "contentDone": "{size} · available until {date}",
+      "contentExpiredSize": "{size} · no longer available",
+      "contentExpired": "No longer available",
+      "contentFailed": "Please create it again",
+      "contentRunning": "May take a few minutes",
+      "withFiles": "with original files",
+      "withoutFiles": "without original files",
+      "columns": {
+        "created": "Created",
+        "status": "Status",
+        "content": "Content",
+        "action": "Action"
+      },
+      "confirmTitle": "Create export?",
+      "confirmText": "hocX creates the export in the background. You will get a notification as soon as it is ready.",
+      "confirmContent": "Content",
+      "confirmContentFiles": "Tables, minutes PDFs and original files",
+      "confirmContentTables": "Tables and minutes PDFs",
+      "confirmAvailable": "Available",
+      "confirmAvailableValue": "7 days after completion",
+      "confirmSecurity": "Confirmation",
+      "cancel": "Cancel",
+      "confirmButton": "Continue"
     },
     "noticeTitle": "Privacy notice",
     "noticeUrl": "Link to your privacy notice",
-    "noticeUrlHint": "Before uploading, the upload box shows that your organization is responsible and links to this page. Empty = the platform’s default notice.",
     "noticeUrlInvalid": "Please enter a complete address starting with https://, without spaces.",
     "noticeSave": "Save link",
     "fileVisibility": {
@@ -209,8 +243,85 @@
       "filter": {
         "images": "Photos and videos only",
         "all": "All file types"
+      },
+      "fixedHint": "Files in minutes always follow the minutes (drafts, participant assignment) – not adjustable here."
+    },
+    "pageIntro": "Who sees which personal data, how long you keep data and the agreement with the operator. Applies to all members of your organization.",
+    "overview": {
+      "label": "Areas",
+      "contract": {
+        "none": "No agreement published",
+        "noneSub": "Appears as soon as the operator publishes it",
+        "accepted": "Agreement accepted",
+        "acceptedSub": "Version {version} · {date}",
+        "versionSub": "Version {version}",
+        "newVersion": "Version {version} pending",
+        "never": "Not accepted yet",
+        "pendingSub": "All features remain available"
+      },
+      "visibility": {
+        "statsAll": "Statistics visible to all",
+        "statsOwn": "Statistics: own values only",
+        "sub": "Photos: {album} · Submissions: {abgabe}",
+        "audience": {
+          "role_only": "role permissions only",
+          "all_participants": "everyone with a login",
+          "own_submissions": "own only"
+        }
+      },
+      "retention": {
+        "active": "{count} of {total} periods active",
+        "none": "No period active",
+        "proposals": "{count, plural, one {# suggestion open} other {# suggestions open}}",
+        "noProposals": "No open suggestions"
+      },
+      "export": {
+        "running": "Being created …",
+        "runningSub": "You can leave this page",
+        "ready": "Ready until {date}",
+        "readySub": "{size} · AES-encrypted",
+        "none": "No export ready",
+        "noneSub": "All data as an encrypted ZIP file"
       }
-    }
+    },
+    "sections": {
+      "contract": {
+        "title": "Agreement & notices"
+      },
+      "visibility": {
+        "title": "Visibility",
+        "description": "In addition to role permissions. Shares are view-only, never for editing. People without a login never see anything."
+      },
+      "retention": {
+        "title": "Retention",
+        "description": "All periods are off until you switch them on. hocX checks daily and suggests matching entries; you confirm or discard them."
+      },
+      "export": {
+        "title": "Organization export",
+        "description": "All of the organization’s data for further use, without login credentials. The export is created in the background and can then be downloaded for 7 days."
+      }
+    },
+    "noticeDescription": "Before uploading, the submission box shows that your organization is responsible and links to this page.",
+    "noticeUrlHelp": "Empty = the platform’s default notice. Only complete addresses with https://, without spaces.",
+    "noticePreview": "Preview",
+    "noticePreviewTitle": "How it looks in the submission box",
+    "noticePreviewHint": "Using the link from the field, even if it is not saved yet.",
+    "noticePreviewLabel": "Notice before uploading",
+    "noticePreviewResponsible": "{tenant} is responsible for your files.",
+    "noticePreviewLink": "Privacy notice",
+    "noticePreviewDefault": "Without your own link, the submission box refers to the platform’s default notice.",
+    "noticePreviewTarget": "The link opens {url} in a new window.",
+    "statisticsOn": "On: everyone with read access sees the values of all people.",
+    "statisticsOff": "Off: members with read access only see their own values.",
+    "statisticsWhoTitle": "Who sees what in the statistics",
+    "statisticsWhoHint": "For the standard roles. Custom roles see everyone’s values only with the permission “Personal data of everyone” or when the statistics are visible to all.",
+    "statisticsColumns": {
+      "role": "Role",
+      "own": "Own values",
+      "all": "Values of all people"
+    },
+    "yes": "Yes",
+    "no": "No"
   },
   "activity": {
     "intro": "Changes, sign-ins and accesses by the hocX platform to this organization's data. Without IP or email addresses.",
@@ -246,7 +357,6 @@
     "privacyHint": "Successful sign-ins stay visible here for 30 days, failed attempts and changes longer. Anyone who opens this log appears in it too. Please mention this logging in your organisation's privacy notice."
   },
   "retention": {
-    "intro": "Decide how long the organization keeps certain data. All rules are off until you switch them on. hocX suggests matching entries every day; you confirm or dismiss them. Former members are locked automatically from the day after they leave; their data is kept.",
     "rulesTitle": "Retention periods",
     "rules": {
       "submissions_months": {
@@ -263,7 +373,6 @@
       "years": "Years"
     },
     "valueRange": "Whole number from 1 to {max}",
-    "autoApply": "Apply suggestions for submissions and former members automatically",
     "autoApplyHint": "Gallery images always remain a suggestion. Every action is listed in the activity log.",
     "save": "Save",
     "saved": "Retention saved.",
@@ -272,16 +381,47 @@
     "proposalsTitle": "Suggestions",
     "refresh": "Check now",
     "empty": "No open suggestions.",
-    "kind": {
-      "submission_upload": "Submissions ({count})",
-      "gallery_image": "Gallery images ({count})"
-    },
     "unnamed": "Unnamed",
-    "selectAll": "Select all",
     "dismiss": "Dismiss",
     "apply": "Apply",
-    "applyConfirm": "{count, plural, one {Apply one suggestion?} other {Apply # suggestions?}} Submissions and gallery images are deleted permanently, members are deactivated.",
-    "decided": "{done} done, {failed} failed."
+    "decided": "{done} done, {failed} failed.",
+    "autoApplySubmissions": "Apply suggestions for submissions automatically",
+    "suffix": {
+      "submissions_months": "after the deadline",
+      "unlinked_gallery_years": "after the photo was taken"
+    },
+    "formerTitle": "Former members",
+    "formerText": "Are blocked automatically from the day after they leave. Their data is kept – no retention period is needed for this.",
+    "proposalsHint": "hocX checks daily. “Check now” calculates the suggestions immediately but does not apply anything.",
+    "refreshed": "{count, plural, one {Checked: # suggestion open.} other {Checked: # suggestions open.}}",
+    "refreshedNone": "Checked: no suggestions.",
+    "filter": {
+      "all": "All",
+      "submission_upload": "Submissions",
+      "gallery_image": "Gallery images"
+    },
+    "kindLabel": {
+      "submission_upload": "Submission",
+      "gallery_image": "Gallery image"
+    },
+    "columns": {
+      "select": "Selection",
+      "entry": "Entry",
+      "kind": "Type",
+      "referenceDate": "Reference date"
+    },
+    "selectItem": "Select {label}",
+    "selectionLabel": "Selected suggestions",
+    "selectedCount": "{count} selected",
+    "selectAllCount": "Select all {count}",
+    "selectNone": "Clear selection",
+    "applyTitle": "{count, plural, one {Apply one suggestion?} other {Apply # suggestions?}}",
+    "applySubmissions": "{count, plural, one {# submission: files including previews are deleted permanently.} other {# submissions: files including previews are deleted permanently.}}",
+    "applyGallery": "{count, plural, one {# gallery image is deleted permanently.} other {# gallery images are deleted permanently.}}",
+    "applyIrreversible": "This cannot be undone. Every action is recorded in the activity log.",
+    "applyConfirmLabel": "Delete permanently",
+    "dismissTitle": "{count, plural, one {Discard one suggestion?} other {Discard # suggestions?}}",
+    "dismissConfirm": "The entries are kept and will not be suggested again."
   },
   "eventFields": {
     "eyebrow": "Special event fields",
@@ -956,7 +1096,23 @@
       "account": "Account",
       "role": "Role",
       "document": "Document"
-    }
+    },
+    "cardTitle": "Data processing agreement (DPA)",
+    "acceptTitle": "Accept agreement?",
+    "facts": {
+      "status": "Status",
+      "version": "Current version",
+      "acceptedBy": "Accepted by",
+      "acceptedAt": "On"
+    },
+    "versionValue": "{version} · valid from {date}",
+    "acceptedByValue": "{name} ({role})",
+    "whatsNew": "What’s new?",
+    "validFrom": "Valid from {date}",
+    "whatsNewTitle": "New in version {version}",
+    "whatsNewText": "Your organization has accepted version {previous} so far; it remains in force until you accept. The changes are in the agreement text below.",
+    "documentLabel": "Agreement text",
+    "hashLabel": "Checksum of the text (SHA-256)"
   },
   "mediaSettings": {
     "title": "Videos",

@@ -29,6 +29,19 @@ Installationen aktualisieren können.
   Mail) und Mustertexte. Aufbewahrung 5 Jahre ab Abschluss bzw. letzter Meldung, Job
   `privacy_breach_retention` (täglich). Migration `0431_privacy_breach`, Passkey-Zweck `privacy-breach`.
 
+### Geändert
+
+- **Einstellungen › Datenschutz neu gestaltet** (Design 2026-11-30): vier Übersichtskarten zeigen den
+  Stand und sind zugleich die Reiter (Pfeiltasten, Adresse `?tab=`): *Vertrag & Hinweise* (AVV mit
+  Stand, Version, wer wann angenommen hat, «Was ist neu?», Verlauf; Link zu den eigenen
+  Datenschutzhinweisen mit Vorschau, wie die Abgabebox ihn zeigt), *Sichtbarkeit* (Statistik-Schalter
+  mit Übersicht «Wer sieht was», Sichtbarkeit von Dateien), *Aufbewahrung* (bisher eigene Seite; Fristen
+  als Schalter, Vorschläge als Tabelle mit Filter nach Art, Mehrfachauswahl, Rückfrage mit Anzahl je
+  Art auch beim Verwerfen) und *Gesamtexport* (Inhalt, Bestellung mit Rückfrage, danach wie bisher die
+  Zwei-Faktor-Bestätigung, Tabelle der bisherigen Exporte). `/tenant-settings/retention` leitet auf
+  den Bereich weiter; die Mail «Export bereit» verlinkt direkt den Bereich Gesamtexport. Funktionen und
+  Backend unverändert.
+
 ### Wichtig beim Update
 
 - Wer das Verzeichnis bisher ausserhalb der Anwendung geführt hat (RUNBOOK 28.6), überträgt die

@@ -3,14 +3,16 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { ActionIcon } from "@/components/ui/action-icons";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import { Modal } from "@/components/ui/modal";
-import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatDate, formatDateTime } from "@/lib/utils/format";
+
+import { PrivacyCallout, PrivacyCard, PrivacyFacts } from "./privacy-shared";
 
 export type DpaVersion = {
   id: string;
@@ -40,11 +42,16 @@ export type DpaState = {
   history: DpaAcceptance[];
 };
 
-// Mandanten-Einstellungen → Datenschutz: Auftragsbearbeitungsvertrag (AVV) ansehen, herunterladen,
-// annehmen, Verlauf. Angeboten wird er erst, wenn der Betreiber eine Version veröffentlicht hat;
-// eine fehlende Annahme sperrt nichts (LEG-003).
-export function DpaSection({ initialState, autoOpen = false }: { initialState: DpaState; autoOpen?: boolean }) {
+const STANDARD_ROLES = new Set(["admin", "writer", "kassier", "reader"]);
+
+// Mandanten-Einstellungen → Datenschutz › «Vertrag & Hinweise» (Design 2026-11-30): Auftragsbearbeitungsvertrag
+// (AVV) mit Stand, Version, Annahme, Ansehen/Herunterladen/Annehmen und Verlauf der Annahmen. Backend
+// routes/dpa.py (Annahme mit Step-up, Audit); Hinweis-Popup beim Öffnen: legal-notice-prompt.tsx.
+// Angeboten wird er erst, wenn der Betreiber eine Version veröffentlicht hat; eine fehlende Annahme
+// sperrt nichts (LEG-003).
+export function DpaSection({ initialState, autoOpen = false, onChange }: { initialState: DpaState; autoOpen?: boolean; onChange?: (state: DpaState) => void }) {
   const t = useTranslations("tenantSettings.dpa");
+  const tNav = useTranslations("nav");
   const locale = useLocale();
   const toast = useToast();
   const confirm = useConfirm();
@@ -53,17 +60,32 @@ export function DpaSection({ initialState, autoOpen = false }: { initialState: D
   const [viewing, setViewing] = useState(autoOpen && initialState.pending);
   const [busy, setBusy] = useState(false);
   const current = state.current;
+  const acceptance = current ? state.history.find((item) => item.version_id === current.id) ?? null : null;
+  // Zuletzt angenommene andere Version (für «Was ist neu?»)
+  const previous = current ? state.history.find((item) => item.version_id !== current.id) ?? null : null;
+
+  /** Standardrollen übersetzt, eigene Rollen wie gespeichert (Nachweis). */
+  function roleLabel(value: string): string {
+    return value
+      .split(", ")
+      .map((part) => (STANDARD_ROLES.has(part) ? tNav(`roles.${part}`) : part))
+      .join(", ");
+  }
 
   async function accept() {
     if (!current || busy) return;
     const ok = await confirm({
+      title: t("acceptTitle"),
       message: t("acceptConfirm", { version: current.version }),
       confirmLabel: t("acceptButton"),
     });
     if (!ok) return;
     setBusy(true);
     try {
-      setState(await browserApiFetch<DpaState>("/api/dpa/accept", { method: "POST", body: JSON.stringify({ version_id: current.id }) }));
+      // Step-up (frische Anmeldung) fragt browserApiFetch bei Bedarf selbst ab
+      const next = await browserApiFetch<DpaState>("/api/dpa/accept", { method: "POST", body: JSON.stringify({ version_id: current.id }) });
+      setState(next);
+      onChange?.(next);
       setViewing(false);
       toast(t("accepted"), "success");
     } catch (error) {
@@ -73,78 +95,99 @@ export function DpaSection({ initialState, autoOpen = false }: { initialState: D
     }
   }
 
-  return (
-    <section className="card docverify-card settings-anchor" id="privacy-dpa">
-      <div className="docverify-card-head">
-        <h2 className="docverify-heading">{t("title")}</h2>
-        {current ? (
-          <Badge variant={state.accepted_current ? "success" : "warning"}>{state.accepted_current ? t("statusAccepted") : t("statusPending")}</Badge>
-        ) : null}
+  if (!current) {
+    return (
+      <div className="privacy-stack settings-anchor" id="privacy-dpa">
+        <PrivacyCallout tone="neutral" title={t("cardTitle")}>{t("notAvailable")}</PrivacyCallout>
       </div>
-      <p className="muted">{t("intro")}</p>
-      {!current ? (
-        <p className="muted">{t("notAvailable")}</p>
-      ) : (
-        <>
-          {state.pending ? (
-            <StatusBanner tone="neutral" message={state.history.length > 0 ? t("pendingNewVersion", { version: current.version }) : t("pendingFirst")} />
-          ) : null}
-          <p>
-            <strong>{current.title}</strong>
-            <br />
-            <span className="muted">{t("versionLine", { version: current.version, date: formatDate(current.valid_from) })}</span>
-          </p>
-          <div className="table-actions table-actions-start">
+    );
+  }
+
+  return (
+    <div className="privacy-stack settings-anchor" id="privacy-dpa">
+      <PrivacyCard
+        title={t("cardTitle")}
+        actions={
+          <>
             <button type="button" className="button-secondary" onClick={() => setViewing(true)}>{t("viewButton")}</button>
+            <a className="button-icon" href={`/api/dpa/${current.id}/document`} download aria-label={t("downloadVersion", { version: current.version })} title={t("downloadVersion", { version: current.version })}>
+              <ActionIcon name="download" />
+            </a>
+            {state.pending ? (
+              <button type="button" className="button-primary" disabled={busy} onClick={() => void accept()}>{t("acceptButton")}</button>
+            ) : null}
+          </>
+        }
+      >
+        <PrivacyFacts
+          items={[
+            {
+              label: t("facts.status"),
+              value: <Badge variant={state.accepted_current ? "success" : "warning"} dot>{state.accepted_current ? t("statusAccepted") : t("statusPending")}</Badge>,
+            },
+            { label: t("facts.version"), value: t("versionValue", { version: current.version, date: formatDate(current.valid_from) }) },
+            {
+              label: t("facts.acceptedBy"),
+              value: acceptance ? t("acceptedByValue", { name: acceptance.accepted_by_name ?? t("accountGone"), role: roleLabel(acceptance.accepted_role) }) : "–",
+              muted: !acceptance,
+            },
+            { label: t("facts.acceptedAt"), value: acceptance ? formatDateTime(acceptance.accepted_at, locale) : "–", muted: !acceptance },
+          ]}
+        />
+      </PrivacyCard>
+
+      {state.pending ? (
+        <PrivacyCallout
+          tone="warning"
+          action={<button type="button" className="button-secondary" onClick={() => setViewing(true)}>{t("whatsNew")}</button>}
+        >
+          {state.history.length > 0 ? t("pendingNewVersion", { version: current.version }) : t("pendingFirst")}
+        </PrivacyCallout>
+      ) : null}
+
+      <PrivacyCard title={t("historyTitle")} count={state.history.length}>
+        <DataTable columns={[t("columns.version"), t("columns.acceptedAt"), t("columns.account"), t("columns.role"), t("columns.document")]} emptyMessage={t("historyEmpty")}>
+          {state.history.map((item) => (
+            <tr key={item.version_id}>
+              <td className="privacy-mono">{item.version}</td>
+              <td>{formatDateTime(item.accepted_at, locale)}</td>
+              <td className={item.accepted_by_name ? undefined : "muted"}>{item.accepted_by_name ?? t("accountGone")}</td>
+              <td className="muted">{roleLabel(item.accepted_role)}</td>
+              <td>
+                <a className="button-icon-soft" href={`/api/dpa/${item.version_id}/document`} download aria-label={t("downloadVersion", { version: item.version })} title={t("downloadVersion", { version: item.version })}>
+                  <ActionIcon name="download" />
+                </a>
+              </td>
+            </tr>
+          ))}
+        </DataTable>
+      </PrivacyCard>
+
+      <Modal
+        open={viewing}
+        onClose={() => setViewing(false)}
+        title={t("viewTitle", { version: current.version })}
+        description={t("validFrom", { date: formatDate(current.valid_from) })}
+        size="wide"
+      >
+        <div className="grid">
+          {state.pending && previous ? (
+            <PrivacyCallout tone="info" title={t("whatsNewTitle", { version: current.version })}>
+              {t("whatsNewText", { previous: previous.version })}
+            </PrivacyCallout>
+          ) : null}
+          <span className="field-label">{t("documentLabel")}</span>
+          {/* Text als reiner Text (kein HTML aus Daten): Markdown bleibt lesbar */}
+          <div className="dpa-document" tabIndex={0} role="document" aria-label={current.title}>{current.body_markdown}</div>
+          <PrivacyFacts stacked items={[{ label: t("hashLabel"), value: <span className="privacy-mono privacy-hash">{current.content_sha256}</span> }]} />
+          <div className="modal-actions">
             <a className="button-secondary" href={`/api/dpa/${current.id}/document`} download>{t("downloadButton")}</a>
             {state.pending ? (
               <button type="button" className="button-primary" disabled={busy} onClick={() => void accept()}>{t("acceptButton")}</button>
             ) : null}
           </div>
-        </>
-      )}
-
-      {state.history.length > 0 ? (
-        <>
-          <h3 className="docverify-heading">{t("historyTitle")}</h3>
-          <DataTable columns={[t("columns.version"), t("columns.acceptedAt"), t("columns.account"), t("columns.role"), t("columns.document")]} emptyMessage={t("historyEmpty")}>
-            {state.history.map((item) => (
-              <tr key={item.version_id}>
-                <td>{item.version}</td>
-                <td>{formatDateTime(item.accepted_at, locale)}</td>
-                <td>{item.accepted_by_name ?? t("accountGone")}</td>
-                <td>{item.accepted_role}</td>
-                <td>
-                  <a className="button-secondary" href={`/api/dpa/${item.version_id}/document`} download aria-label={t("downloadVersion", { version: item.version })}>
-                    {t("downloadButton")}
-                  </a>
-                </td>
-              </tr>
-            ))}
-          </DataTable>
-        </>
-      ) : null}
-
-      <Modal
-        open={viewing && !!current}
-        onClose={() => setViewing(false)}
-        title={current ? t("viewTitle", { version: current.version }) : t("title")}
-        size="wide"
-      >
-        {current ? (
-          <div className="grid">
-            {/* Text als reiner Text (kein HTML aus Daten): Markdown bleibt lesbar */}
-            <div className="dpa-document" tabIndex={0} role="document" aria-label={current.title}>{current.body_markdown}</div>
-            <p className="field-help">{t("hashLine", { hash: current.content_sha256 })}</p>
-            <div className="modal-actions">
-              <a className="button-secondary" href={`/api/dpa/${current.id}/document`} download>{t("downloadButton")}</a>
-              {state.pending ? (
-                <button type="button" className="button-primary" disabled={busy} onClick={() => void accept()}>{t("acceptButton")}</button>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
+        </div>
       </Modal>
-    </section>
+    </div>
   );
 }
