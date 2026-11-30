@@ -8,6 +8,15 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Sicherheit
+
+- **Domain- und Mandanten-Routen ohne Existenz-Orakel.** `/api/tenants/{id}/…` (Abo, Forderungen,
+  Domains, Logo-Änderung) antworten für fremde Mandanten wie für unbekannte mit 404 (bisher 403);
+  `/domains/{domain_id}` und `/domains/{domain_id}/verify` lösen die Domain nur im eigenen Mandanten auf,
+  fremde und unbekannte Domain-IDs ergeben dieselbe Antwort (Nachtlauf 2026-11-29).
+- **Passkey-Registrierung:** eine bereits plattformweit vergebene Credential-ID ergibt auch in einer an
+  den Mandanten gebundenen Session 409 statt eines Serverfehlers (Nachtlauf 2026-11-29).
+
 ## [1.9.0] - 2026-11-30
 
 ### Neu

@@ -20,6 +20,7 @@ from app.schemas.user import TenantDomainCreate, TenantDomainRead, TenantLookupR
 from app.services import public_id_service, tenant_trust_service
 from app.services.tenant_service import (
     TenantService,
+    _domain_error,
     build_tenant_profile_image_url,
     can_view_tenant_logo,
     tenant_logo_is_public,
@@ -30,6 +31,26 @@ from app.core.offload import run_coroutine_in_thread
 
 router = APIRouter()
 service = TenantService()
+
+
+def _resolve_own_tenant(db: Session, tenant_id: uuid.UUID, user: CurrentUser) -> int:
+    """Mandant aus dem Pfad nur auflösen, wenn es der aktuelle Mandant des Kontos ist
+    (SECURITY-RULES 1.1/1.6, Nachtlauf 2026-11-29 Verdacht 1): ein fremder und ein unbekannter
+    Mandant ergeben dieselbe 404, statt 403 vs. 404. Rechte im eigenen Mandanten prüft danach
+    der Service (403 nur für den eigenen, ohnehin bekannten Mandanten)."""
+    internal_id = public_id_service.resolve_internal_id(db, Tenant, tenant_id)  # nosemgrep: public-id-lookup-without-tenant -- Tenant hat keine tenant_id; direkt danach Vergleich mit current_tenant_id
+    if internal_id is None or internal_id != user.current_tenant_id:
+        raise HTTPException(status_code=404, detail="Tenant not found")
+    return internal_id
+
+
+def _resolve_own_domain(db: Session, domain_id: uuid.UUID, tenant_internal_id: int) -> int:
+    """Domain nur innerhalb des eigenen Mandanten auflösen; unbekannte und fremde Domain-IDs
+    ergeben dieselbe Antwort wie der Service bei einer fehlenden Zeile."""
+    internal_id = public_id_service.resolve_internal_id(db, TenantDomain, domain_id, tenant_id=tenant_internal_id)
+    if internal_id is None:
+        raise HTTPException(status_code=404, detail=_domain_error("not_found", "Domain nicht gefunden"))
+    return internal_id
 
 
 @router.get("/tenants", response_model=list[TenantRead])
@@ -110,9 +131,7 @@ async def _patch_tenant_impl(  # loop-ok: nur über run_coroutine_in_thread (cor
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    internal_id = public_id_service.resolve_internal_id(db, Tenant, tenant_id)
-    if internal_id is None:
-        raise HTTPException(status_code=404, detail="Tenant not found")
+    internal_id = _resolve_own_tenant(db, tenant_id, user)
     try:
         tenant = await service.update_tenant(
             db, internal_id, user, TenantUpdate(name=name), profile_image
@@ -131,9 +150,7 @@ def get_tenant_subscription(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    internal_id = public_id_service.resolve_internal_id(db, Tenant, tenant_id)
-    if internal_id is None:
-        raise HTTPException(status_code=404, detail="Tenant not found")
+    internal_id = _resolve_own_tenant(db, tenant_id, user)
     result = service.get_subscription(db, internal_id, user)
     if result is None:
         raise HTTPException(status_code=404, detail="Tenant not found")
@@ -146,9 +163,7 @@ def get_tenant_charges(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    internal_id = public_id_service.resolve_internal_id(db, Tenant, tenant_id)
-    if internal_id is None:
-        raise HTTPException(status_code=404, detail="Tenant not found")
+    internal_id = _resolve_own_tenant(db, tenant_id, user)
     result = service.get_charges(db, internal_id, user)
     if result is None:
         raise HTTPException(status_code=404, detail="Tenant not found")
@@ -212,9 +227,7 @@ def list_tenant_domains(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    internal_id = public_id_service.resolve_internal_id(db, Tenant, tenant_id)
-    if internal_id is None:
-        raise HTTPException(status_code=404, detail="Tenant not found")
+    internal_id = _resolve_own_tenant(db, tenant_id, user)
     return service.list_domains(db, internal_id, user)
 
 
@@ -225,9 +238,7 @@ def create_tenant_domain(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    internal_id = public_id_service.resolve_internal_id(db, Tenant, tenant_id)  # nosemgrep: public-id-lookup-without-tenant -- require_manageable prüft direkt danach
-    if internal_id is None:
-        raise HTTPException(status_code=404, detail="Tenant not found")
+    internal_id = _resolve_own_tenant(db, tenant_id, user)
     # Each create/verify/delete triggers a full Traefik dynamic-config rewrite + reload (and
     # verify can trigger a Let's-Encrypt certificate request) - cap how often a tenant can do
     # that instead of leaving it fully unbounded.
@@ -247,10 +258,7 @@ def verify_tenant_domain(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    tenant_internal_id = public_id_service.resolve_internal_id(db, Tenant, tenant_id)
-    domain_internal_id = public_id_service.resolve_internal_id(db, TenantDomain, domain_id)
-    if tenant_internal_id is None or domain_internal_id is None:
-        raise HTTPException(status_code=404, detail="Tenant or domain not found")
+    tenant_internal_id = _resolve_own_tenant(db, tenant_id, user)
     # Erst Rechte, dann Kontingent (Audit MAIN-SEC-008): sonst verbrauchen Fremde mit
     # 403-Requests das Stundenkontingent des Mandanten.
     service.require_manageable(tenant_internal_id, user)
@@ -258,6 +266,8 @@ def verify_tenant_domain(
     # klickt, solange das DNS noch nicht durch ist, darf sich nicht das Löschen sperren. Eine
     # erfolglose Prüfung schreibt Traefik nicht neu, kostet nur DNS-Abfragen.
     enforce_rate_limit(f"tenant-domain-verify:{tenant_internal_id}", limit=DOMAIN_VERIFY_LIMIT_PER_HOUR, period_seconds=3600)
+    # Domain erst nach der Rechteprüfung und nur im eigenen Mandanten auflösen
+    domain_internal_id = _resolve_own_domain(db, domain_id, tenant_internal_id)
     return service.verify_domain(db, tenant_internal_id, user, domain_internal_id)
 
 
@@ -268,14 +278,12 @@ def delete_tenant_domain(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    tenant_internal_id = public_id_service.resolve_internal_id(db, Tenant, tenant_id)
-    domain_internal_id = public_id_service.resolve_internal_id(db, TenantDomain, domain_id)
-    if tenant_internal_id is None or domain_internal_id is None:
-        raise HTTPException(status_code=404, detail="Tenant or domain not found")
+    tenant_internal_id = _resolve_own_tenant(db, tenant_id, user)
     # Erst Rechte, dann Kontingent (Audit MAIN-SEC-008): sonst verbrauchen Fremde mit
     # 403-Requests das Stundenkontingent des Mandanten.
     service.require_manageable(tenant_internal_id, user)
     require_recent_auth(user, kind=ADMIN, action="tenant.domain_delete")
     enforce_rate_limit(f"tenant-domain-delete:{tenant_internal_id}", limit=DOMAIN_DELETE_LIMIT_PER_HOUR, period_seconds=3600)
+    domain_internal_id = _resolve_own_domain(db, domain_id, tenant_internal_id)
     service.delete_domain(db, tenant_internal_id, user, domain_internal_id)
     return {"message": "Domain removed"}
