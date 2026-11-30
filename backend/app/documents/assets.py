@@ -28,6 +28,16 @@ ASSET_DIR = "document_assets"
 IMAGE_TYPES = {"PNG": ("image/png", ".png"), "JPEG": ("image/jpeg", ".jpg"), "WEBP": ("image/webp", ".webp")}
 FONT_SUFFIXES = {".ttf": "font/ttf", ".otf": "font/otf"}
 MAX_IMAGE_PIXELS = 6000
+# Typen, die die Asset-Route ausliefert; alles andere (z. B. ein importierter fremder MIME-Wert)
+# geht als application/octet-stream und Download raus (Security-Audit 2026-11-28, C-04).
+SERVABLE_MIME_TYPES = frozenset({mime for mime, _suffix in IMAGE_TYPES.values()} | set(FONT_SUFFIXES.values()))
+
+
+def served_media_type(mime_type: str | None) -> tuple[str, bool]:
+    """(Media-Type, als Download) für die Auslieferung eines Assets."""
+    if mime_type in SERVABLE_MIME_TYPES:
+        return mime_type, False
+    return "application/octet-stream", True
 IMAGE_CATEGORIES = ("logo", "letterhead", "background", "watermark", "graphic", "image")
 
 
@@ -140,7 +150,10 @@ async def create_asset(  # loop-ok: nur im Worker-Thread (core/offload.run_corou
     status = (await scanner.scan_many([content], host=settings.clamav_host, port=settings.clamav_port))[0]
     if status == "infected":
         raise AssetValidationError("apiError.infected")
-    if status == "error":
+    if status != "clean":
+        # «error» und «pending» (ClamAV nicht erreichbar/kein Slot): Assets haben keinen Scan-Status
+        # und keinen Rescan - fail-closed ablehnen, die Person versucht es später erneut
+        # (Security-Audit 2026-11-28, C-03).
         raise AssetValidationError("apiError.scanFailed")
     # Assets zählen zum Speicherkontingent des Mandanten wie jede andere Datei (Nachtlauf
     # 2026-11-19: vorher weder geprüft noch gezählt).
