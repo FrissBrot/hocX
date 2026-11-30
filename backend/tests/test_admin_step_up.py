@@ -131,6 +131,11 @@ STEP_UP = {
     ("POST", "/api/admin/auth-security/export"): "security-export",
     ("POST", "/api/admin/auth-security/events/{event_id}/resolve-subject"): "security-resolve",
     ("POST", "/api/admin/cloud-imports/{job_id}/cancel"): "cloud-import-cancel",
+    # Handaktionen 1.10: Sammelaktionen und «Job ausführen»
+    ("POST", "/api/admin/tenants/bulk/subscription"): "tenant-bulk",
+    ("POST", "/api/admin/tenants/bulk/announcement"): "tenant-bulk",
+    ("POST", "/api/admin/cashflow/charges/bulk"): "charge-bulk",
+    ("POST", "/api/admin/jobs/{job_name}/run"): "job-run",
     ("POST", "/api/admin/auth-security/events/{event_id}/block"): "security-block",
     # 1.6: Vorfälle (Status, Zuständig, Notizen) und Netzsperre aus dem Vorfall
     ("POST", "/api/admin/auth-security/incidents/{incident_id}/status"): "security-incident",
