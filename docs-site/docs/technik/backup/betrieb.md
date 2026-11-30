@@ -213,3 +213,77 @@ Verbindungsabbrüche und beschädigte Repositories. **Auf der echten Box einmali
    Platz frei (Box-Belegung in der Hetzner-Konsole unverändert).
 4. Restore-Test im Admin-Portal erfolgreich.
 5. Automatische Snapshots der Box aktiv.
+
+## Wiederherstellungsziele und Notfallmappe
+
+Security-Audit 2026-11-28, H-01/H-02. Die Zielwerte sind ein **Vorschlag, vom Betreiber zu
+bestätigen**; bis zur Bestätigung gelten sie als Arbeitsgrundlage.
+
+### RPO und RTO
+
+| Ziel | Vorschlag | Grundlage |
+|---|---|---|
+| **RPO** (maximaler Datenverlust) | = Backup-Intervall, Standard **6 h** | `backup_settings.interval_hours` (Default 6, `backend/app/models/backup_entities.py`), einstellbar unter System → Backups → Einstellungen |
+| **RTO** (bis zum Wiederanlauf) | **8 h** für Neuaufbau auf neuem Server inkl. Restore aller Objekte | Weg «Server verloren» ([Wiederherstellung](restore.md)); wächst mit der Datenmenge |
+
+**Alarmschwellen aus dem RPO** (`backend/app/services/backup_admin_service.py`, Problem `overdue`):
+
+- **Warnung** nach Intervall + 90 min (Standard 7 h 30 min seit dem letzten erfolgreichen Punkt):
+  das RPO ist knapp verletzt; die 90 min sind Toleranz für einen langen Lauf (Erstsicherung,
+  grosser Dump, langsame Box), damit nicht jeder normale Lauf einen Alarm auslöst.
+- **Kritisch** nach 2 × Intervall + 1 h (Standard 13 h): ein ganzer planmässiger Lauf fehlt, das
+  RPO ist um mehr als ein Intervall überschritten. Das ist zugleich der schlechteste unbemerkte
+  Datenverlust bei Serververlust.
+- Wer das Intervall ändert, ändert damit RPO und beide Schwellen.
+
+**Kein PITR nötig**, solange das beschlossene RPO nicht kleiner ist als das Backup-Intervall. Wird
+ein kleineres RPO verlangt, zuerst das Intervall verkürzen; WAL-Archivierung erst darunter.
+
+**RTO messen:** Der monatliche Restore-Test speichert seine Dauer in `restore_test_details`
+(`duration_seconds`, je Sicherungspunkt). Er stellt nicht den ganzen Bestand auf einem neuen
+Server her und ist deshalb nur eine Untergrenze. Massgebend ist die Zeit einer DR-Übung «neuer
+Server» (Abschnitt 8 des RUNBOOK + `deploy.sh prod --restore-from-backup`), gemessen vom Start der
+Bereitstellung bis zur Freigabe der Wartung. Liegt sie über dem RTO: Ziel anpassen oder Ablauf
+beschleunigen. Eine Anzeige der Restore-Dauer im Admin-Portal gibt es noch nicht.
+
+Ergebnis festhalten:
+
+| Datum | Art (Restore-Test / DR-Übung) | Datenmenge (DB, Objekte) | Dauer | RTO eingehalten | Bemerkung |
+|---|---|---|---|---|---|
+| `[…]` | | | | | |
+
+### Notfallmappe
+
+Secrets und Konfiguration sind bewusst nicht im Backup ([Architektur](architektur.md)). Ohne
+aktuelle Mappe ist ein Restore auf einem neuen Server nicht oder nur mit Verlusten möglich
+(zweite Faktoren, Speicher-Zugangsdaten, Exporte; ohne Passphrase oder Schlüssel-Export **alle**
+Backups).
+
+Inhalt (Checkliste):
+
+- [ ] aktuelle `.env` mit **allen** Secrets (insbesondere `ADMIN_AUTH_SECRET`, `AUTH_SECRET`,
+  `EXPORT_ENCRYPTION_KEY`, DB-Rollenpasswörter, `CLOUD_IMPORT_TOKEN_KEY`, `CONNECTIONS_SECRET_KEY`)
+- [ ] `STORAGE_CREDENTIALS_KEY` (zusätzlich gesondert vermerkt)
+- [ ] Borg-Passphrase (`BACKUP_PASSPHRASE`) und Schlüssel-Export (`cli export-key --paper`),
+  Repository-ID, Host-Key-Fingerprint der Storage Box
+- [ ] Backup-SSH-Schlüssel und Wartungsschlüssel (Ort des Wartungsschlüssels, nicht auf dem Server)
+- [ ] Zugänge: Storage-Box-/Hetzner-Konsole (mit 2FA), DNS (Cloudflare), Container-Registry und
+  GitHub (GHCR), OpenZiti (Controller, Admin-Identitäten), Hoster des Servers
+- [ ] Ablageort von Vorgängerwerten, die nach einer Rotation für Restores älterer Punkte nötig
+  sind (als «ersetzt» bzw. «kompromittiert» gekennzeichnet, RUNBOOK Abschnitt 31.5)
+- [ ] **Prüfdatum** und hocX-Version des Stands
+
+Regeln:
+
+- **Nach jedem Deploy, der Secrets neu erzeugt, aktualisieren.** `scripts/lib/env_migrate.sh`
+  meldet das in der Deploy-Ausgabe als «.env auf aktuelles Schema migriert (Sicherung: …)» mit
+  Zeilen «ergaenzt: <NAME> (neu erzeugt)». Ebenso nach jeder Rotation (RUNBOOK 31.5) und nach
+  jeder Änderung der Backup-Zugänge.
+- **Halbjährlich kontrollieren:** Variablennamen der Mappe gegen die `.env` des Servers abgleichen
+  (nur Namen und Vollständigkeit, keine Werte kopieren), Lesbarkeit des Schlüssel-Exports prüfen,
+  Prüfdatum setzen. Nächste Kontrolle: `[Datum]`.
+- **Hinterlegung:** offline und verschlüsselt an `[Ort 1]`, zweite Kopie an `[Ort 2]`; zugänglich
+  für **zwei Personen** `[Name 1]`, `[Name 2]`, damit der Ausfall einer Person den Restore nicht
+  verhindert. Passphrase und Schlüssel-Export getrennt voneinander aufbewahren.
+- Eine automatische Prüfung (Fingerabdruck der Secret-Namen, «Mappe bestätigt am» im
+  Systemstatus) gibt es noch nicht.

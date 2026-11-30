@@ -1,5 +1,8 @@
 # FINDINGS
 
+> **Abgelöst durch [`REGISTER.md`](REGISTER.md) (2026-11-30).** Historischer Stand des Audits
+> 2026-09-30; neue und offene Funde nur noch im Register führen.
+
 Konsolidiert aus `findings-draft/fork-a..e-*.md` (Phase 2, 2026-09-30). Reihenfolge:
 Critical → High → Medium → Low → Info. Bisher **keine Critical/High** gefunden — die in
 Phase 1 als höchstes Risiko eingestufte Tenant-Isolation-Hypothese (I3) hat sich bei der

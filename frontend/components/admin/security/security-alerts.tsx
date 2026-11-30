@@ -9,10 +9,11 @@ import { DataTable } from "@/components/ui/data-table";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useAdminResource } from "@/components/admin/security/use-admin-resource";
 import { incidentLabel, statusVariant } from "@/lib/admin/security-incidents";
+import { ALERT_RULES } from "@/components/admin/security/security-alert-rules";
 import { formatDateTime } from "@/lib/utils/format";
 import type { AuthAlert } from "@/types/admin-security";
 
-const KNOWN_RULES = new Set(["stuffing", "spraying", "account_attack", "admin_mfa", "admin_new_device", "blocks", "network", "cross_tenant", "tenant", "limiter"]);
+const KNOWN_RULES = new Set<string>(ALERT_RULES);
 
 /** Tabelle der ausgelösten Alarmregeln. Titel kommen aus den Übersetzungen (je Regel), der
  * Schlüssel `auth:<regel>[:<pseudonym>]` entspricht dem Problemschlüssel im Systemmonitor. Ab 1.6

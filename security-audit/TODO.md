@@ -1,5 +1,8 @@
 # TODO — Audit-Queue
 
+> **Abgelöst durch [`REGISTER.md`](REGISTER.md) (2026-11-30).** Historische Arbeitsliste des Audits
+> 2026-09-30; offene Punkte nur noch im Register führen.
+
 Reihenfolge ist absichtlich: erst Inventar, dann Kern-Sicherheitsmodell (Auth/Tenant),
 dann Fläche nach Fläche. Nicht zufällig zwischen Bereichen springen.
 

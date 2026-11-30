@@ -295,7 +295,11 @@
       "cross_tenant": "Schema di attacco su più mandanti",
       "tenant": "Molti account di un mandante con tentativi falliti",
       "limiter": "Protezione degli accessi (Redis) disturbata",
-      "unknown": "Altra regola"
+      "unknown": "Altra regola",
+      "stepup_failures": "Conferme fallite ripetute (step-up)",
+      "authz_probe": "Account che sonda dati o funzioni altrui",
+      "rls_violation": "Il database nega l’accesso (RLS/permessi)",
+      "privileged_new_country": "Account amministrativo da nuovo paese e nuovo dispositivo"
     },
     "clearsAt": "Si risolve da sé alle {time} se nel frattempo non succede nulla di nuovo (finestra di {minutes, plural, one {# minuto} other {# minuti}} dall'ultimo evento).",
     "openTitle": "Avvisi attivati",
@@ -378,7 +382,11 @@
       "network": "tentativi",
       "cross_tenant": "mandanti",
       "tenant": "account",
-      "limiter": "guasti"
+      "limiter": "guasti",
+      "stepup_failures": "errori",
+      "authz_probe": "picchi",
+      "rls_violation": "errori",
+      "privileged_new_country": "accessi"
     },
     "conditions": {
       "stuffing": "Almeno {threshold} tentativi falliti (max. tra minimo e fattore × tasso abituale) da molte reti in {minutes} minuti. Attiva la modalità attacco.",
@@ -390,7 +398,11 @@
       "network": "Almeno {threshold} tentativi falliti da una rete (IPv4 /24, IPv6 /48) in {minutes} minuti.",
       "cross_tenant": "Tentativi falliti da una rete contro almeno {threshold} mandanti in {minutes} minuti.",
       "tenant": "Almeno {threshold} account diversi di un mandante con tentativi falliti in {minutes} minuti.",
-      "limiter": "Almeno {threshold} guasto del limitatore in {minutes} minuti. I dispositivi sconosciuti vengono allora respinti."
+      "limiter": "Almeno {threshold} guasto del limitatore in {minutes} minuti. I dispositivi sconosciuti vengono allora respinti.",
+      "stepup_failures": "Almeno {threshold} conferme fallite per azioni critiche su un account in {minutes} minuti – forse una sessione compromessa.",
+      "authz_probe": "Un account connesso riceve molti rifiuti (403/404), p. es. provando ID altrui. Almeno {threshold} picco in {minutes} minuti.",
+      "rls_violation": "Almeno {threshold} errore del database 42501 (row-level security o permessi mancanti) in {minutes} minuti. Sempre critico.",
+      "privileged_new_country": "Un account con diritti amministrativi accede da un dispositivo sconosciuto in un paese non visto da 90 giorni ({minutes} minuti)."
     },
     "title": "Regole",
     "description": "Le soglie si modificano nella configurazione del server e qui sono solo visualizzate.",

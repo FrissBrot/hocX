@@ -309,6 +309,17 @@ class Settings(BaseSettings):
     auth_alert_blocks_per_hour: int = 10
     auth_alert_cross_tenant: int = 3
     auth_alert_redis_memory_ratio: float = 0.7
+    # Erkennung nach der Anmeldung (1.9.1, Audit D-01/D-05): abgelehnte Zugriffe (403/404) eines
+    # angemeldeten Kontos in 10 min bzw. fehlgeschlagene Step-up-Bestätigungen eines Kontos in 15 min
+    auth_alert_authz_denials: int = 30
+    auth_alert_stepup_failures: int = 5
+    # Plattform-Admin ohne Passkey (1.9.1, Audit B-02): so lange nach Anlage bzw. Freigabe darf das
+    # Konto den ersten Passkey im Login selbst einrichten; danach nur nach neuer Freigabe (admin_cli)
+    admin_passkey_setup_hours: int = 72
+    # Alarmkanal (1.9.1, Audit D-02): Lebenszeichen per ntfy, wenn so viele Tage nichts gesendet
+    # wurde (0 = aus); Warnung, wenn ein Status-Token gesetzt ist, aber so lange nicht abgefragt wurde
+    alert_heartbeat_days: int = 7
+    alert_status_poll_max_minutes: int = 15
     # Prüfung neuer Passwörter auf bekannte Leaks (SEC-AUTH-015, app/core/password_leak.py):
     # "on" = HIBP-Range-API (k-Anonymität, nur 5 Hex-Zeichen des SHA-1 gehen raus), Rückfall auf die
     # lokale Liste; "local-only" = nur die lokale Liste im Image; "off" = keine Leak-Prüfung.

@@ -13,6 +13,7 @@ from app.auth_security import context as request_context
 from app.auth_security import events
 from app.auth_security import sessions as session_register
 from app.auth_security.guard import consume_factor_attempt, refund_factor_attempt
+from app.core.auth_pseudonym import subject_hash
 from app.core.rate_limit import consume_attempt, release_attempt
 from app.core.secret_crypto import decrypt_secret
 from app.core.security import CurrentUser, issue_session_cookie, verify_password
@@ -24,6 +25,7 @@ from app.schemas.mfa import PasskeyAssertionStartRead
 from app.services.mfa_service import MfaService, claim_totp_counter
 
 _PASSWORD_LIMIT = 10
+STEP_UP_FLOW_TTL_SECONDS = 2 * 60
 _WINDOW = 15 * 60
 
 
@@ -66,7 +68,12 @@ class StepUpService:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "passkey_not_registered", "message": "Kein Passkey auf dieser Domain"})
         self.mfa.limit_self_flow_start(user.user_id)
         challenge = generate_challenge()
-        flow_token = self.mfa._create_flow("step_up_passkey", {"user_id": user.user_id, "challenge": challenge, "rp_id": rp_id, "origin": request_origin})
+        # Eigene, kurze Gültigkeit wie im Plattform-Admin (1.9.1, Audit B-06): der Dialog startet den
+        # Vorgang erst direkt vor der Passkey-Abfrage (step-up-dialog.tsx)
+        flow_token = self.mfa._create_flow(
+            "step_up_passkey", {"user_id": user.user_id, "challenge": challenge, "rp_id": rp_id, "origin": request_origin},
+            ttl_seconds=STEP_UP_FLOW_TTL_SECONDS,
+        )
         return PasskeyAssertionStartRead(
             flow_token=flow_token,
             public_key=build_assertion_options(
@@ -76,8 +83,9 @@ class StepUpService:
         )
 
     def _fail(self, user: CurrentUser, method: str, code: str, message: str) -> HTTPException:
+        # Subjekt-Pseudonym (1.9.1, Audit D-05): Regel stepup_failures je Konto
         events.record(event_type="stepup.failure", outcome="failure", user_id=user.user_id, tenant_id=user.current_tenant_id,
-                      session_id=user.session_id, details={"method": method})
+                      subject_hash=subject_hash(user.email), session_id=user.session_id, details={"method": method})
         return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": code, "message": message})
 
     def _verify_totp(self, db: Session, user: CurrentUser, code: str) -> None:

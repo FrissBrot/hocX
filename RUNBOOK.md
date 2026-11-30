@@ -680,6 +680,9 @@ Fällt das Backend oder der ganze Host aus, kann es selbst nichts mehr melden. D
    angezeigte URL kopieren (`https://<TRAEFIK_DOMAIN>/api/system-status/summary?token=…`).
 2. In Uptime Kuma einen Monitor vom Typ **HTTP(s)** mit dieser URL anlegen, akzeptierte
    Statuscodes `200-299`, Intervall z. B. 60 s, Benachrichtigung über denselben ntfy-Server.
+   Besser das Token nicht in der URL, sondern als Header mitgeben (Uptime Kuma: «Headers»
+   `{"Authorization": "Bearer <token>"}`, URL dann ohne `?token=`) - Query-Parameter landen in
+   Proxy-Logs und im Verlauf des Monitors (Security-Audit D-06). Beide Wege funktionieren.
 
 Der Endpunkt antwortet `200` (`status` = `ok` oder `warning`) bzw. `503` bei einem offenen
 kritischen Problem oder wenn der Systemstatus älter als 3 Minuten ist (`status` = `critical`
@@ -691,6 +694,24 @@ Typ **HTTP(s)** auf `https://<TRAEFIK_WEBSITE_DOMAIN>/`, akzeptierte Statuscodes
 **Zertifikatsablauf-Benachrichtigung** aktivieren. Die Website läuft im `frontend`-Container
 mit; der Systemstatus sieht deshalb nur den Container, nicht ein falsches Routing, fehlendes
 DNS oder ein abgelaufenes Zertifikat der Website-Domain.
+
+### Alarmkanal überwachen (Check `alert_channel`, 1.9.1)
+
+Der Kanal selbst wird überwacht (Security-Audit D-02), sichtbar im Systemstatus und über den
+Statusendpunkt - also auch, wenn ntfy ausfällt:
+
+| Zustand | Status |
+|---|---|
+| ntfy nimmt Meldungen seit über 30 min nicht an (`system_health_event.notified_at` leer) | kritisch, Statusendpunkt `503` |
+| letzter Versand an ntfy gescheitert (auch das Lebenszeichen) | Warnung |
+| ntfy nicht eingerichtet bzw. ausgeschaltet (nur `HOCX_ENVIRONMENT=production`) | Warnung |
+| Statusendpunkt wurde schon abgefragt, aber seit über `ALERT_STATUS_POLL_MAX_MINUTES` (15) min nicht mehr - Uptime Kuma aus oder mit altem Token | Warnung |
+
+Ein Token, das nie abgefragt wurde, gilt als «keine Überwachung von aussen» (kein Problem).
+**Lebenszeichen:** War der Kanal `ALERT_HEARTBEAT_DAYS` (Standard 7, `0` = aus) Tage still, sendet
+hocX eine Nachricht mit Priorität 2 «Lebenszeichen der Überwachung». Bleibt sie am Handy aus,
+ist der Kanal kaputt, obwohl ntfy den Versand angenommen hat (Topic/Abo prüfen). Das gilt nur für
+einen Kanal, der schon einmal zugestellt hat (Testnachricht beim Einrichten).
 
 ### Wenn etwas nicht stimmt
 
@@ -857,6 +878,17 @@ ein geschütztes Backup an und bricht bei Fehlschlag ab (bewusst überspringen:
 | `repository_id_mismatch`, `host_key_mismatch`, `repository_replay` | **nicht** übergehen – möglicher Angriff oder falsches Ziel; Box und Fingerprint manuell prüfen |
 | Worker hängt/abgestürzt | Container startet neu und setzt den Auftrag fort; verwaister Backup-Hold wird automatisch gelöst |
 | Verwaister Borg-Lock nach Absturz | nur wenn sicher kein Worker läuft: `… python -m app.backup.cli break-lock --yes` |
+
+### Wiederherstellungsziele (RPO/RTO) und Notfallmappe
+
+Ausführlich: `docs-site/docs/technik/backup/betrieb.md`, Abschnitt «Wiederherstellungsziele und
+Notfallmappe» (Security-Audit 2026-11-28, H-01/H-02). Kurzfassung, **Vorschlag, vom Betreiber zu
+bestätigen**: RPO = Backup-Intervall (Standard 6 h), RTO = 8 h für Neuaufbau auf neuem Server inkl.
+Restore. Die Warnung «überfällig» (Intervall + 90 min) und der kritische Alarm (2 × Intervall + 1 h)
+leiten sich daraus ab. Die Notfallmappe (`.env` mit allen Secrets, `STORAGE_CREDENTIALS_KEY`,
+Borg-Passphrase und Schlüssel-Export, Zugänge Storage Box/DNS/Registry/OpenZiti) wird nach jedem
+Deploy aktualisiert, dessen Ausgabe «.env auf aktuelles Schema migriert … (neu erzeugt)» zeigt,
+und halbjährlich mit Prüfdatum kontrolliert. Bei einem Sicherheitsvorfall: Abschnitt 31.
 
 ### Löschjournal und geschützte Sicherungspunkte
 
@@ -1265,6 +1297,17 @@ Ausserhalb der Entwicklung startet die API ohne `TRAEFIK_ADMIN_DOMAIN` und `ADMI
 - **Erster Login / nach dem Update / neues Konto:** Nach dem Passwort verlangt die Login-Seite
   zwingend die Einrichtung eines Passkeys (Trust on first use). Erst danach gibt es eine Session;
   vorher erreicht das Konto keine andere Admin-API.
+- **Frist für die Ersteinrichtung (1.9.1, Security-Audit B-02):** Ein Konto ohne Passkey darf den
+  ersten Passkey nur innerhalb von `ADMIN_PASSKEY_SETUP_HOURS` (Standard 72 h) ab Anlage bzw.
+  Freigabe selbst einrichten (`platform_admin.passkey_setup_until`). Danach lehnt der Login nach dem
+  Passwort mit `passkey_setup_expired` ab - das Passwort allein genügt dann nicht mehr. Neu
+  freigeben: eine Owner-Person setzt im Panel ein neues Passwort oder reaktiviert das Konto (beides
+  mit Passkey bestätigt), oder auf dem Host `admin_cli allow-passkey-setup` (siehe unten);
+  `reset-passkeys` setzt die Frist ebenfalls neu. Beim Update auf 1.9.1 bekamen bestehende Konten
+  ohne Passkey 7 Tage. Der Systemcheck «Admin-Konten ohne Passkey» warnt nach 24 h und zählt
+  abgelaufene Fristen. Auch das Bootstrap-Konto aus `INITIAL_ADMIN_PASSWORD` hat die Frist ab dem
+  ersten Start: bei einer neuen Installation innerhalb von 72 h anmelden, sonst zuerst
+  `allow-passkey-setup`.
 - **Weitere Passkeys** (empfohlen: zweites Gerät oder Sicherheitsschlüssel): Profil-Dialog
   (`/admin/security`). Der letzte Passkey lässt sich nicht entfernen. Sicherheitsschlüssel ohne
   PIN/Biometrie funktionieren nicht - die Nutzerverifikation ist Pflicht.
@@ -1293,7 +1336,18 @@ Ausserhalb der Entwicklung startet die API ohne `TRAEFIK_ADMIN_DOMAIN` und `ADMI
 ```bash
 docker compose -p <projekt> exec backend python -m app.admin_cli reset-passkeys --email <admin-email>
 docker compose -p <projekt> exec backend python -m app.admin_cli reset-password --email <admin-email>
+docker compose -p <projekt> exec backend python -m app.admin_cli allow-passkey-setup --email <admin-email>
+docker compose -p <projekt> exec backend python -m app.admin_cli set-role --email <admin-email> --role owner
+docker compose -p <projekt> exec backend python -m app.admin_cli activate --email <admin-email>
+docker compose -p <projekt> exec backend python -m app.admin_cli deactivate --email <admin-email>
 ```
+
+`allow-passkey-setup` gibt die Ersteinrichtung für ein Konto ohne Passkey erneut frei (neue Frist
+ab jetzt). `set-role`/`activate`/`deactivate` (1.9.1, Audit B-07) sind der Notausgang, wenn kein
+aktives Owner-Konto mehr übrig ist; sie halten dieselben Regeln wie das Panel (mindestens ein
+aktives Konto und ein aktiver Owner) unter einer Sperre aller Admin-Zeilen, `deactivate` beendet die
+Sessions, `activate` eines Kontos ohne Passkey öffnet die Einrichtungsfrist neu. Alle schreiben den
+Audit-Eintrag mit `actor_email = cli` und erscheinen im Check «Sicherheitsereignisse».
 
 `reset-passkeys` löscht alle Passkeys des Kontos, `reset-password` setzt ein neues zufälliges
 Passwort und zeigt es genau einmal an. Beide beenden alle Sessions und offenen Login-Vorgänge,
@@ -1498,6 +1552,26 @@ weite `TRUSTED_PROXY_CIDRS` - dann teilen sich alle Nutzer einen Zähler; Docker
 anderen Problemen. Vorgehen bei Stuffing: Angriffsmodus läuft automatisch (unbekannte Geräte brauchen
 Code/Faktor); betroffene Konten mit Erfolg aus neuem Netz → Sessions der Person beenden
 (`/api/admin/auth-security/events?event_type=login.success`), Passwort zurücksetzen lassen.
+
+**Nach der Anmeldung (1.9.1, Security-Audit D-01/D-05)** - Vorfälle bündeln je Konto-Pseudonym:
+
+- `authz_probe`: ein angemeldetes Mandantenkonto erhält in 10 min mindestens
+  `AUTH_ALERT_AUTHZ_DENIALS` (30) Ablehnungen 403/404 (Zähler in Redis je Konto, beim Erreichen ein
+  Ereignis `access.denied_burst`, ohne Pfad und IDs). Typisch: Durchprobieren fremder IDs mit einer
+  gestohlenen Session oder einem Skript. Vorgehen: Ereignisse des Kontos ansehen, bei Verdacht
+  Sessions der Person beenden und den Verein informieren. Falsch-Positiv möglich bei einer
+  Oberfläche, die viele veraltete Links abruft - dann Schwelle anheben.
+- `rls_violation` (kritisch): Datenbankfehler 42501 (Row-Level-Security bzw. fehlendes Recht),
+  Ereignis `access.rls_violation`. Bedeutet: ein Codepfad kam an der Mandantenprüfung vorbei bis zur
+  Datenbank, die zweite Linie hat gehalten. Fehlerprotokoll (Traceback, Pfad) prüfen, als Bug
+  behandeln.
+- `stepup_failures`: mindestens `AUTH_ALERT_STEPUP_FAILURES` (5) falsche Step-up-Bestätigungen eines
+  Kontos in 15 min - Hinweis auf eine übernommene Session.
+- `privileged_new_country`: Konto mit Verwaltungsrechten meldet sich von unbekanntem Gerät aus einem
+  in 90 Tagen nie gesehenen Land an (braucht GeoIP). Person kontaktieren.
+
+Exporte (> 3/h), Restores und Änderungen an Admin-Konten/MFA (inkl. `admin_cli`) meldet weiterhin der
+Check `security`. Bei bestätigter Übernahme: Abschnitt 31.
 
 ### Sessions und Schlüsselrotation
 
@@ -2511,3 +2585,286 @@ Netze `media` und `storage`).
 Fassungen ohne Telemetriespuren in `storage-local/video-cache` - beide regenerierbar, nicht im
 Backup, zählen nicht zum Kontingent. Abspielkopien und Hover-Vorschauen sind eigene Dateien im
 Objektspeicher und zählen zum Kontingent («Abspielkopien und Vorschauen»).
+
+## 31. Bestätigte Kompromittierung (Sicherheitsvorfall)
+
+Gilt, sobald ein Angreifer nachweislich oder sehr wahrscheinlich **Zugang erlangt hat** (Konto,
+Server, Container, Backup-Geheimnis, Daten). Abgewehrte Anmeldeversuche und Alarme ohne
+erfolgreichen Zugriff: Abschnitt 23. Meldepflichten, Fristen, Verzeichnis und Mustertexte stehen
+**nur** in Abschnitt 28 und laufen parallel ab dem Zeitpunkt der Kenntnis (Security-Audit
+2026-11-28, D-04, F-05, H-06, H-07).
+
+Rollen wie 28.1 (Vorfallleitung, Technik, Kommunikation, rechtliche Abklärung). Platzhalter in
+`[…]` legt der Betreiber vorab fest.
+
+### 31.1 Schweregrade und Entscheidungsbefugnis
+
+| Stufe | Beispiele | Wer entscheidet | Sofort erlaubt ohne Rückfrage |
+|---|---|---|---|
+| **K1 kritisch** | Server oder Container übernommen, Plattform-Admin-Konto übernommen, Borg-Passphrase/-Schlüssel oder `.env` abgeflossen, laufender Datenabfluss, Mandantenübergriff | Vorfallleitung; nicht erreichbar innert `[30 min]` → Technik | Wartungsmodus (Abschnitt 20), Dienste stoppen, Netze sperren, Admin-Sessions beenden |
+| **K2 hoch** | ein Mandantenkonto übernommen, ein öffentlicher Link missbraucht, OAuth-/SMTP-/S3-Zugang eines Drittanbieters offengelegt | Vorfallleitung | Konto sperren, Sessions beenden, Link widerrufen, betroffenes Secret rotieren |
+| **K3 Verdacht** | Alarm `authz_probe`/`rls_violation`/`stepup_failures` (ab 1.9.1), auffälliger Audit-Eintrag, Meldung Dritter ohne Beleg | Technik, Vorfallleitung informiert | nur Beobachten und Beweise sichern (31.3); bei Bestätigung hochstufen |
+
+Im Zweifel die höhere Stufe. Neustarts, Restores, `DROP DATABASE` und das Löschen von Containern
+oder Volumes nur auf Entscheid der Vorfallleitung und **erst nach 31.3**.
+
+### 31.2 Reihenfolge der Eindämmung
+
+1. Zeitpunkt der Kenntnis notieren, Vorfallleitung informieren, Eintrag im Verzeichnis 28.6.
+2. Laufenden Abfluss stoppen, ohne Spuren zu zerstören: Wartungsmodus bzw. betroffenen Dienst mit
+   `docker compose -p hocx stop <dienst>` anhalten (**nicht** `down`, `rm` oder `restart`).
+3. Beweise sichern (31.3) – vor jeder Rotation, jedem Neustart und jedem Restore.
+4. Zugänge schliessen: Konten sperren, Sessions beenden (31.6), öffentliche Links widerrufen
+   (Mandant-Einstellungen › Zugangslinks), angreifende Netze sperren (Konsole › Sicherheit).
+5. Secrets rotieren (31.5) in dieser Reihenfolge: Plattform-Admin-Zugang → `AUTH_SECRET`/
+   `ADMIN_AUTH_SECRET` → DB-Rollen → Objektspeicher → Backup → Drittanbieter.
+6. Bereinigen: Ursache beheben, bei Server-Kompromittierung Neuaufbau (31.4 C), sonst ggf. Restore.
+7. Freigabe nach Prüfung (Anmeldung, Stichproben, Systemstatus grün, erstes Backup erfolgreich),
+   danach erhöhte Beobachtung (Konsole › Sicherheit, Audit-Log) für `[14 Tage]`.
+8. Mandanten informieren (31.7) und Meldungen nach Abschnitt 28 – parallel ab Schritt 1.
+
+### 31.3 Beweissicherung vor Restore oder Neustart
+
+Container-Logs rotieren nach 3 × 10 MB je Dienst (`max-size: 10m`, `max-file: 3` in den
+Compose-Dateien); ein Neustart oder `--force-recreate` verwirft sie. Deshalb zuerst:
+
+```bash
+ts=$(date -u +%Y%m%dT%H%M%SZ); mkdir -m 700 -p ~/incident-$ts && cd ~/incident-$ts
+# Logs aller Container des Stacks (auch gestoppte), mit Zeitstempeln
+for c in $(docker ps -a --filter label=com.docker.compose.project=hocx --format '{{.Names}}'); do
+  docker logs --timestamps "$c" > "$c.log" 2>&1
+done
+docker ps -a --no-trunc > containers.txt
+docker inspect $(docker ps -aq --filter label=com.docker.compose.project=hocx) > inspect.json
+# Sicherheitstabellen (Owner-Rolle, Zeitraum anpassen)
+for q in \
+  "auth_event:SELECT * FROM auth_event WHERE ts >= now() - interval '90 days'" \
+  "audit_log:SELECT * FROM audit_log WHERE created_at >= now() - interval '90 days'" \
+  "security_incident:SELECT * FROM security_incident" \
+  "security_incident_activity:SELECT * FROM security_incident_activity" \
+  "system_error_log:SELECT * FROM system_error_log WHERE created_at >= now() - interval '30 days'"; do
+  docker compose -p hocx exec -T db psql -U hocx -d hocx \
+    -c "\copy (${q#*:}) TO STDOUT WITH CSV HEADER" > "${q%%:*}.csv"
+done
+sha256sum * > SHA256SUMS
+```
+
+- Zusätzlich oder statt `psql`: Konsole › Sicherheit › Export (Anmeldeereignisse bzw. Audit-Log,
+  höchstens 92 Tage, nur verschlüsselt, owner mit Passkey).
+- **Geschütztes Backup** anlegen (System › Backups, «geschützt» mit Begründung), sofern der
+  Server als vertrauenswürdig genug gilt; bei Server-Kompromittierung (31.4 C) stattdessen die
+  Platte bzw. einen Snapshot beim Hoster sichern `[Weg beim Hoster]`.
+- Ordner verschlüsselt und ausserhalb des Hosts ablegen `[Ablageort]`, Hashwerte ins Verzeichnis
+  28.6. Die Dateien enthalten Personendaten (pseudonymisiert nur in `auth_event`) – nicht in
+  Tickets oder Chats kopieren.
+- **Restore:** Wiederherstellungspunkt **vor** dem vermuteten Einbruch wählen (Zeitpunkt aus
+  `auth_event`/`audit_log`/Logs, im Zweifel früher). Ein Voll-Restore übernimmt nur `audit_log`;
+  `auth_event`, `security_incident*` und `system_health_event` stammen danach aus dem Punkt
+  (H-06). Die bisherige Datenbank bleibt als `hocx_pre_restore_<zeit>` erhalten – erst nach
+  Abschluss der Auswertung entfernen (Befehl in `docs-site/docs/technik/backup/restore.md`).
+  Ebenso die bisherige Storage-Generation.
+
+### 31.4 Checklisten je Szenario
+
+**A – Mandantenkonto übernommen (K2)**
+
+- [ ] Sessions beenden: Vereins-Admin unter Mandant-Einstellungen › Sicherheit «Sitzungen
+  beenden» (Recht `access.manage`, frische Bestätigung) oder Plattform-Admin über den Vorfall
+  («Gerät widerrufen») bzw. die Mandanten-Kontoverwaltung (Deaktivieren, Passkey).
+- [ ] Passwort-Reset auslösen lassen («Passwort vergessen» beendet alle Sessions und vergisst die
+  Geräte), zweiten Faktor zurücksetzen (Vereins-Admin oder Plattform-Admin, Passkey) und neu
+  einrichten lassen.
+- [ ] Vom Konto erstellte öffentliche Links, Kalender-Abos, CalDAV-Verbindungen und
+  Claude-Verbindungen widerrufen (Mandant-Einstellungen › Zugangslinks).
+- [ ] Cloud-Import-Verbindungen und eCamp-Zugänge des Kontos trennen (Verknüpfungen).
+- [ ] Audit-Log des Mandanten für den Zeitraum prüfen: Exporte, Rollen- und Rechteänderungen,
+  neue Konten, Löschungen, Freigaben. Neu angelegte Konten/Rollen zurücknehmen.
+- [ ] Datenabfluss geprüft? Sonst weiter mit E.
+
+**B – Plattform-Admin-Konto übernommen (K1)**
+
+- [ ] Admin-Sessions beenden: im Vorfall «Admin-Sessions beenden» oder auf dem Host
+  `docker compose -p hocx exec backend python -m app.admin_cli reset-password --email <admin>`
+  (neues Passwort, beendet alle Sessions und offenen Login-Vorgänge).
+- [ ] Passkeys des Kontos entfernen: `… python -m app.admin_cli reset-passkeys --email <admin>`;
+  danach sofort selbst anmelden und neuen Passkey einrichten (Abschnitt 22). Ab 1.9.1 gilt für die
+  Ersteinrichtung eine Frist; abgelaufen → `… python -m app.admin_cli allow-passkey-setup --email <admin>`.
+- [ ] Konto bis zur Klärung sperren: `… python -m app.admin_cli deactivate --email <admin>`
+  (wieder freigeben: `activate --email <admin>`), Rolle bei Bedarf herabsetzen:
+  `… python -m app.admin_cli set-role --email <admin> --role support` (bzw. `owner`). Diese drei
+  Befehle gibt es ab 1.9.1.
+- [ ] Alle anderen Admin-Konten prüfen (neue Konten, Rollenwechsel, neue Passkeys) – Audit-Log
+  `admin.*`, Konsole › Sicherheit (Regeln `admin_mfa`, `admin_new_device`).
+- [ ] Was das Konto konnte, als offengelegt behandeln: Benachrichtigungs- und SMTP-Einstellungen,
+  Status-Token, Speicherprofile, Backup-Einstellungen, Mandanten-Exporte → 31.5 (SMTP, ntfy,
+  Status-Token, `EXPORT_ENCRYPTION_KEY`, S3) und Audit-Log auf Exporte/Restores prüfen.
+- [ ] Zugang über OpenZiti: Identität des betroffenen Geräts im Ziti-Controller widerrufen
+  (manuell, nicht im Repo).
+
+**C – Server oder Container kompromittiert (K1)**
+
+- [ ] 31.3 vollständig, inkl. Snapshot beim Hoster; danach Server vom Netz bzw. Wartungsmodus.
+- [ ] Container-Übernahme: welche Secrets der Container hatte, steht in
+  `docker-compose.release.yml` (`secrets:` je Dienst); diese gelten als abgeflossen. Das Backend
+  hält fast alle (Owner-DB-URL, alle Rollenpasswörter, Auth-Secrets) → wie Host-Übernahme
+  behandeln. Der `backup-worker` hält Borg-Passphrase und -Schlüssel → zusätzlich D.
+- [ ] Host-Übernahme: **Neuaufbau auf neuem Server** (Abschnitt 8, dann
+  `./scripts/deploy.sh prod --restore-from-backup`, `docs-site/docs/technik/backup/restore.md`)
+  statt Bereinigung. Dabei **alle** Secrets aus 31.5 neu erzeugen, nicht die `.env` aus der
+  Notfallmappe unverändert übernehmen; Ausnahme: die Schlüssel, die zum Lesen alter Daten nötig
+  sind (`STORAGE_CREDENTIALS_KEY`, `ADMIN_AUTH_SECRET`, `EXPORT_ENCRYPTION_KEY`), siehe
+  Nebenwirkungen in 31.5.
+- [ ] Wiederherstellungspunkt vor dem vermuteten Einbruch; Löschjournal läuft automatisch
+  (Abschnitt 15).
+- [ ] Deploy-Benutzer, SSH-Schlüssel des Hosts, Cloudflare-Token, GHCR-/GitHub-Zugänge,
+  Storage-Box-Konsole und OpenZiti-Identitäten des Servers erneuern (manuell, kein Skript).
+- [ ] Images nur aus der signierten Promotion (`deploy.sh` prüft die Signatur); keine lokal
+  gebauten Images vom alten Server übernehmen.
+
+**D – Backup-Schlüssel oder Borg-Passphrase abgeflossen (K1)**
+
+Wer Passphrase und Schlüssel (bzw. Zugang zum `backup-worker`) hat, kann **alle** Backups lesen;
+mit dem append-only-Schlüssel kann er Archive logisch löschen (H-07, H-03).
+
+- [ ] Backup-SSH-Schlüssel auf der Storage Box aus `authorized_keys` entfernen; neuen Schlüssel
+  erzeugen und mit `--append-only` hinterlegen (`docs-site/docs/technik/backup/betrieb.md`,
+  Schritte 1 und 3).
+- [ ] **Kein** `compact` mit dem Wartungsschlüssel, bis geklärt ist, ob Archive gelöscht wurden
+  (Wartungsschlüssel: `list` gegen die erwarteten Punkte; Storage-Box-Snapshots prüfen).
+- [ ] Neues Repository mit neuer Passphrase: `BACKUP_PASSPHRASE` neu, `BACKUP_REPOSITORY_PATH`
+  auf einen neuen Pfad (und `--restrict-to-repository` in `authorized_keys` anpassen),
+  `./scripts/deploy.sh prod`, dann
+  `docker compose -p hocx exec backup-worker python -m app.backup.cli init --i-understand-this-creates-a-new-repository`,
+  neue ID als `BACKUP_REPOSITORY_ID`, `… cli export-key --paper` in die Notfallmappe. Eine
+  blosse Passphrasen-Änderung genügt nicht (der Repository-Schlüssel kann bereits exportiert
+  sein); einen Befehl dafür gibt es in hocX nicht.
+- [ ] Altes Repository nicht sofort löschen (enthält die Punkte vor dem Vorfall); Zugang nur noch
+  mit dem Wartungsschlüssel, Löschen nach Entscheid der Vorfallleitung. Für betroffene Vereine ist
+  das ein Abfluss nach Abschnitt 28 (alle Daten bis zum ältesten Punkt).
+- [ ] Erstes Backup, Restore-Test und Integritätsprüfung im neuen Repository erfolgreich.
+
+**E – Datenabfluss (K1/K2)**
+
+- [ ] Weg bestimmen: Konto (A/B), öffentlicher Link, Export, Fehlversand, Mandantenübergriff
+  (Programmfehler), Container/Server (C), Backup (D), Drittanbieter.
+- [ ] Weg schliessen: Link widerrufen, Export-/Freigabe-Funktion des Mandanten vorübergehend
+  abschalten (Feature/Plan im Plattform-Admin), fehlerhaften Stand zurücknehmen (Abschnitt 5).
+- [ ] Umfang je Verein (28.3 Schritt 5) aus `audit_log` (Exporte, Downloads, Freigaben),
+  Container-Logs (Traefik/Backend: Pfade, Tokens nur gekürzt) und `auth_event`.
+- [ ] Mandantenübergriff durch Programmfehler: RLS-Fehler (`rls_violation`, ab 1.9.1) und
+  Fehlerprotokoll prüfen, Fix als Notfall-Patch, Test für den Fremd-Mandanten-Fall.
+- [ ] Meldungen nach Abschnitt 28.
+
+### 31.5 Secrets rotieren
+
+Allgemein: neuen Wert in `.env` (zufällig: `openssl rand -hex 32`), `./scripts/deploy.sh prod`.
+`deploy.sh` schreibt `.secrets/` neu (neue Datei, neue Inode). Ein Container liest ein Secret nur
+beim Erstellen; ob `deploy.sh` bei **unveränderter Version** alle betroffenen Dienste neu
+erstellt, ist nicht geprüft (offener Punkt 31.10). Bis dahin danach die Dienste, die das Secret
+lesen (`secrets:` in `docker-compose.release.yml`), neu erstellen:
+
+```bash
+docker compose -p hocx -f docker-compose.release.yml -f docker-compose.clamav.yml \
+  -f docker-compose.traefik.yml --project-directory . up -d --no-deps --force-recreate <dienst …>
+```
+
+Nach einer Kompromittierung keinen alten Wert als `*_PREVIOUS` stehen lassen, wenn der alte Wert
+dem Angreifer bekannt sein kann – sonst bleiben seine Sessions bzw. Schlüssel gültig.
+
+| Variable(n) | Rotation | Nebenwirkung |
+|---|---|---|
+| `POSTGRES_PASSWORD`, `DATABASE_URL` (Owner `hocx`) | manuell (kein Skript): als Owner `ALTER ROLE hocx PASSWORD '…'` in `psql`, dann beide Werte in `.env`, deploy | Der `db`-Container setzt das Passwort nur bei der Erstinitialisierung; ohne `ALTER ROLE` passen DB und `.env` nicht zusammen (Migration, backup-worker scheitern) |
+| `APP_DB_PASSWORD` + `APP_DATABASE_URL` (`hocx_app`), `ABGABEBOX_DB_PASSWORD` + `ABGABEBOX_DATABASE_URL` (`hocx_abgabebox`), `PHOTO_WORKER_DB_PASSWORD` + `PHOTO_WORKER_DATABASE_URL` (`hocx_photo_worker`), `GEO_DB_PASSWORD` + `GEO_DATABASE_URL` (`hocx_geo`) | manuell (kein Skript): `ALTER ROLE <rolle> PASSWORD '…'` als Owner, Passwort **und** URL in `.env`, deploy. Die Migrationen setzen das Passwort nur beim Anlegen der Rolle (0001, 0067, 0260); ein Restore setzt es aus `.env` | Dienste der Rolle verlieren bis zum Neustart die DB-Verbindung |
+| `AUTH_SECRET` (`AUTH_SECRET_PREVIOUS`) | Abschnitt 23 «Sessions und Schlüsselrotation». **Bei Kompromittierung `AUTH_SECRET_PREVIOUS` leer lassen** | alle Mandanten-Sessions und Geräte-Cookies ungültig (neu anmelden, «neues Gerät»), Pseudonyme in Zählern/Baselines beginnen neu |
+| `ADMIN_AUTH_SECRET` | Wert ersetzen, deploy (kein Übergangsschlüssel, F-03/M5) | alle Admin-Sessions enden. Der Wert ist zugleich Schlüssel für in der DB verschlüsselte Werte (`core/secret_crypto.py`), die danach **still** unlesbar sind: TOTP-Faktoren der Mandantenkonten (neu einrichten, Faktor-Reset), SMTP-Passwort, ntfy-Token und Status-Token (im Admin-Panel neu setzen bzw. neu erzeugen), Kalender-Abo-Adressen, offene CalDAV-Einrichtungen und laufende Datenexporte; Kamera-Kürzel ändern sich (Abschnitt 25). Alten Wert für Restores älterer Punkte in der Notfallmappe behalten (als kompromittiert markiert) |
+| `ADMIN_GATE_SECRET` | Abschnitt 21: Wert ersetzen, deploy | keine (Traefik lädt `admin-gate.yml` selbst) |
+| `INITIAL_ADMIN_PASSWORD` | Wert ersetzen; wirkt nur, solange kein Plattform-Admin existiert. Bestehende Admins: `admin_cli reset-password` | keine |
+| `REDIS_PASSWORD` | Wert ersetzen, deploy, `redis` und alle Redis-Nutzer (backend, job-worker, claude-connector) neu erstellen | laufende Login-Vorgänge, Step-up-Vorgänge und Zähler gehen verloren |
+| `STORAGE_CREDENTIALS_KEY` | manuell (kein Skript, kein Übergangsschlüssel): Wert ersetzen, deploy, externe Speicherprofile im Admin-Panel mit (neuen) Zugangsdaten neu erfassen | Gespeicherte S3-Zugangsdaten aller Profile sind danach nicht mehr entschlüsselbar (harter Fehler, kein Rückfall) – ohne Neuerfassung keine Dateien. Ob das Profil «Lokales S3» beim Start neu verschlüsselt wird: offener Punkt 31.10. Alten Wert für Restores älterer Punkte behalten |
+| `LOCAL_S3_ACCESS_KEY` + `LOCAL_S3_SECRET_KEY`, `LOCAL_S3_ABGABEBOX_ACCESS_KEY` + `LOCAL_S3_ABGABEBOX_SECRET_KEY` | neues **Paar** (Access Key `GK` + 24 Hex, Secret 64 Hex) in `.env`, deploy: `storage-init` importiert einen noch unbekannten Schlüssel und gibt ihn für den Bucket frei (`infra/garage/bootstrap.py`). Alten Schlüssel in Garage löschen: manuell (kein Skript). Nur das Secret bei gleichem Access Key zu ändern wirkt **nicht** | ungetestet; vor dem Ernstfall auf dem Test-Host üben (31.10) |
+| `GARAGE_ADMIN_TOKEN`, `GARAGE_RPC_SECRET` | manuell (kein Skript): Wert ersetzen, deploy, `local-s3` neu erstellen | ungetestet; Garage-Admin-API lauscht nur im Container |
+| `EXPORT_ENCRYPTION_KEY` | manuell (kein Skript): Wert ersetzen (64 Hex), deploy | ohne Passwort erstellte Mandanten-Exporte, die mit dem alten Schlüssel verschlüsselt sind, kann der Server nicht mehr öffnen; alten Wert offline behalten |
+| `CLOUD_IMPORT_TOKEN_KEY` (`_PREVIOUS`) | Abschnitt 27: neuer Wert, alter als `_PREVIOUS`, nach 7 Tagen leeren. **Bei Kompromittierung** ohne `_PREVIOUS` | ohne `_PREVIOUS`: laufende Cloud-Verbindungen müssen sich neu anmelden |
+| `CLOUD_IMPORT_MS_CLIENT_SECRET` (`_EXPIRES`), `CLOUD_IMPORT_GOOGLE_CLIENT_SECRET` (`_EXPIRES`), `CLOUD_IMPORT_GOOGLE_API_KEY`, `CLOUD_IMPORT_DROPBOX_APP_SECRET` (`CLOUD_IMPORT_DROPBOX_APP_KEY`) | in der Konsole des Anbieters neues Secret/neuen Schlüssel erstellen, alten löschen, Wert (und Ablaufdatum) in `.env`, deploy (Abschnitt 27.1–27.3) | bis zum Deploy scheitern neue Anmeldungen beim Anbieter |
+| `CONNECTIONS_SECRET_KEY` (`_PREVIOUS`) | neuer Wert, alter als `_PREVIOUS`; der Job `connection_sync` verschlüsselt neu, danach `_PREVIOUS` leeren (`docs-site/docs/technik/externe-quellen.md`). **Bei Kompromittierung** ohne `_PREVIOUS` und eCamp-Passwörter als offengelegt behandeln | ohne `_PREVIOUS`: eCamp-Verbindungen pausieren, Passwort neu eingeben |
+| `ABGABEBOX_CAPTCHA_SESSION_SECRET` | Wert ersetzen, deploy | laufende Captcha-Sessions der Abgabebox ungültig (Captcha erneut lösen) |
+| `FRIENDLY_CAPTCHA_API_KEY` (`FRIENDLY_CAPTCHA_SITEKEY`) | im Friendly-Captcha-Konto neuen Schlüssel erstellen, alten löschen, `.env`, deploy | ohne gültigen Schlüssel lehnt die Abgabebox in Produktion Uploads ab |
+| `CF_DNS_API_TOKEN` | bei Cloudflare neues Token (nur DNS der Zone), altes widerrufen, `.env`, deploy, `traefik` neu erstellen | bis dahin keine Zertifikatserneuerung per DNS-01 |
+| `BACKUP_PASSPHRASE`, Backup-SSH-Schlüssel (`BACKUP_SSH_KEY_PATH`), Borg-Repository-Schlüssel | Szenario D (neues Repository) | alte Punkte nur noch über das alte Repository mit dem Wartungsschlüssel |
+| Wartungsschlüssel der Storage Box (nur offline) | neuen Schlüssel auf dem Admin-Rechner erzeugen, in `authorized_keys` tauschen (manuell, kein Skript) | – |
+| `DEMO_TOTP_SEED` (nur Testumgebung) | Wert ersetzen, deploy | Demo-Konten im Authenticator neu einrichten |
+| Nicht in `.env`: SMTP-Passwort, ntfy-Token, Status-Token (Uptime Kuma) | im Admin-Panel › Benachrichtigungen neu setzen bzw. neu erzeugen (Passkey); SMTP-Passwort zuerst beim Mailanbieter ändern; Status-Token danach in Uptime Kuma eintragen | bis dahin keine Mails bzw. Alarme |
+| Nicht in `.env`: TLS-Schlüssel (`acme.json`), OpenZiti-Identitäten, Deploy-SSH-Schlüssel, GitHub/GHCR-Token, Hoster-, DNS- und Storage-Box-Konsole | manuell beim jeweiligen Anbieter (kein Skript) | – |
+
+Nicht geheim und deshalb nicht in der Tabelle: `*_CLIENT_ID`, `*_ACCESS_KEY` allein (ohne Secret),
+`FRIENDLY_CAPTCHA_SITEKEY`, Domains, Pfade, Schwellwerte.
+
+### 31.6 Sessions beenden
+
+| Wer | Weg |
+|---|---|
+| eigene Sessions (Mandant) | Mein Profil › Sicherheit › Geräte: einzelne oder alle anderen abmelden; `/api/auth/logout-all` |
+| ein Mandantenkonto | Vereins-Admin: Mandant-Einstellungen › Sicherheit «Sitzungen beenden» (setzt `session_revoke_at`); Passwort-/Faktor-Reset, Deaktivieren und Login-Entzug beenden ebenfalls alle Sessions |
+| ein Mandantenkonto (Plattform) | Vorfall › «Gerät widerrufen»; Mandanten-Konto deaktivieren bzw. MFA zurücksetzen (Passkey) |
+| alle Mandantenkonten | `AUTH_SECRET` rotieren ohne `AUTH_SECRET_PREVIOUS` (31.5) |
+| ein Plattform-Admin | Vorfall › «Admin-Sessions beenden»; Host: `python -m app.admin_cli reset-password` bzw. `reset-passkeys --email …`; ab 1.9.1 `deactivate --email …` |
+| alle Plattform-Admins | `ADMIN_AUTH_SECRET` rotieren (Nebenwirkungen 31.5) |
+| Claude-Verbindungen | Mandant-Einstellungen › Claude-Zugriff (je Verbindung); alle: Plattform-Admin › Claude-Zugriff, Notschalter (owner) |
+| CalDAV, Kalender-Abos, Freigabe- und Abgabe-Links | Mandant-Einstellungen › Zugangslinks |
+
+### 31.7 Kommunikation an Mandanten
+
+- Pflicht und Inhalt der Meldung an Vereine: Abschnitt 28.2, 28.5, Mustertext 28.8.1 (Frist
+  gegenüber Vereinen 48 Stunden).
+- Technischer Versand an die Vereins-Admins der beteiligten Mandanten: im Vorfall «Mandanten
+  informieren» (nur Vorfälle des Sicherheitsbereichs), sonst per Mail von `[Absenderadresse]`, je
+  Verein eine eigene Nachricht.
+- Allen Vereinen (auch nicht betroffenen) bei K1 mit Ausfall: Hinweis auf der Statusseite
+  `[HOCX_STATUS_PAGE_URL]` und Wartungsseite; keine Details zum Angriffsweg.
+- Empfehlungen an die Vereine konkret halten: Passwörter ändern, zweite Faktoren neu einrichten
+  (nach `ADMIN_AUTH_SECRET`-Rotation), Zugangslinks prüfen, Kalender-Abos neu abonnieren.
+
+### 31.8 Nachbereitung
+
+- Ursache und Zeitleiste ins Verzeichnis 28.6; Vorfall im Sicherheitsbereich abschliessen und ggf.
+  als «Datenschutzverletzung» kennzeichnen (28.7).
+- Fund in `security-audit/REGISTER.md` eintragen (ID, Status, Massnahme) und Test für den Weg des
+  Angreifers ergänzen.
+- Notfallmappe aktualisieren (neue Secrets; alte nur behalten, wo sie für Restores älterer Punkte
+  nötig sind, als «kompromittiert» markiert) – `docs-site/docs/technik/backup/betrieb.md`,
+  Abschnitt «Wiederherstellungsziele und Notfallmappe».
+- Gesicherte Beweise und `hocx_pre_restore_<zeit>` nach Abschluss der Auswertung und Ablauf der
+  Aufbewahrungsfrist (28.6) gezielt löschen.
+- Nachbesprechung innert `[Frist]`: was hat gefehlt (Alarm, Befehl, Recht, Kontakt)? Anpassungen in
+  diesem Abschnitt, Abschnitt 23/28, Tests und Monitoring.
+
+### 31.9 Trockenübung
+
+Einmal jährlich (zusammen mit 28.9 möglich) ein Szenario aus 31.4 auf dem **Test-Host**
+durchspielen: Beweissicherung 31.3 tatsächlich ausführen, mindestens eine Rotation aus 31.5
+(abwechselnd DB-Rolle, `LOCAL_S3_*`, `STORAGE_CREDENTIALS_KEY`), Sessions beenden, Meldung an
+einen Testverein. Durchführung ist Betreiberaufgabe. Protokoll ablegen unter `[Ablageort]`:
+
+| Feld | Inhalt |
+|---|---|
+| Datum, Dauer (Start–Ende) | |
+| Teilnehmende und Rollen | |
+| Szenario (31.4 A–E) und Ausgangslage | |
+| Zeit bis Eindämmung / bis Erstmeldung an Verein | |
+| Ausgeführte Befehle und Ergebnis | |
+| Lücken (fehlender Befehl, Recht, Kontakt, Doku falsch) | |
+| Massnahmen, verantwortlich, bis wann | |
+
+Letzte Übung: `[Datum]`.
+
+### 31.10 Offene Punkte (Stand 1.9.1)
+
+- Kein Skript für DB-Rollenpasswörter und `POSTGRES_PASSWORD` (Abgleich per `ALTER ROLE` beim
+  Deploy, F-05/M5).
+- Kein Übergangsschlüssel für `STORAGE_CREDENTIALS_KEY`, `ADMIN_AUTH_SECRET` und
+  `EXPORT_ENCRYPTION_KEY`; `ADMIN_AUTH_SECRET` trennt Session- und Datenschlüssel nicht (F-03/M5).
+- Nicht geprüft: ob `deploy.sh` bei gleicher Version alle Dienste mit geänderten Secret-Dateien
+  neu erstellt; ob das Profil «Lokales S3» nach einem Wechsel von `STORAGE_CREDENTIALS_KEY` neu
+  verschlüsselt wird; Rotation von `LOCAL_S3_*` und `GARAGE_*` – alles auf dem Test-Host üben.
+- Kein manuell anlegbarer Vorfall für Ereignisse ausserhalb des Anmeldeschutzes und keine Aktion
+  «alle Sessions eines Mandanten beenden» (D-04, Produktergänzung).

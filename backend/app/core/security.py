@@ -541,6 +541,9 @@ def get_optional_current_user(
             if grace is not None:
                 current_user.mfa_grace_until = grace
                 bind_tenant_scope(db, current_user.current_tenant_id)
+                from app.auth_security.access_watch import remember_actor
+
+                remember_actor(request, user_id=current_user.user_id, tenant_id=current_user.current_tenant_id, email=current_user.email)
                 return current_user
         if not has_mfa_factor and request is not None:
             # Nur als Grund für get_current_user (klare Fehlermeldung); die Session bleibt
@@ -549,6 +552,10 @@ def get_optional_current_user(
         return None
     # Ab hier sieht die Session per Row-Level-Security nur noch Daten dieses Mandanten.
     bind_tenant_scope(db, current_user.current_tenant_id)
+    # Erkennung nach der Anmeldung (1.9.1, D-01): abgelehnte Zugriffe dieses Kontos zählen
+    from app.auth_security.access_watch import remember_actor
+
+    remember_actor(request, user_id=current_user.user_id, tenant_id=current_user.current_tenant_id, email=current_user.email)
     return current_user
 
 

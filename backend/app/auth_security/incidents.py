@@ -45,7 +45,8 @@ STATUS_GROUPS: dict[str, tuple[str, ...]] = {
 }
 SEVERITIES = ("critical", "warning")
 NET_RULES = frozenset({"spraying", "network", "cross_tenant"})
-ACCOUNT_RULES = frozenset({"account_attack"})
+# 1.9.1: Regeln nach der Anmeldung tragen ebenfalls das gekürzte Subjekt-Pseudonym
+ACCOUNT_RULES = frozenset({"account_attack", "stepup_failures", "authz_probe", "privileged_new_country"})
 ADMIN_RULES = frozenset({"admin_mfa", "admin_new_device"})
 TENANT_RULES = frozenset({"tenant"})
 MAX_SPAN = timedelta(days=14)
@@ -252,18 +253,19 @@ def open_incident_for_keys(db: Session, keys: list[str]) -> dict[str, dict]:
 
 
 def forget_accounts(db: Session, prefixes: list[str]) -> int:
-    """Konto gelöscht (events.forget_user): Vorfälle «Konto unter Beschuss» zu dessen Pseudonym
+    """Konto gelöscht (events.forget_user): Vorfälle der Kontoregeln zu dessen Pseudonym
     anonymisieren - Subjekt weg, Schlüssel eindeutig ohne Pseudonym. Ohne Commit (Aufrufer)."""
     prefixes = [prefix for prefix in prefixes if _is_hex(prefix)]
     if not prefixes:
         return 0
     return db.execute(
         text(
-            "UPDATE security_incident SET subject = NULL, rule_key = 'auth:account_attack:erased-' || id, "
-            "group_key = 'key:auth:account_attack:erased-' || id, updated_at = now() "
-            "WHERE rule = 'account_attack' AND subject = ANY(:prefixes)"
+            "UPDATE security_incident SET subject = NULL, rule_key = 'auth:' || rule || ':' || 'erased-' || id, "
+            "group_key = 'key:auth:' || rule || ':' || 'erased-' || id, updated_at = now() "
+            "WHERE rule = ANY(:rules) AND subject = ANY(:prefixes)"
         ),
-        {"prefixes": prefixes},
+        # Alle Kontoregeln (1.9.1: auch stepup_failures, authz_probe, privileged_new_country)
+        {"prefixes": prefixes, "rules": sorted(ACCOUNT_RULES)},
     ).rowcount or 0
 
 

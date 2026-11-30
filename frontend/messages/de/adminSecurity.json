@@ -295,7 +295,11 @@
       "cross_tenant": "Angriffsmuster über mehrere Mandanten",
       "tenant": "Viele Konten eines Mandanten mit Fehlversuchen",
       "limiter": "Anmeldeschutz (Redis) gestört",
-      "unknown": "Andere Regel"
+      "unknown": "Andere Regel",
+      "stepup_failures": "Wiederholt falsche Bestätigung (Step-up)",
+      "authz_probe": "Konto probiert fremde Daten oder Funktionen",
+      "rls_violation": "Datenbank verweigert Zugriff (RLS/Rechte)",
+      "privileged_new_country": "Verwaltungskonto aus neuem Land auf neuem Gerät"
     },
     "clearsAt": "Erledigt sich von selbst um {time}, wenn bis dahin nichts Neues passiert (Fenster {minutes, plural, one {# Minute} other {# Minuten}} ab dem letzten Ereignis).",
     "openTitle": "Ausgelöste Warnungen",
@@ -378,7 +382,11 @@
       "network": "Versuche",
       "cross_tenant": "Mandanten",
       "tenant": "Konten",
-      "limiter": "Ausfälle"
+      "limiter": "Ausfälle",
+      "stepup_failures": "Fehlversuche",
+      "authz_probe": "Häufungen",
+      "rls_violation": "Fehler",
+      "privileged_new_country": "Anmeldungen"
     },
     "conditions": {
       "stuffing": "Mindestens {threshold} Fehlversuche (max. aus Mindestwert und Faktor × gewohnte Rate) aus vielen Netzen in {minutes} Minuten. Schaltet den Angriffsmodus ein.",
@@ -390,7 +398,11 @@
       "network": "Mindestens {threshold} Fehlversuche aus einem Netz (IPv4 /24, IPv6 /48) in {minutes} Minuten.",
       "cross_tenant": "Fehlversuche aus einem Netz gegen mindestens {threshold} Mandanten in {minutes} Minuten.",
       "tenant": "Mindestens {threshold} verschiedene Konten eines Mandanten mit Fehlversuchen in {minutes} Minuten.",
-      "limiter": "Mindestens {threshold} Ausfall des Rate-Limiters in {minutes} Minuten. Unbekannte Geräte werden dann abgewiesen."
+      "limiter": "Mindestens {threshold} Ausfall des Rate-Limiters in {minutes} Minuten. Unbekannte Geräte werden dann abgewiesen.",
+      "stepup_failures": "Mindestens {threshold} fehlgeschlagene Bestätigungen für kritische Aktionen auf ein Konto in {minutes} Minuten – möglicherweise eine übernommene Sitzung.",
+      "authz_probe": "Ein angemeldetes Konto erhält gehäuft Ablehnungen (403/404), z. B. beim Durchprobieren fremder IDs. Mindestens {threshold} Häufung in {minutes} Minuten.",
+      "rls_violation": "Mindestens {threshold} Datenbankfehler 42501 (Row-Level-Security bzw. fehlende Rechte) in {minutes} Minuten. Immer kritisch.",
+      "privileged_new_country": "Ein Konto mit Verwaltungsrechten meldet sich von einem unbekannten Gerät aus einem Land an, das in 90 Tagen nie vorkam ({minutes} Minuten)."
     },
     "title": "Regeln",
     "description": "Schwellen werden in der Serverkonfiguration geändert und hier nur angezeigt.",

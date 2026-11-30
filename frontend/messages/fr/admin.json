@@ -264,7 +264,7 @@
       },
       "admin_without_passkey": {
         "title": "Comptes admin sans clé d’accès",
-        "detail": "{count, number} comptes admin actifs sans clé d’accès depuis plus de {hours, number} heures",
+        "detail": "{count, number} comptes admin actifs sans passkey depuis plus de {hours, number} heures · délai de configuration expiré pour {expired, number}",
         "problem": "Compte admin actif sans clé d’accès"
       },
       "auth_protection": {
@@ -311,6 +311,11 @@
         "title": "Connecteur Claude",
         "detail": "{configured, select, 0 {Non configuré} other {Réponse en {latencyMs, number} ms · dernière heure : {denied, number} refus, {limited, number} dépassements de limite, {errors, number} erreurs · {tokenReuse, number} réutilisations de jeton (24 h)}}",
         "problem": "Accès Claude : requêtes inhabituelles"
+      },
+      "alert_channel": {
+        "title": "Canal d’alerte",
+        "detail": "{state, select, disabled {ntfy non configuré – alertes uniquement dans l’état du système} undelivered {{undelivered, number} messages non distribués depuis {oldestMinutes, number} minutes} failing {Dernier envoi à ntfy échoué} other {ntfy distribue}} · {monitor, select, stale {Point de statut non interrogé depuis {pollMinutes, number} minutes} ok {Surveillance externe active} other {Pas de surveillance externe}}",
+        "problem": "Les alertes n’arrivent pas"
       }
     },
     "problems": {
@@ -345,7 +350,11 @@
         "network": "Nombreux échecs depuis un réseau",
         "cross_tenant": "Attaque sur plusieurs mandants",
         "tenant": "Nombreux comptes d'un mandant avec des échecs",
-        "limiter": "Protection des connexions (Redis) perturbée"
+        "limiter": "Protection des connexions (Redis) perturbée",
+        "stepup_failures": "Confirmations échouées répétées (step-up)",
+        "authz_probe": "Compte qui sonde des données ou fonctions étrangères",
+        "rls_violation": "La base de données refuse l’accès (RLS/droits)",
+        "privileged_new_country": "Compte d’administration depuis un nouveau pays et un nouvel appareil"
       },
       "email": {
         "connection": "Envoi d’e-mails perturbé : serveur SMTP injoignable",
