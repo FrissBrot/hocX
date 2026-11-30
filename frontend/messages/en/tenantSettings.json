@@ -927,6 +927,38 @@
         "too_many_records": "Too many entries for this selection.",
         "creator_no_permission": "The person who set this up no longer has the «Manage external sources» permission. «Sync now» takes over the connection."
       }
+    },
+    "history": {
+      "open": "History",
+      "openFor": "Sync history of {name}",
+      "title": "History: {name}",
+      "description": "The last {count} syncs of this connection, newest first. No credentials.",
+      "loading": "Loading history …",
+      "failed": "The history could not be loaded.",
+      "empty": "No syncs yet.",
+      "errorUnknown": "Unknown error ({code})",
+      "columns": {
+        "at": "Time",
+        "trigger": "Trigger",
+        "outcome": "Result",
+        "counts": "Count"
+      },
+      "trigger": {
+        "auto": "Automatic",
+        "manual": "Manual",
+        "setup": "Setup",
+        "upload": "Program file"
+      },
+      "outcome": {
+        "ok": "Successful",
+        "failed": "Error"
+      },
+      "counts": {
+        "changes": "{created} new, {updated} changed, {deleted} removed",
+        "unchanged": "{count} unchanged",
+        "kept": "{count, plural, one {# manually edited kept} other {# manually edited kept}}",
+        "sources": "{count, plural, one {# source} other {# sources}}"
+      }
     }
   },
   "dpa": {

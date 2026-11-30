@@ -473,3 +473,22 @@ def test_job_is_registered():
     from app.core.job_registry import JOBS_BY_NAME
 
     assert "holiday_sync" in BACKGROUND_LOCK_IDS and JOBS_BY_NAME["holiday_sync"].service == "job-worker"
+
+
+def test_sync_history_records_setup_manual_and_failures(db, fake):
+    from app.services.connections import history
+
+    tenant = make_tenant(db)
+    admin = _admin(db, tenant)
+    connection_id = _create(db, admin).connection.id
+    routes.sync_connection(connection_id, SyncRequest(), db=db, user=admin)
+    fake.fail_status = 500
+    row = _row(db, connection_id)
+    row.next_sync_at = datetime.now(UTC) - timedelta(seconds=1)
+    db.flush()
+    holiday_sync.process_due(db)
+    runs = history.runs(db, tenant_id=tenant.id, connection_id=connection_id)
+    assert [(run.trigger, run.outcome, run.error_code) for run in runs] == [
+        ("auto", "failed", "server_error"), ("manual", "ok", None), ("setup", "ok", None),
+    ]
+    assert runs[2].created and runs[1].unchanged == runs[2].created and runs[1].kept == 0

@@ -209,6 +209,26 @@ class SyncResult(BaseModel):
     kept: int = 0
 
 
+class SyncRunRead(BaseModel):
+    """Ein Eintrag im Verlauf der Abgleiche (Migration 0425). ``error_code`` ist ein kuratierter
+    Code (Frontend übersetzt), nie ein Fehlertext."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    trigger: Literal["auto", "manual", "setup", "upload"]
+    outcome: Literal["ok", "failed"]
+    error_code: str | None = None
+    sources: int | None = None
+    created: int | None = None
+    updated: int | None = None
+    deleted: int | None = None
+    unchanged: int | None = None
+    kept: int | None = None
+    started_at: datetime | None = None
+    finished_at: datetime
+
+
 class SourceUpdate(BaseModel):
     enabled: bool
 

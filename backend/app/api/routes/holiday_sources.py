@@ -34,7 +34,7 @@ from app.schemas.connections import (
 )
 from app.services.audit_service import AuditService
 from app.services.cloud_import.http import ProviderError
-from app.services.connections import providers, views
+from app.services.connections import history, providers, views
 from app.services.connections import sync as base_sync
 from app.services.connections.holidays import api as holiday_api
 from app.services.connections.holidays import sync as holiday_sync
@@ -178,6 +178,7 @@ def create_holiday_connection(payload: HolidayConnectionCreate, db: Session = De
         raise _fail(exc.code, exc.status) from None
     _audit(db, user, "integration.connection_created", connection.id, auth_mode="none", mode=config.mode, **result.as_dict())
     db.commit()
+    history.record(db, tenant_id=tenant_id, connection_id=connection.id, trigger="setup", counts=result.as_dict())
     holiday_sync.resync_photos(db, result.touched_event_ids)
     return SyncResult(connection=_read(db, connection, user), **result.as_dict())
 
@@ -207,5 +208,6 @@ def update_holiday_connection(
     _audit(db, user, "integration.connection_updated", connection.id, before=before, after=dict(connection.config or {}), synced=totals or None)
     db.commit()
     if result is not None:
+        history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="manual", counts=totals)
         holiday_sync.resync_photos(db, result.touched_event_ids)
     return SyncResult(connection=_read(db, connection, user), **totals)

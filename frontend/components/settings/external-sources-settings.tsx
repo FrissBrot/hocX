@@ -15,6 +15,7 @@ import { formatDateRange, formatDateTime } from "@/lib/utils/format";
 
 import { ConnectWizard } from "./external-sources-connect";
 import { DeleteDialog, EditDialog, SyncDialog, UploadDialog } from "./external-sources-dialogs";
+import { SyncHistoryDialog } from "./external-sources-history";
 import {
   errorCodeOf, HOLIDAY_ERRORS, HOLIDAY_PROVIDER, KNOWN_ERRORS, KNOWN_PROVIDERS, ProviderMark, SourceIcon, SYNC_TIMEOUT_MS, useProviderName,
   type ExternalConnection, type ExternalProvider, type ExternalSource, type SyncResult,
@@ -40,6 +41,7 @@ type Dialog =
   | { kind: "upload"; connection: ExternalConnection }
   | { kind: "edit"; connection: ExternalConnection }
   | { kind: "delete"; connection: ExternalConnection }
+  | { kind: "history"; connection: ExternalConnection }
   | { kind: "holiday"; connection: ExternalConnection | null }
   | null;
 
@@ -206,6 +208,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
           onSync={() => startSync(connection)}
           onEdit={() => setDialog(connection.provider === HOLIDAY_PROVIDER ? { kind: "holiday", connection } : { kind: "edit", connection })}
           onDelete={() => setDialog({ kind: "delete", connection })}
+          onHistory={() => setDialog({ kind: "history", connection })}
           onToggle={(source, enabled) => void toggleSource(connection, source, enabled)}
         />
       ))}
@@ -274,6 +277,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
           onCreated={(result) => { upsert(result.connection); showToast(t("connectedToast"), "success"); }}
         />
       ) : null}
+      {dialog?.kind === "history" ? <SyncHistoryDialog connection={dialog.connection} onClose={() => setDialog(null)} /> : null}
       {dialog?.kind === "sync" ? (
         <SyncDialog connection={dialog.connection} errorText={errorText} onClose={() => setDialog(null)} onDone={(result) => { setDialog(null); showResult(result); }} />
       ) : null}
@@ -335,9 +339,9 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
   );
 }
 
-function ConnectionCard({ connection, provider, locale, busy, anyBusy, togglingId, onSync, onEdit, onDelete, onToggle }: {
+function ConnectionCard({ connection, provider, locale, busy, anyBusy, togglingId, onSync, onEdit, onDelete, onHistory, onToggle }: {
   connection: ExternalConnection; provider: ExternalProvider | null; locale: string; busy: boolean; anyBusy: boolean; togglingId: string | null;
-  onSync: () => void; onEdit: () => void; onDelete: () => void; onToggle: (source: ExternalSource, enabled: boolean) => void;
+  onSync: () => void; onEdit: () => void; onDelete: () => void; onHistory: () => void; onToggle: (source: ExternalSource, enabled: boolean) => void;
 }) {
   const t = useTranslations("tenantSettings.externalSources");
   const providerName = useProviderName();
@@ -467,6 +471,12 @@ function ConnectionCard({ connection, provider, locale, busy, anyBusy, togglingI
           {primaryLabel}
         </button>
         <button type="button" className="button-ghost" disabled={anyBusy} onClick={onEdit}>{t("settings")}</button>
+        <button
+          type="button" className="button-ghost" onClick={onHistory}
+          aria-label={t("history.openFor", { name: connection.display_name })}
+        >
+          {t("history.open")}
+        </button>
         <button type="button" className="button-ghost external-sources-disconnect" disabled={anyBusy} onClick={onDelete}>{t("disconnect")}</button>
       </div>
     </section>

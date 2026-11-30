@@ -112,6 +112,18 @@ for (const width of [1440, 390]) {
     await shoot(page, "10-einstellungen", width);
     await edit.getByRole("button", { name: "Abbrechen" }).click();
 
+    // Verlauf der Abgleiche per Tastatur: Einrichtung als erfolgreicher Lauf, Escape schliesst
+    const historyButton = card.getByRole("button", { name: "Verlauf der Abgleiche von SoLa 2026 Test" });
+    await historyButton.focus();
+    await page.keyboard.press("Enter");
+    const history = page.getByRole("dialog", { name: "Verlauf: SoLa 2026 Test" });
+    await expect(history.getByRole("cell", { name: "Einrichtung" })).toBeVisible();
+    await expect(history.getByText("Erfolgreich")).toBeVisible();
+    await shoot(page, "10b-verlauf", width);
+    await page.keyboard.press("Escape");
+    await expect(history).toBeHidden();
+    await expect(historyButton).toBeFocused();
+
     await card.getByRole("button", { name: "Trennen" }).click();
     const remove = page.getByRole("dialog", { name: "Verbindung trennen" });
     await expect(remove.getByRole("radio", { name: /Aktivitäten behalten/ })).toBeChecked();

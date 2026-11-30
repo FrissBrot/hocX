@@ -927,6 +927,38 @@
         "too_many_records": "Troppe voci per questa selezione.",
         "creator_no_permission": "La persona che ha configurato la connessione non ha più il permesso «Gestire le fonti esterne». «Sincronizza ora» rileva la connessione."
       }
+    },
+    "history": {
+      "open": "Cronologia",
+      "openFor": "Cronologia delle sincronizzazioni di {name}",
+      "title": "Cronologia: {name}",
+      "description": "Le ultime {count} sincronizzazioni di questa connessione, dalla più recente. Senza credenziali.",
+      "loading": "Caricamento della cronologia …",
+      "failed": "Impossibile caricare la cronologia.",
+      "empty": "Ancora nessuna sincronizzazione.",
+      "errorUnknown": "Errore sconosciuto ({code})",
+      "columns": {
+        "at": "Momento",
+        "trigger": "Attivazione",
+        "outcome": "Risultato",
+        "counts": "Numero"
+      },
+      "trigger": {
+        "auto": "Automatica",
+        "manual": "Manuale",
+        "setup": "Configurazione",
+        "upload": "File del programma"
+      },
+      "outcome": {
+        "ok": "Riuscita",
+        "failed": "Errore"
+      },
+      "counts": {
+        "changes": "{created} nuovi, {updated} modificati, {deleted} rimossi",
+        "unchanged": "{count} invariati",
+        "kept": "{count, plural, one {# modificato a mano mantenuto} other {# modificati a mano mantenuti}}",
+        "sources": "{count, plural, one {# fonte} other {# fonti}}"
+      }
     }
   },
   "dpa": {
