@@ -112,17 +112,24 @@ def test_scram_verifier_format_and_match():
 
 
 class _RoleConnection:
-    def __init__(self, stored):
+    def __init__(self, stored, fail=False):
         self.stored = stored
         self.altered = []
+        self.fail = fail
 
     def execute(self, statement, params=None):
         sql = str(statement)
         if sql.startswith("SELECT rolpassword"):
             role = params["role"]
             return SimpleNamespace(first=lambda: SimpleNamespace(rolpassword=self.stored[role]) if role in self.stored else None)
+        raise AssertionError(f"unerwartetes SQL über text(): {sql}")
+
+    def exec_driver_sql(self, sql):
+        # ALTER ROLE geht ohne SQLAlchemy-Bind-Verarbeitung an den Treiber (Verifier enthält «:»)
         match = re.fullmatch(r"ALTER ROLE (\w+) PASSWORD '([^']+)'", sql)
         assert match, sql
+        if self.fail:
+            raise RuntimeError(f"boom {sql}")
         self.altered.append(match.group(1))
         self.stored[match.group(1)] = match.group(2)
         return SimpleNamespace()
@@ -196,3 +203,22 @@ def test_rekey_data_exit_codes(monkeypatch):
     assert secret_rotation_cli.rekey_data(check_only=True, engine=_EngineFor([good, bad])) == 2
     assert secret_rotation_cli.rekey_data(check_only=True, engine=_EngineFor([bad, bad])) == 3
     assert secret_rotation_cli.rekey_data(check_only=True, engine=_EngineFor([])) == 0
+
+
+def test_alter_role_error_hides_sql_and_verifier():
+    connection = _RoleConnection({"hocx_app": "md5x"}, fail=True)
+    with pytest.raises(db_role_passwords.RoleSyncError) as info:
+        db_role_passwords.sync_role_passwords(connection, {"hocx_app": secrets.token_hex(32)})
+    assert "SCRAM" not in str(info.value) and "hocx_app" in str(info.value)
+    assert info.value.__cause__ is None
+
+
+def test_alter_role_statement_survives_sqlalchemy_text_rules():
+    """Release-Probe 1.9.1: über text() hielt SQLAlchemy «:…» im Verifier für Bind-Parameter."""
+    from sqlalchemy import text
+
+    verifier = db_role_passwords.scram_verifier(secrets.token_hex(32))
+    assert ":" in verifier
+    assert text(f"ALTER ROLE hocx_app PASSWORD '{verifier}'").compile().params  # der alte Weg scheiterte
+    source = (APP_DIR / "db_role_passwords.py").read_text(encoding="utf-8")
+    assert 'connection.exec_driver_sql(f"ALTER ROLE' in source

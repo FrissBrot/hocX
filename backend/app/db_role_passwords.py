@@ -31,6 +31,10 @@ from app.core.config import settings
 SCRAM_ITERATIONS = 4096
 
 
+class RoleSyncError(RuntimeError):
+    """Abgleich einer Rolle fehlgeschlagen; Text ohne SQL und ohne Verifier."""
+
+
 def _scram_keys(password: str, salt: bytes, iterations: int) -> tuple[bytes, bytes]:
     salted = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
     client_key = hmac.new(salted, b"Client Key", hashlib.sha256).digest()
@@ -80,8 +84,14 @@ def sync_role_passwords(connection, passwords: dict[str, str | None]) -> dict[st
             continue
         # ALTER ROLE kennt an dieser Stelle keine gebundenen Parameter. Rollenname aus der festen Liste
         # APP_ROLE_PASSWORD_ENV, Verifier nur aus Base64-Zeichen, '$' und ':' (kein Anführungszeichen).
+        # exec_driver_sql statt text(): text() hielte «:…» im Verifier für Bind-Parameter (Release-Probe
+        # 1.9.1). Ohne Parameter ersetzt psycopg nichts. Fehlertexte enthielten das SQL samt Verifier -
+        # daher nur Rolle und Fehlerart weitergeben.
         verifier = scram_verifier(password)
-        connection.execute(text(f"ALTER ROLE {role} PASSWORD '{verifier}'"))  # sql-ok: Rolle aus fester Liste, Verifier ohne Quote-Zeichen
+        try:
+            connection.exec_driver_sql(f"ALTER ROLE {role} PASSWORD '{verifier}'")  # sql-ok: Rolle aus fester Liste, Verifier ohne Quote-Zeichen
+        except Exception as exc:  # noqa: BLE001 - Meldung ohne SQL-Text (enthielte den Verifier)
+            raise RoleSyncError(f"ALTER ROLE {role} failed ({type(exc).__name__})") from None
         result[role] = "changed"
     return result
 
@@ -93,8 +103,12 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     passwords = {role: _env_secret(env_name) for role, env_name in APP_ROLE_PASSWORD_ENV.items()}
     engine = create_engine(settings.database_url, pool_pre_ping=True)
-    with engine.begin() as connection:
-        result = sync_role_passwords(connection, passwords)
+    try:
+        with engine.begin() as connection:
+            result = sync_role_passwords(connection, passwords)
+    except RoleSyncError as exc:
+        print(f"    FEHLER: {exc}", file=sys.stderr)
+        return 1
     for role, state in result.items():
         label = {
             "changed": "Passwort neu gesetzt",
