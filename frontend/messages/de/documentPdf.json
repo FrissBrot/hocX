@@ -720,7 +720,8 @@
       "submissionWithdrawn": "Abgabe zurückgezogen",
       "cloudImport": "Datei-Import",
       "incident": "Sicherheit",
-      "platform": "Mitteilung des Betreibers"
+      "platform": "Mitteilung des Betreibers",
+      "setup": "Einrichtung"
     },
     "title": {
       "todosNew": "Neue Aufgaben für dich",
@@ -740,7 +741,8 @@
       "cloudImportDone": "Datei-Import abgeschlossen",
       "cloudImportFailed": "Datei-Import unterbrochen",
       "incidentNotice": "Auffällige Anmeldeversuche bei {tenant}",
-      "subprocessorsChanged": "Änderung bei den Unterauftragsbearbeitern"
+      "subprocessorsChanged": "Änderung bei den Unterauftragsbearbeitern",
+      "setupReminder": "Einrichtung abschliessen"
     },
     "weekday": {
       "0": "Montag",
@@ -873,6 +875,12 @@
       "subprocessorsButton": "Liste ansehen",
       "subprocessorsEffective": "Die Änderung gilt ab {date}.",
       "subprocessorsMessageLabel": "Mitteilung des Betreibers:"
+    },
+    "setup": {
+      "reminderSubject": "{tenant}: Bitte schliesse deine Einrichtung in hocX ab",
+      "reminderBodyOne": "{tenant} bittet dich, deine Einrichtung in hocX abzuschliessen. Es ist noch {count} Schritt offen, das dauert nur wenige Minuten.",
+      "reminderBodyOther": "{tenant} bittet dich, deine Einrichtung in hocX abzuschliessen. Es sind noch {count} Schritte offen, das dauert nur wenige Minuten.",
+      "reminderButton": "Einrichtung fortsetzen"
     }
   },
   "eventField": {

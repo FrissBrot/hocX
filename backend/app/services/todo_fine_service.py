@@ -547,9 +547,9 @@ def _todo_fine_transaction_text(db: Session, tenant_id: int, fine: TodoFine) -> 
     """Buchungstext in der Dokumentsprache des Vereins (wie bei Anwesenheitsbussen,
     ``fines_repository._fine_transaction_text``), nicht fest Deutsch."""
     from app.documents.strings import text
-    from app.models.entities import Tenant
+    from app.services.tenant_locale import document_language_for
 
-    language = db.scalar(select(Tenant.document_language).where(Tenant.id == tenant_id))
+    language = document_language_for(db, tenant_id)  # Dokumentsprache, sonst Vereinssprache
     return text(language, "todoFineTransaction", name=fine.participant_name_snapshot or "", task=fine.task_snapshot or "")
 
 

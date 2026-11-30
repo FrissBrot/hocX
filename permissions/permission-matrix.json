@@ -2562,6 +2562,24 @@
         "admin"
       ]
     },
+    "PUT /api/setup/mode": {
+      "handler": "setup.put_setup_mode",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/setup/team": {
+      "handler": "setup.get_setup_team",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/setup/team/remind": {
+      "handler": "setup.post_setup_team_remind",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/share-links": {
       "handler": "share_links.list_share_links",
       "allowed": [

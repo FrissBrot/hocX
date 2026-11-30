@@ -52,6 +52,9 @@ class TenantRead(BaseModel):
     # Organisation ist durch hocX bestätigt - die Stammdaten fragen vor einer Namensänderung
     # nach, weil sie die Bestätigung aufhebt (Audit 08, 2026-11).
     identity_verified: bool = False
+    # Vereinssprache (NULL = Standard) und Kanton (ISO 3166-2), Einrichtung 1.11
+    default_language: str | None = None
+    region_code: str | None = None
 
 
 class TenantLookupRead(BaseModel):
@@ -136,6 +139,8 @@ class UserCreate(UserBase):
     # their own tenant (a differing tenant_id is rejected there).
     tenant_id: uuid.UUID | None = None
     login_enabled: bool = False
+    # Ohne Angabe: Vereinssprache (tenant.default_language, Einrichtung 1.11), sonst Standard
+    preferred_language: str | None = None
 
     _clean_display_name = field_validator("display_name")(clean_display_name)
 
@@ -262,6 +267,10 @@ class BridgeRedeemRequest(BaseModel):
 
 class TenantUpdate(BaseModel):
     name: str | None = None
+    # Einrichtung 1.11: nur gesetzt, wenn mitgeschickt (model_fields_set); "" = zurücksetzen.
+    # Geprüft in services/tenant_locale.py (Locale-Konfiguration bzw. OpenHolidays-Regionen).
+    default_language: str | None = Field(default=None, max_length=10)
+    region_code: str | None = Field(default=None, max_length=20)
 
 
 class TenantDomainCreate(BaseModel):

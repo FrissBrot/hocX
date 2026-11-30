@@ -17,6 +17,7 @@ from app.notifications import account as account_notifications
 from app.services import public_id_service, user_limit_service
 from app.services import role_service
 from app.services.access_service import AccessService
+from app.services.tenant_locale import default_language_for
 from app.repositories.user_repository import UserRepository
 from app.schemas.user import (
     UserCreate,
@@ -149,7 +150,7 @@ class UserService:
             joined_at=payload.joined_at,
             left_at=payload.left_at,
             password_hash=hash_password(payload.password) if payload.password else None,
-            preferred_language=payload.preferred_language,
+            preferred_language=payload.preferred_language or default_language_for(db, tenant_id),
             is_active=payload.is_active,
             external_identity_json=payload.external_identity_json or {},
         )

@@ -54,6 +54,9 @@ CATEGORIES: dict[str, Category] = {
     # Mitteilungen des Betreibers an die Verwaltung (z. B. geänderte Liste der
     # Unterauftragsbearbeiter, LEG-004): Pflichtmitteilung, nur an Konten mit settings.manage
     "platform_notices": Category("platform_notices", configurable=False, permission="settings.manage"),
+    # Einrichtung 1.11: Verwaltung erinnert an offene persönliche Schritte («Team erinnern»),
+    # höchstens einmal pro Woche und Person (services/setup/service.remind)
+    "setup_reminders": Category("setup_reminders"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -107,6 +110,8 @@ KINDS: dict[str, Kind] = {
     # Liste der Unterauftragsbearbeiter: der Betreiber informiert die Vereins-Admins ausdrücklich
     # («Vereine informieren», notifications/platform.py) - sofort, keine Bündelung nötig
     "platform.subprocessors_changed": Kind("platform.subprocessors_changed", "platform_notices", "platform.subprocessors"),
+    # Einrichtung abschliessen (Einrichtung 1.11): ausgelöst von der Verwaltung, sofort
+    "setup.reminder": Kind("setup.reminder", "setup_reminders", "setup.reminder"),
 }
 
 CONFIGURABLE_CATEGORIES = tuple(key for key, category in CATEGORIES.items() if category.configurable)

@@ -40,6 +40,7 @@ from app.models import DocumentExport, DocumentTemplate, DocumentTemplateRevisio
 from app.services import document_render_jobs, public_id_service
 from app.services.access_service import FINAL_PROTOCOL_STATUS, AccessService
 from app.services.audit_service import AuditService
+from app.services.tenant_locale import tenant_document_language
 from app.services.data_export.archive import encrypt_single
 
 router = APIRouter()
@@ -591,7 +592,7 @@ class DocumentSettings(BaseModel):
 def get_document_settings(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     permissions.require_view(user)
     tenant = db.get(Tenant, user.current_tenant_id)
-    return DocumentSettings(language=normalize_language(tenant.document_language if tenant else None))
+    return DocumentSettings(language=tenant_document_language(tenant))
 
 
 @router.patch("/document-settings", response_model=DocumentSettings)
@@ -603,7 +604,7 @@ def update_document_settings(body: DocumentSettings, db: Session = Depends(get_d
     tenant.document_language = body.language
     db.commit()
     audit.log(db, action="document_settings.update", actor=user, details={"language": body.language})
-    return DocumentSettings(language=normalize_language(tenant.document_language))
+    return DocumentSettings(language=tenant_document_language(tenant))
 
 
 # ── Auswahlquellen für die Parameterformulare ───────────────────────────────

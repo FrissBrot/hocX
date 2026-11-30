@@ -47,6 +47,10 @@
         "integrations": {
           "label": "Externe Quellen",
           "hint": "Wenn eine eCamp-Verbindung mit gespeichertem Passwort pausiert wurde (z. B. weil das Passwort geändert wurde). Nur für Personen, die externe Quellen verwalten dürfen."
+        },
+        "setup_reminders": {
+          "label": "Erinnerung an die Einrichtung",
+          "hint": "Wenn die Verwaltung deines Vereins dich daran erinnert, deine Einrichtung in hocX abzuschliessen (höchstens einmal pro Woche)."
         }
       },
       "securityNote": "Sicherheitshinweise (Passwort oder zweiter Faktor geändert, verdächtige Anmeldungen, viele Fehlversuche) und Links zum Zurücksetzen des Passworts bekommst du immer.",

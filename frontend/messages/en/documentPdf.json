@@ -720,7 +720,8 @@
       "submissionWithdrawn": "Submission withdrawn",
       "cloudImport": "File import",
       "incident": "Security",
-      "platform": "Notice from the operator"
+      "platform": "Notice from the operator",
+      "setup": "Setup"
     },
     "title": {
       "todosNew": "New to-dos for you",
@@ -740,7 +741,8 @@
       "cloudImportDone": "File import finished",
       "cloudImportFailed": "File import interrupted",
       "incidentNotice": "Suspicious sign-in attempts at {tenant}",
-      "subprocessorsChanged": "Change to the subprocessors"
+      "subprocessorsChanged": "Change to the subprocessors",
+      "setupReminder": "Finish your setup"
     },
     "weekday": {
       "0": "Monday",
@@ -873,6 +875,12 @@
       "subprocessorsButton": "View list",
       "subprocessorsEffective": "The change applies from {date}.",
       "subprocessorsMessageLabel": "Message from the operator:"
+    },
+    "setup": {
+      "reminderSubject": "{tenant}: Please finish your setup in hocX",
+      "reminderBodyOne": "{tenant} asks you to finish your setup in hocX. {count} step is still open, it only takes a few minutes.",
+      "reminderBodyOther": "{tenant} asks you to finish your setup in hocX. {count} steps are still open, it only takes a few minutes.",
+      "reminderButton": "Continue setup"
     }
   },
   "eventField": {

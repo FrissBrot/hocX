@@ -475,6 +475,7 @@
       "platform": "Communication de l'exploitant",
       "reminder": "Rappel",
       "security": "Sécurité",
+      "setup": "Configuration",
       "submission": "Dépôt",
       "submissionWithdrawn": "Remise retirée",
       "test": "L'envoi fonctionne",
@@ -559,6 +560,12 @@
     "settingsHint": "Choisis les e-mails que tu reçois dans tes réglages de notifications : {url}",
     "settingsHintHtml": "Tu choisis les e-mails que tu reçois dans tes {link}.",
     "settingsLink": "réglages de notifications",
+    "setup": {
+      "reminderBodyOne": "{tenant} te demande de terminer ta configuration dans hocX. Il reste {count} étape, cela ne prend que quelques minutes.",
+      "reminderBodyOther": "{tenant} te demande de terminer ta configuration dans hocX. Il reste {count} étapes, cela ne prend que quelques minutes.",
+      "reminderButton": "Continuer la configuration",
+      "reminderSubject": "{tenant} : merci de terminer ta configuration dans hocX"
+    },
     "submission": {
       "filesOne": "1 fichier",
       "filesOther": "{count} fichiers",
@@ -589,6 +596,7 @@
       "loginNotice": "Nouvelle connexion à ton compte",
       "reminder": "Tes tâches",
       "security": "Modifications de ton compte",
+      "setupReminder": "Terminer la configuration",
       "submissionDone": "Dépôt reçu",
       "submissionWithdrawn": "Remise retirée",
       "subprocessorsChanged": "Modification des sous-traitants ultérieurs",

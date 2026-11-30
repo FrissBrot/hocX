@@ -41,9 +41,9 @@ def _fine_transaction_text(db: Session, tenant_id: int, fine: AttendanceFine) ->
     """Buchungstext in der Dokumentsprache des Vereins («Busse Verspätet: Max Muster») statt
     des technischen Typcodes."""
     from app.documents.strings import strings_for, text
-    from app.models.entities import Tenant
+    from app.services.tenant_locale import document_language_for
 
-    language = db.scalar(select(Tenant.document_language).where(Tenant.id == tenant_id))
+    language = document_language_for(db, tenant_id)  # Dokumentsprache, sonst Vereinssprache
     type_label = strings_for(language).get(f"fineType.{fine.fine_type}", fine.fine_type)
     return text(language, "fineTransaction", type=type_label, name=fine.participant_name_snapshot)
 

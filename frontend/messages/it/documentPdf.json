@@ -720,7 +720,8 @@
       "submissionWithdrawn": "Consegna ritirata",
       "cloudImport": "Importazione di file",
       "incident": "Sicurezza",
-      "platform": "Comunicazione del gestore"
+      "platform": "Comunicazione del gestore",
+      "setup": "Configurazione"
     },
     "title": {
       "todosNew": "Nuove attività per te",
@@ -740,7 +741,8 @@
       "cloudImportDone": "Importazione di file completata",
       "cloudImportFailed": "Importazione di file interrotta",
       "incidentNotice": "Tentativi di accesso sospetti presso {tenant}",
-      "subprocessorsChanged": "Modifica dei sub-responsabili"
+      "subprocessorsChanged": "Modifica dei sub-responsabili",
+      "setupReminder": "Completa la configurazione"
     },
     "weekday": {
       "0": "lunedì",
@@ -873,6 +875,12 @@
       "subprocessorsButton": "Visualizza l'elenco",
       "subprocessorsEffective": "La modifica vale dal {date}.",
       "subprocessorsMessageLabel": "Messaggio del gestore:"
+    },
+    "setup": {
+      "reminderSubject": "{tenant}: completa la tua configurazione in hocX",
+      "reminderBodyOne": "{tenant} ti chiede di completare la tua configurazione in hocX. Manca ancora {count} passaggio, bastano pochi minuti.",
+      "reminderBodyOther": "{tenant} ti chiede di completare la tua configurazione in hocX. Mancano ancora {count} passaggi, bastano pochi minuti.",
+      "reminderButton": "Continua la configurazione"
     }
   },
   "eventField": {

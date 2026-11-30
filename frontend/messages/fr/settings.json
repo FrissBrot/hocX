@@ -47,6 +47,10 @@
         "integrations": {
           "label": "Sources externes",
           "hint": "Lorsqu'une connexion eCamp avec mot de passe enregistré a été suspendue (par exemple parce que le mot de passe a changé). Uniquement pour les personnes autorisées à gérer les sources externes."
+        },
+        "setup_reminders": {
+          "label": "Rappels de configuration",
+          "hint": "Lorsque l'administration de ton association te rappelle de terminer ta configuration dans hocX (au plus une fois par semaine)."
         }
       },
       "securityNote": "Les avis de sécurité (mot de passe ou second facteur modifié, connexions suspectes, nombreuses tentatives échouées) et les liens de réinitialisation du mot de passe te sont toujours envoyés.",

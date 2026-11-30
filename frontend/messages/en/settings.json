@@ -47,6 +47,10 @@
         "integrations": {
           "label": "External sources",
           "hint": "When an eCamp connection with a stored password was paused (for example because the password was changed). Only for people who may manage external sources."
+        },
+        "setup_reminders": {
+          "label": "Setup reminders",
+          "hint": "When your club's administrators remind you to finish your setup in hocX (at most once a week)."
         }
       },
       "securityNote": "Security notices (password or second factor changed, suspicious sign-ins, many failed attempts) and password reset links are always sent.",

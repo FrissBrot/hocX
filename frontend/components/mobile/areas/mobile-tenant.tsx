@@ -9,6 +9,7 @@ import { initials } from "@/components/protocol/collaboration-presence";
 import { bookablePurposes, domainPurposeLabel, domainsDescriptionText, domainStatus, useMainAppDomain } from "@/components/settings/tenant-domain-row";
 import { useTenantDomains } from "@/components/settings/tenant-domains-manager";
 import { useTenantGeneralForm } from "@/components/settings/tenant-general-settings";
+import { TenantLocaleRegionFields } from "@/components/settings/tenant-locale-region-fields";
 import { featureDescription, featureName } from "@/lib/feature-labels";
 import { FEATURE_ICONS, subscriptionCostRp, SubscriptionDiscountNote, useTenantSubscriptionData } from "@/components/settings/tenant-subscription-view";
 import { MobileTenantCharges } from "@/components/settings/tenant-charges";
@@ -91,6 +92,12 @@ export function MobileTenantGeneral({ initialTenant }: { initialTenant: TenantSu
           <span className="field-label">{t("tenantNameLabel")}</span>
           <input value={tenantForm.name} onChange={(event) => setTenantForm((current) => ({ ...current, name: event.target.value }))} required />
         </label>
+        <TenantLocaleRegionFields
+          language={tenantForm.defaultLanguage}
+          region={tenantForm.regionCode}
+          onLanguageChange={(value) => setTenantForm((current) => ({ ...current, defaultLanguage: value }))}
+          onRegionChange={(value) => setTenantForm((current) => ({ ...current, regionCode: value }))}
+        />
         <div className="field-stack">
           <span className="field-label">{t("tenantIdLabel")}</span>
           <CopyField label={t("tenantIdLabel")} value={initialTenant.id} />

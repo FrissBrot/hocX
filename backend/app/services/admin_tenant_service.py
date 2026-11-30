@@ -811,7 +811,9 @@ class AdminTenantService:
         lesbare 4xx-Meldung statt des generischen DB-Fehlers)."""
         if payload.plan_code is not None and db.get(Plan, payload.plan_code) is None:
             raise ValueError(f"Plan '{payload.plan_code}' existiert nicht")
-        tenant = Tenant(name=payload.name, profile_image_path=None)
+        # Neue Vereine starten mit dem Einrichtungs-Assistenten (Einrichtung 1.11); die Spalte
+        # steht sonst auf «card» (Bestand, Kopien, Testdaten).
+        tenant = Tenant(name=payload.name, profile_image_path=None, setup_mode="wizard")
         db.add(tenant)
         db.commit()
         db.refresh(tenant)

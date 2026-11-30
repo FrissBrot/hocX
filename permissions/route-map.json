@@ -2929,8 +2929,11 @@
     },
     "GET /api/integrations/openholidays/options": {
       "handler": "holiday_sources.holiday_options",
-      "requires": [
-        "integrations.manage"
+      "requires_any": [
+        [
+          "integrations.manage",
+          "settings.manage"
+        ]
       ]
     },
     "POST /api/integrations/openholidays/preview": {
@@ -3859,6 +3862,50 @@
       "requires": [
         "settings.manage"
       ]
+    },
+    "GET /api/setup": {
+      "handler": "setup.get_setup",
+      "note": "Einrichtung: Vereinsschritte nur mit settings.manage (Service), sonst nur eigene persönliche Schritte"
+    },
+    "POST /api/setup/card": {
+      "handler": "setup.post_setup_card",
+      "note": "eigene Einrichtungskarte ein-/ausblenden"
+    },
+    "POST /api/setup/finish": {
+      "handler": "setup.post_setup_finish",
+      "note": "eigene Einrichtung (Assistent beendet)"
+    },
+    "PUT /api/setup/mode": {
+      "handler": "setup.put_setup_mode",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "PUT /api/setup/steps/{key}": {
+      "handler": "setup.put_setup_step",
+      "note": "Einrichtung: Vereinsschritt settings.manage + Rechte/Feature des Schritts im Service, persönlicher Schritt nur eigenes Konto"
+    },
+    "GET /api/setup/summary": {
+      "handler": "setup.get_setup_summary",
+      "note": "Einrichtung: wie get_setup, nur Zahlen und nächste Schritte"
+    },
+    "GET /api/setup/team": {
+      "handler": "setup.get_setup_team",
+      "requires": [
+        "access.manage",
+        "settings.manage"
+      ]
+    },
+    "POST /api/setup/team/remind": {
+      "handler": "setup.post_setup_team_remind",
+      "requires": [
+        "access.manage",
+        "settings.manage"
+      ]
+    },
+    "POST /api/setup/welcome-seen": {
+      "handler": "setup.post_setup_welcome_seen",
+      "note": "eigene Einrichtung (Willkommen gesehen)"
     },
     "GET /api/share-links": {
       "handler": "share_links.list_share_links",

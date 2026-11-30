@@ -475,6 +475,7 @@
       "platform": "Mitteilung des Betreibers",
       "reminder": "Erinnerung",
       "security": "Sicherheit",
+      "setup": "Einrichtung",
       "submission": "Abgabe",
       "submissionWithdrawn": "Abgabe zurückgezogen",
       "test": "Versand funktioniert",
@@ -559,6 +560,12 @@
     "settingsHint": "Welche E-Mails du bekommst, stellst du in deinen Benachrichtigungs-Einstellungen ein: {url}",
     "settingsHintHtml": "Welche E-Mails du bekommst, stellst du in deinen {link} ein.",
     "settingsLink": "Benachrichtigungs-Einstellungen",
+    "setup": {
+      "reminderBodyOne": "{tenant} bittet dich, deine Einrichtung in hocX abzuschliessen. Es ist noch {count} Schritt offen, das dauert nur wenige Minuten.",
+      "reminderBodyOther": "{tenant} bittet dich, deine Einrichtung in hocX abzuschliessen. Es sind noch {count} Schritte offen, das dauert nur wenige Minuten.",
+      "reminderButton": "Einrichtung fortsetzen",
+      "reminderSubject": "{tenant}: Bitte schliesse deine Einrichtung in hocX ab"
+    },
     "submission": {
       "filesOne": "1 Datei",
       "filesOther": "{count} Dateien",
@@ -589,6 +596,7 @@
       "loginNotice": "Neue Anmeldung an deinem Konto",
       "reminder": "Deine Aufgaben",
       "security": "Änderungen an deinem Konto",
+      "setupReminder": "Einrichtung abschliessen",
       "submissionDone": "Abgabe eingegangen",
       "submissionWithdrawn": "Abgabe zurückgezogen",
       "subprocessorsChanged": "Änderung bei den Unterauftragsbearbeitern",

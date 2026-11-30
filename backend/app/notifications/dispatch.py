@@ -16,7 +16,8 @@ from sqlalchemy.orm import Session
 
 from app.core.error_log import record_system_error
 from app.models import AccountToken, Notification, NotificationPreference, Participant, Tenant
-from app.notifications import account, cloud_import, delivery_status, email_transport, exports, fines, integrations, platform, submissions, todos
+from app.services import tenant_locale
+from app.notifications import account, cloud_import, delivery_status, email_transport, exports, fines, integrations, platform, setup, submissions, todos
 from app.notifications.catalog import CATEGORIES, GROUPS_WITHOUT_LOGIN, KINDS
 from app.notifications.render import Brand, render
 
@@ -47,6 +48,7 @@ ITEM_LOADERS = {
     "fine.issued": fines.issued_items_for,
     "submission.withdrawn": submissions.items_for,
     "platform.subprocessors": platform.items_for,
+    "setup.reminder": setup.items_for,
     "cloud_import": cloud_import.items_for,
     "integration": integrations.items_for,
 }
@@ -173,7 +175,8 @@ def _deliver_group(db: Session, config: email_transport.EmailConfig, tenant_id: 
         rows = [row for row in rows if items[row.id].get("to") == target]
     brand = tenant_brand(db, tenant_id)
     rendered = render(
-        lang=person.preferred_language, group=group, items=[items[row.id] for row in rows], recipient_name=person.first_name or person.display_name,
+        # Wer hocX noch nie geöffnet hat, bekommt die Vereinssprache (Einrichtung 1.11)
+        lang=tenant_locale.mail_language(db, person), group=group, items=[items[row.id] for row in rows], recipient_name=person.first_name or person.display_name,
         tenant_name=brand.name, base_url=config.link_base_url, can_login=person.login_enabled, brand=brand,
     )
     try:

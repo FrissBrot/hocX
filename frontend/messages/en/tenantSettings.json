@@ -983,5 +983,20 @@
     "saved": "Saved",
     "saveFailed": "The setting could not be saved.",
     "loadFailed": "The setting could not be loaded."
+  },
+  "localeRegion": {
+    "languageLabel": "Club language",
+    "languageDefault": "Default",
+    "languageHelp": "Language for invitations and emails to people who have never opened hocX, and for new documents. Everyone can choose their own language.",
+    "regionLabel": "Canton",
+    "regionNone": "No canton",
+    "regionSearch": "Search canton",
+    "regionEmpty": "No matches",
+    "regionHelp": "Used to suggest public and school holidays.",
+    "regionUnavailable": "The list of cantons is currently unavailable. The saved canton is kept.",
+    "errors": {
+      "unsupported_language": "This language is not supported.",
+      "invalid_region": "We don't know this canton. Please choose one from the list."
+    }
   }
 }

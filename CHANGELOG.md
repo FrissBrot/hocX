@@ -8,6 +8,22 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Einrichtung: Grundlage (Backend).** Neue Vereine starten im Modus «Assistent», bestehende sehen
+  nur eine Karte mit offenen Punkten. Katalog aller Einrichtungsschritte mit Ableitung aus den Daten
+  (Logo, AVV, Mitglieder, Rollen, Einladungen, Arbeitsjahr, Vorlagen, Termine, Aufgabenpakete, Ablage,
+  Fotos, Kasse, Abgabebox, Domain, Claude; persönlich: zweiter Faktor, Kalender, Benachrichtigungen),
+  «Nicht nötig»/«Übersprungen» von Hand, «Neu im Abo» und «Nicht in eurem Abo». API unter
+  `/api/setup` (Zustand, Schritte, Willkommen, Karte, Modus, Team-Ansicht, «Team erinnern» höchstens
+  einmal pro Woche und Person). Neue Mail-Kategorie «Erinnerung an die Einrichtung» (abschaltbar).
+  Im Assistenten-Modus verlangen Mitglieder-Import und Einladungen zuerst den angenommenen AVV
+  (`409 dpa_required`). Migration `0510_setup_progress`.
+- **Vereinssprache und Kanton.** Unter Einstellungen › Organisation › Profil. Die Vereinssprache
+  gilt für neue Personen, für Mails an Personen, die hocX noch nie geöffnet haben (z. B. Einladungen),
+  und als Rückfall der Dokumentsprache. Der Kanton wird gegen die Regionen der OpenHolidays API
+  geprüft und für Feiertage und Schulferien vorgeschlagen. Migration `0505_tenant_locale_region`.
+
 ## [1.9.0] - 2026-11-30
 
 ### Neu

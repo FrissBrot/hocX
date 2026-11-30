@@ -720,7 +720,8 @@
       "submissionWithdrawn": "Remise retirée",
       "cloudImport": "Import de fichiers",
       "incident": "Sécurité",
-      "platform": "Communication de l'exploitant"
+      "platform": "Communication de l'exploitant",
+      "setup": "Configuration"
     },
     "title": {
       "todosNew": "Nouvelles tâches pour toi",
@@ -740,7 +741,8 @@
       "cloudImportDone": "Import de fichiers terminé",
       "cloudImportFailed": "Import de fichiers interrompu",
       "incidentNotice": "Tentatives de connexion suspectes chez {tenant}",
-      "subprocessorsChanged": "Modification des sous-traitants ultérieurs"
+      "subprocessorsChanged": "Modification des sous-traitants ultérieurs",
+      "setupReminder": "Terminer la configuration"
     },
     "weekday": {
       "0": "lundi",
@@ -873,6 +875,12 @@
       "subprocessorsButton": "Voir la liste",
       "subprocessorsEffective": "La modification s'applique dès le {date}.",
       "subprocessorsMessageLabel": "Message de l'exploitant :"
+    },
+    "setup": {
+      "reminderSubject": "{tenant} : merci de terminer ta configuration dans hocX",
+      "reminderBodyOne": "{tenant} te demande de terminer ta configuration dans hocX. Il reste {count} étape, cela ne prend que quelques minutes.",
+      "reminderBodyOther": "{tenant} te demande de terminer ta configuration dans hocX. Il reste {count} étapes, cela ne prend que quelques minutes.",
+      "reminderButton": "Continuer la configuration"
     }
   },
   "eventField": {

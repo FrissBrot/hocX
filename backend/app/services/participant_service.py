@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.csv_limits import limit_csv_rows
 from app.core.error_log import record_system_error
-from app.core.locale_config_generated import DEFAULT_LOCALE
+from app.services.tenant_locale import default_language_for
 from app.models import ListDefinition, ListEntry, Participant, Template
 from app.repositories.participant_repository import ParticipantRepository
 from app.schemas.participant import ParticipantCreate, ParticipantImportResult, ParticipantUpdate
@@ -71,7 +71,8 @@ class ParticipantService:
         participant = Participant(
             tenant_id=tenant_id,
             login_enabled=False,
-            preferred_language=DEFAULT_LOCALE,
+            # Neue Personen sprechen die Vereinssprache, bis sie selbst eine wählen (Einrichtung 1.11)
+            preferred_language=default_language_for(db, tenant_id),
             first_name=payload.first_name,
             last_name=payload.last_name,
             display_name=payload.display_name,
@@ -264,6 +265,7 @@ class ParticipantService:
         reader = csv.DictReader(StringIO(normalized), delimiter=delimiter)
 
         existing_names, existing_emails = self._existing_import_keys(db, tenant_id)
+        language = default_language_for(db, tenant_id)  # Vereinssprache für alle neuen Personen
 
         imported: list[Participant] = []
         duplicates: list[str] = []
@@ -298,7 +300,7 @@ class ParticipantService:
                 participant = Participant(
                     tenant_id=tenant_id,
                     login_enabled=False,
-                    preferred_language=DEFAULT_LOCALE,
+                    preferred_language=language,
                     first_name=first_name,
                     last_name=last_name,
                     display_name=display_name,

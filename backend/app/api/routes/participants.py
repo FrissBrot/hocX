@@ -36,6 +36,7 @@ from app.schemas.participant import (
 )
 from app.services import public_id_service, role_service, user_limit_service
 from app.services.participant_service import ParticipantService
+from app.services.setup import service as setup_service
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 from app.services.template_service import TemplateService
@@ -284,6 +285,8 @@ async def _import_participants_csv_impl(  # loop-ok: nur über run_coroutine_in_
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.PARTICIPANTS_MANAGE)
+    # Einrichtung 1.11 (Entscheid E2): neue Vereine importieren erst nach angenommenem AVV
+    setup_service.ensure_dpa_accepted(db, user.current_tenant_id)
     raw_bytes = await _read_upload_within_limit(file, MAX_PARTICIPANT_CSV_BYTES)
     if raw_bytes is None:
         raise HTTPException(status_code=413, detail=f"Datei zu gross. Maximum {MAX_PARTICIPANT_CSV_BYTES // 1024 // 1024} MB")
@@ -438,6 +441,8 @@ def list_participant_invites(db: Session = Depends(get_db), user: CurrentUser = 
 def invite_participant(participant_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.PARTICIPANTS_MANAGE)
     require_permission(user, P.ACCESS_MANAGE)
+    # Einrichtung 1.11 (Entscheid E2): neue Vereine laden erst nach angenommenem AVV ein
+    setup_service.ensure_dpa_accepted(db, user.current_tenant_id)
     participant = _get_participant_or_404(db, participant_id, user)
     return _invite_read(db, _invite_one(db, user, participant))
 
@@ -459,6 +464,17 @@ def _invite_one(db: Session, user: CurrentUser, participant: Participant, *, cou
     token = account_links.invite(db, participant, actor_user_id=user.user_id)
     AuditService().log(db, action="user.invited", actor=user, entity_type="app_user", entity_id=participant.id)
     return token
+
+
+def _invite_preflight(db: Session, user: CurrentUser, participant: Participant) -> None:
+    """Step-up für Konten mit Administrationsrechten und Einladungs-Limit, ohne zu versenden -
+    für Aufrufer, die vor dem Versand selbst etwas festhalten (Einrichtung «Team erinnern»)."""
+    from app.core.permissions import requires_mfa
+    from app.core.security import load_role_permissions
+
+    if requires_mfa(load_role_permissions(db, participant.id)[0]):
+        require_recent_auth(user, kind=ADMIN, action="participant.invite_admin")
+    _enforce_invite_rate_limit(user)
 
 
 def _enforce_invite_rate_limit(user: CurrentUser) -> None:
@@ -534,6 +550,7 @@ def bulk_invite_participants(payload: ParticipantBulkInvite, db: Session = Depen
     Eingeladenen eine Rolle (über role_service, mit dessen Schutzregeln)."""
     require_permission(user, P.PARTICIPANTS_MANAGE)
     require_permission(user, P.ACCESS_MANAGE)
+    setup_service.ensure_dpa_accepted(db, user.current_tenant_id)  # Einrichtung 1.11, Entscheid E2
     if payload.role_id is not None:
         role_service.resolve_roles(db, user.current_tenant_id, [payload.role_id])
         # Rollenwechsel verlangt eine frische Bestätigung (update_user): vor der Schleife fragen,

@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 805 (Plattform-Admin: 202)
-- Mandanten-Routen mit Rechteprüfung: 505
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 98
+- Routen gesamt: 814 (Plattform-Admin: 202)
+- Mandanten-Routen mit Rechteprüfung: 508
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 104
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 32
 
@@ -134,6 +134,12 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/public/submission-access/view` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `POST /api/public/submission-access/withdraw` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `GET /api/public/subprocessors` | öffentlicher Preis-/Kundenkatalog der Website |
+| `GET /api/setup` | Einrichtung: Vereinsschritte nur mit settings.manage (Service), sonst nur eigene persönliche Schritte |
+| `POST /api/setup/card` | eigene Einrichtungskarte ein-/ausblenden |
+| `POST /api/setup/finish` | eigene Einrichtung (Assistent beendet) |
+| `PUT /api/setup/steps/{key}` | Einrichtung: Vereinsschritt settings.manage + Rechte/Feature des Schritts im Service, persönlicher Schritt nur eigenes Konto |
+| `GET /api/setup/summary` | Einrichtung: wie get_setup, nur Zahlen und nächste Schritte |
+| `POST /api/setup/welcome-seen` | eigene Einrichtung (Willkommen gesehen) |
 | `GET /api/system-status/summary` | Status-Token (kein Benutzer) |
 | `GET /api/tenants` | TenantService._manageable_tenant_ids (settings.manage) |
 | `PATCH /api/tenants/{tenant_id}` | TenantService (settings.manage) |
@@ -451,7 +457,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/integrations/ecamp3/camps` | integrations.manage |
 | `POST /api/integrations/openholidays/connections` | integrations.manage |
 | `PATCH /api/integrations/openholidays/connections/{connection_id}` | integrations.manage |
-| `GET /api/integrations/openholidays/options` | integrations.manage |
+| `GET /api/integrations/openholidays/options` | integrations.manage oder settings.manage |
 | `POST /api/integrations/openholidays/preview` | integrations.manage |
 | `GET /api/integrations/providers` | integrations.manage |
 | `PATCH /api/integrations/sources/{source_id}` | integrations.manage |
@@ -591,6 +597,15 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/search` | files.read oder meetings.edit oder participants.read oder photos.read oder templates.edit |
 | `GET /api/search-synonyms` | settings.manage |
 | `PUT /api/search-synonyms` | settings.manage |
+| `GET /api/setup` | Einrichtung: Vereinsschritte nur mit settings.manage (Service), sonst nur eigene persönliche Schritte |
+| `POST /api/setup/card` | eigene Einrichtungskarte ein-/ausblenden |
+| `POST /api/setup/finish` | eigene Einrichtung (Assistent beendet) |
+| `PUT /api/setup/mode` | settings.manage |
+| `PUT /api/setup/steps/{key}` | Einrichtung: Vereinsschritt settings.manage + Rechte/Feature des Schritts im Service, persönlicher Schritt nur eigenes Konto |
+| `GET /api/setup/summary` | Einrichtung: wie get_setup, nur Zahlen und nächste Schritte |
+| `GET /api/setup/team` | access.manage, settings.manage |
+| `POST /api/setup/team/remind` | access.manage, settings.manage |
+| `POST /api/setup/welcome-seen` | eigene Einrichtung (Willkommen gesehen) |
 | `GET /api/share-links` | sharing.public |
 | `POST /api/share-links` | sharing.public + files.read oder photos.read · je nach Fall: files.read, photos.read · Feature photo_sharing |
 | `DELETE /api/share-links/{share_link_id}` | sharing.public |

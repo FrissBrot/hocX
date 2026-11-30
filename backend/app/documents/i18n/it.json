@@ -475,6 +475,7 @@
       "platform": "Comunicazione del gestore",
       "reminder": "Promemoria",
       "security": "Sicurezza",
+      "setup": "Configurazione",
       "submission": "Consegna",
       "submissionWithdrawn": "Consegna ritirata",
       "test": "L'invio funziona",
@@ -559,6 +560,12 @@
     "settingsHint": "Scegli quali e-mail ricevere nelle tue impostazioni delle notifiche: {url}",
     "settingsHintHtml": "Scegli quali e-mail ricevere nelle tue {link}.",
     "settingsLink": "impostazioni delle notifiche",
+    "setup": {
+      "reminderBodyOne": "{tenant} ti chiede di completare la tua configurazione in hocX. Manca ancora {count} passaggio, bastano pochi minuti.",
+      "reminderBodyOther": "{tenant} ti chiede di completare la tua configurazione in hocX. Mancano ancora {count} passaggi, bastano pochi minuti.",
+      "reminderButton": "Continua la configurazione",
+      "reminderSubject": "{tenant}: completa la tua configurazione in hocX"
+    },
     "submission": {
       "filesOne": "1 file",
       "filesOther": "{count} file",
@@ -589,6 +596,7 @@
       "loginNotice": "Nuovo accesso al tuo account",
       "reminder": "Le tue attività",
       "security": "Modifiche al tuo account",
+      "setupReminder": "Completa la configurazione",
       "submissionDone": "Consegna ricevuta",
       "submissionWithdrawn": "Consegna ritirata",
       "subprocessorsChanged": "Modifica dei sub-responsabili",

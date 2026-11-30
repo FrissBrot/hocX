@@ -47,6 +47,10 @@
         "integrations": {
           "label": "Fonti esterne",
           "hint": "Quando una connessione eCamp con password salvata è stata sospesa (ad esempio perché la password è cambiata). Solo per chi può gestire le fonti esterne."
+        },
+        "setup_reminders": {
+          "label": "Promemoria della configurazione",
+          "hint": "Quando l'amministrazione della tua associazione ti ricorda di completare la configurazione in hocX (al massimo una volta alla settimana)."
         }
       },
       "securityNote": "Gli avvisi di sicurezza (password o secondo fattore modificati, accessi sospetti, molti tentativi falliti) e i link per reimpostare la password ti vengono sempre inviati.",
