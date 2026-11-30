@@ -69,6 +69,7 @@ class UserService:
         with_mfa = set(
             db.scalars(select(UserMfaFactor.user_id).where(UserMfaFactor.user_id.in_([user.id for user in users])).distinct())
         )
+        pending = account_notifications.pending_email_changes(db, [user.id for user in users])
         result = []
         for user in users:
             external_identity = user.external_identity_json or {}
@@ -88,6 +89,8 @@ class UserService:
                     external_identity_json=external_identity,
                     login_enabled=user.login_enabled,
                     mfa_enabled=user.id in with_mfa,
+                    pending_email=pending[user.id].new_email if user.id in pending else None,
+                    pending_email_expires_at=pending[user.id].expires_at if user.id in pending else None,
                     joined_at=user.joined_at,
                     left_at=user.left_at,
                     created_at=user.created_at,
@@ -163,11 +166,29 @@ class UserService:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Users can only be created in the own tenant")
         if payload.login_enabled and payload.is_active:
             user_limit_service.ensure_login_capacity(db, actor.current_tenant_id)
+        confirm_login = payload.login_enabled and account_notifications.mail_configured(db)
+        if confirm_login:
+            # 1.10: der Login wird erst mit der Bestätigung der Adresse aktiv - ob sie auf hocX schon
+            # vergeben ist, erfährt die Verwaltung so nicht (Antwort für freie/vergebene gleich).
+            payload = payload.model_copy(update={"login_enabled": False})
         user = self._new_app_user(db, payload, tenant_id=actor.current_tenant_id)
         self.repository.create(db, user)
         self._assign_initial_roles(db, actor, user, payload)
+        if confirm_login:
+            self._issue_login_link(db, user, payload.password, actor)
         db.commit()
         return self._read_model(db, user)
+
+    @staticmethod
+    def _issue_login_link(db: Session, user: AppUser, password: str | None, actor: CurrentUser) -> None:
+        """Login über einen Vereins-Pfad: mit gesetztem Passwort ein Bestätigungslink
+        (``login_confirm``), ohne Passwort eine Einladung. Ohne Commit."""
+        if not (user.email or "").strip():
+            raise HTTPException(status_code=400, detail="Eine E-Mail-Adresse ist für einen Login erforderlich")
+        if password:
+            account_notifications.request_login_confirm(db, user, password_hash=hash_password(password), actor_user_id=actor.user_id)
+        else:
+            account_notifications.invite(db, user, actor_user_id=actor.user_id, commit=False)
 
     def _assign_initial_roles(self, db: Session, actor: CurrentUser | None, user: AppUser, payload: UserCreate) -> None:
         """Neue Konten: angegebene Rollen (Schutzregeln von role_service) oder die Standardrolle
@@ -249,23 +270,41 @@ class UserService:
             tenant_name = db.scalar(select(Tenant.name).where(Tenant.id == user.tenant_id))
             ensure_password_acceptable(payload.password, personal=(user.first_name, user.last_name, user.display_name, values.get("email", user.email), tenant_name))
         login_enabled = user.login_enabled if payload.login_enabled is None else payload.login_enabled
+        # 1.10: Vereins-Pfade (actor gesetzt) prüfen nicht, ob eine Login-Adresse frei ist - eine
+        # neue Login-Adresse und ein neuer Login werden erst mit dem Link an die Adresse wirksam.
+        # Der Plattform-Admin (actor None) und Installationen ohne Mailversand bleiben beim direkten Weg.
+        confirm_by_link = actor is not None and login_enabled and account_notifications.mail_configured(db)
+        pending_email: str | None = None
+        confirm_login = False
         if login_enabled:
             email = values.get("email", user.email)
             if not email or not email.strip():
                 raise HTTPException(status_code=400, detail="Eine E-Mail-Adresse ist für einen Login erforderlich")
             if not user.login_enabled and not payload.password:
                 raise HTTPException(status_code=400, detail="Set a password to enable login for this account")
-            self.ensure_login_email_available(db, email, excluding_user_id=user.id)
+            if not confirm_by_link:
+                self.ensure_login_email_available(db, email, excluding_user_id=user.id)
+            elif user.login_enabled:
+                if "email" in values:
+                    candidate = values.pop("email")
+                    # Unveränderte Adresse (Formular schickt alle Felder) lässt eine offene Änderung stehen
+                    if login_email_changes(user.email, {"email": candidate}):
+                        pending_email = candidate
+            else:
+                confirm_login = True
+                values.pop("login_enabled", None)
+                login_enabled = False
         joined_at = values.get("joined_at", user.joined_at)
         left_at = values.get("left_at", user.left_at)
         if joined_at and left_at and left_at < joined_at:
             raise ValueError("left_at must not be before joined_at")
         # Benutzerlimit (Abo): nur wenn ein weiteres Konto mit Login aktiv wird; das
         # Plattform-Admin-Panel (actor None) darf darüber hinaus gehen.
-        will_count = user_limit_service.counts_towards_limit(login_enabled, values.get("is_active", user.is_active), left_at)
+        # Ein Login, der erst mit der Bestätigung aktiv wird, zählt schon hier (wie die Einladung)
+        will_count = user_limit_service.counts_towards_limit(login_enabled or confirm_login, values.get("is_active", user.is_active), left_at)
         if actor is not None and will_count and not user_limit_service.counts_towards_limit(user.login_enabled, user.is_active, user.left_at):
             user_limit_service.ensure_login_capacity(db, user.tenant_id, for_user_id=user.id)
-        if payload.password:
+        if payload.password and not confirm_login:
             values["password_hash"] = hash_password(payload.password)
             # Password change invalidates all existing sessions
             values["session_revoke_at"] = datetime.now(UTC)
@@ -298,6 +337,10 @@ class UserService:
 
         if payload.is_active is not None:
             self.access_service.sync_user_access_from_participants(db, user_id=user.id, tenant_id=user.tenant_id)
+        if confirm_login:
+            self._issue_login_link(db, user, payload.password, actor)
+        if pending_email is not None:
+            account_notifications.request_email_change(db, user, pending_email, actor_user_id=actor.user_id)
         if payload.password and was_login_enabled:
             # Neues Passwort durch die Verwaltung: Hinweis an die Person (nicht beim erstmaligen Login)
             account_notifications.notify_security(db, user, "security.password_changed", by_admin=actor is None or actor.user_id != user.id)

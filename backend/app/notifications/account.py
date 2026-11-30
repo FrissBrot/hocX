@@ -11,6 +11,18 @@ Einmal-Links («Passwort vergessen», Einladung):
 - Setzen des Passworts beendet alle Sitzungen (session_revoke_at). Ein eingerichteter zweiter
   Faktor bleibt bestehen und wird beim nächsten Login weiter verlangt.
 
+Login-Adressen erst nach Bestätigung (1.10, Entscheid 30.11.2026): ob eine Adresse auf hocX schon
+einen Login hat (Login-Adressen sind plattformweit eindeutig), darf ein Vereins-Admin nicht erfahren.
+- Einladung: die Verwaltung bekommt immer dieselbe Antwort; ob die Adresse frei ist, prüft erst das
+  Einlösen - nur die eingeladene Person sieht einen Konflikt, die Einladung bleibt offen.
+- ``email_change``: eine neue Login-Adresse (durch die Verwaltung oder selbst im Profil) wird als
+  ausstehend gespeichert (``account_token.new_email``) und erst mit dem Link an die neue Adresse
+  wirksam (24 h). Die alte Adresse gilt bis dahin weiter und bekommt einen Hinweis.
+- ``login_confirm``: ein Login mit von der Verwaltung gesetztem Passwort wird erst aktiv, wenn die
+  Person die Adresse bestätigt (7 Tage, wie die Einladung).
+Ohne eingerichteten Mailversand gibt es keinen Link; dann bleibt es beim direkten Weg mit sofortiger
+Prüfung (``mail_configured``, Entscheid im Bericht 1.10).
+
 Sicherheitshinweise (Passwort geändert, zweiter Faktor geändert/zurückgesetzt) gehen immer raus,
 die Person kann sie nicht abschalten (Kategorie `account`, nicht wählbar).
 """
@@ -30,10 +42,23 @@ from app.models import AccountToken, AppUser, Tenant
 from app.notifications import publish
 from app.services.audit_service import AuditService
 
-PURPOSES = ("password_reset", "invite")
-TOKEN_TTL = {"password_reset": timedelta(minutes=60), "invite": timedelta(days=7)}
-KIND_BY_PURPOSE = {"password_reset": "account.password_reset", "invite": "account.invite"}
+PURPOSES = ("password_reset", "invite", "email_change", "login_confirm")
+TOKEN_TTL = {
+    "password_reset": timedelta(minutes=60), "invite": timedelta(days=7),
+    "email_change": timedelta(hours=24), "login_confirm": timedelta(days=7),
+}
+KIND_BY_PURPOSE = {
+    "password_reset": "account.password_reset", "invite": "account.invite",
+    "email_change": "account.email_change", "login_confirm": "account.login_confirm",
+}
+# Zwecke, deren Konto (noch) keinen Login hat: der Link schaltet ihn erst frei
+WITHOUT_LOGIN = frozenset({"invite", "login_confirm"})
 SET_PASSWORD_PATH = "/auth/set-password"
+CONFIRM_EMAIL_PATH = "/auth/confirm-email"
+EMAIL_UNAVAILABLE = {
+    "code": "login_email_unavailable",
+    "message": "Diese E-Mail-Adresse kann für dieses Konto nicht verwendet werden. Bitte gib deinem Verein eine andere Adresse an.",
+}
 
 
 def _now() -> datetime:
@@ -52,10 +77,10 @@ def _revoke_open(db: Session, user_id: int, purpose: str) -> None:
     )
 
 
-def _issue(db: Session, user: AppUser, purpose: str, *, created_by_user_id: int | None) -> AccountToken:
+def _issue(db: Session, user: AppUser, purpose: str, *, created_by_user_id: int | None, new_email: str | None = None) -> AccountToken:
     """Neuer Link (noch ohne Token) plus Benachrichtigung, ohne Commit."""
     _revoke_open(db, user.id, purpose)
-    token = AccountToken(tenant_id=user.tenant_id, user_id=user.id, purpose=purpose, created_by_user_id=created_by_user_id)
+    token = AccountToken(tenant_id=user.tenant_id, user_id=user.id, purpose=purpose, created_by_user_id=created_by_user_id, new_email=new_email)
     db.add(token)
     db.flush()
     publish(db, kind=KIND_BY_PURPOSE[purpose], tenant_id=user.tenant_id, recipient_ids=[user.id], subject_id=token.id)
@@ -118,18 +143,22 @@ def issue_by_platform_admin(db: Session, user: AppUser) -> str:
 
 
 def open_invite(db: Session, user_id: int) -> AccountToken | None:
+    """Offene Einladung bzw. offene Login-Bestätigung (für die Verwaltung beides «eingeladen»)."""
     return db.scalar(
         select(AccountToken)
-        .where(AccountToken.user_id == user_id, AccountToken.purpose == "invite", AccountToken.used_at.is_(None), AccountToken.revoked_at.is_(None))
+        .where(AccountToken.user_id == user_id, AccountToken.purpose.in_(WITHOUT_LOGIN), AccountToken.used_at.is_(None), AccountToken.revoked_at.is_(None))
         .order_by(AccountToken.id.desc())
         .limit(1)
     )
 
 
-def invite(db: Session, user: AppUser, *, actor_user_id: int) -> AccountToken:
-    """Einladung an ein Konto ohne Login (Prüfungen von Recht, E-Mail und Limit im Aufrufer)."""
+def invite(db: Session, user: AppUser, *, actor_user_id: int, commit: bool = True) -> AccountToken:
+    """Einladung an ein Konto ohne Login (Prüfungen von Recht, Status und Limit im Aufrufer; ob die
+    Adresse frei ist, prüft erst das Einlösen). Ersetzt eine offene Login-Bestätigung."""
+    _revoke_open(db, user.id, "login_confirm")
     token = _issue(db, user, "invite", created_by_user_id=actor_user_id)
-    db.commit()
+    if commit:
+        db.commit()
     return token
 
 
@@ -142,7 +171,100 @@ def revoke_all_links(db: Session, user_id: int) -> None:
 
 def revoke_invite(db: Session, user_id: int) -> None:
     _revoke_open(db, user_id, "invite")
+    _revoke_open(db, user_id, "login_confirm")
     db.commit()
+
+
+# ── Login-Adresse bestätigen (1.10) ─────────────────────────────────────
+
+
+def mail_configured(db: Session) -> bool:
+    """Ist der Mailversand eingerichtet? Ohne ihn erreicht kein Bestätigungslink die Person."""
+    from app.models import PlatformNotificationSettings
+
+    row = db.get(PlatformNotificationSettings, 1)
+    return bool(row and row.email_enabled and row.smtp_host and row.email_from_address)
+
+
+def login_email_available(db: Session, email: str, *, excluding_user_id: int | None) -> bool:
+    """Ja/Nein: ist die Adresse plattformweit noch frei? Das Ergebnis geht NIE an eine Verwaltung,
+    nur an die Person, die die Adresse per Link bestätigt hat (bzw. an den Plattform-Admin)."""
+    from app.core.tenant_scope import tenant_scope_suspended
+
+    statement = select(AppUser.id).where(AppUser.login_enabled.is_(True), AppUser.email == (email or "").strip().lower())
+    if excluding_user_id is not None:
+        statement = statement.where(AppUser.id != excluding_user_id)
+    with tenant_scope_suspended(db):  # rls-ok: plattformweite Eindeutigkeit, liefert nur Ja/Nein
+        return db.scalar(statement.limit(1)) is None
+
+
+def _limit_link_mails(actor_user_id: int | None) -> None:
+    """Bestätigungslinks gehen an frei gewählte Adressen: höchstens 60 je Stunde und handelnder
+    Person (wie die Einladung), damit niemand fremde Postfächer damit zuschüttet."""
+    if actor_user_id is None:
+        return
+    from app.core.rate_limit import enforce_rate_limit
+
+    enforce_rate_limit(f"login-email-link:{actor_user_id}", limit=60, period_seconds=60 * 60)
+
+
+def request_email_change(db: Session, user: AppUser, new_email: str, *, actor_user_id: int | None) -> AccountToken | None:
+    """Neue Login-Adresse als ausstehend speichern (ohne Commit): Link an die neue Adresse, Hinweis
+    an die bisherige. Keine Prüfung, ob die Adresse frei ist - die Antwort an die Verwaltung ist für
+    freie und vergebene Adressen gleich. Dieselbe Adresse wie bisher bricht eine offene Änderung ab."""
+    new = (new_email or "").strip().lower()
+    if not new:
+        raise ValueError("Eine E-Mail-Adresse ist für einen Login erforderlich")
+    _revoke_open(db, user.id, "email_change")
+    if new == (user.email or "").strip().lower():
+        return None
+    _limit_link_mails(actor_user_id)
+    token = _issue(db, user, "email_change", created_by_user_id=actor_user_id, new_email=new)
+    by_admin = actor_user_id is None or actor_user_id != user.id
+    publish(db, kind="security.email_change_requested", tenant_id=user.tenant_id, recipient_ids=[user.id], payload={"at": _now().isoformat(), "by_admin": by_admin})
+    AuditService().log(
+        db, action="user.email_change_requested", tenant_id=user.tenant_id, actor_user_id=actor_user_id,
+        entity_type="app_user", entity_id=user.id, details={"by_admin": by_admin}, commit=False,
+    )
+    from app.auth_security import events
+
+    events.record(event_type="email_change.request", outcome="info", user_id=user.id, tenant_id=user.tenant_id, details={"by_admin": by_admin})
+    return token
+
+
+def cancel_email_change(db: Session, user_id: int) -> bool:
+    """Offene Adressänderung abbrechen (ohne Commit). True, wenn es eine gab."""
+    open_change = pending_email_change(db, user_id)
+    _revoke_open(db, user_id, "email_change")
+    return open_change is not None
+
+
+def pending_email_change(db: Session, user_id: int) -> AccountToken | None:
+    return pending_email_changes(db, [user_id]).get(user_id)
+
+
+def pending_email_changes(db: Session, user_ids: list[int]) -> dict[int, AccountToken]:
+    """Offene, nicht abgelaufene Adressänderungen je Konto (neueste)."""
+    if not user_ids:
+        return {}
+    rows = db.scalars(
+        select(AccountToken).where(
+            AccountToken.user_id.in_(user_ids), AccountToken.purpose == "email_change",
+            AccountToken.used_at.is_(None), AccountToken.revoked_at.is_(None),
+            (AccountToken.expires_at.is_(None)) | (AccountToken.expires_at > _now()),
+        ).order_by(AccountToken.id)
+    ).all()
+    return {row.user_id: row for row in rows}
+
+
+def request_login_confirm(db: Session, user: AppUser, *, password_hash: str, actor_user_id: int | None) -> AccountToken:
+    """Login mit von der Verwaltung gesetztem Passwort (ohne Commit): das Passwort wird gespeichert,
+    der Login aber erst mit dem Link an die Adresse aktiv. Wie die Einladung ohne Prüfung, ob die
+    Adresse frei ist."""
+    _limit_link_mails(actor_user_id)
+    user.password_hash = password_hash
+    _revoke_open(db, user.id, "invite")
+    return _issue(db, user, "login_confirm", created_by_user_id=actor_user_id)
 
 
 # ── Einlösen ────────────────────────────────────────────────────────────
@@ -157,10 +279,17 @@ def _valid_token(db: Session, token: str) -> tuple[AccountToken, AppUser] | None
     user = db.get(AppUser, row.user_id)
     if user is None or user.tenant_id != row.tenant_id or not user.is_active or user.has_left or not (user.email or "").strip():
         return None
-    # Passwort zurücksetzen nur mit Login, Einladung nur ohne (danach hat das Konto einen Login)
-    if (row.purpose == "password_reset") != bool(user.login_enabled):
+    if not _login_state_matches(row, user):
+        return None
+    if row.purpose == "login_confirm" and not user.password_hash:
         return None
     return row, user
+
+
+def _login_state_matches(row: AccountToken, user: AppUser) -> bool:
+    """Passwort zurücksetzen und Adresse ändern nur mit Login, Einladung und Login-Bestätigung nur
+    ohne (danach hat das Konto einen Login)."""
+    return (row.purpose in WITHOUT_LOGIN) != bool(user.login_enabled)
 
 
 def preview(db: Session, token: str) -> dict | None:
@@ -169,7 +298,10 @@ def preview(db: Session, token: str) -> dict | None:
         return None
     row, user = found
     tenant_name = db.scalar(select(Tenant.name).where(Tenant.id == user.tenant_id)) or ""
-    return {"purpose": row.purpose, "display_name": user.display_name, "email": user.email, "tenant_name": tenant_name}
+    email = row.new_email if row.purpose == "email_change" else user.email
+    # Nur wer den Link aus der Mail an diese Adresse hat, erfährt hier, ob sie frei ist (1.10)
+    available = True if row.purpose == "password_reset" else login_email_available(db, email, excluding_user_id=user.id)
+    return {"purpose": row.purpose, "display_name": user.display_name, "email": email, "tenant_name": tenant_name, "email_available": available}
 
 
 def complete(db: Session, token: str, password: str) -> str:
@@ -183,10 +315,8 @@ def complete_for_user(db: Session, token: str, password: str) -> tuple[str, AppU
     (app/core/password_policy.py, gleiche Regel wie die Anzeige auf /auth/set-password); ein zu
     schwaches Passwort verbraucht den Link nicht."""
     from app.services import user_limit_service
-    from app.services.user_service import UserService
-
     found = _valid_token(db, token)
-    if found is None:
+    if found is None or found[0].purpose not in ("password_reset", "invite"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "link_invalid", "message": "Der Link ist ungültig oder abgelaufen."})
     row, user = found
     tenant_name = db.scalar(select(Tenant.name).where(Tenant.id == user.tenant_id))
@@ -202,7 +332,9 @@ def complete_for_user(db: Session, token: str, password: str) -> tuple[str, AppU
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "link_invalid", "message": "Der Link ist ungültig oder abgelaufen."})
     now = _now()
     if row.purpose == "invite":
-        UserService().ensure_login_email_available(db, user.email, excluding_user_id=user.id)
+        # Erst hier (1.10): ist die Adresse schon vergeben, erfährt das nur die eingeladene Person;
+        # die Einladung bleibt offen und läuft für die Verwaltung normal ab.
+        _ensure_email_available_for_link(db, user, user.email, row.purpose)
         user_limit_service.ensure_login_capacity(db, user.tenant_id, for_user_id=user.id)
         user.email = user.email.strip().lower()
         user.login_enabled = True
@@ -211,6 +343,7 @@ def complete_for_user(db: Session, token: str, password: str) -> tuple[str, AppU
     locked.used_at = now
     _revoke_open(db, user.id, "password_reset")
     _revoke_open(db, user.id, "invite")
+    _revoke_open(db, user.id, "login_confirm")
     if row.purpose == "password_reset":
         notify_security(db, user, "security.password_changed")
         # Passwort vergessen = mögliche Übernahme: alle Sessions und bekannten Geräte vergessen
@@ -218,7 +351,7 @@ def complete_for_user(db: Session, token: str, password: str) -> tuple[str, AppU
 
         sessions.revoke_all(db, user.id, reason="password_reset")
         devices.revoke_all(db, user.id)
-    db.commit()
+    _commit_login_email(db)
     from app.auth_security import events
 
     events.record(event_type="reset.complete", outcome="success", user_id=user.id, tenant_id=user.tenant_id, details={"purpose": row.purpose})
@@ -227,6 +360,80 @@ def complete_for_user(db: Session, token: str, password: str) -> tuple[str, AppU
         tenant_id=user.tenant_id, actor_user_id=user.id, entity_type="app_user", entity_id=user.id,
     )
     return row.purpose, user
+
+
+def _ensure_email_available_for_link(db: Session, user: AppUser, email: str, purpose: str) -> None:
+    """Konflikt nur der Person melden, die den Link aus der Mail an diese Adresse eingelöst hat.
+    Der Link bleibt offen (die Verwaltung sieht weiter «ausstehend», bis er abläuft); kein
+    Audit-Eintrag im Verein, nur ein Sicherheitsereignis für den Plattform-Admin."""
+    if login_email_available(db, email, excluding_user_id=user.id):
+        return
+    from app.auth_security import events
+
+    events.record(event_type="account_link.email_unavailable", outcome="failure", user_id=user.id, tenant_id=user.tenant_id, details={"purpose": purpose})
+    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=EMAIL_UNAVAILABLE)
+
+
+def _commit_login_email(db: Session) -> None:
+    """Commit, der eine Login-Adresse setzen kann: verliert die Person das Rennen um die Adresse
+    (uq_app_user_login_email), bekommt sie dieselbe Meldung wie bei einer vergebenen Adresse."""
+    from sqlalchemy.exc import IntegrityError
+
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        if "uq_app_user_login_email" not in str(exc.orig):
+            raise
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=EMAIL_UNAVAILABLE) from exc
+
+
+def confirm(db: Session, token: str) -> tuple[str, AppUser]:
+    """Bestätigung einer Login-Adresse über den Link (``email_change`` bzw. ``login_confirm``).
+    Erst hier wird geprüft, ob die Adresse frei ist; ein Konflikt geht nur an die bestätigende
+    Person (409 ``login_email_unavailable``), der Link bleibt offen. Mit Commit."""
+    from app.services import user_limit_service
+
+    found = _valid_token(db, token)
+    if found is None or found[0].purpose not in ("email_change", "login_confirm"):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "link_invalid", "message": "Der Link ist ungültig oder abgelaufen."})
+    row, user = found
+    locked = db.scalar(select(AccountToken).where(AccountToken.id == row.id).with_for_update().execution_options(populate_existing=True))
+    if (
+        locked is None or locked.used_at is not None or locked.revoked_at is not None
+        or locked.expires_at is None or locked.expires_at <= _now()
+    ):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "link_invalid", "message": "Der Link ist ungültig oder abgelaufen."})
+    purpose = locked.purpose
+    now = _now()
+    by_admin = locked.created_by_user_id is not None and locked.created_by_user_id != user.id
+    if purpose == "email_change":
+        new_email = (locked.new_email or "").strip().lower()
+        _ensure_email_available_for_link(db, user, new_email, purpose)
+        old_email = user.email
+        user.email = new_email
+        locked.used_at = now
+        # Offene Links an die alte Adresse gelten nicht mehr
+        _revoke_open(db, user.id, "password_reset")
+        _revoke_open(db, user.id, "email_change")
+        notify_email_changed(db, user, old_email, by_admin=by_admin)
+        action = "user.email_change_confirmed"
+    else:
+        _ensure_email_available_for_link(db, user, user.email, purpose)
+        user_limit_service.ensure_login_capacity(db, user.tenant_id, for_user_id=user.id)
+        user.email = user.email.strip().lower()
+        user.login_enabled = True
+        user.session_revoke_at = now
+        locked.used_at = now
+        for other in PURPOSES:
+            _revoke_open(db, user.id, other)
+        action = "user.login_confirmed"
+    _commit_login_email(db)
+    from app.auth_security import events
+
+    events.record(event_type="account_link.confirm", outcome="success", user_id=user.id, tenant_id=user.tenant_id, details={"purpose": purpose})
+    AuditService().log(db, action=action, tenant_id=user.tenant_id, actor_user_id=user.id, entity_type="app_user", entity_id=user.id, details={"by_admin": by_admin})
+    return purpose, user
 
 
 # ── Sicherheitshinweise ─────────────────────────────────────────────────
@@ -266,19 +473,27 @@ def link_items_for(db: Session, notifications: list, recipient_id: int, *, base_
         if row is None or row.user_id != recipient_id or row.tenant_id != notification.tenant_id or row.used_at or row.revoked_at:
             continue
         user = db.get(AppUser, recipient_id)
-        if user is None or (row.purpose == "password_reset") != bool(user.login_enabled):
+        if user is None or not _login_state_matches(row, user):
             continue
         token = secrets.token_urlsafe(32)
         now = _now()
         row.token_hash, row.sent_at, row.expires_at = hash_token(token), now, now + TOKEN_TTL[row.purpose]
-        items[notification.id] = {
-            "kind": notification.kind,
+        if row.purpose in ("email_change", "login_confirm"):
+            link = f"{base_url}{CONFIRM_EMAIL_PATH}#token={token}"
+        else:
             # kind=invite (nicht geheim) lässt die Seite bei einem abgelaufenen Link den richtigen
             # Ausweg zeigen: eine neue Einladung beim Verein statt «Passwort vergessen».
-            "link": f"{base_url}{SET_PASSWORD_PATH}#token={token}" + ("&kind=invite" if row.purpose == "invite" else ""),
+            link = f"{base_url}{SET_PASSWORD_PATH}#token={token}" + ("&kind=invite" if row.purpose == "invite" else "")
+        items[notification.id] = {
+            "kind": notification.kind,
+            "link": link,
             "valid_hours": int(TOKEN_TTL[row.purpose].total_seconds() // 3600),
             "valid_minutes": int(TOKEN_TTL[row.purpose].total_seconds() // 60),
+            "by_admin": row.created_by_user_id is not None and row.created_by_user_id != recipient_id,
         }
+        if row.purpose == "email_change":
+            # Der Bestätigungslink geht an die NEUE Adresse (``to``, dispatch)
+            items[notification.id]["to"] = row.new_email
     return items
 
 

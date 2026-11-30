@@ -1174,6 +1174,10 @@
       "handler": "auth.account_link_complete",
       "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
     },
+    "POST /api/auth/account-link/confirm": {
+      "handler": "auth.account_link_confirm",
+      "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
+    },
     "POST /api/auth/account-link/preview": {
       "handler": "auth.account_link_preview",
       "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
@@ -3133,6 +3137,13 @@
         "access.manage"
       ]
     },
+    "DELETE /api/participants/{participant_id}/email-change": {
+      "handler": "participants.cancel_participant_email_change",
+      "requires": [
+        "access.manage",
+        "participants.manage"
+      ]
+    },
     "DELETE /api/participants/{participant_id}/invite": {
       "handler": "participants.revoke_participant_invite",
       "requires": [
@@ -5022,6 +5033,14 @@
     "DELETE /api/users/me/devices/{device_id}": {
       "handler": "users.revoke_my_device",
       "note": "eigenes bekanntes Gerät vergessen, fremde ergeben 404"
+    },
+    "DELETE /api/users/me/email-change": {
+      "handler": "users.cancel_my_email_change",
+      "note": "eigene ausstehende Login-Adresse verwerfen"
+    },
+    "POST /api/users/me/email-change": {
+      "handler": "users.request_my_email_change",
+      "note": "eigene Login-Adresse (Bestätigung per Link an die neue Adresse, Step-up)"
     },
     "GET /api/users/me/mfa": {
       "handler": "users.get_my_mfa",

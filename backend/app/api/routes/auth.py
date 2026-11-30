@@ -31,6 +31,7 @@ from app.notifications import account as account_links
 from app.schemas.notifications import (
     AccountLinkComplete,
     AccountLinkCompleteRead,
+    AccountLinkConfirmRead,
     AccountLinkPreviewRead,
     AccountLinkToken,
     PasswordResetAvailableRead,
@@ -409,6 +410,16 @@ def account_link_preview(payload: AccountLinkToken, request: Request, db: Sessio
     if preview is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "link_invalid", "message": "Der Link ist ungültig oder abgelaufen."})
     return AccountLinkPreviewRead(**preview)
+
+
+@router.post("/account-link/confirm", response_model=AccountLinkConfirmRead)
+def account_link_confirm(payload: AccountLinkToken, request: Request, db: Session = Depends(get_db)):
+    """Neue Login-Adresse bzw. von der Verwaltung eingerichteten Login bestätigen (1.10). Token nur im
+    Body (Link mit Fragment). Erst hier wird geprüft, ob die Adresse frei ist; ein Konflikt geht nur
+    an die bestätigende Person (409 ``login_email_unavailable``). Keine Session."""
+    enforce_rate_limit(f"account-link-ip:{_source(request)}", limit=30, period_seconds=15 * 60)
+    purpose, user = account_links.confirm(db, payload.token)
+    return AccountLinkConfirmRead(purpose=purpose, email=user.email)
 
 
 @router.post("/account-link/complete", response_model=AccountLinkCompleteRead)

@@ -668,7 +668,18 @@
       "inviteIntro": "{tenant} invites you to hocX. Set a password to set up your account.",
       "inviteValidity": "The link is valid for {days} days and works only once.",
       "inviteAction": "Set up account",
-      "linkFallback": "If the button doesn't work, open this link: {url}"
+      "linkFallback": "If the button doesn't work, open this link: {url}",
+      "emailChangeSubject": "{tenant}: Confirm your new login email",
+      "emailChangeIntro": "You want to use this address as the login email for your account at {tenant}. Confirm it with the link; until then your current address stays valid.",
+      "emailChangeIntroByAdmin": "The administrators of {tenant} entered this address as the new login email for your account. Confirm it with the link; until then your current address stays valid.",
+      "emailChangeValidity": "The link is valid for {hours} hours and works only once.",
+      "emailChangeAction": "Confirm new login email",
+      "emailChangeIgnore": "Not expecting this? Just ignore this email. Nothing changes without your confirmation.",
+      "loginConfirmSubject": "{tenant}: Confirm your hocX login",
+      "loginConfirmIntro": "A hocX login was set up for you at {tenant}. Confirm your email address, then sign in with the password you received from your organisation.",
+      "loginConfirmIntroByAdmin": "The administrators of {tenant} set up a hocX login for you. Confirm your email address, then sign in with the password you received from your organisation.",
+      "loginConfirmAction": "Confirm login",
+      "loginConfirmIgnore": "Not expecting this? Just ignore this email. No login is created without your confirmation."
     },
     "security": {
       "subject": "{tenant}: Security notice for your account",
@@ -691,7 +702,9 @@
         "mfaRemoved": "Second factor removed",
         "mfaRemovedByAdmin": "Second factor removed by your organization's administration",
         "emailChanged": "Login email changed",
-        "emailChangedByAdmin": "Login email changed by your organization's administration"
+        "emailChangedByAdmin": "Login email changed by your organization's administration",
+        "emailChangeRequested": "New login email requested, valid only after confirmation",
+        "emailChangeRequestedByAdmin": "New login email requested by the administrators of your organisation, valid only after confirmation"
       }
     },
     "export": {

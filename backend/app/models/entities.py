@@ -2750,12 +2750,15 @@ class ContextVisibility(Base):
 
 
 class AccountToken(Base):
-    """Einmal-Link für «Passwort vergessen» und Einladungen (Migration 0171). Nur der SHA-256-Hash
+    """Einmal-Link für «Passwort vergessen» und Einladungen (Migration 0171), seit 1.10 auch
+    Bestätigung einer neuen Login-Adresse (``email_change``, Adresse in ``new_email``) und eines von
+    der Verwaltung eingerichteten Logins (``login_confirm``, Migration 0450). Nur der SHA-256-Hash
     wird gespeichert; das Token entsteht erst beim Versand (notifications/account.py)."""
 
     __tablename__ = "account_token"
     __table_args__ = (
-        CheckConstraint("purpose IN ('password_reset', 'invite')", name="ck_account_token_purpose"),
+        CheckConstraint("purpose IN ('password_reset', 'invite', 'email_change', 'login_confirm')", name="ck_account_token_purpose"),
+        CheckConstraint("(purpose = 'email_change') = (new_email IS NOT NULL AND new_email <> '')", name="ck_account_token_new_email"),
         UniqueConstraint("token_hash", name="uq_account_token_hash"),
         Index("idx_account_token_tenant", "tenant_id"),
         Index("idx_account_token_open", "user_id", "purpose", postgresql_where=text("used_at IS NULL AND revoked_at IS NULL")),
@@ -2766,6 +2769,7 @@ class AccountToken(Base):
     user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="CASCADE"), nullable=False)
     purpose: Mapped[str] = mapped_column(Text, nullable=False)
     token_hash: Mapped[str | None] = mapped_column(Text)
+    new_email: Mapped[str | None] = mapped_column(Text)
     created_by_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

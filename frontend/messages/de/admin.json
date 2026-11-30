@@ -1912,7 +1912,10 @@
       "submission_withdrawn": "Abgabe zurückgezogen",
       "export_ready": "Datenexport fertig",
       "export_failed": "Datenexport fehlgeschlagen",
-      "security_incident_notice": "Sicherheit: Hinweis zu einem Vorfall"
+      "security_incident_notice": "Sicherheit: Hinweis zu einem Vorfall",
+      "account_email_change": "Login-E-Mail bestätigen",
+      "account_login_confirm": "Login bestätigen",
+      "security_email_change_requested": "Sicherheit: neue Login-E-Mail beantragt"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",

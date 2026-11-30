@@ -50,10 +50,18 @@ class AccountLinkComplete(AccountLinkToken):
 
 
 class AccountLinkPreviewRead(BaseModel):
-    purpose: Literal["password_reset", "invite"]
+    purpose: Literal["password_reset", "invite", "email_change", "login_confirm"]
     display_name: str
+    # email_change: die neue Adresse (an die der Link ging)
     email: str
     tenant_name: str
+    # Nur für die Person mit dem Link (1.10): False, wenn die Adresse auf hocX schon einen Login hat
+    email_available: bool = True
+
+
+class AccountLinkConfirmRead(BaseModel):
+    purpose: Literal["email_change", "login_confirm"]
+    email: str
 
 
 class AccountLinkCompleteRead(BaseModel):

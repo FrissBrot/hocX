@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 805 (Plattform-Admin: 202)
-- Mandanten-Routen mit Rechteprüfung: 505
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 98
+- Routen gesamt: 809 (Plattform-Admin: 202)
+- Mandanten-Routen mit Rechteprüfung: 506
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 101
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 32
 
@@ -77,6 +77,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/admin/auth/mfa/passkey/verify` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
 | `GET /api/admin/auth/session` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
 | `POST /api/auth/account-link/complete` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `POST /api/auth/account-link/confirm` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/account-link/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `GET /api/auth/bridge` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/bridge` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
@@ -151,6 +152,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PATCH /api/users/me` | eigenes Konto |
 | `GET /api/users/me/devices` | eigene bekannte Geräte |
 | `DELETE /api/users/me/devices/{device_id}` | eigenes bekanntes Gerät vergessen, fremde ergeben 404 |
+| `DELETE /api/users/me/email-change` | eigene ausstehende Login-Adresse verwerfen |
+| `POST /api/users/me/email-change` | eigene Login-Adresse (Bestätigung per Link an die neue Adresse, Step-up) |
 | `GET /api/users/me/mfa` | eigene MFA |
 | `DELETE /api/users/me/mfa/factors/{factor_id}` | eigene MFA |
 | `POST /api/users/me/mfa/passkeys/complete` | eigene MFA |
@@ -191,6 +194,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/auth-security/accounts/{user_id}/revoke-sessions` | access.manage |
 | `GET /api/auth-security/activity` | security.read |
 | `POST /api/auth/account-link/complete` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `POST /api/auth/account-link/confirm` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/account-link/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `GET /api/auth/bridge` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/bridge` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
@@ -481,6 +485,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |
 | `GET /api/participants/{participant_id}` | participants.read |
 | `PATCH /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |
+| `DELETE /api/participants/{participant_id}/email-change` | access.manage, participants.manage |
 | `DELETE /api/participants/{participant_id}/invite` | access.manage, participants.manage |
 | `POST /api/participants/{participant_id}/invite` | access.manage, participants.manage |
 | `POST /api/participants/{participant_id}/personal-data` | participants.export |
@@ -748,6 +753,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PATCH /api/users/me` | eigenes Konto |
 | `GET /api/users/me/devices` | eigene bekannte Geräte |
 | `DELETE /api/users/me/devices/{device_id}` | eigenes bekanntes Gerät vergessen, fremde ergeben 404 |
+| `DELETE /api/users/me/email-change` | eigene ausstehende Login-Adresse verwerfen |
+| `POST /api/users/me/email-change` | eigene Login-Adresse (Bestätigung per Link an die neue Adresse, Step-up) |
 | `GET /api/users/me/mfa` | eigene MFA |
 | `DELETE /api/users/me/mfa/factors/{factor_id}` | eigene MFA |
 | `POST /api/users/me/mfa/passkeys/complete` | eigene MFA |

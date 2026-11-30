@@ -668,7 +668,18 @@
       "inviteIntro": "{tenant} ti invita a hocX. Imposta una password per configurare il tuo account.",
       "inviteValidity": "Il link è valido per {days} giorni e funziona una sola volta.",
       "inviteAction": "Configura account",
-      "linkFallback": "Se il pulsante non funziona, apri questo link: {url}"
+      "linkFallback": "Se il pulsante non funziona, apri questo link: {url}",
+      "emailChangeSubject": "{tenant}: conferma la nuova e-mail di accesso",
+      "emailChangeIntro": "Vuoi usare questo indirizzo come e-mail di accesso per il tuo account presso {tenant}. Confermalo con il link; fino ad allora resta valido l’indirizzo attuale.",
+      "emailChangeIntroByAdmin": "L’amministrazione di {tenant} ha inserito questo indirizzo come nuova e-mail di accesso per il tuo account. Confermalo con il link; fino ad allora resta valido l’indirizzo attuale.",
+      "emailChangeValidity": "Il link è valido {hours} ore e funziona una sola volta.",
+      "emailChangeAction": "Conferma la nuova e-mail di accesso",
+      "emailChangeIgnore": "Non te lo aspettavi? Ignora semplicemente questa e-mail. Senza conferma non cambia nulla.",
+      "loginConfirmSubject": "{tenant}: conferma il tuo accesso a hocX",
+      "loginConfirmIntro": "Presso {tenant} è stato creato per te un accesso a hocX. Conferma il tuo indirizzo e-mail, poi accedi con la password ricevuta dalla tua organizzazione.",
+      "loginConfirmIntroByAdmin": "L’amministrazione di {tenant} ha creato per te un accesso a hocX. Conferma il tuo indirizzo e-mail, poi accedi con la password ricevuta dalla tua organizzazione.",
+      "loginConfirmAction": "Conferma l’accesso",
+      "loginConfirmIgnore": "Non te lo aspettavi? Ignora semplicemente questa e-mail. Senza conferma non viene creato alcun accesso."
     },
     "security": {
       "subject": "{tenant}: avviso di sicurezza sul tuo account",
@@ -691,7 +702,9 @@
         "mfaRemoved": "Secondo fattore rimosso",
         "mfaRemovedByAdmin": "Secondo fattore rimosso dall'amministrazione della tua organizzazione",
         "emailChanged": "E-mail di accesso modificata",
-        "emailChangedByAdmin": "E-mail di accesso modificata dall'amministrazione della tua organizzazione"
+        "emailChangedByAdmin": "E-mail di accesso modificata dall'amministrazione della tua organizzazione",
+        "emailChangeRequested": "Nuova e-mail di accesso richiesta, valida solo dopo la conferma",
+        "emailChangeRequestedByAdmin": "Nuova e-mail di accesso richiesta dall’amministrazione della tua organizzazione, valida solo dopo la conferma"
       }
     },
     "export": {

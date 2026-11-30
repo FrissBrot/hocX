@@ -234,7 +234,16 @@
     "unsavedCount": "{count, plural, one {# unsaved change} other {# unsaved changes}}",
     "savedCheck": "✓ Saved",
     "activeMemberOn": "Appears in lists, can sign in.",
-    "activeMemberOff": "Hidden in lists, login blocked."
+    "activeMemberOff": "Hidden in lists, login blocked.",
+    "emailLoginChangedConfirm": "New login address – it only takes effect once the person confirms the link sent to it. Until then {email} stays valid and receives a notice.",
+    "emailLoginHelpConfirm": "This is also the login address. A new address only takes effect after confirmation by link.",
+    "emailPending": "Pending: {email} – awaiting confirmation (link valid until {expires}).",
+    "emailPendingQueued": "Pending: {email} – the confirmation link is being sent.",
+    "emailPendingCancel": "Discard change",
+    "emailPendingCancelled": "Pending login address change discarded",
+    "emailPendingToast": "Confirmation link sent to {email}. The login address only changes after confirmation.",
+    "loginConfirmSentToast": "Confirmation link sent to {email}. The login becomes active once the person confirms their address.",
+    "passwordDescriptionConfirm": "Share the password with the person securely. The login only becomes active once they confirm the link in the email sent to their address. An email invitation is easier."
   },
   "newMember": {
     "description": "The person then appears in the member list. Without an invitation they remain a member without a login.",
@@ -282,8 +291,7 @@
       "not_found": "not found",
       "failed": "failed",
       "protected": "protection rule, e.g. last admin",
-      "user_limit": "user limit reached",
-      "email_taken": "email already used for a login"
+      "user_limit": "user limit reached"
     }
   }
 }

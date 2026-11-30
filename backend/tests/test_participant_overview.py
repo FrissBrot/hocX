@@ -186,11 +186,12 @@ def test_user_limit_has_stable_code_and_own_bulk_reason(db, mail):
     assert [(item.participant_id, item.reason) for item in result.skipped] == [(person.public_id, "user_limit")]
 
 
-def test_bulk_invite_names_taken_login_email_as_own_reason(db, mail):
-    """Login-E-Mail schon vergeben: in der Mehrfach-Einladung hiess der Grund «Schutzregel, z. B.
-    letzter Admin» (Nachtlauf 2026-11-26)."""
+def test_bulk_invite_does_not_reveal_a_taken_login_email(db, mail):
+    """1.10 (Entscheid 30.11.2026): ob eine Adresse auf hocX schon einen Login hat, erfährt die
+    Verwaltung nicht mehr - die Einladung geht wie bei einer freien Adresse raus (früher Grund
+    «email_taken»); den Konflikt sieht erst die eingeladene Person beim Annehmen."""
     tenant = make_tenant(db)
     actor = _actor(db, tenant)
     person = _person(db, tenant, "Doppelt", f"actor-admin-{tenant.id}@example.com")  # E-Mail des Admins
     result = participant_routes.bulk_invite_participants(ParticipantBulkInvite(participant_ids=[person.public_id]), db=db, user=actor)
-    assert [(item.participant_id, item.reason) for item in result.skipped] == [(person.public_id, "email_taken")]
+    assert result.done == [person.public_id] and result.skipped == []

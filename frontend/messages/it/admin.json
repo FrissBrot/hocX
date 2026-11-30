@@ -1912,7 +1912,10 @@
       "submission_withdrawn": "Consegna ritirata",
       "export_ready": "Esportazione dati pronta",
       "export_failed": "Esportazione dati non riuscita",
-      "security_incident_notice": "Sicurezza: avviso su un incidente"
+      "security_incident_notice": "Sicurezza: avviso su un incidente",
+      "account_email_change": "Conferma e-mail di accesso",
+      "account_login_confirm": "Conferma accesso",
+      "security_email_change_requested": "Sicurezza: nuova e-mail di accesso richiesta"
     },
     "reasons": {
       "recipient_missing": "destinatario eliminato",

@@ -107,12 +107,22 @@ class ParticipantService:
         if not values:
             return participant
         from app.services.user_service import UserService
+        pending_email: str | None = None
         if participant.login_enabled:
             email = values.get("email", participant.email)
             if not email or not email.strip():
                 raise ValueError("Eine E-Mail-Adresse ist für einen Login erforderlich")
             values["email"] = email.strip().lower()
-            UserService().ensure_login_email_available(db, values["email"], excluding_user_id=participant.id)
+            if account_notifications.mail_configured(db):
+                # 1.10: neue Login-Adresse erst nach Bestätigung per Link; ob sie auf hocX schon
+                # vergeben ist, erfährt die Verwaltung nicht (gleiche Antwort für frei/vergeben).
+                pending_email = values.pop("email")
+                if pending_email == (participant.email or "").strip().lower():
+                    pending_email = None
+                if not values and pending_email is None:
+                    return participant
+            else:
+                UserService().ensure_login_email_available(db, values["email"], excluding_user_id=participant.id)
         joined_at = values.get("joined_at", participant.joined_at)
         left_at = values.get("left_at", participant.left_at)
         if joined_at and left_at and left_at < joined_at:
@@ -141,6 +151,8 @@ class ParticipantService:
                 if old_email and "email" in values:
                     # Login-E-Mail geändert: Hinweis an die bisherige Adresse (Audit Bereich 05)
                     account_notifications.notify_email_changed(db, updated, old_email, by_admin=True)
+                if pending_email is not None:
+                    account_notifications.request_email_change(db, updated, pending_email, actor_user_id=actor.user_id if actor else None)
         except HTTPException:
             raise
         except Exception:

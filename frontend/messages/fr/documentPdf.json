@@ -668,7 +668,18 @@
       "inviteIntro": "{tenant} t’invite à rejoindre hocX. Définis un mot de passe pour configurer ton compte.",
       "inviteValidity": "Le lien est valable {days} jours et ne fonctionne qu’une seule fois.",
       "inviteAction": "Configurer le compte",
-      "linkFallback": "Si le bouton ne fonctionne pas, ouvre ce lien : {url}"
+      "linkFallback": "Si le bouton ne fonctionne pas, ouvre ce lien : {url}",
+      "emailChangeSubject": "{tenant} : confirme ta nouvelle adresse e-mail de connexion",
+      "emailChangeIntro": "Tu souhaites utiliser cette adresse comme e-mail de connexion pour ton compte chez {tenant}. Confirme-la avec le lien ; d’ici là, ton adresse actuelle reste valable.",
+      "emailChangeIntroByAdmin": "L’administration de {tenant} a saisi cette adresse comme nouvel e-mail de connexion pour ton compte. Confirme-la avec le lien ; d’ici là, ton adresse actuelle reste valable.",
+      "emailChangeValidity": "Le lien est valable {hours} heures et ne fonctionne qu’une seule fois.",
+      "emailChangeAction": "Confirmer le nouvel e-mail de connexion",
+      "emailChangeIgnore": "Tu ne t’y attendais pas ? Ignore simplement cet e-mail. Sans confirmation, rien ne change.",
+      "loginConfirmSubject": "{tenant} : confirme ton accès à hocX",
+      "loginConfirmIntro": "Un accès à hocX a été créé pour toi chez {tenant}. Confirme ton adresse e-mail, puis connecte-toi avec le mot de passe reçu de ton organisation.",
+      "loginConfirmIntroByAdmin": "L’administration de {tenant} a créé pour toi un accès à hocX. Confirme ton adresse e-mail, puis connecte-toi avec le mot de passe reçu de ton organisation.",
+      "loginConfirmAction": "Confirmer l’accès",
+      "loginConfirmIgnore": "Tu ne t’y attendais pas ? Ignore simplement cet e-mail. Sans confirmation, aucun accès n’est créé."
     },
     "security": {
       "subject": "{tenant} : avis de sécurité concernant ton compte",
@@ -691,7 +702,9 @@
         "mfaRemoved": "Deuxième facteur supprimé",
         "mfaRemovedByAdmin": "Deuxième facteur supprimé par l'administration de ton organisation",
         "emailChanged": "E-mail de connexion modifié",
-        "emailChangedByAdmin": "E-mail de connexion modifié par l'administration de ton organisation"
+        "emailChangedByAdmin": "E-mail de connexion modifié par l'administration de ton organisation",
+        "emailChangeRequested": "Nouvel e-mail de connexion demandé, valable seulement après confirmation",
+        "emailChangeRequestedByAdmin": "Nouvel e-mail de connexion demandé par l’administration de ton organisation, valable seulement après confirmation"
       }
     },
     "export": {

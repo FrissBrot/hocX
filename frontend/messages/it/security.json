@@ -179,7 +179,9 @@
     "own_account_delete": "Non puoi eliminare il tuo account. Rimuovilo dalla selezione.",
     "user_limit_reached": "Il limite di utenti dell'abbonamento è stato raggiunto ({limit, number} account con accesso, inclusi gli inviti aperti). Ritira un invito, disattiva un account o amplia l'abbonamento.",
     "mfa_last_factor_required": "Il tuo account deve mantenere almeno un secondo fattore. Configurane un altro prima di rimuovere questo.",
-    "mfa_method_not_configured": "Questo metodo non è ancora configurato per il tuo account."
+    "mfa_method_not_configured": "Questo metodo non è ancora configurato per il tuo account.",
+    "login_email_unavailable": "Questo indirizzo e-mail non può essere usato per questo account.",
+    "email_invalid": "Indirizzo e-mail non valido."
   },
   "grace": {
     "title": "Il secondo fattore diventa obbligatorio",

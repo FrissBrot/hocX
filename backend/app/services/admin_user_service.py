@@ -113,7 +113,7 @@ class AdminUserService:
         # idx_account_token_open (user_id, purpose) WHERE used_at IS NULL AND revoked_at IS NULL
         invited = set(db.scalars(
             text(
-                "SELECT DISTINCT user_id FROM account_token WHERE user_id = ANY(:ids) AND purpose = 'invite' "
+                "SELECT DISTINCT user_id FROM account_token WHERE user_id = ANY(:ids) AND purpose IN ('invite', 'login_confirm') "
                 "AND used_at IS NULL AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())"
             ),
             {"ids": ids},

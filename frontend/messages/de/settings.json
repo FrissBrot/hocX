@@ -200,7 +200,26 @@
       "appearanceTitle": "Darstellung",
       "appearanceDescription": "Nur auf diesem Gerät.",
       "appearanceHelp": "«Automatisch» folgt der Einstellung deines Geräts.",
-      "appearanceSaved": "Automatisch gespeichert"
+      "appearanceSaved": "Automatisch gespeichert",
+      "loginEmail": {
+        "title": "Login-E-Mail",
+        "description": "Mit dieser Adresse meldest du dich an und bekommst Mitteilungen.",
+        "help": "Eine neue Adresse gilt erst, wenn du den Link in der Mail an sie bestätigst.",
+        "mailOff": "Der Mailversand ist nicht eingerichtet. Wende dich für eine neue Adresse an deinen Verein.",
+        "pending": "Ausstehend: {email} – bestätige den Link in der Mail an diese Adresse (gültig bis {expires}).",
+        "pendingQueued": "Ausstehend: {email} – der Bestätigungslink wird gerade versendet.",
+        "cancel": "Änderung abbrechen",
+        "change": "Ändern",
+        "modalTitle": "Login-E-Mail ändern",
+        "modalDescription": "Bis zur Bestätigung meldest du dich weiter mit {email} an.",
+        "newEmail": "Neue E-Mail-Adresse",
+        "modalHelp": "Du bekommst einen Link an die neue Adresse (24 Stunden gültig).",
+        "close": "Abbrechen",
+        "submit": "Link senden",
+        "sentToast": "Bestätigungslink an {email} verschickt.",
+        "cancelledToast": "Änderung abgebrochen",
+        "failed": "Die Änderung konnte nicht gestartet werden."
+      }
     },
     "language": {
       "title": "Sprache wählen",

@@ -1912,7 +1912,10 @@
       "submission_withdrawn": "Submission withdrawn",
       "export_ready": "Data export ready",
       "export_failed": "Data export failed",
-      "security_incident_notice": "Security: incident notice"
+      "security_incident_notice": "Security: incident notice",
+      "account_email_change": "Confirm login email",
+      "account_login_confirm": "Confirm login",
+      "security_email_change_requested": "Security: new login email requested"
     },
     "reasons": {
       "recipient_missing": "recipient deleted",

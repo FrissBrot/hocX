@@ -179,7 +179,9 @@
     "own_account_delete": "You cannot delete your own account. Remove it from the selection.",
     "user_limit_reached": "The subscription's user limit has been reached ({limit, number} accounts with login, including open invitations). Withdraw an invitation, deactivate an account or upgrade the subscription.",
     "mfa_last_factor_required": "Your account needs at least one second factor. Set up another one before removing this one.",
-    "mfa_method_not_configured": "This method is not set up for your account yet."
+    "mfa_method_not_configured": "This method is not set up for your account yet.",
+    "login_email_unavailable": "This email address cannot be used for this account.",
+    "email_invalid": "Invalid email address."
   },
   "grace": {
     "title": "Second factor becomes mandatory",

@@ -58,6 +58,11 @@ EVENT_TYPES = frozenset({
     "admin.mfa.remove",
     "admin.stepup",
     "admin.logout",
+    # Login-Adresse bestätigen (1.10, notifications/account.py): Änderung beantragt, Link bestätigt,
+    # Adresse beim Einlösen schon vergeben (nur Plattform-Admin, nie in der Vereins-Ansicht)
+    "email_change.request",
+    "account_link.confirm",
+    "account_link.email_unavailable",
 })
 OUTCOMES = frozenset({"success", "failure", "blocked", "challenged", "info"})
 

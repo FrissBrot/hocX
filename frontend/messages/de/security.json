@@ -179,7 +179,9 @@
     "own_account_delete": "Dein eigenes Konto kannst du nicht löschen. Entferne es aus der Auswahl.",
     "user_limit_reached": "Das Benutzerlimit des Abos ist erreicht ({limit, number} Konten mit Login inkl. offener Einladungen). Ziehe eine Einladung zurück, deaktiviere ein Konto oder erweitere das Abo.",
     "mfa_last_factor_required": "Dein Konto braucht mindestens einen zweiten Faktor. Richte zuerst einen weiteren ein, bevor du diesen entfernst.",
-    "mfa_method_not_configured": "Diese Methode ist für dein Konto noch nicht eingerichtet."
+    "mfa_method_not_configured": "Diese Methode ist für dein Konto noch nicht eingerichtet.",
+    "login_email_unavailable": "Diese E-Mail-Adresse kann für dieses Konto nicht verwendet werden.",
+    "email_invalid": "Ungültige E-Mail-Adresse."
   },
   "grace": {
     "title": "Zweiter Faktor wird Pflicht",

@@ -8,6 +8,33 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Login-E-Mail selbst ändern.** Im Profil (*Profil › Login-E-Mail*) lässt sich die eigene
+  Login-Adresse ändern. Die neue Adresse gilt erst, wenn der Link in der Mail an sie bestätigt ist
+  (24 Stunden gültig); bis dahin bleibt die bisherige Adresse gültig und bekommt einen Hinweis. Die
+  ausstehende Änderung ist sichtbar und lässt sich abbrechen. Verlangt eine frische Anmeldung.
+
+### Geändert
+
+- **Login-Adressen erst nach Bestätigung (kein Rückschluss auf andere Vereine).** Ob eine Adresse auf
+  hocX schon einen Login hat, erfährt eine Vereins-Verwaltung nicht mehr:
+  - Einladungen (einzeln und als Mehrfachaktion) gehen immer raus und stehen auf «eingeladen»; den
+    Grund «E-Mail wird schon für einen Login verwendet» gibt es nicht mehr. Ist die Adresse vergeben,
+    sieht das nur die eingeladene Person beim Öffnen des Links (mit dem Hinweis, dem Verein eine
+    andere Adresse zu geben); es entsteht kein Login, die Einladung läuft für den Verein normal ab.
+  - Eine neue Login-Adresse (Personenseite, Benutzerverwaltung) wird als ausstehend gespeichert und
+    erst mit dem Link an die neue Adresse wirksam (24 h). Die Personenseite zeigt «Ausstehend» mit
+    «Änderung verwerfen». Ein Konflikt beim Bestätigen geht nur an die bestätigende Person.
+  - «Passwort setzen» (Login mit Passwort durch die Verwaltung) und neue Konten mit Login werden erst
+    aktiv, wenn die Person ihre Adresse per Link bestätigt (7 Tage); bis dahin «eingeladen».
+  - Der Plattform-Admin sieht vergebene Adressen weiter direkt. Ohne eingerichteten Mailversand bleibt
+    es beim bisherigen direkten Weg (dort erreicht kein Link die Person).
+  - Neue Mails «Neue Login-E-Mail bestätigen», «Login bestätigen» und der Sicherheitshinweis «Neue
+    Login-E-Mail beantragt» an die bisherige Adresse; neue öffentliche Seite `/auth/confirm-email`
+    (Token nur im Fragment, nur gehasht gespeichert, in den Zugangslinks sichtbar). Migration
+    `0450_account_email_confirm`.
+
 ## [1.9.0] - 2026-11-30
 
 ### Neu
