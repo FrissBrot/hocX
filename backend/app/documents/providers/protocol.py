@@ -358,6 +358,22 @@ def _session_date_block(config: dict, fields: dict) -> SessionDateBlock:
 
 def map_block(ctx: BuildContext, protocol: Protocol, block: ProtocolElementBlock) -> Any | None:
     """Ein Protokollblock → Katalog-Block. Unbekannte Typen ergeben den Beschreibungstext."""
+    if ctx.unavailable_block_text is None:
+        return _map_block(ctx, protocol, block)
+    # Claude-Zugriff: ausgeschlossene Typen nicht aufbauen, Rechtefehler je Block als Platzhalter
+    from app.documents.context import DocumentPermissionError
+
+    title = block.block_title_snapshot or block.display_title_snapshot or block.title_snapshot
+    placeholder = StaticTextBlock(title=title, level=2, content=markdown_to_rich(ctx.unavailable_block_text))
+    if element_type_code(block.element_type_id) in ctx.skip_block_codes:
+        return placeholder
+    try:
+        return _map_block(ctx, protocol, block)
+    except DocumentPermissionError:
+        return placeholder
+
+
+def _map_block(ctx: BuildContext, protocol: Protocol, block: ProtocolElementBlock) -> Any | None:
     code = element_type_code(block.element_type_id)
     config = block.configuration_snapshot_json or {}
     title = block.block_title_snapshot or block.display_title_snapshot or block.title_snapshot

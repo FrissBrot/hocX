@@ -672,6 +672,18 @@ def test_protocol_finance_blocks_never_rendered(db, club):
     assert got.text.count("[nicht über Claude verfügbar]") >= 2
 
 
+def test_protocol_with_finance_chart_renders_placeholder_not_error(db, club):
+    """Nebenfund RLS-Paket: ein Finanzdiagramm verlangt «finance» (DocumentPermissionError) - für
+    Claude wird der Block Platzhalter, das Protokoll bleibt lesbar (vorher outcome «error»)."""
+    element = make_protocol_element(db, club["final"].id, sort_index=2, section_name="Statistik")
+    make_protocol_element_block(db, element.id, {"chart_type": "finance_by_month"}, element_type_code="chart")
+    make_protocol_element_block(db, element.id, {"chart_type": "attendance_over_time"}, sort_index=1, element_type_code="chart")
+    _row, access, _ = _connection(db, club["anna"], {"protocols": {}})
+    got = _call(db, access, "protocol_get", {"protocol_id": str(club["final"].public_id)})
+    assert not got.is_error, got.text
+    assert got.outcome == "ok" and got.text.count("[nicht über Claude verfügbar]") >= 2
+
+
 def test_photos_filter_album_or_file_and_partner_excluded(db, club, jpeg):
     other_internal_id = club["other"].id
     club = {**club, **{f"{key}_id": value for key, value in _ids(club).items()}}
