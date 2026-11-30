@@ -606,10 +606,11 @@ jobs:
           set -o pipefail
           status=0
           # Gehashte Lockdateien (scripts/lock-python-deps.sh, G-07): geprüft wird genau das, was die
-          # Images installieren, inklusive transitiver Pakete und der Doku-Site.
+          # Images installieren (--disable-pip: keine Neuauflösung), inklusive transitiver Pakete und
+          # der Doku-Site.
           for requirements in backend/requirements.txt abgabebox-backend/requirements.txt photo-analysis-worker/requirements.txt docs-site/requirements.txt; do
             echo "## pip-audit: ${requirements}" >> "$GITHUB_STEP_SUMMARY"
-            pip-audit -r "$requirements" --require-hashes -f markdown --progress-spinner off | tee -a "$GITHUB_STEP_SUMMARY" || status=1
+            pip-audit -r "$requirements" --disable-pip --require-hashes -f markdown --progress-spinner off | tee -a "$GITHUB_STEP_SUMMARY" || status=1
           done
           exit "$status"
 
