@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs/promises";
 
 import { authFiles } from "./auth";
+import { confirmTenantStepUp } from "./step-up";
 
 // «Mein Profil» nach dem Design «hocX Benutzerprofil» (2026-11-29): vier Bereiche als eigene Routen,
 // Darstellung per Pfeiltaste, Sprachdialog, TOTP-Dialog (nur geöffnet, nichts eingerichtet) und der
@@ -76,6 +77,9 @@ for (const width of [1440, 390]) {
     await expect(page.getByRole("heading", { name: m.security.sessions.title })).toBeVisible();
     await expect(page.getByText(m.security.sessions.current).first()).toBeVisible();
     await shoot(page, "04-sicherheit", width);
+    // Ist die Anmeldung der Testsitzung im vollen Lauf älter als das Step-up-Fenster, fragt der
+    // Dialog zuerst «Identität bestätigen»: Sitzung vorab per TOTP bestätigen (step-up.ts).
+    await confirmTenantStepUp(page.request, process.env.E2E_USER_EMAIL ?? "admin@hocx.local");
     await page.getByRole("button", { name: m.security.mfaProfile.setUpTotp }).click();
     const totp = page.getByRole("dialog", { name: m.security.mfaProfile.totpDialogTitle });
     await expect(totp.getByRole("button", { name: m.security.mfaProfile.next })).toBeEnabled({ timeout: 15_000 });
