@@ -31,6 +31,7 @@ from datetime import UTC, datetime
 
 from app.auth_security import events as auth_events
 from app.core.db import SessionLocal
+from app.core.tenant_scope import bind_system_scope
 from app.core.security import hash_password
 from app.models import PlatformAdmin
 from app.services.admin_mfa_service import AdminMfaService, clear_admin_lockouts
@@ -48,6 +49,7 @@ def _admin(db, email: str) -> PlatformAdmin | None:
 
 def reset_passkeys(email: str) -> int:
     with SessionLocal() as db:
+        bind_system_scope(db, "cli:admin")
         admin = _admin(db, email)
         if admin is None:
             return 1
@@ -66,6 +68,7 @@ def reset_passkeys(email: str) -> int:
 
 def reset_password(email: str) -> int:
     with SessionLocal() as db:
+        bind_system_scope(db, "cli:admin")
         admin = _admin(db, email)
         if admin is None:
             return 1
@@ -93,6 +96,7 @@ def create_user(tenant_name: str, email: str, role: str, display_name: str | Non
 
     normalized = email.strip().lower()
     with SessionLocal() as db:
+        bind_system_scope(db, "cli:admin")
         if db.scalar(select(AppUser.id).where(AppUser.email == normalized, AppUser.login_enabled.is_(True))) is not None:
             print(f"Konto mit Login {normalized!r} existiert bereits - nichts geändert.")
             return 0

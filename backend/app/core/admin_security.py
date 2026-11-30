@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.security import epoch_microseconds, token_predates_revoke
+from app.core.tenant_scope import bind_system_scope
 from app.core.security import verify_password  # noqa: F401  (re-exported for convenience)
 from app.models import PlatformAdmin
 
@@ -129,6 +130,8 @@ def get_optional_current_admin(
     # the old, weaker session shape.
     if not bool(session_data.get("mfa")) or session_data.get("amr") != SESSION_AMR:
         return None
+    # Plattform-Admin arbeitet bewusst mandantenübergreifend: ausdrücklicher Systemkontext (M8)
+    bind_system_scope(db, "platform_admin")
     return CurrentAdmin(
         admin_id=admin.id, admin_public_id=admin.public_id, email=admin.email, display_name=admin.display_name, role=admin.role,
         password_breached=admin.password_breached_at is not None,

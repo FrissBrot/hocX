@@ -67,10 +67,10 @@ def _login_denied() -> HTTPException:
 
 def _notify_failed_attempts(user_id: int, count: int) -> None:
     """Hinweis-Mail «viele Fehlversuche» in eigener Session (nach der Antwort)."""
-    from app.core.db import SessionLocal
+    from app.core.db import system_session
     from app.core.error_log import record_system_error
 
-    with SessionLocal() as session:
+    with system_session("auth:failed_attempts_notice") as session:
         try:
             user = session.get(AppUser, user_id)
             if user is not None:

@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 from app.core.db import SessionLocal, engine
 from app.core.error_log import record_system_error
 from app.core.job_runs import format_job_error, record_job_run
+from app.core.tenant_scope import bind_system_scope
 
 _logger = logging.getLogger(__name__)
 
@@ -210,6 +211,9 @@ async def run_advisory_locked_loop(
             if not acquired:
                 return None
             with SessionLocal() as db:
+                # Systemkontext (M8, A-04): jeder Tick ist ausdrücklich ein Systempfad mit Jobnamen.
+                # Ein Job, der je Mandant arbeitet, bindet seinen Abschnitt mit tenant_scope(db, …).
+                bind_system_scope(db, f"job:{name}")
                 started_at = datetime.now(timezone.utc)
                 try:
                     task(db)
@@ -242,6 +246,7 @@ async def run_advisory_locked_loop(
             outcome = ("failure", now, now, format_job_error(exc))
             try:
                 with SessionLocal() as error_db:
+                    bind_system_scope(error_db, f"job:{name}")
                     record_system_error(error_db, exc=exc)
             except Exception:
                 _logger.exception("Background-Loop %s: Fehler konnte nicht protokolliert werden", name)

@@ -681,7 +681,7 @@ def cmd_swap_database(args: argparse.Namespace) -> int:
             pg.psql(f'ALTER DATABASE "{live}" RENAME TO "{pre}";', database="postgres")
         pg.psql(f'ALTER DATABASE "{restored}" RENAME TO "{live}";', database="postgres")
         pg.psql(f'ALTER DATABASE "{live}" WITH ALLOW_CONNECTIONS true;', database="postgres")
-        pg.psql(f'GRANT CONNECT ON DATABASE "{live}" TO hocx_app, hocx_abgabebox, hocx_photo_worker, hocx_geo;', database="postgres")
+        pg.psql(f'GRANT CONNECT ON DATABASE "{live}" TO hocx_app, hocx_abgabebox, hocx_photo_worker, hocx_geo, hocx_connector;', database="postgres")
     print(f"Fertig. Bisherige Datenbank: {pre if exists else '(keine)'}")
     return 0
 
@@ -786,7 +786,7 @@ def cmd_enqueue_backup(args: argparse.Namespace) -> int:
     from sqlalchemy.exc import IntegrityError
 
     from app.backup.jobs import OPEN_JOB_STATES
-    from app.core.db import SessionLocal
+    from app.core.db import system_session
     from app.models import BackupJob, BackupSet
 
     key = f"{args.trigger}:{args.key or uuid.uuid4().hex}"
@@ -794,7 +794,7 @@ def cmd_enqueue_backup(args: argparse.Namespace) -> int:
     job_id = None
     announced = None
     while job_id is None:
-        with SessionLocal() as db:
+        with system_session("cli:backup") as db:
             job = db.scalars(select(BackupJob).where(BackupJob.idempotency_key == key)).first()
             if job is None:
                 job = BackupJob(kind="backup", trigger=args.trigger, idempotency_key=key,
@@ -823,7 +823,7 @@ def cmd_enqueue_backup(args: argparse.Namespace) -> int:
     if not args.wait:
         return 0
     while time.monotonic() < deadline:
-        with SessionLocal() as db:
+        with system_session("cli:backup") as db:
             job = db.get(BackupJob, job_id)
             if job.state in ("completed", "partial", "failed", "cancelled", "interrupted"):
                 backup_set = db.get(BackupSet, job.backup_set_id) if job.backup_set_id else None

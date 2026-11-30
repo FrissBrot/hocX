@@ -34,7 +34,7 @@ from typing import Any
 
 from sqlalchemy import select, text
 
-from app.core.db import SessionLocal
+from app.core.db import system_session
 from app.core.objstore_client import CHUNK_BYTES, ObjectNotFound, validate_key
 from app.core.storage import get_object_store
 from app.models import StorageObject
@@ -54,7 +54,7 @@ def backup(target: Path) -> dict[str, Any]:
     store = get_object_store()
     state = store.active_state(force=True)
     target.mkdir(parents=True, exist_ok=True)
-    with SessionLocal() as db:
+    with system_session("worker:storage_backup") as db:
         journal_seq = int(db.scalar(text("SELECT COALESCE(MAX(seq), 0) FROM storage_change_outbox")) or 0)
         rows = db.execute(select(StorageObject.namespace, StorageObject.key, StorageObject.size_bytes, StorageObject.sha256)
                           .where(StorageObject.status == "active")).all()
@@ -113,7 +113,7 @@ def backup(target: Path) -> dict[str, Any]:
 
 
 def _registry_row(namespace: str, key: str):
-    with SessionLocal() as db:
+    with system_session("worker:storage_backup") as db:
         return db.execute(select(StorageObject.status, StorageObject.sha256, StorageObject.size_bytes)
                           .where(StorageObject.namespace == namespace, StorageObject.key == key)).first()
 

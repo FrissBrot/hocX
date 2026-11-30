@@ -17,7 +17,7 @@ import uuid
 
 from sqlalchemy import select
 
-from app.core.db import SessionLocal
+from app.core.db import system_session
 from app.core.tenant_scope import bind_tenant_scope
 from app.models.entities import Tenant
 from app.services.upload_history_backfill import backfill_tenant
@@ -28,7 +28,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tenant", help="nur dieser Mandant (öffentliche ID)")
     args = parser.parse_args(argv)
     total_jobs = total_files = 0
-    with SessionLocal() as db:
+    with system_session("worker:upload_history_backfill") as db:
         query = select(Tenant.id, Tenant.public_id).order_by(Tenant.id)
         if args.tenant:
             query = query.where(Tenant.public_id == uuid.UUID(args.tenant))

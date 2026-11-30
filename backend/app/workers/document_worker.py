@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from sqlalchemy import text
 
 from app.core.config import settings
-from app.core.db import SessionLocal, engine
+from app.core.db import engine, system_session
 from app.core.error_log import record_system_error
 from app.core.job_runs import format_job_error, record_job_run
 from app.services import document_processing_service as processing
@@ -53,7 +53,7 @@ class _LeaseKeeper(threading.Thread):
         while not self.stop.wait(interval):
             _heartbeat()
             try:
-                with SessionLocal() as db:
+                with system_session("worker:document") as db:
                     if not processing.renew_lease(db, self.job_id, self.owner):
                         return
             except Exception:  # noqa: BLE001 - nächster Versuch beim nächsten Intervall
@@ -64,7 +64,7 @@ def run_once(owner: str) -> bool:
     """Bearbeitet höchstens einen Auftrag. True, wenn einer bearbeitet wurde."""
     if current_effective_state().full_active:
         return False
-    with SessionLocal() as db:
+    with system_session("worker:document") as db:
         job_id = processing.claim_next_job(db, owner)
     if job_id is None:
         return False
@@ -72,7 +72,7 @@ def run_once(owner: str) -> bool:
     keeper.start()
     started_at = datetime.now(UTC)
     try:
-        with SessionLocal() as db:
+        with system_session("worker:document") as db:
             outcome = processing.process_job(db, job_id, owner)
         _logger.info("document job %s: %s (%s)", job_id, outcome.status, outcome.result)
         status = "failure" if outcome.status == "failed" else "success"
@@ -84,7 +84,7 @@ def run_once(owner: str) -> bool:
         # Unerwartet (Fehler ausserhalb der Auftragsbehandlung, z. B. DB weg): protokollieren,
         # der Auftrag wird nach Ablauf der Lease erneut übernommen.
         _logger.exception("document job %s: unerwarteter Fehler", job_id)
-        with SessionLocal() as db:
+        with system_session("worker:document") as db:
             record_system_error(db, exc=exc)
         record_job_run(
             JOB_NAME, status="failure", started_at=started_at, finished_at=datetime.now(UTC),
@@ -113,7 +113,7 @@ def main() -> None:
         except Exception as exc:  # noqa: BLE001 - z. B. DB nicht erreichbar: weiter versuchen
             _logger.exception("document-worker: Durchlauf fehlgeschlagen")
             try:
-                with SessionLocal() as db:
+                with system_session("worker:document") as db:
                     record_system_error(db, exc=exc)
             except Exception:  # noqa: BLE001
                 pass

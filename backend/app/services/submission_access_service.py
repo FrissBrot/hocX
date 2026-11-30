@@ -115,11 +115,12 @@ def _still_responsible(db: Session, assignment: SubmissionAssignment, element_re
 def token_active(token: str) -> bool:
     """Schnelle Vorprüfung ohne Request-Session (Multipart-Schutz vor dem Lesen des Uploads):
     gibt es den Link, ist er weder widerrufen noch abgelaufen?"""
-    from app.core.db import SessionLocal
+    from app.core.db import system_session
 
     if not token or len(token) > 200:
         return False
-    with SessionLocal() as db:
+    # Token-Vorprüfung vor der Mandantenauflösung: nur Ja/Nein, keine Daten zurück
+    with system_session("public_link:submission_precheck") as db:
         return db.scalar(
             select(SubmissionAccessToken.id).where(
                 SubmissionAccessToken.token_hash == hash_token(token), SubmissionAccessToken.revoked_at.is_(None),

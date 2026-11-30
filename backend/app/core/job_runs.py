@@ -10,7 +10,7 @@ from typing import Literal
 
 from sqlalchemy import text
 
-from app.core.db import SessionLocal, engine
+from app.core.db import engine, system_session
 from app.core.error_log import record_system_error
 
 _logger = logging.getLogger(__name__)
@@ -48,5 +48,5 @@ def record_job_run(
             )
     except Exception as exc:
         _logger.exception("Lauf von Job %s konnte nicht protokolliert werden", job_name)
-        with SessionLocal() as db:
+        with system_session("job:job_runs") as db:
             record_system_error(db, exc=exc)

@@ -4,11 +4,12 @@ auch während voller Wartung (siehe EXEMPT_PREFIXES in maintenance_middleware.py
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
-from app.core.db import get_db
+from app.core.db import get_db, system_scope_dependency
 from app.schemas.maintenance import PublicMaintenanceStatus
 from app.services import maintenance_service
 
-router = APIRouter()
+# Öffentlicher Wartungsstatus ohne Mandant: Systemkontext (M8)
+router = APIRouter(dependencies=[Depends(system_scope_dependency("public:maintenance"))])
 
 
 @router.get("/public/maintenance-status", response_model=PublicMaintenanceStatus)

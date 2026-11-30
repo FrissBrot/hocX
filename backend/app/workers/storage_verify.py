@@ -25,7 +25,7 @@ from typing import Any
 
 from sqlalchemy import select
 
-from app.core.db import SessionLocal
+from app.core.db import system_session
 from app.core.objstore_client import StorageError, is_internal_key
 from app.core.storage import get_object_store
 from app.models import StorageObject
@@ -50,7 +50,7 @@ def verify(*, full: bool = False) -> dict[str, Any]:
         "registry_mismatch": [],
         "unregistered_objects": [],
     }
-    with SessionLocal() as db:
+    with system_session("worker:storage_verify") as db:
         refs = database_references(db)
         registry = {(row.namespace, row.key): row for row in db.execute(
             select(StorageObject.namespace, StorageObject.key, StorageObject.size_bytes, StorageObject.sha256)
