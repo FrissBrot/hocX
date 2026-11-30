@@ -47,6 +47,10 @@
         "integrations": {
           "label": "Sources externes",
           "hint": "Lorsqu'une connexion eCamp avec mot de passe enregistré a été suspendue (par exemple parce que le mot de passe a changé). Uniquement pour les personnes autorisées à gérer les sources externes."
+        },
+        "claude_access": {
+          "label": "Accès Claude (administration)",
+          "hint": "Lorsqu’une connexion à Claude atteint une limite journalière. Uniquement pour les personnes qui gèrent les paramètres de l’association."
         }
       },
       "securityNote": "Les avis de sécurité (mot de passe ou second facteur modifié, connexions suspectes, nombreuses tentatives échouées) et les liens de réinitialisation du mot de passe te sont toujours envoyés.",

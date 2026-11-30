@@ -482,7 +482,9 @@
       "place_changes": "Place changes",
       "upload_items": "Upload entries",
       "protocol_changes": "Protocol changes",
-      "dpa_acceptances": "Data processing agreement"
+      "dpa_acceptances": "Data processing agreement",
+      "claude_connections": "Claude connections",
+      "claude_access_log": "Claude access log"
     },
     "col": {
       "first_name": "First name",
@@ -562,7 +564,18 @@
       "tags": "Tags",
       "undone_at": "Undone on",
       "version": "Version",
-      "accepted_at": "Accepted on"
+      "accepted_at": "Accepted on",
+      "areas": "Areas",
+      "authorized_at": "Connected on",
+      "expires_at": "Valid until",
+      "revoked_at": "Revoked on",
+      "revoke_reason": "Reason for revocation",
+      "client_host": "Client",
+      "at": "Time",
+      "tool": "Tool",
+      "area": "Area",
+      "deny_reason": "Reason",
+      "object_count": "Number of objects"
     },
     "file": {
       "workbook": "Data report",
@@ -720,7 +733,8 @@
       "submissionWithdrawn": "Submission withdrawn",
       "cloudImport": "File import",
       "incident": "Security",
-      "platform": "Notice from the operator"
+      "platform": "Notice from the operator",
+      "claude": "Claude access"
     },
     "title": {
       "todosNew": "New to-dos for you",
@@ -873,6 +887,58 @@
       "subprocessorsButton": "View list",
       "subprocessorsEffective": "The change applies from {date}.",
       "subprocessorsMessageLabel": "Message from the operator:"
+    },
+    "claude": {
+      "area": {
+        "protocols": "Minutes",
+        "photos": "Photos",
+        "todos": "To-dos",
+        "events": "Events",
+        "files": "Files",
+        "submissions": "Submissions"
+      },
+      "row": {
+        "created": "New connection “{name}”",
+        "widened": "Connection “{name}” extended",
+        "revoked": "Connection “{name}” revoked by an administrator",
+        "expiring": "Connection “{name}” expires soon",
+        "revokedReuse": "Connection “{name}” revoked for security reasons"
+      },
+      "rowMeta": "Areas: {areas} · valid until {date}",
+      "intro": {
+        "created": "A connection to Claude was set up in your account at {tenant}. Claude can read the shared data as soon as you confirm the connection in Claude.",
+        "widened": "A connection from your account at {tenant} to Claude was extended. Claude can now read more data than before.",
+        "revoked": "A connection from your account at {tenant} to Claude was ended. Claude can no longer read data through it.",
+        "expiring": "A connection from your account at {tenant} to Claude expires in 7 days. After that, Claude can no longer read data through it."
+      },
+      "title": {
+        "created": "New connection to Claude",
+        "widened": "Connection to Claude extended",
+        "revoked": "Connection to Claude revoked",
+        "expiring": "Connection to Claude expires",
+        "dailyLimit": "Claude daily limit reached"
+      },
+      "subject": {
+        "created": "{tenant}: New connection to Claude",
+        "widened": "{tenant}: Connection to Claude extended",
+        "revoked": "{tenant}: Connection to Claude revoked",
+        "expiring": "{tenant}: Connection to Claude expires",
+        "dailyLimit": "{tenant}: Claude daily limit reached"
+      },
+      "hint": "Wasn't you? Revoke the connection immediately under Connections and change your password.",
+      "hintRevoked": "You can set up a new connection under Connections if you still need it.",
+      "openButton": "Open Connections",
+      "mandatory": "You always receive this notice about the security of your account.",
+      "limit": {
+        "calls_per_day": "Requests per day",
+        "images_per_day": "Images per day",
+        "originals_per_day": "Originals per day",
+        "text_chars_per_day": "Amount of text per day"
+      },
+      "limitRow": "“{name}” by {person}",
+      "limitIntro": "A connection to Claude at {tenant} reached a daily limit today. Further requests of this kind are blocked until tomorrow.",
+      "limitHint": "This is often harmless (a larger analysis). Unusually many requests can, however, indicate misuse: check the access log and revoke the connection if in doubt.",
+      "limitButton": "Open Claude access"
     }
   },
   "eventField": {

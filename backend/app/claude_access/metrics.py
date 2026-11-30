@@ -77,4 +77,16 @@ def alert_signals(db: Session, *, now: datetime | None = None) -> dict[str, int]
         "errors_1h": _count(db, select(func.count()).select_from(ClaudeAccessLog).where(ClaudeAccessLog.at >= hour_ago, ClaudeAccessLog.outcome == "error")),
         "token_reuse_24h": _count(db, select(func.count()).select_from(ClaudeConnection).where(
             ClaudeConnection.revoke_reason == "reuse_detected", ClaudeConnection.revoked_at >= now - timedelta(hours=24))),
+        # Verbindungen, die heute (UTC-Tag wie die Zähler in limits.py) ein Tageslimit erreicht haben
+        "daily_limit_today": _count(db, select(func.count(func.distinct(ClaudeAccessLog.connection_id))).where(
+            ClaudeAccessLog.at >= day_start(now), ClaudeAccessLog.outcome == "limited", ClaudeAccessLog.deny_reason.in_(DAY_LIMIT_REASONS))),
     }
+
+
+# Tageslimits (limits.py) - «limited» mit einem dieser Gründe heisst: bis zum Tageswechsel gesperrt
+DAY_LIMIT_REASONS = ("calls_per_day", "images_per_day", "originals_per_day", "text_chars_per_day")
+
+
+def day_start(now: datetime) -> datetime:
+    """Beginn des aktuellen Zählfensters der Tageslimits (UTC-Tag, limits._window)."""
+    return datetime(now.year, now.month, now.day, tzinfo=UTC)

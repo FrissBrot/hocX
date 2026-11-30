@@ -54,6 +54,8 @@ CATEGORIES: dict[str, Category] = {
     # Mitteilungen des Betreibers an die Verwaltung (z. B. geänderte Liste der
     # Unterauftragsbearbeiter, LEG-004): Pflichtmitteilung, nur an Konten mit settings.manage
     "platform_notices": Category("platform_notices", configurable=False, permission="settings.manage"),
+    # Claude-Zugriff (1.10): Hinweis an die Verwaltung, wenn eine Verbindung ein Tageslimit erreicht
+    "claude_access": Category("claude_access", permission="settings.manage"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -107,6 +109,14 @@ KINDS: dict[str, Kind] = {
     # Liste der Unterauftragsbearbeiter: der Betreiber informiert die Vereins-Admins ausdrücklich
     # («Vereine informieren», notifications/platform.py) - sofort, keine Bündelung nötig
     "platform.subprocessors_changed": Kind("platform.subprocessors_changed", "platform_notices", "platform.subprocessors"),
+    # Claude-Zugriff (1.10, notifications/claude.py): an die Person wie Sicherheitsmails (Pflicht) -
+    # neue/erweiterte Verbindung, Widerruf durch Admin bzw. wegen Token-Wiederverwendung, Ablauf in 7 Tagen
+    "claude.connection_created": Kind("claude.connection_created", "account", "claude.connection"),
+    "claude.connection_widened": Kind("claude.connection_widened", "account", "claude.connection"),
+    "claude.connection_revoked": Kind("claude.connection_revoked", "account", "claude.connection"),
+    "claude.connection_expiring": Kind("claude.connection_expiring", "account", "claude.connection"),
+    # An die Vereins-Admins: eine Verbindung hat ein Tageslimit erreicht (einmal je Verbindung, Limit und Tag)
+    "claude.daily_limit": Kind("claude.daily_limit", "claude_access", "claude.admin"),
 }
 
 CONFIGURABLE_CATEGORIES = tuple(key for key, category in CATEGORIES.items() if category.configurable)

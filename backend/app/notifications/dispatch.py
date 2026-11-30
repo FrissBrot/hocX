@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.core.error_log import record_system_error
 from app.models import AccountToken, Notification, NotificationPreference, Participant, Tenant
-from app.notifications import account, cloud_import, delivery_status, email_transport, exports, fines, integrations, platform, submissions, todos
+from app.notifications import account, claude, cloud_import, delivery_status, email_transport, exports, fines, integrations, platform, submissions, todos
 from app.notifications.catalog import CATEGORIES, GROUPS_WITHOUT_LOGIN, KINDS
 from app.notifications.render import Brand, render
 
@@ -49,6 +49,8 @@ ITEM_LOADERS = {
     "platform.subprocessors": platform.items_for,
     "cloud_import": cloud_import.items_for,
     "integration": integrations.items_for,
+    "claude.connection": claude.person_items_for,
+    "claude.admin": claude.admin_items_for,
 }
 
 

@@ -81,8 +81,14 @@ class Principal:
 
     @property
     def mask_names(self) -> bool:
-        protocols = self.config.protocols
-        return self.caps.force_name_masking or protocols is None or protocols.mask_names
+        """Maskierung im Bereich Protokolle (Fotos, Übersicht und Vorschau nutzen diesen Wert)."""
+        return self.mask_names_for("protocols")
+
+    def mask_names_for(self, area: str) -> bool:
+        """Namensmaskierung eines Bereichs: vom Verein erzwungen oder in der Verbindung gewählt
+        (fehlt der Bereich oder das Feld: an)."""
+        filters = getattr(self.config, area, None)
+        return self.caps.force_name_masking or filters is None or bool(getattr(filters, "mask_names", True))
 
 
 def _account_ok(db: Session, owner: AppUser | None, connection: ClaudeConnection) -> bool:

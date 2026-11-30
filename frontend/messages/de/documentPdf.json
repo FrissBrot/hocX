@@ -482,7 +482,9 @@
       "place_changes": "Ortsänderungen",
       "upload_items": "Upload-Einträge",
       "protocol_changes": "Protokoll-Änderungen",
-      "dpa_acceptances": "Auftragsbearbeitungsvertrag"
+      "dpa_acceptances": "Auftragsbearbeitungsvertrag",
+      "claude_connections": "Claude-Verbindungen",
+      "claude_access_log": "Claude-Zugriffsprotokoll"
     },
     "col": {
       "first_name": "Vorname",
@@ -562,7 +564,18 @@
       "tags": "Tags",
       "undone_at": "Rückgängig gemacht am",
       "version": "Version",
-      "accepted_at": "Angenommen am"
+      "accepted_at": "Angenommen am",
+      "areas": "Bereiche",
+      "authorized_at": "Verbunden am",
+      "expires_at": "Gültig bis",
+      "revoked_at": "Widerrufen am",
+      "revoke_reason": "Widerrufsgrund",
+      "client_host": "Client",
+      "at": "Zeitpunkt",
+      "tool": "Werkzeug",
+      "area": "Bereich",
+      "deny_reason": "Grund",
+      "object_count": "Anzahl Objekte"
     },
     "file": {
       "workbook": "Auskunft",
@@ -720,7 +733,8 @@
       "submissionWithdrawn": "Abgabe zurückgezogen",
       "cloudImport": "Datei-Import",
       "incident": "Sicherheit",
-      "platform": "Mitteilung des Betreibers"
+      "platform": "Mitteilung des Betreibers",
+      "claude": "Claude-Zugriff"
     },
     "title": {
       "todosNew": "Neue Aufgaben für dich",
@@ -873,6 +887,58 @@
       "subprocessorsButton": "Liste ansehen",
       "subprocessorsEffective": "Die Änderung gilt ab {date}.",
       "subprocessorsMessageLabel": "Mitteilung des Betreibers:"
+    },
+    "claude": {
+      "area": {
+        "protocols": "Protokolle",
+        "photos": "Fotos",
+        "todos": "Pendenzen",
+        "events": "Termine",
+        "files": "Dateien",
+        "submissions": "Abgaben"
+      },
+      "row": {
+        "created": "Neue Verbindung «{name}»",
+        "widened": "Verbindung «{name}» erweitert",
+        "revoked": "Verbindung «{name}» durch die Verwaltung widerrufen",
+        "expiring": "Verbindung «{name}» läuft bald ab",
+        "revokedReuse": "Verbindung «{name}» aus Sicherheitsgründen widerrufen"
+      },
+      "rowMeta": "Bereiche: {areas} · gültig bis {date}",
+      "intro": {
+        "created": "In deinem Konto bei {tenant} wurde eine Verbindung zu Claude eingerichtet. Claude kann damit die freigegebenen Daten lesen, sobald du die Verbindung in Claude bestätigst.",
+        "widened": "Eine Verbindung deines Kontos bei {tenant} zu Claude wurde erweitert. Claude kann damit mehr Daten lesen als bisher.",
+        "revoked": "Eine Verbindung deines Kontos bei {tenant} zu Claude wurde beendet. Claude kann darüber keine Daten mehr lesen.",
+        "expiring": "Eine Verbindung deines Kontos bei {tenant} zu Claude läuft in 7 Tagen ab. Danach kann Claude darüber keine Daten mehr lesen."
+      },
+      "title": {
+        "created": "Neue Verbindung zu Claude",
+        "widened": "Verbindung zu Claude erweitert",
+        "revoked": "Verbindung zu Claude widerrufen",
+        "expiring": "Verbindung zu Claude läuft ab",
+        "dailyLimit": "Claude-Tageslimit erreicht"
+      },
+      "subject": {
+        "created": "{tenant}: Neue Verbindung zu Claude",
+        "widened": "{tenant}: Verbindung zu Claude erweitert",
+        "revoked": "{tenant}: Verbindung zu Claude widerrufen",
+        "expiring": "{tenant}: Verbindung zu Claude läuft ab",
+        "dailyLimit": "{tenant}: Claude-Tageslimit erreicht"
+      },
+      "hint": "Warst du das nicht? Widerrufe die Verbindung sofort unter Verknüpfungen und ändere dein Passwort.",
+      "hintRevoked": "Du kannst unter Verknüpfungen eine neue Verbindung einrichten, falls du sie weiterhin brauchst.",
+      "openButton": "Verknüpfungen öffnen",
+      "mandatory": "Diese Mitteilung zur Sicherheit deines Kontos bekommst du immer.",
+      "limit": {
+        "calls_per_day": "Abrufe pro Tag",
+        "images_per_day": "Bilder pro Tag",
+        "originals_per_day": "Originale pro Tag",
+        "text_chars_per_day": "Textmenge pro Tag"
+      },
+      "limitRow": "«{name}» von {person}",
+      "limitIntro": "Eine Verbindung zu Claude bei {tenant} hat heute ein Tageslimit erreicht. Weitere Abrufe dieser Art sind bis morgen gesperrt.",
+      "limitHint": "Das ist oft harmlos (grössere Auswertung). Ungewöhnlich viele Abrufe können aber auf Missbrauch hinweisen: prüfe das Zugriffsprotokoll und widerrufe die Verbindung im Zweifel.",
+      "limitButton": "Claude-Zugriff öffnen"
     }
   },
   "eventField": {

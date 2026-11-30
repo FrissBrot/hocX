@@ -1,11 +1,19 @@
 {
   "areas": {
     "protocols": "Minutes",
-    "photos": "Photos"
+    "photos": "Photos",
+    "files": "Files",
+    "submissions": "Submissions",
+    "todos": "To-dos",
+    "events": "Events"
   },
   "areaDescriptions": {
     "protocols": "Finalised minutes as text, without fines and finances. Never drafts.",
-    "photos": "Photos reduced (1024 px) and without location, camera and serial number."
+    "photos": "Photos reduced (1024 px) and without location, camera and serial number.",
+    "files": "Text of documents (PDF, Word …), never the original file. Never cloud imports.",
+    "submissions": "Individually selected submissions from the submission box. Content often comes from people outside the club.",
+    "todos": "To-dos without fines; never to-dos from draft minutes.",
+    "events": "Events with time, place and description, without lists of people."
   },
   "status": {
     "pending": "Ready to connect",
@@ -40,7 +48,16 @@
     "photoCount": "{count, plural, one {# individually selected photo} other {# individually selected photos}}",
     "originals": "Originals allowed (without location, serial number and owner)",
     "previewOnly": "Reduced images only",
-    "allPhotos": "All of the organisation's own photos"
+    "allPhotos": "All of the organisation's own photos",
+    "textOnly": "Text only, never the original file; no cloud imports",
+    "fileCount": "{count, plural, one {# individually selected file} other {# individually selected files}}",
+    "assignments": "Submissions: {names}",
+    "noAssignments": "No submission selected",
+    "onlyOpen": "Open to-dos only",
+    "allTodos": "Open and completed to-dos",
+    "noFines": "Without fines",
+    "onlyMine": "My to-dos only",
+    "noPeopleLists": "Without lists of people (number only)"
   },
   "maskingLimits": "Only known names of the club’s people are masked. Nicknames, abbreviations and names of third parties remain.",
   "errors": {
@@ -101,6 +118,56 @@
       "originalsHelp": "For design tasks: Claude may load the original, without location, serial number and owner. Separate daily limit, every access is logged.",
       "originalsNotAllowed": "The organisation does not allow originals. Claude only sees reduced images.",
       "narrow": "Narrow further (applies to all photos above):"
+    },
+    "todos": {
+      "legend": "To-dos",
+      "fixed": "Fines and to-dos from draft minutes are never included.",
+      "onlyOpen": "Open to-dos only",
+      "onlyOpenHelp": "Completed and cancelled to-dos are left out.",
+      "onlyMine": "My to-dos only",
+      "onlyMineHelp": "Only to-dos you are responsible for.",
+      "tags": "Tags",
+      "anyTag": "All tags",
+      "maskHelp": "Replaces names of people responsible and known names in the task text."
+    },
+    "events": {
+      "legend": "Events",
+      "fixed": "Lists of people (leaders, participants) are never included, only their number.",
+      "tags": "Event tags",
+      "anyTag": "All tags",
+      "maskHelp": "Replaces known names in title, place, description and programme."
+    },
+    "files": {
+      "legend": "Files",
+      "fixed": "Claude only receives the text of documents, never the original file. Photos go through the Photos area; files from cloud imports are never included.",
+      "narrow": "Narrow down (applies to all files above):",
+      "sources": "Source",
+      "defaultSources": "Storage and minutes (without Word import and submissions)",
+      "tags": "Tags",
+      "anyTag": "All tags",
+      "maskHelp": "Replaces known names in file names and text. Searching by file name is then not available to Claude.",
+      "single": "Individual files",
+      "singleHelp": "Optional: share only these files (search by file name, at least 2 characters).",
+      "searchPlaceholder": "Search files",
+      "clearSearch": "Clear search",
+      "searching": "Searching …",
+      "searchFailed": "The search did not work.",
+      "noResults": "No files found.",
+      "results": "Search results",
+      "photoOption": "{name} ({date})",
+      "selectedCount": "{count, plural, one {# file selected individually} other {# files selected individually}}",
+      "unknownPhoto": "Selected file",
+      "remove": "Remove {name}",
+      "sourcesHelp": "Submissions (source “submission box”) only come from the submissions selected in the Submissions area."
+    },
+    "submissions": {
+      "legend": "Submissions",
+      "outsidersHint": "Submissions often come from people outside the club who know nothing about Claude access. Only share individual submissions you really need.",
+      "assignments": "Submissions",
+      "noneSelected": "No submission selected",
+      "assignmentsHelp": "Only the selected submissions are visible; there is deliberately no “all” option.",
+      "required": "Select at least one submission.",
+      "maskHelp": "Replaces known names in labels, file names and text."
     }
   },
   "wizard": {
@@ -157,7 +224,11 @@
     "photos": "{count, plural, =0 {No photos} one {{formatted} photo} other {{formatted} photos}}",
     "photosOriginals": "(also as original)",
     "photosReduced": "(reduced)",
-    "sample": "Example: {title}"
+    "sample": "Example: {title}",
+    "files": "{count, plural, =0 {No files} one {{formatted} file} other {{formatted} files}}",
+    "submissions": "{count, plural, =0 {No submissions} one {{formatted} submission} other {{formatted} submissions}}",
+    "todos": "{count, plural, =0 {No to-dos} one {{formatted} to-do} other {{formatted} to-dos}}",
+    "events": "{count, plural, =0 {No events} one {{formatted} event} other {{formatted} events}}"
   },
   "howTo": {
     "pendingIntro": "The connection is ready for 30 minutes. During this time, add the address below in Claude and confirm the request.",
@@ -195,7 +266,14 @@
       "photo_get_image": "Load photo",
       "photo_get_original": "Load original",
       "protocols_list": "List minutes",
-      "protocol_get": "Read minutes"
+      "protocol_get": "Read minutes",
+      "todos_list": "List to-dos",
+      "events_list": "List events",
+      "files_search": "Search files",
+      "file_get_text": "Read file",
+      "submissions_list": "List submissions",
+      "submission_get": "View submission",
+      "submission_file_get": "Load submission file"
     },
     "loadMore": "Load older",
     "outcomeWithReason": "{outcome}: {reason}",
@@ -297,10 +375,11 @@
     },
     "areas": {
       "title": "Upper limit per area",
-      "help": "Members can only share areas that are switched on here. More areas will follow.",
+      "help": "Members can only share areas that are switched on here.",
       "photosHint": "Photos may show children and young people. Only allow photos once consent has been clarified.",
       "originals": "Allow originals in full resolution",
-      "originalsHelp": "Without location, serial number and owner. Members additionally switch it on per connection."
+      "originalsHelp": "Without location, serial number and owner. Members additionally switch it on per connection.",
+      "submissionsHint": "Submissions contain entries from people outside the club. Members can only share them individually."
     },
     "rules": {
       "title": "Rules",

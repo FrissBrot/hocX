@@ -1,11 +1,19 @@
 {
   "areas": {
     "protocols": "Protokolle",
-    "photos": "Fotos"
+    "photos": "Fotos",
+    "files": "Dateien",
+    "submissions": "Abgaben",
+    "todos": "Pendenzen",
+    "events": "Termine"
   },
   "areaDescriptions": {
     "protocols": "Abgeschlossene Protokolle als Text, ohne Bussen und Finanzen. Entwürfe nie.",
-    "photos": "Fotos verkleinert (1024 px) und ohne Standort, Kamera und Seriennummer."
+    "photos": "Fotos verkleinert (1024 px) und ohne Standort, Kamera und Seriennummer.",
+    "files": "Text von Dokumenten (PDF, Word …), nie die Originaldatei. Cloud-Importe nie.",
+    "submissions": "Einzeln gewählte Abgaben der Abgabebox. Inhalte stammen oft von Personen ausserhalb des Vereins.",
+    "todos": "Pendenzen ohne Bussen; Pendenzen aus Protokoll-Entwürfen nie.",
+    "events": "Termine mit Zeit, Ort und Beschreibung, ohne Personenlisten."
   },
   "status": {
     "pending": "Bereit zum Verbinden",
@@ -40,7 +48,16 @@
     "photoCount": "{count, plural, one {# einzeln gewähltes Foto} other {# einzeln gewählte Fotos}}",
     "originals": "Originale erlaubt (ohne Standort, Seriennummer und Besitzer)",
     "previewOnly": "Nur verkleinerte Bilder",
-    "allPhotos": "Alle eigenen Fotos des Vereins"
+    "allPhotos": "Alle eigenen Fotos des Vereins",
+    "textOnly": "Nur Text, nie die Originaldatei; keine Cloud-Importe",
+    "fileCount": "{count, plural, one {# einzeln gewählte Datei} other {# einzeln gewählte Dateien}}",
+    "assignments": "Abgaben: {names}",
+    "noAssignments": "Keine Abgabe gewählt",
+    "onlyOpen": "Nur offene Pendenzen",
+    "allTodos": "Offene und erledigte Pendenzen",
+    "noFines": "Ohne Bussen",
+    "onlyMine": "Nur eigene Pendenzen",
+    "noPeopleLists": "Ohne Personenlisten (nur Anzahl)"
   },
   "maskingLimits": "Maskiert werden nur bekannte Namen der Vereinspersonen. Spitznamen, Abkürzungen und Namen Dritter bleiben stehen.",
   "errors": {
@@ -101,6 +118,56 @@
       "originalsHelp": "Für Gestaltungsaufgaben: Claude darf das Original laden, ohne Standort, Seriennummer und Besitzer. Eigenes Tageslimit, jeder Abruf steht im Protokoll.",
       "originalsNotAllowed": "Der Verein erlaubt keine Originale. Claude sieht nur verkleinerte Bilder.",
       "narrow": "Weiter eingrenzen (gilt für alle Fotos oben):"
+    },
+    "todos": {
+      "legend": "Pendenzen",
+      "fixed": "Bussen und Pendenzen aus Protokoll-Entwürfen sind nie dabei.",
+      "onlyOpen": "Nur offene Pendenzen",
+      "onlyOpenHelp": "Erledigte und abgebrochene Pendenzen bleiben aussen vor.",
+      "onlyMine": "Nur meine Pendenzen",
+      "onlyMineHelp": "Nur Pendenzen, für die du zuständig bist.",
+      "tags": "Tags",
+      "anyTag": "Alle Tags",
+      "maskHelp": "Ersetzt Namen von Zuständigen und bekannte Namen im Aufgabentext."
+    },
+    "events": {
+      "legend": "Termine",
+      "fixed": "Personenlisten (Leitung, Teilnehmende) sind nie dabei, nur ihre Anzahl.",
+      "tags": "Termin-Tags",
+      "anyTag": "Alle Tags",
+      "maskHelp": "Ersetzt bekannte Namen in Titel, Ort, Beschreibung und Programm."
+    },
+    "files": {
+      "legend": "Dateien",
+      "fixed": "Claude erhält nur den Text von Dokumenten, nie die Originaldatei. Fotos laufen über den Bereich Fotos, Dateien aus Cloud-Importen sind nie dabei.",
+      "narrow": "Eingrenzen (gilt für alle Dateien oben):",
+      "sources": "Quelle",
+      "defaultSources": "Ablage und Protokoll (ohne Word-Import und Abgaben)",
+      "tags": "Tags",
+      "anyTag": "Alle Tags",
+      "maskHelp": "Ersetzt bekannte Namen in Dateinamen und Text. Die Suche nach Dateinamen ist dann für Claude nicht verfügbar.",
+      "single": "Einzelne Dateien",
+      "singleHelp": "Optional: nur diese Dateien freigeben (Suche nach Dateiname, mindestens 2 Zeichen).",
+      "searchPlaceholder": "Dateien suchen",
+      "clearSearch": "Suche leeren",
+      "searching": "Suche läuft …",
+      "searchFailed": "Die Suche hat nicht geklappt.",
+      "noResults": "Keine Dateien gefunden.",
+      "results": "Suchtreffer",
+      "photoOption": "{name} ({date})",
+      "selectedCount": "{count, plural, one {# Datei einzeln gewählt} other {# Dateien einzeln gewählt}}",
+      "unknownPhoto": "Gewählte Datei",
+      "remove": "{name} entfernen",
+      "sourcesHelp": "Abgaben (Quelle «Abgabebox») kommen nur aus den im Bereich Abgaben gewählten Abgaben."
+    },
+    "submissions": {
+      "legend": "Abgaben",
+      "outsidersHint": "Abgaben stammen oft von Personen ausserhalb des Vereins, die vom Claude-Zugriff nichts wissen. Gib nur einzelne Abgaben frei, die du wirklich brauchst.",
+      "assignments": "Abgaben",
+      "noneSelected": "Keine Abgabe gewählt",
+      "assignmentsHelp": "Nur die gewählten Abgaben sind sichtbar; es gibt bewusst keine Auswahl «alle».",
+      "required": "Wähle mindestens eine Abgabe.",
+      "maskHelp": "Ersetzt bekannte Namen in Bezeichnungen, Dateinamen und Text."
     }
   },
   "wizard": {
@@ -157,7 +224,11 @@
     "photos": "{count, plural, =0 {Keine Fotos} one {{formatted} Foto} other {{formatted} Fotos}}",
     "photosOriginals": "(auch als Original)",
     "photosReduced": "(verkleinert)",
-    "sample": "Beispiel: {title}"
+    "sample": "Beispiel: {title}",
+    "files": "{count, plural, =0 {Keine Dateien} one {{formatted} Datei} other {{formatted} Dateien}}",
+    "submissions": "{count, plural, =0 {Keine Abgaben} one {{formatted} Abgabe} other {{formatted} Abgaben}}",
+    "todos": "{count, plural, =0 {Keine Pendenzen} one {{formatted} Pendenz} other {{formatted} Pendenzen}}",
+    "events": "{count, plural, =0 {Keine Termine} one {{formatted} Termin} other {{formatted} Termine}}"
   },
   "howTo": {
     "pendingIntro": "Die Verbindung ist 30 Minuten lang bereit. Füge in dieser Zeit die Adresse unten in Claude hinzu und bestätige die Anfrage.",
@@ -195,7 +266,14 @@
       "photo_get_image": "Foto laden",
       "photo_get_original": "Original laden",
       "protocols_list": "Protokolle auflisten",
-      "protocol_get": "Protokoll lesen"
+      "protocol_get": "Protokoll lesen",
+      "todos_list": "Pendenzen auflisten",
+      "events_list": "Termine auflisten",
+      "files_search": "Dateien suchen",
+      "file_get_text": "Datei lesen",
+      "submissions_list": "Abgaben auflisten",
+      "submission_get": "Abgabe ansehen",
+      "submission_file_get": "Datei einer Abgabe laden"
     },
     "loadMore": "Ältere laden",
     "outcomeWithReason": "{outcome}: {reason}",
@@ -297,10 +375,11 @@
     },
     "areas": {
       "title": "Obergrenze je Bereich",
-      "help": "Mitglieder können nur Bereiche freigeben, die hier eingeschaltet sind. Weitere Bereiche folgen.",
+      "help": "Mitglieder können nur Bereiche freigeben, die hier eingeschaltet sind.",
       "photosHint": "Fotos können Kinder und Jugendliche zeigen. Erlaube Fotos nur, wenn die Einverständnisse geklärt sind.",
       "originals": "Originale in voller Auflösung erlauben",
-      "originalsHelp": "Ohne Standort, Seriennummer und Besitzer. Mitglieder schalten es je Verbindung zusätzlich ein."
+      "originalsHelp": "Ohne Standort, Seriennummer und Besitzer. Mitglieder schalten es je Verbindung zusätzlich ein.",
+      "submissionsHint": "Abgaben enthalten Einreichungen von Personen ausserhalb des Vereins. Mitglieder können sie nur einzeln freigeben."
     },
     "rules": {
       "title": "Regeln",

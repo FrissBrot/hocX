@@ -12,6 +12,9 @@ import { formatInteger } from "@/lib/utils/format";
  * «Was Claude sehen würde»: dieselbe Policy wie beim Abruf, nur im Zählmodus (Plan Abschnitt 6),
  * plus ein Beispielprotokoll nach der Maskierung.
  */
+// Bereiche von 1.10 mit einer einfachen Zahl (Reihenfolge wie in der Zusammenfassung)
+const EXTRA_AREAS = ["files", "submissions", "todos", "events"] as const;
+
 export function ConnectionPreview({ config }: { config: ClaudeConnectionConfig }) {
   const t = useTranslations("claudeAccess.preview");
   const locale = useLocale();
@@ -57,6 +60,10 @@ export function ConnectionPreview({ config }: { config: ClaudeConnectionConfig }
                 <span className="muted">{config.photos.allow_originals ? t("photosOriginals") : t("photosReduced")}</span>
               </li>
             ) : null}
+            {EXTRA_AREAS.filter((area) => config[area]).map((area) => {
+              const count = preview.counts[area] ?? 0;
+              return <li key={area}>{t(area, { count, formatted: formatInteger(count, locale) })}</li>;
+            })}
           </ul>
           {preview.sample?.markdown ? (
             <figure className="claude-preview-sample">

@@ -285,6 +285,7 @@ export function TenantClaudeSettings({
             ))}
           </div>
           {draft.areas.photos ? <StatusBanner tone="warning" message={t("areas.photosHint")} /> : null}
+          {draft.areas.submissions ? <StatusBanner tone="warning" message={t("areas.submissionsHint")} /> : null}
           {settings.available_areas.includes("photos") ? (
             <ClaudeSwitch
               checked={draft.allow_photo_originals}

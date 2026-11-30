@@ -1657,6 +1657,12 @@
         "admin"
       ]
     },
+    "GET /api/integrations/connections/{connection_id}/runs": {
+      "handler": "external_sources.list_sync_runs",
+      "allowed": [
+        "admin"
+      ]
+    },
     "POST /api/integrations/connections/{connection_id}/sync": {
       "handler": "external_sources.sync_connection",
       "allowed": [

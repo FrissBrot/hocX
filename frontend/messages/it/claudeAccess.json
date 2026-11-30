@@ -1,11 +1,19 @@
 {
   "areas": {
     "protocols": "Verbali",
-    "photos": "Foto"
+    "photos": "Foto",
+    "files": "File",
+    "submissions": "Consegne",
+    "todos": "Compiti",
+    "events": "Appuntamenti"
   },
   "areaDescriptions": {
     "protocols": "Verbali conclusi come testo, senza multe né finanze. Mai le bozze.",
-    "photos": "Foto ridotte (1024 px) e senza luogo, fotocamera e numero di serie."
+    "photos": "Foto ridotte (1024 px) e senza luogo, fotocamera e numero di serie.",
+    "files": "Testo dei documenti (PDF, Word …), mai il file originale. Mai importazioni cloud.",
+    "submissions": "Consegne della casella di consegna scelte singolarmente. I contenuti provengono spesso da persone esterne all’associazione.",
+    "todos": "Compiti senza multe; mai compiti provenienti da bozze di verbali.",
+    "events": "Appuntamenti con ora, luogo e descrizione, senza elenchi di persone."
   },
   "status": {
     "pending": "Pronto per il collegamento",
@@ -40,7 +48,16 @@
     "photoCount": "{count, plural, one {# foto scelta singolarmente} other {# foto scelte singolarmente}}",
     "originals": "Originali consentiti (senza luogo, numero di serie e proprietario)",
     "previewOnly": "Solo immagini ridotte",
-    "allPhotos": "Tutte le foto proprie dell'organizzazione"
+    "allPhotos": "Tutte le foto proprie dell'organizzazione",
+    "textOnly": "Solo testo, mai il file originale; nessuna importazione cloud",
+    "fileCount": "{count, plural, one {# file scelto singolarmente} other {# file scelti singolarmente}}",
+    "assignments": "Consegne: {names}",
+    "noAssignments": "Nessuna consegna scelta",
+    "onlyOpen": "Solo compiti aperti",
+    "allTodos": "Compiti aperti e completati",
+    "noFines": "Senza multe",
+    "onlyMine": "Solo i miei compiti",
+    "noPeopleLists": "Senza elenchi di persone (solo il numero)"
   },
   "maskingLimits": "Vengono mascherati solo i nomi noti delle persone del club. Soprannomi, abbreviazioni e nomi di terzi restano visibili.",
   "errors": {
@@ -101,6 +118,56 @@
       "originalsHelp": "Per lavori di grafica: Claude può caricare l'originale, senza luogo, numero di serie e proprietario. Limite giornaliero proprio, ogni accesso è registrato.",
       "originalsNotAllowed": "L'organizzazione non consente gli originali. Claude vede solo immagini ridotte.",
       "narrow": "Limita ulteriormente (vale per tutte le foto sopra):"
+    },
+    "todos": {
+      "legend": "Compiti",
+      "fixed": "Le multe e i compiti provenienti da bozze di verbali non sono mai inclusi.",
+      "onlyOpen": "Solo compiti aperti",
+      "onlyOpenHelp": "I compiti completati e annullati restano esclusi.",
+      "onlyMine": "Solo i miei compiti",
+      "onlyMineHelp": "Solo i compiti di cui sei responsabile.",
+      "tags": "Tag",
+      "anyTag": "Tutti i tag",
+      "maskHelp": "Sostituisce i nomi dei responsabili e i nomi noti nel testo del compito."
+    },
+    "events": {
+      "legend": "Appuntamenti",
+      "fixed": "Gli elenchi di persone (direzione, partecipanti) non sono mai inclusi, solo il loro numero.",
+      "tags": "Tag degli appuntamenti",
+      "anyTag": "Tutti i tag",
+      "maskHelp": "Sostituisce i nomi noti in titolo, luogo, descrizione e programma."
+    },
+    "files": {
+      "legend": "File",
+      "fixed": "Claude riceve solo il testo dei documenti, mai il file originale. Le foto passano dall’ambito Foto; i file provenienti da importazioni cloud non sono mai inclusi.",
+      "narrow": "Limitare (vale per tutti i file sopra):",
+      "sources": "Origine",
+      "defaultSources": "Archivio e verbale (senza importazione Word e consegne)",
+      "tags": "Tag",
+      "anyTag": "Tutti i tag",
+      "maskHelp": "Sostituisce i nomi noti nei nomi dei file e nel testo. La ricerca per nome file non è allora disponibile per Claude.",
+      "single": "Singoli file",
+      "singleHelp": "Facoltativo: condividi solo questi file (ricerca per nome file, almeno 2 caratteri).",
+      "searchPlaceholder": "Cerca file",
+      "clearSearch": "Cancella ricerca",
+      "searching": "Ricerca in corso …",
+      "searchFailed": "La ricerca non è riuscita.",
+      "noResults": "Nessun file trovato.",
+      "results": "Risultati della ricerca",
+      "photoOption": "{name} ({date})",
+      "selectedCount": "{count, plural, one {# file scelto singolarmente} other {# file scelti singolarmente}}",
+      "unknownPhoto": "File scelto",
+      "remove": "Rimuovi {name}",
+      "sourcesHelp": "Le consegne (origine «casella di consegna») provengono solo dalle consegne scelte nell’ambito Consegne."
+    },
+    "submissions": {
+      "legend": "Consegne",
+      "outsidersHint": "Le consegne provengono spesso da persone esterne all’associazione che non sanno nulla dell’accesso Claude. Condividi solo le singole consegne di cui hai davvero bisogno.",
+      "assignments": "Consegne",
+      "noneSelected": "Nessuna consegna scelta",
+      "assignmentsHelp": "Sono visibili solo le consegne scelte; volutamente non esiste l’opzione «tutte».",
+      "required": "Scegli almeno una consegna.",
+      "maskHelp": "Sostituisce i nomi noti in denominazioni, nomi dei file e testo."
     }
   },
   "wizard": {
@@ -157,7 +224,11 @@
     "photos": "{count, plural, =0 {Nessuna foto} one {{formatted} foto} other {{formatted} foto}}",
     "photosOriginals": "(anche come originale)",
     "photosReduced": "(ridotte)",
-    "sample": "Esempio: {title}"
+    "sample": "Esempio: {title}",
+    "files": "{count, plural, =0 {Nessun file} one {{formatted} file} other {{formatted} file}}",
+    "submissions": "{count, plural, =0 {Nessuna consegna} one {{formatted} consegna} other {{formatted} consegne}}",
+    "todos": "{count, plural, =0 {Nessun compito} one {{formatted} compito} other {{formatted} compiti}}",
+    "events": "{count, plural, =0 {Nessun appuntamento} one {{formatted} appuntamento} other {{formatted} appuntamenti}}"
   },
   "howTo": {
     "pendingIntro": "Il collegamento è pronto per 30 minuti. In questo tempo aggiungi l'indirizzo qui sotto in Claude e conferma la richiesta.",
@@ -195,7 +266,14 @@
       "photo_get_image": "Carica foto",
       "photo_get_original": "Carica originale",
       "protocols_list": "Elenca verbali",
-      "protocol_get": "Leggi verbale"
+      "protocol_get": "Leggi verbale",
+      "todos_list": "Elencare compiti",
+      "events_list": "Elencare appuntamenti",
+      "files_search": "Cercare file",
+      "file_get_text": "Leggere un file",
+      "submissions_list": "Elencare consegne",
+      "submission_get": "Vedere una consegna",
+      "submission_file_get": "Caricare un file di consegna"
     },
     "loadMore": "Carica i più vecchi",
     "outcomeWithReason": "{outcome}: {reason}",
@@ -297,10 +375,11 @@
     },
     "areas": {
       "title": "Limite per ambito",
-      "help": "I membri possono condividere solo gli ambiti attivati qui. Seguiranno altri ambiti.",
+      "help": "I membri possono condividere solo gli ambiti attivati qui.",
       "photosHint": "Le foto possono mostrare bambini e giovani. Consenti le foto solo se i consensi sono chiariti.",
       "originals": "Consenti gli originali in piena risoluzione",
-      "originalsHelp": "Senza luogo, numero di serie e proprietario. I membri lo attivano inoltre per ogni collegamento."
+      "originalsHelp": "Senza luogo, numero di serie e proprietario. I membri lo attivano inoltre per ogni collegamento.",
+      "submissionsHint": "Le consegne contengono invii di persone esterne all’associazione. I membri possono condividerle solo singolarmente."
     },
     "rules": {
       "title": "Regole",

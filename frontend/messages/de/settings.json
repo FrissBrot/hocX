@@ -47,6 +47,10 @@
         "integrations": {
           "label": "Externe Quellen",
           "hint": "Wenn eine eCamp-Verbindung mit gespeichertem Passwort pausiert wurde (z. B. weil das Passwort geändert wurde). Nur für Personen, die externe Quellen verwalten dürfen."
+        },
+        "claude_access": {
+          "label": "Claude-Zugriff (Verwaltung)",
+          "hint": "Wenn eine Verbindung zu Claude ein Tageslimit erreicht. Nur für Personen, die die Vereinseinstellungen verwalten."
         }
       },
       "securityNote": "Sicherheitshinweise (Passwort oder zweiter Faktor geändert, verdächtige Anmeldungen, viele Fehlversuche) und Links zum Zurücksetzen des Passworts bekommst du immer.",

@@ -568,6 +568,18 @@ class StoredFileRepository:
                     union_query.c.public_id.in_(in_album) if connector_scope.album_ids else literal(False),
                     union_query.c.public_id.in_(list(connector_scope.file_ids)) if connector_scope.file_ids else literal(False),
                 ))
+            if connector_scope.submission_assignment_ids is not None:
+                query = query.where(or_(
+                    union_query.c.source != "submission_upload",
+                    union_query.c.upload_id.in_(select(SubmissionUpload.id).where(
+                        SubmissionUpload.assignment_id.in_(list(connector_scope.submission_assignment_ids) or [-1]))),
+                ))
+            if connector_scope.exclude_cloud_imports:
+                from app.models.import_entities import IMPORT_PROVIDERS, ImportItem, ImportJob
+
+                query = query.where(~select(ImportItem.id).join(ImportJob, ImportJob.id == ImportItem.job_id).where(
+                    ImportItem.stored_file_id == union_query.c.id, ImportJob.source.in_(IMPORT_PROVIDERS),
+                ).exists())
         if readable_assignment_ids is not None:
             # Reichweite «nur zugewiesene» (Phase 4/5): Abgabe-Dateien nicht lesbarer Aufträge fehlen
             from app.services.context_visibility_service import abgabe_scope_clause

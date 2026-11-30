@@ -20,7 +20,7 @@ export type LegalKind = "privacy" | "terms";
 
 // Stand der Texte (ISO). Bei jeder inhaltlichen Aenderung anpassen.
 export const LEGAL_UPDATED: Record<LegalKind, string> = {
-  privacy: "2026-11-28",
+  privacy: "2026-11-30",
   terms: "2026-11-28",
 };
 

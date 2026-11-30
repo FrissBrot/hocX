@@ -116,6 +116,18 @@
         "title": "Kalender-Abos",
         "p1": "Sie können Termine als Kalender-Abo (iCal) in eine Kalender-App übernehmen. Der persönliche Link enthält einen geheimen Schlüssel, den wir nur verschlüsselt bzw. als Hash speichern. Ihre Kalender-App (zum Beispiel von Apple oder Google) ruft die Termine dann selbst ab; die Übermittlung an diesen Anbieter lösen Sie damit selbst aus. Den Link können Sie jederzeit neu erzeugen, der alte wird dabei ungültig."
       },
+      "claude-access": {
+        "title": "Claude-Zugriff (KI-Assistent der Mitglieder)",
+        "p1": "Ein Verein kann seinen Mitgliedern erlauben, ausgewählte Vereinsdaten nur lesend mit ihrem eigenen Konto beim KI-Assistenten Claude der Anthropic PBC (USA) zu verbinden. Die Funktion ist auf jeder Ebene standardmässig ausgeschaltet: Der Verein schaltet sie ein und legt fest, welche Bereiche (Protokolle, Fotos, Pendenzen, Termine, Dateien, Abgaben) und welche Mitglieder in Frage kommen. Jedes Mitglied bestimmt selbst, welche Daten eine Verbindung umfasst und wie lange sie gilt (höchstens 365 Tage).",
+        "p2": "Ruft Claude Daten ab, übermittelt hocX sie an Anthropic. Diese Bekanntgabe löst das Mitglied mit seiner Verbindung selbst aus. Anthropic ist dabei nicht unser Auftragsbearbeiter: Es gilt die eigene Vertragsbeziehung des Mitglieds zu Anthropic mit deren Datenschutzbestimmungen. Ob und wie Anthropic Inhalte weiterverwendet, hängt vom Plan und den Einstellungen des Mitglieds bei Anthropic ab; darauf haben wir keinen Einfluss. Wir selbst rufen keine KI-Dienste auf und geben dafür keine Daten weiter. Ob der Verein die Funktion für seine Daten freigibt, entscheidet er als Verantwortlicher.",
+        "list1": {
+          "readOnly": "Nur lesend: Über Claude lässt sich in hocX nichts ändern.",
+          "excluded": "Nie übermittelt werden Finanzen und Bussen, Protokoll-Entwürfe, Standort- und Kameradaten von Fotos, Personenlisten von Terminen, Originaldateien von Dokumenten (nur deren Text) sowie Dateien aus Cloud-Importen (Google, Microsoft, Dropbox, WebDAV).",
+          "masking": "Namen von Personen des Vereins werden standardmässig durch Platzhalter wie «Person 1» ersetzt; der Verein kann das erzwingen. In Freitexten werden nur bekannte Namen ersetzt.",
+          "control": "Mengenlimits je Verbindung, Widerruf jederzeit durch das Mitglied und den Verein, Hinweis-E-Mails bei neuen oder erweiterten Verbindungen."
+        },
+        "p3": "Wir protokollieren jeden Abruf ohne Inhalte, Suchbegriffe und IP-Adresse (Zeitpunkt, Werkzeug, Bereich, Ergebnis sowie Anzahl und Kennungen der abgerufenen Objekte). Das Mitglied sieht sein Protokoll vollständig, der Verein ohne Objektkennungen. Zugangsschlüssel speichern wir nur als Hash."
+      },
       "cookies": {
         "title": "Cookies und Speicher im Browser",
         "p1": "hocX setzt nur Cookies, die für den Betrieb technisch nötig sind. Eine Einwilligung ist dafür nicht erforderlich, und es gibt keine Cookies zu Analyse- oder Werbezwecken.",
@@ -152,6 +164,7 @@
           "uploads": "Upload-Protokoll der Abgabebox 90 Tage, Verarbeitungsaufträge für Uploads, Foto-Analyse und PDF 30 Tage;",
           "exports": "erzeugte PDF-Exporte 30 Tage, Exporte aller Vereinsdaten 7 Tage nach der Erstellung;",
           "trash": "Dateien im Papierkorb 30 Tage;",
+          "claude": "Zugriffsprotokoll des Claude-Zugriffs 90 Tage, beendete Claude-Verbindungen 90 Tage nach dem Ende;",
           "cloud": "Zugangsschlüssel des Cloud-Imports bis zum Ende des Imports, höchstens 7 Tage nach der letzten Verwendung."
         },
         "p2": "Die übrigen Vereinsdaten bleiben gespeichert, bis der Verein sie löscht oder Aufbewahrungsregeln für seine Daten festlegt. Nach dem Ende eines Vertrags werden die Daten des Vereins gelöscht, siehe Nutzungsbedingungen.",

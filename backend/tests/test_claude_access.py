@@ -172,7 +172,8 @@ def test_tenant_settings_require_settings_manage_and_step_up(db, club):
                                          max_expiry_days=30)
     long_row, _a, _r = _connection(db, club["anna"], {"protocols": {}})
     result = routes.put_tenant_settings(narrow, db, admin_user)
-    assert result["areas"] == {"protocols": True, "photos": False} and result["max_expiry_days"] == 30
+    assert result["areas"] == {"protocols": True, "photos": False, "todos": False, "events": False, "files": False, "submissions": False}
+    assert result["max_expiry_days"] == 30
     db.refresh(long_row)
     assert long_row.expires_at <= datetime.now(UTC) + timedelta(days=30, minutes=1)
 

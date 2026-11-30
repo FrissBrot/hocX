@@ -302,7 +302,8 @@ def _check_message(check) -> str:
         case "claude_connector":
             return (
                 f"Letzte Stunde: {params.get('denied')} Ablehnungen, {params.get('limited')} Limitüberschreitungen, "
-                f"{params.get('errors')} Fehler; {params.get('tokenReuse')} widerrufene Verbindungen wegen Token-Wiederverwendung (24 h) "
+                f"{params.get('errors')} Fehler; {params.get('tokenReuse')} widerrufene Verbindungen wegen Token-Wiederverwendung (24 h); "
+                f"{params.get('dailyLimit') or 0} Verbindungen haben heute ein Tageslimit erreicht "
                 "- Adminportal, Claude-Zugriff, prüfen; im Notfall den globalen Schalter ausschalten."
             )
         case "object_storage":

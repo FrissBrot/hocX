@@ -309,7 +309,7 @@
       },
       "claude_connector": {
         "title": "Claude-Connector",
-        "detail": "{configured, select, 0 {Nicht eingerichtet} other {Antwort in {latencyMs, number} ms · letzte Stunde: {denied, number} Ablehnungen, {limited, number} Limitüberschreitungen, {errors, number} Fehler · {tokenReuse, number} Token-Wiederverwendungen (24 h)}}",
+        "detail": "{configured, select, 0 {Nicht eingerichtet} other {Antwort in {latencyMs, number} ms · letzte Stunde: {denied, number} Ablehnungen, {limited, number} Limitüberschreitungen, {errors, number} Fehler · {tokenReuse, number} Token-Wiederverwendungen (24 h) · {dailyLimit, number} Verbindungen heute am Tageslimit}}",
         "problem": "Claude-Zugriff: auffällige Abrufe"
       }
     },
@@ -714,7 +714,7 @@
       },
       "claude_access_cleanup": {
         "title": "Claude-Zugriff aufräumen",
-        "description": "Stündlich: beendet abgelaufene Claude-Verbindungen, löscht abgelaufene Tokens, das Zugriffsprotokoll nach 90 Tagen und beendete Verbindungen 90 Tage nach dem Ende."
+        "description": "Stündlich: beendet abgelaufene Claude-Verbindungen, löscht abgelaufene Tokens, das Zugriffsprotokoll nach 90 Tagen und beendete Verbindungen 90 Tage nach dem Ende. Verschickt dazu die Hinweise zum Claude-Zugriff (Ablauf in 7 Tagen, Widerruf wegen Token-Wiederverwendung, erreichtes Tageslimit an die Verwaltung)."
       },
       "holiday_sync": {
         "title": "Feiertage & Schulferien abgleichen",

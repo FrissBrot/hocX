@@ -70,12 +70,18 @@ def protocol_scope_for_user(db: Session, user) -> ProtocolReadScope:
     return ProtocolReadScope(tenant_id=tenant_id, mode="none")
 
 
-def _connector_scope(principal: Principal) -> ConnectorPhotoScope:
+def _connector_scope(db: Session, principal: Principal) -> ConnectorPhotoScope | None:
+    from app.claude_access.sources.submissions import scope_for_sources
+
     photos = principal.config.photos
     if photos is None:
         raise ToolDenied("area_not_in_connection")
+    sources, assignment_ids = scope_for_sources(db, principal, effective_sources(photos))
+    if not sources:
+        return None
     return ConnectorPhotoScope(
-        sources=effective_sources(photos), tags_any=tuple(photos.tags_any), album_ids=tuple(photos.album_ids), file_ids=tuple(photos.file_ids),
+        sources=sources, tags_any=tuple(photos.tags_any), album_ids=tuple(photos.album_ids), file_ids=tuple(photos.file_ids),
+        submission_assignment_ids=assignment_ids,
     )
 
 
@@ -98,6 +104,9 @@ def _filters(db: Session, principal: Principal, args: SearchArgs) -> dict | None
     date_from, date_to = _range(principal, args.date_from, args.date_to)
     if date_from and date_to and date_from > date_to:
         return None
+    connector_scope = _connector_scope(db, principal)
+    if connector_scope is None:
+        return None
     return {
         "only_images": True,
         # Galerie-Videos (1.8) sind Galerie-Medien, Claude liest im ersten Inkrement nur Fotos
@@ -108,7 +117,7 @@ def _filters(db: Session, principal: Principal, args: SearchArgs) -> dict | None
         "date_to": date_to,
         "readable_assignment_ids": context_visibility_service.readable_assignment_ids(db, principal.user),
         "protocol_scope": protocol_scope(db, principal),
-        "connector_scope": _connector_scope(principal),
+        "connector_scope": connector_scope,
     }
 
 

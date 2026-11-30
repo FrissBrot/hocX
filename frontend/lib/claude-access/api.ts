@@ -62,6 +62,13 @@ export async function searchClaudePhotos(query: string): Promise<ClaudePhotoOpti
   return (items ?? []).map((item) => ({ id: item.id, name: item.original_name, taken_at: item.group_date ?? null }));
 }
 
+/** Einzelauswahl Dateien: nur Dokumente (keine Fotos/Videos) aus der Dateiliste der App. */
+export async function searchClaudeDocuments(query: string): Promise<ClaudePhotoOption[]> {
+  const params = new URLSearchParams({ exclude_images: "true", search: query, limit: "50" });
+  const items = await browserApiFetch<FileOverviewItem[]>(`${CLAUDE_API.photoSearch}?${params.toString()}`);
+  return (items ?? []).map((item) => ({ id: item.id, name: item.original_name, taken_at: item.created_at ?? null }));
+}
+
 export function previewClaudeConfig(config: ClaudeConnectionConfig) {
   return browserApiFetch<ClaudePreview>(CLAUDE_API.preview, { method: "POST", body: JSON.stringify({ config }) });
 }

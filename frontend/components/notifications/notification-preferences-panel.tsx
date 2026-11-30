@@ -20,6 +20,7 @@ const GROUP_OF: Partial<Record<NotificationCategory, GroupKey>> = {
   exports: "submissions",
   imports: "submissions",
   integrations: "submissions",
+  claude_access: "security",
   security_logins: "security",
 };
 const GROUP_ORDER: GroupKey[] = ["tasks", "submissions", "security", "other"];

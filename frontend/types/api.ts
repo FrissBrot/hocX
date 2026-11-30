@@ -3264,7 +3264,7 @@ export type EmailSettingsWrite = {
   email_link_base_url: string | null;
 };
 
-export type NotificationCategory = "todo_new" | "todo_reminders" | "todo_submissions" | "fines" | "submission_changes" | "exports" | "security_logins" | "imports" | "integrations";
+export type NotificationCategory = "todo_new" | "todo_reminders" | "todo_submissions" | "fines" | "submission_changes" | "exports" | "security_logins" | "imports" | "integrations" | "claude_access";
 
 export type NotificationPreferences = {
   preferences: { category: NotificationCategory; enabled: boolean }[];
@@ -3385,4 +3385,25 @@ export type KnownDevice = {
   last_seen_at: string;
   current: boolean;
   country?: string | null;
+};
+
+/** Verlauf der Abgleiche einer externen Quelle (eCamp, Feiertage): GET
+ * /api/integrations/connections/{id}/runs?limit=1..50 (Recht integrations.manage), neueste zuerst,
+ * je Verbindung die letzten 50 (Migration 0425_integration_sync_run). Nur Codes und Zähler. */
+export type SyncRunTrigger = "auto" | "manual" | "setup" | "upload";
+
+export type SyncRun = {
+  id: number;
+  trigger: SyncRunTrigger;
+  outcome: "ok" | "failed";
+  /** kuratierter Fehlercode (Übersetzung im Frontend), nie ein Fehlertext */
+  error_code: string | null;
+  sources: number | null;
+  created: number | null;
+  updated: number | null;
+  deleted: number | null;
+  unchanged: number | null;
+  kept: number | null;
+  started_at: string | null;
+  finished_at: string;
 };

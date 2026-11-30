@@ -129,6 +129,40 @@ export function ConfigSummaryList({ summary, compact = false }: { summary: Claud
     lines.push(f.allow_originals ? t("summary.originals") : t("summary.previewOnly"));
     blocks.push({ area: "photos", lines });
   }
+  if (summary.files) {
+    const d = summary.files;
+    const lines = [t("summary.textOnly")];
+    if (d.selected_file_count > 0) lines.push(t("summary.fileCount", { count: d.selected_file_count }));
+    lines.push(t("summary.sources", { names: d.sources.map(sourceLabel).join(", ") }));
+    if (d.tags_any.length > 0) lines.push(t("summary.tags", { names: d.tags_any.join(", ") }));
+    const range = rangeText(t, d.date_from, d.date_to);
+    if (range) lines.push(range);
+    lines.push(d.mask_names ? t("summary.masked") : t("summary.unmasked"));
+    blocks.push({ area: "files", lines });
+  }
+  if (summary.submissions) {
+    const a = summary.submissions;
+    const lines = [a.assignments.length > 0 ? t("summary.assignments", { names: a.assignments.join(", ") }) : t("summary.noAssignments")];
+    lines.push(a.mask_names ? t("summary.masked") : t("summary.unmasked"));
+    blocks.push({ area: "submissions", lines });
+  }
+  if (summary.todos) {
+    const p = summary.todos;
+    const lines = [p.only_open ? t("summary.onlyOpen") : t("summary.allTodos"), t("summary.noFines")];
+    if (p.only_mine) lines.push(t("summary.onlyMine"));
+    if (p.tags_any.length > 0) lines.push(t("summary.tags", { names: p.tags_any.join(", ") }));
+    lines.push(p.mask_names ? t("summary.masked") : t("summary.unmasked"));
+    blocks.push({ area: "todos", lines });
+  }
+  if (summary.events) {
+    const e = summary.events;
+    const lines = [t("summary.noPeopleLists")];
+    const range = rangeText(t, e.date_from, e.date_to);
+    if (range) lines.push(range);
+    if (e.tags_any.length > 0) lines.push(t("summary.tags", { names: e.tags_any.join(", ") }));
+    lines.push(e.mask_names ? t("summary.masked") : t("summary.unmasked"));
+    blocks.push({ area: "events", lines });
+  }
   if (blocks.length === 0) return <p className="muted">{t("summary.noAreas")}</p>;
   return (
     <dl className={compact ? "claude-summary claude-summary-compact" : "claude-summary"}>

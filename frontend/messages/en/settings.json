@@ -47,6 +47,10 @@
         "integrations": {
           "label": "External sources",
           "hint": "When an eCamp connection with a stored password was paused (for example because the password was changed). Only for people who may manage external sources."
+        },
+        "claude_access": {
+          "label": "Claude access (administration)",
+          "hint": "When a connection to Claude reaches a daily limit. Only for people who manage the club settings."
         }
       },
       "securityNote": "Security notices (password or second factor changed, suspicious sign-ins, many failed attempts) and password reset links are always sent.",

@@ -1395,8 +1395,10 @@
       "handler": "claude_access.approve_consent",
       "requires_any": [
         [
+          "files.read",
           "meetings.read",
-          "photos.read"
+          "photos.read",
+          "submissions.read"
         ]
       ],
       "features": [
@@ -1423,8 +1425,10 @@
       "handler": "claude_access.create_my_connection",
       "requires_any": [
         [
+          "files.read",
           "meetings.read",
-          "photos.read"
+          "photos.read",
+          "submissions.read"
         ]
       ],
       "features": [
@@ -1435,8 +1439,10 @@
       "handler": "claude_access.update_my_connection",
       "requires_any": [
         [
+          "files.read",
           "meetings.read",
-          "photos.read"
+          "photos.read",
+          "submissions.read"
         ]
       ],
       "features": [
@@ -1451,8 +1457,10 @@
       "handler": "claude_access.prepare_my_connection",
       "requires_any": [
         [
+          "files.read",
           "meetings.read",
-          "photos.read"
+          "photos.read",
+          "submissions.read"
         ]
       ],
       "features": [
@@ -1467,21 +1475,27 @@
       "handler": "claude_access.get_my_options",
       "requires_any": [
         [
+          "files.read",
           "meetings.read",
-          "photos.read"
+          "photos.read",
+          "submissions.read"
         ]
       ],
       "branches": [
+        "files.read",
         "meetings.read",
-        "photos.read"
+        "photos.read",
+        "submissions.read"
       ]
     },
     "POST /api/claude-access/me/preview": {
       "handler": "claude_access.preview_my_connection",
       "requires_any": [
         [
+          "files.read",
           "meetings.read",
-          "photos.read"
+          "photos.read",
+          "submissions.read"
         ]
       ],
       "features": [
@@ -2889,6 +2903,12 @@
       ],
       "branches": [
         "photos.read"
+      ]
+    },
+    "GET /api/integrations/connections/{connection_id}/runs": {
+      "handler": "external_sources.list_sync_runs",
+      "requires": [
+        "integrations.manage"
       ]
     },
     "POST /api/integrations/connections/{connection_id}/sync": {
