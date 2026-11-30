@@ -16,11 +16,16 @@ on:
         description: "Zum Schutz vor Fehlklicks exakt DEPLOY eingeben"
         required: true
         type: string
-      allow_critical_vulnerabilities:
-        description: "Nur im Notfall: Images trotz kritischer, behebbarer OS-Schwachstellen freigeben (Trivy). Danach Images neu bauen."
+      allow_vulnerabilities:
+        description: "Nur im Notfall: Images trotz behebbarer HIGH/CRITICAL-Schwachstellen (Trivy) freigeben. Nur mit Begründung; danach Images neu bauen."
         required: true
         type: boolean
         default: false
+      vulnerability_override_reason:
+        description: "Pflicht bei allow_vulnerabilities: Begründung (steht in Summary und Release-Notes)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -38,6 +43,7 @@ jobs:
       candidate_sha: ${{ steps.proof.outputs.candidate_sha }}
       source_tag: ${{ steps.normalize.outputs.source_tag }}
       release_tag: ${{ steps.release.outputs.release_tag }}
+      override_reason: ${{ steps.override.outputs.reason }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,6 +64,28 @@ jobs:
         run: |
           set -euo pipefail
           echo "source_tag=$(printf '%s' "$SOURCE_TAG" | xargs)" >> "$GITHUB_OUTPUT"
+
+      # M4 (Security-Audit 2026-11-28, G-04): ein Override des Schwachstellen-Gates nur mit
+      # nachvollziehbarer Begründung; sie steht in der Summary und in den Release-Notes.
+      - name: Validate vulnerability override
+        id: override
+        env:
+          ALLOW_VULNERABILITIES: ${{ inputs.allow_vulnerabilities }}
+          OVERRIDE_REASON: ${{ inputs.vulnerability_override_reason }}
+        run: |
+          set -euo pipefail
+          reason="$(printf '%s' "$OVERRIDE_REASON" | tr '\r\n' '  ' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
+          if [ "$ALLOW_VULNERABILITIES" = "true" ]; then
+            [ "${#reason}" -ge 20 ] || {
+              echo "allow_vulnerabilities verlangt eine Begründung (vulnerability_override_reason, mind. 20 Zeichen)." >&2
+              exit 1
+            }
+            echo "::warning::Schwachstellen-Gate übersteuert: $reason"
+            echo "**Schwachstellen-Gate übersteuert:** $reason" >> "$GITHUB_STEP_SUMMARY"
+            echo "reason=$reason" >> "$GITHUB_OUTPUT"
+          else
+            echo "reason=" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Validate production confirmation and tags
         env:
@@ -196,6 +224,10 @@ jobs:
           - docs
           - photo-analysis-worker
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Lowercase image owner
         run: echo "OWNER_LC=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
 
@@ -208,6 +240,54 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # M22 (Security-Audit 2026-11-28, G-06): dieselbe Prüfung wie deploy.sh auf dem Host, nur
+      # früher - ein nicht von main signierter Kandidat oder einer ohne signierte SBOM wird hier
+      # abgewiesen, bevor ein Release-Tag entsteht. Die geprüfte SBOM geht ans GitHub-Release.
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Verify signature and SBOM attestation
+        env:
+          IMAGE: ghcr.io/${{ env.OWNER_LC }}/hocx-${{ matrix.service }}:${{ needs.verify-tested-candidate.outputs.source_tag }}
+          SERVICE: ${{ matrix.service }}
+        run: |
+          set -euo pipefail
+          identity="(?i)^https://github.com/${GITHUB_REPOSITORY}/.github/workflows/build-test-images[.]yml@refs/heads/main$"
+          issuer="https://token.actions.githubusercontent.com"
+          digest="$(docker buildx imagetools inspect "$IMAGE" --format '{{.Manifest.Digest}}')"
+          digest_ref="${IMAGE%:*}@${digest}"
+          cosign verify "$digest_ref" --certificate-identity-regexp "$identity" --certificate-oidc-issuer "$issuer" > /dev/null
+          cosign verify-attestation "$digest_ref" --type cyclonedx \
+            --certificate-identity-regexp "$identity" --certificate-oidc-issuer "$issuer" > "$RUNNER_TEMP/attestation.jsonl"
+          mkdir -p "$RUNNER_TEMP/sbom"
+          python3 - "$RUNNER_TEMP/attestation.jsonl" "$RUNNER_TEMP/sbom/sbom-${SERVICE}.cdx.json" <<'PY'
+          import base64, json, sys
+          for line in open(sys.argv[1], encoding="utf-8"):
+              line = line.strip()
+              if not line:
+                  continue
+              envelope = json.loads(line)
+              payload = envelope.get("payload") or envelope.get("dsseEnvelope", {}).get("payload")
+              if not payload:
+                  continue
+              statement = json.loads(base64.b64decode(payload))
+              predicate = statement.get("predicate")
+              if isinstance(predicate, dict) and predicate.get("bomFormat") == "CycloneDX":
+                  json.dump(predicate, open(sys.argv[2], "w", encoding="utf-8"))
+                  break
+          else:
+              sys.exit("Keine CycloneDX-SBOM in der Attestierung gefunden")
+          PY
+          echo "$SERVICE: Signatur und SBOM ok ($digest_ref)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep verified SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ matrix.service }}
+          path: ${{ runner.temp }}/sbom/sbom-${{ matrix.service }}.cdx.json
+          if-no-files-found: error
+          retention-days: 7
 
       # Jedes Image muss die Version tragen, die das CHANGELOG des getesteten Commits nennt (Label
       # aus build-test-images.yml). Hier im Gate-Job, damit bei einer Abweichung kein einziges Image
@@ -237,29 +317,39 @@ jobs:
           fi
           echo "$IMAGE: Version $label" >> "$GITHUB_STEP_SUMMARY"
 
-      # Kritische Schwachstellen mit verfügbarem Fix stoppen die Freigabe (Abhilfe: Images neu bauen,
-      # Basis-Images aktualisieren). HIGH steht nur in der Summary. Trivy per Digest gepinnt, wie
-      # alle Actions/Images in diesem Repo.
+      # HIGH und CRITICAL mit verfügbarem Fix stoppen die Freigabe (M4, Security-Audit 2026-11-28,
+      # G-04; Abhilfe: Images neu bauen, Basis-Images aktualisieren). Ausnahmen nur begründet und
+      # befristet in .github/trivy-allowlist.json; der Notfall-Override nur mit Begründung (oben).
+      # Trivy per Digest gepinnt, wie alle Actions/Images in diesem Repo.
+      - name: Trivy exceptions (reason + expiry)
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: python3 scripts/ci/trivy-ignorefile.py --service "$SERVICE" --output "$RUNNER_TEMP/trivyignore.yaml" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Scan candidate image (Trivy)
         env:
           IMAGE: ghcr.io/${{ env.OWNER_LC }}/hocx-${{ matrix.service }}:${{ needs.verify-tested-candidate.outputs.source_tag }}
           TRIVY_USERNAME: ${{ github.actor }}
           TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
-          ALLOW_CRITICAL: ${{ inputs.allow_critical_vulnerabilities }}
+          ALLOW_VULNERABILITIES: ${{ inputs.allow_vulnerabilities }}
         run: |
           set -uo pipefail
-          trivy() { docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa "$@"; }
+          trivy() {
+            docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD -v "$RUNNER_TEMP/trivyignore.yaml:/trivyignore.yaml:ro" \
+              aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa "$@"
+          }
           {
             echo "### Trivy: ${{ matrix.service }}"
             echo '```'
-            trivy image --quiet --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --format table "$IMAGE"
-            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          if ! trivy image --quiet --scanners vuln --ignore-unfixed --severity CRITICAL --exit-code 1 --format table "$IMAGE"; then
-            if [ "$ALLOW_CRITICAL" = "true" ]; then
-              echo "::warning::Kritische Schwachstellen in $IMAGE, Freigabe per allow_critical_vulnerabilities erzwungen"
+          trivy image --quiet --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --ignorefile /trivyignore.yaml \
+            --exit-code 1 --format table "$IMAGE" | tee -a "$GITHUB_STEP_SUMMARY" && status=0 || status=$?
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            if [ "$ALLOW_VULNERABILITIES" = "true" ]; then
+              echo "::warning::Behebbare HIGH/CRITICAL-Schwachstellen in $IMAGE, Freigabe per allow_vulnerabilities (mit Begründung) erzwungen"
             else
-              echo "::error::Kritische, behebbare Schwachstellen in $IMAGE - Images neu bauen oder im Notfall allow_critical_vulnerabilities setzen"
+              echo "::error::Behebbare HIGH/CRITICAL-Schwachstellen in $IMAGE - Images neu bauen, begründete befristete Ausnahme in .github/trivy-allowlist.json oder im Notfall allow_vulnerabilities mit Begründung"
               exit 1
             fi
           fi
@@ -356,6 +446,13 @@ jobs:
         with:
           name: release-notes
 
+      # Geprüfte CycloneDX-SBOMs aus scan-candidate (M22): Release-Artefakte.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: sbom-*
+          merge-multiple: true
+          path: sbom
+
       - name: Publish GitHub release with changelog
         env:
           GH_TOKEN: ${{ github.token }}
@@ -364,6 +461,7 @@ jobs:
           RELEASE_TAG: ${{ needs.verify-tested-candidate.outputs.release_tag }}
           SOURCE_TAG: ${{ needs.verify-tested-candidate.outputs.source_tag }}
           UPDATE_LATEST: ${{ inputs.update_latest }}
+          OVERRIDE_REASON: ${{ needs.verify-tested-candidate.outputs.override_reason }}
         run: |
           set -euo pipefail
           # Auch bei Wiederholungen niemals einen vorhandenen Tag verschieben.
@@ -381,14 +479,20 @@ jobs:
             for service in backend frontend abgabebox-backend abgabebox-frontend docs photo-analysis-worker; do
               printf -- '- `ghcr.io/%s/hocx-%s:%s`\n' "${GITHUB_REPOSITORY_OWNER,,}" "$service" "$RELEASE_TAG"
             done
+            printf '\nSBOM (CycloneDX) je Image als Anhang; signiert prüfbar mit `cosign verify-attestation --type cyclonedx`.\n'
+            if [ -n "$OVERRIDE_REASON" ]; then
+              printf '\n**Schwachstellen-Gate übersteuert:** %s\n' "$OVERRIDE_REASON"
+            fi
           } >> release-notes.md
+          ls sbom/sbom-*.cdx.json > /dev/null
           if gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft' > "$RUNNER_TEMP/release-draft"; then
             if [ "$(cat "$RUNNER_TEMP/release-draft")" = true ]; then
+              gh release upload "$RELEASE_TAG" sbom/sbom-*.cdx.json --clobber
               gh release edit "$RELEASE_TAG" --draft=false --title "hocX $RELEASE_TAG" --notes-file release-notes.md --latest="$UPDATE_LATEST"
             else
               echo "Release bereits veröffentlicht; bleibt unverändert."
             fi
           else
-            gh release create "$RELEASE_TAG" --verify-tag --title "hocX $RELEASE_TAG" --notes-file release-notes.md --latest="$UPDATE_LATEST"
+            gh release create "$RELEASE_TAG" sbom/sbom-*.cdx.json --verify-tag --title "hocX $RELEASE_TAG" --notes-file release-notes.md --latest="$UPDATE_LATEST"
           fi
           gh release view "$RELEASE_TAG" --json url --jq '.url' >> "$GITHUB_STEP_SUMMARY"

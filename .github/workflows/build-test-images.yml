@@ -110,6 +110,13 @@ jobs:
             org.opencontainers.image.revision=${{ needs.prepare.outputs.git_sha }}
           cache-from: type=gha,scope=${{ matrix.service.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service.name }}
+          # M4: je Lauf neu, damit die OS-Update-Schicht der Dockerfiles nicht aus dem Cache kommt.
+          build-args: |
+            OS_UPGRADE_STAMP=${{ github.run_id }}-${{ github.run_attempt }}
+          # M22/G-06: SBOM und Provenance als BuildKit-Attestierungen im Image-Index (vom
+          # signierten Digest mit abgedeckt); `docker buildx imagetools inspect` zeigt beide.
+          sbom: true
+          provenance: mode=max
 
       - name: Install Cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
@@ -118,6 +125,28 @@ jobs:
           IMAGE: ghcr.io/${{ env.OWNER_LC }}/hocx-${{ matrix.service.name }}
           DIGEST: ${{ steps.build.outputs.digest }}
         run: cosign sign --yes "$IMAGE@$DIGEST"
+
+      # M22/G-06: CycloneDX-SBOM aus dem fertigen Image (Trivy, per Digest gepinnt) als signierte
+      # Attestierung mit derselben Identität wie die Signatur. release.yml prüft sie vor der
+      # Promotion und hängt sie ans GitHub-Release, deploy.sh prüft sie auf dem Host (ab v1.9.1).
+      - name: Create CycloneDX SBOM
+        env:
+          IMAGE: ghcr.io/${{ env.OWNER_LC }}/hocx-${{ matrix.service.name }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          TRIVY_USERNAME: ${{ github.actor }}
+          TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD -v "$RUNNER_TEMP:/out" \
+            aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa \
+            image --quiet --format cyclonedx --output /out/sbom.cdx.json "$IMAGE@$DIGEST"
+          test -s "$RUNNER_TEMP/sbom.cdx.json"
+
+      - name: Attest SBOM to candidate image
+        env:
+          IMAGE: ghcr.io/${{ env.OWNER_LC }}/hocx-${{ matrix.service.name }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: cosign attest --yes --type cyclonedx --predicate "$RUNNER_TEMP/sbom.cdx.json" "$IMAGE@$DIGEST"
 
       - name: Write summary
         env:

@@ -884,6 +884,7 @@ verify_release_images() {
       --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
       > /dev/null
     echo "    $service: Signatur ok ($digest_ref)"
+    verify_sbom_attestation "$digest_ref" "$HOCX_SIGNING_IDENTITY_REGEXP" "$HOCX_VERSION" "$service" || return 1
   done
 }
 

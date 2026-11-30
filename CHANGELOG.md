@@ -8,6 +8,40 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Sicherheit
+
+- **Images und Lieferkette (Security-Audit 2026-11-28, M4/M22).** Die Laufzeit-Images enthalten
+  kein pip (Python-Dienste) bzw. kein npm/npx/corepack (Frontends) mehr; deren mitgelieferte
+  Pakete (urllib3, msgpack, setuptools, undici, brace-expansion) waren die Hälfte der Funde im
+  wöchentlichen Image-Scan. Jeder Kandidatenbau holt die Debian-/Alpine-Sicherheitsupdates des
+  Bautags (bisher kam die Update-Schicht aus dem Build-Cache), Python-Basis-Images auf neue Digests.
+  Freigabe-Gate und Wochenscan sperren jetzt jedes HIGH/CRITICAL mit verfügbarem Fix (bisher nur
+  CRITICAL); Ausnahmen nur mit Begründung und Ablaufdatum in `.github/trivy-allowlist.json`, der
+  Notfall-Override nur mit Begründung (steht in den Release-Notes). Der Wochenscan prüft das zuletzt
+  veröffentlichte Release statt `latest`.
+- **SBOM, Provenance und Signaturprüfung vor der Promotion.** Kandidaten-Images tragen SBOM und
+  Provenance (BuildKit) und eine mit cosign signierte CycloneDX-SBOM; die Promotion prüft Signatur
+  (nur von `main` gebaut) und SBOM, bevor ein Release-Tag entsteht, und hängt die SBOMs an das
+  GitHub-Release. `deploy.sh` prüft die SBOM-Attestierung ab v1.9.1.
+- **Python-Abhängigkeiten mit Hashes.** Alle Python-Images installieren aus Lockdateien mit
+  SHA-256 je Paket (`pip install --require-hashes`), inklusive transitiver Pakete; Quelle sind
+  `requirements*.in`, erzeugt mit `./scripts/lock-python-deps.sh`. `starlette` exakt gepinnt;
+  pip-audit prüft auch die Doku-Site; CI-Datenbank per Digest.
+- Abhängigkeiten: fastapi 0.163.0, psycopg 3.3.9, pydantic-settings 2.16.3, boto3 1.44.3,
+  markdown-it-py 4.3.0, next-intl 4.15.1, Tiptap 3.34.0, @vitejs/plugin-react 6.3.0, Node-Basis-Image
+  (neuer Digest), Traefik 3.8.0 (behebt drei Advisories), Garage 2.6.0, cosign-installer 4.1.4.
+
+### Wichtig beim Update
+
+- Auf Prod prüft `deploy.sh` ab v1.9.1 neben der Signatur die signierte SBOM jedes Images. Keine
+  Aktion nötig; ein Rollback auf ≤ 1.9.0 funktioniert weiterhin (nur Signatur).
+- Promotion: vor dieser Version gebaute Kandidaten haben keine SBOM-Attestierung und lassen sich
+  nicht mehr promoten - für 1.9.1 einen neuen Kandidaten bauen. Der Workflow-Schalter heisst jetzt
+  `allow_vulnerabilities` (mit Pflichtfeld `vulnerability_override_reason`) statt
+  `allow_critical_vulnerabilities`.
+- Entwicklung: Python-Abhängigkeiten in `requirements*.in` ändern, danach
+  `./scripts/lock-python-deps.sh` ausführen und die erzeugten `requirements*.txt` mit einchecken.
+
 ## [1.9.0] - 2026-11-30
 
 ### Neu
