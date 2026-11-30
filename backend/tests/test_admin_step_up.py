@@ -242,6 +242,19 @@ EXEMPT = {
     ("POST", "/api/admin/storage/migrations/{migration_id}/retry-failed"): _OPERATIONAL,
     ("POST", "/api/admin/storage/migrations/{migration_id}/acknowledge-rollback"): _OPERATIONAL,
     ("POST", "/api/admin/search"): "liest nur (Ctrl+K-Suche); POST, damit der Begriff nicht in URL/Logs steht",
+    # Handaktionen 1.10 (Plan Admin-Panel §6): Einzelaktionen ohne Datenabfluss, Owner + Rate-Limit + Audit;
+    # die Sammelaktionen selbst (tenant-bulk, charge-bulk) und «Job ausführen» (job-run) brauchen den Passkey
+    ("POST", "/api/admin/tenants/{tenant_id}/notes"): "interne Notiz (Owner, gedrosselt, Audit ohne Text)",
+    ("PATCH", "/api/admin/tenants/{tenant_id}/notes/{note_id}"): "interne Notiz (Owner, gedrosselt, Audit ohne Text)",
+    ("DELETE", "/api/admin/tenants/{tenant_id}/notes/{note_id}"): "interne Notiz (Owner, gedrosselt, Audit ohne Text)",
+    ("POST", "/api/admin/tenants/bulk/subscription/preview"): "Vorschau, ändert nichts; Ausführung braucht tenant-bulk",
+    ("POST", "/api/admin/tenants/bulk/announcement/preview"): "Vorschau, versendet nichts; Versand braucht tenant-bulk",
+    ("POST", "/api/admin/cashflow/charges/{charge_id}/reminder/preview"): "Vorschau, versendet nichts",
+    ("POST", "/api/admin/cashflow/charges/{charge_id}/reminder"): "eine Mahnung an die Admins eines Vereins; Bestätigung, je Stufe einmal, 7 Tage Abstand, Audit",
+    ("PATCH", "/api/admin/error-logs/groups/{fingerprint}"): "Bearbeitungsstand einer Fehlergruppe; Audit",
+    ("POST", "/api/admin/notifications/log/{notification_id}/retry"): "fehlgeschlagene Mail erneut einplanen (ohne Einmal-Links); Audit",
+    ("POST", "/api/admin/domains/{domain_id}/check"): "DNS-/TLS-Prüfung einer Domain; gedrosselt, Audit",
+    ("POST", "/api/admin/domains/check"): "stösst nur den Domain-Prüf-Job an; gedrosselt, Audit",
 }
 
 
