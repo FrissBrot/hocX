@@ -1,6 +1,6 @@
 # Termine und Pendenzen auf dem Gerät {#erinnerungen}
 
-Unter *Verknüpfungen* (Benutzermenü) richtest du hocX auf deinem Gerät ein: **ein Gerät = ein
+Unter *Mein Profil › Verbindungen* richtest du hocX auf deinem Gerät ein: **ein Gerät = ein
 Konto** mit zwei Sammlungen.
 
 - **«hocX – Termine (…)»** als eigener Kalender in **Apple Kalender** – nur zum Anschauen.
@@ -41,8 +41,9 @@ Konto, ohne neues Profil.
 
 ## Einrichten auf iPhone oder iPad {#iphone}
 
-1. *Verknüpfungen › Termine und Pendenzen auf dem Gerät anzeigen* öffnen, *iPhone oder iPad*
-   wählen, Termine/Pendenzen und Optionen bestätigen, *Einrichten*. Am Computer erscheint ein QR-Code – mit der Kamera des iPhones scannen. Auf dem
+1. *Mein Profil › Verbindungen*, bei *Termine und Pendenzen auf deinem Gerät* *Einrichten* (bzw.
+   *Weiteres Gerät verbinden*) wählen, dann *iPhone oder iPad*, Termine/Pendenzen und Optionen
+   bestätigen, *Einrichten*. Am Computer erscheint ein QR-Code – mit der Kamera des iPhones scannen. Auf dem
    iPhone selbst direkt *Profil laden* antippen.
 
     ![Profil laden](../assets/erinnerungen/1-profil-laden.svg)
@@ -128,7 +129,7 @@ App erledigt die Pendenz in hocX* einschalten. Dann gilt:
 
 - Jede Verbindung hat einen zufälligen Benutzernamen und ein eigenes Passwort. hocX speichert nur
   einen Hash davon. Das Passwort steht nie in einer Adresse.
-- *Neues Passwort* macht das alte sofort ungültig; *Entfernen* trennt das Gerät. Nach «überall
+- *Neues Passwort* macht das alte sofort ungültig; *Widerrufen* trennt das Gerät. Nach «überall
   abmelden» oder einem Passwortwechsel wird die Verbindung ungültig («Passwort widerrufen – neu
   einrichten»).
 - Vereins-Admins sehen alle Geräte unter *Einstellungen › Zugangslinks*.

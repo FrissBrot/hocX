@@ -125,7 +125,7 @@ describe("proxy", () => {
     const others: Array<[string, string]> = [
       ["app.example.ch", "/"],
       ["app.example.ch", "/login"],
-      ["app.example.ch", "/connections"],
+      ["app.example.ch", "/profile/connections"],
       ["app.example.ch", "/claude-connect/x"],
       ["picker.example.ch", "/google-picker"],
     ];

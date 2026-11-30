@@ -32,7 +32,7 @@ geklärt sind, und empfiehl den Mitgliedern, einzelne Alben zu wählen.
 
 ## Für Mitglieder: Claude verbinden
 
-Unter *Verknüpfungen* im Benutzermenü, Abschnitt *Claude*:
+Unter *Mein Profil › Verbindungen*, Block *Claude* (noch ohne Verbindung: *Einrichten*):
 
 1. *Claude verbinden* wählen und der Verbindung einen Namen und eine Laufzeit geben.
 2. Bereiche wählen (nur, was der Verein erlaubt).

@@ -1,5 +1,7 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 
+import { CONNECTIONS_PATH, openFeedRow, startByKeyboard } from "./connections-page";
+
 // Kalender-Abo mit Tag-Filter und «Termine und Pendenzen auf dem Gerät» (CalDAV, 1.9/1.10):
 // - Assistent nur per Tastatur (Einstieg, Gerät, Termine/Pendenzen, Optionen, QR-Code, Schliessen mit Fokus zurück)
 // - Profil-Download über die öffentliche Seite hinter dem QR-Code (Formular-POST, einmalig)
@@ -37,10 +39,10 @@ function basic(credentials: Credentials): string {
 
 test.describe("Termine und Pendenzen auf dem Gerät", () => {
   test("Assistent nur per Tastatur", async ({ page }) => {
-    await page.goto("/connections");
+    await page.goto(CONNECTIONS_PATH);
     const entry = page.getByRole("button", { name: "Termine und Pendenzen auf dem Gerät anzeigen" });
-    await entry.focus();
-    await page.keyboard.press("Enter");
+    // Ohne Gerät: «Einrichten» in der kurzen Zeile öffnet den Assistenten direkt
+    await startByKeyboard(page, "reminders", /Termine und Pendenzen auf dem Gerät anzeigen|Weiteres Gerät verbinden/);
     const dialog = page.getByRole("dialog", { name: "Termine und Pendenzen auf dem Gerät anzeigen" });
     await expect(dialog).toBeVisible();
 
@@ -214,8 +216,8 @@ test.describe("Kalender-Abo mit Tag-Filter", () => {
       const response = await page.request.post("/api/events", { headers: { Origin: origin }, data: { title, event_date: date, tag: eventTag } });
       expect(response.ok(), await response.text()).toBeTruthy();
     }
-    await page.goto("/connections");
-    const card = page.locator('section[aria-labelledby="connections-events-title"]');
+    await page.goto(CONNECTIONS_PATH);
+    const card = await openFeedRow(page, "events");
     const trigger = card.getByRole("button", { name: "Nur mit diesen Tags" });
     await trigger.focus();
     await page.keyboard.press("Enter");
@@ -226,7 +228,7 @@ test.describe("Kalender-Abo mit Tag-Filter", () => {
     await expect(card.getByRole("button", { name: `Tag «${tag}» entfernen` })).toBeVisible();
     await expect(card.getByText(/Zurzeit passt 1 Termin/)).toBeVisible();
 
-    const enable = card.getByRole("button", { name: "Verknüpfung erstellen" });
+    const enable = card.getByRole("button", { name: "Abo erstellen" });
     if (await enable.isVisible()) await enable.click();
     await expect(card.getByText("Abo-URL")).toBeVisible();
     if (shotsDir) await page.screenshot({ path: `${shotsDir}/feed-tag-filter.png`, fullPage: true });
@@ -246,7 +248,7 @@ test.describe("Kalender-Abo mit Tag-Filter", () => {
   });
 });
 
-test.describe("Screenshots Verknüpfungen", () => {
+test.describe("Screenshots Verbindungen", () => {
   test.skip(!shotsDir, "nur mit CALDAV_SHOTS_DIR");
   test.setTimeout(240_000);
 
@@ -255,12 +257,12 @@ test.describe("Screenshots Verknüpfungen", () => {
       for (const width of [1440, 390]) {
         const context = await browser.newContext({ storageState: "e2e/.auth/admin.json", colorScheme: scheme, viewport: { width, height: width > 600 ? 900 : 844 } });
         const page = await context.newPage();
-        await page.goto("/connections");
+        await page.goto(CONNECTIONS_PATH);
         await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), scheme);
         await page.waitForLoadState("networkidle").catch(() => undefined);
         await page.screenshot({ path: `${shotsDir}/connections-${scheme}-${width}.png`, fullPage: true });
 
-        await page.getByRole("button", { name: /Termine und Pendenzen auf dem Gerät anzeigen|Weiteres Gerät verbinden/ }).click();
+        await startByKeyboard(page, "reminders", /Termine und Pendenzen auf dem Gerät anzeigen|Weiteres Gerät verbinden/);
         const dialog = page.getByRole("dialog");
         await dialog.getByRole("radio", { name: /iPhone oder iPad/ }).check();
         await dialog.getByRole("textbox", { name: /Name des Geräts/ }).fill(`Screenshot ${scheme} ${width}`);

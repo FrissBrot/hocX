@@ -9,7 +9,6 @@ import { useTranslations } from "next-intl";
 
 import { attemptBridgeRedirect } from "@/lib/bridge-redirect";
 import { browserApiFetch } from "@/lib/api/client";
-import { CONNECTIONS_HREF } from "@/lib/calendar-feeds";
 import { PROFILE_HREF, profileHrefFromLink, profileSectionFromPath, profileSectionHref } from "@/lib/profile/sections";
 import { ShellAccountProvider, type ShellAccount } from "@/contexts/shell-account-context";
 import { getRuntimeConfig } from "@/lib/runtime-config";
@@ -342,9 +341,6 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
     if (profile) {
       return { group: t("myProfile"), label: t(`profileSections.${profile}`), settings: false };
     }
-    if (pathname === CONNECTIONS_HREF) {
-      return { group: null, label: t("connections"), settings: false };
-    }
     return { group: null, label: t("dashboard"), settings: false };
   }, [navGroups, settingsGroups, pathname, t]);
 
@@ -628,15 +624,6 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
                 <MenuDivider />
                 <MenuItem selected={profileSection !== null} onSelect={() => openProfile()}>
                   {t("myProfile")}
-                </MenuItem>
-                <MenuItem
-                  selected={pathname === CONNECTIONS_HREF}
-                  onSelect={() => {
-                    setAvatarMenuOpen(false);
-                    router.push(CONNECTIONS_HREF as Route);
-                  }}
-                >
-                  {t("connections")}
                 </MenuItem>
                 <MenuItem
                   onSelect={() => {

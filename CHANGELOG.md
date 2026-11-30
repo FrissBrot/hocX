@@ -22,6 +22,17 @@ Installationen aktualisieren können.
 
 ### Geändert
 
+- **Mein Profil › Verbindungen.** Die Seite *Verknüpfungen* ist jetzt ein Bereich von *Mein Profil*
+  (`/profile/connections`): Sie zeigt alles, was ausserhalb von hocX mit dem eigenen Konto auf Daten
+  zugreift – Kalender-Abos (Termine, Pendenzen), Geräte für Apple Erinnerungen (CalDAV) und
+  Claude-Verbindungen. Je Eintrag stehen die übertragenen Daten (Umfang, Tags, Feiertage, Abhaken bzw.
+  Bereiche, Personennamen, gültig bis), wann zuletzt abgerufen wurde, und die Aktionen *Widerrufen*,
+  *Neue URL* bzw. *Neues Passwort*/*Neu einrichten*; nicht eingerichtete Arten stehen als kurze Zeile
+  mit *Einrichten* (öffnet Einrichtung bzw. Assistent direkt). Einrichtung, Assistenten und Anleitungen
+  sind unverändert. Der Eintrag *Verknüpfungen* im Benutzermenü und im Handy-Menü entfällt (Zugang über
+  *Mein Profil*, die globale Suche findet «Verbindungen»); `/connections` leitet dauerhaft (308) auf die neue Seite
+  weiter, Anker bleiben erhalten. `/connections/apple-profile` (QR-Code-Ziel), CalDAV-Pfade und
+  `/.well-known/caldav` bleiben unverändert.
 - Bestehende Geräte zeigen nach dem Update weiterhin nur die Pendenzen; Termine lassen sich in der
   Karte des Geräts einschalten (gleiches Konto, kein neues Profil nötig). Das Apple-Profil heisst neu
   «hocX (<Verein>)» und ersetzt beim erneuten Laden das bisherige Profil derselben Verbindung.

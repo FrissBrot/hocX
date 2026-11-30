@@ -1,13 +1,43 @@
 {
-  "page": {
-    "title": "Verknüpfungen",
-    "description": "Zeige deine Termine und Pendenzen aus hocX in Apple Kalender, Google Kalender oder Outlook an – und deine Pendenzen in Apple Erinnerungen. Die Kalender aktualisieren sich automatisch – bearbeitet wird weiterhin in hocX.",
-    "docsLink": "Mehr dazu in der Hilfe"
+  "overview": {
+    "calloutTitle": "Widerrufen wirkt sofort",
+    "callout": "Was du widerrufst, bekommt ab sofort keine Daten mehr. Nach «Überall abmelden» oder einem neuen Passwort gelten Kalender-URLs und Gerätepasswörter nicht mehr – richte sie dann hier neu ein.",
+    "none": "Für dein Konto gibt es keine Verbindungen, die du einrichten kannst.",
+    "moreTitle": "Weitere Verbindungen",
+    "noneYetTitle": "Noch keine Verbindungen",
+    "moreDescription": "Noch nicht eingerichtet. Du entscheidest beim Einrichten, welche Daten übertragen werden.",
+    "setup": "Einrichten",
+    "kinds": {
+      "calendar": {
+        "title": "Weitere Möglichkeiten: Kalender-Abo",
+        "text": "Abo-Link für Google Kalender, Outlook & Co. – nur lesend, wird seltener aktualisiert.",
+        "description": "Termine und Pendenzen als abonnierbarer Kalender. Wer die geheime Abo-URL kennt, kann ihn lesen."
+      },
+      "reminders": {
+        "title": "Termine und Pendenzen auf deinem Gerät",
+        "text": "Ein Konto pro Gerät: Termine als Kalender, Pendenzen als Liste – iPhone, iPad, Mac, Android (DAVx⁵) oder Thunderbird."
+      },
+      "claude": {
+        "title": "Claude",
+        "text": "Claude liest Protokolle oder Fotos, die du freigibst – nur lesend und mit Ablaufdatum."
+      }
+    }
+  },
+  "summary": {
+    "label": "Daten:",
+    "allEvents": "Alle Termine",
+    "withHolidays": "mit Ferien & Feiertagen",
+    "withCompleted": "mit erledigten",
+    "openOnly": "nur offene",
+    "tags": "Tags: {tags}",
+    "allTags": "alle Tags",
+    "titleOnly": "nur Titel und Datum",
+    "withDetails": "mit Beschreibung, Ort und Namen"
   },
   "status": {
-    "active": "Verknüpft",
+    "active": "Aktiv",
     "invalid": "Ungültig",
-    "off": "Nicht verknüpft"
+    "off": "Nicht eingerichtet"
   },
   "events": {
     "title": "Termine",
@@ -31,13 +61,15 @@
     "includeHolidaysHelp": "Importierte Feiertage und Schulferien (Einstellungen › Externe Quellen) erscheinen im abonnierten Kalender."
   },
   "actions": {
-    "enable": "Verknüpfung erstellen",
+    "enable": "Abo erstellen",
     "apple": "Apple Kalender",
     "google": "Google Kalender",
-    "regenerate": "Neue URL erzeugen",
-    "remove": "Verknüpfung entfernen",
-    "more": "Weitere Aktionen",
-    "outlook": "Outlook"
+    "regenerate": "Neue URL",
+    "remove": "Widerrufen",
+    "outlook": "Outlook",
+    "settings": "Einstellungen",
+    "hideSettings": "Einstellungen ausblenden",
+    "hideSetup": "Einrichtung ausblenden"
   },
   "url": {
     "label": "Abo-URL",
@@ -52,13 +84,13 @@
     "regenerate": "Die bisherige URL funktioniert danach nicht mehr. Bestehende Abos in Apple oder Google musst du neu einrichten.",
     "regenerateLabel": "Neue URL erzeugen",
     "remove": "Der Kalender wird in Apple bzw. Google nicht mehr aktualisiert. Entferne das Abo dort zusätzlich von Hand.",
-    "removeLabel": "Entfernen"
+    "removeLabel": "Widerrufen"
   },
   "toasts": {
-    "enabled": "Verknüpfung erstellt",
+    "enabled": "Abo erstellt",
     "saved": "Gespeichert",
     "regenerated": "Neue URL erzeugt",
-    "removed": "Verknüpfung entfernt",
+    "removed": "Abo widerrufen",
     "failed": "Das hat nicht geklappt. Bitte erneut versuchen."
   },
   "hint": {
@@ -156,13 +188,13 @@
     },
     "toasts": {
       "saved": "Gespeichert",
-      "removed": "Gerät entfernt"
+      "removed": "Gerät widerrufen"
     },
     "confirm": {
       "reset": "Das bisherige Passwort funktioniert danach nicht mehr. Du richtest das Gerät neu ein (neues Profil oder neues Passwort eingeben).",
       "resetLabel": "Neues Passwort",
       "remove": "«{name}» bekommt danach keine Termine und Pendenzen mehr. Entferne das Konto auf dem Gerät zusätzlich von Hand (Einstellungen › Apps › Kalender › Accounts bzw. Profil löschen).",
-      "removeLabel": "Entfernen"
+      "removeLabel": "Widerrufen"
     },
     "status": {
       "invalid": "Neu einrichten",
@@ -173,10 +205,12 @@
       "lastAccess": "Zuletzt abgerufen: {date} ({client})",
       "neverAccessed": "Das Gerät hat noch nichts abgerufen",
       "tags": "Tags: {tags}",
-      "events": "Termine",
-      "todos": "Pendenzen",
+      "dataLabel": "Daten:",
+      "allTags": "alle Tags",
       "withHolidays": "mit Ferien & Feiertagen",
-      "readOnly": "nur anschauen"
+      "readOnly": "nur anschauen",
+      "eventsLabel": "Termine:",
+      "todosLabel": "Pendenzen:"
     },
     "client": {
       "apple": "Apple",
@@ -197,7 +231,7 @@
     "actions": {
       "setupAgain": "Neu einrichten",
       "newPassword": "Neues Passwort",
-      "remove": "Entfernen"
+      "remove": "Widerrufen"
     },
     "wizard": {
       "defaultName": {
@@ -295,11 +329,7 @@
     "title": "hocX-Termine und -Pendenzen auf diesem Gerät",
     "intro": "Tippe auf «Profil laden». Danach in den Einstellungen das Profil installieren – Termine erscheinen im Kalender, Pendenzen in Erinnerungen.",
     "load": "Profil laden",
-    "expired": "Dieser Link ist abgelaufen oder wurde schon benutzt. Erzeuge in hocX unter Verknüpfungen einen neuen Link.",
+    "expired": "Dieser Link ist abgelaufen oder wurde schon benutzt. Erzeuge in hocX unter «Mein Profil › Verbindungen» einen neuen Link.",
     "privacy": "Das Profil enthält ein eigenes Passwort nur für dieses Gerät (nicht dein hocX-Passwort) und lässt sich jederzeit in den Einstellungen wieder entfernen."
-  },
-  "moreWays": {
-    "title": "Weitere Möglichkeiten: Abo-Link",
-    "description": "Für Google Kalender, Outlook oder wenn du kein Konto auf dem Gerät einrichten möchtest: Termine und Pendenzen als abonnierbarer Kalender (nur lesend, wird seltener aktualisiert)."
   }
 }

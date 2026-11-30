@@ -46,14 +46,13 @@ export function RemindersGuide({ device }: { device: CalDavDevice }) {
   return <StepList arts={REMINDER_STEPS[device]} text={(step) => t(`${device}.step${step}`)} />;
 }
 
-export function CalendarGuide({ mobile = false }: { mobile?: boolean }) {
+/** Anleitung «So abonnierst du den Kalender» je Anbieter. Steht im Block «Kalender-Abos» unter
+ * «Mein Profil › Verbindungen» in einem aufklappbaren Abschnitt (Titel dort in `<summary>`). */
+export function CalendarGuide() {
   const t = useTranslations("connections.guides.calendar");
   const providers = ["apple", "google", "outlook"] as const;
   return (
-    <section className={`${mobile ? "mobile-card" : "section-card"} connections-card connections-guide`} aria-labelledby="connections-calendar-guide-title">
-      <h2 id="connections-calendar-guide-title" className="connections-card-title">
-        {t("title")}
-      </h2>
+    <div className="connections-guide">
       <Tabs
         tabs={providers.map((provider) => ({
           id: provider,
@@ -66,6 +65,6 @@ export function CalendarGuide({ mobile = false }: { mobile?: boolean }) {
         }))}
       />
       <p className="field-help">{t("readOnly")}</p>
-    </section>
+    </div>
   );
 }

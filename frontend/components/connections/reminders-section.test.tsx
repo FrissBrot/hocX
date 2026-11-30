@@ -75,7 +75,7 @@ describe("RemindersSection: Sammlungen je Gerät", () => {
     // Danach: Optionen der Termine sichtbar, Pendenzen wieder abschaltbar
     expect(await screen.findByRole("switch", { name: /Ferien & Feiertage/ })).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: /^Pendenzen/ })).not.toBeDisabled();
-    expect(screen.getByText(/Termine · nur anschauen/)).toBeInTheDocument();
+    expect(screen.getByText("Termine:").parentElement).toHaveTextContent("Termine: alle Tags · nur anschauen");
   });
 
   it("speichert Ferien & Feiertage mit allen übrigen Optionen", async () => {

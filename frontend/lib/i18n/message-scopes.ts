@@ -81,7 +81,8 @@ export const AREA_NAMESPACES = {
     "storage",
   ],
   agenda: ["agenda", "protocols"],
-  // Verknüpfungen: Kalender-Abos und (1.8) Abschnitt «Claude»
+  // Mein Profil › Verbindungen (app/profile/connections, früher /connections) und die öffentliche
+  // Seite /connections/apple-profile: Kalender-Abos, Apple Erinnerungen, Claude
   connections: ["claudeAccess", "connections"],
   // Zustimmungsseite «Claude verbinden» (app/claude-connect)
   claudeConsent: ["claudeAccess"],
