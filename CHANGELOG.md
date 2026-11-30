@@ -8,6 +8,10 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- Website: Die Protokoll-Vorschau im Kopfbereich wirkte am Desktop zerquetscht. Neben dem Text blendet sie jetzt die Gliederung und die Avatare aus, damit Inhalt und Seitenspalte genug Platz haben.
+
 ## [1.9.0] - 2026-11-30
 
 ### Neu

@@ -513,6 +513,8 @@
   position: relative;
   flex: 1.5 1 600px;
   min-width: 0;
+  /* Neben dem Text bleiben nur rund 620 px: zu wenig für Gliederung, Inhalt und Seitenspalte */
+  container: ws-hero-visual / inline-size;
 }
 
 .ws-editor-head {
@@ -2225,4 +2227,18 @@
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-md);
   color: var(--muted);
+}
+
+/* Schmale Editor-Ansicht im Hero (neben dem Text im 1200er-Rahmen bleiben rund 620 px): Gliederung
+   und Avatare weglassen, damit Titel, Inhalt und Seitenspalte nicht zerquetscht werden. Steht am
+   Dateiende, damit es die Grundregeln überschreibt. */
+@container ws-hero-visual (max-width: 760px) {
+  .ws-editor-body {
+    grid-template-columns: minmax(0, 1fr) 168px;
+  }
+
+  .ws-editor-outline,
+  .ws-avatars {
+    display: none;
+  }
 }
