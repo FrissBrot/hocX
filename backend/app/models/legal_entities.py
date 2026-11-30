@@ -6,7 +6,7 @@ import uuid
 from datetime import date, datetime
 
 from sqlalchemy import BigInteger, Boolean, Date, DateTime, ForeignKey, Identity, Integer, Text, UniqueConstraint, text
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import ARRAY, UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -76,3 +76,78 @@ class SubprocessorListState(Base):
     # Letzte ausdrückliche Information der Vereins-Admins («Vereine informieren»)
     notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     notified_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
+
+
+class LegalNoticeAck(Base):
+    """Kenntnisnahme einer Mitteilung des Betreibers durch ein Konto (Migration 0430): das einmalige
+    Popup zur geänderten Liste der Unterauftragsbearbeiter erscheint danach nicht mehr."""
+
+    __tablename__ = "legal_notice_ack"
+    __table_args__ = (UniqueConstraint("tenant_id", "user_id", "kind", "notice_ref", name="uq_legal_notice_ack"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="CASCADE"), nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    # ID der notification-Zeile (ohne Fremdschlüssel: Benachrichtigungen werden nach 90 Tagen gelöscht)
+    notice_ref: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    acknowledged_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class PrivacyBreach(Base):
+    """Eintrag im Verzeichnis der Datenschutzverletzungen (Migration 0431). Plattformdaten ohne
+    Personendaten der Betroffenen; Schreiben nur über services/privacy_breach_service.py."""
+
+    __tablename__ = "privacy_breach"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()"))
+    reference: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'suspected'"))
+    discovered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    occurred_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    occurred_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    detection_source: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'other'"))
+    detection_note: Mapped[str | None] = mapped_column(Text)
+    nature: Mapped[str | None] = mapped_column(Text)
+    breach_types: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default=text("'{}'"))
+    operator_role: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'processor'"))
+    data_categories: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default=text("'{}'"))
+    sensitive_data: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'unknown'"))
+    persons_estimate: Mapped[int | None] = mapped_column(Integer)
+    records_estimate: Mapped[int | None] = mapped_column(Integer)
+    cause: Mapped[str | None] = mapped_column(Text)
+    risk_level: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'unknown'"))
+    risk_assessment: Mapped[str | None] = mapped_column(Text)
+    immediate_measures: Mapped[str | None] = mapped_column(Text)
+    preventive_measures: Mapped[str | None] = mapped_column(Text)
+    authority_status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'open'"))
+    authority_name: Mapped[str | None] = mapped_column(Text)
+    authority_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    authority_note: Mapped[str | None] = mapped_column(Text)
+    subjects_status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'open'"))
+    subjects_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    subjects_note: Mapped[str | None] = mapped_column(Text)
+    evidence_ref: Mapped[str | None] = mapped_column(Text)
+    responsible: Mapped[str | None] = mapped_column(Text)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class PrivacyBreachTenant(Base):
+    """Betroffener Verein eines Eintrags. tenant_id fällt mit dem Verein weg, der Name bleibt."""
+
+    __tablename__ = "privacy_breach_tenant"
+    __table_args__ = (UniqueConstraint("breach_id", "tenant_id", name="uq_privacy_breach_tenant"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    breach_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("privacy_breach.id", ondelete="CASCADE"), nullable=False)
+    tenant_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="SET NULL"))
+    tenant_name: Mapped[str] = mapped_column(Text, nullable=False)
+    persons_estimate: Mapped[int | None] = mapped_column(Integer)
+    notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    notified_recipients: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))

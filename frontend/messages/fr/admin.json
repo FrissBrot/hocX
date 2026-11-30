@@ -719,6 +719,10 @@
       "holiday_sync": {
         "title": "Synchroniser jours fériés et vacances",
         "description": "Récupère les jours fériés et vacances scolaires de l'OpenHolidays API (chaque semaine par connexion, année en cours et deux suivantes) et synchronise les rendez-vous."
+      },
+      "privacy_breach_retention": {
+        "title": "Conservation du registre des violations",
+        "description": "Supprime les entrées clôturées du registre des violations de données 5 ans après la clôture ou la dernière notification (quotidien)."
       }
     },
     "kpis": {
@@ -1975,7 +1979,8 @@
         "security-export": "Exporter les données de sécurité",
         "security-resolve": "Associer un pseudonyme à un compte",
         "cloud-import-cancel": "Interrompre d’urgence une importation de fichiers",
-        "security-incident": "Traiter les incidents de sécurité (statut, responsable, notes)"
+        "security-incident": "Traiter les incidents de sécurité (statut, responsable, notes)",
+        "privacy-breach": "Registre des violations de données (saisir, modifier, notifier)"
       }
     },
     "integrations": {
@@ -2256,8 +2261,12 @@
       "textNow": "Dès maintenant, {tenants, plural, one {# organisation voit} other {les # organisations voient}} le contrat dans leurs paramètres de protection des données et peuvent l'accepter. Le texte ne peut ensuite plus être modifié.",
       "textFuture": "Les organisations voient la version dès le {date} et peuvent alors l'accepter. D'ici là, la version précédente reste actuelle ; les acceptations antérieures comptent ensuite comme « Version antérieure ». Le texte ne peut plus être modifié dès maintenant.",
       "legalCheck": "Ne publier que si le texte a été vérifié juridiquement.",
-      "confirm": "Publier définitivement"
-    }
+      "confirm": "Publier définitivement",
+      "notify": "Informer les organisations par e-mail",
+      "notifyHelp": "Communication obligatoire à l’administration : {tenants, plural, one {# organisation} other {# organisations}}, {recipients, plural, one {# compte} other {# comptes}} avec « Gérer les paramètres ». La fenêtre à l’ouverture apparaît de toute façon dès la date de validité.",
+      "notifyHelpUnknown": "Communication obligatoire à tous les comptes avec « Gérer les paramètres ». La fenêtre à l’ouverture apparaît de toute façon dès la date de validité."
+    },
+    "publishedNotified": "Version publiée. {count, plural, one {# compte est informé} other {# comptes sont informés}} par e-mail."
   },
   "subprocessors": {
     "title": "Liste publique",
@@ -2388,6 +2397,219 @@
       "privacy": "Déclaration de protection des données",
       "terms": "Conditions d'utilisation",
       "subprocessors": "Liste publique des sous-traitants ultérieurs"
+    }
+  },
+  "privacyBreaches": {
+    "title": "Violations de données",
+    "description": "Registre de toutes les violations de la sécurité des données et des cas suspects (OPDo art. 15, RGPD art. 33, par. 5). Uniquement des catégories et des chiffres, aucune donnée personnelle des personnes concernées.",
+    "new": "Nouvelle entrée",
+    "ownerOnly": "Réservé aux admins owner.",
+    "loadFailed": "Le registre n’a pas pu être chargé.",
+    "notFound": "Entrée introuvable.",
+    "saveFailed": "La modification a échoué.",
+    "saved": "Entrée enregistrée.",
+    "created": "Entrée {reference} créée.",
+    "back": "Retour au registre",
+    "stepUpNote": "L’enregistrement exige une confirmation avec ta passkey.",
+    "notApplicable": "–",
+    "overdue": "Délai dépassé",
+    "open": "Ouvrir l’entrée {reference}",
+    "tenantsCell": "{notified, number} sur {total, number} notifiées",
+    "empty": "Aucune entrée pour l’instant.",
+    "emptyFiltered": "Aucune entrée pour cette sélection.",
+    "referenceLabel": "Entrée {reference}",
+    "discoveredLine": "Découverte le {date}",
+    "deadlineLine": "Délai de notification aux organisations {date}",
+    "overdueBanner": "Le délai de 48 heures pour notifier les organisations concernées est échu. Notifie maintenant – une notification incomplète vaut mieux qu’une notification tardive.",
+    "deadlineBanner": "Notifier les organisations concernées au plus tard le {date} (48 heures après la découverte, contrat de sous-traitance ch. 9.3).",
+    "retention": "Conservation : {years, number} ans après la clôture ou la dernière notification, ensuite l’entrée est supprimée automatiquement. Les entrées ouvertes sont conservées.",
+    "createTitle": "Nouvelle entrée",
+    "createSubmit": "Créer l’entrée",
+    "kpis": {
+      "title": "Chiffres du registre",
+      "open": "Ouvertes",
+      "openState": "En cours",
+      "noneOpen": "Aucune ouverte",
+      "overdue": "Délai dépassé",
+      "overdueState": "Notifier",
+      "inTime": "Dans les délais",
+      "overdueHint": "48 h après la découverte",
+      "thisYear": "Cette année",
+      "total": "Total des entrées",
+      "retentionHint": "Conservation 5 ans"
+    },
+    "filter": {
+      "all": "Toutes",
+      "open": "Ouvertes",
+      "suspected": "Soupçon",
+      "confirmed": "Confirmée",
+      "contained": "Maîtrisée",
+      "closed": "Clôturée",
+      "dismissed": "Pas une violation"
+    },
+    "status": {
+      "suspected": "Soupçon",
+      "confirmed": "Confirmée",
+      "contained": "Maîtrisée",
+      "closed": "Clôturée",
+      "dismissed": "Pas une violation"
+    },
+    "columns": {
+      "reference": "N°",
+      "title": "Désignation",
+      "discovered": "Découverte",
+      "status": "Statut",
+      "tenants": "Organisations",
+      "deadline": "Délai 48 h"
+    },
+    "sections": {
+      "record": "Saisie",
+      "scope": "Nature et étendue",
+      "risk": "Évaluation et mesures",
+      "reports": "Notifications"
+    },
+    "fields": {
+      "title": "Désignation",
+      "titleHelp": "Sans noms de personnes, p. ex. « Export envoyé à une mauvaise adresse ».",
+      "discoveredDate": "Découverte le",
+      "discoveredTime": "Heure",
+      "discoveredHelp": "Moment de la prise de connaissance : les délais courent dès ce moment.",
+      "discovered": "Découverte",
+      "occurredFrom": "Survenue dès",
+      "occurredUntil": "Survenue jusqu’au",
+      "dateOf": "{label} – date",
+      "timeOf": "{label} – heure",
+      "status": "Statut",
+      "responsible": "Responsable (direction de l’incident)",
+      "source": "Détectée par",
+      "sourceNote": "Annoncée par / remarque",
+      "role": "Rôle de l’exploitant",
+      "nature": "Nature de la violation",
+      "noPersonalData": "Ne pas saisir de données personnelles des personnes concernées – uniquement des catégories et des chiffres.",
+      "types": "Objectif de protection",
+      "sensitive": "Données sensibles ou données de mineurs",
+      "categories": "Catégories de données",
+      "persons": "Personnes concernées (env.)",
+      "records": "Enregistrements concernés (env.)",
+      "cause": "Cause",
+      "risk": "Risque pour les personnes concernées",
+      "riskHelp": "Arbre de décision et critères : RUNBOOK section 28.4.",
+      "riskAssessment": "Conséquences et justification",
+      "immediate": "Mesures immédiates",
+      "preventive": "Mesures contre la répétition",
+      "evidence": "Preuves",
+      "evidenceHelp": "Références, p. ex. n° d’incident, sauvegarde protégée, emplacement des extraits de journaux.",
+      "reportsHelp": "Pour les données des organisations, l’organisation décide de l’annonce à l’autorité et aux personnes concernées ; consigner ici uniquement ce que l’exploitant annonce lui-même ou sait.",
+      "authority": "Annonce à l’autorité",
+      "authorityName": "Autorité",
+      "authorityAt": "Annoncée",
+      "authorityNote": "Motif de renonciation ou remarque",
+      "subjects": "Information des personnes concernées",
+      "subjectsAt": "Informées",
+      "subjectsNote": "Motif de renonciation ou remarque"
+    },
+    "source": {
+      "monitoring": "Surveillance / alarme",
+      "security_incident": "Incident de sécurité (console)",
+      "tenant": "Annonce d’une organisation",
+      "data_subject": "Annonce d’une personne concernée",
+      "subprocessor": "Sous-traitant ultérieur",
+      "third_party": "Tiers",
+      "internal": "Constat interne",
+      "other": "Autre"
+    },
+    "role": {
+      "processor": "Sous-traitant (données des organisations)",
+      "controller": "Responsable (données propres de l’exploitant)",
+      "both": "Les deux"
+    },
+    "type": {
+      "confidentiality": "Confidentialité",
+      "integrity": "Intégrité",
+      "availability": "Disponibilité"
+    },
+    "sensitive": {
+      "unknown": "encore ouvert",
+      "yes": "oui",
+      "no": "non"
+    },
+    "category": {
+      "master_data": "Données de base",
+      "contact": "Coordonnées",
+      "protocol_content": "Contenus des procès-verbaux",
+      "financial": "Données financières",
+      "photos_location": "Photos et emplacements",
+      "submissions": "Remises",
+      "credentials": "Données d’accès",
+      "operator_customer": "Données contractuelles et de facturation (exploitant)",
+      "other": "Autres"
+    },
+    "risk": {
+      "unknown": "Pas encore évalué",
+      "none": "Aucun risque",
+      "low": "Faible",
+      "medium": "Moyen",
+      "high": "Élevé"
+    },
+    "authority": {
+      "open": "Ouvert",
+      "not_required": "Pas nécessaire",
+      "notified": "Annoncée"
+    },
+    "subjects": {
+      "open": "Ouvert",
+      "not_required": "Pas nécessaire",
+      "tenant": "Du ressort de l’organisation",
+      "notified": "Informées"
+    },
+    "tenants": {
+      "title": "Organisations concernées",
+      "help": "Chaque organisation concernée reçoit sa propre notification – au plus tard 48 heures après la découverte, quel que soit le risque.",
+      "columns": {
+        "name": "Organisation",
+        "persons": "Personnes (env.)",
+        "notified": "Notifiée (e-mail déclenché)",
+        "actions": "Actions"
+      },
+      "empty": "Aucune organisation saisie pour l’instant.",
+      "deleted": "(supprimée)",
+      "recipients": "{count, plural, one {# compte} other {# comptes}}",
+      "notNotified": "Pas encore notifiée",
+      "remove": "Retirer",
+      "removeFor": "Retirer {name}",
+      "removeConfirm": "Retirer {name} de cette entrée ?",
+      "add": "Ajouter une organisation",
+      "pick": "Rechercher une organisation",
+      "addButton": "Ajouter"
+    },
+    "notify": {
+      "open": "Notifier les organisations",
+      "title": "Notification pour l’entrée {reference}",
+      "calloutTitle": "Communication obligatoire par e-mail",
+      "calloutText": "Les comptes avec « Gérer les paramètres » de chaque organisation sélectionnée reçoivent le texte dans un e-mail séparé. Les autres organisations n’apparaissent ni dans le texte ni comme destinataires – ne pas écrire de noms d’autres organisations dans le texte.",
+      "tenants": "Destinataires",
+      "first": "Notification initiale",
+      "followUp": "Notification complémentaire",
+      "message": "Texte de la notification",
+      "messageHelp": "Modèle tiré du RUNBOOK 28.8.1 avec les données de l’entrée. Remplacer ou supprimer les espaces réservés […].",
+      "send": "{count, plural, one {Envoyer à # organisation} other {Envoyer à # organisations}}",
+      "sent": "{count, plural, one {Notification envoyée à # organisation.} other {Notification envoyée à # organisations.}}",
+      "noRecipients": "Aucun destinataire – notifier par un autre moyen, sinon ne compte pas comme notifiée."
+    },
+    "templates": {
+      "title": "Modèles de texte",
+      "help": "Modèles tirés du RUNBOOK 28.8, remplis avec les données de cette entrée. La notification aux organisations est envoyée directement via « Notifier les organisations ».",
+      "tenantButton": "Notification à une organisation",
+      "subjectsButton": "Information aux personnes concernées",
+      "legalHint": "N’affirmer rien qui ne soit établi. Faire vérifier les textes juridiquement avant la première utilisation.",
+      "textLabel": "Modèle de texte",
+      "copy": "Copier",
+      "copied": "Texte copié.",
+      "copyFailed": "Copie impossible – sélectionner le texte et le copier manuellement.",
+      "placeholder": "[…]",
+      "period": "{from} au {until}",
+      "tenant": "Objet : Notification d’une violation de la sécurité des données – hocX, entrée {reference}\n\nBonjour\n\nEn tant que sous-traitant de votre organisation, nous vous notifions une violation de la sécurité des données selon l’art. 24, al. 3 de la loi fédérale sur la protection des données (LPD) ou l’art. 33, par. 2 du règlement général sur la protection des données (RGPD). Notification initiale, état au {placeholder}.\n\nCe qui s’est passé : {nature}\n\nQuand : {period}. Nous en avons eu connaissance le {discovered}.\n\nDonnées de votre organisation concernées : {categories}, environ {persons} personnes ou {records} enregistrements. Données sensibles ou données de mineurs : {sensitive}.\n\nConséquences possibles : {consequences}\n\nCe que nous avons fait et faisons encore : {measures}\n\nCe que nous vous recommandons : {placeholder}\n\nEncore ouvert : {placeholder}\n\nVotre organisation est responsable de ces données. Veuillez vérifier si vous devez annoncer la violation au Préposé fédéral à la protection des données et à la transparence (PFPDT) ou à votre autorité de contrôle et informer les personnes concernées. Si le RGPD s’applique à vous, le délai de 72 heures court à partir de la présente communication. Nous vous soutenons avec toutes les informations dont nous disposons.\n\nPersonne de contact : {contact}\n\nMeilleures salutations",
+      "subjects": "Objet : Information importante concernant vos données\n\nBonjour {placeholder}\n\nNous vous informons d’un incident qui concerne vos données.\n\nCe qui s’est passé : {nature}\n\nVos données concernées : {categories}. Ne sont pas concernées : {placeholder}\n\nCe que cela peut signifier pour vous : {consequences}\n\nCe que nous avons fait : {measures}\n\nCe que vous pouvez faire : {placeholder}\n\nPour toute question, vous pouvez nous joindre à {contact}.\n\nNous regrettons que cela se soit produit.\n\nMeilleures salutations"
     }
   }
 }

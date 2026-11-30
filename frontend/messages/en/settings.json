@@ -247,5 +247,25 @@
       "deleteText": "Your account belongs to {tenant}. If you want it deleted, contact the administrators of your organisation.",
       "deleteTextNoTenant": "If you want your account deleted, contact the administrators of your organisation."
     }
+  },
+  "legalNotice": {
+    "dpa": {
+      "title": "New version {version} of the data processing agreement",
+      "intro": "The operator of hocX has published version {version} of the data processing agreement (valid from {date}). As an administrator of {tenant}, you can review and accept it.",
+      "previous": "Until it is accepted, the accepted version {version} remains in force for your organisation.",
+      "noPrevious": "Your organisation has not accepted any version yet.",
+      "noLock": "Nothing is locked. This notice will appear again until the version has been accepted.",
+      "later": "Later",
+      "review": "Review and accept"
+    },
+    "subprocessors": {
+      "title": "Change to the subprocessors",
+      "intro": "The operator of hocX is informing you of a change to the list of subprocessors. These are the service providers involved in processing the data of {tenant}.",
+      "effective": "The change applies from {date}.",
+      "messageLabel": "Notice from the operator",
+      "hint": "If you have objections, contact the operator. This notice is shown only once.",
+      "view": "View list",
+      "acknowledge": "Acknowledged"
+    }
   }
 }

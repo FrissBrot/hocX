@@ -13,7 +13,9 @@ import { can } from "@/lib/permissions";
 import { ContextVisibilityModule } from "@/types/api";
 
 // Datenschutz-Einstellungen des aktiven Mandanten (nur Mandanten-Admins).
-export default async function TenantPrivacyPage() {
+export default async function TenantPrivacyPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  // ?dpa=review (Popup «Ansehen und annehmen», Mail): Vertragstext gleich geöffnet
+  const dpaReview = (await searchParams).dpa === "review";
   const session = await requireSession();
   if (!can(session, "settings.manage")) {
     redirect("/");
@@ -28,7 +30,7 @@ export default async function TenantPrivacyPage() {
     // Auftragsbearbeitungsvertrag (LEG-003): Stand, aktuelle Version, Verlauf
     backendFetchWithSession<DpaState>("/api/dpa"),
   ]);
-  const content = state ? <PrivacySettings initialState={state} fileVisibility={fileVisibility} dpa={dpa} /> : null;
+  const content = state ? <PrivacySettings initialState={state} fileVisibility={fileVisibility} dpa={dpa} dpaReview={dpaReview} /> : null;
 
   return (
     <AppShell initialSession={session}>

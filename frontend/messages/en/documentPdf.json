@@ -740,7 +740,9 @@
       "cloudImportDone": "File import finished",
       "cloudImportFailed": "File import interrupted",
       "incidentNotice": "Suspicious sign-in attempts at {tenant}",
-      "subprocessorsChanged": "Change to the subprocessors"
+      "subprocessorsChanged": "Change to the subprocessors",
+      "dpaPublished": "New version of the data processing agreement",
+      "privacyBreach": "Notification of a personal data breach"
     },
     "weekday": {
       "0": "Monday",
@@ -872,7 +874,18 @@
       "subprocessorsHint": "You receive this notice because you manage the organisation's settings. Please review the list; if you have objections, contact the operator.",
       "subprocessorsButton": "View list",
       "subprocessorsEffective": "The change applies from {date}.",
-      "subprocessorsMessageLabel": "Message from the operator:"
+      "subprocessorsMessageLabel": "Message from the operator:",
+      "dpaSubject": "hocX: data processing agreement version {version}",
+      "dpaBody": "The operator of hocX has published version {version} of the data processing agreement for {tenant}.",
+      "dpaValidFrom": "Valid from {date}.",
+      "dpaPrevious": "Until it is accepted, the accepted version {version} remains in force.",
+      "dpaNoPrevious": "Your organisation has not accepted any version yet.",
+      "dpaHint": "You receive this notice because you manage the organisation's settings. Review and accept it under Settings › Privacy.",
+      "dpaButton": "Review and accept",
+      "mandatory": "Mandatory notice to the organisation's administrators; it cannot be turned off.",
+      "breachSubject": "hocX: notification of a personal data breach – {tenant} ({reference})",
+      "breachIntro": "As the processor for {tenant}, the operator of hocX is notifying you of a personal data breach (entry {reference}):",
+      "breachHint": "You receive this notice because you manage the organisation's settings. Your organisation is the controller of the data and decides on notifications to the authority and to the people concerned."
     }
   },
   "eventField": {

@@ -105,6 +105,8 @@ const NAV: AdminNavGroup[] = [
       { href: "/admin/document-templates", labelKey: "nav.documentTemplates", icon: "documents" },
       // 1.7: Auftragsbearbeitungsvertrag und Unterauftragsbearbeiter (Ändern verlangt owner)
       { href: "/admin/legal", labelKey: "nav.legal", icon: "policy", ownerOnly: true, keywordsKey: "keywords.legal" },
+      // 1.10: Verzeichnis der Datenschutzverletzungen (DSV Art. 15, DSGVO Art. 33 Abs. 5), nur owner
+      { href: "/admin/privacy-breaches", labelKey: "nav.privacyBreaches", icon: "incidents", ownerOnly: true, keywordsKey: "keywords.privacyBreaches" },
       // 1.5.1: read-only Einstellungsseiten
       { href: "/admin/settings/security", labelKey: "nav.settingsSecurity", icon: "policy", keywordsKey: "keywords.settingsSecurity" },
       { href: "/admin/settings/integrations", labelKey: "nav.settingsIntegrations", icon: "settings", ownerOnly: true, keywordsKey: "keywords.settingsIntegrations" },

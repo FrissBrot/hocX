@@ -8,6 +8,32 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Neue Version des Auftragsbearbeitungsvertrags: Popup und Mail.** Veröffentlicht der Betreiber
+  eine neue AVV-Version (Konsole › Rechtliches), erhalten die Vereins-Admins (*Einstellungen
+  verwalten*) eine Pflichtmitteilung per E-Mail (im Veröffentlichen-Dialog abwählbar) und sehen ab
+  dem Gültig-ab-Datum beim nächsten Öffnen von hocX ein Popup «Ansehen und annehmen» / «Später». Es
+  erscheint in jeder neuen Sitzung wieder, bis die Version angenommen ist; bis dahin gilt die zuletzt
+  angenommene Fassung weiter, nichts wird gesperrt. Die Annahme bleibt mit Version, Zeit, Konto und
+  Rolle im Verein sichtbar (Einstellungen › Datenschutz).
+- **Geänderte Unterauftragsbearbeiter: einmaliges Popup.** Nach «Vereine informieren» sehen die
+  Vereins-Admins neben der Mail beim nächsten Öffnen einmal ein Popup mit Datum und Mitteilung des
+  Betreibers (Migration `0430_legal_notice_ack`).
+- **Verzeichnis der Datenschutzverletzungen** (DSV Art. 15, DSGVO Art. 33 Abs. 5) in der Konsole
+  unter Einstellungen › Datenschutzverletzungen (nur Owner, Änderungen mit Passkey, alles im
+  Audit-Log inkl. Ansehen): Entdeckung und Zeitraum, Quelle, Art und Schutzrichtung, Rolle des
+  Betreibers, Datenkategorien und Zahlen (keine Personendaten Betroffener), Risiko, Massnahmen,
+  Meldung an Behörde und Betroffene, betroffene Vereine mit Frist 48 h (Kennzahl «Frist verpasst»),
+  Meldung an die Vereins-Admins direkt aus dem Eintrag (Vorlage RUNBOOK 28.8.1, je Verein eigene
+  Mail) und Mustertexte. Aufbewahrung 5 Jahre ab Abschluss bzw. letzter Meldung, Job
+  `privacy_breach_retention` (täglich). Migration `0431_privacy_breach`, Passkey-Zweck `privacy-breach`.
+
+### Wichtig beim Update
+
+- Wer das Verzeichnis bisher ausserhalb der Anwendung geführt hat (RUNBOOK 28.6), überträgt die
+  Einträge von Hand in die Konsole.
+
 ## [1.9.0] - 2026-11-30
 
 ### Neu

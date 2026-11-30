@@ -99,7 +99,10 @@ describe("AdminDpa (Plattform-Admin › Rechtliches)", () => {
 
   it("veröffentlicht erst im Bestätigungsdialog (nicht umkehrbar, mit Passkey)", async () => {
     stepUpFetchMock.mockResolvedValue({});
-    browserApiFetchMock.mockImplementation((path: string) => Promise.resolve(path.includes("acceptances") ? acceptances : [{ ...draft, published_at: "2026-11-28T11:00:00Z", is_current: true }]));
+    browserApiFetchMock.mockImplementation((path: string) => Promise.resolve(
+      path.includes("notify-preview") ? { tenants: 2, recipients: 3 }
+        : path.includes("acceptances") ? acceptances : [{ ...draft, published_at: "2026-11-28T11:00:00Z", is_current: true }],
+    ));
     render(<AdminDpa initialVersions={[draft]} initialAcceptances={acceptances} />);
 
     const row = screen.getByRole("button", { name: "Version 1.0" }).closest("tr")!;
@@ -112,8 +115,11 @@ describe("AdminDpa (Plattform-Admin › Rechtliches)", () => {
 
     fireEvent.click(within(row).getByRole("button", { name: "Veröffentlichen" }));
     dialog = screen.getByRole("dialog", { name: "Version 1.0 veröffentlichen?" });
+    // 1.10: Mail an die Vereins-Admins ist standardmässig an, der Empfängerkreis steht dabei
+    expect(within(dialog).getByRole("switch", { name: "Organisationen per E-Mail informieren" })).toBeChecked();
+    expect(await within(dialog).findByText(/2 Organisationen, 3 Konten/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Unwiderruflich veröffentlichen" }));
-    await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("platform-settings", "/api/admin/dpa/versions/d1/publish", { method: "POST", body: "" }));
+    await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("platform-settings", "/api/admin/dpa/versions/d1/publish", { method: "POST", body: JSON.stringify({ notify: true }) }));
     expect((await screen.findAllByText("Aktuell")).length).toBeGreaterThan(0);
   });
 

@@ -444,6 +444,17 @@ async def security_incident_retention_loop() -> None:
     )
 
 
+async def privacy_breach_retention_loop() -> None:
+    """Verzeichnis der Datenschutzverletzungen (1.10): abgeschlossene Einträge 5 Jahre nach Abschluss
+    bzw. letzter Meldung löschen (services/privacy_breach_service.py::purge)."""
+    from app.services import privacy_breach_service
+
+    await run_advisory_locked_loop(
+        name="privacy_breach_retention", interval_seconds=24 * 60 * 60,
+        task=lambda db: {"deleted": privacy_breach_service.purge(db)},
+    )
+
+
 async def protocol_change_log_cleanup_loop() -> None:
     """Änderungsverlauf der Protokolle (Collaboration 1.7, Migration 0284) nach
     protocol_change_log_retention_days (365 Tage) löschen (Datenschutz)."""
@@ -530,6 +541,7 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     storage_purge_loop,
     auth_security_maintenance_loop,
     security_incident_retention_loop,
+    privacy_breach_retention_loop,
     password_breach_recheck_loop,
     protocol_change_log_cleanup_loop,
     claude_access_cleanup_loop,

@@ -886,11 +886,100 @@ def render_subprocessors_changed(
     )
 
 
+# ── Mitteilung des Betreibers: neue Version des Auftragsbearbeitungsvertrags ──
+
+
+def render_dpa_published(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Neue AVV-Version veröffentlicht (1.10): Version, Gültig-ab, bisher angenommene Fassung gilt
+    bis zur Annahme weiter; Link in die Einstellungen › Datenschutz (nur mit Login)."""
+    brand = brand or Brand(tenant_name)
+    item = items[-1]
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    body = text(lang, "email.platform.dpaBody", tenant=tenant_name, version=str(item.get("version") or ""))
+    try:
+        valid_from = date.fromisoformat(str(item.get("valid_from"))).strftime("%d.%m.%Y") if item.get("valid_from") else None
+    except ValueError:
+        valid_from = None
+    html_parts = [_kicker(text(lang, "email.kicker.platform")), _title(text(lang, "email.title.dpaPublished")), _greeting(greeting, body)]
+    plain = [greeting, "", body, ""]
+    if valid_from:
+        line = text(lang, "email.platform.dpaValidFrom", date=valid_from)
+        html_parts.append(_p(escape(line), weight=600))
+        plain += [line, ""]
+    previous = str(item.get("previous") or "").strip()
+    keep = text(lang, "email.platform.dpaPrevious", version=previous) if previous else text(lang, "email.platform.dpaNoPrevious")
+    html_parts.append(_p(escape(keep)))
+    plain += [keep, ""]
+    hint = text(lang, "email.platform.dpaHint")
+    html_parts.append(_p(escape(hint), size=13, color=MUTED))
+    plain += [hint, ""]
+    if base_url and can_login:
+        url = f"{base_url}/tenant-settings/privacy?dpa=review"
+        button = text(lang, "email.platform.dpaButton")
+        html_parts.append(_button(button, url))
+        plain += [f"{button}: {url}", ""]
+    return _finish(
+        subject=text(lang, "email.platform.dpaSubject", version=str(item.get("version") or "")), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)),
+        footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False, extra=(text(lang, "email.platform.mandatory"),)),
+        plain=plain,
+    )
+
+
+# ── Mitteilung des Betreibers: Verletzung der Datensicherheit (Verzeichnis, RUNBOOK 28.8.1) ──
+
+
+def render_privacy_breach(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Meldung einer Verletzung der Datensicherheit an die Vereins-Admins. Der Text stammt vom
+    Betreiber (Vorlage RUNBOOK 28.8.1, im Plattform-Admin bearbeitet) und wird escaped; je Verein
+    eine eigene Mail, nie andere Vereine im Text oder als Empfänger. Landen mehrere Meldungen in
+    einer Mail (Erst- und Nachmeldung oder zwei Einträge vor dem nächsten Versandlauf), stehen ALLE
+    Texte darin, in der Reihenfolge ihres Entstehens - keine Pflichtmitteilung geht verloren."""
+    del base_url
+    brand = brand or Brand(tenant_name)
+    references = list(dict.fromkeys(str(item.get("reference") or "") for item in items))
+    joined = ", ".join(ref for ref in references if ref)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    intro = text(lang, "email.platform.breachIntro", tenant=tenant_name, reference=joined)
+    html_parts = [
+        _kicker(text(lang, "email.kicker.incident"), RED), _title(text(lang, "email.title.privacyBreach")), _greeting(greeting, intro),
+    ]
+    plain = [greeting, "", intro, ""]
+    for item in items:
+        message = str(item.get("message") or "").strip()
+        if not message:
+            continue
+        if len(items) > 1:
+            heading = str(item.get("reference") or "")
+            html_parts.append(_p(escape(heading), weight=600, margin="0 0 8px"))
+            plain += [heading]
+        paragraphs = [part.strip() for part in message.replace("\r\n", "\n").split("\n\n") if part.strip()]
+        for part in paragraphs:
+            html_parts.append(_p(escape(part).replace("\n", "<br>")))
+        plain += [message, ""]
+    hint = text(lang, "email.platform.breachHint")
+    html_parts.append(_box(escape(hint), background=AMBER_SOFT, color=AMBER))
+    plain += [hint, ""]
+    return _finish(
+        subject=text(lang, "email.platform.breachSubject", tenant=tenant_name, reference=joined),
+        brand=brand, label=_via(lang), card=_card("".join(html_parts)),
+        footer=_footer(lang, tenant_name, base_url=None, can_login=can_login, settings=False, extra=(text(lang, "email.platform.mandatory"),)),
+        plain=plain,
+    )
+
+
 FINE_RENDERERS = {
     "fine.upcoming": render_fine_upcoming, "fine.issued": render_fine_issued, "submission.withdrawn": render_submission_withdrawn,
     "cloud_import": render_cloud_import, "security.incident_notice": render_incident_notice,
     "integration": render_integration,
     "platform.subprocessors": render_subprocessors_changed,
+    "platform.dpa": render_dpa_published, "platform.privacy_breach": render_privacy_breach,
 }
 
 

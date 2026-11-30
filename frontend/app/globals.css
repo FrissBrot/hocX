@@ -13813,3 +13813,10 @@ a.export-step-meta {
 .file-detail-upload-job {
   font-size: var(--text-sm);
 }
+
+/* Hinweis des Betreibers beim Öffnen (1.10, components/settings/legal-notice-prompt.tsx):
+   Text des Betreibers mit seinen Zeilenumbrüchen */
+.legal-notice-message {
+  margin: 0;
+  white-space: pre-wrap;
+}

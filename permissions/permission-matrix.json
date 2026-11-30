@@ -1711,6 +1711,18 @@
         "admin"
       ]
     },
+    "GET /api/legal-notices": {
+      "handler": "dpa.get_legal_notices",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/legal-notices/subprocessors/ack": {
+      "handler": "dpa.acknowledge_subprocessor_notice",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/list-entries": {
       "handler": "lists.list_all_entries",
       "allowed": [

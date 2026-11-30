@@ -20,6 +20,7 @@ from app.core.admin_security import CurrentAdmin, get_current_admin, require_adm
 from app.core.admin_step_up import require_step_up
 from app.core.db import get_db
 from app.models.legal_entities import DpaVersion, TenantDpaAcceptance
+from app.notifications import platform as platform_notices
 from app.services import dpa_service
 from app.services.audit_service import AuditService
 
@@ -48,6 +49,21 @@ class AdminDpaVersionRead(BaseModel):
 
 class AdminDpaVersionDetail(AdminDpaVersionRead):
     body_markdown: str
+    # Nur in der Antwort auf «Veröffentlichen»: Zahl der benachrichtigten Konten (None = keine Mail)
+    notified_recipients: int | None = None
+
+
+class AdminDpaPublish(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Vereins-Admins per E-Mail informieren (Standard, 1.10). Aus nur für eine bewusst stille
+    # Veröffentlichung; das Popup beim Öffnen erscheint so oder so.
+    notify: bool = True
+
+
+class AdminDpaRecipientPreview(BaseModel):
+    tenants: int
+    recipients: int
 
 
 class AdminDpaVersionCreate(BaseModel):
@@ -158,19 +174,34 @@ def delete_dpa_version(version_id: uuid.UUID, db: Session = Depends(get_db), adm
     db.commit()
 
 
+@router.get("/dpa/notify-preview", response_model=AdminDpaRecipientPreview, dependencies=[Depends(require_admin_owner)])
+def preview_dpa_notice(db: Session = Depends(get_db)):
+    """Empfängerkreis der Mail beim Veröffentlichen: Zahl der Vereine und Konten mit settings.manage."""
+    return AdminDpaRecipientPreview(**platform_notices.recipient_preview(db))
+
+
 @router.post("/dpa/versions/{version_id}/publish", response_model=AdminDpaVersionDetail, dependencies=[Depends(require_step_up("platform-settings"))])
-def publish_dpa_version(version_id: uuid.UUID, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner)):
+def publish_dpa_version(
+    version_id: uuid.UUID, payload: AdminDpaPublish | None = None, db: Session = Depends(get_db),
+    admin: CurrentAdmin = Depends(require_admin_owner),
+):
     """Veröffentlichen: ab jetzt sehen Vereine diese Version (sobald Gültig-ab erreicht ist) und
-    können sie annehmen. Nicht umkehrbar."""
+    können sie annehmen. Nicht umkehrbar. Standardmässig erhalten die Vereins-Admins eine Mail
+    (Pflichtmitteilung); beim nächsten Öffnen von hocX erscheint ab Gültig-ab ein Popup."""
+    notify = payload.notify if payload is not None else True
     row = _get_or_404(db, version_id)
     try:
         dpa_service.publish(db, row, admin_id=admin.admin_id)
     except dpa_service.DpaError as exc:
         raise _conflict(exc) from None
+    result = platform_notices.notify_dpa_published(db, row) if notify else None
     audit.log(db, action="admin.dpa_version_published", actor_email=admin.email, entity_type="dpa_version", entity_id=row.id,
-              details={"version": row.version, "valid_from": row.valid_from.isoformat(), "content_sha256": row.content_sha256})
+              details={"version": row.version, "valid_from": row.valid_from.isoformat(), "content_sha256": row.content_sha256,
+                       "notified": result})
     db.commit()
-    return _detail(db, row)
+    detail = _detail(db, row)
+    detail.notified_recipients = result["recipients"] if result is not None else None
+    return detail
 
 
 @router.get("/dpa/acceptances")

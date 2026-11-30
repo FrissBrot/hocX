@@ -14,6 +14,7 @@ import { PROFILE_HREF, profileHrefFromLink, profileSectionFromPath, profileSecti
 import { ShellAccountProvider, type ShellAccount } from "@/contexts/shell-account-context";
 import { getRuntimeConfig } from "@/lib/runtime-config";
 import { SessionInfo } from "@/types/api";
+import { can } from "@/lib/permissions";
 
 import {
   activeSettingsLink,
@@ -58,6 +59,8 @@ const GlobalSearch = dynamic(() => import("@/components/search/global-search").t
 
 // Shortcut-Hilfe («?»): erst beim Oeffnen laden.
 const ShortcutHelp = dynamic(() => import("@/components/ui/shortcut-help").then((m) => m.ShortcutHelp), { ssr: false });
+// Hinweise des Betreibers (neue AVV-Version, geänderte Unterauftragsbearbeiter): nur für Vereins-Admins
+const LegalNoticePrompt = dynamic(() => import("@/components/settings/legal-notice-prompt").then((m) => m.LegalNoticePrompt), { ssr: false });
 
 // Sitzungspruefung im Browser: Jede Seite liefert die serverseitig frisch geladene Sitzung als
 // initialSession mit; ein eigener Abruf von /api/auth/session ist daher nur noetig, wenn keine
@@ -684,6 +687,14 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
             ) : null}
             {desktop ? <MfaGraceBanner until={session?.mfa_grace_until} onSetup={() => openProfile(profileSectionHref("security"))} /> : null}
             <InstallAppPrompt />
+            {session && can(session, "settings.manage") ? (
+              <LegalNoticePrompt
+                tenantId={session.current_tenant?.id ?? null}
+                tenantName={session.current_tenant?.name ?? ""}
+                enabled
+                pathname={pathname}
+              />
+            ) : null}
             <SettingsFrame groups={settingsGroups} pathname={pathname} enabled={desktop && inSettings && usesSettingsFrame(pathname)}>
               <ShellAccountProvider value={account}>{children}</ShellAccountProvider>
             </SettingsFrame>

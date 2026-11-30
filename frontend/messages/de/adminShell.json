@@ -42,7 +42,8 @@
     "settingsSystem": "Technik",
     "cloudImports": "Datei-Importe",
     "legal": "Rechtliches",
-    "claudeAccess": "Claude-Zugriff"
+    "claudeAccess": "Claude-Zugriff",
+    "privacyBreaches": "Datenschutzverletzungen"
   },
   "keywords": {
     "pricing": "Preise Pläne Features Speicherpakete Umbuchung",
@@ -55,7 +56,8 @@
     "settingsSystem": "Version Umgebung Migration Datenbank Domains Katalog",
     "cloudImports": "Import OneDrive SharePoint Cloud ZIP Takeout",
     "legal": "AVV Auftragsbearbeitung Vertrag Unterauftragsbearbeiter Datenschutz DPA",
-    "claudeAccess": "Claude KI MCP Connector Anthropic Notschalter"
+    "claudeAccess": "Claude KI MCP Connector Anthropic Notschalter",
+    "privacyBreaches": "Verzeichnis Datenschutzverletzung Vorfall Meldung EDÖB DSGVO Art. 33 Datenpanne"
   },
   "actions": {
     "themeLight": "Darstellung: hell",

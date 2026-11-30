@@ -13,6 +13,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { Pagination } from "@/components/ui/pagination";
+import { Switch } from "@/components/ui/switch";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { stepUpFetch } from "@/lib/admin-step-up";
@@ -120,12 +121,26 @@ export function AdminDpa({
   const [form, setForm] = useState<Form | null>(null);
   const [viewing, setViewing] = useState<AdminDpaVersionDetail | null>(null);
   const [publishing, setPublishing] = useState<AdminDpaVersion | null>(null);
+  // 1.10: Mail an die Vereins-Admins beim Veröffentlichen (Standard an) und Empfängerkreis vorab
+  const [notify, setNotify] = useState(true);
+  const [recipients, setRecipients] = useState<{ tenants: number; recipients: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const today = todayIso();
 
   useEffect(() => {
     onChange?.({ versions, acceptances });
   }, [versions, acceptances, onChange]);
+
+  useEffect(() => {
+    if (!publishing) return;
+    setNotify(true);
+    setRecipients(null);
+    const controller = new AbortController();
+    browserApiFetch<{ tenants: number; recipients: number }>(`${API}/notify-preview`, { signal: controller.signal })
+      .then(setRecipients)
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [publishing]);
 
   const current = versions.find((item) => item.is_current) ?? null;
   const planned = versions
@@ -216,11 +231,16 @@ export function AdminDpa({
     if (!publishing || busy) return;
     setBusy(true);
     try {
-      await stepUpFetch("platform-settings", `${API}/versions/${publishing.id}/publish`, { method: "POST", body: "" });
+      const result = await stepUpFetch<AdminDpaVersionDetail & { notified_recipients: number | null }>(
+        "platform-settings", `${API}/versions/${publishing.id}/publish`, { method: "POST", body: JSON.stringify({ notify }) },
+      );
       setPublishing(null);
       await reloadVersions();
       await loadAcceptances(status, 0);
-      toast(t("published"), "success");
+      toast(
+        result?.notified_recipients != null ? t("publishedNotified", { count: result.notified_recipients }) : t("published"),
+        "success",
+      );
     } catch (error) {
       toast(errorText(error, t("saveFailed")), "error");
     } finally {
@@ -508,6 +528,14 @@ export function AdminDpa({
                 : t("publishDialog.textNow", { tenants })}</p>
               <p>{t("publishDialog.legalCheck")}</p>
             </AdminCallout>
+            <Switch
+              checked={notify}
+              onChange={setNotify}
+              label={t("publishDialog.notify")}
+              help={recipients
+                ? t("publishDialog.notifyHelp", { tenants: recipients.tenants, recipients: recipients.recipients })
+                : t("publishDialog.notifyHelpUnknown")}
+            />
             <p className="field-help">{t("stepUpNote")}</p>
             <div className="modal-actions">
               <button type="button" className="button-ghost" onClick={() => setPublishing(null)}>{tCommon("cancel")}</button>

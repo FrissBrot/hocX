@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 805 (Plattform-Admin: 202)
-- Mandanten-Routen mit Rechteprüfung: 505
+- Routen gesamt: 816 (Plattform-Admin: 211)
+- Mandanten-Routen mit Rechteprüfung: 507
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 98
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 32
@@ -455,6 +455,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/integrations/openholidays/preview` | integrations.manage |
 | `GET /api/integrations/providers` | integrations.manage |
 | `PATCH /api/integrations/sources/{source_id}` | integrations.manage |
+| `GET /api/legal-notices` | settings.manage |
+| `POST /api/legal-notices/subprocessors/ack` | settings.manage |
 | `GET /api/list-entries` | meetings.edit |
 | `DELETE /api/list-entries/{list_entry_id}` | meetings.edit |
 | `PATCH /api/list-entries/{list_entry_id}` | meetings.edit |

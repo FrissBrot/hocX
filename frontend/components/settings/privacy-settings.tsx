@@ -30,7 +30,7 @@ export function isValidNoticeUrl(value: string): boolean {
 }
 
 // Mandanten-Einstellungen → Datenschutz (nur Mandanten-Admins).
-export function PrivacySettings({ initialState, fileVisibility, dpa }: { initialState: PrivacySettingsState; fileVisibility?: ContextVisibilityModule[] | null; dpa?: DpaState | null }) {
+export function PrivacySettings({ initialState, fileVisibility, dpa, dpaReview = false }: { initialState: PrivacySettingsState; fileVisibility?: ContextVisibilityModule[] | null; dpa?: DpaState | null; dpaReview?: boolean }) {
   const t = useTranslations("tenantSettings.privacy");
   const toast = useToast();
   const [state, setState] = useState(initialState);
@@ -54,7 +54,7 @@ export function PrivacySettings({ initialState, fileVisibility, dpa }: { initial
     <div className="docverify">
       <div className="grid docverify-main">
         <p className="muted docverify-intro">{t("intro")}</p>
-        {dpa ? <DpaSection initialState={dpa} /> : null}
+        {dpa ? <DpaSection initialState={dpa} autoOpen={dpaReview} /> : null}
         <section className="card docverify-card settings-anchor" id="privacy-statistics">
           <div className="docverify-card-head">
             <h2 className="docverify-heading">{t("statisticsTitle")}</h2>
