@@ -199,6 +199,7 @@ def test_lifespan_runs_the_check_before_anything_else():
 def test_backend_warns_in_production_when_it_sees_migration_secrets(monkeypatch, caplog, capsys):
     """Ohne Abbruch (Quellcode-Instanz mit env_file), aber sichtbar; nur Namen, nie Werte."""
     _configure(monkeypatch, environment="production", app_database_url=APP_URL)
+    monkeypatch.delenv("HOCX_RELEASE_STACK", raising=False)
     owner_url = f"postgresql+psycopg://hocx:{secrets.token_hex(8)}@db:5432/hocx"
     monkeypatch.setenv("DATABASE_URL", owner_url)
     monkeypatch.setenv("GEO_DB_PASSWORD_FILE", "/run/secrets/geo_db_password")
@@ -235,3 +236,63 @@ def test_mounted_migration_secret_files_are_detected(tmp_path):
     (tmp_path / "app_database_url").write_text("x", encoding="utf-8")
     assert db_role_guard.exposed_migration_secrets({}, secrets_dir=str(tmp_path)) == ["DATABASE_URL"]
     assert db_role_guard.exposed_migration_secrets({}, secrets_dir=str(tmp_path / "fehlt")) == []
+
+
+# --- 1.9.1: im Release-Stack hart -----------------------------------------------------------
+
+
+def test_backend_refuses_release_stack_start_when_it_sees_migration_secrets(monkeypatch, capsys):
+    """docker-compose.release.yml setzt HOCX_RELEASE_STACK=true: dort bricht der Start ab, bevor die
+    Datenbank angefragt wird; die Meldung nennt nur Namen."""
+    _configure(monkeypatch, environment="production", app_database_url=APP_URL)
+    owner_url = f"postgresql+psycopg://hocx:{secrets.token_hex(8)}@db:5432/hocx"
+    monkeypatch.setenv("HOCX_RELEASE_STACK", "true")
+    monkeypatch.setenv("DATABASE_URL", owner_url)
+    engine = _FakeEngine(rolname="hocx_app", rolsuper=False, rolbypassrls=False)
+    with pytest.raises(RuntimeError, match="migration-only secrets"):
+        db_role_guard.validate_startup(engine)
+    err = capsys.readouterr().err
+    assert "FATAL:" in err and "DATABASE_URL" in err and owner_url not in err
+    assert engine.statements == []
+
+
+def test_release_stack_detects_mounted_secret_file(monkeypatch, tmp_path):
+    _configure(monkeypatch, environment="production", app_database_url=APP_URL)
+    for name in db_role_guard.MIGRATION_ONLY_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+        monkeypatch.delenv(f"{name}_FILE", raising=False)
+    (tmp_path / "app_db_password").write_text("x", encoding="utf-8")
+    monkeypatch.setattr(db_role_guard, "SECRETS_DIR", str(tmp_path))
+    monkeypatch.setenv("HOCX_RELEASE_STACK", "1")
+    with pytest.raises(RuntimeError, match="APP_DB_PASSWORD"):
+        db_role_guard.validate_startup(_FakeEngine(rolname="hocx_app", rolsuper=False, rolbypassrls=False))
+
+
+def test_release_stack_without_migration_secrets_starts(monkeypatch):
+    _configure(monkeypatch, environment="production", app_database_url=APP_URL)
+    for name in db_role_guard.MIGRATION_ONLY_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+        monkeypatch.delenv(f"{name}_FILE", raising=False)
+    monkeypatch.setattr(db_role_guard, "SECRETS_DIR", "/nonexistent-hocx-secrets")
+    monkeypatch.setenv("HOCX_RELEASE_STACK", "true")
+    db_role_guard.validate_startup(_FakeEngine(rolname="hocx_app", rolsuper=False, rolbypassrls=False))
+
+
+@pytest.mark.parametrize("value", ["", "false", "0", "no"])
+def test_release_stack_marker_values(value):
+    assert db_role_guard.is_release_stack({"HOCX_RELEASE_STACK": value}) is False
+    assert db_role_guard.is_release_stack({}) is False
+    assert db_role_guard.is_release_stack({"HOCX_RELEASE_STACK": "TRUE"}) is True
+
+
+def test_release_marker_only_in_release_compose():
+    """Die Quellcode-, Dev-, E2E- und Test-Stacks dürfen die Kennung nicht setzen (sonst bricht die
+    Quellcode-Instanz mit env_file ab); der Release-Stack setzt sie genau beim Backend."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    if not (root / "docker-compose.release.yml").exists():
+        pytest.skip("Compose-Dateien nicht eingebunden (nur backend/ gemountet)")
+    for name in ("docker-compose.yml", "docker-compose.dev.yml", "docker-compose.e2e.yml", "docker-compose.tests.yml"):
+        assert "HOCX_RELEASE_STACK" not in (root / name).read_text(encoding="utf-8"), name
+    assert (root / "docker-compose.release.yml").read_text(encoding="utf-8").count("HOCX_RELEASE_STACK:") == 1

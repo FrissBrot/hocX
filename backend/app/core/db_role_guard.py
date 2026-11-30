@@ -12,8 +12,10 @@ Prozessart eindeutig ist, prüft ``validate_for_production`` die Variable schon 
 
 Seit 1.8.1 (Security-Audit M1, A-01/F-01) migriert im Release-Stack der Einmal-Dienst ``migrate``;
 das laufende Backend bekommt weder die Owner-URL noch Rollenpasswörter. Sieht der Start in
-Produktion trotzdem eine Owner-URL (z. B. über ein lokales Compose-Override), meldet er das als
-Warnung - kein Abbruch, die Quellcode-Instanz mit ``env_file: .env`` darf als Produktion laufen.
+Produktion trotzdem eine Owner-URL (z. B. über ein lokales Compose-Override), bricht er ab, sofern
+er im Release-Stack läuft (``HOCX_RELEASE_STACK=true``, nur in ``docker-compose.release.yml`` gesetzt;
+seit 1.9.1). Die Quellcode-Instanz (``docker-compose.yml`` mit ``env_file: .env``, darf als
+Produktion laufen), CI und Tests setzen die Kennung nicht und bekommen nur eine Warnung.
 """
 from __future__ import annotations
 
@@ -77,6 +79,16 @@ def exposed_migration_secrets(environ=None, secrets_dir: str | None = None) -> l
     ]
 
 
+# Kennung des Release-Stacks (docker-compose.release.yml, Dienst backend). Bewusst eine Umgebungs-
+# variable der Compose-Datei und nicht im Image: dasselbe Image läuft auch in der Quellcode-Instanz.
+RELEASE_STACK_VARIABLE = "HOCX_RELEASE_STACK"
+
+
+def is_release_stack(environ=None) -> bool:
+    environ = os.environ if environ is None else environ
+    return (environ.get(RELEASE_STACK_VARIABLE) or "").strip().lower() in {"1", "true", "yes"}
+
+
 def validate_startup(engine=None) -> None:
     if settings.is_production and not (settings.app_database_url or "").strip():
         _fatal(
@@ -84,6 +96,12 @@ def validate_startup(engine=None) -> None:
             "row-level security would be ineffective. Run scripts/deploy.sh (creates the role hocx_app)."
         )
     if settings.is_production and (exposed := exposed_migration_secrets()):
+        if is_release_stack():
+            _fatal(
+                f"The backend sees migration-only secrets ({', '.join(exposed)}): the owner URL and role "
+                "passwords belong only to the one-shot service migrate (RUNBOOK «Migrationsdienst»). "
+                "Remove them from docker-compose.local.yml or other overrides."
+            )
         logger.warning(
             "Das laufende Backend sieht Migrations-Secrets (%s): Owner-URL und Rollenpasswörter gehören nur "
             "in den Einmal-Dienst migrate (RUNBOOK «Migrationsdienst»). Compose-Overrides prüfen.",
