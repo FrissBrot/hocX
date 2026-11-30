@@ -39,7 +39,8 @@ test.describe("Bestätigungsseite ohne Anmeldung", () => {
     await mockConfirm(page, false);
     await page.goto("/auth/confirm-email#token=e2e-token");
     await expect(page.getByRole("heading", { name: "Diese Adresse ist schon vergeben" })).toBeVisible();
-    await expect(page.getByRole("alert")).toContainText("Musterverein Seeland");
+    // Neben der Meldung gibt es den Routen-Ansager von Next (ebenfalls role=alert)
+    await expect(page.getByRole("alert").filter({ hasText: "Musterverein Seeland" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Bestätigen", exact: true })).toHaveCount(0);
   });
 
