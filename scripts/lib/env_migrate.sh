@@ -157,6 +157,50 @@ migrate_env_file() {
     changed=true
   done
 
+  # 1.9.1 (Security-Audit 2026-11-28, M5/F-03): eigener Datenschlüssel und Schlüssel der Kamera-Kürzel
+  # statt ADMIN_AUTH_SECRET. Für bestehende Installationen genau die bisher abgeleiteten Werte
+  # (backend/app/core/data_keys.py: base64url(sha256(ADMIN_AUTH_SECRET)) bzw. HMAC-SHA256 mit dem
+  # Salt der Kamera-Kürzel): nichts muss umgeschlüsselt werden, Kürzel bleiben gleich, ein
+  # Zurückgehen auf 1.9.0 liest weiter alles. Danach sind sie unabhängig von ADMIN_AUTH_SECRET.
+  # Ohne ADMIN_AUTH_SECRET (neue .env) zufällig.
+  local admin_secret data_key camera_key
+  admin_secret="$(env_file_value "$tmp_file" ADMIN_AUTH_SECRET)"
+  # Nie aus einem Platzhalter ableiten (öffentlich bekannt; deploy.sh lehnt ihn ohnehin ab)
+  case "$admin_secret" in
+    change-me*|changeme*|ChangeMe*|hocx-local-dev*|*keep-local-only*|secret) admin_secret="" ;;
+  esac
+  [ "${#admin_secret}" -ge 32 ] || admin_secret=""
+  if [ -z "$(env_file_value "$tmp_file" DATA_ENCRYPTION_KEY)" ] || [ -z "$(env_file_value "$tmp_file" CAMERA_SERIAL_KEY)" ]; then
+    command -v openssl > /dev/null 2>&1 || {
+      rm -f "$tmp_file"
+      umask "$umask_before"
+      echo "openssl wird zum sicheren Erzeugen der Secrets benoetigt." >&2
+      return 1
+    }
+  fi
+  if [ -z "$(env_file_value "$tmp_file" DATA_ENCRYPTION_KEY)" ]; then
+    if [ -n "$admin_secret" ]; then
+      data_key="$(printf '%s' "$admin_secret" | openssl dgst -sha256 -binary | openssl base64 -A | tr '+/' '-_')"
+      notes+=("ergaenzt: DATA_ENCRYPTION_KEY (bisheriger Schlüssel, aus ADMIN_AUTH_SECRET abgeleitet)")
+    else
+      data_key="$(openssl rand 32 | openssl base64 -A | tr '+/' '-_')"
+      notes+=("ergaenzt: DATA_ENCRYPTION_KEY (neu erzeugt)")
+    fi
+    set_empty_env_placeholder "$tmp_file" DATA_ENCRYPTION_KEY "$data_key"
+    changed=true
+  fi
+  if [ -z "$(env_file_value "$tmp_file" CAMERA_SERIAL_KEY)" ]; then
+    if [ -n "$admin_secret" ]; then
+      camera_key="$(printf '%s' "$admin_secret" | openssl dgst -sha256 -mac HMAC -macopt key:hocx-camera-serial-v1 -r | cut -d' ' -f1)"
+      notes+=("ergaenzt: CAMERA_SERIAL_KEY (bisheriger Schlüssel, aus ADMIN_AUTH_SECRET abgeleitet)")
+    else
+      camera_key="$(openssl rand -hex 32)"
+      notes+=("ergaenzt: CAMERA_SERIAL_KEY (neu erzeugt)")
+    fi
+    set_empty_env_placeholder "$tmp_file" CAMERA_SERIAL_KEY "$camera_key"
+    changed=true
+  fi
+
   # Review L2 (SEC-AUTH-001): Der Next.js-Server reicht bei Admin-Aufrufen den Gate-Header an
   # INTERNAL_API_URL weiter - das Ziel muss intern sein. Ältere Hosts hatten die öffentliche Domain
   # eingetragen (Umgehung eines Login-Loops); deploy.sh bricht damit ab. Einmalig umstellen.

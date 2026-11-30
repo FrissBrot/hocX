@@ -34,7 +34,7 @@ Regeln für Identitäten und Berechtigungen:
 |---|---|
 | Mandant | neue interne ID, neuer Name; öffentliche IDs werden übernommen, wenn frei, sonst neu vergeben und alle Verweise umgeschrieben |
 | Benutzer | E-Mail existiert bereits (z. B. im Original) → **nicht** übernommen, Hinweis; sonst neues Konto inkl. Rolle und Passwort-Hash |
-| MFA | TOTP-Faktoren werden mit dem Schlüssel dieser Installation neu verschlüsselt (gleiches `ADMIN_AUTH_SECRET` nötig) |
+| MFA | TOTP-Faktoren werden mit dem Schlüssel dieser Installation neu verschlüsselt (gleicher `DATA_ENCRYPTION_KEY` nötig, bis 1.9.0 `ADMIN_AUTH_SECRET`) |
 | Freigabe-/Abgabelinks, Kalender-Feeds | Token bleibt, wenn frei; sonst neues Token (der alte Link bleibt beim Original) |
 | Vertrauensbeziehungen, Album-Freigaben an andere Mandanten, Domains | **nie** übernommen – eine Kopie bekäme sonst Rechte, die Partner nur dem Original gegeben haben |
 | Dateien | neu unter `tenant_imports/tenant-<neue id>/…`, jede Datei läuft durch die Virenprüfung |
@@ -106,7 +106,7 @@ vorhandenen Datenbanken abgeglichen:
 
 Braucht weder laufendes Backend noch Redis noch eine hocX-Datenbank – nur Docker, den
 Repository-Zugang und die Notfallmappe (Passphrase, Borg-Schlüssel-Export, `.env` mit
-`STORAGE_CREDENTIALS_KEY`, `ADMIN_AUTH_SECRET`, `AUTH_SECRET`).
+`STORAGE_CREDENTIALS_KEY`, `ADMIN_AUTH_SECRET`, `DATA_ENCRYPTION_KEY`, `CAMERA_SERIAL_KEY`, `AUTH_SECRET`).
 
 ### Server verloren: geführt mit `deploy.sh --restore-from-backup`
 
@@ -122,7 +122,10 @@ Das Skript führt durch alles und macht danach den normalen Deploy:
 1. **Konfiguration:** Pfad zur gesicherten `.env` aus der Notfallmappe (empfohlen: sie enthält
    `ADMIN_AUTH_SECRET`, `STORAGE_CREDENTIALS_KEY` und `EXPORT_ENCRYPTION_KEY`). Ohne sie legt es eine
    neue an und fragt diese drei Schlüssel einzeln ab - leer gelassen müssen Zwei-Faktor-Apps neu
-   eingerichtet und gespeicherte Zugangsdaten neu eingegeben werden.
+   eingerichtet und gespeicherte Zugangsdaten neu eingegeben werden. Danach fragt es
+   `DATA_ENCRYPTION_KEY` und `CAMERA_SERIAL_KEY` (ab 1.9.1); leer gelassen leitet es beide wie bis
+   1.9.0 aus dem eingegebenen `ADMIN_AUTH_SECRET` ab (richtig, solange der Datenschlüssel nie rotiert
+   wurde).
 2. **Storage Box:** fehlende Werte (Host, Benutzer, Passphrase, Repository-ID) werden abgefragt.
    Für diesen Server entsteht ein neuer SSH-Schlüssel; das Skript zeigt die fertige Zeile für
    `authorized_keys` (append-only, nur dieses Repository) und wartet, bis sie eingetragen ist. Der

@@ -138,7 +138,7 @@ restore_prepare_env() {
 restore_import_keys() {
   [ "${RESTORE_NEW_ENV:-0}" = 1 ] || return 0
   restore_say "    Neue .env: Schlüssel der alten Installation eintragen (leer = neu, Folgen in Klammern)."
-  local key label value
+  local key label value admin_value=""
   for key in ADMIN_AUTH_SECRET STORAGE_CREDENTIALS_KEY EXPORT_ENCRYPTION_KEY; do
     case "$key" in
       ADMIN_AUTH_SECRET) label="ADMIN_AUTH_SECRET (sonst müssen alle Zwei-Faktor-Apps neu eingerichtet werden)" ;;
@@ -148,6 +148,35 @@ restore_import_keys() {
     value=""
     printf '  %s: ' "$label" >&2
     restore_read value true || return 1
+    [ -z "$value" ] || restore_set_env "$key" "$value"
+    [ "$key" != ADMIN_AUTH_SECRET ] || admin_value="$value"
+  done
+  # 1.9.1 (M5/F-03): eigener Datenschlüssel und Schlüssel der Kamera-Kürzel. Pflicht für Backups ab
+  # 1.9.1 (Neuinstallationen ab 1.9.1 erzeugen sie zufällig). Leer nur für Backups bis 1.9.0: dann wie
+  # damals aus dem eingetragenen ADMIN_AUTH_SECRET abgeleitet. Ein falscher Datenschlüssel fällt danach
+  # in deploy.sh auf (rekey-data --check: kein Wert lesbar -> Abbruch vor dem Start der Dienste).
+  for key in DATA_ENCRYPTION_KEY CAMERA_SERIAL_KEY; do
+    case "$key" in
+      DATA_ENCRYPTION_KEY) label="DATA_ENCRYPTION_KEY (Pflicht bei Backups ab 1.9.1; leer nur bei Backups bis 1.9.0)" ;;
+      CAMERA_SERIAL_KEY) label="CAMERA_SERIAL_KEY (Pflicht bei Backups ab 1.9.1; leer nur bei Backups bis 1.9.0)" ;;
+    esac
+    while true; do
+      value=""
+      printf '  %s: ' "$label" >&2
+      restore_read value true || return 1
+      case "$key" in
+        DATA_ENCRYPTION_KEY) [ -z "$value" ] || [[ "$value" =~ ^[A-Za-z0-9_-]{43}=$ ]] && break ;;
+        CAMERA_SERIAL_KEY) [ -z "$value" ] || [[ "$value" =~ ^[0-9a-fA-F]{64}$ ]] && break ;;
+      esac
+      restore_say "    Ungültiges Format (DATA_ENCRYPTION_KEY: 44 Zeichen urlsafe-Base64, CAMERA_SERIAL_KEY: 64 Hex)."
+    done
+    if [ -z "$value" ] && [ -n "$admin_value" ]; then
+      if [ "$key" = DATA_ENCRYPTION_KEY ]; then
+        value="$(printf '%s' "$admin_value" | openssl dgst -sha256 -binary | openssl base64 -A | tr '+/' '-_')"
+      else
+        value="$(printf '%s' "$admin_value" | openssl dgst -sha256 -mac HMAC -macopt key:hocx-camera-serial-v1 -r | cut -d' ' -f1)"
+      fi
+    fi
     [ -z "$value" ] || restore_set_env "$key" "$value"
   done
 }

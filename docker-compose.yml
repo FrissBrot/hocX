@@ -294,6 +294,11 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       AUTH_SECRET: ${AUTH_SECRET}
       ADMIN_AUTH_SECRET: ${ADMIN_AUTH_SECRET}
+      # 1.9.1 (M5/F-03): leer = aus ADMIN_AUTH_SECRET abgeleitet (wie bis 1.9.0); explizit, damit
+      # Backend, job-worker und backup-worker immer denselben Schlüssel haben.
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-}
+      DATA_ENCRYPTION_KEY_PREVIOUS: ${DATA_ENCRYPTION_KEY_PREVIOUS:-}
+      CAMERA_SERIAL_KEY: ${CAMERA_SERIAL_KEY:-}
       INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL}
       # SEC-AUTH-001: nur das Backend. Leer in der Entwicklung = Admin-Gate offen; mit
       # HOCX_ENVIRONMENT=production Pflicht (RUNBOOK Abschnitt 21).
@@ -900,8 +905,12 @@ services:
       DB_MAX_OVERFLOW: "2"
       HOCX_ENVIRONMENT: development
       DATABASE_URL: ${DATABASE_URL}
-      # Kein AUTH_SECRET (SESSIONLESS_PROCESS_KINDS); ADMIN_AUTH_SECRET braucht secret_crypto.
+      # Weder AUTH_SECRET noch ADMIN_AUTH_SECRET im Prozess (SECRETLESS_PROCESS_KINDS, 1.9.1);
+      # ADMIN_AUTH_SECRET nur, damit ohne DATA_ENCRYPTION_KEY derselbe Schlüssel wie im Backend
+      # abgeleitet wird (Quellcode-Instanz; im Release-Stack bekommt der Worker ihn nicht).
       ADMIN_AUTH_SECRET: ${ADMIN_AUTH_SECRET}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-}
+      DATA_ENCRYPTION_KEY_PREVIOUS: ${DATA_ENCRYPTION_KEY_PREVIOUS:-}
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
       EXPORT_ROOT: /app/storage/exports
@@ -1118,8 +1127,12 @@ services:
       GEO_DATABASE_URL: ${GEO_DATABASE_URL:-}
       HOCX_PROCESS_KIND: job-worker
       # Wie beim Backend explizit, damit e2e/tests ihre eigene --env-file durchreichen.
-      # AUTH_SECRET ersetzt der Prozess durch einen Zufallswert (SESSIONLESS_PROCESS_KINDS).
+      # AUTH_SECRET und ADMIN_AUTH_SECRET ersetzt der Prozess durch Zufallswerte (SECRETLESS, 1.9.1);
+      # ADMIN_AUTH_SECRET nur zum Ableiten des Datenschlüssels, falls DATA_ENCRYPTION_KEY leer ist.
       ADMIN_AUTH_SECRET: ${ADMIN_AUTH_SECRET}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-}
+      DATA_ENCRYPTION_KEY_PREVIOUS: ${DATA_ENCRYPTION_KEY_PREVIOUS:-}
+      CAMERA_SERIAL_KEY: ${CAMERA_SERIAL_KEY:-}
       DB_POOL_SIZE: "6"
       DB_MAX_OVERFLOW: "2"
       DOCUMENT_RENDER_CONCURRENCY: "2"

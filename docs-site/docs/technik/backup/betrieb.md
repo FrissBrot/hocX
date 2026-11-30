@@ -130,7 +130,8 @@ docker compose -p hocx exec backup-worker python -m app.backup.cli export-key --
 
 Ausdruck plus Passphrase getrennt und offline aufbewahren (Tresor/Passwortmanager). Ohne
 Passphrase **und** Schlüssel sind die Backups unbrauchbar – auch für Hetzner und für uns.
-Zusätzlich gehören `STORAGE_CREDENTIALS_KEY`, `ADMIN_AUTH_SECRET` und die `.env` in dieselbe
+Zusätzlich gehören `STORAGE_CREDENTIALS_KEY`, `ADMIN_AUTH_SECRET`, `DATA_ENCRYPTION_KEY`,
+`CAMERA_SERIAL_KEY` (beide seit 1.9.1) und die `.env` in dieselbe
 Notfallmappe (für einen Restore auf einem neuen Server, siehe [Wiederherstellung](restore.md)).
 
 ### 6. Aktivieren und erstes Backup

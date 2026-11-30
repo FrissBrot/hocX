@@ -219,7 +219,7 @@ mehreren Mandanten (`HOCX_SINGLE_TENANT_RESOLUTION=auto`) stehen im CHANGELOG un
 "Update von 1.0.x auf 1.1.0". Bricht die Migration `0078` ab, ist nichts veraendert: die
 alte Version laeuft weiter, Ursache beheben und `deploy.sh` erneut starten.
 
-### Migrationsdienst `migrate` (ab 1.8.1)
+### Migrationsdienst `migrate` (ab 1.9.1)
 
 Datenbankmigrationen laufen in einem eigenen, kurzlebigen Dienst `migrate` (gleiches, signiertes
 Backend-Image, `HOCX_PROCESS_KIND=migrate`, Compose-Profil `tools`). Nur er bekommt die Owner-URL
@@ -257,11 +257,19 @@ funktioniert. Wer so ein altes Image von Hand migriert, hängt
 `-e AUTH_SECRET="$(openssl rand -hex 32)" -e ADMIN_AUTH_SECRET="$(openssl rand -hex 32)"` an
 `run --rm` an.
 
-**Update bestehender Installationen (z. B. 1.6.1 → 1.8.1):** keine Handarbeit. Es kommen keine neuen
-Variablen und keine neuen Secret-Dateien dazu; `env_migrate.sh` ändert nichts, `deploy.sh`
-aktualisiert zuerst seinen Code, schreibt die Secret-Dateien wie bisher und migriert über `migrate`.
-`up -d` erstellt das Backend neu, ohne die Owner-URL und ohne Rollenpasswörter. Prüfen:
+**Update bestehender Installationen (z. B. 1.9.0 → 1.9.1):** keine Handarbeit. `env_migrate.sh` ergänzt
+`DATA_ENCRYPTION_KEY` und `CAMERA_SERIAL_KEY` (aus `ADMIN_AUTH_SECRET` abgeleitet, Abschnitt 31),
+`deploy.sh` aktualisiert zuerst seinen Code, schreibt die Secret-Dateien, migriert über `migrate` und
+gleicht danach im selben Dienst die Passwörter der Laufzeitrollen ab (`python -m app.db_role_passwords
+sync`). `up -d` erstellt das Backend neu, ohne die Owner-URL und ohne Rollenpasswörter. Prüfen:
 `$DC exec backend ls /run/secrets` zeigt weder `database_url` noch `*_db_password`.
+
+**Harte Prüfung im Release-Stack (1.9.1):** `docker-compose.release.yml` setzt beim Backend
+`HOCX_RELEASE_STACK=true`. Sieht das Backend dort trotzdem `DATABASE_URL`, ein `*_DB_PASSWORD` oder
+`POSTGRES_PASSWORD` (Umgebung, `*_FILE` oder Datei in `/run/secrets`, z. B. über ein lokales
+Compose-Override), bricht der Start mit `FATAL: The backend sees migration-only secrets (…)` ab - der
+Deploy rollt dann zurück. Die Quellcode-Instanz (`docker-compose.yml`, lädt per `env_file` die ganze
+`.env`), CI und Tests setzen die Kennung nicht und bekommen nur eine Warnung.
 
 **Neue Migration braucht ein neues Secret** (z. B. Passwort einer weiteren Rolle): nur beim Dienst
 `migrate` verdrahten (und bei dem Dauerdienst, der die neue Rolle nutzt, nur dessen URL), nie
@@ -721,8 +729,9 @@ Gemeldet wird:
 | Container neu gestartet (gleicher Container, neuer Start; ein Deploy zählt nicht) | 3 |
 
 Mehr als fünf Meldungen auf einmal gehen als eine Sammelnachricht raus. Der Token liegt
-verschlüsselt in `platform_notification_settings` (Schlüssel aus `ADMIN_AUTH_SECRET`) - wird
-`ADMIN_AUTH_SECRET` rotiert, das ntfy-Token und das Status-Token neu setzen.
+verschlüsselt in `platform_notification_settings` (Schlüssel `DATA_ENCRYPTION_KEY`, seit 1.9.1; bis
+1.9.0 aus `ADMIN_AUTH_SECRET` abgeleitet). Eine Rotation folgt Abschnitt 31 («Secrets rotieren»);
+die Token müssen dafür nicht neu gesetzt werden.
 
 ### Uptime Kuma (Überwachung von aussen)
 
@@ -1626,8 +1635,10 @@ docker compose -p <projekt> <compose-dateien> exec -T backend python -m app.work
 Ohne diesen Lauf funktioniert alles; ältere Dateien zeigen dann keinen Upload-Vorgang und lassen sich
 nicht über den Verlauf als Ganzes bearbeiten. Last: liest nur Datenbankzeilen (keine Dateien aus S3).
 
-**Kamera-Kürzel:** abgeleitet aus `ADMIN_AUTH_SECRET` (HKDF je Mandant). Wird dieses Secret gewechselt,
-erscheinen ältere und neuere Fotos derselben Kamera als zwei Geräte; sonst keine Folgen.
+**Kamera-Kürzel:** HKDF je Mandant aus `CAMERA_SERIAL_KEY` (seit 1.9.1; beim Update aus `ADMIN_AUTH_SECRET`
+berechnet, die Kürzel bleiben gleich). Wird `CAMERA_SERIAL_KEY` gewechselt, erscheinen ältere und neuere
+Fotos derselben Kamera als zwei Geräte; sonst keine Folgen. `ADMIN_AUTH_SECRET` lässt sich unabhängig davon
+rotieren.
 Für Fotos von vor 1.6 trägt der Job `camera_serial_backfill` (job-worker) die Kürzel selbst nach;
 Fortschritt je Verein: `SELECT tenant_id, last_file_id, upper_file_id, checked, keyed, finished_at FROM
 camera_serial_backfill WHERE finished_at IS NULL;`. Neu starten für einen Verein (z. B. nach einem
@@ -2564,3 +2575,63 @@ Netze `media` und `storage`).
 Fassungen ohne Telemetriespuren in `storage-local/video-cache` - beide regenerierbar, nicht im
 Backup, zählen nicht zum Kontingent. Abspielkopien und Hover-Vorschauen sind eigene Dateien im
 Objektspeicher und zählen zum Kontingent («Abspielkopien und Vorschauen»).
+
+## 31. Secrets rotieren (ab 1.9.1)
+
+Security-Audit 2026-11-28, F-03/F-05/F-06 (Massnahme M5). Grundsätze:
+
+- Werte nur in `.env` ändern und `./scripts/deploy.sh <env>` laufen lassen (gleiche Version genügt).
+  `deploy.sh` schreibt `.secrets/` neu und **erstellt jeden Dienst neu, dessen Secret-Datei sich
+  geändert hat** (Compose bindet die Datei beim Erstellen des Containers ein; ohne Neuerstellung sähe
+  ein laufender Container den alten Wert). Ausnahme: `db` (siehe `POSTGRES_PASSWORD`).
+- Neue Zufallswerte: `openssl rand -hex 32`; Fernet-Schlüssel (`DATA_ENCRYPTION_KEY`):
+  `openssl rand 32 | openssl base64 -A | tr '+/' '-_'`.
+- Rechte: `.env` 0600 (sonst bricht `deploy.sh` ab), `.secrets/` 0700, beide im Besitz des
+  Deploy-Benutzers; die Dateien in `.secrets/` bleiben 0644, weil Compose file-Secrets ohne Swarm mit
+  den Host-Rechten einbindet und die Container sie als verschiedene UIDs lesen (0400 wäre für alle
+  ausser root unlesbar). Schutz ist das Verzeichnis. `deploy.sh` korrigiert zu weite Rechte
+  (Schreiben/Ausführen für Gruppe oder andere) und bricht bei Symlinks oder fremden Besitzern ab (F-06).
+- Nach einer vermuteten Kompromittierung alle betroffenen Werte rotieren (Abschnitt 28) und danach
+  die Notfallmappe (`docs-site/docs/technik/backup/betrieb.md`) aktualisieren.
+
+| Secret | Vorgehen | Ausfall / Folgen |
+|---|---|---|
+| `AUTH_SECRET` | alten Wert in `AUTH_SECRET_PREVIOUS`, neuen in `AUTH_SECRET`, deployen; nach 14 Tagen (`AUTH_SESSION_ABSOLUTE_HOURS`) `_PREVIOUS` leeren, erneut deployen (Abschnitt 23) | keiner; Zähler/Netz-Baselines beginnen neu |
+| `ADMIN_AUTH_SECRET` | alten Wert in `ADMIN_AUTH_SECRET_PREVIOUS`, neuen in `ADMIN_AUTH_SECRET`, deployen; nach `ADMIN_SESSION_TTL_HOURS` (12 h) `_PREVIOUS` leeren, erneut deployen. Mit `_PREVIOUS` gelten nur Sitzungen, die vor dem Neustart des Backends ausgestellt wurden. **Bei Verdacht auf Kompromittierung `_PREVIOUS` leer lassen** (alle Admins melden sich neu an). Signiert seit 1.9.1 nur Admin-Sitzungen | keiner; gespeicherte Geheimnisse bleiben lesbar (eigener `DATA_ENCRYPTION_KEY`). Danach ist ein Zurückgehen auf 1.9.0 nicht mehr möglich (liest Daten mit dem alten Ableitungsweg) |
+| `DATA_ENCRYPTION_KEY` | bisherigen Wert in `DATA_ENCRYPTION_KEY_PREVIOUS`, neuen Fernet-Schlüssel in `DATA_ENCRYPTION_KEY`, deployen. `deploy.sh` schlüsselt, sobald das Release läuft, im Dienst `migrate` alle gespeicherten Geheimnisse um (`python -m app.secret_rotation_cli rekey-data`, nur Anzahlen in der Ausgabe). Prüfen: `$DC run --rm --no-deps migrate python -m app.secret_rotation_cli rekey-data --check` meldet «Alle … verschlüsselt» (Exit 0); erst dann `_PREVIOUS` leeren und erneut deployen | keiner; während der Rotation lesen alle Dienste mit beiden Schlüsseln. «unlesbar > 0» = Wert passt zu keinem Schlüssel → `_PREVIOUS` nicht leeren, Ursache klären. Nach der Rotation kein Zurückgehen auf Releases vor 1.9.1 |
+| `CAMERA_SERIAL_KEY` | neuen Wert (64 Hex) setzen, deployen | neue Fotos derselben Kamera erscheinen als neues Gerät (Abschnitt 25) |
+| `APP_DB_PASSWORD`, `ABGABEBOX_DB_PASSWORD`, `PHOTO_WORKER_DB_PASSWORD`, `GEO_DB_PASSWORD` | neues Passwort **sowohl** im `*_DB_PASSWORD` **als auch** in der zugehörigen `*_DATABASE_URL` eintragen, deployen. `deploy.sh` prüft, dass beide übereinstimmen, setzt das Rollenpasswort nach der Migration selbst (`python -m app.db_role_passwords sync`: SCRAM-Verifier, kein Klartext an den Server, «Passwort neu gesetzt»/«unverändert» je Rolle) und erstellt die Dienste mit der neuen URL neu | im Wartungsfenster: zwischen Abgleich und Neuerstellung können sich alte Container nicht neu anmelden (bestehende Verbindungen bleiben) |
+| `POSTGRES_PASSWORD` (Owner `hocx`, in `DATABASE_URL`) | `$DC exec -T db psql -U hocx -d hocx` → `\password hocx` (neues Passwort), dann `POSTGRES_PASSWORD` und das Passwort in `DATABASE_URL` in `.env` ändern, deployen | kurz: backup-worker wird neu erstellt; `db` läuft weiter (der Wert wirkt nur bei der Erstinitialisierung) |
+| `ADMIN_GATE_SECRET` | neuen Wert setzen, deployen (schreibt `admin-gate.yml`, Abschnitt 21) | Admin-API wenige Sekunden 404, bis Traefik die Datei neu liest |
+| `REDIS_PASSWORD` | neuen Wert setzen, deployen (`redis` und alle Dienste mit `redis_password` werden neu erstellt) | Redis wenige Sekunden nicht erreichbar (im Wartungsfenster) |
+| `CLOUD_IMPORT_TOKEN_KEY` | wie in Abschnitt 27 (`_PREVIOUS`, nach 7 Tagen leeren) | keiner |
+| `CONNECTIONS_SECRET_KEY` | bisherigen Wert in `CONNECTIONS_SECRET_KEY_PREVIOUS`, neuen setzen, deployen; der Abgleich schlüsselt gespeicherte Zugänge selbst um (`connections/sync.py::reencrypt_pending`), danach `_PREVIOUS` leeren | ohne `_PREVIOUS`: eCamp-Verbindungen pausieren, Passwort neu eingeben |
+| `ABGABEBOX_CAPTCHA_SESSION_SECRET`, `INITIAL_ADMIN_PASSWORD` | neuen Wert setzen, deployen | laufende Captcha-Sitzungen der Abgabebox enden; das Initialpasswort wirkt nur bei leerer Admin-Tabelle |
+| `EXPORT_ENCRYPTION_KEY` | erst rotieren, wenn keine ohne Passwort erstellten Exporte mehr offen sind (`EXPORT_RETENTION_DAYS`), dann neuen Wert (64 Hex) setzen, deployen | ältere Exporte ohne Passwort lassen sich danach nicht mehr öffnen |
+| `STORAGE_CREDENTIALS_KEY` | noch ohne Übergangsschlüssel (offen, F-05): neuen Wert setzen, deployen; das eingebaute lokale Profil verschlüsselt das Backend beim Start neu (`ensure_local_profile`), die Zugangsdaten externer Storage-Profile im Admin-Portal neu eintragen. Nur mit Wartungsfenster | bis zum Neueintragen kein Zugriff auf externe Profile |
+| `LOCAL_S3_*`, `GARAGE_RPC_SECRET`, `GARAGE_ADMIN_TOKEN` | nicht automatisiert (offen): `storage-init` legt Schlüssel nur an, wenn sie fehlen. Vorgehen nur mit Wartungsfenster und Objekt-Backup (Abschnitt 14) | - |
+| `CF_DNS_API_TOKEN`, `CLOUD_IMPORT_*_CLIENT_SECRET`, `FRIENDLY_CAPTCHA_API_KEY` | beim Anbieter neu ausstellen, in `.env` setzen, deployen, alten Wert beim Anbieter widerrufen | keiner |
+| `BACKUP_PASSPHRASE`, Borg-Schlüssel | nur nach `docs-site/docs/technik/backup/betrieb.md` (Schlüssel-Export, Notfallmappe) | - |
+
+**Übergang 1.9.0 → 1.9.1 (M5/F-03):** `env_migrate.sh` schreibt `DATA_ENCRYPTION_KEY` und `CAMERA_SERIAL_KEY`
+als genau die Werte, die bis 1.9.0 aus `ADMIN_AUTH_SECRET` abgeleitet wurden: nichts wird umgeschlüsselt,
+Kamera-Kürzel bleiben gleich, ein Rollback auf 1.9.0 liest weiter alles. `job-worker` und
+`backup-worker` bekommen `ADMIN_AUTH_SECRET` nicht mehr, nur noch die Datenschlüssel; der
+`storage-worker` weder `AUTH_SECRET` noch `ADMIN_AUTH_SECRET`. Für ein Backend-Image vor 1.9.1 (Rollback,
+`HOCX_VERSION` auf eine ältere Version) hängt `deploy.sh` automatisch `docker-compose.legacy-secrets.yml`
+an, das den alten Workern die Werte zurückgibt. Zur vollständigen Trennung nach einer vermuteten
+Kompromittierung `DATA_ENCRYPTION_KEY` wie oben rotieren - danach ist kein Rollback auf 1.9.0 mehr möglich:
+`deploy.sh` startet ein Backend-Image vor 1.9.1 nur, solange `DATA_ENCRYPTION_KEY`/`CAMERA_SERIAL_KEY` die aus
+`ADMIN_AUTH_SECRET` abgeleiteten Werte sind und keine Rotation läuft, sonst bricht es ab (auch der
+automatische Rollback).
+
+**Schlüsselprüfung bei jedem Deploy:** nach der Migration prüft `deploy.sh` mit `rekey-data --check`, ob die
+gespeicherten Geheimnisse lesbar sind. Ist **kein einziger** Wert lesbar (falscher `DATA_ENCRYPTION_KEY`,
+z. B. falsch kopiert oder beim Restore leer gelassen), bricht es vor dem Start der Dienste ab; das bisherige
+Release läuft weiter. Einzelne unlesbare Werte (z. B. noch mit einem früher gewechselten `ADMIN_AUTH_SECRET`
+verschlüsselt) sind nur ein Hinweis - diese Werte neu setzen (TOTP neu einrichten, SMTP-Passwort neu
+eintragen). Bewusst übergehen: `HOCX_ALLOW_UNREADABLE_SECRETS=1 ./scripts/deploy.sh <env>`.
+
+`decrypt_secret` gibt bei einem falschen Schlüssel nicht mehr still den Chiffretext zurück (bis 1.9.0 wurde
+er z. B. als SMTP-Passwort verwendet), sondern meldet einen Fehler (Fehlerprotokoll im Admin-Portal).
+Werte ohne Fernet-Form (Klartext aus der Zeit vor der Verschlüsselung) kommen unverändert zurück.

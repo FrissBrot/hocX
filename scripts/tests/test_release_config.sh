@@ -179,6 +179,7 @@ grep -q 'HOCX_PROCESS_KIND: document-worker' <<<"$document_worker_block" || {
 for profile_env in .env.prod.example .env.test.example; do
   extra=()
   [ "$profile_env" = .env.test.example ] && extra=(-f docker-compose.test.yml)
+  # shellcheck disable=SC2016  # Python-Code in einfachen Anführungszeichen
   docker compose --env-file "$profile_env" "${COMPOSE_FILES[@]}" ${extra[@]+"${extra[@]}"} --profile tools config --format json | python3 -c '
 import json, sys
 config = json.load(sys.stdin)
@@ -234,8 +235,23 @@ for name, service in services.items():
     assert "migrate" not in (service.get("depends_on") or {}), f"{name} hängt von migrate ab"
 '
 done
+# process_kinds <NAME>: Prozessarten aus einer frozenset-Konstante in app/core/config.py (AST, ohne Import).
+process_kinds() {
+  python3 - "$1" <<'PY'
+import ast, sys
+tree = ast.parse(open("backend/app/core/config.py", encoding="utf-8").read())
+for node in tree.body:
+    target = node.targets[0] if isinstance(node, ast.Assign) else getattr(node, "target", None)
+    if isinstance(target, ast.Name) and target.id == sys.argv[1]:
+        call = node.value
+        print(" ".join(sorted(ast.literal_eval(call.args[0])) if call.args else []))
+        break
+else:
+    sys.exit(f"{sys.argv[1]} fehlt in config.py")
+PY
+}
 # Die Prozessart migrate läuft ohne Sitzungs-/Admin-Secrets (app/core/config.py).
-grep -Eq '^SECRETLESS_PROCESS_KINDS = frozenset\(\{[^}]*"migrate"' backend/app/core/config.py \
+[[ " $(process_kinds SECRETLESS_PROCESS_KINDS) " == *" migrate "* ]] \
   || { echo "config.py: migrate fehlt in SECRETLESS_PROCESS_KINDS" >&2; exit 1; }
 # deploy.sh migriert nur über den Einmal-Dienst, das Backend nie.
 grep -q '^run_migrate alembic .* upgrade head' scripts/deploy.sh || { echo "deploy.sh migriert nicht über run_migrate" >&2; exit 1; }
@@ -290,9 +306,10 @@ if grep -Eq 'REDIS_URL|REDIS_PASSWORD|redis_password|^ *- cache$' <<< "$backup_w
   echo "backup-worker hat keinen Redis-Zugang und darf keine Redis-Konfiguration tragen (F-07)." >&2
   exit 1
 fi
-# ... behält aber Owner-URL (Dump/Restore) und ADMIN_AUTH_SECRET (secret_crypto).
+# ... behält aber Owner-URL (Dump/Restore) und seit 1.9.1 DATA_ENCRYPTION_KEY statt ADMIN_AUTH_SECRET
+# (secret_crypto: ntfy-Token, Mandanten-Wiederherstellung).
 grep -q 'DATABASE_URL_FILE: /run/secrets/database_url' <<< "$backup_worker_block"
-grep -q -- '- admin_auth_secret$' <<< "$backup_worker_block"
+grep -q -- '- data_encryption_key$' <<< "$backup_worker_block"
 grep -q 'HOCX_PROCESS_KIND: backup-worker' <<< "$backup_worker_block"
 # claude-connector (1.8): keine Sitzungs-/Admin-Secrets, keine Owner-URL, nur hocx_app.
 claude_connector_block="$(release_service_block claude-connector)"
@@ -303,17 +320,75 @@ if grep -Eq 'AUTH_SECRET|auth_secret|DATABASE_URL_FILE: /run/secrets/database_ur
 fi
 grep -q 'HOCX_PROCESS_KIND: claude-connector' <<< "$claude_connector_block"
 grep -q 'APP_DATABASE_URL_FILE: /run/secrets/app_database_url' <<< "$claude_connector_block"
-# Die Prozessarten ersetzen die Sitzungs-Secrets durch Zufallswerte (app/core/config.py).
-grep -Eq '^SECRETLESS_PROCESS_KINDS = frozenset\(\{[^}]*"storage-worker"' backend/app/core/config.py \
-  || { echo "config.py: storage-worker fehlt in SECRETLESS_PROCESS_KINDS" >&2; exit 1; }
-grep -Eq '^SESSIONLESS_PROCESS_KINDS = frozenset\(\{[^}]*"backup-worker"' backend/app/core/config.py \
-  || { echo "config.py: backup-worker fehlt in SESSIONLESS_PROCESS_KINDS" >&2; exit 1; }
-# WORKER_SECRETS_PHASE_2: auth_secret/admin_auth_secret beim storage-worker und auth_secret beim
-# backup-worker bleiben in 1.6.2 verdrahtet (ein Rollback startet die Images von 1.6.1 mit dieser
-# Compose-Datei; deren Worker brechen ohne die Werte ab). Mit dem nächsten Release in der
-# Compose-Datei entfernen und diese Prüfung aktivieren:
-#   if grep -Eq 'AUTH_SECRET|auth_secret' <<< "$storage_worker_block"; then exit 1; fi
-#   if grep -Eq '^ *AUTH_SECRET_FILE|- auth_secret$' <<< "$backup_worker_block"; then exit 1; fi
+# Die Prozessarten ersetzen die Sitzungs-Secrets durch Zufallswerte (app/core/config.py): jeder
+# Dienst mit dem Backend-Image ausser dem Backend selbst (1.9.1: auch job-worker und backup-worker).
+secretless=" $(process_kinds SECRETLESS_PROCESS_KINDS) "
+for kind in migrate storage-worker backup-worker document-worker media-worker job-worker claude-connector; do
+  [[ "$secretless" == *" $kind "* ]] || { echo "config.py: $kind fehlt in SECRETLESS_PROCESS_KINDS" >&2; exit 1; }
+done
+test -z "$(process_kinds SESSIONLESS_PROCESS_KINDS)" || { echo "SESSIONLESS_PROCESS_KINDS soll leer sein (1.9.1)" >&2; exit 1; }
+test "$(process_kinds DATA_KEY_PROCESS_KINDS)" = "backup-worker job-worker migrate" \
+  || { echo "DATA_KEY_PROCESS_KINDS: $(process_kinds DATA_KEY_PROCESS_KINDS)" >&2; exit 1; }
+# WORKER_SECRETS_PHASE_2 (seit 1.9.1 aktiv): kein Worker bekommt AUTH_SECRET/ADMIN_AUTH_SECRET.
+if grep -Eq 'AUTH_SECRET|auth_secret' <<< "$storage_worker_block"; then
+  echo "storage-worker darf weder AUTH_SECRET noch ADMIN_AUTH_SECRET erhalten (F-02)." >&2; exit 1
+fi
+if grep -Eq 'AUTH_SECRET|auth_secret' <<< "$backup_worker_block"; then
+  echo "backup-worker darf weder AUTH_SECRET noch ADMIN_AUTH_SECRET erhalten (F-02/F-03)." >&2; exit 1
+fi
+
+# Security-Audit 2026-11-28, M5/F-03 (1.9.1): Matrix der Sitzungs- und Datenschlüssel, Release-Kennung,
+# Rollback-Overlay für alte Images.
+docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" --profile tools config --format json | python3 -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+def holders(secret):
+    return sorted(n for n, s in services.items() if secret in {x["source"] for x in s.get("secrets") or []})
+expected = {
+    "auth_secret": ["backend"], "auth_secret_previous": ["backend"],
+    "admin_auth_secret": ["backend"], "admin_auth_secret_previous": ["backend"],
+    "data_encryption_key": ["backend", "backup-worker", "job-worker", "migrate"],
+    "data_encryption_key_previous": ["backend", "backup-worker", "job-worker", "migrate"],
+    "camera_serial_key": ["backend", "job-worker"],
+}
+for secret, names in expected.items():
+    assert holders(secret) == names, f"{secret}: {holders(secret)} statt {names}"
+markers = sorted(n for n, s in services.items() if "HOCX_RELEASE_STACK" in (s.get("environment") or {}))
+assert markers == ["backend"] and services["backend"]["environment"]["HOCX_RELEASE_STACK"] == "true", markers
+for name, s in services.items():
+    env = s.get("environment") or {}
+    for key in ("AUTH_SECRET_FILE", "ADMIN_AUTH_SECRET_FILE", "DATA_ENCRYPTION_KEY_FILE", "CAMERA_SERIAL_KEY_FILE"):
+        if key in env:
+            assert env[key].removeprefix("/run/secrets/") in {x["source"] for x in s["secrets"]}, (name, key)
+'
+docker compose --env-file .env.prod.example -f docker-compose.legacy-secrets.yml config --no-interpolate --format json 2> /dev/null | python3 -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+assert sorted(services) == ["backup-worker", "job-worker", "storage-worker"], sorted(services)
+for name, s in services.items():
+    sources = {x["source"] for x in s.get("secrets") or []}
+    assert sources <= {"auth_secret", "admin_auth_secret"} and sources, (name, sources)
+' || python3 - <<'PY'
+# Ohne Top-Level-secrets lässt sich die Overlay-Datei allein nicht immer rendern: Text prüfen.
+import re
+text = open("docker-compose.legacy-secrets.yml", encoding="utf-8").read()
+services = re.findall(r"^  ([a-z-]+):$", text, re.M)
+assert services == ["storage-worker", "backup-worker", "job-worker"], services
+assert set(re.findall(r"^      - ([a-z_]+)$", text, re.M)) <= {"auth_secret", "admin_auth_secret"}
+PY
+grep -q '^apply_legacy_secrets_overlay forward || exit 1$' scripts/deploy.sh || { echo "deploy.sh: Overlay für alte Images fehlt im Ablauf" >&2; exit 1; }
+# shellcheck disable=SC2016  # literales Suchmuster
+grep -A1 '^  load_env_file "\$current_manifest"$' scripts/deploy.sh | grep -q 'apply_legacy_secrets_overlay rollback' \
+  || { echo "deploy.sh: Rollback prüft das alte Image nicht auf das Overlay" >&2; exit 1; }
+grep -q 'DATA_KEY_PROCESS_KINDS /app/app/core/config.py' scripts/deploy.sh
+grep -q '^if ! run_post_migration_secret_steps; then$' scripts/deploy.sh || { echo "deploy.sh: Rollen-Abgleich nach der Migration fehlt" >&2; exit 1; }
+grep -q 'run_migrate python -m app.db_role_passwords sync' scripts/deploy.sh
+grep -q 'run_migrate python -m app.secret_rotation_cli rekey-data' scripts/deploy.sh
+# Jedes Secret des Release-Stacks schreibt deploy.sh (und der Lasttest-Stack legt es an).
+for secret in $(docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" config --format json | python3 -c 'import json,sys; print(" ".join(json.load(sys.stdin).get("secrets", {})))'); do
+  grep -Eq "(write|copy)_secret_file \"\\\$secrets_dir\" $secret " scripts/deploy.sh || { echo "deploy.sh schreibt das Secret $secret nicht" >&2; exit 1; }
+  grep -qw -- "$secret" loadtest/stack/up.sh || { echo "loadtest/stack/up.sh legt $secret nicht an" >&2; exit 1; }
+done
 
 test "$(grep -c 'no-new-privileges:true' docker-compose.release.yml)" -eq 17  # + job-worker, admin-frontend, claude-connector, media-worker, migrate
 
