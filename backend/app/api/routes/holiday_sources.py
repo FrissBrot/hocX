@@ -11,6 +11,7 @@ und Pausieren laufen über die gemeinsamen Endpunkte in ``external_sources.py`` 
 from __future__ import annotations
 
 import uuid
+from typing import NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
@@ -57,6 +58,15 @@ def _fail(code: str, status_code: int = 400) -> HTTPException:
     return HTTPException(status_code=status_code, detail={"code": code, "message": code})
 
 
+def _raise_sync_failure(exc: base_sync.SyncFailure) -> NoReturn:
+    """Kuratierte Abgleichsfehler (4xx: Quelle deaktiviert, Name fehlt …) sind erwartet und
+    landen nicht im Fehlerprotokoll; ein Ausfall der API (5xx) schon - mit der Ursache in der
+    Kette (CLAUDE.md, Zentrale Fehlererfassung)."""
+    if exc.status >= 500:
+        raise _fail(exc.code, exc.status) from exc
+    raise _fail(exc.code, exc.status) from None
+
+
 def _api_rate_limit(user: CurrentUser, tenant_id: int) -> None:
     enforce_rate_limit(f"holidays-api-user:{user.user_id}", limit=60, period_seconds=600)
     enforce_rate_limit(f"holidays-api-tenant:{tenant_id}", limit=240, period_seconds=3600)
@@ -66,7 +76,7 @@ def _config(payload: HolidayConfigIn) -> HolidayConfig:
     try:
         return HolidayConfig.parse(payload.model_dump())
     except InvalidSourceData as exc:
-        raise _fail(exc.code) from None
+        raise _fail(exc.code) from exc
 
 
 def _audit(db: Session, user: CurrentUser, action: str, connection_id: uuid.UUID | None, **details) -> None:
@@ -114,7 +124,7 @@ def holiday_options(
     try:
         found = holiday_sync.provider()
     except base_sync.SyncFailure as exc:
-        raise _fail(exc.code, exc.status) from None
+        _raise_sync_failure(exc)
     language = holiday_sync.language_for(db, tenant_id, HolidayConfig())
     client = providers.client_for(found)
     try:
@@ -129,9 +139,9 @@ def holiday_options(
         subdivisions = holiday_api.flatten_subdivisions(found.subdivisions(client, chosen), language)
         groups = holiday_api.flatten_groups(found.groups(client, chosen), language)
     except ProviderError as exc:
-        raise _fail(base_sync._provider_code(exc), status.HTTP_502_BAD_GATEWAY) from None
+        raise _fail(base_sync._provider_code(exc), status.HTTP_502_BAD_GATEWAY) from exc
     except InvalidSourceData as exc:
-        raise _fail(exc.code) from None
+        raise _fail(exc.code) from exc
     country_options = [
         HolidayCountryOption(code=str(item.get("isoCode")).upper(), name=(holiday_api.pick_text(item.get("name"), language.upper()) or str(item.get("isoCode")))[:120])
         for item in countries
@@ -157,11 +167,11 @@ def holiday_preview(payload: HolidayConfigIn, db: Session = Depends(get_db), use
     try:
         return HolidayPreview(**holiday_sync.preview(db, tenant_id, config))
     except base_sync.SyncFailure as exc:
-        raise _fail(exc.code, exc.status) from None
+        _raise_sync_failure(exc)
     except ProviderError as exc:
-        raise _fail(base_sync._provider_code(exc), status.HTTP_502_BAD_GATEWAY) from None
+        raise _fail(base_sync._provider_code(exc), status.HTTP_502_BAD_GATEWAY) from exc
     except InvalidSourceData as exc:
-        raise _fail(exc.code, 422) from None
+        raise _fail(exc.code, 422) from exc
 
 
 @router.post("/integrations/openholidays/connections", response_model=SyncResult, status_code=status.HTTP_201_CREATED)
@@ -175,7 +185,7 @@ def create_holiday_connection(payload: HolidayConnectionCreate, db: Session = De
             connection, result = holiday_sync.create(db, tenant_id=tenant_id, user=user, config=config, display_name=payload.display_name)
     except base_sync.SyncFailure as exc:
         db.rollback()
-        raise _fail(exc.code, exc.status) from None
+        _raise_sync_failure(exc)
     _audit(db, user, "integration.connection_created", connection.id, auth_mode="none", mode=config.mode, **result.as_dict())
     db.commit()
     holiday_sync.resync_photos(db, result.touched_event_ids)
@@ -202,7 +212,7 @@ def update_holiday_connection(
         result = holiday_sync.update(db, connection, config=config, display_name=payload.display_name)
     except base_sync.SyncFailure as exc:
         db.rollback()
-        raise _fail(exc.code, exc.status) from None
+        _raise_sync_failure(exc)
     totals = result.as_dict() if result is not None else {}
     _audit(db, user, "integration.connection_updated", connection.id, before=before, after=dict(connection.config or {}), synced=totals or None)
     db.commit()

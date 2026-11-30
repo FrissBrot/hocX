@@ -609,3 +609,72 @@ def test_feed_tag_filter_validation(db):
     with pytest.raises(Exception) as exc:
         feed_routes.preview_calendar_feed("todos", CalendarFeedPreview(filter_tags=["x" * 200]), db, user)
     assert getattr(exc.value, "status_code", None) == 422
+
+
+# --- 1.9-Review: Restore bringt kein altes CalDAV-Passwort bzw. keine alte Abo-URL zurück --------
+
+
+def _journal(db, kind: str, public_id) -> list:
+    from app.services import erasure_journal
+
+    since = datetime.now(UTC) - timedelta(hours=1)
+    return [entry for entry in erasure_journal.entries_since(db, since) if entry.kind == kind and entry.subject_public_id == public_id]
+
+
+def test_restore_replays_caldav_password_reset(client, db):
+    from app.services import erasure_journal
+
+    tenant = make_tenant(db)
+    _, user = _user(db, tenant.id)
+    old = _connect(db, user)
+    row = db.scalar(select(CalDavConnection).where(CalDavConnection.public_id == old.connection.id))
+    old_hash = row.secret_hash
+    fresh = routes.reset_caldav_password(old.connection.id, _request(), db, user)
+    entries = _journal(db, "caldav_secret", old.connection.id)
+    assert len(entries) == 1
+
+    # Restore eines Stands von vor dem Reset: das alte Passwort wäre wieder gültig ...
+    row.secret_hash = old_hash
+    db.flush()
+    assert _dav(client, db, "PROPFIND", "/api/caldav/", old, body=PROPFIND_PRINCIPAL).status_code == 207
+    # ... bis das Löschjournal nachgespielt ist: dann gilt weder das alte noch ein bekanntes Passwort
+    result = erasure_journal.apply(db, entries)
+    assert result["applied"] == 1
+    assert _dav(client, db, "PROPFIND", "/api/caldav/", old, body=PROPFIND_PRINCIPAL).status_code == 401
+    assert _dav(client, db, "PROPFIND", "/api/caldav/", fresh, body=PROPFIND_PRINCIPAL).status_code == 401
+    # Die Verbindung bleibt, ein neues Passwort lässt sich setzen
+    again = routes.reset_caldav_password(old.connection.id, _request(), db, user)
+    assert _dav(client, db, "PROPFIND", "/api/caldav/", again, body=PROPFIND_PRINCIPAL).status_code == 207
+
+
+def test_restore_replays_calendar_feed_token_and_delete(db):
+    from fastapi import Response
+
+    from app.models.entities import CalendarFeed
+    from app.services import calendar_feed_service, erasure_journal
+
+    tenant = make_tenant(db)
+    _, user = _user(db, tenant.id)
+    feed_routes.upsert_calendar_feed("events", CalendarFeedUpsert(calendar_name="T"), Response(), db, user)
+    feed = db.scalar(select(CalendarFeed).where(CalendarFeed.user_id == user.user_id, CalendarFeed.kind == "events"))
+    old_hash = feed.token_hash
+    calendar_feed_service.regenerate_token(db, feed)
+    entries = _journal(db, "calendar_feed_token", feed.public_id)
+    assert len(entries) == 1
+    feed.token_hash = old_hash  # Stand von vor der neuen URL
+    db.flush()
+    assert erasure_journal.apply(db, entries)["applied"] == 1
+    db.refresh(feed)
+    assert feed.token_hash != old_hash
+
+    public_id = feed.public_id
+    calendar_feed_service.delete(db, feed)
+    entries = _journal(db, "calendar_feed", public_id)
+    assert len(entries) == 1
+    # Ein wiederhergestelltes Abo mit derselben ID verschwindet beim Nachspielen
+    feed_routes.upsert_calendar_feed("events", CalendarFeedUpsert(calendar_name="T"), Response(), db, user)
+    restored = db.scalar(select(CalendarFeed).where(CalendarFeed.user_id == user.user_id, CalendarFeed.kind == "events"))
+    restored.public_id = public_id
+    db.flush()
+    assert erasure_journal.apply(db, entries)["applied"] == 1
+    assert db.scalar(select(CalendarFeed).where(CalendarFeed.public_id == public_id)) is None
