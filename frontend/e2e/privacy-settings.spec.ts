@@ -68,17 +68,18 @@ for (const width of [1440, 390]) {
     const save = page.getByRole("button", { name: m.retention.save, exact: true });
     const wasOn = await gallery.isChecked();
     // Per Tastatur schalten (Leertaste), speichern, Stand bleibt nach dem Neuladen
-    await gallery.focus();
-    await page.keyboard.press("Space");
+    await gallery.press("Space");
     await expect(gallery).toBeChecked({ checked: !wasOn });
     await save.click();
     await expect(page.getByText(m.retention.saved).first()).toBeVisible();
     await shoot(page, "04-aufbewahrung", width);
     await page.reload();
+    // Smartphone: die App-Shell mountet nach dem Laden einmal um (Desktop → Mobil), erst danach tippen
+    await page.waitForLoadState("networkidle").catch(() => undefined);
     await expect(gallery).toBeChecked({ checked: !wasOn });
     // Zurück auf den Ausgangszustand (andere Specs/Läufe)
-    await gallery.focus();
-    await page.keyboard.press("Space");
+    await gallery.press("Space");
+    await expect(gallery).toBeChecked({ checked: wasOn });
     await save.click();
     await expect(page.getByText(m.retention.saved).first()).toBeVisible();
 
