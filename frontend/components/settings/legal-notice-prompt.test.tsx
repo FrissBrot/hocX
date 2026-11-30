@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const browserApiFetchMock = vi.fn();
@@ -64,6 +65,13 @@ describe("LegalNoticePrompt (Hinweise des Betreibers beim Öffnen)", () => {
     fireEvent.keyDown(dialog, { key: "Escape" });
     await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith("/api/legal-notices/subprocessors/ack", { method: "POST", body: JSON.stringify({ id: "n1" }) }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("erscheint auch im Strict Mode (Effekt läuft zweimal) und fragt nur einmal", async () => {
+    browserApiFetchMock.mockImplementation(() => Promise.resolve({ dpa, subprocessors: null }));
+    render(<StrictMode><LegalNoticePrompt tenantId="t1" tenantName="Pfadi" enabled pathname="/" /></StrictMode>);
+    expect(await screen.findByRole("dialog", { name: "Neue Version 2.0 des Auftragsbearbeitungsvertrags" })).toBeTruthy();
+    expect(browserApiFetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("fragt ohne Berechtigung nichts ab", () => {

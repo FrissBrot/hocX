@@ -19,6 +19,7 @@ const LATER_KEY = "hocx.legalNotice.dpaLater";
 
 // Einmal je Seitenaufruf und Mandant fragen: die App-Shell wird bei jeder Navigation neu montiert.
 let checkedTenant: string | null = null;
+let pending: { tenant: string; promise: Promise<LegalNotices> } | null = null;
 
 /** «Später» gilt nur für diese Browser-Sitzung: beim nächsten Öffnen von hocX erscheint das
  * Popup wieder, bis der Verein angenommen hat. Speicher nicht verfügbar → das Popup kommt wieder. */
@@ -45,6 +46,7 @@ function snooze(tenantId: string, versionId: string) {
 /** Nur für Tests: Stand «noch nicht gefragt» wiederherstellen. */
 export function resetLegalNoticeCheck() {
   checkedTenant = null;
+  pending = null;
 }
 
 /**
@@ -61,19 +63,29 @@ export function LegalNoticePrompt({ tenantId, enabled, pathname, tenantName }: {
 
   useEffect(() => {
     if (!enabled || !tenantId || checkedTenant === tenantId) return;
-    checkedTenant = tenantId;
-    const controller = new AbortController();
-    browserApiFetch<LegalNotices>("/api/legal-notices", { signal: controller.signal })
+    // Kein Abbruch beim Aufräumen: im Strict Mode (Entwicklung) läuft der Effekt zweimal; ein
+    // abgebrochener erster Abruf liesse das Popup sonst nie erscheinen. Der Abruf je Mandant wird
+    // geteilt, angezeigt wird nur in der noch montierten Instanz.
+    let active = true;
+    if (!pending || pending.tenant !== tenantId) {
+      pending = { tenant: tenantId, promise: browserApiFetch<LegalNotices>("/api/legal-notices") };
+    }
+    const current = pending;
+    current.promise
       .then((data) => {
+        if (!active) return;
+        checkedTenant = tenantId;
         setNotices(data);
         if (data.dpa && !onPrivacyPage && !snoozed(tenantId, data.dpa.version_id)) setStep("dpa");
         else if (data.subprocessors) setStep("subprocessors");
       })
       .catch(() => {
         // Hinweis ist Komfort: ohne Antwort beim nächsten Seitenaufruf neu versuchen
-        if (checkedTenant === tenantId) checkedTenant = null;
+        if (pending === current) pending = null;
       });
-    return () => controller.abort();
+    return () => {
+      active = false;
+    };
     // Nur beim ersten Öffnen je Mandant; ein Pfadwechsel löst keinen neuen Abruf aus.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, tenantId]);

@@ -137,6 +137,7 @@ export function AdminPrivacyBreaches() {
 
       <section className="card section-stack">
         <FilterTabs<BreachFilter>
+          variant="chips"
           options={BREACH_FILTERS.map((value) => ({ value, label: t(`filter.${value}`) }))}
           value={status}
           onChange={(value) => {

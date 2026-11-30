@@ -210,8 +210,8 @@ def _get_or_404(db: Session, breach_id: uuid.UUID) -> PrivacyBreach:
 
 
 def _rejected(exc: service.BreachError) -> HTTPException:
-    """Kuratierte Ablehnung. Die Änderung selbst läuft in einem Savepoint (``db.begin_nested()``),
-    der bei der Ablehnung schon zurückgerollt ist - nichts Halbfertiges bleibt in der Session."""
+    """Kuratierte Ablehnung. Der Service prüft, bevor er schreibt (Vorschau bei Änderungen, Prüfungen
+    vor dem Hinzufügen) - bei einer Ablehnung ist nichts Halbfertiges in der Session."""
     return HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)})
 
 
@@ -248,8 +248,7 @@ def get_privacy_breach(breach_id: uuid.UUID, db: Session = Depends(get_db), admi
 @router.post("/privacy-breaches", status_code=201, response_model=BreachRead, dependencies=[Depends(require_step_up("privacy-breach"))])
 def create_privacy_breach(payload: BreachCreate, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner)):
     try:
-        with db.begin_nested():
-            row = service.create(db, admin_id=admin.admin_id, **payload.model_dump())
+        row = service.create(db, admin_id=admin.admin_id, **payload.model_dump())
     except service.BreachError as exc:
         raise _rejected(exc) from None
     _log(db, admin, "admin.privacy_breach_created", row, fields=sorted(payload.model_fields_set))
@@ -264,8 +263,7 @@ def update_privacy_breach(
     row = _get_or_404(db, breach_id)
     before = row.status
     try:
-        with db.begin_nested():
-            changed = service.update(db, row, payload.model_dump(include=payload.model_fields_set))
+        changed = service.update(db, row, payload.model_dump(include=payload.model_fields_set))
     except service.BreachError as exc:
         raise _rejected(exc) from None
     if changed:
@@ -281,11 +279,11 @@ def add_privacy_breach_tenant(
 ):
     row = _get_or_404(db, breach_id)
     try:
-        with db.begin_nested():
-            entry = service.add_tenant(db, row, payload.tenant_id, persons_estimate=payload.persons_estimate)
+        entry = service.add_tenant(db, row, payload.tenant_id, persons_estimate=payload.persons_estimate)
     except service.BreachError as exc:
         raise _rejected(exc) from None
     except IntegrityError as exc:
+        db.rollback()
         # Erwartet nur: zwei gleichzeitige Einträge desselben Vereins (uq_privacy_breach_tenant).
         # Jede andere Verletzung ist unerwartet und gehört ins Fehlerprotokoll (from exc).
         if "uq_privacy_breach_tenant" not in str(exc.orig):
@@ -306,8 +304,7 @@ def remove_privacy_breach_tenant(
         raise HTTPException(status_code=404, detail="Organisation nicht gefunden")
     tenant_id = entry.tenant_id
     try:
-        with db.begin_nested():
-            service.remove_tenant(db, row, entry)
+        service.remove_tenant(db, row, entry)
     except service.BreachError as exc:
         raise _rejected(exc) from None
     _log(db, admin, "admin.privacy_breach_tenant_removed", row, tenant_id=tenant_id)
@@ -340,8 +337,7 @@ def notify_privacy_breach_tenants(
     if any(entry is None for entry in entries):
         raise HTTPException(status_code=404, detail="Organisation nicht gefunden")
     try:
-        with db.begin_nested():
-            results = service.notify_tenants(db, row, [entry for entry in entries if entry is not None], message=payload.message)
+        results = service.notify_tenants(db, row, [entry for entry in entries if entry is not None], message=payload.message)
     except service.BreachError as exc:
         raise _rejected(exc) from None
     _log(db, admin, "admin.privacy_breach_tenants_notified", row,

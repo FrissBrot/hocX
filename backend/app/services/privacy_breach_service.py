@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
+from types import SimpleNamespace
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -158,7 +159,7 @@ def _next_reference(db: Session, discovered_at: datetime) -> str:
     return f"{year}-{highest + 1:03d}"
 
 
-def _validate(row: PrivacyBreach) -> None:
+def _validate(row) -> None:
     if row.occurred_from and row.occurred_until and row.occurred_until < row.occurred_from:
         raise BreachError("period", "Das Ende des Zeitraums liegt vor dem Beginn.")
     if row.discovered_at > now() + timedelta(minutes=5):
@@ -169,7 +170,7 @@ def _validate(row: PrivacyBreach) -> None:
         raise BreachError("subjects_date", "Für die Information der Betroffenen fehlt der Zeitpunkt.")
 
 
-def _normalize(row: PrivacyBreach) -> None:
+def _normalize(row) -> None:
     """Abhängige Felder konsistent halten (passt zu den CHECKs der Migration 0431)."""
     if row.authority_status != "notified":
         row.authority_notified_at = None
@@ -207,8 +208,9 @@ def create(db: Session, *, admin_id: int | None, **values) -> PrivacyBreach:
 
 def update(db: Session, row: PrivacyBreach, changes: dict) -> list[str]:
     """Übernimmt die übergebenen Felder (None bei optionalen Feldern = leeren). Liefert die
-    geänderten Feldnamen (für das Audit, ohne Inhalte)."""
-    changed: list[str] = []
+    geänderten Feldnamen (für das Audit, ohne Inhalte). Geprüft wird zuerst an einer Vorschau:
+    bei einer Ablehnung bleibt der Eintrag in der Session unverändert (kein Rollback nötig)."""
+    wanted: dict = {}
     for field, value in changes.items():
         if field not in EDITABLE:
             continue
@@ -217,14 +219,20 @@ def update(db: Session, row: PrivacyBreach, changes: dict) -> list[str]:
         if field in {"breach_types", "data_categories"} and value is None:
             value = []
         if getattr(row, field) != value:
-            setattr(row, field, value)
-            changed.append(field)
-    if changed:
-        _normalize(row)
-        _validate(row)
-        row.updated_at = now()
-        db.flush()
-    return changed
+            wanted[field] = value
+    if not wanted:
+        return []
+    preview = SimpleNamespace(**{field: getattr(row, field) for field in (*EDITABLE, "closed_at")})
+    for field, value in wanted.items():
+        setattr(preview, field, value)
+    _normalize(preview)
+    _validate(preview)
+    for field in (*EDITABLE, "closed_at"):
+        if getattr(row, field) != getattr(preview, field):
+            setattr(row, field, getattr(preview, field))
+    row.updated_at = now()
+    db.flush()
+    return list(wanted)
 
 
 # ── Betroffene Vereine und Meldung ──────────────────────────────────────────────────────
@@ -265,12 +273,12 @@ def notify_tenants(db: Session, row: PrivacyBreach, entries: list[PrivacyBreachT
         raise BreachError("dismissed", "Bei «kein Datenschutzfall» wird nichts gemeldet.")
     if not message.strip():
         raise BreachError("message_empty", "Der Text der Meldung fehlt.")
+    if any(entry.tenant_id is None for entry in entries):
+        raise BreachError("tenant_deleted", "Die Organisation existiert nicht mehr.")
     sent_at = now()
     managers = platform_notices.settings_managers_by_tenant(db)
     results = []
     for entry in entries:
-        if entry.tenant_id is None:
-            raise BreachError("tenant_deleted", "Die Organisation existiert nicht mehr.")
         recipients = platform_notices.notify_privacy_breach(
             db, tenant_id=entry.tenant_id, reference=row.reference, message=message, sent_at=sent_at, managers=managers,
         )
