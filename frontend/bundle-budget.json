@@ -271,11 +271,6 @@
       "css_gzip_kb": 50,
       "css_raw_kb": 316
     },
-    "/connections": {
-      "js_gzip_kb": 283,
-      "css_gzip_kb": 48,
-      "css_raw_kb": 307
-    },
     "/connections/apple-profile": {
       "js_gzip_kb": 239,
       "css_gzip_kb": 46,
@@ -645,6 +640,11 @@
       "js_gzip_kb": 277,
       "css_gzip_kb": 45,
       "css_raw_kb": 282
+    },
+    "/profile/connections": {
+      "js_gzip_kb": 295,
+      "css_gzip_kb": 48,
+      "css_raw_kb": 297
     },
     "/profile/data": {
       "js_gzip_kb": 277,
