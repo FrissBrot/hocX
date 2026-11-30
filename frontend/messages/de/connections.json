@@ -329,6 +329,7 @@
     "title": "hocX-Termine und -Pendenzen auf diesem Gerät",
     "intro": "Tippe auf «Profil laden». Danach in den Einstellungen das Profil installieren – Termine erscheinen im Kalender, Pendenzen in Erinnerungen.",
     "load": "Profil laden",
+    "nothingHappens": "Passiert nichts? Tippe unten rechts auf das Kompass-Symbol (In Safari öffnen) und dann erneut auf «Profil laden».",
     "expired": "Dieser Link ist abgelaufen oder wurde schon benutzt. Erzeuge in hocX unter «Mein Profil › Verbindungen» einen neuen Link.",
     "privacy": "Das Profil enthält ein eigenes Passwort nur für dieses Gerät (nicht dein hocX-Passwort) und lässt sich jederzeit in den Einstellungen wieder entfernen."
   }

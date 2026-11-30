@@ -329,6 +329,7 @@
     "title": "Rendez-vous et tâches hocX sur cet appareil",
     "intro": "Touche « Charger le profil ». Installe ensuite le profil dans Réglages – les rendez-vous apparaissent dans Calendrier, les tâches dans Rappels.",
     "load": "Charger le profil",
+    "nothingHappens": "Rien ne se passe ? Touche l’icône de boussole en bas à droite (Ouvrir dans Safari), puis à nouveau « Charger le profil ».",
     "expired": "Ce lien a expiré ou a déjà été utilisé. Crée un nouveau lien dans hocX sous « Mon profil › Connexions ».",
     "privacy": "Le profil contient un mot de passe propre à cet appareil (pas ton mot de passe hocX) et peut être supprimé à tout moment dans Réglages."
   }

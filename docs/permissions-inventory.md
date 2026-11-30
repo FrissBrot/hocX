@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 805 (Plattform-Admin: 202)
+- Routen gesamt: 807 (Plattform-Admin: 202)
 - Mandanten-Routen mit Rechteprüfung: 505
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 98
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 100
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
-- Routen, die Dateiinhalt ausliefern: 32
+- Routen, die Dateiinhalt ausliefern: 33
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -46,6 +46,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | managed_documents.get_document_file | meetings.read |
 | `GET /api/dpa/{version_id}/document` | dpa.download_dpa_document | settings.manage |
 | `GET /api/files/trash/{file_id}/thumbnail` | files.get_trash_thumbnail | files.manage oder photos.manage |
+| `GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig` | caldav_connections.fetch_caldav_profile | Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit |
 | `GET /api/public/calendar/{token}.ics` | calendar_feeds.get_calendar_feed | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers/logos/{key}.png` | public_catalog.get_public_customer_logo | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/share/{token}/download` | public_share.download_public_share_all | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
@@ -116,7 +117,9 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/cloud-import/oauth/{provider_key}/callback` | OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import) |
 | `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) |
 | `GET /api/fines/open-summary` | Summe der eigenen Bussen; alle nur mit reports.personal (im Rumpf, wie list_fines) |
+| `GET /api/public/caldav-profile` | nur 303 auf die öffentliche Seite /connections/apple-profile, liefert keine Daten |
 | `POST /api/public/caldav-profile` | Apple-Profil: Einmal-Ticket im POST-Body (10 min, einmalig) + Rate-Limit; Person frisch aufgelöst (meetings.read in caldav.connections._resolve_user) |
+| `GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig` | Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit |
 | `GET /api/public/calendar/{token}.ics` | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/count` | öffentlicher Preis-/Kundenkatalog der Website |
@@ -560,7 +563,9 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/protocols/{protocol_id}/template-changes/apply` | meetings.edit, templates.edit |
 | `GET /api/public-links` | settings.manage |
 | `GET /api/public-links/partner-history` | settings.manage |
+| `GET /api/public/caldav-profile` | nur 303 auf die öffentliche Seite /connections/apple-profile, liefert keine Daten |
 | `POST /api/public/caldav-profile` | Apple-Profil: Einmal-Ticket im POST-Body (10 min, einmalig) + Rate-Limit; Person frisch aufgelöst (meetings.read in caldav.connections._resolve_user) |
+| `GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig` | Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit |
 | `GET /api/public/calendar/{token}.ics` | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/count` | öffentlicher Preis-/Kundenkatalog der Website |

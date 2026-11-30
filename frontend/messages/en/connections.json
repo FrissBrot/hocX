@@ -329,6 +329,7 @@
     "title": "hocX events and tasks on this device",
     "intro": "Tap “Load profile”. Then install the profile in Settings – events appear in Calendar, tasks in Reminders.",
     "load": "Load profile",
+    "nothingHappens": "Nothing happens? Tap the compass icon at the bottom right (Open in Safari), then tap “Load profile” again.",
     "expired": "This link has expired or has already been used. Create a new link in hocX under “My profile › Connections”.",
     "privacy": "The profile contains its own password just for this device (not your hocX password) and can be removed in Settings at any time."
   }

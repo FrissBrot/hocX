@@ -104,11 +104,25 @@ test.describe("Termine und Pendenzen auf dem Gerät", () => {
     const anonymous = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const phone = await anonymous.newPage();
     await phone.goto(`/connections/apple-profile#t=${credentials.profile_token}`);
-    // Ticket ist aus der Adresszeile entfernt
-    await expect.poll(() => phone.url()).not.toContain("#t=");
+    // Ticket bleibt bis zum Tippen in der Adresszeile («In Safari öffnen» nimmt es mit)
+    await expect(phone.getByRole("button", { name: "Profil laden" })).toBeVisible();
+    expect(phone.url()).toContain("#t=");
+    await expect(phone.getByText(/Kompass-Symbol/)).toBeVisible();
+    // POST -> 303 -> GET-Download (Safari auf iOS lädt Dateien aus POST-Antworten per GET nach)
+    const profileRequests: string[] = [];
+    phone.on("request", (request) => {
+      if (request.url().includes("/api/public/caldav-profile")) profileRequests.push(`${request.method()} ${new URL(request.url()).pathname}`);
+    });
     const download = phone.waitForEvent("download");
     await phone.getByRole("button", { name: "Profil laden" }).click();
     const file = await download;
+    expect(profileRequests[0]).toBe("POST /api/public/caldav-profile");
+    expect(profileRequests[1]).toMatch(/^GET \/api\/public\/caldav-profile\/d\/[^/]+\/hocx-pendenzen\.mobileconfig$/);
+    expect(phone.url()).not.toContain("#t=");
+    // Ein GET auf die POST-Route endet auf der Seite statt in «Method Not Allowed»
+    const stray = await anonymous.request.get("/api/public/caldav-profile", { maxRedirects: 0 });
+    expect(stray.status()).toBe(303);
+    expect(stray.headers()["location"]).toBe("/connections/apple-profile");
     const path = await file.path();
     const fs = await import("node:fs");
     const content = fs.readFileSync(path, "utf-8");
