@@ -216,6 +216,11 @@ class BuildContext:
     # fertiges PDF einer anderen Person bekommt nur, wer dieselben Datenrechte hat
     # (permissions.may_read_export).
     used_access: set[str] = field(default_factory=set)
+    # Claude-Zugriff (app/claude_access/render.py): Blöcke dieser Typen gar nicht aufbauen (Bussen,
+    # Finanzen, Diagramme - nie über Claude) und einen Rechtefehler eines einzelnen Blocks als
+    # Platzhalter statt als Abbruch behandeln. Leer = Verhalten wie bisher (PDF, Vorschau).
+    skip_block_codes: frozenset[str] = frozenset()
+    unavailable_block_text: str | None = None
 
     def protocol_content(self, protocol: Any):
         """Alle Inhalte eines Protokolls (repository.ProtocolContent), einmal je Aufbau."""
