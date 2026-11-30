@@ -8,6 +8,16 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Sicherheit
+
+- **Anmeldung verrät nicht, ob es ein Konto gibt.** Die Passwortprüfung braucht jetzt immer gleich
+  lang: Konten, deren Passwort noch mit dem älteren, schwächeren Verfahren (390 000 statt 600 000
+  Runden) gespeichert ist, antworteten messbar schneller als unbekannte Adressen. Der Vergleichswert
+  für unbekannte Adressen entsteht zufällig beim Start (früher aus einem festen, öffentlich lesbaren
+  Text), und ein Konto ohne eigenes Passwort meldet sich nie an. Login, Plattform-Admin-Login,
+  «Passwort vergessen», Konto-Links und der Beginn der Zwei-Faktor-Anmeldung sind mit Tests für
+  «Adresse bekannt» gegen «unbekannt» abgesichert. Keine Bedienänderung.
+
 ## [1.9.0] - 2026-11-30
 
 ### Neu
