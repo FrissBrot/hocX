@@ -213,6 +213,16 @@ class SourceUpdate(BaseModel):
     enabled: bool
 
 
+class UpcomingEntryRead(BaseModel):
+    """Nächster Eintrag einer Verbindung für die Seitenleiste «Externe Quellen» (heute nur
+    OpenHolidays: verknüpfte Termine ab heute, Datum und Titel wie im Termin)."""
+
+    title: str
+    starts_on: date
+    ends_on: date
+    modified: bool = False
+
+
 class MarkerRead(BaseModel):
     id: uuid.UUID
     origin: Literal["external", "manual", "csv"]

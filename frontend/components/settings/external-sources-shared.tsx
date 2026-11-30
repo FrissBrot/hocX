@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { ApiError } from "@/lib/api/client";
 
 // Gemeinsame Typen, Konstanten und kleine Bausteine der Seite «Externe Quellen»
-// (external-sources-settings.tsx, -connect.tsx, -dialogs.tsx). Design 2026-11-29.
+// (external-sources-settings.tsx, -connect.tsx, -dialogs.tsx). Design 2026-11-30.
 
 export type ExternalProvider = {
   key: string;
@@ -74,13 +74,50 @@ export type ExternalConnection = {
   modified_event_count?: number | null;
 };
 
+/** Ein Abgleich im Verlauf: GET /api/integrations/connections/{id}/runs?limit=1..50 (Paket
+ * feat/1.10-claude2, Migration 0425_integration_sync_run). Gleiche Form wie dort `SyncRun` in
+ * types/api.ts - beim Zusammenführen diesen Typ durch den Import ersetzen. Nur Codes und Zähler. */
+export type SyncRun = {
+  id: number;
+  trigger: "auto" | "manual" | "setup" | "upload";
+  outcome: "ok" | "failed";
+  error_code: string | null;
+  sources: number | null;
+  created: number | null;
+  updated: number | null;
+  deleted: number | null;
+  unchanged: number | null;
+  kept: number | null;
+  started_at: string | null;
+  finished_at: string;
+};
+
+/** Nächster Eintrag einer Verbindung (GET /api/integrations/connections/{id}/upcoming, heute nur
+ * Feiertage & Schulferien). */
+export type UpcomingEntry = { title: string; starts_on: string; ends_on: string; modified: boolean };
+
 export type SyncResult = { connection: ExternalConnection; created: number; updated: number; deleted: number; unchanged: number; kept?: number };
 export type CampOption = { external_id: string; title: string; url: string | null };
 export type ErrorText = (error: unknown, fallback: string) => string;
 
-/** Anbieter mit eigener Oberfläche (Texte unter `providers.<key>`). Ein zweiter Anbieter kommt hier
- * und in den Übersetzungen dazu; die Seite listet nur Anbieter, die das Backend meldet. */
-export const KNOWN_PROVIDERS = new Set(["ecamp3", "openholidays"]);
+/** Was ein Anbieter nach hocX bringt: Aktivitäten (Zeitmarker für Fotos) oder Termine. Die Seite
+ * gliedert die Verbindungen danach in eigene Tabellen. */
+export type ProviderKind = "activities" | "events";
+
+/** Anbieter mit eigener Oberfläche (Texte unter `providers.<key>`). Ein weiterer Anbieter kommt hier,
+ * in den Übersetzungen und mit eigenen Schritten im Verbinden-Ablauf dazu
+ * (external-sources-connect.tsx); die Seite listet nur Anbieter, die das Backend meldet. */
+export const PROVIDER_UI: Record<string, { kind: ProviderKind }> = {
+  ecamp3: { kind: "activities" },
+  openholidays: { kind: "events" },
+};
+export const KNOWN_PROVIDERS = new Set(Object.keys(PROVIDER_UI));
+export const PROVIDER_KINDS: ProviderKind[] = ["activities", "events"];
+
+export function kindOf(provider: string): ProviderKind | null {
+  return PROVIDER_UI[provider]?.kind ?? null;
+}
+
 /** Anbieter ohne Anmeldung (öffentliche API, eigener Einrichtungsdialog). */
 export const HOLIDAY_PROVIDER = "openholidays";
 
@@ -106,6 +143,41 @@ export const HOLIDAY_ERRORS = new Set([
   "server_error", "sync_running", "throttled", "too_many_connections", "too_many_records",
 ]);
 
+/** Gespeichertes Passwort fehlt oder wurde nach einer Ablehnung gelöscht: erst neu eingeben. */
+export function needsPassword(connection: ExternalConnection): boolean {
+  return connection.auth_mode === "stored" && (!connection.has_stored_password || connection.status !== "active");
+}
+
+export type ConnectionState = { key: string; variant: "success" | "warning" | "danger" | "info" | "neutral" };
+
+/** Zustand für Tabelle und Seitenleiste: läuft gerade, Anbieter ausgeschaltet, Status der Verbindung,
+ * oder aktiv mit Fehler beim letzten Versuch. Schlüssel unter `status.<key>`. */
+export function connectionState(connection: ExternalConnection, providerEnabled: boolean, busy: boolean): ConnectionState {
+  if (busy) return { key: "syncing", variant: "info" };
+  if (!providerEnabled) return { key: "disabled", variant: "neutral" };
+  switch (connection.status) {
+    case "active":
+      return connection.last_error_code ? { key: "lastFailed", variant: "warning" } : { key: "active", variant: "success" };
+    case "needs_reauth":
+      return { key: "needs_reauth", variant: "warning" };
+    case "paused":
+      return { key: "paused", variant: "warning" };
+    case "error":
+      return { key: "error", variant: "danger" };
+    case "disabled":
+      return { key: "disabled", variant: "neutral" };
+    default:
+      return { key: "unknown", variant: "neutral" };
+  }
+}
+
+/** Fehlertext zum Code einer Verbindung (Feiertage zuerst, weil die allgemeinen Texte von eCamp sprechen). */
+export function useConnectionErrorText(): (provider: string, code: string | null) => string {
+  const t = useTranslations("tenantSettings.externalSources");
+  return (provider, code) => (code && provider === HOLIDAY_PROVIDER && HOLIDAY_ERRORS.has(code) ? t(`holidays.errors.${code}`)
+    : code && KNOWN_ERRORS.has(code) ? t(`errors.${code}`) : t("errors.unknown"));
+}
+
 export function errorCodeOf(error: unknown): string | null {
   if (!(error instanceof ApiError)) return null;
   const detail = error.detail as { code?: unknown } | undefined;
@@ -120,13 +192,13 @@ export function closestInterval(minutes: number): number {
 export function ProviderMark({ provider, size = "md" }: { provider: string; size?: "sm" | "md" }) {
   const t = useTranslations("tenantSettings.externalSources");
   return (
-    <span className={`external-sources-mark external-sources-mark-${size}`} aria-hidden="true">
+    <span className={`external-sources-mark external-sources-mark-${size} external-sources-mark-${provider}`} aria-hidden="true">
       {KNOWN_PROVIDERS.has(provider) ? t(`providers.${provider}.mark`) : provider.slice(0, 2)}
     </span>
   );
 }
 
-type IconName = "sync" | "upload" | "key" | "camp" | "link" | "lock" | "external" | "check" | "calendar" | "globe";
+type IconName = "sync" | "upload" | "key" | "camp" | "link" | "lock" | "external" | "check" | "calendar" | "globe" | "chevron";
 const ICON_PATHS: Record<IconName, string> = {
   sync: "M20 12a8 8 0 01-14.3 4.9M4 12a8 8 0 0114.3-4.9M18.5 3v4.5H14M5.5 21v-4.5H10",
   upload: "M12 15V4m0 0L8 8m4-4 4 4M5 20h14",
@@ -137,6 +209,7 @@ const ICON_PATHS: Record<IconName, string> = {
   external: "M7 17L17 7M9 7h8v8",
   check: "M5 12.5l4 4L19 7",
   calendar: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
+  chevron: "M9 6l6 6-6 6",
   globe: "M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z",
 };
 

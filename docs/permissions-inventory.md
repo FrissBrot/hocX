@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 805 (Plattform-Admin: 202)
-- Mandanten-Routen mit Rechteprüfung: 505
+- Routen gesamt: 806 (Plattform-Admin: 202)
+- Mandanten-Routen mit Rechteprüfung: 506
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 98
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 32
@@ -447,6 +447,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/integrations/connections/{connection_id}` | integrations.manage |
 | `PATCH /api/integrations/connections/{connection_id}` | integrations.manage |
 | `POST /api/integrations/connections/{connection_id}/sync` | integrations.manage |
+| `GET /api/integrations/connections/{connection_id}/upcoming` | integrations.manage, meetings.read |
 | `POST /api/integrations/connections/{connection_id}/upload` | integrations.manage |
 | `POST /api/integrations/ecamp3/camps` | integrations.manage |
 | `POST /api/integrations/openholidays/connections` | integrations.manage |

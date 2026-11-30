@@ -473,3 +473,32 @@ def test_job_is_registered():
     from app.core.job_registry import JOBS_BY_NAME
 
     assert "holiday_sync" in BACKGROUND_LOCK_IDS and JOBS_BY_NAME["holiday_sync"].service == "job-worker"
+
+
+def test_upcoming_lists_next_linked_events_with_manual_changes(db, fake):
+    """Seitenleiste «Nächste Einträge»: ab heute, nach Datum, Titel aus dem Termin, Kennzeichen
+    «von Hand geändert»; Rechte (integrations.manage + meetings.read), fremde Verbindung 404."""
+    tenant = make_tenant(db)
+    admin = _admin(db, tenant)
+    connection_id = _create(db, admin).connection.id
+    edited = _by_title(db, tenant.id, "Bundesfeiertag")
+    edited.title = "1. August Brunch"
+    db.flush()
+    routes.sync_connection(connection_id, SyncRequest(), db=db, user=admin)  # markiert die Änderung
+    entries = routes.list_upcoming(connection_id, limit=10, db=db, user=admin)
+    assert 1 <= len(entries) <= 10
+    assert all(entry.ends_on >= TODAY for entry in entries)
+    assert [entry.starts_on for entry in entries] == sorted(entry.starts_on for entry in entries)
+    brunch = next(entry for entry in entries if entry.title == "1. August Brunch")
+    assert brunch.modified is True and brunch.starts_on == date(2026, 8, 1)
+    assert not any(entry.modified for entry in entries if entry.title != "1. August Brunch")
+    assert len(routes.list_upcoming(connection_id, limit=2, db=db, user=admin)) == 2
+
+    foreign = _admin(db, make_tenant(db, "Fremd"))
+    with pytest.raises(HTTPException) as error:
+        routes.list_upcoming(connection_id, limit=5, db=db, user=foreign)
+    assert error.value.status_code == 404
+    no_events = make_current_user(tenant.id, role="writer", permissions=frozenset({"integrations.manage"}))
+    with pytest.raises(HTTPException) as error:
+        routes.list_upcoming(connection_id, limit=5, db=db, user=no_events)
+    assert error.value.status_code == 403

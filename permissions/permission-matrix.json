@@ -1663,6 +1663,12 @@
         "admin"
       ]
     },
+    "GET /api/integrations/connections/{connection_id}/upcoming": {
+      "handler": "external_sources.list_upcoming",
+      "allowed": [
+        "admin"
+      ]
+    },
     "POST /api/integrations/connections/{connection_id}/upload": {
       "handler": "external_sources.upload_program",
       "allowed": [

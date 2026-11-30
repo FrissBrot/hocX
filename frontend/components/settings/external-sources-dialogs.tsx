@@ -1,15 +1,17 @@
 "use client";
 
 import { FormEvent, useId, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { CopyField } from "@/components/ui/copy-field";
 import { Modal } from "@/components/ui/modal";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusBanner } from "@/components/ui/status-banner";
+import { Switch } from "@/components/ui/switch";
 import { browserApiFetch } from "@/lib/api/client";
 import { campExportLinks, parseCampId } from "@/lib/integrations/ecamp";
 import { useShortcutLabel } from "@/lib/search/shortcuts";
+import { formatDateTime } from "@/lib/utils/format";
 
 import {
   ChoiceCard, closestInterval, useProviderName, INTERVALS, MAX_UPLOAD_FILES, SourceIcon, SYNC_TIMEOUT_MS,
@@ -268,11 +270,15 @@ export function UploadDialog({ connection, errorText, onClose, onDone }: { conne
   );
 }
 
+/** «Verbindung bearbeiten» (eCamp): Zugang · Auswahl · Abgleich wie im Verbinden-Ablauf, daneben
+ * «Aktuell». Lager-Schalter werden erst mit «Speichern» übernommen. */
 export function EditDialog({ connection, provider, errorText, onClose, onDone }: {
   connection: ExternalConnection; provider: ExternalProvider; errorText: ErrorText; onClose: () => void; onDone: (connection: ExternalConnection) => void;
 }) {
   const t = useTranslations("tenantSettings.externalSources");
   const providerName = useProviderName();
+  const locale = useLocale();
+  const formId = useId();
   const isFile = connection.auth_mode === "file";
   const paused = connection.status !== "active";
   const [name, setName] = useState(connection.display_name);
@@ -281,11 +287,13 @@ export function EditDialog({ connection, provider, errorText, onClose, onDone }:
   const [identifier, setIdentifier] = useState(connection.account_label ?? "");
   const [password, setPassword] = useState("");
   const [consent, setConsent] = useState(false);
+  const [enabled, setEnabled] = useState<Record<string, boolean>>(() => Object.fromEntries(connection.sources.map((source) => [source.id, source.enabled])));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Passwort nötig: neu auf «merken» gestellt, oder die Verbindung wartet auf ein neues Passwort.
   const needsPassword = !isFile && mode === "stored" && (!connection.has_stored_password || paused);
   const withLogin = !isFile && mode === "stored" && password.length > 0;
+  const markerCount = connection.sources.reduce((sum, source) => sum + source.marker_count, 0);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -293,6 +301,12 @@ export function EditDialog({ connection, provider, errorText, onClose, onDone }:
     setBusy(true);
     setError(null);
     try {
+      let latest: ExternalConnection | null = null;
+      for (const source of connection.sources) {
+        if (enabled[source.id] !== source.enabled) {
+          latest = await browserApiFetch<ExternalConnection>(`/api/integrations/sources/${source.id}`, { method: "PATCH", body: JSON.stringify({ enabled: enabled[source.id] }) });
+        }
+      }
       const result = await browserApiFetch<ExternalConnection>(`/api/integrations/connections/${connection.id}`, {
         method: "PATCH",
         timeoutMs: SYNC_TIMEOUT_MS,
@@ -304,7 +318,7 @@ export function EditDialog({ connection, provider, errorText, onClose, onDone }:
         }),
       });
       setPassword("");
-      onDone(result);
+      onDone(result ?? latest ?? connection);
     } catch (caught) {
       setError(errorText(caught, t("saveError")));
       setBusy(false);
@@ -314,42 +328,78 @@ export function EditDialog({ connection, provider, errorText, onClose, onDone }:
   const ready = name.trim().length > 0 && (!needsPassword || (identifier.trim().length >= 3 && password.length > 0 && consent))
     && (password.length === 0 || mode !== "stored" || consent);
   return (
-    <Modal open size="wide" title={t("editTitle")} description={t("editDescription", { provider: providerName(connection.provider), name: connection.display_name })} onClose={onClose}>
-      <form className="section-stack" onSubmit={(event) => void submit(event)}>
-        {paused && connection.auth_mode === "stored" ? <StatusBanner tone="warning" message={t("form.pausedNotice")} /> : null}
-        {isFile ? <StatusBanner tone="neutral" message={t("form.fileModeNotice")} /> : null}
-        <label className="field-stack">
-          <span className="field-label">{t("form.name")}</span>
-          <input type="text" value={name} onChange={(event) => setName(event.target.value)} maxLength={200} required disabled={busy} />
-        </label>
-        {isFile ? null : (
-          <>
+    <Modal
+      open
+      size="wide"
+      className="external-sources-edit"
+      title={t("editTitle")}
+      description={t("editDescription", { provider: providerName(connection.provider), name: connection.display_name })}
+      onClose={onClose}
+      footer={
+        <div className="modal-actions">
+          <button type="button" className="button-ghost" onClick={onClose} disabled={busy}>{t("cancel")}</button>
+          <button type="submit" form={formId} className="button-primary" disabled={busy || !ready}>{busy ? t("working") : t(withLogin ? "saveAndSync" : "save")}</button>
+        </div>
+      }
+    >
+      <form id={formId} className="external-sources-split" onSubmit={(event) => void submit(event)}>
+        <div className="section-stack">
+          {paused && connection.auth_mode === "stored" ? <StatusBanner tone="warning" message={t("form.pausedNotice")} /> : null}
+          <h3 className="external-sources-sep">{t("edit.access")}</h3>
+          {isFile ? <StatusBanner tone="neutral" message={t("form.fileModeNotice")} />
+            : mode === "stored" ? (
+              <fieldset className="external-sources-fieldset external-sources-login" disabled={busy}>
+                <legend className="visually-hidden">{t("form.loginLegend")}</legend>
+                <p className="field-help">{needsPassword ? t("form.passwordNeeded") : t("form.passwordOptional")}</p>
+                <LoginFields identifier={identifier} password={password} onIdentifier={setIdentifier} onPassword={setPassword} disabled={busy} required={needsPassword} />
+              </fieldset>
+            ) : <p className="external-sources-static">{t("edit.onceAccess")}</p>}
+
+          <h3 className="external-sources-sep">{t("edit.selection")}</h3>
+          {connection.sources.length ? (
+            <div className="external-sources-switches">
+              {connection.sources.map((source) => (
+                <Switch
+                  key={source.id}
+                  checked={enabled[source.id] ?? source.enabled}
+                  onChange={(value) => setEnabled((current) => ({ ...current, [source.id]: value }))}
+                  disabled={busy}
+                  label={source.title}
+                  help={(enabled[source.id] ?? source.enabled) ? t("edit.sourceOn") : t("sourceOff")}
+                />
+              ))}
+            </div>
+          ) : <p className="muted">{t("edit.noSources")}</p>}
+
+          <h3 className="external-sources-sep">{t("edit.sync")}</h3>
+          {isFile ? <p className="external-sources-static">{t("wizard.fileRhythm")}</p> : (
             <ModeFields
               mode={mode} consent={consent} interval={interval} storedAvailable={provider.stored_available}
               onMode={setMode} onConsent={setConsent} onInterval={setInterval} disabled={busy}
               showConsent={false}
             />
-            {mode === "stored" ? (
-              <fieldset className="external-sources-fieldset external-sources-login" disabled={busy}>
-                <legend className="field-label">{t("form.loginLegend")}</legend>
-                <p className="field-help">{needsPassword ? t("form.passwordNeeded") : t("form.passwordOptional")}</p>
-                <LoginFields
-                  identifier={identifier} password={password} onIdentifier={setIdentifier} onPassword={setPassword} disabled={busy} required={needsPassword}
-                />
-              </fieldset>
-            ) : null}
-            {mode === "stored" && (needsPassword || password.length > 0) ? (
-              <ConsentField consent={consent} onConsent={setConsent} disabled={busy} />
-            ) : mode === "once" && connection.has_stored_password ? (
-              <StatusBanner tone="warning" message={t("form.switchToOnceHint")} />
-            ) : null}
-          </>
-        )}
-        {error ? <StatusBanner tone="error" message={error} /> : null}
-        <div className="modal-actions">
-          <button type="button" className="button-ghost" onClick={onClose} disabled={busy}>{t("cancel")}</button>
-          <button type="submit" className="button-primary" disabled={busy || !ready}>{busy ? t("working") : t(withLogin ? "saveAndSync" : "save")}</button>
+          )}
+          {!isFile && mode === "stored" && (needsPassword || password.length > 0) ? (
+            <ConsentField consent={consent} onConsent={setConsent} disabled={busy} />
+          ) : !isFile && mode === "once" && connection.has_stored_password ? (
+            <StatusBanner tone="warning" message={t("form.switchToOnceHint")} />
+          ) : null}
+          <label className="field-stack">
+            <span className="field-label">{t("wizard.nameInHocx")}</span>
+            <input type="text" value={name} onChange={(event) => setName(event.target.value)} maxLength={200} required disabled={busy} />
+          </label>
+          {error ? <StatusBanner tone="error" message={error} /> : null}
         </div>
+        <aside className="external-sources-summary" aria-labelledby={`${formId}-current`}>
+          <h3 className="external-sources-block-title" id={`${formId}-current`}>{t("edit.current")}</h3>
+          <dl className="external-sources-summary-list">
+            <div><dt>{t("facts.activities")}</dt><dd>{t("facts.activitiesValue", { count: markerCount })}</dd></div>
+            {connection.photo_count !== null && connection.photo_count !== undefined ? (
+              <div><dt>{t("facts.photos")}</dt><dd>{t("facts.photosValue", { count: connection.photo_count })}</dd></div>
+            ) : null}
+            <div><dt>{t("facts.lastSuccess")}</dt><dd>{connection.last_success_at ? formatDateTime(connection.last_success_at, locale) : t("facts.never")}</dd></div>
+          </dl>
+        </aside>
       </form>
     </Modal>
   );
@@ -357,7 +407,6 @@ export function EditDialog({ connection, provider, errorText, onClose, onDone }:
 
 export function DeleteDialog({ connection, errorText, onClose, onDone }: { connection: ExternalConnection; errorText: ErrorText; onClose: () => void; onDone: () => void }) {
   const t = useTranslations("tenantSettings.externalSources");
-  const providerName = useProviderName();
   const name = useId();
   const [keep, setKeep] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -381,7 +430,7 @@ export function DeleteDialog({ connection, errorText, onClose, onDone }: { conne
   }
 
   return (
-    <Modal open title={t("disconnectTitle")} description={t("disconnectDescription", { name: connection.display_name, provider: providerName(connection.provider) })} onClose={onClose}>
+    <Modal open title={t("disconnectTitle", { name: connection.display_name })} description={t("disconnectDescription")} onClose={onClose}>
       <div className="section-stack">
         <fieldset className="external-sources-fieldset" disabled={busy}>
           <legend className="field-label">{t("disconnectLegend", { count: markerCount })}</legend>

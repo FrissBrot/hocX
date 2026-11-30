@@ -2900,6 +2900,13 @@
         "photos.read"
       ]
     },
+    "GET /api/integrations/connections/{connection_id}/upcoming": {
+      "handler": "external_sources.list_upcoming",
+      "requires": [
+        "integrations.manage",
+        "meetings.read"
+      ]
+    },
     "POST /api/integrations/connections/{connection_id}/upload": {
       "handler": "external_sources.upload_program",
       "requires": [
