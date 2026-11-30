@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { CLAUDE_FEATURE, WebsiteClaude } from "@/components/website/website-claude";
 import { WebsiteCustomers } from "@/components/website/website-customers";
 import { WebsiteFooter } from "@/components/website/website-footer";
 import { WebsiteHeader } from "@/components/website/website-header";
@@ -53,7 +54,7 @@ const MORE_ITEMS: readonly { key: string; feature?: FeatureCode }[] = [
 ];
 const AUDIENCES = ["boards", "youth", "companies", "committees"] as const;
 const SECURITY_ITEMS = ["hosting", "backup", "login", "passwords", "contracts", "export"] as const;
-const FAQ_ITEMS = ["word", "data", "accounts", "mobile", "languages", "trial", "termination", "prices"] as const;
+const FAQ_ITEMS = ["word", "data", "accounts", "claude", "mobile", "languages", "trial", "termination", "prices"] as const;
 const OUTLINE = ["agendaWelcome", "agendaAttendance", "agendaFinances", "agendaAnniversary", "agendaTodos", "agendaEvents", "agendaMisc"] as const;
 const TRANSACTIONS = ["tx1", "tx2", "tx3"] as const;
 const NEWS_LIMIT = 5;
@@ -368,6 +369,14 @@ export default async function WebsitePage() {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section id="claude" className="ws-container ws-section">
+          <div className="ws-section-intro">
+            <div className="ws-eyebrow">{t("claude.eyebrow")}</div>
+            <h2 className="ws-h2">{t("claude.title")}</h2>
+          </div>
+          <WebsiteClaude availability={availability(CLAUDE_FEATURE)} />
         </section>
 
         {latest && latestLabel && news.length > 0 ? (

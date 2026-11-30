@@ -139,15 +139,15 @@
         "point1": "Digest email for new tasks, reminder shortly before the due date",
         "point2": "Task packages create tasks per event or every year",
         "point3": "Optional fines for late tasks, with your own rates",
-        "point4": "Drag and drop files straight onto the task"
+        "point4": "As a list of its own in Apple Reminders on iPhone, iPad and Mac"
       },
       "photos": {
         "label": "Photos",
-        "title": "Thousands of photos, and you still find the right one.",
-        "text": "Photos land at the right event or activity by their capture time. Search finds them by tags, albums, events and places.",
-        "point1": "Activities from eCamp, by hand or via CSV",
-        "point2": "Place names from GPS, worked out on our own server",
-        "point3": "Correct the capture date of whole uploads at once",
+        "title": "Thousands of photos and videos, and you still find the right one.",
+        "text": "Photos land at the right event by their capture time and automatically at the shortest matching activity. Videos play right in the gallery. Search finds everything by tags, albums, events and places.",
+        "point1": "Upload and play videos up to 1 GB, iPhone videos included",
+        "point2": "Activities from eCamp, by hand or via CSV, photos assigned without confirming",
+        "point3": "Place names from GPS, worked out on our own server",
         "point4": "Share albums with partner organisations"
       },
       "submissions": {
@@ -221,13 +221,13 @@
       "packageChip": "Task package",
       "packageText": "Year-end: 6 tasks, to the treasurer every year on 1 December",
       "albumTitle": "Summer camp",
-      "albumMeta": "412 photos · 48 activities from eCamp",
+      "albumMeta": "412 photos · 9 videos · 48 activities from eCamp",
       "bestOf": "Best of",
       "grouped": "Similar grouped",
       "share": "Share",
       "activityChip": "Activity",
       "activityTitle": "Hike to the mountain lake",
-      "activityMeta": "Mon, 08:30 – 16:00 · 23 photos",
+      "activityMeta": "Mon, 08:30 – 16:00 · 23 photos, assigned automatically",
       "similar": "+6 similar",
       "place": "Near Kandersteg",
       "submissionUrl": "submit.your-organisation.ch/annual-report",
@@ -272,7 +272,10 @@
       "sourceZip": "from your device",
       "sourceWord": ".docx archives",
       "sourceZipName": "ZIP or folder",
-      "sourceWordName": "Word minutes"
+      "sourceWordName": "Word minutes",
+      "video": "Video · 0:42",
+      "remindersChip": "Apple Reminders",
+      "remindersText": "Your tasks as a list of their own on iPhone, iPad and Mac"
     }
   },
   "more": {
@@ -281,7 +284,7 @@
     "items": {
       "events": {
         "title": "Events",
-        "text": "Grouped by tags, cancelled with one click and available as a calendar subscription for Outlook, Apple and Google."
+        "text": "Grouped by tags, cancelled with one click and available as a calendar subscription for Outlook, Apple and Google, optionally only with selected tags. Public and school holidays of your canton are added automatically."
       },
       "attendance": {
         "title": "Attendance",
@@ -323,6 +326,33 @@
         "title": "Full export",
         "text": "All your organisation's data as a file at any time, without asking support."
       }
+    }
+  },
+  "claude": {
+    "eyebrow": "Claude access",
+    "title": "Use organisation data with Claude.",
+    "text": "Ask your own Claude, in your own words, about closed minutes and photos of your organisation. Names of people are masked by default, photos come without location and camera data.",
+    "availableFrom": "Included from {plan}",
+    "addon": "Available as an add-on",
+    "point1": "Read-only: Claude cannot change or delete anything in hocX",
+    "point2": "At most with your own read permissions in hocX; drafts, finances and fines are never included",
+    "point3": "Each connection can be limited to templates, period, albums and tags, with a preview of what Claude sees",
+    "point4": "Revocable at any time. The organisation enables access, sees every connection and can end it",
+    "mock": {
+      "connected": "hocX connected",
+      "readOnly": "Read-only",
+      "question1": "What did the board decide about the anniversary?",
+      "answer1": "According to the minutes of the board meeting on 12 August, the anniversary will be celebrated on 12 June. Person 1 will get two quotes for the venue by the next meeting.",
+      "source1": "Source: minutes of the August board meeting · names masked",
+      "moreQuestions": "More example questions",
+      "question2": "Summarise the decisions of the last three board meetings.",
+      "question3": "Show me photos from the hike to the mountain lake.",
+      "factAreas": "Areas",
+      "factAreasValue": "Minutes, photos",
+      "factNames": "Names",
+      "factNamesValue": "Masked",
+      "factExpiry": "Valid until",
+      "factExpiryValue": "31.03. · revocable"
     }
   },
   "news": {
@@ -444,6 +474,10 @@
       "accounts": {
         "q": "Does everyone involved need an account?",
         "a": "No. Anyone who only hands in documents uses the submission box via a personal link. Accounts are for people who write minutes, complete tasks or manage photos."
+      },
+      "claude": {
+        "q": "Can I use hocX with Claude? What does Claude see?",
+        "a": "Yes, if your organisation enables Claude access. You connect selected, closed minutes and photos to your own Claude, read-only and at most with the permissions you have in hocX. Claude never sees drafts, finances or fines, and names are masked by default. What Claude reads goes to your Claude account at Anthropic (USA). The organisation decides whether to enable it, sees every connection and can revoke it at any time, and so can you."
       },
       "mobile": {
         "q": "Does hocX work on a phone?",

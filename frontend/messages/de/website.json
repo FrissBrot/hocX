@@ -139,15 +139,15 @@
         "point1": "Sammelmail bei neuen Pendenzen, Erinnerung kurz vor der Frist",
         "point2": "Aufgabenpakete legen Pendenzen pro Termin oder jährlich an",
         "point3": "Optional Bussen bei verspäteten Pendenzen, mit eigenem Tarif",
-        "point4": "Dateien per Drag-and-Drop direkt an die Pendenz"
+        "point4": "Als eigene Liste in Apple Erinnerungen auf iPhone, iPad und Mac"
       },
       "photos": {
         "label": "Fotos",
-        "title": "Tausende Fotos, und trotzdem findet man das richtige.",
-        "text": "Fotos landen über ihre Aufnahmezeit beim richtigen Anlass oder der richtigen Aktivität. Die Suche findet sie über Tags, Alben, Termine und Orte.",
-        "point1": "Aktivitäten aus eCamp, von Hand oder per CSV",
-        "point2": "Ortsnamen aus GPS, ermittelt auf dem eigenen Server",
-        "point3": "Aufnahmedatum für ganze Uploads auf einmal korrigieren",
+        "title": "Tausende Fotos und Videos, und trotzdem findet man das Richtige.",
+        "text": "Fotos landen über ihre Aufnahmezeit beim richtigen Anlass und automatisch bei der kürzesten passenden Aktivität. Videos spielen direkt in der Galerie. Die Suche findet alles über Tags, Alben, Termine und Orte.",
+        "point1": "Videos bis 1 GB hochladen und abspielen, auch vom iPhone",
+        "point2": "Aktivitäten aus eCamp, von Hand oder per CSV, Fotos ohne Bestätigen zugeordnet",
+        "point3": "Ortsnamen aus GPS, ermittelt auf dem eigenen Server",
         "point4": "Alben mit Partnerorganisationen teilen"
       },
       "submissions": {
@@ -221,13 +221,13 @@
       "packageChip": "Aufgabenpaket",
       "packageText": "Jahresabschluss: 6 Pendenzen, jedes Jahr am 1. Dezember an die Kasse",
       "albumTitle": "Sommerlager",
-      "albumMeta": "412 Fotos · 48 Aktivitäten aus eCamp",
+      "albumMeta": "412 Fotos · 9 Videos · 48 Aktivitäten aus eCamp",
       "bestOf": "Best-of",
       "grouped": "Ähnliche gruppiert",
       "share": "Teilen",
       "activityChip": "Aktivität",
       "activityTitle": "Wanderung zum Bergsee",
-      "activityMeta": "Mo, 08:30 – 16:00 · 23 Fotos",
+      "activityMeta": "Mo, 08:30 – 16:00 · 23 Fotos, automatisch zugeordnet",
       "similar": "+6 ähnliche",
       "place": "Nähe Kandersteg",
       "submissionUrl": "abgabe.ihre-organisation.ch/jahresbericht",
@@ -272,7 +272,10 @@
       "sourceZip": "vom eigenen Gerät",
       "sourceWord": ".docx-Archive",
       "sourceZipName": "ZIP oder Ordner",
-      "sourceWordName": "Word-Protokolle"
+      "sourceWordName": "Word-Protokolle",
+      "video": "Video · 0:42",
+      "remindersChip": "Apple Erinnerungen",
+      "remindersText": "Ihre Pendenzen als eigene Liste auf iPhone, iPad und Mac"
     }
   },
   "more": {
@@ -281,7 +284,7 @@
     "items": {
       "events": {
         "title": "Termine",
-        "text": "Nach Tags gruppiert, Absagen mit einem Klick und als Kalender-Abo für Outlook, Apple und Google."
+        "text": "Nach Tags gruppiert, Absagen mit einem Klick und als Kalender-Abo für Outlook, Apple und Google, auf Wunsch nur mit bestimmten Tags. Feiertage und Schulferien Ihres Kantons kommen automatisch dazu."
       },
       "attendance": {
         "title": "Anwesenheit",
@@ -323,6 +326,33 @@
         "title": "Gesamtexport",
         "text": "Alle Daten Ihrer Organisation jederzeit als Datei, ohne Anfrage beim Support."
       }
+    }
+  },
+  "claude": {
+    "eyebrow": "Claude-Zugriff",
+    "title": "Vereinsdaten mit Claude nutzen.",
+    "text": "Fragen Sie Ihr eigenes Claude in eigenen Worten nach abgeschlossenen Protokollen und Fotos Ihrer Organisation. Namen von Personen sind standardmässig maskiert, Fotos kommen ohne Standort und Kameradaten.",
+    "availableFrom": "Enthalten ab {plan}",
+    "addon": "Als Zusatz buchbar",
+    "point1": "Nur lesend: Claude kann in hocX nichts ändern oder löschen",
+    "point2": "Höchstens mit Ihren eigenen Leserechten in hocX; Entwürfe, Finanzen und Bussen sind nie dabei",
+    "point3": "Pro Verbindung eingrenzbar auf Vorlagen, Zeitraum, Alben und Tags, mit Vorschau dessen, was Claude sieht",
+    "point4": "Jederzeit widerrufbar. Die Organisation schaltet den Zugriff frei, sieht alle Verbindungen und kann sie beenden",
+    "mock": {
+      "connected": "hocX verbunden",
+      "readOnly": "Nur lesend",
+      "question1": "Was hat der Vorstand zum Jubiläum beschlossen?",
+      "answer1": "Laut Protokoll der Vorstandssitzung vom 12. August wird das Jubiläum am 12. Juni gefeiert. Person 1 holt bis zur nächsten Sitzung zwei Offerten für das Festlokal ein.",
+      "source1": "Quelle: Protokoll Vorstandssitzung August · Namen maskiert",
+      "moreQuestions": "Weitere Beispiel-Fragen",
+      "question2": "Fasse die Beschlüsse der letzten drei Vorstandssitzungen zusammen.",
+      "question3": "Zeig mir Fotos von der Wanderung zum Bergsee.",
+      "factAreas": "Bereiche",
+      "factAreasValue": "Protokolle, Fotos",
+      "factNames": "Namen",
+      "factNamesValue": "Maskiert",
+      "factExpiry": "Gültig bis",
+      "factExpiryValue": "31.03. · widerrufbar"
     }
   },
   "news": {
@@ -444,6 +474,10 @@
       "accounts": {
         "q": "Brauchen alle Beteiligten ein Konto?",
         "a": "Nein. Wer nur Unterlagen abgibt, nutzt die Abgabebox über einen persönlichen Link. Konten braucht, wer Protokolle schreibt, Pendenzen erledigt oder Fotos verwaltet."
+      },
+      "claude": {
+        "q": "Kann ich hocX mit Claude nutzen? Was sieht Claude?",
+        "a": "Ja, sofern Ihre Organisation den Claude-Zugriff freischaltet. Sie verbinden ausgewählte, abgeschlossene Protokolle und Fotos mit Ihrem eigenen Claude, nur lesend und höchstens mit den Rechten, die Sie in hocX haben. Entwürfe, Finanzen und Bussen sieht Claude nie, Namen sind standardmässig maskiert. Was Claude liest, geht an Ihr Claude-Konto bei Anthropic (USA). Die Organisation entscheidet über die Freischaltung, sieht alle Verbindungen und kann sie jederzeit widerrufen, Sie selbst ebenso."
       },
       "mobile": {
         "q": "Funktioniert hocX auf dem Handy?",

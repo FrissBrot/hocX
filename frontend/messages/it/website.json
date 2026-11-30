@@ -139,15 +139,15 @@
         "point1": "E-mail riassuntiva per i nuovi compiti, promemoria poco prima della scadenza",
         "point2": "I pacchetti di compiti creano compiti per appuntamento o ogni anno",
         "point3": "Multe facoltative per i compiti in ritardo, con tariffa propria",
-        "point4": "File trascinati direttamente sul compito"
+        "point4": "Come lista propria in Promemoria di Apple su iPhone, iPad e Mac"
       },
       "photos": {
         "label": "Foto",
-        "title": "Migliaia di foto, e si trova comunque quella giusta.",
-        "text": "Le foto finiscono all’evento o all’attività giusti in base all’ora di scatto. La ricerca le trova per tag, album, appuntamenti e luoghi.",
-        "point1": "Attività da eCamp, a mano o via CSV",
-        "point2": "Nomi dei luoghi dal GPS, calcolati sul nostro server",
-        "point3": "Correggere in una volta la data di scatto di interi caricamenti",
+        "title": "Migliaia di foto e video, e si trova comunque quello giusto.",
+        "text": "Le foto finiscono all’evento giusto in base all’ora di scatto e automaticamente all’attività corrispondente più breve. I video si riproducono direttamente nella galleria. La ricerca trova tutto per tag, album, appuntamenti e luoghi.",
+        "point1": "Caricare e riprodurre video fino a 1 GB, anche da iPhone",
+        "point2": "Attività da eCamp, a mano o via CSV, foto assegnate senza conferma",
+        "point3": "Nomi dei luoghi dal GPS, calcolati sul nostro server",
         "point4": "Condividere album con organizzazioni partner"
       },
       "submissions": {
@@ -221,13 +221,13 @@
       "packageChip": "Pacchetto di compiti",
       "packageText": "Chiusura annuale: 6 compiti, ogni anno il 1° dicembre alla cassa",
       "albumTitle": "Campo estivo",
-      "albumMeta": "412 foto · 48 attività da eCamp",
+      "albumMeta": "412 foto · 9 video · 48 attività da eCamp",
       "bestOf": "Best of",
       "grouped": "Simili raggruppate",
       "share": "Condividere",
       "activityChip": "Attività",
       "activityTitle": "Escursione al lago alpino",
-      "activityMeta": "Lu, 08:30 – 16:00 · 23 foto",
+      "activityMeta": "Lu, 08:30 – 16:00 · 23 foto, assegnate automaticamente",
       "similar": "+6 simili",
       "place": "Vicino a Kandersteg",
       "submissionUrl": "consegna.la-vostra-organizzazione.ch/rapporto-annuale",
@@ -272,7 +272,10 @@
       "sourceZip": "dal proprio dispositivo",
       "sourceWord": "archivi .docx",
       "sourceZipName": "ZIP o cartella",
-      "sourceWordName": "Verbali Word"
+      "sourceWordName": "Verbali Word",
+      "video": "Video · 0:42",
+      "remindersChip": "Promemoria di Apple",
+      "remindersText": "I suoi compiti come lista propria su iPhone, iPad e Mac"
     }
   },
   "more": {
@@ -281,7 +284,7 @@
     "items": {
       "events": {
         "title": "Appuntamenti",
-        "text": "Raggruppati per tag, annullati con un clic e disponibili come abbonamento al calendario per Outlook, Apple e Google."
+        "text": "Raggruppati per tag, annullati con un clic e disponibili come abbonamento al calendario per Outlook, Apple e Google, se desiderato solo con determinati tag. I giorni festivi e le vacanze scolastiche del suo cantone si aggiungono automaticamente."
       },
       "attendance": {
         "title": "Presenze",
@@ -323,6 +326,33 @@
         "title": "Esportazione completa",
         "text": "Tutti i dati della vostra organizzazione in qualsiasi momento come file, senza chiedere al supporto."
       }
+    }
+  },
+  "claude": {
+    "eyebrow": "Accesso Claude",
+    "title": "Usare i dati dell’organizzazione con Claude.",
+    "text": "Chieda al suo Claude, con parole sue, dei verbali chiusi e delle foto della sua organizzazione. I nomi delle persone sono mascherati per impostazione predefinita, le foto arrivano senza luogo e dati della fotocamera.",
+    "availableFrom": "Incluso da {plan}",
+    "addon": "Disponibile come opzione",
+    "point1": "Sola lettura: Claude non può modificare né eliminare nulla in hocX",
+    "point2": "Al massimo con i suoi diritti di lettura in hocX; bozze, finanze e multe non sono mai incluse",
+    "point3": "Ogni connessione si limita a modelli, periodo, album e tag, con un’anteprima di ciò che Claude vede",
+    "point4": "Revocabile in ogni momento. L’organizzazione abilita l’accesso, vede tutte le connessioni e può terminarle",
+    "mock": {
+      "connected": "hocX collegato",
+      "readOnly": "Sola lettura",
+      "question1": "Che cosa ha deciso il comitato per l’anniversario?",
+      "answer1": "Secondo il verbale della seduta di comitato del 12 agosto, l’anniversario sarà festeggiato il 12 giugno. Person 1 chiederà due offerte per il locale entro la prossima seduta.",
+      "source1": "Fonte: verbale della seduta di comitato di agosto · nomi mascherati",
+      "moreQuestions": "Altri esempi di domande",
+      "question2": "Riassumi le decisioni delle ultime tre sedute di comitato.",
+      "question3": "Mostrami le foto dell’escursione al lago alpino.",
+      "factAreas": "Ambiti",
+      "factAreasValue": "Verbali, foto",
+      "factNames": "Nomi",
+      "factNamesValue": "Mascherati",
+      "factExpiry": "Valido fino al",
+      "factExpiryValue": "31.03. · revocabile"
     }
   },
   "news": {
@@ -444,6 +474,10 @@
       "accounts": {
         "q": "Tutte le persone coinvolte hanno bisogno di un account?",
         "a": "No. Chi consegna solo documenti usa la casella di consegna tramite un link personale. L’account serve a chi scrive verbali, svolge compiti o gestisce foto."
+      },
+      "claude": {
+        "q": "Posso usare hocX con Claude? Che cosa vede Claude?",
+        "a": "Sì, se la sua organizzazione abilita l’accesso Claude. Lei collega verbali chiusi e foto selezionati al suo Claude, in sola lettura e al massimo con i diritti che ha in hocX. Claude non vede mai bozze, finanze o multe, e i nomi sono mascherati per impostazione predefinita. Ciò che Claude legge va al suo account Claude presso Anthropic (USA). L’organizzazione decide sull’abilitazione, vede tutte le connessioni e può revocarle in ogni momento, come anche lei."
       },
       "mobile": {
         "q": "hocX funziona sul telefono?",

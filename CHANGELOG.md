@@ -8,6 +8,10 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Website: Die Produktvorstellung zeigt die Funktionen aus 1.8 und 1.9 jetzt auch ausserhalb der Neuigkeiten. Neuer Abschnitt «Vereinsdaten mit Claude nutzen» (nur lesend, höchstens mit den eigenen Leserechten, je Verbindung eingrenzbar, jederzeit widerrufbar, Freischaltung durch die Organisation; Beispiel-Fragen als Illustration, «Enthalten ab» aus dem Preiskatalog) und neue Frage «Kann ich hocX mit Claude nutzen? Was sieht Claude?». Im Reiter Fotos stehen Videos und die automatische Zuordnung zu Aktivitäten, im Reiter Pendenzen Apple Erinnerungen, in der Kachel Termine Kalender-Abo nach Tags sowie Feiertage und Schulferien.
+
 ### Behoben
 
 - Website: Die Protokoll-Vorschau im Kopfbereich wirkte am Desktop zerquetscht. Neben dem Text blendet sie jetzt die Gliederung und die Avatare aus, damit Inhalt und Seitenspalte genug Platz haben.

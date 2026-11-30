@@ -21,7 +21,7 @@ const PHOTOS = [
   { variant: 1, wide: true, tag: "bestOf", place: true },
   { variant: 2 },
   { variant: 3, tag: "similar" },
-  { variant: 4 },
+  { variant: 4, tag: "video" },
   { variant: 5 },
   { variant: 6 },
   { variant: 7 },
@@ -130,6 +130,10 @@ function TodosMock({ t }: { t: T }) {
       <div className="ws-ui-foot ws-ui-row">
         <span className="ws-chip ws-chip-info">{t("mock.packageChip")}</span>
         <span className="ws-small">{t("mock.packageText")}</span>
+      </div>
+      <div className="ws-ui-foot ws-ui-row">
+        <span className="ws-chip ws-chip-info">{t("mock.remindersChip")}</span>
+        <span className="ws-small">{t("mock.remindersText")}</span>
       </div>
     </div>
   );

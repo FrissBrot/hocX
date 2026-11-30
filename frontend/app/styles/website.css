@@ -1211,6 +1211,42 @@
   margin-bottom: var(--space-1);
 }
 
+/* --- Claude-Zugriff (Abschnitt «Vereinsdaten mit Claude nutzen») -------------------------- */
+.ws-claude-panel {
+  min-height: 0;
+}
+
+.ws-claude-logo {
+  margin-bottom: 0;
+}
+
+.ws-claude-chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ws-claude-question {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  font-weight: 500;
+}
+
+.ws-claude-answer {
+  align-self: flex-start;
+  max-width: 92%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
 /* --- Weitere Funktionen -------------------------------------------------------------------- */
 .ws-more-grid {
   list-style: none;

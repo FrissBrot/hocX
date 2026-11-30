@@ -139,15 +139,15 @@
         "point1": "E-mail récapitulatif pour les nouvelles tâches, rappel peu avant l’échéance",
         "point2": "Les paquets de tâches créent des tâches par rendez-vous ou chaque année",
         "point3": "Amendes facultatives pour les tâches en retard, selon votre propre tarif",
-        "point4": "Glisser-déposer des fichiers directement sur la tâche"
+        "point4": "Sous forme de liste propre dans Rappels d’Apple sur iPhone, iPad et Mac"
       },
       "photos": {
         "label": "Photos",
-        "title": "Des milliers de photos, et l’on trouve quand même la bonne.",
-        "text": "Les photos rejoignent le bon événement ou la bonne activité selon leur heure de prise de vue. La recherche les trouve par tags, albums, rendez-vous et lieux.",
-        "point1": "Activités depuis eCamp, à la main ou par CSV",
-        "point2": "Noms de lieux à partir du GPS, déterminés sur notre propre serveur",
-        "point3": "Corriger en une fois la date de prise de vue d’envois entiers",
+        "title": "Des milliers de photos et de vidéos, et l’on trouve quand même la bonne.",
+        "text": "Les photos rejoignent le bon événement selon leur heure de prise de vue et, automatiquement, l’activité correspondante la plus courte. Les vidéos se lisent directement dans la galerie. La recherche trouve tout par tags, albums, rendez-vous et lieux.",
+        "point1": "Envoyer et lire des vidéos jusqu’à 1 Go, y compris depuis l’iPhone",
+        "point2": "Activités depuis eCamp, à la main ou par CSV, photos attribuées sans confirmation",
+        "point3": "Noms de lieux à partir du GPS, déterminés sur notre propre serveur",
         "point4": "Partager des albums avec des organisations partenaires"
       },
       "submissions": {
@@ -221,13 +221,13 @@
       "packageChip": "Paquet de tâches",
       "packageText": "Clôture annuelle : 6 tâches, chaque année le 1er décembre à la caisse",
       "albumTitle": "Camp d’été",
-      "albumMeta": "412 photos · 48 activités depuis eCamp",
+      "albumMeta": "412 photos · 9 vidéos · 48 activités depuis eCamp",
       "bestOf": "Best-of",
       "grouped": "Similaires regroupées",
       "share": "Partager",
       "activityChip": "Activité",
       "activityTitle": "Randonnée au lac de montagne",
-      "activityMeta": "Lu, 08:30 – 16:00 · 23 photos",
+      "activityMeta": "Lu, 08:30 – 16:00 · 23 photos, attribuées automatiquement",
       "similar": "+6 similaires",
       "place": "Près de Kandersteg",
       "submissionUrl": "remise.votre-organisation.ch/rapport-annuel",
@@ -272,7 +272,10 @@
       "sourceZip": "depuis votre appareil",
       "sourceWord": "archives .docx",
       "sourceZipName": "ZIP ou dossier",
-      "sourceWordName": "Procès-verbaux Word"
+      "sourceWordName": "Procès-verbaux Word",
+      "video": "Vidéo · 0:42",
+      "remindersChip": "Rappels d’Apple",
+      "remindersText": "Vos tâches dans une liste propre sur iPhone, iPad et Mac"
     }
   },
   "more": {
@@ -281,7 +284,7 @@
     "items": {
       "events": {
         "title": "Rendez-vous",
-        "text": "Regroupés par tags, annulés en un clic et disponibles en abonnement de calendrier pour Outlook, Apple et Google."
+        "text": "Regroupés par tags, annulés en un clic et disponibles en abonnement de calendrier pour Outlook, Apple et Google, au besoin uniquement avec certains tags. Les jours fériés et vacances scolaires de votre canton s’ajoutent automatiquement."
       },
       "attendance": {
         "title": "Présences",
@@ -323,6 +326,33 @@
         "title": "Export complet",
         "text": "Toutes les données de votre organisation à tout moment en fichier, sans passer par le support."
       }
+    }
+  },
+  "claude": {
+    "eyebrow": "Accès Claude",
+    "title": "Utiliser les données de l’organisation avec Claude.",
+    "text": "Interrogez votre propre Claude, avec vos propres mots, sur les procès-verbaux clôturés et les photos de votre organisation. Les noms des personnes sont masqués par défaut, les photos arrivent sans lieu ni données de l’appareil.",
+    "availableFrom": "Inclus dès {plan}",
+    "addon": "Disponible en option",
+    "point1": "Lecture seule : Claude ne peut rien modifier ni supprimer dans hocX",
+    "point2": "Au plus avec vos propres droits de lecture dans hocX ; les brouillons, les finances et les amendes n’en font jamais partie",
+    "point3": "Chaque connexion se limite à des modèles, une période, des albums et des tags, avec un aperçu de ce que Claude voit",
+    "point4": "Révocable à tout moment. L’organisation active l’accès, voit toutes les connexions et peut y mettre fin",
+    "mock": {
+      "connected": "hocX connecté",
+      "readOnly": "Lecture seule",
+      "question1": "Qu’a décidé le comité au sujet de l’anniversaire ?",
+      "answer1": "Selon le procès-verbal de la séance du comité du 12 août, l’anniversaire sera fêté le 12 juin. Person 1 demandera deux offres pour la salle d’ici la prochaine séance.",
+      "source1": "Source : procès-verbal de la séance du comité d’août · noms masqués",
+      "moreQuestions": "Autres exemples de questions",
+      "question2": "Résume les décisions des trois dernières séances du comité.",
+      "question3": "Montre-moi les photos de la randonnée au lac de montagne.",
+      "factAreas": "Domaines",
+      "factAreasValue": "Procès-verbaux, photos",
+      "factNames": "Noms",
+      "factNamesValue": "Masqués",
+      "factExpiry": "Valable jusqu’au",
+      "factExpiryValue": "31.03. · révocable"
     }
   },
   "news": {
@@ -444,6 +474,10 @@
       "accounts": {
         "q": "Toutes les personnes impliquées ont-elles besoin d’un compte ?",
         "a": "Non. Qui ne fait que remettre des documents utilise la boîte de remise via un lien personnel. Un compte est nécessaire pour rédiger des procès-verbaux, traiter des tâches ou gérer des photos."
+      },
+      "claude": {
+        "q": "Puis-je utiliser hocX avec Claude ? Que voit Claude ?",
+        "a": "Oui, si votre organisation active l’accès Claude. Vous reliez des procès-verbaux clôturés et des photos choisis à votre propre Claude, en lecture seule et au plus avec les droits que vous avez dans hocX. Claude ne voit jamais les brouillons, les finances ni les amendes, et les noms sont masqués par défaut. Ce que Claude lit est transmis à votre compte Claude chez Anthropic (États-Unis). L’organisation décide de l’activation, voit toutes les connexions et peut les révoquer à tout moment, tout comme vous."
       },
       "mobile": {
         "q": "hocX fonctionne-t-il sur le téléphone ?",
