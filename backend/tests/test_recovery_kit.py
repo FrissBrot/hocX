@@ -163,10 +163,10 @@ def test_script_contains_structure_but_no_secret_values(db, monkeypatch):
     assert secret_marker not in response.text
     assert data["key_fingerprint"] == script.key_list_fingerprint()
     assert re.fullmatch(r"hocx-notfallmappe-(prod|test)\.sh", data["file_name"])
-    text = data["script"]
-    assert "\tkit-test.example.org" in text
-    assert "backup\trepository_id\t" + "b" * 64 in text
-    assert "meta\tversion\tv1.9.1" in text
+    script_text = data["script"]
+    assert "\tkit-test.example.org" in script_text
+    assert "backup\trepository_id\t" + "b" * 64 in script_text
+    assert "meta\tversion\tv1.9.1" in script_text
     details = db.execute(text("SELECT details_json FROM audit_log WHERE action = 'backup.recovery_kit.script' ORDER BY id DESC LIMIT 1")).scalar()
     assert details is not None and "script" not in details and "HOCX_MANIFEST" not in json.dumps(details)
 
