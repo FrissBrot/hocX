@@ -361,23 +361,20 @@
   },
   "tenant": {
     "eyebrow": "KI-Assistent",
-    "intro": "Mitglieder können ausgewählte Vereinsdaten ihrem persönlichen Claude zum Lesen freigeben. Du bestimmst, ob und in welchem Umfang.",
+    "intro": "Mitglieder können ausgewählte Daten eurer Organisation ihrem persönlichen Claude zum Lesen freigeben. Du bestimmst, ob und in welchem Umfang.",
     "loadFailed": "Die Einstellungen konnten nicht geladen werden.",
     "featureMissing": "Der Claude-Zugriff ist im Abo nicht enthalten. Unter «Abo & Nutzung» siehst du, welche Pläne ihn enthalten.",
-    "platformDisabled": "Der Claude-Zugriff ist zurzeit für alle Vereine abgeschaltet. Deine Einstellungen bleiben erhalten.",
-    "stepUpHint": "Zum Speichern einer Erweiterung bestätigst du deine Anmeldung noch einmal.",
+    "platformDisabled": "Der Claude-Zugriff ist zurzeit für alle Organisationen abgeschaltet. Deine Einstellungen bleiben erhalten.",
     "access": {
-      "title": "Freigabe",
-      "enable": "Claude-Zugriff erlauben",
-      "enableHelp": "Die Daten gehen an Anthropic (USA). Der Verein bleibt dafür verantwortlich.",
       "connectorUrl": "Connector-Adresse für die Mitglieder",
-      "limits": "Limits je Verbindung: {perMinute} Abrufe pro Minute, {perDay} pro Tag, {images} Bilder und {originals} Originale pro Tag."
+      "limits": "Limits je Verbindung: {perMinute} Abrufe pro Minute, {perDay} pro Tag, {images} Bilder und {originals} Originale pro Tag.",
+      "noConnector": "Die Connector-Adresse ist auf diesem Server noch nicht eingerichtet. Wende dich an den Betrieb."
     },
     "areas": {
-      "title": "Obergrenze je Bereich",
-      "help": "Mitglieder können nur Bereiche freigeben, die hier eingeschaltet sind.",
+      "title": "Was Claude lesen darf",
+      "help": "Obergrenze für alle Verbindungen. Mitglieder wählen darin, was ihr Claude sieht.",
       "photosHint": "Fotos können Kinder und Jugendliche zeigen. Erlaube Fotos nur, wenn die Einverständnisse geklärt sind.",
-      "originals": "Originale in voller Auflösung erlauben",
+      "originals": "Zusätzlich Originale in voller Auflösung",
       "originalsHelp": "Ohne Standort, Seriennummer und Besitzer. Mitglieder schalten es je Verbindung zusätzlich ein.",
       "submissionsHint": "Abgaben enthalten Einreichungen von Personen ausserhalb des Vereins. Mitglieder können sie nur einzeln freigeben."
     },
@@ -392,18 +389,16 @@
     "mode": {
       "title": "Wer darf verbinden?",
       "only_listed": "Nur ausgewählte Mitglieder",
-      "only_listedHelp": "Du schaltest Mitglieder einzeln frei (empfohlen).",
+      "only_listedHelp": "Du schaltest Mitglieder einzeln frei.",
       "all_allowed": "Alle mit passender Rolle",
-      "all_allowedHelp": "Wer Protokolle oder Fotos lesen darf, kann verbinden. Einzelne sperrst du unten."
+      "all_allowedHelp": "Wer einen freigegebenen Bereich lesen darf, kann verbinden. Einzelne sperrst du unter «Mitglieder».",
+      "recommended": "empfohlen",
+      "resultLabel": "Ergebnis",
+      "result": "{can} von {total} Mitgliedern dürfen verbinden, {blocked} gesperrt."
     },
     "actions": {
       "save": "Speichern",
       "reset": "Verwerfen"
-    },
-    "enableConfirm": {
-      "title": "Claude-Zugriff erlauben?",
-      "message": "Mitglieder können damit ausgewählte Vereinsdaten ihrem persönlichen Claude zugänglich machen. Die Daten gehen an Anthropic (USA). Der Verein bleibt dafür verantwortlich.",
-      "confirm": "Erlauben"
     },
     "photosConfirm": {
       "title": "Fotos freigeben?",
@@ -448,35 +443,37 @@
         "blocked": "Gesperrt",
         "not_allowed": "Nicht freigeschaltet"
       },
-      "state": {
-        "default": {
-          "only_listed": "Standard (nicht freigeschaltet)",
-          "all_allowed": "Standard (nach Rolle)"
-        },
-        "allowed": "Freigeschaltet",
-        "blocked": "Gesperrt"
-      },
       "searchFailed": "Die Suche hat nicht geklappt.",
-      "partial": "Zeigt {shown} von {total}. Nutze die Suche, um weitere zu finden."
+      "partial": "Zeigt {shown} von {total}. Nutze die Suche, um weitere zu finden.",
+      "actions": {
+        "default": "Standard",
+        "allowed": "Freischalten",
+        "blocked": "Sperren"
+      }
     },
     "connections": {
       "title": "Verbindungen",
-      "description": "{count, plural, =0 {Keine aktive Verbindung.} one {# aktive Verbindung.} other {# aktive Verbindungen.}} Du siehst Bereiche, Filter, Zeitpunkte und Anzahlen, aber keine einzelnen Inhalte.",
+      "description": "Du siehst Bereiche, Filter, Zeitpunkte und Anzahlen – keine einzelnen Inhalte.",
       "empty": "Noch keine Verbindungen.",
-      "showFilters": "Filter",
       "neverUsed": "Noch nie",
       "log": "Zugriffe",
       "revoke": "Widerrufen",
-      "logTitle": "{name} ({person})",
       "columns": {
-        "person": "Mitglied",
-        "name": "Name",
         "scope": "Bereiche",
         "expires": "Gültig bis",
         "lastUsed": "Letzter Zugriff",
         "status": "Status",
-        "actions": "Aktionen"
-      }
+        "actions": "Aktionen",
+        "connection": "Verbindung"
+      },
+      "filter": {
+        "open": "Aktiv",
+        "closed": "Beendet"
+      },
+      "emptyOpen": "Keine aktive Verbindung.",
+      "emptyClosed": "Keine beendeten Verbindungen.",
+      "logLabel": "Zugriffe von «{name}»",
+      "revokeLabel": "«{name}» widerrufen"
     },
     "toasts": {
       "saved": "Einstellungen gespeichert",
@@ -486,9 +483,76 @@
         "allowed": "{name} ist freigeschaltet",
         "blocked": "{name} ist gesperrt",
         "default": "{name} folgt wieder dem Standard"
-      }
+      },
+      "disabled": "Claude-Zugriff ausgeschaltet"
     },
-    "docsLink": "Anleitung"
+    "docsLink": "Anleitung",
+    "aboLink": "Abo & Nutzung",
+    "hero": {
+      "title": "Claude-Zugriff erlauben",
+      "titleNotBooked": "Nicht im Abo enthalten",
+      "status": {
+        "on": "Erlaubt",
+        "off": "Aus",
+        "platformOff": "Plattformweit aus",
+        "notBooked": "Nicht verfügbar"
+      },
+      "textOn": "Die Daten gehen an Anthropic (USA). Claude kann nur lesen, nie etwas in hocX ändern. Eure Organisation bleibt verantwortlich.",
+      "textOff": "Niemand kann Claude verbinden. Einstellungen und Verbindungen bleiben erhalten.",
+      "textNotBooked": "Unter «Abo & Nutzung» siehst du, welche Pläne den Claude-Zugriff enthalten."
+    },
+    "tabs": {
+      "settings": "Einstellungen",
+      "users": "Mitglieder",
+      "connections": "Verbindungen"
+    },
+    "saveBar": {
+      "title": "Ungespeicherte Änderungen",
+      "widens": "Du erweiterst den Zugriff – zum Speichern bestätigst du deine Anmeldung noch einmal.",
+      "narrows": "Gilt nach dem Speichern sofort für alle Verbindungen."
+    },
+    "enableDialog": {
+      "title": "Claude-Zugriff erlauben?",
+      "message": "Mitglieder können damit ausgewählte Daten eurer Organisation ihrem persönlichen Claude zugänglich machen. Gespeichert wird erst mit «Speichern».",
+      "facts": {
+        "recipient": "Empfänger",
+        "recipientValue": "Anthropic (USA)",
+        "responsible": "Verantwortlich",
+        "responsibleValue": "Eure Organisation",
+        "can": "Was Claude kann",
+        "canValue": "Nur lesen, im Rahmen eurer Obergrenze"
+      },
+      "cancel": "Abbrechen",
+      "confirm": "Erlauben"
+    },
+    "disableConfirm": {
+      "title": "Claude-Zugriff ausschalten?",
+      "message": "{count, plural, =0 {Danach kann niemand Claude verbinden.} one {Claude kann über die aktive Verbindung sofort nichts mehr lesen.} other {Claude kann über die # aktiven Verbindungen sofort nichts mehr lesen.}} Die Verbindungen bleiben bestehen und laufen weiter, wenn du wieder einschaltest.",
+      "confirm": "Ausschalten"
+    },
+    "detail": {
+      "eyebrow": "Verbindung von {person}",
+      "status": "Status",
+      "created": "Angelegt",
+      "client": "Verbunden über",
+      "sees": "Was Claude sieht",
+      "showLog": "Zugriffe ansehen"
+    },
+    "capabilities": {
+      "title": "Was der Claude-Zugriff kann",
+      "readOnly": {
+        "title": "Nur lesen",
+        "text": "Claude liest nur, was ein Mitglied freigibt – und ändert nie etwas in hocX."
+      },
+      "frame": {
+        "title": "Ihr bestimmt den Rahmen",
+        "text": "Welche Bereiche, wie lange, wer verbinden darf und ob Namen ausgeblendet werden."
+      },
+      "traceable": {
+        "title": "Nachvollziehbar",
+        "text": "Jeder Zugriff steht im Protokoll – Zeitpunkt, Werkzeug und Anzahl, nie Inhalte."
+      }
+    }
   },
   "consent": {
     "title": "Claude mit hocX verbinden",

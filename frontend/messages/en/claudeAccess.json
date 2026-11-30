@@ -361,23 +361,20 @@
   },
   "tenant": {
     "eyebrow": "AI assistant",
-    "intro": "Members can let their personal Claude read selected organisation data. You decide whether and to what extent.",
+    "intro": "Members can let their personal Claude read selected data of your organisation. You decide whether and to what extent.",
     "loadFailed": "The settings could not be loaded.",
     "featureMissing": "Claude access is not included in the plan. Under “Plan & usage” you can see which plans include it.",
     "platformDisabled": "Claude access is currently switched off for all organisations. Your settings are kept.",
-    "stepUpHint": "To save an extension, you will confirm your sign-in once more.",
     "access": {
-      "title": "Sharing",
-      "enable": "Allow Claude access",
-      "enableHelp": "The data goes to Anthropic (USA). The organisation remains responsible for it.",
       "connectorUrl": "Connector address for members",
-      "limits": "Limits per connection: {perMinute} requests per minute, {perDay} per day, {images} images and {originals} originals per day."
+      "limits": "Limits per connection: {perMinute} requests per minute, {perDay} per day, {images} images and {originals} originals per day.",
+      "noConnector": "The connector address has not been set up on this server yet. Please contact the operators."
     },
     "areas": {
-      "title": "Upper limit per area",
-      "help": "Members can only share areas that are switched on here.",
+      "title": "What Claude may read",
+      "help": "Upper limit for all connections. Within it, members choose what their Claude sees.",
       "photosHint": "Photos may show children and young people. Only allow photos once consent has been clarified.",
-      "originals": "Allow originals in full resolution",
+      "originals": "Also originals in full resolution",
       "originalsHelp": "Without location, serial number and owner. Members additionally switch it on per connection.",
       "submissionsHint": "Submissions contain entries from people outside the club. Members can only share them individually."
     },
@@ -392,18 +389,16 @@
     "mode": {
       "title": "Who may connect?",
       "only_listed": "Selected members only",
-      "only_listedHelp": "You enable members individually (recommended).",
+      "only_listedHelp": "You enable members individually.",
       "all_allowed": "Everyone with a matching role",
-      "all_allowedHelp": "Anyone who may read minutes or photos can connect. Block individuals below."
+      "all_allowedHelp": "Anyone who may read an enabled area can connect. Block individuals under «Members».",
+      "recommended": "recommended",
+      "resultLabel": "Result",
+      "result": "{can} of {total} members may connect, {blocked} blocked."
     },
     "actions": {
       "save": "Save",
       "reset": "Discard"
-    },
-    "enableConfirm": {
-      "title": "Allow Claude access?",
-      "message": "Members can then make selected organisation data available to their personal Claude. The data goes to Anthropic (USA). The organisation remains responsible for it.",
-      "confirm": "Allow"
     },
     "photosConfirm": {
       "title": "Share photos?",
@@ -448,35 +443,37 @@
         "blocked": "Blocked",
         "not_allowed": "Not enabled"
       },
-      "state": {
-        "default": {
-          "only_listed": "Default (not enabled)",
-          "all_allowed": "Default (by role)"
-        },
-        "allowed": "Enabled",
-        "blocked": "Blocked"
-      },
       "searchFailed": "The search did not work.",
-      "partial": "Showing {shown} of {total}. Use the search to find more."
+      "partial": "Showing {shown} of {total}. Use the search to find more.",
+      "actions": {
+        "default": "Default",
+        "allowed": "Enable",
+        "blocked": "Block"
+      }
     },
     "connections": {
       "title": "Connections",
-      "description": "{count, plural, =0 {No active connection.} one {# active connection.} other {# active connections.}} You see areas, filters, times and counts, but no individual content.",
+      "description": "You see areas, filters, times and counts – no individual content.",
       "empty": "No connections yet.",
-      "showFilters": "Filters",
       "neverUsed": "Never",
       "log": "Access",
       "revoke": "Revoke",
-      "logTitle": "{name} ({person})",
       "columns": {
-        "person": "Member",
-        "name": "Name",
         "scope": "Areas",
         "expires": "Valid until",
         "lastUsed": "Last access",
         "status": "Status",
-        "actions": "Actions"
-      }
+        "actions": "Actions",
+        "connection": "Connection"
+      },
+      "filter": {
+        "open": "Active",
+        "closed": "Ended"
+      },
+      "emptyOpen": "No active connection.",
+      "emptyClosed": "No ended connections.",
+      "logLabel": "Access log of «{name}»",
+      "revokeLabel": "Revoke «{name}»"
     },
     "toasts": {
       "saved": "Settings saved",
@@ -486,9 +483,76 @@
         "allowed": "{name} is enabled",
         "blocked": "{name} is blocked",
         "default": "{name} follows the default again"
-      }
+      },
+      "disabled": "Claude access switched off"
     },
-    "docsLink": "Guide"
+    "docsLink": "Guide",
+    "aboLink": "Subscription & usage",
+    "hero": {
+      "title": "Allow Claude access",
+      "titleNotBooked": "Not included in the subscription",
+      "status": {
+        "on": "Allowed",
+        "off": "Off",
+        "platformOff": "Off platform-wide",
+        "notBooked": "Not available"
+      },
+      "textOn": "The data goes to Anthropic (USA). Claude can only read and never changes anything in hocX. Your organisation remains responsible.",
+      "textOff": "Nobody can connect Claude. Settings and connections are kept.",
+      "textNotBooked": "Under «Subscription & usage» you can see which plans include Claude access."
+    },
+    "tabs": {
+      "settings": "Settings",
+      "users": "Members",
+      "connections": "Connections"
+    },
+    "saveBar": {
+      "title": "Unsaved changes",
+      "widens": "You are widening access – to save, you confirm your sign-in once more.",
+      "narrows": "Applies to all connections as soon as you save."
+    },
+    "enableDialog": {
+      "title": "Allow Claude access?",
+      "message": "Members can then make selected data of your organisation available to their personal Claude. Nothing is stored until you click «Save».",
+      "facts": {
+        "recipient": "Recipient",
+        "recipientValue": "Anthropic (USA)",
+        "responsible": "Responsible",
+        "responsibleValue": "Your organisation",
+        "can": "What Claude can do",
+        "canValue": "Read only, within your upper limit"
+      },
+      "cancel": "Cancel",
+      "confirm": "Allow"
+    },
+    "disableConfirm": {
+      "title": "Switch off Claude access?",
+      "message": "{count, plural, =0 {Nobody can connect Claude afterwards.} one {Claude immediately stops reading through the active connection.} other {Claude immediately stops reading through the # active connections.}} The connections are kept and continue when you switch it on again.",
+      "confirm": "Switch off"
+    },
+    "detail": {
+      "eyebrow": "Connection of {person}",
+      "status": "Status",
+      "created": "Created",
+      "client": "Connected via",
+      "sees": "What Claude sees",
+      "showLog": "View access log"
+    },
+    "capabilities": {
+      "title": "What Claude access can do",
+      "readOnly": {
+        "title": "Read only",
+        "text": "Claude only reads what a member shares – and never changes anything in hocX."
+      },
+      "frame": {
+        "title": "You set the frame",
+        "text": "Which areas, for how long, who may connect and whether names are hidden."
+      },
+      "traceable": {
+        "title": "Traceable",
+        "text": "Every access is logged – time, tool and count, never content."
+      }
+    }
   },
   "consent": {
     "title": "Connect Claude with hocX",

@@ -285,6 +285,38 @@ test.describe("Claude-Zugriff", () => {
     expect((log.items as Json[]).length).toBeGreaterThan(0);
     expect(JSON.stringify(log)).not.toContain("object_ids");
 
+    // Vereinsansicht per Tastatur (Design 1.10): Speicherleiste erscheint und verwirft, Reiter mit
+    // Pfeiltasten, Details-Schublade «Was Claude sieht», von dort ins Zugriffsprotokoll
+    await page.goto("/tenant-settings/claude");
+    await expect(page.getByRole("switch", { name: "Claude-Zugriff erlauben" })).toBeChecked();
+    for (const area of ["Protokolle", "Fotos", "Pendenzen", "Termine", "Dateien", "Abgaben"]) {
+      await expect(page.getByRole("switch", { name: area, exact: true })).toBeVisible();
+    }
+    const masking = page.getByRole("switch", { name: "Personennamen immer ausblenden" });
+    const maskingBefore = await masking.isChecked();
+    await masking.focus();
+    await page.keyboard.press("Space");
+    const saveBar = page.getByRole("region", { name: "Ungespeicherte Änderungen" });
+    await expect(saveBar).toBeVisible();
+    await saveBar.getByRole("button", { name: "Verwerfen" }).press("Enter");
+    await expect(saveBar).toHaveCount(0);
+    expect(await masking.isChecked()).toBe(maskingBefore);
+    const settingsTab = page.getByRole("tab", { name: "Einstellungen" });
+    await settingsTab.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("tab", { name: /Mitglieder/ })).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("tab", { name: /Verbindungen/ })).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("button", { name: CONNECTION_NAME, exact: true }).press("Enter");
+    const drawer = page.getByRole("dialog", { name: CONNECTION_NAME });
+    await expect(drawer.getByRole("heading", { name: "Was Claude sieht" })).toBeVisible();
+    await expect(drawer.getByText("Nur abgeschlossene Protokolle, nie Entwürfe")).toBeVisible();
+    await drawer.getByRole("button", { name: "Zugriffe ansehen" }).press("Enter");
+    const logDrawer = page.getByRole("dialog", { name: `Zugriffe: ${CONNECTION_NAME}` });
+    await expect(logDrawer.getByRole("cell", { name: "Protokolle auflisten" }).first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(logDrawer).toHaveCount(0);
+
     // Widerruf durch die Person in der Oberfläche → Token wirkungslos
     await page.goto("/connections");
     // Aktionsmenü der Verbindung per Tastatur: öffnen, «Widerrufen», Rückfrage bestätigen
