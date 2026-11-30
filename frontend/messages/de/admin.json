@@ -314,7 +314,7 @@
       },
       "parser_network": {
         "title": "Netz der Parser-Worker",
-        "detail": "{state, select, blocked {Externes S3-Profil aktiv, aber Dokument-, Foto- und Video-Worker haben kein Internet – PARSER_NETWORK_INTERNAL=false setzen} open {Route ins Internet offen (externes S3-Profil)} open_unneeded {Route ins Internet offen, obwohl das lokale S3 aktiv ist – PARSER_NETWORK_INTERNAL entfernen} other {Ohne Internet (lokales S3)}}",
+        "detail": "PARSER_NETWORK_INTERNAL={internal} · {state, select, blocked {Externes S3-Profil aktiv, aber Dokument-, Foto- und Video-Worker haben kein Internet – PARSER_NETWORK_INTERNAL=false setzen} open {Route ins Internet offen (externes S3-Profil)} open_unneeded {Route ins Internet offen, obwohl das lokale S3 aktiv ist – PARSER_NETWORK_INTERNAL entfernen} other {Ohne Internet (lokales S3)}}",
         "problem": "Parser-Worker erreichen das externe S3 nicht"
       },
       "traefik_files": {

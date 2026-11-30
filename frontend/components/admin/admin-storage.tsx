@@ -11,7 +11,7 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { stepUpFetch } from "@/lib/admin-step-up";
-import { browserApiFetch } from "@/lib/api/client";
+import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import { formatDateTime, formatFileSize, formatTimestampDate } from "@/lib/utils/format";
 import {
@@ -64,6 +64,20 @@ function rangeText(t: TFunc, low: number | undefined, high: number | undefined):
   return t("estimate.minutes", { low: lowMinutes, high: highMinutes });
 }
 
+// Externe S3-Ziele erreichen die Parser-Worker nur mit PARSER_NETWORK_INTERNAL=false (Netz
+// parser-egress, docker-compose.release.yml). Das Backend sperrt Anlegen/Starten/Fortsetzen sonst
+// mit dem Code parser_network_internal; hier nur die Benutzerführung.
+export function needsParserRoute(provider: string | null | undefined): boolean {
+  return Boolean(provider) && provider !== "garage_local";
+}
+
+function errorText(error: unknown, t: TFunc): string {
+  if (error instanceof ApiError && (error.detail as { code?: string } | undefined)?.code === "parser_network_internal") {
+    return t("parserNetwork.blocked");
+  }
+  return error instanceof Error ? error.message : t("toast.failed");
+}
+
 function secondsSince(value: string | null): number | null {
   return value ? Math.max(0, (Date.now() - new Date(value).getTime()) / 1000) : null;
 }
@@ -112,7 +126,7 @@ export function AdminStorage({ initialOverview }: { initialOverview: StorageOver
       showToast(success, "success");
       await reload();
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("toast.failed"), "error");
+      showToast(errorText(error, t), "error");
     } finally {
       setBusy(null);
     }
@@ -162,6 +176,12 @@ export function AdminStorage({ initialOverview }: { initialOverview: StorageOver
 
       {!overview.credentials_key_configured ? <StatusBanner tone="error" message={t("banner.noCredentialsKey")} /> : null}
       {overview.write_fenced ? <StatusBanner tone="error" message={t("banner.fenced")} /> : null}
+      <StatusBanner
+        tone={overview.parser_network_internal && needsParserRoute(active.provider) ? "error" : "neutral"}
+        message={overview.parser_network_internal
+          ? (needsParserRoute(active.provider) ? t("parserNetwork.activeExternal") : t("parserNetwork.internal"))
+          : t("parserNetwork.open")}
+      />
 
       <section className="storage-hero" aria-label={t("active.title")}>
         <div className="storage-hero-grid">
@@ -243,7 +263,7 @@ export function AdminStorage({ initialOverview }: { initialOverview: StorageOver
         </ol>
       </section>
 
-      {migration ? <MigrationPanel migration={migration} t={t} locale={locale} busy={busy} run={run} /> : null}
+      {migration ? <MigrationPanel migration={migration} t={t} locale={locale} busy={busy} run={run} parserNetworkInternal={overview.parser_network_internal} /> : null}
 
       <section className="storage-section">
         <div className="storage-section-head">
@@ -449,10 +469,13 @@ function ProfileCard({ profile, t, locale, busy, migrationTarget, onTest, onEdit
   );
 }
 
-function MigrationPanel({ migration, t, locale, busy, run }: {
+function MigrationPanel({ migration, t, locale, busy, run, parserNetworkInternal }: {
   migration: StorageMigration; t: TFunc; locale: string; busy: string | null;
   run: (key: string, request: () => Promise<unknown>, success: string) => Promise<void>;
+  parserNetworkInternal: boolean;
 }) {
+  // Start/Fortsetzen auf ein externes Ziel erst mit Route der Parser-Worker (Backend sperrt ebenfalls)
+  const parserBlocked = parserNetworkInternal && needsParserRoute(migration.target_provider);
   const confirm = useConfirm();
   const heartbeatAge = secondsSince(migration.heartbeat_at);
   const runtime = secondsSince(migration.started_at);
@@ -513,15 +536,16 @@ function MigrationPanel({ migration, t, locale, busy, run }: {
       </dl>
       {migration.needs_cutover_confirmation ? <StatusBanner tone="neutral" message={migration.reference_check?.missing_count ? t("migration.cutoverWithMissing", { count: migration.reference_check.missing_count }) : t("migration.cutoverReady")} /> : null}
       {migration.state === "rollback_required" ? <StatusBanner tone="error" message={t("migration.rollbackRequired")} /> : null}
+      {parserBlocked && ["awaiting_confirmation", "paused"].includes(migration.state) ? <StatusBanner tone="warning" message={t("parserNetwork.blocked")} /> : null}
       <div className="table-actions">
         {migration.state === "awaiting_confirmation" ? (
-          <button type="button" className="button-primary" disabled={busy !== null} onClick={() => void action("start", "start", t("confirm.startLive"))}>{t("actions.start")}</button>
+          <button type="button" className="button-primary" disabled={busy !== null || parserBlocked} onClick={() => void action("start", "start", t("confirm.startLive"))}>{t("actions.start")}</button>
         ) : null}
         {migration.needs_cutover_confirmation ? (
           <button type="button" className="button-primary" disabled={busy !== null} onClick={() => void action("confirmCutover", "confirm-cutover", t("confirm.cutover"))}>{t("actions.confirmCutover")}</button>
         ) : null}
         {canInterrupt && migration.state === "paused" ? (
-          <button type="button" className="button-secondary" disabled={busy !== null} onClick={() => void action("resume", "resume", t("confirm.resume"))}>{t("actions.resume")}</button>
+          <button type="button" className="button-secondary" disabled={busy !== null || parserBlocked} onClick={() => void action("resume", "resume", t("confirm.resume"))}>{t("actions.resume")}</button>
         ) : null}
         {canInterrupt && !["paused", "pending", "preflight", "awaiting_confirmation"].includes(migration.state) ? (
           <button type="button" className="button-secondary" disabled={busy !== null} onClick={() => void action("pause", "pause", t("confirm.pause"))}>{t("actions.pause")}</button>
@@ -717,6 +741,7 @@ function StartMigrationModal({ t, overview, activeGeneration, busy, onTest, onCl
   const selected = candidates.find((p) => p.id === target);
   const tested = Boolean(selected?.last_test_ok);
   const testState = !selected ? "missing" : tested ? "ok" : selected.last_test_at ? "failed" : "missing";
+  const parserBlocked = overview.parser_network_internal && needsParserRoute(selected?.provider);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -729,7 +754,7 @@ function StartMigrationModal({ t, overview, activeGeneration, busy, onTest, onCl
       showToast(t("toast.migrationCreated"), "success");
       onSaved();
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("toast.failed"), "error");
+      showToast(errorText(error, t), "error");
     } finally {
       setSaving(false);
     }
@@ -814,13 +839,14 @@ function StartMigrationModal({ t, overview, activeGeneration, busy, onTest, onCl
             <label className="checkbox-row"><input type="checkbox" checked={autoCutover} onChange={(e) => setAutoCutover(e.target.checked)} /><span>{t("startForm.autoCutover")}</span></label>
           </div>
         </details>
+        {parserBlocked ? <StatusBanner tone="warning" message={t("parserNetwork.blocked")} /> : null}
         <p className="muted">{t("startForm.nextStep")}</p>
         {selected?.data_location === "third_country" ? (
           <label className="checkbox-row"><input type="checkbox" checked={confirmThirdCountry} onChange={(e) => setConfirmThirdCountry(e.target.checked)} /><span>{t("startForm.confirmThirdCountry")}</span></label>
         ) : null}
         <div className="modal-actions">
           <button type="button" className="button-ghost" onClick={onClose}>{t("actions.close")}</button>
-          <button type="submit" className="button-primary" disabled={!target || saving || !tested || (selected?.data_location === "third_country" && !confirmThirdCountry)}>{t("actions.prepareMigration")}</button>
+          <button type="submit" className="button-primary" disabled={!target || saving || !tested || parserBlocked || (selected?.data_location === "third_country" && !confirmThirdCountry)}>{t("actions.prepareMigration")}</button>
         </div>
       </ModalSaveForm>
     </Modal>

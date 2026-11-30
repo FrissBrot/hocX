@@ -2537,8 +2537,14 @@ Kernel, verarbeitet der document-worker weiter ohne diese Eingrenzung und meldet
 Fehlerprotokoll.
 
 **Externes S3-Speicherprofil** (Hetzner, AWS, S3-kompatibel): die Parser-Worker erreichen es nur,
-wenn `PARSER_NETWORK_INTERNAL=false` in `.env` steht, danach `deploy.sh`. `/admin/system` meldet
-den Fall als Warnung «Netz der Parser-Worker». Mit dem lokalen S3 die Variable wieder entfernen.
+wenn `PARSER_NETWORK_INTERNAL=false` in `.env` steht, danach `deploy.sh`. Dieselbe Variable gilt an
+zwei Stellen: in Compose steuert sie, ob das Netz `parser-egress` der Worker intern ist, und
+`deploy.sh` reicht sie unverändert an das Backend durch (Umgebung `PARSER_NETWORK_INTERNAL`), das
+daraus den Wert im Adminportal (Storage und `/admin/system`) und die Sperre ableitet. Solange sie
+`true` ist (Standard), lässt das Backend eine Migration auf ein externes Ziel weder anlegen noch
+starten oder fortsetzen (409, Code `parser_network_internal`); ein lokales Ziel bleibt erlaubt.
+`/admin/system` meldet ein aktives externes Profil ohne Route als Warnung «Netz der Parser-Worker».
+Mit dem lokalen S3 die Variable wieder entfernen.
 
 **Client-IP**: Backend, Connector und Abgabebox werten `X-Forwarded-For` nur aus, wenn die
 Verbindung von `traefik` kommt (`TRUSTED_PROXY_HOSTS`, Standard `traefik`, Namensauflösung im Netz

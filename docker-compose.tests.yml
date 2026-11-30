@@ -116,6 +116,9 @@ services:
       # `tests` profile could only ever pass by pointing at an ad-hoc container
       # started by hand outside the compose file.
       REDIS_URL: redis://test-redis:6379/0
+      # Der Test-Stack migriert auf ein S3-kompatibles Ziel (tests/storage_support.py); die Sperre
+      # «externes Ziel nur mit Route der Parser-Worker» prüfen eigene Tests mit beiden Werten.
+      PARSER_NETWORK_INTERNAL: "false"
       # Leak-Prüfung ohne Netz (SEC-AUTH-015): Tests prüfen HIBP nur gemockt
       PASSWORD_LEAK_CHECK: local-only
       # Datei-Import aus Cloud-Diensten: Token-Schlüssel nur für Tests (Anbieter nur nachgebaut)

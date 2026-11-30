@@ -314,7 +314,7 @@
       },
       "parser_network": {
         "title": "Rete dei worker di analisi",
-        "detail": "{state, select, blocked {Profilo S3 esterno attivo, ma i worker di documenti, foto e video non hanno accesso a Internet – impostare PARSER_NETWORK_INTERNAL=false} open {Accesso a Internet aperto (profilo S3 esterno)} open_unneeded {Accesso a Internet aperto anche se è attivo l’S3 locale – rimuovere PARSER_NETWORK_INTERNAL} other {Senza accesso a Internet (S3 locale)}}",
+        "detail": "PARSER_NETWORK_INTERNAL={internal} · {state, select, blocked {Profilo S3 esterno attivo, ma i worker di documenti, foto e video non hanno accesso a Internet – impostare PARSER_NETWORK_INTERNAL=false} open {Accesso a Internet aperto (profilo S3 esterno)} open_unneeded {Accesso a Internet aperto anche se è attivo l’S3 locale – rimuovere PARSER_NETWORK_INTERNAL} other {Senza accesso a Internet (S3 locale)}}",
         "problem": "I worker di analisi non raggiungono l’S3 esterno"
       },
       "traefik_files": {

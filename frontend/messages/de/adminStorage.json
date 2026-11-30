@@ -333,5 +333,11 @@
     "eu_eea": "EU/EWR",
     "adequate": "Angemessenes Land",
     "third_country": "Drittland"
+  },
+  "parserNetwork": {
+    "internal": "Netz der Parser-Worker: PARSER_NETWORK_INTERNAL=true – Dokument-, Foto- und Video-Worker haben kein Internet. Eine Migration auf ein externes S3 braucht PARSER_NETWORK_INTERNAL=false.",
+    "open": "Netz der Parser-Worker: PARSER_NETWORK_INTERNAL=false – Dokument-, Foto- und Video-Worker erreichen ein externes S3. Mit dem lokalen S3 wieder entfernen (Standard true).",
+    "activeExternal": "Externes S3 aktiv, aber PARSER_NETWORK_INTERNAL=true: Dokument-, Foto- und Video-Worker erreichen den Speicher nicht. PARSER_NETWORK_INTERNAL=false in .env setzen und deploy.sh ausführen.",
+    "blocked": "Externes Ziel gesperrt: Dokument-, Foto- und Video-Worker haben kein Internet (PARSER_NETWORK_INTERNAL=true). Zuerst PARSER_NETWORK_INTERNAL=false in .env setzen und deploy.sh ausführen, dann die Migration starten."
   }
 }

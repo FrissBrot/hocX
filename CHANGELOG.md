@@ -16,6 +16,11 @@ Installationen aktualisieren können.
   Netz `scan`. Dokument-, Foto- und Video-Worker haben kein Internet mehr; Dienste mit echtem
   Bedarf (job-worker, backup-worker, storage-worker) gehen über ein eigenes Netz `egress` ohne
   Verbindungen untereinander hinaus, ClamAV (freshclam) über `clamav-egress`. Übersicht: RUNBOOK Abschnitt 31.
+- **Migration auf externes S3 nur mit Route der Parser-Worker.** Storage-Seite und `/admin/system`
+  zeigen den Wert von `PARSER_NETWORK_INTERNAL` mit Erklärung. Solange er `true` ist (Standard),
+  sperrt das Backend Anlegen, Start und Fortsetzen einer Migration auf ein externes S3-Ziel
+  (Code `parser_network_internal`); im Adminportal ist der Start deaktiviert, mit dem nötigen
+  Schritt («in .env setzen, deploy.sh ausführen»). Lokale Ziele bleiben erlaubt.
 - **Landlock für den document-worker.** LibreOffice, Poppler, Tesseract und die Parser laufen wie
   ffmpeg im media-worker eingegrenzt: kein Zugriff auf Secrets, Speicherpfade und fremde
   Arbeitsordner, keine TCP-Verbindungen. Ohne Landlock im Kernel läuft die Verarbeitung wie bisher

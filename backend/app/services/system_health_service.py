@@ -639,7 +639,10 @@ def _check_parser_network(db: Session) -> HealthCheckRead:
         state = "blocked" if external else "isolated"
     else:
         state = "open" if external else "open_unneeded"
-    return HealthCheckRead(key="parser_network", status="warning" if state == "blocked" else "ok", params={"state": state})
+    return HealthCheckRead(
+        key="parser_network", status="warning" if state == "blocked" else "ok",
+        params={"state": state, "internal": "true" if settings.parser_network_internal else "false"},
+    )
 
 
 # Versionierte Dateien in infra/traefik/dynamic (scripts/tests/test_release_config.sh vergleicht mit
