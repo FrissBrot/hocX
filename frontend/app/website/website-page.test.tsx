@@ -96,7 +96,7 @@ describe("WebsitePage", () => {
 
     // Rollen nur ab «Gross», Kasse nur einzeln, eigene Domain gar nicht (nicht buchbar)
     expect(screen.getAllByText("Enthalten ab Gross").length).toBeGreaterThan(0);
-    expect(screen.getByText("Als Zusatz buchbar")).toBeVisible();
+    expect(screen.getAllByText("Als Zusatz buchbar").length).toBeGreaterThan(0);
     expect(screen.queryByText("Eigene Domain")).toBeNull();
   });
 
@@ -119,29 +119,33 @@ describe("WebsitePage", () => {
     expect(screen.getAllByText(legal.privacy.sections.recipients.list1.hosting).length).toBeGreaterThan(0);
   });
 
-  it("beantwortet Kündigung und Preise wörtlich aus den Nutzungsbedingungen, Hosting und Backups aus der Datenschutzerklärung", async () => {
+  it("beantwortet Kündigung und Preise wörtlich aus den Nutzungsbedingungen, die Datensicherung ohne Werkzeugnamen", async () => {
     render(await WebsitePage());
     const legal = loadMessages("de").legal as {
       terms: { sections: { termination: { p1: string; p3: string }; pricing: { p2: string; p5: string } } };
-      privacy: { sections: { recipients: { list1: { backup: string } } } };
     };
     const { termination, pricing } = legal.terms.sections;
     expect(screen.getByText(new RegExp(termination.p3.slice(0, 40).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))).toBeInTheDocument();
     expect(screen.getByText(new RegExp(pricing.p5.slice(0, 40).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))).toBeInTheDocument();
-    expect(screen.getAllByText(legal.privacy.sections.recipients.list1.backup).length).toBeGreaterThan(0);
+    expect(screen.getByText("Verschlüsselte Sicherung an einem zweiten Ort")).toBeVisible();
     expect(screen.getByText("Per Tastatur bedienbar")).toBeVisible();
+    // Verkaufsseite in Alltagssprache: keine Werkzeug- oder Fachbegriffe
+    const text = document.body.textContent ?? "";
+    for (const term of ["Borg", "AES", "Storage Box", "ClamAV", "S3", "WebDAV", "CalDAV", "MCP", "GPS", "RLS", "SHA-256"]) expect(text).not.toContain(term);
   });
 
   it("zeigt Statusseite und Echtheitsprüfung nur, wenn konfiguriert", async () => {
     const first = render(await WebsitePage());
     expect(screen.queryByRole("link", { name: "Statusseite" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Echtheit prüfen" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Prüfseite öffnen →" })).toBeNull();
     first.unmount();
     vi.stubEnv("HOCX_STATUS_PAGE_URL", "https://status.example.test");
     vi.stubEnv("DOCUMENT_VERIFY_BASE_URL", "https://pruefen.example.test/verify");
     render(await WebsitePage());
     expect(screen.getByRole("link", { name: "Statusseite" })).toHaveAttribute("href", "https://status.example.test");
     expect(screen.getByRole("link", { name: "Echtheit prüfen" })).toHaveAttribute("href", "https://pruefen.example.test/verify");
+    expect(screen.getByRole("link", { name: "Prüfseite öffnen →" })).toHaveAttribute("href", "https://pruefen.example.test/verify");
     vi.unstubAllEnvs();
   });
 });

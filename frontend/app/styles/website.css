@@ -959,6 +959,10 @@
   font-size: var(--text-sm);
 }
 
+.ws-fact .ws-chip {
+  align-self: flex-start;
+}
+
 .ws-fact-big {
   font-size: var(--text-2xl);
 }
@@ -1928,6 +1932,349 @@
   border-top: 1px solid var(--border);
   padding: var(--space-4) 0 var(--space-6);
   font-size: var(--text-sm);
+}
+
+/* --- Vorher – nachher ------------------------------------------------------------------------ */
+.ws-ba-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+
+.ws-ba-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+  padding: var(--space-5) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.ws-ba-title {
+  font-size: var(--text-xl);
+}
+
+.ws-ba-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  line-height: 1.55;
+}
+
+.ws-ba-cell p {
+  margin: 0;
+}
+
+.ws-ba-after {
+  background: var(--accent-soft);
+}
+
+.ws-ba-after .ws-ba-after-label {
+  color: var(--accent-strong);
+}
+
+/* --- Pendenzen-Board -------------------------------------------------------------------------- */
+.ws-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--bg);
+}
+
+.ws-board-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ws-board-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  background: var(--panel-solid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-soft);
+  line-height: 1.35;
+}
+
+/* --- Automatisch erledigt --------------------------------------------------------------------- */
+.ws-auto-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.ws-auto-item {
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.ws-auto-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ws-auto-rule {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+.ws-auto-rule-line {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.ws-auto-rule-line .ws-chip {
+  justify-content: center;
+}
+
+/* --- Ein Jahr mit hocX ------------------------------------------------------------------------ */
+.ws-year {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-5);
+}
+
+.ws-year-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 2px solid var(--primary);
+}
+
+.ws-year-item p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.ws-year .ws-year-when {
+  color: var(--primary);
+}
+
+/* --- Abgabebox (Ablauf) ----------------------------------------------------------------------- */
+.ws-flow {
+  list-style: none;
+  margin: 48px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.ws-flow-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-strong);
+}
+
+.ws-flow-step p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+/* --- Echtheitsprüfung ------------------------------------------------------------------------- */
+.ws-verify-how {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  font-size: var(--text-md);
+  line-height: 1.55;
+}
+
+.ws-verify-how li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.ws-verify-how-num {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary);
+  color: var(--primary-contrast);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.ws-verify-visual {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.ws-verify-paper {
+  flex: none;
+}
+
+.ws-verify-note {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  line-height: 1.3;
+}
+
+.ws-qr {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  fill: var(--text);
+  background: var(--panel-solid);
+}
+
+.ws-verify-results-head {
+  margin: 56px 0 var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 780px;
+}
+
+.ws-verify-results-head p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.ws-verify-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.ws-verify-result {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.ws-verify-result p {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+.ws-verify-trust {
+  margin-top: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ws-verify-trust .ws-checklist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-6);
+}
+
+.ws-verify-note-text {
+  margin: 0;
+  line-height: 1.55;
+}
+
+/* --- Für wen: Anwendungsfälle ----------------------------------------------------------------- */
+.ws-audience-uses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-base);
+  line-height: 1.45;
+}
+
+.ws-audience-uses li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+@media (max-width: 900px) {
+  .ws-ba-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .ws-ba-title {
+    grid-column: 1 / -1;
+  }
+
+  .ws-auto-grid,
+  .ws-year,
+  .ws-flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ws-verify-results {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ws-verify-trust .ws-checklist {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .ws-ba-row,
+  .ws-auto-grid,
+  .ws-year,
+  .ws-flow,
+  .ws-verify-results,
+  .ws-board,
+  .ws-verify-visual {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ws-verify-paper {
+    max-width: 240px;
+  }
+
+  .ws-verify-trust {
+    padding: var(--space-5);
+  }
 }
 
 /* --- Responsive ----------------------------------------------------------------------------- */

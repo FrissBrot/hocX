@@ -1,7 +1,8 @@
 import { getMessages } from "next-intl/server";
 
-// Angaben, die verbindlich in den Rechtstexten stehen (messages/<locale>/legal.json): Hosting und
-// Datensicherung aus der Datenschutzerklärung, Kündigung, Datenexport, Preisänderung und
+// Angaben, die verbindlich in den Rechtstexten stehen (messages/<locale>/legal.json): Hosting aus
+// der Datenschutzerklärung (die Datensicherung beschreibt die Website seit 1.9.1 in Alltagssprache
+// ohne Werkzeugnamen, website.security.items.backup), Kündigung, Datenexport, Preisänderung und
 // Zahlungsfrist aus den Nutzungsbedingungen. Die Website zeigt genau diese Sätze, damit es nur eine
 // Quelle gibt und keine neuen Zusagen entstehen. Nur serverseitig: die Texte gehen als fertige
 // Strings in die Seite, der Namespace «legal» muss deshalb nicht an den Browser
@@ -12,7 +13,6 @@ type LegalMessages = { legal?: { privacy?: { sections?: Sections }; terms?: { se
 
 export type WebsiteLegalFacts = {
   hosting: string;
-  backup: string;
   /** Kündigung (terms.termination.p1) und Daten zum Vertragsende (terms.termination.p3) */
   termination: string;
   /** Zahlungsfrist (terms.pricing.p2) und Preisänderungen (terms.pricing.p5) */
@@ -33,7 +33,6 @@ export async function websiteLegalFacts(): Promise<WebsiteLegalFacts> {
   const terms = legal.terms?.sections ?? {};
   return {
     hosting: text(recipients.hosting),
-    backup: text(recipients.backup),
     termination: join(text(terms.termination?.p1), text(terms.termination?.p3)),
     prices: join(text(terms.pricing?.p2), text(terms.pricing?.p5)),
   };

@@ -171,43 +171,6 @@ function PhotosMock({ t }: { t: T }) {
   );
 }
 
-function SubmissionsMock({ t }: { t: T }) {
-  return (
-    <div className="ws-tour-stack">
-      <div className="ws-ui">
-        <div className="ws-ui-head ws-mono ws-muted ws-small">{t("mock.submissionUrl")}</div>
-        <div className="ws-ui-pad ws-ui-stack">
-          <span className="ws-eyebrow-small">{t("mock.submissionOrg")}</span>
-          <strong className="ws-serif ws-ui-title">{t("mock.submissionTitle")}</strong>
-          <span className="ws-muted ws-small">{t("mock.submissionMeta")}</span>
-          <div className="ws-dropzone">{t("mock.submissionDrop")}</div>
-          <div className="ws-ui-row ws-ui-row-between">
-            <span className="ws-mono ws-small">{t("mock.file1")}</span>
-            <span className="ws-chip ws-chip-ok">{t("mock.file1Status")}</span>
-          </div>
-          <div className="ws-ui-row ws-ui-row-between">
-            <span className="ws-mono ws-small">{t("mock.file2")}</span>
-            <span className="ws-chip ws-chip-info">{t("mock.file2Status")}</span>
-          </div>
-        </div>
-      </div>
-      <div className="ws-facts ws-facts-two">
-        <div className="ws-fact">
-          <span className="ws-muted ws-small">{t("mock.received")}</span>
-          <strong className="ws-fact-big">{t("mock.receivedValue")}</strong>
-          <span className="ws-progress">
-            <span className="ws-progress-bar ws-progress-78" />
-          </span>
-        </div>
-        <div className="ws-fact">
-          <span className="ws-chip ws-chip-ok">{t("mock.todoDone")}</span>
-          <span className="ws-small">{t("mock.todoDoneText")}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function DocumentsMock({ t }: { t: T }) {
   return (
     <div className="ws-docs">
@@ -290,7 +253,6 @@ const MOCKS: Record<TourTab, (props: { t: T }) => ReactNode> = {
   protocol: ProtocolMock,
   todos: TodosMock,
   photos: PhotosMock,
-  submissions: SubmissionsMock,
   documents: DocumentsMock,
   import: ImportMock,
 };

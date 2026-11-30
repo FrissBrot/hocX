@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { AUTOMATION_ITEMS, WebsiteAutomation } from "@/components/website/website-automation";
+import { WebsiteBeforeAfter } from "@/components/website/website-before-after";
+import { WebsiteBoard } from "@/components/website/website-board";
 import { CLAUDE_FEATURE, WebsiteClaude } from "@/components/website/website-claude";
 import { WebsiteCustomers } from "@/components/website/website-customers";
-import { WebsiteFooter } from "@/components/website/website-footer";
+import { WebsiteFooter, websiteVerifyUrl } from "@/components/website/website-footer";
 import { WebsiteHeader } from "@/components/website/website-header";
 import { WebsiteNewsList } from "@/components/website/website-news";
 import { WebsitePlanComparison } from "@/components/website/website-plan-comparison";
 import { WebsitePricing } from "@/components/website/website-pricing";
 import { WebsiteSearchShortcutText } from "@/components/website/website-search-shortcut";
+import { SUBMISSIONS_FEATURE, WebsiteSubmissions } from "@/components/website/website-submissions";
 import { WebsiteTour } from "@/components/website/website-tour";
+import { VERIFY_DOMAIN_FEATURE, WebsiteVerify } from "@/components/website/website-verify";
+import { WebsiteYear } from "@/components/website/website-year";
 import { locales } from "@/i18n/locale-config.generated";
 import type { FeatureCode } from "@/lib/features.generated";
 import { backendFetch } from "@/lib/api/client";
@@ -24,9 +30,13 @@ import { featureVersionLabel, latestNews, localized, WEBSITE_RELEASES } from "@/
 import type { PublicPlanComparison } from "@/types/api";
 
 // Öffentliche Landing Page (Hauptdomain, siehe TRAEFIK_WEBSITE_DOMAIN in proxy.ts), Design «hocX
-// Landing Page v2». Datenquellen:
-// - Texte: messages/<locale>/website.json (Hosting und Backups aus legal.json, eine Quelle mit der
-//   Datenschutzerklärung), Sprachen aus i18n/locales.json.
+// Landing Page v2», seit 1.9.1 als Verkaufsseite für Vereine, Jugendorganisationen, Vorstände und
+// Kommissionen (Nutzen vor Funktion, Alltagssprache ohne Werkzeugnamen; Analyse:
+// audit-reports/plans/2026-11-30-website-marketing-analyse.md). Datenquellen:
+// - Texte: messages/<locale>/website.json (Serverstandort, Kündigung und Preisänderung wörtlich aus
+//   legal.json, eine Quelle mit den Rechtstexten; die Datensicherung in Alltagssprache, inhaltlich
+//   wie legal.json privacy.recipients.backup, ohne Werkzeugnamen), Sprachen aus i18n/locales.json.
+// - Link zur Prüfseite (Echtheitsprüfung): DOCUMENT_VERIFY_BASE_URL, nur wenn gesetzt.
 // - Preise, Abos, Pakete und Funktionsvergleich: bei jedem Request aus dem Preiskatalog der DB
 //   (GET /api/public/plan-comparison); «enthalten ab» je Bereich ebenfalls daraus.
 // - Kunden: im Adminportal freigegebene Mandanten (GET /api/public/customers) und die abgerundete
@@ -52,9 +62,25 @@ const MORE_ITEMS: readonly { key: string; feature?: FeatureCode }[] = [
   { key: "domain", feature: "custom_domain" },
   { key: "export" },
 ];
-const AUDIENCES = ["boards", "youth", "companies", "committees"] as const;
-const SECURITY_ITEMS = ["hosting", "backup", "login", "passwords", "contracts", "export"] as const;
-const FAQ_ITEMS = ["word", "data", "accounts", "claude", "mobile", "languages", "trial", "termination", "prices"] as const;
+const AUDIENCES = ["boards", "youth", "committees", "companies"] as const;
+const AUDIENCE_USES = ["use1", "use2", "use3"] as const;
+const SECURITY_ITEMS = ["hosting", "backup", "photos", "viruses", "login", "noAds", "contracts", "export"] as const;
+const FAQ_ITEMS = [
+  "notTechnical",
+  "word",
+  "costs",
+  "handover",
+  "children",
+  "verify",
+  "data",
+  "accounts",
+  "mobile",
+  "claude",
+  "languages",
+  "trial",
+  "termination",
+  "prices",
+] as const;
 const OUTLINE = ["agendaWelcome", "agendaAttendance", "agendaFinances", "agendaAnniversary", "agendaTodos", "agendaEvents", "agendaMisc"] as const;
 const TRANSACTIONS = ["tx1", "tx2", "tx3"] as const;
 const NEWS_LIMIT = 5;
@@ -88,9 +114,15 @@ export default async function WebsitePage() {
   const moreItems = MORE_ITEMS.map((item) => ({ ...item, available: item.feature ? availability(item.feature) : ({ kind: "all" } as const) })).filter(
     (item) => item.available.kind !== "unavailable"
   );
+  const automationAvailability = Object.fromEntries(
+    AUTOMATION_ITEMS.filter((item) => item.feature).map((item) => [item.key, availability(item.feature as string)])
+  ) as Record<string, FeatureAvailability>;
+  const submissionsAvailability = availability(SUBMISSIONS_FEATURE);
+  const verifyUrl = websiteVerifyUrl();
 
   const navLinks = [
     { href: "#produkt", label: t("nav.product") },
+    { href: "#echtheit", label: t("nav.verify") },
     { href: "#fuer-wen", label: t("nav.audiences") },
     { href: "#sicherheit", label: t("nav.security") },
     { href: "#preise", label: t("nav.pricing") },
@@ -269,6 +301,17 @@ export default async function WebsitePage() {
 
         <WebsiteCustomers customers={customers} organizationsAtLeast={customerCount?.organizations_at_least ?? null} />
 
+        <section id="vorher-nachher" className="ws-container ws-section">
+          <div className="ws-section-intro-split">
+            <div className="ws-ui-stack">
+              <div className="ws-eyebrow">{t("beforeAfter.eyebrow")}</div>
+              <h2 className="ws-h2">{t("beforeAfter.title")}</h2>
+            </div>
+            <p className="ws-lead">{t("beforeAfter.lead")}</p>
+          </div>
+          <WebsiteBeforeAfter />
+        </section>
+
         <section id="ablauf" className="ws-container ws-section">
           <div className="ws-section-intro-split">
             <h2 className="ws-h2">{t("steps.title")}</h2>
@@ -346,6 +389,82 @@ export default async function WebsitePage() {
           <WebsiteTour availability={tourAvailability} />
         </section>
 
+        <section id="pendenzen" className="ws-container ws-section">
+          <div className="ws-section-intro">
+            <div className="ws-eyebrow">{t("board.eyebrow")}</div>
+            <h2 className="ws-h2">{t("board.title")}</h2>
+          </div>
+          <WebsiteBoard />
+        </section>
+
+        <section id="automatisch" className="ws-container ws-section">
+          <div className="ws-section-intro-split">
+            <div className="ws-ui-stack">
+              <div className="ws-eyebrow">{t("automation.eyebrow")}</div>
+              <h2 className="ws-h2">{t("automation.title")}</h2>
+            </div>
+            <p className="ws-lead">{t("automation.lead")}</p>
+          </div>
+          <WebsiteAutomation availability={automationAvailability} />
+        </section>
+
+        <section id="jahr" className="ws-container ws-section">
+          <div className="ws-section-intro">
+            <div className="ws-eyebrow">{t("year.eyebrow")}</div>
+            <h2 className="ws-h2">{t("year.title")}</h2>
+            <p className="ws-lead">{t("year.lead")}</p>
+          </div>
+          <WebsiteYear />
+        </section>
+
+        {submissionsAvailability.kind !== "unavailable" ? (
+          <section id="abgabebox" className="ws-container ws-section">
+            <div className="ws-section-intro">
+              <div className="ws-eyebrow">{t("submissions.eyebrow")}</div>
+              <h2 className="ws-h2">{t("submissions.title")}</h2>
+            </div>
+            <WebsiteSubmissions availability={submissionsAvailability} />
+          </section>
+        ) : null}
+
+        <section id="echtheit" className="ws-container ws-section">
+          <div className="ws-section-intro">
+            <div className="ws-eyebrow">{t("verify.eyebrow")}</div>
+            <h2 className="ws-h2">{t("verify.title")}</h2>
+          </div>
+          <WebsiteVerify verifyUrl={verifyUrl} domainAvailability={availability(VERIFY_DOMAIN_FEATURE)} />
+        </section>
+
+        <section id="fuer-wen" className="ws-container ws-section">
+          <div className="ws-section-intro">
+            <div className="ws-eyebrow">{t("audiences.eyebrow")}</div>
+            <h2 className="ws-h2">{t("audiences.title")}</h2>
+          </div>
+          <div className="ws-audiences">
+            {AUDIENCES.map((key, index) => (
+              <article key={key} className="ws-audience">
+                <span className="ws-num">{String(index + 1).padStart(2, "0")}</span>
+                <h3 className="ws-h3">{t(`audiences.items.${key}.title`)}</h3>
+                <p className="ws-muted">{t(`audiences.items.${key}.text`)}</p>
+                <ul className="ws-audience-uses">
+                  {AUDIENCE_USES.map((use) => (
+                    <li key={use}>
+                      <span className="ws-check" aria-hidden="true">
+                        ✓
+                      </span>
+                      <span>{t(`audiences.items.${key}.${use}`)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <span className="ws-small">
+                  <span className="ws-muted">{t("audiences.typical")} </span>
+                  {t(`audiences.items.${key}.example`)}
+                </span>
+              </article>
+            ))}
+          </div>
+        </section>
+
         <section className="ws-container ws-section">
           <div className="ws-section-intro-split">
             <h2 className="ws-h2">{t("more.title")}</h2>
@@ -395,26 +514,6 @@ export default async function WebsitePage() {
           </section>
         ) : null}
 
-        <section id="fuer-wen" className="ws-container ws-section">
-          <div className="ws-section-intro">
-            <div className="ws-eyebrow">{t("audiences.eyebrow")}</div>
-            <h2 className="ws-h2">{t("audiences.title")}</h2>
-          </div>
-          <div className="ws-audiences">
-            {AUDIENCES.map((key, index) => (
-              <article key={key} className="ws-audience">
-                <span className="ws-num">{String(index + 1).padStart(2, "0")}</span>
-                <h3 className="ws-h3">{t(`audiences.items.${key}.title`)}</h3>
-                <p className="ws-muted">{t(`audiences.items.${key}.text`)}</p>
-                <span className="ws-small">
-                  <span className="ws-muted">{t("audiences.typical")} </span>
-                  {t(`audiences.items.${key}.example`)}
-                </span>
-              </article>
-            ))}
-          </div>
-        </section>
-
         <section id="sicherheit" className="ws-section">
           <div className="ws-security">
             <div className="ws-container ws-security-inner">
@@ -436,7 +535,7 @@ export default async function WebsitePage() {
                   <li key={key} className="ws-security-item">
                     <strong>{t(`security.items.${key}.title`)}</strong>
                     <span>
-                      {key === "hosting" ? legalFacts.hosting : key === "backup" ? legalFacts.backup : t(`security.items.${key}.text`)}
+                      {key === "hosting" ? legalFacts.hosting : t(`security.items.${key}.text`)}
                     </span>
                   </li>
                 ))}
@@ -502,12 +601,12 @@ export default async function WebsitePage() {
                 </summary>
                 <p className="ws-muted ws-faq-answer">
                   {key === "data"
-                    ? t("faq.items.data.a", { hosting: legalFacts.hosting, backup: legalFacts.backup })
+                    ? t("faq.items.data.a", { hosting: legalFacts.hosting })
                     : key === "languages"
                       ? t("faq.items.languages.a", { languages })
                       : key === "termination" || key === "prices"
                         ? legalFacts[key]
-                        : t(`faq.items.${key}.a`)}
+                        : t(`faq.items.${key}.a`, { days })}
                   {key === "termination" || key === "prices" ? (
                     <>
                       {" "}
@@ -531,7 +630,7 @@ export default async function WebsitePage() {
               <p className="ws-muted">{t("cta.text", { days })}</p>
               <div className="ws-actions">
                 <a href="#preise" className="ws-button">
-                  {t("cta.start")}
+                  {t("cta.start", { days })}
                 </a>
                 {contactHref ? (
                   <a href={contactHref} className="ws-button ws-button-outline">

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "hocX – sedute, verbali e compiti per le organizzazioni",
-    "description": "hocX è lo spazio di lavoro comune di comitati, direzioni e commissioni: ordine del giorno, verbale, compiti, appuntamenti, presenze e finanze in un unico luogo."
+    "title": "hocX – verbali, compiti e foto per associazioni e organizzazioni",
+    "description": "hocX toglie scartoffie ad associazioni, organizzazioni giovanili, comitati e commissioni: scrivere il verbale insieme, compiti con promemoria, raccogliere foto e documenti in sicurezza, PDF con verifica di autenticità."
   },
   "brand": {
     "home": "hocX – alla pagina iniziale"
@@ -16,18 +16,19 @@
     "login": "Accedi",
     "tryFree": "Prova {days} giorni",
     "language": "Lingua",
-    "comparison": "Confronto"
+    "comparison": "Confronto",
+    "verify": "Autenticità"
   },
   "hero": {
     "announceLabel": "Novità in hocX {version}: {title}",
-    "titleLead": "Dalla seduta al verbale finito.",
-    "titleEmphasis": "Senza ritocchi.",
-    "lead": "hocX è lo spazio di lavoro comune di comitati, direzioni e commissioni: ordine del giorno, verbale, compiti, appuntamenti, presenze e finanze in un unico luogo. Alla fine c’è un PDF pronto.",
+    "titleLead": "Meno scartoffie nell’associazione.",
+    "titleEmphasis": "Più tempo per il volontariato.",
+    "lead": "hocX è il luogo comune di comitato, team di direzione o commissione: il verbale nasce insieme durante la seduta, i compiti si ricordano da soli, foto e documenti finiscono al posto giusto. Niente da installare, nel browser e sul telefono.",
     "ctaPrimary": "Prova gratuita di {days} giorni",
     "ctaSecondary": "Scoprire il prodotto",
     "bulletsLabel": "In breve",
     "bulletNoCard": "Senza carta di credito",
-    "bulletEurope": "Server nell’UE"
+    "bulletEurope": "Fornitore svizzero, server in Europa"
   },
   "mock": {
     "url": "la-vostra-societa.hocx.ch/verbali",
@@ -87,9 +88,276 @@
     "label": "Lo usano",
     "count": "Oltre {count} organizzazioni lavorano con hocX."
   },
+  "beforeAfter": {
+    "eyebrow": "Prima – dopo",
+    "title": "Cosa cambia quando hocX dà una mano.",
+    "lead": "Cinque situazioni che ogni comitato e ogni team di direzione conosce – e come appaiono con hocX.",
+    "before": "Finora",
+    "after": "Con hocX",
+    "items": {
+      "protocol": {
+        "title": "Il verbale",
+        "before": "La sera qualcuno ribatte gli appunti in Word, li invia per e-mail e poi raccoglie le correzioni.",
+        "after": "Tutti scrivono nello stesso verbale durante la seduta, anche sul telefono. Un clic alla fine e il PDF è pronto."
+      },
+      "todos": {
+        "title": "I compiti",
+        "before": "I compiti si perdono nella chat di gruppo. Alla seduta successiva nessuno sa più bene chi se ne occupa.",
+        "after": "Ogni compito ha una persona responsabile e una scadenza. hocX ricorda per tempo via e-mail, la bacheca mostra dove qualcosa si blocca."
+      },
+      "fines": {
+        "title": "Assenze e multe",
+        "before": "La lista delle assenze vive in un file Excel, e a fine anno qualcuno somma le multe a mano.",
+        "after": "Le presenze vengono registrate durante la seduta, le multe nascono da sole secondo la vostra tariffa e finiscono in cassa all’incasso."
+      },
+      "photos": {
+        "title": "Foto e documenti",
+        "before": "Le foto del campo sono su venti telefoni, iscrizioni e ricevute arrivano per e-mail, chat e su carta.",
+        "after": "Le foto raggiungono l’evento giusto grazie all’ora dello scatto. I documenti arrivano nella casella di consegna tramite un link, senza che nessuno abbia bisogno di un account."
+      },
+      "handover": {
+        "title": "Cambio di comitato",
+        "before": "Il nuovo comitato eredita una chiavetta USB, tre classificatori e credenziali che nessuno ricorda più.",
+        "after": "Verbali, decisioni, liste e foto restano nell’organizzazione. Le nuove persone ricevono un ruolo, chi se ne va restituisce l’accesso – la storia resta."
+      }
+    }
+  },
+  "board": {
+    "eyebrow": "Bacheca dei compiti",
+    "title": "Chi fa cosa ed entro quando – a colpo d’occhio.",
+    "text": "Accanto alla lista, la bacheca mostra tutti i compiti aperti ordinati per persona. Ciò che è in ritardo salta subito all’occhio. Se qualcun altro subentra, basta trascinare la scheda alla persona successiva.",
+    "point1": "Una colonna per persona, con il numero dei suoi compiti aperti",
+    "point2": "Trascinare una scheda su un’altra persona – e il compito è riassegnato",
+    "point3": "Scadenze in chiaro: «scade oggi», «3 giorni di ritardo», «entro la prossima seduta»",
+    "point4": "Ogni compito mostra se viene da un verbale, da un pacchetto di compiti o da una consegna",
+    "mock": {
+      "title": "Compiti",
+      "viewList": "Lista",
+      "viewBoard": "Bacheca",
+      "open": "{count} aperti",
+      "col1": "Anna M.",
+      "col2": "Luca K.",
+      "col3": "Reto B.",
+      "card1": "Preparare il rapporto di cassa",
+      "card1Meta": "Pacchetto di compiti chiusura annuale",
+      "card1Due": "entro il 01.12.",
+      "card2": "Inviare l’invito all’AG",
+      "card2Meta": "Dal punto 6",
+      "card2Due": "scade oggi",
+      "card3": "Chiedere un’offerta per la sala",
+      "card3Meta": "Dal punto 4",
+      "card3Due": "prossima seduta",
+      "card4": "Controllare il materiale del campo",
+      "card4Meta": "Pacchetto di compiti campo estivo",
+      "card4Due": "2 giorni di ritardo",
+      "card5": "Raccogliere i rapporti annuali",
+      "card5Meta": "Casella di consegna · 14 su 18",
+      "card5Due": "con consegna",
+      "card6": "Scegliere le foto del campo",
+      "card6Meta": "Dal punto 5",
+      "card6Due": "entro il 15.09.",
+      "hint": "Trascinare una scheda su un’altra persona per riassegnare il compito."
+    }
+  },
+  "automation": {
+    "eyebrow": "Fatto automaticamente",
+    "title": "La routine che va da sola.",
+    "lead": "Configurato una volta, se ne occupa hocX – a ogni seduta, ogni anno. Voi mantenete la visione d’insieme e decidete cosa vale.",
+    "when": "Quando",
+    "then": "allora",
+    "availableFrom": "Incluso da {plan}",
+    "addon": "Disponibile come opzione",
+    "items": {
+      "protocol": {
+        "title": "Il verbale si compila da solo",
+        "when": "create una seduta,",
+        "then": "i prossimi appuntamenti, i compiti aperti, il saldo del conto e la lista delle presenze ci sono già."
+      },
+      "packages": {
+        "title": "Pacchetti di compiti",
+        "when": "inizia un nuovo anno di attività,",
+        "then": "i compiti ricorrenti come la chiusura annuale o la preparazione del campo vengono creati – distribuiti secondo la vostra lista degli incarichi."
+      },
+      "reminders": {
+        "title": "Promemoria via e-mail",
+        "when": "una scadenza si avvicina,",
+        "then": "la persona responsabile riceve un’e-mail tre giorni prima e un’altra in caso di ritardo. I nuovi compiti arrivano raggruppati."
+      },
+      "attendanceFines": {
+        "title": "Multe dalle presenze",
+        "when": "qualcuno arriva in ritardo o manca senza giustificazione,",
+        "then": "la multa nasce secondo la vostra tariffa. hocX registra le multe incassate direttamente sul conto multe."
+      },
+      "todoFines": {
+        "title": "Multe per compiti trascurati",
+        "when": "un compito con multa sta per scadere,",
+        "then": "tre giorni prima arriva l’avviso «multa in arrivo», in caso di ritardo la multa secondo le vostre regole."
+      },
+      "calendar": {
+        "title": "Calendario e Promemoria Apple",
+        "when": "un appuntamento cambia,",
+        "then": "l’abbonamento in Calendario Apple, Google Calendar o Outlook si aggiorna da solo. I compiti appaiono anche come lista in Promemoria di Apple."
+      },
+      "holidays": {
+        "title": "Giorni festivi e vacanze scolastiche",
+        "when": "pianificate l’anno,",
+        "then": "i giorni festivi e le vacanze scolastiche del vostro cantone sono già nel calendario – nessuno mette per sbaglio una seduta durante le vacanze."
+      },
+      "ecamp": {
+        "title": "Programma del campo da eCamp",
+        "when": "il programma in eCamp è pronto o cambia,",
+        "then": "hocX recupera le attività automaticamente o con un clic."
+      },
+      "photos": {
+        "title": "Le foto al posto giusto",
+        "when": "dopo il campo vengono caricate centinaia di foto,",
+        "then": "ogni foto raggiunge l’evento giusto e l’attività corrispondente grazie all’ora dello scatto. Niente più ordinamento a mano."
+      }
+    }
+  },
+  "year": {
+    "eyebrow": "Un anno con hocX",
+    "title": "Ecco come appare il vostro anno associativo con hocX.",
+    "lead": "Un esempio da un’organizzazione giovanile. Per comitati e commissioni funziona in modo simile, solo con meno fuochi da campo.",
+    "steps": {
+      "start": {
+        "when": "Agosto",
+        "title": "Inizia l’anno di attività",
+        "text": "I pacchetti di compiti creano gli incarichi per tutti, giorni festivi e vacanze scolastiche sono nel calendario, e tutti si abbonano agli appuntamenti sul telefono."
+      },
+      "meetings": {
+        "when": "Ogni mese",
+        "title": "Seduta di direzione",
+        "text": "Il verbale è preparato, tutti scrivono, le presenze sono registrate. Dopo la seduta il PDF è pronto e i compiti sono assegnati."
+      },
+      "collect": {
+        "when": "Primavera",
+        "title": "Iscrizioni e documenti",
+        "text": "Genitori e partecipanti caricano moduli e ricevute tramite la casella di consegna, senza account. Vedete in ogni momento cosa è già arrivato."
+      },
+      "camp": {
+        "when": "Estate",
+        "title": "Il campo",
+        "text": "Il programma arriva da eCamp, le foto si ordinano per attività. Condividete album scelti tramite un link che potete revocare in ogni momento."
+      },
+      "closing": {
+        "when": "Fine anno",
+        "title": "La chiusura",
+        "text": "Cassa, multe e presenze sono registrate tutto l’anno. Il rapporto annuale nasce come PDF – con verifica di autenticità."
+      },
+      "handover": {
+        "when": "Assemblea generale",
+        "title": "Passaggio al nuovo team",
+        "text": "Il verbale dell’elezione va alla banca, che può verificare da sola che è autentico. Le nuove persone ricevono il loro ruolo, tutto ciò che c’era resta."
+      }
+    }
+  },
+  "submissions": {
+    "eyebrow": "Casella di consegna",
+    "title": "Raccogliere documenti e foto – senza account e senza caos.",
+    "text": "Voi inviate un link, gli altri caricano. Genitori, membri, monitori o partner: nessuno ha bisogno di un account, nessuno deve indicare nome o indirizzo e-mail. Vedete a colpo d’occhio cosa è arrivato e cosa manca ancora.",
+    "availableFrom": "Incluso da {plan}",
+    "addon": "Disponibile come opzione",
+    "point1": "Ogni file viene controllato contro i virus prima che qualcuno nella vostra organizzazione lo veda",
+    "point2": "hocX rimuove la posizione dalle foto, a meno che la persona scelga espressamente di inviarla",
+    "point3": "Protezione antispam senza cookie e senza tracciamento",
+    "point4": "Il link scade dopo il termine",
+    "point5": "Una consegna chiude automaticamente il compito corrispondente",
+    "step1Title": "Creare un link",
+    "step1Text": "Un link per richiesta, ad esempio «Foto del campo» o «Rapporto annuale», con termine e tipi di file ammessi.",
+    "step2Title": "Caricare senza account",
+    "step2Text": "Nel browser o sul telefono: trascinare o scegliere semplicemente foto, PDF e documenti Office.",
+    "step3Title": "hocX controlla",
+    "step3Text": "Controllo antivirus, formato ammesso, posizione rimossa dalle foto. Solo dopo un file viene archiviato.",
+    "step4Title": "Archiviato e fatto",
+    "step4Text": "I file sono nella richiesta giusta, il compito corrispondente è chiuso e dopo il termine il link è chiuso.",
+    "mock": {
+      "url": "consegna.vostra-organizzazione.ch/foto-campo",
+      "org": "La vostra organizzazione",
+      "title": "Foto del campo estivo",
+      "meta": "Termine 31.08. · Foto e video",
+      "drop": "Trascinare qui i file o scegliere",
+      "file1": "Escursione_lago.jpg",
+      "file1Status": "Senza posizione",
+      "file2": "Fuoco_da_campo.zip",
+      "file2Status": "Controllo antivirus",
+      "file3": "Iscrizione_campo.pdf",
+      "file3Status": "Controllato",
+      "received": "Ricevuti",
+      "receivedValue": "14 / 18",
+      "todoDone": "Compito chiuso",
+      "todoDoneText": "La consegna del gruppo Volpi ha chiuso automaticamente il compito «Raccogliere le foto del campo»."
+    }
+  },
+  "verify": {
+    "eyebrow": "Verifica di autenticità",
+    "title": "Ogni PDF può essere verificato – da chiunque, senza account.",
+    "text": "Un verbale va al comune, alla banca o al consiglio di fondazione. Chi lo riceve può verificare da sé che proviene davvero dalla vostra organizzazione e che da allora non è stato modificato.",
+    "how1Title": "Alla creazione",
+    "how1Text": "hocX dà a ogni PDF un proprio ID documento e memorizza un’impronta digitale del file finito. Per impostazione predefinita, alla fine del documento ci sono un codice QR e un breve link di verifica.",
+    "how2Title": "Alla verifica",
+    "how2Text": "Chi ha ricevuto il PDF scansiona il codice QR o apre la pagina di verifica e vi deposita il file. L’impronta viene calcolata nel proprio browser – il documento stesso non viene caricato.",
+    "how3Title": "Il risultato",
+    "how3Text": "hocX confronta l’impronta con tutti i documenti mai creati con hocX e mostra subito se il file è l’originale invariato.",
+    "open": "Aprire la pagina di verifica →",
+    "resultsTitle": "Cosa mostra la pagina di verifica",
+    "resultsLead": "Viene verificato il file stesso, fino all’ultimo carattere. Anche un PDF salvato di nuovo non è più l’originale – hocX indica allora esattamente cosa differisce.",
+    "results": {
+      "original": {
+        "label": "Originale",
+        "text": "Il file è una copia invariata. Inoltre: data di creazione, tipo di documento, titolo, versione e se il verbale alla creazione era concluso o ancora una bozza."
+      },
+      "resaved": {
+        "label": "Salvato di nuovo",
+        "text": "Il file è stato salvato di nuovo, ad esempio sul telefono o con «Stampa in PDF». Il testo di tutte le pagine corrisponde però all’originale."
+      },
+      "modified": {
+        "label": "Modificato",
+        "text": "La pagina di verifica indica le pagine che differiscono dall’originale o segnala un numero di pagine diverso."
+      },
+      "newer": {
+        "label": "Versione più recente",
+        "text": "Se nel frattempo esiste una versione più recente del verbale, viene indicato – se la vostra organizzazione lo consente."
+      },
+      "notFound": {
+        "label": "Non trovato",
+        "text": "Il file non proviene da hocX o non può più essere associato a nessun documento."
+      }
+    },
+    "trust1": "Nome e logo della vostra organizzazione compaiono sulla pagina di verifica solo se lo consentite",
+    "trust2": "Distintivo «Organizzazione verificata» non appena hocX ha confermato che l’account appartiene davvero alla vostra organizzazione",
+    "trust3": "Se lo desiderate, un vostro indirizzo di verifica, ad esempio verifica.vostra-organizzazione.ch",
+    "trust4": "Per tutti i PDF di hocX: verbali, ordini del giorno, liste di presenza, rapporti finanziari e annuali. Durante la verifica hocX non salva né il file né la sua impronta",
+    "availableFrom": "Incluso da {plan}",
+    "addon": "Disponibile come opzione",
+    "honest": "Buono a sapersi: vale come originale solo il file invariato. Inoltrate quindi i verbali come PDF, non come stampa o scansione. La verifica non sostituisce una firma, ma mostra in modo affidabile se un PDF proviene così com’è da hocX.",
+    "mock": {
+      "org": "La vostra organizzazione",
+      "page": "Pagina 4",
+      "noteTitle": "Verificare l’autenticità",
+      "noteUrl": "verifica.vostra-organizzazione.ch",
+      "noteId": "ID 7F3A-91C2",
+      "resultChip": "Originale",
+      "verifiedBadge": "Organizzazione verificata",
+      "resultTitle": "Questo file è autentico e invariato.",
+      "resultText": "Creato il 14.03. nell’account hocX di «La vostra organizzazione».",
+      "fieldType": "Tipo di documento",
+      "fieldTypeValue": "Verbale",
+      "fieldTitle": "Titolo",
+      "fieldTitleValue": "Assemblea generale",
+      "fieldStatus": "Stato alla creazione",
+      "fieldStatusValue": "Concluso",
+      "fieldVersion": "Versione",
+      "fieldVersionValue": "1",
+      "fieldCreated": "Creato",
+      "fieldCreatedValue": "14.03.",
+      "modifiedChip": "Modificato",
+      "modifiedText": "Altro file verificato: la pagina 3 differisce dall’originale."
+    }
+  },
   "steps": {
     "title": "Una seduta, tre fasi. hocX vi accompagna in tutte.",
-    "lead": "Il modello stabilisce cosa entra in ogni verbale. hocX completa il resto da solo: prossimi appuntamenti, compiti aperti, saldo, presenze.",
+    "lead": "Il modello stabilisce cosa va in ogni verbale. Il resto lo compila hocX da solo: prossimi appuntamenti, compiti aperti, saldo del conto e presenze.",
     "step1Label": "01 — Prima",
     "step1Title": "Verbale dal modello",
     "step1Text": "Punti all’ordine del giorno, appuntamenti e compiti aperti dell’ultima seduta ci sono già. I testi si possono riprendere dall’ultima seduta.",
@@ -118,7 +386,7 @@
   },
   "tour": {
     "eyebrow": "Prodotto",
-    "title": "Tutto ciò che in comitato e direzione è altrimenti sparso su cinque strumenti.",
+    "title": "Tutto ciò che altrimenti è sparso tra Word, Excel, e-mail e chat.",
     "tabsLabel": "Aree del prodotto",
     "availableFrom": "Incluso da {plan}",
     "addon": "Disponibile come opzione",
@@ -126,16 +394,16 @@
       "protocol": {
         "label": "Verbale",
         "title": "Un verbale che tutti scrivono contemporaneamente.",
-        "text": "L’editor mostra chi si trova dove e salva subito ogni modifica. Se due persone modificano la stessa voce, hocX chiede invece di sovrascrivere in silenzio.",
+        "text": "Vedete chi sta scrivendo dove, e ogni modifica è salvata subito. Se due persone modificano la stessa voce, hocX chiede invece di sovrascrivere in silenzio.",
         "point1": "Verbalizzare dal vivo su portatile e telefono",
         "point2": "Ogni blocco indica chi l’ha modificato per ultimo",
-        "point3": "Modelli con blocchi: testo, tabelle, matrice, liste, presenze, saldo",
+        "point3": "Modelli con blocchi per testo, tabelle, liste, presenze e saldo del conto",
         "point4": "Alla chiusura, hocX mostra cosa si discosta dal modello"
       },
       "todos": {
         "label": "Compiti",
         "title": "Compiti che sanno da dove vengono.",
-        "text": "Ogni compito del verbale porta con sé punto, responsabili e scadenza, anche «entro la prossima seduta». I compiti ricorrenti si raggruppano in pacchetti di compiti.",
+        "text": "Ogni compito del verbale sa da quale punto viene, chi è responsabile ed entro quando – anche «entro la prossima seduta». I compiti ricorrenti li raggruppate in pacchetti di compiti.",
         "point1": "E-mail riassuntiva per i nuovi compiti, promemoria poco prima della scadenza",
         "point2": "I pacchetti di compiti creano compiti per appuntamento o ogni anno",
         "point3": "Multe facoltative per i compiti in ritardo, con tariffa propria",
@@ -146,34 +414,25 @@
         "title": "Migliaia di foto e video, e si trova comunque quello giusto.",
         "text": "Le foto finiscono all’evento giusto in base all’ora di scatto e automaticamente all’attività corrispondente più breve. I video si riproducono direttamente nella galleria. La ricerca trova tutto per tag, album, appuntamenti e luoghi.",
         "point1": "Caricare e riprodurre video fino a 1 GB, anche da iPhone",
-        "point2": "Attività da eCamp, a mano o via CSV, foto assegnate senza conferma",
-        "point3": "Nomi dei luoghi dal GPS, calcolati sul nostro server",
+        "point2": "Attività da eCamp, inserite a mano o da una tabella – le foto vengono assegnate senza chiedere",
+        "point3": "Nomi di luoghi dalla posizione della foto, determinati sul nostro server",
         "point4": "Condividere album con organizzazioni partner"
-      },
-      "submissions": {
-        "label": "Casella di consegna",
-        "title": "Raccogliere documenti senza che nessuno debba avere un account.",
-        "text": "Rapporti, giustificativi, iscrizioni: membri, collaboratori e partner caricano tramite un link personale. Ogni file viene controllato prima che qualcuno lo veda.",
-        "point1": "Controllo antivirus con quarantena prima della pubblicazione",
-        "point2": "I dati di posizione vengono rimossi dalle foto",
-        "point3": "Una consegna chiude automaticamente il compito corrispondente",
-        "point4": "I link scadono dopo il termine"
       },
       "documents": {
         "label": "Documenti",
         "title": "Verbali con la vostra immagine.",
-        "text": "Nel Document Studio definite colori, caratteri, intestazione e piè di pagina, frontespizio e indice con anteprima dal vivo. Ogni PDF si può verificare pubblicamente.",
+        "text": "In Document Studio, l’area di impaginazione di hocX, definite colori, caratteri, intestazione e piè di pagina, copertina e indice e vedete subito il risultato.",
         "point1": "Modelli per verbali e liste",
-        "point2": "La pagina di verifica mostra se un PDF è autentico e aggiornato",
-        "point3": "Le organizzazioni confermate ricevono il badge «Verificata»",
-        "point4": "Tabelle in Excel o CSV, appuntamenti come file di calendario"
+        "point2": "Logo, colori e caratteri della vostra organizzazione in ogni PDF",
+        "point3": "Ogni PDF con un codice QR per la verifica di autenticità",
+        "point4": "Tabelle in Excel, appuntamenti come file di calendario"
       },
       "import": {
         "label": "Importazione",
         "title": "Portare con sé l’archivio, senza ribattere tutto.",
-        "text": "Una procedura guidata importa intere cartelle dal cloud o da un file ZIP. hocX riconosce i vecchi verbali Word come verbali, con tabelle, presenze e appuntamenti.",
+        "text": "Un assistente riprende intere cartelle dal cloud o dal vostro computer. hocX riconosce i vecchi verbali Word come verbali, con tabelle, presenze e appuntamenti.",
         "point1": "OneDrive, SharePoint, Google Drive, Google Foto, Dropbox",
-        "point2": "kDrive, Nextcloud e altri spazi WebDAV",
+        "point2": "kDrive, Nextcloud e altri spazi di archiviazione online",
         "point3": "Anteprima con regole prima dell’importazione, rapporto dopo",
         "point4": "E-mail non appena una grande importazione è terminata"
       }
@@ -193,7 +452,7 @@
       "keepMine": "Usare la mia",
       "keepTheirs": "Tenere la versione di Anna",
       "factBlocks": "Blocchi",
-      "factBlocksValue": "Testo, tabella, matrice, lista, immagine",
+      "factBlocksValue": "Testo, tabella, lista, immagine",
       "factAuto": "Automatico",
       "factAutoValue": "Appuntamenti, compiti, saldo",
       "factClose": "Alla chiusura",
@@ -230,19 +489,6 @@
       "activityMeta": "Lu, 08:30 – 16:00 · 23 foto, assegnate automaticamente",
       "similar": "+6 simili",
       "place": "Vicino a Kandersteg",
-      "submissionUrl": "consegna.la-vostra-organizzazione.ch/rapporto-annuale",
-      "submissionOrg": "La vostra organizzazione",
-      "submissionTitle": "Consegnare il rapporto annuale",
-      "submissionMeta": "Termine 31.01. · PDF o Word",
-      "submissionDrop": "Trascinare qui un file o sceglierlo",
-      "file1": "Rapporto_annuale_gruppo_A.pdf",
-      "file1Status": "Controllato",
-      "file2": "Foto_gita.zip",
-      "file2Status": "Controllo antivirus",
-      "received": "Ricevuti",
-      "receivedValue": "14 / 18",
-      "todoDone": "Compito fatto",
-      "todoDoneText": "La consegna del gruppo A ha chiuso automaticamente il compito «Consegnare il rapporto annuale».",
       "docCover": "Verbale seduta di comitato",
       "docMeta": "12 agosto · Versione 1",
       "docOrg": "La vostra organizzazione",
@@ -268,9 +514,9 @@
       "sourceDrive": "Google Docs come PDF inclusi",
       "sourcePhotos": "Scegliere foto",
       "sourceDropbox": "sola lettura",
-      "sourceWebdav": "via WebDAV",
+      "sourceWebdav": "e altri",
       "sourceZip": "dal proprio dispositivo",
-      "sourceWord": "archivi .docx",
+      "sourceWord": "intere cartelle",
       "sourceZipName": "ZIP o cartella",
       "sourceWordName": "Verbali Word",
       "video": "Video · 0:42",
@@ -375,59 +621,80 @@
   },
   "audiences": {
     "eyebrow": "Per chi",
-    "title": "Per organizzazioni che si riuniscono regolarmente e dopo hanno cose da fare.",
+    "title": "Per chi si riunisce regolarmente e poi ha delle cose da sbrigare.",
     "typical": "Tipicamente:",
     "items": {
       "boards": {
-        "title": "Comitati e federazioni",
-        "text": "Preparare le sedute, fissare le decisioni, seguire i compiti – attraverso i mandati.",
-        "example": "Seduta di comitato ogni mese, assemblea generale una volta all’anno."
+        "title": "Associazioni & federazioni",
+        "text": "Dalla società di ginnastica alla federazione mantello: preparare le sedute, registrare le decisioni, seguire i compiti – attraverso i mandati.",
+        "example": "Seduta di comitato ogni mese, assemblea generale una volta all’anno.",
+        "use1": "Verbale della seduta di comitato pronto la sera stessa",
+        "use2": "Cassa, lista dei membri e incarichi in un unico posto",
+        "use3": "Verbale delle elezioni dell’AG con verifica di autenticità per la banca"
       },
       "youth": {
         "title": "Organizzazioni giovanili",
-        "text": "Sedute dei responsabili, campi ed eventi, con foto, consegne e programma da eCamp.",
-        "example": "Iscrizioni tramite la casella di consegna, foto del campo per attività."
+        "text": "Per gruppi, sezioni e team di campo, ad esempio in Jubla o negli scout: sedute di direzione, eventi e campi con foto, consegne e programma da eCamp.",
+        "example": "Riunione dei monitori ogni due settimane, campo estivo con 400 foto.",
+        "use1": "Incarichi e compiti del campo distribuiti automaticamente ogni anno",
+        "use2": "Foto del campo ordinate per attività, foto dalla casella di consegna senza posizione",
+        "use3": "Raccogliere iscrizioni e moduli dei genitori senza account"
       },
       "companies": {
-        "title": "Aziende e PMI",
+        "title": "Aziende & PMI",
         "text": "Direzione e team verbalizzano in modo uniforme e con la propria immagine.",
-        "example": "Seduta di direzione settimanale, compiti con responsabilità chiare."
+        "example": "Seduta di direzione settimanale, compiti con responsabilità chiare.",
+        "use1": "Compiti con responsabilità e scadenza chiare",
+        "use2": "Verbali con l’immagine della vostra azienda",
+        "use3": "Ruoli personalizzati con esattamente i diritti necessari"
       },
       "committees": {
-        "title": "Commissioni e fondazioni",
-        "text": "Verbali tracciabili con versione e verifica pubblica dell’autenticità.",
-        "example": "Consiglio di fondazione due volte all’anno, verbali inviati a terzi."
+        "title": "Commissioni & fondazioni",
+        "text": "Verbali tracciabili con versioni, che anche terzi possono verificare.",
+        "example": "Consiglio di fondazione due volte all’anno, verbali inviati al comune e all’autorità di vigilanza.",
+        "use1": "Verbali in PDF con codice QR per la verifica di autenticità",
+        "use2": "Versione più recente di un verbale visibile sulla pagina di verifica, se lo consentite",
+        "use3": "Documenti di terzi tramite la casella di consegna"
       }
     }
   },
   "security": {
     "eyebrow": "Sicurezza e protezione dei dati",
-    "title": "I vostri verbali vi appartengono. Lo si nota nei dettagli.",
-    "text": "I verbali contengono dati personali, decisioni e finanze. hocX è concepito per questo fin dall’inizio – con testi giuridici pubblici, accordo sul trattamento dei dati e l’elenco completo dei subresponsabili.",
+    "title": "I vostri dati vi appartengono. Si nota nei dettagli.",
+    "text": "I verbali contengono nomi, decisioni e finanze, le foto mostrano spesso bambini. hocX è pensato per questo fin dall’inizio: fornitore svizzero soggetto alla legge svizzera sulla protezione dei dati, server in Europa, testi legali pubblici e un elenco completo dei fornitori di servizi coinvolti.",
     "privacy": "Informativa sulla protezione dei dati",
     "subprocessors": "Subresponsabili",
     "items": {
       "hosting": {
-        "title": "Server nell’UE, backup in Germania"
+        "title": "Server in Europa"
       },
       "backup": {
-        "title": "Backup cifrati"
+        "title": "Backup cifrato in un secondo luogo",
+        "text": "I vostri dati vengono salvati regolarmente e cifrati già sul nostro server, prima di andare in un secondo centro dati in Germania. Il fornitore dello spazio di archiviazione non può leggerli."
       },
       "login": {
-        "title": "Passkey e secondo fattore",
-        "text": "Accesso con passkey o app di autenticazione. L’organizzazione può imporre il secondo fattore a tutti."
-      },
-      "passwords": {
-        "title": "Password verificate",
-        "text": "Le password divulgate vengono rifiutate, gli accessi sospetti segnalati."
+        "title": "Accesso sicuro",
+        "text": "A scelta con impronta digitale o riconoscimento facciale (passkey) o un codice da un’app sul telefono. L’organizzazione può renderlo obbligatorio per tutti. hocX rifiuta le password divenute note."
       },
       "contracts": {
         "title": "Contratti chiari",
-        "text": "Accettare l’accordo sul trattamento dei dati direttamente nel profilo, subresponsabili pubblici."
+        "text": "Accettare il contratto di trattamento dei dati direttamente in hocX, tutti i fornitori di servizi coinvolti sono elencati pubblicamente."
       },
       "export": {
         "title": "I vostri dati da portare via",
-        "text": "Esportazione completa in qualsiasi momento, accesso ai dati per ogni persona come file ZIP cifrato."
+        "text": "Esportazione completa in qualsiasi momento, accesso ai dati per ogni persona come file ZIP protetto da password."
+      },
+      "photos": {
+        "title": "Foto di bambini protette",
+        "text": "Le foto le vede solo chi nella vostra organizzazione è autorizzato. Tramite la casella di consegna arrivano senza posizione, e i link condivisi possono essere revocati in ogni momento."
+      },
+      "viruses": {
+        "title": "Controllo antivirus",
+        "text": "Ogni file caricato viene controllato contro i malware sul nostro server."
+      },
+      "noAds": {
+        "title": "Niente pubblicità, niente addestramento di IA",
+        "text": "Usiamo i vostri dati solo per gestire hocX per voi – mai per pubblicità o per addestrare modelli di IA. Anche questo sito funziona senza tracciamento."
       }
     }
   },
@@ -465,15 +732,15 @@
     "items": {
       "word": {
         "q": "Possiamo riprendere i nostri verbali Word esistenti?",
-        "a": "Sì. Caricate interi archivi come .docx o direttamente da OneDrive, SharePoint o Google Drive. hocX riconosce tabelle, presenze, appuntamenti e testi; voi verificate e confermate."
+        "a": "Sì. Caricate intere cartelle di verbali Word o prendeteli direttamente da OneDrive, SharePoint o Google Drive. hocX riconosce testi, tabelle, presenze e appuntamenti, voi controllate e confermate."
       },
       "data": {
         "q": "Dove si trovano i nostri dati?",
-        "a": "{hosting}. {backup} Gli altri servizi che usiamo sono elencati pubblicamente nella lista dei subresponsabili."
+        "a": "{hosting}. I backup sono conservati cifrati in un secondo centro dati in Germania. hocX è un fornitore svizzero e rispetta la legge svizzera sulla protezione dei dati e, dove necessario, il GDPR. Gli altri servizi che utilizziamo sono elencati pubblicamente nella lista dei subresponsabili."
       },
       "accounts": {
         "q": "Tutte le persone coinvolte hanno bisogno di un account?",
-        "a": "No. Chi consegna solo documenti usa la casella di consegna tramite un link personale. L’account serve a chi scrive verbali, svolge compiti o gestisce foto."
+        "a": "No. Chi consegna solo documenti usa la casella di consegna tramite un link. I membri senza accesso compaiono comunque in presenze, multe e compiti. Un account serve a chi scrive verbali, sbriga personalmente compiti o vede e gestisce foto."
       },
       "claude": {
         "q": "Posso usare hocX con Claude? Che cosa vede Claude?",
@@ -496,6 +763,26 @@
       },
       "prices": {
         "q": "I prezzi possono cambiare, e quando scade una fattura?"
+      },
+      "notTechnical": {
+        "q": "Non siamo un’associazione di tecnici. Ce la faremo?",
+        "a": "Sì. hocX funziona nel browser e sul telefono, non c’è nulla da installare. I modelli danno la struttura del verbale, un assistente riprende i vecchi verbali Word, e chi consegna solo documenti non ha nemmeno bisogno di un account. Per domande vi aiuta la guida – oppure scriveteci."
+      },
+      "costs": {
+        "q": "Quanto costa hocX per una piccola associazione?",
+        "a": "Gli abbonamenti attuali sono elencati sopra sotto «Prezzi», sempre ripresi direttamente dal nostro catalogo prezzi. Si distinguono soprattutto per utenti, spazio di archiviazione e funzioni; singole funzioni si possono aggiungere. Potete provare gratuitamente per {days} giorni senza carta di credito."
+      },
+      "handover": {
+        "q": "Cosa succede quando cambia il comitato?",
+        "a": "I dati appartengono all’organizzazione, non alle singole persone. Verbali, decisioni, compiti, liste e foto restano quando qualcuno se ne va. Invitate i nuovi membri e date loro un ruolo. Chi lascia perde l’accesso, ma resta nelle presenze e nei verbali. Le liste si possono consultare per anno di attività."
+      },
+      "children": {
+        "q": "Come protegge hocX le foto di bambini?",
+        "a": "Le foto le vede solo chi nella vostra organizzazione è autorizzato. Le foto consegnate tramite la casella di consegna arrivano senza posizione, a meno che la persona la invii espressamente. Se condividete un album tramite link, scegliete se rimuovere dai file posizione, data e fotocamera, e potete revocare il link in ogni momento. Cosa mostrare lo decide la vostra organizzazione – hocX non usa mai le vostre foto per scopi propri."
+      },
+      "verify": {
+        "q": "Come può qualcuno verificare che il nostro verbale è autentico?",
+        "a": "Per impostazione predefinita, ogni PDF di hocX porta alla fine un codice QR e un link di verifica. Chi ha ricevuto il file lo deposita sulla pagina di verifica e vede subito se è invariato, quando è stato creato e se esiste una versione più recente. Il file non viene caricato, e nessuno ha bisogno di un account."
       }
     },
     "termsLink": "Di più nelle condizioni d’uso"
@@ -503,12 +790,12 @@
   "cta": {
     "titleLead": "La prossima seduta arriverà.",
     "titleEmphasis": "Questa volta anche il verbale.",
-    "text": "Provate per {days} giorni tutte le funzioni dell’abbonamento scelto.",
-    "start": "Iniziare",
+    "text": "Provate gratuitamente per {days} giorni senza carta di credito, con tutte le funzioni dell’abbonamento scelto. Potete esportare i vostri dati in qualsiasi momento.",
+    "start": "Provare {days} giorni gratis",
     "demo": "Richiedere una demo"
   },
   "footer": {
-    "tagline": "Sedute, verbali e compiti per le organizzazioni.",
+    "tagline": "Verbali, compiti e foto per associazioni e organizzazioni.",
     "navLabel": "Piè di pagina",
     "product": "Prodotto",
     "features": "Funzioni",
