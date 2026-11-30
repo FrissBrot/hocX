@@ -13,7 +13,7 @@ Prozessart eindeutig ist, prüft ``validate_for_production`` die Variable schon 
 Seit 1.8.1 (Security-Audit M1, A-01/F-01) migriert im Release-Stack der Einmal-Dienst ``migrate``;
 das laufende Backend bekommt weder die Owner-URL noch Rollenpasswörter. Sieht der Start in
 Produktion trotzdem eine Owner-URL (z. B. über ein lokales Compose-Override), bricht er ab, sofern
-er im Release-Stack läuft (``HOCX_RELEASE_STACK=true``, nur in ``docker-compose.release.yml`` gesetzt;
+er im Release-Stack läuft (dort in jeder Umgebung, auch auf dem Test-Host) (``HOCX_RELEASE_STACK=true``, nur in ``docker-compose.release.yml`` gesetzt;
 seit 1.9.1). Die Quellcode-Instanz (``docker-compose.yml`` mit ``env_file: .env``, darf als
 Produktion laufen), CI und Tests setzen die Kennung nicht und bekommen nur eine Warnung.
 """
@@ -95,7 +95,10 @@ def validate_startup(engine=None) -> None:
             "APP_DATABASE_URL is not set - the backend would connect with the owner role and "
             "row-level security would be ineffective. Run scripts/deploy.sh (creates the role hocx_app)."
         )
-    if settings.is_production and (exposed := exposed_migration_secrets()):
+    # Im Release-Stack in jeder Umgebung hart (auch Test-Host, HOCX_ENVIRONMENT=test), sonst nur in
+    # Produktion als Warnung.
+    exposed = exposed_migration_secrets() if (settings.is_production or is_release_stack()) else []
+    if exposed:
         if is_release_stack():
             _fatal(
                 f"The backend sees migration-only secrets ({', '.join(exposed)}): the owner URL and role "

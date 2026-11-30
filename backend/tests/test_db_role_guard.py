@@ -296,3 +296,12 @@ def test_release_marker_only_in_release_compose():
     for name in ("docker-compose.yml", "docker-compose.dev.yml", "docker-compose.e2e.yml", "docker-compose.tests.yml"):
         assert "HOCX_RELEASE_STACK" not in (root / name).read_text(encoding="utf-8"), name
     assert (root / "docker-compose.release.yml").read_text(encoding="utf-8").count("HOCX_RELEASE_STACK:") == 1
+
+
+def test_release_stack_check_also_on_the_test_host(monkeypatch):
+    """Test-Host: HOCX_ENVIRONMENT=test, aber Release-Stack - dieselbe harte Prüfung wie in Produktion."""
+    _configure(monkeypatch, environment="test", app_database_url=APP_URL)
+    monkeypatch.setenv("HOCX_RELEASE_STACK", "true")
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://hocx:x@db:5432/hocx")
+    with pytest.raises(RuntimeError, match="migration-only secrets"):
+        db_role_guard.validate_startup(_FakeEngine(rolname="hocx_app", rolsuper=False, rolbypassrls=False))
