@@ -63,6 +63,7 @@ def _fatal(message: str) -> None:
 # Werte, die nur der Migrationsdienst braucht (docker-compose.release.yml, Dienst migrate).
 MIGRATION_ONLY_VARIABLES = (
     "DATABASE_URL", "APP_DB_PASSWORD", "ABGABEBOX_DB_PASSWORD", "PHOTO_WORKER_DB_PASSWORD", "GEO_DB_PASSWORD",
+    "CONNECTOR_DB_PASSWORD",
     "POSTGRES_PASSWORD",
 )
 SECRETS_DIR = "/run/secrets"
