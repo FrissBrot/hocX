@@ -590,7 +590,8 @@
   "abo": {
     "tabs": {
       "subscription": "Abo & Nutzung",
-      "invoices": "Rechnungen"
+      "invoices": "Rechnungen",
+      "storage": "Speicher"
     },
     "totalPerMonth": "Total pro Monat",
     "totalPerYear": "Total pro Jahr",
@@ -1204,7 +1205,9 @@
     "regenerateMessage": "Auch für bestehende Videos erzeugen? {count, plural, one {# Video hat} other {# Videos haben}} noch keine Abspielkopie und Vorschau. hocX erzeugt sie im Hintergrund; sie zählen zum Speicherkontingent. «Nur neue Uploads» lässt bestehende Videos, wie sie sind.",
     "regenerateConfirm": "Auch bestehende",
     "regenerateSkip": "Nur neue Uploads",
-    "regenerateQueued": "Eingeschaltet, {count, plural, one {# Video wird} other {# Videos werden}} im Hintergrund nachgeholt."
+    "regenerateQueued": "Eingeschaltet, {count, plural, one {# Video wird} other {# Videos werden}} im Hintergrund nachgeholt.",
+    "statusCopies": "Aktuell: {count, plural, one {# Kopie oder Vorschau} other {# Kopien und Vorschauen}} · {size}{without, plural, =0 {} one { · # Video noch ohne Kopie} other { · # Videos noch ohne Kopie}}",
+    "statusNoCopies": "Aktuell: keine Kopien gespeichert{without, plural, =0 {} one { · # Video ohne Kopie} other { · # Videos ohne Kopie}}"
   },
   "caldav": {
     "title": "Kalender-Apps",
@@ -1213,5 +1216,59 @@
     "saved": "Gespeichert",
     "saveFailed": "Die Einstellung konnte nicht gespeichert werden.",
     "loadFailed": "Die Einstellung konnte nicht geladen werden."
+  },
+  "storageTab": {
+    "detailsLink": "Details →",
+    "usedOf": "von {size} belegt",
+    "topLabel": "Grösste Kategorien",
+    "nearlyFullHint": "Noch {size} frei. Leere den Papierkorb oder frag den Betreiber nach einem Speicherpaket.",
+    "eyebrow": "Speicher",
+    "title": "Wofür der Platz gebraucht wird",
+    "nearlyFull": "Fast voll",
+    "donutLabel": "{used} von {quota} belegt: {parts}",
+    "noQuota": "ohne Kontingent",
+    "ofQuota": "von {size}",
+    "percentUsed": "{value} % belegt",
+    "percent": "{value} %",
+    "tableCaption": "Speicher nach Kategorie",
+    "columnCategory": "Kategorie",
+    "columnSize": "Grösse",
+    "columnShare": "Anteil",
+    "empty": "Noch keine Dateien gespeichert.",
+    "free": "Frei",
+    "freeHint": "Noch verfügbar",
+    "quotaTitle": "Kontingent {size}",
+    "trashNote": "{size} davon im Papierkorb – zählt mit, bis endgültig gelöscht",
+    "fromPlan": "{size} aus dem Abo",
+    "fromPackages": "{size} Speicherpakete",
+    "trendEyebrow": "Verlauf · 12 Monate",
+    "trendTitle": "Belegter Speicher",
+    "trendRate": "{sign, select, minus {−{size}} other {+{size}}} pro Monat",
+    "trendLoadFailed": "Der Verlauf konnte nicht geladen werden.",
+    "trendEmpty": "hocX misst den Speicher einmal täglich. Der Verlauf erscheint nach der ersten Messung.",
+    "trendSummary": "Belegter Speicher von {from} bis {to}, von {start} auf {end}. Kontingent {quota}.",
+    "quotaLine": "Kontingent {size}",
+    "showTable": "Daten als Tabelle",
+    "columnMonth": "Monat",
+    "columnUsed": "Belegt",
+    "noteMonthsLeft": "Bei diesem Tempo reicht das Kontingent noch etwa {months, plural, one {# Monat} other {# Monate}}.",
+    "noteFull": "Bei diesem Tempo ist das Kontingent in weniger als einem Monat voll.",
+    "noteNoGrowth": "Der belegte Speicher wächst zurzeit nicht.",
+    "noteNoForecast": "Für eine Prognose braucht es Messungen über mindestens zwei Wochen.",
+    "noteNoQuota": "Ohne Kontingent gibt es keine Prognose, wann es voll ist.",
+    "mediaTitle": "Videos",
+    "mediaIntro": "Gilt für neue Uploads. Ihr spart Speicher, wenn ihr keine Kopien braucht.",
+    "mediaNoPermission": "Ob Abspielkopien gespeichert werden, stellt jemand mit dem Recht «Einstellungen verwalten» ein.",
+    "moreTitle": "Mehr Speicher",
+    "moreText": "Speicherpakete bucht der Betreiber eurer hocX-Instanz. Platz schafft ihr selbst, indem ihr den Papierkorb leert oder alte Fotos löscht.",
+    "openTrash": "Papierkorb öffnen",
+    "jump": {
+      "event": "Der Sprung im {month} kommt vor allem von Fotos {named, select, yes {zum Termin «{title}»} other {zu einem Termin}} ({size}).",
+      "album": "Der Sprung im {month} kommt vor allem {named, select, yes {vom Album «{title}»} other {von einem Album}} ({size}).",
+      "assignment": "Der Sprung im {month} kommt vor allem von Abgaben {named, select, yes {zu «{title}»} other {zu einem Abgabe-Auftrag}} ({size}).",
+      "protocol": "Der Sprung im {month} kommt vor allem von Dateien {named, select, yes {im Protokoll «{title}»} other {in einem Protokoll}} ({size}).",
+      "cloud_import": "Der Sprung im {month} kommt vor allem von einem Cloud-Import ({size}).",
+      "photos": "Der Sprung im {month} kommt vor allem von Fotos ({size})."
+    }
   }
 }

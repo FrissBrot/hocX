@@ -90,6 +90,12 @@ describe("TenantSubscriptionView", () => {
     expect(replace).toHaveBeenCalledWith("/tenant-settings/abo?tenantId=t1&tab=invoices", { scroll: false });
   });
 
+  it("«Details →» der Speicher-Karte wechselt in den Reiter Speicher (?tab=storage)", async () => {
+    render(<TenantSubscriptionView initialTenant={tenant} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Details →" }));
+    expect(replace).toHaveBeenCalledWith("/tenant-settings/abo?tenantId=t1&tab=storage", { scroll: false });
+  });
+
   it("öffnet aus dem Überfällig-Hinweis das Seitenpanel der Rechnung", async () => {
     search = new URLSearchParams("tab=invoices");
     render(<TenantSubscriptionView initialTenant={tenant} />);

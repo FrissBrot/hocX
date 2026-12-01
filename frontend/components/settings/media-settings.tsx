@@ -18,8 +18,9 @@ const API = "/api/media-settings";
  * «Löschen» gibt den Speicher frei, «Behalten» (auch Escape) schaltet nur für neue Uploads aus.
  * Beim Wiedereinschalten fragt hocX, ob auch bestehende Videos ohne Kopie nachgeholt werden (im
  * Hintergrund durch den media-worker); «Nur neue Uploads» (auch Escape) lässt sie, wie sie sind.
+ * showStatus (1.11, Reiter «Speicher»): Zeile «Aktuell» mit Kopien, Grösse und Videos ohne Kopie.
  */
-export function MediaSettingsSection() {
+export function MediaSettingsSection({ showStatus = false }: { showStatus?: boolean } = {}) {
   const t = useTranslations("tenantSettings.mediaSettings");
   const toast = useToast();
   const confirm = useConfirm();
@@ -102,6 +103,13 @@ export function MediaSettingsSection() {
           </span>
         </label>
       )}
+      {showStatus && state ? (
+        <p className="field-help" data-testid="media-settings-status">
+          {state.copies_count > 0
+            ? t("statusCopies", { count: state.copies_count, size: formatFileSize(state.copies_bytes, locale), without: state.videos_without_copies })
+            : t("statusNoCopies", { without: state.videos_without_copies })}
+        </p>
+      ) : null}
     </div>
   );
 }

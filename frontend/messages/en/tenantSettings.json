@@ -590,7 +590,8 @@
   "abo": {
     "tabs": {
       "subscription": "Subscription & usage",
-      "invoices": "Invoices"
+      "invoices": "Invoices",
+      "storage": "Storage"
     },
     "totalPerMonth": "Total per month",
     "totalPerYear": "Total per year",
@@ -1204,7 +1205,9 @@
     "regenerateMessage": "Also create them for existing videos? {count, plural, one {# video has} other {# videos have}} no playback copy and preview yet. hocX creates them in the background; they count towards the storage quota. “New uploads only” leaves existing videos as they are.",
     "regenerateConfirm": "Existing too",
     "regenerateSkip": "New uploads only",
-    "regenerateQueued": "Turned on, {count, plural, one {# video is} other {# videos are}} being processed in the background."
+    "regenerateQueued": "Turned on, {count, plural, one {# video is} other {# videos are}} being processed in the background.",
+    "statusCopies": "Currently: {count, plural, one {# copy or preview} other {# copies and previews}} · {size}{without, plural, =0 {} one { · # video without a copy yet} other { · # videos without a copy yet}}",
+    "statusNoCopies": "Currently: no copies stored{without, plural, =0 {} one { · # video without a copy} other { · # videos without a copy}}"
   },
   "caldav": {
     "title": "Calendar apps",
@@ -1213,5 +1216,59 @@
     "saved": "Saved",
     "saveFailed": "The setting could not be saved.",
     "loadFailed": "The setting could not be loaded."
+  },
+  "storageTab": {
+    "detailsLink": "Details →",
+    "usedOf": "of {size} used",
+    "topLabel": "Largest categories",
+    "nearlyFullHint": "{size} left. Empty the trash or ask the operator for a storage package.",
+    "eyebrow": "Storage",
+    "title": "What the space is used for",
+    "nearlyFull": "Almost full",
+    "donutLabel": "{used} of {quota} used: {parts}",
+    "noQuota": "no quota",
+    "ofQuota": "of {size}",
+    "percentUsed": "{value} % used",
+    "percent": "{value} %",
+    "tableCaption": "Storage by category",
+    "columnCategory": "Category",
+    "columnSize": "Size",
+    "columnShare": "Share",
+    "empty": "No files stored yet.",
+    "free": "Free",
+    "freeHint": "Still available",
+    "quotaTitle": "Quota {size}",
+    "trashNote": "{size} of it in the trash – counts until permanently deleted",
+    "fromPlan": "{size} from the subscription",
+    "fromPackages": "{size} storage packages",
+    "trendEyebrow": "History · 12 months",
+    "trendTitle": "Storage used",
+    "trendRate": "{sign, select, minus {−{size}} other {+{size}}} per month",
+    "trendLoadFailed": "The history could not be loaded.",
+    "trendEmpty": "hocX measures storage once a day. The history appears after the first measurement.",
+    "trendSummary": "Storage used from {from} to {to}, from {start} to {end}. Quota {quota}.",
+    "quotaLine": "Quota {size}",
+    "showTable": "Data as table",
+    "columnMonth": "Month",
+    "columnUsed": "Used",
+    "noteMonthsLeft": "At this rate the quota will last about {months, plural, one {# more month} other {# more months}}.",
+    "noteFull": "At this rate the quota will be full in less than a month.",
+    "noteNoGrowth": "Storage use is currently not growing.",
+    "noteNoForecast": "A forecast needs measurements over at least two weeks.",
+    "noteNoQuota": "Without a quota there is no forecast of when it will be full.",
+    "mediaTitle": "Videos",
+    "mediaIntro": "Applies to new uploads. You save storage if you don't need copies.",
+    "mediaNoPermission": "Whether playback copies are stored is set by someone with the “Manage settings” permission.",
+    "moreTitle": "More storage",
+    "moreText": "Storage packages are booked by the operator of your hocX instance. You can free up space yourselves by emptying the trash or deleting old photos.",
+    "openTrash": "Open trash",
+    "jump": {
+      "event": "The jump in {month} comes mainly from photos {named, select, yes {for the event “{title}”} other {for an event}} ({size}).",
+      "album": "The jump in {month} comes mainly {named, select, yes {from the album “{title}”} other {from an album}} ({size}).",
+      "assignment": "The jump in {month} comes mainly from submissions {named, select, yes {for “{title}”} other {for a submission request}} ({size}).",
+      "protocol": "The jump in {month} comes mainly from files {named, select, yes {in the minutes “{title}”} other {in a set of minutes}} ({size}).",
+      "cloud_import": "The jump in {month} comes mainly from a cloud import ({size}).",
+      "photos": "The jump in {month} comes mainly from photos ({size})."
+    }
   }
 }
