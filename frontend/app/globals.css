@@ -7478,6 +7478,16 @@ button.table-row-link.table-row-toggle {
   color: var(--text);
 }
 
+/* Lange Seitennamen (z. B. «Datenschutzverletzungen») kürzen statt die Seite bei 390 px seitlich
+   zu verschieben (1.10). Die Leiste selbst hat schon min-width: 0 (.topbar-breadcrumb). */
+.admin-breadcrumb > [aria-current="page"],
+.admin-breadcrumb > .topbar-breadcrumb-group {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Avatare: getönte Fläche mit dunklem Buchstaben, Ton aus avatarTone() */
 .admin-avatar {
   display: inline-grid;

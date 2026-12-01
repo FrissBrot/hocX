@@ -166,7 +166,7 @@ def notify_privacy_breach(
     return publish(
         db, kind=KIND_BREACH, tenant_id=tenant_id, recipient_ids=recipients,
         payload={"reference": reference, "message": message.strip()[:BREACH_MESSAGE_MAX]},
-        dedupe=f"{reference}:{sent_at.isoformat(timespec='seconds')}",
+        dedupe=f"{reference}:{sent_at.isoformat()}",
     )
 
 
