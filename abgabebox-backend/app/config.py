@@ -104,6 +104,8 @@ class Settings(BaseSettings):
     trusted_proxy_cidrs: str = Field(
         default="10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8,::1/128,fc00::/7", validation_alias="TRUSTED_PROXY_CIDRS"
     )
+    # Enger (M16/E-03): Namen der Proxys im Compose-Netz (Release: traefik); leer = Netzbereiche oben
+    trusted_proxy_hosts: str = Field(default="", validation_alias="TRUSTED_PROXY_HOSTS")
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

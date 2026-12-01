@@ -8,6 +8,7 @@ services:
     restart: unless-stopped
     mem_limit: 64m
     cpus: 0.25
+    pids_limit: 128
     read_only: true
     cap_drop:
       - ALL
@@ -26,6 +27,13 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
       - traefik-docker-api
+    # E-07: Lebenszeichen über die freigegebene Route /_ping (wget ist im Image)
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2375/_ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     logging:
       driver: json-file
       options:
@@ -51,6 +59,7 @@ services:
     # alongside the other services now that the host has 16GB/8 cores.
     mem_limit: 256m
     cpus: 1.0
+    pids_limit: 512
     init: true
     read_only: true
     cap_drop:
@@ -119,6 +128,14 @@ services:
       - "127.0.0.1:${TRAEFIK_ADMIN_PORT:-8443}:8443"
     command:
       - --configFile=/etc/traefik/traefik.yml
+    # E-07: Health-Status für docker ps und /admin/system. /ping liegt auf einem eigenen Entrypoint
+    # nur auf 127.0.0.1 im Container (infra/traefik/traefik.yml), nicht veröffentlicht.
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--configFile=/etc/traefik/traefik.yml"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
   # Wartungsseite (1.4.3, RUNBOOK Abschnitt 20): Während eines Updates oder wenn ein App-Container
   # nicht erreichbar ist, sehen Nutzer statt einer nackten Traefik-Fehlerseite (502/503/504, 404)
@@ -136,6 +153,7 @@ services:
     restart: unless-stopped
     mem_limit: 64m
     cpus: 0.25
+    pids_limit: 128
     init: true
     read_only: true
     cap_drop:

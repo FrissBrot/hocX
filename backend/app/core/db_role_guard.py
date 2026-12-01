@@ -10,7 +10,7 @@ dieselbe Prozessart «backend» nutzen auch ``admin_cli``, ``maintenance_cli`` u
 Release-Stacks ``alembic``, die ohne ``APP_DATABASE_URL`` laufen dürfen. Für die Worker, deren
 Prozessart eindeutig ist, prüft ``validate_for_production`` die Variable schon beim Import.
 
-Seit 1.8.1 (Security-Audit M1, A-01/F-01) migriert im Release-Stack der Einmal-Dienst ``migrate``;
+Seit 1.9.1 (Security-Audit M1, A-01/F-01) migriert im Release-Stack der Einmal-Dienst ``migrate``;
 das laufende Backend bekommt weder die Owner-URL noch Rollenpasswörter. Sieht der Start in
 Produktion trotzdem eine Owner-URL (z. B. über ein lokales Compose-Override), bricht er ab, sofern
 er im Release-Stack läuft (dort in jeder Umgebung, auch auf dem Test-Host) (``HOCX_RELEASE_STACK=true``, nur in ``docker-compose.release.yml`` gesetzt;

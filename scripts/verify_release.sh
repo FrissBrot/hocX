@@ -111,7 +111,7 @@ check_docs_local() {
 }
 
 # Stand aus der Datenbank (psql im db-Container), Heads aus dem laufenden Backend-Image: `alembic heads`
-# liest nur die Revisionsdateien. `alembic current` bräuchte die Owner-URL, die das Backend seit 1.8.1
+# liest nur die Revisionsdateien. `alembic current` bräuchte die Owner-URL, die das Backend seit 1.9.1
 # nicht mehr hat (Security-Audit M1, Einmal-Dienst migrate).
 check_alembic_head() {
   local current heads

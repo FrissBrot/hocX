@@ -46,14 +46,17 @@ def ocr_pdf(data: bytes, *, page_count: int, work_dir: Path, limits: sandbox.Lim
     pages_dir.mkdir(exist_ok=True)
     sandbox.run(
         ["pdftoppm", "-r", str(RENDER_DPI), "-gray", "-f", "1", "-l", str(page_count), str(source), str(pages_dir / "page")],
-        work_dir=work_dir, limits=limits,
+        work_dir=work_dir, limits=limits, confine=sandbox.document_confinement(sandbox.TOOL_CONFINEMENT),
     )
     languages = _languages()
     blocks = []
     images = sorted(pages_dir.glob("page-*.pgm"), key=lambda path: int(re.search(r"-(\d+)\.pgm$", path.name).group(1)))
     for image in images:
         page_number = int(re.search(r"-(\d+)\.pgm$", image.name).group(1))
-        result = sandbox.run(["tesseract", str(image), "stdout", "-l", languages, "--psm", "3"], work_dir=work_dir, limits=limits)
+        result = sandbox.run(
+            ["tesseract", str(image), "stdout", "-l", languages, "--psm", "3"],
+            work_dir=work_dir, limits=limits, confine=sandbox.document_confinement(sandbox.TOOL_CONFINEMENT),
+        )
         text = result.stdout.decode("utf-8", "replace")
         for part in re.split(r"\n[ \t]*\n", text):
             if part.strip():

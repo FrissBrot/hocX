@@ -133,6 +133,7 @@ def storage_overview(db: Session = Depends(get_db)):
     return StorageOverviewRead(
         active_profile=_profile_read(db, active), active_generation=state.active_generation, write_fenced=state.write_fenced,
         fence_reason=state.fence_reason, credentials_key_configured=len(settings.storage_credentials_key or "") >= 32,
+        parser_network_internal=settings.parser_network_internal,
         local_s3={"needed": bool(decision["needed"]), "reason": decision["reason"], "configured": bool(settings.local_s3_access_key),
                   "requested_until": state.local_s3_requested_until},
         open_migration=_migration_read(db, open_migration) if open_migration else None,
@@ -230,6 +231,9 @@ def create_migration(payload: StorageMigrationCreate, db: Session = Depends(get_
         raise HTTPException(status_code=409, detail="Ziel liegt in einem Drittland - Übermittlung erneut bestätigen")
     try:
         migration = sms.create_migration(db, target_profile_id=target.id, options=payload.options, actor_email=admin.email)
+    except sms.ParserNetworkClosed as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
     except sms.MigrationError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail=str(exc)) from exc
@@ -276,6 +280,9 @@ def _action(db: Session, admin: CurrentAdmin, migration_id: uuid.UUID, action: s
     _migration_or_404(db, migration_id)
     try:
         result = fn(db, migration_id, actor_email=admin.email)
+    except sms.ParserNetworkClosed as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
     except sms.MigrationError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail=str(exc)) from exc

@@ -73,10 +73,11 @@ services:
   db:
     image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
     restart: unless-stopped
-    # default wie bisher; media für den media-worker (internes Netz ohne Internet)
+    # default für Backend, Abgabebox und übrige Worker; database (intern, ohne Internet) für die
+    # Worker, die nicht vertrauenswürdige Dateien verarbeiten (Security-Audit 2026-11-28, M2)
     networks:
       - default
-      - media
+      - database
     mem_limit: 768m
     cpus: 1.0
     # Audit finding, 2026-08-26: Postgres ran with pure factory defaults (shared_buffers
@@ -183,6 +184,9 @@ services:
       CONTAINERS: 1
       PING: 1
       VERSION: 1
+      # Das Image gibt /events ohne Angabe frei (Vorgabe EVENTS=1); das Backend braucht keine
+      # Ereignisse (Security-Audit 2026-11-28, Nebenbefund Q9; scripts/tests/test_socket_proxy_live.sh).
+      EVENTS: 0
       POST: 0
       LOG_LEVEL: warning
     volumes:
@@ -549,7 +553,7 @@ services:
       ABGABEBOX_STORAGE_ROOT: /app/storage/abgabebox-uploads
       STORAGE_CREDENTIALS_KEY: ${STORAGE_CREDENTIALS_KEY:-}
     networks:
-      - default
+      - database
       - storage
     depends_on:
       # Waits for the real healthcheck, not just "container started" - backend starts only after
@@ -982,7 +986,7 @@ services:
       - ${HOCX_STORAGE_PATH:-./storage}/abgabebox-uploads:/app/abgabebox-storage
       - ./storage-local/work:/app/storage-local/work
     networks:
-      - default
+      - database
       - storage
     depends_on:
       backend:
@@ -995,7 +999,7 @@ services:
 
   # Galerie-Videos (app/workers/media_worker.py, 1.8.0): ffprobe/ffmpeg auf nicht vertrauenswürdigen
   # Videos, nur hier und nur in der Sandbox (services/documents/sandbox.py). Keine Anmelde-/Admin-
-  # Secrets, keine Ports, kein Internet: nur das interne Netz media (Datenbank) und storage (S3).
+  # Secrets, keine Ports, kein Internet: nur das interne Netz database (Datenbank) und storage (S3).
   # Gemessen (WP0): 4K-HEVC → 1080p H.264 ~2.6x Echtzeit bei 1.5 CPU, Spitze ~0.8 GB.
   media-worker:
     build:
@@ -1035,7 +1039,7 @@ services:
       - ./storage-local/video-cache:/app/storage-local/video-cache
       - ./storage-local/work:/app/storage-local/work
     networks:
-      - media
+      - database
       - storage
     depends_on:
       backend:
@@ -1318,8 +1322,9 @@ networks:
   # Objektspeicher: nur Backend, Worker, Abgabebox und Foto-Worker erreichen das lokale S3.
   storage:
     internal: true
-  # Videos: media-worker erreicht nur die Datenbank (und über storage das S3), kein Internet.
-  media:
+  # Parser-Worker (document-, photo-analysis-, media-worker) erreichen nur die Datenbank (und über
+  # storage das S3), kein Internet (Security-Audit 2026-11-28, M2/C-01; bis 1.9.0 «media»).
+  database:
     internal: true
 
 volumes:

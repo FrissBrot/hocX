@@ -311,6 +311,16 @@
         "title": "Connettore Claude",
         "detail": "{configured, select, 0 {Non configurato} other {Risposta in {latencyMs, number} ms · ultima ora: {denied, number} rifiuti, {limited, number} superamenti di limite, {errors, number} errori · {tokenReuse, number} riutilizzi di token (24 h)}}",
         "problem": "Accesso Claude: richieste insolite"
+      },
+      "parser_network": {
+        "title": "Rete dei worker di analisi",
+        "detail": "PARSER_NETWORK_INTERNAL={internal} · {state, select, blocked {Profilo S3 esterno attivo, ma i worker di documenti, foto e video non hanno accesso a Internet – impostare PARSER_NETWORK_INTERNAL=false} open {Accesso a Internet aperto (profilo S3 esterno)} open_unneeded {Accesso a Internet aperto anche se è attivo l’S3 locale – rimuovere PARSER_NETWORK_INTERNAL} other {Senza accesso a Internet (S3 locale)}}",
+        "problem": "I worker di analisi non raggiungono l’S3 esterno"
+      },
+      "traefik_files": {
+        "title": "File di configurazione Traefik",
+        "detail": "{state, select, unexpected {{unexpected, number} file sconosciuti: {names}} not_configured {Non configurato} other {Solo file noti}}",
+        "problem": "File sconosciuto nel provider di file di Traefik"
       }
     },
     "problems": {

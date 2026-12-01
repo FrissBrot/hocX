@@ -128,6 +128,9 @@ class Settings(BaseSettings):
     router_prefix: str = "hocx"
     traefik_middleware_prefix: str = ""
     traefik_dynamic_config_dir: str = "/app/traefik_dynamic"
+    # Host-eigene Dateien im Dateiprovider-Verzeichnis, die der Betreiber freigegeben hat (wie
+    # scripts/lib/traefik_checks.sh); für die Prüfung traefik_files in /admin/system (E-06).
+    traefik_host_dynamic_files: str = ""
     domain_health_check_interval_minutes: int = 30
     abgabebox_rescan_interval_minutes: int = 15
     # Shared by the three internal upload paths (protocol image, gallery upload, word
@@ -524,6 +527,12 @@ class Settings(BaseSettings):
     # Proxys, deren X-Forwarded-For ausgewertet wird (Traefik im Compose-Netz), siehe
     # app/core/client_ip.py.
     trusted_proxy_cidrs: str = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8,::1/128,fc00::/7"
+    # Enger als die Netzbereiche (M16/E-03): Namen der Proxys im Compose-Netz (Release: traefik).
+    # Gesetzt, zählen nur deren aufgelöste Adressen; leer = trusted_proxy_cidrs (Entwicklung, E2E).
+    trusted_proxy_hosts: str = ""
+    # Netz parser-egress im Release-Stack intern (Standard): Dokument-, Foto- und Video-Worker ohne
+    # Internet. Nur für die Prüfung parser_network (externes S3-Profil braucht eine Route).
+    parser_network_internal: bool = True
 
     # --- Objektspeicher (docs-site/docs/technik/storage/architektur.md) ---------------------------------------
     # Schlüssel für die Verschlüsselung der S3-Zugangsdaten in storage_profile. Gemeinsam mit

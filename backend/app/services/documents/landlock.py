@@ -1,6 +1,8 @@
-"""Landlock-Eingrenzung für Sandbox-Kindprozesse (media-worker, Review Videos M4).
+"""Landlock-Eingrenzung für Sandbox-Kindprozesse (media-worker, Review Videos M4; document-worker
+ab 1.9.1, Security-Audit 2026-11-28 C-01).
 
-ffmpeg/ffprobe öffnen nicht vertrauenswürdige Videos. Gelingt einem präparierten Video Code-
+ffmpeg/ffprobe (Videos) sowie LibreOffice, Poppler, Tesseract und die Python-Parser (Dokumente)
+öffnen nicht vertrauenswürdige Dateien. Gelingt einer präparierten Datei Code-
 Ausführung im Kindprozess, läuft dieser mit derselben uid wie der Worker und könnte
 ``/run/secrets/app_database_url`` lesen: Compose hängt Secret-Dateien mit den Rechten der Host-
 Datei ein (0644, siehe ``scripts/deploy.sh::write_secret_file``), eine zweite uid hilft deshalb
@@ -15,6 +17,11 @@ grenzt den Kindprozess vor dem ``exec`` ein:
 - Netz (ABI ≥ 4): kein TCP-Verbindungsaufbau und kein Binden (Datenbank, S3, Redis).
 - ABI ≥ 6: keine Signale an Prozesse ausserhalb der Sandbox, keine abstrakten Unix-Sockets.
 - Landlock verbietet zudem ``ptrace`` auf weniger eingeschränkte Prozesse (den Worker selbst).
+
+Ausnahmen je Aufruf (``build_ruleset``): ``read_paths`` nur lesen (die Python-Parser brauchen den
+Code unter ``/app/app``, nie ``/app`` selbst mit den Speicherpfaden), ``socket_dirs`` nur Unix-
+Sockets anlegen und Einträge löschen, ohne Dateien zu lesen oder zu schreiben (LibreOffice legt
+seine Einzelinstanz-Pipe fest unter ``/tmp`` an, ``OSL_SOCKET_PATH`` greift dort nicht).
 
 Der Regelsatz wird im Elternprozess gebaut (Pfade öffnen, Regeln anlegen) und nur noch per
 ``landlock_restrict_self`` im Kind aktiviert: so läuft im ``preexec_fn`` (nach ``fork`` in einem
@@ -119,10 +126,11 @@ def _add_path(ruleset_fd: int, path: str, access: int) -> None:
         os.close(fd)
 
 
-def build_ruleset(work_dir: Path) -> int:
-    """Regelsatz für einen Aufruf: Systempfade nur lesen, ``work_dir`` lesen und schreiben, sonst
-    nichts. Gibt den Datei-Deskriptor zurück (der Aufrufer reicht ihn dem Kind weiter und schliesst
-    ihn danach). OSError, wenn Landlock fehlt."""
+def build_ruleset(work_dir: Path, *, read_paths: tuple[str, ...] = (), socket_dirs: tuple[str, ...] = ()) -> int:
+    """Regelsatz für einen Aufruf: Systempfade und ``read_paths`` nur lesen, ``work_dir`` lesen und
+    schreiben, in ``socket_dirs`` nur Sockets anlegen/entfernen, sonst nichts. Gibt den Datei-
+    Deskriptor zurück (der Aufrufer reicht ihn dem Kind weiter und schliesst ihn danach). OSError,
+    wenn Landlock fehlt."""
     abi = abi_version()
     if abi < 1:
         raise OSError("Landlock ist nicht verfügbar")
@@ -140,6 +148,10 @@ def build_ruleset(work_dir: Path) -> int:
     try:
         for path in SYSTEM_READ_PATHS:
             _add_path(ruleset_fd, path, _DIR_RIGHTS_READ)
+        for path in read_paths:
+            _add_path(ruleset_fd, path, _READ_FILE | _READ_DIR)
+        for path in socket_dirs:
+            _add_path(ruleset_fd, path, _MAKE_SOCK | _REMOVE_FILE)
         for path in DEVICE_PATHS:
             _add_path(ruleset_fd, path, _READ_FILE | _WRITE_FILE)
         _add_path(ruleset_fd, str(work_dir), handled_fs & ~(_MAKE_CHAR | _MAKE_BLOCK | _MAKE_SOCK | _MAKE_FIFO | _EXECUTE))

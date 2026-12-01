@@ -2,7 +2,7 @@
 
 Für Installationen ohne Netz zu den Quellen (GEO_PLACES_AUTO_UPDATE=false), für den E2E-Stack
 (kleiner Testdatensatz unter tests/fixtures/geo_places) und zum manuellen Nachladen. Im job-worker,
-der die Import-Rolle hocx_geo (GEO_DATABASE_URL) hat - das Backend hat seit 1.8.1 weder sie noch die
+der die Import-Rolle hocx_geo (GEO_DATABASE_URL) hat - das Backend hat seit 1.9.1 weder sie noch die
 Owner-URL (Security-Audit M1):
 
     docker compose exec job-worker python -m scripts.import_geo_places \\

@@ -2710,6 +2710,8 @@ export type StorageOverview = {
   write_fenced: boolean;
   fence_reason: string | null;
   credentials_key_configured: boolean;
+  /** PARSER_NETWORK_INTERNAL des Backends: true = Parser-Worker ohne Internet, externe Migrationsziele gesperrt. */
+  parser_network_internal: boolean;
   local_s3: { needed: boolean; reason: string; configured: boolean; requested_until: string | null };
   open_migration: StorageMigration | null;
   generations: StorageGeneration[];

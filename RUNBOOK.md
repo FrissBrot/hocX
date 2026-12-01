@@ -250,7 +250,7 @@ $DC run --rm --no-deps migrate                 # = alembic upgrade head
 `db`-Container) und vergleicht mit `alembic heads` aus dem Backend-Image. Die CLIs im Backend
 (`maintenance_cli`, `admin_cli`, `seed_test_tenant.py`) laufen wie bisher als `hocx_app`.
 
-Ein Backend-Image **vor 1.8.1** kennt die Prozessart `migrate` nicht und verlangt
+Ein Backend-Image **vor 1.9.1** kennt die Prozessart `migrate` nicht und verlangt
 `AUTH_SECRET`/`ADMIN_AUTH_SECRET`. `deploy.sh` reicht dafür je Lauf Wegwerfwerte durch (keine
 Migration nutzt sie), damit ein bewusstes Zurückgehen per `HOCX_VERSION` (Abschnitt 5) weiter
 funktioniert. Wer so ein altes Image von Hand migriert, hängt
@@ -1663,7 +1663,7 @@ Mandantentabellen. `hocx_app` liest die Ortsdaten nur. Technik: `backend/UPLOAD_
 
 1. `scripts/deploy.sh` wie gewohnt ausführen. `scripts/lib/env_migrate.sh` ergänzt beide Werte in
    der `.env` (64 Hex-Zeichen, einmalig erzeugt) und meldet «ergaenzt: GEO_DB_PASSWORD»; deploy.sh
-   schreibt `.secrets/geo_db_password` (ab 1.8.1 nur Dienst `migrate`, vorher Backend) und `.secrets/geo_database_url`
+   schreibt `.secrets/geo_db_password` (ab 1.9.1 nur Dienst `migrate`, vorher Backend) und `.secrets/geo_database_url`
    (nur job-worker) und bricht ab, wenn das Passwort fehlt oder ein Platzhalter ist.
 2. Die Migration legt die Rolle an (fehlt `GEO_DB_PASSWORD` und gibt es die Rolle noch nicht,
    bricht sie ab - wie bei den anderen Rollen). Gibt es die Rolle schon (z. B. beim Restore älterer
@@ -1679,7 +1679,7 @@ Update `GEO_DB_PASSWORD` (zufällig, `openssl rand -hex 32`) und
 eintragen. Ohne Netz zu den Quellen: `GEO_PLACES_AUTO_UPDATE=false` und
 `docker compose exec job-worker python -m scripts.import_geo_places --geonames-cities … --swissnames …`
 (nutzt `GEO_DATABASE_URL`; ausserhalb des Release-Stacks ohne sie den Owner-Zugang aus der `.env`).
-Ab 1.8.1 nicht mehr im Backend: es hat weder `GEO_DATABASE_URL` noch die Owner-URL.
+Ab 1.9.1 nicht mehr im Backend: es hat weder `GEO_DATABASE_URL` noch die Owner-URL.
 
 Restore auf einen neuen Server: `restore-full` legt `hocx_geo` wie die anderen Laufzeitrollen an,
 sofern `GEO_DB_PASSWORD` gesetzt ist (`scripts/lib/restore_from_backup.sh` reicht es durch).
@@ -2554,7 +2554,8 @@ Datenschutz-Audit 2026-11-28, LEG-004. Öffentliche Seite `https://<TRAEFIK_WEBS
 `storage-local/video-cache` (legt `deploy.sh` mit den Rechten der anderen `storage-local`-Ordner an).
 ClamAV: `infra/clamav/clamd.conf` erlaubt jetzt 1100 MB je Scan, der Puffer liegt in
 `/var/lib/clamav/tmp` (Datenbank-Volume, Platte statt RAM) - der Dienst `clamav` muss dafür neu
-starten. Neues internes Netz `media` (Datenbank + media-worker, ohne Internet).
+starten. Neues internes Netz `media` (Datenbank + media-worker, ohne Internet; ab 1.9.1 im Netz
+`database` aufgegangen, Abschnitt 32).
 
 **Schalter**: `VIDEO_UPLOADS_ENABLED` (Standard an). Aus = neue Videos werden mit Code
 `videos_disabled` abgewiesen, vorhandene bleiben abspielbar. Weitere Werte optional:
@@ -2568,8 +2569,8 @@ Zeit. Videos über 30 min werden nicht umgewandelt (nur Download).
 **Überwachung**: `/admin/jobs` → `media_worker` (Heartbeat jede Minute), `/admin/system` → Prüfung
 `video_queue` (wartende Videos, ältestes, in 24 h gescheiterte). Hängt die Warteschlange:
 `docker compose logs media-worker`. Aufträge mit abgelaufener Lease übernimmt ein neu gestarteter
-Worker. Mit einem externen S3-Speicherprofil braucht der media-worker eine Route dorthin (sonst nur
-Netze `media` und `storage`).
+Worker. Mit einem externen S3-Speicherprofil braucht der media-worker eine Route dorthin
+(`PARSER_NETWORK_INTERNAL=false`, Abschnitt 32).
 
 **Caches**: Standbilder in `storage-local/thumbnails` (`<id>.jpg`, `<id>-poster.jpg`), bereinigte
 Fassungen ohne Telemetriespuren in `storage-local/video-cache` - beide regenerierbar, nicht im
@@ -2635,3 +2636,68 @@ eintragen). Bewusst übergehen: `HOCX_ALLOW_UNREADABLE_SECRETS=1 ./scripts/deplo
 `decrypt_secret` gibt bei einem falschen Schlüssel nicht mehr still den Chiffretext zurück (bis 1.9.0 wurde
 er z. B. als SMTP-Passwort verwendet), sondern meldet einen Fehler (Fehlerprotokoll im Admin-Portal).
 Werte ohne Fernet-Form (Klartext aus der Zeit vor der Verschlüsselung) kommen unverändert zurück.
+
+## 32. Netze und Container-Härtung (1.9.1)
+
+Security-Audit 2026-11-28 (M2, M16, M17, E-02 bis E-08). Der Release-Stack hat kein flaches
+Standardnetz mehr; jeder Dienst hängt nur in den Netzen, die er braucht
+(`scripts/tests/test_release_config.sh` prüft die Mitglieder):
+
+| Netz | intern | Mitglieder | Zweck |
+|---|---|---|---|
+| `edge` | nein | traefik, backend, frontend, admin-frontend, abgabebox-backend, abgabebox-frontend, docs, claude-connector | Traefik → Apps; Frontends → `backend:8000`; Ausgang dieser Dienste |
+| `database` | ja | db, backend, migrate, backup-worker, storage-worker, document-worker, media-worker, photo-analysis-worker, job-worker, claude-connector, abgabebox-backend | Postgres (ersetzt `default` und `media`) |
+| `scan` | ja | clamav, backend, job-worker, abgabebox-backend | ClamAV :3310 |
+| `egress` | nein, ohne Verbindungen untereinander | job-worker, backup-worker, storage-worker | nur Weg nach draussen (SMTP, Datei-Import, GeoIP, eCamp/OpenHolidays, Storage Box, externes S3) |
+| `clamav-egress` | nein | clamav | freshclam (Signaturen) |
+| `parser-egress` | ja (Standard) | document-worker, media-worker, photo-analysis-worker | Route zu einem externen S3-Profil, nur mit `PARSER_NETWORK_INTERNAL=false` |
+| `storage`, `cache`, `docker-api`, `traefik-docker-api`, `maintenance` | ja | unverändert | |
+
+**Kein Internet** haben: db, redis, die Socket-Proxys, local-s3, maintenance-page und die
+Parser-Worker (document-, media-, photo-analysis-worker). Die Kindprozesse des document-worker
+(LibreOffice, Poppler, Tesseract, Parser) laufen zusätzlich unter Landlock wie ffmpeg im
+media-worker (kein Zugriff auf `/run/secrets` und Speicherpfade, kein TCP). Fehlt Landlock im
+Kernel, verarbeitet der document-worker weiter ohne diese Eingrenzung und meldet das einmal im
+Fehlerprotokoll.
+
+**Externes S3-Speicherprofil** (Hetzner, AWS, S3-kompatibel): die Parser-Worker erreichen es nur,
+wenn `PARSER_NETWORK_INTERNAL=false` in `.env` steht, danach `deploy.sh`. Dieselbe Variable gilt an
+zwei Stellen: in Compose steuert sie, ob das Netz `parser-egress` der Worker intern ist, und
+`deploy.sh` reicht sie unverändert an das Backend durch (Umgebung `PARSER_NETWORK_INTERNAL`), das
+daraus den Wert im Adminportal (Storage und `/admin/system`) und die Sperre ableitet. Solange sie
+`true` ist (Standard), lässt das Backend eine Migration auf ein externes Ziel weder anlegen noch
+starten oder fortsetzen (409, Code `parser_network_internal`); ein lokales Ziel bleibt erlaubt.
+`/admin/system` meldet ein aktives externes Profil ohne Route als Warnung «Netz der Parser-Worker».
+Mit dem lokalen S3 die Variable wieder entfernen.
+
+**Client-IP**: Backend, Connector und Abgabebox werten `X-Forwarded-For` nur aus, wenn die
+Verbindung von `traefik` kommt (`TRUSTED_PROXY_HOSTS`, Standard `traefik`, Namensauflösung im Netz
+`edge`, 30 s zwischengespeichert). Leer gesetzt (`TRUSTED_PROXY_HOSTS=`) gilt wieder jede private
+Adresse als Proxy (Stand bis 1.9.0). Zeigt `/admin/system` → Anmeldeschutz viele private
+Quelladressen, ist die Auflösung gestört.
+
+**Traefik-Dateiprovider** (E-06): `/admin/system` → «Traefik-Konfigurationsdateien» listet
+unbekannte `*.yml`/`*.yaml`/`*.toml` oder Unterordner in `infra/traefik/dynamic` (kritisch, ntfy).
+Herkunft klären (das Backend kann dort schreiben), Datei entfernen oder als host-eigene Datei in
+`TRAEFIK_HOST_DYNAMIC_FILES` freigeben. Bekannte Dateien: `TRAEFIK_KNOWN_DYNAMIC_FILES` in
+`backend/app/services/system_health_service.py`.
+
+**Härtung**: `db` und `redis` laufen read-only mit `no-new-privileges` (Redis ohne
+Standard-Capabilities, `/data` im RAM - kurzlebige Zustände gingen schon bisher bei jedem
+Neuerstellen verloren); jeder Dienst hat `pids_limit`; job-worker-`/tmp` ist `noexec`; Traefik
+(`/ping` nur auf 127.0.0.1:8082 im Container) und die Socket-Proxys haben Healthchecks; der
+Backend-Socket-Proxy gibt keine Docker-Ereignisse mehr frei (`EVENTS: 0`). HSTS setzt nur Traefik
+(`infra/traefik/dynamic/security.yml`, Entscheid zu Vereinsdomains dort).
+
+**Prüfen nach dem Update** (Test-Host):
+
+```bash
+P=hocx; docker compose ps   # alle healthy, traefik mit Health-Status
+docker network ls | grep "${P}_"   # database, scan, egress, clamav-egress, parser-egress neu; alte default/media leer
+docker exec ${P}-document-worker-1 python3 -c "import socket; socket.create_connection(('1.1.1.1', 443), timeout=5)"   # muss scheitern
+docker exec ${P}-job-worker-1 python3 -c "import socket; socket.create_connection(('openholidaysapi.org', 443), timeout=5)"   # klappt
+docker run --rm --network ${P}_edge alpine:3.20 nc -zw3 db 5432   # muss scheitern (bad address)
+```
+
+Leere alte Netze (`<projekt>_default`, `<projekt>_media`) räumt `docker network rm` weg, sobald
+kein Container mehr daran hängt; sie stören nicht.

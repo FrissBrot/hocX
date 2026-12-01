@@ -205,6 +205,9 @@ class StorageOverviewRead(BaseModel):
     write_fenced: bool
     fence_reason: str | None
     credentials_key_configured: bool
+    # PARSER_NETWORK_INTERNAL (Umgebung des Backends, gleiche Variable wie das Compose-Netz
+    # parser-egress): true = Parser-Worker ohne Internet, externe Migrationsziele gesperrt.
+    parser_network_internal: bool
     local_s3: dict[str, Any]
     open_migration: StorageMigrationRead | None
     generations: list[StorageGenerationRead]

@@ -5,10 +5,17 @@ X-Forwarded-For wird nur ausgewertet, wenn die Verbindung von einem vertrauensw�
 nicht selbst ein vertrauenswürdiger Proxy ist. ``rate_limit_source`` zählt IPv4 je Adresse und
 IPv6 je /64 - ein Anschluss hat ein ganzes /64, Grenzen je /128 liessen sich sonst mit jeder neuen
 Adresse umgehen (gleiche Regel wie backend ``rate_limit_source``).
+
+``trusted_proxy_hosts`` (Release: ``traefik``, M16/E-03) ersetzt die Netzbereiche durch die
+aufgelösten Adressen dieser Namen - wie im Backend (app/core/client_ip.py), mit derselben
+Zwischenspeicherung und demselben Verhalten bei einer gescheiterten Auflösung.
 """
 from __future__ import annotations
 
 import ipaddress
+import socket
+import threading
+import time
 from functools import lru_cache
 
 from starlette.requests import HTTPConnection
@@ -21,11 +28,51 @@ def _networks(raw: str) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, 
     return tuple(ipaddress.ip_network(part.strip(), strict=False) for part in raw.split(",") if part.strip())
 
 
+HOSTS_TTL_SECONDS = 30.0
+_hosts_lock = threading.Lock()
+_hosts_cache: dict[str, tuple[float, frozenset[ipaddress.IPv4Address | ipaddress.IPv6Address]]] = {}
+
+
+def _resolve(name: str) -> set[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+    found: set[ipaddress.IPv4Address | ipaddress.IPv6Address] = set()
+    try:
+        infos = socket.getaddrinfo(name, None, proto=socket.IPPROTO_TCP)
+    except OSError:
+        return found
+    for info in infos:
+        try:
+            found.add(ipaddress.ip_address(str(info[4][0]).split("%", 1)[0]))
+        except ValueError:
+            continue
+    return found
+
+
+def _host_addresses(raw: str) -> frozenset[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+    now = time.monotonic()
+    with _hosts_lock:
+        cached = _hosts_cache.get(raw)
+    if cached is not None and now - cached[0] < HOSTS_TTL_SECONDS:
+        return cached[1]
+    found: set[ipaddress.IPv4Address | ipaddress.IPv6Address] = set()
+    for name in (part.strip() for part in raw.split(",")):
+        if name:
+            found |= _resolve(name)
+    # Auflösung gescheitert: letzten bekannten Stand behalten (gilt erneut HOSTS_TTL_SECONDS)
+    addresses = frozenset(found) if found or cached is None else cached[1]
+    with _hosts_lock:
+        _hosts_cache[raw] = (now, addresses)
+    return addresses
+
+
 def _is_trusted(address: str) -> bool:
     try:
         ip = ipaddress.ip_address(address)
     except ValueError:
         return False
+    if ip.version == 6 and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    if settings.trusted_proxy_hosts.strip():
+        return ip in _host_addresses(settings.trusted_proxy_hosts)
     return any(ip in network for network in _networks(settings.trusted_proxy_cidrs))
 
 

@@ -198,7 +198,7 @@ def test_migrate_starts_in_production_without_auth_secrets_and_app_url(monkeypat
 
 
 def test_migrate_ignores_throwaway_secrets_from_deploy(monkeypatch):
-    """deploy.sh reicht für Images vor 1.8.1 (kennen «migrate» nicht) Wegwerfwerte durch; das
+    """deploy.sh reicht für Images vor 1.9.1 (kennen «migrate» nicht) Wegwerfwerte durch; das
     neue Image ersetzt sie ohnehin."""
     _production_env(monkeypatch, HOCX_PROCESS_KIND="migrate", AUTH_SECRET="x" * 64, ADMIN_AUTH_SECRET="y" * 64)
     settings = _settings()

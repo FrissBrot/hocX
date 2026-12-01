@@ -73,6 +73,8 @@ _CHECK_TITLES_DE = {
     "auth_protection": "Anmeldeschutz",
     "password_leak": "Leak-Prüfung neuer Passwörter",
     "geoip": "Länder-Geolocation",
+    "parser_network": "Netz der Parser-Worker",
+    "traefik_files": "Traefik-Konfigurationsdateien",
     "photo_queue": "Bildanalyse-Warteschlange",
     "document_queue": "Dokumentverarbeitung",
     "runtime": "Auslastung der Dienstprozesse",
@@ -111,6 +113,8 @@ _CHECK_PROBLEM_TITLES_DE = {
     "auth_protection": "Anmeldeschutz gestört oder Redis fast voll",
     "password_leak": "Neue Passwörter ohne Leak-Prüfung angenommen",
     "geoip": "Länder-Geolocation gestört",
+    "parser_network": "Parser-Worker erreichen das externe S3 nicht",
+    "traefik_files": "Unbekannte Datei im Traefik-Dateiprovider",
     "photo_queue": "Bildanalyse-Warteschlange staut sich",
     "document_queue": "Dokumentverarbeitung staut sich oder scheitert",
     "runtime": "Dienstprozesse blockiert oder ausgelastet",
@@ -221,6 +225,16 @@ def _check_message(check) -> str:
             )
         case "geoip":
             return "GeoIP-Datenbank nicht lesbar - Job geoip_update prüfen."
+        case "parser_network":
+            return (
+                "Ein externes S3-Speicherprofil ist aktiv, aber Dokument-, Foto- und Video-Worker haben kein Internet - "
+                "PARSER_NETWORK_INTERNAL=false in .env setzen und deploy.sh ausführen (RUNBOOK «Netze»)."
+            )
+        case "traefik_files":
+            return (
+                f"Unbekannte Dateien in infra/traefik/dynamic: {check.params.get('names')} - Herkunft prüfen (Backend kompromittiert?), "
+                "Datei entfernen oder als TRAEFIK_HOST_DYNAMIC_FILES freigeben (RUNBOOK «Netze»)."
+            )
         case "orphaned_files":
             return f"{params.get('count')} Dateien gehören zu nichts mehr (älter als 1 Tag) - Löschpfad prüfen, Bereinigung im Adminportal (Mandant → Bereinigen)."
         case "tenant_offboarding":

@@ -311,6 +311,16 @@
         "title": "Connecteur Claude",
         "detail": "{configured, select, 0 {Non configuré} other {Réponse en {latencyMs, number} ms · dernière heure : {denied, number} refus, {limited, number} dépassements de limite, {errors, number} erreurs · {tokenReuse, number} réutilisations de jeton (24 h)}}",
         "problem": "Accès Claude : requêtes inhabituelles"
+      },
+      "parser_network": {
+        "title": "Réseau des workers d’analyse",
+        "detail": "PARSER_NETWORK_INTERNAL={internal} · {state, select, blocked {Profil S3 externe actif, mais les workers de documents, photos et vidéos n’ont pas accès à Internet – définir PARSER_NETWORK_INTERNAL=false} open {Accès Internet ouvert (profil S3 externe)} open_unneeded {Accès Internet ouvert alors que le S3 local est actif – supprimer PARSER_NETWORK_INTERNAL} other {Sans accès Internet (S3 local)}}",
+        "problem": "Les workers d’analyse n’atteignent pas le S3 externe"
+      },
+      "traefik_files": {
+        "title": "Fichiers de configuration Traefik",
+        "detail": "{state, select, unexpected {{unexpected, number} fichiers inconnus : {names}} not_configured {Non configuré} other {Fichiers connus uniquement}}",
+        "problem": "Fichier inconnu dans le fournisseur de fichiers Traefik"
       }
     },
     "problems": {

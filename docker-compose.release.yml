@@ -2,10 +2,10 @@ services:
   db:
     image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
     restart: unless-stopped
-    # default wie bisher; media für den media-worker (internes Netz ohne Internet, 1.8.0)
+    # Nur das interne Netz database (Netzplan 1.9.1, siehe networks: am Dateiende): kein Internet,
+    # erreichbar nur für die Dienste mit Datenbankzugang - nicht für Frontends, docs und ClamAV.
     networks:
-      - default
-      - media
+      - database
     # Audit I1, 2026-08-16: this file had NO resource limits at all, unlike
     # docker-compose.yml (dev) after M28 - a runaway container here could take down the
     # whole host with nothing to stop it. Values mirror docker-compose.yml's equivalents.
@@ -14,6 +14,17 @@ services:
     # discovered alongside.
     mem_limit: 1536m
     cpus: 2.0
+    # max_connections 150 plus Hintergrundprozesse und parallele Abfrage-Worker (E-05)
+    pids_limit: 512
+    # Security-Audit 2026-11-28, E-04: Root-Dateisystem nur lesend (Daten im Volume, Socket und
+    # Temporäres im RAM), no-new-privileges (gosu wechselt per Capability, ohne setuid-Bit).
+    # Live geprüft: Init, Neustart, pg_dump, pg_stat_statements, CREATE INDEX.
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+      - /var/run/postgresql:rw,noexec,nosuid,nodev,size=8m
     # Review M1 (ARP-Spoofing im Compose-Netz): ohne NET_RAW. Nur die Rechte, die der offizielle
     # Postgres-Entrypoint braucht (Datenverzeichnis anlegen/chownen, mit gosu zum Benutzer postgres
     # wechseln); live geprüft: Init, Neustart, pg_dump, pg_stat_statements.
@@ -87,6 +98,23 @@ services:
     restart: unless-stopped
     mem_limit: 256m
     cpus: 0.5
+    pids_limit: 64
+    # Security-Audit 2026-11-28, E-04: ohne Standard-Capabilities (nur chown der Konfiguration und
+    # Wechsel auf den Benutzer redis im Entrypoint), Root-Dateisystem nur lesend, no-new-privileges.
+    # /data (RDB-Abzug) im RAM: lag bisher im Container-Dateisystem und ging schon bei jedem
+    # Neuerstellen verloren; Redis hält nur kurzlebige Zustände (MFA-Flows, Sperrzähler).
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+      - /data:rw,noexec,nosuid,nodev,size=256m
     logging:
       driver: json-file
       options:
@@ -130,6 +158,7 @@ services:
     restart: unless-stopped
     mem_limit: 64m
     cpus: 0.25
+    pids_limit: 128
     read_only: true
     cap_drop:
       - ALL
@@ -141,12 +170,22 @@ services:
       CONTAINERS: 1
       PING: 1
       VERSION: 1
+      # Das Image gibt /events ohne Angabe frei (Vorgabe EVENTS=1); das Backend braucht keine
+      # Ereignisse (Security-Audit 2026-11-28, Nebenbefund Q9; scripts/tests/test_socket_proxy_live.sh).
+      EVENTS: 0
       POST: 0
       LOG_LEVEL: warning
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
       - docker-api
+    # E-07: Lebenszeichen über die freigegebene Route /_ping (wget ist im Image)
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2375/_ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     logging:
       driver: json-file
       options:
@@ -185,7 +224,7 @@ services:
         max-file: "3"
     environment:
       # Ohne Sitzungen und secret_crypto (SECRETLESS_PROCESS_KINDS): AUTH_SECRET/ADMIN_AUTH_SECRET
-      # sind Zufallswerte je Prozess. Für Images vor 1.8.1 reicht deploy.sh Wegwerfwerte durch.
+      # sind Zufallswerte je Prozess. Für Images vor 1.9.1 reicht deploy.sh Wegwerfwerte durch.
       HOCX_PROCESS_KIND: migrate
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
       PYTHONPATH: /app
@@ -220,9 +259,9 @@ services:
       - local_s3_abgabebox_secret_key
       - data_encryption_key
       - data_encryption_key_previous
-    # Nur die Datenbank: kein Traefik, kein S3, kein Redis, keine Docker-API.
+    # Nur die Datenbank: kein Traefik, kein S3, kein Redis, keine Docker-API, kein Internet.
     networks:
-      - default
+      - database
     depends_on:
       db:
         condition: service_healthy
@@ -235,6 +274,7 @@ services:
     # Concurrency-Audit (Paket 10) ihr eigenes Budget im Dienst job-worker.
     mem_limit: 4096m
     cpus: 2.5
+    pids_limit: 1024
     init: true
     read_only: true
     cap_drop:
@@ -248,7 +288,7 @@ services:
         max-file: "3"
     environment:
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
-      # Nur die eingeschränkte Rolle hocx_app. Owner-URL und Rollenpasswörter hat ab 1.8.1 allein
+      # Nur die eingeschränkte Rolle hocx_app. Owner-URL und Rollenpasswörter hat ab 1.9.1 allein
       # der Einmal-Dienst migrate (Security-Audit 2026-11-28, M1; scripts/tests/test_release_config.sh).
       APP_DATABASE_URL_FILE: /run/secrets/app_database_url
       # Kennung des Release-Stacks (1.9.1): sieht das Backend hier trotzdem Owner-URL oder
@@ -290,7 +330,14 @@ services:
       CLAUDE_CONNECTOR_DOMAIN: ${CLAUDE_CONNECTOR_DOMAIN:-}
       CLAUDE_CONNECTOR_CONSENT_URL: ${CLAUDE_CONNECTOR_CONSENT_URL:-}
       DOCKER_API_URL: http://docker-socket-proxy:2375
+      # X-Forwarded-For nur von Traefik auswerten, nicht von jedem Container im Netz (M16/E-03,
+      # app/core/client_ip.py). Leer setzen (TRUSTED_PROXY_HOSTS=) = alte Netzbereich-Regel.
+      TRUSTED_PROXY_HOSTS: ${TRUSTED_PROXY_HOSTS-traefik}
+      # Für die Prüfung «Netz der Parser-Worker» (/admin/system): externes S3-Profil ohne Route?
+      PARSER_NETWORK_INTERNAL: ${PARSER_NETWORK_INTERNAL:-true}
       TRAEFIK_DYNAMIC_CONFIG_DIR: /app/traefik_dynamic
+      # Host-eigene Dateien dort (wie deploy.sh); sonst meldet /admin/system sie als unbekannt (E-06)
+      TRAEFIK_HOST_DYNAMIC_FILES: ${TRAEFIK_HOST_DYNAMIC_FILES:-}
       ROUTER_PREFIX: ${ROUTER_PREFIX:-hocx}
       TRAEFIK_MIDDLEWARE_PREFIX: ${ROUTER_PREFIX:-hocx}-
       DOMAIN_HEALTH_CHECK_INTERVAL_MINUTES: ${DOMAIN_HEALTH_CHECK_INTERVAL_MINUTES:-5}
@@ -448,7 +495,8 @@ services:
       - redis_password
     networks:
       - edge
-      - default
+      - database
+      - scan
       - docker-api
       - storage
       - cache
@@ -608,6 +656,7 @@ services:
     restart: unless-stopped
     mem_limit: 1280m
     cpus: 1.5
+    pids_limit: 256
     init: true
     read_only: true
     cap_drop:
@@ -634,8 +683,9 @@ services:
       - photo_worker_database_url
       - storage_credentials_key
     networks:
-      - default
+      - database
       - storage
+      - parser-egress
     depends_on:
       backend:
         condition: service_healthy
@@ -643,9 +693,9 @@ services:
   frontend:
     image: ${HOCX_FRONTEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-frontend:${HOCX_VERSION}}
     restart: unless-stopped
-    # Review M1: im Netz edge für Traefik, im Standardnetz für Backend/Datenbank
+    # Nur edge (Traefik und Backend-API über http://backend:8000); seit 1.9.1 ohne Weg zur Datenbank
+    # (Security-Audit 2026-11-28, M16/E-03).
     networks:
-      - default
       - edge
     # Runs a pre-built image's `next start` here (no runtime build, unlike the dev
     # compose's frontend - see its mem_limit comment there), so this is lighter
@@ -653,6 +703,7 @@ services:
     # backend's OOM fix now that the host has 16GB/8 cores.
     mem_limit: 1024m
     cpus: 1.5
+    pids_limit: 512
     init: true
     read_only: true
     cap_drop:
@@ -745,12 +796,13 @@ services:
   admin-frontend:
     image: ${HOCX_FRONTEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-frontend:${HOCX_VERSION}}
     restart: unless-stopped
-    # Review M1: im Netz edge für Traefik, im Standardnetz für Backend/Datenbank
+    # Nur edge (Traefik und Backend-API über http://backend:8000); seit 1.9.1 ohne Weg zur Datenbank
+    # (Security-Audit 2026-11-28, M16/E-03).
     networks:
-      - default
       - edge
     mem_limit: 512m
     cpus: 0.75
+    pids_limit: 256
     init: true
     read_only: true
     cap_drop:
@@ -802,6 +854,7 @@ services:
     restart: unless-stopped
     mem_limit: 512m
     cpus: 1.0
+    pids_limit: 256
     read_only: true
     cap_drop:
       - ALL
@@ -837,6 +890,10 @@ services:
   storage-init:
     image: ${HOCX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}}
     restart: "no"
+    # Einmaliger kurzer Lauf (E-05: auch hier Grenzen)
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
     read_only: true
     cap_drop:
       - ALL
@@ -871,6 +928,7 @@ services:
     restart: unless-stopped
     mem_limit: 1024m
     cpus: 1.0
+    pids_limit: 256
     init: true
     read_only: true
     cap_drop:
@@ -911,8 +969,9 @@ services:
       # Ziel von scripts/backup_storage.sh (Objekt-Backup, siehe docs technik/storage/backup.md)
       - ./backups/storage:/app/backups/storage
     networks:
-      - default
+      - database
       - storage
+      - egress
     depends_on:
       backend:
         condition: service_healthy
@@ -1003,8 +1062,9 @@ services:
       - ${HOCX_STORAGE_PATH:-./storage}/abgabebox-uploads:/app/abgabebox-storage
       - ./storage-local/work:/app/storage-local/work
     networks:
-      - default
+      - database
       - storage
+      - egress
     depends_on:
       backend:
         condition: service_healthy
@@ -1024,9 +1084,10 @@ services:
 
   # Dokument-Worker: PDF-Konvertierung (LibreOffice) und Textextraktion, Backend-Image. Verarbeitet
   # nicht vertrauenswürdige Dateien - read_only, ohne Capabilities, ohne Ports, knappes Budget.
-  # Netz: default (Datenbank) und storage (lokales S3); bei einem externen S3-Profil braucht er
-  # zusätzlich ausgehenden Zugang dorthin. LibreOffice selbst lädt keine externen Inhalte
-  # (siehe app/services/documents/convert.py).
+  # Netz (1.9.1, M2/C-01): database und storage, beide intern - kein Internet. Mit einem externen
+  # S3-Profil braucht er eine Route dorthin: PARSER_NETWORK_INTERNAL=false (Netz parser-egress).
+  # LibreOffice selbst lädt keine externen Inhalte (app/services/documents/convert.py); die
+  # Kindprozesse laufen zusätzlich unter Landlock (app/services/documents/sandbox.py).
   document-worker:
     image: ${HOCX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}}
     restart: unless-stopped
@@ -1069,8 +1130,9 @@ services:
       - ${HOCX_STORAGE_PATH:-./storage}/abgabebox-uploads:/app/abgabebox-storage
       - ./storage-local/work:/app/storage-local/work
     networks:
-      - default
+      - database
       - storage
+      - parser-egress
     depends_on:
       backend:
         condition: service_healthy
@@ -1082,9 +1144,9 @@ services:
 
   # Galerie-Videos (app/workers/media_worker.py, 1.8.0): ffprobe/ffmpeg auf nicht vertrauenswürdigen
   # Videos nur hier und nur in der Sandbox (services/documents/sandbox.py). Nur app_database_url und
-  # storage_credentials_key, read_only, ohne Capabilities, ohne Internet (Netze media und storage,
+  # storage_credentials_key, read_only, ohne Capabilities, ohne Internet (Netze database und storage,
   # beide internal). Gemessen (WP0): 4K-HEVC → 1080p H.264 ~2.6x Echtzeit bei 1.5 CPU, Spitze ~0.8 GB.
-  # Hinweis: mit einem externen S3-Speicherprofil braucht der Dienst eine Route dorthin.
+  # Mit einem externen S3-Speicherprofil braucht der Dienst eine Route dorthin: PARSER_NETWORK_INTERNAL=false.
   media-worker:
     image: ${HOCX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}}
     restart: unless-stopped
@@ -1125,8 +1187,9 @@ services:
       - ./storage-local/video-cache:/app/storage-local/video-cache
       - ./storage-local/work:/app/storage-local/work
     networks:
-      - media
+      - database
       - storage
+      - parser-egress
     depends_on:
       backend:
         condition: service_healthy
@@ -1155,7 +1218,9 @@ services:
     entrypoint: ["python", "-m", "app.workers.job_worker"]
     command: []
     tmpfs:
-      - /tmp:rw,nosuid,nodev,size=1g,mode=1777
+      # noexec wie bei den übrigen Workern (E-07): nichts im Worker führt Dateien aus /tmp aus
+      # (Typst, ffmpeg, Parser starten Programme aus /usr).
+      - /tmp:rw,noexec,nosuid,nodev,size=1g,mode=1777
     environment:
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
       HOCX_PROCESS_KIND: job-worker
@@ -1259,9 +1324,11 @@ services:
       # Einziger Schreiber der GeoIP-Datei (Backend: nur lesend)
       - geoip_data:/var/lib/hocx/geoip
     networks:
-      - default
+      - database
       - storage
       - cache
+      - scan
+      - egress
     depends_on:
       backend:
         condition: service_healthy
@@ -1315,6 +1382,7 @@ services:
       CLAUDE_LIMIT_IMAGES_PER_DAY: ${CLAUDE_LIMIT_IMAGES_PER_DAY:-300}
       CLAUDE_LIMIT_ORIGINALS_PER_DAY: ${CLAUDE_LIMIT_ORIGINALS_PER_DAY:-30}
       CLAUDE_LIMIT_TEXT_CHARS_PER_DAY: ${CLAUDE_LIMIT_TEXT_CHARS_PER_DAY:-20000000}
+      TRUSTED_PROXY_HOSTS: ${TRUSTED_PROXY_HOSTS-traefik}
     secrets:
       - app_database_url
       - storage_credentials_key
@@ -1324,7 +1392,7 @@ services:
       - ./storage-local/work:/app/storage-local/work
     networks:
       - edge
-      - default
+      - database
       - storage
       - cache
     depends_on:
@@ -1364,6 +1432,7 @@ services:
     # Maximal eine aktive Upload-Anfrage pro Worker; Multipart-Tempdateien liegen auf Platte.
     mem_limit: 1024m
     cpus: 1.5
+    pids_limit: 512
     init: true
     read_only: true
     cap_drop:
@@ -1401,6 +1470,8 @@ services:
       ABGABEBOX_UPLOAD_SLOT_WAIT_SECONDS: ${ABGABEBOX_UPLOAD_SLOT_WAIT_SECONDS:-120}
       ABGABEBOX_QUARANTINE_MAX_AGE_MINUTES: ${ABGABEBOX_QUARANTINE_MAX_AGE_MINUTES:-60}
       ABGABEBOX_QUARANTINE_CLEANUP_INTERVAL_MINUTES: ${ABGABEBOX_QUARANTINE_CLEANUP_INTERVAL_MINUTES:-5}
+      # X-Forwarded-For nur von Traefik (M16/E-03, app/client_source.py)
+      TRUSTED_PROXY_HOSTS: ${TRUSTED_PROXY_HOSTS-traefik}
       STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
     secrets:
       - abgabebox_database_url
@@ -1409,8 +1480,9 @@ services:
       - storage_credentials_key
     networks:
       - edge
-      - default
+      - database
       - storage
+      - scan
     depends_on:
       db:
         condition: service_healthy
@@ -1489,13 +1561,14 @@ services:
   abgabebox-frontend:
     image: ${HOCX_ABGABEBOX_FRONTEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-abgabebox-frontend:${HOCX_VERSION}}
     restart: unless-stopped
-    # Review M1: im Netz edge für Traefik, im Standardnetz für Backend/Datenbank
+    # Nur edge (Traefik und Backend-API über http://backend:8000); seit 1.9.1 ohne Weg zur Datenbank
+    # (Security-Audit 2026-11-28, M16/E-03).
     networks:
-      - default
       - edge
     # Raised 2026-09-02 alongside the other services now that the host has 16GB/8 cores.
     mem_limit: 1024m
     cpus: 1.0
+    pids_limit: 256
     init: true
     read_only: true
     cap_drop:
@@ -1542,14 +1615,15 @@ services:
   docs:
     image: ${HOCX_DOCS_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-docs:${HOCX_VERSION}}
     restart: unless-stopped
-    # Review M1: im Netz edge für Traefik, im Standardnetz für Backend/Datenbank
+    # Nur edge (Traefik und Backend-API über http://backend:8000); seit 1.9.1 ohne Weg zur Datenbank
+    # (Security-Audit 2026-11-28, M16/E-03).
     networks:
-      - default
       - edge
     # Static nginx, genuinely lightweight - small bump 2026-09-02 for margin, not because
     # of any observed problem here.
     mem_limit: 256m
     cpus: 0.25
+    pids_limit: 128
     init: true
     read_only: true
     cap_drop:
@@ -1600,9 +1674,34 @@ networks:
     internal: true
   storage:
     internal: true
-  # Videos (1.8.0): nur Datenbank und media-worker, kein Internet
-  media:
+  # ── Netzplan 1.9.1 (Security-Audit 2026-11-28: M2/C-01/E-02 Egress, M16/E-03 Trennung) ──────────
+  # Mitglieder je Netz prüft scripts/tests/test_release_config.sh; Übersicht RUNBOOK «Netze».
+  # Datenbank: nur db und die Dienste mit DB-Zugang (backend, migrate, Worker, claude-connector,
+  # abgabebox-backend). Intern - auch die Datenbank selbst hat kein Internet. Ersetzt das
+  # bisherige Standardnetz default (bis 1.9.0 flach, inkl. Frontends und docs) und «media».
+  database:
     internal: true
+  # ClamAV (Port 3310 ohne Anmeldung): nur die Dienste, die scannen.
+  scan:
+    internal: true
+  # Ausgehender Zugang für Dienste ohne edge, die das Internet brauchen: job-worker (SMTP,
+  # Datei-Import, GeoIP/Ortsdaten, eCamp/OpenHolidays), backup-worker (Storage Box per SSH),
+  # storage-worker (externe S3-Profile). Ohne Verbindungen untereinander (enable_icc false): das
+  # Netz dient nur dem Weg nach draussen. Backend, abgabebox-backend, claude-connector, Frontends
+  # und docs gehen über edge hinaus, ClamAV über clamav-egress (docker-compose.clamav.yml). Kein
+  # Dienst darf mit einem Partner, den er anspricht, zusätzlich in egress hängen: Docker liefert
+  # dessen Namen dann auch mit der egress-Adresse aus, und die Verbindung scheitert zeitweise.
+  egress:
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "false"
+  # Parser-Worker (document-, photo-analysis-, media-worker) verarbeiten nicht vertrauenswürdige
+  # Dateien und haben kein Internet. Nur wenn ein externes S3-Speicherprofil aktiv ist, brauchen
+  # sie eine Route dorthin: PARSER_NETWORK_INTERNAL=false in .env öffnet dieses Netz nach aussen
+  # (Prüfung «Netz der Parser-Worker» in /admin/system meldet den Bedarf).
+  parser-egress:
+    internal: ${PARSER_NETWORK_INTERNAL:-true}
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "false"
 
 volumes:
   # DB-IP-Länderdatenbank (app/core/geoip.py): job-worker schreibt, Backend liest

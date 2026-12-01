@@ -3,7 +3,11 @@
 Eigener Container mit Backend-Image (docker-compose*.yml), eigenem Ressourcenbudget und ohne
 eingehende Ports. Mehrere Instanzen sind sicher (FOR UPDATE SKIP LOCKED + Lease, siehe
 app/services/document_processing_service.py). Während voller Wartung werden keine Aufträge
-übernommen. Lebenszeichen und Läufe erscheinen unter /admin/jobs (Job document_worker)."""
+übernommen. Lebenszeichen und Läufe erscheinen unter /admin/jobs (Job document_worker).
+
+Die Kindprozesse (LibreOffice, Poppler, Tesseract, Parser) laufen ab 1.9.1 unter Landlock
+(services/documents/sandbox.py, ``document_confinement``). Fehlt Landlock, verarbeitet der Worker
+wie bisher ohne diese Eingrenzung weiter und meldet das beim Start einmal im Fehlerprotokoll."""
 
 from __future__ import annotations
 
@@ -22,6 +26,7 @@ from app.core.db import SessionLocal, engine
 from app.core.error_log import record_system_error
 from app.core.job_runs import format_job_error, record_job_run
 from app.services import document_processing_service as processing
+from app.services.documents import landlock
 from app.services.maintenance_service import current_effective_state
 
 _logger = logging.getLogger("hocx.document_worker")
@@ -95,6 +100,21 @@ def run_once(owner: str) -> bool:
     return True
 
 
+def _report_missing_landlock() -> None:
+    """Einmal beim Start: ohne Landlock fehlt den Kindprozessen die Dateisystem-/Netz-Eingrenzung
+    (Zugriff auf /run/secrets und die Speicherpfade wäre bei einer Lücke im Parser möglich)."""
+    if landlock.available():
+        return
+    _logger.error("document-worker: Landlock fehlt - Dokumente werden ohne Landlock-Eingrenzung verarbeitet")
+    try:
+        with SessionLocal() as db:
+            record_system_error(
+                db, exc=RuntimeError("document-worker: Landlock-Sandbox nicht verfügbar, Dokumente ohne Eingrenzung verarbeitet")
+            )
+    except Exception:  # noqa: BLE001 - nur Hinweis, der Worker arbeitet weiter
+        _logger.warning("Hinweis «Landlock fehlt» konnte nicht protokolliert werden", exc_info=True)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     owner = f"{socket.gethostname()}:{os.getpid()}:{uuid.uuid4().hex[:6]}"
@@ -102,6 +122,7 @@ def main() -> None:
     signal.signal(signal.SIGTERM, lambda *_: stopping.set())
     signal.signal(signal.SIGINT, lambda *_: stopping.set())
     _logger.info("document-worker %s gestartet", owner)
+    _report_missing_landlock()
     last_heartbeat = 0.0
     while not stopping.is_set():
         now = datetime.now(UTC).timestamp()

@@ -1325,7 +1325,7 @@ clear_maintenance_info() {
 
 # Migrationen laufen im Einmal-Dienst migrate (Security-Audit 2026-11-28, M1): nur er bekommt die
 # Owner-URL und die Rollenpasswörter, das laufende Backend nie. --no-deps: db läuft schon (oben
-# gestartet und geprüft). Images vor 1.8.1 kennen die Prozessart «migrate» nicht und verlangen
+# gestartet und geprüft). Images vor 1.9.1 kennen die Prozessart «migrate» nicht und verlangen
 # AUTH_SECRET/ADMIN_AUTH_SECRET (z. B. ein bewusstes Zurückgehen per HOCX_VERSION, RUNBOOK
 # Abschnitt 5): dafür Wegwerfwerte nur für diesen Lauf, per -e NAME aus der Umgebung (nie als
 # Argument). Keine Migration nutzt sie; neue Images ersetzen sie ohnehin durch Zufallswerte.

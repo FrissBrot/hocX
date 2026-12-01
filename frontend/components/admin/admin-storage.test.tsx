@@ -5,6 +5,7 @@ const browserApiFetchMock = vi.fn();
 
 vi.mock("@/lib/api/client", () => ({
   browserApiFetch: (...args: unknown[]) => browserApiFetchMock(...args),
+  ApiError: class ApiError extends Error {},
 }));
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => vi.fn() }));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn(async () => true) }));
@@ -58,6 +59,7 @@ function generation(overrides: Partial<StorageGeneration> = {}): StorageGenerati
 function overview(overrides: Partial<StorageOverview> = {}): StorageOverview {
   return {
     active_profile: localS3, active_generation: 1, write_fenced: false, fence_reason: null, credentials_key_configured: true,
+    parser_network_internal: false,
     local_s3: { needed: true, reason: "active", configured: true, requested_until: null }, open_migration: null,
     generations: [generation()], profiles: [localS3, profile()], ...overrides,
   };
@@ -82,6 +84,26 @@ describe("AdminStorage", () => {
     expect(screen.getByRole("button", { name: "Migration starten" })).toBeTruthy();
     // Während eine Migration offen ist, kann keine zweite vorbereitet werden.
     expect((screen.getByRole("button", { name: "Migration vorbereiten" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("sperrt den Start auf ein externes Ziel, solange die Parser-Worker kein Internet haben", () => {
+    render(<AdminStorage initialOverview={overview({ parser_network_internal: true, open_migration: migration() })} />);
+    expect(screen.getByText(/Netz der Parser-Worker: PARSER_NETWORK_INTERNAL=true/)).toBeTruthy();
+    expect(screen.getByText(/Externes Ziel gesperrt/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Migration starten" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("erlaubt den Start auf ein lokales Ziel auch mit internem Parser-Netz", () => {
+    render(<AdminStorage initialOverview={overview({
+      parser_network_internal: true, open_migration: migration({ target_provider: "garage_local", target_profile_name: "Lokales S3 2" }),
+    })} />);
+    expect(screen.queryByText(/Externes Ziel gesperrt/)).toBeNull();
+    expect((screen.getByRole("button", { name: "Migration starten" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("zeigt PARSER_NETWORK_INTERNAL=false als offene Route", () => {
+    render(<AdminStorage initialOverview={overview()} />);
+    expect(screen.getByText(/PARSER_NETWORK_INTERNAL=false – Dokument-, Foto- und Video-Worker erreichen ein externes S3/)).toBeTruthy();
   });
 
   it("zeigt Fortschritt, Raten und warnt bei fehlendem Lebenszeichen des Workers", () => {

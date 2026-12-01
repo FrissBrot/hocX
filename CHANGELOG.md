@@ -46,6 +46,31 @@ Installationen aktualisieren können.
   RUNBOOK-Abschnitt 31 «Secrets rotieren» mit Vorgehen, Ausfall und Folgen je Secret.
 - **Rechte der Secret-Dateien** (F-06): `deploy.sh` prüft `.secrets/` (0700, Besitzer
   Deploy-Benutzer, keine Symlinks) und korrigiert zu weite Rechte der Dateien darin.
+- **Netze getrennt (Security-Audit 2026-11-28, M2/M16, C-01/E-02/E-03).** Kein flaches Standardnetz
+  mehr im Release-Stack: Datenbank im internen Netz `database` nur mit den Diensten, die sie
+  brauchen; Frontends und Doku nur noch im Netz `edge` (kein Weg zur Datenbank); ClamAV im internen
+  Netz `scan`. Dokument-, Foto- und Video-Worker haben kein Internet mehr; Dienste mit echtem
+  Bedarf (job-worker, backup-worker, storage-worker) gehen über ein eigenes Netz `egress` ohne
+  Verbindungen untereinander hinaus, ClamAV (freshclam) über `clamav-egress`. Übersicht: RUNBOOK Abschnitt 32.
+- **Migration auf externes S3 nur mit Route der Parser-Worker.** Storage-Seite und `/admin/system`
+  zeigen den Wert von `PARSER_NETWORK_INTERNAL` mit Erklärung. Solange er `true` ist (Standard),
+  sperrt das Backend Anlegen, Start und Fortsetzen einer Migration auf ein externes S3-Ziel
+  (Code `parser_network_internal`); im Adminportal ist der Start deaktiviert, mit dem nötigen
+  Schritt («in .env setzen, deploy.sh ausführen»). Lokale Ziele bleiben erlaubt.
+- **Landlock für den document-worker.** LibreOffice, Poppler, Tesseract und die Parser laufen wie
+  ffmpeg im media-worker eingegrenzt: kein Zugriff auf Secrets, Speicherpfade und fremde
+  Arbeitsordner, keine TCP-Verbindungen. Ohne Landlock im Kernel läuft die Verarbeitung wie bisher
+  weiter, mit Hinweis im Fehlerprotokoll.
+- **Client-IP nur von Traefik.** Backend, Claude-Connector und Abgabebox werten `X-Forwarded-For` nur
+  noch von Traefik aus (`TRUSTED_PROXY_HOSTS`), nicht von jedem Container im privaten Netz.
+- **Container gehärtet (M17, E-04/E-05/E-07).** Datenbank und Redis read-only mit
+  `no-new-privileges`, Redis ohne Standard-Capabilities; Prozessgrenze (`pids_limit`) für jeden
+  Dienst; `/tmp` des job-worker `noexec`; Healthchecks für Traefik und die Socket-Proxys; der
+  Socket-Proxy des Backends gibt keine Docker-Ereignisse mehr frei.
+- **Traefik-Dateiprovider überwacht (E-06).** `/admin/system` meldet unbekannte Dateien in
+  `infra/traefik/dynamic` sofort (kritisch, ntfy), nicht erst beim nächsten Update.
+- **HSTS aus einer Quelle (E-08).** Nur noch Traefik setzt `Strict-Transport-Security`; Entscheid zu
+  den Domains der Vereine in `infra/traefik/dynamic/security.yml`.
 
 ### Wichtig beim Update
 
@@ -72,6 +97,16 @@ Installationen aktualisieren können.
   mehr möglich (gespeicherte Geheimnisse wären dort unlesbar) - `deploy.sh` verweigert es dann.
 - **Bricht der Deploy mit «Kein gespeichertes Geheimnis ist … lesbar» ab**, passt `DATA_ENCRYPTION_KEY`
   nicht zu den gespeicherten Daten (RUNBOOK Abschnitt 31); das bisherige Release läuft weiter.
+- **Externes S3-Speicherprofil?** Dann `PARSER_NETWORK_INTERNAL=false` in `.env` setzen, sonst
+  erreichen Dokument-, Foto- und Video-Worker den Speicher nicht mehr (PDF-Ansicht, Textextraktion,
+  Bildanalyse und Videos bleiben liegen). `/admin/system` warnt («Netz der Parser-Worker»). Mit dem
+  lokalen S3 nichts tun.
+- Neue Netze `database`, `scan`, `egress`, `clamav-egress`, `parser-egress`; die alten Netze `<projekt>_default` und
+  `<projekt>_media` bleiben leer zurück und können mit `docker network rm` entfernt werden.
+  Traefik wird wegen des neuen Healthchecks neu erstellt (kurzer Unterbruch wie bei jedem
+  Traefik-Update).
+- Redis verliert beim Update wie bisher seine kurzlebigen Zustände (MFA-Flows, Sperrzähler);
+  `/data` liegt jetzt im RAM.
 
 ## [1.9.0] - 2026-11-30
 
