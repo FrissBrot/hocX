@@ -12,6 +12,21 @@ export type EventGroup = (typeof EVENT_GROUPS)[number];
 export const EVENT_PIVOTS = ["subject", "net", "device", "country"] as const;
 export type EventPivot = (typeof EVENT_PIVOTS)[number];
 
+/** Übersetzungsschlüssel eines Ereignistyps (next-intl liest Punkte als Verschachtelung): login.mfa.totp -> login_mfa_totp */
+export function eventTypeKey(type: string): string {
+  return type.replaceAll(".", "_");
+}
+
+/** Gründe von «Anmeldung nicht abgeschlossen – zweiter Faktor» (login.mfa.incomplete, 1.10). */
+export const MFA_INCOMPLETE_REASONS = ["wrong_code", "passkey_failed", "abandoned"] as const;
+export type MfaIncompleteReason = (typeof MFA_INCOMPLETE_REASONS)[number];
+
+/** Bekannter Grund oder null (unbekannte Codes erscheinen nicht übersetzt). */
+export function mfaIncompleteReason(eventType: string, reason: unknown): MfaIncompleteReason | null {
+  if (eventType !== "login.mfa.incomplete" || typeof reason !== "string") return null;
+  return (MFA_INCOMPLETE_REASONS as readonly string[]).includes(reason) ? (reason as MfaIncompleteReason) : null;
+}
+
 export type EventFilters = {
   range: EventRange;
   outcome: EventOutcome | "";

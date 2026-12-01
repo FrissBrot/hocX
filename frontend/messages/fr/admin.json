@@ -738,6 +738,10 @@
       "holiday_sync": {
         "title": "Synchroniser jours fériés et vacances",
         "description": "Récupère les jours fériés et vacances scolaires de l'OpenHolidays API (chaque semaine par connexion, année en cours et deux suivantes) et synchronise les rendez-vous."
+      },
+      "auth_mfa_abandoned": {
+        "title": "Enregistrer les connexions interrompues",
+        "description": "Chaque minute : enregistre comme événement de sécurité neutre les tickets de connexion expirés après un mot de passe correct sans deuxième facteur (aucune alerte, aucun e-mail)."
       }
     },
     "kpis": {

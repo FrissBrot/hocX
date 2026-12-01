@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 810 (Plattform-Admin: 205)
+- Routen gesamt: 811 (Plattform-Admin: 205)
 - Mandanten-Routen mit Rechteprüfung: 505
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 100
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 101
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 33
 
@@ -165,6 +165,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PUT /api/users/me/notification-preferences` | eigene E-Mail-Benachrichtigungen |
 | `POST /api/users/me/password` | eigenes Passwort |
 | `POST /api/users/me/personal-data` | eigene Datenauskunft (rate-limitiert) |
+| `GET /api/users/me/security-activity` | eigene Sicherheitsaktivität (nur eigenes Konto) |
 | `GET /api/users/me/sessions` | eigene Sitzungen (Angemeldete Geräte) |
 | `POST /api/users/me/sessions/revoke-others` | eigene übrige Sitzungen beenden |
 | `DELETE /api/users/me/sessions/{session_id}` | eigene Sitzung beenden, fremde ergeben 404 |
@@ -764,6 +765,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PUT /api/users/me/notification-preferences` | eigene E-Mail-Benachrichtigungen |
 | `POST /api/users/me/password` | eigenes Passwort |
 | `POST /api/users/me/personal-data` | eigene Datenauskunft (rate-limitiert) |
+| `GET /api/users/me/security-activity` | eigene Sicherheitsaktivität (nur eigenes Konto) |
 | `GET /api/users/me/sessions` | eigene Sitzungen (Angemeldete Geräte) |
 | `POST /api/users/me/sessions/revoke-others` | eigene übrige Sitzungen beenden |
 | `DELETE /api/users/me/sessions/{session_id}` | eigene Sitzung beenden, fremde ergeben 404 |

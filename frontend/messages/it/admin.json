@@ -738,6 +738,10 @@
       "holiday_sync": {
         "title": "Sincronizza festività e vacanze",
         "description": "Recupera festività e vacanze scolastiche dall'OpenHolidays API (settimanalmente per connessione, anno in corso e due successivi) e sincronizza gli appuntamenti."
+      },
+      "auth_mfa_abandoned": {
+        "title": "Registrare gli accessi interrotti",
+        "description": "Ogni minuto: registra come evento di sicurezza neutro i ticket di accesso scaduti dopo una password corretta senza secondo fattore (nessun allarme, nessuna e-mail)."
       }
     },
     "kpis": {

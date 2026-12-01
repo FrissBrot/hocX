@@ -76,6 +76,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     "capture_date_file_sync": 202600035,
     # Anmeldeschutz: Aufbewahrung auth_event, Sessions, Geräte, Zähler ohne TTL (Migration 0206)
     "auth_security_maintenance": 202600036,
+    # Anmeldung nach richtigem Passwort am zweiten Faktor abgebrochen (1.10, app/auth_security/mfa_incomplete.py).
+    # 202600495: Nummernbereich des Pakets (Migrationen 0495-0499)
+    "auth_mfa_abandoned": 202600495,
     # Admin-Redesign Phase D: täglicher Kennzahlen-Rollup (Migration 0208_platform_metrics).
     "metrics_rollup": 202600037,
     # Länder-Geolocation: DB-IP-Datenbank laden/aktualisieren (app/core/geoip.py, Migration 0215).

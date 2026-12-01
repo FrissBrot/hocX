@@ -38,7 +38,7 @@
         },
         "security_logins": {
           "label": "Connexion depuis un nouvel appareil",
-          "hint": "Quand quelqu'un se connecte à ton compte sur un appareil que nous ne connaissons pas encore."
+          "hint": "Quand quelqu'un se connecte à ton compte sur un appareil que nous ne connaissons pas encore, ou y saisit plusieurs fois un code erroné après le bon mot de passe (au plus une fois par semaine)."
         },
         "imports": {
           "label": "Import de fichiers",

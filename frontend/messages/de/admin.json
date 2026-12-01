@@ -738,6 +738,10 @@
       "holiday_sync": {
         "title": "Feiertage & Schulferien abgleichen",
         "description": "Holt Feiertage und Schulferien aus der OpenHolidays API (wöchentlich je Verbindung, laufendes und zwei Folgejahre) und gleicht die Termine ab."
+      },
+      "auth_mfa_abandoned": {
+        "title": "Abgebrochene Anmeldungen erfassen",
+        "description": "Jede Minute: Login-Tickets, die nach richtigem Passwort ohne zweiten Faktor abgelaufen sind, als neutrales Sicherheitsereignis erfassen (kein Alarm, keine Mail)."
       }
     },
     "kpis": {

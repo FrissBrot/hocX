@@ -33,6 +33,9 @@ EVENT_TYPES = frozenset({
     "login.challenge",         # zusätzliche Prüfung verlangt/bestanden (E-Mail-Code)
     "login.mfa.totp",
     "login.mfa.passkey",
+    # Passwort richtig, zweiter Faktor gescheitert oder abgebrochen (1.10, app/auth_security/mfa_incomplete.py):
+    # immer Ergebnis «info», zählt in keiner Alarmregel und keinem Fehlversuch-Zähler
+    "login.mfa.incomplete",
     "login.success",           # Session ausgestellt
     "mfa.enroll",
     "mfa.remove",

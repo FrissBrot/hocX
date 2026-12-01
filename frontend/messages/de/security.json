@@ -249,5 +249,30 @@
   "mfaFactorName": {
     "totp": "Authenticator-App",
     "webauthn": "Passkey"
+  },
+  "activity": {
+    "title": "Sicherheitsaktivität",
+    "description": "Anmeldungen und Änderungen an deinem Konto der letzten 30 Tage.",
+    "columns": {
+      "time": "Zeit",
+      "event": "Ereignis",
+      "device": "Gerät"
+    },
+    "empty": "Keine Einträge in den letzten 30 Tagen.",
+    "loadFailed": "Sicherheitsaktivität konnte nicht geladen werden.",
+    "kinds": {
+      "login_success": "Anmeldung",
+      "login_mfa_incomplete": "Anmeldung nicht abgeschlossen – zweiter Faktor",
+      "password_change": "Passwort geändert",
+      "reset_complete": "Passwort zurückgesetzt",
+      "mfa_enroll": "Zweiter Faktor hinzugefügt",
+      "mfa_remove": "Zweiter Faktor entfernt"
+    },
+    "reasons": {
+      "wrong_code": "Passwort richtig, Code falsch",
+      "passkey_failed": "Passwort richtig, Passkey nicht bestätigt",
+      "abandoned": "Passwort richtig, Anmeldung abgebrochen"
+    },
+    "incompleteHelp": "Das passiert schnell, zum Beispiel bei einem vertippten Code oder einem abgebrochenen Passkey-Dialog. Warst du das nicht? Dann ändere dein Passwort."
   }
 }

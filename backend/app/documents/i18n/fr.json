@@ -535,6 +535,15 @@
       "validUntil": "Valable jusqu'à {time}",
       "validityShort": "{minutes} minutes · utilisable une seule fois"
     },
+    "mfaNotice": {
+      "action": "Changer le mot de passe ou terminer les sessions",
+      "calm": "Cela arrive vite, par exemple avec un code mal saisi ou quand le téléphone n'est pas à portée de main. Si c'était toi, il n'y a rien à faire. Ton deuxième facteur a retenu la connexion.",
+      "hint": "Ce n'était pas toi ? Alors change ton mot de passe et déconnecte sous « Appareils connectés » les sessions que tu ne reconnais pas.",
+      "intro": "Le bon mot de passe de ton compte chez {tenant} a été saisi sur un appareil que nous ne connaissons pas encore. La connexion n'a cependant pas été terminée au deuxième facteur :",
+      "row": "Tentatives infructueuses au deuxième facteur : {count}",
+      "subject": "{tenant} : connexion non terminée",
+      "title": "Connexion non terminée"
+    },
     "noLoginHint": "Des questions sur ce message ? Adresse-toi à {tenant}.",
     "platform": {
       "subprocessorsBody": "L'exploitant de hocX vous informe d'une modification de la liste des sous-traitants ultérieurs. Il s'agit des prestataires qui participent au traitement des données de {tenant}.",

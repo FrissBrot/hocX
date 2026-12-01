@@ -74,6 +74,9 @@ KINDS: dict[str, Kind] = {
     # Anmeldeschutz (app/auth_security/notify.py): Hinweis «neues Gerät» (abschaltbar) und
     # Warnungen (Pflicht). Je Gruppe eine Mail; Dedupe-Schlüssel verhindern eine Mail je Fehlversuch.
     "security.login_new_device": Kind("security.login_new_device", "security_logins", "account.login_notice"),
+    # Passwort richtig, zweiter Faktor mehrmals falsch von einem unbekannten Gerät (1.10,
+    # app/auth_security/mfa_incomplete.py): ruhiger Hinweis, abschaltbar, höchstens einmal pro Woche
+    "security.mfa_not_completed": Kind("security.mfa_not_completed", "security_logins", "account.mfa_notice"),
     "security.login_suspicious": Kind("security.login_suspicious", "account", "account.login_alert"),
     "security.failed_attempts": Kind("security.failed_attempts", "account", "account.login_alert"),
     "security.login_after_lockout": Kind("security.login_after_lockout", "account", "account.login_alert"),

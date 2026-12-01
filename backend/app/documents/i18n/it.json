@@ -535,6 +535,15 @@
       "validUntil": "Valido fino alle {time}",
       "validityShort": "{minutes} minuti · utilizzabile una sola volta"
     },
+    "mfaNotice": {
+      "action": "Cambiare la password o terminare le sessioni",
+      "calm": "Succede facilmente, per esempio con un codice digitato male o quando il telefono non è a portata di mano. Se eri tu, non c'è nulla da fare. Il tuo secondo fattore ha trattenuto l'accesso.",
+      "hint": "Non eri tu? Allora cambia la password e disconnetti in «Dispositivi connessi» le sessioni che non riconosci.",
+      "intro": "La password corretta del tuo account presso {tenant} è stata inserita su un dispositivo che non conosciamo ancora. L'accesso però non è stato completato al secondo fattore:",
+      "row": "Tentativi non riusciti al secondo fattore: {count}",
+      "subject": "{tenant}: accesso non completato",
+      "title": "Accesso non completato"
+    },
     "noLoginHint": "Domande su questo messaggio? Rivolgiti a {tenant}.",
     "platform": {
       "subprocessorsBody": "Il gestore di hocX informa di una modifica dell'elenco dei sub-responsabili del trattamento. Sono i fornitori che partecipano al trattamento dei dati di {tenant}.",

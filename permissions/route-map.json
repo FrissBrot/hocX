@@ -5092,6 +5092,10 @@
       "handler": "users.export_my_personal_data",
       "note": "eigene Datenauskunft (rate-limitiert)"
     },
+    "GET /api/users/me/security-activity": {
+      "handler": "users.list_my_security_activity",
+      "note": "eigene Sicherheitsaktivität (nur eigenes Konto)"
+    },
     "GET /api/users/me/sessions": {
       "handler": "users.list_my_sessions",
       "note": "eigene Sitzungen (Angemeldete Geräte)"

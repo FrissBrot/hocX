@@ -3404,6 +3404,15 @@ export type SessionDeviceList = {
   legacy_session: boolean;
 };
 
+/** «Mein Profil › Sicherheitsaktivität» (GET /api/users/me/security-activity) */
+export type SecurityActivityItem = {
+  at: string;
+  kind: "login.success" | "login.mfa.incomplete" | "password.change" | "reset.complete" | "mfa.enroll" | "mfa.remove";
+  reason: "wrong_code" | "passkey_failed" | "abandoned" | null;
+  device: string | null;
+  country: string | null;
+};
+
 export type KnownDevice = {
   id: string;
   user_agent_family: string | null;

@@ -886,6 +886,15 @@
         "secret_unreadable": "La password salvata non era più leggibile ed è stata eliminata. Inseriscila di nuovo per continuare.",
         "creator_no_permission": "Non puoi più gestire le fonti esterne; la password salvata è stata eliminata. Una persona con questo permesso può rilevare la connessione."
       }
+    },
+    "mfaNotice": {
+      "subject": "{tenant}: accesso non completato",
+      "title": "Accesso non completato",
+      "intro": "La password corretta del tuo account presso {tenant} è stata inserita su un dispositivo che non conosciamo ancora. L'accesso però non è stato completato al secondo fattore:",
+      "row": "Tentativi non riusciti al secondo fattore: {count}",
+      "calm": "Succede facilmente, per esempio con un codice digitato male o quando il telefono non è a portata di mano. Se eri tu, non c'è nulla da fare. Il tuo secondo fattore ha trattenuto l'accesso.",
+      "hint": "Non eri tu? Allora cambia la password e disconnetti in «Dispositivi connessi» le sessioni che non riconosci.",
+      "action": "Cambiare la password o terminare le sessioni"
     }
   },
   "eventField": {

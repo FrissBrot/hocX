@@ -589,6 +589,47 @@ def _render_login(
     )
 
 
+def _render_mfa_notice(
+    *, lang: str, items: list[dict], greeting: str, tenant_name: str, base_url: str | None, can_login: bool, brand: Brand,
+) -> Rendered:
+    """Ruhiger Hinweis (1.10, Kategorie security_logins, abschaltbar): nach richtigem Passwort
+    mehrmals ein falscher zweiter Faktor auf einem unbekannten Gerät. Bewusst ohne Alarmfarbe und
+    Alarmwörter - meist hat man sich nur vertippt. Link nur in die App (Profil › Sicherheit)."""
+    item = items[-1]
+    details = []
+    if item.get("device"):
+        details.append(text(lang, "email.login.device", device=item["device"]))
+    country = geoip.country_name(item.get("country"), lang)
+    if country:
+        details.append(text(lang, "email.login.country", country=country))
+    sub = " · ".join(details)
+    title_row = text(lang, "email.mfaNotice.row", count=item.get("count") or 0)
+    rows = [Row(title=title_row, sub=sub, right=_local_time(item["at"]), marker="none", color=NAVY)]
+    intro = text(lang, "email.mfaNotice.intro", tenant=tenant_name)
+    calm = text(lang, "email.mfaNotice.calm")
+    hint = text(lang, "email.mfaNotice.hint")
+    html_parts = [
+        _kicker(text(lang, "email.kicker.security"), NAVY),
+        _title(text(lang, "email.mfaNotice.title")),
+        _greeting(greeting, intro),
+        _rows(rows),
+        _p(escape(calm)),
+        _box(escape(hint)),
+    ]
+    plain = [greeting, "", intro, "", f"- {title_row} ({_local_time(item['at'])})" + (f": {sub}" if sub else ""), "", calm, "", hint, ""]
+    url = _security_url(base_url, can_login)
+    if url:
+        action = text(lang, "email.mfaNotice.action")
+        html_parts.append(_button(action, url))
+        plain += [f"{action}: {url}", ""]
+    extra = (text(lang, "email.login.countrySource"),) if country else ()
+    return _finish(
+        subject=text(lang, "email.mfaNotice.subject", tenant=tenant_name),
+        brand=brand, label=_via(lang), card=_card("".join(html_parts)),
+        footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, extra=extra), plain=plain,
+    )
+
+
 def render_account(
     *, lang: str, group: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
     brand: Brand | None = None,
@@ -655,6 +696,8 @@ def render_account(
             footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False, extra=(text(lang, "email.security.mandatory"),)),
             plain=plain,
         )
+    if group == "account.mfa_notice":
+        return _render_mfa_notice(lang=lang, items=items, greeting=greeting, tenant_name=tenant_name, base_url=base_url, can_login=can_login, brand=brand)
     if group in ("account.login_notice", "account.login_alert"):
         return _render_login(lang=lang, group=group, items=items, greeting=greeting, tenant_name=tenant_name, base_url=base_url, can_login=can_login, brand=brand)
     # export
