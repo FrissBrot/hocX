@@ -14,7 +14,7 @@ test("Landing Page: Daten aus dem Katalog und Bedienung per Tastatur", async ({ 
 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/website");
-  await expect(page.getByRole("heading", { level: 1, name: /Von der Sitzung zum fertigen Protokoll/ })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("heading", { level: 1, name: /Weniger Papierkram im Verein/ })).toBeVisible({ timeout: 60_000 });
 
   // Abos genau wie im Katalog, Kunden genau wie freigegeben
   const pricing = page.locator("#preise");
@@ -50,7 +50,7 @@ test("Landing Page: Screenshots Light/Dark, 1440 und 390 px", async ({ page }) =
       await page.evaluate((value) => localStorage.setItem("hocx-theme", value), theme);
       await page.reload();
       // Die Seite selbst (nicht die Fehlerseite): Hero-Titel und Preisabschnitt
-      await expect(page.getByRole("heading", { level: 1, name: /Von der Sitzung zum fertigen Protokoll/ })).toBeVisible({ timeout: 60_000 });
+      await expect(page.getByRole("heading", { level: 1, name: /Weniger Papierkram im Verein/ })).toBeVisible({ timeout: 60_000 });
       await expect(page.locator("#preise")).toBeAttached();
       // keine waagrechte Scrollleiste
       const overflow = await page.evaluate(() =>
