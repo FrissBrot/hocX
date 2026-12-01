@@ -77,6 +77,14 @@ def current(ip: str | None = None) -> RequestContext:
         user_agent_family=user_agent_family(meta.get("user_agent")),
         host=host,
         host_kind=host_kind(host),
-        endpoint=meta.get("path"),
+        # Pfade mit Zugangsgeheimnis (Kalender-Abo, Freigabe, Profil-Download) ohne Token: auth_event ist
+        # seit 0370 append-only, ein Token bliebe dort bis zum Ablauf der Aufbewahrung stehen.
+        endpoint=_redact_path(meta.get("path")),
         country=geoip.country_for(address),
     )
+
+
+def _redact_path(path: str | None) -> str | None:
+    from app.core.error_log import redact_path  # spät: error_log lädt die Modelle
+
+    return redact_path(path)

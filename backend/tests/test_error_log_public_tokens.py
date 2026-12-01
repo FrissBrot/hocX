@@ -56,3 +56,17 @@ def test_ordinary_paths_stay_unchanged():
     assert error_log.redact_path(path) == path
     assert error_log.redact_path("/api/public/submission-access/upload") == "/api/public/submission-access/upload"
     assert error_log.redact_path(None) is None
+
+
+def test_security_events_store_the_endpoint_without_token():
+    # auth_event ist seit 0370 append-only: ein Token im Pfad bliebe dort bis zum Ablauf der
+    # Aufbewahrung (z. B. Redis-Ausfall auf einer Kalender-Abo-Route, 1.9.1).
+    from app.auth_security import context
+    from app.core import audit_context
+
+    token = "Zz" + uuid.uuid4().hex
+    reset = audit_context._request_meta.set({"path": f"/api/public/calendar/{token}.ics", "host": None})
+    try:
+        assert context.current().endpoint == "/api/public/calendar/<token>.ics"
+    finally:
+        audit_context._request_meta.reset(reset)

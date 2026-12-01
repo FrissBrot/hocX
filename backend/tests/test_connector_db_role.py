@@ -187,5 +187,36 @@ def test_error_log_and_storage_config_under_the_connector_role(db):
 
     with as_connector(db):
         record_system_error(db, exc=RuntimeError("connector-rolle-test"))
-        db.execute(text("SELECT * FROM storage_active_config('backend')")).all()
+        db.execute(text("SELECT * FROM storage_active_config('photo-worker')")).all()
     assert db.execute(text("SELECT count(*) FROM system_error_log WHERE error_message LIKE '%connector-rolle-test%'")).scalar() >= 1
+
+
+def test_connector_gets_only_the_read_only_storage_key():
+    # session_user lässt sich per SET ROLE nicht wechseln: die Sperre in storage_active_config
+    # (0381) wird am Funktionstext geprüft, die Auswahl des Dienstes am Prozess.
+    from app.core import storage
+    from app.core.config import settings
+    from app.core.db import engine
+
+    with engine.connect() as conn:
+        source = conn.execute(text("SELECT prosrc FROM pg_proc WHERE proname = 'storage_active_config'")).scalar()
+    assert "session_user = 'hocx_connector' AND p_service <> 'photo-worker'" in source
+    original = settings.process_kind
+    try:
+        for kind, service in (("claude-connector", "photo-worker"), ("backend", "backend")):
+            settings.process_kind = kind
+            storage.get_object_store.cache_clear()
+            assert storage.get_object_store().service == service
+    finally:
+        settings.process_kind = original
+        storage.get_object_store.cache_clear()
+
+
+def test_connector_may_append_security_events(db):
+    # Erkennung (access_watch, 1.9.1) schreibt bei 42501 im Connector ein auth_event.
+    with as_connector(db):
+        db.execute(text(
+            "INSERT INTO auth_event (event_type, outcome, actor_kind) VALUES ('access.rls_violation', 'failure', 'system')"
+        ))
+        _denied(db, "DELETE FROM auth_event")
+        _denied(db, "UPDATE auth_event SET outcome = 'success'")
