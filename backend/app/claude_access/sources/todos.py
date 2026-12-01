@@ -124,6 +124,16 @@ def get_todo(db: Session, principal: Principal, todo_id: uuid.UUID):
     return row
 
 
+def assignee_ids(row) -> list[int]:
+    """Personen-IDs der Zuständigen (gleiche Reihenfolge wie ``assignee_names``) - für die
+    Maskierung über ``Masker.label`` statt über die Namen."""
+    ids = getattr(row, "assignee_ids", None)
+    if ids:
+        return [int(value) for value in ids if value is not None]
+    participant_id = row.ProtocolTodo.assigned_participant_id
+    return [int(participant_id)] if participant_id is not None else []
+
+
 def assignee_names(row) -> list[str]:
     names = getattr(row, "assignee_names", None)
     if names:

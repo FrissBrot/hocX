@@ -52,19 +52,26 @@ def _event_item(event, masker, categories: dict[int, str]) -> dict:
     description=(
         "Listet Termine des Vereins, die diese Verbindung freigibt, nach Datum aufsteigend: Datum, Zeit, Titel, Ort, "
         "Beschreibung, Programm, Tag, Kategorie, abgesagt, Anzahl Personen (ohne Namen). Ohne date_from/date_to: ab heute. "
-        "Filter: date_from/date_to (JJJJ-MM-TT), tag. Mit cursor aus next_cursor weiterblättern."
+        "Filter: date_from/date_to (JJJJ-MM-TT), tag (bei Namensmaskierung nicht verfügbar). Mit cursor aus next_cursor weiterblättern."
     ),
 )
 def events_list(db, principal: Principal, args: EventsListInput) -> Output:
     offset = offset_of(args.cursor)
     date_from = args.date_from if (args.date_from or args.date_to) else date.today()
-    events = source.list_events(db, principal, source.ListArgs(date_from=date_from, date_to=args.date_to, tag=args.tag),
+    masked = principal.mask_names_for("events")
+    # Mit Namensmaskierung kein frei gewählter Tag-Filter (Tags können Namen enthalten; wie
+    # files_search, N1). Die Tags der Verbindung gelten weiter.
+    tag = None if masked else args.tag
+    events = source.list_events(db, principal, source.ListArgs(date_from=date_from, date_to=args.date_to, tag=tag),
                                 offset=offset, limit=args.limit)
-    masker = protocol_source.masker(db, principal.tenant_id) if principal.mask_names_for("events") else None
+    masker = protocol_source.masker(db, principal.tenant_id) if masked else None
     categories = source.category_codes(db, {event.event_category_id for event in events})
 
     items = [_event_item(event, masker, categories) for event in events]
+    data = {"termine": items, "namen_maskiert": masked, "next_cursor": next_cursor(offset, args.limit, len(items))}
+    if masked and args.tag:
+        data["hinweis"] = "Der Tag-Filter ist bei Namensmaskierung nicht verfügbar; es wurden alle passenden Termine geliefert."
     return Output(
-        data={"termine": items, "namen_maskiert": masker is not None, "next_cursor": next_cursor(offset, args.limit, len(items))},
+        data=data,
         area="events", items=[("events", event.public_id) for event in events],
     )

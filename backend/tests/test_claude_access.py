@@ -548,7 +548,7 @@ def jpeg(monkeypatch):
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", exif=exif.tobytes())
     data = buffer.getvalue()
-    monkeypatch.setattr("app.claude_access.sources.photos._load", lambda stored_file: data)
+    monkeypatch.setattr("app.claude_access.sources.photos._load", lambda db, stored_file: data)
     return data
 
 

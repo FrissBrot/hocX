@@ -29,7 +29,6 @@ class TodosListInput(BaseModel):
 
 def _item(row, masker) -> dict:
     todo = row.ProtocolTodo
-    names = source.assignee_names(row)
     due = row.resolved_due_date or todo.due_date
 
     def text(value: str | None) -> str | None:
@@ -46,8 +45,10 @@ def _item(row, masker) -> dict:
         "protokoll": {"nummer": row.protocol_number, "datum": row.protocol_date.isoformat() if row.protocol_date else None}
         if row.protocol_number else None,
         "abschnitt": text(row.block_title),
-        # Strukturierte Namen: mit Maskierung als stabile Platzhalter («Person 1»), sonst die Namen
-        "zustaendig": [masker.mask(name) for name in names] if masker is not None else names,
+        # Strukturierte Namen: mit Maskierung über die Personen-IDs als stabile Platzhalter («Person 1»,
+        # dieselbe Nummer wie im Freitext) - nie über die Namen, sonst blieben kurze Namen («Li») stehen
+        "zustaendig": [masker.label(person_id) for person_id in source.assignee_ids(row)] if masker is not None
+        else source.assignee_names(row),
     }
 
 
@@ -56,19 +57,28 @@ def _item(row, masker) -> dict:
     description=(
         "Listet Pendenzen (Aufgaben) des Vereins, die diese Verbindung freigibt: Aufgabe, Status, Fälligkeit, Tags, "
         "Protokoll (Nummer/Datum) und Zuständige (je nach Verbindung maskiert, «Person 1»). Bussen sind nie enthalten; "
-        "Pendenzen aus Protokoll-Entwürfen ebenfalls nicht. Filter: status (open/done), only_mine, due_before (JJJJ-MM-TT), tag. "
+        "Pendenzen aus Protokoll-Entwürfen ebenfalls nicht. Filter: status (open/done), only_mine, due_before (JJJJ-MM-TT), "
+        "tag (bei Namensmaskierung nicht verfügbar). "
         "Mit cursor aus next_cursor weiterblättern."
     ),
 )
 def todos_list(db, principal: Principal, args: TodosListInput) -> Output:
     offset = offset_of(args.cursor)
+    masked = principal.mask_names_for("todos")
+    # Mit Namensmaskierung kein frei gewählter Tag-Filter: Tags können Namen enthalten, die Treffer
+    # verrieten sonst, welche Pendenzen einen bestimmten Namen als Tag tragen (wie files_search, N1).
+    # Die Tags der Verbindung gelten weiter.
+    tag = None if masked else args.tag
     rows = source.list_todos(
-        db, principal, source.ListArgs(status=args.status, only_mine=args.only_mine, due_before=args.due_before, tag=args.tag),
+        db, principal, source.ListArgs(status=args.status, only_mine=args.only_mine, due_before=args.due_before, tag=tag),
         offset=offset, limit=args.limit,
     )
-    masker = protocol_source.masker(db, principal.tenant_id) if principal.mask_names_for("todos") else None
+    masker = protocol_source.masker(db, principal.tenant_id) if masked else None
     items = [_item(row, masker) for row in rows]
+    data = {"pendenzen": items, "namen_maskiert": masked, "next_cursor": next_cursor(offset, args.limit, len(items))}
+    if masked and args.tag:
+        data["hinweis"] = "Der Tag-Filter ist bei Namensmaskierung nicht verfügbar; es wurden alle passenden Pendenzen geliefert."
     return Output(
-        data={"pendenzen": items, "namen_maskiert": masker is not None, "next_cursor": next_cursor(offset, args.limit, len(items))},
+        data=data,
         area="todos", items=[("todos", row.ProtocolTodo.public_id) for row in rows],
     )

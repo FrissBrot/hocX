@@ -418,3 +418,90 @@ def test_masking_before_offset_and_submission_source_needs_area(db, areas):
     _r3, with_area, _ = _connection(db, areas["admin"], config)
     names = [item["name"] for item in _payload(_call(db, with_area, "files_search"))["dateien"]]
     assert names == ["abgabe.pdf"]
+
+
+# ── Security-Review Schritt 2: Kontaktangaben, Tag-Filter, Zuständige, Abgabe-Bilder ──────────
+
+CONTACTS = "Anna Muster, anna.muster@beispiel.ch, 079 123 45 67, +41 44 123 45 67, CH93 0076 2011 6238 5295 7, 756.1234.5678.97"
+
+
+def test_masking_hides_contact_details_in_files_and_submissions(db, areas):
+    document = _document(db, areas["tenant"].id, "kontakte.pdf", f"Kontakt: {CONTACTS}. Datum 01.02.2026.")
+    assignment, upload_file = _submission(db, areas["tenant"].id, "Kontakte", "kontakt-abgabe.pdf", f"Abgabe: {CONTACTS}")
+    _row, masked, _ = _connection(db, areas["anna"], {"files": {}, "submissions": {"assignment_ids": [str(assignment.public_id)]}})
+    for tool, args in (("file_get_text", {"file_id": str(document.public_id)}),
+                       ("submission_file_get", {"file_id": str(upload_file.public_id)})):
+        got = _call(db, masked, tool, args)
+        assert not got.is_error, got.text
+        for secret in ("beispiel.ch", "079 123", "44 123", "CH93", "756.1234"):
+            assert secret not in got.text, (tool, secret)
+        for placeholder in ("[E-Mail]", "[Telefon]", "[IBAN]", "[AHV-Nr.]"):
+            assert placeholder in got.text, (tool, placeholder)
+    # Offsets gelten im maskierten Text: kein Teilstück einer Adresse an einer Schnittstelle
+    for offset in range(8, 40):
+        got = _call(db, masked, "file_get_text", {"file_id": str(document.public_id), "offset": offset})
+        assert "beispiel" not in got.text and "6238" not in got.text
+    # Ohne Maskierung bleibt der Text unverändert
+    _r2, plain, _ = _connection(db, areas["admin"], {"files": {"mask_names": False}})
+    assert "anna.muster@beispiel.ch" in _call(db, plain, "file_get_text", {"file_id": str(document.public_id)}).text
+
+
+def test_masking_ignores_tag_filters_for_todos_and_events(db, areas):
+    _row, masked, _ = _connection(db, areas["anna"], {"todos": {"only_open": False}, "events": {}})
+    data = _payload(_call(db, masked, "todos_list", {"tag": "gibt-es-nicht", "limit": 50}))
+    assert "hinweis" in data and "Kasse prüfen" in [item["aufgabe"] for item in data["pendenzen"]]
+    data = _payload(_call(db, masked, "events_list", {"date_from": "2026-01-01", "tag": "gibt-es-nicht"}))
+    assert "hinweis" in data and data["termine"]
+    # Ohne Maskierung filtert der Tag wie bisher
+    _r2, plain, _ = _connection(db, areas["admin"], {"todos": {"only_open": False, "mask_names": False}, "events": {"mask_names": False}})
+    data = _payload(_call(db, plain, "todos_list", {"tag": "gibt-es-nicht"}))
+    assert data["pendenzen"] == [] and "hinweis" not in data
+    data = _payload(_call(db, plain, "events_list", {"date_from": "2026-01-01", "tag": "gibt-es-nicht"}))
+    assert data["termine"] == [] and "hinweis" not in data
+
+
+def test_masked_assignees_use_person_ids_also_for_short_names(db, areas):
+    short = make_app_user(db, email=f"li-{uuid.uuid4().hex[:6]}@example.com", first_name="Li", last_name="Bo", tenant_id=areas["tenant"].id)
+    short.display_name = "Li"
+    todo = make_protocol_todo(db, None, task="Kurzer Name", tenant_id=areas["tenant"].id)
+    todo.assigned_participant_id = short.id
+    db.flush()
+    _row, masked, _ = _connection(db, areas["admin"], {"todos": {"only_open": False}})
+    items = _payload(_call(db, masked, "todos_list", {"limit": 50}))["pendenzen"]
+    item = next(entry for entry in items if entry["aufgabe"] == "Kurzer Name")
+    assert item["zustaendig"] and item["zustaendig"][0].startswith("Person ") and "Li" not in item["zustaendig"]
+    zelt = next(entry for entry in items if "Zelt" in entry["aufgabe"])
+    # Dieselbe Person hat in Aufgabe und Zuständigen denselben Platzhalter
+    assert zelt["zustaendig"][0] in zelt["aufgabe"]
+
+
+def test_submission_image_read_from_abgabebox_namespace(db, areas, monkeypatch):
+    import io
+
+    from PIL import Image
+
+    from app.core import storage
+    from app.services.stored_file_location import namespace_for_stored_file
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (40, 30), (10, 20, 30)).save(buffer, format="JPEG")
+    jpeg = buffer.getvalue()
+    assignment, upload_file = _submission(db, areas["tenant"].id, "Bilder", "bild.jpg", "")
+    upload_file.mime_type = "image/jpeg"
+    db.flush()
+    seen: list[str] = []
+
+    class FakeStore:
+        def get_bytes(self, namespace, key, *, max_bytes=None):
+            seen.append(namespace)
+            if namespace != storage.ABGABEBOX:
+                raise storage.ObjectNotFound(key)
+            return jpeg
+
+    monkeypatch.setattr(storage, "get_object_store", lambda: FakeStore())
+    _row, access, _ = _connection(db, areas["anna"], {"submissions": {"assignment_ids": [str(assignment.public_id)]}})
+    got = _call(db, access, "submission_file_get", {"file_id": str(upload_file.public_id)})
+    assert not got.is_error, got.text
+    assert seen == [storage.ABGABEBOX]
+    # Galerie-Fotos bleiben im Haupt-Namensraum
+    assert namespace_for_stored_file(db, areas["in_album"]) == storage.MAIN
