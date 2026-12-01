@@ -27,11 +27,19 @@ test("Aufnahmedatum per Mehrfachauswahl korrigieren und im Viewer wiederherstell
   const fileId = await uploadPhoto(request, name);
   try {
     await page.goto("/photos");
-    // Gemeinsamer E2E-Mandant: auf das eigene Bild filtern (bleibt nach dem Neuladen bestehen)
+    // Gemeinsamer E2E-Mandant: auf das eigene Bild filtern (bleibt nach dem Neuladen bestehen).
+    // Jedes Neuladen der Liste (Suche mit Verzögerung) leert die Auswahl - erst auswählen, wenn die
+    // gefilterte Liste da ist, und die Auswahl prüfen, statt auf einen Klick in die alte Liste zu setzen.
+    const filtered = page.waitForResponse((r) => new URL(r.url()).searchParams.get("search") === name && r.request().method() === "GET");
     await page.getByPlaceholder(/^Suchen nach Name, Tag/).fill(name);
+    await filtered;
     const select = page.getByRole("checkbox", { name: `${name} auswählen` });
-    await select.click();
-    await page.locator(".photo-bulk-bar").getByRole("button", { name: "Aufnahmedatum" }).click();
+    const bulkBar = page.locator(".photo-bulk-bar");
+    await expect(async () => {
+      if (!(await select.isChecked())) await select.click({ timeout: 2_000 });
+      await expect(bulkBar).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await bulkBar.getByRole("button", { name: "Aufnahmedatum" }).click();
 
     const dialog = page.getByRole("dialog", { name: "Aufnahmedatum ändern" });
     await expect(dialog.getByText("Gilt für 1 ausgewähltes Bild.")).toBeVisible();
@@ -60,8 +68,12 @@ test("Aufnahmedatum per Mehrfachauswahl korrigieren und im Viewer wiederherstell
     expect(metadata.capture_corrected_has_time).toBe(true);
 
     // Einzelbearbeitung: im Viewer wieder auf das Original zurück (Datei hat kein EXIF -> Upload)
-    if (await page.locator(".photo-bulk-bar").count()) await page.locator(".photo-bulk-clear").click();
-    await expect(page.locator(".photo-bulk-bar")).toHaveCount(0);
+    // Nach der Änderung lädt die Liste neu und leert die Auswahl selbst - je nach Zeitpunkt ist die
+    // Leiste also schon weg oder verschwindet gerade (ein bedingter Klick wartete sonst ewig).
+    await expect(async () => {
+      if (await bulkBar.count()) await page.locator(".photo-bulk-clear").click({ timeout: 2_000 });
+      await expect(bulkBar).toHaveCount(0, { timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
     await page.locator(".photo-tile", { has: select }).locator(".photo-tile-preview").click();
     const viewer = page.getByRole("dialog", { name });
     await expect(viewer.getByText("Aufnahmedatum · Korrigiert", { exact: true })).toBeVisible();
