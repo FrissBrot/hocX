@@ -270,31 +270,14 @@ def add(db: Session, *, kind: str, tenant_id: int, recipient_ids: Iterable[int],
     ids = [rid for rid in dict.fromkeys(recipient_ids) if rid is not None]
     if spec is None or not spec.inbox or not ids:
         return 0
+    savepoint = db.begin_nested()
     try:
-        with db.begin_nested():
-            recipients = _eligible(db, kind, tenant_id, ids)
-            subject = resolve(db, kind, tenant_id, subject_id, payload) if recipients else None
-            if subject is None:
-                return 0
-            bundle = f"{BUNDLE_OVERRIDES.get(kind, kind)}:{subject.type}:{subject.ref}"
-            now = _now()
-            for recipient_id in recipients:
-                statement = insert(InboxItem).values(
-                    tenant_id=tenant_id, user_id=recipient_id, category=spec.category, kind=kind, subject_type=subject.type,
-                    subject_ref=subject.ref, bundle_key=bundle, title=subject.title, params=subject.params, event_count=1,
-                    created_at=now, updated_at=now,
-                )
-                statement = statement.on_conflict_do_update(
-                    index_elements=[InboxItem.user_id, InboxItem.bundle_key],
-                    index_where=and_(InboxItem.read_at.is_(None), InboxItem.resolved_at.is_(None)),
-                    set_={
-                        "kind": statement.excluded.kind, "title": statement.excluded.title, "params": statement.excluded.params,
-                        "event_count": InboxItem.event_count + 1, "updated_at": now,
-                    },
-                )
-                db.execute(statement)
-            return len(recipients)
+        created = _write(db, kind=kind, category=spec.category, tenant_id=tenant_id, ids=ids, subject_id=subject_id, payload=payload)
+        savepoint.commit()
+        return created
     except Exception as exc:  # noqa: BLE001 - App-Eintrag ist Zusatz, die Mail und die Aktion bleiben
+        if savepoint.is_active:
+            savepoint.rollback()
         _logger.exception("App-Benachrichtigung %s nicht angelegt", kind)
         from app.core.db import system_session
         from app.core.error_log import record_system_error
@@ -302,6 +285,31 @@ def add(db: Session, *, kind: str, tenant_id: int, recipient_ids: Iterable[int],
         with system_session("inbox:error") as error_db:
             record_system_error(error_db, exc=exc, tenant_id=tenant_id)
         return 0
+
+
+def _write(db: Session, *, kind: str, category: str, tenant_id: int, ids: list[int], subject_id: int | None, payload: dict | None) -> int:
+    recipients = _eligible(db, kind, tenant_id, ids)
+    subject = resolve(db, kind, tenant_id, subject_id, payload) if recipients else None
+    if subject is None:
+        return 0
+    bundle = f"{BUNDLE_OVERRIDES.get(kind, kind)}:{subject.type}:{subject.ref}"
+    now = _now()
+    for recipient_id in recipients:
+        statement = insert(InboxItem).values(
+            tenant_id=tenant_id, user_id=recipient_id, category=category, kind=kind, subject_type=subject.type,
+            subject_ref=subject.ref, bundle_key=bundle, title=subject.title, params=subject.params, event_count=1,
+            created_at=now, updated_at=now,
+        )
+        statement = statement.on_conflict_do_update(
+            index_elements=[InboxItem.user_id, InboxItem.bundle_key],
+            index_where=and_(InboxItem.read_at.is_(None), InboxItem.resolved_at.is_(None)),
+            set_={
+                "kind": statement.excluded.kind, "title": statement.excluded.title, "params": statement.excluded.params,
+                "event_count": InboxItem.event_count + 1, "updated_at": now,
+            },
+        )
+        db.execute(statement)
+    return len(recipients)
 
 
 # ── Gelesen / erledigt ──────────────────────────────────────────────────────
