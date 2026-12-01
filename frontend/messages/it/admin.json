@@ -752,6 +752,10 @@
       "auth_mfa_abandoned": {
         "title": "Registrare gli accessi interrotti",
         "description": "Ogni minuto: registra come evento di sicurezza neutro i ticket di accesso scaduti dopo una password corretta senza secondo fattore (nessun allarme, nessuna e-mail)."
+      },
+      "inbox_maintenance": {
+        "title": "Pulire le notifiche nell’app",
+        "description": "Elimina le notifiche nell’app dopo 90 giorni e segna come risolte le voci aperte la cui attività, multa o esportazione non è più attuale (ogni ora)."
       }
     },
     "kpis": {

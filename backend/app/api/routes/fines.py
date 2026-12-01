@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
 from app.schemas.base import MAX_QUERY_OFFSET
 from app.core.db import get_db
+from app.notifications import inbox as inbox_notifications
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
 from app.models.entities import AttendanceFine, Participant, Protocol
@@ -244,6 +245,8 @@ def delete_fine(
         raise HTTPException(status_code=400, detail="Fine could not be deleted") from exc
     if outcome is None:
         raise HTTPException(status_code=404, detail="Fine not found or already collected")
+    inbox_notifications.resolve_subject(db, tenant_id=user.current_tenant_id, subject_type="fine", subject_ref=fine_id, actor_user_id=user.user_id)
+    db.commit()
     if outcome == "soft":
         audit.log(
             db, action="fine.deleted_with_reason", actor=user, entity_type="attendance_fine", entity_id=internal_id,
@@ -291,6 +294,8 @@ def collect_fine(
         raise HTTPException(status_code=400, detail="Fine could not be collected") from exc
     if result is None:
         raise HTTPException(status_code=404, detail="Fine not found or already collected")
+    inbox_notifications.resolve_subject(db, tenant_id=user.current_tenant_id, subject_type="fine", subject_ref=fine_id, actor_user_id=user.user_id)
+    db.commit()
     audit.log(db, action="fine.collected", actor=user, entity_type="attendance_fine", entity_id=internal_id)
     return result
 

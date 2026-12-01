@@ -22,6 +22,8 @@
 export const GLOBAL_NAMESPACES = [
   "auth",
   "common",
+  // Benachrichtigungen (1.11): Glocke in der Kopfzeile jeder Seite
+  "inbox",
   "maintenance",
   "mobile",
   "nav",

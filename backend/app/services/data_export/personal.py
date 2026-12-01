@@ -106,6 +106,12 @@ def collect(db: Session, person: AppUser) -> dict[str, list[dict[str, Any]]]:
         FROM notification n WHERE n.tenant_id = :tenant_id AND n.recipient_id = :pid ORDER BY n.created_at, n.id
     """, params)]
 
+    # Benachrichtigungen in der App (1.11, Migration 0540, 90 Tage aufbewahrt)
+    data["inbox"] = [dict(row) for row in _rows(db, """
+        SELECT i.kind, i.title, i.created_at, i.read_at, i.resolved_at
+        FROM inbox_item i WHERE i.tenant_id = :tenant_id AND i.user_id = :pid ORDER BY i.created_at, i.id
+    """, params)]
+
     data["todos"] = [dict(row) for row in _rows(db, """
         SELECT DISTINCT t.id AS ref, t.task, t.due_date, s.code AS status, t.completed_at, p.protocol_number AS protocol, t.notes
         FROM protocol_todo t
@@ -327,6 +333,7 @@ _SECTIONS: dict[str, list[str]] = {
     "todo_fines": ["task", "due_date", "completed_on", "days_late", "rule", "tariff", "amount", "currency", "status", "collected_at", "delete_comment"],
     "todos": ["task", "due_date", "status", "completed_at", "protocol", "notes"],
     "notifications": ["kind", "status", "created_at", "sent_at"],
+    "inbox": ["kind", "title", "created_at", "read_at", "resolved_at"],
     "responsibilities": ["protocol", "date", "element"],
     "submission_elements": ["title", "name", "due_date"],
     "agenda_items": ["title", "text", "template", "month", "protocol", "created_at"],

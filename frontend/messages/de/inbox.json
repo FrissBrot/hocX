@@ -1,0 +1,216 @@
+{
+  "title": "Benachrichtigungen",
+  "bell": "Benachrichtigungen",
+  "bellUnread": "{count, plural, one {Benachrichtigungen, # ungelesen} other {Benachrichtigungen, # ungelesen}}",
+  "pageDescription": "Was in deiner Organisation für dich passiert ist. Öffnest du eine Pendenz, Busse oder einen Export, gilt die Benachrichtigung dazu als gelesen.",
+  "unreadText": "{count, plural, one {# ungelesen} other {# ungelesen}}",
+  "allRead": "Alles gelesen",
+  "readAll": "Alle gelesen",
+  "readAllLong": "Alle als gelesen markieren",
+  "settings": "Einstellungen",
+  "showAll": "Alle Benachrichtigungen",
+  "loading": "Wird geladen …",
+  "loadFailed": "Benachrichtigungen konnten nicht geladen werden.",
+  "saveFailed": "Änderung konnte nicht gespeichert werden.",
+  "loadMore": "Ältere laden",
+  "markRead": "«{title}» als gelesen markieren",
+  "markUnread": "«{title}» als ungelesen markieren",
+  "markReadShort": "Als gelesen markieren",
+  "markUnreadShort": "Als ungelesen markieren",
+  "markedRead": "Als gelesen markiert",
+  "markedUnread": "Als ungelesen markiert",
+  "allMarkedRead": "Alle als gelesen markiert",
+  "unreadPrefix": "Ungelesen:",
+  "unreadSuffix": "ungelesen",
+  "groupsLabel": "Bereiche",
+  "privacyNote": "Nur du siehst deine Benachrichtigungen. Einträge werden nach 90 Tagen gelöscht.",
+  "emptyTitle": "Noch keine Benachrichtigungen",
+  "emptyText": "Neue Pendenzen, Bussen, Abgaben und Hinweise zu deinem Konto erscheinen hier.",
+  "emptyFilteredTitle": "Keine Benachrichtigungen in diesem Bereich",
+  "emptyUnreadTitle": "Alles gelesen",
+  "emptyUnreadText": "Du bist auf dem neusten Stand.",
+  "filter": {
+    "all": "Alle",
+    "unread": "Ungelesen"
+  },
+  "day": {
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "week": "Diese Woche",
+    "older": "Älter"
+  },
+  "groups": {
+    "all": "Alle",
+    "todos": "Pendenzen",
+    "fines": "Bussen",
+    "submissions": "Abgaben",
+    "background": "Fertig im Hintergrund",
+    "connections": "Verbindungen",
+    "security": "Sicherheit",
+    "org": "Organisation"
+  },
+  "badge": {
+    "resolved": "Erledigt",
+    "overdue": "Überfällig",
+    "dueSoon": "Bald fällig"
+  },
+  "action": {
+    "open": "Öffnen",
+    "todo": "Pendenz öffnen",
+    "fine": "Busse ansehen",
+    "submission_assignment": "Abgaben ansehen",
+    "export": "Zum Export",
+    "import_job": "Bericht öffnen",
+    "integration": "Neu verbinden",
+    "account": "Sicherheit ansehen",
+    "claude_connection": "Verbindung ansehen",
+    "dpa": "Ansehen",
+    "charge": "Rechnung",
+    "storage": "Speicher ansehen",
+    "notice": "Lesen"
+  },
+  "detail": {
+    "reference": "Referenz: {reference}"
+  },
+  "kinds": {
+    "fallback": {
+      "title": "Neue Benachrichtigung"
+    },
+    "todo_assigned": {
+      "title": "Neue Pendenz: {title}"
+    },
+    "todo_due_soon": {
+      "title": "Bald fällig: {title}",
+      "sub": "Fällig am {due}."
+    },
+    "todo_overdue": {
+      "title": "Überfällig: {title}",
+      "sub": "War am {due} fällig."
+    },
+    "todo_submission_done": {
+      "title": "{count, plural, one {Neue Abgabe zu {title}} other {# neue Abgaben zu {title}}}",
+      "sub": "Die Pendenz ist damit erledigt."
+    },
+    "fine_upcoming": {
+      "title": "Busse droht: {title}",
+      "sub": "Fällig am {due}. Danach wird eine Busse fällig."
+    },
+    "fine_issued": {
+      "title": "Neue Busse: {currency} {amount}",
+      "sub": "{title}"
+    },
+    "submission_withdrawn": {
+      "title": "{count, plural, one {Abgabe zurückgezogen: {title}} other {# Abgaben zurückgezogen: {title}}}",
+      "sub": "Über den persönlichen Link zurückgezogen."
+    },
+    "export_ready": {
+      "title": "Datenexport ist bereit",
+      "sub": "Bereit zum Herunterladen unter Einstellungen › Datenschutz."
+    },
+    "export_failed": {
+      "title": "Datenexport fehlgeschlagen",
+      "sub": "Du kannst ihn unter Einstellungen › Datenschutz neu anstossen."
+    },
+    "cloud_import_done": {
+      "title": "Import abgeschlossen",
+      "sub": "Der Bericht zeigt, was übernommen wurde."
+    },
+    "cloud_import_failed": {
+      "title": "Import unterbrochen",
+      "sub": "Der Bericht zeigt, was schon übernommen wurde."
+    },
+    "cloud_import_needs_reauth": {
+      "title": "Import wartet auf eine neue Anmeldung",
+      "sub": "Melde dich beim Cloud-Dienst neu an, damit der Import weiterläuft."
+    },
+    "integration_paused": {
+      "title": "Verbindung pausiert: {title}",
+      "sub": "Die Anmeldung passt nicht mehr. Termine werden nicht mehr übernommen."
+    },
+    "security_login_new_device": {
+      "title": "Anmeldung von einem neuen Gerät",
+      "sub": "Warst du das nicht, melde das Gerät ab und ändere dein Passwort."
+    },
+    "security_mfa_not_completed": {
+      "title": "Mehrere falsche Codes auf einem unbekannten Gerät",
+      "sub": "Dein Passwort war richtig, der zweite Faktor hat die Anmeldung aufgehalten."
+    },
+    "security_login_suspicious": {
+      "title": "Ungewöhnliche Anmeldung",
+      "sub": "Prüfe deine angemeldeten Geräte."
+    },
+    "security_failed_attempts": {
+      "title": "Mehrere fehlgeschlagene Anmeldeversuche",
+      "sub": "Prüfe deine angemeldeten Geräte."
+    },
+    "security_login_after_lockout": {
+      "title": "Anmeldung nach einer Sperre",
+      "sub": "Prüfe deine angemeldeten Geräte."
+    },
+    "security_password_breached": {
+      "title": "Passwort in einem Datenleck gefunden",
+      "sub": "Ändere dein Passwort."
+    },
+    "security_password_changed": {
+      "title": "Passwort geändert",
+      "sub": "Warst du das nicht, ändere dein Passwort sofort."
+    },
+    "security_mfa_added": {
+      "title": "Zweiter Faktor hinzugefügt"
+    },
+    "security_mfa_removed": {
+      "title": "Zweiter Faktor entfernt"
+    },
+    "security_email_change_requested": {
+      "title": "Neue Login-Adresse beantragt",
+      "sub": "Sie gilt erst nach der Bestätigung per Link."
+    },
+    "security_email_changed": {
+      "title": "Login-Adresse geändert"
+    },
+    "security_incident_notice": {
+      "title": "Sicherheitshinweis zu deiner Organisation"
+    },
+    "platform_subprocessors_changed": {
+      "title": "Liste der Unterauftragsbearbeiter geändert"
+    },
+    "platform_dpa_published": {
+      "title": "Neue Version des AVV zum Annehmen",
+      "sub": "Version {version}"
+    },
+    "platform_privacy_breach": {
+      "title": "Meldung zu einer Verletzung der Datensicherheit"
+    },
+    "platform_announcement": {
+      "title": "Mitteilung des Betreibers",
+      "sub": "Mitteilung des Betreibers"
+    },
+    "platform_charge_reminder": {
+      "title": "{level, select, 1 {Rechnung offen} other {Rechnung überfällig}}",
+      "sub": "Offen: CHF {amount}"
+    },
+    "claude_connection_created": {
+      "title": "Neue Claude-Verbindung: {title}"
+    },
+    "claude_connection_widened": {
+      "title": "Claude-Verbindung erweitert: {title}"
+    },
+    "claude_connection_revoked": {
+      "title": "Claude-Verbindung beendet: {title}"
+    },
+    "claude_connection_expiring": {
+      "title": "Claude-Verbindung läuft bald ab: {title}"
+    },
+    "claude_daily_limit": {
+      "title": "Tageslimit erreicht: {title}",
+      "sub": "Eine Claude-Verbindung hat ihr Tageslimit erreicht."
+    },
+    "storage_threshold": {
+      "title": "Speicher zu {percent} % belegt",
+      "sub": "Prüfe, was viel Platz braucht, oder erweitere das Abo."
+    },
+    "setup_reminder": {
+      "title": "Einrichtung noch nicht abgeschlossen"
+    }
+  }
+}

@@ -752,6 +752,10 @@
       "auth_mfa_abandoned": {
         "title": "Abgebrochene Anmeldungen erfassen",
         "description": "Jede Minute: Login-Tickets, die nach richtigem Passwort ohne zweiten Faktor abgelaufen sind, als neutrales Sicherheitsereignis erfassen (kein Alarm, keine Mail)."
+      },
+      "inbox_maintenance": {
+        "title": "Benachrichtigungen in der App aufräumen",
+        "description": "Löscht Benachrichtigungen in der App nach 90 Tagen und markiert offene Einträge als erledigt, deren Pendenz, Busse oder Export nicht mehr aktuell ist (stündlich)."
       }
     },
     "kpis": {

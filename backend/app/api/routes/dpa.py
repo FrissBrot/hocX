@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.auth_security.step_up import ADMIN, require_recent_auth
 from app.core.db import get_db
+from app.notifications import inbox as inbox_notifications
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.models.legal_entities import DpaVersion
@@ -148,6 +149,10 @@ def accept_dpa(payload: DpaAccept, db: Session = Depends(get_db), user: CurrentU
     audit.log(db, action="dpa.accepted", actor=user, entity_type="tenant", entity_id=user.current_tenant_id,
               details={"version": current.version if current else None, "content_sha256": acceptance.content_sha256,
                        "role": acceptance.accepted_role})
+    # App-Benachrichtigung «neue AVV-Version»: für alle Admins des Vereins erledigt
+    inbox_notifications.resolve_subject(
+        db, tenant_id=user.current_tenant_id, subject_type="dpa", subject_ref=payload.version_id, actor_user_id=user.user_id,
+    )
     db.commit()
     return _state(db, user.current_tenant_id)
 

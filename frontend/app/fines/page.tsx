@@ -2,6 +2,7 @@ import { MobileFines } from "@/components/mobile/areas/mobile-finances";
 import { ResponsiveView } from "@/components/mobile/responsive-view";
 import { redirect } from "next/navigation";
 
+import { InboxSubjectSeen } from "@/components/notifications/inbox-subject-seen";
 import { AppShell } from "@/components/ui/app-shell";
 import { FinesView } from "@/components/finances/fines-view";
 import { FINES_PAGE_SIZE } from "@/components/finances/fines-model";
@@ -27,6 +28,8 @@ export default async function FinesPage() {
 
   return (
     <AppShell initialSession={session}>
+      {/* Link aus einer Benachrichtigung oder Mail (?fine=<id>): Busse angesehen */}
+      <InboxSubjectSeen type="fine" fromQuery="fine" />
       <ResponsiveView
         mobile={<MobileFines initialFines={fines} initialTodoFines={todoFines} todoFinesWritable={todoFinesAccess === "full"} accounts={accounts} canWrite={canWrite} ownOnly={!can(session, "reports.personal")} />}
         desktop={

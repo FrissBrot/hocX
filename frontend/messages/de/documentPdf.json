@@ -484,7 +484,8 @@
       "protocol_changes": "Protokoll-Änderungen",
       "dpa_acceptances": "Auftragsbearbeitungsvertrag",
       "claude_connections": "Claude-Verbindungen",
-      "claude_access_log": "Claude-Zugriffsprotokoll"
+      "claude_access_log": "Claude-Zugriffsprotokoll",
+      "inbox": "Benachrichtigungen in hocX"
     },
     "col": {
       "first_name": "Vorname",
@@ -575,7 +576,9 @@
       "tool": "Werkzeug",
       "area": "Bereich",
       "deny_reason": "Grund",
-      "object_count": "Anzahl Objekte"
+      "object_count": "Anzahl Objekte",
+      "read_at": "Gelesen am",
+      "resolved_at": "Erledigt am"
     },
     "file": {
       "workbook": "Auskunft",

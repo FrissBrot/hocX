@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 from html import escape
+from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 from app.core import geoip
@@ -323,6 +324,16 @@ def _todo_line(lang: str, item: dict) -> str:
     return " · ".join(parts)
 
 
+def _subject_link(base_url: str, path: str, param: str, items: list[dict]) -> str:
+    """Link der Mail (1.11): betrifft sie genau ein Subjekt, führt er direkt darauf (z. B.
+    /todos?todo=<id>) - beim Öffnen gilt die Benachrichtigung in der App dann als gelesen.
+    Mehrere Subjekte: die Liste."""
+    refs = {str(item["ref"]) for item in items if item.get("ref")}
+    if len(refs) == 1 and len(items) >= 1 and all(item.get("ref") for item in items):
+        return f"{base_url}{path}?{urlencode({param: refs.pop()})}"
+    return f"{base_url}{path}"
+
+
 def render_group(
     *, lang: str, group: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
     brand: Brand | None = None,
@@ -330,7 +341,7 @@ def render_group(
     brand = brand or Brand(tenant_name)
     greeting = text(lang, "email.greeting", name=recipient_name)
     intro = text(lang, INTRO_KEYS[group], tenant=tenant_name)
-    link = f"{base_url}/todos" if base_url and can_login else None
+    link = _subject_link(base_url, "/todos", "todo", items) if base_url and can_login else None
     html_parts = [
         _kicker(text(lang, KICKER_KEYS[group]), GREEN if group == "todo.done" else NAVY),
         _title(text(lang, TITLE_KEYS[group])),
@@ -430,7 +441,7 @@ def render_fine_upcoming(
         plain += [f"- {entry['task']} · {text(lang, 'email.todo.due', date=_fmt(entry['due']))}" for entry in others]
         plain.append("")
     if base_url and can_login:
-        link = f"{base_url}/todos"
+        link = _subject_link(base_url, "/todos", "todo", items)
         html_parts.append(_button(text(lang, "email.fine.openTodo"), link))
         plain += [f"{text(lang, 'email.fine.openTodo')}: {link}", ""]
     subject = text(lang, "email.fine.upcomingSubject", tenant=tenant_name, days=days_left) if days_left != 1 else text(lang, "email.fine.upcomingSubjectOne", tenant=tenant_name)
@@ -495,7 +506,7 @@ def render_fine_issued(
     html_parts.append(_p(escape(payment), size=14, color=MUTED))
     plain += [payment, ""]
     if base_url and can_login:
-        link = f"{base_url}/fines"
+        link = _subject_link(base_url, "/fines", "fine", items)
         html_parts.append(_button(text(lang, "email.fine.openFines"), link))
         plain += [f"{text(lang, 'email.fine.openFines')}: {link}", ""]
     subject = _plural(lang, "email.fine.issuedSubject", len(items), tenant=tenant_name, amount=money(total_new, currency))

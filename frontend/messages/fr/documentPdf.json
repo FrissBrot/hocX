@@ -484,7 +484,8 @@
       "protocol_changes": "Modifications de procès-verbaux",
       "dpa_acceptances": "Contrat de sous-traitance",
       "claude_connections": "Connexions Claude",
-      "claude_access_log": "Journal d’accès Claude"
+      "claude_access_log": "Journal d’accès Claude",
+      "inbox": "Notifications dans hocX"
     },
     "col": {
       "first_name": "Prénom",
@@ -575,7 +576,9 @@
       "tool": "Outil",
       "area": "Domaine",
       "deny_reason": "Motif",
-      "object_count": "Nombre d’objets"
+      "object_count": "Nombre d’objets",
+      "read_at": "Lue le",
+      "resolved_at": "Réglée le"
     },
     "file": {
       "workbook": "Rapport de données",

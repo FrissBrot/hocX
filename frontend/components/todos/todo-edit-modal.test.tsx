@@ -12,6 +12,9 @@ vi.mock("@/lib/api/client", () => ({
     ((url.endsWith('/details') || url.endsWith('/submission')) && !init?.method) || url.startsWith('/api/files') ? sideApi(url, init) : api(url, init),
 }));
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toast }));
+// Benachrichtigungen (1.11): Öffnen meldet die Pendenz als angesehen - hier nur mitschreiben
+const inboxSeen = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/inbox/inbox-store", () => ({ useInboxSubjectSeen: (type: string, ref: string) => inboxSeen(type, ref) }));
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn().mockResolvedValue(true), useChoice: () => vi.fn().mockResolvedValue("cancel") }));
@@ -33,6 +36,11 @@ beforeEach(() => {
   sideApi.mockImplementation((url: string) => Promise.resolve(url.startsWith('/api/files') ? files : { notes: '', files: [] }));
 });
 beforeEach(() => { vi.clearAllMocks(); api.mockResolvedValue({ ...todo, task: 'Neue Aufgabe', todo_status_id: 2, todo_status_code: 'in_progress' }); });
+it('marks own notifications about the todo as seen when it opens', () => {
+  mount();
+  expect(inboxSeen).toHaveBeenCalledWith('todo', todo.id);
+});
+
 it('discards edits on cancel without writing to the API', () => {
   mount();
   fireEvent.change(screen.getByLabelText('Aufgabe'), { target: { value: 'Neue Aufgabe' } });

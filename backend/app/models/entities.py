@@ -2682,6 +2682,47 @@ class Notification(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 
 
+class InboxItem(Base):
+    """Benachrichtigung in der App je Person und Subjekt (Migration 0540, app/notifications/inbox.py).
+    Anlegen nur über app.notifications.publish; gleiche Ereignisse zum selben offenen Subjekt
+    werden gebündelt (event_count)."""
+
+    __tablename__ = "inbox_item"
+    __table_args__ = (
+        CheckConstraint("char_length(title) <= 300", name="ck_inbox_item_title"),
+        CheckConstraint("jsonb_typeof(params) = 'object'", name="ck_inbox_item_params"),
+        CheckConstraint("event_count >= 1", name="ck_inbox_item_count"),
+        CheckConstraint(
+            "char_length(subject_type) BETWEEN 1 AND 40 AND char_length(subject_ref) BETWEEN 1 AND 80", name="ck_inbox_item_subject",
+        ),
+        Index(
+            "idx_inbox_item_open", "user_id", "bundle_key", unique=True,
+            postgresql_where=text("read_at IS NULL AND resolved_at IS NULL"),
+        ),
+        Index("idx_inbox_item_user", "user_id", text("updated_at DESC"), text("id DESC")),
+        Index("idx_inbox_item_subject", "subject_type", "subject_ref", postgresql_where=text("read_at IS NULL AND resolved_at IS NULL")),
+        Index("idx_inbox_item_tenant", "tenant_id"),
+        Index("idx_inbox_item_created", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()"))
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="CASCADE"), nullable=False)
+    category: Mapped[str] = mapped_column(Text, nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    subject_type: Mapped[str] = mapped_column(Text, nullable=False)
+    subject_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    bundle_key: Mapped[str] = mapped_column(Text, nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    params: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"), default=dict)
+    event_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class SubmissionAccessToken(Base):
     """Persönlicher Link einer verantwortlichen Person auf ihr Element einer Abgabe (Migration
     0181, docs/SUBMISSION_OWNER_ACCESS.md). Nur der SHA-256-Hash wird gespeichert; das Token
@@ -2808,6 +2849,8 @@ class NotificationPreference(Base):
     user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="CASCADE"), nullable=False)
     category: Mapped[str] = mapped_column(Text, nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # Kanal «In hocX» (Migration 0540); ``enabled`` ist der Kanal E-Mail
+    app_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 
 

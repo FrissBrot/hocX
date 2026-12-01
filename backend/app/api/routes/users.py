@@ -501,7 +501,7 @@ def revoke_my_other_sessions(response: Response, db: Session = Depends(get_db), 
 
 @router.get("/me/notification-preferences", response_model=NotificationPreferencesRead)
 def get_my_notification_preferences(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    """Eigene E-Mail-Benachrichtigungen (eigene Daten, keine Permission nötig)."""
+    """Eigene Benachrichtigungen je Kategorie und Kanal (eigene Daten, keine Permission nötig)."""
     if user.current_tenant_id is None:
         raise HTTPException(status_code=400, detail="No active tenant")
     return notification_preferences.read(db, user.user_id, user.current_tenant_id)
@@ -515,6 +515,9 @@ def put_my_notification_preferences(
         raise HTTPException(status_code=400, detail="No active tenant")
     try:
         return notification_preferences.write(db, user.user_id, user.current_tenant_id, payload)
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Preferences could not be saved") from exc

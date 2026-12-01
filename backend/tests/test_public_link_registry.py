@@ -24,7 +24,7 @@ from tests.factories import make_current_user, make_participant, make_tenant
 
 # Zeitstempel (token_created_at …) sind kein Token
 TOKEN_COLUMN = re.compile(r"(^|_)(token|slug|secret)(_|$)")
-AUTH_DEPENDENCIES = {"get_current_user", "get_current_admin", "require_admin_write", "require_admin_owner"}
+AUTH_DEPENDENCIES = {"get_current_user", "get_current_user_passive", "get_current_admin", "require_admin_write", "require_admin_owner"}
 
 
 def _covered_columns() -> set[str]:

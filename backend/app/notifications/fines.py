@@ -114,7 +114,7 @@ def issued_items_for(db: Session, notifications: list[Notification], recipient_i
             if fine is None or fine.status != "pending" or fine.participant_id != recipient_id:
                 continue
             items[notification.id] = {
-                "type": "attendance", "fine_type": fine.fine_type, "amount": Decimal(str(fine.amount)), "currency": currency,
+                "ref": str(fine.public_id), "type": "attendance", "fine_type": fine.fine_type, "amount": Decimal(str(fine.amount)), "currency": currency,
                 "protocol_title": row.title or "", "protocol_date": row.protocol_date, "protocol_number": row.protocol_number or "",
                 "issued_on": _local_date(notification.created_at),
             }
@@ -123,7 +123,7 @@ def issued_items_for(db: Session, notifications: list[Notification], recipient_i
             if fine is None or fine.status != "pending" or fine.participant_id != recipient_id:
                 continue
             items[notification.id] = {
-                "type": "todo", "task": fine.task_snapshot or "", "due": fine.due_date, "rule_name": fine.rule_name_snapshot,
+                "ref": str(fine.public_id), "type": "todo", "task": fine.task_snapshot or "", "due": fine.due_date, "rule_name": fine.rule_name_snapshot,
                 "tariff_name": fine.tariff_name_snapshot, "amount": Decimal(str(fine.amount)), "currency": currency,
                 "issued_on": _local_date(notification.created_at),
             }
@@ -226,7 +226,7 @@ def upcoming_items_for(db: Session, notifications: list[Notification], recipient
             continue
         rule = getattr(evaluation, "rule", None)
         items[notification.id] = {
-            "task": todo.task, "due": due, "days_left": max((due - today).days, 0), "steps": steps,
+            "ref": str(todo.public_id), "task": todo.task, "due": due, "days_left": max((due - today).days, 0), "steps": steps,
             "currency": _currency(db, todo.tenant_id), "rule_name": rule.name if rule else None, "fixed": rule is None,
             "source": row.task_package_name or (row.protocol_number if row.protocol_id else None),
         }

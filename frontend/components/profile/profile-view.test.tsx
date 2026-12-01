@@ -47,9 +47,9 @@ const me = {
 
 const notifications: NotificationPreferences = {
   preferences: [
-    { category: "todo_new", enabled: true },
-    { category: "exports", enabled: true },
-    { category: "security_logins", enabled: false },
+    { category: "todo_new", enabled: true, app_enabled: true, mail_locked: false, mail_available: true, app_available: true },
+    { category: "exports", enabled: true, app_enabled: true, mail_locked: false, mail_available: true, app_available: true },
+    { category: "security_logins", enabled: false, app_enabled: true, mail_locked: false, mail_available: true, app_available: true },
   ],
   has_email: true,
   email_enabled: true,
@@ -161,10 +161,11 @@ describe("Bereich Benachrichtigungen", () => {
   it("gruppiert die Schalter und nennt die Empfangsadresse", () => {
     renderView("notifications");
     expect(screen.getByText("E-Mails gehen an lena@example.org. Änderungen werden sofort gespeichert.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Aufgaben" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Abgaben, Importe und Verbindungen" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Pendenzen und Bussen" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Abgaben und Erledigtes" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Sicherheit" })).toBeInTheDocument();
-    expect(screen.getAllByRole("switch")).toHaveLength(3);
+    // je Kategorie «In hocX» und «E-Mail»
+    expect(screen.getAllByRole("switch")).toHaveLength(6);
     // Vorgeladen: kein zusätzlicher Abruf
     expect(api).not.toHaveBeenCalled();
   });

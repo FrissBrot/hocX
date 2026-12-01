@@ -752,6 +752,10 @@
       "auth_mfa_abandoned": {
         "title": "Record abandoned sign-ins",
         "description": "Every minute: records sign-in tickets that expired after a correct password without a second factor as a neutral security event (no alert, no email)."
+      },
+      "inbox_maintenance": {
+        "title": "Clean up in-app notifications",
+        "description": "Deletes in-app notifications after 90 days and marks open entries as done whose task, fine or export is no longer current (hourly)."
       }
     },
     "kpis": {

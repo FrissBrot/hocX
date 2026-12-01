@@ -280,7 +280,7 @@ def items_for(db: Session, notifications: list, recipient_id: int, *, base_url: 
                 todo.tenant_id == notification.tenant_id and not todo.pending_delete and row.todo_status_code == "done"
                 and recipient_id in assignees and completed == notification.payload.get("completed")
             ):
-                items[notification.id] = {"kind": notification.kind, "task": todo.task, "due": None, "submitted": todo.completed_at, "source": None}
+                items[notification.id] = {"kind": notification.kind, "task": todo.task, "due": None, "submitted": todo.completed_at, "source": None, "ref": str(todo.public_id)}
             continue
         if (
             todo.tenant_id != notification.tenant_id or todo.pending_delete or row.todo_status_code not in OPEN_STATUS_CODES
@@ -294,6 +294,7 @@ def items_for(db: Session, notifications: list, recipient_id: int, *, base_url: 
         if offset is not None and today != due + timedelta(days=offset):
             continue
         items[notification.id] = {
+            "ref": str(todo.public_id),
             "kind": notification.kind,
             "task": todo.task,
             "due": due,

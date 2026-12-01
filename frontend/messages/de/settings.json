@@ -5,7 +5,7 @@
       "download": "Meine Daten herunterladen"
     },
     "notifications": {
-      "description": "Welche E-Mails du von deiner Organisation bekommst. Wir schicken bewusst wenig: neue Aufgaben gesammelt und je Aufgabe eine Erinnerung vor und nach der Fälligkeit.",
+      "description": "Wo du erfährst, was in deiner Organisation für dich passiert: in hocX (Glocke oben rechts), per E-Mail oder beides. Mehrere Ereignisse zur gleichen Sache fassen wir zusammen.",
       "loading": "Wird geladen …",
       "loadFailed": "Einstellungen konnten nicht geladen werden.",
       "saveFailed": "Einstellung konnte nicht gespeichert werden.",
@@ -14,7 +14,7 @@
       "category": {
         "todo_new": {
           "label": "Neue Aufgaben",
-          "hint": "Sammelmail, wenn du neue Aufgaben bekommst. Aufgaben aus einem Protokoll kommen, sobald es abgeschlossen ist."
+          "hint": "Gesammelt. Aufgaben aus einem Protokoll kommen, sobald es abgeschlossen ist."
         },
         "todo_reminders": {
           "label": "Erinnerungen an Aufgaben",
@@ -22,7 +22,7 @@
         },
         "fines": {
           "label": "Bussen",
-          "hint": "«Busse droht» 3 Tage vor der Fälligkeit einer Aufgabe mit Busse (statt der normalen Erinnerung) und eine Mail, wenn dir Bussen verrechnet werden."
+          "hint": "«Busse droht» 3 Tage vor der Fälligkeit einer Aufgabe mit Busse (statt der normalen Erinnerung) und wenn dir Bussen verrechnet werden."
         },
         "todo_submissions": {
           "label": "Abgabe eingegangen",
@@ -34,7 +34,7 @@
         },
         "exports": {
           "label": "Datenexport fertig",
-          "hint": "Nur wenn du einen Gesamtexport bestellst: Mail, sobald er bereitliegt oder fehlgeschlagen ist."
+          "hint": "Nur wenn du einen Gesamtexport bestellst: sobald er bereitliegt oder fehlgeschlagen ist."
         },
         "security_logins": {
           "label": "Anmeldung von neuem Gerät",
@@ -55,20 +55,43 @@
         "platform_announcements": {
           "label": "Mitteilungen des Betreibers",
           "hint": "Hinweise des hocX-Betreibers an die Verwaltung, z. B. zu Wartungen oder Änderungen. Nur für Personen, die die Einstellungen der Organisation verwalten."
+        },
+        "account": {
+          "label": "Konto und Sicherheit",
+          "hint": "Passwort oder zweiter Faktor geändert, verdächtige Anmeldungen, Claude-Verbindungen. Per E-Mail immer."
+        },
+        "platform_notices": {
+          "label": "Vertrag, Rechnungen und Datenschutz",
+          "hint": "Neue AVV-Version, Zahlungserinnerungen, Änderungen bei Unterauftragsbearbeitern. Per E-Mail immer."
+        },
+        "storage_alerts": {
+          "label": "Speicher",
+          "hint": "Ab 80 % und ab 95 % Belegung des Speichers. Nur in hocX."
         }
       },
-      "securityNote": "Sicherheitshinweise (Passwort oder zweiter Faktor geändert, verdächtige Anmeldungen, viele Fehlversuche) und Links zum Zurücksetzen des Passworts bekommst du immer.",
+      "securityNote": "Sicherheitshinweise (Passwort oder zweiter Faktor geändert, verdächtige Anmeldungen, viele Fehlversuche) und Links zum Zurücksetzen des Passworts bekommst du immer per E-Mail. Mitglieder ohne Login bekommen keine Benachrichtigungen in hocX. Was schon als Aufgabe auf der Übersicht steht, erscheint nicht zusätzlich.",
       "platformOffTitle": "E-Mail-Versand nicht eingerichtet",
       "sentTo": "E-Mails gehen an {email}. Änderungen werden sofort gespeichert.",
       "groups": {
-        "tasks": "Aufgaben",
-        "submissions": "Abgaben, Importe und Verbindungen",
+        "tasks": "Pendenzen und Bussen",
+        "submissions": "Abgaben und Erledigtes",
         "security": "Sicherheit",
-        "other": "Weitere"
+        "other": "Weitere",
+        "connections": "Verbindungen",
+        "org": "Organisation"
       },
       "columnNotification": "Benachrichtigung",
       "columnEmail": "E-Mail",
-      "alwaysTitle": "Immer per E-Mail"
+      "alwaysTitle": "Immer per E-Mail",
+      "columnApp": "In hocX",
+      "always": "Immer",
+      "alwaysHint": "Diese Hinweise kommen immer per E-Mail.",
+      "switchApp": "{name} in hocX",
+      "switchMail": "{name} per E-Mail",
+      "noMail": "{name}: nicht per E-Mail verfügbar",
+      "noApp": "{name}: nicht in hocX verfügbar",
+      "oneChannel": "Mindestens ein Weg bleibt eingeschaltet.",
+      "adminOnly": "Nur Admins"
     }
   },
   "logoutFailed": "Abmelden fehlgeschlagen. Bitte erneut versuchen.",

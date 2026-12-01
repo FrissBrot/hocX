@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 849 (Plattform-Admin: 231)
+- Routen gesamt: 854 (Plattform-Admin: 231)
 - Mandanten-Routen mit Rechteprüfung: 513
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 105
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 110
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 34
 
@@ -119,6 +119,11 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/cloud-import/oauth/{provider_key}/callback` | OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import) |
 | `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) |
 | `GET /api/fines/open-summary` | Summe der eigenen Bussen; alle nur mit reports.personal (im Rumpf, wie list_fines) |
+| `GET /api/inbox` | eigene Benachrichtigungen in der App |
+| `POST /api/inbox/items/{item_id}/read` | eigene Benachrichtigung gelesen/ungelesen |
+| `POST /api/inbox/read-all` | eigene Benachrichtigungen alle gelesen |
+| `POST /api/inbox/seen` | eigene Benachrichtigungen zu einem geöffneten Subjekt gelesen |
+| `GET /api/inbox/summary` | eigene Benachrichtigungen in der App (Zähler) |
 | `GET /api/public/caldav-profile` | nur 303 auf die öffentliche Seite /connections/apple-profile, liefert keine Daten |
 | `POST /api/public/caldav-profile` | Apple-Profil: Einmal-Ticket im POST-Body (10 min, einmalig) + Rate-Limit; Person frisch aufgelöst (meetings.read in caldav.connections._resolve_user) |
 | `GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig` | Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit |
@@ -451,6 +456,11 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/fines/{fine_id}/collect` | fines.manage |
 | `POST /api/fines/{fine_id}/reopen` | fines.manage |
 | `POST /api/fines/{fine_id}/restore` | fines.manage |
+| `GET /api/inbox` | eigene Benachrichtigungen in der App |
+| `POST /api/inbox/items/{item_id}/read` | eigene Benachrichtigung gelesen/ungelesen |
+| `POST /api/inbox/read-all` | eigene Benachrichtigungen alle gelesen |
+| `POST /api/inbox/seen` | eigene Benachrichtigungen zu einem geöffneten Subjekt gelesen |
+| `GET /api/inbox/summary` | eigene Benachrichtigungen in der App (Zähler) |
 | `GET /api/integrations/connections` | integrations.manage |
 | `POST /api/integrations/connections` | integrations.manage |
 | `POST /api/integrations/connections/upload` | integrations.manage |
