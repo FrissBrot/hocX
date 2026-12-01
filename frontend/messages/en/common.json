@@ -222,7 +222,7 @@
     "claude_access": "Claude access"
   },
   "featureDescriptions": {
-    "finance": "Cash book, membership fees and fines",
+    "finance": "Cash book and fines",
     "abgabebox": "Public upload page for participant submissions",
     "custom_domain": "Your own domain instead of the hocX default domain (set up by hocX)",
     "verify_domain": "Your own domain for the public authenticity check (e.g. verify.club.ch)",

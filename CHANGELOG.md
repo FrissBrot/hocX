@@ -135,6 +135,10 @@ Ausbau des Adminportals. Enthält alle Korrekturen aus 1.9.1.
 
 ### Geändert
 
+- **Modul «Finanzen» ohne «Beiträge» beschrieben**: «Kassenbuch und Bussen» (alle Sprachen, Website
+  und Adminportal; Migration `0492_finance_feature_desc` passt die gespeicherte Beschreibung an, sofern
+  sie nicht von Hand geändert wurde). Mitgliederbeiträge gibt es in hocX nicht; die Beschreibung
+  versprach sie bisher. Das Beispiel auf der Website zeigt statt «Beiträge Juli» eine Spende.
 - **Login-Adressen erst nach Bestätigung (kein Rückschluss auf andere Vereine).** Ob eine Adresse auf
   hocX schon einen Login hat, erfährt eine Vereins-Verwaltung nicht mehr:
   - Einladungen gehen immer raus und stehen auf «eingeladen»; den Grund «E-Mail wird schon für einen
@@ -239,7 +243,7 @@ Ausbau des Adminportals. Enthält alle Korrekturen aus 1.9.1.
 
 ### Wichtig beim Update
 
-Kurz: `./scripts/deploy.sh prod` genügt; die Migrationen `0400` bis `0491` laufen automatisch.
+Kurz: `./scripts/deploy.sh prod` genügt; die Migrationen `0400` bis `0492` laufen automatisch.
 
 1. **Abgabebox mit Videos**: neue optionale Variablen `VIDEO_UPLOADS_ENABLED` (Standard an) und
    `ABGABEBOX_LARGE_SCAN_WAIT_SECONDS` (Standard 60). Das Volume `abgabebox_upload_tmp` braucht Platz
