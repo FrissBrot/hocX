@@ -90,7 +90,7 @@ export default function (data) {
     files.push({ name: `storm-${marker}.jpg`, data: uniqueImage(marker) });
   }
   // Captcha-Sitzung als Header (1.10): der Server prüft sie vor dem Body. Alle VUs kommen von einer
-  // Adresse - für den Sturm ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE hochsetzen (Standard 1 je Absender).
+  // Adresse - für den Sturm ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE hochsetzen (Standard 4 je Absender) und ggf. ABGABEBOX_UPLOAD_SLOTS_PER_LINK.
   const form = multipart({ include_gps: "true" }, files);
   const started = Date.now();
   const res = http.post(`${base}/upload`, form.body, {

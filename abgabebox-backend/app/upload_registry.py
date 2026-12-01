@@ -116,18 +116,30 @@ class UploadRegistry:
             if not alive[key] or now - float(entry.get("created", 0)) > self.max_age_seconds:
                 del entries[entry_id]
 
-    def register(self, source: str, *, per_source_max: int | None) -> str | None:
-        """Neuer Platz für ``source`` (Rohschlüssel, wird hier gehasht); None, wenn der Absender
-        schon ``per_source_max`` Plätze belegt (wartend oder aktiv)."""
+    def register(
+        self, source: str, *, per_source_max: int | None, link: str | None = None, per_link_max: int | None = None,
+        total_max: int | None = None,
+    ) -> str | None:
+        """Neuer Platz für ``source`` (Rohschlüssel, wird hier gehasht); None, wenn der Absender schon
+        ``per_source_max``, der Abgabe-Link (``link``, ebenfalls gehasht) schon ``per_link_max`` oder
+        die Plattform schon ``total_max`` Uploads annimmt."""
         fingerprint = source_fingerprint(source)
+        link_fingerprint = source_fingerprint(f"link:{link}") if link else ""
         pid, start = self._me()
         with self._locked() as entries:
             for pending in list(self._pending_release):
                 entries.pop(pending, None)
+            if total_max is not None and len(entries) >= total_max:
+                return None
             if per_source_max is not None and sum(1 for e in entries.values() if e.get("source") == fingerprint) >= per_source_max:
                 return None
+            if link_fingerprint and per_link_max is not None and sum(
+                1 for e in entries.values() if e.get("link") == link_fingerprint
+            ) >= per_link_max:
+                return None
             entry_id = secrets.token_hex(8)
-            entries[entry_id] = {"pid": pid, "start": start, "source": fingerprint, "bytes": 0, "created": time.time()}
+            entries[entry_id] = {"pid": pid, "start": start, "source": fingerprint, "link": link_fingerprint, "bytes": 0,
+                                 "created": time.time()}
             return entry_id
 
     def reserve(self, entry_id: str, needed: int, *, free_bytes: Callable[[], int], keep_free: int) -> bool:

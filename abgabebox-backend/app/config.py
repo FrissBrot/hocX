@@ -84,7 +84,8 @@ class Settings(BaseSettings):
     # to 1000 files. Enforced in routes/public.py's upload() before any file is read or scanned,
     # regardless of what max_files_per_element says.
     max_files_per_upload_request: int = Field(default=50, ge=1, le=50, validation_alias="ABGABEBOX_MAX_FILES_PER_UPLOAD_REQUEST")
-    # Gleichzeitig verarbeitete Uploads je uvicorn-Worker (Concurrency-Audit CONC-007). Seit 1.10 liegt
+    # Gleichzeitig verarbeitete Uploads je uvicorn-Worker (Concurrency-Audit CONC-007; seit 1.10 nur
+    # die Verarbeitung nach dem Empfang, routes/public.py::upload). Seit 1.10 liegt
     # ein Upload Datei für Datei auf der Platte (/tmp-Volume); im Speicher höchstens ein Bild (bis
     # 100 MB) für Metadaten/GPS. 2 je Worker passen in das 1-GiB-Budget des Containers. Weitere
     # Uploads warten bis upload_slot_wait_seconds auf einen freien Platz, statt sofort 503 zu bekommen.
@@ -93,7 +94,12 @@ class Settings(BaseSettings):
     # Abgabebox-Schutz (Security-Review 1.10): wartende oder laufende Uploads je Absender (IPv4 bzw.
     # IPv6-/64) über alle Worker; Gesamtfrist eines Uploads und Mindestrate nach einer Minute Anlauf
     # (32 KiB/s), sonst 408 - ein tröpfelnder Client hält keinen Platz und keine Platzreserve fest.
-    upload_slots_per_source: int = Field(default=1, ge=1, le=8, validation_alias="ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE")
+    # Standard 4: im Lager-WLAN laden viele Kinder hinter einer Adresse hoch (Entscheid 1.10)
+    upload_slots_per_source: int = Field(default=4, ge=1, le=64, validation_alias="ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE")
+    # Gleichzeitige Empfänge je Abgabe-Link und plattformweit (Empfang belegt keinen der knappen
+    # Verarbeitungsplätze mehr, nur Platzreserve auf der Platte)
+    upload_slots_per_link: int = Field(default=8, ge=1, le=256, validation_alias="ABGABEBOX_UPLOAD_SLOTS_PER_LINK")
+    upload_max_receiving: int = Field(default=32, ge=1, le=1024, validation_alias="ABGABEBOX_UPLOAD_MAX_RECEIVING")
     upload_max_seconds: float = Field(default=3600.0, ge=60, le=4 * 3600, validation_alias="ABGABEBOX_UPLOAD_MAX_SECONDS")
     upload_min_bytes_per_second: int = Field(default=32768, ge=0, le=10 * 1024**2, validation_alias="ABGABEBOX_UPLOAD_MIN_BYTES_PER_SECOND")
     # Betriebsschalter wie im Backend (VIDEO_UPLOADS_ENABLED, 1.8/1.10): aus = keine Videos (.mp4/.m4v/.mov)

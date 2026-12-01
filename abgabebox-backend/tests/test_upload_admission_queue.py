@@ -323,3 +323,82 @@ def test_fast_upload_passes_rate_check():
     scope = {"type": "http", "method": "POST", "path": UPLOAD, "headers": [(b"content-length", b"300")]}
     asyncio.run(middleware(scope, receive, _collect(statuses)))
     assert statuses == [200]
+
+
+def test_slow_senders_do_not_block_other_uploads(tmp_path):
+    """Entscheid M1: Empfang belegt keine knappen Plätze mehr - vier Absender, die nur tröpfeln,
+    halten einen fünften schnellen Upload nicht auf."""
+    from app.upload_registry import UploadRegistry
+
+    statuses: dict = {}
+    stalled = asyncio.Event()
+
+    async def app(scope, receive, send):
+        while True:
+            message = await receive()
+            if not message.get("more_body"):
+                break
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b""})
+
+    middleware = UploadAdmissionMiddleware(
+        app, path="/api/public/", path_suffix="/upload", max_bytes=10_000, disk_reserve_bytes=0,
+        registry=UploadRegistry(tmp_path, max_age_seconds=60), slots_per_source=4, slots_per_link=8, max_receiving=32,
+        source_of=lambda scope: dict(scope["headers"])[b"x-src"].decode(), link_of=lambda scope: "link",
+    )
+
+    def scope(source):
+        return {"type": "http", "method": "POST", "path": UPLOAD, "headers": [(b"content-length", b"100"), (b"x-src", source)]}
+
+    async def slow():
+        await stalled.wait()
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def run(name, receive):
+        async def send(message):
+            if message["type"] == "http.response.start":
+                statuses[name] = message["status"]
+        await middleware(scope(name.encode()), receive, send)
+
+    async def scenario():
+        slow_tasks = [asyncio.create_task(run(f"slow{i}", slow)) for i in range(4)]
+        await asyncio.sleep(0.05)
+        await asyncio.wait_for(run("fast", _receive), timeout=2)
+        assert statuses == {"fast": 200}
+        stalled.set()
+        await asyncio.gather(*slow_tasks)
+
+    asyncio.run(scenario())
+    assert len(statuses) == 5 and set(statuses.values()) == {200}
+
+
+def test_registry_limits_per_link_and_platform(tmp_path):
+    from app.upload_registry import UploadRegistry
+
+    registry = UploadRegistry(tmp_path, max_age_seconds=60)
+    first = [registry.register(f"s{i}", per_source_max=4, link="a", per_link_max=2, total_max=3) for i in range(3)]
+    assert first[0] and first[1] and first[2] is None  # dritter Upload über denselben Link
+    assert registry.register("s9", per_source_max=4, link="b", per_link_max=2, total_max=3)
+    assert registry.register("s10", per_source_max=4, link="c", per_link_max=2, total_max=3) is None  # Plattform voll
+    registry.release(first[0])
+    assert registry.register("s11", per_source_max=4, link="c", per_link_max=2, total_max=3)
+
+
+def test_processing_slots_are_taken_only_after_receiving(monkeypatch):
+    """Die knappen Verarbeitungsplätze sitzen in der Route: belegt → 503 upload_busy nach der Wartezeit."""
+    import pytest
+
+    from app.public_errors import PublicError
+    from app.routes import public
+
+    monkeypatch.setattr(public.settings, "upload_concurrency", 1)
+    monkeypatch.setattr(public.settings, "upload_slot_wait_seconds", 0.05)
+    monkeypatch.setattr(public, "_PROCESSING_SLOTS", {})
+
+    async def scenario():
+        await public._processing_semaphore().acquire()
+        with pytest.raises(PublicError) as error:
+            await public.upload(None, "t", "a", "e", files=[], include_gps=True, captcha_session_token="", db=None)
+        assert error.value.status_code == 503 and error.value.code == "upload_busy"
+
+    asyncio.run(scenario())
