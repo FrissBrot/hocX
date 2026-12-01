@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.core.client_ip import rate_limit_source
-from app.core.db import get_db
+from app.core.db import get_db, system_scope_dependency
 from app.core.error_log import record_system_error
 from app.core.permissions import P
 from app.core.rate_limit import enforce_rate_limit
@@ -204,14 +204,14 @@ def _redirect(location: str) -> Response:
     return Response(status_code=303, headers={"Location": location, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
 
 
-@router.get("/public/caldav-profile")
+@router.get("/public/caldav-profile", dependencies=[Depends(system_scope_dependency("public_link:caldav_profile"))])
 def caldav_profile_page_redirect():
     """Ein GET auf die POST-Route (Lesezeichen, ältere Safari-Nachlade-Anfrage) führt freundlich auf
     die Seite statt auf 405 JSON. Ohne Ticket im Fragment erklärt die Seite, wie es weitergeht."""
     return _redirect(PROFILE_PAGE)
 
 
-@router.post("/public/caldav-profile")
+@router.post("/public/caldav-profile", dependencies=[Depends(system_scope_dependency("public_link:caldav_profile"))])
 async def download_caldav_profile(request: Request, db: Session = Depends(get_db)):
     """Formular-POST der Seite /connections/apple-profile (Token aus dem URL-Fragment) oder direkt aus
     dem Assistenten. Einmalig: das Ticket ist danach verbraucht. Antwort: 303 auf den kurzlebigen
@@ -237,7 +237,7 @@ async def download_caldav_profile(request: Request, db: Session = Depends(get_db
     return await run_in_threadpool(_profile_response, db, token, host_header, request.url.scheme, request)
 
 
-@router.get("/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig")
+@router.get("/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig", dependencies=[Depends(system_scope_dependency("public_link:caldav_profile"))])
 def fetch_caldav_profile(download_id: str, request: Request, db: Session = Depends(get_db)):
     """Kurzlebiger Download nach dem POST (TTL und Abrufzahl: profile_download). Unbekannt,
     abgelaufen oder zu oft abgerufen: gleiche Antwort, zurück auf die Seite mit Hinweis."""
