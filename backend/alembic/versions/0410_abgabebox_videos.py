@@ -1,10 +1,11 @@
 """Videos in der Abgabebox (hocX 1.10): Grenze je Abgabe + Übergabe an die Video-Verarbeitung
 
 - ``submission_assignment.max_video_size_mb`` (1-1024, Standard 1024 = Grenze der Galerie): eigene
-  Grenze für Videos (.mp4/.m4v/.mov), weil ``max_file_size_mb`` höchstens 100 MB erlaubt.
-  **Bestandsschutz:** bestehende Abgaben bekommen ihre bisherige Dateigrenze, nehmen Videos also
-  nur so gross an wie bisher jede andere Datei (und nur, wenn die Endung erlaubt ist bzw. keine
-  Endungen eingeschränkt sind).
+  Grenze für Videos (.mp4/.m4v/.mov), weil ``max_file_size_mb`` höchstens 100 MB erlaubt. NULL =
+  die öffentliche Abgabebox nimmt keine Videos an.
+  **Bestandsschutz (Entscheid User 2026-11-30):** bestehende Abgaben bekommen NULL - sie nehmen
+  über die Abgabebox erst Videos an, wenn ein Admin das im Formular ausdrücklich einschaltet, auch
+  bei «alle Dateitypen». Neue Abgaben: Standard 1024, sofern die Endung erlaubt ist.
 - ``abgabebox_register_video(...)`` (SECURITY DEFINER, nur für hocx_abgabebox): legt für ein soeben
   in derselben Transaktion eingereichtes Video die ``video_asset``-Zeile an (Warteschlange des
   media-workers: Abspielkopie, Standbild, Vorschau) - nur für eine Datei des Mandanten hinter dem
@@ -102,12 +103,12 @@ $$
 
 
 def upgrade() -> None:
-    op.execute("ALTER TABLE submission_assignment ADD COLUMN max_video_size_mb integer NOT NULL DEFAULT 1024")
-    # Bestandsschutz: Videos höchstens so gross wie bisher jede andere Datei dieser Abgabe
-    op.execute("UPDATE submission_assignment SET max_video_size_mb = LEAST(GREATEST(max_file_size_mb, 1), 1024)")
+    # Bestand: NULL (Videos aus), erst danach der Standard für neue Abgaben
+    op.execute("ALTER TABLE submission_assignment ADD COLUMN max_video_size_mb integer")
+    op.execute("ALTER TABLE submission_assignment ALTER COLUMN max_video_size_mb SET DEFAULT 1024")
     op.execute(
         "ALTER TABLE submission_assignment ADD CONSTRAINT ck_submission_assignment_max_video_size "
-        "CHECK (max_video_size_mb BETWEEN 1 AND 1024)"
+        "CHECK (max_video_size_mb IS NULL OR max_video_size_mb BETWEEN 1 AND 1024)"
     )
     op.execute(REGISTER_VIDEO)
     op.execute(

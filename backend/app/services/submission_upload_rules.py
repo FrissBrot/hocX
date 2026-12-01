@@ -7,7 +7,9 @@ this mirrors its semantics so a file is judged the same way whichever door it ca
 - allowed_file_types: empty = any type, else the file's extension must be listed (compared
   literally, without the dot - "jpg" does not admit ".jpeg", exactly like the Abgabebox).
 - max_file_size_mb: per file; videos (.mp4/.m4v/.mov) use max_video_size_mb instead (up to the
-  gallery limit of 1 GiB, Migration 0410 - max_file_size_mb itself stays capped at 100 MB).
+  gallery limit of 1 GiB, Migration 0410 - max_file_size_mb itself stays capped at 100 MB). Is it
+  NULL (Abgaben from before 1.10 until an admin switches videos on), the public Abgabebox takes no
+  videos at all, while uploads inside the app keep their 1.8 behavior (max_file_size_mb).
 - max_files_per_element: cumulative over the element's whole lifetime (None = unlimited).
   Here that count is the Abgabebox's own submitted files *plus* files uploaded through the
   in-app windows with this same Bezug (gallery_image.submission_assignment_id/element_ref),

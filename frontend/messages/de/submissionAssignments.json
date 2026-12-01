@@ -512,6 +512,8 @@
     "maxFilesLabel": "Max. Dateien je Feld",
     "maxSizeLabel": "Max. Grösse je Datei",
     "maxVideoSizeLabel": "Max. Grösse je Video",
+    "videosEnabled": "Videos annehmen",
+    "videosOffHelp": "Videos sind für diese Abgabe ausgeschaltet. Einschalten, damit die Abgabebox MP4-, M4V- und MOV-Dateien annimmt.",
     "mb": "MB",
     "unlimitedSymbol": "∞",
     "autoCloseFirstUpload": "Nach erster Abgabe",

@@ -512,6 +512,8 @@
     "maxFilesLabel": "Max. file per campo",
     "maxSizeLabel": "Dimensione max. per file",
     "maxVideoSizeLabel": "Dimensione max. per video",
+    "videosEnabled": "Accetta video",
+    "videosOffHelp": "I video sono disattivati per questa consegna. Attivali perché la casella di consegna accetti file MP4, M4V e MOV.",
     "mb": "MB",
     "unlimitedSymbol": "∞",
     "autoCloseFirstUpload": "Dopo la prima consegna",

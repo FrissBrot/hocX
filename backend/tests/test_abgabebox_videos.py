@@ -134,6 +134,23 @@ def test_upload_rules_use_the_video_limit_for_videos():
     assert rules.max_bytes_for("bericht.pdf") == 20 * 1024 * 1024
 
 
+def test_videos_can_be_switched_off_per_assignment_and_in_app_uploads_keep_the_file_limit(db):
+    """NULL = Abgabebox ohne Videos (Bestand vor 1.10); In-App-Uploads messen Videos dann wie
+    bis 1.9 an max_file_size_mb."""
+    tenant = make_tenant(db)
+    assignment, _upload, _stored = submission_document(db, tenant.id, "a.pdf", b"%PDF-1.7\n", mime_type="application/pdf")
+    assignment.max_video_size_mb = None
+    db.flush()
+    db.refresh(assignment)
+    assert assignment.max_video_size_mb is None
+    assert db.scalar(text(
+        "SELECT column_default FROM information_schema.columns "
+        "WHERE table_name = 'submission_assignment' AND column_name = 'max_video_size_mb'"
+    )) == "1024"
+    rules = SubmissionUploadRules(allowed_extensions=frozenset(), max_file_size_mb=20, remaining=None, max_video_size_mb=None)
+    assert rules.check_size(21 * 1024 * 1024, "clip.mp4") == "zu gross (max. 20 MB)"
+
+
 def test_new_assignments_default_to_the_gallery_limit(db):
     tenant = make_tenant(db)
     assignment, _upload, _stored = submission_document(db, tenant.id, "a.pdf", b"%PDF-1.7\n", mime_type="application/pdf")

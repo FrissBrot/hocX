@@ -99,8 +99,9 @@ class SubmissionAssignmentBase(BaseModel):
     allowed_file_types: list[str] = Field(default_factory=list)
     max_files_per_element: int | None = Field(default=5, ge=1)
     max_file_size_mb: int = Field(default=20, ge=1, le=100)
-    # Videos (.mp4/.m4v/.mov) bis zur Galerie-Grenze 1 GiB (Migration 0410)
-    max_video_size_mb: int = Field(default=MAX_VIDEO_SIZE_MB, ge=1, le=MAX_VIDEO_SIZE_MB)
+    # Videos (.mp4/.m4v/.mov) bis zur Galerie-Grenze 1 GiB (Migration 0410); None = über die
+    # Abgabebox keine Videos (Bestand vor 1.10, bis ein Admin sie einschaltet)
+    max_video_size_mb: int | None = Field(default=MAX_VIDEO_SIZE_MB, ge=1, le=MAX_VIDEO_SIZE_MB)
     sort_order: SubmissionSortOrder = "date"
     auto_close: SubmissionAutoClose = "never"
     # Nach dem Enddatum offen halten, bis auto_close oder Schliessen von Hand (Migration 0173)

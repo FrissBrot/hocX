@@ -86,6 +86,8 @@ export type FormState = {
   max_file_size_mb: number;
   /** Grenze je Video (.mp4/.m4v/.mov), bis 1024 MB (Migration 0410). */
   max_video_size_mb: number;
+  /** Abgabebox nimmt Videos an (aus = max_video_size_mb null; Bestand vor 1.10 startet aus). */
+  videos_enabled: boolean;
   sort_order: SubmissionSortOrder;
   auto_close: SubmissionAutoClose;
   /** Nach dem Enddatum offen halten, bis auto_close oder Schliessen von Hand (Migration 0173). */
@@ -124,6 +126,7 @@ export const initialForm: FormState = {
   max_files_per_element: 5,
   max_file_size_mb: 20,
   max_video_size_mb: 1024,
+  videos_enabled: true,
   sort_order: "date",
   auto_close: "never",
   keep_open_after_end: false,
@@ -216,7 +219,8 @@ export function formFromAssignment(assignment: SubmissionAssignment): FormState 
     allowed_file_types: assignment.allowed_file_types,
     max_files_per_element: assignment.max_files_per_element ?? "",
     max_file_size_mb: assignment.max_file_size_mb,
-    max_video_size_mb: assignment.max_video_size_mb ?? 1024,
+    max_video_size_mb: assignment.max_video_size_mb ?? MAX_VIDEO_SIZE_MB,
+    videos_enabled: assignment.max_video_size_mb != null,
     sort_order: assignment.sort_order,
     auto_close: assignment.auto_close ?? "never",
     keep_open_after_end: assignment.keep_open_after_end ?? false,
@@ -261,7 +265,7 @@ export function assignmentPayload(form: FormState) {
     allowed_file_types: form.allowed_file_types,
     max_files_per_element: form.max_files_per_element === "" ? null : Number(form.max_files_per_element),
     max_file_size_mb: Number(form.max_file_size_mb),
-    max_video_size_mb: Number(form.max_video_size_mb),
+    max_video_size_mb: form.videos_enabled ? Number(form.max_video_size_mb) : null,
     sort_order: form.sort_order,
     auto_close: form.auto_close,
     keep_open_after_end: hasEnd(form) && form.keep_open_after_end,
@@ -859,19 +863,25 @@ export function SubmissionAssignmentFormModal({
     }));
   }
 
+  // Wer eine Videoendung ausdrücklich wählt, will Videos annehmen (schaltet sie ein)
+  const choosesVideo = (added: string[]) => added.some((t) => (VIDEO_FILE_TYPES as readonly string[]).includes(t));
+
   function toggleFileType(type: string) {
-    setForm((c) => ({
-      ...c,
-      allowed_file_types: c.allowed_file_types.includes(type)
-        ? c.allowed_file_types.filter((t) => t !== type)
-        : [...c.allowed_file_types, type],
-    }));
+    setForm((c) => {
+      const adding = !c.allowed_file_types.includes(type);
+      return {
+        ...c,
+        allowed_file_types: adding ? [...c.allowed_file_types, type] : c.allowed_file_types.filter((t) => t !== type),
+        videos_enabled: c.videos_enabled || (adding && choosesVideo([type])),
+      };
+    });
   }
 
   function toggleFileGroup(types: string[], allSelected: boolean) {
     setForm((c) => ({
       ...c,
       allowed_file_types: [...c.allowed_file_types.filter((t) => !types.includes(t)), ...(allSelected ? [] : types)],
+      videos_enabled: c.videos_enabled || (!allSelected && choosesVideo(types)),
     }));
   }
 
@@ -1422,15 +1432,28 @@ export function SubmissionAssignmentFormModal({
                   <div className="subm-amount">
                     <span className="subm-window-caption">{t("fields.maxVideoSizeLabel")}</span>
                     <div className="subm-field-inline">
-                      <NumberStepper
-                        value={form.max_video_size_mb}
-                        onChange={(value) => setForm((c) => ({ ...c, max_video_size_mb: value === "" ? c.max_video_size_mb : value }))}
-                        min={1}
-                        max={MAX_VIDEO_SIZE_MB}
-                        label={t("fields.maxVideoSizeLabel")}
-                      />
-                      <span>{t("fields.mb")}</span>
+                      {form.videos_enabled ? (
+                        <>
+                          <NumberStepper
+                            value={form.max_video_size_mb}
+                            onChange={(value) => setForm((c) => ({ ...c, max_video_size_mb: value === "" ? c.max_video_size_mb : value }))}
+                            min={1}
+                            max={MAX_VIDEO_SIZE_MB}
+                            label={t("fields.maxVideoSizeLabel")}
+                          />
+                          <span>{t("fields.mb")}</span>
+                        </>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="subm-edit-chip"
+                        aria-pressed={form.videos_enabled}
+                        onClick={() => setForm((c) => ({ ...c, videos_enabled: !c.videos_enabled }))}
+                      >
+                        {t("fields.videosEnabled")}
+                      </button>
                     </div>
+                    {form.videos_enabled ? null : <span className="field-help">{t("fields.videosOffHelp")}</span>}
                   </div>
                 ) : null}
               </div>

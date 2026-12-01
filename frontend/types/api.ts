@@ -286,8 +286,8 @@ export type SubmissionAssignment = {
   allowed_file_types: string[];
   max_files_per_element: number | null;
   max_file_size_mb: number;
-  /** Grenze je Video (.mp4/.m4v/.mov) in MB, bis 1024 (Migration 0410) */
-  max_video_size_mb?: number;
+  /** Grenze je Video (.mp4/.m4v/.mov) in MB, bis 1024 (Migration 0410); null = Abgabebox ohne Videos */
+  max_video_size_mb?: number | null;
   sort_order: SubmissionSortOrder;
   auto_close: SubmissionAutoClose;
   /** Nach dem Enddatum offen halten (Migration 0173) */

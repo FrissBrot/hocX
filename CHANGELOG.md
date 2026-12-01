@@ -12,9 +12,11 @@ Installationen aktualisieren können.
 
 - **Videos in der Abgabebox.** Über den öffentlichen Abgabelink lassen sich jetzt auch Videos
   (MP4, M4V, MOV) einreichen, wie in der Galerie bis 1 GB je Video. Neue Grenze je Abgabe «Max.
-  Grösse je Video» (1–1024 MB) und Dateigruppe «Videos» im Abgabe-Formular; bestehende Abgaben
-  nehmen Videos höchstens so gross an wie bisher jede andere Datei (Bestandsschutz) und nur, wenn
-  die Endung erlaubt ist bzw. keine Endungen eingeschränkt sind. Der Inhalt wird an der Signatur
+  Grösse je Video» (1–1024 MB), Schalter «Videos annehmen» und Dateigruppe «Videos» im
+  Abgabe-Formular. Neue Abgaben nehmen Videos an, sofern die Endung erlaubt ist bzw. keine Endungen
+  eingeschränkt sind; **bestehende Abgaben erst, wenn ein Admin «Videos annehmen» einschaltet**
+  (auch bei «alle Dateitypen», Bestandsschutz). In der App hochgeladene Videos zu einer Abgabe
+  bleiben unverändert (Grenze der Abgabe bzw. «Max. Grösse je Video»). Der Inhalt wird an der Signatur
   geprüft (ftyp/QuickTime), der Standort immer an Ort und Stelle entfernt (Originalwerte mit
   «Standort mitsenden» nur in der Datenbank, für Standortberechtigte beim Download wieder
   eingesetzt), Virenprüfung grosser Videos über den plattformweiten Slot wie bei Galerie-Videos.

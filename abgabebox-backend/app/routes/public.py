@@ -217,12 +217,14 @@ def _strip_gps_file(path: Path, mime_type: str) -> None:
 
 
 def _video_limit_mb(assignment: dict) -> int:
-    """Grenze je Video dieser Abgabe (Backend-Migration 0410), höchstens 1 GiB; 0 = keine Videos."""
+    """Grenze je Video dieser Abgabe (Backend-Migration 0410), höchstens 1 GiB; 0 = keine Videos.
+    NULL = Videos aus: Abgaben von vor 1.10 nehmen erst Videos an, wenn ein Admin sie einschaltet
+    (Entscheid User 2026-11-30), auch bei «alle Dateitypen»."""
     if not settings.video_uploads_enabled:
         return 0
     configured = assignment.get("max_video_size_mb")
     if configured is None:
-        configured = assignment.get("max_file_size_mb") or 0
+        return 0
     return max(0, min(int(configured), MAX_VIDEO_BYTES // (1024 * 1024)))
 
 

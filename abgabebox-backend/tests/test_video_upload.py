@@ -157,6 +157,14 @@ def test_video_extension_must_be_allowed(monkeypatch):
     assert caught.value.code == "file_type_not_allowed"
 
 
+def test_existing_assignment_without_video_switch_rejects_videos_even_for_all_types(monkeypatch):
+    saved = _setup(monkeypatch, allowed=(), max_video_mb=None)
+    with pytest.raises(HTTPException) as caught:
+        _upload([("clip.mp4", _video())])
+    assert caught.value.code == "videos_disabled"
+    assert saved == []
+
+
 def test_operator_switch_turns_videos_off(monkeypatch):
     saved = _setup(monkeypatch)
     monkeypatch.setattr(settings, "video_uploads_enabled", False)
@@ -187,8 +195,9 @@ def test_video_limit_helper_caps_at_one_gib_and_follows_the_switch(monkeypatch):
     monkeypatch.setattr(settings, "video_uploads_enabled", True)
     assert public._video_limit_mb({"max_video_size_mb": 5000, "max_file_size_mb": 20}) == 1024
     assert public._video_limit_mb({"max_video_size_mb": 300, "max_file_size_mb": 20}) == 300
-    # Spalte fehlt (ältere Datenbank): wie bisher die Dateigrenze
-    assert public._video_limit_mb({"max_file_size_mb": 20}) == 20
+    # Bestand vor 1.10 (NULL) bzw. Spalte fehlt: keine Videos, bis ein Admin sie einschaltet
+    assert public._video_limit_mb({"max_video_size_mb": None, "max_file_size_mb": 20}) == 0
+    assert public._video_limit_mb({"max_file_size_mb": 20}) == 0
     monkeypatch.setattr(settings, "video_uploads_enabled", False)
     assert public._video_limit_mb({"max_video_size_mb": 300, "max_file_size_mb": 20}) == 0
 

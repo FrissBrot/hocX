@@ -147,8 +147,10 @@ Wie Zyklen funktionieren, steht unter [Zyklen & Vorlagen](vorlagen.md).
   [Ablage](#ablage)). Leer = unbegrenzt.
 - **Max. Grösse (MB)**: Höchstgrösse je Datei, zwischen 1 und 100 MB (Standard: 20 MB).
 - **Max. Grösse je Video**: Höchstgrösse je Video (MP4, M4V, MOV), zwischen 1 und 1024 MB
-  (Standard für neue Abgaben: 1024 MB, wie in der Galerie). Erscheint, sobald die Abgabe Videos
-  annimmt. Abgaben, die es vor hocX 1.10 schon gab, übernehmen ihre bisherige Höchstgrösse je Datei.
+  (Standard für neue Abgaben: 1024 MB, wie in der Galerie), mit dem Schalter **Videos annehmen**.
+  Erscheint, sobald die erlaubten Dateitypen Videos zulassen. Abgaben, die es vor hocX 1.10 schon
+  gab, nehmen über die Abgabebox erst Videos an, wenn du «Videos annehmen» einschaltest – auch wenn
+  alle Dateitypen erlaubt sind. Wählst du eine Videoendung aus, wird der Schalter eingeschaltet.
 
 !!! note "Videos"
     Eingereichte Videos verarbeitet hocX wie Videos in der Galerie: Der Standort wird beim
