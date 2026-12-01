@@ -361,23 +361,20 @@
   },
   "tenant": {
     "eyebrow": "Assistant IA",
-    "intro": "Les membres peuvent permettre à leur Claude personnel de lire des données choisies de l'organisation. Vous décidez si et dans quelle mesure.",
+    "intro": "Les membres peuvent permettre à leur Claude personnel de lire des données choisies de votre organisation. Vous décidez si et dans quelle mesure.",
     "loadFailed": "Les paramètres n'ont pas pu être chargés.",
     "featureMissing": "L'accès Claude n'est pas inclus dans l'abonnement. Sous « Abonnement et utilisation », vous voyez quels plans l'incluent.",
     "platformDisabled": "L'accès Claude est actuellement désactivé pour toutes les organisations. Vos paramètres sont conservés.",
-    "stepUpHint": "Pour enregistrer une extension, vous confirmez encore une fois votre connexion.",
     "access": {
-      "title": "Autorisation",
-      "enable": "Autoriser l'accès Claude",
-      "enableHelp": "Les données vont à Anthropic (États-Unis). L'organisation en reste responsable.",
       "connectorUrl": "Adresse du connecteur pour les membres",
-      "limits": "Limites par connexion : {perMinute} requêtes par minute, {perDay} par jour, {images} images et {originals} originaux par jour."
+      "limits": "Limites par connexion : {perMinute} requêtes par minute, {perDay} par jour, {images} images et {originals} originaux par jour.",
+      "noConnector": "L'adresse du connecteur n'est pas encore configurée sur ce serveur. Contactez l'exploitation."
     },
     "areas": {
-      "title": "Limite par domaine",
-      "help": "Les membres ne peuvent partager que les domaines activés ici.",
+      "title": "Ce que Claude peut lire",
+      "help": "Limite pour toutes les connexions. Les membres y choisissent ce que leur Claude voit.",
       "photosHint": "Les photos peuvent montrer des enfants et des jeunes. N'autorisez les photos que si les consentements sont clarifiés.",
-      "originals": "Autoriser les originaux en pleine résolution",
+      "originals": "Également les originaux en pleine résolution",
       "originalsHelp": "Sans lieu, numéro de série ni propriétaire. Les membres l'activent en plus pour chaque connexion.",
       "submissionsHint": "Les remises contiennent des envois de personnes extérieures à l’association. Les membres ne peuvent les partager qu’individuellement."
     },
@@ -392,18 +389,16 @@
     "mode": {
       "title": "Qui peut se connecter ?",
       "only_listed": "Uniquement les membres choisis",
-      "only_listedHelp": "Vous activez les membres un par un (recommandé).",
+      "only_listedHelp": "Vous activez les membres un par un.",
       "all_allowed": "Tous avec un rôle adéquat",
-      "all_allowedHelp": "Quiconque peut lire les procès-verbaux ou les photos peut se connecter. Bloquez des personnes ci-dessous."
+      "all_allowedHelp": "Quiconque peut lire un domaine autorisé peut se connecter. Bloquez des personnes sous «Membres».",
+      "recommended": "recommandé",
+      "resultLabel": "Résultat",
+      "result": "{can} membres sur {total} peuvent se connecter, {blocked} bloqués."
     },
     "actions": {
       "save": "Enregistrer",
       "reset": "Annuler les modifications"
-    },
-    "enableConfirm": {
-      "title": "Autoriser l'accès Claude ?",
-      "message": "Les membres peuvent ainsi rendre des données choisies de l'organisation accessibles à leur Claude personnel. Les données vont à Anthropic (États-Unis). L'organisation en reste responsable.",
-      "confirm": "Autoriser"
     },
     "photosConfirm": {
       "title": "Partager les photos ?",
@@ -448,35 +443,37 @@
         "blocked": "Bloqué",
         "not_allowed": "Non activé"
       },
-      "state": {
-        "default": {
-          "only_listed": "Par défaut (non activé)",
-          "all_allowed": "Par défaut (selon le rôle)"
-        },
-        "allowed": "Activé",
-        "blocked": "Bloqué"
-      },
       "searchFailed": "La recherche n'a pas fonctionné.",
-      "partial": "Affiche {shown} sur {total}. Utilisez la recherche pour en trouver d'autres."
+      "partial": "Affiche {shown} sur {total}. Utilisez la recherche pour en trouver d'autres.",
+      "actions": {
+        "default": "Standard",
+        "allowed": "Activer",
+        "blocked": "Bloquer"
+      }
     },
     "connections": {
       "title": "Connexions",
-      "description": "{count, plural, =0 {Aucune connexion active.} one {# connexion active.} other {# connexions actives.}} Vous voyez les domaines, filtres, moments et nombres, mais aucun contenu individuel.",
+      "description": "Vous voyez les domaines, filtres, moments et nombres – aucun contenu individuel.",
       "empty": "Pas encore de connexions.",
-      "showFilters": "Filtres",
       "neverUsed": "Jamais",
       "log": "Accès",
       "revoke": "Révoquer",
-      "logTitle": "{name} ({person})",
       "columns": {
-        "person": "Membre",
-        "name": "Nom",
         "scope": "Domaines",
         "expires": "Valable jusqu'au",
         "lastUsed": "Dernier accès",
         "status": "Statut",
-        "actions": "Actions"
-      }
+        "actions": "Actions",
+        "connection": "Connexion"
+      },
+      "filter": {
+        "open": "Actives",
+        "closed": "Terminées"
+      },
+      "emptyOpen": "Aucune connexion active.",
+      "emptyClosed": "Aucune connexion terminée.",
+      "logLabel": "Accès de «{name}»",
+      "revokeLabel": "Révoquer «{name}»"
     },
     "toasts": {
       "saved": "Paramètres enregistrés",
@@ -486,9 +483,76 @@
         "allowed": "{name} est activé·e",
         "blocked": "{name} est bloqué·e",
         "default": "{name} suit à nouveau la valeur par défaut"
-      }
+      },
+      "disabled": "Accès Claude désactivé"
     },
-    "docsLink": "Guide"
+    "docsLink": "Guide",
+    "aboLink": "Abonnement & utilisation",
+    "hero": {
+      "title": "Autoriser l'accès Claude",
+      "titleNotBooked": "Non inclus dans l'abonnement",
+      "status": {
+        "on": "Autorisé",
+        "off": "Désactivé",
+        "platformOff": "Désactivé sur la plateforme",
+        "notBooked": "Non disponible"
+      },
+      "textOn": "Les données vont à Anthropic (États-Unis). Claude peut seulement lire et ne modifie jamais rien dans hocX. Votre organisation reste responsable.",
+      "textOff": "Personne ne peut connecter Claude. Les paramètres et les connexions sont conservés.",
+      "textNotBooked": "Sous «Abonnement & utilisation», vous voyez quelles formules incluent l'accès Claude."
+    },
+    "tabs": {
+      "settings": "Paramètres",
+      "users": "Membres",
+      "connections": "Connexions"
+    },
+    "saveBar": {
+      "title": "Modifications non enregistrées",
+      "widens": "Vous élargissez l'accès – pour enregistrer, vous confirmez encore une fois votre connexion.",
+      "narrows": "S'applique à toutes les connexions dès l'enregistrement."
+    },
+    "enableDialog": {
+      "title": "Autoriser l'accès Claude ?",
+      "message": "Les membres pourront ainsi rendre des données choisies de votre organisation accessibles à leur Claude personnel. Rien n'est enregistré avant «Enregistrer».",
+      "facts": {
+        "recipient": "Destinataire",
+        "recipientValue": "Anthropic (États-Unis)",
+        "responsible": "Responsable",
+        "responsibleValue": "Votre organisation",
+        "can": "Ce que Claude peut faire",
+        "canValue": "Seulement lire, dans votre limite"
+      },
+      "cancel": "Annuler",
+      "confirm": "Autoriser"
+    },
+    "disableConfirm": {
+      "title": "Désactiver l'accès Claude ?",
+      "message": "{count, plural, =0 {Personne ne pourra ensuite connecter Claude.} one {Claude ne peut immédiatement plus rien lire via la connexion active.} other {Claude ne peut immédiatement plus rien lire via les # connexions actives.}} Les connexions sont conservées et reprennent si vous réactivez l'accès.",
+      "confirm": "Désactiver"
+    },
+    "detail": {
+      "eyebrow": "Connexion de {person}",
+      "status": "Statut",
+      "created": "Créée",
+      "client": "Connectée via",
+      "sees": "Ce que Claude voit",
+      "showLog": "Voir les accès"
+    },
+    "capabilities": {
+      "title": "Ce que permet l'accès Claude",
+      "readOnly": {
+        "title": "Lecture seule",
+        "text": "Claude lit seulement ce qu'un membre partage – et ne modifie jamais rien dans hocX."
+      },
+      "frame": {
+        "title": "Vous fixez le cadre",
+        "text": "Quels domaines, pour combien de temps, qui peut se connecter et si les noms sont masqués."
+      },
+      "traceable": {
+        "title": "Traçable",
+        "text": "Chaque accès est journalisé – moment, outil et nombre, jamais le contenu."
+      }
+    }
   },
   "consent": {
     "title": "Connecter Claude à hocX",

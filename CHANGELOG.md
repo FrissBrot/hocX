@@ -188,6 +188,14 @@ Installationen aktualisieren können.
 
 ### Geändert
 
+- **Claude-Zugriff: neue Vereinsseite.** *Einstellungen › Claude-Zugriff* ist neu aufgebaut: Kopf mit
+  Hauptschalter, Zustand (erlaubt, aus, plattformweit aus, nicht im Abo), Connector-Adresse zum
+  Kopieren und Limits je Verbindung; Reiter *Einstellungen* («Was Claude lesen darf» mit allen
+  Bereichen, Regeln, «Wer darf verbinden?» mit Ergebnis), *Mitglieder* (Standard / Freischalten /
+  Sperren je Zeile) und *Verbindungen* (aktiv/beendet, Details-Schublade «Was Claude sieht»,
+  Zugriffsprotokoll als Schublade, Widerruf). Ungespeicherte Änderungen sammelt eine Leiste mit
+  Speichern/Verwerfen und Hinweis auf die Anmeldebestätigung beim Erweitern; Ausschalten gilt nach
+  Rückfrage sofort. Ohne Abo und vor der ersten Einrichtung erklärt die Seite, was der Zugriff kann.
 - **Claude-Zugriff: Fotos aus Cloud-Importen** (Google Fotos/Drive, OneDrive/SharePoint, Dropbox,
   WebDAV) sind über Claude nicht mehr abrufbar - die Datenschutzerklärung sagt für diese Importe
   «keine Weitergabe an Dritte, kein KI-Training» zu. ZIP- und Ordner-Importe bleiben abrufbar.

@@ -11,20 +11,24 @@ standardmässig überall ausgeschaltet.
 
 ## Für Administratoren: freischalten
 
-*Einstellungen › Organisation › Claude-Zugriff* (Recht «Einstellungen verwalten»):
+*Einstellungen › Organisation › Claude-Zugriff* (Recht «Einstellungen verwalten»). Oben steht der
+Hauptschalter mit dem Zustand, der Connector-Adresse zum Kopieren und den Limits je Verbindung;
+darunter die Reiter *Einstellungen*, *Mitglieder* und *Verbindungen*. Änderungen an den
+Einstellungen sammelt eine Leiste unten (*Speichern* / *Verwerfen*); Ausschalten gilt sofort.
 
 | Einstellung | Bedeutung |
 |---|---|
 | Claude-Zugriff erlauben | Hauptschalter des Vereins. Beim Einschalten bestätigst du den Hinweis zur Datenweitergabe. |
-| Obergrenze je Bereich | Welche Bereiche Mitglieder überhaupt freigeben können: Protokolle, Fotos, Pendenzen, Termine, Dateien, Abgaben. Alles ist zuerst aus. |
+| Was Claude lesen darf | Obergrenze je Bereich: welche Bereiche Mitglieder überhaupt freigeben können: Protokolle, Fotos, Pendenzen, Termine, Dateien, Abgaben. Alles ist zuerst aus. |
 | Originale erlauben | Fotos in voller Auflösung, ohne Standort, Seriennummer und Besitzer. Mitglieder schalten es je Verbindung zusätzlich ein. |
 | Längste Laufzeit | Höchstens 365 Tage; neue Verbindungen laufen standardmässig 90 Tage. |
 | Namen immer ausblenden | Mitglieder können die Namensmaskierung nicht abwählen. |
 | Wer darf verbinden? | *Nur ausgewählte Mitglieder* (empfohlen, Standard) oder *Alle mit passender Rolle*. Eine Sperre gilt immer. |
 
-Unter *Mitglieder* schaltest du Personen frei oder sperrst sie. Unter *Verbindungen* siehst du
-für jede Verbindung Bereiche, Filter in Worten, Ablauf, letzten Zugriff und das
-Zugriffsprotokoll (Zeitpunkt, Werkzeug, Anzahl) – aber keine einzelnen Inhalte. *Widerrufen*
+Unter *Mitglieder* schaltest du Personen frei (*Freischalten*), sperrst sie (*Sperren*) oder lässt
+sie dem Standard folgen. Unter *Verbindungen* (aktiv/beendet) öffnet ein Klick auf den Namen die
+Details mit *Was Claude sieht* (Bereiche und Filter in Worten), Ablauf und letztem Zugriff; von
+dort oder über das Listen-Symbol kommst du zum Zugriffsprotokoll (Zeitpunkt, Werkzeug, Anzahl) – aber keine einzelnen Inhalte. *Widerrufen*
 beendet eine Verbindung sofort. Jede Verbindung erscheint auch unter *Zugangslinks*.
 
 Fotos können Kinder und Jugendliche zeigen. Erlaube Fotos nur, wenn die Einverständnisse

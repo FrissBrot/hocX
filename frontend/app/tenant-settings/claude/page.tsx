@@ -5,14 +5,15 @@ import { redirect } from "next/navigation";
 
 import { TenantClaudeSettings } from "@/components/claude-access/tenant-claude-settings";
 import { AppShell } from "@/components/ui/app-shell";
+import { DocsLink } from "@/components/ui/help-popover";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { CLAUDE_API, CLAUDE_TENANT_PAGE_SIZE } from "@/lib/claude-access/paths";
 import type { ClaudePage, ClaudeTenantConnection, ClaudeTenantSettings, ClaudeTenantUser } from "@/lib/claude-access/types";
 import { can } from "@/lib/permissions";
 
-// Mandant-Einstellungen › Claude-Zugriff (1.8, Plan «Claude-Zugriff» Abschnitt 6): Freigabe,
-// Obergrenze, Benutzer und Verbindungen des Vereins. Recht settings.manage wie «Zugangslinks».
+// Mandant-Einstellungen › Claude-Zugriff (1.8, Plan «Claude-Zugriff» Abschnitt 6; Design 1.10):
+// Freigabe, Obergrenze, Mitglieder und Verbindungen der Organisation. Recht settings.manage wie «Zugangslinks».
 export default async function TenantClaudeAccessPage() {
   const session = await requireSession();
   if (!can(session, "settings.manage")) {
@@ -44,6 +45,9 @@ export default async function TenantClaudeAccessPage() {
           <MobileTenantSettings title={tTenant("pageTitle")}>
             <div className="mobile-section section-stack">
               <p className="muted">{t("intro")}</p>
+              <p className="muted">
+                <DocsLink page="claudeZugriff">{t("docsLink")}</DocsLink>
+              </p>
               {content}
             </div>
           </MobileTenantSettings>
@@ -57,6 +61,7 @@ export default async function TenantClaudeAccessPage() {
                   <h1 className="page-title">{tCommon("features.claude_access")}</h1>
                   <p className="muted">{t("intro")}</p>
                 </div>
+                <DocsLink page="claudeZugriff">{t("docsLink")}</DocsLink>
               </div>
               {content}
             </div>
