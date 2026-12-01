@@ -464,6 +464,17 @@
       "period": "Zeitraum: {start} bis {end}",
       "subject": "{tenant}: Sicherheitshinweis von hocX"
     },
+    "integration": {
+      "openButton": "Externe Quellen öffnen",
+      "pausedBody": "Die Verbindung «{name}», die du für {tenant} eingerichtet hast, ist pausiert. Termine werden nicht mehr abgeglichen, bis du sie fortsetzt.",
+      "pausedSubject": "{tenant}: eCamp-Verbindung pausiert",
+      "reason": {
+        "auth_failed": "eCamp hat die Anmeldung abgelehnt, vermutlich wurde das Passwort geändert. Das gespeicherte Passwort ist gelöscht; gib es neu ein, um fortzufahren.",
+        "creator_no_permission": "Du darfst externe Quellen nicht mehr verwalten; das gespeicherte Passwort wurde gelöscht. Eine Person mit diesem Recht kann die Verbindung übernehmen.",
+        "generic": "In den Einstellungen unter «Externe Quellen» siehst du den Grund und kannst die Verbindung fortsetzen.",
+        "secret_unreadable": "Das gespeicherte Passwort liess sich nicht mehr lesen und wurde gelöscht. Gib es neu ein, um fortzufahren."
+      }
+    },
     "kicker": {
       "account": "Konto",
       "cloudImport": "Datei-Import",
@@ -471,6 +482,7 @@
       "fineIssued": "Neue Busse",
       "fineUpcoming": "Busse droht",
       "incident": "Sicherheit",
+      "integration": "Externe Quellen",
       "invite": "Einladung",
       "platform": "Mitteilung des Betreibers",
       "reminder": "Erinnerung",
@@ -583,6 +595,7 @@
       "exportFailed": "Export fehlgeschlagen",
       "exportReady": "Dein Export ist fertig",
       "incidentNotice": "Auffällige Anmeldeversuche bei {tenant}",
+      "integrationPaused": "Verbindung pausiert",
       "invite": "Willkommen bei hocX",
       "loginAlert": "Auffällige Anmeldung an deinem Konto",
       "loginCode": "Dein Bestätigungscode",

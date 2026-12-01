@@ -121,6 +121,21 @@ def test_every_locale_renders_without_missing_keys():
             assert "email." not in mail.html and "email." not in mail.subject, (lang, group)
 
 
+def test_integration_paused_mail_has_texts_in_every_locale():
+    # 1.9.1: «eCamp-Verbindung pausiert» zeigte rohe Schlüssel (email.integration.*, email.kicker.integration
+    # fehlten in documentPdf.json). Jeder bekannte Grund und ein unbekannter (Rückfall «generic»).
+    from app.core.locale_config_generated import LOCALES
+
+    for lang in LOCALES:
+        for reason in ("auth_failed", "secret_unreadable", "creator_no_permission", "rate_limited", ""):
+            items = [{"name": "Sommerlager", "reason": reason, "provider": "ecamp3"}]
+            mail = _render(lang=lang, group="integration", items=items)
+            for part in (mail.html, mail.text, mail.subject):
+                assert "email." not in part, (lang, reason)
+            assert "Sommerlager" in mail.html and "Musterverein Seeland" in mail.subject, (lang, reason)
+            assert "https://app.example.com/tenant-settings/external-sources" in mail.text, (lang, reason)
+
+
 # ── Bussen-Mails über den echten Ablauf ──────────────────────────────
 
 
