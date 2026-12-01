@@ -48,7 +48,8 @@
     "skippedExisting": "Übersprungen (bereits vorhanden)",
     "errorsLabel": "Fehler",
     "close": "Schliessen",
-    "errorRow": "Zeile {row} konnte nicht importiert werden."
+    "errorRow": "Zeile {row} konnte nicht importiert werden.",
+    "skippedNoName": "{count} ohne Name übersprungen"
   },
   "editModal": {
     "createTitle": "Mitglied erfassen",
@@ -88,7 +89,7 @@
     "bulkDeleteConfirmMessage": "{count} Mitglieder endgültig löschen? Dies kann nicht rückgängig gemacht werden.",
     "bulkDeleted": "Mitglieder gelöscht",
     "bulkDeleteFailed": "Mitglieder konnten nicht gelöscht werden",
-    "csvImportFailed": "CSV-Import fehlgeschlagen"
+    "csvImportFailed": "Import fehlgeschlagen"
   },
   "membership": {
     "leftSince": "Ausgetreten seit {date}",
@@ -285,5 +286,36 @@
       "user_limit": "Benutzerlimit erreicht",
       "email_taken": "E-Mail wird schon für einen Login verwendet"
     }
-  }
+  },
+  "importModal": {
+    "title": "Mitglieder importieren",
+    "description": "Wähle eine CSV- oder Excel-Datei, ordne die Spalten zu und prüfe die Vorschau.",
+    "help": "Spalten wie Vorname, Nachname, Übername/Pfadiname, E-Mail und Eintritt werden in allen Sprachen erkannt.",
+    "fields": {
+      "nickname": "Übername / Pfadiname",
+      "companyName": "Firma",
+      "joinedAt": "Eintritt"
+    },
+    "columns": {
+      "row": "Zeile"
+    },
+    "status": {
+      "new": "Neu",
+      "duplicate": "Schon vorhanden"
+    },
+    "summary": {
+      "new": "{count, plural, one {# neu} other {# neu}}",
+      "duplicates": "{count, plural, one {# schon vorhanden} other {# schon vorhanden}}",
+      "skipped": "{count, plural, one {# ohne Name} other {# ohne Name}}",
+      "errors": "{count, plural, one {# mit Fehler} other {# mit Fehlern}}"
+    },
+    "rowErrors": {
+      "nameMissing": "Ohne Name – wird übersprungen",
+      "invalidCharacters": "Ungültige Zeichen",
+      "valueTooLong": "Wert zu lang",
+      "joinedAtInvalid": "Eintrittsdatum unbekannt (TT.MM.JJJJ)",
+      "unknown": "Fehler"
+    }
+  },
+  "importButton": "Import (CSV/Excel)"
 }

@@ -56,7 +56,7 @@
     "titlePlaceholder": "Titel des Termins",
     "until": "bis"
   },
-  "csvImport": "CSV Import",
+  "csvImport": "Import (CSV/Excel)",
   "delete": "Löschen",
   "detailForm": {
     "cancelledHint": "Markiert den Termin als abgesagt, ohne ihn zu löschen.",
@@ -142,13 +142,9 @@
     "noCyclesAskAdmin": "Keine Zyklen vorhanden. Zyklen legt eine Person mit dem Recht «Vorlagen verwalten» an."
   },
   "importModal": {
-    "cancel": "Abbrechen",
     "description": "Ordne die Spalten deiner Datei den Termin-Feldern zu und prüfe die Vorschau, bevor du importierst.",
-    "doNotMap": "– nicht zuordnen –",
     "formatHelp": "Unterstützte Spalten sind z. B. `Startdatum` oder `Datum`, optional `Enddatum`, `Tag`, `Titel`, `Beschreibung` und `Teilnehmerzahl`. Die Spaltennamen müssen nicht exakt passen – ordne sie unten einfach den passenden Termin-Feldern zu.",
     "importRows": "{count} Termine importieren",
-    "importing": "Importiert…",
-    "otherFile": "Andere Datei",
     "previewColumns": {
       "description": "Beschreibung",
       "endDate": "Enddatum",
@@ -159,16 +155,11 @@
       "tag": "Tag",
       "title": "Titel"
     },
-    "reading": "wird gelesen…",
-    "requiredColumnsHint": "Pflichtspalten: Startdatum und Titel. Trennzeichen Komma, Semikolon oder Tab.",
     "requiredFields": "Pflicht: Startdatum und Titel",
     "rowValid": "Gültig",
-    "rowsDetected": "{count} Zeile(n) erkannt",
-    "selectFile": "CSV-Datei auswählen",
-    "showFormat": "CSV-Format anzeigen",
-    "title": "Termine aus CSV importieren",
+    "showFormat": "Format anzeigen",
+    "title": "Termine importieren (CSV/Excel)",
     "totalRows": "{count} Zeile(n) gesamt",
-    "updatingPreview": "Aktualisiere Vorschau…",
     "valid": "{count} gültig",
     "withErrors": "{count} mit Fehlern"
   },

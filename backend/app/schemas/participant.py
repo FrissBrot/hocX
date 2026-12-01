@@ -88,6 +88,33 @@ class ParticipantImportResult(BaseModel):
     duplicates: list[str]
     # Zeilennummern (als Text) nicht importierbarer Zeilen; die Oberfläche übersetzt die Meldung.
     errors: list[str]
+    # Zeilennummern übersprungener Zeilen (kein Name in den zugeordneten Spalten).
+    skipped: list[str] = Field(default_factory=list)
+
+
+class ParticipantImportPreviewRow(BaseModel):
+    row_number: int
+    # new = wird angelegt, duplicate = Name oder E-Mail gibt es schon, skipped = kein Name,
+    # error = Wert ungültig (error_code, übersetzt unter participants.importModal.rowErrors.<code>)
+    status: Literal["new", "duplicate", "skipped", "error"]
+    display_name: str
+    first_name: str | None = None
+    last_name: str | None = None
+    email: str | None = None
+    joined_at: date | None = None
+    error_code: str | None = None
+
+
+class ParticipantImportPreview(BaseModel):
+    format: Literal["csv", "xlsx"]
+    detected_columns: list[str]
+    # Zielfeld -> Spaltenkopf (Vorschlag oder die übergebene Zuordnung)
+    resolved_map: dict[str, str]
+    rows: list[ParticipantImportPreviewRow]
+    new_count: int
+    duplicate_count: int
+    error_count: int
+    skipped_count: int
 
 
 # Obergrenze für ID-Listen ohne eigene Grenze: so viele Personen, wie GET /participants höchstens

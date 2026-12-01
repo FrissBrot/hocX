@@ -15,7 +15,8 @@ from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, permission_denied, require_permission
 from app.schemas.base import MAX_QUERY_OFFSET, reject_nul_characters
 from app.schemas.event import EVENT_TAG_MAX_LENGTH, EventCreate, EventImportPreview, EventRead, EventUpdate
-from app.services import public_id_service
+from app.services import public_id_service, tabular_import
+from app.services.tabular_import import TabularImportError
 from app.services.event_service import EventService
 from app.services.field_conflicts import raise_on_conflict
 from app.services.submission_service import SubmissionService
@@ -78,6 +79,19 @@ def _parse_column_map(column_map: str) -> dict[str, str] | None:
     return {str(key): str(value) for key, value in parsed.items()}
 
 
+async def _read_event_import(db: Session, user: CurrentUser, file: UploadFile) -> bytes:  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    """Termin-Import aus CSV oder XLSX (Magic-Bytes entscheiden, tabular_import.py), höchstens 5 MB."""
+    tabular_import.prepare_import(db, user)
+    raw_bytes = await tabular_import.read_upload_limited(file, tabular_import.MAX_TABULAR_IMPORT_BYTES)
+    if raw_bytes is None:
+        max_mb = tabular_import.MAX_TABULAR_IMPORT_BYTES // 1024 // 1024
+        raise HTTPException(
+            status_code=413,
+            detail={"code": "tabular_too_large", "message": f"Datei zu gross. Maximum {max_mb} MB", "params": {"max_mb": max_mb}},
+        )
+    return raw_bytes
+
+
 @router.post("/events/import-csv/preview", response_model=EventImportPreview)
 async def preview_events_csv(
     file: UploadFile = File(...),
@@ -98,10 +112,15 @@ async def _preview_events_csv_impl(  # loop-ok: nur über run_coroutine_in_threa
 ):
     require_permission(user, P.MEETINGS_EDIT)
     try:
-        content = (await file.read()).decode("utf-8-sig")
+        raw_bytes = await _read_event_import(db, user, file)
+        if tabular_import.detect_format(raw_bytes, file.filename) == "xlsx":
+            return service.preview_table(db, tabular_import.parse_xlsx(raw_bytes), column_map=_parse_column_map(column_map))
+        content = raw_bytes.decode("utf-8-sig")
         return service.preview_csv(db, content, column_map=_parse_column_map(column_map))
     except CsvTooManyRows as exc:
         raise HTTPException(status_code=400, detail=exc.detail()) from exc
+    except TabularImportError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
     except (UnicodeDecodeError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc) if isinstance(exc, ValueError) else "CSV preview failed") from exc
 
@@ -126,11 +145,19 @@ async def _import_events_csv_impl(  # loop-ok: nur über run_coroutine_in_thread
 ):
     require_permission(user, P.MEETINGS_EDIT)
     try:
-        content = (await file.read()).decode("utf-8-sig")
-        created = service.import_csv(db, content, tenant_id=user.current_tenant_id, column_map=_parse_column_map(column_map))
+        raw_bytes = await _read_event_import(db, user, file)
+        if tabular_import.detect_format(raw_bytes, file.filename) == "xlsx":
+            table = tabular_import.parse_xlsx(raw_bytes)
+            created = service.import_table(db, table, tenant_id=user.current_tenant_id, column_map=_parse_column_map(column_map))
+        else:
+            content = raw_bytes.decode("utf-8-sig")
+            created = service.import_csv(db, content, tenant_id=user.current_tenant_id, column_map=_parse_column_map(column_map))
     except CsvTooManyRows as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail=exc.detail()) from exc
+    except TabularImportError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
     except (SQLAlchemyError, UnicodeDecodeError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(exc) if isinstance(exc, ValueError) else "CSV import failed") from exc

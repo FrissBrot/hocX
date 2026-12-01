@@ -1854,8 +1854,22 @@
         "admin"
       ]
     },
+    "POST /api/participants/import": {
+      "handler": "participants.import_participants",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/participants/import-csv": {
       "handler": "participants.import_participants_csv",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/participants/import/preview": {
+      "handler": "participants.preview_participant_import",
       "allowed": [
         "admin",
         "writer"

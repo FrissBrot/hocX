@@ -1,46 +1,125 @@
-import csv
 import logging
-from datetime import UTC, datetime
-from io import StringIO
+from datetime import UTC, date, datetime
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.csv_limits import limit_csv_rows
 from app.core.error_log import record_system_error
-from app.core.locale_config_generated import DEFAULT_LOCALE
-from app.models import ListDefinition, ListEntry, Participant, Template
+from app.core.locale_config_generated import DEFAULT_LOCALE, SUPPORTED_LOCALES
+from app.models import ListDefinition, ListEntry, Participant, Template, Tenant
 from app.repositories.participant_repository import ParticipantRepository
-from app.schemas.participant import ParticipantCreate, ParticipantImportResult, ParticipantUpdate
-from app.services import role_service, user_limit_service
+from app.schemas.participant import (
+    ParticipantCreate,
+    ParticipantImportPreview,
+    ParticipantImportPreviewRow,
+    ParticipantImportResult,
+    ParticipantUpdate,
+)
+from app.services import role_service, tabular_import, user_limit_service
 from app.services.access_service import AccessService
+from app.services.tabular_import import TabularData
 from app.notifications import account as account_notifications
 
 
 _logger = logging.getLogger(__name__)
 
-# Erkannte Spaltenköpfe des CSV-Imports (ohne Gross-/Kleinschreibung). Die ersten Namen stammen aus
-# dem Export der Vereinssoftware; die übrigen sind gängige Varianten, damit z. B. eine Spalte
-# «E-Mail» nicht stillschweigend ohne Adressen importiert wird. Gleiche Liste im Frontend:
-# frontend/lib/utils/participant-csv.ts (CSV_COLUMNS) - beide gemeinsam ändern.
-CSV_COLUMNS: dict[str, tuple[str, ...]] = {
-    "first_name": ("vorname", "first name", "firstname", "prénom", "nome"),
-    "last_name": ("nachname", "last name", "lastname", "nom", "cognome"),
-    "nickname": ("übername", "anzeigename", "display name", "name"),
-    "company_name": ("firmenname", "firma", "company"),
-    "email": ("haupt-e-mail", "e-mail", "email", "e-mail-adresse", "mail"),
+# Erkannte Spaltenköpfe des Personen-Imports (Vergleich über tabular_import.normalize_header: ohne
+# Gross-/Kleinschreibung, Akzente, Leer- und Satzzeichen). Die ersten Namen stammen aus dem Export
+# der Vereinssoftware (hitobito/MiData), die übrigen sind gängige Varianten in allen UI-Sprachen.
+# Reihenfolge der Felder zählt: eine Spalte gehört zum ersten passenden Feld («Name» → Übername,
+# «Nom» → Nachname). Die Vorlage im Frontend (lib/utils/participant-csv.ts) nutzt dieselben Köpfe.
+IMPORT_COLUMNS: dict[str, tuple[str, ...]] = {
+    "first_name": ("vorname", "first name", "firstname", "given name", "rufname", "prénom", "nome"),
+    "last_name": ("nachname", "last name", "lastname", "surname", "family name", "familienname", "nom", "nom de famille", "cognome"),
+    "nickname": (
+        "übername", "pfadiname", "pfadi-name", "scoutname", "vulgo", "anzeigename", "display name", "nickname", "spitzname",
+        "totem", "nom de totem", "nom scout", "nome scout", "soprannome", "name",
+    ),
+    "company_name": ("firmenname", "firma", "company", "organisation", "organization", "entreprise", "société", "ditta", "azienda"),
+    "email": (
+        "haupt-e-mail", "e-mail", "email", "e-mail-adresse", "mail", "e-mail address", "email address",
+        "courriel", "adresse e-mail", "adresse mail", "indirizzo e-mail", "posta elettronica",
+    ),
+    "joined_at": (
+        "eintritt", "eintrittsdatum", "mitglied seit", "joined", "joined at", "member since", "entry date",
+        "date d'entrée", "membre depuis", "data di entrata", "membro dal", "data d'ingresso",
+    ),
 }
+IMPORT_VALUE_MAX_CHARS = 200
+_JOINED_AT_FORMATS = ("%d.%m.%Y", "%d.%m.%y", "%d/%m/%Y", "%Y/%m/%d")
 
 
-def _csv_field(row: dict, field: str) -> str | None:
-    """Wert der ersten passenden Spalte (Kopf getrimmt, ohne Gross-/Kleinschreibung)."""
-    normalized = {(key or "").strip().lower(): value for key, value in row.items()}
-    for header in CSV_COLUMNS[field]:
-        value = normalized.get(header)
-        if isinstance(value, str) and value.strip():
-            return value.strip()
-    return None
+def _import_language(db: Session, tenant_id: int) -> str:
+    """Sprache neuer Personen: Vereinssprache (tenant.default_language, kommt mit dem Paket E1 der
+    Einrichtung), sonst die Standardsprache."""
+    tenant = db.get(Tenant, tenant_id)
+    language = getattr(tenant, "default_language", None) if tenant is not None else None
+    return language if language in SUPPORTED_LOCALES else DEFAULT_LOCALE
+
+
+def _parse_joined_at(value: str) -> date | None:
+    try:
+        parsed = date.fromisoformat(value[:10]) if len(value) >= 10 and value[4] == "-" else None
+    except ValueError:
+        parsed = None
+    if parsed is None:
+        for fmt in _JOINED_AT_FORMATS:
+            try:
+                parsed = datetime.strptime(value, fmt).date()
+                break
+            except ValueError:
+                continue
+    if parsed is None or not (1900 <= parsed.year <= 2100):
+        raise ValueError("joined_at")
+    return parsed
+
+
+def _plan_import_row(
+    table: TabularData,
+    index: int,
+    cells: list[str],
+    columns: dict[str, list[str]],
+    existing_names: set[str],
+    existing_emails: set[str],
+) -> ParticipantImportPreviewRow | None:
+    """Wertet eine Datenzeile aus. None = leere Zeile (wird nicht gezählt)."""
+    if not any(cell.strip() for cell in cells):
+        return None
+    row_number = table.row_number(index)
+    by_header = {header: (cells[i].strip() if i < len(cells) else "") for i, header in enumerate(table.headers)}
+
+    def value(field: str) -> str | None:
+        for header in columns.get(field, ()):
+            text = by_header.get(header, "")
+            if text:
+                return text
+        return None
+
+    first_name = value("first_name")
+    last_name = value("last_name")
+    email = value("email")
+    joined_raw = value("joined_at")
+    display_name = value("nickname") or " ".join(part for part in (first_name, last_name) if part) or value("company_name")
+    row = ParticipantImportPreviewRow(
+        row_number=row_number, status="new", display_name=display_name or "", first_name=first_name, last_name=last_name, email=email,
+    )
+    # NUL-Zeichen kann PostgreSQL nicht speichern: kaputte Zeile, kein Systemfehler fürs
+    # Fehlerprotokoll (der INSERT wäre sonst als «unerwartet» protokolliert worden).
+    if any("\x00" in (text or "") for text in (first_name, last_name, email, joined_raw, display_name)):
+        return row.model_copy(update={"status": "error", "error_code": "invalidCharacters"})
+    if not display_name:
+        return row.model_copy(update={"status": "skipped", "error_code": "nameMissing"})
+    if any(len(text) > IMPORT_VALUE_MAX_CHARS for text in (first_name, last_name, email, display_name) if text):
+        return row.model_copy(update={"status": "error", "error_code": "valueTooLong"})
+    if joined_raw:
+        try:
+            row = row.model_copy(update={"joined_at": _parse_joined_at(joined_raw)})
+        except ValueError:
+            return row.model_copy(update={"status": "error", "error_code": "joinedAtInvalid"})
+    if display_name.lower() in existing_names or (email and email.lower() in existing_emails):
+        return row.model_copy(update={"status": "duplicate"})
+    return row
 
 
 class ParticipantService:
@@ -257,52 +336,80 @@ class ParticipantService:
         return names, emails
 
     def import_csv(self, db: Session, csv_text: str, *, tenant_id: int) -> ParticipantImportResult:
-        normalized = csv_text.lstrip("\ufeff")
-        # Auto-detect delimiter (semicolon or comma)
-        first_line = normalized.split("\n")[0] if normalized else ""
-        delimiter = ";" if first_line.count(";") > first_line.count(",") else ","
-        reader = csv.DictReader(StringIO(normalized), delimiter=delimiter)
+        """Bisheriger CSV-Import (automatische Zuordnung über die Spaltennamen)."""
+        table = tabular_import.parse_csv_text(csv_text)
+        return self.import_rows(db, table, tenant_id=tenant_id, column_map=None)
 
+    def preview_rows(
+        self, db: Session, table: TabularData, *, tenant_id: int, column_map: dict[str, str] | None
+    ) -> ParticipantImportPreview:
+        """Vorschau ohne Schreiben: dieselbe Auswertung (Zuordnung, Dubletten, Fehler) wie import_rows."""
+        columns = tabular_import.resolve_columns(table.headers, IMPORT_COLUMNS, column_map)
         existing_names, existing_emails = self._existing_import_keys(db, tenant_id)
+        rows: list[ParticipantImportPreviewRow] = []
+        for index, cells in enumerate(table.rows):
+            planned = _plan_import_row(table, index, cells, columns, existing_names, existing_emails)
+            if planned is None:
+                continue
+            if planned.status == "new":
+                existing_names.add(planned.display_name.lower())
+                if planned.email:
+                    existing_emails.add(planned.email.lower())
+            rows.append(planned)
+        return ParticipantImportPreview(
+            format=table.format,
+            detected_columns=table.headers,
+            resolved_map={field: headers[0] for field, headers in columns.items()},
+            rows=rows,
+            new_count=sum(1 for row in rows if row.status == "new"),
+            duplicate_count=sum(1 for row in rows if row.status == "duplicate"),
+            error_count=sum(1 for row in rows if row.status == "error"),
+            skipped_count=sum(1 for row in rows if row.status == "skipped"),
+        )
+
+    def import_rows(
+        self, db: Session, table: TabularData, *, tenant_id: int, column_map: dict[str, str] | None
+    ) -> ParticipantImportResult:
+        """Legt Personen aus einer Tabelle an (CSV oder XLSX, tabular_import.py).
+
+        Zuordnung: ``column_map`` (Zielfeld → Spaltenkopf) oder ohne sie der Synonym-Vorschlag.
+        Dubletten (Anzeigename oder E-Mail, über alle Personen des Mandanten und innerhalb der
+        Datei) werden übersprungen. Jede Zeile hat einen eigenen Savepoint: eine kaputte Zeile
+        verhindert die übrigen nicht."""
+        columns = tabular_import.resolve_columns(table.headers, IMPORT_COLUMNS, column_map)
+        existing_names, existing_emails = self._existing_import_keys(db, tenant_id)
+        language = _import_language(db, tenant_id)
 
         imported: list[Participant] = []
         duplicates: list[str] = []
         errors: list[str] = []
+        skipped: list[str] = []
         failures: list[Exception] = []
 
-        # Zeilenlimit vor dem ersten Insert prüfen (CsvTooManyRows -> 400), nicht erst nach 2000 Zeilen.
-        # csv.Error (z. B. Feld über 128 KiB) ist ein Eingabefehler: als ValueError weiter, damit
-        # die Route mit 400 statt 500 antwortet (wie der Termin-Import, event_service.py).
-        try:
-            csv_rows = list(limit_csv_rows(reader))
-        except csv.Error as exc:
-            raise ValueError("CSV file could not be read") from exc
-        for i, row in enumerate(csv_rows, start=2):
-            # NUL-Zeichen kann PostgreSQL nicht speichern: kaputte Zeile, kein Systemfehler fürs
-            # Fehlerprotokoll (der INSERT wäre sonst unten als «unerwartet» protokolliert worden).
-            if any("\x00" in value for value in row.values() if isinstance(value, str)):
-                errors.append(str(i))
+        for index, cells in enumerate(table.rows):
+            planned = _plan_import_row(table, index, cells, columns, existing_names, existing_emails)
+            if planned is None:
+                continue
+            row_label = str(planned.row_number)
+            if planned.status == "duplicate":
+                duplicates.append(planned.display_name)
+                continue
+            if planned.status == "skipped":
+                skipped.append(row_label)
+                continue
+            if planned.status == "error":
+                errors.append(row_label)
                 continue
             try:
-                first_name = _csv_field(row, "first_name")
-                last_name = _csv_field(row, "last_name")
-                nickname = _csv_field(row, "nickname")
-                company_name = _csv_field(row, "company_name")
-                email = _csv_field(row, "email")
-                display_name = nickname or " ".join(part for part in [first_name, last_name] if part) or company_name
-                if not display_name:
-                    continue
-                if display_name.lower() in existing_names or (email and email.lower() in existing_emails):
-                    duplicates.append(display_name)
-                    continue
                 participant = Participant(
                     tenant_id=tenant_id,
                     login_enabled=False,
-                    preferred_language=DEFAULT_LOCALE,
-                    first_name=first_name,
-                    last_name=last_name,
-                    display_name=display_name,
-                    email=email,
+                    preferred_language=language,
+                    first_name=planned.first_name,
+                    last_name=planned.last_name,
+                    display_name=planned.display_name,
+                    email=planned.email,
+                    joined_at=planned.joined_at,
                     is_active=True,
                 )
                 # SAVEPOINT per row - a failed flush/constraint leaves the outer session in
@@ -316,22 +423,22 @@ class ParticipantService:
                     role_service.assign_default_role(db, participant)
                     db.refresh(participant)
                 imported.append(participant)
-                existing_names.add(display_name.lower())
-                if email:
-                    existing_emails.add(email.lower())
+                existing_names.add(planned.display_name.lower())
+                if planned.email:
+                    existing_emails.add(planned.email.lower())
             except Exception as exc:  # noqa: BLE001
                 # Keine rohen Exception-Texte (SQL-Details) an die Oberfläche (SECURITY-RULES 4.3):
                 # nur die Zeilennummer, die das Frontend übersetzt anzeigt. Der Fehler selbst
                 # landet im Fehlerprotokoll, da er hier geschluckt wird (CLAUDE.md, Punkt 4).
                 # Protokolliert wird erst nach dem Commit, weil record_system_error selbst committet.
-                _logger.warning("CSV-Import: Zeile %s nicht importierbar", i)
+                _logger.warning("Personen-Import: Zeile %s nicht importierbar", row_label)
                 failures.append(exc)
-                errors.append(str(i))
+                errors.append(row_label)
 
         db.commit()
         for exc in failures:
             record_system_error(db, exc=exc, tenant_id=tenant_id)
-        return ParticipantImportResult(imported=imported, duplicates=duplicates, errors=errors)
+        return ParticipantImportResult(imported=imported, duplicates=duplicates, errors=errors, skipped=skipped)
 
     def list_templates_for_participant(self, db: Session, participant_id: int) -> list[Template]:
         return self.repository.list_templates_for_participant(db, participant_id)
