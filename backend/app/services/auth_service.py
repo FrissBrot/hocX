@@ -126,7 +126,8 @@ class AuthService:
         # Always run verify_password's full PBKDF2 work, even for a nonexistent account
         # (against DUMMY_PASSWORD_HASH) - short-circuiting past it was a timing side
         # channel that let an attacker enumerate valid emails (audit finding, 2026-08-25).
-        password_ok = verify_password(payload.password, user.password_hash if user is not None and user.password_hash else DUMMY_PASSWORD_HASH)
+        has_hash = user is not None and bool(user.password_hash)
+        password_ok = verify_password(payload.password, user.password_hash if has_hash else DUMMY_PASSWORD_HASH) and has_hash
         # Ausgetreten: wie ein falsches Passwort (SEC-AUTH-016 - früher 403 nur bei korrektem
         # Passwort, ein Passwort-Orakel für ehemalige Mitglieder).
         if user is None or not user.is_active or user.has_left or not password_ok:

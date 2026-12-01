@@ -43,10 +43,12 @@ def _admin_by_login_email(db: Session, email: str) -> PlatformAdmin | None:
     beim Mandanten-Login, Nachtlauf 2026-11-26): «Ops@Example.com» meldete sonst «falsche
     Anmeldedaten». Die Spalte ist nur exakt eindeutig - ein exakter Treffer gewinnt, sonst nur ein
     eindeutiger Treffer ohne Gross-/Kleinschreibung (nie ein beliebiger von mehreren)."""
+    # Immer beide Abfragen (1.9.1): sonst brauchte eine exakt geschriebene bekannte Adresse eine
+    # DB-Runde weniger als eine unbekannte (Zeit-Orakel, Security-Review N1).
     exact = db.query(PlatformAdmin).filter(PlatformAdmin.email == email).one_or_none()
+    matches = db.query(PlatformAdmin).filter(func.lower(PlatformAdmin.email) == normalize_email(email)).limit(2).all()
     if exact is not None:
         return exact
-    matches = db.query(PlatformAdmin).filter(func.lower(PlatformAdmin.email) == normalize_email(email)).limit(2).all()
     return matches[0] if len(matches) == 1 else None
 
 
@@ -88,7 +90,8 @@ class AdminAuthService:
             )
         # See auth_service.py's identical fix - always run verify_password's full PBKDF2
         # work to avoid an email-enumeration timing side channel (audit finding, 2026-08-25).
-        password_ok = verify_password(payload.password, admin.password_hash if admin is not None else DUMMY_PASSWORD_HASH)
+        has_hash = admin is not None and bool(admin.password_hash)
+        password_ok = verify_password(payload.password, admin.password_hash if has_hash else DUMMY_PASSWORD_HASH) and has_hash
         if admin is None or not admin.is_active or not password_ok:
             guard.failed(check)
             reason = "unknown_account" if admin is None else ("inactive" if not admin.is_active else "password")

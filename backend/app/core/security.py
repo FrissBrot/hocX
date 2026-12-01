@@ -121,21 +121,39 @@ def hash_password(password: str) -> str:
 # against an unknown email takes the same time as one against a real email with a wrong
 # password (audit finding, 2026-08-25: short-circuiting straight past verify_password for
 # a missing account was a measurable, account-enumerating timing side channel).
-DUMMY_PASSWORD_HASH = hash_password("hocx-dummy-password-for-timing-only")
+# Aus einem zufälligen Wert je Prozess (1.9.1): früher aus einem festen, im öffentlichen Repo
+# lesbaren Text - wer den eintippte, «traf» den Dummy-Hash. Die Aufrufer verlassen sich zwar nie
+# allein auf das Ergebnis (Konto muss existieren und einen eigenen Hash haben), aber ein Dummy darf
+# grundsätzlich zu keinem bekannten Passwort passen.
+DUMMY_PASSWORD_HASH = hash_password(base64.b64encode(os.urandom(32)).decode())
+
+
+def _pad_pbkdf2(password: str, iterations: int) -> None:
+    """Zusätzliche PBKDF2-Arbeit ohne Ergebnis (Zeitausgleich, siehe verify_password)."""
+    if iterations > 0:
+        hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), b"hocx-timing-pad!", iterations)
 
 
 def verify_password(password: str, password_hash: str) -> bool:
+    """Prüft ein Passwort gegen einen gespeicherten Hash, immer mit mindestens der Arbeit des
+    aktuellen Verfahrens (1.9.1, kein Konto-Orakel über die Antwortzeit): Hashes aus der Zeit vor
+    der Erhöhung auf PASSWORD_ITERATIONS (390 000) und nicht lesbare Hashes wären sonst messbar
+    schneller als der Dummy-Hash für unbekannte Adressen und verrieten so, dass es das Konto gibt."""
     try:
-        scheme, iterations_raw, salt_raw, digest_raw = password_hash.split("$", 3)
+        scheme, iterations_raw, salt_raw, digest_raw = (password_hash or "").split("$", 3)
         if scheme != PASSWORD_SCHEME:
-            return False
+            raise ValueError("unbekanntes Verfahren")
         iterations = int(iterations_raw)
+        if iterations <= 0:
+            raise ValueError("ungültige Iterationen")
         salt = base64.b64decode(salt_raw.encode("utf-8"))
         expected = base64.b64decode(digest_raw.encode("utf-8"))
     except (ValueError, TypeError):
+        _pad_pbkdf2(password, PASSWORD_ITERATIONS)
         return False
 
     actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
+    _pad_pbkdf2(password, PASSWORD_ITERATIONS - iterations)
     return hmac.compare_digest(actual, expected)
 
 
