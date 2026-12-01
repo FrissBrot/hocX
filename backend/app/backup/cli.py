@@ -231,6 +231,7 @@ def _target_backend(args: argparse.Namespace, generation: int) -> tuple[Any, dic
     if not credentials_key:
         raise SystemExit("STORAGE_CREDENTIALS_KEY(_FILE) fehlt - damit werden die S3-Zugangsdaten in der Datenbank verschlüsselt")
     restricted: tuple[str | None, str | None] = (None, None)
+    readonly: tuple[str | None, str | None] = (None, None)
     if args.local_s3:
         access_key = _secret(None, None, "LOCAL_S3_ACCESS_KEY")
         secret_key = _secret(None, None, "LOCAL_S3_SECRET_KEY")
@@ -239,6 +240,9 @@ def _target_backend(args: argparse.Namespace, generation: int) -> tuple[Any, dic
         # Eingeschränkter Schlüssel der Abgabebox: ohne ihn ergänzt das Backend ihn beim Start.
         restricted = (_secret(None, None, "LOCAL_S3_ABGABEBOX_ACCESS_KEY") or None,
                       _secret(None, None, "LOCAL_S3_ABGABEBOX_SECRET_KEY") or None)
+        # Nur-Lese-Schlüssel des Foto-Workers (Security-Audit M21): ebenso, sonst ergänzt ihn das Backend
+        readonly = (_secret(None, None, "LOCAL_S3_PHOTO_WORKER_ACCESS_KEY") or None,
+                    _secret(None, None, "LOCAL_S3_PHOTO_WORKER_SECRET_KEY") or None)
     else:
         access_key = _secret(None, args.s3_access_key_file, "RESTORE_S3_ACCESS_KEY")
         secret_key = _secret(None, args.s3_secret_key_file, "RESTORE_S3_SECRET_KEY")
@@ -255,6 +259,8 @@ def _target_backend(args: argparse.Namespace, generation: int) -> tuple[Any, dic
                "access_key_enc": encrypt_credential(access_key, credentials_key), "secret_key_enc": encrypt_credential(secret_key, credentials_key),
                "restricted_access_key_enc": encrypt_credential(restricted[0], credentials_key) if restricted[0] else None,
                "restricted_secret_key_enc": encrypt_credential(restricted[1], credentials_key) if restricted[1] else None,
+               "readonly_access_key_enc": encrypt_credential(readonly[0], credentials_key) if readonly[0] else None,
+               "readonly_secret_key_enc": encrypt_credential(readonly[1], credentials_key) if readonly[1] else None,
                "tls_verify": config.tls_verify, "ca_bundle_pem": None}
     return S3Backend(config), profile
 

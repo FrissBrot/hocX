@@ -48,6 +48,11 @@ def quarantine_target_key(quarantine_rel_path: str) -> str:
     return validate_key(Path(*parts[1:]).as_posix())
 
 
+# Abgabebox-Dateien aus einem Mandantenimport (tenant_import_service._restore_file, Namespace
+# «abgabebox»): liegen ausserhalb der Quarantäne und werden beim Rescan nur freigegeben.
+IMPORTED_SUBMISSION_PREFIX = "tenant_imports/"
+
+
 def _move_from_quarantine(db: Session, quarantine_rel_path: str) -> str:
     """Move a quarantined file to regular storage (Namespace "abgabebox"). Returns the new key.
     Kopieren + Löschen über den Objektspeicher, beides im Journal der aufrufenden Transaktion."""
@@ -1276,7 +1281,13 @@ class SubmissionService:
                 result = "error"
             if result == "clean":
                 try:
-                    new_path = _move_from_quarantine(db, stored_file.storage_path)
+                    if stored_file.storage_path.startswith(IMPORTED_SUBMISSION_PREFIX):
+                        # Mandantenimport: die Datei lag nie in der Quarantäne, nur der Status
+                        # fehlte (Scan beim Import «pending») - sonst bliebe sie für immer gesperrt
+                        # (Security-Audit 2026-11-28, C-05).
+                        new_path = stored_file.storage_path
+                    else:
+                        new_path = _move_from_quarantine(db, stored_file.storage_path)
                 except ValueError:
                     # _move_from_quarantine now rejects a storage_path that doesn't
                     # actually start with "quarantine/" instead of silently mismoving it

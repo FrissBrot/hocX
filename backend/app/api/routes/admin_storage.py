@@ -51,6 +51,7 @@ def _profile_read(db: Session, profile: StorageProfile) -> StorageProfileRead:
         region=profile.region, bucket=profile.bucket, abgabebox_bucket=profile.abgabebox_bucket, prefix=profile.prefix,
         addressing_style=profile.addressing_style, access_key_masked=sps.mask(profile.access_key_enc),
         has_secret_key=bool(profile.secret_key_enc), has_restricted_credentials=bool(profile.restricted_access_key_enc),
+        has_readonly_credentials=bool(profile.readonly_access_key_enc),
         tls_verify=profile.tls_verify, has_ca_bundle=bool(profile.ca_bundle_pem), is_enabled=profile.is_enabled,
         is_builtin=profile.is_builtin, is_active=info["active"], in_use_by_migration=bool(info["open_migration_ids"]),
         pinned_generations=info["pinned_generations"], config_version=profile.config_version,

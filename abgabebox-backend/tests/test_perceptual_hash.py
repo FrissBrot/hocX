@@ -62,3 +62,38 @@ def test_has_close_perceptual_match_false_for_empty_candidates():
     a = _compute_perceptual_hash(_circle_png_bytes((200, 150), 100, 75, 50), "image/png")
 
     assert not _has_close_perceptual_match(a, [])
+
+
+def _bomb_png(width: int, height: int) -> bytes:
+    """Einfarbiges Bilevel-PNG: wenige KB Datei, dekodiert als Graustufen width*height Bytes."""
+    buffer = io.BytesIO()
+    Image.new("1", (width, height), 0).save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+BOMB = _bomb_png(9000, 9000)  # 81 MP > 80 MP, vor dem Spion erzeugt (save() lädt das Bild)
+
+
+def test_compute_perceptual_hash_skips_images_over_the_pixel_limit(monkeypatch):
+    """Security-Audit M3/C-02: Dekompressionsbombe über die öffentliche Abgabebox. Über dem Limit
+    wird nicht dekodiert (kein load()), die Datei wird ohne pHash gespeichert."""
+    from app import image_limits
+
+    content = BOMB
+    assert len(content) < 1_000_000
+    decoded: list[bool] = []
+    original_load = Image.Image.load
+
+    def spy(self, *args, **kwargs):
+        decoded.append(True)
+        return original_load(self, *args, **kwargs)
+
+    monkeypatch.setattr(Image.Image, "load", spy)
+    assert _compute_perceptual_hash(content, "image/png") is None
+    assert decoded == []
+    # Der Prozess hat die Pillow-Grenze auf den einheitlichen Wert gesetzt (Netz für alle Stellen)
+    assert Image.MAX_IMAGE_PIXELS == image_limits.IMAGE_PIXEL_LIMIT
+
+
+def test_compute_perceptual_hash_still_works_below_the_limit():
+    assert _compute_perceptual_hash(_png_bytes((10, 200, 10), size=(800, 600)), "image/png") is not None

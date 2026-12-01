@@ -2597,6 +2597,7 @@ export type StorageProfile = {
   access_key_masked: string | null;
   has_secret_key: boolean;
   has_restricted_credentials: boolean;
+  has_readonly_credentials: boolean;
   tls_verify: boolean;
   has_ca_bundle: boolean;
   is_enabled: boolean;
@@ -2623,6 +2624,7 @@ export type StorageConnectionTest = {
   abgabebox: Record<string, boolean | number> | null;
   error: string | null;
   restricted_credentials: boolean;
+  readonly_credentials?: boolean;
 };
 
 export type StorageMigrationState =

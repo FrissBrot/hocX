@@ -7,6 +7,8 @@ ENV PYTHONUNBUFFERED=1
 ENV PYTHONPATH=/app
 ENV HOME=/tmp
 ENV XDG_CACHE_HOME=/tmp/.cache
+# Einheitliches Pixel-Limit (Security-Audit M3, wie backend/app/core/image_limits.py); app/__init__.py setzt es zusätzlich
+ENV OPENCV_IO_MAX_IMAGE_PIXELS=80000000
 
 RUN useradd --create-home --uid 5002 photo-worker
 

@@ -17,7 +17,7 @@ function profile(overrides: Partial<StorageProfile> = {}): StorageProfile {
   return {
     id: "p-1", name: "Hetzner Prod", provider: "hetzner", endpoint_url: "https://fsn1.your-objectstorage.com", region: "fsn1",
     bucket: "hocx-prod", abgabebox_bucket: null, prefix: "hocx", addressing_style: "virtual", access_key_masked: "••••1234",
-    has_secret_key: true, has_restricted_credentials: false, tls_verify: true, has_ca_bundle: false, is_enabled: true, is_builtin: false,
+    has_secret_key: true, has_restricted_credentials: false, has_readonly_credentials: false, tls_verify: true, has_ca_bundle: false, is_enabled: true, is_builtin: false,
     is_active: false, in_use_by_migration: false, pinned_generations: [], config_version: 1, last_test_at: "2026-10-14T10:00:00Z",
     last_test_ok: true, last_test_error: null, created_at: "2026-10-14T09:00:00Z", updated_at: "2026-10-14T09:00:00Z", ...overrides,
   };

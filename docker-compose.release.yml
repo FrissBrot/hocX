@@ -474,6 +474,8 @@ services:
       LOCAL_S3_SECRET_KEY_FILE: /run/secrets/local_s3_secret_key
       LOCAL_S3_ABGABEBOX_ACCESS_KEY: ${LOCAL_S3_ABGABEBOX_ACCESS_KEY}
       LOCAL_S3_ABGABEBOX_SECRET_KEY_FILE: /run/secrets/local_s3_abgabebox_secret_key
+      LOCAL_S3_PHOTO_WORKER_ACCESS_KEY: ${LOCAL_S3_PHOTO_WORKER_ACCESS_KEY}
+      LOCAL_S3_PHOTO_WORKER_SECRET_KEY_FILE: /run/secrets/local_s3_photo_worker_secret_key
     secrets:
       - app_database_url
       - auth_secret
@@ -496,6 +498,7 @@ services:
       - cloud_import_dropbox_app_secret
       - local_s3_secret_key
       - local_s3_abgabebox_secret_key
+      - local_s3_photo_worker_secret_key
       - redis_password
     networks:
       - edge
@@ -914,11 +917,14 @@ services:
       LOCAL_S3_SECRET_KEY_FILE: /run/secrets/local_s3_secret_key
       LOCAL_S3_ABGABEBOX_ACCESS_KEY: ${LOCAL_S3_ABGABEBOX_ACCESS_KEY}
       LOCAL_S3_ABGABEBOX_SECRET_KEY_FILE: /run/secrets/local_s3_abgabebox_secret_key
+      LOCAL_S3_PHOTO_WORKER_ACCESS_KEY: ${LOCAL_S3_PHOTO_WORKER_ACCESS_KEY}
+      LOCAL_S3_PHOTO_WORKER_SECRET_KEY_FILE: /run/secrets/local_s3_photo_worker_secret_key
       GARAGE_CAPACITY: ${GARAGE_CAPACITY:-100G}
     secrets:
       - garage_admin_token
       - local_s3_secret_key
       - local_s3_abgabebox_secret_key
+      - local_s3_photo_worker_secret_key
     volumes:
       - ./infra/garage/bootstrap.py:/bootstrap/bootstrap.py:ro
     # Admin-API lauscht nur auf 127.0.0.1 im local-s3-Container (infra/garage/garage.toml).
@@ -1800,6 +1806,8 @@ secrets:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/local_s3_secret_key
   local_s3_abgabebox_secret_key:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/local_s3_abgabebox_secret_key
+  local_s3_photo_worker_secret_key:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/local_s3_photo_worker_secret_key
   redis_password:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/redis_password
   # Backup (deploy.sh schreibt leere Platzhalter, solange nichts konfiguriert ist).

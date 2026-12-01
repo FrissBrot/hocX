@@ -117,6 +117,7 @@
     "inMigration": "In migrazione",
     "pinned": "Dati nel periodo di ripiego",
     "sharedCredentials": "Casella di consegna senza credenziali proprie",
+    "photoWorkerFullAccess": "Worker foto con accesso completo",
     "encrypted": "Cifrato"
   },
   "test": {
@@ -229,6 +230,9 @@
     "restrictedAccessKey": "Access key (casella di consegna, limitata)",
     "restrictedSecretKey": "Secret key (casella di consegna, limitata)",
     "restrictedHelp": "La casella di consegna raggiungibile pubblicamente usa queste credenziali. Senza di esse usa le credenziali principali.",
+    "readonlyAccessKey": "Access key (worker foto, sola lettura)",
+    "readonlySecretKey": "Secret key (worker foto, sola lettura)",
+    "readonlyHelp": "Il worker foto analizza le immagini e ha bisogno solo dell’accesso in lettura a entrambi i bucket. Senza queste credenziali usa le credenziali principali (scrittura ed eliminazione comprese).",
     "tlsVerify": "Verifica certificato TLS",
     "caBundle": "Certificato CA personalizzato (PEM, facoltativo)",
     "caBundleStored": "È salvato un certificato CA",

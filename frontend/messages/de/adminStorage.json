@@ -117,6 +117,7 @@
     "inMigration": "In Migration",
     "pinned": "Daten in Rückfallfrist",
     "sharedCredentials": "Abgabebox ohne eigene Zugangsdaten",
+    "photoWorkerFullAccess": "Foto-Worker mit Vollzugriff",
     "encrypted": "Verschlüsselt"
   },
   "test": {
@@ -229,6 +230,9 @@
     "restrictedAccessKey": "Access Key (Abgabebox, eingeschränkt)",
     "restrictedSecretKey": "Secret Key (Abgabebox, eingeschränkt)",
     "restrictedHelp": "Die öffentlich erreichbare Abgabebox nutzt diese Zugangsdaten. Ohne sie verwendet sie die Hauptzugangsdaten.",
+    "readonlyAccessKey": "Access Key (Foto-Worker, nur lesen)",
+    "readonlySecretKey": "Secret Key (Foto-Worker, nur lesen)",
+    "readonlyHelp": "Der Foto-Worker analysiert Bilder und braucht nur Leserecht auf beide Buckets. Ohne diese Zugangsdaten verwendet er die Hauptzugangsdaten (schreiben und löschen inklusive).",
     "tlsVerify": "TLS-Zertifikat prüfen",
     "caBundle": "Eigenes CA-Zertifikat (PEM, optional)",
     "caBundleStored": "Ein CA-Zertifikat ist hinterlegt",

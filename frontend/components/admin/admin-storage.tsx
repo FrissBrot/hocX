@@ -436,6 +436,7 @@ function ProfileCard({ profile, t, locale, busy, migrationTarget, onTest, onEdit
             {!profile.is_enabled ? <Badge variant="neutral">{t("status.disabled")}</Badge> : null}
             {profile.pinned_generations.length && !profile.is_active ? <Badge variant="warning">{t("status.pinned")}</Badge> : null}
             {!filesystem && !profile.has_restricted_credentials ? <Badge variant="warning">{t("status.sharedCredentials")}</Badge> : null}
+            {!filesystem && !profile.has_readonly_credentials ? <Badge variant="warning">{t("status.photoWorkerFullAccess")}</Badge> : null}
             {profile.data_location ? <Badge variant={LOCATION_VARIANTS[profile.data_location]}>{t(`location.${profile.data_location}`)}</Badge> : null}
             {profile.server_side_encryption ? <Badge variant="neutral">{t("status.encrypted")}</Badge> : null}
           </div>
@@ -586,6 +587,7 @@ function MigrationPanel({ migration, t, locale, busy, run, parserNetworkInternal
 type ProfileForm = {
   name: string; provider: StorageProvider; endpoint_url: string; region: string; bucket: string; abgabebox_bucket: string; prefix: string;
   addressing_style: "auto" | "path" | "virtual"; access_key: string; secret_key: string; restricted_access_key: string; restricted_secret_key: string;
+  readonly_access_key: string; readonly_secret_key: string;
   tls_verify: boolean; ca_bundle_pem: string; is_enabled: boolean;
   data_location: StorageDataLocation | ""; transfer_basis: string; location_confirmed: boolean; server_side_encryption: boolean;
 };
@@ -596,6 +598,7 @@ function ProfileModal({ t, profile, onClose, onSaved }: { t: TFunc; profile: Sto
     name: profile?.name ?? "", provider: (profile?.provider as StorageProvider) ?? "hetzner", endpoint_url: profile?.endpoint_url ?? "",
     region: profile?.region ?? "", bucket: profile?.bucket ?? "", abgabebox_bucket: profile?.abgabebox_bucket ?? "", prefix: profile?.prefix ?? "",
     addressing_style: profile?.addressing_style ?? "auto", access_key: "", secret_key: "", restricted_access_key: "", restricted_secret_key: "",
+    readonly_access_key: "", readonly_secret_key: "",
     tls_verify: profile?.tls_verify ?? true, ca_bundle_pem: "", is_enabled: profile?.is_enabled ?? true,
     data_location: profile?.data_location ?? "", transfer_basis: profile?.transfer_basis ?? "", location_confirmed: false,
     server_side_encryption: profile?.server_side_encryption ?? false,
@@ -624,7 +627,7 @@ function ProfileModal({ t, profile, onClose, onSaved }: { t: TFunc; profile: Sto
         abgabebox_bucket: form.abgabebox_bucket || null, prefix: form.prefix, addressing_style: form.addressing_style,
       });
     }
-    for (const key of ["access_key", "secret_key", "restricted_access_key", "restricted_secret_key", "ca_bundle_pem"] as const) {
+    for (const key of ["access_key", "secret_key", "restricted_access_key", "restricted_secret_key", "readonly_access_key", "readonly_secret_key", "ca_bundle_pem"] as const) {
       if (form[key] !== "") payload[key] = form[key];
     }
     try {
@@ -689,6 +692,13 @@ function ProfileModal({ t, profile, onClose, onSaved }: { t: TFunc; profile: Sto
             <input className="input" type="password" value={form.restricted_secret_key} autoComplete="new-password" onChange={(e) => update("restricted_secret_key", e.target.value)} /></label>
         </div>
         <span className="field-help">{t("profileForm.restrictedHelp")}</span>
+        <div className="two-col">
+          <label className="field-stack"><span className="field-label">{t("profileForm.readonlyAccessKey")}</span>
+            <input className="input" value={form.readonly_access_key} autoComplete="off" onChange={(e) => update("readonly_access_key", e.target.value)} /></label>
+          <label className="field-stack"><span className="field-label">{t("profileForm.readonlySecretKey")}</span>
+            <input className="input" type="password" value={form.readonly_secret_key} autoComplete="new-password" onChange={(e) => update("readonly_secret_key", e.target.value)} /></label>
+        </div>
+        <span className="field-help">{t("profileForm.readonlyHelp")}</span>
         <label className="checkbox-row"><input type="checkbox" checked={form.tls_verify} onChange={(e) => update("tls_verify", e.target.checked)} /><span>{t("profileForm.tlsVerify")}</span></label>
         <label className="field-stack"><span className="field-label">{t("profileForm.caBundle")}</span>
           <textarea className="input" rows={3} value={form.ca_bundle_pem} placeholder={profile?.has_ca_bundle ? t("profileForm.caBundleStored") : "-----BEGIN CERTIFICATE-----"} onChange={(e) => update("ca_bundle_pem", e.target.value)} /></label>

@@ -7,3 +7,8 @@ import os
 # je nach Laufzeit sogar 2777/0666. Gilt für jeden Prozess, der dieses Paket lädt (Web, Worker,
 # Skripte); Geheimnisse und SSH-Schlüssel setzen ihre Rechte weiterhin selbst (0600).
 os.umask(0o007)
+
+# Einheitliches Pixel-Limit für Pillow in jedem Prozess dieses Pakets (Security-Audit M3/C-02)
+from app.core.image_limits import apply_pillow_limit  # noqa: E402
+
+apply_pillow_limit()

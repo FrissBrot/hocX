@@ -168,7 +168,9 @@ def update(db: Session, connection: CalDavConnection, settings: ConnectionSettin
 
 
 def reset_password(db: Session, connection: CalDavConnection) -> tuple[str, str]:
-    """Neues Passwort (das alte gilt sofort nicht mehr) + neues Profil-Ticket."""
+    """Neues Passwort (das alte gilt sofort nicht mehr) + neues Profil-Ticket. Im Löschjournal
+    (Art ``caldav_secret``), damit ein Restore von davor das alte Passwort nicht zurückbringt."""
+    erasure_journal.record(db, "caldav_secret", connection.public_id, tenant_id=connection.tenant_id)
     password = generate_password()
     connection.secret_hash = hash_secret(password)
     connection.secret_created_at = datetime.now(UTC)
@@ -186,6 +188,17 @@ def revoke(db: Session, connection: CalDavConnection) -> None:
     """Widerruf = Löschen; im Löschjournal, damit ein Restore das Passwort nicht zurückbringt."""
     erasure_journal.record(db, "caldav_connection", connection.public_id, tenant_id=connection.tenant_id)
     db.delete(connection)
+    db.commit()
+
+
+def invalidate_secret_replayed(db: Session, connection: CalDavConnection) -> None:
+    """Nachspielen eines Passwort-Resets nach einem Restore: das Passwort aus dem Sicherungsstand
+    gilt nicht mehr, ein neues kennt niemand - die Person setzt es in den Verknüpfungen neu.
+    Ohne neuen Journal-Eintrag."""
+    connection.secret_hash = hash_secret(generate_password())
+    connection.secret_created_at = datetime.now(UTC)
+    connection.sync_snapshot = None
+    db.execute(delete(CalDavProfileTicket).where(CalDavProfileTicket.connection_id == connection.id))
     db.commit()
 
 
