@@ -263,10 +263,26 @@ jobs:
       # Dokumentverarbeitung (tests/test_document_*.py): LibreOffice, Tesseract und Poppler wie
       # in backend/Dockerfile(.test) - ohne sie würden Konvertierung, OCR und Vorschau übersprungen.
       # Die Dokument-Engine liest erzeugte PDFs mit pdftotext/pdfinfo (poppler-utils).
+      # Die .deb-Dateien (rund 120 MB, v. a. LibreOffice) aus dem Cache: der Ubuntu-Mirror der Runner
+      # lieferte zeitweise nur 225 kB/s - ein Shard stand 9 von 13 Minuten im apt-get install.
+      # Schlüssel je Runner-Image; ein neuer Paketstand lädt nur die geänderten Pakete nach.
+      - name: Runner-Image für den apt-Cache
+        id: runner-image
+        run: echo "id=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache apt packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/apt-archives
+          key: apt-backend-tests-v1-${{ runner.arch }}-${{ steps.runner-image.outputs.id }}
+          restore-keys: |
+            apt-backend-tests-v1-${{ runner.arch }}-
+
       - name: Install system test tools (Poppler, BorgBackup 1.4, document toolchain)
         run: |
+          mkdir -p ~/apt-archives/partial
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sudo apt-get install -y --no-install-recommends -o Dir::Cache::Archives="$HOME/apt-archives" \
             poppler-utils \
             libacl1-dev liblz4-dev libzstd-dev libxxhash-dev libssl-dev pkg-config \
             libreoffice-writer-nogui \
@@ -280,6 +296,8 @@ jobs:
             fonts-dejavu-core \
             fonts-crosextra-carlito \
             fonts-crosextra-caladea
+          # apt legt die Dateien als root ab; lesbar für den Cache-Upload
+          sudo chmod -R a+rX ~/apt-archives
           pip install "borgbackup==1.4.1" || echo "borg 1.4 nicht installiert - Borg-Tests werden übersprungen"
 
       # Nur noch S3: alle Dateitests laufen gegen ein echtes Garage (wie test-s3 in
