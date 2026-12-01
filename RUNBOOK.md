@@ -965,7 +965,7 @@ Restore. Die Warnung «überfällig» (Intervall + 90 min) und der kritische Ala
 leiten sich daraus ab. Die Notfallmappe (`.env` mit allen Secrets, `STORAGE_CREDENTIALS_KEY`,
 Borg-Passphrase und Schlüssel-Export, Zugänge Storage Box/DNS/Registry/OpenZiti) wird nach jedem
 Deploy aktualisiert, dessen Ausgabe «.env auf aktuelles Schema migriert … (neu erzeugt)» zeigt,
-und halbjährlich mit Prüfdatum kontrolliert. Bei einem Sicherheitsvorfall: Abschnitt 31.
+und halbjährlich mit Prüfdatum kontrolliert. Bei einem Sicherheitsvorfall: Abschnitt 33.
 
 ### Löschjournal und geschützte Sicherungspunkte
 
@@ -1719,7 +1719,7 @@ Code/Faktor); betroffene Konten mit Erfolg aus neuem Netz → Sessions der Perso
   in 90 Tagen nie gesehenen Land an (braucht GeoIP). Person kontaktieren.
 
 Exporte (> 3/h), Restores und Änderungen an Admin-Konten/MFA (inkl. `admin_cli`) meldet weiterhin der
-Check `security`. Bei bestätigter Übernahme: Abschnitt 31.
+Check `security`. Bei bestätigter Übernahme: Abschnitt 33.
 
 ### Sessions und Schlüsselrotation
 

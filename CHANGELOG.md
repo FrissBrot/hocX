@@ -8,279 +8,227 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.9.1]
+
+Sicherheits- und Fehlerbehebungsversion (Security-Audit 2026-11-28, Nachtläufe 2026-11-29 und
+2026-12-01). Keine neuen Funktionen; sichtbar sind nur Hinweise im Adminportal, die Notfallmappe
+für den Restore und die zusammengelegte Seite «Mein Profil › Verbindungen».
+
 ### Sicherheit
 
+**Betrieb, Secrets und Datenbankrollen**
+
 - **Migrationen in einem eigenen Einmal-Dienst; das laufende Backend hat keinen Owner-Zugang mehr**
-  (Security-Audit 2026-11-28, Massnahme M1, A-01/F-01/D-03). Bisher bekam der dauerhaft laufende
-  `backend`-Container die Owner-URL der Datenbank (`database_url`, Superuser) und die Passwörter aller
-  Laufzeitrollen, nur weil `deploy.sh` die Migration über ihn startete. Wer Code im Backend ausführen
-  oder Dateien lesen konnte, hätte damit RLS und Rollentrennung umgangen und auch Audit-Einträge
-  verändern können. Jetzt migriert der neue Dienst `migrate` (gleiches Image, Prozessart `migrate`,
-  ohne Sitzungs- und Admin-Secrets, nur Netz zur Datenbank, Profil `tools`): `deploy.sh` startet ihn
-  im Wartungsfenster vor den Dauerdiensten und bricht bei einem Fehler ab, die alte App läuft dann
-  weiter. `backend` und alle Worker (auch `media-worker` und `claude-connector`) starten ohne
-  Owner-URL und ohne Rollenpasswörter; der `backup-worker` behält die Owner-URL für Dump und Restore.
-  `scripts/tests/test_release_config.sh` schlägt fehl, sobald ein Dauerdienst diese Secrets bekommt.
-  Sieht das Backend im Release-Stack trotzdem eine Owner-URL oder ein Rollenpasswort (z. B. über ein
-  lokales Compose-Override), **bricht der Start ab** (Kennung `HOCX_RELEASE_STACK`, nur in
-  `docker-compose.release.yml`); die Quellcode-Instanz, CI und Tests bekommen nur eine Warnung.
-  `verify_release.sh` liest den Alembic-Stand direkt aus der Datenbank. Quellcode-, Dev- und
-  E2E-Stack folgen demselben Muster (Dienst `migrate`, Backend startet danach; Backend und Worker
-  ohne explizite Owner-URL - die Quellcode-Instanz lädt per `env_file` aber weiter die ganze `.env`).
+  (M1, A-01/F-01/D-03). Bisher bekam der dauerhaft laufende `backend`-Container die Owner-URL der
+  Datenbank (Superuser) und die Passwörter aller Laufzeitrollen, nur weil `deploy.sh` die Migration
+  über ihn startete. Wer Code im Backend ausführen oder Dateien lesen konnte, hätte damit RLS und
+  Rollentrennung umgangen. Jetzt migriert der neue Dienst `migrate` (gleiches Image, ohne Sitzungs-
+  und Admin-Secrets, nur im Datenbanknetz, Profil `tools`): `deploy.sh` startet ihn im
+  Wartungsfenster vor den Dauerdiensten und bricht bei einem Fehler ab, die alte App läuft dann
+  weiter. `backend` und alle Worker starten ohne Owner-URL und ohne Rollenpasswörter (nur der
+  `backup-worker` behält die Owner-URL für Dump und Restore). Sieht das Backend im Release-Stack
+  trotzdem eine Owner-URL oder ein Rollenpasswort (z. B. über ein lokales Compose-Override),
+  **bricht der Start ab**. Quellcode-, Dev- und E2E-Stack folgen demselben Muster.
 - **`ADMIN_AUTH_SECRET` signiert nur noch Admin-Sitzungen** (M5, F-03). Gespeicherte Geheimnisse
   (TOTP-Faktoren, SMTP-Passwort, ntfy-/Status-Token, Kalender-Feeds, Export-Passwörter,
   CalDAV-Tickets) verschlüsselt der neue `DATA_ENCRYPTION_KEY`, die Kamera-Kürzel rechnet
-  `CAMERA_SERIAL_KEY`. `job-worker` und `backup-worker` bekommen `ADMIN_AUTH_SECRET` nicht mehr,
-  der `storage-worker` und der `backup-worker` auch kein `AUTH_SECRET` (F-02, Rest). Beide Schlüssel
-  lassen sich jetzt unabhängig rotieren: `ADMIN_AUTH_SECRET_PREVIOUS` hält Admin-Sitzungen über einen
-  Wechsel gültig, `DATA_ENCRYPTION_KEY_PREVIOUS` liest während einer Rotation mit, und `deploy.sh`
-  schlüsselt den Bestand um (`python -m app.secret_rotation_cli rekey-data`). Ein Wert, den kein
-  Schlüssel öffnet, führt zu einem Fehler statt still zum Chiffretext (z. B. als SMTP-Passwort);
-  ist gar kein gespeicherter Wert lesbar, bricht `deploy.sh` vor dem Start der Dienste ab. Admin-
-  Sitzungen gelten nie länger als `ADMIN_SESSION_TTL_HOURS`, auch wenn das Token selbst mehr angibt.
+  `CAMERA_SERIAL_KEY`. `job-worker`, `backup-worker` und `storage-worker` bekommen keine
+  Sitzungs-Secrets mehr (F-02). Beide Schlüssel lassen sich unabhängig rotieren
+  (`ADMIN_AUTH_SECRET_PREVIOUS`, `DATA_ENCRYPTION_KEY_PREVIOUS`; `deploy.sh` schlüsselt den Bestand
+  um). Ein Wert, den kein Schlüssel öffnet, führt zu einem Fehler statt still zum Chiffretext;
+  ist gar kein gespeicherter Wert lesbar, bricht `deploy.sh` vor dem Start der Dienste ab.
+  Admin-Sitzungen gelten nie länger als `ADMIN_SESSION_TTL_HOURS`.
 - **Rollenpasswörter bei jedem Deploy abgleichen** (F-05). Nach der Migration setzt `deploy.sh` im
-  Dienst `migrate` die Passwörter von `hocx_app`, `hocx_abgabebox`, `hocx_photo_worker`, `hocx_geo` und `hocx_connector`
-  auf die Werte aus `.env` (SCRAM-Verifier, kein Klartext an den Server, nur wenn sie abweichen) und
-  prüft vorher, dass `*_DB_PASSWORD` und `*_DATABASE_URL` dasselbe Passwort enthalten. Dienste, deren
-  Secret-Datei sich geändert hat, werden neu erstellt (sonst sähen sie den alten Wert). Neuer
-  RUNBOOK-Abschnitt 31 «Secrets rotieren» mit Vorgehen, Ausfall und Folgen je Secret.
-- **Rechte der Secret-Dateien** (F-06): `deploy.sh` prüft `.secrets/` (0700, Besitzer
-  Deploy-Benutzer, keine Symlinks) und korrigiert zu weite Rechte der Dateien darin.
-- **Netze getrennt (Security-Audit 2026-11-28, M2/M16, C-01/E-02/E-03).** Kein flaches Standardnetz
-  mehr im Release-Stack: Datenbank im internen Netz `database` nur mit den Diensten, die sie
-  brauchen; Frontends und Doku nur noch im Netz `edge` (kein Weg zur Datenbank); ClamAV im internen
-  Netz `scan`. Dokument-, Foto- und Video-Worker haben kein Internet mehr; Dienste mit echtem
-  Bedarf (job-worker, backup-worker, storage-worker) gehen über ein eigenes Netz `egress` ohne
-  Verbindungen untereinander hinaus, ClamAV (freshclam) über `clamav-egress`. Übersicht: RUNBOOK Abschnitt 32.
-- **Migration auf externes S3 nur mit Route der Parser-Worker.** Storage-Seite und `/admin/system`
-  zeigen den Wert von `PARSER_NETWORK_INTERNAL` mit Erklärung. Solange er `true` ist (Standard),
-  sperrt das Backend Anlegen, Start und Fortsetzen einer Migration auf ein externes S3-Ziel
-  (Code `parser_network_internal`); im Adminportal ist der Start deaktiviert, mit dem nötigen
-  Schritt («in .env setzen, deploy.sh ausführen»). Lokale Ziele bleiben erlaubt.
-- **Landlock für den document-worker.** LibreOffice, Poppler, Tesseract und die Parser laufen wie
-  ffmpeg im media-worker eingegrenzt: kein Zugriff auf Secrets, Speicherpfade und fremde
-  Arbeitsordner, keine TCP-Verbindungen. Ohne Landlock im Kernel läuft die Verarbeitung wie bisher
-  weiter, mit Hinweis im Fehlerprotokoll.
-- **Client-IP nur von Traefik.** Backend, Claude-Connector und Abgabebox werten `X-Forwarded-For` nur
-  noch von Traefik aus (`TRUSTED_PROXY_HOSTS`), nicht von jedem Container im privaten Netz.
-- **Container gehärtet (M17, E-04/E-05/E-07).** Datenbank und Redis read-only mit
-  `no-new-privileges`, Redis ohne Standard-Capabilities; Prozessgrenze (`pids_limit`) für jeden
-  Dienst; `/tmp` des job-worker `noexec`; Healthchecks für Traefik und die Socket-Proxys; der
-  Socket-Proxy des Backends gibt keine Docker-Ereignisse mehr frei.
-- **Traefik-Dateiprovider überwacht (E-06).** `/admin/system` meldet unbekannte Dateien in
-  `infra/traefik/dynamic` sofort (kritisch, ntfy), nicht erst beim nächsten Update.
-- **HSTS aus einer Quelle (E-08).** Nur noch Traefik setzt `Strict-Transport-Security`; Entscheid zu
-  den Domains der Vereine in `infra/traefik/dynamic/security.yml`.
-- **Images und Lieferkette (Security-Audit 2026-11-28, M4/M22).** Die Laufzeit-Images enthalten
-  kein pip (Python-Dienste) bzw. kein npm/npx/corepack (Frontends) mehr; deren mitgelieferte
-  Pakete (urllib3, msgpack, setuptools, undici, brace-expansion) waren die Hälfte der Funde im
-  wöchentlichen Image-Scan. Jeder Kandidatenbau holt die Debian-/Alpine-Sicherheitsupdates des
-  Bautags (bisher kam die Update-Schicht aus dem Build-Cache), Python-Basis-Images auf neue Digests.
-  Freigabe-Gate und Wochenscan sperren jetzt jedes HIGH/CRITICAL mit verfügbarem Fix (bisher nur
-  CRITICAL); Ausnahmen nur mit Begründung und Ablaufdatum in `.github/trivy-allowlist.json`, der
-  Notfall-Override nur mit Begründung (steht in den Release-Notes). Der Wochenscan prüft das zuletzt
-  veröffentlichte Release statt `latest`.
-- **SBOM, Provenance und Signaturprüfung vor der Promotion.** Kandidaten-Images tragen SBOM und
-  Provenance (BuildKit) und eine mit cosign signierte CycloneDX-SBOM; die Promotion prüft Signatur
-  (nur von `main` gebaut) und SBOM, bevor ein Release-Tag entsteht, und hängt die SBOMs an das
-  GitHub-Release. `deploy.sh` prüft die SBOM-Attestierung ab v1.9.1.
-- **Python-Abhängigkeiten mit Hashes.** Alle Python-Images installieren aus Lockdateien mit
-  SHA-256 je Paket (`pip install --require-hashes`), inklusive transitiver Pakete; Quelle sind
-  `requirements*.in`, erzeugt mit `./scripts/lock-python-deps.sh`. `starlette` exakt gepinnt;
-  pip-audit prüft auch die Doku-Site; CI-Datenbank per Digest.
-- Abhängigkeiten: fastapi 0.163.0, psycopg 3.3.9, pydantic-settings 2.16.3, boto3 1.44.3,
-  markdown-it-py 4.3.0, next-intl 4.15.1, Tiptap 3.34.0, @vitejs/plugin-react 6.3.0, Node-Basis-Image
-  (neuer Digest), Traefik 3.8.0 (behebt drei Advisories), Garage 2.6.0, cosign-installer 4.1.4.
-- **Sicherheitsprotokolle gegen Löschen geschützt** (Security-Audit 2026-11-28, M18). Die
-  Laufzeitrolle `hocx_app` darf Anmeldeereignisse (`auth_event`) und die Zeitleiste der Vorfälle nur
-  noch anlegen und lesen, Vorfälle nicht mehr löschen. Aufbewahrung und Anonymisierung laufen über
-  schmale Datenbankfunktionen mit fester Untergrenze; Ereignisse eines Mandanten lassen sich nur
-  nach dessen Löschung entfernen. Migration `0370_security_log_append_only`.
+  Dienst `migrate` die Passwörter von `hocx_app`, `hocx_abgabebox`, `hocx_photo_worker`, `hocx_geo`
+  und `hocx_connector` auf die Werte aus `.env` (SCRAM-Verifier, kein Klartext an den Server, nur
+  wenn sie abweichen) und prüft vorher, dass `*_DB_PASSWORD` und `*_DATABASE_URL` übereinstimmen.
+  Dienste, deren Secret-Datei sich geändert hat, werden neu erstellt. Rechte von `.secrets/` werden
+  geprüft und korrigiert (F-06). Neuer RUNBOOK-Abschnitt 31 «Secrets rotieren» mit Vorgehen und
+  Folgen je Secret.
+- **Claude-Connector mit eigener, nur lesender Datenbankrolle `hocx_connector`** (Migration
+  `0371_connector_db_role`): der öffentlich erreichbare Dienst liest nur die Tabellen seiner
+  Werkzeuge und schreibt nur Tokens, Zugriffsprotokoll, Löschjournal und Fehlerprotokoll.
+- **Sicherheitsprotokolle gegen Löschen geschützt** (M18, Migration `0370_security_log_append_only`).
+  `hocx_app` darf Anmeldeereignisse und die Zeitleiste der Vorfälle nur noch anlegen und lesen;
+  Aufbewahrung und Anonymisierung laufen über schmale Datenbankfunktionen mit fester Untergrenze.
 - **Ausdrücklicher Systemkontext für Hintergrundjobs und Systempfade** (M8). Jobs, Worker,
-  Plattform-Admin, Anmeldung und öffentliche Freigabelinks setzen einen benannten Systemkontext
-  (`app.rls_system`), statt implizit ohne Mandant zu laufen; neue Sessions ohne Bindung meldet die
-  Sicherheitsprüfung (`unbound-session`). Grundlage für «kein Kontext = keine Zeilen» in 1.10.0.
-- **Ganze Backend-Suite im RLS-Testmodus** (M9): der wöchentliche RBAC-Audit führt alle
-  Backend-Tests unter `hocx_app` mit aktiver Row-Level-Security aus und listet das Ergebnis in der
-  Job-Summary.
-- **Claude-Connector mit eigener, nur lesender Datenbankrolle.** Der öffentlich erreichbare Dienst
-  verbindet sich nicht mehr als `hocx_app`: er liest nur die Tabellen seiner Werkzeuge und schreibt
-  nur Tokens, Zugriffsprotokoll, Löschjournal und Fehlerprotokoll.
-- **Domain- und Mandanten-Routen ohne Existenz-Orakel.** `/api/tenants/{id}/…` (Abo, Forderungen,
-  Domains, Logo-Änderung) antworten für fremde Mandanten wie für unbekannte mit 404 (bisher 403);
-  `/domains/{domain_id}` und `/domains/{domain_id}/verify` lösen die Domain nur im eigenen Mandanten auf,
-  fremde und unbekannte Domain-IDs ergeben dieselbe Antwort (Nachtlauf 2026-11-29).
-- **Passkey-Registrierung:** eine bereits plattformweit vergebene Credential-ID ergibt auch in einer an
-  den Mandanten gebundenen Session 409 statt eines Serverfehlers (Nachtlauf 2026-11-29).
-- **Einheitliches Pixel-Limit (80 MP) vor jeder Bilddekodierung** in Backend, Abgabebox und Foto-Worker
-  (Security-Audit M3/C-02, Schutz vor Dekompressionsbomben über die öffentliche Abgabebox). Grössere Bilder
-  werden weiter gespeichert, aber ohne Vorschaubild, pHash und Qualitätswerte; in Dokumenten erscheinen sie
-  als «fehlt» (JPEG wird vorher verkleinert dekodiert). HEIC über 80 MP (bisher 120 MP) wird nicht mehr
+  Plattform-Admin, Anmeldung und öffentliche Links setzen einen benannten Systemkontext statt
+  implizit ohne Mandant zu laufen; neue Sessions ohne Bindung meldet die Sicherheitsprüfung. Der
+  wöchentliche RBAC-Audit führt die ganze Backend-Suite im RLS-Testmodus aus (M9).
+
+**Netze und Container**
+
+- **Netze getrennt** (M2/M16, C-01/E-02/E-03). Kein flaches Standardnetz mehr im Release-Stack:
+  Datenbank im internen Netz `database` nur mit den Diensten, die sie brauchen; Frontends und Doku
+  nur im Netz `edge`; ClamAV im internen Netz `scan`. Dokument-, Foto- und Video-Worker haben kein
+  Internet mehr (`parser-egress` intern); job-, backup- und storage-worker gehen über `egress`
+  hinaus, ClamAV über `clamav-egress`. Übersicht: RUNBOOK Abschnitt 32.
+- **Migration auf externes S3 nur mit Route der Parser-Worker.** Solange
+  `PARSER_NETWORK_INTERNAL=true` (Standard) gilt, sperrt das Backend eine Speicher-Migration auf ein
+  externes S3-Ziel; Storage-Seite und `/admin/system` zeigen den Wert und den nötigen Schritt.
+- **Landlock für den document-worker**: LibreOffice, Poppler, Tesseract und die Parser laufen
+  eingegrenzt (keine Secrets, keine Speicherpfade, kein TCP); ohne Landlock im Kernel wie bisher,
+  mit Hinweis im Fehlerprotokoll.
+- **Client-IP nur von Traefik** (`TRUSTED_PROXY_HOSTS`, Standard `traefik`): Backend, Connector und
+  Abgabebox werten `X-Forwarded-For` nicht mehr von jedem Container im privaten Netz aus.
+- **Container gehärtet** (M17, E-04/E-05/E-07): Datenbank und Redis read-only mit
+  `no-new-privileges`, `pids_limit` für jeden Dienst, `/tmp` des job-worker `noexec`, Healthchecks
+  für Traefik und die Socket-Proxys, keine Docker-Ereignisse mehr über den Socket-Proxy des Backends.
+  `/admin/system` meldet unbekannte Dateien im Traefik-Dateiprovider sofort (E-06); HSTS setzt nur
+  noch Traefik (E-08).
+
+**Lieferkette** (M4/M22)
+
+- Laufzeit-Images ohne pip bzw. npm/npx/corepack; jeder Kandidatenbau holt die
+  Betriebssystem-Updates des Bautags. Freigabe-Gate und Wochenscan sperren jedes HIGH/CRITICAL mit
+  verfügbarem Fix (Ausnahmen nur begründet und befristet in `.github/trivy-allowlist.json`); der
+  Wochenscan prüft das zuletzt veröffentlichte Release.
+- Kandidaten-Images tragen SBOM und Provenance und eine mit cosign signierte CycloneDX-SBOM; die
+  Promotion prüft Signatur und SBOM, `deploy.sh` prüft die SBOM-Attestierung ab v1.9.1.
+- Alle Python-Images installieren aus Lockdateien mit SHA-256 je Paket (`--require-hashes`), Quelle
+  `requirements*.in` (`./scripts/lock-python-deps.sh`).
+- Abhängigkeiten: fastapi 0.163.0, psycopg 3.3.9, pydantic-settings 2.16.3, boto3 1.44.3,
+  markdown-it-py 4.3.0, next-intl 4.15.1, Tiptap 3.34.0, @vitejs/plugin-react 6.3.0,
+  Node-Basis-Image, Traefik 3.8.0 (behebt drei Advisories), Garage 2.6.0, Redis 8 und ClamAV (neue
+  Digests), cosign-installer 4.1.4.
+
+**Anwendung**
+
+- **Einheitliches Pixel-Limit (80 MP) vor jeder Bilddekodierung** in Backend, Abgabebox und
+  Foto-Worker (M3/C-02, Dekompressionsbomben über die öffentliche Abgabebox). Grössere Bilder werden
+  gespeichert, aber ohne Vorschaubild und Analyse; HEIC über 80 MP (bisher 120 MP) wird nicht mehr
   umgewandelt.
-- **Scan-Status auf allen Eingangswegen** (Security-Audit M12): Document-Studio-Assets werden bei
-  ausgefallenem Virenscanner abgelehnt («später erneut versuchen») statt ungeprüft gespeichert; Dateien
-  werden nur noch für eine feste Typenliste inline ausgeliefert (nie SVG/HTML), Assets mit fremdem Typ als
-  Download; der Mandantenimport bestimmt den MIME-Typ aus dem Inhalt und prüft Assets und Vereinslogo
-  wie beim Upload (Virenprüfung, Bild-/Schriftprüfung, Logo neu als PNG; Ungültiges wird mit Hinweis
-  übersprungen); importierte Abgabebox-Dateien mit offenem Scan werden beim Nachscan freigegeben statt
-  dauerhaft gesperrt.
-- **Staging-Ordner aufgeräumt:** `_staging/documents`, `_staging/submission-access` und `_staging/live`
-  werden nach 24 h geleert, falls ein Request hart abbrach (Security-Audit C-08).
-- **Foto-Worker nur lesend auf den Objektspeicher** (Security-Audit M21/F-04): eigener Garage-Schlüssel nur
-  mit Leserecht; für externe S3-Profile optional im Adminportal (Speicher › Profil, «Nur-Lese-Zugang
-  Foto-Worker»), ohne Eintrag Warnhinweis und Rückfall auf den Hauptschlüssel. Migration
-  `0381_storage_readonly_key`.
-- **Restore bringt keine alten Zugänge zurück:** ein zurückgesetztes CalDAV-Passwort, eine neu erzeugte
-  Kalender-Abo-URL und ein gelöschtes Abo stehen im Löschjournal; nach einem Restore von davor gilt das alte
-  Passwort bzw. die alte URL nicht mehr (CalDAV: Passwort in den Verknüpfungen neu setzen; Abo: neue URL in
-  den Einstellungen). Migration `0380_erasure_secret_kinds`.
-- **Fehlerprotokoll:** Ausfälle der OpenHolidays-API landen wieder im Fehlerprotokoll (`from exc` statt
-  `from None`), kuratierte Fehler weiterhin nicht.
-- **Erkennung nach der Anmeldung (Security-Audit D-01/D-05).** Vier neue Alarmregeln im Anmeldeschutz
-  (Seite «Alarmregeln», Vorfälle, ntfy): `authz_probe` – ein angemeldetes Konto erhält in 10 Minuten
-  mindestens `AUTH_ALERT_AUTHZ_DENIALS` (Standard 30) Ablehnungen 403/404 (Zählung in Redis je Konto,
-  Ereignis `access.denied_burst` ohne Pfade oder IDs); `rls_violation` (kritisch) – Datenbankfehler
-  42501 (Row-Level-Security/fehlende Rechte), Ereignis `access.rls_violation`; `stepup_failures` –
-  mindestens `AUTH_ALERT_STEPUP_FAILURES` (Standard 5) falsche Step-up-Bestätigungen eines Kontos in
-  15 Minuten; `privileged_new_country` – Konto mit Verwaltungsrechten meldet sich von neuem Gerät
-  **und** aus neuem Land an. Vorfälle bündeln je Konto-Pseudonym; `login.success` und
-  `stepup.failure` tragen dafür neu das Subjekt-Pseudonym. Änderungen über den Notausgang
+- **Scan-Status und Dateityp auf allen Eingangswegen** (M12, C-03 bis C-05): Document-Studio-Assets
+  werden bei ausgefallenem Virenscanner abgelehnt statt ungeprüft gespeichert; inline nur noch eine
+  feste Typenliste (nie SVG/HTML); der Mandantenimport bestimmt den MIME-Typ aus dem Inhalt und prüft
+  Assets und Logo wie beim Upload. Abgebrochene Staging-Ordner werden nach 24 h geleert (C-08).
+- **Foto-Worker nur lesend auf den Objektspeicher** (M21/F-04, Migration `0381_storage_readonly_key`):
+  eigener Garage-Schlüssel nur mit Leserecht; für externe S3-Profile optional im Adminportal.
+- **Restore bringt keine alten Zugänge zurück** (Migration `0380_erasure_secret_kinds`): ein
+  zurückgesetztes CalDAV-Passwort, eine neue Kalender-Abo-URL und ein gelöschtes Abo stehen im
+  Löschjournal und gelten nach einem Restore nicht wieder.
+- **Kein Existenz-Orakel**: Mandanten- und Domain-Routen antworten für fremde wie für unbekannte IDs
+  mit 404; eine schon vergebene Passkey-ID ergibt 409 statt eines Serverfehlers.
+- **Anmeldung verrät nicht, ob es ein Konto gibt**: die Passwortprüfung braucht für bekannte und
+  unbekannte Adressen gleich lang (Login, Admin-Login, «Passwort vergessen», Konto-Links, Beginn der
+  Zwei-Faktor-Anmeldung). Keine Bedienänderung.
+- **CalDAV-Anmeldung mit NUL-Zeichen** im Basic-Header ergibt 401 statt eines wiederholbaren
+  Serverfehlers ohne Anmeldung; **sehr tief verschachteltes JSON** (rund 1000 Ebenen) ergibt auf allen
+  Routen 422 statt 500 (Nachtlauf 2026-12-01).
+
+**Erkennung und Plattform-Admin** (D-01/D-02/D-05, B-02/B-06/B-07)
+
+- Vier neue Alarmregeln im Anmeldeschutz: `authz_probe` (viele 403/404 eines angemeldeten Kontos),
+  `rls_violation` (kritisch), `stepup_failures` und `privileged_new_country`. Änderungen über
   `admin_cli` erscheinen im Check «Sicherheitsereignisse».
-- **Alarmkanal wird selbst überwacht (D-02).** Neuer Check `alert_channel` im Systemstatus: kritisch
-  (Statusendpunkt 503), wenn ntfy Meldungen seit über 30 Minuten nicht annimmt; Warnung bei
-  gescheitertem Versand, bei nicht eingerichtetem ntfy in der Produktion und wenn der
-  Statusendpunkt (Uptime Kuma) schon abgefragt wurde, aber seit über 15 Minuten nicht mehr
-  (`ALERT_STATUS_POLL_MAX_MINUTES`). War der Kanal 7 Tage still (`ALERT_HEARTBEAT_DAYS`, 0 = aus),
-  sendet hocX ein Lebenszeichen mit niedriger Priorität.
-- **Plattform-Admin ohne Passkey: befristete Ersteinrichtung (B-02, B-07).** Ein Admin-Konto ohne
-  Passkey kann den ersten Passkey nur noch innerhalb von `ADMIN_PASSKEY_SETUP_HOURS` (Standard 72 h)
-  ab Anlage bzw. Freigabe selbst einrichten; danach lehnt der Login mit `passkey_setup_expired` ab.
-  Neu freigeben: Owner setzt im Panel ein neues Passwort oder reaktiviert das Konto, oder
-  `python -m app.admin_cli allow-passkey-setup --email …` (auch `reset-passkeys` setzt eine neue
-  Frist). Neue CLI-Befehle `set-role`, `activate`, `deactivate` als Notausgang; Rollen- und
-  Aktivierungsänderungen laufen unter einer Sperre aller Admin-Zeilen (kein «letzter Owner» mehr
-  durch zwei gleichzeitige Änderungen). Der Check «Admin-Konten ohne Passkey» zählt abgelaufene
-  Fristen mit.
-- **Step-up: eigene, kürzere Gültigkeit (B-06).** Ein gestarteter Passkey-Bestätigungsvorgang gilt
-  für Plattform-Admins und Mitglieder noch 2 statt 10 Minuten (Login und Einrichtung unverändert
-  10 Minuten); «Einstellungen › Sicherheit» zeigt 2 Minuten.
+- Der **Alarmkanal wird selbst überwacht** (Check `alert_channel`): kritisch, wenn ntfy Meldungen
+  seit über 30 Minuten nicht annimmt; Warnung bei gescheitertem Versand, fehlendem ntfy in der
+  Produktion und wenn die Statusabfrage von aussen ausbleibt; Lebenszeichen nach 7 stillen Tagen.
+- **Plattform-Admin ohne Passkey: befristete Ersteinrichtung.** Den ersten Passkey kann ein
+  Admin-Konto nur innerhalb von `ADMIN_PASSKEY_SETUP_HOURS` (Standard 72 h) ab Anlage bzw. Freigabe
+  selbst einrichten. Neu freigeben: neues Passwort oder Reaktivierung im Panel, oder
+  `python -m app.admin_cli allow-passkey-setup --email …`. Neue CLI-Befehle `set-role`, `activate`,
+  `deactivate` als Notausgang; kein «letzter Owner» mehr durch zwei gleichzeitige Änderungen.
+- Ein gestarteter **Step-up** (Passkey-Bestätigung) gilt noch 2 statt 10 Minuten.
 - **Betriebsdoku:** RUNBOOK Abschnitt 33 «Bestätigte Kompromittierung» (Eindämmen, Beweise sichern,
-  Rotation aller Secrets, Mandanten informieren), RPO/RTO und Notfallmappe in der Backup-Doku,
-  Threat Model/Angriffsfläche nachgeführt und zentrales Fundregister `security-audit/REGISTER.md`.
-- **Anmeldung verrät nicht, ob es ein Konto gibt.** Die Passwortprüfung braucht jetzt immer gleich
-  lang: Konten, deren Passwort noch mit dem älteren, schwächeren Verfahren (390 000 statt 600 000
-  Runden) gespeichert ist, antworteten messbar schneller als unbekannte Adressen. Der Vergleichswert
-  für unbekannte Adressen entsteht zufällig beim Start (früher aus einem festen, öffentlich lesbaren
-  Text), und ein Konto ohne eigenes Passwort meldet sich nie an. Login, Plattform-Admin-Login,
-  «Passwort vergessen», Konto-Links und der Beginn der Zwei-Faktor-Anmeldung sind mit Tests für
-  «Adresse bekannt» gegen «unbekannt» abgesichert. Keine Bedienänderung.
-- **Notfallmappe für den Restore auf einem neuen Server.** Admin-Konsole › System › Backups hat den
-  Reiter «Notfallmappe» (nur Owner): ein Skript, das die Konsole aus dem aktuellen Stand erzeugt
-  (Version, Umgebung, erwartete `.env`-Schlüssel und Secret-Dateien dieser Version, aktive Funktionen,
-  Domains, Borg-Repository und -ID - keine Secret-Werte), wird erst nach Passkey-Bestätigung angezeigt
-  und auf dem Server als Deploy-Benutzer ausgeführt. Es liest `.env` (als Daten) und `.secrets/`,
-  prüft die Vollständigkeit, exportiert den Borg-Schlüssel und schreibt **eine** verschlüsselte Datei
-  `hocx-notfallmappe-<umgebung>-<datum>.yaml.gpg` (gpg AES256 bzw. age, Passwort interaktiv, 0600;
-  Klartext nur mit `--plaintext`), lesbar für Menschen (Kommentar je Schlüssel: wofür, was ohne
-  verloren geht) und Maschinen (YAML, Schema-Version, SHA-256-Prüfsumme). «Mappe erstellt und
-  abgelegt» speichert Zeitpunkt und Person (auditiert); ändert sich die Liste der Schlüssel, meldet
-  die Konsole die Mappe als veraltet. `deploy.sh <env> --restore-from-backup --recovery-kit <datei>`
-  liest die Mappe ein (Prüfsumme, Schema, Host-Key-Vergleich) und übernimmt die Werte, statt sie
-  abzufragen. Migration `0366_recovery_kit`.
+  Rotation, Mandanten informieren), Threat Model nachgeführt, zentrales Fundregister
+  `security-audit/REGISTER.md`.
+
+**Notfallmappe**
+
+- Admin-Konsole › System › Backups › «Notfallmappe» (nur Owner, nach Passkey-Bestätigung) erzeugt
+  ein Skript, das auf dem Server **eine** verschlüsselte Datei mit allem schreibt, was ein Restore auf
+  einem neuen Server braucht (`.env`-Schlüssel dieser Version, Secret-Dateien, Borg-Passphrase und
+  -Schlüssel-Export, Domains; je Schlüssel kommentiert, wofür er dient und was ohne ihn verloren
+  geht). Die Konsole hält fest, wann die Mappe erstellt wurde, und meldet sie als veraltet, sobald
+  sich die Liste der Schlüssel ändert. `deploy.sh <env> --restore-from-backup --recovery-kit <datei>`
+  liest sie ein. Migration `0366_recovery_kit`.
 
 ### Behoben
 
-- **Pendenzen in Apple Erinnerungen: «Profil laden» auf dem iPhone zeigte `{"detail":"Method Not Allowed"}`.** Safari auf iPhone/iPad (vor allem die Safari-Ansicht nach dem Scan des QR-Codes mit der Kamera) lädt eine Datei aus der Antwort eines Formular-POST offenbar per erneutem GET nach; die Route kannte nur POST. Der POST löst das Einmal-Ticket jetzt ein und leitet auf einen kurzlebigen Download (zufällige ID, 2 Minuten, höchstens 3 Abrufe, verschlüsselt in Redis) um; ein GET auf die alte Adresse führt zurück auf die Seite. Gilt auch für den Mac-Download und den Knopf im Assistenten. Die Seite hinter dem QR-Code lässt das Ticket bis zum Tippen in der Adresszeile, damit «In Safari öffnen» (Kompass-Symbol) es mitnimmt, und erklärt das mit einem Hinweis.
-- Website: Die Protokoll-Vorschau im Kopfbereich wirkte am Desktop zerquetscht. Neben dem Text blendet sie jetzt die Gliederung und die Avatare aus, damit Inhalt und Seitenspalte genug Platz haben.
+- **Pendenzen in Apple Erinnerungen: «Profil laden» auf dem iPhone zeigte `{"detail":"Method Not
+  Allowed"}`.** Safari lädt eine Datei aus der Antwort eines Formular-POST per erneutem GET nach. Der
+  POST löst das Einmal-Ticket jetzt ein und leitet auf einen kurzlebigen Download um (2 Minuten,
+  höchstens 3 Abrufe); gilt auch für den Mac-Download. Die Seite hinter dem QR-Code erklärt «In Safari
+  öffnen».
+- **Mail «eCamp-Verbindung pausiert» zeigte rohe Textschlüssel** statt Betreff, Text und Grund (alle
+  Sprachen).
+- CalDAV: eine Fälligkeit im Jahr 9999 oder eine kaputte URL im Multiget ergeben 403 bzw. 404 für den
+  einen Eintrag statt eines Serverfehlers.
+- Bussen-Regeln: der Tag-Filter kürzte Tags über 80 Zeichen still, die Regel passte danach auf keine
+  Pendenz mehr. Tags bleiben jetzt unverändert.
+- Ausfälle der OpenHolidays-API landen wieder im Fehlerprotokoll.
+- Website: die Protokoll-Vorschau im Kopfbereich wirkte am Desktop zerquetscht.
 
 ### Geändert
 
 - **Mein Profil › Verbindungen.** Die Seite *Verknüpfungen* ist jetzt ein Bereich von *Mein Profil*
-  (`/profile/connections`): Sie zeigt alles, was ausserhalb von hocX mit dem eigenen Konto auf Daten
-  zugreift – Kalender-Abos (Termine, Pendenzen), Geräte für Apple Erinnerungen (CalDAV) und
-  Claude-Verbindungen. Je Eintrag stehen die übertragenen Daten (Umfang, Tags, Feiertage, Abhaken bzw.
-  Bereiche, Personennamen, gültig bis), wann zuletzt abgerufen wurde, und die Aktionen *Widerrufen*,
-  *Neue URL* bzw. *Neues Passwort*/*Neu einrichten*; nicht eingerichtete Arten stehen als kurze Zeile
-  mit *Einrichten* (öffnet Einrichtung bzw. Assistent direkt). Einrichtung, Assistenten und Anleitungen
-  sind unverändert. Der Eintrag *Verknüpfungen* im Benutzermenü und im Handy-Menü entfällt (Zugang über
-  *Mein Profil*, die globale Suche findet «Verbindungen»); `/connections` leitet dauerhaft (308) auf die neue Seite
-  weiter, Anker bleiben erhalten. `/connections/apple-profile` (QR-Code-Ziel), CalDAV-Pfade und
-  `/.well-known/caldav` bleiben unverändert.
-- Website als Verkaufsseite für Vereine, Jugendorganisationen, Vorstände und Kommissionen überarbeitet: Nutzen in Alltagssprache statt Werkzeugnamen (keine Begriffe wie BorgBackup, AES, Storage Box, WebDAV, GPS, CSV mehr; die Datensicherung ist jetzt als «verschlüsselte Sicherung an einem zweiten Ort in Deutschland» beschrieben). Neue Abschnitte «Vorher – nachher», «Pendenzen-Board», «Automatisch erledigt» (Wenn/dann je Automatik, «Enthalten ab» aus dem Preiskatalog), «So sieht Ihr Vereinsjahr mit hocX aus», «Abgabebox» (eigener Abschnitt statt Reiter, Ablauf in vier Schritten) und «Echtheitsprüfung» (wie die Prüfung funktioniert, welche Ergebnisse die Prüfseite zeigt, Link zur Prüfseite, falls konfiguriert). «Für wen» mit Anwendungsfällen je Zielgruppe, Sicherheit mit Kinderfotos, Virenprüfung und «kein KI-Training», neue Fragen (nicht technisch, Kosten, Vorstandswechsel, Kinderfotos, Echtheit). Alle vier Sprachen.
-- Website: Standort überall einheitlich «Server und Backups in der EU», keine Namen von Jugendverbänden mehr, und neu der Hinweis, dass zum Benutzerlimit nur Personen mit Login zählen (Preise, Frage «Zählen alle Mitglieder zum Benutzerlimit?», Für wen).
-- Website: Die Produktvorstellung zeigt die Funktionen aus 1.8 und 1.9 jetzt auch ausserhalb der Neuigkeiten. Neuer Abschnitt «Vereinsdaten mit Claude nutzen» (nur lesend, höchstens mit den eigenen Leserechten, je Verbindung eingrenzbar, jederzeit widerrufbar, Freischaltung durch die Organisation; Beispiel-Fragen als Illustration, «Enthalten ab» aus dem Preiskatalog) und neue Frage «Kann ich hocX mit Claude nutzen? Was sieht Claude?». Im Reiter Fotos stehen Videos und die automatische Zuordnung zu Aktivitäten, im Reiter Pendenzen Apple Erinnerungen, in der Kachel Termine Kalender-Abo nach Tags sowie Feiertage und Schulferien.
+  (`/profile/connections`) und zeigt alles, was ausserhalb von hocX mit dem eigenen Konto auf Daten
+  zugreift: Kalender-Abos, Geräte für Apple Erinnerungen (CalDAV) und Claude-Verbindungen, je mit
+  übertragenen Daten, letztem Abruf und den Aktionen *Widerrufen*, *Neue URL* bzw. *Neues Passwort*.
+  Der Menüeintrag *Verknüpfungen* entfällt; `/connections` leitet dauerhaft (308) weiter.
+  `/connections/apple-profile` (QR-Code-Ziel) und die CalDAV-Pfade bleiben unverändert.
+- **Website** als Verkaufsseite für Vereine, Jugendorganisationen, Vorstände und Kommissionen
+  überarbeitet (Nutzen in Alltagssprache, neue Abschnitte zu Pendenzen-Board, Automatiken,
+  Vereinsjahr, Abgabebox, Echtheitsprüfung und «Vereinsdaten mit Claude nutzen», neue Fragen); Standort
+  einheitlich «Server und Backups in der EU», Hinweis, dass zum Benutzerlimit nur Personen mit Login
+  zählen. Alle vier Sprachen.
 
 ### Wichtig beim Update
 
-- **Keine Handarbeit nötig** (auch von 1.6.x-1.9.0). `scripts/lib/env_migrate.sh` ergänzt
-  `DATA_ENCRYPTION_KEY` und `CAMERA_SERIAL_KEY` in der `.env` - als genau die Werte, die bis 1.9.0 aus
-  `ADMIN_AUTH_SECRET` abgeleitet wurden: nichts wird umgeschlüsselt, Kamera-Kürzel bleiben gleich, ein
-  Rollback auf 1.9.0 liest weiter alles. Beide Werte gehören in die Notfallmappe. `deploy.sh`
-  aktualisiert seinen Code, migriert über `migrate` und erstellt die Dienste ohne die bisherigen
-  Secret-Einbindungen neu. Danach zeigt `docker compose … exec backend ls /run/secrets` weder
-  `database_url` noch `*_db_password`.
-- **Bricht der Deploy mit «… enthalten verschiedene Passwörter» ab**, stimmen in der `.env` ein
-  `*_DB_PASSWORD` und die zugehörige `*_DATABASE_URL` nicht überein - angleichen (RUNBOOK Abschnitt 31).
-- **Eigene Abläufe anpassen:** `docker compose … run --rm backend alembic …` und
-  `exec backend alembic current` funktionieren nicht mehr (keine Owner-URL). Stattdessen
-  `docker compose … run --rm --no-deps migrate alembic …` (RUNBOOK Abschnitt 4,
-  «Migrationsdienst»). Der manuelle Ortsdaten-Import läuft im `job-worker`
-  (`exec job-worker python -m scripts.import_geo_places …`).
-- Eigene `docker-compose.local.yml`, die dem Backend `database_url` oder Rollenpasswörter
-  zurückgeben, entfernen - das Backend startet sonst im Release-Stack nicht.
-- Zurückgehen auf ein älteres Release per `HOCX_VERSION` funktioniert weiter: `deploy.sh` migriert
-  auch alte Images über `migrate` (mit Wegwerfwerten für deren Secret-Prüfung) und gibt Workern
-  eines Images vor 1.9.1 ihre alten Secrets über `docker-compose.legacy-secrets.yml` zurück. Nach
-  einer Rotation von `ADMIN_AUTH_SECRET` oder `DATA_ENCRYPTION_KEY` ist ein Rollback auf 1.9.0 nicht
-  mehr möglich (gespeicherte Geheimnisse wären dort unlesbar) - `deploy.sh` verweigert es dann.
-- **Bricht der Deploy mit «Kein gespeichertes Geheimnis ist … lesbar» ab**, passt `DATA_ENCRYPTION_KEY`
-  nicht zu den gespeicherten Daten (RUNBOOK Abschnitt 31); das bisherige Release läuft weiter.
-- **Externes S3-Speicherprofil?** Dann `PARSER_NETWORK_INTERNAL=false` in `.env` setzen, sonst
-  erreichen Dokument-, Foto- und Video-Worker den Speicher nicht mehr (PDF-Ansicht, Textextraktion,
-  Bildanalyse und Videos bleiben liegen). `/admin/system` warnt («Netz der Parser-Worker»). Mit dem
-  lokalen S3 nichts tun.
-- Neue Netze `database`, `scan`, `egress`, `clamav-egress`, `parser-egress`; die alten Netze `<projekt>_default` und
-  `<projekt>_media` bleiben leer zurück und können mit `docker network rm` entfernt werden.
-  Traefik wird wegen des neuen Healthchecks neu erstellt (kurzer Unterbruch wie bei jedem
-  Traefik-Update).
-- Redis verliert beim Update wie bisher seine kurzlebigen Zustände (MFA-Flows, Sperrzähler);
-  `/data` liegt jetzt im RAM.
-- Auf Prod prüft `deploy.sh` ab v1.9.1 neben der Signatur die signierte SBOM jedes Images. Keine
-  Aktion nötig; ein Rollback auf ≤ 1.9.0 funktioniert weiterhin (nur Signatur).
-- Promotion: vor dieser Version gebaute Kandidaten haben keine SBOM-Attestierung und lassen sich
-  nicht mehr promoten - für 1.9.1 einen neuen Kandidaten bauen. Der Workflow-Schalter heisst jetzt
-  `allow_vulnerabilities` (mit Pflichtfeld `vulnerability_override_reason`) statt
-  `allow_critical_vulnerabilities`.
-- Entwicklung: Python-Abhängigkeiten in `requirements*.in` ändern, danach
-  `./scripts/lock-python-deps.sh` ausführen und die erzeugten `requirements*.txt` mit einchecken.
-- **Neue Datenbankrolle `hocx_connector` (Claude-Connector).** `deploy.sh` ergänzt
-  `CONNECTOR_DB_PASSWORD`/`CONNECTOR_DATABASE_URL` in der `.env` automatisch und schreibt die
-  Secret-Dateien `connector_db_password`/`connector_database_url`; Migration `0371_connector_db_role`
-  legt die Rolle an. Bei manuell gepflegten Umgebungen beide Werte ergänzen (siehe `.env.example`),
-  sonst entsteht die Rolle ohne Anmeldung und der Dienst `claude-connector` startet nicht.
-- **Aufbewahrung des Audit-Logs mindestens 365 Tage.** Ein kleinerer Wert in
-  `AUDIT_LOG_RETENTION_DAYS` wird angehoben (Warnung im Log). Anmeldeereignisse lassen sich nicht
-  unter 30 Tage, Vorfälle nicht unter 90 Tage kürzen (Standard 90 bzw. 365 Tage, unverändert).
-- **Neuer Nur-Lese-Schlüssel für den Foto-Worker (lokales S3):** `deploy.sh` ergänzt
-  `LOCAL_S3_PHOTO_WORKER_ACCESS_KEY`/`LOCAL_S3_PHOTO_WORKER_SECRET_KEY` in `.env` automatisch
-  (`env_migrate`), schreibt die Secret-Datei `local_s3_photo_worker_secret_key` und `storage-init` legt den
-  Schlüssel in Garage nur mit Leserecht an. Kein Handgriff nötig; wer `.env`/Secrets selbst verwaltet,
-  ergänzt beide Werte (Access Key `GK` + 24 Hex, Secret 64 Hex).
-- **Externe S3-Profile:** beim Anbieter einen Schlüssel nur mit Leserecht (GetObject auf Haupt- und
-  Abgabebox-Bucket, kein Put/Delete) anlegen und im Adminportal unter Speicher › Profil bearbeiten
-  eintragen. Bis dahin nutzt der Foto-Worker weiter den Hauptschlüssel (Badge «Foto-Worker mit
-  Vollzugriff»).
-- **Migration `0390_sec_detect`**: Spalten `platform_admin.passkey_setup_until` und
-  `platform_notification_settings.status_polled_at`. **Bestehende aktive Admin-Konten ohne Passkey
-  erhalten 7 Tage ab dem Update**, um den Passkey einzurichten – danach ist eine neue Freigabe
-  nötig (siehe oben). Konten mit Passkey sind nicht betroffen.
-- Neue optionale Einstellungen (Standardwerte genügen): `AUTH_ALERT_AUTHZ_DENIALS`,
-  `AUTH_ALERT_STEPUP_FAILURES`, `ADMIN_PASSKEY_SETUP_HOURS`, `ALERT_HEARTBEAT_DAYS`,
-  `ALERT_STATUS_POLL_MAX_MINUTES`.
-- Ist ntfy in der Produktion nicht eingerichtet, zeigt der Systemstatus neu eine Warnung
-  «Alarmkanal». Nach dem Update im Adminportal unter Benachrichtigungen eine Testnachricht senden.
-- Nach dem Update auf 1.9.1 als Owner unter System › Backups › «Notfallmappe» die Mappe erstellen,
-  ablegen und bestätigen - und nach jeder Secret-Rotation erneut.
+Kurz: `./scripts/deploy.sh prod` genügt. Danach die Punkte 2 bis 5 erledigen.
+
+1. **Automatisch durch `deploy.sh`** (auch von 1.6.x bis 1.9.0): `env_migrate` ergänzt in der `.env`
+   `DATA_ENCRYPTION_KEY` und `CAMERA_SERIAL_KEY` (genau die bis 1.9.0 aus `ADMIN_AUTH_SECRET`
+   abgeleiteten Werte - nichts wird umgeschlüsselt, Kamera-Kürzel bleiben gleich),
+   `CONNECTOR_DB_PASSWORD`/`CONNECTOR_DATABASE_URL` (Rolle `hocx_connector`) und
+   `LOCAL_S3_PHOTO_WORKER_ACCESS_KEY`/`_SECRET_KEY` (Nur-Lese-Schlüssel des Foto-Workers); es schreibt
+   die neuen Secret-Dateien, migriert über den Dienst `migrate` (`0366`, `0370`, `0371`, `0380`,
+   `0381`, `0390`), gleicht die Rollenpasswörter ab und erstellt die Dienste mit den neuen Netzen
+   und ohne die bisherigen Secret-Einbindungen neu. **Traefik wird neu erstellt** (neuer Healthcheck,
+   kurzer Unterbruch wie bei jedem Traefik-Update); Redis verliert wie bei jedem Neuerstellen seine
+   kurzlebigen Zustände (laufende Logins, Sperrzähler).
+2. **Plattform-Admins ohne Passkey haben 7 Tage ab dem Update**, um ihn einzurichten; danach braucht
+   es eine neue Freigabe (Owner im Panel oder `admin_cli allow-passkey-setup`). Konten mit Passkey
+   sind nicht betroffen.
+3. **Externes S3-Speicherprofil?** `PARSER_NETWORK_INTERNAL=false` in `.env` setzen und erneut
+   deployen, sonst erreichen Dokument-, Foto- und Video-Worker den Speicher nicht (PDF-Ansicht,
+   Textextraktion, Bildanalyse und Videos bleiben liegen; `/admin/system` warnt «Netz der
+   Parser-Worker»). Zusätzlich beim Anbieter einen Schlüssel nur mit Leserecht anlegen und unter
+   Speicher › Profil eintragen (bis dahin nutzt der Foto-Worker den Hauptschlüssel, Badge «Foto-Worker
+   mit Vollzugriff»). Mit dem lokalen S3 nichts tun.
+4. **Notfallmappe erstellen**: als Owner unter System › Backups › «Notfallmappe» das Skript auf dem
+   Server ausführen, die Datei getrennt vom Server ablegen und in der Konsole bestätigen - und nach
+   jeder Secret-Rotation erneut. Die neuen Schlüssel `DATA_ENCRYPTION_KEY` und `CAMERA_SERIAL_KEY`
+   gehören hinein.
+5. **Alarmkanal prüfen**: im Adminportal unter Benachrichtigungen eine Testnachricht senden; ohne
+   ntfy zeigt der Systemstatus in der Produktion neu eine Warnung «Alarmkanal».
+6. **Alte Netze entfernen** (optional): `<projekt>_default` und `<projekt>_media` bleiben leer zurück;
+   `docker network rm` räumt sie weg, sobald kein Container mehr daran hängt.
+7. **Eigene Abläufe anpassen**: `docker compose … run --rm backend alembic …` und
+   `exec backend alembic current` funktionieren nicht mehr (keine Owner-URL) - stattdessen
+   `docker compose … run --rm --no-deps migrate alembic …` (RUNBOOK Abschnitt 4). Der manuelle
+   Ortsdaten-Import läuft im `job-worker`. Eine eigene `docker-compose.local.yml`, die dem Backend
+   `database_url` oder Rollenpasswörter zurückgibt, entfernen - das Backend startet sonst nicht. Wer
+   `.env` und Secrets von Hand pflegt, ergänzt die Werte aus Punkt 1 (siehe `.env.example`).
+8. **Abbruchmeldungen von `deploy.sh`** (das bisherige Release läuft jeweils weiter):
+   «… enthalten verschiedene Passwörter» - ein `*_DB_PASSWORD` und die zugehörige `*_DATABASE_URL`
+   angleichen; «Kein gespeichertes Geheimnis ist … lesbar» - `DATA_ENCRYPTION_KEY` passt nicht zu den
+   Daten (RUNBOOK Abschnitt 31).
+9. **Rollback** per `HOCX_VERSION` auf 1.9.0 funktioniert (alte Images migrieren über `migrate`,
+   ihre Worker bekommen die alten Secrets über `docker-compose.legacy-secrets.yml`), solange
+   `ADMIN_AUTH_SECRET` bzw. `DATA_ENCRYPTION_KEY` nicht rotiert wurden - danach verweigert
+   `deploy.sh` ihn. Auf Prod prüft `deploy.sh` ab v1.9.1 zusätzlich die signierte SBOM; ein Rollback
+   auf ≤ 1.9.0 prüft wie bisher nur die Signatur.
+10. **Aufbewahrung**: `AUDIT_LOG_RETENTION_DAYS` unter 365 wird angehoben (Warnung im Log);
+    Anmeldeereignisse lassen sich nicht unter 30, Vorfälle nicht unter 90 Tage kürzen.
+11. Neue optionale Einstellungen (Standardwerte genügen): `TRUSTED_PROXY_HOSTS`,
+    `PARSER_NETWORK_INTERNAL`, `AUTH_ALERT_AUTHZ_DENIALS`, `AUTH_ALERT_STEPUP_FAILURES`,
+    `ADMIN_PASSKEY_SETUP_HOURS`, `ALERT_HEARTBEAT_DAYS`, `ALERT_STATUS_POLL_MAX_MINUTES`.
+12. **Release-Ablauf**: vor dieser Version gebaute Kandidaten haben keine SBOM-Attestierung und
+    lassen sich nicht promoten - für 1.9.1 einen neuen Kandidaten bauen. Der Workflow-Schalter heisst
+    `allow_vulnerabilities` (Pflichtfeld `vulnerability_override_reason`). Entwicklung:
+    Python-Abhängigkeiten in `requirements*.in` ändern, danach `./scripts/lock-python-deps.sh`.
 
 ## [1.9.0] - 2026-11-30
 
