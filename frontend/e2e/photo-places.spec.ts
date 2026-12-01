@@ -78,11 +78,13 @@ test("Ort von Hand setzen (Mehrfachauswahl) und rückgängig machen", async ({ p
     await page.goto("/photos");
     // Ohne Wettlauf mit dem verzögerten Neuladen der Liste (e2e/photos-page.ts; auf main als «flaky» aufgefallen)
     await filterPhotos(page, name);
-    await selectPhoto(page, name);
     const bulkBar = page.locator(".photo-bulk-bar");
-    await bulkBar.getByRole("button", { name: "Ort", exact: true }).click();
-
     const dialog = page.getByRole("dialog", { name: "Ort setzen" });
+    await expect(async () => {
+      await selectPhoto(page, name);
+      await bulkBar.getByRole("button", { name: "Ort", exact: true }).click({ timeout: 2_000 });
+      await expect(dialog).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 60_000 });
     await dialog.getByText("Ort wählen").click();
     await page.getByRole("combobox").fill("Kanderst");
     await page.getByRole("option", { name: "Kandersteg · Dorf · BE" }).click();

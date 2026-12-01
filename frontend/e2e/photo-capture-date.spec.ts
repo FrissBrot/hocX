@@ -32,10 +32,12 @@ test("Aufnahmedatum per Mehrfachauswahl korrigieren und im Viewer wiederherstell
     await filterPhotos(page, name);
     const select = page.getByRole("checkbox", { name: `${name} auswählen` });
     const bulkBar = page.locator(".photo-bulk-bar");
-    await selectPhoto(page, name);
-    await bulkBar.getByRole("button", { name: "Aufnahmedatum" }).click();
-
     const dialog = page.getByRole("dialog", { name: "Aufnahmedatum ändern" });
+    await expect(async () => {
+      await selectPhoto(page, name);
+      await bulkBar.getByRole("button", { name: "Aufnahmedatum" }).click({ timeout: 2_000 });
+      await expect(dialog).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 60_000 });
     await expect(dialog.getByText("Gilt für 1 ausgewähltes Bild.")).toBeVisible();
     const date = dialog.getByLabel("Datum", { exact: true });
     await date.fill("05.06.2001");

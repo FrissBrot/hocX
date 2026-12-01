@@ -7,14 +7,24 @@ import { expect, type Page } from "@playwright/test";
 // Anfrage). Deshalb: Eingabe wiederholen, bis die Antwort mit genau diesem Suchbegriff da ist, und
 // die Auswahl prüfen statt sie anzunehmen.
 
+// Nur die Liste selbst (GET /api/files?…&search=…) zählt - die Zählung über /api/files/timeline trägt
+// denselben Suchbegriff und kam teils vor dem Neuladen der Liste an (Auswahl danach wieder geleert).
+function isFilteredList(url: string, term: string): boolean {
+  const parsed = new URL(url);
+  return parsed.pathname === "/api/files" && parsed.searchParams.get("search") === term;
+}
+
 export async function filterPhotos(page: Page, term: string): Promise<void> {
   const search = page.getByPlaceholder(/^Suchen nach Name, Tag/);
+  let attempt = 0;
   await expect(async () => {
-    const filtered = page.waitForResponse(
-      (r) => new URL(r.url()).searchParams.get("search") === term && r.request().method() === "GET",
-      { timeout: 5_000 },
-    );
-    await search.fill("");
+    const filtered = page.waitForResponse((r) => r.request().method() === "GET" && isFilteredList(r.url(), term), { timeout: 5_000 });
+    if (attempt++ > 0) {
+      // Erneuter Versuch: erst leeren und die Entprellung (250 ms) abwarten, sonst bleibt der
+      // Suchbegriff unverändert und es gibt keine neue Anfrage.
+      await search.fill("");
+      await page.waitForTimeout(400);
+    }
     await search.fill(term);
     await filtered;
   }).toPass({ timeout: 60_000 });
