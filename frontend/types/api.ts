@@ -3383,6 +3383,7 @@ export type StepUpMethod = "totp" | "passkey" | "password";
 
 export type StepUpOptions = {
   methods: StepUpMethod[];
+  preferred?: StepUpMethod | null;
   auth_time: string | null;
 };
 

@@ -12,6 +12,8 @@ StepUpMethod = Literal["totp", "passkey", "password"]
 
 class StepUpOptionsRead(BaseModel):
     methods: list[StepUpMethod]
+    # Standardmethode des Kontos (Profil › Sicherheit), damit der Dialog sie vorwählt
+    preferred: StepUpMethod | None = None
     auth_time: datetime | None = None
 
 

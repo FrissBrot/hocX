@@ -187,6 +187,10 @@ für den Restore und die zusammengelegte Seite «Mein Profil › Verbindungen».
   bestätigen» – ohne Fehlermeldung und ohne erneuten Auto-Start. Die Vereins-Anmeldung (Passkey als
   Standardmethode) startete schon automatisch und fällt bei Abbruch jetzt ebenso still auf den
   fokussierten Knopf zurück. Bestätigungsdialoge (Step-up) starten weiterhin erst auf Klick.
+- **Identität bestätigen wählt die Standardmethode vor.** Ist im Profil der Passkey als Standardmethode
+  fürs Login gesetzt, ist er im Dialog «Identität bestätigen» jetzt vorausgewählt statt des Codes aus
+  der App. Ist die Standardmethode hier nicht nutzbar (Browser oder Domain), bleibt es bei der ersten
+  verfügbaren Methode.
 
 ### Wichtig beim Update
 
