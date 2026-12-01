@@ -109,8 +109,14 @@ for (const width of [1440, 390]) {
 
     // Trennen und Termine löschen
     await page.goto("/tenant-settings/external-sources");
-    await page.getByRole("region", { name: /Feiertage Zürich/ }).getByRole("button", { name: "Trennen" }).click();
+    await page.waitForLoadState("networkidle");
+    // Erst klicken, wenn die Seite geladen ist; ein zu früher Klick (vor der Hydrierung) öffnet keinen Dialog.
     const remove = page.getByRole("dialog", { name: "Verbindung trennen" });
+    const disconnect = page.getByRole("region", { name: /Feiertage Zürich/ }).getByRole("button", { name: "Trennen" });
+    await expect(async () => {
+      if (!(await remove.isVisible())) await disconnect.click();
+      await expect(remove).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 30_000 });
     await expect(remove.getByRole("radio", { name: /Termine behalten/ })).toBeChecked();
     await remove.getByRole("radio", { name: /Termine löschen/ }).check();
     await shoot(page, "04-trennen", width);
