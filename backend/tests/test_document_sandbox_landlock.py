@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from app.core.config import settings
 from app.services import document_processing_service as processing
 from app.services.documents import formats, landlock, sandbox
 from app.services.documents.convert import convert, soffice_binary
@@ -114,4 +115,8 @@ def test_interpreter_outside_usr_is_executable_but_never_the_app_dir(monkeypatch
     assert sandbox._interpreter_paths() == ("/opt/hostedtoolcache/Python/3.14.10/x64",)
     monkeypatch.setattr("sys.base_prefix", "/usr/local")
     monkeypatch.setattr("sys.prefix", "/")
+    assert sandbox._interpreter_paths() == ()
+    # Speicherwurzel unterhalb der Python-Installation: nie freigeben
+    monkeypatch.setattr("sys.base_prefix", "/srv/py")
+    monkeypatch.setattr(settings, "storage_work_root", "/srv/py/work")
     assert sandbox._interpreter_paths() == ()
