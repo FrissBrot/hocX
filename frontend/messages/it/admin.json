@@ -264,7 +264,7 @@
       },
       "admin_without_passkey": {
         "title": "Account admin senza passkey",
-        "detail": "{count, number} account admin attivi senza passkey da più di {hours, number} ore",
+        "detail": "{count, number} account admin attivi senza passkey da oltre {hours, number} ore · termine di configurazione scaduto per {expired, number}",
         "problem": "Account admin attivo senza passkey"
       },
       "auth_protection": {
@@ -321,6 +321,11 @@
         "title": "File di configurazione Traefik",
         "detail": "{state, select, unexpected {{unexpected, number} file sconosciuti: {names}} not_configured {Non configurato} other {Solo file noti}}",
         "problem": "File sconosciuto nel provider di file di Traefik"
+      },
+      "alert_channel": {
+        "title": "Canale di allarme",
+        "detail": "{state, select, disabled {ntfy non configurato – allarmi solo nello stato del sistema} undelivered {{undelivered, number} messaggi non recapitati da {oldestMinutes, number} minuti} failing {Ultimo invio a ntfy fallito} other {ntfy recapita}} · {monitor, select, stale {Endpoint di stato non interrogato da {pollMinutes, number} minuti} ok {Monitoraggio esterno attivo} other {Nessun monitoraggio esterno}}",
+        "problem": "Gli allarmi non arrivano"
       }
     },
     "problems": {
@@ -355,7 +360,11 @@
         "network": "Molti tentativi falliti da una rete",
         "cross_tenant": "Attacco su più mandanti",
         "tenant": "Molti account di un mandante con tentativi falliti",
-        "limiter": "Protezione accessi (Redis) compromessa"
+        "limiter": "Protezione accessi (Redis) compromessa",
+        "stepup_failures": "Conferme fallite ripetute (step-up)",
+        "authz_probe": "Account che sonda dati o funzioni altrui",
+        "rls_violation": "Il database nega l’accesso (RLS/permessi)",
+        "privileged_new_country": "Account amministrativo da nuovo paese e nuovo dispositivo"
       },
       "email": {
         "connection": "Invio e-mail non funzionante: server SMTP non raggiungibile",

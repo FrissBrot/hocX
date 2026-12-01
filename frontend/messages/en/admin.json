@@ -264,7 +264,7 @@
       },
       "admin_without_passkey": {
         "title": "Admin accounts without passkey",
-        "detail": "{count, number} active admin accounts without a passkey for more than {hours, number} hours",
+        "detail": "{count, number} active admin accounts without a passkey for more than {hours, number} hours · setup deadline expired for {expired, number}",
         "problem": "Active admin account without passkey"
       },
       "auth_protection": {
@@ -321,6 +321,11 @@
         "title": "Traefik configuration files",
         "detail": "{state, select, unexpected {{unexpected, number} unknown files: {names}} not_configured {Not configured} other {Known files only}}",
         "problem": "Unknown file in the Traefik file provider"
+      },
+      "alert_channel": {
+        "title": "Alert channel",
+        "detail": "{state, select, disabled {ntfy not configured – alerts only in system status} undelivered {{undelivered, number} messages undelivered for {oldestMinutes, number} minutes} failing {Last delivery to ntfy failed} other {ntfy delivers}} · {monitor, select, stale {Status endpoint not polled for {pollMinutes, number} minutes} ok {External monitoring active} other {No external monitoring}}",
+        "problem": "Alerts are not delivered"
       }
     },
     "problems": {
@@ -355,7 +360,11 @@
         "network": "Many failures from one network",
         "cross_tenant": "Attack pattern across several tenants",
         "tenant": "Many accounts of one tenant with failures",
-        "limiter": "Sign-in protection (Redis) impaired"
+        "limiter": "Sign-in protection (Redis) impaired",
+        "stepup_failures": "Repeated failed confirmation (step-up)",
+        "authz_probe": "Account probing foreign data or functions",
+        "rls_violation": "Database denies access (RLS/privileges)",
+        "privileged_new_country": "Admin account from new country on new device"
       },
       "email": {
         "connection": "Email delivery failing: SMTP server unreachable",

@@ -16,7 +16,7 @@ from app.core.security import DUMMY_PASSWORD_HASH, verify_password
 from app.models import PlatformAdmin
 from app.schemas.admin import AdminLoginRequest, AdminSelfRead, AdminSessionRead
 from app.schemas.mfa import PasskeyAssertionStartRead, PasskeyRegistrationStartRead
-from app.services.admin_mfa_service import AdminMfaService
+from app.services.admin_mfa_service import PASSKEY_SETUP_EXPIRED, AdminMfaService, passkey_setup_open
 from app.services.audit_service import AuditService
 
 _audit = AuditService()
@@ -134,6 +134,16 @@ class AdminAuthService:
                     "message": "Dieses Passwort ist aus einem Datenleck bekannt. Lass es von einer anderen Owner-Person oder über admin_cli neu setzen.",
                 },
             )
+
+        if not self.mfa_service.has_passkey(db, admin.id) and not passkey_setup_open(admin):
+            # Ersteinrichtung nur innerhalb der Frist (1.9.1, Audit B-02): danach genügt das Passwort
+            # nicht mehr, um einen eigenen Passkey zu hinterlegen
+            events.record(
+                ctx=ctx, event_type="admin.login.password", outcome="blocked", platform_admin_id=admin.id,
+                subject_hash=check.subject, device_hash=device_hash, enforcement="block", details={"reason": "passkey_setup_expired"},
+            )
+            _audit.log(db, action="admin.login_failed", outcome="failure", actor_email=admin.email, details={"reason": "passkey_setup_expired"})
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=PASSKEY_SETUP_EXPIRED)
 
         # Ein richtiges Passwort allein gibt nie eine Session: prepare_login liefert immer ein
         # Ticket - Passkey bestätigen oder (ohne Passkey) zuerst einen einrichten. Mit geleaktem

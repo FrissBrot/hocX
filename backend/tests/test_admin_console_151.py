@@ -439,7 +439,8 @@ def test_threat_windows_cover_every_rule(db):
     from app.auth_security import threats
 
     assert set(threats.RULE_WINDOW_MINUTES) == {"stuffing", "spraying", "account_attack", "admin_mfa", "admin_new_device", "blocks", "network",
-                                                 "cross_tenant", "tenant", "limiter"}
+                                                 "cross_tenant", "tenant", "limiter",
+                                                 "stepup_failures", "authz_probe", "rls_violation", "privileged_new_country"}
     for threat in threats.detect(db):
         assert threat.window_minutes > 0
 

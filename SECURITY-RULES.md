@@ -3,6 +3,7 @@
 Gilt für **jede** Änderung, von Menschen und von AI-Agents (Claude Code, Codex, Gemini, Tabnine …).
 hocX ist mandantenfähig: der schwerste Fehler ist, dass ein Verein Daten eines anderen sieht oder
 ändert. Hintergrund und Ablauf: Wiki-Seite [Sicherheit](https://github.com/FrissBrot/hocX/wiki/Sicherheit).
+Akteure und Angriffsfläche: `security-audit/SECURITY_MODEL.md`; offene Funde mit Status: `security-audit/REGISTER.md`.
 
 Automatisch geprüft (nur neu eingeführte Verstösse): `python3 scripts/check-security-rules.py <Datei>`
 - nach jeder Dateiänderung durch Claude Code (Hook), im Pre-Commit-Hook und in der CI

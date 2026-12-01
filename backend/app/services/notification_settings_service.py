@@ -9,7 +9,7 @@ import re
 import secrets
 import urllib.parse
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
@@ -22,6 +22,8 @@ from app.services import ntfy_client
 # Einfache Plausibilität für Absender- und Testadressen (kein vollständiger RFC-5322-Parser).
 _EMAIL_PATTERN = re.compile(r"^[^@\s<>\"]+@[^@\s<>\"]+\.[^@\s<>\"]+$")
 _HOST_PATTERN = re.compile(r"^[A-Za-z0-9.-]{1,255}$")
+
+_POLL_WRITE_INTERVAL = timedelta(seconds=60)
 
 # ntfy erlaubt in Topic-Namen nur diese Zeichen (max. 64).
 _TOPIC_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -107,6 +109,10 @@ class NotificationSettingsService:
         row = self.get_row(db)
         row.status_token_hash = _hash_token(token)
         row.status_token_encrypted = encrypt_secret(token)
+        # Neues Token = Neubeginn für den Check alert_channel (sonst bliebe nach einem einmaligen
+        # Test ohne Monitor die Warnung für immer). Ein Monitor mit altem Token erhält 401 und
+        # schlägt selbst an.
+        row.status_polled_at = None
         row.updated_at = datetime.now(timezone.utc)
         db.commit()
         return self.read(db, reveal_status_token=True)
@@ -116,6 +122,22 @@ class NotificationSettingsService:
         if not token or row is None or row.status_token_hash is None:
             return False
         return hmac.compare_digest(_hash_token(token), row.status_token_hash)
+
+    def note_status_poll(self, db: Session, *, now: datetime | None = None) -> None:
+        """Zeitpunkt der letzten gültigen Abfrage des Statusendpunkts (Check alert_channel, Audit
+        D-02). Höchstens einmal je Minute geschrieben - ein Monitor fragt typischerweise jede Minute."""
+        now = now or datetime.now(timezone.utc)
+        row = db.get(PlatformNotificationSettings, 1)
+        if row is None or (row.status_polled_at is not None and now - row.status_polled_at < _POLL_WRITE_INTERVAL):
+            return
+        try:
+            row.status_polled_at = now
+            db.commit()
+        except Exception as exc:  # noqa: BLE001 - der Statusendpunkt muss trotzdem antworten
+            db.rollback()
+            from app.core.error_log import record_system_error
+
+            record_system_error(db, exc=exc)
 
     def send(self, db: Session, message: ntfy_client.NtfyMessage) -> None:
         """Versendet über die gespeicherte Konfiguration und hält Erfolg/Fehler am Datensatz fest

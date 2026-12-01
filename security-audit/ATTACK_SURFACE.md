@@ -1,75 +1,104 @@
 # ATTACK_SURFACE
 
-Stand: nach Phase 1 (Inventar). Vollständige Endpoint-Tabelle (Method/Route/Auth/Role/Tenant/
-Feature/Input/Resource) wird modulweise in Phase 2 befüllt, sobald die jeweilige Routendatei
-im Detail gelesen wird — hier zunächst der Überblick nach Modul mit Trust-Level.
+Stand: 2026-11-30 (hocX 1.9.0 + `fix/sec-1.9.1-detect`). Quellen: `backend/app/main.py`
+(78 Router), `docker-compose.release.yml`, `docker-compose.traefik.yml`,
+`backend/app/public_links/providers.py`, Security-Audit 2026-11-28 (02, 06). Akteure, Rollen und
+Vertrauensgrenzen: `SECURITY_MODEL.md`. Ersetzt die Phase-1-Fassung vom 2026-09-30.
 
-## abgabebox-backend (vollständig, `routes/public.py`) — komplett öffentlich, hostile environment
+> **Lebendes Dokument – bei jedem x.y.0 prüfen:** neue Router in `main.py`, neue Dienste oder Ports
+> in den Compose-Dateien, neue öffentliche Links (Anbieter in `providers.py`), neue ausgehende
+> Ziele? Die vollständige Route-zu-Recht-Zuordnung ist generiert: `permissions/route-map.json`
+> (`scripts/sync-route-permissions.py`); diese Datei listet nur die Eintrittspunkte und ihre
+> Schutzschicht.
 
-| Method | Route | Auth | Tenant-Scoping | Bemerkung |
-|---|---|---|---|---|
-| GET | `/api/public/{link_token}/assignments` | Link-Token (Format+DB) | über Link → Tenant | 404 bei unbekanntem Token |
-| GET | `/api/public/{link_token}/assignments/{slug}` | Link-Token | über Link+Slug | 404/403 (Feature) getrennt |
-| GET | `/api/public/{link_token}/assignments/{slug}/elements` | Link-Token | über Link+Slug | |
-| POST | `/{link_token}/assignments/{slug}/elements/{ref}/captcha-verify` | Link-Token | über Link+Slug | FriendlyCaptcha → Session-Token |
-| POST | `/{link_token}/assignments/{slug}/elements/{ref}/upload` | Link-Token + Captcha-Session-Token | über Link+Slug | Upload-Pipeline, siehe `components/abgabebox-backend.md` |
-| GET | `/api/health` | keiner | n/a | kein DB-Zugriff |
+## 1. Eingänge (Netz)
 
-## backend/app/api/routes — nach Modul, Detail-Tabelle folgt in Phase 2
-
-| Modul | Trust-Level | Rollen/Feature (Hypothese, Phase 1) | Review-Status |
+| Eingang | Erreichbar über | Dienst | Schutz |
 |---|---|---|---|
-| `auth.py` | unauthenticated → authenticated | Login/Logout/Session | NEEDS_REVIEW (Detail) |
-| `admin_auth.py` | unauthenticated → Platform-Admin | separates Auth-System | NEEDS_REVIEW (Detail) |
-| `admin.py` (960 Zeilen) | Platform-Admin only | globale Verwaltung (Tenants, Domains, Error-Log, Pläne, Storage-Pakete) | NEEDS_REVIEW (noch nicht gelesen — hohe Priorität) |
-| `tenants.py`, `users.py` | Tenant-User | Rolle admin für User-Verwaltung (Hypothese) | NEEDS_REVIEW |
-| `events.py` | Tenant-User | `require_writer`/`require_reader` (Hypothese) | NEEDS_REVIEW |
-| `protocols.py`, `protocol_elements.py`, `table_snapshots.py`, `document_templates.py`, `templates.py`, `cycle_configs.py`, `tag_config.py`, `todos.py` | Tenant-User | gemischt, transitiv tenant-gescopte Entities (I3-Risiko) | NEEDS_REVIEW (hohe Priorität wegen I3) |
-| `collaboration_ws.py` | Tenant-User (WS) | eigener Origin-Check + Session-Token | NEEDS_REVIEW (Origin-Bypass) |
-| `finance.py`, `fines.py` | Tenant-User | `require_finance_read/write`, `require_all_fines_read` | NEEDS_REVIEW |
-| `participants.py`, `lists.py` | Tenant-User | gemischt | NEEDS_REVIEW |
-| `files.py` (1197 Zeilen), `storage.py`, `word_import.py` (1160 Zeilen), `gallery_upload_route.py` | Tenant-User (Upload) | Upload/Parser-Pfade, hohe Priorität (Sections 12/14) | NEEDS_REVIEW (hohe Priorität) |
-| `share_links.py`, `public_share.py`, `submission_assignments.py` | siehe Detailtabelle unten | Grenzfläche zu Abgabebox | REVIEWED (Fork F, `findings-draft/fork-f-public-endpoints.md`) |
-| `statistics.py`, `exports.py` | Tenant-User | Cross-Tenant-Leak-Historie (Section "bereits gefunden": PDF-Export) | NEEDS_REVIEW (Regression prüfen) |
+| `:80` | Internet | traefik | nur Umleitung auf HTTPS |
+| `:443` Hauptdomain | Internet | frontend, backend (`/api`), docs | TLS ≥ 1.2, HSTS, Nonce-CSP, Rate-/Inflight-/Body-Limits je Router, `admin-block` für `/api/admin` |
+| `:443` Abgabebox-Domain | Internet | abgabebox-frontend, abgabebox-backend | eigene Domain und DB-Rolle, Captcha, Upload-Slots |
+| `:443` Claude-Domain (`CLAUDE_CONNECTOR_DOMAIN`) | Internet | claude-connector (nur `/mcp`, `/oauth/*`, `/.well-known/oauth-*`) | OAuth + PKCE, Client-/Redirect-Allowlist, Grenzen je Verbindung |
+| `:443` Mandanten-Domains | Internet | frontend/backend über Domain-Bridge | Zertifikat je Domain, Einmal-Link im Fragment, Kind-Session endet mit der Eltern-Session |
+| `127.0.0.1:8443` (`adminsecure`) | nur Host, davor OpenZiti | admin-frontend, backend `/api/admin` | Gate-Header + Quell-CIDR in Traefik, Admin-Gate im Backend (Host + fremder Origin → 404), Passkey-Pflicht, Step-up |
+| SSH | Internet (Host) | Betreiber | ausserhalb des Repos |
 
-## frontend — Seiten (kein eigenständiger Angriffsvektor, aber Autorisierungs-Konsistenz prüfen)
+Kein anderer Dienst veröffentlicht Ports; Garage-RPC und -Admin-API lauschen nur im Container.
 
-Alle Seiten unter `app/*` (ausser `login`, `admin/login`, `share/[token]`) rufen
-`requireSession()`/`requireAdminSession()` — siehe `components/frontend.md` für vollständige
-Liste. `app/__list-preview` noch ungeklärt (Zweck/Erreichbarkeit).
+## 2. Öffentliche Endpunkte ohne Anmeldung
 
-## Öffentliche/unauthentifizierte Einstiegspunkte (Gesamtübersicht, hohe Priorität)
+| Bereich | Routen (Präfix `/api`) | Schutz |
+|---|---|---|
+| Anmeldung | `auth/login`, `auth/mfa/*`, `auth/challenge/email/*`, `auth/password-reset/*`, `auth/account-link/*`, `auth/bridge*`, `auth/tenant-by-domain` | Anmeldeschutz (Zähler, Risk Engine, Sperren, Angriffsmodus), Tokens nur gehasht, Reset/Einladung im Fragment |
+| Plattform-Admin-Login | `admin/auth/*` (nur über `adminsecure`) | Admin-Gate, Passwort + Passkey, Frist für Passkey-Ersteinrichtung (1.9.1) |
+| Freigabe-Links | `public/share/{token}` (+ `files/…/thumbnail|view|download`, `download`) | Token, nur `clean`, `noindex`, `no-referrer`, Ablaufdatum |
+| Persönlicher Abgabe-Link | `public/submission-access/view|download|withdraw|upload` | Token im Body, Upload-Pipeline (zweiter öffentlicher Upload-Pfad, C-07) |
+| Kalender-Abo | `public/calendar/{token}.ics` | Token, Tag-Filter serverseitig, Bindung an den Mandanten |
+| CalDAV | `caldav`, `caldav/{path}` (WebDAV-Methoden), `/.well-known/caldav` → 301; `public/caldav-profile` | Basic-Anmeldung mit Gerätepasswort, XML ohne DTD/Entitäten (`defusedxml`) |
+| Website-Daten | `public/plans`, `public/plan-comparison`, `public/customers*`, `public/subprocessors` | nur freigegebene Daten (`show_on_website`) |
+| Betrieb | `public/maintenance-status`, `system-status/summary` (Status-Token per Header oder Query; Doku nennt die Query, D-06), `admin/auth/health` | nur Zähler bzw. Status |
+| Cloud-Import-Rückruf | `cloud-import/oauth/<anbieter>/callback` | `state`, Redirect nur auf feste Domain |
+| Abgabebox (eigener Dienst) | `/api/public/{link_token}/assignments*`, `…/captcha-verify`, `…/upload`, `/api/health` | Link-Token, Captcha-Session, Magic-Bytes, ClamAV, Quarantäne-Präfix, eingeschränkter S3-Schlüssel |
+| Claude-Connector (eigener Dienst) | `/.well-known/oauth-*`, `/oauth/authorize`, `/oauth/authorize/complete`, `/oauth/token`, `/oauth/revoke`, `/mcp` | PKCE, Zustimmung mit Sitzung der Person, Token-Rotation |
+| Kollaboration | WebSocket (`collaboration_ws`) | Session wie REST, Origin-Prüfung, Revalidierung |
 
-1. `abgabebox-frontend` + `abgabebox-backend` — vollständig öffentlich (siehe oben).
-2. `frontend/app/share/[token]` + `backend/app/api/routes/share_links.py`/`public_share.py` —
-   noch nicht im Detail geprüft (Phase 2, hohe Priorität).
-3. `backend/app/api/routes/auth.py` — Login/Passwort-Reset/Invite (falls vorhanden) — Phase 2.
-4. `admin_auth.py` — Platform-Admin-Login — Phase 2.
-5. `GET /api/health` (beide Backends) — kein Secret-Leak erwartet, kurz gegenprüfen.
+Jede Token-Art ist in `public_links/providers.py` registriert (Freigabe, Partner-Album,
+Abgabebox-Link, Kalender-Abo, Konto-Links, persönlicher Abgabe-Link, Claude-Verbindung,
+CalDAV-Verbindung) und für Vereins-Admins unter Mandant-Einstellungen › Zugangslinks sichtbar und
+widerrufbar.
 
-## share_links.py / public_share.py / submission_assignments.py — Detailtabelle (Fork F)
+## 3. Angemeldete Schnittstellen (Mandant)
 
-`share_links.py` und `submission_assignments.py` sind **authentifiziert** (Tenant-User,
-`get_current_user` + Rollen-Guard); nur `public_share.py` ist echt unauthentifiziert (Token IST
-die Auth). `submission_assignments.py` verwaltet die Abgabebox-Integration serverseitig, ist
-selbst keine Public-Grenze.
+Alle übrigen Router unter `/api` (Protokolle, Termine, Personen, Pendenzen, Listen, Dateien und
+Galerie inkl. Videos, Uploads, Word-Import, Document Studio, Finanzen/Bussen, Statistik, Suche,
+Rollen, Mandant-Einstellungen, Datenschutz/Export/Aufbewahrung, AVV, Freigaben, Cloud-Import,
+Externe Quellen (eCamp, Feiertage), Kalender-Abos, CalDAV-Verbindungen, Claude-Zugriff,
+Mandanten-Domains, Speicher). Schutz: Session, `require_permission` + `require_feature` je Route
+(Inventartest), Ressourcenregeln, RLS; frische Bestätigung (Step-up) für sensible Aktionen
+(Inventar fehlt, B-10). Hochrisiko-Eingänge:
 
-| Method | Route | Auth | Role | Tenant | Feature | Input | Resource |
-|---|---|---|---|---|---|---|---|
-| POST | `/share-links` | Session-Cookie | `require_writer` | eigener (album/file_ids geprüft) | — | name, file_ids\|album_id, expires_at | `ShareLink` |
-| GET | `/share-links` | Session-Cookie | `require_writer` | eigener | — | — | `ShareLink[]` |
-| DELETE | `/share-links/{id}` | Session-Cookie | `require_writer` | eigener (`link.tenant_id`-Check) | — | — | `ShareLink` |
-| GET | `/public/share/{token}` | **Token = Auth** | — | über Token | — | `token` | Freigegebene Dateiliste (Metadaten) |
-| GET | `/public/share/{token}/files/{file_id}/thumbnail` | Token + Mitgliedschaft in Link | — | über Token | — | `token`, `file_id` | Thumbnail (nur `scan_status=clean`) |
-| GET | `/public/share/{token}/files/{file_id}/download` | Token + Mitgliedschaft in Link | — | über Token | — | `token`, `file_id` | Datei-Download |
-| GET | `/public/share/{token}/download` | Token | — | über Token | — | `token` | Alle Dateien (Einzel oder ZIP) |
-| GET/POST/PATCH/DELETE | `/submission-links*`, `/submission-assignments*` | Session-Cookie | `require_abgabebox_read/write` | eigener | `abgabebox` (implizit über Rolle/Route) | diverse | `SubmissionLink`/`SubmissionAssignment` |
-| GET | `/submission-uploads/{upload_id}/files/{file_id}/{content\|thumbnail\|metadata}` | Session-Cookie | `require_abgabebox_read` | eigener (nachgelagerter `assignment.tenant_id`-Check) | — | `upload_id`, `file_id` | `StoredFile` (Abgabebox-Upload) |
-| PATCH | `/submission-uploads/{upload_id}/files/{file_id}/tags` | Session-Cookie | `require_abgabebox_write` | eigener (dito) | — | `upload_id`, `file_id`, tags | `StoredFile.tags` |
-| GET | `/clamav/status` | Session-Cookie | `require_abgabebox_read` | **keiner** (geteilte Infra, siehe PUB-01) | — | — | ClamAV-Status/-Version |
-| GET | `/submission-assignments/{id}/download-zip` | Session-Cookie | `require_abgabebox_read` | eigener | — | `assignment_id` | ZIP aller sauberen Uploads |
+| Eingang | Risiko | Schutz |
+|---|---|---|
+| Datei-/Foto-/Video-Upload, ZIP-Import | Parser, Malware, Dekompressionsbomben | Body-Limit, Magic-Bytes, ClamAV, Pixel-Limit uneinheitlich (C-02), media-worker mit Landlock ohne Netz |
+| Word-Import, Document Studio, PDF/Typst | Parser | Prozesspool/Sandbox mit RLIMIT; document-worker hat Internet (C-01) |
+| Mandantenimport (Plattform-Admin) | ungeprüfte Assets/MIME (C-04, C-05) | Zip-Slip-Prüfung, Limits |
+| Cloud-Import (OAuth, WebDAV) | SSRF | Host-Allowlist, nur https, DNS-Pinning, Redirects manuell |
+| Externe Quellen (eCamp, OpenHolidays) | SSRF, Fremddaten | feste Hosts (`ECAMP3_HOST`, `OPENHOLIDAYS_HOST`), Passwörter verschlüsselt |
+| Mandanten-Domains | Traefik-Konfiguration aus Mandanteneingabe | Validierung, Dateiprovider (Backend darf dort Dateien anlegen, E-06) |
 
-## Noch zu befüllen (Phase 2, pro Modul)
+## 4. Plattform-Admin
 
-Vollständige `| Method | Route | Auth | Role | Tenant | Feature | Input | Resource |`-Tabellen
-für jedes NEEDS_REVIEW-Modul oben, sobald die jeweilige Datei im Detail gelesen wird.
+`/api/admin/*` (Konsole, Mandanten, Konten, Speicher, Backups/Restore, Wartung, Sicherheit/Vorfälle,
+Rechtliches, Claude-Zugriff, Cloud-Import, Kennzahlen). Nur über `adminsecure`; Rollen
+`owner`/`support`; Step-up je Anfrage für alle mutierenden Routen ausser den begründeten
+Ausnahmen in `backend/tests/test_admin_step_up.py`. Break-Glass nur auf dem Host:
+`python -m app.admin_cli reset-passkeys|reset-password|create-user`, ab 1.9.1 zusätzlich
+`allow-passkey-setup`, `set-role`, `activate`, `deactivate`.
+
+## 5. Dienste und interne Erreichbarkeit (Release-Stack)
+
+| Dienst | Netze | Secrets (Auszug) | Bemerkung |
+|---|---|---|---|
+| traefik (+ traefik-socket-proxy, maintenance-page) | edge, intern | `cf_dns_api_token`, Gate-Wert | TLS-Schlüssel in `acme.json` |
+| backend | edge, default, cache, storage, docker-api | fast alle, **inkl. Owner-DB-URL** (F-01) | grösster Wirkungskreis |
+| frontend, admin-frontend, docs | edge, default | keine | erreichen `db:5432` direkt (E-03) |
+| claude-connector | edge, default, storage, cache | `app_database_url`, `storage_credentials_key`, `redis_password` | – |
+| abgabebox-backend / -frontend | edge, default, storage | eigene DB-Rolle, Captcha, `storage_credentials_key` | – |
+| job-worker | default, storage, cache | `admin_auth_secret` (F-03), Cloud-Import-/Connections-Schlüssel | ausgehend Cloud, Geo, SMTP, ntfy, OpenHolidays |
+| document-worker | default, storage | `app_database_url`, `storage_credentials_key` | Internet möglich (C-01) |
+| media-worker | media, storage (intern) | `app_database_url`, `storage_credentials_key` | kein Internet, Landlock |
+| photo-analysis-worker | default, storage | eigene DB-Rolle, Haupt-S3-Schlüssel (F-04) | – |
+| storage-worker | default, storage | `app_database_url`, `storage_credentials_key`; noch `auth_secret`/`admin_auth_secret` eingehängt (F-02) | – |
+| backup-worker | default, storage | Owner-DB-URL, Borg-Passphrase, SSH-Schlüssel | Weg zur Storage Box |
+| db, redis, local-s3, storage-init, docker-socket-proxy, clamav | intern bzw. default | eigene | Socket-Proxy nur GET Container (Regressionstest 1.8.0) |
+
+## 6. Ausgehend
+
+Siehe `SECURITY_MODEL.md`, Abschnitt «Ausgehende Ziele». Egress ist heute ausser für die internen
+Netze (`cache`, `docker-api`, `storage`, `media`) nicht beschränkt (E-02).
+
+## 7. Lieferkette und Betrieb
+
+GitHub (Branch-Schutz mit Pflicht-Checks auf `main`), GHCR (Cosign, Promotion per Retag),
+`deploy.sh` (Signatur- und Manifestprüfung, Backup vor Migration), Storage Box (append-only-Schlüssel,
+Wartungsschlüssel offline), ntfy und Uptime Kuma (Status-Token), Nachtlauf (nur PRs).

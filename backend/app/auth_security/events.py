@@ -58,6 +58,10 @@ EVENT_TYPES = frozenset({
     "admin.mfa.remove",
     "admin.stepup",
     "admin.logout",
+    # Nach der Anmeldung (1.9.1, Audit D-01): Häufung abgelehnter Zugriffe eines Kontos (je Fenster
+    # höchstens ein Ereignis) und Datenbankfehler 42501 (RLS-/Rechteverletzung)
+    "access.denied_burst",
+    "access.rls_violation",
 })
 OUTCOMES = frozenset({"success", "failure", "blocked", "challenged", "info"})
 
@@ -236,6 +240,12 @@ def forget_tenant(db, tenant_id: int) -> int:
     (gleiche Transaktion, geflusht) aufrufen: die Funktionen (0370) lehnen bestehende Mandanten ab."""
     from app.auth_security import incidents
 
+    # Vorfälle der Kontoregeln tragen keine tenant_id, nur das gekürzte Subjekt (Security-Review N3)
+    prefixes = list(db.scalars(
+        text("SELECT DISTINCT left(subject_hash, 12) FROM auth_event WHERE tenant_id = :tenant_id AND subject_hash IS NOT NULL"),
+        {"tenant_id": tenant_id},
+    ))
+    incidents.forget_accounts(db, prefixes)
     incidents.forget_tenant(db, tenant_id)
     return int(db.scalar(text("SELECT hocx_auth_event_forget_tenant(:tenant_id)"), {"tenant_id": int(tenant_id)}) or 0)
 

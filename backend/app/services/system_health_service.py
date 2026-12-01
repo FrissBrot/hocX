@@ -57,6 +57,10 @@ DEPLOY_MAINTENANCE_WARNING_AGE = timedelta(minutes=30)
 # Aktives Plattform-Admin-Konto ohne Passkey: so lange genügt das Passwort allein, um den ersten
 # Passkey zu hinterlegen (Ersteinrichtung, Security-Audit 2026-11-28 B-02). Nach dieser Frist Warnung.
 ADMIN_WITHOUT_PASSKEY_WARNING_AGE = timedelta(hours=24)
+# Alarmkanal (1.9.1, Audit D-02): ein Ereignis gilt als nicht zugestellt, wenn ntfy es nach dieser
+# Karenz noch nicht angenommen hat (Nachsenden läuft alle 30 s, system_alert_service.RESEND_WINDOW)
+ALERT_UNDELIVERED_AFTER = timedelta(minutes=30)
+ALERT_RESEND_WINDOW = timedelta(hours=24)
 DEPLOY_MAINTENANCE_CRITICAL_AGE = timedelta(hours=2)
 # Dokumentverarbeitung (document-worker): fällige Aufträge, die so lange warten, bzw. Aufträge,
 # die in diesem Zeitraum endgültig gescheitert sind (nach max_attempts, «Erneut verarbeiten»).
@@ -464,7 +468,11 @@ def _check_scan_backlog(db: Session) -> HealthCheckRead:
 
 
 _EXPORT_ACTIONS = ("admin.tenant_exported", "tenant.exported", "personal_data.exported")
-_ADMIN_CHANGE_ACTIONS = ("admin.admin_created", "admin.user_mfa_factor_deleted", "user.mfa_factor_deleted")
+_ADMIN_CHANGE_ACTIONS = (
+    "admin.admin_created", "admin.user_mfa_factor_deleted", "user.mfa_factor_deleted",
+    # Notausgang admin_cli (1.9.1, Audit B-02/B-07): Rolle, Aktivierung, Passkey-Freigabe
+    "admin.role_changed", "admin.activated", "admin.passkey_setup_allowed", "admin.passkeys_reset",
+)
 
 
 def _check_security(db: Session) -> HealthCheckRead:
@@ -729,17 +737,75 @@ def _check_admin_without_passkey(db: Session, now: datetime) -> HealthCheckRead:
         .where(UserMfaFactor.platform_admin_id == PlatformAdmin.id, UserMfaFactor.factor_type == "webauthn")
         .exists()
     )
-    count = db.scalar(
-        select(func.count())
-        .select_from(PlatformAdmin)
-        .where(
-            PlatformAdmin.is_active.is_(True),
-            PlatformAdmin.created_at <= now - ADMIN_WITHOUT_PASSKEY_WARNING_AGE,
-            ~has_passkey,
-        )
-    ) or 0
+    from app.services.admin_mfa_service import passkey_setup_open
+
+    admins = list(db.scalars(select(PlatformAdmin).where(PlatformAdmin.is_active.is_(True), ~has_passkey)))
+    count = sum(1 for admin in admins if admin.created_at is not None and admin.created_at <= now - ADMIN_WITHOUT_PASSKEY_WARNING_AGE)
+    # 1.9.1 (Audit B-02): Frist der Ersteinrichtung abgelaufen - Login abgewiesen, bis eine Owner-Person
+    # neu freigibt (admin_cli allow-passkey-setup); zählt auch, wenn das Konto jünger ist
+    expired = sum(1 for admin in admins if not passkey_setup_open(admin, now))
     hours = round(ADMIN_WITHOUT_PASSKEY_WARNING_AGE.total_seconds() / 3600)
-    return HealthCheckRead(key="admin_without_passkey", status="warning" if count else "ok", params={"count": count, "hours": hours})
+    return HealthCheckRead(
+        key="admin_without_passkey", status="warning" if count or expired else "ok",
+        params={"count": count, "hours": hours, "expired": expired, "setupHours": settings.admin_passkey_setup_hours},
+    )
+
+
+def _check_alert_channel(db: Session, now: datetime) -> HealthCheckRead:
+    """Ist der Alarmkanal selbst funktionsfähig (1.9.1, Security-Audit D-02)? Sichtbar über Seite
+    und Statusendpunkt, also auch dann, wenn ntfy ausfällt:
+
+    - ntfy ausgeschaltet bzw. nicht eingerichtet: in der Produktion Warnung (Alarme erscheinen nur,
+      wenn jemand /admin/system öffnet), sonst ok.
+    - Ereignisse, die ntfy seit über ALERT_UNDELIVERED_AFTER nicht angenommen hat: kritisch (der
+      Statusendpunkt antwortet dann 503 - Uptime Kuma schlägt an).
+    - Letzter Versand gescheitert (auch das Lebenszeichen): Warnung.
+    - Status-Token wurde schon abgefragt, aber seit über ``alert_status_poll_max_minutes`` nicht mehr
+      (Monitor abgeschaltet oder mit altem Token): Warnung. Nie abgefragt = kein externer Monitor
+      eingerichtet, kein Problem."""
+    from app.models import PlatformNotificationSettings
+    from app.services.system_alert_service import NOTIFIED_EVENT_KINDS
+
+    row = db.get(PlatformNotificationSettings, 1)
+    enabled = bool(row is not None and row.ntfy_enabled and row.ntfy_server_url and row.ntfy_topic)
+    undelivered, oldest = 0, None
+    if enabled:
+        undelivered, oldest = db.execute(
+            select(func.count(), func.min(SystemHealthEvent.created_at)).where(
+                SystemHealthEvent.kind.in_(NOTIFIED_EVENT_KINDS),
+                SystemHealthEvent.notified_at.is_(None),
+                SystemHealthEvent.created_at >= now - ALERT_RESEND_WINDOW,
+                SystemHealthEvent.created_at < now - ALERT_UNDELIVERED_AFTER,
+            )
+        ).one()
+    polled = row.status_polled_at if row is not None else None
+    poll_minutes = int((now - polled).total_seconds() // 60) if polled is not None else 0
+    monitor = "none" if row is None or row.status_token_hash is None or polled is None else (
+        "stale" if poll_minutes > settings.alert_status_poll_max_minutes else "ok"
+    )
+    if not enabled:
+        state = "disabled"
+    elif undelivered:
+        state = "undelivered"
+    elif row.last_send_error:
+        state = "failing"
+    else:
+        state = "ok"
+    status: HealthStatus = "ok"
+    if state == "undelivered":
+        status = "critical"
+    elif state == "failing" or monitor == "stale" or (state == "disabled" and settings.is_production):
+        status = "warning"
+    return HealthCheckRead(
+        key="alert_channel",
+        status=status,
+        params={
+            "state": state, "undelivered": int(undelivered or 0),
+            "oldestMinutes": int((now - oldest).total_seconds() // 60) if oldest is not None else 0,
+            "lastSentAt": (_iso(row.last_sent_at) if row is not None else None) or "none",
+            "monitor": monitor, "pollMinutes": poll_minutes,
+        },
+    )
 
 
 def _check_subprocessors(db: Session) -> HealthCheckRead:
@@ -1188,6 +1254,7 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("local_s3", lambda: _cached_slow_check("local_s3", lambda: _check_local_s3(db)), failure_status="unknown", db=db)
     checks += _run_check("backup", lambda: _check_backup(db, now), failure_status="unknown", db=db)
     checks += _run_check("email", lambda: _check_email(db), failure_status="unknown", db=db)
+    checks += _run_check("alert_channel", lambda: _check_alert_channel(db, now), failure_status="unknown", db=db)
     return checks
 
 

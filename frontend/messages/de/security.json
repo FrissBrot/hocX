@@ -179,7 +179,8 @@
     "own_account_delete": "Dein eigenes Konto kannst du nicht löschen. Entferne es aus der Auswahl.",
     "user_limit_reached": "Das Benutzerlimit des Abos ist erreicht ({limit, number} Konten mit Login inkl. offener Einladungen). Ziehe eine Einladung zurück, deaktiviere ein Konto oder erweitere das Abo.",
     "mfa_last_factor_required": "Dein Konto braucht mindestens einen zweiten Faktor. Richte zuerst einen weiteren ein, bevor du diesen entfernst.",
-    "mfa_method_not_configured": "Diese Methode ist für dein Konto noch nicht eingerichtet."
+    "mfa_method_not_configured": "Diese Methode ist für dein Konto noch nicht eingerichtet.",
+    "passkey_setup_expired": "Die Frist zum Einrichten des Passkeys ist abgelaufen. Eine Owner-Person muss die Einrichtung neu freigeben (Konto reaktivieren bzw. admin_cli allow-passkey-setup)."
   },
   "grace": {
     "title": "Zweiter Faktor wird Pflicht",

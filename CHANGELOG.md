@@ -136,6 +136,37 @@ Installationen aktualisieren können.
   den Einstellungen). Migration `0380_erasure_secret_kinds`.
 - **Fehlerprotokoll:** Ausfälle der OpenHolidays-API landen wieder im Fehlerprotokoll (`from exc` statt
   `from None`), kuratierte Fehler weiterhin nicht.
+- **Erkennung nach der Anmeldung (Security-Audit D-01/D-05).** Vier neue Alarmregeln im Anmeldeschutz
+  (Seite «Alarmregeln», Vorfälle, ntfy): `authz_probe` – ein angemeldetes Konto erhält in 10 Minuten
+  mindestens `AUTH_ALERT_AUTHZ_DENIALS` (Standard 30) Ablehnungen 403/404 (Zählung in Redis je Konto,
+  Ereignis `access.denied_burst` ohne Pfade oder IDs); `rls_violation` (kritisch) – Datenbankfehler
+  42501 (Row-Level-Security/fehlende Rechte), Ereignis `access.rls_violation`; `stepup_failures` –
+  mindestens `AUTH_ALERT_STEPUP_FAILURES` (Standard 5) falsche Step-up-Bestätigungen eines Kontos in
+  15 Minuten; `privileged_new_country` – Konto mit Verwaltungsrechten meldet sich von neuem Gerät
+  **und** aus neuem Land an. Vorfälle bündeln je Konto-Pseudonym; `login.success` und
+  `stepup.failure` tragen dafür neu das Subjekt-Pseudonym. Änderungen über den Notausgang
+  `admin_cli` erscheinen im Check «Sicherheitsereignisse».
+- **Alarmkanal wird selbst überwacht (D-02).** Neuer Check `alert_channel` im Systemstatus: kritisch
+  (Statusendpunkt 503), wenn ntfy Meldungen seit über 30 Minuten nicht annimmt; Warnung bei
+  gescheitertem Versand, bei nicht eingerichtetem ntfy in der Produktion und wenn der
+  Statusendpunkt (Uptime Kuma) schon abgefragt wurde, aber seit über 15 Minuten nicht mehr
+  (`ALERT_STATUS_POLL_MAX_MINUTES`). War der Kanal 7 Tage still (`ALERT_HEARTBEAT_DAYS`, 0 = aus),
+  sendet hocX ein Lebenszeichen mit niedriger Priorität.
+- **Plattform-Admin ohne Passkey: befristete Ersteinrichtung (B-02, B-07).** Ein Admin-Konto ohne
+  Passkey kann den ersten Passkey nur noch innerhalb von `ADMIN_PASSKEY_SETUP_HOURS` (Standard 72 h)
+  ab Anlage bzw. Freigabe selbst einrichten; danach lehnt der Login mit `passkey_setup_expired` ab.
+  Neu freigeben: Owner setzt im Panel ein neues Passwort oder reaktiviert das Konto, oder
+  `python -m app.admin_cli allow-passkey-setup --email …` (auch `reset-passkeys` setzt eine neue
+  Frist). Neue CLI-Befehle `set-role`, `activate`, `deactivate` als Notausgang; Rollen- und
+  Aktivierungsänderungen laufen unter einer Sperre aller Admin-Zeilen (kein «letzter Owner» mehr
+  durch zwei gleichzeitige Änderungen). Der Check «Admin-Konten ohne Passkey» zählt abgelaufene
+  Fristen mit.
+- **Step-up: eigene, kürzere Gültigkeit (B-06).** Ein gestarteter Passkey-Bestätigungsvorgang gilt
+  für Plattform-Admins und Mitglieder noch 2 statt 10 Minuten (Login und Einrichtung unverändert
+  10 Minuten); «Einstellungen › Sicherheit» zeigt 2 Minuten.
+- **Betriebsdoku:** RUNBOOK Abschnitt 33 «Bestätigte Kompromittierung» (Eindämmen, Beweise sichern,
+  Rotation aller Secrets, Mandanten informieren), RPO/RTO und Notfallmappe in der Backup-Doku,
+  Threat Model/Angriffsfläche nachgeführt und zentrales Fundregister `security-audit/REGISTER.md`.
 
 ### Wichtig beim Update
 
@@ -197,6 +228,15 @@ Installationen aktualisieren können.
   Abgabebox-Bucket, kein Put/Delete) anlegen und im Adminportal unter Speicher › Profil bearbeiten
   eintragen. Bis dahin nutzt der Foto-Worker weiter den Hauptschlüssel (Badge «Foto-Worker mit
   Vollzugriff»).
+- **Migration `0390_sec_detect`**: Spalten `platform_admin.passkey_setup_until` und
+  `platform_notification_settings.status_polled_at`. **Bestehende aktive Admin-Konten ohne Passkey
+  erhalten 7 Tage ab dem Update**, um den Passkey einzurichten – danach ist eine neue Freigabe
+  nötig (siehe oben). Konten mit Passkey sind nicht betroffen.
+- Neue optionale Einstellungen (Standardwerte genügen): `AUTH_ALERT_AUTHZ_DENIALS`,
+  `AUTH_ALERT_STEPUP_FAILURES`, `ADMIN_PASSKEY_SETUP_HOURS`, `ALERT_HEARTBEAT_DAYS`,
+  `ALERT_STATUS_POLL_MAX_MINUTES`.
+- Ist ntfy in der Produktion nicht eingerichtet, zeigt der Systemstatus neu eine Warnung
+  «Alarmkanal». Nach dem Update im Adminportal unter Benachrichtigungen eine Testnachricht senden.
 
 ## [1.9.0] - 2026-11-30
 

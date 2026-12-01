@@ -483,7 +483,24 @@ async def logged_http_exception_handler(request: Request, exc: HTTPException):
         return _db_busy_response()
     if exc.status_code >= 400 and exc.__cause__ is not None and not isinstance(exc.__cause__, ValueError):
         await record_request_error(request, exc.__cause__, exc.status_code)
+    await _note_denied_access(request, exc)
     return await http_exception_handler(request, exc)
+
+
+async def _note_denied_access(request: Request, exc: HTTPException) -> None:
+    """403/404 an ein angemeldetes Mandantenkonto zählen (1.9.1, Audit D-01, Regel authz_probe).
+    Redis/DB im Threadpool, nie im Event-Loop; ein Fehler hier ändert die Antwort nicht."""
+    from starlette.concurrency import run_in_threadpool
+
+    from app.auth_security import access_watch
+
+    actor = access_watch.actor_of(request)
+    if actor is None or not access_watch.counts_as_denied(exc.status_code, exc.detail):
+        return
+    try:
+        await run_in_threadpool(access_watch.note_denied, actor, exc.status_code)
+    except Exception as error:  # noqa: BLE001 - Erkennung darf die Antwort nie verhindern
+        await record_request_error(request, error, exc.status_code)
 
 
 @app.get("/api/health")

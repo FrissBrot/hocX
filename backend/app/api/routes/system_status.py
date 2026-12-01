@@ -37,6 +37,8 @@ def system_status_summary(
 ):
     if not _settings_service.verify_status_token(db, _request_token(request, token)):
         raise HTTPException(status_code=401, detail="Invalid status token")
+    # Lebenszeichen des externen Monitors (Check alert_channel, 1.9.1) - nur ein Zeitstempel
+    _settings_service.note_status_poll(db)
 
     now = datetime.now(timezone.utc)
     snapshot = system_health_service.load_snapshot()
