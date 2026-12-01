@@ -281,6 +281,7 @@ create_env_file() {
   ABGABEBOX_CAPTCHA_SESSION_SECRET="$(generate_secret)"
   PHOTO_WORKER_DB_PASSWORD="$(generate_secret)"
   GEO_DB_PASSWORD="$(generate_secret)"
+  CONNECTOR_DB_PASSWORD="$(generate_secret)"
   REDIS_PASSWORD="$(generate_secret)"
   # 1.9.1 (M5/F-03): eigene Schlüssel statt Ableitung aus ADMIN_AUTH_SECRET
   DATA_ENCRYPTION_KEY="$(openssl rand 32 | openssl base64 -A | tr '+/' '-_')"
@@ -290,6 +291,7 @@ create_env_file() {
   ABGABEBOX_DATABASE_URL="postgresql+psycopg://hocx_abgabebox:${ABGABEBOX_DB_PASSWORD}@db:5432/hocx"
   PHOTO_WORKER_DATABASE_URL="postgresql+psycopg://hocx_photo_worker:${PHOTO_WORKER_DB_PASSWORD}@db:5432/hocx"
   GEO_DATABASE_URL="postgresql+psycopg://hocx_geo:${GEO_DB_PASSWORD}@db:5432/hocx"
+  CONNECTOR_DATABASE_URL="postgresql+psycopg://hocx_connector:${CONNECTOR_DB_PASSWORD}@db:5432/hocx"
 
   umask 077
   ENV_TMP_FILE="$(mktemp "$PROJECT_DIR/.env.tmp.XXXXXX")"
@@ -335,6 +337,8 @@ create_env_file() {
   write_env_value PHOTO_WORKER_DATABASE_URL "$PHOTO_WORKER_DATABASE_URL"
   write_env_value GEO_DB_PASSWORD "$GEO_DB_PASSWORD"
   write_env_value GEO_DATABASE_URL "$GEO_DATABASE_URL"
+  write_env_value CONNECTOR_DB_PASSWORD "$CONNECTOR_DB_PASSWORD"
+  write_env_value CONNECTOR_DATABASE_URL "$CONNECTOR_DATABASE_URL"
   write_env_value REDIS_PASSWORD "$REDIS_PASSWORD"
   if [ -n "$DEMO_TOTP_SEED" ]; then
     write_env_value DEMO_TOTP_SEED "$DEMO_TOTP_SEED"
@@ -528,10 +532,10 @@ run_preflight() {
   esac
   for value in "$POSTGRES_PASSWORD" "$APP_DB_PASSWORD" "$AUTH_SECRET" \
     "$ADMIN_AUTH_SECRET" "${ADMIN_GATE_SECRET:-}" "$INITIAL_ADMIN_PASSWORD" "$ABGABEBOX_DB_PASSWORD" \
-    "$ABGABEBOX_CAPTCHA_SESSION_SECRET" "$PHOTO_WORKER_DB_PASSWORD" "${GEO_DB_PASSWORD:-}" "$STORAGE_CREDENTIALS_KEY" "$EXPORT_ENCRYPTION_KEY" "$CLOUD_IMPORT_TOKEN_KEY" "$CONNECTIONS_SECRET_KEY" \
+    "$ABGABEBOX_CAPTCHA_SESSION_SECRET" "$PHOTO_WORKER_DB_PASSWORD" "${GEO_DB_PASSWORD:-}" "${CONNECTOR_DB_PASSWORD:-}" "$STORAGE_CREDENTIALS_KEY" "$EXPORT_ENCRYPTION_KEY" "$CLOUD_IMPORT_TOKEN_KEY" "$CONNECTIONS_SECRET_KEY" \
     "$GARAGE_RPC_SECRET" "$GARAGE_ADMIN_TOKEN" "$LOCAL_S3_SECRET_KEY" "$LOCAL_S3_ABGABEBOX_SECRET_KEY" "${REDIS_PASSWORD:-}"; do
     case "$value" in
-      ""|ChangeMe123\!*|change-me*|changeme*|secret|hocx|hocx_app|hocx_abgabebox|hocx_photo_worker|hocx_geo|*keep-local-only*)
+      ""|ChangeMe123\!*|change-me*|changeme*|secret|hocx|hocx_app|hocx_abgabebox|hocx_photo_worker|hocx_geo|hocx_connector|*keep-local-only*)
         echo "Unsicherer Entwicklungs- oder Platzhalterwert in der Release-Konfiguration." >&2
         return 1
         ;;
@@ -607,7 +611,8 @@ check_data_keys() {
 check_role_url_passwords() {
   local entry url_name password_name role url password url_password
   for entry in APP_DATABASE_URL:APP_DB_PASSWORD:hocx_app ABGABEBOX_DATABASE_URL:ABGABEBOX_DB_PASSWORD:hocx_abgabebox \
-    PHOTO_WORKER_DATABASE_URL:PHOTO_WORKER_DB_PASSWORD:hocx_photo_worker GEO_DATABASE_URL:GEO_DB_PASSWORD:hocx_geo; do
+    PHOTO_WORKER_DATABASE_URL:PHOTO_WORKER_DB_PASSWORD:hocx_photo_worker GEO_DATABASE_URL:GEO_DB_PASSWORD:hocx_geo \
+    CONNECTOR_DATABASE_URL:CONNECTOR_DB_PASSWORD:hocx_connector; do
     IFS=: read -r url_name password_name role <<< "$entry"
     url="${!url_name:-}"
     password="${!password_name:-}"
@@ -742,6 +747,9 @@ write_secret_files() {
   write_secret_file "$secrets_dir" photo_worker_database_url "$PHOTO_WORKER_DATABASE_URL"
   write_secret_file "$secrets_dir" geo_db_password "$GEO_DB_PASSWORD"
   write_secret_file "$secrets_dir" geo_database_url "$GEO_DATABASE_URL"
+  # Claude-Connector (1.9.1, Migration 0371): eigene Rolle hocx_connector
+  write_secret_file "$secrets_dir" connector_db_password "$CONNECTOR_DB_PASSWORD"
+  write_secret_file "$secrets_dir" connector_database_url "$CONNECTOR_DATABASE_URL"
   write_secret_file "$secrets_dir" friendly_captcha_api_key "$FRIENDLY_CAPTCHA_API_KEY"
   write_secret_file "$secrets_dir" abgabebox_captcha_session_secret "$ABGABEBOX_CAPTCHA_SESSION_SECRET"
   write_secret_file "$secrets_dir" cf_dns_api_token "$CF_DNS_API_TOKEN"

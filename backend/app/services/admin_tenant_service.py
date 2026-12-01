@@ -959,9 +959,6 @@ class AdminTenantService:
             "object_delete_errors": 0,
         }
         AuditService().forget_tenant(db, tenant_id)
-        from app.auth_security import events as auth_events
-
-        auth_events.forget_tenant(db, tenant_id)
         from app.services import erasure_journal
 
         erasure_journal.record(db, "tenant", tenant.public_id, tenant_public_id=tenant.public_id)
@@ -970,6 +967,12 @@ class AdminTenantService:
         db.execute(delete(SubmissionAssignment).where(SubmissionAssignment.tenant_id == tenant_id))
         db.execute(delete(Template).where(Template.tenant_id == tenant_id))
         db.delete(tenant)
+        db.flush()
+        # Anmeldeereignisse und Vorfälle erst nach dem Löschen des Mandanten (gleiche Transaktion):
+        # die DEFINER-Funktionen (Migration 0370, M18) löschen nur für nicht mehr bestehende Mandanten.
+        from app.auth_security import events as auth_events
+
+        auth_events.forget_tenant(db, tenant_id)
         db.commit()
 
         # Only after the DB transaction has actually committed - a deletion can't be rolled

@@ -46,10 +46,10 @@ def healthz():
 
 
 def _record_error(exc: BaseException) -> None:
-    from app.core.db import SessionLocal
+    from app.core.db import system_session
     from app.core.error_log import record_system_error
 
-    with SessionLocal() as db:
+    with system_session("claude_connector") as db:
         record_system_error(db, exc=exc)
 
 

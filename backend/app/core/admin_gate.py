@@ -167,10 +167,10 @@ def log_gate_configuration() -> None:
     if mode != MODE_CLOSED:
         return
     logger.error("ADMIN_GATE_SECRET fehlt: die Admin-API ist gesperrt (fail closed).")
-    from app.core.db import SessionLocal
+    from app.core.db import system_session
     from app.core.error_log import record_system_error
 
-    with SessionLocal() as db:
+    with system_session("admin_gate:startup") as db:
         record_system_error(
             db,
             exc=RuntimeError(

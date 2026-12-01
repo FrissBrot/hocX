@@ -22,7 +22,7 @@ import sys
 from sqlalchemy import func, select
 
 from app.core.config import settings
-from app.core.db import SessionLocal
+from app.core.db import system_session
 from app.models.document_entities import Document, DocumentExtraction, DocumentJob, DocumentVersion
 from app.services import document_service, document_sync_service, protocol_export_document_service
 
@@ -84,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     reprocess.add_argument("--tenant", type=int)
     args = parser.parse_args(argv)
 
-    with SessionLocal() as db:
+    with system_session("cli:document_admin") as db:
         if args.command == "status":
             _status(db)
         elif args.command == "backfill":

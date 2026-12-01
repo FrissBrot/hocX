@@ -4,7 +4,7 @@
     python -m app.db_role_passwords sync
 
 Bis 1.9.0 setzten nur die Anlage-Migrationen (0001, 0067, 0260) die Passwörter von ``hocx_app``,
-``hocx_abgabebox``, ``hocx_photo_worker`` und ``hocx_geo``. Ein neues Passwort in der .env
+``hocx_abgabebox``, ``hocx_photo_worker`` und ``hocx_geo`` (seit 1.9.1 auch ``hocx_connector``, 0371). Ein neues Passwort in der .env
 erreichte die Datenbank nie: die Dienste starteten danach nicht mehr. ``deploy.sh`` ruft diesen
 Abgleich jetzt nach jeder Migration im Einmal-Dienst ``migrate`` auf (Owner-URL, Rollenpasswörter
 als Secret-Dateien) - eine Rotation braucht damit kein SQL von Hand (RUNBOOK «Secrets rotieren»).

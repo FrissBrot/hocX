@@ -85,6 +85,7 @@ def test_activity_shows_only_own_tenant_and_requires_admin(db):
     assert denied.value.status_code == 403
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung ändert audit_log (append-only für hocx_app seit 0143)")
 def test_activity_filters_every_column(db):
     """Verlauf: Filter je Spalte (Zeitpunkt, Vorgang, Von, Ergebnis) plus Auswahllisten."""
     from datetime import date, timedelta
@@ -118,6 +119,7 @@ def test_activity_filters_every_column(db):
     assert {actor.key for actor in page.actors} == {str(admin.public_id), str(other.public_id), "platform"}
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung ändert audit_log (append-only für hocx_app seit 0143)")
 def test_activity_hides_successful_logins_after_30_days(db):
     """Datensparsamkeit: wer wann angemeldet war, sieht der Verein nur 30 Tage; Fehlversuche und
     Änderungen bleiben länger sichtbar."""

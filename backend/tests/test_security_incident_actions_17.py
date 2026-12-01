@@ -29,6 +29,9 @@ BACKEND_ROOT = Path(__file__).resolve().parents[1]
 NET = "abc123def4567890"
 
 
+# Die Vorbereitung leert security_incident - das darf die Laufzeitrolle seit 0370 (M18) nicht mehr.
+pytestmark = pytest.mark.owner_setup(reason="Vorbereitung löscht security_incident (append-only für hocx_app, 0370)")
+
 @pytest.fixture(autouse=True)
 def _clean(db, monkeypatch):
     monkeypatch.setattr(read_service, "_alerts_cache", None)

@@ -314,7 +314,8 @@ fi
 grep -q 'DATABASE_URL_FILE: /run/secrets/database_url' <<< "$backup_worker_block"
 grep -q -- '- data_encryption_key$' <<< "$backup_worker_block"
 grep -q 'HOCX_PROCESS_KIND: backup-worker' <<< "$backup_worker_block"
-# claude-connector (1.8): keine Sitzungs-/Admin-Secrets, keine Owner-URL, nur hocx_app.
+# claude-connector (1.8): keine Sitzungs-/Admin-Secrets, keine Owner-URL; ab 1.9.1 eigene Rolle
+# hocx_connector statt hocx_app (Migration 0371).
 claude_connector_block="$(release_service_block claude-connector)"
 test -n "$claude_connector_block" || { echo "claude-connector fehlt in docker-compose.release.yml" >&2; exit 1; }
 if grep -Eq 'AUTH_SECRET|auth_secret|DATABASE_URL_FILE: /run/secrets/database_url|- database_url$|^ *DATABASE_URL:|docker-api' <<< "$claude_connector_block"; then
@@ -322,7 +323,11 @@ if grep -Eq 'AUTH_SECRET|auth_secret|DATABASE_URL_FILE: /run/secrets/database_ur
   exit 1
 fi
 grep -q 'HOCX_PROCESS_KIND: claude-connector' <<< "$claude_connector_block"
-grep -q 'APP_DATABASE_URL_FILE: /run/secrets/app_database_url' <<< "$claude_connector_block"
+grep -q 'APP_DATABASE_URL_FILE: /run/secrets/connector_database_url' <<< "$claude_connector_block"
+if grep -q 'app_database_url' <<< "$claude_connector_block"; then
+  echo "claude-connector darf app_database_url (hocx_app) nicht bekommen - eigene Rolle hocx_connector." >&2
+  exit 1
+fi
 # Die Prozessarten ersetzen die Sitzungs-Secrets durch Zufallswerte (app/core/config.py): jeder
 # Dienst mit dem Backend-Image ausser dem Backend selbst (1.9.1: auch job-worker und backup-worker).
 secretless=" $(process_kinds SECRETLESS_PROCESS_KINDS) "
@@ -476,6 +481,10 @@ grep -q 'GEO_DB_PASSWORD_FILE: /run/secrets/geo_db_password' docker-compose.rele
 grep -q 'GEO_DATABASE_URL_FILE: /run/secrets/geo_database_url' docker-compose.release.yml
 # shellcheck disable=SC2016  # literales Suchmuster
 grep -q 'write_secret_file "$secrets_dir" geo_database_url' scripts/deploy.sh
+# 1.9.1: Rolle hocx_connector (Migration 0371) - Passwort für die Migration, URL nur im claude-connector
+grep -q 'CONNECTOR_DB_PASSWORD_FILE: /run/secrets/connector_db_password' docker-compose.release.yml
+# shellcheck disable=SC2016  # literales Suchmuster
+grep -q 'write_secret_file "$secrets_dir" connector_database_url' scripts/deploy.sh
 
 # Keine Dokumentsignatur mehr: weder Zertifikate noch Signatur-Konfiguration im Release.
 if grep -q 'DOCUMENT_SIGNING\|hocx-signing' docker-compose.release.yml scripts/deploy.sh; then

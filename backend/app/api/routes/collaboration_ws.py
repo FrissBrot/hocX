@@ -30,7 +30,7 @@ from app.core.security import (
     session_token_from_cookies,
     validate_session_token,
 )
-from app.core.tenant_scope import bind_tenant_scope
+from app.core.tenant_scope import bind_system_scope, bind_tenant_scope
 from app.models import AppUser, ListDefinition, Protocol, TenantDomain
 from app.services import list_snapshot_service, public_id_service
 from app.services.access_service import AccessService
@@ -124,6 +124,7 @@ async def _process_heartbeat() -> None:
 
 def _record_ws_error_anonymous(exc: Exception) -> None:
     db = SessionLocal()
+    bind_system_scope(db, "collab:error_log")
     try:
         record_system_error(db, exc=exc)
     finally:
@@ -267,6 +268,7 @@ def _record_ws_error(exc: Exception, user: CurrentUser) -> None:
     in main.py only see request/response exceptions, so an error here would otherwise vanish
     with nothing in system_error_log to show for it."""
     db = SessionLocal()
+    bind_system_scope(db, "collab:error_log")
     try:
         record_system_error(db, exc=exc, tenant_id=user.current_tenant_id, actor_user_id=user.user_id)
     finally:
@@ -275,6 +277,8 @@ def _record_ws_error(exc: Exception, user: CurrentUser) -> None:
 
 def _authenticate(token: str | None) -> CurrentUser | None:
     db = SessionLocal()
+    # Sitzungsprüfung vor der Mandantenbindung (wie die Anmeldung): Systemkontext (M8)
+    bind_system_scope(db, "collab:authenticate")
     try:
         return _authenticate_in(db, token)
     finally:
@@ -314,7 +318,7 @@ def _load_and_authorize(protocol_public_id: uuid.UUID, user: CurrentUser) -> int
     protocol doesn't exist, isn't in the caller's tenant, or isn't readable by them (all
     three collapse to the same 4403 close code, matching this handler's existing
     behavior before the public_id migration)."""
-    db = SessionLocal()
+    db = SessionLocal()  # rls-ok: _load_and_authorize_in bindet als Erstes den Mandanten des Kontos
     try:
         return _load_and_authorize_in(db, protocol_public_id, user)
     finally:
@@ -356,6 +360,7 @@ def _revalidate(
         if cached is not None and now - cached[0] < REVALIDATE_CACHE_SECONDS and (not_before is None or cached[0] >= not_before):
             return cached[1], cached[2]
     db = SessionLocal()
+    bind_system_scope(db, "collab:authenticate")  # _load_and_authorize_in bindet danach den Mandanten
     try:
         current = _authenticate_in(db, token)
         protocol_id = _load_and_authorize_in(db, protocol_public_id, current) if current is not None else None
@@ -513,6 +518,9 @@ def _active_app_domain_origins(db: Session | None = None) -> set[str]:
     """
     owns_session = db is None
     session = db if db is not None else SessionLocal()
+    if owns_session:
+        # Aktive App-Domains aller Mandanten (Origin-Prüfung vor der Anmeldung): Systemkontext (M8)
+        bind_system_scope(session, "collab:origin_check")
     try:
         domains = session.execute(
             select(TenantDomain.domain).where(TenantDomain.purpose == "app", TenantDomain.status == "active")

@@ -22,14 +22,16 @@ from sqlalchemy.orm import Session
 from app.claude_access import access_log, cimd, connections, consent, settings_service, tokens
 from app.claude_access.constants import AUTH_REQUEST_SECONDS, SCOPE
 from app.core.config import settings
-from app.core.db import get_db
+from app.core.db import get_db, system_scope_dependency
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import build_current_user
 from app.core.tenant_scope import bind_tenant_scope
 from app.models import AppUser, ClaudeConnection
 
 _logger = logging.getLogger("hocx.claude_access")
-router = APIRouter()
+# Token-Suche per Hash vor der Mandantenzuordnung: ausdrücklicher Systemkontext (M8); danach bindet
+# der Ablauf den Mandanten der Verbindung (bind_tenant_scope).
+router = APIRouter(dependencies=[Depends(system_scope_dependency("claude_connector"))])
 
 NO_STORE = {"Cache-Control": "no-store", "Pragma": "no-cache"}
 _ALLOWED_SCOPES = {SCOPE, "offline_access"}

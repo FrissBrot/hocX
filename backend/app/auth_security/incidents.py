@@ -269,16 +269,16 @@ def forget_accounts(db: Session, prefixes: list[str]) -> int:
 
 def forget_tenant(db: Session, tenant_id: int) -> int:
     """Mandant gelöscht: auch Vorfälle mit seiner ID im Schlüssel, die (noch) nicht verknüpft sind
-    (die verknüpften entfernt ON DELETE CASCADE). Ohne Commit (Aufrufer)."""
-    return db.execute(
-        text("DELETE FROM security_incident WHERE rule = 'tenant' AND (subject = :subject OR tenant_id = :tenant_id)"),
-        {"subject": str(int(tenant_id)), "tenant_id": int(tenant_id)},
-    ).rowcount or 0
+    (die verknüpften entfernt ON DELETE CASCADE). Erst nach dem DELETE auf tenant (die Funktion
+    lehnt bestehende Mandanten ab, 0370). Ohne Commit (Aufrufer)."""
+    return int(db.scalar(text("SELECT hocx_security_incident_forget_tenant(:tenant_id)"), {"tenant_id": int(tenant_id)}) or 0)
 
 
 # DSV Art. 15 Abs. 4: Verletzungen der Datensicherheit mindestens zwei Jahre ab der Meldung
 # dokumentieren. Kürzer lässt sich die Frist gekennzeichneter Vorfälle nicht konfigurieren.
 PRIVACY_BREACH_MIN_RETENTION_DAYS = 730
+# Untergrenze der DEFINER-Funktion hocx_security_incident_purge (Migration 0370, M18)
+INCIDENT_MIN_RETENTION_DAYS = 90
 
 
 def privacy_breach_retention_days(configured: int) -> int:
@@ -292,15 +292,11 @@ def purge(db: Session, *, retention_days: int, breach_retention_days: int = PRIV
     Als «Datenschutzverletzung» gekennzeichnete Vorfälle (0334) haben eine eigene Frist von
     mindestens 730 Tagen, gerechnet ab der letzten Aktivität und frühestens ab der Kennzeichnung
     (jede Änderung am Vorfall, auch das Kennzeichnen, setzt updated_at)."""
-    deleted = db.execute(
-        text(
-            "DELETE FROM security_incident "
-            "WHERE updated_at < now() - make_interval(days => CASE WHEN privacy_breach THEN :breach_days ELSE :days END) "
-            "AND last_triggered_at < now() - make_interval(days => CASE WHEN privacy_breach THEN :breach_days ELSE :days END) "
-            "AND (NOT privacy_breach OR privacy_breach_marked_at < now() - make_interval(days => :breach_days))"
-        ),
-        {"days": max(1, int(retention_days)), "breach_days": privacy_breach_retention_days(breach_retention_days)},
-    ).rowcount or 0
+    # hocx_app darf Vorfälle nicht löschen (0370, M18): Frist und Untergrenzen erzwingt die Funktion
+    deleted = int(db.scalar(
+        text("SELECT hocx_security_incident_purge(:days, :breach_days)"),
+        {"days": max(INCIDENT_MIN_RETENTION_DAYS, int(retention_days)), "breach_days": privacy_breach_retention_days(breach_retention_days)},
+    ) or 0)
     db.commit()
     return deleted
 

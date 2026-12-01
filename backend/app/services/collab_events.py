@@ -168,8 +168,10 @@ def _report_publish_error(exc: Exception) -> None:
         _last_error_report = now
     from app.core.db import SessionLocal
     from app.core.error_log import record_system_error
+    from app.core.tenant_scope import bind_system_scope
 
     db = SessionLocal()
+    bind_system_scope(db, "collab:error_log")
     try:
         record_system_error(db, exc=exc)
     finally:

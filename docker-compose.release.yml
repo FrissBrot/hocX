@@ -234,6 +234,9 @@ services:
       # Migration 0067 legt hocx_photo_worker an, 0260 die Import-Rolle hocx_geo (Foto-Standorte).
       PHOTO_WORKER_DB_PASSWORD_FILE: /run/secrets/photo_worker_db_password
       GEO_DB_PASSWORD_FILE: /run/secrets/geo_db_password
+      # Migration 0371 legt die Rolle des Claude-Connectors an (hocx_connector, 1.9.1); auch für den
+      # Rollenpasswort-Abgleich (app.db_role_passwords).
+      CONNECTOR_DB_PASSWORD_FILE: /run/secrets/connector_db_password
       # Migration 0168 (Neuinstallation): eingebautes Profil «lokales S3» mit verschlüsselten Schlüsseln.
       HOCX_SERVER_LOCATION: ${HOCX_SERVER_LOCATION:-ch}
       STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
@@ -254,6 +257,7 @@ services:
       - abgabebox_db_password
       - photo_worker_db_password
       - geo_db_password
+      - connector_db_password
       - storage_credentials_key
       - local_s3_secret_key
       - local_s3_abgabebox_secret_key
@@ -1364,7 +1368,8 @@ services:
       HOCX_PROCESS_KIND: claude-connector
       DB_POOL_SIZE: "4"
       DB_MAX_OVERFLOW: "2"
-      APP_DATABASE_URL_FILE: /run/secrets/app_database_url
+      # Eigene, nur lesende Rolle hocx_connector (Migration 0371) statt hocx_app
+      APP_DATABASE_URL_FILE: /run/secrets/connector_database_url
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
       UPLOAD_ROOT: /app/storage/uploads
@@ -1384,7 +1389,7 @@ services:
       CLAUDE_LIMIT_TEXT_CHARS_PER_DAY: ${CLAUDE_LIMIT_TEXT_CHARS_PER_DAY:-20000000}
       TRUSTED_PROXY_HOSTS: ${TRUSTED_PROXY_HOSTS-traefik}
     secrets:
-      - app_database_url
+      - connector_database_url
       - storage_credentials_key
       - redis_password
     volumes:
@@ -1759,6 +1764,10 @@ secrets:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/geo_db_password
   geo_database_url:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/geo_database_url
+  connector_db_password:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/connector_db_password
+  connector_database_url:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/connector_database_url
   friendly_captcha_api_key:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/friendly_captcha_api_key
   abgabebox_captcha_session_secret:

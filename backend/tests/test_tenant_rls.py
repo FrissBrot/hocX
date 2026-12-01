@@ -16,7 +16,15 @@ from sqlalchemy.orm import Session
 
 from app.core.db import engine
 from app.core.security import create_session_token, get_optional_current_user
-from app.core.tenant_scope import bind_tenant_scope, bound_tenant_id, tenant_scope_suspended
+from app.core.tenant_scope import (
+    bind_system_scope,
+    bind_tenant_scope,
+    bound_tenant_id,
+    system_scope,
+    system_scope_reason,
+    tenant_scope,
+    tenant_scope_suspended,
+)
 from app.models.entities import (
     DocumentTemplate,
     PhotoAlbum,
@@ -323,6 +331,69 @@ def test_suspending_the_scope_restores_it_afterwards(db):
         assert db.scalar(text("SELECT current_setting('app.tenant_id', true)")) == str(tenant.id)
     finally:
         bind_tenant_scope(db, None)
+
+
+def _setting(db, name: str):
+    return db.scalar(text("SELECT current_setting(:n, true)"), {"n": name})
+
+
+def test_system_scope_is_explicit_and_nests_with_tenant_scope(db):
+    """M8: ein Systempfad setzt app.rls_system mit festem Grund; ein Mandantenabschnitt darin bindet
+    den Mandanten und gibt danach den Systemkontext zurück - auch nach einer Ausnahme."""
+    tenant = make_tenant(db)
+    with system_scope(db, "job:test"):
+        assert _setting(db, "app.rls_system") == "job:test" and system_scope_reason(db) == "job:test"
+        with pytest.raises(RuntimeError), tenant_scope(db, tenant.id):
+            assert _setting(db, "app.tenant_id") == str(tenant.id)
+            raise RuntimeError("Abbruch im Mandantenabschnitt")
+        assert bound_tenant_id(db) is None and _setting(db, "app.tenant_id") == ""
+        assert _setting(db, "app.rls_system") == "job:test"
+    assert system_scope_reason(db) is None and _setting(db, "app.rls_system") == ""
+
+
+def test_system_scope_suspends_a_bound_tenant_and_restores_it(db):
+    tenant = make_tenant(db)
+    bind_tenant_scope(db, tenant.id)
+    try:
+        with tenant_scope_suspended(db):
+            assert _setting(db, "app.rls_system") == "tenant_scope_suspended"
+        assert _setting(db, "app.tenant_id") == str(tenant.id) and _setting(db, "app.rls_system") == ""
+    finally:
+        bind_tenant_scope(db, None)
+
+
+def test_system_scope_needs_a_fixed_reason(db):
+    for reason in ("", "x", "Job mit Leerzeichen", "job:" + "x" * 80, "anna@example.com"):
+        with pytest.raises(ValueError):
+            bind_system_scope(db, reason)
+
+
+def test_system_scope_is_reapplied_after_commit():
+    session = Session(bind=engine, autoflush=False, future=True)
+    try:
+        bind_system_scope(session, "job:commit_test")
+        session.commit()
+        assert session.scalar(text("SELECT current_setting('app.rls_system', true)")) == "job:commit_test"
+    finally:
+        session.close()
+
+
+def test_background_loop_ticks_run_in_a_named_system_scope(monkeypatch):
+    """Jeder Tick von run_advisory_locked_loop bekommt den Systemkontext job:<name> (A-04)."""
+    import asyncio
+
+    from app.core import background_loops
+
+    seen: list[str | None] = []
+
+    def task(db):
+        seen.append(db.scalar(text("SELECT current_setting('app.rls_system', true)")))
+        raise asyncio.CancelledError  # nach dem ersten Tick aufhören
+
+    monkeypatch.setattr(background_loops.random, "uniform", lambda *_args: 0)
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(background_loops.run_advisory_locked_loop(name="log_cleanup", interval_seconds=3600, task=task))
+    assert seen == ["job:log_cleanup"]
 
 
 def test_authenticated_request_binds_the_session_to_the_users_tenant(db):

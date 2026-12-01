@@ -223,6 +223,8 @@ services:
       # Migration 0067 legt hocx_photo_worker an, 0260 die Import-Rolle hocx_geo (Ortsdaten).
       PHOTO_WORKER_DB_PASSWORD: ${PHOTO_WORKER_DB_PASSWORD}
       GEO_DB_PASSWORD: ${GEO_DB_PASSWORD}
+      # Migration 0371: Rolle hocx_connector des Claude-Connectors (ohne Passwort NOLOGIN)
+      CONNECTOR_DB_PASSWORD: ${CONNECTOR_DB_PASSWORD:-}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_DB: ${POSTGRES_DB}
       STORAGE_ROOT: /app/storage
@@ -1069,7 +1071,8 @@ services:
         required: false
     environment:
       HOCX_ENVIRONMENT: development
-      APP_DATABASE_URL: ${APP_DATABASE_URL}
+      # Eigene Rolle hocx_connector (0371); ältere .env ohne CONNECTOR_DATABASE_URL: wie bisher hocx_app
+      APP_DATABASE_URL: ${CONNECTOR_DATABASE_URL:-${APP_DATABASE_URL}}
       HOCX_PROCESS_KIND: claude-connector
       DB_POOL_SIZE: "4"
       DB_MAX_OVERFLOW: "2"

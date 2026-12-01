@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from fastapi import Cookie, Depends, HTTPException, Request, Response, status
-from sqlalchemy import exists, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -366,7 +366,9 @@ def _load_session_rows(db: Session, user_id: int, session_id: uuid.UUID | None):
         select(
             AppUser,
             Tenant,
-            exists().where(UserMfaFactor.user_id == AppUser.id).label("has_mfa_factor"),
+            # Nur Spalte id/user_id (nicht SELECT *): der Claude-Connector (Rolle hocx_connector,
+            # 0371) darf von user_mfa_factor nur diese Spalten lesen
+            select(UserMfaFactor.id).where(UserMfaFactor.user_id == AppUser.id).exists().label("has_mfa_factor"),
             _features_subquery("full").label("features_full"),
             _features_subquery("read_only").label("features_read_only"),
         )

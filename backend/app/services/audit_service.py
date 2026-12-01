@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import json
+import logging
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.audit_context import current_client_ip, ip_fingerprint
 from app.core.security import CurrentUser
+
+# Untergrenze der DEFINER-Funktion audit_log_purge (Migration 0370, Security-Audit D-03 / M18)
+AUDIT_LOG_MIN_RETENTION_DAYS = 365
 
 
 class AuditService:
@@ -56,9 +60,16 @@ class AuditService:
     def cleanup_old_entries(self, db: Session, *, retention_days: int) -> dict:
         """Periodic retention sweep (see main.py's log_cleanup_loop). Die Laufzeitrolle darf
         audit_log nicht selbst löschen (Migration 0143); die Frist erzwingt die
-        SECURITY-DEFINER-Funktion audit_log_purge (mindestens 30 Tage). retention_days is the
-        caller's call (settings.audit_log_retention_days) - the right retention period is a legal
-        question, not an engineering one."""
+        SECURITY-DEFINER-Funktion audit_log_purge (mindestens 365 Tage seit 0370, M18). Eine kürzer
+        konfigurierte Frist wird angehoben (mit Warnung), statt den Job scheitern zu lassen.
+        retention_days is the caller's call (settings.audit_log_retention_days) - the right
+        retention period is a legal question, not an engineering one."""
+        if retention_days < AUDIT_LOG_MIN_RETENTION_DAYS:
+            logging.getLogger(__name__).warning(
+                "AUDIT_LOG_RETENTION_DAYS=%s liegt unter der Untergrenze %s Tage; es gilt die Untergrenze.",
+                retention_days, AUDIT_LOG_MIN_RETENTION_DAYS,
+            )
+            retention_days = AUDIT_LOG_MIN_RETENTION_DAYS
         deleted = db.scalar(text("SELECT audit_log_purge(:retention_days)"), {"retention_days": retention_days})
         db.commit()
         return {"deleted": int(deleted or 0)}

@@ -25,7 +25,7 @@ from starlette.background import BackgroundTask
 from app.services.media_kind import video_sql
 from app.core.config import settings
 from app.core.client_ip import rate_limit_source
-from app.core.db import get_db, release_for_stream
+from app.core.db import get_db, release_for_stream, system_scope_dependency
 from app.core.rate_limit import enforce_rate_limit
 from app.models.document_entities import FILE_ROLE_ORIGINAL, FILE_ROLE_PREVIEW, Document, DocumentExtraction, DocumentFile, DocumentVersion
 from app.models.entities import PhotoAlbum, ShareLink, StoredFile, Tenant
@@ -51,7 +51,10 @@ def _no_index(response: Response) -> None:
     response.headers.update(NO_INDEX_HEADERS)
 
 
-router = APIRouter(dependencies=[Depends(_no_index)])
+# Öffentliche Freigabelinks: Token statt Konto, geteilte Alben enthalten Dateien von Partner-
+# Mandanten - darum ausdrücklicher Systemkontext (M8) statt Mandantenbindung; der Link begrenzt die
+# Abfragen im Code (_resolve_link_or_404, _clean_stored_files_for_link).
+router = APIRouter(dependencies=[Depends(_no_index), Depends(system_scope_dependency("public_link:share"))])
 service = FileService()
 
 

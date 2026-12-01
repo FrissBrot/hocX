@@ -124,6 +124,33 @@ migrate_env_file() {
     changed=true
   fi
 
+  # 1.9.1: eigene DB-Rolle hocx_connector fuer den Claude-Connector (Migration 0371).
+  local connector_password connector_url
+  connector_password="$(env_file_value "$env_file" CONNECTOR_DB_PASSWORD)"
+  if [ -z "$connector_password" ]; then
+    command -v openssl > /dev/null 2>&1 || {
+      rm -f "$tmp_file"
+      umask "$umask_before"
+      echo "openssl wird zum sicheren Erzeugen der Secrets benoetigt." >&2
+      return 1
+    }
+    connector_password="$(openssl rand -hex 32)"
+    grep -Ev "^[[:space:]]*(export[[:space:]]+)?CONNECTOR_DB_PASSWORD=" "$tmp_file" > "$tmp_file.next" || true
+    mv "$tmp_file.next" "$tmp_file"
+    printf "CONNECTOR_DB_PASSWORD='%s'\n" "$connector_password" >> "$tmp_file"
+    notes+=("ergaenzt: CONNECTOR_DB_PASSWORD (neu erzeugt)")
+    changed=true
+  fi
+  connector_url="$(env_file_value "$env_file" CONNECTOR_DATABASE_URL)"
+  if [ -z "$connector_url" ]; then
+    grep -Ev "^[[:space:]]*(export[[:space:]]+)?CONNECTOR_DATABASE_URL=" "$tmp_file" > "$tmp_file.next" || true
+    mv "$tmp_file.next" "$tmp_file"
+    printf "CONNECTOR_DATABASE_URL='postgresql+psycopg://hocx_connector:%s@db:5432/%s'\n" \
+      "$connector_password" "$(env_file_value "$env_file" POSTGRES_DB)" >> "$tmp_file"
+    notes+=("ergaenzt: CONNECTOR_DATABASE_URL")
+    changed=true
+  fi
+
   # 1.2.0: Objektspeicher (lokales Garage-S3, verschluesselte Profil-Zugangsdaten). Fehlende
   # Werte werden einmalig erzeugt; vorhandene bleiben unveraendert (sonst waeren gespeicherte
   # Zugangsdaten nicht mehr entschluesselbar bzw. das lokale S3 nicht mehr erreichbar).

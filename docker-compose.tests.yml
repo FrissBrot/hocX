@@ -78,6 +78,7 @@ services:
       ABGABEBOX_DB_PASSWORD: hocx_abgabebox_test
       PHOTO_WORKER_DB_PASSWORD: hocx_photo_worker_test
       GEO_DB_PASSWORD: hocx_geo_test
+      CONNECTOR_DB_PASSWORD: hocx_connector_test
       # 32+ chars required by app/core/config.py's startup check - the old value here was
       # only 27 chars and made the whole `tests` profile fail closed on boot (found while
       # fixing the MFA/rate-limit findings, which made this path exercise AUTH_SECRET-gated

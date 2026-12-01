@@ -21,6 +21,7 @@ def test_lock_checkout_runs_off_the_event_loop(monkeypatch):
     monkeypatch.setattr(loops, "record_job_run", lambda *args, **kwargs: None)
     monkeypatch.setattr(loops, "record_system_error", lambda *args, **kwargs: None)
     monkeypatch.setattr(loops, "SessionLocal", lambda: contextlib.nullcontext(None))
+    monkeypatch.setattr(loops, "bind_system_scope", lambda db, reason: None)  # Platzhalter-Session ohne info
     monkeypatch.setattr(loops.random, "uniform", lambda a, b: 0)
 
     async def main() -> float:
@@ -66,6 +67,7 @@ def test_tick_paused_by_maintenance_is_retried_soon(monkeypatch):
 
     monkeypatch.setattr(loops, "engine", SimpleNamespace(begin=lambda: _Conn()))
     monkeypatch.setattr(loops, "SessionLocal", lambda: contextlib.nullcontext(None))
+    monkeypatch.setattr(loops, "bind_system_scope", lambda db, reason: None)  # Platzhalter-Session ohne info
     monkeypatch.setattr(loops, "record_job_run", lambda name, **kwargs: recorded.append(name))
     monkeypatch.setattr(loops.random, "uniform", lambda a, b: 0)
     monkeypatch.setattr(loops, "_MAINTENANCE_RETRY_SECONDS", 0.01)
