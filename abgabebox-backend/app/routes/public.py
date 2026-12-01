@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app import element_resolver, gps_strip, image_metadata, repository, scanner
 from app.captcha import mint_captcha_session_token, verify_captcha, verify_captcha_session_token
 from app.config import settings
+from app.image_limits import ensure_decodable
 from app.db import UploadLockBusy, get_db, serialized_upload, tenant_upload_lock
 from app.offload import run_coroutine_in_thread
 from app.public_errors import PublicError
@@ -153,7 +154,8 @@ def _compute_perceptual_hash(content: bytes, mime_type: str) -> str | None:
         return None
     try:
         with Image.open(io.BytesIO(content)) as image:
-            return str(imagehash.phash(image))
+            # Pixel-Limit vor dem Dekodieren (Security-Audit M3/C-02): darüber ohne pHash speichern
+            return str(imagehash.phash(ensure_decodable(image)))
     except Exception:
         return None
 

@@ -1,0 +1,4 @@
+{
+  "_hinweis": "Bewusste Ausnahmen für den Trivy-Image-Scan (SECURITY-RULES 5.3, Security-Audit M4/G-04). Gesperrt wird jedes HIGH/CRITICAL mit verfügbarem Fix; eine Ausnahme braucht Begründung (reason) und Ablaufdatum (until, höchstens 90 Tage). Abgelaufene Einträge gelten nicht mehr - der Scan scheitert wieder, bis neu geprüft. Optional schränkt services (z. B. [\"backend\"]) die Ausnahme auf einzelne Images ein. Geprüft und in eine Trivy-Ignore-Datei übersetzt von scripts/ci/trivy-ignorefile.py.",
+  "vulnerabilities": []
+}

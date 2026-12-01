@@ -12,8 +12,21 @@ import sys
 from pathlib import Path
 
 
+def _load_app_package() -> None:
+    """Paket ``app`` direkt aus seinem Ordner laden statt ``/app`` in sys.path aufzunehmen: unter
+    Landlock (sandbox.PARSER_CONFINEMENT) ist nur der Code-Ordner lesbar, nicht ``/app`` mit den
+    Speicherpfaden - der Import über sys.path müsste ``/app`` auflisten."""
+    import importlib.util
+
+    package_dir = Path(__file__).resolve().parents[2]
+    spec = importlib.util.spec_from_file_location("app", package_dir / "__init__.py", submodule_search_locations=[str(package_dir)])
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["app"] = module
+    spec.loader.exec_module(module)
+
+
 def main(argv: list[str]) -> int:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+    _load_app_package()
     from app.services.documents.content import build_content
     from app.services.documents.parsers import get_parser
 

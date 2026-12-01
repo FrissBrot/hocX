@@ -117,6 +117,7 @@
     "inMigration": "In Migration",
     "pinned": "Daten in Rückfallfrist",
     "sharedCredentials": "Abgabebox ohne eigene Zugangsdaten",
+    "photoWorkerFullAccess": "Foto-Worker mit Vollzugriff",
     "encrypted": "Verschlüsselt"
   },
   "test": {
@@ -229,6 +230,9 @@
     "restrictedAccessKey": "Access Key (Abgabebox, eingeschränkt)",
     "restrictedSecretKey": "Secret Key (Abgabebox, eingeschränkt)",
     "restrictedHelp": "Die öffentlich erreichbare Abgabebox nutzt diese Zugangsdaten. Ohne sie verwendet sie die Hauptzugangsdaten.",
+    "readonlyAccessKey": "Access Key (Foto-Worker, nur lesen)",
+    "readonlySecretKey": "Secret Key (Foto-Worker, nur lesen)",
+    "readonlyHelp": "Der Foto-Worker analysiert Bilder und braucht nur Leserecht auf beide Buckets. Ohne diese Zugangsdaten verwendet er die Hauptzugangsdaten (schreiben und löschen inklusive).",
     "tlsVerify": "TLS-Zertifikat prüfen",
     "caBundle": "Eigenes CA-Zertifikat (PEM, optional)",
     "caBundleStored": "Ein CA-Zertifikat ist hinterlegt",
@@ -333,5 +337,11 @@
     "eu_eea": "EU/EWR",
     "adequate": "Angemessenes Land",
     "third_country": "Drittland"
+  },
+  "parserNetwork": {
+    "internal": "Netz der Parser-Worker: PARSER_NETWORK_INTERNAL=true – Dokument-, Foto- und Video-Worker haben kein Internet. Eine Migration auf ein externes S3 braucht PARSER_NETWORK_INTERNAL=false.",
+    "open": "Netz der Parser-Worker: PARSER_NETWORK_INTERNAL=false – Dokument-, Foto- und Video-Worker erreichen ein externes S3. Mit dem lokalen S3 wieder entfernen (Standard true).",
+    "activeExternal": "Externes S3 aktiv, aber PARSER_NETWORK_INTERNAL=true: Dokument-, Foto- und Video-Worker erreichen den Speicher nicht. PARSER_NETWORK_INTERNAL=false in .env setzen und deploy.sh ausführen.",
+    "blocked": "Externes Ziel gesperrt: Dokument-, Foto- und Video-Worker haben kein Internet (PARSER_NETWORK_INTERNAL=true). Zuerst PARSER_NETWORK_INTERNAL=false in .env setzen und deploy.sh ausführen, dann die Migration starten."
   }
 }

@@ -28,8 +28,8 @@ const STATUS_ORDER: Record<HealthStatus, number> = { critical: 0, warning: 1, un
 // Fachliche Gruppen der Dienstprüfungen (Schlüssel aus system_health_service.collect_checks).
 // Unbekannte Schlüssel landen in "other", damit eine neue Prüfung nie verschwindet.
 const CHECK_GROUPS: { key: string; checks: string[] }[] = [
-  { key: "infrastructure", checks: ["postgres", "redis", "email", "storage", "object_storage", "storage_migration", "deploy_maintenance", "local_s3", "orphaned_files"] },
-  { key: "security", checks: ["clamav", "clamav_signatures", "scan_backlog", "document_verification", "security", "password_leak", "geoip"] },
+  { key: "infrastructure", checks: ["postgres", "redis", "email", "alert_channel", "storage", "object_storage", "storage_migration", "deploy_maintenance", "local_s3", "orphaned_files"] },
+  { key: "security", checks: ["clamav", "clamav_signatures", "scan_backlog", "document_verification", "security", "password_leak", "geoip", "parser_network", "traefik_files"] },
   { key: "processing", checks: ["runtime", "collaboration", "overload", "photo_queue", "document_queue", "render_queue", "cloud_import", "error_rate"] },
   { key: "backup", checks: ["backup", "backup_repository", "backup_verification"] },
 ];
@@ -428,6 +428,9 @@ function ContainerRow({ container, now }: { container: ContainerStatusEntry; now
   const tone = container.status === "ok" && container.state === "running" && !container.health ? "running" : exitedOk ? "unknown" : container.status;
   const memoryPercent =
     container.memory_bytes !== null && container.memory_limit_bytes ? Math.min(100, (container.memory_bytes / container.memory_limit_bytes) * 100) : null;
+  // Rot nur bei nicht freigebbarem Speicher (ohne Page-Cache), wie die Warnung "memory_high" im Backend.
+  const pressureBytes = container.memory_unreclaimable_bytes ?? container.memory_bytes;
+  const pressurePercent = pressureBytes !== null && container.memory_limit_bytes ? (pressureBytes / container.memory_limit_bytes) * 100 : null;
   return (
     <tr>
       <td>
@@ -457,8 +460,11 @@ function ContainerRow({ container, now }: { container: ContainerStatusEntry; now
                 ? t("memoryOfLimit", { used: formatFileSize(container.memory_bytes), limit: formatFileSize(container.memory_limit_bytes) })
                 : formatFileSize(container.memory_bytes)}
             </span>
+            {container.memory_cache_bytes ? (
+              <span className="muted admin-status-small">{t("memoryCache", { cache: formatFileSize(container.memory_cache_bytes) })}</span>
+            ) : null}
             {memoryPercent !== null && (
-              <span className={`admin-status-bar${memoryPercent > 80 ? " admin-status-bar-high" : ""}`} aria-hidden="true">
+              <span className={`admin-status-bar${pressurePercent !== null && pressurePercent > 80 ? " admin-status-bar-high" : ""}`} aria-hidden="true">
                 <span style={{ width: `${memoryPercent}%` }} />
               </span>
             )}

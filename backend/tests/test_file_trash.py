@@ -183,6 +183,7 @@ def test_trashed_file_disappears_from_todo_files_but_link_survives_editing(db):
     assert {f.id for f in todo_service.get_details(db, todo).files} == {keep_id, gone_id}
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE auf eine andere Laufzeitrolle bzw. ändert Policies (nur als Eigentümerin möglich)")
 def test_abgabebox_and_photo_worker_roles_do_not_see_trashed_rows(db):
     from app.schemas.submission import SubmissionLinkCreate
     from app.services.submission_link_service import SubmissionLinkService
@@ -527,6 +528,7 @@ def _migration(filename: str = "0199_stored_file_soft_delete.py"):
     return module
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE auf eine andere Laufzeitrolle bzw. ändert Policies (nur als Eigentümerin möglich)")
 def test_migration_downgrade_restores_trash_and_upgrade_recreates_policy():
     """Downgrade holt Papierkorb-Dateien zurück (Spalten fallen weg), Upgrade legt Spalten,
     Index und die RESTRICTIVE-Policy für Abgabebox/Foto-Worker wieder an. In einer Transaktion,
@@ -600,6 +602,7 @@ def _assert_abgabebox_function_rights(conn) -> None:
 # ── Nachbesserungen aus dem Security-Review des Papierkorbs ──────────────────────────────────
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE auf eine andere Laufzeitrolle bzw. ändert Policies (nur als Eigentümerin möglich)")
 def test_trashed_submission_photo_frees_capacity_in_backend_and_abgabebox(db, org):
     """Eine verknüpfte Galerie-Datei einer Abgabe im Papierkorb belegt weder im Backend
     (submission_upload_rules) noch in der Abgabebox (SECURITY-DEFINER-Funktionen, als Rolle

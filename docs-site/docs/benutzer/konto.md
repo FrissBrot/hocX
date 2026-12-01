@@ -42,8 +42,9 @@ wenn der E-Mail-Versand eingerichtet ist; sonst setzt die Verwaltung ein neues P
 ## Mein Profil {#profil}
 
 Über das Benutzermenü (Name unten links, auf dem Handy unter **Mehr**) → **Mein Profil**
-öffnet sich die Seite **Mein Profil** mit vier Bereichen: **Profil**, **Benachrichtigungen**,
-**Sicherheit** und **Meine Daten**. Oben stehen Name, E-Mail, Rolle, Organisation und ob MFA aktiv
+öffnet sich die Seite **Mein Profil** mit fünf Bereichen: **Profil**, **Benachrichtigungen**,
+**Sicherheit**, **Verbindungen** (Kalender-Abos, Apple Erinnerungen, Claude – siehe
+[Verbindungen und Kalender-Abo](verknuepfungen.md)) und **Meine Daten**. Oben stehen Name, E-Mail, Rolle, Organisation und ob MFA aktiv
 ist, daneben **Abmelden** (mit Rückfrage; andere Geräte bleiben angemeldet).
 
 Im Bereich **Profil**:

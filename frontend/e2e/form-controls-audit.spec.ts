@@ -9,7 +9,7 @@ import fs from "node:fs/promises";
 // zentralen Regeln.
 
 const ROUTES = [
-  "/", "/agenda", "/connections", "/cycles", "/documents", "/documents/assets", "/documents/brand",
+  "/", "/agenda", "/profile/connections", "/cycles", "/documents", "/documents/assets", "/documents/brand",
   "/documents/exports", "/elements", "/events", "/files", "/finances", "/fines",
   "/lists", "/participants", "/photos", "/profile", "/profile/notifications", "/profile/security", "/profile/data", "/protocols", "/settings", "/shared-links", "/statistics",
   "/submission-assignments", "/task-packages", "/templates", "/tenant-settings", "/tenant-settings/abo",

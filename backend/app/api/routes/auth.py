@@ -6,12 +6,13 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.client_ip import client_ip, rate_limit_source
-from app.core.db import SessionLocal, get_db
+from app.core.db import SessionLocal, get_db, system_scope_dependency
 from app.core.error_log import record_system_error
 from app.core.origin_guard import origin_hostname
 from app.core.rate_limit import enforce_rate_limit, within_limit
 from app.auth_security import devices
 from app.core.security import CurrentUser, get_current_user, get_optional_current_user
+from app.core.tenant_scope import bind_system_scope
 from app.schemas.mfa import (
     EmailChallengeVerifyRequest,
     LoginResponse,
@@ -44,7 +45,9 @@ from app.services.auth_service import AuthService
 from app.services.step_up_service import StepUpService
 from app.services.tenant_service import build_tenant_profile_image_url
 
-router = APIRouter()
+# Anmeldung arbeitet vor der Mandantenbindung (E-Mail plattformweit, Domain → Mandant): ausdrücklicher
+# Systemkontext (M8). Eine gültige Sitzung bindet danach den Mandanten (get_optional_current_user), der vorgeht.
+router = APIRouter(dependencies=[Depends(system_scope_dependency("auth"))])
 service = AuthService()
 step_up_service = StepUpService()
 
@@ -320,6 +323,7 @@ def _issue_password_reset(email: str) -> None:
     """Läuft nach der Antwort (BackgroundTasks) mit eigener Session: so verrät auch die Antwortzeit
     nicht, ob es das Konto gibt."""
     with SessionLocal() as db:
+        bind_system_scope(db, "auth:password_reset")
         try:
             account_links.request_password_reset(db, email)
         except Exception as exc:  # noqa: BLE001 - ausserhalb des Requests: selbst ins Fehlerprotokoll
@@ -339,6 +343,7 @@ def _issue_password_reset_from_known_device(email: str, device_id: str) -> None:
     PASSWORD_RESET_DEVICE_LIMIT-mal pro Stunde je Gerät. Läuft wie dort erst nach der Antwort -
     Kontosuche und Geräteprüfung verraten so weder über Antwort noch Zeit etwas."""
     with SessionLocal() as db:
+        bind_system_scope(db, "auth:password_reset")
         try:
             user = account_links.password_reset_account(db, email)
             device = devices.known_device(db, user.id, device_id) if user is not None else None

@@ -33,8 +33,11 @@ CONSTANT_SLACK = 2
 def _query_count(db, call) -> int:
     counter = {"n": 0}
 
-    def count(*_args):
-        counter["n"] += 1
+    def count(_conn, _cursor, statement, *_args):
+        # RLS-Bindung (set_config app.tenant_id/app.rls_system) nicht mitzählen: in Produktion
+        # bindet die Anmeldung vor der Route, im RLS-Testmodus der Wrapper aus conftest.py.
+        if not statement.lstrip().startswith("SELECT set_config('app."):
+            counter["n"] += 1
 
     db.flush()
     db.expire_all()

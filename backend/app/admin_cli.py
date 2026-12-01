@@ -19,7 +19,15 @@ gibt es dafür die Einladung. Existiert ein Konto mit Login unter der Adresse, �
     printf '%s' "$PASSWORT" | docker compose -p <projekt> exec -T backend python -m app.admin_cli \
         create-user --tenant-name "Mein Verein" --email person@example.ch --role reader
 
-Beide beenden alle Sessions und offenen Login-Vorgänge (session_revoke_at), löschen die Sperrzähler
+allow-passkey-setup (1.9.1): gibt die Ersteinrichtung des Passkeys für ein Konto ohne Passkey erneut
+frei (Frist ADMIN_PASSKEY_SETUP_HOURS ab jetzt, Audit B-02). Konten mit Passkey: nichts zu tun.
+set-role / activate / deactivate (1.9.1, Audit B-07): Notausgang, falls kein aktives Owner-Konto mehr
+übrig ist. Dieselben Schutzregeln wie im Panel (mindestens ein aktives Konto bzw. ein aktiver Owner),
+unter einer Sperre aller Admin-Zeilen; deactivate beendet die Sessions des Kontos.
+
+    docker compose -p <projekt> exec backend python -m app.admin_cli set-role --email admin@example.ch --role owner
+
+reset-passkeys/reset-password beenden alle Sessions und offenen Login-Vorgänge (session_revoke_at), löschen die Sperrzähler
 des Kontos und schreiben den Audit-Eintrag (actor «cli») in derselben Transaktion.
 """
 from __future__ import annotations
@@ -31,6 +39,7 @@ from datetime import UTC, datetime
 
 from app.auth_security import events as auth_events
 from app.core.db import SessionLocal
+from app.core.tenant_scope import bind_system_scope
 from app.core.security import hash_password
 from app.models import PlatformAdmin
 from app.services.admin_mfa_service import AdminMfaService, clear_admin_lockouts
@@ -48,6 +57,7 @@ def _admin(db, email: str) -> PlatformAdmin | None:
 
 def reset_passkeys(email: str) -> int:
     with SessionLocal() as db:
+        bind_system_scope(db, "cli:admin")
         admin = _admin(db, email)
         if admin is None:
             return 1
@@ -66,6 +76,7 @@ def reset_passkeys(email: str) -> int:
 
 def reset_password(email: str) -> int:
     with SessionLocal() as db:
+        bind_system_scope(db, "cli:admin")
         admin = _admin(db, email)
         if admin is None:
             return 1
@@ -84,6 +95,100 @@ def reset_password(email: str) -> int:
         return 0
 
 
+def _lock_all(db) -> None:
+    """Sperre über alle Admin-Zeilen (wie PlatformAdminService.update_admin, Audit B-07)."""
+    from sqlalchemy import select
+
+    db.execute(select(PlatformAdmin.id).order_by(PlatformAdmin.id).with_for_update())
+
+
+def _has_passkey(db, admin_id: int) -> bool:
+    from app.services.admin_user_service import _has_passkey as has_passkey
+
+    return has_passkey(db, admin_id)
+
+
+def allow_passkey_setup(email: str) -> int:
+    from app.services.admin_mfa_service import default_passkey_setup_until
+
+    with SessionLocal() as db:
+        bind_system_scope(db, "cli:admin")
+        admin = _admin(db, email)
+        if admin is None:
+            return 1
+        if _has_passkey(db, admin.id):
+            print(f"{admin.email} hat bereits einen Passkey - nichts zu tun (verloren? reset-passkeys).")
+            return 0
+        admin.passkey_setup_until = default_passkey_setup_until()
+        db.add(admin)
+        AuditService().log(
+            db, action="admin.passkey_setup_allowed", actor_email=CLI_ACTOR, entity_type="platform_admin", entity_id=admin.id,
+            details={"admin_email": admin.email}, commit=False,
+        )
+        db.commit()
+        print(f"Passkey-Einrichtung für {admin.email} freigegeben bis {admin.passkey_setup_until:%d.%m.%Y %H:%M} UTC - jetzt anmelden.")
+        return 0
+
+
+def _remaining(db, admin_id: int, *, owners: bool) -> int:
+    query = db.query(PlatformAdmin).filter(PlatformAdmin.id != admin_id, PlatformAdmin.is_active.is_(True))
+    if owners:
+        query = query.filter(PlatformAdmin.role == "owner")
+    return query.count()
+
+
+def set_role(email: str, role: str) -> int:
+    with SessionLocal() as db:
+        bind_system_scope(db, "cli:admin")
+        _lock_all(db)
+        admin = _admin(db, email)
+        if admin is None:
+            return 1
+        if role == "support" and admin.role == "owner" and _remaining(db, admin.id, owners=True) == 0:
+            print("Mindestens ein aktives Owner-Konto ist nötig - zuerst ein anderes Konto zum Owner machen.", file=sys.stderr)
+            return 1
+        previous = admin.role
+        admin.role = role
+        db.add(admin)
+        AuditService().log(
+            db, action="admin.role_changed", actor_email=CLI_ACTOR, entity_type="platform_admin", entity_id=admin.id,
+            details={"admin_email": admin.email, "from": previous, "to": role}, commit=False,
+        )
+        db.commit()
+        print(f"Rolle von {admin.email}: {previous} → {role}.")
+        return 0
+
+
+def set_active(email: str, active: bool) -> int:
+    from app.services.admin_mfa_service import default_passkey_setup_until
+
+    with SessionLocal() as db:
+        bind_system_scope(db, "cli:admin")
+        _lock_all(db)
+        admin = _admin(db, email)
+        if admin is None:
+            return 1
+        if not active and admin.is_active:
+            if _remaining(db, admin.id, owners=False) == 0:
+                print("Mindestens ein aktives Admin-Konto ist nötig.", file=sys.stderr)
+                return 1
+            if admin.role == "owner" and _remaining(db, admin.id, owners=True) == 0:
+                print("Mindestens ein aktives Owner-Konto ist nötig.", file=sys.stderr)
+                return 1
+            admin.session_revoke_at = datetime.now(UTC)
+        if active and not admin.is_active and not _has_passkey(db, admin.id):
+            admin.passkey_setup_until = default_passkey_setup_until()
+        admin.is_active = active
+        db.add(admin)
+        AuditService().log(
+            db, action="admin.activated" if active else "admin.deactivated", actor_email=CLI_ACTOR, entity_type="platform_admin",
+            entity_id=admin.id, details={"admin_email": admin.email}, commit=False,
+        )
+        db.commit()
+        print(f"{admin.email} ist jetzt {'aktiv' if active else 'deaktiviert (Sessions beendet)'}.")
+        return 0
+
+
 def create_user(tenant_name: str, email: str, role: str, display_name: str | None, password: str) -> int:
     from sqlalchemy import select
 
@@ -93,6 +198,7 @@ def create_user(tenant_name: str, email: str, role: str, display_name: str | Non
 
     normalized = email.strip().lower()
     with SessionLocal() as db:
+        bind_system_scope(db, "cli:admin")
         if db.scalar(select(AppUser.id).where(AppUser.email == normalized, AppUser.login_enabled.is_(True))) is not None:
             print(f"Konto mit Login {normalized!r} existiert bereits - nichts geändert.")
             return 0
@@ -123,9 +229,15 @@ def main(argv: list[str] | None = None) -> int:
     for name, help_text in (
         ("reset-passkeys", "Passkeys eines Admins löschen, Sessions beenden"),
         ("reset-password", "Neues zufälliges Passwort setzen, Sessions beenden"),
+        ("allow-passkey-setup", "Ersteinrichtung des Passkeys erneut freigeben (Konto ohne Passkey)"),
+        ("activate", "Admin-Konto aktivieren"),
+        ("deactivate", "Admin-Konto deaktivieren, Sessions beenden"),
     ):
         command = commands.add_parser(name, help=help_text)
         command.add_argument("--email", required=True, help="E-Mail des Plattform-Admins")
+    role = commands.add_parser("set-role", help="Rolle eines Admin-Kontos setzen (owner/support)")
+    role.add_argument("--email", required=True, help="E-Mail des Plattform-Admins")
+    role.add_argument("--role", required=True, choices=["owner", "support"])
     create = commands.add_parser("create-user", help="Benutzerkonto mit Login anlegen (Passwort von stdin)")
     create.add_argument("--tenant-name", required=True)
     create.add_argument("--email", required=True)
@@ -140,6 +252,12 @@ def main(argv: list[str] | None = None) -> int:
         return create_user(args.tenant_name, args.email, args.role, args.display_name, password)
     if args.command == "reset-passkeys":
         return reset_passkeys(args.email)
+    if args.command == "allow-passkey-setup":
+        return allow_passkey_setup(args.email)
+    if args.command == "set-role":
+        return set_role(args.email, args.role)
+    if args.command in ("activate", "deactivate"):
+        return set_active(args.email, args.command == "activate")
     return reset_password(args.email)
 
 

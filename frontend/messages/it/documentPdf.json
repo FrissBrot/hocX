@@ -720,7 +720,8 @@
       "submissionWithdrawn": "Consegna ritirata",
       "cloudImport": "Importazione di file",
       "incident": "Sicurezza",
-      "platform": "Comunicazione del gestore"
+      "platform": "Comunicazione del gestore",
+      "integration": "Fonti esterne"
     },
     "title": {
       "todosNew": "Nuove attività per te",
@@ -740,7 +741,8 @@
       "cloudImportDone": "Importazione di file completata",
       "cloudImportFailed": "Importazione di file interrotta",
       "incidentNotice": "Tentativi di accesso sospetti presso {tenant}",
-      "subprocessorsChanged": "Modifica dei sub-responsabili"
+      "subprocessorsChanged": "Modifica dei sub-responsabili",
+      "integrationPaused": "Connessione in pausa"
     },
     "weekday": {
       "0": "lunedì",
@@ -873,6 +875,17 @@
       "subprocessorsButton": "Visualizza l'elenco",
       "subprocessorsEffective": "La modifica vale dal {date}.",
       "subprocessorsMessageLabel": "Messaggio del gestore:"
+    },
+    "integration": {
+      "pausedSubject": "{tenant}: connessione eCamp in pausa",
+      "pausedBody": "La connessione «{name}» che hai configurato per {tenant} è in pausa. Gli eventi non vengono più sincronizzati finché non la riprendi.",
+      "openButton": "Apri fonti esterne",
+      "reason": {
+        "generic": "Nelle impostazioni, sotto «Fonti esterne», trovi il motivo e puoi riprendere la connessione.",
+        "auth_failed": "eCamp ha rifiutato l’accesso, probabilmente perché la password è stata cambiata. La password salvata è stata eliminata; inseriscila di nuovo per continuare.",
+        "secret_unreadable": "La password salvata non era più leggibile ed è stata eliminata. Inseriscila di nuovo per continuare.",
+        "creator_no_permission": "Non puoi più gestire le fonti esterne; la password salvata è stata eliminata. Una persona con questo permesso può rilevare la connessione."
+      }
     }
   },
   "eventField": {

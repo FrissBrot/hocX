@@ -53,3 +53,32 @@ ensure_cosign() {
   rm -f "$temp_file"
   trap - RETURN
 }
+
+# Security-Audit M22/G-06: Ab v1.9.1 trägt jedes Release-Image eine signierte CycloneDX-SBOM
+# (cosign attest in build-test-images.yml, gleiche Identität wie die Image-Signatur). Für diese
+# Versionen ist sie Pflicht; ältere Releases (Rollback) und Testkandidaten (test-*) haben sie evtl.
+# nicht - dort genügt die Signatur, fehlt die SBOM, gibt es nur einen Hinweis.
+SBOM_REQUIRED_FROM="v1.9.1"
+
+sbom_attestation_required() {
+  local version="$1"
+  [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
+  [ "$(printf '%s\n%s\n' "$SBOM_REQUIRED_FROM" "$version" | sort -V | head -n 1)" = "$SBOM_REQUIRED_FROM" ]
+}
+
+# verify_sbom_attestation <digest_ref> <identity_regexp> <version> <service>
+verify_sbom_attestation() {
+  local digest_ref="$1" identity_regexp="$2" version="$3" service="$4"
+  if "$COSIGN_BIN" verify-attestation "$digest_ref" --type cyclonedx \
+    --certificate-identity-regexp "$identity_regexp" \
+    --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+    > /dev/null 2>&1; then
+    echo "    $service: SBOM-Attestierung ok"
+    return 0
+  fi
+  if sbom_attestation_required "$version"; then
+    echo "Keine gueltige SBOM-Attestierung fuer $digest_ref (ab $SBOM_REQUIRED_FROM Pflicht)." >&2
+    return 1
+  fi
+  echo "    $service: keine SBOM-Attestierung ($version vor $SBOM_REQUIRED_FROM oder Testkandidat) - nur Signatur geprueft"
+}

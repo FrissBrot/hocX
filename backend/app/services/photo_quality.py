@@ -19,6 +19,8 @@ import numpy as np
 from PIL import Image, ImageOps
 from scipy import ndimage
 
+from app.core.image_limits import ensure_decodable
+
 # Both metrics are computed on a downscaled copy so score magnitude doesn't depend on the
 # original resolution (a 50MP and a 5MP photo of the same scene should score similarly) and
 # so this stays fast even on a large batch - see the module docstring on why this can run
@@ -43,7 +45,7 @@ _FACE_QUALITY_WEIGHT = 2.0
 def _load_grayscale_array(content: bytes) -> np.ndarray | None:
     try:
         with Image.open(io.BytesIO(content)) as image:
-            image = ImageOps.exif_transpose(image)  # respect camera rotation metadata
+            image = ImageOps.exif_transpose(ensure_decodable(image))  # respect camera rotation metadata
             image = image.convert("L")
             image.thumbnail((_ANALYSIS_MAX_DIMENSION, _ANALYSIS_MAX_DIMENSION))
             return np.asarray(image, dtype=np.float64)

@@ -547,9 +547,9 @@ def _make_stills(input_path: Path, work_dir: Path, probe: Probe, file_id: int) -
         return None
     try:
         with Image.open(poster) as image:
-            image.load()
-            if image.width * image.height > 4096 * 4096:
+            if image.width * image.height > 4096 * 4096:  # Grösse vor dem Dekodieren prüfen
                 return None
+            image.load()
             thumb = image.convert("RGB")
             thumb.thumbnail((THUMB_MAX_EDGE, THUMB_MAX_EDGE))
             buffer = io.BytesIO()

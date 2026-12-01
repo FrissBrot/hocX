@@ -86,10 +86,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("status", help="offene Deploy-Fenster anzeigen")
     args = parser.parse_args(argv)
 
-    from app.core.db import SessionLocal
+    from app.core.db import system_session
 
     try:
-        with SessionLocal() as db:
+        with system_session("cli:maintenance") as db:
             if args.command == "begin-deploy":
                 message = begin_deploy(db, version=args.version, from_version=args.from_version)
             elif args.command == "end-deploy":

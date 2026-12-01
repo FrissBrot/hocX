@@ -54,7 +54,6 @@
   "defaultTenantName": "Organizzazione",
   "sessionReady": "Pronto",
   "sessionLoading": "Caricamento dell'area di lavoro…",
-  "connections": "Collegamenti",
   "taskPackages": "Pacchetti di attività",
   "documentVerification": "Verifica di autenticità",
   "documentStudio": "Modelli",
@@ -95,6 +94,7 @@
     "profile": "Profilo",
     "notifications": "Notifiche",
     "security": "Sicurezza",
+    "connections": "Collegamenti",
     "data": "I miei dati"
   }
 }

@@ -418,8 +418,8 @@
     "redirectLabel": "Après confirmation, redirection vers",
     "chooseConnection": "Quelle connexion ?",
     "grant": "Claude obtient un accès en lecture selon la connexion <strong>{name}</strong> :",
-    "expires": "Valable jusqu'au {date}. Vous pouvez révoquer la connexion à tout moment sous « Connexions ».",
-    "expiresUnknown": "Vous pouvez révoquer la connexion à tout moment sous « Connexions ».",
+    "expires": "Valable jusqu'au {date}. Vous pouvez révoquer la connexion à tout moment sous « Mon profil › Connexions ».",
+    "expiresUnknown": "Vous pouvez révoquer la connexion à tout moment sous « Mon profil › Connexions ».",
     "notice": "Vous transmettez ces données à votre compte Claude. hocX n'a aucune influence sur ce qui en est fait là-bas.",
     "readOnly": "Claude ne peut rien modifier ni supprimer dans hocX et ne voit ni les finances ni les amendes.",
     "approve": "Connecter",
@@ -430,12 +430,12 @@
     "errors": {
       "invalid_request": "Cette demande n'est pas valide. Relancez la connexion dans Claude.",
       "claude_consent_not_found": "Cette demande a expiré ou a déjà été utilisée. Relancez la connexion dans Claude.",
-      "claude_connection_not_found": "La connexion préparée a expiré. Préparez-la à nouveau dans hocX sous « Connexions ».",
+      "claude_connection_not_found": "La connexion préparée a expiré. Préparez-la à nouveau dans hocX sous « Mon profil › Connexions ».",
       "claude_unavailable": "L'accès Claude n'est actuellement pas possible pour vous.",
       "failed": "Cela n'a pas fonctionné. Merci de réessayer."
     },
     "reasons": {
-      "no_pending_connection": "Vous n'avez aucune connexion préparée. Créez-la d'abord dans hocX sous « Connexions », puis relancez la connexion dans Claude.",
+      "no_pending_connection": "Vous n'avez aucune connexion préparée. Créez-la d'abord dans hocX sous « Mon profil › Connexions », puis relancez la connexion dans Claude.",
       "feature_not_booked": "L'accès Claude n'est pas inclus dans l'abonnement de l'organisation.",
       "platform_disabled": "L'accès Claude est actuellement désactivé pour tout le monde.",
       "tenant_disabled": "Votre organisation n'a pas activé l'accès Claude.",

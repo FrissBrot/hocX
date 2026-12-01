@@ -47,7 +47,8 @@ load_storage_secrets() {
   if [[ ! -f "$secrets_file" ]]; then
     mkdir -p "$REPO_DIR/$STORAGE_DIR"
     for key in STORAGE_CREDENTIALS_KEY CLOUD_IMPORT_TOKEN_KEY CONNECTIONS_SECRET_KEY GARAGE_RPC_SECRET GARAGE_ADMIN_TOKEN LOCAL_S3_ACCESS_KEY \
-      LOCAL_S3_SECRET_KEY LOCAL_S3_ABGABEBOX_ACCESS_KEY LOCAL_S3_ABGABEBOX_SECRET_KEY; do
+      LOCAL_S3_SECRET_KEY LOCAL_S3_ABGABEBOX_ACCESS_KEY LOCAL_S3_ABGABEBOX_SECRET_KEY \
+      LOCAL_S3_PHOTO_WORKER_ACCESS_KEY LOCAL_S3_PHOTO_WORKER_SECRET_KEY; do
       case "$key" in
         *_ACCESS_KEY) printf '%s=GK%s\n' "$key" "$(openssl rand -hex 12)" ;;
         *) printf '%s=%s\n' "$key" "$(openssl rand -hex 32)" ;;
@@ -107,8 +108,9 @@ start_stack() {
   mkdir -p "$REPO_DIR/frontend/.next-e2e"
   "${DC[@]}" up -d --build
   wait_for_url "http://127.0.0.1:$E2E_BACKEND_PORT/api/health"
-  # Foto-Standorte: kleiner Ortsdatensatz statt Download (tests/fixtures/geo_places)
-  "${DC[@]}" exec -T backend python -m scripts.import_geo_places --fixture >/dev/null
+  # Foto-Standorte: kleiner Ortsdatensatz statt Download (tests/fixtures/geo_places). Im job-worker
+  # (Rolle hocx_geo über GEO_DATABASE_URL) - das Backend hat keine Owner-URL mehr (Security-Audit M1).
+  "${DC[@]}" run --rm --no-deps -T job-worker python -m scripts.import_geo_places --fixture >/dev/null
   # Das Frontend baut beim Start (next build, einige Minuten), ausser E2E_FRONTEND_PREBUILT=1.
   if ! wait_for_url "$FRONTEND_URL/login" "${E2E_FRONTEND_TIMEOUT:-1200}"; then
     "${DC[@]}" logs --tail 60 frontend >&2 || true

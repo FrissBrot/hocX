@@ -40,7 +40,8 @@ from app.backup.run_backup import RunEnv, finish_cleanup, preflight_repository
 from app.backup.status import settings_row, update_repository_status
 from app.core.background_loops import RESERVED_LOCK_IDS
 from app.core.config import settings
-from app.core.db import SessionLocal, engine
+from app.core.db import SessionLocal, engine, system_session
+from app.core.tenant_scope import bind_system_scope
 from app.core.error_log import record_system_error
 from app.core.job_runs import format_job_error, record_job_run
 from app.core.objstore_client import StorageError, StorageUnavailable
@@ -243,6 +244,7 @@ def run_job(env: RunEnv, ctx: jobs.JobCtx) -> None:
     heartbeat.start()
     started = datetime.now(UTC)
     db = SessionLocal()
+    bind_system_scope(db, "worker:backup")
     job = None
     final: str | None = None
     final_message: str | None = None
@@ -360,7 +362,7 @@ def _after_job(env: RunEnv, ctx: jobs.JobCtx, job: Any, final: str | None) -> No
     if ctx.model is BackupRestoreJob or job.kind == "backup":
         # Nach jedem Backup eine frische Journal-Kopie; nach einem Restore ist die Datenbank eine andere.
         request_erasure_export()
-    with SessionLocal() as db:
+    with system_session("worker:backup") as db:
         if ctx.model is BackupRestoreJob:
             labels = {"completed": "erfolgreich abgeschlossen", "failed": "fehlgeschlagen", "rolled_back": "zurückgerollt",
                       "cancelled": "abgebrochen", "interrupted": "abgebrochen (Unterbrechungen)"}
@@ -420,7 +422,7 @@ def export_erasure_journal(env: RunEnv, now: datetime, *, state: _ErasureExportS
     result: dict[str, Any] | None = None
     error: str | None = None
     try:
-        with SessionLocal() as db:
+        with system_session("worker:backup") as db:
             try:
                 signature = tuple(db.execute(text("SELECT count(*), max(id), max(created_at) FROM erasure_journal")).one())
                 if state.force or signature != state.signature:
@@ -490,14 +492,14 @@ def run_requested_probe(env: RunEnv) -> bool:
     (nie parallel zu einem Auftrag). Liefert True, wenn geprüft wurde."""
     from app.backup import probe
 
-    with SessionLocal() as db:
+    with system_session("worker:backup") as db:
         if not probe.pending(settings_row(db)):
             return False
     lock = _advisory_lock()
     if lock is None:
         return False
     try:
-        with SessionLocal() as db:
+        with system_session("worker:backup") as db:
             if not probe.pending(settings_row(db)):
                 return False
             try:
@@ -523,7 +525,7 @@ def run_requested_probe(env: RunEnv) -> bool:
 
 def run_once(env: RunEnv | None, owner: str, *, disabled_reason: str = "disabled") -> float:
     _heartbeat_job()
-    with SessionLocal() as db:
+    with system_session("worker:backup") as db:
         if env is None:
             update_repository_status(db, ok=False, error_code=disabled_reason, checked_at=datetime.now(UTC).isoformat())
             return 60.0
@@ -542,7 +544,7 @@ def run_once(env: RunEnv | None, owner: str, *, disabled_reason: str = "disabled
         if ctx is not None:
             run_job(env, ctx)
             return 1.0
-    with SessionLocal() as db:
+    with system_session("worker:backup") as db:
         probe_repository(env, db)
     export_erasure_journal(env, datetime.now(UTC))
     return POLL_SECONDS
@@ -584,7 +586,7 @@ def main() -> None:
         except Exception as exc:  # DB weg o. ä.: protokollieren, weiter versuchen
             _logger.exception("backup-worker: Durchlauf fehlgeschlagen")
             try:
-                with SessionLocal() as db:
+                with system_session("worker:backup") as db:
                     record_system_error(db, exc=exc)
             except Exception:
                 pass

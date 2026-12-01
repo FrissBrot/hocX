@@ -25,6 +25,7 @@ def migration():
     return module
 
 
+@pytest.mark.owner_setup(reason="Migrationstest: Down-/Upgrade und DDL brauchen die Eigentümerrolle")
 def test_migration_converts_styles_assets_recipes_and_exports():
     schema = f"test_studio_{uuid.uuid4().hex}"
     with engine.connect() as conn:

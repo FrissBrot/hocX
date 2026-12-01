@@ -5,6 +5,7 @@ import importlib.util
 import uuid
 from pathlib import Path
 
+import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import inspect, text
@@ -20,6 +21,7 @@ def migration():
     return module
 
 
+@pytest.mark.owner_setup(reason="Migrationstest: Down-/Upgrade und DDL brauchen die Eigentümerrolle")
 def test_migration_moves_stored_hashes_into_the_registry():
     schema = f"test_registry_{uuid.uuid4().hex}"
     export_id, protocol_uuid = uuid.uuid4(), uuid.uuid4()

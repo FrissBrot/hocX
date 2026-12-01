@@ -23,6 +23,8 @@ from app.services.file_service import FileService
 from tests.factories import make_app_user, make_current_user, make_tenant
 from tests.test_tenant_rls import as_app
 
+pytestmark = pytest.mark.owner_setup(reason="Vorbereitung füllt geo_place_import (nur Import-Rolle hocx_geo, 0260)")
+
 FIXTURE = Path(__file__).parent / "fixtures" / "geo_places"
 HUT = "sn:11111111-1111-4111-8111-111111111111"
 KANDERSTEG = "gn:2660191"

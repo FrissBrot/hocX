@@ -268,3 +268,46 @@ def test_purging_an_unknown_generation_is_404_not_409(db):
     missing = (db.scalar(text("SELECT COALESCE(MAX(id), 0) FROM storage_generation")) or 0) + 10_000
     response = _client(db).post(f"/api/admin/storage/generations/{missing}/purge", json={"confirmation": "g1"})
     assert response.status_code == 404
+
+
+def test_external_migration_target_needs_a_parser_route(committed_storage, monkeypatch):
+    """PARSER_NETWORK_INTERNAL=true (Standard): Dokument-, Foto- und Video-Worker haben kein Internet,
+    eine Migration auf ein externes S3 ist hart gesperrt (Anlegen, Starten, Fortsetzen), ein lokales
+    Ziel nicht. Mit false geht es (Security-Audit 2026-11-28, M2)."""
+    from app.core.config import settings
+    from app.models import StorageMigration
+    from app.services import storage_migration_service as sms
+
+    db = committed_storage
+    client = _client(db)
+    external = sps.create_profile(db, _values(), actor_email="x")
+    external.last_test_ok = True
+    local = StorageProfile(provider="garage_local")
+    db.commit()
+
+    monkeypatch.setattr(settings, "parser_network_internal", True)
+    assert client.get("/api/admin/storage/overview").json()["parser_network_internal"] is True
+    response = client.post("/api/admin/storage/migrations", json={"target_profile_id": str(external.public_id)})
+    assert response.status_code == 409
+    assert response.json()["detail"]["code"] == "parser_network_internal"
+    assert "PARSER_NETWORK_INTERNAL=false" in response.json()["detail"]["message"]
+    assert db.scalar(text("SELECT count(*) FROM storage_migration WHERE target_profile_id = :id"), {"id": external.id}) == 0
+
+    # Lokales Ziel bleibt erlaubt
+    sms.require_parser_route(local)
+
+    # Angelegt, während der Wert false war - Start und Fortsetzen prüfen erneut
+    monkeypatch.setattr(settings, "parser_network_internal", False)
+    assert client.get("/api/admin/storage/overview").json()["parser_network_internal"] is False
+    response = client.post("/api/admin/storage/migrations", json={"target_profile_id": str(external.public_id)})
+    assert response.status_code == 201, response.text
+    migration = db.get(StorageMigration, uuid.UUID(response.json()["id"]))
+    monkeypatch.setattr(settings, "parser_network_internal", True)
+    for state, action in (("awaiting_confirmation", "start"), ("paused", "resume")):
+        db.execute(text("UPDATE storage_migration SET state = :s WHERE id = :id"), {"s": state, "id": migration.id})
+        db.commit()
+        response = client.post(f"/api/admin/storage/migrations/{migration.id}/{action}")
+        assert response.status_code == 409 and response.json()["detail"]["code"] == "parser_network_internal", (action, response.text)
+        with pytest.raises(sms.ParserNetworkClosed):
+            getattr(sms, action)(db, migration.id, actor_email="x")
+        db.rollback()

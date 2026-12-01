@@ -46,7 +46,7 @@ def test_backfill_covers_every_origin_and_skips_non_documents(db, document_stora
 def test_admin_backfill_and_requeue(db, document_storage, capsys, monkeypatch):
     tenant = make_tenant(db)
     stored_file = gallery_document(db, tenant.id, "sample.md")
-    monkeypatch.setattr(document_admin, "SessionLocal", lambda: _NoClose(db))
+    monkeypatch.setattr(document_admin, "system_session", lambda _reason: _NoClose(db))
 
     document_admin.main(["backfill", "--batches", "1"])
     document = document_service.document_for_original(db, stored_file.id)
@@ -76,7 +76,7 @@ def test_generated_pdfs_count_as_files_in_storage_usage(db, document_storage):
 
 
 class _NoClose:
-    """SessionLocal-Ersatz: liefert die Test-Session, ohne sie am Ende zu schliessen."""
+    """system_session-Ersatz: liefert die Test-Session, ohne sie am Ende zu schliessen."""
 
     def __init__(self, db) -> None:
         self.db = db

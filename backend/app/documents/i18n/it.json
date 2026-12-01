@@ -464,6 +464,17 @@
       "period": "Periodo: dal {start} al {end}",
       "subject": "{tenant}: avviso di sicurezza da hocX"
     },
+    "integration": {
+      "openButton": "Apri fonti esterne",
+      "pausedBody": "La connessione «{name}» che hai configurato per {tenant} è in pausa. Gli eventi non vengono più sincronizzati finché non la riprendi.",
+      "pausedSubject": "{tenant}: connessione eCamp in pausa",
+      "reason": {
+        "auth_failed": "eCamp ha rifiutato l’accesso, probabilmente perché la password è stata cambiata. La password salvata è stata eliminata; inseriscila di nuovo per continuare.",
+        "creator_no_permission": "Non puoi più gestire le fonti esterne; la password salvata è stata eliminata. Una persona con questo permesso può rilevare la connessione.",
+        "generic": "Nelle impostazioni, sotto «Fonti esterne», trovi il motivo e puoi riprendere la connessione.",
+        "secret_unreadable": "La password salvata non era più leggibile ed è stata eliminata. Inseriscila di nuovo per continuare."
+      }
+    },
     "kicker": {
       "account": "Account",
       "cloudImport": "Importazione di file",
@@ -471,6 +482,7 @@
       "fineIssued": "Nuova multa",
       "fineUpcoming": "Multa in arrivo",
       "incident": "Sicurezza",
+      "integration": "Fonti esterne",
       "invite": "Invito",
       "platform": "Comunicazione del gestore",
       "reminder": "Promemoria",
@@ -583,6 +595,7 @@
       "exportFailed": "Esportazione non riuscita",
       "exportReady": "La tua esportazione è pronta",
       "incidentNotice": "Tentativi di accesso sospetti presso {tenant}",
+      "integrationPaused": "Connessione in pausa",
       "invite": "Benvenuto su hocX",
       "loginAlert": "Accesso insolito al tuo account",
       "loginCode": "Il tuo codice di conferma",

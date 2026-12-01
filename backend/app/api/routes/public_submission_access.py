@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.core.client_ip import rate_limit_source
 from app.core.config import settings
-from app.core.db import get_db, release_for_stream
+from app.core.db import get_db, release_for_stream, system_scope_dependency
 from app.core.offload import run_coroutine_in_thread
 from app.core.rate_limit import enforce_rate_limit
 from app.core.storage import ABGABEBOX, MAIN, object_response
@@ -32,7 +32,8 @@ from app.services import upload_job_service
 from app.services.submission_service import SubmissionService, raw_element_ref
 from app.services.upload_pipeline import MAX_UPLOAD_BYTES, stage_upload_to_disk
 
-router = APIRouter()
+# Persönlicher Abgabe-Link: Token-Auflösung im Systemkontext (M8), danach bindet submission_access_service den Mandanten
+router = APIRouter(dependencies=[Depends(system_scope_dependency("public_link:submission"))])
 
 INVALID = "Link ungültig oder abgelaufen"
 NO_STORE = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"}

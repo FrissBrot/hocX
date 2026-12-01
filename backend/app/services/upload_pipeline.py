@@ -36,6 +36,7 @@ from sqlalchemy import event, text, select, func
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.image_limits import ensure_decodable
 from app.core.storage import MAIN, get_object_store, new_object_key
 from app.models import StoredFile, Tenant
 from app.models.entities import GalleryUploadJob
@@ -53,6 +54,9 @@ ALLOWED_IMAGE_MIME_TYPES = {
     "image/bmp",
     "image/tiff",
 }
+# Typen, die die Dateiroute inline ausliefert (Security-Audit 2026-11-28, C-04): nur Rasterbilder,
+# PDF und der Live-Photo-Clip - nie SVG/HTML, auch wenn ein Import einen solchen MIME-Wert mitbringt.
+INLINE_SAFE_MIME_TYPES = frozenset(ALLOWED_IMAGE_MIME_TYPES | {"image/heic", "image/heif", "application/pdf", "video/mp4"})
 WORD_IMPORT_MIME_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 PDF_MIME_TYPE = "application/pdf"
 WORD_IMPORT_ALLOWED_MIME_TYPES = {WORD_IMPORT_MIME_TYPE, PDF_MIME_TYPE}
@@ -413,7 +417,7 @@ def _compute_perceptual_hash(content: bytes, mime: str) -> str | None:
         return None
     try:
         with Image.open(io.BytesIO(content)) as image:
-            return str(perceptual_hash_of_image(image))
+            return str(perceptual_hash_of_image(ensure_decodable(image)))
     except Exception:
         return None
 
@@ -515,7 +519,7 @@ def generate_thumbnail_bytes(content: bytes) -> tuple[bytes, int, int] | None:
     passed the magic-byte check) - callers fall back to serving/linking the original then."""
     try:
         with Image.open(io.BytesIO(content)) as image:
-            image = ImageOps.exif_transpose(image)  # respect camera rotation metadata
+            image = ImageOps.exif_transpose(ensure_decodable(image))  # respect camera rotation metadata
             width, height = image.size
             image.thumbnail((THUMBNAIL_MAX_DIMENSION, THUMBNAIL_MAX_DIMENSION))
             if image.mode not in ("RGB", "L"):

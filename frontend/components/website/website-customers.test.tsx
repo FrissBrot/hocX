@@ -8,14 +8,14 @@ describe("WebsiteCustomers", () => {
     const { container } = render(
       <WebsiteCustomers
         customers={[
-          { name: "Jubla Muster", logo: { url: "/api/public/customers/logos/abcdefghijklmnopqrstuv.png", width: 256, height: 64 } },
+          { name: "Jugendgruppe Muster", logo: { url: "/api/public/customers/logos/abcdefghijklmnopqrstuv.png", width: 256, height: 64 } },
           { name: "Turnverein Beispiel", logo: null },
         ]}
       />
     );
     const section = screen.getByRole("region", { name: "Im Einsatz bei" });
     const items = within(section).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual(["Jubla Muster", "Turnverein Beispiel"]);
+    expect(items.map((item) => item.textContent)).toEqual(["Jugendgruppe Muster", "Turnverein Beispiel"]);
 
     const logo = items[0].querySelector("img") as HTMLImageElement;
     expect(logo).not.toBeNull();

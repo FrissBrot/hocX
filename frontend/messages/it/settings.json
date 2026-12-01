@@ -163,18 +163,21 @@
       "profile": "Dati, lingua, aspetto",
       "notifications": "Quali e-mail ricevi",
       "security": "Password, MFA, dispositivi",
+      "connections": "Calendari, promemoria, Claude",
       "data": "Esportazione dei tuoi dati",
       "mailOff": "Invio e-mail non configurato"
     },
     "docs": {
       "account": "Aiuto sull'account",
       "notifications": "Ulteriori informazioni sulle notifiche e-mail",
-      "security": "Ulteriori informazioni su password e secondo fattore"
+      "security": "Ulteriori informazioni su password e secondo fattore",
+      "connections": "Ulteriori informazioni sui collegamenti"
     },
     "descriptions": {
       "profile": "Chi sei in hocX, in quale lingua e come appare hocX per te.",
       "notifications": "Quali e-mail ricevi dalla tua organizzazione. Ne inviamo volutamente poche: le nuove attività raggruppate e, per ogni attività, un promemoria prima e uno dopo la scadenza.",
       "security": "Password, secondo fattore e dispositivi su cui hai effettuato l'accesso.",
+      "connections": "Qui vedi tutto ciò che, al di fuori di hocX, accede ai dati con il tuo account – abbonamenti al calendario, dispositivi con Apple Promemoria e Claude. Per ogni voce: quali dati, quando sono stati scaricati l'ultima volta e cosa puoi fare.",
       "data": "Scarica tutti i dati che hocX ha salvato su di te – come file ZIP protetto da password con una tabella Excel e un file JSON leggibile da una macchina."
     },
     "savedAuto": "Salvato automaticamente",

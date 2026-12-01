@@ -82,6 +82,15 @@ DEFAULT_OPTIONS = {
     "max_object_attempts": 8,
 }
 
+PARSER_NETWORK_CODE = "parser_network_internal"
+
+
+def needs_parser_route(provider: str | None) -> bool:
+    """Externes S3 (alles ausser dem lokalen Garage-S3): Dokument-, Foto- und Video-Worker
+    erreichen es nur über das Netz parser-egress (docker-compose.release.yml)."""
+    return provider is not None and provider != "garage_local"
+
+
 class MigrationError(ValueError):
     """Erwartete Ablehnung (ValueError-Konvention: kein Eintrag im Fehlerlog)."""
 
@@ -176,6 +185,24 @@ def lock_migration(db: Session, migration_id: uuid.UUID) -> StorageMigration:
 # --- Anlegen ----------------------------------------------------------------------------------
 
 
+class ParserNetworkClosed(MigrationError):
+    """Ziel ist ein externes S3, aber PARSER_NETWORK_INTERNAL ist true (Standard): nach dem Cutover
+    erreichten die Parser-Worker den Speicher nicht mehr (Security-Audit 2026-11-28, M2)."""
+
+    code = PARSER_NETWORK_CODE
+
+
+def require_parser_route(target: StorageProfile | None) -> None:
+    """Harte Sperre vor Anlage, Start und Fortsetzen einer Migration auf ein externes Ziel. Der Wert
+    kommt aus der Umgebung des Backends (PARSER_NETWORK_INTERNAL, dieselbe Variable steuert in
+    Compose das Netz parser-egress der Worker)."""
+    if target is not None and settings.parser_network_internal and needs_parser_route(target.provider):
+        raise ParserNetworkClosed(
+            "Externes S3-Ziel: Dokument-, Foto- und Video-Worker haben kein Internet (PARSER_NETWORK_INTERNAL=true). "
+            "PARSER_NETWORK_INTERNAL=false in .env setzen und deploy.sh ausführen, dann die Migration starten."
+        )
+
+
 def create_migration(db: Session, *, target_profile_id: int, options: dict[str, Any] | None, actor_email: str | None) -> StorageMigration:
     """Neue Live-Migration vom aktiven S3-Profil zum Zielprofil. Das Dateisystem ist seit 0168
     weder Quelle noch Ziel (hocX unterstützt nur noch S3)."""
@@ -212,6 +239,7 @@ def create_migration(db: Session, *, target_profile_id: int, options: dict[str, 
         raise MigrationError("Zielprofil ist deaktiviert")
     if not target.last_test_ok:
         raise MigrationError("Zielprofil muss zuerst einen erfolgreichen Verbindungstest bestehen")
+    require_parser_route(target)
     if storage_profile_service.locations_overlap(source, target):
         raise MigrationError("Quelle und Ziel überschneiden sich (gleicher Bucket, überlappender Präfix)")
     kind = "live"
@@ -249,6 +277,7 @@ def start(db: Session, migration_id: uuid.UUID, *, actor_email: str | None) -> S
     migration = lock_migration(db, migration_id)
     if migration.state != "awaiting_confirmation":
         raise MigrationError("Migration wartet nicht auf eine Startbestätigung")
+    require_parser_route(db.get(StorageProfile, migration.target_profile_id))
     admin_transition(db, migration, "inventory", actor_email=actor_email, start_confirmed_at=datetime.now(UTC),
                      start_confirmed_by=actor_email, started_at=datetime.now(UTC))
     return migration
@@ -271,6 +300,7 @@ def resume(db: Session, migration_id: uuid.UUID, *, actor_email: str | None) -> 
     migration = lock_migration(db, migration_id)
     if migration.state != "paused":
         raise MigrationError("Migration ist nicht pausiert")
+    require_parser_route(db.get(StorageProfile, migration.target_profile_id))
     target_state = migration.resume_state or "copying"
     admin_transition(db, migration, target_state, actor_email=actor_email, resume_state=None, next_attempt_at=None)
     return migration

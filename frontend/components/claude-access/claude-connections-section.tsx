@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import dynamic from "next/dynamic";
@@ -17,24 +17,27 @@ import { canAddConnection, needsPrepare, openConnections } from "@/lib/claude-ac
 import type { ClaudeAccessMe, ClaudeConnection } from "@/lib/claude-access/types";
 import { formatDateTime, formatTime, formatTimestampDate } from "@/lib/utils/format";
 
-// Assistent und Zugriffsprotokoll erst beim Öffnen laden: /connections bleibt im Bundle-Budget
+// Assistent und Zugriffsprotokoll erst beim Öffnen laden: /profile/connections bleibt im Bundle-Budget
 // (die Seite zeigt sonst nur Kalender-Verknüpfungen und die Verbindungsliste).
 const ConnectionWizard = dynamic(() => import("@/components/claude-access/connection-wizard").then((m) => m.ConnectionWizard), { ssr: false });
 const AccessLogModal = dynamic(() => import("@/components/claude-access/access-log-modal").then((m) => m.AccessLogModal), { ssr: false });
 
 /**
- * Abschnitt «Claude» auf «Verknüpfungen» (Plan Abschnitt 6, Benutzerkonto): eigene Verbindungen mit
- * Status, Ändern, Neu verbinden, Widerrufen und Zugriffsprotokoll; Assistent zum Anlegen. Ohne
- * Freigabe durch Verein und Person nur ein kurzer Hinweis.
+ * Block «Claude» unter «Mein Profil › Verbindungen» (Plan Abschnitt 6, Benutzerkonto): eigene
+ * Verbindungen mit Status, Bereichen, Namen, Gültigkeit, Ändern, Neu verbinden, Widerrufen und
+ * Zugriffsprotokoll; Assistent zum Anlegen. Ohne Freigabe durch Verein und Person nur ein kurzer
+ * Hinweis. `autoStart`: über «Einrichten» geöffnet - Assistent gleich zeigen.
  */
 export function ClaudeConnectionsSection({
   initialMe,
   initialConnections,
   mobile = false,
+  autoStart = false,
 }: {
   initialMe: ClaudeAccessMe;
   initialConnections: ClaudeConnection[];
   mobile?: boolean;
+  autoStart?: boolean;
 }) {
   const t = useTranslations("claudeAccess.user");
   const tAccess = useTranslations("claudeAccess");
@@ -51,6 +54,17 @@ export function ClaudeConnectionsSection({
   const open = openConnections(connections);
   const closed = connections.filter((connection) => !open.includes(connection));
   const canAdd = me.available && canAddConnection(connections, me.max_connections);
+  const connectRef = useRef<HTMLButtonElement>(null);
+
+  // Über «Einrichten» geöffnet: Fokus auf «Claude verbinden» (Rückkehrziel des Dialogs), dann Assistent
+  useEffect(() => {
+    if (!autoStart || !canAdd) return;
+    connectRef.current?.focus();
+    setEditing(null);
+    setWizardOpen(true);
+    // nur beim Öffnen des Blocks
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart]);
 
   function upsert(saved: ClaudeConnection) {
     setConnections((current) =>
@@ -131,6 +145,9 @@ export function ClaudeConnectionsSection({
           <ActionMenu items={items} ariaLabel={t("actions.menu", { name: connection.name })} />
         </div>
         <AreaList areas={connection.summary.areas} />
+        {connection.summary.protocols ? (
+          <p className="claude-connection-meta">{tAccess(connection.summary.protocols.mask_names ? "summary.masked" : "summary.unmasked")}</p>
+        ) : null}
         <p className="claude-connection-meta">
           <span>{statusLine(connection)}</span>
           {usage ? <span>{usage}</span> : null}
@@ -164,13 +181,13 @@ export function ClaudeConnectionsSection({
     <section className={`${mobile ? "mobile-card" : "section-card"} connections-card claude-section`} aria-labelledby="claude-section-title">
       <div className="claude-section-head">
         <div>
-          <h2 id="claude-section-title" className="connections-card-title">{t("title")}</h2>
+          <h3 id="claude-section-title" className="connections-card-title">{t("title")}</h3>
           <p className="connections-card-description">
             {t("description")} <DocsLink page="claudeZugriff">{t("docsLink")}</DocsLink>
           </p>
         </div>
         {me.available ? (
-          <button type="button" className="button-primary" disabled={!canAdd} onClick={() => openWizard(null)}>
+          <button type="button" ref={connectRef} className="button-primary" disabled={!canAdd} onClick={() => openWizard(null)}>
             {t("actions.connect")}
           </button>
         ) : null}

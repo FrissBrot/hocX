@@ -1,9 +1,11 @@
 """Idempotente Einrichtung des lokalen Garage-S3 über die Admin-API v2.
 
 Läuft als Init-Container (storage-init) bei jedem Deployment: legt Layout, Zugangsschlüssel und
-Buckets an, falls sie fehlen, und ändert nie etwas an vorhandenen Daten. Zwei Schlüssel:
-- LOCAL_S3_ACCESS_KEY: Backend, Worker, Foto-Worker - Lesen/Schreiben auf beide Buckets.
+Buckets an, falls sie fehlen, und ändert nie etwas an vorhandenen Daten. Drei Schlüssel:
+- LOCAL_S3_ACCESS_KEY: Backend und Worker - Lesen/Schreiben auf beide Buckets.
 - LOCAL_S3_ABGABEBOX_ACCESS_KEY: öffentliche Abgabebox - nur ihr eigener Bucket.
+- LOCAL_S3_PHOTO_WORKER_ACCESS_KEY: Foto-Worker (dekodiert Bilder mit OpenCV) - nur Lesen, beide
+  Buckets (Galerie-Fotos aus Einreichungen liegen im Abgabebox-Bucket). Security-Audit M21/F-04.
 
 Nur Python-Standardbibliothek (läuft im Backend-Image).
 """
@@ -102,9 +104,23 @@ def allow(bucket_id: str, access_key: str, *, owner: bool) -> None:
     })
 
 
+def allow_read_only(bucket_id: str, access_key: str) -> None:
+    """Nur Lesen - Schreib- und Owner-Recht werden ausdrücklich entzogen (idempotent, auch falls
+    der Schlüssel früher einmal mehr bekommen hätte)."""
+    call("POST", "/v2/AllowBucketKey", {
+        "bucketId": bucket_id, "accessKeyId": access_key,
+        "permissions": {"read": True, "write": False, "owner": False},
+    })
+    call("POST", "/v2/DenyBucketKey", {
+        "bucketId": bucket_id, "accessKeyId": access_key,
+        "permissions": {"read": False, "write": True, "owner": True},
+    })
+
+
 def main() -> None:
     main_key, main_secret = os.environ.get("LOCAL_S3_ACCESS_KEY", ""), _read_secret("LOCAL_S3_SECRET_KEY")
     box_key, box_secret = os.environ.get("LOCAL_S3_ABGABEBOX_ACCESS_KEY", ""), _read_secret("LOCAL_S3_ABGABEBOX_SECRET_KEY")
+    photo_key, photo_secret = os.environ.get("LOCAL_S3_PHOTO_WORKER_ACCESS_KEY", ""), _read_secret("LOCAL_S3_PHOTO_WORKER_SECRET_KEY")
     main_bucket = os.environ.get("LOCAL_S3_BUCKET", "hocx-main")
     box_bucket = os.environ.get("LOCAL_S3_ABGABEBOX_BUCKET", "hocx-abgabebox")
     required = {"GARAGE_ADMIN_TOKEN": TOKEN, "LOCAL_S3_ACCESS_KEY": main_key, "LOCAL_S3_SECRET_KEY": main_secret}
@@ -127,6 +143,10 @@ def main() -> None:
     if box_key and box_secret:
         ensure_key("hocx-abgabebox", box_key, box_secret)
         allow(box_id, box_key, owner=False)
+    if photo_key and photo_secret:
+        ensure_key("hocx-photo-worker", photo_key, photo_secret)
+        allow_read_only(main_id, photo_key)
+        allow_read_only(box_id, photo_key)
     print("Lokales S3 bereit")
 
 

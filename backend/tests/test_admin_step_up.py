@@ -163,6 +163,8 @@ STEP_UP = {
     ("POST", "/api/admin/restores"): "backup-restore",
     # 1.7: «Verbindung jetzt prüfen» (Backups) und Aktionen im Vorfall
     ("POST", "/api/admin/backups/probe"): "backup-settings",
+    # 1.9.1: Skript der Notfallmappe (Struktur der Installation, Owner)
+    ("POST", "/api/admin/backups/recovery-kit/script"): "recovery-kit",
     ("POST", "/api/admin/auth-security/incidents/{incident_id}/notify-tenants"): "security-incident",
     ("POST", "/api/admin/auth-security/incidents/{incident_id}/revoke-device"): "security-incident",
     ("POST", "/api/admin/auth-security/incidents/{incident_id}/end-admin-sessions"): "security-incident",
@@ -198,6 +200,7 @@ EXEMPT = {
     ("POST", "/api/admin/restores/preview"): "nur Vorschau, ändert nichts",
     ("POST", "/api/admin/restores/{restore_id}/cancel"): _OPERATIONAL,
     ("POST", "/api/admin/backups"): "erstellt ein zusätzliches Backup",
+    ("POST", "/api/admin/backups/recovery-kit/confirm"): "vermerkt nur Zeitpunkt der abgelegten Notfallmappe; Audit-Log",
     ("PUT", "/api/admin/backups/sets/{set_id}/protection"): "nur schützen/verlängern (behält mehr); aufheben und verkürzen lehnt die Route ab -> .../protection/reduce",
     ("POST", "/api/admin/backups/restore-test"): "Probe-Wiederherstellung in isolierter Umgebung",
     ("POST", "/api/admin/backups/{job_id}/verify"): _OPERATIONAL,

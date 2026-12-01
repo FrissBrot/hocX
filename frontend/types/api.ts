@@ -1579,6 +1579,10 @@ export type ContainerStatusEntry = {
   cpu_percent: number | null;
   memory_bytes: number | null;
   memory_limit_bytes: number | null;
+  /** Davon aktiver Page-Cache (freigebbar); fehlt bei älteren Snapshots. */
+  memory_cache_bytes?: number | null;
+  /** Nicht freigebbarer Speicher (anon + shmem), Basis der Warnung "memory_high". */
+  memory_unreclaimable_bytes?: number | null;
   status: HealthStatus;
   reasons: string[];
 };
@@ -2597,6 +2601,7 @@ export type StorageProfile = {
   access_key_masked: string | null;
   has_secret_key: boolean;
   has_restricted_credentials: boolean;
+  has_readonly_credentials: boolean;
   tls_verify: boolean;
   has_ca_bundle: boolean;
   is_enabled: boolean;
@@ -2623,6 +2628,7 @@ export type StorageConnectionTest = {
   abgabebox: Record<string, boolean | number> | null;
   error: string | null;
   restricted_credentials: boolean;
+  readonly_credentials?: boolean;
 };
 
 export type StorageMigrationState =
@@ -2710,6 +2716,8 @@ export type StorageOverview = {
   write_fenced: boolean;
   fence_reason: string | null;
   credentials_key_configured: boolean;
+  /** PARSER_NETWORK_INTERNAL des Backends: true = Parser-Worker ohne Internet, externe Migrationsziele gesperrt. */
+  parser_network_internal: boolean;
   local_s3: { needed: boolean; reason: string; configured: boolean; requested_until: string | null };
   open_migration: StorageMigration | null;
   generations: StorageGeneration[];
@@ -2886,6 +2894,28 @@ export type BackupSettings = {
   updated_by_email: string | null;
   /** «Verbindung jetzt prüfen» (1.7, Migration 0291) */
   probe: BackupProbe;
+};
+
+/** Notfallmappe (1.9.1, Backups › Notfallmappe): nur Namen und Zeitpunkte, nie Werte. */
+export type RecoveryKitStatus = {
+  confirmed_at: string | null;
+  confirmed_by_email: string | null;
+  confirmed_version: string | null;
+  current_version: string | null;
+  keys_changed: boolean;
+  added_keys: string[];
+  removed_keys: string[];
+  key_fingerprint: string;
+  env_key_count: number;
+  secret_file_count: number;
+};
+
+export type RecoveryKitScript = {
+  script: string;
+  file_name: string;
+  key_fingerprint: string;
+  generated_at: string;
+  environment: "prod" | "test";
 };
 
 export type BackupProbeStepName = "read" | "write" | "lock";
@@ -3357,6 +3387,7 @@ export type StepUpMethod = "totp" | "passkey" | "password";
 
 export type StepUpOptions = {
   methods: StepUpMethod[];
+  preferred?: StepUpMethod | null;
   auth_time: string | null;
 };
 

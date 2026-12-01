@@ -3,6 +3,7 @@
 Gilt für **jede** Änderung, von Menschen und von AI-Agents (Claude Code, Codex, Gemini, Tabnine …).
 hocX ist mandantenfähig: der schwerste Fehler ist, dass ein Verein Daten eines anderen sieht oder
 ändert. Hintergrund und Ablauf: Wiki-Seite [Sicherheit](https://github.com/FrissBrot/hocX/wiki/Sicherheit).
+Akteure und Angriffsfläche: `security-audit/SECURITY_MODEL.md`; offene Funde mit Status: `security-audit/REGISTER.md`.
 
 Automatisch geprüft (nur neu eingeführte Verstösse): `python3 scripts/check-security-rules.py <Datei>`
 - nach jeder Dateiänderung durch Claude Code (Hook), im Pre-Commit-Hook und in der CI
@@ -37,6 +38,14 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
    Hintergrundjobs und ausdrücklich dafür gebaute Wege (geteilte Fotoalben, öffentliche Links)
    arbeiten. `tenant_scope_suspended(db)` nur für Prüfungen, die nichts Fremdes zurückgeben (Ja/Nein,
    Anzahl), immer mit `# rls-ok: <Begründung>`.
+   **Jede Session sagt, für wen sie arbeitet** (Security-Audit M8): Anfragen binden den Mandanten
+   des Kontos; Systempfade (Jobs, Worker, Plattform-Admin, Anmeldung, öffentliche Links) setzen
+   ausdrücklich einen Systemkontext mit festem Grund - `system_session("job:…")`,
+   `bind_system_scope(db, …)` bzw. Router-Abhängigkeit `system_scope_dependency(…)`
+   (`app/core/db.py`, `app/core/tenant_scope.py`). Ein Job, der je Mandant arbeitet, bindet diesen
+   Abschnitt mit `tenant_scope(db, tenant_id)`. Eine neue `SessionLocal()` ohne Bindung meldet der
+   Checker (`unbound-session`). Heute gilt «kein Kontext» noch als unbeschränkt; die Umstellung auf
+   «kein Kontext = keine Zeilen» folgt (M15).
 6. **Antwort ohne Existenz-Orakel:** fremde und nicht existierende IDs ergeben dieselbe Antwort
    (meist 404).
 
@@ -50,9 +59,14 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
    Mandanten gehört (vgl. `protocol_todo` vor `0131`) - im Zweifel per Trigger füllen.
 3. **SQL nur mit gebundenen Parametern** (`text("... :id")`, `{"id": value}`), nie als f-String
    mit Werten. f-Strings nur für feste Bezeichner aus dem Code, markiert mit `# sql-ok: <Begründung>`.
-4. Laufzeitrollen (`hocx_app`, `hocx_abgabebox`, `hocx_photo_worker`) bekommen nur die nötigen
-   Rechte, nie `SECURITY DEFINER`-Funktionen ohne `SET search_path`. Die Abgabebox liest nur über
-   ihren Link-Kontext (`abgabebox-backend/app/link_scope.py`).
+4. Laufzeitrollen (`hocx_app`, `hocx_abgabebox`, `hocx_photo_worker`, `hocx_connector`) bekommen nur
+   die nötigen Rechte, nie `SECURITY DEFINER`-Funktionen ohne `SET search_path`. Die Abgabebox liest
+   nur über ihren Link-Kontext (`abgabebox-backend/app/link_scope.py`). Der Claude-Connector hat die
+   eigene, nur lesende Rolle `hocx_connector` ohne Default-Rechte (0371): liest er eine neue
+   Tabelle, gibt eine Migration sie frei; eine Policy mit Rollenliste, die `hocx_app` nennt, nennt
+   auch `hocx_connector` (`tests/test_connector_db_role.py`).
+   Sicherheitsprotokolle (`audit_log`, `auth_event`, Vorfälle) sind für `hocx_app` append-only;
+   Aufbewahrung und Anonymisierung laufen nur über die schmalen DEFINER-Funktionen (0143, 0370).
 5. Migrationen, die bereits produktiv liefen, werden nicht geändert; Korrekturen als neue Revision.
 
 ## 3. Authentifizierung, Sessions, Requests

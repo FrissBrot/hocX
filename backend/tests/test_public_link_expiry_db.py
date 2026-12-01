@@ -123,6 +123,7 @@ def test_system_created_default_link_stays_unlimited(db):
     assert link.expires_at is None
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_expired_submission_link_is_invisible_to_the_abgabebox_role(db):
     """Abgelaufen = unbekannt: dieselben leeren Antworten wie für ein Token, das es nie gab."""
     tenant = make_tenant(db)
@@ -156,6 +157,7 @@ def test_abgabebox_role_still_cannot_read_the_expiry_column(db):
     assert error is not None
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_extending_the_expiry_makes_the_link_reachable_again(db):
     tenant = make_tenant(db)
     created = links.create_link(db, SubmissionLinkCreate(name="Eltern", expires_at=datetime.now(UTC) - timedelta(days=1)), tenant_id=tenant.id)

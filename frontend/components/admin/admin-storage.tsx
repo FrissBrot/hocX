@@ -11,7 +11,7 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { stepUpFetch } from "@/lib/admin-step-up";
-import { browserApiFetch } from "@/lib/api/client";
+import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import { formatDateTime, formatFileSize, formatTimestampDate } from "@/lib/utils/format";
 import {
@@ -64,6 +64,20 @@ function rangeText(t: TFunc, low: number | undefined, high: number | undefined):
   return t("estimate.minutes", { low: lowMinutes, high: highMinutes });
 }
 
+// Externe S3-Ziele erreichen die Parser-Worker nur mit PARSER_NETWORK_INTERNAL=false (Netz
+// parser-egress, docker-compose.release.yml). Das Backend sperrt Anlegen/Starten/Fortsetzen sonst
+// mit dem Code parser_network_internal; hier nur die Benutzerführung.
+export function needsParserRoute(provider: string | null | undefined): boolean {
+  return Boolean(provider) && provider !== "garage_local";
+}
+
+function errorText(error: unknown, t: TFunc): string {
+  if (error instanceof ApiError && (error.detail as { code?: string } | undefined)?.code === "parser_network_internal") {
+    return t("parserNetwork.blocked");
+  }
+  return error instanceof Error ? error.message : t("toast.failed");
+}
+
 function secondsSince(value: string | null): number | null {
   return value ? Math.max(0, (Date.now() - new Date(value).getTime()) / 1000) : null;
 }
@@ -112,7 +126,7 @@ export function AdminStorage({ initialOverview }: { initialOverview: StorageOver
       showToast(success, "success");
       await reload();
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("toast.failed"), "error");
+      showToast(errorText(error, t), "error");
     } finally {
       setBusy(null);
     }
@@ -162,6 +176,12 @@ export function AdminStorage({ initialOverview }: { initialOverview: StorageOver
 
       {!overview.credentials_key_configured ? <StatusBanner tone="error" message={t("banner.noCredentialsKey")} /> : null}
       {overview.write_fenced ? <StatusBanner tone="error" message={t("banner.fenced")} /> : null}
+      <StatusBanner
+        tone={overview.parser_network_internal && needsParserRoute(active.provider) ? "error" : "neutral"}
+        message={overview.parser_network_internal
+          ? (needsParserRoute(active.provider) ? t("parserNetwork.activeExternal") : t("parserNetwork.internal"))
+          : t("parserNetwork.open")}
+      />
 
       <section className="storage-hero" aria-label={t("active.title")}>
         <div className="storage-hero-grid">
@@ -243,7 +263,7 @@ export function AdminStorage({ initialOverview }: { initialOverview: StorageOver
         </ol>
       </section>
 
-      {migration ? <MigrationPanel migration={migration} t={t} locale={locale} busy={busy} run={run} /> : null}
+      {migration ? <MigrationPanel migration={migration} t={t} locale={locale} busy={busy} run={run} parserNetworkInternal={overview.parser_network_internal} /> : null}
 
       <section className="storage-section">
         <div className="storage-section-head">
@@ -416,6 +436,7 @@ function ProfileCard({ profile, t, locale, busy, migrationTarget, onTest, onEdit
             {!profile.is_enabled ? <Badge variant="neutral">{t("status.disabled")}</Badge> : null}
             {profile.pinned_generations.length && !profile.is_active ? <Badge variant="warning">{t("status.pinned")}</Badge> : null}
             {!filesystem && !profile.has_restricted_credentials ? <Badge variant="warning">{t("status.sharedCredentials")}</Badge> : null}
+            {!filesystem && !profile.has_readonly_credentials ? <Badge variant="warning">{t("status.photoWorkerFullAccess")}</Badge> : null}
             {profile.data_location ? <Badge variant={LOCATION_VARIANTS[profile.data_location]}>{t(`location.${profile.data_location}`)}</Badge> : null}
             {profile.server_side_encryption ? <Badge variant="neutral">{t("status.encrypted")}</Badge> : null}
           </div>
@@ -449,10 +470,13 @@ function ProfileCard({ profile, t, locale, busy, migrationTarget, onTest, onEdit
   );
 }
 
-function MigrationPanel({ migration, t, locale, busy, run }: {
+function MigrationPanel({ migration, t, locale, busy, run, parserNetworkInternal }: {
   migration: StorageMigration; t: TFunc; locale: string; busy: string | null;
   run: (key: string, request: () => Promise<unknown>, success: string) => Promise<void>;
+  parserNetworkInternal: boolean;
 }) {
+  // Start/Fortsetzen auf ein externes Ziel erst mit Route der Parser-Worker (Backend sperrt ebenfalls)
+  const parserBlocked = parserNetworkInternal && needsParserRoute(migration.target_provider);
   const confirm = useConfirm();
   const heartbeatAge = secondsSince(migration.heartbeat_at);
   const runtime = secondsSince(migration.started_at);
@@ -513,15 +537,16 @@ function MigrationPanel({ migration, t, locale, busy, run }: {
       </dl>
       {migration.needs_cutover_confirmation ? <StatusBanner tone="neutral" message={migration.reference_check?.missing_count ? t("migration.cutoverWithMissing", { count: migration.reference_check.missing_count }) : t("migration.cutoverReady")} /> : null}
       {migration.state === "rollback_required" ? <StatusBanner tone="error" message={t("migration.rollbackRequired")} /> : null}
+      {parserBlocked && ["awaiting_confirmation", "paused"].includes(migration.state) ? <StatusBanner tone="warning" message={t("parserNetwork.blocked")} /> : null}
       <div className="table-actions">
         {migration.state === "awaiting_confirmation" ? (
-          <button type="button" className="button-primary" disabled={busy !== null} onClick={() => void action("start", "start", t("confirm.startLive"))}>{t("actions.start")}</button>
+          <button type="button" className="button-primary" disabled={busy !== null || parserBlocked} onClick={() => void action("start", "start", t("confirm.startLive"))}>{t("actions.start")}</button>
         ) : null}
         {migration.needs_cutover_confirmation ? (
           <button type="button" className="button-primary" disabled={busy !== null} onClick={() => void action("confirmCutover", "confirm-cutover", t("confirm.cutover"))}>{t("actions.confirmCutover")}</button>
         ) : null}
         {canInterrupt && migration.state === "paused" ? (
-          <button type="button" className="button-secondary" disabled={busy !== null} onClick={() => void action("resume", "resume", t("confirm.resume"))}>{t("actions.resume")}</button>
+          <button type="button" className="button-secondary" disabled={busy !== null || parserBlocked} onClick={() => void action("resume", "resume", t("confirm.resume"))}>{t("actions.resume")}</button>
         ) : null}
         {canInterrupt && !["paused", "pending", "preflight", "awaiting_confirmation"].includes(migration.state) ? (
           <button type="button" className="button-secondary" disabled={busy !== null} onClick={() => void action("pause", "pause", t("confirm.pause"))}>{t("actions.pause")}</button>
@@ -562,6 +587,7 @@ function MigrationPanel({ migration, t, locale, busy, run }: {
 type ProfileForm = {
   name: string; provider: StorageProvider; endpoint_url: string; region: string; bucket: string; abgabebox_bucket: string; prefix: string;
   addressing_style: "auto" | "path" | "virtual"; access_key: string; secret_key: string; restricted_access_key: string; restricted_secret_key: string;
+  readonly_access_key: string; readonly_secret_key: string;
   tls_verify: boolean; ca_bundle_pem: string; is_enabled: boolean;
   data_location: StorageDataLocation | ""; transfer_basis: string; location_confirmed: boolean; server_side_encryption: boolean;
 };
@@ -572,6 +598,7 @@ function ProfileModal({ t, profile, onClose, onSaved }: { t: TFunc; profile: Sto
     name: profile?.name ?? "", provider: (profile?.provider as StorageProvider) ?? "hetzner", endpoint_url: profile?.endpoint_url ?? "",
     region: profile?.region ?? "", bucket: profile?.bucket ?? "", abgabebox_bucket: profile?.abgabebox_bucket ?? "", prefix: profile?.prefix ?? "",
     addressing_style: profile?.addressing_style ?? "auto", access_key: "", secret_key: "", restricted_access_key: "", restricted_secret_key: "",
+    readonly_access_key: "", readonly_secret_key: "",
     tls_verify: profile?.tls_verify ?? true, ca_bundle_pem: "", is_enabled: profile?.is_enabled ?? true,
     data_location: profile?.data_location ?? "", transfer_basis: profile?.transfer_basis ?? "", location_confirmed: false,
     server_side_encryption: profile?.server_side_encryption ?? false,
@@ -600,7 +627,7 @@ function ProfileModal({ t, profile, onClose, onSaved }: { t: TFunc; profile: Sto
         abgabebox_bucket: form.abgabebox_bucket || null, prefix: form.prefix, addressing_style: form.addressing_style,
       });
     }
-    for (const key of ["access_key", "secret_key", "restricted_access_key", "restricted_secret_key", "ca_bundle_pem"] as const) {
+    for (const key of ["access_key", "secret_key", "restricted_access_key", "restricted_secret_key", "readonly_access_key", "readonly_secret_key", "ca_bundle_pem"] as const) {
       if (form[key] !== "") payload[key] = form[key];
     }
     try {
@@ -665,6 +692,13 @@ function ProfileModal({ t, profile, onClose, onSaved }: { t: TFunc; profile: Sto
             <input className="input" type="password" value={form.restricted_secret_key} autoComplete="new-password" onChange={(e) => update("restricted_secret_key", e.target.value)} /></label>
         </div>
         <span className="field-help">{t("profileForm.restrictedHelp")}</span>
+        <div className="two-col">
+          <label className="field-stack"><span className="field-label">{t("profileForm.readonlyAccessKey")}</span>
+            <input className="input" value={form.readonly_access_key} autoComplete="off" onChange={(e) => update("readonly_access_key", e.target.value)} /></label>
+          <label className="field-stack"><span className="field-label">{t("profileForm.readonlySecretKey")}</span>
+            <input className="input" type="password" value={form.readonly_secret_key} autoComplete="new-password" onChange={(e) => update("readonly_secret_key", e.target.value)} /></label>
+        </div>
+        <span className="field-help">{t("profileForm.readonlyHelp")}</span>
         <label className="checkbox-row"><input type="checkbox" checked={form.tls_verify} onChange={(e) => update("tls_verify", e.target.checked)} /><span>{t("profileForm.tlsVerify")}</span></label>
         <label className="field-stack"><span className="field-label">{t("profileForm.caBundle")}</span>
           <textarea className="input" rows={3} value={form.ca_bundle_pem} placeholder={profile?.has_ca_bundle ? t("profileForm.caBundleStored") : "-----BEGIN CERTIFICATE-----"} onChange={(e) => update("ca_bundle_pem", e.target.value)} /></label>
@@ -717,6 +751,7 @@ function StartMigrationModal({ t, overview, activeGeneration, busy, onTest, onCl
   const selected = candidates.find((p) => p.id === target);
   const tested = Boolean(selected?.last_test_ok);
   const testState = !selected ? "missing" : tested ? "ok" : selected.last_test_at ? "failed" : "missing";
+  const parserBlocked = overview.parser_network_internal && needsParserRoute(selected?.provider);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -729,7 +764,7 @@ function StartMigrationModal({ t, overview, activeGeneration, busy, onTest, onCl
       showToast(t("toast.migrationCreated"), "success");
       onSaved();
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("toast.failed"), "error");
+      showToast(errorText(error, t), "error");
     } finally {
       setSaving(false);
     }
@@ -814,13 +849,14 @@ function StartMigrationModal({ t, overview, activeGeneration, busy, onTest, onCl
             <label className="checkbox-row"><input type="checkbox" checked={autoCutover} onChange={(e) => setAutoCutover(e.target.checked)} /><span>{t("startForm.autoCutover")}</span></label>
           </div>
         </details>
+        {parserBlocked ? <StatusBanner tone="warning" message={t("parserNetwork.blocked")} /> : null}
         <p className="muted">{t("startForm.nextStep")}</p>
         {selected?.data_location === "third_country" ? (
           <label className="checkbox-row"><input type="checkbox" checked={confirmThirdCountry} onChange={(e) => setConfirmThirdCountry(e.target.checked)} /><span>{t("startForm.confirmThirdCountry")}</span></label>
         ) : null}
         <div className="modal-actions">
           <button type="button" className="button-ghost" onClick={onClose}>{t("actions.close")}</button>
-          <button type="submit" className="button-primary" disabled={!target || saving || !tested || (selected?.data_location === "third_country" && !confirmThirdCountry)}>{t("actions.prepareMigration")}</button>
+          <button type="submit" className="button-primary" disabled={!target || saving || !tested || parserBlocked || (selected?.data_location === "third_country" && !confirmThirdCountry)}>{t("actions.prepareMigration")}</button>
         </div>
       </ModalSaveForm>
     </Modal>

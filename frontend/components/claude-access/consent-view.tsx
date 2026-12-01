@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { AreaList, ConfigSummaryList } from "@/components/claude-access/shared";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
+import { connectionsHref } from "@/lib/calendar-feeds";
 import { apiErrorCode } from "@/lib/api/error-message";
 import { approveClaudeConsent, denyClaudeConsent, inspectClaudeConsent } from "@/lib/claude-access/api";
 import { isSafeConsentRedirect } from "@/lib/claude-access/config";
@@ -120,7 +121,7 @@ export function ClaudeConsentView() {
           </div>
           <StatusBanner tone="error" message={t(`errors.${code}`)} />
           <div className="table-actions table-actions-start">
-            <a className="button-secondary" href="/connections">{t("toConnections")}</a>
+            <a className="button-secondary" href={connectionsHref("claude")}>{t("toConnections")}</a>
           </div>
         </section>
       </main>
@@ -153,7 +154,7 @@ export function ClaudeConsentView() {
               <button type="button" className="button-ghost" disabled={busy !== null} onClick={() => void decide("deny")}>
                 {t("deny")}
               </button>
-              <a className="button-primary" href="/connections">{t("toConnections")}</a>
+              <a className="button-primary" href={connectionsHref("claude")}>{t("toConnections")}</a>
             </div>
           </>
         ) : (

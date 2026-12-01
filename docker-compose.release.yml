@@ -2,10 +2,10 @@ services:
   db:
     image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
     restart: unless-stopped
-    # default wie bisher; media für den media-worker (internes Netz ohne Internet, 1.8.0)
+    # Nur das interne Netz database (Netzplan 1.9.1, siehe networks: am Dateiende): kein Internet,
+    # erreichbar nur für die Dienste mit Datenbankzugang - nicht für Frontends, docs und ClamAV.
     networks:
-      - default
-      - media
+      - database
     # Audit I1, 2026-08-16: this file had NO resource limits at all, unlike
     # docker-compose.yml (dev) after M28 - a runaway container here could take down the
     # whole host with nothing to stop it. Values mirror docker-compose.yml's equivalents.
@@ -14,6 +14,17 @@ services:
     # discovered alongside.
     mem_limit: 1536m
     cpus: 2.0
+    # max_connections 150 plus Hintergrundprozesse und parallele Abfrage-Worker (E-05)
+    pids_limit: 512
+    # Security-Audit 2026-11-28, E-04: Root-Dateisystem nur lesend (Daten im Volume, Socket und
+    # Temporäres im RAM), no-new-privileges (gosu wechselt per Capability, ohne setuid-Bit).
+    # Live geprüft: Init, Neustart, pg_dump, pg_stat_statements, CREATE INDEX.
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+      - /var/run/postgresql:rw,noexec,nosuid,nodev,size=8m
     # Review M1 (ARP-Spoofing im Compose-Netz): ohne NET_RAW. Nur die Rechte, die der offizielle
     # Postgres-Entrypoint braucht (Datenverzeichnis anlegen/chownen, mit gosu zum Benutzer postgres
     # wechseln); live geprüft: Init, Neustart, pg_dump, pg_stat_statements.
@@ -83,10 +94,27 @@ services:
       retries: 10
 
   redis:
-    image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+    image: redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
     restart: unless-stopped
     mem_limit: 256m
     cpus: 0.5
+    pids_limit: 64
+    # Security-Audit 2026-11-28, E-04: ohne Standard-Capabilities (nur chown der Konfiguration und
+    # Wechsel auf den Benutzer redis im Entrypoint), Root-Dateisystem nur lesend, no-new-privileges.
+    # /data (RDB-Abzug) im RAM: lag bisher im Container-Dateisystem und ging schon bei jedem
+    # Neuerstellen verloren; Redis hält nur kurzlebige Zustände (MFA-Flows, Sperrzähler).
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+      - /data:rw,noexec,nosuid,nodev,size=256m
     logging:
       driver: json-file
       options:
@@ -130,6 +158,7 @@ services:
     restart: unless-stopped
     mem_limit: 64m
     cpus: 0.25
+    pids_limit: 128
     read_only: true
     cap_drop:
       - ALL
@@ -141,17 +170,105 @@ services:
       CONTAINERS: 1
       PING: 1
       VERSION: 1
+      # Das Image gibt /events ohne Angabe frei (Vorgabe EVENTS=1); das Backend braucht keine
+      # Ereignisse (Security-Audit 2026-11-28, Nebenbefund Q9; scripts/tests/test_socket_proxy_live.sh).
+      EVENTS: 0
       POST: 0
       LOG_LEVEL: warning
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
       - docker-api
+    # E-07: Lebenszeichen über die freigegebene Route /_ping (wget ist im Image)
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2375/_ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     logging:
       driver: json-file
       options:
         max-size: "10m"
         max-file: "3"
+
+  # Einmal-Dienst für die Datenbankmigration (Security-Audit 2026-11-28, M1 / A-01, F-01, D-03):
+  # deploy.sh startet ihn im Wartungsfenster vor den Dauerdiensten (`run --rm migrate alembic …
+  # upgrade head`), er beendet sich danach. Nur er bekommt die Owner-URL (database_url) und die
+  # Passwörter der Laufzeitrollen, die Migrationen 0001/0067/0260 beim Anlegen setzen; kein
+  # Dauerdienst ausser dem backup-worker (Dump/Restore) hält die Owner-URL. Profil tools: `up -d`
+  # startet ihn nie (auch nicht beim Rollback der Images). Gleiches Image wie das Backend, damit
+  # Migration und App immer zum selben (signierten) Release gehören.
+  # Neue Secrets einer Migration (z. B. eine weitere Rolle) gehören hierher, nicht ins Backend.
+  migrate:
+    image: ${HOCX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}}
+    profiles: ["tools"]
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    # Wie bisher das Backend, in dem die Migration lief (grosse Datenmigrationen)
+    mem_limit: 4096m
+    cpus: 2.0
+    pids_limit: 128
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,mode=1777,size=64m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      # Ohne Sitzungen und secret_crypto (SECRETLESS_PROCESS_KINDS): AUTH_SECRET/ADMIN_AUTH_SECRET
+      # sind Zufallswerte je Prozess. Für Images vor 1.9.1 reicht deploy.sh Wegwerfwerte durch.
+      HOCX_PROCESS_KIND: migrate
+      HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
+      PYTHONPATH: /app
+      DATABASE_URL_FILE: /run/secrets/database_url
+      APP_DB_PASSWORD_FILE: /run/secrets/app_db_password
+      ABGABEBOX_DB_PASSWORD_FILE: /run/secrets/abgabebox_db_password
+      # Migration 0067 legt hocx_photo_worker an, 0260 die Import-Rolle hocx_geo (Foto-Standorte).
+      PHOTO_WORKER_DB_PASSWORD_FILE: /run/secrets/photo_worker_db_password
+      GEO_DB_PASSWORD_FILE: /run/secrets/geo_db_password
+      # Migration 0371 legt die Rolle des Claude-Connectors an (hocx_connector, 1.9.1); auch für den
+      # Rollenpasswort-Abgleich (app.db_role_passwords).
+      CONNECTOR_DB_PASSWORD_FILE: /run/secrets/connector_db_password
+      # Migration 0168 (Neuinstallation): eingebautes Profil «lokales S3» mit verschlüsselten Schlüsseln.
+      HOCX_SERVER_LOCATION: ${HOCX_SERVER_LOCATION:-ch}
+      STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
+      LOCAL_S3_ENDPOINT: http://local-s3:3900
+      LOCAL_S3_BUCKET: hocx-main
+      LOCAL_S3_ABGABEBOX_BUCKET: hocx-abgabebox
+      LOCAL_S3_ACCESS_KEY: ${LOCAL_S3_ACCESS_KEY}
+      LOCAL_S3_SECRET_KEY_FILE: /run/secrets/local_s3_secret_key
+      LOCAL_S3_ABGABEBOX_ACCESS_KEY: ${LOCAL_S3_ABGABEBOX_ACCESS_KEY}
+      LOCAL_S3_ABGABEBOX_SECRET_KEY_FILE: /run/secrets/local_s3_abgabebox_secret_key
+      # Nur für `python -m app.secret_rotation_cli rekey-data` nach einer Rotation von
+      # DATA_ENCRYPTION_KEY (deploy.sh, RUNBOOK «Secrets rotieren»); keine Migration nutzt sie.
+      DATA_ENCRYPTION_KEY_FILE: /run/secrets/data_encryption_key
+      DATA_ENCRYPTION_KEY_PREVIOUS_FILE: /run/secrets/data_encryption_key_previous
+    secrets:
+      - database_url
+      - app_db_password
+      - abgabebox_db_password
+      - photo_worker_db_password
+      - geo_db_password
+      - connector_db_password
+      - storage_credentials_key
+      - local_s3_secret_key
+      - local_s3_abgabebox_secret_key
+      - data_encryption_key
+      - data_encryption_key_previous
+    # Nur die Datenbank: kein Traefik, kein S3, kein Redis, keine Docker-API, kein Internet.
+    networks:
+      - database
+    depends_on:
+      db:
+        condition: service_healthy
 
   backend:
     image: ${HOCX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}}
@@ -161,6 +278,7 @@ services:
     # Concurrency-Audit (Paket 10) ihr eigenes Budget im Dienst job-worker.
     mem_limit: 4096m
     cpus: 2.5
+    pids_limit: 1024
     init: true
     read_only: true
     cap_drop:
@@ -174,22 +292,25 @@ services:
         max-file: "3"
     environment:
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
-      DATABASE_URL_FILE: /run/secrets/database_url
+      # Nur die eingeschränkte Rolle hocx_app. Owner-URL und Rollenpasswörter hat ab 1.9.1 allein
+      # der Einmal-Dienst migrate (Security-Audit 2026-11-28, M1; scripts/tests/test_release_config.sh).
       APP_DATABASE_URL_FILE: /run/secrets/app_database_url
-      APP_DB_PASSWORD_FILE: /run/secrets/app_db_password
+      # Kennung des Release-Stacks (1.9.1): sieht das Backend hier trotzdem Owner-URL oder
+      # Rollenpasswörter (z. B. über docker-compose.local.yml), bricht es den Start ab
+      # (app/core/db_role_guard.py). Nur hier gesetzt, nie in der Quellcode-Instanz.
+      HOCX_RELEASE_STACK: "true"
       AUTH_SECRET_FILE: /run/secrets/auth_secret
+      # Signiert nur noch Admin-Sitzungen (1.9.1, M5/F-03); _PREVIOUS während einer Rotation.
       ADMIN_AUTH_SECRET_FILE: /run/secrets/admin_auth_secret
+      ADMIN_AUTH_SECRET_PREVIOUS_FILE: /run/secrets/admin_auth_secret_previous
+      # Gespeicherte Geheimnisse (secret_crypto) und Kamera-Kürzel, unabhängig von ADMIN_AUTH_SECRET
+      DATA_ENCRYPTION_KEY_FILE: /run/secrets/data_encryption_key
+      DATA_ENCRYPTION_KEY_PREVIOUS_FILE: /run/secrets/data_encryption_key_previous
+      CAMERA_SERIAL_KEY_FILE: /run/secrets/camera_serial_key
       # Nachweis «über den Admin-Entrypoint» (SEC-AUTH-001, app/core/admin_gate.py). Nur das Backend
       # prüft ihn; Traefik bekommt den Wert über infra/traefik/dynamic/admin-gate.yml (deploy.sh).
       ADMIN_GATE_SECRET_FILE: /run/secrets/admin_gate_secret
       INITIAL_ADMIN_PASSWORD_FILE: /run/secrets/initial_admin_password
-      ABGABEBOX_DB_PASSWORD_FILE: /run/secrets/abgabebox_db_password
-      # Migration 0067 creates the hocx_photo_worker role (see photo-analysis-worker/) -
-      # needed here too since deploy.sh runs `alembic upgrade head` through this service
-      # (`run --rm backend alembic …`); the image's own CMD only starts uvicorn.
-      PHOTO_WORKER_DB_PASSWORD_FILE: /run/secrets/photo_worker_db_password
-      # Migration 0260 legt die Import-Rolle hocx_geo an (Foto-Standorte)
-      GEO_DB_PASSWORD_FILE: /run/secrets/geo_db_password
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
       EXPORT_ROOT: /app/storage/exports
@@ -213,7 +334,14 @@ services:
       CLAUDE_CONNECTOR_DOMAIN: ${CLAUDE_CONNECTOR_DOMAIN:-}
       CLAUDE_CONNECTOR_CONSENT_URL: ${CLAUDE_CONNECTOR_CONSENT_URL:-}
       DOCKER_API_URL: http://docker-socket-proxy:2375
+      # X-Forwarded-For nur von Traefik auswerten, nicht von jedem Container im Netz (M16/E-03,
+      # app/core/client_ip.py). Leer setzen (TRUSTED_PROXY_HOSTS=) = alte Netzbereich-Regel.
+      TRUSTED_PROXY_HOSTS: ${TRUSTED_PROXY_HOSTS-traefik}
+      # Für die Prüfung «Netz der Parser-Worker» (/admin/system): externes S3-Profil ohne Route?
+      PARSER_NETWORK_INTERNAL: ${PARSER_NETWORK_INTERNAL:-true}
       TRAEFIK_DYNAMIC_CONFIG_DIR: /app/traefik_dynamic
+      # Host-eigene Dateien dort (wie deploy.sh); sonst meldet /admin/system sie als unbekannt (E-06)
+      TRAEFIK_HOST_DYNAMIC_FILES: ${TRAEFIK_HOST_DYNAMIC_FILES:-}
       ROUTER_PREFIX: ${ROUTER_PREFIX:-hocx}
       TRAEFIK_MIDDLEWARE_PREFIX: ${ROUTER_PREFIX:-hocx}-
       DOMAIN_HEALTH_CHECK_INTERVAL_MINUTES: ${DOMAIN_HEALTH_CHECK_INTERVAL_MINUTES:-5}
@@ -238,6 +366,13 @@ services:
       AUTH_SESSION_COOKIE: ${AUTH_SESSION_COOKIE:-hocx_session}
       AUTH_SECURE_COOKIES: ${AUTH_SECURE_COOKIES:-true}
       ADMIN_SESSION_TTL_HOURS: ${ADMIN_SESSION_TTL_HOURS:-12}
+      # 1.9.1 (Security-Audit D-01/D-02/D-05, B-02): Schwellen der Erkennung, Frist für den ersten
+      # Admin-Passkey, Überwachung des Alarmkanals (Standardwerte aus app/core/config.py)
+      ADMIN_PASSKEY_SETUP_HOURS: ${ADMIN_PASSKEY_SETUP_HOURS:-72}
+      AUTH_ALERT_AUTHZ_DENIALS: ${AUTH_ALERT_AUTHZ_DENIALS:-30}
+      AUTH_ALERT_STEPUP_FAILURES: ${AUTH_ALERT_STEPUP_FAILURES:-5}
+      ALERT_HEARTBEAT_DAYS: ${ALERT_HEARTBEAT_DAYS:-7}
+      ALERT_STATUS_POLL_MAX_MINUTES: ${ALERT_STATUS_POLL_MAX_MINUTES:-15}
       ADMIN_SESSION_COOKIE: ${ADMIN_SESSION_COOKIE:-hocx_admin_session}
       CLAMAV_PORT: ${CLAMAV_PORT:-3310}
       # Read only by scripts/seed_test_tenant.py (backend/app/core/config.py never touches
@@ -346,18 +481,19 @@ services:
       LOCAL_S3_SECRET_KEY_FILE: /run/secrets/local_s3_secret_key
       LOCAL_S3_ABGABEBOX_ACCESS_KEY: ${LOCAL_S3_ABGABEBOX_ACCESS_KEY}
       LOCAL_S3_ABGABEBOX_SECRET_KEY_FILE: /run/secrets/local_s3_abgabebox_secret_key
+      LOCAL_S3_PHOTO_WORKER_ACCESS_KEY: ${LOCAL_S3_PHOTO_WORKER_ACCESS_KEY}
+      LOCAL_S3_PHOTO_WORKER_SECRET_KEY_FILE: /run/secrets/local_s3_photo_worker_secret_key
     secrets:
-      - database_url
       - app_database_url
-      - app_db_password
       - auth_secret
       - auth_secret_previous
       - admin_auth_secret
+      - admin_auth_secret_previous
+      - data_encryption_key
+      - data_encryption_key_previous
+      - camera_serial_key
       - admin_gate_secret
       - initial_admin_password
-      - abgabebox_db_password
-      - photo_worker_db_password
-      - geo_db_password
       - storage_credentials_key
       - export_encryption_key
       - cloud_import_token_key
@@ -369,10 +505,12 @@ services:
       - cloud_import_dropbox_app_secret
       - local_s3_secret_key
       - local_s3_abgabebox_secret_key
+      - local_s3_photo_worker_secret_key
       - redis_password
     networks:
       - edge
-      - default
+      - database
+      - scan
       - docker-api
       - storage
       - cache
@@ -532,6 +670,7 @@ services:
     restart: unless-stopped
     mem_limit: 1280m
     cpus: 1.5
+    pids_limit: 256
     init: true
     read_only: true
     cap_drop:
@@ -558,8 +697,9 @@ services:
       - photo_worker_database_url
       - storage_credentials_key
     networks:
-      - default
+      - database
       - storage
+      - parser-egress
     depends_on:
       backend:
         condition: service_healthy
@@ -567,9 +707,9 @@ services:
   frontend:
     image: ${HOCX_FRONTEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-frontend:${HOCX_VERSION}}
     restart: unless-stopped
-    # Review M1: im Netz edge für Traefik, im Standardnetz für Backend/Datenbank
+    # Nur edge (Traefik und Backend-API über http://backend:8000); seit 1.9.1 ohne Weg zur Datenbank
+    # (Security-Audit 2026-11-28, M16/E-03).
     networks:
-      - default
       - edge
     # Runs a pre-built image's `next start` here (no runtime build, unlike the dev
     # compose's frontend - see its mem_limit comment there), so this is lighter
@@ -577,6 +717,7 @@ services:
     # backend's OOM fix now that the host has 16GB/8 cores.
     mem_limit: 1024m
     cpus: 1.5
+    pids_limit: 512
     init: true
     read_only: true
     cap_drop:
@@ -669,12 +810,13 @@ services:
   admin-frontend:
     image: ${HOCX_FRONTEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-frontend:${HOCX_VERSION}}
     restart: unless-stopped
-    # Review M1: im Netz edge für Traefik, im Standardnetz für Backend/Datenbank
+    # Nur edge (Traefik und Backend-API über http://backend:8000); seit 1.9.1 ohne Weg zur Datenbank
+    # (Security-Audit 2026-11-28, M16/E-03).
     networks:
-      - default
       - edge
     mem_limit: 512m
     cpus: 0.75
+    pids_limit: 256
     init: true
     read_only: true
     cap_drop:
@@ -722,10 +864,11 @@ services:
 
   # Lokales S3 (Garage) - siehe docker-compose.yml und docs-site/docs/technik/storage/lokales-s3.md.
   local-s3:
-    image: dxflrs/garage:v2.5.0@sha256:677e5b758e4425a325b811c425c026bf35a4bf42f7ddbaa773de3f4fd779a5a5
+    image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
     restart: unless-stopped
     mem_limit: 512m
     cpus: 1.0
+    pids_limit: 256
     read_only: true
     cap_drop:
       - ALL
@@ -761,6 +904,10 @@ services:
   storage-init:
     image: ${HOCX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}}
     restart: "no"
+    # Einmaliger kurzer Lauf (E-05: auch hier Grenzen)
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
     read_only: true
     cap_drop:
       - ALL
@@ -777,11 +924,14 @@ services:
       LOCAL_S3_SECRET_KEY_FILE: /run/secrets/local_s3_secret_key
       LOCAL_S3_ABGABEBOX_ACCESS_KEY: ${LOCAL_S3_ABGABEBOX_ACCESS_KEY}
       LOCAL_S3_ABGABEBOX_SECRET_KEY_FILE: /run/secrets/local_s3_abgabebox_secret_key
+      LOCAL_S3_PHOTO_WORKER_ACCESS_KEY: ${LOCAL_S3_PHOTO_WORKER_ACCESS_KEY}
+      LOCAL_S3_PHOTO_WORKER_SECRET_KEY_FILE: /run/secrets/local_s3_photo_worker_secret_key
       GARAGE_CAPACITY: ${GARAGE_CAPACITY:-100G}
     secrets:
       - garage_admin_token
       - local_s3_secret_key
       - local_s3_abgabebox_secret_key
+      - local_s3_photo_worker_secret_key
     volumes:
       - ./infra/garage/bootstrap.py:/bootstrap/bootstrap.py:ro
     # Admin-API lauscht nur auf 127.0.0.1 im local-s3-Container (infra/garage/garage.toml).
@@ -795,6 +945,7 @@ services:
     restart: unless-stopped
     mem_limit: 1024m
     cpus: 1.0
+    pids_limit: 256
     init: true
     read_only: true
     cap_drop:
@@ -814,13 +965,9 @@ services:
       # Nur die eingeschränkte App-Rolle (app/core/db.py nutzt APP_DATABASE_URL), nie die Owner-URL
       # (Security-Audit 2026-11-28, F-02): kein Codepfad des Workers braucht sie.
       APP_DATABASE_URL_FILE: /run/secrets/app_database_url
-      # Ab 1.6.2 ungenutzt: der Prozess ersetzt beide durch Zufallswerte (SECRETLESS_PROCESS_KINDS,
-      # app/core/config.py). Sie bleiben für dieses eine Release verdrahtet, weil deploy.sh bei
-      # einem Rollback die Images von 1.6.1 mit dieser Compose-Datei startet und deren
-      # storage-worker ohne die Werte mit «FATAL: AUTH_SECRET …» abbricht. Mit dem nächsten Release
-      # hier und unter secrets entfernen (scripts/tests/test_release_config.sh, WORKER_SECRETS_PHASE_2).
-      AUTH_SECRET_FILE: /run/secrets/auth_secret
-      ADMIN_AUTH_SECRET_FILE: /run/secrets/admin_auth_secret
+      # Kein AUTH_SECRET/ADMIN_AUTH_SECRET (seit 1.9.1 auch nicht mehr eingebunden, F-02): der Prozess
+      # nutzt Zufallswerte (SECRETLESS_PROCESS_KINDS). Für einen Rollback auf Images vor 1.9.1 hängt
+      # deploy.sh docker-compose.legacy-secrets.yml an.
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
       EXPORT_ROOT: /app/storage/exports
@@ -831,8 +978,6 @@ services:
       STORAGE_FALLBACK_DAYS: ${STORAGE_FALLBACK_DAYS:-14}
     secrets:
       - app_database_url
-      - auth_secret
-      - admin_auth_secret
       - storage_credentials_key
     volumes:
       - ${HOCX_STORAGE_PATH:-./storage}:/app/storage
@@ -841,8 +986,9 @@ services:
       # Ziel von scripts/backup_storage.sh (Objekt-Backup, siehe docs technik/storage/backup.md)
       - ./backups/storage:/app/backups/storage
     networks:
-      - default
+      - database
       - storage
+      - egress
     depends_on:
       backend:
         condition: service_healthy
@@ -884,10 +1030,10 @@ services:
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
       HOCX_VERSION: ${HOCX_VERSION}
       DATABASE_URL_FILE: /run/secrets/database_url
-      # Ab 1.6.2 ungenutzt (SESSIONLESS_PROCESS_KINDS: Zufallswert je Prozess); bleibt für dieses
-      # eine Release wegen des Rollbacks auf 1.6.1 verdrahtet - siehe storage-worker.
-      AUTH_SECRET_FILE: /run/secrets/auth_secret
-      ADMIN_AUTH_SECRET_FILE: /run/secrets/admin_auth_secret
+      # Kein AUTH_SECRET/ADMIN_AUTH_SECRET (1.9.1, F-02/F-03): ntfy-Token und Mandanten-
+      # Wiederherstellung entschlüsseln mit DATA_ENCRYPTION_KEY (secret_crypto).
+      DATA_ENCRYPTION_KEY_FILE: /run/secrets/data_encryption_key
+      DATA_ENCRYPTION_KEY_PREVIOUS_FILE: /run/secrets/data_encryption_key_previous
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
       EXPORT_ROOT: /app/storage/exports
@@ -918,8 +1064,8 @@ services:
       BACKUP_STORAGEBOX_QUOTA_BYTES: ${BACKUP_STORAGEBOX_QUOTA_BYTES:-0}
     secrets:
       - database_url
-      - auth_secret
-      - admin_auth_secret
+      - data_encryption_key
+      - data_encryption_key_previous
       - storage_credentials_key
       - backup_ssh_key
       - backup_passphrase
@@ -933,8 +1079,9 @@ services:
       - ${HOCX_STORAGE_PATH:-./storage}/abgabebox-uploads:/app/abgabebox-storage
       - ./storage-local/work:/app/storage-local/work
     networks:
-      - default
+      - database
       - storage
+      - egress
     depends_on:
       backend:
         condition: service_healthy
@@ -954,9 +1101,10 @@ services:
 
   # Dokument-Worker: PDF-Konvertierung (LibreOffice) und Textextraktion, Backend-Image. Verarbeitet
   # nicht vertrauenswürdige Dateien - read_only, ohne Capabilities, ohne Ports, knappes Budget.
-  # Netz: default (Datenbank) und storage (lokales S3); bei einem externen S3-Profil braucht er
-  # zusätzlich ausgehenden Zugang dorthin. LibreOffice selbst lädt keine externen Inhalte
-  # (siehe app/services/documents/convert.py).
+  # Netz (1.9.1, M2/C-01): database und storage, beide intern - kein Internet. Mit einem externen
+  # S3-Profil braucht er eine Route dorthin: PARSER_NETWORK_INTERNAL=false (Netz parser-egress).
+  # LibreOffice selbst lädt keine externen Inhalte (app/services/documents/convert.py); die
+  # Kindprozesse laufen zusätzlich unter Landlock (app/services/documents/sandbox.py).
   document-worker:
     image: ${HOCX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}}
     restart: unless-stopped
@@ -999,8 +1147,9 @@ services:
       - ${HOCX_STORAGE_PATH:-./storage}/abgabebox-uploads:/app/abgabebox-storage
       - ./storage-local/work:/app/storage-local/work
     networks:
-      - default
+      - database
       - storage
+      - parser-egress
     depends_on:
       backend:
         condition: service_healthy
@@ -1012,9 +1161,9 @@ services:
 
   # Galerie-Videos (app/workers/media_worker.py, 1.8.0): ffprobe/ffmpeg auf nicht vertrauenswürdigen
   # Videos nur hier und nur in der Sandbox (services/documents/sandbox.py). Nur app_database_url und
-  # storage_credentials_key, read_only, ohne Capabilities, ohne Internet (Netze media und storage,
+  # storage_credentials_key, read_only, ohne Capabilities, ohne Internet (Netze database und storage,
   # beide internal). Gemessen (WP0): 4K-HEVC → 1080p H.264 ~2.6x Echtzeit bei 1.5 CPU, Spitze ~0.8 GB.
-  # Hinweis: mit einem externen S3-Speicherprofil braucht der Dienst eine Route dorthin.
+  # Mit einem externen S3-Speicherprofil braucht der Dienst eine Route dorthin: PARSER_NETWORK_INTERNAL=false.
   media-worker:
     image: ${HOCX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}}
     restart: unless-stopped
@@ -1055,8 +1204,9 @@ services:
       - ./storage-local/video-cache:/app/storage-local/video-cache
       - ./storage-local/work:/app/storage-local/work
     networks:
-      - media
+      - database
       - storage
+      - parser-egress
     depends_on:
       backend:
         condition: service_healthy
@@ -1085,12 +1235,15 @@ services:
     entrypoint: ["python", "-m", "app.workers.job_worker"]
     command: []
     tmpfs:
-      - /tmp:rw,nosuid,nodev,size=1g,mode=1777
+      # noexec wie bei den übrigen Workern (E-07): nichts im Worker führt Dateien aus /tmp aus
+      # (Typst, ffmpeg, Parser starten Programme aus /usr).
+      - /tmp:rw,noexec,nosuid,nodev,size=1g,mode=1777
     environment:
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
       HOCX_PROCESS_KIND: job-worker
-      # Nur die App-Rolle hocx_app (app/core/db.py), nie die Owner-URL; kein AUTH_SECRET (Zufallswert,
-      # SESSIONLESS_PROCESS_KINDS) - ADMIN_AUTH_SECRET braucht secret_crypto für Vereinsexporte.
+      # Nur die App-Rolle hocx_app (app/core/db.py), nie die Owner-URL; weder AUTH_SECRET noch
+      # ADMIN_AUTH_SECRET (1.9.1, M5/F-03: Zufallswerte, SECRETLESS_PROCESS_KINDS) - secret_crypto
+      # (Vereinsexporte, SMTP, ntfy) nutzt DATA_ENCRYPTION_KEY, die Kamera-Kürzel CAMERA_SERIAL_KEY.
       DB_POOL_SIZE: "6"
       DB_MAX_OVERFLOW: "2"
       # PDF-Aufträge: zwei Compiles gleichzeitig, Speicherlimit je Compile-Prozess.
@@ -1098,7 +1251,9 @@ services:
       APP_DATABASE_URL_FILE: /run/secrets/app_database_url
       # Nur für den Import der Ortsdaten: eigene Rolle hocx_geo (Migration 0260), sonst hocx_app
       GEO_DATABASE_URL_FILE: /run/secrets/geo_database_url
-      ADMIN_AUTH_SECRET_FILE: /run/secrets/admin_auth_secret
+      DATA_ENCRYPTION_KEY_FILE: /run/secrets/data_encryption_key
+      DATA_ENCRYPTION_KEY_PREVIOUS_FILE: /run/secrets/data_encryption_key_previous
+      CAMERA_SERIAL_KEY_FILE: /run/secrets/camera_serial_key
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
       EXPORT_ROOT: /app/storage/exports
@@ -1163,7 +1318,9 @@ services:
       GEO_PLACES_AUTO_UPDATE: ${GEO_PLACES_AUTO_UPDATE:-true}
     secrets:
       - app_database_url
-      - admin_auth_secret
+      - data_encryption_key
+      - data_encryption_key_previous
+      - camera_serial_key
       - geo_database_url
       - storage_credentials_key
       - cloud_import_token_key
@@ -1184,9 +1341,11 @@ services:
       # Einziger Schreiber der GeoIP-Datei (Backend: nur lesend)
       - geoip_data:/var/lib/hocx/geoip
     networks:
-      - default
+      - database
       - storage
       - cache
+      - scan
+      - egress
     depends_on:
       backend:
         condition: service_healthy
@@ -1222,7 +1381,8 @@ services:
       HOCX_PROCESS_KIND: claude-connector
       DB_POOL_SIZE: "4"
       DB_MAX_OVERFLOW: "2"
-      APP_DATABASE_URL_FILE: /run/secrets/app_database_url
+      # Eigene, nur lesende Rolle hocx_connector (Migration 0371) statt hocx_app
+      APP_DATABASE_URL_FILE: /run/secrets/connector_database_url
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
       UPLOAD_ROOT: /app/storage/uploads
@@ -1240,8 +1400,9 @@ services:
       CLAUDE_LIMIT_IMAGES_PER_DAY: ${CLAUDE_LIMIT_IMAGES_PER_DAY:-300}
       CLAUDE_LIMIT_ORIGINALS_PER_DAY: ${CLAUDE_LIMIT_ORIGINALS_PER_DAY:-30}
       CLAUDE_LIMIT_TEXT_CHARS_PER_DAY: ${CLAUDE_LIMIT_TEXT_CHARS_PER_DAY:-20000000}
+      TRUSTED_PROXY_HOSTS: ${TRUSTED_PROXY_HOSTS-traefik}
     secrets:
-      - app_database_url
+      - connector_database_url
       - storage_credentials_key
       - redis_password
     volumes:
@@ -1249,7 +1410,7 @@ services:
       - ./storage-local/work:/app/storage-local/work
     networks:
       - edge
-      - default
+      - database
       - storage
       - cache
     depends_on:
@@ -1289,6 +1450,7 @@ services:
     # Maximal eine aktive Upload-Anfrage pro Worker; Multipart-Tempdateien liegen auf Platte.
     mem_limit: 1024m
     cpus: 1.5
+    pids_limit: 512
     init: true
     read_only: true
     cap_drop:
@@ -1326,6 +1488,8 @@ services:
       ABGABEBOX_UPLOAD_SLOT_WAIT_SECONDS: ${ABGABEBOX_UPLOAD_SLOT_WAIT_SECONDS:-120}
       ABGABEBOX_QUARANTINE_MAX_AGE_MINUTES: ${ABGABEBOX_QUARANTINE_MAX_AGE_MINUTES:-60}
       ABGABEBOX_QUARANTINE_CLEANUP_INTERVAL_MINUTES: ${ABGABEBOX_QUARANTINE_CLEANUP_INTERVAL_MINUTES:-5}
+      # X-Forwarded-For nur von Traefik (M16/E-03, app/client_source.py)
+      TRUSTED_PROXY_HOSTS: ${TRUSTED_PROXY_HOSTS-traefik}
       STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
     secrets:
       - abgabebox_database_url
@@ -1334,8 +1498,9 @@ services:
       - storage_credentials_key
     networks:
       - edge
-      - default
+      - database
       - storage
+      - scan
     depends_on:
       db:
         condition: service_healthy
@@ -1414,13 +1579,14 @@ services:
   abgabebox-frontend:
     image: ${HOCX_ABGABEBOX_FRONTEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-abgabebox-frontend:${HOCX_VERSION}}
     restart: unless-stopped
-    # Review M1: im Netz edge für Traefik, im Standardnetz für Backend/Datenbank
+    # Nur edge (Traefik und Backend-API über http://backend:8000); seit 1.9.1 ohne Weg zur Datenbank
+    # (Security-Audit 2026-11-28, M16/E-03).
     networks:
-      - default
       - edge
     # Raised 2026-09-02 alongside the other services now that the host has 16GB/8 cores.
     mem_limit: 1024m
     cpus: 1.0
+    pids_limit: 256
     init: true
     read_only: true
     cap_drop:
@@ -1467,14 +1633,15 @@ services:
   docs:
     image: ${HOCX_DOCS_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-docs:${HOCX_VERSION}}
     restart: unless-stopped
-    # Review M1: im Netz edge für Traefik, im Standardnetz für Backend/Datenbank
+    # Nur edge (Traefik und Backend-API über http://backend:8000); seit 1.9.1 ohne Weg zur Datenbank
+    # (Security-Audit 2026-11-28, M16/E-03).
     networks:
-      - default
       - edge
     # Static nginx, genuinely lightweight - small bump 2026-09-02 for margin, not because
     # of any observed problem here.
     mem_limit: 256m
     cpus: 0.25
+    pids_limit: 128
     init: true
     read_only: true
     cap_drop:
@@ -1525,9 +1692,34 @@ networks:
     internal: true
   storage:
     internal: true
-  # Videos (1.8.0): nur Datenbank und media-worker, kein Internet
-  media:
+  # ── Netzplan 1.9.1 (Security-Audit 2026-11-28: M2/C-01/E-02 Egress, M16/E-03 Trennung) ──────────
+  # Mitglieder je Netz prüft scripts/tests/test_release_config.sh; Übersicht RUNBOOK «Netze».
+  # Datenbank: nur db und die Dienste mit DB-Zugang (backend, migrate, Worker, claude-connector,
+  # abgabebox-backend). Intern - auch die Datenbank selbst hat kein Internet. Ersetzt das
+  # bisherige Standardnetz default (bis 1.9.0 flach, inkl. Frontends und docs) und «media».
+  database:
     internal: true
+  # ClamAV (Port 3310 ohne Anmeldung): nur die Dienste, die scannen.
+  scan:
+    internal: true
+  # Ausgehender Zugang für Dienste ohne edge, die das Internet brauchen: job-worker (SMTP,
+  # Datei-Import, GeoIP/Ortsdaten, eCamp/OpenHolidays), backup-worker (Storage Box per SSH),
+  # storage-worker (externe S3-Profile). Ohne Verbindungen untereinander (enable_icc false): das
+  # Netz dient nur dem Weg nach draussen. Backend, abgabebox-backend, claude-connector, Frontends
+  # und docs gehen über edge hinaus, ClamAV über clamav-egress (docker-compose.clamav.yml). Kein
+  # Dienst darf mit einem Partner, den er anspricht, zusätzlich in egress hängen: Docker liefert
+  # dessen Namen dann auch mit der egress-Adresse aus, und die Verbindung scheitert zeitweise.
+  egress:
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "false"
+  # Parser-Worker (document-, photo-analysis-, media-worker) verarbeiten nicht vertrauenswürdige
+  # Dateien und haben kein Internet. Nur wenn ein externes S3-Speicherprofil aktiv ist, brauchen
+  # sie eine Route dorthin: PARSER_NETWORK_INTERNAL=false in .env öffnet dieses Netz nach aussen
+  # (Prüfung «Netz der Parser-Worker» in /admin/system meldet den Bedarf).
+  parser-egress:
+    internal: ${PARSER_NETWORK_INTERNAL:-true}
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "false"
 
 volumes:
   # DB-IP-Länderdatenbank (app/core/geoip.py): job-worker schreibt, Backend liest
@@ -1558,6 +1750,17 @@ secrets:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/auth_secret_previous
   admin_auth_secret:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/admin_auth_secret
+  # Rotation (1.9.1, RUNBOOK «Secrets rotieren»): bisheriger ADMIN_AUTH_SECRET, leer = keine Rotation
+  admin_auth_secret_previous:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/admin_auth_secret_previous
+  # Schlüssel gespeicherter Geheimnisse (secret_crypto) und bisheriger während einer Rotation
+  data_encryption_key:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/data_encryption_key
+  data_encryption_key_previous:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/data_encryption_key_previous
+  # Schlüssel der Kamera-Kürzel (services/camera_serial.py)
+  camera_serial_key:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/camera_serial_key
   admin_gate_secret:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/admin_gate_secret
   initial_admin_password:
@@ -1574,6 +1777,10 @@ secrets:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/geo_db_password
   geo_database_url:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/geo_database_url
+  connector_db_password:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/connector_db_password
+  connector_database_url:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/connector_database_url
   friendly_captcha_api_key:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/friendly_captcha_api_key
   abgabebox_captcha_session_secret:
@@ -1606,6 +1813,8 @@ secrets:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/local_s3_secret_key
   local_s3_abgabebox_secret_key:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/local_s3_abgabebox_secret_key
+  local_s3_photo_worker_secret_key:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/local_s3_photo_worker_secret_key
   redis_password:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/redis_password
   # Backup (deploy.sh schreibt leere Platzhalter, solange nichts konfiguriert ist).

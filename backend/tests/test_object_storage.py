@@ -211,6 +211,27 @@ def test_restricted_abgabebox_credentials_cannot_reach_the_main_bucket():
         restricted.put_stream("main", "nope.txt", io.BytesIO(b"x"), size=1, sha256=hashlib.sha256(b"x").hexdigest(), content_type=None)
 
 
+@requires_s3
+def test_photo_worker_read_only_credentials_can_read_but_never_write_or_delete():
+    """Security-Audit M21/F-04: der Schlüssel des Foto-Workers (garage-init) liest, schreibt nie."""
+    config = _s3().config
+    owner = S3Backend(config)
+    owner.put_stream("main", "photo-ro.txt", io.BytesIO(b"x"), size=1, sha256=hashlib.sha256(b"x").hexdigest(), content_type=None)
+    reader = S3Backend(ProfileConfig(**{**config.__dict__, "access_key": os.environ["TEST_S3_PHOTO_WORKER_ACCESS_KEY"],
+                                        "secret_key": os.environ["TEST_S3_PHOTO_WORKER_SECRET_KEY"]}))
+    try:
+        assert b"".join(reader.open_read("main", "photo-ro.txt")) == b"x"
+        with pytest.raises(Exception):
+            reader.put_stream("main", "photo-ro-write.txt", io.BytesIO(b"y"), size=1, sha256=hashlib.sha256(b"y").hexdigest(), content_type=None)
+        with pytest.raises(Exception):
+            reader.put_stream("abgabebox", "photo-ro-write.txt", io.BytesIO(b"y"), size=1, sha256=hashlib.sha256(b"y").hexdigest(), content_type=None)
+        with pytest.raises(Exception):
+            reader.delete("main", "photo-ro.txt")
+        assert owner.head("main", "photo-ro.txt") is not None
+    finally:
+        owner.delete("main", "photo-ro.txt")
+
+
 def test_client_errors_map_to_provider_independent_classes():
     def err(code: str, status: int) -> ClientError:
         return ClientError({"Error": {"Code": code}, "ResponseMetadata": {"HTTPStatusCode": status}}, "GetObject")

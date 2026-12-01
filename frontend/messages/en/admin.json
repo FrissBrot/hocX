@@ -118,6 +118,7 @@
     "checkError": "Unreachable: {error}",
     "noDetails": "No details.",
     "memoryOfLimit": "{used} of {limit}",
+    "memoryCache": "of which cache {cache}",
     "uptime": {
       "minutes": "{count, plural, one {# minute} other {# minutes}}",
       "hours": "{count, plural, one {# hour} other {# hours}}",
@@ -264,7 +265,7 @@
       },
       "admin_without_passkey": {
         "title": "Admin accounts without passkey",
-        "detail": "{count, number} active admin accounts without a passkey for more than {hours, number} hours",
+        "detail": "{count, number} active admin accounts without a passkey for more than {hours, number} hours · setup deadline expired for {expired, number}",
         "problem": "Active admin account without passkey"
       },
       "auth_protection": {
@@ -311,6 +312,21 @@
         "title": "Claude connector",
         "detail": "{configured, select, 0 {Not set up} other {Response in {latencyMs, number} ms · last hour: {denied, number} denials, {limited, number} limit hits, {errors, number} errors · {tokenReuse, number} token reuses (24 h)}}",
         "problem": "Claude access: unusual requests"
+      },
+      "parser_network": {
+        "title": "Parser worker network",
+        "detail": "PARSER_NETWORK_INTERNAL={internal} · {state, select, blocked {External S3 profile active, but the document, photo and video workers have no internet access – set PARSER_NETWORK_INTERNAL=false} open {Internet route open (external S3 profile)} open_unneeded {Internet route open although local S3 is active – remove PARSER_NETWORK_INTERNAL} other {No internet access (local S3)}}",
+        "problem": "Parser workers cannot reach the external S3"
+      },
+      "traefik_files": {
+        "title": "Traefik configuration files",
+        "detail": "{state, select, unexpected {{unexpected, number} unknown files: {names}} not_configured {Not configured} other {Known files only}}",
+        "problem": "Unknown file in the Traefik file provider"
+      },
+      "alert_channel": {
+        "title": "Alert channel",
+        "detail": "{state, select, disabled {ntfy not configured – alerts only in system status} undelivered {{undelivered, number} messages undelivered for {oldestMinutes, number} minutes} failing {Last delivery to ntfy failed} other {ntfy delivers}} · {monitor, select, stale {Status endpoint not polled for {pollMinutes, number} minutes} ok {External monitoring active} other {No external monitoring}}",
+        "problem": "Alerts are not delivered"
       }
     },
     "problems": {
@@ -345,7 +361,11 @@
         "network": "Many failures from one network",
         "cross_tenant": "Attack pattern across several tenants",
         "tenant": "Many accounts of one tenant with failures",
-        "limiter": "Sign-in protection (Redis) impaired"
+        "limiter": "Sign-in protection (Redis) impaired",
+        "stepup_failures": "Repeated failed confirmation (step-up)",
+        "authz_probe": "Account probing foreign data or functions",
+        "rls_violation": "Database denies access (RLS/privileges)",
+        "privileged_new_country": "Admin account from new country on new device"
       },
       "email": {
         "connection": "Email delivery failing: SMTP server unreachable",
@@ -1975,7 +1995,8 @@
         "security-export": "Export security data",
         "security-resolve": "Map pseudonym to an account",
         "cloud-import-cancel": "Emergency-cancel a file import",
-        "security-incident": "Handle security incidents (status, assignee, notes)"
+        "security-incident": "Handle security incidents (status, assignee, notes)",
+        "recovery-kit": "Recovery kit: show script"
       }
     },
     "integrations": {

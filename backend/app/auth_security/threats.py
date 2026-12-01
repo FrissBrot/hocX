@@ -17,6 +17,10 @@ dasselbe Netz beim Spraying nur einmal, solange es auffällig bleibt (Dedupe je 
 | cross_tenant | Fehlversuche aus einem Netz gegen ≥ auth_alert_cross_tenant Mandanten in 1 h | warning |
 | tenant | ≥ auth_tenant_accounts_alert verschiedene Konten eines Mandanten mit Fehlversuchen in 15 min (L8) | warning |
 | limiter | ≥ 1 ``ratelimit.backend_error`` in 5 min | critical |
+| stepup_failures | ≥ auth_alert_stepup_failures fehlgeschlagene Step-up-Bestätigungen eines Kontos in 15 min (1.9.1, D-05) | warning |
+| authz_probe | Konto erreicht auth_alert_authz_denials abgelehnte Zugriffe (403/404) in 10 min - ``access.denied_burst`` (1.9.1, D-01) | warning |
+| rls_violation | ≥ 1 Datenbankfehler 42501 (RLS-/Rechteverletzung) in 15 min - ``access.rls_violation`` (1.9.1, D-01) | critical |
+| privileged_new_country | Anmeldung eines Kontos mit Verwaltungsrechten von neuem Gerät **und** aus neuem Land (1 h, 1.9.1) | warning |
 
 Nachrichten enthalten nur Zahlen und gekürzte Pseudonyme, keine Adressen.
 """
@@ -31,6 +35,12 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 
 _FAILURE = "outcome = 'failure' AND event_type IN ('login.password', 'login.mfa.totp', 'login.mfa.passkey')"
+# Gründe der Risk Engine am Ereignis login.success (risk.assess): Konto mit Verwaltungsrechten,
+# Gerät unbekannt und Land in 90 Tagen nie bei einer erfolgreichen Anmeldung gesehen
+_PRIVILEGED_NEW_COUNTRY = (
+    "event_type = 'login.success' AND outcome = 'success' AND subject_hash IS NOT NULL "
+    "AND risk_reasons @> ARRAY['privileged_account', 'new_device', 'new_country']::text[]"
+)
 
 
 # Zeitfenster je Regel in Minuten - einzige Quelle für die Abfragen unten und für den Hinweis
@@ -47,6 +57,10 @@ RULE_WINDOW_MINUTES: dict[str, int] = {
     "cross_tenant": 60,
     "tenant": 15,
     "limiter": 5,
+    "stepup_failures": 15,
+    "authz_probe": 15,
+    "rls_violation": 15,
+    "privileged_new_country": 60,
 }
 
 
@@ -94,6 +108,10 @@ _RULE_SQL: dict[str, tuple[str, str | None, str]] = {
     "cross_tenant": (f"{_FAILURE} AND src_net_hash IS NOT NULL AND tenant_id IS NOT NULL", "src_net_hash", "count(DISTINCT tenant_id)"),
     "tenant": ("event_type = 'login.password' AND outcome = 'failure' AND tenant_id IS NOT NULL", "tenant_id", "count(DISTINCT subject_hash)"),
     "limiter": ("event_type = 'ratelimit.backend_error'", None, "count(*)"),
+    "stepup_failures": ("event_type = 'stepup.failure' AND outcome = 'failure' AND subject_hash IS NOT NULL", "subject_hash", "count(*)"),
+    "authz_probe": ("event_type = 'access.denied_burst' AND subject_hash IS NOT NULL", "subject_hash", "count(*)"),
+    "rls_violation": ("event_type = 'access.rls_violation'", None, "count(*)"),
+    "privileged_new_country": (_PRIVILEGED_NEW_COUNTRY, "subject_hash", "count(*)"),
 }
 # Einstellungen je Regel (nur Anzeige, Seite «Alarmregeln»; geändert in der Server-Konfiguration)
 RULE_SETTINGS: dict[str, tuple[str, ...]] = {
@@ -107,8 +125,12 @@ RULE_SETTINGS: dict[str, tuple[str, ...]] = {
     "cross_tenant": ("auth_alert_cross_tenant",),
     "tenant": ("auth_tenant_accounts_alert",),
     "limiter": (),
+    "stepup_failures": ("auth_alert_stepup_failures",),
+    "authz_probe": ("auth_alert_authz_denials",),
+    "rls_violation": (),
+    "privileged_new_country": (),
 }
-RULE_SEVERITY = {"stuffing": "critical", "admin_mfa": "critical", "limiter": "critical"}
+RULE_SEVERITY = {"stuffing": "critical", "admin_mfa": "critical", "limiter": "critical", "rls_violation": "critical"}
 # Kurve: Abschnittsbreite = Fenster der Regel, mindestens 15 min (Limiter: 5 min wären 288 Balken)
 SERIES_MIN_BUCKET_MINUTES = 15
 
@@ -135,6 +157,11 @@ def threshold_for(db: Session, rule: str) -> tuple[float, str]:
         "cross_tenant": (settings.auth_alert_cross_tenant, ">="),
         "tenant": (settings.auth_tenant_accounts_alert, ">="),
         "limiter": (1, ">="),
+        "stepup_failures": (settings.auth_alert_stepup_failures, ">="),
+        # Ein Ereignis access.denied_burst = Schwelle im Zählfenster erreicht
+        "authz_probe": (1, ">="),
+        "rls_violation": (1, ">="),
+        "privileged_new_country": (1, ">="),
     }[rule]
 
 
@@ -247,4 +274,38 @@ def detect(db: Session, measured: dict[str, Measurement] | None = None) -> list[
     if limiter_errors:
         threats.append(Threat("limiter", None, "critical", "Anmeldeschutz (Redis) gestört",
                               f"{limiter_errors} Ausfälle des Rate-Limiters in 5 Minuten - Anmeldungen unbekannter Geräte werden abgewiesen. Redis prüfen.", last))
+    threats += _after_login(db)
+    return threats
+
+
+def _after_login(db: Session) -> list[Threat]:
+    """Regeln nach der Anmeldung (1.9.1, Security-Audit D-01/D-05). Konten nur als gekürztes
+    Subjekt-Pseudonym (wie account_attack, Vorfälle bündeln je Konto)."""
+    threats: list[Threat] = []
+    for subject, failures, last in db.execute(text(  # sql-ok: nur feste Bedingungen aus Modulkonstanten, Werte gebunden
+        f"SELECT subject_hash, count(*), max(ts) FROM auth_event WHERE {_RULE_SQL['stepup_failures'][0]} AND {_window('stepup_failures')} "  # sql-ok: feste Bedingungen
+        "GROUP BY subject_hash HAVING count(*) >= :n ORDER BY 2 DESC LIMIT 5"
+    ), {"n": settings.auth_alert_stepup_failures}):
+        threats.append(Threat("stepup_failures", subject[:12], "warning", "Wiederholt falsche Bestätigung (Step-up)",
+                              f"{failures} fehlgeschlagene Bestätigungen für kritische Aktionen auf Konto {subject[:12]} in 15 Minuten - möglicherweise übernommene Sitzung.", last))
+
+    for subject, bursts, last in db.execute(text(  # sql-ok: nur feste Bedingungen aus Modulkonstanten
+        f"SELECT subject_hash, count(*), max(ts) FROM auth_event WHERE {_RULE_SQL['authz_probe'][0]} AND {_window('authz_probe')} "  # sql-ok: feste Bedingungen
+        "GROUP BY subject_hash ORDER BY 3 DESC LIMIT 5"
+    )):
+        threats.append(Threat("authz_probe", subject[:12], "warning", "Konto probiert fremde Daten oder Funktionen",
+                              f"Konto {subject[:12]}: mindestens {settings.auth_alert_authz_denials} abgelehnte Zugriffe (403/404) in 10 Minuten"
+                              + (f", {bursts}-mal" if bursts > 1 else "") + " - Sondierung nach IDs oder Rechten?", last))
+
+    violations, last = db.execute(text(f"SELECT count(*), max(ts) FROM auth_event WHERE {_RULE_SQL['rls_violation'][0]} AND {_window('rls_violation')}")).one()  # sql-ok: feste Bedingungen
+    if violations:
+        threats.append(Threat("rls_violation", None, "critical", "Datenbank verweigert Zugriff (RLS/Rechte)",
+                              f"{violations} Datenbankfehler 42501 in 15 Minuten - ein Codepfad kam an der Mandantenprüfung vorbei bis zur Datenbank. Fehlerprotokoll prüfen.", last))
+
+    for subject, logins, last in db.execute(text(  # sql-ok: nur feste Bedingungen aus Modulkonstanten
+        f"SELECT subject_hash, count(*), max(ts) FROM auth_event WHERE {_PRIVILEGED_NEW_COUNTRY} AND {_window('privileged_new_country')} "  # sql-ok: feste Bedingungen
+        "GROUP BY subject_hash ORDER BY 3 DESC LIMIT 5"
+    )):
+        threats.append(Threat("privileged_new_country", subject[:12], "warning", "Verwaltungskonto aus neuem Land auf neuem Gerät",
+                              f"Konto {subject[:12]} mit Verwaltungsrechten hat sich in der letzten Stunde von einem unbekannten Gerät aus einem neuen Land angemeldet.", last))
     return threats

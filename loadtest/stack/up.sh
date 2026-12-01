@@ -23,7 +23,7 @@ cd "$LT_DIR"
 
 if [[ ! -f .env ]]; then
   hex() { openssl rand -hex 32; }
-  pg="$(hex)"; app="$(hex)"; abg="$(hex)"; photo="$(hex)"; geo="$(hex)"
+  pg="$(hex)"; app="$(hex)"; abg="$(hex)"; photo="$(hex)"; geo="$(hex)"; connector="$(hex)"
   umask 077
   cat > .env <<ENV
 COMPOSE_PROJECT_NAME=$LT_PROJECT
@@ -43,6 +43,8 @@ PHOTO_WORKER_DB_PASSWORD=$photo
 PHOTO_WORKER_DATABASE_URL=postgresql+psycopg://hocx_photo_worker:$photo@db:5432/hocx_loadtest
 GEO_DB_PASSWORD=$geo
 GEO_DATABASE_URL=postgresql+psycopg://hocx_geo:$geo@db:5432/hocx_loadtest
+CONNECTOR_DB_PASSWORD=$connector
+CONNECTOR_DATABASE_URL=postgresql+psycopg://hocx_connector:$connector@db:5432/hocx_loadtest
 AUTH_SECRET=$(hex)
 ADMIN_AUTH_SECRET=$(hex)
 INITIAL_ADMIN_EMAIL=admin@loadtest.invalid
@@ -67,6 +69,8 @@ LOCAL_S3_ACCESS_KEY=GK$(openssl rand -hex 12)
 LOCAL_S3_SECRET_KEY=$(hex)
 LOCAL_S3_ABGABEBOX_ACCESS_KEY=GK$(openssl rand -hex 12)
 LOCAL_S3_ABGABEBOX_SECRET_KEY=$(hex)
+LOCAL_S3_PHOTO_WORKER_ACCESS_KEY=GK$(openssl rand -hex 12)
+LOCAL_S3_PHOTO_WORKER_SECRET_KEY=$(hex)
 BACKUP_ENABLED=false
 HOCX_BACKEND_IMAGE=$LT_PROJECT-backend:$SHA
 HOCX_ABGABEBOX_BACKEND_IMAGE=$LT_PROJECT-abgabebox-backend:$SHA
@@ -91,12 +95,26 @@ secret initial_admin_password "$INITIAL_ADMIN_PASSWORD"
 secret abgabebox_db_password "$ABGABEBOX_DB_PASSWORD"; secret abgabebox_database_url "$ABGABEBOX_DATABASE_URL"
 secret photo_worker_db_password "$PHOTO_WORKER_DB_PASSWORD"; secret photo_worker_database_url "$PHOTO_WORKER_DATABASE_URL"
 secret geo_db_password "$GEO_DB_PASSWORD"; secret geo_database_url "$GEO_DATABASE_URL"
+secret connector_db_password "$CONNECTOR_DB_PASSWORD"; secret connector_database_url "$CONNECTOR_DATABASE_URL"
 secret friendly_captcha_api_key ""; secret abgabebox_captcha_session_secret "$ABGABEBOX_CAPTCHA_SESSION_SECRET"
 secret cf_dns_api_token ""; secret storage_credentials_key "$STORAGE_CREDENTIALS_KEY"
 secret export_encryption_key "$EXPORT_ENCRYPTION_KEY"; secret garage_rpc_secret "$GARAGE_RPC_SECRET"
 secret garage_admin_token "$GARAGE_ADMIN_TOKEN"; secret local_s3_secret_key "$LOCAL_S3_SECRET_KEY"
-secret local_s3_abgabebox_secret_key "$LOCAL_S3_ABGABEBOX_SECRET_KEY"; secret redis_password "$REDIS_PASSWORD"
+secret local_s3_abgabebox_secret_key "$LOCAL_S3_ABGABEBOX_SECRET_KEY"; secret local_s3_photo_worker_secret_key "$LOCAL_S3_PHOTO_WORKER_SECRET_KEY"; secret redis_password "$REDIS_PASSWORD"
 secret backup_passphrase ""; secret backup_ssh_key ""; secret backup_known_hosts ""
+# Seit 1.4-1.7 im Release-Compose dazugekommen - sonst startet das Backend nicht. Admin-Gate verlangt
+# einen Wert (zufällig, der Lasttest spricht das Backend direkt an); die übrigen bleiben leer (kein
+# Cloud-Import, keine externen Quellen, keine Schlüsselrotation).
+[ -f .secrets/admin_gate_secret ] || secret admin_gate_secret "$(openssl rand -hex 32)"
+for name in auth_secret_previous cloud_import_token_key cloud_import_token_key_previous \
+  connections_secret_key connections_secret_key_previous cloud_import_ms_client_secret \
+  cloud_import_google_client_secret cloud_import_dropbox_app_secret \
+  admin_auth_secret_previous data_encryption_key_previous; do
+  [ -f ".secrets/$name" ] || secret "$name" ""
+done
+# 1.9.1 (M5/F-03): eigener Datenschlüssel (Fernet) und Schlüssel der Kamera-Kürzel, einmal zufällig
+[ -s .secrets/data_encryption_key ] || secret data_encryption_key "$(openssl rand 32 | openssl base64 -A | tr '+/' '-_')"
+[ -s .secrets/camera_serial_key ] || secret camera_serial_key "$(openssl rand -hex 32)"
 
 # infra/ als Kopie (Backend schreibt Traefik-Konfiguration), Laufzeitverzeichnisse für uid 5000/gid 5001
 rm -rf infra && cp -r "$REPO_DIR/infra" infra
@@ -118,7 +136,8 @@ chmod +x "$LT_DIR/dc.sh"
 echo "==> Datenbank und Objektspeicher"
 "${DC[@]}" up -d db redis local-s3
 "${DC[@]}" up storage-init
-"${DC[@]}" run --rm --no-deps backend alembic upgrade head
+# Migration im Einmal-Dienst migrate (Security-Audit M1): das Backend hat keine Owner-URL
+"${DC[@]}" run --rm --no-deps migrate alembic upgrade head
 
 echo "==> Dienste starten"
 "${DC[@]}" up -d "${SERVICES[@]}"

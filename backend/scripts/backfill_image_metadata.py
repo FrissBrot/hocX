@@ -29,9 +29,11 @@ def main(argv: list[str] | None = None) -> int:
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     from app.core.db import SessionLocal
+    from app.core.tenant_scope import bind_system_scope
     from app.services.image_metadata_backfill import run_backfill
 
     db = SessionLocal()
+    bind_system_scope(db, "script:image_metadata_backfill")
     try:
         report = run_backfill(
             db,

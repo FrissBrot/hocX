@@ -11,6 +11,7 @@ läuft die Probe hier mit SET LOCAL SESSION AUTHORIZATION statt nur SET LOCAL RO
 """
 from __future__ import annotations
 
+import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
@@ -50,6 +51,7 @@ def _tenants_with_files(db):
     return tenant, other, link
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_storage_usage_only_for_the_tenant_of_the_link(db):
     tenant, other, link = _tenants_with_files(db)
     sql = "SELECT public.upload_storage_usage(:tenant_id)"
@@ -63,6 +65,7 @@ def test_storage_usage_only_for_the_tenant_of_the_link(db):
     assert rows is None and "not permitted" in error
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_object_register_only_in_the_abgabebox_namespace_of_the_link(db):
     tenant, other, link = _tenants_with_files(db)
     usage = "SELECT public.storage_usage_bytes(:ns, :prefix)"
@@ -88,6 +91,7 @@ def test_object_register_only_in_the_abgabebox_namespace_of_the_link(db):
     assert rows is None and "not permitted" in error
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_quota_only_for_the_tenant_of_the_link(db):
     tenant, other, link = _tenants_with_files(db)
 

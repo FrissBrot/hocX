@@ -296,3 +296,33 @@ class RestoreCreate(RestorePreviewRequest):
     replay_erasures: bool = True
     replay_erasures_reason: str | None = Field(default=None, max_length=500)
     idempotency_key: str | None = Field(default=None, max_length=100, pattern=r"^[A-Za-z0-9_.:-]+$")
+
+
+# --- Notfallmappe (0366) ---------------------------------------------------------------------
+
+
+class RecoveryKitStatusRead(BaseModel):
+    """Stand der Notfallmappe - nur Namen und Zeitpunkte, nie Werte."""
+    confirmed_at: datetime | None
+    confirmed_by_email: str | None
+    confirmed_version: str | None
+    current_version: str | None
+    # Erwartungsliste hat sich seit der letzten Bestätigung geändert (neuer/entfernter Schlüssel)
+    keys_changed: bool
+    added_keys: list[str]
+    removed_keys: list[str]
+    key_fingerprint: str
+    env_key_count: int
+    secret_file_count: int
+
+
+class RecoveryKitScriptRead(BaseModel):
+    script: str
+    file_name: str
+    key_fingerprint: str
+    generated_at: datetime
+    environment: Literal["prod", "test"]
+
+
+class RecoveryKitConfirm(BaseModel):
+    key_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")

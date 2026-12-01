@@ -18,13 +18,15 @@ from sqlalchemy import select, text
 from app.api.routes import caldav_connections as routes
 from app.api.routes import calendar_feeds as feed_routes
 from app.core.db import get_db
+from app.core.error_log import redact_path
+from app.core.redis_client import get_redis_sync
 from app.core.tenant_scope import bind_tenant_scope
 from app.main import app
 from app.models import CalDavConnection, CalDavProfileTicket
 from app.models.entities import AppUser, Event, ProtocolTodo, Tenant, TodoStatus
 from app.schemas.caldav import CalDavConnectionWrite, CalDavPreview, CalDavTenantSettings
 from app.schemas.calendar_feed import CalendarFeedPreview, CalendarFeedUpsert
-from app.services.caldav import connections, xmlio
+from app.services.caldav import connections, profile_download, xmlio
 from app.services.caldav.xmlio import CALDAV, CS, DAV
 from tests.factories import make_app_user, make_current_user, make_tenant
 
@@ -538,20 +540,113 @@ def test_failed_logins_are_rate_limited(client, db):
 # --- Apple-Profil --------------------------------------------------------------------------------
 
 
+PROFILE_DL_PREFIX = "/api/public/caldav-profile/d/"
+
+
+def _post_profile(client, db, token: str):
+    response = client.post("/api/public/caldav-profile", data={"token": token}, follow_redirects=False)
+    bind_tenant_scope(db, None)
+    return response
+
+
 def test_profile_download_is_single_use(client, db):
     tenant = make_tenant(db)
     _, user = _user(db, tenant.id)
     credentials = _connect(db, user)
-    response = client.post("/api/public/caldav-profile", data={"token": credentials.profile_token})
-    bind_tenant_scope(db, None)
-    assert response.status_code == 200
-    assert response.headers["content-type"].startswith("application/x-apple-aspen-config")
-    assert credentials.password.encode() in response.content
-    assert f"/api/caldav/principals/{credentials.connection.id}/".encode() in response.content
-    again = client.post("/api/public/caldav-profile", data={"token": credentials.profile_token}, follow_redirects=False)
-    bind_tenant_scope(db, None)
+    # POST löst das Ticket ein und leitet auf den kurzlebigen GET-Download um (Post/Redirect/Get:
+    # Safari auf iOS lädt Dateien aus POST-Antworten per GET nach -> früher 405)
+    response = _post_profile(client, db, credentials.profile_token)
+    assert response.status_code == 303
+    location = response.headers["location"]
+    assert location.startswith(PROFILE_DL_PREFIX) and location.endswith("/hocx-pendenzen.mobileconfig")
+    assert credentials.profile_token not in location
+    assert response.headers["cache-control"] == "no-store"
+    download = client.get(location)
+    assert download.status_code == 200
+    assert download.headers["content-type"].startswith("application/x-apple-aspen-config")
+    assert download.headers["cache-control"] == "no-store"
+    assert download.headers["referrer-policy"] == "no-referrer"
+    assert "noindex" in download.headers["x-robots-tag"]
+    assert download.headers["content-disposition"] == 'attachment; filename="hocx-pendenzen.mobileconfig"'
+    assert credentials.password.encode() in download.content
+    assert f"/api/caldav/principals/{credentials.connection.id}/".encode() in download.content
+    # iOS fragt evtl. doppelt an: zweiter Abruf innerhalb der TTL klappt
+    assert client.get(location).content == download.content
+    # Ticket nur einmal
+    again = _post_profile(client, db, credentials.profile_token)
     assert again.status_code == 303 and again.headers["location"] == "/connections/apple-profile#expired"
     assert db.scalar(select(CalDavProfileTicket).where(CalDavProfileTicket.token_hash == connections.hash_secret(credentials.profile_token))) is None
+
+
+def test_profile_download_fetch_limit_and_unknown_id(client, db):
+    tenant = make_tenant(db)
+    _, user = _user(db, tenant.id)
+    credentials = _connect(db, user)
+    location = _post_profile(client, db, credentials.profile_token).headers["location"]
+    codes = [client.get(location, follow_redirects=False).status_code for _ in range(profile_download.MAX_FETCHES + 1)]
+    assert codes == [200] * profile_download.MAX_FETCHES + [303]
+    exhausted = client.get(location, follow_redirects=False)
+    unknown = client.get(PROFILE_DL_PREFIX + "x" * 43 + "/hocx-pendenzen.mobileconfig", follow_redirects=False)
+    # Gleiche Antwort für ausgeschöpft und unbekannt
+    for response in (exhausted, unknown):
+        assert response.status_code == 303 and response.headers["location"] == "/connections/apple-profile#expired"
+
+
+def test_profile_download_expires_after_ttl(client, db):
+    tenant = make_tenant(db)
+    _, user = _user(db, tenant.id)
+    credentials = _connect(db, user)
+    location = _post_profile(client, db, credentials.profile_token).headers["location"]
+    download_id = location[len(PROFILE_DL_PREFIX):].split("/")[0]
+    key = profile_download._key(download_id)
+    redis = get_redis_sync()
+    assert 0 < redis.ttl(key) <= profile_download.TTL_SECONDS
+    # Weder ID noch Klartext in Redis, nur der verschlüsselte Inhalt
+    stored = redis.hget(key, "p")
+    assert credentials.password not in stored and download_id not in key
+    redis.delete(key)  # wie nach Ablauf der TTL
+    expired = client.get(location, follow_redirects=False)
+    assert expired.status_code == 303 and expired.headers["location"] == "/connections/apple-profile#expired"
+
+
+def test_get_on_profile_post_route_redirects_to_page(client):
+    response = client.get("/api/public/caldav-profile", follow_redirects=False)
+    assert response.status_code == 303 and response.headers["location"] == "/connections/apple-profile"
+
+
+def test_profile_download_falls_back_to_direct_response_without_redis(client, db, monkeypatch):
+    tenant = make_tenant(db)
+    _, user = _user(db, tenant.id)
+    credentials = _connect(db, user)
+
+    def broken(_data):
+        raise ConnectionError("redis weg")
+
+    monkeypatch.setattr(profile_download, "store", broken)
+    response = _post_profile(client, db, credentials.profile_token)
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/x-apple-aspen-config")
+
+
+def test_profile_download_get_without_redis_leads_to_page(client, monkeypatch):
+    def broken(_download_id):
+        raise ConnectionError("redis weg")
+
+    monkeypatch.setattr(profile_download, "fetch", broken)
+    response = client.get(PROFILE_DL_PREFIX + "x" * 43 + "/hocx-pendenzen.mobileconfig", follow_redirects=False)
+    assert response.status_code == 303 and response.headers["location"] == "/connections/apple-profile#expired"
+
+
+def test_profile_download_rejects_undecryptable_content():
+    redis = get_redis_sync()
+    key = profile_download._key("kaputt")
+    redis.hset(key, mapping={"p": "kein-fernet-token", "n": 0})
+    redis.expire(key, 30)
+    assert profile_download.fetch("kaputt") is None
+
+
+def test_profile_download_path_is_redacted_in_error_log():
+    assert redact_path(PROFILE_DL_PREFIX + "geheim/hocx-pendenzen.mobileconfig") == PROFILE_DL_PREFIX + "<id>/hocx-pendenzen.mobileconfig"
 
 
 def test_expired_profile_ticket(client, db):
@@ -561,9 +656,8 @@ def test_expired_profile_ticket(client, db):
     ticket = db.scalar(select(CalDavProfileTicket).where(CalDavProfileTicket.token_hash == connections.hash_secret(credentials.profile_token)))
     ticket.expires_at = datetime.now(UTC) - timedelta(seconds=1)
     db.flush()
-    response = client.post("/api/public/caldav-profile", data={"token": credentials.profile_token}, follow_redirects=False)
-    bind_tenant_scope(db, None)
-    assert response.status_code == 303
+    response = _post_profile(client, db, credentials.profile_token)
+    assert response.status_code == 303 and response.headers["location"] == "/connections/apple-profile#expired"
 
 
 # --- Kalender-Abo: Tag-Filter ---------------------------------------------------------------------
@@ -609,3 +703,72 @@ def test_feed_tag_filter_validation(db):
     with pytest.raises(Exception) as exc:
         feed_routes.preview_calendar_feed("todos", CalendarFeedPreview(filter_tags=["x" * 200]), db, user)
     assert getattr(exc.value, "status_code", None) == 422
+
+
+# --- 1.9-Review: Restore bringt kein altes CalDAV-Passwort bzw. keine alte Abo-URL zurück --------
+
+
+def _journal(db, kind: str, public_id) -> list:
+    from app.services import erasure_journal
+
+    since = datetime.now(UTC) - timedelta(hours=1)
+    return [entry for entry in erasure_journal.entries_since(db, since) if entry.kind == kind and entry.subject_public_id == public_id]
+
+
+def test_restore_replays_caldav_password_reset(client, db):
+    from app.services import erasure_journal
+
+    tenant = make_tenant(db)
+    _, user = _user(db, tenant.id)
+    old = _connect(db, user)
+    row = db.scalar(select(CalDavConnection).where(CalDavConnection.public_id == old.connection.id))
+    old_hash = row.secret_hash
+    fresh = routes.reset_caldav_password(old.connection.id, _request(), db, user)
+    entries = _journal(db, "caldav_secret", old.connection.id)
+    assert len(entries) == 1
+
+    # Restore eines Stands von vor dem Reset: das alte Passwort wäre wieder gültig ...
+    row.secret_hash = old_hash
+    db.flush()
+    assert _dav(client, db, "PROPFIND", "/api/caldav/", old, body=PROPFIND_PRINCIPAL).status_code == 207
+    # ... bis das Löschjournal nachgespielt ist: dann gilt weder das alte noch ein bekanntes Passwort
+    result = erasure_journal.apply(db, entries)
+    assert result["applied"] == 1
+    assert _dav(client, db, "PROPFIND", "/api/caldav/", old, body=PROPFIND_PRINCIPAL).status_code == 401
+    assert _dav(client, db, "PROPFIND", "/api/caldav/", fresh, body=PROPFIND_PRINCIPAL).status_code == 401
+    # Die Verbindung bleibt, ein neues Passwort lässt sich setzen
+    again = routes.reset_caldav_password(old.connection.id, _request(), db, user)
+    assert _dav(client, db, "PROPFIND", "/api/caldav/", again, body=PROPFIND_PRINCIPAL).status_code == 207
+
+
+def test_restore_replays_calendar_feed_token_and_delete(db):
+    from fastapi import Response
+
+    from app.models.entities import CalendarFeed
+    from app.services import calendar_feed_service, erasure_journal
+
+    tenant = make_tenant(db)
+    _, user = _user(db, tenant.id)
+    feed_routes.upsert_calendar_feed("events", CalendarFeedUpsert(calendar_name="T"), Response(), db, user)
+    feed = db.scalar(select(CalendarFeed).where(CalendarFeed.user_id == user.user_id, CalendarFeed.kind == "events"))
+    old_hash = feed.token_hash
+    calendar_feed_service.regenerate_token(db, feed)
+    entries = _journal(db, "calendar_feed_token", feed.public_id)
+    assert len(entries) == 1
+    feed.token_hash = old_hash  # Stand von vor der neuen URL
+    db.flush()
+    assert erasure_journal.apply(db, entries)["applied"] == 1
+    db.refresh(feed)
+    assert feed.token_hash != old_hash
+
+    public_id = feed.public_id
+    calendar_feed_service.delete(db, feed)
+    entries = _journal(db, "calendar_feed", public_id)
+    assert len(entries) == 1
+    # Ein wiederhergestelltes Abo mit derselben ID verschwindet beim Nachspielen
+    feed_routes.upsert_calendar_feed("events", CalendarFeedUpsert(calendar_name="T"), Response(), db, user)
+    restored = db.scalar(select(CalendarFeed).where(CalendarFeed.user_id == user.user_id, CalendarFeed.kind == "events"))
+    restored.public_id = public_id
+    db.flush()
+    assert erasure_journal.apply(db, entries)["applied"] == 1
+    assert db.scalar(select(CalendarFeed).where(CalendarFeed.public_id == public_id)) is None

@@ -163,7 +163,7 @@ test.describe("Sicherheitsbereich 1.6: Vorfälle und Lagebild", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/admin/security");
     await expect(page.getByRole("heading", { name: "Lagebild", level: 1 })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Lage" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Lage", exact: true })).toBeVisible();
     // 1.8: vier grosse Kacheln, Verlauf ohne Scrollen sichtbar, Detail erst nach Auswahl
     await expect(page.getByRole("region", { name: "Kennzahlen" }).locator(".stat-tile")).toHaveCount(4);
     const chart = page.getByRole("img", { name: "Anmeldungen im Zeitraum" });

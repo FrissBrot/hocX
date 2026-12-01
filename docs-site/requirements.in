@@ -1,0 +1,4 @@
+# Direkte Abhängigkeiten, exakt gepinnt. Installiert wird die daraus erzeugte Lockdatei
+# requirements.txt (alle transitiven Pakete mit Version und SHA-256, pip --require-hashes).
+# Nach jeder Änderung: ./scripts/lock-python-deps.sh (Security-Audit G-07).
+mkdocs-material==9.8.1

@@ -473,3 +473,27 @@ def test_job_is_registered():
     from app.core.job_registry import JOBS_BY_NAME
 
     assert "holiday_sync" in BACKGROUND_LOCK_IDS and JOBS_BY_NAME["holiday_sync"].service == "job-worker"
+
+
+def test_api_failures_keep_cause_for_error_log_but_curated_errors_do_not(db, fake, monkeypatch):
+    """1.9-Review: API-Ausfälle gehören ins Fehlerprotokoll (`from exc`), kuratierte Fehler nicht."""
+    from app.services.cloud_import.http import ProviderError
+
+    tenant = make_tenant(db)
+    admin = _admin(db, tenant)
+    fake.fail_status = 500
+    with pytest.raises(HTTPException) as error:
+        holiday_routes.holiday_preview(_config(), db=db, user=admin)
+    assert error.value.status_code == 502
+    assert error.value.__cause__ is not None and not isinstance(error.value.__cause__, ValueError)
+    cause = error.value.__cause__
+    assert isinstance(cause, (ProviderError, base_sync.SyncFailure))
+    with pytest.raises(HTTPException) as error:
+        _create(db, admin)
+    assert error.value.status_code == 502 and error.value.__cause__ is not None
+    fake.fail_status = None
+    # Quelle abgeschaltet: erwarteter Zustand, kein Eintrag im Fehlerprotokoll
+    monkeypatch.setattr(settings, "openholidays_enabled", False)
+    with pytest.raises(HTTPException) as error:
+        holiday_routes.holiday_preview(_config(), db=db, user=admin)
+    assert error.value.status_code == 409 and error.value.__cause__ is None

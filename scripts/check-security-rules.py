@@ -16,7 +16,8 @@ Aufruf:
 Ausnahmen werden in derselben Zeile begründet markiert, z. B.
   # nosemgrep: public-id-lookup-without-tenant -- <Begründung>
   # sql-ok: <Begründung>        (nur feste Bezeichner, keine Benutzereingaben)
-  # rls-ok: <Begründung>        (bewusst mandantenübergreifende Systemprüfung)
+  # rls-ok: <Begründung>        (bewusst mandantenübergreifende Systemprüfung bzw. Session, die
+                                #  ihren Kontext ausserhalb der Funktion bekommt)
   {/* security-ok: <Begründung> */}
   # loop-ok: <Begründung>       (DB-Zugriff in async def, der den Event-Loop nicht blockiert)
   # stream-ok: <Begründung>     (Streaming-Antwort, deren Route die Session nicht hält)
@@ -55,6 +56,7 @@ RULE_TEXT = {
     "sql-fstring": "SQL als f-String (Werte als gebundene Parameter übergeben)",
     "http-exception-without-cause": "raise HTTPException(...) im except-Block ohne `from exc` (Fehler verschwindet aus system_error_log)",
     "tenant-scope-suspended": "tenant_scope_suspended(...) ohne Begründung (# rls-ok: ...)",
+    "unbound-session": "SessionLocal() ohne Mandanten- oder Systemkontext (system_session(reason), bind_system_scope, tenant_scope, bind_tenant_scope - SECURITY-RULES §1.5)",
     "dangerously-set-inner-html": "dangerouslySetInnerHTML ohne Begründung ({/* security-ok: ... */})",
     "secret-in-url": "Token/Passwort in einer URL-Query (gehört in Body oder Header)",
     "blocking-db-in-async": "synchroner DB-Zugriff in async def (blockiert den Event-Loop) - per run_in_threadpool/asyncio.to_thread ausführen",
@@ -67,6 +69,7 @@ MARKERS = {
     "sql-fstring": ("sql-ok",),
     "http-exception-without-cause": ("security-ok",),
     "tenant-scope-suspended": ("rls-ok",),
+    "unbound-session": ("rls-ok",),
     "dangerously-set-inner-html": ("security-ok",),
     "secret-in-url": ("security-ok",),
     "blocking-db-in-async": ("loop-ok",),
@@ -198,6 +201,31 @@ def _rbac_findings(tree: ast.Module, add) -> None:
                     add("role-write-outside-role-service", node)
 
 
+# Security-Audit 2026-11-28, M8 (A-03 Etappe b): jede eigene Session sagt, für wen sie arbeitet -
+# einen Mandanten oder ausdrücklich das System. Bindungen in derselben Funktion zählen.
+SESSION_BINDERS = {
+    "bind_tenant_scope", "bind_system_scope", "system_scope", "tenant_scope", "system_session",
+    "get_optional_current_user",
+}
+SESSION_HOME = ("backend/app/core/db.py", "backend/app/core/tenant_scope.py")
+
+
+def _unbound_sessions(tree: ast.Module, add) -> None:
+    parents: dict[int, ast.AST] = {}
+    for node in ast.walk(tree):
+        for child in ast.iter_child_nodes(node):
+            parents[id(child)] = node
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Call) and _call_name(node) == "SessionLocal" and not node.args):
+            continue
+        scope: ast.AST | None = parents.get(id(node))
+        while scope is not None and not isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            scope = parents.get(id(scope))
+        body = scope if scope is not None else tree
+        if not any(isinstance(inner, ast.Call) and _call_name(inner) in SESSION_BINDERS for inner in ast.walk(body)):
+            add("unbound-session", node)
+
+
 def _python_findings(source: str, path: str = "") -> list[Finding]:
     try:
         tree = ast.parse(source)
@@ -251,6 +279,8 @@ def _python_findings(source: str, path: str = "") -> list[Finding]:
                     add("http-exception-without-cause", inner)
     if path.startswith("backend/") and path not in RBAC_HOME:
         _rbac_findings(tree, add)
+    if path.startswith(("backend/app/", "backend/scripts/")) and path not in SESSION_HOME:
+        _unbound_sessions(tree, add)
     return findings
 
 

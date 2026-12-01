@@ -45,6 +45,7 @@ def _fine(db, protocol_id, account_id, *, status="pending", participant_name="An
     return fine.id
 
 
+@pytest.mark.owner_setup(reason="Migrationstest: Down-/Upgrade und DDL brauchen die Eigentümerrolle")
 def test_duplicates_are_merged_keeping_the_strongest_status(db, migration):
     tenant = make_tenant(db, "Dedupe")
     template = make_template(db, tenant.id)
@@ -65,6 +66,7 @@ def test_duplicates_are_merged_keeping_the_strongest_status(db, migration):
     assert merged == {oldest_pending: collected, newer_pending: collected}
 
 
+@pytest.mark.owner_setup(reason="Migrationstest: Down-/Upgrade und DDL brauchen die Eigentümerrolle")
 def test_unique_index_rejects_new_duplicates_afterwards(db, migration):
     tenant = make_tenant(db, "Dedupe 2")
     template = make_template(db, tenant.id)

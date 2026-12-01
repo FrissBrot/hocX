@@ -9,7 +9,7 @@ import { MobileIcon } from "@/components/mobile/mobile-icons";
 import { dateParts, isTodoDone } from "@/components/mobile/mobile-utils";
 import { Modal } from "@/components/ui/modal";
 import { browserApiFetch } from "@/lib/api/client";
-import { CONNECTIONS_HREF } from "@/lib/calendar-feeds";
+import { connectionsHref } from "@/lib/calendar-feeds";
 import { toIntlLocale } from "@/lib/utils/format";
 import { formatTimeValue } from "@/lib/utils/time";
 import type { EventSummary, TodoListItem } from "@/types/api";
@@ -233,7 +233,7 @@ export function TodoCalendarModal({ open, onClose, todos, today, nameById, onOpe
               <span><span className="todo-calendar-box" aria-hidden="true" />{t("v2.legendTodo")}</span>
               <span><span className="todo-calendar-dot" aria-hidden="true" />{t("v2.legendEvent")}</span>
             </div>
-            <Link href={CONNECTIONS_HREF as Route} className="todo-calendar-subscribe">
+            <Link href={connectionsHref("calendar") as Route} className="todo-calendar-subscribe">
               {t("v2.calendarSubscribe")}
             </Link>
           </div>

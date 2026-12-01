@@ -406,7 +406,7 @@ def run(
     except ProviderError as exc:
         code = base_sync._provider_code(exc)
         _record_failure(db, connection, code, retry_after=getattr(exc, "retry_after", None))
-        raise base_sync.SyncFailure(code, 502) from None
+        raise base_sync.SyncFailure(code, 502) from exc  # Ursache bleibt für das Fehlerprotokoll in der Kette
     except InvalidSourceData as exc:
         _record_failure(db, connection, exc.code)
         raise base_sync.SyncFailure(exc.code, 422) from None

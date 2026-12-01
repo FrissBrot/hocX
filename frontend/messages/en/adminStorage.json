@@ -117,6 +117,7 @@
     "inMigration": "In migration",
     "pinned": "Data in fallback period",
     "sharedCredentials": "Submission box without own credentials",
+    "photoWorkerFullAccess": "Photo worker with full access",
     "encrypted": "Encrypted"
   },
   "test": {
@@ -229,6 +230,9 @@
     "restrictedAccessKey": "Access key (submission box, restricted)",
     "restrictedSecretKey": "Secret key (submission box, restricted)",
     "restrictedHelp": "The publicly reachable submission box uses these credentials. Without them it uses the main credentials.",
+    "readonlyAccessKey": "Access key (photo worker, read-only)",
+    "readonlySecretKey": "Secret key (photo worker, read-only)",
+    "readonlyHelp": "The photo worker analyses images and only needs read access to both buckets. Without these credentials it uses the main credentials (including write and delete).",
     "tlsVerify": "Verify TLS certificate",
     "caBundle": "Custom CA certificate (PEM, optional)",
     "caBundleStored": "A CA certificate is stored",
@@ -333,5 +337,11 @@
     "eu_eea": "EU/EEA",
     "adequate": "Adequate country",
     "third_country": "Third country"
+  },
+  "parserNetwork": {
+    "internal": "Parser worker network: PARSER_NETWORK_INTERNAL=true – the document, photo and video workers have no internet access. Migrating to an external S3 requires PARSER_NETWORK_INTERNAL=false.",
+    "open": "Parser worker network: PARSER_NETWORK_INTERNAL=false – the document, photo and video workers can reach an external S3. Remove it again when using local S3 (default true).",
+    "activeExternal": "External S3 active, but PARSER_NETWORK_INTERNAL=true: the document, photo and video workers cannot reach the storage. Set PARSER_NETWORK_INTERNAL=false in .env and run deploy.sh.",
+    "blocked": "External target blocked: the document, photo and video workers have no internet access (PARSER_NETWORK_INTERNAL=true). First set PARSER_NETWORK_INTERNAL=false in .env and run deploy.sh, then start the migration."
   }
 }

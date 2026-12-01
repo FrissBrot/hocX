@@ -18,7 +18,7 @@ from app.auth_security.guard import (
     pop_locked,
     tenant_accounts_observe,
 )
-from app.core.auth_pseudonym import normalize_email
+from app.core.auth_pseudonym import normalize_email, subject_hash
 from app.core.config import settings
 from app.core.permissions import requires_mfa
 from app.schemas.role import RoleRef
@@ -67,10 +67,10 @@ def _login_denied() -> HTTPException:
 
 def _notify_failed_attempts(user_id: int, count: int) -> None:
     """Hinweis-Mail «viele Fehlversuche» in eigener Session (nach der Antwort)."""
-    from app.core.db import SessionLocal
+    from app.core.db import system_session
     from app.core.error_log import record_system_error
 
-    with SessionLocal() as session:
+    with system_session("auth:failed_attempts_notice") as session:
         try:
             user = session.get(AppUser, user_id)
             if user is not None:
@@ -126,7 +126,8 @@ class AuthService:
         # Always run verify_password's full PBKDF2 work, even for a nonexistent account
         # (against DUMMY_PASSWORD_HASH) - short-circuiting past it was a timing side
         # channel that let an attacker enumerate valid emails (audit finding, 2026-08-25).
-        password_ok = verify_password(payload.password, user.password_hash if user is not None and user.password_hash else DUMMY_PASSWORD_HASH)
+        has_hash = user is not None and bool(user.password_hash)
+        password_ok = verify_password(payload.password, user.password_hash if has_hash else DUMMY_PASSWORD_HASH) and has_hash
         # Ausgetreten: wie ein falsches Passwort (SEC-AUTH-016 - früher 403 nur bei korrektem
         # Passwort, ein Passwort-Orakel für ehemalige Mitglieder).
         if user is None or not user.is_active or user.has_left or not password_ok:
@@ -613,7 +614,9 @@ class AuthService:
         issue_session_cookie(response, user.id, mfa_verified=mfa_verified, sid=str(record.id), expires_at=record.expires_at)
         issue_locale_cookie(response, user.preferred_language)
         events.record(
-            event_type="login.success", outcome="success", user_id=user.id, tenant_id=user.tenant_id, device_hash=device.device_hash,
+            # Subjekt-Pseudonym (1.9.1): Regel privileged_new_country bündelt mit den übrigen Kontoregeln
+            event_type="login.success", outcome="success", user_id=user.id, tenant_id=user.tenant_id, subject_hash=subject_hash(user.email),
+            device_hash=device.device_hash,
             session_id=record.id, risk_score=risk_context.get("score"), risk_reasons=reasons,
             risk_weights=risk_context.get("weights") if isinstance(risk_context.get("weights"), dict) else None,
             enforcement=str(risk_context.get("verified") or ("mfa" if mfa_verified else "none")),

@@ -1,6 +1,7 @@
 "use client";
 
 import { clientMessage } from "@/lib/i18n/client-messages";
+import { PasskeyCancelledError } from "@/lib/webauthn-errors";
 
 function base64urlToUint8Array(value: string): Uint8Array<ArrayBuffer> {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -97,7 +98,7 @@ export async function getPasskeyAssertion(publicKey: Record<string, unknown>) {
     publicKey: normalizeAssertionOptions(publicKey),
   })) as PublicKeyCredential | null;
   if (!credential) {
-    throw new Error(clientMessage("passkeyLoginCancelled"));
+    throw new PasskeyCancelledError(clientMessage("passkeyLoginCancelled"));
   }
   const response = credential.response as AuthenticatorAssertionResponse;
   return {

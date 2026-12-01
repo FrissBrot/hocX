@@ -462,6 +462,9 @@ class PlatformAdmin(Base, TimestampMixin, UpdatedAtMixin):
     password_breached_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_breach_check_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     breach_check_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Frist für die Ersteinrichtung des Passkeys im Login (Migration 0390, Audit B-02): NULL = ab
+    # created_at + ADMIN_PASSKEY_SETUP_HOURS. Neu gesetzt von admin_cli reset-passkeys/allow-passkey-setup.
+    passkey_setup_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class GroupEntity(Base, TimestampMixin, UpdatedAtMixin):
@@ -2613,6 +2616,8 @@ class PlatformNotificationSettings(Base):
     reminder_hours: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("6"))
     status_token_hash: Mapped[str | None] = mapped_column(Text)
     status_token_encrypted: Mapped[str | None] = mapped_column(Text)
+    # Letzte Abfrage des Statusendpunkts mit gültigem Token (Migration 0390, Check alert_channel)
+    status_polled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_send_error: Mapped[str | None] = mapped_column(Text)
     last_send_error_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

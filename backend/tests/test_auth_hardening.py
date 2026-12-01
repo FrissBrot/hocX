@@ -32,6 +32,7 @@ from app.core import rate_limit
 from app.core.auth_pseudonym import source_address, subject_hash
 from app.core.config import settings
 from app.core.db import SessionLocal, get_db
+from app.core.tenant_scope import tenant_scope_suspended
 from app.core.redis_client import get_redis_sync
 from app.core.secret_crypto import encrypt_secret
 from app.core.security import build_current_user, create_session_token, get_optional_current_user, hash_password, parse_session_token, validate_session_token
@@ -441,6 +442,7 @@ def test_risk_engine_is_deterministic_and_explainable():
     assert "attack_mode" not in risk.assess(risk.Signals(known_device=True, attack_mode=True)).reasons
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung ändert auth_event (append-only für hocx_app, 0370)")
 def test_risky_login_without_factor_requires_an_email_code(db, mail):
     tenant = make_tenant(db)
     user = make_app_user(db, email="risky@example.com", tenant_id=tenant.id, role_code="admin")
@@ -596,7 +598,10 @@ def test_session_list_revoke_and_foreign_sessions(db):
     assert len(listing.sessions) == 2 and sum(item.current for item in listing.sessions) == 1
     # Fremde Session (anderer Mandant): 404, kein Existenz-Orakel
     other_sid = uuid.UUID(parse_session_token(_session_token(other_response))["sid"])
-    other_public = db.get(AuthSession, other_sid).public_id
+    # Testvorbereitung liest die fremde Session mandantenübergreifend: get_optional_current_user hat
+    # die Test-Session oben an den Mandanten gebunden (im RLS-Testmodus wirksam)
+    with tenant_scope_suspended(db):  # rls-ok: Testvorbereitung, kein Produktivcode
+        other_public = db.get(AuthSession, other_sid).public_id
     with pytest.raises(HTTPException) as exc:
         users_route.revoke_my_session(other_public, Response(), db=db, user=current)
     assert exc.value.status_code == 404
@@ -871,6 +876,7 @@ def test_T18_each_phase_writes_one_event_with_required_fields_and_no_secrets(db)
     assert success.session_id and success.device_hash and success.policy_version
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung ändert auth_event (append-only für hocx_app, 0370)")
 def test_T13_cross_tenant_pattern_alarms_without_mixing_tenant_data(db):
     from app.auth_security import read_service
 

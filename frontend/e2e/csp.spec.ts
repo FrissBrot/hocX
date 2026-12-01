@@ -6,7 +6,7 @@ import { authFiles } from "./auth";
 // Theme vor dem ersten Paint) müssen mit ihrer Nonce tatsächlich laufen.
 
 const tenantRoutes = [
-  "/", "/connections", "/cycles", "/elements", "/events", "/files", "/finances", "/fines", "/lists",
+  "/", "/profile/connections", "/cycles", "/elements", "/events", "/files", "/finances", "/fines", "/lists",
   "/participants", "/photos", "/profile", "/profile/security", "/protocols", "/settings", "/shared-links", "/statistics",
   "/submission-assignments", "/task-packages", "/templates", "/tenant-settings", "/tenant-settings/abo",
   "/tenant-settings/domains", "/todos", "/agenda", "/tools", "/tools/import", "/tools/word-import", "/users",

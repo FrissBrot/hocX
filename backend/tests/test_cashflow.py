@@ -221,10 +221,13 @@ def test_tenant_charges_route_only_for_admin_of_own_tenant(db):
     other = make_tenant(db, name="Fremder Verein")
     result = get_tenant_charges(tenant.public_id, db=db, user=make_current_user(tenant.id, role="admin"))
     assert result.items
-    for user in (make_current_user(tenant.id, role="writer"), make_current_user(other.id, role="admin")):
-        with pytest.raises(HTTPException) as exc:
-            get_tenant_charges(tenant.public_id, db=db, user=user)
-        assert exc.value.status_code == 403
+    with pytest.raises(HTTPException) as exc:
+        get_tenant_charges(tenant.public_id, db=db, user=make_current_user(tenant.id, role="writer"))
+    assert exc.value.status_code == 403
+    # Fremder Mandant wie unbekannter (1.9.1, kein Existenz-Orakel)
+    with pytest.raises(HTTPException) as exc:
+        get_tenant_charges(tenant.public_id, db=db, user=make_current_user(other.id, role="admin"))
+    assert exc.value.status_code == 404
 
 
 def test_pricing_context_matches_single_tenant_charge(db):

@@ -126,7 +126,8 @@ def restore_database(view: RepositoryView, archive: str, metadata: dict[str, Any
 # Eingeschränkte Rollen der Anwendung (Migrationen 0001/0067/0260). Rollen sind clusterweit und nicht
 # Teil von pg_dump - auf einem neuen Server müssen sie vor dem Restore existieren.
 APP_ROLE_PASSWORD_ENV = {"hocx_app": "APP_DB_PASSWORD", "hocx_abgabebox": "ABGABEBOX_DB_PASSWORD",
-                         "hocx_photo_worker": "PHOTO_WORKER_DB_PASSWORD", "hocx_geo": "GEO_DB_PASSWORD"}
+                         "hocx_photo_worker": "PHOTO_WORKER_DB_PASSWORD", "hocx_geo": "GEO_DB_PASSWORD",
+                         "hocx_connector": "CONNECTOR_DB_PASSWORD"}
 
 
 def _env_secret(name: str) -> str | None:
@@ -146,9 +147,11 @@ APP_ROLE_SETTINGS = {
     "hocx_photo_worker": {"statement_timeout": "60s", "idle_in_transaction_session_timeout": "15min"},
     # Import der Ortsdaten (Migration 0260): lange Übernahme, darum ohne statement_timeout
     "hocx_geo": {"idle_in_transaction_session_timeout": "15min"},
+    # Claude-Connector (Migration 0371): öffentlicher, nur lesender Dienst
+    "hocx_connector": {"statement_timeout": "30s", "idle_in_transaction_session_timeout": "15min"},
 }
 # Verbindungsgrenzen wie in der anlegenden Migration
-APP_ROLE_CONNECTION_LIMIT = {"hocx_geo": 4}
+APP_ROLE_CONNECTION_LIMIT = {"hocx_geo": 4, "hocx_connector": 8}
 
 
 def ensure_app_roles(pg: PgTools, *, statement_timeout: str = "30s") -> dict[str, str]:
@@ -318,7 +321,8 @@ def purge_generation_objects(backend: Backend) -> int:
 
 PROFILE_COLUMNS = (
     "provider", "endpoint_url", "region", "bucket", "abgabebox_bucket", "prefix", "addressing_style", "access_key_enc",
-    "secret_key_enc", "restricted_access_key_enc", "restricted_secret_key_enc", "tls_verify", "ca_bundle_pem",
+    "secret_key_enc", "restricted_access_key_enc", "restricted_secret_key_enc", "readonly_access_key_enc", "readonly_secret_key_enc",
+    "tls_verify", "ca_bundle_pem",
 )
 # Untypisierte Spalten (sqlalchemy.table/column): die Werte kommen roh aus der Sicherung und gehen
 # ohne TypeDecorator des Modells zurück - wie vorher als gebundene Parameter, nur ohne f-String-SQL.
@@ -342,6 +346,13 @@ def configure_restored_database(database_url: str, *, profile: dict[str, Any], g
         with engine.begin() as conn:
             row = conn.execute(text("SELECT id FROM storage_profile WHERE public_id = :pid"), {"pid": profile["public_id"]}).first()
             values = {column: profile.get(column) for column in PROFILE_COLUMNS}
+            if row is not None:
+                # Eingeschränkte/Nur-Lese-Schlüssel, die die Quelle nicht mitbringt (CLI-Restore auf
+                # externes S3), nicht still löschen - sonst arbeiteten Abgabebox bzw. Foto-Worker danach
+                # ohne Hinweis mit dem Hauptschlüssel (Security-Review 1.9.1).
+                for column in ("restricted_access_key_enc", "restricted_secret_key_enc", "readonly_access_key_enc", "readonly_secret_key_enc"):
+                    if values.get(column) is None:
+                        values.pop(column, None)
             if row is not None:
                 profile_id = int(row.id)
                 conn.execute(

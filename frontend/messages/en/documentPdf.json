@@ -720,7 +720,8 @@
       "submissionWithdrawn": "Submission withdrawn",
       "cloudImport": "File import",
       "incident": "Security",
-      "platform": "Notice from the operator"
+      "platform": "Notice from the operator",
+      "integration": "External sources"
     },
     "title": {
       "todosNew": "New to-dos for you",
@@ -740,7 +741,8 @@
       "cloudImportDone": "File import finished",
       "cloudImportFailed": "File import interrupted",
       "incidentNotice": "Suspicious sign-in attempts at {tenant}",
-      "subprocessorsChanged": "Change to the subprocessors"
+      "subprocessorsChanged": "Change to the subprocessors",
+      "integrationPaused": "Connection paused"
     },
     "weekday": {
       "0": "Monday",
@@ -873,6 +875,17 @@
       "subprocessorsButton": "View list",
       "subprocessorsEffective": "The change applies from {date}.",
       "subprocessorsMessageLabel": "Message from the operator:"
+    },
+    "integration": {
+      "pausedSubject": "{tenant}: eCamp connection paused",
+      "pausedBody": "The connection “{name}” you set up for {tenant} is paused. Events are no longer synced until you resume it.",
+      "openButton": "Open external sources",
+      "reason": {
+        "generic": "Under “External sources” in the settings you can see the reason and resume the connection.",
+        "auth_failed": "eCamp rejected the sign-in, probably because the password was changed. The stored password has been deleted; enter it again to continue.",
+        "secret_unreadable": "The stored password could no longer be read and has been deleted. Enter it again to continue.",
+        "creator_no_permission": "You may no longer manage external sources; the stored password has been deleted. A person with this permission can take over the connection."
+      }
     }
   },
   "eventField": {

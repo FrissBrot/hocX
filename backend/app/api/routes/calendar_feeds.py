@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.orm import Session
 
 from app.core.client_ip import rate_limit_source
-from app.core.db import get_db
+from app.core.db import get_db, system_scope_dependency
 from app.core.rate_limit import enforce_rate_limit
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
@@ -143,7 +143,8 @@ def delete_calendar_feed(kind: FeedKind, db: Session = Depends(get_db), user: Cu
 # --- Oeffentlicher Abruf ------------------------------------------------------------------------
 
 
-@router.get("/public/calendar/{token}.ics")
+# Token-Auflösung im Systemkontext (M8); calendar_feed_service bindet danach den Mandanten des Abos
+@router.get("/public/calendar/{token}.ics", dependencies=[Depends(system_scope_dependency("public_link:calendar_feed"))])
 def get_calendar_feed(token: str, request: Request, db: Session = Depends(get_db)):
     resolved = calendar_feed_service.resolve(db, token)
     if resolved is None:

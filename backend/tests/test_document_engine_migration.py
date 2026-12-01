@@ -10,6 +10,7 @@ import importlib.util
 import uuid
 from pathlib import Path
 
+import pytest
 import sqlalchemy as sa
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
@@ -66,6 +67,7 @@ CREATE TABLE template_element_block (id bigserial PRIMARY KEY, latex_template te
 """
 
 
+@pytest.mark.owner_setup(reason="Migrationstest: Down-/Upgrade und DDL brauchen die Eigentümerrolle")
 def test_migration_turns_templates_into_styles_and_is_idempotent():
     schema = f"test_doc_engine_{uuid.uuid4().hex}"
     with engine.connect() as conn:

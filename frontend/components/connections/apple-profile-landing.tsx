@@ -8,8 +8,10 @@ import { RemindersGuide } from "@/components/connections/setup-guides";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { tokenFromHash } from "@/lib/caldav";
 
-/** Öffentliche Seite hinter dem QR-Code: liest das Ticket aus dem Fragment, entfernt es aus der
- * Adresszeile und bietet «Profil laden» an (echter Formular-POST). */
+/** Öffentliche Seite hinter dem QR-Code: liest das Ticket aus dem Fragment und bietet «Profil laden»
+ * an (echter Formular-POST). Das Ticket bleibt bis zum Tippen in der Adresszeile, damit «In Safari
+ * öffnen» (Kompass-Symbol der Safari-Ansicht nach dem Kamera-Scan) es mitnimmt; erst beim Absenden
+ * wird es entfernt (nicht im Verlauf lassen, wie Domain-Bridge und Einladungslinks). */
 export function AppleProfileLanding() {
   const t = useTranslations("connections.profilePage");
   const [state, setState] = useState<{ token: string | null; expired: boolean } | null>(null);
@@ -22,10 +24,14 @@ export function AppleProfileLanding() {
     read.current = true;
     const hash = window.location.hash;
     const token = tokenFromHash(hash);
-    // Ticket nicht im Verlauf lassen (wie Domain-Bridge und Einladungslinks)
-    if (hash) window.history.replaceState(null, "", window.location.pathname);
+    // #expired (Rückleitung vom Backend) sofort entfernen; ein gültiges Ticket erst beim Absenden
+    if (hash && !token) window.history.replaceState(null, "", window.location.pathname);
     setState({ token, expired: hash === "#expired" || !token });
   }, []);
+
+  const clearTicket = () => {
+    window.history.replaceState(null, "", window.location.pathname);
+  };
 
   return (
     <main id="main-content" className="apple-profile-page">
@@ -38,7 +44,8 @@ export function AppleProfileLanding() {
         ) : (
           <>
             <p className="muted">{t("intro")}</p>
-            <ProfileButton token={state.token} label={t("load")} />
+            <ProfileButton token={state.token} label={t("load")} onSubmit={clearTicket} />
+            <p className="field-help">{t("nothingHappens")}</p>
             <RemindersGuide device="iphone" />
           </>
         )}

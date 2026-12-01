@@ -51,9 +51,10 @@ async def _list_tools(ctx, params) -> types.ListToolsResult:  # noqa: ARG001
 
 def _run_tool(token: str, name: str, arguments: dict | None):
     from app.claude_access.executor import execute
-    from app.core.db import SessionLocal
+    from app.core.db import system_session
 
-    with SessionLocal() as db:
+    # Systemkontext nur bis policy.resolve das Token dem Mandanten der Verbindung zuordnet (M8)
+    with system_session("claude_connector") as db:
         return execute(db, token, name, arguments)
 
 
@@ -95,9 +96,9 @@ def _bearer(scope: Scope) -> str | None:
 
 def _resolve_ok(token: str) -> bool:
     from app.claude_access import policy
-    from app.core.db import SessionLocal
+    from app.core.db import system_session
 
-    with SessionLocal() as db:
+    with system_session("claude_connector") as db:
         return policy.resolve(db, token) is not None
 
 

@@ -97,6 +97,91 @@ def test_evaluate_container_flags_unhealthy_stopped_oom_and_memory():
     assert (memory.status, memory.reasons) == ("warning", ["memory_high"])
 
 
+MIB = 1024 * 1024
+
+
+def _docker_stats_v2(*, anon_mib: int, shmem_mib: int, active_file_mib: int, inactive_file_mib: int, limit_mib: int = 1536) -> dict:
+    """Docker-Stats wie von /containers/<id>/stats?stream=false auf einem cgroup-v2-Host (gekürzt)."""
+    file_mib = active_file_mib + inactive_file_mib + shmem_mib  # v2: shmem zählt in `file`
+    kernel_mib = 22
+    return {"memory_stats": {
+        "usage": (anon_mib + file_mib + kernel_mib) * MIB,
+        "limit": limit_mib * MIB,
+        "stats": {
+            "anon": anon_mib * MIB, "file": file_mib * MIB, "kernel": kernel_mib * MIB, "kernel_stack": 1 * MIB,
+            "shmem": shmem_mib * MIB, "file_mapped": 150 * MIB, "file_dirty": 0, "file_writeback": 0,
+            "active_anon": (anon_mib + shmem_mib) * MIB, "inactive_anon": 0,
+            "active_file": active_file_mib * MIB, "inactive_file": inactive_file_mib * MIB,
+            "unevictable": 0, "slab_reclaimable": 12 * MIB, "slab_unreclaimable": 6 * MIB,
+            "pgfault": 2_812_331, "pgmajfault": 312, "workingset_refault_file": 1201,
+        },
+    }}
+
+
+def _docker_stats_v1(*, rss_mib: int, shmem_mib: int, active_file_mib: int, inactive_file_mib: int, limit_mib: int = 1536) -> dict:
+    """Docker-Stats auf einem cgroup-v1-Host: eigene Zähler plus hierarchische `total_*`."""
+    cache_mib = active_file_mib + inactive_file_mib + shmem_mib
+    counters = {
+        "cache": cache_mib * MIB, "rss": rss_mib * MIB, "rss_huge": 0, "shmem": shmem_mib * MIB, "mapped_file": 150 * MIB,
+        "dirty": 0, "writeback": 0, "pgpgin": 912_345, "pgpgout": 541_002, "pgfault": 2_812_331, "pgmajfault": 312,
+        "active_anon": (rss_mib + shmem_mib) * MIB, "inactive_anon": 0,
+        "active_file": active_file_mib * MIB, "inactive_file": inactive_file_mib * MIB, "unevictable": 0,
+    }
+    return {"memory_stats": {
+        "usage": (rss_mib + cache_mib + 20) * MIB,
+        "max_usage": (rss_mib + cache_mib + 60) * MIB,
+        "limit": limit_mib * MIB,
+        "stats": {**counters, **{f"total_{key}": value for key, value in counters.items()}, "hierarchical_memory_limit": limit_mib * MIB},
+    }}
+
+
+def _db_container(stats: dict) -> ContainerStatusRead:
+    summary = {"Id": "f" * 64, "Names": ["/hocx-db-1"], "Image": "postgres:17-alpine", "State": "running"}
+    details = {
+        "Id": "f" * 64, "Name": "/hocx-db-1", "RestartCount": 0,
+        "Config": {"Image": "postgres:17-alpine", "Labels": {"com.docker.compose.service": "db"}},
+        "State": {"Status": "running", "StartedAt": "2026-11-30T10:00:00.000000000Z", "Health": {"Status": "healthy", "Log": []}},
+        "HostConfig": {"RestartPolicy": {"Name": "unless-stopped"}},
+    }
+    return system_health_service._container_from_docker(summary, details, stats)
+
+
+@pytest.mark.parametrize("make_stats", [
+    lambda: _docker_stats_v2(anon_mib=180, shmem_mib=140, active_file_mib=1050, inactive_file_mib=60),
+    lambda: _docker_stats_v1(rss_mib=180, shmem_mib=140, active_file_mib=1050, inactive_file_mib=60),
+], ids=["cgroup-v2", "cgroup-v1"])
+def test_page_cache_does_not_trigger_memory_warning(make_stats):
+    """Prod-Fehlalarm (1.9.1): db mit 1.4 von 1.5 GB «belegt», fast alles aktiver Page-Cache."""
+    container = _db_container(make_stats())
+    assert container.memory_limit_bytes == 1536 * MIB
+    assert container.memory_bytes / container.memory_limit_bytes >= system_health_service.CONTAINER_MEMORY_WARNING_RATIO
+    assert container.memory_cache_bytes == 1050 * MIB
+    assert container.memory_unreclaimable_bytes == (180 + 140) * MIB
+    assert (container.status, container.reasons) == ("ok", [])
+
+
+@pytest.mark.parametrize("make_stats", [
+    lambda: _docker_stats_v2(anon_mib=1300, shmem_mib=140, active_file_mib=40, inactive_file_mib=10),
+    lambda: _docker_stats_v1(rss_mib=1300, shmem_mib=140, active_file_mib=40, inactive_file_mib=10),
+], ids=["cgroup-v2", "cgroup-v1"])
+def test_unreclaimable_memory_near_the_limit_warns(make_stats):
+    container = _db_container(make_stats())
+    assert container.memory_unreclaimable_bytes == 1440 * MIB
+    assert (container.status, container.reasons) == ("warning", ["memory_high"])
+    problems = system_alert_service.derive_problems(_snapshot(containers=[container]), JobStatusOverview(items=[], generated_at=NOW), now=NOW)
+    memory = [problem for problem in problems if problem.reason == "memory_high"]
+    assert len(memory) == 1 and "94 % des Limits belegt (ohne Cache)" in memory[0].message
+
+
+def test_memory_without_cgroup_counters_falls_back_to_usage_minus_inactive_cache():
+    stats = {"memory_stats": {"usage": 1450 * MIB, "limit": 1536 * MIB, "stats": {"inactive_file": 30 * MIB}}}
+    container = _db_container(stats)
+    assert container.memory_bytes == 1420 * MIB
+    assert container.memory_cache_bytes is None and container.memory_unreclaimable_bytes is None
+    assert container.reasons == ["memory_high"]
+    assert _db_container({}).memory_bytes is None and _db_container({}).reasons == []
+
+
 def test_evaluate_container_accepts_cleanly_finished_one_shot_service():
     done = _container("storage-init", one_shot=True, state="exited", health=None, exit_code=0)
     assert (done.status, done.reasons) == ("ok", [])

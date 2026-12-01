@@ -140,7 +140,8 @@ def _alerts_with_incidents(db: Session) -> list[dict]:
     return result
 
 
-AlertRule = Literal["stuffing", "spraying", "account_attack", "admin_mfa", "admin_new_device", "blocks", "network", "cross_tenant", "tenant", "limiter"]
+AlertRule = Literal["stuffing", "spraying", "account_attack", "admin_mfa", "admin_new_device", "blocks", "network", "cross_tenant", "tenant", "limiter",
+                    "stepup_failures", "authz_probe", "rls_violation", "privileged_new_country"]
 
 
 @router.get("/auth-security/alert-rules")
