@@ -4,6 +4,7 @@ name: RBAC-Audit (wöchentlich)
 # jede Woche erneut auf dem Stand von main - auch was über Merges ohne vollständige CI,
 # Abhängigkeits-Updates oder nachträglich gesetzte Ausnahmen hereingekommen ist. Die PR-CI prüft
 # nur neu eingeführte Verstösse; dieser Lauf prüft den ganzen Bestand.
+# Manuell (workflow_dispatch) prüft er den gewählten Zweig, z. B. einen Release-Integrationszweig.
 
 on:
   schedule:
@@ -20,7 +21,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
 
       - name: Berechtigungskatalog vollständig und generiert
         run: python3 scripts/sync-permission-catalog.py --check
@@ -104,7 +105,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -188,15 +189,21 @@ jobs:
       THUMBNAIL_ROOT: ${{ github.workspace }}/storage-local/thumbnails
       STORAGE_WORK_ROOT: ${{ github.workspace }}/storage-local/work
       VIDEO_CACHE_ROOT: ${{ github.workspace }}/storage-local/video-cache
-      TRAEFIK_DYNAMIC_CONFIG_DIR: ${{ runner.temp }}/traefik_dynamic
-      DOCUMENT_GOLDEN_DIFF_DIR: ${{ runner.temp }}/document-golden-diffs
-      DOCUMENT_GALLERY_OUT: ${{ runner.temp }}/document-gallery.pdf
+      # TRAEFIK_DYNAMIC_CONFIG_DIR, DOCUMENT_GOLDEN_DIFF_DIR, DOCUMENT_GALLERY_OUT: Schritt «Pfade»
+      # (runner.temp ist im env-Block eines Jobs nicht verfügbar).
       PASSWORD_LEAK_CHECK: local-only
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
+      - name: Pfade unter RUNNER_TEMP
+        run: |
+          {
+            echo "TRAEFIK_DYNAMIC_CONFIG_DIR=$RUNNER_TEMP/traefik_dynamic"
+            echo "DOCUMENT_GOLDEN_DIFF_DIR=$RUNNER_TEMP/document-golden-diffs"
+            echo "DOCUMENT_GALLERY_OUT=$RUNNER_TEMP/document-gallery.pdf"
+          } >> "$GITHUB_ENV"
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -267,7 +274,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:

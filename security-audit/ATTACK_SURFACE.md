@@ -29,7 +29,7 @@ Kein anderer Dienst veröffentlicht Ports; Garage-RPC und -Admin-API lauschen nu
 
 | Bereich | Routen (Präfix `/api`) | Schutz |
 |---|---|---|
-| Anmeldung | `auth/login`, `auth/mfa/*`, `auth/challenge/email/*`, `auth/password-reset/*`, `auth/account-link/*`, `auth/bridge*`, `auth/tenant-by-domain` | Anmeldeschutz (Zähler, Risk Engine, Sperren, Angriffsmodus), Tokens nur gehasht, Reset/Einladung im Fragment |
+| Anmeldung | `auth/login`, `auth/mfa/*`, `auth/challenge/email/*`, `auth/password-reset/*`, `auth/account-link/*`, `auth/bridge*`, `auth/tenant-by-domain` | Anmeldeschutz (Zähler, Risk Engine, Sperren, Angriffsmodus), Tokens nur gehasht; Links für Passwort-Reset und Einladung tragen den Token im URL-Fragment |
 | Plattform-Admin-Login | `admin/auth/*` (nur über `adminsecure`) | Admin-Gate, Passwort + Passkey, Frist für Passkey-Ersteinrichtung (1.9.1) |
 | Freigabe-Links | `public/share/{token}` (+ `files/…/thumbnail|view|download`, `download`) | Token, nur `clean`, `noindex`, `no-referrer`, Ablaufdatum |
 | Persönlicher Abgabe-Link | `public/submission-access/view|download|withdraw|upload` | Token im Body, Upload-Pipeline (zweiter öffentlicher Upload-Pfad, C-07) |
