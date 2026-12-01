@@ -11,10 +11,12 @@ import contextlib
 import logging
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.types import Receive, Scope, Send
 
+from app.core.validation_errors import validation_error_response
 from app.claude_access import mcp_server, oauth
 from app.core.config import settings
 
@@ -51,6 +53,12 @@ def _record_error(exc: BaseException) -> None:
 
     with system_session("claude_connector") as db:
         record_system_error(db, exc=exc)
+
+
+@api.exception_handler(RequestValidationError)
+async def request_validation_handler(request: Request, exc: RequestValidationError):
+    # Wie das Backend: 422 ohne die Eingabe (app/core/validation_errors.py)
+    return validation_error_response(exc)
 
 
 @api.exception_handler(HTTPException)

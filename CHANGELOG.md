@@ -321,7 +321,8 @@ für den Restore und die zusammengelegte Seite «Mein Profil › Verbindungen».
   Folgen je Secret.
 - **Claude-Connector mit eigener, nur lesender Datenbankrolle `hocx_connector`** (Migration
   `0371_connector_db_role`): der öffentlich erreichbare Dienst liest nur die Tabellen seiner
-  Werkzeuge und schreibt nur Tokens, Zugriffsprotokoll, Löschjournal und Fehlerprotokoll.
+  Werkzeuge und schreibt nur Tokens, Zugriffsprotokoll, Löschjournal, Fehlerprotokoll und
+  Sicherheitsereignisse; den Objektspeicher liest er mit dem Nur-Lese-Schlüssel.
 - **Sicherheitsprotokolle gegen Löschen geschützt** (M18, Migration `0370_security_log_append_only`).
   `hocx_app` darf Anmeldeereignisse und die Zeitleiste der Vorfälle nur noch anlegen und lesen;
   Aufbewahrung und Anonymisierung laufen über schmale Datenbankfunktionen mit fester Untergrenze.
@@ -386,9 +387,13 @@ für den Restore und die zusammengelegte Seite «Mein Profil › Verbindungen».
 - **Anmeldung verrät nicht, ob es ein Konto gibt**: die Passwortprüfung braucht für bekannte und
   unbekannte Adressen gleich lang (Login, Admin-Login, «Passwort vergessen», Konto-Links, Beginn der
   Zwei-Faktor-Anmeldung). Keine Bedienänderung.
+- **Fehlermeldungen ohne Eingabe:** 422-Antworten bei ungültigen Anfragen enthalten je Fehler nur
+  noch Typ, Feld und Meldung, nicht mehr die gesendete Eingabe (`input`) und deren Kontext (`ctx`) -
+  bisher kam z. B. ein Passwort mit falschem Typ im Klartext in die Antwort zurück. Gilt für Backend,
+  Abgabebox und Claude-Connector; sehr tief verschachteltes JSON (rund 1000 Ebenen) ergibt damit 422
+  statt 500 (Nachtlauf 2026-12-01).
 - **CalDAV-Anmeldung mit NUL-Zeichen** im Basic-Header ergibt 401 statt eines wiederholbaren
-  Serverfehlers ohne Anmeldung; **sehr tief verschachteltes JSON** (rund 1000 Ebenen) ergibt auf allen
-  Routen 422 statt 500 (Nachtlauf 2026-12-01).
+  Serverfehlers ohne Anmeldung (Nachtlauf 2026-12-01).
 
 **Erkennung und Plattform-Admin** (D-01/D-02/D-05, B-02/B-06/B-07)
 
@@ -405,8 +410,10 @@ für den Restore und die zusammengelegte Seite «Mein Profil › Verbindungen».
   `deactivate` als Notausgang; kein «letzter Owner» mehr durch zwei gleichzeitige Änderungen.
 - Ein gestarteter **Step-up** (Passkey-Bestätigung) gilt noch 2 statt 10 Minuten.
 - **Betriebsdoku:** RUNBOOK Abschnitt 33 «Bestätigte Kompromittierung» (Eindämmen, Beweise sichern,
-  Rotation, Mandanten informieren), Threat Model nachgeführt, zentrales Fundregister
-  `security-audit/REGISTER.md`.
+  Rotation, Mandanten informieren), Wiederherstellungsziele festgelegt (RPO 6 h, RTO 8 h), Threat
+  Model nachgeführt, zentrales Fundregister `security-audit/REGISTER.md`.
+- Sicherheitsereignisse speichern den Pfad ohne Zugangstoken (Kalender-Abo, Freigabe-Link,
+  Profil-Download).
 
 **Notfallmappe**
 

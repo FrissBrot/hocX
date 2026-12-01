@@ -3,7 +3,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -18,6 +18,7 @@ from app.core import runtime_metrics
 from app.core.loops import BACKEND_LOOPS
 from app.core.db import engine, system_session
 from app.core.config import settings
+from app.core.validation_errors import validation_error_response
 from app.core.objstore_client import StorageUnavailable, StorageWriteFenced
 from app.core import admin_gate as admin_gate_module
 from app.core import db_role_guard
@@ -409,18 +410,10 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 
 @app.exception_handler(RequestValidationError)
 async def request_validation_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
-    """Wie FastAPIs Standardantwort (422 mit den Pydantic-Fehlern). Diese gibt die fehlerhafte
-    Eingabe im Feld ``input`` zurück; bei einem tief verschachtelten JSON-Wert (rund 1000 Ebenen,
-    ein Body von 2 KB) lief ``jsonable_encoder`` dabei in einen RecursionError - 500 plus Eintrag im
-    Fehlerprotokoll auf jeder JSON-Route, auch ohne Anmeldung und vor jedem Rate-Limit der Route.
-    Eine solche Eingabe ist ungültig, kein Serverfehler: 422 ohne die Eingabe."""
-    try:
-        return await request_validation_exception_handler(request, exc)
-    except RecursionError:
-        return JSONResponse(
-            status_code=422,
-            content={"detail": [{"type": "json_too_deep", "loc": ["body"], "msg": "JSON is nested too deeply"}]},
-        )
+    """422 mit Typ, Ort und Meldung je Fehler, aber ohne die Eingabe (``input``/``ctx``): FastAPIs
+    Standardantwort gab z. B. ein Passwort mit falschem Typ zurück, und bei tief verschachteltem JSON
+    lief ``jsonable_encoder`` in einen RecursionError (500). app/core/validation_errors.py."""
+    return validation_error_response(exc)
 
 
 @app.exception_handler(StorageWriteFenced)

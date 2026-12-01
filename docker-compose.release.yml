@@ -366,6 +366,13 @@ services:
       AUTH_SESSION_COOKIE: ${AUTH_SESSION_COOKIE:-hocx_session}
       AUTH_SECURE_COOKIES: ${AUTH_SECURE_COOKIES:-true}
       ADMIN_SESSION_TTL_HOURS: ${ADMIN_SESSION_TTL_HOURS:-12}
+      # 1.9.1 (Security-Audit D-01/D-02/D-05, B-02): Schwellen der Erkennung, Frist für den ersten
+      # Admin-Passkey, Überwachung des Alarmkanals (Standardwerte aus app/core/config.py)
+      ADMIN_PASSKEY_SETUP_HOURS: ${ADMIN_PASSKEY_SETUP_HOURS:-72}
+      AUTH_ALERT_AUTHZ_DENIALS: ${AUTH_ALERT_AUTHZ_DENIALS:-30}
+      AUTH_ALERT_STEPUP_FAILURES: ${AUTH_ALERT_STEPUP_FAILURES:-5}
+      ALERT_HEARTBEAT_DAYS: ${ALERT_HEARTBEAT_DAYS:-7}
+      ALERT_STATUS_POLL_MAX_MINUTES: ${ALERT_STATUS_POLL_MAX_MINUTES:-15}
       ADMIN_SESSION_COOKIE: ${ADMIN_SESSION_COOKIE:-hocx_admin_session}
       CLAMAV_PORT: ${CLAMAV_PORT:-3310}
       # Read only by scripts/seed_test_tenant.py (backend/app/core/config.py never touches

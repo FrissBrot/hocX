@@ -77,6 +77,8 @@ WRITE_GRANTS = (
     ("claude_access_log", "INSERT"),
     ("erasure_journal", "INSERT"),
     ("system_error_log", "INSERT"),
+    # Sicherheitsereignisse des Connectors (Erkennung 42501/rls_violation, Redis-Ausfall), nur anhängen
+    ("auth_event", "INSERT"),
 )
 # Nur schreibend genutzt, aber INSERT … RETURNING braucht SELECT auf die zurückgelesenen Spalten
 RETURNING_TABLES = ("erasure_journal", "system_error_log")

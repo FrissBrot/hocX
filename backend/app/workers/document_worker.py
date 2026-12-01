@@ -107,7 +107,7 @@ def _report_missing_landlock() -> None:
         return
     _logger.error("document-worker: Landlock fehlt - Dokumente werden ohne Landlock-Eingrenzung verarbeitet")
     try:
-        with SessionLocal() as db:
+        with system_session("worker:document") as db:
             record_system_error(
                 db, exc=RuntimeError("document-worker: Landlock-Sandbox nicht verfügbar, Dokumente ohne Eingrenzung verarbeitet")
             )

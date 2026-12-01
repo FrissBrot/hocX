@@ -36,7 +36,8 @@ ACTIVE_CONFIG_NEW = r"""
           -- Der Dienst folgt aus der angemeldeten Rolle, nicht aus dem Parameter: die eingeschränkten
           -- Rollen bekommen nie die Konfiguration (und Zugangsdaten) eines anderen Dienstes.
           IF (session_user = 'hocx_abgabebox' AND p_service <> 'abgabebox')
-             OR (session_user = 'hocx_photo_worker' AND p_service <> 'photo-worker') THEN
+             OR (session_user = 'hocx_photo_worker' AND p_service <> 'photo-worker')
+             OR (session_user = 'hocx_connector' AND p_service <> 'photo-worker') THEN
             RAISE EXCEPTION 'storage service % not permitted for %', p_service, session_user USING ERRCODE = '42501';
           END IF;
           RETURN QUERY

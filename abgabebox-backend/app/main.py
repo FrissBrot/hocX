@@ -8,6 +8,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exception_handlers import http_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import create_engine, text
@@ -251,6 +252,21 @@ def _db_busy_response() -> JSONResponse:
         content={"detail": "Die Abgabebox ist gerade ausgelastet. Bitte gleich erneut versuchen.", "code": "db_busy"},
         headers={"Retry-After": "5", "Cache-Control": "no-store"},
     )
+
+
+@app.exception_handler(RequestValidationError)
+async def request_validation_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """422 ohne die Eingabe (``input``/``ctx``) wie im Backend (backend/app/core/validation_errors.py):
+    nur Typ, Ort und Meldung je Fehler; ein tief verschachtelter Wert ergibt 422 statt 500."""
+    try:
+        detail = [
+            {"type": str(error.get("type", "")), "loc": [p if isinstance(p, (int, str)) else str(p) for p in (error.get("loc") or ())],
+             "msg": str(error.get("msg", ""))}
+            for error in exc.errors()
+        ]
+    except RecursionError:
+        detail = [{"type": "json_too_deep", "loc": ["body"], "msg": "JSON is nested too deeply"}]
+    return JSONResponse(status_code=422, content={"detail": detail})
 
 
 @app.exception_handler(SQLAlchemyTimeoutError)

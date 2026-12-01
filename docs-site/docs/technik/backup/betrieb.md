@@ -220,12 +220,12 @@ Verbindungsabbrüche und beschädigte Repositories. **Auf der echten Box einmali
 
 ## Wiederherstellungsziele und Notfallmappe
 
-Security-Audit 2026-11-28, H-01/H-02. Die Zielwerte sind ein **Vorschlag, vom Betreiber zu
-bestätigen**; bis zur Bestätigung gelten sie als Arbeitsgrundlage.
+Security-Audit 2026-11-28, H-01/H-02. Die Zielwerte sind **festgelegt** (vom Betreiber bestätigt
+am 30.11./1.12.2026).
 
 ### RPO und RTO
 
-| Ziel | Vorschlag | Grundlage |
+| Ziel | Festgelegt | Grundlage |
 |---|---|---|
 | **RPO** (maximaler Datenverlust) | = Backup-Intervall, Standard **6 h** | `backup_settings.interval_hours` (Default 6, `backend/app/models/backup_entities.py`), einstellbar unter System → Backups → Einstellungen |
 | **RTO** (bis zum Wiederanlauf) | **8 h** für Neuaufbau auf neuem Server inkl. Restore aller Objekte | Weg «Server verloren» ([Wiederherstellung](restore.md)); wächst mit der Datenmenge |

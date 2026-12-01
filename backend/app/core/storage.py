@@ -53,8 +53,12 @@ __all__ = [
 
 @lru_cache(maxsize=1)
 def get_object_store() -> ObjectStore:
+    # Der Claude-Connector (Rolle hocx_connector) liest nur: er bekommt wie der Foto-Worker den
+    # Nur-Lese-Schlüssel (storage_active_config('photo-worker'), 0381; ohne eingetragenen
+    # Nur-Lese-Schlüssel eines externen Profils Rückfall auf den Hauptschlüssel wie beim Foto-Worker).
+    service = "photo-worker" if settings.normalized_process_kind == "claude-connector" else "backend"
     return ObjectStore(
-        service="backend",
+        service=service,
         connect=engine.connect,
         credentials_key=lambda: settings.storage_credentials_key,
     )

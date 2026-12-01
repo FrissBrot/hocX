@@ -24,7 +24,7 @@ import secrets
 from cryptography.fernet import InvalidToken
 
 from app.core.redis_client import get_redis_sync
-from app.core.secret_crypto import _fernet, encrypt_secret
+from app.core.secret_crypto import _multi, encrypt_secret
 
 TTL_SECONDS = 120
 # iOS fragt eine Datei manchmal doppelt an (Vorschau + Installation); mehr braucht es nicht
@@ -69,6 +69,6 @@ def fetch(download_id: str) -> bytes | None:
     # Streng entschlüsseln (decrypt_secret fiele still auf die Eingabe zurück, z. B. nach einem
     # Schlüsselwechsel innerhalb der TTL): lieber «abgelaufen» als eine kaputte Datei
     try:
-        return base64.b64decode(_fernet().decrypt(sealed.encode()), validate=True)
+        return base64.b64decode(_multi().decrypt(sealed.encode()), validate=True)
     except (InvalidToken, binascii.Error, ValueError):
         return None
