@@ -12,7 +12,7 @@ im selben Change (SECURITY-RULES §2.1, Muster 0300).
 Hinweis Zusammenführung: down_revision vorläufig 0360_openholidays, beim Integrieren umhängen.
 
 Revision ID: 0425_integration_sync_run
-Revises: 0360_openholidays
+Revises: 0410_abgabebox_videos
 Create Date: 2026-11-30
 """
 
@@ -21,7 +21,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0425_integration_sync_run"
-down_revision = "0360_openholidays"
+down_revision = "0410_abgabebox_videos"
 branch_labels = None
 depends_on = None
 

@@ -9,7 +9,7 @@
   arbeitet ohne gesetzten Mandanten und sieht darum alle Zeilen.
 
 Revision ID: 0440_tenant_admin_note
-Revises: 0360_openholidays
+Revises: 0432_dpa_change_summary
 Create Date: 2026-11-30
 """
 
@@ -18,7 +18,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0440_tenant_admin_note"
-down_revision = "0360_openholidays"
+down_revision = "0432_dpa_change_summary"
 branch_labels = None
 depends_on = None
 

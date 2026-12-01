@@ -12,14 +12,14 @@ die bestätigende Person sieht einen Konflikt.
   das Konto (bzw. die ausstehende Änderung) noch diese Adresse hat (Security-Review N2).
 
 Revision ID: 0450_account_email_confirm
-Revises: 0360_openholidays
+Revises: 0444_charge_reminder
 Create Date: 2026-11-30
 """
 
 from alembic import op
 
 revision = "0450_account_email_confirm"
-down_revision = "0360_openholidays"
+down_revision = "0444_charge_reminder"
 branch_labels = None
 depends_on = None
 

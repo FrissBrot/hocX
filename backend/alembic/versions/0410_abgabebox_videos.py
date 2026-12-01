@@ -14,7 +14,7 @@
   bekommt dafür weder Rechte auf ``video_asset`` noch auf ``tenant``.
 
 Revision ID: 0410_abgabebox_videos
-Revises: 0360_openholidays
+Revises: 0400_videos_increment2
 Create Date: 2026-11-30
 """
 
@@ -23,7 +23,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0410_abgabebox_videos"
-down_revision = "0360_openholidays"
+down_revision = "0400_videos_increment2"
 branch_labels = None
 depends_on = None
 

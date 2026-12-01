@@ -14,7 +14,7 @@ bisherigen Liste «Pendenzen» (VTODO):
 Keine neue Tabelle, die RLS-Policy von ``caldav_connection`` (0350) gilt weiter.
 
 Revision ID: 0475_caldav_events
-Revises: 0360_openholidays
+Revises: 0450_account_email_confirm
 Create Date: 2026-11-30
 """
 
@@ -23,7 +23,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0475_caldav_events"
-down_revision = "0360_openholidays"
+down_revision = "0450_account_email_confirm"
 branch_labels = None
 depends_on = None
 

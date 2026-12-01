@@ -19,7 +19,7 @@ RLS: ``task_package_item`` ist über das Elternpaket gescopet (0134); ohne geset
 (Migration) sieht die Policy alle Zeilen.
 
 Revision ID: 0485_task_pkg_event_tags
-Revises: 0360_openholidays
+Revises: 0475_caldav_events
 Create Date: 2026-11-30
 """
 
@@ -28,7 +28,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0485_task_pkg_event_tags"
-down_revision = "0360_openholidays"
+down_revision = "0475_caldav_events"
 branch_labels = None
 depends_on = None
 

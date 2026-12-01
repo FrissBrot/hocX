@@ -14,7 +14,7 @@
   ``media`` (Fotos und Videos). Bestandsschutz: gespeicherte Aufträge mit ``images`` bleiben «nur Fotos».
 
 Revision ID: 0400_videos_increment2
-Revises: 0360_openholidays
+Revises: 0390_sec_detect
 Create Date: 2026-11-30
 """
 
@@ -23,7 +23,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0400_videos_increment2"
-down_revision = "0360_openholidays"
+down_revision = "0390_sec_detect"
 branch_labels = None
 depends_on = None
 

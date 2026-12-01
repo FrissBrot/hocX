@@ -13,7 +13,7 @@ Konto eine bestimmte Mitteilung gesehen hat, damit sie nicht erneut erscheint.
   aktuelle Version angenommen hat (``tenant_dpa_acceptance``); «Später» gilt nur im Browser.
 
 Revision ID: 0430_legal_notice_ack
-Revises: 0360_openholidays
+Revises: 0425_integration_sync_run
 Create Date: 2026-11-30
 """
 
@@ -22,7 +22,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0430_legal_notice_ack"
-down_revision = "0360_openholidays"
+down_revision = "0425_integration_sync_run"
 branch_labels = None
 depends_on = None
 
