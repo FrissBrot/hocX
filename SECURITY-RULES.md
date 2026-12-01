@@ -39,6 +39,11 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
    Anzahl), immer mit `# rls-ok: <Begründung>`.
 6. **Antwort ohne Existenz-Orakel:** fremde und nicht existierende IDs ergeben dieselbe Antwort
    (meist 404).
+   Das gilt auch für Login-Adressen (plattformweit eindeutig): Vereins-Pfade prüfen nie direkt, ob
+   eine Adresse vergeben ist, sondern erst die Bestätigung per Link an diese Adresse
+   (`notifications/account.py`, 1.10); nur der Plattform-Admin sieht es direkt. Bekanntes
+   Rest-Orakel: ohne eingerichteten Mailversand bleibt der direkte Weg (Rate-Limit je Person,
+   Sicherheitsereignis `login_email.direct_conflict`).
 
 ## 2. Datenbank
 

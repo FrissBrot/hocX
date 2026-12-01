@@ -8,6 +8,8 @@ die bestätigende Person sieht einen Konflikt.
 - ``account_token.purpose``: zusätzlich ``email_change`` (Login-Adresse ändern, die neue Adresse
   steht in ``new_email``) und ``login_confirm`` (Login mit von der Verwaltung gesetztem Passwort,
   wird erst mit der Bestätigung aktiv). Token wie bisher nur als SHA-256-Hash.
+- ``account_token.sent_to``: Adresse, an die der Link beim Versand ging; ein Link gilt nur, solange
+  das Konto (bzw. die ausstehende Änderung) noch diese Adresse hat (Security-Review N2).
 
 Revision ID: 0450_account_email_confirm
 Revises: 0360_openholidays
@@ -24,6 +26,7 @@ depends_on = None
 
 def upgrade() -> None:
     op.execute("ALTER TABLE account_token ADD COLUMN new_email text")
+    op.execute("ALTER TABLE account_token ADD COLUMN sent_to text")
     op.execute("ALTER TABLE account_token DROP CONSTRAINT ck_account_token_purpose")
     op.execute(
         "ALTER TABLE account_token ADD CONSTRAINT ck_account_token_purpose "
@@ -40,4 +43,5 @@ def downgrade() -> None:
     op.execute("ALTER TABLE account_token DROP CONSTRAINT ck_account_token_new_email")
     op.execute("ALTER TABLE account_token DROP CONSTRAINT ck_account_token_purpose")
     op.execute("ALTER TABLE account_token ADD CONSTRAINT ck_account_token_purpose CHECK (purpose IN ('password_reset', 'invite'))")
+    op.execute("ALTER TABLE account_token DROP COLUMN sent_to")
     op.execute("ALTER TABLE account_token DROP COLUMN new_email")

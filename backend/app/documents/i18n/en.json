@@ -459,6 +459,7 @@
     },
     "footer": "This message comes from {tenant} via hocX.",
     "greeting": "Hello {name}",
+    "greetingNeutral": "Hello",
     "incidentNotice": {
       "accountsOne": "{count} affected account",
       "accountsOther": "{count} affected accounts",

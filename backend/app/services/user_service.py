@@ -139,9 +139,9 @@ class UserService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
         return self._read_model(db, user)
 
-    def _new_app_user(self, db: Session, payload: UserCreate, *, tenant_id: int) -> AppUser:
+    def _new_app_user(self, db: Session, payload: UserCreate, *, tenant_id: int, actor: CurrentUser | None = None) -> AppUser:
         if payload.login_enabled:
-            self.ensure_login_email_available(db, payload.email)
+            self.ensure_login_email_available(db, payload.email, actor=actor)
         return AppUser(
             tenant_id=tenant_id,
             first_name=payload.first_name,
@@ -171,7 +171,7 @@ class UserService:
             # 1.10: der Login wird erst mit der Bestätigung der Adresse aktiv - ob sie auf hocX schon
             # vergeben ist, erfährt die Verwaltung so nicht (Antwort für freie/vergebene gleich).
             payload = payload.model_copy(update={"login_enabled": False})
-        user = self._new_app_user(db, payload, tenant_id=actor.current_tenant_id)
+        user = self._new_app_user(db, payload, tenant_id=actor.current_tenant_id, actor=actor)
         self.repository.create(db, user)
         self._assign_initial_roles(db, actor, user, payload)
         if confirm_login:
@@ -188,6 +188,7 @@ class UserService:
         if password:
             account_notifications.request_login_confirm(db, user, password_hash=hash_password(password), actor_user_id=actor.user_id)
         else:
+            account_notifications.limit_link_mails(actor.user_id)
             account_notifications.invite(db, user, actor_user_id=actor.user_id, commit=False)
 
     def _assign_initial_roles(self, db: Session, actor: CurrentUser | None, user: AppUser, payload: UserCreate) -> None:
@@ -283,7 +284,7 @@ class UserService:
             if not user.login_enabled and not payload.password:
                 raise HTTPException(status_code=400, detail="Set a password to enable login for this account")
             if not confirm_by_link:
-                self.ensure_login_email_available(db, email, excluding_user_id=user.id)
+                self.ensure_login_email_available(db, email, excluding_user_id=user.id, actor=actor)
             elif user.login_enabled:
                 if "email" in values:
                     candidate = values.pop("email")
@@ -350,7 +351,17 @@ class UserService:
         db.commit()
         return self._read_model(db, user)
 
-    def ensure_login_email_available(self, db: Session, email: str, *, excluding_user_id: int | None = None) -> None:
+    def ensure_login_email_available(
+        self, db: Session, email: str, *, excluding_user_id: int | None = None, actor: CurrentUser | None = None,
+    ) -> None:
+        """Direkte Eindeutigkeitsprüfung (409 ``login_email_taken``). Seit 1.10 nur noch für den
+        Plattform-Admin und - als bekanntes Rest-Orakel - für Vereins-Pfade ohne eingerichteten
+        Mailversand (SECURITY-RULES 1.6). Mit ``actor`` (Vereins-Pfad): Rate-Limit je handelnder
+        Person VOR der Prüfung und ein Sicherheitsereignis bei einem Treffer (nur Plattform-Admin)."""
+        if actor is not None:
+            from app.core.rate_limit import enforce_rate_limit
+
+            enforce_rate_limit(f"login-email-check:{actor.user_id}", limit=20, period_seconds=60 * 60)
         statement = select(AppUser.id).where(AppUser.login_enabled.is_(True), AppUser.email == email.strip().lower())
         if excluding_user_id is not None:
             statement = statement.where(AppUser.id != excluding_user_id)
@@ -359,6 +370,13 @@ class UserService:
         with tenant_scope_suspended(db):  # rls-ok: plattformweite Eindeutigkeit, liefert nur Ja/Nein
             taken = db.scalar(statement) is not None
         if taken:
+            if actor is not None:
+                from app.auth_security import events
+
+                events.record(
+                    event_type="login_email.direct_conflict", outcome="info", user_id=actor.user_id,
+                    tenant_id=actor.current_tenant_id, details={"reason": "mail_off"},
+                )
             raise HTTPException(status_code=409, detail={"code": "login_email_taken", "message": "Diese E-Mail-Adresse wird bereits für einen Login verwendet"})
 
     def delete_user(self, db: Session, user_id: int, actor: CurrentUser) -> bool:

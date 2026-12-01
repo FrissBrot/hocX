@@ -77,8 +77,15 @@ def _revoke_open(db: Session, user_id: int, purpose: str) -> None:
     )
 
 
+def _lock_user(db: Session, user_id: int) -> None:
+    """Konto-Zeile sperren (bis Commit/Rollback): zwei gleichzeitige Anfragen würden sonst beide die
+    offenen Links widerrufen und je einen neuen anlegen - zwei gültige Links (Security-Review N1)."""
+    db.execute(select(AppUser.id).where(AppUser.id == user_id).with_for_update())
+
+
 def _issue(db: Session, user: AppUser, purpose: str, *, created_by_user_id: int | None, new_email: str | None = None) -> AccountToken:
     """Neuer Link (noch ohne Token) plus Benachrichtigung, ohne Commit."""
+    _lock_user(db, user.id)
     _revoke_open(db, user.id, purpose)
     token = AccountToken(tenant_id=user.tenant_id, user_id=user.id, purpose=purpose, created_by_user_id=created_by_user_id, new_email=new_email)
     db.add(token)
@@ -134,6 +141,9 @@ def issue_by_platform_admin(db: Session, user: AppUser) -> str:
         purpose = "invite"
         UserService().ensure_login_email_available(db, user.email, excluding_user_id=user.id)
         user_limit_service.ensure_login_capacity(db, user.tenant_id, for_user_id=user.id)
+        # Eine offene Login-Bestätigung (Passwort der Verwaltung) gilt neben der Einladung nicht weiter
+        _lock_user(db, user.id)
+        _revoke_open(db, user.id, "login_confirm")
     _issue(db, user, purpose, created_by_user_id=None)
     db.commit()
     return purpose
@@ -198,7 +208,7 @@ def login_email_available(db: Session, email: str, *, excluding_user_id: int | N
         return db.scalar(statement.limit(1)) is None
 
 
-def _limit_link_mails(actor_user_id: int | None) -> None:
+def limit_link_mails(actor_user_id: int | None) -> None:
     """Bestätigungslinks gehen an frei gewählte Adressen: höchstens 60 je Stunde und handelnder
     Person (wie die Einladung), damit niemand fremde Postfächer damit zuschüttet."""
     if actor_user_id is None:
@@ -215,10 +225,11 @@ def request_email_change(db: Session, user: AppUser, new_email: str, *, actor_us
     new = (new_email or "").strip().lower()
     if not new:
         raise ValueError("Eine E-Mail-Adresse ist für einen Login erforderlich")
+    _lock_user(db, user.id)
     _revoke_open(db, user.id, "email_change")
     if new == (user.email or "").strip().lower():
         return None
-    _limit_link_mails(actor_user_id)
+    limit_link_mails(actor_user_id)
     token = _issue(db, user, "email_change", created_by_user_id=actor_user_id, new_email=new)
     by_admin = actor_user_id is None or actor_user_id != user.id
     publish(db, kind="security.email_change_requested", tenant_id=user.tenant_id, recipient_ids=[user.id], payload={"at": _now().isoformat(), "by_admin": by_admin})
@@ -261,7 +272,8 @@ def request_login_confirm(db: Session, user: AppUser, *, password_hash: str, act
     """Login mit von der Verwaltung gesetztem Passwort (ohne Commit): das Passwort wird gespeichert,
     der Login aber erst mit dem Link an die Adresse aktiv. Wie die Einladung ohne Prüfung, ob die
     Adresse frei ist."""
-    _limit_link_mails(actor_user_id)
+    limit_link_mails(actor_user_id)
+    _lock_user(db, user.id)
     user.password_hash = password_hash
     _revoke_open(db, user.id, "invite")
     return _issue(db, user, "login_confirm", created_by_user_id=actor_user_id)
@@ -283,7 +295,15 @@ def _valid_token(db: Session, token: str) -> tuple[AccountToken, AppUser] | None
         return None
     if row.purpose == "login_confirm" and not user.password_hash:
         return None
+    # Defense in depth (Security-Review N2): der Link gilt nur für die Adresse, an die er ging
+    if row.sent_to and row.sent_to != _link_target(row, user):
+        return None
     return row, user
+
+
+def _link_target(row: AccountToken, user: AppUser) -> str:
+    """Adresse, an die ein Link geht: die neue bei einer Adressänderung, sonst die des Kontos."""
+    return ((row.new_email if row.purpose == "email_change" else user.email) or "").strip().lower()
 
 
 def _login_state_matches(row: AccountToken, user: AppUser) -> bool:
@@ -478,6 +498,7 @@ def link_items_for(db: Session, notifications: list, recipient_id: int, *, base_
         token = secrets.token_urlsafe(32)
         now = _now()
         row.token_hash, row.sent_at, row.expires_at = hash_token(token), now, now + TOKEN_TTL[row.purpose]
+        row.sent_to = _link_target(row, user)
         if row.purpose in ("email_change", "login_confirm"):
             link = f"{base_url}{CONFIRM_EMAIL_PATH}#token={token}"
         else:

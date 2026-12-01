@@ -886,7 +886,8 @@
       "subprocessorsButton": "View list",
       "subprocessorsEffective": "The change applies from {date}.",
       "subprocessorsMessageLabel": "Message from the operator:"
-    }
+    },
+    "greetingNeutral": "Hello"
   },
   "eventField": {
     "title": "Title",

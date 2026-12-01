@@ -122,7 +122,7 @@ class ParticipantService:
                 if not values and pending_email is None:
                     return participant
             else:
-                UserService().ensure_login_email_available(db, values["email"], excluding_user_id=participant.id)
+                UserService().ensure_login_email_available(db, values["email"], excluding_user_id=participant.id, actor=actor)
         joined_at = values.get("joined_at", participant.joined_at)
         left_at = values.get("left_at", participant.left_at)
         if joined_at and left_at and left_at < joined_at:

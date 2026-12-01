@@ -346,3 +346,89 @@ def test_without_mail_the_direct_path_stays(db, sent):
     berta = make_app_user(db, "berta-ohne@example.com", tenant_id=tenant.id, role_code="reader")
     actor = make_current_user(tenant.id, role="admin", user_id=anna.id)
     assert UserService().update_user(db, berta.id, UserUpdate(email="neu-ohne@example.com"), actor).email == "neu-ohne@example.com"
+
+
+# ── Nachträge Security-Review (M1, N1, N2, H1, H4) ────────────────────
+
+
+def test_parallel_requests_lock_the_account_and_leave_one_open_link(db, club, sent):
+    """N1: zwei Anfragen hintereinander lassen nur einen offenen Link; die Konto-Zeile wird dabei
+    gesperrt (FOR UPDATE), damit gleichzeitige Anfragen nicht beide einen Link anlegen."""
+    from sqlalchemy import event
+
+    berta = _login_user(db, club["tenant"], "berta@example.com")
+    statements: list[str] = []
+    bind = db.get_bind()
+    listener = lambda conn, cursor, statement, *args: statements.append(statement)  # noqa: E731
+    event.listen(bind, "before_cursor_execute", listener)
+    try:
+        account.request_email_change(db, berta, "eins@example.com", actor_user_id=club["anna"].id)
+        account.request_email_change(db, berta, "zwei@example.com", actor_user_id=club["anna"].id)
+    finally:
+        event.remove(bind, "before_cursor_execute", listener)
+    assert any("FROM app_user" in sql and "FOR UPDATE" in sql for sql in statements)
+    open_rows = db.scalars(select(AccountToken).where(
+        AccountToken.user_id == berta.id, AccountToken.purpose == "email_change", AccountToken.revoked_at.is_(None),
+    )).all()
+    assert [row.new_email for row in open_rows] == ["zwei@example.com"]
+
+
+def test_link_only_works_for_the_address_it_was_sent_to(db, club, sent):
+    """N2: ändert sich die Adresse des Kontos nach dem Versand (ohne dass der Link widerrufen
+    wurde), gilt der Link nicht mehr."""
+    neu = _person(db, club["tenant"], "Neu", "neu@example.com")
+    account.invite(db, neu, actor_user_id=club["anna"].id)
+    _deliver(db)
+    token = _token(sent[0], "/auth/set-password")
+    row = db.scalar(select(AccountToken).where(AccountToken.user_id == neu.id, AccountToken.purpose == "invite"))
+    assert row.sent_to == "neu@example.com"
+    db.execute(update(AppUser).where(AppUser.id == neu.id).values(email="anders@example.com"))
+    db.expire_all()
+    assert account.preview(db, token) is None
+
+
+def test_email_change_mail_does_not_name_the_account(db, club, sent):
+    """H1: die neue Adresse ist unbestätigt - die Mail nennt den Namen des Kontos nicht."""
+    berta = _login_user(db, club["tenant"], "berta@example.com")
+    UserService().update_user(db, berta.id, UserUpdate(email="neu@example.com"), club["actor"])
+    _deliver(db)
+    mail = next(mail for mail in sent if mail.to == "neu@example.com")
+    assert "Berta" not in mail.text and "Berta" not in mail.html
+
+
+def test_platform_admin_invite_revokes_an_open_login_confirm(db, club, sent):
+    """H4: der Link des Plattform-Admins ersetzt eine offene Login-Bestätigung."""
+    person = _person(db, club["tenant"], "Frei", "frei@example.com")
+    UserService().update_user(db, person.id, UserUpdate(login_enabled=True, password=ADMIN_PASSWORD), club["actor"])
+    assert account.issue_by_platform_admin(db, person) == "invite"
+    open_rows = db.scalars(select(AccountToken.purpose).where(
+        AccountToken.user_id == person.id, AccountToken.used_at.is_(None), AccountToken.revoked_at.is_(None),
+    )).all()
+    assert list(open_rows) == ["invite"]
+
+
+def test_direct_path_without_mail_is_rate_limited_and_logged(db, monkeypatch):
+    """M1: ohne Mailversand bleibt die direkte Prüfung (Rest-Orakel) - mit Rate-Limit je Person vor
+    der Prüfung und einem Sicherheitsereignis für den Plattform-Admin."""
+    from app.auth_security import events
+
+    row = NotificationSettingsService().get_row(db)
+    row.email_enabled = False
+    recorded: list[dict] = []
+    monkeypatch.setattr(events, "record", lambda **kwargs: recorded.append(kwargs))
+    tenant = make_tenant(db, "Ohne Mail M1")
+    other = make_tenant(db, "Anderer M1")
+    make_app_user(db, "vergeben-m1@example.com", tenant_id=other.id)
+    anna = make_app_user(db, "anna-m1@example.com", tenant_id=tenant.id, role_code="admin")
+    berta = make_app_user(db, "berta-m1@example.com", tenant_id=tenant.id, role_code="reader")
+    actor = make_current_user(tenant.id, role="admin", user_id=anna.id)
+    with pytest.raises(HTTPException) as taken:
+        UserService().update_user(db, berta.id, UserUpdate(email="vergeben-m1@example.com"), actor)
+    assert taken.value.status_code == 409
+    assert [entry["event_type"] for entry in recorded] == ["login_email.direct_conflict"]
+    for _ in range(19):
+        with pytest.raises(HTTPException):
+            UserService().update_user(db, berta.id, UserUpdate(email="vergeben-m1@example.com"), actor)
+    with pytest.raises(HTTPException) as limited:
+        UserService().update_user(db, berta.id, UserUpdate(email="frei-m1@example.com"), actor)
+    assert limited.value.status_code == 429

@@ -886,7 +886,8 @@
       "subprocessorsButton": "Voir la liste",
       "subprocessorsEffective": "La modification s'applique dès le {date}.",
       "subprocessorsMessageLabel": "Message de l'exploitant :"
-    }
+    },
+    "greetingNeutral": "Bonjour"
   },
   "eventField": {
     "title": "Titre",

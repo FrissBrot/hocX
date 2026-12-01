@@ -29,7 +29,11 @@ Installationen aktualisieren können.
   - «Passwort setzen» (Login mit Passwort durch die Verwaltung) und neue Konten mit Login werden erst
     aktiv, wenn die Person ihre Adresse per Link bestätigt (7 Tage); bis dahin «eingeladen».
   - Der Plattform-Admin sieht vergebene Adressen weiter direkt. Ohne eingerichteten Mailversand bleibt
-    es beim bisherigen direkten Weg (dort erreicht kein Link die Person).
+    es beim bisherigen direkten Weg (dort erreicht kein Link die Person) - **bekanntes Rest-Orakel nur
+    ohne Mailversand**, begrenzt auf 20 Prüfungen je Person und Stunde und als Sicherheitsereignis
+    für den Plattform-Admin protokolliert.
+  - Ein Bestätigungslink gilt nur für die Adresse, an die er ging, und es ist je Konto immer nur ein
+    Link je Art offen (auch bei gleichzeitigen Anfragen).
   - Neue Mails «Neue Login-E-Mail bestätigen», «Login bestätigen» und der Sicherheitshinweis «Neue
     Login-E-Mail beantragt» an die bisherige Adresse; neue öffentliche Seite `/auth/confirm-email`
     (Token nur im Fragment, nur gehasht gespeichert, in den Zugangslinks sichtbar). Migration

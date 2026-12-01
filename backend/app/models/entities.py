@@ -2770,6 +2770,8 @@ class AccountToken(Base):
     purpose: Mapped[str] = mapped_column(Text, nullable=False)
     token_hash: Mapped[str | None] = mapped_column(Text)
     new_email: Mapped[str | None] = mapped_column(Text)
+    # Adresse, an die der Link beim Versand ging (0450); Einlösen nur, solange sie noch gilt
+    sent_to: Mapped[str | None] = mapped_column(Text)
     created_by_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

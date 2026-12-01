@@ -886,7 +886,8 @@
       "subprocessorsButton": "Liste ansehen",
       "subprocessorsEffective": "Die Änderung gilt ab {date}.",
       "subprocessorsMessageLabel": "Mitteilung des Betreibers:"
-    }
+    },
+    "greetingNeutral": "Hallo"
   },
   "eventField": {
     "title": "Titel",

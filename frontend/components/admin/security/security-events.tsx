@@ -60,6 +60,7 @@ export const AUTH_EVENT_TYPES = [
   "stepup.required", "ratelimit.backend_error", "admin.login.password", "admin.login.mfa", "admin.login.success",
   "admin.mfa.enroll", "admin.mfa.remove", "admin.stepup", "admin.logout",
   "email_change.request", "account_link.confirm", "account_link.email_unavailable",
+  "login_email.direct_conflict",
 ] as const;
 
 const ACTOR_KINDS = new Set(["user", "admin", "anonymous", "system"]);

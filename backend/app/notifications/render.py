@@ -631,6 +631,9 @@ def render_account(
         item = items[-1]
         change = group == "account.email_change"
         key = "emailChange" if change else "loginConfirm"
+        if change:
+            # Die neue Adresse ist noch unbestätigt: kein Name des Kontos in diese Mail (H1, datensparsam)
+            greeting = text(lang, "email.greetingNeutral")
         intro = text(lang, f"email.account.{key}Intro{'ByAdmin' if item.get('by_admin') else ''}", tenant=tenant_name)
         validity = text(lang, "email.account.emailChangeValidity", hours=item["valid_hours"]) if change else text(lang, "email.account.inviteValidity", days=item["valid_hours"] // 24)
         action = text(lang, f"email.account.{key}Action")

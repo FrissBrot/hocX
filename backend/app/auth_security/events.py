@@ -63,6 +63,8 @@ EVENT_TYPES = frozenset({
     "email_change.request",
     "account_link.confirm",
     "account_link.email_unavailable",
+    # Vereins-Pfad ohne Mailversand traf eine vergebene Login-Adresse (Rest-Orakel, 1.10)
+    "login_email.direct_conflict",
 })
 OUTCOMES = frozenset({"success", "failure", "blocked", "challenged", "info"})
 
