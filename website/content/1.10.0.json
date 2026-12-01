@@ -44,10 +44,10 @@
         "it": "Claude conosce anche attività, eventi, file e consegne"
       },
       "text": {
-        "de": "Neben Protokollen und Fotos kann Claude auf Wunsch auch Pendenzen, Termine, den Text von Dateien und ausgewählte Abgaben lesen – nur lesend, nur was der Verein freigibt und jedes Mitglied für seine Verbindung wählt, auf Wunsch mit verdeckten Namen.",
-        "en": "Besides minutes and photos, Claude can also read tasks, events, the text of files and selected submissions if you wish – read-only, only what the club allows and each member chooses for their connection, with names hidden if desired.",
-        "fr": "En plus des procès-verbaux et des photos, Claude peut aussi lire, si vous le souhaitez, les tâches, les événements, le texte des fichiers et des dépôts choisis – en lecture seule, uniquement ce que l’association autorise et ce que chaque membre choisit pour sa connexion, avec noms masqués si souhaité.",
-        "it": "Oltre a verbali e foto, Claude può leggere su richiesta anche attività, eventi, il testo dei file e consegne selezionate – solo in lettura, solo ciò che l’associazione consente e ogni membro sceglie per la propria connessione, con nomi mascherati se lo si desidera."
+        "de": "Neben Protokollen und Fotos kann Claude auf Wunsch auch Pendenzen, Termine, den Text von Dateien und ausgewählte Abgaben lesen – nur lesend, nur was der Verein freigibt und jedes Mitglied für seine Verbindung wählt, auf Wunsch mit verdeckten Namen. Mit verdeckten Namen blendet hocX auch E-Mail-Adressen, Telefonnummern, IBAN und AHV-Nummern aus.",
+        "en": "Besides minutes and photos, Claude can also read tasks, events, the text of files and selected submissions if you wish – read-only, only what the club allows and each member chooses for their connection, with names hidden if desired. With hidden names, hocX also hides email addresses, phone numbers, IBANs and AHV numbers.",
+        "fr": "En plus des procès-verbaux et des photos, Claude peut aussi lire, si vous le souhaitez, les tâches, les événements, le texte des fichiers et des dépôts choisis – en lecture seule, uniquement ce que l’association autorise et ce que chaque membre choisit pour sa connexion, avec noms masqués si souhaité. E-mails, téléphones, IBAN et numéros AVS sont alors masqués aussi.",
+        "it": "Oltre a verbali e foto, Claude può leggere su richiesta anche attività, eventi, il testo dei file e consegne selezionate – solo in lettura, solo ciò che l’associazione consente e ogni membro sceglie per la propria connessione, con nomi mascherati se lo si desidera. Con i nomi nascosti, hocX nasconde anche indirizzi e-mail, numeri di telefono, IBAN e numeri AVS."
       }
     },
     {
@@ -76,6 +76,20 @@
         "en": "A new or changed login address only takes effect once the person has confirmed it via a link. This way nobody can tell any more whether an address has an account with another club. You can now change your own login address yourself in your profile.",
         "fr": "Une adresse de connexion nouvelle ou modifiée ne s’applique qu’une fois confirmée par la personne via un lien. Ainsi, on ne peut plus savoir si une adresse a un compte auprès d’une autre association. Vous modifiez désormais vous-même votre adresse de connexion dans votre profil.",
         "it": "Un indirizzo di accesso nuovo o modificato vale solo dopo che la persona lo ha confermato tramite un link. Così non si può più capire se un indirizzo ha un account presso un’altra associazione. Il proprio indirizzo di accesso ora si modifica da soli nel profilo."
+      }
+    },
+    {
+      "title": {
+        "de": "Mehr Überblick über Anmeldungen",
+        "en": "Better overview of sign-ins",
+        "fr": "Meilleure vue d’ensemble des connexions",
+        "it": "Più visibilità sugli accessi"
+      },
+      "text": {
+        "de": "Unter «Mein Profil › Sicherheit» sehen Sie Anmeldungen und Änderungen der letzten 30 Tage, auch Anmeldungen, die nach richtigem Passwort am zweiten Faktor gescheitert sind. Gibt es davon mehrere von einem unbekannten Gerät, erhalten Sie einen ruhigen Hinweis per E-Mail. Die öffentliche Abgabebox ist zudem besser gegen Überlastung geschützt.",
+        "en": "Under “My profile › Security” you see sign-ins and changes from the last 30 days, including sign-ins that stopped at the second factor after a correct password. If there are several from an unknown device, you get a calm notice by email. The public submission box is also better protected against overload.",
+        "fr": "Sous « Mon profil › Sécurité », vous voyez les connexions et modifications des 30 derniers jours, y compris les connexions arrêtées au deuxième facteur après un mot de passe correct. S’il y en a plusieurs depuis un appareil inconnu, vous recevez un avis discret par e-mail. La boîte de dépôt publique est en outre mieux protégée contre la surcharge.",
+        "it": "In «Il mio profilo › Sicurezza» vedete gli accessi e le modifiche degli ultimi 30 giorni, compresi gli accessi interrotti al secondo fattore dopo una password corretta. Se ce ne sono diversi da un dispositivo sconosciuto, ricevete un avviso discreto via e-mail. La casella di consegna pubblica è inoltre meglio protetta dal sovraccarico."
       }
     },
     {
