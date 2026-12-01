@@ -5,7 +5,11 @@
 set -eu
 cd /app
 if [ "${E2E_FRONTEND_PREBUILT:-0}" != 1 ]; then
+  # next build schreibt next-env.d.ts um (Typen-Pfad von `next dev`/`next build`) - die Datei
+  # liegt im eingebundenen Arbeitsverzeichnis und bliebe sonst als Änderung im Worktree zurück.
+  cp next-env.d.ts /tmp/next-env.d.ts.orig
   npm run build
+  cp /tmp/next-env.d.ts.orig next-env.d.ts
 fi
 if [ ! -f .next/standalone/server.js ]; then
   echo "Kein Standalone-Build unter .next/standalone (frontend/.next-e2e)" >&2
