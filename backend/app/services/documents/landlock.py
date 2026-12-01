@@ -126,8 +126,11 @@ def _add_path(ruleset_fd: int, path: str, access: int) -> None:
         os.close(fd)
 
 
-def build_ruleset(work_dir: Path, *, read_paths: tuple[str, ...] = (), socket_dirs: tuple[str, ...] = ()) -> int:
-    """Regelsatz für einen Aufruf: Systempfade und ``read_paths`` nur lesen, ``work_dir`` lesen und
+def build_ruleset(
+    work_dir: Path, *, read_paths: tuple[str, ...] = (), exec_paths: tuple[str, ...] = (), socket_dirs: tuple[str, ...] = ()
+) -> int:
+    """Regelsatz für einen Aufruf: Systempfade und ``exec_paths`` lesen/ausführen, ``read_paths`` nur
+    lesen, ``work_dir`` lesen und
     schreiben, in ``socket_dirs`` nur Sockets anlegen/entfernen, sonst nichts. Gibt den Datei-
     Deskriptor zurück (der Aufrufer reicht ihn dem Kind weiter und schliesst ihn danach). OSError,
     wenn Landlock fehlt."""
@@ -147,6 +150,8 @@ def build_ruleset(work_dir: Path, *, read_paths: tuple[str, ...] = (), socket_di
         raise OSError(error, f"landlock_create_ruleset: {os.strerror(error)}")
     try:
         for path in SYSTEM_READ_PATHS:
+            _add_path(ruleset_fd, path, _DIR_RIGHTS_READ)
+        for path in exec_paths:
             _add_path(ruleset_fd, path, _DIR_RIGHTS_READ)
         for path in read_paths:
             _add_path(ruleset_fd, path, _READ_FILE | _READ_DIR)

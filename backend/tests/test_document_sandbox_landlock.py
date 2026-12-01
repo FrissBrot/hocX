@@ -103,3 +103,15 @@ def test_libreoffice_converts_confined(tmp_path):
         limits=sandbox.Limits(timeout_seconds=120, memory_bytes=3072 * MB),
     )
     assert pdf.startswith(b"%PDF-")
+
+
+def test_interpreter_outside_usr_is_executable_but_never_the_app_dir(monkeypatch):
+    """CI-Runner: Python liegt unter /opt/hostedtoolcache - der Parser braucht die Installation
+    (lesen + ausführen). Systempfade, die Wurzel und Vorfahren des Code-Ordners (/app mit den
+    Speicherpfaden) kommen nie dazu."""
+    monkeypatch.setattr("sys.base_prefix", "/opt/hostedtoolcache/Python/3.14.10/x64")
+    monkeypatch.setattr("sys.prefix", str(sandbox.APP_PACKAGE_DIR.parent))
+    assert sandbox._interpreter_paths() == ("/opt/hostedtoolcache/Python/3.14.10/x64",)
+    monkeypatch.setattr("sys.base_prefix", "/usr/local")
+    monkeypatch.setattr("sys.prefix", "/")
+    assert sandbox._interpreter_paths() == ()

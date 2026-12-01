@@ -42,6 +42,8 @@ class Confinement:
     ``socket_dirs`` nur Unix-Sockets anlegen/entfernen. Ohne Angaben: Systempfade und Arbeitsordner."""
 
     read_paths: tuple[str, ...] = ()
+    # wie Systempfade lesen und ausführen (Python-Installation ausserhalb von /usr, siehe unten)
+    exec_paths: tuple[str, ...] = ()
     socket_dirs: tuple[str, ...] = ()
 
 
@@ -52,7 +54,25 @@ APP_PACKAGE_DIR = Path(__file__).resolve().parents[2]
 TOOL_CONFINEMENT = Confinement()
 # LibreOffice legt seine Einzelinstanz-Pipe (Unix-Socket) fest unter /tmp an.
 OFFICE_CONFINEMENT = Confinement(socket_dirs=("/tmp",))
-PARSER_CONFINEMENT = Confinement(read_paths=(str(APP_PACKAGE_DIR),))
+
+
+def _interpreter_paths() -> tuple[str, ...]:
+    """Installation des Python-Interpreters, falls sie nicht unter den Systempfaden liegt (im Image
+    /usr/local, in der CI z. B. /opt/hostedtoolcache/Python/...): ohne sie kann der Parser-Prozess
+    sys.executable und die Standardbibliothek nicht laden. Nie ein Vorfahre des Code-Ordners
+    (sonst wären /app und die Speicherpfade darunter lesbar) und nie die Wurzel."""
+    paths: list[str] = []
+    for prefix in dict.fromkeys((sys.base_prefix, sys.prefix)):
+        candidate = Path(prefix).resolve()
+        if candidate == Path("/") or APP_PACKAGE_DIR.is_relative_to(candidate):
+            continue
+        if any(candidate.is_relative_to(system) for system in landlock.SYSTEM_READ_PATHS):
+            continue
+        paths.append(str(candidate))
+    return tuple(paths)
+
+
+PARSER_CONFINEMENT = Confinement(read_paths=(str(APP_PACKAGE_DIR),), exec_paths=_interpreter_paths())
 
 
 def document_confinement(confinement: Confinement) -> Confinement | bool:
@@ -172,7 +192,7 @@ def run(
     landlock_fd = None
     if confine:
         rules = confine if isinstance(confine, Confinement) else Confinement()
-        landlock_fd = landlock.build_ruleset(work_dir, read_paths=rules.read_paths, socket_dirs=rules.socket_dirs)
+        landlock_fd = landlock.build_ruleset(work_dir, read_paths=rules.read_paths, exec_paths=rules.exec_paths, socket_dirs=rules.socket_dirs)
     try:
         process = subprocess.Popen(
             args,

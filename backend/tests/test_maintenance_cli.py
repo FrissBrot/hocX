@@ -223,6 +223,6 @@ def test_cli_passes_from_version(monkeypatch):
             return False
 
     monkeypatch.setattr(maintenance_cli, "begin_deploy", fake_begin)
-    monkeypatch.setattr("app.core.db.SessionLocal", Session)
+    monkeypatch.setattr("app.core.db.system_session", lambda _reason: Session())
     assert maintenance_cli.main(["begin-deploy", "--version", "1.5.1", "--from-version", "1.5.0"]) == 0
     assert seen == {"version": "1.5.1", "from_version": "1.5.0"}
