@@ -54,6 +54,10 @@ bereits laufenden Zertifikate der anderen Umgebungen.
    `ghcr.io/<namespace>/hocx-{backend,frontend,abgabebox-backend,abgabebox-frontend,docs}:<image_tag>`.
 6. Diesen Candidate-Tag aus der Workflow-Summary notieren; genau derselbe Tag wird auf
    dem Test-Host deployed.
+7. Jedes Image bekommt die Debian-/Alpine-Sicherheitsupdates des Bautags (Schicht mit
+   `OS_UPGRADE_STAMP`, nie aus dem Cache), SBOM und Provenance als BuildKit-Attestierung sowie
+   eine mit cosign signierte CycloneDX-SBOM (gleiche Identität wie die Image-Signatur). Nur ein
+   von `main` gebauter Kandidat ist promotebar (Abschnitt 3).
 
 ## 2. Testumgebung aktualisieren
 
@@ -139,12 +143,20 @@ Wenn Test erfolgreich war:
      ein Testbuild: erst den Versionsabschnitt im Changelog anlegen, dann neu bauen.
    - `update_latest`: in der Regel `true`
    - `confirm_production`: zur Fehlklick-Sicherung exakt `DEPLOY`
+   - `allow_vulnerabilities` / `vulnerability_override_reason`: nur im Notfall. Der Scan sperrt
+     jedes HIGH/CRITICAL mit verfügbarem Fix (Trivy). Regulär: Kandidat neu bauen (holt die
+     OS-Updates) oder eine begründete, befristete Ausnahme (höchstens 90 Tage) in
+     `.github/trivy-allowlist.json` einchecken. Der Override verlangt eine Begründung, die in der
+     Summary und in den Release-Notes steht.
 3. Der Workflow verlangt einen erfolgreichen, von `verify_release.sh test` erzeugten
    GitHub-Testnachweis fuer genau den `source_tag`. Danach laeuft er in der GitHub-
    Umgebung `production`. Fuer deinen Solo-Workflow muss dort kein Required Reviewer
    konfiguriert werden.
 4. Der Workflow baut **nicht** neu, sondern setzt die finalen GHCR-Tags auf dieselben
-   bereits getesteten Images.
+   bereits getesteten Images. Vorher prüft er je Image die cosign-Signatur (gebaut von
+   `build-test-images.yml` auf `main`) und die signierte CycloneDX-SBOM - dieselbe Prüfung wie
+   `deploy.sh` auf dem Host; die SBOMs hängen danach am GitHub-Release. Kandidaten, die vor 1.9.1
+   gebaut wurden, haben keine SBOM-Attestierung und sind nicht mehr promotebar: neu bauen.
 5. Nach erfolgreicher Promotion aller sechs Images erstellt der Workflow automatisch
    den GitHub-Release mit Git-Tag auf dem getesteten Commit. Die Release Notes enthalten
    den passenden Versionsabschnitt aus `CHANGELOG.md` dieses Commits sowie die Image-Tags.
@@ -210,6 +222,10 @@ vim .env   # HOCX_VERSION auf die neue Version setzen
 ```
 
 Auf Prod immer den finalen Release-Tag pinnen, nie einen Candidate-Tag.
+`deploy.sh` prüft vor dem Start die cosign-Signatur jedes Images und ab v1.9.1 zusätzlich die
+signierte CycloneDX-SBOM (`cosign verify-attestation --type cyclonedx`); fehlt sie, bricht das
+Deploy ab. Ein Rollback auf ein älteres Release bzw. ein Testkandidat ohne SBOM läuft mit Hinweis
+weiter (nur Signatur geprüft).
 
 `deploy.sh` migriert eine bestehende `.env` bei jedem Lauf selbst auf das aktuelle Schema
 (fehlende Variablen ergaenzen - Secrets werden neu erzeugt -, entfernte loeschen, Sicherung

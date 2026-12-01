@@ -34,6 +34,8 @@ jobs:
           bash scripts/tests/test_image_cleanup.sh
           bash scripts/tests/test_deploy_guards.sh
           bash scripts/tests/test_deploy_secrets.sh
+          bash scripts/tests/test_sbom_attestation.sh
+          python3 scripts/ci/trivy-ignorefile.py --check
           python3 -m unittest discover -s scripts/tests -p "test_release_notes.py"
           python3 -m unittest discover -s scripts/tests -p "test_legal_placeholders.py"
           python3 -m unittest discover -s scripts/tests -p "test_website_content.py"
@@ -118,7 +120,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:18
+        image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -174,7 +176,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:18
+        image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -344,7 +346,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:18
+        image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -410,7 +412,7 @@ jobs:
     # so this job needs Postgres + the backend migrations like abgabebox-backend-tests.
     services:
       postgres:
-        image: postgres:18
+        image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -604,9 +606,12 @@ jobs:
         run: |
           set -o pipefail
           status=0
-          for requirements in backend/requirements.txt abgabebox-backend/requirements.txt photo-analysis-worker/requirements.txt; do
+          # Gehashte Lockdateien (scripts/lock-python-deps.sh, G-07): geprüft wird genau das, was die
+          # Images installieren (--disable-pip: keine Neuauflösung), inklusive transitiver Pakete und
+          # der Doku-Site.
+          for requirements in backend/requirements.txt abgabebox-backend/requirements.txt photo-analysis-worker/requirements.txt docs-site/requirements.txt; do
             echo "## pip-audit: ${requirements}" >> "$GITHUB_STEP_SUMMARY"
-            pip-audit -r "$requirements" -f markdown --progress-spinner off | tee -a "$GITHUB_STEP_SUMMARY" || status=1
+            pip-audit -r "$requirements" --disable-pip --require-hashes -f markdown --progress-spinner off | tee -a "$GITHUB_STEP_SUMMARY" || status=1
           done
           exit "$status"
 

@@ -30,7 +30,9 @@ updates:
       base-images:
         patterns: ["*"]
 
-  # Python- und npm-Pakete (gepinnt in requirements*.txt bzw. package-lock.json). Neue Versionen
+  # Python- und npm-Pakete (direkt gepinnt in requirements*.in, mit Hashes gelockt in
+  # requirements*.txt via uv - Dependabot erkennt den uv-Kopf und erzeugt beide; bzw.
+  # package-lock.json). Neue Versionen
   # erst nach 14 Tagen (Lieferkettenrisiko; Sicherheitsupdates kommen trotzdem sofort). Patch und
   # Minor gesammelt je Verzeichnis, Major einzeln. Getestet werden die PRs nachts vom Nachtlauf
   # (Kommentar im PR); gemergt wird von Hand.
