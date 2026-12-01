@@ -126,7 +126,9 @@
           "masking": "Namen von Personen des Vereins werden standardmässig durch Platzhalter wie «Person 1» ersetzt; der Verein kann das erzwingen. In Freitexten werden nur bekannte Namen ersetzt.",
           "control": "Mengenlimits je Verbindung, Widerruf jederzeit durch das Mitglied und den Verein, Hinweis-E-Mails bei neuen oder erweiterten Verbindungen."
         },
-        "p3": "Wir protokollieren jeden Abruf ohne Inhalte, Suchbegriffe und IP-Adresse (Zeitpunkt, Werkzeug, Bereich, Ergebnis sowie Anzahl und Kennungen der abgerufenen Objekte). Das Mitglied sieht sein Protokoll vollständig, der Verein ohne Objektkennungen. Zugangsschlüssel speichern wir nur als Hash."
+        "p3": "Wir protokollieren jeden Abruf ohne Inhalte, Suchbegriffe und IP-Adresse (Zeitpunkt, Werkzeug, Bereich, Ergebnis sowie Anzahl und Kennungen der abgerufenen Objekte). Das Mitglied sieht sein Protokoll vollständig, der Verein ohne Objektkennungen. Zugangsschlüssel speichern wir nur als Hash.",
+        "p4": "Die Zugangsschlüssel einer Verbindung gelten jeweils höchstens 30 Minuten und werden danach erneuert. Die Daten, die Claude abruft, gehen an Anthropic in den USA. Ob dort ein dem Schweizer bzw. europäischen Recht gleichwertiges Schutzniveau besteht, richtet sich nach den Vereinbarungen zwischen dem Mitglied und Anthropic sowie nach den jeweils anwendbaren Regeln für die Bekanntgabe ins Ausland. Der Verein entscheidet als Verantwortlicher, ob er die Funktion für seine Daten freischaltet.",
+        "p5": "Widerruf: Ein Mitglied beendet eine Verbindung jederzeit unter Mein Profil › Verbindungen; der Verein beendet einzelne Verbindungen oder den ganzen Zugriff unter Einstellungen › Claude-Zugriff. Danach ist kein weiterer Abruf möglich. Die Verbindung sollte zusätzlich im eigenen Claude-Konto entfernt werden. Was Claude bereits abgerufen hat, liegt bei Anthropic und richtet sich nach deren Bedingungen."
       },
       "cookies": {
         "title": "Cookies und Speicher im Browser",
