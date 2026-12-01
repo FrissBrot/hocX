@@ -508,7 +508,9 @@
       "album_partner": "Shared album",
       "submission_access": "Personal submission",
       "claude_connection": "Claude",
-      "caldav_connection": "Reminders"
+      "caldav_connection": "Reminders",
+      "account_email_change": "Login email",
+      "account_login_confirm": "Login"
     },
     "reason": {
       "share_files": "Public link to {count, plural, one {# file} other {# files}}",
@@ -523,7 +525,9 @@
       "unknown": "Public access (new type)",
       "submission_access": "Personal link of {person} for “{assignment}”: {level, select, manage {view, withdraw and resubmit} other {view}}",
       "claude_connection": "Claude connection “{name}” of {person} (read-only: {areas}){status, select, pending { – not connected yet} other {{hasClient, select, yes { – connected to {client}} other {}}}}",
-      "caldav_connection": "Tasks on the device “{device}” of {person} ({scope, select, all {all visible} other {own}}{tags, select, 0 {} other {, with tag filter}}; {write, select, 1 {checking off allowed} other {read only}})"
+      "caldav_connection": "Tasks on the device “{device}” of {person} ({scope, select, all {all visible} other {own}}{tags, select, 0 {} other {, with tag filter}}; {write, select, 1 {checking off allowed} other {read only}})",
+      "account_email_change": "Link to confirm the new login email of {person}{sent, select, 0 { (being sent)} other {}}",
+      "account_login_confirm": "Link to confirm the login of {person}{sent, select, 0 { (being sent)} other {}}"
     },
     "expiry": {
       "date": "until {date}",

@@ -37,6 +37,8 @@ ITEM_LOADERS = {
     "todo.done": todos.items_for,
     "account.password_reset": account.link_items_for,
     "account.invite": account.link_items_for,
+    "account.email_change": account.link_items_for,
+    "account.login_confirm": account.link_items_for,
     "account.security": account.security_items_for,
     "account.email_changed": account.email_changed_items_for,
     "account.login_notice": account.login_items_for,

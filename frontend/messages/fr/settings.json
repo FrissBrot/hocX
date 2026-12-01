@@ -207,7 +207,26 @@
       "appearanceTitle": "Apparence",
       "appearanceDescription": "Sur cet appareil uniquement.",
       "appearanceHelp": "« Automatique » suit le réglage de votre appareil.",
-      "appearanceSaved": "Enregistré automatiquement"
+      "appearanceSaved": "Enregistré automatiquement",
+      "loginEmail": {
+        "title": "E-mail de connexion",
+        "description": "Tu te connectes et reçois les notifications avec cette adresse.",
+        "help": "Une nouvelle adresse ne s’applique que lorsque tu confirmes le lien envoyé à celle-ci.",
+        "mailOff": "L’envoi d’e-mails n’est pas configuré. Adresse-toi à ton organisation pour changer d’adresse.",
+        "pending": "En attente : {email} – confirme le lien envoyé à cette adresse (valable jusqu’au {expires}).",
+        "pendingQueued": "En attente : {email} – le lien de confirmation est en cours d’envoi.",
+        "cancel": "Annuler la modification",
+        "change": "Modifier",
+        "modalTitle": "Modifier l’e-mail de connexion",
+        "modalDescription": "Jusqu’à la confirmation, tu continues de te connecter avec {email}.",
+        "newEmail": "Nouvelle adresse e-mail",
+        "modalHelp": "Tu recevras un lien à la nouvelle adresse (valable 24 heures).",
+        "close": "Annuler",
+        "submit": "Envoyer le lien",
+        "sentToast": "Lien de confirmation envoyé à {email}.",
+        "cancelledToast": "Modification annulée",
+        "failed": "La modification n’a pas pu être lancée."
+      }
     },
     "language": {
       "title": "Choisir la langue",

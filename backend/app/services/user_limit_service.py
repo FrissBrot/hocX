@@ -58,7 +58,7 @@ def pending_invite_count(db: Session, tenant_id: int, *, excluding_user_id: int 
         select(func.count(func.distinct(AccountToken.user_id)))
         .join(AppUser, AppUser.id == AccountToken.user_id)
         .where(
-            AccountToken.tenant_id == tenant_id, AccountToken.purpose == "invite",
+            AccountToken.tenant_id == tenant_id, AccountToken.purpose.in_(("invite", "login_confirm")),
             AccountToken.used_at.is_(None), AccountToken.revoked_at.is_(None), AccountToken.expires_at > datetime.now(UTC),
             AppUser.login_enabled.is_(False), AppUser.is_active.is_(True),
             or_(AppUser.left_at.is_(None), AppUser.left_at >= today()),

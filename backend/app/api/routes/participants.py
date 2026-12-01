@@ -111,7 +111,7 @@ def _pending_invite_user_ids(db: Session, tenant_id: int, user_ids: list[int]) -
         return set()
     return set(db.scalars(
         select(AccountToken.user_id).where(
-            AccountToken.tenant_id == tenant_id, AccountToken.purpose == "invite", AccountToken.user_id.in_(user_ids),
+            AccountToken.tenant_id == tenant_id, AccountToken.purpose.in_(account_links.WITHOUT_LOGIN), AccountToken.user_id.in_(user_ids),
             AccountToken.used_at.is_(None), AccountToken.revoked_at.is_(None),
             or_(AccountToken.expires_at.is_(None), AccountToken.expires_at > func.now()),
         )
@@ -123,6 +123,7 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
     ids = [participant.id for participant in participants]
     roles = role_service.roles_by_user(db, ids)
     invited = _pending_invite_user_ids(db, user.current_tenant_id, ids)
+    pending_emails = account_links.pending_email_changes(db, ids) if user.can(P.ACCESS_MANAGE) or user.can(P.PARTICIPANTS_MANAGE) else {}
     tariffs: dict[int, uuid.UUID] = {}
     if user.can(P.FINANCES_READ):
         tariffs = dict(db.execute(
@@ -141,6 +142,10 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
         if show_access:
             read.login_status = "active" if participant.login_enabled else "invited" if participant.id in invited else "none"
             read.roles = [role_service.role_ref(role) for role in roles.get(participant.id, [])]
+            pending = pending_emails.get(participant.id)
+            if pending is not None and show_contacts and pending.tenant_id == user.current_tenant_id:
+                read.pending_email = pending.new_email
+                read.pending_email_expires_at = pending.expires_at
         else:
             # Ohne Verwaltungsrecht nichts über den Zugang verraten (Security-Review Phase 3)
             read.login_enabled = False
@@ -422,7 +427,7 @@ def list_participant_invites(db: Session = Depends(get_db), user: CurrentUser = 
         select(AccountToken, Participant.public_id)
         .join(Participant, Participant.id == AccountToken.user_id)
         .where(
-            AccountToken.tenant_id == user.current_tenant_id, AccountToken.purpose == "invite",
+            AccountToken.tenant_id == user.current_tenant_id, AccountToken.purpose.in_(account_links.WITHOUT_LOGIN),
             AccountToken.used_at.is_(None), AccountToken.revoked_at.is_(None),
             or_(AccountToken.expires_at.is_(None), AccountToken.expires_at > func.now()),
         )
@@ -491,12 +496,13 @@ def _ensure_invitable(db: Session, user: CurrentUser, participant: Participant) 
     settings_row = db.get(PlatformNotificationSettings, 1)
     if not (settings_row and settings_row.email_enabled and settings_row.smtp_host and settings_row.email_from_address):
         raise HTTPException(status_code=409, detail={"code": "email_not_configured", "message": "Der E-Mail-Versand ist nicht eingerichtet."})
-    UserService().ensure_login_email_available(db, participant.email, excluding_user_id=participant.id)
+    # Ob die Adresse auf hocX schon einen Login hat, prüft erst das Einlösen (1.10): die Antwort an
+    # die Verwaltung ist für freie und vergebene Adressen gleich.
     user_limit_service.ensure_login_capacity(db, participant.tenant_id, for_user_id=participant.id)
 
 
 # Gründe für übersprungene Personen in Mehrfachaktionen (Codes aus den Einzelprüfungen)
-_SKIP_REASONS = {"already_has_login": "has_login", "inactive_person": "inactive", "former_person": "former", "email_required": "no_email", "user_limit_reached": "user_limit", "login_email_taken": "email_taken"}
+_SKIP_REASONS = {"already_has_login": "has_login", "inactive_person": "inactive", "former_person": "former", "email_required": "no_email", "user_limit_reached": "user_limit"}
 
 
 def _bulk_participants(db: Session, user: CurrentUser, public_ids: list[uuid.UUID]) -> tuple[list[Participant], list[ParticipantBulkSkipped]]:
@@ -623,6 +629,20 @@ def revoke_participant_invite(participant_id: uuid.UUID, db: Session = Depends(g
     _ensure_can_manage_login(db, user, participant)
     account_links.revoke_invite(db, participant.id)
     return {"status": "revoked"}
+
+
+@router.delete("/participants/{participant_id}/email-change", response_model=dict[str, str])
+def cancel_participant_email_change(participant_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Ausstehende neue Login-Adresse verwerfen (1.10): der Bestätigungslink gilt nicht mehr, die
+    bisherige Adresse bleibt. Antwort gleich, ob eine Änderung offen war oder nicht."""
+    require_permission(user, P.PARTICIPANTS_MANAGE)
+    require_permission(user, P.ACCESS_MANAGE)
+    participant = _get_participant_or_404(db, participant_id, user)
+    _ensure_can_manage_login(db, user, participant)
+    if account_links.cancel_email_change(db, participant.id):
+        audit.log(db, action="user.email_change_cancelled", actor=user, entity_type="app_user", entity_id=participant.id, commit=False)
+    db.commit()
+    return {"status": "cancelled"}
 
 
 # Nach /participants/invites: sonst fängt der UUID-Pfad diese Route ab (422).

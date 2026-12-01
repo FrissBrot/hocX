@@ -62,6 +62,13 @@ EVENT_TYPES = frozenset({
     # höchstens ein Ereignis) und Datenbankfehler 42501 (RLS-/Rechteverletzung)
     "access.denied_burst",
     "access.rls_violation",
+    # Login-Adresse bestätigen (1.10, notifications/account.py): Änderung beantragt, Link bestätigt,
+    # Adresse beim Einlösen schon vergeben (nur Plattform-Admin, nie in der Vereins-Ansicht)
+    "email_change.request",
+    "account_link.confirm",
+    "account_link.email_unavailable",
+    # Vereins-Pfad ohne Mailversand traf eine vergebene Login-Adresse (Rest-Orakel, 1.10)
+    "login_email.direct_conflict",
 })
 OUTCOMES = frozenset({"success", "failure", "blocked", "challenged", "info"})
 

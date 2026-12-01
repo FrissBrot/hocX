@@ -161,7 +161,7 @@ export function ProfileView({ section, session, me, notifications, children }: P
           </div>
           <div className="profile-blocks">
             {section === "profile" ? (
-              <ProfileAccountSection me={me} session={session} tenantName={tenantName} roles={roles} onSaved={announceSaved} />
+              <ProfileAccountSection me={me} session={session} tenantName={tenantName} roles={roles} onSaved={announceSaved} mailOff={mailOff} />
             ) : null}
             {section === "notifications" ? (
               <NotificationPreferencesPanel open initial={notifications} email={email} onSaved={() => announceSaved(t("savedAuto"))} />

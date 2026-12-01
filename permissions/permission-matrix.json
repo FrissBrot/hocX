@@ -1900,6 +1900,12 @@
         "writer"
       ]
     },
+    "DELETE /api/participants/{participant_id}/email-change": {
+      "handler": "participants.cancel_participant_email_change",
+      "allowed": [
+        "admin"
+      ]
+    },
     "DELETE /api/participants/{participant_id}/invite": {
       "handler": "participants.revoke_participant_invite",
       "allowed": [

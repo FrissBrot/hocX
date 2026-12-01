@@ -514,6 +514,8 @@ SECURITY_KEYS = {
     ("security.mfa_added", True): "email.security.label.mfaAdded",
     ("security.mfa_removed", False): "email.security.label.mfaRemoved",
     ("security.mfa_removed", True): "email.security.label.mfaRemovedByAdmin",
+    ("security.email_change_requested", False): "email.security.label.emailChangeRequested",
+    ("security.email_change_requested", True): "email.security.label.emailChangeRequestedByAdmin",
 }
 
 
@@ -620,6 +622,35 @@ def render_account(
         )
         return _finish(
             subject=text(lang, "email.account.resetSubject" if reset else "email.account.inviteSubject", tenant=tenant_name),
+            brand=brand, label=via, card=_card("".join(html_parts)),
+            footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False), plain=plain,
+        )
+    if group in ("account.email_change", "account.login_confirm"):
+        # Bestätigung einer Login-Adresse (1.10): nur Link + Gültigkeit, kein Hinweis darauf, ob
+        # die Adresse schon anderswo verwendet wird (das zeigt erst die Seite nach dem Klick).
+        item = items[-1]
+        change = group == "account.email_change"
+        key = "emailChange" if change else "loginConfirm"
+        if change:
+            # Die neue Adresse ist noch unbestätigt: kein Name des Kontos in diese Mail (H1, datensparsam)
+            greeting = text(lang, "email.greetingNeutral")
+        intro = text(lang, f"email.account.{key}Intro{'ByAdmin' if item.get('by_admin') else ''}", tenant=tenant_name)
+        validity = text(lang, "email.account.emailChangeValidity", hours=item["valid_hours"]) if change else text(lang, "email.account.inviteValidity", days=item["valid_hours"] // 24)
+        action = text(lang, f"email.account.{key}Action")
+        ignore = text(lang, f"email.account.{key}Ignore", tenant=tenant_name)
+        fallback = text(lang, "email.account.linkFallback", url=item["link"])
+        html_parts = [
+            _kicker(text(lang, "email.kicker.account")),
+            _title(action),
+            _greeting(greeting, intro),
+            _button(action, item["link"]),
+            _p(escape(validity), size=13, color=MUTED, margin="10px 0 16px"),
+            _box(escape(ignore)),
+            f'<p style="margin:0;font-family:{SANS};font-size:12px;line-height:1.5;color:{SUBTLE};word-break:break-all">{escape(fallback)}</p>',
+        ]
+        plain = [greeting, "", intro, "", f"{action}: {item['link']}", "", validity, "", ignore, ""]
+        return _finish(
+            subject=text(lang, f"email.account.{key}Subject", tenant=tenant_name),
             brand=brand, label=via, card=_card("".join(html_parts)),
             footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False), plain=plain,
         )

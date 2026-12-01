@@ -207,7 +207,26 @@
       "appearanceTitle": "Appearance",
       "appearanceDescription": "On this device only.",
       "appearanceHelp": "“Automatic” follows your device setting.",
-      "appearanceSaved": "Saved automatically"
+      "appearanceSaved": "Saved automatically",
+      "loginEmail": {
+        "title": "Login email",
+        "description": "You sign in and receive notifications with this address.",
+        "help": "A new address only takes effect once you confirm the link in the email sent to it.",
+        "mailOff": "Email sending is not set up. Ask your organisation to change your address.",
+        "pending": "Pending: {email} – confirm the link in the email sent to this address (valid until {expires}).",
+        "pendingQueued": "Pending: {email} – the confirmation link is being sent.",
+        "cancel": "Cancel change",
+        "change": "Change",
+        "modalTitle": "Change login email",
+        "modalDescription": "Until you confirm, you keep signing in with {email}.",
+        "newEmail": "New email address",
+        "modalHelp": "You will receive a link at the new address (valid for 24 hours).",
+        "close": "Cancel",
+        "submit": "Send link",
+        "sentToast": "Confirmation link sent to {email}.",
+        "cancelledToast": "Change cancelled",
+        "failed": "The change could not be started."
+      }
     },
     "language": {
       "title": "Choose language",

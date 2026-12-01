@@ -207,7 +207,26 @@
       "appearanceTitle": "Aspetto",
       "appearanceDescription": "Solo su questo dispositivo.",
       "appearanceHelp": "«Automatico» segue l'impostazione del tuo dispositivo.",
-      "appearanceSaved": "Salvato automaticamente"
+      "appearanceSaved": "Salvato automaticamente",
+      "loginEmail": {
+        "title": "E-mail di accesso",
+        "description": "Con questo indirizzo accedi e ricevi le notifiche.",
+        "help": "Un nuovo indirizzo vale solo quando confermi il link inviato a esso.",
+        "mailOff": "L’invio di e-mail non è configurato. Rivolgiti alla tua organizzazione per cambiare indirizzo.",
+        "pending": "In sospeso: {email} – conferma il link inviato a questo indirizzo (valido fino al {expires}).",
+        "pendingQueued": "In sospeso: {email} – il link di conferma è in fase di invio.",
+        "cancel": "Annulla la modifica",
+        "change": "Modifica",
+        "modalTitle": "Modifica l’e-mail di accesso",
+        "modalDescription": "Fino alla conferma continui ad accedere con {email}.",
+        "newEmail": "Nuovo indirizzo e-mail",
+        "modalHelp": "Riceverai un link al nuovo indirizzo (valido 24 ore).",
+        "close": "Annulla",
+        "submit": "Invia link",
+        "sentToast": "Link di conferma inviato a {email}.",
+        "cancelledToast": "Modifica annullata",
+        "failed": "Non è stato possibile avviare la modifica."
+      }
     },
     "language": {
       "title": "Scegli la lingua",

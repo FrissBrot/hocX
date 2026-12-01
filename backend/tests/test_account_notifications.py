@@ -176,23 +176,36 @@ def _berta(db, club):
 
 
 def test_login_email_change_notifies_the_old_address_without_links(db, club, sent):
+    """Seit 1.10 wird die neue Login-Adresse erst mit dem Link wirksam: die alte Adresse bekommt
+    sofort einen Hinweis ohne Link, nach der Bestätigung den bisherigen Hinweis «geändert»."""
     berta = _berta(db, club)
     actor = make_current_user(club["tenant"].id, role="admin", user_id=club["anna"].id)
     UserService().update_user(db, berta.id, UserUpdate(email=" Berta.Neu@example.com "), actor)
     _deliver(db)
+    by_address = {mail.to: mail for mail in sent}
+    assert set(by_address) == {"berta@example.com", "berta.neu@example.com"}
+    notice = by_address["berta@example.com"]
+    assert "Verwaltung deiner Organisation" in notice.text
+    # Reiner Hinweis an die alte Adresse: weder die neue Adresse noch ein Link oder Token
+    assert "berta.neu@example.com" not in notice.text
+    assert "#token=" not in notice.text
+    token = re.search(r"/auth/confirm-email#token=([A-Za-z0-9_\-]+)", by_address["berta.neu@example.com"].text).group(1)
+    sent.clear()
+    account.confirm(db, token)
+    _deliver(db)
     assert [mail.to for mail in sent] == ["berta@example.com"]
     mail = sent[0]
-    assert "Login-E-Mail" in mail.subject and "Verwaltung deiner Organisation" in mail.text
-    # Reiner Hinweis: weder die neue Adresse noch ein Link oder Token
-    assert "berta.neu@example.com" not in mail.text and "http" not in mail.text and "token" not in mail.text.lower()
-    assert "http" not in mail.html.replace("<!doctype html>", "")
+    assert "Login-E-Mail" in mail.subject and "berta.neu@example.com" not in mail.text
+    assert "http" not in mail.text and "token" not in mail.text.lower()
 
 
 def test_login_email_change_via_participant_edit_notifies_the_old_address(db, club, sent):
     berta = _berta(db, club)
     ParticipantService().update_participant(db, berta.id, ParticipantUpdate(email="berta2@example.com"), tenant_id=club["tenant"].id)
     _deliver(db)
-    assert [mail.to for mail in sent] == ["berta@example.com"]
+    assert sorted(mail.to for mail in sent) == ["berta2@example.com", "berta@example.com"]
+    db.refresh(berta)
+    assert berta.email == "berta@example.com"
 
 
 def test_unchanged_login_email_sends_nothing(db, club, sent):

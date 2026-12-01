@@ -1094,6 +1094,9 @@ export type UserSummary = {
   login_enabled: boolean;
   /** Mindestens ein MFA-Faktor eingerichtet */
   mfa_enabled?: boolean;
+  /** Neue Login-Adresse wartet auf Bestätigung per Link (1.10); die bisherige gilt weiter */
+  pending_email?: string | null;
+  pending_email_expires_at?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -1808,6 +1811,9 @@ export type ParticipantSummary = {
   updated_at: string;
   /** Nur Mitgliederliste/Personenseite: Login aktiv, eingeladen oder keiner */
   login_status?: "active" | "invited" | "none";
+  /** Neue Login-Adresse wartet auf Bestätigung per Link (1.10), nur für Verwaltende */
+  pending_email?: string | null;
+  pending_email_expires_at?: string | null;
   roles?: RoleRef[];
   /** Bussentarif (null = Standard); nur mit finances.read gefüllt */
   tariff_id?: string | null;
@@ -3334,10 +3340,19 @@ export type NotificationPreferences = {
 // ── Konto: «Passwort vergessen» und Einladung (backend/app/notifications/account.py) ──
 
 export type AccountLinkPreview = {
-  purpose: "password_reset" | "invite";
+  purpose: "password_reset" | "invite" | "email_change" | "login_confirm";
   display_name: string;
+  /** email_change: die neue Adresse, an die der Link ging */
   email: string;
   tenant_name: string;
+  /** Nur für die Person mit dem Link (1.10): false, wenn die Adresse auf hocX schon einen Login hat */
+  email_available?: boolean;
+};
+
+/** POST /api/auth/account-link/confirm: neue Login-Adresse bzw. eingerichteten Login bestätigen (1.10). */
+export type AccountLinkConfirm = {
+  purpose: "email_change" | "login_confirm";
+  email: string;
 };
 
 /** POST /api/auth/account-link/complete: Einladung liefert das Login-Ticket für den zweiten Faktor. */

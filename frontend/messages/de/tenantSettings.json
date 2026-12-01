@@ -508,7 +508,9 @@
       "album_partner": "Album geteilt",
       "submission_access": "Persönliche Abgabe",
       "claude_connection": "Claude",
-      "caldav_connection": "Erinnerungen"
+      "caldav_connection": "Erinnerungen",
+      "account_email_change": "Login-E-Mail",
+      "account_login_confirm": "Login"
     },
     "reason": {
       "share_files": "Öffentlicher Link zu {count, plural, one {# Datei} other {# Dateien}}",
@@ -523,7 +525,9 @@
       "unknown": "Öffentlicher Zugang (neue Art)",
       "submission_access": "Persönlicher Link von {person} für «{assignment}»: {level, select, manage {ansehen, zurückziehen und neu abgeben} other {ansehen}}",
       "claude_connection": "Claude-Verbindung «{name}» von {person} (nur lesend: {areas}){status, select, pending { – noch nicht verbunden} other {{hasClient, select, yes { – verbunden mit {client}} other {}}}}",
-      "caldav_connection": "Pendenzen auf dem Gerät «{device}» von {person} ({scope, select, all {alle sichtbaren} other {eigene}}{tags, select, 0 {} other {, mit Tag-Filter}}; {write, select, 1 {Abhaken erlaubt} other {nur lesend}})"
+      "caldav_connection": "Pendenzen auf dem Gerät «{device}» von {person} ({scope, select, all {alle sichtbaren} other {eigene}}{tags, select, 0 {} other {, mit Tag-Filter}}; {write, select, 1 {Abhaken erlaubt} other {nur lesend}})",
+      "account_email_change": "Link zur Bestätigung der neuen Login-E-Mail von {person}{sent, select, 0 { (wird gerade versendet)} other {}}",
+      "account_login_confirm": "Link zur Bestätigung des Logins von {person}{sent, select, 0 { (wird gerade versendet)} other {}}"
     },
     "expiry": {
       "date": "bis {date}",

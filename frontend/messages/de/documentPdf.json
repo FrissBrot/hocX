@@ -668,7 +668,18 @@
       "inviteIntro": "{tenant} lädt dich zu hocX ein. Lege ein Passwort fest, um dein Konto einzurichten.",
       "inviteValidity": "Der Link ist {days} Tage gültig und funktioniert nur einmal.",
       "inviteAction": "Konto einrichten",
-      "linkFallback": "Falls die Schaltfläche nicht funktioniert, öffne diesen Link: {url}"
+      "linkFallback": "Falls die Schaltfläche nicht funktioniert, öffne diesen Link: {url}",
+      "emailChangeSubject": "{tenant}: Neue Login-E-Mail bestätigen",
+      "emailChangeIntro": "Du möchtest diese Adresse als Login-E-Mail für dein Konto bei {tenant} verwenden. Bestätige sie mit dem Link; bis dahin gilt deine bisherige Adresse.",
+      "emailChangeIntroByAdmin": "Die Verwaltung von {tenant} hat diese Adresse als neue Login-E-Mail für dein Konto eingetragen. Bestätige sie mit dem Link; bis dahin gilt deine bisherige Adresse.",
+      "emailChangeValidity": "Der Link ist {hours} Stunden gültig und funktioniert nur einmal.",
+      "emailChangeAction": "Neue Login-E-Mail bestätigen",
+      "emailChangeIgnore": "Hast du das nicht erwartet? Dann ignoriere diese E-Mail. Ohne Bestätigung ändert sich nichts.",
+      "loginConfirmSubject": "{tenant}: Login bei hocX bestätigen",
+      "loginConfirmIntro": "Für dich wurde bei {tenant} ein Login für hocX eingerichtet. Bestätige deine E-Mail-Adresse, dann kannst du dich mit dem Passwort anmelden, das du von deinem Verein bekommen hast.",
+      "loginConfirmIntroByAdmin": "Die Verwaltung von {tenant} hat für dich einen Login für hocX eingerichtet. Bestätige deine E-Mail-Adresse, dann kannst du dich mit dem Passwort anmelden, das du von deinem Verein bekommen hast.",
+      "loginConfirmAction": "Login bestätigen",
+      "loginConfirmIgnore": "Hast du das nicht erwartet? Dann ignoriere diese E-Mail. Ohne Bestätigung entsteht kein Login."
     },
     "security": {
       "subject": "{tenant}: Sicherheitshinweis zu deinem Konto",
@@ -691,7 +702,9 @@
         "mfaRemoved": "Zweiter Faktor entfernt",
         "mfaRemovedByAdmin": "Zweiter Faktor durch die Verwaltung deiner Organisation entfernt",
         "emailChanged": "Login-E-Mail geändert",
-        "emailChangedByAdmin": "Login-E-Mail durch die Verwaltung deiner Organisation geändert"
+        "emailChangedByAdmin": "Login-E-Mail durch die Verwaltung deiner Organisation geändert",
+        "emailChangeRequested": "Neue Login-E-Mail beantragt, gilt erst nach Bestätigung",
+        "emailChangeRequestedByAdmin": "Neue Login-E-Mail durch die Verwaltung deiner Organisation beantragt, gilt erst nach Bestätigung"
       }
     },
     "export": {
@@ -893,6 +906,7 @@
       "breachHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Deine Organisation ist für die Daten verantwortlich und entscheidet über Meldungen an die Behörde und an Betroffene.",
       "dpaChanges": "Was ist neu?"
     },
+    "greetingNeutral": "Hallo",
     "chargeReminder": {
       "subject1": "Zahlungserinnerung für {tenant}",
       "subject2": "2. Mahnung für {tenant}",

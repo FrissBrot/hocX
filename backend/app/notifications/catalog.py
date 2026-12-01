@@ -71,10 +71,16 @@ KINDS: dict[str, Kind] = {
     # Konto (Phase 3): Einmal-Links je Mail, immer nur der neueste (account.py)
     "account.password_reset": Kind("account.password_reset", "account", "account.password_reset"),
     "account.invite": Kind("account.invite", "account", "account.invite"),
+    # Login-Adresse bestätigen (1.10): Link an die NEUE Adresse bzw. Login mit gesetztem Passwort
+    "account.email_change": Kind("account.email_change", "account", "account.email_change"),
+    "account.login_confirm": Kind("account.login_confirm", "account", "account.login_confirm"),
     # Sicherheitshinweise an die Person selbst, gesammelt in einer Mail
     "security.password_changed": Kind("security.password_changed", "account", "account.security"),
     "security.mfa_added": Kind("security.mfa_added", "account", "account.security"),
     "security.mfa_removed": Kind("security.mfa_removed", "account", "account.security"),
+    # Neue Login-Adresse beantragt (1.10): Hinweis an die bisherige Adresse, die bis zur
+    # Bestätigung weiter gilt
+    "security.email_change_requested": Kind("security.email_change_requested", "account", "account.security"),
     # Anmeldeschutz (app/auth_security/notify.py): Hinweis «neues Gerät» (abschaltbar) und
     # Warnungen (Pflicht). Je Gruppe eine Mail; Dedupe-Schlüssel verhindern eine Mail je Fehlversuch.
     "security.login_new_device": Kind("security.login_new_device", "security_logins", "account.login_notice"),
@@ -126,7 +132,7 @@ KINDS: dict[str, Kind] = {
 
 CONFIGURABLE_CATEGORIES = tuple(key for key, category in CATEGORIES.items() if category.configurable)
 # Diese Gruppen erreichen auch Konten ohne Login (die Einladung schaltet den Login erst frei).
-GROUPS_WITHOUT_LOGIN = frozenset({"account.invite"})
+GROUPS_WITHOUT_LOGIN = frozenset({"account.invite", "account.login_confirm"})
 
 GROUPS = frozenset(kind.group for kind in KINDS.values())
 # Erinnerung: so viele Tage vor der Fälligkeit
