@@ -294,6 +294,7 @@ def test_live_clip_does_not_show_up_as_a_gallery_item_of_its_own(db):
     assert db.query(StoredFile).filter_by(tenant_id=tenant.id).count() == 2
 
 
+@needs_ffmpeg  # der media-worker prüft den Clip mit ffmpeg
 def test_an_unusable_live_clip_leaves_a_plain_photo_and_a_note(db):
     tenant = make_tenant(db)
 

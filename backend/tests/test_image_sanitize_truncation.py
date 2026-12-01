@@ -77,10 +77,10 @@ def test_album_zip_skips_an_unfilterable_photo_and_the_single_download_is_422(db
     token = created.url.removeprefix("/share/")
     original = public_share_routes._public_file_bytes
 
-    def failing(policy, stored_file):
+    def failing(policy, stored_file, *args):
         if stored_file.original_name == "kaputt.jpg":
             raise ImageSanitizeError("kaputt")
-        return original(policy, stored_file)
+        return original(policy, stored_file, *args)
 
     monkeypatch.setattr(public_share_routes, "_public_file_bytes", failing)
 

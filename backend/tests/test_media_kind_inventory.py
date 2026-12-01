@@ -21,7 +21,9 @@ PHOTO_ONLY = {
     "api/routes/share_links.py": 2,  # Linkarten Fotos/Dateien (Freigaben: Inkrement 2)
     "api/routes/time_markers.py": 1,
     "claude_access/connections.py": 1,  # Claude liest nur Fotos (Einzelauswahl prüfen)
+    "claude_access/sources/files.py": 1,  # Dateien-Bereich: Bilder und Videos sind nie Text (beides ausgeschlossen)
     "claude_access/sources/photos.py": 1,  # Claude liest nur Fotos (Bildabruf)  # Aktivitäten ordnen Fotos zu
+    "claude_access/tools/submissions.py": 1,  # Abgabe-Datei: Bild als Vorschau, Videos nie an Claude
     "models/entities.py": 1,  # Index Metadaten-Backfill (EXIF)
     "repositories/access_repository.py": 1,  # stored_file_is_media (Foto oder Video)
     "repositories/file_repository.py": 1,  # Gesichtsanalyse-Fortschritt

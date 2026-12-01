@@ -380,8 +380,14 @@ def test_domain_detail_and_check(db, monkeypatch):
     from app.core import db as core_db
 
     class _Same:
-        def __call__(self):
-            return self
+        """Dieselbe Test-Session, ob als ``with SessionLocal() as db`` oder über ``system_session``
+        (bindet den Systemkontext und schliesst am Ende - hier ohne die Test-Session zu schliessen)."""
+
+        def __init__(self):
+            self._saved = dict(db.info)
+
+        def __getattr__(self, name):
+            return getattr(db, name)
 
         def __enter__(self):
             return db
@@ -389,7 +395,11 @@ def test_domain_detail_and_check(db, monkeypatch):
         def __exit__(self, *args):
             return False
 
-    monkeypatch.setattr(core_db, "SessionLocal", _Same())
+        def close(self):
+            db.info.clear()
+            db.info.update(self._saved)
+
+    monkeypatch.setattr(core_db, "SessionLocal", lambda: _Same())
     owner = _client(db, _admin(db))
 
     checked = owner.post(f"/api/admin/domains/{domain.public_id}/check").json()
