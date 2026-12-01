@@ -12,6 +12,11 @@ einzeln abzusichern, prüft diese Middleware zentral:
   str, der sich nicht als UTF-8 kodieren lässt - jede Route scheiterte damit erst beim Hashen,
   in Redis oder in der Datenbank mit 500 (Nachtlauf 2026-11-26, Login ohne Anmeldung).
 
+- nicht endliche Zahlen in JSON-Bodies (``NaN``, ``Infinity``, ``1e999``): kein gültiges JSON, aber
+  Pythons Parser nimmt sie an und liefert ``float("inf")``/``nan``. In frei geformten Feldern
+  (``dict[str, Any]``) scheiterte das erst beim Speichern in jsonb (DataError, 500) oder in
+  ``int()`` (OverflowError); Nachtlauf 2026-12-01, Word-Import-Entwurf und Terminfilter.
+
 Multipart-Uploads (Dateien dürfen NUL-Bytes enthalten) und andere Inhaltstypen bleiben
 unberührt; Formularfelder in Multipart prüfen die Routen selbst. Die Grösse eines JSON-Bodys
 begrenzt RequestBodyLimitMiddleware (weiter aussen), bevor er hier gepuffert wird.
@@ -66,6 +71,49 @@ def contains_json_lone_surrogate(body: bytes) -> bool:
             return True  # Low ohne High davor
         pending_high_end = match.end()
     return pending_high_end is not None
+
+
+# Billige Vorprüfung über den ganzen Body: nur wenn eines dieser Muster irgendwo vorkommt (auch in
+# einem Text), lohnt der genaue Blick. Ein float läuft erst ab einem dreistelligen Exponenten oder
+# rund 309 Ziffern über.
+_NON_FINITE_HINT = re.compile(rb"Infinity|NaN|[eE]\+?[0-9]{3}|[0-9]{300}")
+# Zeichenketten (übersprungen), die drei Konstanten und Zahlen, wie Pythons json sie liest. Die
+# Zeichenkette ist possessiv und ihr Schlusszeichen optional: jedes Byte wird höchstens einmal
+# gelesen, auch bei kaputtem JSON (kein Backtracking, lineare Laufzeit).
+_JSON_SCAN = re.compile(
+    rb'"(?:[^"\\]|\\.)*+("?)'
+    rb"|(-?Infinity|NaN)"
+    rb"|(-?[0-9]+(?:\.[0-9]+)?(?:[eE][-+]?[0-9]+)?)",
+    re.DOTALL,
+)
+_NON_FINITE_DETAIL = [{"type": "finite_number", "loc": ["request"], "msg": "must not contain NaN or Infinity"}]
+
+
+def contains_json_non_finite(body: bytes) -> bool:
+    """``NaN``, ``Infinity``, ``-Infinity`` oder eine Zahl, die als float überläuft (``1e999``),
+    ausserhalb von Zeichenketten. Der Text «Infinity» in einem Titel ist erlaubt.
+
+    Wie bei den Surrogaten linear über die Fundstellen statt den Body zu parsen (kein
+    Rekursionsrisiko). Ist das JSON kaputt (offene Zeichenkette), endet die Suche: die Route lehnt
+    den Body dann ohnehin ab."""
+    if _NON_FINITE_HINT.search(body) is None:
+        return False
+    for match in _JSON_SCAN.finditer(body):
+        closing, constant, number = match.groups()
+        if constant is not None:
+            return True
+        if number is not None:
+            # Ganze Zahlen liest Python als int (kein Überlauf); nur Brüche und Exponenten prüfen
+            if len(number) > 4 and (b"." in number or b"e" in number or b"E" in number):
+                try:
+                    value = float(number)
+                except ValueError:
+                    continue
+                if value in (float("inf"), float("-inf")):
+                    return True
+        elif closing == b"":
+            return False
+    return False
 
 
 def parsed_as_json(content_type: bytes | None) -> bool:
@@ -142,5 +190,7 @@ class NulGuardMiddleware:
             return await JSONResponse({"detail": _DETAIL}, 422)(scope, receive, send)
         if contains_json_lone_surrogate(body):
             return await JSONResponse({"detail": _SURROGATE_DETAIL}, 422)(scope, receive, send)
+        if contains_json_non_finite(body):
+            return await JSONResponse({"detail": _NON_FINITE_DETAIL}, 422)(scope, receive, send)
 
         await self.app(scope, _replay_then(body, receive, more_body=False), send)
