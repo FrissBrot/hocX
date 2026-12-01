@@ -1579,6 +1579,10 @@ export type ContainerStatusEntry = {
   cpu_percent: number | null;
   memory_bytes: number | null;
   memory_limit_bytes: number | null;
+  /** Davon aktiver Page-Cache (freigebbar); fehlt bei älteren Snapshots. */
+  memory_cache_bytes?: number | null;
+  /** Nicht freigebbarer Speicher (anon + shmem), Basis der Warnung "memory_high". */
+  memory_unreclaimable_bytes?: number | null;
   status: HealthStatus;
   reasons: string[];
 };

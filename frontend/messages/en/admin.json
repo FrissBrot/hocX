@@ -118,6 +118,7 @@
     "checkError": "Unreachable: {error}",
     "noDetails": "No details.",
     "memoryOfLimit": "{used} of {limit}",
+    "memoryCache": "of which cache {cache}",
     "uptime": {
       "minutes": "{count, plural, one {# minute} other {# minutes}}",
       "hours": "{count, plural, one {# hour} other {# hours}}",

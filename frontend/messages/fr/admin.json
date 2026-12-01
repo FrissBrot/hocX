@@ -118,6 +118,7 @@
     "checkError": "Injoignable : {error}",
     "noDetails": "Aucun détail.",
     "memoryOfLimit": "{used} sur {limit}",
+    "memoryCache": "dont cache {cache}",
     "uptime": {
       "minutes": "{count, plural, one {# minute} other {# minutes}}",
       "hours": "{count, plural, one {# heure} other {# heures}}",

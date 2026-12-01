@@ -166,6 +166,10 @@ für den Restore und die zusammengelegte Seite «Mein Profil › Verbindungen».
   Pendenz mehr. Tags bleiben jetzt unverändert.
 - Ausfälle der OpenHolidays-API landen wieder im Fehlerprotokoll.
 - Website: die Protokoll-Vorschau im Kopfbereich wirkte am Desktop zerquetscht.
+- **Systemstatus: Fehlalarm «Speicher fast voll» beim Container `db`** (z. B. 1.4 von 1.5 GB). Der
+  aktive Page-Cache von Postgres zählte als belegt. Die Warnung (ab 90 % des Limits) richtet sich jetzt
+  nach dem nicht freigebbaren Speicher (cgroup v2: `anon` + `shmem`, cgroup v1: `rss` + `shmem`);
+  `/admin/system` zeigt «belegt» und «davon Cache» getrennt.
 
 ### Geändert
 

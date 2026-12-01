@@ -118,6 +118,7 @@
     "checkError": "Non raggiungibile: {error}",
     "noDetails": "Nessun dettaglio.",
     "memoryOfLimit": "{used} di {limit}",
+    "memoryCache": "di cui cache {cache}",
     "uptime": {
       "minutes": "{count, plural, one {# minuto} other {# minuti}}",
       "hours": "{count, plural, one {# ora} other {# ore}}",
