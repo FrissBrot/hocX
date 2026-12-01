@@ -84,9 +84,17 @@ def read_asset(asset: DocumentAsset) -> bytes | None:
         return None
 
 
+# Erste vier Bytes einer rohen TrueType-/OpenType-Datei. Nur diese liest fontTools ohne Entpacken;
+# WOFF/WOFF2 (zlib/Brotli je Tabelle, ohne Grössengrenze) und Sammlungen (TTC) erkennt es sonst
+# selbst am Inhalt, egal welche Endung die Datei trägt.
+_SFNT_SIGNATURES = (b"\x00\x01\x00\x00", b"OTTO", b"true")
+
+
 def font_family_of(content: bytes) -> str:
     from fontTools.ttLib import TTFont
 
+    if content[:4] not in _SFNT_SIGNATURES:
+        raise AssetValidationError("apiError.invalidFont")
     font = TTFont(io.BytesIO(content), lazy=True, fontNumber=0)
     try:
         name_table = font["name"]
