@@ -52,6 +52,8 @@ def redact(text: str) -> str:
 _PATH_SECRETS = (
     (re.compile(r"^/api/public/calendar/[^/]+?(\.ics)?$"), r"/api/public/calendar/<token>\1"),
     (re.compile(r"^/api/public/share/[^/]+"), "/api/public/share/<token>"),
+    # Kurzlebiger Download-Handle des Apple-Profils (services/caldav/profile_download.py)
+    (re.compile(r"^/api/public/caldav-profile/d/[^/]+"), "/api/public/caldav-profile/d/<id>"),
 )
 
 

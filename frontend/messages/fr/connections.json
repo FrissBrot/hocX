@@ -258,6 +258,7 @@
     "title": "Tâches hocX sur cet appareil",
     "intro": "Touche « Charger le profil ». Installe-le ensuite dans Réglages – la liste apparaît dans Rappels.",
     "load": "Charger le profil",
+    "nothingHappens": "Rien ne se passe ? Touche l’icône de boussole en bas à droite (Ouvrir dans Safari), puis à nouveau « Charger le profil ».",
     "expired": "Ce lien a expiré ou a déjà été utilisé. Crée un nouveau lien dans hocX sous Connexions.",
     "privacy": "Le profil contient uniquement les accès à ta liste de tâches et peut être supprimé à tout moment dans Réglages."
   }

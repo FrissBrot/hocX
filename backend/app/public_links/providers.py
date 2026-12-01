@@ -281,6 +281,8 @@ def _caldav_connections(db: Session, tenant_id: int) -> list[PublicLink]:
 register(Provider(
     kind="caldav_connection",
     token_columns=("caldav_connection.secret_hash", "caldav_profile_ticket.token_hash", "caldav_profile_ticket.secret_encrypted"),
-    # App-Passwort per Basic-Auth bzw. Einmal-Ticket für das Apple-Profil im POST-Body
+    # App-Passwort per Basic-Auth bzw. Einmal-Ticket für das Apple-Profil im POST-Body; der Präfix
+    # deckt auch den kurzlebigen GET-Download /api/public/caldav-profile/d/<id>/… ab (Redis, TTL
+    # 120 s, keine Token-Spalte; entsteht nur aus einem eingelösten Ticket dieser Verbindung)
     public_routes=("/api/caldav", "/api/public/caldav-profile"), collect=_caldav_connections,
 ))
