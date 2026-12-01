@@ -54,7 +54,17 @@ class StepUpService:
         return methods
 
     def options(self, db: Session, user: CurrentUser, request_host: str | None) -> StepUpOptionsRead:
-        return StepUpOptionsRead(methods=self._methods(db, user.user_id, request_host, auth_time=user.auth_time), auth_time=user.auth_time)  # type: ignore[arg-type]
+        methods = self._methods(db, user.user_id, request_host, auth_time=user.auth_time)
+        return StepUpOptionsRead(methods=methods, preferred=self._preferred(db, user.user_id, methods), auth_time=user.auth_time)  # type: ignore[arg-type]
+
+    def _preferred(self, db: Session, user_id: int, methods: list[str]) -> str | None:
+        """Standardmethode fürs Login (gleiche Regel wie dort), sofern sie hier nutzbar ist."""
+        account = db.get(AppUser, user_id)
+        if account is None:
+            return None
+        factor_type = self.mfa._resolve_preferred_factor_type(account, self.mfa._list_factors(db, user_id))
+        method = {"webauthn": "passkey", "totp": "totp"}.get(factor_type or "")
+        return method if method in methods else None
 
     def start_passkey(self, db: Session, user: CurrentUser, *, request_host: str | None, request_origin: str) -> PasskeyAssertionStartRead:
         rp_id = self.mfa.rp_id_for_request_host(request_host)

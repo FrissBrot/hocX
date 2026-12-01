@@ -8,6 +8,13 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Identität bestätigen wählt die Standardmethode vor.** Ist im Profil der Passkey als Standardmethode
+  fürs Login gesetzt, ist er im Dialog «Identität bestätigen» jetzt vorausgewählt statt des Codes aus
+  der App. Ist die Standardmethode hier nicht nutzbar (Browser oder Domain), bleibt es bei der ersten
+  verfügbaren Methode.
+
 ## [1.9.0] - 2026-11-30
 
 ### Neu
