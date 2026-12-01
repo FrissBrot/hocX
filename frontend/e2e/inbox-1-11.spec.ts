@@ -8,6 +8,10 @@ import { authFiles } from "./auth";
 type InboxItem = { id: string; kind: string; subject_ref: string; title: string; read: boolean };
 
 const baseURL = process.env.PLAYWRIGHT_BASE_URL;
+// Die Testkonten haben unterschiedliche UI-Sprachen: Texte in Deutsch oder Englisch erkennen
+const BELL = /^(Benachrichtigungen|Notifications), \d+ (ungelesen|unread)$/;
+const TITLE = /^(Benachrichtigungen|Notifications)$/;
+const UNREAD_TAB = /^(Ungelesen|Unread)/;
 
 async function api(storageState: string): Promise<APIRequestContext> {
   return playwrightRequest.newContext({ baseURL, storageState, extraHTTPHeaders: { Origin: new URL(baseURL ?? "http://localhost").origin } });
@@ -48,20 +52,20 @@ test.describe("Benachrichtigungen in der App", () => {
     const context = await browser.newContext({ storageState: authFiles.writer });
     const page = await context.newPage();
     await page.goto("/");
-    const bell = page.getByRole("button", { name: /Benachrichtigungen, \d+ ungelesen/ });
+    const bell = page.getByRole("button", { name: BELL });
     await expect(bell).toBeVisible();
 
     // Tastatur: Glocke fokussieren, Enter öffnet, Escape schliesst und lässt den Fokus auf der Glocke
     await bell.focus();
     await page.keyboard.press("Enter");
-    const dialog = page.getByRole("dialog", { name: "Benachrichtigungen" });
+    const dialog = page.getByRole("dialog", { name: TITLE });
     await expect(dialog).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(bell).toBeFocused();
 
     await page.keyboard.press("Enter");
-    const entry = dialog.getByRole("link", { name: new RegExp(`Neue Pendenz: ${task}`) });
+    const entry = dialog.getByRole("link", { name: new RegExp(`(Neue Pendenz|New task): ${task}`) });
     await expect(entry).toBeVisible();
     await entry.focus();
     await page.keyboard.press("Enter");
@@ -86,9 +90,9 @@ test.describe("Benachrichtigungen in der App", () => {
 
     // Seite «Benachrichtigungen»: Filter «Ungelesen» in der URL, der Eintrag steht dort nicht mehr
     await page.goto("/notifications?unread=1");
-    await expect(page.getByRole("heading", { level: 1, name: "Benachrichtigungen" })).toBeVisible();
-    await expect(page.getByRole("tab", { name: /Ungelesen/ })).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByText(`Neue Pendenz: ${task}`)).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeVisible();
+    await expect(page.getByRole("tab", { name: UNREAD_TAB })).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator(".inbox-row", { hasText: task })).toHaveCount(0);
     await context.close();
   });
 });

@@ -109,6 +109,11 @@
 }
 
 @media (max-width: 900px) {
+  /* Smartphone-Oberfläche (Mobile-Shell ohne Seitenrand): eigener Rand wie die Mobile-Seiten */
+  .inbox-page {
+    padding: var(--space-3) var(--space-4) var(--space-6);
+  }
+
   .inbox-page-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);

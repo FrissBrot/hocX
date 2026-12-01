@@ -192,7 +192,7 @@
     "nav": {
       "label": "Profilbereiche",
       "profile": "Angaben, Sprache, Darstellung",
-      "notifications": "Welche E-Mails du bekommst",
+      "notifications": "In hocX und per E-Mail",
       "security": "Passwort, MFA, Geräte",
       "connections": "Kalender, Erinnerungen, Claude",
       "data": "Export deiner Daten",
@@ -206,7 +206,7 @@
     },
     "descriptions": {
       "profile": "Wer du in hocX bist, in welcher Sprache und wie hocX für dich aussieht.",
-      "notifications": "Welche E-Mails du von deiner Organisation bekommst. Wir schicken bewusst wenig: neue Aufgaben gesammelt und je Aufgabe eine Erinnerung vor und nach der Fälligkeit.",
+      "notifications": "Wo du erfährst, was in deiner Organisation für dich passiert: in hocX (Glocke oben rechts), per E-Mail oder beides. Mehrere Ereignisse zur gleichen Sache fassen wir zusammen.",
       "security": "Passwort, zweiter Faktor und die Geräte, auf denen du angemeldet bist.",
       "connections": "Hier siehst du alles, was ausserhalb von hocX mit deinem Konto auf Daten zugreift – Kalender-Abos, Geräte mit Apple Erinnerungen und Claude. Je Eintrag: welche Daten, wann zuletzt abgerufen, und was du tun kannst.",
       "data": "Lade alle Daten herunter, die hocX über dich gespeichert hat – als passwortgeschützte ZIP-Datei mit einer Excel-Tabelle und einer maschinenlesbaren JSON-Datei."

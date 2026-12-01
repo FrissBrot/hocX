@@ -76,6 +76,11 @@ export function notifyInboxChanged(unread?: number) {
   void refreshInboxCount();
 }
 
+/** Eine frisch geladene Liste kennt den aktuellen Stand: Zähler der Glocke angleichen. */
+export function syncInboxUnread(unread: number) {
+  emit({ unread: Math.max(0, unread), loaded: true });
+}
+
 export function onInboxChanged(listener: () => void): () => void {
   changeListeners.add(listener);
   return () => {

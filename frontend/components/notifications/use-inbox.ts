@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
-import { notifyInboxChanged, onInboxChanged } from "@/lib/inbox/inbox-store";
+import { notifyInboxChanged, onInboxChanged, syncInboxUnread } from "@/lib/inbox/inbox-store";
 import type { InboxItem, InboxList } from "@/types/api";
 
 export type InboxQuery = { unread: boolean; categories: string[] | null; limit: number };
@@ -39,6 +39,7 @@ export function useInboxList(query: InboxQuery, enabled = true) {
         setData(loaded);
         setError(false);
       }
+      syncInboxUnread(loaded.unread);
     } catch {
       if (keyRef.current === requested) setError(true);
     }

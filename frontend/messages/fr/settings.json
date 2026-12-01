@@ -192,7 +192,7 @@
     "nav": {
       "label": "Sections du profil",
       "profile": "Informations, langue, apparence",
-      "notifications": "Les e-mails que vous recevez",
+      "notifications": "Dans hocX et par e-mail",
       "security": "Mot de passe, MFA, appareils",
       "connections": "Calendriers, rappels, Claude",
       "data": "Export de vos données",
@@ -206,7 +206,7 @@
     },
     "descriptions": {
       "profile": "Qui vous êtes dans hocX, dans quelle langue et à quoi hocX ressemble pour vous.",
-      "notifications": "Les e-mails que vous recevez de votre organisation. Nous en envoyons volontairement peu : les nouvelles tâches regroupées et, pour chaque tâche, un rappel avant et un après l'échéance.",
+      "notifications": "Où tu apprends ce qui se passe pour toi dans ton organisation : dans hocX (cloche en haut à droite), par e-mail ou les deux. Plusieurs événements concernant la même chose sont regroupés.",
       "security": "Mot de passe, second facteur et appareils sur lesquels vous êtes connecté.",
       "connections": "Tu vois ici tout ce qui, en dehors de hocX, accède à des données avec ton compte – abonnements de calendrier, appareils avec Apple Rappels et Claude. Pour chaque entrée : quelles données, quand elles ont été récupérées pour la dernière fois et ce que tu peux faire.",
       "data": "Téléchargez toutes les données que hocX a enregistrées à votre sujet – sous forme de fichier ZIP protégé par mot de passe, avec un tableau Excel et un fichier JSON lisible par machine."
