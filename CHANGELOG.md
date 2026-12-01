@@ -16,6 +16,28 @@ Ausbau des Adminportals. Enthält alle Korrekturen aus 1.9.1.
 
 ### Neu
 
+**Speicher (1.11.0)**
+
+- **Abo & Nutzung › Speicher.** Neuer Reiter für Vereins-Admins: Ring und Tabelle zeigen, wofür der
+  Platz gebraucht wird (Fotos, Videos, Video-Kopien, Dateien, Protokoll-PDFs, Papierkorb, übrige) mit
+  Anteil am Kontingent und freiem Platz, dazu woraus sich das Kontingent zusammensetzt (Abo und
+  Speicherpakete), der Verlauf der letzten 12 Monate mit Prognose «Kontingent reicht noch etwa N
+  Monate» und – bei einem auffälligen Monat – der Ursache («Der Sprung im Juli kommt vor allem von
+  Fotos zum Termin «Sommerlager» (8.2 GB).»; Termin, Album, Abgabe, Protokoll, Cloud-Import oder
+  Fotos, Titel nur, wenn die Person das Objekt sehen darf), der Schalter «Abspielkopien» mit aktuellem
+  Stand und «Papierkorb öffnen». Die Speicher-Karte
+  der Übersicht zeigt die drei grössten Kategorien, «Details →» und einen Hinweis, wenn das Kontingent
+  fast voll ist (ab 85 %).
+- **Adminportal › Speicher-Übersicht** (`/admin/storage-usage`): verbraucht, Kapazität, an Vereine
+  verkauft (Summe der Kontingente aktiver Vereine), Überbuchung, Reichweite, Verlauf 12 Monate,
+  Objektspeicher je Bereich und Datenbank, Vereine nach Anteil am Kontingent (Filter «Über 80 %»,
+  Trend 30 Tage). Bei externem S3 «nutzungsbasiert» mit Kostenanzeige aus dem im Adminportal
+  eingetragenen Preis je TB. Hinweise ohne Alarm: Reichweite kurz, mehr verkauft als Kapazität ×
+  Faktor, Kapazität bzw. Preis fehlt. Speicher wird nicht bestellt (nur Anzeige).
+- **Tägliche Speichermessung** (Job `storage_usage_sample`, job-worker) je Verein und Kategorie plus
+  Plattform-Summen sowie die grössten Beiträge je Monat (Termin, Album, Abgabe, Protokoll,
+  Cloud-Import, Fotos; nur IDs und Bytes); Aufbewahrung 400 Tage. Migration `0530_storage_usage_sample`.
+
 **Videos**
 
 - **Videos in öffentlichen Freigabe-Links.** Ein Link auf Fotos/Alben spielt Videos direkt im Browser
@@ -192,6 +214,11 @@ Ausbau des Adminportals. Enthält alle Korrekturen aus 1.9.1.
 ### Wichtig beim Update
 
 Kurz: `./scripts/deploy.sh prod` genügt; die Migrationen `0400` bis `0491` laufen automatisch.
+
+- **Speicher-Übersicht (1.11)**: optional `STORAGE_CAPACITY_BYTES` setzen (Grösse der Platte unter dem
+  Garage-Datenpfad in Bytes, z. B. `df -B1` auf dem Volume `local_s3_data`). Garage meldet sie nur über
+  seine interne Admin-API; ohne Wert zeigt die Übersicht «Kapazität nicht konfiguriert». Bei externem
+  S3 den Preis je TB im Adminportal eintragen.
 
 1. **Abgabebox mit Videos**: neue optionale Variablen `VIDEO_UPLOADS_ENABLED` (Standard an) und
    `ABGABEBOX_LARGE_SCAN_WAIT_SECONDS` (Standard 60). Das Volume `abgabebox_upload_tmp` braucht Platz
