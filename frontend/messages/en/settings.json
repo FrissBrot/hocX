@@ -48,6 +48,10 @@
           "label": "External sources",
           "hint": "When an eCamp connection with a stored password was paused (for example because the password was changed). Only for people who may manage external sources."
         },
+        "claude_access": {
+          "label": "Claude access (administration)",
+          "hint": "When a connection to Claude reaches a daily limit. Only for people who manage the club settings."
+        },
         "platform_announcements": {
           "label": "Messages from the operator",
           "hint": "Notices from the hocX operator to administrators, e.g. about maintenance or changes. Only for people who manage the organisation's settings."

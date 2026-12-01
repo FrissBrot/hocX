@@ -155,6 +155,47 @@ Installationen aktualisieren können.
   und Beispiel aus echten Terminen, Löschen mit den tatsächlichen Anzahlen je Variante, Vorschau mit
   Kennzahlen. Die Seite ist jetzt auch auf dem Smartphone bedienbar.
 
+<!-- merge: feat/1.10-claude2 -->
+### Neu
+
+- **Claude-Zugriff: Pendenzen, Termine, Dateien und Abgaben.** Neben Protokollen und Fotos können
+  Vereine jetzt auch diese Bereiche für Claude freigeben (Obergrenze je Bereich, Standard aus), und
+  Mitglieder grenzen jede Verbindung weiter ein: Pendenzen (nur eigene, nur offene, Tags; nie Bussen,
+  nie aus Protokoll-Entwürfen), Termine (Zeitraum, Tags; nie Personenlisten, nur ihre Anzahl), Dateien
+  (Quelle, Tags, Zeitraum und/oder einzelne Dateien; nur der extrahierte Text, nie die Originaldatei,
+  nie Protokoll-PDFs und nie Dateien aus Cloud-Importen) und Abgaben (nur einzeln gewählte Aufträge,
+  Hinweis auf Einreichungen Aussenstehender). Namensmaskierung je Bereich, vom Verein erzwingbar.
+  Sieben neue Werkzeuge (`todos_list`, `events_list`, `files_search`, `file_get_text`,
+  `submissions_list`, `submission_get`, `submission_file_get`), alle nur lesend, mit Nachprüfung,
+  Zugriffsprotokoll und Mengenlimits wie bisher. Anlegen/Erweitern genügt jetzt eines der Leserechte
+  `meetings.read`, `photos.read`, `files.read` oder `submissions.read`.
+- **Claude-Zugriff: E-Mails.** Die Person bekommt eine Mail bei neuer und bei erweiterter Verbindung,
+  bei Widerruf durch die Verwaltung oder wegen Token-Wiederverwendung und 7 Tage vor dem Ablauf
+  (Pflichtmitteilungen wie Sicherheitshinweise). Erreicht eine Verbindung ein Tageslimit, bekommen die
+  Vereins-Admins einmal pro Tag und Verbindung einen Hinweis (neue, abschaltbare Kategorie
+  «Claude-Zugriff (Verwaltung)»); Versand über den Aufräumjob `claude_access_cleanup`.
+- **Claude-Zugriff: Alarm beim Tageslimit.** Der Systemcheck `claude_connector` zählt Verbindungen,
+  die heute ein Tageslimit erreicht haben, und bleibt bis zum Tageswechsel auf Warnung (ntfy meldet
+  das Erreichen einmal).
+- **Claude-Zugriff im Personenexport.** Der Export der eigenen Daten enthält die eigenen
+  Claude-Verbindungen (ohne Tokens) und das eigene Zugriffsprotokoll; verschlüsselt wie bisher.
+- **Datenschutzerklärung: Abschnitt «Claude-Zugriff».** Funktion, Rollen (Bekanntgabe durch das
+  Mitglied, Anthropic kein Auftragsbearbeiter), Ausschlüsse, Protokoll und Fristen; Fristen auch unter
+  «Aufbewahrung». Stand 30.11.2026.
+- **Externe Quellen: Verlauf der Abgleiche** je Verbindung (eCamp und Feiertage) mit Zeitpunkt,
+  Auslöser, Ergebnis, Anzahl der neuen, geänderten und entfernten Einträge und Fehlergrund; je
+  Verbindung werden die letzten 50 Abgleiche aufbewahrt. Migration `0425_integration_sync_run`.
+
+### Geändert
+
+- **Claude-Zugriff: Fotos aus Cloud-Importen** (Google Fotos/Drive, OneDrive/SharePoint, Dropbox,
+  WebDAV) sind über Claude nicht mehr abrufbar - die Datenschutzerklärung sagt für diese Importe
+  «keine Weitergabe an Dritte, kein KI-Training» zu. ZIP- und Ordner-Importe bleiben abrufbar.
+- **Claude-Zugriff: Quelle «Abgabebox» bei Fotos und Dateien** liefert nur noch Einreichungen aus den
+  im Bereich «Abgaben» einzeln gewählten Aufträgen, und nur solange dieser Bereich für die Verbindung
+  abrufbar ist (vorher genügte die Quelle im Fotofilter). Bestehende Verbindungen mit dieser Quelle
+  ohne Bereich «Abgaben» sehen diese Fotos nicht mehr.
+
 ## [1.9.1]
 
 Sicherheits- und Fehlerbehebungsversion (Security-Audit 2026-11-28, Nachtläufe 2026-11-29 und

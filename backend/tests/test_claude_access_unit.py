@@ -41,7 +41,10 @@ def test_config_rejects_unknown_fields_and_versions():
     with pytest.raises(ValueError):
         ConnectionConfig.model_validate({"schema_version": 1, "protocols": {"only_final": False}})
     with pytest.raises(ValueError):
-        ConnectionConfig.model_validate({"schema_version": 1, "files": {}})
+        ConnectionConfig.model_validate({"schema_version": 1, "files": {"bogus": 1}})
+    with pytest.raises(ValueError):
+        # Abgaben nur mit mindestens einem Auftrag (Plan 3: keine «alle»)
+        ConnectionConfig.model_validate({"schema_version": 1, "submissions": {"assignment_ids": []}})
     assert parse_stored({"schema_version": 2, "protocols": {}}) is None
     assert parse_stored({"schema_version": 1, "protocols": {"bogus": 1}}) is None
     assert parse_stored("nope") is None
@@ -257,12 +260,13 @@ def test_every_tool_handler_returns_output_and_is_registered_with_area_and_permi
     from app.claude_access.tools.registry import load_all
 
     tools = load_all()
-    assert set(tools) == {"hocx_overview", "protocols_list", "protocol_get", "photos_search", "photos_list_albums", "photo_get_image", "photo_get_original"}
+    assert set(tools) == {"hocx_overview", "protocols_list", "protocol_get", "photos_search", "photos_list_albums", "photo_get_image", "photo_get_original",
+                          "todos_list", "events_list", "files_search", "file_get_text", "submissions_list", "submission_get", "submission_file_get"}
     for spec in tools.values():
         if spec.overview:
             assert spec.name == "hocx_overview"
             continue
-        assert spec.area in ("protocols", "photos") and spec.permission is not None, spec.name
+        assert spec.area in ("protocols", "photos", "todos", "events", "files", "submissions") and spec.permission is not None, spec.name
     # Jede registrierte Funktion gibt im Quelltext ein Output(...) zurück (geht durch policy.emit)
     for path in _tool_modules():
         if path.name in ("registry.py", "common.py"):

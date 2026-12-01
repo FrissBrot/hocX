@@ -58,6 +58,8 @@ CATEGORIES: dict[str, Category] = {
     # Sammelaktion «E-Mail an Admins»): abschaltbar (Entscheid: keine Pflichtmitteilung, weil der
     # Text frei ist), nur an Konten mit settings.manage
     "platform_announcements": Category("platform_announcements", permission="settings.manage"),
+    # Claude-Zugriff (1.10): Hinweis an die Verwaltung, wenn eine Verbindung ein Tageslimit erreicht
+    "claude_access": Category("claude_access", permission="settings.manage"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -128,6 +130,14 @@ KINDS: dict[str, Kind] = {
     # Zahlungserinnerung/Mahnung zu einer offenen Forderung (Cashflow › Forderungen, von Hand):
     # Pflichtmitteilung an die Vereins-Admins
     "platform.charge_reminder": Kind("platform.charge_reminder", "platform_notices", "platform.charge_reminder"),
+    # Claude-Zugriff (1.10, notifications/claude.py): an die Person wie Sicherheitsmails (Pflicht) -
+    # neue/erweiterte Verbindung, Widerruf durch Admin bzw. wegen Token-Wiederverwendung, Ablauf in 7 Tagen
+    "claude.connection_created": Kind("claude.connection_created", "account", "claude.connection"),
+    "claude.connection_widened": Kind("claude.connection_widened", "account", "claude.connection"),
+    "claude.connection_revoked": Kind("claude.connection_revoked", "account", "claude.connection"),
+    "claude.connection_expiring": Kind("claude.connection_expiring", "account", "claude.connection"),
+    # An die Vereins-Admins: eine Verbindung hat ein Tageslimit erreicht (einmal je Verbindung, Limit und Tag)
+    "claude.daily_limit": Kind("claude.daily_limit", "claude_access", "claude.admin"),
 }
 
 CONFIGURABLE_CATEGORIES = tuple(key for key, category in CATEGORIES.items() if category.configurable)

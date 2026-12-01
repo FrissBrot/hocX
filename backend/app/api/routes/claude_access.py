@@ -29,6 +29,7 @@ from app.claude_access.constants import (
     AVAILABLE_AREAS,
     DEFAULT_EXPIRY_DAYS,
     MAX_CONNECTIONS_PER_USER,
+    FILE_SOURCES,
     MAX_EXPIRY_DAYS,
     PHOTO_SOURCES,
 )
@@ -41,6 +42,7 @@ from app.core.rate_limit import enforce_rate_limit
 from app.core.security import CurrentUser, get_current_user, require_any_permission, require_feature, require_permission
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.models import AppUser, ClaudeAccessTenant, ClaudeAccessUser, ClaudeConnection
+from app.notifications import claude as claude_mail
 from app.services.audit_service import AuditService
 
 router = APIRouter()
@@ -67,6 +69,10 @@ class AreasModel(BaseModel):
 
     protocols: bool = False
     photos: bool = False
+    todos: bool = False
+    events: bool = False
+    files: bool = False
+    submissions: bool = False
 
 
 class TenantSettingsUpdate(BaseModel):
@@ -274,9 +280,12 @@ def revoke_tenant_connection(connection_id: uuid.UUID, db: Session = Depends(get
         row = connections.get_in_tenant(db, user.current_tenant_id, connection_id)
     except ClaudeAccessError as exc:
         raise _raise(exc) from None
+    was_open = row.status in connections.OPEN_STATUSES
     connections.revoke(db, row, reason="admin", actor_user_id=user.user_id)
     audit.log(db, action="claude_access.connection_revoked", actor=user, tenant_id=user.current_tenant_id, entity_type="claude_connection",
               entity_id=row.id, details={"by": "admin"})
+    if was_open:
+        claude_mail.connection_revoked(db, row, reason="admin")
     db.commit()
     return _admin_connection(db, row, db.get(AppUser, row.user_id))
 
@@ -333,7 +342,7 @@ def get_my_access(db: Session = Depends(get_db), user: CurrentUser = Depends(get
 @router.get("/claude-access/me/options")
 def get_my_options(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     """Auswahlwerte der Filter-Editoren - nur, was die Person lesen darf."""
-    require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ)
+    require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ, P.FILES_READ, P.SUBMISSIONS_READ)
     from app.claude_access.rights import cut_user
     from app.models import Template
     from app.models.entities import PhotoAlbum
@@ -360,7 +369,46 @@ def get_my_options(db: Session = Depends(get_db), user: CurrentUser = Depends(ge
             readable_assignment_ids=context_visibility_service.readable_assignment_ids(db, principal_user),
             protocol_scope=protocol_scope_for_user(db, principal_user),
         )
-    return {"templates": templates, "albums": albums, "photo_tags": tags, "photo_sources": list(PHOTO_SOURCES)}
+    file_tags: list[str] = []
+    if principal_user.can(P.FILES_READ):
+        from app.claude_access.sources.photos import protocol_scope_for_user
+        from app.services import context_visibility_service
+        from app.services.file_service import FileService
+
+        file_tags = FileService().list_distinct_tags(
+            db, user.current_tenant_id, query=None, limit=200,
+            readable_assignment_ids=context_visibility_service.readable_assignment_ids(db, principal_user),
+            protocol_scope=protocol_scope_for_user(db, principal_user),
+        )
+    assignments: list[dict] = []
+    if principal_user.can(P.SUBMISSIONS_READ):
+        from app.claude_access.sources.submissions import _visible_ids
+        from app.models import SubmissionAssignment
+
+        visible = _visible_ids(db, principal_user)
+        rows = db.execute(select(SubmissionAssignment.id, SubmissionAssignment.public_id, SubmissionAssignment.title).where(
+            SubmissionAssignment.tenant_id == user.current_tenant_id).order_by(SubmissionAssignment.title)).all()
+        assignments = [{"id": row.public_id, "name": row.title} for row in rows if visible is None or row.id in visible]
+    todo_tags: list[str] = []
+    event_tags: list[str] = []
+    if principal_user.can(P.MEETINGS_READ):
+        from app.models import Event
+
+        event_tags = sorted({tag for tag in db.scalars(select(Event.tag).where(
+            Event.tenant_id == user.current_tenant_id, Event.tag.is_not(None)).distinct().limit(500)) if tag}, key=str.casefold)
+        if not AccessService().is_restricted_reader(db, principal_user):
+            from app.models import ProtocolTodo
+
+            seen: dict[str, str] = {}
+            for tags_value in db.scalars(select(ProtocolTodo.tags).where(ProtocolTodo.tenant_id == user.current_tenant_id).limit(5000)):
+                for tag in tags_value or []:
+                    value = str(tag).strip()
+                    if value and value.lower() not in seen:
+                        seen[value.lower()] = value
+            todo_tags = sorted(seen.values(), key=str.casefold)[:200]
+    return {"templates": templates, "albums": albums, "photo_tags": tags, "photo_sources": list(PHOTO_SOURCES),
+            "file_tags": file_tags, "file_sources": list(FILE_SOURCES), "assignments": assignments, "todo_tags": todo_tags,
+            "event_tags": event_tags}
 
 
 def _my_connection(db: Session, row: ClaudeConnection) -> dict[str, Any]:
@@ -386,7 +434,7 @@ class ConnectionCreate(BaseModel):
 
 @router.post("/claude-access/me/connections", status_code=201)
 def create_my_connection(payload: ConnectionCreate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ)
+    require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ, P.FILES_READ, P.SUBMISSIONS_READ)
     require_feature(user, F.CLAUDE_ACCESS)
     if not payload.acknowledged:
         raise HTTPException(status_code=422, detail={"code": "claude_ack_required", "message": "Hinweis bestätigen", "params": {}})
@@ -398,6 +446,7 @@ def create_my_connection(payload: ConnectionCreate, db: Session = Depends(get_db
         raise _raise(exc) from None
     audit.log(db, action="claude_access.connection_created", actor=user, tenant_id=user.current_tenant_id, entity_type="claude_connection",
               entity_id=row.id, details={"areas": config.areas(), "expires_in_days": payload.expires_in_days})
+    claude_mail.connection_created(db, row)
     db.commit()
     db.refresh(row)
     return _my_connection(db, row)
@@ -419,7 +468,7 @@ def update_my_connection(connection_id: uuid.UUID, payload: ConnectionUpdate, db
         config = connections.parse_config(payload.config) if payload.config is not None else None
         widening = connections.is_widening(row, config=config, expires_in_days=payload.expires_in_days)
         if widening:
-            require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ)
+            require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ, P.FILES_READ, P.SUBMISSIONS_READ)
             require_feature(user, F.CLAUDE_ACCESS)
             require_recent_auth(user, kind=MFA, action="claude_access.connection_widen")
         connections.update(db, user, row, name=payload.name, config=config, expires_in_days=payload.expires_in_days)
@@ -427,13 +476,15 @@ def update_my_connection(connection_id: uuid.UUID, payload: ConnectionUpdate, db
         raise _raise(exc) from None
     audit.log(db, action="claude_access.connection_updated", actor=user, tenant_id=user.current_tenant_id, entity_type="claude_connection",
               entity_id=row.id, details={"widened": widening, "areas": (parse_stored(row.config) or ConnectionConfig()).areas()})
+    if widening:
+        claude_mail.connection_widened(db, row)
     db.commit()
     return _my_connection(db, row)
 
 
 @router.post("/claude-access/me/connections/{connection_id}/prepare")
 def prepare_my_connection(connection_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ)
+    require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ, P.FILES_READ, P.SUBMISSIONS_READ)
     require_feature(user, F.CLAUDE_ACCESS)
     try:
         row = connections.get_own(db, user, connection_id)
@@ -484,7 +535,7 @@ class PreviewRequest(BaseModel):
 @router.post("/claude-access/me/preview")
 def preview_my_connection(payload: PreviewRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     """Zählmodus derselben Policy (ohne Protokolleintrag) und ein Beispielprotokoll nach Maskierung."""
-    require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ)
+    require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ, P.FILES_READ, P.SUBMISSIONS_READ)
     require_feature(user, F.CLAUDE_ACCESS)
     enforce_rate_limit(f"claude_preview:{user.user_id}", limit=30, period_seconds=60)
     from app.claude_access import preview
@@ -543,7 +594,7 @@ def inspect_consent(payload: ConsentInspect, db: Session = Depends(get_db), user
 
 @router.post("/claude-access/consent/approve")
 def approve_consent(payload: ConsentApprove, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ)
+    require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ, P.FILES_READ, P.SUBMISSIONS_READ)
     require_feature(user, F.CLAUDE_ACCESS)
     enforce_rate_limit(f"claude_consent:{user.user_id}", limit=30, period_seconds=60)
     request = consent.get_request(payload.request_id)

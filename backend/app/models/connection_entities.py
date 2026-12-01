@@ -185,3 +185,42 @@ class IntegrationEventLink(Base):
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+SYNC_RUN_TRIGGERS = ("auto", "manual", "setup", "upload")
+SYNC_RUN_OUTCOMES = ("ok", "failed")
+
+
+class IntegrationSyncRun(Base):
+    """Verlauf der Abgleiche einer Verbindung (Migration 0425_integration_sync_run).
+
+    Nur Zeitpunkt, Auslöser, Ergebnis, Zähler und kuratierter Fehlercode - keine Zugangsdaten,
+    keine URLs, keine Fehlertexte. Je Verbindung höchstens die letzten 50 (services/connections/history.py)."""
+
+    __tablename__ = "integration_sync_run"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "connection_id"], ["integration_connection.tenant_id", "integration_connection.id"],
+            ondelete="CASCADE", name="fk_integration_sync_run_connection",
+        ),
+        CheckConstraint("trigger IN ('auto', 'manual', 'setup', 'upload')", name="ck_integration_sync_run_trigger"),
+        CheckConstraint("outcome IN ('ok', 'failed')", name="ck_integration_sync_run_outcome"),
+        CheckConstraint("error_code IS NULL OR length(error_code) <= 64", name="ck_integration_sync_run_error_code"),
+        Index("idx_integration_sync_run_connection", "connection_id", "finished_at", "id"),
+        Index("idx_integration_sync_run_tenant", "tenant_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    connection_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    trigger: Mapped[str] = mapped_column(Text, nullable=False)
+    outcome: Mapped[str] = mapped_column(Text, nullable=False)
+    error_code: Mapped[str | None] = mapped_column(Text)
+    sources: Mapped[int | None] = mapped_column(Integer)
+    created: Mapped[int | None] = mapped_column(Integer)
+    updated: Mapped[int | None] = mapped_column(Integer)
+    deleted: Mapped[int | None] = mapped_column(Integer)
+    unchanged: Mapped[int | None] = mapped_column(Integer)
+    kept: Mapped[int | None] = mapped_column(Integer)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))

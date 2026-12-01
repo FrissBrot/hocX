@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 845 (Plattform-Admin: 231)
-- Mandanten-Routen mit Rechteprüfung: 511
+- Routen gesamt: 846 (Plattform-Admin: 231)
+- Mandanten-Routen mit Rechteprüfung: 512
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 103
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 33
@@ -242,18 +242,18 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/capture-changes` | photos.manage |
 | `POST /api/capture-changes/{batch_id}/undo` | photos.manage |
 | `GET /api/clamav/status` | submissions.read |
-| `POST /api/claude-access/consent/approve` | meetings.read oder photos.read · Feature claude_access |
+| `POST /api/claude-access/consent/approve` | files.read oder meetings.read oder photos.read oder submissions.read · Feature claude_access |
 | `POST /api/claude-access/consent/deny` | Zustimmung ablehnen (gibt nichts frei); Rate-Limit |
 | `POST /api/claude-access/consent/inspect` | Zustimmungsseite: zeigt nur eigene vorbereitete Verbindungen; Rate-Limit |
 | `GET /api/claude-access/me` | eigener Zustand des Claude-Zugriffs (Freigaben, keine Vereinsdaten) |
 | `GET /api/claude-access/me/connections` | eigene Claude-Verbindungen |
-| `POST /api/claude-access/me/connections` | meetings.read oder photos.read · Feature claude_access |
-| `PATCH /api/claude-access/me/connections/{connection_id}` | meetings.read oder photos.read · Feature claude_access |
+| `POST /api/claude-access/me/connections` | files.read oder meetings.read oder photos.read oder submissions.read · Feature claude_access |
+| `PATCH /api/claude-access/me/connections/{connection_id}` | files.read oder meetings.read oder photos.read oder submissions.read · Feature claude_access |
 | `GET /api/claude-access/me/connections/{connection_id}/log` | Zugriffsprotokoll der eigenen Claude-Verbindung |
-| `POST /api/claude-access/me/connections/{connection_id}/prepare` | meetings.read oder photos.read · Feature claude_access |
+| `POST /api/claude-access/me/connections/{connection_id}/prepare` | files.read oder meetings.read oder photos.read oder submissions.read · Feature claude_access |
 | `POST /api/claude-access/me/connections/{connection_id}/revoke` | eigene Claude-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug) |
-| `GET /api/claude-access/me/options` | meetings.read oder photos.read |
-| `POST /api/claude-access/me/preview` | meetings.read oder photos.read · Feature claude_access |
+| `GET /api/claude-access/me/options` | files.read oder meetings.read oder photos.read oder submissions.read |
+| `POST /api/claude-access/me/preview` | files.read oder meetings.read oder photos.read oder submissions.read · Feature claude_access |
 | `GET /api/claude-access/tenant` | settings.manage |
 | `PUT /api/claude-access/tenant` | settings.manage · Feature claude_access |
 | `GET /api/claude-access/tenant/connections` | settings.manage |
@@ -453,6 +453,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/integrations/connections/upload` | integrations.manage |
 | `DELETE /api/integrations/connections/{connection_id}` | integrations.manage |
 | `PATCH /api/integrations/connections/{connection_id}` | integrations.manage |
+| `GET /api/integrations/connections/{connection_id}/runs` | integrations.manage |
 | `POST /api/integrations/connections/{connection_id}/sync` | integrations.manage |
 | `POST /api/integrations/connections/{connection_id}/upload` | integrations.manage |
 | `POST /api/integrations/ecamp3/camps` | integrations.manage |

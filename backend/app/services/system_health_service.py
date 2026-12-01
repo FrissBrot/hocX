@@ -926,7 +926,7 @@ def _check_claude_connector(db: Session) -> HealthCheckRead:
 
     if not settings.claude_resource_url:
         return HealthCheckRead(key="claude_connector", status="ok", params={
-            "configured": 0, "enabled": 0, "latencyMs": 0, "denied": 0, "limited": 0, "errors": 0, "tokenReuse": 0})
+            "configured": 0, "enabled": 0, "latencyMs": 0, "denied": 0, "limited": 0, "errors": 0, "tokenReuse": 0, "dailyLimit": 0})
     signals = metrics.alert_signals(db)
     enabled = 1 if settings_service.platform_enabled(db) else 0
     url = f"{settings.claude_connector_internal_url.rstrip('/')}/healthz"
@@ -937,11 +937,14 @@ def _check_claude_connector(db: Session) -> HealthCheckRead:
     if body.get("status") != "ok":
         raise RuntimeError("Unerwartete Antwort des Connectors")
     status: HealthStatus = "ok"
-    if signals["token_reuse_24h"] or signals["denied_1h"] > CLAUDE_DENIED_WARNING_PER_HOUR or signals["errors_1h"] > CLAUDE_ERRORS_WARNING_PER_HOUR or signals["limited_1h"]:
+    # Tageslimit (1.10): eine Verbindung, die heute ein Tageslimit erreicht hat, hält die Warnung bis zum
+    # Tageswechsel - so meldet ntfy das Erreichen einmal (entprellt) und nicht nur in der ersten Stunde
+    if (signals["token_reuse_24h"] or signals["denied_1h"] > CLAUDE_DENIED_WARNING_PER_HOUR or signals["errors_1h"] > CLAUDE_ERRORS_WARNING_PER_HOUR
+            or signals["limited_1h"] or signals["daily_limit_today"]):
         status = "warning"
     return HealthCheckRead(key="claude_connector", status=status, params={
         "configured": 1, "enabled": enabled, "latencyMs": latency_ms, "denied": signals["denied_1h"], "limited": signals["limited_1h"],
-        "errors": signals["errors_1h"], "tokenReuse": signals["token_reuse_24h"],
+        "errors": signals["errors_1h"], "tokenReuse": signals["token_reuse_24h"], "dailyLimit": signals["daily_limit_today"],
     })
 
 

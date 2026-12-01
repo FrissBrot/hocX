@@ -48,6 +48,10 @@
           "label": "Externe Quellen",
           "hint": "Wenn eine eCamp-Verbindung mit gespeichertem Passwort pausiert wurde (z. B. weil das Passwort geändert wurde). Nur für Personen, die externe Quellen verwalten dürfen."
         },
+        "claude_access": {
+          "label": "Claude-Zugriff (Verwaltung)",
+          "hint": "Wenn eine Verbindung zu Claude ein Tageslimit erreicht. Nur für Personen, die die Vereinseinstellungen verwalten."
+        },
         "platform_announcements": {
           "label": "Mitteilungen des Betreibers",
           "hint": "Hinweise des hocX-Betreibers an die Verwaltung, z. B. zu Wartungen oder Änderungen. Nur für Personen, die die Einstellungen der Organisation verwalten."

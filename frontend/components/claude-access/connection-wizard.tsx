@@ -3,7 +3,14 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { PhotoFilterEditor, ProtocolFilterEditor } from "@/components/claude-access/filter-editors";
+import {
+  EventFilterEditor,
+  FileFilterEditor,
+  PhotoFilterEditor,
+  ProtocolFilterEditor,
+  SubmissionFilterEditor,
+  TodoFilterEditor,
+} from "@/components/claude-access/filter-editors";
 import { ConnectorHowTo } from "@/components/claude-access/connector-how-to";
 import { ConnectionPreview } from "@/components/claude-access/connection-preview";
 import { ConfigSummaryList } from "@/components/claude-access/shared";
@@ -32,7 +39,9 @@ const FORM_ID = "claude-wizard-form";
 /** Laufzeit beim Bearbeiten: 0 = unverändert lassen */
 const KEEP_EXPIRY = 0;
 
-const EMPTY_OPTIONS: ClaudeFilterOptions = { templates: [], albums: [], photo_sources: [], photo_tags: [] };
+const EMPTY_OPTIONS: ClaudeFilterOptions = {
+  templates: [], albums: [], photo_sources: [], photo_tags: [], file_sources: [], file_tags: [], assignments: [], todo_tags: [], event_tags: [],
+};
 
 /**
  * Assistent «Claude verbinden» (Plan Abschnitt 6): Name und Ablauf · Bereiche · Filter je Bereich ·
@@ -258,6 +267,38 @@ export function ConnectionWizard({
                 onChange={(photos) => setConfig((current) => ({ ...current, photos }))}
                 options={options ?? EMPTY_OPTIONS}
                 originalsAllowed={me.allow_photo_originals}
+              />
+            ) : null}
+            {config.files ? (
+              <FileFilterEditor
+                value={config.files}
+                onChange={(files) => setConfig((current) => ({ ...current, files }))}
+                options={options ?? EMPTY_OPTIONS}
+                forceMask={me.force_name_masking}
+              />
+            ) : null}
+            {config.submissions ? (
+              <SubmissionFilterEditor
+                value={config.submissions}
+                onChange={(submissions) => setConfig((current) => ({ ...current, submissions }))}
+                assignments={(options ?? EMPTY_OPTIONS).assignments ?? []}
+                forceMask={me.force_name_masking}
+              />
+            ) : null}
+            {config.todos ? (
+              <TodoFilterEditor
+                value={config.todos}
+                onChange={(todos) => setConfig((current) => ({ ...current, todos }))}
+                tags={(options ?? EMPTY_OPTIONS).todo_tags ?? []}
+                forceMask={me.force_name_masking}
+              />
+            ) : null}
+            {config.events ? (
+              <EventFilterEditor
+                value={config.events}
+                onChange={(events) => setConfig((current) => ({ ...current, events }))}
+                tags={(options ?? EMPTY_OPTIONS).event_tags ?? []}
+                forceMask={me.force_name_masking}
               />
             ) : null}
           </div>

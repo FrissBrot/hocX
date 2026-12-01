@@ -482,7 +482,9 @@
       "place_changes": "Modifications de lieu",
       "upload_items": "Entrées de téléversement",
       "protocol_changes": "Modifications de procès-verbaux",
-      "dpa_acceptances": "Contrat de sous-traitance"
+      "dpa_acceptances": "Contrat de sous-traitance",
+      "claude_connections": "Connexions Claude",
+      "claude_access_log": "Journal d’accès Claude"
     },
     "col": {
       "first_name": "Prénom",
@@ -562,7 +564,18 @@
       "tags": "Tags",
       "undone_at": "Annulé le",
       "version": "Version",
-      "accepted_at": "Accepté le"
+      "accepted_at": "Accepté le",
+      "areas": "Domaines",
+      "authorized_at": "Connecté le",
+      "expires_at": "Valable jusqu’au",
+      "revoked_at": "Révoqué le",
+      "revoke_reason": "Motif de révocation",
+      "client_host": "Client",
+      "at": "Moment",
+      "tool": "Outil",
+      "area": "Domaine",
+      "deny_reason": "Motif",
+      "object_count": "Nombre d’objets"
     },
     "file": {
       "workbook": "Rapport de données",
@@ -734,6 +747,7 @@
       "cloudImport": "Import de fichiers",
       "incident": "Sécurité",
       "platform": "Communication de l'exploitant",
+      "claude": "Accès Claude",
       "integration": "Sources externes"
     },
     "title": {
@@ -905,6 +919,58 @@
       "breachIntro": "En tant que sous-traitant de {tenant}, l’exploitant de hocX notifie une violation de la sécurité des données (entrée {reference}) :",
       "breachHint": "Tu reçois cette communication parce que tu gères les paramètres de l’organisation. Ton organisation est responsable des données et décide des annonces à l’autorité et aux personnes concernées.",
       "dpaChanges": "Quoi de neuf ?"
+    },
+    "claude": {
+      "area": {
+        "protocols": "Procès-verbaux",
+        "photos": "Photos",
+        "todos": "Tâches",
+        "events": "Rendez-vous",
+        "files": "Fichiers",
+        "submissions": "Remises"
+      },
+      "row": {
+        "created": "Nouvelle connexion « {name} »",
+        "widened": "Connexion « {name} » étendue",
+        "revoked": "Connexion « {name} » révoquée par l’administration",
+        "expiring": "La connexion « {name} » expire bientôt",
+        "revokedReuse": "Connexion « {name} » révoquée pour des raisons de sécurité"
+      },
+      "rowMeta": "Domaines : {areas} · valable jusqu’au {date}",
+      "intro": {
+        "created": "Une connexion à Claude a été configurée dans ton compte chez {tenant}. Claude pourra lire les données partagées dès que tu confirmes la connexion dans Claude.",
+        "widened": "Une connexion de ton compte chez {tenant} à Claude a été étendue. Claude peut désormais lire plus de données qu’avant.",
+        "revoked": "Une connexion de ton compte chez {tenant} à Claude a été terminée. Claude ne peut plus lire de données par ce biais.",
+        "expiring": "Une connexion de ton compte chez {tenant} à Claude expire dans 7 jours. Ensuite, Claude ne pourra plus lire de données par ce biais."
+      },
+      "title": {
+        "created": "Nouvelle connexion à Claude",
+        "widened": "Connexion à Claude étendue",
+        "revoked": "Connexion à Claude révoquée",
+        "expiring": "La connexion à Claude expire",
+        "dailyLimit": "Limite journalière de Claude atteinte"
+      },
+      "subject": {
+        "created": "{tenant} : nouvelle connexion à Claude",
+        "widened": "{tenant} : connexion à Claude étendue",
+        "revoked": "{tenant} : connexion à Claude révoquée",
+        "expiring": "{tenant} : la connexion à Claude expire",
+        "dailyLimit": "{tenant} : limite journalière de Claude atteinte"
+      },
+      "hint": "Ce n’était pas toi ? Révoque immédiatement la connexion sous Connexions et change ton mot de passe.",
+      "hintRevoked": "Tu peux configurer une nouvelle connexion sous Connexions si tu en as encore besoin.",
+      "openButton": "Ouvrir les connexions",
+      "mandatory": "Tu reçois toujours cette communication relative à la sécurité de ton compte.",
+      "limit": {
+        "calls_per_day": "Requêtes par jour",
+        "images_per_day": "Images par jour",
+        "originals_per_day": "Originaux par jour",
+        "text_chars_per_day": "Quantité de texte par jour"
+      },
+      "limitRow": "« {name} » de {person}",
+      "limitIntro": "Une connexion à Claude chez {tenant} a atteint aujourd’hui une limite journalière. Les autres requêtes de ce type sont bloquées jusqu’à demain.",
+      "limitHint": "C’est souvent sans gravité (analyse plus importante). Un nombre inhabituel de requêtes peut toutefois indiquer un abus : vérifie le journal d’accès et révoque la connexion en cas de doute.",
+      "limitButton": "Ouvrir l’accès Claude"
     },
     "greetingNeutral": "Bonjour",
     "chargeReminder": {

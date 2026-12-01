@@ -1,5 +1,5 @@
-"""Vorschau einer Konfiguration (Zählmodus derselben Policy, Plan 6): wie viele Protokolle, Fotos
-und Alben die Verbindung zeigen würde, plus ein Beispielprotokoll nach Maskierung. Kein Eintrag im
+"""Vorschau einer Konfiguration (Zählmodus derselben Policy, Plan 6): wie viele Protokolle, Fotos,
+Alben, Pendenzen, Termine, Dateien und Abgaben die Verbindung zeigen würde, plus ein Beispielprotokoll nach Maskierung. Kein Eintrag im
 Zugriffsprotokoll, keine Mengenlimits (die Person sieht nur, was sie in der App ohnehin sieht)."""
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ SAMPLE_CHARS = 6000
 
 
 def run(db: Session, user: CurrentUser, config: ConnectionConfig, caps: settings_service.TenantCaps) -> dict[str, Any]:
-    from app.claude_access.sources import photos, protocols
+    from app.claude_access.sources import events, files, photos, protocols, submissions, todos
 
     # Nicht gespeicherte Verbindung (transient, nie zur Session hinzugefügt)
     draft = ClaudeConnection(id=0, tenant_id=user.current_tenant_id, user_id=user.user_id, name="preview", status="active",
@@ -43,4 +43,7 @@ def run(db: Session, user: CurrentUser, config: ConnectionConfig, caps: settings
     if principal.area_denial("photos") is None:
         counts["photos"] = photos.count(db, principal)
         counts["photo_albums"] = len(photos.albums(db, principal))
+    for area, module in (("todos", todos), ("events", events), ("files", files), ("submissions", submissions)):
+        if principal.area_denial(area) is None:
+            counts[area] = module.count(db, principal)
     return {"counts": counts, "sample": sample}

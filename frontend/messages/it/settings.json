@@ -48,6 +48,10 @@
           "label": "Fonti esterne",
           "hint": "Quando una connessione eCamp con password salvata è stata sospesa (ad esempio perché la password è cambiata). Solo per chi può gestire le fonti esterne."
         },
+        "claude_access": {
+          "label": "Accesso Claude (amministrazione)",
+          "hint": "Quando una connessione a Claude raggiunge un limite giornaliero. Solo per le persone che gestiscono le impostazioni dell’associazione."
+        },
         "platform_announcements": {
           "label": "Comunicazioni del gestore",
           "hint": "Avvisi del gestore di hocX all'amministrazione, ad es. su manutenzioni o modifiche. Solo per le persone che gestiscono le impostazioni dell'organizzazione."

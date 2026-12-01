@@ -497,3 +497,22 @@ def test_api_failures_keep_cause_for_error_log_but_curated_errors_do_not(db, fak
     with pytest.raises(HTTPException) as error:
         holiday_routes.holiday_preview(_config(), db=db, user=admin)
     assert error.value.status_code == 409 and error.value.__cause__ is None
+
+
+def test_sync_history_records_setup_manual_and_failures(db, fake):
+    from app.services.connections import history
+
+    tenant = make_tenant(db)
+    admin = _admin(db, tenant)
+    connection_id = _create(db, admin).connection.id
+    routes.sync_connection(connection_id, SyncRequest(), db=db, user=admin)
+    fake.fail_status = 500
+    row = _row(db, connection_id)
+    row.next_sync_at = datetime.now(UTC) - timedelta(seconds=1)
+    db.flush()
+    holiday_sync.process_due(db)
+    runs = history.runs(db, tenant_id=tenant.id, connection_id=connection_id)
+    assert [(run.trigger, run.outcome, run.error_code) for run in runs] == [
+        ("auto", "failed", "server_error"), ("manual", "ok", None), ("setup", "ok", None),
+    ]
+    assert runs[2].created and runs[1].unchanged == runs[2].created and runs[1].kept == 0

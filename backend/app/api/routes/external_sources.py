@@ -31,13 +31,14 @@ from app.schemas.connections import (
     SourceUpdate,
     SyncRequest,
     SyncResult,
+    SyncRunRead,
 )
 from app.repositories.file_repository import StoredFileRepository
 from app.services import context_visibility_service
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 from app.services.cloud_import.http import MAX_JSON_BYTES, ProviderError
-from app.services.connections import providers, secrets, sync, views
+from app.services.connections import history, providers, secrets, sync, views
 from app.services.connections.holidays import sync as holiday_sync
 from app.services.connections.providers.base import AuthFailed
 
@@ -181,6 +182,7 @@ def create_connection(payload: ConnectionCreate, db: Session = Depends(get_db), 
         password_stored=connection.secret_encrypted is not None, **totals,
     )
     db.commit()
+    history.record(db, tenant_id=tenant_id, connection_id=connection.id, trigger="setup", counts=totals)
     return SyncResult(connection=_read(db, connection, user), **totals)
 
 
@@ -204,6 +206,7 @@ def create_connection_from_upload(
         raise _fail(exc.code, exc.status) from None
     _audit(db, user, "integration.connection_created", connection.id, provider=connection.provider, auth_mode="file", **totals)
     db.commit()
+    history.record(db, tenant_id=tenant_id, connection_id=connection.id, trigger="upload", counts=totals)
     return SyncResult(connection=_read(db, connection, user), **totals)
 
 
@@ -219,6 +222,7 @@ def update_connection(
     before = {"auth_mode": connection.auth_mode, "password_stored": connection.secret_encrypted is not None}
     if credentials is not None:
         _login_rate_limit(user, tenant_id)
+    ran = False
     try:
         sync.update_settings(
             db, connection, user=user, display_name=payload.display_name, interval_minutes=payload.sync_interval_minutes,
@@ -226,11 +230,15 @@ def update_connection(
         )
         if credentials is not None:
             # Neues Passwort sofort prüfen (sonst stünde ein falsches Passwort bis zum nächsten Lauf da)
+            ran = True
             totals = sync.run(db, connection, actor=user)
         else:
             totals = None
     except sync.SyncFailure as exc:
         db.rollback()
+        if ran:
+            history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="manual",
+                           error_code="auth_failed" if exc.code in ("auth_failed", "auth_failed_paused") else exc.code)
         if exc.code in ("auth_failed", "auth_failed_paused"):
             _audit(db, user, "integration.login_failed", connection_id, provider="ecamp3", reason="auth_failed", paused=False)
             db.commit()
@@ -242,6 +250,8 @@ def update_connection(
         interval=connection.sync_interval_minutes, synced=totals,
     )
     db.commit()
+    if totals is not None:
+        history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="manual", counts=totals)
     return _read(db, connection, user)
 
 
@@ -264,6 +274,7 @@ def sync_connection(
         totals = sync.run(db, connection, credentials=credentials, actor=user)
     except sync.SyncFailure as exc:
         db.commit()  # Fehlerstand, Pause und Audit bleiben
+        history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="manual", error_code=exc.code)
         raise _fail(exc.code, exc.status) from None
     if connection.status == "error":
         connection.status = "active"
@@ -271,6 +282,7 @@ def sync_connection(
         sync.schedule_next(connection)
     _audit(db, user, "integration.sync_manual", connection.id, **totals)
     db.commit()
+    history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="manual", counts=totals)
     return SyncResult(connection=_read(db, connection, user), **totals)
 
 
@@ -288,9 +300,11 @@ def upload_program(
         totals = sync.upload(db, connection, documents)
     except sync.SyncFailure as exc:
         db.rollback()
+        history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="upload", error_code=exc.code)
         raise _fail(exc.code, exc.status) from None
     _audit(db, user, "integration.sync_upload", connection.id, **totals)
     db.commit()
+    history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="upload", counts=totals)
     return SyncResult(connection=_read(db, connection, user), **totals)
 
 
@@ -307,6 +321,20 @@ def update_source(source_id: uuid.UUID, payload: SourceUpdate, db: Session = Dep
     _audit(db, user, "integration.source_updated", connection.id, source_id=str(source.id), enabled=payload.enabled)
     db.commit()
     return _read(db, connection, user)
+
+
+@router.get("/integrations/connections/{connection_id}/runs", response_model=list[SyncRunRead])
+def list_sync_runs(
+    connection_id: uuid.UUID,
+    limit: int = Query(default=history.KEEP_PER_CONNECTION, ge=1, le=history.KEEP_PER_CONNECTION),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Verlauf der letzten Abgleiche (neueste zuerst): Zeitpunkt, Auslöser, Ergebnis, Zähler,
+    Fehlercode - nie Zugangsdaten oder Texte. Fremde/unbekannte Verbindung: 404."""
+    tenant_id = _tenant(user)
+    connection = _load(db, tenant_id, connection_id)
+    return [SyncRunRead.model_validate(run) for run in history.runs(db, tenant_id=tenant_id, connection_id=connection.id, limit=limit)]
 
 
 @router.delete("/integrations/connections/{connection_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -347,8 +375,10 @@ def _sync_holidays(db: Session, connection, user: CurrentUser, tenant_id: int) -
         result = holiday_sync.run(db, connection)
     except sync.SyncFailure as exc:
         db.commit()  # Fehlerstand und Backoff bleiben
+        history.record(db, tenant_id=tenant_id, connection_id=connection.id, trigger="manual", error_code=exc.code)
         raise _fail(exc.code, exc.status) from None
     _audit(db, user, "integration.sync_manual", connection.id, **result.as_dict())
     db.commit()
+    history.record(db, tenant_id=tenant_id, connection_id=connection.id, trigger="manual", counts=result.as_dict())
     holiday_sync.resync_photos(db, result.touched_event_ids)
     return SyncResult(connection=_read(db, connection, user), **result.as_dict())

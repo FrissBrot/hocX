@@ -110,3 +110,28 @@ describe("claude-access config", () => {
     expect(JSON.stringify(summary)).not.toContain("f1");
   });
 });
+
+describe("Bereiche von 1.10", () => {
+  it("schaltet neue Bereiche mit Standardfiltern ein und prüft Abgaben", () => {
+    let config = toggleArea({ schema_version: 1 }, "todos", true);
+    config = toggleArea(config, "submissions", true);
+    expect(config.todos).toEqual({ only_mine: false, only_open: true, tags_any: [], mask_names: true });
+    expect(configAreas(config)).toEqual(["submissions", "todos"]);
+    expect(configProblems(config)).toContain("submissions_none");
+    config = { ...config, submissions: { assignment_ids: ["a1"], mask_names: true } };
+    expect(configProblems(config)).toEqual([]);
+    const summary = summaryFromConfig(config, { templates: [], albums: [], assignments: [{ id: "a1", name: "Lagerberichte" }] });
+    expect(summary.submissions).toEqual({ assignments: ["Lagerberichte"], mask_names: true });
+  });
+
+  it("kürzt auf die Obergrenze und erzwingt die Maskierung in allen Bereichen", () => {
+    const config = {
+      schema_version: 1 as const,
+      todos: { only_mine: false, only_open: true, tags_any: [], mask_names: false },
+      events: { date_from: null, date_to: null, tags_any: [], mask_names: false },
+    };
+    const clamped = clampConfig(config, { areas_allowed: ["todos"], allow_photo_originals: false, force_name_masking: true });
+    expect(clamped.events).toBeUndefined();
+    expect(clamped.todos?.mask_names).toBe(true);
+  });
+});

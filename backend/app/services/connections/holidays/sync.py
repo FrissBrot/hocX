@@ -31,7 +31,7 @@ from app.models.connection_entities import IntegrationConnection, IntegrationEve
 from app.models.entities import Event, EventCategory, EventCycle, GalleryImage, Protocol, ProtocolTodo, SubmissionUpload, Template, Tenant
 from app.services.audit_service import AuditService
 from app.services.cloud_import.http import ProviderError
-from app.services.connections import providers
+from app.services.connections import history, providers
 from app.services.connections import sync as base_sync
 from app.services.connections.holidays.api import OpenHolidaysProvider
 from app.services.connections.holidays.hashing import event_hash, values_hash
@@ -534,19 +534,24 @@ def process_due(db: Session) -> dict[str, int]:
         if connection is None:
             break
         tenant_id, connection_id = connection.tenant_id, connection.id
+        started = _now()
         try:
             if not base_sync._creator_may_manage(db, connection):
                 # Einrichtende Person weg oder ohne Recht: pausieren statt weiter Termine zu schreiben
                 _pause(db, connection, "creator_no_permission")
                 db.commit()
+                history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="auto", error_code="creator_no_permission",
+                               started_at=started)
                 stats["failed"] += 1
                 continue
             result = run(db, connection)
             db.commit()
+            history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="auto", counts=result.as_dict(), started_at=started)
             resync_photos(db, result.touched_event_ids)
             stats["synced"] += 1
-        except base_sync.SyncFailure:
+        except base_sync.SyncFailure as exc:
             db.commit()  # Fehlerstand und Backoff bzw. Pause sind gesetzt
+            history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="auto", error_code=exc.code, started_at=started)
             stats["failed"] += 1
         except Exception as exc:  # noqa: BLE001 - unerwartet: protokollieren, Verbindung zurückstellen
             db.rollback()
@@ -555,5 +560,6 @@ def process_due(db: Session) -> dict[str, int]:
             if fresh is not None:
                 _record_failure(db, fresh, "internal")
                 db.commit()
+                history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="auto", error_code="internal", started_at=started)
             stats["failed"] += 1
     return stats

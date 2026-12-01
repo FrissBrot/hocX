@@ -309,7 +309,7 @@
       },
       "claude_connector": {
         "title": "Connecteur Claude",
-        "detail": "{configured, select, 0 {Non configuré} other {Réponse en {latencyMs, number} ms · dernière heure : {denied, number} refus, {limited, number} dépassements de limite, {errors, number} erreurs · {tokenReuse, number} réutilisations de jeton (24 h)}}",
+        "detail": "{configured, select, 0 {Non configuré} other {Réponse en {latencyMs, number} ms · dernière heure : {denied, number} refus, {limited, number} dépassements de limite, {errors, number} erreurs · {tokenReuse, number} réutilisations de jeton (24 h) · {dailyLimit, number} connexions à la limite journalière aujourd’hui}}",
         "problem": "Accès Claude : requêtes inhabituelles"
       },
       "domain_certs": {
@@ -738,7 +738,7 @@
       },
       "claude_access_cleanup": {
         "title": "Nettoyer l’accès Claude",
-        "description": "Toutes les heures : termine les connexions Claude expirées, supprime les jetons expirés, le journal d’accès après 90 jours et les connexions terminées 90 jours après leur fin."
+        "description": "Toutes les heures : termine les connexions Claude expirées, supprime les jetons expirés, le journal d’accès après 90 jours et les connexions terminées 90 jours après leur fin. Envoie aussi les avis de l’accès Claude (expiration dans 7 jours, révocation pour réutilisation de jeton, limite journalière atteinte à l’administration)."
       },
       "holiday_sync": {
         "title": "Synchroniser jours fériés et vacances",

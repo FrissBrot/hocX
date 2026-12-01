@@ -1085,6 +1085,97 @@ def render_charge_reminder(
     )
 
 
+# ── Claude-Zugriff (1.10): Hinweise an die Person und an die Verwaltung ──────
+
+
+CLAUDE_KIND_KEYS = {
+    "claude.connection_created": "created",
+    "claude.connection_widened": "widened",
+    "claude.connection_revoked": "revoked",
+    "claude.connection_expiring": "expiring",
+}
+
+
+def _claude_areas(lang: str, areas: list[str]) -> str:
+    return ", ".join(text(lang, f"email.claude.area.{area}") for area in areas) or "-"
+
+
+def render_claude_connection(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Eine Mail je Ereignis-Bündel; der Titel folgt dem jüngsten Ereignis, die Zeilen nennen alle."""
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    latest = CLAUDE_KIND_KEYS.get(items[-1].get("kind", ""), "created")
+    revoked = latest == "revoked"
+    rows: list[Row] = []
+    lines: list[str] = []
+    for item in items:
+        key = CLAUDE_KIND_KEYS.get(item.get("kind", ""), "created")
+        reason = item.get("reason") if key == "revoked" else None
+        title = text(lang, "email.claude.row.revokedReuse" if reason == "reuse_detected" else f"email.claude.row.{key}", name=item.get("name") or "")
+        meta = text(lang, "email.claude.rowMeta", areas=_claude_areas(lang, item.get("areas") or []),
+                    date=_fmt(item["expires_at"].date()) if item.get("expires_at") else "-")
+        rows.append(Row(title=title, sub=meta))
+        lines.append(f"- {title} ({meta})")
+    intro = text(lang, f"email.claude.intro.{latest}", tenant=tenant_name)
+    hint = text(lang, "email.claude.hintRevoked" if revoked else "email.claude.hint")
+    html_parts = [
+        _kicker(text(lang, "email.kicker.claude"), RED if latest in ("created", "widened", "revoked") else NAVY),
+        _title(text(lang, f"email.claude.title.{latest}")),
+        _greeting(greeting, intro),
+        _rows(rows),
+        _box(escape(hint), background=AMBER_SOFT, color=AMBER),
+    ]
+    plain = [greeting, "", intro, "", *lines, "", hint, ""]
+    link = f"{base_url}/profile/connections" if base_url and can_login else None
+    button = text(lang, "email.claude.openButton")
+    if link:
+        html_parts.append(_button(button, link))
+        plain += [f"{button}: {link}", ""]
+    return _finish(
+        subject=text(lang, f"email.claude.subject.{latest}", tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)),
+        footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False, extra=(text(lang, "email.claude.mandatory"),)),
+        plain=plain,
+    )
+
+
+def render_claude_admin(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    rows: list[Row] = []
+    lines: list[str] = []
+    for item in items:
+        limit = text(lang, f"email.claude.limit.{item.get('limit')}") if item.get("limit") else ""
+        title = text(lang, "email.claude.limitRow", name=item.get("name") or "", person=item.get("person") or "")
+        rows.append(Row(title=title, sub=limit, color=AMBER))
+        lines.append(f"- {title} ({limit})")
+    intro = text(lang, "email.claude.limitIntro", tenant=tenant_name)
+    hint = text(lang, "email.claude.limitHint")
+    html_parts = [
+        _kicker(text(lang, "email.kicker.claude"), AMBER),
+        _title(text(lang, "email.claude.title.dailyLimit")),
+        _greeting(greeting, intro),
+        _rows(rows),
+        _box(escape(hint), background=AMBER_SOFT, color=AMBER),
+    ]
+    plain = [greeting, "", intro, "", *lines, "", hint, ""]
+    link = f"{base_url}/tenant-settings/claude" if base_url and can_login else None
+    button = text(lang, "email.claude.limitButton")
+    if link:
+        html_parts.append(_button(button, link))
+        plain += [f"{button}: {link}", ""]
+    return _finish(
+        subject=text(lang, "email.claude.subject.dailyLimit", tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,
+    )
+
+
 FINE_RENDERERS = {
     "fine.upcoming": render_fine_upcoming, "fine.issued": render_fine_issued, "submission.withdrawn": render_submission_withdrawn,
     "cloud_import": render_cloud_import, "security.incident_notice": render_incident_notice,
@@ -1093,6 +1184,8 @@ FINE_RENDERERS = {
     "platform.dpa": render_dpa_published, "platform.privacy_breach": render_privacy_breach,
     "platform.announcement": render_announcement,
     "platform.charge_reminder": render_charge_reminder,
+    "claude.connection": render_claude_connection,
+    "claude.admin": render_claude_admin,
 }
 
 

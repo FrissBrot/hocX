@@ -116,6 +116,18 @@
         "title": "Abbonamenti al calendario",
         "p1": "Può importare gli appuntamenti in un’app di calendario come abbonamento al calendario (iCal). Il link personale contiene una chiave segreta che salviamo solo in forma cifrata o come hash. La Sua app di calendario (ad esempio di Apple o Google) recupera poi autonomamente gli appuntamenti; in tal modo è Lei stesso a dare avvio alla trasmissione a tale fornitore. Può generare un nuovo link in qualsiasi momento; il precedente diventa così non valido."
       },
+      "claude-access": {
+        "title": "Accesso Claude (assistente IA dei membri)",
+        "p1": "Un’associazione può consentire ai propri membri di collegare, in sola lettura, dati scelti dell’associazione al proprio account presso l’assistente IA Claude di Anthropic PBC (USA). La funzione è disattivata per impostazione predefinita a ogni livello: l’associazione la attiva e stabilisce quali ambiti (verbali, foto, compiti, appuntamenti, file, consegne) e quali membri entrano in considerazione. Ogni membro decide autonomamente quali dati comprende una connessione e per quanto tempo è valida (al massimo 365 giorni).",
+        "p2": "Quando Claude richiama dati, hocX li trasmette ad Anthropic. Questa comunicazione è avviata dal membro stesso tramite la sua connessione. In questo contesto Anthropic non è nostro responsabile del trattamento: si applicano il rapporto contrattuale proprio del membro con Anthropic e le relative disposizioni sulla protezione dei dati. Se e come Anthropic riutilizzi i contenuti dipende dal piano e dalle impostazioni del membro presso Anthropic; su questo non abbiamo alcuna influenza. Noi stessi non richiamiamo servizi di IA e non trasmettiamo dati a tale scopo. Se autorizzare la funzione per i propri dati lo decide l’associazione in qualità di titolare del trattamento.",
+        "list1": {
+          "readOnly": "Sola lettura: tramite Claude non è possibile modificare nulla in hocX.",
+          "excluded": "Non vengono mai trasmessi: finanze e multe, bozze di verbali, dati di posizione e della fotocamera delle foto, elenchi di persone degli appuntamenti, file originali dei documenti (solo il loro testo) e file provenienti da importazioni cloud (Google, Microsoft, Dropbox, WebDAV).",
+          "masking": "Per impostazione predefinita i nomi delle persone dell’associazione vengono sostituiti da segnaposto come «Person 1»; l’associazione può imporlo. Nei testi liberi vengono sostituiti solo i nomi noti.",
+          "control": "Limiti di quantità per connessione, revoca in qualsiasi momento da parte del membro e dell’associazione, e-mail di avviso per connessioni nuove o ampliate."
+        },
+        "p3": "Registriamo ogni richiamo senza contenuti, termini di ricerca e indirizzo IP (momento, strumento, ambito, risultato nonché numero e identificativi degli oggetti richiamati). Il membro vede il proprio registro completo, l’associazione senza identificativi degli oggetti. Le chiavi di accesso sono salvate solo come hash."
+      },
       "cookies": {
         "title": "Cookie e memoria nel browser",
         "p1": "hocX imposta solo cookie tecnicamente necessari per il funzionamento. A tal fine non è richiesto alcun consenso e non vi sono cookie per scopi di analisi o pubblicitari.",
@@ -152,6 +164,7 @@
           "uploads": "registro dei caricamenti della casella di consegna 90 giorni, incarichi di elaborazione per caricamenti, analisi delle foto e PDF 30 giorni;",
           "exports": "esportazioni PDF generate 30 giorni, esportazioni di tutti i dati dell’associazione 7 giorni dopo la creazione;",
           "trash": "file nel cestino 30 giorni;",
+          "claude": "registro degli accessi dell’accesso Claude 90 giorni, connessioni Claude terminate 90 giorni dopo la fine;",
           "cloud": "chiavi di accesso dell’importazione dal cloud fino alla fine dell’importazione, al massimo 7 giorni dopo l’ultimo utilizzo."
         },
         "p2": "Gli altri dati dell’associazione restano salvati finché l’associazione non li cancella o stabilisce regole di conservazione per i propri dati. Al termine di un contratto, i dati dell’associazione vengono cancellati, vedi le condizioni d’uso.",

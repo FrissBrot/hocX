@@ -48,6 +48,10 @@
           "label": "Sources externes",
           "hint": "Lorsqu'une connexion eCamp avec mot de passe enregistré a été suspendue (par exemple parce que le mot de passe a changé). Uniquement pour les personnes autorisées à gérer les sources externes."
         },
+        "claude_access": {
+          "label": "Accès Claude (administration)",
+          "hint": "Lorsqu’une connexion à Claude atteint une limite journalière. Uniquement pour les personnes qui gèrent les paramètres de l’association."
+        },
         "platform_announcements": {
           "label": "Messages de l'exploitant",
           "hint": "Informations de l'exploitant de hocX à l'administration, p. ex. sur les maintenances ou les changements. Uniquement pour les personnes qui gèrent les paramètres de l'organisation."

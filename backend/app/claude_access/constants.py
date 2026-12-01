@@ -8,8 +8,9 @@ from app.core.permissions import P
 Area = Literal["protocols", "photos", "files", "submissions", "todos", "events"]
 # Alle Bereiche des Datenmodells (Spalten area_* in claude_access_tenant) ...
 ALL_AREAS: tuple[str, ...] = ("protocols", "photos", "files", "submissions", "todos", "events")
-# ... davon im ersten Inkrement gebaut (Plan Abschnitt 9). Die Oberfläche zeigt nur diese.
-AVAILABLE_AREAS: tuple[str, ...] = ("protocols", "photos")
+# ... davon gebaut (Plan Abschnitt 9; 1.8: Protokolle und Fotos, 1.10: Pendenzen, Termine, Dateien,
+# Abgaben). Die Oberfläche zeigt nur diese.
+AVAILABLE_AREAS: tuple[str, ...] = ("protocols", "photos", "todos", "events", "files", "submissions")
 
 # Lese-Allowlist (Plan 4.1, Schritt 7): alles andere fällt immer weg - insbesondere manage/edit,
 # finances.*, fines.*, reports.personal, participants.*, settings.*, access.*, data.export und
@@ -30,6 +31,16 @@ AREA_PERMISSION: dict[str, P] = {
 # Aussenstehenden (Plan 5, Prompt-Injection) und gilt nur, wenn ausdrücklich gewählt.
 PHOTO_SOURCES: tuple[str, ...] = ("gallery_upload", "protocol_image", "submission_upload")
 DEFAULT_PHOTO_SOURCES: tuple[str, ...] = ("gallery_upload", "protocol_image")
+# Dateiquellen (Bereich «Dateien», nur Nicht-Bilder). Protokoll-PDF-Exporte (protocol_export) sind nie
+# wählbar: sie enthalten je nach Sicht Bussen und Kontostände (Plan 4.1). Word-Importe (alte Protokolle,
+# können ebenfalls Bussen enthalten) und Abgaben nur ausdrücklich; Abgaben zusätzlich nur aus den im
+# Bereich Abgaben gewählten Aufträgen (sources/submissions.scope_for_sources).
+FILE_SOURCES: tuple[str, ...] = ("gallery_upload", "word_import", "protocol_image", "submission_upload")
+DEFAULT_FILE_SOURCES: tuple[str, ...] = ("gallery_upload", "protocol_image")
+# Abgaben: höchstens so viele einzeln gewählte Aufträge je Verbindung (Plan 3: Pflicht, keine «alle»)
+MAX_SUBMISSION_ASSIGNMENTS = 50
+# Dateitext: so viele Zeichen je Aufruf (Plan 5, file_get_text)
+FILE_TEXT_CHUNK = 50_000
 
 # Entscheide 3 und 6
 DEFAULT_EXPIRY_DAYS = 90

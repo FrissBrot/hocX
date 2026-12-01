@@ -5,11 +5,11 @@
 // Fassung (3) mit Formular-Rücksprung, Mitgliedersuche per POST und deny_reason-Liste 5a) und Plan 2026-11-28-claude-zugriff-mcp-plan.md mit den «Entscheiden des Users».
 // Ändert sich der Vertrag, wird hier und in api.ts angeglichen, nicht in den Komponenten.
 
-/** Bereiche des ersten Inkrements. Weitere (files, submissions, todos, events) folgen; die
- * Oberfläche zeigt nur, was das Backend in `available_areas` meldet. */
-export type ClaudeArea = "protocols" | "photos";
+/** Bereiche (1.8: Protokolle, Fotos; 1.10: Pendenzen, Termine, Dateien, Abgaben). Die Oberfläche
+ * zeigt nur, was das Backend in `available_areas` meldet. Reihenfolge wie im Backend (ALL_AREAS). */
+export type ClaudeArea = "protocols" | "photos" | "files" | "submissions" | "todos" | "events";
 
-export const CLAUDE_AREAS: readonly ClaudeArea[] = ["protocols", "photos"];
+export const CLAUDE_AREAS: readonly ClaudeArea[] = ["protocols", "photos", "files", "submissions", "todos", "events"];
 
 /** Höchstens drei Verbindungen je Person (Entscheid 6); massgebend ist `max_connections`. */
 export const CLAUDE_MAX_CONNECTIONS = 3;
@@ -46,11 +46,49 @@ export type PhotoFilter = {
   allow_originals: boolean;
 };
 
+/** Filter «Pendenzen» (1.10). Bussen und Pendenzen aus Protokoll-Entwürfen sind nie dabei. */
+export type TodoFilter = {
+  only_mine: boolean;
+  /** Standard an: nur offene und laufende Pendenzen */
+  only_open: boolean;
+  tags_any: string[];
+  mask_names: boolean;
+};
+
+/** Filter «Termine» (1.10). Personenlisten gehen nie hinaus, nur ihre Anzahl. */
+export type EventFilter = {
+  date_from: string | null;
+  date_to: string | null;
+  tags_any: string[];
+  mask_names: boolean;
+};
+
+/** Filter «Dateien» (1.10, Entscheid 10): nur Dokumente als Text; Cloud-Importe nie. `file_ids`
+ * leer = alle passenden, sonst nur diese (weiter eingegrenzt durch Quelle, Tags, Zeitraum). */
+export type FileFilter = {
+  sources: string[];
+  tags_any: string[];
+  file_ids: string[];
+  date_from: string | null;
+  date_to: string | null;
+  mask_names: boolean;
+};
+
+/** Filter «Abgaben» (1.10): nur einzeln gewählte Aufträge, mindestens einer (Pflicht). */
+export type SubmissionFilter = {
+  assignment_ids: string[];
+  mask_names: boolean;
+};
+
 /** `config` einer Verbindung. Ein Bereich ohne Eintrag (oder null) ist aus. */
 export type ClaudeConnectionConfig = {
   schema_version: 1;
   protocols?: ProtocolFilter | null;
   photos?: PhotoFilter | null;
+  files?: FileFilter | null;
+  submissions?: SubmissionFilter | null;
+  todos?: TodoFilter | null;
+  events?: EventFilter | null;
 };
 
 /** Filter in Worten (Vereins- und Zustimmungsansicht): keine Objekt-IDs (Entscheid 4). */
@@ -68,6 +106,17 @@ export type ClaudeConfigSummary = {
     date_to: string | null;
     allow_originals: boolean;
   } | null;
+  todos?: { only_mine: boolean; only_open: boolean; tags_any: string[]; mask_names: boolean } | null;
+  events?: { date_from: string | null; date_to: string | null; tags_any: string[]; mask_names: boolean } | null;
+  files?: {
+    sources: string[];
+    tags_any: string[];
+    selected_file_count: number;
+    date_from: string | null;
+    date_to: string | null;
+    mask_names: boolean;
+  } | null;
+  submissions?: { assignments: string[]; mask_names: boolean } | null;
 };
 
 export type ClaudeConnectionStatus = "pending" | "active" | "revoked" | "expired";
@@ -148,7 +197,7 @@ export type ClaudeAccessMe = {
 export type ClaudeOption = { id: string; name: string };
 /** `photo_count` steht im Vertrag, das Backend liefert es (Stand 1.8-int) noch nicht. */
 export type ClaudeAlbumOption = ClaudeOption & { photo_count?: number | null };
-/** Treffer der Einzelauswahl (aus GET /api/files?only_images=true) */
+/** Treffer der Einzelauswahl (aus GET /api/files?only_images=true bzw. exclude_images=true) */
 export type ClaudePhotoOption = { id: string; name: string; taken_at: string | null };
 
 /** GET /api/claude-access/me/options */
@@ -157,11 +206,26 @@ export type ClaudeFilterOptions = {
   albums: ClaudeAlbumOption[];
   photo_tags: string[];
   photo_sources: string[];
+  /** 1.10 - fehlen bei älterem Backend */
+  file_tags?: string[];
+  file_sources?: string[];
+  /** lesbare Aufträge der Abgabebox */
+  assignments?: ClaudeOption[];
+  todo_tags?: string[];
+  event_tags?: string[];
 };
 
 /** POST /api/claude-access/me/preview - dieselbe Policy im Zählmodus, ohne Protokolleintrag */
 export type ClaudePreview = {
-  counts: { protocols?: number | null; photos?: number | null; photo_albums?: number | null };
+  counts: {
+    protocols?: number | null;
+    photos?: number | null;
+    photo_albums?: number | null;
+    todos?: number | null;
+    events?: number | null;
+    files?: number | null;
+    submissions?: number | null;
+  };
   sample: { protocol_id: string; title: string; markdown: string } | null;
 };
 
@@ -227,7 +291,7 @@ export type ClaudeTenantSettings = {
   platform_enabled: boolean;
   enabled: boolean;
   /** Obergrenze je Bereich, alle Standard aus */
-  areas: Record<ClaudeArea, boolean>;
+  areas: Partial<Record<ClaudeArea, boolean>>;
   allow_photo_originals: boolean;
   /** Standard «nur ausgewählte Benutzer» (Entscheid 8) */
   user_mode: ClaudeUserMode;

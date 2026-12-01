@@ -265,8 +265,32 @@ def collect(db: Session, person: AppUser) -> dict[str, list[dict[str, Any]]]:
         ORDER BY a.accepted_at
     """, params)]
 
+    # Claude-Zugriff (1.8/1.10, Plan 3 «Löschung»): eigene Verbindungen (ohne Tokens - es gibt nur
+    # Hashes) und das eigene Zugriffsprotokoll (90 Tage). Bereiche aus der gespeicherten
+    # Konfiguration, keine Objekt-IDs der Filter.
+    data["claude_connections"] = []
+    for row in _rows(db, """
+        SELECT name, status, config, created_at, authorized_at, expires_at, last_used_at, revoked_at, revoke_reason, client_host
+        FROM claude_connection WHERE tenant_id = :tenant_id AND user_id = :pid ORDER BY created_at
+    """, params):
+        item = {key: value for key, value in dict(row).items() if key != "config"}
+        item["areas"] = ", ".join(_claude_areas(row["config"]))
+        data["claude_connections"].append(item)
+    data["claude_access_log"] = [dict(row) for row in _rows(db, """
+        SELECT l.at, c.name, l.tool, l.area, l.outcome, l.deny_reason, l.object_count
+        FROM claude_access_log l JOIN claude_connection c ON c.id = l.connection_id
+        WHERE l.tenant_id = :tenant_id AND l.user_id = :pid ORDER BY l.at DESC LIMIT 5000
+    """, params)]
+
     data["mentions"] = _mentions(db, person)
     return data
+
+
+def _claude_areas(raw: Any) -> list[str]:
+    from app.claude_access.config_schema import parse_stored
+
+    config = parse_stored(raw)
+    return config.areas() if config is not None else []
 
 
 def _mentions(db: Session, person: AppUser) -> list[dict[str, Any]]:
@@ -320,6 +344,8 @@ _SECTIONS: dict[str, list[str]] = {
     "activity": ["created_at", "action", "outcome"],
     "dpa_acceptances": ["title", "version", "accepted_at", "role"],
     "mentions": ["protocol", "date", "block", "excerpt"],
+    "claude_connections": ["name", "status", "areas", "created_at", "authorized_at", "expires_at", "last_used_at", "revoked_at", "revoke_reason", "client_host"],
+    "claude_access_log": ["at", "name", "tool", "area", "outcome", "deny_reason", "object_count"],
 }
 
 

@@ -324,11 +324,12 @@ from app.models.connection_entities import (  # noqa: E402 - eigene Datei, siehe
     IntegrationConnection,
     IntegrationEventLink,
     IntegrationSource,
+    IntegrationSyncRun,
     PhotoTimeMarkerLink,
     TimeMarker,
 )
 
-__all__ += ["IntegrationConnection", "IntegrationEventLink", "IntegrationSource", "PhotoTimeMarkerLink", "TimeMarker"]
+__all__ += ["IntegrationConnection", "IntegrationEventLink", "IntegrationSource", "IntegrationSyncRun", "PhotoTimeMarkerLink", "TimeMarker"]
 
 from app.models.video_entities import VideoAsset  # noqa: E402 - eigene Datei, siehe Migration 0337
 
