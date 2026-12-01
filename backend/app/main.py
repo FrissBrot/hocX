@@ -3,7 +3,8 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.exception_handlers import http_exception_handler
+from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import create_engine, select, text
@@ -404,6 +405,22 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     precedence, so normal curated 4xx responses are unaffected by this."""
     await record_request_error(request, exc, 500)
     return JSONResponse(status_code=500, content={"detail": "Ein interner Fehler ist aufgetreten."})
+
+
+@app.exception_handler(RequestValidationError)
+async def request_validation_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """Wie FastAPIs Standardantwort (422 mit den Pydantic-Fehlern). Diese gibt die fehlerhafte
+    Eingabe im Feld ``input`` zurück; bei einem tief verschachtelten JSON-Wert (rund 1000 Ebenen,
+    ein Body von 2 KB) lief ``jsonable_encoder`` dabei in einen RecursionError - 500 plus Eintrag im
+    Fehlerprotokoll auf jeder JSON-Route, auch ohne Anmeldung und vor jedem Rate-Limit der Route.
+    Eine solche Eingabe ist ungültig, kein Serverfehler: 422 ohne die Eingabe."""
+    try:
+        return await request_validation_exception_handler(request, exc)
+    except RecursionError:
+        return JSONResponse(
+            status_code=422,
+            content={"detail": [{"type": "json_too_deep", "loc": ["body"], "msg": "JSON is nested too deeply"}]},
+        )
 
 
 @app.exception_handler(StorageWriteFenced)
