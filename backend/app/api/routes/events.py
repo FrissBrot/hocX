@@ -138,8 +138,9 @@ async def _import_events_csv_impl(  # loop-ok: nur über run_coroutine_in_thread
         photo_event_link_service.sync_photos_for_event(db, event)
     if created:
         submission_service.sync_todos_for_tenant(db, tenant_id=user.current_tenant_id)
-    for tag in sorted({event.tag for event in created if event.tag}):
-        sync_packages_after_change(db, tenant_id=user.current_tenant_id, event_tag=tag)
+    tags = sorted({event.tag for event in created if event.tag})
+    if tags:
+        sync_packages_after_change(db, tenant_id=user.current_tenant_id, event_tags=tags)
     event_sources.prime(db, created)
     return created
 
@@ -194,10 +195,9 @@ def patch_event(
         )
     submission_service.sync_todos_for_event(db, updated)
     photo_event_link_service.sync_photos_for_event(db, updated)
-    sync_packages_after_change(db, tenant_id=user.current_tenant_id, event_tag=updated.tag)
-    if previous_tag and previous_tag != updated.tag:
-        # Pakete zum bisherigen Tag verlieren den Termin - sofort nachführen, nicht erst im Tagesjob.
-        sync_packages_after_change(db, tenant_id=user.current_tenant_id, event_tag=previous_tag)
+    # Bei einem Tag-Wechsel verlieren Pakete zum bisherigen Tag den Termin - beide Tags sofort
+    # nachführen (ein Aufruf: ein Paket mit beiden Tags wird nur einmal abgeglichen).
+    sync_packages_after_change(db, tenant_id=user.current_tenant_id, event_tags=[updated.tag, previous_tag])
     return updated
 
 
@@ -334,11 +334,16 @@ def rename_tag(
             .join(TaskPackage, TaskPackage.id == TaskPackageItem.task_package_id)
             .where(
                 TaskPackage.tenant_id == tenant_id,
-                TaskPackageItem.recurrence_json.contains({"type": "events", "event_tag": old_tag}),
+                TaskPackageItem.recurrence_json.contains({"type": "events", "event_tags": [old_tag]}),
             )
         ).all()
         for item in package_items:
-            item.recurrence_json = {**item.recurrence_json, "event_tag": new_tag}
+            renamed: list[str] = []
+            for tag in item.recurrence_json.get("event_tags") or []:
+                value = new_tag if tag == old_tag else tag
+                if value not in renamed:
+                    renamed.append(value)
+            item.recurrence_json = {**item.recurrence_json, "event_tags": renamed}
         moved_package_items = len(package_items)
         moved_templates = db.execute(
             update(Template)
@@ -362,9 +367,7 @@ def rename_tag(
         },
     )
     submission_service.sync_todos_for_tenant(db, tenant_id=tenant_id)
-    for tag in (old_tag, new_tag):
-        if tag:
-            sync_packages_after_change(db, tenant_id=tenant_id, event_tag=tag)
+    sync_packages_after_change(db, tenant_id=tenant_id, event_tags=[old_tag, new_tag])
     return {
         "updated": int(result.rowcount),
         "events": int(result.rowcount),

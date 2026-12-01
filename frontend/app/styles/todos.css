@@ -96,8 +96,6 @@
   gap: var(--space-1);
 }
 
-.table-row-done .todo-row-task-text { text-decoration: line-through; }
-
 .todo-assignee-cell {
   font-size: var(--text-sm);
   color: var(--text);

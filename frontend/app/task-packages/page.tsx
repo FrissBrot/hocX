@@ -1,5 +1,3 @@
-import { MobileDesktopOnly } from "@/components/mobile/areas/mobile-misc";
-import { ResponsiveView } from "@/components/mobile/responsive-view";
 import { redirect } from "next/navigation";
 
 import { TaskPackageManager } from "@/components/task-packages/task-package-manager";
@@ -8,11 +6,11 @@ import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { eligibleResponsibleList } from "@/lib/utils/responsible-lists";
 import {
   CycleConfigSummary,
-  EventSummary,
   ParticipantSummary,
   StructuredListDefinition,
   StructuredListEntry,
   TaskPackage,
+  TaskPackageEventTag,
 } from "@/types/api";
 import { FeatureNotice } from "@/components/ui/feature-notice";
 import { can, featureAccess } from "@/lib/permissions";
@@ -30,12 +28,12 @@ export default async function TaskPackagesPage() {
       </AppShell>
     );
   }
-  const [taskPackages, cycleConfigs, lists, participants, events] = await Promise.all([
+  const [taskPackages, cycleConfigs, lists, participants, eventTags] = await Promise.all([
     backendFetchWithSession<TaskPackage[]>("/api/task-packages"),
     backendFetchWithSession<CycleConfigSummary[]>("/api/cycle-configs"),
     backendFetchWithSession<StructuredListDefinition[]>("/api/lists"),
     backendFetchWithSession<ParticipantSummary[]>("/api/participants?limit=500"),
-    backendFetchWithSession<EventSummary[]>("/api/events?limit=500"),
+    backendFetchWithSession<TaskPackageEventTag[]>("/api/task-packages/event-tags"),
   ]);
   // Nur Listen mit Text- und Personenspalte (z. B. Ämtlilisten) liefern Verantwortliche.
   const responsibleLists = (lists ?? []).filter((definition) => definition.is_active && eligibleResponsibleList(definition));
@@ -47,28 +45,22 @@ export default async function TaskPackagesPage() {
       ])
     )
   ) as Record<string, StructuredListEntry[]>;
-  const eventTags = Array.from(new Set((events ?? []).map((event) => event.tag).filter((tag): tag is string => !!tag))).sort();
 
   return (
     <AppShell initialSession={session}>
-      <ResponsiveView
-        mobile={<MobileDesktopOnly navKey="taskPackages" backHref="/todos" backNavKey="todos" />}
-        desktop={
-          <>
-                <FeatureNotice feature="task_packages" access={access} />
-            <section className="panel">
-              <TaskPackageManager
-                initialPackages={taskPackages ?? []}
-                cycleConfigs={cycleConfigs ?? []}
-                responsibleLists={responsibleLists}
-                entriesByList={entriesByList}
-                participants={participants ?? []}
-                eventTags={eventTags}
-              />
-            </section>
-          </>
-        }
-      />
+      {/* Seit 1.10 auch auf dem Smartphone (vorher nur Desktop-Hinweis): Tabellen scrollen quer */}
+      <FeatureNotice feature="task_packages" access={access} />
+      <section className="panel task-package-panel">
+        <TaskPackageManager
+          initialPackages={taskPackages ?? []}
+          cycleConfigs={cycleConfigs ?? []}
+          responsibleLists={responsibleLists}
+          entriesByList={entriesByList}
+          participants={participants ?? []}
+          eventTags={eventTags ?? []}
+          readOnly={access === "read_only"}
+        />
+      </section>
     </AppShell>
   );
 }

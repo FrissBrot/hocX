@@ -123,7 +123,7 @@ def test_occurrences_follow_recurrence_inside_cycle_bounds(db, setup):
     cancelled = make_event(db, tenant_id, title="Hock abgesagt", event_date=date(2026, 9, 12), is_cancelled=True)
     cancelled.tag = "Hock"
     db.flush()
-    item.recurrence_json = {"type": "events", "event_tag": "Hock"}
+    item.recurrence_json = {"type": "events", "event_tags": ["Hock"]}
     events = packages.occurrences_for(db, item, tenant_id=tenant_id, cycle_config=cycle, cycle_year=2026)
     assert [o.key for o in events] == [f"event:{inside.id}"]
 
@@ -235,7 +235,7 @@ def test_manual_assignment_replaces_aemtli_people_and_sticks(db, setup):
 
 
 def test_new_tagged_event_adds_occurrence_without_deleting(db, setup):
-    package, item, _ = _package(db, setup, recurrence={"type": "events", "event_tag": "Lager"}, due_rule={"type": "offset", "offset_days": -14})
+    package, item, _ = _package(db, setup, recurrence={"type": "events", "event_tags": ["Lager"]}, due_rule={"type": "offset", "offset_days": -14})
     first = make_event(db, setup["tenant"].id, title="Pfingstlager", event_date=date(2027, 5, 15))
     first.tag = "Lager"
     db.flush()
@@ -254,7 +254,7 @@ def test_new_tagged_event_adds_occurrence_without_deleting(db, setup):
 
 def _event_package(db, s):
     """Paket mit zwei Aufgaben "pro Termin" (Tag Lager) und zwei Lagern; Instanzen angelegt."""
-    package, item, _ = _package(db, s, recurrence={"type": "events", "event_tag": "Lager"}, due_rule={"type": "offset", "offset_days": -14})
+    package, item, _ = _package(db, s, recurrence={"type": "events", "event_tags": ["Lager"]}, due_rule={"type": "offset", "offset_days": -14})
     second_item = TaskPackageItem(
         task_package_id=package.id, task="Material packen", tags=[], responsible_json=item.responsible_json,
         recurrence_json=item.recurrence_json, due_rule_json=item.due_rule_json, sort_index=1,
@@ -470,7 +470,7 @@ def test_fixed_due_date_requires_once_recurrence():
 # Vorlauf "Pendenz erstellen: X Tage vor dem Termin" (recurrence_json.create_days_before)
 # ---------------------------------------------------------------------------
 
-LEAD = {"type": "events", "event_tag": "Schar", "create_days_before": 14}
+LEAD = {"type": "events", "event_tags": ["Schar"], "create_days_before": 14}
 LEAD_DUE = {"type": "offset", "offset_days": -7}
 
 
@@ -504,7 +504,7 @@ def test_lead_zero_and_none_and_other_recurrences_keep_old_behaviour(db, setup):
     assert packages.sync_package(db, package, today=TODAY)[0] == 0  # 0 = erst am Termintag
     assert packages.sync_package(db, package, today=date(2026, 10, 13))[0] == 1
 
-    _, no_lead, _ = _package(db, setup, recurrence={"type": "events", "event_tag": "Schar"}, due_rule=LEAD_DUE, name="Ohne")
+    _, no_lead, _ = _package(db, setup, recurrence={"type": "events", "event_tags": ["Schar"]}, due_rule=LEAD_DUE, name="Ohne")
     assert packages.create_date_for(no_lead, packages.Occurrence("event:1", date(2027, 5, 1))) is None
     # Ein Wert bei anderer Wiederholung (nur per Handarbeit in der DB möglich) wird ignoriert
     _, weekly, _ = _package(db, setup, recurrence={"type": "weekly", "weekday": 0, "create_days_before": 3}, name="Woche")
@@ -611,7 +611,7 @@ def test_lead_creates_todo_of_next_cycle_before_cycle_change(db, setup):
 
 
 def test_without_lead_next_cycle_events_wait_for_cycle_change(db, setup):
-    package, item, _ = _package(db, setup, recurrence={"type": "events", "event_tag": "Schar"}, due_rule=LEAD_DUE)
+    package, item, _ = _package(db, setup, recurrence={"type": "events", "event_tags": ["Schar"]}, due_rule=LEAD_DUE)
     _schar_event(db, setup["tenant"].id, EARLY_EVENT)
     assert packages.sync_package(db, package, today=date(2027, 7, 22))[0] == 0
     assert packages.sync_package(db, package, today=date(2027, 8, 1))[0] == 1
@@ -746,7 +746,7 @@ def test_new_tagged_event_creates_no_instances_after_downgrade(db, setup):
     from app.models import TenantFeature
     from app.schemas.event import EventCreate
 
-    package, item, _ = _package(db, setup, recurrence={"type": "events", "event_tag": "Lager"}, due_rule={"type": "offset", "offset_days": -14})
+    package, item, _ = _package(db, setup, recurrence={"type": "events", "event_tags": ["Lager"]}, due_rule={"type": "offset", "offset_days": -14})
     db.execute(
         update(TenantFeature)
         .where(TenantFeature.tenant_id == setup["tenant"].id, TenantFeature.feature_code == "task_packages")
