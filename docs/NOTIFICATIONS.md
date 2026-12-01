@@ -132,7 +132,7 @@ Eine Quelle: `publish` legt neben der Mail-Warteschlange den App-Eintrag an
 - **Bündelung:** offener Eintrag (ungelesen, nicht erledigt) gleicher Art zum selben Subjekt zählt
   `event_count` hoch (`todo.due_soon`/`todo.overdue` teilen sich einen Eintrag).
 - **Automatisch gelesen:** `mark_subject_read` (Route `POST /api/inbox/seen` aus Detailansichten,
-  Export-Download); **erledigt:** `resolve_subject` (Pendenz erledigt/abgebrochen/gelöscht/
+  auch nach dem Start eines Export-Downloads; der GET selbst bleibt ohne Seiteneffekt); **erledigt:** `resolve_subject` (Pendenz erledigt/abgebrochen/gelöscht/
   Zuständigkeit entfernt, Busse bezahlt/gelöscht/erlassen, AVV angenommen). Den Rest holt der Job
   `inbox_maintenance` (stündlich, Lock 202600540) nach und löscht nach 90 Tagen.
 - **Zähler:** `GET /api/inbox/summary` über den Teilindex `idx_inbox_item_open`; das Frontend fragt

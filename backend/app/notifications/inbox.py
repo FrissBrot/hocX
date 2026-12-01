@@ -10,7 +10,7 @@ an (``add``). Hier stehen
   nicht erledigt), zählt ein weiteres Ereignis nur ``event_count`` hoch («3 neue Abgaben zu …»).
 - **Automatisch gelesen** (``mark_subject_read``): öffnet die Person das Subjekt oder führt sie die
   passende Aktion aus, werden alle ihre ungelesenen Einträge dazu gelesen - serverseitig an den
-  Routen/Services (Pendenz erledigt, Busse bezahlt, Export heruntergeladen …) bzw. über
+  Routen/Services (Pendenz erledigt, Busse bezahlt, AVV angenommen …) bzw. über
   ``POST /api/inbox/seen``, das Detailansichten beim Öffnen senden (SECURITY-RULES 3.1: ein
   ``GET`` ändert keinen Zustand).
 - **Erledigt** (``resolve_subject``): wird das Subjekt gegenstandslos (Pendenz von jemand anderem

@@ -16,7 +16,6 @@ from sqlalchemy.orm import Session
 
 from app.auth_security.step_up import ADMIN, require_recent_auth
 from app.core.db import get_db, release_for_stream
-from app.notifications import inbox as inbox_notifications
 from app.core.rate_limit import enforce_rate_limit
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
@@ -103,8 +102,5 @@ def download_tenant_data_export(export_id: uuid.UUID, request: Request, db: Sess
         # Tick): wie abgelaufen behandeln (Nachtlauf 2026-11-25)
         raise HTTPException(status_code=404, detail="Export nicht gefunden")
     AuditService().log(db, action="tenant.data_export_downloaded", actor=user, entity_type="tenant", entity_id=user.current_tenant_id)
-    # Heruntergeladen = Benachrichtigung «Export bereit» gelesen. Der Download ist die Aktion selbst
-    # (wie das Audit oben); nur eigene Lesemarken, kein Datenzugriff.
-    inbox_notifications.mark_subject_read(db, user_id=user.user_id, tenant_id=user.current_tenant_id, subject_type="export", subject_ref=export_id)
     db.commit()
     return release_for_stream(db, object_response(request, MAIN, job.object_key, media_type="application/zip", filename=job.filename, attachment=True))
