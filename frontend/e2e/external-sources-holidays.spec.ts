@@ -70,6 +70,12 @@ for (const width of [1440, 390]) {
     await page.keyboard.press("ArrowUp");
     await expect(dialog.getByRole("radio", { name: /Ferien & Feiertage \(nur zur Info\)/ })).toBeChecked();
     await shoot(page, "01-einrichten", width);
+    // OpenHolidays-Anfragen laufen durch einen Token-Bucket (2/s, Burst 10, services/connections/
+    // holidays/api.py). Die Vorschauen oben haben ihn geleert; der Import brauchte dann mehr als die
+    // 2 s Wartezeit, die pacing.take inline abwartet -> «throttled», HTTP 502 (CI-Lauf 46690001680).
+    // Erst nach dem Auffüllen (10 Token / 2 pro s = 5 s) verbinden - so wie ein Mensch, der die
+    // Vorschau liest.
+    await page.waitForTimeout(5_500);
     await dialog.getByRole("button", { name: "Verbinden und importieren" }).click();
     await expect(dialog).toBeHidden({ timeout: 60_000 });
 

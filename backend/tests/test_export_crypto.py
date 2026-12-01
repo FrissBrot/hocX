@@ -138,7 +138,8 @@ def _import(db, path: Path, name: str, password: str | None = None):
     return asyncio.run(admin_routes.import_tenant(new_name=name, file=upload, password=password, db=db, current_admin=_admin()))
 
 
-@pytest.mark.parametrize("password", [None, PASSWORD])
+# Feste IDs: PASSWORD entsteht zur Laufzeit zufällig - pytest-xdist verlangt in jedem Worker dieselben Test-IDs.
+@pytest.mark.parametrize("password", [None, PASSWORD], ids=["ohne-passwort", "mit-passwort"])
 def test_export_route_returns_only_encrypted_files_that_import_again(db, tmp_path, password):
     tenant = make_tenant(db, "Verschluesselt")
 
