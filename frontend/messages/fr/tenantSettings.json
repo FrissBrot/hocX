@@ -1111,6 +1111,7 @@
     "validFrom": "Valable dès le {date}",
     "whatsNewTitle": "Nouveau dans la version {version}",
     "whatsNewText": "Votre organisation a accepté jusqu’ici la version {previous} ; elle reste valable jusqu’à l’acceptation. Les modifications figurent dans le texte du contrat ci-dessous.",
+    "whatsNewPrevious": "Votre organisation a accepté jusqu’ici la version {previous} ; elle reste valable jusqu’à l’acceptation.",
     "documentLabel": "Texte du contrat",
     "hashLabel": "Somme de contrôle du texte (SHA-256)"
   },

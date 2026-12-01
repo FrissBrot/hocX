@@ -173,7 +173,13 @@ export function DpaSection({ initialState, autoOpen = false, onChange }: { initi
         size="wide"
       >
         <div className="grid">
-          {state.pending && previous ? (
+          {current.change_summary ? (
+            // «Was ist neu?» des Betreibers (dpa_version.change_summary, 1.10) als reiner Text
+            <PrivacyCallout tone="info" title={t("whatsNewTitle", { version: current.version })}>
+              <span className="legal-notice-message privacy-whats-new">{current.change_summary}</span>
+              {state.pending && previous ? <span className="muted privacy-whats-new">{t("whatsNewPrevious", { previous: previous.version })}</span> : null}
+            </PrivacyCallout>
+          ) : state.pending && previous ? (
             <PrivacyCallout tone="info" title={t("whatsNewTitle", { version: current.version })}>
               {t("whatsNewText", { previous: previous.version })}
             </PrivacyCallout>

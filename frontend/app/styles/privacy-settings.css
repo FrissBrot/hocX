@@ -390,3 +390,11 @@
     margin-left: 0;
   }
 }
+
+/* «Was ist neu?» im AVV-Dialog: Zusammenfassung und Hinweis auf die bisherige Version je als eigene Zeile */
+.privacy-whats-new {
+  display: block;
+}
+.privacy-whats-new + .privacy-whats-new {
+  margin-top: var(--space-2);
+}

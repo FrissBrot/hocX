@@ -1111,6 +1111,7 @@
     "validFrom": "Gültig ab {date}",
     "whatsNewTitle": "Neu in Version {version}",
     "whatsNewText": "Eure Organisation hat bisher Version {previous} angenommen; sie gilt bis zur Annahme weiter. Die Änderungen stehen im Vertragstext unten.",
+    "whatsNewPrevious": "Eure Organisation hat bisher Version {previous} angenommen; sie gilt bis zur Annahme weiter.",
     "documentLabel": "Vertragstext",
     "hashLabel": "Prüfsumme des Texts (SHA-256)"
   },

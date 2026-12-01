@@ -1111,6 +1111,7 @@
     "validFrom": "Valid from {date}",
     "whatsNewTitle": "New in version {version}",
     "whatsNewText": "Your organization has accepted version {previous} so far; it remains in force until you accept. The changes are in the agreement text below.",
+    "whatsNewPrevious": "Your organization has accepted version {previous} so far; it remains in force until you accept.",
     "documentLabel": "Agreement text",
     "hashLabel": "Checksum of the text (SHA-256)"
   },
