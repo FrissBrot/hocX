@@ -8,6 +8,8 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.10.0] - 2026-12-01
+
 Feature-Version 1.10.0: Videos in Freigaben, Import und Abgabebox, Claude liest auf Wunsch auch
 Pendenzen, Termine, Dateien und Abgaben, Termine und Pendenzen gemeinsam auf dem Gerät, Login-Adressen
 erst nach Bestätigung, Aufgabenpakete mit Vorlagen, neu gestaltete Seiten «Datenschutz», «Externe
