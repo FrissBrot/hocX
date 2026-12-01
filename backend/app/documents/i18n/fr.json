@@ -417,6 +417,22 @@
       "resetSubject": "hocX : réinitialiser ton mot de passe",
       "resetValidity": "Le lien est valable {minutes} minutes et ne fonctionne qu’une seule fois."
     },
+    "chargeReminder": {
+      "body1": "Une facture hocX de {amount} pour {tenant} est encore ouverte. Merci de régler le montant dans les prochains jours.",
+      "body2": "La facture hocX de {amount} pour {tenant} est toujours ouverte malgré un rappel. Merci de régler le montant sans tarder.",
+      "body3": "La facture hocX de {amount} pour {tenant} est toujours ouverte. Merci de régler le montant immédiatement ou de contacter l'exploitant afin de trouver une solution.",
+      "button": "Voir l'abonnement et les factures",
+      "due": "Échue depuis le : {date}",
+      "hint": "Tu as déjà payé ? Dans ce cas, ne tiens pas compte de ce message.",
+      "mandatory": "Les rappels de paiement destinés à l'administration sont toujours envoyés et ne peuvent pas être désactivés.",
+      "period": "Période : du {start} au {end}",
+      "subject1": "Rappel de paiement pour {tenant}",
+      "subject2": "2e rappel pour {tenant}",
+      "subject3": "Dernier rappel pour {tenant}",
+      "title1": "Rappel de paiement",
+      "title2": "2e rappel",
+      "title3": "Dernier rappel"
+    },
     "claude": {
       "area": {
         "events": "Rendez-vous",
@@ -468,22 +484,6 @@
         "revoked": "Connexion à Claude révoquée",
         "widened": "Connexion à Claude étendue"
       }
-    },
-    "chargeReminder": {
-      "body1": "Une facture hocX de {amount} pour {tenant} est encore ouverte. Merci de régler le montant dans les prochains jours.",
-      "body2": "La facture hocX de {amount} pour {tenant} est toujours ouverte malgré un rappel. Merci de régler le montant sans tarder.",
-      "body3": "La facture hocX de {amount} pour {tenant} est toujours ouverte. Merci de régler le montant immédiatement ou de contacter l'exploitant afin de trouver une solution.",
-      "button": "Voir l'abonnement et les factures",
-      "due": "Échue depuis le : {date}",
-      "hint": "Tu as déjà payé ? Dans ce cas, ne tiens pas compte de ce message.",
-      "mandatory": "Les rappels de paiement destinés à l'administration sont toujours envoyés et ne peuvent pas être désactivés.",
-      "period": "Période : du {start} au {end}",
-      "subject1": "Rappel de paiement pour {tenant}",
-      "subject2": "2e rappel pour {tenant}",
-      "subject3": "Dernier rappel pour {tenant}",
-      "title1": "Rappel de paiement",
-      "title2": "2e rappel",
-      "title3": "Dernier rappel"
     },
     "cloudImport": {
       "doneBody": "Ton import de fichiers pour {tenant} est terminé. Importés : {imported} · déjà présents : {duplicates} · erreurs : {failed}. Le rapport donne les détails.",
