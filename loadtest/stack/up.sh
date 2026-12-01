@@ -97,6 +97,19 @@ secret export_encryption_key "$EXPORT_ENCRYPTION_KEY"; secret garage_rpc_secret 
 secret garage_admin_token "$GARAGE_ADMIN_TOKEN"; secret local_s3_secret_key "$LOCAL_S3_SECRET_KEY"
 secret local_s3_abgabebox_secret_key "$LOCAL_S3_ABGABEBOX_SECRET_KEY"; secret redis_password "$REDIS_PASSWORD"
 secret backup_passphrase ""; secret backup_ssh_key ""; secret backup_known_hosts ""
+# Seit 1.4-1.7 im Release-Compose dazugekommen - sonst startet das Backend nicht. Admin-Gate verlangt
+# einen Wert (zufällig, der Lasttest spricht das Backend direkt an); die übrigen bleiben leer (kein
+# Cloud-Import, keine externen Quellen, keine Schlüsselrotation).
+[ -f .secrets/admin_gate_secret ] || secret admin_gate_secret "$(openssl rand -hex 32)"
+for name in auth_secret_previous cloud_import_token_key cloud_import_token_key_previous \
+  connections_secret_key connections_secret_key_previous cloud_import_ms_client_secret \
+  cloud_import_google_client_secret cloud_import_dropbox_app_secret \
+  admin_auth_secret_previous data_encryption_key_previous; do
+  [ -f ".secrets/$name" ] || secret "$name" ""
+done
+# 1.9.1 (M5/F-03): eigener Datenschlüssel (Fernet) und Schlüssel der Kamera-Kürzel, einmal zufällig
+[ -s .secrets/data_encryption_key ] || secret data_encryption_key "$(openssl rand 32 | openssl base64 -A | tr '+/' '-_')"
+[ -s .secrets/camera_serial_key ] || secret camera_serial_key "$(openssl rand -hex 32)"
 
 # infra/ als Kopie (Backend schreibt Traefik-Konfiguration), Laufzeitverzeichnisse für uid 5000/gid 5001
 rm -rf infra && cp -r "$REPO_DIR/infra" infra
@@ -118,7 +131,8 @@ chmod +x "$LT_DIR/dc.sh"
 echo "==> Datenbank und Objektspeicher"
 "${DC[@]}" up -d db redis local-s3
 "${DC[@]}" up storage-init
-"${DC[@]}" run --rm --no-deps backend alembic upgrade head
+# Migration im Einmal-Dienst migrate (Security-Audit M1): das Backend hat keine Owner-URL
+"${DC[@]}" run --rm --no-deps migrate alembic upgrade head
 
 echo "==> Dienste starten"
 "${DC[@]}" up -d "${SERVICES[@]}"

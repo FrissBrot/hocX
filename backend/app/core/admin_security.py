@@ -4,6 +4,7 @@ import base64
 import hashlib
 import hmac
 import json
+import time
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -31,6 +32,10 @@ class CurrentAdmin:
     role: str = "owner"
     # Passwort bei einer Anmeldung als geleakt erkannt (Migration 0219) - Hinweis im Admin-Panel
     password_breached: bool = False
+
+
+# Startzeit des Prozesses (Sekunden): Grenze für Sitzungen mit ADMIN_AUTH_SECRET_PREVIOUS
+_PROCESS_STARTED_AT = int(time.time())
 
 
 def _sign_payload(payload: bytes) -> str:
@@ -88,17 +93,37 @@ def parse_admin_session_token(token: str | None) -> dict | None:
     payload_b64, signature_b64 = token.split(".", 1)
     try:
         payload = base64.urlsafe_b64decode(payload_b64.encode("utf-8"))
-        expected = hmac.new(settings.admin_auth_secret.encode("utf-8"), payload, hashlib.sha256).digest()
         provided = base64.urlsafe_b64decode(signature_b64.encode("utf-8"))
     except (ValueError, TypeError):
         return None
-    if not hmac.compare_digest(expected, provided):
+    # Rotation (RUNBOOK «Secrets rotieren»): bis ADMIN_SESSION_TTL_HOURS nach dem Wechsel gelten auch
+    # Sitzungen, die mit ADMIN_AUTH_SECRET_PREVIOUS signiert wurden. Neue signiert nur der aktuelle Wert.
+    # Mit dem bisherigen Wert signierte Tokens nur, wenn sie vor dem Start dieses Prozesses ausgestellt
+    # wurden (der Start folgt dem Deploy der Rotation): wer den alten Wert kennt, kann so keine Sitzung
+    # prägen, die länger als ADMIN_SESSION_TTL_HOURS nach dem Wechsel gilt (Security-Review 1.9.1).
+    current = hmac.compare_digest(
+        hmac.new(settings.admin_auth_secret.encode("utf-8"), payload, hashlib.sha256).digest(), provided
+    )
+    previous = bool(settings.admin_auth_secret_previous) and hmac.compare_digest(
+        hmac.new(settings.admin_auth_secret_previous.encode("utf-8"), payload, hashlib.sha256).digest(), provided
+    )
+    if not (current or previous):
         return None
     try:
         data = json.loads(payload.decode("utf-8"))
     except json.JSONDecodeError:
         return None
-    if int(data.get("exp", 0)) < int(datetime.now(UTC).timestamp()):
+    now = int(datetime.now(UTC).timestamp())
+    try:
+        issued_at, expires_at = int(data.get("iat", 0)), int(data.get("exp", 0))
+    except (TypeError, ValueError):
+        return None
+    if expires_at < now:
+        return None
+    # Laufzeit nie länger als ADMIN_SESSION_TTL_HOURS (+1 min Toleranz), unabhängig vom Signaturschlüssel
+    if expires_at - issued_at > settings.admin_session_ttl_hours * 3600 + 60:
+        return None
+    if not current and issued_at >= _PROCESS_STARTED_AT:
         return None
     return data
 

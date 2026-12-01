@@ -258,7 +258,7 @@ def first(pattern, start=0):
     raise AssertionError(f"nicht gefunden: {pattern}")
 begin = first(r"^begin_deploy_maintenance$")
 trap = first(r"^trap 'end_deploy_maintenance aborted \|\| true; clear_maintenance_info' EXIT$")
-alembic = first(r'run --rm --no-deps backend alembic')
+alembic = first(r'^run_migrate alembic .* upgrade head')
 migration_failed = first(r"Datenbankmigration fehlgeschlagen")
 migration_end = first(r"^  end_deploy_maintenance aborted \|\| true$", migration_failed)
 migration_exit = first(r"^  exit 1$", migration_failed)

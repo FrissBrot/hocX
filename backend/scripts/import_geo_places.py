@@ -1,14 +1,16 @@
 """Ortsdaten für Foto-Standorte aus lokalen Dateien importieren (app/services/geo_places.py).
 
 Für Installationen ohne Netz zu den Quellen (GEO_PLACES_AUTO_UPDATE=false), für den E2E-Stack
-(kleiner Testdatensatz unter tests/fixtures/geo_places) und zum manuellen Nachladen:
+(kleiner Testdatensatz unter tests/fixtures/geo_places) und zum manuellen Nachladen. Im job-worker,
+der die Import-Rolle hocx_geo (GEO_DATABASE_URL) hat - das Backend hat seit 1.8.1 weder sie noch die
+Owner-URL (Security-Audit M1):
 
-    docker compose exec backend python -m scripts.import_geo_places \\
+    docker compose exec job-worker python -m scripts.import_geo_places \\
         --geonames-cities cities500.zip --geonames-admin1 admin1CodesASCII.txt \\
         --geonames-country CH=CH.zip --geonames-country DE=DE.zip \\
         --swissnames swissnames3d_2026_2056.csv.zip
-    docker compose exec backend python -m scripts.import_geo_places --fixture   # Testdatensatz
-    docker compose exec backend python -m scripts.import_geo_places --resolve   # Fotos nachtragen
+    docker compose exec job-worker python -m scripts.import_geo_places --fixture   # Testdatensatz
+    docker compose exec job-worker python -m scripts.import_geo_places --resolve   # Fotos nachtragen
 
 Die Daten selbst liegen nie im Repo (Lizenz/Grösse), ausser dem winzigen Testdatensatz.
 """
@@ -40,7 +42,8 @@ def main(argv: list[str] | None = None) -> int:
     from app.services import geo_places, photo_places
 
     report: dict = {}
-    # Import mit der Rolle hocx_geo (GEO_DATABASE_URL), sonst der Owner-Zugang dieses Containers;
+    # Import mit der Rolle hocx_geo (GEO_DATABASE_URL), sonst der Owner-Zugang dieses Containers (nur
+    # ausserhalb des Release-Stacks vorhanden);
     # die App-Rolle hocx_app darf die Zwischenablage nicht beschreiben (Migration 0260).
     db = geo_places.geo_session(allow_owner=True)
     try:

@@ -5,6 +5,11 @@
 name: hocx-dev
 
 services:
+  # Demo-Daten nur lokal (Migration 0001, `-x seed_demo=true`); Migration im Einmal-Dienst wie im Release.
+  migrate:
+    environment:
+      HOCX_ENVIRONMENT: development
+    command: ["alembic", "-x", "seed_demo=true", "upgrade", "head"]
   backend:
     environment:
       # Dev bleibt immer development, auch wenn die .env (Server-Instanz) production setzt -
@@ -25,7 +30,7 @@ services:
       # e2e/auth.setup.ts, no browser involved) enforces it strictly and silently
       # drops the cookie, leaving every e2e-authenticated request looking logged out.
       AUTH_SECURE_COOKIES: "false"
-    command: sh -c "alembic -x seed_demo=true upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     ports:
       - "127.0.0.1:8000:8000"
 

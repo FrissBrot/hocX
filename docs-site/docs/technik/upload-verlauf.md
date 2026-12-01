@@ -94,10 +94,10 @@ F-8). Ausgeblendet wird ein Name nur, wenn die gespeicherte Datei für die Perso
 ## Kamera-Kürzel (E-13)
 
 `stored_file.camera_serial_key` = die ersten 16 Hex-Zeichen von HMAC-SHA256(Schlüssel, Make ␟ Model ␟
-Seriennummer). Schlüssel = HKDF-SHA256 aus `ADMIN_AUTH_SECRET` (salt `hocx-camera-serial-v1`, info
-`tenant:<id>`). Kein neues Secret: `ADMIN_AUTH_SECRET` ist produktiv Pflicht, steht in Backend und
-job-worker bereit und wird wegen `secret_crypto` nicht leichtfertig gewechselt; HKDF trennt die
-Verwendung. Ein Secret-Wechsel lässt ältere und neuere Fotos derselben Kamera als zwei Geräte
+Seriennummer). Schlüssel = HKDF-SHA256 (salt `hocx-camera-serial-v1`, info `tenant:<id>`); den
+Extract-Schritt liefert seit 1.9.1 das eigene Secret `CAMERA_SERIAL_KEY` (beim Update aus
+`ADMIN_AUTH_SECRET` berechnet, die Kürzel bleiben gleich; bis 1.9.0 direkt aus `ADMIN_AUTH_SECRET`).
+Backend und job-worker haben es, `ADMIN_AUTH_SECRET` braucht der job-worker dafür nicht mehr. Ein Secret-Wechsel lässt ältere und neuere Fotos derselben Kamera als zwei Geräte
 erscheinen, sonst nichts. Die Seriennummer selbst wird in keiner Datenbankspalte gespeichert, nicht
 geloggt und von keiner API ausgegeben; die Abgabebox und der document-worker berechnen kein Kürzel.
 **Grenze:** Die Originaldatei bleibt unverändert gespeichert (der Upload entfernt nur GPS-Daten). Ihre
@@ -115,8 +115,8 @@ Kürzel für Fotos von vor 1.6 nach. Je Mandant hält `camera_serial_backfill` d
 einer Charge ist die Session an den RLS-Bereich des Mandanten gebunden. Gelesen werden nur saubere
 Bilder ohne Kürzel mit Kamera-Angabe (oder ohne Metadaten-Analyse), auch im Papierkorb; bei JPEGs nur
 die ersten 512 KB, sonst höchstens 64 MB. Fehlt das Original, zählt es als `missing`. Neue Mandanten
-werden beim nächsten Tick aufgenommen (ohne Altfotos sofort fertig). Der document-worker (ohne
-`ADMIN_AUTH_SECRET`) tut nichts.
+werden beim nächsten Tick aufgenommen (ohne Altfotos sofort fertig). Prozesse ohne
+`CAMERA_SERIAL_KEY` (document-worker u. a.) tun nichts.
 
 ## Aufbewahrung (E-9)
 

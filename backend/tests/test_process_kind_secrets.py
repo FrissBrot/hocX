@@ -54,19 +54,100 @@ def test_other_processes_still_require_the_secrets_in_production(monkeypatch, pr
         _settings()
 
 
-def test_job_worker_keeps_admin_secret_but_never_the_session_secret(monkeypatch):
-    """Concurrency-Audit Paket 10: der job-worker braucht ADMIN_AUTH_SECRET (secret_crypto,
-    Vereinsexport), darf aber keine Session-Cookies signieren können."""
-    _production_env(monkeypatch, HOCX_PROCESS_KIND="job-worker", ADMIN_AUTH_SECRET="y" * 40, AUTH_SECRET="x" * 40)
+def _fernet_key() -> str:
+    import base64
+
+    return base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
+
+
+@pytest.mark.parametrize("process_kind", ["job-worker", "backup-worker"])
+def test_data_workers_get_neither_session_nor_admin_secret(monkeypatch, process_kind):
+    """1.9.1 (M5/F-03): job-worker und backup-worker entschlüsseln mit DATA_ENCRYPTION_KEY und
+    rechnen Kamera-Kürzel mit CAMERA_SERIAL_KEY - ADMIN_AUTH_SECRET signiert nur Admin-Sitzungen."""
+    data_key, camera_key = _fernet_key(), secrets.token_hex(32)
+    _production_env(
+        monkeypatch, HOCX_PROCESS_KIND=process_kind, AUTH_SECRET="x" * 40, ADMIN_AUTH_SECRET="y" * 40,
+        ADMIN_AUTH_SECRET_PREVIOUS="z" * 40, DATA_ENCRYPTION_KEY=data_key, CAMERA_SERIAL_KEY=camera_key,
+    )
     settings = _settings()
-    assert settings.admin_auth_secret == "y" * 40
     assert settings.auth_secret != "x" * 40 and len(settings.auth_secret) == 64
+    assert settings.admin_auth_secret != "y" * 40 and len(settings.admin_auth_secret) == 64
+    assert settings.admin_auth_secret_previous == ""
+    assert settings.data_encryption_key == data_key and settings.camera_serial_key == camera_key
 
 
-def test_job_worker_requires_the_admin_secret_in_production(monkeypatch):
-    _production_env(monkeypatch, HOCX_PROCESS_KIND="job-worker")
+@pytest.mark.parametrize("process_kind", ["job-worker", "backup-worker"])
+def test_data_workers_start_without_admin_secret_in_production(monkeypatch, process_kind):
+    _production_env(monkeypatch, HOCX_PROCESS_KIND=process_kind, DATA_ENCRYPTION_KEY=_fernet_key())
+    assert len(_settings().admin_auth_secret) == 64
+
+
+@pytest.mark.parametrize("process_kind", ["job-worker", "backup-worker"])
+def test_data_workers_require_the_data_key(monkeypatch, capsys, process_kind):
+    _production_env(monkeypatch, HOCX_PROCESS_KIND=process_kind)
     with pytest.raises(SystemExit):
         _settings()
+    assert "FATAL: DATA_ENCRYPTION_KEY is not set" in capsys.readouterr().err
+
+
+def test_data_key_derived_from_real_admin_secret_keeps_old_values_readable(monkeypatch):
+    """Quellcode-Instanz (env_file mit der ganzen .env) und .env vor 1.9.1: ohne DATA_ENCRYPTION_KEY
+    gilt der bis 1.9.0 abgeleitete Schlüssel - im Backend und im job-worker derselbe."""
+    from app.core.data_keys import legacy_camera_serial_key, legacy_data_encryption_key
+
+    admin = secrets.token_hex(32)
+    _production_env(monkeypatch, HOCX_PROCESS_KIND="job-worker", ADMIN_AUTH_SECRET=admin)
+    worker = _settings()
+    _production_env(monkeypatch, AUTH_SECRET=secrets.token_hex(32), ADMIN_AUTH_SECRET=admin)
+    backend = _settings()
+    assert worker.data_encryption_key == backend.data_encryption_key == legacy_data_encryption_key(admin)
+    assert worker.camera_serial_key == backend.camera_serial_key == legacy_camera_serial_key(admin)
+    assert worker.admin_auth_secret != admin and backend.admin_auth_secret == admin
+
+
+def test_data_key_is_never_derived_from_throwaway_or_default_values(monkeypatch):
+    """migrate bekommt von deploy.sh Wegwerfwerte für alte Images; der Entwicklungs-Default ist kein
+    Schlüssel."""
+    _production_env(monkeypatch, HOCX_PROCESS_KIND="migrate", ADMIN_AUTH_SECRET=secrets.token_hex(32))
+    monkeypatch.delenv("APP_DATABASE_URL", raising=False)
+    assert _settings().data_encryption_key == ""
+    _production_env(monkeypatch, HOCX_PROCESS_KIND="job-worker", ADMIN_AUTH_SECRET="hocx-local-dev-admin-secret")
+    with pytest.raises(SystemExit):
+        _settings()
+
+
+@pytest.mark.parametrize("process_kind", ["document-worker", "storage-worker", "media-worker", "claude-connector"])
+def test_other_workers_drop_data_keys(monkeypatch, process_kind):
+    _production_env(
+        monkeypatch, HOCX_PROCESS_KIND=process_kind, ADMIN_AUTH_SECRET=secrets.token_hex(32),
+        DATA_ENCRYPTION_KEY=_fernet_key(), DATA_ENCRYPTION_KEY_PREVIOUS=_fernet_key(), CAMERA_SERIAL_KEY=secrets.token_hex(32),
+    )
+    settings = _settings()
+    assert (settings.data_encryption_key, settings.data_encryption_key_previous, settings.camera_serial_key) == ("", "", "")
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [("DATA_ENCRYPTION_KEY", "zu-kurz"), ("DATA_ENCRYPTION_KEY_PREVIOUS", "x" * 44), ("CAMERA_SERIAL_KEY", "g" * 64),
+     ("ADMIN_AUTH_SECRET_PREVIOUS", "kurz")],
+)
+def test_invalid_key_formats_are_rejected(monkeypatch, capsys, name, value):
+    _production_env(monkeypatch, AUTH_SECRET=secrets.token_hex(32), ADMIN_AUTH_SECRET=secrets.token_hex(32), **{name: value})
+    with pytest.raises(SystemExit):
+        _settings()
+    assert name in capsys.readouterr().err
+
+
+def test_backend_keeps_admin_secret_previous_and_data_keys(monkeypatch):
+    data_key, previous, admin_previous = _fernet_key(), _fernet_key(), secrets.token_hex(32)
+    _production_env(
+        monkeypatch, AUTH_SECRET=secrets.token_hex(32), ADMIN_AUTH_SECRET=secrets.token_hex(32),
+        ADMIN_AUTH_SECRET_PREVIOUS=admin_previous, DATA_ENCRYPTION_KEY=data_key, DATA_ENCRYPTION_KEY_PREVIOUS=previous,
+    )
+    settings = _settings()
+    assert (settings.admin_auth_secret_previous, settings.data_encryption_key, settings.data_encryption_key_previous) == (
+        admin_previous, data_key, previous,
+    )
 
 
 # --- Security-Audit 2026-11-28, F-02: storage-worker und backup-worker ---------------------------
@@ -96,28 +177,55 @@ def test_storage_worker_keeps_the_storage_credentials_key(monkeypatch):
     assert _settings().storage_credentials_key == key
 
 
-def test_backup_worker_keeps_admin_secret_but_never_the_session_secret(monkeypatch):
-    """Der backup-worker entschlüsselt mit ADMIN_AUTH_SECRET (ntfy-Token, Mandanten-Wiederherstellung),
-    signiert aber nie Sitzungen."""
-    monkeypatch.delenv("APP_DATABASE_URL", raising=False)
-    _production_env(monkeypatch, HOCX_PROCESS_KIND="backup-worker", ADMIN_AUTH_SECRET="y" * 40, AUTH_SECRET="x" * 40)
-    monkeypatch.delenv("APP_DATABASE_URL", raising=False)  # arbeitet mit der Owner-URL (Dump, Restore)
-    settings = _settings()
-    assert settings.admin_auth_secret == "y" * 40
-    assert settings.auth_secret != "x" * 40 and len(settings.auth_secret) == 64
-
-
 def test_backup_worker_starts_in_production_without_auth_secret_and_redis_url(monkeypatch):
     monkeypatch.delenv("REDIS_URL", raising=False)
-    _production_env(monkeypatch, HOCX_PROCESS_KIND="backup-worker", ADMIN_AUTH_SECRET="y" * 40)
-    monkeypatch.delenv("APP_DATABASE_URL", raising=False)
+    _production_env(monkeypatch, HOCX_PROCESS_KIND="backup-worker", DATA_ENCRYPTION_KEY=_fernet_key())
+    monkeypatch.delenv("APP_DATABASE_URL", raising=False)  # arbeitet mit der Owner-URL (Dump, Restore)
     assert len(_settings().auth_secret) == 64
 
 
-def test_backup_worker_requires_the_admin_secret_in_production(monkeypatch):
-    _production_env(monkeypatch, HOCX_PROCESS_KIND="backup-worker")
-    with pytest.raises(SystemExit):
-        _settings()
+# --- Security-Audit 2026-11-28, M1: Migrationsdienst ------------------------------------------
+
+
+def test_migrate_starts_in_production_without_auth_secrets_and_app_url(monkeypatch):
+    """Der Einmal-Dienst migrate bekommt nur Owner-URL, Rollenpasswörter und die Werte für 0168."""
+    _production_env(monkeypatch, HOCX_PROCESS_KIND="migrate")
+    monkeypatch.delenv("APP_DATABASE_URL", raising=False)
+    first = _settings()
+    second = _settings()
+    assert len(first.auth_secret) == 64 and len(first.admin_auth_secret) == 64
+    assert first.auth_secret != second.auth_secret and first.admin_auth_secret != second.admin_auth_secret
+
+
+def test_migrate_ignores_throwaway_secrets_from_deploy(monkeypatch):
+    """deploy.sh reicht für Images vor 1.8.1 (kennen «migrate» nicht) Wegwerfwerte durch; das
+    neue Image ersetzt sie ohnehin."""
+    _production_env(monkeypatch, HOCX_PROCESS_KIND="migrate", AUTH_SECRET="x" * 64, ADMIN_AUTH_SECRET="y" * 64)
+    settings = _settings()
+    assert settings.auth_secret != "x" * 64 and settings.admin_auth_secret != "y" * 64
+
+
+def test_migrations_do_not_use_session_or_admin_secrets():
+    """Beleg für SECRETLESS «migrate»: keine Migration liest AUTH_SECRET/ADMIN_AUTH_SECRET oder
+    importiert secret_crypto. Kommt eine dazu, muss der Dienst migrate das Secret bekommen."""
+    import ast
+    from pathlib import Path
+
+    secret_attributes = {"auth_secret", "auth_secret_previous", "admin_auth_secret"}
+    secret_names = {f"{name}{suffix}" for name in ("AUTH_SECRET", "AUTH_SECRET_PREVIOUS", "ADMIN_AUTH_SECRET") for suffix in ("", "_FILE")}
+    versions = Path(__file__).resolve().parents[1] / "alembic" / "versions"
+    offenders = []
+    for path in sorted(versions.glob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if (
+                (isinstance(node, ast.Attribute) and node.attr in secret_attributes)
+                or (isinstance(node, ast.Constant) and node.value in secret_names)
+                or (isinstance(node, ast.ImportFrom) and "secret_crypto" in ((node.module or "") + " ".join(a.name for a in node.names)))
+                or (isinstance(node, ast.Import) and any("secret_crypto" in alias.name for alias in node.names))
+            ):
+                offenders.append(path.name)
+    assert len(list(versions.glob("*.py"))) > 150  # der Ordner wird wirklich gelesen
+    assert offenders == []
 
 
 def test_storage_worker_modules_do_not_use_the_removed_secrets():
@@ -172,6 +280,12 @@ def test_storage_worker_modules_do_not_use_the_removed_secrets():
     assert users(storage, "settings.admin_auth_secret") <= {"app.core.admin_security"}
     assert users(storage, "settings.database_url") <= {"app.core.db", "app.core.error_log"}
 
-    # Gegenprobe: der backup-worker erreicht secret_crypto wirklich (deshalb behält er ADMIN_AUTH_SECRET).
+    # Gegenprobe: der backup-worker erreicht secret_crypto wirklich (deshalb DATA_ENCRYPTION_KEY).
     backup = reachable(["app.workers.backup_worker", "app.backup.cli"])
     assert "app.backup.tenant_recovery" in backup and "app.core.secret_crypto" in backup
+
+    # 1.9.1 (M5/F-03): kein Worker liest ADMIN_AUTH_SECRET ausser über die Admin-Sitzung (nie aufgerufen);
+    # secret_crypto und camera_serial nutzen die eigenen Schlüssel.
+    for entries in (["app.workers.backup_worker", "app.backup.cli"], ["app.workers.job_worker"]):
+        modules = reachable(entries)
+        assert users(modules, "settings.admin_auth_secret") <= {"app.core.admin_security"}, entries

@@ -153,6 +153,80 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # Einmal-Dienst für die Datenbankmigration (Security-Audit 2026-11-28, M1 / A-01, F-01, D-03):
+  # deploy.sh startet ihn im Wartungsfenster vor den Dauerdiensten (`run --rm migrate alembic …
+  # upgrade head`), er beendet sich danach. Nur er bekommt die Owner-URL (database_url) und die
+  # Passwörter der Laufzeitrollen, die Migrationen 0001/0067/0260 beim Anlegen setzen; kein
+  # Dauerdienst ausser dem backup-worker (Dump/Restore) hält die Owner-URL. Profil tools: `up -d`
+  # startet ihn nie (auch nicht beim Rollback der Images). Gleiches Image wie das Backend, damit
+  # Migration und App immer zum selben (signierten) Release gehören.
+  # Neue Secrets einer Migration (z. B. eine weitere Rolle) gehören hierher, nicht ins Backend.
+  migrate:
+    image: ${HOCX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}}
+    profiles: ["tools"]
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    # Wie bisher das Backend, in dem die Migration lief (grosse Datenmigrationen)
+    mem_limit: 4096m
+    cpus: 2.0
+    pids_limit: 128
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,mode=1777,size=64m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      # Ohne Sitzungen und secret_crypto (SECRETLESS_PROCESS_KINDS): AUTH_SECRET/ADMIN_AUTH_SECRET
+      # sind Zufallswerte je Prozess. Für Images vor 1.8.1 reicht deploy.sh Wegwerfwerte durch.
+      HOCX_PROCESS_KIND: migrate
+      HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
+      PYTHONPATH: /app
+      DATABASE_URL_FILE: /run/secrets/database_url
+      APP_DB_PASSWORD_FILE: /run/secrets/app_db_password
+      ABGABEBOX_DB_PASSWORD_FILE: /run/secrets/abgabebox_db_password
+      # Migration 0067 legt hocx_photo_worker an, 0260 die Import-Rolle hocx_geo (Foto-Standorte).
+      PHOTO_WORKER_DB_PASSWORD_FILE: /run/secrets/photo_worker_db_password
+      GEO_DB_PASSWORD_FILE: /run/secrets/geo_db_password
+      # Migration 0168 (Neuinstallation): eingebautes Profil «lokales S3» mit verschlüsselten Schlüsseln.
+      HOCX_SERVER_LOCATION: ${HOCX_SERVER_LOCATION:-ch}
+      STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
+      LOCAL_S3_ENDPOINT: http://local-s3:3900
+      LOCAL_S3_BUCKET: hocx-main
+      LOCAL_S3_ABGABEBOX_BUCKET: hocx-abgabebox
+      LOCAL_S3_ACCESS_KEY: ${LOCAL_S3_ACCESS_KEY}
+      LOCAL_S3_SECRET_KEY_FILE: /run/secrets/local_s3_secret_key
+      LOCAL_S3_ABGABEBOX_ACCESS_KEY: ${LOCAL_S3_ABGABEBOX_ACCESS_KEY}
+      LOCAL_S3_ABGABEBOX_SECRET_KEY_FILE: /run/secrets/local_s3_abgabebox_secret_key
+      # Nur für `python -m app.secret_rotation_cli rekey-data` nach einer Rotation von
+      # DATA_ENCRYPTION_KEY (deploy.sh, RUNBOOK «Secrets rotieren»); keine Migration nutzt sie.
+      DATA_ENCRYPTION_KEY_FILE: /run/secrets/data_encryption_key
+      DATA_ENCRYPTION_KEY_PREVIOUS_FILE: /run/secrets/data_encryption_key_previous
+    secrets:
+      - database_url
+      - app_db_password
+      - abgabebox_db_password
+      - photo_worker_db_password
+      - geo_db_password
+      - storage_credentials_key
+      - local_s3_secret_key
+      - local_s3_abgabebox_secret_key
+      - data_encryption_key
+      - data_encryption_key_previous
+    # Nur die Datenbank: kein Traefik, kein S3, kein Redis, keine Docker-API.
+    networks:
+      - default
+    depends_on:
+      db:
+        condition: service_healthy
+
   backend:
     image: ${HOCX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}}
     restart: unless-stopped
@@ -174,22 +248,25 @@ services:
         max-file: "3"
     environment:
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
-      DATABASE_URL_FILE: /run/secrets/database_url
+      # Nur die eingeschränkte Rolle hocx_app. Owner-URL und Rollenpasswörter hat ab 1.8.1 allein
+      # der Einmal-Dienst migrate (Security-Audit 2026-11-28, M1; scripts/tests/test_release_config.sh).
       APP_DATABASE_URL_FILE: /run/secrets/app_database_url
-      APP_DB_PASSWORD_FILE: /run/secrets/app_db_password
+      # Kennung des Release-Stacks (1.9.1): sieht das Backend hier trotzdem Owner-URL oder
+      # Rollenpasswörter (z. B. über docker-compose.local.yml), bricht es den Start ab
+      # (app/core/db_role_guard.py). Nur hier gesetzt, nie in der Quellcode-Instanz.
+      HOCX_RELEASE_STACK: "true"
       AUTH_SECRET_FILE: /run/secrets/auth_secret
+      # Signiert nur noch Admin-Sitzungen (1.9.1, M5/F-03); _PREVIOUS während einer Rotation.
       ADMIN_AUTH_SECRET_FILE: /run/secrets/admin_auth_secret
+      ADMIN_AUTH_SECRET_PREVIOUS_FILE: /run/secrets/admin_auth_secret_previous
+      # Gespeicherte Geheimnisse (secret_crypto) und Kamera-Kürzel, unabhängig von ADMIN_AUTH_SECRET
+      DATA_ENCRYPTION_KEY_FILE: /run/secrets/data_encryption_key
+      DATA_ENCRYPTION_KEY_PREVIOUS_FILE: /run/secrets/data_encryption_key_previous
+      CAMERA_SERIAL_KEY_FILE: /run/secrets/camera_serial_key
       # Nachweis «über den Admin-Entrypoint» (SEC-AUTH-001, app/core/admin_gate.py). Nur das Backend
       # prüft ihn; Traefik bekommt den Wert über infra/traefik/dynamic/admin-gate.yml (deploy.sh).
       ADMIN_GATE_SECRET_FILE: /run/secrets/admin_gate_secret
       INITIAL_ADMIN_PASSWORD_FILE: /run/secrets/initial_admin_password
-      ABGABEBOX_DB_PASSWORD_FILE: /run/secrets/abgabebox_db_password
-      # Migration 0067 creates the hocx_photo_worker role (see photo-analysis-worker/) -
-      # needed here too since deploy.sh runs `alembic upgrade head` through this service
-      # (`run --rm backend alembic …`); the image's own CMD only starts uvicorn.
-      PHOTO_WORKER_DB_PASSWORD_FILE: /run/secrets/photo_worker_db_password
-      # Migration 0260 legt die Import-Rolle hocx_geo an (Foto-Standorte)
-      GEO_DB_PASSWORD_FILE: /run/secrets/geo_db_password
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
       EXPORT_ROOT: /app/storage/exports
@@ -347,17 +424,16 @@ services:
       LOCAL_S3_ABGABEBOX_ACCESS_KEY: ${LOCAL_S3_ABGABEBOX_ACCESS_KEY}
       LOCAL_S3_ABGABEBOX_SECRET_KEY_FILE: /run/secrets/local_s3_abgabebox_secret_key
     secrets:
-      - database_url
       - app_database_url
-      - app_db_password
       - auth_secret
       - auth_secret_previous
       - admin_auth_secret
+      - admin_auth_secret_previous
+      - data_encryption_key
+      - data_encryption_key_previous
+      - camera_serial_key
       - admin_gate_secret
       - initial_admin_password
-      - abgabebox_db_password
-      - photo_worker_db_password
-      - geo_db_password
       - storage_credentials_key
       - export_encryption_key
       - cloud_import_token_key
@@ -814,13 +890,9 @@ services:
       # Nur die eingeschränkte App-Rolle (app/core/db.py nutzt APP_DATABASE_URL), nie die Owner-URL
       # (Security-Audit 2026-11-28, F-02): kein Codepfad des Workers braucht sie.
       APP_DATABASE_URL_FILE: /run/secrets/app_database_url
-      # Ab 1.6.2 ungenutzt: der Prozess ersetzt beide durch Zufallswerte (SECRETLESS_PROCESS_KINDS,
-      # app/core/config.py). Sie bleiben für dieses eine Release verdrahtet, weil deploy.sh bei
-      # einem Rollback die Images von 1.6.1 mit dieser Compose-Datei startet und deren
-      # storage-worker ohne die Werte mit «FATAL: AUTH_SECRET …» abbricht. Mit dem nächsten Release
-      # hier und unter secrets entfernen (scripts/tests/test_release_config.sh, WORKER_SECRETS_PHASE_2).
-      AUTH_SECRET_FILE: /run/secrets/auth_secret
-      ADMIN_AUTH_SECRET_FILE: /run/secrets/admin_auth_secret
+      # Kein AUTH_SECRET/ADMIN_AUTH_SECRET (seit 1.9.1 auch nicht mehr eingebunden, F-02): der Prozess
+      # nutzt Zufallswerte (SECRETLESS_PROCESS_KINDS). Für einen Rollback auf Images vor 1.9.1 hängt
+      # deploy.sh docker-compose.legacy-secrets.yml an.
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
       EXPORT_ROOT: /app/storage/exports
@@ -831,8 +903,6 @@ services:
       STORAGE_FALLBACK_DAYS: ${STORAGE_FALLBACK_DAYS:-14}
     secrets:
       - app_database_url
-      - auth_secret
-      - admin_auth_secret
       - storage_credentials_key
     volumes:
       - ${HOCX_STORAGE_PATH:-./storage}:/app/storage
@@ -884,10 +954,10 @@ services:
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
       HOCX_VERSION: ${HOCX_VERSION}
       DATABASE_URL_FILE: /run/secrets/database_url
-      # Ab 1.6.2 ungenutzt (SESSIONLESS_PROCESS_KINDS: Zufallswert je Prozess); bleibt für dieses
-      # eine Release wegen des Rollbacks auf 1.6.1 verdrahtet - siehe storage-worker.
-      AUTH_SECRET_FILE: /run/secrets/auth_secret
-      ADMIN_AUTH_SECRET_FILE: /run/secrets/admin_auth_secret
+      # Kein AUTH_SECRET/ADMIN_AUTH_SECRET (1.9.1, F-02/F-03): ntfy-Token und Mandanten-
+      # Wiederherstellung entschlüsseln mit DATA_ENCRYPTION_KEY (secret_crypto).
+      DATA_ENCRYPTION_KEY_FILE: /run/secrets/data_encryption_key
+      DATA_ENCRYPTION_KEY_PREVIOUS_FILE: /run/secrets/data_encryption_key_previous
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
       EXPORT_ROOT: /app/storage/exports
@@ -918,8 +988,8 @@ services:
       BACKUP_STORAGEBOX_QUOTA_BYTES: ${BACKUP_STORAGEBOX_QUOTA_BYTES:-0}
     secrets:
       - database_url
-      - auth_secret
-      - admin_auth_secret
+      - data_encryption_key
+      - data_encryption_key_previous
       - storage_credentials_key
       - backup_ssh_key
       - backup_passphrase
@@ -1089,8 +1159,9 @@ services:
     environment:
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
       HOCX_PROCESS_KIND: job-worker
-      # Nur die App-Rolle hocx_app (app/core/db.py), nie die Owner-URL; kein AUTH_SECRET (Zufallswert,
-      # SESSIONLESS_PROCESS_KINDS) - ADMIN_AUTH_SECRET braucht secret_crypto für Vereinsexporte.
+      # Nur die App-Rolle hocx_app (app/core/db.py), nie die Owner-URL; weder AUTH_SECRET noch
+      # ADMIN_AUTH_SECRET (1.9.1, M5/F-03: Zufallswerte, SECRETLESS_PROCESS_KINDS) - secret_crypto
+      # (Vereinsexporte, SMTP, ntfy) nutzt DATA_ENCRYPTION_KEY, die Kamera-Kürzel CAMERA_SERIAL_KEY.
       DB_POOL_SIZE: "6"
       DB_MAX_OVERFLOW: "2"
       # PDF-Aufträge: zwei Compiles gleichzeitig, Speicherlimit je Compile-Prozess.
@@ -1098,7 +1169,9 @@ services:
       APP_DATABASE_URL_FILE: /run/secrets/app_database_url
       # Nur für den Import der Ortsdaten: eigene Rolle hocx_geo (Migration 0260), sonst hocx_app
       GEO_DATABASE_URL_FILE: /run/secrets/geo_database_url
-      ADMIN_AUTH_SECRET_FILE: /run/secrets/admin_auth_secret
+      DATA_ENCRYPTION_KEY_FILE: /run/secrets/data_encryption_key
+      DATA_ENCRYPTION_KEY_PREVIOUS_FILE: /run/secrets/data_encryption_key_previous
+      CAMERA_SERIAL_KEY_FILE: /run/secrets/camera_serial_key
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
       EXPORT_ROOT: /app/storage/exports
@@ -1163,7 +1236,9 @@ services:
       GEO_PLACES_AUTO_UPDATE: ${GEO_PLACES_AUTO_UPDATE:-true}
     secrets:
       - app_database_url
-      - admin_auth_secret
+      - data_encryption_key
+      - data_encryption_key_previous
+      - camera_serial_key
       - geo_database_url
       - storage_credentials_key
       - cloud_import_token_key
@@ -1558,6 +1633,17 @@ secrets:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/auth_secret_previous
   admin_auth_secret:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/admin_auth_secret
+  # Rotation (1.9.1, RUNBOOK «Secrets rotieren»): bisheriger ADMIN_AUTH_SECRET, leer = keine Rotation
+  admin_auth_secret_previous:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/admin_auth_secret_previous
+  # Schlüssel gespeicherter Geheimnisse (secret_crypto) und bisheriger während einer Rotation
+  data_encryption_key:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/data_encryption_key
+  data_encryption_key_previous:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/data_encryption_key_previous
+  # Schlüssel der Kamera-Kürzel (services/camera_serial.py)
+  camera_serial_key:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/camera_serial_key
   admin_gate_secret:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/admin_gate_secret
   initial_admin_password:

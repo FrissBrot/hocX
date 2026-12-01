@@ -8,6 +8,71 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Sicherheit
+
+- **Migrationen in einem eigenen Einmal-Dienst; das laufende Backend hat keinen Owner-Zugang mehr**
+  (Security-Audit 2026-11-28, Massnahme M1, A-01/F-01/D-03). Bisher bekam der dauerhaft laufende
+  `backend`-Container die Owner-URL der Datenbank (`database_url`, Superuser) und die Passwörter aller
+  Laufzeitrollen, nur weil `deploy.sh` die Migration über ihn startete. Wer Code im Backend ausführen
+  oder Dateien lesen konnte, hätte damit RLS und Rollentrennung umgangen und auch Audit-Einträge
+  verändern können. Jetzt migriert der neue Dienst `migrate` (gleiches Image, Prozessart `migrate`,
+  ohne Sitzungs- und Admin-Secrets, nur Netz zur Datenbank, Profil `tools`): `deploy.sh` startet ihn
+  im Wartungsfenster vor den Dauerdiensten und bricht bei einem Fehler ab, die alte App läuft dann
+  weiter. `backend` und alle Worker (auch `media-worker` und `claude-connector`) starten ohne
+  Owner-URL und ohne Rollenpasswörter; der `backup-worker` behält die Owner-URL für Dump und Restore.
+  `scripts/tests/test_release_config.sh` schlägt fehl, sobald ein Dauerdienst diese Secrets bekommt.
+  Sieht das Backend im Release-Stack trotzdem eine Owner-URL oder ein Rollenpasswort (z. B. über ein
+  lokales Compose-Override), **bricht der Start ab** (Kennung `HOCX_RELEASE_STACK`, nur in
+  `docker-compose.release.yml`); die Quellcode-Instanz, CI und Tests bekommen nur eine Warnung.
+  `verify_release.sh` liest den Alembic-Stand direkt aus der Datenbank. Quellcode-, Dev- und
+  E2E-Stack folgen demselben Muster (Dienst `migrate`, Backend startet danach; Backend und Worker
+  ohne explizite Owner-URL - die Quellcode-Instanz lädt per `env_file` aber weiter die ganze `.env`).
+- **`ADMIN_AUTH_SECRET` signiert nur noch Admin-Sitzungen** (M5, F-03). Gespeicherte Geheimnisse
+  (TOTP-Faktoren, SMTP-Passwort, ntfy-/Status-Token, Kalender-Feeds, Export-Passwörter,
+  CalDAV-Tickets) verschlüsselt der neue `DATA_ENCRYPTION_KEY`, die Kamera-Kürzel rechnet
+  `CAMERA_SERIAL_KEY`. `job-worker` und `backup-worker` bekommen `ADMIN_AUTH_SECRET` nicht mehr,
+  der `storage-worker` und der `backup-worker` auch kein `AUTH_SECRET` (F-02, Rest). Beide Schlüssel
+  lassen sich jetzt unabhängig rotieren: `ADMIN_AUTH_SECRET_PREVIOUS` hält Admin-Sitzungen über einen
+  Wechsel gültig, `DATA_ENCRYPTION_KEY_PREVIOUS` liest während einer Rotation mit, und `deploy.sh`
+  schlüsselt den Bestand um (`python -m app.secret_rotation_cli rekey-data`). Ein Wert, den kein
+  Schlüssel öffnet, führt zu einem Fehler statt still zum Chiffretext (z. B. als SMTP-Passwort);
+  ist gar kein gespeicherter Wert lesbar, bricht `deploy.sh` vor dem Start der Dienste ab. Admin-
+  Sitzungen gelten nie länger als `ADMIN_SESSION_TTL_HOURS`, auch wenn das Token selbst mehr angibt.
+- **Rollenpasswörter bei jedem Deploy abgleichen** (F-05). Nach der Migration setzt `deploy.sh` im
+  Dienst `migrate` die Passwörter von `hocx_app`, `hocx_abgabebox`, `hocx_photo_worker` und `hocx_geo`
+  auf die Werte aus `.env` (SCRAM-Verifier, kein Klartext an den Server, nur wenn sie abweichen) und
+  prüft vorher, dass `*_DB_PASSWORD` und `*_DATABASE_URL` dasselbe Passwort enthalten. Dienste, deren
+  Secret-Datei sich geändert hat, werden neu erstellt (sonst sähen sie den alten Wert). Neuer
+  RUNBOOK-Abschnitt 31 «Secrets rotieren» mit Vorgehen, Ausfall und Folgen je Secret.
+- **Rechte der Secret-Dateien** (F-06): `deploy.sh` prüft `.secrets/` (0700, Besitzer
+  Deploy-Benutzer, keine Symlinks) und korrigiert zu weite Rechte der Dateien darin.
+
+### Wichtig beim Update
+
+- **Keine Handarbeit nötig** (auch von 1.6.x-1.9.0). `scripts/lib/env_migrate.sh` ergänzt
+  `DATA_ENCRYPTION_KEY` und `CAMERA_SERIAL_KEY` in der `.env` - als genau die Werte, die bis 1.9.0 aus
+  `ADMIN_AUTH_SECRET` abgeleitet wurden: nichts wird umgeschlüsselt, Kamera-Kürzel bleiben gleich, ein
+  Rollback auf 1.9.0 liest weiter alles. Beide Werte gehören in die Notfallmappe. `deploy.sh`
+  aktualisiert seinen Code, migriert über `migrate` und erstellt die Dienste ohne die bisherigen
+  Secret-Einbindungen neu. Danach zeigt `docker compose … exec backend ls /run/secrets` weder
+  `database_url` noch `*_db_password`.
+- **Bricht der Deploy mit «… enthalten verschiedene Passwörter» ab**, stimmen in der `.env` ein
+  `*_DB_PASSWORD` und die zugehörige `*_DATABASE_URL` nicht überein - angleichen (RUNBOOK Abschnitt 31).
+- **Eigene Abläufe anpassen:** `docker compose … run --rm backend alembic …` und
+  `exec backend alembic current` funktionieren nicht mehr (keine Owner-URL). Stattdessen
+  `docker compose … run --rm --no-deps migrate alembic …` (RUNBOOK Abschnitt 4,
+  «Migrationsdienst»). Der manuelle Ortsdaten-Import läuft im `job-worker`
+  (`exec job-worker python -m scripts.import_geo_places …`).
+- Eigene `docker-compose.local.yml`, die dem Backend `database_url` oder Rollenpasswörter
+  zurückgeben, entfernen - das Backend startet sonst im Release-Stack nicht.
+- Zurückgehen auf ein älteres Release per `HOCX_VERSION` funktioniert weiter: `deploy.sh` migriert
+  auch alte Images über `migrate` (mit Wegwerfwerten für deren Secret-Prüfung) und gibt Workern
+  eines Images vor 1.9.1 ihre alten Secrets über `docker-compose.legacy-secrets.yml` zurück. Nach
+  einer Rotation von `ADMIN_AUTH_SECRET` oder `DATA_ENCRYPTION_KEY` ist ein Rollback auf 1.9.0 nicht
+  mehr möglich (gespeicherte Geheimnisse wären dort unlesbar) - `deploy.sh` verweigert es dann.
+- **Bricht der Deploy mit «Kein gespeichertes Geheimnis ist … lesbar» ab**, passt `DATA_ENCRYPTION_KEY`
+  nicht zu den gespeicherten Daten (RUNBOOK Abschnitt 31); das bisherige Release läuft weiter.
+
 ## [1.9.0] - 2026-11-30
 
 ### Neu
