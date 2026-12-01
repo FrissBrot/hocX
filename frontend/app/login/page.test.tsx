@@ -11,11 +11,12 @@ vi.mock("@/lib/maintenance", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/maintenance")>();
   return { ...actual, useMaintenanceStatus: () => ({ status: null, loaded: true }) };
 });
-vi.mock("@/lib/webauthn", () => ({
-  browserSupportsPasskeys: () => false,
+const webauthn = vi.hoisted(() => ({
+  browserSupportsPasskeys: vi.fn(() => false),
   createPasskeyCredential: vi.fn(),
   getPasskeyAssertion: vi.fn(),
 }));
+vi.mock("@/lib/webauthn", () => webauthn);
 
 import { ApiError } from "@/lib/api/client";
 import LoginPage from "./page";
@@ -36,6 +37,7 @@ const PENDING_TOTP = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  webauthn.browserSupportsPasskeys.mockReturnValue(false);
 });
 
 async function loginUntilTotp() {
@@ -94,4 +96,34 @@ it("shows a clear message when sign-in needs an email code but email delivery is
 
   await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Anmeldung aktuell nicht möglich, wende dich an deinen Administrator."));
   expect(screen.queryByText("ROHER BACKEND-TEXT")).not.toBeInTheDocument();
+});
+
+it("falls back silently to the focused passkey button when the automatic start is not allowed", async () => {
+  webauthn.browserSupportsPasskeys.mockReturnValue(true);
+  webauthn.getPasskeyAssertion.mockRejectedValueOnce(new DOMException("Gesture required", "NotAllowedError"));
+  api.mockImplementation((url: string) => {
+    if (url === "/api/auth/login") {
+      return Promise.resolve({
+        authenticated: false,
+        mfa: {
+          ...PENDING_TOTP,
+          available_methods: [{ factor_type: "webauthn", label: "Passkey" }],
+          default_factor_type: "webauthn",
+          default_factor_label: "Passkey",
+        },
+      });
+    }
+    if (url === "/api/auth/mfa/passkeys/assertion/start") return Promise.resolve({ flow_token: "flow-1", public_key: {} });
+    return Promise.resolve(null);
+  });
+
+  render(<LoginPage />);
+  fireEvent.change(screen.getByLabelText("E-Mail"), { target: { value: "person@example.com" } });
+  fireEvent.change(screen.getByLabelText("Passwort"), { target: { value: "ein-langes-passwort" } });
+  fireEvent.click(screen.getByRole("button", { name: "Einloggen" }));
+
+  const button = await screen.findByRole("button", { name: "Weiter" });
+  await waitFor(() => expect(button).toHaveFocus());
+  expect(webauthn.getPasskeyAssertion).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });

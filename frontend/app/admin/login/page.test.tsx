@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
@@ -39,13 +40,17 @@ beforeEach(() => {
   webauthn.browserSupportsPasskeys.mockReturnValue(true);
 });
 
-async function loginWith(mfa: ReturnType<typeof pending>, extra: (url: string, init?: { body?: string }) => unknown) {
+async function loginWith(
+  mfa: ReturnType<typeof pending>,
+  extra: (url: string, init?: { body?: string }) => unknown,
+  { strict = false }: { strict?: boolean } = {}
+) {
   api.mockImplementation((url: string, init?: { body?: string }) => {
     if (url === "/api/admin/auth/session") return Promise.resolve({ authenticated: false });
     if (url === "/api/admin/auth/login") return Promise.resolve({ authenticated: false, mfa });
     return Promise.resolve(extra(url, init));
   });
-  render(<AdminLoginPage />);
+  render(strict ? <StrictMode><AdminLoginPage /></StrictMode> : <AdminLoginPage />);
   fireEvent.change(screen.getByLabelText("E-Mail"), { target: { value: "ops@example.com" } });
   fireEvent.change(screen.getByLabelText("Passwort"), { target: { value: "ein-langes-passwort" } });
   fireEvent.click(screen.getByRole("button", { name: "Einloggen" }));
@@ -58,13 +63,64 @@ it("bietet weder SSO noch TOTP an", async () => {
   expect(api).not.toHaveBeenCalledWith(expect.stringContaining("oidc"), expect.anything());
 });
 
-it("bestätigt die Anmeldung mit dem vorhandenen Passkey", async () => {
-  await loginWith(pending("verification_required"), (url) => {
-    if (url === "/api/admin/auth/mfa/passkey/start") return { flow_token: "flow-1", public_key: { challenge: "c", rpId: "admin.example" } };
-    if (url === "/api/admin/auth/mfa/passkey/verify") return { authenticated: true };
-    return null;
-  });
-  fireEvent.click(await screen.findByRole("button", { name: "Mit Passkey bestätigen" }));
+function passkeyEndpoints(url: string) {
+  if (url === "/api/admin/auth/mfa/passkey/start") return { flow_token: "flow-1", public_key: { challenge: "c", rpId: "admin.example" } };
+  if (url === "/api/admin/auth/mfa/passkey/verify") return { authenticated: true };
+  return null;
+}
+
+function startCalls() {
+  return api.mock.calls.filter(([url]) => url === "/api/admin/auth/mfa/passkey/start").length;
+}
+
+it("fragt den Passkey nach dem Passwort automatisch ab, genau einmal (auch im Strict Mode)", async () => {
+  await loginWith(pending("verification_required"), passkeyEndpoints, { strict: true });
+
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/admin"));
+  expect(webauthn.getPasskeyAssertion).toHaveBeenCalledTimes(1);
+  expect(webauthn.getPasskeyAssertion).toHaveBeenCalledWith({ challenge: "c", rpId: "admin.example" });
+  expect(startCalls()).toBe(1);
+  const verify = api.mock.calls.find(([url]) => url === "/api/admin/auth/mfa/passkey/verify");
+  expect(JSON.parse(verify?.[1]?.body ?? "{}")).toEqual({ flow_token: "flow-1", credential: { id: "vorhanden" } });
+});
+
+it("fällt bei NotAllowedError still auf den fokussierten Knopf zurück und startet nicht erneut", async () => {
+  webauthn.getPasskeyAssertion.mockRejectedValueOnce(new DOMException("Gesture required", "NotAllowedError"));
+  await loginWith(pending("verification_required"), passkeyEndpoints, { strict: true });
+
+  const button = await screen.findByRole("button", { name: "Mit Passkey bestätigen" });
+  await waitFor(() => expect(button).toBeEnabled());
+  await waitFor(() => expect(button).toHaveFocus());
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(webauthn.getPasskeyAssertion).toHaveBeenCalledTimes(1);
+  expect(replace).not.toHaveBeenCalled();
+
+  // Kein zweiter Auto-Start; der Knopf funktioniert
+  fireEvent.click(button);
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/admin"));
+  expect(webauthn.getPasskeyAssertion).toHaveBeenCalledTimes(2);
+  expect(startCalls()).toBe(2);
+});
+
+it("zeigt einen Abbruch nach Klick wie bisher als Fehler", async () => {
+  webauthn.getPasskeyAssertion
+    .mockRejectedValueOnce(new DOMException("cancelled", "NotAllowedError"))
+    .mockRejectedValueOnce(new DOMException("cancelled", "NotAllowedError"));
+  await loginWith(pending("verification_required"), passkeyEndpoints);
+
+  const button = await screen.findByRole("button", { name: "Mit Passkey bestätigen" });
+  await waitFor(() => expect(button).toBeEnabled());
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  fireEvent.click(button);
+  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Passkey-Prüfung fehlgeschlagen"));
+});
+
+it("bestätigt die Anmeldung mit dem vorhandenen Passkey per Knopf", async () => {
+  webauthn.getPasskeyAssertion.mockRejectedValueOnce(new DOMException("cancelled", "AbortError"));
+  await loginWith(pending("verification_required"), passkeyEndpoints);
+  const button = await screen.findByRole("button", { name: "Mit Passkey bestätigen" });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button);
 
   await waitFor(() => expect(replace).toHaveBeenCalledWith("/admin"));
   expect(webauthn.getPasskeyAssertion).toHaveBeenCalledWith({ challenge: "c", rpId: "admin.example" });
@@ -88,7 +144,7 @@ it("verlangt ohne Passkey die Einrichtung, bevor es eine Sitzung gibt", async ()
   expect(JSON.parse(complete?.[1]?.body ?? "{}")).toEqual({ flow_token: "flow-2", label: "YubiKey", credential: { id: "neu" } });
 });
 
-it("zeigt einen abgelehnten Passkey in der UI-Sprache", async () => {
+it("zeigt einen echten Fehler auch beim automatischen Start in der UI-Sprache", async () => {
   await loginWith(pending("verification_required"), (url) => {
     if (url === "/api/admin/auth/mfa/passkey/start") return { flow_token: "flow-1", public_key: {} };
     if (url === "/api/admin/auth/mfa/passkey/verify") {
@@ -96,7 +152,6 @@ it("zeigt einen abgelehnten Passkey in der UI-Sprache", async () => {
     }
     return null;
   });
-  fireEvent.click(await screen.findByRole("button", { name: "Mit Passkey bestätigen" }));
 
   await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Dieser Passkey gehört nicht zu diesem Konto."));
   expect(replace).not.toHaveBeenCalled();

@@ -8,6 +8,15 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Passkey-Anmeldung ohne Extraklick.** Bei der Anmeldung zur Plattform-Admin-Konsole fragt der
+  Browser nach E-Mail und Passwort den Passkey direkt ab. Lehnt der Browser den automatischen Start
+  ab (z. B. Safari ohne Klick) oder bricht man ab, bleibt still der fokussierte Knopf «Mit Passkey
+  bestätigen» – ohne Fehlermeldung und ohne erneuten Auto-Start. Die Vereins-Anmeldung (Passkey als
+  Standardmethode) startete schon automatisch und fällt bei Abbruch jetzt ebenso still auf den
+  fokussierten Knopf zurück. Bestätigungsdialoge (Step-up) starten weiterhin erst auf Klick.
+
 ## [1.9.0] - 2026-11-30
 
 ### Neu
