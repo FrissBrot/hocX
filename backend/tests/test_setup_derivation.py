@@ -110,7 +110,7 @@ def test_person_rules(db):
     plain = make_app_user(db, f"{uuid.uuid4().hex[:10]}@example.com", tenant_id=tenant.id)
     secured, _secret = make_mfa_enrolled_user(db, f"{uuid.uuid4().hex[:10]}@example.com", tenant_id=tenant.id)
     db.add(CalDavConnection(tenant_id=tenant.id, user_id=plain.id, name="iPhone", list_name="hocX",
-                            username=uuid.uuid4().hex, secret_hash=uuid.uuid4().hex))
+                            username=uuid.uuid4().hex, secret_hash=uuid.uuid4().hex * 2))
     db.add(NotificationPreference(tenant_id=tenant.id, user_id=plain.id, category="fines", enabled=False))
     db.flush()
 

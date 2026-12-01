@@ -136,6 +136,7 @@ def test_pending_invite_is_sent_again_with_the_same_weekly_lock(db, monkeypatch)
 
 def test_reminder_mail_is_obsolete_once_steps_are_done_and_renders_in_all_languages(db):
     tenant = make_tenant(db)
+    tenant.setup_mode = "wizard"
     member, member_user = _account(db, tenant)
     db.add(Notification(tenant_id=tenant.id, recipient_id=member.id, kind="setup.reminder", group_key="setup.reminder", payload={}, status="pending"))
     db.flush()

@@ -86,7 +86,7 @@ def test_bestandsverein_card_mode_without_welcome_and_manual_steps_done(db, no_d
     _admin, admin = _account(db, tenant, "admin")
     state = setup_routes.get_setup(db=db, user=admin)
     assert state["mode"] == "card" and state["welcome_pending"] is False
-    assert _step(state, "roles")["status"] == "done" and _step(state, "roles")["source"] == "legacy"
+    assert _step(state, "roles")["status"] == "done"  # weiteres Login oder Bestandsverein
     writer_state = setup_routes.get_setup(db=db, user=writer)
     assert _step(writer_state, "work")["status"] == "done"
     # Mitglied ohne MFA-Pflicht im Kartenmodus: keine Karte (E9)
@@ -165,6 +165,7 @@ def test_avv_and_required_steps_reject_not_needed(db, no_dpa):
 
 def test_personal_steps_belong_to_the_own_account_only(db, no_dpa):
     tenant = make_tenant(db)
+    tenant.setup_mode = "wizard"  # im Kartenmodus gälten manuelle Schritte als erledigt
     _anna, anna = _account(db, tenant, "reader")
     _ben, ben = _account(db, tenant, "reader")
     setup_routes.put_setup_step(SetupStepUpdate(status="done"), key="mprofile", db=db, user=anna)
@@ -251,7 +252,7 @@ def test_team_view_needs_settings_and_access_manage(db, no_dpa):
 
 
 def _csv_upload() -> UploadFile:
-    return UploadFile(filename="m.csv", file=BytesIO(b"first_name;last_name\nAnna;Muster\n"))
+    return UploadFile(filename="m.csv", file=BytesIO(b"Vorname;Nachname\nAnna;Muster\n"))
 
 
 def test_dpa_block_applies_to_import_and_invites_only_in_wizard_mode(db, no_dpa):

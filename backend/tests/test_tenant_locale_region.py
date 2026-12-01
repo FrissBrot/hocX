@@ -95,10 +95,11 @@ def test_new_people_get_the_club_language(db):
     tenant = make_tenant(db)
     tenant.default_language = OTHER
     db.flush()
+    # Import zuerst: ein Commit davor schliesst im Test-Fixture den Savepoint des Imports
+    result = ParticipantService().import_csv(db, "Vorname;Nachname\nCsv;Person\n", tenant_id=tenant.id)
+    assert result.imported[0].preferred_language == OTHER
     created = ParticipantService().create_participant(db, ParticipantCreate(display_name="Neu"), tenant_id=tenant.id)
     assert created.preferred_language == OTHER
-    result = ParticipantService().import_csv(db, "first_name;last_name\nCsv;Person\n", tenant_id=tenant.id)
-    assert result.imported[0].preferred_language == OTHER
 
 
 def test_mail_language_falls_back_for_people_who_never_logged_in(db):
