@@ -71,6 +71,21 @@ def _fresh_auth_counters():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _fresh_async_redis_pools():
+    """Die asynchronen Redis-Pools (app/core/redis_client.py) hängen an der Event-Loop, in der ihre
+    Verbindungen entstanden; jeder TestClient/asyncio.run hat eine eigene. Hatte ein früherer Test
+    derselben Sitzung den Pool benutzt, scheiterten spätere Lifespans mit «attached to a different
+    loop» bzw. beim Schliessen mit «Event loop is closed» - je nach Reihenfolge, die unter
+    pytest-xdist und in CI-Shards eine andere ist als seriell. Wie ein frischer Prozess: jeder Test
+    beginnt ohne Pool (die alten Verbindungen gehören zu längst beendeten Loops)."""
+    from app.core import redis_client
+
+    redis_client._pool = None
+    redis_client._pubsub_pool = None
+    yield
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _document_studio_like_app_start():
     """Systemvorlagen und Standard-Brands wie beim App-Start (app/main.py::ensure_document_studio).
