@@ -2,6 +2,7 @@ import { test, expect, type APIRequestContext } from "@playwright/test";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { authFiles } from "./auth";
+import { filterPhotos, selectPhoto } from "./photos-page";
 import { pngWithGps, uniquePng } from "./unique-fixture";
 
 // Foto-Standorte (Migration 0260): Ortsname aus GPS, Ortssuche (Treffertyp «Ort») mit Umkreis und
@@ -75,17 +76,10 @@ test("Ort von Hand setzen (Mehrfachauswahl) und rückgängig machen", async ({ p
   const fileId = await uploadPhoto(request, name);
   try {
     await page.goto("/photos");
-    // Jedes Neuladen der Liste (Suche mit Verzögerung) leert die Auswahl: erst nach der gefilterten
-    // Antwort auswählen und die Auswahl prüfen (auf main als «flaky» aufgefallen).
-    const filtered = page.waitForResponse((r) => new URL(r.url()).searchParams.get("search") === name && r.request().method() === "GET");
-    await page.getByPlaceholder(/^Suchen nach Name, Tag/).fill(name);
-    await filtered;
-    const select = page.getByRole("checkbox", { name: `${name} auswählen` });
+    // Ohne Wettlauf mit dem verzögerten Neuladen der Liste (e2e/photos-page.ts; auf main als «flaky» aufgefallen)
+    await filterPhotos(page, name);
+    await selectPhoto(page, name);
     const bulkBar = page.locator(".photo-bulk-bar");
-    await expect(async () => {
-      if (!(await select.isChecked())) await select.click({ timeout: 2_000 });
-      await expect(bulkBar).toBeVisible({ timeout: 2_000 });
-    }).toPass({ timeout: 30_000 });
     await bulkBar.getByRole("button", { name: "Ort", exact: true }).click();
 
     const dialog = page.getByRole("dialog", { name: "Ort setzen" });

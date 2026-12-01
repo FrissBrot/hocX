@@ -2,6 +2,7 @@ import { test, expect, type APIRequestContext } from "@playwright/test";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { authFiles } from "./auth";
+import { clearPhotoSelection, filterPhotos, selectPhoto } from "./photos-page";
 import { uniquePng } from "./unique-fixture";
 
 // Korrigiertes Aufnahmedatum (Migration 0200): Mehrfachauswahl der Galerie «Aufnahmedatum» ->
@@ -27,18 +28,11 @@ test("Aufnahmedatum per Mehrfachauswahl korrigieren und im Viewer wiederherstell
   const fileId = await uploadPhoto(request, name);
   try {
     await page.goto("/photos");
-    // Gemeinsamer E2E-Mandant: auf das eigene Bild filtern (bleibt nach dem Neuladen bestehen).
-    // Jedes Neuladen der Liste (Suche mit Verzögerung) leert die Auswahl - erst auswählen, wenn die
-    // gefilterte Liste da ist, und die Auswahl prüfen, statt auf einen Klick in die alte Liste zu setzen.
-    const filtered = page.waitForResponse((r) => new URL(r.url()).searchParams.get("search") === name && r.request().method() === "GET");
-    await page.getByPlaceholder(/^Suchen nach Name, Tag/).fill(name);
-    await filtered;
+    // Gemeinsamer E2E-Mandant: auf das eigene Bild filtern (e2e/photos-page.ts, ohne Wettlauf mit dem Neuladen)
+    await filterPhotos(page, name);
     const select = page.getByRole("checkbox", { name: `${name} auswählen` });
     const bulkBar = page.locator(".photo-bulk-bar");
-    await expect(async () => {
-      if (!(await select.isChecked())) await select.click({ timeout: 2_000 });
-      await expect(bulkBar).toBeVisible({ timeout: 2_000 });
-    }).toPass({ timeout: 30_000 });
+    await selectPhoto(page, name);
     await bulkBar.getByRole("button", { name: "Aufnahmedatum" }).click();
 
     const dialog = page.getByRole("dialog", { name: "Aufnahmedatum ändern" });
@@ -68,12 +62,7 @@ test("Aufnahmedatum per Mehrfachauswahl korrigieren und im Viewer wiederherstell
     expect(metadata.capture_corrected_has_time).toBe(true);
 
     // Einzelbearbeitung: im Viewer wieder auf das Original zurück (Datei hat kein EXIF -> Upload)
-    // Nach der Änderung lädt die Liste neu und leert die Auswahl selbst - je nach Zeitpunkt ist die
-    // Leiste also schon weg oder verschwindet gerade (ein bedingter Klick wartete sonst ewig).
-    await expect(async () => {
-      if (await bulkBar.count()) await page.locator(".photo-bulk-clear").click({ timeout: 2_000 });
-      await expect(bulkBar).toHaveCount(0, { timeout: 2_000 });
-    }).toPass({ timeout: 30_000 });
+    await clearPhotoSelection(page);
     await page.locator(".photo-tile", { has: select }).locator(".photo-tile-preview").click();
     const viewer = page.getByRole("dialog", { name });
     await expect(viewer.getByText("Aufnahmedatum · Korrigiert", { exact: true })).toBeVisible();
