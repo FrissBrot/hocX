@@ -660,7 +660,7 @@ def render_account(
     # export
     item = items[-1]
     ready = item["kind"] == "export.ready"
-    link = f"{base_url}/tenant-settings/privacy" if base_url and can_login else None
+    link = f"{base_url}/tenant-settings/privacy?tab=export" if base_url and can_login else None
     body = text(lang, "email.export.readyBody") if ready else text(lang, "email.export.failed")
     html_parts = [
         _kicker(text(lang, "email.kicker.export")),

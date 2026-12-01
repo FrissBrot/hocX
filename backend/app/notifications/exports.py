@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.models import TenantDataExport
 from app.notifications import publish
 
-EXPORT_PATH = "/tenant-settings/privacy"
+EXPORT_PATH = "/tenant-settings/privacy?tab=export"
 
 
 def on_export_finished(db: Session, job: TenantDataExport) -> None:
