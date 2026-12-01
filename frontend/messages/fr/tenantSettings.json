@@ -927,38 +927,6 @@
         "too_many_records": "Trop d'entrées pour cette sélection.",
         "creator_no_permission": "La personne qui a configuré la connexion n'a plus le droit « Gérer les sources externes ». « Synchroniser » reprend la connexion."
       }
-    },
-    "history": {
-      "open": "Historique",
-      "openFor": "Historique des synchronisations de {name}",
-      "title": "Historique : {name}",
-      "description": "Les {count} dernières synchronisations de cette connexion, les plus récentes en premier. Sans identifiants.",
-      "loading": "Chargement de l’historique …",
-      "failed": "L’historique n’a pas pu être chargé.",
-      "empty": "Aucune synchronisation pour l’instant.",
-      "errorUnknown": "Erreur inconnue ({code})",
-      "columns": {
-        "at": "Moment",
-        "trigger": "Déclencheur",
-        "outcome": "Résultat",
-        "counts": "Nombre"
-      },
-      "trigger": {
-        "auto": "Automatique",
-        "manual": "Manuel",
-        "setup": "Configuration",
-        "upload": "Fichier du programme"
-      },
-      "outcome": {
-        "ok": "Réussi",
-        "failed": "Erreur"
-      },
-      "counts": {
-        "changes": "{created} nouveaux, {updated} modifiés, {deleted} supprimés",
-        "unchanged": "{count} inchangés",
-        "kept": "{count, plural, one {# modifié à la main conservé} other {# modifiés à la main conservés}}",
-        "sources": "{count, plural, one {# source} other {# sources}}"
-      }
     }
   },
   "dpa": {

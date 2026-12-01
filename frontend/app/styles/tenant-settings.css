@@ -1242,11 +1242,6 @@
 .external-sources-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .external-sources-disconnect { margin-left: auto; color: var(--danger); }
 
-/* Verlauf der Abgleiche (external-sources-history.tsx) */
-.external-sources-history-body { min-height: 0; }
-.external-sources-history-error { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
-.external-sources-history-error .muted { font-size: var(--text-sm); }
-
 /* Katalog «Quelle hinzufügen» (nur Anbieter, die das Backend meldet) */
 .external-sources-catalog { display: grid; gap: var(--space-3); margin-top: var(--space-1); }
 .external-sources-catalog-head { display: grid; gap: var(--space-1); }

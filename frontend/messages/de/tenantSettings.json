@@ -927,38 +927,6 @@
         "too_many_records": "Zu viele Einträge für diese Auswahl.",
         "creator_no_permission": "Die einrichtende Person hat das Recht «Externe Quellen verwalten» nicht mehr. «Jetzt abgleichen» übernimmt die Verbindung."
       }
-    },
-    "history": {
-      "open": "Verlauf",
-      "openFor": "Verlauf der Abgleiche von {name}",
-      "title": "Verlauf: {name}",
-      "description": "Die letzten {count} Abgleiche dieser Verbindung, neueste zuerst. Ohne Zugangsdaten.",
-      "loading": "Verlauf wird geladen …",
-      "failed": "Der Verlauf konnte nicht geladen werden.",
-      "empty": "Noch keine Abgleiche.",
-      "errorUnknown": "Unbekannter Fehler ({code})",
-      "columns": {
-        "at": "Zeitpunkt",
-        "trigger": "Auslöser",
-        "outcome": "Ergebnis",
-        "counts": "Anzahl"
-      },
-      "trigger": {
-        "auto": "Automatisch",
-        "manual": "Manuell",
-        "setup": "Einrichtung",
-        "upload": "Programmdatei"
-      },
-      "outcome": {
-        "ok": "Erfolgreich",
-        "failed": "Fehler"
-      },
-      "counts": {
-        "changes": "{created} neu, {updated} geändert, {deleted} entfernt",
-        "unchanged": "{count} unverändert",
-        "kept": "{count, plural, one {# von Hand geänderter behalten} other {# von Hand geänderte behalten}}",
-        "sources": "{count, plural, one {# Quelle} other {# Quellen}}"
-      }
     }
   },
   "dpa": {

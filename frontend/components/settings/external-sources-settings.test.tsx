@@ -216,31 +216,4 @@ describe("ExternalSourcesSettings", () => {
     expect(dialog.getAllByRole("link", { name: /Öffnen/ })[0]).toHaveAttribute("href", "https://app.ecamp3.ch/api/camps/a1b2c3d4e5f6/activities.jsonhal");
     expect(dialog.getByRole("button", { name: "Einlesen" })).toBeDisabled();
   });
-  it("zeigt den Verlauf der Abgleiche per Tastatur mit Auslöser, Ergebnis, Anzahl und übersetztem Fehler", async () => {
-    renderPage([connection()]);
-    apiFetch.mockResolvedValueOnce([
-      { id: 2, trigger: "manual", outcome: "failed", error_code: "auth_failed", sources: null, created: null, updated: null, deleted: null,
-        unchanged: null, kept: null, started_at: null, finished_at: "2026-07-13T09:00:00Z" },
-      { id: 1, trigger: "setup", outcome: "ok", error_code: null, sources: 1, created: 6, updated: 0, deleted: 0, unchanged: 0, kept: null,
-        started_at: null, finished_at: "2026-07-12T09:00:00Z" },
-    ]);
-    const button = screen.getByRole("button", { name: "Verlauf der Abgleiche von SoLa 2026" });
-    button.focus();
-    expect(button).toHaveFocus();
-    fireEvent.click(button);
-    const dialog = within(await screen.findByRole("dialog", { name: "Verlauf: SoLa 2026" }));
-    expect(apiFetch).toHaveBeenCalledWith("/api/integrations/connections/c1/runs?limit=50");
-    await waitFor(() => expect(dialog.getByText("Einrichtung")).toBeInTheDocument());
-    expect(dialog.getByText("Manuell")).toBeInTheDocument();
-    expect(dialog.getByText("Fehler")).toBeInTheDocument();
-    expect(dialog.getByText("6 neu, 0 geändert, 0 entfernt · 0 unverändert · 1 Quelle")).toBeInTheDocument();
-    expect(dialog.queryByText(/auth_failed/)).not.toBeInTheDocument();
-  });
-
-  it("meldet leeren und fehlgeschlagenen Verlauf", async () => {
-    renderPage([connection()]);
-    apiFetch.mockRejectedValueOnce(new ApiError("boom", "server", 500));
-    fireEvent.click(screen.getByRole("button", { name: "Verlauf der Abgleiche von SoLa 2026" }));
-    expect(await screen.findByText("Der Verlauf konnte nicht geladen werden.")).toBeInTheDocument();
-  });
 });
