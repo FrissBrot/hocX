@@ -240,6 +240,23 @@ VIDEO_HEADERS = {**NO_INDEX_HEADERS, "X-Content-Type-Options": "nosniff", "Cache
 # Range-Anfragen eines Players: viele kleine Requests je Video
 VIDEO_RATE_LIMIT = 2000
 VIDEO_START_RATE_LIMIT = 120
+# Eine Range bis zu dieser Grösse ist eine «Folge-Range» eines Players (grosser Zähler); alles
+# Grössere oder Offene (``bytes=N-``) liefert praktisch das ganze Video und zählt als Start
+VIDEO_FOLLOW_RANGE_MAX_BYTES = 8 * 1024 * 1024
+
+
+def counts_as_video_start(range_header: str | None) -> bool:
+    """Ganze Fassung, offene Range (auch ``bytes=1-``) oder grosse Range: zählt im kleinen Zähler
+    «video-start» (Security-Review 1.10: ``bytes=1-`` umging ihn bisher)."""
+    value = (range_header or "").replace(" ", "").lower()
+    if not value.startswith("bytes=") or "," in value:
+        return True
+    start, _, end = value[len("bytes="):].partition("-")
+    if not start.isdigit() or not end.isdigit():
+        return True
+    return int(end) - int(start) + 1 > VIDEO_FOLLOW_RANGE_MAX_BYTES
+
+
 # «Alle herunterladen»: Videos nur, solange das ZIP höchstens so gross wird (Entscheid 2026-11-29)
 SHARE_ZIP_VIDEO_BUDGET_BYTES = 2 * 1024**3
 # Je Seitenaufruf höchstens so viele bereinigte Fassungen anfordern
@@ -521,8 +538,7 @@ def view_public_share_file(token: str, file_id: uuid.UUID, request: Request, db:
     if is_video_mime(stored_file.mime_type):
         # Ganze Fassung bzw. Start ab Byte 0 (bis 1 GiB je Antwort): eigener, kleiner Zähler; nur
         # Folge-Ranges eines laufenden Players zählen allein im grossen (Review 1.10 L3)
-        range_header = (request.headers.get("range") or "").replace(" ", "")
-        if not range_header or range_header.startswith("bytes=0-"):
+        if counts_as_video_start(request.headers.get("range")):
             _enforce_rate_limit(request, "video-start", limit=VIDEO_START_RATE_LIMIT)
         return _serve_public_video(request, db, link, stored_file, play=True)
     _enforce_rate_limit(request, "view", limit=300)

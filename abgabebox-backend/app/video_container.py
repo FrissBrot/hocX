@@ -394,11 +394,17 @@ class _MoovParser:
     def _qt_text_location(self, body: int, end: int) -> None:
         found = self._qt_string(body, end)
         if found is None:
+            # Standort nicht vollständig lesbar (z. B. Wert über MAX_VALUE_BYTES, keine data-Box):
+            # nie stehen lassen - nur die bereinigte Fassung (Security-Review 1.10)
+            self.info.has_telemetry = True
             return
         start, text = found
         length = struct.unpack_from(">H", self.buffer, body)[0]
         # Klassisch: Länge aus dem Kopf; iTunes-Stil (data-Box): bis zum Ende der Box
         stop = start + length if start == body + 4 else self._data_end(body, end)
+        if start != body + 4 and sum(1 for kind, _c, _e in _iter_boxes(self.buffer, body, end, self.budget) if kind == b"data") != 1:
+            # Mehrere data-Boxen: nur die erste wird erfasst → bereinigte Fassung
+            self.info.has_telemetry = True
         self._record_location(text, start, stop)
 
     def _record_location(self, text: str, start: int, stop: int) -> None:

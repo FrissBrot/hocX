@@ -186,6 +186,8 @@ def test_confirming_a_free_new_address_switches_the_login(db, club, sent):
     assert done.status_code == 200 and done.json() == {"purpose": "email_change", "email": "neu@example.com"}
     db.refresh(berta)
     assert berta.email == "neu@example.com" and berta.login_enabled
+    # Bestehende Sitzungen enden mit der neuen Login-Adresse (Security-Review 1.10)
+    assert berta.session_revoke_at is not None
     # Einmal-Link
     assert public.post("/api/auth/account-link/confirm", json={"token": token}).status_code == 400
 

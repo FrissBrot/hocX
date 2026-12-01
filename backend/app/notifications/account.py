@@ -451,6 +451,9 @@ def confirm(db: Session, token: str) -> tuple[str, AppUser]:
         # Offene Links an die alte Adresse gelten nicht mehr
         _revoke_open(db, user.id, "password_reset")
         _revoke_open(db, user.id, "email_change")
+        # Neue Login-Adresse = neue Identität: bestehende Sitzungen enden (SECURITY-RULES 3.3,
+        # Security-Review 1.10); danach mit der neuen Adresse anmelden
+        user.session_revoke_at = now
         notify_email_changed(db, user, old_email, by_admin=by_admin)
         action = "user.email_change_confirmed"
     else:
