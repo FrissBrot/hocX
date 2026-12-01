@@ -114,6 +114,25 @@ Installationen aktualisieren können.
     (Token nur im Fragment, nur gehasht gespeichert, in den Zugangslinks sichtbar). Migration
     `0450_account_email_confirm`.
 
+<!-- merge: feat/1.10-caldav-unified -->
+### Neu
+
+- **Termine und Pendenzen auf dem Gerät (ein Konto je Gerät).** Die Verbindung «Pendenzen in Apple
+  Erinnerungen» wird zu «Termine und Pendenzen auf deinem Gerät»: dasselbe CalDAV-Konto liefert neben
+  der Liste «hocX – Pendenzen (…)» auch den Kalender «hocX – Termine (…)» (nur VEVENT, nur lesend:
+  PUT/DELETE → 403 `need-privileges`, Privilegien nur `read`). Filter je Gerät wie beim Kalender-Abo
+  (Tags, Ferien & Feiertage, gleiches Zeitfenster), ETag/ctag/sync-token je Sammlung, sichtbar nur mit
+  `meetings.read`. Der Assistent führt in vier Schritten (Gerät → Termine und/oder Pendenzen, beide
+  vorausgewählt → Optionen → Profil/QR bzw. Server/Benutzer/Passwort für DAVx⁵/Thunderbird); je Gerät
+  lassen sich Termine/Pendenzen ein- und ausschalten (mindestens eines). Der Abo-Link bleibt für
+  Google Kalender/Outlook unter «Weitere Möglichkeiten». Migration `0475_caldav_events`.
+
+### Geändert
+
+- Bestehende Geräte zeigen nach dem Update weiterhin nur die Pendenzen; Termine lassen sich in der
+  Karte des Geräts einschalten (gleiches Konto, kein neues Profil nötig). Das Apple-Profil heisst neu
+  «hocX (<Verein>)» und ersetzt beim erneuten Laden das bisherige Profil derselben Verbindung.
+
 ## [1.9.1]
 
 Sicherheits- und Fehlerbehebungsversion (Security-Audit 2026-11-28, Nachtläufe 2026-11-29 und

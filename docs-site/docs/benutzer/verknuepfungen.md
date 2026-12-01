@@ -29,8 +29,11 @@ Mit *Nur mit diesen Tags* kommt nur, was **mindestens einen** der gewählten Tag
 das Feld *Tag*, Pendenzen: ihre Tags). Ohne Auswahl kommt alles. Die Vorschau zeigt, wie viele
 Einträge gerade passen. Den Filter kannst du jederzeit ändern – die Abo-URL bleibt gleich.
 
-Pendenzen als Liste in **Apple Erinnerungen** (statt im Kalender): siehe
-[Pendenzen in Apple Erinnerungen](erinnerungen.md).
+Empfohlen für iPhone, iPad, Mac und Android ist seit hocX 1.10 die Einrichtung **auf dem Gerät**:
+ein Konto mit den Terminen als Kalender und den Pendenzen als Liste in Erinnerungen, aktueller
+als ein Abo – siehe [Termine und Pendenzen auf dem Gerät](erinnerungen.md). Den Abo-Link
+brauchst du vor allem für **Google Kalender** und **Outlook**; er steht unter *Weitere
+Möglichkeiten*.
 
 ## Einrichten
 

@@ -9,13 +9,13 @@
     "setup": "Configura",
     "kinds": {
       "calendar": {
-        "title": "Abbonamenti al calendario",
-        "text": "Eventi e compiti in Calendario Apple, Google Calendar o Outlook.",
+        "title": "Altre possibilità: abbonamento al calendario",
+        "text": "Link di abbonamento per Google Calendar, Outlook & co. – sola lettura, aggiornato meno spesso.",
         "description": "Eventi e compiti come calendario in abbonamento. Chi conosce l'URL segreto può leggerlo."
       },
       "reminders": {
-        "title": "Compiti in Apple Promemoria",
-        "text": "I tuoi compiti come lista su iPhone, iPad, Mac o in altre app di attività."
+        "title": "Appuntamenti e compiti sul tuo dispositivo",
+        "text": "Un account per dispositivo: appuntamenti come calendario, compiti come lista – iPhone, iPad, Mac, Android (DAVx⁵) o Thunderbird."
       },
       "claude": {
         "title": "Claude",
@@ -143,37 +143,45 @@
         "step2": "Conferma «Consenti». Il profilo viene scaricato.",
         "step3": "Apri Impostazioni. In alto compare «Profilo scaricato» – toccalo.",
         "step4": "Tocca «Installa» e inserisci il codice. L'avviso «Non verificato» è normale.",
-        "step5": "Apri Promemoria: la tua lista appare dopo poco."
+        "step5": "Apri Calendario o Promemoria: «hocX – Appuntamenti» e «hocX – Compiti» compaiono poco dopo."
       },
       "mac": {
         "step1": "Clicca «Scarica profilo» e apri il file nella cartella Download.",
         "step2": "Impostazioni di Sistema › Generali › Gestione dispositivi (o Privacy e sicurezza › Profili): fai doppio clic sul profilo e «Installa».",
-        "step3": "Apri Promemoria: la tua lista appare nella barra laterale."
+        "step3": "Apri Calendario o Promemoria: gli appuntamenti e la tua lista compaiono nella barra laterale."
       },
       "other": {
         "step1": "Android: installa DAVx⁵ e scegli «Accedi con URL e nome utente». Thunderbird: Nuovo calendario › In rete.",
         "step2": "Inserisci server, nome utente e password indicati qui sotto.",
-        "step3": "Attiva la lista. Su Android app come jtx Board o Tasks.org mostrano i compiti."
+        "step3": "Attiva calendario e lista. Il calendario mostra gli appuntamenti, i compiti ad es. jtx Board o Tasks.org."
       }
     }
   },
   "reminders": {
-    "entry": "Mostra i compiti in Apple Promemoria",
-    "title": "Compiti in Promemoria",
-    "description": "I tuoi compiti come lista a sé in Apple Promemoria (iPhone, iPad, Mac) – o in altre app per compiti. Un dispositivo, una connessione.",
+    "entry": "Mostra appuntamenti e compiti su un dispositivo",
+    "title": "Appuntamenti e compiti sul tuo dispositivo",
+    "description": "Un account per dispositivo: i tuoi appuntamenti come calendario separato (solo consultazione) e i tuoi compiti come lista in Promemoria – su iPhone, iPad, Mac o in altre app di calendario.",
     "listLabel": "Dispositivi collegati",
     "fineprint": "Tecnica: CalDAV con una password per app propria per ogni dispositivo.",
     "docsLink": "Guida",
     "addDevice": "Collega un altro dispositivo",
     "listName": "hocX – Compiti ({tenant})",
-    "invalid": "Password revocata – configura di nuovo: ti sei disconnesso ovunque, hai cambiato la password o non puoi più vedere i compiti. Crea una nuova password e configura di nuovo il dispositivo.",
+    "invalid": "Password revocata – da configurare di nuovo: ti sei disconnesso ovunque, hai cambiato la password o non puoi più vedere appuntamenti e compiti. Crea una nuova password e configura di nuovo il dispositivo.",
     "options": {
       "scope": "Quali compiti",
       "scopeMine": "Solo i miei compiti",
       "scopeAll": "Tutti i compiti che vedo",
       "tags": "Solo con questi tag",
       "allowComplete": "Spuntare nell'app completa il compito in hocX",
-      "allowCompleteHelp": "Disattivato di default: la lista è solo da consultare. Titolo e scadenza non si possono mai modificare, solo completato o riaperto."
+      "allowCompleteHelp": "Disattivato di default: la lista è solo da consultare. Titolo e scadenza non si possono mai modificare, solo completato o riaperto.",
+      "contentLabel": "Sul dispositivo",
+      "reloadHint": "Compare come calendario separato dopo la prossima sincronizzazione – solo consultazione.",
+      "eventsTitle": "Appuntamenti",
+      "eventTags": "Solo appuntamenti con questi tag",
+      "includeHolidays": "Includere vacanze e giorni festivi",
+      "includeHolidaysHelp": "Compaiono anche i giorni festivi e le vacanze scolastiche importati (Impostazioni › Fonti esterne).",
+      "eventsReadOnly": "Sul dispositivo gli appuntamenti sono solo da consultare – si modificano in hocX.",
+      "todosTitle": "Compiti"
     },
     "errors": {
       "failed": "Non ha funzionato. Riprova."
@@ -185,7 +193,7 @@
     "confirm": {
       "reset": "La password attuale smetterà di funzionare. Configurerai di nuovo il dispositivo (nuovo profilo o nuova password).",
       "resetLabel": "Nuova password",
-      "remove": "«{name}» non riceverà più compiti. Rimuovi anche l'account sul dispositivo (Impostazioni › App › Promemoria › Account, oppure elimina il profilo).",
+      "remove": "«{name}» non riceverà più appuntamenti né compiti. Rimuovi anche l'account sul dispositivo (Impostazioni › App › Calendario › Account o elimina il profilo).",
       "removeLabel": "Revoca"
     },
     "status": {
@@ -195,10 +203,14 @@
     },
     "meta": {
       "lastAccess": "Ultimo scaricamento: {date} ({client})",
-      "neverAccessed": "Il dispositivo non ha ancora scaricato la lista",
+      "neverAccessed": "Il dispositivo non ha ancora scaricato nulla",
       "tags": "Tag: {tags}",
       "dataLabel": "Dati:",
-      "allTags": "tutti i tag"
+      "allTags": "tutti i tag",
+      "withHolidays": "con vacanze e giorni festivi",
+      "readOnly": "solo consultazione",
+      "eventsLabel": "Appuntamenti:",
+      "todosLabel": "Compiti:"
     },
     "client": {
       "apple": "Apple",
@@ -230,16 +242,16 @@
       "cancel": "Annulla",
       "create": "Continua",
       "finish": "Fine",
-      "intro": "Due passi: scegli il dispositivo, poi installa il profilo. È già tutto impostato in modo sensato.",
+      "intro": "Scegli il dispositivo, scegli cosa deve comparire, installa il profilo. È già tutto preimpostato in modo sensato.",
       "deviceLabel": "Su quale dispositivo?",
       "device": {
         "iphone": {
           "title": "iPhone o iPad",
-          "hint": "Apple Promemoria"
+          "hint": "Calendario e Promemoria Apple"
         },
         "mac": {
           "title": "Mac",
-          "hint": "Apple Promemoria"
+          "hint": "Calendario e Promemoria Apple"
         },
         "other": {
           "title": "Altri",
@@ -248,7 +260,7 @@
       },
       "nameLabel": "Nome del dispositivo",
       "nameHelp": "Solo per te, per riconoscere il dispositivo in seguito.",
-      "defaults": "Preimpostato: solo i tuoi compiti, nessuna restrizione di tag, solo consultazione.",
+      "defaults": "Preimpostato: tutti gli appuntamenti senza vacanze, solo i tuoi compiti, nessun filtro per tag, tutto solo da consultare. Altrimenti clicca semplicemente su «Configura».",
       "moreOptions": "Altre opzioni",
       "lessOptions": "Meno opzioni",
       "setupTitle": {
@@ -256,8 +268,8 @@
         "mac": "Configura sul Mac",
         "other": "Configura nell'app"
       },
-      "detected": "Connessione rilevata – il dispositivo ha scaricato la lista ({date}).",
-      "waiting": "In attesa del dispositivo … Appena scarica la lista per la prima volta, qui compare «Connessione rilevata».",
+      "detected": "Connessione rilevata – il dispositivo ha scaricato i dati ({date}).",
+      "waiting": "In attesa del dispositivo … Appena scarica i dati per la prima volta, qui compare «Connessione rilevata».",
       "qrTitle": "Scansiona con l'iPhone",
       "qrHelp": "Apri la fotocamera dell'iPhone o iPad e inquadra il codice. Tocca poi il link e «Carica profilo».",
       "qrAlt": "Codice QR per aprire il profilo sull'iPhone",
@@ -265,7 +277,30 @@
       "loadProfile": "Carica profilo",
       "profileOnce": "Il link vale 10 minuti e una sola volta.",
       "newLink": "Crea un nuovo link",
-      "newLinkDone": "Nuovo link creato – la password precedente non vale più."
+      "newLinkDone": "Nuovo link creato – la password precedente non vale più.",
+      "back": "Indietro",
+      "setUp": "Configura",
+      "stepOf": "Passo {step} di {total}",
+      "contentTitle": "Cosa deve comparire sul dispositivo?",
+      "contentLabel": "Contenuto",
+      "content": {
+        "events": {
+          "title": "Appuntamenti",
+          "hint": "Come calendario separato «hocX – Appuntamenti» – solo consultazione."
+        },
+        "todos": {
+          "title": "Compiti",
+          "hint": "Come lista «hocX – Compiti» in Promemoria o nella tua app dei compiti."
+        }
+      },
+      "contentRequired": "Scegli almeno appuntamenti o compiti.",
+      "optionsTitle": "Opzioni",
+      "moreWays": {
+        "title": "Altre possibilità",
+        "text": "Google Calendar o Outlook? Lì funziona solo un link di abbonamento (sola lettura, aggiornato meno spesso).",
+        "action": "Configura link di abbonamento"
+      },
+      "passwordNote": "Il profilo contiene una password propria solo per questo dispositivo, non la tua password hocX."
     },
     "manual": {
       "show": "Configura piuttosto a mano",
@@ -279,21 +314,23 @@
       "username": "Nome utente",
       "password": "Password",
       "passwordHelp": "Mostrata solo ora. Solo per questo dispositivo – non è la tua password hocX.",
-      "listUrl": "Indirizzo diretto della lista",
-      "listUrlHelp": "Serve solo se l'app non trova la lista da sola (p. es. versioni vecchie di Thunderbird).",
-      "fineprint": "Account CalDAV, cifrato (HTTPS)."
+      "listUrl": "Indirizzo diretto «Compiti»",
+      "listUrlHelp": "Serve solo se l'app non trova da sola calendario e lista (ad es. versioni meno recenti di Thunderbird).",
+      "fineprint": "Account CalDAV, cifrato (HTTPS).",
+      "eventsUrl": "Indirizzo diretto «Appuntamenti»"
     },
     "mfaWarning": {
       "message": "Il tuo account usa un secondo fattore (o l'organizzazione lo richiede). Per spuntare, la password del dispositivo sostituisce questo accesso: chi ha il dispositivo può completare i tuoi compiti. Limita la connessione allo stretto necessario («Solo i miei compiti», filtro tag) e rimuovi subito il dispositivo se lo perdi.",
       "restrict": "Applica la restrizione consigliata"
-    }
+    },
+    "eventListName": "hocX – Appuntamenti ({tenant})"
   },
   "profilePage": {
-    "title": "Compiti hocX su questo dispositivo",
-    "intro": "Tocca «Carica profilo». Poi installa il profilo in Impostazioni – la lista appare in Promemoria.",
+    "title": "Appuntamenti e compiti hocX su questo dispositivo",
+    "intro": "Tocca «Carica profilo». Poi installa il profilo nelle Impostazioni – gli appuntamenti compaiono in Calendario, i compiti in Promemoria.",
     "load": "Carica profilo",
     "nothingHappens": "Non succede nulla? Tocca l’icona della bussola in basso a destra (Apri in Safari) e poi di nuovo «Carica profilo».",
     "expired": "Questo link è scaduto o è già stato usato. Crea un nuovo link in hocX in «Il mio profilo › Collegamenti».",
-    "privacy": "Il profilo contiene solo i dati di accesso alla tua lista di compiti e si può rimuovere in qualsiasi momento in Impostazioni."
+    "privacy": "Il profilo contiene una password propria solo per questo dispositivo (non la tua password hocX) e si può rimuovere in qualsiasi momento nelle Impostazioni."
   }
 }

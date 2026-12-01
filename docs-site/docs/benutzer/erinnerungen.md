@@ -1,21 +1,49 @@
-# Pendenzen in Apple Erinnerungen {#erinnerungen}
+# Termine und Pendenzen auf dem Gerät {#erinnerungen}
 
-Unter *Mein Profil › Verbindungen* zeigt hocX deine Pendenzen als eigene Liste in
-**Apple Erinnerungen** auf iPhone, iPad und Mac – oder in anderen Aufgaben-Apps (Android mit
-DAVx⁵, Thunderbird). Jedes Gerät bekommt eine eigene Verbindung mit eigenem Passwort.
+Unter *Mein Profil › Verbindungen* richtest du hocX auf deinem Gerät ein: **ein Gerät = ein
+Konto** mit zwei Sammlungen.
+
+- **«hocX – Termine (…)»** als eigener Kalender in **Apple Kalender** – nur zum Anschauen.
+- **«hocX – Pendenzen (…)»** als Liste in **Apple Erinnerungen** – wahlweise mit Abhaken.
+
+Das geht auf iPhone, iPad und Mac und in anderen Apps (Android mit DAVx⁵, Thunderbird). Jedes
+Gerät bekommt eine eigene Verbindung mit eigenem Passwort. Für **Google Kalender** und
+**Outlook** gibt es weiterhin den [Abo-Link](verknuepfungen.md) (im Assistenten unter *Weitere
+Möglichkeiten*).
 
 ## Was du siehst {#inhalt}
 
-- Standard: **deine** Pendenzen (wo du verantwortlich bist). Unter *Mehr Optionen* auch alle
-  Pendenzen, die du in hocX siehst, und ein **Tag-Filter** («mindestens einer der Tags»).
+Im Assistenten wählst du nach dem Gerät, was erscheinen soll: **Termine** und/oder **Pendenzen**
+(beide vorausgewählt). Danach folgen die Optionen – mit guten Standards, du kannst einfach
+*Einrichten* wählen. Später lässt sich alles in der Karte des Geräts unter *Mehr Optionen*
+ändern, auch Termine bzw. Pendenzen ein- und ausschalten (mindestens eines bleibt an).
+
+**Termine**
+
+- Alle Termine des Vereins, die du in hocX siehst, mit Uhrzeit, Ort und Beschreibung – vom
+  letzten halben Jahr bis zwei Jahre voraus (wie beim Abo-Link).
+- **Tag-Filter** («mindestens einer der Tags») und **Ferien & Feiertage** (importierte Feiertage
+  und Schulferien, Standard aus).
+- **Nur zum Anschauen:** Termine änderst du in hocX. Auf dem Gerät lassen sie sich weder
+  bearbeiten noch löschen, und neue Termine im hocX-Kalender sind nicht möglich.
+
+**Pendenzen**
+
+- Standard: **deine** Pendenzen (wo du verantwortlich bist). In den Optionen auch alle
+  Pendenzen, die du in hocX siehst, und ein **Tag-Filter**.
 - Offene Pendenzen mit Titel, Fälligkeit, Protokoll und Verantwortlichen; erledigte bleiben
   30 Tage unter «Erledigte» sichtbar. Abgebrochene erscheinen nicht.
 - Ein Link führt zur Pendenz bzw. zum Protokoll in hocX.
 
+Geräte, die vor hocX 1.10 eingerichtet wurden, zeigen weiterhin nur die Pendenzen. Schalte in der
+Karte des Geräts *Termine* ein – der Kalender erscheint nach dem nächsten Abgleich im selben
+Konto, ohne neues Profil.
+
 ## Einrichten auf iPhone oder iPad {#iphone}
 
-1. *Mein Profil › Verbindungen*, bei *Pendenzen in Apple Erinnerungen* *Einrichten* (bzw.
-   *Weiteres Gerät verbinden*) wählen, dann *iPhone oder iPad* und *Weiter*. Am Computer erscheint ein QR-Code – mit der Kamera des iPhones scannen. Auf dem
+1. *Mein Profil › Verbindungen*, bei *Termine und Pendenzen auf deinem Gerät* *Einrichten* (bzw.
+   *Weiteres Gerät verbinden*) wählen, dann *iPhone oder iPad*, Termine/Pendenzen und Optionen
+   bestätigen, *Einrichten*. Am Computer erscheint ein QR-Code – mit der Kamera des iPhones scannen. Auf dem
    iPhone selbst direkt *Profil laden* antippen.
 
     ![Profil laden](../assets/erinnerungen/1-profil-laden.svg)
@@ -33,13 +61,15 @@ DAVx⁵, Thunderbird). Jedes Gerät bekommt eine eigene Verbindung mit eigenem P
 
     ![Installieren](../assets/erinnerungen/4-installieren.svg)
 
-5. *Erinnerungen* öffnen – die Liste «hocX – Pendenzen (…)» erscheint nach kurzer Zeit. In hocX
-   steht dann *Verbindung erkannt* mit dem Zeitpunkt des Abrufs.
+5. *Kalender* bzw. *Erinnerungen* öffnen – «hocX – Termine (…)» und die Liste «hocX – Pendenzen
+   (…)» erscheinen nach kurzer Zeit. In hocX steht dann *Verbindung erkannt* mit dem Zeitpunkt
+   des Abrufs.
 
     ![Liste in Erinnerungen](../assets/erinnerungen/5-erinnerungen.svg)
 
 Der Link zum Profil gilt **10 Minuten und nur einmal**. Abgelaufen? Im Assistenten *Neuen Link
-erzeugen*.
+erzeugen*. Das Profil enthält ein **eigenes Passwort nur für dieses Gerät**, nicht dein
+hocX-Passwort. Ein neu geladenes Profil derselben Verbindung ersetzt das alte auf dem Gerät.
 
 ## Einrichten auf dem Mac {#mac}
 
@@ -49,7 +79,7 @@ erzeugen*.
 
 2. *Systemeinstellungen › Allgemein › Geräteverwaltung* (ältere macOS: *Datenschutz & Sicherheit ›
    Profile*): das Profil doppelklicken und *Installieren*.
-3. *Erinnerungen* öffnen – die Liste steht in der Seitenleiste.
+3. *Kalender* bzw. *Erinnerungen* öffnen – Termine und Liste stehen in der Seitenleiste.
 
 Ein iPhone lässt sich auch vom Mac aus einrichten: *iPhone oder iPad* wählen und den QR-Code
 scannen.
@@ -59,17 +89,18 @@ scannen.
 ## Andere Geräte (Android, Thunderbird) {#andere}
 
 - **Android:** [DAVx⁵](https://www.davx5.com/) installieren, *Mit URL und Benutzername anmelden*,
-  *Server*, *Benutzername* und *Passwort* aus dem Assistenten eintragen und die Liste aktivieren.
-  Angezeigt werden die Pendenzen z. B. in jtx Board oder Tasks.org.
+  *Server*, *Benutzername* und *Passwort* aus dem Assistenten eintragen und Kalender und Liste
+  aktivieren. Die Termine zeigt die Kalender-App, die Pendenzen z. B. jtx Board oder Tasks.org.
 - **Thunderbird:** *Neuer Kalender › Im Netzwerk*, Benutzername und Server eintragen. Findet
-  Thunderbird die Liste nicht, die *Direkte Adresse der Liste* verwenden.
+  Thunderbird Kalender oder Liste nicht, die *Direkte Adresse «Termine»* bzw. *«Pendenzen»*
+  verwenden.
 
 ## Von Hand einrichten (Rückfall) {#manuell}
 
 Falls das Profil nicht geht: im Assistenten *Lieber von Hand einrichten*. Server, Benutzername und
 Passwort lassen sich kopieren.
 
-- **iPhone/iPad:** *Einstellungen › Apps › Erinnerungen › Accounts › Account hinzufügen › Andere ›
+- **iPhone/iPad:** *Einstellungen › Apps › Kalender* (bzw. *Erinnerungen*) *› Accounts › Account hinzufügen › Andere ›
   CalDAV-Account hinzufügen* (ältere iOS: *Einstellungen › Erinnerungen › Accounts*).
 - **Mac:** *Systemeinstellungen › Internetaccounts › Account hinzufügen › Andere › CalDAV-Account*,
   Accounttyp *Manuell*.
@@ -79,7 +110,8 @@ hocX-Passwort.
 
 ## Abhaken {#abhaken}
 
-Standardmässig ist die Liste **nur zum Anschauen**. Unter *Mehr Optionen* kannst du *Abhaken in der
+Termine sind immer nur zum Anschauen. Auch die Pendenzenliste ist standardmässig **nur zum
+Anschauen**. In den Optionen kannst du *Abhaken in der
 App erledigt die Pendenz in hocX* einschalten. Dann gilt:
 
 - Nur **erledigt** bzw. **wieder offen** wird übernommen – und nur bei Pendenzen, die du in hocX

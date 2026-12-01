@@ -251,3 +251,76 @@ def test_control_characters_never_break_the_xml_answer():
     out = xmlio.serialize(root)
     assert xmlio.parse(out) is not None
     assert b"Titel ok\tja" in out
+
+
+# --- Termine (1.10) ----------------------------------------------------------------------------
+
+
+def _entry(**overrides):
+    from app.services.calendar_feed_service import EventEntry
+
+    values = dict(
+        uid="event-0192aaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee@hocx", start=date(2026, 12, 5), end_inclusive=date(2026, 12, 5),
+        summary="Chlausabend; mit, Sonderzeichen", updated_at=datetime(2026, 11, 1, 10, 0, tzinfo=UTC), location="Hütte",
+    )
+    values.update(overrides)
+    return EventEntry(**values)
+
+
+def test_render_event_is_stable_and_escaped():
+    entry = _entry()
+    body = ical.render_event(entry, url="https://app.example/events")
+    assert body == ical.render_event(entry, url="https://app.example/events")
+    assert body.startswith("BEGIN:VCALENDAR\r\n") and body.count("BEGIN:VEVENT") == 1
+    assert r"SUMMARY:Chlausabend\; mit\, Sonderzeichen" in body and "DTSTART;VALUE=DATE:20261205" in body
+    assert "DTEND;VALUE=DATE:20261206" in body and "URL;VALUE=URI:https://app.example/events" in body
+    assert ical.event_resource_name(entry) == "event-0192aaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee.ics"
+
+
+def test_event_span_all_day_and_timed():
+    from datetime import time
+
+    start, end = ical.event_span(_entry())
+    # Ganztägig in Schweizer Zeit (Winter: UTC+1)
+    assert start == datetime(2026, 12, 4, 23, 0, tzinfo=UTC) and end == datetime(2026, 12, 5, 23, 0, tzinfo=UTC)
+    start, end = ical.event_span(_entry(start_time=time(19, 30), end_time=None))
+    assert start == datetime(2026, 12, 5, 18, 30, tzinfo=UTC) and end - start == timedelta(hours=1)
+    assert ical.parse_utc("20261201T000000Z") == datetime(2026, 12, 1, tzinfo=UTC)
+    assert ical.parse_utc("gestern") is None
+
+
+def test_settings_need_at_least_one_collection():
+    with pytest.raises(connections.CalDavError):
+        connections.validate(connections.ConnectionSettings(name="iPhone", list_name="L", include_events=False, include_todos=False))
+    both = connections.validate(connections.ConnectionSettings(name="iPhone", list_name="L", include_events=True, event_filter_tags=(" Lager ", "lager")))
+    assert both.event_list_name == connections.DEFAULT_EVENT_LIST_NAME and both.event_filter_tags == ("Lager",)
+    legacy = connections.validate(connections.ConnectionSettings(name="iPhone", list_name="L"))
+    assert legacy.event_list_name is None and not legacy.include_events
+    assert connections.account_name("  Turn  verein ") == "hocX (Turn verein)"
+
+
+def test_sync_tokens_are_separate_per_collection():
+    connection = SimpleNamespace(list_name="Liste", event_list_name="Termine", sync_snapshot=None, event_sync_snapshot=None)
+    items = [_member("a.ics", "1" * 32)]
+    todo_token = connections.sync_token(items, connection)
+    event_token = connections.sync_token(items, connection, connections.COLLECTION_EVENTS)
+    assert todo_token != event_token
+    connections.remember(_Db(), connection, event_token, items, connections.COLLECTION_EVENTS)
+    assert connection.sync_snapshot is None and connection.event_sync_snapshot["history"][0]["token"] == event_token
+    assert connections.changes_since(connection, event_token, items) is None
+    assert connections.changes_since(connection, event_token, items, connections.COLLECTION_EVENTS) == ([], [])
+
+
+def test_too_many_events_keep_upcoming_first(monkeypatch):
+    from app.services import calendar_feed_service
+
+    today = date(2026, 11, 30)
+    entries = [_entry(uid=f"event-{i}@hocx", start=today + timedelta(days=i - 5), end_inclusive=today + timedelta(days=i - 5)) for i in range(12)]
+    monkeypatch.setattr(calendar_feed_service, "event_entries", lambda *args, **kwargs: entries)
+    monkeypatch.setattr(calendar_feed_service, "local_today", lambda now=None: today)
+    monkeypatch.setattr(connections, "MAX_ITEMS", 8)
+    kept = connections.visible_events(None, None, filter_tags=(), include_holidays=False)
+    starts = [entry.start for entry in kept]
+    assert len(kept) == 8 and starts == sorted(starts)
+    # alle 7 kommenden (heute bis +6) und der jüngste vergangene Tag
+    assert min(starts) == today - timedelta(days=1) and max(starts) == today + timedelta(days=6)

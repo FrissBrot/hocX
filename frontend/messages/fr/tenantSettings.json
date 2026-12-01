@@ -508,7 +508,7 @@
       "album_partner": "Album partagé",
       "submission_access": "Dépôt personnel",
       "claude_connection": "Claude",
-      "caldav_connection": "Rappels",
+      "caldav_connection": "Appareils (calendrier)",
       "account_email_change": "E-mail de connexion",
       "account_login_confirm": "Accès"
     },
@@ -525,7 +525,7 @@
       "unknown": "Accès public (nouveau type)",
       "submission_access": "Lien personnel de {person} pour « {assignment} » : {level, select, manage {consulter, retirer et redéposer} other {consulter}}",
       "claude_connection": "Connexion Claude « {name} » de {person} (lecture seule : {areas}){status, select, pending { – pas encore connectée} other {{hasClient, select, yes { – connectée à {client}} other {}}}}",
-      "caldav_connection": "Tâches sur l'appareil « {device} » de {person} ({scope, select, all {toutes les visibles} other {les siennes}}{tags, select, 0 {} other {, avec filtre de tags}} ; {write, select, 1 {cocher autorisé} other {lecture seule}})",
+      "caldav_connection": "{events, select, 1 {Rendez-vous (lecture seule)} other {}}{events, select, 1 {{todos, select, 1 { et } other {}}} other {}}{todos, select, 1 {{events, select, 1 {tâches} other {Tâches}} ({scope, select, all {toutes les visibles} other {les siennes}}{tags, select, 0 {} other {, avec filtre de tags}} ; {write, select, 1 {cocher autorisé} other {lecture seule}})} other {}} sur l'appareil « {device} » de {person}",
       "account_email_change": "Lien de confirmation du nouvel e-mail de connexion de {person}{sent, select, 0 { (en cours d’envoi)} other {}}",
       "account_login_confirm": "Lien de confirmation de l’accès de {person}{sent, select, 0 { (en cours d’envoi)} other {}}"
     },
