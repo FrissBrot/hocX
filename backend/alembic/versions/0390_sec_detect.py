@@ -11,7 +11,7 @@
   Token gesetzt ist, aber niemand mehr abfragt.
 
 Revision ID: 0390_sec_detect
-Revises: 0360_openholidays
+Revises: 0381_storage_readonly_key
 Create Date: 2026-11-30
 """
 
@@ -20,7 +20,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0390_sec_detect"
-down_revision = "0360_openholidays"
+down_revision = "0381_storage_readonly_key"
 branch_labels = None
 depends_on = None
 

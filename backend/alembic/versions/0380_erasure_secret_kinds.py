@@ -10,7 +10,7 @@ machte das alte Passwort bzw. die alte URL wieder gültig (1.9-Review).
 - ``calendar_feed``: gelöschtes Abo; Replay = Löschung.
 
 Revision ID: 0380_erasure_secret_kinds
-Revises: 0360_openholidays
+Revises: 0371_connector_db_role
 Create Date: 2026-11-30
 """
 
@@ -19,7 +19,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0380_erasure_secret_kinds"
-down_revision = "0360_openholidays"
+down_revision = "0371_connector_db_role"
 branch_labels = None
 depends_on = None
 

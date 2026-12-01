@@ -27,7 +27,7 @@ löschen nur nach festen Regeln, nie nach freier Bedingung. Kaskaden über Fremd
 kein ``DELETE``-Recht der Laufzeitrolle.
 
 Revision ID: 0370_security_log_append_only
-Revises: 0360_openholidays
+Revises: 0366_recovery_kit
 Create Date: 2026-11-30
 """
 
@@ -36,7 +36,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0370_security_log_append_only"
-down_revision = "0360_openholidays"
+down_revision = "0366_recovery_kit"
 branch_labels = None
 depends_on = None
 
