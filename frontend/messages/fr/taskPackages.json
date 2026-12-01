@@ -198,8 +198,8 @@
   },
   "starters": {
     "summerCamp": {
-      "name": "Check-list du camp",
-      "description": "Petite check-list de la planification au décompte – délais relatifs au début du camp. Vérifie les délais de ton association (p. ex. J+S).",
+      "name": "Camp J+S",
+      "description": "Check-list pour un camp J+S de la planification au décompte – délais relatifs au début du camp. Vérifie les délais actuels de J+S.",
       "items": {
         "datesFixed": "Fixer les dates du camp et les communiquer aux parents",
         "siteBooked": "Réserver le terrain ou la maison de camp",

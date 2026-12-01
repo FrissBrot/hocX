@@ -351,7 +351,7 @@ def test_next_due_is_earliest_open_due_date_from_today(db, setup):
 
 
 def test_camp_starter_due_dates_relative_to_camp_event(db, setup):
-    """Vorlage «Lager-Checkliste» (frontend task-package-starters.ts): Aufgaben «pro Termin» mit dem
+    """Vorlage «J+S-Lager» (frontend task-package-starters.ts): Aufgaben «pro Termin» mit dem
     gewählten Tag, Vorlauf 365 Tage, Fristen relativ zum Lagerbeginn. Auch ein Lager kurz nach dem
     Zykluswechsel (nächster Zyklus) erzeugt die Aufgaben schon jetzt."""
     tid = setup["tenant"].id

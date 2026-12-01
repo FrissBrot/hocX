@@ -198,8 +198,8 @@
   },
   "starters": {
     "summerCamp": {
-      "name": "Camp checklist",
-      "description": "A short checklist from planning to the final accounts – deadlines relative to the start of camp. Please check your association's deadlines (e.g. J+S).",
+      "name": "J+S camp",
+      "description": "Checklist for a J+S camp (Jugend+Sport) from planning to the final accounts – deadlines relative to the start of camp. Please check the current J+S deadlines.",
       "items": {
         "datesFixed": "Set the camp dates and tell the parents",
         "siteBooked": "Book the campsite or camp house",

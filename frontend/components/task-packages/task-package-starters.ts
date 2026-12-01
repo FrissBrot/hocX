@@ -16,7 +16,7 @@ export type TaskPackageStarter = {
   eventTag?: { suggestion: string };
 };
 
-/** Lager-Checkliste: Aufgaben entstehen bis ein Jahr vor dem Lagertermin (Vorlauf 365 Tage). */
+/** J+S-Lager (Jugend+Sport, J+S-spezifische Punkte): Aufgaben entstehen bis ein Jahr vor dem Lagertermin (Vorlauf 365 Tage). */
 const CAMP_LEAD_DAYS = 365;
 
 function campItem(key: string, offsetDays: number): StarterItem {

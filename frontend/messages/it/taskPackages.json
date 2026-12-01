@@ -198,8 +198,8 @@
   },
   "starters": {
     "summerCamp": {
-      "name": "Checklist del campo",
-      "description": "Piccola checklist dalla pianificazione al conteggio finale – scadenze relative all'inizio del campo. Verifica le scadenze della tua associazione (p. es. G+S).",
+      "name": "Campo G+S",
+      "description": "Checklist per un campo G+S dalla pianificazione al conteggio finale – scadenze relative all'inizio del campo. Verifica le scadenze attuali di G+S.",
       "items": {
         "datesFixed": "Fissare le date del campo e comunicarle ai genitori",
         "siteBooked": "Prenotare il terreno o la casa del campo",

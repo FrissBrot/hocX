@@ -169,13 +169,13 @@ describe("TaskPackageManager", () => {
   });
 
   it("creates the camp checklist relative to the chosen camp events", async () => {
-    let created = { ...pkg, id: "new", name: "Lager-Checkliste", items: [] as TaskPackage["items"], cycles: [] };
+    let created = { ...pkg, id: "new", name: "J+S-Lager", items: [] as TaskPackage["items"], cycles: [] };
     api.mockImplementation((path: string) => {
       if (path.endsWith("/items")) created = { ...created, items: [...created.items, { ...pkg.items[0], id: `item-${created.items.length}` }] };
       return Promise.resolve(created);
     });
     mount([], false, [{ tag: "Höck", event_count: 3, next_date: "2026-12-11" }, { tag: "Lager", event_count: 1, next_date: "2027-07-10" }]);
-    fireEvent.click(screen.getByRole("button", { name: /Lager-Checkliste/ }));
+    fireEvent.click(screen.getByRole("button", { name: /J\+S-Lager/ }));
     expect(screen.getByText("Für welche Termine?")).toBeInTheDocument();
     expect(screen.getByText("Wird mit 15 Aufgaben aus der Vorlage angelegt.")).toBeInTheDocument();
     // Vorschlag «Lager», weil ein Termin diesen Tag hat
@@ -194,7 +194,7 @@ describe("TaskPackageManager", () => {
 
   it("asks for the camp events when no event has the suggested tag", () => {
     mount([]);
-    fireEvent.click(screen.getByRole("button", { name: /Lager-Checkliste/ }));
+    fireEvent.click(screen.getByRole("button", { name: /J\+S-Lager/ }));
     expect(screen.getByText(/Termin-Tag des Lagers wählen/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Erstellen" })).toBeDisabled();
   });

@@ -198,8 +198,8 @@
   },
   "starters": {
     "summerCamp": {
-      "name": "Lager-Checkliste",
-      "description": "Kleine Checkliste von der Planung bis zur Abrechnung – Fristen relativ zum Lagerbeginn. Fristen deines Verbands (z. B. J+S) bitte prüfen.",
+      "name": "J+S-Lager",
+      "description": "Checkliste für ein J+S-Lager von der Planung bis zur Abrechnung – Fristen relativ zum Lagerbeginn. Bitte die aktuellen Fristen von J+S prüfen.",
       "items": {
         "datesFixed": "Lagerdaten festlegen und den Eltern mitteilen",
         "siteBooked": "Lagerplatz bzw. Lagerhaus reservieren",
