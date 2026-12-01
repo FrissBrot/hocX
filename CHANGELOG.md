@@ -8,13 +8,14 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Sicherheit
+
 ## [1.9.1]
 
 Sicherheits- und Fehlerbehebungsversion (Security-Audit 2026-11-28, Nachtläufe 2026-11-29 und
 2026-12-01). Keine neuen Funktionen; sichtbar sind nur Hinweise im Adminportal, die Notfallmappe
 für den Restore und die zusammengelegte Seite «Mein Profil › Verbindungen».
 
-### Sicherheit
 
 **Betrieb, Secrets und Datenbankrollen**
 
@@ -180,6 +181,12 @@ für den Restore und die zusammengelegte Seite «Mein Profil › Verbindungen».
   Vereinsjahr, Abgabebox, Echtheitsprüfung und «Vereinsdaten mit Claude nutzen», neue Fragen); Standort
   einheitlich «Server und Backups in der EU», Hinweis, dass zum Benutzerlimit nur Personen mit Login
   zählen. Alle vier Sprachen.
+- **Passkey-Anmeldung ohne Extraklick.** Bei der Anmeldung zur Plattform-Admin-Konsole fragt der
+  Browser nach E-Mail und Passwort den Passkey direkt ab. Lehnt der Browser den automatischen Start
+  ab (z. B. Safari ohne Klick) oder bricht man ab, bleibt still der fokussierte Knopf «Mit Passkey
+  bestätigen» – ohne Fehlermeldung und ohne erneuten Auto-Start. Die Vereins-Anmeldung (Passkey als
+  Standardmethode) startete schon automatisch und fällt bei Abbruch jetzt ebenso still auf den
+  fokussierten Knopf zurück. Bestätigungsdialoge (Step-up) starten weiterhin erst auf Klick.
 
 ### Wichtig beim Update
 
