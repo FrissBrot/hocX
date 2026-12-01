@@ -70,9 +70,13 @@ def asset_for(db: Session, stored_file_id: int) -> VideoAsset | None:
 
 
 def is_gallery_video(db: Session, stored_file_id: int) -> bool:
-    from app.models.entities import GalleryImage
+    """Original eines Videos mit eigener Verarbeitung (Galerie oder Abgabebox) - nie ein Live-Clip
+    oder eine Begleitdatei; ohne video_asset-Zeile wird so etwas nie roh bzw. per ffmpeg ausgeliefert."""
+    from app.models.entities import GalleryImage, SubmissionUploadFile
 
-    return db.scalar(select(GalleryImage.id).where(GalleryImage.stored_file_id == stored_file_id).limit(1)) is not None
+    if db.scalar(select(GalleryImage.id).where(GalleryImage.stored_file_id == stored_file_id).limit(1)) is not None:
+        return True
+    return db.scalar(select(SubmissionUploadFile.id).where(SubmissionUploadFile.stored_file_id == stored_file_id).limit(1)) is not None
 
 
 def companion_ids(db: Session, stored_file_id: int) -> list[int]:
@@ -95,14 +99,18 @@ def is_playable(asset: VideoAsset | None) -> bool:
     return has_playback_copy(asset) or asset.playback_mode == "original"
 
 
+# Herkünfte, deren Videos über video_asset verarbeitet werden: Galerie und Abgabebox (1.10)
+VIDEO_SOURCES = ("gallery_upload", "submission_upload")
+
+
 def attach_video_info(db: Session, rows, items) -> None:
-    """Video-Felder der Dateiübersicht in einer Abfrage je Seite (nur Galerie-Videos)."""
-    video_ids = [row.id for row in rows if row.source == "gallery_upload" and is_video_mime(row.mime_type)]
+    """Video-Felder der Dateiübersicht in einer Abfrage je Seite (Galerie- und Abgabebox-Videos)."""
+    video_ids = [row.id for row in rows if row.source in VIDEO_SOURCES and is_video_mime(row.mime_type)]
     if not video_ids:
         return
     assets = {asset.stored_file_id: asset for asset in db.scalars(select(VideoAsset).where(VideoAsset.stored_file_id.in_(video_ids)))}
     for row, item in zip(rows, items):
-        if row.source != "gallery_upload" or not is_video_mime(row.mime_type):
+        if row.source not in VIDEO_SOURCES or not is_video_mime(row.mime_type):
             continue
         asset = assets.get(row.id)
         base = f"/api/stored-files/{item.id}"

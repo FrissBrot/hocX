@@ -40,10 +40,10 @@ def _setup(monkeypatch, saved):
     monkeypatch.setattr(public.repository, "list_assignment_image_hashes", lambda *a, **k: [])
     monkeypatch.setattr(public.repository, "count_files_by_element", lambda *a, **k: {})
     monkeypatch.setattr(public.repository, "latest_status_by_element", lambda *a, **k: {})
-    monkeypatch.setattr(public, "save_to_quarantine", lambda db, content, **k: (saved.append(content) or "quarantine/x.jpg", hashlib.sha256(content).hexdigest()))
+    monkeypatch.setattr(public, "save_to_quarantine", lambda db, content, **k: (saved.append(content.read_bytes()) or "quarantine/x.jpg", hashlib.sha256(content.read_bytes()).hexdigest()))
     monkeypatch.setattr(public, "move_from_quarantine", lambda *a: "x.jpg")
     monkeypatch.setattr(public.repository, "insert_full_upload", lambda *a, **k: saved.append(k["files"]))
-    monkeypatch.setattr(public.scanner, "scan_many", AsyncMock(return_value=["clean"]))
+    monkeypatch.setattr(public, "_scan_files", AsyncMock(return_value=["clean"]))
 
 
 def _upload(include_gps: bool):

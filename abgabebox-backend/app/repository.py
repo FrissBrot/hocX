@@ -4,6 +4,7 @@ KEIN db.add()/db.refresh() - siehe Kommentar in app/models.py.
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import UTC, datetime
 
@@ -494,6 +495,8 @@ def insert_full_upload(
                 sort_index=sort_index,
             )
         )
+        if f.get("video") is not None:
+            register_video(db, stored_file_id=stored_file_id, video=f["video"])
 
     if close_after:
         db.execute(
@@ -509,6 +512,29 @@ def insert_full_upload(
 
     db.commit()
     return upload_id
+
+
+def register_video(db: Session, *, stored_file_id: int, video: dict) -> None:
+    """Video an die Verarbeitung übergeben (video_asset: Abspielkopie, Standbild, Vorschau durch den
+    media-worker, Backend-Migration 0410). Über die SECURITY-DEFINER-Funktion abgabebox_register_video:
+    die Rolle hat keine Rechte auf video_asset und tenant; die Funktion prüft, dass die Datei zum
+    Mandanten des gebundenen Links gehört und in einer seiner Abgaben eingereicht wurde. Läuft in
+    der Transaktion von insert_full_upload - ohne Zeile kein Video."""
+    db.execute(
+        text(
+            "SELECT public.abgabebox_register_video(:stored_file_id, :duration_ms, :rotation, :width, :height, "
+            ":has_telemetry, CAST(:meta_regions AS jsonb))"
+        ),
+        {
+            "stored_file_id": stored_file_id,
+            "duration_ms": video.get("duration_ms"),
+            "rotation": video.get("rotation"),
+            "width": video.get("width"),
+            "height": video.get("height"),
+            "has_telemetry": bool(video.get("has_telemetry")),
+            "meta_regions": json.dumps(video.get("meta_regions") or {}),
+        },
+    )
 
 
 # Personendaten aus Fehlertexten entfernen (Datenschutz-Audit PRIV-002), gleiche Regeln wie

@@ -16,7 +16,7 @@ vi.mock("next/link", () => ({
 
 import { UploadForm } from "@/components/upload-form";
 
-function render(props: { maxFiles: number | null; alreadyUploadedCount: number; singleElement?: boolean }) {
+function render(props: { maxFiles: number | null; alreadyUploadedCount: number; singleElement?: boolean; allowedFileTypes?: string[]; maxVideoSizeMb?: number }) {
   return renderToStaticMarkup(
     <NextIntlClientProvider locale="de" timeZone="Europe/Zurich" messages={{ abgabebox: de }}>
       <UploadForm
@@ -54,5 +54,23 @@ describe("UploadForm bei ausgeschöpftem Kontingent", () => {
   it("zeigt das Formular, solange noch Dateien möglich sind", () => {
     expect(render({ maxFiles: 3, alreadyUploadedCount: 2 })).toContain("drop-zone");
     expect(render({ maxFiles: null, alreadyUploadedCount: 40 })).toContain("drop-zone");
+  });
+});
+
+describe("UploadForm mit Videos (1.10)", () => {
+  it("nimmt Videos nur an, wenn der Server eine Video-Grenze meldet", () => {
+    const withVideos = render({ maxFiles: null, alreadyUploadedCount: 0, allowedFileTypes: [], maxVideoSizeMb: 500 });
+    expect(withVideos).toMatch(/accept="[^"]*\.mp4[^"]*\.mov/);
+    expect(withVideos).toContain("Videos je 500 MB");
+    expect(withVideos).toContain(de.upload.typeLabelDefaultWithVideos);
+
+    const withoutVideos = render({ maxFiles: null, alreadyUploadedCount: 0, allowedFileTypes: [], maxVideoSizeMb: 0 });
+    expect(withoutVideos).not.toContain(".mp4");
+    expect(withoutVideos).not.toContain("Videos je");
+  });
+
+  it("bietet erlaubte, aber abgeschaltete Videoendungen nicht an", () => {
+    const html = render({ maxFiles: null, alreadyUploadedCount: 0, allowedFileTypes: ["pdf", "mp4"], maxVideoSizeMb: 0 });
+    expect(html).toContain('accept=".pdf"');
   });
 });

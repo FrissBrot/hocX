@@ -19,9 +19,9 @@ STORAGE_CALLS = {"save_to_quarantine", "move_from_quarantine", "delete_object"}
 def _upload_function() -> ast.AsyncFunctionDef:
     tree = ast.parse((REPO_ROOT / "app" / "routes" / "public.py").read_text(encoding="utf-8"))
     for node in ast.walk(tree):
-        if isinstance(node, ast.AsyncFunctionDef) and node.name == "_upload_impl":
+        if isinstance(node, ast.AsyncFunctionDef) and node.name == "_process_upload":
             return node
-    raise AssertionError("async def _upload_impl() nicht gefunden")
+    raise AssertionError("async def _process_upload() nicht gefunden")
 
 
 def test_upload_never_calls_object_storage_directly_on_the_event_loop():

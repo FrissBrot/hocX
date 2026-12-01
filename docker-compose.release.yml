@@ -1440,7 +1440,7 @@ services:
   abgabebox-backend:
     image: ${HOCX_ABGABEBOX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-abgabebox-backend:${HOCX_VERSION}}
     restart: unless-stopped
-    # Maximal eine aktive Upload-Anfrage pro Worker; Multipart-Tempdateien liegen auf Platte.
+    # Uploads Datei für Datei auf der Platte (/tmp-Volume, 1.10); im Speicher höchstens ein Bild.
     mem_limit: 1024m
     cpus: 1.5
     pids_limit: 512
@@ -1483,6 +1483,10 @@ services:
       ABGABEBOX_QUARANTINE_CLEANUP_INTERVAL_MINUTES: ${ABGABEBOX_QUARANTINE_CLEANUP_INTERVAL_MINUTES:-5}
       # X-Forwarded-For nur von Traefik (M16/E-03, app/client_source.py)
       TRUSTED_PROXY_HOSTS: ${TRUSTED_PROXY_HOSTS-traefik}
+      # Videos in der Abgabebox (1.10): gleicher Betriebsschalter wie die Galerie; Wartezeit auf den
+      # plattformweiten Slot für grosse Virenprüfungen, danach Nachscan durch das Backend
+      VIDEO_UPLOADS_ENABLED: ${VIDEO_UPLOADS_ENABLED:-true}
+      ABGABEBOX_LARGE_SCAN_WAIT_SECONDS: ${ABGABEBOX_LARGE_SCAN_WAIT_SECONDS:-60}
       STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
     secrets:
       - abgabebox_database_url
@@ -1529,22 +1533,19 @@ services:
       - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-abgabebox-upload.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
       - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-abgabebox-upload.priority=200"
       - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-abgabebox-upload.service=${ROUTER_PREFIX:-hocx}-abgabebox-backend"
-      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-abgabebox-upload.middlewares=maintenance-errors-api@file,${ROUTER_PREFIX:-hocx}-abgabebox-upload-ratelimit,${ROUTER_PREFIX:-hocx}-abgabebox-upload-inflight,${ROUTER_PREFIX:-hocx}-abgabebox-upload-body-limit"
+      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-abgabebox-upload.middlewares=maintenance-errors-api@file,${ROUTER_PREFIX:-hocx}-abgabebox-upload-ratelimit,${ROUTER_PREFIX:-hocx}-abgabebox-upload-inflight"
       - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-abgabebox-upload-ratelimit.ratelimit.average=30"
       - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-abgabebox-upload-ratelimit.ratelimit.burst=10"
       - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-abgabebox-upload-ratelimit.ratelimit.period=1m"
       - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-abgabebox-upload-ratelimit.ratelimit.sourcecriterion.ipstrategy.ipv6subnet=64"
-      # Audit A2, 2026-08-16: was missing here (present in docker-compose.yml, which is
-      # what the regression test in abgabebox-backend/tests/test_upload_size_limits.py
-      # actually checked, not this file - the file `deploy.sh` really uses). Without it,
-      # Starlette buffers the whole request body for this unauthenticated public POST
-      # endpoint before the app-level size check ever runs. Lowered from 2000 MB (audit
-      # finding, 2026-08-25) - routes/public.py's upload() holds every file's full content
-      # in memory at once, and 2000 MB reliably OOM-kills the abgabebox-backend container
-      # (mem_limit damals 384m, heute 1024m, 2 workers) for every tenant at once. Keep in sync with
-      # MAX_UPLOAD_REQUEST_BYTES in abgabebox-backend/app/routes/public.py.
-      - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-abgabebox-upload-body-limit.buffering.maxRequestBodyBytes=158334976"
+      # Kein Traefik-Puffer (buffering) mehr für Uploads (1.10, Videos bis 1 GiB): er hätte jede
+      # Anfrage vollständig in Traefik zwischengespeichert. Die Grenze (2 GiB + 1 MiB, Content-Length
+      # und mitgezählte Bytes) und die Prüfung auf freien Platz setzt UploadAdmissionMiddleware
+      # (abgabebox-backend/app/upload_admission.py, MAX_UPLOAD_BODY_BYTES in routes/public.py) vor dem
+      # Multipart-Parser durch - wie beim Galerie-Upload des Backends. Bis 1.9: buffering 151 MiB.
       - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-abgabebox-upload-inflight.inflightreq.amount=2"
+      # Je Absender (IPv6 je /64) statt für alle zusammen: zwei langsame Video-Uploads sperren nicht die ganze Abgabebox (Security-Review 1.10)
+      - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-abgabebox-upload-inflight.inflightreq.sourcecriterion.ipstrategy.ipv6subnet=64"
       - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-abgabebox-public-ratelimit.ratelimit.average=60"
       - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-abgabebox-public-ratelimit.ratelimit.burst=20"
       - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-abgabebox-public-ratelimit.ratelimit.period=1m"

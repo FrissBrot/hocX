@@ -8,7 +8,7 @@ import { CaptchaWidget } from "@/components/captcha-widget";
 import { clearCaptchaSession, readCaptchaSession, storeCaptchaSession } from "@/lib/captcha-session";
 import { useFlowDone } from "@/components/flow-steps";
 import { publicApiUrl } from "@/lib/api";
-import { canUploadMoreAfterSuccess, isImageFile, validateUploadFiles, SUPPORTED_UPLOAD_EXTENSIONS } from "@/lib/validate-upload";
+import { canUploadMoreAfterSuccess, mayCarryLocation, isVideoFile, supportedExtensions, validateUploadFiles, VIDEO_UPLOAD_EXTENSIONS } from "@/lib/validate-upload";
 import { MAX_BUSY_RETRIES, isRetryableBusy, retryDelaySeconds } from "@/lib/upload-retry";
 import { sendUpload, type UploadPhase } from "@/lib/upload-request";
 import { duplicateWarnings, serverErrorMessage } from "@/lib/upload-error";
@@ -24,6 +24,8 @@ type Props = {
   allowedFileTypes: string[];
   maxFiles: number | null;
   maxFileSizeMb: number;
+  /** Grenze je Video in MB; 0 = keine Videos */
+  maxVideoSizeMb?: number;
   alreadyUploadedCount: number;
   sitekey: string;
   puzzleEndpoint?: string;
@@ -39,7 +41,7 @@ type Props = {
 // Zeitüberschreitung) bekommt im catch-Block eine eigene, übersetzte Meldung.
 class UploadMessageError extends Error {}
 
-export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTitle, elementLabel, allowedFileTypes, maxFiles, maxFileSizeMb, alreadyUploadedCount, sitekey, puzzleEndpoint, tenantName, privacyNoticeUrl, singleElement = false }: Props) {
+export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTitle, elementLabel, allowedFileTypes, maxFiles, maxFileSizeMb, maxVideoSizeMb = 0, alreadyUploadedCount, sitekey, puzzleEndpoint, tenantName, privacyNoticeUrl, singleElement = false }: Props) {
   const t = useTranslations("abgabebox.upload");
   const locale = useLocale();
   const setFlowDone = useFlowDone();
@@ -85,12 +87,17 @@ export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTi
     };
   }, []);
 
-  const accept = (allowedFileTypes.length > 0 ? allowedFileTypes : SUPPORTED_UPLOAD_EXTENSIONS).map((ext) => `.${ext}`).join(",");
-  const typeLabel = allowedFileTypes.length > 0 ? allowedFileTypes.map((ext) => ext.toUpperCase()).join(", ") : t("typeLabelDefault");
+  const supported = supportedExtensions(maxVideoSizeMb);
+  const acceptedTypes = allowedFileTypes.length > 0 ? allowedFileTypes.filter((ext) => supported.includes(ext.toLowerCase())) : supported;
+  const accept = acceptedTypes.map((ext) => `.${ext}`).join(",");
+  const acceptsVideos = acceptedTypes.some((ext) => VIDEO_UPLOAD_EXTENSIONS.includes(ext.toLowerCase()));
+  const typeLabel = allowedFileTypes.length > 0
+    ? acceptedTypes.map((ext) => ext.toUpperCase()).join(", ")
+    : acceptsVideos ? t("typeLabelDefaultWithVideos") : t("typeLabelDefault");
   const remaining = maxFiles === null ? null : Math.max(0, maxFiles - uploadedSoFar);
 
   function validateAndSet(selected: File[]): boolean {
-    const result = validateUploadFiles(selected, { maxFiles, allowedFileTypes, maxFileSizeMb, alreadyUploaded: uploadedSoFar });
+    const result = validateUploadFiles(selected, { maxFiles, allowedFileTypes, maxFileSizeMb, maxVideoSizeMb, alreadyUploaded: uploadedSoFar });
     if (!result.ok) {
       setError(t(`errors.${result.code}`, "params" in result ? result.params : undefined));
       return false;
@@ -373,7 +380,7 @@ export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTi
           )}
         </div>
         <div className="drop-zone-hint">
-          {typeLabel} · {remaining === null ? t("hintMaxFilesUnbounded") : uploadedSoFar === 0 ? t("hintMaxFiles", { count: remaining }) : t("hintMaxFilesRemaining", { count: remaining })} · {t("hintPerFile", { size: maxFileSizeMb })} · {t("hintTotal")}
+          {typeLabel} · {remaining === null ? t("hintMaxFilesUnbounded") : uploadedSoFar === 0 ? t("hintMaxFiles", { count: remaining }) : t("hintMaxFilesRemaining", { count: remaining })} · {t("hintPerFile", { size: maxFileSizeMb })}{acceptsVideos ? ` · ${t("hintPerVideo", { size: maxVideoSizeMb })}` : null} · {t("hintTotal")}
         </div>
       </div>
 
@@ -384,13 +391,15 @@ export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTi
       <UploadErrorMessage message={error} />
       {retryNotice && <p className="muted" role="status">{retryNotice}</p>}
 
-      {/* Nur relevant, wenn ein Bild ausgewählt ist: andere Dateien tragen keinen Standort */}
-      {files.some(isImageFile) && (
+      {/* Nur relevant, wenn ein Foto oder Video ausgewählt ist: andere Dateien tragen keinen Standort */}
+      {files.some(mayCarryLocation) && (
         <label className="upload-gps-option">
           <input type="checkbox" checked={includeGps} onChange={(event) => setIncludeGps(event.target.checked)} />
           <span>{t("includeGps")}</span>
         </label>
       )}
+      {/* Videos: grosse Dateien brauchen auf langsamer Leitung lange (Server bricht nach einer Stunde ab) */}
+      {files.some(isVideoFile) && <p className="upload-video-hint">{t("videoHint")}</p>}
 
       <p className="upload-privacy-note">
         {tenantName ? t("privacyResponsible", { tenant: tenantName }) : null}{" "}

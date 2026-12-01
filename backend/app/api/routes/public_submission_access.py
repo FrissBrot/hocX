@@ -27,6 +27,7 @@ from app.models import GalleryImage, StoredFile
 from app.schemas.files import UploadFileResult
 from app.services import submission_access_service as access_service
 from app.services import submission_upload_rules
+from app.services.media_kind import is_video_mime
 from app.services.file_service import FileService
 from app.services import upload_job_service
 from app.services.submission_service import SubmissionService, raw_element_ref
@@ -127,6 +128,23 @@ def view_submission(body: AccessTokenBody, request: Request, response: Response,
     return _view(db, _resolve_or_404(db, body.token))
 
 
+def _video_download(request: Request, db: Session, stored: StoredFile):
+    """Video über den persönlichen Link (1.10): nie roh, sondern wie für Personen ohne Standortrecht
+    - gespeicherte Datei (Standort beim Einreichen entfernt), mit Telemetriespur nur die bereinigte
+    Fassung (wird bei Bedarf angefordert, bis dahin 425)."""
+    from app.api.routes.files import _serve_video
+    from app.services import video_service
+
+    asset = video_service.asset_for(db, stored.id)
+    if asset is None:
+        raise HTTPException(status_code=404, detail={"code": "file_unavailable", "message": "Datei nicht verfügbar"})
+    delivery = video_service.choose_original(db, stored, asset, strips_location=True)
+    if delivery.kind == "preparing" and asset.state == "ready":
+        video_service.request_clean(db, asset)
+        db.commit()
+    return _serve_video(request, db, stored, asset, delivery, attachment=True)
+
+
 @router.post("/public/submission-access/download")
 def download_submission_file(body: DownloadBody, request: Request, db: Session = Depends(get_db)):
     _limit(request, body.token, "download", per_ip=120, per_token=240)
@@ -137,6 +155,8 @@ def download_submission_file(body: DownloadBody, request: Request, db: Session =
     if file is None or stored is None or stored.scan_status != "clean":
         raise HTTPException(status_code=404, detail={"code": "file_unavailable", "message": "Datei nicht verfügbar"})
     namespace = ABGABEBOX if file.content_url.startswith("/api/submission-uploads/") else MAIN
+    if is_video_mime(stored.mime_type):
+        return _video_download(request, db, stored)
     return release_for_stream(db, object_response(
         request, namespace, stored.storage_path, media_type=stored.mime_type or "application/octet-stream",
         filename=stored.original_name, attachment=True,

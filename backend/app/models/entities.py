@@ -2200,6 +2200,7 @@ class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin):
         ),
         CheckConstraint("max_files_per_element IS NULL OR max_files_per_element >= 1", name="ck_submission_assignment_max_files"),
         CheckConstraint("max_file_size_mb >= 1", name="ck_submission_assignment_max_size"),
+        CheckConstraint("max_video_size_mb IS NULL OR max_video_size_mb BETWEEN 1 AND 1024", name="ck_submission_assignment_max_video_size"),
         CheckConstraint("sort_order IN ('alphabetical', 'date', 'proximity')", name="ck_submission_assignment_sort_order"),
         CheckConstraint("auto_close IN ('never', 'first_upload', 'max_files')", name="ck_submission_assignment_auto_close"),
         Index("idx_submission_assignment_tenant_active", "tenant_id", "is_active"),
@@ -2229,6 +2230,9 @@ class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin):
     allowed_file_types: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)
     max_files_per_element: Mapped[int | None] = mapped_column(Integer, server_default=text("5"))
     max_file_size_mb: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("20"))
+    # Eigene Grenze für Videos (.mp4/.m4v/.mov), bis zur Galerie-Grenze 1 GiB (Migration 0410).
+    # NULL = die öffentliche Abgabebox nimmt keine Videos an (Bestand vor 1.10: erst auf Wunsch)
+    max_video_size_mb: Mapped[int | None] = mapped_column(Integer, server_default=text("1024"), default=1024)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"))
     sort_order: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'date'"))
     # Element nach einer Abgabe ueber die Abgabebox automatisch schliessen: 'never',

@@ -43,6 +43,8 @@ from app.services.file_service import FileService
 from app.services.submission_link_service import SubmissionLinkService
 from app.services.stored_file_location import abgabebox_stored_file_ids
 from app.services.submission_service import SubmissionService
+from app.services.media_kind import is_video_mime
+from app.core.rate_limit import enforce_rate_limit
 
 router = APIRouter()
 service = SubmissionService()
@@ -524,6 +526,8 @@ def get_submission_file_content(
         raise HTTPException(status_code=423, detail="Datei wird noch auf Viren geprüft")
     if stored_file.scan_status == "infected":
         raise HTTPException(status_code=403, detail="Datei wurde als Schadware eingestuft und gesperrt")
+    if is_video_mime(stored_file.mime_type):
+        return _submission_video_response(request, db, user, stored_file)
     mime = stored_file.mime_type or "application/octet-stream"
     # SECURITY: only ever trust the stored mime_type, never the filename - abgabebox uploads now
     # derive mime_type server-side from verified file content (see _EXTENSION_MIME_MAP in
@@ -542,6 +546,26 @@ def get_submission_file_content(
         headers={"X-Content-Type-Options": "nosniff"},
         not_found_detail="Datei fehlt im Dateisystem",
     ))
+
+
+def _submission_video_response(request: Request, db: Session, user: CurrentUser, stored_file: StoredFile):
+    """Abgabebox-Video (1.10) wie ein Galerie-Video ausliefern: gespeicherte Datei (Standort beim
+    Einreichen entfernt), für Standortberechtigte mit wieder eingesetztem Standort, mit
+    Telemetriespur ohne Standortrecht nur die bereinigte Fassung (wird bei Bedarf angefordert)."""
+    from app.api.routes.files import _serve_video, _strips_location
+    from app.services import video_service
+
+    asset = video_service.asset_for(db, stored_file.id)
+    if asset is None:
+        # Nie roh: ohne Verarbeitungszeile ist nicht sicher, dass keine Standortspur ausgeliefert wird
+        raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+    delivery = video_service.choose_original(db, stored_file, asset, strips_location=_strips_location(db, user, stored_file))
+    if delivery.kind == "preparing" and asset.state == "ready":
+        # Bereinigte Fassung anfordern (Media-Worker, Cache), gleiche Grenze je Person wie /video/prepare
+        enforce_rate_limit(f"video-prepare:{user.user_id}", limit=120, period_seconds=60)
+        video_service.request_clean(db, asset)
+        db.commit()
+    return _serve_video(request, db, stored_file, asset, delivery, attachment=True)
 
 
 @router.get("/submission-uploads/{upload_id}/files/{file_id}/thumbnail")

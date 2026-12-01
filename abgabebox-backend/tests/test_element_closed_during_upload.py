@@ -43,13 +43,13 @@ def test_lock_namespace_matches_the_backend():
 def test_upload_answers_400_and_removes_files_when_closed_meanwhile(monkeypatch):
     setup_upload(monkeypatch)
     monkeypatch.setattr(public.repository, "count_files_by_element", lambda *a, **k: {})
-    monkeypatch.setattr(public, "save_to_quarantine", lambda db, content, **k: ("quarantine/x.pdf", hashlib.sha256(content).hexdigest()))
+    monkeypatch.setattr(public, "save_to_quarantine", lambda db, content, **k: ("quarantine/x.pdf", hashlib.sha256(content.read_bytes()).hexdigest()))
     monkeypatch.setattr(public, "move_from_quarantine", lambda *a: "x.pdf")
 
     async def scan(contents, **kwargs):
         return ["clean"] * len(contents)
 
-    monkeypatch.setattr(public.scanner, "scan_many", scan)
+    monkeypatch.setattr(public, "_scan_files", scan)
 
     def closed(*a, **k):
         raise repository.ElementClosedError()

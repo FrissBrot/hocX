@@ -298,6 +298,40 @@ describe("SubmissionAssignmentFormModal – Anlegen in fünf Schritten", () => {
     fireEvent.click(images);
     expect(latest.allowed_file_types).toEqual([]);
   });
+
+  it("zeigt die Video-Grenze nur, solange die Abgabe Videos annimmt (1.10)", () => {
+    let latest: FormState = initialForm;
+    render(<Harness onChange={(form) => (latest = form)} />);
+    goTo(/4\. Dateien/);
+    // Ohne Auswahl sind alle Typen erlaubt, also auch Videos
+    expect(screen.getByText("Max. Grösse je Video")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: ".pdf" }));
+    expect(screen.queryByText("Max. Grösse je Video")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Videos" }));
+    expect(latest.allowed_file_types).toEqual(["pdf", "mp4", "mov", "m4v"]);
+    expect(screen.getByText("Max. Grösse je Video")).toBeInTheDocument();
+    expect(assignmentPayload(latest).max_video_size_mb).toBe(1024);
+  });
+
+  it("Abgaben von vor 1.10 nehmen Videos erst nach dem Einschalten an (auch bei «alle Dateitypen»)", () => {
+    let latest: FormState = initialForm;
+    render(<Harness start={{ ...initialForm, videos_enabled: false }} onChange={(form) => (latest = form)} />);
+    goTo(/4\. Dateien/);
+    const toggle = screen.getByRole("button", { name: "Videos annehmen" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(assignmentPayload({ ...initialForm, videos_enabled: false }).max_video_size_mb).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(assignmentPayload(latest).max_video_size_mb).toBe(1024);
+  });
+
+  it("schaltet Videos ein, wenn eine Videoendung ausdrücklich gewählt wird", () => {
+    let latest: FormState = initialForm;
+    render(<Harness start={{ ...initialForm, allowed_file_types: ["pdf"], videos_enabled: false }} onChange={(form) => (latest = form)} />);
+    goTo(/4\. Dateien/);
+    fireEvent.click(screen.getByRole("button", { name: ".mov" }));
+    expect(latest.videos_enabled).toBe(true);
+  });
 });
 
 describe("SubmissionAssignmentFormModal – Bearbeiten als Karten", () => {

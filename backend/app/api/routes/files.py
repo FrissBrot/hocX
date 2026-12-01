@@ -97,6 +97,7 @@ from app.models.upload_history_entities import CaptureChangeBatch
 from app.schemas.upload_jobs import UploadJobOfFile
 from app.services import file_keywords
 from app.services import photo_places
+from app.services.stored_file_location import namespace_for_stored_file
 from app.services import document_service, file_trash_service, image_export_service, image_metadata_service, photo_album_service, photo_album_share_service, public_id_service
 from app.core.trash_scope import TRASH_RETENTION, include_trashed
 from app.services.access_service import AccessService
@@ -773,7 +774,8 @@ async def _upload_gallery_images_impl(  # loop-ok: nur über run_coroutine_in_th
                 # Galerie-Video (1.8.0): bis 1 GiB je Datei, verarbeitet pfadbasiert im Ingest
                 max_bytes = GALLERY_VIDEO_MAX_BYTES
             if rules is not None and not is_zip and position not in clip_positions:
-                max_bytes = min(max_bytes, rules.max_bytes)
+                # Videos nach der Video-Grenze der Abgabe (Migration 0410), alles andere nach max_file_size_mb
+                max_bytes = min(max_bytes, rules.max_bytes_for(name))
             staged_path = await stage_upload_to_disk(
                 file, target_dir=staging_dir, max_bytes=max_bytes, suffix=Path(name).suffix.lower() or ".bin"
             )
@@ -1424,8 +1426,10 @@ def _serve_video(request, db: Session, stored_file: StoredFile, asset, delivery,
         ))
     patches = video_service.location_patches(asset) if delivery.restore_location and asset is not None else []
     transform = (lambda chunks, start: patch_chunks(chunks, start, patches)) if patches else None
+    # Abgabebox-Videos (1.10) liegen im Namespace der Abgabebox; Kopien und Vorschauen immer in «main»
+    namespace = namespace_for_stored_file(db, stored_file)
     return release_for_stream(db, object_response(
-        request, MAIN, stored_file.storage_path, media_type=stored_file.mime_type, filename=stored_file.original_name,
+        request, namespace, stored_file.storage_path, media_type=stored_file.mime_type, filename=stored_file.original_name,
         attachment=attachment, headers=_VIDEO_HEADERS, not_found_detail="File missing on filesystem",
         transform=transform, etag_suffix="-loc" if patches else "",
     ))
