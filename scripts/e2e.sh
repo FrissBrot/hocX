@@ -126,14 +126,28 @@ start_stack() {
 # Leser im zweiten Demo-Mandanten für die Mandantengrenz-Specs (authFiles.tenantTwo). Seit 1.5.1
 # setzt das Admin-Panel keine Passwörter mehr; das Konto entsteht über die Admin-CLI im Container.
 # Passwort zur Laufzeit erzeugt (SECURITY-RULES 5.1), nur in frontend/e2e/.auth (gitignored).
+# Ein Zufallswert kann an der Passwortregel scheitern (Folge wie «abcde», dreimal dasselbe Zeichen,
+# ein häufiges Wort oder ein Teil von Name/E-Mail, auch in Leetspeak) - dann neu würfeln.
 seed_tenant_two_reader() {
-  local file="$REPO_DIR/frontend/e2e/.auth/tenant-two-password"
+  local file="$REPO_DIR/frontend/e2e/.auth/tenant-two-password" attempt output
   mkdir -p "$(dirname "$file")"
-  if [[ ! -s "$file" ]]; then
-    printf 'Rl-%s-9a' "$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 20)" > "$file"
-  fi
-  "${DC[@]}" exec -T backend python -m app.admin_cli create-user --tenant-name "Regional Workspace" \
-    --email reader-regional@hocx.local --role reader --display-name "Regional Reader" < "$file"
+  for attempt in 1 2 3 4 5; do
+    if [[ ! -s "$file" ]]; then
+      printf 'Rl-%s-9a' "$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 20)" > "$file"
+    fi
+    if output="$("${DC[@]}" exec -T backend python -m app.admin_cli create-user --tenant-name "Regional Workspace" \
+      --email reader-regional@hocx.local --role reader --display-name "Regional Reader" < "$file" 2>&1)"; then
+      printf '%s\n' "$output"
+      return 0
+    fi
+    printf '%s\n' "$output" >&2
+    if [[ "$output" != *password_weak* && "$output" != *password_leaked* ]]; then
+      return 1
+    fi
+    echo "Testpasswort verworfen (Versuch $attempt), neuer Zufallswert" >&2
+    : > "$file"
+  done
+  return 1
 }
 
 # E2E_ARGS (optional): zusätzliche Playwright-Argumente, z. B. E2E_ARGS="rbac-roles.spec.ts"
