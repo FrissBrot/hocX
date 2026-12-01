@@ -290,6 +290,10 @@ def parse_basic(header: str | None) -> tuple[str, str] | None:
         decoded = base64.b64decode(value.strip(), validate=True).decode("utf-8")
     except (binascii.Error, UnicodeDecodeError, ValueError):
         return None
+    if "\x00" in decoded:
+        # NUL ist gültiges UTF-8, aber PostgreSQL kann es nicht vergleichen: die Suche nach dem
+        # Benutzernamen scheiterte mit DataError (500 plus Fehlerprotokoll, ohne Anmeldung)
+        return None
     username, sep, password = decoded.partition(":")
     if not sep or not username or not password or len(username) > USERNAME_MAX_LEN or len(password) > PASSWORD_MAX_LEN:
         return None
