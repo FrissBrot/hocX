@@ -118,6 +118,7 @@
     "checkError": "Injoignable : {error}",
     "noDetails": "Aucun détail.",
     "memoryOfLimit": "{used} sur {limit}",
+    "memoryCache": "dont cache {cache}",
     "uptime": {
       "minutes": "{count, plural, one {# minute} other {# minutes}}",
       "hours": "{count, plural, one {# heure} other {# heures}}",
@@ -264,7 +265,7 @@
       },
       "admin_without_passkey": {
         "title": "Comptes admin sans clé d’accès",
-        "detail": "{count, number} comptes admin actifs sans clé d’accès depuis plus de {hours, number} heures",
+        "detail": "{count, number} comptes admin actifs sans passkey depuis plus de {hours, number} heures · délai de configuration expiré pour {expired, number}",
         "problem": "Compte admin actif sans clé d’accès"
       },
       "auth_protection": {
@@ -311,6 +312,21 @@
         "title": "Connecteur Claude",
         "detail": "{configured, select, 0 {Non configuré} other {Réponse en {latencyMs, number} ms · dernière heure : {denied, number} refus, {limited, number} dépassements de limite, {errors, number} erreurs · {tokenReuse, number} réutilisations de jeton (24 h)}}",
         "problem": "Accès Claude : requêtes inhabituelles"
+      },
+      "parser_network": {
+        "title": "Réseau des workers d’analyse",
+        "detail": "PARSER_NETWORK_INTERNAL={internal} · {state, select, blocked {Profil S3 externe actif, mais les workers de documents, photos et vidéos n’ont pas accès à Internet – définir PARSER_NETWORK_INTERNAL=false} open {Accès Internet ouvert (profil S3 externe)} open_unneeded {Accès Internet ouvert alors que le S3 local est actif – supprimer PARSER_NETWORK_INTERNAL} other {Sans accès Internet (S3 local)}}",
+        "problem": "Les workers d’analyse n’atteignent pas le S3 externe"
+      },
+      "traefik_files": {
+        "title": "Fichiers de configuration Traefik",
+        "detail": "{state, select, unexpected {{unexpected, number} fichiers inconnus : {names}} not_configured {Non configuré} other {Fichiers connus uniquement}}",
+        "problem": "Fichier inconnu dans le fournisseur de fichiers Traefik"
+      },
+      "alert_channel": {
+        "title": "Canal d’alerte",
+        "detail": "{state, select, disabled {ntfy non configuré – alertes uniquement dans l’état du système} undelivered {{undelivered, number} messages non distribués depuis {oldestMinutes, number} minutes} failing {Dernier envoi à ntfy échoué} other {ntfy distribue}} · {monitor, select, stale {Point de statut non interrogé depuis {pollMinutes, number} minutes} ok {Surveillance externe active} other {Pas de surveillance externe}}",
+        "problem": "Les alertes n’arrivent pas"
       }
     },
     "problems": {
@@ -345,7 +361,11 @@
         "network": "Nombreux échecs depuis un réseau",
         "cross_tenant": "Attaque sur plusieurs mandants",
         "tenant": "Nombreux comptes d'un mandant avec des échecs",
-        "limiter": "Protection des connexions (Redis) perturbée"
+        "limiter": "Protection des connexions (Redis) perturbée",
+        "stepup_failures": "Confirmations échouées répétées (step-up)",
+        "authz_probe": "Compte qui sonde des données ou fonctions étrangères",
+        "rls_violation": "La base de données refuse l’accès (RLS/droits)",
+        "privileged_new_country": "Compte d’administration depuis un nouveau pays et un nouvel appareil"
       },
       "email": {
         "connection": "Envoi d’e-mails perturbé : serveur SMTP injoignable",
@@ -1975,7 +1995,8 @@
         "security-export": "Exporter les données de sécurité",
         "security-resolve": "Associer un pseudonyme à un compte",
         "cloud-import-cancel": "Interrompre d’urgence une importation de fichiers",
-        "security-incident": "Traiter les incidents de sécurité (statut, responsable, notes)"
+        "security-incident": "Traiter les incidents de sécurité (statut, responsable, notes)",
+        "recovery-kit": "Dossier d'urgence : afficher le script"
       }
     },
     "integrations": {

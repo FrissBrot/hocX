@@ -295,7 +295,11 @@
       "cross_tenant": "Schéma d’attaque sur plusieurs mandants",
       "tenant": "Nombreux comptes d’un mandant avec des échecs",
       "limiter": "Protection des connexions (Redis) perturbée",
-      "unknown": "Autre règle"
+      "unknown": "Autre règle",
+      "stepup_failures": "Confirmations échouées répétées (step-up)",
+      "authz_probe": "Compte qui sonde des données ou fonctions étrangères",
+      "rls_violation": "La base de données refuse l’accès (RLS/droits)",
+      "privileged_new_country": "Compte d’administration depuis un nouveau pays et un nouvel appareil"
     },
     "clearsAt": "Disparaît d'elle-même à {time} si rien de nouveau ne se produit d'ici là (fenêtre de {minutes, plural, one {# minute} other {# minutes}} après le dernier événement).",
     "openTitle": "Alertes déclenchées",
@@ -378,7 +382,11 @@
       "network": "tentatives",
       "cross_tenant": "mandants",
       "tenant": "comptes",
-      "limiter": "pannes"
+      "limiter": "pannes",
+      "stepup_failures": "échecs",
+      "authz_probe": "pics",
+      "rls_violation": "erreurs",
+      "privileged_new_country": "connexions"
     },
     "conditions": {
       "stuffing": "Au moins {threshold} échecs (max. entre minimum et facteur × taux habituel) depuis de nombreux réseaux en {minutes} minutes. Active le mode attaque.",
@@ -390,7 +398,11 @@
       "network": "Au moins {threshold} échecs depuis un réseau (IPv4 /24, IPv6 /48) en {minutes} minutes.",
       "cross_tenant": "Échecs depuis un réseau contre au moins {threshold} mandants en {minutes} minutes.",
       "tenant": "Au moins {threshold} comptes différents d'un mandant avec des échecs en {minutes} minutes.",
-      "limiter": "Au moins {threshold} panne du limiteur de débit en {minutes} minutes. Les appareils inconnus sont alors refusés."
+      "limiter": "Au moins {threshold} panne du limiteur de débit en {minutes} minutes. Les appareils inconnus sont alors refusés.",
+      "stepup_failures": "Au moins {threshold} confirmations échouées pour des actions critiques sur un compte en {minutes} minutes – session peut-être compromise.",
+      "authz_probe": "Un compte connecté reçoit de nombreux refus (403/404), p. ex. en essayant des ID étrangers. Au moins {threshold} pic en {minutes} minutes.",
+      "rls_violation": "Au moins {threshold} erreur de base de données 42501 (row-level security ou droits manquants) en {minutes} minutes. Toujours critique.",
+      "privileged_new_country": "Un compte avec des droits d’administration se connecte depuis un appareil inconnu dans un pays absent depuis 90 jours ({minutes} minutes)."
     },
     "title": "Règles",
     "description": "Les seuils se modifient dans la configuration du serveur et ne sont qu'affichés ici.",

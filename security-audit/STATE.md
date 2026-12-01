@@ -1,5 +1,9 @@
 # STATE
 
+> **Abgeschlossen und archiviert (Stand 2026-11-30).** Dieser Zustand gehört zum Audit vom
+> 2026-09-30 und wird nicht mehr fortgeschrieben. Aktueller Stand aller Feststellungen:
+> [`REGISTER.md`](REGISTER.md); Akteure und Angriffsfläche: `SECURITY_MODEL.md`, `ATTACK_SURFACE.md`.
+
 Letztes Update: 2026-09-30 (Session 1, Init)
 
 ## Git

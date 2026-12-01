@@ -163,18 +163,21 @@
       "profile": "Angaben, Sprache, Darstellung",
       "notifications": "Welche E-Mails du bekommst",
       "security": "Passwort, MFA, Geräte",
+      "connections": "Kalender, Erinnerungen, Claude",
       "data": "Export deiner Daten",
       "mailOff": "E-Mail-Versand nicht eingerichtet"
     },
     "docs": {
       "account": "Hilfe zum Konto",
       "notifications": "Mehr zu E-Mail-Benachrichtigungen",
-      "security": "Mehr zu Passwort und zweitem Faktor"
+      "security": "Mehr zu Passwort und zweitem Faktor",
+      "connections": "Mehr zu Verbindungen"
     },
     "descriptions": {
       "profile": "Wer du in hocX bist, in welcher Sprache und wie hocX für dich aussieht.",
       "notifications": "Welche E-Mails du von deiner Organisation bekommst. Wir schicken bewusst wenig: neue Aufgaben gesammelt und je Aufgabe eine Erinnerung vor und nach der Fälligkeit.",
       "security": "Passwort, zweiter Faktor und die Geräte, auf denen du angemeldet bist.",
+      "connections": "Hier siehst du alles, was ausserhalb von hocX mit deinem Konto auf Daten zugreift – Kalender-Abos, Geräte mit Apple Erinnerungen und Claude. Je Eintrag: welche Daten, wann zuletzt abgerufen, und was du tun kannst.",
       "data": "Lade alle Daten herunter, die hocX über dich gespeichert hat – als passwortgeschützte ZIP-Datei mit einer Excel-Tabelle und einer maschinenlesbaren JSON-Datei."
     },
     "savedAuto": "Automatisch gespeichert",

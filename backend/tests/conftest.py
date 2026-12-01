@@ -15,8 +15,29 @@ def _forget_auth_events():
     yield
     from sqlalchemy import text
 
-    with engine.begin() as connection:
+    # hocx_app darf auth_event nicht löschen (Migration 0370, M18) - im RLS-Testmodus räumt die
+    # Eigentümerrolle (DATABASE_URL) auf.
+    with _owner_engine().begin() as connection:
         connection.execute(text("DELETE FROM auth_event"))
+
+
+_OWNER_ENGINE = None
+
+
+def _owner_engine():
+    """Engine der Eigentümerrolle für Aufräumarbeiten ausserhalb der Testtransaktion. Ohne
+    RLS-Testmodus ist das die Engine der App (sie läuft dann ohnehin als Eigentümerin)."""
+    global _OWNER_ENGINE
+    if os.environ.get("HOCX_TEST_RLS") != "1":
+        return engine
+    if _OWNER_ENGINE is None:
+        from sqlalchemy import create_engine
+
+        from app.core.config import settings
+
+        # pool_pre_ping: Restore-Tests beenden alle Verbindungen (pg_terminate_backend)
+        _OWNER_ENGINE = create_engine(settings.database_url, future=True, pool_size=1, max_overflow=0, pool_pre_ping=True)
+    return _OWNER_ENGINE
 
 
 def _flush_auth_counters() -> None:
@@ -64,6 +85,19 @@ def db():
         if transaction.nested and not transaction._parent.nested:
             sess.begin_nested()
 
+    if os.environ.get("HOCX_TEST_RLS") == "1":
+        from app.core.tenant_scope import SYSTEM_SCOPE_KEY, TENANT_SCOPE_KEY, _apply, _apply_system
+
+        @event.listens_for(session, "after_begin")
+        def _forget_stale_scope(sess, _transaction, connection):
+            # In Produktion endet set_config(..., true) mit dem Commit. Hier gibt ein Commit nur den
+            # SAVEPOINT frei, die äussere Transaktion bleibt - eine nach dem Commit aufgehobene
+            # Bindung (bind_tenant_scope(db, None) in Jobs) bliebe sonst auf der Verbindung stehen.
+            if sess.info.get(TENANT_SCOPE_KEY) is None:
+                _apply(connection, None)
+            if sess.info.get(SYSTEM_SCOPE_KEY) is None:
+                _apply_system(connection, None)
+
     try:
         yield session
     finally:
@@ -75,6 +109,21 @@ def db():
 def pytest_configure(config):
     config.addinivalue_line("markers", "admin_gate: Test prüft das Admin-Gate selbst (kein automatisches Öffnen)")
     config.addinivalue_line("markers", "db_role_guard: Test prüft den Start-Check der Datenbankrolle selbst")
+    config.addinivalue_line(
+        "markers",
+        "owner_setup(reason): Testvorbereitung braucht Rechte, die die Laufzeitrolle bewusst nicht hat "
+        "(z. B. append-only-Protokolle, Migration 0370) - im RLS-Testmodus übersprungen",
+    )
+
+
+def pytest_collection_modifyitems(config, items):
+    if os.environ.get("HOCX_TEST_RLS") != "1":
+        return
+    for item in items:
+        marker = item.get_closest_marker("owner_setup")
+        if marker is not None:
+            reason = marker.kwargs.get("reason") or (marker.args[0] if marker.args else "Setup braucht die Eigentümerrolle")
+            item.add_marker(pytest.mark.skip(reason=f"RLS-Testmodus: {reason}"))
 
 
 @pytest.fixture(autouse=True)

@@ -36,6 +36,7 @@ from app.core.security import CurrentUser, build_current_user
 from app.core.tenant_scope import bind_tenant_scope
 from app.models.entities import AppUser, CalendarFeed, Event, Protocol
 from app.schemas.protocol import TodoListItem
+from app.services import erasure_journal
 from app.services.access_service import AccessService
 from app.services.event_categories import HOLIDAY_CATEGORY_ID
 from app.services.protocol_todo_service import ProtocolTodoService
@@ -216,7 +217,9 @@ def upsert(db: Session, *, user: CurrentUser, kind: str, settings: FeedSettings)
 
 
 def regenerate_token(db: Session, feed: CalendarFeed) -> CalendarFeed:
-    """Neue URL - die alte ist ab sofort ungültig (bestehende Abos müssen neu eingerichtet werden)."""
+    """Neue URL - die alte ist ab sofort ungültig (bestehende Abos müssen neu eingerichtet werden).
+    Im Löschjournal (Art ``calendar_feed_token``): ein Restore bringt die alte URL nicht zurück."""
+    erasure_journal.record(db, "calendar_feed_token", feed.public_id, tenant_id=feed.tenant_id)
     _assign_new_token(feed)
     feed.updated_at = datetime.now(UTC)
     db.commit()
@@ -225,6 +228,21 @@ def regenerate_token(db: Session, feed: CalendarFeed) -> CalendarFeed:
 
 
 def delete(db: Session, feed: CalendarFeed) -> None:
+    """Abo löschen; im Löschjournal, damit ein Restore die alte URL nicht wieder gültig macht."""
+    erasure_journal.record(db, "calendar_feed", feed.public_id, tenant_id=feed.tenant_id)
+    db.delete(feed)
+    db.commit()
+
+
+def rotate_token_replayed(db: Session, feed: CalendarFeed) -> None:
+    """Nachspielen einer neuen Abo-URL nach einem Restore (ohne neuen Journal-Eintrag): die URL
+    aus dem Sicherungsstand gilt nicht mehr, die neue zeigt die Einstellungsseite."""
+    _assign_new_token(feed)
+    feed.updated_at = datetime.now(UTC)
+    db.commit()
+
+
+def delete_replayed(db: Session, feed: CalendarFeed) -> None:
     db.delete(feed)
     db.commit()
 

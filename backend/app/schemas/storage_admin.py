@@ -25,6 +25,7 @@ class StorageProfileRead(BaseModel):
     access_key_masked: str | None
     has_secret_key: bool
     has_restricted_credentials: bool
+    has_readonly_credentials: bool = False
     tls_verify: bool
     has_ca_bundle: bool
     is_enabled: bool
@@ -59,6 +60,8 @@ class StorageProfileCreate(BaseModel):
     secret_key: str = Field(min_length=1, max_length=512)
     restricted_access_key: str | None = Field(default=None, max_length=256)
     restricted_secret_key: str | None = Field(default=None, max_length=512)
+    readonly_access_key: str | None = Field(default=None, max_length=256)
+    readonly_secret_key: str | None = Field(default=None, max_length=512)
     tls_verify: bool = True
     ca_bundle_pem: str | None = Field(default=None, max_length=20000)
     is_enabled: bool = True
@@ -85,6 +88,8 @@ class StorageProfileUpdate(BaseModel):
     secret_key: str | None = Field(default=None, max_length=512)
     restricted_access_key: str | None = Field(default=None, max_length=256)
     restricted_secret_key: str | None = Field(default=None, max_length=512)
+    readonly_access_key: str | None = Field(default=None, max_length=256)
+    readonly_secret_key: str | None = Field(default=None, max_length=512)
     tls_verify: bool | None = None
     ca_bundle_pem: str | None = Field(default=None, max_length=20000)
     is_enabled: bool | None = None
@@ -102,6 +107,7 @@ class StorageConnectionTestRead(BaseModel):
     abgabebox: dict[str, Any] | None = None
     error: str | None = None
     restricted_credentials: bool = False
+    readonly_credentials: bool = False
 
 
 class StorageGenerationRead(BaseModel):
@@ -205,6 +211,9 @@ class StorageOverviewRead(BaseModel):
     write_fenced: bool
     fence_reason: str | None
     credentials_key_configured: bool
+    # PARSER_NETWORK_INTERNAL (Umgebung des Backends, gleiche Variable wie das Compose-Netz
+    # parser-egress): true = Parser-Worker ohne Internet, externe Migrationsziele gesperrt.
+    parser_network_internal: bool
     local_s3: dict[str, Any]
     open_migration: StorageMigrationRead | None
     generations: list[StorageGenerationRead]

@@ -48,6 +48,8 @@ class BackupSettings(Base):
     probe_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     probe_requested_by_email: Mapped[str | None] = mapped_column(Text)
     probe_result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # Notfallmappe (0366): letzte bestätigte Mappe - Zeitpunkt, Person, Fingerabdruck der Schlüsselnamen
+    recovery_kit: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class _LeaseMixin:

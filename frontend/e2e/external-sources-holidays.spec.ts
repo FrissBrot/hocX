@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { CONNECTIONS_PATH, openFeedRow } from "./connections-page";
 
 import { authFiles } from "./auth";
 
@@ -101,14 +102,21 @@ for (const width of [1440, 390]) {
     }
 
     // Kalender-Abo: Schalter vorhanden (Standard aus)
-    await page.goto("/connections");
+    await page.goto(CONNECTIONS_PATH);
     await page.waitForLoadState("networkidle");
-    await expect(page.getByRole("switch", { name: "Ferien & Feiertage mitliefern" })).not.toBeChecked();
+    const eventsRow = await openFeedRow(page, "events");
+    await expect(eventsRow.getByRole("switch", { name: "Ferien & Feiertage mitliefern" })).not.toBeChecked();
 
     // Trennen und Termine löschen
     await page.goto("/tenant-settings/external-sources");
-    await page.getByRole("region", { name: /Feiertage Zürich/ }).getByRole("button", { name: "Trennen" }).click();
+    await page.waitForLoadState("networkidle");
+    // Erst klicken, wenn die Seite geladen ist; ein zu früher Klick (vor der Hydrierung) öffnet keinen Dialog.
     const remove = page.getByRole("dialog", { name: "Verbindung trennen" });
+    const disconnect = page.getByRole("region", { name: /Feiertage Zürich/ }).getByRole("button", { name: "Trennen" });
+    await expect(async () => {
+      if (!(await remove.isVisible())) await disconnect.click();
+      await expect(remove).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 30_000 });
     await expect(remove.getByRole("radio", { name: /Termine behalten/ })).toBeChecked();
     await remove.getByRole("radio", { name: /Termine löschen/ }).check();
     await shoot(page, "04-trennen", width);

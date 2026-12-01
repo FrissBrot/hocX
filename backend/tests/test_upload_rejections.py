@@ -155,6 +155,7 @@ _LOG = (
 )
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_abgabebox_rejections_of_one_request_form_one_job(db, box):
     ref = uuid.uuid4()
     rows = [
@@ -177,6 +178,7 @@ def test_abgabebox_rejections_of_one_request_form_one_job(db, box):
     assert all(row.status not in ("file_rejected", "file_duplicate") for row in logged)
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_abgabebox_log_row_keeps_no_name_and_control_chars_are_removed(db, box):
     """Datensparsamkeit: Name und Grösse stehen nur im Vorgang, nicht im Abgabe-Protokoll;
     Steuer- und Bidi-Zeichen werden entfernt."""
@@ -188,6 +190,7 @@ def test_abgabebox_log_row_keeps_no_name_and_control_chars_are_removed(db, box):
     assert tuple(left) == (None, None)
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_abgabebox_rejected_requests_are_capped_per_assignment_and_hour(db, box):
     statements = [
         (_LOG, {"a": box["assignment"].id, "status": "file_rejected", "ref": uuid.uuid4(), "upload": None, "reason": "too_large", "name": f"{i}.pdf", "size": 1})
@@ -198,6 +201,7 @@ def test_abgabebox_rejected_requests_are_capped_per_assignment_and_hour(db, box)
     assert count == 50
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_abgabebox_duplicates_join_the_job_of_the_stored_submission(db, box):
     upload = SubmissionUpload(assignment_id=box["assignment"].id, event_id=box["event"].id, status="submitted", submitted_at=datetime.now(UTC))
     db.add(upload)
@@ -216,6 +220,7 @@ def test_abgabebox_duplicates_join_the_job_of_the_stored_submission(db, box):
     assert db.scalar(select(UploadJob).where(UploadJob.request_ref == ref)) is None
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_abgabebox_log_cannot_attach_to_a_submission_of_another_tenant(db, box):
     """upload_id einer fremden Einreichung (anderer Mandant): der Trigger hängt nichts an; die
     Zeile landet im eigenen Vorgang der Anfrage und im Mandanten der Abgabe."""
@@ -255,6 +260,7 @@ def test_abgabebox_log_cannot_attach_to_a_submission_of_another_tenant(db, box):
     assert own.submission_assignment_id == box["assignment"].id
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_abgabebox_role_still_cannot_read_the_history(db, box):
     denied = None
     link_token = db.scalar(select(SubmissionLink.token).where(SubmissionLink.tenant_id == box["tenant"].id))

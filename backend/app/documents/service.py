@@ -40,6 +40,7 @@ from app.core.db import SessionLocal
 from app.core.permissions import P
 from app.core.security import CurrentUser
 from app.core.storage import MAIN, InvalidObjectKey, StorageError, StorageWriteFenced, get_object_store, key_from_legacy_path, validate_key
+from app.core.tenant_scope import bind_system_scope
 from app.documents import brand_service, template_service
 from app.documents.brand import BrandTokens, apply_overrides
 from app.documents.catalog import BlockSpec
@@ -1344,6 +1345,8 @@ def cleanup_old_generated_exports(db: Session | None = None, *, retention_days: 
     released = 0
     protected_keys: set[str] = set()
     session = db if db is not None else SessionLocal()
+    if db is None:
+        bind_system_scope(session, "job:export_cleanup")
     store = get_object_store()
     try:
         if db is not None:

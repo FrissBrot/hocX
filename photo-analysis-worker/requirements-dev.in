@@ -1,0 +1,6 @@
+# Quelle der Test-Lockdatei requirements-dev.txt (./scripts/lock-python-deps.sh). Gleiche
+# Versionen wie im Image: die Laufzeit-Lockdatei ist Constraint.
+-r requirements.in
+-c requirements.txt
+pytest==9.2.0
+pytest-cov==7.1.0

@@ -133,7 +133,8 @@ def _parse_date(value: str) -> date | None:
             return moment.astimezone(_LOCAL_TZ).date()
         if len(value) >= 8:
             return date(int(value[0:4]), int(value[4:6]), int(value[6:8]))
-    except ValueError:
+    except (ValueError, OverflowError):
+        # OverflowError: 99991231T235959Z liegt in Schweizer Zeit schon im Jahr 10000
         return None
     return None
 

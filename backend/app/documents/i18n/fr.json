@@ -464,6 +464,17 @@
       "period": "Période : du {start} au {end}",
       "subject": "{tenant} : avis de sécurité de hocX"
     },
+    "integration": {
+      "openButton": "Ouvrir les sources externes",
+      "pausedBody": "La connexion « {name} » que tu as configurée pour {tenant} est en pause. Les événements ne sont plus synchronisés jusqu’à ce que tu la reprennes.",
+      "pausedSubject": "{tenant} : connexion eCamp en pause",
+      "reason": {
+        "auth_failed": "eCamp a refusé la connexion, probablement parce que le mot de passe a été modifié. Le mot de passe enregistré a été supprimé ; saisis-le à nouveau pour continuer.",
+        "creator_no_permission": "Tu ne peux plus gérer les sources externes ; le mot de passe enregistré a été supprimé. Une personne disposant de ce droit peut reprendre la connexion.",
+        "generic": "Dans les paramètres, sous « Sources externes », tu vois la raison et peux reprendre la connexion.",
+        "secret_unreadable": "Le mot de passe enregistré n’était plus lisible et a été supprimé. Saisis-le à nouveau pour continuer."
+      }
+    },
     "kicker": {
       "account": "Compte",
       "cloudImport": "Import de fichiers",
@@ -471,6 +482,7 @@
       "fineIssued": "Nouvelle amende",
       "fineUpcoming": "Amende en vue",
       "incident": "Sécurité",
+      "integration": "Sources externes",
       "invite": "Invitation",
       "platform": "Communication de l'exploitant",
       "reminder": "Rappel",
@@ -583,6 +595,7 @@
       "exportFailed": "L'export a échoué",
       "exportReady": "Ton export est prêt",
       "incidentNotice": "Tentatives de connexion suspectes chez {tenant}",
+      "integrationPaused": "Connexion en pause",
       "invite": "Bienvenue sur hocX",
       "loginAlert": "Connexion inhabituelle à ton compte",
       "loginCode": "Ton code de confirmation",

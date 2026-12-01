@@ -419,6 +419,7 @@ def test_failing_submission_scan_does_not_stop_the_mail_loop(db, monkeypatch):
 # --- Höchstzahl: App-Dateien zählen auch in der Abgabebox (Funktion aus 0175) ------------------
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_abgabebox_role_counts_linked_files_only_for_its_own_link(db, box):
     from tests.test_submission_links import _probe_as_abgabebox
 

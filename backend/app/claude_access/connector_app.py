@@ -11,10 +11,12 @@ import contextlib
 import logging
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.types import Receive, Scope, Send
 
+from app.core.validation_errors import validation_error_response
 from app.claude_access import mcp_server, oauth
 from app.core.config import settings
 
@@ -46,11 +48,17 @@ def healthz():
 
 
 def _record_error(exc: BaseException) -> None:
-    from app.core.db import SessionLocal
+    from app.core.db import system_session
     from app.core.error_log import record_system_error
 
-    with SessionLocal() as db:
+    with system_session("claude_connector") as db:
         record_system_error(db, exc=exc)
+
+
+@api.exception_handler(RequestValidationError)
+async def request_validation_handler(request: Request, exc: RequestValidationError):
+    # Wie das Backend: 422 ohne die Eingabe (app/core/validation_errors.py)
+    return validation_error_response(exc)
 
 
 @api.exception_handler(HTTPException)
@@ -75,7 +83,7 @@ _SECURITY_HEADERS = [
     (b"x-frame-options", b"DENY"),
     # Nichts dieser App ist einbettbar oder lädt Ressourcen (nur JSON, Weiterleitungen, Fehlerseiten)
     (b"content-security-policy", b"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"),
-    (b"strict-transport-security", b"max-age=31536000"),
+    # Strict-Transport-Security setzt nur Traefik (infra/traefik/dynamic/security.yml, E-08).
 ]
 
 

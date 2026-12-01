@@ -56,7 +56,7 @@
     "tenant-settings-activity": "activité journal historique logs modifications audit",
     "import": "import word outils",
     "profile": "profil compte mot de passe langue mfa sécurité mon double authentification 2fa notifications e-mail",
-    "connections": "calendrier abonnement liaisons ics",
+    "connections": "connexions liaisons calendrier abonnement ics rappels caldav claude",
     "theme": "apparence thème sombre clair mode",
     "tenant-settings-links": "liens partages public accès boîte de dépôt calendrier",
     "calendar": "calendrier événements dates Événements",

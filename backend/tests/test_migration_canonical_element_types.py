@@ -42,6 +42,7 @@ def migration(db, monkeypatch):
     return module
 
 
+@pytest.mark.owner_setup(reason="Migrationstest: Down-/Upgrade und DDL brauchen die Eigentümerrolle")
 def test_migration_relabels_baseline_layout_so_ids_keep_editor_meaning(db, migration):
     conn = db.connection()
     _set_layout(conn, BASELINE_LAYOUT)
@@ -61,6 +62,7 @@ def test_migration_is_noop_on_canonical_layout(db, migration):
     assert _layout(conn) == CANONICAL
 
 
+@pytest.mark.owner_setup(reason="Migrationstest: Down-/Upgrade und DDL brauchen die Eigentümerrolle")
 def test_migration_inserts_missing_types_with_fixed_ids(db, migration):
     conn = db.connection()
     # Zustand direkt nach 0001 auf einer alten Baseline: nur entry_exit als id 12.

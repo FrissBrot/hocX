@@ -357,10 +357,12 @@ function AppleProfile({
   );
 }
 
-/** Echter Formular-POST (keine fetch-Anfrage): nur so installiert Safari das Profil. */
-export function ProfileButton({ token, label }: { token: string; label: string }) {
+/** Echter Formular-POST (keine fetch-Anfrage): nur so installiert Safari das Profil. Das Backend
+ * löst das Ticket ein und leitet per 303 auf einen kurzlebigen GET-Download um (Safari auf iOS lädt
+ * Dateien aus POST-Antworten per GET nach). `onSubmit` läuft vor dem Absenden. */
+export function ProfileButton({ token, label, onSubmit }: { token: string; label: string; onSubmit?: () => void }) {
   return (
-    <form method="post" action={CALDAV_API.profile} className="reminders-profile-form">
+    <form method="post" action={CALDAV_API.profile} className="reminders-profile-form" onSubmit={onSubmit}>
       <input type="hidden" name="token" value={token} />
       <button type="submit" className="button-primary">
         {label}

@@ -464,6 +464,17 @@
       "period": "Period: {start} to {end}",
       "subject": "{tenant}: Security notice from hocX"
     },
+    "integration": {
+      "openButton": "Open external sources",
+      "pausedBody": "The connection “{name}” you set up for {tenant} is paused. Events are no longer synced until you resume it.",
+      "pausedSubject": "{tenant}: eCamp connection paused",
+      "reason": {
+        "auth_failed": "eCamp rejected the sign-in, probably because the password was changed. The stored password has been deleted; enter it again to continue.",
+        "creator_no_permission": "You may no longer manage external sources; the stored password has been deleted. A person with this permission can take over the connection.",
+        "generic": "Under “External sources” in the settings you can see the reason and resume the connection.",
+        "secret_unreadable": "The stored password could no longer be read and has been deleted. Enter it again to continue."
+      }
+    },
     "kicker": {
       "account": "Account",
       "cloudImport": "File import",
@@ -471,6 +482,7 @@
       "fineIssued": "New fine",
       "fineUpcoming": "Fine ahead",
       "incident": "Security",
+      "integration": "External sources",
       "invite": "Invitation",
       "platform": "Notice from the operator",
       "reminder": "Reminder",
@@ -583,6 +595,7 @@
       "exportFailed": "Export failed",
       "exportReady": "Your export is ready",
       "incidentNotice": "Suspicious sign-in attempts at {tenant}",
+      "integrationPaused": "Connection paused",
       "invite": "Welcome to hocX",
       "loginAlert": "Unusual sign-in to your account",
       "loginCode": "Your confirmation code",

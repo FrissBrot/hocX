@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exception_handlers import http_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import create_engine, select, text
@@ -15,8 +16,9 @@ from app.api.routes import caldav, caldav_connections
 from app.api.routes import activity, admin, admin_analytics, admin_cloud_import, agenda_items, admin_auth, admin_auth_security, admin_backups, admin_cashflow, admin_document_templates, admin_identity_verification, admin_maintenance, admin_overview, admin_console, admin_storage, maintenance_public, auth, auth_security, calendar_feeds, cloud_import, cloud_import_google, cloud_import_oauth, collaboration_ws, context_visibility, cycle_configs, document_studio, document_verification, documents, events, files, managed_documents, finance, finance_settings, fines, lists, media_settings, participants, photo_places, privacy_settings, protocol_elements, protocols, public_catalog, public_links, public_share, public_submission_access, retention, roles, search, search_synonyms, share_links, statistics, storage, submission_assignments, system_status, table_snapshots, tag_config, event_field_config, external_sources, holiday_sources, task_packages, templates, tenant_data_export, tenants, time_markers, todo_fines, todos, upload_jobs, users, word_import, admin_dpa, admin_subprocessors, dpa, claude_access, admin_claude_access
 from app.core import runtime_metrics
 from app.core.loops import BACKEND_LOOPS
-from app.core.db import SessionLocal, engine
+from app.core.db import engine, system_session
 from app.core.config import settings
+from app.core.validation_errors import validation_error_response
 from app.core.objstore_client import StorageUnavailable, StorageWriteFenced
 from app.core import admin_gate as admin_gate_module
 from app.core import db_role_guard
@@ -54,7 +56,7 @@ def ensure_platform_admin_bootstrap() -> None:
     """
     if not settings.initial_admin_email or not settings.initial_admin_password:
         return
-    with SessionLocal() as db:
+    with system_session("startup:platform_admin") as db:
         if db.query(PlatformAdmin).first() is not None:
             return
         db.add(
@@ -78,7 +80,7 @@ def ensure_no_production_demo_data() -> None:
         "writer@hocx.local",
         "reader@hocx.local",
     }
-    with SessionLocal() as db:
+    with system_session("startup:demo_accounts") as db:
         active = set(
             db.scalars(
                 select(AppUser.email).where(
@@ -111,7 +113,7 @@ def ensure_local_storage_profile() -> None:
         return
     with engine.begin() as conn:
         conn.execute(text("SELECT pg_advisory_xact_lock(202600021)"))
-        with SessionLocal() as db:
+        with system_session("startup:local_storage_profile") as db:
             storage_profile_service.ensure_local_profile(db)
 
 
@@ -127,7 +129,7 @@ def ensure_startup_seed_data() -> None:
 
 
 def ensure_lookup_values() -> None:
-    with SessionLocal() as db:
+    with system_session("startup:lookup_values") as db:
         existing_codes = set(db.scalars(select(ElementType.code)))
         # Feste ids: das Frontend (lib/constants/element-types.ts, Vorlagen-Editor) adressiert
         # Blocktypen per id. Ein max(id)+1-Anhaengen hatte auf frischen Installationen die
@@ -179,7 +181,7 @@ def ensure_document_studio() -> None:
 
     with engine.begin() as conn:
         conn.execute(text("SELECT pg_advisory_xact_lock(202600002)"))
-        with SessionLocal() as db:
+        with system_session("startup:system_templates") as db:
             result = sync_system_templates(db)
             for tenant in db.scalars(select(Tenant).order_by(Tenant.id.asc())):
                 brand_service.ensure_default_brand(db, tenant.id)
@@ -189,7 +191,7 @@ def ensure_document_studio() -> None:
 
 
 def ensure_traefik_dynamic_config() -> None:
-    with SessionLocal() as db:
+    with system_session("startup:traefik_config") as db:
         traefik_config_service.regenerate(db)
 
 
@@ -406,6 +408,14 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     return JSONResponse(status_code=500, content={"detail": "Ein interner Fehler ist aufgetreten."})
 
 
+@app.exception_handler(RequestValidationError)
+async def request_validation_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """422 mit Typ, Ort und Meldung je Fehler, aber ohne die Eingabe (``input``/``ctx``): FastAPIs
+    Standardantwort gab z. B. ein Passwort mit falschem Typ zurück, und bei tief verschachteltem JSON
+    lief ``jsonable_encoder`` in einen RecursionError (500). app/core/validation_errors.py."""
+    return validation_error_response(exc)
+
+
 @app.exception_handler(StorageWriteFenced)
 async def storage_write_fenced_handler(request: Request, exc: StorageWriteFenced) -> JSONResponse:
     """Persistente Schreibvorgänge sind kurz gesperrt (Cutover/Wartung) - erwartet, kein Fehler
@@ -483,7 +493,24 @@ async def logged_http_exception_handler(request: Request, exc: HTTPException):
         return _db_busy_response()
     if exc.status_code >= 400 and exc.__cause__ is not None and not isinstance(exc.__cause__, ValueError):
         await record_request_error(request, exc.__cause__, exc.status_code)
+    await _note_denied_access(request, exc)
     return await http_exception_handler(request, exc)
+
+
+async def _note_denied_access(request: Request, exc: HTTPException) -> None:
+    """403/404 an ein angemeldetes Mandantenkonto zählen (1.9.1, Audit D-01, Regel authz_probe).
+    Redis/DB im Threadpool, nie im Event-Loop; ein Fehler hier ändert die Antwort nicht."""
+    from starlette.concurrency import run_in_threadpool
+
+    from app.auth_security import access_watch
+
+    actor = access_watch.actor_of(request)
+    if actor is None or not access_watch.counts_as_denied(exc.status_code, exc.detail):
+        return
+    try:
+        await run_in_threadpool(access_watch.note_denied, actor, exc.status_code)
+    except Exception as error:  # noqa: BLE001 - Erkennung darf die Antwort nie verhindern
+        await record_request_error(request, error, exc.status_code)
 
 
 @app.get("/api/health")

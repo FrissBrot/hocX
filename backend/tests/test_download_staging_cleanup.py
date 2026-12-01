@@ -91,3 +91,35 @@ def test_gallery_maintenance_sweeps_stale_download_copies(db):
     assert not stale.exists()
     assert fresh.exists()  # ein laufender Download wird nie weggeräumt
     assert zip_cache.exists()  # eigener Cache mit eigener Frist (public_share._purge_expired_share_zips)
+
+
+def test_gallery_maintenance_sweeps_stale_upload_staging(db):
+    """Security-Audit 2026-11-28, C-08: _staging/documents, _staging/submission-access und
+    _staging/live (Arbeitsordner) werden nach 24 h weggeräumt, frische Dateien bleiben."""
+    staging = Path(settings.upload_root) / "_staging"
+    two_days_ago = time.time() - 2 * 24 * 60 * 60
+    stale, fresh = [], []
+    for name in ("documents", "submission-access"):
+        directory = staging / name
+        directory.mkdir(parents=True, exist_ok=True)
+        old = directory / f"{uuid.uuid4().hex}.pdf"
+        new = directory / f"{uuid.uuid4().hex}.pdf"
+        old.write_bytes(b"x")
+        new.write_bytes(b"x")
+        os.utime(old, (two_days_ago, two_days_ago))
+        stale.append(old)
+        fresh.append(new)
+    live = staging / "live"
+    old_work = live / f"tmp{uuid.uuid4().hex[:8]}"
+    new_work = live / f"tmp{uuid.uuid4().hex[:8]}"
+    for work in (old_work, new_work):
+        work.mkdir(parents=True)
+        (work / "in.mov").write_bytes(b"x")
+    os.utime(old_work, (two_days_ago, two_days_ago))
+    stale.append(old_work)
+    fresh.append(new_work)
+
+    FileService().cleanup_gallery_staging(db)
+
+    assert [path for path in stale if path.exists()] == []
+    assert all(path.exists() for path in fresh)

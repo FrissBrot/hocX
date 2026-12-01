@@ -40,6 +40,8 @@ ALLOWED = {
     "system_status.*": "Status-Token (kein Benutzer)",
     "calendar_feeds.get_calendar_feed": "öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve",
     "caldav_connections.download_caldav_profile": "Apple-Profil: Einmal-Ticket im POST-Body (10 min, einmalig) + Rate-Limit; Person frisch aufgelöst (meetings.read in caldav.connections._resolve_user)",
+    "caldav_connections.fetch_caldav_profile": "Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit",
+    "caldav_connections.caldav_profile_page_redirect": "nur 303 auf die öffentliche Seite /connections/apple-profile, liefert keine Daten",
     "tenants.tenant_profile_image": "Vereinslogo: angemeldet eigener Mandant/vertraute Partner, ohne Anmeldung nur Login-Branding der App-Domain bzw. Prüfseite (tenant_logo_is_public), IP-Rate-Limit, sonst 404",
     # Eigene Daten (Ressourcenregel R4): ohne Permission, nur das eigene Konto.
     "users.get_me": "eigenes Konto",

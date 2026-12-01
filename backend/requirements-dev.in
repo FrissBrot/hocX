@@ -1,0 +1,13 @@
+# Quelle der Test-Lockdatei requirements-dev.txt (./scripts/lock-python-deps.sh). Gleiche
+# Versionen wie im Image: die Laufzeit-Lockdatei ist Constraint.
+-r requirements.in
+-c requirements.txt
+pytest==9.2.0
+pytest-cov==7.1.0
+# httpx2 (für starlette.testclient) ist in requirements.in exakt gepinnt.
+# Only used to synthesize PDF test fixtures for the word-import E2E tests
+# (tests/word_import_fixtures.py) - never imported by the app itself.
+reportlab==5.1.0
+# Sicherheitsprüfung der Abhängigkeiten im Test-Container (Nachtlauf, lokal); dieselbe Version
+# installiert die CI (.github/workflows/ci.yml, Job dependency-audit)
+pip-audit==2.10.1

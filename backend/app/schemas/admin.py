@@ -554,6 +554,10 @@ class ContainerStatusRead(BaseModel):
     cpu_percent: float | None = None
     memory_bytes: int | None = None
     memory_limit_bytes: int | None = None
+    # Davon aktiver Page-Cache (freigebbar) und nicht freigebbarer Teil (anon + shmem, Basis von
+    # "memory_high"); None bei alten Snapshots oder fehlenden Docker-Zählern.
+    memory_cache_bytes: int | None = None
+    memory_unreclaimable_bytes: int | None = None
     status: HealthStatus
     # Strukturierte Gründe für status != ok, z. B. "unhealthy", "not_running", "memory_high".
     reasons: list[str] = Field(default_factory=list)

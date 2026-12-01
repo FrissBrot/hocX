@@ -7,7 +7,9 @@ Idempotenzschlüssel. Restores zusätzlich mit Bestätigungsphrase und frischer 
 Kein Endpunkt nimmt Dateipfade, Archivpfade oder Borg-Befehle entgegen - Sicherungspunkte werden
 nur über ihre ID aus der Datenbank adressiert.
 Lesen dürfen alle Admins; Support (nur lesen) bekommt die Antworten ohne Adresse/Benutzer der
-Storage Box und ohne rohe Fehlermeldungen (svc.redact_*)."""
+Storage Box und ohne rohe Fehlermeldungen (svc.redact_*).
+Notfallmappe (1.9.1): nur Owner; das Skript erst nach Passkey-Bestätigung (Step-up «recovery-kit»). Es
+enthält keine Secret-Werte - die liest es erst auf dem Server."""
 
 from __future__ import annotations
 
@@ -20,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.schemas.base import MAX_QUERY_OFFSET
 from app.core.admin_step_up import StepUpProof, require_step_up, step_up_proof
-from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_write
+from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_owner, require_admin_write
 from app.core.db import get_db
 from app.core.rate_limit import enforce_rate_limit
 from app.models import BackupJob, BackupRestoreJob, BackupSet
@@ -39,10 +41,14 @@ from app.schemas.backup_admin import (
     RestoreCreate,
     RestoreJobRead,
     RestorePreviewRead,
+    RecoveryKitConfirm,
+    RecoveryKitScriptRead,
+    RecoveryKitStatusRead,
     RestorePreviewRequest,
     VerifyCreate,
 )
 from app.services import backup_admin_service as svc
+from app.services.recovery_kit import service as recovery_kit
 from app.services.audit_service import AuditService
 
 router = APIRouter(dependencies=[Depends(get_current_admin)])
@@ -70,6 +76,33 @@ def _error(exc: svc.BackupAdminError) -> HTTPException:
     invalid_input = ("confirmation_mismatch", "rescue_reason_missing", "name_missing", "protection_date_missing", "protection_date_invalid")
     code = status.HTTP_409_CONFLICT if exc.code not in invalid_input else status.HTTP_422_UNPROCESSABLE_CONTENT
     return HTTPException(status_code=code, detail=str(exc))
+
+
+# --- Notfallmappe (1.9.1) ----------------------------------------------------------------------
+# Vor den Routen mit {job_id}, damit «recovery-kit» nie als Auftrags-ID gelesen wird.
+
+
+@router.get("/backups/recovery-kit", response_model=RecoveryKitStatusRead)
+def recovery_kit_status(admin: CurrentAdmin = Depends(require_admin_owner), db: Session = Depends(get_db)) -> RecoveryKitStatusRead:
+    return recovery_kit.status(db)
+
+
+@router.post("/backups/recovery-kit/script", dependencies=[Depends(require_step_up("recovery-kit"))], response_model=RecoveryKitScriptRead)
+def recovery_kit_script(admin: CurrentAdmin = Depends(require_admin_write), db: Session = Depends(get_db)) -> RecoveryKitScriptRead:
+    _limit(admin, "recovery-kit", limit=10)
+    result = recovery_kit.build_script(db)
+    # Nur Metadaten ins Audit-Log (das Skript selbst enthält keine Werte, ist aber Betriebsinformation)
+    _audit(db, admin, "backup.recovery_kit.script", environment=result.environment, key_fingerprint=result.key_fingerprint)
+    return result
+
+
+@router.post("/backups/recovery-kit/confirm", response_model=RecoveryKitStatusRead)
+def recovery_kit_confirm(payload: RecoveryKitConfirm, admin: CurrentAdmin = Depends(require_admin_write), db: Session = Depends(get_db)) -> RecoveryKitStatusRead:
+    _limit(admin, "recovery-kit-confirm", limit=10)
+    result = recovery_kit.confirm(db, key_fingerprint=payload.key_fingerprint, actor_email=admin.email)
+    _audit(db, admin, "backup.recovery_kit.confirm", key_fingerprint=payload.key_fingerprint,
+           current=payload.key_fingerprint == result.key_fingerprint)
+    return result
 
 
 # --- Übersicht und Verlauf --------------------------------------------------------------------

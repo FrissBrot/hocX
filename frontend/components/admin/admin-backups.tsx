@@ -14,6 +14,7 @@ import type { BackupJob, BackupJobKind, BackupSettings, BackupStatus } from "@/t
 
 import { History, HISTORY_FILTERS, HISTORY_KINDS, type HistoryFilter } from "./backup-admin/history";
 import { Overview, type BackupActions } from "./backup-admin/overview";
+import { RecoveryKit } from "./backup-admin/recovery-kit";
 import { Restore } from "./backup-admin/restore";
 import { Settings } from "./backup-admin/settings";
 import { ACTIVE_POLL_MS, IDLE_POLL_MS } from "./backup-admin/shared";
@@ -23,7 +24,8 @@ import { ACTIVE_POLL_MS, IDLE_POLL_MS } from "./backup-admin/shared";
 // API weder Adresse/Benutzer der Storage Box noch rohe Fehlermeldungen.
 export { useIdempotencyKey } from "./backup-admin/shared";
 
-const TABS = ["overview", "history", "restore", "settings"] as const;
+// Notfallmappe (1.9.1) nur für Owner (require_admin_owner)
+const TABS = ["overview", "history", "restore", "settings", "recoveryKit"] as const;
 type BackupTab = (typeof TABS)[number];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -45,7 +47,8 @@ export function AdminBackups({ initialStatus, initialSettings, isOwner }: { init
   const loadingRef = useRef(false);
 
   const params = new URLSearchParams(searchParams?.toString() ?? "");
-  const tab = pick(params.get("tab"), TABS, "overview");
+  const requestedTab = pick(params.get("tab"), TABS, "overview");
+  const tab = requestedTab === "recoveryKit" && !isOwner ? "overview" : requestedTab;
   const historyState = pick<HistoryFilter>(params.get("state"), HISTORY_FILTERS, "all");
   const historyKind = pick<BackupJobKind | "">(params.get("kind"), [...HISTORY_KINDS, ""], "");
   const offset = Math.max(0, Number.parseInt(params.get("offset") ?? "0", 10) || 0);
@@ -142,6 +145,7 @@ export function AdminBackups({ initialStatus, initialSettings, isOwner }: { init
             content: <History t={t} locale={locale} isOwner={isOwner} status={status} params={{ state: historyState, kind: historyKind, offset, job }} navigate={navigate} actions={actions} version={historyVersion} /> },
           { id: "restore", label: t("tabs.restore"), content: <Restore t={t} locale={locale} isOwner={isOwner} status={status} onChanged={reload} /> },
           { id: "settings", label: t("tabs.settings"), content: <Settings t={t} locale={locale} settings={settings} isOwner={isOwner} onSaved={setSettings} /> },
+          ...(isOwner ? [{ id: "recoveryKit", label: t("tabs.recoveryKit"), content: <RecoveryKit t={t} locale={locale} /> }] : []),
         ]}
       />
     </div>

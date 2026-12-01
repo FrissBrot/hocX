@@ -166,6 +166,7 @@ def _tenants(conn) -> dict[int, tuple[int | None, bool]]:
     return {row.id: (row.storage_quota_bytes, row.storage_quota_manual_override) for row in rows}
 
 
+@pytest.mark.owner_setup(reason="Migrationstest: Down-/Upgrade und DDL brauchen die Eigentümerrolle")
 def test_migration_0088_resets_only_overrides_that_were_grants():
     """Security fix (audit 2026-09-24): migration 0088's blanket reset used to widen ANY manual
     override back to the auto-computed plan+package total, even one an admin had set BELOW that
@@ -183,6 +184,7 @@ def test_migration_0088_resets_only_overrides_that_were_grants():
         assert _tenants(conn) == {1: (1000, False), 2: (100, True), 3: (50000, True)}
 
 
+@pytest.mark.owner_setup(reason="Migrationstest: Down-/Upgrade und DDL brauchen die Eigentümerrolle")
 def test_migration_0136_recomputes_every_remaining_override():
     """FAR-008: 0136 removes the manual quota for good - every tenant still flagged (the
     restrictive overrides 0088 deliberately kept) gets plan + packages, other tenants stay as

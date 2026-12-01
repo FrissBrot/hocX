@@ -19,7 +19,7 @@ export const platformAdminPasskeyFile = "e2e/.auth/platform-admin-passkey.json";
 // Innerhalb einer Datei laufen die Tests nacheinander (fullyParallel: false).
 export const platformAdminSpecPasskeys = [
   "admin-passkey", "security-admin", "admin-backups", "storage-quota", "cloud-imports", "security-incidents", "backup-probe", "incident-actions",
-  "claude-access",
+  "claude-access", "recovery-kit",
 ] as const;
 export type PlatformAdminSpecPasskey = (typeof platformAdminSpecPasskeys)[number];
 export function platformAdminSpecPasskeyFile(spec: PlatformAdminSpecPasskey): string {

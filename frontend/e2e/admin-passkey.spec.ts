@@ -60,7 +60,7 @@ test("neuer Admin: Passwort, Passkey einrichten (Pflicht), danach Login nur mit 
     await page.getByLabel("E-Mail").fill(email);
     await page.getByLabel("Passwort").fill(password);
     await page.getByRole("button", { name: "Einloggen" }).click();
-    await page.getByRole("button", { name: "Mit Passkey bestätigen" }).click();
+    // Der Passkey wird ohne Extraklick automatisch abgefragt (Knopf bleibt nur als Rückfall)
     await page.waitForURL("**/admin");
 
     // Selbstverwaltung: der letzte Passkey ist nicht entfernbar, ein zweiter schon

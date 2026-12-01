@@ -28,7 +28,7 @@ from starlette.concurrency import run_in_threadpool
 from app.core.config import settings
 from app.core.db import SessionLocal
 from app.core.security import CurrentUser, build_current_user
-from app.core.tenant_scope import bind_tenant_scope
+from app.core.tenant_scope import bind_system_scope, bind_tenant_scope
 
 _logger = logging.getLogger(__name__)
 
@@ -207,6 +207,9 @@ async def run_job(job_id: uuid.UUID, *, db: Session | None = None) -> None:
 
     own_session = db is None
     db = db if db is not None else SessionLocal()
+    if own_session:
+        # Systemkontext bis _load den Mandanten des Auftrags bindet (M8)
+        bind_system_scope(db, "worker:document_render")  # loop-ok: frische Session ohne Transaktion, setzt nur db.info
 
     def finish(**kwargs) -> Any:
         return run_in_threadpool(lambda: _finish(db, job_id, rollback=own_session, **kwargs))
@@ -312,6 +315,7 @@ def _report_loop_error(exc: Exception, now: float) -> None:
     _last_loop_error[signature] = now
     try:
         with SessionLocal() as db:
+            bind_system_scope(db, "worker:document_render")
             record_system_error(db, exc=exc)
     except Exception:
         _logger.exception("PDF-Auftragsschleife: Fehler konnte nicht gemeldet werden")
@@ -319,4 +323,5 @@ def _report_loop_error(exc: Exception, now: float) -> None:
 
 def _with_session(fn):
     with SessionLocal() as db:
+        bind_system_scope(db, "worker:document_render")
         return fn(db)

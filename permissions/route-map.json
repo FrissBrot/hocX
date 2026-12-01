@@ -293,6 +293,22 @@
       "admin_level": "W",
       "step_up": "backup-settings"
     },
+    "GET /api/admin/backups/recovery-kit": {
+      "handler": "admin_backups.recovery_kit_status",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "POST /api/admin/backups/recovery-kit/confirm": {
+      "handler": "admin_backups.recovery_kit_confirm",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "POST /api/admin/backups/recovery-kit/script": {
+      "handler": "admin_backups.recovery_kit_script",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "recovery-kit"
+    },
     "POST /api/admin/backups/restore-test": {
       "handler": "admin_backups.create_restore_test",
       "platform": true,
@@ -3683,9 +3699,18 @@
         "settings.manage"
       ]
     },
+    "GET /api/public/caldav-profile": {
+      "handler": "caldav_connections.caldav_profile_page_redirect",
+      "note": "nur 303 auf die öffentliche Seite /connections/apple-profile, liefert keine Daten"
+    },
     "POST /api/public/caldav-profile": {
       "handler": "caldav_connections.download_caldav_profile",
       "note": "Apple-Profil: Einmal-Ticket im POST-Body (10 min, einmalig) + Rate-Limit; Person frisch aufgelöst (meetings.read in caldav.connections._resolve_user)"
+    },
+    "GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig": {
+      "handler": "caldav_connections.fetch_caldav_profile",
+      "note": "Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit",
+      "serves_files": true
     },
     "GET /api/public/calendar/{token}.ics": {
       "handler": "calendar_feeds.get_calendar_feed",

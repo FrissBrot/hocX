@@ -48,7 +48,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.db import SessionLocal, engine
+from app.core.db import engine, system_session
 from app.core.error_log import record_system_error
 from app.core.objstore_client import (
     Backend,
@@ -1090,7 +1090,7 @@ PHASES = {
 
 def run_migration(ctx: Ctx) -> float | None:
     """Treibt eine Migration so weit wie möglich. Rückgabe: Wartezeit bis zum nächsten Versuch."""
-    with SessionLocal() as db:
+    with system_session("worker:storage") as db:
         migration = load(db, ctx)
         if migration.options.get("bandwidth_limit_mbps"):
             ctx.limiter = RateLimiter(int(float(migration.options["bandwidth_limit_mbps"]) * 1024 * 1024 / 8))
@@ -1158,7 +1158,7 @@ def purge_retry_delay(failures: int) -> float:
 def purge_generations() -> int:
     """Führt bestätigte Bereinigungen alter Generationen aus (nie automatisch angestossen)."""
     purged = 0
-    with SessionLocal() as db:
+    with system_session("worker:storage") as db:
         # Eine Generation, auf der noch ein Backup-Hold liegt, liest ein laufendes Backup gerade
         # zu Ende (Cutover während des Backups) - erst nach dem Lösen des Holds bereinigen.
         held = db.scalar(select(StorageState.backup_hold_generation).where(StorageState.id == 1))
@@ -1231,7 +1231,7 @@ def recheck_failed_cutovers() -> int:
     noch offen: das aktive Ziel regelmässig erneut prüfen. Ein bestandener Healthcheck macht das
     Fenster über storage_migration_settled freigebbar (S3-002) - freigegeben wird nie automatisch."""
     checked = 0
-    with SessionLocal() as db:
+    with system_session("worker:storage") as db:
         candidates = db.scalars(
             select(StorageMigration).join(MaintenanceWindow, MaintenanceWindow.id == StorageMigration.maintenance_window_id)
             .where(StorageMigration.state == "failed", StorageMigration.cutover_committed_at.is_not(None),
@@ -1315,7 +1315,7 @@ def main() -> None:
         except Exception as exc:  # DB weg o. ä.: protokollieren, weiter versuchen
             _logger.exception("storage-worker: Durchlauf fehlgeschlagen")
             try:
-                with SessionLocal() as db:
+                with system_session("worker:storage") as db:
                     record_system_error(db, exc=exc)
             except Exception:
                 pass

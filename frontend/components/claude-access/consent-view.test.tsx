@@ -166,7 +166,7 @@ describe("ClaudeConsentView", () => {
     api.inspectClaudeConsent.mockResolvedValue({ ...REQUEST, connections: [], reason: "no_pending_connection" });
     render(<ClaudeConsentView />);
     expect(await screen.findByText(/keine vorbereitete Verbindung/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Zu den Verknüpfungen" })).toHaveAttribute("href", "/connections");
+    expect(screen.getByRole("link", { name: "Zu den Verbindungen" })).toHaveAttribute("href", "/profile/connections#connections-claude");
     expect(screen.queryByRole("button", { name: "Verbinden" })).not.toBeInTheDocument();
   });
 

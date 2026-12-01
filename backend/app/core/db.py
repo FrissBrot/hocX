@@ -1,9 +1,12 @@
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from typing import TypeVar
 
+from fastapi import Depends
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core import tenant_scope  # noqa: F401  registriert den RLS-Hook (after_begin) für alle Sessions
+from app.core import tenant_scope  # registriert den RLS-Hook (after_begin) für alle Sessions
 from app.core import trash_scope  # noqa: F401  blendet Papierkorb-Dateien aus jeder ORM-Abfrage aus
 from app.core.config import settings
 
@@ -39,6 +42,32 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+@contextmanager
+def system_session(reason: str) -> Iterator[Session]:
+    """Eigene Session eines Systempfads (Job, Worker, Start, Protokollschreiber) mit ausdrücklichem
+    Systemkontext (M8, app/core/tenant_scope.py). Statt `with SessionLocal() as db:` überall dort,
+    wo bewusst mandantenübergreifend gearbeitet wird; Abschnitte für einen Mandanten binden darin
+    mit `tenant_scope(db, tenant_id)`."""
+    db = SessionLocal()
+    try:
+        tenant_scope.bind_system_scope(db, reason)
+        yield db
+    finally:
+        db.close()
+
+
+def system_scope_dependency(reason: str) -> Callable[[Session], None]:
+    """Router-Abhängigkeit: die Anfrage-Session (get_db, je Anfrage einmal) arbeitet im
+    Systemkontext `reason` - für Anmeldung und Plattform-Admin, die vor bzw. ohne Mandant arbeiten.
+    Bindet eine spätere Abhängigkeit (get_optional_current_user) den Mandanten, geht dieser vor."""
+    tenant_scope.check_reason(reason)
+
+    def dependency(db: Session = Depends(get_db)) -> None:
+        tenant_scope.bind_system_scope(db, reason)
+
+    return dependency
 
 
 T = TypeVar("T")

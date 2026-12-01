@@ -18,6 +18,7 @@ from sqlalchemy import select, text, update
 from sqlalchemy.exc import OperationalError
 
 from app.core.objstore_client import ObjectNotFound, S3Backend, StorageUnavailable
+from app.core.db import system_session
 from app.core.storage import MAIN, get_object_store
 from app.models import MaintenanceWindow, StorageGeneration, StorageMigration, StorageMigrationObject, StorageProfile, StorageState, StoredFile
 from app.services import storage_migration_service as sms
@@ -184,7 +185,7 @@ def test_a_worker_that_lost_its_lease_cannot_write_anymore(setup):
     db.commit()
     fresh = storage_worker.claim("fresh-worker")
     assert fresh is not None and fresh.token > stale.token
-    with storage_worker.SessionLocal() as session:
+    with system_session("test:storage") as session:
         with pytest.raises(storage_worker.LeaseLost):
             storage_worker.guarded(session, stale, state="preflight")
     assert not storage_worker.renew(stale)
@@ -197,7 +198,7 @@ def test_a_crashed_worker_is_resumed_by_another_without_recopying_everything(set
     db.commit()
     drive(db, migration.id, until="copying")
     ctx = storage_worker.claim("crashing-worker")
-    with storage_worker.SessionLocal() as session:
+    with system_session("test:storage") as session:
         m = storage_worker.load(session, ctx)
         storage_worker.copy_pending(session, ctx, m)  # ein Stapel, dann "Absturz" ohne Lease-Freigabe
     db.execute(update(StorageMigration).where(StorageMigration.id == migration.id).values(lease_expires_at=datetime.now(UTC) - timedelta(seconds=1)))
@@ -309,7 +310,7 @@ def test_journal_entry_committed_after_a_later_one_is_not_lost_and_cutover_compl
     store = get_object_store()
     late_key = f"uploads/tenant-{tenant.id}/spaet-committet.bin"
     early_key = f"uploads/tenant-{tenant.id}/frueh-committet.bin"
-    with storage_worker.SessionLocal() as session_a, storage_worker.SessionLocal() as session_b:
+    with system_session("test:storage") as session_a, system_session("test:storage") as session_b:
         store.put_bytes(session_a, MAIN, late_key, b"spaet committeter Inhalt")  # kleinere seq, noch offen
         store.put_bytes(session_b, MAIN, early_key, b"frueh committeter Inhalt")  # grössere seq
         session_b.commit()
@@ -336,7 +337,7 @@ def test_two_admins_starting_a_migration_concurrently_create_only_one(setup):
     barrier = threading.Barrier(2)
 
     def attempt() -> None:
-        with storage_worker.SessionLocal() as session:
+        with system_session("test:storage") as session:
             barrier.wait()
             try:
                 sms.create_migration(session, target_profile_id=local_id, options={}, actor_email="admin@example.com")

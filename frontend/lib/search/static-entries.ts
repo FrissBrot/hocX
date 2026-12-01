@@ -122,7 +122,8 @@ export function buildStaticEntries(session: SessionInfo | null, tNav: TFunc, tSe
   const account = tNav("myProfile");
   entries.push(
     { id: "action:profile", group: "settings", label: account, keywords: keywordsFor(tSearch, "profile"), action: "profile" },
-    { id: `nav:${CONNECTIONS_HREF}`, group: "settings", label: tNav("connections"), keywords: keywordsFor(tSearch, "connections"), href: CONNECTIONS_HREF },
+    // «Mein Profil › Verbindungen» (bis 1.9.0 eigener Menüeintrag «Verknüpfungen»)
+    { id: `nav:${CONNECTIONS_HREF}`, group: "settings", label: tNav("profileSections.connections"), sublabel: account, keywords: keywordsFor(tSearch, "connections"), href: CONNECTIONS_HREF },
     { id: "action:theme-light", group: "settings", label: tNav("themeLight"), sublabel: tNav("appearance"), keywords: keywordsFor(tSearch, "theme"), action: "theme-light" },
     { id: "action:theme-dark", group: "settings", label: tNav("themeDark"), sublabel: tNav("appearance"), keywords: keywordsFor(tSearch, "theme"), action: "theme-dark" },
     { id: "action:theme-auto", group: "settings", label: tNav("themeAuto"), sublabel: tNav("appearance"), keywords: keywordsFor(tSearch, "theme"), action: "theme-auto" },

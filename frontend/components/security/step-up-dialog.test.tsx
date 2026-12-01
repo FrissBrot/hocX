@@ -2,16 +2,18 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => vi.fn());
+const passkeys = vi.hoisted(() => ({ supported: false }));
 vi.mock("@/lib/api/client", () => ({
   ApiError: class ApiError extends Error {},
   browserApiFetch: (url: string, init?: { method?: string; body?: string }) => api(url, init),
 }));
-vi.mock("@/lib/webauthn", () => ({ browserSupportsPasskeys: () => false, getPasskeyAssertion: vi.fn() }));
+vi.mock("@/lib/webauthn", () => ({ browserSupportsPasskeys: () => passkeys.supported, getPasskeyAssertion: vi.fn() }));
 
 import { StepUpDialog } from "./step-up-dialog";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  passkeys.supported = false;
 });
 
 it("asks for the app code and confirms the step-up", async () => {
@@ -59,4 +61,18 @@ it("explains when no confirmation is possible here instead of loading forever", 
   expect(screen.getByRole("button", { name: "Bestätigen" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
   expect(done).toHaveBeenCalledWith(false);
+});
+
+it("preselects the account's default method (passkey) instead of the first one", async () => {
+  passkeys.supported = true;
+  api.mockResolvedValue({ methods: ["totp", "passkey"], preferred: "passkey", auth_time: null });
+  render(<StepUpDialog open onDone={vi.fn()} />);
+  expect(await screen.findByText(/Bestätige mit deinem Passkey/)).toBeInTheDocument();
+  expect(screen.queryByLabelText(/Code aus der Authenticator-App/)).not.toBeInTheDocument();
+});
+
+it("falls back to the first method when the default is not usable here", async () => {
+  api.mockResolvedValue({ methods: ["totp", "passkey"], preferred: "passkey", auth_time: null });
+  render(<StepUpDialog open onDone={vi.fn()} />);
+  expect(await screen.findByLabelText(/Code aus der Authenticator-App/)).toBeInTheDocument();
 });

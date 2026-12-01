@@ -15,7 +15,8 @@ load_storage_secrets() {
   if [[ ! -f "$secrets_file" ]]; then
     mkdir -p "$REPO_DIR/storage-e2e"
     for key in STORAGE_CREDENTIALS_KEY CLOUD_IMPORT_TOKEN_KEY CONNECTIONS_SECRET_KEY GARAGE_RPC_SECRET GARAGE_ADMIN_TOKEN LOCAL_S3_ACCESS_KEY \
-      LOCAL_S3_SECRET_KEY LOCAL_S3_ABGABEBOX_ACCESS_KEY LOCAL_S3_ABGABEBOX_SECRET_KEY; do
+      LOCAL_S3_SECRET_KEY LOCAL_S3_ABGABEBOX_ACCESS_KEY LOCAL_S3_ABGABEBOX_SECRET_KEY \
+      LOCAL_S3_PHOTO_WORKER_ACCESS_KEY LOCAL_S3_PHOTO_WORKER_SECRET_KEY; do
       case "$key" in
         *_ACCESS_KEY) printf '%s=GK%s\n' "$key" "$(openssl rand -hex 12)" ;;
         *) printf '%s=%s\n' "$key" "$(openssl rand -hex 32)" ;;
@@ -71,8 +72,9 @@ start_stack() {
   prepare_abgabebox_storage
   "${DC[@]}" up -d --build
   wait_for_url http://127.0.0.1:18000/api/health
-  # Foto-Standorte: kleiner Ortsdatensatz statt Download (tests/fixtures/geo_places)
-  "${DC[@]}" exec -T backend python -m scripts.import_geo_places --fixture >/dev/null
+  # Foto-Standorte: kleiner Ortsdatensatz statt Download (tests/fixtures/geo_places). Im job-worker
+  # (Rolle hocx_geo über GEO_DATABASE_URL) - das Backend hat keine Owner-URL mehr (Security-Audit M1).
+  "${DC[@]}" run --rm --no-deps -T job-worker python -m scripts.import_geo_places --fixture >/dev/null
   wait_for_url http://127.0.0.1:13000/login
   wait_for_url http://127.0.0.1:18001/api/health
   wait_for_url http://127.0.0.1:13001/

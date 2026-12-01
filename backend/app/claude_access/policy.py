@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import exists, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.claude_access import connections, settings_service, tokens
@@ -115,7 +115,8 @@ def resolve(db: Session, access_token: str | None, *, now: datetime | None = Non
     full_user = build_current_user(db, owner)
     if full_user.current_tenant_id != connection.tenant_id:
         return None
-    has_factor = bool(db.scalar(select(exists().where(UserMfaFactor.user_id == owner.id))))
+    # Nur id/user_id lesen (Rolle hocx_connector hat keine Rechte auf die Faktor-Geheimnisse, 0371)
+    has_factor = bool(db.scalar(select(select(UserMfaFactor.id).where(UserMfaFactor.user_id == owner.id).exists())))
     if not has_factor and account_requires_mfa(
         db, owner.id, permissions=full_user.permissions, tenant_id=full_user.current_tenant_id, role_requires_mfa=full_user.role_requires_mfa,
     ):

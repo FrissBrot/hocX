@@ -142,14 +142,16 @@ ohne die Compose-Dateien zu ändern.
 
 ## Datenbank und Migrationen
 
-Im Entwicklungs-Stack und in der Quellcode-Instanz (`docker-compose.yml`) führt das Backend beim Start
-automatisch `alembic upgrade head` aus. In Test und Produktion migriert `scripts/deploy.sh`
-vor dem Start der neuen Images; das Release-Image selbst startet nur uvicorn. Manuelle Kontrolle und
-Migration im laufenden Entwicklungs-Stack:
+Migrationen laufen im Einmal-Dienst `migrate` (gleiches Image wie das Backend, nur er hat die
+Owner-URL und die Rollenpasswörter; Ausnahme: Restores und Restore-Tests migriert der
+`backup-worker` in seiner eigenen Zieldatenbank). Im Entwicklungs-Stack und in der Quellcode-Instanz
+(`docker-compose.yml`) startet `docker compose up` ihn vor dem Backend; in Test und Produktion ruft
+`scripts/deploy.sh` ihn vor dem Start der neuen Images auf (RUNBOOK Abschnitt 4, «Migrationsdienst»).
+Das Backend selbst startet nur uvicorn. Manuelle Kontrolle und Migration im Entwicklungs-Stack:
 
 ```bash
-docker compose -p hocx-dev exec backend alembic current
-docker compose -p hocx-dev exec backend alembic upgrade head
+docker compose -p hocx-dev -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps migrate alembic current
+docker compose -p hocx-dev -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps migrate
 ```
 
 Protokolle speichern Schnappschüsse ihrer Vorlagen. Spätere Änderungen an einer Vorlage

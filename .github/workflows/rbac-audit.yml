@@ -4,6 +4,7 @@ name: RBAC-Audit (wöchentlich)
 # jede Woche erneut auf dem Stand von main - auch was über Merges ohne vollständige CI,
 # Abhängigkeits-Updates oder nachträglich gesetzte Ausnahmen hereingekommen ist. Die PR-CI prüft
 # nur neu eingeführte Verstösse; dieser Lauf prüft den ganzen Bestand.
+# Manuell (workflow_dispatch) prüft er den gewählten Zweig, z. B. einen Release-Integrationszweig.
 
 on:
   schedule:
@@ -20,7 +21,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
 
       - name: Berechtigungskatalog vollständig und generiert
         run: python3 scripts/sync-permission-catalog.py --check
@@ -51,7 +52,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:18
+        image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -64,7 +65,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
       redis:
-        image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+        image: redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
         ports:
           - 6379:6379
         options: >-
@@ -80,6 +81,7 @@ jobs:
       ABGABEBOX_DB_PASSWORD: ci-rbac-audit-dummy-abgabebox-password
       PHOTO_WORKER_DB_PASSWORD: ci-rbac-audit-dummy-photo-worker-password
       GEO_DB_PASSWORD: ci-rbac-audit-dummy-geo-password
+      CONNECTOR_DB_PASSWORD: ci-rbac-audit-dummy-connector-password
       AUTH_SECRET: ci-rbac-audit-dummy-secret-0123456789
       ADMIN_AUTH_SECRET: ci-rbac-audit-dummy-admin-secret-0123456789
       # STORAGE_CREDENTIALS_KEY, LOCAL_S3_* und TEST_S3_* kommen aus dem Garage-Schritt (GITHUB_ENV).
@@ -103,7 +105,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -137,6 +139,136 @@ jobs:
           APP_DATABASE_URL: postgresql+psycopg://hocx_app:ci-rbac-audit-dummy-app-password@localhost:5432/hocx_ci
         run: python3 -m pytest $RBAC_TESTS -q
 
+  # Security-Audit 2026-11-28, M9 / A-08: die GANZE Backend-Suite unter der Laufzeitrolle hocx_app
+  # mit RLS-Testmodus (backend/tests/conftest.py). Die PR-CI läuft als Eigentümerrolle, die jede
+  # Policy umgeht; hier fällt auf, was nur deshalb funktioniert - und was die Rechte der
+  # Laufzeitrolle (z. B. append-only-Protokolle, Migration 0370) verbieten. Läuft rund eine Stunde,
+  # darum wöchentlich (mit diesem Workflow) statt in jedem PR. Bewusst übersprungene Tests tragen
+  # den Marker owner_setup mit Begründung und stehen in der Job-Summary.
+  backend-rls-full:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: hocx_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://ci:ci@localhost:5432/hocx_ci
+      REDIS_URL: redis://localhost:6379/0
+      POSTGRES_DB: hocx_ci
+      APP_DB_PASSWORD: ci-rls-full-dummy-app-password
+      ABGABEBOX_DB_PASSWORD: ci-rls-full-dummy-abgabebox-password
+      PHOTO_WORKER_DB_PASSWORD: ci-rls-full-dummy-photo-worker-password
+      GEO_DB_PASSWORD: ci-rls-full-dummy-geo-password
+      CONNECTOR_DB_PASSWORD: ci-rls-full-dummy-connector-password
+      AUTH_SECRET: ci-rls-full-dummy-secret-0123456789
+      ADMIN_AUTH_SECRET: ci-rls-full-dummy-admin-secret-0123456789
+      # STORAGE_CREDENTIALS_KEY, LOCAL_S3_* und TEST_S3_* kommen aus dem Garage-Schritt (GITHUB_ENV).
+      STORAGE_ROOT: ${{ github.workspace }}/storage
+      EXPORT_ROOT: ${{ github.workspace }}/storage/exports
+      UPLOAD_ROOT: ${{ github.workspace }}/storage/uploads
+      THUMBNAIL_ROOT: ${{ github.workspace }}/storage-local/thumbnails
+      STORAGE_WORK_ROOT: ${{ github.workspace }}/storage-local/work
+      VIDEO_CACHE_ROOT: ${{ github.workspace }}/storage-local/video-cache
+      # TRAEFIK_DYNAMIC_CONFIG_DIR, DOCUMENT_GOLDEN_DIFF_DIR, DOCUMENT_GALLERY_OUT: Schritt «Pfade»
+      # (runner.temp ist im env-Block eines Jobs nicht verfügbar).
+      PASSWORD_LEAK_CHECK: local-only
+      # Wie docker-compose.tests.yml: Storage-Migrationstests auf ein S3-kompatibles Ziel
+      PARSER_NETWORK_INTERNAL: "false"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
+      - name: Pfade unter RUNNER_TEMP
+        run: |
+          {
+            echo "TRAEFIK_DYNAMIC_CONFIG_DIR=$RUNNER_TEMP/traefik_dynamic"
+            echo "DOCUMENT_GOLDEN_DIFF_DIR=$RUNNER_TEMP/document-golden-diffs"
+            echo "DOCUMENT_GALLERY_OUT=$RUNNER_TEMP/document-gallery.pdf"
+          } >> "$GITHUB_ENV"
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements-dev.txt
+
+      # Wie backend-tests in ci.yml: Dokument-Engine, OCR, Vorschau, Backup-Tests
+      - name: Install document toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libreoffice-writer-nogui \
+            libreoffice-calc-nogui \
+            libreoffice-impress-nogui \
+            tesseract-ocr \
+            tesseract-ocr-deu \
+            tesseract-ocr-fra \
+            tesseract-ocr-ita \
+            poppler-utils \
+            fonts-liberation \
+            fonts-dejavu-core \
+            fonts-crosextra-carlito \
+            fonts-crosextra-caladea
+          sudo apt-get install -y --no-install-recommends libacl1-dev liblz4-dev libzstd-dev libxxhash-dev libssl-dev pkg-config \
+            && pip install "borgbackup==1.4.1" \
+            || echo "borg 1.4 nicht installiert - Borg-Tests werden übersprungen"
+
+      - name: Start local S3 (Garage) for storage tests
+        run: bash scripts/ci/start_garage.sh
+
+      - name: Migrationen auf frischer Datenbank
+        working-directory: backend
+        run: python3 -m alembic -x seed_demo=true upgrade head
+
+      - name: Ganze Backend-Suite im RLS-Testmodus (hocx_app)
+        working-directory: backend
+        env:
+          HOCX_TEST_RLS: "1"
+          APP_DATABASE_URL: postgresql+psycopg://hocx_app:ci-rls-full-dummy-app-password@localhost:5432/hocx_ci
+        run: python3 -m pytest tests/ -q -rs -p no:cacheprovider --junitxml="${{ runner.temp }}/rls-full.xml" 2>&1 | tee "${{ runner.temp }}/rls-full.log"; exit "${PIPESTATUS[0]}"
+
+      - name: Ergebnis in die Job-Summary
+        if: always()
+        run: |
+          {
+            echo "## Backend-Suite im RLS-Testmodus"
+            echo '```'
+            tail -n 1 "${{ runner.temp }}/rls-full.log" 2>/dev/null || echo "kein Ergebnis"
+            echo '```'
+            echo "### Fehlgeschlagen"
+            echo '```'
+            grep -E "^(FAILED|ERROR) " "${{ runner.temp }}/rls-full.log" | head -n 200 || echo "keine"
+            echo '```'
+            echo "### Im RLS-Testmodus übersprungen (owner_setup)"
+            echo '```'
+            grep -E "^SKIPPED .*RLS-Testmodus" "${{ runner.temp }}/rls-full.log" | head -n 200 || echo "keine"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -144,7 +276,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:

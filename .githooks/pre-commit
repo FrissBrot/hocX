@@ -27,6 +27,11 @@ if git diff --cached --name-only | grep -qE '^(backend/app/api/routes/|backend/a
   python3 "$REPO_ROOT/scripts/sync-route-permissions.py" --check
 fi
 
+# Notfallmappe: Erwartungsliste passt zur Allowlist (scripts/lib/env.sh) und zu den Secret-Dateien (deploy.sh)
+if git diff --cached --name-only | grep -qE '^(scripts/lib/env\.sh|scripts/deploy\.sh|backend/app/core/recovery_kit_generated\.py)$'; then
+  python3 "$REPO_ROOT/scripts/sync-recovery-kit-catalog.py" --check
+fi
+
 # Website-Inhalte je Feature-Version (website/content, RUNBOOK «Release»): sobald CHANGELOG,
 # Inhalte, Sprachen oder Feature-Katalog gestagt sind.
 if git diff --cached --name-only | grep -qE '^(CHANGELOG\.md|website/content/|i18n/locales\.json|permissions/features\.json|frontend/lib/website/releases\.generated\.json)'; then

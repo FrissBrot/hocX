@@ -98,6 +98,7 @@ def _file_state(file_id: int):
         return None if row is None else ("trashed" if row.deleted_at is not None else "restored")
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung oder Aufräumen ändert append-only-Protokolle (audit_log, erasure_journal)")
 def test_expiry_purge_does_not_delete_a_file_restored_at_the_same_time(trashed):
     tenant_id, user_id, file_id, public_id = trashed
     user = make_current_user(tenant_id, role="writer", user_id=user_id)
@@ -116,6 +117,7 @@ def test_expiry_purge_does_not_delete_a_file_restored_at_the_same_time(trashed):
     assert _file_state(file_id) == "restored", f"wiederhergestellte Datei endgültig gelöscht (Job: {purge_result})"
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung oder Aufräumen ändert append-only-Protokolle (audit_log, erasure_journal)")
 def test_restore_does_not_report_success_for_a_file_purged_at_the_same_time(trashed):
     tenant_id, user_id, file_id, public_id = trashed
     user = make_current_user(tenant_id, role="writer", user_id=user_id)

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 
 import { expect, request, test, type APIRequestContext, type BrowserContext } from "@playwright/test";
+import { CONNECTIONS_PATH, startByKeyboard } from "./connections-page";
 
 import { authFiles, platformAdminSpecPasskeyFile } from "./auth";
 import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
@@ -166,7 +167,7 @@ test.describe("Claude-Zugriff", () => {
     await page.goto("/claude-connect#request=e2e_unknown_request");
     await expect(page.getByRole("heading", { name: "Claude mit hocX verbinden" })).toBeVisible();
     await expect(page.getByText(/abgelaufen oder wurde schon verwendet/)).toBeVisible();
-    await expect(page.getByRole("link", { name: "Zu den Verknüpfungen" }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Zu den Verbindungen" }).first()).toBeVisible();
   });
 
   test("verbinden, abrufen, Filter ändern, Recht entziehen, Admin sperrt, Widerruf", async ({ page, context }) => {
@@ -183,12 +184,10 @@ test.describe("Claude-Zugriff", () => {
     const allow = await withTenantStepUp(tenant, ADMIN_EMAIL, () => tenant.put(`/api/claude-access/tenant/users/${me!.id}`, { data: { state: "allowed" } }));
     expect(allow.ok(), await allow.text()).toBeTruthy();
 
-    // Person: Verknüpfungen › Claude verbinden, nur Tastatur
+    // Person: Mein Profil › Verbindungen › Claude (Zeile «Einrichten» bzw. «Claude verbinden»), nur Tastatur
     await confirmTenantStepUp(page.request, ADMIN_EMAIL);
-    await page.goto("/connections");
-    const connect = page.getByRole("button", { name: "Claude verbinden" });
-    await connect.focus();
-    await page.keyboard.press("Enter");
+    await page.goto(CONNECTIONS_PATH);
+    await startByKeyboard(page, "claude", "Claude verbinden");
     const dialog = page.getByRole("dialog", { name: "Claude verbinden" });
     await expect(dialog).toBeVisible();
     await dialog.getByRole("textbox", { name: /Name der Verbindung/ }).fill(CONNECTION_NAME);
@@ -275,7 +274,7 @@ test.describe("Claude-Zugriff", () => {
     expect(JSON.stringify(log)).not.toContain("object_ids");
 
     // Widerruf durch die Person in der Oberfläche → Token wirkungslos
-    await page.goto("/connections");
+    await page.goto(CONNECTIONS_PATH);
     // Aktionsmenü der Verbindung per Tastatur: öffnen, «Widerrufen», Rückfrage bestätigen
     const menu = page.getByRole("button", { name: `Aktionen für ${CONNECTION_NAME}` });
     await menu.focus();

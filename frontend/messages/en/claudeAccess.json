@@ -418,8 +418,8 @@
     "redirectLabel": "After confirming, you will be redirected to",
     "chooseConnection": "Which connection?",
     "grant": "Claude gets read access according to the connection <strong>{name}</strong>:",
-    "expires": "Valid until {date}. You can revoke the connection at any time under “Connections”.",
-    "expiresUnknown": "You can revoke the connection at any time under “Connections”.",
+    "expires": "Valid until {date}. You can revoke the connection at any time under “My profile › Connections”.",
+    "expiresUnknown": "You can revoke the connection at any time under “My profile › Connections”.",
     "notice": "You are passing this data on to your Claude account. hocX has no influence on what happens with it there.",
     "readOnly": "Claude cannot change or delete anything in hocX and cannot see finances or fines.",
     "approve": "Connect",
@@ -430,12 +430,12 @@
     "errors": {
       "invalid_request": "This request is invalid. Start connecting again in Claude.",
       "claude_consent_not_found": "This request has expired or has already been used. Start connecting again in Claude.",
-      "claude_connection_not_found": "The prepared connection has expired. Prepare it again in hocX under “Connections”.",
+      "claude_connection_not_found": "The prepared connection has expired. Prepare it again in hocX under “My profile › Connections”.",
       "claude_unavailable": "Claude access is currently not possible for you.",
       "failed": "That did not work. Please try again."
     },
     "reasons": {
-      "no_pending_connection": "You have no prepared connection. Create it in hocX under “Connections” first, then start connecting again in Claude.",
+      "no_pending_connection": "You have no prepared connection. Create it in hocX under “My profile › Connections” first, then start connecting again in Claude.",
       "feature_not_booked": "Claude access is not included in the organisation's plan.",
       "platform_disabled": "Claude access is currently switched off for everyone.",
       "tenant_disabled": "Your organisation has not switched on Claude access.",

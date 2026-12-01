@@ -247,6 +247,7 @@ def test_rejected_recipients_only_warn_and_never_block_logins(db, smtp):
 # ── Login ────────────────────────────────────────────────────────────────────────────────
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung ändert auth_event (append-only für hocx_app, 0370)")
 def test_login_needing_a_code_fails_clearly_when_sending_fails(db, smtp):
     user = _risky_user(db, "mailout-risky@example.com")
     smtp.error = _auth_error()
@@ -278,6 +279,7 @@ def test_login_needing_a_code_fails_clearly_when_sending_fails(db, smtp):
     assert delivery_status.read(db).state == "ok"
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung ändert auth_event (append-only für hocx_app, 0370)")
 def test_known_devices_and_accounts_with_a_factor_are_unaffected(db, smtp):
     delivery_status.record_failure(db, _auth_error(), kind="dispatch")
     user = _risky_user(db, "mailout-known@example.com")
@@ -293,6 +295,7 @@ def test_known_devices_and_accounts_with_a_factor_are_unaffected(db, smtp):
     assert smtp.attempts == 0
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung ändert auth_event (append-only für hocx_app, 0370)")
 def test_resend_with_failing_mail_uses_the_same_code(db, smtp):
     from app.auth_security import email_challenge
 

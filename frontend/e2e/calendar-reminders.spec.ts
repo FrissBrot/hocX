@@ -1,5 +1,7 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 
+import { CONNECTIONS_PATH, openFeedRow, startByKeyboard } from "./connections-page";
+
 // Kalender-Abo mit Tag-Filter und «Pendenzen in Apple Erinnerungen» (CalDAV, 1.9):
 // - Assistent nur per Tastatur (Einstieg, Gerät wählen, anlegen, QR-Code, Schliessen mit Fokus zurück)
 // - Profil-Download über die öffentliche Seite hinter dem QR-Code (Formular-POST, einmalig)
@@ -33,10 +35,10 @@ function basic(credentials: Credentials): string {
 
 test.describe("Pendenzen in Apple Erinnerungen", () => {
   test("Assistent nur per Tastatur", async ({ page }) => {
-    await page.goto("/connections");
+    await page.goto(CONNECTIONS_PATH);
     const entry = page.getByRole("button", { name: "Pendenzen in Apple Erinnerungen anzeigen" });
-    await entry.focus();
-    await page.keyboard.press("Enter");
+    // Ohne Gerät: «Einrichten» in der kurzen Zeile öffnet den Assistenten direkt
+    await startByKeyboard(page, "reminders", /Pendenzen in Apple Erinnerungen anzeigen|Weiteres Gerät verbinden/);
     const dialog = page.getByRole("dialog", { name: "Pendenzen in Apple Erinnerungen anzeigen" });
     await expect(dialog).toBeVisible();
 
@@ -86,11 +88,25 @@ test.describe("Pendenzen in Apple Erinnerungen", () => {
     const anonymous = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const phone = await anonymous.newPage();
     await phone.goto(`/connections/apple-profile#t=${credentials.profile_token}`);
-    // Ticket ist aus der Adresszeile entfernt
-    await expect.poll(() => phone.url()).not.toContain("#t=");
+    // Ticket bleibt bis zum Tippen in der Adresszeile («In Safari öffnen» nimmt es mit)
+    await expect(phone.getByRole("button", { name: "Profil laden" })).toBeVisible();
+    expect(phone.url()).toContain("#t=");
+    await expect(phone.getByText(/Kompass-Symbol/)).toBeVisible();
+    // POST -> 303 -> GET-Download (Safari auf iOS lädt Dateien aus POST-Antworten per GET nach)
+    const profileRequests: string[] = [];
+    phone.on("request", (request) => {
+      if (request.url().includes("/api/public/caldav-profile")) profileRequests.push(`${request.method()} ${new URL(request.url()).pathname}`);
+    });
     const download = phone.waitForEvent("download");
     await phone.getByRole("button", { name: "Profil laden" }).click();
     const file = await download;
+    expect(profileRequests[0]).toBe("POST /api/public/caldav-profile");
+    expect(profileRequests[1]).toMatch(/^GET \/api\/public\/caldav-profile\/d\/[^/]+\/hocx-pendenzen\.mobileconfig$/);
+    expect(phone.url()).not.toContain("#t=");
+    // Ein GET auf die POST-Route endet auf der Seite statt in «Method Not Allowed»
+    const stray = await anonymous.request.get("/api/public/caldav-profile", { maxRedirects: 0 });
+    expect(stray.status()).toBe(303);
+    expect(stray.headers()["location"]).toBe("/connections/apple-profile");
     const path = await file.path();
     const fs = await import("node:fs");
     const content = fs.readFileSync(path, "utf-8");
@@ -152,8 +168,8 @@ test.describe("Kalender-Abo mit Tag-Filter", () => {
       const response = await page.request.post("/api/events", { headers: { Origin: origin }, data: { title, event_date: date, tag: eventTag } });
       expect(response.ok(), await response.text()).toBeTruthy();
     }
-    await page.goto("/connections");
-    const card = page.locator('section[aria-labelledby="connections-events-title"]');
+    await page.goto(CONNECTIONS_PATH);
+    const card = await openFeedRow(page, "events");
     const trigger = card.getByRole("button", { name: "Nur mit diesen Tags" });
     await trigger.focus();
     await page.keyboard.press("Enter");
@@ -164,7 +180,7 @@ test.describe("Kalender-Abo mit Tag-Filter", () => {
     await expect(card.getByRole("button", { name: `Tag «${tag}» entfernen` })).toBeVisible();
     await expect(card.getByText(/Zurzeit passt 1 Termin/)).toBeVisible();
 
-    const enable = card.getByRole("button", { name: "Verknüpfung erstellen" });
+    const enable = card.getByRole("button", { name: "Abo erstellen" });
     if (await enable.isVisible()) await enable.click();
     await expect(card.getByText("Abo-URL")).toBeVisible();
     if (shotsDir) await page.screenshot({ path: `${shotsDir}/feed-tag-filter.png`, fullPage: true });
@@ -184,7 +200,7 @@ test.describe("Kalender-Abo mit Tag-Filter", () => {
   });
 });
 
-test.describe("Screenshots Verknüpfungen", () => {
+test.describe("Screenshots Verbindungen", () => {
   test.skip(!shotsDir, "nur mit CALDAV_SHOTS_DIR");
   test.setTimeout(240_000);
 
@@ -193,12 +209,12 @@ test.describe("Screenshots Verknüpfungen", () => {
       for (const width of [1440, 390]) {
         const context = await browser.newContext({ storageState: "e2e/.auth/admin.json", colorScheme: scheme, viewport: { width, height: width > 600 ? 900 : 844 } });
         const page = await context.newPage();
-        await page.goto("/connections");
+        await page.goto(CONNECTIONS_PATH);
         await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), scheme);
         await page.waitForLoadState("networkidle").catch(() => undefined);
         await page.screenshot({ path: `${shotsDir}/connections-${scheme}-${width}.png`, fullPage: true });
 
-        await page.getByRole("button", { name: /Pendenzen in Apple Erinnerungen anzeigen|Weiteres Gerät verbinden/ }).click();
+        await startByKeyboard(page, "reminders", /Pendenzen in Apple Erinnerungen anzeigen|Weiteres Gerät verbinden/);
         const dialog = page.getByRole("dialog");
         await dialog.getByRole("button", { name: "Mehr Optionen" }).click();
         await page.screenshot({ path: `${shotsDir}/wizard-options-${scheme}-${width}.png`, fullPage: false });

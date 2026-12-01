@@ -163,18 +163,21 @@
       "profile": "Details, language, appearance",
       "notifications": "Which emails you receive",
       "security": "Password, MFA, devices",
+      "connections": "Calendars, reminders, Claude",
       "data": "Export of your data",
       "mailOff": "Email delivery not set up"
     },
     "docs": {
       "account": "Help with your account",
       "notifications": "More about email notifications",
-      "security": "More about password and second factor"
+      "security": "More about password and second factor",
+      "connections": "More about connections"
     },
     "descriptions": {
       "profile": "Who you are in hocX, which language you use and how hocX looks for you.",
       "notifications": "Which emails you receive from your organisation. We deliberately send few: new tasks in a digest and one reminder before and one after each task is due.",
       "security": "Password, second factor and the devices you are logged in on.",
+      "connections": "Here you see everything outside hocX that accesses data with your account – calendar subscriptions, devices with Apple Reminders and Claude. For each entry: which data, when it was last fetched, and what you can do.",
       "data": "Download all data hocX has stored about you – as a password-protected ZIP file with an Excel spreadsheet and a machine-readable JSON file."
     },
     "savedAuto": "Saved automatically",

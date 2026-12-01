@@ -361,7 +361,7 @@ Persönliche ICS-Abos für Termine und Pendenzen.
 | Entitlement-Code | – (immer enthalten) |
 | Wirtschaftliche Begründung | Grundfunktion, ersetzt teilweise Benachrichtigungen |
 | Implementierungsaufwand | – |
-| Codefundstellen | `routes/calendar_feeds.py`, `/connections` |
+| Codefundstellen | `routes/calendar_feeds.py`, `/profile/connections` |
 | Migrationsbedarf | keiner |
 
 ### `meetings.word_import` – Word-/PDF-Import

@@ -33,6 +33,9 @@ jobs:
           bash scripts/tests/test_local_hotfix_cleanup.sh
           bash scripts/tests/test_image_cleanup.sh
           bash scripts/tests/test_deploy_guards.sh
+          bash scripts/tests/test_deploy_secrets.sh
+          bash scripts/tests/test_sbom_attestation.sh
+          python3 scripts/ci/trivy-ignorefile.py --check
           python3 -m unittest discover -s scripts/tests -p "test_release_notes.py"
           python3 -m unittest discover -s scripts/tests -p "test_legal_placeholders.py"
           python3 -m unittest discover -s scripts/tests -p "test_website_content.py"
@@ -44,6 +47,7 @@ jobs:
           bash scripts/tests/test_env_migrate.sh
           bash scripts/tests/test_run_job.sh
           bash scripts/tests/test_backup_restore.sh
+          bash scripts/tests/test_recovery_kit.sh
           bash scripts/tests/test_legacy_backup_guard.sh
           bash scripts/tests/test_pg_upgrade.sh
           bash scripts/tests/test_storage_gate.sh
@@ -65,6 +69,11 @@ jobs:
       # Prüft zusätzlich Übersetzungen, Migration und Verwendung jeder Berechtigung.
       - name: Berechtigungskatalog ist aktuell generiert
         run: python3 scripts/sync-permission-catalog.py --check
+
+      # Notfallmappe: Erwartungsliste (backend/app/core/recovery_kit_generated.py) muss zur Allowlist
+      # in scripts/lib/env.sh und zu den Secret-Dateien in scripts/deploy.sh passen.
+      - name: Notfallmappe-Katalog ist aktuell generiert
+        run: python3 scripts/sync-recovery-kit-catalog.py --check
 
       # Buchbare Features (Abo-Entitlements) kommen ausschliesslich aus permissions/features.json.
       - name: Feature-Katalog ist aktuell generiert
@@ -117,7 +126,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:18
+        image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -155,6 +164,7 @@ jobs:
           ABGABEBOX_DB_PASSWORD: ci-migration-check-dummy-abgabebox-password
           PHOTO_WORKER_DB_PASSWORD: ci-migration-check-dummy-photo-worker-password
           GEO_DB_PASSWORD: ci-migration-check-dummy-geo-password
+          CONNECTOR_DB_PASSWORD: ci-migration-check-dummy-connector-password
           AUTH_SECRET: ci-migration-check-dummy-secret-0123456789
           ADMIN_AUTH_SECRET: ci-migration-check-dummy-admin-secret-0123456789
           # Nur noch S3 (0168_s3_only): eine frische Datenbank startet auf dem lokalen S3-Profil;
@@ -173,7 +183,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:18
+        image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -189,7 +199,7 @@ jobs:
       # lookups etc.) needs a real Redis - without it every test that logs in fails with
       # a connection error, not a rate-limit-logic error.
       redis:
-        image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+        image: redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
         ports:
           - 6379:6379
         options: >-
@@ -267,6 +277,7 @@ jobs:
           ABGABEBOX_DB_PASSWORD: ci-backend-tests-dummy-abgabebox-password
           PHOTO_WORKER_DB_PASSWORD: ci-backend-tests-dummy-photo-worker-password
           GEO_DB_PASSWORD: ci-backend-tests-dummy-geo-password
+          CONNECTOR_DB_PASSWORD: ci-backend-tests-dummy-connector-password
           AUTH_SECRET: ci-backend-tests-dummy-secret-0123456789
           ADMIN_AUTH_SECRET: ci-backend-tests-dummy-admin-secret-0123456789
         run: python3 -m alembic -x seed_demo=true upgrade head
@@ -302,6 +313,9 @@ jobs:
           # festen Testpasswörter als geleakt, und seit 1.5.2 verlangt ein geleaktes Passwort beim
           # Login einen zweiten Faktor bzw. Mail-Code.
           PASSWORD_LEAK_CHECK: local-only
+          # Wie docker-compose.tests.yml: die Tests migrieren auf ein S3-kompatibles Ziel; die Sperre
+          # «externes Ziel nur mit Route der Parser-Worker» prüfen eigene Tests mit beiden Werten.
+          PARSER_NETWORK_INTERNAL: "false"
         # No coverage threshold gate: per hocX.wiki/Bekannte-offene-Punkte, meaningful
         # domain/security test cases matter more than a bare percentage. This is purely
         # for visibility into which areas have no test coverage at all.
@@ -343,7 +357,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:18
+        image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -386,6 +400,7 @@ jobs:
           ABGABEBOX_DB_PASSWORD: ci-abgabebox-tests-password
           PHOTO_WORKER_DB_PASSWORD: ci-abgabebox-tests-photo-worker-password
           GEO_DB_PASSWORD: ci-abgabebox-tests-geo-password
+          CONNECTOR_DB_PASSWORD: ci-abgabebox-tests-connector-password
           AUTH_SECRET: ci-abgabebox-tests-dummy-secret-0123456789
           ADMIN_AUTH_SECRET: ci-abgabebox-tests-dummy-admin-secret-0123456789
         run: python3 -m alembic -x seed_demo=true upgrade head
@@ -409,7 +424,7 @@ jobs:
     # so this job needs Postgres + the backend migrations like abgabebox-backend-tests.
     services:
       postgres:
-        image: postgres:18
+        image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -447,6 +462,7 @@ jobs:
           ABGABEBOX_DB_PASSWORD: ci-photo-worker-tests-abgabebox-password
           PHOTO_WORKER_DB_PASSWORD: ci-photo-worker-tests-password
           GEO_DB_PASSWORD: ci-geo-tests-password
+          CONNECTOR_DB_PASSWORD: ci-connector-tests-password
           AUTH_SECRET: ci-photo-worker-tests-dummy-secret-0123456789
           ADMIN_AUTH_SECRET: ci-photo-worker-tests-dummy-admin-secret-0123456789
           # Nur noch S3 (0168_s3_only): die Migration legt nur das Profil an und verbindet
@@ -603,9 +619,12 @@ jobs:
         run: |
           set -o pipefail
           status=0
-          for requirements in backend/requirements.txt abgabebox-backend/requirements.txt photo-analysis-worker/requirements.txt; do
+          # Gehashte Lockdateien (scripts/lock-python-deps.sh, G-07): geprüft wird genau das, was die
+          # Images installieren (--disable-pip: keine Neuauflösung), inklusive transitiver Pakete und
+          # der Doku-Site.
+          for requirements in backend/requirements.txt abgabebox-backend/requirements.txt photo-analysis-worker/requirements.txt docs-site/requirements.txt; do
             echo "## pip-audit: ${requirements}" >> "$GITHUB_STEP_SUMMARY"
-            pip-audit -r "$requirements" -f markdown --progress-spinner off | tee -a "$GITHUB_STEP_SUMMARY" || status=1
+            pip-audit -r "$requirements" --disable-pip --require-hashes -f markdown --progress-spinner off | tee -a "$GITHUB_STEP_SUMMARY" || status=1
           done
           exit "$status"
 

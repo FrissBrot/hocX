@@ -51,6 +51,7 @@ def _profile_read(db: Session, profile: StorageProfile) -> StorageProfileRead:
         region=profile.region, bucket=profile.bucket, abgabebox_bucket=profile.abgabebox_bucket, prefix=profile.prefix,
         addressing_style=profile.addressing_style, access_key_masked=sps.mask(profile.access_key_enc),
         has_secret_key=bool(profile.secret_key_enc), has_restricted_credentials=bool(profile.restricted_access_key_enc),
+        has_readonly_credentials=bool(profile.readonly_access_key_enc),
         tls_verify=profile.tls_verify, has_ca_bundle=bool(profile.ca_bundle_pem), is_enabled=profile.is_enabled,
         is_builtin=profile.is_builtin, is_active=info["active"], in_use_by_migration=bool(info["open_migration_ids"]),
         pinned_generations=info["pinned_generations"], config_version=profile.config_version,
@@ -133,6 +134,7 @@ def storage_overview(db: Session = Depends(get_db)):
     return StorageOverviewRead(
         active_profile=_profile_read(db, active), active_generation=state.active_generation, write_fenced=state.write_fenced,
         fence_reason=state.fence_reason, credentials_key_configured=len(settings.storage_credentials_key or "") >= 32,
+        parser_network_internal=settings.parser_network_internal,
         local_s3={"needed": bool(decision["needed"]), "reason": decision["reason"], "configured": bool(settings.local_s3_access_key),
                   "requested_until": state.local_s3_requested_until},
         open_migration=_migration_read(db, open_migration) if open_migration else None,
@@ -230,6 +232,9 @@ def create_migration(payload: StorageMigrationCreate, db: Session = Depends(get_
         raise HTTPException(status_code=409, detail="Ziel liegt in einem Drittland - Übermittlung erneut bestätigen")
     try:
         migration = sms.create_migration(db, target_profile_id=target.id, options=payload.options, actor_email=admin.email)
+    except sms.ParserNetworkClosed as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
     except sms.MigrationError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail=str(exc)) from exc
@@ -276,6 +281,9 @@ def _action(db: Session, admin: CurrentAdmin, migration_id: uuid.UUID, action: s
     _migration_or_404(db, migration_id)
     try:
         result = fn(db, migration_id, actor_email=admin.email)
+    except sms.ParserNetworkClosed as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
     except sms.MigrationError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail=str(exc)) from exc

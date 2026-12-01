@@ -25,6 +25,22 @@ class SecurityRulesTests(unittest.TestCase):
         marked = "x = resolve_internal_id(db, Tenant, pid)  # nosemgrep: public-id-lookup-without-tenant -- Plattform\n"
         self.assertEqual(rules(PY, marked), [])
 
+    def test_unbound_session_is_reported_bound_or_marked_is_fine(self):
+        unbound = "def job():\n    with SessionLocal() as db:\n        run(db)\n"
+        self.assertEqual(rules(PY, unbound), ["unbound-session"])
+        system = "def job():\n    with SessionLocal() as db:\n        bind_system_scope(db, 'job:x')\n        run(db)\n"
+        self.assertEqual(rules(PY, system), [])
+        tenant = "def job(t):\n    db = SessionLocal()\n    bind_tenant_scope(db, t)\n"
+        self.assertEqual(rules(PY, tenant), [])
+        helper = "def job():\n    with system_session('job:x') as db:\n        run(db)\n"
+        self.assertEqual(rules(PY, helper), [])
+        marked = "def job():\n    db = SessionLocal()  # rls-ok: Aufrufer bindet\n"
+        self.assertEqual(rules(PY, marked), [])
+        # Bestand bleibt still, nur neue Stellen zählen
+        self.assertEqual(rules(PY, unbound, unbound), [])
+        # Die Definition selbst (db.py) ist ausgenommen
+        self.assertEqual(rules("backend/app/core/db.py", unbound), [])
+
     def test_blocking_db_in_async_is_reported(self):
         blocking = "async def route(db=Depends(get_db)):\n    db.commit()\n    return load(db)\n"
         self.assertEqual(rules(PY, blocking), ["blocking-db-in-async", "blocking-db-in-async"])

@@ -22,7 +22,7 @@ from datetime import UTC, datetime
 from sqlalchemy import text
 
 from app.core.config import settings
-from app.core.db import SessionLocal, engine
+from app.core.db import engine, system_session
 from app.core.error_log import record_system_error
 from app.core.job_runs import format_job_error, record_job_run
 from app.services import media_processing_service as processing
@@ -58,7 +58,7 @@ class _LeaseKeeper(threading.Thread):
         while not self.stop.wait(interval):
             _heartbeat()
             try:
-                with SessionLocal() as db:
+                with system_session("worker:media") as db:
                     if not processing.renew_lease(db, self.asset_id, self.owner):
                         return
             except Exception:  # noqa: BLE001 - nächster Versuch beim nächsten Intervall
@@ -66,7 +66,7 @@ class _LeaseKeeper(threading.Thread):
 
 
 def _run_video(owner: str) -> bool:
-    with SessionLocal() as db:
+    with system_session("worker:media") as db:
         asset_id = processing.claim_next(db, owner)
     if asset_id is None:
         return False
@@ -74,7 +74,7 @@ def _run_video(owner: str) -> bool:
     keeper.start()
     started_at = datetime.now(UTC)
     try:
-        with SessionLocal() as db:
+        with system_session("worker:media") as db:
             outcome = processing.process(db, asset_id, owner)
         _logger.info("Video-Auftrag %s: %s (%s)", asset_id, outcome.state, outcome.error)
         failed = outcome.state == "failed"
@@ -87,7 +87,7 @@ def _run_video(owner: str) -> bool:
     except Exception as exc:
         # Unerwartet (z. B. DB weg): protokollieren; nach Ablauf der Lease erneut übernommen
         _logger.exception("Video-Auftrag %s: unerwarteter Fehler", asset_id)
-        with SessionLocal() as db:
+        with system_session("worker:media") as db:
             record_system_error(db, exc=exc)
         record_job_run(
             JOB_NAME, status="failure", started_at=started_at, finished_at=datetime.now(UTC),
@@ -99,17 +99,17 @@ def _run_video(owner: str) -> bool:
 
 
 def _run_clean() -> bool:
-    with SessionLocal() as db:
+    with system_session("worker:media") as db:
         asset_id = processing.claim_clean(db)
     if asset_id is None:
         return False
     try:
-        with SessionLocal() as db:
+        with system_session("worker:media") as db:
             result = processing.process_clean(db, asset_id)
         _logger.info("Bereinigte Fassung %s: %s", asset_id, result)
     except Exception as exc:
         _logger.exception("Bereinigte Fassung %s: unerwarteter Fehler", asset_id)
-        with SessionLocal() as db:
+        with system_session("worker:media") as db:
             record_system_error(db, exc=exc)
     return True
 
@@ -127,7 +127,7 @@ def _sandbox_ready() -> bool:
     if not _sandbox_missing_reported:
         _sandbox_missing_reported = True
         _logger.error("media-worker: Landlock fehlt - Videos werden nicht verarbeitet")
-        with SessionLocal() as db:
+        with system_session("worker:media") as db:
             record_system_error(db, exc=RuntimeError("media-worker: Landlock-Sandbox nicht verfügbar, Videos werden nicht verarbeitet"))
     return False
 
@@ -141,13 +141,13 @@ def run_once(owner: str) -> bool:
 
 def _expire() -> None:
     try:
-        with SessionLocal() as db:
+        with system_session("worker:media") as db:
             removed = processing.expire_clean_cache(db)
         if removed:
             _logger.info("%s bereinigte Fassungen verfallen", removed)
     except Exception as exc:  # noqa: BLE001 - nächster Lauf in einer Stunde
         _logger.exception("Verfall der bereinigten Fassungen fehlgeschlagen")
-        with SessionLocal() as db:
+        with system_session("worker:media") as db:
             record_system_error(db, exc=exc)
 
 
@@ -173,7 +173,7 @@ def main() -> None:
         except Exception as exc:  # noqa: BLE001 - z. B. DB nicht erreichbar: weiter versuchen
             _logger.exception("media-worker: Durchlauf fehlgeschlagen")
             try:
-                with SessionLocal() as db:
+                with system_session("worker:media") as db:
                     record_system_error(db, exc=exc)
             except Exception:  # noqa: BLE001
                 pass

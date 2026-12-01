@@ -11,6 +11,7 @@ const PATHS = {
   calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   check: "M5 12.5l4 4L19 7",
   file: "M7 3.5h7l4 4v13H7zM14 3.5v4h4M10 12h5M10 16h5",
+  link: "M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1",
 } as const;
 
 export type ProfileIconName = keyof typeof PATHS;

@@ -16,7 +16,7 @@ zurückgegeben.
 - **Begrenzt:** nur bis zur grössten Bild-ID beim Start (``upper_file_id``), nur saubere Bilder ohne
   Kürzel und mit Kamera-Angabe bzw. ohne Metadaten-Analyse. JPEGs werden nur bis 512 KB gelesen
   (EXIF steht am Anfang), andere Formate höchstens 64 MB.
-- Prozesse ohne ``ADMIN_AUTH_SECRET`` (document-worker) rechnen kein Kürzel und lassen den Stand
+- Prozesse ohne ``CAMERA_SERIAL_KEY`` (document-worker u. a., seit 1.9.1) rechnen kein Kürzel und lassen den Stand
   unverändert. Ein nicht erreichbarer Objektspeicher bricht den Tick ab, ohne den Stand zu verschieben.
 """
 
@@ -180,7 +180,7 @@ def process_batch(db: Session, state: CameraSerialBackfill) -> int:
 def run_tick(db: Session, *, max_files: int | None = None, deadline_seconds: float = TICK_SECONDS) -> TickReport:
     """Ein Tick des Jobs: neue Mandanten aufnehmen, dann reihum Chargen bis zum Budget."""
     report = TickReport()
-    if settings.is_secretless_process or not settings.admin_auth_secret:
+    if not settings.camera_serial_key.strip():
         return report
     budget = max_files if max_files is not None else settings.camera_serial_backfill_files_per_tick
     started = time.monotonic()

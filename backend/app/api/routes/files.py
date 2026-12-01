@@ -113,7 +113,7 @@ from app.services.photo_metadata_privacy import ImageSanitizeError, MetadataPoli
 from app.services.file_service import BLOCKED_SCAN_STATUSES, MAX_UPLOAD_BYTES, FileService
 from app.services import submission_upload_rules
 from app.services.submission_service import SubmissionService, _element_ref, _parse_element_ref, raw_element_key
-from app.services.upload_pipeline import _CONTROL_CHARS, GALLERY_DIRECT_IMAGE_MAX_BYTES, GALLERY_VIDEO_MAX_BYTES, GALLERY_ZIP_MAX_BYTES, stage_upload_to_disk, inspect_gallery_zip, _enforce_tenant_storage_quota, safe_entry_name
+from app.services.upload_pipeline import _CONTROL_CHARS, GALLERY_DIRECT_IMAGE_MAX_BYTES, INLINE_SAFE_MIME_TYPES, GALLERY_VIDEO_MAX_BYTES, GALLERY_ZIP_MAX_BYTES, stage_upload_to_disk, inspect_gallery_zip, _enforce_tenant_storage_quota, safe_entry_name
 from app.repositories.file_repository import StoredFileRepository
 from app.services.upload_lock import acquire_upload_lock
 from starlette.concurrency import run_in_threadpool
@@ -1573,7 +1573,9 @@ def get_stored_file_content(
     # nosniff already closes the MIME-confusion risk "attachment" was guarding against
     # for a real image mime type.
     # video/mp4 is the Live Photo clip (see apple_media.py) the Fotos grid plays via <video src>.
-    is_inline_safe = stored_file.mime_type in {"application/pdf", "video/mp4"} or (stored_file.mime_type or "").startswith("image/")
+    # Feste Liste statt «image/*» (Security-Audit 2026-11-28, C-04): ein importierter MIME-Wert wie
+    # image/svg+xml (Skript-fähig) geht als Download raus, nie inline.
+    is_inline_safe = stored_file.mime_type in INLINE_SAFE_MIME_TYPES
     # Partner-Mandant ohne Standortfreigabe (IMGMETA-007): Standort aus Bild bzw. Clip entfernen.
     is_media = stored_file.mime_type == "video/mp4" or (stored_file.mime_type or "").startswith("image/")
     if is_media and _strips_location(db, user, stored_file):

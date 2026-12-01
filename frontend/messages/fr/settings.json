@@ -163,18 +163,21 @@
       "profile": "Informations, langue, apparence",
       "notifications": "Les e-mails que vous recevez",
       "security": "Mot de passe, MFA, appareils",
+      "connections": "Calendriers, rappels, Claude",
       "data": "Export de vos données",
       "mailOff": "Envoi d'e-mails non configuré"
     },
     "docs": {
       "account": "Aide sur le compte",
       "notifications": "En savoir plus sur les notifications par e-mail",
-      "security": "En savoir plus sur le mot de passe et le second facteur"
+      "security": "En savoir plus sur le mot de passe et le second facteur",
+      "connections": "En savoir plus sur les connexions"
     },
     "descriptions": {
       "profile": "Qui vous êtes dans hocX, dans quelle langue et à quoi hocX ressemble pour vous.",
       "notifications": "Les e-mails que vous recevez de votre organisation. Nous en envoyons volontairement peu : les nouvelles tâches regroupées et, pour chaque tâche, un rappel avant et un après l'échéance.",
       "security": "Mot de passe, second facteur et appareils sur lesquels vous êtes connecté.",
+      "connections": "Tu vois ici tout ce qui, en dehors de hocX, accède à des données avec ton compte – abonnements de calendrier, appareils avec Apple Rappels et Claude. Pour chaque entrée : quelles données, quand elles ont été récupérées pour la dernière fois et ce que tu peux faire.",
       "data": "Téléchargez toutes les données que hocX a enregistrées à votre sujet – sous forme de fichier ZIP protégé par mot de passe, avec un tableau Excel et un fichier JSON lisible par machine."
     },
     "savedAuto": "Enregistré automatiquement",

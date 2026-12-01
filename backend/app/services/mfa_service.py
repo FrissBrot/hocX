@@ -8,6 +8,7 @@ from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth_security import events
@@ -18,6 +19,7 @@ from app.core.secret_crypto import decrypt_secret, encrypt_secret
 from app.core.mfa_policy import account_requires_mfa, mfa_grace_until
 from app.core.permissions import P
 from app.core.tenant_mfa import tenant_requires_mfa
+from app.core.tenant_scope import tenant_scope_suspended
 from app.core.security import CurrentUser, build_current_user, require_permission
 from app.core.totp import build_totp_uri, generate_totp_secret, verify_totp_code
 from app.core.webauthn import (
@@ -49,6 +51,8 @@ from app.schemas.mfa import (
 
 _FLOW_PREFIX = "mfa:flow:"
 _FLOW_TTL_SECONDS = 10 * 60
+_PASSKEY_CREDENTIAL_CONSTRAINT = "uq_user_mfa_factor_webauthn_credential_id"
+_PASSKEY_TAKEN_DETAIL = {"code": "passkey_already_registered", "message": "Diese Passkey-Anmeldung ist bereits hinterlegt"}
 # Erstlogin über Einladung: Zeit für Passkey bzw. Authenticator-App (App installieren, scannen).
 # Läuft das Ticket ab, ist das Passwort trotzdem gesetzt - dann führt der normale Login weiter.
 _INVITE_TICKET_TTL_SECONDS = 30 * 60
@@ -661,11 +665,16 @@ class MfaService:
             )
         except WebauthnError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "passkey_invalid", "message": str(exc)}) from exc
-        existing = db.scalar(
-            select(UserMfaFactor).where(UserMfaFactor.webauthn_credential_id == registered.credential_id)
-        )
-        if existing is not None:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "passkey_already_registered", "message": "Diese Passkey-Anmeldung ist bereits hinterlegt"})
+        # Die Credential-ID ist plattformweit eindeutig (uq_user_mfa_factor_webauthn_credential_id).
+        # In einer an den Mandanten gebundenen Session sähe ein normales SELECT Faktoren fremder
+        # Mandanten nicht, der INSERT scheiterte dann mit IntegrityError/500 (Nachtlauf
+        # 2026-11-29, Verdacht 2). Darum die Prüfung ohne Bindung - sie liefert nur Ja/Nein.
+        with tenant_scope_suspended(db):  # rls-ok: nur Existenzprüfung (Ja/Nein) gegen den plattformweiten Unique-Index
+            taken = db.scalar(
+                select(func.count()).select_from(UserMfaFactor).where(UserMfaFactor.webauthn_credential_id == registered.credential_id)
+            )
+        if taken:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_PASSKEY_TAKEN_DETAIL)
         factor = self._create_passkey_factor(db, user, registered, rp_id=str(flow["rp_id"]), label=label)
         self._delete_flow(flow_token)
         return factor
@@ -686,7 +695,18 @@ class MfaService:
         )
         db.add(factor)
         account_notifications.notify_security(db, user, "security.mfa_added")
-        db.commit()
+        credential_taken = False
+        try:
+            db.commit()
+        except IntegrityError as exc:
+            db.rollback()
+            # Gleichzeitige Registrierung derselben Credential-ID: der Unique-Index entscheidet,
+            # erwarteter Konflikt (409) statt 500. Andere Integritätsfehler bleiben unerwartet.
+            if _PASSKEY_CREDENTIAL_CONSTRAINT not in str(exc.orig):
+                raise
+            credential_taken = True
+        if credential_taken:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_PASSKEY_TAKEN_DETAIL)
         db.refresh(factor)
         events.record(event_type="mfa.enroll", outcome="success", user_id=user.id, tenant_id=user.tenant_id, details={"factor": "passkey"})
         self._sync_preferred_factor_type(db, user, self._list_factors(db, user.id))

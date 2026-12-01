@@ -26,10 +26,13 @@ import {
   statusVariant,
 } from "@/lib/admin/security-incidents";
 import { countryName } from "@/lib/utils/country";
+import { ALERT_RULES } from "@/components/admin/security/security-alert-rules";
 import { formatDateTime } from "@/lib/utils/format";
 import type { IncidentActivity, IncidentStatus, IncidentTimelineEvent, SecurityIncident, SecurityIncidentDetail } from "@/types/admin-security";
 
-const KNOWN_RULES = new Set(["stuffing", "spraying", "account_attack", "admin_mfa", "admin_new_device", "blocks", "network", "cross_tenant", "tenant", "limiter"]);
+const KNOWN_RULES = new Set<string>(ALERT_RULES);
+// Regeln mit gekürztem Konto-Pseudonym als Subjekt (backend incidents.ACCOUNT_RULES)
+const ACCOUNT_RULES = new Set(["account_attack", "stepup_failures", "authz_probe", "privileged_new_country"]);
 const STAGES = [1, 2, 3, 4, 5] as const;
 const MAX_MINUTES = 30 * 24 * 60;
 
@@ -58,7 +61,7 @@ export function useAffectedLabel() {
   return (incident: Pick<SecurityIncident, "rule" | "subject" | "subject_label" | "tenant">) => {
     if (!incident.subject) return t("platform");
     if (["spraying", "network", "cross_tenant"].includes(incident.rule)) return t("net", { subject: incident.subject });
-    if (incident.rule === "account_attack") return t("account", { subject: incident.subject });
+    if (ACCOUNT_RULES.has(incident.rule)) return t("account", { subject: incident.subject });
     if (incident.rule === "tenant") return t("tenant", { name: incident.tenant?.name ?? incident.subject_label ?? `#${incident.subject}` });
     if (incident.rule === "admin_mfa" || incident.rule === "admin_new_device") return t("admin", { name: incident.subject_label ?? `#${incident.subject}` });
     return incident.subject;

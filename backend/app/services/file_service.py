@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import os
+import shutil
 import threading
 import time
 import uuid
@@ -2319,19 +2320,30 @@ class FileService:
         # Photo-ZIPs, Clips ohne Metadaten). Ihr BackgroundTask-unlink läuft nur nach vollständigem
         # Senden - bei einem Abbruch durch den Client blieben sie sonst für immer liegen (Nachtlauf
         # 2026-11-25). Nur Dateien direkt darin; der Album-ZIP-Cache (share-zip/) hat eigene Fristen.
-        for directory in (
-            Path(settings.upload_root) / "_multipart",
-            Path(settings.upload_root) / "_staging" / "gallery",
-            Path(settings.upload_root) / "_staging" / "download",
+        # _staging/documents, _staging/submission-access (persönlicher Abgabe-Link, auch von nicht
+        # angemeldeten Personen) und _staging/live (Arbeitsordner der Live-Photo-Umwandlung) leeren
+        # ihre Requests per finally/Kontextmanager - nach einem harten Abbruch (OOM, Deploy) blieben
+        # ungeprüfte Uploads sonst unbefristet liegen (Security-Audit 2026-11-28, C-08).
+        staging = Path(settings.upload_root) / "_staging"
+        for directory, with_dirs in (
+            (Path(settings.upload_root) / "_multipart", False),
+            (staging / "gallery", False),
+            (staging / "download", False),
+            (staging / "documents", False),
+            (staging / "submission-access", False),
+            (staging / "live", True),
         ):
             if not directory.exists():
                 continue
             for path in directory.iterdir():
-                if not path.is_file() or str(path.relative_to(settings.storage_root)) in active_paths:
-                    continue
                 try:
-                    if path.stat().st_mtime < cutoff:
-                        path.unlink(missing_ok=True)
+                    if path.is_symlink() or path.stat().st_mtime >= cutoff:
+                        continue
+                    if path.is_file():
+                        if str(path.relative_to(settings.storage_root)) not in active_paths:
+                            path.unlink(missing_ok=True)
+                    elif with_dirs and path.is_dir():
+                        shutil.rmtree(path, ignore_errors=True)
                 except FileNotFoundError:
                     pass  # ein gerade abgeschlossener Request hat die Datei übernommen
 

@@ -16,12 +16,20 @@ NonNegativeAmount = Annotated[Decimal, Field(ge=0, le=Decimal("1000000"), decima
 Name = Annotated[str, Field(min_length=1, max_length=120)]
 
 
+# Pendenzen-Tags selbst haben keine Längengrenze. Ein Filter-Tag wurde früher still auf 80 Zeichen
+# gekürzt: die Regel passte danach auf keine Pendenz mit diesem Tag mehr (keine Busse, ohne
+# Hinweis). Darum unverändert speichern und nur Unsinnslängen ablehnen.
+FILTER_TAG_MAX_LENGTH = 500
+
+
 def _clean_tags(tags: list[str]) -> list[str]:
     cleaned: list[str] = []
     for tag in tags:
         value = str(tag).strip()
+        if len(value) > FILTER_TAG_MAX_LENGTH:
+            raise ValueError(f"Tag must not be longer than {FILTER_TAG_MAX_LENGTH} characters")
         if value and value.lower() not in {t.lower() for t in cleaned}:
-            cleaned.append(value[:80])
+            cleaned.append(value)
     return cleaned
 
 

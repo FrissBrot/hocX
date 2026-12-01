@@ -1,80 +1,110 @@
 # SECURITY_MODEL
 
-Rekonstruiert aus Code (nicht aus Dokumentation), Stand nach Phase 1.
+Stand: 2026-11-30 (hocX 1.9.0, mit den Änderungen aus 1.9.1 `fix/sec-1.9.1-detect`). Quellen:
+Security-Audit `security-architecture-2026-11-28` (02-SECURITY-CONTROL-INVENTORY.md,
+06-INFRASTRUCTURE-AND-SECRETS.md), `backend/app/main.py` (Router), `docker-compose.release.yml`,
+`backend/app/public_links/providers.py`. Ersetzt die Fassung aus dem Audit 2026-09-30.
 
-## Actors
+> **Lebendes Dokument – bei jedem x.y.0 prüfen:** neue Akteure, neue Schnittstellen (Routen,
+> Protokolle, öffentliche Links), neue Dienste/Secrets, neue ausgehende Ziele? Änderungen hier und
+> in `ATTACK_SURFACE.md` nachführen; offene Punkte gehören ins Fundregister `REGISTER.md`.
 
-- **Unauthenticated user** — kennt höchstens einen öffentlichen Link (`share/[token]`,
-  Abgabebox-`linkToken`).
-- **Abgabebox-Uploader** — hat einen `submission_link.token`, keine Identität, kein Account.
-  Kann Captcha-Session-Token zusätzlich besitzen.
-- **Tenant-User** — eingeloggt via `backend`-Session-Cookie, Rolle `reader`/`writer`/`kassier`/
-  `admin` **innerhalb genau eines Tenants** (1 User = 1 Tenant, kein Tenant-Wechsel pro Session).
-- **Tenant-Admin** (Rolle `admin` in `Role`-Tabelle) — höchste Rolle *innerhalb* eines Tenants,
-  MFA-Pflicht (falls Faktor vorhanden/erforderlich).
-- **Platform-Admin** — komplett getrenntes Auth-System (`PlatformAdmin`-Model,
-  `admin_auth.py`/`admin_security.py`), eigenes Session-Cookie/Secret (`ADMIN_AUTH_SECRET`),
-  eigene Domain (`admin.<TRAEFIK_ADMIN_DOMAIN>`, nur über `adminsecure`-Entrypoint/OpenZiti
-  erreichbar laut Traefik-Config). Kein "Superadmin" über Tenant-Rollen erreichbar.
-- **Background-Worker** — `backend`-Lifespan-Tasks (10 Loops, volle `hocx_app`-DB-Rolle),
-  `photo-analysis-worker` (separater Prozess, restricted `hocx_photo_worker`-Rolle, kein
-  Netzwerk), `abgabebox-backend`-Quarantäne-Loop (restricted `hocx_abgabebox`-Rolle).
-- **Interner Service** — `abgabebox-backend`/`photo-analysis-worker` sprechen dieselbe
-  Postgres-Instanz mit jeweils eigener, spaltenweise eingeschränkter DB-Rolle an
-  (kein Schema-weiter Zugriff — Defense-in-Depth gegen kompromittierten Container).
+## Akteure
+
+| Akteur | Identität / Nachweis | Reichweite |
+|---|---|---|
+| **Anonym** | keiner | öffentliche Website, Preis- und Paketkatalog (`/api/public/plans`, `/api/public/plan-comparison`), Unterauftragsbearbeiter, Login-, Reset- und Einladungsseiten, Prüfseite für PDFs, Wartungs-/Statusantworten |
+| **Inhaber eines öffentlichen Links** | Token bzw. Slug (registriert in `public_links/providers.py`, sichtbar unter Mandant-Einstellungen › Zugangslinks) | genau die freigegebenen Objekte: Freigabe-Link (Dateien, Album, Partner-Album), Abgabebox-Link, persönlicher Abgabe-Link, Kalender-Abo (Termine/Pendenzen, optional Tag-Filter), Konto-Links (Reset/Einladung, im Fragment) |
+| **Abgabebox-Uploader** | Abgabebox-Link + Captcha-Session (Friendly Captcha, in Produktion fail-closed) | Uploads in eine Abgabe; eigene Domain, eigener Dienst, eigene DB-Rolle |
+| **Mandantenkonto** | Session-Cookie (`__Host-`, HMAC mit `AUTH_SECRET`, Register `auth_session`), optional/Pflicht zweiter Faktor (TOTP, Passkey, E-Mail-Code risikobasiert) | genau ein Mandant je Session; Rechte aus dem **Berechtigungskatalog** (`permissions/catalog.json`, 31 Berechtigungen) über eine oder mehrere Rollen des Mandanten (Standardrollen `admin`, `writer`, `kassier`, `reader`, eigene Rollen möglich), dazu Abo-Features (`permissions/features.json`) und Ressourcenregeln (`access_service.py`). Geprüft je Request aus der DB, nie aus dem Client |
+| **Partner-Mandant** | Mandantenkonto eines anderen Vereins mit akzeptierter Album-Freigabe | lesend auf geteilte Alben, mit `files.manage` Beiträge ins Album (RBAC-Entscheid E-7) |
+| **Gerät per CalDAV** (Apple Erinnerungen, DAVx⁵, Thunderbird) | Basic-Anmeldung mit Gerätepasswort je Verbindung (widerrufbar, Zugangslinks) | Pendenzen des Kontos lesen; Abhaken nur, wenn je Verbindung erlaubt und der Verein es nicht sperrt; nie mehr als die eigenen Rechte |
+| **Claude-Connector** (MCP, eigener Dienst `claude-connector`) | OAuth 2 mit PKCE, Zustimmung der Person, Refresh-Token-Rotation mit Widerruf bei Wiederverwendung; nur erlaubte Client-IDs/Redirects (`CLAUDE_ALLOWED_*`) | nur lesend, nur freigegebene Bereiche und Filter je Verbindung, Grenzen je Verbindung, Obergrenzen des Vereins, Notschalter im Plattform-Admin |
+| **Plattform-Admin** | eigenes Prinzipal (`PlatformAdmin`), eigenes Cookie und Secret (`ADMIN_AUTH_SECRET`), **Passwort + Passkey Pflicht** (RP-ID = Admin-Domain), Step-up je Anfrage (an Methode, Pfad und Body gebunden) | nur über die Admin-Domain: Host-Port `127.0.0.1:8443`, davor **OpenZiti**; **Admin-Gate** (Gate-Header aus Traefik + Host-Prüfung, fremder Origin → 404). Rollen `owner`/`support`; Ersteinrichtung des Passkeys nur innerhalb einer Frist (ab 1.9.1), Break-Glass nur über die Host-CLI `admin_cli` |
+| **Betreiber auf dem Host** | Deploy-Benutzer, SSH | `.env`, `.secrets/`, `deploy.sh`, Host-CLIs (`admin_cli`, `auth_security.cli`, `backup.cli`, `maintenance_cli`), Wartungsschlüssel der Storage Box nur offline |
+| **Hintergrundjobs** | Prozessart ohne Login-Secrets (job-worker, document-worker, media-worker, storage-worker, backup-worker, photo-analysis-worker) | mandantenübergreifend nur, wo dafür gebaut; mandantenbezogene Aufträge binden den Mandanten (Lücke A-04, M8) |
+| **Externe Dienste, die hocX aufrufen** | – | Uptime Kuma (Status-Token, nur Zähler), OAuth-Rückrufe der Cloud-Anbieter, Claude (MCP-Client) |
+
+## Laufzeit- und Datenbankrollen
+
+| Rolle | Wer nutzt sie | Rechte |
+|---|---|---|
+| `hocx` (Owner) | Migration (`deploy.sh`), backup-worker; **im Release 1.9.0 noch im Backend-Container vorhanden** (A-01/F-01, M1 geplant) | Eigentümer, umgeht RLS |
+| `hocx_app` | backend, job-worker, document-worker, media-worker, storage-worker, claude-connector | `NOSUPERUSER NOBYPASSRLS`, RLS über `app.tenant_id`; Start in Produktion bricht ab, wenn die Rolle RLS umgeht (A-02). Ohne gebundenen Mandanten heute fail-open (A-03) |
+| `hocx_abgabebox` | abgabebox-backend | strikte Policies über das Link-Token, spaltenweise Grants |
+| `hocx_photo_worker` | photo-analysis-worker | nur Job-Tabelle und zwei Spalten von `stored_file` |
+| `hocx_geo` | job-worker (Ortsdaten-Import) | nur Zwischenablage + eine `SECURITY DEFINER`-Funktion |
+| Garage-Schlüssel | Haupt-Schlüssel (Backend, Worker – auch photo-analysis-worker, F-04), eingeschränkter Abgabebox-Schlüssel | Bucket `hocx-main` bzw. `hocx-abgabebox` |
 
 ## Assets
 
-- Tenant-Daten (Teilnehmende, Termine, Protokolle, Todos, Listen, Finanzen/Bußgelder)
-- Dateien (`StoredFile`, Fotos, Dokumentvorlagen, Exporte/PDFs)
-- Abgabebox-Uploads (von Dritten ohne Account eingereicht)
-- Zugangsdaten (Passwort-Hashes, Session-Secrets, TOTP-Seeds/WebAuthn-Credentials)
-- Tokens (Session-Token, Public-Share-Token, Submission-Link-Token, Captcha-Session-Token,
-  Invite/Reset-Tokens — genaue Fundstellen: Phase 2)
-- Custom-Domains (Tenant-eigene Domains, Traefik-Dynamic-Config)
-- Storage-Kontingent/Pläne/Pricing (Business-Logic-Asset: Umgehung = finanzieller Schaden)
-- `system_error_log` (kann selbst sensible Stack-Traces/Kontext enthalten — global, nicht
-  tenant-gescoped, siehe Vertiefungskandidat zu `admin-error-log.tsx`)
-- Signierte Deploy-Artefakte (Cosign-Identität, `deploy-code.manifest`)
+- Mandantendaten: Personen, Termine, Protokolle, Pendenzen, Listen, Finanzen/Bussen, Abgaben,
+  Anliegen, Document-Studio-Dokumente, Fotos und **Videos** (inkl. Standort, Kamera-Seriennummer),
+  Einreichungen aus der Abgabebox.
+- Zugangsdaten: Passwort-Hashes, TOTP-Secrets (mit `ADMIN_AUTH_SECRET` verschlüsselt), Passkeys,
+  Gerätepasswörter (CalDAV), OAuth-Tokens der Cloud-Verbindungen (`CLOUD_IMPORT_TOKEN_KEY`),
+  eCamp-Passwörter (`CONNECTIONS_SECRET_KEY`), Claude-Tokens (nur Hash), Speicherprofil-Zugangsdaten
+  (`STORAGE_CREDENTIALS_KEY`), SMTP-Passwort, ntfy- und Status-Token.
+- Öffentliche Tokens (siehe Akteure) und eigene **Mandanten-Domains** (Traefik-Dateiprovider,
+  Zertifikate).
+- Sicherheitsprotokolle: `auth_event`, `audit_log`, `security_incident*`, `system_error_log`,
+  `system_health_event` (Manipulationsschutz fehlt, D-03).
+- Backups (Borg, Storage Box) samt Löschjournal; Notfallmappe.
+- Lieferkette: signierte Images (Cosign, an `main` gebunden), signiertes Deploy-Manifest.
 
-## Trust Boundaries
+## Vertrauensgrenzen
 
 ```
-Browser (Tenant-User)     → frontend (Next.js SSR)      → backend (FastAPI)      → Postgres (hocx_app)
-Browser (Platform-Admin)  → frontend /admin (Next.js)   → backend (FastAPI, separates Admin-Auth) → Postgres
-Browser (anonym)          → abgabebox-frontend (Next.js)→ abgabebox-backend      → Postgres (hocx_abgabebox, restricted)
-backend Background-Loops (10x, in-process)                                       → Postgres (hocx_app)
-photo-analysis-worker (separater Container, kein Netzwerk)                       → Postgres (hocx_photo_worker, restricted)
-                                                                                  → gemeinsamer Storage-Mount (nur lesen/schreiben face_quality_score-Pfad)
-Traefik (TLS-Terminierung, Rate-Limits, Routing)  → alle obigen Services
-CI (GitHub Actions) → GHCR (Images, Cosign-signiert) → deploy.sh auf Host → Docker Compose
+Internet ─► Traefik :443 ─┬─► frontend (Next.js) ─► backend :8000 ─► db (hocx_app, RLS)
+                          ├─► backend /api (inkl. /api/caldav, WebSocket Kollaboration)
+                          ├─► claude-connector (/mcp, /oauth/*, /.well-known/oauth-*) ─► db (hocx_app)
+                          ├─► abgabebox-frontend ─► abgabebox-backend ─► db (hocx_abgabebox)
+                          ├─► Mandanten-Domains (Domain-Bridge, eigene Zertifikate)
+                          └─► docs
+OpenZiti ─► Host 127.0.0.1:8443 ─► Traefik adminsecure ─► admin-frontend / backend /api/admin (Gate-Header)
+Worker (job, document, media, storage, photo-analysis, backup) ─► db, local-s3 (Garage, Netz storage)
+backend ─► docker-socket-proxy (nur GET Container, Netz docker-api)
+backup-worker ─► Storage Box (SSH, append-only-Schlüssel)
+CI (GitHub Actions, Branch-Schutz) ─► GHCR (Cosign) ─► deploy.sh (Signaturprüfung, Digest) ─► Docker Compose
 ```
 
-Wichtig: **Kein zentrales API-Gateway, das Tenant-Scoping erzwingt.** Tenant-Isolation ist
-Konvention in jeder Route/jedem Service (`tenant_id=user.current_tenant_id` muss manuell
-durchgereicht werden), nicht strukturell durch Middleware/Dependency erzwungen. Ebenso keine
-FastAPI-`Depends`-Kette für Rollen-/Feature-Checks — `require_writer(user)` etc. sind normale
-Funktionsaufrufe, die eine Route vergessen kann, ohne dass das auffällt.
+Interne Netze ohne Internet: `cache` (Redis), `docker-api`, `storage` (Garage), `media`
+(media-worker). Netz `default` ist flach und nicht intern (E-02, E-03).
 
-## Security-Invarianten (Hypothesen aus Code, Verifikation läuft in Phase 2/3)
+## Ausgehende Ziele
 
-| # | Invariante | Wo durchgesetzt (Stand Phase 1) | Bekannte Schwachstelle im Mechanismus selbst |
+| Ziel | Dienst | Zweck |
+|---|---|---|
+| Let's Encrypt, Cloudflare-API | traefik | Zertifikate (HTTP-01, DNS-01), auch für Mandanten-Domains |
+| `api.pwnedpasswords.com` | backend | Leak-Prüfung neuer Passwörter (k-Anonymität) |
+| `api.friendlycaptcha.com` | abgabebox-backend | Captcha-Prüfung |
+| Microsoft (`login.microsoftonline.com`, `graph.microsoft.com`), Google (`accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com`, `photospicker.googleapis.com`), Dropbox (`api.dropboxapi.com`, `content.dropboxapi.com`), WebDAV-Hosts der Nutzer (nur https, SSRF-Schutz) | backend, job-worker | Cloud-Import |
+| `app.ecamp3.ch` (`ECAMP3_HOST`) | backend, job-worker | Externe Quelle eCamp |
+| `openholidaysapi.org` (`OPENHOLIDAYS_HOST`) | backend, job-worker | Feiertage und Schulferien |
+| `download.db-ip.com`, `download.geonames.org`, `data.geo.admin.ch` | job-worker | Länder-Geolocation, Ortsdaten |
+| ntfy-Server, SMTP-Server (Konfiguration im Admin-Panel) | backend, job-worker | Alarme, Mails |
+| Hetzner Storage Box (SSH :23) | backup-worker | Offsite-Backup |
+| externes S3 (nur bei externem Speicherprofil) | Worker | Objektspeicher |
+| Mandanten-Domains | backend | Domain-Prüfung |
+| freshclam-Spiegel | clamav | Signaturen |
+
+## Security-Invarianten
+
+| # | Invariante | Durchgesetzt durch | Bekannte Grenze |
 |---|---|---|---|
-| I1 | Rolle wird serverseitig neu aus DB bestimmt, nie aus Client/Token übernommen | `build_current_user` (`security.py:141-165`) | keine bekannt |
-| I2 | Tenant-Isolation bei Modellen mit eigener `tenant_id`-Spalte | `public_id_service.get_by_public_id(..., tenant_id=...)` | wirksam NUR wenn Modell `tenant_id`-Spalte hat |
-| I3 | Tenant-Isolation bei transitiv gescopten Modellen (`ProtocolElement`, `StoredFile`, `ProtocolTodo`, ...) | soll über `access_repository.py`-Checks erfolgen | **stiller No-Op in `get_by_public_id`, wenn Caller den zusätzlichen Check vergisst** — Kernrisiko, Phase 2 |
-| I4 | Rollen-/Feature-Gate pro Route | `require_writer`/`require_admin`/`require_feature(...)`-Aufruf in der Route | kein struktureller Zwang, jede Route kann den Aufruf vergessen |
-| I5 | Platform-Admin getrennt von Tenant-Rollen | separates Model/Auth-System, eigener Traefik-Entrypoint (`adminsecure`) | Detailprüfung `admin.py`/`admin_security.py` steht aus |
-| I6 | Abgabebox: Tenant-Scoping über Link-Token | jede Query in `abgabebox-backend/repository.py` filtert nach `tenant_id` aus aufgelöstem Link | kein Bypass gefunden (Phase 1) |
-| I7 | Storage-Quota race-frei | 2 verschachtelte Advisory-Locks (`serialized_upload`, `tenant_upload_lock`) | Verschachtelung selbst noch nicht auf TOCTOU verifiziert (Phase 2) |
-| I8 | Background-Fehler landen in `system_error_log` | `record_system_error`/`insert_error_log` mit festem `source` | **mind. 1 bekannte Lücke: `photo-analysis-worker` ruft kein Äquivalent auf** |
-| I9 | CAPTCHA fail-closed in Produktion | `captcha_enabled()`-Gate, laut Kommentaren mehrfach bereits gefixt | Bypass-Bedingung bei fehlendem Sitekey noch nicht erneut verifiziert (Phase 2) |
-| I10 | Public-Token sind nicht erratbar | `secrets.token_urlsafe(24)` für Submission-Link | rechnerisch stark; Rate-Limiting/Lockout liegt extern in Traefik-Labels, nicht im App-Code selbst |
-| I11 | Client-Feature-Flags/-Rollen sind nie alleinige Entscheidungsgrundlage | Frontend prüft nur `authenticated`, Backend prüft Rolle/Feature erneut | gilt strukturell nur, wenn I4 für JEDE Route hält — siehe I4 |
+| I1 | Rechte je Request aus der DB, nie aus dem Client | `build_current_user`, `require_permission`, `require_feature` | – |
+| I2 | Jede Route hat eine Prüfung | `test_route_permission_inventory.py`, `permissions/route-map.json` | Ausnahmen begründet in `ALLOWED` |
+| I3 | Zugriff mandantengescoped | `get_by_public_id(..., tenant_id=…)`, RLS als zweite Linie | RLS ohne Kontext offen (A-03), Lint nur diff-basiert (A-07) |
+| I4 | Plattform-Admin getrennt | eigenes Prinzipal, Admin-Gate, OpenZiti, Passkey + Step-up | stateless Session 12 h (B-05) |
+| I5 | Öffentliche Links registriert und widerrufbar | `public_links/providers.py`, `test_public_link_registry.py` | – |
+| I6 | Fremde und fehlende IDs gleich beantwortet | Konvention + Tests; ab 1.9.1 Alarm bei 403/404-Häufung (`authz_probe`) | ID-Enumeration über öffentliche Tokens nicht erkannt (D-01) |
+| I7 | Uploads nur `clean` ausgeliefert | Magic-Bytes, ClamAV, `scan_status`, Rescan | drei Pfade ohne Scan-Status (C-03–C-05) |
+| I8 | Parser isoliert | document-worker (Sandbox), media-worker (Landlock, ohne Netz) | Bild-/Word-Parser im Backend (C-06), document-worker mit Internet (C-01) |
+| I9 | Exporte mit Personendaten nur verschlüsselt | `export_crypto.py` | Ausnahmen SECURITY-RULES 4.4 |
+| I10 | Secrets nur als Dateien, je Dienst nur die nötigen | `docker-compose.release.yml`, `test_release_config.sh` | Backend mit Owner-URL (F-01), Rest F-02 |
+| I11 | Nur signierte Images aus `main` | Cosign-Prüfung in `deploy.sh`, Branch-Schutz | keine SBOM/Provenance (G-06) |
 
-## Bereits bekannte, laut Code/CHANGELOG behobene historische Findings (nicht neu "entdecken")
+## Frühere Fassung
 
-Siehe `STATE.md`, Abschnitt "KRITISCHE ERKENNTNIS" für die vollständige Liste mit
-Fundstellen (Cross-Tenant-PDF-Export, fehlendes Row-Lock bei `collect_fine`, CAPTCHA
-fail-open, Storage-Quota-Race, Admin-Auth-Timing-Seitenkanal, MFA-Lockout-Schutz, u. a.).
-Diese Muster dienen als Suchvorlage für strukturell ähnliche, aber noch nicht gefixte Stellen.
+Die Phase-1-Hypothesen des Audits 2026-09-30 (u. a. I3 «stiller No-op») sind in `FINDINGS.md`
+abgeschlossen; offene Punkte aller Audits stehen in `REGISTER.md`.

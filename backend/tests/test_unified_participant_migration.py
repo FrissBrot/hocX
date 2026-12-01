@@ -3,6 +3,7 @@ import importlib.util
 import uuid
 from pathlib import Path
 
+import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import inspect, text
@@ -41,6 +42,7 @@ def test_remaps_only_participant_references_in_nested_snapshots():
     }
 
 
+@pytest.mark.owner_setup(reason="Migrationstest: Down-/Upgrade und DDL brauchen die Eigentümerrolle")
 def test_migration_preserves_credentials_and_remaps_old_rows():
     schema = f"test_identity_{uuid.uuid4().hex}"
     old_uuid, login_uuid = uuid.uuid4(), uuid.uuid4()

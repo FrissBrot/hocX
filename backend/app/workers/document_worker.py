@@ -3,7 +3,11 @@
 Eigener Container mit Backend-Image (docker-compose*.yml), eigenem Ressourcenbudget und ohne
 eingehende Ports. Mehrere Instanzen sind sicher (FOR UPDATE SKIP LOCKED + Lease, siehe
 app/services/document_processing_service.py). Während voller Wartung werden keine Aufträge
-übernommen. Lebenszeichen und Läufe erscheinen unter /admin/jobs (Job document_worker)."""
+übernommen. Lebenszeichen und Läufe erscheinen unter /admin/jobs (Job document_worker).
+
+Die Kindprozesse (LibreOffice, Poppler, Tesseract, Parser) laufen ab 1.9.1 unter Landlock
+(services/documents/sandbox.py, ``document_confinement``). Fehlt Landlock, verarbeitet der Worker
+wie bisher ohne diese Eingrenzung weiter und meldet das beim Start einmal im Fehlerprotokoll."""
 
 from __future__ import annotations
 
@@ -18,10 +22,11 @@ from datetime import UTC, datetime
 from sqlalchemy import text
 
 from app.core.config import settings
-from app.core.db import SessionLocal, engine
+from app.core.db import engine, system_session
 from app.core.error_log import record_system_error
 from app.core.job_runs import format_job_error, record_job_run
 from app.services import document_processing_service as processing
+from app.services.documents import landlock
 from app.services.maintenance_service import current_effective_state
 
 _logger = logging.getLogger("hocx.document_worker")
@@ -53,7 +58,7 @@ class _LeaseKeeper(threading.Thread):
         while not self.stop.wait(interval):
             _heartbeat()
             try:
-                with SessionLocal() as db:
+                with system_session("worker:document") as db:
                     if not processing.renew_lease(db, self.job_id, self.owner):
                         return
             except Exception:  # noqa: BLE001 - nächster Versuch beim nächsten Intervall
@@ -64,7 +69,7 @@ def run_once(owner: str) -> bool:
     """Bearbeitet höchstens einen Auftrag. True, wenn einer bearbeitet wurde."""
     if current_effective_state().full_active:
         return False
-    with SessionLocal() as db:
+    with system_session("worker:document") as db:
         job_id = processing.claim_next_job(db, owner)
     if job_id is None:
         return False
@@ -72,7 +77,7 @@ def run_once(owner: str) -> bool:
     keeper.start()
     started_at = datetime.now(UTC)
     try:
-        with SessionLocal() as db:
+        with system_session("worker:document") as db:
             outcome = processing.process_job(db, job_id, owner)
         _logger.info("document job %s: %s (%s)", job_id, outcome.status, outcome.result)
         status = "failure" if outcome.status == "failed" else "success"
@@ -84,7 +89,7 @@ def run_once(owner: str) -> bool:
         # Unerwartet (Fehler ausserhalb der Auftragsbehandlung, z. B. DB weg): protokollieren,
         # der Auftrag wird nach Ablauf der Lease erneut übernommen.
         _logger.exception("document job %s: unerwarteter Fehler", job_id)
-        with SessionLocal() as db:
+        with system_session("worker:document") as db:
             record_system_error(db, exc=exc)
         record_job_run(
             JOB_NAME, status="failure", started_at=started_at, finished_at=datetime.now(UTC),
@@ -95,6 +100,21 @@ def run_once(owner: str) -> bool:
     return True
 
 
+def _report_missing_landlock() -> None:
+    """Einmal beim Start: ohne Landlock fehlt den Kindprozessen die Dateisystem-/Netz-Eingrenzung
+    (Zugriff auf /run/secrets und die Speicherpfade wäre bei einer Lücke im Parser möglich)."""
+    if landlock.available():
+        return
+    _logger.error("document-worker: Landlock fehlt - Dokumente werden ohne Landlock-Eingrenzung verarbeitet")
+    try:
+        with system_session("worker:document") as db:
+            record_system_error(
+                db, exc=RuntimeError("document-worker: Landlock-Sandbox nicht verfügbar, Dokumente ohne Eingrenzung verarbeitet")
+            )
+    except Exception:  # noqa: BLE001 - nur Hinweis, der Worker arbeitet weiter
+        _logger.warning("Hinweis «Landlock fehlt» konnte nicht protokolliert werden", exc_info=True)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     owner = f"{socket.gethostname()}:{os.getpid()}:{uuid.uuid4().hex[:6]}"
@@ -102,6 +122,7 @@ def main() -> None:
     signal.signal(signal.SIGTERM, lambda *_: stopping.set())
     signal.signal(signal.SIGINT, lambda *_: stopping.set())
     _logger.info("document-worker %s gestartet", owner)
+    _report_missing_landlock()
     last_heartbeat = 0.0
     while not stopping.is_set():
         now = datetime.now(UTC).timestamp()
@@ -113,7 +134,7 @@ def main() -> None:
         except Exception as exc:  # noqa: BLE001 - z. B. DB nicht erreichbar: weiter versuchen
             _logger.exception("document-worker: Durchlauf fehlgeschlagen")
             try:
-                with SessionLocal() as db:
+                with system_session("worker:document") as db:
                     record_system_error(db, exc=exc)
             except Exception:  # noqa: BLE001
                 pass

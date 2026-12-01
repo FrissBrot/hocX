@@ -1,4 +1,4 @@
-FROM python:3.14-slim@sha256:22eafb370920ad8b429e0aec3fff433e0669968519f5d60469d83729c138b28b
+FROM python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
 
 WORKDIR /app
 
@@ -56,7 +56,21 @@ RUN groupadd --gid 5001 hocx-storage \
 # kann der job-worker (uid 5000) dort schreiben, ohne dass deploy.sh Rechte setzen muss.
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Lockdatei mit SHA-256 je Paket (./scripts/lock-python-deps.sh, G-07). pip selbst wird danach
+# entfernt: die Laufzeit braucht es nicht, und sein mitgeliefertes urllib3/msgpack/setuptools stand
+# im Image-Scan (M4).
+RUN pip install --no-cache-dir --require-hashes -r requirements.txt \
+    && pip uninstall -y pip \
+    && rm -rf /usr/local/lib/python3.14/ensurepip
+
+# Security-Audit M4/G-04: Sicherheitsupdates der Debian-Pakete bei jedem Kandidatenbau, auch wenn
+# das Basis-Image (Digest oben) sie noch nicht enthält. build-test-images.yml setzt
+# OS_UPGRADE_STAMP je Lauf neu - sonst käme diese Schicht aus dem Build-Cache und bliebe alt.
+ARG OS_UPGRADE_STAMP=local
+RUN echo "OS-Updates: ${OS_UPGRADE_STAMP}" \
+    && apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get -y upgrade \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY . .
 

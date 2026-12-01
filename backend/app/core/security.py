@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from fastapi import Cookie, Depends, HTTPException, Request, Response, status
-from sqlalchemy import exists, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -121,21 +121,39 @@ def hash_password(password: str) -> str:
 # against an unknown email takes the same time as one against a real email with a wrong
 # password (audit finding, 2026-08-25: short-circuiting straight past verify_password for
 # a missing account was a measurable, account-enumerating timing side channel).
-DUMMY_PASSWORD_HASH = hash_password("hocx-dummy-password-for-timing-only")
+# Aus einem zufälligen Wert je Prozess (1.9.1): früher aus einem festen, im öffentlichen Repo
+# lesbaren Text - wer den eintippte, «traf» den Dummy-Hash. Die Aufrufer verlassen sich zwar nie
+# allein auf das Ergebnis (Konto muss existieren und einen eigenen Hash haben), aber ein Dummy darf
+# grundsätzlich zu keinem bekannten Passwort passen.
+DUMMY_PASSWORD_HASH = hash_password(base64.b64encode(os.urandom(32)).decode())
+
+
+def _pad_pbkdf2(password: str, iterations: int) -> None:
+    """Zusätzliche PBKDF2-Arbeit ohne Ergebnis (Zeitausgleich, siehe verify_password)."""
+    if iterations > 0:
+        hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), b"hocx-timing-pad!", iterations)
 
 
 def verify_password(password: str, password_hash: str) -> bool:
+    """Prüft ein Passwort gegen einen gespeicherten Hash, immer mit mindestens der Arbeit des
+    aktuellen Verfahrens (1.9.1, kein Konto-Orakel über die Antwortzeit): Hashes aus der Zeit vor
+    der Erhöhung auf PASSWORD_ITERATIONS (390 000) und nicht lesbare Hashes wären sonst messbar
+    schneller als der Dummy-Hash für unbekannte Adressen und verrieten so, dass es das Konto gibt."""
     try:
-        scheme, iterations_raw, salt_raw, digest_raw = password_hash.split("$", 3)
+        scheme, iterations_raw, salt_raw, digest_raw = (password_hash or "").split("$", 3)
         if scheme != PASSWORD_SCHEME:
-            return False
+            raise ValueError("unbekanntes Verfahren")
         iterations = int(iterations_raw)
+        if iterations <= 0:
+            raise ValueError("ungültige Iterationen")
         salt = base64.b64decode(salt_raw.encode("utf-8"))
         expected = base64.b64decode(digest_raw.encode("utf-8"))
     except (ValueError, TypeError):
+        _pad_pbkdf2(password, PASSWORD_ITERATIONS)
         return False
 
     actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
+    _pad_pbkdf2(password, PASSWORD_ITERATIONS - iterations)
     return hmac.compare_digest(actual, expected)
 
 
@@ -366,7 +384,9 @@ def _load_session_rows(db: Session, user_id: int, session_id: uuid.UUID | None):
         select(
             AppUser,
             Tenant,
-            exists().where(UserMfaFactor.user_id == AppUser.id).label("has_mfa_factor"),
+            # Nur Spalte id/user_id (nicht SELECT *): der Claude-Connector (Rolle hocx_connector,
+            # 0371) darf von user_mfa_factor nur diese Spalten lesen
+            select(UserMfaFactor.id).where(UserMfaFactor.user_id == AppUser.id).exists().label("has_mfa_factor"),
             _features_subquery("full").label("features_full"),
             _features_subquery("read_only").label("features_read_only"),
         )
@@ -541,6 +561,9 @@ def get_optional_current_user(
             if grace is not None:
                 current_user.mfa_grace_until = grace
                 bind_tenant_scope(db, current_user.current_tenant_id)
+                from app.auth_security.access_watch import remember_actor
+
+                remember_actor(request, user_id=current_user.user_id, tenant_id=current_user.current_tenant_id, email=current_user.email)
                 return current_user
         if not has_mfa_factor and request is not None:
             # Nur als Grund für get_current_user (klare Fehlermeldung); die Session bleibt
@@ -549,6 +572,10 @@ def get_optional_current_user(
         return None
     # Ab hier sieht die Session per Row-Level-Security nur noch Daten dieses Mandanten.
     bind_tenant_scope(db, current_user.current_tenant_id)
+    # Erkennung nach der Anmeldung (1.9.1, D-01): abgelehnte Zugriffe dieses Kontos zählen
+    from app.auth_security.access_watch import remember_actor
+
+    remember_actor(request, user_id=current_user.user_id, tenant_id=current_user.current_tenant_id, email=current_user.email)
     return current_user
 
 

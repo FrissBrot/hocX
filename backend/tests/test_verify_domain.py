@@ -62,6 +62,7 @@ def _verify(db, sha256: str):
     return _as_abgabebox(db, "SELECT * FROM verify_document(:sha)", {"sha": sha256})
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_verify_document_returns_the_issuers_verify_domain(db, verein):
     tenant, entry = verein
     _domain(db, tenant.id, "verify.tv-seedorf.ch")
@@ -72,6 +73,7 @@ def test_verify_document_returns_the_issuers_verify_domain(db, verein):
     "change",
     ["hidden_identity", "not_booked", "pending", "unhealthy", "app_purpose"],
 )
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_no_redirect_target_unless_every_condition_holds(db, verein, change):
     tenant, entry = verein
     row = _domain(
@@ -93,6 +95,7 @@ def test_no_redirect_target_unless_every_condition_holds(db, verein, change):
     assert verify_domain_service.usable_verify_domain(db, tenant.id) is None
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_verify_site_shows_the_tenant_behind_an_active_verify_domain(db, verein):
     tenant, _ = verein
     _domain(db, tenant.id, "verify.tv-seedorf.ch", healthy=False)
@@ -107,6 +110,7 @@ def test_verify_site_shows_the_tenant_behind_an_active_verify_domain(db, verein)
     assert _as_abgabebox(db, "SELECT * FROM verify_site(:d)", {"d": "verify.tv-seedorf.ch"}) is None
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_verify_site_ignores_other_purposes_and_unknown_hosts(db, verein):
     tenant, _ = verein
     grant_tenant_feature(db, tenant.id, "custom_domain")
@@ -115,6 +119,7 @@ def test_verify_site_ignores_other_purposes_and_unknown_hosts(db, verein):
     assert _as_abgabebox(db, "SELECT * FROM verify_site(:d)", {"d": "unknown.example.ch"}) is None
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_restricted_role_cannot_read_tenant_domain_directly(db, verein):
     from sqlalchemy.exc import ProgrammingError
 

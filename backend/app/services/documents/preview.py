@@ -20,7 +20,7 @@ def render_first_page(pdf: bytes, *, work_dir: Path, limits: sandbox.Limits) -> 
     target = work_dir / "preview"
     sandbox.run(
         ["pdftoppm", "-png", "-f", "1", "-l", "1", "-singlefile", "-scale-to", str(PREVIEW_MAX_PIXELS), str(source), str(target)],
-        work_dir=work_dir, limits=limits,
+        work_dir=work_dir, limits=limits, confine=sandbox.document_confinement(sandbox.TOOL_CONFINEMENT),
     )
     result = target.with_suffix(".png")
     data = result.read_bytes()

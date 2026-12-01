@@ -15,7 +15,7 @@ import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import { formatDateTime, formatTime } from "@/lib/utils/format";
 import type { AlertRuleRow, AlertRuleSeries, AlertRuleState } from "@/types/admin-security";
 
-export const ALERT_RULES = ["stuffing", "spraying", "account_attack", "admin_mfa", "admin_new_device", "blocks", "network", "cross_tenant", "tenant", "limiter"] as const;
+export const ALERT_RULES = ["stuffing", "spraying", "account_attack", "admin_mfa", "admin_new_device", "blocks", "network", "cross_tenant", "tenant", "limiter", "stepup_failures", "authz_probe", "rls_violation", "privileged_new_country"] as const;
 const STATE_FILTERS = ["all", "fired", "near", "quiet"] as const;
 type StateFilter = (typeof STATE_FILTERS)[number];
 const STATE_HEALTH: Record<AlertRuleState, HealthState> = { fired: "critical", near: "warning", quiet: "ok" };
