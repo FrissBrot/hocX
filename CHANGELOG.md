@@ -8,7 +8,7 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
-## [1.9.1]
+## [1.9.1] - 2026-12-01
 
 Sicherheits- und Fehlerbehebungsversion (Security-Audit 2026-11-28, Nachtläufe 2026-11-29 und
 2026-12-01). Keine neuen Funktionen; sichtbar sind nur Hinweise im Adminportal, die Notfallmappe
