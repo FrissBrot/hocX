@@ -5,7 +5,9 @@ einzelnen ``event_tag`` jetzt eine Liste ``event_tags`` (mindestens ein Tag, ein
 Termin erzeugt die Aufgabe genau einmal, weil die Instanz über ``event:<id>`` eindeutig ist).
 
 upgrade: jedes vorhandene ``event_tag`` wird zu ``event_tags`` = [getrimmter Tag] (leerer Tag →
-leere Liste), ``event_tag`` fällt weg. Bestehende Instanzen bleiben gültig (gleicher
+leere Liste), ``event_tag`` fällt weg. Steht nach einem früheren Downgrade noch eine Liste
+``event_tags`` im JSON und ist ``event_tag`` deren erster Eintrag, bleibt die Liste erhalten
+(sonst hat der alte Code den Tag geändert, dann gilt der einzelne Tag). Bestehende Instanzen bleiben gültig (gleicher
 occurrence_key), es entsteht nichts doppelt.
 
 downgrade: genau ein Tag → wieder ``event_tag``, ``event_tags`` fällt weg. Mehrere Tags → der
@@ -38,6 +40,12 @@ def upgrade() -> None:
         SET recurrence_json = (recurrence_json - 'event_tag') || jsonb_build_object(
             'event_tags',
             CASE
+                -- erneutes Upgrade nach einem Downgrade mit mehreren Tags: die erhaltene Liste
+                -- gilt weiter, solange der alte Code den ersten Tag nicht geändert hat
+                WHEN jsonb_typeof(recurrence_json -> 'event_tags') = 'array'
+                     AND jsonb_array_length(recurrence_json -> 'event_tags') > 0
+                     AND recurrence_json -> 'event_tags' -> 0 = recurrence_json -> 'event_tag'
+                THEN recurrence_json -> 'event_tags'
                 WHEN jsonb_typeof(recurrence_json -> 'event_tag') = 'string'
                      AND btrim(recurrence_json ->> 'event_tag') <> ''
                 THEN jsonb_build_array(btrim(recurrence_json ->> 'event_tag'))

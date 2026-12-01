@@ -56,7 +56,8 @@ class TaskPackageRecurrence(BaseModel):
     weekday: int | None = Field(default=None, ge=0, le=6)
     # events: Termine mit einem dieser Tags im Zyklus (einer genügt; ein Termin zählt nur einmal).
     # Früher ein einzelnes event_tag - wird beim Lesen noch angenommen (_legacy_event_tag).
-    event_tags: list[str] | None = None
+    # Deckel schon beim Parsen: die Liste wird vor der Rechteprüfung validiert (Security-Review).
+    event_tags: list[str] | None = Field(default=None, max_length=EVENT_TAGS_MAX * 5)
     # events: Pendenz eines Termins erst X Tage vor dem Termindatum anlegen (None = sofort).
     # strict: "14", 14.0 oder true sind kein gültiger Vorlauf.
     create_days_before: int | None = Field(default=None, ge=0, le=3650, strict=True)
@@ -70,7 +71,7 @@ class TaskPackageRecurrence(BaseModel):
             legacy = data.pop("event_tag")
             if isinstance(legacy, str) and legacy.strip():
                 current = data.get("event_tags")
-                tags = list(current) if isinstance(current, list) else []
+                tags = list(current[: EVENT_TAGS_MAX * 5]) if isinstance(current, list) else []
                 data["event_tags"] = [*tags, legacy]
         return data
 
@@ -80,16 +81,18 @@ class TaskPackageRecurrence(BaseModel):
         if value is None:
             return None
         result: list[str] = []
+        seen: set[str] = set()
         for raw in value:
             tag = raw.strip()
             if not tag:
                 continue
             if len(tag) > EVENT_TAG_MAX_LENGTH:
                 raise ValueError("Termin-Tag ist zu lang")
-            if tag not in result:
+            if tag not in seen:
+                seen.add(tag)
                 result.append(tag)
-        if len(result) > EVENT_TAGS_MAX:
-            raise ValueError(f"Höchstens {EVENT_TAGS_MAX} Termin-Tags")
+                if len(result) > EVENT_TAGS_MAX:
+                    raise ValueError(f"Höchstens {EVENT_TAGS_MAX} Termin-Tags")
         return result
 
     @model_validator(mode="after")
@@ -190,7 +193,7 @@ class TaskPackageUpdate(BaseModel):
 
 
 class TaskPackageDuplicate(BaseModel):
-    name: str = Field(min_length=1)
+    name: str = Field(min_length=1, max_length=200)
 
     _clean_name = field_validator("name")(_clean_package_name)
 

@@ -169,4 +169,6 @@ button.task-package-cell-main { font-weight: 600; text-align: left; }
   .task-package-header-actions { width: 100%; }
   .task-package-switcher-summary { margin-left: 0; }
   .task-package-choice-body { padding-left: var(--space-3); }
+  /* lange Zyklusnamen umbrechen statt über den Kartenrand zu laufen */
+  .task-package-cycle-chip { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
 }

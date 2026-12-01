@@ -5480,25 +5480,12 @@ button.table-row-link.table-row-toggle {
 .todo-check-locked { color: var(--border); cursor: not-allowed; pointer-events: none; }
 .todo-check-locked:hover { color: var(--border); transform: none; }
 
-.todo-row-task-text {
-  font-size: var(--text-base);
-  font-weight: 500;
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* ── Todo/Bussen tables: single-line rows, larger text ───────────── */
 
 .data-table-lg td {
   font-size: var(--text-md);
   white-space: nowrap;
   vertical-align: middle;
-}
-
-.data-table-lg .todo-row-task-text {
-  font-size: var(--text-md);
 }
 
 .data-table-lg .todo-assignee-cell,
@@ -5556,12 +5543,6 @@ button.table-row-link.table-row-toggle {
   width: auto;
   justify-content: flex-start;
   gap: var(--space-1);
-}
-
-.data-table-todos .todo-row-task-text {
-  display: block;
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 
 .data-table-todos .tag-chip {
