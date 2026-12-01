@@ -115,7 +115,9 @@ export function ImportRuleCard({
           <span className="field-label">{t("rules.kind")}</span>
           <Select value={rule.match.kind} onChange={(event) => setMatch({ kind: event.target.value as ImportRule["match"]["kind"] })}>
             <option value="all">{t("options.types.all")}</option>
+            <option value="media">{t("options.types.media")}</option>
             <option value="images">{t("options.types.images")}</option>
+            <option value="videos">{t("options.types.videos")}</option>
             <option value="documents">{t("options.types.documents")}</option>
           </Select>
         </label>

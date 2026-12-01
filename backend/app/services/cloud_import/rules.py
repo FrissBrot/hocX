@@ -5,7 +5,7 @@ Bedingungen einer Regel (alle angegebenen müssen passen):
 - ``path_glob``: Glob auf den relativen Pfad (``*`` innerhalb eines Ordners, ``**`` über Ordner,
   ``?``, ``[abc]``/``[!abc]``). Ein Muster ohne «/» prüft nur den Dateinamen (wie .gitignore).
 - ``name_regex``: regulärer Ausdruck auf den Dateinamen
-- ``kind``: ``all`` | ``images`` | ``documents``
+- ``kind``: ``all`` | ``images`` | ``videos`` | ``media`` (Fotos und Videos) | ``documents``
 
 ReDoS-Schutz (Plan 7.1, User-Entscheid E-7): Regex und Glob laufen ausschliesslich über RE2
 (``google-re2``, lineare Laufzeit, keine Rückverweise/Lookarounds). Globs werden deshalb nach
@@ -33,7 +33,7 @@ from datetime import date
 
 import re2
 
-from app.services.cloud_import.paths import KIND_DOCUMENT, KIND_IMAGE, file_name, folder_segments, normalize_path
+from app.services.cloud_import.paths import KIND_DOCUMENT, KIND_IMAGE, KIND_VIDEO, MEDIA_KINDS, file_name, folder_segments, normalize_path
 
 MAX_RULES = 50
 MAX_GLOB_LENGTH = 300
@@ -46,7 +46,8 @@ MAX_ALBUMS_PER_FILE = 20
 ALBUM_NAME_MAX_LENGTH = 120
 RE2_MAX_MEM = 8 << 20
 
-KINDS = ("all", "images", "documents")
+# Bestandsschutz (1.10): gespeicherte Regeln mit «images» bleiben «nur Fotos»; «media» = Fotos und Videos
+KINDS = ("all", "images", "videos", "media", "documents")
 ACTIONS = ("add_tags", "set_date", "skip", "add_to_album", "folder_to_album")
 FOLDER_LEVELS = ("parent", "top")
 _IMAGE_ONLY_ACTIONS = frozenset({"set_date", "add_to_album", "folder_to_album"})
@@ -334,8 +335,16 @@ def compile_rules(
 
 
 def _applies(rule: CompiledRule, item: ItemInput, name: str) -> bool:
-    kind = "images" if rule.action in _IMAGE_ONLY_ACTIONS else rule.kind
+    # Datum/Album gelten für Galerie-Medien (Fotos und Videos); eine Regel «nur Fotos»/«nur Videos»
+    # bleibt dabei eingeschränkt
+    kind = rule.kind
+    if rule.action in _IMAGE_ONLY_ACTIONS and kind not in ("images", "videos"):
+        kind = "media"
     if kind == "images" and item.kind != KIND_IMAGE:
+        return False
+    if kind == "videos" and item.kind != KIND_VIDEO:
+        return False
+    if kind == "media" and item.kind not in MEDIA_KINDS:
         return False
     if kind == "documents" and item.kind != KIND_DOCUMENT:
         return False
@@ -397,7 +406,7 @@ def evaluate_item(item: ItemInput, rules: list[CompiledRule], *, folder_tags: bo
         tags.extend(auto_folder_tags(item.path))
     result.tags = normalize_tags(tags)
     result.albums = result.albums[:MAX_ALBUMS_PER_FILE]
-    if item.kind != KIND_IMAGE:
+    if item.kind not in MEDIA_KINDS:
         result.date = None
         result.date_source = None
         result.albums = []

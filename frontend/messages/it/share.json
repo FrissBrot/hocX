@@ -46,6 +46,10 @@
     "downloadFile": "Scarica {name}",
     "noPreview": "Per questo file non è disponibile un’anteprima.",
     "filmstrip": "Tutti i file",
-    "footerNoticeFiles": "Questo link è personale. Inoltralo solo alle persone a cui sono destinati i file."
+    "footerNoticeFiles": "Questo link è personale. Inoltralo solo alle persone a cui sono destinati i file.",
+    "videoPreparing": "Il video è in preparazione – apparirà qui a breve.",
+    "videoDownloadOnly": "Questo video non può essere riprodotto qui – puoi scaricarlo.",
+    "zipOmitsVideos": "«Scarica tutto» contiene i video solo fino a 2 GB (e solo quelli già pronti). Scarica gli altri video singolarmente.",
+    "mediaCount": "{count, plural, one {# foto o video} other {# foto e video}}"
   }
 }

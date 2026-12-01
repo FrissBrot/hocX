@@ -743,3 +743,43 @@
     display: none;
   }
 }
+
+/* Videos (1.10): Play-Symbol mit Dauer auf der Kachel, Player in der Vollbild-Ansicht. */
+.public-share-play {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--text) 78%, transparent);
+  color: var(--bg);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.public-share-preview-photo-tile,
+.public-share-preview-photo-row {
+  position: relative;
+}
+
+.public-share-preview-photo-row .public-share-play span {
+  display: none;
+}
+
+.public-share-viewer-video {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow-overlay);
+}
+
+.public-share-hint {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+}

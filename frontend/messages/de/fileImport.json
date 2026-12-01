@@ -89,7 +89,7 @@
       "dropbox": "Ordner aus deiner Dropbox direkt verbinden und in hocX auswählen.",
       "webdav": "Infomaniak kDrive, Nextcloud, SwissDisk oder einen anderen WebDAV-Speicher mit App-Passwort verbinden.",
       "google_drive": "Einzelne Dateien auswählen. Google Docs, Tabellen und Präsentationen kommen als Word, Excel und PowerPoint. Ganze Ordner über Google Takeout.",
-      "google_photos": "Fotos direkt in Google Fotos auswählen. Videos werden nicht übernommen."
+      "google_photos": "Fotos und Videos direkt in Google Fotos auswählen. Videos kommen, sobald Google sie fertig verarbeitet hat."
     },
     "cloudGroup": "Direkt aus der Cloud",
     "cloudPromise": "Nur Lesezugriff · Zugang wird nach dem Import gelöscht",
@@ -111,24 +111,26 @@
       "dropbox": "Ordner und Dateien",
       "webdav": "kDrive, Nextcloud, SwissDisk",
       "google_drive": "einzelne Dateien",
-      "google_photos": "nur Fotos"
+      "google_photos": "Fotos und Videos"
     },
     "chips": {
       "folders": "Ganze Ordner",
-      "imagesDocs": "Bilder & Dokumente",
+      "imagesDocs": "Bilder, Videos & Dokumente",
       "appPassword": "App-Passwort",
       "singleFiles": "Einzelne Dateien",
       "max200": "max. 200 pro Durchgang",
-      "photosOnly": "Nur Fotos",
+      "photosOnly": "Fotos & Videos",
       "googleSelection": "Auswahl bei Google"
     }
   },
   "options": {
     "typeFilter": "Dateitypen",
     "types": {
-      "all": "Bilder und Dokumente",
+      "all": "Bilder, Videos und Dokumente",
       "images": "Nur Bilder",
-      "documents": "Nur Dokumente"
+      "documents": "Nur Dokumente",
+      "videos": "Nur Videos",
+      "media": "Bilder und Videos"
     },
     "includeGps": "GPS-Daten der Bilder übernehmen",
     "folderTags": "Ordnernamen als Tags übernehmen",
@@ -140,7 +142,6 @@
       "pdf": "PDF statt Office-Format"
     },
     "googleExportHint": "Gilt für Google Docs, Tabellen und Präsentationen. Office-Dateien bleiben bearbeitbar, PDF ist ein fester Stand. Zeichnungen kommen immer als PDF.",
-
     "title": "Grundeinstellungen"
   },
   "cancel": {
@@ -217,7 +218,7 @@
     "searchAlbum": "Album suchen",
     "noAlbums": "Keine Alben",
     "newAlbumName": "Name des neuen Albums",
-    "imagesOnly": "Gilt nur für Bilder.",
+    "imagesOnly": "Gilt nur für Bilder und Videos.",
     "folderLevel": "Welcher Ordner",
     "folderLevels": {
       "parent": "Ordner, in dem die Datei liegt",
@@ -272,7 +273,8 @@
     "fromTakeout": "aus Takeout",
     "storage": "Speicher des Vereins",
     "storagePlanned": "{planned} geplant · {free} frei",
-    "startSummary": "{count, plural, one {# Datei} other {# Dateien}} · {size}"
+    "startSummary": "{count, plural, one {# Datei} other {# Dateien}} · {size}",
+    "kindsWithVideos": "{images, plural, one {# Bild} other {# Bilder}}, {videos, plural, one {# Video} other {# Videos}}, {documents, plural, one {# Dokument} other {# Dokumente}}"
   },
   "codes": {
     "too_large": "Zu gross",
@@ -297,12 +299,18 @@
     "not_found": "Beim Cloud-Dienst nicht mehr vorhanden",
     "access_denied": "Kein Zugriff beim Cloud-Dienst",
     "host_not_allowed": "Download-Ziel nicht erlaubt",
-    "download_failed": "Download fehlgeschlagen"
+    "download_failed": "Download fehlgeschlagen",
+    "video_too_large": "Video zu gross (über 1 GB)",
+    "video_not_ready": "Video bei Google noch nicht fertig verarbeitet",
+    "live_photo_clip": "Live-Photo-Video (gehört zum gleichnamigen Bild)",
+    "videos_disabled": "Video-Uploads abgeschaltet",
+    "disk_full": "Zu wenig Speicherplatz auf dem Server"
   },
   "kinds": {
     "image": "Bild",
     "document": "Dokument",
-    "other": "Andere"
+    "other": "Andere",
+    "video": "Video"
   },
   "start": {
     "label": "Import starten",
@@ -503,7 +511,7 @@
       "dropbox": "Melde dich bei Dropbox an. hocX erhält nur Lesezugriff auf Dateien und Ordnerangaben.",
       "webdav": "Gib die Zugangsdaten deines Speichers ein. Verwende ein App-Passwort statt deines normalen Passworts; du kannst es nach dem Import beim Anbieter löschen.",
       "google_drive": "Melde dich bei Google an. hocX sieht danach nur die Dateien, die du im nächsten Schritt in der Google-Auswahl markierst, und nichts sonst aus deinem Drive.",
-      "google_photos": "Melde dich bei Google an. Danach wählst du die Fotos direkt in Google Fotos aus; hocX sieht nur diese Auswahl."
+      "google_photos": "Melde dich bei Google an. Danach wählst du die Fotos und Videos direkt in Google Fotos aus; hocX sieht nur diese Auswahl."
     },
     "roots": {
       "microsoft_me": "Mein OneDrive",
@@ -547,7 +555,7 @@
       "driveHint": "Öffne die Google-Auswahl und markiere die Dateien, die du übernehmen willst (Mehrfachauswahl möglich, höchstens 200 pro Durchgang).",
       "driveFolders": "Ganze Ordner kann Google so nicht freigeben. Dafür einen Takeout-Export erstellen und als ZIP-Archiv importieren.",
       "driveChoose": "In Google Drive auswählen",
-      "photosHint": "Google Fotos öffnet sich in einem neuen Fenster. Wähle dort die Fotos aus und tippe auf «Fertig». Danach geht es hier automatisch weiter.",
+      "photosHint": "Google Fotos öffnet sich in einem neuen Fenster. Wähle dort die Fotos und Videos aus und tippe auf «Fertig». Danach geht es hier automatisch weiter.",
       "photosChoose": "In Google Fotos auswählen",
       "photosRestart": "Auswahl neu starten",
       "photosWaiting": "Warte auf deine Auswahl in Google Fotos …",

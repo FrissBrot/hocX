@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 847 (Plattform-Admin: 231)
+- Routen gesamt: 848 (Plattform-Admin: 231)
 - Mandanten-Routen mit Rechteprüfung: 513
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 103
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 104
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
-- Routen, die Dateiinhalt ausliefern: 33
+- Routen, die Dateiinhalt ausliefern: 34
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -51,6 +51,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/public/customers/logos/{key}.png` | public_catalog.get_public_customer_logo | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/share/{token}/download` | public_share.download_public_share_all | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/download` | public_share.download_public_share_file | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
+| `GET /api/public/share/{token}/files/{file_id}/poster` | public_share.get_public_share_poster | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/thumbnail` | public_share.get_public_share_thumbnail | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/view` | public_share.view_public_share_file | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `POST /api/public/submission-access/download` | public_submission_access.download_submission_file | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
@@ -131,6 +132,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/public/share/{token}` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/download` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/download` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
+| `GET /api/public/share/{token}/files/{file_id}/poster` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/thumbnail` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/view` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `POST /api/public/submission-access/download` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
@@ -585,6 +587,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/public/share/{token}` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/download` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/download` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
+| `GET /api/public/share/{token}/files/{file_id}/poster` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/thumbnail` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/view` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `POST /api/public/submission-access/download` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |

@@ -211,7 +211,7 @@ export function ImportRulesStep({ job, readOnly, onJob, onCancelled }: Props) {
               <li>
                 <span className="file-import-legend-dot file-import-meter-import" aria-hidden="true" />
                 <span><strong>{formatInteger(summary.importable, locale)}</strong> {t("preview.toImport")}</span>
-                <span className="muted">{t("preview.kinds", { images: summary.images, documents: summary.documents })} · {formatFileSize(summary.planned_bytes, locale)}</span>
+                <span className="muted">{(summary.videos ? t("preview.kindsWithVideos", { images: summary.images, videos: summary.videos, documents: summary.documents }) : t("preview.kinds", { images: summary.images, documents: summary.documents }))} · {formatFileSize(summary.planned_bytes, locale)}</span>
               </li>
               <li>
                 <span className="file-import-legend-dot file-import-meter-skip" aria-hidden="true" />

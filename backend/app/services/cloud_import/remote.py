@@ -54,6 +54,10 @@ MAX_SELECTION = 200
 DOWNLOAD_BATCH = 4
 # Höchstens so viele heruntergeladene, noch nicht verarbeitete Dateien je Auftrag (Platte)
 MAX_STAGED_ITEMS = 12
+# Videos (1.10, bis 1 GiB je Datei): zusätzlich ein Byte-Budget je Auftrag und höchstens zwei Videos
+# gleichzeitig heruntergeladen bzw. wartend
+MAX_STAGED_BYTES = 3 * 1024**3
+MAX_STAGED_VIDEOS = 2
 MAX_DOWNLOAD_ATTEMPTS = 5
 MAX_LISTING_ERRORS = 8
 REAUTH_WAIT = timedelta(days=7)
@@ -249,6 +253,7 @@ def _entry(node: Node, path: str) -> jobs._Entry | None:
         path=normalized, size=max(0, int(node.size or 0)), modified_at=node.modified_at,
         provider_item_id=node.item_id or node.ref, provider_drive_id=node.drive_id,
         provider_hash=(node.provider_hash or "")[:200] or None, provider_mime=(node.mime or "")[:200] or None,
+        listing_code=node.listing_code,
     )
 
 
@@ -426,16 +431,21 @@ def download_step(db: Session, job: ImportJob) -> str:
     """Lädt bis zu CLOUD_IMPORT_MAX_PARALLEL_DOWNLOADS Dateien gleichzeitig (Threads nur für den
     Transfer; alle DB-Änderungen im Haupt-Thread). Ergebnis: "downloaded" (mindestens eine
     bereit), "idle" (nichts fällig) oder "paused" (Drosselung, neue Anmeldung nötig)."""
-    staged = db.scalar(
-        select(func.count()).select_from(ImportItem).where(
+    staged, staged_bytes, staged_videos = db.execute(
+        select(
+            func.count(), func.coalesce(func.sum(ImportItem.size_bytes), 0),
+            func.count().filter(ImportItem.kind == paths.KIND_VIDEO),
+        ).select_from(ImportItem).where(
             ImportItem.job_id == job.id, ImportItem.tenant_id == job.tenant_id, ImportItem.status == "staged"
         )
-    ) or 0
+    ).one()
+    staged, staged_bytes, staged_videos = int(staged or 0), int(staged_bytes or 0), int(staged_videos or 0)
     if staged >= MAX_STAGED_ITEMS:
         return "downloaded"
     parallel = _parallel()
     current = jobs.now()
-    items = list(
+    wanted = min(max(DOWNLOAD_BATCH, parallel), MAX_STAGED_ITEMS - staged)
+    candidates = list(
         db.scalars(
             select(ImportItem)
             .where(
@@ -443,11 +453,22 @@ def download_step(db: Session, job: ImportJob) -> str:
                 (ImportItem.next_attempt_at.is_(None)) | (ImportItem.next_attempt_at <= current),
             )
             .order_by(ImportItem.id)
-            .limit(min(max(DOWNLOAD_BATCH, parallel), MAX_STAGED_ITEMS - staged))
+            .limit(wanted)
         )
     )
+    items: list[ImportItem] = []
+    for item in candidates:
+        size = int(item.size_bytes or 0)
+        is_video = item.kind == paths.KIND_VIDEO
+        if is_video and staged_videos >= MAX_STAGED_VIDEOS:
+            break
+        if (staged or items) and staged_bytes + size > MAX_STAGED_BYTES:
+            break
+        items.append(item)
+        staged_bytes += size
+        staged_videos += 1 if is_video else 0
     if not items:
-        return "idle"
+        return "downloaded" if staged else "idle"
     try:
         provider, ctx, _connection_row = context_for(db, job)
         token = ctx.token()  # Refresh hier, im Haupt-Thread

@@ -89,7 +89,7 @@
       "dropbox": "Collega direttamente il tuo Dropbox e scegli le cartelle in hocX.",
       "webdav": "Collega Infomaniak kDrive, Nextcloud, SwissDisk o un altro spazio WebDAV con una password per app.",
       "google_drive": "Scegli singoli file. Documenti, Fogli e Presentazioni Google arrivano come Word, Excel e PowerPoint. Cartelle intere tramite Google Takeout.",
-      "google_photos": "Scegli le foto direttamente in Google Foto. I video non vengono importati."
+      "google_photos": "Scegli foto e video direttamente in Google Foto. I video arrivano non appena Google li ha elaborati."
     },
     "cloudGroup": "Direttamente dal cloud",
     "cloudPromise": "Sola lettura · l'accesso viene eliminato dopo l'importazione",
@@ -111,24 +111,26 @@
       "dropbox": "cartelle e file",
       "webdav": "kDrive, Nextcloud, SwissDisk",
       "google_drive": "singoli file",
-      "google_photos": "solo foto"
+      "google_photos": "foto e video"
     },
     "chips": {
       "folders": "Cartelle intere",
-      "imagesDocs": "Immagini e documenti",
+      "imagesDocs": "Immagini, video e documenti",
       "appPassword": "Password per app",
       "singleFiles": "Singoli file",
       "max200": "max. 200 per volta",
-      "photosOnly": "Solo foto",
+      "photosOnly": "Foto e video",
       "googleSelection": "Selezione su Google"
     }
   },
   "options": {
     "typeFilter": "Tipi di file",
     "types": {
-      "all": "Immagini e documenti",
+      "all": "Immagini, video e documenti",
       "images": "Solo immagini",
-      "documents": "Solo documenti"
+      "documents": "Solo documenti",
+      "videos": "Solo video",
+      "media": "Immagini e video"
     },
     "includeGps": "Mantenere i dati GPS delle immagini",
     "folderTags": "Usare i nomi delle cartelle come tag",
@@ -140,7 +142,6 @@
       "pdf": "PDF invece del formato Office"
     },
     "googleExportHint": "Vale per Google Documenti, Fogli e Presentazioni. I file Office restano modificabili, il PDF è uno stato fisso. I disegni vengono sempre importati come PDF.",
-
     "title": "Impostazioni di base"
   },
   "cancel": {
@@ -217,7 +218,7 @@
     "searchAlbum": "Cerca album",
     "noAlbums": "Nessun album",
     "newAlbumName": "Nome del nuovo album",
-    "imagesOnly": "Vale solo per le immagini.",
+    "imagesOnly": "Vale solo per immagini e video.",
     "folderLevel": "Quale cartella",
     "folderLevels": {
       "parent": "Cartella che contiene il file",
@@ -272,7 +273,8 @@
     "fromTakeout": "da Takeout",
     "storage": "Spazio dell'associazione",
     "storagePlanned": "{planned} previsti · {free} liberi",
-    "startSummary": "{count, plural, one {# file} other {# file}} · {size}"
+    "startSummary": "{count, plural, one {# file} other {# file}} · {size}",
+    "kindsWithVideos": "{images, plural, one {# immagine} other {# immagini}}, {videos, plural, one {# video} other {# video}}, {documents, plural, one {# documento} other {# documenti}}"
   },
   "codes": {
     "too_large": "Troppo grande",
@@ -297,12 +299,18 @@
     "not_found": "Non più presente nel servizio cloud",
     "access_denied": "Nessun accesso presso il servizio cloud",
     "host_not_allowed": "Destinazione di download non consentita",
-    "download_failed": "Download non riuscito"
+    "download_failed": "Download non riuscito",
+    "video_too_large": "Video troppo grande (oltre 1 GB)",
+    "video_not_ready": "Video non ancora elaborato da Google",
+    "live_photo_clip": "Video Live Photo (appartiene all'immagine con lo stesso nome)",
+    "videos_disabled": "Caricamento di video disattivato",
+    "disk_full": "Spazio di archiviazione insufficiente sul server"
   },
   "kinds": {
     "image": "Immagine",
     "document": "Documento",
-    "other": "Altro"
+    "other": "Altro",
+    "video": "Video"
   },
   "start": {
     "label": "Avvia importazione",
@@ -503,7 +511,7 @@
       "dropbox": "Accedi a Dropbox. hocX ottiene solo l’accesso in lettura ai file e ai dati delle cartelle.",
       "webdav": "Inserisci le credenziali del tuo spazio. Usa una password per app invece della tua password abituale; potrai eliminarla presso il fornitore dopo l’importazione.",
       "google_drive": "Accedi con Google. hocX vedrà poi solo i file che selezioni nel passo successivo nel selettore Google, nient’altro del tuo Drive.",
-      "google_photos": "Accedi con Google. Poi scegli le foto direttamente in Google Foto; hocX vede solo questa selezione."
+      "google_photos": "Accedi con Google. Poi scegli foto e video direttamente in Google Foto; hocX vede solo questa selezione."
     },
     "roots": {
       "microsoft_me": "Il mio OneDrive",
@@ -547,7 +555,7 @@
       "driveHint": "Apri il selettore Google e seleziona i file da importare (selezione multipla possibile, al massimo 200 per volta).",
       "driveFolders": "Google non può condividere cartelle intere in questo modo. Crea invece un’esportazione Takeout e importala come archivio ZIP.",
       "driveChoose": "Scegli in Google Drive",
-      "photosHint": "Google Foto si apre in una nuova finestra. Scegli lì le foto e tocca «Fine». Poi qui si prosegue automaticamente.",
+      "photosHint": "Google Foto si apre in una nuova finestra. Scegli lì foto e video e tocca «Fine». Poi qui si prosegue automaticamente.",
       "photosChoose": "Scegli in Google Foto",
       "photosRestart": "Ricomincia la selezione",
       "photosWaiting": "In attesa della tua selezione in Google Foto …",

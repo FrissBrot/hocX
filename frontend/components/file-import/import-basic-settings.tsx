@@ -56,7 +56,9 @@ export function ImportBasicSettings({ source, value, readOnly, onChange }: Props
           <span className="field-label">{t("options.typeFilter")}</span>
           <Select value={value.type_filter} disabled={readOnly} onChange={(event) => onChange({ type_filter: event.target.value as ImportTypeFilter })}>
             <option value="all">{t("options.types.all")}</option>
+            <option value="media">{t("options.types.media")}</option>
             <option value="images">{t("options.types.images")}</option>
+            <option value="videos">{t("options.types.videos")}</option>
             <option value="documents">{t("options.types.documents")}</option>
           </Select>
         </label>

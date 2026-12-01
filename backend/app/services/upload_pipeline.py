@@ -184,7 +184,7 @@ def _sniff_image_mime(content: bytes) -> str | None:
 
 
 def _sniff_live_clip_mime(content: bytes) -> str | None:
-    """Live-Photo-Clip (nach apple_media.transcode_live_clip immer ein MP4)."""
+    """Live-Photo-Clip (MP4/QuickTime nach ftyp-Marke; umgewandelt wird im media-worker)."""
     return "video/mp4" if is_live_clip(content) else None
 
 
@@ -257,6 +257,17 @@ class GalleryZipClip:
 
 
 @dataclass(frozen=True)
+class GalleryZipVideo:
+    """Galerie-Video eines ZIP-Eintrags (1.10). ``extract(Zielordner)`` entpackt es erst bei Bedarf
+    gestreamt auf die Platte (nie in den Speicher, höchstens Grenze+1 Byte) und gibt den Pfad oder
+    einen Ablehnungscode zurück; nur gültig, solange iter_gallery_zip_entries nicht weiterläuft."""
+
+    name: str
+    size: int
+    extract: Callable[[Path], "Path | str"]
+
+
+@dataclass(frozen=True)
 class GalleryZipRejection:
     """Abgelehnter ZIP-Eintrag bzw. ganzes ZIP (Upload-Verlauf: Ablehnungs-Zeile im Vorgang).
     code: too_large, zip_entry_corrupt, not_image, zip_invalid. message: der bisherige Text für
@@ -301,8 +312,9 @@ def inspect_gallery_zip(path: Path) -> int:
         raise HTTPException(400, "ZIP-Datei ist beschädigt oder ungültig") from exc
 
 
-def iter_gallery_zip_entries(path: Path) -> Iterator[tuple[str, bytes] | GalleryZipClip | GalleryZipRejection | str]:
-    """Entpackt einzeln und begrenzt; direkte Bilder und ZIP-Bilder haben dieselbe Grenze.
+def iter_gallery_zip_entries(path: Path) -> Iterator[tuple[str, bytes] | GalleryZipClip | GalleryZipVideo | GalleryZipRejection | str]:
+    """Entpackt einzeln und begrenzt; direkte Bilder und ZIP-Bilder haben dieselbe Grenze. Videos
+    (1.10, nicht als Live-Clip gepaart) kommen als GalleryZipVideo, bis 1 GiB.
     Abgelehnte Einträge kommen als GalleryZipRejection (Upload-Verlauf), reine Hinweise als str."""
     try:
         inspect_gallery_zip(path)
@@ -320,6 +332,13 @@ def iter_gallery_zip_entries(path: Path) -> Iterator[tuple[str, bytes] | Gallery
                 continue
             name = safe_entry_name(info.filename)
             if not name or name.startswith("."):
+                continue
+            if _zip_video_wanted(name):
+                if info.file_size > GALLERY_VIDEO_MAX_BYTES:
+                    yield GalleryZipRejection(name, "too_large", f"{name}: zu gross (maximal {GALLERY_VIDEO_MAX_BYTES // 1024**2} MB), übersprungen", info.file_size)
+                    continue
+                matched_any = True
+                yield GalleryZipVideo(name=name, size=int(info.file_size), extract=lambda target_dir, info=info: _extract_zip_video(archive, info, target_dir))
                 continue
             if info.file_size > GALLERY_DIRECT_IMAGE_MAX_BYTES:
                 yield GalleryZipRejection(name, "too_large", f"{name}: zu gross (maximal 100 MB), übersprungen", info.file_size)
@@ -363,6 +382,43 @@ def iter_gallery_zip_entries(path: Path) -> Iterator[tuple[str, bytes] | Gallery
                 yield "1 Datei ohne Bildinhalt übersprungen (kein Bild)"
             else:
                 yield f"{skipped_non_images} Dateien ohne Bildinhalt übersprungen (kein Bild)"
+
+
+def _zip_video_wanted(name: str) -> bool:
+    from app.core.config import settings
+    from app.services.media_kind import is_gallery_video_name
+
+    return bool(settings.video_uploads_enabled) and is_gallery_video_name(name)
+
+
+def _extract_zip_video(archive: zipfile.ZipFile, info: zipfile.ZipInfo, target_dir: Path) -> "Path | str":
+    """ZIP-Eintrag gestreamt auf die Platte: höchstens Grenze+1 und angegeben+1 Byte (Zip-Bomb)."""
+    import shutil
+
+    target_dir.mkdir(parents=True, exist_ok=True)
+    if shutil.disk_usage(target_dir).free < int(info.file_size) + STAGE_DISK_RESERVE_BYTES:
+        return "disk_full"
+    target = target_dir / f"zip-{uuid4().hex}.video"
+    allowed = min(GALLERY_VIDEO_MAX_BYTES, int(info.file_size)) + 1
+    written = 0
+    try:
+        with archive.open(info) as source, target.open("wb") as sink:
+            while written < allowed:
+                chunk = source.read(min(STAGE_CHUNK_BYTES, allowed - written))
+                if not chunk:
+                    break
+                sink.write(chunk)
+                written += len(chunk)
+    except (zipfile.BadZipFile, zlib.error, OSError, RuntimeError, NotImplementedError, EOFError, ValueError):
+        target.unlink(missing_ok=True)
+        return "zip_entry_corrupt"
+    if written > GALLERY_VIDEO_MAX_BYTES:
+        target.unlink(missing_ok=True)
+        return "too_large"
+    if written > info.file_size:
+        target.unlink(missing_ok=True)
+        return "zip_entry_corrupt"
+    return target
 
 
 STAGE_CHUNK_BYTES = 4 * 1024 * 1024  # 4 MB
