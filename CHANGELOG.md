@@ -191,6 +191,7 @@ Installationen aktualisieren können.
 ### Behoben
 
 - **Pendenzen in Apple Erinnerungen: «Profil laden» auf dem iPhone zeigte `{"detail":"Method Not Allowed"}`.** Safari auf iPhone/iPad (vor allem die Safari-Ansicht nach dem Scan des QR-Codes mit der Kamera) lädt eine Datei aus der Antwort eines Formular-POST offenbar per erneutem GET nach; die Route kannte nur POST. Der POST löst das Einmal-Ticket jetzt ein und leitet auf einen kurzlebigen Download (zufällige ID, 2 Minuten, höchstens 3 Abrufe, verschlüsselt in Redis) um; ein GET auf die alte Adresse führt zurück auf die Seite. Gilt auch für den Mac-Download und den Knopf im Assistenten. Die Seite hinter dem QR-Code lässt das Ticket bis zum Tippen in der Adresszeile, damit «In Safari öffnen» (Kompass-Symbol) es mitnimmt, und erklärt das mit einem Hinweis.
+- Website: Die Protokoll-Vorschau im Kopfbereich wirkte am Desktop zerquetscht. Neben dem Text blendet sie jetzt die Gliederung und die Avatare aus, damit Inhalt und Seitenspalte genug Platz haben.
 
 ### Geändert
 
@@ -205,6 +206,9 @@ Installationen aktualisieren können.
   *Mein Profil*, die globale Suche findet «Verbindungen»); `/connections` leitet dauerhaft (308) auf die neue Seite
   weiter, Anker bleiben erhalten. `/connections/apple-profile` (QR-Code-Ziel), CalDAV-Pfade und
   `/.well-known/caldav` bleiben unverändert.
+- Website als Verkaufsseite für Vereine, Jugendorganisationen, Vorstände und Kommissionen überarbeitet: Nutzen in Alltagssprache statt Werkzeugnamen (keine Begriffe wie BorgBackup, AES, Storage Box, WebDAV, GPS, CSV mehr; die Datensicherung ist jetzt als «verschlüsselte Sicherung an einem zweiten Ort in Deutschland» beschrieben). Neue Abschnitte «Vorher – nachher», «Pendenzen-Board», «Automatisch erledigt» (Wenn/dann je Automatik, «Enthalten ab» aus dem Preiskatalog), «So sieht Ihr Vereinsjahr mit hocX aus», «Abgabebox» (eigener Abschnitt statt Reiter, Ablauf in vier Schritten) und «Echtheitsprüfung» (wie die Prüfung funktioniert, welche Ergebnisse die Prüfseite zeigt, Link zur Prüfseite, falls konfiguriert). «Für wen» mit Anwendungsfällen je Zielgruppe, Sicherheit mit Kinderfotos, Virenprüfung und «kein KI-Training», neue Fragen (nicht technisch, Kosten, Vorstandswechsel, Kinderfotos, Echtheit). Alle vier Sprachen.
+- Website: Standort überall einheitlich «Server und Backups in der EU», keine Namen von Jugendverbänden mehr, und neu der Hinweis, dass zum Benutzerlimit nur Personen mit Login zählen (Preise, Frage «Zählen alle Mitglieder zum Benutzerlimit?», Für wen).
+- Website: Die Produktvorstellung zeigt die Funktionen aus 1.8 und 1.9 jetzt auch ausserhalb der Neuigkeiten. Neuer Abschnitt «Vereinsdaten mit Claude nutzen» (nur lesend, höchstens mit den eigenen Leserechten, je Verbindung eingrenzbar, jederzeit widerrufbar, Freischaltung durch die Organisation; Beispiel-Fragen als Illustration, «Enthalten ab» aus dem Preiskatalog) und neue Frage «Kann ich hocX mit Claude nutzen? Was sieht Claude?». Im Reiter Fotos stehen Videos und die automatische Zuordnung zu Aktivitäten, im Reiter Pendenzen Apple Erinnerungen, in der Kachel Termine Kalender-Abo nach Tags sowie Feiertage und Schulferien.
 
 ### Wichtig beim Update
 
