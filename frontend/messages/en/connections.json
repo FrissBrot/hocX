@@ -1,13 +1,43 @@
 {
-  "page": {
-    "title": "Connections",
-    "description": "Show your events and tasks from hocX in Apple Calendar, Google Calendar or Outlook – and your tasks in Apple Reminders. The calendars update automatically – you keep editing in hocX.",
-    "docsLink": "Learn more in the help"
+  "overview": {
+    "calloutTitle": "Revoking takes effect immediately",
+    "callout": "Anything you revoke stops receiving data right away. After “Sign out everywhere” or a new password, calendar URLs and device passwords no longer work – set them up again here.",
+    "none": "There are no connections you can set up for your account.",
+    "moreTitle": "More connections",
+    "noneYetTitle": "No connections yet",
+    "moreDescription": "Not set up yet. When setting up, you decide which data is shared.",
+    "setup": "Set up",
+    "kinds": {
+      "calendar": {
+        "title": "Calendar subscriptions",
+        "text": "Events and tasks in Apple Calendar, Google Calendar or Outlook.",
+        "description": "Events and tasks as a subscribable calendar. Anyone who knows the secret subscription URL can read it."
+      },
+      "reminders": {
+        "title": "Tasks in Apple Reminders",
+        "text": "Your tasks as a list on iPhone, iPad, Mac or in other task apps."
+      },
+      "claude": {
+        "title": "Claude",
+        "text": "Claude reads minutes or photos you share – read-only and with an expiry date."
+      }
+    }
+  },
+  "summary": {
+    "label": "Data:",
+    "allEvents": "All events",
+    "withHolidays": "with holidays",
+    "withCompleted": "including completed",
+    "openOnly": "open only",
+    "tags": "Tags: {tags}",
+    "allTags": "all tags",
+    "titleOnly": "title and date only",
+    "withDetails": "with description, location and names"
   },
   "status": {
-    "active": "Connected",
+    "active": "Active",
     "invalid": "Invalid",
-    "off": "Not connected"
+    "off": "Not set up"
   },
   "events": {
     "title": "Events",
@@ -31,13 +61,15 @@
     "includeHolidaysHelp": "Imported public and school holidays (Settings › External sources) appear in the subscribed calendar."
   },
   "actions": {
-    "enable": "Create connection",
+    "enable": "Create subscription",
     "apple": "Apple Calendar",
     "google": "Google Calendar",
-    "regenerate": "Generate new URL",
-    "remove": "Remove connection",
-    "more": "More actions",
-    "outlook": "Outlook"
+    "regenerate": "New URL",
+    "remove": "Revoke",
+    "outlook": "Outlook",
+    "settings": "Settings",
+    "hideSettings": "Hide settings",
+    "hideSetup": "Hide setup"
   },
   "url": {
     "label": "Subscription URL",
@@ -52,13 +84,13 @@
     "regenerate": "The current URL will stop working. You will need to set up existing subscriptions in Apple or Google again.",
     "regenerateLabel": "Generate new URL",
     "remove": "The calendar will no longer update in Apple or Google. Remove the subscription there manually as well.",
-    "removeLabel": "Remove"
+    "removeLabel": "Revoke"
   },
   "toasts": {
-    "enabled": "Connection created",
+    "enabled": "Subscription created",
     "saved": "Saved",
     "regenerated": "New URL generated",
-    "removed": "Connection removed",
+    "removed": "Subscription revoked",
     "failed": "That didn't work. Please try again."
   },
   "hint": {
@@ -148,13 +180,13 @@
     },
     "toasts": {
       "saved": "Saved",
-      "removed": "Device removed"
+      "removed": "Device revoked"
     },
     "confirm": {
       "reset": "The previous password will stop working. You will set up the device again (new profile or enter the new password).",
       "resetLabel": "New password",
       "remove": "“{name}” will no longer receive tasks. Also remove the account on the device by hand (Settings › Apps › Reminders › Accounts, or delete the profile).",
-      "removeLabel": "Remove"
+      "removeLabel": "Revoke"
     },
     "status": {
       "invalid": "Set up again",
@@ -164,7 +196,9 @@
     "meta": {
       "lastAccess": "Last fetched: {date} ({client})",
       "neverAccessed": "The device has not fetched the list yet",
-      "tags": "Tags: {tags}"
+      "tags": "Tags: {tags}",
+      "dataLabel": "Data:",
+      "allTags": "all tags"
     },
     "client": {
       "apple": "Apple",
@@ -185,7 +219,7 @@
     "actions": {
       "setupAgain": "Set up again",
       "newPassword": "New password",
-      "remove": "Remove"
+      "remove": "Revoke"
     },
     "wizard": {
       "defaultName": {
@@ -259,7 +293,7 @@
     "intro": "Tap “Load profile”. Then install the profile in Settings – the list appears in Reminders.",
     "load": "Load profile",
     "nothingHappens": "Nothing happens? Tap the compass icon at the bottom right (Open in Safari), then tap “Load profile” again.",
-    "expired": "This link has expired or has already been used. Create a new link in hocX under Connections.",
+    "expired": "This link has expired or has already been used. Create a new link in hocX under “My profile › Connections”.",
     "privacy": "The profile only contains the login details for your task list and can be removed in Settings at any time."
   }
 }

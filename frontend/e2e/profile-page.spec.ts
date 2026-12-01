@@ -90,5 +90,14 @@ for (const width of [1440, 390]) {
     await page.goto("/profile/data");
     await expect(page.getByRole("heading", { name: m.settings.profilePage.data.contentsTitle })).toBeVisible({ timeout: 30_000 });
     await shoot(page, "06-daten", width);
+
+    // Verbindungen (1.9.1): alte Adresse /connections leitet dauerhaft weiter, Anker bleibt erhalten
+    await page.goto("/connections#connections-calendar");
+    await expect(page).toHaveURL(/\/profile\/connections#connections-calendar$/, { timeout: 30_000 });
+    await expect(sections.getByRole("link", { name: new RegExp(m.nav.profileSections.connections) })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { level: 2, name: m.nav.profileSections.connections })).toBeVisible();
+    await expect(page.locator("#connections-calendar")).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await shoot(page, "07-verbindungen", width);
   });
 }

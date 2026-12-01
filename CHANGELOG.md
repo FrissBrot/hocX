@@ -179,6 +179,20 @@ Installationen aktualisieren können.
 
 - **Pendenzen in Apple Erinnerungen: «Profil laden» auf dem iPhone zeigte `{"detail":"Method Not Allowed"}`.** Safari auf iPhone/iPad (vor allem die Safari-Ansicht nach dem Scan des QR-Codes mit der Kamera) lädt eine Datei aus der Antwort eines Formular-POST offenbar per erneutem GET nach; die Route kannte nur POST. Der POST löst das Einmal-Ticket jetzt ein und leitet auf einen kurzlebigen Download (zufällige ID, 2 Minuten, höchstens 3 Abrufe, verschlüsselt in Redis) um; ein GET auf die alte Adresse führt zurück auf die Seite. Gilt auch für den Mac-Download und den Knopf im Assistenten. Die Seite hinter dem QR-Code lässt das Ticket bis zum Tippen in der Adresszeile, damit «In Safari öffnen» (Kompass-Symbol) es mitnimmt, und erklärt das mit einem Hinweis.
 
+### Geändert
+
+- **Mein Profil › Verbindungen.** Die Seite *Verknüpfungen* ist jetzt ein Bereich von *Mein Profil*
+  (`/profile/connections`): Sie zeigt alles, was ausserhalb von hocX mit dem eigenen Konto auf Daten
+  zugreift – Kalender-Abos (Termine, Pendenzen), Geräte für Apple Erinnerungen (CalDAV) und
+  Claude-Verbindungen. Je Eintrag stehen die übertragenen Daten (Umfang, Tags, Feiertage, Abhaken bzw.
+  Bereiche, Personennamen, gültig bis), wann zuletzt abgerufen wurde, und die Aktionen *Widerrufen*,
+  *Neue URL* bzw. *Neues Passwort*/*Neu einrichten*; nicht eingerichtete Arten stehen als kurze Zeile
+  mit *Einrichten* (öffnet Einrichtung bzw. Assistent direkt). Einrichtung, Assistenten und Anleitungen
+  sind unverändert. Der Eintrag *Verknüpfungen* im Benutzermenü und im Handy-Menü entfällt (Zugang über
+  *Mein Profil*, die globale Suche findet «Verbindungen»); `/connections` leitet dauerhaft (308) auf die neue Seite
+  weiter, Anker bleiben erhalten. `/connections/apple-profile` (QR-Code-Ziel), CalDAV-Pfade und
+  `/.well-known/caldav` bleiben unverändert.
+
 ### Wichtig beim Update
 
 - **Keine Handarbeit nötig** (auch von 1.6.x-1.9.0). `scripts/lib/env_migrate.sh` ergänzt

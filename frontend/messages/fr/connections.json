@@ -1,13 +1,43 @@
 {
-  "page": {
-    "title": "Connexions",
-    "description": "Affiche tes événements et tâches hocX dans Apple Calendrier, Google Agenda ou Outlook – et tes tâches dans Apple Rappels. Les calendriers se mettent à jour automatiquement – tu continues à modifier dans hocX.",
-    "docsLink": "En savoir plus dans l'aide"
+  "overview": {
+    "calloutTitle": "La révocation est immédiate",
+    "callout": "Ce que tu révoques ne reçoit plus aucune donnée. Après « Se déconnecter partout » ou un nouveau mot de passe, les URL de calendrier et les mots de passe d'appareil ne sont plus valables – reconfigure-les ici.",
+    "none": "Il n'y a aucune connexion que tu peux configurer pour ton compte.",
+    "moreTitle": "Autres connexions",
+    "noneYetTitle": "Aucune connexion pour l'instant",
+    "moreDescription": "Pas encore configuré. Lors de la configuration, tu décides quelles données sont transmises.",
+    "setup": "Configurer",
+    "kinds": {
+      "calendar": {
+        "title": "Abonnements de calendrier",
+        "text": "Événements et tâches dans Apple Calendrier, Google Agenda ou Outlook.",
+        "description": "Événements et tâches sous forme de calendrier à abonnement. Quiconque connaît l'URL secrète peut le lire."
+      },
+      "reminders": {
+        "title": "Tâches dans Apple Rappels",
+        "text": "Tes tâches sous forme de liste sur iPhone, iPad, Mac ou dans d'autres apps de tâches."
+      },
+      "claude": {
+        "title": "Claude",
+        "text": "Claude lit les procès-verbaux ou photos que tu partages – en lecture seule et avec une date d'expiration."
+      }
+    }
+  },
+  "summary": {
+    "label": "Données :",
+    "allEvents": "Tous les événements",
+    "withHolidays": "avec vacances et jours fériés",
+    "withCompleted": "avec les terminées",
+    "openOnly": "ouvertes seulement",
+    "tags": "Tags : {tags}",
+    "allTags": "tous les tags",
+    "titleOnly": "titre et date seulement",
+    "withDetails": "avec description, lieu et noms"
   },
   "status": {
-    "active": "Connecté",
+    "active": "Actif",
     "invalid": "Non valide",
-    "off": "Non connecté"
+    "off": "Non configuré"
   },
   "events": {
     "title": "Rendez-vous",
@@ -31,13 +61,15 @@
     "includeHolidaysHelp": "Les jours fériés et vacances scolaires importés (Paramètres › Sources externes) apparaissent dans le calendrier abonné."
   },
   "actions": {
-    "enable": "Créer la connexion",
+    "enable": "Créer l'abonnement",
     "apple": "Apple Calendrier",
     "google": "Google Agenda",
-    "regenerate": "Générer une nouvelle URL",
-    "remove": "Supprimer la connexion",
-    "more": "Autres actions",
-    "outlook": "Outlook"
+    "regenerate": "Nouvelle URL",
+    "remove": "Révoquer",
+    "outlook": "Outlook",
+    "settings": "Paramètres",
+    "hideSettings": "Masquer les paramètres",
+    "hideSetup": "Masquer la configuration"
   },
   "url": {
     "label": "URL d'abonnement",
@@ -52,13 +84,13 @@
     "regenerate": "L'URL actuelle ne fonctionnera plus. Vous devrez reconfigurer les abonnements existants dans Apple ou Google.",
     "regenerateLabel": "Générer une nouvelle URL",
     "remove": "Le calendrier ne sera plus mis à jour dans Apple ou Google. Supprimez-y aussi l'abonnement manuellement.",
-    "removeLabel": "Supprimer"
+    "removeLabel": "Révoquer"
   },
   "toasts": {
-    "enabled": "Connexion créée",
+    "enabled": "Abonnement créé",
     "saved": "Enregistré",
     "regenerated": "Nouvelle URL générée",
-    "removed": "Connexion supprimée",
+    "removed": "Abonnement révoqué",
     "failed": "Cela n'a pas fonctionné. Veuillez réessayer."
   },
   "hint": {
@@ -148,13 +180,13 @@
     },
     "toasts": {
       "saved": "Enregistré",
-      "removed": "Appareil retiré"
+      "removed": "Appareil révoqué"
     },
     "confirm": {
       "reset": "L'ancien mot de passe ne fonctionnera plus. Tu reconfigures l'appareil (nouveau profil ou nouveau mot de passe).",
       "resetLabel": "Nouveau mot de passe",
       "remove": "« {name} » ne recevra plus de tâches. Supprime aussi le compte sur l'appareil (Réglages › Apps › Rappels › Comptes, ou supprimer le profil).",
-      "removeLabel": "Retirer"
+      "removeLabel": "Révoquer"
     },
     "status": {
       "invalid": "À reconfigurer",
@@ -164,7 +196,9 @@
     "meta": {
       "lastAccess": "Dernière récupération : {date} ({client})",
       "neverAccessed": "L'appareil n'a pas encore récupéré la liste",
-      "tags": "Tags : {tags}"
+      "tags": "Tags : {tags}",
+      "dataLabel": "Données :",
+      "allTags": "tous les tags"
     },
     "client": {
       "apple": "Apple",
@@ -185,7 +219,7 @@
     "actions": {
       "setupAgain": "Reconfigurer",
       "newPassword": "Nouveau mot de passe",
-      "remove": "Retirer"
+      "remove": "Révoquer"
     },
     "wizard": {
       "defaultName": {
@@ -259,7 +293,7 @@
     "intro": "Touche « Charger le profil ». Installe-le ensuite dans Réglages – la liste apparaît dans Rappels.",
     "load": "Charger le profil",
     "nothingHappens": "Rien ne se passe ? Touche l’icône de boussole en bas à droite (Ouvrir dans Safari), puis à nouveau « Charger le profil ».",
-    "expired": "Ce lien a expiré ou a déjà été utilisé. Crée un nouveau lien dans hocX sous Connexions.",
+    "expired": "Ce lien a expiré ou a déjà été utilisé. Crée un nouveau lien dans hocX sous « Mon profil › Connexions ».",
     "privacy": "Le profil contient uniquement les accès à ta liste de tâches et peut être supprimé à tout moment dans Réglages."
   }
 }

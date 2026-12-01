@@ -54,7 +54,6 @@
   "defaultTenantName": "Mandant",
   "sessionReady": "Bereit",
   "sessionLoading": "Arbeitsbereich wird geladen…",
-  "connections": "Verknüpfungen",
   "taskPackages": "Aufgabenpakete",
   "documentVerification": "Echtheitsprüfung",
   "documentStudio": "Vorlagen",
@@ -95,6 +94,7 @@
     "profile": "Profil",
     "notifications": "Benachrichtigungen",
     "security": "Sicherheit",
+    "connections": "Verbindungen",
     "data": "Meine Daten"
   }
 }

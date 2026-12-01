@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { MobileIcon } from "@/components/mobile/mobile-icons";
@@ -24,9 +24,10 @@ import {
 import { formatDateTime } from "@/lib/utils/format";
 
 /**
- * Abschnitt «Pendenzen in Apple Erinnerungen» unter Verknüpfungen: Einstieg in den Assistenten und
- * je Gerät eine Karte (Status, letzter Abruf, Optionen, neues Passwort, entfernen). Das Wort
- * «CalDAV» steht nur im Kleingedruckten (Plan «Bedienbarkeit»).
+ * Block «Pendenzen in Erinnerungen» unter «Mein Profil › Verbindungen»: Einstieg in den Assistenten
+ * und je Gerät eine Zeile (Status, letzter Abruf, Daten, Optionen, neues Passwort, widerrufen). Das
+ * Wort «CalDAV» steht nur im Kleingedruckten (Plan «Bedienbarkeit»). `autoStart`: über «Einrichten»
+ * geöffnet - Assistent gleich zeigen (Fokus kehrt danach auf den Einstiegsknopf zurück).
  */
 export function RemindersSection({
   initialConnections,
@@ -34,12 +35,14 @@ export function RemindersSection({
   tagOptions,
   mfaActive = false,
   mobile = false,
+  autoStart = false,
 }: {
   initialConnections: CalDavConnection[];
   tenantName: string;
   tagOptions: string[];
   mfaActive?: boolean;
   mobile?: boolean;
+  autoStart?: boolean;
 }) {
   const t = useTranslations("connections.reminders");
   const [items, setItems] = useState<CalDavConnection[]>(initialConnections);
@@ -50,10 +53,18 @@ export function RemindersSection({
     setItems((current) => (current.some((item) => item.id === next.id) ? current.map((item) => (item.id === next.id ? next : item)) : [...current, next]));
   }, []);
 
+  const entryRef = useRef<HTMLButtonElement>(null);
+
   function openWizard(credentials: CalDavCredentials | null = null) {
     setResume(credentials);
     setWizardOpen(true);
   }
+
+  useEffect(() => {
+    if (!autoStart) return;
+    entryRef.current?.focus();
+    setWizardOpen(true);
+  }, [autoStart]);
 
   return (
     <section className={`${mobile ? "mobile-card" : "section-card"} connections-card`} aria-labelledby="connections-reminders-title">
@@ -62,9 +73,9 @@ export function RemindersSection({
           <MobileIcon name="check" size={20} />
         </span>
         <div className="connections-card-heading">
-          <h2 id="connections-reminders-title" className="connections-card-title">
+          <h3 id="connections-reminders-title" className="connections-card-title">
             {t("title")}
-          </h2>
+          </h3>
           <p className="connections-card-description">{t("description")}</p>
         </div>
       </div>
@@ -92,7 +103,7 @@ export function RemindersSection({
         <span className="connections-card-meta reminders-fineprint">
           {t("fineprint")} <DocsLink page="erinnerungen">{t("docsLink")}</DocsLink>
         </span>
-        <button type="button" className="button-primary connections-enable" onClick={() => openWizard()}>
+        <button type="button" ref={entryRef} className="button-primary connections-enable" onClick={() => openWizard()}>
           {items.length > 0 ? t("addDevice") : t("entry")}
         </button>
       </div>
@@ -132,6 +143,7 @@ function ConnectionRow({
   const [busy, setBusy] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const optionsId = `reminders-options-${connection.id}`;
+  const nameId = `reminders-name-${connection.id}`;
 
   const preview = useCallback(
     (selected: string[]) => previewCalDav(connection.todo_scope, selected).then((result) => result.count),
@@ -188,28 +200,30 @@ function ConnectionRow({
     <li className="reminders-row">
       <div className="reminders-row-head">
         <div className="reminders-row-title">
-          <span className="reminders-row-name">{connection.name}</span>
+          <span id={nameId} className="reminders-row-name">{connection.name}</span>
           <Badge variant={invalid ? "danger" : connection.last_accessed_at ? "success" : "neutral"} dot>
             {invalid ? t("status.invalid") : connection.last_accessed_at ? t("status.connected") : t("status.waiting")}
           </Badge>
         </div>
+        <span className="connections-row-scope">
+          <span className="connections-row-scope-label">{t("meta.dataLabel")}</span>{" "}
+          {connection.todo_scope === "mine" ? t("options.scopeMine") : t("options.scopeAll")}
+          {" · "}
+          {connection.filter_tags.length > 0 ? t("meta.tags", { tags: connection.filter_tags.join(", ") }) : t("meta.allTags")}
+          {" · "}
+          {t(`writeState.short.${connection.write_state}`)}
+        </span>
         <span className="connections-card-meta">
           {connection.last_accessed_at
             ? t("meta.lastAccess", { date: formatDateTime(connection.last_accessed_at, locale), client: t(`client.${connection.last_client ?? "other"}`) })
             : t("meta.neverAccessed")}
-        </span>
-        <span className="connections-card-meta">
-          {connection.todo_scope === "mine" ? t("options.scopeMine") : t("options.scopeAll")}
-          {connection.filter_tags.length > 0 ? ` · ${t("meta.tags", { tags: connection.filter_tags.join(", ") })}` : ""}
-          {" · "}
-          {t(`writeState.short.${connection.write_state}`)}
         </span>
       </div>
       {invalid ? <StatusBanner tone="error" message={t("invalid")} /> : null}
       {connection.write_state === "blocked" && connection.allow_complete ? <StatusBanner tone="warning" message={t("writeState.blocked")} /> : null}
       {connection.write_state === "no_permission" && connection.allow_complete ? <StatusBanner tone="warning" message={t("writeState.no_permission")} /> : null}
 
-      <button type="button" className="button-ghost reminders-more-toggle" aria-expanded={optionsOpen} aria-controls={optionsId} onClick={() => setOptionsOpen((value) => !value)}>
+      <button type="button" className="button-ghost reminders-more-toggle" aria-describedby={nameId} aria-expanded={optionsOpen} aria-controls={optionsId} onClick={() => setOptionsOpen((value) => !value)}>
         {optionsOpen ? t("wizard.lessOptions") : t("wizard.moreOptions")}
       </button>
       <fieldset id={optionsId} className="share-metadata-fieldset connections-options" disabled={busy} hidden={!optionsOpen}>
@@ -243,10 +257,10 @@ function ConnectionRow({
       </fieldset>
 
       <div className="connections-card-actions">
-        <button type="button" className="button-ghost" disabled={busy} onClick={() => void reset()}>
+        <button type="button" className="button-ghost" disabled={busy} aria-describedby={nameId} onClick={() => void reset()}>
           {invalid ? t("actions.setupAgain") : t("actions.newPassword")}
         </button>
-        <button type="button" className="button-danger" disabled={busy} onClick={() => void remove()}>
+        <button type="button" className="button-danger" disabled={busy} aria-describedby={nameId} onClick={() => void remove()}>
           {t("actions.remove")}
         </button>
       </div>

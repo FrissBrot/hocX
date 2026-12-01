@@ -97,7 +97,7 @@ Fotoalben) der Termin erscheint.
 - **Kalender** zeigt Monat oder Jahr. Mit der Tastatur wanderst du mit den Pfeiltasten von
   Tag zu Tag.
 - Termine lassen sich im eigenen Kalender abonnieren, siehe
-  [Verknüpfungen (Kalender)](verknuepfungen.md).
+  [Verbindungen und Kalender-Abo](verknuepfungen.md).
 
 ## Rollen und Zusatzfelder {#rollen-und-zusatzfelder}
 

@@ -1,13 +1,43 @@
 {
-  "page": {
-    "title": "Collegamenti",
-    "description": "Mostra i tuoi eventi e compiti di hocX in Apple Calendario, Google Calendar o Outlook – e i tuoi compiti in Apple Promemoria. I calendari si aggiornano automaticamente – le modifiche si fanno sempre in hocX.",
-    "docsLink": "Maggiori informazioni nella guida"
+  "overview": {
+    "calloutTitle": "La revoca ha effetto immediato",
+    "callout": "Ciò che revochi non riceve più dati da subito. Dopo «Esci ovunque» o una nuova password, gli URL del calendario e le password dei dispositivi non valgono più – configurali di nuovo qui.",
+    "none": "Per il tuo account non ci sono collegamenti da configurare.",
+    "moreTitle": "Altri collegamenti",
+    "noneYetTitle": "Ancora nessun collegamento",
+    "moreDescription": "Non ancora configurato. Durante la configurazione decidi quali dati vengono trasmessi.",
+    "setup": "Configura",
+    "kinds": {
+      "calendar": {
+        "title": "Abbonamenti al calendario",
+        "text": "Eventi e compiti in Calendario Apple, Google Calendar o Outlook.",
+        "description": "Eventi e compiti come calendario in abbonamento. Chi conosce l'URL segreto può leggerlo."
+      },
+      "reminders": {
+        "title": "Compiti in Apple Promemoria",
+        "text": "I tuoi compiti come lista su iPhone, iPad, Mac o in altre app di attività."
+      },
+      "claude": {
+        "title": "Claude",
+        "text": "Claude legge verbali o foto che condividi – solo in lettura e con data di scadenza."
+      }
+    }
+  },
+  "summary": {
+    "label": "Dati:",
+    "allEvents": "Tutti gli eventi",
+    "withHolidays": "con vacanze e festivi",
+    "withCompleted": "compresi i completati",
+    "openOnly": "solo aperti",
+    "tags": "Tag: {tags}",
+    "allTags": "tutti i tag",
+    "titleOnly": "solo titolo e data",
+    "withDetails": "con descrizione, luogo e nomi"
   },
   "status": {
-    "active": "Collegato",
+    "active": "Attivo",
     "invalid": "Non valido",
-    "off": "Non collegato"
+    "off": "Non configurato"
   },
   "events": {
     "title": "Appuntamenti",
@@ -31,13 +61,15 @@
     "includeHolidaysHelp": "Le festività e vacanze scolastiche importate (Impostazioni › Fonti esterne) compaiono nel calendario sottoscritto."
   },
   "actions": {
-    "enable": "Crea collegamento",
+    "enable": "Crea abbonamento",
     "apple": "Calendario Apple",
     "google": "Google Calendar",
-    "regenerate": "Genera nuovo URL",
-    "remove": "Rimuovi collegamento",
-    "more": "Altre azioni",
-    "outlook": "Outlook"
+    "regenerate": "Nuovo URL",
+    "remove": "Revoca",
+    "outlook": "Outlook",
+    "settings": "Impostazioni",
+    "hideSettings": "Nascondi impostazioni",
+    "hideSetup": "Nascondi configurazione"
   },
   "url": {
     "label": "URL di sottoscrizione",
@@ -52,13 +84,13 @@
     "regenerate": "L'URL attuale smetterà di funzionare. Dovrai configurare di nuovo le sottoscrizioni esistenti in Apple o Google.",
     "regenerateLabel": "Genera nuovo URL",
     "remove": "Il calendario non verrà più aggiornato in Apple o Google. Rimuovi lì anche la sottoscrizione manualmente.",
-    "removeLabel": "Rimuovi"
+    "removeLabel": "Revoca"
   },
   "toasts": {
-    "enabled": "Collegamento creato",
+    "enabled": "Abbonamento creato",
     "saved": "Salvato",
     "regenerated": "Nuovo URL generato",
-    "removed": "Collegamento rimosso",
+    "removed": "Abbonamento revocato",
     "failed": "Non ha funzionato. Riprova."
   },
   "hint": {
@@ -148,13 +180,13 @@
     },
     "toasts": {
       "saved": "Salvato",
-      "removed": "Dispositivo rimosso"
+      "removed": "Dispositivo revocato"
     },
     "confirm": {
       "reset": "La password attuale smetterà di funzionare. Configurerai di nuovo il dispositivo (nuovo profilo o nuova password).",
       "resetLabel": "Nuova password",
       "remove": "«{name}» non riceverà più compiti. Rimuovi anche l'account sul dispositivo (Impostazioni › App › Promemoria › Account, oppure elimina il profilo).",
-      "removeLabel": "Rimuovi"
+      "removeLabel": "Revoca"
     },
     "status": {
       "invalid": "Da configurare",
@@ -164,7 +196,9 @@
     "meta": {
       "lastAccess": "Ultimo scaricamento: {date} ({client})",
       "neverAccessed": "Il dispositivo non ha ancora scaricato la lista",
-      "tags": "Tag: {tags}"
+      "tags": "Tag: {tags}",
+      "dataLabel": "Dati:",
+      "allTags": "tutti i tag"
     },
     "client": {
       "apple": "Apple",
@@ -185,7 +219,7 @@
     "actions": {
       "setupAgain": "Configura di nuovo",
       "newPassword": "Nuova password",
-      "remove": "Rimuovi"
+      "remove": "Revoca"
     },
     "wizard": {
       "defaultName": {
@@ -259,7 +293,7 @@
     "intro": "Tocca «Carica profilo». Poi installa il profilo in Impostazioni – la lista appare in Promemoria.",
     "load": "Carica profilo",
     "nothingHappens": "Non succede nulla? Tocca l’icona della bussola in basso a destra (Apri in Safari) e poi di nuovo «Carica profilo».",
-    "expired": "Questo link è scaduto o è già stato usato. Crea un nuovo link in hocX sotto Collegamenti.",
+    "expired": "Questo link è scaduto o è già stato usato. Crea un nuovo link in hocX in «Il mio profilo › Collegamenti».",
     "privacy": "Il profilo contiene solo i dati di accesso alla tua lista di compiti e si può rimuovere in qualsiasi momento in Impostazioni."
   }
 }

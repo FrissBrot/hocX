@@ -1,6 +1,6 @@
 # Pendenzen in Apple Erinnerungen {#erinnerungen}
 
-Unter *Verknüpfungen* (Benutzermenü) zeigt hocX deine Pendenzen als eigene Liste in
+Unter *Mein Profil › Verbindungen* zeigt hocX deine Pendenzen als eigene Liste in
 **Apple Erinnerungen** auf iPhone, iPad und Mac – oder in anderen Aufgaben-Apps (Android mit
 DAVx⁵, Thunderbird). Jedes Gerät bekommt eine eigene Verbindung mit eigenem Passwort.
 
@@ -14,8 +14,8 @@ DAVx⁵, Thunderbird). Jedes Gerät bekommt eine eigene Verbindung mit eigenem P
 
 ## Einrichten auf iPhone oder iPad {#iphone}
 
-1. *Verknüpfungen › Pendenzen in Apple Erinnerungen anzeigen* öffnen, *iPhone oder iPad* wählen,
-   *Weiter*. Am Computer erscheint ein QR-Code – mit der Kamera des iPhones scannen. Auf dem
+1. *Mein Profil › Verbindungen*, bei *Pendenzen in Apple Erinnerungen* *Einrichten* (bzw.
+   *Weiteres Gerät verbinden*) wählen, dann *iPhone oder iPad* und *Weiter*. Am Computer erscheint ein QR-Code – mit der Kamera des iPhones scannen. Auf dem
    iPhone selbst direkt *Profil laden* antippen.
 
     ![Profil laden](../assets/erinnerungen/1-profil-laden.svg)
@@ -97,7 +97,7 @@ App erledigt die Pendenz in hocX* einschalten. Dann gilt:
 
 - Jede Verbindung hat einen zufälligen Benutzernamen und ein eigenes Passwort. hocX speichert nur
   einen Hash davon. Das Passwort steht nie in einer Adresse.
-- *Neues Passwort* macht das alte sofort ungültig; *Entfernen* trennt das Gerät. Nach «überall
+- *Neues Passwort* macht das alte sofort ungültig; *Widerrufen* trennt das Gerät. Nach «überall
   abmelden» oder einem Passwortwechsel wird die Verbindung ungültig («Passwort widerrufen – neu
   einrichten»).
 - Vereins-Admins sehen alle Geräte unter *Einstellungen › Zugangslinks*.

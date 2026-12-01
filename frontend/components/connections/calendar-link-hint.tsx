@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { MobileIcon } from "@/components/mobile/mobile-icons";
 import { browserApiFetch } from "@/lib/api/client";
-import { CONNECTIONS_HREF } from "@/lib/calendar-feeds";
+import { connectionsHref } from "@/lib/calendar-feeds";
 import type { CalendarFeed, CalendarFeedKind } from "@/types/api";
 
 /** Dezenter Hinweis auf den Termine-/Todos-Seiten, dass sich die Liste mit Apple/Google Kalender
@@ -35,7 +35,7 @@ export function CalendarLinkHint({ kind, mobile = false }: { kind: CalendarFeedK
 
   if (linked) {
     return (
-      <Link href={CONNECTIONS_HREF as Route} className={className}>
+      <Link href={connectionsHref("calendar") as Route} className={className}>
         <MobileIcon name="check" size={14} strokeWidth={2.4} className="calendar-link-hint-icon" />
         <span>{t("linked")}</span>
         <span className="calendar-link-hint-action">{t("manage")}</span>
@@ -44,7 +44,7 @@ export function CalendarLinkHint({ kind, mobile = false }: { kind: CalendarFeedK
   }
 
   return (
-    <Link href={CONNECTIONS_HREF as Route} className={className}>
+    <Link href={connectionsHref("calendar") as Route} className={className}>
       <MobileIcon name="calendar" size={14} strokeWidth={2.2} className="calendar-link-hint-icon" />
       <span>{t(kind)}</span>
       <span className="calendar-link-hint-action">
