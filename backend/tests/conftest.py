@@ -85,6 +85,19 @@ def db():
         if transaction.nested and not transaction._parent.nested:
             sess.begin_nested()
 
+    if os.environ.get("HOCX_TEST_RLS") == "1":
+        from app.core.tenant_scope import SYSTEM_SCOPE_KEY, TENANT_SCOPE_KEY, _apply, _apply_system
+
+        @event.listens_for(session, "after_begin")
+        def _forget_stale_scope(sess, _transaction, connection):
+            # In Produktion endet set_config(..., true) mit dem Commit. Hier gibt ein Commit nur den
+            # SAVEPOINT frei, die äussere Transaktion bleibt - eine nach dem Commit aufgehobene
+            # Bindung (bind_tenant_scope(db, None) in Jobs) bliebe sonst auf der Verbindung stehen.
+            if sess.info.get(TENANT_SCOPE_KEY) is None:
+                _apply(connection, None)
+            if sess.info.get(SYSTEM_SCOPE_KEY) is None:
+                _apply_system(connection, None)
+
     try:
         yield session
     finally:
