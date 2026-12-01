@@ -47,6 +47,7 @@ ALLOWED = {
     "users.get_me": "eigenes Konto",
     "users.list_my_sessions": "eigene Sitzungen (Angemeldete Geräte)",
     "users.list_my_devices": "eigene bekannte Geräte",
+    "users.list_my_security_activity": "eigene Sicherheitsaktivität (nur eigenes Konto)",
     "users.revoke_my_device": "eigenes bekanntes Gerät vergessen, fremde ergeben 404",
     "users.revoke_my_session": "eigene Sitzung beenden, fremde ergeben 404",
     "users.revoke_my_other_sessions": "eigene übrige Sitzungen beenden",

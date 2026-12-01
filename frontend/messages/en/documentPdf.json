@@ -999,6 +999,15 @@
         "secret_unreadable": "The stored password could no longer be read and has been deleted. Enter it again to continue.",
         "creator_no_permission": "You may no longer manage external sources; the stored password has been deleted. A person with this permission can take over the connection."
       }
+    },
+    "mfaNotice": {
+      "subject": "{tenant}: Sign-in not completed",
+      "title": "Sign-in not completed",
+      "intro": "The correct password for your account at {tenant} was entered on a device we don't know yet. The sign-in was not completed at the second factor:",
+      "row": "Unsuccessful attempts at the second factor: {count}",
+      "calm": "This happens easily, for example with a mistyped code or when your phone isn't at hand. If it was you, there is nothing to do. Your second factor held the sign-in back.",
+      "hint": "Wasn't you? Then change your password and sign out any sessions you don't recognise under «Signed-in devices».",
+      "action": "Change password or end sessions"
     }
   },
   "eventField": {

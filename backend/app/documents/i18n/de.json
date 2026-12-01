@@ -629,6 +629,15 @@
       "validUntil": "Gültig bis {time} Uhr",
       "validityShort": "{minutes} Minuten · nur einmal verwendbar"
     },
+    "mfaNotice": {
+      "action": "Passwort ändern oder Sitzungen beenden",
+      "calm": "Das passiert schnell, zum Beispiel bei einem vertippten Code oder wenn das Handy gerade nicht zur Hand ist. Warst du das, ist nichts zu tun. Dein zweiter Faktor hat die Anmeldung zurückgehalten.",
+      "hint": "Warst du das nicht? Dann ändere dein Passwort und melde unter «Angemeldete Geräte» die Sitzungen ab, die du nicht kennst.",
+      "intro": "Für dein Konto bei {tenant} wurde auf einem Gerät, das wir noch nicht kennen, das richtige Passwort eingegeben. Beim zweiten Faktor wurde die Anmeldung aber nicht abgeschlossen:",
+      "row": "Erfolglose Versuche beim zweiten Faktor: {count}",
+      "subject": "{tenant}: Anmeldung nicht abgeschlossen",
+      "title": "Anmeldung nicht abgeschlossen"
+    },
     "noLoginHint": "Fragen zu dieser Nachricht? Wende dich an {tenant}.",
     "platform": {
       "announcementFallbackSubject": "Mitteilung des Betreibers",

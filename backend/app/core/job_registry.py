@@ -130,6 +130,8 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("storage_purge", "storage", 1),
     # Anmeldeschutz: Sicherheitsereignisse nach Frist löschen, Sessions/Geräte aufräumen, Zähler ohne TTL
     _loop("auth_security_maintenance", "cleanup", 60),
+    # Anmeldung am zweiten Faktor abgebrochen: abgelaufene Login-Tickets als neutrales Ereignis erfassen
+    _loop("auth_mfa_abandoned", "maintenance", 1),
     # Vorfälle des Anmeldeschutzes nach 365 Tagen ohne Aktivität löschen (täglich)
     _loop("security_incident_retention", "cleanup", 24 * 60),
     # Verzeichnis der Datenschutzverletzungen: abgeschlossene Einträge nach 5 Jahren löschen (täglich)

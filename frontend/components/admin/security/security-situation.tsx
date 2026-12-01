@@ -322,6 +322,13 @@ function Kpis({ situation }: { situation: SecuritySituation }) {
           <dd>{number(situation.totals.successes)} <span className={`stat-tile-delta stat-tile-delta-${successes.tone}`}>{successes.text}</span></dd>
         </div>
         <div>
+          <dt>{t("mfaIncomplete", { range: rangeLabel })}</dt>
+          <dd>
+            <Link href={"/admin/security/events?type=login.mfa.incomplete" as Route}>{number(situation.totals.mfa_incomplete ?? 0)}</Link>{" "}
+            <span className="muted">{t("mfaIncompleteHint")}</span>
+          </dd>
+        </div>
+        <div>
           <dt>{t("mtta")}</dt>
           <dd>{durationText(stats.mtta_seconds)} <span className="muted">{t("mttaHint", { days: stats.days })}</span></dd>
         </div>

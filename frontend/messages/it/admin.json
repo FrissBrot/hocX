@@ -747,6 +747,10 @@
       "privacy_breach_retention": {
         "title": "Conservazione del registro delle violazioni",
         "description": "Elimina le voci chiuse del registro delle violazioni dei dati 5 anni dopo la chiusura o l’ultima notifica (giornaliero)."
+      },
+      "auth_mfa_abandoned": {
+        "title": "Registrare gli accessi interrotti",
+        "description": "Ogni minuto: registra come evento di sicurezza neutro i ticket di accesso scaduti dopo una password corretta senza secondo fattore (nessun allarme, nessuna e-mail)."
       }
     },
     "kpis": {

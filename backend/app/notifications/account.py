@@ -574,6 +574,8 @@ def login_items_for(db: Session, notifications: list, recipient_id: int, **_) ->
             "device": (payload.get("device") or "")[:64] or None,
             "reasons": [str(reason)[:32] for reason in payload.get("reasons") or []][:8],
             "count": int(payload.get("count") or 0),
+            # Ländercode (notify._payload); render._render_login zeigt den übersetzten Namen
+            "country": str(payload.get("country") or "")[:2] or None,
         }
     return items
 

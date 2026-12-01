@@ -251,5 +251,30 @@
   "mfaFactorName": {
     "totp": "App di autenticazione",
     "webauthn": "Passkey"
+  },
+  "activity": {
+    "title": "Attività di sicurezza",
+    "description": "Accessi e modifiche al tuo account negli ultimi 30 giorni.",
+    "columns": {
+      "time": "Ora",
+      "event": "Evento",
+      "device": "Dispositivo"
+    },
+    "empty": "Nessuna voce negli ultimi 30 giorni.",
+    "loadFailed": "Impossibile caricare l'attività di sicurezza.",
+    "kinds": {
+      "login_success": "Accesso",
+      "login_mfa_incomplete": "Accesso non completato – secondo fattore",
+      "password_change": "Password modificata",
+      "reset_complete": "Password reimpostata",
+      "mfa_enroll": "Secondo fattore aggiunto",
+      "mfa_remove": "Secondo fattore rimosso"
+    },
+    "reasons": {
+      "wrong_code": "Password corretta, codice errato",
+      "passkey_failed": "Password corretta, passkey non confermata",
+      "abandoned": "Password corretta, accesso interrotto"
+    },
+    "incompleteHelp": "Succede facilmente, per esempio con un codice digitato male o una finestra passkey annullata. Non eri tu? Allora cambia la password."
   }
 }

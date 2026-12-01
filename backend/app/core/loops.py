@@ -427,6 +427,15 @@ async def auth_security_maintenance_loop() -> None:
     await run_advisory_locked_loop(name="auth_security_maintenance", interval_seconds=60 * 60, task=_task)
 
 
+async def auth_mfa_abandoned_loop() -> None:
+    """Login-Tickets, die ohne erfolgreichen zweiten Faktor abgelaufen sind, als neutrales Ereignis
+    ``login.mfa.incomplete`` (Grund ``abandoned``) erfassen (1.10, app/auth_security/mfa_incomplete.py).
+    Kein Alarm, keine Mail."""
+    from app.auth_security import mfa_incomplete
+
+    await run_advisory_locked_loop(name="auth_mfa_abandoned", interval_seconds=60, task=mfa_incomplete.sweep)
+
+
 async def security_incident_retention_loop() -> None:
     """Vorfälle des Anmeldeschutzes samt Zeitleiste und Notizen nach security_incident_retention_days
     (365 Tage ab letzter Aktivität, Plan 1.6) löschen (Datenschutz)."""
@@ -540,6 +549,7 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     document_sync_loop,
     storage_purge_loop,
     auth_security_maintenance_loop,
+    auth_mfa_abandoned_loop,
     security_incident_retention_loop,
     privacy_breach_retention_loop,
     password_breach_recheck_loop,

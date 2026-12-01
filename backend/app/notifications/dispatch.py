@@ -43,6 +43,7 @@ ITEM_LOADERS = {
     "account.email_changed": account.email_changed_items_for,
     "account.login_notice": account.login_items_for,
     "account.login_alert": account.login_items_for,
+    "account.mfa_notice": account.login_items_for,
     "security.incident_notice": account.incident_notice_items_for,
     "export": exports.items_for,
     "fine.upcoming": fines.upcoming_items_for,

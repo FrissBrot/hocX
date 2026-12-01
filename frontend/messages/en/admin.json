@@ -747,6 +747,10 @@
       "privacy_breach_retention": {
         "title": "Data breach register retention",
         "description": "Deletes closed entries in the data breach register 5 years after closure or the last notification (daily)."
+      },
+      "auth_mfa_abandoned": {
+        "title": "Record abandoned sign-ins",
+        "description": "Every minute: records sign-in tickets that expired after a correct password without a second factor as a neutral security event (no alert, no email)."
       }
     },
     "kpis": {

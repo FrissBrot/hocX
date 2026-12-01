@@ -95,6 +95,16 @@ Ausbau des Adminportals. Enthält alle Korrekturen aus 1.9.1.
 - **Geänderte Unterauftragsbearbeiter: einmaliges Popup** zusätzlich zur Mail (Migration
   `0430_legal_notice_ack`).
 
+**Anmeldung und Sicherheit**
+
+- **Mein Profil › Sicherheit › Sicherheitsaktivität:** Anmeldungen, Passwort- und Faktor-Änderungen
+  der letzten 30 Tage mit Zeit, Gerät und Land. Neu erscheint dort neutral «Anmeldung nicht
+  abgeschlossen – zweiter Faktor» (Passwort richtig, Code falsch, Passkey nicht bestätigt oder
+  abgebrochen) mit dem Hinweis «Warst du das nicht? Dann ändere dein Passwort.».
+- **Plattform-Admin › Sicherheit › Ereignisse:** Ereignistypen übersetzt (Code klein darunter),
+  neuer Typ «Anmeldung nicht abgeschlossen – zweiter Faktor» mit Grund filterbar; im Lagebild als
+  neutrale Zahl unter «Weitere Kennzahlen» ohne Warnstatus.
+
 **Externe Quellen**
 
 - **Verlauf der Abgleiche** je Verbindung (eCamp und Feiertage) mit Zeitpunkt, Auslöser, Ergebnis,
@@ -211,6 +221,19 @@ Ausbau des Adminportals. Enthält alle Korrekturen aus 1.9.1.
   Videostart im Limit; nur Folgeanfragen bis 8 MiB zählen nicht.
 - **Videos: grosse Standortangaben** (über 4 KiB oder ungewöhnlich verpackt) führen in Galerie und
   Abgabebox zur bereinigten Fassung, statt im Original stehen zu bleiben.
+- Nach richtigem Passwort gescheiterter oder abgebrochener zweiter Faktor wird als eigenes
+  Ereignis `login.mfa.incomplete` erfasst (Ergebnis `info`, Grund `wrong_code`/`passkey_failed`/
+  `abandoned`, bekanntes/unbekanntes Gerät, ohne Personendaten im Klartext). Bewusst kein Alarm:
+  keine Alarmregel, kein ntfy, kein Vorfall, kein Einfluss auf Warnfarben, Fehlversuch-Zähler oder
+  Sperren; bestehende Regeln (account_attack, admin_mfa) bleiben unverändert. Abbrüche erkennt der
+  neue Job `auth_mfa_abandoned` (jede Minute, Redis-Merkliste nur mit Hash des Login-Tickets).
+- Ruhige Hinweis-Mail «Anmeldung nicht abgeschlossen» nur im klaren Fall: mindestens 3 falsche
+  Codes bzw. Passkey-Fehler nach richtigem Passwort von einem unbekannten Gerät innerhalb von 24 h,
+  höchstens einmal pro Woche und Konto, mit Link zu Passwort ändern und Sitzungen beenden.
+  Abschaltbar über «Anmeldung von neuem Gerät» (Kategorie `security_logins`); ein Abbruch allein
+  löst nie eine Mail aus. Kein automatischer Passwort-Reset, keine zusätzliche Sperre.
+- Anmeldehinweis-Mails zeigen das Land jetzt auch tatsächlich an (der Ländercode wurde gespeichert,
+  aber beim Versand nicht weitergegeben).
 
 ### Wichtig beim Update
 

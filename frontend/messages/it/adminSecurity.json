@@ -147,7 +147,46 @@
     "blocked": "Rete bloccata.",
     "blockTitle": "Blocca la rete {net}",
     "blockDescription": "Blocco manuale (livello 5) della rete di questo evento (IPv4 /24, IPv6 /48). Confermato con passkey e registrato nel log di audit. Gli admin della piattaforma restano esclusi.",
-    "blockShared": "Da questa rete sono arrivati {count, plural, one {# evento} other {# eventi}} in ±{hours} h. Una rete condivisa (NAT aziendale, proxy, scuola) blocca tutte le persone senza dispositivo noto."
+    "blockShared": "Da questa rete sono arrivati {count, plural, one {# evento} other {# eventi}} in ±{hours} h. Una rete condivisa (NAT aziendale, proxy, scuola) blocca tutte le persone senza dispositivo noto.",
+    "types": {
+      "login_password": "Verifica della password",
+      "login_locked": "Tentativo bloccato",
+      "login_challenge": "Verifica aggiuntiva",
+      "login_mfa_totp": "Secondo fattore: codice (TOTP)",
+      "login_mfa_passkey": "Secondo fattore: passkey",
+      "login_mfa_incomplete": "Accesso non completato – secondo fattore",
+      "login_success": "Accesso",
+      "mfa_enroll": "Secondo fattore aggiunto",
+      "mfa_remove": "Secondo fattore rimosso",
+      "mfa_setup_skipped": "Configurazione MFA saltata",
+      "session_revoke": "Sessioni terminate",
+      "session_logout": "Disconnessione",
+      "reset_request": "Reimpostazione della password richiesta",
+      "reset_complete": "Password reimpostata",
+      "password_change": "Password modificata",
+      "token_invalid": "Link o procedura non validi",
+      "block_set": "Blocco impostato",
+      "block_clear": "Blocco rimosso",
+      "device_revoke": "Dispositivo dimenticato",
+      "stepup_success": "Conferma",
+      "stepup_failure": "Conferma non riuscita",
+      "stepup_required": "Conferma richiesta",
+      "ratelimit_backend_error": "Errore del limitatore",
+      "admin_login_password": "Admin: verifica della password",
+      "admin_login_mfa": "Admin: secondo fattore",
+      "admin_login_success": "Admin: accesso",
+      "admin_mfa_enroll": "Admin: secondo fattore aggiunto",
+      "admin_mfa_remove": "Admin: secondo fattore rimosso",
+      "admin_stepup": "Admin: conferma",
+      "admin_logout": "Admin: disconnessione",
+      "access_denied_burst": "Molti accessi negati",
+      "access_rls_violation": "Violazione di accesso al database"
+    },
+    "incompleteReasons": {
+      "wrong_code": "codice errato",
+      "passkey_failed": "passkey non confermata",
+      "abandoned": "interrotto"
+    }
   },
   "blocks": {
     "title": "Blocchi",
@@ -734,7 +773,9 @@
       "vsPrevious": "{change} % rispetto al periodo precedente ({previous})",
       "noPrevious": "Periodo precedente: {previous}",
       "sparkLabel": "Andamento: {label}",
-      "moreLabel": "Altri indicatori"
+      "moreLabel": "Altri indicatori",
+      "mfaIncomplete": "Non completati al secondo fattore {range}",
+      "mfaIncompleteHint": "Password corretta, codice errato o interrotto – di solito innocuo"
     },
     "queue": {
       "title": "Incidenti",

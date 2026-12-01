@@ -251,5 +251,30 @@
   "mfaFactorName": {
     "totp": "Authenticator app",
     "webauthn": "Passkey"
+  },
+  "activity": {
+    "title": "Security activity",
+    "description": "Sign-ins and changes to your account in the last 30 days.",
+    "columns": {
+      "time": "Time",
+      "event": "Event",
+      "device": "Device"
+    },
+    "empty": "No entries in the last 30 days.",
+    "loadFailed": "Security activity could not be loaded.",
+    "kinds": {
+      "login_success": "Sign-in",
+      "login_mfa_incomplete": "Sign-in not completed – second factor",
+      "password_change": "Password changed",
+      "reset_complete": "Password reset",
+      "mfa_enroll": "Second factor added",
+      "mfa_remove": "Second factor removed"
+    },
+    "reasons": {
+      "wrong_code": "Correct password, wrong code",
+      "passkey_failed": "Correct password, passkey not confirmed",
+      "abandoned": "Correct password, sign-in abandoned"
+    },
+    "incompleteHelp": "This happens easily, for example with a mistyped code or a cancelled passkey dialog. Wasn't you? Then change your password."
   }
 }

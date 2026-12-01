@@ -16,7 +16,7 @@ from app.auth_security.step_up import ADMIN, MFA, require_recent_auth
 from app.core.security import CurrentUser, get_current_user, issue_locale_cookie, issue_session_cookie, require_permission
 from app.models import AuthSession
 from app.models.entities import AppUser, Tenant, UserMfaFactor
-from app.schemas.step_up import KnownDeviceRead, SessionDeviceRead, SessionListRead
+from app.schemas.step_up import KnownDeviceRead, SecurityActivityItemRead, SessionDeviceRead, SessionListRead
 from app.schemas.mfa import (
     PasskeyRegistrationComplete,
     PasskeyRegistrationStartRead,
@@ -442,6 +442,16 @@ def list_my_devices(request: Request, db: Session = Depends(get_db), user: Curre
                         last_seen_at=row.last_seen_at, current=row.device_hash in current_hashes, country=row.last_country)
         for row in devices.list_active(db, user.user_id)
     ]
+
+
+@router.get("/me/security-activity", response_model=list[SecurityActivityItemRead])
+def list_my_security_activity(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Eigene Sicherheitsaktivität der letzten 30 Tage (1.10): Anmeldungen, nicht abgeschlossene
+    Anmeldungen am zweiten Faktor, Passwort- und Faktor-Änderungen - nur eigene Daten (Konto und
+    Mandant gefiltert, zusätzlich RLS), ohne Netz-/Geräte-Pseudonyme."""
+    from app.auth_security import mfa_incomplete
+
+    return mfa_incomplete.profile_activity(db, user_id=user.user_id, tenant_id=user.current_tenant_id)
 
 
 @router.delete("/me/devices/{device_id}", status_code=status.HTTP_204_NO_CONTENT)

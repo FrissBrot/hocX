@@ -999,6 +999,15 @@
         "secret_unreadable": "Das gespeicherte Passwort liess sich nicht mehr lesen und wurde gelöscht. Gib es neu ein, um fortzufahren.",
         "creator_no_permission": "Du darfst externe Quellen nicht mehr verwalten; das gespeicherte Passwort wurde gelöscht. Eine Person mit diesem Recht kann die Verbindung übernehmen."
       }
+    },
+    "mfaNotice": {
+      "subject": "{tenant}: Anmeldung nicht abgeschlossen",
+      "title": "Anmeldung nicht abgeschlossen",
+      "intro": "Für dein Konto bei {tenant} wurde auf einem Gerät, das wir noch nicht kennen, das richtige Passwort eingegeben. Beim zweiten Faktor wurde die Anmeldung aber nicht abgeschlossen:",
+      "row": "Erfolglose Versuche beim zweiten Faktor: {count}",
+      "calm": "Das passiert schnell, zum Beispiel bei einem vertippten Code oder wenn das Handy gerade nicht zur Hand ist. Warst du das, ist nichts zu tun. Dein zweiter Faktor hat die Anmeldung zurückgehalten.",
+      "hint": "Warst du das nicht? Dann ändere dein Passwort und melde unter «Angemeldete Geräte» die Sitzungen ab, die du nicht kennst.",
+      "action": "Passwort ändern oder Sitzungen beenden"
     }
   },
   "eventField": {

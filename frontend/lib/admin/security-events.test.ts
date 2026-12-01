@@ -5,6 +5,8 @@ import {
   eventApiQuery,
   eventFiltersFromParams,
   eventFiltersToParams,
+  eventTypeKey,
+  mfaIncompleteReason,
   parsePivotToken,
   riskLevel,
   type PivotAliases,
@@ -53,5 +55,21 @@ describe("Ereignisfilter (URL, Token)", () => {
     expect(riskLevel(30)).toBe("moderate");
     expect(riskLevel(60)).toBe("high");
     expect(riskLevel(95)).toBe("critical");
+  });
+});
+
+describe("Ereignistypen (1.10)", () => {
+  it("bildet Übersetzungsschlüssel ohne Punkte", () => {
+    expect(eventTypeKey("login.mfa.incomplete")).toBe("login_mfa_incomplete");
+    expect(eventTypeKey("admin.login.success")).toBe("admin_login_success");
+  });
+
+  it("liefert den Grund nur für login.mfa.incomplete und nur bekannte Codes", () => {
+    expect(mfaIncompleteReason("login.mfa.incomplete", "wrong_code")).toBe("wrong_code");
+    expect(mfaIncompleteReason("login.mfa.incomplete", "passkey_failed")).toBe("passkey_failed");
+    expect(mfaIncompleteReason("login.mfa.incomplete", "abandoned")).toBe("abandoned");
+    expect(mfaIncompleteReason("login.mfa.incomplete", "<script>")).toBeNull();
+    expect(mfaIncompleteReason("login.mfa.totp", "wrong_code")).toBeNull();
+    expect(mfaIncompleteReason("login.mfa.incomplete", undefined)).toBeNull();
   });
 });

@@ -629,6 +629,15 @@
       "validUntil": "Valid until {time}",
       "validityShort": "{minutes} minutes · single use"
     },
+    "mfaNotice": {
+      "action": "Change password or end sessions",
+      "calm": "This happens easily, for example with a mistyped code or when your phone isn't at hand. If it was you, there is nothing to do. Your second factor held the sign-in back.",
+      "hint": "Wasn't you? Then change your password and sign out any sessions you don't recognise under «Signed-in devices».",
+      "intro": "The correct password for your account at {tenant} was entered on a device we don't know yet. The sign-in was not completed at the second factor:",
+      "row": "Unsuccessful attempts at the second factor: {count}",
+      "subject": "{tenant}: Sign-in not completed",
+      "title": "Sign-in not completed"
+    },
     "noLoginHint": "Questions about this message? Please contact {tenant}.",
     "platform": {
       "announcementFallbackSubject": "Message from the operator",

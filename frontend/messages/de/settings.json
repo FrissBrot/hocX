@@ -38,7 +38,7 @@
         },
         "security_logins": {
           "label": "Anmeldung von neuem Gerät",
-          "hint": "Wenn sich jemand mit deinem Konto auf einem Gerät anmeldet, das wir noch nicht kennen."
+          "hint": "Wenn sich jemand mit deinem Konto auf einem Gerät anmeldet, das wir noch nicht kennen, oder dort nach richtigem Passwort mehrmals ein falscher Code eingegeben wird (höchstens einmal pro Woche)."
         },
         "imports": {
           "label": "Datei-Import",

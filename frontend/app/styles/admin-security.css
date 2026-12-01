@@ -98,6 +98,18 @@
   font-family: var(--font-mono);
 }
 
+/* Ereignistyp übersetzt, technischer Code klein darunter (1.10) */
+.admin-security-type {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-security-type-code {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
 .admin-security-ladder {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));

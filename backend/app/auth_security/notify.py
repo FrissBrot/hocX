@@ -11,6 +11,7 @@ Mail je Fehlversuch:
 | ``security.failed_attempts`` | Fehlversuche auf das Konto erreichen ``auth_account_failures_challenge`` | je 6-h-Fenster | nein |
 | ``security.login_after_lockout`` | erfolgreiche Anmeldung, nachdem das Konto/der Faktor gesperrt war | je Tag | nein |
 | ``security.password_breached`` | Passwort bei der Anmeldung als geleakt erkannt (``breach.py``) | je Markierung | nein |
+| ``security.mfa_not_completed`` | ≥ 3 falsche Codes/Passkey-Fehler nach richtigem Passwort von unbekanntem Gerät in 24 h (``mfa_incomplete.py``) | je Kalenderwoche, zusätzlich 7 Tage je Konto (Redis) | ja (Kategorie ``security_logins``) |
 
 Entscheid Abschaltbarkeit (DSGVO Art. 32, Datenminimierung): Warnungen, die auf einen laufenden
 Angriff oder eine mögliche Übernahme hinweisen, sind Teil der Sicherheit des Kontos und gehen wie
@@ -72,3 +73,11 @@ def password_breached(db: Session, user: AppUser, *, marked_at: datetime) -> Non
     if _eligible(user):
         publish(db, kind="security.password_breached", tenant_id=user.tenant_id, recipient_ids=[user.id],
                 payload=_payload(), dedupe=f"breach:{marked_at:%Y%m%d%H%M%S%f}")
+
+
+def mfa_not_completed(db: Session, user: AppUser, *, count: int, device: str | None, country: str | None = None) -> None:
+    """Ruhiger Hinweis (1.10): Passwort richtig, zweiter Faktor mehrmals falsch von einem unbekannten
+    Gerät. Kein Alarm - Aufrufer (mfa_incomplete._maybe_notify) prüft Schwelle und Wochensperre."""
+    if _eligible(user):
+        publish(db, kind="security.mfa_not_completed", tenant_id=user.tenant_id, recipient_ids=[user.id],
+                payload=_payload(count=count, device=device, country=country), dedupe=datetime.now(UTC).strftime("%G-W%V"))

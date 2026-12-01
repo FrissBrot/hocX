@@ -747,6 +747,10 @@
       "privacy_breach_retention": {
         "title": "Conservation du registre des violations",
         "description": "Supprime les entrées clôturées du registre des violations de données 5 ans après la clôture ou la dernière notification (quotidien)."
+      },
+      "auth_mfa_abandoned": {
+        "title": "Enregistrer les connexions interrompues",
+        "description": "Chaque minute : enregistre comme événement de sécurité neutre les tickets de connexion expirés après un mot de passe correct sans deuxième facteur (aucune alerte, aucun e-mail)."
       }
     },
     "kpis": {

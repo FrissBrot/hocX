@@ -27,6 +27,8 @@ import {
   eventApiQuery,
   eventFiltersFromParams,
   eventFiltersToParams,
+  eventTypeKey,
+  mfaIncompleteReason,
   parsePivotToken,
   riskLevel,
   type EventFilters,
@@ -54,11 +56,11 @@ const MAX_MINUTES = 30 * 24 * 60;
 
 // Feste Liste wie backend app/auth_security/events.py::EVENT_TYPES (technische Codes, keine UI-Texte).
 export const AUTH_EVENT_TYPES = [
-  "login.password", "login.locked", "login.challenge", "login.mfa.totp", "login.mfa.passkey", "login.success",
+  "login.password", "login.locked", "login.challenge", "login.mfa.totp", "login.mfa.passkey", "login.mfa.incomplete", "login.success",
   "mfa.enroll", "mfa.remove", "mfa.setup_skipped", "session.revoke", "session.logout", "reset.request", "reset.complete",
   "password.change", "token.invalid", "block.set", "block.clear", "device.revoke", "stepup.success", "stepup.failure",
   "stepup.required", "ratelimit.backend_error", "admin.login.password", "admin.login.mfa", "admin.login.success",
-  "admin.mfa.enroll", "admin.mfa.remove", "admin.stepup", "admin.logout",
+  "admin.mfa.enroll", "admin.mfa.remove", "admin.stepup", "admin.logout", "access.denied_burst", "access.rls_violation",
   "email_change.request", "account_link.confirm", "account_link.email_unavailable",
   "login_email.direct_conflict",
 ] as const;
@@ -315,7 +317,7 @@ function EventFilterCard({
           <SearchableSelect
             options={[...AUTH_EVENT_TYPES]}
             getId={(item) => item}
-            getLabel={(item) => item}
+            getLabel={(item) => (t.has(`events.types.${eventTypeKey(item)}`) ? t(`events.types.${eventTypeKey(item)}`) : item)}
             value={filters.type || null}
             onChange={(item) => onChange({ type: item ?? "" })}
             nullLabel={t("events.typeAll")}
@@ -481,7 +483,7 @@ function EventTable({
               </button>
             </td>
             <td>
-              <code>{row.event_type}</code>
+              <EventTypeLabel type={row.event_type} reason={row.reason} />
               <div className="muted admin-cell-sub">{ACTOR_KINDS.has(row.actor_kind) ? t(`events.actorKinds.${row.actor_kind}`) : row.actor_kind}</div>
             </td>
             <td><Badge variant={OUTCOME_BADGE[row.outcome] ?? "neutral"} dot>{t(`outcomes.${row.outcome}`)}</Badge></td>
@@ -495,6 +497,21 @@ function EventTable({
         );
       })}
     </DataTable>
+  );
+}
+
+/** Übersetzter Ereignistyp mit technischem Code darunter; bei login.mfa.incomplete zusätzlich der
+ * Grund (neutral, ohne Warnfarbe - 1.10). Unbekannte Typen erscheinen nur als Code. */
+export function EventTypeLabel({ type, reason }: { type: string; reason?: unknown }) {
+  const t = useTranslations("adminSecurity.events");
+  const key = eventTypeKey(type);
+  const incomplete = mfaIncompleteReason(type, reason);
+  if (!t.has(`types.${key}`)) return <code>{type}</code>;
+  return (
+    <span className="admin-security-type">
+      <span>{t(`types.${key}`)}{incomplete ? ` · ${t(`incompleteReasons.${incomplete}`)}` : null}</span>
+      <code className="admin-security-type-code">{type}</code>
+    </span>
   );
 }
 
@@ -612,7 +629,7 @@ function EventDrawer({
       {detail.failed ? <StatusBanner tone="error" message={t("loadFailed")} /> : null}
       {event ? (
         <>
-          <h2 id={headingId} className="section-title"><code>{event.event_type}</code></h2>
+          <h2 id={headingId} className="section-title"><EventTypeLabel type={event.event_type} reason={event.details.reason} /></h2>
           <div className="audit-detail-badges">
             <Badge variant={OUTCOME_BADGE[event.outcome] ?? "neutral"} dot>{t(`outcomes.${event.outcome}`)}</Badge>
           </div>
