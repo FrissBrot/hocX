@@ -196,6 +196,18 @@ Installationen aktualisieren können.
   abrufbar ist (vorher genügte die Quelle im Fotofilter). Bestehende Verbindungen mit dieser Quelle
   ohne Bereich «Abgaben» sehen diese Fotos nicht mehr.
 
+<!-- merge: feat/1.10-extsrc-design2 -->
+### Geändert
+
+- **Externe Quellen neu gestaltet.** Einstellungen › Externe Quellen zeigt die Verbindungen als
+  Tabellen «Aktivitäten für Fotos» (eCamp) und «Termine» (Feiertage & Schulferien) mit Zustand,
+  letztem Abgleich und direkter Aktion (Abgleichen, Programmdatei, Passwort eingeben). Ein Klick
+  öffnet eine Seitenleiste mit Kennzahlen, den Lagern bzw. den nächsten Einträgen (von Hand geänderte
+  gekennzeichnet) und dem Verlauf der letzten Abgleiche. «Quelle verbinden» führt für jeden Anbieter
+  durch dieselben Schritte Quelle › Zugang › Auswahl › Abgleich › Vorschau mit laufender
+  Zusammenfassung; «Verbindung bearbeiten» ist gleich gegliedert. Neuer Endpunkt
+  `GET /api/integrations/connections/{id}/upcoming` (integrations.manage + meetings.read).
+
 ## [1.9.1]
 
 Sicherheits- und Fehlerbehebungsversion (Security-Audit 2026-11-28, Nachtläufe 2026-11-29 und

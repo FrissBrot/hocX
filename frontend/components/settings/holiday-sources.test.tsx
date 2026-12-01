@@ -11,6 +11,7 @@ vi.mock("@/lib/api/client", () => {
   return { browserApiFetch: apiFetch, ApiError };
 });
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toast }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
 
 import { ApiError } from "@/lib/api/client";
 
@@ -59,15 +60,35 @@ function holidayConnection(overrides: Partial<ExternalConnection> = {}): Externa
   };
 }
 
+const UPCOMING = [
+  { title: "Weihnachtsferien", starts_on: "2026-12-24", ends_on: "2027-01-03", modified: false },
+  { title: "Berchtoldstag Brunch", starts_on: "2027-01-02", ends_on: "2027-01-02", modified: true },
+];
+const RUNS = [
+  { id: 2, trigger: "auto", outcome: "ok", error_code: null, sources: 1, created: 0, updated: 1, deleted: 0, unchanged: 40, kept: 1, started_at: null, finished_at: "2026-11-30T03:00:00Z" },
+  { id: 1, trigger: "setup", outcome: "ok", error_code: null, sources: 1, created: 42, updated: 0, deleted: 0, unchanged: 0, kept: 0, started_at: null, finished_at: "2026-11-23T10:00:00Z" },
+];
+
 function route(url: string) {
   if (url.startsWith("/api/integrations/openholidays/options")) return Promise.resolve(OPTIONS);
   if (url === "/api/integrations/openholidays/preview") return Promise.resolve(PREVIEW);
   if (url === "/api/integrations/openholidays/connections") return Promise.resolve({ connection: holidayConnection(), created: 42, updated: 0, deleted: 0, unchanged: 0 });
+  if (url.startsWith("/api/integrations/connections/h1/upcoming")) return Promise.resolve(UPCOMING);
+  if (url.startsWith("/api/integrations/connections/h1/runs")) return Promise.resolve(RUNS);
   return Promise.resolve(null);
 }
 
-function dialog(name: string) {
+function dialog(name: string | RegExp) {
   return within(screen.getByRole("dialog", { name }));
+}
+
+/** «Quelle verbinden» › Feiertage bis zur Auswahl (Schritt 3). */
+async function toSelection() {
+  const form = () => dialog("Feiertage & Schulferien verbinden");
+  await waitFor(() => expect(form().getByRole("button", { name: "Weiter" })).toBeEnabled());
+  fireEvent.click(form().getByRole("button", { name: "Weiter" }));
+  expect(form().getByRole("heading", { name: "Was soll hocX holen?" })).toBeInTheDocument();
+  return form;
 }
 
 describe("Feiertage & Schulferien", () => {
@@ -81,28 +102,37 @@ describe("Feiertage & Schulferien", () => {
     expect(defaultGroups(["CH-ZH", "CH-LU"], OPTIONS.groups)).toEqual(["CH-ZH-VS"]);
   });
 
-  it("zeigt den Anbieter ohne Anmeldung mit Lizenzhinweis", () => {
+  it("zeigt den Anbieter im leeren Zustand ohne Anmeldung", () => {
     render(<ExternalSourcesSettings initialConnections={[]} providers={providers} />);
-    const card = screen.getByRole("article", { name: "Feiertage & Schulferien" });
-    expect(within(card).getByText("Öffentliche Daten, keine Anmeldung")).toBeInTheDocument();
-    expect(within(card).getByText("Daten: OpenHolidays API (ODbL)")).toBeInTheDocument();
+    expect(screen.getByText("Öffentliche Daten, keine Anmeldung")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Feiertage & Schulferien verbinden" })).toBeEnabled();
   });
 
-  it("richtet mit Vorschlag, Vorschau und Info-Modus ein und schickt die Einstellung im Body", async () => {
+  it("richtet in Schritten mit Vorschlag, Zusammenfassung und Vorschau ein und schickt die Einstellung im Body", async () => {
     render(<ExternalSourcesSettings initialConnections={[]} providers={providers} />);
     fireEvent.click(screen.getByRole("button", { name: "Feiertage & Schulferien verbinden" }));
-    const form = () => dialog("Feiertage & Schulferien einrichten");
-    // Vorschlag aus den Fotostandorten, Name folgt der Auswahl
-    await waitFor(() => expect(form().getByDisplayValue("Feiertage Zürich")).toBeInTheDocument());
-    expect(form().getByText("Vorgeschlagen nach den Fotostandorten des Vereins.")).toBeInTheDocument();
-    expect(form().getByRole("radio", { name: /Ferien & Feiertage \(nur zur Info\)/ })).toBeChecked();
-    expect(form().getByText("Daten: OpenHolidays API (ODbL)")).toBeInTheDocument();
-    // Vorschau verzögert: Tage je Jahr und erste Einträge
-    await waitFor(() => expect(form().getByText("70 Tage")).toBeInTheDocument(), { timeout: 2000 });
-    expect(form().getByText("Herbstferien")).toBeInTheDocument();
-    // Optionale Feiertage zuschalten (Schalter per Klick wie per Leertaste)
+    const form = () => dialog("Feiertage & Schulferien verbinden");
+    // Schritt 2 Zugang: Land vorgeschlagen, keine Anmeldung
+    expect(form().getByRole("list", { name: "Schritte" })).toBeInTheDocument();
+    await waitFor(() => expect(form().getByText("Vorgeschlagen nach den Fotostandorten des Vereins.")).toBeInTheDocument());
+    expect(form().getByText("Keine – öffentliche Daten der OpenHolidays API (ODbL).")).toBeInTheDocument();
+    fireEvent.click(form().getByRole("button", { name: "Weiter" }));
+    // Schritt 3 Auswahl: Zusammenfassung zeigt den Zugang
+    expect(form().getByText("Schweiz · öffentlich")).toBeInTheDocument();
     fireEvent.click(form().getByRole("switch", { name: "Optionale Feiertage" }));
+    fireEvent.click(form().getByRole("button", { name: "Weiter" }));
+    // Schritt 4 Abgleich: Darstellung, Name folgt der Auswahl
+    expect(form().getByText("ZH · Feiertage, Schulferien, Optionale Feiertage")).toBeInTheDocument();
+    expect(form().getByRole("radio", { name: /Ferien & Feiertage \(nur zur Info\)/ })).toBeChecked();
+    await waitFor(() => expect(form().getByDisplayValue("Feiertage Zürich")).toBeInTheDocument());
     fireEvent.click(form().getByRole("radio", { name: /Als normale Termine/ }));
+    await waitFor(() => expect(form().getByRole("button", { name: "Vorschau" })).toBeEnabled());
+    fireEvent.click(form().getByRole("button", { name: "Vorschau" }));
+    // Schritt 5 Vorschau: Termine je Jahr, erste Einträge, Lizenz
+    expect(await form().findAllByText("14 Termine", {}, { timeout: 2000 })).toHaveLength(3);
+    expect(form().getByText("Herbstferien")).toBeInTheDocument();
+    expect(form().getByText("Daten: OpenHolidays API (ODbL)")).toBeInTheDocument();
+    expect(form().getByText("42")).toBeInTheDocument();
     fireEvent.click(form().getByRole("button", { name: "Verbinden und importieren" }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith("Verbunden: 42 Termine importiert.", "success"));
     const create = apiFetch.mock.calls.find(([url]) => url === "/api/integrations/openholidays/connections");
@@ -111,42 +141,79 @@ describe("Feiertage & Schulferien", () => {
       display_name: "Feiertage Zürich",
       config: { country: "CH", regions: ["CH-ZH"], groups: ["CH-ZH-VS"], mode: "events", language: null, public: true, school: true, optional: true, bank: false },
     });
-    expect(screen.getByRole("heading", { name: "Feiertage Zürich" })).toBeInTheDocument();
+    const table = within(screen.getByRole("region", { name: /^Termine/ }));
+    expect(table.getByRole("button", { name: "Feiertage Zürich" })).toBeInTheDocument();
   });
 
   it("verlangt für Schulferien einen Kanton und mindestens eine Art", async () => {
     apiFetch.mockImplementation((url: string) => (url.startsWith("/api/integrations/openholidays/options") ? Promise.resolve({ ...OPTIONS, suggested_regions: [] }) : route(url)));
     render(<ExternalSourcesSettings initialConnections={[]} providers={providers} />);
     fireEvent.click(screen.getByRole("button", { name: "Feiertage & Schulferien verbinden" }));
-    const form = () => dialog("Feiertage & Schulferien einrichten");
-    await waitFor(() => expect(form().getByText("Für Schulferien braucht es mindestens einen Kanton.")).toBeInTheDocument());
-    expect(form().getByRole("button", { name: "Verbinden und importieren" })).toBeDisabled();
+    const form = await toSelection();
+    expect(form().getAllByText("Für Schulferien braucht es mindestens einen Kanton.").length).toBeGreaterThan(0);
+    expect(form().getByRole("button", { name: "Weiter" })).toBeDisabled();
     fireEvent.click(form().getByRole("switch", { name: "Schulferien" }));
+    expect(form().getByRole("button", { name: "Weiter" })).toBeEnabled();
     fireEvent.click(form().getByRole("switch", { name: "Feiertage" }));
-    expect(form().getByText("Wähle mindestens eine Art aus.")).toBeInTheDocument();
-    expect(form().getByRole("button", { name: "Verbinden und importieren" })).toBeDisabled();
+    expect(form().getAllByText("Wähle mindestens eine Art aus.").length).toBeGreaterThan(0);
+    expect(form().getByRole("button", { name: "Weiter" })).toBeDisabled();
   });
 
-  it("zeigt die Karte mit Terminen, gleicht ohne Passwort ab und übersetzt Fehler ohne eCamp-Text", async () => {
+  it("zeigt die Termine-Tabelle, Seitenleiste mit nächsten Einträgen und Verlauf, gleicht ohne Passwort ab", async () => {
     render(<ExternalSourcesSettings initialConnections={[holidayConnection()]} providers={providers} />);
-    const card = screen.getByRole("region", { name: "Feiertage Zürich" });
-    expect(within(card).getAllByText("42 Termine").length).toBeGreaterThan(0);
-    expect(within(card).getByText("Von Hand geändert")).toBeInTheDocument();
-    expect(within(card).getByText("CH · ZH")).toBeInTheDocument();
-    expect(within(card).getByText("Wöchentlicher Abgleich")).toBeInTheDocument();
-    apiFetch.mockRejectedValueOnce(new ApiError("x", "upstream", 502, { code: "network" }));
-    fireEvent.click(within(card).getByRole("button", { name: "Jetzt abgleichen" }));
+    const table = within(screen.getByRole("region", { name: /^Termine/ }));
+    expect(table.getByText("Feiertage & Schulferien · 42 Termine")).toBeInTheDocument();
+    expect(table.getByText("Aktiv")).toBeInTheDocument();
+    fireEvent.click(table.getByRole("button", { name: "Details von Feiertage Zürich" }));
+    const drawer = dialog("Feiertage Zürich");
+    expect(drawer.getByText("ZH · Feiertage, Schulferien")).toBeInTheDocument();
+    expect(drawer.getByText("Ferien & Feiertage (nur zur Info)")).toBeInTheDocument();
+    await waitFor(() => expect(drawer.getByText("Weihnachtsferien")).toBeInTheDocument());
+    expect(drawer.getByText("von Hand geändert")).toBeInTheDocument();
+    expect(drawer.getByText("Einrichtung")).toBeInTheDocument();
+    expect(drawer.getByText("0 neu, 1 geändert, 0 entfernt")).toBeInTheDocument();
+    expect(apiFetch).toHaveBeenCalledWith("/api/integrations/connections/h1/upcoming?limit=5");
+    apiFetch.mockRejectedValueOnce(new ApiError("x", "backend", 502, { code: "network" }));
+    fireEvent.click(drawer.getByRole("button", { name: "Jetzt abgleichen" }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith("Die OpenHolidays API ist gerade nicht erreichbar. hocX versucht es später wieder.", "error"));
-    expect(apiFetch.mock.calls.some(([url, init]) => url === "/api/integrations/connections/h1/sync" && init.method === "POST")).toBe(true);
+    expect(apiFetch.mock.calls.some(([url, init]) => url === "/api/integrations/connections/h1/sync" && init?.method === "POST")).toBe(true);
+  });
+
+  it("blendet Verlauf und nächste Einträge aus, wenn der Endpunkt fehlt", async () => {
+    apiFetch.mockImplementation((url: string) => (url.includes("/runs") || url.includes("/upcoming") ? Promise.reject(new ApiError("nf", "backend", 404)) : route(url)));
+    render(<ExternalSourcesSettings initialConnections={[holidayConnection()]} providers={providers} />);
+    fireEvent.click(screen.getByRole("button", { name: "Details von Feiertage Zürich" }));
+    const drawer = dialog("Feiertage Zürich");
+    await waitFor(() => expect(drawer.queryByRole("heading", { name: "Verlauf" })).not.toBeInTheDocument());
+    expect(drawer.queryByRole("heading", { name: "Nächste Einträge" })).not.toBeInTheDocument();
+  });
+
+  it("bearbeitet in Zugang · Auswahl · Abgleich und zeigt «Aktuell»", async () => {
+    apiFetch.mockImplementation((url: string, init?: { method?: string }) => (
+      url === "/api/integrations/openholidays/connections/h1" && init?.method === "PATCH"
+        ? Promise.resolve({ connection: holidayConnection({ display_name: "Ferien ZH" }), created: 0, updated: 0, deleted: 0, unchanged: 42, kept: 2 })
+        : route(url)
+    ));
+    render(<ExternalSourcesSettings initialConnections={[holidayConnection()]} providers={providers} />);
+    fireEvent.click(screen.getByRole("button", { name: "Details von Feiertage Zürich" }));
+    fireEvent.click(dialog("Feiertage Zürich").getByRole("button", { name: "Bearbeiten" }));
+    const edit = () => dialog("Verbindung bearbeiten");
+    for (const name of ["Zugang", "Auswahl", "Abgleich", "Aktuell"]) expect(edit().getByRole("heading", { name })).toBeInTheDocument();
+    await waitFor(() => expect(edit().getByRole("button", { name: "Speichern und abgleichen" })).toBeEnabled());
+    fireEvent.change(edit().getByLabelText("Name in hocX"), { target: { value: "Ferien ZH" } });
+    fireEvent.click(edit().getByRole("button", { name: "Speichern und abgleichen" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("2 von Hand geänderte Termine blieben unverändert.", "info"));
   });
 
   it("trennt wahlweise mit oder ohne Termine", async () => {
     render(<ExternalSourcesSettings initialConnections={[holidayConnection()]} providers={providers} />);
-    fireEvent.click(screen.getByRole("button", { name: "Trennen" }));
-    const form = dialog("Verbindung trennen");
+    fireEvent.click(screen.getByRole("button", { name: "Details von Feiertage Zürich" }));
+    fireEvent.click(dialog("Feiertage Zürich").getByRole("button", { name: "Trennen" }));
+    const form = dialog("«Feiertage Zürich» trennen?");
     expect(form.getByRole("radio", { name: /Termine behalten/ })).toBeChecked();
     fireEvent.click(form.getByRole("radio", { name: /Termine löschen/ }));
     fireEvent.click(form.getByRole("button", { name: "Trennen und Termine löschen" }));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith("/api/integrations/connections/h1?keep_events=false", { method: "DELETE" }));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Noch keine Quelle verbunden" })).toBeInTheDocument());
   });
 });

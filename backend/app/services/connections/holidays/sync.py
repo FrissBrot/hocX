@@ -23,7 +23,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import exists, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
 from app.core.locale_config_generated import DEFAULT_LOCALE
@@ -507,6 +507,22 @@ def link_counts(db: Session, connection: IntegrationConnection) -> dict[str, int
         "events": sum(1 for event_id, _ in rows if event_id is not None),
         "modified": sum(1 for event_id, modified in rows if event_id is not None and modified is not None),
     }
+
+
+def upcoming(db: Session, connection: IntegrationConnection, *, limit: int) -> list[dict]:
+    """Nächste verknüpfte Termine ab heute (Seitenleiste «Nächste Einträge»), Datum und Titel aus
+    dem Termin selbst, damit von Hand Geändertes so erscheint, wie es in hocX steht."""
+    today = _today()
+    end = func.coalesce(Event.event_end_date, Event.event_date)
+    rows = db.execute(
+        select(Event.title, Event.event_date, end, IntegrationEventLink.modified_at)
+        .join(IntegrationEventLink, (IntegrationEventLink.event_id == Event.id) & (IntegrationEventLink.tenant_id == Event.tenant_id))
+        .join(IntegrationSource, (IntegrationSource.id == IntegrationEventLink.source_id) & (IntegrationSource.tenant_id == IntegrationEventLink.tenant_id))
+        .where(IntegrationEventLink.tenant_id == connection.tenant_id, IntegrationSource.connection_id == connection.id, end >= today)
+        .order_by(Event.event_date, Event.title, Event.id)
+        .limit(limit)
+    ).all()
+    return [{"title": title, "starts_on": starts, "ends_on": ends, "modified": modified is not None} for title, starts, ends, modified in rows]
 
 
 # --- Hintergrund -------------------------------------------------------------------------------

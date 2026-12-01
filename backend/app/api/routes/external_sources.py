@@ -32,6 +32,7 @@ from app.schemas.connections import (
     SyncRequest,
     SyncResult,
     SyncRunRead,
+    UpcomingEntryRead,
 )
 from app.repositories.file_repository import StoredFileRepository
 from app.services import context_visibility_service
@@ -135,6 +136,28 @@ def list_providers(user: CurrentUser = Depends(get_current_user)):
 def list_connections(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     tenant_id = _tenant(user)
     return views.list_connections(db, tenant_id, viewer_id=user.user_id, visible_files=_visible_files(db, user))
+
+
+# Nächste Einträge je Anbieter (Seitenleiste der Seite «Externe Quellen»). Ein weiterer Anbieter
+# mit Terminen trägt hier seine Funktion ein; ohne Eintrag ist die Liste leer.
+_UPCOMING = {holiday_sync.PROVIDER_KEY: holiday_sync.upcoming}
+UPCOMING_MAX = 10
+
+
+@router.get("/integrations/connections/{connection_id}/upcoming", response_model=list[UpcomingEntryRead])
+def list_upcoming(
+    connection_id: uuid.UUID,
+    limit: int = Query(default=5, ge=1, le=UPCOMING_MAX),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Nächste Einträge einer Verbindung ab heute (Titel und Datum der verknüpften Termine). Titel
+    stammen aus Terminen, daher zusätzlich Termine lesen. Fremde/unbekannte Verbindung: 404."""
+    tenant_id = _tenant(user)
+    require_permission(user, P.MEETINGS_READ)
+    connection = _load(db, tenant_id, connection_id)
+    reader = _UPCOMING.get(connection.provider)
+    return [UpcomingEntryRead(**entry) for entry in reader(db, connection, limit=limit)] if reader else []
 
 
 @router.post("/integrations/ecamp3/camps", response_model=list[CampOption])

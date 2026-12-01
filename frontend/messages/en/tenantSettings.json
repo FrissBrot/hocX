@@ -722,12 +722,74 @@
     "builtinIntro": "These synonyms always apply (club life, Swiss terms, German/English/French/Italian)."
   },
   "externalSources": {
-    "eyebrow": "Connections",
-    "intro": "Bring data from other services into hocX: the programme of an eCamp camp as activities (photos are matched by the time they were taken and can then be searched) or public and school holidays as events.",
+    "intro": "Services from which hocX regularly fetches activities and events.",
+    "sections": {
+      "activities": "Activities for photos",
+      "events": "Events"
+    },
+    "table": {
+      "connection": "Connection",
+      "state": "Status",
+      "lastSync": "Last sync",
+      "actions": "Actions",
+      "details": "Details of {name}",
+      "lastSyncShort": "Last sync: {time}"
+    },
+    "syncNowFor": "Sync {name} now",
+    "uploadAgainFor": "Upload programme file for {name}",
+    "edit": {
+      "open": "Edit",
+      "access": "Access",
+      "selection": "Selection",
+      "sync": "Sync",
+      "current": "Current",
+      "onceAccess": "With «Use only once» you sign in to eCamp again for every sync. For automatic syncing, choose «Remember password in hocX» below.",
+      "sourceOn": "Included in sync",
+      "noSources": "No camps in this connection."
+    },
+    "drawer": {
+      "upcoming": "Upcoming entries",
+      "upcomingEmpty": "No further entries in the period.",
+      "modified": "changed by hand",
+      "holidayNote": "Events changed or deleted by hand are left untouched. Removed entries disappear after two syncs.",
+      "history": "History",
+      "historyEmpty": "No syncs recorded yet.",
+      "loading": "Loading …",
+      "loadFailed": "Could not be loaded.",
+      "columns": {
+        "date": "Date",
+        "entry": "Event",
+        "time": "Time",
+        "trigger": "Trigger",
+        "result": "Result",
+        "activity": "Activity"
+      }
+    },
+    "run": {
+      "trigger": {
+        "auto": "Automatic",
+        "manual": "By hand",
+        "setup": "Setup",
+        "upload": "Programme file"
+      },
+      "noChange": "no change",
+      "changesShort": "+{created} · ~{updated} · −{deleted}",
+      "changes": "{created} new, {updated} changed, {deleted} removed",
+      "failed": {
+        "auth_failed": "Login rejected",
+        "auth_failed_paused": "Login rejected",
+        "network": "Unreachable",
+        "server_error": "Service error",
+        "throttled": "Too many requests",
+        "access_denied": "No access",
+        "not_found": "Not found",
+        "default": "Failed"
+      }
+    },
     "add": "Connect source",
     "openActivities": "View activities",
     "emptyTitle": "No source connected yet",
-    "emptyText": "Connect a source below: an eCamp camp so hocX fetches its programme as activities, or “Holidays & school holidays” for your region. You can also create activities by hand or via CSV.",
+    "emptyText": "Choose what hocX should fetch for you. Activities and events can also be created by hand.",
     "providerLine": "{provider} ({host})",
     "status": {
       "active": "Active",
@@ -736,7 +798,8 @@
       "error": "Error",
       "disabled": "Switched off",
       "unknown": "Unknown",
-      "syncing": "Syncing"
+      "syncing": "Syncing",
+      "lastFailed": "Last sync failed"
     },
     "mode": {
       "once": "Sync on request",
@@ -756,12 +819,14 @@
       "creatorGone": "Account no longer exists",
       "photos": "Photos matched",
       "photosValue": "{count, plural, =0 {no photos} one {# photo} other {# photos}}",
-      "fileOnly": "Programme file only"
+      "fileOnly": "Programme file only",
+      "state": "Status",
+      "sync": "Sync",
+      "account": "eCamp account"
     },
     "syncNow": "Sync now",
     "syncing": "Syncing …",
     "uploadAgain": "Upload programme file",
-    "settings": "Settings",
     "disconnect": "Disconnect",
     "cancel": "Cancel",
     "save": "Save",
@@ -777,8 +842,8 @@
     "syncDescription": "Sign in to eCamp for “{name}”. The password is discarded after the sync.",
     "uploadTitle": "Upload programme file",
     "editTitle": "Edit connection",
-    "disconnectTitle": "Remove connection",
-    "disconnectDescription": "“{name}” ({provider}) will be disconnected. A stored password is deleted immediately.",
+    "disconnectTitle": "Disconnect «{name}»?",
+    "disconnectDescription": "A stored password is deleted immediately.",
     "disconnectKeep": "Keep activities",
     "disconnectKeepHint": "The activities stay as your own activities; photos remain matched.",
     "disconnectDeleteHint": "The activities of this connection and their links to photos are deleted. The photos themselves stay.",
@@ -853,43 +918,15 @@
     "title": "External sources",
     "providerDisabledLong": "The connection to {provider} is turned off on this installation. Existing activities are kept.",
     "providerDisabledCard": "{provider} is turned off on this installation. The activities remain, syncing is not possible.",
-    "how": {
-      "label": "How it works",
-      "connect": {
-        "title": "Connect a source",
-        "text": "An eCamp camp with your eCamp login or a programme file, or public and school holidays for your country, region and municipality."
-      },
-      "fetch": {
-        "title": "Fetch data",
-        "text": "Programme blocks arrive as activities with time and place, holidays as events. hocX syncs regularly."
-      },
-      "find": {
-        "title": "Use it",
-        "text": "Photos are matched to the right activity by the time they were taken; holidays appear in the event list and, if you like, in the calendar subscription."
-      }
-    },
-    "connectedTitle": "Connected sources",
-    "filterAll": "All",
     "catalog": {
-      "title": "Add source",
-      "intro": "The service provides activities with time and place. You choose how hocX signs in when connecting.",
-      "available": "Available",
-      "disabled": "Turned off",
-      "authLabel": "Sign-in",
-      "authLogin": "Account login",
-      "authFile": "Programme file",
-      "connections": "{count, plural, one {# connection} other {# connections}}",
-      "notConnected": "Not connected yet",
       "connect": "Connect",
       "connectProvider": "Connect {provider}"
     },
     "privacyNote": "Only people with the permission “Manage external sources” see this page. hocX never shows or logs passwords of other services. Stored access is encrypted and deleted immediately when you disconnect.",
     "connectedToast": "Connection set up.",
     "enterPassword": "Enter password",
-    "sourcesHead": "Sources in this connection",
     "inSync": "Included in sync",
     "sourceOff": "Turned off – skipped when syncing",
-    "lastAt": "last {time}",
     "opensInNewTab": "(opens in a new tab)",
     "sourceInSync": "Include “{title}” in sync",
     "providers": {
@@ -897,13 +934,14 @@
         "name": "eCamp",
         "mark": "eC",
         "brings": "Camp programme: every programme block becomes an activity with time and place.",
-        "sourcesHead": "Camps in this connection"
+        "sourcesHead": "Camps in this connection",
+        "auth": "eCamp login or programme file"
       },
       "openholidays": {
         "name": "Holidays & school holidays",
         "mark": "HS",
         "brings": "Public holidays and school holidays of your region as events – kept up to date automatically.",
-        "sourcesHead": "Calendars in this connection"
+        "auth": "Public data, no login"
       }
     },
     "syncWithLogin": "Sign in and sync",
@@ -937,14 +975,14 @@
       "stepsLabel": "Steps",
       "stepOf": "Step {step} of {count}:",
       "steps": {
-        "way": "Method",
-        "login": "Login",
-        "camp": "Camp",
         "sync": "Sync",
-        "file": "Programme file",
-        "done": "Done"
+        "source": "Source",
+        "access": "Access",
+        "selection": "Selection",
+        "preview": "Preview",
+        "result": "Result"
       },
-      "wayLegend": "How should hocX fetch the programme?",
+      "wayLegend": "How does hocX get the programme?",
       "wayLoginHint": "hocX signs in to {host} and fetches the programme. If you like, it syncs automatically.",
       "wayFileHint": "Without a password: you save the programme data in your browser and upload it here. Manual sync only.",
       "noPasswordTitle": "You sign in to eCamp with MiData, Google, cevi.db or jubla.db?",
@@ -956,32 +994,58 @@
       "nameHint": "Leave empty to use the name from the file.",
       "resultLabel": "Result",
       "newActivities": "New activities",
-      "source": "Source",
       "photosHint": "once photos are there",
       "doneText": "Connection set up. The activities are ready; photos with a matching capture time are assigned to them.",
       "back": "Back",
       "next": "Next",
       "showCamps": "Show my camps",
-      "connectAndSync": "Connect and sync",
       "readProgram": "Read in programme",
       "finish": "Done",
-      "rateLimitNote": "At most 5 sign-ins per 10 minutes."
+      "rateLimitNote": "At most 5 sign-ins per 10 minutes.",
+      "heading": {
+        "source": "Where should the data come from?",
+        "access": "How does hocX get the data?",
+        "selection": "What should hocX fetch?",
+        "sync": "How should hocX sync?",
+        "preview": "What hocX will fetch",
+        "result": "What hocX fetched"
+      },
+      "kind": {
+        "activities": "Activities",
+        "events": "Events"
+      },
+      "summary": {
+        "title": "Summary",
+        "source": "Source",
+        "access": "Access",
+        "selection": "Selection",
+        "sync": "Sync",
+        "activities": "Activities",
+        "events": "Events",
+        "login": "eCamp login",
+        "file": "Programme file",
+        "fromFile": "from the programme file",
+        "once": "on click",
+        "stored": "automatic, {interval}",
+        "fileSync": "via programme file",
+        "public": "{country} · public",
+        "weekly": "weekly · {mode}",
+        "modeInfo": "for information only",
+        "modeEvents": "regular events"
+      },
+      "toPreview": "Preview",
+      "connectAndFetch": "Connect and fetch",
+      "fileSelection": "hocX recognises the camp from the programme file. If you entered the camp address above, that one applies.",
+      "fileRhythm": "By hand only: upload the programme file again for a new version.",
+      "firstEntries": "First entries",
+      "campDays": "Camp days",
+      "photosMatchable": "Photos assignable",
+      "stepCounter": "Step {step} of {count}"
     },
     "holidays": {
-      "authPublic": "Public data, no sign-in",
-      "authEvents": "As events in «Holidays & school holidays»",
       "license": "Data: OpenHolidays API (ODbL)",
       "createdToast": "{count, plural, =0 {Connected, no events in the period yet.} one {Connected: # event imported.} other {Connected: # events imported.}}",
       "keptToast": "{count, plural, one {# manually changed event was left unchanged.} other {# manually changed events were left unchanged.}}",
-      "createTitle": "Set up holidays & school holidays",
-      "editTitle": "Change holidays & school holidays",
-      "intro": "Fetches public and school holidays from the OpenHolidays API and creates events – for the current and the two following years.",
-      "guide": {
-        "label": "How it works",
-        "where": "Choose the country and region(s); for local holidays (e.g. Sechseläuten) also the municipality.",
-        "what": "Choose what you want: public holidays, school holidays, optional or bank holidays.",
-        "sync": "hocX syncs every week. Events you change by hand stay the way you changed them."
-      },
       "country": "Country",
       "loading": "Loading …",
       "suggested": "Suggested from the club's photo locations.",
@@ -1024,7 +1088,6 @@
       "previewLoading": "Loading preview …",
       "previewDays": "{count, plural, one {# day} other {# days}}",
       "previewEvents": "{count, plural, one {# event} other {# events}}",
-      "previewFirst": "Next entries",
       "previewEmpty": "There are no entries in the period for this selection.",
       "previewAnnounce": "{count, plural, one {Preview: # event} other {Preview: # events}}",
       "previewError": "The preview could not be loaded.",
@@ -1037,9 +1100,7 @@
       "factEvents": "Events",
       "factEventsValue": "{count, plural, one {# event} other {# events}}",
       "factModified": "Changed by hand",
-      "factRegions": "Regions",
-      "factKinds": "Kinds",
-      "disconnectDescription": "«{name}» will be disconnected. hocX will no longer sync anything.",
+      "disconnectDescription": "After that, hocX no longer syncs anything.",
       "disconnectLegend": "{count, plural, =0 {What happens to the events?} one {What happens to the # event?} other {What happens to the # events?}}",
       "disconnectKeep": "Keep events",
       "disconnectKeepHint": "They stay as your own events and are no longer updated.",
@@ -1047,6 +1108,14 @@
       "disconnectDeleteHint": "Events changed by hand and those with minutes, submissions or photos stay anyway.",
       "disconnectAndKeep": "Disconnect, keep events",
       "disconnectAndDelete": "Disconnect and delete events",
+      "access": "Login",
+      "accessValue": "None – public data from the OpenHolidays API (ODbL).",
+      "regionsHelpNone": "Without a canton, hocX only fetches nationwide holidays. School holidays need at least one canton.",
+      "rhythm": "Rhythm",
+      "rhythmValue": "Weekly, for the current and the next two years. Events changed by hand are left untouched.",
+      "localsCount": "{count, plural, one {+ # municipality} other {+ # municipalities}}",
+      "factSelection": "Selection",
+      "factMode": "Display",
       "errors": {
         "bad_request": "The OpenHolidays API rejected the request.",
         "bad_response": "The OpenHolidays API responded unexpectedly.",
