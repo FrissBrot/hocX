@@ -50,6 +50,20 @@ def _fresh_auth_counters():
     yield
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _document_studio_like_app_start():
+    """Systemvorlagen und Standard-Brands wie beim App-Start (app/main.py::ensure_document_studio).
+
+    Seriell erledigte das bisher nebenbei tests/test_app_lifespan_smoke.py, alphabetisch eine der
+    ersten Dateien - Render-Tests (z. B. test_audit_2026_08_12_high_fixes_D.py) verliessen sich
+    stillschweigend darauf. Unter pytest-xdist und in CI-Shards ist die Reihenfolge eine andere;
+    deshalb einmal je Sitzung (je Worker-Datenbank) vorab, idempotent wie beim echten Start."""
+    from app.main import ensure_document_studio
+
+    ensure_document_studio()
+    yield
+
+
 @pytest.fixture
 def db():
     """A session bound to a connection wrapped in an outer transaction that's always

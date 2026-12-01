@@ -23,10 +23,22 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
+
 import app.main as main_module
-from app.core import background_loops
+from app.core import background_loops, redis_client
 from app.core.loops import BACKEND_LOOPS, JOB_WORKER_LOOPS
 from app.main import app, lifespan
+
+
+@pytest.fixture(autouse=True)
+def _fresh_async_redis_pools(monkeypatch):
+    """Die asynchronen Redis-Pools (app/core/redis_client.py) hängen an der Event-Loop, in der ihre
+    Verbindungen entstanden. Hat ein früherer Test derselben Sitzung sie in einer anderen Loop
+    benutzt (Reihenfolge unter pytest-xdist ist nicht alphabetisch), scheitert hier jeder Loop mit
+    «attached to a different loop». Wie ein frischer Prozess: eigene Pools für diesen Test."""
+    monkeypatch.setattr(redis_client, "_pool", None)
+    monkeypatch.setattr(redis_client, "_pubsub_pool", None)
 
 
 def test_background_loops_start_without_crashing(monkeypatch):
