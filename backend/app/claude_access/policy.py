@@ -21,6 +21,7 @@ Rollen, Rechte und Features kommen bei jedem Aufruf frisch aus der Datenbank (bu
 from __future__ import annotations
 
 import json
+import secrets
 import logging
 import time
 import uuid
@@ -219,11 +220,15 @@ def emit(db: Session, principal: Principal, output: Output) -> Emitted:
             raise NotFound()
     payload = json.dumps(output.data, ensure_ascii=False, default=str)
     parts = [f"[hocX] {DATA_NOTICE}", "Metadaten (JSON):", payload]
+    # Zufällige Kennung je Antwort: Text aus den Daten (z. B. Einreichungen Aussenstehender) kann den
+    # Ende-Marker nicht vorwegnehmen und danach scheinbare Anweisungen platzieren (Prompt-Injection).
+    frame = secrets.token_hex(6)
+    end_marker = f"----- ENDE DATEN AUS HOCX [{frame}] -----"
     if output.content_markdown is not None:
-        parts += ["----- BEGINN DATEN AUS HOCX -----", output.content_markdown, "----- ENDE DATEN AUS HOCX -----"]
+        parts += [f"----- BEGINN DATEN AUS HOCX [{frame}] -----", output.content_markdown, end_marker]
     text = "\n".join(parts)
     if len(text) > MAX_RESPONSE_CHARS:
-        text = text[: MAX_RESPONSE_CHARS - 200] + "\n[… gekürzt: Antwort zu lang - bitte Abschnitt/offset nutzen]\n----- ENDE DATEN AUS HOCX -----"
+        text = text[: MAX_RESPONSE_CHARS - 200] + "\n[… gekürzt: Antwort zu lang - bitte Abschnitt/offset nutzen]\n" + end_marker
     # Bilder/Originale zählen die Quellen schon vor dem Laden (sources.photos.reserve_images)
     limits.consume(principal.connection.id, text_chars=len(text))
     image_bytes = sum(len(data) for data, _ in output.images)

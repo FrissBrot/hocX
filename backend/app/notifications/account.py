@@ -218,6 +218,17 @@ def limit_link_mails(actor_user_id: int | None) -> None:
     enforce_rate_limit(f"login-email-link:{actor_user_id}", limit=60, period_seconds=60 * 60)
 
 
+def is_single_address(email: str) -> bool:
+    """Genau eine einfache Adresse (addr-spec) - keine Listen, Anzeigenamen, Kommentare oder
+    Steuerzeichen. Sonst ginge ein Bestätigungs- oder Reset-Link an mehrere Empfänger
+    (Security-Review 1.10-Integration)."""
+    value = (email or "").strip()
+    if not value or len(value) > 254 or any(char in value for char in ',;<>"()[]\\') or any(ord(char) < 33 or ord(char) == 127 for char in value):
+        return False
+    local, sep, domain = value.rpartition("@")
+    return bool(sep and local and domain and "@" not in local)
+
+
 def request_email_change(db: Session, user: AppUser, new_email: str, *, actor_user_id: int | None) -> AccountToken | None:
     """Neue Login-Adresse als ausstehend speichern (ohne Commit): Link an die neue Adresse, Hinweis
     an die bisherige. Keine Prüfung, ob die Adresse frei ist - die Antwort an die Verwaltung ist für
@@ -225,6 +236,8 @@ def request_email_change(db: Session, user: AppUser, new_email: str, *, actor_us
     new = (new_email or "").strip().lower()
     if not new:
         raise ValueError("Eine E-Mail-Adresse ist für einen Login erforderlich")
+    if not is_single_address(new):
+        raise ValueError("Ungültige E-Mail-Adresse")
     _lock_user(db, user.id)
     _revoke_open(db, user.id, "email_change")
     if new == (user.email or "").strip().lower():
@@ -272,6 +285,8 @@ def request_login_confirm(db: Session, user: AppUser, *, password_hash: str, act
     """Login mit von der Verwaltung gesetztem Passwort (ohne Commit): das Passwort wird gespeichert,
     der Login aber erst mit dem Link an die Adresse aktiv. Wie die Einladung ohne Prüfung, ob die
     Adresse frei ist."""
+    if not is_single_address(user.email or ""):
+        raise ValueError("Ungültige E-Mail-Adresse")
     limit_link_mails(actor_user_id)
     _lock_user(db, user.id)
     user.password_hash = password_hash

@@ -34,9 +34,9 @@ from app.schemas.files import PublicShareFile, PublicShareRead
 from app.services import photo_album_share_service, share_link_service, video_service
 from app.services.video_container import patch_chunks
 from app.services.upload_pipeline import safe_entry_name
-from app.core.storage import MAIN, get_object_store, object_response, read_bytes_or_404, safe_suffix, write_object_to_zip
+from app.core.storage import ABGABEBOX, MAIN, get_object_store, object_response, read_bytes_or_404, safe_suffix, write_object_to_zip
 from app.services.file_service import FileService
-from app.services.stored_file_location import namespace_for_stored_file
+from app.services.stored_file_location import abgabebox_stored_file_ids, namespace_for_stored_file
 from app.services import image_export_service
 from app.services.capture_date import effective_capture_moment
 from app.services.photo_metadata_privacy import SANITIZABLE_MIME_TYPES, ImageSanitizeError, MetadataPolicy, sanitize_image
@@ -190,12 +190,12 @@ def _needs_sanitizing(policy: MetadataPolicy, stored_file: StoredFile) -> bool:
     return sanitize or image_export_service.needs_export_processing(stored_file)
 
 
-def _public_file_bytes(policy: MetadataPolicy, stored_file: StoredFile) -> bytes:
+def _public_file_bytes(policy: MetadataPolicy, stored_file: StoredFile, namespace: str = MAIN) -> bytes:
     """Dateiinhalt fuer den oeffentlichen Abruf - erst die Exportfassung (geschaetztes Datum,
     GPS aus der Datenbank), dann ohne die Metadaten, die der Link nicht teilt
     (Standort/Aufnahmedatum/Kamera, siehe photo_metadata_privacy.py). Die Reihenfolge stellt
     sicher, dass nichts eingetragen wird, was der Link anschliessend nicht teilen darf."""
-    original = read_bytes_or_404(MAIN, stored_file.storage_path, detail="File missing on filesystem")
+    original = read_bytes_or_404(namespace, stored_file.storage_path, detail="File missing on filesystem")
     content = image_export_service.export_bytes(stored_file, original) or original
     return sanitize_image(content, stored_file.mime_type, policy)
 
@@ -206,7 +206,7 @@ def _public_file_response(
     policy = _policy_for(db, link, stored_file)
     if not _needs_sanitizing(policy, stored_file):
         return object_response(
-            request, MAIN, stored_file.storage_path, media_type=stored_file.mime_type,
+            request, namespace_for_stored_file(db, stored_file), stored_file.storage_path, media_type=stored_file.mime_type,
             filename=stored_file.original_name if attachment else None, attachment=attachment, headers=headers,
             not_found_detail="File missing on filesystem",
         )
@@ -217,7 +217,7 @@ def _public_file_response(
     work_dir.mkdir(parents=True, exist_ok=True)
     clean_path = work_dir / f"{uuid.uuid4().hex}{safe_suffix(stored_file.storage_path)}"
     try:
-        clean_bytes = _public_file_bytes(policy, stored_file)
+        clean_bytes = _public_file_bytes(policy, stored_file, namespace_for_stored_file(db, stored_file))
     except ImageSanitizeError:
         # Beschädigtes Bild, das sich nicht ohne die ausgeschlossenen Metadaten schreiben lässt:
         # nie ungefiltert ausliefern; erwarteter Datenfehler, kein Fehlerprotokoll
@@ -313,7 +313,7 @@ def _serve_public_video(request: Request, db: Session, link: ShareLink, stored_f
     patches = list(delivery.patches)
     hide_date, hide_camera = _hidden(link)
     return release_for_stream(db, object_response(
-        request, MAIN, stored_file.storage_path, media_type=stored_file.mime_type, filename=stored_file.original_name,
+        request, namespace_for_stored_file(db, stored_file), stored_file.storage_path, media_type=stored_file.mime_type, filename=stored_file.original_name,
         attachment=attachment, headers=VIDEO_HEADERS, not_found_detail="File missing on filesystem",
         transform=(lambda chunks, start: patch_chunks(chunks, start, patches)) if patches else None,
         etag_suffix=f"-pub{int(hide_date)}{int(hide_camera)}",
@@ -357,14 +357,14 @@ def _zip_plan(db: Session, link: ShareLink, stored_files: list[StoredFile]) -> t
     return chosen, deliveries, omitted
 
 
-def _write_video_to_zip(archive, stored_file: StoredFile, delivery, name: str) -> None:
+def _write_video_to_zip(archive, stored_file: StoredFile, delivery, name: str, namespace: str = MAIN) -> None:
     if delivery.kind == "clean":
         archive.write(delivery.path, arcname=name)
         return
     if delivery.kind == "copy":
         write_object_to_zip(archive, MAIN, delivery.stored_file.storage_path, name)
         return
-    chunks = get_object_store().iter_bytes(MAIN, stored_file.storage_path)
+    chunks = get_object_store().iter_bytes(namespace, stored_file.storage_path)
     patches = list(delivery.patches)
     with archive.open(name, "w", force_zip64=True) as target:
         for chunk in patch_chunks(chunks, 0, patches) if patches else chunks:
@@ -576,7 +576,11 @@ def download_public_share_all(
     # Nur das komplette Album wird zwischengespeichert; Teilauswahlen (?ids=) entstehen je Anfrage
     # und werden nach der Auslieferung gelöscht - sonst liesse sich der Datenträger mit vielen
     # verschiedenen Auswahlen füllen (Security-Review Paket 7).
-    zip_path = _cached_share_zip(link, stored_files, policies, cache=ids is None, videos=video_deliveries)
+    abgabebox_ids = abgabebox_stored_file_ids(db, [stored_file.id for stored_file in stored_files])
+    zip_path = _cached_share_zip(
+        link, stored_files, policies, cache=ids is None, videos=video_deliveries,
+        namespaces={file_id: ABGABEBOX for file_id in abgabebox_ids},
+    )
     return release_for_stream(db, FileResponse(
         path=zip_path,
         media_type="application/zip",
@@ -638,9 +642,11 @@ def _purge_expired_share_zips(directory: Path) -> None:
 
 def _cached_share_zip(
     link: ShareLink, stored_files: list[StoredFile], policies: dict[int, MetadataPolicy], *, cache: bool = True,
-    videos: dict[int, object] | None = None,
+    videos: dict[int, object] | None = None, namespaces: dict[int, str] | None = None,
 ) -> Path:
     videos = videos or {}
+    # Abgabebox-Dateien (auch Videos aus der Abgabebox) liegen im eigenen Namensraum
+    namespaces = namespaces or {}
     directory = _share_zip_dir()
     _purge_expired_share_zips(directory)
     name = _share_zip_key(link, stored_files, policies, videos) if cache else f"once-{uuid.uuid4().hex}"
@@ -668,7 +674,8 @@ def _cached_share_zip(
         try:
             with zipfile.ZipFile(partial, "w", compression=zipfile.ZIP_STORED) as archive:
                 for stored_file in stored_files:
-                    if not store.exists(MAIN, stored_file.storage_path):
+                    namespace = namespaces.get(stored_file.id, MAIN)
+                    if not store.exists(namespace, stored_file.storage_path):
                         continue
                     name = safe_entry_name(stored_file.original_name) or "datei"
                     video = videos.get(stored_file.id)
@@ -678,12 +685,12 @@ def _cached_share_zip(
                         name = f"{stored_file.public_id.hex[:8]}_{name}"
                     used_names.add(name)
                     if video is not None:
-                        _write_video_to_zip(archive, stored_file, video, name)
+                        _write_video_to_zip(archive, stored_file, video, name, namespace)
                         continue
                     policy = policies[stored_file.id]
                     if _needs_sanitizing(policy, stored_file):
                         try:
-                            clean_bytes = _public_file_bytes(policy, stored_file)
+                            clean_bytes = _public_file_bytes(policy, stored_file, namespace)
                         except ImageSanitizeError:
                             # Ein beschädigtes Bild fehlt im ZIP, statt den Download des ganzen
                             # Albums abzubrechen (Nachtlauf 2026-11-25); nie ungefiltert
@@ -691,7 +698,7 @@ def _cached_share_zip(
                             continue
                         archive.writestr(name, clean_bytes)
                     else:
-                        write_object_to_zip(archive, MAIN, stored_file.storage_path, name)
+                        write_object_to_zip(archive, namespace, stored_file.storage_path, name)
             if not used_names:
                 raise HTTPException(status_code=404, detail="Keine Dateien verfügbar")
             partial.replace(target)  # überschreibt eine abgelaufene Fassung atomar

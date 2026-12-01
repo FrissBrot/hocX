@@ -22,7 +22,7 @@ from types import SimpleNamespace
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.models import Tenant
@@ -298,19 +298,9 @@ def notify_tenants(db: Session, row: PrivacyBreach, entries: list[PrivacyBreachT
 
 def purge(db: Session, *, at: datetime | None = None) -> int:
     """Abgeschlossene Einträge 5 Jahre nach dem letzten relevanten Zeitpunkt löschen (samt
-    betroffenen Vereinen, CASCADE). Offene Einträge bleiben immer."""
+    betroffenen Vereinen, CASCADE). Offene Einträge bleiben immer. Löschen darf ``hocx_app`` nur über
+    die DEFINER-Funktion (Migration 0491, Untergrenze 5 Jahre in der Datenbank)."""
     cutoff = (at or now()) - RETENTION
-    last_tenant_notice = (
-        select(func.max(PrivacyBreachTenant.notified_at))
-        .where(PrivacyBreachTenant.breach_id == PrivacyBreach.id)
-        .correlate(PrivacyBreach)
-        .scalar_subquery()
-    )
-    anchor = func.greatest(
-        PrivacyBreach.closed_at, PrivacyBreach.authority_notified_at, PrivacyBreach.subjects_notified_at, last_tenant_notice,
-    )
-    result = db.execute(
-        delete(PrivacyBreach).where(PrivacyBreach.closed_at.is_not(None), anchor < cutoff).execution_options(synchronize_session=False)
-    )
+    deleted = db.execute(text("SELECT public.hocx_privacy_breach_purge(:cutoff)"), {"cutoff": cutoff}).scalar()
     db.commit()
-    return int(result.rowcount or 0)
+    return int(deleted or 0)

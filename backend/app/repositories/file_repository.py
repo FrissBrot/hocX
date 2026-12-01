@@ -581,6 +581,11 @@ class StoredFileRepository:
                     union_query.c.upload_id.in_(select(SubmissionUpload.id).where(
                         SubmissionUpload.assignment_id.in_(list(connector_scope.submission_assignment_ids) or [-1]))),
                 ))
+            # Von der einreichenden Person zurückgezogene Abgabe-Dateien gehen nie an Claude
+            # (wie die Nachprüfung in claude_access/sources/submissions.py)
+            query = query.where(~select(SubmissionUploadFile.id).where(
+                SubmissionUploadFile.stored_file_id == union_query.c.id, SubmissionUploadFile.withdrawn_at.is_not(None),
+            ).exists())
             if connector_scope.exclude_cloud_imports:
                 from app.models.import_entities import IMPORT_PROVIDERS, ImportItem, ImportJob
 

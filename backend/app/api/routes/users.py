@@ -328,7 +328,7 @@ def request_my_email_change(
     if account is None or account.tenant_id != user.current_tenant_id:
         raise HTTPException(status_code=404, detail="User not found")
     email = payload.email.strip().lower()
-    if "@" not in email or any(char.isspace() for char in email):
+    if not account_links.is_single_address(email):
         raise HTTPException(status_code=400, detail={"code": "email_invalid", "message": "Ungültige E-Mail-Adresse."})
     account_links.request_email_change(db, account, email, actor_user_id=user.user_id)
     db.commit()

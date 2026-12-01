@@ -47,10 +47,24 @@ def submissions_list(db, principal: Principal, args: SubmissionsListInput) -> Ou
                   items=[("submissions", row.public_id) for row in rows])
 
 
-def _element_item(element, masker, fetchable: set) -> dict:
+def _labels_are_people(db, assignment) -> bool:
+    """Liste mit Personen als Bezeichnung (Spaltentyp participant/participants): dann wäre die
+    Elementliste eine Personenliste («wer hat abgegeben») - die gibt der Connector nie heraus,
+    unabhängig von der Namensmaskierung (Security-Review 1.10-Integration)."""
+    if assignment.source_type != "list" or not assignment.list_definition_id:
+        return False
+    from app.models import ListDefinition
+    from app.services import list_columns
+
+    definition = db.get(ListDefinition, assignment.list_definition_id)
+    column = list_columns.label_column(definition) if definition is not None else None
+    return column is not None and column.value_type in list_columns.PARTICIPANT_TYPES
+
+
+def _element_item(element, masker, fetchable: set, *, placeholder: str | None = None) -> dict:
     files = [file for file in (element.files or []) if file.id in fetchable]
     return {
-        "bezeichnung": masked(masker, element.label), "von": element.window_start.isoformat() if element.window_start else None,
+        "bezeichnung": placeholder if placeholder is not None else masked(masker, element.label), "von": element.window_start.isoformat() if element.window_start else None,
         "bis": element.window_end.isoformat() if element.window_end else None, "status": _STATUS_TEXT.get(element.status, element.status),
         "eingang": element.submitted_at.isoformat() if element.submitted_at else None,
         "dateien": [{"id": str(file.id), "name": masked(masker, file.original_name), "typ": file.mime_type} for file in files],
@@ -79,7 +93,11 @@ def submission_get(db, principal: Principal, args: SubmissionGetInput) -> Output
     file_ids = [file.id for element in elements for file in (element.files or []) if file.scan_status == "clean"]
     fetchable = source.verify(db, principal, file_ids) if file_ids else set()
 
-    items = [_element_item(element, masker, fetchable) for element in elements]
+    people = _labels_are_people(db, assignment)
+    items = [
+        _element_item(element, masker, fetchable, placeholder=f"Eintrag {index}" if people else None)
+        for index, element in enumerate(elements, start=1)
+    ]
     return Output(
         data={"id": str(assignment.public_id), "titel": masked(masker, assignment.title), "frist": assignment.deadline.isoformat() if assignment.deadline else None,
               "elemente": items, "namen_maskiert": masker is not None},

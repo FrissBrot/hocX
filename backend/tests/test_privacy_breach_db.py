@@ -170,3 +170,18 @@ def test_affected_tenants_are_isolated_under_rls(db):
         assert db.scalar(text("SELECT count(*) FROM privacy_breach_tenant")) == 0
     with as_app(db, None):
         assert db.scalar(text("SELECT count(*) FROM privacy_breach_tenant")) == 1
+
+
+def test_app_role_cannot_delete_the_register_only_purge_with_floor(db):
+    """0491: hocx_app löscht Einträge nie direkt, nur über die Aufbewahrungsfunktion mit 5-Jahres-Untergrenze."""
+    from app.core.db import engine
+
+    with engine.connect() as connection:
+        has = connection.execute(text("SELECT has_table_privilege('hocx_app', 'public.privacy_breach', 'DELETE')")).scalar()
+        assert has is False
+    admin = _admin(db)
+    entry = _create(db, admin)
+    routes.update_privacy_breach(entry.id, routes.BreachUpdate(status="closed"), db=db, admin=admin)
+    # Ein «zu junger» Stichtag wird auf 5 Jahre zurückgesetzt: nichts wird gelöscht
+    assert db.execute(text("SELECT public.hocx_privacy_breach_purge(now() + interval '1 day')")).scalar() == 0
+    assert db.scalar(select(PrivacyBreach.id).where(PrivacyBreach.public_id == entry.id)) is not None
