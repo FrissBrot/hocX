@@ -318,6 +318,7 @@ def test_personal_data_export_lists_the_elements_a_person_is_responsible_for(db,
 # --- Abgabebox-Lesepfad -------------------------------------------------------------------------
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_abgabebox_reads_only_the_elements_of_its_link_tenant_and_only_granted_columns(db, org):
     read, assignment = _create(db, org, [{"name": "Anmeldung", "responsible_participant_ids": [org["anna"].public_id]}, {"name": "Fotos"}])
     other_link = SubmissionLinkService().create_link(db, SubmissionLinkCreate(name="Fremd"), tenant_id=org["other"].id)
@@ -342,6 +343,7 @@ def test_abgabebox_reads_only_the_elements_of_its_link_tenant_and_only_granted_c
     assert error is not None and "permission denied" in error
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_abgabebox_can_submit_only_to_elements_of_the_same_assignment(db, org):
     read, assignment = _create(db, org, [{"name": "Anmeldung"}, {"name": "Fotos"}])
     other_read, other_assignment = _create(db, org, [{"name": "Andere"}, {"name": "Andere 2"}], title="Andere", public_slug="andere")
@@ -357,6 +359,7 @@ def test_abgabebox_can_submit_only_to_elements_of_the_same_assignment(db, org):
     assert error is not None and "fk_submission_upload_manual_element" in error
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_abgabebox_functions_count_files_per_manual_element(db, org):
     read, assignment = _create(db, org, [{"name": "Anmeldung"}, {"name": "Fotos"}])
     extra = db.scalar(select(SubmissionManualElement).where(SubmissionManualElement.public_id == read.manual_elements[1].id))
@@ -426,6 +429,7 @@ def migration(db, monkeypatch):
     return module
 
 
+@pytest.mark.owner_setup(reason="Migrationstest: Down-/Upgrade und DDL brauchen die Eigentümerrolle")
 def test_migration_backfills_one_default_element_per_single_submission_and_downgrades(db, org, migration):
     read, assignment = _create(db, org, [{"name": "Lager", "window_end": date(2026, 12, 24)}, {"name": "Fotos"}])
     extra = db.scalar(select(SubmissionManualElement).where(SubmissionManualElement.public_id == read.manual_elements[1].id))

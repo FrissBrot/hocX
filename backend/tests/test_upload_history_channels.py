@@ -65,6 +65,7 @@ def test_protocol_images_of_one_protocol_and_day_share_a_job(db, monkeypatch):
     assert jobs[0].group_day is not None
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_abgabebox_trigger_records_a_job_without_new_rights_for_the_restricted_role(db, box):
     """Die Abgabebox schreibt mit hocx_abgabebox nur ihre INSERTs - der Trigger legt Vorgang, Item
     und stored_file.upload_job_id an (SECURITY DEFINER). Lesen darf die Rolle den Verlauf nicht."""

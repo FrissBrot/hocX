@@ -50,6 +50,7 @@ def test_normalization_ignores_spacing_case_and_punctuation():
     assert len(page_fingerprints.fingerprint("id", "x")) == 16
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_function_answers_only_match_or_mismatch_per_page(db):
     tenant = make_tenant(db, "Seitenprüfung")
     entry = _entry(db, tenant, ["a" * 16, "b" * 16, "c" * 16])
@@ -68,6 +69,7 @@ def test_function_answers_only_match_or_mismatch_per_page(db):
     assert _pages(db, entry.public_id, [])["title"] == "Vorstand"
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_unknown_id_and_pdfs_without_fingerprints(db):
     tenant = make_tenant(db, "Ältere PDFs")
     old = _entry(db, tenant, None)
@@ -76,6 +78,7 @@ def test_unknown_id_and_pdfs_without_fingerprints(db):
     assert row["document_id"] == old.public_id and row["page_matches"] is None and row["page_count"] is None
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_restricted_role_cannot_read_the_fingerprints(db):
     savepoint = db.begin_nested()
     try:

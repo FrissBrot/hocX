@@ -380,6 +380,7 @@ def test_verify_and_restore_test_only_in_the_night_window(monkeypatch):
     assert backup_worker.in_heavy_window(datetime(2026, 10, 15, 21, 0, tzinfo=UTC)) is True   # 23:00
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung oder Aufräumen ändert append-only-Protokolle (audit_log, erasure_journal)")
 def test_worker_exports_the_erasure_journal_on_change_and_on_request(backup_env):
     """DEL-01: fortlaufende Kopie des Löschjournals im Repository - im Leerlauf nur bei Änderung
     und nicht öfter als das Intervall, nach Backup/Restore (request) immer."""

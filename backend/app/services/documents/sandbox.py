@@ -59,12 +59,20 @@ OFFICE_CONFINEMENT = Confinement(socket_dirs=("/tmp",))
 def _interpreter_paths() -> tuple[str, ...]:
     """Installation des Python-Interpreters, falls sie nicht unter den Systempfaden liegt (im Image
     /usr/local, in der CI z. B. /opt/hostedtoolcache/Python/...): ohne sie kann der Parser-Prozess
-    sys.executable und die Standardbibliothek nicht laden. Nie ein Vorfahre des Code-Ordners
-    (sonst wären /app und die Speicherpfade darunter lesbar) und nie die Wurzel."""
+    sys.executable und die Standardbibliothek nicht laden. Nie ein Vorfahre des Code-Ordners oder
+    einer Speicherwurzel (sonst wären /app bzw. Speicherpfade lesbar) und nie die Wurzel."""
+    from app.core.config import settings
+
+    protected = [APP_PACKAGE_DIR]
+    for name in ("storage_root", "export_root", "upload_root", "thumbnail_root", "abgabebox_storage_root",
+                 "video_cache_root", "storage_work_root"):
+        value = getattr(settings, name, "")
+        if value:
+            protected.append(Path(value).resolve())
     paths: list[str] = []
     for prefix in dict.fromkeys((sys.base_prefix, sys.prefix)):
         candidate = Path(prefix).resolve()
-        if candidate == Path("/") or APP_PACKAGE_DIR.is_relative_to(candidate):
+        if candidate == Path("/") or any(path.is_relative_to(candidate) for path in protected):
             continue
         if any(candidate.is_relative_to(system) for system in landlock.SYSTEM_READ_PATHS):
             continue

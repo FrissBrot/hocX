@@ -27,10 +27,11 @@ _OVERSIZED_FIELD = "Datum;Titel;Beschreibung\n01.05.2026;Lager;" + "x" * 200_000
 @pytest.mark.parametrize("impl", [routes._preview_events_csv_impl, routes._import_events_csv_impl])
 def test_oversized_csv_field_is_a_400_not_a_500(db, impl):
     tenant = make_tenant(db)
+    tenant_id = tenant.id  # Rollback der Route löst die Instanz im RLS-Testmodus von der Session
     user = make_current_user(tenant.id, role="writer")
 
     with pytest.raises(HTTPException) as caught:
         asyncio.run(impl(file=_upload(_OVERSIZED_FIELD), column_map="", db=db, user=user))
 
     assert caught.value.status_code == 400
-    assert db.query(Event).filter(Event.tenant_id == tenant.id).count() == 0
+    assert db.query(Event).filter(Event.tenant_id == tenant_id).count() == 0
