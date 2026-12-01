@@ -742,6 +742,8 @@
       "cloudImportFailed": "Datei-Import unterbrochen",
       "incidentNotice": "Auffällige Anmeldeversuche bei {tenant}",
       "subprocessorsChanged": "Änderung bei den Unterauftragsbearbeitern",
+      "dpaPublished": "Neue Version des Auftragsbearbeitungsvertrags",
+      "privacyBreach": "Meldung einer Verletzung der Datensicherheit",
       "integrationPaused": "Verbindung pausiert"
     },
     "weekday": {
@@ -874,7 +876,19 @@
       "subprocessorsHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Bitte sieh dir die Liste an; bei Einwänden wende dich an den Betreiber.",
       "subprocessorsButton": "Liste ansehen",
       "subprocessorsEffective": "Die Änderung gilt ab {date}.",
-      "subprocessorsMessageLabel": "Mitteilung des Betreibers:"
+      "subprocessorsMessageLabel": "Mitteilung des Betreibers:",
+      "dpaSubject": "hocX: Auftragsbearbeitungsvertrag Version {version}",
+      "dpaBody": "Der Betreiber von hocX hat die Version {version} des Auftragsbearbeitungsvertrags für {tenant} veröffentlicht.",
+      "dpaValidFrom": "Gültig ab {date}.",
+      "dpaPrevious": "Bis zur Annahme gilt weiterhin die angenommene Version {version}.",
+      "dpaNoPrevious": "Deine Organisation hat noch keine Version angenommen.",
+      "dpaHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Ansehen und annehmen unter Einstellungen › Datenschutz.",
+      "dpaButton": "Ansehen und annehmen",
+      "mandatory": "Pflichtmitteilung an die Verwaltung der Organisation, nicht abschaltbar.",
+      "breachSubject": "hocX: Meldung einer Verletzung der Datensicherheit – {tenant} ({reference})",
+      "breachIntro": "Der Betreiber von hocX meldet als Auftragsbearbeiter von {tenant} eine Verletzung der Datensicherheit (Eintrag {reference}):",
+      "breachHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Deine Organisation ist für die Daten verantwortlich und entscheidet über Meldungen an die Behörde und an Betroffene.",
+      "dpaChanges": "Was ist neu?"
     },
     "integration": {
       "pausedSubject": "{tenant}: eCamp-Verbindung pausiert",

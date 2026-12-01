@@ -485,6 +485,11 @@
       "platform": true,
       "admin_level": "A"
     },
+    "GET /api/admin/dpa/notify-preview": {
+      "handler": "admin_dpa.preview_dpa_notice",
+      "platform": true,
+      "admin_level": "O"
+    },
     "GET /api/admin/dpa/versions": {
       "handler": "admin_dpa.list_dpa_versions",
       "platform": true,
@@ -710,6 +715,51 @@
       "handler": "admin.upsert_plan",
       "platform": true,
       "admin_level": "W"
+    },
+    "GET /api/admin/privacy-breaches": {
+      "handler": "admin_privacy_breaches.list_privacy_breaches",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "POST /api/admin/privacy-breaches": {
+      "handler": "admin_privacy_breaches.create_privacy_breach",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "privacy-breach"
+    },
+    "GET /api/admin/privacy-breaches/{breach_id}": {
+      "handler": "admin_privacy_breaches.get_privacy_breach",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "PATCH /api/admin/privacy-breaches/{breach_id}": {
+      "handler": "admin_privacy_breaches.update_privacy_breach",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "privacy-breach"
+    },
+    "POST /api/admin/privacy-breaches/{breach_id}/notify": {
+      "handler": "admin_privacy_breaches.notify_privacy_breach_tenants",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "privacy-breach"
+    },
+    "GET /api/admin/privacy-breaches/{breach_id}/notify-preview": {
+      "handler": "admin_privacy_breaches.preview_privacy_breach_notice",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "POST /api/admin/privacy-breaches/{breach_id}/tenants": {
+      "handler": "admin_privacy_breaches.add_privacy_breach_tenant",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "privacy-breach"
+    },
+    "DELETE /api/admin/privacy-breaches/{breach_id}/tenants/{entry_id}": {
+      "handler": "admin_privacy_breaches.remove_privacy_breach_tenant",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "privacy-breach"
     },
     "GET /api/admin/restores": {
       "handler": "admin_backups.restore_jobs",
@@ -2968,6 +3018,18 @@
       ],
       "branches": [
         "photos.read"
+      ]
+    },
+    "GET /api/legal-notices": {
+      "handler": "dpa.get_legal_notices",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "POST /api/legal-notices/subprocessors/ack": {
+      "handler": "dpa.acknowledge_subprocessor_notice",
+      "requires": [
+        "settings.manage"
       ]
     },
     "GET /api/list-entries": {

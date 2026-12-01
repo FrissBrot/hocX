@@ -57,6 +57,7 @@ PURPOSES = frozenset({
     "cloud-import-cancel",  # 1.6: Notfall-Abbruch eines Datei-Imports (Plattform-Admin › Datei-Importe)
     "security-incident",  # 1.6: Vorfall-Status, Zuständig und Notizen (Sicherheit › Vorfälle)
     "recovery-kit",       # 1.9.1: Skript der Notfallmappe anzeigen (Backups › Notfallmappe)
+    "privacy-breach",     # 1.10: Verzeichnis der Datenschutzverletzungen (Erfassen, Ändern, Melden)
 })
 
 

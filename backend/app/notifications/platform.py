@@ -1,10 +1,15 @@
 """Mitteilungen des Betreibers an die Verwaltung der Vereine (Kategorie ``platform_notices``).
 
-Bisher: geänderte Liste der Unterauftragsbearbeiter (LEG-004, DSG Art. 9 Abs. 3 / DSGVO Art. 28
-Abs. 2: der Verein erfährt von einem neuen oder gewechselten Unterauftragsbearbeiter). Empfänger
-sind die Konten mit ``settings.manage`` (Vereins-Admins). Pflichtmitteilung, nicht abschaltbar.
-Versand nur auf ausdrücklichen Auftrag des Betreibers («Vereine informieren» im Adminportal,
-User-Entscheid 2026-11-28), nie automatisch nach einer Änderung der Liste.
+- geänderte Liste der Unterauftragsbearbeiter (LEG-004, DSG Art. 9 Abs. 3 / DSGVO Art. 28
+Abs. 2: der Verein erfährt von einem neuen oder gewechselten Unterauftragsbearbeiter), auf
+ausdrücklichen Auftrag des Betreibers;
+- neue Version des Auftragsbearbeitungsvertrags (1.10), automatisch beim Veröffentlichen;
+- Meldung einer Verletzung der Datensicherheit aus dem Verzeichnis (1.10), ausdrücklich je Verein.
+
+Empfänger sind die Konten mit ``settings.manage`` (Vereins-Admins). Pflichtmitteilung, nicht
+abschaltbar. Unterauftragsbearbeiter: Versand nur auf ausdrücklichen Auftrag des Betreibers
+(«Vereine informieren» im Adminportal, User-Entscheid 2026-11-28), nie automatisch nach einer
+Änderung der Liste.
 """
 from __future__ import annotations
 
@@ -20,6 +25,9 @@ from app.models import Participant, TenantRole, TenantRolePermission, UserRole
 from app.notifications import publish
 
 KIND_SUBPROCESSORS = "platform.subprocessors_changed"
+KIND_DPA = "platform.dpa_published"
+KIND_BREACH = "platform.privacy_breach"
+BREACH_MESSAGE_MAX = 10_000
 _ZONE = ZoneInfo("Europe/Zurich")
 
 
@@ -91,6 +99,82 @@ def items_for(db: Session, notifications: list, recipient_id: int, **_) -> dict[
         notification.id: {
             "kind": notification.kind, "url": url,
             "effective_date": (notification.payload or {}).get("effective_date"),
+            "message": (notification.payload or {}).get("message"),
+        }
+        for notification in notifications
+    }
+
+
+# ── Auftragsbearbeitungsvertrag (1.10) ──────────────────────────────────────────────────
+
+
+def notify_dpa_published(db: Session, version) -> dict[str, int]:
+    """Je Vereins-Admin eine Benachrichtigung zur neu veröffentlichten AVV-Version (ohne Commit).
+    Einmal je Version und Konto (Dedupe über die öffentliche ID der Version)."""
+    managers = settings_managers_by_tenant(db)
+    created = 0
+    for tenant_id, recipient_ids in managers.items():
+        created += publish(
+            db, kind=KIND_DPA, tenant_id=tenant_id, recipient_ids=recipient_ids,
+            payload={"version_id": str(version.public_id)}, dedupe=str(version.public_id),
+        )
+    return {"tenants": len(managers), "recipients": created}
+
+
+def dpa_items_for(db: Session, notifications: list, recipient_id: int, **_) -> dict[int, dict]:
+    """Aktuelle Angaben zur Version. Überholt (kein Versand), wenn die Version nicht mehr existiert
+    oder der Verein sie inzwischen angenommen hat."""
+    import uuid as _uuid
+
+    from app.models.legal_entities import DpaVersion, TenantDpaAcceptance
+
+    del recipient_id
+    items: dict[int, dict] = {}
+    for notification in notifications:
+        try:
+            public_id = _uuid.UUID(str((notification.payload or {}).get("version_id")))
+        except ValueError:
+            continue
+        version = db.scalar(select(DpaVersion).where(DpaVersion.public_id == public_id, DpaVersion.published_at.is_not(None)))
+        if version is None:
+            continue
+        accepted = db.execute(
+            select(DpaVersion.id, DpaVersion.version)
+            .join(TenantDpaAcceptance, TenantDpaAcceptance.dpa_version_id == DpaVersion.id)
+            .where(TenantDpaAcceptance.tenant_id == notification.tenant_id)
+            .order_by(TenantDpaAcceptance.id.desc())
+        ).all()
+        if any(row.id == version.id for row in accepted):
+            continue
+        items[notification.id] = {
+            "kind": notification.kind, "version": version.version, "valid_from": version.valid_from.isoformat(),
+            "previous": accepted[0].version if accepted else None, "change_summary": version.change_summary,
+        }
+    return items
+
+
+# ── Verletzung der Datensicherheit (1.10) ───────────────────────────────────────────────
+
+
+def notify_privacy_breach(
+    db: Session, *, tenant_id: int, reference: str, message: str, sent_at: datetime, managers: dict[int, list[int]] | None = None,
+) -> int:
+    """Meldung an die Vereins-Admins EINES Vereins (ohne Commit). Der Zeitpunkt im Schlüssel trennt
+    Erst- und Nachmeldungen; liefert die Zahl der Empfänger. ``managers``: bereits ermittelte
+    Vereins-Admins (settings_managers_by_tenant), damit mehrere Vereine nur eine Abfrage brauchen."""
+    recipients = (managers if managers is not None else settings_managers_by_tenant(db)).get(tenant_id, [])
+    return publish(
+        db, kind=KIND_BREACH, tenant_id=tenant_id, recipient_ids=recipients,
+        payload={"reference": reference, "message": message.strip()[:BREACH_MESSAGE_MAX]},
+        dedupe=f"{reference}:{sent_at.isoformat()}",
+    )
+
+
+def breach_items_for(db: Session, notifications: list, recipient_id: int, **_) -> dict[int, dict]:
+    del db, recipient_id
+    return {
+        notification.id: {
+            "kind": notification.kind, "reference": (notification.payload or {}).get("reference"),
             "message": (notification.payload or {}).get("message"),
         }
         for notification in notifications

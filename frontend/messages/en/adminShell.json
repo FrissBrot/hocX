@@ -42,7 +42,8 @@
     "settingsSystem": "Technical",
     "cloudImports": "File imports",
     "legal": "Legal",
-    "claudeAccess": "Claude access"
+    "claudeAccess": "Claude access",
+    "privacyBreaches": "Data breaches"
   },
   "keywords": {
     "pricing": "prices plans features storage packages rebooking",
@@ -55,7 +56,8 @@
     "settingsSystem": "version environment migration database domains catalogue",
     "cloudImports": "import OneDrive SharePoint cloud ZIP Takeout",
     "legal": "DPA data processing agreement subprocessors privacy",
-    "claudeAccess": "Claude AI MCP connector Anthropic kill switch"
+    "claudeAccess": "Claude AI MCP connector Anthropic kill switch",
+    "privacyBreaches": "register data breach incident notification FDPIC GDPR Art. 33"
   },
   "actions": {
     "themeLight": "Appearance: light",

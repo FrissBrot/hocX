@@ -18,6 +18,8 @@ export type DpaVersion = {
   valid_from: string;
   title: string;
   body_markdown: string;
+  /** «Was ist neu?» (1.10), kurze Änderungsübersicht des Betreibers */
+  change_summary?: string | null;
   content_sha256: string;
   published_at: string | null;
 };
@@ -43,13 +45,14 @@ export type DpaState = {
 // Mandanten-Einstellungen → Datenschutz: Auftragsbearbeitungsvertrag (AVV) ansehen, herunterladen,
 // annehmen, Verlauf. Angeboten wird er erst, wenn der Betreiber eine Version veröffentlicht hat;
 // eine fehlende Annahme sperrt nichts (LEG-003).
-export function DpaSection({ initialState }: { initialState: DpaState }) {
+export function DpaSection({ initialState, autoOpen = false }: { initialState: DpaState; autoOpen?: boolean }) {
   const t = useTranslations("tenantSettings.dpa");
   const locale = useLocale();
   const toast = useToast();
   const confirm = useConfirm();
   const [state, setState] = useState(initialState);
-  const [viewing, setViewing] = useState(false);
+  // autoOpen: aus dem Popup bzw. der Mail («Ansehen und annehmen»), nur solange noch offen
+  const [viewing, setViewing] = useState(autoOpen && initialState.pending);
   const [busy, setBusy] = useState(false);
   const current = state.current;
 

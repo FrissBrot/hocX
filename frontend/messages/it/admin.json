@@ -738,6 +738,10 @@
       "holiday_sync": {
         "title": "Sincronizza festività e vacanze",
         "description": "Recupera festività e vacanze scolastiche dall'OpenHolidays API (settimanalmente per connessione, anno in corso e due successivi) e sincronizza gli appuntamenti."
+      },
+      "privacy_breach_retention": {
+        "title": "Conservazione del registro delle violazioni",
+        "description": "Elimina le voci chiuse del registro delle violazioni dei dati 5 anni dopo la chiusura o l’ultima notifica (giornaliero)."
       }
     },
     "kpis": {
@@ -1995,6 +1999,7 @@
         "security-resolve": "Associare uno pseudonimo a un account",
         "cloud-import-cancel": "Interrompere d’emergenza un’importazione di file",
         "security-incident": "Gestire gli incidenti di sicurezza (stato, responsabile, note)",
+        "privacy-breach": "Registro delle violazioni dei dati (registrare, modificare, notificare)",
         "recovery-kit": "Kit di emergenza: mostra lo script"
       }
     },
@@ -2260,7 +2265,9 @@
       "body": "Testo del contratto (Markdown)",
       "bodyHelp": "Le organizzazioni vedono e scaricano esattamente questo testo. Alla pubblicazione viene registrata la sua somma di controllo.",
       "length": "Lunghezza: {count, number} di {max, number} caratteri.",
-      "save": "Salva bozza"
+      "save": "Salva bozza",
+      "changeSummary": "Novità (facoltativo)",
+      "changeSummaryHelp": "Breve riepilogo delle modifiche rispetto all’ultima versione, in parole semplici. Le organizzazioni lo vedono nel popup, nell’e-mail e nelle impostazioni sulla protezione dei dati. Lasciare vuoto per la prima versione."
     },
     "view": {
       "published": "Pubblicata",
@@ -2276,8 +2283,13 @@
       "textNow": "Da subito {tenants, plural, one {# organizzazione vede} other {tutte le # organizzazioni vedono}} il contratto nelle impostazioni sulla protezione dei dati e possono accettarlo. Il testo poi non è più modificabile.",
       "textFuture": "Le organizzazioni vedono la versione dal {date} e possono accettarla da allora. Fino ad allora resta attuale la versione precedente; le accettazioni precedenti contano poi come «Versione precedente». Il testo non è più modificabile da subito.",
       "legalCheck": "Pubblica solo se il testo è stato verificato giuridicamente.",
-      "confirm": "Pubblica definitivamente"
-    }
+      "confirm": "Pubblica definitivamente",
+      "notify": "Informa le organizzazioni via e-mail",
+      "notifyHelp": "Comunicazione obbligatoria all’amministrazione: {tenants, plural, one {# organizzazione} other {# organizzazioni}}, {recipients, plural, one {# account} other {# account}} con «Gestire le impostazioni». Il popup all’apertura appare comunque dalla data di validità.",
+      "notifyHelpUnknown": "Comunicazione obbligatoria a tutti gli account con «Gestire le impostazioni». Il popup all’apertura appare comunque dalla data di validità.",
+      "noChangeSummary": "Senza riepilogo «Novità» – le organizzazioni vedono solo il testo del contratto."
+    },
+    "publishedNotified": "Versione pubblicata. {count, plural, one {# account viene informato} other {# account vengono informati}} via e-mail."
   },
   "subprocessors": {
     "title": "Elenco pubblico",
@@ -2408,6 +2420,219 @@
       "privacy": "Informativa sulla privacy",
       "terms": "Condizioni d'uso",
       "subprocessors": "Elenco pubblico dei subincaricati"
+    }
+  },
+  "privacyBreaches": {
+    "title": "Violazioni dei dati",
+    "description": "Registro di tutte le violazioni della sicurezza dei dati e dei casi sospetti (OPDa art. 15, RGPD art. 33 par. 5). Solo categorie e cifre, nessun dato personale delle persone interessate.",
+    "new": "Nuova voce",
+    "ownerOnly": "Solo per admin owner.",
+    "loadFailed": "Non è stato possibile caricare il registro.",
+    "notFound": "Voce non trovata.",
+    "saveFailed": "La modifica non è riuscita.",
+    "saved": "Voce salvata.",
+    "created": "Voce {reference} creata.",
+    "back": "Torna al registro",
+    "stepUpNote": "Il salvataggio richiede una conferma con la tua passkey.",
+    "notApplicable": "–",
+    "overdue": "Termine scaduto",
+    "open": "Apri la voce {reference}",
+    "tenantsCell": "{notified, number} di {total, number} notificate",
+    "empty": "Ancora nessuna voce.",
+    "emptyFiltered": "Nessuna voce per questa selezione.",
+    "referenceLabel": "Voce {reference}",
+    "discoveredLine": "Scoperta il {date}",
+    "deadlineLine": "Termine per la notifica alle organizzazioni {date}",
+    "overdueBanner": "Il termine di 48 ore per notificare le organizzazioni interessate è scaduto. Notifica ora – una notifica incompleta è meglio di una tardiva.",
+    "deadlineBanner": "Notificare le organizzazioni interessate al più tardi entro il {date} (48 ore dalla scoperta, contratto di trattamento cifra 9.3).",
+    "retention": "Conservazione: {years, number} anni dopo la chiusura o l’ultima notifica, poi la voce viene eliminata automaticamente. Le voci aperte restano.",
+    "createTitle": "Nuova voce",
+    "createSubmit": "Crea voce",
+    "kpis": {
+      "title": "Cifre del registro",
+      "open": "Aperte",
+      "openState": "In corso",
+      "noneOpen": "Nessuna aperta",
+      "overdue": "Termine scaduto",
+      "overdueState": "Notificare",
+      "inTime": "Nei termini",
+      "overdueHint": "48 h dalla scoperta",
+      "thisYear": "Quest’anno",
+      "total": "Voci totali",
+      "retentionHint": "Conservazione 5 anni"
+    },
+    "filter": {
+      "all": "Tutte",
+      "open": "Aperte",
+      "suspected": "Sospetto",
+      "confirmed": "Confermata",
+      "contained": "Contenuta",
+      "closed": "Chiusa",
+      "dismissed": "Non è una violazione"
+    },
+    "status": {
+      "suspected": "Sospetto",
+      "confirmed": "Confermata",
+      "contained": "Contenuta",
+      "closed": "Chiusa",
+      "dismissed": "Non è una violazione"
+    },
+    "columns": {
+      "reference": "N.",
+      "title": "Denominazione",
+      "discovered": "Scoperta",
+      "status": "Stato",
+      "tenants": "Organizzazioni",
+      "deadline": "Termine 48 h"
+    },
+    "sections": {
+      "record": "Registrazione",
+      "scope": "Natura ed estensione",
+      "risk": "Valutazione e misure",
+      "reports": "Notifiche"
+    },
+    "fields": {
+      "title": "Denominazione",
+      "titleHelp": "Senza nomi di persone, ad es. «Esportazione inviata a un indirizzo sbagliato».",
+      "discoveredDate": "Scoperta il",
+      "discoveredTime": "Ora",
+      "discoveredHelp": "Momento in cui se ne è venuti a conoscenza: da qui decorrono i termini.",
+      "discovered": "Scoperta",
+      "occurredFrom": "Avvenuta dal",
+      "occurredUntil": "Avvenuta fino al",
+      "dateOf": "{label} – data",
+      "timeOf": "{label} – ora",
+      "status": "Stato",
+      "responsible": "Responsabile (gestione dell’incidente)",
+      "source": "Rilevata tramite",
+      "sourceNote": "Segnalata da / nota",
+      "role": "Ruolo del gestore",
+      "nature": "Natura della violazione",
+      "noPersonalData": "Non inserire dati personali delle persone interessate – solo categorie e cifre.",
+      "types": "Obiettivo di protezione",
+      "sensitive": "Dati degni di particolare protezione o dati di minorenni",
+      "categories": "Categorie di dati",
+      "persons": "Persone interessate (ca.)",
+      "records": "Record interessati (ca.)",
+      "cause": "Causa",
+      "risk": "Rischio per le persone interessate",
+      "riskHelp": "Albero decisionale e criteri: RUNBOOK sezione 28.4.",
+      "riskAssessment": "Conseguenze e motivazione",
+      "immediate": "Misure immediate",
+      "preventive": "Misure contro la ripetizione",
+      "evidence": "Prove",
+      "evidenceHelp": "Riferimenti, ad es. n. incidente, backup protetto, posizione degli estratti di log.",
+      "reportsHelp": "Per i dati delle organizzazioni decide l’organizzazione sulla notifica all’autorità e alle persone interessate; registrare qui solo ciò che il gestore notifica o sa.",
+      "authority": "Notifica all’autorità",
+      "authorityName": "Autorità",
+      "authorityAt": "Notificata",
+      "authorityNote": "Motivo della rinuncia o osservazione",
+      "subjects": "Informazione delle persone interessate",
+      "subjectsAt": "Informate",
+      "subjectsNote": "Motivo della rinuncia o osservazione"
+    },
+    "source": {
+      "monitoring": "Monitoraggio / allarme",
+      "security_incident": "Incidente di sicurezza (console)",
+      "tenant": "Segnalazione di un’organizzazione",
+      "data_subject": "Segnalazione di una persona interessata",
+      "subprocessor": "Sub-responsabile",
+      "third_party": "Terzi",
+      "internal": "Constatazione interna",
+      "other": "Altro"
+    },
+    "role": {
+      "processor": "Responsabile del trattamento (dati delle organizzazioni)",
+      "controller": "Titolare (dati propri del gestore)",
+      "both": "Entrambi"
+    },
+    "type": {
+      "confidentiality": "Riservatezza",
+      "integrity": "Integrità",
+      "availability": "Disponibilità"
+    },
+    "sensitive": {
+      "unknown": "ancora aperto",
+      "yes": "sì",
+      "no": "no"
+    },
+    "category": {
+      "master_data": "Dati anagrafici",
+      "contact": "Dati di contatto",
+      "protocol_content": "Contenuti dei verbali",
+      "financial": "Dati finanziari",
+      "photos_location": "Foto e posizioni",
+      "submissions": "Consegne",
+      "credentials": "Dati di accesso",
+      "operator_customer": "Dati contrattuali e di fatturazione (gestore)",
+      "other": "Altro"
+    },
+    "risk": {
+      "unknown": "Non ancora valutato",
+      "none": "Nessun rischio",
+      "low": "Basso",
+      "medium": "Medio",
+      "high": "Alto"
+    },
+    "authority": {
+      "open": "Aperto",
+      "not_required": "Non necessario",
+      "notified": "Notificata"
+    },
+    "subjects": {
+      "open": "Aperto",
+      "not_required": "Non necessario",
+      "tenant": "Compito dell’organizzazione",
+      "notified": "Informate"
+    },
+    "tenants": {
+      "title": "Organizzazioni interessate",
+      "help": "Ogni organizzazione interessata riceve una propria notifica – al più tardi 48 ore dopo la scoperta, indipendentemente dal rischio.",
+      "columns": {
+        "name": "Organizzazione",
+        "persons": "Persone (ca.)",
+        "notified": "Notificata (e-mail avviata)",
+        "actions": "Azioni"
+      },
+      "empty": "Ancora nessuna organizzazione registrata.",
+      "deleted": "(eliminata)",
+      "recipients": "{count, plural, one {# account} other {# account}}",
+      "notNotified": "Non ancora notificata",
+      "remove": "Rimuovi",
+      "removeFor": "Rimuovi {name}",
+      "removeConfirm": "Rimuovere {name} da questa voce?",
+      "add": "Aggiungi organizzazione",
+      "pick": "Cerca organizzazione",
+      "addButton": "Aggiungi"
+    },
+    "notify": {
+      "open": "Notifica le organizzazioni",
+      "title": "Notifica per la voce {reference}",
+      "calloutTitle": "Comunicazione obbligatoria via e-mail",
+      "calloutText": "Gli account con «Gestire le impostazioni» di ogni organizzazione selezionata ricevono il testo in un’e-mail separata. Le altre organizzazioni non compaiono né nel testo né come destinatari – non scrivere nomi di altre organizzazioni nel testo.",
+      "tenants": "Destinatari",
+      "first": "Prima notifica",
+      "followUp": "Notifica successiva",
+      "message": "Testo della notifica",
+      "messageHelp": "Modello dal RUNBOOK 28.8.1 con i dati della voce. Sostituire o rimuovere i segnaposto […].",
+      "send": "{count, plural, one {Invia a # organizzazione} other {Invia a # organizzazioni}}",
+      "sent": "{count, plural, one {Notifica inviata a # organizzazione.} other {Notifica inviata a # organizzazioni.}}",
+      "noRecipients": "Nessun destinatario – notificare in altro modo, altrimenti non conta come notificata."
+    },
+    "templates": {
+      "title": "Testi modello",
+      "help": "Modelli dal RUNBOOK 28.8, compilati con i dati di questa voce. La notifica alle organizzazioni viene inviata direttamente con «Notifica le organizzazioni».",
+      "tenantButton": "Notifica a un’organizzazione",
+      "subjectsButton": "Informazione alle persone interessate",
+      "legalHint": "Non affermare nulla che non sia accertato. Far verificare i testi da un giurista prima del primo utilizzo.",
+      "textLabel": "Testo modello",
+      "copy": "Copia",
+      "copied": "Testo copiato.",
+      "copyFailed": "Copia non riuscita – seleziona il testo e copialo a mano.",
+      "placeholder": "[…]",
+      "period": "dal {from} al {until}",
+      "tenant": "Oggetto: Notifica di una violazione della sicurezza dei dati – hocX, voce {reference}\n\nBuongiorno\n\nIn qualità di responsabile del trattamento per la vostra organizzazione vi notifichiamo una violazione della sicurezza dei dati ai sensi dell’art. 24 cpv. 3 della legge federale sulla protezione dei dati (LPD) o dell’art. 33 par. 2 del regolamento generale sulla protezione dei dati (RGPD). Prima notifica, stato al {placeholder}.\n\nCosa è successo: {nature}\n\nQuando: {period}. Ne siamo venuti a conoscenza il {discovered}.\n\nDati della vostra organizzazione interessati: {categories}, circa {persons} persone o {records} record. Dati personali degni di particolare protezione o dati di minorenni: {sensitive}.\n\nPossibili conseguenze: {consequences}\n\nCosa abbiamo fatto e stiamo ancora facendo: {measures}\n\nCosa vi raccomandiamo: {placeholder}\n\nAncora aperto: {placeholder}\n\nLa vostra organizzazione è titolare di questi dati. Verificate se dovete notificare la violazione all’Incaricato federale della protezione dei dati e della trasparenza (IFPDT) o alla vostra autorità di controllo e informare le persone interessate. Se per voi si applica il RGPD, il termine di 72 ore decorre da questa comunicazione. Vi sosteniamo con tutte le informazioni in nostro possesso.\n\nPersona di contatto: {contact}\n\nCordiali saluti",
+      "subjects": "Oggetto: Informazione importante sui vostri dati\n\nBuongiorno {placeholder}\n\nVi informiamo di un incidente che riguarda i vostri dati.\n\nCosa è successo: {nature}\n\nQuali vostri dati sono interessati: {categories}. Non sono interessati: {placeholder}\n\nCosa può significare per voi: {consequences}\n\nCosa abbiamo fatto: {measures}\n\nCosa potete fare: {placeholder}\n\nPer domande potete contattarci a {contact}.\n\nCi dispiace che sia successo.\n\nCordiali saluti"
     }
   }
 }

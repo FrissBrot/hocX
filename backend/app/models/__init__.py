@@ -230,7 +230,7 @@ __all__ += [
     "StorageState",
 ]
 
-from app.models.legal_entities import DpaVersion, Subprocessor, SubprocessorListState, TenantDpaAcceptance  # noqa: E402 - Migration 0331, 0332
+from app.models.legal_entities import DpaVersion, LegalNoticeAck, PrivacyBreach, PrivacyBreachTenant, Subprocessor, SubprocessorListState, TenantDpaAcceptance  # noqa: E402 - Migration 0331, 0332, 0430, 0431
 from app.models.auth_security_entities import AuthEvent, AuthKnownDevice, AuthSession, SecurityIncident, SecurityIncidentActivity  # noqa: E402 - Migration 0206, 0282
 
 __all__ += ["AuthEvent", "AuthKnownDevice", "AuthSession", "SecurityIncident", "SecurityIncidentActivity"]

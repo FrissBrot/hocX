@@ -127,6 +127,8 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("auth_security_maintenance", "cleanup", 60),
     # Vorfälle des Anmeldeschutzes nach 365 Tagen ohne Aktivität löschen (täglich)
     _loop("security_incident_retention", "cleanup", 24 * 60),
+    # Verzeichnis der Datenschutzverletzungen: abgeschlossene Einträge nach 5 Jahren löschen (täglich)
+    _loop("privacy_breach_retention", "cleanup", 24 * 60),
     # Änderungsverlauf der Protokolle nach 365 Tagen löschen (täglich, Collaboration 1.7)
     _loop("protocol_change_log_cleanup", "cleanup", 24 * 60),
     # Claude-Zugriff: abgelaufene Verbindungen beenden, Tokens, Protokoll (90 T) und beendete

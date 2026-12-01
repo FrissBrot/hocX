@@ -4,6 +4,9 @@ Mandanten-Einstellungen → Datenschutz, nur mit settings.manage (Vereins-Admin)
 Vertrag erst, wenn der Betreiber eine Version veröffentlicht hat. Die Annahme verlangt eine frische
 starke Anmeldung (Step-up wie andere Verwaltungsaktionen) und steht im Audit-Log. Eine fehlende
 Annahme sperrt nichts.
+
+1.10: ``/legal-notices`` liefert die Hinweise für das Popup beim Öffnen (neue AVV-Version, einmalige
+Mitteilung zu geänderten Unterauftragsbearbeitern), siehe services/legal_notice_service.py.
 """
 from __future__ import annotations
 
@@ -21,7 +24,7 @@ from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.models.legal_entities import DpaVersion
-from app.services import dpa_service
+from app.services import dpa_service, legal_notice_service
 from app.services.audit_service import AuditService
 
 router = APIRouter()
@@ -34,6 +37,8 @@ class DpaVersionRead(BaseModel):
     valid_from: date
     title: str
     body_markdown: str
+    # «Was ist neu?» (1.10): kurze Änderungsübersicht des Betreibers, None = keine
+    change_summary: str | None = None
     content_sha256: str
     published_at: datetime | None
 
@@ -68,7 +73,7 @@ class DpaAccept(BaseModel):
 def _version(row: DpaVersion) -> DpaVersionRead:
     return DpaVersionRead(
         id=row.public_id, version=row.version, valid_from=row.valid_from, title=row.title, body_markdown=row.body_markdown,
-        content_sha256=row.content_sha256, published_at=row.published_at,
+        change_summary=row.change_summary, content_sha256=row.content_sha256, published_at=row.published_at,
     )
 
 
@@ -145,3 +150,70 @@ def accept_dpa(payload: DpaAccept, db: Session = Depends(get_db), user: CurrentU
                        "role": acceptance.accepted_role})
     db.commit()
     return _state(db, user.current_tenant_id)
+
+
+# ── Hinweise beim Öffnen (1.10) ─────────────────────────────────────────────────────────
+
+
+class DpaNoticeRead(BaseModel):
+    version_id: uuid.UUID
+    version: str
+    title: str
+    valid_from: date
+    previous_version: str | None
+    change_summary: str | None = None
+
+
+class SubprocessorNoticeRead(BaseModel):
+    id: uuid.UUID
+    notified_at: datetime
+    effective_date: date | None
+    message: str | None
+    url: str | None
+
+
+class LegalNoticesRead(BaseModel):
+    dpa: DpaNoticeRead | None
+    subprocessors: SubprocessorNoticeRead | None
+
+
+class LegalNoticeAck(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: uuid.UUID
+
+
+@router.get("/legal-notices", response_model=LegalNoticesRead)
+def get_legal_notices(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Offene Hinweise des Betreibers für dieses Konto im aktuellen Verein (nur Vereins-Admins)."""
+    require_permission(user, P.SETTINGS_MANAGE)
+    dpa_notice = legal_notice_service.dpa_notice(db, user.current_tenant_id)
+    sub = legal_notice_service.subprocessor_notice(db, user.current_tenant_id, user.user_id)
+    effective = None
+    if sub is not None and sub.effective_date:
+        try:
+            effective = date.fromisoformat(sub.effective_date)
+        except ValueError:
+            effective = None
+    return LegalNoticesRead(
+        dpa=DpaNoticeRead(
+            version_id=dpa_notice.version_id, version=dpa_notice.version, title=dpa_notice.title,
+            valid_from=dpa_notice.valid_from, previous_version=dpa_notice.previous_version,
+            change_summary=dpa_notice.change_summary,
+        ) if dpa_notice is not None else None,
+        subprocessors=SubprocessorNoticeRead(
+            id=sub.notice_id, notified_at=sub.notified_at, effective_date=effective, message=sub.message, url=sub.url,
+        ) if sub is not None else None,
+    )
+
+
+@router.post("/legal-notices/subprocessors/ack", status_code=204)
+def acknowledge_subprocessor_notice(payload: LegalNoticeAck, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Mitteilung zu den Unterauftragsbearbeitern zur Kenntnis genommen (einmaliges Popup).
+    Fremde oder unbekannte IDs ergeben dieselbe 404."""
+    require_permission(user, P.SETTINGS_MANAGE)
+    if not legal_notice_service.acknowledge_subprocessors(db, tenant_id=user.current_tenant_id, user_id=user.user_id, notice_id=payload.id):
+        raise HTTPException(status_code=404, detail="Mitteilung nicht gefunden")
+    audit.log(db, action="legal.subprocessor_notice_acknowledged", actor=user, entity_type="tenant", entity_id=user.current_tenant_id,
+              details={"notice_id": str(payload.id)})
+    db.commit()

@@ -742,6 +742,8 @@
       "cloudImportFailed": "Importazione di file interrotta",
       "incidentNotice": "Tentativi di accesso sospetti presso {tenant}",
       "subprocessorsChanged": "Modifica dei sub-responsabili",
+      "dpaPublished": "Nuova versione del contratto di trattamento dei dati",
+      "privacyBreach": "Notifica di una violazione della sicurezza dei dati",
       "integrationPaused": "Connessione in pausa"
     },
     "weekday": {
@@ -874,7 +876,19 @@
       "subprocessorsHint": "Ricevi questa comunicazione perché gestisci le impostazioni dell'organizzazione. Ti preghiamo di consultare l'elenco; in caso di obiezioni rivolgiti al gestore.",
       "subprocessorsButton": "Visualizza l'elenco",
       "subprocessorsEffective": "La modifica vale dal {date}.",
-      "subprocessorsMessageLabel": "Messaggio del gestore:"
+      "subprocessorsMessageLabel": "Messaggio del gestore:",
+      "dpaSubject": "hocX: contratto di trattamento dei dati versione {version}",
+      "dpaBody": "Il gestore di hocX ha pubblicato la versione {version} del contratto di trattamento dei dati per {tenant}.",
+      "dpaValidFrom": "Valida dal {date}.",
+      "dpaPrevious": "Fino all’accettazione resta in vigore la versione accettata {version}.",
+      "dpaNoPrevious": "La tua organizzazione non ha ancora accettato nessuna versione.",
+      "dpaHint": "Ricevi questa comunicazione perché gestisci le impostazioni dell’organizzazione. Consulta e accetta in Impostazioni › Protezione dei dati.",
+      "dpaButton": "Consulta e accetta",
+      "mandatory": "Comunicazione obbligatoria all’amministrazione dell’organizzazione, non disattivabile.",
+      "breachSubject": "hocX: notifica di una violazione della sicurezza dei dati – {tenant} ({reference})",
+      "breachIntro": "In qualità di responsabile del trattamento per {tenant}, il gestore di hocX notifica una violazione della sicurezza dei dati (voce {reference}):",
+      "breachHint": "Ricevi questa comunicazione perché gestisci le impostazioni dell’organizzazione. La tua organizzazione è titolare dei dati e decide sulle notifiche all’autorità e alle persone interessate.",
+      "dpaChanges": "Novità"
     },
     "integration": {
       "pausedSubject": "{tenant}: connessione eCamp in pausa",

@@ -250,5 +250,26 @@
       "deleteText": "Dein Konto gehört zu {tenant}. Möchtest du es löschen lassen, wende dich an die Verwaltung deiner Organisation.",
       "deleteTextNoTenant": "Möchtest du dein Konto löschen lassen, wende dich an die Verwaltung deiner Organisation."
     }
+  },
+  "legalNotice": {
+    "dpa": {
+      "title": "Neue Version {version} des Auftragsbearbeitungsvertrags",
+      "intro": "Der Betreiber von hocX hat die Version {version} des Auftragsbearbeitungsvertrags veröffentlicht (gültig ab {date}). Als Verwaltung von {tenant} kannst du sie ansehen und annehmen.",
+      "previous": "Bis zur Annahme gilt für deine Organisation weiterhin die angenommene Version {version}.",
+      "noPrevious": "Deine Organisation hat noch keine Version angenommen.",
+      "noLock": "Es wird nichts gesperrt. Dieser Hinweis erscheint wieder, bis die Version angenommen ist.",
+      "later": "Später",
+      "review": "Ansehen und annehmen",
+      "changes": "Was ist neu?"
+    },
+    "subprocessors": {
+      "title": "Änderung bei den Unterauftragsbearbeitern",
+      "intro": "Der Betreiber von hocX informiert über eine Änderung der Liste der Unterauftragsbearbeiter. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
+      "effective": "Die Änderung gilt ab {date}.",
+      "messageLabel": "Mitteilung des Betreibers",
+      "hint": "Bei Einwänden wende dich an den Betreiber. Dieser Hinweis erscheint nur einmal.",
+      "view": "Liste ansehen",
+      "acknowledge": "Zur Kenntnis genommen"
+    }
   }
 }

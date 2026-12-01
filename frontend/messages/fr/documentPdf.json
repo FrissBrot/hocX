@@ -742,6 +742,8 @@
       "cloudImportFailed": "Import de fichiers interrompu",
       "incidentNotice": "Tentatives de connexion suspectes chez {tenant}",
       "subprocessorsChanged": "Modification des sous-traitants ultérieurs",
+      "dpaPublished": "Nouvelle version du contrat de sous-traitance",
+      "privacyBreach": "Notification d’une violation de la sécurité des données",
       "integrationPaused": "Connexion en pause"
     },
     "weekday": {
@@ -874,7 +876,19 @@
       "subprocessorsHint": "Vous recevez cette communication parce que vous gérez les paramètres de l'organisation. Veuillez consulter la liste ; en cas d'objection, adressez-vous à l'exploitant.",
       "subprocessorsButton": "Voir la liste",
       "subprocessorsEffective": "La modification s'applique dès le {date}.",
-      "subprocessorsMessageLabel": "Message de l'exploitant :"
+      "subprocessorsMessageLabel": "Message de l'exploitant :",
+      "dpaSubject": "hocX : contrat de sous-traitance version {version}",
+      "dpaBody": "L’exploitant de hocX a publié la version {version} du contrat de sous-traitance pour {tenant}.",
+      "dpaValidFrom": "Valable dès le {date}.",
+      "dpaPrevious": "Jusqu’à l’acceptation, la version acceptée {version} reste en vigueur.",
+      "dpaNoPrevious": "Ton organisation n’a encore accepté aucune version.",
+      "dpaHint": "Tu reçois cette communication parce que tu gères les paramètres de l’organisation. Consulter et accepter sous Paramètres › Protection des données.",
+      "dpaButton": "Consulter et accepter",
+      "mandatory": "Communication obligatoire à l’administration de l’organisation, ne peut pas être désactivée.",
+      "breachSubject": "hocX : notification d’une violation de la sécurité des données – {tenant} ({reference})",
+      "breachIntro": "En tant que sous-traitant de {tenant}, l’exploitant de hocX notifie une violation de la sécurité des données (entrée {reference}) :",
+      "breachHint": "Tu reçois cette communication parce que tu gères les paramètres de l’organisation. Ton organisation est responsable des données et décide des annonces à l’autorité et aux personnes concernées.",
+      "dpaChanges": "Quoi de neuf ?"
     },
     "integration": {
       "pausedSubject": "{tenant} : connexion eCamp en pause",

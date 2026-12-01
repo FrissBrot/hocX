@@ -107,6 +107,12 @@ KINDS: dict[str, Kind] = {
     # Liste der Unterauftragsbearbeiter: der Betreiber informiert die Vereins-Admins ausdrücklich
     # («Vereine informieren», notifications/platform.py) - sofort, keine Bündelung nötig
     "platform.subprocessors_changed": Kind("platform.subprocessors_changed", "platform_notices", "platform.subprocessors"),
+    # Neue Version des Auftragsbearbeitungsvertrags veröffentlicht (1.10): automatisch beim
+    # Veröffentlichen an die Vereins-Admins; entfällt beim Versand, wenn der Verein schon angenommen hat
+    "platform.dpa_published": Kind("platform.dpa_published", "platform_notices", "platform.dpa"),
+    # Meldung einer Verletzung der Datensicherheit aus dem Verzeichnis (1.10, Plattform-Admin ›
+    # Datenschutzverletzungen › «Vereine benachrichtigen»): Text des Betreibers, je Verein eine Mail
+    "platform.privacy_breach": Kind("platform.privacy_breach", "platform_notices", "platform.privacy_breach"),
 }
 
 CONFIGURABLE_CATEGORIES = tuple(key for key, category in CATEGORIES.items() if category.configurable)

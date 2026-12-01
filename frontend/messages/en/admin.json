@@ -738,6 +738,10 @@
       "holiday_sync": {
         "title": "Sync holidays & school holidays",
         "description": "Fetches public and school holidays from the OpenHolidays API (weekly per connection, current and two following years) and syncs the events."
+      },
+      "privacy_breach_retention": {
+        "title": "Data breach register retention",
+        "description": "Deletes closed entries in the data breach register 5 years after closure or the last notification (daily)."
       }
     },
     "kpis": {
@@ -1995,6 +1999,7 @@
         "security-resolve": "Map pseudonym to an account",
         "cloud-import-cancel": "Emergency-cancel a file import",
         "security-incident": "Handle security incidents (status, assignee, notes)",
+        "privacy-breach": "Register of data breaches (record, edit, notify)",
         "recovery-kit": "Recovery kit: show script"
       }
     },
@@ -2260,7 +2265,9 @@
       "body": "Agreement text (Markdown)",
       "bodyHelp": "Organisations see and download exactly this text. Its checksum is recorded when publishing.",
       "length": "Length: {count, number} of {max, number} characters.",
-      "save": "Save draft"
+      "save": "Save draft",
+      "changeSummary": "What's new? (optional)",
+      "changeSummaryHelp": "Short summary of the changes compared with the last version, in plain words. Organisations see it in the pop-up, in the email and in the privacy settings. Leave empty for the first version."
     },
     "view": {
       "published": "Published",
@@ -2276,8 +2283,13 @@
       "textNow": "From now on, all {tenants, plural, one {# organisation} other {# organisations}} see the agreement in their privacy settings and can accept it. The text can no longer be changed.",
       "textFuture": "Organisations see the version from {date} and can accept it then. Until then the previous version stays current; earlier acceptances then count as «Older version». The text can no longer be changed from now on.",
       "legalCheck": "Only publish once the text has been legally reviewed.",
-      "confirm": "Publish irrevocably"
-    }
+      "confirm": "Publish irrevocably",
+      "notify": "Notify organisations by email",
+      "notifyHelp": "Mandatory notice to administrators: {tenants, plural, one {# organisation} other {# organisations}}, {recipients, plural, one {# account} other {# accounts}} with “Manage settings”. The pop-up on opening appears from the valid-from date either way.",
+      "notifyHelpUnknown": "Mandatory notice to all accounts with “Manage settings”. The pop-up on opening appears from the valid-from date either way.",
+      "noChangeSummary": "No “What's new?” summary – organisations only see the agreement text."
+    },
+    "publishedNotified": "Version published. {count, plural, one {# account is} other {# accounts are}} being notified by email."
   },
   "subprocessors": {
     "title": "Public list",
@@ -2408,6 +2420,219 @@
       "privacy": "Privacy policy",
       "terms": "Terms of use",
       "subprocessors": "Public list of subprocessors"
+    }
+  },
+  "privacyBreaches": {
+    "title": "Data breaches",
+    "description": "Register of all personal data breaches and suspected cases (DPO Art. 15, GDPR Art. 33(5)). Categories and numbers only, no personal data of the people concerned.",
+    "new": "New entry",
+    "ownerOnly": "Owner admins only.",
+    "loadFailed": "The register could not be loaded.",
+    "notFound": "Entry not found.",
+    "saveFailed": "The change failed.",
+    "saved": "Entry saved.",
+    "created": "Entry {reference} created.",
+    "back": "Back to the register",
+    "stepUpNote": "Saving requires confirmation with your passkey.",
+    "notApplicable": "–",
+    "overdue": "Deadline missed",
+    "open": "Open entry {reference}",
+    "tenantsCell": "{notified, number} of {total, number} notified",
+    "empty": "No entries yet.",
+    "emptyFiltered": "No entries for this selection.",
+    "referenceLabel": "Entry {reference}",
+    "discoveredLine": "Discovered {date}",
+    "deadlineLine": "Deadline for notifying organisations {date}",
+    "overdueBanner": "The 48-hour deadline for notifying the affected organisations has passed. Notify them now – an incomplete notification is better than a late one.",
+    "deadlineBanner": "Notify the affected organisations by {date} at the latest (48 hours after discovery, DPA clause 9.3).",
+    "retention": "Retention: {years, number} years after closure or the last notification, after which the entry is deleted automatically. Open entries are kept.",
+    "createTitle": "New entry",
+    "createSubmit": "Create entry",
+    "kpis": {
+      "title": "Register figures",
+      "open": "Open",
+      "openState": "In progress",
+      "noneOpen": "None open",
+      "overdue": "Deadline missed",
+      "overdueState": "Notify",
+      "inTime": "On time",
+      "overdueHint": "48 h after discovery",
+      "thisYear": "This year",
+      "total": "Total entries",
+      "retentionHint": "Kept for 5 years"
+    },
+    "filter": {
+      "all": "All",
+      "open": "Open",
+      "suspected": "Suspected",
+      "confirmed": "Confirmed",
+      "contained": "Contained",
+      "closed": "Closed",
+      "dismissed": "Not a breach"
+    },
+    "status": {
+      "suspected": "Suspected",
+      "confirmed": "Confirmed",
+      "contained": "Contained",
+      "closed": "Closed",
+      "dismissed": "Not a breach"
+    },
+    "columns": {
+      "reference": "No.",
+      "title": "Short title",
+      "discovered": "Discovered",
+      "status": "Status",
+      "tenants": "Organisations",
+      "deadline": "48 h deadline"
+    },
+    "sections": {
+      "record": "Record",
+      "scope": "Nature and scope",
+      "risk": "Assessment and measures",
+      "reports": "Notifications"
+    },
+    "fields": {
+      "title": "Short title",
+      "titleHelp": "Without names of people, e.g. “Export sent to wrong address”.",
+      "discoveredDate": "Discovered on",
+      "discoveredTime": "Time",
+      "discoveredHelp": "Time of becoming aware: the deadlines run from here.",
+      "discovered": "Discovered",
+      "occurredFrom": "Occurred from",
+      "occurredUntil": "Occurred until",
+      "dateOf": "{label} – date",
+      "timeOf": "{label} – time",
+      "status": "Status",
+      "responsible": "Responsible (incident lead)",
+      "source": "Detected through",
+      "sourceNote": "Reported by / note",
+      "role": "Operator's role",
+      "nature": "Nature of the breach",
+      "noPersonalData": "Do not enter personal data of the people concerned – only categories and numbers.",
+      "types": "Protection goal",
+      "sensitive": "Sensitive data or data of minors",
+      "categories": "Data categories",
+      "persons": "People affected (approx.)",
+      "records": "Records affected (approx.)",
+      "cause": "Cause",
+      "risk": "Risk to the people concerned",
+      "riskHelp": "Decision tree and criteria: RUNBOOK section 28.4.",
+      "riskAssessment": "Consequences and reasoning",
+      "immediate": "Immediate measures",
+      "preventive": "Measures against recurrence",
+      "evidence": "Evidence",
+      "evidenceHelp": "References, e.g. incident no., protected backup, storage location of log extracts.",
+      "reportsHelp": "For organisations' data, the organisation decides on notifying the authority and the people concerned; record here only what the operator itself reports or knows.",
+      "authority": "Notification to the authority",
+      "authorityName": "Authority",
+      "authorityAt": "Notified",
+      "authorityNote": "Reason for not notifying or remark",
+      "subjects": "Informing the people concerned",
+      "subjectsAt": "Informed",
+      "subjectsNote": "Reason for not informing or remark"
+    },
+    "source": {
+      "monitoring": "Monitoring / alert",
+      "security_incident": "Security incident (console)",
+      "tenant": "Report by an organisation",
+      "data_subject": "Report by a person concerned",
+      "subprocessor": "Subprocessor",
+      "third_party": "Third party",
+      "internal": "Internal finding",
+      "other": "Other"
+    },
+    "role": {
+      "processor": "Processor (organisations' data)",
+      "controller": "Controller (operator's own data)",
+      "both": "Both"
+    },
+    "type": {
+      "confidentiality": "Confidentiality",
+      "integrity": "Integrity",
+      "availability": "Availability"
+    },
+    "sensitive": {
+      "unknown": "still open",
+      "yes": "yes",
+      "no": "no"
+    },
+    "category": {
+      "master_data": "Master data",
+      "contact": "Contact data",
+      "protocol_content": "Minutes content",
+      "financial": "Financial data",
+      "photos_location": "Photos and locations",
+      "submissions": "Submissions",
+      "credentials": "Credentials",
+      "operator_customer": "Contract and billing data (operator)",
+      "other": "Other"
+    },
+    "risk": {
+      "unknown": "Not assessed yet",
+      "none": "No risk",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "authority": {
+      "open": "Open",
+      "not_required": "Not required",
+      "notified": "Notified"
+    },
+    "subjects": {
+      "open": "Open",
+      "not_required": "Not required",
+      "tenant": "Up to the organisation",
+      "notified": "Informed"
+    },
+    "tenants": {
+      "title": "Affected organisations",
+      "help": "Each affected organisation receives its own notification – within 48 hours of discovery at the latest, regardless of the risk.",
+      "columns": {
+        "name": "Organisation",
+        "persons": "People (approx.)",
+        "notified": "Notified (email queued)",
+        "actions": "Actions"
+      },
+      "empty": "No organisation recorded yet.",
+      "deleted": "(deleted)",
+      "recipients": "{count, plural, one {# account} other {# accounts}}",
+      "notNotified": "Not notified yet",
+      "remove": "Remove",
+      "removeFor": "Remove {name}",
+      "removeConfirm": "Remove {name} from this entry?",
+      "add": "Add organisation",
+      "pick": "Search organisation",
+      "addButton": "Add"
+    },
+    "notify": {
+      "open": "Notify organisations",
+      "title": "Notification for entry {reference}",
+      "calloutTitle": "Mandatory notice by email",
+      "calloutText": "The accounts with “Manage settings” of each selected organisation receive the text as a separate email. Other organisations appear neither in the text nor as recipients – do not write names of other organisations in the text.",
+      "tenants": "Recipients",
+      "first": "Initial notification",
+      "followUp": "Follow-up",
+      "message": "Notification text",
+      "messageHelp": "Template from RUNBOOK 28.8.1 with the entry's details. Replace or remove the […] placeholders.",
+      "send": "{count, plural, one {Send to # organisation} other {Send to # organisations}}",
+      "sent": "{count, plural, one {Notification sent to # organisation.} other {Notification sent to # organisations.}}",
+      "noRecipients": "No recipients – notify by other means, otherwise it does not count as notified."
+    },
+    "templates": {
+      "title": "Templates",
+      "help": "Templates from RUNBOOK 28.8, filled in with this entry's details. The notification to organisations is sent directly via “Notify organisations”.",
+      "tenantButton": "Notification to an organisation",
+      "subjectsButton": "Information to the people concerned",
+      "legalHint": "Do not claim anything that is not established. Have the texts checked legally before first use.",
+      "textLabel": "Template text",
+      "copy": "Copy",
+      "copied": "Text copied.",
+      "copyFailed": "Copying failed – select the text and copy it manually.",
+      "placeholder": "[…]",
+      "period": "{from} to {until}",
+      "tenant": "Subject: Notification of a personal data breach – hocX, entry {reference}\n\nHello\n\nAs the processor for your organisation, we are notifying you of a personal data breach under Art. 24(3) of the Swiss Federal Act on Data Protection (FADP) and Art. 33(2) of the General Data Protection Regulation (GDPR). Initial notification, as of {placeholder}.\n\nWhat happened: {nature}\n\nWhen: {period}. We became aware of it on {discovered}.\n\nWhich data of your organisation is affected: {categories}, approximately {persons} people and {records} records. Sensitive data or data of minors: {sensitive}.\n\nPossible consequences: {consequences}\n\nWhat we have done and are still doing: {measures}\n\nWhat we recommend: {placeholder}\n\nStill open: {placeholder}\n\nYour organisation is the controller of this data. Please check whether you need to report the breach to the Federal Data Protection and Information Commissioner (FDPIC) or your supervisory authority and inform the people concerned. If the GDPR applies to you, the 72-hour deadline runs from this notification. We will support you with all the information we have.\n\nContact person: {contact}\n\nKind regards",
+      "subjects": "Subject: Important information about your data\n\nHello {placeholder}\n\nWe are informing you about an incident affecting your data.\n\nWhat happened: {nature}\n\nWhich of your data is affected: {categories}. Not affected: {placeholder}\n\nWhat this may mean for you: {consequences}\n\nWhat we have done: {measures}\n\nWhat you can do: {placeholder}\n\nIf you have questions, you can reach us at {contact}.\n\nWe are sorry that this happened.\n\nKind regards"
     }
   }
 }

@@ -109,6 +109,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Feiertage/Schulferien (1.9, Migration 0360_openholidays, services/connections/holidays/sync.py).
     # 202600360 nach der Migrationsnummer: 091-359 bleiben für parallel entwickelte Jobs frei.
     "holiday_sync": 202600360,
+    # Verzeichnis der Datenschutzverletzungen (1.10, Migration 0431): Aufbewahrung 5 Jahre.
+    # 202600431 nach der Migrationsnummer (wie holiday_sync).
+    "privacy_breach_retention": 202600431,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

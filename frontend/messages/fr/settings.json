@@ -250,5 +250,26 @@
       "deleteText": "Votre compte appartient à {tenant}. Pour le faire supprimer, adressez-vous à l'administration de votre organisation.",
       "deleteTextNoTenant": "Pour faire supprimer votre compte, adressez-vous à l'administration de votre organisation."
     }
+  },
+  "legalNotice": {
+    "dpa": {
+      "title": "Nouvelle version {version} du contrat de sous-traitance",
+      "intro": "L’exploitant de hocX a publié la version {version} du contrat de sous-traitance (valable dès le {date}). En tant qu’administration de {tenant}, tu peux la consulter et l’accepter.",
+      "previous": "Jusqu’à l’acceptation, la version acceptée {version} reste en vigueur pour ton organisation.",
+      "noPrevious": "Ton organisation n’a encore accepté aucune version.",
+      "noLock": "Rien n’est bloqué. Cet avis réapparaîtra jusqu’à ce que la version soit acceptée.",
+      "later": "Plus tard",
+      "review": "Consulter et accepter",
+      "changes": "Quoi de neuf ?"
+    },
+    "subprocessors": {
+      "title": "Modification des sous-traitants ultérieurs",
+      "intro": "L’exploitant de hocX informe d’une modification de la liste des sous-traitants ultérieurs. Ce sont les prestataires qui participent au traitement des données de {tenant}.",
+      "effective": "La modification s’applique dès le {date}.",
+      "messageLabel": "Communication de l’exploitant",
+      "hint": "En cas d’objection, adresse-toi à l’exploitant. Cet avis n’apparaît qu’une fois.",
+      "view": "Voir la liste",
+      "acknowledge": "Pris connaissance"
+    }
   }
 }
