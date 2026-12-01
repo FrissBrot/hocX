@@ -420,9 +420,23 @@ für den Restore und die zusammengelegte Seite «Mein Profil › Verbindungen».
   Pendenz mehr. Tags bleiben jetzt unverändert.
 - Ausfälle der OpenHolidays-API landen wieder im Fehlerprotokoll.
 - Website: die Protokoll-Vorschau im Kopfbereich wirkte am Desktop zerquetscht.
+- **Systemstatus: Fehlalarm «Speicher fast voll» beim Container `db`** (z. B. 1.4 von 1.5 GB). Der
+  aktive Page-Cache von Postgres zählte als belegt. Die Warnung (ab 90 % des Limits) richtet sich jetzt
+  nach dem nicht freigebbaren Speicher (cgroup v2: `anon` + `shmem`, cgroup v1: `rss` + `shmem`);
+  `/admin/system` zeigt «belegt» und «davon Cache» getrennt.
 
 ### Geändert
 
+- **Passkey-Anmeldung ohne Extraklick.** Bei der Anmeldung zur Plattform-Admin-Konsole fragt der
+  Browser nach E-Mail und Passwort den Passkey direkt ab. Lehnt der Browser den automatischen Start
+  ab (z. B. Safari ohne Klick) oder bricht man ab, bleibt still der fokussierte Knopf «Mit Passkey
+  bestätigen» – ohne Fehlermeldung und ohne erneuten Auto-Start. Die Vereins-Anmeldung (Passkey als
+  Standardmethode) startete schon automatisch und fällt bei Abbruch jetzt ebenso still auf den
+  fokussierten Knopf zurück. Bestätigungsdialoge (Step-up) starten weiterhin erst auf Klick.
+- **Identität bestätigen wählt die Standardmethode vor.** Ist im Profil der Passkey als Standardmethode
+  fürs Login gesetzt, ist er im Dialog «Identität bestätigen» jetzt vorausgewählt statt des Codes aus
+  der App. Ist die Standardmethode hier nicht nutzbar (Browser oder Domain), bleibt es bei der ersten
+  verfügbaren Methode.
 - **Mein Profil › Verbindungen.** Die Seite *Verknüpfungen* ist jetzt ein Bereich von *Mein Profil*
   (`/profile/connections`) und zeigt alles, was ausserhalb von hocX mit dem eigenen Konto auf Daten
   zugreift: Kalender-Abos, Geräte für Apple Erinnerungen (CalDAV) und Claude-Verbindungen, je mit

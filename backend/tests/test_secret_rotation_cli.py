@@ -159,7 +159,7 @@ def test_role_names_come_from_the_fixed_list():
 
     tree = ast.parse((APP_DIR / "db_role_passwords.py").read_text(encoding="utf-8"))
     assert any(isinstance(n, ast.ImportFrom) and any(a.name == "APP_ROLE_PASSWORD_ENV" for a in n.names) for n in ast.walk(tree))
-    assert set(APP_ROLE_PASSWORD_ENV) == {"hocx_app", "hocx_abgabebox", "hocx_photo_worker", "hocx_geo"}
+    assert set(APP_ROLE_PASSWORD_ENV) == {"hocx_app", "hocx_abgabebox", "hocx_photo_worker", "hocx_geo", "hocx_connector"}
 
 
 @pytest.mark.parametrize("argv", [[], ["sync", "x"], ["foo"]])

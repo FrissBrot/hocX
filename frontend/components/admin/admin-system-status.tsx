@@ -428,6 +428,9 @@ function ContainerRow({ container, now }: { container: ContainerStatusEntry; now
   const tone = container.status === "ok" && container.state === "running" && !container.health ? "running" : exitedOk ? "unknown" : container.status;
   const memoryPercent =
     container.memory_bytes !== null && container.memory_limit_bytes ? Math.min(100, (container.memory_bytes / container.memory_limit_bytes) * 100) : null;
+  // Rot nur bei nicht freigebbarem Speicher (ohne Page-Cache), wie die Warnung "memory_high" im Backend.
+  const pressureBytes = container.memory_unreclaimable_bytes ?? container.memory_bytes;
+  const pressurePercent = pressureBytes !== null && container.memory_limit_bytes ? (pressureBytes / container.memory_limit_bytes) * 100 : null;
   return (
     <tr>
       <td>
@@ -457,8 +460,11 @@ function ContainerRow({ container, now }: { container: ContainerStatusEntry; now
                 ? t("memoryOfLimit", { used: formatFileSize(container.memory_bytes), limit: formatFileSize(container.memory_limit_bytes) })
                 : formatFileSize(container.memory_bytes)}
             </span>
+            {container.memory_cache_bytes ? (
+              <span className="muted admin-status-small">{t("memoryCache", { cache: formatFileSize(container.memory_cache_bytes) })}</span>
+            ) : null}
             {memoryPercent !== null && (
-              <span className={`admin-status-bar${memoryPercent > 80 ? " admin-status-bar-high" : ""}`} aria-hidden="true">
+              <span className={`admin-status-bar${pressurePercent !== null && pressurePercent > 80 ? " admin-status-bar-high" : ""}`} aria-hidden="true">
                 <span style={{ width: `${memoryPercent}%` }} />
               </span>
             )}

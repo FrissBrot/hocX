@@ -276,7 +276,10 @@ def test_storage_worker_modules_do_not_use_the_removed_secrets():
     storage = reachable(["app.workers.storage_worker", "app.workers.storage_backup", "app.workers.storage_verify"])
     assert "app.services.storage_migration_service" in storage  # der Graph wird wirklich verfolgt
     assert "app.core.secret_crypto" not in storage and "app.services.camera_serial" not in storage
-    assert users(storage, "settings.auth_secret") <= {"app.core.security"}
+    # 1.9.1 (D-01): error_log -> access_watch erreicht auth_pseudonym/audit_context. Beide brauchen
+    # AUTH_SECRET nur mit Request-Daten (note_denied nur im HTTP-Handler, ip_fingerprint(None) liest
+    # nichts); im Worker ohne Request nie aufgerufen, sonst Zufallswert (is_sessionless_process).
+    assert users(storage, "settings.auth_secret") <= {"app.core.security", "app.core.auth_pseudonym", "app.core.audit_context"}
     assert users(storage, "settings.admin_auth_secret") <= {"app.core.admin_security"}
     assert users(storage, "settings.database_url") <= {"app.core.db", "app.core.error_log"}
 

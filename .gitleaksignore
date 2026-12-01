@@ -8,3 +8,6 @@ bb7dc166a7f40c69bc057947a355f920d7ec782e:backend/app/backup/cli.py:generic-api-k
 # Kein Secret: Dummy-Wert für die Rotation von auth_secret im Test (auth-hardening); im aktuellen Stand
 # zur Laufzeit erzeugt (secrets.token_hex), der Fund steht nur noch in der Historie:
 a24ec993d88f84f5c235d7c9377d092728e436dd:backend/tests/test_auth_hardening.py:generic-api-key:516
+# Kein Secret: Tabellentext zur Anmeldung (Reset- und Einladungslinks) in der Angriffsflächen-Doku
+# (Fundregister 1.9.1); im aktuellen Stand umformuliert, der Fund steht nur noch in der Historie:
+a44424b77659cbad9b0b54ee98410a51fb8dba0f:security-audit/ATTACK_SURFACE.md:generic-api-key:32

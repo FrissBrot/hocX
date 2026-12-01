@@ -313,6 +313,9 @@ jobs:
           # festen Testpasswörter als geleakt, und seit 1.5.2 verlangt ein geleaktes Passwort beim
           # Login einen zweiten Faktor bzw. Mail-Code.
           PASSWORD_LEAK_CHECK: local-only
+          # Wie docker-compose.tests.yml: die Tests migrieren auf ein S3-kompatibles Ziel; die Sperre
+          # «externes Ziel nur mit Route der Parser-Worker» prüfen eigene Tests mit beiden Werten.
+          PARSER_NETWORK_INTERNAL: "false"
         # No coverage threshold gate: per hocX.wiki/Bekannte-offene-Punkte, meaningful
         # domain/security test cases matter more than a bare percentage. This is purely
         # for visibility into which areas have no test coverage at all.

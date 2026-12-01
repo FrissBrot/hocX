@@ -13,6 +13,7 @@ import logging
 import shutil
 import time
 import urllib.request
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -109,14 +110,52 @@ def _cpu_percent(stats: dict | None) -> float | None:
     return round(cpu_delta / system_delta * online_cpus * 100, 1)
 
 
-def _memory(stats: dict | None) -> tuple[int | None, int | None]:
+@dataclass(frozen=True)
+class MemoryUsage:
+    used: int | None = None  # wie `docker stats`: Nutzung ohne inaktiven Page-Cache
+    limit: int | None = None
+    cache: int | None = None  # davon aktiver Page-Cache (freigebbar, zählt in `used` mit)
+    unreclaimable: int | None = None  # nicht freigebbar (anon + shmem); Basis der Warnung
+
+
+def _memory(stats: dict | None) -> MemoryUsage:
+    """Speicher eines Containers aus den Docker-Stats (cgroup v2 und v1).
+
+    `used` zeigt wie `docker stats` die Nutzung ohne inaktiven Page-Cache. Der aktive Page-Cache
+    bleibt darin, ist aber ebenfalls freigebbar - bei Postgres oft der Grossteil (db: 1.4 von
+    1.5 GB «belegt», fast alles Cache). Die Warnung «Speicher fast voll» richtet sich darum nach dem
+    nicht freigebbaren Teil: cgroup v2 `anon` + `shmem` (shared_buffers), cgroup v1 `rss` + `shmem`
+    (bzw. `total_*`). Fehlen diese Zähler, gilt wie bisher `used`."""
     memory = (stats or {}).get("memory_stats") or {}
     usage = memory.get("usage")
     if usage is None:
-        return None, None
-    # Wie `docker stats`: Page-Cache abziehen, sonst wirkt jeder Container mit Dateizugriffen voll.
-    cache = (memory.get("stats") or {}).get("inactive_file", 0)
-    return max(0, usage - cache), memory.get("limit")
+        return MemoryUsage()
+    detail = memory.get("stats") or {}
+
+    def value(*keys: str) -> int | None:
+        for key in keys:
+            if isinstance(detail.get(key), int):
+                return detail[key]
+        return None
+
+    # v1 liefert neben den Zählern der eigenen cgroup die hierarchischen `total_*` (wie docker CLI).
+    inactive = value("total_inactive_file", "inactive_file") or 0
+    used = max(0, usage - inactive)
+    active = value("total_active_file", "active_file")
+    cache = min(used, active) if active is not None else None
+    if "anon" in detail:  # cgroup v2
+        anon, shmem = value("anon"), value("shmem") or 0
+    else:  # cgroup v1
+        anon, shmem = value("total_rss", "rss"), value("total_shmem", "shmem") or 0
+    unreclaimable = min(used, anon + shmem) if anon is not None else None
+    return MemoryUsage(used=used, limit=memory.get("limit"), cache=cache, unreclaimable=unreclaimable)
+
+
+def memory_pressure_bytes(container: ContainerStatusRead) -> int | None:
+    """Für Warnung und Alarm massgebliche Belegung: nicht freigebbarer Speicher, sonst `used`."""
+    if container.memory_unreclaimable_bytes is not None:
+        return container.memory_unreclaimable_bytes
+    return container.memory_bytes
 
 
 def image_tag(image: str | None) -> str | None:
@@ -146,7 +185,8 @@ def evaluate_container(container: ContainerStatusRead, *, one_shot: bool = False
     if container.oom_killed:
         reasons.append("oom_killed")
         status = "critical"
-    if container.memory_bytes and container.memory_limit_bytes and container.memory_bytes / container.memory_limit_bytes >= CONTAINER_MEMORY_WARNING_RATIO:
+    pressure = memory_pressure_bytes(container)
+    if pressure and container.memory_limit_bytes and pressure / container.memory_limit_bytes >= CONTAINER_MEMORY_WARNING_RATIO:
         reasons.append("memory_high")
         status = _worst(status, "warning")
     return container.model_copy(update={"status": status, "reasons": reasons})
@@ -158,7 +198,7 @@ def _container_from_docker(summary: dict, details: dict, stats: dict | None) -> 
     health = state.get("Health") or {}
     health_log = health.get("Log") or []
     image = details.get("Config", {}).get("Image") or summary.get("Image")
-    memory_bytes, memory_limit = _memory(stats)
+    memory = _memory(stats)
     name = (summary.get("Names") or [details.get("Name", "")])[0].lstrip("/")
     restart_policy = ((details.get("HostConfig") or {}).get("RestartPolicy") or {}).get("Name")
     return evaluate_container(
@@ -176,8 +216,10 @@ def _container_from_docker(summary: dict, details: dict, stats: dict | None) -> 
             image=image,
             version=labels.get("org.opencontainers.image.version") or image_tag(image),
             cpu_percent=_cpu_percent(stats),
-            memory_bytes=memory_bytes,
-            memory_limit_bytes=memory_limit,
+            memory_bytes=memory.used,
+            memory_limit_bytes=memory.limit,
+            memory_cache_bytes=memory.cache,
+            memory_unreclaimable_bytes=memory.unreclaimable,
             status="ok",
         ),
         one_shot=restart_policy in ("", "no"),

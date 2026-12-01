@@ -443,8 +443,9 @@ def derive_problems(
                 detail = f" Status: {container.state}" + (f", Exit-Code {container.exit_code}." if container.exit_code is not None else ".")
             elif reason == "unhealthy" and container.health_output:
                 detail = f" Letzter Healthcheck: {container.health_output[:200]}"
-            elif reason == "memory_high" and container.memory_bytes and container.memory_limit_bytes:
-                detail = f" {round(container.memory_bytes / container.memory_limit_bytes * 100)} % des Limits belegt."
+            elif reason == "memory_high" and system_health_service.memory_pressure_bytes(container) and container.memory_limit_bytes:
+                # Nicht freigebbarer Speicher (ohne Page-Cache), wie die Warnung selbst
+                detail = f" {round(system_health_service.memory_pressure_bytes(container) / container.memory_limit_bytes * 100)} % des Limits belegt (ohne Cache)."
             problems.append(_problem(
                 f"container:{container.service}", "container", container.service, reason,
                 "critical" if critical else "warning",

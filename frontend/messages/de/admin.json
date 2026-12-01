@@ -118,6 +118,7 @@
     "checkError": "Nicht erreichbar: {error}",
     "noDetails": "Keine Angaben.",
     "memoryOfLimit": "{used} von {limit}",
+    "memoryCache": "davon Cache {cache}",
     "uptime": {
       "minutes": "{count, plural, one {# Minute} other {# Minuten}}",
       "hours": "{count, plural, one {# Stunde} other {# Stunden}}",

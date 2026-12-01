@@ -10,6 +10,7 @@ import json
 
 import pytest
 
+from app.core.db import system_session
 from app.core.storage import MAIN, get_object_store
 from app.workers import storage_backup
 from tests.storage_support import committed_storage  # noqa: F401
@@ -32,7 +33,7 @@ def test_object_changed_during_the_backup_is_taken_in_its_new_state(fs_store, tm
 
     def download_after_change(namespace, object_key, path):
         if object_key == key:
-            with storage_backup.SessionLocal() as other:
+            with system_session("test:storage_backup") as other:
                 store.put_bytes(other, MAIN, key, b"neuer Inhalt gleicher Version")
                 other.commit()
         return real_download(namespace, object_key, path)

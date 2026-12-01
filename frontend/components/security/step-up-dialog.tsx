@@ -46,7 +46,9 @@ export function StepUpDialog({ open, onDone }: Props) {
         if (cancelled) return;
         const usable = options.methods.filter((item) => item !== "passkey" || browserSupportsPasskeys());
         setMethods(usable);
-        setMethod(usable[0] ?? null);
+        // Standardmethode des Kontos vorwählen (z. B. Passkey), sonst die erste nutzbare
+        const preferred = options.preferred && usable.includes(options.preferred) ? options.preferred : null;
+        setMethod(preferred ?? usable[0] ?? null);
         setLoaded(true);
       })
       .catch((err: unknown) => {
