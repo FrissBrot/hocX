@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const browserApiFetchMock = vi.fn();
 
+vi.mock("@/contexts/toast-context", () => ({ useToast: () => () => undefined }));
+vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => () => Promise.resolve(true) }));
 vi.mock("@/lib/api/client", () => ({
   browserApiFetch: (...args: unknown[]) => browserApiFetchMock(...args),
 }));

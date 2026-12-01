@@ -14,7 +14,7 @@ dem Marktstart folgen.
 | 1.1 | Vollständige Bestandsaufnahme, Modulstruktur, Feature-Katalog, Abo-Strategie (`docs/*`) | – | ✅ |
 | 1.2 | Feature-Katalog als einzige Quelle (`permissions/features.json`, `sync-feature-catalog.py`, CI/Pre-Commit) | S | ✅ |
 | 1.3 | Benutzerlimit durchsetzen; Zählweise «Konten mit Login» | S | ✅ |
-| 1.4 | Feature-Beschreibung `finance` («Beiträge») korrigieren oder Beiträge bauen (Phase 4) | S | ⏳ |
+| 1.4 | Feature-Beschreibung `finance` («Beiträge») korrigieren oder Beiträge bauen (Phase 4) | S | ✅ 1.10 (Beschreibung «Kassenbuch und Bussen», 0492) |
 | 1.5 | Website-CTA «30 Tage testen» an die Realität anpassen (Demo-Anfrage) | S | ⏳ |
 | 1.6 | Job-Text «Gesichtserkennung» → «Gesichtsqualität» | S | ⏳ |
 

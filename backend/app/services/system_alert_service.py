@@ -94,6 +94,7 @@ _CHECK_TITLES_DE = {
     "backup_verification": "Backup-Prüfungen",
     "email": "E-Mail-Versand",
     "alert_channel": "Alarmkanal (ntfy, Überwachung von aussen)",
+    "domain_certs": "Zertifikate eigener Domains",
 }
 # Titel, wenn die Prüfung lief, aber einen Schwellwert reisst (sonst "<Name> nicht erreichbar").
 _CHECK_PROBLEM_TITLES_DE = {
@@ -102,6 +103,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "clamav_signatures": "Virensignaturen veraltet",
     "storage": "Speicherplatz knapp",
     "error_rate": "Viele Einträge im Fehlerprotokoll",
+    "domain_certs": "Zertifikat einer eigenen Domain läuft ab",
     "scan_backlog": "Virenprüfung im Rückstand",
     "orphaned_files": "Verwaiste Dateien im Speicher",
     "tenant_offboarding": "Mandanten nach Vertragsende noch nicht gelöscht",
@@ -191,6 +193,8 @@ def _check_message(check) -> str:
             return f"Signaturen sind {params.get('ageHours')} Stunden alt (Version {params.get('signatureVersion')}) - freshclam prüfen."
         case "storage":
             return f"Nur noch {params.get('freePercent')} % frei ({params.get('freeGb')} von {params.get('totalGb')} GB)."
+        case "domain_certs":
+            return f"{params.get('expired')} Zertifikat(e) abgelaufen, {params.get('expiring')} laufen in weniger als {params.get('days')} Tagen ab - Admin › Domains prüfen."
         case "error_rate":
             return f"{params.get('lastHour')} Fehler in der letzten Stunde, {params.get('lastDay')} in 24 Stunden - siehe Fehlerprotokoll."
         case "scan_backlog":
@@ -323,7 +327,8 @@ def _check_message(check) -> str:
         case "claude_connector":
             return (
                 f"Letzte Stunde: {params.get('denied')} Ablehnungen, {params.get('limited')} Limitüberschreitungen, "
-                f"{params.get('errors')} Fehler; {params.get('tokenReuse')} widerrufene Verbindungen wegen Token-Wiederverwendung (24 h) "
+                f"{params.get('errors')} Fehler; {params.get('tokenReuse')} widerrufene Verbindungen wegen Token-Wiederverwendung (24 h); "
+                f"{params.get('dailyLimit') or 0} Verbindungen haben heute ein Tageslimit erreicht "
                 "- Adminportal, Claude-Zugriff, prüfen; im Notfall den globalen Schalter ausschalten."
             )
         case "object_storage":

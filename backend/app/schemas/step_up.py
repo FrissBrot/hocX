@@ -63,3 +63,13 @@ class KnownDeviceRead(BaseModel):
     current: bool = False
     # Land der letzten Anmeldung mit diesem Gerät (Ländercode)
     country: str | None = None
+
+
+class SecurityActivityItemRead(BaseModel):
+    """Eintrag «Mein Profil › Sicherheitsaktivität» (1.10): nur eigene Ereignisse, ohne Pseudonyme
+    und ohne Risikowert. ``reason`` nur bei ``login.mfa.incomplete``."""
+    at: datetime
+    kind: Literal["login.success", "login.mfa.incomplete", "password.change", "reset.complete", "mfa.enroll", "mfa.remove"]
+    reason: Literal["wrong_code", "passkey_failed", "abandoned"] | None = None
+    device: str | None = None
+    country: str | None = None

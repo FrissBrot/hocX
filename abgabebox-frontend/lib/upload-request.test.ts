@@ -11,6 +11,7 @@ class FakeXhr {
   method = "";
   url = "";
   sentBody: unknown = null;
+  requestHeaders: Record<string, string> = {};
   onload: (() => void) | null = null;
   onerror: (() => void) | null = null;
   ontimeout: (() => void) | null = null;
@@ -22,6 +23,9 @@ class FakeXhr {
   open(method: string, url: string) {
     this.method = method;
     this.url = url;
+  }
+  setRequestHeader(name: string, value: string) {
+    this.requestHeaders[name] = value;
   }
   send(body: unknown) {
     this.sentBody = body;
@@ -78,6 +82,7 @@ describe("sendUpload", () => {
     expect(xhr.url).toBe("/api/upload");
     expect(xhr.timeout).toBe(1234);
     expect(xhr.sentBody).toBe(body);
+    expect(xhr.requestHeaders).toEqual({});
   });
 
   it("reports progress in percent and then the processing phase", async () => {
@@ -120,5 +125,17 @@ describe("sendUpload", () => {
     const { xhr, promise } = start();
     xhr.ontimeout?.();
     await expect(promise).rejects.toMatchObject({ name: "TimeoutError" });
+  });
+});
+
+describe("sendUpload headers", () => {
+  it("sets extra request headers before sending (captcha session outside the body)", () => {
+    const xhr = new FakeXhr();
+    void sendUpload("/api/upload", new FormData(), {
+      timeoutMs: 1,
+      headers: { "X-Abgabebox-Captcha-Session": "token-1" },
+      createXhr: () => xhr as unknown as XMLHttpRequest,
+    });
+    expect(xhr.requestHeaders).toEqual({ "X-Abgabebox-Captcha-Session": "token-1" });
   });
 });

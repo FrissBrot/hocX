@@ -89,6 +89,26 @@ export function ConnectionsView({
 
   const feedKinds = (["events", "todos"] as CalendarFeedKind[]).filter((kind) => canSubscribeCalendar(permissions, kind));
   const kinds: ConnectionKind[] = [];
+  // 1.10: Standard ist das Gerät (ein Konto mit Terminen und Pendenzen); das Kalender-Abo folgt als
+  // «Weitere Möglichkeiten» (nötig für Google Kalender/Outlook)
+  if (caldavConnections) {
+    kinds.push({
+      id: "reminders",
+      icon: "check",
+      configured: caldavConnections.length > 0,
+      render: (isStarted) => (
+        <RemindersSection
+          initialConnections={caldavConnections}
+          tenantName={tenantName}
+          tagOptions={tagOptions.todos}
+          eventTagOptions={tagOptions.events}
+          mfaActive={mfaActive}
+          autoStart={isStarted}
+          onUseSubscription={feedKinds.length > 0 ? () => start("calendar") : undefined}
+        />
+      ),
+    });
+  }
   if (feedKinds.length > 0) {
     kinds.push({
       id: "calendar",
@@ -96,16 +116,6 @@ export function ConnectionsView({
       configured: initialFeeds.some((feed) => feedKinds.includes(feed.kind)),
       render: (isStarted) => (
         <CalendarFeedsBlock kinds={feedKinds} initialFeeds={initialFeeds} tenantName={tenantName} tagOptions={tagOptions} started={isStarted} />
-      ),
-    });
-  }
-  if (caldavConnections) {
-    kinds.push({
-      id: "reminders",
-      icon: "check",
-      configured: caldavConnections.length > 0,
-      render: (isStarted) => (
-        <RemindersSection initialConnections={caldavConnections} tenantName={tenantName} tagOptions={tagOptions.todos} mfaActive={mfaActive} autoStart={isStarted} />
       ),
     });
   }

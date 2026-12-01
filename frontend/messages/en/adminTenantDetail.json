@@ -200,5 +200,26 @@
     "verifiedSince": "Verified since {date}",
     "notVerified": "Not verified",
     "note": "Internal note"
+  },
+  "notes": {
+    "title": "Internal notes",
+    "hint": "Visible to platform admins only, never to the organisation. Do not enter passwords or credentials.",
+    "add": "Add note",
+    "edit": "Edit note",
+    "delete": "Delete",
+    "deleteTitle": "Delete note?",
+    "deleteConfirm": "The note will be deleted permanently.",
+    "deleted": "Note deleted.",
+    "saved": "Note saved.",
+    "saveFailed": "The note could not be saved.",
+    "empty": "No notes yet.",
+    "meta": "{author} · {date}",
+    "unknownAuthor": "Deleted admin account",
+    "edited": "edited by {name}, {date}",
+    "actionsFor": "Actions for the note from {date}",
+    "bodyLabel": "Note",
+    "bodyHelp": "{count, plural, one {# character left} other {# characters left}}",
+    "cancel": "Cancel",
+    "save": "Save"
   }
 }

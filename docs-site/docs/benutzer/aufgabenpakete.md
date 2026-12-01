@@ -25,6 +25,21 @@ Eingerichtet wird alles unter **Aufgabenpakete** in der Navigation.
    haben, die in die Pendenz übernommen werden.
 5. Das Paket einem [Zyklus zuweisen](#zyklus).
 
+Solange noch kein Paket besteht, kannst du **mit einer Vorlage beginnen**: «J+S-Lager»,
+«Vereinsjahr» oder «Elternabend». Die Vorlage **J+S-Lager** (Jugend+Sport, mit
+J+S-spezifischen Punkten wie J+S-Anmeldung, J+S-Leihmaterial, Coach und J+S-Abschluss) enthält
+15 Aufgaben von «Lagerdaten
+festlegen» (330 Tage vor dem Lager) bis «Abrechnung erstellen» (30 Tage danach). Beim Übernehmen
+fragt hocX, **für welche Termine** sie gilt – wähle den Termin-Tag deiner Lager (Vorschlag
+«Lager»). Die Aufgaben entstehen für jeden Lagertermin, sobald er im Kalender steht (frühestens
+ein Jahr vorher, nur für Termine im laufenden oder nächsten Zyklus des Pakets); Fristen, die dann
+schon vorbei sind, erscheinen als überfällig. Prüfe die aktuellen Fristen von J+S und
+passe die Aufgaben bei Bedarf an.
+
+Mit **Duplizieren** im Aktionsmenü legst du eine Kopie mit allen Aufgaben an (z. B. für ein
+zweites Lager). Die Kopie ist aktiv, aber noch keinem Zyklus zugewiesen – es entstehen also erst
+Pendenzen, wenn du ihr einen Zyklus zuweist.
+
 ## Zyklus und Zyklusjahr {#zyklus}
 
 Mit **Zyklus zuweisen** legst du fest, in welchem Zyklus das Paket gilt und **ab welchem
@@ -55,7 +70,13 @@ Je Aufgabe bestimmst du, wie oft sie im Zyklus entsteht:
 | **Einmal pro Zyklus** | einmal je Zyklus. |
 | **Monatlich** | an einem **Tag im Monat**, in jedem Monat des Zyklus. Gibt es den Tag nicht (z. B. 31.), gilt der Monatsletzte. |
 | **Wöchentlich** | an einem **Wochentag**, jede Woche des Zyklus. |
-| **Pro Termin** | für jeden Termin mit dem gewählten **Termin-Tag** im Zyklus – auch für später erfasste Termine. Abgesagte Termine zählen nicht. |
+| **Pro Termin** | für jeden Termin mit einem der gewählten **Termin-Tags** im Zyklus – auch für später erfasste Termine. Abgesagte Termine zählen nicht. |
+
+Bei **Pro Termin** kannst du mehrere Termin-Tags wählen (z. B. «Höck» und «Leitersitzung»): Ein
+Tag genügt, damit ein Termin zählt, und jeder Termin erzeugt die Pendenz genau einmal. Mindestens
+ein Tag ist nötig. Kommt ein gewählter Tag bei keinem Termin vor, zeigt hocX den Hinweis
+**Termin-Tag fehlt** – gespeichert werden kann trotzdem, z. B. für Termine, die erst noch erfasst
+werden. Benennst du einen Termin-Tag um, ziehen die Aufgabenpakete mit.
 
 ### Pendenz erst vor dem Termin erstellen {#vorlauf}
 
@@ -132,7 +153,9 @@ nur beim [Entfernen](#loeschen).
 - **Aufgabe entfernen**: Die Aufgabe verschwindet aus dem Paket. Bereits erzeugte Pendenzen
   bleiben als normale Pendenzen bestehen.
 - **Zuweisung zu einem Zyklus entfernen** (✕ am Zyklus) oder **Paket löschen**: hocX fragt,
-  was mit den bereits erzeugten Pendenzen passieren soll.
+  was mit den bereits erzeugten Pendenzen passieren soll, und zeigt je Auswahl, wie viele
+  gelöscht und wie viele behalten werden. Sind noch keine Pendenzen entstanden, genügt eine
+  einfache Rückfrage.
 
 | Auswahl | Wirkung |
 |---|---|

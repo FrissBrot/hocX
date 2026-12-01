@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.core.error_log import record_system_error
 from app.models import AccountToken, Notification, NotificationPreference, Participant, Tenant
-from app.notifications import account, cloud_import, delivery_status, email_transport, exports, fines, integrations, platform, submissions, todos
+from app.notifications import account, claude, cloud_import, delivery_status, email_transport, exports, fines, integrations, platform, submissions, todos
 from app.notifications.catalog import CATEGORIES, GROUPS_WITHOUT_LOGIN, KINDS
 from app.notifications.render import Brand, render
 
@@ -37,18 +37,27 @@ ITEM_LOADERS = {
     "todo.done": todos.items_for,
     "account.password_reset": account.link_items_for,
     "account.invite": account.link_items_for,
+    "account.email_change": account.link_items_for,
+    "account.login_confirm": account.link_items_for,
     "account.security": account.security_items_for,
     "account.email_changed": account.email_changed_items_for,
     "account.login_notice": account.login_items_for,
     "account.login_alert": account.login_items_for,
+    "account.mfa_notice": account.login_items_for,
     "security.incident_notice": account.incident_notice_items_for,
     "export": exports.items_for,
     "fine.upcoming": fines.upcoming_items_for,
     "fine.issued": fines.issued_items_for,
     "submission.withdrawn": submissions.items_for,
     "platform.subprocessors": platform.items_for,
+    "platform.dpa": platform.dpa_items_for,
+    "platform.privacy_breach": platform.breach_items_for,
+    "platform.announcement": platform.announcement_items_for,
+    "platform.charge_reminder": platform.charge_reminder_items_for,
     "cloud_import": cloud_import.items_for,
     "integration": integrations.items_for,
+    "claude.connection": claude.person_items_for,
+    "claude.admin": claude.admin_items_for,
 }
 
 

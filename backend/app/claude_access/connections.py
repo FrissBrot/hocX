@@ -16,7 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.claude_access import settings_service, tokens
-from app.claude_access.config_schema import ConnectionConfig, effective_sources, parse_stored, to_stored
+from app.claude_access.config_schema import ConnectionConfig, effective_file_sources, effective_sources, parse_stored, to_stored
 from app.claude_access.constants import MAX_CONNECTIONS_PER_USER, MAX_EXPIRY_DAYS, PENDING_MINUTES
 from app.claude_access.rights import cut_user
 from app.core.security import CurrentUser
@@ -159,7 +159,9 @@ def validate_config(db: Session, user: CurrentUser, config: ConnectionConfig, ca
             raise ClaudeAccessError("claude_area_not_allowed", message="Bereich nicht erlaubt", params={"area": area})
     if config.photos is not None and config.photos.allow_originals and not caps.allow_photo_originals:
         raise ClaudeAccessError("claude_originals_not_allowed", message="Originale nicht erlaubt")
-    if caps.force_name_masking and config.protocols is not None and not config.protocols.mask_names:
+    if caps.force_name_masking and any(
+        not getattr(getattr(config, area), "mask_names", True) for area in config.areas()
+    ):
         raise ClaudeAccessError("claude_masking_forced", message="Der Verein verlangt die Namensmaskierung")
     validate_references(db, user, config)
 
@@ -190,6 +192,16 @@ def validate_references(db: Session, user: CurrentUser, config: ConnectionConfig
                 StoredFile.public_id.in_(config.photos.file_ids), StoredFile.tenant_id == tenant_id, StoredFile.mime_type.like("image/%"))))
             if found != set(config.photos.file_ids) or not _readable_photos(db, principal, list(found)):
                 raise _invalid_reference()
+    if config.files is not None and config.files.file_ids:
+        from app.claude_access.sources import files as file_source
+
+        if not file_source.all_selectable(db, principal, list(config.files.file_ids)):
+            raise _invalid_reference()
+    if config.submissions is not None:
+        from app.claude_access.sources import submissions as submission_source
+
+        if not submission_source.all_readable(db, principal, list(config.submissions.assignment_ids)):
+            raise _invalid_reference()
 
 
 def _readable_photos(db: Session, principal: CurrentUser, file_ids: list[uuid.UUID]) -> bool:
@@ -340,4 +352,21 @@ def summary(db: Session, tenant_id: int, raw_config: Any) -> dict[str, Any]:
             "tags_any": list(config.photos.tags_any), "date_from": config.photos.date_from, "date_to": config.photos.date_to,
             "allow_originals": config.photos.allow_originals,
         }
+    if config.todos is not None:
+        result["todos"] = {"only_mine": config.todos.only_mine, "only_open": config.todos.only_open,
+                           "tags_any": list(config.todos.tags_any), "mask_names": config.todos.mask_names}
+    if config.events is not None:
+        result["events"] = {"date_from": config.events.date_from, "date_to": config.events.date_to,
+                            "tags_any": list(config.events.tags_any), "mask_names": config.events.mask_names}
+    if config.files is not None:
+        result["files"] = {"sources": list(effective_file_sources(config.files)), "tags_any": list(config.files.tags_any),
+                           "selected_file_count": len(config.files.file_ids), "date_from": config.files.date_from,
+                           "date_to": config.files.date_to, "mask_names": config.files.mask_names}
+    if config.submissions is not None:
+        from app.models import SubmissionAssignment
+
+        titles = list(db.scalars(select(SubmissionAssignment.title).where(
+            SubmissionAssignment.public_id.in_(config.submissions.assignment_ids), SubmissionAssignment.tenant_id == tenant_id,
+        ).order_by(SubmissionAssignment.title)))
+        result["submissions"] = {"assignments": titles, "mask_names": config.submissions.mask_names}
     return result

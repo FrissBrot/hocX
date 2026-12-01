@@ -23,7 +23,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import exists, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
 from app.core.locale_config_generated import DEFAULT_LOCALE
@@ -31,7 +31,7 @@ from app.models.connection_entities import IntegrationConnection, IntegrationEve
 from app.models.entities import Event, EventCategory, EventCycle, GalleryImage, Protocol, ProtocolTodo, SubmissionUpload, Template, Tenant
 from app.services.audit_service import AuditService
 from app.services.cloud_import.http import ProviderError
-from app.services.connections import providers
+from app.services.connections import history, providers
 from app.services.connections import sync as base_sync
 from app.services.connections.holidays.api import OpenHolidaysProvider
 from app.services.connections.holidays.hashing import event_hash, values_hash
@@ -509,6 +509,22 @@ def link_counts(db: Session, connection: IntegrationConnection) -> dict[str, int
     }
 
 
+def upcoming(db: Session, connection: IntegrationConnection, *, limit: int) -> list[dict]:
+    """Nächste verknüpfte Termine ab heute (Seitenleiste «Nächste Einträge»), Datum und Titel aus
+    dem Termin selbst, damit von Hand Geändertes so erscheint, wie es in hocX steht."""
+    today = _today()
+    end = func.coalesce(Event.event_end_date, Event.event_date)
+    rows = db.execute(
+        select(Event.title, Event.event_date, end, IntegrationEventLink.modified_at)
+        .join(IntegrationEventLink, (IntegrationEventLink.event_id == Event.id) & (IntegrationEventLink.tenant_id == Event.tenant_id))
+        .join(IntegrationSource, (IntegrationSource.id == IntegrationEventLink.source_id) & (IntegrationSource.tenant_id == IntegrationEventLink.tenant_id))
+        .where(IntegrationEventLink.tenant_id == connection.tenant_id, IntegrationSource.connection_id == connection.id, end >= today)
+        .order_by(Event.event_date, Event.title, Event.id)
+        .limit(limit)
+    ).all()
+    return [{"title": title, "starts_on": starts, "ends_on": ends, "modified": modified is not None} for title, starts, ends, modified in rows]
+
+
 # --- Hintergrund -------------------------------------------------------------------------------
 
 
@@ -534,19 +550,24 @@ def process_due(db: Session) -> dict[str, int]:
         if connection is None:
             break
         tenant_id, connection_id = connection.tenant_id, connection.id
+        started = _now()
         try:
             if not base_sync._creator_may_manage(db, connection):
                 # Einrichtende Person weg oder ohne Recht: pausieren statt weiter Termine zu schreiben
                 _pause(db, connection, "creator_no_permission")
                 db.commit()
+                history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="auto", error_code="creator_no_permission",
+                               started_at=started)
                 stats["failed"] += 1
                 continue
             result = run(db, connection)
             db.commit()
+            history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="auto", counts=result.as_dict(), started_at=started)
             resync_photos(db, result.touched_event_ids)
             stats["synced"] += 1
-        except base_sync.SyncFailure:
+        except base_sync.SyncFailure as exc:
             db.commit()  # Fehlerstand und Backoff bzw. Pause sind gesetzt
+            history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="auto", error_code=exc.code, started_at=started)
             stats["failed"] += 1
         except Exception as exc:  # noqa: BLE001 - unerwartet: protokollieren, Verbindung zurückstellen
             db.rollback()
@@ -555,5 +576,6 @@ def process_due(db: Session) -> dict[str, int]:
             if fresh is not None:
                 _record_failure(db, fresh, "internal")
                 db.commit()
+                history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="auto", error_code="internal", started_at=started)
             stats["failed"] += 1
     return stats

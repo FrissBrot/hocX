@@ -1,4 +1,14 @@
 export const SUPPORTED_UPLOAD_EXTENSIONS = ["pdf", "jpg", "jpeg", "png", "gif", "webp", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "pages", "key", "numbers", "heic", "heif"];
+// Videos (1.10): wie in der Galerie MP4/M4V/MOV, Grenze je Abgabe (max_video_size_mb, bis 1 GiB).
+// Nur angeboten, wenn der Server Videos annimmt (maxVideoSizeMb > 0).
+export const VIDEO_UPLOAD_EXTENSIONS = ["mp4", "mov", "m4v"];
+// Grenze einer ganzen Anfrage (abgabebox-backend MAX_UPLOAD_REQUEST_BYTES, 2 GiB)
+export const MAX_SELECTION_BYTES = 2 * 1024 ** 3;
+
+/** Grundsätzlich angenommene Endungen - mit Videos, wenn der Server sie annimmt. */
+export function supportedExtensions(maxVideoSizeMb: number): string[] {
+  return maxVideoSizeMb > 0 ? [...SUPPORTED_UPLOAD_EXTENSIONS, ...VIDEO_UPLOAD_EXTENSIONS] : SUPPORTED_UPLOAD_EXTENSIONS;
+}
 
 // Extracted from upload-form.tsx (audit A5, 2026-08-16) so the client-side file validation
 // - the reviewer's only defense before a request goes out from this unauthenticated public
@@ -35,17 +45,27 @@ export function isImageFile(file: File): boolean {
   return file.type.startsWith("image/") || IMAGE_EXTENSIONS.has(getExtension(file.name));
 }
 
+export function isVideoFile(file: File): boolean {
+  return VIDEO_UPLOAD_EXTENSIONS.includes(getExtension(file.name));
+}
+
+/** Fotos und Videos können einen Standort tragen (Option «Standort mitsenden»). */
+export function mayCarryLocation(file: File): boolean {
+  return isImageFile(file) || isVideoFile(file);
+}
+
 export function validateUploadFiles(
   selected: File[],
   {
     maxFiles,
     allowedFileTypes,
     maxFileSizeMb,
+    maxVideoSizeMb = 0,
     alreadyUploaded = 0,
-  }: { maxFiles: number | null; allowedFileTypes: string[]; maxFileSizeMb: number; alreadyUploaded?: number }
+  }: { maxFiles: number | null; allowedFileTypes: string[]; maxFileSizeMb: number; maxVideoSizeMb?: number; alreadyUploaded?: number }
 ): UploadValidationResult {
   if (selected.length > 50) return { ok: false, code: "tooManyFiles" };
-  if (selected.reduce((sum, file) => sum + file.size, 0) > 150 * 1024 ** 2) {
+  if (selected.reduce((sum, file) => sum + file.size, 0) > MAX_SELECTION_BYTES) {
     return { ok: false, code: "selectionTooLarge" };
   }
   // maxFiles = null bedeutet unbegrenzt viele Dateien (siehe Admin-Bereich, Feld "Max.
@@ -57,11 +77,12 @@ export function validateUploadFiles(
       return { ok: false, code: "maxFilesTotal", params: { maxFiles, remaining } };
     }
   }
-  const unsupported = selected.find((file) => !SUPPORTED_UPLOAD_EXTENSIONS.includes(getExtension(file.name)));
+  const supported = supportedExtensions(maxVideoSizeMb);
+  const unsupported = selected.find((file) => !supported.includes(getExtension(file.name)));
   if (unsupported) {
     const extension = getExtension(unsupported.name);
     // Erlaubt ist, was die Abgabe einschränkt - sonst alle grundsätzlich unterstützten Formate
-    const allowedList = allowedFileTypes.length > 0 ? allowedFileTypes : SUPPORTED_UPLOAD_EXTENSIONS;
+    const allowedList = allowedFileTypes.length > 0 ? allowedFileTypes.filter((t) => supported.includes(t.toLowerCase())) : supported;
     return {
       ok: false,
       code: "unsupportedType",
@@ -81,9 +102,11 @@ export function validateUploadFiles(
       return { ok: false, code: "disallowedType", params: { filename: wrongType.name, allowed: typeLabel } };
     }
   }
-  const tooLarge = selected.find((f) => f.size > maxFileSizeMb * 1024 * 1024);
+  // Videos nach ihrer eigenen Grenze, alles andere nach der Dateigrenze der Abgabe
+  const limitMb = (file: File) => (isVideoFile(file) ? maxVideoSizeMb : maxFileSizeMb);
+  const tooLarge = selected.find((f) => f.size > limitMb(f) * 1024 * 1024);
   if (tooLarge) {
-    return { ok: false, code: "fileTooLarge", params: { filename: tooLarge.name, maxFileSizeMb } };
+    return { ok: false, code: "fileTooLarge", params: { filename: tooLarge.name, maxFileSizeMb: limitMb(tooLarge) } };
   }
   return { ok: true };
 }

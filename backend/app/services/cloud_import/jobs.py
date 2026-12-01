@@ -143,6 +143,8 @@ class _Entry:
     provider_drive_id: str | None = None
     provider_hash: str | None = None
     provider_mime: str | None = None
+    # Vom Anbieter gemeldeter Grund (z. B. video_not_ready), sonst aus Art und Grösse
+    listing_code: str | None = None
 
 
 def _insert_entries(db: Session, job: ImportJob, entries: list[_Entry]) -> int:
@@ -167,12 +169,14 @@ def _insert_entries(db: Session, job: ImportJob, entries: list[_Entry]) -> int:
             else:
                 kind = paths.kind_for_name(name)
                 code = "encrypted" if entry.encrypted else paths.listing_code(kind, entry.size)
+                if code is None and entry.listing_code and kind != paths.KIND_OTHER:
+                    code = entry.listing_code[:60]
             rows.append(
                 {
                     "tenant_id": job.tenant_id, "job_id": job.id, "path": entry.path, "size_bytes": entry.size,
                     "modified_at": entry.modified_at, "archive_index": entry.archive_index,
                     "entry_index": entry.entry_index, "kind": kind, "listing_code": code, "status": "listed",
-                    "hint_date": entry.hint_date if kind == paths.KIND_IMAGE else None,
+                    "hint_date": entry.hint_date if kind in paths.MEDIA_KINDS else None,
                     "provider_item_id": entry.provider_item_id, "provider_drive_id": entry.provider_drive_id,
                     "provider_hash": entry.provider_hash, "provider_mime": entry.provider_mime,
                 }
@@ -383,8 +387,19 @@ class Outcome:
     result: rules.ItemResult
 
 
+# Typfilter des Auftrags. Bestandsschutz (1.10): «images» bleibt «nur Fotos»; «videos» nur Videos,
+# «media» Fotos und Videos, «all» alles.
+_TYPE_FILTER_KINDS = {
+    "images": {paths.KIND_IMAGE},
+    "videos": {paths.KIND_VIDEO},
+    "media": {paths.KIND_IMAGE, paths.KIND_VIDEO},
+    "documents": {paths.KIND_DOCUMENT},
+}
+
+
 def _type_filtered(type_filter: str, kind: str) -> bool:
-    return (type_filter == "images" and kind != paths.KIND_IMAGE) or (type_filter == "documents" and kind != paths.KIND_DOCUMENT)
+    allowed = _TYPE_FILTER_KINDS.get(type_filter)
+    return allowed is not None and kind not in allowed
 
 
 def evaluate_job(
@@ -399,16 +414,21 @@ def evaluate_job(
         .where(ImportItem.job_id == job.id, ImportItem.tenant_id == job.tenant_id)
         .order_by(ImportItem.path)
     ).all()
+    # Live Photos (Bild + gleichnamiges Video im selben Ordner): das Video nicht als eigenes Video
+    live_clips = paths.live_photo_clip_ids([(row.id, row.path, row.kind) for row in rows if not row.listing_code])
     outcomes: list[Outcome] = []
     for row in rows:
         if row.listing_code:
             outcomes.append(Outcome(row.id, row.path, row.kind, row.size_bytes, False, row.listing_code, rules.ItemResult()))
             continue
+        if row.id in live_clips:
+            outcomes.append(Outcome(row.id, row.path, row.kind, row.size_bytes, False, "live_photo_clip", rules.ItemResult()))
+            continue
         if _type_filtered(type_filter, row.kind):
             outcomes.append(Outcome(row.id, row.path, row.kind, row.size_bytes, False, "type_filtered", rules.ItemResult()))
             continue
         result = rules.evaluate_item(rules.ItemInput(row.path, row.kind), compiled, folder_tags=folder_tags, albums=albums_enabled)
-        if row.kind == paths.KIND_IMAGE and row.hint_date is not None:
+        if row.kind in paths.MEDIA_KINDS and row.hint_date is not None:
             # Rangfolge (User-Entscheid): EXIF > Takeout-JSON > Regel-Datum. EXIF setzt sich beim Ingest
             # ohnehin durch, weil estimated_taken_on nur ohne echtes Aufnahmedatum gilt.
             result.date, result.date_source = row.hint_date, "takeout"
@@ -442,6 +462,7 @@ class PreviewSummary:
     total: int = 0
     importable: int = 0
     images: int = 0
+    videos: int = 0
     documents: int = 0
     planned_bytes: int = 0
     conflicts: int = 0
@@ -462,6 +483,8 @@ def summarize(outcomes: list[Outcome]) -> PreviewSummary:
         summary.planned_bytes += outcome.size
         if outcome.kind == paths.KIND_IMAGE:
             summary.images += 1
+        elif outcome.kind == paths.KIND_VIDEO:
+            summary.videos += 1
         else:
             summary.documents += 1
         if outcome.result.conflicts:

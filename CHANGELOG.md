@@ -8,6 +8,270 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.10.0] - 2026-12-01
+
+Feature-Version 1.10.0: Videos in Freigaben, Import und Abgabebox, Claude liest auf Wunsch auch
+Pendenzen, Termine, Dateien und Abgaben, Termine und Pendenzen gemeinsam auf dem Gerät, Login-Adressen
+erst nach Bestätigung, Aufgabenpakete mit Vorlagen, neu gestaltete Seiten «Datenschutz», «Externe
+Quellen» und «Aufgabenpakete», Rechtliches (AVV-Hinweis, Verzeichnis der Datenschutzverletzungen) und
+Ausbau des Adminportals. Enthält alle Korrekturen aus 1.9.1.
+
+### Neu
+
+**Videos**
+
+- **Videos in öffentlichen Freigabe-Links.** Ein Link auf Fotos/Alben spielt Videos direkt im Browser
+  ab (abspielbare Fassung, Vollbild-Ansicht mit Standbild und Dauer). Datum und Kamera blendet der
+  Link nach seiner Einstellung aus; den Standort enthält ein Video im Link nie. Videos mit
+  Telemetriespuren oder unklaren Metadaten (und Videos von vor 1.10, wenn der Link etwas ausblendet)
+  laufen über eine bereinigte Fassung, die beim Anlegen des Links vorbereitet wird (Seite zeigt «wird
+  vorbereitet»). «Alle herunterladen» nimmt Videos bis 2 GB ins ZIP auf, grössere einzeln.
+- **Videos im Datei-Import.** ZIP/Takeout, Ordner-Upload, OneDrive/SharePoint, Google Drive,
+  Google Fotos (erst wenn Google das Video fertig verarbeitet hat), Dropbox und WebDAV übernehmen
+  MP4/M4V/MOV bis 1 GB wie der Galerie-Upload (Standort entfernt, Virenprüfung). Neue Dateitypen «Nur
+  Videos» und «Bilder und Videos» für Auftrag und Regeln; «Nur Bilder» bleibt «nur Fotos». Datum- und
+  Album-Regeln gelten auch für Videos; das Video eines Live Photos wird nicht doppelt importiert. Auch
+  ZIPs im Galerie-Upload nehmen Videos jetzt auf.
+- **Videos in der Abgabebox.** Über den öffentlichen Abgabelink lassen sich auch Videos (MP4, M4V,
+  MOV, bis 1 GB je Video) einreichen. Neu je Abgabe «Max. Grösse je Video» (1–1024 MB), Schalter
+  «Videos annehmen» und Dateigruppe «Videos». Neue Abgaben nehmen Videos an, sofern die Endung erlaubt
+  ist; **bestehende Abgaben erst, wenn ein Admin «Videos annehmen» einschaltet** (Bestandsschutz). Der
+  Standort wird immer entfernt (mit «Standort mitsenden» nur für Standortberechtigte wieder
+  eingesetzt), grosse Videos werden wie Galerie-Videos auf Viren geprüft; danach erscheinen sie unter
+  Fotos und auf der Abgabe-Seite wie Galerie-Videos. Migration `0410_abgabebox_videos`.
+
+**Claude-Zugriff (Schritt 2)**
+
+- **Pendenzen, Termine, Dateien und Abgaben.** Neben Protokollen und Fotos können Vereine jetzt auch
+  diese Bereiche für Claude freigeben (Obergrenze je Bereich, Standard aus), und Mitglieder grenzen
+  jede Verbindung weiter ein: Pendenzen (nur eigene, nur offene, Tags; nie Bussen, nie aus
+  Protokoll-Entwürfen), Termine (Zeitraum, Tags; nie Personenlisten, nur ihre Anzahl), Dateien
+  (Quelle, Tags, Zeitraum oder einzelne Dateien; nur der extrahierte Text, nie die Originaldatei, nie
+  Protokoll-PDFs und nie Dateien aus Cloud-Importen) und Abgaben (nur einzeln gewählte Aufträge).
+  Namensmaskierung je Bereich, vom Verein erzwingbar. Sieben neue, nur lesende Werkzeuge
+  (`todos_list`, `events_list`, `files_search`, `file_get_text`, `submissions_list`,
+  `submission_get`, `submission_file_get`) mit Nachprüfung, Zugriffsprotokoll und Mengenlimits wie
+  bisher. Zum Anlegen/Erweitern genügt eines der Leserechte `meetings.read`, `photos.read`,
+  `files.read` oder `submissions.read`.
+- **E-Mails zum Claude-Zugriff.** Die Person bekommt eine Mail bei neuer und bei erweiterter
+  Verbindung, bei Widerruf (durch die Verwaltung oder wegen Token-Wiederverwendung) und 7 Tage vor dem
+  Ablauf. Erreicht eine Verbindung ein Tageslimit, bekommen die Vereins-Admins einmal pro Tag und
+  Verbindung einen Hinweis (neue, abschaltbare Kategorie «Claude-Zugriff (Verwaltung)»). Der
+  Systemcheck `claude_connector` warnt bis zum Tageswechsel, ntfy meldet das Erreichen einmal.
+- **Claude-Zugriff im Personenexport**: eigene Verbindungen (ohne Tokens) und eigenes
+  Zugriffsprotokoll, verschlüsselt wie bisher.
+- **Datenschutzerklärung: Abschnitt «Claude-Zugriff»** (Funktion, Rollen, Ausschlüsse, Protokoll und
+  Fristen; Fristen auch unter «Aufbewahrung»).
+
+**Termine, Pendenzen, Aufgabenpakete**
+
+- **Termine und Pendenzen auf dem Gerät (ein Konto je Gerät).** Die Verbindung «Pendenzen in Apple
+  Erinnerungen» wird zu «Termine und Pendenzen auf deinem Gerät»: dasselbe CalDAV-Konto liefert neben
+  der Liste «hocX – Pendenzen (…)» auch den Kalender «hocX – Termine (…)» (nur lesend). Filter je Gerät
+  wie beim Kalender-Abo (Tags, Ferien & Feiertage), sichtbar nur mit `meetings.read`. Der Assistent
+  führt in vier Schritten durch die Einrichtung (Profil/QR-Code für Apple, Server/Benutzer/Passwort
+  für DAVx⁵/Thunderbird); je Gerät lassen sich Termine und Pendenzen ein- und ausschalten. Der
+  Abo-Link für Google Kalender/Outlook bleibt unter «Weitere Möglichkeiten». Migration
+  `0475_caldav_events`.
+- **Aufgabenpakete: mehrere Termin-Tags.** Eine Aufgabe «pro Termin» gilt für Termine mit einem von
+  mehreren Tags (z. B. «Höck» und «Leitersitzung»); jeder Termin erzeugt die Pendenz genau einmal.
+  Hinweis «Termin-Tag fehlt», wenn ein gewählter Tag bei keinem Termin vorkommt. Die API nimmt
+  `event_tag` weiterhin an (neu `event_tags`). Migration `0485_task_pkg_event_tags`.
+- **Aufgabenpakete: Duplizieren und Vorlagen.** Pakete lassen sich duplizieren (ohne Zyklus); im
+  leeren Zustand stehen drei Vorlagen bereit: «J+S-Lager», «Vereinsjahr» und «Elternabend». Die
+  Vorlage «J+S-Lager» (15 Aufgaben von «Lagerdaten festlegen» bis «Abrechnung und J+S-Abschluss», mit
+  J+S-Anmeldung, J+S-Leihmaterial und Coach) gilt pro Lagertermin: beim Übernehmen wird der Termin-Tag
+  gewählt (Vorschlag «Lager»), die Fristen sind relativ zum Lagerbeginn.
+
+**Konto und Datenschutz**
+
+- **Login-E-Mail selbst ändern** (*Profil › Login-E-Mail*). Die neue Adresse gilt erst, wenn der Link
+  in der Mail an sie bestätigt ist (24 Stunden gültig); bis dahin bleibt die bisherige Adresse gültig
+  und bekommt einen Hinweis. Verlangt eine frische Anmeldung.
+- **Neue AVV-Version: Popup und Mail.** Veröffentlicht der Betreiber eine neue Version des
+  Auftragsbearbeitungsvertrags, erhalten die Vereins-Admins eine Pflichtmitteilung per E-Mail und
+  sehen ab dem Gültig-ab-Datum beim Öffnen von hocX ein Popup «Ansehen und annehmen» / «Später», bis
+  die Version angenommen ist. Bis dahin gilt die zuletzt angenommene Fassung weiter, nichts wird
+  gesperrt. Je Version zeigen Popup, Mail und Datenschutz-Seite eine kurze Übersicht «Was ist neu?».
+  Migration `0432_dpa_change_summary`.
+- **Geänderte Unterauftragsbearbeiter: einmaliges Popup** zusätzlich zur Mail (Migration
+  `0430_legal_notice_ack`).
+
+**Anmeldung und Sicherheit**
+
+- **Mein Profil › Sicherheit › Sicherheitsaktivität:** Anmeldungen, Passwort- und Faktor-Änderungen
+  der letzten 30 Tage mit Zeit, Gerät und Land. Neu erscheint dort neutral «Anmeldung nicht
+  abgeschlossen – zweiter Faktor» (Passwort richtig, Code falsch, Passkey nicht bestätigt oder
+  abgebrochen) mit dem Hinweis «Warst du das nicht? Dann ändere dein Passwort.».
+- **Plattform-Admin › Sicherheit › Ereignisse:** Ereignistypen übersetzt (Code klein darunter),
+  neuer Typ «Anmeldung nicht abgeschlossen – zweiter Faktor» mit Grund filterbar; im Lagebild als
+  neutrale Zahl unter «Weitere Kennzahlen» ohne Warnstatus.
+
+**Externe Quellen**
+
+- **Verlauf der Abgleiche** je Verbindung (eCamp und Feiertage) mit Zeitpunkt, Auslöser, Ergebnis,
+  Anzahl der neuen, geänderten und entfernten Einträge und Fehlergrund; die letzten 50 je Verbindung
+  bleiben erhalten. Migration `0425_integration_sync_run`.
+
+**Adminportal (Betreiber)**
+
+- **Verzeichnis der Datenschutzverletzungen** (DSV Art. 15, DSGVO Art. 33 Abs. 5) unter
+  Einstellungen › Datenschutzverletzungen: nur Owner, Änderungen mit Passkey, alles im Audit-Log.
+  Erfasst Entdeckung, Art, Datenkategorien und Zahlen (keine Personendaten Betroffener), Risiko,
+  Massnahmen, Meldungen an Behörde und Betroffene sowie betroffene Vereine mit Frist 48 h; Meldung an
+  die Vereins-Admins direkt aus dem Eintrag (je Verein eigene Mail). Aufbewahrung 5 Jahre, Job
+  `privacy_breach_retention`. Migration `0431_privacy_breach`.
+- **Sammelaktionen** in Mandantenliste und Cashflow › Forderungen: Plan ändern (mit Vorschau der
+  Folgen), E-Mail an die Vereins-Admins (neue, abschaltbare Kategorie «Mitteilungen des Betreibers»,
+  gedrosselt) und Forderungen bezahlt/erlassen; je Aktion eine Passkey-Bestätigung und ein
+  Audit-Eintrag je Mandant bzw. Forderung.
+- **Interne Notizen je Mandant** (nur im Adminportal, schreiben nur Owner; Migration
+  `0440_tenant_admin_note`).
+- **Fehlergruppen mit Status** *Offen/Erledigt/Ignoriert*; ein erledigter Fehler, der wieder
+  auftritt, ist wieder offen. Migration `0441_system_error_group`.
+- **Handaktionen im Betrieb**: *Jobs › Jetzt ausführen* für unkritische Jobs (Migration
+  `0442_job_trigger`), *Zustellung › Erneut senden*, *Cashflow › Mahnung senden* (Erinnerung,
+  2. und letzte Mahnung; Migration `0444_charge_reminder`).
+- **Domains**: Ablauf des Zertifikats, DNS-Details, *Jetzt prüfen* / *Alle prüfen*; neuer Systemcheck
+  `domain_certs` (Warnung unter 14 Tagen, kritisch abgelaufen). Migration `0443_domain_check_detail`.
+
+### Geändert
+
+- **Modul «Finanzen» ohne «Beiträge» beschrieben**: «Kassenbuch und Bussen» (alle Sprachen, Website
+  und Adminportal; Migration `0492_finance_feature_desc` passt die gespeicherte Beschreibung an, sofern
+  sie nicht von Hand geändert wurde). Mitgliederbeiträge gibt es in hocX nicht; die Beschreibung
+  versprach sie bisher. Das Beispiel auf der Website zeigt statt «Beiträge Juli» eine Spende.
+- **Login-Adressen erst nach Bestätigung (kein Rückschluss auf andere Vereine).** Ob eine Adresse auf
+  hocX schon einen Login hat, erfährt eine Vereins-Verwaltung nicht mehr:
+  - Einladungen gehen immer raus und stehen auf «eingeladen»; den Grund «E-Mail wird schon für einen
+    Login verwendet» gibt es nicht mehr. Ist die Adresse vergeben, sieht das nur die eingeladene
+    Person beim Öffnen des Links; es entsteht kein Login.
+  - Eine neue Login-Adresse (Personenseite, Benutzerverwaltung) wird erst mit dem Link an die neue
+    Adresse wirksam (24 h); bis dahin zeigt die Personenseite «Ausstehend».
+  - «Passwort setzen» durch die Verwaltung und neue Konten mit Login werden erst aktiv, wenn die
+    Person ihre Adresse per Link bestätigt (7 Tage); bis dahin «eingeladen».
+  - Neue Mails «Neue Login-E-Mail bestätigen», «Login bestätigen» und der Sicherheitshinweis «Neue
+    Login-E-Mail beantragt» an die bisherige Adresse; neue öffentliche Seite `/auth/confirm-email`
+    (Token nur im Fragment, nur gehasht gespeichert, unter Zugangslinks sichtbar). Migration
+    `0450_account_email_confirm`.
+- **Einstellungen › Datenschutz neu gestaltet**: vier Karten, die zugleich die Reiter sind – *Vertrag
+  & Hinweise* (AVV mit Stand, Annahme, «Was ist neu?», Verlauf; eigene Datenschutzhinweise mit
+  Vorschau), *Sichtbarkeit*, *Aufbewahrung* (bisher eigene Seite, `/tenant-settings/retention` leitet
+  weiter) und *Gesamtexport*. Funktionen unverändert.
+- **Seite «Externe Quellen» neu gestaltet**: Tabellen «Aktivitäten für Fotos» (eCamp) und «Termine»
+  (Feiertage & Schulferien) mit Zustand und direkter Aktion; Seitenleiste mit Kennzahlen, Lagern bzw.
+  nächsten Einträgen (von Hand geänderte gekennzeichnet) und Verlauf; «Quelle verbinden» und
+  «Verbindung bearbeiten» führen durch dieselben Schritte.
+- **Seite «Aufgabenpakete» neu gestaltet**: Pakete als Reiter (ab sieben ein Paketwähler mit Suche),
+  Kopf mit Zyklen, offenen Pendenzen und nächster Fälligkeit, Aufgaben-Dialog «Wer / Wann / Bis wann»
+  mit Beispiel aus echten Terminen, Löschen mit den tatsächlichen Anzahlen. Jetzt auch auf dem
+  Smartphone bedienbar.
+- **Termine und Pendenzen auf dem Gerät**: bestehende Geräte zeigen nach dem Update weiterhin nur die
+  Pendenzen; Termine lassen sich in der Karte des Geräts einschalten (kein neues Profil nötig). Das
+  Apple-Profil heisst neu «hocX (<Verein>)».
+- **Einstellungen › Claude-Zugriff neu gestaltet**: Kopf mit Hauptschalter, Zustand, Adresse des
+  Connectors und Limits; Reiter *Einstellungen* («Was Claude lesen darf» mit allen Bereichen, «Wer darf
+  verbinden?»), *Mitglieder* (Standard / Freischalten / Sperren) und *Verbindungen* (Details «Was
+  Claude sieht», Zugriffsprotokoll, Widerruf). Ungespeicherte Änderungen sammelt eine Leiste mit
+  Speichern/Verwerfen; ohne Abo erklärt die Seite, was der Zugriff kann.
+- **Claude-Zugriff: Fotos aus Cloud-Importen** (Google Fotos/Drive, OneDrive/SharePoint, Dropbox,
+  WebDAV) sind über Claude nicht mehr abrufbar – die Datenschutzerklärung sagt für diese Importe
+  «keine Weitergabe an Dritte» zu. ZIP- und Ordner-Importe bleiben abrufbar.
+- **Claude-Zugriff: Quelle «Abgabebox»** bei Fotos und Dateien liefert nur noch Einreichungen aus den
+  im Bereich «Abgaben» gewählten Aufträgen. Bestehende Verbindungen mit dieser Quelle ohne Bereich
+  «Abgaben» sehen diese Fotos nicht mehr.
+- **Abgabebox nimmt Uploads Datei für Datei auf der Platte an** statt alle Dateien einer Einreichung
+  gleichzeitig im Speicher zu halten; Grenze je Anfrage 2 GB (bisher 150 MB). Der Nachscan prüft
+  Dateien über 100 MB über den plattformweiten Slot für grosse Virenprüfungen.
+
+### Sicherheit
+
+- **Live-Photo-Clips nur noch in der Sandbox.** ffmpeg läuft für Live-Clips nicht mehr im job-worker
+  bzw. im Backend, sondern im media-worker (Landlock, ohne Netz). Neue Clips werden erst nach der
+  Umwandlung (ohne Metadaten) ausgeliefert; bestehende Clips werden neu verpackt und gehen bis dahin
+  nur an Personen mit Standortrecht (Migration `0400_videos_increment2`).
+- **Claude-Connector liest nur die zusätzlich nötigen Tabellen.** Die Datenbankrolle
+  `hocx_connector` (1.9.1) bekommt für die neuen Werkzeuge nur Leserechte auf die dafür gebrauchten
+  Tabellen (Migration `0490_connector_step2_grants`); Schreiben bleibt auf ihre eigenen Tabellen
+  beschränkt.
+- Kein Rückschluss mehr, ob eine E-Mail-Adresse anderswo einen hocX-Login hat (siehe «Geändert»,
+  Login-Adressen); ohne Mailversand bleibt ein begrenztes, protokolliertes Rest-Orakel.
+- **Verzeichnis der Datenschutzverletzungen nicht löschbar für die App-Rolle**: Einträge entfernt nur
+  noch die Aufbewahrungsfunktion mit fester Untergrenze von 5 Jahren (Migration
+  `0491_privacy_breach_guard`).
+- Login-Adressen sind genau eine Adresse (keine Listen wie `a@…,b@…`); der Mailversand verweigert
+  mehr als einen Empfänger.
+- Claude-Zugriff: Abgaben mit Personen als Bezeichnung liefern Platzhalter statt Namen (keine
+  Personenlisten), zurückgezogene Abgabe-Dateien gehen nie an Claude, und der Datenrahmen jeder
+  Antwort trägt eine zufällige Kennung (Schutz gegen eingeschleuste Anweisungen in Abgabetexten).
+- **Claude-Zugriff: Kontaktangaben werden mit den Namen ausgeblendet.** Mit Namensmaskierung ersetzt
+  der Connector E-Mail-Adressen, Telefonnummern (CH und international), IBAN und AHV-Nummern in jedem
+  Text durch «[E-Mail]», «[Telefon]», «[IBAN]» bzw. «[AHV-Nr.]». Zuständige von Pendenzen werden über
+  die Personen-ID maskiert (auch kurze Namen wie «Li»), und Claudes eigener Tag-Filter bei Pendenzen
+  und Terminen ist mit Maskierung nicht verfügbar (Tags können Namen enthalten; die Tags der
+  Verbindung gelten weiter). Bilder aus Abgaben werden aus dem Speicher der Abgabebox gelesen (vorher
+  «nicht gefunden»).
+- **Abgabebox: Schutz der Upload-Annahme.** Link und Sicherheitscheck werden geprüft, bevor ein Upload
+  einen Platz belegt oder der Server den Inhalt liest (die Abgabeseite schickt die Captcha-Sitzung
+  dafür im Header `X-Abgabebox-Captcha-Session`); Uploads ohne angekündigte Grösse bekommen 411.
+  Gleichzeitige Uploads sind begrenzt: höchstens 4 je Absender, 8 je Abgabe-Link und 32 insgesamt über
+  alle Worker (weitere bekommen 503, die Seite versucht es selbst erneut). Die knappen
+  Verarbeitungsplätze (Virenprüfung, Ablage) belegt ein Upload erst, wenn er vollständig angekommen
+  ist; langsame Absender halten sie nicht mehr fest. Platzreserve für Upload und Staging über alle Worker, eine
+  Gesamtfrist von einer Stunde und eine Mindestrate von 32 KiB/s (sonst 408 mit verständlicher
+  Meldung). Platz wird auch beim Staging geprüft (507 «zu wenig Speicher»), Reste abgebrochener
+  Uploads älter als 2 Stunden räumt der Quarantäne-Cleanup weg. Die Absenderadresse für Captcha-
+  Bindung und Grenzen kommt nur noch von vertrauenswürdigen Proxys (bisher erster Eintrag von
+  `X-Forwarded-For`, vom Client frei setzbar).
+- **Sitzungen enden nach bestätigtem Wechsel der Login-Adresse**; danach meldet man sich mit der
+  neuen Adresse an.
+- **Freigabe-Links mit Videos**: offene oder grosse Bereichsanfragen (z. B. `bytes=1-`) zählen als
+  Videostart im Limit; nur Folgeanfragen bis 8 MiB zählen nicht.
+- **Videos: grosse Standortangaben** (über 4 KiB oder ungewöhnlich verpackt) führen in Galerie und
+  Abgabebox zur bereinigten Fassung, statt im Original stehen zu bleiben.
+- Nach richtigem Passwort gescheiterter oder abgebrochener zweiter Faktor wird als eigenes
+  Ereignis `login.mfa.incomplete` erfasst (Ergebnis `info`, Grund `wrong_code`/`passkey_failed`/
+  `abandoned`, bekanntes/unbekanntes Gerät, ohne Personendaten im Klartext). Bewusst kein Alarm:
+  keine Alarmregel, kein ntfy, kein Vorfall, kein Einfluss auf Warnfarben, Fehlversuch-Zähler oder
+  Sperren; bestehende Regeln (account_attack, admin_mfa) bleiben unverändert. Abbrüche erkennt der
+  neue Job `auth_mfa_abandoned` (jede Minute, Redis-Merkliste nur mit Hash des Login-Tickets).
+- Ruhige Hinweis-Mail «Anmeldung nicht abgeschlossen» nur im klaren Fall: mindestens 3 falsche
+  Codes bzw. Passkey-Fehler nach richtigem Passwort von einem unbekannten Gerät innerhalb von 24 h,
+  höchstens einmal pro Woche und Konto, mit Link zu Passwort ändern und Sitzungen beenden.
+  Abschaltbar über «Anmeldung von neuem Gerät» (Kategorie `security_logins`); ein Abbruch allein
+  löst nie eine Mail aus. Kein automatischer Passwort-Reset, keine zusätzliche Sperre.
+- Anmeldehinweis-Mails zeigen das Land jetzt auch tatsächlich an (der Ländercode wurde gespeichert,
+  aber beim Versand nicht weitergegeben).
+
+### Wichtig beim Update
+
+Kurz: `./scripts/deploy.sh prod` genügt; die Migrationen `0400` bis `0492` laufen automatisch.
+
+1. **Abgabebox mit Videos**: neue optionale Variablen `VIDEO_UPLOADS_ENABLED` (Standard an) und
+   `ABGABEBOX_LARGE_SCAN_WAIT_SECONDS` (Standard 60). Das Volume `abgabebox_upload_tmp` braucht Platz
+   für zwei gleichzeitige Uploads zu 2 GB je Worker plus die Staging-Kopie (sonst Antwort 507).
+   `ABGABEBOX_TENANT_STORAGE_QUOTA_MB` (Standard 2048 MB je Verein) begrenzt Videos zusätzlich – bei
+   Vereinen mit vielen Videos anheben. Der Traefik-Puffer `abgabebox-upload-body-limit` entfällt.
+2. **Live-Photo-Clips**: `0400_videos_increment2` reiht jeden bestehenden Clip zur Bereinigung ein;
+   der media-worker muss laufen. Bis dahin sehen Personen ohne Standortrecht bei alten Live Photos nur
+   das Standbild.
+3. **Login-Adressen**: neue Konten mit Login und von der Verwaltung gesetzte Passwörter werden erst
+   nach Bestätigung per Link aktiv – der Mailversand muss eingerichtet sein. Ohne Mailversand bleibt
+   der bisherige direkte Weg.
+4. **Verzeichnis der Datenschutzverletzungen**: wer es bisher ausserhalb der Anwendung geführt hat
+   (RUNBOOK 28.6), überträgt die Einträge von Hand in die Konsole.
+5. **Neue AVV-Version veröffentlichen**: beim Entwurf das Feld «Was ist neu?» ausfüllen.
+6. **Abgabebox-Schutz**: neue optionale Variablen `ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE` (Standard 4),
+   `ABGABEBOX_UPLOAD_SLOTS_PER_LINK` (8), `ABGABEBOX_UPLOAD_MAX_RECEIVING` (32),
+   `ABGABEBOX_UPLOAD_MAX_SECONDS` (3600) und `ABGABEBOX_UPLOAD_MIN_BYTES_PER_SECOND` (32768);
+   `ABGABEBOX_UPLOAD_CONCURRENCY` begrenzt nur noch die Verarbeitung nach dem Empfang. Laden mehr als
+   vier Personen gleichzeitig aus demselben Netz hoch (grosses Lager-WLAN), warten die weiteren kurz;
+   bei Bedarf `ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE` anheben. Für Lasttests mit k6
+   (`loadtest/k6/abgabebox_storm.js`) den Wert ebenfalls hochsetzen. Abgabebox-Frontend und
+   -Backend zusammen aktualisieren (die alte Seite schickt die Captcha-Sitzung noch im Formular).
+7. Notfallmappe nach dem Update erneut erstellen (neue Schlüssel `ABGABEBOX_LARGE_SCAN_WAIT_SECONDS`
+   und `ABGABEBOX_UPLOAD_*` in der Liste; die Konsole meldet die Mappe sonst als veraltet).
+
 ## [1.9.1] - 2026-12-01
 
 Sicherheits- und Fehlerbehebungsversion (Security-Audit 2026-11-28, Nachtläufe 2026-11-29 und

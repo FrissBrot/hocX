@@ -200,5 +200,26 @@
     "verifiedSince": "Verifiziert seit {date}",
     "notVerified": "Nicht verifiziert",
     "note": "Interne Notiz"
+  },
+  "notes": {
+    "title": "Interne Notizen",
+    "hint": "Nur für Plattform-Admins sichtbar, nie für den Verein. Keine Passwörter oder Zugangsdaten eintragen.",
+    "add": "Notiz hinzufügen",
+    "edit": "Notiz bearbeiten",
+    "delete": "Löschen",
+    "deleteTitle": "Notiz löschen?",
+    "deleteConfirm": "Die Notiz wird endgültig gelöscht.",
+    "deleted": "Notiz gelöscht.",
+    "saved": "Notiz gespeichert.",
+    "saveFailed": "Die Notiz konnte nicht gespeichert werden.",
+    "empty": "Noch keine Notizen.",
+    "meta": "{author} · {date}",
+    "unknownAuthor": "Gelöschtes Admin-Konto",
+    "edited": "bearbeitet von {name}, {date}",
+    "actionsFor": "Aktionen für die Notiz vom {date}",
+    "bodyLabel": "Notiz",
+    "bodyHelp": "{count, plural, one {Noch # Zeichen} other {Noch # Zeichen}}",
+    "cancel": "Abbrechen",
+    "save": "Speichern"
   }
 }

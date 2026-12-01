@@ -15,7 +15,7 @@ export type AdminIconKey =
   | "policy" | "audit" | "account" | "incidents";
 
 /** Zähler aus GET /api/admin/nav-counts */
-export type AdminNavCountKey = "tenants" | "verifications_open" | "security_alerts" | "operations_problems";
+export type AdminNavCountKey = "tenants" | "verifications_open" | "security_alerts" | "operations_problems" | "error_groups_open";
 /** Status-Punkt eines Eintrags (Backups: läuft/Warnung/kritisch, sonst kein Punkt). */
 export type AdminNavStatus = "running" | "warning" | "critical";
 export type AdminNavCounts = Record<AdminNavCountKey, number | null> & { backup_status?: AdminNavStatus | null };
@@ -81,7 +81,7 @@ const NAV: AdminNavGroup[] = [
     links: [
       { href: "/admin/system", labelKey: "nav.systemStatus", icon: "system", ownerOnly: true, badge: "operations_problems" },
       { href: "/admin/jobs", labelKey: "nav.jobs", icon: "jobs", ownerOnly: true },
-      { href: "/admin/error-logs", labelKey: "nav.errorLogs", icon: "errors", ownerOnly: true },
+      { href: "/admin/error-logs", labelKey: "nav.errorLogs", icon: "errors", ownerOnly: true, badge: "error_groups_open" },
       { href: "/admin/upload-pipeline", labelKey: "nav.uploadPipeline", icon: "pipeline", ownerOnly: true },
       { href: "/admin/cloud-imports", labelKey: "nav.cloudImports", icon: "pipeline", ownerOnly: true, keywordsKey: "keywords.cloudImports" },
       // 1.8: Claude-Zugriff (MCP-Connector) - Kennzahlen, Plan-Zuordnung, globaler Notschalter
@@ -105,6 +105,8 @@ const NAV: AdminNavGroup[] = [
       { href: "/admin/document-templates", labelKey: "nav.documentTemplates", icon: "documents" },
       // 1.7: Auftragsbearbeitungsvertrag und Unterauftragsbearbeiter (Ändern verlangt owner)
       { href: "/admin/legal", labelKey: "nav.legal", icon: "policy", ownerOnly: true, keywordsKey: "keywords.legal" },
+      // 1.10: Verzeichnis der Datenschutzverletzungen (DSV Art. 15, DSGVO Art. 33 Abs. 5), nur owner
+      { href: "/admin/privacy-breaches", labelKey: "nav.privacyBreaches", icon: "incidents", ownerOnly: true, keywordsKey: "keywords.privacyBreaches" },
       // 1.5.1: read-only Einstellungsseiten
       { href: "/admin/settings/security", labelKey: "nav.settingsSecurity", icon: "policy", keywordsKey: "keywords.settingsSecurity" },
       { href: "/admin/settings/integrations", labelKey: "nav.settingsIntegrations", icon: "settings", ownerOnly: true, keywordsKey: "keywords.settingsIntegrations" },

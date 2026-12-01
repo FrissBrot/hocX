@@ -97,12 +97,17 @@ def _try_large_slot(connection) -> bool:
     )
 
 
-def scan_large_file(path: str | Path, *, host: str, port: int = 3310, wait_seconds: float = LARGE_SLOT_WAIT_SECONDS) -> str:
-    """Virenprüfung grosser Dateien (Galerie-Videos bis 1 GiB) vom Pfad, in Blöcken gestreamt.
+def scan_large_file(
+    path: str | Path, *, host: str, port: int = 3310, wait_seconds: float = LARGE_SLOT_WAIT_SECONDS, connect=None
+) -> str:
+    """Virenprüfung grosser Dateien (Galerie- und Abgabebox-Videos bis 1 GiB) vom Pfad, in Blöcken gestreamt.
 
     Bis 100 MB wie scan_file (Prozess-Slots). Darüber zusätzlich der plattformweite Einzel-Slot
     (eigene DB-Verbindung mit Session-Advisory-Lock, wird nach dem Scan wieder freigegeben) und ein
-    grössenabhängiges Socket-Timeout. Ergebnis wie scan_file: clean/infected/error/pending."""
+    grössenabhängiges Socket-Timeout. Ergebnis wie scan_file: clean/infected/error/pending.
+
+    ``connect``: liefert die DB-Verbindung für den Slot (Standard: Engine des Backends). Die
+    Abgabebox übergibt ihre eigene Engine (Kopie dieser Datei, importiert kein Backend)."""
     import time
 
     try:
@@ -114,10 +119,12 @@ def scan_large_file(path: str | Path, *, host: str, port: int = 3310, wait_secon
         return "error"
     if size <= MAX_SCAN_BYTES:
         return scan_file(path, host=host, port=port)
-    from app.core.db import engine
+    if connect is None:
+        from app.core.db import engine
 
+        connect = engine.connect
     try:
-        connection = engine.connect()
+        connection = connect()
     except Exception:  # noqa: BLE001 - DB nicht erreichbar: später erneut (Nachscan)
         _logger.warning("Kein Slot für grosse Virenprüfung (DB nicht erreichbar) - Datei bleibt pending", exc_info=True)
         return "pending"
@@ -129,8 +136,8 @@ def scan_large_file(path: str | Path, *, host: str, port: int = 3310, wait_secon
                 _logger.warning("Kein Slot für grosse Virenprüfung nach %s s - Datei bleibt pending", int(wait_seconds))
                 return "pending"
             time.sleep(2)
-        connection.commit()
         try:
+            connection.commit()
             if not PROCESS_SCAN_SLOTS.acquire(timeout=SLOT_WAIT_SECONDS):
                 return "pending"
             try:

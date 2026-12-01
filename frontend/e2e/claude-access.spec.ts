@@ -7,7 +7,7 @@ import { authFiles, platformAdminSpecPasskeyFile } from "./auth";
 import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
 import { confirmTenantStepUp, withTenantStepUp } from "./step-up";
 
-// Claude-Zugriff 1.8 (MCP-Connector, nur lesend) mit Schein-OAuth-Client (Plan Paket 14):
+// Claude-Zugriff 1.8/1.10 (MCP-Connector, nur lesend) mit Schein-OAuth-Client (Plan Paket 14):
 // Verein schaltet frei, Person legt die Verbindung per Tastatur an, verbindet über die
 // Zustimmungsseite (echter Browser: /oauth/authorize → /claude-connect → Formular-POST mit
 // complete_token → 303 an den Client), ruft über /mcp ab, ändert den Filter, verliert ein Recht,
@@ -174,7 +174,7 @@ test.describe("Claude-Zugriff", () => {
     test.setTimeout(240_000);
 
     // Verein: Mandant-Einstellungen › Claude-Zugriff (Freigabe mit Step-up und Hinweis)
-    await putTenantSettings(tenant, { enabled: true, areas: { protocols: true, photos: true }, user_mode: "only_listed" });
+    await putTenantSettings(tenant, { enabled: true, areas: { protocols: true, photos: true, todos: true, events: true }, user_mode: "only_listed" });
     await page.goto("/tenant-settings/claude");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     // sich selbst freischalten (Modus «nur ausgewählte»)
@@ -196,8 +196,14 @@ test.describe("Claude-Zugriff", () => {
     await protocols.focus();
     await page.keyboard.press("Space");
     await expect(protocols).toBeChecked();
+    // 1.10: Pendenzen per Tastatur dazu, im Filterschritt mit «nur offene» als Standard
+    const todos = dialog.getByRole("checkbox", { name: /Pendenzen/ });
+    await todos.focus();
+    await page.keyboard.press("Space");
+    await expect(todos).toBeChecked();
     await dialog.getByRole("button", { name: "Weiter" }).press("Enter");
     await expect(dialog.getByText(/Maskiert werden nur bekannte Namen/).first()).toBeVisible();
+    await expect(dialog.getByRole("switch", { name: /Nur offene Pendenzen/ })).toBeChecked();
     await dialog.getByRole("button", { name: "Weiter" }).press("Enter");
     await dialog.getByRole("checkbox", { name: /gebe diese Daten/ }).press("Space");
     await dialog.getByRole("button", { name: "Verbindung anlegen" }).press("Enter");
@@ -236,6 +242,11 @@ test.describe("Claude-Zugriff", () => {
     const accessToken = issued.access_token as string;
     const listed = await callTool(accessToken, "protocols_list");
     expect(listed.ok, listed.text).toBeTruthy();
+    // Pendenzen freigegeben, Termine nicht (nur in der Obergrenze, nicht in der Verbindung)
+    const todoList = await callTool(accessToken, "todos_list");
+    expect(todoList.ok, todoList.text).toBeTruthy();
+    expect(todoList.text).not.toMatch(/"(fine|busse|tarif|betrag)[a-z_]*":/i);
+    expect((await callTool(accessToken, "events_list")).ok).toBeFalsy();
     // Zugangslinks des Vereins zeigen die aktive Verbindung
     await page.goto("/tenant-settings/links");
     await expect(page.getByText(/Claude-Verbindung/).first()).toBeVisible();
@@ -272,6 +283,38 @@ test.describe("Claude-Zugriff", () => {
     const log = (await (await tenant.get(`/api/claude-access/tenant/connections/${adminRow.id}/log`)).json()) as Json;
     expect((log.items as Json[]).length).toBeGreaterThan(0);
     expect(JSON.stringify(log)).not.toContain("object_ids");
+
+    // Vereinsansicht per Tastatur (Design 1.10): Speicherleiste erscheint und verwirft, Reiter mit
+    // Pfeiltasten, Details-Schublade «Was Claude sieht», von dort ins Zugriffsprotokoll
+    await page.goto("/tenant-settings/claude");
+    await expect(page.getByRole("switch", { name: "Claude-Zugriff erlauben" })).toBeChecked();
+    for (const area of ["Protokolle", "Fotos", "Pendenzen", "Termine", "Dateien", "Abgaben"]) {
+      await expect(page.getByRole("switch", { name: area, exact: true })).toBeVisible();
+    }
+    const masking = page.getByRole("switch", { name: "Personennamen immer ausblenden" });
+    const maskingBefore = await masking.isChecked();
+    await masking.focus();
+    await page.keyboard.press("Space");
+    const saveBar = page.getByRole("region", { name: "Ungespeicherte Änderungen" });
+    await expect(saveBar).toBeVisible();
+    await saveBar.getByRole("button", { name: "Verwerfen" }).press("Enter");
+    await expect(saveBar).toHaveCount(0);
+    expect(await masking.isChecked()).toBe(maskingBefore);
+    const settingsTab = page.getByRole("tab", { name: "Einstellungen" });
+    await settingsTab.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("tab", { name: /Mitglieder/ })).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("tab", { name: /Verbindungen/ })).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("button", { name: CONNECTION_NAME, exact: true }).press("Enter");
+    const drawer = page.getByRole("dialog", { name: CONNECTION_NAME });
+    await expect(drawer.getByRole("heading", { name: "Was Claude sieht" })).toBeVisible();
+    await expect(drawer.getByText("Nur abgeschlossene Protokolle, nie Entwürfe")).toBeVisible();
+    await drawer.getByRole("button", { name: "Zugriffe ansehen" }).press("Enter");
+    const logDrawer = page.getByRole("dialog", { name: `Zugriffe: ${CONNECTION_NAME}` });
+    await expect(logDrawer.getByRole("cell", { name: "Protokolle auflisten" }).first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(logDrawer).toHaveCount(0);
 
     // Widerruf durch die Person in der Oberfläche → Token wirkungslos
     await page.goto(CONNECTIONS_PATH);

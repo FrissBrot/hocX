@@ -70,12 +70,18 @@ def protocol_scope_for_user(db: Session, user) -> ProtocolReadScope:
     return ProtocolReadScope(tenant_id=tenant_id, mode="none")
 
 
-def _connector_scope(principal: Principal) -> ConnectorPhotoScope:
+def _connector_scope(db: Session, principal: Principal) -> ConnectorPhotoScope | None:
+    from app.claude_access.sources.submissions import scope_for_sources
+
     photos = principal.config.photos
     if photos is None:
         raise ToolDenied("area_not_in_connection")
+    sources, assignment_ids = scope_for_sources(db, principal, effective_sources(photos))
+    if not sources:
+        return None
     return ConnectorPhotoScope(
-        sources=effective_sources(photos), tags_any=tuple(photos.tags_any), album_ids=tuple(photos.album_ids), file_ids=tuple(photos.file_ids),
+        sources=sources, tags_any=tuple(photos.tags_any), album_ids=tuple(photos.album_ids), file_ids=tuple(photos.file_ids),
+        submission_assignment_ids=assignment_ids,
     )
 
 
@@ -98,6 +104,9 @@ def _filters(db: Session, principal: Principal, args: SearchArgs) -> dict | None
     date_from, date_to = _range(principal, args.date_from, args.date_to)
     if date_from and date_to and date_from > date_to:
         return None
+    connector_scope = _connector_scope(db, principal)
+    if connector_scope is None:
+        return None
     return {
         "only_images": True,
         # Galerie-Videos (1.8) sind Galerie-Medien, Claude liest im ersten Inkrement nur Fotos
@@ -108,7 +117,7 @@ def _filters(db: Session, principal: Principal, args: SearchArgs) -> dict | None
         "date_to": date_to,
         "readable_assignment_ids": context_visibility_service.readable_assignment_ids(db, principal.user),
         "protocol_scope": protocol_scope(db, principal),
-        "connector_scope": _connector_scope(principal),
+        "connector_scope": connector_scope,
     }
 
 
@@ -173,12 +182,17 @@ def get_photo(db: Session, principal: Principal, photo_id: uuid.UUID) -> StoredF
     return stored_file
 
 
-def _load(stored_file: StoredFile) -> bytes:
+def _load(db: Session, stored_file: StoredFile) -> bytes:
     from app.core.objstore_client import ObjectTooLarge
-    from app.core.storage import MAIN, InvalidObjectKey, ObjectNotFound, get_object_store
+    from app.core.storage import InvalidObjectKey, ObjectNotFound, get_object_store
+    from app.services.stored_file_location import namespace_for_stored_file
 
+    # Einreichungen der Abgabebox (Quelle submission_upload) liegen im Namensraum «abgabebox», alles
+    # andere in «main». Der Nur-Lese-Schlüssel (storage_active_config('photo-worker'), 0381) darf beide
+    # Buckets lesen (infra/garage/bootstrap.py; externe Profile laut Betriebsdoku ebenso).
+    namespace = namespace_for_stored_file(db, stored_file)
     try:
-        return get_object_store().get_bytes(MAIN, stored_file.storage_path, max_bytes=ORIGINAL_MAX_BYTES)
+        return get_object_store().get_bytes(namespace, stored_file.storage_path, max_bytes=ORIGINAL_MAX_BYTES)
     except (ObjectNotFound, InvalidObjectKey):
         raise NotFound() from None
     except ObjectTooLarge:
@@ -219,9 +233,9 @@ def _encode_jpeg(image: Image.Image, *, quality: int) -> bytes:
     return buffer.getvalue()
 
 
-def preview_bytes(stored_file: StoredFile) -> bytes:
+def preview_bytes(db: Session, stored_file: StoredFile) -> bytes:
     """Längste Kante höchstens 1024 px, JPEG Q80, ohne Metadaten (Entscheid 7)."""
-    data = _load(stored_file)
+    data = _load(db, stored_file)
     with _IMAGE_SLOTS:
         try:
             with _open(data) as image:
@@ -232,13 +246,13 @@ def preview_bytes(stored_file: StoredFile) -> bytes:
             raise ToolDenied("image_unreadable", "Dieses Bild lässt sich nicht lesen.") from exc
 
 
-def original_bytes(stored_file: StoredFile) -> tuple[bytes, str, bool]:
+def original_bytes(db: Session, stored_file: StoredFile) -> tuple[bytes, str, bool]:
     """Volle Auflösung ohne Standort, Seriennummer, Kamera und Besitzer (Entscheid 9). Liefert
     (Bytes, MIME, verkleinert?). Über ORIGINAL_OUTPUT_MAX_BYTES wird als JPEG neu kodiert und
     nötigenfalls verkleinert (ein Dekodieren, Verkleinern auf der dekodierten Kopie)."""
     from app.services.photo_metadata_privacy import ImageSanitizeError, MetadataPolicy, sanitize_image
 
-    data = _load(stored_file)
+    data = _load(db, stored_file)
     mime = stored_file.mime_type or ""
     with _IMAGE_SLOTS:
         try:

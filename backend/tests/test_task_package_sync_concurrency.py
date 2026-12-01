@@ -63,7 +63,7 @@ def test_parallel_event_tag_syncs_do_not_collide():
             task="Lagerplatz reservieren",
             tags=[],
             responsible_json=[],
-            recurrence_json={"type": "events", "event_tag": "Lager"},
+            recurrence_json={"type": "events", "event_tags": ["Lager"]},
             due_rule_json={"type": "offset", "offset_days": -14},
         )
         setup.add_all([item, TaskPackageCycle(task_package_id=package.id, cycle_config_id=cycle.id, start_cycle_year=2026)])

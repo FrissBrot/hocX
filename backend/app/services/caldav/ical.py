@@ -1,4 +1,5 @@
-"""VTODO für die CalDAV-Listen: Ausgabe (eine Pendenz je Ressource) und das Lesen eines PUT.
+"""iCalendar für die CalDAV-Sammlungen: VTODO (eine Pendenz je Ressource, dazu das Lesen eines PUT)
+und VEVENT (ein Termin je Ressource, nur Ausgabe - die Sammlung «Termine» ist nur lesend).
 
 Ausgabe mit denselben Escape-/Faltregeln wie das Kalender-Abo (calendar_feed_service, RFC 5545).
 Beim PUT interessiert nur: welche Pendenz (UID), welcher Status, und ob Titel oder Fälligkeit
@@ -6,13 +7,14 @@ verändert wurden (das lehnen wir ab - nur erledigt/wieder offen ist schreibbar)
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from app.schemas.protocol import TodoListItem
-from app.services.calendar_feed_service import _escape, _fold, _timestamp
+from app.services.calendar_feed_service import TIMED_EVENT_DURATION, EventEntry, _escape, _fold, _timestamp, vevent_lines
 
 PRODID = "-//hocX//Pendenzen//DE"
+EVENT_PRODID = "-//hocX//Termine//DE"
 _LOCAL_TZ = ZoneInfo("Europe/Zurich")
 MAX_ICS_BYTES = 256 * 1024
 
@@ -80,6 +82,46 @@ def render(todo: TodoListItem, *, url: str | None) -> str:
         lines.append("CATEGORIES:" + ",".join(_escape(tag) for tag in todo.tags))
     lines += ["END:VTODO", "END:VCALENDAR"]
     return "".join(_fold(line) + "\r\n" for line in lines)
+
+
+# --- Termine (VEVENT) -------------------------------------------------------------------------
+
+
+def event_resource_name(entry: EventEntry) -> str:
+    """«event-<uuid>.ics» aus der UID des Abos («event-<uuid>@hocx») - stabil je Termin."""
+    return entry.uid.split("@", 1)[0] + ".ics"
+
+
+def render_event(entry: EventEntry, *, url: str | None) -> str:
+    """Ein VCALENDAR mit genau einem VEVENT, gleich dargestellt wie im Kalender-Abo
+    (calendar_feed_service.vevent_lines). Byte-gleich bei unveränderten Daten (ETag)."""
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", f"PRODID:{EVENT_PRODID}", "CALSCALE:GREGORIAN", *vevent_lines(entry, url=url), "END:VCALENDAR"]
+    return "".join(_fold(line) + "\r\n" for line in lines)
+
+
+def event_span(entry: EventEntry) -> tuple[datetime, datetime]:
+    """Belegter Zeitraum [Beginn, Ende) in UTC für den time-range-Filter (RFC 4791 9.9).
+    Ganztägig: Tage in Schweizer Zeit, wie die Kalender-Apps sie zeigen."""
+    if entry.start_time is not None and entry.end_inclusive == entry.start:
+        start = datetime.combine(entry.start, entry.start_time, tzinfo=_LOCAL_TZ)
+        if entry.end_time is not None and entry.end_time > entry.start_time:
+            end = datetime.combine(entry.start, entry.end_time, tzinfo=_LOCAL_TZ)
+        else:
+            end = start + TIMED_EVENT_DURATION
+    else:
+        start = datetime.combine(entry.start, datetime.min.time(), tzinfo=_LOCAL_TZ)
+        end = datetime.combine(entry.end_inclusive + timedelta(days=1), datetime.min.time(), tzinfo=_LOCAL_TZ)
+    return start.astimezone(UTC), end.astimezone(UTC)
+
+
+def parse_utc(value: str | None) -> datetime | None:
+    """Zeitpunkt aus einem time-range-Attribut (``20261201T000000Z``); ungültig = None."""
+    if not value:
+        return None
+    try:
+        return datetime.strptime(value.strip(), "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
+    except ValueError:
+        return None
 
 
 # --- PUT lesen -------------------------------------------------------------------------------

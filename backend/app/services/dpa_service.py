@@ -58,12 +58,13 @@ def get_version(db: Session, public_id: uuid.UUID) -> DpaVersion | None:
 
 def create_version(
     db: Session, *, version: str, valid_from: date, title: str, body_markdown: str, source_ref: str | None, admin_id: int | None,
+    change_summary: str | None = None,
 ) -> DpaVersion:
     if db.scalar(select(DpaVersion.id).where(func.lower(DpaVersion.version) == version.lower())) is not None:
         raise DpaError("version_exists", "Diese Versionsnummer gibt es bereits.")
     row = DpaVersion(
         version=version, valid_from=valid_from, title=title, body_markdown=body_markdown, source_ref=source_ref or None,
-        content_sha256=content_hash(body_markdown), created_by_admin_id=admin_id,
+        content_sha256=content_hash(body_markdown), created_by_admin_id=admin_id, change_summary=(change_summary or "").strip() or None,
     )
     db.add(row)
     db.flush()
@@ -72,7 +73,7 @@ def create_version(
 
 def update_draft(
     db: Session, row: DpaVersion, *, valid_from: date | None = None, title: str | None = None, body_markdown: str | None = None,
-    source_ref: str | None = None, clear_source_ref: bool = False,
+    source_ref: str | None = None, clear_source_ref: bool = False, change_summary: str | None = None,
 ) -> DpaVersion:
     if row.published_at is not None:
         raise DpaError("published_immutable", "Eine veröffentlichte Version lässt sich nicht mehr ändern. Lege eine neue Version an.")
@@ -83,6 +84,9 @@ def update_draft(
     if body_markdown is not None:
         row.body_markdown = body_markdown
         row.content_sha256 = content_hash(body_markdown)
+    if change_summary is not None:
+        # "" entfernt die Übersicht
+        row.change_summary = change_summary.strip() or None
     if clear_source_ref:
         row.source_ref = None
     elif source_ref is not None:

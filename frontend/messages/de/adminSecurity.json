@@ -147,7 +147,46 @@
     "blocked": "Netz gesperrt.",
     "blockTitle": "Netz {net} sperren",
     "blockDescription": "Manuelle Sperre (Stufe 5) des Netzes dieses Ereignisses (IPv4 /24, IPv6 /48). Wird mit Passkey bestätigt und im Audit-Log vermerkt. Plattform-Admins bleiben ausgenommen.",
-    "blockShared": "Aus diesem Netz kamen {count, plural, one {# Ereignis} other {# Ereignisse}} in ±{hours} h. Ein geteiltes Netz (Firmen-NAT, Proxy, Schule) sperrt alle Personen ohne bekanntes Gerät."
+    "blockShared": "Aus diesem Netz kamen {count, plural, one {# Ereignis} other {# Ereignisse}} in ±{hours} h. Ein geteiltes Netz (Firmen-NAT, Proxy, Schule) sperrt alle Personen ohne bekanntes Gerät.",
+    "types": {
+      "login_password": "Passwortprüfung",
+      "login_locked": "Gesperrter Versuch",
+      "login_challenge": "Zusätzliche Prüfung",
+      "login_mfa_totp": "Zweiter Faktor: Code (TOTP)",
+      "login_mfa_passkey": "Zweiter Faktor: Passkey",
+      "login_mfa_incomplete": "Anmeldung nicht abgeschlossen – zweiter Faktor",
+      "login_success": "Anmeldung",
+      "mfa_enroll": "Zweiter Faktor hinzugefügt",
+      "mfa_remove": "Zweiter Faktor entfernt",
+      "mfa_setup_skipped": "MFA-Einrichtung übersprungen",
+      "session_revoke": "Sitzungen beendet",
+      "session_logout": "Abmeldung",
+      "reset_request": "Passwort-Zurücksetzung angefordert",
+      "reset_complete": "Passwort zurückgesetzt",
+      "password_change": "Passwort geändert",
+      "token_invalid": "Ungültiger Link oder Vorgang",
+      "block_set": "Sperre gesetzt",
+      "block_clear": "Sperre aufgehoben",
+      "device_revoke": "Gerät vergessen",
+      "stepup_success": "Bestätigung",
+      "stepup_failure": "Bestätigung fehlgeschlagen",
+      "stepup_required": "Bestätigung verlangt",
+      "ratelimit_backend_error": "Fehler der Zählerdatenbank",
+      "admin_login_password": "Admin: Passwortprüfung",
+      "admin_login_mfa": "Admin: zweiter Faktor",
+      "admin_login_success": "Admin: Anmeldung",
+      "admin_mfa_enroll": "Admin: zweiter Faktor hinzugefügt",
+      "admin_mfa_remove": "Admin: zweiter Faktor entfernt",
+      "admin_stepup": "Admin: Bestätigung",
+      "admin_logout": "Admin: Abmeldung",
+      "access_denied_burst": "Viele abgelehnte Zugriffe",
+      "access_rls_violation": "Datenbank-Zugriffsverletzung"
+    },
+    "incompleteReasons": {
+      "wrong_code": "falscher Code",
+      "passkey_failed": "Passkey nicht bestätigt",
+      "abandoned": "abgebrochen"
+    }
   },
   "blocks": {
     "title": "Sperren",
@@ -734,7 +773,9 @@
       "vsPrevious": "{change} % ggü. Vorperiode ({previous})",
       "noPrevious": "Vorperiode: {previous}",
       "sparkLabel": "Verlauf: {label}",
-      "moreLabel": "Weitere Kennzahlen"
+      "moreLabel": "Weitere Kennzahlen",
+      "mfaIncomplete": "Nicht abgeschlossen am zweiten Faktor {range}",
+      "mfaIncompleteHint": "Passwort richtig, Code falsch oder abgebrochen – meist harmlos"
     },
     "queue": {
       "title": "Vorfälle",

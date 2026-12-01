@@ -116,6 +116,20 @@
         "title": "Calendar feeds",
         "p1": "You can add events to a calendar app as a calendar feed (iCal). The personal link contains a secret key, which we store only in encrypted form or as a hash. Your calendar app (for example from Apple or Google) then retrieves the events itself; you thereby trigger the transfer to this provider yourself. You can regenerate the link at any time, which invalidates the old one."
       },
+      "claude-access": {
+        "title": "Claude access (members’ AI assistant)",
+        "p1": "A club can allow its members to connect selected club data, read-only, to their own account with the AI assistant Claude by Anthropic PBC (USA). The feature is switched off by default at every level: the club switches it on and decides which areas (minutes, photos, to-dos, events, files, submissions) and which members are eligible. Each member decides which data a connection includes and how long it remains valid (at most 365 days).",
+        "p2": "When Claude retrieves data, hocX transmits it to Anthropic. The member triggers this disclosure through their own connection. Anthropic is not our processor in this context: the member’s own contractual relationship with Anthropic and its privacy policy apply. Whether and how Anthropic reuses content depends on the member’s plan and settings with Anthropic; we have no influence on this. We ourselves do not call any AI services and do not pass on any data for that purpose. Whether the club allows the feature for its data is the club’s decision as controller.",
+        "list1": {
+          "readOnly": "Read-only: nothing in hocX can be changed through Claude.",
+          "excluded": "Never transmitted: finances and fines, draft minutes, location and camera data of photos, lists of people attending events, original document files (only their text) and files from cloud imports (Google, Microsoft, Dropbox, WebDAV).",
+          "masking": "Names of people in the club are replaced by placeholders such as “Person 1” by default; the club can enforce this. In free text, only known names are replaced.",
+          "control": "Quantity limits per connection, revocation at any time by the member and the club, notification e-mails for new or extended connections."
+        },
+        "p3": "We log every retrieval without content, search terms or IP address (time, tool, area, result, and number and identifiers of the retrieved objects). The member sees their full log, the club sees it without object identifiers. We store access keys only as a hash.",
+        "p4": "The access keys of a connection are each valid for at most 30 minutes and are renewed afterwards. The data that Claude retrieves goes to Anthropic in the USA. Whether an adequate level of protection equivalent to Swiss or European law exists there depends on the agreements between the member and Anthropic and on the rules applicable to disclosure abroad. The club, as the controller, decides whether to enable the feature for its data.",
+        "p5": "Revocation: a member can end a connection at any time under My profile › Connections; the club ends individual connections or the entire access under Settings › Claude access. After that no further retrieval is possible. The connection should also be removed in the member's own Claude account. What Claude has already retrieved lies with Anthropic and is governed by its terms."
+      },
       "cookies": {
         "title": "Cookies and browser storage",
         "p1": "hocX sets only cookies that are technically necessary for operation. No consent is required for these, and there are no cookies for analytics or advertising purposes.",
@@ -152,6 +166,7 @@
           "uploads": "submission box upload log 90 days, processing jobs for uploads, photo analysis and PDF 30 days;",
           "exports": "generated PDF exports 30 days, exports of all club data 7 days after creation;",
           "trash": "files in the trash 30 days;",
+          "claude": "Claude access log 90 days, ended Claude connections 90 days after they end;",
           "cloud": "cloud import access keys until the end of the import, at most 7 days after their last use."
         },
         "p2": "Other club data remains stored until the club deletes it or defines retention rules for its data. After a contract ends, the club's data is deleted; see the Terms of Use.",

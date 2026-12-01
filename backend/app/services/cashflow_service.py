@@ -285,6 +285,8 @@ def _charge_read(charge: TenantCharge, tenant_public_id: uuid.UUID | None, today
         paid_on=charge.paid_on,
         note=charge.note,
         updated_at=charge.updated_at,
+        reminder_level=charge.reminder_level or 0,
+        reminder_sent_at=charge.reminder_sent_at,
     )
 
 

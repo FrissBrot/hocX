@@ -55,6 +55,9 @@ weitere Kanäle. Code: `backend/app/notifications/`, Migrationen `0170_notificat
 | `export.ready`, `export.failed` | `exports` | `export` | – |
 | `fine.upcoming` | `fines` | `fine.upcoming` | – |
 | `fine.issued` | `fines` | `fine.issued` | 10 Minuten |
+| `platform.subprocessors_changed` | `platform_notices` (Pflicht, `settings.manage`) | `platform.subprocessors` | – |
+| `platform.dpa_published` (1.10, entfällt nach Annahme) | `platform_notices` (Pflicht, `settings.manage`) | `platform.dpa` | – |
+| `platform.privacy_breach` (1.10, je Verein) | `platform_notices` (Pflicht, `settings.manage`) | `platform.privacy_breach` | – |
 
 Kategorien schalten Personen im Profil (Reiter «Benachrichtigungen») ein oder aus; Standard ist ein.
 Die Kategorie `account` ist Pflicht (`configurable=False`): sie erscheint nicht in den Einstellungen und

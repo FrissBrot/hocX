@@ -33,13 +33,13 @@ def _upload(monkeypatch, *, auto_close: str, max_files: int | None, already: int
     monkeypatch.setattr(public.repository, "list_assignment_image_hashes", lambda *a, **k: [])
     monkeypatch.setattr(public.repository, "latest_status_by_element", lambda *a, **k: {})
     monkeypatch.setattr(public.repository, "count_files_by_element", lambda *a, **k: {public.repository.element_key({"event_id": 1, "list_entry_id": None}): already})
-    monkeypatch.setattr(public, "save_to_quarantine", lambda db, content, **k: ("quarantine/x.pdf", hashlib.sha256(content).hexdigest()))
+    monkeypatch.setattr(public, "save_to_quarantine", lambda db, content, **k: ("quarantine/x.pdf", hashlib.sha256(content.read_bytes()).hexdigest()))
     monkeypatch.setattr(public, "move_from_quarantine", lambda *a: "x.pdf")
 
     async def clean(items, **kwargs):
         return ["clean"] * len(items)
 
-    monkeypatch.setattr(public.scanner, "scan_many", clean)
+    monkeypatch.setattr(public, "_scan_files", clean)
     closed: list[bool] = []
     monkeypatch.setattr(public.repository, "insert_full_upload", lambda db, **k: closed.append(k["close_after"]))
     result = asyncio.run(public.upload(

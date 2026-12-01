@@ -40,6 +40,8 @@ TODO_TAG_MAX_LENGTH = 80
 # Höchstzahl Dateien je Abgabefeld: ohne Obergrenze konnte ein Wert über INTEGER hinaus erst in der
 # Datenbank scheitern (500). Das Formular zählt bis hier (frontend MAX_FILES_PER_ELEMENT).
 MAX_FILES_PER_ELEMENT = 999
+# Grösstes Video in einer Abgabe (MB) - Galerie-Grenze GALLERY_VIDEO_MAX_BYTES (1 GiB)
+MAX_VIDEO_SIZE_MB = 1024
 
 
 def clean_todo_tags(tags: list[str]) -> list[str]:
@@ -97,6 +99,9 @@ class SubmissionAssignmentBase(BaseModel):
     allowed_file_types: list[str] = Field(default_factory=list)
     max_files_per_element: int | None = Field(default=5, ge=1)
     max_file_size_mb: int = Field(default=20, ge=1, le=100)
+    # Videos (.mp4/.m4v/.mov) bis zur Galerie-Grenze 1 GiB (Migration 0410); None = über die
+    # Abgabebox keine Videos (Bestand vor 1.10, bis ein Admin sie einschaltet)
+    max_video_size_mb: int | None = Field(default=MAX_VIDEO_SIZE_MB, ge=1, le=MAX_VIDEO_SIZE_MB)
     sort_order: SubmissionSortOrder = "date"
     auto_close: SubmissionAutoClose = "never"
     # Nach dem Enddatum offen halten, bis auto_close oder Schliessen von Hand (Migration 0173)
@@ -160,6 +165,7 @@ class SubmissionAssignmentUpdate(BaseModel):
     allowed_file_types: list[str] | None = None
     max_files_per_element: int | None = Field(default=None, ge=1, le=MAX_FILES_PER_ELEMENT)
     max_file_size_mb: int | None = Field(default=None, ge=1, le=100)
+    max_video_size_mb: int | None = Field(default=None, ge=1, le=MAX_VIDEO_SIZE_MB)
     sort_order: SubmissionSortOrder | None = None
     auto_close: SubmissionAutoClose | None = None
     keep_open_after_end: bool | None = None

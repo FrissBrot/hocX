@@ -146,8 +146,10 @@ def decode_cursor(cursor: str) -> tuple[datetime, int]:
 _LIST_SELECT = (
     "SELECT e.id, e.event_id, e.ts, e.event_type, e.outcome, e.actor_kind, e.platform_admin_id, t.public_id AS tenant_id, "
     "t.name AS tenant_name, e.subject_hash, e.src_net_hash, e.device_hash, e.src_country, e.risk_score, e.risk_reasons, "
-    "e.enforcement, e.user_agent_family FROM auth_event e LEFT JOIN tenant t ON t.id = e.tenant_id"
+    "e.enforcement, e.user_agent_family, e.details->>'reason' AS detail_reason FROM auth_event e LEFT JOIN tenant t ON t.id = e.tenant_id"
 )
+# Typ, dessen Grund die Liste direkt zeigt (1.10, «Anmeldung nicht abgeschlossen – zweiter Faktor»)
+_REASON_IN_LIST = frozenset({"login.mfa.incomplete"})
 
 
 def _row(row) -> dict:
@@ -157,7 +159,17 @@ def _row(row) -> dict:
         "tenant_name": row["tenant_name"], "subject_hash": _short(row["subject_hash"]), "src_net_hash": _short(row["src_net_hash"]),
         "device_hash": _short(row["device_hash"]), "src_country": row["src_country"], "risk_score": row["risk_score"],
         "risk_reasons": list(row["risk_reasons"] or []), "enforcement": row["enforcement"], "user_agent_family": row["user_agent_family"],
+        "reason": _list_reason(row),
     }
+
+
+def _list_reason(row) -> str | None:
+    if row["event_type"] not in _REASON_IN_LIST:
+        return None
+    reason = row.get("detail_reason")
+    if reason is None:
+        reason = (row.get("details") or {}).get("reason")
+    return str(reason)[:32] if reason else None
 
 
 def list_events(db: Session, event_filter: EventFilter, *, cursor: str | None = None, limit: int = 50) -> dict:

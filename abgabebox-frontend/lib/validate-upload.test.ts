@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canUploadMoreAfterSuccess, getExtension, isImageFile, validateUploadFiles } from "./validate-upload";
+import { canUploadMoreAfterSuccess, getExtension, isImageFile, isVideoFile, mayCarryLocation, supportedExtensions, validateUploadFiles } from "./validate-upload";
 
 function fakeFile(name: string, sizeBytes: number): File {
   return new File([new Uint8Array(sizeBytes)], name);
@@ -111,11 +111,40 @@ describe("validateUploadFiles", () => {
 });
 
 
-it("allows exactly 150 MiB of payload and rejects one additional byte", () => {
-  const opts = { maxFiles: null, allowedFileTypes: [], maxFileSizeMb: 100 };
-  const files = [{ name: "a.pdf", size: 100 * 1024 ** 2 }, { name: "b.pdf", size: 50 * 1024 ** 2 }] as File[];
+it("allows exactly 2 GiB of payload and rejects one additional byte", () => {
+  const opts = { maxFiles: null, allowedFileTypes: [], maxFileSizeMb: 100, maxVideoSizeMb: 1024 };
+  const files = [{ name: "a.mp4", size: 1024 ** 3 }, { name: "b.mov", size: 1024 ** 3 }] as File[];
   expect(validateUploadFiles(files, opts)).toEqual({ ok: true });
-  expect(validateUploadFiles([...files, { name: "c.pdf", size: 1 } as File], opts).ok).toBe(false);
+  expect(validateUploadFiles([...files, { name: "c.pdf", size: 1 } as File], opts)).toMatchObject({ ok: false, code: "selectionTooLarge" });
+});
+
+describe("Videos (1.10)", () => {
+  const video = (name: string, size: number) => ({ name, size }) as File;
+
+  it("misst Videos an ihrer eigenen Grenze, Dokumente an der Dateigrenze", () => {
+    const opts = { maxFiles: null, allowedFileTypes: [], maxFileSizeMb: 20, maxVideoSizeMb: 500 };
+    expect(validateUploadFiles([video("clip.MOV", 400 * 1024 ** 2)], opts)).toEqual({ ok: true });
+    expect(validateUploadFiles([video("clip.mp4", 501 * 1024 ** 2)], opts)).toEqual({
+      ok: false, code: "fileTooLarge", params: { filename: "clip.mp4", maxFileSizeMb: 500 },
+    });
+    expect(validateUploadFiles([video("bericht.pdf", 21 * 1024 ** 2)], opts)).toMatchObject({ ok: false, code: "fileTooLarge" });
+  });
+
+  it("lehnt Videos ab, wenn der Server keine annimmt", () => {
+    const result = validateUploadFiles([video("clip.mp4", 10)], { maxFiles: null, allowedFileTypes: [], maxFileSizeMb: 20, maxVideoSizeMb: 0 });
+    expect(result).toMatchObject({ ok: false, code: "unsupportedType" });
+  });
+
+  it("zeigt Videos nur in der Liste erlaubter Typen, wenn sie angenommen werden", () => {
+    expect(supportedExtensions(0)).not.toContain("mp4");
+    expect(supportedExtensions(100)).toEqual(expect.arrayContaining(["mp4", "mov", "m4v"]));
+  });
+
+  it("bietet «Standort mitsenden» auch für Videos an", () => {
+    expect(mayCarryLocation(new File(["x"], "clip.mov"))).toBe(true);
+    expect(isVideoFile(new File(["x"], "clip.MP4"))).toBe(true);
+    expect(mayCarryLocation(new File(["x"], "bericht.pdf"))).toBe(false);
+  });
 });
 it("keeps a hard request count even for unlimited assignments", () => {
   const files = Array.from({ length: 51 }, () => ({ name: "a.pdf", size: 1 }) as File);

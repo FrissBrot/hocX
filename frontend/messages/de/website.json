@@ -57,7 +57,7 @@
     "colDescription": "Beschreibung",
     "colAmount": "Betrag",
     "tx1Date": "02.08.",
-    "tx1Text": "Beiträge Juli",
+    "tx1Text": "Spenden Juli",
     "tx1Amount": "+ 2'400.00",
     "tx2Date": "05.08.",
     "tx2Text": "Sponsoring Druckerei",
@@ -577,12 +577,12 @@
   "claude": {
     "eyebrow": "Claude-Zugriff",
     "title": "Vereinsdaten mit Claude nutzen.",
-    "text": "Fragen Sie Ihr eigenes Claude in eigenen Worten nach abgeschlossenen Protokollen und Fotos Ihrer Organisation. Namen von Personen sind standardmässig maskiert, Fotos kommen ohne Standort und Kameradaten.",
+    "text": "Fragen Sie Ihr eigenes Claude in eigenen Worten nach abgeschlossenen Protokollen, Pendenzen, Terminen, Fotos, Dateien und Abgaben Ihrer Organisation – nach dem, was Ihre Organisation freigibt. Namen von Personen sind standardmässig maskiert, Fotos kommen ohne Standort und Kameradaten.",
     "availableFrom": "Enthalten ab {plan}",
     "addon": "Als Zusatz buchbar",
     "point1": "Nur lesend: Claude kann in hocX nichts ändern oder löschen",
     "point2": "Höchstens mit Ihren eigenen Leserechten in hocX; Entwürfe, Finanzen und Bussen sind nie dabei",
-    "point3": "Pro Verbindung eingrenzbar auf Vorlagen, Zeitraum, Alben und Tags, mit Vorschau dessen, was Claude sieht",
+    "point3": "Pro Verbindung eingrenzbar auf Bereiche, Vorlagen, Zeitraum, Alben, Dateien, Abgaben und Tags, mit Vorschau dessen, was Claude sieht",
     "point4": "Jederzeit widerrufbar. Die Organisation schaltet den Zugriff frei, sieht alle Verbindungen und kann sie beenden",
     "mock": {
       "connected": "hocX verbunden",
@@ -594,7 +594,7 @@
       "question2": "Fasse die Beschlüsse der letzten drei Vorstandssitzungen zusammen.",
       "question3": "Zeig mir Fotos von der Wanderung zum Bergsee.",
       "factAreas": "Bereiche",
-      "factAreasValue": "Protokolle, Fotos",
+      "factAreasValue": "Protokolle, Pendenzen, Fotos",
       "factNames": "Namen",
       "factNamesValue": "Maskiert",
       "factExpiry": "Gültig bis",
@@ -745,7 +745,7 @@
       },
       "claude": {
         "q": "Kann ich hocX mit Claude nutzen? Was sieht Claude?",
-        "a": "Ja, sofern Ihre Organisation den Claude-Zugriff freischaltet. Sie verbinden ausgewählte, abgeschlossene Protokolle und Fotos mit Ihrem eigenen Claude, nur lesend und höchstens mit den Rechten, die Sie in hocX haben. Entwürfe, Finanzen und Bussen sieht Claude nie, Namen sind standardmässig maskiert. Was Claude liest, geht an Ihr Claude-Konto bei Anthropic (USA). Die Organisation entscheidet über die Freischaltung, sieht alle Verbindungen und kann sie jederzeit widerrufen, Sie selbst ebenso."
+        "a": "Ja, sofern Ihre Organisation den Claude-Zugriff freischaltet. Sie verbinden ausgewählte, abgeschlossene Protokolle, Pendenzen, Termine, Fotos, Dateien und Abgaben mit Ihrem eigenen Claude, nur lesend und höchstens mit den Rechten, die Sie in hocX haben. Von Dateien liest Claude nur den Text, bei Terminen nie die Personenlisten. Entwürfe, Finanzen und Bussen sieht Claude nie, Namen sind standardmässig maskiert. Was Claude liest, geht an Ihr Claude-Konto bei Anthropic (USA). Die Organisation entscheidet über die Freischaltung, sieht alle Verbindungen und kann sie jederzeit widerrufen, Sie selbst ebenso."
       },
       "mobile": {
         "q": "Funktioniert hocX auf dem Handy?",

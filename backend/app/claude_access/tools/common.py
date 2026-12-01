@@ -22,3 +22,8 @@ def offset_of(cursor: str | None) -> int:
 def next_cursor(offset: int, limit: int, returned: int) -> str | None:
     following = offset + returned
     return str(following) if returned == limit and following < MAX_OFFSET else None
+
+
+def masked(masker, value: str | None) -> str | None:
+    """Text durch die Namensmaskierung (``masker`` None = Maskierung aus)."""
+    return masker.mask(value) if masker is not None and value else value

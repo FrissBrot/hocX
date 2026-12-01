@@ -1,0 +1,165 @@
+{
+  "version": "1.10.0",
+  "title": {
+    "de": "Videos, Claude für Pendenzen und Termine, alles auf dem Gerät",
+    "en": "Videos, Claude for tasks and events, everything on your device",
+    "fr": "Vidéos, Claude pour tâches et événements, tout sur l’appareil",
+    "it": "Video, Claude per attività ed eventi, tutto sul dispositivo"
+  },
+  "items": [
+    {
+      "title": {
+        "de": "Videos in Freigaben und im Import",
+        "en": "Videos in shares and imports",
+        "fr": "Vidéos dans les partages et l’import",
+        "it": "Video nelle condivisioni e nell’importazione"
+      },
+      "text": {
+        "de": "Freigabe-Links spielen Videos direkt im Browser ab, ohne Standort und auf Wunsch ohne Datum und Kamera. Der Datei-Import aus ZIP, Ordner, OneDrive, Google Drive, Google Fotos, Dropbox und eigenen Cloud-Speichern übernimmt jetzt auch Videos.",
+        "en": "Share links play videos right in the browser, without location and, if you wish, without date and camera. The file import from ZIP, folders, OneDrive, Google Drive, Google Photos, Dropbox and your own cloud storage now brings in videos too.",
+        "fr": "Les liens de partage lisent les vidéos directement dans le navigateur, sans emplacement et, si vous le souhaitez, sans date ni appareil. L’import de fichiers depuis un ZIP, un dossier, OneDrive, Google Drive, Google Photos, Dropbox et vos propres stockages cloud reprend désormais aussi les vidéos.",
+        "it": "I link di condivisione riproducono i video direttamente nel browser, senza posizione e, se lo desiderate, senza data e fotocamera. L’importazione di file da ZIP, cartelle, OneDrive, Google Drive, Google Foto, Dropbox e propri spazi cloud ora riprende anche i video."
+      }
+    },
+    {
+      "title": {
+        "de": "Videos in der Abgabebox",
+        "en": "Videos in the submission box",
+        "fr": "Vidéos dans la boîte de dépôt",
+        "it": "Video nella casella di consegna"
+      },
+      "text": {
+        "de": "Über den Abgabelink können Eltern und Teilnehmende jetzt auch Videos bis 1 GB einreichen. Neue Abgaben nehmen Videos an, bestehende erst, wenn Sie es einschalten; je Abgabe legen Sie die erlaubte Grösse fest. Der Standort wird automatisch entfernt.",
+        "en": "Parents and participants can now also hand in videos of up to 1 GB through the submission link. New submissions accept videos, existing ones only once you switch it on; for each submission you set the allowed size. The location is removed automatically.",
+        "fr": "Par le lien de dépôt, parents et participants peuvent désormais aussi remettre des vidéos jusqu’à 1 Go. Les nouveaux dépôts acceptent les vidéos, les dépôts existants seulement une fois que vous l’activez ; pour chaque dépôt, vous fixez la taille autorisée. L’emplacement est supprimé automatiquement.",
+        "it": "Tramite il link di consegna genitori e partecipanti possono ora inviare anche video fino a 1 GB. Le nuove consegne accettano video, quelle esistenti solo dopo che lo attivate; per ogni consegna stabilite la dimensione consentita. La posizione viene rimossa automaticamente."
+      }
+    },
+    {
+      "title": {
+        "de": "Claude kennt auch Pendenzen, Termine, Dateien und Abgaben",
+        "en": "Claude also knows tasks, events, files and submissions",
+        "fr": "Claude connaît aussi les tâches, événements, fichiers et dépôts",
+        "it": "Claude conosce anche attività, eventi, file e consegne"
+      },
+      "text": {
+        "de": "Neben Protokollen und Fotos kann Claude auf Wunsch auch Pendenzen, Termine, den Text von Dateien und ausgewählte Abgaben lesen – nur lesend, nur was der Verein freigibt und jedes Mitglied für seine Verbindung wählt, auf Wunsch mit verdeckten Namen. Mit verdeckten Namen blendet hocX auch E-Mail-Adressen, Telefonnummern, IBAN und AHV-Nummern aus.",
+        "en": "Besides minutes and photos, Claude can also read tasks, events, the text of files and selected submissions if you wish – read-only, only what the club allows and each member chooses for their connection, with names hidden if desired. With hidden names, hocX also hides email addresses, phone numbers, IBANs and AHV numbers.",
+        "fr": "En plus des procès-verbaux et des photos, Claude peut aussi lire, si vous le souhaitez, les tâches, les événements, le texte des fichiers et des dépôts choisis – en lecture seule, uniquement ce que l’association autorise et ce que chaque membre choisit pour sa connexion, avec noms masqués si souhaité. E-mails, téléphones, IBAN et numéros AVS sont alors masqués aussi.",
+        "it": "Oltre a verbali e foto, Claude può leggere su richiesta anche attività, eventi, il testo dei file e consegne selezionate – solo in lettura, solo ciò che l’associazione consente e ogni membro sceglie per la propria connessione, con nomi mascherati se lo si desidera. Con i nomi nascosti, hocX nasconde anche indirizzi e-mail, numeri di telefono, IBAN e numeri AVS."
+      }
+    },
+    {
+      "title": {
+        "de": "Termine und Pendenzen auf dem Gerät",
+        "en": "Events and tasks on your device",
+        "fr": "Événements et tâches sur l’appareil",
+        "it": "Eventi e attività sul dispositivo"
+      },
+      "text": {
+        "de": "Ein einziges Profil bringt Termine in den Kalender und Pendenzen in Apple Erinnerungen auf iPhone, iPad und Mac – oder in DAVx⁵ und Thunderbird. Je Gerät wählen Sie, was erscheinen soll.",
+        "en": "A single profile puts events into the calendar and tasks into Apple Reminders on iPhone, iPad and Mac – or into DAVx⁵ and Thunderbird. For each device you choose what should appear.",
+        "fr": "Un seul profil place les événements dans le calendrier et les tâches dans Rappels d’Apple sur iPhone, iPad et Mac – ou dans DAVx⁵ et Thunderbird. Pour chaque appareil, vous choisissez ce qui doit apparaître.",
+        "it": "Un unico profilo porta gli eventi nel calendario e le attività in Promemoria di Apple su iPhone, iPad e Mac – oppure in DAVx⁵ e Thunderbird. Per ogni dispositivo scegliete cosa deve comparire."
+      }
+    },
+    {
+      "title": {
+        "de": "Login-Adressen mit Bestätigung",
+        "en": "Login addresses with confirmation",
+        "fr": "Adresses de connexion avec confirmation",
+        "it": "Indirizzi di accesso con conferma"
+      },
+      "text": {
+        "de": "Eine neue oder geänderte Login-Adresse gilt erst, wenn die Person sie per Link bestätigt hat. So lässt sich nicht mehr erkennen, ob eine Adresse bei einem anderen Verein ein Konto hat. Die eigene Login-Adresse ändern Sie neu selbst im Profil.",
+        "en": "A new or changed login address only takes effect once the person has confirmed it via a link. This way nobody can tell any more whether an address has an account with another club. You can now change your own login address yourself in your profile.",
+        "fr": "Une adresse de connexion nouvelle ou modifiée ne s’applique qu’une fois confirmée par la personne via un lien. Ainsi, on ne peut plus savoir si une adresse a un compte auprès d’une autre association. Vous modifiez désormais vous-même votre adresse de connexion dans votre profil.",
+        "it": "Un indirizzo di accesso nuovo o modificato vale solo dopo che la persona lo ha confermato tramite un link. Così non si può più capire se un indirizzo ha un account presso un’altra associazione. Il proprio indirizzo di accesso ora si modifica da soli nel profilo."
+      }
+    },
+    {
+      "title": {
+        "de": "Mehr Überblick über Anmeldungen",
+        "en": "Better overview of sign-ins",
+        "fr": "Meilleure vue d’ensemble des connexions",
+        "it": "Più visibilità sugli accessi"
+      },
+      "text": {
+        "de": "Unter «Mein Profil › Sicherheit» sehen Sie Anmeldungen und Änderungen der letzten 30 Tage, auch Anmeldungen, die nach richtigem Passwort am zweiten Faktor gescheitert sind. Gibt es davon mehrere von einem unbekannten Gerät, erhalten Sie einen ruhigen Hinweis per E-Mail. Die öffentliche Abgabebox ist zudem besser gegen Überlastung geschützt.",
+        "en": "Under “My profile › Security” you see sign-ins and changes from the last 30 days, including sign-ins that stopped at the second factor after a correct password. If there are several from an unknown device, you get a calm notice by email. The public submission box is also better protected against overload.",
+        "fr": "Sous « Mon profil › Sécurité », vous voyez les connexions et modifications des 30 derniers jours, y compris les connexions arrêtées au deuxième facteur après un mot de passe correct. S’il y en a plusieurs depuis un appareil inconnu, vous recevez un avis discret par e-mail. La boîte de dépôt publique est en outre mieux protégée contre la surcharge.",
+        "it": "In «Il mio profilo › Sicurezza» vedete gli accessi e le modifiche degli ultimi 30 giorni, compresi gli accessi interrotti al secondo fattore dopo una password corretta. Se ce ne sono diversi da un dispositivo sconosciuto, ricevete un avviso discreto via e-mail. La casella di consegna pubblica è inoltre meglio protetta dal sovraccarico."
+      }
+    },
+    {
+      "title": {
+        "de": "Aufgabenpakete mit Vorlagen",
+        "en": "Task packages with templates",
+        "fr": "Paquets de tâches avec modèles",
+        "it": "Pacchetti di attività con modelli"
+      },
+      "text": {
+        "de": "Die Seite «Aufgabenpakete» ist neu gestaltet und auch auf dem Smartphone bedienbar. Vorlagen wie «J+S-Lager» mit den Fristen von der Planung bis zum J+S-Abschluss helfen beim Start, und eine Aufgabe kann für Termine mit mehreren Tags gelten.",
+        "en": "The “Task packages” page has been redesigned and also works on smartphones. Templates such as “J+S camp” with the deadlines from planning to the J+S wrap-up help you get started, and a task can apply to events with several tags.",
+        "fr": "La page « Paquets de tâches » a été repensée et s’utilise aussi sur smartphone. Des modèles comme « Camp J+S », avec les délais de la planification jusqu’au bouclement J+S, facilitent le démarrage, et une tâche peut s’appliquer aux événements portant plusieurs tags.",
+        "it": "La pagina «Pacchetti di attività» è stata ridisegnata e si usa anche da smartphone. Modelli come «Campo G+S», con le scadenze dalla pianificazione fino alla chiusura G+S, aiutano a iniziare, e un’attività può valere per eventi con più tag."
+      }
+    },
+    {
+      "title": {
+        "de": "Externe Quellen übersichtlich",
+        "en": "External sources at a glance",
+        "fr": "Sources externes en un coup d’œil",
+        "it": "Fonti esterne in sintesi"
+      },
+      "text": {
+        "de": "Verbindungen zu eCamp und zu Feiertagen und Schulferien stehen in klaren Tabellen mit Zustand, nächsten Einträgen und dem Verlauf der letzten Abgleiche. Ein Assistent führt Schritt für Schritt durch das Verbinden.",
+        "en": "Connections to eCamp and to public and school holidays are shown in clear tables with their status, upcoming entries and the history of recent syncs. A wizard guides you step by step through connecting.",
+        "fr": "Les connexions à eCamp ainsi qu’aux jours fériés et vacances scolaires figurent dans des tableaux clairs avec leur état, les prochaines entrées et l’historique des dernières synchronisations. Un assistant guide pas à pas la connexion.",
+        "it": "Le connessioni a eCamp e a festività e vacanze scolastiche compaiono in tabelle chiare con stato, prossime voci e cronologia delle ultime sincronizzazioni. Una procedura guidata accompagna passo per passo la connessione."
+      }
+    },
+    {
+      "title": {
+        "de": "Datenschutz auf einen Blick",
+        "en": "Data protection at a glance",
+        "fr": "La protection des données en un coup d’œil",
+        "it": "Protezione dei dati in sintesi"
+      },
+      "text": {
+        "de": "Die Einstellungen zum Datenschutz zeigen Vertrag, Sichtbarkeit, Aufbewahrung und Gesamtexport auf einer Seite, mit dem aktuellen Stand und den nächsten Schritten.",
+        "en": "The data protection settings show the agreement, visibility, retention and full export on one page, with the current status and the next steps.",
+        "fr": "Les paramètres de protection des données présentent le contrat, la visibilité, la conservation et l’export complet sur une seule page, avec l’état actuel et les prochaines étapes.",
+        "it": "Le impostazioni sulla protezione dei dati mostrano contratto, visibilità, conservazione ed esportazione completa su un’unica pagina, con lo stato attuale e i prossimi passi."
+      }
+    },
+    {
+      "title": {
+        "de": "Hinweis bei neuem Auftragsbearbeitungsvertrag",
+        "en": "Notice for a new data processing agreement",
+        "fr": "Avis lors d’un nouveau contrat de sous-traitance",
+        "it": "Avviso per un nuovo contratto di trattamento dei dati"
+      },
+      "text": {
+        "de": "Gibt es eine neue Version des Auftragsbearbeitungsvertrags, erfahren es die Verantwortlichen Ihres Vereins per E-Mail und beim Öffnen von hocX, mit einer kurzen Übersicht, was neu ist. Bis zur Annahme gilt die bisherige Fassung weiter.",
+        "en": "When there is a new version of the data processing agreement, the people in charge of your club learn about it by email and when opening hocX, with a short summary of what is new. The previous version remains in force until it is accepted.",
+        "fr": "Lorsqu’une nouvelle version du contrat de sous-traitance paraît, les responsables de votre association en sont informés par e-mail et à l’ouverture de hocX, avec un bref aperçu des nouveautés. Jusqu’à l’acceptation, la version précédente reste valable.",
+        "it": "Quando esce una nuova versione del contratto di trattamento dei dati, i responsabili della vostra associazione lo vengono a sapere via e-mail e all’apertura di hocX, con una breve sintesi delle novità. Fino all’accettazione resta valida la versione precedente."
+      }
+    },
+    {
+      "title": {
+        "de": "Schnellere Hilfe im Betrieb",
+        "en": "Faster help from operations",
+        "fr": "Une aide plus rapide de l’exploitation",
+        "it": "Assistenza più rapida dal servizio"
+      },
+      "text": {
+        "de": "Im Hintergrund hat der Betrieb neue Werkzeuge erhalten, um Fehler, Domains und Zertifikate im Blick zu behalten, Datenschutzvorfälle lückenlos zu dokumentieren und Vereinen schneller zu helfen.",
+        "en": "Behind the scenes, operations got new tools to keep an eye on errors, domains and certificates, to document data protection incidents completely and to help clubs faster.",
+        "fr": "En coulisses, l’exploitation dispose de nouveaux outils pour surveiller les erreurs, les domaines et les certificats, documenter intégralement les incidents de protection des données et aider plus vite les associations.",
+        "it": "Dietro le quinte, il servizio ha nuovi strumenti per tenere d’occhio errori, domini e certificati, documentare in modo completo gli incidenti di protezione dei dati e aiutare più rapidamente le associazioni."
+      }
+    }
+  ]
+}

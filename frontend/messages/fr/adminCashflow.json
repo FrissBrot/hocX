@@ -78,7 +78,33 @@
     },
     "actions": {
       "details": "Détails et paiement",
-      "recalculate": "Recalculer le montant"
+      "recalculate": "Recalculer le montant",
+      "remind": "Envoyer un rappel"
+    },
+    "bulk": {
+      "paid": "Marquer comme payé",
+      "waived": "Remettre",
+      "paidTitle": "Marquer les créances comme payées ?",
+      "waivedTitle": "Remettre les créances ?",
+      "paidConfirm": "{count, plural, one {# créance sera marquée comme payée à la date du jour.} other {# créances seront marquées comme payées à la date du jour.}} Tu confirmes avec ta clé d'accès.",
+      "waivedConfirm": "{count, plural, one {# créance sera remise.} other {# créances seront remises.}} Tu confirmes avec ta clé d'accès.",
+      "done": "{count, plural, one {# créance modifiée.} other {# créances modifiées.}}"
+    },
+    "reminder": {
+      "level1": "Envoyer un rappel de paiement ?",
+      "level2": "Envoyer le 2e rappel ?",
+      "level3": "Envoyer le dernier rappel ?",
+      "confirm": "{tenant} : {amount} ouverts. {count, plural, one {# admin de la société reçoit} other {# admins de la société reçoivent}} le niveau de rappel {level} par e-mail.",
+      "send": "Envoyer le rappel",
+      "sent": "{count, plural, one {Rappel planifié pour # personne.} other {Rappel planifié pour # personnes.}}",
+      "badge": "Niveau de rappel {level}",
+      "errors": {
+        "not_overdue": "Seules les créances ouvertes et échues peuvent faire l'objet d'un rappel.",
+        "max_level": "Le dernier niveau de rappel est déjà atteint.",
+        "too_soon": "Le dernier rappel date de moins de 7 jours.",
+        "no_recipients": "La société n'a pas d'admin avec e-mail.",
+        "tenant_gone": "Le mandant n'existe plus."
+      }
     }
   },
   "charge": {

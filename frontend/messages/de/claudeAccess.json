@@ -1,11 +1,19 @@
 {
   "areas": {
     "protocols": "Protokolle",
-    "photos": "Fotos"
+    "photos": "Fotos",
+    "files": "Dateien",
+    "submissions": "Abgaben",
+    "todos": "Pendenzen",
+    "events": "Termine"
   },
   "areaDescriptions": {
     "protocols": "Abgeschlossene Protokolle als Text, ohne Bussen und Finanzen. Entwürfe nie.",
-    "photos": "Fotos verkleinert (1024 px) und ohne Standort, Kamera und Seriennummer."
+    "photos": "Fotos verkleinert (1024 px) und ohne Standort, Kamera und Seriennummer.",
+    "files": "Text von Dokumenten (PDF, Word …), nie die Originaldatei. Cloud-Importe nie.",
+    "submissions": "Einzeln gewählte Abgaben der Abgabebox. Inhalte stammen oft von Personen ausserhalb des Vereins.",
+    "todos": "Pendenzen ohne Bussen; Pendenzen aus Protokoll-Entwürfen nie.",
+    "events": "Termine mit Zeit, Ort und Beschreibung, ohne Personenlisten."
   },
   "status": {
     "pending": "Bereit zum Verbinden",
@@ -40,9 +48,18 @@
     "photoCount": "{count, plural, one {# einzeln gewähltes Foto} other {# einzeln gewählte Fotos}}",
     "originals": "Originale erlaubt (ohne Standort, Seriennummer und Besitzer)",
     "previewOnly": "Nur verkleinerte Bilder",
-    "allPhotos": "Alle eigenen Fotos des Vereins"
+    "allPhotos": "Alle eigenen Fotos des Vereins",
+    "textOnly": "Nur Text, nie die Originaldatei; keine Cloud-Importe",
+    "fileCount": "{count, plural, one {# einzeln gewählte Datei} other {# einzeln gewählte Dateien}}",
+    "assignments": "Abgaben: {names}",
+    "noAssignments": "Keine Abgabe gewählt",
+    "onlyOpen": "Nur offene Pendenzen",
+    "allTodos": "Offene und erledigte Pendenzen",
+    "noFines": "Ohne Bussen",
+    "onlyMine": "Nur eigene Pendenzen",
+    "noPeopleLists": "Ohne Personenlisten (nur Anzahl)"
   },
-  "maskingLimits": "Maskiert werden nur bekannte Namen der Vereinspersonen. Spitznamen, Abkürzungen und Namen Dritter bleiben stehen.",
+  "maskingLimits": "Maskiert werden nur bekannte Namen der Vereinspersonen. Kontaktangaben (E-Mail, Telefon, IBAN, AHV-Nummer) werden ebenfalls ausgeblendet. Spitznamen, Abkürzungen, Namen Dritter und ungewöhnlich geschriebene Kontaktangaben bleiben stehen.",
   "errors": {
     "claude_unavailable": "Der Claude-Zugriff ist für dich gerade nicht möglich.",
     "claude_ack_required": "Bitte bestätige zuerst den Hinweis.",
@@ -101,6 +118,56 @@
       "originalsHelp": "Für Gestaltungsaufgaben: Claude darf das Original laden, ohne Standort, Seriennummer und Besitzer. Eigenes Tageslimit, jeder Abruf steht im Protokoll.",
       "originalsNotAllowed": "Der Verein erlaubt keine Originale. Claude sieht nur verkleinerte Bilder.",
       "narrow": "Weiter eingrenzen (gilt für alle Fotos oben):"
+    },
+    "todos": {
+      "legend": "Pendenzen",
+      "fixed": "Bussen und Pendenzen aus Protokoll-Entwürfen sind nie dabei.",
+      "onlyOpen": "Nur offene Pendenzen",
+      "onlyOpenHelp": "Erledigte und abgebrochene Pendenzen bleiben aussen vor.",
+      "onlyMine": "Nur meine Pendenzen",
+      "onlyMineHelp": "Nur Pendenzen, für die du zuständig bist.",
+      "tags": "Tags",
+      "anyTag": "Alle Tags",
+      "maskHelp": "Ersetzt Namen von Zuständigen und bekannte Namen im Aufgabentext."
+    },
+    "events": {
+      "legend": "Termine",
+      "fixed": "Personenlisten (Leitung, Teilnehmende) sind nie dabei, nur ihre Anzahl.",
+      "tags": "Termin-Tags",
+      "anyTag": "Alle Tags",
+      "maskHelp": "Ersetzt bekannte Namen in Titel, Ort, Beschreibung und Programm."
+    },
+    "files": {
+      "legend": "Dateien",
+      "fixed": "Claude erhält nur den Text von Dokumenten, nie die Originaldatei. Fotos laufen über den Bereich Fotos, Dateien aus Cloud-Importen sind nie dabei.",
+      "narrow": "Eingrenzen (gilt für alle Dateien oben):",
+      "sources": "Quelle",
+      "defaultSources": "Ablage und Protokoll (ohne Word-Import und Abgaben)",
+      "tags": "Tags",
+      "anyTag": "Alle Tags",
+      "maskHelp": "Ersetzt bekannte Namen in Dateinamen und Text. Die Suche nach Dateinamen ist dann für Claude nicht verfügbar.",
+      "single": "Einzelne Dateien",
+      "singleHelp": "Optional: nur diese Dateien freigeben (Suche nach Dateiname, mindestens 2 Zeichen).",
+      "searchPlaceholder": "Dateien suchen",
+      "clearSearch": "Suche leeren",
+      "searching": "Suche läuft …",
+      "searchFailed": "Die Suche hat nicht geklappt.",
+      "noResults": "Keine Dateien gefunden.",
+      "results": "Suchtreffer",
+      "photoOption": "{name} ({date})",
+      "selectedCount": "{count, plural, one {# Datei einzeln gewählt} other {# Dateien einzeln gewählt}}",
+      "unknownPhoto": "Gewählte Datei",
+      "remove": "{name} entfernen",
+      "sourcesHelp": "Abgaben (Quelle «Abgabebox») kommen nur aus den im Bereich Abgaben gewählten Abgaben."
+    },
+    "submissions": {
+      "legend": "Abgaben",
+      "outsidersHint": "Abgaben stammen oft von Personen ausserhalb des Vereins, die vom Claude-Zugriff nichts wissen. Gib nur einzelne Abgaben frei, die du wirklich brauchst.",
+      "assignments": "Abgaben",
+      "noneSelected": "Keine Abgabe gewählt",
+      "assignmentsHelp": "Nur die gewählten Abgaben sind sichtbar; es gibt bewusst keine Auswahl «alle».",
+      "required": "Wähle mindestens eine Abgabe.",
+      "maskHelp": "Ersetzt bekannte Namen in Bezeichnungen, Dateinamen und Text."
     }
   },
   "wizard": {
@@ -157,7 +224,11 @@
     "photos": "{count, plural, =0 {Keine Fotos} one {{formatted} Foto} other {{formatted} Fotos}}",
     "photosOriginals": "(auch als Original)",
     "photosReduced": "(verkleinert)",
-    "sample": "Beispiel: {title}"
+    "sample": "Beispiel: {title}",
+    "files": "{count, plural, =0 {Keine Dateien} one {{formatted} Datei} other {{formatted} Dateien}}",
+    "submissions": "{count, plural, =0 {Keine Abgaben} one {{formatted} Abgabe} other {{formatted} Abgaben}}",
+    "todos": "{count, plural, =0 {Keine Pendenzen} one {{formatted} Pendenz} other {{formatted} Pendenzen}}",
+    "events": "{count, plural, =0 {Keine Termine} one {{formatted} Termin} other {{formatted} Termine}}"
   },
   "howTo": {
     "pendingIntro": "Die Verbindung ist 30 Minuten lang bereit. Füge in dieser Zeit die Adresse unten in Claude hinzu und bestätige die Anfrage.",
@@ -195,7 +266,14 @@
       "photo_get_image": "Foto laden",
       "photo_get_original": "Original laden",
       "protocols_list": "Protokolle auflisten",
-      "protocol_get": "Protokoll lesen"
+      "protocol_get": "Protokoll lesen",
+      "todos_list": "Pendenzen auflisten",
+      "events_list": "Termine auflisten",
+      "files_search": "Dateien suchen",
+      "file_get_text": "Datei lesen",
+      "submissions_list": "Abgaben auflisten",
+      "submission_get": "Abgabe ansehen",
+      "submission_file_get": "Datei einer Abgabe laden"
     },
     "loadMore": "Ältere laden",
     "outcomeWithReason": "{outcome}: {reason}",
@@ -283,24 +361,22 @@
   },
   "tenant": {
     "eyebrow": "KI-Assistent",
-    "intro": "Mitglieder können ausgewählte Vereinsdaten ihrem persönlichen Claude zum Lesen freigeben. Du bestimmst, ob und in welchem Umfang.",
+    "intro": "Mitglieder können ausgewählte Daten eurer Organisation ihrem persönlichen Claude zum Lesen freigeben. Du bestimmst, ob und in welchem Umfang.",
     "loadFailed": "Die Einstellungen konnten nicht geladen werden.",
     "featureMissing": "Der Claude-Zugriff ist im Abo nicht enthalten. Unter «Abo & Nutzung» siehst du, welche Pläne ihn enthalten.",
-    "platformDisabled": "Der Claude-Zugriff ist zurzeit für alle Vereine abgeschaltet. Deine Einstellungen bleiben erhalten.",
-    "stepUpHint": "Zum Speichern einer Erweiterung bestätigst du deine Anmeldung noch einmal.",
+    "platformDisabled": "Der Claude-Zugriff ist zurzeit für alle Organisationen abgeschaltet. Deine Einstellungen bleiben erhalten.",
     "access": {
-      "title": "Freigabe",
-      "enable": "Claude-Zugriff erlauben",
-      "enableHelp": "Die Daten gehen an Anthropic (USA). Der Verein bleibt dafür verantwortlich.",
       "connectorUrl": "Connector-Adresse für die Mitglieder",
-      "limits": "Limits je Verbindung: {perMinute} Abrufe pro Minute, {perDay} pro Tag, {images} Bilder und {originals} Originale pro Tag."
+      "limits": "Limits je Verbindung: {perMinute} Abrufe pro Minute, {perDay} pro Tag, {images} Bilder und {originals} Originale pro Tag.",
+      "noConnector": "Die Connector-Adresse ist auf diesem Server noch nicht eingerichtet. Wende dich an den Betrieb."
     },
     "areas": {
-      "title": "Obergrenze je Bereich",
-      "help": "Mitglieder können nur Bereiche freigeben, die hier eingeschaltet sind. Weitere Bereiche folgen.",
+      "title": "Was Claude lesen darf",
+      "help": "Obergrenze für alle Verbindungen. Mitglieder wählen darin, was ihr Claude sieht.",
       "photosHint": "Fotos können Kinder und Jugendliche zeigen. Erlaube Fotos nur, wenn die Einverständnisse geklärt sind.",
-      "originals": "Originale in voller Auflösung erlauben",
-      "originalsHelp": "Ohne Standort, Seriennummer und Besitzer. Mitglieder schalten es je Verbindung zusätzlich ein."
+      "originals": "Zusätzlich Originale in voller Auflösung",
+      "originalsHelp": "Ohne Standort, Seriennummer und Besitzer. Mitglieder schalten es je Verbindung zusätzlich ein.",
+      "submissionsHint": "Abgaben enthalten Einreichungen von Personen ausserhalb des Vereins. Mitglieder können sie nur einzeln freigeben."
     },
     "rules": {
       "title": "Regeln",
@@ -313,18 +389,16 @@
     "mode": {
       "title": "Wer darf verbinden?",
       "only_listed": "Nur ausgewählte Mitglieder",
-      "only_listedHelp": "Du schaltest Mitglieder einzeln frei (empfohlen).",
+      "only_listedHelp": "Du schaltest Mitglieder einzeln frei.",
       "all_allowed": "Alle mit passender Rolle",
-      "all_allowedHelp": "Wer Protokolle oder Fotos lesen darf, kann verbinden. Einzelne sperrst du unten."
+      "all_allowedHelp": "Wer einen freigegebenen Bereich lesen darf, kann verbinden. Einzelne sperrst du unter «Mitglieder».",
+      "recommended": "empfohlen",
+      "resultLabel": "Ergebnis",
+      "result": "{can} von {total} Mitgliedern dürfen verbinden, {blocked} gesperrt."
     },
     "actions": {
       "save": "Speichern",
       "reset": "Verwerfen"
-    },
-    "enableConfirm": {
-      "title": "Claude-Zugriff erlauben?",
-      "message": "Mitglieder können damit ausgewählte Vereinsdaten ihrem persönlichen Claude zugänglich machen. Die Daten gehen an Anthropic (USA). Der Verein bleibt dafür verantwortlich.",
-      "confirm": "Erlauben"
     },
     "photosConfirm": {
       "title": "Fotos freigeben?",
@@ -369,35 +443,37 @@
         "blocked": "Gesperrt",
         "not_allowed": "Nicht freigeschaltet"
       },
-      "state": {
-        "default": {
-          "only_listed": "Standard (nicht freigeschaltet)",
-          "all_allowed": "Standard (nach Rolle)"
-        },
-        "allowed": "Freigeschaltet",
-        "blocked": "Gesperrt"
-      },
       "searchFailed": "Die Suche hat nicht geklappt.",
-      "partial": "Zeigt {shown} von {total}. Nutze die Suche, um weitere zu finden."
+      "partial": "Zeigt {shown} von {total}. Nutze die Suche, um weitere zu finden.",
+      "actions": {
+        "default": "Standard",
+        "allowed": "Freischalten",
+        "blocked": "Sperren"
+      }
     },
     "connections": {
       "title": "Verbindungen",
-      "description": "{count, plural, =0 {Keine aktive Verbindung.} one {# aktive Verbindung.} other {# aktive Verbindungen.}} Du siehst Bereiche, Filter, Zeitpunkte und Anzahlen, aber keine einzelnen Inhalte.",
+      "description": "Du siehst Bereiche, Filter, Zeitpunkte und Anzahlen – keine einzelnen Inhalte.",
       "empty": "Noch keine Verbindungen.",
-      "showFilters": "Filter",
       "neverUsed": "Noch nie",
       "log": "Zugriffe",
       "revoke": "Widerrufen",
-      "logTitle": "{name} ({person})",
       "columns": {
-        "person": "Mitglied",
-        "name": "Name",
         "scope": "Bereiche",
         "expires": "Gültig bis",
         "lastUsed": "Letzter Zugriff",
         "status": "Status",
-        "actions": "Aktionen"
-      }
+        "actions": "Aktionen",
+        "connection": "Verbindung"
+      },
+      "filter": {
+        "open": "Aktiv",
+        "closed": "Beendet"
+      },
+      "emptyOpen": "Keine aktive Verbindung.",
+      "emptyClosed": "Keine beendeten Verbindungen.",
+      "logLabel": "Zugriffe von «{name}»",
+      "revokeLabel": "«{name}» widerrufen"
     },
     "toasts": {
       "saved": "Einstellungen gespeichert",
@@ -407,9 +483,76 @@
         "allowed": "{name} ist freigeschaltet",
         "blocked": "{name} ist gesperrt",
         "default": "{name} folgt wieder dem Standard"
-      }
+      },
+      "disabled": "Claude-Zugriff ausgeschaltet"
     },
-    "docsLink": "Anleitung"
+    "docsLink": "Anleitung",
+    "aboLink": "Abo & Nutzung",
+    "hero": {
+      "title": "Claude-Zugriff erlauben",
+      "titleNotBooked": "Nicht im Abo enthalten",
+      "status": {
+        "on": "Erlaubt",
+        "off": "Aus",
+        "platformOff": "Plattformweit aus",
+        "notBooked": "Nicht verfügbar"
+      },
+      "textOn": "Die Daten gehen an Anthropic (USA). Claude kann nur lesen, nie etwas in hocX ändern. Eure Organisation bleibt verantwortlich.",
+      "textOff": "Niemand kann Claude verbinden. Einstellungen und Verbindungen bleiben erhalten.",
+      "textNotBooked": "Unter «Abo & Nutzung» siehst du, welche Pläne den Claude-Zugriff enthalten."
+    },
+    "tabs": {
+      "settings": "Einstellungen",
+      "users": "Mitglieder",
+      "connections": "Verbindungen"
+    },
+    "saveBar": {
+      "title": "Ungespeicherte Änderungen",
+      "widens": "Du erweiterst den Zugriff – zum Speichern bestätigst du deine Anmeldung noch einmal.",
+      "narrows": "Gilt nach dem Speichern sofort für alle Verbindungen."
+    },
+    "enableDialog": {
+      "title": "Claude-Zugriff erlauben?",
+      "message": "Mitglieder können damit ausgewählte Daten eurer Organisation ihrem persönlichen Claude zugänglich machen. Gespeichert wird erst mit «Speichern».",
+      "facts": {
+        "recipient": "Empfänger",
+        "recipientValue": "Anthropic (USA)",
+        "responsible": "Verantwortlich",
+        "responsibleValue": "Eure Organisation",
+        "can": "Was Claude kann",
+        "canValue": "Nur lesen, im Rahmen eurer Obergrenze"
+      },
+      "cancel": "Abbrechen",
+      "confirm": "Erlauben"
+    },
+    "disableConfirm": {
+      "title": "Claude-Zugriff ausschalten?",
+      "message": "{count, plural, =0 {Danach kann niemand Claude verbinden.} one {Claude kann über die aktive Verbindung sofort nichts mehr lesen.} other {Claude kann über die # aktiven Verbindungen sofort nichts mehr lesen.}} Die Verbindungen bleiben bestehen und laufen weiter, wenn du wieder einschaltest.",
+      "confirm": "Ausschalten"
+    },
+    "detail": {
+      "eyebrow": "Verbindung von {person}",
+      "status": "Status",
+      "created": "Angelegt",
+      "client": "Verbunden über",
+      "sees": "Was Claude sieht",
+      "showLog": "Zugriffe ansehen"
+    },
+    "capabilities": {
+      "title": "Was der Claude-Zugriff kann",
+      "readOnly": {
+        "title": "Nur lesen",
+        "text": "Claude liest nur, was ein Mitglied freigibt – und ändert nie etwas in hocX."
+      },
+      "frame": {
+        "title": "Ihr bestimmt den Rahmen",
+        "text": "Welche Bereiche, wie lange, wer verbinden darf und ob Namen ausgeblendet werden."
+      },
+      "traceable": {
+        "title": "Nachvollziehbar",
+        "text": "Jeder Zugriff steht im Protokoll – Zeitpunkt, Werkzeug und Anzahl, nie Inhalte."
+      }
+    }
   },
   "consent": {
     "title": "Claude mit hocX verbinden",

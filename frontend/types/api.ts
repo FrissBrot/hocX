@@ -286,6 +286,8 @@ export type SubmissionAssignment = {
   allowed_file_types: string[];
   max_files_per_element: number | null;
   max_file_size_mb: number;
+  /** Grenze je Video (.mp4/.m4v/.mov) in MB, bis 1024 (Migration 0410); null = Abgabebox ohne Videos */
+  max_video_size_mb?: number | null;
   sort_order: SubmissionSortOrder;
   auto_close: SubmissionAutoClose;
   /** Nach dem Enddatum offen halten (Migration 0173) */
@@ -687,6 +689,11 @@ export type PublicShareFile = {
   download_url: string;
   /** Seitenzahl eines Dokuments, sobald die Dokument-Pipeline es gelesen hat. */
   page_count?: number | null;
+  /** Videos (1.10): view_url = abspielbare Fassung, poster_url = Standbild. */
+  is_video?: boolean;
+  duration_ms?: number | null;
+  poster_url?: string | null;
+  video_state?: "ready" | "preparing" | "unavailable" | null;
 };
 
 export type PublicShare = {
@@ -700,6 +707,8 @@ export type PublicShare = {
   date_to: string | null;
   files: PublicShareFile[];
   download_all_url: string | null;
+  /** «Alle herunterladen» lässt Videos über der ZIP-Grenze (2 GB) bzw. noch nicht bereite aus. */
+  zip_omits_videos?: boolean;
 };
 
 export type SimilarityGroup = {
@@ -1094,6 +1103,9 @@ export type UserSummary = {
   login_enabled: boolean;
   /** Mindestens ein MFA-Faktor eingerichtet */
   mfa_enabled?: boolean;
+  /** Neue Login-Adresse wartet auf Bestätigung per Link (1.10); die bisherige gilt weiter */
+  pending_email?: string | null;
+  pending_email_expires_at?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -1378,6 +1390,20 @@ export type AdminDomainSummary = {
   last_checked_at: string | null;
   verified_at: string | null;
   created_at: string;
+  /** Prüf-Job (1.10): Ablauf des ausgelieferten Zertifikats und Code der letzten Prüfung */
+  cert_expires_at?: string | null;
+  check_code?: DomainCheckCode | null;
+};
+
+export type DomainCheckCode = "ok" | "not_booked" | "no_target" | "dns_missing" | "dns_mismatch" | "tls_invalid" | "tls_unreachable";
+
+/** Drawer im Adminportal: erwartetes/gefundenes DNS-Ziel der letzten Prüfung */
+export type AdminDomainDetail = AdminDomainSummary & {
+  expected_host: string | null;
+  expected_ips: string[];
+  found_ips: string[];
+  tls: string | null;
+  detail_checked_at: string | null;
 };
 
 /** Kennzahlen der Domain-Übersicht: alle Domains, unabhängig von Suche und Filter. */
@@ -1432,6 +1458,8 @@ export type NotificationLogEntry = {
   skip_reason: string | null;
   attempts: number;
   last_error: string | null;
+  /** «Erneut senden» (1.10): nur fehlgeschlagene Mails */
+  can_retry?: boolean;
 };
 
 export type NotificationLogPage = {
@@ -1453,7 +1481,11 @@ export type SystemErrorLogSummary = {
   tenants_24h: number;
   top_error_type: string | null;
   top_error_count: number;
+  /** Fehlergruppen mit Status «offen» (1.10) */
+  open_groups?: number;
 };
+
+export type ErrorGroupStatus = "open" | "resolved" | "ignored";
 
 export type SystemErrorLogGroup = {
   error_type: string;
@@ -1463,6 +1495,13 @@ export type SystemErrorLogGroup = {
   tenants: number;
   first_at: string;
   last_at: string;
+  /** Nur bei Gruppierung nach Route (1.10): Fingerabdruck und Bearbeitungsstand */
+  fingerprint?: string | null;
+  status?: ErrorGroupStatus | null;
+  status_changed_at?: string | null;
+  status_changed_by?: string | null;
+  regressed_at?: string | null;
+  note?: string | null;
 };
 
 export type SystemErrorLogFilterOptions = {
@@ -1540,6 +1579,9 @@ export type JobStatusEntry = {
   consecutive_failures: number;
   run_count: number;
   failure_count: number;
+  /** Handaktion (1.10): darf von Hand angestossen werden; offene Anforderung seit */
+  manual?: boolean;
+  trigger_pending_since?: string | null;
 };
 
 export type JobStatusOverview = {
@@ -1782,6 +1824,9 @@ export type ParticipantSummary = {
   updated_at: string;
   /** Nur Mitgliederliste/Personenseite: Login aktiv, eingeladen oder keiner */
   login_status?: "active" | "invited" | "none";
+  /** Neue Login-Adresse wartet auf Bestätigung per Link (1.10), nur für Verwaltende */
+  pending_email?: string | null;
+  pending_email_expires_at?: string | null;
   roles?: RoleRef[];
   /** Bussentarif (null = Standard); nur mit finances.read gefüllt */
   tariff_id?: string | null;
@@ -2422,6 +2467,9 @@ export type TaskPackageRecurrence = {
   day_of_month?: number | null;
   /** 0 = Montag ... 6 = Sonntag */
   weekday?: number | null;
+  /** events: Termine mit einem dieser Tags (einer genügt, jeder Termin zählt einmal) */
+  event_tags?: string[] | null;
+  /** Altformat (vor 1.10): ein einzelner Tag. Wird beim Lesen in event_tags umgewandelt. */
   event_tag?: string | null;
   /** events: Pendenz erst so viele Tage vor dem Termin anlegen (null = sofort) */
   create_days_before?: number | null;
@@ -2465,9 +2513,27 @@ export type TaskPackage = {
   items: TaskPackageItem[];
   open_todo_count: number;
   todo_count: number;
+  /** Früheste Fälligkeit (ab heute) unter den offenen Pendenzen des Pakets */
+  next_due?: TaskPackageNextDue | null;
   created_at: string;
   updated_at: string;
 };
+
+export type TaskPackageNextDue = {
+  due_date: string;
+  task: string;
+};
+
+/** Termin-Tag mit Anzahl Termine (ohne abgesagte und Feiertage) und nächstem Datum ab heute */
+export type TaskPackageEventTag = {
+  tag: string;
+  event_count: number;
+  next_date: string | null;
+};
+
+export type TaskPackageRemovalCounts = { deleted: number; kept: number };
+
+export type TaskPackageRemovalImpact = Record<TaskPackageTodoDeleteMode, TaskPackageRemovalCounts>;
 
 export type TaskPackagePreviewEntry = {
   item_id: string;
@@ -3007,6 +3073,9 @@ export type TenantCharge = {
   updated_at: string;
   due_on: string;
   is_overdue: boolean;
+  /** Mahnung von Hand (1.10): letzte Stufe (0 = keine) */
+  reminder_level?: number;
+  reminder_sent_at?: string | null;
 };
 
 export type TenantChargeStatusTotals = { count: number; amount_rp: number };
@@ -3294,7 +3363,7 @@ export type EmailSettingsWrite = {
   email_link_base_url: string | null;
 };
 
-export type NotificationCategory = "todo_new" | "todo_reminders" | "todo_submissions" | "fines" | "submission_changes" | "exports" | "security_logins" | "imports" | "integrations";
+export type NotificationCategory = "todo_new" | "todo_reminders" | "todo_submissions" | "fines" | "submission_changes" | "exports" | "security_logins" | "imports" | "integrations" | "platform_announcements" | "claude_access";
 
 export type NotificationPreferences = {
   preferences: { category: NotificationCategory; enabled: boolean }[];
@@ -3305,10 +3374,19 @@ export type NotificationPreferences = {
 // ── Konto: «Passwort vergessen» und Einladung (backend/app/notifications/account.py) ──
 
 export type AccountLinkPreview = {
-  purpose: "password_reset" | "invite";
+  purpose: "password_reset" | "invite" | "email_change" | "login_confirm";
   display_name: string;
+  /** email_change: die neue Adresse, an die der Link ging */
   email: string;
   tenant_name: string;
+  /** Nur für die Person mit dem Link (1.10): false, wenn die Adresse auf hocX schon einen Login hat */
+  email_available?: boolean;
+};
+
+/** POST /api/auth/account-link/confirm: neue Login-Adresse bzw. eingerichteten Login bestätigen (1.10). */
+export type AccountLinkConfirm = {
+  purpose: "email_change" | "login_confirm";
+  email: string;
 };
 
 /** POST /api/auth/account-link/complete: Einladung liefert das Login-Ticket für den zweiten Faktor. */
@@ -3409,6 +3487,15 @@ export type SessionDeviceList = {
   legacy_session: boolean;
 };
 
+/** «Mein Profil › Sicherheitsaktivität» (GET /api/users/me/security-activity) */
+export type SecurityActivityItem = {
+  at: string;
+  kind: "login.success" | "login.mfa.incomplete" | "password.change" | "reset.complete" | "mfa.enroll" | "mfa.remove";
+  reason: "wrong_code" | "passkey_failed" | "abandoned" | null;
+  device: string | null;
+  country: string | null;
+};
+
 export type KnownDevice = {
   id: string;
   user_agent_family: string | null;
@@ -3416,4 +3503,81 @@ export type KnownDevice = {
   last_seen_at: string;
   current: boolean;
   country?: string | null;
+};
+
+// ── Admin-Handaktionen 1.10 (Sammelaktionen, Notizen, Mahnungen) ─────────────────────────────
+
+export type TenantAdminNote = {
+  id: string;
+  body: string;
+  author_name: string | null;
+  author_email: string | null;
+  edited_by_name: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type BulkResultItem = { id: string; name: string | null; outcome: "ok" | "unchanged" | "not_found" | "error"; detail: string | null };
+export type BulkResult = { items: BulkResultItem[]; succeeded: number; failed: number };
+export type BulkAnnouncementResult = BulkResult & { recipients: number };
+
+export type BulkSubscriptionPreviewItem = {
+  id: string;
+  name: string | null;
+  found: boolean;
+  current_plan_code: string | null;
+  current_plan_name: string | null;
+  unchanged: boolean;
+  billing_cycle: "monthly" | "yearly" | null;
+  new_price_rp: number | null;
+  discount_percent: number;
+  read_only_features: string[];
+  removed_features: string[];
+  user_count: number;
+  new_user_limit: number | null;
+  exceeds_user_limit: boolean;
+  storage_used_bytes: number;
+  new_storage_quota_bytes: number | null;
+  exceeds_storage: boolean;
+};
+
+export type BulkSubscriptionPreview = { plan_code: string; plan_name: string; items: BulkSubscriptionPreviewItem[] };
+
+export type BulkAnnouncementPreview = {
+  items: { id: string; name: string | null; found: boolean; recipients: number }[];
+  total_recipients: number;
+  max_recipients: number;
+  sample_subject: string;
+  sample_text: string;
+};
+
+export type ChargeReminderPreview = {
+  charge_id: string;
+  tenant_name: string;
+  level: number;
+  recipients: number;
+  amount_rp: number;
+  due_on: string;
+  last_reminder_at: string | null;
+};
+
+/** Verlauf der Abgleiche einer externen Quelle (eCamp, Feiertage): GET
+ * /api/integrations/connections/{id}/runs?limit=1..50 (Recht integrations.manage), neueste zuerst,
+ * je Verbindung die letzten 50 (Migration 0425_integration_sync_run). Nur Codes und Zähler. */
+export type SyncRunTrigger = "auto" | "manual" | "setup" | "upload";
+
+export type SyncRun = {
+  id: number;
+  trigger: SyncRunTrigger;
+  outcome: "ok" | "failed";
+  /** kuratierter Fehlercode (Übersetzung im Frontend), nie ein Fehlertext */
+  error_code: string | null;
+  sources: number | null;
+  created: number | null;
+  updated: number | null;
+  deleted: number | null;
+  unchanged: number | null;
+  kept: number | null;
+  started_at: string | null;
+  finished_at: string;
 };

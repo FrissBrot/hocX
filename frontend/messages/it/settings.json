@@ -38,7 +38,7 @@
         },
         "security_logins": {
           "label": "Accesso da un nuovo dispositivo",
-          "hint": "Quando qualcuno accede al tuo account da un dispositivo che non conosciamo ancora."
+          "hint": "Quando qualcuno accede al tuo account da un dispositivo che non conosciamo ancora, o vi inserisce più volte un codice errato dopo la password corretta (al massimo una volta alla settimana)."
         },
         "imports": {
           "label": "Importazione di file",
@@ -47,6 +47,14 @@
         "integrations": {
           "label": "Fonti esterne",
           "hint": "Quando una connessione eCamp con password salvata è stata sospesa (ad esempio perché la password è cambiata). Solo per chi può gestire le fonti esterne."
+        },
+        "claude_access": {
+          "label": "Accesso Claude (amministrazione)",
+          "hint": "Quando una connessione a Claude raggiunge un limite giornaliero. Solo per le persone che gestiscono le impostazioni dell’associazione."
+        },
+        "platform_announcements": {
+          "label": "Comunicazioni del gestore",
+          "hint": "Avvisi del gestore di hocX all'amministrazione, ad es. su manutenzioni o modifiche. Solo per le persone che gestiscono le impostazioni dell'organizzazione."
         }
       },
       "securityNote": "Gli avvisi di sicurezza (password o secondo fattore modificati, accessi sospetti, molti tentativi falliti) e i link per reimpostare la password ti vengono sempre inviati.",
@@ -203,7 +211,26 @@
       "appearanceTitle": "Aspetto",
       "appearanceDescription": "Solo su questo dispositivo.",
       "appearanceHelp": "«Automatico» segue l'impostazione del tuo dispositivo.",
-      "appearanceSaved": "Salvato automaticamente"
+      "appearanceSaved": "Salvato automaticamente",
+      "loginEmail": {
+        "title": "E-mail di accesso",
+        "description": "Con questo indirizzo accedi e ricevi le notifiche.",
+        "help": "Un nuovo indirizzo vale solo quando confermi il link inviato a esso.",
+        "mailOff": "L’invio di e-mail non è configurato. Rivolgiti alla tua organizzazione per cambiare indirizzo.",
+        "pending": "In sospeso: {email} – conferma il link inviato a questo indirizzo (valido fino al {expires}).",
+        "pendingQueued": "In sospeso: {email} – il link di conferma è in fase di invio.",
+        "cancel": "Annulla la modifica",
+        "change": "Modifica",
+        "modalTitle": "Modifica l’e-mail di accesso",
+        "modalDescription": "Fino alla conferma continui ad accedere con {email}.",
+        "newEmail": "Nuovo indirizzo e-mail",
+        "modalHelp": "Riceverai un link al nuovo indirizzo (valido 24 ore).",
+        "close": "Annulla",
+        "submit": "Invia link",
+        "sentToast": "Link di conferma inviato a {email}.",
+        "cancelledToast": "Modifica annullata",
+        "failed": "Non è stato possibile avviare la modifica."
+      }
     },
     "language": {
       "title": "Scegli la lingua",
@@ -249,6 +276,27 @@
       "deleteTitle": "Elimina account",
       "deleteText": "Il tuo account appartiene a {tenant}. Se vuoi farlo eliminare, rivolgiti all'amministrazione della tua organizzazione.",
       "deleteTextNoTenant": "Se vuoi far eliminare il tuo account, rivolgiti all'amministrazione della tua organizzazione."
+    }
+  },
+  "legalNotice": {
+    "dpa": {
+      "title": "Nuova versione {version} del contratto di trattamento dei dati",
+      "intro": "Il gestore di hocX ha pubblicato la versione {version} del contratto di trattamento dei dati (valida dal {date}). In qualità di amministrazione di {tenant} puoi consultarla e accettarla.",
+      "previous": "Fino all’accettazione resta in vigore per la tua organizzazione la versione accettata {version}.",
+      "noPrevious": "La tua organizzazione non ha ancora accettato nessuna versione.",
+      "noLock": "Non viene bloccato nulla. Questo avviso riapparirà finché la versione non sarà accettata.",
+      "later": "Più tardi",
+      "review": "Consulta e accetta",
+      "changes": "Novità"
+    },
+    "subprocessors": {
+      "title": "Modifica dei sub-responsabili",
+      "intro": "Il gestore di hocX informa di una modifica dell’elenco dei sub-responsabili. Sono i fornitori che partecipano al trattamento dei dati di {tenant}.",
+      "effective": "La modifica vale dal {date}.",
+      "messageLabel": "Comunicazione del gestore",
+      "hint": "In caso di obiezioni rivolgiti al gestore. Questo avviso appare una sola volta.",
+      "view": "Vedi l’elenco",
+      "acknowledge": "Preso atto"
     }
   }
 }

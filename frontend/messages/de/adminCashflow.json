@@ -78,7 +78,33 @@
     },
     "actions": {
       "details": "Details und Zahlung",
-      "recalculate": "Betrag neu berechnen"
+      "recalculate": "Betrag neu berechnen",
+      "remind": "Mahnung senden"
+    },
+    "bulk": {
+      "paid": "Als bezahlt markieren",
+      "waived": "Erlassen",
+      "paidTitle": "Forderungen als bezahlt markieren?",
+      "waivedTitle": "Forderungen erlassen?",
+      "paidConfirm": "{count, plural, one {# Forderung wird mit Datum heute als bezahlt markiert.} other {# Forderungen werden mit Datum heute als bezahlt markiert.}} Du bestätigst mit deinem Passkey.",
+      "waivedConfirm": "{count, plural, one {# Forderung wird erlassen.} other {# Forderungen werden erlassen.}} Du bestätigst mit deinem Passkey.",
+      "done": "{count, plural, one {# Forderung geändert.} other {# Forderungen geändert.}}"
+    },
+    "reminder": {
+      "level1": "Zahlungserinnerung senden?",
+      "level2": "2. Mahnung senden?",
+      "level3": "Letzte Mahnung senden?",
+      "confirm": "{tenant}: {amount} offen. {count, plural, one {# Admin des Vereins erhält} other {# Admins des Vereins erhalten}} die Mahnstufe {level} per E-Mail.",
+      "send": "Mahnung senden",
+      "sent": "{count, plural, one {Mahnung an # Person vorgemerkt.} other {Mahnung an # Personen vorgemerkt.}}",
+      "badge": "Mahnstufe {level}",
+      "errors": {
+        "not_overdue": "Nur überfällige, offene Forderungen können gemahnt werden.",
+        "max_level": "Die letzte Mahnstufe ist bereits erreicht.",
+        "too_soon": "Die letzte Mahnung ist weniger als 7 Tage her.",
+        "no_recipients": "Der Verein hat keine Admins mit E-Mail.",
+        "tenant_gone": "Der Mandant existiert nicht mehr."
+      }
     }
   },
   "charge": {

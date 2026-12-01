@@ -180,6 +180,8 @@
     "user_limit_reached": "The subscription's user limit has been reached ({limit, number} accounts with login, including open invitations). Withdraw an invitation, deactivate an account or upgrade the subscription.",
     "mfa_last_factor_required": "Your account needs at least one second factor. Set up another one before removing this one.",
     "mfa_method_not_configured": "This method is not set up for your account yet.",
+    "login_email_unavailable": "This email address cannot be used for this account.",
+    "email_invalid": "Invalid email address.",
     "passkey_setup_expired": "The deadline for setting up a passkey has expired. An owner must allow the setup again (reactivate the account or admin_cli allow-passkey-setup)."
   },
   "grace": {
@@ -249,5 +251,30 @@
   "mfaFactorName": {
     "totp": "Authenticator app",
     "webauthn": "Passkey"
+  },
+  "activity": {
+    "title": "Security activity",
+    "description": "Sign-ins and changes to your account in the last 30 days.",
+    "columns": {
+      "time": "Time",
+      "event": "Event",
+      "device": "Device"
+    },
+    "empty": "No entries in the last 30 days.",
+    "loadFailed": "Security activity could not be loaded.",
+    "kinds": {
+      "login_success": "Sign-in",
+      "login_mfa_incomplete": "Sign-in not completed – second factor",
+      "password_change": "Password changed",
+      "reset_complete": "Password reset",
+      "mfa_enroll": "Second factor added",
+      "mfa_remove": "Second factor removed"
+    },
+    "reasons": {
+      "wrong_code": "Correct password, wrong code",
+      "passkey_failed": "Correct password, passkey not confirmed",
+      "abandoned": "Correct password, sign-in abandoned"
+    },
+    "incompleteHelp": "This happens easily, for example with a mistyped code or a cancelled passkey dialog. Wasn't you? Then change your password."
   }
 }

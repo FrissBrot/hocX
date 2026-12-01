@@ -92,4 +92,21 @@ describe("DpaSection (Auftragsbearbeitungsvertrag im Vereinsprofil)", () => {
 
     expect(screen.getByText("Konto gelöscht")).toBeTruthy();
   });
+
+  it("zeigt Stand, Version und wer angenommen hat (Standardrolle übersetzt)", () => {
+    render(<DpaSection initialState={state({ accepted_current: true, pending: false, history: [{ ...accepted, version_id: "v2", version: "2.0" }] })} />);
+
+    expect(screen.getByText("Anna Admin (Admin)")).toBeTruthy();
+    expect(screen.getByText("2.0 · gültig ab 01.01.2027")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Was ist neu?" })).toBeNull();
+  });
+
+  it("öffnet bei einer neuen Version über «Was ist neu?» den Vertrag mit Hinweis auf die bisherige Fassung", () => {
+    render(<DpaSection initialState={state({ history: [accepted] })} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Was ist neu?" }));
+    const dialog = screen.getByRole("dialog", { name: "Auftragsbearbeitungsvertrag, Version 2.0" });
+    expect(within(dialog).getByText("Neu in Version 2.0")).toBeTruthy();
+    expect(within(dialog).getByText(/bisher Version 1\.0 angenommen/)).toBeTruthy();
+  });
 });

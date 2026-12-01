@@ -16,8 +16,22 @@ import { useShortcut } from "@/lib/keyboard/use-shortcut";
 import { formatFileSize, formatLongDateRange, formatShortMonthDate } from "@/lib/utils/format";
 import { PublicShare, PublicShareFile } from "@/types/api";
 import { useImageRetry } from "@/lib/hooks/use-image-retry";
+import { formatDuration } from "@/lib/utils/video";
 
 const HOCX_LANDING_URL = "https://hocx.ch";
+// Videos, deren Fassung ohne Metadaten noch entsteht: Seite so oft neu laden (alle 10 s, max. 10 min)
+const PREPARING_POLL_MS = 10_000;
+const PREPARING_POLL_MAX = 60;
+
+function PlayBadge({ durationMs }: { durationMs: number | null | undefined }) {
+  const duration = formatDuration(durationMs);
+  return (
+    <span className="public-share-play" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+      {duration ? <span>{duration}</span> : null}
+    </span>
+  );
+}
 
 type ShareView = "grid" | "list";
 
@@ -73,6 +87,8 @@ function FileMeta({ file }: { file: PublicShareFile }) {
   const t = useTranslations("share.publicPage");
   const parts: string[] = [];
   if (file.page_count) parts.push(t("pageCount", { count: file.page_count }));
+  const duration = file.is_video ? formatDuration(file.duration_ms) : null;
+  if (duration) parts.push(duration);
   if (file.file_size_bytes) parts.push(formatFileSize(file.file_size_bytes));
   return <>{parts.join(" · ")}</>;
 }
@@ -83,9 +99,10 @@ function FilePreview({ file, variant }: { file: PublicShareFile; variant: "tile"
   const image = useImageRetry(file.thumbnail_url);
   if (image.src && !image.failed) {
     return (
-      <span className={file.is_image ? `public-share-preview-photo public-share-preview-photo-${variant}` : `public-share-preview-page public-share-preview-page-${variant}`}>
+      <span className={file.is_image || file.is_video ? `public-share-preview-photo public-share-preview-photo-${variant}` : `public-share-preview-page public-share-preview-page-${variant}`}>
         {/* eslint-disable-next-line @next/next/no-img-element -- Vorschau kommt vom öffentlichen Link-Endpunkt */}
         <img src={image.src} alt="" loading="lazy" decoding="async" className={image.waiting ? "image-retry-pending" : undefined} onError={image.onError} />
+        {file.is_video ? <PlayBadge durationMs={file.duration_ms} /> : null}
       </span>
     );
   }
@@ -104,16 +121,50 @@ function SelectCheck({ selected }: { selected: boolean }) {
   );
 }
 
-export function PublicShareGallery({ share }: { share: PublicShare }) {
+/** Solange Videos vorbereitet werden: die Seite im Hintergrund neu laden, bis sie bereit sind. */
+function usePreparingRefresh(initial: PublicShare, token: string | undefined): PublicShare {
+  const [share, setShare] = useState(initial);
+  const preparing = share.files.some((file) => file.is_video && file.video_state === "preparing");
+  useEffect(() => {
+    setShare(initial);
+  }, [initial]);
+  useEffect(() => {
+    if (!preparing || !token) return;
+    let rounds = 0;
+    let cancelled = false;
+    const timer = window.setInterval(async () => {
+      rounds += 1;
+      if (rounds > PREPARING_POLL_MAX) {
+        window.clearInterval(timer);
+        return;
+      }
+      try {
+        const response = await fetch(`/api/public/share/${encodeURIComponent(token)}`, { cache: "no-store" });
+        if (response.ok && !cancelled) setShare((await response.json()) as PublicShare);
+      } catch {
+        // Netzfehler: beim nächsten Durchgang erneut
+      }
+    }, PREPARING_POLL_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [preparing, token]);
+  return share;
+}
+
+export function PublicShareGallery({ share: initialShare, token }: { share: PublicShare; token?: string }) {
   const t = useTranslations("share.publicPage");
   const locale = useLocale();
+  const share = usePreparingRefresh(initialShare, token);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [view, setView] = useState<ShareView>("grid");
 
   const files = share.files;
-  const isPhotoAlbum = files.length > 0 && files.every((file) => file.is_image && file.thumbnail_url);
+  // Fotos und Videos mit Vorschaubild: Album-Ansicht (Masonry)
+  const isPhotoAlbum = files.length > 0 && files.every((file) => (file.is_image || file.is_video) && file.thumbnail_url);
   const dateRange = formatLongDateRange(share.date_from, share.date_to, locale);
   const allSelected = files.length > 0 && selected.size === files.length;
 
@@ -208,11 +259,18 @@ export function PublicShareGallery({ share }: { share: PublicShare }) {
             <p className="public-share-eyebrow">{share.context ?? (share.is_album || isPhotoAlbum ? t("eyebrowAlbum") : t("eyebrowFiles"))}</p>
             <h1 className="public-share-title">{share.name}</h1>
             <p className="public-share-meta muted">
-              <span>{isPhotoAlbum ? t("photoCount", { count: files.length }) : t("fileCount", { count: files.length })}</span>
+              <span>
+                {isPhotoAlbum
+                  ? files.some((file) => file.is_video)
+                    ? t("mediaCount", { count: files.length })
+                    : t("photoCount", { count: files.length })
+                  : t("fileCount", { count: files.length })}
+              </span>
               {share.total_size_bytes > 0 ? <span>{formatFileSize(share.total_size_bytes)}</span> : null}
               {dateRange ? <span>{dateRange}</span> : null}
               {share.expires_at ? <span>{t("validUntil", { date: formatShortMonthDate(share.expires_at, locale) })}</span> : null}
             </p>
+            {share.zip_omits_videos && share.download_all_url ? <p className="public-share-hint muted">{t("zipOmitsVideos")}</p> : null}
           </div>
           {!isPhotoAlbum && files.length > 0 ? (
             <div className="public-share-view-toggle" role="group" aria-label={t("viewLabel")}>
@@ -265,6 +323,7 @@ export function PublicShareGallery({ share }: { share: PublicShare }) {
                       className="public-share-tile-img"
                       style={ratio ? { aspectRatio: ratio } : undefined}
                     />
+                    {file.is_video ? <PlayBadge durationMs={file.duration_ms} /> : null}
                     {selecting ? <SelectCheck selected={isSelected} /> : null}
                   </button>
                 </li>
@@ -373,6 +432,35 @@ export function PublicShareGallery({ share }: { share: PublicShare }) {
 function ViewerStage({ file }: { file: PublicShareFile }) {
   const t = useTranslations("share.publicPage");
   const stop = (event: MouseEvent) => event.stopPropagation();
+  if (file.is_video && file.video_state === "ready" && file.view_url) {
+    // Abspielbare Fassung (Range); Pfeiltasten blättern weiter, solange der Fokus nicht im Player liegt
+    return (
+      <video
+        key={file.id}
+        src={file.view_url}
+        poster={file.poster_url ?? undefined}
+        controls
+        playsInline
+        preload="metadata"
+        className="public-share-viewer-video"
+        aria-label={file.original_name}
+        onClick={stop}
+      />
+    );
+  }
+  if (file.is_video) {
+    return (
+      <div className="public-share-viewer-empty" onClick={stop}>
+        <FileTypeIcon name={file.original_name} />
+        <strong>{file.original_name}</strong>
+        <span role="status">{file.video_state === "preparing" ? t("videoPreparing") : t("videoDownloadOnly")}</span>
+        <a href={file.download_url} className="public-share-viewer-download" download>
+          <DownloadIcon />
+          {t("download")}
+        </a>
+      </div>
+    );
+  }
   if (file.is_image && file.view_url) {
     // eslint-disable-next-line @next/next/no-img-element -- Original kommt vom öffentlichen Link-Endpunkt
     return <img key={file.id} src={file.view_url} alt={file.original_name} className="public-share-viewer-img" onClick={stop} />;
@@ -386,7 +474,7 @@ function ViewerStage({ file }: { file: PublicShareFile }) {
     );
   }
   return (
-    <div className="public-share-viewer-empty" onClick={stop}>
+    <div className="public-share-viewer-empty" onClick={stop} /* a11y-ok: verhindert nur das Schliessen über den Hintergrund, keine Aktion */>
       <FileTypeIcon name={file.original_name} />
       <strong>{file.original_name}</strong>
       <span>{t("noPreview")}</span>

@@ -46,6 +46,10 @@
     "downloadFile": "Télécharger {name}",
     "noPreview": "Aucun aperçu n’est disponible pour ce fichier.",
     "filmstrip": "Tous les fichiers",
-    "footerNoticeFiles": "Ce lien est personnel. Ne le transmets qu’aux personnes à qui les fichiers sont destinés."
+    "footerNoticeFiles": "Ce lien est personnel. Ne le transmets qu’aux personnes à qui les fichiers sont destinés.",
+    "videoPreparing": "La vidéo est en préparation – elle apparaîtra ici sous peu.",
+    "videoDownloadOnly": "Cette vidéo ne peut pas être lue ici – tu peux la télécharger.",
+    "zipOmitsVideos": "« Tout télécharger » ne contient les vidéos que jusqu'à 2 Go (et seulement celles déjà prêtes). Télécharge les autres vidéos une par une.",
+    "mediaCount": "{count, plural, one {# photo ou vidéo} other {# photos et vidéos}}"
   }
 }

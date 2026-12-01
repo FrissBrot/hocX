@@ -129,6 +129,8 @@ export type AuthEventRow = {
   risk_reasons: string[];
   enforcement: string | null;
   user_agent_family: string | null;
+  /** Nur bei login.mfa.incomplete: wrong_code | passkey_failed | abandoned (1.10) */
+  reason?: string | null;
 };
 
 /** GET /api/admin/auth-security/events (Keyset) */
@@ -373,7 +375,8 @@ export type SecuritySituation = {
   bucket_minutes: number;
   posture: { level: SituationLevel; attack_mode: boolean; open: number; critical: number; active_rules: number; rules_near: number };
   points: SituationPoint[];
-  totals: Omit<SituationPoint, "start"> & { admin_logins: number };
+  /** mfa_incomplete (1.10): Passwort richtig, zweiter Faktor nicht abgeschlossen - neutrale Zahl ohne Warnstatus */
+  totals: Omit<SituationPoint, "start"> & { admin_logins: number; mfa_incomplete?: number };
   previous: Omit<SituationPoint, "start"> & { admin_logins: number };
   incident_stats: SecurityIncidentStats;
   markers: { id: number; rule: string; severity: IncidentSeverity; status: IncidentStatus; at: string }[];

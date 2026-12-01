@@ -116,6 +116,20 @@
         "title": "Abonnements de calendrier",
         "p1": "Vous pouvez reprendre des rendez-vous dans une application de calendrier sous forme d’abonnement de calendrier (iCal). Le lien personnel contient une clé secrète que nous enregistrons uniquement sous forme chiffrée ou de hachage. Votre application de calendrier (par exemple d’Apple ou de Google) récupère ensuite elle-même les rendez-vous ; c’est donc vous qui déclenchez la transmission à ce fournisseur. Vous pouvez générer un nouveau lien à tout moment ; l’ancien devient alors invalide."
       },
+      "claude-access": {
+        "title": "Accès Claude (assistant IA des membres)",
+        "p1": "Une association peut permettre à ses membres de connecter, en lecture seule, des données choisies de l’association à leur propre compte auprès de l’assistant IA Claude d’Anthropic PBC (États-Unis). La fonction est désactivée par défaut à tous les niveaux : l’association l’active et décide quels domaines (procès-verbaux, photos, tâches, rendez-vous, fichiers, remises) et quels membres sont concernés. Chaque membre détermine lui-même quelles données une connexion comprend et combien de temps elle est valable (365 jours au maximum).",
+        "p2": "Lorsque Claude consulte des données, hocX les transmet à Anthropic. C’est le membre qui déclenche cette communication par sa connexion. Anthropic n’est pas notre sous-traitant dans ce cadre : c’est la relation contractuelle propre du membre avec Anthropic et ses règles de protection des données qui s’appliquent. Si et comment Anthropic réutilise des contenus dépend de l’abonnement et des réglages du membre chez Anthropic ; nous n’avons aucune influence à ce sujet. Nous-mêmes n’appelons aucun service d’IA et ne transmettons aucune donnée à cette fin. C’est à l’association, en tant que responsable du traitement, de décider si elle autorise la fonction pour ses données.",
+        "list1": {
+          "readOnly": "Lecture seule : rien ne peut être modifié dans hocX par Claude.",
+          "excluded": "Ne sont jamais transmis : les finances et les amendes, les projets de procès-verbaux, les données de localisation et d’appareil des photos, les listes de personnes des rendez-vous, les fichiers originaux des documents (seulement leur texte) ainsi que les fichiers issus d’importations cloud (Google, Microsoft, Dropbox, WebDAV).",
+          "masking": "Les noms des personnes de l’association sont remplacés par défaut par des caractères de remplacement comme « Person 1 » ; l’association peut l’imposer. Dans les textes libres, seuls les noms connus sont remplacés.",
+          "control": "Limites de quantité par connexion, révocation à tout moment par le membre et l’association, e-mails d’information pour les connexions nouvelles ou étendues."
+        },
+        "p3": "Nous journalisons chaque consultation sans contenu, termes de recherche ni adresse IP (moment, outil, domaine, résultat ainsi que nombre et identifiants des objets consultés). Le membre voit son journal complet, l’association sans les identifiants des objets. Nous n’enregistrons les clés d’accès que sous forme de hachage.",
+        "p4": "Les clés d’accès d’une connexion sont valables au plus 30 minutes chacune et sont ensuite renouvelées. Les données que Claude récupère sont transmises à Anthropic aux États-Unis. L’existence sur place d’un niveau de protection équivalent au droit suisse ou européen dépend des accords entre le membre et Anthropic ainsi que des règles applicables à la communication à l’étranger. L’association décide, en tant que responsable, si elle active la fonction pour ses données.",
+        "p5": "Révocation : un membre met fin à une connexion à tout moment sous Mon profil › Connexions ; l’association met fin à des connexions individuelles ou à l’ensemble de l’accès sous Paramètres › Accès Claude. Aucune récupération n’est ensuite possible. La connexion devrait aussi être supprimée dans le propre compte Claude. Ce que Claude a déjà récupéré se trouve chez Anthropic et est régi par ses conditions."
+      },
       "cookies": {
         "title": "Cookies et stockage dans le navigateur",
         "p1": "hocX ne dépose que des cookies techniquement nécessaires à son fonctionnement. Aucun consentement n’est requis à cet effet, et il n’y a aucun cookie à des fins d’analyse ou de publicité.",
@@ -152,6 +166,7 @@
           "uploads": "journal de téléversement de la boîte de dépôt 90 jours, tâches de traitement pour les téléversements, l’analyse des photos et les PDF 30 jours ;",
           "exports": "exportations PDF générées 30 jours, exportations de toutes les données de l’association 7 jours après leur création ;",
           "trash": "fichiers dans la corbeille 30 jours ;",
+          "claude": "journal d’accès de l’accès Claude 90 jours, connexions Claude terminées 90 jours après leur fin ;",
           "cloud": "clés d’accès de l’import depuis le cloud jusqu’à la fin de l’import, au maximum 7 jours après leur dernière utilisation."
         },
         "p2": "Les autres données de l’association restent enregistrées jusqu’à ce que l’association les supprime ou définisse des règles de conservation pour ses données. Après la fin d’un contrat, les données de l’association sont supprimées, voir les conditions d’utilisation.",

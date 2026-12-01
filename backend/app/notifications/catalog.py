@@ -54,6 +54,12 @@ CATEGORIES: dict[str, Category] = {
     # Mitteilungen des Betreibers an die Verwaltung (z. B. geänderte Liste der
     # Unterauftragsbearbeiter, LEG-004): Pflichtmitteilung, nur an Konten mit settings.manage
     "platform_notices": Category("platform_notices", configurable=False, permission="settings.manage"),
+    # Mitteilungen des Betreibers an die Vereins-Admins aus dem Adminportal (1.10, Mandanten ›
+    # Sammelaktion «E-Mail an Admins»): abschaltbar (Entscheid: keine Pflichtmitteilung, weil der
+    # Text frei ist), nur an Konten mit settings.manage
+    "platform_announcements": Category("platform_announcements", permission="settings.manage"),
+    # Claude-Zugriff (1.10): Hinweis an die Verwaltung, wenn eine Verbindung ein Tageslimit erreicht
+    "claude_access": Category("claude_access", permission="settings.manage"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -67,13 +73,22 @@ KINDS: dict[str, Kind] = {
     # Konto (Phase 3): Einmal-Links je Mail, immer nur der neueste (account.py)
     "account.password_reset": Kind("account.password_reset", "account", "account.password_reset"),
     "account.invite": Kind("account.invite", "account", "account.invite"),
+    # Login-Adresse bestätigen (1.10): Link an die NEUE Adresse bzw. Login mit gesetztem Passwort
+    "account.email_change": Kind("account.email_change", "account", "account.email_change"),
+    "account.login_confirm": Kind("account.login_confirm", "account", "account.login_confirm"),
     # Sicherheitshinweise an die Person selbst, gesammelt in einer Mail
     "security.password_changed": Kind("security.password_changed", "account", "account.security"),
     "security.mfa_added": Kind("security.mfa_added", "account", "account.security"),
     "security.mfa_removed": Kind("security.mfa_removed", "account", "account.security"),
+    # Neue Login-Adresse beantragt (1.10): Hinweis an die bisherige Adresse, die bis zur
+    # Bestätigung weiter gilt
+    "security.email_change_requested": Kind("security.email_change_requested", "account", "account.security"),
     # Anmeldeschutz (app/auth_security/notify.py): Hinweis «neues Gerät» (abschaltbar) und
     # Warnungen (Pflicht). Je Gruppe eine Mail; Dedupe-Schlüssel verhindern eine Mail je Fehlversuch.
     "security.login_new_device": Kind("security.login_new_device", "security_logins", "account.login_notice"),
+    # Passwort richtig, zweiter Faktor mehrmals falsch von einem unbekannten Gerät (1.10,
+    # app/auth_security/mfa_incomplete.py): ruhiger Hinweis, abschaltbar, höchstens einmal pro Woche
+    "security.mfa_not_completed": Kind("security.mfa_not_completed", "security_logins", "account.mfa_notice"),
     "security.login_suspicious": Kind("security.login_suspicious", "account", "account.login_alert"),
     "security.failed_attempts": Kind("security.failed_attempts", "account", "account.login_alert"),
     "security.login_after_lockout": Kind("security.login_after_lockout", "account", "account.login_alert"),
@@ -107,11 +122,30 @@ KINDS: dict[str, Kind] = {
     # Liste der Unterauftragsbearbeiter: der Betreiber informiert die Vereins-Admins ausdrücklich
     # («Vereine informieren», notifications/platform.py) - sofort, keine Bündelung nötig
     "platform.subprocessors_changed": Kind("platform.subprocessors_changed", "platform_notices", "platform.subprocessors"),
+    # Neue Version des Auftragsbearbeitungsvertrags veröffentlicht (1.10): automatisch beim
+    # Veröffentlichen an die Vereins-Admins; entfällt beim Versand, wenn der Verein schon angenommen hat
+    "platform.dpa_published": Kind("platform.dpa_published", "platform_notices", "platform.dpa"),
+    # Meldung einer Verletzung der Datensicherheit aus dem Verzeichnis (1.10, Plattform-Admin ›
+    # Datenschutzverletzungen › «Vereine benachrichtigen»): Text des Betreibers, je Verein eine Mail
+    "platform.privacy_breach": Kind("platform.privacy_breach", "platform_notices", "platform.privacy_breach"),
+    # Mitteilung des Betreibers (Sammelaktion im Adminportal): je Mitteilung eine Mail
+    "platform.announcement": Kind("platform.announcement", "platform_announcements", "platform.announcement"),
+    # Zahlungserinnerung/Mahnung zu einer offenen Forderung (Cashflow › Forderungen, von Hand):
+    # Pflichtmitteilung an die Vereins-Admins
+    "platform.charge_reminder": Kind("platform.charge_reminder", "platform_notices", "platform.charge_reminder"),
+    # Claude-Zugriff (1.10, notifications/claude.py): an die Person wie Sicherheitsmails (Pflicht) -
+    # neue/erweiterte Verbindung, Widerruf durch Admin bzw. wegen Token-Wiederverwendung, Ablauf in 7 Tagen
+    "claude.connection_created": Kind("claude.connection_created", "account", "claude.connection"),
+    "claude.connection_widened": Kind("claude.connection_widened", "account", "claude.connection"),
+    "claude.connection_revoked": Kind("claude.connection_revoked", "account", "claude.connection"),
+    "claude.connection_expiring": Kind("claude.connection_expiring", "account", "claude.connection"),
+    # An die Vereins-Admins: eine Verbindung hat ein Tageslimit erreicht (einmal je Verbindung, Limit und Tag)
+    "claude.daily_limit": Kind("claude.daily_limit", "claude_access", "claude.admin"),
 }
 
 CONFIGURABLE_CATEGORIES = tuple(key for key, category in CATEGORIES.items() if category.configurable)
 # Diese Gruppen erreichen auch Konten ohne Login (die Einladung schaltet den Login erst frei).
-GROUPS_WITHOUT_LOGIN = frozenset({"account.invite"})
+GROUPS_WITHOUT_LOGIN = frozenset({"account.invite", "account.login_confirm"})
 
 GROUPS = frozenset(kind.group for kind in KINDS.values())
 # Erinnerung: so viele Tage vor der Fälligkeit

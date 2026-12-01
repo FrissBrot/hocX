@@ -15,7 +15,8 @@ class OverviewInput(BaseModel):
 @tool(
     name="hocx_overview", title="hocX: Übersicht der Freigabe", overview=True, input_model=OverviewInput,
     description=(
-        "Zeigt, welche hocX-Daten diese Verbindung lesen darf: Verein, freigegebene Bereiche (Protokolle, Fotos), "
+        "Zeigt, welche hocX-Daten diese Verbindung lesen darf: Verein, freigegebene Bereiche (Protokolle, Fotos, Pendenzen, "
+        "Termine, Dateien, Abgaben), "
         "aktive Filter, Ablaufdatum und Mengenlimits. Zuerst aufrufen, um zu wissen, welche Werkzeuge nutzbar sind."
     ),
 )

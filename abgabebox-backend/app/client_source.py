@@ -29,6 +29,7 @@ def _networks(raw: str) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, 
 
 
 HOSTS_TTL_SECONDS = 30.0
+EMPTY_RETRY_SECONDS = 2.0
 _hosts_lock = threading.Lock()
 _hosts_cache: dict[str, tuple[float, frozenset[ipaddress.IPv4Address | ipaddress.IPv6Address]]] = {}
 
@@ -57,10 +58,13 @@ def _host_addresses(raw: str) -> frozenset[ipaddress.IPv4Address | ipaddress.IPv
     for name in (part.strip() for part in raw.split(",")):
         if name:
             found |= _resolve(name)
-    # Auflösung gescheitert: letzten bekannten Stand behalten (gilt erneut HOSTS_TTL_SECONDS)
+    # Auflösung gescheitert: letzten bekannten Stand behalten (gilt erneut HOSTS_TTL_SECONDS). Gab es
+    # noch nie einen Stand (z. B. Start vor Traefik), nur kurz merken - sonst erschienen alle Besucher
+    # 30 s lang als Proxy-Adresse (eine Quelle für Grenzen und Captcha-Bindung).
     addresses = frozenset(found) if found or cached is None else cached[1]
+    stamp = now if addresses else now - HOSTS_TTL_SECONDS + EMPTY_RETRY_SECONDS
     with _hosts_lock:
-        _hosts_cache[raw] = (now, addresses)
+        _hosts_cache[raw] = (stamp, addresses)
     return addresses
 
 

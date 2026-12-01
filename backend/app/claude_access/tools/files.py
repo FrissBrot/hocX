@@ -1,0 +1,100 @@
+"""Werkzeuge «Dateien»: Suche und extrahierter Text (nie die Originaldatei)."""
+from __future__ import annotations
+
+import uuid
+from datetime import date
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.claude_access.constants import FILE_TEXT_CHUNK
+from app.claude_access.policy import Output, Principal
+from app.claude_access.sources import files as source
+from app.claude_access.sources import protocols as protocol_source
+from app.claude_access.tools.common import Cursor, Limit, SearchText, TagText, next_cursor, offset_of
+from app.claude_access.tools.registry import tool
+from app.core.permissions import P
+
+
+class FilesSearchInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query: SearchText | None = None
+    tags: list[TagText] = Field(default_factory=list, max_length=10)
+    source: Literal["gallery_upload", "word_import", "protocol_image", "submission_upload"] | None = None
+    date_from: date | None = None
+    date_to: date | None = None
+    cursor: Cursor | None = None
+    limit: Limit = 30
+
+
+@tool(
+    name="files_search", title="hocX: Dateien suchen", area="files", permission=P.FILES_READ, input_model=FilesSearchInput,
+    description=(
+        "Sucht Dokumente (keine Fotos) des Vereins, die diese Verbindung freigibt (neueste zuerst): ID, Name, Typ, Datum, "
+        "Quelle, Tags. Filter: query (Dateiname; bei Namensmaskierung nicht verfügbar), tags (alle müssen passen), source, "
+        "date_from/date_to. Den Text liefert file_get_text."
+    ),
+)
+def files_search(db, principal: Principal, args: FilesSearchInput) -> Output:
+    offset = offset_of(args.cursor)
+    masked = principal.mask_names_for("files")
+    # Mit Namensmaskierung keine Suche im (unmaskierten) Dateinamen: die Treffer verrieten sonst,
+    # in welchen Namen ein bestimmter Personenname steht (wie Protokolle, Security-Review 1.8 N2)
+    query = None if masked else args.query
+    # Ebenso keine frei gewählten Tags (Tags/Herkunft können Namen enthalten, N1); die Tags der
+    # Verbindung gelten weiter
+    tags = () if masked else tuple(args.tags)
+    items = source.search(
+        db, principal, source.SearchArgs(query=query, tags=tags, source=args.source, date_from=args.date_from,
+                                         date_to=args.date_to),
+        offset=offset, limit=args.limit,
+    )
+    masker = protocol_source.masker(db, principal.tenant_id) if masked else None
+    result = [
+        {"id": str(item.id), "name": masker.mask(item.original_name) if masker else item.original_name, "typ": item.mime_type,
+         "datum": item.created_at.date().isoformat() if item.created_at else None, "quelle": item.source,
+         "tags": [masker.mask(tag) if masker else tag for tag in (item.tags or [])]}
+        for item in items
+    ]
+    data = {"dateien": result, "namen_maskiert": masked, "next_cursor": next_cursor(offset, args.limit, len(result))}
+    if masked and (args.query or args.tags):
+        data["hinweis"] = "Textsuche und Tag-Filter sind bei Namensmaskierung nicht verfügbar; es wurden alle passenden Dateien geliefert."
+    return Output(data=data, area="files", items=[("files", item.id) for item in items])
+
+
+class FileTextInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    file_id: uuid.UUID
+    offset: Annotated[int, Field(ge=0, le=50_000_000)] = 0
+
+
+@tool(
+    name="file_get_text", title="hocX: Text einer Datei", area="files", permission=P.FILES_READ, input_model=FileTextInput,
+    description=(
+        "Liefert den extrahierten Text eines Dokuments (PDF, Word, Excel …), höchstens 50 000 Zeichen je Aufruf; mit offset "
+        "weiterlesen (next_offset). Namen je nach Verbindung maskiert. Ohne Text (z. B. gescanntes PDF ohne Texterkennung) "
+        "kommt nur der Status. Die Originaldatei selbst ist nie abrufbar."
+    ),
+)
+def file_get_text(db, principal: Principal, args: FileTextInput) -> Output:
+    stored_file = source.get_file(db, principal, args.file_id)
+    source.ensure_text_allowed(stored_file)
+    extracted = source.text_of(db, principal, stored_file)
+    masker = protocol_source.masker(db, principal.tenant_id) if principal.mask_names_for("files") else None
+    name = masker.mask(stored_file.original_name) if masker else stored_file.original_name
+    data = {"id": str(args.file_id), "name": name, "status": extracted.status, "zeichen_gesamt": extracted.total_chars,
+            "namen_maskiert": masker is not None}
+    content = None
+    if extracted.text is not None:
+        # Erst maskieren, dann schneiden: sonst setzte ein frei gewählter offset einen Namen aus zwei
+        # unmaskierten Teilstücken zusammen (Security-Review 1.10, M1). Offsets gelten im maskierten Text.
+        full = masker.mask(extracted.text) if masker else extracted.text
+        content = full[args.offset: args.offset + FILE_TEXT_CHUNK]
+        following = args.offset + len(content)
+        data["zeichen_gesamt"] = len(full)
+        data["offset"] = args.offset
+        data["next_offset"] = following if following < len(full) else None
+        data["texterkennung"] = extracted.ocr_applied
+    return Output(data=data, area="files", items=[("files", args.file_id)], content_markdown=content)

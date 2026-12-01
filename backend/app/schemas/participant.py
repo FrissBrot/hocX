@@ -126,6 +126,9 @@ class ParticipantOverviewRead(ParticipantRead):
     login_status: Literal["active", "invited", "none"] = "none"
     roles: list[RoleRef] = Field(default_factory=list)
     tariff_id: uuid.UUID | None = None
+    # Neue Login-Adresse wartet auf Bestätigung per Link (1.10), nur für Verwaltende
+    pending_email: str | None = None
+    pending_email_expires_at: datetime | None = None
 
 
 class ParticipantBulkInvite(BaseModel):

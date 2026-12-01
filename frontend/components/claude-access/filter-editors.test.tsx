@@ -2,10 +2,27 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const searchMock = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/claude-access/api", () => ({ searchClaudePhotos: (query: string) => searchMock(query) }));
+vi.mock("@/lib/claude-access/api", () => ({
+  searchClaudePhotos: (query: string) => searchMock(query),
+  searchClaudeDocuments: (query: string) => searchMock(query),
+}));
 
-import { PhotoFilterEditor, ProtocolFilterEditor } from "@/components/claude-access/filter-editors";
-import { defaultPhotoFilter, defaultProtocolFilter } from "@/lib/claude-access/config";
+import {
+  EventFilterEditor,
+  FileFilterEditor,
+  PhotoFilterEditor,
+  ProtocolFilterEditor,
+  SubmissionFilterEditor,
+  TodoFilterEditor,
+} from "@/components/claude-access/filter-editors";
+import {
+  defaultEventFilter,
+  defaultFileFilter,
+  defaultPhotoFilter,
+  defaultProtocolFilter,
+  defaultSubmissionFilter,
+  defaultTodoFilter,
+} from "@/lib/claude-access/config";
 import type { PhotoFilter, ProtocolFilter } from "@/lib/claude-access/types";
 
 function dateField(label: string): HTMLInputElement {
@@ -44,7 +61,7 @@ describe("ProtocolFilterEditor", () => {
   it.each([false, true])("explains the limits of name masking next to the switch (forced: %s)", (forceMask) => {
     render(<ProtocolFilterEditor value={defaultProtocolFilter()} onChange={vi.fn()} templates={[]} forceMask={forceMask} />);
     const mask = screen.getByRole("switch", { name: /Personennamen ausblenden/ });
-    expect(mask).toHaveAccessibleDescription(/Maskiert werden nur bekannte Namen der Vereinspersonen\. Spitznamen, Abkürzungen und Namen Dritter bleiben stehen\./);
+    expect(mask).toHaveAccessibleDescription(/Maskiert werden nur bekannte Namen der Vereinspersonen\. Kontaktangaben \(E-Mail, Telefon, IBAN, AHV-Nummer\) werden ebenfalls ausgeblendet\./);
   });
 
   it("takes typed dates as ISO values and warns about an inverted range", () => {
@@ -123,5 +140,56 @@ describe("PhotoFilterEditor", () => {
     expect(screen.getByText("1 Foto einzeln gewählt")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Gewähltes Foto entfernen" }));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ file_ids: [] }));
+  });
+});
+
+describe("Filter der Bereiche von 1.10", () => {
+  it("Pendenzen: nur offene ist Standard, Schalter per Tastatur, Bussen nie", () => {
+    const onChange = vi.fn();
+    render(<TodoFilterEditor value={defaultTodoFilter()} onChange={onChange} tags={["Lager"]} forceMask={false} />);
+    expect(screen.getByText(/Bussen und Pendenzen aus Protokoll-Entwürfen sind nie dabei/)).toBeInTheDocument();
+    const open = screen.getByRole("switch", { name: /Nur offene Pendenzen/ });
+    expect(open).toBeChecked();
+    const mine = screen.getByRole("switch", { name: /Nur meine Pendenzen/ });
+    mine.focus();
+    expect(mine).toHaveFocus();
+    fireEvent.click(mine);
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ only_mine: true }));
+  });
+
+  it("Termine: Personenlisten nie, Maskierung vom Verein erzwungen", () => {
+    render(<EventFilterEditor value={{ ...defaultEventFilter(), mask_names: false }} onChange={vi.fn()} tags={[]} forceMask />);
+    expect(screen.getByText(/Personenlisten .* sind nie dabei/)).toBeInTheDocument();
+    const mask = screen.getByRole("switch", { name: /Personennamen ausblenden/ });
+    expect(mask).toBeChecked();
+    expect(mask).toBeDisabled();
+  });
+
+  it("Dateien: nur Text, Einzelauswahl über die Dokumentsuche", async () => {
+    vi.useFakeTimers();
+    searchMock.mockResolvedValue([{ id: "d1", name: "bericht.pdf", taken_at: null }]);
+    const onChange = vi.fn();
+    render(<FileFilterEditor value={defaultFileFilter()} onChange={onChange} options={{ file_sources: ["gallery_upload"], file_tags: [] }} forceMask={false} />);
+    expect(screen.getByText(/nur den Text von Dokumenten/)).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("Dateien suchen"), { target: { value: "beri" } });
+    await act(async () => {
+      vi.advanceTimersByTime(400);
+    });
+    vi.useRealTimers();
+    expect(searchMock).toHaveBeenCalledWith("beri");
+    fireEvent.click(await screen.findByRole("checkbox", { name: "bericht.pdf" }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ file_ids: ["d1"] }));
+  });
+
+  it("Abgaben: mindestens eine Abgabe nötig, Hinweis auf Aussenstehende", () => {
+    const { rerender } = render(
+      <SubmissionFilterEditor value={defaultSubmissionFilter()} onChange={vi.fn()} assignments={[{ id: "a1", name: "Lagerberichte" }]} forceMask={false} />,
+    );
+    expect(screen.getByText(/ausserhalb des Vereins/)).toBeInTheDocument();
+    expect(screen.getByText("Wähle mindestens eine Abgabe.")).toBeInTheDocument();
+    rerender(
+      <SubmissionFilterEditor value={{ ...defaultSubmissionFilter(), assignment_ids: ["a1"] }} onChange={vi.fn()} assignments={[{ id: "a1", name: "Lagerberichte" }]} forceMask={false} />,
+    );
+    expect(screen.queryByText("Wähle mindestens eine Abgabe.")).not.toBeInTheDocument();
   });
 });

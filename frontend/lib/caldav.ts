@@ -1,8 +1,9 @@
 import { browserApiFetch } from "@/lib/api/client";
 
 /**
- * «Pendenzen in Apple Erinnerungen» (CalDAV, Backend routes/caldav_connections.py). Eine Verbindung
- * je Gerät mit eigenem App-Passwort; das Passwort und das Einmal-Ticket für das Apple-Profil gibt es
+ * «Termine und Pendenzen auf dem Gerät» (CalDAV, Backend routes/caldav_connections.py). Eine
+ * Verbindung je Gerät = ein Konto mit den Sammlungen «Termine» (nur lesend) und/oder «Pendenzen»,
+ * mit eigenem App-Passwort; das Passwort und das Einmal-Ticket für das Apple-Profil gibt es
  * nur in der Antwort auf Anlegen bzw. «Neues Passwort».
  */
 
@@ -18,6 +19,11 @@ export type CalDavConnection = {
   todo_scope: "mine" | "all";
   filter_tags: string[];
   allow_complete: boolean;
+  include_events: boolean;
+  include_todos: boolean;
+  event_list_name: string | null;
+  event_filter_tags: string[];
+  include_holidays: boolean;
   write_state: CalDavWriteState;
   status: "active" | "invalid";
   created_at: string;
@@ -27,6 +33,8 @@ export type CalDavConnection = {
   server_url: string;
   principal_url: string;
   list_url: string;
+  /** Sammlung «Termine» (null = ausgeschaltet) */
+  events_url: string | null;
 };
 
 export type CalDavCredentials = {
@@ -42,7 +50,28 @@ export type CalDavConnectionInput = {
   todo_scope: "mine" | "all";
   filter_tags: string[];
   allow_complete: boolean;
+  include_events: boolean;
+  include_todos: boolean;
+  event_list_name: string | null;
+  event_filter_tags: string[];
+  include_holidays: boolean;
 };
+
+/** Eingabe für PATCH aus dem gespeicherten Stand (PATCH ersetzt alle Optionen). */
+export function connectionInput(connection: CalDavConnection): CalDavConnectionInput {
+  return {
+    name: connection.name,
+    list_name: connection.list_name,
+    todo_scope: connection.todo_scope,
+    filter_tags: connection.filter_tags,
+    allow_complete: connection.allow_complete,
+    include_events: connection.include_events,
+    include_todos: connection.include_todos,
+    event_list_name: connection.event_list_name,
+    event_filter_tags: connection.event_filter_tags,
+    include_holidays: connection.include_holidays,
+  };
+}
 
 export const CALDAV_API = {
   connections: "/api/caldav-connections",
@@ -79,6 +108,14 @@ export function revokeCalDavConnection(id: string) {
 
 export function previewCalDav(todoScope: "mine" | "all", filterTags: string[]) {
   return browserApiFetch<{ count: number }>(CALDAV_API.preview, { method: "POST", body: JSON.stringify({ todo_scope: todoScope, filter_tags: filterTags }) });
+}
+
+/** Anzahl Termine, die mit diesen Filtern in der Sammlung «Termine» stünden. */
+export function previewCalDavEvents(filterTags: string[], includeHolidays: boolean) {
+  return browserApiFetch<{ count: number }>(CALDAV_API.preview, {
+    method: "POST",
+    body: JSON.stringify({ kind: "events", filter_tags: filterTags, include_holidays: includeHolidays }),
+  });
 }
 
 /** QR-Code-Adresse: Ticket im Fragment, damit es in keinem Server-Log landet. */

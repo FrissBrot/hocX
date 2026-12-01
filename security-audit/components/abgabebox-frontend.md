@@ -70,7 +70,7 @@ gescoped aus dem Backend kommt, ist Backend-Scope.
   Submitting-Spinner-Text.
 - FriendlyCaptcha: Lösung wird gegen ein serverseitig ausgestelltes `session_token`
   eingetauscht (`captcha-verify`-Endpoint), das dann für nachfolgende Uploads mitgeschickt
-  wird (`captcha_session_token` im FormData). Ohne konfigurierten Sitekey (Dev/Test) wird der
+  wird (seit 1.10 als Header `X-Abgabebox-Captcha-Session`, geprüft vor dem Lesen des Bodys). Ohne konfigurierten Sitekey (Dev/Test) wird der
   Austausch mit der festen Zeichenkette `"no-friendly-captcha-configured"` als "Lösung"
   ausgelöst — laut Kommentar spiegelbildlich zu einem Backend-Fallback (`captcha_enabled()`),
   der das nur akzeptiert, wenn dort ebenfalls kein echter Key gesetzt ist. Ob diese

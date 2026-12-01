@@ -14,6 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from app.claude_access import executor
+from tests.test_claude_access_areas import areas  # noqa: F401 - Fixture (Schritt 2)
 from tests.test_claude_access import (  # noqa: F401  Fixtures club, oauth, jpeg, connector_settings
     BASE,
     CLIENT_ID,
@@ -220,3 +221,54 @@ def test_connector_may_append_security_events(db):
         ))
         _denied(db, "DELETE FROM auth_event")
         _denied(db, "UPDATE auth_event SET outcome = 'success'")
+
+# ── Claude-Zugriff Schritt 2 (1.10): Pendenzen, Termine, Dateien, Abgaben unter der Rolle ──────
+# Migration 0490_connector_step2_grants gibt genau die Tabellen frei, die diese Werkzeuge lesen.
+
+STEP2_CASES = [
+    ("todos_list", {"limit": 50}, {"todos": {"only_open": False, "mask_names": False}}),
+    ("todos_list", {}, {"todos": {"only_mine": True}}),
+    ("events_list", {"date_from": "2020-01-01"}, {"events": {"mask_names": False}}),
+    ("events_list", {"date_from": "2026-01-01"}, {"events": {}}),
+    ("files_search", {}, {"files": {"mask_names": False, "sources": ["gallery_upload", "word_import", "protocol_image", "submission_upload"]}}),
+    ("files_search", {"query": "bericht"}, {"files": {}}),
+    ("file_get_text", "document", {"files": {}}),
+    ("submissions_list", {}, "submissions"),
+    ("submission_get", "assignment", "submissions"),
+    ("submission_file_get", "upload_file", "submissions"),
+]
+
+
+def _step2_args(areas, tool, args):
+    if args == "document":
+        return {"file_id": str(areas["document"].public_id)}
+    if args == "assignment":
+        return {"assignment_id": str(areas["assignment"].public_id)}
+    if args == "upload_file":
+        return {"file_id": str(areas["upload_file"].public_id)}
+    return args
+
+
+@pytest.mark.parametrize(("tool", "args", "config"), STEP2_CASES)
+def test_step2_tools_work_under_the_connector_role(db, areas, tool, args, config):
+    if config == "submissions":
+        config = {"submissions": {"assignment_ids": [str(areas["assignment"].public_id)]}}
+    _row, access, _ = _connection(db, areas["anna"], config)
+    result = _call(db, access, tool, _step2_args(areas, tool, args))
+    assert not result.is_error, result.text
+    overview = _call(db, access, "hocx_overview")
+    assert not overview.is_error, overview.text
+
+
+def test_step2_grants_stay_read_only():
+    """Die neuen Freigaben sind nur SELECT - Pendenzen, Termine, Dateien und Abgaben bleiben für den
+    Connector unveränderbar, Import- und Teilnehmerdaten ohne Schreibrecht."""
+    from app.core.db import engine
+
+    with engine.connect() as connection:
+        has = lambda table, privilege: connection.execute(  # noqa: E731
+            text("SELECT has_table_privilege(:r, :t, :p)"), {"r": ROLE, "t": table, "p": privilege}
+        ).scalar()
+        for table in ("protocol_todo", "event", "stored_file", "submission_upload", "document_extraction", "app_user"):
+            for privilege in ("INSERT", "UPDATE", "DELETE", "TRUNCATE"):
+                assert not has(table, privilege), (table, privilege)

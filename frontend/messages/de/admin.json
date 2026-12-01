@@ -310,8 +310,13 @@
       },
       "claude_connector": {
         "title": "Claude-Connector",
-        "detail": "{configured, select, 0 {Nicht eingerichtet} other {Antwort in {latencyMs, number} ms · letzte Stunde: {denied, number} Ablehnungen, {limited, number} Limitüberschreitungen, {errors, number} Fehler · {tokenReuse, number} Token-Wiederverwendungen (24 h)}}",
+        "detail": "{configured, select, 0 {Nicht eingerichtet} other {Antwort in {latencyMs, number} ms · letzte Stunde: {denied, number} Ablehnungen, {limited, number} Limitüberschreitungen, {errors, number} Fehler · {tokenReuse, number} Token-Wiederverwendungen (24 h) · {dailyLimit, number} Verbindungen heute am Tageslimit}}",
         "problem": "Claude-Zugriff: auffällige Abrufe"
+      },
+      "domain_certs": {
+        "title": "Zertifikate eigener Domains",
+        "detail": "{expired, number} abgelaufen, {expiring, number} laufen in weniger als {days, number} Tagen ab",
+        "problem": "Zertifikat einer eigenen Domain läuft ab"
       },
       "parser_network": {
         "title": "Netz der Parser-Worker",
@@ -734,11 +739,19 @@
       },
       "claude_access_cleanup": {
         "title": "Claude-Zugriff aufräumen",
-        "description": "Stündlich: beendet abgelaufene Claude-Verbindungen, löscht abgelaufene Tokens, das Zugriffsprotokoll nach 90 Tagen und beendete Verbindungen 90 Tage nach dem Ende."
+        "description": "Stündlich: beendet abgelaufene Claude-Verbindungen, löscht abgelaufene Tokens, das Zugriffsprotokoll nach 90 Tagen und beendete Verbindungen 90 Tage nach dem Ende. Verschickt dazu die Hinweise zum Claude-Zugriff (Ablauf in 7 Tagen, Widerruf wegen Token-Wiederverwendung, erreichtes Tageslimit an die Verwaltung)."
       },
       "holiday_sync": {
         "title": "Feiertage & Schulferien abgleichen",
         "description": "Holt Feiertage und Schulferien aus der OpenHolidays API (wöchentlich je Verbindung, laufendes und zwei Folgejahre) und gleicht die Termine ab."
+      },
+      "privacy_breach_retention": {
+        "title": "Aufbewahrung Datenschutzverletzungen",
+        "description": "Löscht abgeschlossene Einträge im Verzeichnis der Datenschutzverletzungen 5 Jahre nach Abschluss bzw. letzter Meldung (täglich)."
+      },
+      "auth_mfa_abandoned": {
+        "title": "Abgebrochene Anmeldungen erfassen",
+        "description": "Jede Minute: Login-Tickets, die nach richtigem Passwort ohne zweiten Faktor abgelaufen sind, als neutrales Sicherheitsereignis erfassen (kein Alarm, keine Mail)."
       }
     },
     "kpis": {
@@ -755,7 +768,17 @@
     "emptyFiltered": "Keine Jobs für diese Auswahl.",
     "footer": "{shown} von {total} Jobs",
     "historyButton": "Verlauf",
-    "historyFor": "Verlauf von «{name}»"
+    "historyFor": "Verlauf von «{name}»",
+    "run": {
+      "button": "Jetzt ausführen",
+      "pending": "Angefordert",
+      "confirmTitle": "Job jetzt ausführen?",
+      "confirm": "«{name}» läuft innert weniger Sekunden zusätzlich zum Takt. Du bestätigst die Aktion mit deinem Passkey.",
+      "requested": "Job angefordert – er läuft in den nächsten Sekunden.",
+      "alreadyRequested": "Der Job ist bereits angefordert.",
+      "failed": "Der Job konnte nicht angefordert werden.",
+      "hint": "Nur für Jobs, die bei einem zusätzlichen Lauf nichts löschen. Der Lauf erscheint danach im Verlauf."
+    }
   },
   "notifications": {
     "ntfyTitle": "ntfy",
@@ -1305,14 +1328,31 @@
       "none24h": "keine Fehler in 24 Stunden",
       "deltaUp": "+{percent} % zu den 24 h davor",
       "deltaDown": "−{percent} % zu den 24 h davor",
-      "deltaFlat": "gleich wie in den 24 h davor"
+      "deltaFlat": "gleich wie in den 24 h davor",
+      "openGroups": "Gruppen offen",
+      "openGroupsHint": "Fehlergruppen, die noch niemand erledigt oder ignoriert hat"
     },
     "searchLabel": "Suche",
     "searchPlaceholder": "Typ, Meldung oder Route",
     "searchClear": "Suche leeren",
     "noErrorsForSearch": "Keine Fehler für diese Suche.",
     "groupByType": "Nach Typ",
-    "groupByRoute": "Nach Route"
+    "groupByRoute": "Nach Route",
+    "groupStatus": {
+      "open": "Offen",
+      "resolved": "Erledigt",
+      "ignored": "Ignoriert",
+      "column": "Bearbeitung",
+      "empty": "Keine Fehlergruppen für diese Auswahl.",
+      "regressed": "Wieder aufgetreten",
+      "changedBy": "von {email}",
+      "failed": "Status konnte nicht geändert werden.",
+      "changed": {
+        "open": "Gruppe wieder offen.",
+        "resolved": "Gruppe als erledigt markiert.",
+        "ignored": "Gruppe wird ignoriert – sie zählt nicht mehr in Kennzahlen und Monitoring."
+      }
+    }
   },
   "domains": {
     "title": "Domains",
@@ -1346,6 +1386,46 @@
       "total": "Domains",
       "pendingHint": "DNS noch nicht bestätigt",
       "unreachableHint": "Bei der letzten Prüfung nicht erreichbar"
+    },
+    "certificate": "Zertifikat",
+    "check": {
+      "now": "Jetzt prüfen",
+      "running": "Wird geprüft …",
+      "done": "{domain} wurde geprüft.",
+      "failed": "Die Domain konnte nicht geprüft werden.",
+      "rateLimited": "Zu viele Prüfungen – bitte kurz warten.",
+      "all": "Alle prüfen",
+      "allTitle": "Alle Domains prüfen?",
+      "allConfirm": "Der Prüf-Job prüft DNS und Zertifikat aller aktiven Domains. Die Ergebnisse erscheinen nach seinem Lauf (in der Regel innert einer Minute).",
+      "allRequested": "Prüfung aller Domains angefordert.",
+      "allPending": "Die Prüfung aller Domains ist bereits angefordert."
+    },
+    "checkCode": {
+      "ok": "In Ordnung",
+      "not_booked": "Nicht im Abo",
+      "no_target": "Kein Ziel konfiguriert",
+      "dns_missing": "DNS-Eintrag fehlt",
+      "dns_mismatch": "Zeigt nicht auf hocX",
+      "tls_invalid": "Zertifikat ungültig",
+      "tls_unreachable": "TLS nicht erreichbar"
+    },
+    "detail": {
+      "open": "Details",
+      "title": "Domain",
+      "loadFailed": "Details konnten nicht geladen werden.",
+      "result": "Letztes Ergebnis",
+      "notChecked": "Noch nicht geprüft",
+      "expectedHost": "Erwartetes Ziel",
+      "expectedIps": "Erwartete IP-Adressen",
+      "foundIps": "Gefundene IP-Adressen",
+      "verifiedAt": "Verifiziert am",
+      "hint": "Das Zertifikat liest der Prüf-Job per TLS-Handshake, nur wenn die Domain auf hocX zeigt. Ein Problem mit dem Zertifikat allein macht die Domain nicht «nicht erreichbar».",
+      "close": "Schliessen"
+    },
+    "cert": {
+      "expired": "Abgelaufen",
+      "daysLeft": "{count, plural, one {noch # Tag} other {noch # Tage}}",
+      "until": "gültig bis {date}"
     }
   },
   "mfa": {
@@ -1932,7 +2012,12 @@
       "submission_withdrawn": "Abgabe zurückgezogen",
       "export_ready": "Datenexport fertig",
       "export_failed": "Datenexport fehlgeschlagen",
-      "security_incident_notice": "Sicherheit: Hinweis zu einem Vorfall"
+      "security_incident_notice": "Sicherheit: Hinweis zu einem Vorfall",
+      "account_email_change": "Login-E-Mail bestätigen",
+      "account_login_confirm": "Login bestätigen",
+      "security_email_change_requested": "Sicherheit: neue Login-E-Mail beantragt",
+      "platform_announcement": "Mitteilung des Betreibers",
+      "platform_charge_reminder": "Zahlungserinnerung"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",
@@ -1950,6 +2035,16 @@
     "kpis": {
       "title": "Kennzahlen des Versands",
       "skippedHint": "meist von der Person abgeschaltet oder überholt"
+    },
+    "colActions": "Aktionen",
+    "retry": {
+      "title": "E-Mail erneut senden?",
+      "confirm": "Die fehlgeschlagene E-Mail an {name} geht beim nächsten Versandlauf erneut raus. Einstellungen und Rechte werden dabei wie immer geprüft.",
+      "button": "Erneut senden",
+      "buttonFor": "E-Mail an {name} erneut senden",
+      "done": "E-Mail ist wieder in der Warteschlange.",
+      "notFailed": "Nur fehlgeschlagene E-Mails können erneut gesendet werden.",
+      "failed": "Die E-Mail konnte nicht erneut eingeplant werden."
     }
   },
   "settingsPages": {
@@ -1996,6 +2091,10 @@
         "security-resolve": "Pseudonym einem Konto zuordnen",
         "cloud-import-cancel": "Datei-Import notfallmässig abbrechen",
         "security-incident": "Sicherheitsvorfälle bearbeiten (Status, Zuständig, Notizen)",
+        "tenant-bulk": "Sammelaktionen für Mandanten (Plan ändern, Mitteilung an die Admins)",
+        "charge-bulk": "Mehrere Forderungen als bezahlt oder erlassen markieren",
+        "job-run": "Job von Hand ausführen",
+        "privacy-breach": "Verzeichnis der Datenschutzverletzungen (Erfassen, Ändern, Melden)",
         "recovery-kit": "Notfallmappe: Skript anzeigen"
       }
     },
@@ -2261,7 +2360,9 @@
       "body": "Vertragstext (Markdown)",
       "bodyHelp": "Organisationen sehen und laden genau diesen Text. Beim Veröffentlichen wird seine Prüfsumme festgehalten.",
       "length": "Länge: {count, number} von {max, number} Zeichen.",
-      "save": "Entwurf speichern"
+      "save": "Entwurf speichern",
+      "changeSummary": "Was ist neu? (optional)",
+      "changeSummaryHelp": "Kurze Übersicht der Änderungen gegenüber der letzten Version, in einfachen Worten. Organisationen sehen sie im Popup, in der Mail und in den Datenschutz-Einstellungen. Bei der ersten Version leer lassen."
     },
     "view": {
       "published": "Veröffentlicht",
@@ -2277,8 +2378,13 @@
       "textNow": "Ab sofort sehen alle {tenants, plural, one {# Organisation} other {# Organisationen}} den Vertrag in ihren Datenschutz-Einstellungen und können ihn annehmen. Der Text ist danach unveränderlich.",
       "textFuture": "Organisationen sehen die Version ab dem {date} und können sie dann annehmen. Bis dahin bleibt die bisherige Version aktuell; bisherige Annahmen gelten danach als «Ältere Version». Der Text ist ab sofort unveränderlich.",
       "legalCheck": "Nur veröffentlichen, wenn der Text juristisch geprüft ist.",
-      "confirm": "Unwiderruflich veröffentlichen"
-    }
+      "confirm": "Unwiderruflich veröffentlichen",
+      "notify": "Organisationen per E-Mail informieren",
+      "notifyHelp": "Pflichtmitteilung an die Verwaltung: {tenants, plural, one {# Organisation} other {# Organisationen}}, {recipients, plural, one {# Konto} other {# Konten}} mit «Einstellungen verwalten». Das Popup beim Öffnen erscheint so oder so ab dem Gültig-ab-Datum.",
+      "notifyHelpUnknown": "Pflichtmitteilung an alle Konten mit «Einstellungen verwalten». Das Popup beim Öffnen erscheint so oder so ab dem Gültig-ab-Datum.",
+      "noChangeSummary": "Ohne Übersicht «Was ist neu?» – Organisationen sehen nur den Vertragstext."
+    },
+    "publishedNotified": "Version veröffentlicht. {count, plural, one {# Konto wird} other {# Konten werden}} per E-Mail informiert."
   },
   "subprocessors": {
     "title": "Öffentliche Liste",
@@ -2409,6 +2515,286 @@
       "privacy": "Datenschutzerklärung",
       "terms": "Nutzungsbedingungen",
       "subprocessors": "Öffentliche Liste der Unterauftragsbearbeiter"
+    }
+  },
+  "bulk": {
+    "selectPage": "Alle auf dieser Seite auswählen",
+    "selectRow": "{name} auswählen",
+    "limitReached": "Höchstens {max} auf einmal",
+    "barLabel": "Sammelaktionen",
+    "selected": "{count, plural, one {# ausgewählt} other {# ausgewählt}}",
+    "clear": "Auswahl aufheben",
+    "unknownEntry": "Unbekannter Eintrag",
+    "close": "Schliessen",
+    "cancel": "Abbrechen",
+    "preview": "Vorschau",
+    "rateLimited": "Zu viele Sammelaktionen – bitte später erneut versuchen.",
+    "outcome": {
+      "ok": "erledigt",
+      "unchanged": "unverändert",
+      "not_found": "nicht gefunden",
+      "error": "Fehler"
+    },
+    "plan": {
+      "action": "Plan ändern",
+      "title": "Plan für mehrere Mandanten ändern",
+      "description": "{count, plural, one {# Mandant ausgewählt} other {# Mandanten ausgewählt}}. Nur der Plan wechselt; Zyklus, Rabatt, Limits und Vertragsdaten bleiben.",
+      "planLabel": "Neuer Plan",
+      "planPlaceholder": "Plan wählen",
+      "planHelp": "Die Vorschau zeigt Preis und Folgen je Mandant, bevor etwas geändert wird.",
+      "previewFailed": "Die Vorschau konnte nicht geladen werden.",
+      "warnings": "{count, plural, one {Bei # Mandanten hat der Wechsel Folgen (Limit oder Nur-Lesen) – bitte prüfen.} other {Bei # Mandanten hat der Wechsel Folgen (Limit oder Nur-Lesen) – bitte prüfen.}}",
+      "colTenant": "Mandant",
+      "colChange": "Wechsel",
+      "colPrice": "Neuer Preis",
+      "colEffects": "Folgen",
+      "emptyPreview": "Keine Mandanten ausgewählt.",
+      "unchanged": "Hat diesen Plan bereits",
+      "change": "{from} → {to}",
+      "noPlan": "Ohne Plan",
+      "perYear": "pro Jahr, vor Rabatt",
+      "perMonth": "pro Monat, vor Rabatt",
+      "discount": "Rabatt {percent} %",
+      "usersOver": "{count} Benutzer, Limit {limit}",
+      "storageOver": "{used} belegt, neu {quota}",
+      "readOnly": "Nur noch lesbar: {features}",
+      "removed": "Fällt weg: {features}",
+      "apply": "{count, plural, one {Für # Mandanten ändern} other {Für # Mandanten ändern}}",
+      "done": "{count, plural, one {Plan bei # Mandanten geändert.} other {Plan bei # Mandanten geändert.}}",
+      "failed": "Die Sammelaktion ist fehlgeschlagen.",
+      "resultSummary": "{ok, plural, one {# geändert} other {# geändert}}, {failed, plural, one {# fehlgeschlagen} other {# fehlgeschlagen}}."
+    },
+    "announcement": {
+      "action": "E-Mail an Admins",
+      "title": "Mitteilung an die Vereins-Admins",
+      "description": "{count, plural, one {# Mandant ausgewählt} other {# Mandanten ausgewählt}}. Empfänger sind die Konten, die die Einstellungen des Vereins verwalten; sie können Mitteilungen des Betreibers abschalten.",
+      "subject": "Betreff",
+      "message": "Text",
+      "messageHelp": "Reiner Text, höchstens 4000 Zeichen. Zeilenumbrüche bleiben erhalten.",
+      "previewFailed": "Die Vorschau konnte nicht geladen werden.",
+      "recipients": "{count, plural, one {Geht an # Person} other {Geht an # Personen}} in {tenants, plural, one {# Verein} other {# Vereinen}}.",
+      "tooManyPreview": "{count} Empfänger sind zu viele – höchstens {max} je Mitteilung. Bitte weniger Mandanten wählen.",
+      "withoutRecipients": "Ohne Empfänger (keine Admins mit E-Mail): {names}",
+      "sampleLabel": "So sieht die E-Mail aus",
+      "send": "{count, plural, one {An # Person senden} other {An # Personen senden}}",
+      "done": "{count, plural, one {Mitteilung an # Person vorgemerkt.} other {Mitteilung an # Personen vorgemerkt.}}",
+      "tooMany": "Zu viele Empfänger für eine Mitteilung.",
+      "rateLimited": "Heute wurden schon genug Mitteilungen versendet. Bitte morgen erneut versuchen.",
+      "failed": "Die Mitteilung konnte nicht versendet werden.",
+      "resultSummary": "{recipients, plural, one {# Empfänger} other {# Empfänger}}, {failed, plural, one {# Mandant fehlgeschlagen} other {# Mandanten fehlgeschlagen}}."
+    }
+  },
+  "privacyBreaches": {
+    "title": "Datenschutzverletzungen",
+    "description": "Verzeichnis aller Verletzungen der Datensicherheit und Verdachtsfälle (DSV Art. 15, DSGVO Art. 33 Abs. 5). Nur Kategorien und Zahlen, keine Personendaten der Betroffenen.",
+    "new": "Neuer Eintrag",
+    "ownerOnly": "Nur für Owner-Admins.",
+    "loadFailed": "Das Verzeichnis konnte nicht geladen werden.",
+    "notFound": "Eintrag nicht gefunden.",
+    "saveFailed": "Die Änderung ist fehlgeschlagen.",
+    "saved": "Eintrag gespeichert.",
+    "created": "Eintrag {reference} angelegt.",
+    "back": "Zurück zum Verzeichnis",
+    "stepUpNote": "Speichern verlangt eine Bestätigung mit deinem Passkey.",
+    "notApplicable": "–",
+    "overdue": "Frist verpasst",
+    "open": "Eintrag {reference} öffnen",
+    "tenantsCell": "{notified, number} von {total, number} gemeldet",
+    "empty": "Noch keine Einträge.",
+    "emptyFiltered": "Keine Einträge für diese Auswahl.",
+    "referenceLabel": "Eintrag {reference}",
+    "discoveredLine": "Entdeckt {date}",
+    "deadlineLine": "Frist Meldung an Organisationen {date}",
+    "overdueBanner": "Die Frist von 48 Stunden für die Meldung an die betroffenen Organisationen ist abgelaufen. Jetzt melden – eine unvollständige Meldung ist besser als eine späte.",
+    "deadlineBanner": "Betroffene Organisationen spätestens bis {date} melden (48 Stunden ab Entdeckung, AVV Ziffer 9.3).",
+    "retention": "Aufbewahrung: {years, number} Jahre ab Abschluss bzw. letzter Meldung, danach wird der Eintrag automatisch gelöscht. Offene Einträge bleiben.",
+    "createTitle": "Neuer Eintrag",
+    "createSubmit": "Eintrag anlegen",
+    "kpis": {
+      "title": "Kennzahlen des Verzeichnisses",
+      "open": "Offen",
+      "openState": "In Bearbeitung",
+      "noneOpen": "Keine offen",
+      "overdue": "Frist verpasst",
+      "overdueState": "Melden",
+      "inTime": "Im Rahmen",
+      "overdueHint": "48 h ab Entdeckung",
+      "thisYear": "Dieses Jahr",
+      "total": "Einträge gesamt",
+      "retentionHint": "Aufbewahrung 5 Jahre"
+    },
+    "filter": {
+      "all": "Alle",
+      "open": "Offen",
+      "suspected": "Verdacht",
+      "confirmed": "Bestätigt",
+      "contained": "Eingedämmt",
+      "closed": "Abgeschlossen",
+      "dismissed": "Kein Datenschutzfall"
+    },
+    "status": {
+      "suspected": "Verdacht",
+      "confirmed": "Bestätigt",
+      "contained": "Eingedämmt",
+      "closed": "Abgeschlossen",
+      "dismissed": "Kein Datenschutzfall"
+    },
+    "columns": {
+      "reference": "Nr.",
+      "title": "Kurzbezeichnung",
+      "discovered": "Entdeckt",
+      "status": "Status",
+      "tenants": "Organisationen",
+      "deadline": "Frist 48 h"
+    },
+    "sections": {
+      "record": "Erfassung",
+      "scope": "Art und Umfang",
+      "risk": "Bewertung und Massnahmen",
+      "reports": "Meldungen"
+    },
+    "fields": {
+      "title": "Kurzbezeichnung",
+      "titleHelp": "Ohne Namen von Personen, z. B. «Export an falsche Adresse».",
+      "discoveredDate": "Entdeckt am",
+      "discoveredTime": "Uhrzeit",
+      "discoveredHelp": "Zeitpunkt der Kenntnisnahme: ab hier laufen die Fristen.",
+      "discovered": "Entdeckt",
+      "occurredFrom": "Eingetreten ab",
+      "occurredUntil": "Eingetreten bis",
+      "dateOf": "{label} – Datum",
+      "timeOf": "{label} – Uhrzeit",
+      "status": "Status",
+      "responsible": "Verantwortlich (Vorfallleitung)",
+      "source": "Erkannt über",
+      "sourceNote": "Gemeldet durch / Hinweis",
+      "role": "Rolle des Betreibers",
+      "nature": "Art der Verletzung",
+      "noPersonalData": "Keine Personendaten der Betroffenen eintragen – nur Kategorien und Zahlen.",
+      "types": "Schutzrichtung",
+      "sensitive": "Besonders schützenswerte Daten oder Daten Minderjähriger",
+      "categories": "Datenkategorien",
+      "persons": "Betroffene Personen (ca.)",
+      "records": "Betroffene Datensätze (ca.)",
+      "cause": "Ursache",
+      "risk": "Risiko für die Betroffenen",
+      "riskHelp": "Entscheidbaum und Kriterien: RUNBOOK Abschnitt 28.4.",
+      "riskAssessment": "Folgen und Begründung",
+      "immediate": "Sofortmassnahmen",
+      "preventive": "Massnahmen gegen Wiederholung",
+      "evidence": "Belege",
+      "evidenceHelp": "Verweise, z. B. Vorfall-Nr., geschütztes Backup, Ablageort der Log-Auszüge.",
+      "reportsHelp": "Für Vereinsdaten entscheidet die Organisation über die Meldung an die Behörde und an Betroffene; hier nur festhalten, was der Betreiber selbst meldet oder weiss.",
+      "authority": "Meldung an die Behörde",
+      "authorityName": "Behörde",
+      "authorityAt": "Gemeldet",
+      "authorityNote": "Grund für den Verzicht bzw. Bemerkung",
+      "subjects": "Information der Betroffenen",
+      "subjectsAt": "Informiert",
+      "subjectsNote": "Grund für den Verzicht bzw. Bemerkung"
+    },
+    "source": {
+      "monitoring": "Überwachung / Alarm",
+      "security_incident": "Sicherheitsvorfall (Konsole)",
+      "tenant": "Meldung einer Organisation",
+      "data_subject": "Meldung einer betroffenen Person",
+      "subprocessor": "Unterauftragsbearbeiter",
+      "third_party": "Dritte",
+      "internal": "Interne Feststellung",
+      "other": "Andere"
+    },
+    "role": {
+      "processor": "Auftragsbearbeiter (Daten der Organisationen)",
+      "controller": "Verantwortlicher (eigene Daten des Betreibers)",
+      "both": "Beides"
+    },
+    "type": {
+      "confidentiality": "Vertraulichkeit",
+      "integrity": "Integrität",
+      "availability": "Verfügbarkeit"
+    },
+    "sensitive": {
+      "unknown": "noch offen",
+      "yes": "ja",
+      "no": "nein"
+    },
+    "category": {
+      "master_data": "Stammdaten",
+      "contact": "Kontaktdaten",
+      "protocol_content": "Protokollinhalte",
+      "financial": "Finanzdaten",
+      "photos_location": "Fotos und Standorte",
+      "submissions": "Einreichungen",
+      "credentials": "Zugangsdaten",
+      "operator_customer": "Vertrags- und Abrechnungsdaten (Betreiber)",
+      "other": "Andere"
+    },
+    "risk": {
+      "unknown": "Noch nicht bewertet",
+      "none": "Kein Risiko",
+      "low": "Tief",
+      "medium": "Mittel",
+      "high": "Hoch"
+    },
+    "authority": {
+      "open": "Offen",
+      "not_required": "Nicht erforderlich",
+      "notified": "Gemeldet"
+    },
+    "subjects": {
+      "open": "Offen",
+      "not_required": "Nicht erforderlich",
+      "tenant": "Sache der Organisation",
+      "notified": "Informiert"
+    },
+    "tenants": {
+      "title": "Betroffene Organisationen",
+      "help": "Jede betroffene Organisation erhält eine eigene Meldung – spätestens 48 Stunden nach der Entdeckung, unabhängig vom Risiko.",
+      "columns": {
+        "name": "Organisation",
+        "persons": "Personen (ca.)",
+        "notified": "Gemeldet (Mail ausgelöst)",
+        "actions": "Aktionen"
+      },
+      "empty": "Noch keine Organisation eingetragen.",
+      "deleted": "(gelöscht)",
+      "recipients": "{count, plural, one {# Konto} other {# Konten}}",
+      "notNotified": "Noch nicht gemeldet",
+      "remove": "Entfernen",
+      "removeFor": "{name} entfernen",
+      "removeConfirm": "{name} aus diesem Eintrag entfernen?",
+      "add": "Organisation hinzufügen",
+      "pick": "Organisation suchen",
+      "addButton": "Hinzufügen"
+    },
+    "notify": {
+      "open": "Organisationen benachrichtigen",
+      "title": "Meldung zu Eintrag {reference}",
+      "calloutTitle": "Pflichtmitteilung per E-Mail",
+      "calloutText": "Die Konten mit «Einstellungen verwalten» jeder gewählten Organisation erhalten den Text als eigene Mail. Andere Organisationen erscheinen weder im Text noch als Empfänger – keine Namen anderer Organisationen in den Text schreiben.",
+      "tenants": "Empfänger",
+      "first": "Erstmeldung",
+      "followUp": "Nachmeldung",
+      "message": "Text der Meldung",
+      "messageHelp": "Vorlage aus RUNBOOK 28.8.1 mit den Angaben des Eintrags. Platzhalter […] ersetzen oder entfernen.",
+      "send": "{count, plural, one {An # Organisation senden} other {An # Organisationen senden}}",
+      "sent": "{count, plural, one {Meldung an # Organisation verschickt.} other {Meldung an # Organisationen verschickt.}}",
+      "noRecipients": "Keine Empfänger – auf anderem Weg melden, gilt sonst nicht als gemeldet."
+    },
+    "templates": {
+      "title": "Mustertexte",
+      "help": "Vorlagen aus RUNBOOK 28.8, ausgefüllt mit den Angaben dieses Eintrags. Die Meldung an Organisationen geht direkt aus «Organisationen benachrichtigen».",
+      "tenantButton": "Meldung an eine Organisation",
+      "subjectsButton": "Information an betroffene Personen",
+      "legalHint": "Nichts behaupten, was nicht gesichert ist. Die Texte vor dem ersten Einsatz juristisch prüfen lassen.",
+      "textLabel": "Mustertext",
+      "copy": "Kopieren",
+      "copied": "Text kopiert.",
+      "copyFailed": "Kopieren nicht möglich – Text markieren und von Hand kopieren.",
+      "placeholder": "[…]",
+      "period": "{from} bis {until}",
+      "tenant": "Betreff: Meldung einer Verletzung der Datensicherheit – hocX, Eintrag {reference}\n\nGuten Tag\n\nAls Auftragsbearbeiter Ihrer Organisation melden wir Ihnen eine Verletzung der Datensicherheit nach Art. 24 Abs. 3 des Datenschutzgesetzes (DSG) bzw. Art. 33 Abs. 2 der Datenschutz-Grundverordnung (DSGVO). Erstmeldung, Stand {placeholder}.\n\nWas ist passiert: {nature}\n\nWann: {period}. Wir haben am {discovered} davon erfahren.\n\nWelche Daten Ihrer Organisation sind betroffen: {categories}, ungefähr {persons} Personen bzw. {records} Datensätze. Besonders schützenswerte Daten oder Daten Minderjähriger: {sensitive}.\n\nMögliche Folgen: {consequences}\n\nWas wir getan haben und noch tun: {measures}\n\nWas wir Ihnen empfehlen: {placeholder}\n\nNoch offen: {placeholder}\n\nIhre Organisation ist für diese Daten verantwortlich. Bitte prüfen Sie, ob Sie die Verletzung dem Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) bzw. Ihrer Aufsichtsbehörde melden und die betroffenen Personen informieren müssen. Falls für Sie die DSGVO gilt, läuft die Frist von 72 Stunden ab dieser Mitteilung. Wir unterstützen Sie dabei mit allen Angaben, die uns vorliegen.\n\nAnsprechperson: {contact}\n\nFreundliche Grüsse",
+      "subjects": "Betreff: Wichtige Information zu Ihren Daten\n\nGuten Tag {placeholder}\n\nWir informieren Sie über einen Vorfall, der Ihre Daten betrifft.\n\nWas ist passiert: {nature}\n\nWelche Ihrer Daten sind betroffen: {categories}. Nicht betroffen sind: {placeholder}\n\nWas das für Sie bedeuten kann: {consequences}\n\nWas wir getan haben: {measures}\n\nWas Sie tun können: {placeholder}\n\nBei Fragen erreichen Sie uns unter {contact}.\n\nEs tut uns leid, dass es dazu gekommen ist.\n\nFreundliche Grüsse"
     }
   }
 }

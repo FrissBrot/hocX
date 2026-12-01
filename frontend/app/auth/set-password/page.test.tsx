@@ -163,3 +163,14 @@ it("ends a password reset at the login without a second step", async () => {
   expect(await screen.findByText(/Dein Passwort ist geändert/)).toBeInTheDocument();
   expect(screen.queryByText("Zweiter Faktor")).not.toBeInTheDocument();
 });
+
+it("Einladung an eine schon vergebene Adresse: klare Meldung vor der Passwort-Eingabe (1.10)", async () => {
+  api.mockImplementation((url: string) =>
+    url.endsWith("/preview")
+      ? Promise.resolve({ purpose: "invite", display_name: "Neu Person", email: "neu@example.com", tenant_name: "Pfadi Test", email_available: false })
+      : Promise.reject(new Error(url)));
+  renderPage();
+  expect(await screen.findByRole("heading", { name: "Diese Adresse ist schon vergeben" })).toBeInTheDocument();
+  expect(screen.queryByLabelText("Neues Passwort")).toBeNull();
+  expect(screen.getByRole("alert")).toHaveTextContent("Pfadi Test");
+});

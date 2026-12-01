@@ -204,6 +204,7 @@ export function PersonPage({
       if (Object.keys(fields).length) {
         await browserApiFetch<ParticipantSummary>(`/api/participants/${person.id}`, { method: "PATCH", body: JSON.stringify(fields) });
       }
+      const loginEmailRequested = person.login_enabled && typeof fields.email === "string" ? fields.email : null;
       if (!sameList(draft.template_ids, saved.template_ids)) {
         await browserApiFetch(`/api/participants/${person.id}/templates`, { method: "PUT", body: JSON.stringify({ template_ids: draft.template_ids }) });
         setSavedTemplateIds(draft.template_ids);
@@ -218,6 +219,8 @@ export function PersonPage({
       setPerson(updated);
       setDraft(draftOf(updated, draft.template_ids));
       setJustSaved(true);
+      // 1.10: neue Login-Adresse wartet auf die Bestätigung per Link (gleiche Meldung für jede Adresse)
+      if (loginEmailRequested && updated.pending_email) showToast(t("person.emailPendingToast", { email: updated.pending_email }), "success");
     } catch (error) {
       showToast(errorText(error, t("toasts.saveFailed")), "error");
     } finally {
@@ -230,6 +233,7 @@ export function PersonPage({
     setPerson(updated);
     // Nur Login-Status/Rollen übernehmen, laufende Eingaben im Entwurf bleiben
     setDraft((current) => ({ ...current, role_ids: dirty ? current.role_ids : (updated.roles ?? []).map((role) => role.id).sort() }));
+    return updated;
   }
 
   async function sendInvite() {
@@ -273,10 +277,24 @@ export function PersonPage({
       });
       setPasswordOpen(false);
       setPassword("");
-      await reload();
-      showToast(tUsers("toasts.loginEnabled"), "success");
+      const updated = await reload();
+      // 1.10: mit Mailversand wird der Login erst mit der Bestätigung der Adresse aktiv
+      showToast(updated.login_enabled ? tUsers("toasts.loginEnabled") : t("person.loginConfirmSentToast", { email: person.email ?? "" }), "success");
     } catch (error) {
       showToast(errorText(error, tUsers("toasts.loginEnableFailed")), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancelEmailChange() {
+    setBusy(true);
+    try {
+      await browserApiFetch(`/api/participants/${person.id}/email-change`, { method: "DELETE" });
+      await reload();
+      showToast(t("person.emailPendingCancelled"), "success");
+    } catch (error) {
+      showToast(errorText(error, t("toasts.saveFailed")), "error");
     } finally {
       setBusy(false);
     }
@@ -430,11 +448,27 @@ export function PersonPage({
             <input id="person-email" type="email" value={draft.email} onChange={(event) => set("email", event.target.value)} />
             {hasLoginAddress && emailChanged ? (
               <span className="person-email-change" role="status">
-                {draft.email.trim() ? t("person.emailLoginChanged", { email: person.email ?? "" }) : t("person.blockers.loginEmail")}
+                {draft.email.trim()
+                  ? t(inviteAvailable ? "person.emailLoginChangedConfirm" : "person.emailLoginChanged", { email: person.email ?? "" })
+                  : t("person.blockers.loginEmail")}
               </span>
             ) : (
-              <span className="field-help">{hasLoginAddress ? t("person.emailLoginHelp") : t("person.emailHelp")}</span>
+              <span className="field-help">{hasLoginAddress ? t(inviteAvailable ? "person.emailLoginHelpConfirm" : "person.emailLoginHelp") : t("person.emailHelp")}</span>
             )}
+            {hasLoginAddress && person.pending_email ? (
+              <div className="field-stack" role="status">
+                <span className="person-email-change">
+                  {person.pending_email_expires_at
+                    ? t("person.emailPending", { email: person.pending_email, expires: formatDateTime(person.pending_email_expires_at, locale) })
+                    : t("person.emailPendingQueued", { email: person.pending_email })}
+                </span>
+                {permissions.access ? (
+                  <div className="table-actions table-actions-start">
+                    <button type="button" className="button-ghost" disabled={busy} onClick={() => void cancelEmailChange()}>{t("person.emailPendingCancel")}</button>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
           {loginStatus !== "active" ? (
             <label className="checkbox-line person-checkbox-line">
@@ -688,7 +722,7 @@ export function PersonPage({
         </div>
       ) : null}
 
-      <Modal open={passwordOpen} onClose={() => setPasswordOpen(false)} title={tUsers("enableLoginForTitle", { name: person.display_name })} description={t("person.passwordDescription")}>
+      <Modal open={passwordOpen} onClose={() => setPasswordOpen(false)} title={tUsers("enableLoginForTitle", { name: person.display_name })} description={t(inviteAvailable ? "person.passwordDescriptionConfirm" : "person.passwordDescription")}>
         <ModalSaveForm className="grid" onSubmit={setLoginPassword}>
           <label className="field-stack">
             <span className="field-label">{tUsers("password")}</span>

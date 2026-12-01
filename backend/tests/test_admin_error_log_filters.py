@@ -57,8 +57,8 @@ def test_error_log_date_filter_and_groups(db):
     groups = owner.get("/api/admin/error-logs/groups?from=2026-11-01").json()
     assert [(group["error_type"], group["count"]) for group in groups] == [("KeyError", 2), ("ValueErrorX", 1)]
     assert "geheim" not in str(groups)
-    assert set(groups[0]) == {"error_type", "route", "count", "tenants", "first_at", "last_at"}
-    assert groups[0]["route"] is None
+    assert {"error_type", "route", "count", "tenants", "first_at", "last_at"} <= set(groups[0])
+    assert groups[0]["route"] is None and groups[0]["status"] is None
     assert owner.get("/api/admin/error-logs/groups?from=kein-datum").status_code == 422
 
 
@@ -117,4 +117,4 @@ def test_error_log_summary_compares_the_last_two_days(db):
     assert (summary.last_24h, summary.previous_24h, summary.tenants_24h) == (3, 2, 0)
     assert (summary.top_error_type, summary.top_error_count) == ("TimeoutError", 2)
     owner = _client(db, _admin(db, "owner"))
-    assert set(owner.get("/api/admin/error-logs/summary").json()) == {"last_24h", "previous_24h", "tenants_24h", "top_error_type", "top_error_count"}
+    assert set(owner.get("/api/admin/error-logs/summary").json()) == {"last_24h", "previous_24h", "tenants_24h", "top_error_type", "top_error_count", "open_groups"}

@@ -19,6 +19,8 @@ class AssignmentDetailPublic(BaseModel):
     allowed_file_types: list[str]
     max_files_per_element: int | None
     max_file_size_mb: int
+    # Grenze je Video (.mp4/.m4v/.mov), Backend-Migration 0410; 0 = Videos abgeschaltet (Betrieb)
+    max_video_size_mb: int = 0
     # Hinweis vor dem Upload (Datenschutz-Audit E2): wer verantwortlich ist und wo die
     # Datenschutzhinweise stehen
     tenant_name: str | None = None

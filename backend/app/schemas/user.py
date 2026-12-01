@@ -201,8 +201,17 @@ class UserRead(UserBase):
     login_enabled: bool = True
     # Mindestens ein MFA-Faktor eingerichtet (Status-Anzeige, keine Faktordetails)
     mfa_enabled: bool = False
+    # Neue Login-Adresse, die noch auf die Bestätigung per Link wartet (1.10); die bisherige gilt weiter
+    pending_email: str | None = None
+    pending_email_expires_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class EmailChangeRequest(BaseModel):
+    """Eigene Login-Adresse ändern (Profil): wird erst mit dem Link an die neue Adresse wirksam."""
+
+    email: str = Field(min_length=3, max_length=EMAIL_MAX_LENGTH)
 
 
 class LoginRequest(BaseModel):

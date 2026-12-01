@@ -46,6 +46,10 @@
     "downloadFile": "Download {name}",
     "noPreview": "There is no preview for this file.",
     "filmstrip": "All files",
-    "footerNoticeFiles": "This link is personal. Only pass it on to people the files are intended for."
+    "footerNoticeFiles": "This link is personal. Only pass it on to people the files are intended for.",
+    "videoPreparing": "The video is being prepared – it will appear here shortly.",
+    "videoDownloadOnly": "This video can't be played here – you can download it.",
+    "zipOmitsVideos": "“Download all” only includes videos up to 2 GB (and only those already prepared). Download other videos individually.",
+    "mediaCount": "{count, plural, one {# photo or video} other {# photos and videos}}"
   }
 }

@@ -72,12 +72,14 @@ test("Ortsname aus GPS, Ortssuche mit Umkreis und Umgebungssuche aus der Foto-An
 
 test("Ort von Hand setzen (Mehrfachauswahl) und rückgängig machen", async ({ page, request }) => {
   test.setTimeout(180_000);
-  const name = `ort-hand-${Date.now()}.png`;
+  // Ein Wort ohne Bindestrich: die Suche zerlegt «ort-hand-…» und fände Fotos früherer Versuche
+  const name = `orthand${Date.now()}.png`;
   const fileId = await uploadPhoto(request, name);
   try {
     await page.goto("/photos");
-    // Ohne Wettlauf mit dem verzögerten Neuladen der Liste (e2e/photos-page.ts; auf main als «flaky» aufgefallen)
-    await filterPhotos(page, name);
+    // Ohne Endung suchen: «.png» träfe als eigenes Suchwort alle PNG-Fotos. Ohne Wettlauf mit dem
+    // verzögerten Neuladen der Liste (e2e/photos-page.ts)
+    await filterPhotos(page, name.replace(/\.png$/, ""));
     const bulkBar = page.locator(".photo-bulk-bar");
     const dialog = page.getByRole("dialog", { name: "Ort setzen" });
     await expect(async () => {

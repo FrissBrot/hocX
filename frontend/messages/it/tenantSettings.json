@@ -152,15 +152,11 @@
   "seatsPendingInvites": "{count, plural, one {# invito aperto occupa un posto} other {# inviti aperti occupano posti}}",
   "noFilesYet": "nessun file salvato",
   "privacy": {
-    "intro": "Stabilisce chi vede quali dati personali. Vale per tutti i membri di questa organizzazione.",
     "statisticsTitle": "Statistiche",
     "statisticsPerPersonPublic": "Multe e presenze per persona visibili a tutti",
-    "statisticsPerPersonPublicHint": "Disattivato: i membri con accesso in lettura vedono nelle statistiche solo i propri valori. Redattori, cassieri e amministratori vedono sempre tutti.",
     "saved": "Salvato",
     "saveFailed": "Salvataggio non riuscito",
     "export": {
-      "title": "Export dell’organizzazione",
-      "description": "Tutti i dati dell’organizzazione per il lavoro successivo: tabelle Excel (membri, appuntamenti, presenze, multe, finanze, compiti, liste), i PDF dei verbali chiusi e, su richiesta, foto, consegne e documenti come file originali. Senza credenziali. L’export viene creato in background ed è poi disponibile per 7 giorni. Richiede un accesso confermato con autenticazione a due fattori.",
       "includeFiles": "Includi foto, consegne e documenti",
       "password": "Password per il file ZIP",
       "passwordHelp": "Almeno {min} caratteri. Salvata cifrata solo fino alla creazione – senza password il file non si può aprire.",
@@ -171,7 +167,6 @@
       "queued": "L’export è in creazione. Puoi lasciare la pagina.",
       "failed": "Impossibile avviare l’export.",
       "download": "Scarica",
-      "expires": "disponibile fino al {date}",
       "missingFiles": "{count, plural, one {# file mancava} other {# file mancavano}}",
       "status": {
         "queued": "In coda",
@@ -179,11 +174,50 @@
         "done": "Pronto",
         "failed": "Non riuscito",
         "expired": "Scaduto"
-      }
+      },
+      "includeFilesHint": "Rende il file notevolmente più grande.",
+      "stepUpHint": "Richiede un accesso con conferma a due fattori.",
+      "running": "Export in corso …",
+      "contentsTitle": "Contenuto",
+      "newTitle": "Crea un nuovo export",
+      "historyTitle": "Export precedenti",
+      "empty": "Nessun export creato finora.",
+      "facts": {
+        "tables": "Tabelle Excel",
+        "tablesValue": "Membri, appuntamenti, presenze, multe, finanze, compiti, liste",
+        "pdf": "PDF",
+        "pdfValue": "Verbali conclusi",
+        "files": "File originali",
+        "filesValue": "Foto, consegne e documenti",
+        "filesNone": "non inclusi",
+        "protection": "Protezione"
+      },
+      "contentDone": "{size} · disponibile fino al {date}",
+      "contentExpiredSize": "{size} · non più disponibile",
+      "contentExpired": "Non più disponibile",
+      "contentFailed": "Crealo di nuovo",
+      "contentRunning": "Può richiedere alcuni minuti",
+      "withFiles": "con file originali",
+      "withoutFiles": "senza file originali",
+      "columns": {
+        "created": "Creato",
+        "status": "Stato",
+        "content": "Contenuto",
+        "action": "Azione"
+      },
+      "confirmTitle": "Creare l’export?",
+      "confirmText": "hocX crea l’export in background. Riceverai una notifica non appena sarà pronto.",
+      "confirmContent": "Contenuto",
+      "confirmContentFiles": "Tabelle, PDF dei verbali e file originali",
+      "confirmContentTables": "Tabelle e PDF dei verbali",
+      "confirmAvailable": "Disponibile",
+      "confirmAvailableValue": "7 giorni dopo il completamento",
+      "confirmSecurity": "Conferma",
+      "cancel": "Annulla",
+      "confirmButton": "Continua"
     },
     "noticeTitle": "Informativa sulla privacy",
     "noticeUrl": "Link alla vostra informativa sulla privacy",
-    "noticeUrlHint": "Prima del caricamento la casella di consegna indica che la vostra organizzazione è responsabile e rimanda a questa pagina. Vuoto = informativa predefinita della piattaforma.",
     "noticeUrlInvalid": "Inserisci un indirizzo completo che inizi con https://, senza spazi.",
     "noticeSave": "Salva link",
     "fileVisibility": {
@@ -209,8 +243,85 @@
       "filter": {
         "images": "Solo foto e video",
         "all": "Tutti i tipi di file"
+      },
+      "fixedHint": "I file nei verbali seguono sempre il verbale (bozze, assegnazione dei partecipanti) – non regolabile qui."
+    },
+    "pageIntro": "Chi vede quali dati personali, per quanto tempo conservate i dati e il contratto con il gestore. Vale per tutti i membri della vostra organizzazione.",
+    "overview": {
+      "label": "Ambiti",
+      "contract": {
+        "none": "Nessun contratto pubblicato",
+        "noneSub": "Compare non appena il gestore lo pubblica",
+        "accepted": "Contratto accettato",
+        "acceptedSub": "Versione {version} · {date}",
+        "versionSub": "Versione {version}",
+        "newVersion": "Versione {version} in sospeso",
+        "never": "Non ancora accettato",
+        "pendingSub": "Tutte le funzioni restano disponibili"
+      },
+      "visibility": {
+        "statsAll": "Statistiche visibili a tutti",
+        "statsOwn": "Statistiche: solo i propri valori",
+        "sub": "Foto: {album} · Consegne: {abgabe}",
+        "audience": {
+          "role_only": "solo diritti dei ruoli",
+          "all_participants": "tutti con accesso",
+          "own_submissions": "solo i propri"
+        }
+      },
+      "retention": {
+        "active": "{count} di {total} termini attivi",
+        "none": "Nessun termine attivo",
+        "proposals": "{count, plural, one {# proposta aperta} other {# proposte aperte}}",
+        "noProposals": "Nessuna proposta aperta"
+      },
+      "export": {
+        "running": "In preparazione …",
+        "runningSub": "Puoi lasciare la pagina",
+        "ready": "Pronto fino al {date}",
+        "readySub": "{size} · cifrato AES",
+        "none": "Nessun export pronto",
+        "noneSub": "Tutti i dati in un file ZIP cifrato"
       }
-    }
+    },
+    "sections": {
+      "contract": {
+        "title": "Contratto e informative"
+      },
+      "visibility": {
+        "title": "Visibilità",
+        "description": "In aggiunta ai diritti dei ruoli. Le condivisioni servono solo per visualizzare, mai per modificare. Le persone senza accesso non vedono mai nulla."
+      },
+      "retention": {
+        "title": "Conservazione",
+        "description": "Tutti i termini sono disattivati finché non li attivi. hocX controlla ogni giorno e propone le voci corrispondenti; tu le confermi o le scarti."
+      },
+      "export": {
+        "title": "Export dell’organizzazione",
+        "description": "Tutti i dati dell’organizzazione per il lavoro successivo, senza dati di accesso. L’export viene creato in background e resta poi disponibile per 7 giorni."
+      }
+    },
+    "noticeDescription": "Prima del caricamento, la casella di consegna indica che la vostra organizzazione è responsabile e rimanda a questa pagina.",
+    "noticeUrlHelp": "Vuoto = informativa standard della piattaforma. Solo indirizzi completi con https://, senza spazi.",
+    "noticePreview": "Anteprima",
+    "noticePreviewTitle": "Come appare nella casella di consegna",
+    "noticePreviewHint": "Con il link del campo, anche se non è ancora salvato.",
+    "noticePreviewLabel": "Avviso prima del caricamento",
+    "noticePreviewResponsible": "Il responsabile dei tuoi file è {tenant}.",
+    "noticePreviewLink": "Informativa sulla privacy",
+    "noticePreviewDefault": "Senza un link proprio, la casella di consegna rimanda all’informativa standard della piattaforma.",
+    "noticePreviewTarget": "Il link apre {url} in una nuova finestra.",
+    "statisticsOn": "Attivo: tutti con diritto di lettura vedono i valori di tutte le persone.",
+    "statisticsOff": "Disattivo: i membri con diritto di lettura vedono solo i propri valori.",
+    "statisticsWhoTitle": "Chi vede cosa nelle statistiche",
+    "statisticsWhoHint": "Per i ruoli standard. I ruoli personalizzati vedono i valori di tutti solo con l’autorizzazione «Dati personali di tutti» o se le statistiche sono visibili a tutti.",
+    "statisticsColumns": {
+      "role": "Ruolo",
+      "own": "Propri valori",
+      "all": "Valori di tutte le persone"
+    },
+    "yes": "Sì",
+    "no": "No"
   },
   "activity": {
     "intro": "Modifiche, accessi e consultazioni della piattaforma hocX sui dati di questa organizzazione. Senza indirizzi IP né e-mail.",
@@ -246,7 +357,6 @@
     "privacyHint": "Gli accessi riusciti restano visibili qui per 30 giorni, i tentativi falliti e le modifiche più a lungo. Chi apre questa cronologia vi compare a sua volta. Menziona questa registrazione nell'informativa sulla privacy della tua associazione."
   },
   "retention": {
-    "intro": "Stabilisci per quanto tempo l’organizzazione conserva determinati dati. Tutte le regole sono disattivate finché non le attivi. hocX propone ogni giorno gli elementi interessati; tu li confermi o li scarti. Gli ex membri vengono bloccati automaticamente dal giorno dopo l’uscita; i loro dati restano conservati.",
     "rulesTitle": "Termini",
     "rules": {
       "submissions_months": {
@@ -263,7 +373,6 @@
       "years": "Anni"
     },
     "valueRange": "Numero intero da 1 a {max}",
-    "autoApply": "Applicare automaticamente le proposte per consegne ed ex membri",
     "autoApplyHint": "Le immagini della galleria restano sempre una proposta. Ogni azione compare nella cronologia.",
     "save": "Salva",
     "saved": "Conservazione salvata.",
@@ -272,16 +381,47 @@
     "proposalsTitle": "Proposte",
     "refresh": "Verifica ora",
     "empty": "Nessuna proposta aperta.",
-    "kind": {
-      "submission_upload": "Consegne ({count})",
-      "gallery_image": "Immagini della galleria ({count})"
-    },
     "unnamed": "Senza nome",
-    "selectAll": "Seleziona tutto",
     "dismiss": "Scarta",
     "apply": "Applica",
-    "applyConfirm": "{count, plural, one {Applicare una proposta?} other {Applicare # proposte?}} Consegne e immagini della galleria vengono eliminate definitivamente, i membri disattivati.",
-    "decided": "{done} eseguite, {failed} non riuscite."
+    "decided": "{done} eseguite, {failed} non riuscite.",
+    "autoApplySubmissions": "Applica automaticamente le proposte per le consegne",
+    "suffix": {
+      "submissions_months": "dopo la scadenza",
+      "unlinked_gallery_years": "dopo lo scatto"
+    },
+    "formerTitle": "Ex membri",
+    "formerText": "Vengono bloccati automaticamente dal giorno dopo l’uscita. I loro dati restano – non serve alcun termine.",
+    "proposalsHint": "hocX controlla ogni giorno. «Controlla ora» calcola subito le proposte, ma non applica nulla.",
+    "refreshed": "{count, plural, one {Controllato: # proposta aperta.} other {Controllato: # proposte aperte.}}",
+    "refreshedNone": "Controllato: nessuna proposta.",
+    "filter": {
+      "all": "Tutte",
+      "submission_upload": "Consegne",
+      "gallery_image": "Immagini della galleria"
+    },
+    "kindLabel": {
+      "submission_upload": "Consegna",
+      "gallery_image": "Immagine della galleria"
+    },
+    "columns": {
+      "select": "Selezione",
+      "entry": "Voce",
+      "kind": "Tipo",
+      "referenceDate": "Data di riferimento"
+    },
+    "selectItem": "Seleziona {label}",
+    "selectionLabel": "Proposte selezionate",
+    "selectedCount": "{count} selezionate",
+    "selectAllCount": "Seleziona tutte ({count})",
+    "selectNone": "Annulla selezione",
+    "applyTitle": "{count, plural, one {Applicare una proposta?} other {Applicare # proposte?}}",
+    "applySubmissions": "{count, plural, one {# consegna: i file e le anteprime vengono eliminati definitivamente.} other {# consegne: i file e le anteprime vengono eliminati definitivamente.}}",
+    "applyGallery": "{count, plural, one {# immagine della galleria viene eliminata definitivamente.} other {# immagini della galleria vengono eliminate definitivamente.}}",
+    "applyIrreversible": "Non si può annullare. Ogni applicazione è registrata nella cronologia.",
+    "applyConfirmLabel": "Elimina definitivamente",
+    "dismissTitle": "{count, plural, one {Scartare una proposta?} other {Scartare # proposte?}}",
+    "dismissConfirm": "Le voci restano e non verranno riproposte."
   },
   "eventFields": {
     "eyebrow": "Campi speciali degli eventi",
@@ -368,7 +508,9 @@
       "album_partner": "Album condiviso",
       "submission_access": "Consegna personale",
       "claude_connection": "Claude",
-      "caldav_connection": "Promemoria"
+      "caldav_connection": "Dispositivi (calendario)",
+      "account_email_change": "E-mail di accesso",
+      "account_login_confirm": "Accesso"
     },
     "reason": {
       "share_files": "Link pubblico a {count, plural, one {# file} other {# file}}",
@@ -383,7 +525,9 @@
       "unknown": "Accesso pubblico (nuovo tipo)",
       "submission_access": "Link personale di {person} per «{assignment}»: {level, select, manage {visualizzare, ritirare e riconsegnare} other {visualizzare}}",
       "claude_connection": "Connessione Claude «{name}» di {person} (sola lettura: {areas}){status, select, pending { – non ancora collegata} other {{hasClient, select, yes { – collegata a {client}} other {}}}}",
-      "caldav_connection": "Compiti sul dispositivo «{device}» di {person} ({scope, select, all {tutti quelli visibili} other {propri}}{tags, select, 0 {} other {, con filtro tag}}; {write, select, 1 {spuntare consentito} other {sola lettura}})"
+      "caldav_connection": "{events, select, 1 {Appuntamenti (sola lettura)} other {}}{events, select, 1 {{todos, select, 1 { e } other {}}} other {}}{todos, select, 1 {{events, select, 1 {compiti} other {Compiti}} ({scope, select, all {tutti quelli visibili} other {propri}}{tags, select, 0 {} other {, con filtro tag}}; {write, select, 1 {spuntare consentito} other {sola lettura}})} other {}} sul dispositivo «{device}» di {person}",
+      "account_email_change": "Link per confermare la nuova e-mail di accesso di {person}{sent, select, 0 { (in fase di invio)} other {}}",
+      "account_login_confirm": "Link per confermare l’accesso di {person}{sent, select, 0 { (in fase di invio)} other {}}"
     },
     "expiry": {
       "date": "fino al {date}",
@@ -578,12 +722,74 @@
     "builtinIntro": "Questi sinonimi valgono sempre (vita associativa, termini svizzeri, tedesco/inglese/francese/italiano)."
   },
   "externalSources": {
-    "eyebrow": "Collegamenti",
-    "intro": "Porta in hocX dati da altri servizi: il programma di un campo eCamp come attività (le foto vengono associate in base all’ora di scatto e si possono poi cercare) oppure festività e vacanze scolastiche come eventi.",
+    "intro": "Servizi da cui hocX recupera regolarmente attività e appuntamenti.",
+    "sections": {
+      "activities": "Attività per le foto",
+      "events": "Appuntamenti"
+    },
+    "table": {
+      "connection": "Connessione",
+      "state": "Stato",
+      "lastSync": "Ultima sincronizzazione",
+      "actions": "Azioni",
+      "details": "Dettagli di {name}",
+      "lastSyncShort": "Ultima sincronizzazione: {time}"
+    },
+    "syncNowFor": "Sincronizza {name} ora",
+    "uploadAgainFor": "Carica il file del programma per {name}",
+    "edit": {
+      "open": "Modifica",
+      "access": "Accesso",
+      "selection": "Selezione",
+      "sync": "Sincronizzazione",
+      "current": "Attuale",
+      "onceAccess": "Con «Usa solo una volta» accedi a eCamp a ogni sincronizzazione. Per la sincronizzazione automatica scegli qui sotto «Memorizza la password in hocX».",
+      "sourceOn": "Incluso nella sincronizzazione",
+      "noSources": "Nessun campo in questa connessione."
+    },
+    "drawer": {
+      "upcoming": "Prossime voci",
+      "upcomingEmpty": "Nessun'altra voce nel periodo.",
+      "modified": "modificato a mano",
+      "holidayNote": "Gli appuntamenti modificati o eliminati a mano restano invariati. Le voci rimosse scompaiono dopo due sincronizzazioni.",
+      "history": "Cronologia",
+      "historyEmpty": "Nessuna sincronizzazione registrata.",
+      "loading": "Caricamento …",
+      "loadFailed": "Impossibile caricare.",
+      "columns": {
+        "date": "Data",
+        "entry": "Appuntamento",
+        "time": "Ora",
+        "trigger": "Avvio",
+        "result": "Risultato",
+        "activity": "Attività"
+      }
+    },
+    "run": {
+      "trigger": {
+        "auto": "Automatico",
+        "manual": "A mano",
+        "setup": "Configurazione",
+        "upload": "File del programma"
+      },
+      "noChange": "nessuna modifica",
+      "changesShort": "+{created} · ~{updated} · −{deleted}",
+      "changes": "{created} nuovi, {updated} modificati, {deleted} rimossi",
+      "failed": {
+        "auth_failed": "Accesso rifiutato",
+        "auth_failed_paused": "Accesso rifiutato",
+        "network": "Non raggiungibile",
+        "server_error": "Errore del servizio",
+        "throttled": "Troppe richieste",
+        "access_denied": "Nessun accesso",
+        "not_found": "Non trovato",
+        "default": "Non riuscita"
+      }
+    },
     "add": "Collega fonte",
     "openActivities": "Vedi attività",
     "emptyTitle": "Nessuna fonte collegata",
-    "emptyText": "Collega qui sotto una fonte: un campo eCamp affinché hocX ne recuperi il programma come attività, oppure «Festività e vacanze scolastiche» per la tua regione. Puoi anche creare attività a mano o tramite CSV.",
+    "emptyText": "Scegli cosa deve recuperare hocX per voi. Attività e appuntamenti si possono anche creare a mano.",
     "providerLine": "{provider} ({host})",
     "status": {
       "active": "Attiva",
@@ -592,7 +798,8 @@
       "error": "Errore",
       "disabled": "Disattivata",
       "unknown": "Sconosciuto",
-      "syncing": "Sincronizzazione in corso"
+      "syncing": "Sincronizzazione in corso",
+      "lastFailed": "Ultima sincronizzazione non riuscita"
     },
     "mode": {
       "once": "Sincronizzazione manuale",
@@ -612,12 +819,14 @@
       "creatorGone": "Account non più presente",
       "photos": "Foto associate",
       "photosValue": "{count, plural, =0 {nessuna foto} one {# foto} other {# foto}}",
-      "fileOnly": "Solo tramite file del programma"
+      "fileOnly": "Solo tramite file del programma",
+      "state": "Stato",
+      "sync": "Sincronizzazione",
+      "account": "Account eCamp"
     },
     "syncNow": "Sincronizza ora",
     "syncing": "Sincronizzazione …",
     "uploadAgain": "Carica file del programma",
-    "settings": "Impostazioni",
     "disconnect": "Scollega",
     "cancel": "Annulla",
     "save": "Salva",
@@ -633,8 +842,8 @@
     "syncDescription": "Accedi a eCamp per «{name}». La password viene eliminata dopo la sincronizzazione.",
     "uploadTitle": "Carica file del programma",
     "editTitle": "Modifica connessione",
-    "disconnectTitle": "Rimuovi connessione",
-    "disconnectDescription": "«{name}» ({provider}) verrà scollegato. Una password salvata viene eliminata subito.",
+    "disconnectTitle": "Scollegare «{name}»?",
+    "disconnectDescription": "Una password memorizzata viene eliminata subito.",
     "disconnectKeep": "Mantieni le attività",
     "disconnectKeepHint": "Le attività restano come attività proprie; le foto restano associate.",
     "disconnectDeleteHint": "Le attività di questa connessione e i loro collegamenti alle foto vengono eliminati. Le foto restano.",
@@ -709,43 +918,15 @@
     "title": "Fonti esterne",
     "providerDisabledLong": "Il collegamento a {provider} è disattivato su questa installazione. Le attività esistenti restano.",
     "providerDisabledCard": "{provider} è disattivato su questa installazione. Le attività restano, la sincronizzazione non è possibile.",
-    "how": {
-      "label": "Come funziona",
-      "connect": {
-        "title": "Collega una fonte",
-        "text": "Un campo eCamp con il tuo accesso eCamp o un file del programma, oppure festività e vacanze scolastiche per paese, cantone e comune."
-      },
-      "fetch": {
-        "title": "Recupera i dati",
-        "text": "I blocchi del programma arrivano come attività con ora e luogo, festività e vacanze come eventi. hocX sincronizza regolarmente."
-      },
-      "find": {
-        "title": "Usa",
-        "text": "Le foto finiscono nell’attività giusta grazie all’ora di scatto; le festività compaiono nell’elenco degli eventi e, se vuoi, nell’abbonamento al calendario."
-      }
-    },
-    "connectedTitle": "Fonti collegate",
-    "filterAll": "Tutte",
     "catalog": {
-      "title": "Aggiungi fonte",
-      "intro": "Il servizio fornisce attività con ora e luogo. Come hocX accede lo scegli durante il collegamento.",
-      "available": "Disponibile",
-      "disabled": "Disattivato",
-      "authLabel": "Accesso",
-      "authLogin": "Accesso con account",
-      "authFile": "File del programma",
-      "connections": "{count, plural, one {# collegamento} other {# collegamenti}}",
-      "notConnected": "Non ancora collegato",
       "connect": "Collega",
       "connectProvider": "Collega {provider}"
     },
     "privacyNote": "Solo le persone con il diritto «Gestire le fonti esterne» vedono questa pagina. hocX non mostra né registra mai le password di altri servizi. Gli accessi salvati sono cifrati e vengono eliminati subito quando scolleghi.",
     "connectedToast": "Collegamento configurato.",
     "enterPassword": "Inserisci password",
-    "sourcesHead": "Fonti in questo collegamento",
     "inSync": "Nella sincronizzazione",
     "sourceOff": "Disattivato – saltato durante la sincronizzazione",
-    "lastAt": "ultima volta {time}",
     "opensInNewTab": "(si apre in una nuova scheda)",
     "sourceInSync": "Includi «{title}» nella sincronizzazione",
     "providers": {
@@ -753,13 +934,14 @@
         "name": "eCamp",
         "mark": "eC",
         "brings": "Programma del campo: ogni blocco del programma diventa un’attività con ora e luogo.",
-        "sourcesHead": "Campi in questo collegamento"
+        "sourcesHead": "Campi in questo collegamento",
+        "auth": "Accesso eCamp o file del programma"
       },
       "openholidays": {
         "name": "Festività e vacanze scolastiche",
         "mark": "FV",
         "brings": "Giorni festivi e vacanze scolastiche del tuo cantone come appuntamenti – aggiornati automaticamente.",
-        "sourcesHead": "Calendari in questa connessione"
+        "auth": "Dati pubblici, senza accesso"
       }
     },
     "syncWithLogin": "Accedi e sincronizza",
@@ -793,14 +975,14 @@
       "stepsLabel": "Passaggi",
       "stepOf": "Passaggio {step} di {count}:",
       "steps": {
-        "way": "Metodo",
-        "login": "Accesso",
-        "camp": "Campo",
         "sync": "Sincronizzazione",
-        "file": "File del programma",
-        "done": "Fatto"
+        "source": "Fonte",
+        "access": "Accesso",
+        "selection": "Selezione",
+        "preview": "Anteprima",
+        "result": "Risultato"
       },
-      "wayLegend": "Come deve recuperare hocX il programma?",
+      "wayLegend": "Come recupera hocX il programma?",
       "wayLoginHint": "hocX accede a {host} e recupera il programma. Se vuoi, sincronizza automaticamente.",
       "wayFileHint": "Senza password: salvi i dati del programma nel browser e li carichi qui. Sincronizzazione solo manuale.",
       "noPasswordTitle": "Accedi a eCamp con MiData, Google, cevi.db o jubla.db?",
@@ -812,32 +994,58 @@
       "nameHint": "Lascia vuoto per usare il nome dal file.",
       "resultLabel": "Risultato",
       "newActivities": "Nuove attività",
-      "source": "Fonte",
       "photosHint": "appena ci sono foto",
       "doneText": "Collegamento configurato. Le attività sono pronte; le foto con un’ora di scatto corrispondente vengono associate.",
       "back": "Indietro",
       "next": "Avanti",
       "showCamps": "Mostra i miei campi",
-      "connectAndSync": "Collega e sincronizza",
       "readProgram": "Importa programma",
       "finish": "Fatto",
-      "rateLimitNote": "Al massimo 5 accessi ogni 10 minuti."
+      "rateLimitNote": "Al massimo 5 accessi ogni 10 minuti.",
+      "heading": {
+        "source": "Da dove devono arrivare i dati?",
+        "access": "Come accede hocX ai dati?",
+        "selection": "Cosa deve recuperare hocX?",
+        "sync": "Come deve sincronizzare hocX?",
+        "preview": "Ecco cosa recupera hocX",
+        "result": "Ecco cosa ha recuperato hocX"
+      },
+      "kind": {
+        "activities": "Attività",
+        "events": "Appuntamenti"
+      },
+      "summary": {
+        "title": "Riepilogo",
+        "source": "Fonte",
+        "access": "Accesso",
+        "selection": "Selezione",
+        "sync": "Sincronizzazione",
+        "activities": "Attività",
+        "events": "Appuntamenti",
+        "login": "Accesso eCamp",
+        "file": "File del programma",
+        "fromFile": "dal file del programma",
+        "once": "con un clic",
+        "stored": "automatica, {interval}",
+        "fileSync": "tramite file del programma",
+        "public": "{country} · pubblico",
+        "weekly": "settimanale · {mode}",
+        "modeInfo": "solo informativo",
+        "modeEvents": "appuntamenti normali"
+      },
+      "toPreview": "Anteprima",
+      "connectAndFetch": "Collega e recupera",
+      "fileSelection": "hocX riconosce il campo dal file del programma. Se hai indicato sopra l'indirizzo del campo, vale quello.",
+      "fileRhythm": "Solo a mano: per una nuova versione carica di nuovo il file del programma.",
+      "firstEntries": "Prime voci",
+      "campDays": "Giorni di campo",
+      "photosMatchable": "Foto assegnabili",
+      "stepCounter": "Passo {step} di {count}"
     },
     "holidays": {
-      "authPublic": "Dati pubblici, senza accesso",
-      "authEvents": "Come appuntamenti «Festività e vacanze»",
       "license": "Dati: OpenHolidays API (ODbL)",
       "createdToast": "{count, plural, =0 {Collegato, ancora nessun appuntamento nel periodo.} one {Collegato: # appuntamento importato.} other {Collegato: # appuntamenti importati.}}",
       "keptToast": "{count, plural, one {# appuntamento modificato a mano è rimasto invariato.} other {# appuntamenti modificati a mano sono rimasti invariati.}}",
-      "createTitle": "Configura festività e vacanze scolastiche",
-      "editTitle": "Modifica festività e vacanze scolastiche",
-      "intro": "Recupera festività e vacanze scolastiche dall'OpenHolidays API e le crea come appuntamenti – per l'anno in corso e i due successivi.",
-      "guide": {
-        "label": "Come funziona",
-        "where": "Scegli paese e cantone/i; per feste locali (p. es. Sechseläuten) anche il comune.",
-        "what": "Scegli cosa vuoi: festività, vacanze scolastiche, festività facoltative o bancarie.",
-        "sync": "hocX sincronizza ogni settimana. Gli appuntamenti che modifichi a mano restano come li hai modificati."
-      },
       "country": "Paese",
       "loading": "Caricamento …",
       "suggested": "Proposto in base ai luoghi delle foto dell'associazione.",
@@ -880,7 +1088,6 @@
       "previewLoading": "Caricamento anteprima …",
       "previewDays": "{count, plural, one {# giorno} other {# giorni}}",
       "previewEvents": "{count, plural, one {# appuntamento} other {# appuntamenti}}",
-      "previewFirst": "Prossime voci",
       "previewEmpty": "Per questa selezione non ci sono voci nel periodo.",
       "previewAnnounce": "{count, plural, one {Anteprima: # appuntamento} other {Anteprima: # appuntamenti}}",
       "previewError": "Impossibile caricare l'anteprima.",
@@ -893,9 +1100,7 @@
       "factEvents": "Appuntamenti",
       "factEventsValue": "{count, plural, one {# appuntamento} other {# appuntamenti}}",
       "factModified": "Modificati a mano",
-      "factRegions": "Regioni",
-      "factKinds": "Tipi",
-      "disconnectDescription": "«{name}» verrà scollegato. hocX non sincronizzerà più nulla.",
+      "disconnectDescription": "Dopo, hocX non sincronizza più nulla.",
       "disconnectLegend": "{count, plural, =0 {Cosa succede agli appuntamenti?} one {Cosa succede al # appuntamento?} other {Cosa succede ai # appuntamenti?}}",
       "disconnectKeep": "Mantieni gli appuntamenti",
       "disconnectKeepHint": "Restano come appuntamenti propri e non vengono più aggiornati.",
@@ -903,6 +1108,14 @@
       "disconnectDeleteHint": "Gli appuntamenti modificati a mano e quelli con verbale, consegne o foto restano comunque.",
       "disconnectAndKeep": "Scollega, mantieni appuntamenti",
       "disconnectAndDelete": "Scollega ed elimina appuntamenti",
+      "access": "Accesso",
+      "accessValue": "Nessuno – dati pubblici dell'API OpenHolidays (ODbL).",
+      "regionsHelpNone": "Senza cantone hocX recupera solo i giorni festivi nazionali. Per le vacanze scolastiche serve almeno un cantone.",
+      "rhythm": "Ritmo",
+      "rhythmValue": "Settimanale, per l'anno in corso e i due successivi. Gli appuntamenti modificati a mano restano invariati.",
+      "localsCount": "{count, plural, one {+ # comune} other {+ # comuni}}",
+      "factSelection": "Selezione",
+      "factMode": "Visualizzazione",
       "errors": {
         "bad_request": "L'OpenHolidays API ha rifiutato la richiesta.",
         "bad_response": "L'OpenHolidays API ha risposto in modo inatteso.",
@@ -956,7 +1169,24 @@
       "account": "Account",
       "role": "Ruolo",
       "document": "Documento"
-    }
+    },
+    "cardTitle": "Contratto sul trattamento dei dati (CTD)",
+    "acceptTitle": "Accettare il contratto?",
+    "facts": {
+      "status": "Stato",
+      "version": "Versione attuale",
+      "acceptedBy": "Accettato da",
+      "acceptedAt": "Il"
+    },
+    "versionValue": "{version} · valida dal {date}",
+    "acceptedByValue": "{name} ({role})",
+    "whatsNew": "Cosa c’è di nuovo?",
+    "validFrom": "Valido dal {date}",
+    "whatsNewTitle": "Novità nella versione {version}",
+    "whatsNewText": "Finora la vostra organizzazione ha accettato la versione {previous}; resta valida fino all’accettazione. Le modifiche sono nel testo del contratto qui sotto.",
+    "whatsNewPrevious": "Finora la vostra organizzazione ha accettato la versione {previous}; resta valida fino all’accettazione.",
+    "documentLabel": "Testo del contratto",
+    "hashLabel": "Checksum del testo (SHA-256)"
   },
   "mediaSettings": {
     "title": "Video",

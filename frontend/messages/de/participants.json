@@ -234,7 +234,16 @@
     "unsavedCount": "{count, plural, one {# ungespeicherte Änderung} other {# ungespeicherte Änderungen}}",
     "savedCheck": "✓ Gespeichert",
     "activeMemberOn": "Erscheint in Listen, kann sich anmelden.",
-    "activeMemberOff": "Ausgeblendet in Listen, Login gesperrt."
+    "activeMemberOff": "Ausgeblendet in Listen, Login gesperrt.",
+    "emailLoginChangedConfirm": "Neue Login-Adresse – sie gilt erst, wenn die Person den Link an diese Adresse bestätigt. Bis dahin gilt {email}, sie bekommt einen Hinweis.",
+    "emailLoginHelpConfirm": "Ist auch die Login-Adresse. Eine neue Adresse gilt erst nach Bestätigung per Link.",
+    "emailPending": "Ausstehend: {email} – wartet auf Bestätigung (Link gültig bis {expires}).",
+    "emailPendingQueued": "Ausstehend: {email} – Bestätigungslink wird gerade versendet.",
+    "emailPendingCancel": "Änderung verwerfen",
+    "emailPendingCancelled": "Ausstehende Änderung der Login-Adresse verworfen",
+    "emailPendingToast": "Bestätigungslink an {email} verschickt. Die Login-Adresse ändert sich erst nach der Bestätigung.",
+    "loginConfirmSentToast": "Bestätigungslink an {email} verschickt. Der Login wird aktiv, sobald die Person ihre Adresse bestätigt.",
+    "passwordDescriptionConfirm": "Teile das Passwort der Person sicher mit. Der Login wird erst aktiv, wenn sie den Link in der Mail an ihre Adresse bestätigt. Einfacher ist eine Einladung per E-Mail."
   },
   "newMember": {
     "description": "Die Person erscheint danach in der Mitgliederliste. Ohne Einladung bleibt sie Mitglied ohne Login.",
@@ -282,8 +291,7 @@
       "not_found": "nicht gefunden",
       "failed": "fehlgeschlagen",
       "protected": "Schutzregel, z. B. letzter Admin",
-      "user_limit": "Benutzerlimit erreicht",
-      "email_taken": "E-Mail wird schon für einen Login verwendet"
+      "user_limit": "Benutzerlimit erreicht"
     }
   }
 }

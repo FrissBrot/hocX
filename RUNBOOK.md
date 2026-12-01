@@ -1165,7 +1165,9 @@ Auch das PDF nach dem Abschliessen eines Protokolls ist ein Auftrag (übersteht 
 | `SECURITY_FAILED_LOGINS_WARNING` / `_CRITICAL` (50/200 in 15 min), `SECURITY_FAILED_LOGINS_PER_ACCOUNT` (20 in 15 min), `SECURITY_EXPORTS_PER_HOUR` (3), `SECURITY_ALERT_ADMIN_LOGINS` (false) | Schwellen des Checks «security» in `/admin/system` und ntfy |
 | `GALLERY_UPLOAD_CONCURRENCY` (2) / `GALLERY_UPLOAD_SLOT_WAIT_SECONDS` (60) | gleichzeitige Galerie-Uploads je Backend-Worker, Wartezeit auf einen Platz |
 | `CLOUD_IMPORT_MAX_JOB_FILES` (50000) / `CLOUD_IMPORT_MAX_JOB_BYTES` (107374182400 = 100 GiB) | Obergrenzen je Datei-Import (Mandanten › Dateien › Importieren); höchstens die Standardwerte. Einzeldateien behalten die Upload-Grenzen (20 MB Dokument, 100 MB Bild), ZIP-Archive je bis 10 GiB. Import-Uploads (`/api/cloud-import/uploads/`) nutzen dieselbe Upload-Annahme wie die Galerie (`GALLERY_UPLOAD_CONCURRENCY`, eigene Plätze) und stagen unter `UPLOAD_ROOT/_staging/cloud-import/<Auftrag>`; verarbeitet wird im job-worker (Job `cloud_import`) |
-| `ABGABEBOX_UPLOAD_CONCURRENCY` (2) / `ABGABEBOX_UPLOAD_SLOT_WAIT_SECONDS` (120) | gleichzeitige öffentliche Uploads je Abgabebox-Worker (je bis 150 MiB im Speicher) |
+| `ABGABEBOX_UPLOAD_CONCURRENCY` (2) / `ABGABEBOX_UPLOAD_SLOT_WAIT_SECONDS` (120) | gleichzeitige öffentliche Uploads je Abgabebox-Worker (seit 1.10 Datei für Datei auf der Platte im /tmp-Volume, bis 2 GiB je Anfrage, im Speicher höchstens ein Bild) |
+| `ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE` (4) / `ABGABEBOX_UPLOAD_SLOTS_PER_LINK` (8) / `ABGABEBOX_UPLOAD_MAX_RECEIVING` (32) / `ABGABEBOX_UPLOAD_MAX_SECONDS` (3600) / `ABGABEBOX_UPLOAD_MIN_BYTES_PER_SECOND` (32768) | Abgabebox-Schutz (1.10): gleichzeitige Empfänge je Absender (IPv4 bzw. IPv6-/64), je Abgabe-Link und plattformweit über alle Worker (weitere bekommen 503 und versuchen es selbst erneut; `ABGABEBOX_UPLOAD_CONCURRENCY` gilt nur noch der Verarbeitung nach dem Empfang, ein langsamer Absender hält keinen dieser Plätze), Gesamtfrist eines Uploads und Mindestrate nach einer Minute Anlauf (sonst 408). Link und Sicherheitscheck werden vor dem Body geprüft (Header `X-Abgabebox-Captcha-Session`), Platz wird plattformweit inkl. Staging zugesagt (1 GiB bleibt frei), Staging-Reste älter als 2 h räumt der Quarantäne-Cleanup weg |
+| `ABGABEBOX_LARGE_SCAN_WAIT_SECONDS` (60) | so lange wartet ein Abgabebox-Upload auf den plattformweiten Slot für Videos über 100 MB, danach bleibt das Video in der Quarantäne und `abgabebox_rescan` prüft es |
 | `DOCUMENT_RENDER_CONCURRENCY` (2) | Typst-Compiles je Prozess (Backend: Vorschau; Job-Worker: PDF-Aufträge) |
 | `BACKUP_HEAVY_WINDOW_HOURS` (`1-5`) | lokales Zeitfenster (Europe/Zurich) für Backup-Verify und Restore-Test; der Backup-Worker läuft mit niedriger CPU-Priorität |
 
@@ -2469,8 +2471,11 @@ ist besser als eine vollständige späte.
    - an jeden betroffenen Verein (Mustertext 28.8.1), an die Admin-Konten des Vereins und, falls
      hinterlegt, an dessen Datenschutzkontakt. Empfänger je Verein aus der Admin-Konsole; je
      Verein eine eigene Nachricht (nie mehrere Vereine in einer Mail, kein offenes CC).
-     Einen automatischen Versand aus der Konsole gibt es noch nicht; der Versand erfolgt von
-     `[Absenderadresse]`.
+     Seit 1.10 direkt aus dem Verzeichnis: Konsole › Einstellungen › Datenschutzverletzungen ›
+     Eintrag › «Organisationen benachrichtigen» (Text vorausgefüllt mit 28.8.1, je Verein eigene
+     Pflichtmitteilung an die Konten mit «Einstellungen verwalten», Passkey, Audit
+     `admin.privacy_breach_tenants_notified` ohne Text). Ein Datenschutzkontakt des Vereins
+     ausserhalb dieser Konten wird weiterhin von `[Absenderadresse]` angeschrieben.
    - für eigene Daten des Betreibers: Meldung an den EDÖB über dessen Meldeportal bzw. an die
      zuständige EU-Aufsichtsbehörde, Information der Betroffenen (28.8.2).
 8. **Nachmelden**, sobald neue Erkenntnisse vorliegen (Umfang, Ursache, Massnahmen), bis der
@@ -2536,14 +2541,23 @@ Abs. 3; DSGVO Art. 34 Abs. 2). Keine Angaben, die den Angriff erleichtern oder D
 
 ### 28.6 Verzeichnis der Verletzungen
 
-Für **1.8** ist ein Verzeichnis der Datenschutzverletzungen im Plattform-Admin geplant. **Bis
-dahin** wird das Verzeichnis mit der Vorlage unten ausserhalb der Anwendung geführt; bestehende
-Einträge werden später übernommen.
+Seit **1.10** in der Konsole: Einstellungen › **Datenschutzverletzungen** (`/admin/privacy-breaches`,
+nur Owner; Erfassen, Ändern und Melden mit Passkey `privacy-breach`; jedes Ändern, Melden und
+Öffnen eines Eintrags im Audit-Log `admin.privacy_breach_*`, Freitexte nie im Audit). Eine Zeile je
+Verletzung bzw. Verdacht, Nummer `JJJJ-NNN` automatisch; ein nicht bestätigter Verdacht wird mit
+Status «Kein Datenschutzfall» abgeschlossen, nicht gelöscht. Felder wie die Vorlage unten; die
+Konsole zeigt die Frist von 48 Stunden gegenüber den Vereinen (Kennzahl «Frist verpasst») und
+erzeugt die Mustertexte 28.8 aus dem Eintrag. Betroffene Vereine bleiben mit Namen im Eintrag,
+auch wenn der Verein gelöscht wird.
 
-Geführt von der Vorfallleitung **ausserhalb der Anwendung** an `[Ablageort, zugriffsbeschränkt]`,
-eine Zeile je Verletzung bzw. Verdacht. Das Verzeichnis enthält **keine** Personendaten der
-Betroffenen (nur Kategorien und Zahlen). Aufbewahrung: mindestens 2 Jahre ab der Meldung
-(DSV Art. 15 Abs. 4), praktisch `[Frist, z. B. 5 Jahre]`. Vorlage:
+Das Verzeichnis enthält **keine** Personendaten der Betroffenen (nur Kategorien und Zahlen).
+**Aufbewahrung:** 5 Jahre ab dem letzten der Zeitpunkte Abschluss, Meldung an die Behörde,
+Information der Betroffenen, Meldung an einen Verein (DSV Art. 15 Abs. 4 verlangt mindestens 2
+Jahre ab der Meldung); danach löscht der Job `privacy_breach_retention` (täglich) den Eintrag.
+Offene Einträge werden nie gelöscht. Einträge, die vor 1.10 ausserhalb der Anwendung geführt
+wurden, von Hand übertragen.
+
+Vorlage (Felder des Verzeichnisses):
 
 | Nr. | Entdeckt am (Datum, Zeit) | Eingetreten (von-bis) | Gemeldet durch / erkannt über | Art der Verletzung | Betroffene Vereine | Datenkategorien | Anzahl Personen / Datensätze (ca.) | Ursache | Folgen und Risiko (tief/mittel/hoch, Begründung) | Sofortmassnahmen | Meldung an Vereine (Datum, Zeit) | Meldung an Behörde (welche, Datum) oder Grund für Verzicht | Information Betroffener (Datum) oder Grund für Verzicht | Verweis Belege (Vorfall-Nr., Backup, Log-Auszug) | Massnahmen gegen Wiederholung | Abgeschlossen am | Verantwortlich |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -2646,9 +2660,9 @@ Verwendet der Betreiber für eigene Daten; Vereine können den Text als Vorlage 
   Erreichbarkeit ausserhalb der Arbeitszeit regeln.
 - Einmal jährlich eine Trockenübung mit einem erfundenen Fall: Einstufen, Belege sichern,
   Verzeichniseintrag, Meldung an einen Testverein. Datum und Erkenntnisse festhalten: `[Datum]`.
-- Geplant für 1.8: Verzeichnis der Datenschutzverletzungen im Plattform-Admin (28.6). Weiter offen
-  (Produkt): Datenschutzkontakt je Verein, Versand der Vorfallmeldung an die Vereins-Admins aus der
-  Konsole, Vorfalltypen ausserhalb des Anmeldeschutzes.
+- Seit 1.10: Verzeichnis der Datenschutzverletzungen und Versand der Vorfallmeldung an die
+  Vereins-Admins aus der Konsole (28.6, 28.3 Schritt 7). Weiter offen (Produkt):
+  Datenschutzkontakt je Verein, Vorfalltypen ausserhalb des Anmeldeschutzes.
 
 ## 29. Rechtliches: Auftragsbearbeitungsvertrag und Unterauftragsbearbeiter (1.7)
 
@@ -2660,7 +2674,9 @@ owner; Ändern mit Passkey `platform-settings`, jede Änderung im Audit-Log `adm
 1. Der Text liegt als **Entwurf** im Repository: `docs/legal/avv-entwurf.md`. Platzhalter füllen und
    **juristisch prüfen lassen**. Ohne Prüfung nichts veröffentlichen.
 2. «Neuer Entwurf»: Versionsnummer (z. B. `1.0`), Gültig-ab-Datum, Titel, geprüften Text einfügen,
-   als Quelle Pfad und Commit des Dokuments angeben. Entwürfe sind für Vereine unsichtbar und lassen
+   als Quelle Pfad und Commit des Dokuments angeben. Ab 1.10 optional «Was ist neu?»: kurze Übersicht der Änderungen
+   gegenüber der letzten Version in einfachen Worten (erscheint im Popup, in der Mail und in den
+   Datenschutz-Einstellungen; nach dem Veröffentlichen unveränderlich). Entwürfe sind für Vereine unsichtbar und lassen
    sich ändern oder löschen.
 3. **Veröffentlichen** ist der Schalter, ab dem Vereine die Version sehen (ab dem Gültig-ab-Datum)
    und annehmen können. Nicht umkehrbar; der Text ist danach unveränderlich (auch in der Datenbank
@@ -2669,6 +2685,13 @@ owner; Ändern mit Passkey `platform-settings`, jede Änderung im Audit-Log `adm
    Gespeichert werden Version, Zeitpunkt, Konto (nur die ID), Rolle und die Prüfsumme des Texts
    (`tenant_dpa_acceptance`, mandantengetrennt mit RLS). Eine fehlende Annahme sperrt nichts; nach
    einer neuen Version sehen die Vereine einen Hinweis.
+   **Seit 1.10:** Beim Veröffentlichen geht standardmässig eine Pflichtmitteilung per E-Mail an alle
+   Konten mit «Einstellungen verwalten» (Schalter im Dialog, Empfängerzahl vorab; Audit
+   `admin.dpa_version_published` mit `notified`). Ab dem Gültig-ab-Datum sehen diese Konten beim
+   Öffnen von hocX ein Popup «Ansehen und annehmen» / «Später»; «Später» gilt bis zur nächsten
+   Sitzung, das Popup kommt wieder, bis der Verein angenommen hat. Bis dahin gilt die zuletzt
+   angenommene Fassung weiter (Vertragsversion ≠ Softwareversion). Die Mail entfällt beim Versand,
+   wenn der Verein schon angenommen hat.
 5. «Annahmen je Verein» zeigt, wer die aktuelle, eine ältere oder keine Version angenommen hat.
    Nachfassen erfolgt ausserhalb der Anwendung.
 
@@ -2696,7 +2719,10 @@ Datenschutz-Audit 2026-11-28, LEG-004. Öffentliche Seite `https://<TRAEFIK_WEBS
   Empfängerkreis (Zahl der Vereine und der Konten mit «Einstellungen verwalten») und nimmt optional
   das **Datum des Wechsels** und einen **kurzen Text** auf (bis 500 Zeichen, erscheint in der Mail
   als Mitteilung des Betreibers; keine Personendaten). Die Mail ist eine Pflichtmitteilung und geht
-  sofort raus; der Link zur Liste setzt `TRAEFIK_WEBSITE_DOMAIN` voraus.
+  sofort raus; der Link zur Liste setzt `TRAEFIK_WEBSITE_DOMAIN` voraus. Seit 1.10 sehen die
+  Empfänger zusätzlich beim nächsten Öffnen von hocX **einmal** ein Popup mit Datum und Text
+  (Schliessen = zur Kenntnis genommen, `legal_notice_ack`, Audit `legal.subprocessor_notice_acknowledged`);
+  nur die jüngste Information erscheint, ältere als 90 Tage nicht mehr.
 - **Ausstehende Information:** Wurde die Liste seit der letzten Information geändert, zeigt die
   Konsole einen Hinweis und der Systemcheck `subprocessor_notice` warnt (`/admin/system`, ntfy), bis
   «Vereine informieren» ausgelöst wurde.

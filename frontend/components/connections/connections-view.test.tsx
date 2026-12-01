@@ -44,6 +44,11 @@ function device(overrides: Partial<CalDavConnection> = {}): CalDavConnection {
     todo_scope: "all",
     filter_tags: [],
     allow_complete: true,
+    include_events: true,
+    include_todos: true,
+    event_list_name: "hocX – Termine (Verein)",
+    event_filter_tags: [],
+    include_holidays: true,
     write_state: "on",
     status: "active",
     created_at: "2026-11-29T10:00:00Z",
@@ -53,6 +58,7 @@ function device(overrides: Partial<CalDavConnection> = {}): CalDavConnection {
     server_url: "https://app.example/api/caldav/",
     principal_url: "https://app.example/api/caldav/principals/d1/",
     list_url: "https://app.example/api/caldav/calendars/d1/todos/",
+    events_url: "https://app.example/api/caldav/calendars/d1/events/",
     ...overrides,
   };
 }
@@ -89,7 +95,7 @@ describe("Mein Profil › Verbindungen", () => {
         claude={{ me: CLAUDE_OFF, connections: [] }}
       />,
     );
-    const calendar = screen.getByRole("region", { name: "Kalender-Abos" });
+    const calendar = screen.getByRole("region", { name: "Weitere Möglichkeiten: Kalender-Abo" });
     const todos = within(calendar).getByRole("listitem", { name: "Pendenzen" });
     expect(todos).toHaveTextContent("Nur meine Pendenzen · nur offene · Tags: Vorstand · nur Titel und Datum");
     expect(todos).toHaveTextContent(/Zuletzt abgerufen/);
@@ -100,6 +106,11 @@ describe("Mein Profil › Verbindungen", () => {
     // Gerät für Apple Erinnerungen: Daten inkl. Abhaken
     expect(screen.getByText("iPhone")).toBeInTheDocument();
     expect(screen.getByText(/Alle Pendenzen, die ich sehe · alle Tags · Abhaken erlaubt/)).toBeInTheDocument();
+    // 1.10: dasselbe Gerät zeigt auch die Termine (nur lesend)
+    expect(screen.getByText(/alle Tags · mit Ferien & Feiertagen · nur anschauen/)).toBeInTheDocument();
+    // Gerät zuerst, Kalender-Abo als «Weitere Möglichkeiten» danach
+    const order = [...document.querySelectorAll(".connections-kind")].map((element) => element.id);
+    expect(order.indexOf("connections-reminders")).toBeLessThan(order.indexOf("connections-calendar"));
 
     // Claude nicht freigegeben: kurze Zeile mit Grund, kein «Einrichten»
     const claudeLine = document.getElementById("connections-claude")!;
@@ -109,12 +120,12 @@ describe("Mein Profil › Verbindungen", () => {
 
   it("öffnet über «Einrichten» den Block mit offener Einrichtung und Fokus auf dem Block", async () => {
     render(<ConnectionsView initialFeeds={[]} permissions={READ} tenantName="Verein" caldavConnections={null} />);
-    expect(screen.queryByRole("region", { name: "Kalender-Abos" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Weitere Möglichkeiten: Kalender-Abo" })).toBeNull();
     const line = document.getElementById("connections-calendar")!;
     fireEvent.click(within(line).getByRole("button", { name: "Einrichten" }));
 
-    const calendar = await screen.findByRole("region", { name: "Kalender-Abos" });
-    await waitFor(() => expect(within(calendar).getByRole("heading", { name: "Kalender-Abos" })).toHaveFocus());
+    const calendar = await screen.findByRole("region", { name: "Weitere Möglichkeiten: Kalender-Abo" });
+    await waitFor(() => expect(within(calendar).getByRole("heading", { name: "Weitere Möglichkeiten: Kalender-Abo" })).toHaveFocus());
     expect(within(calendar).getAllByRole("button", { name: "Einrichtung ausblenden" })).toHaveLength(2);
     expect(within(calendar).getAllByRole("button", { name: "Abo erstellen" })[0]).toBeVisible();
   });
@@ -143,5 +154,15 @@ describe("Mein Profil › Verbindungen", () => {
   it("ohne Leserecht und ohne Claude: Hinweis statt leerer Seite", () => {
     render(<ConnectionsView initialFeeds={[]} permissions={[]} tenantName="Verein" />);
     expect(screen.getByText(/keine Verbindungen/)).toBeInTheDocument();
+  });
+
+  it("«Weitere Möglichkeiten» im Assistenten öffnet das Kalender-Abo", async () => {
+    render(<ConnectionsView initialFeeds={[]} permissions={READ} tenantName="Verein" caldavConnections={[]} />);
+    fireEvent.click(within(document.getElementById("connections-reminders")!).getByRole("button", { name: "Einrichten" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Abo-Link einrichten" }));
+    const calendar = await screen.findByRole("region", { name: "Weitere Möglichkeiten: Kalender-Abo" });
+    await waitFor(() => expect(within(calendar).getByRole("heading", { name: "Weitere Möglichkeiten: Kalender-Abo" })).toHaveFocus());
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

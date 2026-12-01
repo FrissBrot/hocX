@@ -222,7 +222,7 @@
     "claude_access": "Accès Claude"
   },
   "featureDescriptions": {
-    "finance": "Livre de caisse, cotisations et amendes",
+    "finance": "Caisse et amendes",
     "abgabebox": "Page de dépôt publique pour les remises des participants",
     "custom_domain": "Votre propre domaine au lieu du domaine standard hocX (configuré par hocX)",
     "verify_domain": "Votre propre domaine pour la vérification publique d'authenticité (p. ex. verify.club.ch)",

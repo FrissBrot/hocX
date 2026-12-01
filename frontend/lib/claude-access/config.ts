@@ -10,8 +10,12 @@ import {
   type ClaudeConnection,
   type ClaudeConnectionConfig,
   type ClaudeFilterOptions,
+  type EventFilter,
+  type FileFilter,
   type PhotoFilter,
   type ProtocolFilter,
+  type SubmissionFilter,
+  type TodoFilter,
 } from "@/lib/claude-access/types";
 
 /** Namensmaskierung Standard an (Entscheid 5). */
@@ -22,6 +26,39 @@ export function defaultProtocolFilter(): ProtocolFilter {
 export function defaultPhotoFilter(): PhotoFilter {
   return { album_ids: [], file_ids: [], sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: false };
 }
+
+export function defaultTodoFilter(): TodoFilter {
+  return { only_mine: false, only_open: true, tags_any: [], mask_names: true };
+}
+
+export function defaultEventFilter(): EventFilter {
+  return { date_from: null, date_to: null, tags_any: [], mask_names: true };
+}
+
+export function defaultFileFilter(): FileFilter {
+  return { sources: [], tags_any: [], file_ids: [], date_from: null, date_to: null, mask_names: true };
+}
+
+/** Abgaben: keine Vorauswahl - mindestens ein Auftrag muss gewählt werden (Plan 3). */
+export function defaultSubmissionFilter(): SubmissionFilter {
+  return { assignment_ids: [], mask_names: true };
+}
+
+const DEFAULT_FILTERS: { [K in ClaudeArea]: () => NonNullable<ClaudeConnectionConfig[K]> } = {
+  protocols: defaultProtocolFilter,
+  photos: defaultPhotoFilter,
+  files: defaultFileFilter,
+  submissions: defaultSubmissionFilter,
+  todos: defaultTodoFilter,
+  events: defaultEventFilter,
+};
+
+function setFilter<K extends ClaudeArea>(target: ClaudeConnectionConfig, area: K, value: ClaudeConnectionConfig[K]): void {
+  target[area] = value;
+}
+
+/** Bereiche mit eigener Namensmaskierung (Fotos haben keine Namen im Text). */
+const MASKED_AREAS = ["protocols", "files", "submissions", "todos", "events"] as const;
 
 export function emptyConfig(): ClaudeConnectionConfig {
   return { schema_version: 1 };
@@ -39,8 +76,7 @@ export function toggleArea(config: ClaudeConnectionConfig, area: ClaudeArea, on:
     delete next[area];
     return next;
   }
-  if (area === "protocols") next.protocols = config.protocols ?? defaultProtocolFilter();
-  if (area === "photos") next.photos = config.photos ?? defaultPhotoFilter();
+  setFilter(next, area, config[area] ?? DEFAULT_FILTERS[area]());
   return next;
 }
 
@@ -55,6 +91,13 @@ export function clampConfig(config: ClaudeConnectionConfig, limits: Limits): Cla
   }
   if (config.photos && limits.areas_allowed.includes("photos")) {
     next.photos = { ...config.photos, allow_originals: limits.allow_photo_originals ? config.photos.allow_originals : false };
+  }
+  for (const area of MASKED_AREAS) {
+    if (area === "protocols") continue;
+    const filter = config[area];
+    if (filter && limits.areas_allowed.includes(area)) {
+      setFilter(next, area, { ...filter, mask_names: limits.force_name_masking ? true : filter.mask_names });
+    }
   }
   return next;
 }
@@ -71,7 +114,7 @@ export function photoFilterIsEmpty(filter: PhotoFilter): boolean {
   );
 }
 
-export type ConfigProblem = "no_area" | "protocols_range" | "photos_range";
+export type ConfigProblem = "no_area" | "protocols_range" | "photos_range" | "events_range" | "files_range" | "submissions_none";
 
 /** Prüft die Konfiguration vor dem Speichern (das Backend prüft dasselbe mit extra="forbid"). */
 export function configProblems(config: ClaudeConnectionConfig): ConfigProblem[] {
@@ -81,6 +124,11 @@ export function configProblems(config: ClaudeConnectionConfig): ConfigProblem[] 
   if (p?.date_from && p.date_to && p.date_from > p.date_to) problems.push("protocols_range");
   const f = config.photos;
   if (f?.date_from && f.date_to && f.date_from > f.date_to) problems.push("photos_range");
+  const e = config.events;
+  if (e?.date_from && e.date_to && e.date_from > e.date_to) problems.push("events_range");
+  const d = config.files;
+  if (d?.date_from && d.date_to && d.date_from > d.date_to) problems.push("files_range");
+  if (config.submissions && config.submissions.assignment_ids.length === 0) problems.push("submissions_none");
   return problems;
 }
 
@@ -133,7 +181,7 @@ export function isSafeConsentRedirect(url: string, connectorHost: string | null 
 /** Konfiguration (mit IDs) in die Wort-Zusammenfassung umrechnen, wie sie Verein und Zustimmung sehen. */
 export function summaryFromConfig(
   config: ClaudeConnectionConfig,
-  options: Pick<ClaudeFilterOptions, "templates" | "albums"> | null,
+  options: Pick<ClaudeFilterOptions, "templates" | "albums" | "assignments"> | null,
 ): ClaudeConfigSummary {
   const nameOf = (list: Array<{ id: string; name: string }> | undefined, id: string) => list?.find((item) => item.id === id)?.name ?? null;
   const known = (names: Array<string | null>) => names.filter((name): name is string => Boolean(name));
@@ -157,6 +205,31 @@ export function summaryFromConfig(
       date_from: f.date_from,
       date_to: f.date_to,
       allow_originals: f.allow_originals,
+    };
+  }
+  if (config.todos) {
+    const { only_mine, only_open, tags_any, mask_names } = config.todos;
+    summary.todos = { only_mine, only_open, tags_any, mask_names };
+  }
+  if (config.events) {
+    const { date_from, date_to, tags_any, mask_names } = config.events;
+    summary.events = { date_from, date_to, tags_any, mask_names };
+  }
+  if (config.files) {
+    const d = config.files;
+    summary.files = {
+      sources: d.sources,
+      tags_any: d.tags_any,
+      selected_file_count: d.file_ids.length,
+      date_from: d.date_from,
+      date_to: d.date_to,
+      mask_names: d.mask_names,
+    };
+  }
+  if (config.submissions) {
+    summary.submissions = {
+      assignments: known(config.submissions.assignment_ids.map((id) => nameOf(options?.assignments, id))),
+      mask_names: config.submissions.mask_names,
     };
   }
   return summary;

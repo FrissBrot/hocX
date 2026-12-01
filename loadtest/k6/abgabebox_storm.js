@@ -89,10 +89,12 @@ export default function (data) {
     const marker = `${__VU}-${__ITER}-${i}-${Date.now()}`;
     files.push({ name: `storm-${marker}.jpg`, data: uniqueImage(marker) });
   }
-  const form = multipart({ captcha_session_token: captcha.json().session_token, include_gps: "true" }, files);
+  // Captcha-Sitzung als Header (1.10): der Server prüft sie vor dem Body. Alle VUs kommen von einer
+  // Adresse - für den Sturm ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE hochsetzen (Standard 4 je Absender) und ggf. ABGABEBOX_UPLOAD_SLOTS_PER_LINK.
+  const form = multipart({ include_gps: "true" }, files);
   const started = Date.now();
   const res = http.post(`${base}/upload`, form.body, {
-    headers: { "Content-Type": `multipart/form-data; boundary=${form.boundary}` }, timeout: "900s", tags: { name: "abgabebox_upload" },
+    headers: { "Content-Type": `multipart/form-data; boundary=${form.boundary}`, "X-Abgabebox-Captcha-Session": captcha.json().session_token }, timeout: "900s", tags: { name: "abgabebox_upload" },
   });
   uploadMs.add(Date.now() - started);
   if (res.status === 503) capacity503.add(1, { step: "upload" });

@@ -913,7 +913,7 @@ def test_public_share_file_responses_all_pass_the_noindex_headers():
 
     source = inspect.getsource(public_share)
     header_dicts = re.findall(r'\{[^{}]*"X-Content-Type-Options": "nosniff"[^{}]*\}', source)
-    assert len(header_dicts) == 5
+    assert len(header_dicts) == 7  # + Videos (VIDEO_HEADERS) und Standbilder (1.10)
     assert all(entry.startswith("{**NO_INDEX_HEADERS,") for entry in header_dicts)
 
 

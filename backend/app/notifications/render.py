@@ -514,6 +514,8 @@ SECURITY_KEYS = {
     ("security.mfa_added", True): "email.security.label.mfaAdded",
     ("security.mfa_removed", False): "email.security.label.mfaRemoved",
     ("security.mfa_removed", True): "email.security.label.mfaRemovedByAdmin",
+    ("security.email_change_requested", False): "email.security.label.emailChangeRequested",
+    ("security.email_change_requested", True): "email.security.label.emailChangeRequestedByAdmin",
 }
 
 
@@ -589,6 +591,47 @@ def _render_login(
     )
 
 
+def _render_mfa_notice(
+    *, lang: str, items: list[dict], greeting: str, tenant_name: str, base_url: str | None, can_login: bool, brand: Brand,
+) -> Rendered:
+    """Ruhiger Hinweis (1.10, Kategorie security_logins, abschaltbar): nach richtigem Passwort
+    mehrmals ein falscher zweiter Faktor auf einem unbekannten Gerät. Bewusst ohne Alarmfarbe und
+    Alarmwörter - meist hat man sich nur vertippt. Link nur in die App (Profil › Sicherheit)."""
+    item = items[-1]
+    details = []
+    if item.get("device"):
+        details.append(text(lang, "email.login.device", device=item["device"]))
+    country = geoip.country_name(item.get("country"), lang)
+    if country:
+        details.append(text(lang, "email.login.country", country=country))
+    sub = " · ".join(details)
+    title_row = text(lang, "email.mfaNotice.row", count=item.get("count") or 0)
+    rows = [Row(title=title_row, sub=sub, right=_local_time(item["at"]), marker="none", color=NAVY)]
+    intro = text(lang, "email.mfaNotice.intro", tenant=tenant_name)
+    calm = text(lang, "email.mfaNotice.calm")
+    hint = text(lang, "email.mfaNotice.hint")
+    html_parts = [
+        _kicker(text(lang, "email.kicker.security"), NAVY),
+        _title(text(lang, "email.mfaNotice.title")),
+        _greeting(greeting, intro),
+        _rows(rows),
+        _p(escape(calm)),
+        _box(escape(hint)),
+    ]
+    plain = [greeting, "", intro, "", f"- {title_row} ({_local_time(item['at'])})" + (f": {sub}" if sub else ""), "", calm, "", hint, ""]
+    url = _security_url(base_url, can_login)
+    if url:
+        action = text(lang, "email.mfaNotice.action")
+        html_parts.append(_button(action, url))
+        plain += [f"{action}: {url}", ""]
+    extra = (text(lang, "email.login.countrySource"),) if country else ()
+    return _finish(
+        subject=text(lang, "email.mfaNotice.subject", tenant=tenant_name),
+        brand=brand, label=_via(lang), card=_card("".join(html_parts)),
+        footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, extra=extra), plain=plain,
+    )
+
+
 def render_account(
     *, lang: str, group: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
     brand: Brand | None = None,
@@ -620,6 +663,35 @@ def render_account(
         )
         return _finish(
             subject=text(lang, "email.account.resetSubject" if reset else "email.account.inviteSubject", tenant=tenant_name),
+            brand=brand, label=via, card=_card("".join(html_parts)),
+            footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False), plain=plain,
+        )
+    if group in ("account.email_change", "account.login_confirm"):
+        # Bestätigung einer Login-Adresse (1.10): nur Link + Gültigkeit, kein Hinweis darauf, ob
+        # die Adresse schon anderswo verwendet wird (das zeigt erst die Seite nach dem Klick).
+        item = items[-1]
+        change = group == "account.email_change"
+        key = "emailChange" if change else "loginConfirm"
+        if change:
+            # Die neue Adresse ist noch unbestätigt: kein Name des Kontos in diese Mail (H1, datensparsam)
+            greeting = text(lang, "email.greetingNeutral")
+        intro = text(lang, f"email.account.{key}Intro{'ByAdmin' if item.get('by_admin') else ''}", tenant=tenant_name)
+        validity = text(lang, "email.account.emailChangeValidity", hours=item["valid_hours"]) if change else text(lang, "email.account.inviteValidity", days=item["valid_hours"] // 24)
+        action = text(lang, f"email.account.{key}Action")
+        ignore = text(lang, f"email.account.{key}Ignore", tenant=tenant_name)
+        fallback = text(lang, "email.account.linkFallback", url=item["link"])
+        html_parts = [
+            _kicker(text(lang, "email.kicker.account")),
+            _title(action),
+            _greeting(greeting, intro),
+            _button(action, item["link"]),
+            _p(escape(validity), size=13, color=MUTED, margin="10px 0 16px"),
+            _box(escape(ignore)),
+            f'<p style="margin:0;font-family:{SANS};font-size:12px;line-height:1.5;color:{SUBTLE};word-break:break-all">{escape(fallback)}</p>',
+        ]
+        plain = [greeting, "", intro, "", f"{action}: {item['link']}", "", validity, "", ignore, ""]
+        return _finish(
+            subject=text(lang, f"email.account.{key}Subject", tenant=tenant_name),
             brand=brand, label=via, card=_card("".join(html_parts)),
             footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False), plain=plain,
         )
@@ -655,12 +727,14 @@ def render_account(
             footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False, extra=(text(lang, "email.security.mandatory"),)),
             plain=plain,
         )
+    if group == "account.mfa_notice":
+        return _render_mfa_notice(lang=lang, items=items, greeting=greeting, tenant_name=tenant_name, base_url=base_url, can_login=can_login, brand=brand)
     if group in ("account.login_notice", "account.login_alert"):
         return _render_login(lang=lang, group=group, items=items, greeting=greeting, tenant_name=tenant_name, base_url=base_url, can_login=can_login, brand=brand)
     # export
     item = items[-1]
     ready = item["kind"] == "export.ready"
-    link = f"{base_url}/tenant-settings/privacy" if base_url and can_login else None
+    link = f"{base_url}/tenant-settings/privacy?tab=export" if base_url and can_login else None
     body = text(lang, "email.export.readyBody") if ready else text(lang, "email.export.failed")
     html_parts = [
         _kicker(text(lang, "email.kicker.export")),
@@ -886,11 +960,275 @@ def render_subprocessors_changed(
     )
 
 
+# ── Mitteilung des Betreibers: neue Version des Auftragsbearbeitungsvertrags ──
+
+
+def render_dpa_published(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Neue AVV-Version veröffentlicht (1.10): Version, Gültig-ab, bisher angenommene Fassung gilt
+    bis zur Annahme weiter; Link in die Einstellungen › Datenschutz (nur mit Login)."""
+    brand = brand or Brand(tenant_name)
+    item = items[-1]
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    body = text(lang, "email.platform.dpaBody", tenant=tenant_name, version=str(item.get("version") or ""))
+    try:
+        valid_from = date.fromisoformat(str(item.get("valid_from"))).strftime("%d.%m.%Y") if item.get("valid_from") else None
+    except ValueError:
+        valid_from = None
+    html_parts = [_kicker(text(lang, "email.kicker.platform")), _title(text(lang, "email.title.dpaPublished")), _greeting(greeting, body)]
+    plain = [greeting, "", body, ""]
+    if valid_from:
+        line = text(lang, "email.platform.dpaValidFrom", date=valid_from)
+        html_parts.append(_p(escape(line), weight=600))
+        plain += [line, ""]
+    previous = str(item.get("previous") or "").strip()
+    keep = text(lang, "email.platform.dpaPrevious", version=previous) if previous else text(lang, "email.platform.dpaNoPrevious")
+    html_parts.append(_p(escape(keep)))
+    plain += [keep, ""]
+    # «Was ist neu?» - Text des Betreibers (escaped, Zeilenumbrüche bleiben)
+    summary = str(item.get("change_summary") or "").strip()
+    if summary:
+        label = text(lang, "email.platform.dpaChanges")
+        html_parts.append(_box(f'<strong style="font-weight:600">{escape(label)}</strong><br>{escape(summary).replace(chr(10), "<br>")}'))
+        plain += [label, summary, ""]
+    hint = text(lang, "email.platform.dpaHint")
+    html_parts.append(_p(escape(hint), size=13, color=MUTED))
+    plain += [hint, ""]
+    if base_url and can_login:
+        url = f"{base_url}/tenant-settings/privacy?dpa=review"
+        button = text(lang, "email.platform.dpaButton")
+        html_parts.append(_button(button, url))
+        plain += [f"{button}: {url}", ""]
+    return _finish(
+        subject=text(lang, "email.platform.dpaSubject", version=str(item.get("version") or "")), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)),
+        footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False, extra=(text(lang, "email.platform.mandatory"),)),
+        plain=plain,
+    )
+
+
+# ── Mitteilung des Betreibers: Verletzung der Datensicherheit (Verzeichnis, RUNBOOK 28.8.1) ──
+
+
+def render_privacy_breach(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Meldung einer Verletzung der Datensicherheit an die Vereins-Admins. Der Text stammt vom
+    Betreiber (Vorlage RUNBOOK 28.8.1, im Plattform-Admin bearbeitet) und wird escaped; je Verein
+    eine eigene Mail, nie andere Vereine im Text oder als Empfänger. Landen mehrere Meldungen in
+    einer Mail (Erst- und Nachmeldung oder zwei Einträge vor dem nächsten Versandlauf), stehen ALLE
+    Texte darin, in der Reihenfolge ihres Entstehens - keine Pflichtmitteilung geht verloren."""
+    del base_url
+    brand = brand or Brand(tenant_name)
+    references = list(dict.fromkeys(str(item.get("reference") or "") for item in items))
+    joined = ", ".join(ref for ref in references if ref)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    intro = text(lang, "email.platform.breachIntro", tenant=tenant_name, reference=joined)
+    html_parts = [
+        _kicker(text(lang, "email.kicker.incident"), RED), _title(text(lang, "email.title.privacyBreach")), _greeting(greeting, intro),
+    ]
+    plain = [greeting, "", intro, ""]
+    for item in items:
+        message = str(item.get("message") or "").strip()
+        if not message:
+            continue
+        if len(items) > 1:
+            heading = str(item.get("reference") or "")
+            html_parts.append(_p(escape(heading), weight=600, margin="0 0 8px"))
+            plain += [heading]
+        paragraphs = [part.strip() for part in message.replace("\r\n", "\n").split("\n\n") if part.strip()]
+        for part in paragraphs:
+            html_parts.append(_p(escape(part).replace("\n", "<br>")))
+        plain += [message, ""]
+    hint = text(lang, "email.platform.breachHint")
+    html_parts.append(_box(escape(hint), background=AMBER_SOFT, color=AMBER))
+    plain += [hint, ""]
+    return _finish(
+        subject=text(lang, "email.platform.breachSubject", tenant=tenant_name, reference=joined),
+        brand=brand, label=_via(lang), card=_card("".join(html_parts)),
+        footer=_footer(lang, tenant_name, base_url=None, can_login=can_login, settings=False, extra=(text(lang, "email.platform.mandatory"),)),
+        plain=plain,
+    )
+
+
+# ── Mitteilung des Betreibers an die Vereins-Admins (Sammelaktion im Adminportal, 1.10) ──────
+
+
+def render_announcement(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Betreff und Text kommen vom Betreiber (Eingabe im Adminportal) und werden escaped;
+    Zeilenumbrüche bleiben erhalten. Jüngste Mitteilung zuerst, falls mehrere zusammenkommen."""
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    # Kommen mehrere Mitteilungen im selben Versandlauf zusammen, stehen alle in der Mail.
+    fallback = text(lang, "email.platform.announcementFallbackSubject")
+    subject = str(items[-1].get("subject") or "").strip() or fallback
+    hint = text(lang, "email.platform.announcementHint", tenant=tenant_name)
+    html_parts = [_kicker(text(lang, "email.kicker.platform")), _title(subject), _greeting(greeting)]
+    plain = [greeting, ""]
+    for index, item in enumerate(items):
+        own_subject = str(item.get("subject") or "").strip() or fallback
+        message = str(item.get("message") or "").strip()
+        if len(items) > 1:
+            html_parts.append(_p(escape(own_subject), weight=600, margin="16px 0 4px" if index else "0 0 4px"))
+            plain.append(own_subject)
+        html_parts.append(_p("<br>".join(escape(line) for line in message.splitlines())))
+        plain += [message, ""]
+    html_parts.append(_p(escape(hint), size=13, color=MUTED))
+    plain += [hint, ""]
+    return _finish(
+        subject=text(lang, "email.platform.announcementSubject", subject=subject), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,
+    )
+
+
+# ── Zahlungserinnerung / Mahnung (Cashflow, von Hand, 1.10) ────────────────────────────────
+
+
+def render_charge_reminder(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    # Mehrere Forderungen im selben Versandlauf: eine Mail, höchste Stufe, jede Forderung als Kasten
+    level = min(max(max(int(item.get("level") or 1) for item in items), 1), 3)
+    total = money(Decimal(sum(int(item.get("amount_rp") or 0) for item in items)) / 100, "CHF")
+    title = text(lang, f"email.chargeReminder.title{level}")
+    body = text(lang, f"email.chargeReminder.body{level}", tenant=tenant_name, amount=total)
+    hint = text(lang, "email.chargeReminder.hint")
+    html_parts = [_kicker(text(lang, "email.kicker.platform"), AMBER if level < 3 else RED), _title(title), _greeting(greeting, body)]
+    plain = [greeting, "", body, ""]
+    for item in items:
+        amount = money(Decimal(int(item.get("amount_rp") or 0)) / 100, "CHF")
+        period = text(
+            lang, "email.chargeReminder.period",
+            start=_fmt(date.fromisoformat(item["period_start"])), end=_fmt(date.fromisoformat(item["period_end"])),
+        )
+        due = text(lang, "email.chargeReminder.due", date=_fmt(date.fromisoformat(item["due_on"])))
+        html_parts.append(_box(f"<strong>{escape(amount)}</strong><br>{escape(period)}<br>{escape(due)}"))
+        plain += [amount, period, due, ""]
+    html_parts.append(_p(escape(hint), size=13, color=MUTED))
+    plain += [hint, ""]
+    url = items[-1].get("url")
+    if url and can_login:
+        button = text(lang, "email.chargeReminder.button")
+        html_parts.append(_button(button, url))
+        plain += [f"{button}: {url}", ""]
+    return _finish(
+        subject=text(lang, f"email.chargeReminder.subject{level}", tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)),
+        footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False, extra=(text(lang, "email.chargeReminder.mandatory"),)),
+        plain=plain,
+    )
+
+
+# ── Claude-Zugriff (1.10): Hinweise an die Person und an die Verwaltung ──────
+
+
+CLAUDE_KIND_KEYS = {
+    "claude.connection_created": "created",
+    "claude.connection_widened": "widened",
+    "claude.connection_revoked": "revoked",
+    "claude.connection_expiring": "expiring",
+}
+
+
+def _claude_areas(lang: str, areas: list[str]) -> str:
+    return ", ".join(text(lang, f"email.claude.area.{area}") for area in areas) or "-"
+
+
+def render_claude_connection(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Eine Mail je Ereignis-Bündel; der Titel folgt dem jüngsten Ereignis, die Zeilen nennen alle."""
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    latest = CLAUDE_KIND_KEYS.get(items[-1].get("kind", ""), "created")
+    revoked = latest == "revoked"
+    rows: list[Row] = []
+    lines: list[str] = []
+    for item in items:
+        key = CLAUDE_KIND_KEYS.get(item.get("kind", ""), "created")
+        reason = item.get("reason") if key == "revoked" else None
+        title = text(lang, "email.claude.row.revokedReuse" if reason == "reuse_detected" else f"email.claude.row.{key}", name=item.get("name") or "")
+        meta = text(lang, "email.claude.rowMeta", areas=_claude_areas(lang, item.get("areas") or []),
+                    date=_fmt(item["expires_at"].date()) if item.get("expires_at") else "-")
+        rows.append(Row(title=title, sub=meta))
+        lines.append(f"- {title} ({meta})")
+    intro = text(lang, f"email.claude.intro.{latest}", tenant=tenant_name)
+    hint = text(lang, "email.claude.hintRevoked" if revoked else "email.claude.hint")
+    html_parts = [
+        _kicker(text(lang, "email.kicker.claude"), RED if latest in ("created", "widened", "revoked") else NAVY),
+        _title(text(lang, f"email.claude.title.{latest}")),
+        _greeting(greeting, intro),
+        _rows(rows),
+        _box(escape(hint), background=AMBER_SOFT, color=AMBER),
+    ]
+    plain = [greeting, "", intro, "", *lines, "", hint, ""]
+    link = f"{base_url}/profile/connections" if base_url and can_login else None
+    button = text(lang, "email.claude.openButton")
+    if link:
+        html_parts.append(_button(button, link))
+        plain += [f"{button}: {link}", ""]
+    return _finish(
+        subject=text(lang, f"email.claude.subject.{latest}", tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)),
+        footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False, extra=(text(lang, "email.claude.mandatory"),)),
+        plain=plain,
+    )
+
+
+def render_claude_admin(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    rows: list[Row] = []
+    lines: list[str] = []
+    for item in items:
+        limit = text(lang, f"email.claude.limit.{item.get('limit')}") if item.get("limit") else ""
+        title = text(lang, "email.claude.limitRow", name=item.get("name") or "", person=item.get("person") or "")
+        rows.append(Row(title=title, sub=limit, color=AMBER))
+        lines.append(f"- {title} ({limit})")
+    intro = text(lang, "email.claude.limitIntro", tenant=tenant_name)
+    hint = text(lang, "email.claude.limitHint")
+    html_parts = [
+        _kicker(text(lang, "email.kicker.claude"), AMBER),
+        _title(text(lang, "email.claude.title.dailyLimit")),
+        _greeting(greeting, intro),
+        _rows(rows),
+        _box(escape(hint), background=AMBER_SOFT, color=AMBER),
+    ]
+    plain = [greeting, "", intro, "", *lines, "", hint, ""]
+    link = f"{base_url}/tenant-settings/claude" if base_url and can_login else None
+    button = text(lang, "email.claude.limitButton")
+    if link:
+        html_parts.append(_button(button, link))
+        plain += [f"{button}: {link}", ""]
+    return _finish(
+        subject=text(lang, "email.claude.subject.dailyLimit", tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,
+    )
+
+
 FINE_RENDERERS = {
     "fine.upcoming": render_fine_upcoming, "fine.issued": render_fine_issued, "submission.withdrawn": render_submission_withdrawn,
     "cloud_import": render_cloud_import, "security.incident_notice": render_incident_notice,
     "integration": render_integration,
     "platform.subprocessors": render_subprocessors_changed,
+    "platform.dpa": render_dpa_published, "platform.privacy_breach": render_privacy_breach,
+    "platform.announcement": render_announcement,
+    "platform.charge_reminder": render_charge_reminder,
+    "claude.connection": render_claude_connection,
+    "claude.admin": render_claude_admin,
 }
 
 

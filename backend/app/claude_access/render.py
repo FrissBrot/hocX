@@ -26,6 +26,8 @@ from app.documents.strings import strings_for
 
 UNAVAILABLE = "[nicht über Claude verfügbar]"
 EXCLUDED_TYPES = frozenset({"fines", "finance_balance", "finance_transactions", "chart", "kpi_tiles", "stat_table"})
+# Element-Typ-Codes der Protokollblöcke, die für Claude nie aufgebaut werden (map_block)
+SKIPPED_BLOCK_CODES = frozenset({"fine_list", "finance_balance", "finance_transactions", "chart"})
 
 
 class _NoImageAssets(AssetCollector):
@@ -36,7 +38,10 @@ class _NoImageAssets(AssetCollector):
 
 
 def build_context(db, *, tenant_id: int, user, language: str, protocol) -> BuildContext:
-    return BuildContext(db=db, tenant_id=tenant_id, language=language, user=user, protocol=protocol, assets=_NoImageAssets())
+    # Bussen/Finanzen/Diagramme gar nicht erst berechnen; ein Block, der ein Recht verlangt, das der
+    # gekürzte Benutzer nie hat (z. B. Finanzdiagramm, Listen), wird Platzhalter statt Abbruch
+    return BuildContext(db=db, tenant_id=tenant_id, language=language, user=user, protocol=protocol, assets=_NoImageAssets(),
+                        skip_block_codes=SKIPPED_BLOCK_CODES, unavailable_block_text=UNAVAILABLE)
 
 
 def _escape_cell(value: str) -> str:

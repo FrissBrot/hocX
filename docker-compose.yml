@@ -697,6 +697,7 @@ services:
       ABGABEBOX_DEFAULT_PRIVACY_URL: ${ABGABEBOX_DEFAULT_PRIVACY_URL:-}
       CLAMAV_HOST: clamav
       STORAGE_CREDENTIALS_KEY: ${STORAGE_CREDENTIALS_KEY:-}
+      VIDEO_UPLOADS_ENABLED: ${VIDEO_UPLOADS_ENABLED:-true}
     networks:
       - default
       - storage
@@ -727,35 +728,22 @@ services:
       - "traefik.http.services.hocx-abgabebox-backend.loadbalancer.server.port=8000"
       # Dedizierter Router nur fuer den Upload-POST, mit Rate-Limit gegen Spam/DoS
       # (analog auth-ratelimit) - da dieser Endpoint komplett unauthentifiziert ist.
-      # H11 (2026-08-12 Audit): zusaetzlich ein Body-Limit, analog word-import-body-limit
-      # oben beim Haupt-Backend - `content = await upload_file.read()` in
-      # abgabebox-backend/app/routes/public.py liest den kompletten Body, bevor irgendeine
-      # Groessenpruefung greift, und Starlette puffert den kompletten Body ohnehin schon vorher
-      # auf Platte, unabhaengig von jeder nachgelagerten Anwendungslogik-Pruefung - dieses
-      # Traefik-Limit weist ueberdimensionierte Requests VOR dem Backend-Worker ab. Deckt sich
-      # mit dem im Worst-Case durch die Assignment-eigenen Grenzen (max_files_per_element<=20,
-      # max_file_size_mb<=100, siehe backend/app/schemas/submission.py) legitim moeglichen
-      # Gesamtvolumen und mit MAX_UPLOAD_REQUEST_BYTES in
-      # abgabebox-backend/app/routes/public.py - bei Aenderung dort synchron halten.
+      # Groessengrenze und Platzpruefung: UploadAdmissionMiddleware im abgabebox-backend (1.10).
       - "traefik.http.routers.abgabebox-upload.rule=Host(`${TRAEFIK_ABGABEBOX_DOMAIN}`) && PathPrefix(`/api/public`) && Method(`POST`)"
       - "traefik.http.routers.abgabebox-upload.entrypoints=websecure"
       - "traefik.http.routers.abgabebox-upload.tls.certresolver=letsencrypt"
       - "traefik.http.routers.abgabebox-upload.priority=200"
       - "traefik.http.routers.abgabebox-upload.service=hocx-abgabebox-backend"
-      - "traefik.http.routers.abgabebox-upload.middlewares=abgabebox-upload-ratelimit,abgabebox-upload-inflight,abgabebox-upload-body-limit"
+      - "traefik.http.routers.abgabebox-upload.middlewares=abgabebox-upload-ratelimit,abgabebox-upload-inflight"
       - "traefik.http.middlewares.abgabebox-upload-ratelimit.ratelimit.average=30"
       - "traefik.http.middlewares.abgabebox-upload-ratelimit.ratelimit.burst=10"
       - "traefik.http.middlewares.abgabebox-upload-ratelimit.ratelimit.period=1m"
       - "traefik.http.middlewares.abgabebox-upload-ratelimit.ratelimit.sourcecriterion.ipstrategy.ipv6subnet=64"
-      # Lowered from 2000 MB (audit finding, 2026-08-25) - that figure was the worst-case
-      # legitimate total per the assignment's own max_file_size_mb/max_files_per_element
-      # settings, but routes/public.py's upload() holds every file's full content in memory
-      # at once (dedup/perceptual-hash/quarantine steps), and this container only has 384m
-      # (mem_limit above) across 2 workers - a request anywhere near 2000 MB reliably OOM-
-      # kills the whole service for every tenant. Keep in sync with
-      # abgabebox-backend/app/routes/public.py's MAX_UPLOAD_REQUEST_BYTES.
-      - "traefik.http.middlewares.abgabebox-upload-body-limit.buffering.maxRequestBodyBytes=158334976"
+      # Kein Traefik-Puffer mehr (1.10, Videos bis 1 GiB) - Grenze und Platzprüfung setzt
+      # UploadAdmissionMiddleware im abgabebox-backend durch, siehe docker-compose.release.yml.
       - "traefik.http.middlewares.abgabebox-upload-inflight.inflightreq.amount=2"
+      # Je Absender (IPv6 je /64) statt für alle zusammen: zwei langsame Video-Uploads sperren nicht die ganze Abgabebox (Security-Review 1.10)
+      - "traefik.http.middlewares.abgabebox-upload-inflight.inflightreq.sourcecriterion.ipstrategy.ipv6subnet=64"
       # Dedizierter Router fuer die oeffentlichen, unauthentifizierten GET-Endpunkte
       # (assignments/elements listing+detail) - ohne dieses Limit liessen sich Mandanten-
       # Slugs, Auftraege und Elemente unbegrenzt durchprobieren/enumerieren. Grosszuegiger

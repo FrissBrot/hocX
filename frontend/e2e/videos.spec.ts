@@ -57,7 +57,8 @@ async function shot(page: Page, name: string) {
 
 test("Videos: hochladen, verarbeiten, ansehen, abspielen, mit Pfeiltasten blättern", async ({ page, request }) => {
   test.setTimeout(600_000);
-  const stem = `video-${Date.now()}`;
+  // Ein Wort ohne Bindestrich: die Suche zerlegt «video-…» in Teile und fände auch Videos anderer Specs
+  const stem = `vidspec${Date.now()}`;
   const mp4 = `${stem}-a.mp4`;
   const mov = `${stem}-b.mov`;
   const mp4Id = await uploadVideo(request, mp4, "sample-h264.mp4", "video/mp4");

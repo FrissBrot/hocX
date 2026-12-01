@@ -74,7 +74,10 @@ def _totals(db: Session, start: datetime, end: datetime) -> dict:
             "SELECT count(*) FILTER (WHERE outcome = 'failure') AS failures, count(*) FILTER (WHERE outcome = 'blocked') AS blocked, "
             "count(*) FILTER (WHERE outcome = 'challenged') AS challenged, "
             "count(*) FILTER (WHERE event_type IN ('login.success', 'admin.login.success')) AS successes, "
-            "count(*) FILTER (WHERE event_type = 'admin.login.success') AS admin_logins "
+            "count(*) FILTER (WHERE event_type = 'admin.login.success') AS admin_logins, "
+            # Neutrale Zahl (1.10): Passwort richtig, zweiter Faktor gescheitert/abgebrochen - ohne
+            # Warnstatus, fliesst in keine Lage-Stufe ein
+            "count(*) FILTER (WHERE event_type = 'login.mfa.incomplete') AS mfa_incomplete "
             "FROM auth_event WHERE ts >= :start AND ts < :end"
         ),
         {"start": start, "end": end},

@@ -39,8 +39,8 @@ def test_storage_limit_rejection_is_written_to_the_upload_log(monkeypatch, tenan
     async def clean(items, **kwargs):
         return ["clean"] * len(items)
 
-    monkeypatch.setattr(public.scanner, "scan_many", clean)
-    monkeypatch.setattr(public, "save_to_quarantine", lambda db, content, **k: ("quarantine/x.pdf", hashlib.sha256(content).hexdigest()))
+    monkeypatch.setattr(public, "_scan_files", clean)
+    monkeypatch.setattr(public, "save_to_quarantine", lambda db, content, **k: ("quarantine/x.pdf", hashlib.sha256(content.read_bytes()).hexdigest()))
 
     with pytest.raises(PublicError) as exc_info:
         asyncio.run(public.upload(

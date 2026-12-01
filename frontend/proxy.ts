@@ -211,6 +211,8 @@ async function route(request: NextRequest, requestHeaders: Headers) {
     rewrittenPathname === "/auth/bridge" ||
     rewrittenPathname === "/auth/forgot-password" ||
     rewrittenPathname === "/auth/set-password" ||
+    // Login-Adresse bestätigen (1.10): Einmal-Link im Fragment, oft auf einem Gerät ohne Sitzung
+    rewrittenPathname === "/auth/confirm-email" ||
     // Persönlicher Abgabe-Link (Token im URL-Fragment, backend public_submission_access.py)
     rewrittenPathname === "/abgabe/verwalten" ||
     // Zustimmung «Claude verbinden»: Anfrage-ID im Fragment; ohne Sitzung merkt sich die Seite die

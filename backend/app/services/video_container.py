@@ -13,6 +13,10 @@ Kamera, Standort), ob Telemetrie-/Text-Spuren vorhanden sind, und die **Byte-Ber
 Standortwerte (``©xyz``, ``com.apple.quicktime.location.ISO6709``). Diese Bereiche überschreibt
 ``strip_location_in_place`` an Ort und Stelle mit gleicher Länge; alle Offsets bleiben gültig, es wird
 nichts neu kodiert. ffprobe im Media-Worker füllt nur Lücken.
+
+Für öffentliche Links (1.10) zusätzlich die Bereiche von Datum (Zeitstempel in mvhd/tkhd/mdhd,
+``©day``, ``creationdate``) und Kamera (Hersteller, Modell, Software, Objektiv): ``overlay_patches`` + ``patch_chunks``
+blenden sie beim Ausliefern aus, ohne Kopie und Range-tauglich.
 """
 
 from __future__ import annotations
@@ -56,6 +60,36 @@ _TELEMETRY_CODECS = frozenset({b"gpmd", b"camm", b"rtmd", b"mett", b"metx", b"tx
 _UNHANDLED_LOCATION_BOXES = frozenset({b"loci", b"XMP_", b"uuid"})
 _TOP_LEVEL_METADATA = frozenset({b"uuid", b"meta", b"udta", b"XMP_"})
 _APPLE_LOCATION_KEYS = frozenset({"com.apple.quicktime.location.ISO6709"})
+# QuickTime-Texte, die Gerät oder Software nennen (Link-Policy «Kamera»)
+_CAMERA_TEXT_ATOMS = frozenset({b"\xa9mak", b"\xa9mod", b"\xa9swr", b"\xa9too", b"\xa9fmt", b"\xa9inf"})
+# udta-Kinder, die der Parser selbst auswertet oder die nichts Persönliches enthalten
+_KNOWN_UDTA_BOXES = frozenset({b"meta", b"hnti", b"name", b"chpl", b"free", b"skip", b"\x00\x00\x00\x00"})
+
+
+# Genauigkeit der Ortung (Zahl, kein Ort) - alle anderen location.*-Schlüssel (Name, Text,
+# Rolle …) gelten als Standort und erzwingen die bereinigte Fassung
+_LOCATION_ACCURACY_KEYS = frozenset({"com.apple.quicktime.location.accuracy.horizontal", "com.apple.quicktime.location.accuracy.vertical"})
+_HARMLESS_KEYS = frozenset({
+    "com.apple.quicktime.content.identifier", "com.apple.quicktime.live-photo.auto", "com.apple.quicktime.live-photo.vitality-score",
+    "com.apple.quicktime.live-photo.vitality-scoring-version", "com.apple.quicktime.full-frame-rate-playback-intent",
+})
+
+
+def _overlay_group(key: str) -> str | None:
+    """Datum, Kamera oder (Standort/unbedenklich) None für einen mdta-Schlüssel (Apple, Android)."""
+    lowered = key.lower()
+    if key in _APPLE_LOCATION_KEYS:
+        return None
+    if lowered.startswith("com.apple.quicktime.location.") and lowered not in _LOCATION_ACCURACY_KEYS:
+        return "location"
+    if lowered.endswith("creationdate") or lowered.endswith(".date") or "datetime" in lowered:
+        return "date"
+    if lowered.startswith("com.apple.quicktime.location.") or lowered in _HARMLESS_KEYS:
+        return None
+    if any(part in lowered for part in ("make", "model", "software", "camera", "lens", "serial", "manufacturer", "version", "device")):
+        return "camera"
+    # Unbekannter Schlüssel: vorsichtshalber wie Kamera behandeln (beim Ausblenden mit weg)
+    return "camera"
 _ISO6709 = re.compile(r"^\s*([+-]\d{1,2}(?:\.\d+)?)([+-]\d{1,3}(?:\.\d+)?)([+-]\d+(?:\.\d+)?)?")
 _ISO_DATE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(Z|[+-]\d{2}:?\d{2})?$")
 
@@ -80,6 +114,19 @@ class Region:
 
 
 @dataclass
+class OverlayRegion:
+    """Ein Datums- oder Kamerawert, den ein öffentlicher Link ausblenden kann (1.10, WP6b): absolute
+    Position, Länge, Füllung (``z`` = Nullbytes für Zeitstempel, ``s`` = Leerzeichen für Text)."""
+
+    offset: int
+    length: int
+    fill: str = "z"
+
+    def as_json(self) -> list:
+        return [self.offset, self.length, self.fill]
+
+
+@dataclass
 class VideoContainerInfo:
     mime_type: str
     brand: str | None = None
@@ -97,6 +144,19 @@ class VideoContainerInfo:
     has_telemetry: bool = False
     has_video_track: bool = False
     location_regions: list[Region] = field(default_factory=list)
+    # Öffentliche Links (WP6b): wo Datum und Kamera stehen. overlay_complete=False heisst, die Datei
+    # hat Metadaten, die der Parser nicht einordnet - ein Link, der etwas ausblendet, liefert dann die
+    # bereinigte Fassung (ohne alle Metadaten) statt des überlagerten Originals.
+    date_regions: list[OverlayRegion] = field(default_factory=list)
+    camera_regions: list[OverlayRegion] = field(default_factory=list)
+    overlay_complete: bool = True
+
+    def overlay_json(self) -> dict:
+        return {
+            "date": [region.as_json() for region in self.date_regions],
+            "camera": [region.as_json() for region in self.camera_regions],
+            "complete": self.overlay_complete,
+        }
 
 
 # ── Erkennen ─────────────────────────────────────────────────────────────────────────────────
@@ -283,6 +343,13 @@ class _MoovParser:
                 self._qt_text_location(body, box_end)
             elif kind in (b"\xa9day", b"\xa9mak", b"\xa9mod") and path and path[-1] == b"udta":
                 self._qt_text(kind, body, box_end)
+            elif kind[:1] == b"\xa9" and path and path[-1] == b"udta":
+                # Weitere QuickTime-Texte (Software, Encoder, Titel): beim Ausblenden der Kamera mit weg
+                if kind in _CAMERA_TEXT_ATOMS:
+                    self._qt_overlay("camera", body, box_end)
+            elif path and path[-1] == b"udta" and kind not in _KNOWN_UDTA_BOXES and kind not in _UNHANDLED_LOCATION_BOXES:
+                # Herstellerspezifische Box (Samsung, Xtra, …): nicht eingeordnet
+                self.info.overlay_complete = False
             elif kind in _UNHANDLED_LOCATION_BOXES:
                 # Standort in einem Format, das hier nicht an Ort und Stelle entfernt wird (3GPP
                 # loci, XMP): wie eine Telemetriespur behandeln - ohne Standortrecht gibt es dann
@@ -299,6 +366,7 @@ class _MoovParser:
             created, _modified, timescale, duration = struct.unpack_from(">IIII", self.buffer, body + 4)
         else:
             return
+        self._record_timestamps(body, version)
         if timescale > 0 and 0 < duration < (1 << 62):
             self.info.duration_ms = int(duration * 1000 // timescale)
         if created:
@@ -308,6 +376,23 @@ class _MoovParser:
                 moment = None
             if moment is not None:
                 self.mvhd_created = moment
+
+    def _record_timestamps(self, body: int, version: int) -> None:
+        """Erstellungs- und Änderungszeit einer FullBox (mvhd/tkhd/mdhd) als Datumsbereich."""
+        self.info.date_regions.append(OverlayRegion(self.base + body + 4, 16 if version == 1 else 8, "z"))
+
+    def _timestamps_box(self, body: int, end: int) -> None:
+        if body + 4 > end:
+            return
+        version = self.buffer[body]
+        if body + 4 + (16 if version == 1 else 8) <= end:
+            self._record_timestamps(body, version)
+
+    def _overlay_value(self, group: str, start: int, stop: int) -> None:
+        if stop <= start:
+            return
+        target = self.info.date_regions if group == "date" else self.info.camera_regions
+        target.append(OverlayRegion(self.base + start, stop - start, "s"))
 
     def _trak(self, body: int, end: int, *, depth: int) -> None:
         if depth > MAX_DEPTH:
@@ -323,6 +408,9 @@ class _MoovParser:
             for kind, child, child_end in _iter_boxes(self.buffer, start, stop, self.budget):
                 if kind == b"tkhd":
                     dims = self._tkhd(child, child_end)
+                    self._timestamps_box(child, child_end)
+                elif kind == b"mdhd":
+                    self._timestamps_box(child, child_end)
                 elif kind == b"hdlr" and parent == b"mdia" and child + 12 <= child_end:
                     # Nur der Medien-Handler (QuickTime hat in minf zusätzlich einen Daten-Handler)
                     handler = bytes(self.buffer[child + 8:child + 12])
@@ -356,7 +444,23 @@ class _MoovParser:
         rotation = _rotation_from_matrix(_fixed_16_16(a), _fixed_16_16(b), _fixed_16_16(c), _fixed_16_16(d))
         return width, height, rotation
 
+    def _qt_overlay(self, group: str, body: int, end: int) -> None:
+        found = self._qt_string(body, end)
+        if found is None:
+            self.info.overlay_complete = False
+            return
+        start = found[0]
+        if start == body + 4:
+            stop = start + struct.unpack_from(">H", self.buffer, body)[0]
+            if stop < end:
+                # Weitere Sprachfassungen im selben Atom: nicht abgedeckt
+                self.info.overlay_complete = False
+        else:
+            start, stop = self._data_span(body, end)
+        self._overlay_value(group, start, stop)
+
     def _qt_text(self, kind: bytes, body: int, end: int) -> None:
+        self._qt_overlay("date" if kind == b"\xa9day" else "camera", body, end)
         value = self._qt_string(body, end)
         if value is None:
             return
@@ -393,11 +497,17 @@ class _MoovParser:
     def _qt_text_location(self, body: int, end: int) -> None:
         found = self._qt_string(body, end)
         if found is None:
+            # Standort nicht vollständig lesbar (z. B. Wert über MAX_VALUE_BYTES, keine data-Box):
+            # nie stehen lassen - nur die bereinigte Fassung (Security-Review 1.10)
+            self.info.has_telemetry = True
             return
         start, text = found
         length = struct.unpack_from(">H", self.buffer, body)[0]
         # Klassisch: Länge aus dem Kopf; iTunes-Stil (data-Box): bis zum Ende der Box
         stop = start + length if start == body + 4 else self._data_end(body, end)
+        if start != body + 4 and sum(1 for kind, _c, _e in _iter_boxes(self.buffer, body, end, self.budget) if kind == b"data") != 1:
+            # Mehrere data-Boxen: nur die erste wird erfasst → bereinigte Fassung
+            self.info.has_telemetry = True
         self._record_location(text, start, stop)
 
     def _record_location(self, text: str, start: int, stop: int) -> None:
@@ -437,6 +547,10 @@ class _MoovParser:
                     position += size
             elif kind == b"ilst":
                 ilst = (child, child_end)
+            elif kind not in (b"hdlr", b"free", b"skip", b"pitm"):
+                # xml/bxml (z. B. Sony NonRealTimeMeta), ID32, idat/iloc: nicht ausgewertet, kann
+                # Datum, Gerät oder Standort enthalten → nur die bereinigte Fassung (Review 1.10 M1)
+                self.info.has_telemetry = True
         if ilst is None:
             return
         for kind, child, child_end in _iter_boxes(self.buffer, ilst[0], ilst[1], self.budget):
@@ -445,8 +559,18 @@ class _MoovParser:
             if kind in (b"\xa9xyz", b"\xa9day", b"\xa9mak", b"\xa9mod"):
                 key = {b"\xa9xyz": "com.apple.quicktime.location.ISO6709", b"\xa9day": "com.apple.quicktime.creationdate",
                        b"\xa9mak": "com.apple.quicktime.make", b"\xa9mod": "com.apple.quicktime.model"}[kind]
-            if key is None:
+            if key is None and kind[:1] == b"\xa9":
+                if kind in _CAMERA_TEXT_ATOMS:
+                    self._overlay_value("camera", *self._data_span(child, child_end))
                 continue
+            if key is None:
+                self.info.overlay_complete = False
+                continue
+            group = _overlay_group(key)
+            if group == "location":
+                self.info.has_telemetry = True
+            elif group is not None:
+                self._overlay_value(group, *self._data_span(child, child_end))
             value = self._data_box_string(child, child_end)
             if value is None:
                 continue
@@ -462,6 +586,17 @@ class _MoovParser:
                 self.info.camera_make = text.strip()[:200] or self.info.camera_make
             elif key == "com.apple.quicktime.model":
                 self.info.camera_model = text.strip()[:200] or self.info.camera_model
+
+    def _data_span(self, body: int, end: int) -> tuple[int, int]:
+        """Wertebereich der data-Box (nach Typ und Locale) - (0, 0), wenn keine da ist. Mehrere
+        Werte (weitere data-Boxen, Sprachen) deckt die Überlagerung nicht ab: dann unvollständig."""
+        span = (0, 0)
+        for kind, child, child_end in _iter_boxes(self.buffer, body, end, self.budget):
+            if kind == b"data" and child + 8 <= child_end and span == (0, 0):
+                span = (child + 8, child_end)
+            elif kind not in (b"mean", b"name"):
+                self.info.overlay_complete = False
+        return span
 
     def _data_end(self, body: int, end: int) -> int:
         for kind, child, child_end in _iter_boxes(self.buffer, body, end, self.budget):
@@ -592,3 +727,30 @@ def patch_chunks(chunks, start: int, patches: list[tuple[int, bytes]]):
                 chunk = bytes(buffer)
         position += len(chunk)
         yield chunk
+
+
+def overlay_patches(data: dict | None, *, hide_date: bool, hide_camera: bool) -> list[tuple[int, bytes]] | None:
+    """Ersatzbytes für einen öffentlichen Link aus video_asset.meta_regions['overlay']. None: die
+    Datei lässt sich nicht sicher überlagern (vor 1.10 gespeichert oder nicht eingeordnete
+    Metadaten) - dann die bereinigte Fassung ausliefern."""
+    # Erst die Vollständigkeit: nicht eingeordnete Metadaten (können einen Ort enthalten) gehen nie
+    # unbereinigt an einen Link, auch wenn er Datum und Kamera teilt (Review 1.10 M1)
+    if not isinstance(data, dict) or data.get("complete") is not True:
+        return None
+    if not (hide_date or hide_camera):
+        return []
+    patches: list[tuple[int, bytes]] = []
+    for group, wanted in (("date", hide_date), ("camera", hide_camera)):
+        if not wanted:
+            continue
+        entries = data.get(group)
+        if not isinstance(entries, list):
+            return None
+        for entry in entries:
+            if not (isinstance(entry, list) and len(entry) == 3):
+                return None
+            offset, length, fill = entry
+            if not (isinstance(offset, int) and isinstance(length, int) and 0 <= offset and 0 < length <= MAX_VALUE_BYTES):
+                return None
+            patches.append((offset, (b" " if fill == "s" else b"\x00") * length))
+    return sorted(patches)

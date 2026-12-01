@@ -1,4 +1,8 @@
-"""Verbindungen «Pendenzen in Apple Erinnerungen» (CalDAV): Verwaltung, Anmeldung, Inhalt der Liste.
+"""Verbindungen «Termine und Pendenzen auf dem Gerät» (CalDAV): Verwaltung, Anmeldung, Inhalt der
+Sammlungen.
+
+Ein Gerät = ein CalDAV-Konto (1.10, Entscheid User 2026-11-30) mit bis zu zwei Sammlungen:
+«Termine» (VEVENT, nur lesend, Filter wie beim Kalender-Abo) und «Pendenzen» (VTODO).
 
 Sicherheitsmodell (Plan 2026-11-29, Entscheide User):
 - Eine Verbindung je Gerät mit eigenem, zufälligem Benutzernamen und App-Passwort. Gespeichert
@@ -8,7 +12,8 @@ Sicherheitsmodell (Plan 2026-11-29, Entscheide User):
   Login erlaubt, nicht ausgetreten, «überall abmelden» nach dem Passwort widerruft auch hier,
   ``meetings.read``. Danach ist die Session per RLS an den Mandanten gebunden.
 - Die Liste enthält genau, was dieselben Listing-Helfer wie GET /todos bzw. /todos/my liefern,
-  gefiltert nach Tags wie beim Kalender-Abo.
+  gefiltert nach Tags wie beim Kalender-Abo. Die Termine kommen aus derselben Abfrage wie das
+  Kalender-Abo (calendar_feed_service.event_entries: Mandant, Zeitfenster, Tags, Feiertage).
 - Schreiben (nur erledigt/wieder offen) nur, wenn Verein UND Verbindung es erlauben und die Person
   die Pendenz in hocX selbst erledigen darf (todo_status_service.may_change_status).
 """
@@ -36,6 +41,12 @@ from app.services import calendar_feed_service, erasure_journal
 from app.services.caldav import ical
 
 TODO_SCOPES = ("mine", "all")
+# Sammlungen je Verbindung (Pfadsegment unter /api/caldav/calendars/<verbindung>/)
+COLLECTION_TODOS = "todos"
+COLLECTION_EVENTS = "events"
+COLLECTIONS = (COLLECTION_EVENTS, COLLECTION_TODOS)
+# Rückfall für Bestandsgeräte, die Termine später einschalten, ohne einen Namen mitzuschicken
+DEFAULT_EVENT_LIST_NAME = "hocX – Termine"
 # Lesbares App-Passwort (zum Abtippen auf einem zweiten Gerät): 5 Gruppen à 5 Zeichen aus 31
 # eindeutigen Zeichen (ohne 0/o, 1/l/i) - ~124 Bit.
 _ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
@@ -48,6 +59,8 @@ PROFILE_TICKET_TTL = timedelta(minutes=10)
 # danach verschwinden sie, damit die Liste klein bleibt.
 COMPLETED_VISIBLE_DAYS = 30
 MAX_ITEMS = 1000
+# Obergrenze der Termin-Abfrage je Abruf (vor Tag-Filter und Kürzung auf MAX_ITEMS)
+MAX_EVENT_ROWS = 5000
 # Historie für sync-collection: so viele letzte Stände kennt der Server
 SYNC_HISTORY = 4
 _ACCESS_WRITE_INTERVAL = timedelta(minutes=5)
@@ -66,6 +79,12 @@ class ConnectionSettings:
     todo_scope: str = "mine"
     filter_tags: tuple[str, ...] = ()
     allow_complete: bool = False
+    # 1.10: Sammlung «Termine» (Standard der API bleibt «nur Pendenzen», das Frontend wählt beide vor)
+    include_events: bool = False
+    include_todos: bool = True
+    event_list_name: str | None = None
+    event_filter_tags: tuple[str, ...] = ()
+    include_holidays: bool = False
 
 
 def _random(length: int) -> str:
@@ -94,17 +113,62 @@ def _clean(value: str, *, max_len: int, what: str) -> str:
 def validate(settings: ConnectionSettings) -> ConnectionSettings:
     if settings.todo_scope not in TODO_SCOPES:
         raise CalDavError("Unbekannter Umfang")
+    if not settings.include_events and not settings.include_todos:
+        raise CalDavError("Termine oder Pendenzen auswählen")
     try:
         tags = calendar_feed_service.normalize_tags(settings.filter_tags)
+        event_tags = calendar_feed_service.normalize_tags(settings.event_filter_tags)
     except calendar_feed_service.CalendarFeedError as exc:
         raise CalDavError(str(exc)) from exc
+    event_list_name = settings.event_list_name
+    if event_list_name is not None or settings.include_events:
+        event_list_name = _clean(event_list_name or DEFAULT_EVENT_LIST_NAME, max_len=120, what="Kalendername")
     return ConnectionSettings(
         name=_clean(settings.name, max_len=80, what="Gerätename"),
         list_name=_clean(settings.list_name, max_len=120, what="Listenname"),
         todo_scope=settings.todo_scope,
         filter_tags=tags,
         allow_complete=bool(settings.allow_complete),
+        include_events=bool(settings.include_events),
+        include_todos=bool(settings.include_todos),
+        event_list_name=event_list_name,
+        event_filter_tags=event_tags,
+        include_holidays=bool(settings.include_holidays),
     )
+
+
+def _apply(connection: CalDavConnection, settings: ConnectionSettings) -> None:
+    connection.name = settings.name
+    connection.list_name = settings.list_name
+    connection.todo_scope = settings.todo_scope
+    connection.filter_tags = list(settings.filter_tags)
+    connection.allow_complete = settings.allow_complete
+    connection.include_events = settings.include_events
+    connection.include_todos = settings.include_todos
+    # Name nur überschreiben, wenn einer kommt (Bestandsgerät ohne Termine behält NULL)
+    if settings.event_list_name is not None:
+        connection.event_list_name = settings.event_list_name
+    connection.event_filter_tags = list(settings.event_filter_tags)
+    connection.include_holidays = settings.include_holidays
+
+
+def enabled_collections(connection: CalDavConnection) -> tuple[str, ...]:
+    """Sammlungen, die das Gerät sieht (Reihenfolge: Termine, Pendenzen)."""
+    return tuple(
+        kind for kind, on in ((COLLECTION_EVENTS, connection.include_events), (COLLECTION_TODOS, connection.include_todos)) if on
+    )
+
+
+def collection_name(connection: CalDavConnection, collection: str) -> str:
+    if collection == COLLECTION_EVENTS:
+        return connection.event_list_name or DEFAULT_EVENT_LIST_NAME
+    return connection.list_name
+
+
+def account_name(tenant_name: str) -> str:
+    """Name des Kontos auf dem Gerät (Profil, Home-Sammlung) - sprachneutral, die Sammlungen tragen
+    die übersetzten Namen («hocX – Termine (…)», «hocX – Pendenzen (…)»)."""
+    return f"hocX ({' '.join(tenant_name.split())[:100]})"
 
 
 # --- Verwaltung (angemeldet, eigene Verbindungen) -----------------------------------------------
@@ -136,15 +200,11 @@ def create(db: Session, *, user: CurrentUser, settings: ConnectionSettings) -> t
     connection = CalDavConnection(
         tenant_id=user.current_tenant_id,
         user_id=user.user_id,
-        name=settings.name,
-        list_name=settings.list_name,
         username=generate_username(),
         secret_hash=hash_secret(password),
         secret_created_at=datetime.now(UTC),
-        todo_scope=settings.todo_scope,
-        filter_tags=list(settings.filter_tags),
-        allow_complete=settings.allow_complete,
     )
+    _apply(connection, settings)
     db.add(connection)
     db.flush()
     ticket = issue_ticket(db, connection, password)
@@ -156,11 +216,7 @@ def create(db: Session, *, user: CurrentUser, settings: ConnectionSettings) -> t
 def update(db: Session, connection: CalDavConnection, settings: ConnectionSettings) -> CalDavConnection:
     """Optionen ändern - Benutzername, Passwort und Adresse bleiben (Gerät läuft weiter)."""
     settings = validate(settings)
-    connection.name = settings.name
-    connection.list_name = settings.list_name
-    connection.todo_scope = settings.todo_scope
-    connection.filter_tags = list(settings.filter_tags)
-    connection.allow_complete = settings.allow_complete
+    _apply(connection, settings)
     connection.updated_at = datetime.now(UTC)
     db.commit()
     db.refresh(connection)
@@ -177,6 +233,7 @@ def reset_password(db: Session, connection: CalDavConnection) -> tuple[str, str]
     connection.last_accessed_at = None
     connection.last_client = None
     connection.sync_snapshot = None
+    connection.event_sync_snapshot = None
     db.execute(delete(CalDavProfileTicket).where(CalDavProfileTicket.connection_id == connection.id))
     ticket = issue_ticket(db, connection, password)
     db.commit()
@@ -227,12 +284,22 @@ def can_user_complete(user: CurrentUser) -> bool:
 
 
 def write_state(db: Session, connection: CalDavConnection, user: CurrentUser) -> str:
-    """``on`` | ``off`` (Verbindung nur lesend) | ``blocked`` (Verein sperrt) | ``no_permission``."""
+    """``on`` | ``off`` (Verbindung nur lesend) | ``blocked`` (Verein sperrt) | ``no_permission``.
+    Gilt nur für die Sammlung «Pendenzen» (Abhaken). «Termine» sind immer nur lesend
+    (Entscheid User 2026-11-30) - siehe collection_writable."""
     if not tenant_write_allowed(db, connection.tenant_id):
         return "blocked"
     if not can_user_complete(user):
         return "no_permission"
     return "on" if connection.allow_complete else "off"
+
+
+def collection_writable(db: Session, connection: CalDavConnection, user: CurrentUser, collection: str) -> bool:
+    """Darf das Gerät in dieser Sammlung Inhalt ändern? Termine: nie (Entscheid User 2026-11-30,
+    schreibende Termine per CalDAV sind nicht geplant)."""
+    if collection == COLLECTION_TODOS:
+        return write_state(db, connection, user) == "on"
+    return False
 
 
 # --- Profil-Ticket (Apple .mobileconfig) --------------------------------------------------------
@@ -350,10 +417,15 @@ def touch(db: Session, connection: CalDavConnection, user_agent: str | None, *, 
 
 @dataclass(frozen=True)
 class Member:
-    name: str  # Ressourcenname «<uuid>.ics»
-    todo: TodoListItem
+    name: str  # Ressourcenname «<uuid>.ics» bzw. «event-<uuid>.ics»
+    todo: TodoListItem | None
     ics: str
     etag: str
+    # Anzeigename (DAV:displayname) und - für Termine - der belegte Zeitraum [start, end) in UTC
+    # für den time-range-Filter von calendar-query
+    title: str = ""
+    start: datetime | None = None
+    end: datetime | None = None
 
 
 def _included(todo: TodoListItem, *, now: datetime) -> bool:
@@ -385,7 +457,35 @@ def members(db: Session, connection: CalDavConnection, user: CurrentUser, *, lin
     result = []
     for todo in visible(db, user, todo_scope=connection.todo_scope, filter_tags=connection.filter_tags):
         body = ical.render(todo, url=link_for(todo))
-        result.append(Member(name=f"{todo.id}.ics", todo=todo, ics=body, etag=etag_of(body)))
+        result.append(Member(name=f"{todo.id}.ics", todo=todo, ics=body, etag=etag_of(body), title=todo.task))
+    return result
+
+
+def visible_events(db: Session, user: CurrentUser, *, filter_tags, include_holidays: bool, now: datetime | None = None):
+    """Termine wie im Kalender-Abo (gleiche Abfrage, gleiches Zeitfenster), mit Details: das Gerät
+    meldet sich mit eigenem Passwort an, anders als eine Abo-URL, die man weitergeben kann."""
+    today = calendar_feed_service.local_today(now)
+    entries = calendar_feed_service.event_entries(
+        db, user, filter_tags=filter_tags, include_holidays=include_holidays, hide_details=False, today=today,
+        max_rows=MAX_EVENT_ROWS,
+    )
+    if len(entries) <= MAX_ITEMS:
+        return entries
+    # Zu viele: kommende Termine zuerst behalten, dann die jüngste Vergangenheit
+    upcoming = [entry for entry in entries if entry.end_inclusive >= today]
+    past = [entry for entry in entries if entry.end_inclusive < today]
+    kept = upcoming[:MAX_ITEMS] + past[::-1][: max(0, MAX_ITEMS - len(upcoming))]
+    return sorted(kept, key=lambda entry: (entry.start, entry.uid))
+
+
+def event_members(db: Session, connection: CalDavConnection, user: CurrentUser, *, url: str | None) -> list[Member]:
+    result = []
+    for entry in visible_events(db, user, filter_tags=connection.event_filter_tags or (), include_holidays=connection.include_holidays):
+        body = ical.render_event(entry, url=url)
+        start, end = ical.event_span(entry)
+        result.append(Member(
+            name=ical.event_resource_name(entry), todo=None, ics=body, etag=etag_of(body), title=entry.summary, start=start, end=end,
+        ))
     return result
 
 
@@ -397,29 +497,37 @@ def _short(etag: str) -> str:
     return etag.strip('"')[:16]
 
 
-def sync_token(items: list[Member], connection: CalDavConnection) -> str:
+def _snapshot_attr(collection: str) -> str:
+    return "event_sync_snapshot" if collection == COLLECTION_EVENTS else "sync_snapshot"
+
+
+def sync_token(items: list[Member], connection: CalDavConnection, collection: str = COLLECTION_TODOS) -> str:
     """Ändert sich mit jedem Eintrag, jeder Mitgliedschaft und dem Listennamen (Apple lädt dann neu)."""
     digest = hashlib.sha256()
-    digest.update(connection.list_name.encode())
+    if collection == COLLECTION_EVENTS:
+        # Pendenzen ohne Präfix: Tokens der Bestandsgeräte bleiben gültig (kein Voll-Abgleich nach dem Update)
+        digest.update(b"events\n")
+    digest.update(collection_name(connection, collection).encode())
     for item in sorted(items, key=lambda member: member.name):
         digest.update(f"\n{item.name}:{item.etag}".encode())
     return f"urn:hocx:sync:{digest.hexdigest()[:32]}"
 
 
-def remember(db: Session, connection: CalDavConnection, token: str, items: list[Member]) -> None:
-    """Merkt den aktuellen Stand für sync-collection (nur wenn er neu ist)."""
-    history = list((connection.sync_snapshot or {}).get("history", []))
+def remember(db: Session, connection: CalDavConnection, token: str, items: list[Member], collection: str = COLLECTION_TODOS) -> None:
+    """Merkt den aktuellen Stand für sync-collection (nur wenn er neu ist), je Sammlung getrennt."""
+    attr = _snapshot_attr(collection)
+    history = list((getattr(connection, attr, None) or {}).get("history", []))
     if history and history[0].get("token") == token:
         return
     history.insert(0, {"token": token, "members": {item.name: _short(item.etag) for item in items}})
-    connection.sync_snapshot = {"history": history[:SYNC_HISTORY]}
+    setattr(connection, attr, {"history": history[:SYNC_HISTORY]})
     db.commit()
 
 
-def changes_since(connection: CalDavConnection, token: str, items: list[Member]) -> tuple[list[Member], list[str]] | None:
+def changes_since(connection: CalDavConnection, token: str, items: list[Member], collection: str = COLLECTION_TODOS) -> tuple[list[Member], list[str]] | None:
     """(geändert/neu, entfernt) seit ``token`` - None, wenn der Token unbekannt ist (Client muss
     neu synchronisieren, RFC 6578 3.2: valid-sync-token)."""
-    for entry in (connection.sync_snapshot or {}).get("history", []):
+    for entry in (getattr(connection, _snapshot_attr(collection), None) or {}).get("history", []):
         if entry.get("token") != token:
             continue
         old = entry.get("members") or {}

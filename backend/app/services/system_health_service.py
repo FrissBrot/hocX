@@ -489,9 +489,31 @@ def _check_backup(db: Session, now: datetime) -> list[HealthCheckRead]:
     return checks
 
 
+CERT_WARNING_DAYS = 14
+
+
+def _check_domain_certs(db: Session, now: datetime) -> HealthCheckRead:
+    """Zertifikate eigener Domains (1.10): Ablauf aus dem Domain-Prüf-Job (TLS-Handshake). Warnung,
+    wenn eines in weniger als 14 Tagen abläuft, kritisch, wenn eines abgelaufen ist. Domains ohne
+    bekannten Ablauf (noch nicht geprüft, Handshake nicht möglich) zählen nicht."""
+    from app.models import TenantDomain
+
+    expiring, expired = db.execute(
+        select(
+            func.count().filter(TenantDomain.cert_expires_at < now + timedelta(days=CERT_WARNING_DAYS), TenantDomain.cert_expires_at >= now),
+            func.count().filter(TenantDomain.cert_expires_at < now),
+        ).where(TenantDomain.status == "active", TenantDomain.is_healthy.is_(True), TenantDomain.cert_expires_at.is_not(None))
+    ).one()
+    status: HealthStatus = "critical" if expired else "warning" if expiring else "ok"
+    return HealthCheckRead(key="domain_certs", status=status, params={"expiring": int(expiring or 0), "expired": int(expired or 0), "days": CERT_WARNING_DAYS})
+
+
 def _check_error_rate(db: Session) -> HealthCheckRead:
-    last_hour = db.scalar(select(func.count()).select_from(SystemErrorLog).where(SystemErrorLog.created_at >= func.now() - timedelta(hours=1))) or 0
-    last_day = db.scalar(select(func.count()).select_from(SystemErrorLog).where(SystemErrorLog.created_at >= func.now() - timedelta(days=1))) or 0
+    # Fehlergruppen mit Status «ignoriert» (1.10) zählen nicht
+    from app.services.admin_error_log_service import not_ignored
+
+    last_hour = db.scalar(select(func.count()).select_from(SystemErrorLog).where(SystemErrorLog.created_at >= func.now() - timedelta(hours=1), not_ignored())) or 0
+    last_day = db.scalar(select(func.count()).select_from(SystemErrorLog).where(SystemErrorLog.created_at >= func.now() - timedelta(days=1), not_ignored())) or 0
     status: HealthStatus = "ok"
     if last_hour >= ERRORS_PER_HOUR_WARNING:
         status = "warning"
@@ -946,7 +968,7 @@ def _check_claude_connector(db: Session) -> HealthCheckRead:
 
     if not settings.claude_resource_url:
         return HealthCheckRead(key="claude_connector", status="ok", params={
-            "configured": 0, "enabled": 0, "latencyMs": 0, "denied": 0, "limited": 0, "errors": 0, "tokenReuse": 0})
+            "configured": 0, "enabled": 0, "latencyMs": 0, "denied": 0, "limited": 0, "errors": 0, "tokenReuse": 0, "dailyLimit": 0})
     signals = metrics.alert_signals(db)
     enabled = 1 if settings_service.platform_enabled(db) else 0
     url = f"{settings.claude_connector_internal_url.rstrip('/')}/healthz"
@@ -957,11 +979,14 @@ def _check_claude_connector(db: Session) -> HealthCheckRead:
     if body.get("status") != "ok":
         raise RuntimeError("Unerwartete Antwort des Connectors")
     status: HealthStatus = "ok"
-    if signals["token_reuse_24h"] or signals["denied_1h"] > CLAUDE_DENIED_WARNING_PER_HOUR or signals["errors_1h"] > CLAUDE_ERRORS_WARNING_PER_HOUR or signals["limited_1h"]:
+    # Tageslimit (1.10): eine Verbindung, die heute ein Tageslimit erreicht hat, hält die Warnung bis zum
+    # Tageswechsel - so meldet ntfy das Erreichen einmal (entprellt) und nicht nur in der ersten Stunde
+    if (signals["token_reuse_24h"] or signals["denied_1h"] > CLAUDE_DENIED_WARNING_PER_HOUR or signals["errors_1h"] > CLAUDE_ERRORS_WARNING_PER_HOUR
+            or signals["limited_1h"] or signals["daily_limit_today"]):
         status = "warning"
     return HealthCheckRead(key="claude_connector", status=status, params={
         "configured": 1, "enabled": enabled, "latencyMs": latency_ms, "denied": signals["denied_1h"], "limited": signals["limited_1h"],
-        "errors": signals["errors_1h"], "tokenReuse": signals["token_reuse_24h"],
+        "errors": signals["errors_1h"], "tokenReuse": signals["token_reuse_24h"], "dailyLimit": signals["daily_limit_today"],
     })
 
 
@@ -1297,6 +1322,7 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("backup", lambda: _check_backup(db, now), failure_status="unknown", db=db)
     checks += _run_check("email", lambda: _check_email(db), failure_status="unknown", db=db)
     checks += _run_check("alert_channel", lambda: _check_alert_channel(db, now), failure_status="unknown", db=db)
+    checks += _run_check("domain_certs", lambda: _check_domain_certs(db, now), failure_status="unknown", db=db)
     return checks
 
 

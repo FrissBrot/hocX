@@ -38,7 +38,7 @@
         },
         "security_logins": {
           "label": "Connexion depuis un nouvel appareil",
-          "hint": "Quand quelqu'un se connecte à ton compte sur un appareil que nous ne connaissons pas encore."
+          "hint": "Quand quelqu'un se connecte à ton compte sur un appareil que nous ne connaissons pas encore, ou y saisit plusieurs fois un code erroné après le bon mot de passe (au plus une fois par semaine)."
         },
         "imports": {
           "label": "Import de fichiers",
@@ -47,6 +47,14 @@
         "integrations": {
           "label": "Sources externes",
           "hint": "Lorsqu'une connexion eCamp avec mot de passe enregistré a été suspendue (par exemple parce que le mot de passe a changé). Uniquement pour les personnes autorisées à gérer les sources externes."
+        },
+        "claude_access": {
+          "label": "Accès Claude (administration)",
+          "hint": "Lorsqu’une connexion à Claude atteint une limite journalière. Uniquement pour les personnes qui gèrent les paramètres de l’association."
+        },
+        "platform_announcements": {
+          "label": "Messages de l'exploitant",
+          "hint": "Informations de l'exploitant de hocX à l'administration, p. ex. sur les maintenances ou les changements. Uniquement pour les personnes qui gèrent les paramètres de l'organisation."
         }
       },
       "securityNote": "Les avis de sécurité (mot de passe ou second facteur modifié, connexions suspectes, nombreuses tentatives échouées) et les liens de réinitialisation du mot de passe te sont toujours envoyés.",
@@ -203,7 +211,26 @@
       "appearanceTitle": "Apparence",
       "appearanceDescription": "Sur cet appareil uniquement.",
       "appearanceHelp": "« Automatique » suit le réglage de votre appareil.",
-      "appearanceSaved": "Enregistré automatiquement"
+      "appearanceSaved": "Enregistré automatiquement",
+      "loginEmail": {
+        "title": "E-mail de connexion",
+        "description": "Tu te connectes et reçois les notifications avec cette adresse.",
+        "help": "Une nouvelle adresse ne s’applique que lorsque tu confirmes le lien envoyé à celle-ci.",
+        "mailOff": "L’envoi d’e-mails n’est pas configuré. Adresse-toi à ton organisation pour changer d’adresse.",
+        "pending": "En attente : {email} – confirme le lien envoyé à cette adresse (valable jusqu’au {expires}).",
+        "pendingQueued": "En attente : {email} – le lien de confirmation est en cours d’envoi.",
+        "cancel": "Annuler la modification",
+        "change": "Modifier",
+        "modalTitle": "Modifier l’e-mail de connexion",
+        "modalDescription": "Jusqu’à la confirmation, tu continues de te connecter avec {email}.",
+        "newEmail": "Nouvelle adresse e-mail",
+        "modalHelp": "Tu recevras un lien à la nouvelle adresse (valable 24 heures).",
+        "close": "Annuler",
+        "submit": "Envoyer le lien",
+        "sentToast": "Lien de confirmation envoyé à {email}.",
+        "cancelledToast": "Modification annulée",
+        "failed": "La modification n’a pas pu être lancée."
+      }
     },
     "language": {
       "title": "Choisir la langue",
@@ -249,6 +276,27 @@
       "deleteTitle": "Supprimer le compte",
       "deleteText": "Votre compte appartient à {tenant}. Pour le faire supprimer, adressez-vous à l'administration de votre organisation.",
       "deleteTextNoTenant": "Pour faire supprimer votre compte, adressez-vous à l'administration de votre organisation."
+    }
+  },
+  "legalNotice": {
+    "dpa": {
+      "title": "Nouvelle version {version} du contrat de sous-traitance",
+      "intro": "L’exploitant de hocX a publié la version {version} du contrat de sous-traitance (valable dès le {date}). En tant qu’administration de {tenant}, tu peux la consulter et l’accepter.",
+      "previous": "Jusqu’à l’acceptation, la version acceptée {version} reste en vigueur pour ton organisation.",
+      "noPrevious": "Ton organisation n’a encore accepté aucune version.",
+      "noLock": "Rien n’est bloqué. Cet avis réapparaîtra jusqu’à ce que la version soit acceptée.",
+      "later": "Plus tard",
+      "review": "Consulter et accepter",
+      "changes": "Quoi de neuf ?"
+    },
+    "subprocessors": {
+      "title": "Modification des sous-traitants ultérieurs",
+      "intro": "L’exploitant de hocX informe d’une modification de la liste des sous-traitants ultérieurs. Ce sont les prestataires qui participent au traitement des données de {tenant}.",
+      "effective": "La modification s’applique dès le {date}.",
+      "messageLabel": "Communication de l’exploitant",
+      "hint": "En cas d’objection, adresse-toi à l’exploitant. Cet avis n’apparaît qu’une fois.",
+      "view": "Voir la liste",
+      "acknowledge": "Pris connaissance"
     }
   }
 }

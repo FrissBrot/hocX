@@ -22,9 +22,15 @@ export function AccessLogModal({
   connectionName,
   load,
   onClose,
+  drawer = false,
+  eyebrow,
 }: {
   open: boolean;
   connectionName: string;
+  /** Rechts angedockte Schublade (Vereinsansicht) statt Dialog in der Mitte */
+  drawer?: boolean;
+  /** kleine Zeile über dem Titel, z. B. die Person der Verbindung */
+  eyebrow?: string;
   load: (before: string | null) => Promise<ClaudeLogPage>;
   onClose: () => void;
 }) {
@@ -90,8 +96,17 @@ export function AccessLogModal({
       title={t("title", { name: connectionName })}
       description={t("description", { days: CLAUDE_LOG_RETENTION_DAYS })}
       onClose={onClose}
-      size="wide"
-      className="claude-log-modal"
+      size={drawer ? "default" : "wide"}
+      className={drawer ? "claude-log-modal claude-drawer" : "claude-log-modal"}
+      header={
+        eyebrow ? (
+          <div className="claude-drawer-head">
+            <span className="eyebrow">{eyebrow}</span>
+            <h2>{t("title", { name: connectionName })}</h2>
+            <p className="muted">{t("description", { days: CLAUDE_LOG_RETENTION_DAYS })}</p>
+          </div>
+        ) : undefined
+      }
     >
       <div className="section-stack claude-log-body">
         {failed ? <StatusBanner tone="error" message={t("failed")} /> : null}
