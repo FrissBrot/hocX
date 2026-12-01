@@ -43,7 +43,8 @@
     "cloudImports": "Importazioni di file",
     "legal": "Aspetti legali",
     "claudeAccess": "Accesso Claude",
-    "privacyBreaches": "Violazioni dei dati"
+    "privacyBreaches": "Violazioni dei dati",
+    "storageUsage": "Panoramica spazio"
   },
   "keywords": {
     "pricing": "prezzi piani funzionalità pacchetti di archiviazione cambio",
@@ -57,7 +58,8 @@
     "cloudImports": "importazione OneDrive SharePoint cloud ZIP Takeout",
     "legal": "contratto responsabile del trattamento sub-responsabili protezione dei dati DPA",
     "claudeAccess": "Claude IA MCP connettore Anthropic interruttore di emergenza",
-    "privacyBreaches": "registro violazione dati incidente notifica IFPDT RGPD art. 33"
+    "privacyBreaches": "registro violazione dati incidente notifica IFPDT RGPD art. 33",
+    "storageUsage": "spazio capacità venduto contingente autonomia previsione costi S3"
   },
   "actions": {
     "themeLight": "Aspetto: chiaro",

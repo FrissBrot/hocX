@@ -1259,3 +1259,6 @@
 .admin-bulk-limit {
   margin-left: var(--space-2);
 }
+
+/* Speicher-Übersicht (1.11, components/admin/admin-storage-usage.tsx) */
+.admin-storage-usage-fields { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: start; }
