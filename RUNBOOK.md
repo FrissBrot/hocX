@@ -2540,6 +2540,11 @@ migrierten Test-Datenbank (`CREATE DATABASE … TEMPLATE`), eigene Redis-Datenba
 eigene Arbeitsordner (`backend/tests/_xdist_isolation.py`); danach die Tests mit Marker `serial`
 allein auf der Vorlage. Ein Test, der Rollen oder Datenbanken anlegt oder die Test-Datenbank
 austauscht, bekommt `pytest.mark.serial`. Worker-Zahl: `HOCX_TEST_WORKERS` (Standard `auto`).
+Messung 2026-12-01 (8 Kerne, 6088 Tests): seriell 57 min, parallel 14,5 min (8:40 parallel +
+5:30 für `test_zz_backup_full_restore.py` allein). Reihenfolge ist unter xdist nicht mehr alphabetisch:
+ein Test darf sich nicht auf Nebenwirkungen einer anderen Datei verlassen (gemeinsame Startzustände
+gehören in eine Session-Fixture in `backend/tests/conftest.py`), Parametrize-Werte aus Zufallsdaten
+brauchen feste `ids=`.
 
 **E2E** läuft gegen den Produktions-Build des Frontends (`frontend/scripts/e2e-start.sh`), nicht mehr
 gegen `next dev`. `scripts/e2e.sh` kennt `E2E_SHARD=k/n`, `HOCX_STACK_SLOT=k` (eigenes Projekt
