@@ -56,6 +56,7 @@ PURPOSES = frozenset({
     "security-resolve",   # pseudonymisiertes Subjekt eines Ereignisses einer Person zuordnen
     "cloud-import-cancel",  # 1.6: Notfall-Abbruch eines Datei-Imports (Plattform-Admin › Datei-Importe)
     "security-incident",  # 1.6: Vorfall-Status, Zuständig und Notizen (Sicherheit › Vorfälle)
+    "recovery-kit",       # 1.9.1: Skript der Notfallmappe anzeigen (Backups › Notfallmappe)
 })
 
 

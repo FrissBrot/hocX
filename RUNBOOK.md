@@ -1030,6 +1030,77 @@ werden. «Neu verknüpft» in der Ausgabe: die Datei wurde nach dem Restore bere
 und bleibt deshalb stehen - von Hand prüfen.
 
 
+### Notfallmappe (ab 1.9.1)
+
+Für einen Restore auf einem **neuen** Server braucht es mehr als das Borg-Repository: `.env` (alle
+Schlüssel), Secret-Dateien, Borg-Passphrase und -Schlüssel, Repository-ID, Zugang und Host-Key der
+Storage Box, Domains. Die Notfallmappe fasst das in **einer** Datei zusammen.
+
+**Erstellen** (Owner, Admin-Konsole › System › Backups › Reiter «Notfallmappe»):
+
+1. «Skript anzeigen» (Passkey-Bestätigung, Step-up `recovery-kit`, auditiert `backup.recovery_kit.script`)
+   und kopieren. Das Skript erzeugt die Konsole aus dem aktuellen Stand: Version, Umgebung,
+   Compose-Projekt, erwartete `.env`-Schlüssel und Secret-Dateien dieser Version (aus der Allowlist
+   `scripts/lib/env.sh` und `deploy.sh`, `scripts/sync-recovery-kit-catalog.py`), aktive Funktionen,
+   Mandanten-Domains, Repository-Adresse und -ID. **Es enthält keine Werte** - die Konsole sieht sie nie.
+2. Auf dem Server als Deploy-Benutzer im Projektverzeichnis in eine Datei einfügen und starten:
+
+   ```bash
+   sudo -iu hocx-deploy
+   cd /pfad/zum/repo
+   nano /tmp/notfallmappe.sh          # Skript einfügen
+   bash /tmp/notfallmappe.sh          # Ziel: $HOME; anderes Ziel als Argument
+   rm /tmp/notfallmappe.sh
+   ```
+
+   Das Skript liest `.env` als Daten (nie `source`) und `.secrets/*`, prüft die Vollständigkeit gegen
+   die Erwartungsliste, exportiert den Borg-Schlüssel (`export-key --paper` im laufenden
+   `backup-worker`), fragt ein Passwort (mind. 12 Zeichen, nur interaktiv) und schreibt
+   `hocx-notfallmappe-<umgebung>-<datum>.yaml.gpg` (gpg, AES256; ohne gpg: `age`) mit Rechten 0600.
+   Klartext nur mit `--plaintext` (Warnung). Ausgaben nennen nur Namen und Anzahlen, nie Werte.
+   Exit 0 = vollständig, 3 = Datei geschrieben, aber Pflichtwerte fehlen (Abschnitt `missing`), 1 = Fehler.
+3. Datei vom Server holen (z. B. `scp`), im Passwortmanager/Tresor ablegen, Passwort getrennt;
+   auf dem Server `shred -u` - die Mappe gehört nicht neben die Daten, die sie schützt.
+4. In der Konsole «Mappe erstellt und abgelegt» bestätigen (Zeitpunkt und Person werden gespeichert,
+   auditiert `backup.recovery_kit.confirm`; das Skript meldet selbst nichts an den Server).
+
+**Format** (für Menschen und Maschinen): YAML mit Kopfkommentar (Kurzanleitung Restore), Abschnitte
+`meta` (Schema-Version, erstellt, Host, hocX-Version, Umgebung, Compose-Projekt), `env` (jeder Schlüssel
+mit Kommentar «wofür | ohne: was verloren geht»), `secret_files` (Dateien, deren Inhalt nicht aus der
+`.env` kommt, vollständig: Backup-SSH-Schlüssel, `known_hosts`; die übrigen schreibt `deploy.sh` bei
+jedem Deploy aus der `.env`), `extra_files` (`docker-compose.local.yml`, öffentlicher Dump-Schlüssel),
+`backup` (Repository, ID, Passphrase, Host-Key-Fingerabdruck, Borg-Schlüssel-Export), `domains`,
+`features`, `missing`, `checksum` (SHA-256 über alle Zeilen davor). Alle Werte stehen einzeilig in
+doppelten Anführungszeichen.
+
+**Nicht in der Mappe** (getrennt aufbewahren): privater Dump-Schlüssel `dump-private.asc` (liegt
+absichtlich nie auf dem Server, Abschnitt 10), Zugang Hetzner Robot/Wartungsschlüssel der Storage Box,
+DNS-/Registrar-Zugang, OpenZiti-Identitäten, Passkeys der Plattform-Admins. Achtung: Dateien in
+`.secrets/`, die die Erwartungsliste nicht kennt, nimmt das Skript vollständig mit - einen dort
+abgelegten Wartungsschlüssel oder `dump-private.asc` also vorher entfernen. Ziel muss ein eigenes,
+für andere nicht beschreibbares Verzeichnis sein (Standard `$HOME`, nicht `/tmp`).
+
+**Neu erstellen** nach jedem Schlüsselwechsel (Abschnitt 31 «Secrets rotieren», z. B.
+`DATA_ENCRYPTION_KEY`, `CAMERA_SERIAL_KEY`, `*_PREVIOUS` während einer Rotation), nach Änderungen an
+Storage Box/Repository und nach einem Update, das neue Schlüssel bringt. Die Konsole zeigt die Mappe
+als veraltet, sobald sich die Liste der erwarteten Schlüssel seit der letzten Bestätigung geändert
+hat (Wertewechsel ohne neue Namen erkennt sie nicht - darum nach jeder Rotation selbst neu erstellen).
+
+**Restore damit:** `./scripts/deploy.sh <prod|test> --restore-from-backup --recovery-kit <datei>`
+(oder beim Restore den Pfad eingeben). Prüfsumme und Schema-Version werden geprüft (verschlüsselt nur
+`gpg --symmetric`/age), dann `.env`, Host-Key (mit Fingerabdruckvergleich) und öffentlicher
+Dump-Schlüssel übernommen - Dateien immer unter `$HOME/.hocx-backup/`, nie unter Pfaden aus der Mappe;
+`docker-compose.local.yml` landet nur als `docker-compose.local.yml.from-kit` (prüfen, von Hand
+umbenennen). Wird ein abgebrochener Restore mit `--recovery-kit` fortgesetzt, liest er die Mappe erneut,
+ohne die `.env` zu überschreiben; den Backup-SSH-Schlüssel des alten Servers übernimmt der Restore nur nach Rückfrage
+(sonst neuer Schlüssel wie bisher). Fehlende Werte fragt er weiter ab. Details:
+`docs-site/docs/technik/backup/restore.md`.
+
+**Erweitern:** neuer Schlüssel in der Allowlist → `python3 scripts/sync-recovery-kit-catalog.py`
+(CI/Pre-Commit prüfen mit `--check`); ein neues Geheimnis braucht eine Beschreibung in
+`backend/app/services/recovery_kit/catalog.py` (sonst schlägt `tests/test_recovery_kit.py` fehl).
+Neue Schema-Version der Mappe nur zusammen mit dem Leser in `scripts/lib/recovery_kit.sh`.
+
 ## 16. Dokumentverarbeitung (PDF-Ansicht, Textextraktion)
 
 Ausführlich: `docs-site/docs/technik/dokumente.md`.

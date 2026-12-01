@@ -2892,6 +2892,28 @@ export type BackupSettings = {
   probe: BackupProbe;
 };
 
+/** Notfallmappe (1.9.1, Backups › Notfallmappe): nur Namen und Zeitpunkte, nie Werte. */
+export type RecoveryKitStatus = {
+  confirmed_at: string | null;
+  confirmed_by_email: string | null;
+  confirmed_version: string | null;
+  current_version: string | null;
+  keys_changed: boolean;
+  added_keys: string[];
+  removed_keys: string[];
+  key_fingerprint: string;
+  env_key_count: number;
+  secret_file_count: number;
+};
+
+export type RecoveryKitScript = {
+  script: string;
+  file_name: string;
+  key_fingerprint: string;
+  generated_at: string;
+  environment: "prod" | "test";
+};
+
 export type BackupProbeStepName = "read" | "write" | "lock";
 export type BackupProbe = {
   state: "idle" | "pending" | "done";
