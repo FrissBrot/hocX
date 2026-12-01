@@ -312,6 +312,11 @@
         "detail": "{configured, select, 0 {Non configuré} other {Réponse en {latencyMs, number} ms · dernière heure : {denied, number} refus, {limited, number} dépassements de limite, {errors, number} erreurs · {tokenReuse, number} réutilisations de jeton (24 h)}}",
         "problem": "Accès Claude : requêtes inhabituelles"
       },
+      "domain_certs": {
+        "title": "Certificats des domaines propres",
+        "detail": "{expired, number} expiré(s), {expiring, number} expirent dans moins de {days, number} jours",
+        "problem": "Le certificat d'un domaine propre expire"
+      },
       "parser_network": {
         "title": "Réseau des workers d’analyse",
         "detail": "PARSER_NETWORK_INTERNAL={internal} · {state, select, blocked {Profil S3 externe actif, mais les workers de documents, photos et vidéos n’ont pas accès à Internet – définir PARSER_NETWORK_INTERNAL=false} open {Accès Internet ouvert (profil S3 externe)} open_unneeded {Accès Internet ouvert alors que le S3 local est actif – supprimer PARSER_NETWORK_INTERNAL} other {Sans accès Internet (S3 local)}}",
@@ -758,7 +763,17 @@
     "emptyFiltered": "Aucune tâche pour cette sélection.",
     "footer": "{shown} tâches sur {total}",
     "historyButton": "Historique",
-    "historyFor": "Historique de « {name} »"
+    "historyFor": "Historique de « {name} »",
+    "run": {
+      "button": "Exécuter maintenant",
+      "pending": "Demandé",
+      "confirmTitle": "Exécuter le job maintenant ?",
+      "confirm": "« {name} » s'exécutera dans quelques secondes en plus de sa cadence. Tu confirmes l'action avec ta clé d'accès.",
+      "requested": "Job demandé – il s'exécutera dans les prochaines secondes.",
+      "alreadyRequested": "Le job a déjà été demandé.",
+      "failed": "Le job n'a pas pu être demandé.",
+      "hint": "Uniquement pour les jobs qui ne suppriment rien lors d'une exécution supplémentaire. L'exécution apparaît ensuite dans l'historique."
+    }
   },
   "notifications": {
     "ntfyTitle": "ntfy",
@@ -1308,14 +1323,31 @@
       "none24h": "aucune erreur en 24 heures",
       "deltaUp": "+{percent} % par rapport aux 24 h précédentes",
       "deltaDown": "−{percent} % par rapport aux 24 h précédentes",
-      "deltaFlat": "identique aux 24 h précédentes"
+      "deltaFlat": "identique aux 24 h précédentes",
+      "openGroups": "Groupes ouverts",
+      "openGroupsHint": "Groupes d'erreurs que personne n'a encore réglés ou ignorés"
     },
     "searchLabel": "Recherche",
     "searchPlaceholder": "Type, message ou route",
     "searchClear": "Effacer la recherche",
     "noErrorsForSearch": "Aucune erreur pour cette recherche.",
     "groupByType": "Par type",
-    "groupByRoute": "Par route"
+    "groupByRoute": "Par route",
+    "groupStatus": {
+      "open": "Ouvert",
+      "resolved": "Réglé",
+      "ignored": "Ignoré",
+      "column": "Traitement",
+      "empty": "Aucun groupe d'erreurs pour cette sélection.",
+      "regressed": "Réapparu",
+      "changedBy": "par {email}",
+      "failed": "Le statut n'a pas pu être modifié.",
+      "changed": {
+        "open": "Groupe rouvert.",
+        "resolved": "Groupe marqué comme réglé.",
+        "ignored": "Groupe ignoré – il ne compte plus dans les indicateurs ni le monitoring."
+      }
+    }
   },
   "domains": {
     "title": "Domaines",
@@ -1349,6 +1381,46 @@
       "total": "Domaines",
       "pendingHint": "DNS pas encore confirmé",
       "unreachableHint": "Injoignable lors du dernier contrôle"
+    },
+    "certificate": "Certificat",
+    "check": {
+      "now": "Vérifier maintenant",
+      "running": "Vérification …",
+      "done": "{domain} a été vérifié.",
+      "failed": "Le domaine n'a pas pu être vérifié.",
+      "rateLimited": "Trop de vérifications – merci de patienter un instant.",
+      "all": "Tout vérifier",
+      "allTitle": "Vérifier tous les domaines ?",
+      "allConfirm": "Le job de vérification contrôle le DNS et le certificat de tous les domaines actifs. Les résultats apparaissent après son exécution (en général en moins d'une minute).",
+      "allRequested": "Vérification de tous les domaines demandée.",
+      "allPending": "La vérification de tous les domaines est déjà demandée."
+    },
+    "checkCode": {
+      "ok": "En ordre",
+      "not_booked": "Pas dans l'abonnement",
+      "no_target": "Aucune cible configurée",
+      "dns_missing": "Entrée DNS manquante",
+      "dns_mismatch": "Ne pointe pas vers hocX",
+      "tls_invalid": "Certificat invalide",
+      "tls_unreachable": "TLS injoignable"
+    },
+    "detail": {
+      "open": "Détails",
+      "title": "Domaine",
+      "loadFailed": "Les détails n'ont pas pu être chargés.",
+      "result": "Dernier résultat",
+      "notChecked": "Pas encore vérifié",
+      "expectedHost": "Cible attendue",
+      "expectedIps": "Adresses IP attendues",
+      "foundIps": "Adresses IP trouvées",
+      "verifiedAt": "Vérifié le",
+      "hint": "Le job lit le certificat par une négociation TLS, uniquement si le domaine pointe vers hocX. Un problème de certificat seul ne rend pas le domaine « injoignable ».",
+      "close": "Fermer"
+    },
+    "cert": {
+      "expired": "Expiré",
+      "daysLeft": "{count, plural, one {encore # jour} other {encore # jours}}",
+      "until": "valable jusqu'au {date}"
     }
   },
   "mfa": {
@@ -1935,7 +2007,9 @@
       "submission_withdrawn": "Remise retirée",
       "export_ready": "Export de données prêt",
       "export_failed": "Échec de l'export de données",
-      "security_incident_notice": "Sécurité : avis sur un incident"
+      "security_incident_notice": "Sécurité : avis sur un incident",
+      "platform_announcement": "Message de l'exploitant",
+      "platform_charge_reminder": "Rappel de paiement"
     },
     "reasons": {
       "recipient_missing": "destinataire supprimé",
@@ -1953,6 +2027,16 @@
     "kpis": {
       "title": "Chiffres des envois",
       "skippedHint": "le plus souvent désactivé par la personne ou obsolète"
+    },
+    "colActions": "Actions",
+    "retry": {
+      "title": "Renvoyer l'e-mail ?",
+      "confirm": "L'e-mail en échec à {name} sera renvoyé lors du prochain envoi. Les paramètres et les droits sont vérifiés comme d'habitude.",
+      "button": "Renvoyer",
+      "buttonFor": "Renvoyer l'e-mail à {name}",
+      "done": "L'e-mail est de nouveau dans la file d'attente.",
+      "notFailed": "Seuls les e-mails en échec peuvent être renvoyés.",
+      "failed": "L'e-mail n'a pas pu être replanifié."
     }
   },
   "settingsPages": {
@@ -1999,6 +2083,9 @@
         "security-resolve": "Associer un pseudonyme à un compte",
         "cloud-import-cancel": "Interrompre d’urgence une importation de fichiers",
         "security-incident": "Traiter les incidents de sécurité (statut, responsable, notes)",
+        "tenant-bulk": "Actions groupées pour les mandants (changer de plan, message aux admins)",
+        "charge-bulk": "Marquer plusieurs créances comme payées ou remises",
+        "job-run": "Exécuter un job manuellement",
         "privacy-breach": "Registre des violations de données (saisir, modifier, notifier)",
         "recovery-kit": "Dossier d'urgence : afficher le script"
       }
@@ -2420,6 +2507,73 @@
       "privacy": "Déclaration de protection des données",
       "terms": "Conditions d'utilisation",
       "subprocessors": "Liste publique des sous-traitants ultérieurs"
+    }
+  },
+  "bulk": {
+    "selectPage": "Tout sélectionner sur cette page",
+    "selectRow": "Sélectionner {name}",
+    "limitReached": "Au maximum {max} à la fois",
+    "barLabel": "Actions groupées",
+    "selected": "{count, plural, one {# sélectionné} other {# sélectionnés}}",
+    "clear": "Annuler la sélection",
+    "unknownEntry": "Entrée inconnue",
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "preview": "Aperçu",
+    "rateLimited": "Trop d'actions groupées – merci de réessayer plus tard.",
+    "outcome": {
+      "ok": "fait",
+      "unchanged": "inchangé",
+      "not_found": "introuvable",
+      "error": "erreur"
+    },
+    "plan": {
+      "action": "Changer de plan",
+      "title": "Changer le plan de plusieurs mandants",
+      "description": "{count, plural, one {# mandant sélectionné} other {# mandants sélectionnés}}. Seul le plan change ; cycle, rabais, limites et dates du contrat restent.",
+      "planLabel": "Nouveau plan",
+      "planPlaceholder": "Choisir un plan",
+      "planHelp": "L'aperçu montre le prix et les conséquences par mandant avant toute modification.",
+      "previewFailed": "L'aperçu n'a pas pu être chargé.",
+      "warnings": "{count, plural, one {Le changement a des conséquences pour # mandant (limite ou lecture seule) – merci de vérifier.} other {Le changement a des conséquences pour # mandants (limite ou lecture seule) – merci de vérifier.}}",
+      "colTenant": "Mandant",
+      "colChange": "Changement",
+      "colPrice": "Nouveau prix",
+      "colEffects": "Conséquences",
+      "emptyPreview": "Aucun mandant sélectionné.",
+      "unchanged": "A déjà ce plan",
+      "change": "{from} → {to}",
+      "noPlan": "Sans plan",
+      "perYear": "par an, avant rabais",
+      "perMonth": "par mois, avant rabais",
+      "discount": "Rabais {percent} %",
+      "usersOver": "{count} utilisateurs, limite {limit}",
+      "storageOver": "{used} utilisés, nouveau {quota}",
+      "readOnly": "Désormais en lecture seule : {features}",
+      "removed": "Supprimé : {features}",
+      "apply": "{count, plural, one {Modifier pour # mandant} other {Modifier pour # mandants}}",
+      "done": "{count, plural, one {Plan modifié pour # mandant.} other {Plan modifié pour # mandants.}}",
+      "failed": "L'action groupée a échoué.",
+      "resultSummary": "{ok, plural, one {# modifié} other {# modifiés}}, {failed, plural, one {# en échec} other {# en échec}}."
+    },
+    "announcement": {
+      "action": "E-mail aux admins",
+      "title": "Message aux admins des sociétés",
+      "description": "{count, plural, one {# mandant sélectionné} other {# mandants sélectionnés}}. Les destinataires sont les comptes qui gèrent les paramètres de la société ; ils peuvent désactiver les messages de l'exploitant.",
+      "subject": "Objet",
+      "message": "Texte",
+      "messageHelp": "Texte brut, 4000 caractères au maximum. Les sauts de ligne sont conservés.",
+      "previewFailed": "L'aperçu n'a pas pu être chargé.",
+      "recipients": "{count, plural, one {Envoyé à # personne} other {Envoyé à # personnes}} dans {tenants, plural, one {# société} other {# sociétés}}.",
+      "tooManyPreview": "{count} destinataires, c'est trop – au maximum {max} par message. Merci de sélectionner moins de mandants.",
+      "withoutRecipients": "Sans destinataire (aucun admin avec e-mail) : {names}",
+      "sampleLabel": "Voici à quoi ressemble l'e-mail",
+      "send": "{count, plural, one {Envoyer à # personne} other {Envoyer à # personnes}}",
+      "done": "{count, plural, one {Message planifié pour # personne.} other {Message planifié pour # personnes.}}",
+      "tooMany": "Trop de destinataires pour un message.",
+      "rateLimited": "Assez de messages ont été envoyés aujourd'hui. Merci de réessayer demain.",
+      "failed": "Le message n'a pas pu être envoyé.",
+      "resultSummary": "{recipients, plural, one {# destinataire} other {# destinataires}}, {failed, plural, one {# mandant en échec} other {# mandants en échec}}."
     }
   },
   "privacyBreaches": {

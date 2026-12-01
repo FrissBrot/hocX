@@ -4,7 +4,8 @@
 Abs. 2: der Verein erfährt von einem neuen oder gewechselten Unterauftragsbearbeiter), auf
 ausdrücklichen Auftrag des Betreibers;
 - neue Version des Auftragsbearbeitungsvertrags (1.10), automatisch beim Veröffentlichen;
-- Meldung einer Verletzung der Datensicherheit aus dem Verzeichnis (1.10), ausdrücklich je Verein.
+- Meldung einer Verletzung der Datensicherheit aus dem Verzeichnis (1.10), ausdrücklich je Verein;
+- Mitteilung des Betreibers (Sammelaktion, 1.10) und Zahlungserinnerung/Mahnung (Cashflow, 1.10).
 
 Empfänger sind die Konten mit ``settings.manage`` (Vereins-Admins). Pflichtmitteilung, nicht
 abschaltbar. Unterauftragsbearbeiter: Versand nur auf ausdrücklichen Auftrag des Betreibers
@@ -13,7 +14,7 @@ abschaltbar. Unterauftragsbearbeiter: Versand nur auf ausdrücklichen Auftrag de
 """
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -28,6 +29,10 @@ KIND_SUBPROCESSORS = "platform.subprocessors_changed"
 KIND_DPA = "platform.dpa_published"
 KIND_BREACH = "platform.privacy_breach"
 BREACH_MESSAGE_MAX = 10_000
+KIND_ANNOUNCEMENT = "platform.announcement"
+KIND_CHARGE_REMINDER = "platform.charge_reminder"
+ANNOUNCEMENT_SUBJECT_MAX = 150
+ANNOUNCEMENT_MESSAGE_MAX = 4000
 _ZONE = ZoneInfo("Europe/Zurich")
 
 
@@ -179,3 +184,73 @@ def breach_items_for(db: Session, notifications: list, recipient_id: int, **_) -
         }
         for notification in notifications
     }
+
+
+# ── Mitteilung an die Vereins-Admins (Sammelaktion, 1.10) ────────────────────────────────────
+
+
+def managers_for(db: Session, tenant_ids: list[int]) -> dict[int, list[int]]:
+    """Konten mit ``settings.manage`` je gewähltem Mandant (fehlende Mandanten: leere Liste)."""
+    managers = settings_managers_by_tenant(db)
+    return {tenant_id: managers.get(tenant_id, []) for tenant_id in tenant_ids}
+
+
+def publish_announcement(db: Session, *, tenant_id: int, recipient_ids: list[int], subject: str, message: str, announcement_id: str) -> int:
+    """Eine Mitteilung je Admin eines Mandanten (ohne Commit). ``announcement_id`` (je Sendeaktion neu)
+    verhindert Doppelte innerhalb derselben Aktion; ein erneutes Senden mit neuer Passkey-Bestätigung
+    ist eine neue Mitteilung (begrenzt durch die Drosselung von 5 je Admin und Tag)."""
+    payload = {"subject": subject.strip()[:ANNOUNCEMENT_SUBJECT_MAX], "message": message.strip()[:ANNOUNCEMENT_MESSAGE_MAX]}
+    return publish(db, kind=KIND_ANNOUNCEMENT, tenant_id=tenant_id, recipient_ids=recipient_ids, payload=payload, dedupe=announcement_id)
+
+
+def announcement_items_for(db: Session, notifications: list, recipient_id: int, **_) -> dict[int, dict]:
+    del db, recipient_id
+    return {
+        notification.id: {
+            "kind": notification.kind,
+            "subject": (notification.payload or {}).get("subject") or "",
+            "message": (notification.payload or {}).get("message") or "",
+        }
+        for notification in notifications
+    }
+
+
+# ── Zahlungserinnerung/Mahnung (Cashflow, 1.10) ────────────────────────────────────────────
+
+
+def publish_charge_reminder(db: Session, *, tenant_id: int, recipient_ids: list[int], charge_id: str, level: int) -> int:
+    """Erinnerung zu einer Forderung (ohne Commit); je Stufe höchstens einmal je Empfänger."""
+    return publish(
+        db, kind=KIND_CHARGE_REMINDER, tenant_id=tenant_id, recipient_ids=recipient_ids,
+        payload={"charge_id": charge_id, "level": level}, dedupe=f"{charge_id}:{level}",
+    )
+
+
+def charge_reminder_items_for(db: Session, notifications: list, recipient_id: int, *, base_url: str | None = None, **_) -> dict[int, dict]:
+    """Aktuelle Daten der Forderung; ist sie inzwischen bezahlt/erlassen, gilt die Mail als überholt."""
+    import uuid
+
+    from app.models import TenantCharge
+    from app.services.cashflow_service import due_on
+
+    del recipient_id
+    items: dict[int, dict] = {}
+    for notification in notifications:
+        try:
+            charge_id = uuid.UUID(str((notification.payload or {}).get("charge_id")))
+        except ValueError:
+            continue
+        charge = db.get(TenantCharge, charge_id)
+        if charge is None or charge.status != "open" or charge.tenant_id != notification.tenant_id:
+            continue
+        items[notification.id] = {
+            "kind": notification.kind,
+            "level": int((notification.payload or {}).get("level") or 1),
+            "amount_rp": charge.amount_rp,
+            "period_start": charge.period_start.isoformat(),
+            # period_end ist der erste Tag der nächsten Periode (wie im Adminportal, periodLastDay)
+            "period_end": (charge.period_end - timedelta(days=1)).isoformat(),
+            "due_on": due_on(charge.period_start).isoformat(),
+            "url": f"{base_url}/tenant-settings/abo" if base_url else None,
+        }
+    return items

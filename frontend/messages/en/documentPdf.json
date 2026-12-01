@@ -877,6 +877,9 @@
       "subprocessorsButton": "View list",
       "subprocessorsEffective": "The change applies from {date}.",
       "subprocessorsMessageLabel": "Message from the operator:",
+      "announcementSubject": "hocX: {subject}",
+      "announcementFallbackSubject": "Message from the operator",
+      "announcementHint": "You are receiving this message from the hocX operator because you manage the settings of {tenant}.",
       "dpaSubject": "hocX: data processing agreement version {version}",
       "dpaBody": "The operator of hocX has published version {version} of the data processing agreement for {tenant}.",
       "dpaValidFrom": "Valid from {date}.",
@@ -889,6 +892,22 @@
       "breachIntro": "As the processor for {tenant}, the operator of hocX is notifying you of a personal data breach (entry {reference}):",
       "breachHint": "You receive this notice because you manage the organisation's settings. Your organisation is the controller of the data and decides on notifications to the authority and to the people concerned.",
       "dpaChanges": "What's new?"
+    },
+    "chargeReminder": {
+      "subject1": "Payment reminder for {tenant}",
+      "subject2": "Second reminder for {tenant}",
+      "subject3": "Final reminder for {tenant}",
+      "title1": "Payment reminder",
+      "title2": "Second reminder",
+      "title3": "Final reminder",
+      "body1": "An invoice from hocX for {tenant} of {amount} is still open. Please settle the amount in the next few days.",
+      "body2": "The hocX invoice for {tenant} of {amount} is still open despite a reminder. Please settle the amount promptly.",
+      "body3": "The hocX invoice for {tenant} of {amount} remains open. Please settle the amount immediately or contact the operator so we can find a solution.",
+      "period": "Period: {start} to {end}",
+      "due": "Due since: {date}",
+      "hint": "Already paid? Then please disregard this message.",
+      "button": "View subscription and invoices",
+      "mandatory": "Payment reminders to administrators are always sent and cannot be turned off."
     },
     "integration": {
       "pausedSubject": "{tenant}: eCamp connection paused",

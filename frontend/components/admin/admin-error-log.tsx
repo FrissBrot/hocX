@@ -8,18 +8,25 @@ import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { DateInput } from "@/components/ui/date-input";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Pagination } from "@/components/ui/pagination";
+import { PillMenu } from "@/components/ui/pill-menu";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { SearchInput } from "@/components/ui/search-input";
 import { StatTile, type StatTileDelta } from "@/components/ui/stat-tile";
 import { TenantPicker } from "@/components/admin/tenant-picker";
+import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatInteger } from "@/lib/utils/format";
-import { SystemErrorLogEntry, SystemErrorLogFilterOptions, SystemErrorLogGroup, SystemErrorLogPage, SystemErrorLogSummary } from "@/types/api";
+import { ErrorGroupStatus, SystemErrorLogEntry, SystemErrorLogFilterOptions, SystemErrorLogGroup, SystemErrorLogPage, SystemErrorLogSummary } from "@/types/api";
 
 type Props = {
   initialPage: SystemErrorLogPage;
   initialFilterOptions: SystemErrorLogFilterOptions;
+  /** Status von Fehlergruppen setzen: nur Owner (Backend require_admin_write) */
+  canWrite?: boolean;
 };
+
+type GroupStatusFilter = "all" | ErrorGroupStatus;
+const GROUP_STATUS_VARIANT: Record<ErrorGroupStatus, "danger" | "success" | "neutral"> = { open: "danger", resolved: "success", ignored: "neutral" };
 
 const PAGE_SIZE = 50;
 
@@ -42,7 +49,7 @@ function errorDelta(summary: SystemErrorLogSummary, t: TFunc): StatTileDelta | n
   };
 }
 
-export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
+export function AdminErrorLog({ initialPage, initialFilterOptions, canWrite = false }: Props) {
   const t = useTranslations("admin.errorLog");
   const [page, setPage] = useState(initialPage);
   const [filterOptions] = useState(initialFilterOptions);
@@ -56,7 +63,11 @@ export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
   const [dateTo, setDateTo] = useState<string>("");
   const [view, setView] = useState<"entries" | "grouped">("entries");
   const [groups, setGroups] = useState<SystemErrorLogGroup[] | null>(null);
-  const [groupBy, setGroupBy] = useState<"type" | "route">("type");
+  // Gruppen je Route tragen den Bearbeitungsstand (offen/erledigt/ignoriert, 1.10) - darum Standard
+  const [groupBy, setGroupBy] = useState<"type" | "route">("route");
+  const [groupStatus, setGroupStatus] = useState<GroupStatusFilter>("open");
+  const [groupsReload, setGroupsReload] = useState(0);
+  const showToast = useToast();
   const [summary, setSummary] = useState<SystemErrorLogSummary | null>(null);
   // Suche in Typ, Meldung und Pfad: nur im Seitenzustand (nie in der Adresse), verzögert abgeschickt.
   const [search, setSearch] = useState("");
@@ -97,6 +108,7 @@ export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
     if (dateTo) params.set("to", dateTo);
     if (query) params.set("q", query);
     if (groupBy === "route") params.set("group_by", "route");
+    if (groupStatus !== "all") params.set("status", groupStatus);
     browserApiFetch<SystemErrorLogGroup[]>(`/api/admin/error-logs/groups?${params.toString()}`)
       .then((result) => {
         if (!cancelled) setGroups(result);
@@ -107,7 +119,23 @@ export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [view, tenantId, source, dateFrom, dateTo, query, groupBy]);
+  }, [view, tenantId, source, dateFrom, dateTo, query, groupBy, groupStatus, groupsReload]);
+
+  async function changeGroupStatus(group: SystemErrorLogGroup, status: ErrorGroupStatus) {
+    if (!group.fingerprint || group.status === status) return;
+    try {
+      await browserApiFetch(`/api/admin/error-logs/groups/${encodeURIComponent(group.fingerprint)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      });
+      showToast(t(`groupStatus.changed.${status}`), "success");
+      setGroupsReload((value) => value + 1);
+      // Kennzahl «Gruppen offen» nachführen
+      browserApiFetch<SystemErrorLogSummary>("/api/admin/error-logs/summary").then(setSummary).catch(() => undefined);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("groupStatus.failed"), "error");
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -156,6 +184,7 @@ export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
         <section className="admin-kpi-row" aria-label={t("kpis.title")}>
           <StatTile label={t("kpis.last24h")} value={formatInteger(summary.last_24h, locale)} delta={errorDelta(summary, t)} />
           <StatTile label={t("kpis.tenants24h")} value={formatInteger(summary.tenants_24h, locale)} />
+          <StatTile label={t("kpis.openGroups")} value={formatInteger(summary.open_groups ?? 0, locale)} hint={t("kpis.openGroupsHint")} />
           <StatTile
             label={t("kpis.top")}
             value={summary.top_error_type ?? "–"}
@@ -232,9 +261,31 @@ export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
       ) : null}
 
       {view === "grouped" ? (
+        <FilterTabs<GroupStatusFilter>
+          variant="chips"
+          options={[
+            { value: "open", label: t("groupStatus.open") },
+            { value: "resolved", label: t("groupStatus.resolved") },
+            { value: "ignored", label: t("groupStatus.ignored") },
+            { value: "all", label: t("all") },
+          ]}
+          value={groupStatus}
+          onChange={(value) => {
+            setGroups(null);
+            setGroupStatus(value);
+          }}
+        />
+      ) : null}
+
+      {view === "grouped" ? (
         <DataTable
-          columns={[t("colType"), t("colCount"), t("colTenants"), t("colFirst"), t("colLast")]}
-          emptyMessage={groups === null ? t("loading") : query ? t("noErrorsForSearch") : t("noErrorsFound")}
+          columns={[
+            t("colType"), t("colCount"), t("colTenants"), t("colFirst"), t("colLast"),
+            ...(groupBy === "route" ? [t("groupStatus.column")] : []),
+          ]}
+          emptyMessage={
+            groups === null ? t("loading") : query ? t("noErrorsForSearch") : groupStatus !== "all" ? t("groupStatus.empty") : t("noErrorsFound")
+          }
         >
           {(groups ?? []).map((group) => (
             <tr key={`${group.error_type} ${group.route ?? ""}`}>
@@ -256,6 +307,25 @@ export function AdminErrorLog({ initialPage, initialFilterOptions }: Props) {
               <td className="muted admin-cell-number">{group.tenants}</td>
               <td className="muted">{new Date(group.first_at).toLocaleString(locale)}</td>
               <td>{new Date(group.last_at).toLocaleString(locale)}</td>
+              {groupBy === "route" ? (
+                <td>
+                  {group.status ? (
+                    canWrite && group.fingerprint ? (
+                      <PillMenu<ErrorGroupStatus>
+                        value={group.status}
+                        options={(["open", "resolved", "ignored"] as const).map((value) => ({ value, label: t(`groupStatus.${value}`), variant: GROUP_STATUS_VARIANT[value] }))}
+                        onChange={(value) => void changeGroupStatus(group, value)}
+                      />
+                    ) : (
+                      <Badge variant={GROUP_STATUS_VARIANT[group.status]}>{t(`groupStatus.${group.status}`)}</Badge>
+                    )
+                  ) : null}
+                  {group.regressed_at && group.status === "open" ? <div className="muted admin-cell-sub">{t("groupStatus.regressed")}</div> : null}
+                  {group.status_changed_by && group.status !== "open" ? (
+                    <div className="muted admin-cell-sub">{t("groupStatus.changedBy", { email: group.status_changed_by })}</div>
+                  ) : null}
+                </td>
+              ) : null}
             </tr>
           ))}
         </DataTable>

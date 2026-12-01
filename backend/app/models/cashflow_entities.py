@@ -10,7 +10,7 @@ import uuid
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, Text, UniqueConstraint, text
+from sqlalchemy import BigInteger, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, SmallInteger, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -62,6 +62,7 @@ class TenantCharge(Base):
         CheckConstraint("status IN ('open', 'paid', 'waived')", name="ck_tenant_charge_status"),
         CheckConstraint("(status = 'paid') = (paid_on IS NOT NULL)", name="ck_tenant_charge_paid_on"),
         CheckConstraint("billing_cycle IN ('monthly', 'yearly')", name="ck_tenant_charge_cycle"),
+        CheckConstraint("reminder_level BETWEEN 0 AND 3", name="ck_tenant_charge_reminder_level"),
         UniqueConstraint("tenant_id", "period_start", name="uq_tenant_charge_period"),
         Index("idx_tenant_charge_status", "status", "period_start"),
         Index("idx_tenant_charge_paid_on", "paid_on", postgresql_where=text("paid_on IS NOT NULL")),
@@ -79,5 +80,8 @@ class TenantCharge(Base):
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'open'"))
     paid_on: Mapped[date | None] = mapped_column(Date)
     note: Mapped[str | None] = mapped_column(Text)
+    # Mahnung von Hand (0444): 0 = keine, 1-3 = Mahnstufe; Zeitpunkt der letzten.
+    reminder_level: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
+    reminder_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))

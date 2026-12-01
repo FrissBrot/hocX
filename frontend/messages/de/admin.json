@@ -312,6 +312,11 @@
         "detail": "{configured, select, 0 {Nicht eingerichtet} other {Antwort in {latencyMs, number} ms · letzte Stunde: {denied, number} Ablehnungen, {limited, number} Limitüberschreitungen, {errors, number} Fehler · {tokenReuse, number} Token-Wiederverwendungen (24 h)}}",
         "problem": "Claude-Zugriff: auffällige Abrufe"
       },
+      "domain_certs": {
+        "title": "Zertifikate eigener Domains",
+        "detail": "{expired, number} abgelaufen, {expiring, number} laufen in weniger als {days, number} Tagen ab",
+        "problem": "Zertifikat einer eigenen Domain läuft ab"
+      },
       "parser_network": {
         "title": "Netz der Parser-Worker",
         "detail": "PARSER_NETWORK_INTERNAL={internal} · {state, select, blocked {Externes S3-Profil aktiv, aber Dokument-, Foto- und Video-Worker haben kein Internet – PARSER_NETWORK_INTERNAL=false setzen} open {Route ins Internet offen (externes S3-Profil)} open_unneeded {Route ins Internet offen, obwohl das lokale S3 aktiv ist – PARSER_NETWORK_INTERNAL entfernen} other {Ohne Internet (lokales S3)}}",
@@ -758,7 +763,17 @@
     "emptyFiltered": "Keine Jobs für diese Auswahl.",
     "footer": "{shown} von {total} Jobs",
     "historyButton": "Verlauf",
-    "historyFor": "Verlauf von «{name}»"
+    "historyFor": "Verlauf von «{name}»",
+    "run": {
+      "button": "Jetzt ausführen",
+      "pending": "Angefordert",
+      "confirmTitle": "Job jetzt ausführen?",
+      "confirm": "«{name}» läuft innert weniger Sekunden zusätzlich zum Takt. Du bestätigst die Aktion mit deinem Passkey.",
+      "requested": "Job angefordert – er läuft in den nächsten Sekunden.",
+      "alreadyRequested": "Der Job ist bereits angefordert.",
+      "failed": "Der Job konnte nicht angefordert werden.",
+      "hint": "Nur für Jobs, die bei einem zusätzlichen Lauf nichts löschen. Der Lauf erscheint danach im Verlauf."
+    }
   },
   "notifications": {
     "ntfyTitle": "ntfy",
@@ -1308,14 +1323,31 @@
       "none24h": "keine Fehler in 24 Stunden",
       "deltaUp": "+{percent} % zu den 24 h davor",
       "deltaDown": "−{percent} % zu den 24 h davor",
-      "deltaFlat": "gleich wie in den 24 h davor"
+      "deltaFlat": "gleich wie in den 24 h davor",
+      "openGroups": "Gruppen offen",
+      "openGroupsHint": "Fehlergruppen, die noch niemand erledigt oder ignoriert hat"
     },
     "searchLabel": "Suche",
     "searchPlaceholder": "Typ, Meldung oder Route",
     "searchClear": "Suche leeren",
     "noErrorsForSearch": "Keine Fehler für diese Suche.",
     "groupByType": "Nach Typ",
-    "groupByRoute": "Nach Route"
+    "groupByRoute": "Nach Route",
+    "groupStatus": {
+      "open": "Offen",
+      "resolved": "Erledigt",
+      "ignored": "Ignoriert",
+      "column": "Bearbeitung",
+      "empty": "Keine Fehlergruppen für diese Auswahl.",
+      "regressed": "Wieder aufgetreten",
+      "changedBy": "von {email}",
+      "failed": "Status konnte nicht geändert werden.",
+      "changed": {
+        "open": "Gruppe wieder offen.",
+        "resolved": "Gruppe als erledigt markiert.",
+        "ignored": "Gruppe wird ignoriert – sie zählt nicht mehr in Kennzahlen und Monitoring."
+      }
+    }
   },
   "domains": {
     "title": "Domains",
@@ -1349,6 +1381,46 @@
       "total": "Domains",
       "pendingHint": "DNS noch nicht bestätigt",
       "unreachableHint": "Bei der letzten Prüfung nicht erreichbar"
+    },
+    "certificate": "Zertifikat",
+    "check": {
+      "now": "Jetzt prüfen",
+      "running": "Wird geprüft …",
+      "done": "{domain} wurde geprüft.",
+      "failed": "Die Domain konnte nicht geprüft werden.",
+      "rateLimited": "Zu viele Prüfungen – bitte kurz warten.",
+      "all": "Alle prüfen",
+      "allTitle": "Alle Domains prüfen?",
+      "allConfirm": "Der Prüf-Job prüft DNS und Zertifikat aller aktiven Domains. Die Ergebnisse erscheinen nach seinem Lauf (in der Regel innert einer Minute).",
+      "allRequested": "Prüfung aller Domains angefordert.",
+      "allPending": "Die Prüfung aller Domains ist bereits angefordert."
+    },
+    "checkCode": {
+      "ok": "In Ordnung",
+      "not_booked": "Nicht im Abo",
+      "no_target": "Kein Ziel konfiguriert",
+      "dns_missing": "DNS-Eintrag fehlt",
+      "dns_mismatch": "Zeigt nicht auf hocX",
+      "tls_invalid": "Zertifikat ungültig",
+      "tls_unreachable": "TLS nicht erreichbar"
+    },
+    "detail": {
+      "open": "Details",
+      "title": "Domain",
+      "loadFailed": "Details konnten nicht geladen werden.",
+      "result": "Letztes Ergebnis",
+      "notChecked": "Noch nicht geprüft",
+      "expectedHost": "Erwartetes Ziel",
+      "expectedIps": "Erwartete IP-Adressen",
+      "foundIps": "Gefundene IP-Adressen",
+      "verifiedAt": "Verifiziert am",
+      "hint": "Das Zertifikat liest der Prüf-Job per TLS-Handshake, nur wenn die Domain auf hocX zeigt. Ein Problem mit dem Zertifikat allein macht die Domain nicht «nicht erreichbar».",
+      "close": "Schliessen"
+    },
+    "cert": {
+      "expired": "Abgelaufen",
+      "daysLeft": "{count, plural, one {noch # Tag} other {noch # Tage}}",
+      "until": "gültig bis {date}"
     }
   },
   "mfa": {
@@ -1935,7 +2007,9 @@
       "submission_withdrawn": "Abgabe zurückgezogen",
       "export_ready": "Datenexport fertig",
       "export_failed": "Datenexport fehlgeschlagen",
-      "security_incident_notice": "Sicherheit: Hinweis zu einem Vorfall"
+      "security_incident_notice": "Sicherheit: Hinweis zu einem Vorfall",
+      "platform_announcement": "Mitteilung des Betreibers",
+      "platform_charge_reminder": "Zahlungserinnerung"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",
@@ -1953,6 +2027,16 @@
     "kpis": {
       "title": "Kennzahlen des Versands",
       "skippedHint": "meist von der Person abgeschaltet oder überholt"
+    },
+    "colActions": "Aktionen",
+    "retry": {
+      "title": "E-Mail erneut senden?",
+      "confirm": "Die fehlgeschlagene E-Mail an {name} geht beim nächsten Versandlauf erneut raus. Einstellungen und Rechte werden dabei wie immer geprüft.",
+      "button": "Erneut senden",
+      "buttonFor": "E-Mail an {name} erneut senden",
+      "done": "E-Mail ist wieder in der Warteschlange.",
+      "notFailed": "Nur fehlgeschlagene E-Mails können erneut gesendet werden.",
+      "failed": "Die E-Mail konnte nicht erneut eingeplant werden."
     }
   },
   "settingsPages": {
@@ -1999,6 +2083,9 @@
         "security-resolve": "Pseudonym einem Konto zuordnen",
         "cloud-import-cancel": "Datei-Import notfallmässig abbrechen",
         "security-incident": "Sicherheitsvorfälle bearbeiten (Status, Zuständig, Notizen)",
+        "tenant-bulk": "Sammelaktionen für Mandanten (Plan ändern, Mitteilung an die Admins)",
+        "charge-bulk": "Mehrere Forderungen als bezahlt oder erlassen markieren",
+        "job-run": "Job von Hand ausführen",
         "privacy-breach": "Verzeichnis der Datenschutzverletzungen (Erfassen, Ändern, Melden)",
         "recovery-kit": "Notfallmappe: Skript anzeigen"
       }
@@ -2420,6 +2507,73 @@
       "privacy": "Datenschutzerklärung",
       "terms": "Nutzungsbedingungen",
       "subprocessors": "Öffentliche Liste der Unterauftragsbearbeiter"
+    }
+  },
+  "bulk": {
+    "selectPage": "Alle auf dieser Seite auswählen",
+    "selectRow": "{name} auswählen",
+    "limitReached": "Höchstens {max} auf einmal",
+    "barLabel": "Sammelaktionen",
+    "selected": "{count, plural, one {# ausgewählt} other {# ausgewählt}}",
+    "clear": "Auswahl aufheben",
+    "unknownEntry": "Unbekannter Eintrag",
+    "close": "Schliessen",
+    "cancel": "Abbrechen",
+    "preview": "Vorschau",
+    "rateLimited": "Zu viele Sammelaktionen – bitte später erneut versuchen.",
+    "outcome": {
+      "ok": "erledigt",
+      "unchanged": "unverändert",
+      "not_found": "nicht gefunden",
+      "error": "Fehler"
+    },
+    "plan": {
+      "action": "Plan ändern",
+      "title": "Plan für mehrere Mandanten ändern",
+      "description": "{count, plural, one {# Mandant ausgewählt} other {# Mandanten ausgewählt}}. Nur der Plan wechselt; Zyklus, Rabatt, Limits und Vertragsdaten bleiben.",
+      "planLabel": "Neuer Plan",
+      "planPlaceholder": "Plan wählen",
+      "planHelp": "Die Vorschau zeigt Preis und Folgen je Mandant, bevor etwas geändert wird.",
+      "previewFailed": "Die Vorschau konnte nicht geladen werden.",
+      "warnings": "{count, plural, one {Bei # Mandanten hat der Wechsel Folgen (Limit oder Nur-Lesen) – bitte prüfen.} other {Bei # Mandanten hat der Wechsel Folgen (Limit oder Nur-Lesen) – bitte prüfen.}}",
+      "colTenant": "Mandant",
+      "colChange": "Wechsel",
+      "colPrice": "Neuer Preis",
+      "colEffects": "Folgen",
+      "emptyPreview": "Keine Mandanten ausgewählt.",
+      "unchanged": "Hat diesen Plan bereits",
+      "change": "{from} → {to}",
+      "noPlan": "Ohne Plan",
+      "perYear": "pro Jahr, vor Rabatt",
+      "perMonth": "pro Monat, vor Rabatt",
+      "discount": "Rabatt {percent} %",
+      "usersOver": "{count} Benutzer, Limit {limit}",
+      "storageOver": "{used} belegt, neu {quota}",
+      "readOnly": "Nur noch lesbar: {features}",
+      "removed": "Fällt weg: {features}",
+      "apply": "{count, plural, one {Für # Mandanten ändern} other {Für # Mandanten ändern}}",
+      "done": "{count, plural, one {Plan bei # Mandanten geändert.} other {Plan bei # Mandanten geändert.}}",
+      "failed": "Die Sammelaktion ist fehlgeschlagen.",
+      "resultSummary": "{ok, plural, one {# geändert} other {# geändert}}, {failed, plural, one {# fehlgeschlagen} other {# fehlgeschlagen}}."
+    },
+    "announcement": {
+      "action": "E-Mail an Admins",
+      "title": "Mitteilung an die Vereins-Admins",
+      "description": "{count, plural, one {# Mandant ausgewählt} other {# Mandanten ausgewählt}}. Empfänger sind die Konten, die die Einstellungen des Vereins verwalten; sie können Mitteilungen des Betreibers abschalten.",
+      "subject": "Betreff",
+      "message": "Text",
+      "messageHelp": "Reiner Text, höchstens 4000 Zeichen. Zeilenumbrüche bleiben erhalten.",
+      "previewFailed": "Die Vorschau konnte nicht geladen werden.",
+      "recipients": "{count, plural, one {Geht an # Person} other {Geht an # Personen}} in {tenants, plural, one {# Verein} other {# Vereinen}}.",
+      "tooManyPreview": "{count} Empfänger sind zu viele – höchstens {max} je Mitteilung. Bitte weniger Mandanten wählen.",
+      "withoutRecipients": "Ohne Empfänger (keine Admins mit E-Mail): {names}",
+      "sampleLabel": "So sieht die E-Mail aus",
+      "send": "{count, plural, one {An # Person senden} other {An # Personen senden}}",
+      "done": "{count, plural, one {Mitteilung an # Person vorgemerkt.} other {Mitteilung an # Personen vorgemerkt.}}",
+      "tooMany": "Zu viele Empfänger für eine Mitteilung.",
+      "rateLimited": "Heute wurden schon genug Mitteilungen versendet. Bitte morgen erneut versuchen.",
+      "failed": "Die Mitteilung konnte nicht versendet werden.",
+      "resultSummary": "{recipients, plural, one {# Empfänger} other {# Empfänger}}, {failed, plural, one {# Mandant fehlgeschlagen} other {# Mandanten fehlgeschlagen}}."
     }
   },
   "privacyBreaches": {

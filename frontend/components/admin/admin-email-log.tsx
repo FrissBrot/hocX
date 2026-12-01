@@ -10,7 +10,10 @@ import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { Select } from "@/components/ui/select";
 import { StatTile } from "@/components/ui/stat-tile";
+import { useConfirm } from "@/contexts/confirm-context";
+import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
+import { apiErrorCode } from "@/lib/api/error-message";
 import { formatDateTime, formatInteger } from "@/lib/utils/format";
 import { NotificationLogEntry, NotificationLogPage } from "@/types/api";
 
@@ -29,7 +32,7 @@ const STATUS_BADGE: Record<NotificationLogEntry["status"], "success" | "info" | 
 const KINDS = [
   "todo.assigned", "todo.due_soon", "todo.overdue", "todo.submission_done", "fine.upcoming", "fine.issued", "submission.withdrawn",
   "account.invite", "account.password_reset", "security.password_changed", "security.mfa_added", "security.mfa_removed", "security.email_changed",
-  "export.ready", "export.failed",
+  "export.ready", "export.failed", "platform.announcement", "platform.charge_reminder",
 ] as const;
 const KPI_STATUSES = ["sent", "pending", "failed", "skipped"] as const;
 
@@ -44,6 +47,27 @@ export function AdminEmailLog() {
   const [kind, setKind] = useState("");
   const [page, setPage] = useState<NotificationLogPage>({ items: [], total: 0 });
   const [loading, setLoading] = useState(true);
+  const [reload, setReload] = useState(0);
+  const [retrying, setRetrying] = useState<string | null>(null);
+  const confirm = useConfirm();
+  const showToast = useToast();
+
+  // «Erneut senden» (1.10): nur fehlgeschlagene Mails; der Versand-Loop prüft Einstellungen und
+  // Rechte beim Versand wie immer neu. Der Mailinhalt wird nicht gespeichert und erscheint nirgends.
+  async function retry(entry: NotificationLogEntry) {
+    const ok = await confirm({ title: t("retry.title"), message: t("retry.confirm", { name: entry.recipient_name }), confirmLabel: t("retry.button") });
+    if (!ok) return;
+    setRetrying(entry.id);
+    try {
+      await browserApiFetch(`/api/admin/notifications/log/${encodeURIComponent(entry.id)}/retry`, { method: "POST" });
+      showToast(t("retry.done"), "success");
+      setReload((value) => value + 1);
+    } catch (error) {
+      showToast(apiErrorCode(error) === "not_failed" ? t("retry.notFailed") : error instanceof Error ? error.message : t("retry.failed"), "error");
+    } finally {
+      setRetrying(null);
+    }
+  }
 
   // Suche erst nach einer kurzen Tipp-Pause abschicken
   useEffect(() => {
@@ -74,7 +98,7 @@ export function AdminEmailLog() {
     return () => {
       cancelled = true;
     };
-  }, [status, kind, query, offset]);
+  }, [status, kind, query, offset, reload]);
 
   // Arten wie «todo.due_soon»: Punkte würde next-intl als Verschachtelung lesen
   const label = (group: "kinds" | "reasons", key: string) => {
@@ -128,7 +152,7 @@ export function AdminEmailLog() {
         </label>
       </article>
       <DataTable
-        columns={[t("colTime"), t("colTenant"), t("colRecipient"), t("colKind"), t("colStatus")]}
+        columns={[t("colTime"), t("colTenant"), t("colRecipient"), t("colKind"), t("colStatus"), { key: "actions", label: t("colActions") }]}
         emptyMessage={loading ? t("loading") : status !== "all" || kind || query ? t("emptyFiltered") : t("empty")}
       >
         {page.items.map((entry) => (
@@ -148,6 +172,19 @@ export function AdminEmailLog() {
               {entry.skip_reason ? <div className="muted">{label("reasons", entry.skip_reason)}</div> : null}
               {entry.last_error && entry.status !== "sent" ? <div className="muted">{entry.last_error}</div> : null}
               {entry.attempts > 1 ? <div className="muted">{t("attempts", { count: entry.attempts })}</div> : null}
+            </td>
+            <td>
+              {entry.can_retry ? (
+                <button
+                  type="button"
+                  className="button-secondary"
+                  disabled={retrying === entry.id}
+                  aria-label={t("retry.buttonFor", { name: entry.recipient_name })}
+                  onClick={() => void retry(entry)}
+                >
+                  {t("retry.button")}
+                </button>
+              ) : null}
             </td>
           </tr>
         ))}

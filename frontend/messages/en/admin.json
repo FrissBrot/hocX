@@ -312,6 +312,11 @@
         "detail": "{configured, select, 0 {Not set up} other {Response in {latencyMs, number} ms · last hour: {denied, number} denials, {limited, number} limit hits, {errors, number} errors · {tokenReuse, number} token reuses (24 h)}}",
         "problem": "Claude access: unusual requests"
       },
+      "domain_certs": {
+        "title": "Certificates of custom domains",
+        "detail": "{expired, number} expired, {expiring, number} expire in less than {days, number} days",
+        "problem": "Certificate of a custom domain is expiring"
+      },
       "parser_network": {
         "title": "Parser worker network",
         "detail": "PARSER_NETWORK_INTERNAL={internal} · {state, select, blocked {External S3 profile active, but the document, photo and video workers have no internet access – set PARSER_NETWORK_INTERNAL=false} open {Internet route open (external S3 profile)} open_unneeded {Internet route open although local S3 is active – remove PARSER_NETWORK_INTERNAL} other {No internet access (local S3)}}",
@@ -758,7 +763,17 @@
     "emptyFiltered": "No jobs match this selection.",
     "footer": "{shown} of {total} jobs",
     "historyButton": "History",
-    "historyFor": "History of “{name}”"
+    "historyFor": "History of “{name}”",
+    "run": {
+      "button": "Run now",
+      "pending": "Requested",
+      "confirmTitle": "Run job now?",
+      "confirm": "«{name}» will run within a few seconds in addition to its schedule. You confirm the action with your passkey.",
+      "requested": "Job requested – it will run in the next few seconds.",
+      "alreadyRequested": "The job has already been requested.",
+      "failed": "The job could not be requested.",
+      "hint": "Only for jobs that do not delete anything on an extra run. The run then appears in the history."
+    }
   },
   "notifications": {
     "ntfyTitle": "ntfy",
@@ -1308,14 +1323,31 @@
       "none24h": "no errors in 24 hours",
       "deltaUp": "+{percent}% vs. the previous 24 h",
       "deltaDown": "−{percent}% vs. the previous 24 h",
-      "deltaFlat": "same as the previous 24 h"
+      "deltaFlat": "same as the previous 24 h",
+      "openGroups": "Open groups",
+      "openGroupsHint": "Error groups nobody has resolved or ignored yet"
     },
     "searchLabel": "Search",
     "searchPlaceholder": "Type, message or route",
     "searchClear": "Clear search",
     "noErrorsForSearch": "No errors match this search.",
     "groupByType": "By type",
-    "groupByRoute": "By route"
+    "groupByRoute": "By route",
+    "groupStatus": {
+      "open": "Open",
+      "resolved": "Resolved",
+      "ignored": "Ignored",
+      "column": "Handling",
+      "empty": "No error groups for this selection.",
+      "regressed": "Occurred again",
+      "changedBy": "by {email}",
+      "failed": "Status could not be changed.",
+      "changed": {
+        "open": "Group reopened.",
+        "resolved": "Group marked as resolved.",
+        "ignored": "Group is ignored – it no longer counts in metrics and monitoring."
+      }
+    }
   },
   "domains": {
     "title": "Domains",
@@ -1349,6 +1381,46 @@
       "total": "Domains",
       "pendingHint": "DNS not confirmed yet",
       "unreachableHint": "Unreachable at the last check"
+    },
+    "certificate": "Certificate",
+    "check": {
+      "now": "Check now",
+      "running": "Checking …",
+      "done": "{domain} has been checked.",
+      "failed": "The domain could not be checked.",
+      "rateLimited": "Too many checks – please wait a moment.",
+      "all": "Check all",
+      "allTitle": "Check all domains?",
+      "allConfirm": "The check job verifies DNS and certificate of all active domains. Results appear after it has run (usually within a minute).",
+      "allRequested": "Check of all domains requested.",
+      "allPending": "A check of all domains has already been requested."
+    },
+    "checkCode": {
+      "ok": "OK",
+      "not_booked": "Not in subscription",
+      "no_target": "No target configured",
+      "dns_missing": "DNS record missing",
+      "dns_mismatch": "Does not point to hocX",
+      "tls_invalid": "Certificate invalid",
+      "tls_unreachable": "TLS not reachable"
+    },
+    "detail": {
+      "open": "Details",
+      "title": "Domain",
+      "loadFailed": "Details could not be loaded.",
+      "result": "Last result",
+      "notChecked": "Not checked yet",
+      "expectedHost": "Expected target",
+      "expectedIps": "Expected IP addresses",
+      "foundIps": "Found IP addresses",
+      "verifiedAt": "Verified on",
+      "hint": "The check job reads the certificate via a TLS handshake, only if the domain points to hocX. A certificate problem alone does not make the domain «unreachable».",
+      "close": "Close"
+    },
+    "cert": {
+      "expired": "Expired",
+      "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+      "until": "valid until {date}"
     }
   },
   "mfa": {
@@ -1935,7 +2007,9 @@
       "submission_withdrawn": "Submission withdrawn",
       "export_ready": "Data export ready",
       "export_failed": "Data export failed",
-      "security_incident_notice": "Security: incident notice"
+      "security_incident_notice": "Security: incident notice",
+      "platform_announcement": "Message from the operator",
+      "platform_charge_reminder": "Payment reminder"
     },
     "reasons": {
       "recipient_missing": "recipient deleted",
@@ -1953,6 +2027,16 @@
     "kpis": {
       "title": "Delivery figures",
       "skippedHint": "mostly switched off by the person or obsolete"
+    },
+    "colActions": "Actions",
+    "retry": {
+      "title": "Resend email?",
+      "confirm": "The failed email to {name} will be sent again in the next delivery run. Settings and permissions are checked as usual.",
+      "button": "Resend",
+      "buttonFor": "Resend email to {name}",
+      "done": "Email is back in the queue.",
+      "notFailed": "Only failed emails can be resent.",
+      "failed": "The email could not be rescheduled."
     }
   },
   "settingsPages": {
@@ -1999,6 +2083,9 @@
         "security-resolve": "Map pseudonym to an account",
         "cloud-import-cancel": "Emergency-cancel a file import",
         "security-incident": "Handle security incidents (status, assignee, notes)",
+        "tenant-bulk": "Bulk actions for tenants (change plan, message to admins)",
+        "charge-bulk": "Mark several charges as paid or waived",
+        "job-run": "Run a job manually",
         "privacy-breach": "Register of data breaches (record, edit, notify)",
         "recovery-kit": "Recovery kit: show script"
       }
@@ -2420,6 +2507,73 @@
       "privacy": "Privacy policy",
       "terms": "Terms of use",
       "subprocessors": "Public list of subprocessors"
+    }
+  },
+  "bulk": {
+    "selectPage": "Select all on this page",
+    "selectRow": "Select {name}",
+    "limitReached": "At most {max} at once",
+    "barLabel": "Bulk actions",
+    "selected": "{count, plural, one {# selected} other {# selected}}",
+    "clear": "Clear selection",
+    "unknownEntry": "Unknown entry",
+    "close": "Close",
+    "cancel": "Cancel",
+    "preview": "Preview",
+    "rateLimited": "Too many bulk actions – please try again later.",
+    "outcome": {
+      "ok": "done",
+      "unchanged": "unchanged",
+      "not_found": "not found",
+      "error": "error"
+    },
+    "plan": {
+      "action": "Change plan",
+      "title": "Change plan for several tenants",
+      "description": "{count, plural, one {# tenant selected} other {# tenants selected}}. Only the plan changes; cycle, discount, limits and contract dates stay.",
+      "planLabel": "New plan",
+      "planPlaceholder": "Choose plan",
+      "planHelp": "The preview shows price and effects per tenant before anything changes.",
+      "previewFailed": "The preview could not be loaded.",
+      "warnings": "{count, plural, one {The change has effects for # tenant (limit or read-only) – please check.} other {The change has effects for # tenants (limit or read-only) – please check.}}",
+      "colTenant": "Tenant",
+      "colChange": "Change",
+      "colPrice": "New price",
+      "colEffects": "Effects",
+      "emptyPreview": "No tenants selected.",
+      "unchanged": "Already on this plan",
+      "change": "{from} → {to}",
+      "noPlan": "No plan",
+      "perYear": "per year, before discount",
+      "perMonth": "per month, before discount",
+      "discount": "Discount {percent} %",
+      "usersOver": "{count} users, limit {limit}",
+      "storageOver": "{used} used, new {quota}",
+      "readOnly": "Read-only from now: {features}",
+      "removed": "Removed: {features}",
+      "apply": "{count, plural, one {Change for # tenant} other {Change for # tenants}}",
+      "done": "{count, plural, one {Plan changed for # tenant.} other {Plan changed for # tenants.}}",
+      "failed": "The bulk action failed.",
+      "resultSummary": "{ok, plural, one {# changed} other {# changed}}, {failed, plural, one {# failed} other {# failed}}."
+    },
+    "announcement": {
+      "action": "Email admins",
+      "title": "Message to the organisation admins",
+      "description": "{count, plural, one {# tenant selected} other {# tenants selected}}. Recipients are the accounts that manage the organisation's settings; they can turn off messages from the operator.",
+      "subject": "Subject",
+      "message": "Text",
+      "messageHelp": "Plain text, at most 4000 characters. Line breaks are kept.",
+      "previewFailed": "The preview could not be loaded.",
+      "recipients": "{count, plural, one {Goes to # person} other {Goes to # people}} in {tenants, plural, one {# organisation} other {# organisations}}.",
+      "tooManyPreview": "{count} recipients are too many – at most {max} per message. Please select fewer tenants.",
+      "withoutRecipients": "Without recipients (no admins with email): {names}",
+      "sampleLabel": "This is how the email looks",
+      "send": "{count, plural, one {Send to # person} other {Send to # people}}",
+      "done": "{count, plural, one {Message queued for # person.} other {Message queued for # people.}}",
+      "tooMany": "Too many recipients for one message.",
+      "rateLimited": "Enough messages have been sent today. Please try again tomorrow.",
+      "failed": "The message could not be sent.",
+      "resultSummary": "{recipients, plural, one {# recipient} other {# recipients}}, {failed, plural, one {# tenant failed} other {# tenants failed}}."
     }
   },
   "privacyBreaches": {

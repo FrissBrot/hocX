@@ -68,6 +68,7 @@ _ADMIN_ROUTE_MODULES = (
     ("admin_maintenance", "/api/admin"),
     ("admin_backups", "/api/admin"),
     ("admin_cashflow", "/api/admin"),
+    ("admin_actions", "/api/admin"),
     ("admin_auth_security", "/api/admin"),
     ("admin_analytics", "/api/admin"),
     ("admin_overview", "/api/admin"),

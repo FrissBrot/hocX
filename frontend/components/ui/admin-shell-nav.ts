@@ -15,7 +15,7 @@ export type AdminIconKey =
   | "policy" | "audit" | "account" | "incidents";
 
 /** Zähler aus GET /api/admin/nav-counts */
-export type AdminNavCountKey = "tenants" | "verifications_open" | "security_alerts" | "operations_problems";
+export type AdminNavCountKey = "tenants" | "verifications_open" | "security_alerts" | "operations_problems" | "error_groups_open";
 /** Status-Punkt eines Eintrags (Backups: läuft/Warnung/kritisch, sonst kein Punkt). */
 export type AdminNavStatus = "running" | "warning" | "critical";
 export type AdminNavCounts = Record<AdminNavCountKey, number | null> & { backup_status?: AdminNavStatus | null };
@@ -81,7 +81,7 @@ const NAV: AdminNavGroup[] = [
     links: [
       { href: "/admin/system", labelKey: "nav.systemStatus", icon: "system", ownerOnly: true, badge: "operations_problems" },
       { href: "/admin/jobs", labelKey: "nav.jobs", icon: "jobs", ownerOnly: true },
-      { href: "/admin/error-logs", labelKey: "nav.errorLogs", icon: "errors", ownerOnly: true },
+      { href: "/admin/error-logs", labelKey: "nav.errorLogs", icon: "errors", ownerOnly: true, badge: "error_groups_open" },
       { href: "/admin/upload-pipeline", labelKey: "nav.uploadPipeline", icon: "pipeline", ownerOnly: true },
       { href: "/admin/cloud-imports", labelKey: "nav.cloudImports", icon: "pipeline", ownerOnly: true, keywordsKey: "keywords.cloudImports" },
       // 1.8: Claude-Zugriff (MCP-Connector) - Kennzahlen, Plan-Zuordnung, globaler Notschalter

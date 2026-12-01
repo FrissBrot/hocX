@@ -348,3 +348,7 @@ __all__ += ["ClaudeAccessLog", "ClaudeAccessPlatform", "ClaudeAccessTenant", "Cl
 from app.models.caldav_entities import CalDavConnection, CalDavProfileTicket  # noqa: E402 - Pendenzen in Kalender-Apps, Migration 0350
 
 __all__ += ["CalDavConnection", "CalDavProfileTicket"]
+
+from app.models.admin_entities import JobTrigger, SystemErrorGroup, TenantAdminNote  # noqa: E402 - Admin-Handaktionen, Migrationen 0440-0442
+
+__all__ += ["JobTrigger", "SystemErrorGroup", "TenantAdminNote"]

@@ -7,7 +7,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
 import { AdminAvatar, BillingCycleToggle, formatPlanPrice, PlanBadge, PlanOption, planTones } from "@/components/admin/admin-plan-utils";
+import { BulkActionBar, SelectPageCheckbox, SelectRowCheckbox, useRowSelection } from "@/components/admin/bulk-selection";
 import { ColumnPicker, useColumnVisibility, type ColumnDef } from "@/components/admin/column-picker";
+import { BulkAnnouncementModal, BulkPlanModal } from "@/components/admin/tenant-bulk-actions";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
@@ -41,6 +43,8 @@ type Props = {
   initialView?: Partial<TenantListView>;
   /** CSV-Export der Liste: nur für owner (Backend: require_admin_owner). */
   canExport?: boolean;
+  /** Sammelaktionen (Plan ändern, Mitteilung an die Admins): nur für owner (Backend: Step-up «tenant-bulk»). */
+  canBulk?: boolean;
 };
 
 
@@ -53,7 +57,7 @@ const emptyCreateForm: AdminTenantCreate = {
   billing_cycle: "monthly",
 };
 
-export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFilter = "", initialView, canExport = false }: Props) {
+export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFilter = "", initialView, canExport = false, canBulk = false }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const t = useTranslations("admin.tenants");
@@ -81,6 +85,10 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
   const [importBusy, setImportBusy] = useState(false);
   const [importWarnings, setImportWarnings] = useState<string[] | null>(null);
   const [loading, setLoading] = useState(false);
+  // Sammelaktionen (1.10): Auswahl bleibt beim Blättern, höchstens 100 Mandanten
+  const selection = useRowSelection();
+  const [bulkAction, setBulkAction] = useState<"plan" | "announcement" | null>(null);
+  const tBulk = useTranslations("admin.bulk");
 
   // Server now applies `search` before pagination (audit A1, 2026-08-16 - fetchPage below
   // sends it as `q`), so page.items is already the matching set for the current page.
@@ -372,8 +380,16 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
         </label>
       </article>
 
+      {canBulk ? (
+        <BulkActionBar selection={selection}>
+          <button type="button" className="button-secondary" onClick={() => setBulkAction("plan")}>{tBulk("plan.action")}</button>
+          <button type="button" className="button-secondary" onClick={() => setBulkAction("announcement")}>{tBulk("announcement.action")}</button>
+        </BulkActionBar>
+      ) : null}
+
       <DataTable
         columns={[
+          canBulk ? { key: "select", label: tBulk("selectPage"), header: <SelectPageCheckbox pageIds={visibleTenants.map((tenant) => tenant.id)} selection={selection} /> } : null,
           cols.isVisible("image") ? t("colImage") : null,
           sortColumn("name", t("colTenant")),
           cols.isVisible("plan") ? sortColumn("plan", t("colPlan")) : null,
@@ -391,6 +407,11 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
           const storageState = usageRatio > 1 ? "over" : usageRatio >= STORAGE_WARNING_RATIO ? "warning" : "ok";
           return (
             <tr key={tenant.id} className="table-row-clickable" onClick={() => openDetail(tenant)} /* a11y-ok: Maus-Abkürzung, Tastatur über table-row-link (Name) */>
+              {canBulk ? (
+                <td className="admin-bulk-cell" onClick={(event) => event.stopPropagation()}>
+                  <SelectRowCheckbox id={tenant.id} label={tenant.name} selection={selection} />
+                </td>
+              ) : null}
               {cols.isVisible("image") ? (
                 <td>
                   <AdminAvatar name={tenant.name} imageUrl={tenant.profile_image_url} toneKey={tenant.id} />
@@ -503,6 +524,20 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
         }}
       />
       <TenantExportModal tenant={exportTenant} onClose={() => setExportTenant(null)} />
+
+      <BulkPlanModal
+        open={bulkAction === "plan"}
+        tenantIds={selection.ids}
+        plans={plans}
+        onClose={() => setBulkAction(null)}
+        onDone={() => void Promise.all([fetchPage(offset, search), reloadPlans()])}
+      />
+      <BulkAnnouncementModal
+        open={bulkAction === "announcement"}
+        tenantIds={selection.ids}
+        onClose={() => setBulkAction(null)}
+        onDone={() => undefined}
+      />
 
 
 

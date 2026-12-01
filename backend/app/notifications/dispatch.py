@@ -49,6 +49,8 @@ ITEM_LOADERS = {
     "platform.subprocessors": platform.items_for,
     "platform.dpa": platform.dpa_items_for,
     "platform.privacy_breach": platform.breach_items_for,
+    "platform.announcement": platform.announcement_items_for,
+    "platform.charge_reminder": platform.charge_reminder_items_for,
     "cloud_import": cloud_import.items_for,
     "integration": integrations.items_for,
 }

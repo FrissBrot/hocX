@@ -152,6 +152,10 @@ class TenantDomain(Base, TimestampMixin):
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     is_healthy: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Prüf-Job (0443): Ablauf des ausgelieferten Zertifikats (TLS-Handshake, nie acme.json) und
+    # Ergebnis der letzten Prüfung (erwartete/gefundene IPs, Fehlercode) für den Admin-Drawer.
+    cert_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_check_detail: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class Feature(Base):
@@ -2488,6 +2492,8 @@ class SystemErrorLog(Base):
     error_message: Mapped[str] = mapped_column(Text, nullable=False)
     traceback: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+    # Fehlergruppe (0441): Hash aus Typ + normalisierter Route, gesetzt vom Datenbank-Trigger.
+    fingerprint: Mapped[str | None] = mapped_column(Text)
 
 
 

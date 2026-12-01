@@ -54,6 +54,10 @@ CATEGORIES: dict[str, Category] = {
     # Mitteilungen des Betreibers an die Verwaltung (z. B. geänderte Liste der
     # Unterauftragsbearbeiter, LEG-004): Pflichtmitteilung, nur an Konten mit settings.manage
     "platform_notices": Category("platform_notices", configurable=False, permission="settings.manage"),
+    # Mitteilungen des Betreibers an die Vereins-Admins aus dem Adminportal (1.10, Mandanten ›
+    # Sammelaktion «E-Mail an Admins»): abschaltbar (Entscheid: keine Pflichtmitteilung, weil der
+    # Text frei ist), nur an Konten mit settings.manage
+    "platform_announcements": Category("platform_announcements", permission="settings.manage"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -113,6 +117,11 @@ KINDS: dict[str, Kind] = {
     # Meldung einer Verletzung der Datensicherheit aus dem Verzeichnis (1.10, Plattform-Admin ›
     # Datenschutzverletzungen › «Vereine benachrichtigen»): Text des Betreibers, je Verein eine Mail
     "platform.privacy_breach": Kind("platform.privacy_breach", "platform_notices", "platform.privacy_breach"),
+    # Mitteilung des Betreibers (Sammelaktion im Adminportal): je Mitteilung eine Mail
+    "platform.announcement": Kind("platform.announcement", "platform_announcements", "platform.announcement"),
+    # Zahlungserinnerung/Mahnung zu einer offenen Forderung (Cashflow › Forderungen, von Hand):
+    # Pflichtmitteilung an die Vereins-Admins
+    "platform.charge_reminder": Kind("platform.charge_reminder", "platform_notices", "platform.charge_reminder"),
 }
 
 CONFIGURABLE_CATEGORIES = tuple(key for key, category in CATEGORIES.items() if category.configurable)

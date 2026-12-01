@@ -877,6 +877,9 @@
       "subprocessorsButton": "Voir la liste",
       "subprocessorsEffective": "La modification s'applique dès le {date}.",
       "subprocessorsMessageLabel": "Message de l'exploitant :",
+      "announcementSubject": "hocX : {subject}",
+      "announcementFallbackSubject": "Message de l'exploitant",
+      "announcementHint": "Tu reçois ce message de l'exploitant de hocX parce que tu gères les paramètres de {tenant}.",
       "dpaSubject": "hocX : contrat de sous-traitance version {version}",
       "dpaBody": "L’exploitant de hocX a publié la version {version} du contrat de sous-traitance pour {tenant}.",
       "dpaValidFrom": "Valable dès le {date}.",
@@ -889,6 +892,22 @@
       "breachIntro": "En tant que sous-traitant de {tenant}, l’exploitant de hocX notifie une violation de la sécurité des données (entrée {reference}) :",
       "breachHint": "Tu reçois cette communication parce que tu gères les paramètres de l’organisation. Ton organisation est responsable des données et décide des annonces à l’autorité et aux personnes concernées.",
       "dpaChanges": "Quoi de neuf ?"
+    },
+    "chargeReminder": {
+      "subject1": "Rappel de paiement pour {tenant}",
+      "subject2": "2e rappel pour {tenant}",
+      "subject3": "Dernier rappel pour {tenant}",
+      "title1": "Rappel de paiement",
+      "title2": "2e rappel",
+      "title3": "Dernier rappel",
+      "body1": "Une facture hocX de {amount} pour {tenant} est encore ouverte. Merci de régler le montant dans les prochains jours.",
+      "body2": "La facture hocX de {amount} pour {tenant} est toujours ouverte malgré un rappel. Merci de régler le montant sans tarder.",
+      "body3": "La facture hocX de {amount} pour {tenant} est toujours ouverte. Merci de régler le montant immédiatement ou de contacter l'exploitant afin de trouver une solution.",
+      "period": "Période : du {start} au {end}",
+      "due": "Échue depuis le : {date}",
+      "hint": "Tu as déjà payé ? Dans ce cas, ne tiens pas compte de ce message.",
+      "button": "Voir l'abonnement et les factures",
+      "mandatory": "Les rappels de paiement destinés à l'administration sont toujours envoyés et ne peuvent pas être désactivés."
     },
     "integration": {
       "pausedSubject": "{tenant} : connexion eCamp en pause",

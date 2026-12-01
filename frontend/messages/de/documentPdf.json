@@ -877,6 +877,9 @@
       "subprocessorsButton": "Liste ansehen",
       "subprocessorsEffective": "Die Änderung gilt ab {date}.",
       "subprocessorsMessageLabel": "Mitteilung des Betreibers:",
+      "announcementSubject": "hocX: {subject}",
+      "announcementFallbackSubject": "Mitteilung des Betreibers",
+      "announcementHint": "Du erhältst diese Mitteilung des hocX-Betreibers, weil du die Einstellungen von {tenant} verwaltest.",
       "dpaSubject": "hocX: Auftragsbearbeitungsvertrag Version {version}",
       "dpaBody": "Der Betreiber von hocX hat die Version {version} des Auftragsbearbeitungsvertrags für {tenant} veröffentlicht.",
       "dpaValidFrom": "Gültig ab {date}.",
@@ -889,6 +892,22 @@
       "breachIntro": "Der Betreiber von hocX meldet als Auftragsbearbeiter von {tenant} eine Verletzung der Datensicherheit (Eintrag {reference}):",
       "breachHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Deine Organisation ist für die Daten verantwortlich und entscheidet über Meldungen an die Behörde und an Betroffene.",
       "dpaChanges": "Was ist neu?"
+    },
+    "chargeReminder": {
+      "subject1": "Zahlungserinnerung für {tenant}",
+      "subject2": "2. Mahnung für {tenant}",
+      "subject3": "Letzte Mahnung für {tenant}",
+      "title1": "Zahlungserinnerung",
+      "title2": "2. Mahnung",
+      "title3": "Letzte Mahnung",
+      "body1": "Für {tenant} ist eine Rechnung von hocX über {amount} noch offen. Bitte begleiche den Betrag in den nächsten Tagen.",
+      "body2": "Die Rechnung von hocX für {tenant} über {amount} ist trotz Erinnerung noch offen. Bitte begleiche den Betrag umgehend.",
+      "body3": "Die Rechnung von hocX für {tenant} über {amount} ist weiterhin offen. Bitte begleiche den Betrag sofort oder melde dich beim Betreiber, damit wir eine Lösung finden.",
+      "period": "Zeitraum: {start} bis {end}",
+      "due": "Fällig seit: {date}",
+      "hint": "Hast du bereits bezahlt? Dann betrachte diese Nachricht als gegenstandslos.",
+      "button": "Abo und Rechnungen ansehen",
+      "mandatory": "Zahlungserinnerungen an die Verwaltung bekommst du immer, sie lassen sich nicht abschalten."
     },
     "integration": {
       "pausedSubject": "{tenant}: eCamp-Verbindung pausiert",

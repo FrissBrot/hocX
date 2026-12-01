@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from datetime import datetime
+
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models import Tenant, TenantDomain
-from app.schemas.admin import AdminDomainCounts, AdminDomainPage, AdminDomainRead
+from app.schemas.admin import AdminDomainCounts, AdminDomainDetail, AdminDomainPage, AdminDomainRead
 from app.services import traefik_config_service
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 
@@ -69,21 +71,7 @@ class AdminDomainService:
         if limit is not None:
             query = query.limit(limit)
         rows = query.all()
-        items = [
-            AdminDomainRead(
-                id=domain.public_id,
-                tenant_id=tenant.public_id,
-                tenant_name=tenant.name,
-                purpose=domain.purpose,
-                domain=domain.domain,
-                status=domain.status,
-                is_healthy=domain.is_healthy,
-                last_checked_at=domain.last_checked_at,
-                verified_at=domain.verified_at,
-                created_at=domain.created_at,
-            )
-            for domain, tenant in rows
-        ]
+        items = [domain_read(domain, tenant) for domain, tenant in rows]
         return AdminDomainPage(items=items, total=total, counts=counts)
 
     def count_domains(self, db: Session, *, tenant_id: int | None = None) -> AdminDomainCounts:
@@ -91,6 +79,40 @@ class AdminDomainService:
         if tenant_id is not None:
             query = query.filter(TenantDomain.tenant_id == tenant_id)
         return summarize_domain_counts(query.all())
+
+
+def domain_read(domain: TenantDomain, tenant: Tenant) -> AdminDomainRead:
+    return AdminDomainRead(
+        id=domain.public_id,
+        tenant_id=tenant.public_id,
+        tenant_name=tenant.name,
+        purpose=domain.purpose,
+        domain=domain.domain,
+        status=domain.status,
+        is_healthy=domain.is_healthy,
+        last_checked_at=domain.last_checked_at,
+        verified_at=domain.verified_at,
+        created_at=domain.created_at,
+        cert_expires_at=domain.cert_expires_at,
+        check_code=(domain.last_check_detail or {}).get("code"),
+    )
+
+
+def domain_detail(domain: TenantDomain, tenant: Tenant) -> AdminDomainDetail:
+    detail = domain.last_check_detail or {}
+    checked_at = None
+    try:
+        checked_at = datetime.fromisoformat(detail["checked_at"]) if detail.get("checked_at") else None
+    except (TypeError, ValueError):
+        checked_at = None
+    return AdminDomainDetail(
+        **domain_read(domain, tenant).model_dump(),
+        expected_host=detail.get("expected_host"),
+        expected_ips=[str(ip) for ip in detail.get("expected_ips") or []],
+        found_ips=[str(ip) for ip in detail.get("found_ips") or []],
+        tls=detail.get("tls"),
+        detail_checked_at=checked_at,
+    )
 
 
 def summarize_domain_counts(rows: list[tuple[str, bool, int]]) -> AdminDomainCounts:

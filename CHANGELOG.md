@@ -49,6 +49,39 @@ Installationen aktualisieren können.
 - Wer das Verzeichnis bisher ausserhalb der Anwendung geführt hat (RUNBOOK 28.6), überträgt die
   Einträge von Hand in die Konsole.
 
+<!-- merge: feat/1.10-admin -->
+### Neu
+
+- **Plattform-Admin: Sammelaktionen.** Mandantenliste und Cashflow › Forderungen haben eine
+  Auswahlspalte (Leertaste, «alle auf dieser Seite», höchstens 100) mit Aktionsleiste: *Plan ändern*
+  (Vorschau je Mandant mit Preis, Nur-Lesen-Folgen und Limit-Überschreitungen; nur der Plan wechselt),
+  *E-Mail an Admins* (Betreff und Text, Vorschau mit Empfängerzahl und Mustertext, höchstens
+  1000 Empfänger und 5 Mitteilungen je Admin und Tag; neue, abschaltbare Kategorie «Mitteilungen des
+  Betreibers» für Konten mit `settings.manage`) und *bezahlt/erlassen* für Forderungen. Ausführung
+  mit einer Passkey-Bestätigung je Aktion (neue Zwecke `tenant-bulk`, `charge-bulk`), Ergebnisliste
+  je Eintrag, ein Audit-Eintrag je Mandant bzw. Forderung.
+- **Interne Notizen je Mandant.** Mandanten-Übersicht › *Interne Notizen*: Notizen mit Autor und Datum,
+  nur im Adminportal sichtbar (lesen alle Admins, schreiben Owner), Text nie im Audit. Hängen am Mandanten
+  (Löschung mit dem Mandanten), sind im Mandanten-Export enthalten (vom Import nicht übernommen), nie im
+  CSV-Export. Migration `0440_tenant_admin_note`.
+- **Fehlergruppen mit Status.** Fehlerprotokoll › Gruppiert (Standard jetzt «nach Route»): je Gruppe
+  *Offen/Erledigt/Ignoriert*; ein erledigter Fehler, der wieder auftritt, springt auf «offen»
+  (Regression). Ignorierte Gruppen zählen nicht in den Kennzahlen und im Systemcheck «Fehlerrate». Neue
+  Kennzahl und Navigationszähler «Gruppen offen». Fingerabdruck per Datenbank-Trigger (auch für
+  Einträge der Abgabebox), Backfill des Bestands. Migration `0441_system_error_group`.
+- **Handaktionen im Betrieb.** *Jobs › Jetzt ausführen* für ausgewählte, unkritische Jobs (Passkey,
+  gedrosselt, auditiert; der Job läuft im eigenen Dienst innert Sekunden, keine Lösch-, Backup- oder
+  Restore-Jobs; Migration `0442_job_trigger`). *Zustellung › Erneut senden* für fehlgeschlagene
+  E-Mails. *Cashflow › Mahnung senden*: Zahlungserinnerung, 2. und letzte Mahnung an die Vereins-Admins
+  für überfällige Forderungen (frühestens 7 Tage nach der letzten; ohne Gebühren und QR-Rechnung;
+  Migration `0444_charge_reminder`).
+- **Domains: Zertifikat, DNS-Details, «Jetzt prüfen».** Der Domain-Prüf-Job liest zusätzlich den Ablauf
+  des ausgelieferten Zertifikats (TLS-Handshake, nur wenn die Domain auf hocX zeigt, nie `acme.json`)
+  und speichert erwartetes/gefundenes DNS-Ziel mit Fehlercode. Neue Spalte «Zertifikat», Detail-Dialog,
+  *Jetzt prüfen* je Domain und *Alle prüfen* (stösst den Job an). Neuer Systemcheck `domain_certs`:
+  Warnung, wenn ein Zertifikat in weniger als 14 Tagen abläuft, kritisch, wenn abgelaufen.
+  Migration `0443_domain_check_detail`.
+
 ## [1.9.1]
 
 Sicherheits- und Fehlerbehebungsversion (Security-Audit 2026-11-28, Nachtläufe 2026-11-29 und
