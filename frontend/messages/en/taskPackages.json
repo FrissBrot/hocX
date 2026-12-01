@@ -198,14 +198,24 @@
   },
   "starters": {
     "summerCamp": {
-      "name": "Summer camp",
-      "description": "From the campsite to the final accounts",
+      "name": "Camp checklist",
+      "description": "A short checklist from planning to the final accounts – deadlines relative to the start of camp. Please check your association's deadlines (e.g. J+S).",
       "items": {
-        "reserveSite": "Reserve the campsite",
-        "budget": "Prepare the camp budget",
-        "invitations": "Send out registrations",
-        "registerCamp": "Register the camp with J+S",
-        "settlement": "Prepare the camp accounts"
+        "datesFixed": "Set the camp dates and tell the parents",
+        "siteBooked": "Book the campsite or camp house",
+        "teamCoach": "Appoint the camp leader and leadership team, inform the coach",
+        "budget": "Prepare the budget",
+        "programRough": "Choose the camp theme and outline programme",
+        "registerCamp": "Register the camp with J+S or in your association's database (e.g. MiData, JublaDB) – check your association's deadline",
+        "invitation": "Send the invitation and registration to participants and parents",
+        "material": "Order or reserve equipment and J+S loan equipment",
+        "programDetail": "Finish the detailed programme and safety concept, discuss them with the coach",
+        "travel": "Organise the journey (e.g. group ticket, transport)",
+        "parentsInfo": "Provide parent information with emergency numbers and a participant list with allergies/medication",
+        "packing": "Pack the equipment, check the first-aid kit",
+        "cleanup": "Clean, repair and return the equipment",
+        "thanks": "Thank the helpers, share photos",
+        "settlement": "Prepare the final accounts and complete the J+S closing"
       }
     },
     "leadership": {
@@ -231,6 +241,9 @@
   "startersTitle": "Start from a template",
   "starterSummary": "{count, plural, one {# task} other {# tasks}} · {description}",
   "starterUse": "Use",
+  "starterEventTagLabel": "For which events?",
+  "starterEventTagHelp": "Choose the event tag of the camp, e.g. «Camp». Deadlines are relative to the start of camp.",
+  "starterEventTagNote": "The tasks are created as soon as an event with this tag is in the calendar – at most one year in advance and only for events in the package's current or next cycle. Early deadlines that have already passed by then show as overdue.",
   "starterNote": "{count, plural, one {Will be created with # task from the template.} other {Will be created with # tasks from the template.}}",
   "starterCreatedToast": "Package with {count, plural, one {# task} other {# tasks}} created",
   "createNote": "You add tasks and a cycle afterwards.",

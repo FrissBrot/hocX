@@ -16,7 +16,10 @@ Installationen aktualisieren können.
   `recurrence_json.event_tag` wird zu `event_tags` (Liste); die API nimmt `event_tag` weiterhin an.
   Migration `0485_task_pkg_event_tags` (Downgrade behält bei mehreren Tags den ersten als `event_tag`).
 - **Aufgabenpakete: Duplizieren und Vorlagen.** Pakete lassen sich duplizieren (ohne Zyklus); im
-  leeren Zustand stehen drei Vorlagen (Sommerlager, Vereinsjahr, Elternabend) bereit.
+  leeren Zustand stehen drei Vorlagen (Lager-Checkliste, Vereinsjahr, Elternabend) bereit. Die
+  Lager-Checkliste (15 Aufgaben von «Lagerdaten festlegen» bis «Abrechnung») gilt pro Lagertermin:
+  beim Übernehmen wird der Termin-Tag gewählt (Vorschlag «Lager»), die Fristen sind relativ zum
+  Lagerbeginn und die Aufgaben entstehen bis ein Jahr vor dem Lager.
 
 ### Geändert
 

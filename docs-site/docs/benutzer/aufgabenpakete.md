@@ -25,6 +25,15 @@ Eingerichtet wird alles unter **Aufgabenpakete** in der Navigation.
    haben, die in die Pendenz übernommen werden.
 5. Das Paket einem [Zyklus zuweisen](#zyklus).
 
+Solange noch kein Paket besteht, kannst du **mit einer Vorlage beginnen**: «Lager-Checkliste»,
+«Vereinsjahr» oder «Elternabend». Die **Lager-Checkliste** enthält 15 Aufgaben von «Lagerdaten
+festlegen» (330 Tage vor dem Lager) bis «Abrechnung erstellen» (30 Tage danach). Beim Übernehmen
+fragt hocX, **für welche Termine** sie gilt – wähle den Termin-Tag deiner Lager (Vorschlag
+«Lager»). Die Aufgaben entstehen für jeden Lagertermin, sobald er im Kalender steht (frühestens
+ein Jahr vorher, nur für Termine im laufenden oder nächsten Zyklus des Pakets); Fristen, die dann
+schon vorbei sind, erscheinen als überfällig. Prüfe die Fristen deines Verbands (z. B. J+S) und
+passe die Aufgaben bei Bedarf an.
+
 Mit **Duplizieren** im Aktionsmenü legst du eine Kopie mit allen Aufgaben an (z. B. für ein
 zweites Lager). Die Kopie ist aktiv, aber noch keinem Zyklus zugewiesen – es entstehen also erst
 Pendenzen, wenn du ihr einen Zyklus zuweist.

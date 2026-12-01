@@ -89,6 +89,17 @@ def test_schema_rejects_missing_too_many_or_too_long_tags(recurrence):
         TaskPackageItemCreate(task="X", recurrence=recurrence)
 
 
+def test_schema_rejects_huge_tag_list_quickly():
+    import time
+
+    started = time.monotonic()
+    with pytest.raises(ValidationError):
+        TaskPackageRecurrence(type="events", event_tags=[f"T{i}" for i in range(200_000)])
+    with pytest.raises(ValidationError):
+        TaskPackageRecurrence.model_validate({"type": "events", "event_tags": [f"T{i}" for i in range(200_000)], "event_tag": "X"})
+    assert time.monotonic() - started < 2
+
+
 def test_schema_non_event_recurrence_stores_no_tags():
     item = TaskPackageItemCreate(task="X", recurrence={"type": "weekly", "weekday": 2, "event_tags": ["Höck"], "event_tag": "Übung"})
     assert item.recurrence.model_dump(exclude_none=True) == {"type": "weekly", "weekday": 2}
@@ -139,6 +150,15 @@ def test_migration_up_and_down_with_existing_rows(db, setup, migration):
     assert weekly.recurrence_json == {"type": "weekly", "weekday": 1}
     # mehrere Tags: erster für den alten Code, Liste bleibt erhalten
     assert multi.recurrence_json == {"type": "events", "event_tag": "Höck", "event_tags": ["Höck", "Übung"]}
+
+    # erneutes Upgrade: die erhaltene Liste gilt wieder; hat der alte Code den Tag geändert,
+    # gilt der einzelne (neue) Tag
+    stale = item({"type": "events", "event_tag": "Lager", "event_tags": ["Höck", "Übung"]})
+    migration.upgrade()
+    db.expire_all()
+    assert multi.recurrence_json == {"type": "events", "event_tags": ["Höck", "Übung"]}
+    assert stale.recurrence_json == {"type": "events", "event_tags": ["Lager"]}
+    assert single.recurrence_json == {"type": "events", "event_tags": ["Höck"], "create_days_before": 7}
 
 
 def test_legacy_row_still_generates_before_migration(db, setup):
@@ -328,3 +348,40 @@ def test_next_due_is_earliest_open_due_date_from_today(db, setup):
     assert result["Höcks"].due_date == today + timedelta(days=3) and result["Höcks"].task == "Aufgabe next"
     assert result["Leer"] is None
     assert routes.get_task_package(package.public_id, db=db, user=setup["admin"]).next_due.task == "Aufgabe next"
+
+
+def test_camp_starter_due_dates_relative_to_camp_event(db, setup):
+    """Vorlage «Lager-Checkliste» (frontend task-package-starters.ts): Aufgaben «pro Termin» mit dem
+    gewählten Tag, Vorlauf 365 Tage, Fristen relativ zum Lagerbeginn. Auch ein Lager kurz nach dem
+    Zykluswechsel (nächster Zyklus) erzeugt die Aufgaben schon jetzt."""
+    tid = setup["tenant"].id
+    package, first = _package(db, setup, tags=["Lager"])
+    db.delete(first)
+    db.flush()
+    items = {}
+    for index, (key, offset) in enumerate([("datesFixed", -330), ("packing", -3), ("settlement", 30)]):
+        payload = TaskPackageItemCreate(
+            task=key,
+            recurrence={"type": "events", "event_tags": ["Lager"], "create_days_before": 365},
+            due_rule={"type": "offset", "offset_days": offset},
+        )
+        item = TaskPackageItem(
+            task_package_id=package.id, sort_index=index, task=payload.task,
+            recurrence_json=payload.recurrence.model_dump(exclude_none=True),
+            due_rule_json=payload.due_rule.model_dump(exclude_none=True),
+        )
+        db.add(item)
+        items[key] = item
+    db.flush()
+    summer = _event(db, tid, "Lager", date(2027, 7, 10))  # laufender Zyklus (ab 01.08.2026)
+    autumn = _event(db, tid, "Lager", date(2027, 8, 20))  # nächster Zyklus, Stichtag 20.08.2026 erreicht
+    _event(db, tid, "Lager", date(2027, 10, 20))  # Stichtag 20.10.2026 noch nicht erreicht
+
+    packages.sync_package(db, package, today=TODAY)
+
+    def due(item):
+        return dict(db.execute(select(ProtocolTodo.occurrence_key, ProtocolTodo.due_date).where(ProtocolTodo.task_package_item_id == item.id)).all())
+
+    assert due(items["datesFixed"]) == {f"event:{summer.id}": date(2026, 8, 14), f"event:{autumn.id}": date(2026, 9, 24)}
+    assert due(items["packing"]) == {f"event:{summer.id}": date(2027, 7, 7), f"event:{autumn.id}": date(2027, 8, 17)}
+    assert due(items["settlement"]) == {f"event:{summer.id}": date(2027, 8, 9), f"event:{autumn.id}": date(2027, 9, 19)}

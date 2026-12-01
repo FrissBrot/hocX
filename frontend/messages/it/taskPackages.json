@@ -198,14 +198,24 @@
   },
   "starters": {
     "summerCamp": {
-      "name": "Campo estivo",
-      "description": "Dal terreno del campo al conteggio finale",
+      "name": "Checklist del campo",
+      "description": "Piccola checklist dalla pianificazione al conteggio finale – scadenze relative all'inizio del campo. Verifica le scadenze della tua associazione (p. es. G+S).",
       "items": {
-        "reserveSite": "Prenotare il terreno del campo",
-        "budget": "Preparare il budget del campo",
-        "invitations": "Inviare le iscrizioni",
-        "registerCamp": "Annunciare il campo a G+S",
-        "settlement": "Preparare il conteggio del campo"
+        "datesFixed": "Fissare le date del campo e comunicarle ai genitori",
+        "siteBooked": "Prenotare il terreno o la casa del campo",
+        "teamCoach": "Designare la direzione del campo e il team di monitori, informare il coach",
+        "budget": "Preparare il budget",
+        "programRough": "Definire il tema del campo e il programma di massima",
+        "registerCamp": "Annunciare il campo a G+S o nella banca dati dell'associazione (p. es. MiData, JublaDB) – verificare la scadenza dell'associazione",
+        "invitation": "Inviare l'invito e l'iscrizione a partecipanti e genitori",
+        "material": "Ordinare o prenotare il materiale e il materiale in prestito G+S",
+        "programDetail": "Completare il programma dettagliato e il concetto di sicurezza, discuterne con il coach",
+        "travel": "Organizzare il viaggio (p. es. biglietto collettivo, trasporto)",
+        "parentsInfo": "Preparare l'informazione ai genitori con i numeri d'emergenza e la lista dei partecipanti con allergie/medicamenti",
+        "packing": "Imballare il materiale, controllare la farmacia del campo",
+        "cleanup": "Pulire, riparare e restituire il materiale",
+        "thanks": "Ringraziare gli aiutanti, condividere le foto",
+        "settlement": "Allestire il conteggio finale e completare la chiusura G+S"
       }
     },
     "leadership": {
@@ -231,6 +241,9 @@
   "startersTitle": "Inizia da un modello",
   "starterSummary": "{count, plural, one {# compito} other {# compiti}} · {description}",
   "starterUse": "Usa",
+  "starterEventTagLabel": "Per quali appuntamenti?",
+  "starterEventTagHelp": "Scegli il tag del campo, p. es. «Campo». Le scadenze sono relative all'inizio del campo.",
+  "starterEventTagNote": "I compiti vengono creati non appena un appuntamento con questo tag è nel calendario – al massimo un anno prima e solo per gli appuntamenti del ciclo attuale o successivo del pacchetto. Le prime scadenze già passate a quel momento risultano scadute.",
   "starterNote": "{count, plural, one {Verrà creato con # compito del modello.} other {Verrà creato con # compiti del modello.}}",
   "starterCreatedToast": "Pacchetto con {count, plural, one {# compito} other {# compiti}} creato",
   "createNote": "Compiti e ciclo li aggiungi dopo.",

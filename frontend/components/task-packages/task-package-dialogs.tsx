@@ -10,20 +10,59 @@ import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
+import { TagInput } from "@/components/ui/tag-input";
 import { formatCycleName } from "@/lib/utils/cycle";
 import { formatDate } from "@/lib/utils/format";
 import type {
   CycleConfigSummary,
   TaskPackage,
+  TaskPackageEventTag,
   TaskPackagePreview,
   TaskPackageRemovalImpact,
   TaskPackageTodoDeleteMode,
 } from "@/types/api";
-import { currentCycleYear, cycleStartDate, previewDate } from "@/components/task-packages/task-package-labels";
+import { currentCycleYear, cycleStartDate, previewDate, quotedTags, splitTags } from "@/components/task-packages/task-package-labels";
 
 // ── Paket anlegen / bearbeiten ─────────────────────────────────────────────
 
 export type PackageForm = { name: string; description: string; isActive: boolean };
+
+/** Vorlage «pro Termin»: einmal fragen, für welche Termine (Termin-Tags, kommagetrennt). */
+export type StarterEventTagField = { value: string; onChange: (value: string) => void; eventTags: TaskPackageEventTag[] };
+
+function StarterEventTagInput({ field }: { field: StarterEventTagField }) {
+  const t = useTranslations("taskPackages");
+  const selected = splitTags(field.value);
+  const counts = new Map(field.eventTags.map((info) => [info.tag, info.event_count]));
+  const unknown = selected.filter((tag) => !counts.get(tag));
+  const matching = selected.reduce((sum, tag) => sum + (counts.get(tag) ?? 0), 0);
+  return (
+    <div className="field-stack">
+      <span className="field-label" id="task-package-starter-tags">{t("starterEventTagLabel")}</span>
+      <div className="task-package-event-tags" aria-labelledby="task-package-starter-tags">
+        <TagInput
+          value={field.value}
+          onChange={field.onChange}
+          suggestions={field.eventTags.map((info) => info.tag)}
+          offerCreate
+          placeholder={selected.length ? t("eventTagAdd") : t("eventTagPlaceholder")}
+          alwaysShowPlaceholder
+        />
+      </div>
+      {selected.length === 0 ? (
+        <span className="field-help">{t("starterEventTagHelp")}</span>
+      ) : (
+        <span className="field-help">{t("eventTagsMatch", { count: matching, tags: selected.length })}</span>
+      )}
+      {unknown.length ? (
+        <span className="task-package-field-warning" role="status">
+          {t("eventTagsUnknown", { count: unknown.length, tags: quotedTags(unknown, t) })}
+        </span>
+      ) : null}
+      <span className="field-help">{t("starterEventTagNote")}</span>
+    </div>
+  );
+}
 
 export function PackageDialog({
   open,
@@ -32,6 +71,7 @@ export function PackageDialog({
   onChange,
   nameTaken,
   starterItemCount,
+  starterEventTag = null,
   busy,
   onClose,
   onSubmit,
@@ -43,6 +83,8 @@ export function PackageDialog({
   nameTaken: boolean;
   /** Anzahl Aufgaben, die eine gewählte Vorlage mit anlegt */
   starterItemCount: number;
+  /** nur bei einer Vorlage «pro Termin» */
+  starterEventTag?: StarterEventTagField | null;
   busy: boolean;
   onClose: () => void;
   onSubmit: (event: FormEvent) => void;
@@ -69,6 +111,7 @@ export function PackageDialog({
           <span className="field-label">{t("descriptionLabel")}</span>
           <textarea rows={3} value={form.description} placeholder={t("descriptionPlaceholder")} onChange={(event) => onChange({ ...form, description: event.target.value })} />
         </label>
+        {starterEventTag ? <StarterEventTagInput field={starterEventTag} /> : null}
         <Switch checked={form.isActive} onChange={(isActive) => onChange({ ...form, isActive })} label={t("activeLabel")} help={t("activeHelp")} />
         <div className="modal-actions task-package-modal-actions">
           <span className="task-package-modal-note">
@@ -77,7 +120,7 @@ export function PackageDialog({
           <button type="button" className="button-ghost" onClick={onClose}>
             {tCommon("cancel")}
           </button>
-          <button type="submit" className="button-primary" disabled={busy || !form.name.trim()}>
+          <button type="submit" className="button-primary" disabled={busy || !form.name.trim() || (starterEventTag ? splitTags(starterEventTag.value).length === 0 : false)}>
             {editing ? tCommon("save") : t("create")}
           </button>
         </div>

@@ -36,7 +36,7 @@ const pkg: TaskPackage = {
   updated_at: "2026-10-12T00:00:00Z",
 };
 
-function mount(packages: TaskPackage[] = [pkg], readOnly = false) {
+function mount(packages: TaskPackage[] = [pkg], readOnly = false, eventTags = [{ tag: "Höck", event_count: 3, next_date: "2026-12-11" }]) {
   render(
     <TaskPackageManager
       readOnly={readOnly}
@@ -55,7 +55,7 @@ function mount(packages: TaskPackage[] = [pkg], readOnly = false) {
         { id: "p-1", display_name: "Anna" },
         { id: "p-2", display_name: "Ben" },
       ] as never}
-      eventTags={[{ tag: "Höck", event_count: 3, next_date: "2026-12-11" }]}
+      eventTags={eventTags}
     />
   );
 }
@@ -168,18 +168,48 @@ describe("TaskPackageManager", () => {
     expect(screen.getByRole("button", { name: "Vorschau" })).toBeInTheDocument();
   });
 
-  it("creates a starter package with its tasks", async () => {
-    let created = { ...pkg, id: "new", name: "Sommerlager", items: [] as TaskPackage["items"], cycles: [] };
+  it("creates the camp checklist relative to the chosen camp events", async () => {
+    let created = { ...pkg, id: "new", name: "Lager-Checkliste", items: [] as TaskPackage["items"], cycles: [] };
+    api.mockImplementation((path: string) => {
+      if (path.endsWith("/items")) created = { ...created, items: [...created.items, { ...pkg.items[0], id: `item-${created.items.length}` }] };
+      return Promise.resolve(created);
+    });
+    mount([], false, [{ tag: "Höck", event_count: 3, next_date: "2026-12-11" }, { tag: "Lager", event_count: 1, next_date: "2027-07-10" }]);
+    fireEvent.click(screen.getByRole("button", { name: /Lager-Checkliste/ }));
+    expect(screen.getByText("Für welche Termine?")).toBeInTheDocument();
+    expect(screen.getByText("Wird mit 15 Aufgaben aus der Vorlage angelegt.")).toBeInTheDocument();
+    // Vorschlag «Lager», weil ein Termin diesen Tag hat
+    expect(screen.getByText("1 Termin hat diesen Tag.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Erstellen" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Paket mit 15 Aufgaben erstellt", "success"));
+    const bodies = api.mock.calls.filter(([path]) => String(path).endsWith("/items")).map(([, init]) => JSON.parse(String(init.body)));
+    expect(bodies).toHaveLength(15);
+    expect(bodies[0]).toMatchObject({
+      task: "Lagerdaten festlegen und den Eltern mitteilen",
+      recurrence: { type: "events", event_tags: ["Lager"], create_days_before: 365 },
+      due_rule: { type: "offset", offset_days: -330 },
+    });
+    expect(bodies[14]).toMatchObject({ recurrence: { event_tags: ["Lager"] }, due_rule: { type: "offset", offset_days: 30 } });
+  });
+
+  it("asks for the camp events when no event has the suggested tag", () => {
+    mount([]);
+    fireEvent.click(screen.getByRole("button", { name: /Lager-Checkliste/ }));
+    expect(screen.getByText(/Termin-Tag des Lagers wählen/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Erstellen" })).toBeDisabled();
+  });
+
+  it("creates other starters without an event question", async () => {
+    let created = { ...pkg, id: "new", name: "Elternabend", items: [] as TaskPackage["items"], cycles: [] };
     api.mockImplementation((path: string) => {
       if (path.endsWith("/items")) created = { ...created, items: [...created.items, { ...pkg.items[0], id: `item-${created.items.length}` }] };
       return Promise.resolve(created);
     });
     mount([]);
-    fireEvent.click(screen.getByRole("button", { name: /Sommerlager/ }));
-    expect(screen.getByText("Wird mit 5 Aufgaben aus der Vorlage angelegt.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Elternabend/ }));
+    expect(screen.queryByText("Für welche Termine?")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Erstellen" }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("Paket mit 5 Aufgaben erstellt", "success"));
-    expect(api.mock.calls.filter(([path]) => String(path).endsWith("/items"))).toHaveLength(5);
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Paket mit 3 Aufgaben erstellt", "success"));
   });
 
   it("reorders tasks with the keyboard-reachable buttons", async () => {

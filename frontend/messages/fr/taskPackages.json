@@ -198,14 +198,24 @@
   },
   "starters": {
     "summerCamp": {
-      "name": "Camp d’été",
-      "description": "Du terrain de camp au décompte",
+      "name": "Check-list du camp",
+      "description": "Petite check-list de la planification au décompte – délais relatifs au début du camp. Vérifie les délais de ton association (p. ex. J+S).",
       "items": {
-        "reserveSite": "Réserver le terrain de camp",
-        "budget": "Établir le budget du camp",
-        "invitations": "Envoyer les inscriptions",
-        "registerCamp": "Annoncer le camp à J+S",
-        "settlement": "Établir le décompte du camp"
+        "datesFixed": "Fixer les dates du camp et les communiquer aux parents",
+        "siteBooked": "Réserver le terrain ou la maison de camp",
+        "teamCoach": "Désigner la direction du camp et l'équipe d'encadrement, informer le coach",
+        "budget": "Établir le budget",
+        "programRough": "Définir le thème du camp et le programme général",
+        "registerCamp": "Annoncer le camp à J+S ou dans la base de données de l'association (p. ex. MiData, JublaDB) – vérifier le délai de l'association",
+        "invitation": "Envoyer l'invitation et l'inscription aux participants et aux parents",
+        "material": "Commander ou réserver le matériel et le matériel de prêt J+S",
+        "programDetail": "Finaliser le programme détaillé et le concept de sécurité, en discuter avec le coach",
+        "travel": "Organiser le voyage (p. ex. billet collectif, transport)",
+        "parentsInfo": "Préparer l'info aux parents avec les numéros d'urgence et la liste des participants avec allergies/médicaments",
+        "packing": "Emballer le matériel, contrôler la pharmacie du camp",
+        "cleanup": "Nettoyer, réparer et rendre le matériel",
+        "thanks": "Remercier les aides, partager les photos",
+        "settlement": "Établir le décompte et effectuer la clôture J+S"
       }
     },
     "leadership": {
@@ -231,6 +241,9 @@
   "startersTitle": "Commencer avec un modèle",
   "starterSummary": "{count, plural, one {# tâche} other {# tâches}} · {description}",
   "starterUse": "Utiliser",
+  "starterEventTagLabel": "Pour quels rendez-vous ?",
+  "starterEventTagHelp": "Choisis le tag du camp, p. ex. «Camp». Les délais sont relatifs au début du camp.",
+  "starterEventTagNote": "Les tâches sont créées dès qu'un rendez-vous avec ce tag figure au calendrier – au plus tôt un an avant et seulement pour les rendez-vous du cycle en cours ou suivant du paquet. Les premiers délais déjà passés à ce moment-là apparaissent en retard.",
   "starterNote": "{count, plural, one {Sera créé avec # tâche du modèle.} other {Sera créé avec # tâches du modèle.}}",
   "starterCreatedToast": "Paquet avec {count, plural, one {# tâche} other {# tâches}} créé",
   "createNote": "Tu ajoutes ensuite les tâches et le cycle.",

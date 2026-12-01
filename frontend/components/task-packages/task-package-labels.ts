@@ -42,6 +42,16 @@ export function eventTagsOf(recurrence: TaskPackageRecurrence): string[] {
   return result;
 }
 
+/** Kommagetrennter TagInput-Wert → bereinigte Tags ohne Duplikate. */
+export function splitTags(value: string): string[] {
+  const result: string[] = [];
+  for (const tag of value.split(",")) {
+    const trimmed = tag.trim();
+    if (trimmed && !result.includes(trimmed)) result.push(trimmed);
+  }
+  return result;
+}
+
 export function quotedTags(tags: string[], t: TFunc): string {
   return tags.map((tag) => t("quotedTag", { tag })).join(", ");
 }

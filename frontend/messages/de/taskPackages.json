@@ -198,14 +198,24 @@
   },
   "starters": {
     "summerCamp": {
-      "name": "Sommerlager",
-      "description": "Vom Lagerplatz bis zur Abrechnung",
+      "name": "Lager-Checkliste",
+      "description": "Kleine Checkliste von der Planung bis zur Abrechnung – Fristen relativ zum Lagerbeginn. Fristen deines Verbands (z. B. J+S) bitte prüfen.",
       "items": {
-        "reserveSite": "Lagerplatz reservieren",
-        "budget": "Lagerbudget erstellen",
-        "invitations": "Anmeldungen versenden",
-        "registerCamp": "Lager bei J+S melden",
-        "settlement": "Lagerabrechnung erstellen"
+        "datesFixed": "Lagerdaten festlegen und den Eltern mitteilen",
+        "siteBooked": "Lagerplatz bzw. Lagerhaus reservieren",
+        "teamCoach": "Lagerleitung und Leitungsteam bestimmen, Coach informieren",
+        "budget": "Budget erstellen",
+        "programRough": "Lagerthema und Grobprogramm festlegen",
+        "registerCamp": "Lager bei J+S bzw. in der Verbandsdatenbank (z. B. MiData, JublaDB) anmelden – Frist des Verbands prüfen",
+        "invitation": "Einladung und Anmeldung an Teilnehmende und Eltern verschicken",
+        "material": "Material und J+S-Leihmaterial bestellen bzw. reservieren",
+        "programDetail": "Detailprogramm und Sicherheitskonzept fertigstellen, mit dem Coach besprechen",
+        "travel": "Reise organisieren (z. B. Kollektivbillett, Transport)",
+        "parentsInfo": "Elterninfo mit Notfallnummern und Teilnehmerliste mit Allergien/Medikamenten bereitstellen",
+        "packing": "Material packen, Lagerapotheke prüfen",
+        "cleanup": "Material reinigen, flicken und zurückgeben",
+        "thanks": "Dank an Helfende, Fotos teilen",
+        "settlement": "Abrechnung erstellen und J+S-Abschluss erledigen"
       }
     },
     "leadership": {
@@ -231,6 +241,9 @@
   "startersTitle": "Mit einer Vorlage beginnen",
   "starterSummary": "{count, plural, one {# Aufgabe} other {# Aufgaben}} · {description}",
   "starterUse": "Übernehmen",
+  "starterEventTagLabel": "Für welche Termine?",
+  "starterEventTagHelp": "Termin-Tag des Lagers wählen, z. B. «Lager». Die Fristen gelten relativ zum Lagerbeginn.",
+  "starterEventTagNote": "Die Aufgaben entstehen, sobald ein Termin mit diesem Tag im Kalender steht – frühestens ein Jahr vorher und nur für Termine im laufenden oder nächsten Zyklus des Pakets. Frühe Fristen, die dann schon vorbei sind, erscheinen als überfällig.",
   "starterNote": "{count, plural, one {Wird mit # Aufgabe aus der Vorlage angelegt.} other {Wird mit # Aufgaben aus der Vorlage angelegt.}}",
   "starterCreatedToast": "Paket mit {count, plural, one {# Aufgabe} other {# Aufgaben}} erstellt",
   "createNote": "Aufgaben und Zyklus fügst du danach hinzu.",

@@ -24,8 +24,8 @@ import {
   TaskPackageTodoDeleteMode,
 } from "@/types/api";
 import { TaskPackageItemModal, TaskPackageItemPayload } from "@/components/task-packages/task-package-item-modal";
-import { ResponsibleContext, currentCycleYear } from "@/components/task-packages/task-package-labels";
-import { TASK_PACKAGE_STARTERS, TaskPackageStarter, starterItemPayloads } from "@/components/task-packages/task-package-starters";
+import { ResponsibleContext, currentCycleYear, splitTags } from "@/components/task-packages/task-package-labels";
+import { TASK_PACKAGE_STARTERS, TaskPackageStarter, starterItemPayloads, suggestedStarterEventTag } from "@/components/task-packages/task-package-starters";
 import {
   AssignCycleDialog,
   CycleForm,
@@ -89,6 +89,7 @@ export function TaskPackageManager({ initialPackages, cycleConfigs, responsibleL
   const [packageModal, setPackageModal] = useState<{ pkg: TaskPackage | null; starter: TaskPackageStarter | null } | null>(null);
   const [packageForm, setPackageForm] = useState<PackageForm>({ name: "", description: "", isActive: true });
   const [nameTaken, setNameTaken] = useState(false);
+  const [starterEventTags, setStarterEventTags] = useState("");
   const [itemModal, setItemModal] = useState<{ pkg: TaskPackage; item: TaskPackageItem | null } | null>(null);
   const [cycleModal, setCycleModal] = useState<TaskPackage | null>(null);
   const [cycleForm, setCycleForm] = useState<CycleForm>({ cycleConfigId: null, start: "current" });
@@ -148,6 +149,7 @@ export function TaskPackageManager({ initialPackages, cycleConfigs, responsibleL
         ? { name: t(`starters.${starter.id}.name`), description: t(`starters.${starter.id}.description`), isActive: true }
         : { name: pkg?.name ?? "", description: pkg?.description ?? "", isActive: pkg?.is_active ?? true }
     );
+    setStarterEventTags(starter ? suggestedStarterEventTag(starter, eventTags) : "");
     setPackageModal({ pkg, starter });
   }
 
@@ -169,7 +171,7 @@ export function TaskPackageManager({ initialPackages, cycleConfigs, responsibleL
     if (!saved) return;
     if (starter) {
       // Vorlage: Aufgaben nacheinander anlegen (Reihenfolge = sort_index)
-      for (const payload of starterItemPayloads(starter, t)) {
+      for (const payload of starterItemPayloads(starter, t, splitTags(starterEventTags))) {
         const next = await run(() => browserApiFetch<TaskPackage>(`/api/task-packages/${saved?.id}/items`, { method: "POST", body: JSON.stringify(payload) }));
         if (!next) break;
         saved = next;
@@ -502,6 +504,7 @@ export function TaskPackageManager({ initialPackages, cycleConfigs, responsibleL
         }}
         nameTaken={nameTaken}
         starterItemCount={packageModal?.starter?.items.length ?? 0}
+        starterEventTag={packageModal?.starter?.eventTag ? { value: starterEventTags, onChange: setStarterEventTags, eventTags } : null}
         busy={busy}
         onClose={() => setPackageModal(null)}
         onSubmit={savePackage}

@@ -31,6 +31,7 @@ import {
   dueBeforeCreation,
   entryLabel,
   eventTagsOf,
+  splitTags,
   itemExample,
   quotedTags,
   responsibleLabel,
@@ -103,15 +104,6 @@ function parseCreateDaysBefore(value: string): number | null | undefined {
   if (!/^\d+$/.test(trimmed)) return undefined;
   const days = Number(trimmed);
   return days <= CREATE_DAYS_BEFORE_MAX ? days : undefined;
-}
-
-function splitTags(value: string): string[] {
-  const result: string[] = [];
-  for (const tag of value.split(",")) {
-    const trimmed = tag.trim();
-    if (trimmed && !result.includes(trimmed)) result.push(trimmed);
-  }
-  return result;
 }
 
 export function payloadFromForm(form: FormState): TaskPackageItemPayload {
