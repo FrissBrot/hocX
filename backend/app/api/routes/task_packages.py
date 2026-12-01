@@ -570,7 +570,7 @@ def update_task_package_cycle(
     require_permission(user, P.TEMPLATES_MANAGE)
     require_feature(user, F.TASK_PACKAGES, write=True)
     package = _get_package(db, package_id, user.current_tenant_id)
-    package_cycle = public_id_service.get_by_public_id(db, TaskPackageCycle, package_cycle_id)
+    package_cycle = public_id_service.get_by_public_id(db, TaskPackageCycle, package_cycle_id)  # nosemgrep: public-id-lookup-without-tenant -- Untertabelle ohne tenant_id; gleich danach muss sie zum mandantengeprüften Paket gehören, sonst 404
     if package_cycle is None or package_cycle.task_package_id != package.id:
         raise HTTPException(status_code=404, detail=_error("assignment_not_found", "Zuweisung nicht gefunden"))
     cycle_config = db.get(CycleConfig, package_cycle.cycle_config_id)
@@ -599,7 +599,7 @@ def unassign_task_package_cycle(
     require_permission(user, P.TEMPLATES_MANAGE)
     require_feature(user, F.TASK_PACKAGES, write=True)
     package = _get_package(db, package_id, user.current_tenant_id)
-    package_cycle = public_id_service.get_by_public_id(db, TaskPackageCycle, package_cycle_id)
+    package_cycle = public_id_service.get_by_public_id(db, TaskPackageCycle, package_cycle_id)  # nosemgrep: public-id-lookup-without-tenant -- Untertabelle ohne tenant_id; gleich danach muss sie zum mandantengeprüften Paket gehören, sonst 404
     if package_cycle is None or package_cycle.task_package_id != package.id:
         raise HTTPException(status_code=404, detail=_error("assignment_not_found", "Zuweisung nicht gefunden"))
     cycle_config_id = package_cycle.cycle_config_id
