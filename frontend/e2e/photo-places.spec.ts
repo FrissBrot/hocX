@@ -77,7 +77,8 @@ test("Ort von Hand setzen (Mehrfachauswahl) und rückgängig machen", async ({ p
   try {
     await page.goto("/photos");
     await page.waitForLoadState("networkidle").catch(() => undefined);
-    await page.getByPlaceholder(/^Suchen nach Name, Tag/).fill(name);
+    // Ohne Endung suchen: «.png» träfe als eigenes Suchwort alle PNG-Fotos
+    await page.getByPlaceholder(/^Suchen nach Name, Tag/).fill(name.replace(/\.png$/, ""));
     // Erst wenn die Suche nur noch dieses Foto zeigt auswählen - sonst setzt das Nachladen der
     // Treffer die Auswahl zurück und die Leiste mit «Ort» erscheint nie
     await expect(page.locator(".photo-tile")).toHaveCount(1, { timeout: 30_000 });
