@@ -79,6 +79,7 @@ def _status(db, todo) -> int:
     return todo.todo_status_id
 
 
+@pytest.mark.owner_setup(reason="Migrationstest: Down-/Upgrade und DDL brauchen die Eigentümerrolle")
 def test_submission_completes_todo_but_reopen_does_not(db, migration):
     tenant, assignment, event, todo = _assignment_with_todo(db)
     migration.upgrade()
@@ -90,6 +91,7 @@ def test_submission_completes_todo_but_reopen_does_not(db, migration):
     assert _status(db, todo) == DONE
 
 
+@pytest.mark.owner_setup(reason="Migrationstest: Down-/Upgrade und DDL brauchen die Eigentümerrolle")
 def test_backfill_completes_todos_of_already_submitted_elements(db, migration):
     tenant, assignment, event, todo = _assignment_with_todo(db)
     submitted_at = datetime(2026, 10, 12, 9, 30, tzinfo=UTC)
@@ -102,6 +104,7 @@ def test_backfill_completes_todos_of_already_submitted_elements(db, migration):
     assert todo.completed_at == submitted_at
 
 
+@pytest.mark.owner_setup(reason="Migrationstest: Down-/Upgrade und DDL brauchen die Eigentümerrolle")
 def test_backfill_ignores_elements_without_files(db, migration):
     tenant, assignment, event, todo = _assignment_with_todo(db)
     _upload(db, tenant, assignment, event, submitted_at=datetime.now(UTC), with_file=False)
@@ -112,6 +115,7 @@ def test_backfill_ignores_elements_without_files(db, migration):
     assert _status(db, todo) != DONE
 
 
+@pytest.mark.owner_setup(reason="Migrationstest: Down-/Upgrade und DDL brauchen die Eigentümerrolle")
 def test_upload_log_refs_become_public(db, migration):
     from app.models.entities import SubmissionUploadLog
 

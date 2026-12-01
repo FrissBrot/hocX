@@ -160,6 +160,7 @@ def test_cli_set_role_and_activation_keep_one_active_owner(db, monkeypatch):
     assert db.execute(text("SELECT count(*) FROM audit_log WHERE actor_email = 'cli' AND action IN ('admin.role_changed', 'admin.activated', 'admin.deactivated')")).scalar() >= 4
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung oder Aufräumen ändert append-only-Protokolle (audit_log, erasure_journal)")
 def test_concurrent_demotions_leave_one_owner():
     """Zwei Owner stufen sich gleichzeitig gegenseitig herunter: genau eine Änderung gelingt (B-07)."""
     from app.core.db import SessionLocal

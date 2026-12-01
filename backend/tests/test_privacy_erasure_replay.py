@@ -277,6 +277,7 @@ def test_object_deleted_and_legitimately_recreated_before_the_point_is_not_erase
     assert db.scalar(select(AppUser.id).where(AppUser.public_id == public_id)) is not None
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung oder Aufräumen ändert append-only-Protokolle (audit_log, erasure_journal)")
 def test_waived_erasure_is_never_replayed_by_a_later_restore(db):
     """Security-Review M2, Ablauf: (T0) eine Person wird irrtümlich endgültig gelöscht. (R) Ein
     älterer Punkt wird OHNE Replay wiederhergestellt - die Person ist wieder da, ihr Eintrag wird

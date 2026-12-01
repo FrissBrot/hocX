@@ -37,6 +37,7 @@ def _factor(db, label, *, user=None, admin=None, factor_type="totp", n=0):
     return factor
 
 
+@pytest.mark.owner_setup(reason="Migrationstest: Down-/Upgrade und DDL brauchen die Eigentümerrolle")
 def test_migration_clears_only_exact_default_labels(db, migration):
     tenant = make_tenant(db)
     user = make_app_user(db, email="label-0290@example.com", tenant_id=tenant.id)

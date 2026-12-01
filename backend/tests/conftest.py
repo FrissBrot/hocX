@@ -35,7 +35,8 @@ def _owner_engine():
 
         from app.core.config import settings
 
-        _OWNER_ENGINE = create_engine(settings.database_url, future=True, pool_size=1, max_overflow=0)
+        # pool_pre_ping: Restore-Tests beenden alle Verbindungen (pg_terminate_backend)
+        _OWNER_ENGINE = create_engine(settings.database_url, future=True, pool_size=1, max_overflow=0, pool_pre_ping=True)
     return _OWNER_ENGINE
 
 

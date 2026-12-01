@@ -200,6 +200,9 @@ def test_backend_warns_in_production_when_it_sees_migration_secrets(monkeypatch,
     """Ohne Abbruch (Quellcode-Instanz mit env_file), aber sichtbar; nur Namen, nie Werte."""
     _configure(monkeypatch, environment="production", app_database_url=APP_URL)
     monkeypatch.delenv("HOCX_RELEASE_STACK", raising=False)
+    for name in db_role_guard.MIGRATION_ONLY_VARIABLES:  # CI-Jobs setzen einzelne davon selbst
+        monkeypatch.delenv(name, raising=False)
+        monkeypatch.delenv(f"{name}_FILE", raising=False)
     owner_url = f"postgresql+psycopg://hocx:{secrets.token_hex(8)}@db:5432/hocx"
     monkeypatch.setenv("DATABASE_URL", owner_url)
     monkeypatch.setenv("GEO_DB_PASSWORD_FILE", "/run/secrets/geo_db_password")
