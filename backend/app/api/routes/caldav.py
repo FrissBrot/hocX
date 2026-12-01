@@ -403,7 +403,11 @@ def _normalize_href(raw: str) -> str:
     """Absolute URLs und %-Kodierung auf unseren Pfad zurückführen."""
     from urllib.parse import unquote, urlsplit
 
-    path = urlsplit(raw).path if "://" in raw else raw
+    try:
+        path = urlsplit(raw).path if "://" in raw else raw
+    except ValueError:
+        # Kaputte URL (z. B. «http://[»): kein Eintrag von uns, im Multistatus also 404
+        return raw
     return unquote(path)
 
 
