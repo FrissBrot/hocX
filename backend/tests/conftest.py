@@ -4,7 +4,13 @@ import pytest
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
-from app.core.db import engine
+# Vor dem ersten Import aus `app`: unter pytest-xdist eigene Datenbank, Redis-DB, S3-Präfix und
+# Arbeitsordner je Worker (tests/_xdist_isolation.py). Ohne xdist ohne Wirkung.
+from tests._xdist_isolation import isolate_worker
+
+isolate_worker()
+
+from app.core.db import engine  # noqa: E402 - erst nach isolate_worker()
 
 
 @pytest.fixture(autouse=True)
@@ -75,6 +81,20 @@ def db():
 def pytest_configure(config):
     config.addinivalue_line("markers", "admin_gate: Test prüft das Admin-Gate selbst (kein automatisches Öffnen)")
     config.addinivalue_line("markers", "db_role_guard: Test prüft den Start-Check der Datenbankrolle selbst")
+    config.addinivalue_line(
+        "markers",
+        "serial: nicht parallel ausführbar (tauscht die Test-Datenbank aus o. ä.) - scripts/pytest-parallel.sh "
+        "führt diese Tests nach dem parallelen Durchgang seriell auf der Vorlage-Datenbank aus",
+    )
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(config, items):
+    """CI-Shards (HOCX_TEST_SHARD=k/n, tests/_sharding.py) - vor der Marker-Auswahl (-m), damit
+    der parallele und der serielle Durchgang dieselbe Dateizuteilung sehen."""
+    from tests._sharding import select_shard
+
+    select_shard(config, items)
 
 
 @pytest.fixture(autouse=True)
