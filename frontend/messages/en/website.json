@@ -577,12 +577,12 @@
   "claude": {
     "eyebrow": "Claude access",
     "title": "Use organisation data with Claude.",
-    "text": "Ask your own Claude, in your own words, about closed minutes and photos of your organisation. Names of people are masked by default, photos come without location and camera data.",
+    "text": "Ask your own Claude, in your own words, about closed minutes, tasks, events, photos, files and submissions of your organisation – whatever your organisation allows. Names of people are masked by default, photos come without location and camera data.",
     "availableFrom": "Included from {plan}",
     "addon": "Available as an add-on",
     "point1": "Read-only: Claude cannot change or delete anything in hocX",
     "point2": "At most with your own read permissions in hocX; drafts, finances and fines are never included",
-    "point3": "Each connection can be limited to templates, period, albums and tags, with a preview of what Claude sees",
+    "point3": "Each connection can be limited to areas, templates, period, albums, files, submissions and tags, with a preview of what Claude sees",
     "point4": "Revocable at any time. The organisation enables access, sees every connection and can end it",
     "mock": {
       "connected": "hocX connected",
@@ -594,7 +594,7 @@
       "question2": "Summarise the decisions of the last three board meetings.",
       "question3": "Show me photos from the hike to the mountain lake.",
       "factAreas": "Areas",
-      "factAreasValue": "Minutes, photos",
+      "factAreasValue": "Minutes, tasks, photos",
       "factNames": "Names",
       "factNamesValue": "Masked",
       "factExpiry": "Valid until",
@@ -745,7 +745,7 @@
       },
       "claude": {
         "q": "Can I use hocX with Claude? What does Claude see?",
-        "a": "Yes, if your organisation enables Claude access. You connect selected, closed minutes and photos to your own Claude, read-only and at most with the permissions you have in hocX. Claude never sees drafts, finances or fines, and names are masked by default. What Claude reads goes to your Claude account at Anthropic (USA). The organisation decides whether to enable it, sees every connection and can revoke it at any time, and so can you."
+        "a": "Yes, if your organisation enables Claude access. You connect selected, closed minutes, tasks, events, photos, files and submissions to your own Claude, read-only and at most with the permissions you have in hocX. Of files, Claude only reads the text, and it never sees the participant lists of events. Claude never sees drafts, finances or fines, and names are masked by default. What Claude reads goes to your Claude account at Anthropic (USA). The organisation decides whether to enable it, sees every connection and can revoke it at any time, and so can you."
       },
       "mobile": {
         "q": "Does hocX work on a phone?",

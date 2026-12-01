@@ -16,10 +16,10 @@
         "it": "Video nelle condivisioni e nell’importazione"
       },
       "text": {
-        "de": "Freigabe-Links spielen Videos direkt im Browser ab, ohne Standort und auf Wunsch ohne Datum und Kamera. Der Datei-Import aus ZIP, Ordner, OneDrive, Google Drive, Google Fotos, Dropbox und WebDAV übernimmt jetzt auch Videos.",
-        "en": "Share links play videos right in the browser, without location and, if you wish, without date and camera. The file import from ZIP, folders, OneDrive, Google Drive, Google Photos, Dropbox and WebDAV now brings in videos too.",
-        "fr": "Les liens de partage lisent les vidéos directement dans le navigateur, sans emplacement et, si vous le souhaitez, sans date ni appareil. L’import de fichiers depuis un ZIP, un dossier, OneDrive, Google Drive, Google Photos, Dropbox et WebDAV reprend désormais aussi les vidéos.",
-        "it": "I link di condivisione riproducono i video direttamente nel browser, senza posizione e, se lo desiderate, senza data e fotocamera. L’importazione di file da ZIP, cartelle, OneDrive, Google Drive, Google Foto, Dropbox e WebDAV ora riprende anche i video."
+        "de": "Freigabe-Links spielen Videos direkt im Browser ab, ohne Standort und auf Wunsch ohne Datum und Kamera. Der Datei-Import aus ZIP, Ordner, OneDrive, Google Drive, Google Fotos, Dropbox und eigenen Cloud-Speichern übernimmt jetzt auch Videos.",
+        "en": "Share links play videos right in the browser, without location and, if you wish, without date and camera. The file import from ZIP, folders, OneDrive, Google Drive, Google Photos, Dropbox and your own cloud storage now brings in videos too.",
+        "fr": "Les liens de partage lisent les vidéos directement dans le navigateur, sans emplacement et, si vous le souhaitez, sans date ni appareil. L’import de fichiers depuis un ZIP, un dossier, OneDrive, Google Drive, Google Photos, Dropbox et vos propres stockages cloud reprend désormais aussi les vidéos.",
+        "it": "I link di condivisione riproducono i video direttamente nel browser, senza posizione e, se lo desiderate, senza data e fotocamera. L’importazione di file da ZIP, cartelle, OneDrive, Google Drive, Google Foto, Dropbox e propri spazi cloud ora riprende anche i video."
       }
     },
     {
