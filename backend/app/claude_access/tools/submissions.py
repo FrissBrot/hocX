@@ -47,20 +47,6 @@ def submissions_list(db, principal: Principal, args: SubmissionsListInput) -> Ou
                   items=[("submissions", row.public_id) for row in rows])
 
 
-def _labels_are_people(db, assignment) -> bool:
-    """Liste mit Personen als Bezeichnung (Spaltentyp participant/participants): dann wäre die
-    Elementliste eine Personenliste («wer hat abgegeben») - die gibt der Connector nie heraus,
-    unabhängig von der Namensmaskierung (Security-Review 1.10-Integration)."""
-    if assignment.source_type != "list" or not assignment.list_definition_id:
-        return False
-    from app.models import ListDefinition
-    from app.services import list_columns
-
-    definition = db.get(ListDefinition, assignment.list_definition_id)
-    column = list_columns.label_column(definition) if definition is not None else None
-    return column is not None and column.value_type in list_columns.PARTICIPANT_TYPES
-
-
 def _element_item(element, masker, fetchable: set, *, placeholder: str | None = None) -> dict:
     files = [file for file in (element.files or []) if file.id in fetchable]
     return {
@@ -93,7 +79,7 @@ def submission_get(db, principal: Principal, args: SubmissionGetInput) -> Output
     file_ids = [file.id for element in elements for file in (element.files or []) if file.scan_status == "clean"]
     fetchable = source.verify(db, principal, file_ids) if file_ids else set()
 
-    people = _labels_are_people(db, assignment)
+    people = source.labels_are_people(db, assignment)
     items = [
         _element_item(element, masker, fetchable, placeholder=f"Eintrag {index}" if people else None)
         for index, element in enumerate(elements, start=1)

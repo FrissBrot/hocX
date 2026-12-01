@@ -119,3 +119,17 @@ def scope_for_sources(db: Session, principal: Principal, sources: tuple[str, ...
     if not ids:
         return tuple(source for source in sources if source != "submission_upload"), None
     return sources, ids
+
+
+def labels_are_people(db, assignment) -> bool:
+    """Liste mit Personen als Bezeichnung (Spaltentyp participant/participants): dann wäre die
+    Elementliste eine Personenliste («wer hat abgegeben») - die gibt der Connector nie heraus,
+    unabhängig von der Namensmaskierung (Security-Review 1.10-Integration)."""
+    if assignment.source_type != "list" or not assignment.list_definition_id:
+        return False
+    from app.models import ListDefinition  # noqa: PLC0415 - nur hier gebraucht
+    from app.services import list_columns
+
+    definition = db.get(ListDefinition, assignment.list_definition_id)
+    column = list_columns.label_column(definition) if definition is not None else None
+    return column is not None and column.value_type in list_columns.PARTICIPANT_TYPES
