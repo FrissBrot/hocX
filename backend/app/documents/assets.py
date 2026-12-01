@@ -28,6 +28,8 @@ ASSET_DIR = "document_assets"
 IMAGE_TYPES = {"PNG": ("image/png", ".png"), "JPEG": ("image/jpeg", ".jpg"), "WEBP": ("image/webp", ".webp")}
 FONT_SUFFIXES = {".ttf": "font/ttf", ".otf": "font/otf"}
 MAX_IMAGE_PIXELS = 6000
+MAX_NAME_LENGTH = 120
+MAX_ORIGINAL_NAME_LENGTH = 255
 IMAGE_CATEGORIES = ("logo", "letterhead", "background", "watermark", "graphic", "image")
 
 
@@ -118,6 +120,11 @@ async def create_asset(  # loop-ok: nur im Worker-Thread (core/offload.run_corou
 ) -> DocumentAsset:
     if kind not in ("image", "font"):
         raise AssetValidationError("apiError.invalidKind")
+    # Name und Dateiname kommen aus dem Multipart-Formular, das NulGuardMiddleware nicht prüft:
+    # Steuerzeichen (v. a. NUL, das PostgreSQL nicht speichert) entfernen statt mit DataError zu
+    # scheitern, und die Länge begrenzen wie beim Umbenennen (Nachtlauf 2026-12-01).
+    filename = upload_pipeline._CONTROL_CHARS.sub("", filename or "").strip()[:MAX_ORIGINAL_NAME_LENGTH]
+    name = upload_pipeline._CONTROL_CHARS.sub("", name or "").strip()[:MAX_NAME_LENGTH]
     if len(content) > MAX_UPLOAD_BYTES:
         raise AssetValidationError("apiError.tooLarge")
     font_family = None
@@ -155,7 +162,7 @@ async def create_asset(  # loop-ok: nur im Worker-Thread (core/offload.run_corou
         tenant_id=tenant_id,
         kind=kind,
         category=category,
-        name=(name or "").strip()[:120] or Path(filename or "").stem or kind,
+        name=name or Path(filename).stem[:MAX_NAME_LENGTH] or kind,
         original_name=filename,
         mime_type=mime_type,
         storage_path=key,
@@ -236,7 +243,7 @@ def delete_asset(db: Session, asset: DocumentAsset) -> None:
 
 def rename_asset(asset: DocumentAsset, *, name: str | None = None, category: str | None = None) -> DocumentAsset:
     if name is not None and name.strip():
-        asset.name = name.strip()[:120]
+        asset.name = name.strip()[:MAX_NAME_LENGTH]
     if category is not None and asset.kind == "image" and category in IMAGE_CATEGORIES:
         asset.category = category
     return asset
