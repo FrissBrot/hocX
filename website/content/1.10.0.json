@@ -30,10 +30,10 @@
         "it": "Video nella casella di consegna"
       },
       "text": {
-        "de": "Über den Abgabelink können Eltern und Teilnehmende jetzt auch Videos bis 1 GB einreichen. Sie legen je Abgabe fest, ob Videos angenommen werden und wie gross sie sein dürfen; der Standort wird automatisch entfernt.",
-        "en": "Parents and participants can now also hand in videos of up to 1 GB through the submission link. For each submission you decide whether videos are accepted and how large they may be; the location is removed automatically.",
-        "fr": "Par le lien de dépôt, parents et participants peuvent désormais aussi remettre des vidéos jusqu’à 1 Go. Pour chaque dépôt, vous décidez si les vidéos sont acceptées et quelle taille elles peuvent avoir ; l’emplacement est supprimé automatiquement.",
-        "it": "Tramite il link di consegna genitori e partecipanti possono ora inviare anche video fino a 1 GB. Per ogni consegna decidete se accettare video e quanto possono essere grandi; la posizione viene rimossa automaticamente."
+        "de": "Über den Abgabelink können Eltern und Teilnehmende jetzt auch Videos bis 1 GB einreichen. Neue Abgaben nehmen Videos an, bestehende erst, wenn Sie es einschalten; je Abgabe legen Sie die erlaubte Grösse fest. Der Standort wird automatisch entfernt.",
+        "en": "Parents and participants can now also hand in videos of up to 1 GB through the submission link. New submissions accept videos, existing ones only once you switch it on; for each submission you set the allowed size. The location is removed automatically.",
+        "fr": "Par le lien de dépôt, parents et participants peuvent désormais aussi remettre des vidéos jusqu’à 1 Go. Les nouveaux dépôts acceptent les vidéos, les dépôts existants seulement une fois que vous l’activez ; pour chaque dépôt, vous fixez la taille autorisée. L’emplacement est supprimé automatiquement.",
+        "it": "Tramite il link di consegna genitori e partecipanti possono ora inviare anche video fino a 1 GB. Le nuove consegne accettano video, quelle esistenti solo dopo che lo attivate; per ogni consegna stabilite la dimensione consentita. La posizione viene rimossa automaticamente."
       }
     },
     {
@@ -142,10 +142,10 @@
         "it": "Assistenza più rapida dal servizio"
       },
       "text": {
-        "de": "Im Hintergrund hat der Betrieb neue Werkzeuge erhalten, um Fehler, Domains und Zertifikate im Blick zu behalten und Vereinen schneller zu helfen.",
-        "en": "Behind the scenes, operations got new tools to keep an eye on errors, domains and certificates and to help clubs faster.",
-        "fr": "En coulisses, l’exploitation dispose de nouveaux outils pour surveiller les erreurs, les domaines et les certificats et aider plus vite les associations.",
-        "it": "Dietro le quinte, il servizio ha nuovi strumenti per tenere d’occhio errori, domini e certificati e aiutare più rapidamente le associazioni."
+        "de": "Im Hintergrund hat der Betrieb neue Werkzeuge erhalten, um Fehler, Domains und Zertifikate im Blick zu behalten, Datenschutzvorfälle lückenlos zu dokumentieren und Vereinen schneller zu helfen.",
+        "en": "Behind the scenes, operations got new tools to keep an eye on errors, domains and certificates, to document data protection incidents completely and to help clubs faster.",
+        "fr": "En coulisses, l’exploitation dispose de nouveaux outils pour surveiller les erreurs, les domaines et les certificats, documenter intégralement les incidents de protection des données et aider plus vite les associations.",
+        "it": "Dietro le quinte, il servizio ha nuovi strumenti per tenere d’occhio errori, domini e certificati, documentare in modo completo gli incidenti di protezione dei dati e aiutare più rapidamente le associazioni."
       }
     }
   ]
