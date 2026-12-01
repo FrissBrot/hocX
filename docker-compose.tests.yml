@@ -5,6 +5,25 @@ services:
       POSTGRES_DB: hocx_test
       POSTGRES_USER: hocx_test
       POSTGRES_PASSWORD: hocx_test
+    # Wegwerf-Datenbank im tmpfs: Dauerhaftigkeit ist egal, Geschwindigkeit nicht. Ohne fsync,
+    # synchrones Commit und Full-Page-Writes ist jeder Commit nur noch ein Speicherzugriff.
+    # max_connections: pytest-parallel.sh startet je Kern einen Worker mit eigener Datenbank und
+    # eigenen Pools (Haupt-, App- und Geo-Engine, je bis 20 Verbindungen).
+    command:
+      - postgres
+      - -c
+      - fsync=off
+      - -c
+      - synchronous_commit=off
+      - -c
+      - full_page_writes=off
+      - -c
+      - max_connections=600
+      - -c
+      - shared_buffers=256MB
+    # Docker-Standard 64 MB /dev/shm reicht bei vielen gleichzeitigen Verbindungen nicht (parallele
+    # Abfragen legen ihre Segmente dort an).
+    shm_size: 512m
     tmpfs:
       - /var/lib/postgresql
     healthcheck:
@@ -141,6 +160,8 @@ services:
       LOCAL_S3_SECRET_KEY: "1111111111111111111111111111111111111111111111111111111111111111"
       LOCAL_S3_ABGABEBOX_ACCESS_KEY: GK0000000000000000000000b2
       LOCAL_S3_ABGABEBOX_SECRET_KEY: "2222222222222222222222222222222222222222222222222222222222222222"
+      # Anzahl xdist-Worker für scripts/pytest-parallel.sh (Standard auto = Anzahl Kerne)
+      HOCX_TEST_WORKERS: ${HOCX_TEST_WORKERS:-auto}
     depends_on:
       test-migrations:
         condition: service_completed_successfully
@@ -150,6 +171,9 @@ services:
         condition: service_completed_successfully
     volumes:
       - ./backend:/app
+    # Ganze Suite parallel (pytest-xdist, je Worker eigene Datenbank) und danach die seriellen Tests;
+    # gezielte Läufe übergeben ihren eigenen Befehl (`run backend-test python3 -m pytest …`).
+    command: ["scripts/pytest-parallel.sh", "tests/", "-q"]
     profiles: [tests]
 
   abgabebox-backend-test:

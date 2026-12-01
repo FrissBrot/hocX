@@ -1,6 +1,8 @@
 -r requirements.txt
 pytest==9.2.0
 pytest-cov==7.1.0
+# Parallele Testläufe (scripts/pytest-parallel.sh, tests/_xdist_isolation.py)
+pytest-xdist==3.8.0
 # Required by starlette.testclient for HTTP-level FastAPI integration tests.
 httpx2>=2.16.0,<3
 # Only used to synthesize PDF test fixtures for the word-import E2E tests

@@ -2511,3 +2511,36 @@ Netze `media` und `storage`).
 Fassungen ohne Telemetriespuren in `storage-local/video-cache` - beide regenerierbar, nicht im
 Backup, zählen nicht zum Kontingent. Abspielkopien und Hover-Vorschauen sind eigene Dateien im
 Objektspeicher und zählen zum Kontingent («Abspielkopien und Vorschauen»).
+
+## 31. Testläufe und CI-Laufzeit
+
+**CI (`.github/workflows/ci.yml`)** läuft auf Pull-Requests nach `main` und auf Pushes nach `main`,
+`release/**` und `integrate/**`. Ein neuer Push auf denselben PR/Zweig bricht den laufenden Lauf ab
+(nicht auf `main`). Die Required Checks heissen unverändert; zwei davon sind Sammeljobs:
+
+| Check | Läuft als | Prüft zusätzlich |
+|---|---|---|
+| `backend-tests` | `backend-shard (1..6/6)`, je 4 xdist-Worker | Summe der Shards = ganze Suite, jeder Test hat ein JUnit-Ergebnis; Coverage (zusammengeführt), Audit-Coverage, Dokument-Katalog |
+| `e2e-tests` | `e2e-build` (einmal `next build`) → `e2e-shard (1..4/4)`, je eigener Stack | Summe der Specs aller Shards = ganze Suite |
+
+Ein Sammeljob ist rot, sobald ein Shard rot ist; den Fehler im jeweiligen Shard-Job ansehen
+(Artefakte `backend-shard-<k>` mit JUnit, `playwright-report-<k>`).
+
+**Verteilung.** Backend: Testdateien nach gemessener Laufzeit (`backend/tests/.test_durations.json`,
+`backend/tests/_sharding.py`), neue Dateien werden über die Testanzahl geschätzt. Nach grösseren
+Verschiebungen neu messen: JUnit-Dateien aller Shards herunterladen und
+`python3 backend/scripts/update_test_durations.py <junit.xml> <junit.serial.xml> …` ausführen, Datei
+committen. E2E: Spec-Dateien nach `frontend/e2e/shard.ts`; die Specs, die den ganzen Demo-Mandanten
+umstellen (Feature-Gating, Kontingent, Pakete, Claude-Zugriff), laufen immer im letzten Shard nach
+dessen übrigen Specs.
+
+**Parallele Backend-Tests.** `backend/scripts/pytest-parallel.sh` (Standardbefehl von `backend-test`
+in `docker-compose.tests.yml`, auch `./scripts/test.sh backend`): pytest-xdist, je Worker ein Klon der
+migrierten Test-Datenbank (`CREATE DATABASE … TEMPLATE`), eigene Redis-Datenbank, eigenes S3-Präfix,
+eigene Arbeitsordner (`backend/tests/_xdist_isolation.py`); danach die Tests mit Marker `serial`
+allein auf der Vorlage. Ein Test, der Rollen oder Datenbanken anlegt oder die Test-Datenbank
+austauscht, bekommt `pytest.mark.serial`. Worker-Zahl: `HOCX_TEST_WORKERS` (Standard `auto`).
+
+**E2E** läuft gegen den Produktions-Build des Frontends (`frontend/scripts/e2e-start.sh`), nicht mehr
+gegen `next dev`. `scripts/e2e.sh` kennt `E2E_SHARD=k/n`, `HOCX_STACK_SLOT=k` (eigenes Projekt
+`hocx-e2e-s<k>`, Ports +10·k) und `E2E_FRONTEND_PREBUILT=1`.

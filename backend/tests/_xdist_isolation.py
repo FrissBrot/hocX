@@ -32,16 +32,17 @@ WORKER = os.environ.get("PYTEST_XDIST_WORKER", "")
 
 _DB_URL_VARS = ("DATABASE_URL", "APP_DATABASE_URL", "GEO_DATABASE_URL")
 _REDIS_URL_VARS = ("REDIS_URL", "RATELIMIT_REDIS_URL")
-_PATH_VARS = (
-    "STORAGE_ROOT",
-    "EXPORT_ROOT",
-    "UPLOAD_ROOT",
-    "THUMBNAIL_ROOT",
-    "ABGABEBOX_STORAGE_ROOT",
-    "STORAGE_WORK_ROOT",
-    "VIDEO_CACHE_ROOT",
-    "TRAEFIK_DYNAMIC_CONFIG_DIR",
-)
+# Umgebungsvariable -> Standardwert aus app/core/config.py (für nicht gesetzte Variablen)
+_PATH_VARS = {
+    "STORAGE_ROOT": "/app/storage",
+    "EXPORT_ROOT": "/app/storage/exports",
+    "UPLOAD_ROOT": "/app/storage/uploads",
+    "THUMBNAIL_ROOT": "/app/storage-local/thumbnails",
+    "ABGABEBOX_STORAGE_ROOT": "/app/abgabebox-storage",
+    "STORAGE_WORK_ROOT": "/app/storage-local/work",
+    "VIDEO_CACHE_ROOT": "/app/storage-local/video-cache",
+    "TRAEFIK_DYNAMIC_CONFIG_DIR": "/app/traefik_dynamic",
+}
 
 
 def _worker_number() -> int:
@@ -114,10 +115,12 @@ def _separate_redis(number: int) -> None:
 
 
 def _separate_paths() -> None:
-    root = os.path.join(tempfile.gettempdir(), f"hocx-test-{WORKER}")
-    for name in _PATH_VARS:
-        value = os.environ.get(name)
-        os.environ[name] = f"{value.rstrip('/')}/{WORKER}" if value else os.path.join(root, name.lower())
+    # Ganzen Pfad unter einen Worker-Ordner hängen statt den Worker anzuhängen: die Ordner liegen
+    # teils ineinander (UPLOAD_ROOT unter STORAGE_ROOT, upload_pipeline rechnet relativ) - die
+    # Verschachtelung bleibt so erhalten.
+    root = os.path.join(tempfile.gettempdir(), f"hocx-xdist-{WORKER}")
+    for name, default in _PATH_VARS.items():
+        os.environ[name] = root + os.path.abspath(os.environ.get(name) or default)
 
 
 def isolate_worker() -> None:

@@ -1,7 +1,7 @@
 services:
   db:
     ports: !override
-      - "127.0.0.1:55432:5432"
+      - "127.0.0.1:${E2E_DB_PORT:-55432}:5432"
   backend:
     # Tests must not lose in-flight requests when source/test files change locally.
     # --timeout-keep-alive 75 wie produktiv (docker-compose.yml): der Next-Rewrite-Proxy des
@@ -10,7 +10,7 @@ services:
     # «socket hang up (ECONNRESET)» mitten in einem E2E-Test.
     command: sh -c "alembic -x seed_demo=true upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --timeout-keep-alive 75"
     ports: !override
-      - "127.0.0.1:18000:8000"
+      - "127.0.0.1:${E2E_BACKEND_PORT:-18000}:8000"
     environment:
       TRAEFIK_DOMAIN: ""
       TRAEFIK_ADMIN_DOMAIN: ""
@@ -20,7 +20,7 @@ services:
       # 3000-only allowlist. Without this, every protocol-collaboration WebSocket handshake
       # got rejected with 403 in this stack (surfaced in the UI as a permanent, unexplained
       # "Offline" label - usability-audit finding F3, 2026-10-01).
-      EXTRA_CORS_ORIGINS: "http://127.0.0.1:13000"
+      EXTRA_CORS_ORIGINS: "http://127.0.0.1:${E2E_FRONTEND_PORT:-13000}"
       # Default is 15 minutes (app/core/config.py) - far too slow for
       # e2e/abgabebox-photo-album-sync.spec.ts to wait out. Shortened here only (never in
       # docker-compose.yml/.dev.yml) so the real photo_album_sync_loop still ticks and
@@ -39,23 +39,23 @@ services:
       CLOUD_IMPORT_FAKE_PROVIDERS: "true"
       # Externe Quellen: nachgebaute eCamp-API (services/connections/fake_ecamp3.py), nur Test-Stacks
       CONNECTIONS_FAKE_PROVIDERS: "true"
-      CLOUD_IMPORT_REDIRECT_BASE_URL: http://127.0.0.1:13000
+      CLOUD_IMPORT_REDIRECT_BASE_URL: http://127.0.0.1:${E2E_FRONTEND_PORT:-13000}
       # Eigene Origin des Google Pickers: anderer Host als die App (Cookies host-only), Chromium
       # löst *.localhost selbst auf 127.0.0.1 auf
-      CLOUD_IMPORT_PICKER_DOMAIN: picker.localhost:13000
+      CLOUD_IMPORT_PICKER_DOMAIN: picker.localhost:${E2E_FRONTEND_PORT:-13000}
       # Claude-Zugriff: Connector ohne TLS auf Port 18100, nach aussen als https://connect-e2e.test
       # (Playwright leitet diese Origin im Browser auf 127.0.0.1:18100 um, e2e/claude-access.spec.ts),
       # damit Zustimmungsseite, CSP und __Secure-Cookie wie produktiv laufen. Schein-Client (CIMD
       # fest, nur Test-Stacks).
       CLAUDE_CONNECTOR_BASE_URL_OVERRIDE: https://connect-e2e.test
-      CLAUDE_CONNECTOR_CONSENT_URL: http://127.0.0.1:13000/claude-connect
+      CLAUDE_CONNECTOR_CONSENT_URL: http://127.0.0.1:${E2E_FRONTEND_PORT:-13000}/claude-connect
       CLAUDE_CONNECTOR_INTERNAL_URL: http://claude-connector:8000
   claude-connector:
     ports: !override
-      - "127.0.0.1:18100:8000"
+      - "127.0.0.1:${E2E_CONNECTOR_PORT:-18100}:8000"
     environment:
       CLAUDE_CONNECTOR_BASE_URL_OVERRIDE: https://connect-e2e.test
-      CLAUDE_CONNECTOR_CONSENT_URL: http://127.0.0.1:13000/claude-connect
+      CLAUDE_CONNECTOR_CONSENT_URL: http://127.0.0.1:${E2E_FRONTEND_PORT:-13000}/claude-connect
       CLAUDE_ALLOWED_CLIENT_IDS: https://claude-e2e.test/client-metadata
       CLAUDE_ALLOWED_REDIRECT_URIS: https://claude-e2e.test/callback
       CLAUDE_TEST_CLIENT_METADATA: '{"client_id": "https://claude-e2e.test/client-metadata", "client_name": "E2E-Client", "redirect_uris": ["https://claude-e2e.test/callback"]}'
@@ -66,10 +66,10 @@ services:
       CLOUD_IMPORT_FAKE_PROVIDERS: "true"
       # Externe Quellen: nachgebaute eCamp-API (services/connections/fake_ecamp3.py), nur Test-Stacks
       CONNECTIONS_FAKE_PROVIDERS: "true"
-      CLOUD_IMPORT_REDIRECT_BASE_URL: http://127.0.0.1:13000
+      CLOUD_IMPORT_REDIRECT_BASE_URL: http://127.0.0.1:${E2E_FRONTEND_PORT:-13000}
       # Eigene Origin des Google Pickers: anderer Host als die App (Cookies host-only), Chromium
       # löst *.localhost selbst auf 127.0.0.1 auf
-      CLOUD_IMPORT_PICKER_DOMAIN: picker.localhost:13000
+      CLOUD_IMPORT_PICKER_DOMAIN: picker.localhost:${E2E_FRONTEND_PORT:-13000}
       PASSWORD_LEAK_CHECK: ${PASSWORD_LEAK_CHECK:-local-only}
       GEOIP_AUTO_UPDATE: ${GEOIP_AUTO_UPDATE:-false}
       # Der Album-Sync läuft seit dem Concurrency-Audit (Paket 10) im job-worker, nicht mehr im
@@ -80,21 +80,29 @@ services:
       # Foto-Standorte: keine Downloads im E2E-Stack - scripts/e2e.sh lädt den kleinen Testdatensatz
       GEO_PLACES_AUTO_UPDATE: "false"
   frontend:
-    # Der Dev-Server (`next dev`, Turbopack) behält jede einmal kompilierte Route im Speicher; über
-    # die ganze Suite (rund 210 Tests, 2 Worker) wächst er auf gut 3,3 GB (gemessen 2026-11-29). Mit
-    # den 3072m aus docker-compose.dev.yml beendete ihn der Kernel mitten im Lauf (Cgroup-OOM um
-    # Test 100, Neustart über restart: unless-stopped; schon in 1.6.2 einmal, mit 1.7 regelmässig) -
-    # die gerade laufenden Tests scheiterten mit ERR_SOCKET_NOT_CONNECTED/ECONNRESET. Nur der
-    # Wegwerf-Stack; produktiv läuft `next start` ohne dieses Wachstum.
-    mem_limit: 4g
+    # Produktions-Build wie auf dem Server (`next build` + Standalone-Server) statt `next dev`: keine
+    # Kompilierung beim ersten Aufruf jeder Route (Wartezeiten und Zeitüberschreitungen in den
+    # Specs), kein Speicherwachstum über die Suite (der Dev-Server wuchs auf über 3 GB und wurde
+    # OOM-beendet, 2026-11-29) - und getestet wird, was ausgeliefert wird.
+    # Der Build landet in frontend/.next-e2e (bleibt als Build-Cache für den nächsten lokalen Lauf).
+    # Mit E2E_FRONTEND_PREBUILT=1 (CI: Artefakt des Jobs e2e-build) wird nur gestartet. Die Rewrites
+    # (FRONTEND_API_PROXY_TARGET) liest `next build` - der Build muss mit diesem Wert entstehen.
+    # Speicher: produktiv reichen 1536m für Build und Server (docker-compose.yml), hier mit Reserve.
+    # Kein CPU-Limit (Basis: 1.0), sonst dauert der Build beim Stackstart ein Vielfaches.
+    mem_limit: 2g
+    cpus: !reset null
+    volumes:
+      - ./frontend/.next-e2e:/app/.next
+    command: ["sh", "/app/scripts/e2e-start.sh"]
     ports: !override
-      - "127.0.0.1:13000:3000"
+      - "127.0.0.1:${E2E_FRONTEND_PORT:-13000}:3000"
     environment:
-      NEXT_PUBLIC_API_URL: http://127.0.0.1:13000
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:${E2E_FRONTEND_PORT:-13000}
       INTERNAL_API_URL: http://backend:8000
       FRONTEND_API_PROXY_TARGET: http://backend:8000
       HOCX_VERSION: e2e
-      CLOUD_IMPORT_PICKER_DOMAIN: picker.localhost:13000
+      E2E_FRONTEND_PREBUILT: ${E2E_FRONTEND_PREBUILT:-0}
+      CLOUD_IMPORT_PICKER_DOMAIN: picker.localhost:${E2E_FRONTEND_PORT:-13000}
       # Zustimmungsseite /claude-connect: form-action für den Connector und den Schein-Client
       CLAUDE_CONNECTOR_DOMAIN: connect-e2e.test
       CLAUDE_ALLOWED_REDIRECT_URIS: https://claude-e2e.test/callback
@@ -103,9 +111,9 @@ services:
     # /api über ABGABEBOX_API_PROXY_TARGET, sonst ECONNRESET bei wiederverwendeten Verbindungen).
     command: sh -c "uvicorn app.main:app --host 0.0.0.0 --port 8000 --timeout-keep-alive 75"
     ports: !override
-      - "127.0.0.1:18001:8000"
+      - "127.0.0.1:${E2E_ABGABEBOX_BACKEND_PORT:-18001}:8000"
     environment:
-      ABGABEBOX_CORS_ORIGIN: http://127.0.0.1:13001
+      ABGABEBOX_CORS_ORIGIN: http://127.0.0.1:${E2E_ABGABEBOX_FRONTEND_PORT:-13001}
       # Coordination note, 2026-08-27: new setting from abgabebox-backend/app/config.py -
       # controls CAPTCHA fail-open (dev/test) vs fail-closed (default/production) behavior.
       # .env.e2e.example leaves FRIENDLY_CAPTCHA_SITEKEY/API_KEY empty, so this must be an
@@ -113,9 +121,9 @@ services:
       ABGABEBOX_ENVIRONMENT: test
   abgabebox-frontend:
     ports: !override
-      - "127.0.0.1:13001:3000"
+      - "127.0.0.1:${E2E_ABGABEBOX_FRONTEND_PORT:-13001}:3000"
     environment:
-      NEXT_PUBLIC_ABGABEBOX_API_URL: http://127.0.0.1:13001
+      NEXT_PUBLIC_ABGABEBOX_API_URL: http://127.0.0.1:${E2E_ABGABEBOX_FRONTEND_PORT:-13001}
       INTERNAL_ABGABEBOX_API_URL: http://abgabebox-backend:8000
       ABGABEBOX_API_PROXY_TARGET: http://abgabebox-backend:8000
   # docker-compose.dev.yml gates clamav behind the "scan" profile (opt-in - the signature DB
