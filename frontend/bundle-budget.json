@@ -662,14 +662,14 @@
       "css_raw_kb": 282
     },
     "/admin/(console)/privacy-breaches": {
-      "js_gzip_kb": 280,
-      "css_gzip_kb": 66,
-      "css_raw_kb": 400
+      "js_gzip_kb": 253,
+      "css_gzip_kb": 57,
+      "css_raw_kb": 354
     },
     "/auth/confirm-email": {
-      "js_gzip_kb": 250,
-      "css_gzip_kb": 55,
-      "css_raw_kb": 345
+      "js_gzip_kb": 213,
+      "css_gzip_kb": 46,
+      "css_raw_kb": 283
     }
   }
 }
