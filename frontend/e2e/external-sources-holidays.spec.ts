@@ -138,8 +138,16 @@ for (const width of [1440, 390]) {
 
     // Trennen und Termine löschen
     await page.goto("/tenant-settings/external-sources");
-    await page.getByRole("region", { name: /^Termine/ }).getByRole("button", { name: "Feiertage Zürich", exact: true }).click();
-    await page.getByRole("dialog", { name: "Feiertage Zürich", exact: true }).getByRole("button", { name: "Trennen" }).click();
+    // Smartphone: die App-Shell mountet nach dem Laden einmal um (Desktop → Mobil); ein Klick davor
+    // landete auf der Leiste unten («Mehr») statt auf dem Namen
+    await page.waitForLoadState("networkidle").catch(() => undefined);
+    const drawerAgain = page.getByRole("dialog", { name: "Feiertage Zürich", exact: true });
+    await expect(async () => {
+      if (await page.getByRole("button", { name: "Mehr", pressed: true }).count()) await page.keyboard.press("Escape");
+      await page.getByRole("region", { name: /^Termine/ }).getByRole("button", { name: "Feiertage Zürich", exact: true }).click();
+      await expect(drawerAgain).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 30_000 });
+    await drawerAgain.getByRole("button", { name: "Trennen" }).click();
     const remove = page.getByRole("dialog", { name: /trennen\?$/ });
     await expect(remove.getByRole("radio", { name: /Termine behalten/ })).toBeChecked();
     await remove.getByRole("radio", { name: /Termine löschen/ }).check();

@@ -64,6 +64,8 @@ for (const width of [1440, 390]) {
     await page.goto("/tenant-settings/retention");
     await expect(page).toHaveURL(/\/tenant-settings\/privacy\?tab=retention$/, { timeout: 30_000 });
     await expect(tab("retention")).toHaveAttribute("aria-selected", "true");
+    // Smartphone: die App-Shell mountet nach dem Laden einmal um (Desktop → Mobil), erst danach schalten
+    await page.waitForLoadState("networkidle").catch(() => undefined);
     const gallery = page.getByRole("switch", { name: m.retention.rules.unlinked_gallery_years.label });
     const save = page.getByRole("button", { name: m.retention.save, exact: true });
     const wasOn = await gallery.isChecked();

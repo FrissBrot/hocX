@@ -197,6 +197,7 @@ def test_personal_export_contains_only_own_place_changes(db):
     assert "ben" not in json.dumps(rows, default=str)
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung schaltet den Trigger von dpa_version ab (nur als Eigentümerin möglich)")
 def test_personal_export_contains_the_dpa_acceptances_of_the_accepting_account_only(db):
     """LEG-003 / DSR-001: die Annahme des Auftragsbearbeitungsvertrags speichert das Konto der
     annehmenden Person - diese Zeilen gehören in ihre Auskunft, nicht in die anderer."""

@@ -71,13 +71,23 @@ test("Ortsname aus GPS, Ortssuche mit Umkreis und Umgebungssuche aus der Foto-An
 
 test("Ort von Hand setzen (Mehrfachauswahl) und rückgängig machen", async ({ page, request }) => {
   test.setTimeout(180_000);
-  const name = `ort-hand-${Date.now()}.png`;
+  // Ein Wort ohne Bindestrich: die Suche zerlegt «ort-hand-…» und fände Fotos früherer Versuche
+  const name = `orthand${Date.now()}.png`;
   const fileId = await uploadPhoto(request, name);
   try {
     await page.goto("/photos");
+    await page.waitForLoadState("networkidle").catch(() => undefined);
     await page.getByPlaceholder(/^Suchen nach Name, Tag/).fill(name);
-    await page.getByRole("checkbox", { name: `${name} auswählen` }).click();
-    await page.locator(".photo-bulk-bar").getByRole("button", { name: "Ort", exact: true }).click();
+    // Erst wenn die Suche nur noch dieses Foto zeigt auswählen - sonst setzt das Nachladen der
+    // Treffer die Auswahl zurück und die Leiste mit «Ort» erscheint nie
+    await expect(page.locator(".photo-tile")).toHaveCount(1, { timeout: 30_000 });
+    const bulkPlace = page.locator(".photo-bulk-bar").getByRole("button", { name: "Ort", exact: true });
+    await expect(async () => {
+      const select = page.getByRole("checkbox", { name: `${name} auswählen` });
+      if (!(await select.isChecked())) await select.click();
+      await expect(bulkPlace).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 30_000 });
+    await bulkPlace.click();
 
     const dialog = page.getByRole("dialog", { name: "Ort setzen" });
     await dialog.getByText("Ort wählen").click();

@@ -8,7 +8,10 @@ from pydantic import BaseModel, Field
 
 from app.schemas.mfa import MfaPendingLoginRead
 
-NotificationCategory = Literal["todo_new", "todo_reminders", "todo_submissions", "fines", "submission_changes", "exports", "security_logins", "imports", "integrations"]
+NotificationCategory = Literal[
+    "todo_new", "todo_reminders", "todo_submissions", "fines", "submission_changes", "exports", "security_logins", "imports",
+    "integrations", "platform_announcements", "claude_access",
+]
 # Kategorien in den Einstellungen (1.11): Katalog-Schlüssel (app/notifications/catalog.py), auch
 # Pflichtmitteilungen mit festem Mail-Kanal und künftige Kategorien anderer Pakete.
 PreferenceCategory = str

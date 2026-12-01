@@ -55,6 +55,7 @@ def ids():
         connection.commit()
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung oder Aufräumen ändert append-only-Protokolle (audit_log, erasure_journal)")
 def test_rename_loaded_before_approval_revokes_it(ids):
     tenant_id, admin_id = ids
     renamer = _session()
@@ -85,6 +86,7 @@ def test_rename_loaded_before_approval_revokes_it(ids):
         assert saved.identity_verification_revoked_reason == verification.REVOKED_NAME_CHANGED
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung oder Aufräumen ändert append-only-Protokolle (audit_log, erasure_journal)")
 def test_approval_waiting_for_a_rename_does_not_confirm_the_new_name(ids):
     """Security-Review 1.5.2, umgekehrte Reihenfolge: die Umbenennung hat geflusht (Zeile gesperrt,
     Antrag zurückgezogen), der Plattform-Admin bestätigt gleichzeitig. «Bestätigen» wartet auf die

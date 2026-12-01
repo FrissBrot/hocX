@@ -13,9 +13,12 @@ des Bodys:
 1. ``Content-Length`` ist Pflicht (sonst 411), höchstens ``max_bytes`` (413).
 2. ``precheck``: Link-Token und Captcha-Sitzung (Header ``X-Abgabebox-Captcha-Session``) - ohne
    gültigen Link und gelösten Sicherheitscheck belegt niemand einen Platz oder Plattenspeicher.
-3. Höchstens ``slots_per_source`` wartende oder laufende Uploads je Absender (IPv4 / IPv6-/64),
-   plattformweit über alle Worker (``UploadRegistry``), sonst 503 ``upload_busy`` mit Retry-After.
-4. Platz im Worker (``max_active``, Wartezeit ``wait_seconds``).
+3. Höchstens ``slots_per_source`` Uploads je Absender (IPv4 / IPv6-/64), ``slots_per_link`` je
+   Abgabe-Link und ``max_receiving`` insgesamt, plattformweit über alle Worker (``UploadRegistry``),
+   sonst 503 ``upload_busy`` mit Retry-After.
+4. Optional ein Platz im Worker (``max_active``, Wartezeit ``wait_seconds``). Im Betrieb aus: die
+   knappen Plätze gelten nur der Verarbeitung nach dem Empfang (routes/public.py::upload), damit
+   langsame Absender die Verarbeitung anderer nicht blockieren.
 5. Platzreserve auf der Platte über alle Worker: ``Content-Length × staging_copies`` zusätzlich zu
    allen Zusagen der anderen Uploads, ``disk_reserve_bytes`` bleibt frei (sonst 507).
 6. Während des Empfangs: Gesamtfrist ``max_seconds``, Mindestrate ``min_bytes_per_second`` (nach
@@ -44,11 +47,12 @@ Precheck = Callable[[dict], Awaitable[JSONResponse | None]]
 
 class UploadAdmissionMiddleware:
     def __init__(
-        self, app, *, path: str, max_bytes: int, max_active: int = 1, wait_seconds: float = 0.0,
+        self, app, *, path: str, max_bytes: int, max_active: int | None = None, wait_seconds: float = 0.0,
         path_suffix: str | None = None, small_max_bytes: int = 64 * 1024, staging_copies: int = 1,
         disk_reserve_bytes: int = 256 * 1024**2, idle_timeout_seconds: float | None = None,
         registry: UploadRegistry | None = None, slots_per_source: int | None = None,
         source_of: Callable[[dict], str] | None = None, precheck: Precheck | None = None,
+        link_of: Callable[[dict], str | None] | None = None, slots_per_link: int | None = None, max_receiving: int | None = None,
         max_seconds: float | None = None, min_bytes_per_second: int | None = None, rate_grace_seconds: float = 60.0,
     ):
         self.app = app
@@ -65,6 +69,9 @@ class UploadAdmissionMiddleware:
         self.slots_per_source = slots_per_source
         self.source_of = source_of
         self.precheck = precheck
+        self.link_of = link_of
+        self.slots_per_link = slots_per_link
+        self.max_receiving = max_receiving
         # Abbruch, wenn ein Upload so lange keine Daten mehr schickt (Security-Review 1.10, M2): ohne
         # Traefik-Puffer hielte ein tröpfelnder Client sonst bis zu einer Stunde einen Platz.
         self.idle_timeout_seconds = idle_timeout_seconds
@@ -124,7 +131,9 @@ class UploadAdmissionMiddleware:
             def register() -> str | None:
                 # Absenderquelle im Thread: kann einen DNS-Lookup auslösen (TRUSTED_PROXY_HOSTS)
                 source = self.source_of(scope) if self.source_of is not None else ""
-                return registry.register(source, per_source_max=self.slots_per_source)
+                link = self.link_of(scope) if self.link_of is not None else None
+                return registry.register(source, per_source_max=self.slots_per_source, link=link,
+                                         per_link_max=self.slots_per_link, total_max=self.max_receiving)
 
             task = asyncio.ensure_future(asyncio.to_thread(register))
             try:
@@ -136,6 +145,11 @@ class UploadAdmissionMiddleware:
             if entry_id is None:
                 return await self._busy(scope, receive, send)
         try:
+            if self.max_active is None:
+                # Empfang ohne knappe Plätze (Security-Review 1.10, M1): begrenzt über die Registry
+                # (je Absender, je Link, plattformweit) und die Platzreserve; die knappen Plätze
+                # gelten nur noch der Verarbeitung (routes/public.py::upload)
+                return await self._guarded(scope, receive, send, length, max_bytes, entry_id=entry_id)
             semaphore = self._semaphore()
             try:
                 if self.wait_seconds:

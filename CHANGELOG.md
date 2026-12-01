@@ -229,8 +229,10 @@ Ausbau des Adminportals. Enthält alle Korrekturen aus 1.9.1.
 - **Abgabebox: Schutz der Upload-Annahme.** Link und Sicherheitscheck werden geprüft, bevor ein Upload
   einen Platz belegt oder der Server den Inhalt liest (die Abgabeseite schickt die Captcha-Sitzung
   dafür im Header `X-Abgabebox-Captcha-Session`); Uploads ohne angekündigte Grösse bekommen 411.
-  Höchstens ein wartender oder laufender Upload je Absender über alle Worker (weitere bekommen 503
-  und versucht die Seite selbst erneut), Platzreserve für Upload und Staging über alle Worker, eine
+  Gleichzeitige Uploads sind begrenzt: höchstens 4 je Absender, 8 je Abgabe-Link und 32 insgesamt über
+  alle Worker (weitere bekommen 503, die Seite versucht es selbst erneut). Die knappen
+  Verarbeitungsplätze (Virenprüfung, Ablage) belegt ein Upload erst, wenn er vollständig angekommen
+  ist; langsame Absender halten sie nicht mehr fest. Platzreserve für Upload und Staging über alle Worker, eine
   Gesamtfrist von einer Stunde und eine Mindestrate von 32 KiB/s (sonst 408 mit verständlicher
   Meldung). Platz wird auch beim Staging geprüft (507 «zu wenig Speicher»), Reste abgebrochener
   Uploads älter als 2 Stunden räumt der Quarantäne-Cleanup weg. Die Absenderadresse für Captcha-
@@ -274,10 +276,12 @@ Kurz: `./scripts/deploy.sh prod` genügt; die Migrationen `0400` bis `0491` lauf
 4. **Verzeichnis der Datenschutzverletzungen**: wer es bisher ausserhalb der Anwendung geführt hat
    (RUNBOOK 28.6), überträgt die Einträge von Hand in die Konsole.
 5. **Neue AVV-Version veröffentlichen**: beim Entwurf das Feld «Was ist neu?» ausfüllen.
-6. **Abgabebox-Schutz**: neue optionale Variablen `ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE` (Standard 1),
-   `ABGABEBOX_UPLOAD_MAX_SECONDS` (3600) und `ABGABEBOX_UPLOAD_MIN_BYTES_PER_SECOND` (32768). Vereine,
-   deren Mitglieder oft gleichzeitig aus demselben Netz hochladen (Lager-WLAN), warten kurz
-   nacheinander; bei Bedarf `ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE` anheben. Für Lasttests mit k6
+6. **Abgabebox-Schutz**: neue optionale Variablen `ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE` (Standard 4),
+   `ABGABEBOX_UPLOAD_SLOTS_PER_LINK` (8), `ABGABEBOX_UPLOAD_MAX_RECEIVING` (32),
+   `ABGABEBOX_UPLOAD_MAX_SECONDS` (3600) und `ABGABEBOX_UPLOAD_MIN_BYTES_PER_SECOND` (32768);
+   `ABGABEBOX_UPLOAD_CONCURRENCY` begrenzt nur noch die Verarbeitung nach dem Empfang. Laden mehr als
+   vier Personen gleichzeitig aus demselben Netz hoch (grosses Lager-WLAN), warten die weiteren kurz;
+   bei Bedarf `ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE` anheben. Für Lasttests mit k6
    (`loadtest/k6/abgabebox_storm.js`) den Wert ebenfalls hochsetzen. Abgabebox-Frontend und
    -Backend zusammen aktualisieren (die alte Seite schickt die Captcha-Sitzung noch im Formular).
 7. Notfallmappe nach dem Update erneut erstellen (neue Schlüssel `ABGABEBOX_LARGE_SCAN_WAIT_SECONDS`

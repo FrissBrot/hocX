@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from sqlalchemy import select, text
 
 from app import maintenance_cli
@@ -147,6 +148,7 @@ def test_health_check_reports_long_running_deploy_window(db):
 # --- Öffentlicher Status während eines Updates (Update-Seite statt Wartung) ---------------------
 
 
+@pytest.mark.owner_setup(reason="ruft maintenance_public_update() direkt auf (EXECUTE nur für hocx_abgabebox, 0212)")
 def test_public_status_reports_update_with_versions(db):
     maintenance_cli.begin_deploy(db, version="1.5.1", from_version="1.5.0")
     status = maintenance_service.public_status(db)
@@ -187,6 +189,7 @@ def test_rerun_updates_versions_of_an_open_deploy_window(db):
     assert maintenance_service.public_status(db)["to_version"] == "1.5.2"
 
 
+@pytest.mark.owner_setup(reason="ruft maintenance_public_update() direkt auf (EXECUTE nur für hocx_abgabebox, 0212)")
 def test_public_status_prefers_maintenance_when_an_admin_window_is_also_active(db):
     maintenance_cli.begin_deploy(db, version="1.5.1", from_version="1.5.0")
     admin_window = maintenance_service.create_window(db, kind="full", reason_code="manual", state="preparing", actor_email="owner@example.com")

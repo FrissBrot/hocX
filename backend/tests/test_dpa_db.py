@@ -49,6 +49,9 @@ def _tenant_admin(db, tenant, email: str):
     return account, user
 
 
+pytestmark = pytest.mark.owner_setup(reason="Vorbereitung schaltet den Trigger von dpa_version ab (nur als Eigentümerin möglich)")
+
+
 @pytest.fixture(autouse=True)
 def _no_other_versions(db):
     """Die aktuelle Version ist plattformweit: Reste anderer Tests würden sie verschieben."""

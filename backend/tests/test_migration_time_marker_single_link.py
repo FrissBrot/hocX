@@ -59,6 +59,7 @@ def _decide(db, stored: StoredFile, marker, state: str) -> None:
     )
 
 
+@pytest.mark.owner_setup(reason="Migrationstest: Down-/Upgrade und DDL brauchen die Eigentümerrolle")
 def test_existing_links_are_recomputed_to_one_activity(db, migration):
     migration.downgrade()
     tenant, other = make_tenant(db, "A"), make_tenant(db, "B")
@@ -112,6 +113,7 @@ def test_existing_links_are_recomputed_to_one_activity(db, migration):
             db.execute(text("UPDATE photo_time_marker_link SET state = 'confirmed' WHERE stored_file_id = :f"), {"f": plain.id})
 
 
+@pytest.mark.owner_setup(reason="Migrationstest: Down-/Upgrade und DDL brauchen die Eigentümerrolle")
 def test_downgrade_restores_all_matches(db, migration):
     tenant = make_tenant(db)
     _marker(db, tenant.id, "Hauptlager", datetime(2026, 7, 7), datetime(2026, 7, 21), all_day=True)

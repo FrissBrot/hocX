@@ -54,6 +54,7 @@ def setup(db):
     return tenant, other, entries
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_identity_only_with_tenant_consent_and_badge_only_with_admin_confirmation(db, setup):
     tenant, _, entries = setup
     tenant.identity_verified_at = datetime.now(UTC)
@@ -76,6 +77,7 @@ def test_identity_only_with_tenant_consent_and_badge_only_with_admin_confirmatio
     assert _verify(db, entries["todos"].sha256)["organization_verified"] is True
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_newer_version_only_for_protocols_and_only_when_allowed(db, setup):
     tenant, _, entries = setup
     first = _verify(db, entries["v01"].sha256)
@@ -94,6 +96,7 @@ def test_newer_version_only_for_protocols_and_only_when_allowed(db, setup):
     assert hidden["is_superseded"] is None and hidden["latest_version_label"] is None
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_unknown_or_malformed_hash_returns_nothing(db, setup):
     assert _verify(db, "f" * 64) is None
     assert _verify(db, "1" * 63) is None
@@ -108,6 +111,7 @@ def test_unknown_or_malformed_hash_returns_nothing(db, setup):
     "SELECT name FROM tenant LIMIT 1",
     "SELECT billing_note FROM tenant LIMIT 1",
 ])
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_restricted_role_cannot_read_registry_view_or_settings(db, setup, statement):
     savepoint = db.begin_nested()
     try:
@@ -119,6 +123,7 @@ def test_restricted_role_cannot_read_registry_view_or_settings(db, setup, statem
         db.execute(text("RESET ROLE"))
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_other_restricted_roles_cannot_call_the_function(db, setup):
     _, _, entries = setup
     savepoint = db.begin_nested()
@@ -131,6 +136,7 @@ def test_other_restricted_roles_cannot_call_the_function(db, setup):
         db.execute(text("RESET ROLE"))
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_restricted_role_still_reads_the_quota_the_abgabebox_needs(db, setup):
     """Das Kontingent liest die Abgabebox seit 0183_abgabebox_link_scope nur noch über
     abgabebox_storage_quota() (Mandant des gebundenen Links), nicht mehr direkt aus tenant."""

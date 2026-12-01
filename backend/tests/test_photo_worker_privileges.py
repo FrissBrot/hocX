@@ -47,6 +47,7 @@ def test_photo_worker_has_no_table_wide_write_privileges(db):
     assert rows == []
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_worker_statements_still_work_but_tenant_id_is_protected(db):
     """Die Anweisungen aus photo-analysis-worker/app/db.py laufen unter der Rolle weiter."""
     tenant_id = make_tenant(db, "Worker-Test").id

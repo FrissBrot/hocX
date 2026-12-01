@@ -175,8 +175,6 @@ app.add_middleware(
     path="/api/public/",
     path_suffix="/upload",
     max_bytes=public.MAX_UPLOAD_BODY_BYTES,
-    max_active=settings.upload_concurrency,
-    wait_seconds=settings.upload_slot_wait_seconds,
     # Multipart-Datei und Staging-Kopie (routes/public.py::_stage_upload) liegen kurz gleichzeitig vor
     staging_copies=2,
     # Mindestens 1 GiB bleibt auf der Platte frei (Host: auch Datenbank und Logs), Security-Review 1.10
@@ -191,6 +189,9 @@ app.add_middleware(
         max_age_seconds=settings.upload_slot_wait_seconds + settings.upload_max_seconds + 3600,
     ),
     slots_per_source=settings.upload_slots_per_source,
+    slots_per_link=settings.upload_slots_per_link,
+    max_receiving=settings.upload_max_receiving,
+    link_of=public.upload_link_token,
     source_of=lambda scope: rate_limit_source(HTTPConnection(scope)),
     max_seconds=settings.upload_max_seconds,
     min_bytes_per_second=settings.upload_min_bytes_per_second,

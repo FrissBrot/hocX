@@ -1027,6 +1027,28 @@ CAPTCHA_SESSION_HEADER = "X-Abgabebox-Captcha-Session"
 _UPLOAD_PATH = re.compile(r"^/api/public/([^/]+)/assignments/([^/]+)/elements/([^/]+)/upload/?$")
 
 
+def upload_link_token(scope) -> str | None:
+    """Link-Token eines Upload-Pfads (für die Grenze je Link der Upload-Annahme)."""
+    match = _UPLOAD_PATH.match(scope.get("path", ""))
+    return match.group(1) if match else None
+
+
+_PROCESSING_SLOTS: dict[int, asyncio.Semaphore] = {}
+
+
+def _processing_semaphore() -> asyncio.Semaphore:
+    """Knappe Plätze für die Verarbeitung (Staging, Prüfsummen, Virenprüfung, Ablage) je Worker,
+    ABGABEBOX_UPLOAD_CONCURRENCY. Seit 1.10 (Security-Review M1) erst nach dem Empfang belegt: ein
+    langsamer Absender hält beim Hochladen keinen davon fest."""
+    loop_id = id(asyncio.get_running_loop())
+    if loop_id not in _PROCESSING_SLOTS:
+        _PROCESSING_SLOTS[loop_id] = asyncio.Semaphore(settings.upload_concurrency)
+    return _PROCESSING_SLOTS[loop_id]
+
+
+UPLOAD_BUSY = "Gerade werden andere Dateien verarbeitet - bitte gleich erneut versuchen"
+
+
 def _admission_precheck_sync(scope) -> PublicError | None:
     """Link-Token, Abgabe und Captcha-Sitzung eines Uploads, bevor er einen Platz belegt oder ein
     Byte des Bodys gelesen wird (Security-Review 1.10, UploadAdmissionMiddleware). Gleiche
@@ -1092,10 +1114,17 @@ async def upload(
     in einem Worker-Thread (Concurrency-Audit CONC-001) - sie mischt synchrone DB-Zugriffe mit
     awaits und blockierte vorher den Event-Loop des ganzen Workers für alle Mandanten."""
     busy = False
+    semaphore = _processing_semaphore()
+    try:
+        await asyncio.wait_for(semaphore.acquire(), timeout=max(settings.upload_slot_wait_seconds, 0.001))
+    except asyncio.TimeoutError:
+        raise PublicError(503, "upload_busy", UPLOAD_BUSY, headers={"Retry-After": "10"}) from None
     try:
         return await run_coroutine_in_thread(_upload_impl, request=request, link_token=link_token, assignment_slug=assignment_slug, element_ref=element_ref, captcha_session_token=captcha_session_token, files=files, include_gps=include_gps, db=db)
     except UploadLockBusy:
         busy = True
+    finally:
+        semaphore.release()
     if busy:
         # Erwartet (andere Uploads desselben Vereins laufen) - kein Eintrag im Fehlerprotokoll.
         raise PublicError(503, "upload_busy", "Gerade werden andere Dateien verarbeitet - bitte gleich erneut versuchen", headers={"Retry-After": "10"})

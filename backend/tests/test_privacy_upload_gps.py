@@ -208,6 +208,7 @@ def test_s3_writes_request_server_side_encryption():
     assert backend._encryption_args() == {"ServerSideEncryption": "AES256"} and plain._encryption_args() == {}
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_abgabebox_reads_only_the_notice_of_its_own_link(db):
     import secrets as _secrets
 

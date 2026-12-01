@@ -881,6 +881,8 @@ def test_album_link_respects_the_assignment_scope_of_the_creator(db, monkeypatch
 def test_public_share_json_responses_carry_noindex_headers():
     """Ohne Datenbank: die Router-Abhängigkeit setzt die Header auf jede JSON-Antwort unter
     /public/share (hier an einer Ersatzroute desselben Routers geprüft)."""
+    import inspect
+
     from fastapi import FastAPI
     from fastapi.routing import APIRoute
     from fastapi.testclient import TestClient
@@ -889,8 +891,10 @@ def test_public_share_json_responses_carry_noindex_headers():
 
     routes = [route for route in public_share.router.routes if isinstance(route, APIRoute)]
     assert routes and all(route.path.startswith("/public/share/") for route in routes)
+    # unwrap: im RLS-Testmodus umhüllt conftest.py die Funktionen der Routenmodule
+    no_index = inspect.unwrap(public_share._no_index)
     for route in routes:
-        assert any(dependency.call is public_share._no_index for dependency in route.dependant.dependencies), route.path
+        assert any(inspect.unwrap(dependency.call) is no_index for dependency in route.dependant.dependencies), route.path
 
     probe = FastAPI()
     probe.get("/probe", dependencies=[*public_share.router.dependencies])(lambda: {"ok": True})
