@@ -79,9 +79,11 @@ def split_tags(value: Any) -> list[str]:
 
 
 def _int(value: Any, default: int) -> int:
+    # OverflowError: JSON-Bodies dürfen «Infinity»/«1e999» enthalten (float("inf")), int() wirft
+    # dann weder TypeError noch ValueError - sonst 500 in Export und Vorschau (Nachtlauf 2026-12-01).
     try:
         return int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return default
 
 
