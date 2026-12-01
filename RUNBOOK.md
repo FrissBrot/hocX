@@ -959,8 +959,8 @@ ein geschütztes Backup an und bricht bei Fehlschlag ab (bewusst überspringen:
 ### Wiederherstellungsziele (RPO/RTO) und Notfallmappe
 
 Ausführlich: `docs-site/docs/technik/backup/betrieb.md`, Abschnitt «Wiederherstellungsziele und
-Notfallmappe» (Security-Audit 2026-11-28, H-01/H-02). Kurzfassung, **Vorschlag, vom Betreiber zu
-bestätigen**: RPO = Backup-Intervall (Standard 6 h), RTO = 8 h für Neuaufbau auf neuem Server inkl.
+Notfallmappe» (Security-Audit 2026-11-28, H-01/H-02). Kurzfassung, **festgelegt (vom Betreiber
+bestätigt am 30.11./1.12.2026)**: RPO = Backup-Intervall (Standard 6 h), RTO = 8 h für Neuaufbau auf neuem Server inkl.
 Restore. Die Warnung «überfällig» (Intervall + 90 min) und der kritische Alarm (2 × Intervall + 1 h)
 leiten sich daraus ab. Die Notfallmappe (`.env` mit allen Secrets, `STORAGE_CREDENTIALS_KEY`,
 Borg-Passphrase und Schlüssel-Export, Zugänge Storage Box/DNS/Registry/OpenZiti) wird nach jedem

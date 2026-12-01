@@ -316,3 +316,13 @@ def test_forwarded_for_only_from_named_proxy(monkeypatch):
     assert client_source.client_ip(request("172.18.0.5", "203.0.113.7")) == "203.0.113.7"
     # Anderer Container im selben Netz (z. B. abgabebox-frontend) mit gefälschtem Header
     assert client_source.client_ip(request("172.18.0.9", "203.0.113.7")) == "172.18.0.9"
+
+
+def test_validation_errors_never_echo_the_input(monkeypatch):
+    # 1.9.1: 422 ohne «input»/«ctx» (wie im Backend) - die Eingabe kommt nicht in die Antwort zurück
+    monkeypatch.setattr(repository, "verify_document", lambda *a, **k: pytest.fail("darf nicht abgefragt werden"))
+    marker = "eingabe-" + "z" * 20
+    response = client.post("/api/public/verify", json={"sha256": marker})
+    assert response.status_code == 422
+    assert marker not in response.text
+    assert all(set(error) == {"type", "loc", "msg"} for error in response.json()["detail"])
