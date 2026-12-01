@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import uuid
 from datetime import UTC, datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
@@ -34,9 +35,11 @@ from app.schemas.storage_admin import (
     StorageProfileCreate,
     StorageProfileRead,
     StorageProfileUpdate,
+    StorageUsageSettingsWrite,
 )
 from app.services import storage_migration_service as sms
 from app.services import storage_profile_service as sps
+from app.services import storage_usage_history_service as usage_history
 from app.services.audit_service import AuditService
 from app.services.maintenance_estimator import estimate_storage_migration
 
@@ -365,3 +368,44 @@ def purge_generation(
     db.commit()
     _audit(db, admin, "admin.storage_generation_purge_requested", generation=generation.generation)
     return _generation_read(db, generation)
+
+
+# --- Speicher-Übersicht (1.11) ----------------------------------------------------------------
+
+
+@router.get("/storage/usage-overview")
+def storage_usage_overview(db: Session = Depends(get_db)):
+    """Verbraucht / Kapazität / verkauft, Verlauf 12 Monate, Reichweite und Hinweise (ohne Alarm).
+    Nur Summen, keine Personendaten - wie die übrigen Speicherseiten für jeden Plattform-Admin."""
+    return usage_history.platform_overview(db)
+
+
+@router.get("/storage/usage-tenants")
+def storage_usage_tenants(
+    db: Session = Depends(get_db),
+    filter_: Literal["all", "over80"] = Query("all", alias="filter"),
+    offset: int = Query(0, ge=0, le=MAX_QUERY_OFFSET),
+    limit: int = Query(50, ge=1, le=100),
+):
+    """Mandanten mit Kontingent, Verbrauch, Anteil und Trend 30 Tage, seitenweise."""
+    return usage_history.tenant_rows(db, over_ratio=0.8 if filter_ == "over80" else None, offset=offset, limit=limit)
+
+
+@router.put("/storage/usage-settings")
+def update_storage_usage_settings(
+    payload: StorageUsageSettingsWrite, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_write),
+):
+    """Preis (externes S3), Überbuchungsfaktor und Reichweiten-Schwelle - Werte im Adminportal statt
+    im Code. Auditiert mit altem und neuem Wert."""
+    before = usage_history.storage_settings(db)
+    usage_history.update_storage_settings(
+        db, price_rp_per_tb_month=payload.price_rp_per_tb_month, oversell_factor=payload.oversell_factor,
+        runway_warn_days=payload.runway_warn_days,
+    )
+    db.commit()
+    _audit(
+        db, admin, "admin.storage_usage_settings_updated",
+        before={k: before[k] for k in ("price_rp_per_tb_month", "oversell_factor", "runway_warn_days")},
+        after=payload.model_dump(),
+    )
+    return usage_history.storage_settings(db)

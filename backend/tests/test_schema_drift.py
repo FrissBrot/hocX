@@ -38,6 +38,11 @@ _KNOWN_UNMAPPED_TABLES = {
     "platform_metric_daily",
     "tenant_metric_daily",
     "system_metric_sample",
+    # Speichermessung (0530): nur per SQL (services/storage_usage_history_service.py)
+    "tenant_storage_sample",
+    "tenant_storage_month_source",
+    "platform_storage_sample",
+    "platform_storage_settings",
     # Foto-Standorte (0260): Ortsdaten-Ausgaben und Import-Zwischenablage nur über SQL
     # (services/geo_places.py, Rolle hocx_geo, hocx_geo_import_apply), ohne ORM-Modell
     "geo_dataset",

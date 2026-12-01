@@ -113,6 +113,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Verzeichnis der Datenschutzverletzungen (1.10, Migration 0431): Aufbewahrung 5 Jahre.
     # 202600431 nach der Migrationsnummer (wie holiday_sync).
     "privacy_breach_retention": 202600431,
+    # Tägliche Speichermessung je Mandant und Kategorie (1.11, Migration 0530,
+    # services/storage_usage_history_service.py). 202600530 nach der Migrationsnummer.
+    "storage_usage_sample": 202600530,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

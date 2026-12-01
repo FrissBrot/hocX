@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 848 (Plattform-Admin: 231)
-- Mandanten-Routen mit Rechteprüfung: 513
+- Routen gesamt: 852 (Plattform-Admin: 234)
+- Mandanten-Routen mit Rechteprüfung: 514
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 104
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 34
@@ -613,6 +613,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/share-links/{share_link_id}` | sharing.public |
 | `PATCH /api/share-links/{share_link_id}/expiry` | sharing.public + files.read oder photos.read · je nach Fall: photos.read · Feature photo_sharing |
 | `GET /api/statistics/overview` | meetings.read |
+| `GET /api/storage/history` | settings.manage |
 | `GET /api/storage/usage` | settings.manage |
 | `GET /api/stored-files/{file_id}/time-markers` | photos.read |
 | `PATCH /api/stored-files/{stored_file_id}/capture-correction` | photos.manage |

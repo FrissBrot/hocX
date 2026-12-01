@@ -143,6 +143,8 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("password_breach_recheck", "maintenance", 24 * 60),
     # Kennzahlen-Rollup (Dashboard/Analysen): tickt stündlich, rechnet nur fehlende Tage.
     _loop("metrics_rollup", "maintenance", 60, service="job-worker", manual=True),
+    # Speichermessung je Mandant und Kategorie (1.11): tickt stündlich, misst einmal je Tag.
+    _loop("storage_usage_sample", "storage", 60, service="job-worker", manual=True),
     # Länder-Geolocation (Signal «neues Land»): prüft täglich, lädt die DB-IP-Datei nur, wenn eine
     # neuere Monatsausgabe da ist (also etwa monatlich). Ein paar Tage Ausfall sind harmlos.
     _loop("geoip_update", "maintenance", 24 * 60, max_silence_seconds=4 * 24 * 60 * 60, service="job-worker", manual=True),

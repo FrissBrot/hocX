@@ -986,6 +986,21 @@
       "platform": true,
       "admin_level": "W"
     },
+    "GET /api/admin/storage/usage-overview": {
+      "handler": "admin_storage.storage_usage_overview",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "PUT /api/admin/storage/usage-settings": {
+      "handler": "admin_storage.update_storage_usage_settings",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "GET /api/admin/storage/usage-tenants": {
+      "handler": "admin_storage.storage_usage_tenants",
+      "platform": true,
+      "admin_level": "A"
+    },
     "GET /api/admin/subprocessors": {
       "handler": "admin_subprocessors.list_subprocessors",
       "platform": true,
@@ -4135,6 +4150,12 @@
       ],
       "branches": [
         "finances.read"
+      ]
+    },
+    "GET /api/storage/history": {
+      "handler": "storage.get_storage_history",
+      "requires": [
+        "settings.manage"
       ]
     },
     "GET /api/storage/usage": {
