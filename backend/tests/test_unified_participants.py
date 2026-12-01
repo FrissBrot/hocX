@@ -65,7 +65,8 @@ def test_login_activation_preserves_identity_and_assignments(db):
     assert response.authenticated
 
 
-@pytest.mark.parametrize("email,password", [(None,STRONG_PASSWORD),("person@example.com",None)])
+# Feste IDs: STRONG_PASSWORD entsteht zur Laufzeit zufällig - pytest-xdist verlangt in jedem Worker dieselben Test-IDs.
+@pytest.mark.parametrize("email,password", [(None,STRONG_PASSWORD),("person@example.com",None)], ids=["ohne-email", "ohne-passwort"])
 def test_activation_requires_email_and_password(db, email, password):
     tenant = make_tenant(db)
     person = ParticipantService().create_participant(db, ParticipantCreate(display_name="Person"), tenant_id=tenant.id)

@@ -219,6 +219,10 @@ def test_alter_role_statement_survives_sqlalchemy_text_rules():
 
     verifier = db_role_passwords.scram_verifier(secrets.token_hex(32))
     assert ":" in verifier
-    assert text(f"ALTER ROLE hocx_app PASSWORD '{verifier}'").compile().params  # der alte Weg scheiterte
+    # text() liest «=:Wort» (StoredKey endet auf «=») als Bind-Parameter, aber nur wenn der ServerKey
+    # mit einem Buchstaben beginnt - bei einem zufälligen Verifier also nur manchmal. Darum mit einem
+    # festen Beispiel im selben Format prüfen, dass der alte Weg scheitern kann.
+    sample = "SCRAM-SHA-256$4096:c2FsdA==$U3RvcmVkS2V5U3RvcmVkS2V5U3RvcmVkS2V5U3Q=:U2VydmVyS2V5"
+    assert text(f"ALTER ROLE hocx_app PASSWORD '{sample}'").compile().params  # der alte Weg scheiterte
     source = (APP_DIR / "db_role_passwords.py").read_text(encoding="utf-8")
     assert 'connection.exec_driver_sql(f"ALTER ROLE' in source

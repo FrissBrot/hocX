@@ -2,6 +2,7 @@ import { test, expect, type APIRequestContext } from "@playwright/test";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { authFiles } from "./auth";
+import { filterPhotos, selectPhoto } from "./photos-page";
 import { pngWithGps, uniquePng } from "./unique-fixture";
 
 // Foto-Standorte (Migration 0260): Ortsname aus GPS, Ortssuche (Treffertyp «Ort») mit Umkreis und
@@ -76,21 +77,16 @@ test("Ort von Hand setzen (Mehrfachauswahl) und rückgängig machen", async ({ p
   const fileId = await uploadPhoto(request, name);
   try {
     await page.goto("/photos");
-    await page.waitForLoadState("networkidle").catch(() => undefined);
-    // Ohne Endung suchen: «.png» träfe als eigenes Suchwort alle PNG-Fotos
-    await page.getByPlaceholder(/^Suchen nach Name, Tag/).fill(name.replace(/\.png$/, ""));
-    // Erst wenn die Suche nur noch dieses Foto zeigt auswählen - sonst setzt das Nachladen der
-    // Treffer die Auswahl zurück und die Leiste mit «Ort» erscheint nie
-    await expect(page.locator(".photo-tile")).toHaveCount(1, { timeout: 30_000 });
-    const bulkPlace = page.locator(".photo-bulk-bar").getByRole("button", { name: "Ort", exact: true });
-    await expect(async () => {
-      const select = page.getByRole("checkbox", { name: `${name} auswählen` });
-      if (!(await select.isChecked())) await select.click();
-      await expect(bulkPlace).toBeVisible({ timeout: 5_000 });
-    }).toPass({ timeout: 30_000 });
-    await bulkPlace.click();
-
+    // Ohne Endung suchen: «.png» träfe als eigenes Suchwort alle PNG-Fotos. Ohne Wettlauf mit dem
+    // verzögerten Neuladen der Liste (e2e/photos-page.ts)
+    await filterPhotos(page, name.replace(/\.png$/, ""));
+    const bulkBar = page.locator(".photo-bulk-bar");
     const dialog = page.getByRole("dialog", { name: "Ort setzen" });
+    await expect(async () => {
+      await selectPhoto(page, name);
+      await bulkBar.getByRole("button", { name: "Ort", exact: true }).click({ timeout: 2_000 });
+      await expect(dialog).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 60_000 });
     await dialog.getByText("Ort wählen").click();
     await page.getByRole("combobox").fill("Kanderst");
     await page.getByRole("option", { name: "Kandersteg · Dorf · BE" }).click();

@@ -270,7 +270,7 @@ Kurz: `./scripts/deploy.sh prod` genügt; die Migrationen `0400` bis `0492` lauf
 7. Notfallmappe nach dem Update erneut erstellen (neue Schlüssel `ABGABEBOX_LARGE_SCAN_WAIT_SECONDS`
    und `ABGABEBOX_UPLOAD_*` in der Liste; die Konsole meldet die Mappe sonst als veraltet).
 
-## [1.9.1]
+## [1.9.1] - 2026-12-01
 
 Sicherheits- und Fehlerbehebungsversion (Security-Audit 2026-11-28, Nachtläufe 2026-11-29 und
 2026-12-01). Keine neuen Funktionen; sichtbar sind nur Hinweise im Adminportal, die Notfallmappe

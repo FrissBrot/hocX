@@ -145,6 +145,8 @@ jobs:
   # Laufzeitrolle (z. B. append-only-Protokolle, Migration 0370) verbieten. Läuft rund eine Stunde,
   # darum wöchentlich (mit diesem Workflow) statt in jedem PR. Bewusst übersprungene Tests tragen
   # den Marker owner_setup mit Begründung und stehen in der Job-Summary.
+  # Parallel wie die PR-CI (backend/scripts/pytest-parallel.sh, 4 xdist-Worker mit je eigenem
+  # Datenbank-Klon; Rechte der Rollen werden mitgeklont).
   backend-rls-full:
     runs-on: ubuntu-latest
     timeout-minutes: 150
@@ -158,6 +160,8 @@ jobs:
         ports:
           - 5432:5432
         options: >-
+          --tmpfs /var/lib/postgresql
+          --shm-size 512m
           --health-cmd pg_isready
           --health-interval 5s
           --health-timeout 5s
@@ -199,6 +203,19 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
+      # Wie backend-shard in ci.yml: mehr Verbindungen für die xdist-Worker, ohne fsync
+      - name: Tune Postgres for tests
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$PG_CONTAINER" psql -U ci -d hocx_ci -v ON_ERROR_STOP=1 \
+            -c "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET synchronous_commit = off" \
+            -c "ALTER SYSTEM SET full_page_writes = off" -c "ALTER SYSTEM SET max_connections = 400"
+          docker restart "$PG_CONTAINER"
+          for _ in $(seq 1 30); do
+            docker exec "$PG_CONTAINER" pg_isready -U ci -d hocx_ci && break
+            sleep 1
+          done
       - name: Pfade unter RUNNER_TEMP
         run: |
           {
@@ -249,7 +266,8 @@ jobs:
         env:
           HOCX_TEST_RLS: "1"
           APP_DATABASE_URL: postgresql+psycopg://hocx_app:ci-rls-full-dummy-app-password@localhost:5432/hocx_ci
-        run: python3 -m pytest tests/ -q -rs -p no:cacheprovider --junitxml="${{ runner.temp }}/rls-full.xml" 2>&1 | tee "${{ runner.temp }}/rls-full.log"; exit "${PIPESTATUS[0]}"
+          HOCX_TEST_WORKERS: "4"
+        run: scripts/pytest-parallel.sh tests/ -q -rs -p no:cacheprovider --junitxml="${{ runner.temp }}/rls-full.xml" 2>&1 | tee "${{ runner.temp }}/rls-full.log"; exit "${PIPESTATUS[0]}"
 
       - name: Ergebnis in die Job-Summary
         if: always()
@@ -257,7 +275,8 @@ jobs:
           {
             echo "## Backend-Suite im RLS-Testmodus"
             echo '```'
-            tail -n 1 "${{ runner.temp }}/rls-full.log" 2>/dev/null || echo "kein Ergebnis"
+            # zwei Durchgänge (parallel, seriell): je eine Ergebniszeile
+            grep -E "^=*.*[0-9]+ (passed|failed|error)|^[0-9]+ (passed|failed)|pytest-parallel: parallel exit" "${{ runner.temp }}/rls-full.log" 2>/dev/null || echo "kein Ergebnis"
             echo '```'
             echo "### Fehlgeschlagen"
             echo '```'

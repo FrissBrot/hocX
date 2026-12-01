@@ -17,6 +17,8 @@ __pycache__/
 .deploy.lock
 node_modules/
 .next/
+# Produktions-Build des E2E-Stacks (docker-compose.e2e.yml, scripts/e2e.sh)
+.next-e2e/
 dist/
 build/
 coverage/
@@ -72,6 +74,7 @@ storage/abgabebox-uploads/*
 /storage-local/
 backend/storage-local/
 storage-e2e/
+storage-e2e-s*/
 .env.bak-*
 .env.tmp.*
 

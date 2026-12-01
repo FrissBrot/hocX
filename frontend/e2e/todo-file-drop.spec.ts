@@ -97,8 +97,12 @@ test("Pendenz: Datei ins Popup ziehen, Duplikat-Rückfrage, Höhe der Dateisuche
     await page.screenshot({ path: `${SHOTS}-4-duplikat-1440-${theme}.png` });
     await question.getByRole("button", { name: "Abbrechen" }).click();
     await expect(question).toHaveCount(0);
-    await page.keyboard.press("Escape");
-    await expect(dialog(page)).toHaveCount(0);
+    // Escape erst, wenn der Fokus nach der Rückfrage wieder im Popup liegt - im Produktions-Build
+    // kam der Tastendruck sonst gelegentlich vor der Fokus-Rückgabe an und ging ins Leere.
+    await expect(async () => {
+      await page.keyboard.press("Escape");
+      await expect(dialog(page)).toHaveCount(0, { timeout: 1_000 });
+    }).toPass({ timeout: 10_000 });
   }
   await testInfo.attach("dialog-heights", { body: JSON.stringify(heights), contentType: "application/json" });
   console.log(`DIALOG_HEIGHTS ${JSON.stringify(heights)}`);
