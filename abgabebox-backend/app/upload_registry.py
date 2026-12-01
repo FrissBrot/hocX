@@ -48,8 +48,10 @@ def _process_start(pid: int) -> str | None:
 
 
 def _process_alive(pid: int, start: str | None) -> bool:
-    if Path("/proc/self/stat").exists():
-        return start is not None and _process_start(pid) == start
+    # Startzeit nur vergleichen, wenn sie lesbar ist (sonst z. B. /proc mit hidepid: jeder Eintrag
+    # gälte als tot und die Grenzen griffen nie) - dann os.kill plus max_age_seconds
+    if start is not None and Path("/proc/self/stat").exists():
+        return _process_start(pid) == start
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -64,6 +66,7 @@ class UploadRegistry:
         self.directory = Path(directory)
         self.max_age_seconds = max_age_seconds
         self._identity: tuple[int, str | None] | None = None
+        self._pending_release: set[str] = set()
 
     def _me(self) -> tuple[int, str | None]:
         pid = os.getpid()
@@ -119,6 +122,8 @@ class UploadRegistry:
         fingerprint = source_fingerprint(source)
         pid, start = self._me()
         with self._locked() as entries:
+            for pending in list(self._pending_release):
+                entries.pop(pending, None)
             if per_source_max is not None and sum(1 for e in entries.values() if e.get("source") == fingerprint) >= per_source_max:
                 return None
             entry_id = secrets.token_hex(8)
@@ -131,13 +136,28 @@ class UploadRegistry:
             others = sum(int(e.get("bytes", 0)) for key, e in entries.items() if key != entry_id)
             if free_bytes() < others + needed + keep_free:
                 return False
-            if entry_id in entries:
-                entries[entry_id]["bytes"] = needed
+            if entry_id not in entries:
+                # Eintrag verfallen (max_age_seconds): neu anlegen, damit die Zusage zählt
+                pid, start = self._me()
+                entries[entry_id] = {"pid": pid, "start": start, "source": "", "bytes": 0, "created": time.time()}
+            entries[entry_id]["bytes"] = needed
             return True
 
     def release(self, entry_id: str) -> None:
         with self._locked() as entries:
+            for pending in list(self._pending_release):
+                entries.pop(pending, None)
             entries.pop(entry_id, None)
+        self._pending_release.clear()
+
+    def release_safely(self, entry_id: str) -> None:
+        """Freigeben; scheitert das Schreiben (z. B. Platte voll), bleibt die ID vorgemerkt und wird
+        mit der nächsten Änderung entfernt, statt den Absender bis max_age_seconds zu sperren."""
+        try:
+            self.release(entry_id)
+        except OSError:
+            self._pending_release.add(entry_id)
+            raise
 
     def reserved_bytes(self) -> int:
         with self._locked() as entries:

@@ -131,11 +131,21 @@ def test_masker_without_people_is_identity():
     "0041 79 123 45 67", "+41 (0)44 123 45 67", "+49 30 1234567", "+1 (555) 123-4567",
     "CH93 0076 2011 6238 5295 7", "CH9300762011623852957", "DE89 3704 0044 0532 0130 00",
     "756.1234.5678.97", "7561234567897", "756 1234 5678 97",
+    "756-1234-5678-97", "ch93 0076 2011 6238 5295 7", "CH93-0076-2011-6238-5295-7", "(079) 123 45 67",
 ])
 def test_masker_hides_contact_details(value):
     masked = Masker.from_people([]).mask(f"Kontakt: {value}.")
     assert masked.startswith("Kontakt: [") and masked.endswith("].")
     assert not any(char.isdigit() for char in masked) and "@" not in masked
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("Tel:079 123 45 67", "Tel:[Telefon]"), ("Tel.:+41 79 123 45 67", "Tel.:[Telefon]"), ("tel:+41791234567", "tel:[Telefon]"),
+    ("Tel.044 123 45 67", "Tel.[Telefon]"), ("AHV-Nr.756.1234.5678.97", "AHV-Nr.[AHV-Nr.]"),
+    ("Foto Anna_Muster.jpg", "Foto Person 1_Person 1.jpg"),
+])
+def test_masker_contact_prefixes_and_filename_names(text, expected):
+    assert Masker.from_people([(1, "Anna", "Muster", "Anna Muster")]).mask(text) == expected
 
 
 def test_masker_contact_placeholders_and_names_together():

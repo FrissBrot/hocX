@@ -120,6 +120,8 @@ def _quarantine_cleanup_tick(max_age_seconds: int) -> tuple[str, datetime, str |
         try:
             with SessionLocal() as db:
                 cleanup_stale_quarantine_files(db, max_age_seconds, is_referenced=lambda path: upload_path_referenced(db, path))
+            # Staging-Verzeichnisse abgebrochener Uploads (Worker mitten im Upload beendet), älter als 2 h
+            public.cleanup_stale_staging()
         except Exception as exc:
             _logger.exception("Quarantäne-Cleanup fehlgeschlagen; beim nächsten Durchlauf erneut versuchen")
             _record_background_error(exc)
@@ -160,7 +162,14 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title=settings.app_name, version="1.2.0", lifespan=lifespan)
 
+import tempfile
+from pathlib import Path
+
+from starlette.requests import HTTPConnection
+
+from app.client_source import rate_limit_source
 from app.upload_admission import UploadAdmissionMiddleware
+from app.upload_registry import UploadRegistry
 app.add_middleware(
     UploadAdmissionMiddleware,
     path="/api/public/",
@@ -173,6 +182,18 @@ app.add_middleware(
     # Mindestens 1 GiB bleibt auf der Platte frei (Host: auch Datenbank und Logs), Security-Review 1.10
     disk_reserve_bytes=1024**3,
     idle_timeout_seconds=120,
+    # Security-Review 1.10 (Abgabebox-Schutz): Link und Captcha-Sitzung vor Platz und Body, Plätze
+    # je Absender und Platzreserve über alle Worker (geteiltes /tmp-Volume), Gesamtfrist + Mindestrate
+    precheck=public.admission_precheck,
+    registry=UploadRegistry(
+        Path(tempfile.gettempdir()) / "abgabebox-upload-registry",
+        # Rückfallebene, falls /proc nicht lesbar ist: länger als Warten + Empfang + Verarbeitung
+        max_age_seconds=settings.upload_slot_wait_seconds + settings.upload_max_seconds + 3600,
+    ),
+    slots_per_source=settings.upload_slots_per_source,
+    source_of=lambda scope: rate_limit_source(HTTPConnection(scope)),
+    max_seconds=settings.upload_max_seconds,
+    min_bytes_per_second=settings.upload_min_bytes_per_second,
 )
 
 from app.maintenance import MaintenanceMiddleware, current_state, retry_after

@@ -269,6 +269,6 @@ def test_step2_grants_stay_read_only():
         has = lambda table, privilege: connection.execute(  # noqa: E731
             text("SELECT has_table_privilege(:r, :t, :p)"), {"r": ROLE, "t": table, "p": privilege}
         ).scalar()
-        for table in ("protocol_todo", "event", "stored_file", "submission_upload", "document_extraction", "participant"):
+        for table in ("protocol_todo", "event", "stored_file", "submission_upload", "document_extraction", "app_user"):
             for privilege in ("INSERT", "UPDATE", "DELETE", "TRUNCATE"):
                 assert not has(table, privilege), (table, privilege)

@@ -26,6 +26,8 @@ export const SERVER_ERROR_CODES = [
   "maintenance",
   "videos_disabled",
   "video_unreadable",
+  "upload_timeout",
+  "insufficient_storage",
 ] as const;
 
 export type ServerErrorCode = (typeof SERVER_ERROR_CODES)[number];

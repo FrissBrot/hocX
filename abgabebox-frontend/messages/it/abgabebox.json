@@ -119,7 +119,9 @@
         "storage_write_fenced": "Il caricamento è temporaneamente bloccato. Riprova tra poco.",
         "maintenance": "La casella di consegna è in manutenzione. Riprova più tardi.",
         "videos_disabled": "Al momento non è possibile inviare video.",
-        "video_unreadable": "Non è stato possibile leggere un video. Sono supportati file MP4, M4V e MOV."
+        "video_unreadable": "Non è stato possibile leggere un video. Sono supportati file MP4, M4V e MOV.",
+        "upload_timeout": "Il caricamento era troppo lento ed è stato interrotto. Riprova con una connessione più stabile o con meno file alla volta.",
+        "insufficient_storage": "Al momento sul server non c’è abbastanza spazio libero. Riprova più tardi."
       }
     },
     "dropLabelRelease": "Rilascia per aggiungere",

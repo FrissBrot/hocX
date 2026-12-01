@@ -119,7 +119,9 @@
         "storage_write_fenced": "Hochladen ist gerade kurz gesperrt. Bitte in Kürze erneut versuchen.",
         "maintenance": "Die Abgabebox wird gerade gewartet. Bitte später erneut versuchen.",
         "videos_disabled": "Videos können derzeit nicht eingereicht werden.",
-        "video_unreadable": "Ein Video konnte nicht gelesen werden. Unterstützt sind MP4-, M4V- und MOV-Dateien."
+        "video_unreadable": "Ein Video konnte nicht gelesen werden. Unterstützt sind MP4-, M4V- und MOV-Dateien.",
+        "upload_timeout": "Der Upload war zu langsam und wurde abgebrochen. Bitte mit einer stabileren Verbindung oder weniger Dateien auf einmal erneut versuchen.",
+        "insufficient_storage": "Auf dem Server ist gerade zu wenig Speicherplatz frei. Bitte später erneut versuchen."
       }
     },
     "dropLabelRelease": "Loslassen zum Hinzufügen",

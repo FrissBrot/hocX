@@ -14,15 +14,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import imagehash
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, Request, UploadFile
 from PIL import Image
 from sqlalchemy.orm import Session
 
-from app import element_resolver, gps_strip, image_metadata, repository, scanner, video_container
+from app import client_source, element_resolver, gps_strip, image_metadata, repository, scanner, video_container
 from app.captcha import mint_captcha_session_token, verify_captcha, verify_captcha_session_token
 from app.config import settings
 from app.image_limits import ensure_decodable
-from app.db import UploadLockBusy, get_db, serialized_upload, tenant_upload_lock
+from app.db import SessionLocal, UploadLockBusy, get_db, serialized_upload, tenant_upload_lock
 from app.offload import run_coroutine_in_thread
 from app.public_errors import PublicError
 from app.schemas import AssignmentDetailPublic, AssignmentPublic, CaptchaVerifyResult, ElementPublic, UploadResult
@@ -31,15 +31,10 @@ from app.storage import delete_object, move_from_quarantine, save_to_quarantine,
 
 
 def _client_ip(request: Request) -> str | None:
-    """The real client address, not request.client.host - this service sits behind Traefik
-    (client -> Traefik -> this container), so request.client.host would always be Traefik's
-    own address. Traefik is the sole hop in front of this service and always sets
-    X-Forwarded-For itself on every request it proxies, so trusting its first entry here
-    doesn't open a spoofing path a request could otherwise reach this code through directly."""
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip() or None
-    return request.client.host if request.client else None
+    """Die echte Absenderadresse für die Bindung der Captcha-Sitzung. X-Forwarded-For zählt nur von
+    vertrauenswürdigen Proxys und von rechts gelesen (client_source.py, wie im Backend) - der erste
+    Eintrag stammt vom Client selbst und liess sich frei setzen (Security-Review 1.10)."""
+    return client_source.client_ip(request)
 
 _history_logger = logging.getLogger(__name__)
 
@@ -187,13 +182,57 @@ def _stage_upload(source, target: Path, max_bytes: int) -> int | None:
     (Isolationsgrenze dieses öffentlichen Dienstes, siehe storage.move_from_quarantine)."""
     source.seek(0)
     size = 0
+    next_check = 0
     with target.open("wb") as out:
         while chunk := source.read(_STAGE_CHUNK_BYTES):
             size += len(chunk)
             if size > max_bytes:
                 return None
+            if size >= next_check:
+                # Platzprüfung auch beim Staging (Security-Review 1.10): die Zusage der Upload-Annahme
+                # ist eine Schätzung, die Platte teilt sich das Volume mit allen Workern.
+                _ensure_free_space(target.parent, len(chunk))
+                next_check = size + _STAGING_CHECK_BYTES
             out.write(chunk)
     return size
+
+
+class InsufficientStorage(Exception):
+    """Zu wenig Platz im Staging-Volume - erwartet unter Last, wird zu 507 insufficient_storage."""
+
+
+_STAGING_CHECK_BYTES = 16 * 1024 * 1024
+# So viel bleibt im /tmp-Volume immer frei (wie der Abbruch der Upload-Annahme beim Empfang)
+STAGING_MIN_FREE_BYTES = 256 * 1024**2
+# Staging-Verzeichnisse, die älter sind, stammen von abgebrochenen Anfragen (Worker beendet)
+STAGING_MAX_AGE_SECONDS = 2 * 60 * 60
+
+
+def _ensure_free_space(directory: Path, needed: int) -> None:
+    if shutil.disk_usage(directory).free < needed + STAGING_MIN_FREE_BYTES:
+        raise InsufficientStorage()
+
+
+def cleanup_stale_staging(max_age_seconds: float = STAGING_MAX_AGE_SECONDS) -> int:
+    """Entfernt Staging-Verzeichnisse abgebrochener Uploads (älter als ``max_age_seconds``). Ein
+    laufender Upload ist höchstens ABGABEBOX_UPLOAD_MAX_SECONDS plus Verarbeitung alt; normale
+    Anfragen löschen ihr Verzeichnis selbst (``finally`` in _upload_impl)."""
+    import time
+
+    root = _staging_root()
+    removed = 0
+    cutoff = time.time() - max_age_seconds
+    for entry in root.iterdir():
+        try:
+            if entry.is_symlink() or not entry.is_dir() or not entry.name.startswith("upload-"):
+                continue
+            if entry.stat().st_mtime >= cutoff:
+                continue
+        except OSError:
+            continue
+        shutil.rmtree(entry, ignore_errors=True)
+        removed += 1
+    return removed
 
 
 def _read_head(path: Path) -> bytes:
@@ -215,6 +254,7 @@ def _strip_gps_file(path: Path, mime_type: str) -> None:
     content = path.read_bytes()
     stripped = gps_strip.strip_gps(content, mime_type)
     if stripped != content:
+        _ensure_free_space(path.parent, len(stripped))
         path.write_bytes(stripped)
 
 
@@ -545,6 +585,9 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (upload)
             db, request_ref=request_ref, tenant=tenant, assignment=assignment, element=element, element_ref=element_ref,
             files=files, include_gps=include_gps, staging_dir=staging_dir, log=_log, log_files=_log_files,
         )
+    except InsufficientStorage:
+        _log("validation_failed", "Zu wenig freier Speicher für den Upload")
+        raise PublicError(507, "insufficient_storage", "Zu wenig freier Speicher für den Upload") from None
     finally:
         await asyncio.to_thread(shutil.rmtree, staging_dir, True)
 
@@ -980,6 +1023,54 @@ async def _process_upload(  # loop-ok: nur über run_coroutine_in_thread (upload
         )
 
 
+CAPTCHA_SESSION_HEADER = "X-Abgabebox-Captcha-Session"
+_UPLOAD_PATH = re.compile(r"^/api/public/([^/]+)/assignments/([^/]+)/elements/([^/]+)/upload/?$")
+
+
+def _admission_precheck_sync(scope) -> PublicError | None:
+    """Link-Token, Abgabe und Captcha-Sitzung eines Uploads, bevor er einen Platz belegt oder ein
+    Byte des Bodys gelesen wird (Security-Review 1.10, UploadAdmissionMiddleware). Gleiche
+    Antworten wie die Route (404/403/401), damit nichts über Links verraten wird."""
+    from sqlalchemy.exc import TimeoutError as PoolTimeout
+
+    match = _UPLOAD_PATH.match(scope.get("path", ""))
+    if match is None:
+        # Kein bekannter Upload-Pfad: abweisen, bevor ein Platz belegt wird (fail closed)
+        return NOT_FOUND
+    link_token, assignment_slug, element_ref = match.groups()
+    request = Request(scope)
+    try:
+        with SessionLocal() as db:
+            tenant = _get_tenant_or_404(db, link_token)
+            assignment = _get_assignment_or_404(db, tenant, assignment_slug)
+            token = request.headers.get(CAPTCHA_SESSION_HEADER, "")
+            if not verify_captcha_session_token(token, link_token, assignment_slug, element_ref, client_ip=_client_ip(request)):
+                try:
+                    repository.insert_upload_log(
+                        db, assignment_id=assignment["id"], element_ref=element_ref, status="captcha_failed",
+                        error_message="Bot-Verifikation fehlgeschlagen oder Sicherheitscheck abgelaufen",
+                    )
+                except Exception as exc:
+                    # Best effort wie _log() in _upload_impl
+                    _history_logger.warning("Upload-Verlauf: Captcha-Ablehnung nicht gespeichert (%s)", type(exc).__name__)
+                return PublicError(401, "captcha_expired", "Sicherheitscheck abgelaufen - bitte kurz warten")
+    except PublicError as error:
+        return error
+    except PoolTimeout:
+        return PublicError(503, "db_busy", "Die Abgabebox ist gerade ausgelastet. Bitte gleich erneut versuchen.",
+                           headers={"Retry-After": "5"})
+    return None
+
+
+async def admission_precheck(scope):
+    from starlette.responses import JSONResponse
+
+    error = await asyncio.to_thread(_admission_precheck_sync, scope)
+    if error is None:
+        return None
+    return JSONResponse(error.body(), error.status_code, headers=error.headers)
+
+
 @router.post(
     "/public/{link_token}/assignments/{assignment_slug}/elements/{element_ref}/upload",
     response_model=UploadResult,
@@ -989,10 +1080,12 @@ async def upload(
     link_token: str,
     assignment_slug: str,
     element_ref: str,
-    captcha_session_token: str = Form(...),
     files: list[UploadFile] = File(default_factory=list),
     # «GPS-Daten mitsenden» (Datenschutz-Audit Paket 9.3), Standard an - siehe _upload_impl.
     include_gps: bool = Form(True),
+    # Captcha-Sitzung als Header (Security-Review 1.10): die Upload-Annahme prüft sie vor dem
+    # ersten Byte des Bodys (admission_precheck); hier wird sie zur Sicherheit erneut geprüft.
+    captcha_session_token: str = Header("", alias=CAPTCHA_SESSION_HEADER),
     db: Session = Depends(get_db),
 ):
     """Öffentlicher Upload. Die ganze Verarbeitung (Prüfsummen, Quarantäne, ClamAV, Commit) läuft

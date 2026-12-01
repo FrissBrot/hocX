@@ -119,7 +119,9 @@
         "storage_write_fenced": "Uploading is briefly locked right now. Please try again shortly.",
         "maintenance": "The submission box is under maintenance. Please try again later.",
         "videos_disabled": "Videos cannot be submitted at the moment.",
-        "video_unreadable": "A video could not be read. MP4, M4V and MOV files are supported."
+        "video_unreadable": "A video could not be read. MP4, M4V and MOV files are supported.",
+        "upload_timeout": "The upload was too slow and was cancelled. Please try again with a more stable connection or fewer files at once.",
+        "insufficient_storage": "There is currently not enough free storage on the server. Please try again later."
       }
     },
     "dropLabelRelease": "Release to add",

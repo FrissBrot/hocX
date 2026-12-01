@@ -119,7 +119,9 @@
         "storage_write_fenced": "L'envoi est brièvement bloqué. Veuillez réessayer sous peu.",
         "maintenance": "La boîte de dépôt est en maintenance. Veuillez réessayer plus tard.",
         "videos_disabled": "Les vidéos ne peuvent pas être déposées pour le moment.",
-        "video_unreadable": "Une vidéo n'a pas pu être lue. Les fichiers MP4, M4V et MOV sont pris en charge."
+        "video_unreadable": "Une vidéo n'a pas pu être lue. Les fichiers MP4, M4V et MOV sont pris en charge.",
+        "upload_timeout": "L’envoi était trop lent et a été interrompu. Veuillez réessayer avec une connexion plus stable ou moins de fichiers à la fois.",
+        "insufficient_storage": "Le serveur manque actuellement d’espace de stockage libre. Veuillez réessayer plus tard."
       }
     },
     "dropLabelRelease": "Relâcher pour ajouter",

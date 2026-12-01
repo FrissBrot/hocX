@@ -59,7 +59,7 @@
     "onlyMine": "My to-dos only",
     "noPeopleLists": "Without lists of people (number only)"
   },
-  "maskingLimits": "Only known names of the club’s people are masked. Nicknames, abbreviations and names of third parties remain.",
+  "maskingLimits": "Only known names of the club’s people are masked. Contact details (email, phone, IBAN, AHV number) are hidden as well. Nicknames, abbreviations, names of third parties and unusually written contact details remain.",
   "errors": {
     "claude_unavailable": "Claude access is currently not possible for you.",
     "claude_ack_required": "Please confirm the notice first.",

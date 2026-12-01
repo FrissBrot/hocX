@@ -39,7 +39,11 @@ def _assignments(db: Session, tenant_id: int, user, public_ids: list[uuid.UUID])
 
     if not public_ids or not user.can(P.SUBMISSIONS_READ):
         return []
-    rows = list(db.scalars(select(SubmissionAssignment).where(
+    from sqlalchemy.orm import lazyload
+
+    # Abgabe-Links nicht mitladen (sonst lazy="selectin"): hocx_connector liest submission_assignment_link und die
+    # Link-Tokens bewusst nicht, die Werkzeuge brauchen sie nicht.
+    rows = list(db.scalars(select(SubmissionAssignment).options(lazyload(SubmissionAssignment.links)).where(
         SubmissionAssignment.public_id.in_(list(dict.fromkeys(public_ids))), SubmissionAssignment.tenant_id == tenant_id,
     )))
     visible = _visible_ids(db, user)

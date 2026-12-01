@@ -82,7 +82,7 @@ describe("TenantClaudeSettings", () => {
   it("explains the limits of enforced name masking", () => {
     renderPage();
     const force = screen.getByRole("switch", { name: /Personennamen immer ausblenden/ });
-    expect(force).toHaveAccessibleDescription(/Maskiert werden nur bekannte Namen der Vereinspersonen\. Spitznamen, Abkürzungen und Namen Dritter bleiben stehen\./);
+    expect(force).toHaveAccessibleDescription(/Maskiert werden nur bekannte Namen der Vereinspersonen\. Kontaktangaben \(E-Mail, Telefon, IBAN, AHV-Nummer\) werden ebenfalls ausgeblendet\./);
   });
 
   it("shows every available area as a switch in «Was Claude lesen darf»", () => {

@@ -202,10 +202,15 @@ export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTi
       // (code "maintenance") wird nicht wiederholt - dafür gibt es das Wartungsbanner.
       for (let attempt = 0; ; attempt += 1) {
         const formData = new FormData();
-        formData.append("captcha_session_token", captchaSessionToken);
         formData.append("include_gps", includeGps ? "true" : "false");
         files.forEach((file) => formData.append("files", file));
-        response = await sendUpload(uploadUrl, formData, { timeoutMs: 3 * 60 * 60 * 1000, onPhase: setProgress });
+        // Sitzungs-Token als Header: der Server prüft Link und Sicherheitscheck, bevor er einen
+        // Upload-Platz vergibt oder den Body liest (Security-Review 1.10).
+        response = await sendUpload(uploadUrl, formData, {
+          timeoutMs: 3 * 60 * 60 * 1000,
+          headers: { "X-Abgabebox-Captcha-Session": captchaSessionToken },
+          onPhase: setProgress,
+        });
         if (response.status !== 503 || attempt >= MAX_BUSY_RETRIES) break;
         const busyBody = await response.clone().json().catch(() => null);
         if (!isRetryableBusy(response.status, busyBody?.code)) break;

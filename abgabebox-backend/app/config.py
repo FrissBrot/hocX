@@ -90,6 +90,12 @@ class Settings(BaseSettings):
     # Uploads warten bis upload_slot_wait_seconds auf einen freien Platz, statt sofort 503 zu bekommen.
     upload_concurrency: int = Field(default=2, ge=1, le=8, validation_alias="ABGABEBOX_UPLOAD_CONCURRENCY")
     upload_slot_wait_seconds: float = Field(default=120.0, ge=0, le=600, validation_alias="ABGABEBOX_UPLOAD_SLOT_WAIT_SECONDS")
+    # Abgabebox-Schutz (Security-Review 1.10): wartende oder laufende Uploads je Absender (IPv4 bzw.
+    # IPv6-/64) über alle Worker; Gesamtfrist eines Uploads und Mindestrate nach einer Minute Anlauf
+    # (32 KiB/s), sonst 408 - ein tröpfelnder Client hält keinen Platz und keine Platzreserve fest.
+    upload_slots_per_source: int = Field(default=1, ge=1, le=8, validation_alias="ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE")
+    upload_max_seconds: float = Field(default=3600.0, ge=60, le=4 * 3600, validation_alias="ABGABEBOX_UPLOAD_MAX_SECONDS")
+    upload_min_bytes_per_second: int = Field(default=32768, ge=0, le=10 * 1024**2, validation_alias="ABGABEBOX_UPLOAD_MIN_BYTES_PER_SECOND")
     # Betriebsschalter wie im Backend (VIDEO_UPLOADS_ENABLED, 1.8/1.10): aus = keine Videos (.mp4/.m4v/.mov)
     video_uploads_enabled: bool = Field(default=True, validation_alias="VIDEO_UPLOADS_ENABLED")
     # So lange wartet ein Upload auf den plattformweiten Slot für grosse Virenprüfungen (Videos über

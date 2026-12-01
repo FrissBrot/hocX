@@ -59,7 +59,7 @@
     "onlyMine": "Nur eigene Pendenzen",
     "noPeopleLists": "Ohne Personenlisten (nur Anzahl)"
   },
-  "maskingLimits": "Maskiert werden nur bekannte Namen der Vereinspersonen. Spitznamen, Abkürzungen und Namen Dritter bleiben stehen.",
+  "maskingLimits": "Maskiert werden nur bekannte Namen der Vereinspersonen. Kontaktangaben (E-Mail, Telefon, IBAN, AHV-Nummer) werden ebenfalls ausgeblendet. Spitznamen, Abkürzungen, Namen Dritter und ungewöhnlich geschriebene Kontaktangaben bleiben stehen.",
   "errors": {
     "claude_unavailable": "Der Claude-Zugriff ist für dich gerade nicht möglich.",
     "claude_ack_required": "Bitte bestätige zuerst den Hinweis.",

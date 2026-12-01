@@ -188,6 +188,29 @@ Ausbau des Adminportals. Enthält alle Korrekturen aus 1.9.1.
 - Claude-Zugriff: Abgaben mit Personen als Bezeichnung liefern Platzhalter statt Namen (keine
   Personenlisten), zurückgezogene Abgabe-Dateien gehen nie an Claude, und der Datenrahmen jeder
   Antwort trägt eine zufällige Kennung (Schutz gegen eingeschleuste Anweisungen in Abgabetexten).
+- **Claude-Zugriff: Kontaktangaben werden mit den Namen ausgeblendet.** Mit Namensmaskierung ersetzt
+  der Connector E-Mail-Adressen, Telefonnummern (CH und international), IBAN und AHV-Nummern in jedem
+  Text durch «[E-Mail]», «[Telefon]», «[IBAN]» bzw. «[AHV-Nr.]». Zuständige von Pendenzen werden über
+  die Personen-ID maskiert (auch kurze Namen wie «Li»), und Claudes eigener Tag-Filter bei Pendenzen
+  und Terminen ist mit Maskierung nicht verfügbar (Tags können Namen enthalten; die Tags der
+  Verbindung gelten weiter). Bilder aus Abgaben werden aus dem Speicher der Abgabebox gelesen (vorher
+  «nicht gefunden»).
+- **Abgabebox: Schutz der Upload-Annahme.** Link und Sicherheitscheck werden geprüft, bevor ein Upload
+  einen Platz belegt oder der Server den Inhalt liest (die Abgabeseite schickt die Captcha-Sitzung
+  dafür im Header `X-Abgabebox-Captcha-Session`); Uploads ohne angekündigte Grösse bekommen 411.
+  Höchstens ein wartender oder laufender Upload je Absender über alle Worker (weitere bekommen 503
+  und versucht die Seite selbst erneut), Platzreserve für Upload und Staging über alle Worker, eine
+  Gesamtfrist von einer Stunde und eine Mindestrate von 32 KiB/s (sonst 408 mit verständlicher
+  Meldung). Platz wird auch beim Staging geprüft (507 «zu wenig Speicher»), Reste abgebrochener
+  Uploads älter als 2 Stunden räumt der Quarantäne-Cleanup weg. Die Absenderadresse für Captcha-
+  Bindung und Grenzen kommt nur noch von vertrauenswürdigen Proxys (bisher erster Eintrag von
+  `X-Forwarded-For`, vom Client frei setzbar).
+- **Sitzungen enden nach bestätigtem Wechsel der Login-Adresse**; danach meldet man sich mit der
+  neuen Adresse an.
+- **Freigabe-Links mit Videos**: offene oder grosse Bereichsanfragen (z. B. `bytes=1-`) zählen als
+  Videostart im Limit; nur Folgeanfragen bis 8 MiB zählen nicht.
+- **Videos: grosse Standortangaben** (über 4 KiB oder ungewöhnlich verpackt) führen in Galerie und
+  Abgabebox zur bereinigten Fassung, statt im Original stehen zu bleiben.
 
 ### Wichtig beim Update
 
@@ -207,8 +230,14 @@ Kurz: `./scripts/deploy.sh prod` genügt; die Migrationen `0400` bis `0491` lauf
 4. **Verzeichnis der Datenschutzverletzungen**: wer es bisher ausserhalb der Anwendung geführt hat
    (RUNBOOK 28.6), überträgt die Einträge von Hand in die Konsole.
 5. **Neue AVV-Version veröffentlichen**: beim Entwurf das Feld «Was ist neu?» ausfüllen.
-6. Notfallmappe nach dem Update erneut erstellen (neuer Schlüssel `ABGABEBOX_LARGE_SCAN_WAIT_SECONDS`
-   in der Liste; die Konsole meldet die Mappe sonst als veraltet).
+6. **Abgabebox-Schutz**: neue optionale Variablen `ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE` (Standard 1),
+   `ABGABEBOX_UPLOAD_MAX_SECONDS` (3600) und `ABGABEBOX_UPLOAD_MIN_BYTES_PER_SECOND` (32768). Vereine,
+   deren Mitglieder oft gleichzeitig aus demselben Netz hochladen (Lager-WLAN), warten kurz
+   nacheinander; bei Bedarf `ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE` anheben. Für Lasttests mit k6
+   (`loadtest/k6/abgabebox_storm.js`) den Wert ebenfalls hochsetzen. Abgabebox-Frontend und
+   -Backend zusammen aktualisieren (die alte Seite schickt die Captcha-Sitzung noch im Formular).
+7. Notfallmappe nach dem Update erneut erstellen (neue Schlüssel `ABGABEBOX_LARGE_SCAN_WAIT_SECONDS`
+   und `ABGABEBOX_UPLOAD_*` in der Liste; die Konsole meldet die Mappe sonst als veraltet).
 
 ## [1.9.1]
 

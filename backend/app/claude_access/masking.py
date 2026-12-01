@@ -28,18 +28,23 @@ IBAN_PLACEHOLDER = "[IBAN]"
 AHV_PLACEHOLDER = "[AHV-Nr.]"
 
 _EMAIL = re.compile(r"(?<![\w.%+-])[\w.%+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}(?![\w-])")
-# IBAN: Länderkennung (gross), zwei Prüfziffern, 11-30 Zeichen - zusammen oder in Vierergruppen
-_IBAN = re.compile(r"(?<![\w])[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,4})?(?![\w])")
-# AHV-Nummer (AHVN13): 756.1234.5678.97, auch mit Leerzeichen oder ohne Trennzeichen
-_AHV = re.compile(r"(?<![\w.])756[. ]?\d{4}[. ]?\d{4}[. ]?\d{2}(?![\w]|\.\d)")
+# IBAN: Länderkennung (auch klein), zwei Prüfziffern, 11-30 Zeichen - zusammen oder in Vierergruppen
+# (Leerzeichen oder Bindestrich); die Gruppen bleiben gross/Ziffern, sonst passten gewöhnliche Wörter
+_IBAN = re.compile(r"(?<![\w])(?i:[A-Z]{2})\d{2}(?:[ -]?[A-Z0-9]{4}){2,7}(?:[ -]?[A-Z0-9]{1,4})?(?![\w])")
+# AHV-Nummer (AHVN13): 756.1234.5678.97, auch mit Leerzeichen, Bindestrich oder ohne Trennzeichen;
+# direkt nach «Nr.» ebenfalls (nur eine vorangehende Zahl schliesst aus)
+_AHV = re.compile(r"(?<!\d)(?<!\d\.)756[. -]?\d{4}[. -]?\d{4}[. -]?\d{2}(?![\w]|\.\d)")
 _SEP = r"(?:[ ]?[/.\-][ ]?|[ ])?"
+# Beginn einer Nummer: nicht mitten in einem Wort, einer Zahl oder einem Pfad; nach «Tel:», «Tel.»
+# oder «tel:» schon (nur eine Ziffer vor «.»/«:» schliesst aus: Versionen, Uhrzeiten)
+_PHONE_START = r"(?<![\w+/])(?<!\d[.:])"
 # International: +41 79 123 45 67, 0041 79 123 45 67, +41 (0)79 …, +49 30 1234567, +1 (555) 123-4567
 _PHONE_INTL = re.compile(
-    r"(?<![\w+.:/])(?:\+|00)[1-9]\d{0,2}(?:[ ]?\(0\))?(?:" + _SEP + r"(?:\(\d{1,4}\)|\d{1,4})){2,6}(?![\w]|[.,]\d)"
+    _PHONE_START + r"(?:\+|00)[1-9]\d{0,2}(?:[ ]?\(0\))?(?:" + _SEP + r"(?:\(\d{1,4}\)|\d{1,4})){2,6}(?![\w]|[.,]\d)"
 )
 # Schweiz national: 079 123 45 67, 044/123 45 67, 079-123-45-67, 0791234567 (genau zehn Ziffern,
 # Vorwahl 0 + Ziffer ≠ 0 - Datumsangaben wie 01.02.2026 passen so nie)
-_PHONE_CH = re.compile(r"(?<![\w+.:/])0[1-9]\d" + _SEP + r"\d{3}" + _SEP + r"\d{2}" + _SEP + r"\d{2}(?![\w]|[.,]\d)")
+_PHONE_CH = re.compile(_PHONE_START + r"(?:0[1-9]\d|\(0[1-9]\d\))" + _SEP + r"\d{3}" + _SEP + r"\d{2}" + _SEP + r"\d{2}(?![\w]|[.,]\d)")
 
 
 def _phone_intl(match: re.Match[str]) -> str:
@@ -82,7 +87,8 @@ class Masker:
         masker._keys = variants
         if variants:
             alternatives = sorted(variants, key=len, reverse=True)
-            masker._pattern = re.compile(r"(?<!\w)(" + "|".join(re.escape(name) for name in alternatives) + r")(?!\w)", re.IGNORECASE)
+            # Grenzen ohne «_»: auch «Anna_Muster.jpg» (Dateinamen) wird ersetzt
+            masker._pattern = re.compile(r"(?<![^\W_])(" + "|".join(re.escape(name) for name in alternatives) + r")(?![^\W_])", re.IGNORECASE)
         return masker
 
     def label(self, person_id: int) -> str:

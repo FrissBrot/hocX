@@ -59,7 +59,7 @@
     "onlyMine": "Mes tâches uniquement",
     "noPeopleLists": "Sans listes de personnes (nombre uniquement)"
   },
-  "maskingLimits": "Seuls les noms connus des personnes du club sont masqués. Les surnoms, abréviations et noms de tiers restent visibles.",
+  "maskingLimits": "Seuls les noms connus des personnes du club sont masqués. Les coordonnées (e-mail, téléphone, IBAN, numéro AVS) sont également masquées. Les surnoms, abréviations, noms de tiers et coordonnées écrites de façon inhabituelle restent visibles.",
   "errors": {
     "claude_unavailable": "L'accès Claude n'est actuellement pas possible pour vous.",
     "claude_ack_required": "Veuillez d'abord confirmer la remarque.",

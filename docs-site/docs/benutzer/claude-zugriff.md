@@ -49,7 +49,11 @@ Unter *Mein Profil › Verbindungen*, Block *Claude* (noch ohne Verbindung: *Ein
     - **Protokolle:** immer nur abgeschlossene; Vorlagen und Zeitraum wählbar.
       *Personennamen ausblenden* ist standardmässig an. Strukturierte Namen (Anwesenheit,
       Zuständige, Ein- und Austritte) werden sicher entfernt; im Freitext werden bekannte Namen
-      ersetzt, Spitznamen und Namen von Dritten können stehen bleiben.
+      ersetzt, Spitznamen und Namen von Dritten können stehen bleiben. Kontaktangaben werden
+      ebenfalls ausgeblendet: E-Mail-Adressen, Telefonnummern, IBAN und AHV-Nummern erscheinen als
+      «[E-Mail]», «[Telefon]», «[IBAN]» bzw. «[AHV-Nr.]» (ungewöhnliche Schreibweisen wie
+      «anna at beispiel punkt ch» erkennt die Maskierung nicht). Bei Pendenzen und Terminen ist der
+      Tag-Filter von Claude mit Namensmaskierung nicht verfügbar; die Tags der Verbindung gelten weiter.
     - **Fotos:** Alben und/oder einzelne Fotos; Quelle, Tags und Zeitraum grenzen weiter ein.
       Claude bekommt verkleinerte Bilder (1024 px) ohne Standort und Kamera. Originale nur mit
       eigenem Schalter. Fotos aus Cloud-Importen (Google, Microsoft, Dropbox) sind nie dabei.

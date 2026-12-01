@@ -114,6 +114,8 @@ services:
       # .env.e2e.example leaves FRIENDLY_CAPTCHA_SITEKEY/API_KEY empty, so this must be an
       # accepted dev/test value or every e2e upload gets rejected fail-closed.
       ABGABEBOX_ENVIRONMENT: test
+      # Parallele Playwright-Worker kommen alle von derselben Adresse (Standard: 1 Upload je Absender)
+      ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE: "8"
   abgabebox-frontend:
     ports: !override
       - "127.0.0.1:13001:3000"

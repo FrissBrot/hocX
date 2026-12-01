@@ -10,11 +10,13 @@ export type UploadPhase = { phase: "uploading"; percent: number } | { phase: "pr
 
 type XhrLike = Pick<
   XMLHttpRequest,
-  "open" | "send" | "abort" | "status" | "responseText" | "getAllResponseHeaders" | "timeout" | "onload" | "onerror" | "ontimeout" | "onabort"
+  "open" | "send" | "abort" | "setRequestHeader" | "status" | "responseText" | "getAllResponseHeaders" | "timeout" | "onload" | "onerror" | "ontimeout" | "onabort"
 > & { upload: Pick<XMLHttpRequestUpload, "onprogress" | "onload"> };
 
 export type SendUploadOptions = {
   timeoutMs: number;
+  // Zusätzliche Request-Header (z. B. X-Abgabebox-Captcha-Session: der Server prüft sie vor dem Body)
+  headers?: Record<string, string>;
   onPhase?: (phase: UploadPhase) => void;
   // Nur für Tests: eigene XHR-Implementierung einschleusen
   createXhr?: () => XhrLike;
@@ -44,10 +46,11 @@ export function parseResponseHeaders(raw: string): Headers {
 // Statuscodes ohne Body (Response-Konstruktor lehnt einen Body dafür ab)
 const NULL_BODY_STATUS = new Set([101, 204, 205, 304]);
 
-export function sendUpload(url: string, body: FormData, { timeoutMs, onPhase, createXhr }: SendUploadOptions): Promise<Response> {
+export function sendUpload(url: string, body: FormData, { timeoutMs, headers, onPhase, createXhr }: SendUploadOptions): Promise<Response> {
   return new Promise<Response>((resolve, reject) => {
     const xhr = createXhr ? createXhr() : new XMLHttpRequest();
     xhr.open("POST", url);
+    for (const [name, value] of Object.entries(headers ?? {})) xhr.setRequestHeader(name, value);
     xhr.timeout = timeoutMs;
     onPhase?.({ phase: "uploading", percent: 0 });
     xhr.upload.onprogress = (event) => {
