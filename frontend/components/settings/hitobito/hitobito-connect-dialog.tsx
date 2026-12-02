@@ -345,13 +345,14 @@ export function HitobitoConnectDialog({ onClose, onConnected, initialHost }: Hit
             </li>
           ))}
         </ol>
-        <div className="external-sources-split">
+        {/* Vorschau: Tabelle über die ganze Breite (Zusammenfassung nur in den übrigen Schritten) */}
+        <div className={key === "preview" ? "hitobito-wide" : "external-sources-split"}>
           <div className="section-stack">
             <h3 className="external-sources-block-title external-sources-step-title">{t(`wizard.heading.${key}`)}</h3>
             {body}
             {error ? <StatusBanner tone="error" message={error} /> : null}
           </div>
-          <aside className="external-sources-summary" aria-labelledby={`${formId}-summary`}>
+          {key === "preview" ? null : <aside className="external-sources-summary" aria-labelledby={`${formId}-summary`}>
             <h3 className="external-sources-block-title" id={`${formId}-summary`}>{t("summary.title")}</h3>
             <dl className="external-sources-summary-list">
               {summary.map((row) => (
@@ -361,7 +362,7 @@ export function HitobitoConnectDialog({ onClose, onConnected, initialHost }: Hit
                 </div>
               ))}
             </dl>
-          </aside>
+          </aside>}
         </div>
       </form>
     </Modal>

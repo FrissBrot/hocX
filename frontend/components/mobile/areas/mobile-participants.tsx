@@ -172,7 +172,8 @@ export function MobileParticipants({ initialParticipants, templates, tenantId }:
                       <span className="mobile-row-meta">{note ?? participant.email ?? ""}</span>
                     </span>
                   }
-                  trailing={!participant.is_active ? <span className="mobile-status-pill">{t("statusInactive")}</span> : undefined}
+                  trailing={!participant.is_active ? <span className="mobile-status-pill">{t("statusInactive")}</span>
+                    : participant.external_source ? <span className="mobile-status-pill">{t(`externalSource.${participant.external_source}`)}</span> : undefined}
                 />
               );
             })}
