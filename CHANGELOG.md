@@ -8,6 +8,13 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Wichtig beim Update
+
+- **Speicher-Übersicht (1.11)**: optional `STORAGE_CAPACITY_BYTES` setzen (Grösse der Platte unter dem
+  Garage-Datenpfad in Bytes, z. B. `df -B1` auf dem Volume `local_s3_data`). Garage meldet sie nur über
+  seine interne Admin-API; ohne Wert zeigt die Übersicht «Kapazität nicht konfiguriert». Bei externem
+  S3 den Preis je TB im Adminportal eintragen.
+
 ### Neu
 
 - **Einrichtungs-Assistent.** Neue Organisationen werden nach der ersten Anmeldung Schritt für
@@ -56,6 +63,25 @@ Installationen aktualisieren können.
   mit Login und unsichere Zuordnungen, Abzeichen «aus MiData/jubla.db/cevi.db» in der Mitgliederliste,
   Abschnitt in der Datenauskunft, Trennen ohne Löschen. Job `hitobito_sync`, Migration 0520,
   Betreiber-Variablen `HITOBITO_ENABLED`, `HITOBITO_EXTRA_HOSTS`. In allen Abos enthalten.
+- **Abo & Nutzung › Speicher.** Neuer Reiter für Vereins-Admins: Ring und Tabelle zeigen, wofür der
+  Platz gebraucht wird (Fotos, Videos, Video-Kopien, Dateien, Protokoll-PDFs, Papierkorb, übrige) mit
+  Anteil am Kontingent und freiem Platz, dazu woraus sich das Kontingent zusammensetzt (Abo und
+  Speicherpakete), der Verlauf der letzten 12 Monate mit Prognose «Kontingent reicht noch etwa N
+  Monate» und – bei einem auffälligen Monat – der Ursache («Der Sprung im Juli kommt vor allem von
+  Fotos zum Termin «Sommerlager» (8.2 GB).»; Termin, Album, Abgabe, Protokoll, Cloud-Import oder
+  Fotos, Titel nur, wenn die Person das Objekt sehen darf), der Schalter «Abspielkopien» mit aktuellem
+  Stand und «Papierkorb öffnen». Die Speicher-Karte
+  der Übersicht zeigt die drei grössten Kategorien, «Details →» und einen Hinweis, wenn das Kontingent
+  fast voll ist (ab 85 %).
+- **Adminportal › Speicher-Übersicht** (`/admin/storage-usage`): verbraucht, Kapazität, an Vereine
+  verkauft (Summe der Kontingente aktiver Vereine), Überbuchung, Reichweite, Verlauf 12 Monate,
+  Objektspeicher je Bereich und Datenbank, Vereine nach Anteil am Kontingent (Filter «Über 80 %»,
+  Trend 30 Tage). Bei externem S3 «nutzungsbasiert» mit Kostenanzeige aus dem im Adminportal
+  eingetragenen Preis je TB. Hinweise ohne Alarm: Reichweite kurz, mehr verkauft als Kapazität ×
+  Faktor, Kapazität bzw. Preis fehlt. Speicher wird nicht bestellt (nur Anzeige).
+- **Tägliche Speichermessung** (Job `storage_usage_sample`, job-worker) je Verein und Kategorie plus
+  Plattform-Summen sowie die grössten Beiträge je Monat (Termin, Album, Abgabe, Protokoll,
+  Cloud-Import, Fotos; nur IDs und Bytes); Aufbewahrung 400 Tage. Migration `0530_storage_usage_sample`.
 
 ### Geändert
 

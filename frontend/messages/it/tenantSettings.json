@@ -590,7 +590,8 @@
   "abo": {
     "tabs": {
       "subscription": "Abbonamento e utilizzo",
-      "invoices": "Fatture"
+      "invoices": "Fatture",
+      "storage": "Spazio"
     },
     "totalPerMonth": "Totale al mese",
     "totalPerYear": "Totale all’anno",
@@ -1514,7 +1515,9 @@
     "regenerateMessage": "Creare anche per i video esistenti? {count, plural, one {# video non ha} other {# video non hanno}} ancora una copia di riproduzione e un’anteprima. hocX le crea in background; contano nella quota di spazio. «Solo nuovi caricamenti» lascia i video esistenti come sono.",
     "regenerateConfirm": "Anche esistenti",
     "regenerateSkip": "Solo nuovi caricamenti",
-    "regenerateQueued": "Attivato, {count, plural, one {# video viene elaborato} other {# video vengono elaborati}} in background."
+    "regenerateQueued": "Attivato, {count, plural, one {# video viene elaborato} other {# video vengono elaborati}} in background.",
+    "statusCopies": "Attualmente: {count, plural, one {# copia o anteprima} other {# copie e anteprime}} · {size}{without, plural, =0 {} one { · # video ancora senza copia} other { · # video ancora senza copia}}",
+    "statusNoCopies": "Attualmente: nessuna copia salvata{without, plural, =0 {} one { · # video senza copia} other { · # video senza copia}}"
   },
   "caldav": {
     "title": "App di calendario",
@@ -1537,6 +1540,60 @@
     "errors": {
       "unsupported_language": "Questa lingua non è supportata.",
       "invalid_region": "Non conosciamo questo cantone. Sceglilo dall'elenco."
+    }
+  },
+  "storageTab": {
+    "detailsLink": "Dettagli →",
+    "usedOf": "di {size} occupati",
+    "topLabel": "Categorie più grandi",
+    "nearlyFullHint": "Restano {size}. Svuota il cestino o chiedi al gestore un pacchetto di spazio.",
+    "eyebrow": "Spazio",
+    "title": "Per cosa viene usato lo spazio",
+    "nearlyFull": "Quasi pieno",
+    "donutLabel": "{used} di {quota} occupati: {parts}",
+    "noQuota": "senza contingente",
+    "ofQuota": "di {size}",
+    "percentUsed": "{value} % occupato",
+    "percent": "{value} %",
+    "tableCaption": "Spazio per categoria",
+    "columnCategory": "Categoria",
+    "columnSize": "Dimensione",
+    "columnShare": "Quota",
+    "empty": "Ancora nessun file salvato.",
+    "free": "Libero",
+    "freeHint": "Ancora disponibile",
+    "quotaTitle": "Contingente {size}",
+    "trashNote": "di cui {size} nel cestino – conta finché non viene eliminato definitivamente",
+    "fromPlan": "{size} dall’abbonamento",
+    "fromPackages": "{size} di pacchetti di spazio",
+    "trendEyebrow": "Andamento · 12 mesi",
+    "trendTitle": "Spazio occupato",
+    "trendRate": "{sign, select, minus {−{size}} other {+{size}}} al mese",
+    "trendLoadFailed": "Non è stato possibile caricare l’andamento.",
+    "trendEmpty": "hocX misura lo spazio una volta al giorno. L’andamento appare dopo la prima misurazione.",
+    "trendSummary": "Spazio occupato da {from} a {to}, da {start} a {end}. Contingente {quota}.",
+    "quotaLine": "Contingente {size}",
+    "showTable": "Dati come tabella",
+    "columnMonth": "Mese",
+    "columnUsed": "Occupato",
+    "noteMonthsLeft": "A questo ritmo il contingente basta ancora circa {months, plural, one {# mese} other {# mesi}}.",
+    "noteFull": "A questo ritmo il contingente sarà pieno in meno di un mese.",
+    "noteNoGrowth": "Lo spazio occupato al momento non cresce.",
+    "noteNoForecast": "Per una previsione servono misurazioni su almeno due settimane.",
+    "noteNoQuota": "Senza contingente non c’è una previsione di quando sarà pieno.",
+    "mediaTitle": "Video",
+    "mediaIntro": "Vale per i nuovi caricamenti. Risparmiate spazio se non vi servono copie.",
+    "mediaNoPermission": "Se salvare le copie di riproduzione lo decide chi ha il permesso «Gestire le impostazioni».",
+    "moreTitle": "Più spazio",
+    "moreText": "I pacchetti di spazio li prenota il gestore della vostra istanza hocX. Liberate spazio voi stessi svuotando il cestino o eliminando vecchie foto.",
+    "openTrash": "Apri il cestino",
+    "jump": {
+      "event": "Il picco del mese di {month} viene soprattutto da foto {named, select, yes {dell’evento «{title}»} other {di un evento}} ({size}).",
+      "album": "Il picco del mese di {month} viene soprattutto {named, select, yes {dall’album «{title}»} other {da un album}} ({size}).",
+      "assignment": "Il picco del mese di {month} viene soprattutto da consegne {named, select, yes {per «{title}»} other {per una richiesta di consegna}} ({size}).",
+      "protocol": "Il picco del mese di {month} viene soprattutto da file {named, select, yes {del verbale «{title}»} other {di un verbale}} ({size}).",
+      "cloud_import": "Il picco del mese di {month} viene soprattutto da un’importazione dal cloud ({size}).",
+      "photos": "Il picco del mese di {month} viene soprattutto da foto ({size})."
     }
   }
 }

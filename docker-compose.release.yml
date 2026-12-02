@@ -474,6 +474,8 @@ services:
       PASSWORD_LEAK_FETCH_PER_MINUTE: ${PASSWORD_LEAK_FETCH_PER_MINUTE:-600}
       # Leak-Prüfung bestehender Passwörter beim Login (1.5.2): Nachtjob password_breach_recheck
       PASSWORD_BREACH_RECHECK_DAYS: ${PASSWORD_BREACH_RECHECK_DAYS:-30}
+      # Kapazität des lokalen S3 für die Speicher-Übersicht (1.11, 0 = nicht konfiguriert)
+      STORAGE_CAPACITY_BYTES: ${STORAGE_CAPACITY_BYTES:-0}
       # Länder-Geolocation (Signal «neues Land»): Datei aus dem Volume geoip_data, nur lesend
       GEOIP_AUTO_UPDATE: ${GEOIP_AUTO_UPDATE:-true}
       LOCAL_S3_ENDPOINT: http://local-s3:3900
@@ -1243,6 +1245,8 @@ services:
     environment:
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
       HOCX_PROCESS_KIND: job-worker
+      # Tägliche Speichermessung (storage_usage_sample) hält die Kapazität im Verlauf fest
+      STORAGE_CAPACITY_BYTES: ${STORAGE_CAPACITY_BYTES:-0}
       # Nur die App-Rolle hocx_app (app/core/db.py), nie die Owner-URL; weder AUTH_SECRET noch
       # ADMIN_AUTH_SECRET (1.9.1, M5/F-03: Zufallswerte, SECRETLESS_PROCESS_KINDS) - secret_crypto
       # (Vereinsexporte, SMTP, ntfy) nutzt DATA_ENCRYPTION_KEY, die Kamera-Kürzel CAMERA_SERIAL_KEY.

@@ -1371,6 +1371,72 @@ export type StorageUsageRead = {
   categories: StorageCategoryUsage[];
 };
 
+/** Verlauf 12 Monate und Prognose für Abo & Nutzung › Speicher (1.11, GET /api/storage/history). */
+export type StorageJumpRead = {
+  month: string;
+  growth_bytes: number;
+  kind: "event" | "album" | "assignment" | "protocol" | "cloud_import" | "photos";
+  bytes: number;
+  /** Nur, wenn die Person das Objekt sehen darf; sonst generischer Text */
+  title: string | null;
+};
+
+export type StorageHistoryRead = {
+  points: { month: string; bytes: number }[];
+  /** Auffälliger Monatszuwachs mit Ursache (1.11) */
+  jump?: StorageJumpRead | null;
+  collecting_since: string | null;
+  rate_bytes_per_month: number | null;
+  months_left: number | null;
+  quota_bytes: number | null;
+};
+
+export type PlatformStorageHint =
+  | { code: "capacity_unknown" }
+  | { code: "runway_short"; days: number; threshold: number }
+  | { code: "oversold"; factor: number; ratio: number }
+  | { code: "price_missing" };
+
+export type PlatformStorageSettings = {
+  price_rp_per_tb_month: number | null;
+  oversell_factor: number;
+  runway_warn_days: number;
+  updated_at: string | null;
+};
+
+/** Plattform-Speicherübersicht (1.11, GET /api/admin/storage/usage-overview). */
+export type PlatformStorageOverview = {
+  mode: "local" | "external";
+  provider: string | null;
+  used_bytes: number;
+  database_bytes: number | null;
+  namespaces: Record<string, number>;
+  measured_on: string | null;
+  capacity_bytes: number | null;
+  capacity_configured: boolean;
+  sold_bytes: number;
+  oversell_ratio: number | null;
+  free_bytes: number | null;
+  rate_bytes_per_month: number | null;
+  runway_days: number | null;
+  monthly_cost_rp: number | null;
+  sold_value_rp: number | null;
+  history: { month: string; values: { used?: number; sold?: number; capacity?: number } }[];
+  hints: PlatformStorageHint[];
+  settings: PlatformStorageSettings;
+};
+
+export type PlatformStorageTenantRow = {
+  tenant_id: string;
+  name: string;
+  quota_bytes: number | null;
+  used_bytes: number;
+  share: number | null;
+  trend_30d_bytes: number | null;
+};
+
+export type PlatformStorageTenants = { total: number; over_80_count: number; items: PlatformStorageTenantRow[] };
+
 export type TenantCleanupCategory = "protocols" | "list_entries" | "lists_full" | "events" | "todos" | "participants" | "documents";
 
 export type TenantCleanupCounts = {

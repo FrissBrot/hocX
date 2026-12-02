@@ -590,7 +590,8 @@
   "abo": {
     "tabs": {
       "subscription": "Abonnement & utilisation",
-      "invoices": "Factures"
+      "invoices": "Factures",
+      "storage": "Stockage"
     },
     "totalPerMonth": "Total par mois",
     "totalPerYear": "Total par an",
@@ -1514,7 +1515,9 @@
     "regenerateMessage": "Créer aussi pour les vidéos existantes ? {count, plural, one {# vidéo n’a} other {# vidéos n’ont}} pas encore de copie de lecture ni d’aperçu. hocX les crée en arrière-plan ; elles comptent dans le quota de stockage. « Nouveaux envois uniquement » laisse les vidéos existantes telles quelles.",
     "regenerateConfirm": "Aussi les existantes",
     "regenerateSkip": "Nouveaux envois uniquement",
-    "regenerateQueued": "Activé, {count, plural, one {# vidéo est traitée} other {# vidéos sont traitées}} en arrière-plan."
+    "regenerateQueued": "Activé, {count, plural, one {# vidéo est traitée} other {# vidéos sont traitées}} en arrière-plan.",
+    "statusCopies": "Actuellement : {count, plural, one {# copie ou aperçu} other {# copies et aperçus}} · {size}{without, plural, =0 {} one { · # vidéo encore sans copie} other { · # vidéos encore sans copie}}",
+    "statusNoCopies": "Actuellement : aucune copie enregistrée{without, plural, =0 {} one { · # vidéo sans copie} other { · # vidéos sans copie}}"
   },
   "caldav": {
     "title": "Apps de calendrier",
@@ -1537,6 +1540,60 @@
     "errors": {
       "unsupported_language": "Cette langue n'est pas prise en charge.",
       "invalid_region": "Nous ne connaissons pas ce canton. Choisis-en un dans la liste."
+    }
+  },
+  "storageTab": {
+    "detailsLink": "Détails →",
+    "usedOf": "sur {size} utilisés",
+    "topLabel": "Plus grandes catégories",
+    "nearlyFullHint": "Il reste {size}. Vide la corbeille ou demande un pack de stockage à l’exploitant.",
+    "eyebrow": "Stockage",
+    "title": "À quoi sert l’espace",
+    "nearlyFull": "Presque plein",
+    "donutLabel": "{used} sur {quota} utilisés : {parts}",
+    "noQuota": "sans quota",
+    "ofQuota": "sur {size}",
+    "percentUsed": "{value} % utilisés",
+    "percent": "{value} %",
+    "tableCaption": "Stockage par catégorie",
+    "columnCategory": "Catégorie",
+    "columnSize": "Taille",
+    "columnShare": "Part",
+    "empty": "Aucun fichier enregistré pour l’instant.",
+    "free": "Libre",
+    "freeHint": "Encore disponible",
+    "quotaTitle": "Quota {size}",
+    "trashNote": "dont {size} dans la corbeille – compte jusqu’à la suppression définitive",
+    "fromPlan": "{size} de l’abonnement",
+    "fromPackages": "{size} de packs de stockage",
+    "trendEyebrow": "Historique · 12 mois",
+    "trendTitle": "Stockage utilisé",
+    "trendRate": "{sign, select, minus {−{size}} other {+{size}}} par mois",
+    "trendLoadFailed": "L’historique n’a pas pu être chargé.",
+    "trendEmpty": "hocX mesure le stockage une fois par jour. L’historique apparaît après la première mesure.",
+    "trendSummary": "Stockage utilisé de {from} à {to}, de {start} à {end}. Quota {quota}.",
+    "quotaLine": "Quota {size}",
+    "showTable": "Données sous forme de tableau",
+    "columnMonth": "Mois",
+    "columnUsed": "Utilisé",
+    "noteMonthsLeft": "À ce rythme, le quota suffit encore environ {months, plural, one {# mois} other {# mois}}.",
+    "noteFull": "À ce rythme, le quota sera plein dans moins d’un mois.",
+    "noteNoGrowth": "Le stockage utilisé n’augmente pas actuellement.",
+    "noteNoForecast": "Une prévision nécessite des mesures sur au moins deux semaines.",
+    "noteNoQuota": "Sans quota, il n’y a pas de prévision du moment où il sera plein.",
+    "mediaTitle": "Vidéos",
+    "mediaIntro": "S’applique aux nouveaux envois. Vous économisez du stockage si vous n’avez pas besoin de copies.",
+    "mediaNoPermission": "L’enregistrement des copies de lecture est réglé par une personne disposant du droit « Gérer les paramètres ».",
+    "moreTitle": "Plus de stockage",
+    "moreText": "Les packs de stockage sont réservés par l’exploitant de votre instance hocX. Vous libérez vous-mêmes de l’espace en vidant la corbeille ou en supprimant d’anciennes photos.",
+    "openTrash": "Ouvrir la corbeille",
+    "jump": {
+      "event": "Le pic du mois de {month} vient surtout de photos {named, select, yes {de l’événement « {title} »} other {d’un événement}} ({size}).",
+      "album": "Le pic du mois de {month} vient surtout {named, select, yes {de l’album « {title} »} other {d’un album}} ({size}).",
+      "assignment": "Le pic du mois de {month} vient surtout de remises {named, select, yes {pour « {title} »} other {pour une demande de remise}} ({size}).",
+      "protocol": "Le pic du mois de {month} vient surtout de fichiers {named, select, yes {du procès-verbal « {title} »} other {d’un procès-verbal}} ({size}).",
+      "cloud_import": "Le pic du mois de {month} vient surtout d’une importation cloud ({size}).",
+      "photos": "Le pic du mois de {month} vient surtout de photos ({size})."
     }
   }
 }

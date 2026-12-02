@@ -2721,6 +2721,12 @@
         "reader"
       ]
     },
+    "GET /api/storage/history": {
+      "handler": "storage.get_storage_history",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/storage/usage": {
       "handler": "storage.get_storage_usage",
       "allowed": [

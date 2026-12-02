@@ -21,7 +21,7 @@ from typing import Any
 from app.core.background_loops import run_advisory_locked_loop
 from app.core.config import settings
 from app.services import document_sync_service, domain_health_check_service, erasure_journal, retention_service, upload_job_service
-from app.services import maintenance_service, metrics_rollup_service, photo_album_service, storage_migration_service, system_alert_service
+from app.services import maintenance_service, metrics_rollup_service, photo_album_service, storage_migration_service, storage_usage_history_service, system_alert_service
 from app.services.admin_error_log_service import AdminErrorLogService
 from app.services.admin_job_status_service import AdminJobStatusService
 from app.services.audit_service import AuditService
@@ -516,6 +516,13 @@ async def metrics_rollup_loop() -> None:
     await run_advisory_locked_loop(name="metrics_rollup", interval_seconds=60 * 60, task=metrics_rollup_service.run_job)
 
 
+async def storage_usage_sample_loop() -> None:
+    """Tägliche Speichermessung je Mandant und Kategorie für Verlauf und Prognose (1.11,
+    services/storage_usage_history_service.py): stündlich prüfen, höchstens einmal je Tag messen.
+    Im job-worker, weil die Summe über alle Dateien teuer ist."""
+    await run_advisory_locked_loop(name="storage_usage_sample", interval_seconds=60 * 60, task=storage_usage_history_service.run_job)
+
+
 async def geoip_update_loop() -> None:
     """DB-IP «IP to Country Lite» (CC BY 4.0) für das Risikosignal «neues Land» laden bzw.
     monatlich ersetzen (app/core/geoip.py). Im job-worker, weil nur er das Volume beschreiben darf;
@@ -588,6 +595,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     orphaned_file_cleanup_loop,
     capture_date_file_sync_loop,
     metrics_rollup_loop,
+    storage_usage_sample_loop,
     geoip_update_loop,
     geo_places_update_loop,
     photo_places_resolve_loop,

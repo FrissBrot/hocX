@@ -13,7 +13,7 @@ import { TenantLocaleRegionFields } from "@/components/settings/tenant-locale-re
 import { featureDescription, featureName } from "@/lib/feature-labels";
 import { FEATURE_ICONS, subscriptionCostRp, SubscriptionDiscountNote, useTenantSubscriptionData } from "@/components/settings/tenant-subscription-view";
 import { MobileTenantCharges } from "@/components/settings/tenant-charges";
-import { CATEGORY_COLORS, categoryHints, categoryLabels, StorageQuotaComposition } from "@/components/storage/storage-usage-view";
+import { TenantStorageTab } from "@/components/settings/tenant-storage-tab";
 import { Badge } from "@/components/ui/badge";
 import { CopyField } from "@/components/ui/copy-field";
 import { DomainWizardModal } from "@/components/ui/domain-wizard-modal";
@@ -182,13 +182,19 @@ export function MobileTenantDomains({ initialTenant }: { initialTenant: TenantSu
 
 // ── Abo & Nutzung ───────────────────────────────────────────────────────
 
-export function MobileTenantSubscription({ initialTenant }: { initialTenant: TenantSummary }) {
+export function MobileTenantSubscription({
+  initialTenant,
+  canManageMedia = false,
+  canOpenTrash = false,
+}: {
+  initialTenant: TenantSummary;
+  /** 1.11: Speicher-Bereich mit Verlauf, Abspielkopien und Papierkorb wie im Desktop-Reiter «Speicher». */
+  canManageMedia?: boolean;
+  canOpenTrash?: boolean;
+}) {
   const t = useTranslations("tenantSettings");
   const tMobile = useTranslations("mobile");
-  const tStorage = useTranslations("storage");
   const tCommon = useTranslations("common");
-  const storageHints = categoryHints(tStorage);
-  const storageLabels = categoryLabels(tStorage);
   const locale = useLocale() as Locale;
   const router = useRouter();
   const { subscription, subscriptionLoading, storageUsage } = useTenantSubscriptionData(initialTenant.id);
@@ -202,9 +208,6 @@ export function MobileTenantSubscription({ initialTenant }: { initialTenant: Ten
   const usedBytes = storageUsage?.total_bytes ?? subscription.storage_used_bytes;
   const quotaBytes = storageUsage?.quota_bytes ?? null;
   const userLimit = subscription.effective_user_limit;
-  const categories = storageUsage?.categories.filter((c) => c.bytes > 0) ?? [];
-  const overQuota = quotaBytes !== null && usedBytes > quotaBytes;
-  const hasQuotaComposition = subscription.included_storage_bytes !== null || subscription.package_storage_bytes > 0;
 
   return (
     <div className="mobile-section">
@@ -247,29 +250,8 @@ export function MobileTenantSubscription({ initialTenant }: { initialTenant: Ten
         />
       </div>
 
-      {overQuota || categories.length > 0 || hasQuotaComposition ? (
-      <MobileGroupCard label={t("storageEyebrow")}>
-        {overQuota ? <MobileListRow label={t("quotaExceeded")} trailing={<Badge variant="danger">{formatFileSize(usedBytes - quotaBytes!)}</Badge>} /> : null}
-        {categories.map((category) => (
-          <MobileListRow
-            key={category.key}
-            leading={<span className="storage-legend-dot" style={{ background: CATEGORY_COLORS[category.key] }} />}
-            label={
-              <span className="mobile-row-stack">
-                <span className="mobile-row-title">{storageLabels[category.key]}</span>
-                <span className="mobile-row-meta mobile-row-meta-wrap">{storageHints[category.key]}</span>
-              </span>
-            }
-            value={formatFileSize(category.bytes)}
-          />
-        ))}
-        {hasQuotaComposition ? (
-          <div className="mobile-tenant-quota-note">
-            <StorageQuotaComposition planStorageBytes={subscription.included_storage_bytes} packageStorageBytes={subscription.package_storage_bytes} />
-          </div>
-        ) : null}
-      </MobileGroupCard>
-      ) : null}
+      {/* 1.11: Aufteilung, Kontingent, Verlauf mit Prognose, Abspielkopien und Papierkorb */}
+      <TenantStorageTab subscription={subscription} storageUsage={storageUsage} canManageMedia={canManageMedia} canOpenTrash={canOpenTrash} />
 
       <MobileGroupCard label={t("includedModulesEyebrow")}>
         {subscription.features.length === 0 ? (

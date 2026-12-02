@@ -21,8 +21,9 @@ import { DocsLink, HelpPopover } from "@/components/ui/help-popover";
 import { Tabs } from "@/components/ui/tabs";
 import type { NavIconKey } from "@/components/ui/nav-icons";
 import { colorForUser, initials } from "@/components/protocol/collaboration-presence";
-import { MediaSettingsSection } from "@/components/settings/media-settings";
-import { CATEGORY_COLORS, categoryHints, categoryLabels, StorageQuotaComposition } from "@/components/storage/storage-usage-view";
+import { STORAGE_WARN_RATIO, storageShare, TenantStorageTab } from "@/components/settings/tenant-storage-tab";
+import { StatusBanner } from "@/components/ui/status-banner";
+import { CATEGORY_COLORS, categoryLabels, StorageQuotaComposition } from "@/components/storage/storage-usage-view";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatFileSize, formatPercentNumber, formatRappen } from "@/lib/utils/format";
 import { featureDescription, featureName } from "@/lib/feature-labels";
@@ -33,6 +34,8 @@ type Props = {
   initialTenant: TenantSummary;
   /** settings.manage: Video-Einstellung «Abspielkopien speichern» im Speicherbereich (1.8). */
   canManageMedia?: boolean;
+  /** files.manage oder photos.manage: «Papierkorb öffnen» im Reiter Speicher (1.11). */
+  canOpenTrash?: boolean;
 };
 
 export const FEATURE_ICONS: Record<string, NavIconKey> = {
@@ -114,13 +117,14 @@ export function SubscriptionDiscountNote({ subscription, className }: { subscrip
   );
 }
 
-type SubscriptionTab = "subscription" | "invoices";
+type SubscriptionTab = "subscription" | "storage" | "invoices";
 
 /**
  * Inhalt von /tenant-settings/abo: Reiter «Abo & Nutzung» (Kennzahlen, Kostenaufstellung, Nutzer,
- * Speicher) und «Rechnungen» (?tab=invoices, Forderungen des Betreibers mit Seitenpanel).
+ * Speicher-Karte), «Speicher» (?tab=storage, 1.11: Aufteilung, Kontingent, Verlauf mit Prognose,
+ * Abspielkopien) und «Rechnungen» (?tab=invoices, Forderungen des Betreibers mit Seitenpanel).
  */
-export function TenantSubscriptionView({ initialTenant, canManageMedia = false }: Props) {
+export function TenantSubscriptionView({ initialTenant, canManageMedia = false, canOpenTrash = false }: Props) {
   const t = useTranslations("tenantSettings");
   const router = useRouter();
   const pathname = usePathname();
@@ -129,12 +133,13 @@ export function TenantSubscriptionView({ initialTenant, canManageMedia = false }
   const charges = useTenantCharges(initialTenant.id);
   const [chargeFilter, setChargeFilter] = useState<ChargeFilter>("all");
   const [selectedChargeId, setSelectedChargeId] = useState<string | null>(null);
-  const tab: SubscriptionTab = searchParams.get("tab") === "invoices" ? "invoices" : "subscription";
+  const tabParam = searchParams.get("tab");
+  const tab: SubscriptionTab = tabParam === "invoices" || tabParam === "storage" ? tabParam : "subscription";
   const selectedCharge = charges?.items.find((charge) => charge.id === selectedChargeId) ?? null;
 
   function selectTab(next: SubscriptionTab) {
     const params = new URLSearchParams(searchParams.toString());
-    if (next === "invoices") params.set("tab", "invoices");
+    if (next !== "subscription") params.set("tab", next);
     else params.delete("tab");
     const query = params.toString();
     router.replace((query ? `${pathname}?${query}` : pathname) as Route, { scroll: false });
@@ -189,11 +194,16 @@ export function TenantSubscriptionView({ initialTenant, canManageMedia = false }
                   <PlanBreakdown subscription={subscription} />
                   <div className="tenant-abo-side">
                     <UsersCard subscription={subscription} tenantUsers={tenantUsers} />
-                    <StorageCard subscription={subscription} storageUsage={storageUsage} canManageMedia={canManageMedia} />
+                    <StorageCard subscription={subscription} storageUsage={storageUsage} onShowDetails={() => selectTab("storage")} />
                   </div>
                 </div>
               </div>
             ),
+          },
+          {
+            id: "storage",
+            label: t("abo.tabs.storage"),
+            content: <TenantStorageTab subscription={subscription} storageUsage={storageUsage} canManageMedia={canManageMedia} canOpenTrash={canOpenTrash} />,
           },
           {
             id: "invoices",
@@ -445,30 +455,39 @@ function UsersCard({ subscription, tenantUsers }: { subscription: TenantSubscrip
   );
 }
 
-function StorageCard({ subscription, storageUsage, canManageMedia }: { subscription: TenantSubscription; storageUsage: StorageUsageRead | null; canManageMedia: boolean }) {
+/**
+ * Speicher-Karte der Übersicht: Summe, Balken je Kategorie, die drei grössten Kategorien und ein
+ * Hinweis, wenn das Kontingent fast voll ist. Details (alle Kategorien, Verlauf, Abspielkopien)
+ * stehen im Reiter «Speicher».
+ */
+function StorageCard({ subscription, storageUsage, onShowDetails }: { subscription: TenantSubscription; storageUsage: StorageUsageRead | null; onShowDetails: () => void }) {
   const t = useTranslations("tenantSettings");
   const tStorage = useTranslations("storage");
-  const storageHints = categoryHints(tStorage);
+  const locale = useLocale();
   const storageLabels = categoryLabels(tStorage);
   const usedBytes = storageUsage?.total_bytes ?? subscription.storage_used_bytes ?? 0;
   const quotaBytes = storageUsage?.quota_bytes ?? null;
+  const share = storageShare(usedBytes, quotaBytes);
+  const nearlyFull = share !== null && share >= STORAGE_WARN_RATIO;
+  const top = (storageUsage?.categories ?? []).filter((c) => c.bytes > 0).sort((a, b) => b.bytes - a.bytes).slice(0, 3);
   return (
     <section className="card grid tenant-usage-storage-card">
       <div className="tenant-usage-card-head">
         <div className="eyebrow">{t("storageEyebrow")}</div>
-        {quotaBytes !== null && usedBytes > quotaBytes ? (
-          <Badge variant="danger">{t("quotaExceeded")}</Badge>
-        ) : (
-          <span className="muted tenant-usage-note">{quotaBytes !== null ? t("quotaLabel", { size: formatFileSize(quotaBytes) }) : t("noQuotaSet")}</span>
-        )}
+        <button type="button" className="tenant-usage-link tenant-usage-link-button" onClick={onShowDetails}>
+          {t("storageTab.detailsLink")}
+        </button>
       </div>
       <div>
-        <span className="tenant-usage-big-number">{formatFileSize(usedBytes)}</span>
-        <span className="tenant-usage-big-number-unit">{t("used")}</span>
+        <span className={`tenant-usage-big-number${nearlyFull ? " tenant-storage-warn-text" : ""}`}>{formatFileSize(usedBytes, locale)}</span>
+        <span className="tenant-usage-big-number-unit">
+          {quotaBytes !== null ? t("storageTab.usedOf", { size: formatFileSize(quotaBytes, locale) }) : t("used")}
+        </span>
+        {share !== null && share > 1 ? <Badge variant="danger">{t("quotaExceeded")}</Badge> : null}
       </div>
-      {storageUsage && storageUsage.categories.some((c) => c.bytes > 0) ? (
+      {storageUsage && top.length > 0 ? (
         <>
-          <div className="storage-usage-bar">
+          <div className="storage-usage-bar" aria-hidden="true">
             {storageUsage.categories
               .filter((c) => c.bytes > 0)
               .map((category) => (
@@ -476,29 +495,20 @@ function StorageCard({ subscription, storageUsage, canManageMedia }: { subscript
                   key={category.key}
                   className="storage-usage-segment"
                   style={{ width: `${(category.bytes / Math.max(storageUsage.total_bytes, quotaBytes ?? 0)) * 100}%`, background: CATEGORY_COLORS[category.key] }}
-                  title={`${storageLabels[category.key]}: ${formatFileSize(category.bytes)}`}
                 />
               ))}
           </div>
-          <div className="tenant-usage-note">
-            <StorageQuotaComposition planStorageBytes={subscription.included_storage_bytes} packageStorageBytes={subscription.package_storage_bytes} />
-          </div>
-          <div className="grid tenant-storage-legend">
-            {storageUsage.categories
-              .filter((c) => c.bytes > 0)
-              .map((category) => (
-                <div key={category.key}>
-                  <div className="tenant-storage-legend-row">
-                    <span>
-                      <span className="storage-legend-dot" style={{ background: CATEGORY_COLORS[category.key] }} />
-                      {storageLabels[category.key]}
-                    </span>
-                    <span>{formatFileSize(category.bytes)}</span>
-                  </div>
-                  <div className="muted tenant-storage-legend-hint">{storageHints[category.key]}</div>
-                </div>
-              ))}
-          </div>
+          <ul className="tenant-storage-top" aria-label={t("storageTab.topLabel")}>
+            {top.map((category) => (
+              <li key={category.key}>
+                <span>
+                  <span className="storage-legend-dot" style={{ background: CATEGORY_COLORS[category.key] }} />
+                  {storageLabels[category.key]}
+                </span>
+                <span className="muted">{formatFileSize(category.bytes, locale)}</span>
+              </li>
+            ))}
+          </ul>
         </>
       ) : (
         <>
@@ -506,10 +516,13 @@ function StorageCard({ subscription, storageUsage, canManageMedia }: { subscript
           <div className="muted tenant-usage-note tenant-usage-inline-note">
             <StorageQuotaComposition planStorageBytes={subscription.included_storage_bytes} packageStorageBytes={subscription.package_storage_bytes} />
             {usedBytes === 0 ? <span className="tenant-usage-no-files">{t("noFilesYet")}</span> : null}
+            {quotaBytes === null ? <span>{t("noQuotaSet")}</span> : null}
           </div>
         </>
       )}
-      {canManageMedia ? <MediaSettingsSection /> : null}
+      {nearlyFull && quotaBytes !== null ? (
+        <StatusBanner tone="warning" message={t("storageTab.nearlyFullHint", { size: formatFileSize(Math.max(quotaBytes - usedBytes, 0), locale) })} />
+      ) : null}
     </section>
   );
 }

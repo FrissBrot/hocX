@@ -17,7 +17,7 @@ export default async function TenantSubscriptionPage({ searchParams }: { searchP
   return (
     <AppShell initialSession={session}>
       <ResponsiveView
-        mobile={<MobileTenantSettings title={tTenant("pageTitle")}><MobileTenantSubscription initialTenant={tenant} /></MobileTenantSettings>}
+        mobile={<MobileTenantSettings title={tTenant("pageTitle")}><MobileTenantSubscription initialTenant={tenant} canManageMedia={can(session, "settings.manage")} canOpenTrash={can(session, "files.manage") || can(session, "photos.manage")} /></MobileTenantSettings>}
         desktop={
           <>
           <section className="panel">
@@ -28,7 +28,7 @@ export default async function TenantSubscriptionPage({ searchParams }: { searchP
                   <p className="muted">{tSettings("hub.cards.subscriptionAndUsage.description")}</p>
                 </div>
               </div>
-              <TenantSubscriptionView initialTenant={tenant} canManageMedia={can(session, "settings.manage")} />
+              <TenantSubscriptionView initialTenant={tenant} canManageMedia={can(session, "settings.manage")} canOpenTrash={can(session, "files.manage") || can(session, "photos.manage")} />
             </div>
           </section>
           </>

@@ -109,6 +109,10 @@ class Settings(BaseSettings):
     upload_root: str = "/app/storage/uploads"
     thumbnail_root: str = "/app/storage-local/thumbnails"
     abgabebox_storage_root: str = "/app/abgabebox-storage"
+    # Kapazität des lokalen S3 (Platte unter dem Garage-Datenpfad) für die Speicher-Übersicht im
+    # Adminportal (1.11). Garage meldet sie nur über seine interne Admin-API, darum vom Betreiber
+    # gesetzt; 0 = «nicht konfiguriert» (Hinweis statt Schätzung). Bei externem S3 ungenutzt.
+    storage_capacity_bytes: int = Field(default=0, ge=0)
     abgabebox_base_url: str = "https://upload.example.com"
     traefik_domain: str | None = None
     traefik_abgabebox_domain: str | None = None

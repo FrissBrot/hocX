@@ -222,3 +222,13 @@ class StorageOverviewRead(BaseModel):
 
 class GenerationPurgeRequest(BaseModel):
     confirmation: str = Field(min_length=1, max_length=40)
+
+
+class StorageUsageSettingsWrite(BaseModel):
+    """Werte der Speicher-Übersicht (1.11): Preis je TB und Monat bei externem S3 (Rappen je TB = 10^12 Bytes, leer =
+    nicht eingetragen), Faktor für den Hinweis «mehr verkauft als vorhanden», Reichweite in Tagen,
+    ab der ein Hinweis erscheint."""
+
+    price_rp_per_tb_month: int | None = Field(default=None, ge=0, le=100_000_000)
+    oversell_factor: float = Field(ge=0.5, le=20)
+    runway_warn_days: int = Field(ge=7, le=730)
