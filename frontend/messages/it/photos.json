@@ -638,6 +638,13 @@
       "saved": "Data dello scatto salvata",
       "kicker": "Data dello scatto · {source}"
     },
+    "importProvider": {
+      "microsoft": "OneDrive / SharePoint",
+      "dropbox": "Dropbox",
+      "webdav": "WebDAV",
+      "google_drive": "Google Drive",
+      "google_photos": "Google Foto"
+    },
     "importJobLink": "tramite importazione file da {provider} ({count, plural, one {1 file} other {# file}}) ›",
     "importJobLinkNoProvider": "tramite importazione file ({count, plural, one {1 file} other {# file}}) ›",
     "originCloudImport": "Importazione cloud ({provider})",

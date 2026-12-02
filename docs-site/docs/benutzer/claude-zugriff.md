@@ -56,15 +56,17 @@ Unter *Mein Profil › Verbindungen*, Block *Claude* (noch ohne Verbindung: *Ein
       Tag-Filter von Claude mit Namensmaskierung nicht verfügbar; die Tags der Verbindung gelten weiter.
     - **Fotos:** Alben und/oder einzelne Fotos; Quelle, Tags und Zeitraum grenzen weiter ein.
       Claude bekommt verkleinerte Bilder (1024 px) ohne Standort und Kamera. Originale nur mit
-      eigenem Schalter. Fotos aus Cloud-Importen (Google, Microsoft, Dropbox, WebDAV) sind dabei,
-      ausser der Schalter «Aus Cloud-Importen ausschliessen» ist an (seit 1.10.2).
+      eigenem Schalter. Fotos aus Cloud-Importen (Google, Microsoft, Dropbox, WebDAV) sind
+      standardmässig blockiert; freigeben nur ausdrücklich mit dem Schalter «Cloud-Importe … freigeben»
+      (seit 1.10.2, gilt als Erweitern; bei Google schränken Googles API-Bedingungen die Weitergabe an
+      KI-Dienste ein, das verantwortet der Verein).
     - **Pendenzen:** standardmässig nur offene; wahlweise nur eigene und nach Tags. Bussen und
       Pendenzen aus Protokoll-Entwürfen sind nie dabei.
     - **Termine:** Zeitraum und Termin-Tags. Personenlisten (Leitung, Teilnehmende) gehen nie an
       Claude, nur ihre Anzahl.
     - **Dateien:** Quelle, Tags, Zeitraum und/oder einzelne Dateien. Claude bekommt nur den Text der
       Dokumente, nie die Originaldatei; Protokoll-PDFs sind nie dabei. Dateien aus Cloud-Importen sind
-      dabei, ausser der Schalter «Aus Cloud-Importen ausschliessen» ist an (seit 1.10.2).
+      standardmässig blockiert, Freigabe wie bei den Fotos.
     - **Abgaben:** nur einzeln gewählte Abgaben (es gibt kein «alle»). Fotos verkleinert,
       Dokumente als Text. Die Inhalte stammen oft von Personen ausserhalb des Vereins.
     - In allen Bereichen mit Texten ist *Personennamen ausblenden* standardmässig an.

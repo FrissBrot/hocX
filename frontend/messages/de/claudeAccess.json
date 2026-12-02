@@ -9,8 +9,8 @@
   },
   "areaDescriptions": {
     "protocols": "Abgeschlossene Protokolle als Text, ohne Bussen und Finanzen. Entwürfe nie.",
-    "photos": "Fotos verkleinert (1024 px) und ohne Standort, Kamera und Seriennummer.",
-    "files": "Text von Dokumenten (PDF, Word …), nie die Originaldatei.",
+    "photos": "Fotos verkleinert (1024 px) und ohne Standort, Kamera und Seriennummer. Cloud-Importe standardmässig blockiert.",
+    "files": "Text von Dokumenten (PDF, Word …), nie die Originaldatei. Cloud-Importe standardmässig blockiert.",
     "submissions": "Einzeln gewählte Abgaben der Abgabebox. Inhalte stammen oft von Personen ausserhalb des Vereins.",
     "todos": "Pendenzen ohne Bussen; Pendenzen aus Protokoll-Entwürfen nie.",
     "events": "Termine mit Zeit, Ort und Beschreibung, ohne Personenlisten."
@@ -47,7 +47,8 @@
     "tags": "Tags: {names}",
     "photoCount": "{count, plural, one {# einzeln gewähltes Foto} other {# einzeln gewählte Fotos}}",
     "originals": "Originale erlaubt (ohne Standort, Seriennummer und Besitzer)",
-    "noCloudImports": "Ohne Cloud-Importe",
+    "cloudBlocked": "Cloud-Importe: blockiert",
+    "cloudReleased": "Cloud-Importe: freigegeben",
     "previewOnly": "Nur verkleinerte Bilder",
     "allPhotos": "Alle eigenen Fotos des Vereins",
     "textOnly": "Nur Text, nie die Originaldatei",
@@ -120,7 +121,6 @@
       "originals": "Originale in voller Auflösung erlauben",
       "originalsHelp": "Für Gestaltungsaufgaben: Claude darf das Original laden, ohne Standort, Seriennummer und Besitzer. Eigenes Tageslimit, jeder Abruf steht im Protokoll.",
       "originalsNotAllowed": "Der Verein erlaubt keine Originale. Claude sieht nur verkleinerte Bilder.",
-      "excludeCloudImportsHelp": "Ohne Fotos, die aus Google Fotos/Drive, OneDrive/SharePoint, Dropbox oder WebDAV importiert wurden. Standard: aus – importierte Fotos gehören zur Ablage des Vereins.",
       "narrow": "Weiter eingrenzen (gilt für alle Fotos oben):"
     },
     "todos": {
@@ -162,8 +162,7 @@
       "selectedCount": "{count, plural, one {# Datei einzeln gewählt} other {# Dateien einzeln gewählt}}",
       "unknownPhoto": "Gewählte Datei",
       "remove": "{name} entfernen",
-      "sourcesHelp": "Abgaben (Quelle «Abgabebox») kommen nur aus den im Bereich Abgaben gewählten Abgaben.",
-      "excludeCloudImportsHelp": "Ohne Dateien, die aus Google Drive, OneDrive/SharePoint, Dropbox oder WebDAV importiert wurden. Standard: aus – importierte Dateien gehören zur Ablage des Vereins."
+      "sourcesHelp": "Abgaben (Quelle «Abgabebox») kommen nur aus den im Bereich Abgaben gewählten Abgaben."
     },
     "submissions": {
       "legend": "Abgaben",
@@ -174,7 +173,14 @@
       "required": "Wähle mindestens eine Abgabe.",
       "maskHelp": "Ersetzt bekannte Namen in Bezeichnungen, Dateinamen und Text."
     },
-    "excludeCloudImports": "Aus Cloud-Importen ausschliessen"
+    "cloudImports": {
+      "statusBlocked": "Cloud-Importe: blockiert. Fotos und Dateien, die aus Google, Microsoft, Dropbox oder WebDAV importiert wurden, gehen nicht an Claude.",
+      "statusReleased": "Cloud-Importe: freigegeben. Claude kann auch Fotos und Dateien abrufen, die aus Google, Microsoft, Dropbox oder WebDAV importiert wurden.",
+      "release": "Cloud-Importe (Google, Microsoft, Dropbox, WebDAV) freigeben",
+      "releaseHelp": "Standard: blockiert. Freigeben gilt als Erweitern der Verbindung (Bestätigung nötig, Hinweis-Mail).",
+      "warning": "Achtung: Importierte Fotos und Dateien können Personendaten Dritter enthalten. Gib sie nur frei, wenn der Verein damit einverstanden ist.",
+      "googleWarning": "Google: Die API-Bedingungen von Google («Limited Use») schränken die Weitergabe von Daten aus Google Drive und Google Fotos an KI-Dienste ein. Gibst du sie frei, verantwortet das der Verein selbst."
+    }
   },
   "wizard": {
     "title": "Claude verbinden",

@@ -15,9 +15,9 @@ class ConnectorPhotoScope:
     album_ids: tuple[uuid.UUID, ...] = ()
     file_ids: tuple[uuid.UUID, ...] = ()
     # Aus Cloud-Diensten (Google, Microsoft, Dropbox, WebDAV) importierte Dateien ausschliessen:
-    # Schalter der Verbindung (Fotos/Dateien, Standard aus - Nutzer-Entscheid 1.10.2: die
-    # Organisation importiert ihre eigenen Daten). ZIP-/Ordner-Importe sind eigene Uploads.
-    exclude_cloud_imports: bool = False
+    # Standard blockiert; die Verbindung kann sie ausdrücklich freigeben (Fotos/Dateien, 1.10.2;
+    # Datenschutzerklärung, Google API Limited Use). ZIP-/Ordner-Importe sind eigene Uploads.
+    exclude_cloud_imports: bool = True
     # Quelle «Abgabebox» nur aus diesen Aufträgen (interne IDs; die einzeln gewählten Abgaben der
     # Verbindung, Security-Review 1.10 M2). None = keine zusätzliche Einschränkung.
     submission_assignment_ids: tuple[int, ...] | None = None

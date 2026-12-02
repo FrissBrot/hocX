@@ -125,12 +125,19 @@ describe("PhotoFilterEditor", () => {
     expect(screen.getByText("Abgabebox: nur aus den unter Abgaben gewählten Abgaben: Lagerfotos, Elternbriefe")).toBeInTheDocument();
   });
 
-  it("cloud imports are included by default and can be excluded per connection (1.10.2)", () => {
-    const { onChange } = renderEditor();
-    const toggle = screen.getByRole("switch", { name: /Aus Cloud-Importen ausschliessen/ });
+  it("cloud imports are blocked by default, visibly, and released only explicitly with warnings (1.10.2)", () => {
+    const { onChange, unmount } = renderEditor();
+    expect(screen.getByText(/^Cloud-Importe: blockiert\./)).toBeInTheDocument();
+    const toggle = screen.getByRole("switch", { name: /Cloud-Importe \(Google, Microsoft, Dropbox, WebDAV\) freigeben/ });
     expect(toggle).not.toBeChecked();
+    expect(screen.queryByText(/Limited Use/)).not.toBeInTheDocument();
     fireEvent.click(toggle);
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ exclude_cloud_imports: true }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ exclude_cloud_imports: false }));
+    unmount();
+    renderEditor({ ...defaultPhotoFilter(), exclude_cloud_imports: false });
+    expect(screen.getByText(/^Cloud-Importe: freigegeben\./)).toBeInTheDocument();
+    expect(screen.getByText(/Limited Use/)).toBeInTheDocument();
+    expect(screen.getByText(/Personendaten Dritter/)).toBeInTheDocument();
   });
 
   it("shows no submission hint without the submission-box source", () => {
@@ -199,8 +206,9 @@ describe("Filter der Bereiche von 1.10", () => {
     const onChange = vi.fn();
     render(<FileFilterEditor value={defaultFileFilter()} onChange={onChange} options={{ file_sources: ["gallery_upload"], file_tags: [] }} forceMask={false} />);
     expect(screen.getByText(/nur den Text von Dokumenten/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("switch", { name: /Aus Cloud-Importen ausschliessen/ }));
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ exclude_cloud_imports: true }));
+    expect(screen.getByText(/^Cloud-Importe: blockiert\./)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: /Cloud-Importe \(Google, Microsoft, Dropbox, WebDAV\) freigeben/ }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ exclude_cloud_imports: false }));
     onChange.mockClear();
     fireEvent.change(screen.getByPlaceholderText("Dateien suchen"), { target: { value: "beri" } });
     await act(async () => {

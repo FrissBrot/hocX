@@ -9,8 +9,8 @@
   },
   "areaDescriptions": {
     "protocols": "Finalised minutes as text, without fines and finances. Never drafts.",
-    "photos": "Photos reduced (1024 px) and without location, camera and serial number.",
-    "files": "Text of documents (PDF, Word …), never the original file.",
+    "photos": "Photos reduced (1024 px) and without location, camera and serial number. Cloud imports blocked by default.",
+    "files": "Text of documents (PDF, Word …), never the original file. Cloud imports blocked by default.",
     "submissions": "Individually selected submissions from the submission box. Content often comes from people outside the club.",
     "todos": "To-dos without fines; never to-dos from draft minutes.",
     "events": "Events with time, place and description, without lists of people."
@@ -47,7 +47,8 @@
     "tags": "Tags: {names}",
     "photoCount": "{count, plural, one {# individually selected photo} other {# individually selected photos}}",
     "originals": "Originals allowed (without location, serial number and owner)",
-    "noCloudImports": "Without cloud imports",
+    "cloudBlocked": "Cloud imports: blocked",
+    "cloudReleased": "Cloud imports: released",
     "previewOnly": "Reduced images only",
     "allPhotos": "All of the organisation's own photos",
     "textOnly": "Text only, never the original file",
@@ -120,7 +121,6 @@
       "originals": "Allow originals in full resolution",
       "originalsHelp": "For design tasks: Claude may load the original, without location, serial number and owner. Separate daily limit, every access is logged.",
       "originalsNotAllowed": "The organisation does not allow originals. Claude only sees reduced images.",
-      "excludeCloudImportsHelp": "Without photos imported from Google Photos/Drive, OneDrive/SharePoint, Dropbox or WebDAV. Default: off – imported photos belong to the club's file storage.",
       "narrow": "Narrow further (applies to all photos above):"
     },
     "todos": {
@@ -162,8 +162,7 @@
       "selectedCount": "{count, plural, one {# file selected individually} other {# files selected individually}}",
       "unknownPhoto": "Selected file",
       "remove": "Remove {name}",
-      "sourcesHelp": "Submissions (source “submission box”) only come from the submissions selected in the Submissions area.",
-      "excludeCloudImportsHelp": "Without files imported from Google Drive, OneDrive/SharePoint, Dropbox or WebDAV. Default: off – imported files belong to the club's file storage."
+      "sourcesHelp": "Submissions (source “submission box”) only come from the submissions selected in the Submissions area."
     },
     "submissions": {
       "legend": "Submissions",
@@ -174,7 +173,14 @@
       "required": "Select at least one submission.",
       "maskHelp": "Replaces known names in labels, file names and text."
     },
-    "excludeCloudImports": "Exclude cloud imports"
+    "cloudImports": {
+      "statusBlocked": "Cloud imports: blocked. Photos and files imported from Google, Microsoft, Dropbox or WebDAV are not sent to Claude.",
+      "statusReleased": "Cloud imports: released. Claude can also retrieve photos and files imported from Google, Microsoft, Dropbox or WebDAV.",
+      "release": "Release cloud imports (Google, Microsoft, Dropbox, WebDAV)",
+      "releaseHelp": "Default: blocked. Releasing counts as widening the connection (confirmation required, notification email).",
+      "warning": "Caution: imported photos and files may contain personal data of third parties. Only release them if the club agrees.",
+      "googleWarning": "Google: Google's API terms («Limited Use») restrict passing data from Google Drive and Google Photos to AI services. If you release them, the club is responsible for doing so."
+    }
   },
   "wizard": {
     "title": "Connect Claude",

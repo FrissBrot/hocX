@@ -638,6 +638,13 @@
       "saved": "Aufnahmedatum gespeichert",
       "kicker": "Aufnahmedatum · {source}"
     },
+    "importProvider": {
+      "microsoft": "OneDrive / SharePoint",
+      "dropbox": "Dropbox",
+      "webdav": "WebDAV",
+      "google_drive": "Google Drive",
+      "google_photos": "Google Fotos"
+    },
     "importJobLink": "über Datei-Import aus {provider} ({count, plural, one {1 Datei} other {# Dateien}}) ›",
     "importJobLinkNoProvider": "über Datei-Import ({count, plural, one {1 Datei} other {# Dateien}}) ›",
     "originCloudImport": "Cloud-Import ({provider})",

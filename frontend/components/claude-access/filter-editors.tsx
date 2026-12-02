@@ -184,12 +184,7 @@ export function PhotoFilterEditor({
         label={t("photos.originals")}
         help={originalsAllowed ? t("photos.originalsHelp") : t("photos.originalsNotAllowed")}
       />
-      <ClaudeSwitch
-        checked={value.exclude_cloud_imports}
-        onChange={(checked) => onChange({ ...value, exclude_cloud_imports: checked })}
-        label={t("excludeCloudImports")}
-        help={t("photos.excludeCloudImportsHelp")}
-      />
+      <CloudImportControl blocked={value.exclude_cloud_imports} onChange={(exclude_cloud_imports) => onChange({ ...value, exclude_cloud_imports })} />
     </fieldset>
   );
 }
@@ -303,6 +298,20 @@ function ItemPicker({
 }
 
 /** Namensmaskierung eines Bereichs (Standard an, vom Verein erzwingbar). */
+/** Cloud-Importe (Google, Microsoft, Dropbox, WebDAV): standardmässig blockiert, gut sichtbar mit
+ *  fester Statuszeile; Freigabe nur ausdrücklich, mit Warnung und Google-Hinweis (1.10.2). */
+function CloudImportControl({ blocked, onChange }: { blocked: boolean; onChange: (blocked: boolean) => void }) {
+  const t = useTranslations("claudeAccess.filters.cloudImports");
+  return (
+    <div className="section-stack">
+      <p className="claude-filter-fixed">{blocked ? t("statusBlocked") : t("statusReleased")}</p>
+      <ClaudeSwitch checked={!blocked} onChange={(released) => onChange(!released)} label={t("release")} help={t("releaseHelp")} />
+      {blocked ? null : <StatusBanner tone="warning" message={t("warning")} />}
+      {blocked ? null : <StatusBanner tone="warning" message={t("googleWarning")} />}
+    </div>
+  );
+}
+
 /** Quelle «Abgabebox» bei Fotos/Dateien liefert nur Dateien der unter «Abgaben» gewählten Abgaben
  *  (Backend: submissions.scope_for_sources, Security-Review 1.10 M2) - das sagt dieser Hinweis (1.10.2). */
 function SubmissionSourceHint({ sources, names }: { sources: string[]; names: string[] }) {
@@ -414,7 +423,7 @@ export function EventFilterEditor({ value, onChange, tags, forceMask }: {
   );
 }
 
-/** Dateien: nur Dokumente als Text; Quelle, Tags, Zeitraum und/oder Einzelauswahl; Cloud-Importe nie. */
+/** Dateien: nur Dokumente als Text; Quelle, Tags, Zeitraum und/oder Einzelauswahl; Cloud-Importe standardmässig blockiert. */
 export function FileFilterEditor({ value, onChange, options, forceMask, submissionNames = [] }: {
   value: FileFilter;
   onChange: (next: FileFilter) => void;
@@ -424,7 +433,6 @@ export function FileFilterEditor({ value, onChange, options, forceMask, submissi
   submissionNames?: string[];
 }) {
   const t = useTranslations("claudeAccess.filters.files");
-  const tFilters = useTranslations("claudeAccess.filters");
   const sourceLabel = useSourceLabel();
   const sourceOptions = useMemo<StringOption[]>(
     () => (options.file_sources ?? []).map((code) => ({ id: code, name: sourceLabel(code) })),
@@ -460,12 +468,7 @@ export function FileFilterEditor({ value, onChange, options, forceMask, submissi
           onChange={(tags_any) => onChange({ ...value, tags_any })} />
       </div>
       <SubmissionSourceHint sources={value.sources} names={submissionNames} />
-      <ClaudeSwitch
-        checked={value.exclude_cloud_imports}
-        onChange={(checked) => onChange({ ...value, exclude_cloud_imports: checked })}
-        label={tFilters("excludeCloudImports")}
-        help={t("excludeCloudImportsHelp")}
-      />
+      <CloudImportControl blocked={value.exclude_cloud_imports} onChange={(exclude_cloud_imports) => onChange({ ...value, exclude_cloud_imports })} />
       <DateRange from={value.date_from} to={value.date_to} onChange={(date_from, date_to) => onChange({ ...value, date_from, date_to })} />
       <MaskSwitch value={value.mask_names} forceMask={forceMask} onChange={(mask_names) => onChange({ ...value, mask_names })} help={t("maskHelp")} />
     </fieldset>

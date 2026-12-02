@@ -63,9 +63,10 @@ class PhotoFilter(_DateRange):
     sources: list[PhotoSource] = Field(default_factory=list, max_length=3)
     tags_any: list[Tag] = Field(default_factory=list, max_length=50)
     allow_originals: bool = False
-    # Fotos aus Cloud-Importen (Google, Microsoft, Dropbox, WebDAV) ausschliessen - Schalter je
-    # Verbindung, Standard aus: die Organisation importiert ihre eigenen Daten (Nutzer-Entscheid 1.10.2)
-    exclude_cloud_imports: bool = False
+    # Fotos aus Cloud-Importen (Google, Microsoft, Dropbox, WebDAV): standardmässig blockiert, auch für
+    # gespeicherte Verbindungen ohne Feld; Freigabe nur ausdrücklich je Verbindung (Erweitern mit
+    # Step-up). Nutzer-Entscheid 1.10.2; Google API Limited Use beachten (Rechtstexte).
+    exclude_cloud_imports: bool = True
 
 
 class TodoFilter(_Strict):
@@ -88,13 +89,14 @@ class EventFilter(_DateRange):
 
 class FileFilter(_DateRange):
     """Dateien (1.10, Entscheid 10): Quelle, Tags (ODER), Zeitraum UND/ODER einzeln gewählte Dateien.
-    Nur Nicht-Bilder (Bilder: Bereich Fotos). Cloud-Importe nur ohne ``exclude_cloud_imports`` (1.10.2)."""
+    Nur Nicht-Bilder (Bilder: Bereich Fotos). Cloud-Importe standardmässig blockiert, Freigabe per
+    ``exclude_cloud_imports=False`` (1.10.2)."""
 
     sources: list[FileSource] = Field(default_factory=list, max_length=4)
     tags_any: list[Tag] = Field(default_factory=list, max_length=50)
     file_ids: list[uuid.UUID] = Field(default_factory=list, max_length=500)
     mask_names: bool = True
-    exclude_cloud_imports: bool = False
+    exclude_cloud_imports: bool = True
 
 
 class SubmissionFilter(_Strict):

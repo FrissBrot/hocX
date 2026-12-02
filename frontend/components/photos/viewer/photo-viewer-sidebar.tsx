@@ -289,7 +289,7 @@ function PhotoMeter({ label, value, fraction, tone, title }: { label: string; va
  *  dann zeigt «Herkunft» «Cloud-Import (…)» statt «Direkt hochgeladen» (1.10.2). */
 export function useUploadJobTexts(job: UploadJobOfFile | null): { linkText: string | null; provider: string | null } {
   const t = useTranslations("photos.viewer");
-  const tProvider = useTranslations("fileImport.source.providerShort");
+  const tProvider = useTranslations("photos.viewer.importProvider");
   if (!job) return { linkText: null, provider: null };
   if (job.channel !== "cloud_import") {
     return { linkText: t(job.reconstructed ? "uploadJobLinkReconstructed" : "uploadJobLink", { count: job.uploaded_count }), provider: null };

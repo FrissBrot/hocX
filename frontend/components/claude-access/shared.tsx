@@ -137,7 +137,7 @@ export function ConfigSummaryList({ summary, compact = false }: { summary: Claud
       lines.unshift(t("summary.allPhotos"));
     }
     lines.push(f.allow_originals ? t("summary.originals") : t("summary.previewOnly"));
-    if (f.exclude_cloud_imports) lines.push(t("summary.noCloudImports"));
+    lines.push(f.exclude_cloud_imports === false ? t("summary.cloudReleased") : t("summary.cloudBlocked"));
     blocks.push({ area: "photos", lines });
   }
   if (summary.files) {
@@ -150,7 +150,7 @@ export function ConfigSummaryList({ summary, compact = false }: { summary: Claud
     if (d.tags_any.length > 0) lines.push(t("summary.tags", { names: d.tags_any.join(", ") }));
     const range = rangeText(t, d.date_from, d.date_to);
     if (range) lines.push(range);
-    if (d.exclude_cloud_imports) lines.push(t("summary.noCloudImports"));
+    lines.push(d.exclude_cloud_imports === false ? t("summary.cloudReleased") : t("summary.cloudBlocked"));
     lines.push(d.mask_names ? t("summary.masked") : t("summary.unmasked"));
     blocks.push({ area: "files", lines });
   }

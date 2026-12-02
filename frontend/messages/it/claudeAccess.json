@@ -9,8 +9,8 @@
   },
   "areaDescriptions": {
     "protocols": "Verbali conclusi come testo, senza multe né finanze. Mai le bozze.",
-    "photos": "Foto ridotte (1024 px) e senza luogo, fotocamera e numero di serie.",
-    "files": "Testo dei documenti (PDF, Word …), mai il file originale.",
+    "photos": "Foto ridotte (1024 px) e senza luogo, fotocamera e numero di serie. Importazioni cloud bloccate per impostazione predefinita.",
+    "files": "Testo dei documenti (PDF, Word …), mai il file originale. Importazioni cloud bloccate per impostazione predefinita.",
     "submissions": "Consegne della casella di consegna scelte singolarmente. I contenuti provengono spesso da persone esterne all’associazione.",
     "todos": "Compiti senza multe; mai compiti provenienti da bozze di verbali.",
     "events": "Appuntamenti con ora, luogo e descrizione, senza elenchi di persone."
@@ -47,7 +47,8 @@
     "tags": "Tag: {names}",
     "photoCount": "{count, plural, one {# foto scelta singolarmente} other {# foto scelte singolarmente}}",
     "originals": "Originali consentiti (senza luogo, numero di serie e proprietario)",
-    "noCloudImports": "Senza importazioni cloud",
+    "cloudBlocked": "Importazioni cloud: bloccate",
+    "cloudReleased": "Importazioni cloud: consentite",
     "previewOnly": "Solo immagini ridotte",
     "allPhotos": "Tutte le foto proprie dell'organizzazione",
     "textOnly": "Solo testo, mai il file originale",
@@ -120,7 +121,6 @@
       "originals": "Consenti gli originali in piena risoluzione",
       "originalsHelp": "Per lavori di grafica: Claude può caricare l'originale, senza luogo, numero di serie e proprietario. Limite giornaliero proprio, ogni accesso è registrato.",
       "originalsNotAllowed": "L'organizzazione non consente gli originali. Claude vede solo immagini ridotte.",
-      "excludeCloudImportsHelp": "Senza le foto importate da Google Foto/Drive, OneDrive/SharePoint, Dropbox o WebDAV. Predefinito: disattivato – le foto importate fanno parte dell’archivio dell’associazione.",
       "narrow": "Limita ulteriormente (vale per tutte le foto sopra):"
     },
     "todos": {
@@ -162,8 +162,7 @@
       "selectedCount": "{count, plural, one {# file scelto singolarmente} other {# file scelti singolarmente}}",
       "unknownPhoto": "File scelto",
       "remove": "Rimuovi {name}",
-      "sourcesHelp": "Le consegne (origine «casella di consegna») provengono solo dalle consegne scelte nell’ambito Consegne.",
-      "excludeCloudImportsHelp": "Senza i file importati da Google Drive, OneDrive/SharePoint, Dropbox o WebDAV. Predefinito: disattivato – i file importati fanno parte dell’archivio dell’associazione."
+      "sourcesHelp": "Le consegne (origine «casella di consegna») provengono solo dalle consegne scelte nell’ambito Consegne."
     },
     "submissions": {
       "legend": "Consegne",
@@ -174,7 +173,14 @@
       "required": "Scegli almeno una consegna.",
       "maskHelp": "Sostituisce i nomi noti in denominazioni, nomi dei file e testo."
     },
-    "excludeCloudImports": "Escludi importazioni cloud"
+    "cloudImports": {
+      "statusBlocked": "Importazioni cloud: bloccate. Le foto e i file importati da Google, Microsoft, Dropbox o WebDAV non vengono trasmessi a Claude.",
+      "statusReleased": "Importazioni cloud: consentite. Claude può recuperare anche foto e file importati da Google, Microsoft, Dropbox o WebDAV.",
+      "release": "Consenti importazioni cloud (Google, Microsoft, Dropbox, WebDAV)",
+      "releaseHelp": "Predefinito: bloccate. Consentirle amplia la connessione (conferma necessaria, e-mail di avviso).",
+      "warning": "Attenzione: le foto e i file importati possono contenere dati personali di terzi. Consentili solo se l’associazione è d’accordo.",
+      "googleWarning": "Google: le condizioni API di Google («Limited Use») limitano la trasmissione di dati da Google Drive e Google Foto a servizi di IA. Se li consenti, ne risponde l’associazione."
+    }
   },
   "wizard": {
     "title": "Collega Claude",

@@ -22,10 +22,16 @@ _HINTS: tuple[tuple[str | None, str], ...] = (
 
 
 def _cloud_hints(summary: dict[str, Any], areas: list[str]) -> list[str]:
-    """Cloud-Importe sind nur mit dem Schalter der Verbindung ausgeschlossen (1.10.2)."""
+    """Cloud-Importe: blockiert (Standard) oder ausdrücklich freigegeben, je Bereich (1.10.2)."""
     names = {"photos": "Fotos", "files": "Dateien"}
-    return [f"{names[area]}: keine Cloud-Importe (Google, Microsoft, Dropbox, WebDAV)." for area in ("photos", "files")
-            if area in areas and (summary.get(area) or {}).get("exclude_cloud_imports")]
+    hints = []
+    for area in ("photos", "files"):
+        if area not in areas:
+            continue
+        blocked = (summary.get(area) or {}).get("exclude_cloud_imports", True) is not False
+        state = "blockiert" if blocked else "von der Verbindung freigegeben"
+        hints.append(f"{names[area]}: Cloud-Importe (Google, Microsoft, Dropbox, WebDAV) {state}.")
+    return hints
 
 
 def describe(db: Session, principal: Principal) -> dict[str, Any]:

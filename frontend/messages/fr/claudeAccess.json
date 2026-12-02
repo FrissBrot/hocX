@@ -9,8 +9,8 @@
   },
   "areaDescriptions": {
     "protocols": "Procès-verbaux finalisés sous forme de texte, sans amendes ni finances. Jamais les brouillons.",
-    "photos": "Photos réduites (1024 px), sans lieu, appareil ni numéro de série.",
-    "files": "Texte des documents (PDF, Word …), jamais le fichier original.",
+    "photos": "Photos réduites (1024 px), sans lieu, appareil ni numéro de série. Importations cloud bloquées par défaut.",
+    "files": "Texte des documents (PDF, Word …), jamais le fichier original. Importations cloud bloquées par défaut.",
     "submissions": "Remises de la boîte de dépôt choisies individuellement. Les contenus proviennent souvent de personnes extérieures à l’association.",
     "todos": "Tâches sans amendes ; jamais de tâches issues de projets de procès-verbaux.",
     "events": "Rendez-vous avec heure, lieu et description, sans listes de personnes."
@@ -47,7 +47,8 @@
     "tags": "Tags : {names}",
     "photoCount": "{count, plural, one {# photo choisie individuellement} other {# photos choisies individuellement}}",
     "originals": "Originaux autorisés (sans lieu, numéro de série ni propriétaire)",
-    "noCloudImports": "Sans importations cloud",
+    "cloudBlocked": "Importations cloud : bloquées",
+    "cloudReleased": "Importations cloud : autorisées",
     "previewOnly": "Images réduites uniquement",
     "allPhotos": "Toutes les photos propres de l'organisation",
     "textOnly": "Texte uniquement, jamais le fichier original",
@@ -120,7 +121,6 @@
       "originals": "Autoriser les originaux en pleine résolution",
       "originalsHelp": "Pour la mise en page : Claude peut charger l'original, sans lieu, numéro de série ni propriétaire. Limite journalière propre, chaque accès est journalisé.",
       "originalsNotAllowed": "L'organisation n'autorise pas les originaux. Claude ne voit que des images réduites.",
-      "excludeCloudImportsHelp": "Sans les photos importées depuis Google Photos/Drive, OneDrive/SharePoint, Dropbox ou WebDAV. Par défaut : désactivé – les photos importées font partie de l’espace de stockage de l’association.",
       "narrow": "Limiter davantage (s'applique à toutes les photos ci-dessus) :"
     },
     "todos": {
@@ -162,8 +162,7 @@
       "selectedCount": "{count, plural, one {# fichier choisi individuellement} other {# fichiers choisis individuellement}}",
       "unknownPhoto": "Fichier choisi",
       "remove": "Retirer {name}",
-      "sourcesHelp": "Les remises (source « boîte de dépôt ») ne proviennent que des remises choisies dans le domaine Remises.",
-      "excludeCloudImportsHelp": "Sans les fichiers importés depuis Google Drive, OneDrive/SharePoint, Dropbox ou WebDAV. Par défaut : désactivé – les fichiers importés font partie de l’espace de stockage de l’association."
+      "sourcesHelp": "Les remises (source « boîte de dépôt ») ne proviennent que des remises choisies dans le domaine Remises."
     },
     "submissions": {
       "legend": "Remises",
@@ -174,7 +173,14 @@
       "required": "Choisis au moins une remise.",
       "maskHelp": "Remplace les noms connus dans les désignations, les noms de fichiers et le texte."
     },
-    "excludeCloudImports": "Exclure les importations cloud"
+    "cloudImports": {
+      "statusBlocked": "Importations cloud : bloquées. Les photos et fichiers importés depuis Google, Microsoft, Dropbox ou WebDAV ne sont pas transmis à Claude.",
+      "statusReleased": "Importations cloud : autorisées. Claude peut aussi récupérer les photos et fichiers importés depuis Google, Microsoft, Dropbox ou WebDAV.",
+      "release": "Autoriser les importations cloud (Google, Microsoft, Dropbox, WebDAV)",
+      "releaseHelp": "Par défaut : bloquées. Les autoriser élargit la connexion (confirmation requise, e-mail d’information).",
+      "warning": "Attention : les photos et fichiers importés peuvent contenir des données personnelles de tiers. Ne les autorise que si l’association est d’accord.",
+      "googleWarning": "Google : les conditions d’API de Google (« Limited Use ») limitent la transmission de données de Google Drive et Google Photos à des services d’IA. Si tu les autorises, l’association en assume la responsabilité."
+    }
   },
   "wizard": {
     "title": "Connecter Claude",

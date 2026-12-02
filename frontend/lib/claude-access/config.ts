@@ -24,7 +24,7 @@ export function defaultProtocolFilter(): ProtocolFilter {
 }
 
 export function defaultPhotoFilter(): PhotoFilter {
-  return { album_ids: [], file_ids: [], sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: false, exclude_cloud_imports: false };
+  return { album_ids: [], file_ids: [], sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: false, exclude_cloud_imports: true };
 }
 
 export function defaultTodoFilter(): TodoFilter {
@@ -36,7 +36,7 @@ export function defaultEventFilter(): EventFilter {
 }
 
 export function defaultFileFilter(): FileFilter {
-  return { sources: [], tags_any: [], file_ids: [], date_from: null, date_to: null, mask_names: true, exclude_cloud_imports: false };
+  return { sources: [], tags_any: [], file_ids: [], date_from: null, date_to: null, mask_names: true, exclude_cloud_imports: true };
 }
 
 /** Abgaben: keine Vorauswahl - mindestens ein Auftrag muss gewählt werden (Plan 3). */
