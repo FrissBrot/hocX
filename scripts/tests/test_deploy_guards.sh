@@ -52,3 +52,47 @@ assert "Running upgrade" in migration and "MIGRATIONS_APPLIED=1" in migration
 assert text.index("MIGRATIONS_APPLIED=0") < text.index('echo "==> [$ENVIRONMENT] Deploy"')
 print("deploy rollback guard: ok")
 PY
+
+# 1.10.2 (Prod-Vorfall): tenant-domains.yml mit falschem Besitzer bzw. verwaiste .tmp-Dateien gelten
+# nicht als «ok» (die Härtung repariert sie), und Spuren der Dev-Compose im Checkout ergeben eine Warnung.
+eval "$(sed -n '/^traefik_dynamic_dir_ok() {/,/^}/p; /^DEV_COMPOSE_TRACES=/p; /^warn_dev_compose_traces() {/,/^}/p' scripts/deploy.sh)"
+declare -F traefik_dynamic_dir_ok warn_dev_compose_traces > /dev/null || fail "Funktionen aus deploy.sh nicht gefunden"
+grep -q 'chown 5000:5001' <<< "$(sed -n '/^prepare_traefik_dynamic_dir() {/,/^}/p' scripts/deploy.sh)" \
+  || fail "prepare_traefik_dynamic_dir repariert den Besitzer von tenant-domains.yml nicht"
+grep -q 'tenant-domains.yml.\*.tmp" -mmin +10 -type f -delete' <<< "$(sed -n '/^prepare_traefik_dynamic_dir() {/,/^}/p' scripts/deploy.sh)" \
+  || fail "prepare_traefik_dynamic_dir entfernt verwaiste .tmp-Dateien nicht"
+as_root=()
+[ "$(id -u)" = 0 ] || as_root=(sudo -n)
+if "${as_root[@]}" true 2> /dev/null; then
+  dyn="$work/owner-check"
+  mkdir -p "$dyn"
+  echo "# x" > "$dyn/security.yml"
+  echo "# x" > "$dyn/tenant-domains.yml"
+  "${as_root[@]}" chown 5000:5001 "$dyn/tenant-domains.yml"
+  "${as_root[@]}" chgrp 5001 "$dyn" "$dyn/security.yml"
+  "${as_root[@]}" chmod 0640 "$dyn/security.yml"
+  "${as_root[@]}" chmod 0660 "$dyn/tenant-domains.yml"
+  "${as_root[@]}" chmod 3770 "$dyn"
+  dir_ok() { "${as_root[@]}" bash -c "$(declare -f traefik_dynamic_dir_ok); traefik_dynamic_dir_ok '$dyn'"; }
+  dir_ok || fail "gehärtetes Verzeichnis gilt nicht als ok"
+  "${as_root[@]}" chown 0:5001 "$dyn/tenant-domains.yml"
+  dir_ok && fail "tenant-domains.yml mit falschem Besitzer gilt als ok"
+  "${as_root[@]}" chown 5000:5001 "$dyn/tenant-domains.yml"
+  "${as_root[@]}" touch "$dyn/tenant-domains.yml.12.abcd.tmp"
+  dir_ok || fail "frische .tmp-Datei (laufendes Schreiben) gilt als Fehler"
+  "${as_root[@]}" touch -d '-1 hour' "$dyn/tenant-domains.yml.12.abcd.tmp"
+  dir_ok && fail "verwaiste .tmp-Datei gilt als ok"
+  "${as_root[@]}" rm -rf "$dyn"
+  echo "traefik dynamic owner: ok"
+else
+  echo "traefik dynamic owner: übersprungen (weder root noch sudo)"
+fi
+# shellcheck disable=SC2034  # von warn_dev_compose_traces gelesen
+PROJECT_DIR="$work"
+[ -z "$(warn_dev_compose_traces 2>&1)" ] || fail "Warnung ohne Dev-Spuren"
+mkdir -p "$work/backend/traefik_dynamic" "$work/backend/storage-local"
+out="$(warn_dev_compose_traces 2>&1)"
+[[ "$out" == *"Dev-Compose auf diesem Host gestartet?"* && "$out" == *backend/traefik_dynamic* && "$out" == *backend/storage-local* ]] \
+  || fail "Warnung zu Dev-Spuren fehlt: $out"
+grep -q '^  warn_dev_compose_traces$' scripts/deploy.sh || fail "warn_dev_compose_traces wird nicht aufgerufen"
+echo "dev compose traces: ok"

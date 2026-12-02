@@ -191,8 +191,25 @@ def ensure_document_studio() -> None:
 
 
 def ensure_traefik_dynamic_config() -> None:
-    with system_session("startup:traefik_config") as db:
-        traefik_config_service.regenerate(db)
+    try:
+        with system_session("startup:traefik_config") as db:
+            traefik_config_service.regenerate(db)
+    except PermissionError as exc:
+        # 1.10.2 (Prod-Vorfall): gehört tenant-domains.yml nicht mehr uid 5000 (z. B. nach einem
+        # versehentlichen Start mit der Dev-Compose), verbietet das Sticky-Verzeichnis (3770) das
+        # Ersetzen. Bisher brach dann der ganze Start ab. Die bestehende Datei bleibt gültig
+        # (Traefik routet weiter nach ihr; sie stammt vom letzten erfolgreichen Lauf), der Abgleich
+        # beim Start ist nur eine Drift-Korrektur. Domain-Änderungen scheitern weiterhin sichtbar,
+        # bis scripts/deploy.sh die Rechte repariert. Andere Fehler brechen den Start weiter ab.
+        message = (
+            f"Traefik-Datei für Mandanten-Domains nicht schreibbar ({exc}). Start mit dem bestehenden Stand; "
+            "scripts/deploy.sh erneut ausführen (repariert Besitz und Rechte von infra/traefik/dynamic, RUNBOOK «Netze»)."
+        )
+        logging.getLogger(__name__).error(message)
+        from app.core.error_log import record_system_error
+
+        with system_session("startup:traefik_config_error") as db:
+            record_system_error(db, exc=RuntimeError(message))
 
 
 def _scope_cookie(scope, name: str) -> str | None:

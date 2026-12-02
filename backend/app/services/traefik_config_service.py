@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import secrets
@@ -401,12 +402,19 @@ def regenerate(db: Session) -> None:
     # concurrently, and a shared fixed tmp filename lets one worker's os.replace() race ahead
     # of another's, leaving the second with a FileNotFoundError on an already-renamed-away file.
     tmp_path = f"{final_path}.{os.getpid()}.{secrets.token_hex(4)}.tmp"
-    with open(tmp_path, "w") as fh:
-        yaml.safe_dump(config, fh, sort_keys=False)
-    # deploy.sh hardens this directory to 0660/group-5001-only (traefik reads it via
-    # group_add, no one else may) - open()'s default mode is umask-dependent (typically
-    # 0644, world-readable) and would silently re-break that on every regenerate() call,
-    # failing the next deploy's permission check ("... muss fuer die Container-Gruppe 5001
-    # vorbereitet werden").
-    os.chmod(tmp_path, 0o660)
-    os.replace(tmp_path, final_path)
+    try:
+        with open(tmp_path, "w") as fh:
+            yaml.safe_dump(config, fh, sort_keys=False)
+        # deploy.sh hardens this directory to 0660/group-5001-only (traefik reads it via
+        # group_add, no one else may) - open()'s default mode is umask-dependent (typically
+        # 0644, world-readable) and would silently re-break that on every regenerate() call,
+        # failing the next deploy's permission check ("... muss fuer die Container-Gruppe 5001
+        # vorbereitet werden").
+        os.chmod(tmp_path, 0o660)
+        os.replace(tmp_path, final_path)
+    except OSError:
+        # Keine verwaiste .tmp-Datei zurücklassen (z. B. os.replace scheitert im Sticky-Verzeichnis,
+        # wenn tenant-domains.yml nicht diesem Benutzer gehört, 1.10.2)
+        with contextlib.suppress(OSError):
+            os.unlink(tmp_path)
+        raise

@@ -851,7 +851,31 @@ run_pre_deploy_backup() {
   fi
 }
 
+# 1.10.2 (Prod-Vorfall): Die Dev-Compose (docker-compose.yml + docker-compose.dev.yml) bindet ./backend
+# als /app ein; Docker legt dabei die Einhängepunkte darin als root an. Liegen sie im Checkout des
+# Servers, wurde hier ein Dev-Stack gestartet - der kann u. a. infra/traefik/dynamic/tenant-domains.yml
+# mit falschem Besitzer ersetzt haben (Release-Backend startete danach nicht mehr). Nur Warnung.
+DEV_COMPOSE_TRACES=(backend/storage backend/storage-local backend/abgabebox-storage backend/traefik_dynamic)
+warn_dev_compose_traces() {
+  local path found=()
+  for path in "${DEV_COMPOSE_TRACES[@]}"; do
+    if [ -e "$PROJECT_DIR/$path" ] || [ -L "$PROJECT_DIR/$path" ]; then
+      found+=("$path")
+    fi
+  done
+  [ "${#found[@]}" -gt 0 ] || return 0
+  echo "WARNUNG: Im Checkout liegen Spuren der Dev-Compose: ${found[*]}" >&2
+  echo "    Dev-Compose auf diesem Host gestartet? Produktiv nur scripts/deploy.sh bzw." >&2
+  echo "    docker compose mit docker-compose.release.yml verwenden. Besitz und Rechte von" >&2
+  echo "    infra/traefik/dynamic repariert dieser Deploy; die Ordner danach als root entfernen:" >&2
+  for path in "${found[@]}"; do
+    echo "      rm -rf '$PROJECT_DIR/$path'" >&2
+  done
+  return 0
+}
+
 prepare_runtime_permissions() {
+  warn_dev_compose_traces
   local storage_path="${HOCX_STORAGE_PATH:-./storage}"
   local path
 
@@ -897,13 +921,19 @@ prepare_runtime_permissions() {
 # Verzeichnis 3770 (setgid + Sticky-Bit: niemand ersetzt oder löscht fremde Dateien), versionierte
 # Dateien und admin-gate.yml 0640 (nur der Deploy-Benutzer schreibt), tenant-domains.yml 0660.
 # Live geprüft: das Backend ersetzt seine eigene Datei weiter, fremde nicht.
+#
+# 1.10.2 (Prod-Vorfall): tenant-domains.yml muss uid 5000 gehören. Hat ein anderer Prozess sie
+# ersetzt (z. B. ein versehentlich mit der Dev-Compose gestartetes Backend als root), darf das
+# Release-Backend sie im Sticky-Verzeichnis nicht mehr ersetzen. Verwaiste Zwischendateien
+# (tenant-domains.yml.<pid>.<zufall>.tmp, älter als 10 Minuten) werden entfernt.
 traefik_dynamic_dir_ok() {
   local dir="$1"
   [ "$(stat -c '%a %g' "$dir")" = "3770 5001" ] || return 1
   ! find "$dir" -mindepth 1 -maxdepth 1 -type f ! -name tenant-domains.yml ! -name '*.tmp' \
     \( ! -group 5001 -o ! -perm -g+r -o -perm /0137 \) -print -quit | grep -q . || return 1
   ! find "$dir" -mindepth 1 -maxdepth 1 -type f -name tenant-domains.yml \
-    \( ! -group 5001 -o ! -perm -g+rw -o -perm /007 \) -print -quit | grep -q .
+    \( ! -user 5000 -o ! -group 5001 -o ! -perm -g+rw -o -perm /007 \) -print -quit | grep -q . || return 1
+  ! find "$dir" -mindepth 1 -maxdepth 1 -name 'tenant-domains.yml.*.tmp' -mmin +10 -print -quit | grep -q .
 }
 
 prepare_traefik_dynamic_dir() {
@@ -923,7 +953,9 @@ prepare_traefik_dynamic_dir() {
     --security-opt no-new-privileges:true --entrypoint sh \
     -v "$dir:/target" "$HOCX_BACKEND_IMAGE" \
     -c 'chgrp -R 5001 /target && chmod 3770 /target \
+        && find /target -mindepth 1 -maxdepth 1 -name "tenant-domains.yml.*.tmp" -mmin +10 -type f -delete \
         && find /target -mindepth 1 -maxdepth 1 -type f ! -name tenant-domains.yml -exec chmod 0640 {} + \
+        && find /target -mindepth 1 -maxdepth 1 -type f -name tenant-domains.yml -exec chown 5000:5001 {} + \
         && find /target -mindepth 1 -maxdepth 1 -type f -name tenant-domains.yml -exec chmod 0660 {} +' || return 1
   traefik_dynamic_dir_ok "$dir" || { echo "Berechtigungen von $dir konnten nicht gesetzt werden." >&2; return 1; }
 }
