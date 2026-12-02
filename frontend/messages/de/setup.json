@@ -122,5 +122,268 @@
     "locked": "Nicht in eurem Abo",
     "new": "Neu im Abo"
   },
-  "progressLabel": "{done} von {total} Schritten erledigt"
+  "progressLabel": "{done} von {total} Schritten erledigt",
+  "wizard": {
+    "headerSub": "Einrichtung",
+    "progress": "{done} von {total} erledigt",
+    "later": "Später fortsetzen",
+    "newTab": "öffnet in einem neuen Tab",
+    "welcome": {
+      "eyebrow": "Willkommen bei hocX",
+      "title": "Richten wir {tenant} ein",
+      "titlePersonal": "Willkommen, {name}",
+      "text": "In etwa {minutes} Minuten ist das Wichtigste eingerichtet. Jeden Schritt kannst du überspringen und später nachholen.",
+      "textPersonal": "Ein paar kurze Schritte für dein Konto. Alles lässt sich später im Profil ändern.",
+      "groupMeta": "{count, plural, one {# Schritt} other {# Schritte}} · ca. {minutes} Min.",
+      "start": "Los geht's",
+      "later": "Später",
+      "hint": "Den Fortschritt findest du jederzeit auf der Startseite und unter Einstellungen › Einrichtung."
+    },
+    "step": {
+      "eyebrow": "{group} · Schritt {index} von {total}",
+      "minutes": "ca. {minutes} Min.",
+      "required": "Erforderlich",
+      "back": "Zurück",
+      "skip": "Überspringen",
+      "next": "Speichern und weiter",
+      "continue": "Weiter",
+      "saving": "Wird gespeichert…",
+      "doneBy": "Erledigt von {name}",
+      "doneDerived": "Schon erledigt. Du kannst trotzdem etwas ändern oder direkt weitergehen.",
+      "needsPermission": "Für diesen Schritt fehlt dir ein Recht: {permissions}. Bitte jemanden mit diesem Recht, den Schritt zu erledigen.",
+      "blocked": "Zuerst den Auftragsbearbeitungsvertrag annehmen: Erst danach kommen Personendaten in hocX.",
+      "blockedButton": "Zum Vertrag",
+      "dpaRequired": "Bitte zuerst den Auftragsbearbeitungsvertrag annehmen.",
+      "failed": "Speichern fehlgeschlagen"
+    },
+    "rail": {
+      "label": "Schritte der Einrichtung",
+      "locked": "Nicht in eurem Abo",
+      "required": "erforderlich",
+      "skipped": "übersprungen",
+      "done": "erledigt",
+      "notNeeded": "nicht nötig"
+    },
+    "laterModal": {
+      "title": "Später fortsetzen",
+      "text": "Dein Fortschritt ist gespeichert ({done} von {total}). Auf der Startseite zeigt eine Karte die offenen Schritte.",
+      "stay": "Weiter einrichten",
+      "leave": "Zur Startseite"
+    },
+    "lockedModal": {
+      "title": "Nicht in eurem Abo: {step}",
+      "text": "Diesen Schritt gibt es mit dem passenden Abo oder Zusatzmodul. Unter «Abo» seht ihr, was dazugehört.",
+      "open": "Abo ansehen"
+    }
+  },
+  "done": {
+    "title": "Geschafft!",
+    "titleOpen": "Gut gemacht",
+    "text": "{tenant} ist eingerichtet. Neue Punkte erscheinen auf der Startseite.",
+    "textOpen": "{count, plural, one {# Schritt ist} other {# Schritte sind}} noch offen oder übersprungen. Du kannst sie jederzeit nachholen.",
+    "go": "Zur Startseite",
+    "skipped": "Übersprungenes jetzt erledigen"
+  },
+  "mobile": {
+    "close": "Einrichtung schliessen",
+    "desktopTitle": "Am Computer einfacher",
+    "desktopText": "Dieser Schritt geht am Computer schneller. Wir schicken dir einen Link an deine Login-Adresse; dort meldest du dich wie gewohnt an.",
+    "desktopSend": "Link an meine E-Mail",
+    "desktopSent": "Link verschickt. Öffne ihn am Computer.",
+    "desktopFailed": "Der Link konnte nicht verschickt werden.",
+    "byHand": "Ein paar von Hand",
+    "calendarSheetTitle": "Kalender verbinden",
+    "calendarSheetText": "Termine erscheinen in deiner Kalender-App, Pendenzen in den Erinnerungen. Bearbeitet wird weiterhin in hocX.",
+    "calendarOpen": "Kalender jetzt verbinden"
+  },
+  "content": {
+    "profil": {
+      "intro": "So erscheint eure Organisation in hocX, in Einladungen und auf Dokumenten. Speichere Änderungen im Formular und geh dann weiter."
+    },
+    "brand": {
+      "intro": "Farben, Schrift und Logo gelten für alle PDFs: Protokolle, Listen und Abrechnungen.",
+      "hint": "Das Erscheinungsbild legst du im Document Studio fest. Ohne Anpassung nutzt hocX eine schlichte Vorlage mit eurem Logo.",
+      "open": "Erscheinungsbild öffnen"
+    },
+    "avv": {
+      "intro": "Der Auftragsbearbeitungsvertrag regelt, wie der Betreiber von hocX eure Daten bearbeitet. Nimm ihn an, bevor Mitglieder und Einladungen dazukommen.",
+      "pending": "Noch nicht angenommen. Du kannst den Schritt überspringen; Mitglieder importieren und einladen geht aber erst nach der Annahme.",
+      "accepted": "Angenommen. Danke!"
+    },
+    "members": {
+      "intro": "Mitglieder sind alle Personen, die in Protokollen, Anwesenheit und Listen vorkommen, mit oder ohne Login. Ein Login vergibst du im Schritt «Team einladen».",
+      "wayLabel": "Wie kommen eure Mitglieder in hocX?",
+      "wayTable": "Aus einer Tabelle",
+      "wayTableDesc": "Excel oder CSV, zum Beispiel die bisherige Liste.",
+      "wayHand": "Von Hand",
+      "wayHandDesc": "Für kleine Gruppen. Weitere jederzeit unter Mitglieder.",
+      "wayLater": "Später",
+      "wayLaterDesc": "Du kannst auch ohne Mitglieder weitermachen.",
+      "fastest": "am schnellsten",
+      "chooseFile": "Datei wählen und Spalten zuordnen",
+      "imported": "{count, plural, one {# Person übernommen} other {# Personen übernommen}}",
+      "existing": "Bereits erfasst: {count, plural, one {# Person} other {# Personen}}",
+      "firstName": "Vorname",
+      "lastName": "Nachname",
+      "rowLabel": "Person {index}",
+      "addRow": "Weitere Zeile",
+      "handSaved": "{count, plural, one {# Person angelegt} other {# Personen angelegt}}",
+      "laterHint": "Ohne Mitglieder bleiben Anwesenheit und Verantwortliche leer. Der Schritt bleibt offen.",
+      "hitobitoTitle": "Aus MiData, JublaDB oder Cevi-DB",
+      "hitobitoDesc": "Mitglieder direkt aus der Verbandsdatenbank übernehmen und aktuell halten.",
+      "hitobitoOpen": "Verbindung einrichten"
+    },
+    "roles": {
+      "intro": "Rollen bestimmen, wer was sieht und darf. Die vier Standardrollen passen für die meisten Vereine, du musst hier nichts ändern.",
+      "colRole": "Rolle",
+      "colFor": "Für wen",
+      "colMay": "Darf",
+      "adminFor": "Präsidium, Abteilungsleitung",
+      "adminMay": "Alles, auch Einstellungen und Zugriff",
+      "writerFor": "Aktuariat, Leitende",
+      "writerMay": "Protokolle, Termine, Mitglieder, Dateien, Fotos",
+      "kassierFor": "Kasse",
+      "kassierMay": "Konten, Bussen, Abrechnungen",
+      "readerFor": "Alle anderen",
+      "readerMay": "Protokolle lesen, eigene Pendenzen abhaken",
+      "open": "Rollen ansehen",
+      "next": "Passt so"
+    },
+    "invite": {
+      "intro": "Wer ein Login bekommt, erhält eine E-Mail mit einem Link zum Passwort setzen. Alle anderen bleiben Mitglieder ohne Login.",
+      "tableTitle": "Wer bekommt ein Login?",
+      "colPerson": "Person",
+      "colEmail": "E-Mail",
+      "select": "{name} einladen",
+      "selected": "{count} ausgewählt",
+      "empty": "Keine Mitglieder mit E-Mail-Adresse ohne Login. Erfasse zuerst Mitglieder.",
+      "mfa": "Zweiten Faktor für alle Logins verlangen",
+      "mfaHint": "Empfohlen, sobald mehrere Personen Admin- oder Kassenrechte haben. Bestehende Konten bekommen eine Frist.",
+      "send": "{count, plural, =0 {Weiter ohne Einladung} one {# Einladung senden} other {# Einladungen senden}}",
+      "sent": "{count, plural, one {# Einladung verschickt} other {# Einladungen verschickt}}"
+    },
+    "cycle": {
+      "intro": "Der Jahreszyklus bündelt Protokollnummern, Statistik, Aufgabenpakete und Alben. Der Stichtag ist der letzte Tag eures Jahres.",
+      "existing": "Euer Jahreszyklus: {name}, Stichtag {date}.",
+      "created": "Jahreszyklus «{name}» angelegt"
+    },
+    "template": {
+      "intro": "Eine Vorlage legt fest, welche Traktanden ein Protokoll hat. Wähle eine passende, du kannst sie später anpassen.",
+      "label": "Mit welcher Vorlage beginnt ihr?",
+      "leitersitzung": "Leitersitzung",
+      "leitersitzungDesc": "Anwesenheit, Termine, Rückblick, Pendenzen",
+      "vorstand": "Vorstandssitzung",
+      "vorstandDesc": "Mitteilungen, Finanzen, Geschäfte, Pendenzen",
+      "gv": "Generalversammlung",
+      "gvDesc": "Jahresbericht, Rechnung, Wahlen, Anträge",
+      "leer": "Leer",
+      "leerDesc": "Du baust die Vorlage selbst",
+      "recommended": "empfohlen",
+      "existing": "Bereits vorhanden: {count, plural, one {# Vorlage} other {# Vorlagen}}",
+      "create": "Vorlage anlegen und weiter",
+      "created": "Vorlage «{name}» angelegt",
+      "wordTitle": "Alte Protokolle aus Word?",
+      "wordText": "hocX liest bestehende Protokolle ein, mit Anwesenheit, Pendenzen und Terminen.",
+      "wordOpen": "Word-Import öffnen"
+    },
+    "events": {
+      "intro": "Holt eure Termine auf einmal in hocX. Was ihr nicht braucht, lasst ihr aus.",
+      "existing": "Bereits im Kalender: {count, plural, one {# Termin} other {# Termine}}",
+      "importTitle": "Jahresprogramm aus Excel oder CSV",
+      "importDesc": "Unter Termine › Import mit Spaltenzuordnung (Datum, Titel, Tag).",
+      "importOpen": "Termine öffnen",
+      "holidaysTitle": "Feiertage und Schulferien",
+      "holidaysDesc": "Für euren Kanton ({region}), jede Woche nachgeführt.",
+      "holidaysNoRegion": "Den Kanton legst du im Schritt «Organisation» fest.",
+      "ecampTitle": "Lager aus eCamp",
+      "ecampDesc": "Programm eines Lagers für die Foto-Zuordnung.",
+      "sourcesOpen": "Externe Quellen öffnen"
+    },
+    "packages": {
+      "intro": "Pendenzen, die jedes Jahr wiederkommen, als Paket: hocX legt sie automatisch an. Wähle Vorlagen zum Übernehmen.",
+      "label": "Mit Vorlagen beginnen",
+      "preview": "Aufgaben ansehen",
+      "eventTag": "Termin-Tag für «{name}»",
+      "eventTagHelp": "Die Aufgaben entstehen relativ zu Terminen mit diesem Tag (z. B. Lager).",
+      "create": "{count, plural, =0 {Weiter ohne Vorlage} one {# Paket anlegen} other {# Pakete anlegen}}",
+      "created": "{count, plural, one {# Aufgabenpaket angelegt} other {# Aufgabenpakete angelegt}}",
+      "responsible": "Verantwortliche ergänzen"
+    },
+    "files": {
+      "intro": "In hocX ordnen Tags die Dateien, nicht Ordner: Eine Datei kann mehrere Tags haben und ist so überall auffindbar.",
+      "label": "Diese Tags anlegen",
+      "tagProtocols": "Protokolle",
+      "tagCamp": "Lager",
+      "tagMaterial": "Material",
+      "tagCash": "Kasse",
+      "tagForms": "Vorlagen und Formulare",
+      "tagTraining": "Ausbildung",
+      "create": "Tags anlegen und weiter",
+      "importTitle": "Bestehende Dateien übernehmen",
+      "importDesc": "Aus Google Drive, OneDrive oder einer ZIP-Datei, im Hintergrund.",
+      "importOpen": "Datei-Import öffnen"
+    },
+    "photos": {
+      "intro": "Fotos landen in der Galerie. hocX ordnet sie über das Aufnahmedatum automatisch dem passenden Termin zu (Fotos › Aktivitäten), dafür braucht es keine Einstellung.",
+      "sharing": "Alben könnt ihr per Link teilen, zum Beispiel mit Eltern.",
+      "noSharing": "Alben per Link teilen gibt es mit dem Modul «Fotos teilen».",
+      "consent": "Fotos zeigen oft Kinder und Jugendliche. Holt das Einverständnis ein, bevor ihr Alben teilt.",
+      "open": "Fotos öffnen"
+    },
+    "finance": {
+      "intro": "Konten für Kasse und Bank, dazu Bussen aus Anwesenheit und Pendenzen.",
+      "open": "Kasse öffnen",
+      "fines": "Bussen einstellen"
+    },
+    "abgabebox": {
+      "intro": "Eltern und Teilnehmende laden Dateien ohne Login hoch, zum Beispiel Lagerfotos oder Anmeldungen.",
+      "open": "Abgabe anlegen"
+    },
+    "domain": {
+      "intro": "hocX unter eurer eigenen Adresse. Bis die DNS-Einträge aktiv sind, läuft hocX normal weiter.",
+      "open": "Domain hinzufügen"
+    },
+    "claude": {
+      "intro": "Mitglieder können ausgewählte Daten ihrem persönlichen Claude zum Lesen freigeben. Standardmässig aus; ihr legt fest, was erlaubt ist.",
+      "open": "Claude-Zugriff einstellen"
+    },
+    "security": {
+      "intro": "Ein zweiter Faktor schützt dein Konto, falls dein Passwort in falsche Hände gerät. Ein Passkey (Fingerabdruck, Gesicht oder Geräte-PIN) ist am einfachsten.",
+      "introRequired": "Eure Organisation verlangt einen zweiten Faktor. Das dauert eine Minute.",
+      "open": "Zweiten Faktor einrichten"
+    },
+    "mobile": {
+      "intro": "Termine im Kalender, Pendenzen in den Erinnerungen und hocX als App auf dem Startbildschirm.",
+      "app": "hocX als App: im Browsermenü «Zum Home-Bildschirm» bzw. «App installieren» wählen.",
+      "open": "Kalender verbinden"
+    },
+    "mprofile": {
+      "intro": "Name, Sprache, Darstellung und Foto. Alles freiwillig und jederzeit im Profil änderbar.",
+      "open": "Profil öffnen"
+    },
+    "work": {
+      "intro": "Drei Dinge, die du am häufigsten machst.",
+      "protocolTitle": "Protokoll starten",
+      "protocolDesc": "Unter Protokolle › Neu. Die Vorlage bringt Traktanden und Anwesenheit mit.",
+      "todosTitle": "Pendenzen zuweisen",
+      "todosDesc": "Direkt im Protokoll; die Person sieht sie sofort unter «Meine Aufgaben».",
+      "eventsTitle": "Termine pflegen",
+      "eventsDesc": "Im Kalender unter Termine, mit Tags für Lager, Höcks und Anlässe.",
+      "next": "Verstanden"
+    },
+    "kasse": {
+      "intro": "Was du als Kassierin oder Kassier in hocX findest.",
+      "accountsTitle": "Konten und Buchungen",
+      "accountsDesc": "Unter Kasse, mit Belegen.",
+      "finesTitle": "Bussen",
+      "finesDesc": "Entstehen aus Anwesenheit und Pendenzen; du bestätigst und verbuchst sie.",
+      "reportTitle": "Abrechnung",
+      "reportDesc": "Jahresabschluss als PDF oder Tabelle.",
+      "next": "Verstanden"
+    },
+    "notify": {
+      "intro": "Welche E-Mails du bekommst. Das kannst du jederzeit im Profil ändern.",
+      "open": "Benachrichtigungen öffnen"
+    }
+  }
 }

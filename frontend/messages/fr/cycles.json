@@ -65,5 +65,6 @@
     "firstIsPrimary": "Le premier cycle annuel devient automatiquement le cycle principal.",
     "changed": "« {name} » est maintenant le cycle principal.",
     "deleteBlocked": "Le cycle principal ne peut pas être supprimé tant qu'il existe d'autres cycles annuels. Définis d'abord un autre cycle principal."
-  }
+  },
+  "presetsLegend": "Quand commence votre année ?"
 }

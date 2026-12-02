@@ -218,8 +218,21 @@
         "settlement": "Établir le décompte et effectuer la clôture J+S"
       }
     },
-    "leadership": {
+    "clubYear": {
       "name": "Année associative",
+      "description": "Programme annuel, cotisations, budget, rapport annuel et AG",
+      "items": {
+        "yearProgram": "Fixer et envoyer le programme annuel",
+        "memberList": "Mettre à jour la liste des membres",
+        "fees": "Encaisser les cotisations",
+        "materialCheck": "Contrôle du matériel",
+        "budget": "Établir le budget de l'année suivante",
+        "annualReport": "Rédiger le rapport annuel",
+        "gvPrepare": "Préparer l'AG et convoquer"
+      }
+    },
+    "leadership": {
+      "name": "Équipe de responsables",
       "description": "Planification, matériel, membres et rapport annuel",
       "items": {
         "yearPlan": "Établir la planification annuelle",

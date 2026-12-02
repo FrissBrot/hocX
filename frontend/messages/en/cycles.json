@@ -65,5 +65,6 @@
     "firstIsPrimary": "The first annual cycle automatically becomes the primary cycle.",
     "changed": "“{name}” is now the primary cycle.",
     "deleteBlocked": "The primary cycle cannot be deleted while other annual cycles exist. Make another one the primary cycle first."
-  }
+  },
+  "presetsLegend": "When does your year start?"
 }

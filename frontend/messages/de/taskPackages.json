@@ -218,8 +218,21 @@
         "settlement": "Abrechnung erstellen und J+S-Abschluss erledigen"
       }
     },
-    "leadership": {
+    "clubYear": {
       "name": "Vereinsjahr",
+      "description": "Jahresprogramm, Mitgliederbeiträge, Budget, Jahresbericht und GV",
+      "items": {
+        "yearProgram": "Jahresprogramm festlegen und verschicken",
+        "memberList": "Mitgliederliste nachführen",
+        "fees": "Mitgliederbeiträge einziehen",
+        "materialCheck": "Materialkontrolle",
+        "budget": "Budget für das nächste Jahr erstellen",
+        "annualReport": "Jahresbericht schreiben",
+        "gvPrepare": "GV vorbereiten und einladen"
+      }
+    },
+    "leadership": {
+      "name": "Leitungsteam",
       "description": "Planung, Material, Mitglieder und Jahresbericht",
       "items": {
         "yearPlan": "Jahresplanung erstellen",

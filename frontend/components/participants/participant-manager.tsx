@@ -17,19 +17,17 @@ import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
 import { Select } from "@/components/ui/select";
 import { useOpenRequest } from "@/lib/search/handoff";
-import { browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
+import { browserApiFetch } from "@/lib/api/client";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { useInfiniteScroll } from "@/lib/hooks/use-infinite-scroll";
 import { formatDate } from "@/lib/utils/format";
 import { swissDateToday } from "@/lib/utils/participant-membership";
 import { roleName } from "@/lib/permissions";
-import type { FineTariffGroup, ParticipantBulkResult, ParticipantImportPreview, ParticipantSummary, RoleRead, RoleRef, TemplateSummary } from "@/types/api";
+import type { FineTariffGroup, ParticipantBulkResult, ParticipantSummary, RoleRead, RoleRef, TemplateSummary } from "@/types/api";
 import { avatarTone, participantInitials } from "@/lib/utils/avatar";
-import { CSV_TEMPLATE } from "@/lib/utils/participant-csv";
-import { ColumnMap, ColumnMappingModal, MappingTarget } from "@/components/import/column-mapping-modal";
+import { ParticipantImportDialog, type ParticipantImportResult } from "@/components/participants/participant-import-dialog";
 import { apiErrorMessage } from "@/lib/api/error-message";
-import { HelpPopover } from "@/components/ui/help-popover";
 import { defaultRoleIds } from "@/components/users/user-form-shared";
 
 // Alle Personen auf einmal laden (wie die Auswahllisten, Obergrenze der Route 2000): Suche, Tabs
@@ -37,35 +35,6 @@ import { defaultRoleIds } from "@/components/users/user-form-shared";
 // «Mehr laden» weiter.
 const PAGE_SIZE = 2000;
 
-type ImportResult = { imported: ParticipantSummary[]; duplicates: string[]; errors: string[]; skipped?: string[] };
-
-type ImportField = "first_name" | "last_name" | "nickname" | "company_name" | "email" | "joined_at";
-function importTargets(t: TFunc): MappingTarget<ImportField>[] {
-  return [
-    { field: "first_name", label: t("columns.firstName") },
-    { field: "last_name", label: t("columns.lastName") },
-    { field: "nickname", label: t("importModal.fields.nickname") },
-    { field: "company_name", label: t("importModal.fields.companyName") },
-    { field: "email", label: t("columns.email") },
-    { field: "joined_at", label: t("importModal.fields.joinedAt") },
-  ];
-}
-
-const IMPORT_STATUS_BADGE: Record<ParticipantImportPreview["rows"][number]["status"], "success" | "warning" | "neutral" | "danger"> = {
-  new: "success",
-  duplicate: "warning",
-  skipped: "neutral",
-  error: "danger",
-};
-
-function downloadCsvTemplate() {
-  const url = URL.createObjectURL(new Blob([CSV_TEMPLATE], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "hocx-mitglieder-vorlage.csv"; // i18n-ok: Dateiname
-  link.click();
-  URL.revokeObjectURL(url);
-}
 
 export type MemberListPermissions = {
   // Login/Rollen ändern, einladen (access.manage)
@@ -180,8 +149,7 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
   const [bulkRolesMode, setBulkRolesMode] = useState<"add" | "remove">("add");
   const [bulkBusy, setBulkBusy] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [importResult, setImportResult] = useState<ImportResult | null>(null);
-  const importFields = useMemo(() => importTargets(t), [t]);
+  const [importResult, setImportResult] = useState<ParticipantImportResult | null>(null);
 
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [hasMore, setHasMore] = useState(initialParticipants.length === PAGE_SIZE);
@@ -418,47 +386,6 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
     }
   }
 
-  function importBody(file: File, columnMap: ColumnMap<ImportField> | null): FormData {
-    const body = new FormData();
-    body.append("file", file);
-    if (columnMap) body.append("column_map", JSON.stringify(columnMap));
-    return body;
-  }
-
-  async function loadImportPreview(file: File, columnMap: ColumnMap<ImportField> | null) {
-    return browserApiFetch<ParticipantImportPreview>("/api/participants/import/preview", {
-      method: "POST",
-      body: importBody(file, columnMap),
-      timeoutMs: LONG_RUNNING_TIMEOUT_MS,
-    });
-  }
-
-  async function runImport(file: File, columnMap: ColumnMap<ImportField>) {
-    try {
-      const result = await browserApiFetch<ImportResult>("/api/participants/import", {
-        method: "POST",
-        body: importBody(file, columnMap),
-        timeoutMs: LONG_RUNNING_TIMEOUT_MS,
-      });
-      setImportOpen(false);
-      setImportResult(result);
-      await reloadAll();
-    } catch (error) {
-      // Dialog bleibt offen (audit F9, 2026-08-16): ein kurzer Fehler soll nicht zur erneuten
-      // Dateiauswahl zwingen.
-      showToast(apiErrorMessage(error, tCommon, "csvImportErrors", t("toasts.csvImportFailed")), "error");
-      throw error;
-    }
-  }
-
-  function importRowStatus(row: ParticipantImportPreview["rows"][number]): string {
-    if (row.status === "error" || row.status === "skipped") {
-      const key = `importModal.rowErrors.${row.error_code ?? "unknown"}`;
-      return t.has(key) ? t(key) : t("importModal.rowErrors.unknown");
-    }
-    return row.status === "new" ? t("importModal.status.new") : t("importModal.status.duplicate");
-  }
-
   const hasNoParticipants = participants.length === 0 && !hasMore;
   const openCreate = () => setNewMember(emptyNewMember(roles));
   const selectionCount = selectedParticipantIds.length;
@@ -666,56 +593,14 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
       )}
 
       {/* Import aus CSV/Excel mit Spaltenzuordnung (components/import/column-mapping-modal.tsx) */}
-      <ColumnMappingModal<ImportField, ParticipantImportPreview>
+      <ParticipantImportDialog
         open={importOpen}
         onClose={() => setImportOpen(false)}
-        title={t("importModal.title")}
-        description={t("importModal.description")}
-        targets={importFields}
-        loadPreview={loadImportPreview}
-        onImport={runImport}
-        errorMessage={(error) => apiErrorMessage(error, tCommon, "csvImportErrors", t("toasts.csvImportFailed"))}
-        help={
-          <p className="field-help">
-            {t("importModal.help")}{" "}
-            <HelpPopover topic={t("importModal.title")} docs={{ page: "mitglieder", anchor: "import" }}>{t("csvPreview.help")}</HelpPopover>
-          </p>
-        }
-        secondaryAction={
-          <button type="button" className="button-secondary" onClick={downloadCsvTemplate}>{t("csvPreview.template")}</button>
-        }
-        previewColumns={[
-          t("importModal.columns.row"),
-          t("csvPreview.displayName"),
-          t("columns.firstName"),
-          t("columns.lastName"),
-          t("columns.email"),
-          t("importModal.fields.joinedAt"),
-          t("columns.status"),
-        ]}
-        renderSummary={(preview) => (
-          <>
-            <Badge variant="success">{t("importModal.summary.new", { count: preview.new_count })}</Badge>
-            {preview.duplicate_count > 0 ? <Badge variant="warning">{t("importModal.summary.duplicates", { count: preview.duplicate_count })}</Badge> : null}
-            {preview.skipped_count > 0 ? <Badge variant="neutral">{t("importModal.summary.skipped", { count: preview.skipped_count })}</Badge> : null}
-            {preview.error_count > 0 ? <Badge variant="danger">{t("importModal.summary.errors", { count: preview.error_count })}</Badge> : null}
-          </>
-        )}
-        renderRows={(preview) =>
-          preview.rows.map((row) => (
-            <tr key={row.row_number} className={row.status === "error" ? "table-row-error" : undefined}>
-              <td>{row.row_number}</td>
-              <td><strong>{row.display_name || "—"}</strong></td>
-              <td>{row.first_name ?? <span className="muted">—</span>}</td>
-              <td>{row.last_name ?? <span className="muted">—</span>}</td>
-              <td>{row.email ?? <span className="muted">—</span>}</td>
-              <td>{row.joined_at ? formatDate(row.joined_at) : <span className="muted">—</span>}</td>
-              <td><Badge variant={IMPORT_STATUS_BADGE[row.status]}>{importRowStatus(row)}</Badge></td>
-            </tr>
-          ))
-        }
-        canImport={(preview) => preview.new_count > 0}
-        importLabel={(preview) => t("csvPreview.importEntries", { count: preview.new_count })}
+        onImported={async (result) => {
+          setImportOpen(false);
+          setImportResult(result);
+          await reloadAll();
+        }}
       />
 
       {/* Import result modal */}

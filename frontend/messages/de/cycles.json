@@ -65,5 +65,6 @@
     "firstIsPrimary": "Der erste Jahreszyklus ist automatisch der Hauptzyklus.",
     "changed": "«{name}» ist jetzt der Hauptzyklus.",
     "deleteBlocked": "Der Hauptzyklus lässt sich nicht löschen, solange es weitere Jahreszyklen gibt. Lege zuerst einen anderen als Hauptzyklus fest."
-  }
+  },
+  "presetsLegend": "Wann beginnt euer Jahr?"
 }
