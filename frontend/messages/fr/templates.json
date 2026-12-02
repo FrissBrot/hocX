@@ -202,7 +202,15 @@
     "unknownList": "Liste inconnue",
     "unknownParticipant": "Participant inconnu",
     "unknownRow": "Ligne inconnue",
-    "unnamed": "Sans nom"
+    "unnamed": "Sans nom",
+    "presetLabel": "Point de départ",
+    "presetNone": "Commencer vide",
+    "presetHelp": "Commencer avec des points habituels de l'ordre du jour ; tout reste modifiable ensuite.",
+    "presets": {
+      "leitersitzung": "Séance des responsables",
+      "vorstand": "Séance du comité",
+      "gv": "Assemblée générale"
+    }
   },
   "editor": {
     "active": "Actif",

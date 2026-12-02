@@ -202,7 +202,15 @@
     "unknownList": "Unbekannte Liste",
     "unknownParticipant": "Unbekannter Teilnehmer",
     "unknownRow": "Unbekannte Zeile",
-    "unnamed": "Unbenannt"
+    "unnamed": "Unbenannt",
+    "presetLabel": "Startpunkt",
+    "presetNone": "Leer beginnen",
+    "presetHelp": "Mit typischen Traktanden starten; alles lässt sich danach anpassen.",
+    "presets": {
+      "leitersitzung": "Leitersitzung",
+      "vorstand": "Vorstandssitzung",
+      "gv": "Generalversammlung"
+    }
   },
   "editor": {
     "active": "Aktiv",

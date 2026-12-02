@@ -39,4 +39,13 @@ describe("Neue Protokollvorlage: Hauptzyklus", () => {
     await waitFor(() => expect(api).toHaveBeenCalled());
     expect(JSON.parse(api.mock.calls[0][1].body).cycle_config_id).toBe("p");
   });
+
+  it("legt mit einem Startpunkt die Vorlage über das Preset an (Hauptzyklus mitgegeben)", async () => {
+    await createWith([cfg("a", "Kalenderjahr", false), cfg("p", "Scharjahr", true)]);
+    fireEvent.change(screen.getByDisplayValue("Leer beginnen"), { target: { value: "vorstand" } });
+    fireEvent.submit(screen.getByPlaceholderText("Vorstandssitzung").closest("form")!);
+    await waitFor(() => expect(api).toHaveBeenCalled());
+    expect(api.mock.calls[0][0]).toBe("/api/templates/presets/vorstand");
+    expect(JSON.parse(api.mock.calls[0][1].body)).toEqual({ name: "Höck", cycle_config_id: "p" });
+  });
 });

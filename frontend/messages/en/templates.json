@@ -202,7 +202,15 @@
     "unknownList": "Unknown list",
     "unknownParticipant": "Unknown participant",
     "unknownRow": "Unknown row",
-    "unnamed": "Unnamed"
+    "unnamed": "Unnamed",
+    "presetLabel": "Starting point",
+    "presetNone": "Start blank",
+    "presetHelp": "Start with typical agenda items; everything can be changed afterwards.",
+    "presets": {
+      "leitersitzung": "Leaders' meeting",
+      "vorstand": "Board meeting",
+      "gv": "General assembly"
+    }
   },
   "editor": {
     "active": "Active",

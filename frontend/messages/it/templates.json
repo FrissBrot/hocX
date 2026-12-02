@@ -202,7 +202,15 @@
     "unknownList": "Lista sconosciuta",
     "unknownParticipant": "Partecipante sconosciuto",
     "unknownRow": "Riga sconosciuta",
-    "unnamed": "Senza nome"
+    "unnamed": "Senza nome",
+    "presetLabel": "Punto di partenza",
+    "presetNone": "Iniziare vuoto",
+    "presetHelp": "Iniziare con trattande tipiche; tutto si può modificare in seguito.",
+    "presets": {
+      "leitersitzung": "Riunione dei responsabili",
+      "vorstand": "Riunione di comitato",
+      "gv": "Assemblea generale"
+    }
   },
   "editor": {
     "active": "Attivo",
