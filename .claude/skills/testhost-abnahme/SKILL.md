@@ -121,10 +121,32 @@ Mobilseiten. Worauf achten: Text ohne Abstand, Schaltflächen ohne Rahmen, Modal
 übereinanderliegende Elemente. Das fängt, was die Klassenprüfung nicht sieht, etwa eine falsche
 Kaskade. Nichts davon ist mit dem Stand vor dem Update vergleichbar, also nur klare Fehler melden.
 
+## 4a. Pflicht: Admin-Anmeldung und Konsolen-Seite
+
+Seit dem Prod-Fehler in 1.10.0 (Konsole nach der Anmeldung nur «Verbindung unterbrochen», weil das
+Admin-Gate die Sitzungsprüfung des Admin-Frontends ablehnte) bei **jeder** Abnahme, auch wenn die
+Skriptprüfungen grün sind:
+
+1. Ohne Anmeldung muss die Konsole zur Anmeldung umleiten (gleicher Check wie im Deploy,
+   `probe_admin_console_redirect` in `scripts/lib/traefik_checks.sh`):
+   ```bash
+   curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' --resolve <admin-domain>:<port>:127.0.0.1 \
+     https://<admin-domain>:<port>/admin
+   ```
+   Erwartet `307 …/admin/login`. `200`/`500` = Fehlerseite statt Umleitung, **Blocker**
+   (`ADMIN_FRONTEND_HOSTS` und Netz edge prüfen, RUNBOOK «Netze»; Log `admin-frontend`).
+2. Mit einem Plattform-Admin anmelden (Passwort + Passkey, im Browser über den Admin-Zugang) und
+   `/admin` sowie `/admin/tenants` öffnen: die Konsole mit Navigation muss erscheinen, nicht die
+   Fehlerseite «Verbindung unterbrochen» oder «Admin-Sitzung konnte nicht geprüft werden». Kannst du
+   dich nicht selbst anmelden (kein Passkey in dieser Sitzung), ist das eine **ungeprüfte
+   Pflichtprüfung**: im Bericht ausdrücklich nennen, Urteil höchstens `FREIGABE MIT VORBEHALT`.
+
 ## 5. Vom Nutzer zu prüfen
 
 Das kannst du nicht selbst beurteilen. Nenne es im Bericht als offene Punkte:
 
+- Admin-Anmeldung mit Passkey und Konsolen-Seite (Abschnitt 4a, Punkt 2), falls du sie nicht selbst
+  prüfen konntest.
 - Scrollen und Tippen auf einem echten, eher schwachen Rechner im Protokoll mit vielen Traktanden.
 - Zwei Personen gleichzeitig im selben Protokoll: Bearbeitungssperren, Pendenzen sichtbar beim
   anderen, kein Textverlust. Pendenzen werden jetzt verzögert gespeichert, darum auch: tippen und

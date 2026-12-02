@@ -277,9 +277,18 @@ def test_metadata_shows_upload_job_only_to_people_who_may_see_it(db):
     service.process_pending_gallery_upload_jobs(db)
     stored = db.scalar(select(StoredFile).where(StoredFile.upload_job_id == queued.upload_job_id))
     meta = files_routes.get_stored_file_metadata(stored.public_id, db=db, user=writer)
-    assert meta.upload_job is not None and meta.upload_job.uploaded_count == 1
+    assert meta.upload_job is not None and meta.upload_job.uploaded_count == 1 and meta.upload_job.import_source is None
     reader = make_current_user(tenant.id, role="writer", user_id=writer.user_id, permissions=frozenset({"meetings.read", "photos.read"}))
     assert files_routes.get_stored_file_metadata(stored.public_id, db=db, user=reader).upload_job is None
+
+
+def test_import_source_only_for_cloud_import_with_known_source():
+    from types import SimpleNamespace
+
+    assert files_routes._import_source(SimpleNamespace(channel="cloud_import", actor_ref={"source": "dropbox"})) == "dropbox"
+    assert files_routes._import_source(SimpleNamespace(channel="cloud_import", actor_ref={"source": "<b>x</b>"})) is None
+    assert files_routes._import_source(SimpleNamespace(channel="cloud_import", actor_ref={})) is None
+    assert files_routes._import_source(SimpleNamespace(channel="gallery", actor_ref={"source": "dropbox"})) is None
 
 
 def test_discard_marks_items_as_discarded(db):

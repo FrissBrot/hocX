@@ -12,7 +12,11 @@ services:
     # Raised 2026-09-02 after the prod host was resized to 16GB/8 cores (was tuned for a
     # much smaller box) - see backend's mem_limit comment below for the OOM this was
     # discovered alongside.
-    mem_limit: 1536m
+    # 1.10.2: 1536m reichte nicht mehr - Prod-Vorfall 2.12.2026, cgroup-OOM-Kill eines Postgres-
+    # Backends («terminated by signal 9», danach recovery mode). Standard 3g, konfigurierbar per
+    # DB_MEM_LIMIT; die Speicherparameter unten (DB_SHARED_BUFFERS, DB_EFFECTIVE_CACHE_SIZE,
+    # DB_WORK_MEM) bei einem anderen Limit mitziehen (RUNBOOK «Speicher und OOM»).
+    mem_limit: ${DB_MEM_LIMIT:-3g}
     cpus: 2.0
     # max_connections 150 plus Hintergrundprozesse und parallele Abfrage-Worker (E-05)
     pids_limit: 512
@@ -37,10 +41,14 @@ services:
       - FOWNER
       - DAC_OVERRIDE
     # Audit finding, 2026-08-16/2026-08-26: mirrors docker-compose.yml's (dev) equivalent -
-    # see the comment there for the reasoning. Retuned 2026-09-02 to the new 1536m
-    # mem_limit above (shared_buffers ~25%, effective_cache_size ~75%, standard Postgres
-    # sizing heuristics) - plus pg_stat_statements so slow/frequent queries are
-    # diagnosable in prod.
+    # see the comment there for the reasoning. Retuned 2026-09-02 to 1536m, 1.10.2 to the
+    # 3g default (shared_buffers ~25 % = 768MB, effective_cache_size ~70 % = 2GB) - plus
+    # pg_stat_statements so slow/frequent queries are diagnosable in prod.
+    # Speicherbudget bei 3g (E-05, 1.10.2): shared_buffers 768 MB + Verbindungen (je ~5-10 MB
+    # privat; das Pool-Budget aller Dienste liegt bei rund 95, siehe test_release_config.sh) +
+    # aktive Abfragen (work_mem 16 MB je Sortier-/Hash-Knoten, realistisch höchstens ~30 aktive
+    # Abfragen x 2 Knoten ≈ 1 GB) + maintenance_work_mem 256 MB (VACUUM/Index) - rund 2,7 GB im
+    # ungünstigsten Fall, also unter 3g. work_mem nicht erhöhen, ohne das Limit mitzuziehen.
     command:
       - postgres
       - -c
@@ -57,13 +65,13 @@ services:
       # record_job_run) werden sonst zusätzlich einzeln erfasst.
       - pg_stat_statements.track=top
       - -c
-      - shared_buffers=384MB
+      - shared_buffers=${DB_SHARED_BUFFERS:-768MB}
       - -c
-      - effective_cache_size=1152MB
+      - effective_cache_size=${DB_EFFECTIVE_CACHE_SIZE:-2GB}
       - -c
-      - work_mem=16MB
+      - work_mem=${DB_WORK_MEM:-16MB}
       - -c
-      - maintenance_work_mem=128MB
+      - maintenance_work_mem=256MB
       # Planer und I/O für SSD-Speicher (Performance-Audit 2026-11): der Default
       # random_page_cost=4 stammt von Drehplatten und lässt den Planer Seq-Scans vorziehen.
       - -c
@@ -337,6 +345,10 @@ services:
       # X-Forwarded-For nur von Traefik auswerten, nicht von jedem Container im Netz (M16/E-03,
       # app/core/client_ip.py). Leer setzen (TRUSTED_PROXY_HOSTS=) = alte Netzbereich-Regel.
       TRUSTED_PROXY_HOSTS: ${TRUSTED_PROXY_HOSTS-traefik}
+      # Admin-Gate (1.10.2): X-Forwarded-Host der Admin-Domain auch vom Dienst admin-frontend (dessen
+      # serverseitige Sitzungsprüfung geht direkt an http://backend:8000). Nur für das Gate, nicht für
+      # die Client-IP; Gate-Secret bleibt Pflicht (app/core/admin_gate.py).
+      ADMIN_FRONTEND_HOSTS: ${ADMIN_FRONTEND_HOSTS-admin-frontend}
       # Für die Prüfung «Netz der Parser-Worker» (/admin/system): externes S3-Profil ohne Route?
       PARSER_NETWORK_INTERNAL: ${PARSER_NETWORK_INTERNAL:-true}
       TRAEFIK_DYNAMIC_CONFIG_DIR: /app/traefik_dynamic
@@ -428,6 +440,9 @@ services:
       CLOUD_IMPORT_DROPBOX_APP_KEY: ${CLOUD_IMPORT_DROPBOX_APP_KEY:-}
       CLOUD_IMPORT_DROPBOX_APP_SECRET_FILE: /run/secrets/cloud_import_dropbox_app_secret
       CLOUD_IMPORT_WEBDAV_ENABLED: ${CLOUD_IMPORT_WEBDAV_ENABLED:-true}
+      # Container-Speicher-Warnung (Systemstatus/ntfy, 1.10.2): Anteil des Limits ohne Page-Cache
+      CONTAINER_MEMORY_WARNING_RATIO: ${CONTAINER_MEMORY_WARNING_RATIO:-0.85}
+      CONTAINER_MEMORY_CRITICAL_RATIO: ${CONTAINER_MEMORY_CRITICAL_RATIO:-0.95}
       # Pool und Request-Annahme je Backend-Worker, Überlast-Schutz nach Abo (RUNBOOK Abschnitt 17).
       # Die Annahme ergibt sich aus Pool + Overflow minus DB_ADMISSION_RESERVE.
       DB_POOL_SIZE: ${DB_POOL_SIZE:-12}
@@ -1362,7 +1377,9 @@ services:
   claude-connector:
     image: ${HOCX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}}
     restart: unless-stopped
-    mem_limit: 768m
+    # 1.10.2: zwei Bildplätze (IMAGE_SLOTS) mit je bis ~450 MB beim Neukodieren eines 40-MP-Originals
+    # (gemessen) plus ~150 MB Grundbedarf - 768m reichte nur für einen Platz im ungünstigsten Fall.
+    mem_limit: 1280m
     cpus: 1.0
     pids_limit: 256
     init: true
@@ -1379,7 +1396,9 @@ services:
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
       # Keine Anmelde-/Admin-Secrets (SECRETLESS_PROCESS_KINDS): signiert keine Sessions.
       HOCX_PROCESS_KIND: claude-connector
-      DB_POOL_SIZE: "4"
+      # 1.10.2: Bildaufrufe halten während Laden/Verarbeiten keine Verbindung mehr; 6 statt 4 für
+      # parallele Text-/Suchaufrufe (Produktionsfund: QueuePool 4+2 erschöpft)
+      DB_POOL_SIZE: "6"
       DB_MAX_OVERFLOW: "2"
       # Eigene, nur lesende Rolle hocx_connector (Migration 0371) statt hocx_app
       APP_DATABASE_URL_FILE: /run/secrets/connector_database_url

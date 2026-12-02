@@ -67,7 +67,16 @@ DEPLOY_MAINTENANCE_CRITICAL_AGE = timedelta(hours=2)
 # die in diesem Zeitraum endgültig gescheitert sind (nach max_attempts, «Erneut verarbeiten»).
 DOCUMENT_QUEUE_WARNING_AGE = timedelta(minutes=30)
 DOCUMENT_FAILED_WINDOW = timedelta(hours=24)
-CONTAINER_MEMORY_WARNING_RATIO = 0.9
+# Standardwerte; wirksam sind settings.container_memory_warning_ratio/_critical_ratio (1.10.2)
+CONTAINER_MEMORY_WARNING_RATIO = 0.85
+CONTAINER_MEMORY_CRITICAL_RATIO = 0.95
+
+
+def memory_ratios() -> tuple[float, float]:
+    from app.core.config import settings
+
+    warning = settings.container_memory_warning_ratio
+    return warning, max(warning, settings.container_memory_critical_ratio)
 _HEALTH_OUTPUT_MAX_LENGTH = 500
 
 _STATUS_RANK: dict[HealthStatus, int] = {"ok": 0, "unknown": 1, "warning": 2, "critical": 3}
@@ -186,7 +195,11 @@ def evaluate_container(container: ContainerStatusRead, *, one_shot: bool = False
         reasons.append("oom_killed")
         status = "critical"
     pressure = memory_pressure_bytes(container)
-    if pressure and container.memory_limit_bytes and pressure / container.memory_limit_bytes >= CONTAINER_MEMORY_WARNING_RATIO:
+    warning_ratio, critical_ratio = memory_ratios()
+    if pressure and container.memory_limit_bytes and pressure / container.memory_limit_bytes >= critical_ratio:
+        reasons.append("memory_critical")
+        status = "critical"
+    elif pressure and container.memory_limit_bytes and pressure / container.memory_limit_bytes >= warning_ratio:
         reasons.append("memory_high")
         status = _worst(status, "warning")
     return container.model_copy(update={"status": status, "reasons": reasons})
@@ -714,6 +727,32 @@ def _check_parser_network(db: Session) -> HealthCheckRead:
     return HealthCheckRead(
         key="parser_network", status="warning" if state == "blocked" else "ok",
         params={"state": state, "internal": "true" if settings.parser_network_internal else "false"},
+    )
+
+
+def _check_traefik_routing() -> HealthCheckRead:
+    """Routing-Datei der Mandanten-Domains (tenant-domains.yml, 1.10.2): kritisch, wenn sie nicht dem
+    Backend gehört (dann kann es sie nicht ersetzen und ein fremder Prozess hat sie geschrieben), ein
+    Symlink ist oder das letzte Schreiben in diesem Prozess scheiterte - Traefik routet dann nach einem
+    veralteten Stand. Ohne Verzeichnis (Entwicklung ohne Dateiprovider): nicht eingerichtet."""
+    import os
+
+    from app.services import traefik_config_service
+
+    directory = settings.traefik_dynamic_config_dir
+    if not directory or not os.path.isdir(directory):
+        return HealthCheckRead(key="traefik_routing", status="unknown", params={"state": "not_configured", "owner": "", "ageMinutes": 0})
+    info = traefik_config_service.routing_file_info(directory)
+    if info["exists"] and (info["symlink"] or info["owner"] != info["own_uid"]):
+        state = "foreign_owner"
+    elif traefik_config_service.last_write_error() is not None:
+        state = "write_failed"
+    else:
+        state = "ok"
+    return HealthCheckRead(
+        key="traefik_routing",
+        status="ok" if state == "ok" else "critical",
+        params={"state": state, "owner": "" if info["owner"] is None else str(info["owner"]), "ageMinutes": info["age_minutes"] or 0},
     )
 
 
@@ -1306,6 +1345,7 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("geoip", _check_geoip, failure_status="unknown", db=db)
     checks += _run_check("parser_network", lambda: _check_parser_network(db), failure_status="unknown", db=db)
     checks += _run_check("traefik_files", _check_traefik_files, failure_status="unknown", db=db)
+    checks += _run_check("traefik_routing", _check_traefik_routing, failure_status="unknown", db=db)
     checks += _run_check("photo_queue", lambda: _check_photo_queue(db, now), failure_status="unknown", db=db)
     checks += _run_check("document_queue", lambda: _check_document_queue(db, now), failure_status="unknown", db=db)
     checks += _run_check("render_queue", lambda: _check_render_queue(db, now), failure_status="unknown", db=db)

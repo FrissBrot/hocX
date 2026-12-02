@@ -192,16 +192,34 @@ def validate_references(db: Session, user: CurrentUser, config: ConnectionConfig
                 StoredFile.public_id.in_(config.photos.file_ids), StoredFile.tenant_id == tenant_id, StoredFile.mime_type.like("image/%"))))
             if found != set(config.photos.file_ids) or not _readable_photos(db, principal, list(found)):
                 raise _invalid_reference()
+            if _any_cloud_import(db, tenant_id, list(found), exclude_cloud_imports=config.photos.exclude_cloud_imports):
+                # Gleiche Antwort wie fremde IDs: blockierte Cloud-Importe nur mit Freigabe wählbar (1.10.2)
+                raise _invalid_reference()
     if config.files is not None and config.files.file_ids:
         from app.claude_access.sources import files as file_source
 
-        if not file_source.all_selectable(db, principal, list(config.files.file_ids)):
+        if not file_source.all_selectable(db, principal, list(config.files.file_ids),
+                                          exclude_cloud_imports=config.files.exclude_cloud_imports):
             raise _invalid_reference()
     if config.submissions is not None:
         from app.claude_access.sources import submissions as submission_source
 
         if not submission_source.all_readable(db, principal, list(config.submissions.assignment_ids)):
             raise _invalid_reference()
+
+
+def _any_cloud_import(db: Session, tenant_id: int, file_ids: list[uuid.UUID], *, exclude_cloud_imports: bool) -> bool:
+    """Ist eine der Dateien (Public-IDs) ein gesperrter Cloud-Import (Google immer, sonst ohne Freigabe -
+    wie file_repository mit ConnectorPhotoScope.blocked_import_sources)?"""
+    from app.models.import_entities import ImportItem, ImportJob
+    from app.repositories.connector_scope import ConnectorPhotoScope
+
+    blocked = ConnectorPhotoScope(sources=(), exclude_cloud_imports=exclude_cloud_imports).blocked_import_sources()
+
+    return db.scalar(select(select(ImportItem.id).join(ImportJob, ImportJob.id == ImportItem.job_id).join(
+        StoredFile, StoredFile.id == ImportItem.stored_file_id).where(
+        StoredFile.public_id.in_(file_ids), StoredFile.tenant_id == tenant_id, ImportJob.source.in_(blocked),
+    ).exists())) is True
 
 
 def _readable_photos(db: Session, principal: CurrentUser, file_ids: list[uuid.UUID]) -> bool:
@@ -356,7 +374,7 @@ def summary(db: Session, tenant_id: int, raw_config: Any) -> dict[str, Any]:
         result["photos"] = {
             "albums": albums, "selected_photo_count": len(config.photos.file_ids), "sources": list(effective_sources(config.photos)),
             "tags_any": list(config.photos.tags_any), "date_from": config.photos.date_from, "date_to": config.photos.date_to,
-            "allow_originals": config.photos.allow_originals,
+            "allow_originals": config.photos.allow_originals, "exclude_cloud_imports": config.photos.exclude_cloud_imports,
         }
     if config.todos is not None:
         result["todos"] = {"only_mine": config.todos.only_mine, "only_open": config.todos.only_open,
@@ -367,7 +385,8 @@ def summary(db: Session, tenant_id: int, raw_config: Any) -> dict[str, Any]:
     if config.files is not None:
         result["files"] = {"sources": list(effective_file_sources(config.files)), "tags_any": list(config.files.tags_any),
                            "selected_file_count": len(config.files.file_ids), "date_from": config.files.date_from,
-                           "date_to": config.files.date_to, "mask_names": config.files.mask_names}
+                           "date_to": config.files.date_to, "mask_names": config.files.mask_names,
+                           "exclude_cloud_imports": config.files.exclude_cloud_imports}
     if config.submissions is not None:
         from app.models import SubmissionAssignment
 

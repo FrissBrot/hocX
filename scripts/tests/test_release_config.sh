@@ -15,6 +15,64 @@ docker compose --env-file .env.test.example "${COMPOSE_FILES[@]}" -f docker-comp
 docker compose -p hocx-tests -f docker-compose.tests.yml --profile tests config --quiet
 docker compose -p hocx-e2e --env-file .env.e2e.example -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.e2e.yml config --quiet
 
+# Verbindungsbudget (1.10.2, Prod-OOM 2.12.2026): Pool + Overflow aller Dienste mit Datenbankzugang
+# (Netz «database») x Prozesse muss unter max_connections minus Reserve (superuser_reserved_connections,
+# ungepoolte Kurzverbindungen, pg_dump, Migration) bleiben. Ein neuer Dienst im Netz database ohne
+# bekannten Pool lässt den Test scheitern.
+docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" config --format json | python3 -c '
+import json, re, sys
+from pathlib import Path
+
+RESERVE = 25
+services = json.load(sys.stdin)["services"]
+command = services["db"].get("command") or []
+max_connections = int(next(part.split("=", 1)[1] for part in command if part.startswith("max_connections=")))
+
+def dockerfile_workers(path):
+    match = re.search(r"\"--workers\", \"(\d+)\"", Path(path).read_text())
+    return int(match.group(1)) if match else 1
+
+def code_pool(path):
+    text = Path(path).read_text()
+    return int(re.search(r"pool_size=(\d+)", text).group(1)) + int(re.search(r"max_overflow=(\d+)", text).group(1))
+
+# Dienste mit eigenem, im Code festem Pool: (Pool+Overflow, Prozesse)
+FIXED = {
+    "abgabebox-backend": (code_pool("abgabebox-backend/app/db.py"), dockerfile_workers("abgabebox-backend/Dockerfile")),
+    "photo-analysis-worker": (code_pool("photo-analysis-worker/app/db.py"), 1),
+}
+total, rows, unknown = 0, [], []
+for name, service in services.items():
+    if name == "db" or "database" not in (service.get("networks") or {}):
+        continue
+    env = service.get("environment") or {}
+    if "DB_POOL_SIZE" in env:
+        argv = (service.get("entrypoint") or []) + (service.get("command") or [])
+        if "--workers" in argv:
+            processes = int(argv[argv.index("--workers") + 1])
+        elif not argv:
+            processes = dockerfile_workers("backend/Dockerfile")  # Image-CMD des Backends
+        else:
+            processes = 1
+        per_process = int(env["DB_POOL_SIZE"]) + int(env.get("DB_MAX_OVERFLOW") or 10)
+    elif name in FIXED:
+        per_process, processes = FIXED[name]
+    else:
+        unknown.append(name)
+        continue
+    total += per_process * processes
+    rows.append(f"{name}: {processes} x {per_process}")
+assert not unknown, f"Dienste im Netz database ohne bekanntes Pool-Budget: {unknown}"
+assert total <= max_connections - RESERVE, f"Pool-Budget {total} > max_connections {max_connections} - Reserve {RESERVE}: {rows}"
+print(f"Verbindungsbudget ok: {total} <= {max_connections} - {RESERVE} ({len(rows)} Dienste)")
+'
+
+# Speicher der Datenbank (1.10.2): Limit und Postgres-Parameter aus der .env, Standard 3g
+# shellcheck disable=SC2016 # Literal aus der Compose-Datei, keine Expansion gewollt
+grep -qF 'mem_limit: ${DB_MEM_LIMIT:-3g}' docker-compose.release.yml
+# shellcheck disable=SC2016
+grep -qF 'shared_buffers=${DB_SHARED_BUFFERS:-768MB}' docker-compose.release.yml
+
 # MAIN-OPS-005: Redis haengt nur im internen Netz "cache", das ausser Redis nur backend und job-worker
 # nutzen (job-worker seit 1.6: Token-Bucket der Cloud-Downloads, CHANGELOG [1.6.0]; claude-connector
 # seit 1.8: Autorisierungscodes, Mengenlimits und Zähler des Claude-Zugriffs).
@@ -564,6 +622,43 @@ services = json.load(sys.stdin)["services"]
 for name in ("backend", "claude-connector", "abgabebox-backend"):
     assert services[name]["environment"].get("TRUSTED_PROXY_HOSTS") == "traefik", name
 '
+
+# 1.10.2 (Prod-Fehler «Admin-Konsole nicht erreichbar» nach 1.9.1): Jeder Dienst mit
+# HOCX_FRONTEND_ROLE=admin ruft die Admin-API serverseitig direkt beim Backend auf (Gate-Header +
+# X-Forwarded-Host). Das Admin-Gate muss ihn als Quelle für X-Forwarded-Host annehmen
+# (ADMIN_FRONTEND_HOSTS, app/core/admin_gate.py), und er muss das Backend im selben Netz erreichen.
+# ADMIN_FRONTEND_HOSTS darf dabei nie in die Client-IP-Regel (TRUSTED_PROXY_HOSTS) wandern.
+for env_file in .env.prod.example .env.test.example; do
+  extra=()
+  [ "$env_file" != .env.test.example ] || extra=(-f docker-compose.test.yml)
+  docker compose --env-file "$env_file" "${COMPOSE_FILES[@]}" "${extra[@]}" config --format json | ENV_FILE="$env_file" python3 -c '
+import json, os, sys
+services = json.load(sys.stdin)["services"]
+backend = services["backend"]
+env = backend["environment"]
+admin_sources = {h.strip() for h in (env.get("ADMIN_FRONTEND_HOSTS") or "").split(",") if h.strip()}
+proxies = {h.strip() for h in (env.get("TRUSTED_PROXY_HOSTS") or "").split(",") if h.strip()}
+assert proxies == {"traefik"}, f"{os.environ["ENV_FILE"]}: TRUSTED_PROXY_HOSTS={proxies}"
+admin_frontends = sorted(n for n, s in services.items() if (s.get("environment") or {}).get("HOCX_FRONTEND_ROLE") == "admin")
+assert admin_frontends == ["admin-frontend"], admin_frontends
+backend_nets = set(backend.get("networks") or {})
+for name in admin_frontends:
+    service = services[name]
+    assert name in admin_sources, f"{name} fehlt in ADMIN_FRONTEND_HOSTS ({sorted(admin_sources)}) - Admin-Gate lehnt seine Sitzungsprüfung ab"
+    shared = backend_nets & set(service.get("networks") or {})
+    assert shared, f"{name} teilt kein Netz mit backend"
+    assert shared == {"edge"}, f"{name}/backend über {sorted(shared)} statt nur edge"
+    assert "database" not in (service.get("networks") or {}), f"{name} im Datenbanknetz"
+    assert service["environment"].get("INTERNAL_API_URL") == "http://backend:8000", f"{name}: INTERNAL_API_URL={service["environment"].get("INTERNAL_API_URL")}"
+    assert "backend" in (service.get("depends_on") or {}), f"{name}: depends_on backend fehlt"
+# Öffentliche Frontends sind nie Quelle für das Admin-Gate
+public = sorted(n for n, s in services.items() if (s.get("environment") or {}).get("HOCX_FRONTEND_ROLE") == "public")
+assert public and not (admin_sources & set(public)), (public, admin_sources)
+'
+done
+# Ohne Angabe gilt der Release-Standard; ein leerer Wert schaltet die zweite Quelle bewusst ab.
+ADMIN_FRONTEND_HOSTS='' docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" config --format json \
+  | python3 -c 'import json,sys; assert json.load(sys.stdin)["services"]["backend"]["environment"]["ADMIN_FRONTEND_HOSTS"] == ""'
 
 # E-05/E-07: jeder Dauerläufer hat Speicher- und Prozessgrenzen, /tmp der eigenen Dienste ist noexec
 # (ausser den begründeten Upload-Volumes von backend und abgabebox-backend), Traefik und die

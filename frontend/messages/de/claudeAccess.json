@@ -9,8 +9,8 @@
   },
   "areaDescriptions": {
     "protocols": "Abgeschlossene Protokolle als Text, ohne Bussen und Finanzen. Entwürfe nie.",
-    "photos": "Fotos verkleinert (1024 px) und ohne Standort, Kamera und Seriennummer.",
-    "files": "Text von Dokumenten (PDF, Word …), nie die Originaldatei. Cloud-Importe nie.",
+    "photos": "Fotos verkleinert (1024 px) und ohne Standort, Kamera und Seriennummer. Cloud-Importe standardmässig blockiert.",
+    "files": "Text von Dokumenten (PDF, Word …), nie die Originaldatei. Cloud-Importe standardmässig blockiert.",
     "submissions": "Einzeln gewählte Abgaben der Abgabebox. Inhalte stammen oft von Personen ausserhalb des Vereins.",
     "todos": "Pendenzen ohne Bussen; Pendenzen aus Protokoll-Entwürfen nie.",
     "events": "Termine mit Zeit, Ort und Beschreibung, ohne Personenlisten."
@@ -47,9 +47,11 @@
     "tags": "Tags: {names}",
     "photoCount": "{count, plural, one {# einzeln gewähltes Foto} other {# einzeln gewählte Fotos}}",
     "originals": "Originale erlaubt (ohne Standort, Seriennummer und Besitzer)",
+    "cloudBlocked": "Cloud-Importe: blockiert",
+    "cloudReleased": "Cloud-Importe: Microsoft, Dropbox, WebDAV freigegeben (Google nie)",
     "previewOnly": "Nur verkleinerte Bilder",
     "allPhotos": "Alle eigenen Fotos des Vereins",
-    "textOnly": "Nur Text, nie die Originaldatei; keine Cloud-Importe",
+    "textOnly": "Nur Text, nie die Originaldatei",
     "fileCount": "{count, plural, one {# einzeln gewählte Datei} other {# einzeln gewählte Dateien}}",
     "assignments": "Abgaben: {names}",
     "noAssignments": "Keine Abgabe gewählt",
@@ -77,6 +79,8 @@
     "rate_limited": "Zu viele Versuche. Bitte warte kurz."
   },
   "filters": {
+    "submissionSource": "Abgabebox: nur aus den unter Abgaben gewählten Abgaben: {names}",
+    "submissionSourceNone": "Abgabebox: keine Abgabe gewählt – die Quelle liefert nichts. Wähle die Abgaben im Bereich Abgaben.",
     "dateFrom": "Von",
     "dateTo": "Bis",
     "rangeInvalid": "Das Enddatum liegt vor dem Anfangsdatum.",
@@ -98,7 +102,7 @@
       "noAlbum": "Keine Alben gewählt",
       "albumOption": "{name} ({count, plural, one {# Foto} other {# Fotos}})",
       "sources": "Quelle",
-      "anySource": "Alle Quellen",
+      "defaultSources": "Standard: {names} (ohne Abgabebox)",
       "tags": "Tags",
       "anyTag": "Alle Tags",
       "single": "Einzelne Fotos",
@@ -139,7 +143,7 @@
     },
     "files": {
       "legend": "Dateien",
-      "fixed": "Claude erhält nur den Text von Dokumenten, nie die Originaldatei. Fotos laufen über den Bereich Fotos, Dateien aus Cloud-Importen sind nie dabei.",
+      "fixed": "Claude erhält nur den Text von Dokumenten, nie die Originaldatei. Fotos laufen über den Bereich Fotos.",
       "narrow": "Eingrenzen (gilt für alle Dateien oben):",
       "sources": "Quelle",
       "defaultSources": "Ablage und Protokoll (ohne Word-Import und Abgaben)",
@@ -168,6 +172,14 @@
       "assignmentsHelp": "Nur die gewählten Abgaben sind sichtbar; es gibt bewusst keine Auswahl «alle».",
       "required": "Wähle mindestens eine Abgabe.",
       "maskHelp": "Ersetzt bekannte Namen in Bezeichnungen, Dateinamen und Text."
+    },
+    "cloudImports": {
+      "statusBlocked": "Cloud-Importe: blockiert. Fotos und Dateien, die aus Google, Microsoft, Dropbox oder WebDAV importiert wurden, gehen nicht an Claude.",
+      "statusReleased": "Cloud-Importe: Microsoft, Dropbox und WebDAV freigegeben. Google-Importe sind nie dabei.",
+      "release": "Cloud-Importe (Microsoft, Dropbox, WebDAV) freigeben – Google-Importe sind nie dabei",
+      "releaseHelp": "Standard: blockiert. Freigeben gilt als Erweitern der Verbindung (Bestätigung nötig, Hinweis-Mail).",
+      "warning": "Achtung: Importierte Fotos und Dateien können Personendaten Dritter enthalten. Gib sie nur frei, wenn der Verein damit einverstanden ist.",
+      "googleWarning": "Google Drive und Google Fotos gehen nie an Claude: Die API-Bedingungen von Google («Limited Use») schränken die Weitergabe an KI-Dienste ein."
     }
   },
   "wizard": {
@@ -301,6 +313,7 @@
       "images_per_day": "Bilder pro Tag",
       "originals_per_day": "Originale pro Tag",
       "text_chars_per_day": "Textmenge pro Tag",
+      "busy": "Ausgelastet",
       "limiter_unavailable": "Limitprüfung nicht verfügbar",
       "internal": "Interner Fehler"
     }

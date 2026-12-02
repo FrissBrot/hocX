@@ -1797,7 +1797,18 @@ def _with_upload_job(db: Session, user: CurrentUser, stored_file: StoredFile, me
     return metadata.model_copy(update={"upload_job": UploadJobOfFile(
         id=job.id, channel=job.channel, created_at=job.created_at, uploaded_count=job.uploaded,
         created_by_name=uploader.display_name if uploader is not None else None, reconstructed=job.reconstructed,
+        import_source=_import_source(job),
     )})
+
+
+def _import_source(job) -> str | None:
+    """Quelle eines Datei-Imports (actor_ref, upload_job_service.import_job_for) - nur bekannte Werte."""
+    from app.models.import_entities import IMPORT_SOURCES
+
+    if job.channel != "cloud_import":
+        return None
+    source = (job.actor_ref or {}).get("source")
+    return source if source in IMPORT_SOURCES else None
 
 
 def _can_edit_capture_date(user: CurrentUser, stored_file: StoredFile) -> bool:

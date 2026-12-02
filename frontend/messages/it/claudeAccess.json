@@ -9,8 +9,8 @@
   },
   "areaDescriptions": {
     "protocols": "Verbali conclusi come testo, senza multe né finanze. Mai le bozze.",
-    "photos": "Foto ridotte (1024 px) e senza luogo, fotocamera e numero di serie.",
-    "files": "Testo dei documenti (PDF, Word …), mai il file originale. Mai importazioni cloud.",
+    "photos": "Foto ridotte (1024 px) e senza luogo, fotocamera e numero di serie. Importazioni cloud bloccate per impostazione predefinita.",
+    "files": "Testo dei documenti (PDF, Word …), mai il file originale. Importazioni cloud bloccate per impostazione predefinita.",
     "submissions": "Consegne della casella di consegna scelte singolarmente. I contenuti provengono spesso da persone esterne all’associazione.",
     "todos": "Compiti senza multe; mai compiti provenienti da bozze di verbali.",
     "events": "Appuntamenti con ora, luogo e descrizione, senza elenchi di persone."
@@ -47,9 +47,11 @@
     "tags": "Tag: {names}",
     "photoCount": "{count, plural, one {# foto scelta singolarmente} other {# foto scelte singolarmente}}",
     "originals": "Originali consentiti (senza luogo, numero di serie e proprietario)",
+    "cloudBlocked": "Importazioni cloud: bloccate",
+    "cloudReleased": "Importazioni cloud: Microsoft, Dropbox, WebDAV consentiti (mai Google)",
     "previewOnly": "Solo immagini ridotte",
     "allPhotos": "Tutte le foto proprie dell'organizzazione",
-    "textOnly": "Solo testo, mai il file originale; nessuna importazione cloud",
+    "textOnly": "Solo testo, mai il file originale",
     "fileCount": "{count, plural, one {# file scelto singolarmente} other {# file scelti singolarmente}}",
     "assignments": "Consegne: {names}",
     "noAssignments": "Nessuna consegna scelta",
@@ -77,6 +79,8 @@
     "rate_limited": "Troppi tentativi. Attendi un momento."
   },
   "filters": {
+    "submissionSource": "Casella di consegna: solo dalle consegne scelte in Consegne: {names}",
+    "submissionSourceNone": "Casella di consegna: nessuna consegna scelta – questa fonte non fornisce nulla. Scegli le consegne nell’area Consegne.",
     "dateFrom": "Dal",
     "dateTo": "Al",
     "rangeInvalid": "La data di fine è precedente alla data d'inizio.",
@@ -98,7 +102,7 @@
       "noAlbum": "Nessun album scelto",
       "albumOption": "{name} ({count, plural, one {# foto} other {# foto}})",
       "sources": "Fonte",
-      "anySource": "Tutte le fonti",
+      "defaultSources": "Predefinito: {names} (senza casella di consegna)",
       "tags": "Tag",
       "anyTag": "Tutti i tag",
       "single": "Singole foto",
@@ -139,7 +143,7 @@
     },
     "files": {
       "legend": "File",
-      "fixed": "Claude riceve solo il testo dei documenti, mai il file originale. Le foto passano dall’ambito Foto; i file provenienti da importazioni cloud non sono mai inclusi.",
+      "fixed": "Claude riceve solo il testo dei documenti, mai il file originale. Le foto passano dall’ambito Foto.",
       "narrow": "Limitare (vale per tutti i file sopra):",
       "sources": "Origine",
       "defaultSources": "Archivio e verbale (senza importazione Word e consegne)",
@@ -168,6 +172,14 @@
       "assignmentsHelp": "Sono visibili solo le consegne scelte; volutamente non esiste l’opzione «tutte».",
       "required": "Scegli almeno una consegna.",
       "maskHelp": "Sostituisce i nomi noti in denominazioni, nomi dei file e testo."
+    },
+    "cloudImports": {
+      "statusBlocked": "Importazioni cloud: bloccate. Le foto e i file importati da Google, Microsoft, Dropbox o WebDAV non vengono trasmessi a Claude.",
+      "statusReleased": "Importazioni cloud: Microsoft, Dropbox e WebDAV consentiti. Le importazioni Google non sono mai incluse.",
+      "release": "Consenti importazioni cloud (Microsoft, Dropbox, WebDAV) – le importazioni Google non sono mai incluse",
+      "releaseHelp": "Predefinito: bloccate. Consentirle amplia la connessione (conferma necessaria, e-mail di avviso).",
+      "warning": "Attenzione: le foto e i file importati possono contenere dati personali di terzi. Consentili solo se l’associazione è d’accordo.",
+      "googleWarning": "Google Drive e Google Foto non vengono mai trasmessi a Claude: le condizioni API di Google («Limited Use») limitano la trasmissione a servizi di IA."
     }
   },
   "wizard": {
@@ -301,6 +313,7 @@
       "images_per_day": "Immagini al giorno",
       "originals_per_day": "Originali al giorno",
       "text_chars_per_day": "Quantità di testo al giorno",
+      "busy": "Sovraccarico",
       "limiter_unavailable": "Controllo dei limiti non disponibile",
       "internal": "Errore interno"
     }

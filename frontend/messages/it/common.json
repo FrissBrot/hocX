@@ -47,6 +47,10 @@
     "title": "Connessione interrotta",
     "description": "Il server non è al momento raggiungibile. I dati già confermati vengono conservati; dopo la riconnessione controlla lo stato di salvataggio delle modifiche in corso."
   },
+  "adminSessionCheckFailed": {
+    "title": "Non è stato possibile verificare la sessione di amministrazione",
+    "description": "Il server è raggiungibile, ma ha rifiutato la verifica della sessione di amministrazione. Informa il gestore; la causa è registrata nel log del server."
+  },
   "pagination": {
     "range": "{from}–{to} di {total}"
   },

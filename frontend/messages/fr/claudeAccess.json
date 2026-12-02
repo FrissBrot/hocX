@@ -9,8 +9,8 @@
   },
   "areaDescriptions": {
     "protocols": "Procès-verbaux finalisés sous forme de texte, sans amendes ni finances. Jamais les brouillons.",
-    "photos": "Photos réduites (1024 px), sans lieu, appareil ni numéro de série.",
-    "files": "Texte des documents (PDF, Word …), jamais le fichier original. Jamais d’importations cloud.",
+    "photos": "Photos réduites (1024 px), sans lieu, appareil ni numéro de série. Importations cloud bloquées par défaut.",
+    "files": "Texte des documents (PDF, Word …), jamais le fichier original. Importations cloud bloquées par défaut.",
     "submissions": "Remises de la boîte de dépôt choisies individuellement. Les contenus proviennent souvent de personnes extérieures à l’association.",
     "todos": "Tâches sans amendes ; jamais de tâches issues de projets de procès-verbaux.",
     "events": "Rendez-vous avec heure, lieu et description, sans listes de personnes."
@@ -47,9 +47,11 @@
     "tags": "Tags : {names}",
     "photoCount": "{count, plural, one {# photo choisie individuellement} other {# photos choisies individuellement}}",
     "originals": "Originaux autorisés (sans lieu, numéro de série ni propriétaire)",
+    "cloudBlocked": "Importations cloud : bloquées",
+    "cloudReleased": "Importations cloud : Microsoft, Dropbox, WebDAV autorisés (jamais Google)",
     "previewOnly": "Images réduites uniquement",
     "allPhotos": "Toutes les photos propres de l'organisation",
-    "textOnly": "Texte uniquement, jamais le fichier original ; pas d’importations cloud",
+    "textOnly": "Texte uniquement, jamais le fichier original",
     "fileCount": "{count, plural, one {# fichier choisi individuellement} other {# fichiers choisis individuellement}}",
     "assignments": "Remises : {names}",
     "noAssignments": "Aucune remise choisie",
@@ -77,6 +79,8 @@
     "rate_limited": "Trop de tentatives. Merci de patienter un instant."
   },
   "filters": {
+    "submissionSource": "Boîte de dépôt : uniquement les remises choisies sous Remises : {names}",
+    "submissionSourceNone": "Boîte de dépôt : aucune remise choisie – cette source ne fournit rien. Choisis les remises dans le domaine Remises.",
     "dateFrom": "Du",
     "dateTo": "Au",
     "rangeInvalid": "La date de fin est antérieure à la date de début.",
@@ -98,7 +102,7 @@
       "noAlbum": "Aucun album choisi",
       "albumOption": "{name} ({count, plural, one {# photo} other {# photos}})",
       "sources": "Source",
-      "anySource": "Toutes les sources",
+      "defaultSources": "Par défaut : {names} (sans boîte de dépôt)",
       "tags": "Tags",
       "anyTag": "Tous les tags",
       "single": "Photos individuelles",
@@ -139,7 +143,7 @@
     },
     "files": {
       "legend": "Fichiers",
-      "fixed": "Claude ne reçoit que le texte des documents, jamais le fichier original. Les photos passent par le domaine Photos ; les fichiers issus d’importations cloud ne sont jamais inclus.",
+      "fixed": "Claude ne reçoit que le texte des documents, jamais le fichier original. Les photos passent par le domaine Photos.",
       "narrow": "Limiter (s’applique à tous les fichiers ci-dessus) :",
       "sources": "Source",
       "defaultSources": "Classement et procès-verbal (sans import Word ni remises)",
@@ -168,6 +172,14 @@
       "assignmentsHelp": "Seules les remises choisies sont visibles ; il n’y a volontairement pas d’option « toutes ».",
       "required": "Choisis au moins une remise.",
       "maskHelp": "Remplace les noms connus dans les désignations, les noms de fichiers et le texte."
+    },
+    "cloudImports": {
+      "statusBlocked": "Importations cloud : bloquées. Les photos et fichiers importés depuis Google, Microsoft, Dropbox ou WebDAV ne sont pas transmis à Claude.",
+      "statusReleased": "Importations cloud : Microsoft, Dropbox et WebDAV autorisés. Les importations Google ne sont jamais incluses.",
+      "release": "Autoriser les importations cloud (Microsoft, Dropbox, WebDAV) – les importations Google ne sont jamais incluses",
+      "releaseHelp": "Par défaut : bloquées. Les autoriser élargit la connexion (confirmation requise, e-mail d’information).",
+      "warning": "Attention : les photos et fichiers importés peuvent contenir des données personnelles de tiers. Ne les autorise que si l’association est d’accord.",
+      "googleWarning": "Google Drive et Google Photos ne sont jamais transmis à Claude : les conditions d’API de Google (« Limited Use ») limitent la transmission à des services d’IA."
     }
   },
   "wizard": {
@@ -301,6 +313,7 @@
       "images_per_day": "Images par jour",
       "originals_per_day": "Originaux par jour",
       "text_chars_per_day": "Volume de texte par jour",
+      "busy": "Surchargé",
       "limiter_unavailable": "Contrôle des limites indisponible",
       "internal": "Erreur interne"
     }

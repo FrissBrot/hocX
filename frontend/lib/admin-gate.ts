@@ -9,6 +9,10 @@
 
 export const ADMIN_GATE_HEADER = "x-hocx-admin-gate";
 
+// digest des Fehlers, wenn das Backend die Admin-Sitzungsprüfung ablehnt (lib/api/admin-server.ts);
+// app/error.tsx zeigt dafür einen eigenen Text statt «Verbindung unterbrochen».
+export const ADMIN_SESSION_REJECTED_DIGEST = "HOCX_ADMIN_SESSION_REJECTED";
+
 export function isAdminPagePath(pathname: string): boolean {
   return pathname === "/admin" || pathname.startsWith("/admin/");
 }

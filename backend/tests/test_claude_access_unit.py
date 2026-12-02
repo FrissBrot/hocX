@@ -86,9 +86,20 @@ def _cfg(**areas) -> ConnectionConfig:
     ({"photos": {"album_ids": [str(uuid.UUID(int=2))]}}, {"photos": {"album_ids": [str(uuid.UUID(int=3))]}}, False),
     ({"photos": {"tags_any": ["a", "b"]}}, {"photos": {"tags_any": ["a"]}}, True),
     ({"photos": {"tags_any": ["a"]}}, {"photos": {}}, False),
+    # 1.10.2: Cloud-Importe freigeben erweitert (Step-up), wieder blockieren schränkt ein
+    ({"photos": {}}, {"photos": {"exclude_cloud_imports": False}}, False),
+    ({"photos": {"exclude_cloud_imports": False}}, {"photos": {}}, True),
+    ({"files": {}}, {"files": {"exclude_cloud_imports": False}}, False),
+    ({"files": {"exclude_cloud_imports": False}}, {"files": {}}, True),
 ])
 def test_is_narrowing(old, new, narrowing):
     assert is_narrowing(_cfg(**old), _cfg(**new)) is narrowing
+
+
+def test_stored_config_without_cloud_switch_stays_blocked():
+    """Verbindungen vor 1.10.2 haben das Feld nicht: Cloud-Importe bleiben blockiert (kein Mehrzugriff)."""
+    config = parse_stored({"schema_version": 1, "photos": {}, "files": {}})
+    assert config is not None and config.photos.exclude_cloud_imports is True and config.files.exclude_cloud_imports is True
 
 
 def test_config_roundtrip():

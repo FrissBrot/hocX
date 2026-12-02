@@ -8,6 +8,82 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.10.2] - 2026-12-02
+
+### Wichtig beim Update
+
+- **Admin-Konsole nach dem Update von 1.9.0:** Seit 1.9.1 nahm das Admin-Gate die Sitzungsprüfung des
+  Admin-Frontends nicht mehr an, jede Konsolen-Seite zeigte nach der Anmeldung nur «Verbindung
+  unterbrochen». Neu gilt die Einstellung `ADMIN_FRONTEND_HOSTS` (Standard `admin-frontend`, nichts zu
+  tun). Einen Workaround `TRUSTED_PROXY_HOSTS=traefik,admin-frontend` in `.env` bitte entfernen: er
+  lässt das Admin-Frontend zusätzlich als Proxy für die Client-IP gelten. Der Deploy warnt davor und
+  nennt den Befehl zum Bereinigen.
+- Meldet der Deploy «Spuren der Dev-Compose» (`backend/storage`, `backend/storage-local`,
+  `backend/abgabebox-storage`, `backend/traefik_dynamic`), wurde auf dem Server ein Dev-Stack
+  gestartet: die genannten Ordner als root entfernen und produktiv nur `scripts/deploy.sh` verwenden.
+- **Claude-Zugriff und Cloud-Importe:** Keine Verhaltensänderung für bestehende Verbindungen – Fotos
+  und Dateien aus Cloud-Importen (Google Fotos/Drive, OneDrive/SharePoint, Dropbox, WebDAV) bleiben
+  für Claude blockiert. Neu kann ein Mitglied Importe aus Microsoft, Dropbox und WebDAV je Verbindung
+  ausdrücklich freigeben (gilt als Erweitern: Bestätigung und Hinweis-Mail); Importe aus Google Drive
+  und Google Fotos gehen nie an Claude. Datenschutzerklärung (Abschnitte «Google-Daten»,
+  «Microsoft-, Dropbox- und WebDAV-Daten», «Claude-Zugriff») entsprechend präzisiert, Stand
+  2. Dezember 2026.
+
+- **Speicher der Datenbank:** Das Limit des db-Containers steigt von 1536 MB auf 3 GB (`DB_MEM_LIMIT`,
+  dazu `DB_SHARED_BUFFERS` 768MB, `DB_EFFECTIVE_CACHE_SIZE` 2GB, `DB_WORK_MEM` 16MB – nur gemeinsam
+  ändern), der Claude-Connector auf 1280 MB. Empfohlen bleiben 16 GB Host-RAM; ohne Swap genug RAM frei
+  halten (RUNBOOK «Speicher und OOM»). Ein gesetzter Wert in der `.env` geht vor.
+
+### Behoben
+
+- **Admin-Konsole nicht erreichbar (1.9.1 bis 1.10.1):** Das Admin-Gate akzeptiert den Host der
+  Admin-Domain wieder vom Admin-Frontend (`ADMIN_FRONTEND_HOSTS`), weiterhin nur mit Gate-Secret; die
+  Client-IP-Regel (`TRUSTED_PROXY_HOSTS`) bleibt unverändert eng. Lehnt das Backend die Prüfung der
+  Admin-Sitzung ab, zeigt die Konsole «Admin-Sitzung konnte nicht geprüft werden» statt
+  «Verbindung unterbrochen». Der Deploy prüft neu «Admin: Konsole ohne Anmeldung leitet zur
+  Anmeldung», die CI meldet sich in der Release-Topologie (Traefik, getrenntes Admin-Frontend) echt an.
+- **Backend-Start nach fremd geschriebener Traefik-Datei:** Gehört `infra/traefik/dynamic/tenant-domains.yml`
+  nicht mehr dem Backend (z. B. nach einem versehentlichen Start mit der Dev-Compose), brach der Start
+  ab. Das Backend startet jetzt mit dem bestehenden Stand, meldet den Fehler im Fehlerprotokoll und
+  zeigt im Systemstatus die neue kritische Prüfung «Routing-Datei der Mandanten-Domains» (mit Alarm),
+  bis `scripts/deploy.sh` Besitzer und Rechte repariert und verwaiste Zwischendateien entfernt.
+- **Claude: Originalfotos parallel abgerufen ergab «Interner Fehler»:** Ruft Claude mehrere Fotos
+  gleichzeitig ab, hielt jeder Aufruf seine Datenbankverbindung, während das Bild aus dem
+  Objektspeicher geladen und verarbeitet wurde – der Verbindungspool des Connectors lief voll. Bilder
+  werden jetzt erst nach allen Prüfungen und ohne gehaltene Verbindung geladen; auch das Laden zählt
+  zu den Bildplätzen (vorher lagen alle wartenden Bilder schon im Speicher). Ist kein Bildplatz oder
+  keine Verbindung frei, antwortet hocX nach höchstens 10 Sekunden «hocX ist gerade ausgelastet, bitte
+  gleich nochmals versuchen» (Zugriffsprotokoll: «Ausgelastet») statt eines internen Fehlers. Die
+  Werkzeugbeschreibung bittet Claude, Originale nacheinander abzurufen.
+- **Claude: Fehlgeschlagene Bildabrufe zählen nicht mehr gegen das Tageslimit:** Wird ein Bild oder
+  Original nicht ausgeliefert (ausgelastet, nicht ladbar, unlesbar, zu gross), wird die Reservierung
+  für «Bilder/Originale pro Tag» zurückgebucht. Ausgelieferte Bilder zählen immer.
+- **Datenbank wegen Speichermangel neu gestartet (Prod 2.12.2026):** Der db-Container lief mit 1536 MB an
+  sein Limit, der Kernel beendete einen Postgres-Prozess (danach kurz «recovery mode», fehlende
+  Vorschaubilder). Neues Standardlimit 3 GB mit passenden Postgres-Parametern; ein CI-Test prüft, dass
+  die Verbindungspools aller Dienste (≈95) unter `max_connections` (150) minus Reserve bleiben.
+- **Speicherwarnung vor dem OOM:** Systemstatus und ntfy warnen bei Container-Speicher (ohne Page-Cache)
+  schon ab 85 % des Limits und melden ab 95 % kritisch, zusätzlich zur OOM-Meldung. Schwellen per
+  `CONTAINER_MEMORY_WARNING_RATIO` / `CONTAINER_MEMORY_CRITICAL_RATIO`.
+- **Claude-Connector:** Verbindungspool 6 statt 4 und Speichergrenze 1280 MB statt 768 MB (zwei
+  Bildplätze mit je bis rund 450 MB beim Neukodieren eines 40-MP-Originals, gemessen).
+- **Claude-Verbindung, Fotofilter:** Ohne gewählte Quelle zeigte das Feld «Alle Quellen», es gelten
+  aber nur Galerie-Upload und Bild im Protokoll – Fotos aus der Abgabebox sind nur dabei, wenn die
+  Quelle ausdrücklich gewählt ist. Das Feld nennt jetzt diese Standardquellen.
+- **Claude-Verbindung, Quelle «Abgabebox» bei Fotos und Dateien:** Die Quelle liefert nur Dateien aus
+  den im Bereich Abgaben einzeln gewählten Abgaben (ohne gewählte Abgabe nichts). Filter und
+  Zusammenfassung der Verbindung sagen das jetzt und nennen die gewählten Abgaben.
+- **Claude-Zugriff: Cloud-Importe sichtbar blockiert, Freigabe je Verbindung:** Die Sperre für
+  Fotos und Dateien aus Cloud-Importen war fest und nirgends zu sehen. Sie bleibt Standard (auch für
+  bestehende Verbindungen), ist jetzt aber im Verbindungsdialog (Fotos und Dateien), in der
+  Zusammenfassung «Filter anzeigen» und im Claude-Überblick als «Cloud-Importe: blockiert» bzw.
+  «freigegeben» sichtbar. Der neue Schalter «Cloud-Importe (Microsoft, Dropbox, WebDAV) freigeben»
+  warnt vor Personendaten Dritter; Google-Importe bleiben wegen der Google-API-Bedingungen
+  («Limited Use») immer gesperrt, auch in der Einzelauswahl.
+- **Foto-Details nach einem Datei-Import:** Statt «über Upload mit N Dateien» steht «über Datei-Import
+  aus <Anbieter> (N Dateien)» (ZIP/Ordner: «über Datei-Import»), die Herkunft zeigt bei Cloud-Anbietern
+  «Cloud-Import (<Anbieter>)» statt «Direkt hochgeladen».
+
 ## [1.10.1] - 2026-12-02
 
 ### Wichtig beim Update

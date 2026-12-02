@@ -69,6 +69,11 @@ IMAGE_JPEG_QUALITY = 80
 ORIGINAL_MAX_BYTES = 25 * 1024 * 1024
 # Bilder, die mehr Pixel haben, werden nicht dekodiert (Dekompressionsbombe)
 IMAGE_MAX_PIXELS = 40_000_000
+# Gleichzeitige Bildaufträge (Laden + Verarbeiten) je Connector-Prozess und wie lange ein Aufruf auf
+# einen freien Platz wartet, bevor er «ausgelastet» meldet (1.10.2). Speicher je Platz siehe
+# sources/photos.py (_IMAGE_SLOTS), Grenze des Containers docker-compose.release.yml (mem_limit).
+IMAGE_SLOTS = 2
+IMAGE_SLOT_WAIT_SECONDS = 10.0
 
 # Text, der jede Werkzeugantwort mit Inhalten einleitet (Plan 5, Prompt-Injection)
 DATA_NOTICE = (

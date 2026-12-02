@@ -130,6 +130,7 @@
       "oom_killed": "Arrêté (mémoire insuffisante)",
       "starting": "Démarrage en cours",
       "memory_high": "Mémoire presque pleine",
+      "memory_critical": "Mémoire à la limite",
       "not_needed": "Arrêté, inutile (les fichiers sont chez un autre fournisseur)"
     },
     "checks": {
@@ -328,6 +329,11 @@
         "detail": "{state, select, unexpected {{unexpected, number} fichiers inconnus : {names}} not_configured {Non configuré} other {Fichiers connus uniquement}}",
         "problem": "Fichier inconnu dans le fournisseur de fichiers Traefik"
       },
+      "traefik_routing": {
+        "title": "Fichier de routage des domaines des clients",
+        "detail": "{state, select, foreign_owner {N’appartient pas au backend (uid {owner}), modifié il y a {ageMinutes, number} minutes – Traefik utilise une version obsolète} write_failed {Écriture impossible – Traefik utilise une version obsolète} not_configured {Non configuré} other {À jour}}",
+        "problem": "Fichier de routage obsolète"
+      },
       "alert_channel": {
         "title": "Canal d’alerte",
         "detail": "{state, select, disabled {ntfy non configuré – alertes uniquement dans l’état du système} undelivered {{undelivered, number} messages non distribués depuis {oldestMinutes, number} minutes} failing {Dernier envoi à ntfy échoué} other {ntfy distribue}} · {monitor, select, stale {Point de statut non interrogé depuis {pollMinutes, number} minutes} ok {Surveillance externe active} other {Pas de surveillance externe}}",
@@ -345,6 +351,7 @@
         "oom_killed": "Le conteneur {subject} a été arrêté (mémoire insuffisante)",
         "starting": "Le conteneur {subject} reste bloqué au démarrage",
         "memory_high": "Le conteneur {subject} manque presque de mémoire",
+        "memory_critical": "Le conteneur {subject} est sur le point d’atteindre sa limite de mémoire",
         "restart_loop": "Le conteneur {subject} redémarre sans cesse"
       },
       "check": {

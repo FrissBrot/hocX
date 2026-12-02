@@ -413,3 +413,54 @@ def test_custom_app_domain_has_auth_ratelimit_routers(db, monkeypatch, tmp_path)
         assert router["service"] == f"{service_prefix}-{name}@docker"
         # über dem allgemeinen Backend-Router der Domain
         assert router["priority"] > routers[f"tenant-app-{row.id}-backend"]["priority"]
+
+
+# --- 1.10.2: tenant-domains.yml nicht ersetzbar (Besitzer falsch, Sticky-Verzeichnis) ----------------
+def test_failed_replace_leaves_no_tmp_file_and_keeps_existing_file(db, monkeypatch, tmp_path):
+    monkeypatch.setattr(traefik_config_service.settings, "traefik_dynamic_config_dir", str(tmp_path))
+    existing = tmp_path / "tenant-domains.yml"
+    existing.write_text("# letzter gültiger Stand\n")
+
+    def denied(_src, _dst):
+        raise PermissionError(1, "Operation not permitted")
+
+    monkeypatch.setattr(traefik_config_service.os, "replace", denied)
+    monkeypatch.setattr(traefik_config_service, "_last_write_error", None)
+    with pytest.raises(PermissionError):
+        traefik_config_service.regenerate(db)
+    assert traefik_config_service.last_write_error() is not None
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["tenant-domains.yml"]
+    assert existing.read_text() == "# letzter gültiger Stand\n"
+
+
+def test_startup_continues_when_traefik_file_is_not_writable(monkeypatch):
+    from app import main
+    from app.core import error_log
+
+    recorded = []
+
+    def denied(_db):
+        raise PermissionError(1, "Operation not permitted")
+
+    monkeypatch.setattr(main.traefik_config_service, "regenerate", denied)
+    monkeypatch.setattr(
+        main.traefik_config_service,
+        "routing_file_info",
+        lambda *_a: {"exists": True, "owner": 0, "own_uid": 5000, "age_minutes": 42, "symlink": False, "path": "x"},
+    )
+    monkeypatch.setattr(error_log, "record_system_error", lambda _db, *, exc, **_kw: recorded.append(str(exc)))
+    main.ensure_traefik_dynamic_config()
+    assert len(recorded) == 1 and "scripts/deploy.sh" in recorded[0]
+    # Besitzer und Alter stehen in der Meldung
+    assert "uid 0" in recorded[0] and "42 Minuten" in recorded[0]
+
+
+def test_startup_still_fails_on_other_errors(monkeypatch):
+    from app import main
+
+    def broken(_db):
+        raise RuntimeError("kaputt")
+
+    monkeypatch.setattr(main.traefik_config_service, "regenerate", broken)
+    with pytest.raises(RuntimeError):
+        main.ensure_traefik_dynamic_config()

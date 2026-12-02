@@ -58,6 +58,9 @@ class Principal:
     tenant_name: str
     # Grund aus Schritt 4/5, der jeden Werkzeugaufruf sperrt (None = frei)
     blocked_reason: str | None = None
+    # Limit-Reservierungen dieses Aufrufs (Bilder/Originale), die der Executor zurückbucht, wenn
+    # nichts ausgeliefert wird (limits.Reservation, 1.10.2)
+    reservations: list = field(default_factory=list, repr=False, compare=False)
 
     @property
     def tenant_id(self) -> int:
@@ -168,6 +171,17 @@ class NotFound(ToolDenied):
 
     def __init__(self) -> None:
         super().__init__("not_found", self.MESSAGE)
+
+
+BUSY_MESSAGE = "hocX ist gerade ausgelastet, bitte gleich nochmals versuchen."
+
+
+class Busy(ToolDenied):
+    """Kein Bildplatz bzw. keine DB-Verbindung frei (1.10.2): vorübergehend, kein Fehler im Werkzeug.
+    Der Executor protokolliert ``limited``/``busy`` und bucht die Reservierungen zurück."""
+
+    def __init__(self) -> None:
+        super().__init__("busy", BUSY_MESSAGE)
 
 
 @dataclass

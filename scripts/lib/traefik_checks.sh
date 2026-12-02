@@ -61,6 +61,27 @@ probe_website_domain() {
   [[ "/$path" != /login* ]]
 }
 
+# 1.10.2: Die Konsole ohne Anmeldung muss zur Anmeldung umleiten. Das prüft die ganze Kette, die
+# «Admin: Frontend» nicht sieht: Admin-Frontend -> Sitzungsprüfung direkt beim Backend mit Gate-Header
+# und X-Forwarded-Host -> Admin-Gate. Lehnt das Gate ab (z. B. Admin-Frontend nicht in
+# ADMIN_FRONTEND_HOSTS), rendert das Frontend die Fehlerseite (200/500) statt umzuleiten.
+probe_admin_console_redirect() {
+  local url="$1" result code location path
+  local -a extra
+  mapfile -t extra < <(_traefik_curl_args "$url")
+  result="$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code} %{redirect_url}' \
+    "${extra[@]}" "$url")" || return 1
+  code="${result%% *}"
+  location="${result#* }"
+  path="${location#*://*/}"
+  path="/${path%%\?*}"
+  if [[ "$code" =~ ^30[12378]$ ]] && [ "$path" = /admin/login ]; then
+    return 0
+  fi
+  echo "    GET $url: HTTP $code${location:+ -> $location} (erwartet: Weiterleitung auf /admin/login; Fehlerseite? ADMIN_FRONTEND_HOSTS/RUNBOOK «Netze»)" >&2
+  return 1
+}
+
 # POST mit JSON über Traefik; prüft, dass die Antwort den erwarteten Text enthält. HTTP >= 400
 # scheitert; ein 503 mit Code "maintenance" (Wartungsmodus noch aktiv, z. B. ein nicht beendetes
 # Deploy-Fenster) wird als solcher gemeldet statt als «nicht erreichbar».
@@ -99,6 +120,7 @@ traefik_route_checks() {
     local admin="https://${TRAEFIK_ADMIN_DOMAIN}:${TRAEFIK_ADMIN_PORT:-8443}"
     _traefik_check "Admin: Frontend" probe_domain "$admin/admin/login" || return 1
     _traefik_check "Admin: API" probe_domain "$admin/api/admin/auth/health" || return 1
+    _traefik_check "Admin: Konsole ohne Anmeldung leitet zur Anmeldung" probe_admin_console_redirect "$admin/admin" || return 1
   fi
   admin_isolation_checks || return 1
   # Docs und Website sind keine Kernfunktion (oft eigene DNS/Zertifikate): ein Fehler dort ist

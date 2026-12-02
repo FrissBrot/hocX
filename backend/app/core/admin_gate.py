@@ -12,7 +12,7 @@ deshalb im Backend selbst, dass ein Request unter `/api/admin` wirklich über de
    Traefik den Header (`admin-gate-strip@file`), er lässt sich von aussen also nicht mitschicken.
 2. **Host:** Ist `TRAEFIK_ADMIN_DOMAIN` gesetzt, muss der Request auf diese Domain lauten (`Host`,
    oder bei Aufrufen des Next.js-Servers über `INTERNAL_API_URL` `X-Forwarded-Host` von einem
-   vertrauenswürdigen Proxy, siehe `client_ip.py`).
+   vertrauenswürdigen Proxy, siehe `client_ip.py`, oder vom Admin-Frontend, `ADMIN_FRONTEND_HOSTS`).
 
 Der Next.js-Server ruft die Admin-API serverseitig direkt auf (`http://backend:8000`, nicht über
 Traefik) und reicht dafür Gate-Header und Host weiter, die er selbst von Traefik bekommen hat
@@ -49,7 +49,7 @@ from urllib.parse import urlsplit
 
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from app.core.client_ip import _is_trusted
+from app.core.client_ip import _is_trusted, address_in_hosts
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -91,11 +91,20 @@ def _host_allowed(headers: dict[str, str], peer: str | None) -> bool:
     if _hostname(headers.get("host")) == admin_domain:
         return True
     # Serverseitige Aufrufe des Next.js-Servers (INTERNAL_API_URL) tragen Host "backend:8000" und
-    # die ursprüngliche Domain in X-Forwarded-Host - nur von einem vertrauenswürdigen Proxy.
+    # die ursprüngliche Domain in X-Forwarded-Host - nur von einem vertrauenswürdigen Proxy oder vom
+    # Admin-Frontend selbst (Dienst admin-frontend, ADMIN_FRONTEND_HOSTS). Seit 1.9.1 zählt als Proxy
+    # im Release nur Traefik (TRUSTED_PROXY_HOSTS); ohne die zweite Quelle lehnte das Gate jede
+    # Sitzungsprüfung des Admin-Frontends ab, und die Konsole zeigte nur die Fehlerseite (1.10.2).
     forwarded = headers.get("x-forwarded-host")
-    if forwarded and peer and _is_trusted(peer):
+    if forwarded and peer and _forwarded_host_source(peer):
         return _hostname(forwarded.split(",")[0]) == admin_domain
     return False
+
+
+def _forwarded_host_source(peer: str) -> bool:
+    """Darf dieser Peer X-Forwarded-Host für die Admin-Domain-Prüfung setzen? Nur hier - die
+    Client-IP (X-Forwarded-For, client_ip.py) vertraut dem Admin-Frontend weiterhin nicht."""
+    return _is_trusted(peer) or address_in_hosts(peer, settings.admin_frontend_hosts)
 
 
 def admin_request_allowed(headers: dict[str, str], peer: str | None) -> bool:

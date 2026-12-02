@@ -10,16 +10,17 @@ import { SearchableMultiSelect } from "@/components/ui/searchable-select";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { searchClaudeDocuments, searchClaudePhotos } from "@/lib/claude-access/api";
 import { photoFilterIsEmpty } from "@/lib/claude-access/config";
-import type {
-  ClaudeFilterOptions,
-  ClaudeOption,
-  ClaudePhotoOption,
-  EventFilter,
-  FileFilter,
-  PhotoFilter,
-  ProtocolFilter,
-  SubmissionFilter,
-  TodoFilter,
+import {
+  CLAUDE_DEFAULT_PHOTO_SOURCES,
+  type ClaudeFilterOptions,
+  type ClaudeOption,
+  type ClaudePhotoOption,
+  type EventFilter,
+  type FileFilter,
+  type PhotoFilter,
+  type ProtocolFilter,
+  type SubmissionFilter,
+  type TodoFilter,
 } from "@/lib/claude-access/types";
 import { formatDate } from "@/lib/utils/format";
 
@@ -91,11 +92,14 @@ export function PhotoFilterEditor({
   onChange,
   options,
   originalsAllowed,
+  submissionNames = [],
 }: {
   value: PhotoFilter;
   onChange: (next: PhotoFilter) => void;
   options: Pick<ClaudeFilterOptions, "albums" | "photo_sources" | "photo_tags">;
   originalsAllowed: boolean;
+  /** Titel der unter «Abgaben» gewählten Abgaben (leer: Bereich aus oder nichts gewählt) */
+  submissionNames?: string[];
 }) {
   const t = useTranslations("claudeAccess.filters");
   const sourceLabel = useSourceLabel();
@@ -143,7 +147,7 @@ export function PhotoFilterEditor({
             getLabel={(option) => option.name}
             values={value.sources}
             onChange={(ids) => onChange({ ...value, sources: ids })}
-            emptySelectionLabel={t("photos.anySource")}
+            emptySelectionLabel={t("photos.defaultSources", { names: CLAUDE_DEFAULT_PHOTO_SOURCES.map(sourceLabel).join(", ") })}
             triggerProps={{ id: "claude-filter-sources-trigger", "aria-labelledby": "claude-filter-sources-label claude-filter-sources-trigger" }}
           />
         </div>
@@ -170,6 +174,7 @@ export function PhotoFilterEditor({
           <DateInput value={value.date_to} min={value.date_from ?? undefined} onChange={(next) => onChange({ ...value, date_to: next || null })} />
         </label>
       </div>
+      <SubmissionSourceHint sources={value.sources} names={submissionNames} />
       {rangeInvalid ? <StatusBanner tone="warning" message={t("rangeInvalid")} /> : null}
       {unbounded ? <StatusBanner tone="warning" message={t("photos.unbounded")} /> : null}
       <ClaudeSwitch
@@ -179,6 +184,7 @@ export function PhotoFilterEditor({
         label={t("photos.originals")}
         help={originalsAllowed ? t("photos.originalsHelp") : t("photos.originalsNotAllowed")}
       />
+      <CloudImportControl blocked={value.exclude_cloud_imports} onChange={(exclude_cloud_imports) => onChange({ ...value, exclude_cloud_imports })} />
     </fieldset>
   );
 }
@@ -292,6 +298,30 @@ function ItemPicker({
 }
 
 /** Namensmaskierung eines Bereichs (Standard an, vom Verein erzwingbar). */
+/** Cloud-Importe: standardmässig blockiert, gut sichtbar mit fester Statuszeile; Freigabe nur
+ *  ausdrücklich und nur für Microsoft, Dropbox, WebDAV - Google nie (1.10.2). */
+function CloudImportControl({ blocked, onChange }: { blocked: boolean; onChange: (blocked: boolean) => void }) {
+  const t = useTranslations("claudeAccess.filters.cloudImports");
+  return (
+    <div className="section-stack">
+      <p className="claude-filter-fixed">{blocked ? t("statusBlocked") : t("statusReleased")}</p>
+      <ClaudeSwitch checked={!blocked} onChange={(released) => onChange(!released)} label={t("release")} help={t("releaseHelp")} />
+      {blocked ? null : <StatusBanner tone="warning" message={t("warning")} />}
+      <p className="field-help">{t("googleWarning")}</p>
+    </div>
+  );
+}
+
+/** Quelle «Abgabebox» bei Fotos/Dateien liefert nur Dateien der unter «Abgaben» gewählten Abgaben
+ *  (Backend: submissions.scope_for_sources, Security-Review 1.10 M2) - das sagt dieser Hinweis (1.10.2). */
+function SubmissionSourceHint({ sources, names }: { sources: string[]; names: string[] }) {
+  const t = useTranslations("claudeAccess.filters");
+  if (!sources.includes("submission_upload")) return null;
+  return names.length > 0
+    ? <StatusBanner tone="neutral" message={t("submissionSource", { names: names.join(", ") })} />
+    : <StatusBanner tone="warning" message={t("submissionSourceNone")} />;
+}
+
 function MaskSwitch({ value, forceMask, onChange, help }: { value: boolean; forceMask: boolean; onChange: (checked: boolean) => void; help: string }) {
   const t = useTranslations("claudeAccess.filters");
   const tAccess = useTranslations("claudeAccess");
@@ -393,12 +423,14 @@ export function EventFilterEditor({ value, onChange, tags, forceMask }: {
   );
 }
 
-/** Dateien: nur Dokumente als Text; Quelle, Tags, Zeitraum und/oder Einzelauswahl; Cloud-Importe nie. */
-export function FileFilterEditor({ value, onChange, options, forceMask }: {
+/** Dateien: nur Dokumente als Text; Quelle, Tags, Zeitraum und/oder Einzelauswahl; Cloud-Importe standardmässig blockiert. */
+export function FileFilterEditor({ value, onChange, options, forceMask, submissionNames = [] }: {
   value: FileFilter;
   onChange: (next: FileFilter) => void;
   options: Pick<ClaudeFilterOptions, "file_sources" | "file_tags">;
   forceMask: boolean;
+  /** Titel der unter «Abgaben» gewählten Abgaben (leer: Bereich aus oder nichts gewählt) */
+  submissionNames?: string[];
 }) {
   const t = useTranslations("claudeAccess.filters.files");
   const sourceLabel = useSourceLabel();
@@ -435,6 +467,8 @@ export function FileFilterEditor({ value, onChange, options, forceMask }: {
         <TagSelect id="claude-filter-file-tags" label={t("tags")} empty={t("anyTag")} tags={options.file_tags ?? []} values={value.tags_any}
           onChange={(tags_any) => onChange({ ...value, tags_any })} />
       </div>
+      <SubmissionSourceHint sources={value.sources} names={submissionNames} />
+      <CloudImportControl blocked={value.exclude_cloud_imports} onChange={(exclude_cloud_imports) => onChange({ ...value, exclude_cloud_imports })} />
       <DateRange from={value.date_from} to={value.date_to} onChange={(date_from, date_to) => onChange({ ...value, date_from, date_to })} />
       <MaskSwitch value={value.mask_names} forceMask={forceMask} onChange={(mask_names) => onChange({ ...value, mask_names })} help={t("maskHelp")} />
     </fieldset>

@@ -5,6 +5,11 @@ import uuid
 from dataclasses import dataclass
 
 
+# Google Drive und Google Fotos gehen nie an Claude, auch nicht mit freigegebenen Cloud-Importen
+# (Nutzer-Entscheid 1.10.2: Google API Services User Data Policy, «Limited Use»).
+NEVER_RELEASED_IMPORT_SOURCES: tuple[str, ...] = ("google_drive", "google_photos")
+
+
 @dataclass(frozen=True)
 class ConnectorPhotoScope:
     # Quellen der Overview (gallery_upload, protocol_image, submission_upload)
@@ -14,10 +19,17 @@ class ConnectorPhotoScope:
     # Alben und Einzelfotos mit ODER (beide leer = keine Einschränkung)
     album_ids: tuple[uuid.UUID, ...] = ()
     file_ids: tuple[uuid.UUID, ...] = ()
-    # Aus Cloud-Diensten (Google, Microsoft, Dropbox, WebDAV) importierte Dateien nie ausliefern:
-    # die Datenschutzerklärung sagt für diese Importe «keine Weitergabe an Dritte, kein KI-Training»
-    # zu (Plan 0.3/7.2, Google API Limited Use). ZIP-/Ordner-Importe sind eigene Uploads.
+    # Aus Cloud-Diensten (Google, Microsoft, Dropbox, WebDAV) importierte Dateien ausschliessen:
+    # Standard blockiert; die Verbindung kann sie ausdrücklich freigeben (Fotos/Dateien, 1.10.2;
+    # Datenschutzerklärung, Google API Limited Use). ZIP-/Ordner-Importe sind eigene Uploads.
     exclude_cloud_imports: bool = True
+
+    def blocked_import_sources(self) -> tuple[str, ...]:
+        """Import-Quellen, deren Dateien nie hinausgehen: Google immer (Nutzer-Entscheid 1.10.2, Google API
+        Limited Use), die übrigen Cloud-Anbieter, solange die Verbindung sie nicht freigibt."""
+        from app.models.import_entities import IMPORT_PROVIDERS
+
+        return IMPORT_PROVIDERS if self.exclude_cloud_imports else NEVER_RELEASED_IMPORT_SOURCES
     # Quelle «Abgabebox» nur aus diesen Aufträgen (interne IDs; die einzeln gewählten Abgaben der
     # Verbindung, Security-Review 1.10 M2). None = keine zusätzliche Einschränkung.
     submission_assignment_ids: tuple[int, ...] | None = None

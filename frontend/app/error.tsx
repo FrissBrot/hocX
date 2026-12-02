@@ -2,8 +2,12 @@
 
 import { useTranslations } from "next-intl";
 
-export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+import { ADMIN_SESSION_REJECTED_DIGEST } from "@/lib/admin-gate";
+
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const t = useTranslations("common");
+  // Backend erreichbar, aber Admin-Sitzungsprüfung abgelehnt (lib/api/admin-server.ts): kein Verbindungsabbruch
+  const key = error?.digest === ADMIN_SESSION_REJECTED_DIGEST ? "adminSessionCheckFailed" : "connectionLost";
   return (
     <main className="login-frame">
       <section className="login-panel">
@@ -14,8 +18,8 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
           <div className="eyebrow">hocX</div>
         </div>
         <div className="login-heading">
-          <h1>{t("connectionLost.title")}</h1>
-          <p className="login-subtitle">{t("connectionLost.description")}</p>
+          <h1>{t(`${key}.title`)}</h1>
+          <p className="login-subtitle">{t(`${key}.description`)}</p>
         </div>
         <button type="button" className="button-secondary login-submit" onClick={() => reset()}>
           {t("retry")}

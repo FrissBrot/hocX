@@ -32,7 +32,19 @@ end
 return {1, 0}
 """
 
+# Rückbuchung einer Reservierung (1.10.2): KEYS = Zähler, ARGV = Mengen. Nie unter 0 und nie auf
+# einen abgelaufenen Zähler (kein neuer Schlüssel ohne TTL); DECRBY lässt die TTL stehen.
+_RELEASE_LUA = """
+for i, key in ipairs(KEYS) do
+  local amount = tonumber(ARGV[i])
+  local current = tonumber(redis.call('GET', key) or '0')
+  if current > 0 and amount > 0 then redis.call('DECRBY', key, math.min(current, amount)) end
+end
+return 1
+"""
+
 _script = None
+_release_script = None
 
 
 @dataclass(frozen=True)
@@ -52,6 +64,13 @@ def current_limits() -> Limits:
     )
 
 
+@dataclass(frozen=True)
+class Reservation:
+    """Gezählte Mengen eines consume-Aufrufs: genau diese Zähler (mit Fenster) und Mengen."""
+
+    counters: tuple[tuple[str, int], ...]  # (key, amount)
+
+
 class LimitExceeded(Exception):
     def __init__(self, kind: str, retry_after: int) -> None:
         super().__init__(kind)
@@ -65,9 +84,9 @@ def _window(seconds: int, now: float) -> tuple[int, int]:
 
 
 def consume(connection_id: int, *, calls: int = 0, images: int = 0, originals: int = 0, text_chars: int = 0,
-            now: float | None = None) -> None:
+            now: float | None = None) -> Reservation | None:
     """Zählt die angegebenen Mengen oder wirft LimitExceeded (nichts gezählt) bzw.
-    LimiterUnavailable (Redis weg)."""
+    LimiterUnavailable (Redis weg). Liefert die Reservierung für ``release``."""
     global _script
     from app.core.redis_client import get_ratelimit_redis_sync
 
@@ -86,7 +105,7 @@ def consume(connection_id: int, *, calls: int = 0, images: int = 0, originals: i
         if amount:
             counters.append((f"{redis_key(scope, subject)}:{day}", limit, amount, 2 * 86_400, retry_day))
     if not counters:
-        return
+        return None
     kinds = {"claude_calls_min": "calls_per_minute", "claude_calls_day": "calls_per_day", "claude_images_day": "images_per_day",
              "claude_originals_day": "originals_per_day", "claude_text_day": "text_chars_per_day"}
     args: list[int] = []
@@ -104,3 +123,23 @@ def consume(connection_id: int, *, calls: int = 0, images: int = 0, originals: i
         key = counters[int(index) - 1][0]
         scope = key[len("ratelimit:"):].split(":", 1)[0]
         raise LimitExceeded(kinds.get(scope, "limit"), counters[int(index) - 1][4])
+    return Reservation(counters=tuple((counter[0], counter[2]) for counter in counters))
+
+
+def release(reservation: Reservation) -> None:
+    """Bucht eine Reservierung zurück (Aufruf ohne Auslieferung). Nur der Executor ruft das, und
+    nur vor der Auslieferung - nie danach. Wirft LimiterUnavailable, wenn Redis weg ist (dann bleibt
+    die Reservierung gezählt: lieber zu streng als zu grosszügig)."""
+    global _release_script
+    from app.core.redis_client import get_ratelimit_redis_sync
+
+    if not reservation.counters:
+        return
+    try:
+        client = get_ratelimit_redis_sync()
+        if _release_script is None:
+            _release_script = client.register_script(_RELEASE_LUA)
+        _release_script(keys=[key for key, _ in reservation.counters], args=[amount for _, amount in reservation.counters], client=client)
+    except (redis_sync.ConnectionError, redis_sync.TimeoutError, redis_sync.ResponseError) as exc:
+        note_backend_error(exc)
+        raise LimiterUnavailable(str(exc)) from exc

@@ -50,12 +50,19 @@ async def _list_tools(ctx, params) -> types.ListToolsResult:  # noqa: ARG001
 
 
 def _run_tool(token: str, name: str, arguments: dict | None):
-    from app.claude_access.executor import execute
+    from sqlalchemy.exc import TimeoutError as PoolTimeout
+
+    from app.claude_access.executor import busy_result, execute
     from app.core.db import system_session
 
     # Systemkontext nur bis policy.resolve das Token dem Mandanten der Verbindung zuordnet (M8)
-    with system_session("claude_connector") as db:
-        return execute(db, token, name, arguments)
+    try:
+        with system_session("claude_connector") as db:
+            return execute(db, token, name, arguments)
+    except PoolTimeout:
+        # Pool schon bei der Anmeldeprüfung erschöpft (1.10.2): «ausgelastet» statt Interner Fehler
+        _logger.warning("claude-connector: Werkzeug %s ausgelastet (DB-Pool)", name)
+        return busy_result()
 
 
 async def _call_tool(ctx, params: types.CallToolRequestParams) -> types.CallToolResult:
@@ -136,7 +143,15 @@ class BearerGate:
         if token is None:
             await self._unauthorized(send)
             return
-        valid = await anyio.to_thread.run_sync(_resolve_ok, token)
+        from sqlalchemy.exc import TimeoutError as PoolTimeout
+
+        try:
+            valid = await anyio.to_thread.run_sync(_resolve_ok, token)
+        except PoolTimeout:
+            # DB-Pool erschöpft (1.10.2): vorübergehend, 503 mit Retry-After statt 500
+            await send({"type": "http.response.start", "status": 503, "headers": [(b"retry-after", b"5"), (b"cache-control", b"no-store")]})
+            await send({"type": "http.response.body", "body": b""})
+            return
         if not valid:
             try:
                 allowed, _wait = await anyio.to_thread.run_sync(lambda: gcra_allow("claude_bad_token", _client_ip(scope), per_minute=30, burst=10))
