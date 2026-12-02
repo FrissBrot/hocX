@@ -8,6 +8,8 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.11.0] - 2026-12-02
+
 Feature-Version 1.11.0: Einrichtungs-Assistent für neue Organisationen und Einrichtungskarte für bestehende,
 Hauptzyklus und Vorlagen für Jahreszyklen, Mitglieder aus hitobito (MiData, jubla.db, cevi.db) und aus
 Excel, Benachrichtigungen in der App, Speicher-Übersicht für Organisationen und Plattform, Claude verbinden in

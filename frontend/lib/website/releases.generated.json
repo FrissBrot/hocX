@@ -2,6 +2,243 @@
   "_hinweis": "Generiert von scripts/sync-website-content.py aus website/content/*.json und CHANGELOG.md - nicht von Hand bearbeiten.",
   "releases": [
     {
+      "version": "1.11.0",
+      "date": "2026-12-02",
+      "title": {
+        "de": "Einrichtung Schritt für Schritt, Benachrichtigungen in hocX und Mitglieder aus hitobito",
+        "en": "Step-by-step setup, notifications in hocX and members from hitobito",
+        "fr": "Configuration pas à pas, notifications dans hocX et membres depuis hitobito",
+        "it": "Configurazione passo dopo passo, notifiche in hocX e membri da hitobito"
+      },
+      "items": [
+        {
+          "feature": null,
+          "title": {
+            "de": "Einrichtung Schritt für Schritt",
+            "en": "Step-by-step setup",
+            "fr": "Configuration pas à pas",
+            "it": "Configurazione passo dopo passo"
+          },
+          "text": {
+            "de": "Neue Organisationen führt nach der ersten Anmeldung ein Assistent durch die Einrichtung: Organisation, Erscheinungsbild, Vertrag, Mitglieder, Rollen, Team, Jahreszyklus, Vorlagen und Termine – auch auf dem Smartphone. Bestehende Organisationen sehen offene Punkte als Karte auf der Startseite und unter Einstellungen › Einrichtung.",
+            "en": "After the first login, a wizard guides new organisations through the setup: organisation, appearance, agreement, members, roles, team, annual cycle, templates and events – on smartphones too. Existing organisations see open items as a card on the home page and under Settings › Setup.",
+            "fr": "Après la première connexion, un assistant guide les nouvelles organisations à travers la configuration : organisation, apparence, contrat, membres, rôles, équipe, cycle annuel, modèles et événements – aussi sur smartphone. Les organisations existantes voient les points ouverts sous forme de carte sur la page d’accueil et sous Paramètres › Configuration.",
+            "it": "Dopo il primo accesso, un assistente guida le nuove organizzazioni nella configurazione: organizzazione, aspetto, contratto, membri, ruoli, team, ciclo annuale, modelli ed eventi – anche su smartphone. Le organizzazioni esistenti vedono i punti aperti come scheda nella pagina iniziale e in Impostazioni › Configurazione."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Mitglieder aus MiData, jubla.db und cevi.db",
+            "en": "Members from MiData, jubla.db and cevi.db",
+            "fr": "Membres depuis MiData, jubla.db et cevi.db",
+            "it": "Membri da MiData, jubla.db e cevi.db"
+          },
+          "text": {
+            "de": "Verbinden Sie Ihre Schar oder Abteilung mit einem Lese-Schlüssel: hocX übernimmt Vorname, Nachname, E-Mail sowie Ein- und Austritt und gleicht sie regelmässig ab. Vorher zeigt eine Vorschau, wer zu wem gehört; unsichere Zuordnungen und Konflikte entscheiden Sie selbst.",
+            "en": "Connect your group or section with a read-only key: hocX takes over first name, last name, email as well as joining and leaving dates and keeps them in sync. A preview first shows who matches whom; you decide uncertain matches and conflicts yourself.",
+            "fr": "Reliez votre groupe ou section avec une clé en lecture seule : hocX reprend prénom, nom, e-mail ainsi que l’entrée et la sortie et les synchronise régulièrement. Un aperçu montre d’abord qui correspond à qui ; vous tranchez vous-même les correspondances incertaines et les conflits.",
+            "it": "Collegate il vostro gruppo o la vostra sezione con una chiave di sola lettura: hocX riprende nome, cognome, e-mail, entrata e uscita e li sincronizza regolarmente. Un’anteprima mostra prima chi corrisponde a chi; le corrispondenze incerte e i conflitti li decidete voi."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Mitglieder und Termine aus Excel",
+            "en": "Members and events from Excel",
+            "fr": "Membres et événements depuis Excel",
+            "it": "Membri ed eventi da Excel"
+          },
+          "text": {
+            "de": "Der Import nimmt neben CSV auch Excel-Dateien an, schlägt die Zuordnung der Spalten vor und zeigt vor dem Import, wer neu ist und wer schon in hocX steht.",
+            "en": "The import accepts Excel files as well as CSV, suggests how the columns map and shows before importing who is new and who is already in hocX.",
+            "fr": "L’import accepte aussi les fichiers Excel en plus du CSV, propose l’attribution des colonnes et montre avant l’import qui est nouveau et qui figure déjà dans hocX.",
+            "it": "L’importazione accetta anche file Excel oltre al CSV, propone l’assegnazione delle colonne e mostra prima dell’importazione chi è nuovo e chi è già in hocX."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Hauptzyklus und Vorlagen für Jahreszyklen",
+            "en": "Primary cycle and templates for annual cycles",
+            "fr": "Cycle principal et modèles de cycles annuels",
+            "it": "Ciclo principale e modelli di cicli annuali"
+          },
+          "text": {
+            "de": "Ein Jahreszyklus ist Ihr Hauptzyklus und überall vorausgewählt, auch im Termin-Export. Neue Jahreszyklen legen Sie aus Vorlagen an: Kalenderjahr, Scharjahr, Saison oder Geschäftsjahr von GV zu GV, je mit passendem Stichtag.",
+            "en": "One annual cycle is your primary cycle and is preselected everywhere, including the event export. You create new annual cycles from templates: calendar year, troop year, season or financial year from AGM to AGM, each with a matching key date.",
+            "fr": "Un cycle annuel est votre cycle principal, présélectionné partout, y compris dans l’export des événements. Vous créez de nouveaux cycles annuels à partir de modèles : année civile, année scoute, saison ou exercice d’AG à AG, chacun avec la date de référence adaptée.",
+            "it": "Un ciclo annuale è il vostro ciclo principale ed è preselezionato ovunque, anche nell’esportazione degli eventi. Nuovi cicli annuali li create da modelli: anno civile, anno scout, stagione o esercizio da assemblea ad assemblea, ciascuno con la data di riferimento adatta."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Benachrichtigungen in hocX",
+            "en": "Notifications in hocX",
+            "fr": "Notifications dans hocX",
+            "it": "Notifiche in hocX"
+          },
+          "text": {
+            "de": "Eine Glocke zeigt neue Pendenzen, Abgaben, Bussen, Exporte und Hinweise direkt in hocX, auf dem Smartphone unter «Mehr». Je Art wählen Sie, ob sie in hocX, per E-Mail oder auf beiden Wegen kommt. Was Sie erledigt oder angesehen haben, gilt automatisch als gelesen.",
+            "en": "A bell shows new tasks, submissions, fines, exports and notices right in hocX, on smartphones under «More». For each type you choose whether it arrives in hocX, by email or both. Anything you have completed or viewed is marked as read automatically.",
+            "fr": "Une cloche affiche les nouvelles tâches, remises, amendes, exports et avis directement dans hocX, sur smartphone sous « Plus ». Pour chaque type, vous choisissez s’il arrive dans hocX, par e-mail ou les deux. Ce que vous avez terminé ou consulté est automatiquement marqué comme lu.",
+            "it": "Una campanella mostra nuovi compiti, consegne, multe, esportazioni e avvisi direttamente in hocX, su smartphone sotto «Altro». Per ogni tipo scegliete se arriva in hocX, via e-mail o in entrambi i modi. Ciò che avete completato o visto risulta automaticamente letto."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Wofür Ihr Speicher gebraucht wird",
+            "en": "What your storage is used for",
+            "fr": "À quoi sert votre stockage",
+            "it": "Per cosa viene usato il vostro spazio"
+          },
+          "text": {
+            "de": "Unter Abo & Nutzung sehen Sie auf einen Blick, wie viel Platz Fotos, Videos, Dateien, Protokolle und der Papierkorb belegen und wie viel noch frei ist. Ein Verlauf über 12 Monate zeigt, wie lange Ihr Kontingent beim aktuellen Tempo noch reicht. Fällt ein Monat aus dem Rahmen, nennt hocX den Grund, etwa die Fotos vom Sommerlager.",
+            "en": "Under Subscription & usage you can see at a glance how much space photos, videos, files, minutes and the trash take up and how much is still free. A 12-month history shows how long your quota will last at the current rate. If one month stands out, hocX names the reason, for example the photos from the summer camp.",
+            "fr": "Sous Abonnement & utilisation, vous voyez d’un coup d’œil la place occupée par les photos, vidéos, fichiers, procès-verbaux et la corbeille, et ce qui reste libre. Un historique sur 12 mois indique combien de temps votre quota suffira au rythme actuel. Si un mois sort de l’ordinaire, hocX en indique la raison, par exemple les photos du camp d’été.",
+            "it": "In Abbonamento e utilizzo vedete a colpo d’occhio quanto spazio occupano foto, video, file, verbali e cestino e quanto ne resta libero. Un andamento su 12 mesi mostra quanto durerà il vostro contingente al ritmo attuale. Se un mese si distingue, hocX ne indica il motivo, per esempio le foto del campo estivo."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Platz sparen bei Videos",
+            "en": "Save space on videos",
+            "fr": "Économiser de la place pour les vidéos",
+            "it": "Risparmiare spazio con i video"
+          },
+          "text": {
+            "de": "Wer keine Abspielkopien für Videos braucht, schaltet sie direkt bei der Speicheransicht aus und gibt den Platz auf Wunsch sofort frei.",
+            "en": "If you don't need playback copies of videos, switch them off right in the storage view and free up the space immediately if you wish.",
+            "fr": "Si vous n’avez pas besoin de copies de lecture des vidéos, désactivez-les directement dans la vue du stockage et libérez la place immédiatement si vous le souhaitez.",
+            "it": "Se non vi servono copie di riproduzione dei video, disattivatele direttamente nella vista dello spazio e, se volete, liberate subito il posto."
+          }
+        },
+        {
+          "feature": "claude_access",
+          "title": {
+            "de": "Claude verbinden mit klarer Freigabe",
+            "en": "Connect Claude with clear permissions",
+            "fr": "Connecter Claude avec des autorisations claires",
+            "it": "Collegare Claude con autorizzazioni chiare"
+          },
+          "text": {
+            "de": "Ein Assistent führt in fünf Schritten durch das Verbinden mit Claude und zeigt laufend, was Claude sehen würde. Neu ist zunächst nichts freigegeben: Sie wählen ausdrücklich, welche Protokolle, Fotos, Pendenzen, Termine oder Dokumente Claude lesen darf.",
+            "en": "A wizard guides you through connecting Claude in five steps and shows at all times what Claude would see. Nothing is shared by default: you explicitly choose which minutes, photos, tasks, events or documents Claude may read.",
+            "fr": "Un assistant vous guide en cinq étapes pour connecter Claude et montre en permanence ce que Claude verrait. Par défaut, rien n’est partagé : vous choisissez expressément quels procès-verbaux, photos, tâches, événements ou documents Claude peut lire.",
+            "it": "Un assistente vi guida in cinque passi nel collegamento di Claude e mostra sempre cosa vedrebbe Claude. Di base non è condiviso nulla: scegliete espressamente quali verbali, foto, compiti, eventi o documenti Claude può leggere."
+          }
+        },
+        {
+          "feature": "claude_access",
+          "title": {
+            "de": "Claude: Originalfotos und Suche nach Termin",
+            "en": "Claude: original photos and search by event",
+            "fr": "Claude : photos originales et recherche par événement",
+            "it": "Claude: foto originali e ricerca per evento"
+          },
+          "text": {
+            "de": "Für Layout und Druck gibt Claude auf Wunsch einen kurzlebigen Download-Link zur unveränderten Fotodatei, ohne Standort und Kameradaten. Fotos lassen sich zudem nach Termin finden – nur was die Verbindung ohnehin zeigt.",
+            "en": "For layout and print, Claude can provide a short-lived download link to the unchanged photo file, without location and camera data. Photos can also be found by event – only what the connection shows anyway.",
+            "fr": "Pour la mise en page et l’impression, Claude peut fournir un lien de téléchargement de courte durée vers le fichier photo inchangé, sans localisation ni données de l’appareil. Les photos se trouvent aussi par événement – uniquement ce que la connexion montre déjà.",
+            "it": "Per impaginazione e stampa, Claude può fornire un link di download di breve durata al file della foto invariato, senza posizione e dati della fotocamera. Le foto si trovano anche per evento – solo ciò che il collegamento mostra comunque."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Termine gezielt exportieren",
+            "en": "Export exactly the events you need",
+            "fr": "Exporter les événements de manière ciblée",
+            "it": "Esportare gli eventi in modo mirato"
+          },
+          "text": {
+            "de": "Der Termin-Export fragt zuerst, welche Termine es sein sollen: Zeitraum, Jahreszyklus, Tags, Kategorien, Ferien und einzelne Termine, mit der Anzahl gleich im Dialog. PDF, Excel, CSV und Kalenderdatei enthalten genau diese Auswahl.",
+            "en": "The event export first asks which events you want: period, annual cycle, tags, categories, holidays and individual events, with the count shown right in the dialog. PDF, Excel, CSV and calendar file contain exactly this selection.",
+            "fr": "L’export des événements demande d’abord lesquels vous voulez : période, cycle annuel, tags, catégories, vacances et événements individuels, avec le nombre affiché directement dans la boîte de dialogue. PDF, Excel, CSV et fichier de calendrier contiennent exactement cette sélection.",
+            "it": "L’esportazione degli eventi chiede prima quali eventi volete: periodo, ciclo annuale, tag, categorie, vacanze e singoli eventi, con il numero mostrato subito nella finestra. PDF, Excel, CSV e file di calendario contengono esattamente questa selezione."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Abgaben mit Blick aufs Zeitfenster",
+            "en": "Submissions with an eye on the time window",
+            "fr": "Remises avec la fenêtre de temps en vue",
+            "it": "Consegne con un occhio alla finestra temporale"
+          },
+          "text": {
+            "de": "Die Abgabenliste zeigt, wenn eine Abgabe zurzeit nicht in der Abgabebox steht: Zeitfenster beginnt später, ist abgelaufen, es fehlt ein Abgabe-Link oder ein passender Termin. Ein Klick führt direkt zur passenden Einstellung.",
+            "en": "The submissions list shows when a submission is currently not offered in the submission box: the time window starts later or has expired, or a submission link or matching event is missing. One click leads straight to the right setting.",
+            "fr": "La liste des remises indique lorsqu’une remise n’est actuellement pas proposée dans la boîte de remise : la fenêtre de temps commence plus tard ou a expiré, ou il manque un lien de remise ou un événement correspondant. Un clic mène directement au bon réglage.",
+            "it": "L’elenco delle consegne mostra quando una consegna al momento non è offerta nella casella di consegna: la finestra temporale inizia più tardi o è scaduta, oppure manca un link di consegna o un evento corrispondente. Un clic porta direttamente all’impostazione giusta."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Bussen-Vorschau bei Pendenzen",
+            "en": "Fine preview for to-dos",
+            "fr": "Aperçu des amendes pour les tâches",
+            "it": "Anteprima delle multe per le attività"
+          },
+          "text": {
+            "de": "Beim Bearbeiten einer Pendenz mit Bussen-Regel sehen Sie, ab wann und wie viel Busse anfällt – vor der Fälligkeit die erste Stufe, danach den aktuellen Stand und die nächste Stufe. Auch auf dem Smartphone.",
+            "en": "When editing a to-do with a fine rule, you see when a fine starts and how much it will be – the first step before the due date, afterwards the current amount and the next step. On smartphones too.",
+            "fr": "En modifiant une tâche avec une règle d’amende, vous voyez à partir de quand et de combien l’amende s’applique – avant l’échéance le premier palier, ensuite le montant actuel et le palier suivant. Aussi sur smartphone.",
+            "it": "Modificando un’attività con una regola di multa vedete da quando e di quanto si applica la multa – prima della scadenza il primo livello, poi l’importo attuale e il livello successivo. Anche su smartphone."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Mein Profil auf dem Smartphone",
+            "en": "My profile on smartphones",
+            "fr": "Mon profil sur smartphone",
+            "it": "Il mio profilo su smartphone"
+          },
+          "text": {
+            "de": "Auf Handy und Tablet ist «Mein Profil» neu aufgebaut: Angaben, Benachrichtigungen, Sicherheit, Verbindungen und Ihre Daten als übersichtliche Bildschirme, Kalender-Abos als kurzer Assistent.",
+            "en": "On phones and tablets, «My profile» has been rebuilt: details, notifications, security, connections and your data as clear screens, calendar subscriptions as a short wizard.",
+            "fr": "Sur téléphone et tablette, « Mon profil » a été repensé : informations, notifications, sécurité, connexions et vos données sur des écrans clairs, abonnements de calendrier sous forme de court assistant.",
+            "it": "Su telefono e tablet «Il mio profilo» è stato ripensato: dati, notifiche, sicurezza, collegamenti e i vostri dati in schermate chiare, abbonamenti al calendario come breve assistente."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Neue Anmeldung",
+            "en": "New sign-in",
+            "fr": "Nouvelle connexion",
+            "it": "Nuovo accesso"
+          },
+          "text": {
+            "de": "Die Anmeldung ist neu gestaltet: am Computer eine ruhige Karte, auf dem Handy der ganze Bildschirm mit dem Hauptknopf im Daumenbereich. Codes aus der App oder der E-Mail lassen sich einfügen oder automatisch ausfüllen.",
+            "en": "Signing in has a new design: a calm card on the computer, the full screen on phones with the main button within thumb reach. Codes from the app or email can be pasted or filled in automatically.",
+            "fr": "La connexion a été redessinée : une carte sobre sur l’ordinateur, tout l’écran sur le téléphone avec le bouton principal à portée de pouce. Les codes de l’app ou de l’e-mail peuvent être collés ou remplis automatiquement.",
+            "it": "L’accesso ha un nuovo design: una scheda tranquilla sul computer, tutto lo schermo sul telefono con il pulsante principale a portata di pollice. I codici dall’app o dall’e-mail si possono incollare o compilare automaticamente."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Änderungen bei beigezogenen Dienstleistern",
+            "en": "Changes to engaged service providers",
+            "fr": "Changements chez les prestataires mandatés",
+            "it": "Modifiche ai fornitori incaricati"
+          },
+          "text": {
+            "de": "Ändert sich die Liste der beigezogenen Dienstleister, sehen die Verantwortlichen Ihrer Organisation beim Öffnen von hocX und in der E-Mail genau, welche Einträge neu sind, sich ändern oder entfallen.",
+            "en": "When the list of engaged service providers changes, the people responsible in your organisation see exactly which entries are new, changed or removed – when opening hocX and in the email.",
+            "fr": "Lorsque la liste des prestataires mandatés change, les responsables de votre organisation voient exactement quelles entrées sont nouvelles, modifiées ou supprimées – à l’ouverture de hocX et dans l’e-mail.",
+            "it": "Quando cambia l’elenco dei fornitori incaricati, i responsabili della vostra organizzazione vedono esattamente quali voci sono nuove, modificate o eliminate – all’apertura di hocX e nell’e-mail."
+          }
+        }
+      ]
+    },
+    {
       "version": "1.10.0",
       "date": "2026-12-01",
       "title": {
