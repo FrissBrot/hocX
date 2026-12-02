@@ -883,6 +883,53 @@
         "overdueSince": "überfällig seit {date}"
       }
     },
+    "eventFilter": {
+      "title": "Welche Termine?",
+      "rangeLabel": "Zeitraum",
+      "range": {
+        "all": "Alle",
+        "upcoming": "Kommende",
+        "past": "Vergangene",
+        "custom": "Von–bis …"
+      },
+      "from": "Von",
+      "to": "Bis",
+      "cycle": "Jahreszyklus",
+      "cycleAll": "Alle Perioden",
+      "cycleCurrentAll": "Aktuelle Periode aller Zyklen",
+      "cycleCurrent": "{name} (aktuell)",
+      "tags": "Tags",
+      "allTags": "Alle Tags",
+      "untagged": "Ohne Tag",
+      "categories": "Kategorien",
+      "allCategories": "Alle Kategorien",
+      "category": {
+        "camp": "Lager",
+        "group_session": "Gruppenstunde",
+        "leader_event": "Leiteranlass",
+        "other": "Sonstiges"
+      },
+      "holidaysLabel": "Ferien & Feiertage",
+      "holidays": {
+        "exclude": "Ohne",
+        "include": "Mit",
+        "only": "Nur Ferien & Feiertage"
+      },
+      "includeCancelled": "Abgesagte Termine mitnehmen",
+      "query": "Suche von der Terminseite: «{query}»",
+      "clearQuery": "Suche entfernen",
+      "pick": "Einzeln an- und abwählen",
+      "selection": "{selected} von {total} ausgewählt",
+      "all": "Alle",
+      "none": "Keine",
+      "loading": "Termine werden geladen …",
+      "loadFailed": "Die Termine konnten nicht geladen werden. Der Export nutzt trotzdem die Filter.",
+      "empty": "Keine Termine für diese Filter.",
+      "item": {
+        "dateRange": "{start} – {end}",
+        "cancelled": "abgesagt"
+      }
+    },
     "appearance": "Aussehen",
     "optionsHint": "Titel, Sprache, Wasserzeichen",
     "summaryTitle": "eigener Titel",

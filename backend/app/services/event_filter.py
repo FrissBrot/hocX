@@ -37,7 +37,7 @@ from typing import Any, Iterable
 from sqlalchemy.orm import Session
 
 from app.core.cycle_utils import get_cycle_year
-from app.services.event_categories import is_holiday
+from app.services.event_categories import CATEGORY_IDS_BY_CODE, is_holiday
 
 RANGE_MODES = ("all", "future", "past", "window")
 DEFAULT_WINDOW_START_DAYS = 0
@@ -269,3 +269,133 @@ def filter_events(
         if event_matches_filter(event, event_filter, protocol_date=protocol_date, cycle_event_ids=cycle_event_ids, column=column)
     ]
     return sort_and_limit(matching, event_filter)
+
+
+# ── Export-Dialog (Termine › Export, 1.11) ───────────────────────────────────
+# Seitenkontext ``export_filter`` (validiert durch app.documents.catalog.EventExportFilter).
+# Anders als event_filter oben gilt er relativ zu «heute» (nicht zum Protokolldatum) und ersetzt
+# die Terminauswahl der Vorlage. Gegenstück: frontend/lib/documents/event-export-filter.ts.
+
+
+def _event_tag_values(event: Any) -> set[str]:
+    """Ganzer Tag-Text und die einzelnen kommagetrennten Tags, klein geschrieben."""
+    raw = str(getattr(event, "tag", None) or "").strip()
+    if not raw:
+        return set()
+    return {raw.lower(), *(part.strip().lower() for part in raw.split(",") if part.strip())}
+
+
+def _period_windows(db: Session, cycles: list[dict], tenant_id: int) -> list[tuple[int, int, date, date]]:
+    """(interne Zyklus-ID, Zyklusjahr, erster Tag, letzter Tag) je gewählter Periode. Zyklen nur des Mandanten;
+    eine fremde oder unbekannte Konfiguration ist nicht auffindbar (LookupError → 404)."""
+    from app.core.cycle_utils import cycle_bounds
+    from app.models import CycleConfig
+    from app.services import public_id_service
+
+    windows: list[tuple[int, int, date, date]] = []
+    for cycle in cycles:
+        internal_id = public_id_service.resolve_internal_id(db, CycleConfig, uuid.UUID(str(cycle["config_id"])), tenant_id=tenant_id)
+        config = db.get(CycleConfig, internal_id) if internal_id else None
+        if config is None or config.tenant_id != tenant_id:
+            raise LookupError("cycle_config")
+        start, end = cycle_bounds(int(cycle["year"]), config.reset_month, config.reset_day)
+        windows.append((config.id, int(cycle["year"]), start, end))
+    return windows
+
+
+def event_matches_export_filter(
+    event: Any,
+    export_filter: dict,
+    *,
+    today: date,
+    windows: list[tuple[int, int, date, date]] | None = None,
+    assigned: set[tuple[int, int, int]] | None = None,
+) -> bool:
+    """Ein Termin gegen den Export-Filter (ohne exclude_ids).
+
+    windows: Zyklusperioden (Zyklus-ID, Jahr, Beginn, Ende); assigned: ausdrückliche Zuordnungen
+    (event_id, Zyklus-ID, Jahr), siehe apply_export_filter."""
+    start = getattr(event, "event_date", None)
+    if start is None:
+        return False
+    end = getattr(event, "event_end_date", None) or start
+    if end < start:
+        end = start
+    holiday = is_holiday(event)
+    holidays = export_filter.get("holidays") or "exclude"
+    if holiday and holidays == "exclude":
+        return False
+    if not holiday and holidays == "only":
+        return False
+    if not export_filter.get("include_cancelled", True) and getattr(event, "is_cancelled", False):
+        return False
+    mode = export_filter.get("range") or "all"
+    if mode == "upcoming" and end < today:
+        return False
+    if mode == "past" and end >= today:
+        return False
+    if mode == "custom":
+        date_from, date_to = export_filter.get("date_from"), export_filter.get("date_to")
+        if date_from and end < date_from:
+            return False
+        if date_to and start > date_to:
+            return False
+    if windows:
+        event_id = getattr(event, "id", None)
+        if not any(
+            (end >= window_start and start <= window_end) or (event_id, config_id, year) in (assigned or set())
+            for config_id, year, window_start, window_end in windows
+        ):
+            return False
+    # Kategorie und Tag gelten nicht für Ferien & Feiertage (eigene Auswahl «holidays»)
+    if not holiday:
+        category_ids = {CATEGORY_IDS_BY_CODE[code] for code in export_filter.get("categories") or [] if code in CATEGORY_IDS_BY_CODE}
+        if category_ids and getattr(event, "event_category_id", None) not in category_ids:
+            return False
+        tags = [str(tag).strip().lower() for tag in export_filter.get("tags") or [] if str(tag).strip()]
+        untagged = export_filter.get("untagged") is True
+        if tags or untagged:
+            values = _event_tag_values(event)
+            if not ((untagged and not values) or (values and any(tag in values for tag in tags))):
+                return False
+    query = str(export_filter.get("query") or "").strip().lower()
+    if query:
+        haystack = " ".join(
+            str(getattr(event, field, None) or "") for field in ("title", "tag", "description", "location")
+        ).lower()
+        if query not in haystack:
+            return False
+    return True
+
+
+def apply_export_filter(db: Session, events: Iterable[Any], export_filter: dict, *, tenant_id: int, today: date) -> list[Any]:
+    """Termine des Export-Dialogs: Filter, dann von Hand abgewählte weg, nach Datum sortiert.
+
+    ``events`` sind bereits die für den Aufrufer sichtbaren Termine des Mandanten (tenant_events);
+    hier wird nur eingeschränkt, nie erweitert."""
+    from sqlalchemy import select
+
+    from app.models import EventCycle
+
+    events = list(events)
+    cycles = export_filter.get("cycles") or []
+    windows = _period_windows(db, cycles, tenant_id) if cycles else []
+    assigned: set[tuple[int, int, int]] = set()
+    if windows and events:
+        # Ausdrücklich zugeordnete Termine zählen zur Periode, auch wenn sie zeitlich ausserhalb
+        # liegen (wie auf der Terminseite).
+        rows = db.execute(
+            select(EventCycle.event_id, EventCycle.cycle_config_id, EventCycle.cycle_year).where(
+                EventCycle.cycle_config_id.in_({config_id for config_id, _y, _s, _e in windows}),
+                EventCycle.cycle_year.in_({year for _c, year, _s, _e in windows}),
+            )
+        ).all()
+        assigned = {(event_id, config_id, year) for event_id, config_id, year in rows}
+    excluded = {str(value) for value in export_filter.get("exclude_ids") or []}
+    selected = [
+        event
+        for event in events
+        if str(getattr(event, "public_id", "")) not in excluded
+        and event_matches_export_filter(event, export_filter, today=today, windows=windows, assigned=assigned)
+    ]
+    return sorted(selected, key=lambda event: (event.event_date, str(getattr(event, "title", "") or ""), event.id))

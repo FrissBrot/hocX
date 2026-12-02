@@ -883,6 +883,53 @@
         "overdueSince": "overdue since {date}"
       }
     },
+    "eventFilter": {
+      "title": "Which events?",
+      "rangeLabel": "Period",
+      "range": {
+        "all": "All",
+        "upcoming": "Upcoming",
+        "past": "Past",
+        "custom": "From–to …"
+      },
+      "from": "From",
+      "to": "To",
+      "cycle": "Annual cycle",
+      "cycleAll": "All periods",
+      "cycleCurrentAll": "Current period of all cycles",
+      "cycleCurrent": "{name} (current)",
+      "tags": "Tags",
+      "allTags": "All tags",
+      "untagged": "No tag",
+      "categories": "Categories",
+      "allCategories": "All categories",
+      "category": {
+        "camp": "Camp",
+        "group_session": "Group session",
+        "leader_event": "Leader event",
+        "other": "Other"
+      },
+      "holidaysLabel": "Holidays",
+      "holidays": {
+        "exclude": "Without",
+        "include": "With",
+        "only": "Holidays only"
+      },
+      "includeCancelled": "Include cancelled events",
+      "query": "Search from the events page: “{query}”",
+      "clearQuery": "Remove search",
+      "pick": "Select individually",
+      "selection": "{selected} of {total} selected",
+      "all": "All",
+      "none": "None",
+      "loading": "Loading events …",
+      "loadFailed": "The events could not be loaded. The export still applies the filters.",
+      "empty": "No events match these filters.",
+      "item": {
+        "dateRange": "{start} – {end}",
+        "cancelled": "cancelled"
+      }
+    },
     "appearance": "Appearance",
     "optionsHint": "Title, language, watermark",
     "summaryTitle": "custom title",

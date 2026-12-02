@@ -883,6 +883,53 @@
         "overdueSince": "scaduta dal {date}"
       }
     },
+    "eventFilter": {
+      "title": "Quali eventi?",
+      "rangeLabel": "Periodo",
+      "range": {
+        "all": "Tutti",
+        "upcoming": "Prossimi",
+        "past": "Passati",
+        "custom": "Dal … al …"
+      },
+      "from": "Dal",
+      "to": "Al",
+      "cycle": "Ciclo annuale",
+      "cycleAll": "Tutti i periodi",
+      "cycleCurrentAll": "Periodo attuale di tutti i cicli",
+      "cycleCurrent": "{name} (attuale)",
+      "tags": "Tag",
+      "allTags": "Tutti i tag",
+      "untagged": "Senza tag",
+      "categories": "Categorie",
+      "allCategories": "Tutte le categorie",
+      "category": {
+        "camp": "Campo",
+        "group_session": "Attività di gruppo",
+        "leader_event": "Evento capi",
+        "other": "Altro"
+      },
+      "holidaysLabel": "Vacanze e festivi",
+      "holidays": {
+        "exclude": "Senza",
+        "include": "Con",
+        "only": "Solo vacanze e festivi"
+      },
+      "includeCancelled": "Includere gli eventi annullati",
+      "query": "Ricerca dalla pagina eventi: «{query}»",
+      "clearQuery": "Rimuovi ricerca",
+      "pick": "Seleziona singolarmente",
+      "selection": "{selected} di {total} selezionati",
+      "all": "Tutti",
+      "none": "Nessuno",
+      "loading": "Caricamento eventi …",
+      "loadFailed": "Non è stato possibile caricare gli eventi. L’esportazione applica comunque i filtri.",
+      "empty": "Nessun evento per questi filtri.",
+      "item": {
+        "dateRange": "{start} – {end}",
+        "cancelled": "annullato"
+      }
+    },
     "appearance": "Aspetto",
     "optionsHint": "Titolo, lingua, filigrana",
     "summaryTitle": "titolo personalizzato",

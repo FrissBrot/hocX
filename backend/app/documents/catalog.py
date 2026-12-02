@@ -17,9 +17,9 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 from datetime import date
-from typing import Any, Callable, Literal
+from typing import Annotated, Any, Callable, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from app.documents.model import BLOCK_MODELS
 
@@ -203,6 +203,53 @@ class TodoTableParams(_Params):
 EventColumn = Literal["date", "tag", "title", "description", "participant_count", "location", "organizers", "cancelled"]
 
 
+EventCategoryCode = Literal["camp", "group_session", "leader_event", "other"]
+EventTag = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+
+
+class EventExportCycle(BaseModel):
+    """Eine Zyklusperiode (Zyklus-Konfiguration des Mandanten, Startjahr der Periode)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    config_id: uuid.UUID
+    year: int = Field(ge=1900, le=2200)
+
+
+class EventExportFilter(BaseModel):
+    """Filter des Export-Dialogs für Termine (Seitenkontext ``export_filter``, 1.11).
+
+    Ersetzt die Terminauswahl der Vorlage vollständig: was der Dialog als «N Termine» zählt,
+    steht im PDF, in CSV/Excel und im Kalender. Gegenstück im Browser:
+    frontend/lib/documents/event-export-filter.ts (gleiche Regeln, Abgleich per Test)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # all | upcoming (endet heute oder später) | past (endete vor heute) | custom (überschneidet von–bis)
+    range: Literal["all", "upcoming", "past", "custom"] = "all"
+    date_from: date | None = None
+    date_to: date | None = None
+    # Termin gehört zu einer der Perioden (zeitlich überlappend oder ausdrücklich zugeordnet)
+    cycles: list[EventExportCycle] = Field(default_factory=list, max_length=20)
+    # Tag (ganzer Tag-Text oder einer der kommagetrennten Tags, Gross/klein egal); «ohne Tag» extra
+    tags: list[EventTag] = Field(default_factory=list, max_length=50)
+    untagged: bool = False
+    # Kategorien ausser «Ferien & Feiertage»; leer = alle
+    categories: list[EventCategoryCode] = Field(default_factory=list, max_length=4)
+    holidays: Literal["exclude", "include", "only"] = "exclude"
+    include_cancelled: bool = True
+    # Suche wie auf der Terminseite (Titel, Tag, Beschreibung, Ort)
+    query: str = Field("", max_length=200)
+    # Im Dialog von Hand abgewählte Termine (öffentliche IDs)
+    exclude_ids: list[uuid.UUID] = Field(default_factory=list, max_length=5000)
+
+    @model_validator(mode="after")
+    def _check_range(self) -> "EventExportFilter":
+        if self.date_from and self.date_to and self.date_from > self.date_to:
+            raise ValueError("date_from liegt nach date_to")
+        return self
+
+
 class EventSelectionParams(_Params):
     tags: list[str] = Field(default_factory=list, max_length=30)
     date_from: date | None = None
@@ -212,6 +259,8 @@ class EventSelectionParams(_Params):
     include_holidays: bool = False
     # Gespeicherter Terminfilter wie im Element-Editor (event_filter.py); hat Vorrang.
     event_filter: dict[str, Any] | None = Field(None, json_schema_extra={"x-widget": "hidden"})
+    # Filter aus dem Export-Dialog (nur Seitenkontext); hat Vorrang vor allem anderen
+    export_filter: EventExportFilter | None = Field(None, json_schema_extra={"x-widget": "hidden"})
 
 
 class EventTableParams(EventSelectionParams):
