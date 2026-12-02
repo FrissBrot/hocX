@@ -171,6 +171,40 @@ class TodoFineLine(BaseModel):
     amount: FinanceDecimal
 
 
+class TodoFinePreviewStep(BaseModel):
+    """Eine Stufe: so viel kostet es, wenn die Pendenz an diesem Tag erledigt wird."""
+
+    day: date
+    days_late: int
+    amount: FinanceDecimal
+    past: bool = False
+    next: bool = False
+
+
+class TodoFinePreviewRate(BaseModel):
+    base_amount: FinanceDecimal
+    interval_amount: FinanceDecimal
+    interval_days: int
+
+
+class TodoFinePreview(BaseModel):
+    """Bussen-Vorschau im Pendenz-Dialog (1.11): ``upcoming`` noch nicht verspätet (``day`` = Tag
+    der ersten Busse), ``running`` läuft (``day`` = heute), ``frozen`` eingefroren (``day`` =
+    Erledigungsdatum). Beträge nur der Personen, deren Busse der Aufrufer auch in ``lines`` sähe."""
+
+    state: Literal["upcoming", "running", "frozen"]
+    kind: Literal["rule", "fixed"]
+    day: date
+    days_late: int = 0
+    amount: FinanceDecimal
+    people: int = 1
+    participant_name: str | None = None
+    tariff_name: str | None = None
+    # Nur bei genau einer sichtbaren Person ohne Aufteilen (sonst irreführend)
+    rate: TodoFinePreviewRate | None = None
+    steps: list[TodoFinePreviewStep] = Field(default_factory=list)
+
+
 class TodoFineEvaluation(BaseModel):
     """Busse eines Todos: ok (Betrag je Person), conflict (mehrere Regeln, Zuweisung von Hand),
     sonst ein Grund, warum keine Busse anfällt."""
@@ -198,6 +232,8 @@ class TodoFineEvaluation(BaseModel):
     auto_rules: list["TodoFineRuleRef"] = Field(default_factory=list)
     # Vereinswährung (tenant.finance_currency) für die Anzeige der Beträge
     currency: str = "CHF"
+    # Vorschau mit Stufen (Karte im Pendenz-Dialog); None = keine Karte, nur der Zustandstext
+    fine_preview: TodoFinePreview | None = None
 
 
 class TodoFineRuleRef(BaseModel):

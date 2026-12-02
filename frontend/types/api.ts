@@ -3326,6 +3326,23 @@ export type TodoFineEvaluation = {
   auto_rules?: TodoFineRuleRef[];
   /** Vereinswährung (Mandanten-Einstellungen). */
   currency?: string;
+  /** Bussen-Vorschau mit Stufen (Karte im Pendenz-Dialog), aus derselben Rechnung wie das Einfrieren. */
+  fine_preview?: TodoFinePreview | null;
+};
+
+export type TodoFinePreviewStep = { day: string; days_late: number; amount: number; past: boolean; next: boolean };
+
+export type TodoFinePreview = {
+  state: "upcoming" | "running" | "frozen";
+  kind: "rule" | "fixed";
+  day: string;
+  days_late: number;
+  amount: number;
+  people: number;
+  participant_name: string | null;
+  tariff_name: string | null;
+  rate: { base_amount: number; interval_amount: number; interval_days: number } | null;
+  steps: TodoFinePreviewStep[];
 };
 
 // ── E-Mail-Benachrichtigungen (backend/app/notifications, Migration 0170) ──

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 
+import { TodoFinePreviewCard } from "@/components/finances/todo-fine-preview-card";
 import { Badge } from "@/components/ui/badge";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { usePopoverDismiss, usePopoverPosition } from "@/components/ui/popover";
@@ -59,6 +60,9 @@ function sameSettings(a: TodoFineDraft | null, b: TodoFineDraft | null): boolean
  * Busse einer Pendenz (Design «hocX Todo Busse», Busse v2): Fixbetrag (optional), Regel-Zeile mit
  * «Automatisch», einer fest zugewiesenen Regel (auch wenn ihre Filter nicht passen) oder «Keine
  * Busse», darunter die Beträge je Person mit Tarif. Ein Fixbetrag geht vor.
+ *
+ * Darunter die Vorschau-Karte (1.11, `fine_preview`): noch nicht verspätet, läuft oder eingefroren,
+ * mit Stufen. Die Beträge je Person erscheinen zusätzlich nur bei mehreren Personen.
  *
  * - Ohne finances.manage oder `readOnly` (mobiles Sheet): nur anzeigen.
  * - Mit `onDraftChange` (Pendenzen-Popup): die Einstellung speichert das Popup mit «Speichern».
@@ -216,6 +220,15 @@ export function TodoFineSection({ todoId, readOnly = false, assigneeCount, onDra
     ) : null;
 
   // Nur anzeigen (ohne finances.manage oder mobil)
+  if (!manage && evaluation.fine_preview) {
+    return (
+      <div className="field-stack todo-fine-section">
+        {label}
+        <TodoFinePreviewCard preview={evaluation.fine_preview} currency={currency} />
+        {evaluation.state === "ok" && evaluation.lines.length > 1 ? lines(evaluation, evaluation.fine_mode === "fixed") : null}
+      </div>
+    );
+  }
   if (!manage) {
     return (
       <div className="field-stack todo-fine-section">
@@ -250,6 +263,7 @@ export function TodoFineSection({ todoId, readOnly = false, assigneeCount, onDra
   const kind: "fixed" | "none" | "rule" | "auto" = hasAmount ? "fixed" : draft.mode === "none" ? "none" : draft.mode === "rule" ? "rule" : "auto";
   const selectedRule = rules.find((rule) => rule.id === draft.ruleId) ?? null;
   const autoState = kind === "auto" ? shown?.state ?? evaluation.state : null;
+  const card = shown?.fine_preview ?? null;
   const defaultTariff = tariffs.find((tariff) => tariff.is_default) ?? tariffs[0];
   const people = assigneeCount ?? evaluation.lines.length;
 
@@ -291,11 +305,11 @@ export function TodoFineSection({ todoId, readOnly = false, assigneeCount, onDra
     : kind === "none" ? t("todoFines.todo.v2.noteNone")
     : kind === "rule" ? (ruleMatches ? t("todoFines.todo.v2.noteRule") : t("todoFines.todo.v2.noteRuleForced"))
     : autoState === "conflict" ? t("todoFines.todo.v2.noteConflict")
-    : autoState === "ok" ? t("todoFines.todo.v2.noteAuto")
+    : autoState === "ok" ? (card ? null : t("todoFines.todo.v2.noteAuto"))
     : autoState === "no_rule" ? t("todoFines.todo.v2.noteNoRule")
     : null;
   // Gründe ohne Busse (nicht verspätet, ohne Fälligkeit …) bleiben sichtbar
-  const stateNote = shown && !["ok", "conflict", "none"].includes(shown.state) && !(kind === "auto" && shown.state === "no_rule")
+  const stateNote = shown && !card && !["ok", "conflict", "none"].includes(shown.state) && !(kind === "auto" && shown.state === "no_rule")
     ? t(`todoFines.todo.state.${shown.state}`)
     : null;
   const autoSub = autoRules.length === 1 ? t("todoFines.todo.v2.autoMatchOne", { name: autoRules[0].name })
@@ -319,7 +333,7 @@ export function TodoFineSection({ todoId, readOnly = false, assigneeCount, onDra
     <div className="field-stack todo-fine-section todo-fine-v2">
       <div className="todo-fine-head">
         {label}
-        {shown?.running && (kind === "auto" || kind === "rule") ? (
+        {card ? null : shown?.running && (kind === "auto" || kind === "rule") ? (
           <Badge variant="info">{t("todoFines.todo.v2.runningDays", { count: shown.days_late })}</Badge>
         ) : shown?.frozen ? <Badge variant="neutral">{t("todoFines.todo.frozen")}</Badge> : null}
       </div>
@@ -389,10 +403,11 @@ export function TodoFineSection({ todoId, readOnly = false, assigneeCount, onDra
         </div>
       ) : null}
 
-      {shown && shown.state === "ok" ? lines(shown, kind === "fixed") : null}
+      {card ? <TodoFinePreviewCard preview={card} currency={currency} /> : null}
+      {shown && shown.state === "ok" && (!card || shown.lines.length > 1) ? lines(shown, kind === "fixed") : null}
       {stateNote ? <span className="field-help">{stateNote}</span> : null}
       {footnote ? <span className="field-help">{footnote}</span> : null}
-      {shown?.frozen ? <span className="field-help">{t("todoFines.todo.frozenHint")}</span> : null}
+      {shown?.frozen && !card ? <span className="field-help">{t("todoFines.todo.frozenHint")}</span> : null}
       {amountInvalid ? <span className="field-help todo-fine-error">{t("todoFines.todo.applyInvalid")}</span> : null}
 
       {!onDraftChange && changed ? (

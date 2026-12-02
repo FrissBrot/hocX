@@ -243,6 +243,32 @@
         "noteAuto": "Continua finché il compito è completato. Poi l’importo viene congelato.",
         "noteConflict": "Finché non scegli una regola non si applica alcuna multa.",
         "noteNoRule": "Lasciare vuoto = nessuna multa."
+      },
+      "preview": {
+        "title": "Anteprima della multa",
+        "state": {
+          "upcoming": "Non ancora in ritardo",
+          "running": "In corso · {count, plural, one {# giorno} other {# giorni}}",
+          "frozen": "Congelata"
+        },
+        "firstFine": "Prima multa il {date}",
+        "today": "Ad oggi, {date}",
+        "doneLate": "Completato il {date}, {count, plural, one {# giorno} other {# giorni}} di ritardo",
+        "personTariff": "{name} · {tariff}",
+        "people": "{count, plural, one {# persona} other {# persone}}",
+        "ifStillOpen": "{who}, se ancora aperto",
+        "stepsLabel": "Multa per giorno di completamento",
+        "days": "{count, plural, one {# giorno} other {# giorni}}",
+        "next": "prossima",
+        "reached": "raggiunta",
+        "rateBoth": "Regola: {base}, poi + {amount} ogni {days, plural, one {giorno} other {# giorni}}.",
+        "ratePer": "Regola: {amount} ogni {days, plural, one {giorno} other {# giorni}}.",
+        "rateOnce": "Regola: {base} una volta.",
+        "footRises": "Continua ad aumentare finché il compito non è completato.",
+        "footFlat": "Non aumenta più, anche se il compito resta aperto più a lungo.",
+        "footFixed": "Importo fisso, dovuto una volta se il compito è completato in ritardo.",
+        "footRunning": "Al completamento l’importo viene congelato.",
+        "footFrozen": "Resta valida anche in caso di riapertura o rinvio. Può modificarla solo chi gestisce le finanze."
       }
     },
     "ruleInUse": "{count, plural, one {La regola è assegnata manualmente a # compito} other {La regola è assegnata manualmente a # compiti}} e non può essere eliminata. Disattivala invece.",

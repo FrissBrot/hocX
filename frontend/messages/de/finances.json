@@ -243,6 +243,32 @@
         "noteAuto": "Läuft weiter, bis die Pendenz erledigt ist. Dann wird der Betrag eingefroren.",
         "noteConflict": "Solange du keine Regel wählst, fällt keine Busse an.",
         "noteNoRule": "Leer lassen = keine Busse."
+      },
+      "preview": {
+        "title": "Bussen-Vorschau",
+        "state": {
+          "upcoming": "Noch nicht verspätet",
+          "running": "Läuft · {count, plural, one {# Tag} other {# Tage}}",
+          "frozen": "Eingefroren"
+        },
+        "firstFine": "Erste Busse am {date}",
+        "today": "Stand heute, {date}",
+        "doneLate": "Erledigt am {date}, {count, plural, one {# Tag} other {# Tage}} zu spät",
+        "personTariff": "{name} · {tariff}",
+        "people": "{count, plural, one {# Person} other {# Personen}}",
+        "ifStillOpen": "{who}, falls noch offen",
+        "stepsLabel": "Busse je Erledigungstag",
+        "days": "{count, plural, one {# Tag} other {# Tage}}",
+        "next": "nächste",
+        "reached": "erreicht",
+        "rateBoth": "Regel: {base}, dann + {amount} je {days, plural, one {Tag} other {# Tage}}.",
+        "ratePer": "Regel: {amount} je {days, plural, one {Tag} other {# Tage}}.",
+        "rateOnce": "Regel: {base} einmalig.",
+        "footRises": "Steigt weiter, bis die Pendenz erledigt ist.",
+        "footFlat": "Steigt nicht weiter, auch wenn die Pendenz länger offen bleibt.",
+        "footFixed": "Fester Betrag, fällt einmal an, wenn die Pendenz zu spät erledigt wird.",
+        "footRunning": "Beim Erledigen wird der Betrag eingefroren.",
+        "footFrozen": "Bleibt bestehen, auch beim Wiedereröffnen oder Verschieben. Ändern kann nur, wer Finanzen verwaltet."
       }
     },
     "ruleInUse": "{count, plural, one {Die Regel ist # Pendenz von Hand zugewiesen} other {Die Regel ist # Pendenzen von Hand zugewiesen}} und lässt sich nicht löschen. Deaktiviere sie stattdessen.",

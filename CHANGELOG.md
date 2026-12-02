@@ -8,6 +8,16 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Bussen-Vorschau im Dialog «Pendenz bearbeiten».** Unter der Bussen-Regel zeigt eine Karte, ab
+  wann und wie viel Busse anfällt: vor der Fälligkeit «Erste Busse am …» mit den nächsten Stufen,
+  bei einer laufenden Busse den Stand heute mit erreichten und nächster Stufe, nach dem Erledigen
+  den eingefrorenen Betrag. Die Zahlen kommen aus derselben Rechnung, die beim Erledigen bucht
+  (neues Feld `fine_preview` an `GET /protocol-todos/{id}/fine` und der Vorschau); sichtbar sind wie
+  bisher nur eigene Beträge bzw. alle mit «Persönliche Auswertungen» oder «Finanzen verwalten».
+  Auch im mobilen Pendenz-Sheet.
+
 ## [1.10.1] - 2026-12-02
 
 ### Wichtig beim Update

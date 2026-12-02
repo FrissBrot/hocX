@@ -13154,6 +13154,107 @@ a.export-step-meta {
   color: var(--danger);
 }
 
+/* Bussen-Vorschau im Pendenz-Dialog (1.11, todo-fine-preview-card.tsx) */
+.todo-fine-preview {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+}
+
+.todo-fine-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-1);
+}
+
+.todo-fine-preview-main {
+  display: grid;
+  gap: 1px;
+  padding: 0 var(--space-3) var(--space-2);
+}
+
+.todo-fine-preview-label {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.todo-fine-preview-amount {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.todo-fine-preview-steps {
+  display: grid;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+
+.todo-fine-preview-step {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-fine-preview-step strong {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.todo-fine-preview-dot {
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--panel-solid);
+}
+
+.todo-fine-preview-late {
+  color: var(--muted);
+}
+
+.todo-fine-preview-step-past {
+  color: var(--muted);
+}
+
+.todo-fine-preview-step-past .todo-fine-preview-dot {
+  background: var(--border-strong);
+}
+
+.todo-fine-preview-step-next strong {
+  font-weight: 700;
+}
+
+.todo-fine-preview-step-next .todo-fine-preview-dot {
+  border-color: var(--warning);
+  background: var(--warning);
+}
+
+.todo-fine-preview-step-next .todo-fine-preview-late {
+  color: var(--warning-fg);
+  font-weight: 600;
+}
+
+.todo-fine-preview-foot {
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
 /* Globale Suche (components/search/global-search.tsx, Ctrl+K): Knopf in der Kopfleiste, mobil
    unter «Mehr», und das Suchfenster im Stil der Kapitelsuche des Protokoll-Editors. */
 .global-search-trigger {
