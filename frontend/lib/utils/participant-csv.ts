@@ -8,7 +8,7 @@ export type CsvPreviewRow = { display_name: string; first_name: string | null; l
 
 type CsvField = "first_name" | "last_name" | "nickname" | "company_name" | "email";
 
-// Gleiche Liste wie CSV_COLUMNS im Backend - beide gemeinsam ändern. Vergleich ohne Gross-/Kleinschreibung.
+// Teilmenge von IMPORT_COLUMNS im Backend (participant_service.py) für die mobile CSV-Vorschau. Vergleich ohne Gross-/Kleinschreibung.
 export const CSV_COLUMNS: Record<CsvField, readonly string[]> = {
   first_name: ["vorname", "first name", "firstname", "prénom", "nome"],
   last_name: ["nachname", "last name", "lastname", "nom", "cognome"],

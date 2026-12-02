@@ -56,7 +56,7 @@
     "titlePlaceholder": "Titre de l’événement",
     "until": "au"
   },
-  "csvImport": "Import CSV",
+  "csvImport": "Importer (CSV/Excel)",
   "delete": "Supprimer",
   "detailForm": {
     "cancelledHint": "Marque l'événement comme annulé sans le supprimer.",
@@ -142,13 +142,9 @@
     "noCyclesAskAdmin": "Aucun cycle pour l'instant. Les cycles sont créés par une personne ayant l'autorisation «Gérer les modèles»."
   },
   "importModal": {
-    "cancel": "Annuler",
     "description": "Associez les colonnes de votre fichier aux champs de l'événement et vérifiez l'aperçu avant d'importer.",
-    "doNotMap": "– ne pas associer –",
     "formatHelp": "Les colonnes prises en charge sont par ex. « Startdatum »/date, en option date de fin, étiquette, titre, description et nombre de participants. Les noms de colonnes n'ont pas besoin de correspondre exactement – associez-les simplement ci-dessous aux champs correspondants.",
     "importRows": "Importer {count} événements",
-    "importing": "Import en cours…",
-    "otherFile": "Autre fichier",
     "previewColumns": {
       "description": "Description",
       "endDate": "Date de fin",
@@ -159,16 +155,11 @@
       "tag": "Étiquette",
       "title": "Titre"
     },
-    "reading": "lecture en cours…",
-    "requiredColumnsHint": "Colonnes obligatoires : date de début et titre. Séparateur : virgule, point-virgule ou tabulation.",
     "requiredFields": "Obligatoire : date de début et titre",
     "rowValid": "Valide",
-    "rowsDetected": "{count} ligne(s) détectée(s)",
-    "selectFile": "Sélectionner un fichier CSV",
-    "showFormat": "Afficher le format CSV",
-    "title": "Importer des événements depuis un CSV",
+    "showFormat": "Afficher le format",
+    "title": "Importer des rendez-vous (CSV/Excel)",
     "totalRows": "{count} ligne(s) au total",
-    "updatingPreview": "Mise à jour de l'aperçu…",
     "valid": "{count} valides",
     "withErrors": "{count} avec erreurs"
   },

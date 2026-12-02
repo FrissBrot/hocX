@@ -1,12 +1,13 @@
 "use client";
 
 import { DocumentExportButton } from "@/components/documents/export-dialog";
-import { ChangeEvent, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 
 import { CalendarLinkHint } from "@/components/connections/calendar-link-hint";
+import { ColumnMap, ColumnMappingModal } from "@/components/import/column-mapping-modal";
 import { EventIcon } from "@/components/events/event-icons";
 import { useConfirmEventDelete } from "@/components/events/use-confirm-event-delete";
 import { todayIso as localTodayIso } from "@/components/mobile/mobile-utils";
@@ -14,13 +15,10 @@ import { DocsLink, HelpPopover } from "@/components/ui/help-popover";
 import { effectiveEndDate, fallbackTagColor, isoToUtcDate } from "@/components/events/event-utils";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
-import { DataTable } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterTabs } from "@/components/ui/filter-tabs";
-import { Modal } from "@/components/ui/modal";
 import { computePopoverPosition, Popover, usePopoverDismiss } from "@/components/ui/popover";
 import { SearchInput } from "@/components/ui/search-input";
-import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Switch } from "@/components/ui/switch";
 import { isHolidayEvent } from "@/lib/events/categories";
 import { browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
@@ -138,12 +136,6 @@ export function EventManager({
   const viewMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const [showImportModal, setShowImportModal] = useState(false);
-  const [importFile, setImportFile] = useState<File | null>(null);
-  const [importColumnMap, setImportColumnMap] = useState<Partial<Record<CsvTargetField, string>>>({});
-  const [importPreview, setImportPreview] = useState<EventImportPreview | null>(null);
-  const [importPreviewLoading, setImportPreviewLoading] = useState(false);
-  const [importCommitting, setImportCommitting] = useState(false);
-  const [importError, setImportError] = useState<string | null>(null);
 
   useEffect(() => {
     // Lokales Datum (wie die mobile Ansicht), nicht UTC: sonst gilt zwischen 00:00 und 02:00
@@ -635,65 +627,25 @@ export function EventManager({
   }
 
   function openImportModal() {
-    setImportFile(null);
-    setImportPreview(null);
-    setImportColumnMap({});
-    setImportError(null);
     setShowImportModal(true);
   }
 
-  async function requestImportPreview(file: File, columnMap: Partial<Record<CsvTargetField, string>>) {
-    setImportPreviewLoading(true);
-    setImportError(null);
+  function importBody(file: File, columnMap: ColumnMap<CsvTargetField> | null): FormData {
+    const body = new FormData();
+    body.append("file", file);
+    if (columnMap) body.append("column_map", JSON.stringify(columnMap));
+    return body;
+  }
+
+  async function loadImportPreview(file: File, columnMap: ColumnMap<CsvTargetField> | null) {
+    return browserApiFetch<EventImportPreview>("/api/events/import-csv/preview", { method: "POST", body: importBody(file, columnMap) });
+  }
+
+  async function runImport(file: File, columnMap: ColumnMap<CsvTargetField>) {
     try {
-      const body = new FormData();
-      body.append("file", file);
-      if (Object.keys(columnMap).length > 0) {
-        body.append("column_map", JSON.stringify(columnMap));
-      }
-      const preview = await browserApiFetch<EventImportPreview>("/api/events/import-csv/preview", {
-        method: "POST",
-        body,
-      });
-      setImportPreview(preview);
-      if (Object.keys(columnMap).length === 0) {
-        setImportColumnMap(preview.resolved_map as Partial<Record<CsvTargetField, string>>);
-      }
-    } catch (error) {
-      setImportError(apiErrorMessage(error, tCommon, "csvImportErrors", t("toasts.previewFailed")));
-      setImportPreview(null);
-    } finally {
-      setImportPreviewLoading(false);
-    }
-  }
-
-  function handleImportFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    setImportFile(file);
-    setImportColumnMap({});
-    setImportPreview(null);
-    void requestImportPreview(file, {});
-  }
-
-  function updateColumnMapping(field: CsvTargetField, header: string) {
-    if (!importFile) return;
-    const next = { ...importColumnMap, [field]: header };
-    setImportColumnMap(next);
-    void requestImportPreview(importFile, next);
-  }
-
-  async function confirmImport() {
-    if (!importFile || !importPreview) return;
-    setImportCommitting(true);
-    try {
-      const body = new FormData();
-      body.append("file", importFile);
-      body.append("column_map", JSON.stringify(importColumnMap));
       const imported = await browserApiFetch<EventSummary[]>("/api/events/import-csv", {
         method: "POST",
-        body,
+        body: importBody(file, columnMap),
         timeoutMs: LONG_RUNNING_TIMEOUT_MS,
       });
       setEvents((current) => [...imported, ...current]);
@@ -701,8 +653,7 @@ export function EventManager({
       setShowImportModal(false);
     } catch (error) {
       showToast(apiErrorMessage(error, tCommon, "csvImportErrors", t("toasts.csvImportFailed")), "error");
-    } finally {
-      setImportCommitting(false);
+      throw error;
     }
   }
 
@@ -1012,33 +963,16 @@ export function EventManager({
         </div>
       )}
 
-      <Modal
+      <ColumnMappingModal<CsvTargetField, EventImportPreview>
         open={showImportModal}
         onClose={() => setShowImportModal(false)}
         title={t("importModal.title")}
         description={t("importModal.description")}
-        size="wide"
-      >
-        <div className="grid" style={{ gap: "var(--space-4)" }}>
-          {!importFile ? (
-            <label className="csv-import-dropzone" style={{ cursor: "pointer" }}>
-              <strong>{t("importModal.selectFile")}</strong>
-              <span className="muted">{t("importModal.requiredColumnsHint")}</span>
-              <input type="file" accept=".csv,text/csv" onChange={handleImportFileChange} hidden />
-            </label>
-          ) : (
-            <div className="csv-import-file-row">
-              <span>
-                <strong>{importFile.name}</strong>
-                <span className="muted"> · {importPreview ? t("importModal.rowsDetected", { count: importPreview.rows.length }) : t("importModal.reading")}</span>
-              </span>
-              <label className="button-secondary button-ghost" style={{ width: "auto", minHeight: 0, padding: "var(--space-2) var(--space-4)", cursor: "pointer" }}>
-                {t("importModal.otherFile")}
-                <input type="file" accept=".csv,text/csv" onChange={handleImportFileChange} hidden />
-              </label>
-            </div>
-          )}
-
+        targets={CSV_TARGET_FIELDS}
+        loadPreview={loadImportPreview}
+        onImport={runImport}
+        errorMessage={(error) => apiErrorMessage(error, tCommon, "csvImportErrors", t("toasts.previewFailed"))}
+        help={
           <details className="card import-help-card">
             <summary className="import-help-summary">
               <span>
@@ -1050,98 +984,53 @@ export function EventManager({
               <span className="muted">{t("importModal.requiredFields")}</span>
             </summary>
             <div className="import-help-body">
-              <p className="muted">
-                {t("importModal.formatHelp")}
-              </p>
+              <p className="muted">{t("importModal.formatHelp")}</p>
               <pre>{`Startdatum;Enddatum;Tag;Titel;Beschreibung;Teilnehmerzahl
 2026-04-29;;Sitzung;Leiterrunde;Planung Sommerlager;8
 12.07.2026;18.07.2026;Lager;Sommerlager;;42`}</pre>
             </div>
           </details>
-
-          {importError && <p style={{ color: "var(--danger)" }}>{importError}</p>}
-
-          {importFile && importPreview && (
-            <>
-              <div className="csv-import-mapping-grid">
-                {CSV_TARGET_FIELDS.map((target) => (
-                  <label key={target.field} className="field-stack csv-import-mapping-field">
-                    <span className="field-label">
-                      {target.label}
-                      {target.required && <span className="csv-import-required">*</span>}
-                    </span>
-                    <SearchableSelect
-                      className={!importColumnMap[target.field] ? "mapping-unmapped" : undefined}
-                      options={importPreview.detected_columns}
-                      getId={(column) => column}
-                      getLabel={(column) => column}
-                      value={importColumnMap[target.field] ?? null}
-                      onChange={(column) => updateColumnMapping(target.field, column ?? "")}
-                      nullLabel={t("importModal.doNotMap")}
-                    />
-                  </label>
-                ))}
-              </div>
-
-              <div className="status-row">
-                <Badge variant="success">{t("importModal.valid", { count: importPreview.valid_count })}</Badge>
-                {importPreview.error_count > 0 && <Badge variant="danger">{t("importModal.withErrors", { count: importPreview.error_count })}</Badge>}
-                <span className="pill">{t("importModal.totalRows", { count: importPreview.rows.length })}</span>
-                {importPreviewLoading && <span className="muted">{t("importModal.updatingPreview")}</span>}
-              </div>
-
-              <DataTable columns={[
-                t("importModal.previewColumns.number"),
-                t("importModal.previewColumns.startDate"),
-                t("importModal.previewColumns.endDate"),
-                t("importModal.previewColumns.tag"),
-                t("importModal.previewColumns.title"),
-                t("importModal.previewColumns.description"),
-                t("importModal.previewColumns.participants"),
-                t("importModal.previewColumns.status"),
-              ]}>
-                {importPreview.rows.map((row) => (
-                  <tr key={row.row_number} className={row.error ? "table-row-error" : undefined}>
-                    <td>{row.row_number}</td>
-                    <td>{row.event_date ? formatDate(row.event_date) : <span className="muted">–</span>}</td>
-                    <td>{row.event_end_date ? formatDate(row.event_end_date) : <span className="muted">–</span>}</td>
-                    <td>{row.tag ? <span className="pill">{row.tag}</span> : <span className="muted">–</span>}</td>
-                    <td>{row.title ?? <span className="muted">–</span>}</td>
-                    <td>{row.description ?? <span className="muted">–</span>}</td>
-                    <td>{row.participant_count ?? <span className="muted">–</span>}</td>
-                    <td>
-                      {row.error ? (
-                        <Badge variant="danger">{csvRowError(row)}</Badge>
-                      ) : (
-                        <Badge variant="success">{t("importModal.rowValid")}</Badge>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </DataTable>
-
-              <div className="table-actions" style={{ justifyContent: "flex-end" }}>
-                <button type="button" className="button-secondary button-ghost" onClick={() => setShowImportModal(false)}>
-                  {t("importModal.cancel")}
-                </button>
-                <button
-                  type="button"
-                  className="button-secondary"
-                  disabled={
-                    importCommitting ||
-                    importPreviewLoading ||
-                    importPreview.rows.length === 0 ||
-                    importPreview.error_count > 0
-                  }
-                  onClick={() => void confirmImport()}
-                >
-                  {importCommitting ? t("importModal.importing") : t("importModal.importRows", { count: importPreview.valid_count })}
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      </Modal>
+        }
+        previewColumns={[
+          t("importModal.previewColumns.number"),
+          t("importModal.previewColumns.startDate"),
+          t("importModal.previewColumns.endDate"),
+          t("importModal.previewColumns.tag"),
+          t("importModal.previewColumns.title"),
+          t("importModal.previewColumns.description"),
+          t("importModal.previewColumns.participants"),
+          t("importModal.previewColumns.status"),
+        ]}
+        renderSummary={(preview) => (
+          <>
+            <Badge variant="success">{t("importModal.valid", { count: preview.valid_count })}</Badge>
+            {preview.error_count > 0 && <Badge variant="danger">{t("importModal.withErrors", { count: preview.error_count })}</Badge>}
+            <span className="pill">{t("importModal.totalRows", { count: preview.rows.length })}</span>
+          </>
+        )}
+        renderRows={(preview) =>
+          preview.rows.map((row) => (
+            <tr key={row.row_number} className={row.error ? "table-row-error" : undefined}>
+              <td>{row.row_number}</td>
+              <td>{row.event_date ? formatDate(row.event_date) : <span className="muted">–</span>}</td>
+              <td>{row.event_end_date ? formatDate(row.event_end_date) : <span className="muted">–</span>}</td>
+              <td>{row.tag ? <span className="pill">{row.tag}</span> : <span className="muted">–</span>}</td>
+              <td>{row.title ?? <span className="muted">–</span>}</td>
+              <td>{row.description ?? <span className="muted">–</span>}</td>
+              <td>{row.participant_count ?? <span className="muted">–</span>}</td>
+              <td>
+                {row.error ? (
+                  <Badge variant="danger">{csvRowError(row)}</Badge>
+                ) : (
+                  <Badge variant="success">{t("importModal.rowValid")}</Badge>
+                )}
+              </td>
+            </tr>
+          ))
+        }
+        canImport={(preview) => preview.rows.length > 0 && preview.error_count === 0}
+        importLabel={(preview) => t("importModal.importRows", { count: preview.valid_count })}
+      />
 
       {calendarOpen ? (
         <EventCalendarModal

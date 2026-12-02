@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import uuid
+from collections.abc import Iterable
 from datetime import date, datetime, time
 from io import StringIO
 
@@ -18,6 +19,7 @@ from app.schemas.protocol import ProtocolCycleInfo
 from app.services import public_id_service
 from app.services.event_cycle_service import list_cycle_event_ids, lock_cycle_assignments, resolve_protocol_cycle
 from app.services.event_categories import HOLIDAY_CATEGORY_ID, is_holiday
+from app.services.tabular_import import TabularData
 
 
 def swiss_today() -> date:
@@ -433,6 +435,15 @@ class EventService:
         fieldnames = [name for name in reader.fieldnames if name is not None]
         resolved_map = self._resolve_column_map(fieldnames, column_map)
         rows = self._parse_csv_rows(reader, resolved_map)
+        return self._preview_result(fieldnames, resolved_map, rows)
+
+    def preview_table(self, db: Session, table: TabularData, *, column_map: dict[str, str] | None = None) -> dict:
+        """Vorschau aus einer XLSX-Tabelle (tabular_import.py), gleiche Prüfungen wie preview_csv."""
+        resolved_map = self._resolve_column_map(table.headers, column_map)
+        rows = self._parse_table_rows(table, resolved_map)
+        return self._preview_result(table.headers, resolved_map, rows)
+
+    def _preview_result(self, fieldnames: list[str], resolved_map: dict[str, str], rows: list[dict]) -> dict:
         error_count = sum(1 for row in rows if row["error"])
         return {
             "detected_columns": fieldnames,
@@ -451,7 +462,22 @@ class EventService:
         fieldnames = [name for name in reader.fieldnames if name is not None]
         resolved_map = self._resolve_column_map(fieldnames, column_map)
         rows = self._parse_csv_rows(reader, resolved_map)
+        return self._import_parsed_rows(db, rows, tenant_id=tenant_id)
 
+    def import_table(
+        self, db: Session, table: TabularData, *, tenant_id: int, column_map: dict[str, str] | None = None
+    ) -> list[Event]:
+        """Import aus einer XLSX-Tabelle (tabular_import.py), gleiche Prüfungen wie import_csv."""
+        resolved_map = self._resolve_column_map(table.headers, column_map)
+        rows = self._parse_table_rows(table, resolved_map)
+        return self._import_parsed_rows(db, rows, tenant_id=tenant_id)
+
+    def _parse_table_rows(self, table: TabularData, resolved_map: dict[str, str]) -> list[dict]:
+        if any("\x00" in cell for row in table.rows for cell in row):
+            raise ValueError("CSV file contains NUL characters")
+        return self._parse_csv_rows_unchecked(table.as_dicts(), resolved_map, start=table.header_row + 1)
+
+    def _import_parsed_rows(self, db: Session, rows: list[dict], *, tenant_id: int) -> list[Event]:
         category_id = self.repository.category_id_by_code(db, "other")
         if category_id is None:
             raise ValueError("Default event category missing")
@@ -541,9 +567,9 @@ class EventService:
         except csv.Error as exc:
             raise ValueError(f"CSV file could not be read: {exc}") from exc
 
-    def _parse_csv_rows_unchecked(self, reader: csv.DictReader, resolved_map: dict[str, str]) -> list[dict]:
+    def _parse_csv_rows_unchecked(self, reader: Iterable[dict], resolved_map: dict[str, str], *, start: int = 2) -> list[dict]:
         results: list[dict] = []
-        for row_number, row in enumerate(limit_csv_rows(reader), start=2):
+        for row_number, row in enumerate(limit_csv_rows(reader), start=start):
             if not row or not any(str(value or "").strip() for value in row.values()):
                 continue
 

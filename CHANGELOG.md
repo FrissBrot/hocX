@@ -23,6 +23,12 @@ Installationen aktualisieren können.
   gilt für neue Personen, für Mails an Personen, die hocX noch nie geöffnet haben (z. B. Einladungen),
   und als Rückfall der Dokumentsprache. Der Kanton wird gegen die Regionen der OpenHolidays API
   geprüft und für Feiertage und Schulferien vorgeschlagen. Migration `0505_tenant_locale_region`.
+- **Mitglieder aus Excel importieren, mit Spaltenzuordnung.** Der Import unter Mitglieder nimmt neben CSV auch Excel-Dateien (.xlsx) an. hocX schlägt die Zuordnung der Spalten vor (Vorname/Prénom/Nome/First name, Nachname, Übername/Pfadiname, Firma, E-Mail/Courriel, Eintritt) und zeigt vor dem Import je Zeile, ob die Person neu ist, schon existiert (gleicher Name oder gleiche E-Mail) oder übersprungen wird. Neue Routen `POST /api/participants/import/preview` und `POST /api/participants/import` (Form-Feld `column_map`); `import-csv` bleibt als Alias.
+- **Termine aus Excel importieren.** `POST /api/events/import-csv[/preview]` nimmt zusätzlich .xlsx an; Termine und Mitglieder nutzen denselben Import-Dialog (`components/import/column-mapping-modal.tsx`).
+
+### Sicherheit
+
+- Excel-Dateien werden nie gespeichert und nur in einem eigenen Kindprozess gelesen (openpyxl `read_only`, nur Werte; bereinigte Umgebung, Speicher-, CPU- und Zeitlimit, keine Dateischreibrechte). Vorab prüft hocX Magic-Bytes (ZIP), Grösse (5 MB) und das ZIP-Verzeichnis gegen ZIP-Bomben; höchstens 2000 Datenzeilen, 50 Spalten und 20 Tabellenblätter. Der Termin-Import hat damit neu ebenfalls eine Grössengrenze von 5 MB.
 
 ## [1.10.1] - 2026-12-02
 

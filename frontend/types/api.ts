@@ -1910,6 +1910,31 @@ export type EventImportPreview = {
   error_count: number;
 };
 
+/** Vorschau des Personen-Imports (POST /api/participants/import/preview, CSV oder XLSX). */
+export type ParticipantImportPreviewRow = {
+  row_number: number;
+  /** new = wird angelegt, duplicate = Name/E-Mail gibt es schon, skipped = kein Name, error = ungültiger Wert */
+  status: "new" | "duplicate" | "skipped" | "error";
+  display_name: string;
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+  joined_at: string | null;
+  /** participants.importModal.rowErrors.<code> */
+  error_code: string | null;
+};
+
+export type ParticipantImportPreview = {
+  format: "csv" | "xlsx";
+  detected_columns: string[];
+  resolved_map: Record<string, string>;
+  rows: ParticipantImportPreviewRow[];
+  new_count: number;
+  duplicate_count: number;
+  error_count: number;
+  skipped_count: number;
+};
+
 export type StructuredListValueType = "text" | "participant" | "participants" | "event";
 
 export type StructuredListDefinition = {

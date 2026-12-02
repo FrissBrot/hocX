@@ -3292,8 +3292,20 @@
         "participants.manage"
       ]
     },
+    "POST /api/participants/import": {
+      "handler": "participants.import_participants",
+      "requires": [
+        "participants.manage"
+      ]
+    },
     "POST /api/participants/import-csv": {
       "handler": "participants.import_participants_csv",
+      "requires": [
+        "participants.manage"
+      ]
+    },
+    "POST /api/participants/import/preview": {
+      "handler": "participants.preview_participant_import",
       "requires": [
         "participants.manage"
       ]

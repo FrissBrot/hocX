@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 858 (Plattform-Admin: 231)
-- Mandanten-Routen mit Rechteprüfung: 516
+- Routen gesamt: 860 (Plattform-Admin: 231)
+- Mandanten-Routen mit Rechteprüfung: 518
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 111
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 34
@@ -496,7 +496,9 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/participants` | participants.manage |
 | `POST /api/participants/bulk-invite` | access.manage, participants.manage |
 | `POST /api/participants/bulk-roles` | access.manage, participants.manage |
+| `POST /api/participants/import` | participants.manage |
 | `POST /api/participants/import-csv` | participants.manage |
+| `POST /api/participants/import/preview` | participants.manage |
 | `GET /api/participants/invites` | access.manage |
 | `DELETE /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |
 | `GET /api/participants/{participant_id}` | participants.read |
