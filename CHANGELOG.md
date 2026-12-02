@@ -50,8 +50,6 @@ Installationen aktualisieren können.
 - Konten/Personen: ein ausdrückliches `null` für Sprache, Login oder Benachrichtigung ohne Login zählt wie Weglassen statt eines Datenbankfehlers.
 - Personen und Konten: E-Mail-Adressen sind beim Speichern auf 320 Zeichen begrenzt (422 bzw. Fehlerzeile im CSV-Import statt Datenbankfehler).
 - Einladungen: eine ungültige gespeicherte E-Mail-Adresse wird sofort mit verständlicher Meldung abgelehnt (in Mehrfachaktionen als eigener Grund), statt eine offene Einladung ohne Versand anzulegen, die einen Platz im Benutzerlimit belegt.
-### Behoben
-
 - Finanzen/Bussen: Buchungen anlegen, ändern oder löschen sowie Bussen kassieren, wiedereröffnen,
   löschen oder wiederherstellen, während gleichzeitig das Protokoll abgeschlossen wird, warten jetzt auf
   den Abschluss und werden danach wie bei einem abgeschlossenen Protokoll abgelehnt. Bisher konnten sie am
