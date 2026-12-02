@@ -93,6 +93,7 @@ export function EventsStep({ ctx }: SetupStepProps) {
         {existing > 0 ? <p className="setup-step-fact">{t("existing", { count: existing })}</p> : null}
         <SetupCheckList<Source>
           legend={t("sources")}
+          stacked
           values={sources}
           onChange={setSources}
           options={options.map((option) => ({

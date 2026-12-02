@@ -76,14 +76,17 @@ export function SetupCheckList<V extends string>({
   options,
   values,
   onChange,
+  stacked = false,
 }: {
   legend: string;
   options: (SetupChoiceOption<V> & { extra?: ReactNode })[];
   values: V[];
   onChange: (values: V[]) => void;
+  /** Untereinander statt in Spalten (Optionen mit eingebetteten Formularen) */
+  stacked?: boolean;
 }) {
   return (
-    <fieldset className="setup-choice-list">
+    <fieldset className={`setup-choice-list${stacked ? " setup-choice-list-stack" : ""}`}>
       <legend className="field-label">{legend}</legend>
       {options.map((option) => {
         const checked = values.includes(option.value);
