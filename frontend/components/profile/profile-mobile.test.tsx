@@ -158,9 +158,9 @@ describe("Bildschirme", () => {
     api.mockResolvedValue({ ...notifications, preferences: [pref("todo_new", false), pref("exports", false)] });
     renderMobile({ hub: false, section: "notifications" });
     expect(screen.getByText("Immer")).toBeInTheDocument();
-    // je Zeile «In hocX», dann «E-Mail»: E-Mail für neue Pendenzen einschalten
+    // je Zeile «In hocX», dann «E-Mail»: E-Mail für neue Pendenzen ausschalten («In hocX» bleibt an)
     const toggle = screen.getAllByRole("switch")[1];
-    expect(toggle).not.toBeChecked();
+    expect(toggle).toBeChecked();
     fireEvent.click(toggle);
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/users/me/notification-preferences", expect.objectContaining({ method: "PUT" })));
   });

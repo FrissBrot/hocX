@@ -345,7 +345,11 @@ def _landlock_ruleset(work_dir: Path) -> int | None:
     Kernel) läuft der Kindprozess nur mit rlimits und bereinigter Umgebung - einmal gewarnt."""
     global _landlock_warned
     if landlock.available():
-        return landlock.build_ruleset(work_dir)
+        # Interpreter ausserhalb der Systempfade (CI: /opt/hostedtoolcache/...) lesen/ausführen,
+        # wie der Dokument-Parser (documents/sandbox.py::_interpreter_paths)
+        from app.services.documents.sandbox import _interpreter_paths
+
+        return landlock.build_ruleset(work_dir, exec_paths=_interpreter_paths())
     if not _landlock_warned:
         _landlock_warned = True
         _logger.warning("XLSX-Import: Landlock nicht verfügbar, Kindprozess nur mit rlimits isoliert")

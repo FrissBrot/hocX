@@ -160,7 +160,18 @@
 }
 
 
+/* Grid-Kinder dürfen schrumpfen; die vier Filter (Alle/Offen/Erledigt/Nicht nötig) scrollen am
+   Smartphone waagrecht statt die Seite 1 px zu verbreitern (E2E setup-settings, 390 px) */
+.setup-overview > * {
+  min-width: 0;
+}
+
 @media (max-width: 640px) {
+  .setup-overview .filter-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
   .setup-overview-header {
     align-items: flex-start;
   }
