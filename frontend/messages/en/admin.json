@@ -2036,7 +2036,9 @@
       "claude_connection_widened": "Claude access: connection extended",
       "claude_connection_revoked": "Claude access: connection revoked",
       "claude_connection_expiring": "Claude access: connection expiring",
-      "claude_daily_limit": "Claude access: daily limit reached"
+      "claude_daily_limit": "Claude access: daily limit reached",
+      "setup_reminder": "Setup: reminder",
+      "setup_desktop_link": "Setup: link for the computer"
     },
     "reasons": {
       "recipient_missing": "recipient deleted",

@@ -1,4 +1,7 @@
 import uuid
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -10,7 +13,7 @@ from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
 from app.core.db import get_db
 from app.api.routes.protocol_elements import broadcast_template_block_config
-from app.models.entities import ElementDefinition, Template, TemplateElement
+from app.models.entities import CycleConfig, ElementDefinition, Template, TemplateElement
 from app.schemas.template import (
     ElementDefinitionCreate,
     ElementDefinitionRead,
@@ -31,6 +34,8 @@ from app.services.element_definition_service import ElementDefinitionService, Fi
 from app.services.access_service import AccessService
 from app.services.template_element_service import TemplateElementService
 from app.services.template_service import TemplateService
+from app.services.setup import template_presets
+from app.schemas.base import reject_nul_characters
 
 router = APIRouter()
 service = TemplateService()
@@ -95,6 +100,47 @@ def create_template(
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Template could not be created") from exc
+
+
+class TemplatePresetCreate(BaseModel):
+    """Vorlage aus einem Preset (Einrichtung 1.11, E3). Ohne Zyklus: Hauptzyklus des Mandanten."""
+
+    name: str | None = Field(default=None, max_length=200)
+    cycle_config_id: uuid.UUID | None = None
+
+    @field_validator("name")
+    @classmethod
+    def _no_nul(cls, value: str | None) -> str | None:
+        return reject_nul_characters(value)
+
+
+@router.post("/templates/presets/{preset}", response_model=TemplateRead, status_code=status.HTTP_201_CREATED)
+def create_template_from_preset(
+    payload: TemplatePresetCreate,
+    preset: Literal["leitersitzung", "vorstand", "gv", "leer"],
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Sitzungsvorlage mit typischen Traktanden anlegen (Leitersitzung, Vorstand, GV, leer)."""
+    require_permission(user, P.TEMPLATES_MANAGE)
+    require_permission(user, P.TEMPLATES_EDIT)
+    cycle_id = None
+    if payload.cycle_config_id is not None:
+        cycle_id = public_id_service.resolve_internal_id(db, CycleConfig, payload.cycle_config_id, tenant_id=user.current_tenant_id)
+        if cycle_id is None:
+            raise HTTPException(status_code=404, detail="Cycle config not found")
+    try:
+        template = template_presets.create_from_preset(
+            db, preset, tenant_id=user.current_tenant_id, created_by=user.user_id, name=payload.name, cycle_config_id=cycle_id,
+        )
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Template could not be created") from exc
+    audit.log(db, action="template.created_from_preset", actor=user, entity_type="template", entity_id=template.id, details={"preset": preset})
+    return template
 
 
 @router.get("/templates/{template_id}", response_model=TemplateRead)

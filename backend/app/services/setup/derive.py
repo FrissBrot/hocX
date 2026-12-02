@@ -25,9 +25,9 @@ from app.models import Tenant
 from app.services import dpa_service
 
 # Integrationsstellen (siehe Modul-Docstring)
-INVITE_PURPOSES: tuple[str, ...] = ("invite",)
-EVENT_PROVIDERS: tuple[str, ...] = ("openholidays", "ecamp3")
-MEMBER_PROVIDERS: tuple[str, ...] = ()
+INVITE_PURPOSES: tuple[str, ...] = ("invite", "login_confirm")
+EVENT_PROVIDERS: tuple[str, ...] = ("openholidays", "ecamp3", "hitobito")
+MEMBER_PROVIDERS: tuple[str, ...] = ("hitobito",)  # Verbindung zählt, sobald der Connector (feat/1.11-hitobito) da ist
 
 
 @dataclass(frozen=True)

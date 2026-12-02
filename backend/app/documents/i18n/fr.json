@@ -693,6 +693,10 @@
     "settingsHintHtml": "Tu choisis les e-mails que tu reçois dans tes {link}.",
     "settingsLink": "réglages de notifications",
     "setup": {
+      "desktopBody": "Tu as demandé sur ton téléphone un lien pour poursuivre la configuration de hocX pour {tenant} sur l'ordinateur.",
+      "desktopButton": "Ouvrir sur l'ordinateur",
+      "desktopHint": "Tu n'as pas demandé ce lien ? Tu peux ignorer cet e-mail ; le lien ne fonctionne qu'avec ta connexion.",
+      "desktopSubject": "{tenant} : poursuivre la configuration sur l'ordinateur",
       "reminderBodyOne": "{tenant} te demande de terminer ta configuration dans hocX. Il reste {count} étape, cela ne prend que quelques minutes.",
       "reminderBodyOther": "{tenant} te demande de terminer ta configuration dans hocX. Il reste {count} étapes, cela ne prend que quelques minutes.",
       "reminderButton": "Continuer la configuration",
@@ -731,6 +735,7 @@
       "privacyBreach": "Notification d’une violation de la sécurité des données",
       "reminder": "Tes tâches",
       "security": "Modifications de ton compte",
+      "setupDesktopLink": "Poursuivre la configuration sur l'ordinateur",
       "setupReminder": "Terminer la configuration",
       "submissionDone": "Dépôt reçu",
       "submissionWithdrawn": "Remise retirée",
@@ -1031,6 +1036,38 @@
     "task4": "Mettre à jour le site web",
     "templateName": "Séance du comité",
     "yes": "Oui"
+  },
+  "setupPresets": {
+    "gv": {
+      "name": "Assemblée générale"
+    },
+    "items": {
+      "accounts": "Comptes annuels et rapport de révision",
+      "activities": "Rétrospective et activités",
+      "announcements": "Communications",
+      "annualReport": "Rapport annuel",
+      "attendance": "Présences",
+      "budget": "Budget et cotisation",
+      "business": "Affaires",
+      "elections": "Élections",
+      "events": "Dates",
+      "finances": "Finances",
+      "lastMinutes": "Procès-verbal de la dernière séance",
+      "misc": "Divers",
+      "motions": "Propositions",
+      "scrutineers": "Élection des scrutateurs",
+      "todos": "Tâches en suspens",
+      "welcome": "Accueil"
+    },
+    "leer": {
+      "name": "Nouveau modèle de séance"
+    },
+    "leitersitzung": {
+      "name": "Séance des responsables"
+    },
+    "vorstand": {
+      "name": "Séance du comité"
+    }
   },
   "titlePage": {
     "date": "Date",

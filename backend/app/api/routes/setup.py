@@ -18,6 +18,7 @@ from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.schemas.setup import (
     SetupCardUpdate,
+    SetupDesktopLinkRequest,
     SetupModeRead,
     SetupModeUpdate,
     SetupRemindRequest,
@@ -86,3 +87,9 @@ def post_setup_team_remind(payload: SetupRemindRequest, db: Session = Depends(ge
     require_permission(user, P.SETTINGS_MANAGE)
     require_permission(user, P.ACCESS_MANAGE)
     return SetupRemindResponse(results=service.remind(db, user, payload.person_ids))
+
+
+@router.post("/setup/desktop-link", status_code=status.HTTP_204_NO_CONTENT)
+def post_setup_desktop_link(payload: SetupDesktopLinkRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Link «Am Computer weitermachen» an die eigene Login-Adresse (ohne Token, 3 pro Stunde)."""
+    service.send_desktop_link(db, user, payload.step)

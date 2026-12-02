@@ -693,6 +693,10 @@
     "settingsHintHtml": "Welche E-Mails du bekommst, stellst du in deinen {link} ein.",
     "settingsLink": "Benachrichtigungs-Einstellungen",
     "setup": {
+      "desktopBody": "Du hast auf dem Handy einen Link angefordert, um die Einrichtung von hocX für {tenant} am Computer fortzusetzen.",
+      "desktopButton": "Am Computer öffnen",
+      "desktopHint": "Du hast diesen Link nicht angefordert? Dann kannst du diese Mail ignorieren; der Link funktioniert nur mit deiner Anmeldung.",
+      "desktopSubject": "{tenant}: Einrichtung am Computer fortsetzen",
       "reminderBodyOne": "{tenant} bittet dich, deine Einrichtung in hocX abzuschliessen. Es ist noch {count} Schritt offen, das dauert nur wenige Minuten.",
       "reminderBodyOther": "{tenant} bittet dich, deine Einrichtung in hocX abzuschliessen. Es sind noch {count} Schritte offen, das dauert nur wenige Minuten.",
       "reminderButton": "Einrichtung fortsetzen",
@@ -731,6 +735,7 @@
       "privacyBreach": "Meldung einer Verletzung der Datensicherheit",
       "reminder": "Deine Aufgaben",
       "security": "Änderungen an deinem Konto",
+      "setupDesktopLink": "Einrichtung am Computer fortsetzen",
       "setupReminder": "Einrichtung abschliessen",
       "submissionDone": "Abgabe eingegangen",
       "submissionWithdrawn": "Abgabe zurückgezogen",
@@ -1031,6 +1036,38 @@
     "task4": "Website aktualisieren",
     "templateName": "Vorstandssitzung",
     "yes": "Ja"
+  },
+  "setupPresets": {
+    "gv": {
+      "name": "Generalversammlung"
+    },
+    "items": {
+      "accounts": "Jahresrechnung und Revisionsbericht",
+      "activities": "Rückblick und Aktivitäten",
+      "announcements": "Mitteilungen",
+      "annualReport": "Jahresbericht",
+      "attendance": "Anwesenheit",
+      "budget": "Budget und Mitgliederbeitrag",
+      "business": "Geschäfte",
+      "elections": "Wahlen",
+      "events": "Termine",
+      "finances": "Finanzen",
+      "lastMinutes": "Protokoll der letzten Sitzung",
+      "misc": "Varia",
+      "motions": "Anträge",
+      "scrutineers": "Wahl der Stimmenzähler",
+      "todos": "Pendenzen",
+      "welcome": "Begrüssung"
+    },
+    "leer": {
+      "name": "Neue Sitzungsvorlage"
+    },
+    "leitersitzung": {
+      "name": "Leitersitzung"
+    },
+    "vorstand": {
+      "name": "Vorstandssitzung"
+    }
   },
   "titlePage": {
     "date": "Datum",

@@ -700,7 +700,8 @@ def list_source_options(
         )
         return [SourceOption(id=row.public_id, label=row.original_name) for row in rows]
     if source == "cycles":
-        rows = db.scalars(select(CycleConfig).where(CycleConfig.tenant_id == tenant_id).order_by(CycleConfig.name))
+        # Hauptzyklus zuerst: die Auswahl im Document Studio übernimmt den ersten Eintrag als Vorgabe
+        rows = db.scalars(select(CycleConfig).where(CycleConfig.tenant_id == tenant_id).order_by(CycleConfig.is_primary.desc(), CycleConfig.name))
         return [SourceOption(id=row.public_id, label=row.name) for row in rows]
     if source == "templates":
         readable = access_service.readable_template_ids(db, user)

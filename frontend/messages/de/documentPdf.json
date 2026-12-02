@@ -773,7 +773,8 @@
       "dpaPublished": "Neue Version des Auftragsbearbeitungsvertrags",
       "privacyBreach": "Meldung einer Verletzung der Datensicherheit",
       "integrationPaused": "Verbindung pausiert",
-      "setupReminder": "Einrichtung abschliessen"
+      "setupReminder": "Einrichtung abschliessen",
+      "setupDesktopLink": "Einrichtung am Computer fortsetzen"
     },
     "weekday": {
       "0": "Montag",
@@ -1015,7 +1016,11 @@
       "reminderSubject": "{tenant}: Bitte schliesse deine Einrichtung in hocX ab",
       "reminderBodyOne": "{tenant} bittet dich, deine Einrichtung in hocX abzuschliessen. Es ist noch {count} Schritt offen, das dauert nur wenige Minuten.",
       "reminderBodyOther": "{tenant} bittet dich, deine Einrichtung in hocX abzuschliessen. Es sind noch {count} Schritte offen, das dauert nur wenige Minuten.",
-      "reminderButton": "Einrichtung fortsetzen"
+      "reminderButton": "Einrichtung fortsetzen",
+      "desktopSubject": "{tenant}: Einrichtung am Computer fortsetzen",
+      "desktopBody": "Du hast auf dem Handy einen Link angefordert, um die Einrichtung von hocX für {tenant} am Computer fortzusetzen.",
+      "desktopButton": "Am Computer öffnen",
+      "desktopHint": "Du hast diesen Link nicht angefordert? Dann kannst du diese Mail ignorieren; der Link funktioniert nur mit deiner Anmeldung."
     }
   },
   "eventField": {
@@ -1074,6 +1079,38 @@
       "optional": "Optionaler Feiertag",
       "bank": "Bankfeiertag",
       "school": "Schulferien"
+    }
+  },
+  "setupPresets": {
+    "leitersitzung": {
+      "name": "Leitersitzung"
+    },
+    "vorstand": {
+      "name": "Vorstandssitzung"
+    },
+    "gv": {
+      "name": "Generalversammlung"
+    },
+    "leer": {
+      "name": "Neue Sitzungsvorlage"
+    },
+    "items": {
+      "attendance": "Anwesenheit",
+      "lastMinutes": "Protokoll der letzten Sitzung",
+      "events": "Termine",
+      "activities": "Rückblick und Aktivitäten",
+      "todos": "Pendenzen",
+      "misc": "Varia",
+      "announcements": "Mitteilungen",
+      "finances": "Finanzen",
+      "business": "Geschäfte",
+      "welcome": "Begrüssung",
+      "scrutineers": "Wahl der Stimmenzähler",
+      "annualReport": "Jahresbericht",
+      "accounts": "Jahresrechnung und Revisionsbericht",
+      "budget": "Budget und Mitgliederbeitrag",
+      "elections": "Wahlen",
+      "motions": "Anträge"
     }
   }
 }

@@ -1940,6 +1940,12 @@
         "templates.manage"
       ]
     },
+    "POST /api/cycle-configs/{cycle_config_id}/primary": {
+      "handler": "cycle_configs.set_primary_cycle_config",
+      "requires": [
+        "templates.manage"
+      ]
+    },
     "GET /api/document-assets": {
       "handler": "document_studio.list_document_assets",
       "requires": [
@@ -4102,6 +4108,10 @@
       "handler": "setup.post_setup_card",
       "note": "eigene Einrichtungskarte ein-/ausblenden"
     },
+    "POST /api/setup/desktop-link": {
+      "handler": "setup.post_setup_desktop_link",
+      "note": "Link an die eigene Login-Adresse (ohne Token, 3 pro Stunde)"
+    },
     "POST /api/setup/finish": {
       "handler": "setup.post_setup_finish",
       "note": "eigene Einrichtung (Assistent beendet)"
@@ -4757,6 +4767,13 @@
     "POST /api/templates": {
       "handler": "templates.create_template",
       "requires": [
+        "templates.manage"
+      ]
+    },
+    "POST /api/templates/presets/{preset}": {
+      "handler": "templates.create_template_from_preset",
+      "requires": [
+        "templates.edit",
         "templates.manage"
       ]
     },

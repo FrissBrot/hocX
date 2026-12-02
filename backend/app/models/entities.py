@@ -588,6 +588,8 @@ class CycleConfig(Base, TimestampMixin, UpdatedAtMixin):
     reset_month: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("12"))
     reset_day: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("31"))
     name_pattern: Mapped[str | None] = mapped_column(Text)
+    # Hauptzyklus des Mandanten (Migration 0511, höchstens einer je Mandant per Teilindex)
+    is_primary: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
 
 
 class TableSnapshot(Base, TimestampMixin):

@@ -10,7 +10,7 @@
   Regionen der OpenHolidays API. Vorschlag für Feiertage und Schulferien (Externe Quellen).
 
 Revision ID: 0505_tenant_locale_region
-Revises: 0360_openholidays
+Revises: 0493_finance_tx_protocol_fk
 Create Date: 2026-11-30
 """
 

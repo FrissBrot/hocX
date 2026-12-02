@@ -97,6 +97,12 @@ class SetupStepUpdate(BaseModel):
         return value
 
 
+class SetupDesktopLinkRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    step: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9_]{0,39}$")
+
+
 class SetupCardUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

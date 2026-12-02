@@ -146,6 +146,8 @@ KINDS: dict[str, Kind] = {
     "claude.daily_limit": Kind("claude.daily_limit", "claude_access", "claude.admin"),
     # Einrichtung abschliessen (Einrichtung 1.11): ausgelöst von der Verwaltung, sofort
     "setup.reminder": Kind("setup.reminder", "setup_reminders", "setup.reminder"),
+    # «Link an meine E-Mail» (Einrichtung 1.11, mobil): nur an das eigene Konto, auf eigenen Wunsch
+    "setup.desktop_link": Kind("setup.desktop_link", "account", "setup.desktop_link"),
 }
 
 CONFIGURABLE_CATEGORIES = tuple(key for key, category in CATEGORIES.items() if category.configurable)

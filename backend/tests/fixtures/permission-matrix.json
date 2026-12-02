@@ -535,6 +535,12 @@
         "admin"
       ]
     },
+    "POST /api/cycle-configs/{cycle_config_id}/primary": {
+      "handler": "cycle_configs.set_primary_cycle_config",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/document-assets": {
       "handler": "document_studio.list_document_assets",
       "allowed": [
@@ -3185,6 +3191,12 @@
     },
     "POST /api/templates": {
       "handler": "templates.create_template",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/templates/presets/{preset}": {
+      "handler": "templates.create_template_from_preset",
       "allowed": [
         "admin"
       ]

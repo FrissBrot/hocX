@@ -104,7 +104,7 @@ STEPS: tuple[Step, ...] = (
     Step("roles", "people", "tenant", permissions=(P.ACCESS_MANAGE,), legacy_done_without_data=True, minutes=1),
     Step("invite", "people", "tenant", permissions=(P.PARTICIPANTS_MANAGE, P.ACCESS_MANAGE), blocked_by=("avv",), desktop_preferred=True, minutes=2),
     # ── Sitzungen und Termine ──
-    Step("cycle", "meet", "tenant", permissions=(P.MEETINGS_EDIT,), minutes=1),
+    Step("cycle", "meet", "tenant", permissions=(P.TEMPLATES_MANAGE,), minutes=1),
     Step("template", "meet", "tenant", permissions=(P.TEMPLATES_MANAGE,), desktop_preferred=True, minutes=1),
     Step("events", "meet", "tenant", permissions=(P.MEETINGS_EDIT,), desktop_preferred=True, minutes=2),
     Step("packages", "meet", "tenant", feature=F.TASK_PACKAGES, minutes=1),

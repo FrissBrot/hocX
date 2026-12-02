@@ -18,6 +18,9 @@ class CycleConfigBase(BaseModel):
 
 
 class CycleConfigCreate(CycleConfigBase):
+    # Neuen Zyklus gleich als Hauptzyklus markieren (der erste Zyklus wird es immer)
+    is_primary: bool = False
+
     @field_validator("*")
     @classmethod
     def _no_nul_characters(cls, value: Any) -> Any:
@@ -51,6 +54,7 @@ class CycleConfigRead(PublicIdModel, CycleConfigBase):
 
     id: uuid.UUID
     tenant_id: uuid.UUID
+    is_primary: bool = False
     created_at: datetime
     updated_at: datetime
 

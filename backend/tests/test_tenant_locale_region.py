@@ -8,7 +8,7 @@ import uuid
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from app.api.routes import holiday_sources as holiday_routes
 from app.api.routes import tenants as tenant_routes
@@ -86,7 +86,7 @@ def test_patch_needs_settings_manage_and_own_tenant(db, fake):  # noqa: F811
     admin = _admin(db, tenant)
     with pytest.raises(HTTPException) as error:
         _patch(db, other, admin, default_language=OTHER)
-    assert error.value.status_code == 403
+    assert error.value.status_code == 404  # fremder Mandant wie unbekannter (1.10.1, _resolve_own_tenant)
     db.refresh(other)
     assert other.default_language is None
 
@@ -97,7 +97,10 @@ def test_new_people_get_the_club_language(db):
     db.flush()
     # Import zuerst: ein Commit davor schliesst im Test-Fixture den Savepoint des Imports
     result = ParticipantService().import_csv(db, "Vorname;Nachname\nCsv;Person\n", tenant_id=tenant.id)
-    assert result.imported[0].preferred_language == OTHER
+    assert len(result.imported) == 1
+    # ParticipantRead zeigt die Sprache nicht: direkt in der Tabelle nachsehen
+    imported = db.scalar(select(Participant).where(Participant.tenant_id == tenant.id, Participant.display_name == "Csv Person"))
+    assert imported is not None and imported.preferred_language == OTHER
     created = ParticipantService().create_participant(db, ParticipantCreate(display_name="Neu"), tenant_id=tenant.id)
     assert created.preferred_language == OTHER
 

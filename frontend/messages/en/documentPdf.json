@@ -773,7 +773,8 @@
       "dpaPublished": "New version of the data processing agreement",
       "privacyBreach": "Notification of a personal data breach",
       "integrationPaused": "Connection paused",
-      "setupReminder": "Finish your setup"
+      "setupReminder": "Finish your setup",
+      "setupDesktopLink": "Continue setup on your computer"
     },
     "weekday": {
       "0": "Monday",
@@ -1015,7 +1016,11 @@
       "reminderSubject": "{tenant}: Please finish your setup in hocX",
       "reminderBodyOne": "{tenant} asks you to finish your setup in hocX. {count} step is still open, it only takes a few minutes.",
       "reminderBodyOther": "{tenant} asks you to finish your setup in hocX. {count} steps are still open, it only takes a few minutes.",
-      "reminderButton": "Continue setup"
+      "reminderButton": "Continue setup",
+      "desktopSubject": "{tenant}: continue setup on your computer",
+      "desktopBody": "You requested a link on your phone to continue setting up hocX for {tenant} on your computer.",
+      "desktopButton": "Open on computer",
+      "desktopHint": "Didn't request this link? You can ignore this email; the link only works when you sign in."
     }
   },
   "eventField": {
@@ -1074,6 +1079,38 @@
       "optional": "Optional holiday",
       "bank": "Bank holiday",
       "school": "School holidays"
+    }
+  },
+  "setupPresets": {
+    "leitersitzung": {
+      "name": "Leaders' meeting"
+    },
+    "vorstand": {
+      "name": "Board meeting"
+    },
+    "gv": {
+      "name": "General assembly"
+    },
+    "leer": {
+      "name": "New meeting template"
+    },
+    "items": {
+      "attendance": "Attendance",
+      "lastMinutes": "Minutes of the last meeting",
+      "events": "Dates",
+      "activities": "Review and activities",
+      "todos": "Open tasks",
+      "misc": "Any other business",
+      "announcements": "Announcements",
+      "finances": "Finances",
+      "business": "Business",
+      "welcome": "Welcome",
+      "scrutineers": "Election of vote counters",
+      "annualReport": "Annual report",
+      "accounts": "Annual accounts and audit report",
+      "budget": "Budget and membership fee",
+      "elections": "Elections",
+      "motions": "Motions"
     }
   }
 }

@@ -557,3 +557,24 @@ def remind(db: Session, user: CurrentUser, person_ids: list) -> list[dict[str, A
     if sent:
         audit.log(db, action="setup.reminder_sent", actor=user, entity_type="setup_person", details={"user_ids": sent, "count": len(sent)})
     return results
+
+
+DESKTOP_LINK_KIND = "setup.desktop_link"
+DESKTOP_LINK_LIMIT_PER_HOUR = 3
+
+
+def send_desktop_link(db: Session, user: CurrentUser, step: str | None) -> None:
+    """«Link an meine E-Mail» (mobil): Mail an die eigene Login-Adresse mit ``/setup?step=<key>``,
+    ohne Token. Höchstens dreimal pro Stunde je Konto. Ein unbekannter Schritt wird verworfen."""
+    from app.core.rate_limit import enforce_rate_limit
+    from app.notifications import publish
+
+    if step is not None and catalog.get(step) is None:
+        raise _step_error(422, "unknown_step")
+    account = db.get(AppUser, user.user_id)
+    if account is None or not (account.email or "").strip():
+        raise _step_error(409, "no_email")
+    enforce_rate_limit(f"setup-desktop-link:{user.user_id}", limit=DESKTOP_LINK_LIMIT_PER_HOUR, period_seconds=3600)
+    publish(db, kind=DESKTOP_LINK_KIND, tenant_id=user.current_tenant_id, recipient_ids=[user.user_id], payload={"step": step or ""})
+    _upsert_person(db, user, {"desktop_link_sent_at": _now()}, {"desktop_link_sent_at": _now()})
+    db.commit()

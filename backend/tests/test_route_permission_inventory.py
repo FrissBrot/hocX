@@ -85,6 +85,7 @@ ALLOWED = {
     "setup.post_setup_welcome_seen": "eigene Einrichtung (Willkommen gesehen)",
     "setup.post_setup_finish": "eigene Einrichtung (Assistent beendet)",
     "setup.post_setup_card": "eigene Einrichtungskarte ein-/ausblenden",
+    "setup.post_setup_desktop_link": "Link an die eigene Login-Adresse (ohne Token, 3 pro Stunde)",
     # Prüfung im Service (dort mit require_permission, Tests in test_user_service.py usw.).
     "users.list_users": "UserService (access.manage)",
     "users.create_user": "UserService (access.manage)",

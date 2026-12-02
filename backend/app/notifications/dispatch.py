@@ -52,6 +52,7 @@ ITEM_LOADERS = {
     "submission.withdrawn": submissions.items_for,
     "platform.subprocessors": platform.items_for,
     "setup.reminder": setup.items_for,
+    "setup.desktop_link": setup.desktop_link_items_for,
     "platform.dpa": platform.dpa_items_for,
     "platform.privacy_breach": platform.breach_items_for,
     "platform.announcement": platform.announcement_items_for,

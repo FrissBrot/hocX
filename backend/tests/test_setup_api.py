@@ -255,7 +255,11 @@ def _csv_upload() -> UploadFile:
     return UploadFile(filename="m.csv", file=BytesIO(b"Vorname;Nachname\nAnna;Muster\n"))
 
 
-def test_dpa_block_applies_to_import_and_invites_only_in_wizard_mode(db, no_dpa):
+def test_dpa_block_applies_to_import_and_invites_only_in_wizard_mode(db, no_dpa, monkeypatch):
+    from app.services import tabular_import
+
+    # prepare_import committet (Pool-Verbindung frei); im Test schlösse das den äusseren Savepoint
+    monkeypatch.setattr(tabular_import, "prepare_import", lambda db, user: None)
     tenant = make_tenant(db)
     tenant.setup_mode = "wizard"
     _admin, admin = _account(db, tenant, "admin")
@@ -330,3 +334,30 @@ def test_wizard_mode_cannot_be_left_before_the_dpa_is_accepted(db, no_dpa):
     dpa_service.accept(db, tenant_id=tenant.id, version_public_id=current.public_id, user_id=admin.user_id, role="Präsident")
     db.flush()
     assert setup_routes.put_setup_mode(SetupModeUpdate(mode="card"), db=db, user=admin).mode == "card"
+
+
+def test_desktop_link_goes_to_the_own_address_only_and_checks_the_step(db, no_dpa):
+    from app.models import Notification
+    from app.schemas.setup import SetupDesktopLinkRequest
+
+    tenant = make_tenant(db)
+    _admin, admin = _account(db, tenant, "admin")
+    with pytest.raises(HTTPException) as unknown:
+        setup_routes.post_setup_desktop_link(SetupDesktopLinkRequest(step="gibtsnicht"), db=db, user=admin)
+    assert unknown.value.status_code == 422
+    setup_routes.post_setup_desktop_link(SetupDesktopLinkRequest(step="members"), db=db, user=admin)
+    rows = db.scalars(select(Notification).where(Notification.kind == "setup.desktop_link", Notification.tenant_id == tenant.id)).all()
+    assert [(row.recipient_id, row.payload) for row in rows] == [(admin.user_id, {"step": "members"})]
+    person = db.scalar(select(SetupPerson).where(SetupPerson.user_id == admin.user_id))
+    assert person is not None and person.desktop_link_sent_at is not None
+
+
+def test_desktop_link_mail_has_no_token(db, no_dpa):
+    from app.notifications.render import render
+
+    rendered = render(
+        lang="de", group="setup.desktop_link", items=[{"step": "members"}], recipient_name="Anna", tenant_name="Pfadi Test",
+        base_url="https://hocx.example", can_login=True,
+    )
+    assert "https://hocx.example/setup?step=members" in rendered.text
+    assert "token" not in rendered.text.lower()

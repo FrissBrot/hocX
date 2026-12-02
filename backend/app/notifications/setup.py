@@ -28,3 +28,15 @@ def items_for(db: Session, notifications: list, recipient_id: int, **_) -> dict[
     if open_count == 0 or tenant.row.setup_mode == "off":
         return {}  # inzwischen erledigt bzw. ausgeblendet: Mail überholt
     return {notification.id: {"open": open_count} for notification in notifications}
+
+
+def desktop_link_items_for(db: Session, notifications: list, recipient_id: int, **_) -> dict[int, dict]:
+    """«Am Computer weitermachen»: nur der Schlüssel des Schritts (geprüft gegen den Katalog),
+    kein Token - der Link verlangt die normale Anmeldung."""
+    from app.services.setup import catalog
+
+    items: dict[int, dict] = {}
+    for notification in notifications:
+        step = str((notification.payload or {}).get("step") or "")
+        items[notification.id] = {"step": step if catalog.get(step) is not None else ""}
+    return items
