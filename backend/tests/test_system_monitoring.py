@@ -93,8 +93,25 @@ def test_evaluate_container_flags_unhealthy_stopped_oom_and_memory():
     assert _container(health="unhealthy").reasons == ["unhealthy"]
     stopped = _container(state="exited", health=None, exit_code=137, oom_killed=True)
     assert stopped.status == "critical" and stopped.reasons == ["not_running", "oom_killed"]
-    memory = _container(memory_bytes=950, memory_limit_bytes=1000)
+    memory = _container(memory_bytes=900, memory_limit_bytes=1000)
     assert (memory.status, memory.reasons) == ("warning", ["memory_high"])
+
+
+def test_container_memory_thresholds_warn_at_85_and_critical_at_95_percent(monkeypatch):
+    """1.10.2 (Prod-OOM 2.12.2026): Warnung früher (85 %), kritisch vor dem OOM-Kill (95 %), konfigurierbar."""
+    from app.core.config import settings
+
+    assert _container(memory_bytes=840, memory_limit_bytes=1000).reasons == []
+    assert _container(memory_bytes=850, memory_limit_bytes=1000).reasons == ["memory_high"]
+    critical = _container(memory_bytes=950, memory_limit_bytes=1000)
+    assert (critical.status, critical.reasons) == ("critical", ["memory_critical"])
+    problems = system_alert_service.derive_problems(_snapshot(containers=[critical]), JobStatusOverview(items=[], generated_at=NOW), now=NOW)
+    alarm = [problem for problem in problems if problem.reason == "memory_critical"]
+    assert len(alarm) == 1 and alarm[0].severity == "critical"
+    monkeypatch.setattr(settings, "container_memory_warning_ratio", 0.7)
+    monkeypatch.setattr(settings, "container_memory_critical_ratio", 0.8)
+    assert _container(memory_bytes=750, memory_limit_bytes=1000).reasons == ["memory_high"]
+    assert _container(memory_bytes=800, memory_limit_bytes=1000).reasons == ["memory_critical"]
 
 
 MIB = 1024 * 1024

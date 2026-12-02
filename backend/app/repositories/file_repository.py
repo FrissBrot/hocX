@@ -588,12 +588,12 @@ class StoredFileRepository:
             query = query.where(~select(SubmissionUploadFile.id).where(
                 SubmissionUploadFile.stored_file_id == union_query.c.id, SubmissionUploadFile.withdrawn_at.is_not(None),
             ).exists())
-            if connector_scope.exclude_cloud_imports:
-                from app.models.import_entities import IMPORT_PROVIDERS, ImportItem, ImportJob
+            # Cloud-Importe: Google immer gesperrt, die übrigen Anbieter ohne Freigabe der Verbindung (1.10.2)
+            from app.models.import_entities import ImportItem, ImportJob
 
-                query = query.where(~select(ImportItem.id).join(ImportJob, ImportJob.id == ImportItem.job_id).where(
-                    ImportItem.stored_file_id == union_query.c.id, ImportJob.source.in_(IMPORT_PROVIDERS),
-                ).exists())
+            query = query.where(~select(ImportItem.id).join(ImportJob, ImportJob.id == ImportItem.job_id).where(
+                ImportItem.stored_file_id == union_query.c.id, ImportJob.source.in_(connector_scope.blocked_import_sources()),
+            ).exists())
         if readable_assignment_ids is not None:
             # Reichweite «nur zugewiesene» (Phase 4/5): Abgabe-Dateien nicht lesbarer Aufträge fehlen
             from app.services.context_visibility_service import abgabe_scope_clause

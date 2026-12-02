@@ -56,8 +56,11 @@ Unter *Mein Profil › Verbindungen*, Block *Claude* (noch ohne Verbindung: *Ein
       Tag-Filter von Claude mit Namensmaskierung nicht verfügbar; die Tags der Verbindung gelten weiter.
     - **Fotos:** Alben und/oder einzelne Fotos; Quelle, Tags und Zeitraum grenzen weiter ein.
       Claude bekommt verkleinerte Bilder (1024 px) ohne Standort und Kamera. Originale nur mit
-      eigenem Schalter (siehe [Originale](#originale)). Fotos aus Cloud-Importen (Google,
-      Microsoft, Dropbox) sind nie dabei. Ist ein Foto mit einem Termin verknüpft (beim Hochladen
+      eigenem Schalter (siehe [Originale](#originale)). Fotos aus Cloud-Importen (Google, Microsoft,
+      Dropbox, WebDAV) sind standardmässig blockiert; Importe aus Microsoft, Dropbox und WebDAV lassen
+      sich mit dem Schalter «Cloud-Importe (Microsoft, Dropbox, WebDAV) freigeben» ausdrücklich
+      freigeben (seit 1.10.2, gilt als Erweitern). Importe aus Google Drive und Google Fotos sind nie
+      dabei. Ist ein Foto mit einem Termin verknüpft (beim Hochladen
       gewählt, per Aufnahmedatum zugeordnet, Abgabe zu einem Termin oder Protokoll zum Termin),
       bekommt Claude den Termin mit (Titel, Datum) und kann Fotos nach Termin suchen, z. B.
       «Fotos vom Schneetag». Das gibt keine weiteren Fotos frei und setzt den Bereich Termine
@@ -69,7 +72,8 @@ Unter *Mein Profil › Verbindungen*, Block *Claude* (noch ohne Verbindung: *Ein
     - **Termine:** Zeitraum und Termin-Tags. Personenlisten (Leitung, Teilnehmende) gehen nie an
       Claude, nur ihre Anzahl.
     - **Dateien:** Quelle, Tags, Zeitraum und/oder einzelne Dateien. Claude bekommt nur den Text der
-      Dokumente, nie die Originaldatei; Protokoll-PDFs und Dateien aus Cloud-Importen sind nie dabei.
+      Dokumente, nie die Originaldatei; Protokoll-PDFs sind nie dabei. Dateien aus Cloud-Importen sind
+      standardmässig blockiert, Freigabe wie bei den Fotos.
     - **Abgaben:** nur einzeln gewählte Abgaben (es gibt kein «alle»). Fotos verkleinert,
       Dokumente als Text. Die Inhalte stammen oft von Personen ausserhalb der Organisation.
     - In allen Bereichen mit Texten ist *Personennamen ausblenden* standardmässig an.
@@ -102,6 +106,8 @@ In beiden Fällen fehlen Standort, Seriennummer, Kamera und Besitzer; bei der Or
 nur diese Angaben entfernt, das Bild selbst wird nicht neu gespeichert. Unterstützt sind JPEG, PNG
 und WebP; andere Formate (z. B. HEIC aus der Abgabebox) lassen sich nicht unverändert bereinigen
 und gibt es nur über *Foto in voller Qualität*.
+Es gelten dieselben Freigaben wie beim Ansehen: Fotos aus blockierten Cloud-Importen und aus Google
+Drive oder Google Fotos gibt es weder in voller Qualität noch als Download-Link.
 
 Der Download-Link gilt **10 Minuten** und **nur einmal**; Claude lädt ihn ohne Anmeldung (z. B. in
 seiner Code-Umgebung). Jeder ausgegebene Link zählt zum Tageslimit für Originale; läuft er

@@ -54,7 +54,17 @@ export function setStepUpHandler(handler: StepUpHandler | null): () => void {
   };
 }
 
+// Ergebnis eines serverseitigen Backend-Aufrufs mit Unterscheidung «Backend hat geantwortet, aber
+// nicht mit 2xx» (status) und «Backend nicht erreichbar» (unreachable) - z. B. für die Fehlerseite
+// der Admin-Konsole (lib/api/admin-server.ts).
+export type BackendFetchResult<T> = { ok: true; data: T } | { ok: false; status: number | null };
+
 export async function backendFetch<T>(path: string, init?: RequestInit): Promise<T | null> {
+  const result = await backendFetchResult<T>(path, init);
+  return result.ok ? result.data : null;
+}
+
+export async function backendFetchResult<T>(path: string, init?: RequestInit): Promise<BackendFetchResult<T>> {
   // Not shared with abgabebox-frontend/lib/api.ts's fetchJson (see that file's comment,
   // audit finding E-Niedrig-4): that app's public endpoints need neither the session-cookie
   // forwarding nor the retry below, so keeping them separate avoids forcing a shared
@@ -77,19 +87,19 @@ export async function backendFetch<T>(path: string, init?: RequestInit): Promise
 
       if (!response.ok) {
         console.error(`[backendFetch] ${init?.method ?? "GET"} ${path} → HTTP ${response.status}`);
-        return null;
+        return { ok: false, status: response.status };
       }
 
-      return (await response.json()) as T;
+      return { ok: true, data: (await response.json()) as T };
     } catch (err) {
       // Retry nur fuer echte Verbindungsfehler; ein Timeout wuerde die Wartezeit nur verdoppeln.
       const timedOut = err instanceof DOMException && err.name === "TimeoutError";
       if (attempt === 0 && !timedOut) continue;
       console.error(`[backendFetch] ${init?.method ?? "GET"} ${path} → network error:`, err);
-      return null;
+      return { ok: false, status: null };
     }
   }
-  return null;
+  return { ok: false, status: null };
 }
 
 // Live-Zusammenarbeit (Collaboration 1.7): WS-Verbindung des offenen Protokoll-Editors. Schreibende

@@ -13,6 +13,7 @@ from app.main import app
 pytestmark = pytest.mark.admin_gate
 
 ADMIN_DOMAIN = "admin.hocx.example"
+_REAL_GETADDRINFO = __import__("socket").getaddrinfo
 PUBLIC_CONFIG = "/api/admin/auth/health"
 
 
@@ -74,6 +75,136 @@ def test_forwarded_host_from_untrusted_peer_is_ignored(gate_secret):
         PUBLIC_CONFIG, headers={"X-Hocx-Admin-Gate": gate_secret, "X-Forwarded-Host": ADMIN_DOMAIN}
     )
     assert response.status_code == 404
+
+
+# --- 1.10.2: Release-Netz (TRUSTED_PROXY_HOSTS=traefik, ADMIN_FRONTEND_HOSTS=admin-frontend) ---------
+RELEASE_ADDRESSES = {"traefik": "172.20.0.2", "admin-frontend": "172.20.0.3", "frontend": "172.20.0.4", "docs": "172.20.0.9"}
+
+
+@pytest.fixture
+def release_network(gate_secret, monkeypatch) -> str:
+    """Namen wie im Release-Stack, Auflösung im Netz edge nachgebildet."""
+    import socket
+
+    from app.core import client_ip
+
+    def fake_getaddrinfo(name, *_args, **_kwargs):
+        if name not in RELEASE_ADDRESSES:
+            raise socket.gaierror(socket.EAI_NONAME, "unknown")
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (RELEASE_ADDRESSES[name], 0))]
+
+    monkeypatch.setattr(client_ip, "_hosts_cache", {})
+    monkeypatch.setattr(client_ip, "_strict_cache", {})
+    monkeypatch.setattr(client_ip.socket, "getaddrinfo", fake_getaddrinfo)
+    monkeypatch.setattr(admin_gate.settings, "trusted_proxy_hosts", "traefik")
+    monkeypatch.setattr(admin_gate.settings, "admin_frontend_hosts", "admin-frontend")
+    return gate_secret
+
+
+def _forwarded_call(secret: str, peer: str) -> int:
+    return _client(host="backend:8000", client=(peer, 40000)).get(
+        PUBLIC_CONFIG, headers={"X-Hocx-Admin-Gate": secret, "X-Forwarded-Host": ADMIN_DOMAIN}
+    ).status_code
+
+
+@pytest.mark.parametrize(
+    ("peer", "expected"),
+    [
+        (RELEASE_ADDRESSES["traefik"], 200),
+        # Prod-Fehler 1.10.0: Sitzungsprüfung des Admin-Frontends wurde abgelehnt (Fehlerseite)
+        (RELEASE_ADDRESSES["admin-frontend"], 200),
+        (f"::ffff:{RELEASE_ADDRESSES['admin-frontend']}", 200),
+        # Öffentliches Frontend, docs oder ein anderer Container: X-Forwarded-Host zählt nicht
+        (RELEASE_ADDRESSES["frontend"], 404),
+        (RELEASE_ADDRESSES["docs"], 404),
+        ("172.20.0.77", 404),
+    ],
+)
+def test_forwarded_host_sources_in_release_network(release_network, peer, expected):
+    assert _forwarded_call(release_network, peer) == expected
+
+
+def test_admin_frontend_still_needs_the_gate_secret(release_network):
+    response = _client(host="backend:8000", client=(RELEASE_ADDRESSES["admin-frontend"], 40000)).get(
+        PUBLIC_CONFIG, headers={"X-Forwarded-Host": ADMIN_DOMAIN}
+    )
+    assert response.status_code == 404
+    assert _forwarded_call("x" * 64, RELEASE_ADDRESSES["admin-frontend"]) == 404
+
+
+def test_admin_frontend_forwarded_host_must_be_the_admin_domain(release_network):
+    response = _client(host="backend:8000", client=(RELEASE_ADDRESSES["admin-frontend"], 40000)).get(
+        PUBLIC_CONFIG, headers={"X-Hocx-Admin-Gate": release_network, "X-Forwarded-Host": "app.hocx.example"}
+    )
+    assert response.status_code == 404
+
+
+def test_without_admin_frontend_hosts_only_proxies_count(release_network, monkeypatch):
+    """Stand 1.9.1 bis 1.10.1 ohne Workaround: nur Traefik - so entstand der Prod-Fehler."""
+    monkeypatch.setattr(admin_gate.settings, "admin_frontend_hosts", "")
+    assert _forwarded_call(release_network, RELEASE_ADDRESSES["admin-frontend"]) == 404
+    assert _forwarded_call(release_network, RELEASE_ADDRESSES["traefik"]) == 200
+
+
+def test_old_env_workaround_keeps_working(release_network, monkeypatch):
+    """Workaround auf Prod (TRUSTED_PROXY_HOSTS=traefik,admin-frontend) bleibt harmlos gültig."""
+    monkeypatch.setattr(admin_gate.settings, "trusted_proxy_hosts", "traefik,admin-frontend")
+    assert _forwarded_call(release_network, RELEASE_ADDRESSES["admin-frontend"]) == 200
+
+
+def test_admin_frontend_hosts_fail_closed_when_dns_fails(release_network, monkeypatch):
+    """Security-Review 1.10.2: eine veraltete Adresse des Admin-Frontends gilt nach gescheiterter
+    Auflösung höchstens STRICT_STALE_SECONDS, danach niemand (die IP kann neu vergeben sein)."""
+    import socket
+
+    from app.core import client_ip
+
+    import types
+
+    clock = [1000.0]
+    # Nur die Uhr von client_ip, nicht das globale time-Modul (Connection-Pool)
+    monkeypatch.setattr(client_ip, "time", types.SimpleNamespace(monotonic=lambda: clock[0]))
+    assert _forwarded_call(release_network, RELEASE_ADDRESSES["admin-frontend"]) == 200
+
+    real_getaddrinfo = _REAL_GETADDRINFO
+
+    def dns_down(name, *args, **kwargs):
+        # Nur die Compose-Namen fallen aus; die Test-Datenbank bleibt erreichbar
+        if name in RELEASE_ADDRESSES:
+            raise socket.gaierror(socket.EAI_AGAIN, "down")
+        return real_getaddrinfo(name, *args, **kwargs)
+
+    monkeypatch.setattr(client_ip.socket, "getaddrinfo", dns_down)
+    # Innerhalb der Frist: letzter Stand
+    clock[0] += client_ip.HOSTS_TTL_SECONDS + 1
+    assert _forwarded_call(release_network, RELEASE_ADDRESSES["admin-frontend"]) == 200
+    # Nach der Frist: fail closed
+    clock[0] += client_ip.STRICT_STALE_SECONDS
+    assert _forwarded_call(release_network, RELEASE_ADDRESSES["admin-frontend"]) == 404
+    # Traefik (Client-IP-Regel) behält den letzten Stand weiterhin
+    assert client_ip._is_trusted(RELEASE_ADDRESSES["traefik"])
+
+
+def test_admin_frontend_hosts_never_resolved_trust_nobody(release_network, monkeypatch):
+    from app.core import client_ip
+
+    monkeypatch.setattr(admin_gate.settings, "admin_frontend_hosts", "gibt-es-nicht")
+    assert not client_ip.address_in_hosts(RELEASE_ADDRESSES["admin-frontend"], "gibt-es-nicht")
+    assert _forwarded_call(release_network, RELEASE_ADDRESSES["admin-frontend"]) == 404
+
+
+def test_admin_frontend_is_not_trusted_for_client_ip(release_network):
+    """ADMIN_FRONTEND_HOSTS gilt nur für die Admin-Domain-Prüfung, nie für X-Forwarded-For."""
+    from app.core import client_ip
+
+    class _Conn:
+        def __init__(self, peer: str):
+            self.client = type("Client", (), {"host": peer})()
+            self.headers = {"x-forwarded-for": "203.0.113.7"}
+
+    assert client_ip.client_ip(_Conn(RELEASE_ADDRESSES["admin-frontend"])) == RELEASE_ADDRESSES["admin-frontend"]
+    assert not client_ip._is_trusted(RELEASE_ADDRESSES["admin-frontend"])
+    assert client_ip.client_ip(_Conn(RELEASE_ADDRESSES["traefik"])) == "203.0.113.7"
 
 
 def test_without_admin_domain_only_the_header_counts(gate_secret, monkeypatch):

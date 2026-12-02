@@ -96,6 +96,11 @@ def _cfg(**areas) -> ConnectionConfig:
     ({"events": {"all_events": False}}, {"events": {"tags_any": ["Lager"]}}, False),
     ({"todos": {"only_mine": True}}, {"todos": {"all_todos": True}}, False),
     ({"files": {"file_ids": [str(uuid.UUID(int=4))]}}, {"files": {"all_files": True}}, False),
+    # 1.10.2: Cloud-Importe freigeben erweitert (Step-up), wieder blockieren schränkt ein
+    ({"photos": {}}, {"photos": {"exclude_cloud_imports": False}}, False),
+    ({"photos": {"exclude_cloud_imports": False}}, {"photos": {}}, True),
+    ({"files": {}}, {"files": {"exclude_cloud_imports": False}}, False),
+    ({"files": {"exclude_cloud_imports": False}}, {"files": {}}, True),
 ])
 def test_is_narrowing(old, new, narrowing):
     assert is_narrowing(_cfg(**old), _cfg(**new)) is narrowing
@@ -142,6 +147,12 @@ def test_all_clears_individual_selection():
     assert config.protocols.template_ids == [] and config.photos.album_ids == [] and config.photos.file_ids == []
     assert config.todos.tags_any == [] and not config.todos.only_mine and config.events.tags_any == [] and config.files.file_ids == []
     assert config.areas_without_release() == []
+
+
+def test_stored_config_without_cloud_switch_stays_blocked():
+    """Verbindungen vor 1.10.2 haben das Feld nicht: Cloud-Importe bleiben blockiert (kein Mehrzugriff)."""
+    config = parse_stored({"schema_version": 1, "photos": {}, "files": {}})
+    assert config is not None and config.photos.exclude_cloud_imports is True and config.files.exclude_cloud_imports is True
 
 
 def test_config_roundtrip():

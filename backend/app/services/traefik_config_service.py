@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import secrets
@@ -343,6 +344,41 @@ def _with_maintenance(routers: dict, *, domain: str, purpose: str, base: str) ->
 REGENERATE_LOCK_NAMESPACE = 909100030
 
 
+# Letzter Schreibfehler dieses Prozesses (1.10.2): Systemstatus «Routing-Datei» (system_health_service)
+# bleibt kritisch, bis ein Schreiben wieder gelingt.
+_last_write_error: str | None = None
+
+
+def last_write_error() -> str | None:
+    return _last_write_error
+
+
+def _set_write_ok() -> None:
+    global _last_write_error
+    _last_write_error = None
+
+
+def routing_file_info(target_dir: str | None = None) -> dict:
+    """Besitzer (uid), eigener uid und Alter in Minuten von tenant-domains.yml, ohne Symlinks zu folgen.
+    ``exists`` False, wenn die Datei fehlt."""
+    import stat
+    import time
+
+    path = os.path.join(target_dir or settings.traefik_dynamic_config_dir, _DYNAMIC_FILE_NAME)
+    try:
+        info = os.lstat(path)
+    except FileNotFoundError:
+        return {"exists": False, "path": path, "owner": None, "own_uid": os.geteuid(), "age_minutes": None, "symlink": False}
+    return {
+        "exists": True,
+        "path": path,
+        "owner": info.st_uid,
+        "own_uid": os.geteuid(),
+        "age_minutes": int(max(0.0, time.time() - info.st_mtime) // 60),
+        "symlink": stat.S_ISLNK(info.st_mode),
+    }
+
+
 def regenerate(db: Session) -> None:
     """Rewrites the Traefik file-provider config from the active tenant_domain rows.
 
@@ -401,12 +437,22 @@ def regenerate(db: Session) -> None:
     # concurrently, and a shared fixed tmp filename lets one worker's os.replace() race ahead
     # of another's, leaving the second with a FileNotFoundError on an already-renamed-away file.
     tmp_path = f"{final_path}.{os.getpid()}.{secrets.token_hex(4)}.tmp"
-    with open(tmp_path, "w") as fh:
-        yaml.safe_dump(config, fh, sort_keys=False)
-    # deploy.sh hardens this directory to 0660/group-5001-only (traefik reads it via
-    # group_add, no one else may) - open()'s default mode is umask-dependent (typically
-    # 0644, world-readable) and would silently re-break that on every regenerate() call,
-    # failing the next deploy's permission check ("... muss fuer die Container-Gruppe 5001
-    # vorbereitet werden").
-    os.chmod(tmp_path, 0o660)
-    os.replace(tmp_path, final_path)
+    try:
+        with open(tmp_path, "w") as fh:
+            yaml.safe_dump(config, fh, sort_keys=False)
+        # deploy.sh hardens this directory to 0660/group-5001-only (traefik reads it via
+        # group_add, no one else may) - open()'s default mode is umask-dependent (typically
+        # 0644, world-readable) and would silently re-break that on every regenerate() call,
+        # failing the next deploy's permission check ("... muss fuer die Container-Gruppe 5001
+        # vorbereitet werden").
+        os.chmod(tmp_path, 0o660)
+        os.replace(tmp_path, final_path)
+    except OSError as exc:
+        # Keine verwaiste .tmp-Datei zurücklassen (z. B. os.replace scheitert im Sticky-Verzeichnis,
+        # wenn tenant-domains.yml nicht diesem Benutzer gehört, 1.10.2)
+        with contextlib.suppress(OSError):
+            os.unlink(tmp_path)
+        global _last_write_error
+        _last_write_error = f"{type(exc).__name__}: {exc}"
+        raise
+    _set_write_ok()

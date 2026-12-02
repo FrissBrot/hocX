@@ -122,11 +122,12 @@ class PhotoGetInput(BaseModel):
 )
 def photo_get_image(db, principal: Principal, args: PhotoGetInput) -> Output:
     stored_file = source.get_photo(db, principal, args.photo_id)
-    source.reserve_images(principal, original=False)
-    data = source.preview_bytes(db, stored_file)
-    return Output(data=_with_event(db, principal, args.photo_id, {"id": str(args.photo_id), "dateiname": stored_file.original_name,
-                                                                  "format": "image/jpeg", "max_kante_px": 1024}),
-                  area="photos", items=[("photos", args.photo_id)], images=[(data, "image/jpeg")])
+    # Termin vor dem Laden: load_image gibt die DB-Verbindung per Commit zurück in den Pool (1.10.2)
+    data = _with_event(db, principal, args.photo_id, {"id": str(args.photo_id), "dateiname": stored_file.original_name,
+                                                      "format": "image/jpeg", "max_kante_px": 1024})
+    _ref, image, _mime, _reduced = source.load_image(db, principal, stored_file, original=False)
+    return Output(data=data,
+                  area="photos", items=[("photos", args.photo_id)], images=[(image, "image/jpeg")])
 
 
 @tool(
@@ -135,18 +136,19 @@ def photo_get_image(db, principal: Principal, args: PhotoGetInput) -> Output:
         "Liefert ein Foto zum Ansehen in möglichst hoher Qualität, ohne Standort, Seriennummer, Kamera und Besitzer - nur wenn die "
         "Verbindung Originale erlaubt. Höchstens ca. 5 MB und 8000 px (grössere Bilder werden verkleinert bzw. als JPEG neu kodiert, "
         "damit Claude sie ansehen kann). Eigenes, kleineres Tageslimit. Braucht es die Datei unverändert (Layout, Druck), "
-        "photo_get_original_file verwenden; zum Beschreiben und Auswählen reicht photo_get_image."
+        "photo_get_original_file verwenden; zum Beschreiben und Auswählen reicht photo_get_image. Mehrere Originale nacheinander "
+        "abrufen, nicht parallel - sonst meldet hocX «ausgelastet»."
     ),
 )
 def photo_get_original(db, principal: Principal, args: PhotoGetInput) -> Output:
     if not principal.originals_allowed:
         raise ToolDenied("originals_not_allowed", "Originale sind für diese Verbindung nicht freigegeben. Bitte photo_get_image verwenden.")
     stored_file = source.get_photo(db, principal, args.photo_id)
-    source.reserve_images(principal, original=True)
-    data, mime, reduced = source.original_bytes(db, stored_file)
-    return Output(data=_with_event(db, principal, args.photo_id, {"id": str(args.photo_id), "dateiname": stored_file.original_name,
-                                                                  "format": mime, "verkleinert": reduced}),
-                  area="photos", items=[("photos", args.photo_id)], images=[(data, mime)])
+    data = _with_event(db, principal, args.photo_id, {"id": str(args.photo_id), "dateiname": stored_file.original_name})
+    _ref, image, mime, reduced = source.load_image(db, principal, stored_file, original=True)
+    data.update({"format": mime, "verkleinert": reduced})
+    return Output(data=data,
+                  area="photos", items=[("photos", args.photo_id)], images=[(image, mime)])
 
 
 @tool(
@@ -167,8 +169,12 @@ def photo_get_original_file(db, principal: Principal, args: PhotoGetInput) -> Ou
     original_links.check_file(stored_file)
     # Verfallene Links dieser Verbindung zuerst zurückbuchen, dann das neue Original zählen
     original_links.expire_due(db, connection_id=principal.connection.id)
+    pending = len(principal.reservations)
     source.reserve_images(principal, original=True)
     link = original_links.issue(db, principal, stored_file)
+    # Ab hier bucht der Link zurück (verfallen, original_links.expire_due), nicht mehr der Executor:
+    # sonst bei einem späteren Fehler doppelt (1.10.2-Rückbuchung + Link-Verfall)
+    del principal.reservations[pending:]
     return Output(
         data=_with_event(db, principal, args.photo_id, {
             "id": str(args.photo_id), "dateiname": stored_file.original_name, "format": stored_file.mime_type,

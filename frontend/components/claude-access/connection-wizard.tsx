@@ -104,6 +104,10 @@ export function ConnectionWizard({
   const [config, setConfig] = useState<ClaudeConnectionConfig>(emptyConfig());
   const [options, setOptions] = useState<ClaudeFilterOptions | null>(null);
   const [optionsFailed, setOptionsFailed] = useState(false);
+  // Quelle «Abgabebox» bei Fotos/Dateien gilt nur für die hier gewählten Abgaben (Hinweis, 1.10.2)
+  const submissionNames = (options?.assignments ?? [])
+    .filter((assignment) => config.submissions?.assignment_ids.includes(assignment.id))
+    .map((assignment) => assignment.name);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState("");
@@ -445,11 +449,13 @@ export function ConnectionWizard({
                 ) : null}
                 {config.files ? (
                   <FileFilterEditor value={config.files} onChange={(files) => setConfig((current) => ({ ...current, files }))}
-                    options={options ?? EMPTY_OPTIONS} forceMask={me.force_name_masking} count={countText("files")} />
+                    options={options ?? EMPTY_OPTIONS} forceMask={me.force_name_masking} count={countText("files")}
+                    submissionNames={submissionNames} />
                 ) : null}
                 {config.photos ? (
                   <PhotoFilterEditor value={config.photos} onChange={(photos) => setConfig((current) => ({ ...current, photos }))}
-                    options={options ?? EMPTY_OPTIONS} originalsAllowed={me.allow_photo_originals} count={countText("photos")} />
+                    options={options ?? EMPTY_OPTIONS} originalsAllowed={me.allow_photo_originals} count={countText("photos")}
+                    submissionNames={submissionNames} />
                 ) : null}
                 {config.submissions ? (
                   <SubmissionFilterEditor value={config.submissions} onChange={(submissions) => setConfig((current) => ({ ...current, submissions }))}

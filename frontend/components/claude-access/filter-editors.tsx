@@ -10,17 +10,18 @@ import { SearchInput } from "@/components/ui/search-input";
 import { SearchableMultiSelect } from "@/components/ui/searchable-select";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { searchClaudeDocuments, searchClaudePhotos } from "@/lib/claude-access/api";
-import type {
-  ClaudeArea,
-  ClaudeFilterOptions,
-  ClaudeOption,
-  ClaudePhotoOption,
-  EventFilter,
-  FileFilter,
-  PhotoFilter,
-  ProtocolFilter,
-  SubmissionFilter,
-  TodoFilter,
+import {
+  CLAUDE_DEFAULT_PHOTO_SOURCES,
+  type ClaudeArea,
+  type ClaudeFilterOptions,
+  type ClaudeOption,
+  type ClaudePhotoOption,
+  type EventFilter,
+  type FileFilter,
+  type PhotoFilter,
+  type ProtocolFilter,
+  type SubmissionFilter,
+  type TodoFilter,
 } from "@/lib/claude-access/types";
 import { formatDate } from "@/lib/utils/format";
 
@@ -201,12 +202,14 @@ export function ProtocolFilterEditor({ value, onChange, templates, forceMask, co
 }
 
 /** Fotos: Alben und/oder Einzelauswahl, dann Quelle, Tags, Zeitraum; Originale nur, wenn erlaubt. */
-export function PhotoFilterEditor({ value, onChange, options, originalsAllowed, count }: {
+export function PhotoFilterEditor({ value, onChange, options, originalsAllowed, count, submissionNames = [] }: {
   value: PhotoFilter;
   onChange: (next: PhotoFilter) => void;
   options: Pick<ClaudeFilterOptions, "albums" | "photo_sources" | "photo_tags">;
   originalsAllowed: boolean;
   count?: string | null;
+  /** Titel der unter «Abgaben» gewählten Abgaben (leer: Bereich aus oder nichts gewählt) */
+  submissionNames?: string[];
 }) {
   const t = useTranslations("claudeAccess.filters");
   const sourceLabel = useSourceLabel();
@@ -231,10 +234,12 @@ export function PhotoFilterEditor({ value, onChange, options, originalsAllowed, 
       ) : null}
       <p className="claude-filter-sub">{t("photos.narrow")}</p>
       <ChoiceChips label={t("photos.sources")} options={sourceOptions} values={value.sources}
-        onChange={(sources) => onChange({ ...value, sources })} help={t("photos.anySourceHelp")} empty={t("photos.anySource")} />
+        onChange={(sources) => onChange({ ...value, sources })} help={t("photos.anySourceHelp")}
+        empty={t("photos.defaultSources", { names: CLAUDE_DEFAULT_PHOTO_SOURCES.map(sourceLabel).join(", ") })} />
       <ChoiceChips label={t("photos.tags")} options={tagOptions(options.photo_tags)} values={value.tags_any}
         onChange={(tags_any) => onChange({ ...value, tags_any })} help={t("anyTagHelp")} empty={t("photos.anyTag")} />
       <DateRange from={value.date_from} to={value.date_to} onChange={(date_from, date_to) => onChange({ ...value, date_from, date_to })} />
+      <SubmissionSourceHint sources={value.sources} names={submissionNames} />
       <ClaudeSwitch
         checked={originalsAllowed && value.allow_originals}
         onChange={(checked) => onChange({ ...value, allow_originals: checked })}
@@ -242,6 +247,7 @@ export function PhotoFilterEditor({ value, onChange, options, originalsAllowed, 
         help={originalsAllowed ? t("photos.originalsHelp") : t("photos.originalsNotAllowed")}
         locked={originalsAllowed ? undefined : t("lockedOff")}
       />
+      <CloudImportControl blocked={value.exclude_cloud_imports} onChange={(exclude_cloud_imports) => onChange({ ...value, exclude_cloud_imports })} />
     </FilterSection>
   );
 }
@@ -348,6 +354,30 @@ function ItemPicker({ selected, onChange, search, namespace, idPrefix }: {
   );
 }
 
+/** Cloud-Importe: standardmässig blockiert, gut sichtbar mit fester Statuszeile; Freigabe nur
+ *  ausdrücklich und nur für Microsoft, Dropbox, WebDAV - Google nie (1.10.2). */
+function CloudImportControl({ blocked, onChange }: { blocked: boolean; onChange: (blocked: boolean) => void }) {
+  const t = useTranslations("claudeAccess.filters.cloudImports");
+  return (
+    <div className="section-stack">
+      <p className="claude-filter-fixed">{blocked ? t("statusBlocked") : t("statusReleased")}</p>
+      <ClaudeSwitch checked={!blocked} onChange={(released) => onChange(!released)} label={t("release")} help={t("releaseHelp")} />
+      {blocked ? null : <StatusBanner tone="warning" message={t("warning")} />}
+      <p className="field-help">{t("googleWarning")}</p>
+    </div>
+  );
+}
+
+/** Quelle «Abgabebox» bei Fotos/Dateien liefert nur Dateien der unter «Abgaben» gewählten Abgaben
+ *  (Backend: submissions.scope_for_sources, Security-Review 1.10 M2) - das sagt dieser Hinweis (1.10.2). */
+function SubmissionSourceHint({ sources, names }: { sources: string[]; names: string[] }) {
+  const t = useTranslations("claudeAccess.filters");
+  if (!sources.includes("submission_upload")) return null;
+  return names.length > 0
+    ? <StatusBanner tone="neutral" message={t("submissionSource", { names: names.join(", ") })} />
+    : <StatusBanner tone="warning" message={t("submissionSourceNone")} />;
+}
+
 /** Pendenzen: nur eigene, nur offene (Standard), Tags; nie Bussen, nie aus Entwürfen. */
 export function TodoFilterEditor({ value, onChange, tags, forceMask, count }: {
   value: TodoFilter;
@@ -402,12 +432,14 @@ export function EventFilterEditor({ value, onChange, tags, forceMask, count }: {
 }
 
 /** Dateien: nur Dokumente als Text; Einzelauswahl, dann Quelle, Tags, Zeitraum; Cloud-Importe nie. */
-export function FileFilterEditor({ value, onChange, options, forceMask, count }: {
+export function FileFilterEditor({ value, onChange, options, forceMask, count, submissionNames = [] }: {
   value: FileFilter;
   onChange: (next: FileFilter) => void;
   options: Pick<ClaudeFilterOptions, "file_sources" | "file_tags">;
   forceMask: boolean;
   count?: string | null;
+  /** Titel der unter «Abgaben» gewählten Abgaben (leer: Bereich aus oder nichts gewählt) */
+  submissionNames?: string[];
 }) {
   const t = useTranslations("claudeAccess.filters.files");
   const tFilters = useTranslations("claudeAccess.filters");
@@ -429,6 +461,8 @@ export function FileFilterEditor({ value, onChange, options, forceMask, count }:
         help={value.sources.length > 0 ? t("sourcesHelp") : t("defaultSources")} empty={t("defaultSources")} />
       <ChoiceChips label={t("tags")} options={tagOptions(options.file_tags)} values={value.tags_any} onChange={(tags_any) => onChange({ ...value, tags_any })}
         help={tFilters("anyTagHelp")} empty={t("anyTag")} />
+      <SubmissionSourceHint sources={value.sources} names={submissionNames} />
+      <CloudImportControl blocked={value.exclude_cloud_imports} onChange={(exclude_cloud_imports) => onChange({ ...value, exclude_cloud_imports })} />
       <DateRange from={value.date_from} to={value.date_to} onChange={(date_from, date_to) => onChange({ ...value, date_from, date_to })} />
       <MaskSwitch value={value.mask_names} forceMask={forceMask} onChange={(mask_names) => onChange({ ...value, mask_names })} help={t("maskHelp")} />
     </FilterSection>

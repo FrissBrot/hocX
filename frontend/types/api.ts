@@ -923,6 +923,8 @@ export type UploadJobOfFile = {
   created_by_name: string | null;
   uploaded_count: number;
   reconstructed: boolean;
+  /** Datei-Import (channel cloud_import): zip, folder, microsoft, google_drive, google_photos, dropbox, webdav (1.10.2) */
+  import_source?: string | null;
 };
 
 // Papierkorb (Migration 0199): GET /api/files/trash

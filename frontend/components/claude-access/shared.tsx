@@ -131,6 +131,14 @@ export function useSummaryBlocks(): (summary: ClaudeConfigSummary) => SummaryBlo
   const sourceLabel = useSourceLabel();
   return (summary) => {
     const blocks: Array<{ area: ClaudeArea; lines: string[] }> = [];
+    // Quelle «Abgabebox» liefert nur Dateien der unter «Abgaben» gewählten Abgaben (1.10.2)
+    const submissionNames = summary.submissions?.assignments ?? [];
+    const submissionSourceLine = (sources: string[]) => {
+      if (!sources.includes("submission_upload")) return null;
+      return submissionNames.length > 0
+        ? t("filters.submissionSource", { names: submissionNames.join(", ") })
+        : t("filters.submissionSourceNone");
+    };
     if (summary.protocols) {
       const p = summary.protocols;
       const lines = [t("summary.onlyFinal")];
@@ -147,12 +155,15 @@ export function useSummaryBlocks(): (summary: ClaudeConfigSummary) => SummaryBlo
       if (f.all_photos) lines.push(t("summary.allPhotos"));
       if (!f.all_photos && f.albums.length > 0) lines.push(t("summary.albums", { names: f.albums.join(", ") }));
       if (f.sources.length > 0) lines.push(t("summary.sources", { names: f.sources.map(sourceLabel).join(", ") }));
+      const photoSubmissionLine = submissionSourceLine(f.sources);
+      if (photoSubmissionLine) lines.push(photoSubmissionLine);
       if (f.tags_any.length > 0) lines.push(t("summary.tags", { names: f.tags_any.join(", ") }));
       const range = rangeText(t, f.date_from, f.date_to);
       if (range) lines.push(range);
       if (!f.all_photos && f.selected_photo_count > 0) lines.push(t("summary.photoCount", { count: f.selected_photo_count }));
       if (!f.all_photos && f.albums.length === 0 && f.selected_photo_count === 0) lines.unshift(t("summary.nothingReleased"));
       lines.push(f.allow_originals ? t("summary.originals") : t("summary.previewOnly"));
+      lines.push(f.exclude_cloud_imports === false ? t("summary.cloudReleased") : t("summary.cloudBlocked"));
       blocks.push({ area: "photos", lines });
     }
     if (summary.files) {
@@ -162,9 +173,12 @@ export function useSummaryBlocks(): (summary: ClaudeConfigSummary) => SummaryBlo
       else if (d.selected_file_count > 0) lines.push(t("summary.fileCount", { count: d.selected_file_count }));
       else lines.push(t("summary.nothingReleased"));
       lines.push(d.sources.length > 0 ? t("summary.sources", { names: d.sources.map(sourceLabel).join(", ") }) : t("summary.defaultFileSources"));
+      const fileSubmissionLine = submissionSourceLine(d.sources);
+      if (fileSubmissionLine) lines.push(fileSubmissionLine);
       if (d.tags_any.length > 0) lines.push(t("summary.tags", { names: d.tags_any.join(", ") }));
       const range = rangeText(t, d.date_from, d.date_to);
       if (range) lines.push(range);
+      lines.push(d.exclude_cloud_imports === false ? t("summary.cloudReleased") : t("summary.cloudBlocked"));
       lines.push(d.mask_names ? t("summary.masked") : t("summary.unmasked"));
       blocks.push({ area: "files", lines });
     }

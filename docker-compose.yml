@@ -1057,7 +1057,9 @@ services:
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
-    mem_limit: 768m
+    # 1.10.2: zwei Bildplätze (IMAGE_SLOTS) mit je bis ~450 MB beim Neukodieren eines 40-MP-Originals
+    # (gemessen) plus ~150 MB Grundbedarf - 768m reichte nur für einen Platz im ungünstigsten Fall.
+    mem_limit: 1280m
     cpus: 1.0
     pids_limit: 256
     env_file:
@@ -1068,7 +1070,9 @@ services:
       # Eigene Rolle hocx_connector (0371); ältere .env ohne CONNECTOR_DATABASE_URL: wie bisher hocx_app
       APP_DATABASE_URL: ${CONNECTOR_DATABASE_URL:-${APP_DATABASE_URL}}
       HOCX_PROCESS_KIND: claude-connector
-      DB_POOL_SIZE: "4"
+      # 1.10.2: Bildaufrufe halten während Laden/Verarbeiten keine Verbindung mehr; 6 statt 4 für
+      # parallele Text-/Suchaufrufe (Produktionsfund: QueuePool 4+2 erschöpft)
+      DB_POOL_SIZE: "6"
       DB_MAX_OVERFLOW: "2"
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage

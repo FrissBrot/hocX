@@ -790,6 +790,28 @@ hocX eine Nachricht mit Priorität 2 «Lebenszeichen der Überwachung». Bleibt 
 ist der Kanal kaputt, obwohl ntfy den Versand angenommen hat (Topic/Abo prüfen). Das gilt nur für
 einen Kanal, der schon einmal zugestellt hat (Testnachricht beim Einrichten).
 
+### Speicher und OOM (1.10.2)
+
+Jeder Container hat ein festes `mem_limit`; wird es überschritten, beendet der Kernel einen Prozess im
+Container (cgroup-OOM, `dmesg`: «Memory cgroup out of memory: Killed process …»). Bei Postgres heisst
+das «client backend terminated by signal 9», danach kurz «recovery mode» (Fehler in der App, z. B.
+fehlende Galerie-Vorschaubilder).
+
+- **Erkennen:** Systemstatus/ntfy warnt ab 85 % des Limits (ohne Page-Cache, Spalte «davon Cache»),
+  kritisch ab 95 %, und meldet einen OOM-Kill. Schwellen per `CONTAINER_MEMORY_WARNING_RATIO` /
+  `CONTAINER_MEMORY_CRITICAL_RATIO` in der `.env`. Auf dem Host: `dmesg -T | grep -i "out of memory"`,
+  `docker stats --no-stream`.
+- **Datenbank:** `DB_MEM_LIMIT` (Standard `3g`) und dazu passend `DB_SHARED_BUFFERS` (~25 %, Standard
+  `768MB`), `DB_EFFECTIVE_CACHE_SIZE` (~70 %, Standard `2GB`), `DB_WORK_MEM` (Standard `16MB`) – immer
+  gemeinsam ändern, danach `scripts/deploy.sh`. `work_mem` gilt je Sortier-/Hash-Knoten und Verbindung;
+  das Verbindungsbudget aller Pools (≈95 bei `max_connections=150`) prüft `scripts/tests/test_release_config.sh`.
+- **Claude-Connector:** 1280m für zwei Bildplätze (je bis ~450 MB beim Neukodieren eines 40-MP-Originals).
+- **Host-RAM:** Die Limits sind bewusst überbucht (Summe aller Dienste rund 25 GB); im Normalbetrieb
+  belegt der Stack deutlich weniger (Prod 2.12.2026: rund 4–5 GB). Empfohlen sind 16 GB Host-RAM; die DB
+  braucht seit 1.10.2 bis zu 3 GB. Ohne Swap darf die tatsächliche Belegung den freien Host-RAM nie
+  erreichen – bei wenig freiem RAM zuerst die grössten Verbraucher prüfen (backend, db, clamav), nicht
+  pauschal Limits erhöhen.
+
 ### Wenn etwas nicht stimmt
 
 - „Systemstatus veraltet“: Backend-Logs auf `Background-Loop system_monitor` prüfen;
@@ -2869,6 +2891,28 @@ Verbindung von `traefik` kommt (`TRUSTED_PROXY_HOSTS`, Standard `traefik`, Namen
 `edge`, 30 s zwischengespeichert). Leer gesetzt (`TRUSTED_PROXY_HOSTS=`) gilt wieder jede private
 Adresse als Proxy (Stand bis 1.9.0). Zeigt `/admin/system` → Anmeldeschutz viele private
 Quelladressen, ist die Auflösung gestört.
+
+**Admin-Gate und Admin-Frontend** (1.10.2): Das Admin-Frontend prüft die Admin-Sitzung serverseitig
+direkt bei `http://backend:8000` und reicht dafür Gate-Header und Admin-Domain (`X-Forwarded-Host`)
+weiter. Das Backend nimmt diesen Host nur von Traefik (`TRUSTED_PROXY_HOSTS`) oder von den Diensten in
+`ADMIN_FRONTEND_HOSTS` (Standard `admin-frontend`, gleiche Namensauflösung und Zwischenspeicherung) an
+- nur für die Admin-Domain-Prüfung, nie für die Client-IP; das Gate-Secret bleibt Pflicht. Fehlt der
+Dienst dort (1.9.1 bis 1.10.1 ohne Workaround), zeigt jede Konsolen-Seite nach der Anmeldung nur die
+Fehlerseite. Der Deploy prüft das mit «Admin: Konsole ohne Anmeldung leitet zur Anmeldung»
+(`scripts/lib/traefik_checks.sh`). Ein Workaround `TRUSTED_PROXY_HOSTS=traefik,admin-frontend` in
+`.env` ist überflüssig und lässt zusätzlich das Admin-Frontend als Proxy für die Client-IP gelten;
+`deploy.sh` warnt davor und nennt den Befehl zum Bereinigen. Fällt die Namensauflösung von
+`ADMIN_FRONTEND_HOSTS` aus, gilt die letzte Adresse höchstens 60 s, danach niemand (fail closed;
+anders als `TRUSTED_PROXY_HOSTS`, das den letzten Stand behält).
+
+**`tenant-domains.yml` mit falschem Besitzer** (1.10.2): Die Datei muss uid 5000 (Backend) gehören,
+sonst darf das Backend sie im Sticky-Verzeichnis (3770) nicht ersetzen. Typische Ursache: ein auf dem
+Server mit der Dev-Compose gestartetes Backend (der Deploy warnt dann vor «Spuren der Dev-Compose»).
+Das Backend startet trotzdem mit dem bestehenden Stand und meldet den Fehler im Fehlerprotokoll;
+`/admin/system` zeigt «Routing-Datei der Mandanten-Domains» kritisch (ntfy-Alarm «Routing-Datei
+veraltet»), solange die Datei nicht dem Backend gehört oder das Schreiben scheiterte;
+Domain-Änderungen scheitern, bis `scripts/deploy.sh` Besitzer und Rechte repariert und verwaiste
+`tenant-domains.yml.*.tmp` (älter als 10 Minuten) entfernt.
 
 **Traefik-Dateiprovider** (E-06): `/admin/system` → «Traefik-Konfigurationsdateien» listet
 unbekannte `*.yml`/`*.yaml`/`*.toml` oder Unterordner in `infra/traefik/dynamic` (kritisch, ntfy).

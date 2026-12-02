@@ -53,6 +53,7 @@ _CONTAINER_REASONS_DE = {
     "oom_killed": "wurde wegen Speichermangel beendet",
     "starting": "kommt nicht aus dem Start heraus",
     "memory_high": "hat fast keinen Speicher mehr",
+    "memory_critical": "steht kurz vor dem Speicher-Limit (OOM droht)",
 }
 _CHECK_TITLES_DE = {
     "postgres": "Datenbank (Postgres)",
@@ -75,6 +76,7 @@ _CHECK_TITLES_DE = {
     "geoip": "Länder-Geolocation",
     "parser_network": "Netz der Parser-Worker",
     "traefik_files": "Traefik-Konfigurationsdateien",
+    "traefik_routing": "Routing-Datei der Mandanten-Domains",
     "photo_queue": "Bildanalyse-Warteschlange",
     "document_queue": "Dokumentverarbeitung",
     "runtime": "Auslastung der Dienstprozesse",
@@ -118,6 +120,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "geoip": "Länder-Geolocation gestört",
     "parser_network": "Parser-Worker erreichen das externe S3 nicht",
     "traefik_files": "Unbekannte Datei im Traefik-Dateiprovider",
+    "traefik_routing": "Routing-Datei veraltet",
     "photo_queue": "Bildanalyse-Warteschlange staut sich",
     "document_queue": "Dokumentverarbeitung staut sich oder scheitert",
     "runtime": "Dienstprozesse blockiert oder ausgelastet",
@@ -240,6 +243,12 @@ def _check_message(check) -> str:
             return (
                 f"Unbekannte Dateien in infra/traefik/dynamic: {check.params.get('names')} - Herkunft prüfen (Backend kompromittiert?), "
                 "Datei entfernen oder als TRAEFIK_HOST_DYNAMIC_FILES freigeben (RUNBOOK «Netze»)."
+            )
+        case "traefik_routing":
+            return (
+                f"infra/traefik/dynamic/tenant-domains.yml ist veraltet ({check.params.get('state')}, Besitzer uid "
+                f"{check.params.get('owner')}, geändert vor {check.params.get('ageMinutes')} Minuten): Traefik routet die "
+                "Mandanten-Domains nach einem Stand, der nicht vom Backend stammen muss - scripts/deploy.sh ausführen."
             )
         case "orphaned_files":
             return f"{params.get('count')} Dateien gehören zu nichts mehr (älter als 1 Tag) - Löschpfad prüfen, Bereinigung im Adminportal (Mandant → Bereinigen)."
@@ -436,14 +445,14 @@ def derive_problems(
             ]
             if not reasons:
                 continue
-            critical = [reason for reason in reasons if reason in ("not_running", "unhealthy", "oom_killed")]
+            critical = [reason for reason in reasons if reason in ("not_running", "unhealthy", "oom_killed", "memory_critical")]
             reason = (critical or reasons)[0]
             detail = ""
             if reason == "not_running":
                 detail = f" Status: {container.state}" + (f", Exit-Code {container.exit_code}." if container.exit_code is not None else ".")
             elif reason == "unhealthy" and container.health_output:
                 detail = f" Letzter Healthcheck: {container.health_output[:200]}"
-            elif reason == "memory_high" and (pressure := system_health_service.memory_pressure_bytes(container)) and container.memory_limit_bytes:
+            elif reason in ("memory_high", "memory_critical") and (pressure := system_health_service.memory_pressure_bytes(container)) and container.memory_limit_bytes:
                 # Nicht freigebbarer Speicher (ohne Page-Cache), wie die Warnung selbst
                 detail = f" {round(pressure / container.memory_limit_bytes * 100)} % des Limits belegt (ohne Cache)."
             problems.append(_problem(

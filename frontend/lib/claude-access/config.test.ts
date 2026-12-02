@@ -109,7 +109,7 @@ describe("claude-access config", () => {
     );
     expect(summary).toEqual({
       areas: ["photos"],
-      photos: { albums: ["Sommerlager"], all_photos: false, selected_photo_count: 2, sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: false },
+      photos: { albums: ["Sommerlager"], all_photos: false, selected_photo_count: 2, sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: false, exclude_cloud_imports: true },
     });
     expect(JSON.stringify(summary)).not.toContain("f1");
   });

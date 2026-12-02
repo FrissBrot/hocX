@@ -85,6 +85,10 @@ class PhotoFilter(_DateRange):
     sources: list[PhotoSource] = Field(default_factory=list, max_length=3)
     tags_any: list[Tag] = Field(default_factory=list, max_length=50)
     allow_originals: bool = False
+    # Fotos aus Cloud-Importen: standardmässig blockiert, auch für gespeicherte Verbindungen ohne Feld;
+    # Freigabe nur ausdrücklich je Verbindung (Erweitern mit Step-up) und nur für Microsoft, Dropbox,
+    # WebDAV - Google-Importe nie (connector_scope.NEVER_RELEASED_IMPORT_SOURCES). Nutzer-Entscheid 1.10.2.
+    exclude_cloud_imports: bool = True
 
     @model_validator(mode="before")
     @classmethod
@@ -136,7 +140,8 @@ class EventFilter(_DateRange):
 
 class FileFilter(_DateRange):
     """Dateien (1.10, Entscheid 10): Quelle, Tags (ODER), Zeitraum UND/ODER einzeln gewählte Dateien.
-    Nur Nicht-Bilder (Bilder: Bereich Fotos). Cloud-Importe sind nie dabei (Rechtstexte, Plan 0.3)."""
+    Nur Nicht-Bilder (Bilder: Bereich Fotos). Cloud-Importe standardmässig blockiert, Freigabe per
+    ``exclude_cloud_imports=False`` (1.10.2)."""
 
     sources: list[FileSource] = Field(default_factory=list, max_length=4)
     tags_any: list[Tag] = Field(default_factory=list, max_length=50)
@@ -144,6 +149,7 @@ class FileFilter(_DateRange):
     # 1.11: ausdrücklich alle Dateien der Quellen (sonst nur einzeln gewählte)
     all_files: bool = False
     mask_names: bool = True
+    exclude_cloud_imports: bool = True
 
     @model_validator(mode="before")
     @classmethod
@@ -272,6 +278,8 @@ def is_narrowing(old: ConnectionConfig, new: ConnectionConfig) -> bool:
         o, n = old.photos, new.photos
         if n.allow_originals and not o.allow_originals:
             return False
+        if o.exclude_cloud_imports and not n.exclude_cloud_imports:
+            return False
         if not _range_within(o, n):
             return False
         if not set(effective_sources(n)) <= set(effective_sources(o)) or not _covers(o.tags_any, n.tags_any):
@@ -294,6 +302,8 @@ def is_narrowing(old: ConnectionConfig, new: ConnectionConfig) -> bool:
     if new.files is not None and old.files is not None and new.files.has_release():
         o, n = old.files, new.files
         if not _range_within(o, n) or (o.mask_names and not n.mask_names):
+            return False
+        if o.exclude_cloud_imports and not n.exclude_cloud_imports:
             return False
         if not set(effective_file_sources(n)) <= set(effective_file_sources(o)) or not _covers(o.tags_any, n.tags_any):
             return False

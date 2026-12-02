@@ -130,6 +130,7 @@
       "oom_killed": "Terminato (memoria insufficiente)",
       "starting": "Ancora in avvio",
       "memory_high": "Memoria quasi piena",
+      "memory_critical": "Memoria al limite",
       "not_needed": "Fermato, non necessario (i file sono presso un altro fornitore)"
     },
     "checks": {
@@ -328,6 +329,11 @@
         "detail": "{state, select, unexpected {{unexpected, number} file sconosciuti: {names}} not_configured {Non configurato} other {Solo file noti}}",
         "problem": "File sconosciuto nel provider di file di Traefik"
       },
+      "traefik_routing": {
+        "title": "File di routing dei domini dei clienti",
+        "detail": "{state, select, foreign_owner {Non appartiene al backend (uid {owner}), modificato {ageMinutes, number} minuti fa – Traefik usa una versione obsoleta} write_failed {Impossibile scriverlo – Traefik usa una versione obsoleta} not_configured {Non configurato} other {Aggiornato}}",
+        "problem": "File di routing obsoleto"
+      },
       "alert_channel": {
         "title": "Canale di allarme",
         "detail": "{state, select, disabled {ntfy non configurato – allarmi solo nello stato del sistema} undelivered {{undelivered, number} messaggi non recapitati da {oldestMinutes, number} minuti} failing {Ultimo invio a ntfy fallito} other {ntfy recapita}} · {monitor, select, stale {Endpoint di stato non interrogato da {pollMinutes, number} minuti} ok {Monitoraggio esterno attivo} other {Nessun monitoraggio esterno}}",
@@ -345,6 +351,7 @@
         "oom_killed": "Il container {subject} è stato terminato (memoria insufficiente)",
         "starting": "Il container {subject} resta bloccato in avvio",
         "memory_high": "Il container {subject} ha quasi esaurito la memoria",
+        "memory_critical": "Il container {subject} sta per raggiungere il limite di memoria",
         "restart_loop": "Il container {subject} si riavvia continuamente"
       },
       "check": {

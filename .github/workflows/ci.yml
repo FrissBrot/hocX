@@ -35,6 +35,7 @@ jobs:
           bash scripts/tests/test_release_config.sh
           bash scripts/tests/test_maintenance_page.sh
           bash scripts/tests/test_admin_isolation.sh
+          bash scripts/tests/test_traefik_checks.sh
           bash scripts/tests/test_admin_isolation_live.sh
           bash scripts/tests/test_socket_proxy_live.sh
           bash scripts/tests/test_local_hotfix_cleanup.sh
@@ -690,6 +691,38 @@ jobs:
           path: ${{ runner.temp }}/next-e2e.tgz
           if-no-files-found: error
           retention-days: 3
+
+  # Prod-ähnlicher Admin-Zugang (1.10.2): echtes Traefik mit Admin-Gate, getrenntes admin-frontend
+  # (HOCX_FRONTEND_ROLE=admin, nur Netz edge), Backend mit Gate-Secret und den Release-Standards für
+  # TRUSTED_PROXY_HOSTS/ADMIN_FRONTEND_HOSTS; Deploy-Smoke-Check, echte Admin-Anmeldung (Passwort +
+  # Passkey) und Konsolen-Seiten (scripts/e2e.sh admin-live). Wäre beim Prod-Fehler 1.10.0 rot gewesen.
+  admin-console-live:
+    runs-on: ubuntu-latest
+    needs: e2e-build
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+
+      - name: Download frontend build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-frontend-build
+          path: ${{ runner.temp }}
+
+      - name: Unpack frontend build
+        run: |
+          mkdir -p frontend/.next-e2e
+          tar -C frontend/.next-e2e -xzf "$RUNNER_TEMP/next-e2e.tgz"
+
+      - name: Admin-Konsole über Traefik (Release-Topologie)
+        env:
+          E2E_FRONTEND_PREBUILT: "1"
+        run: ./scripts/e2e.sh admin-live
 
   e2e-shard:
     name: e2e-shard (${{ matrix.shard }}/4)

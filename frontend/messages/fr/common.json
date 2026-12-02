@@ -47,6 +47,10 @@
     "title": "Connexion interrompue",
     "description": "Le serveur est actuellement inaccessible. Les données déjà confirmées sont conservées ; après reconnexion, vérifiez l'état d'enregistrement des modifications en cours."
   },
+  "adminSessionCheckFailed": {
+    "title": "La session d’administration n’a pas pu être vérifiée",
+    "description": "Le serveur est joignable, mais a refusé la vérification de la session d’administration. Veuillez en informer l’exploitant ; la cause figure dans le journal du serveur."
+  },
   "pagination": {
     "range": "{from}–{to} sur {total}"
   },

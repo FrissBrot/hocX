@@ -9,8 +9,8 @@
   },
   "areaDescriptions": {
     "protocols": "Abgeschlossene Protokolle als Text, ohne Bussen und Finanzen. Entwürfe nie.",
-    "photos": "Fotos verkleinert (1024 px) und ohne Standort, Kamera und Seriennummer. Mit Termin, auch nach Termin suchbar.",
-    "files": "Text von Dokumenten (PDF, Word …), nie die Originaldatei. Cloud-Importe nie.",
+    "photos": "Fotos verkleinert (1024 px) und ohne Standort, Kamera und Seriennummer. Mit Termin, auch nach Termin suchbar. Cloud-Importe standardmässig blockiert.",
+    "files": "Text von Dokumenten (PDF, Word …), nie die Originaldatei. Cloud-Importe standardmässig blockiert.",
     "submissions": "Einzeln gewählte Abgaben der Abgabebox. Inhalte stammen oft von Personen ausserhalb der Organisation.",
     "todos": "Pendenzen ohne Bussen; Pendenzen aus Protokoll-Entwürfen nie.",
     "events": "Termine mit Zeit, Ort und Beschreibung, ohne Personenlisten."
@@ -49,7 +49,7 @@
     "originals": "Originale erlaubt (ohne Standort, Seriennummer und Besitzer)",
     "previewOnly": "Nur verkleinerte Bilder",
     "allPhotos": "Alle eigenen Fotos",
-    "textOnly": "Nur Text, nie die Originaldatei; keine Cloud-Importe",
+    "textOnly": "Nur Text, nie die Originaldatei",
     "fileCount": "{count, plural, one {# einzeln gewählte Datei} other {# einzeln gewählte Dateien}}",
     "assignments": "Abgaben: {names}",
     "noAssignments": "Keine Abgabe gewählt",
@@ -62,7 +62,9 @@
     "nothingReleased": "Nichts freigegeben",
     "allTodosRelease": "Alle Pendenzen",
     "allEvents": "Alle Termine",
-    "allFiles": "Alle Dokumente der Quellen"
+    "allFiles": "Alle Dokumente der Quellen",
+    "cloudBlocked": "Cloud-Importe: blockiert",
+    "cloudReleased": "Cloud-Importe: Microsoft, Dropbox, WebDAV freigegeben (Google nie)"
   },
   "maskingLimits": "Maskiert werden nur bekannte Namen der Personen in der Organisation. Kontaktangaben (E-Mail, Telefon, IBAN, AHV-Nummer) werden ebenfalls ausgeblendet. Spitznamen, Abkürzungen, Namen Dritter und ungewöhnlich geschriebene Kontaktangaben bleiben stehen.",
   "errors": {
@@ -130,7 +132,8 @@
       "albumsHelp": "Nur Fotos aus den gewählten Alben, plus einzeln gewählte.",
       "anySourceHelp": "Ohne Auswahl: Galerie-Uploads und Bilder in Protokollen, keine Fotos aus der Abgabebox.",
       "all": "Alle eigenen Fotos freigeben",
-      "noAlbums": "Keine Alben vorhanden"
+      "noAlbums": "Keine Alben vorhanden",
+      "defaultSources": "Standard: {names} (ohne Abgabebox)"
     },
     "todos": {
       "legend": "Pendenzen",
@@ -158,7 +161,7 @@
     },
     "files": {
       "legend": "Dateien",
-      "fixed": "Claude erhält nur den Text von Dokumenten, nie die Originaldatei. Fotos laufen über den Bereich Fotos, Dateien aus Cloud-Importen sind nie dabei.",
+      "fixed": "Claude erhält nur den Text von Dokumenten, nie die Originaldatei. Fotos laufen über den Bereich Fotos.",
       "narrow": "Eingrenzen (gilt für alle Dateien oben):",
       "sources": "Quelle",
       "defaultSources": "Ablage und Protokoll (ohne Word-Import und Abgaben)",
@@ -196,7 +199,17 @@
     "noRelease": "Noch nichts freigegeben. Claude sieht in diesem Bereich nichts, bis du etwas auswählst.",
     "allHelp": "Sonst gibst du unten einzeln frei. Ohne Auswahl bleibt alles verborgen.",
     "narrowAll": "Weiter eingrenzen (gilt für alles oben):",
-    "noTags": "Keine Tags vorhanden"
+    "noTags": "Keine Tags vorhanden",
+    "submissionSource": "Abgabebox: nur aus den unter Abgaben gewählten Abgaben: {names}",
+    "submissionSourceNone": "Abgabebox: keine Abgabe gewählt – die Quelle liefert nichts. Wähle die Abgaben im Bereich Abgaben.",
+    "cloudImports": {
+      "statusBlocked": "Cloud-Importe: blockiert. Fotos und Dateien, die aus Google, Microsoft, Dropbox oder WebDAV importiert wurden, gehen nicht an Claude.",
+      "statusReleased": "Cloud-Importe: Microsoft, Dropbox und WebDAV freigegeben. Google-Importe sind nie dabei.",
+      "release": "Cloud-Importe (Microsoft, Dropbox, WebDAV) freigeben – Google-Importe sind nie dabei",
+      "releaseHelp": "Standard: blockiert. Freigeben gilt als Erweitern der Verbindung (Bestätigung nötig, Hinweis-Mail).",
+      "warning": "Achtung: Importierte Fotos und Dateien können Personendaten Dritter enthalten. Gib sie nur frei, wenn die Organisation damit einverstanden ist.",
+      "googleWarning": "Google Drive und Google Fotos gehen nie an Claude: Die API-Bedingungen von Google («Limited Use») schränken die Weitergabe an KI-Dienste ein."
+    }
   },
   "wizard": {
     "title": "Claude verbinden",
@@ -480,7 +493,8 @@
       "link_expired": "Link abgelaufen",
       "link_used": "Link schon benutzt",
       "original_format_unsupported": "Format ohne unveränderte Originaldatei",
-      "file_too_large": "Datei zu gross"
+      "file_too_large": "Datei zu gross",
+      "busy": "Ausgelastet"
     }
   },
   "user": {

@@ -52,3 +52,82 @@ assert "Running upgrade" in migration and "MIGRATIONS_APPLIED=1" in migration
 assert text.index("MIGRATIONS_APPLIED=0") < text.index('echo "==> [$ENVIRONMENT] Deploy"')
 print("deploy rollback guard: ok")
 PY
+
+# 1.10.2 (Prod-Vorfall): tenant-domains.yml mit falschem Besitzer bzw. verwaiste .tmp-Dateien gelten
+# nicht als «ok» (die Härtung repariert sie), und Spuren der Dev-Compose im Checkout ergeben eine Warnung.
+eval "$(sed -n '/^traefik_dynamic_dir_ok() {/,/^}/p; /^DEV_COMPOSE_TRACES=/p; /^warn_dev_compose_traces() {/,/^}/p; /^warn_admin_frontend_trusted_proxy() {/,/^}/p; /^TRAEFIK_ROUTING_FILE_FIX=/,/^'"'"'$/p' scripts/deploy.sh)"
+declare -F traefik_dynamic_dir_ok warn_dev_compose_traces warn_admin_frontend_trusted_proxy > /dev/null || fail "Funktionen aus deploy.sh nicht gefunden"
+[ -n "${TRAEFIK_ROUTING_FILE_FIX:-}" ] || fail "TRAEFIK_ROUTING_FILE_FIX nicht gefunden"
+hardening="$(sed -n '/^prepare_traefik_dynamic_dir() {/,/^}/p' scripts/deploy.sh)"
+# shellcheck disable=SC2016  # literaler Text aus deploy.sh
+grep -qF 'python3 -c "$1" /target'"'"' sh "$TRAEFIK_ROUTING_FILE_FIX"' <<< "$hardening" \
+  || fail "prepare_traefik_dynamic_dir repariert tenant-domains.yml nicht über TRAEFIK_ROUTING_FILE_FIX"
+grep -q 'tenant-domains.yml.\*.tmp" -mmin +10 \\( -type f -o -type l \\) -delete' <<< "$hardening" \
+  || fail "prepare_traefik_dynamic_dir entfernt verwaiste .tmp-Dateien nicht"
+if grep -qE 'chown [0-9]|-exec chmod 0660' <<< "$hardening"; then
+  fail "chown/chmod auf tenant-domains.yml per Pfad (Symlink-Rennen) statt über den Dateideskriptor"
+fi
+as_root=()
+[ "$(id -u)" = 0 ] || as_root=(sudo -n)
+if "${as_root[@]}" true 2> /dev/null; then
+  dyn="$work/owner-check"
+  mkdir -p "$dyn"
+  echo "# x" > "$dyn/security.yml"
+  echo "# x" > "$dyn/tenant-domains.yml"
+  "${as_root[@]}" chown 5000:5001 "$dyn/tenant-domains.yml"
+  "${as_root[@]}" chgrp 5001 "$dyn" "$dyn/security.yml"
+  "${as_root[@]}" chmod 0640 "$dyn/security.yml"
+  "${as_root[@]}" chmod 0660 "$dyn/tenant-domains.yml"
+  "${as_root[@]}" chmod 3770 "$dyn"
+  dir_ok() { "${as_root[@]}" bash -c "$(declare -f traefik_dynamic_dir_ok); traefik_dynamic_dir_ok '$dyn'"; }
+  dir_ok || fail "gehärtetes Verzeichnis gilt nicht als ok"
+  "${as_root[@]}" chown 0:5001 "$dyn/tenant-domains.yml"
+  dir_ok && fail "tenant-domains.yml mit falschem Besitzer gilt als ok"
+  "${as_root[@]}" chown 5000:5001 "$dyn/tenant-domains.yml"
+  "${as_root[@]}" touch "$dyn/tenant-domains.yml.12.abcd.tmp"
+  dir_ok || fail "frische .tmp-Datei (laufendes Schreiben) gilt als Fehler"
+  "${as_root[@]}" touch -d '-1 hour' "$dyn/tenant-domains.yml.12.abcd.tmp"
+  dir_ok && fail "verwaiste .tmp-Datei gilt als ok"
+  "${as_root[@]}" rm -f "$dyn/tenant-domains.yml.12.abcd.tmp"
+  # Reparatur über den Dateideskriptor: fremder Besitzer wird 5000:5001/0660 ...
+  "${as_root[@]}" chown 0:0 "$dyn/tenant-domains.yml"
+  "${as_root[@]}" chmod 0644 "$dyn/tenant-domains.yml"
+  "${as_root[@]}" python3 -c "$TRAEFIK_ROUTING_FILE_FIX" "$dyn" > /dev/null
+  [ "$(stat -c '%u:%g %a' "$dyn/tenant-domains.yml")" = "5000:5001 660" ] || fail "Besitzer/Rechte nicht repariert"
+  dir_ok || fail "nach Reparatur nicht ok"
+  # ... und ein Symlink (Rennen gegen die Härtung) wird entfernt, ohne dem Ziel zu folgen
+  echo "# geheim" > "$dyn/admin-gate.yml"
+  "${as_root[@]}" chown 0:5001 "$dyn/admin-gate.yml"
+  "${as_root[@]}" chmod 0640 "$dyn/admin-gate.yml"
+  "${as_root[@]}" rm -f "$dyn/tenant-domains.yml"
+  "${as_root[@]}" ln -s admin-gate.yml "$dyn/tenant-domains.yml"
+  "${as_root[@]}" python3 -c "$TRAEFIK_ROUTING_FILE_FIX" "$dyn" > /dev/null
+  [ ! -e "$dyn/tenant-domains.yml" ] && [ ! -L "$dyn/tenant-domains.yml" ] || fail "Symlink tenant-domains.yml nicht entfernt"
+  [ "$(stat -c '%u:%g %a' "$dyn/admin-gate.yml")" = "0:5001 640" ] || fail "Symlink-Ziel admin-gate.yml wurde verändert"
+  "${as_root[@]}" rm -rf "$dyn"
+  echo "traefik dynamic owner: ok"
+else
+  echo "traefik dynamic owner: übersprungen (weder root noch sudo)"
+fi
+# shellcheck disable=SC2034  # von warn_dev_compose_traces gelesen
+PROJECT_DIR="$work"
+[ -z "$(warn_dev_compose_traces 2>&1)" ] || fail "Warnung ohne Dev-Spuren"
+mkdir -p "$work/backend/traefik_dynamic" "$work/backend/storage-local"
+out="$(warn_dev_compose_traces 2>&1)"
+[[ "$out" == *"Dev-Compose auf diesem Host gestartet?"* && "$out" == *backend/traefik_dynamic* && "$out" == *backend/storage-local* ]] \
+  || fail "Warnung zu Dev-Spuren fehlt: $out"
+grep -q '^  warn_dev_compose_traces$' scripts/deploy.sh || fail "warn_dev_compose_traces wird nicht aufgerufen"
+echo "dev compose traces: ok"
+
+# 1.10.2: Workaround TRUSTED_PROXY_HOSTS=traefik,admin-frontend ergibt eine Warnung mit Bereinigungsbefehl
+out="$(unset TRUSTED_PROXY_HOSTS ADMIN_FRONTEND_HOSTS; warn_admin_frontend_trusted_proxy 2>&1)"
+[ -z "$out" ] || fail "Warnung mit Standardwerten: $out"
+# shellcheck disable=SC2034  # von warn_admin_frontend_trusted_proxy gelesen
+out="$(TRUSTED_PROXY_HOSTS=traefik,admin-frontend; unset ADMIN_FRONTEND_HOSTS; warn_admin_frontend_trusted_proxy 2>&1)"
+[[ "$out" == *"WARNUNG: TRUSTED_PROXY_HOSTS enthält Admin-Frontends: admin-frontend"* && "$out" == *"s/^TRUSTED_PROXY_HOSTS=.*/TRUSTED_PROXY_HOSTS=traefik/"* ]] \
+  || fail "Workaround nicht gemeldet: $out"
+# shellcheck disable=SC2034  # von warn_admin_frontend_trusted_proxy gelesen
+out="$(TRUSTED_PROXY_HOSTS=traefik,admin-frontend ADMIN_FRONTEND_HOSTS=''; warn_admin_frontend_trusted_proxy 2>&1)"
+[ -z "$out" ] || fail "Warnung, obwohl ADMIN_FRONTEND_HOSTS bewusst leer ist: $out"
+grep -q '^  warn_admin_frontend_trusted_proxy$' scripts/deploy.sh || fail "warn_admin_frontend_trusted_proxy wird nicht aufgerufen"
+echo "trusted proxy workaround warning: ok"

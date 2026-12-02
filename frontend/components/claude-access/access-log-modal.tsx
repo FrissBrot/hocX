@@ -84,6 +84,8 @@ export function AccessLogModal({
   }
 
   function outcomeLabel(entry: ClaudeAccessLogEntry) {
+    // «Ausgelastet» ist kein erreichtes Limit, sondern vorübergehend (1.10.2): nur den Grund zeigen
+    if (entry.deny_reason === "busy") return t("denyReasons.busy");
     const label = t(`outcome.${entry.outcome}`);
     if (!entry.deny_reason) return label;
     const reason = t.has(`denyReasons.${entry.deny_reason}`) ? t(`denyReasons.${entry.deny_reason}`) : null;

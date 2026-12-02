@@ -3,11 +3,11 @@
 Grundlage ist die Dateiliste der App (``FileService.list_tenant_files`` mit ``exclude_images``: nur
 Dokumente, keine Fotos/Videos) mit dem gekürzten Benutzer - gleiche Reichweite («nur zugewiesene»
 Abgaben), gleiche Protokollregel, verschärft auf abgeschlossene Protokolle. Dazu die Filter der
-Verbindung (Quellen, Tags, Zeitraum, Einzelauswahl).
+Verbindung (Quellen, Tags, Zeitraum, Einzelauswahl). Cloud-Importe (Google, Microsoft, Dropbox,
+WebDAV) sind standardmässig blockiert; die Verbindung kann sie ausdrücklich freigeben (1.10.2).
 
 Nie dabei:
 - Protokoll-PDF-Exporte (Quelle ``protocol_export``, enthalten je nach Sicht Bussen/Kontostände),
-- Dateien aus Cloud-Importen (Google, Microsoft, Dropbox, WebDAV - Datenschutzerklärung, Plan 0.3),
 - Dateien, die der Virenscan nicht freigegeben hat,
 - Originaldateien als Binärdaten: Claude bekommt nur den extrahierten Text (Plan 5).
 """
@@ -80,7 +80,8 @@ def _filters(db: Session, principal: Principal, args: SearchArgs) -> dict | None
         "date_to": date_to,
         "connector_scope": ConnectorPhotoScope(sources=sources, tags_any=tuple(files.tags_any),
                                                file_ids=() if files.all_files else tuple(files.file_ids),
-                                               submission_assignment_ids=assignment_ids, unrestricted=bool(files.all_files)),
+                                               submission_assignment_ids=assignment_ids, unrestricted=bool(files.all_files),
+                                               exclude_cloud_imports=files.exclude_cloud_imports),
     }
 
 
@@ -114,14 +115,14 @@ def verify(db: Session, principal: Principal, ids: list[uuid.UUID]) -> set[uuid.
 register_verifier("files", verify)
 
 
-def all_selectable(db: Session, user, file_ids: list[uuid.UUID]) -> bool:
+def all_selectable(db: Session, user, file_ids: list[uuid.UUID], *, exclude_cloud_imports: bool = True) -> bool:
     """Beim Speichern: jede einzeln gewählte Datei ist ein für den gekürzten Benutzer lesbares
     Dokument einer wählbaren Quelle (kein Existenz-Orakel für fremde IDs, Security-Review 1.8 N4)."""
     unique = list(dict.fromkeys(file_ids))
     items = _file_service().list_tenant_files(
         db, user.current_tenant_id, skip=0, limit=len(unique), file_ids=unique, **_base_filters(db, user),
         # Einschränkung kommt über file_ids oben, nicht über den Bereich
-        connector_scope=ConnectorPhotoScope(sources=FILE_SOURCES, unrestricted=True),
+        connector_scope=ConnectorPhotoScope(sources=FILE_SOURCES, unrestricted=True, exclude_cloud_imports=exclude_cloud_imports),
     )
     return {item.id for item in items} == set(unique)
 
