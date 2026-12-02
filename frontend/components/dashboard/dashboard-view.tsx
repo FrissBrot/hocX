@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { fineTypeLabels } from "@/lib/constants/fine-types";
 import { formatDate, formatMoney } from "@/lib/utils/format";
-import type { AttendanceFineListItem, NextSessionAttendanceEntry, NextSessionInfo, OpenFinesSummary, TodoListItem } from "@/types/api";
+import type { AttendanceFineListItem, NextSessionAttendanceEntry, NextSessionInfo, OpenFinesSummary, SetupState, TodoListItem } from "@/types/api";
 
 import { groupAgenda, type AgendaItem, type AgendaKind } from "./dashboard-agenda";
 import { DashboardHeaderKpis } from "./dashboard-header-kpis";
@@ -30,6 +30,8 @@ type Props = {
   access: DashboardAccess;
   hasProtocols: boolean;
   userName?: string;
+  /** GET /api/setup, serverseitig vorgeladen (Einrichtungskarte); null = Karte lädt selbst */
+  setupState?: SetupState | null;
 };
 
 // Dashboard v2: links die nächste Sitzung mit Anwesenheit und die Agenda, rechts Pendenzen,
@@ -129,7 +131,7 @@ function CardHeader({ title, badge, href, linkLabel }: { title: string; badge?: 
   );
 }
 
-export function DashboardView({ todos, fines, fineSummary = null, upcomingSessions, access, hasProtocols, userName }: Props) {
+export function DashboardView({ todos, fines, fineSummary = null, upcomingSessions, access, hasProtocols, userName, setupState = null }: Props) {
   const t = useTranslations("dashboard");
   const locale = useLocale();
   const router = useRouter();
@@ -240,7 +242,7 @@ export function DashboardView({ todos, fines, fineSummary = null, upcomingSessio
     <div className="dashboard-page">
       {header}
       {/* Einrichtung (1.11): Karte nur, solange das Backend sie sichtbar meldet */}
-      <SetupCard />
+      <SetupCard initialState={setupState} />
       <div className="dashboard-columns">
         <div className="dashboard-column">
           {hero}

@@ -20,7 +20,7 @@ import { Modal } from "@/components/ui/modal";
 import { fineTypeLabels } from "@/lib/constants/fine-types";
 import { useCycleOptions } from "@/lib/hooks/use-cycle-options";
 import { useTagConfig } from "@/lib/hooks/use-tag-config";
-import type { AttendanceFineListItem, NextSessionInfo, OpenFinesSummary, TodoListItem } from "@/types/api";
+import type { AttendanceFineListItem, NextSessionInfo, OpenFinesSummary, SetupState, TodoListItem } from "@/types/api";
 import { formatMoney } from "@/lib/utils/format";
 
 import { DashboardAccess, dashboardPermissions } from "@/components/dashboard/dashboard-permissions";
@@ -40,6 +40,7 @@ export function MobileDashboard({
   upcomingSessions,
   access,
   hasProtocols,
+  setupState = null,
 }: {
   todos: TodoListItem[];
   fines: AttendanceFineListItem[];
@@ -47,6 +48,8 @@ export function MobileDashboard({
   upcomingSessions: NextSessionInfo[];
   access: DashboardAccess;
   hasProtocols: boolean;
+  /** GET /api/setup, serverseitig vorgeladen (Einrichtungskarte) */
+  setupState?: SetupState | null;
 }) {
   const t = useTranslations("mobile");
   const tDashboard = useTranslations("dashboard");
@@ -104,7 +107,7 @@ export function MobileDashboard({
         <h1 className="mobile-page-title">{t("dashboard.greeting", { name: firstName })}</h1>
       </div>
 
-      <SetupCard variant="mobile" />
+      <SetupCard variant="mobile" initialState={setupState} />
 
       {!hasProtocols && !protocol ? (
         <MobileEmpty title={tDashboard("emptyTitle")} hint={t("dashboard.emptyHint")} />

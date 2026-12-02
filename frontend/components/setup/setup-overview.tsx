@@ -126,7 +126,7 @@ export function SetupOverview({ initialState = null, personal = false, showTeam 
       const date = formatDate(step.set_at);
       return step.set_by ? t("setBy", { name: step.set_by, date }) : t("setAt", { date });
     }
-    if (step.source === "derived" && step.detail && typeof step.detail.count === "number") {
+    if (step.source === "derived" && step.detail && typeof step.detail.count === "number" && step.detail.count > 0) {
       return t("detailCount", { count: step.detail.count });
     }
     return step.source ? t(`source.${step.source}`) : null;

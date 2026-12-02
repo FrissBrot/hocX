@@ -8,6 +8,43 @@ import { messages, setCard, setMode, setStep, setupState, shoot } from "./setup-
 // Screenshots hell/dunkel bei 1440 und 390 px.
 test.use({ storageState: authFiles.admin });
 
+// Bestandsverein (Modus «card», Plan §6): kein Assistent, nur die Karte mit Links direkt auf die
+// Seiten der Funktionen. Hier statt in setup-legacy.spec.ts: beide Tests ändern Modus und Karte
+// desselben Admins und dürfen nicht parallel in zwei Workern laufen (Dateien laufen parallel).
+for (const width of [1440, 390]) {
+  test(`Karte statt Assistent (${width} px)`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width, height: width > 640 ? 900 : 844 });
+    await page.goto("/");
+    const status = await setMode(page.request, "card");
+    test.skip(status !== 200, "E2E-Mandant ist im Assistenten ohne angenommenen AVV");
+    await setCard(page.request, false);
+    const state = await setupState(page.request);
+    test.skip(!state.card.visible, "keine offenen Schritte im E2E-Mandanten");
+
+    const so = await messages(page, "setupOverview");
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/$/);
+    const card = page.getByRole("region", { name: so.card.titleAdmin });
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    const links = card.getByRole("link", { name: new RegExp(`^${so.card.doNow}:`) });
+    expect(await links.count()).toBeGreaterThan(0);
+    for (const href of await links.evaluateAll((items) => items.map((item) => item.getAttribute("href")))) {
+      expect(href).not.toMatch(/^\/setup/);
+    }
+    await shoot(page, "karte", width);
+
+    // Ausblenden per Tastatur mit Rückfrage, danach wieder einblenden (API)
+    await card.getByRole("button", { name: so.card.hide }).focus();
+    await page.keyboard.press("Enter");
+    const confirm = page.getByRole("alertdialog");
+    await confirm.getByRole("button", { name: so.card.hide }).focus();
+    await page.keyboard.press("Enter");
+    await expect(card).toHaveCount(0);
+    await setCard(page.request, false);
+  });
+}
+
 for (const width of [1440, 390]) {
   test(`Einrichtung: Filter, nicht nötig, doch erledigen, ausblenden (${width} px)`, async ({ page }) => {
     test.setTimeout(120_000);
