@@ -18,7 +18,7 @@ vi.mock("@/components/security/totp-qr-code", () => ({
 }));
 
 import { RemindersWizard } from "@/components/connections/reminders-wizard";
-import { detectDevice, tokenFromHash, type CalDavConnection, type CalDavCredentials } from "@/lib/caldav";
+import { detectDevice, fetchedSinceSecret, tokenFromHash, type CalDavConnection, type CalDavCredentials } from "@/lib/caldav";
 
 function connection(overrides: Partial<CalDavConnection> = {}): CalDavConnection {
   return {
@@ -57,15 +57,16 @@ function credentials(overrides: Partial<CalDavConnection> = {}): CalDavCredentia
   };
 }
 
-function renderWizard(onCreated = vi.fn(), mfaActive = false, onUseSubscription?: () => void) {
+function renderWizard(onCreated = vi.fn(), mfaActive = false, onUseSubscription?: () => void, writePolicy: "allowed" | "blocked" | "no_permission" | null = null, onClose = vi.fn()) {
   render(
     <RemindersWizard
       open
+      writePolicy={writePolicy}
       tenantName="Verein"
       tagOptions={["Lager", "Vorstand"]}
       eventTagOptions={["Lager", "Anlass"]}
       mfaActive={mfaActive}
-      onClose={vi.fn()}
+      onClose={onClose}
       onCreated={onCreated}
       onUseSubscription={onUseSubscription}
     />,
@@ -108,14 +109,14 @@ describe("RemindersWizard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
     // Schritt 2: beide vorausgewählt, Fokus auf der Überschrift
     expect(screen.getByRole("heading", { name: "Was soll auf dem Gerät erscheinen?" })).toHaveFocus();
-    expect(screen.getByRole("switch", { name: /^Termine/ })).toBeChecked();
-    expect(screen.getByRole("switch", { name: /^Pendenzen/ })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /^Termine/ })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /^Pendenzen/ })).toBeChecked();
 
     fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
     // Schritt 3: Optionen beider Sammlungen mit Standards
     expect(screen.getByText("Schritt 3 von 4")).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: /Ferien & Feiertage/ })).not.toBeChecked();
-    expect(screen.getByLabelText("Welche Pendenzen")).toHaveValue("mine");
+    expect(screen.getByRole("radio", { name: /^Nur meine Pendenzen/ })).toBeChecked();
 
     fireEvent.click(screen.getByRole("button", { name: "Einrichten" }));
     await waitFor(() => expect(api.createCalDavConnection).toHaveBeenCalled());
@@ -142,8 +143,8 @@ describe("RemindersWizard", () => {
   it("verlangt Termine oder Pendenzen und lässt «Zurück» zu", () => {
     renderWizard();
     fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
-    fireEvent.click(screen.getByRole("switch", { name: /^Termine/ }));
-    fireEvent.click(screen.getByRole("switch", { name: /^Pendenzen/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /^Termine/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /^Pendenzen/ }));
     expect(screen.getByText("Wähle mindestens Termine oder Pendenzen.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Weiter" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Zurück" }));
@@ -154,9 +155,9 @@ describe("RemindersWizard", () => {
     api.createCalDavConnection.mockResolvedValue(credentials({ include_todos: false }));
     renderWizard();
     fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
-    fireEvent.click(screen.getByRole("switch", { name: /^Pendenzen/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /^Pendenzen/ }));
     fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
-    expect(screen.queryByLabelText("Welche Pendenzen")).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: /^Nur meine Pendenzen/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("switch", { name: /Ferien & Feiertage/ }));
     fireEvent.click(screen.getByRole("button", { name: "Einrichten" }));
     await waitFor(() => expect(api.createCalDavConnection).toHaveBeenCalled());
@@ -169,9 +170,9 @@ describe("RemindersWizard", () => {
     const form = screen.getByLabelText(/Name des Geräts/).closest("form") as HTMLFormElement;
     fireEvent.submit(form);
     expect(screen.getByRole("heading", { name: "Was soll auf dem Gerät erscheinen?" })).toHaveFocus();
-    fireEvent.submit(screen.getByRole("switch", { name: /^Termine/ }).closest("form") as HTMLFormElement);
+    fireEvent.submit(screen.getByRole("checkbox", { name: /^Termine/ }).closest("form") as HTMLFormElement);
     expect(screen.getByRole("heading", { name: "Optionen" })).toHaveFocus();
-    fireEvent.submit(screen.getByLabelText("Welche Pendenzen").closest("form") as HTMLFormElement);
+    fireEvent.submit(screen.getByRole("heading", { name: "Optionen" }).closest("form") as HTMLFormElement);
     await waitFor(() => expect(api.createCalDavConnection).toHaveBeenCalled());
   });
 
@@ -239,17 +240,72 @@ describe("RemindersWizard", () => {
     });
     expect(await screen.findByText(/das Gerät hat abgerufen/)).toBeInTheDocument();
     expect(onCreated).toHaveBeenLastCalledWith(expect.objectContaining({ last_accessed_at: "2026-11-29T10:03:00Z" }));
+    // Nach dem ersten Abruf: «Weiter» zum Abschluss mit dem, was jetzt auf dem Gerät steht
+    fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
+    expect(screen.getByRole("heading", { name: "Fertig eingerichtet" })).toHaveFocus();
+    expect(screen.getByText("hocX – Termine (Verein)")).toBeInTheDocument();
+    expect(screen.getByText("hocX – Pendenzen (Verein)")).toBeInTheDocument();
+    expect(screen.getByText(/Alles ist nur zum Anschauen/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fertig" })).toBeInTheDocument();
+  });
+
+  it("vor dem ersten Abruf: «Später fertigstellen» schliesst", async () => {
+    const onClose = vi.fn();
+    api.createCalDavConnection.mockResolvedValue(credentials());
+    renderWizard(vi.fn(), false, undefined, null, onClose);
+    setUpWithDefaults();
+    expect(await screen.findByText(/Warte auf das Gerät/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Weiter" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Später fertigstellen" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("zeigt den Fortschritt und wie viel zurzeit passt", async () => {
+    renderWizard();
+    expect(screen.getByRole("progressbar", { name: "Schritt 1 von 4" })).toHaveAttribute("aria-valuenow", "1");
+    fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
+    expect(screen.getByRole("progressbar", { name: "Schritt 2 von 4" })).toHaveAttribute("aria-valuenow", "2");
+    expect(await screen.findByText("Zurzeit passen 7 Termine und 4 Pendenzen.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: /^Termine/ }));
+    expect(screen.getByText("Zurzeit passen 4 Pendenzen.")).toBeInTheDocument();
   });
 
   it("übernimmt Optionen der Pendenzen", async () => {
     api.createCalDavConnection.mockResolvedValue(credentials());
     renderWizard();
     toOptions();
-    fireEvent.change(screen.getByLabelText("Welche Pendenzen"), { target: { value: "all" } });
+    fireEvent.click(screen.getByRole("radio", { name: /^Alle Pendenzen, die ich sehe/ }));
     fireEvent.click(screen.getByRole("switch", { name: /Abhaken in der App/ }));
     fireEvent.click(screen.getByRole("button", { name: "Einrichten" }));
     await waitFor(() => expect(api.createCalDavConnection).toHaveBeenCalled());
     expect(api.createCalDavConnection.mock.calls[0][0]).toMatchObject({ todo_scope: "all", allow_complete: true });
+  });
+});
+
+describe("Abhaken je nach Berechtigung", () => {
+  it("vom Verein gesperrt: Schloss statt Schalter, angelegt wird nur zum Anschauen", async () => {
+    api.createCalDavConnection.mockResolvedValue(credentials());
+    renderWizard(vi.fn(), true, undefined, "blocked");
+    toOptions();
+    expect(screen.queryByRole("switch", { name: /Abhaken in der App/ })).not.toBeInTheDocument();
+    expect(screen.getByText("Deine Organisation erlaubt kein Abhaken aus Kalender-Apps.")).toBeInTheDocument();
+    expect(screen.getByText("Nur anschauen")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Einrichten" }));
+    await waitFor(() => expect(api.createCalDavConnection).toHaveBeenCalled());
+    expect(api.createCalDavConnection.mock.calls[0][0]).toMatchObject({ allow_complete: false });
+  });
+
+  it("ohne Berechtigung: eigener Grund", () => {
+    renderWizard(vi.fn(), false, undefined, "no_permission");
+    toOptions();
+    expect(screen.getByText("Du darfst in hocX keine Pendenzen erledigen.")).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: /Abhaken in der App/ })).not.toBeInTheDocument();
+  });
+
+  it("erlaubt: Schalter, Standard aus", () => {
+    renderWizard(vi.fn(), false, undefined, "allowed");
+    toOptions();
+    expect(screen.getByRole("switch", { name: /Abhaken in der App/ })).not.toBeChecked();
   });
 });
 
@@ -258,14 +314,14 @@ describe("Hinweis zweiter Faktor", () => {
     api.createCalDavConnection.mockResolvedValue(credentials());
     renderWizard(vi.fn(), true);
     toOptions();
-    fireEvent.change(screen.getByLabelText("Welche Pendenzen"), { target: { value: "all" } });
+    fireEvent.click(screen.getByRole("radio", { name: /^Alle Pendenzen, die ich sehe/ }));
     expect(screen.queryByText(/ersetzt das Gerätepasswort/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("switch", { name: /Abhaken in der App/ }));
     expect(screen.getByText(/ersetzt das Gerätepasswort/)).toBeInTheDocument();
     const restrict = screen.getByRole("button", { name: "Empfohlene Einschränkung übernehmen" });
     fireEvent.click(restrict);
-    expect(screen.getByLabelText("Welche Pendenzen")).toHaveValue("mine");
+    expect(screen.getByRole("radio", { name: /^Nur meine Pendenzen/ })).toBeChecked();
     // Bei «meine Pendenzen» bleibt der Hinweis, der Knopf verschwindet
     expect(screen.getByText(/ersetzt das Gerätepasswort/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Empfohlene Einschränkung übernehmen" })).not.toBeInTheDocument();
@@ -290,6 +346,12 @@ describe("caldav helpers", () => {
     expect(detectDevice("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5)).toBe("iphone");
     expect(detectDevice("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 0)).toBe("mac");
     expect(detectDevice("Mozilla/5.0 (Linux; Android 14)")).toBe("other");
+  });
+
+  it("zählt nur Abrufe mit dem aktuellen Passwort als «erkannt»", () => {
+    expect(fetchedSinceSecret({ last_accessed_at: null, secret_created_at: "2026-11-29T10:00:00Z" })).toBe(false);
+    expect(fetchedSinceSecret({ last_accessed_at: "2026-11-29T09:00:00Z", secret_created_at: "2026-11-29T10:00:00Z" })).toBe(false);
+    expect(fetchedSinceSecret({ last_accessed_at: "2026-11-29T10:05:00Z", secret_created_at: "2026-11-29T10:00:00Z" })).toBe(true);
   });
 
   it("liest nur gültige Tickets aus dem Fragment", () => {

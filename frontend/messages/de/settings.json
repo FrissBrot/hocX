@@ -68,7 +68,9 @@
       },
       "columnNotification": "Benachrichtigung",
       "columnEmail": "E-Mail",
-      "alwaysTitle": "Immer per E-Mail"
+      "alwaysTitle": "Immer per E-Mail",
+      "always": "Immer",
+      "alwaysRow": "Sicherheitshinweise"
     }
   },
   "logoutFailed": "Abmelden fehlgeschlagen. Bitte erneut versuchen.",
@@ -276,6 +278,11 @@
       "deleteTitle": "Konto löschen",
       "deleteText": "Dein Konto gehört zu {tenant}. Möchtest du es löschen lassen, wende dich an die Verwaltung deiner Organisation.",
       "deleteTextNoTenant": "Möchtest du dein Konto löschen lassen, wende dich an die Verwaltung deiner Organisation."
+    },
+    "mobile": {
+      "back": "Profil",
+      "activeCount": "{count} aktiv",
+      "accountTitle": "Angaben"
     }
   },
   "legalNotice": {

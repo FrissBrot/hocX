@@ -59,9 +59,9 @@ test.describe("Termine und Pendenzen auf dem Gerät", () => {
     // Schritt 2 per Enter im Formular: Termine und Pendenzen vorausgewählt, Leertaste schaltet
     await page.keyboard.press("Enter");
     await expect(dialog.getByRole("heading", { name: "Was soll auf dem Gerät erscheinen?" })).toBeFocused();
-    const events = dialog.getByRole("switch", { name: /^Termine/ });
+    const events = dialog.getByRole("checkbox", { name: /^Termine/ });
     await expect(events).toBeChecked();
-    await expect(dialog.getByRole("switch", { name: /^Pendenzen/ })).toBeChecked();
+    await expect(dialog.getByRole("checkbox", { name: /^Pendenzen/ })).toBeChecked();
     await events.focus();
     await page.keyboard.press("Space");
     await expect(events).not.toBeChecked();
@@ -268,7 +268,8 @@ test.describe("Screenshots Verbindungen", () => {
 
   test("Light/Dark × 1440/390", async ({ browser }) => {
     for (const scheme of ["light", "dark"] as const) {
-      for (const width of [1440, 390]) {
+      // 390 px: Assistent auf dem Smartphone in profile-mobile.spec.ts (1.11)
+      for (const width of [1440]) {
         const context = await browser.newContext({ storageState: "e2e/.auth/admin.json", colorScheme: scheme, viewport: { width, height: width > 600 ? 900 : 844 } });
         const page = await context.newPage();
         await page.goto(CONNECTIONS_PATH);
@@ -289,7 +290,7 @@ test.describe("Screenshots Verbindungen", () => {
         await expect(dialog.getByRole("heading", { name: "Auf dem iPhone oder iPad einrichten" })).toBeVisible();
         await page.waitForTimeout(300);
         await page.screenshot({ path: `${shotsDir}/wizard-setup-${scheme}-${width}.png`, fullPage: false });
-        await dialog.getByRole("button", { name: "Fertig" }).click();
+        await dialog.getByRole("button", { name: "Später fertigstellen" }).click();
 
         const list = (await (await page.request.get("/api/caldav-connections")).json()) as { id: string; name: string }[];
         for (const item of list.filter((entry) => entry.name.startsWith("Screenshot "))) {

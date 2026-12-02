@@ -30,6 +30,7 @@ from app.schemas.caldav import (
     CalDavPreview,
     CalDavPreviewRead,
     CalDavTenantSettings,
+    CalDavWritePolicy,
 )
 from app.services.audit_service import AuditService
 from app.services.caldav import connections, profile, profile_download
@@ -206,6 +207,19 @@ def _tenant(db: Session, user: CurrentUser) -> Tenant:
     if tenant is None:
         raise HTTPException(status_code=404, detail="Tenant not found")
     return tenant
+
+
+@router.get("/caldav-write-policy", response_model=CalDavWritePolicy)
+def get_caldav_write_policy(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Abhaken für ein neues Gerät (Assistent, Schritt «Optionen»): Vereinssperre und eigene Berechtigung,
+    ohne die Vereinseinstellung selbst (settings.manage) offenzulegen - dieselbe Angabe steht nach dem
+    Anlegen als ``write_state`` an jeder Verbindung."""
+    require_permission(user, P.MEETINGS_READ)
+    if user.current_tenant_id is None or not connections.tenant_write_allowed(db, user.current_tenant_id):
+        return CalDavWritePolicy(write_policy="blocked")
+    if not connections.can_user_complete(user):
+        return CalDavWritePolicy(write_policy="no_permission")
+    return CalDavWritePolicy(write_policy="allowed")
 
 
 @router.get("/caldav-settings", response_model=CalDavTenantSettings)

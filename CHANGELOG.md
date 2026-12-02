@@ -8,6 +8,25 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Mein Profil auf dem Smartphone:** Auf Handy und Tablet ist «Mein Profil» jetzt ein Einstieg mit
+  Person und allen Bereichen als Liste (Angaben, Benachrichtigungen, Sicherheit, Verbindungen, Meine
+  Daten), «Abmelden» ganz unten. Jeder Bereich ist ein eigener Bildschirm mit «‹ Profil»; erreichbar
+  auch über die Profilkarte unter «Mehr». Am Computer bleibt die Profilseite unverändert.
+- **Verbindungen auf dem Smartphone:** oben, was aktiv ist (Geräte, Kalender-Abos, Claude) mit
+  Zustand und letztem Abruf, darunter, was sich einrichten lässt. Ein Gerät öffnet eine eigene
+  Ansicht mit Inhalt, Optionen, neuem Passwort und Widerrufen (Rückfrage als Blatt von unten).
+
+### Geändert
+
+- **Assistent «Termine und Pendenzen auf dem Gerät»:** Fortschrittsbalken, Gerät und Inhalt als
+  Karten (dieses Gerät vorgewählt), Anzahl der passenden Termine und Pendenzen, Umfang als Auswahl,
+  Abhaken mit Schloss, wenn die Organisation es sperrt oder die Person keine Pendenzen erledigen darf
+  (neu `GET /api/caldav-write-policy`, Recht `meetings.read`), «Später fertigstellen» bis zum ersten
+  Abruf und danach eine Abschlussseite, was jetzt auf dem Gerät steht. Auf dem Smartphone als ganzer
+  Bildschirm.
+
 ## [1.10.1] - 2026-12-02
 
 ### Wichtig beim Update

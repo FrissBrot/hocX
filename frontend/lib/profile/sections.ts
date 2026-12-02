@@ -4,6 +4,9 @@
 // (/connections, next.config.mjs leitet dauerhaft weiter).
 
 export const PROFILE_HREF = "/profile";
+/** 1.11: «Angaben» als eigener Bildschirm auf dem Smartphone (/profile ist dort der Einstieg mit
+ * allen Bereichen). Am Computer zeigt die Adresse dasselbe wie /profile. */
+export const PROFILE_ACCOUNT_HREF = `${PROFILE_HREF}/account`;
 
 export type ProfileSection = "profile" | "notifications" | "security" | "connections" | "data";
 

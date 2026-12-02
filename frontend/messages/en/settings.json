@@ -68,7 +68,9 @@
       },
       "columnNotification": "Notification",
       "columnEmail": "Email",
-      "alwaysTitle": "Always by email"
+      "alwaysTitle": "Always by email",
+      "always": "Always",
+      "alwaysRow": "Security notices"
     }
   },
   "logoutFailed": "Logout failed. Please try again.",
@@ -276,6 +278,11 @@
       "deleteTitle": "Delete account",
       "deleteText": "Your account belongs to {tenant}. If you want it deleted, contact the administrators of your organisation.",
       "deleteTextNoTenant": "If you want your account deleted, contact the administrators of your organisation."
+    },
+    "mobile": {
+      "back": "Profile",
+      "activeCount": "{count} active",
+      "accountTitle": "Details"
     }
   },
   "legalNotice": {

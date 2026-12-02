@@ -54,6 +54,13 @@ class CalDavPreviewRead(BaseModel):
     count: int
 
 
+class CalDavWritePolicy(BaseModel):
+    """Darf ein neues Gerät Pendenzen abhaken? ``allowed`` | ``blocked`` (Verein sperrt) |
+    ``no_permission`` (Person darf in hocX keine Pendenzen erledigen). Für den Assistenten vor dem
+    Anlegen - nach dem Anlegen steht dasselbe als ``write_state`` an der Verbindung."""
+    write_policy: Literal["allowed", "blocked", "no_permission"]
+
+
 class CalDavConnectionRead(BaseModel):
     id: uuid.UUID
     name: str

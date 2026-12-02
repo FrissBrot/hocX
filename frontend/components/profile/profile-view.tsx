@@ -9,11 +9,13 @@ import { NotificationPreferencesPanel } from "@/components/notifications/notific
 import { ProfileAccountSection } from "@/components/profile/profile-account-section";
 import { ProfileDataSection } from "@/components/profile/profile-data-section";
 import { ProfileIcon, type ProfileIconName } from "@/components/profile/profile-icons";
+import { ProfileMobileView } from "@/components/profile/profile-mobile";
 import { ProfileSecuritySection } from "@/components/profile/profile-security-section";
 import { Badge } from "@/components/ui/badge";
 import { DocsLink } from "@/components/ui/help-popover";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useShellAccount } from "@/contexts/shell-account-context";
+import { useContentIsMobile } from "@/lib/hooks/use-is-mobile";
 import { rolesLabel } from "@/lib/permissions";
 import { PROFILE_SECTIONS, type ProfileSection } from "@/lib/profile/sections";
 import type { NotificationPreferences, SessionInfo, UserSummary } from "@/types/api";
@@ -28,6 +30,8 @@ const SECTION_ICONS: Record<ProfileSection, ProfileIconName> = {
 
 type Props = {
   section: ProfileSection;
+  /** /profile/account: auf dem Smartphone der Bildschirm «Angaben», am Computer wie /profile */
+  account?: boolean;
   session: SessionInfo;
   /** GET /api/users/me (Vor-/Nachname, Rollen, Eintritt, MFA-Status); null, wenn nicht ladbar */
   me: UserSummary | null;
@@ -48,11 +52,12 @@ export function profileInitials(first: string | null | undefined, last: string |
  * früheren Profil-Dialog mit Reitern; alle Funktionen von dort stehen in den Bereichen.
  * 1.9.1: Bereich «Verbindungen» (Inhalt kommt als `children` von der Route).
  */
-export function ProfileView({ section, session, me, notifications, children }: Props) {
+export function ProfileView({ section, account: accountScreen = false, session, me, notifications, children }: Props) {
   const t = useTranslations("settings.profilePage");
   const tNav = useTranslations("nav");
   const confirm = useConfirm();
   const account = useShellAccount();
+  const mobile = useContentIsMobile();
   const user = session.user;
   const displayName = me?.display_name ?? user?.display_name ?? "";
   const email = me?.email ?? user?.email ?? "";
@@ -84,12 +89,37 @@ export function ProfileView({ section, session, me, notifications, children }: P
       ? { variant: "warning" as const, label: t("hero.mfaMissing") }
       : { variant: "neutral" as const, label: t("hero.mfaOff") };
 
+  const initials = profileInitials(me?.first_name ?? user?.first_name, me?.last_name ?? user?.last_name, displayName);
+
+  // Smartphone/Tablet (1.11, Design «hocX Profil Mobile»): Einstieg mit Liste, Bereiche als Bildschirme
+  if (mobile) {
+    return (
+      <ProfileMobileView
+        section={section}
+        hub={section === "profile" && !accountScreen}
+        session={session}
+        me={me}
+        notifications={notifications}
+        initials={initials}
+        displayName={displayName}
+        email={email}
+        tenantName={tenantName}
+        roles={roles}
+        mfaBadge={mfaBadge}
+        mailOff={mailOff}
+        onLogout={account ? () => void logout() : null}
+      >
+        {children}
+      </ProfileMobileView>
+    );
+  }
+
   return (
     <div className="profile-page">
       <section className="profile-hero" aria-label={t("hero.label")}>
         <div className="profile-hero-band" aria-hidden="true" />
         <div className="profile-hero-body">
-          <span className="profile-avatar" aria-hidden="true">{profileInitials(me?.first_name ?? user?.first_name, me?.last_name ?? user?.last_name, displayName)}</span>
+          <span className="profile-avatar" aria-hidden="true">{initials}</span>
           <div className="profile-hero-text">
             <h1 className="profile-hero-name">{displayName}</h1>
             <div className="profile-hero-meta">

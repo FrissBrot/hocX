@@ -29,7 +29,8 @@ async function messages(page: Page) {
   return { nav: await read("nav"), settings: await read("settings"), security: await read("security") };
 }
 
-for (const width of [1440, 390]) {
+// 390 px: eigener Ablauf «Mein Profil» auf dem Smartphone (profile-mobile.spec.ts, 1.11)
+for (const width of [1440]) {
   test(`Profilseite: Bereiche, Darstellung, Sprache, Sicherheit (${width} px)`, async ({ page }) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width, height: width > 640 ? 900 : 844 });

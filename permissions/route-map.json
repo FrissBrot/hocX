@@ -1493,6 +1493,12 @@
         "settings.manage"
       ]
     },
+    "GET /api/caldav-write-policy": {
+      "handler": "caldav_connections.get_caldav_write_policy",
+      "requires": [
+        "meetings.read"
+      ]
+    },
     "ANY /api/caldav/{path:path}": {
       "handler": "caldav.caldav_endpoint",
       "requires": [

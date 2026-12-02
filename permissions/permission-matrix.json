@@ -143,6 +143,15 @@
         "admin"
       ]
     },
+    "GET /api/caldav-write-policy": {
+      "handler": "caldav_connections.get_caldav_write_policy",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "ANY /api/caldav/{path:path}": {
       "handler": "caldav.caldav_endpoint",
       "allowed": [

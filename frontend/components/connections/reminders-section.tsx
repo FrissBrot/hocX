@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { MobileIcon } from "@/components/mobile/mobile-icons";
-import { MfaWriteWarning, RemindersWizard } from "@/components/connections/reminders-wizard";
+import { LockedOption, MfaWriteWarning, RemindersWizard } from "@/components/connections/reminders-wizard";
 import { TagFilterField } from "@/components/connections/tag-filter-field";
 import { Badge } from "@/components/ui/badge";
 import { DocsLink } from "@/components/ui/help-popover";
@@ -22,6 +22,7 @@ import {
   type CalDavConnection,
   type CalDavConnectionInput,
   type CalDavCredentials,
+  type CalDavWritePolicy,
 } from "@/lib/caldav";
 import { formatDateTime } from "@/lib/utils/format";
 
@@ -38,6 +39,7 @@ export function RemindersSection({
   tagOptions,
   eventTagOptions = [],
   mfaActive = false,
+  writePolicy = null,
   mobile = false,
   autoStart = false,
   onUseSubscription,
@@ -48,6 +50,8 @@ export function RemindersSection({
   /** Tag-Vorschläge der Termine (1.10) */
   eventTagOptions?: string[];
   mfaActive?: boolean;
+  /** Abhaken für ein neues Gerät (Assistent, 1.11) */
+  writePolicy?: CalDavWritePolicy | null;
   mobile?: boolean;
   autoStart?: boolean;
   /** «Weitere Möglichkeiten»: zum Abo-Link wechseln (Assistent schliesst sich) */
@@ -125,6 +129,7 @@ export function RemindersSection({
         tagOptions={tagOptions}
         eventTagOptions={eventTagOptions}
         mfaActive={mfaActive}
+        writePolicy={writePolicy}
         resume={resume}
         onClose={() => setWizardOpen(false)}
         onCreated={upsert}
@@ -141,42 +146,27 @@ export function RemindersSection({
   );
 }
 
-function ConnectionRow({
+/**
+ * Aktionen eines verbundenen Geräts (Optionen speichern, neues Passwort, widerrufen) - gemeinsam für
+ * die Zeile am Computer und die Gerätedetails auf dem Smartphone (connections-mobile.tsx).
+ */
+export function useDeviceActions({
   connection,
-  tagOptions,
-  eventTagOptions,
   tenantName,
-  mfaActive,
   onChange,
   onRemoved,
   onReset,
 }: {
   connection: CalDavConnection;
-  tagOptions: string[];
-  eventTagOptions: string[];
   tenantName: string;
-  mfaActive: boolean;
   onChange: (next: CalDavConnection) => void;
   onRemoved: () => void;
   onReset: (credentials: CalDavCredentials) => void;
 }) {
   const t = useTranslations("connections.reminders");
-  const locale = useLocale();
   const showToast = useToast();
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
-  const [optionsOpen, setOptionsOpen] = useState(false);
-  const optionsId = `reminders-options-${connection.id}`;
-  const nameId = `reminders-name-${connection.id}`;
-
-  const preview = useCallback(
-    (selected: string[]) => previewCalDav(connection.todo_scope, selected).then((result) => result.count),
-    [connection.todo_scope],
-  );
-  const eventPreview = useCallback(
-    (selected: string[]) => previewCalDavEvents(selected, connection.include_holidays).then((result) => result.count),
-    [connection.include_holidays],
-  );
 
   async function save(patch: Partial<CalDavConnectionInput>) {
     setBusy(true);
@@ -209,7 +199,7 @@ function ConnectionRow({
   }
 
   async function remove() {
-    if (!(await confirm({ message: t("confirm.remove", { name: connection.name }), tone: "danger", confirmLabel: t("confirm.removeLabel") }))) return;
+    if (!(await confirm({ title: t("confirm.removeTitle", { name: connection.name }), message: t("confirm.remove", { name: connection.name }), tone: "danger", confirmLabel: t("confirm.removeLabel") }))) return;
     setBusy(true);
     try {
       await revokeCalDavConnection(connection.id);
@@ -220,6 +210,51 @@ function ConnectionRow({
       setBusy(false);
     }
   }
+
+  return { busy, save, reset, remove };
+}
+
+/** Was das Gerät bekommt, je Sammlung in einer Zeile (Tags, Feiertage, Abhaken). */
+export function deviceEventsSummary(t: ReturnType<typeof useTranslations>, connection: CalDavConnection): string {
+  const parts = [connection.event_filter_tags.length > 0 ? t("meta.tags", { tags: connection.event_filter_tags.join(", ") }) : t("meta.allTags")];
+  if (connection.include_holidays) parts.push(t("meta.withHolidays"));
+  parts.push(t("meta.readOnly"));
+  return parts.join(" · ");
+}
+
+export function deviceTodosSummary(t: ReturnType<typeof useTranslations>, connection: CalDavConnection): string {
+  return [
+    connection.todo_scope === "mine" ? t("options.scopeMine") : t("options.scopeAll"),
+    connection.filter_tags.length > 0 ? t("meta.tags", { tags: connection.filter_tags.join(", ") }) : t("meta.allTags"),
+    t(`writeState.short.${connection.write_state}`),
+  ].join(" · ");
+}
+
+function ConnectionRow({
+  connection,
+  tagOptions,
+  eventTagOptions,
+  tenantName,
+  mfaActive,
+  onChange,
+  onRemoved,
+  onReset,
+}: {
+  connection: CalDavConnection;
+  tagOptions: string[];
+  eventTagOptions: string[];
+  tenantName: string;
+  mfaActive: boolean;
+  onChange: (next: CalDavConnection) => void;
+  onRemoved: () => void;
+  onReset: (credentials: CalDavCredentials) => void;
+}) {
+  const t = useTranslations("connections.reminders");
+  const locale = useLocale();
+  const { busy, save, reset, remove } = useDeviceActions({ connection, tenantName, onChange, onRemoved, onReset });
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const optionsId = `reminders-options-${connection.id}`;
+  const nameId = `reminders-name-${connection.id}`;
 
   const invalid = connection.status === "invalid";
   return (
@@ -233,21 +268,12 @@ function ConnectionRow({
         </div>
         {connection.include_events ? (
           <span className="connections-row-scope">
-            <span className="connections-row-scope-label">{t("meta.eventsLabel")}</span>{" "}
-            {connection.event_filter_tags.length > 0 ? t("meta.tags", { tags: connection.event_filter_tags.join(", ") }) : t("meta.allTags")}
-            {connection.include_holidays ? ` · ${t("meta.withHolidays")}` : ""}
-            {" · "}
-            {t("meta.readOnly")}
+            <span className="connections-row-scope-label">{t("meta.eventsLabel")}</span> {deviceEventsSummary(t, connection)}
           </span>
         ) : null}
         {connection.include_todos ? (
           <span className="connections-row-scope">
-            <span className="connections-row-scope-label">{t("meta.todosLabel")}</span>{" "}
-            {connection.todo_scope === "mine" ? t("options.scopeMine") : t("options.scopeAll")}
-            {" · "}
-            {connection.filter_tags.length > 0 ? t("meta.tags", { tags: connection.filter_tags.join(", ") }) : t("meta.allTags")}
-            {" · "}
-            {t(`writeState.short.${connection.write_state}`)}
+            <span className="connections-row-scope-label">{t("meta.todosLabel")}</span> {deviceTodosSummary(t, connection)}
           </span>
         ) : null}
         <span className="connections-card-meta">
@@ -256,80 +282,21 @@ function ConnectionRow({
             : t("meta.neverAccessed")}
         </span>
       </div>
-      {invalid ? <StatusBanner tone="error" message={t("invalid")} /> : null}
-      {connection.include_todos && connection.write_state === "blocked" && connection.allow_complete ? <StatusBanner tone="warning" message={t("writeState.blocked")} /> : null}
-      {connection.include_todos && connection.write_state === "no_permission" && connection.allow_complete ? <StatusBanner tone="warning" message={t("writeState.no_permission")} /> : null}
+      <DeviceWarnings connection={connection} />
 
       <button type="button" className="button-ghost reminders-more-toggle" aria-describedby={nameId} aria-expanded={optionsOpen} aria-controls={optionsId} onClick={() => setOptionsOpen((value) => !value)}>
         {optionsOpen ? t("wizard.lessOptions") : t("wizard.moreOptions")}
       </button>
-      <fieldset id={optionsId} className="share-metadata-fieldset connections-options" disabled={busy} hidden={!optionsOpen}>
-        <legend className="field-label">{t("options.contentLabel")}</legend>
-        <RowSwitch
-          checked={connection.include_events}
-          // Mindestens eine Sammlung: die letzte eingeschaltete lässt sich nicht ausschalten
-          disabled={connection.include_events && !connection.include_todos}
-          onChange={(value) => void save({ include_events: value })}
-          label={t("wizard.content.events.title")}
-          help={t("options.reloadHint")}
-        />
-        <RowSwitch
-          checked={connection.include_todos}
-          disabled={connection.include_todos && !connection.include_events}
-          onChange={(value) => void save({ include_todos: value })}
-          label={t("wizard.content.todos.title")}
-        />
-        {connection.include_events ? (
-          <div className="section-stack reminders-options-group">
-            <span className="field-label">{t("options.eventsTitle")}</span>
-            <TagFilterField
-              label={t("options.eventTags")}
-              options={eventTagOptions}
-              value={connection.event_filter_tags}
-              onChange={(next) => void save({ event_filter_tags: next })}
-              preview={eventPreview}
-              previewKind="events"
-              disabled={busy}
-            />
-            <RowSwitch
-              checked={connection.include_holidays}
-              onChange={(value) => void save({ include_holidays: value })}
-              label={t("options.includeHolidays")}
-              help={t("options.includeHolidaysHelp")}
-            />
-          </div>
-        ) : null}
-        {connection.include_todos ? (
-          <div className="section-stack reminders-options-group">
-            <span className="field-label">{t("options.todosTitle")}</span>
-            <label className="field-stack">
-              <span className="field-label">{t("options.scope")}</span>
-              <Select value={connection.todo_scope} onChange={(event) => void save({ todo_scope: event.target.value as "mine" | "all" })}>
-                <option value="mine">{t("options.scopeMine")}</option>
-                <option value="all">{t("options.scopeAll")}</option>
-              </Select>
-            </label>
-            <TagFilterField
-              label={t("options.tags")}
-              options={tagOptions}
-              value={connection.filter_tags}
-              onChange={(next) => void save({ filter_tags: next })}
-              preview={preview}
-              previewKind="todos"
-              disabled={busy}
-            />
-            <RowSwitch
-              checked={connection.allow_complete}
-              onChange={(value) => void save({ allow_complete: value })}
-              label={t("options.allowComplete")}
-              help={t("options.allowCompleteHelp")}
-            />
-            {connection.allow_complete && mfaActive ? (
-              <MfaWriteWarning scope={connection.todo_scope} disabled={busy} onRestrict={() => void save({ todo_scope: "mine" })} />
-            ) : null}
-          </div>
-        ) : null}
-      </fieldset>
+      <DeviceOptions
+        id={optionsId}
+        hidden={!optionsOpen}
+        connection={connection}
+        busy={busy}
+        save={save}
+        tagOptions={tagOptions}
+        eventTagOptions={eventTagOptions}
+        mfaActive={mfaActive}
+      />
 
       <div className="connections-card-actions">
         <button type="button" className="button-ghost" disabled={busy} aria-describedby={nameId} onClick={() => void reset()}>
@@ -340,6 +307,123 @@ function ConnectionRow({
         </button>
       </div>
     </li>
+  );
+}
+
+/** Hinweise eines Geräts: Passwort ungültig, Abhaken gesperrt bzw. nicht erlaubt. */
+export function DeviceWarnings({ connection }: { connection: CalDavConnection }) {
+  const t = useTranslations("connections.reminders");
+  return (
+    <>
+      {connection.status === "invalid" ? <StatusBanner tone="error" message={t("invalid")} /> : null}
+      {connection.include_todos && connection.write_state === "blocked" && connection.allow_complete ? <StatusBanner tone="warning" message={t("writeState.blocked")} /> : null}
+      {connection.include_todos && connection.write_state === "no_permission" && connection.allow_complete ? <StatusBanner tone="warning" message={t("writeState.no_permission")} /> : null}
+    </>
+  );
+}
+
+/** Optionen eines verbundenen Geräts; jede Änderung speichert sofort. */
+export function DeviceOptions({
+  id,
+  hidden = false,
+  connection,
+  busy,
+  save,
+  tagOptions,
+  eventTagOptions,
+  mfaActive,
+}: {
+  id: string;
+  hidden?: boolean;
+  connection: CalDavConnection;
+  busy: boolean;
+  save: (patch: Partial<CalDavConnectionInput>) => Promise<void>;
+  tagOptions: string[];
+  eventTagOptions: string[];
+  mfaActive: boolean;
+}) {
+  const t = useTranslations("connections.reminders");
+  const preview = useCallback(
+    (selected: string[]) => previewCalDav(connection.todo_scope, selected).then((result) => result.count),
+    [connection.todo_scope],
+  );
+  const eventPreview = useCallback(
+    (selected: string[]) => previewCalDavEvents(selected, connection.include_holidays).then((result) => result.count),
+    [connection.include_holidays],
+  );
+  const locked = connection.write_state === "blocked" || connection.write_state === "no_permission";
+  return (
+    <fieldset id={id} className="share-metadata-fieldset connections-options" disabled={busy} hidden={hidden}>
+      <legend className="field-label">{t("options.contentLabel")}</legend>
+      <RowSwitch
+        checked={connection.include_events}
+        // Mindestens eine Sammlung: die letzte eingeschaltete lässt sich nicht ausschalten
+        disabled={connection.include_events && !connection.include_todos}
+        onChange={(value) => void save({ include_events: value })}
+        label={t("wizard.content.events.title")}
+        help={t("options.reloadHint")}
+      />
+      <RowSwitch
+        checked={connection.include_todos}
+        disabled={connection.include_todos && !connection.include_events}
+        onChange={(value) => void save({ include_todos: value })}
+        label={t("wizard.content.todos.title")}
+      />
+      {connection.include_events ? (
+        <div className="section-stack reminders-options-group">
+          <span className="field-label">{t("options.eventsTitle")}</span>
+          <TagFilterField
+            label={t("options.eventTags")}
+            options={eventTagOptions}
+            value={connection.event_filter_tags}
+            onChange={(next) => void save({ event_filter_tags: next })}
+            preview={eventPreview}
+            previewKind="events"
+            disabled={busy}
+          />
+          <RowSwitch
+            checked={connection.include_holidays}
+            onChange={(value) => void save({ include_holidays: value })}
+            label={t("options.includeHolidays")}
+            help={t("options.includeHolidaysHelp")}
+          />
+        </div>
+      ) : null}
+      {connection.include_todos ? (
+        <div className="section-stack reminders-options-group">
+          <span className="field-label">{t("options.todosTitle")}</span>
+          <label className="field-stack">
+            <span className="field-label">{t("options.scope")}</span>
+            <Select value={connection.todo_scope} onChange={(event) => void save({ todo_scope: event.target.value as "mine" | "all" })}>
+              <option value="mine">{t("options.scopeMine")}</option>
+              <option value="all">{t("options.scopeAll")}</option>
+            </Select>
+          </label>
+          <TagFilterField
+            label={t("options.tags")}
+            options={tagOptions}
+            value={connection.filter_tags}
+            onChange={(next) => void save({ filter_tags: next })}
+            preview={preview}
+            previewKind="todos"
+            disabled={busy}
+          />
+          {locked && !connection.allow_complete ? (
+            <LockedOption label={t("options.allowCompleteLocked")} reason={t(`wizard.locked.${connection.write_state}`)} badge={t("wizard.locked.badge")} />
+          ) : (
+            <RowSwitch
+              checked={connection.allow_complete}
+              onChange={(value) => void save({ allow_complete: value })}
+              label={t("options.allowComplete")}
+              help={t("options.allowCompleteHelp")}
+            />
+          )}
+          {connection.allow_complete && mfaActive ? (
+            <MfaWriteWarning scope={connection.todo_scope} disabled={busy} onRestrict={() => void save({ todo_scope: "mine" })} />
+          ) : null}
+        </div>
+      ) : null}
+    </fieldset>
   );
 }
 

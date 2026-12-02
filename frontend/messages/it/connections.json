@@ -181,7 +181,9 @@
       "includeHolidays": "Includere vacanze e giorni festivi",
       "includeHolidaysHelp": "Compaiono anche i giorni festivi e le vacanze scolastiche importati (Impostazioni › Fonti esterne).",
       "eventsReadOnly": "Sul dispositivo gli appuntamenti sono solo da consultare – si modificano in hocX.",
-      "todosTitle": "Compiti"
+      "todosTitle": "Compiti",
+      "scopeMineHint": "Quelli di cui sei responsabile",
+      "allowCompleteLocked": "Spuntare nell'app"
     },
     "errors": {
       "failed": "Non ha funzionato. Riprova."
@@ -194,7 +196,8 @@
       "reset": "La password attuale smetterà di funzionare. Configurerai di nuovo il dispositivo (nuovo profilo o nuova password).",
       "resetLabel": "Nuova password",
       "remove": "«{name}» non riceverà più appuntamenti né compiti. Rimuovi anche l'account sul dispositivo (Impostazioni › App › Calendario › Account o elimina il profilo).",
-      "removeLabel": "Revoca"
+      "removeLabel": "Revoca",
+      "removeTitle": "Revocare «{name}»?"
     },
     "status": {
       "invalid": "Da configurare",
@@ -300,7 +303,30 @@
         "text": "Google Calendar o Outlook? Lì funziona solo un link di abbonamento (sola lettura, aggiornato meno spesso).",
         "action": "Configura link di abbonamento"
       },
-      "passwordNote": "Il profilo contiene una password propria solo per questo dispositivo, non la tua password hocX."
+      "passwordNote": "Il profilo contiene una password propria solo per questo dispositivo, non la tua password hocX.",
+      "deviceIntro": "Un account per dispositivo: appuntamenti come calendario, compiti come elenco in Promemoria.",
+      "thisDevice": "Questo dispositivo",
+      "defaultsShort": "Preimpostato: tutti gli appuntamenti senza vacanze, solo i tuoi compiti, tutto in sola lettura. Puoi proseguire subito.",
+      "contentText": "Puoi modificare entrambi in seguito.",
+      "countBoth": "Al momento corrispondono {events, plural, one {# appuntamento} other {# appuntamenti}} e {todos, plural, one {# compito} other {# compiti}}.",
+      "countEvents": "Al momento {events, plural, one {corrisponde # appuntamento} other {corrispondono # appuntamenti}}.",
+      "countTodos": "Al momento {todos, plural, one {corrisponde # compito} other {corrispondono # compiti}}.",
+      "optionsText": "Tutto è già impostato in modo sensato.",
+      "locked": {
+        "blocked": "La tua organizzazione non consente di spuntare dalle app di calendario.",
+        "no_permission": "Non puoi completare compiti in hocX.",
+        "badge": "Sola lettura"
+      },
+      "finishLater": "Completa più tardi",
+      "guideTitle": "Come continuare",
+      "newLinkHint": "Se il link è scaduto",
+      "doneKicker": "Connessione rilevata",
+      "doneTitle": "Configurazione completata",
+      "doneText": "Il dispositivo ha scaricato i dati per la prima volta il {date}.",
+      "doneListTitle": "Ora sul dispositivo",
+      "doneWrite": "Spuntare in Promemoria completa il compito in hocX. Titolo e scadenza si modificano sempre in hocX.",
+      "doneReadOnly": "Tutto è in sola lettura. Le modifiche si fanno sempre in hocX.",
+      "doneFind": "Trovi il dispositivo in qualsiasi momento in Il mio profilo › Connessioni."
     },
     "manual": {
       "show": "Configura piuttosto a mano",
@@ -332,5 +358,35 @@
     "nothingHappens": "Non succede nulla? Tocca l’icona della bussola in basso a destra (Apri in Safari) e poi di nuovo «Carica profilo».",
     "expired": "Questo link è scaduto o è già stato usato. Crea un nuovo link in hocX in «Il mio profilo › Collegamenti».",
     "privacy": "Il profilo contiene una password propria solo per questo dispositivo (non la tua password hocX) e si può rimuovere in qualsiasi momento nelle Impostazioni."
+  },
+  "mobile": {
+    "back": "Connessioni",
+    "deviceMissing": "Dispositivo non trovato",
+    "calendarTitle": "Abbonamento al calendario",
+    "activeTitle": "Attive",
+    "deviceSub": "Appuntamenti e compiti · {date}",
+    "deviceSubWaiting": "Appuntamenti e compiti · non ancora scaricati",
+    "feed": {
+      "events": "Abbonamento: appuntamenti",
+      "todos": "Abbonamento: compiti"
+    },
+    "feedSub": "Ultimo scaricamento {date}",
+    "statusActive": "Attiva",
+    "statusPending": "In attesa",
+    "claudeSub": "Valida fino al {date}",
+    "claudeSubPending": "In attesa della connessione",
+    "setupTitle": "Configura",
+    "setupDeviceSub": "iPhone, iPad, Mac, Android, Thunderbird",
+    "setupCalendarSub": "Google Calendar, Outlook · sola lettura",
+    "setupClaude": "Collega Claude",
+    "setupClaudeSub": "Sola lettura, con data di scadenza",
+    "optionsChange": "Modifica",
+    "optionsDone": "Fatto",
+    "lastFetched": "Ultimo scaricamento {date} ({client}).",
+    "actionsTitle": "Azioni",
+    "newPasswordSub": "Quella attuale non funzionerà più",
+    "setupAgainSub": "Ricarica il profilo",
+    "removeSub": "Non riceverà più dati",
+    "removeHint": "Rimuovi anche a mano l'account sul dispositivo: Impostazioni › App › Calendario › Account, oppure elimina il profilo."
   }
 }

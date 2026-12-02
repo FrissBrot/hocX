@@ -68,7 +68,9 @@
       },
       "columnNotification": "Notifica",
       "columnEmail": "E-mail",
-      "alwaysTitle": "Sempre via e-mail"
+      "alwaysTitle": "Sempre via e-mail",
+      "always": "Sempre",
+      "alwaysRow": "Avvisi di sicurezza"
     }
   },
   "logoutFailed": "Disconnessione non riuscita. Riprova.",
@@ -276,6 +278,11 @@
       "deleteTitle": "Elimina account",
       "deleteText": "Il tuo account appartiene a {tenant}. Se vuoi farlo eliminare, rivolgiti all'amministrazione della tua organizzazione.",
       "deleteTextNoTenant": "Se vuoi far eliminare il tuo account, rivolgiti all'amministrazione della tua organizzazione."
+    },
+    "mobile": {
+      "back": "Profilo",
+      "activeCount": "{count, plural, one {# attiva} other {# attive}}",
+      "accountTitle": "Dati personali"
     }
   },
   "legalNotice": {
