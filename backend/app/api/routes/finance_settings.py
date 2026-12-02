@@ -14,7 +14,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, StringConstraints
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
@@ -55,7 +55,14 @@ def get_finance_settings(db: Session = Depends(get_db), user: CurrentUser = Depe
 @router.patch("/finance-settings", response_model=FinanceSettingsRead)
 def update_finance_settings(body: FinanceSettingsWrite, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.SETTINGS_MANAGE)
-    tenant = _tenant(db, user)
+    # Mandantenzeile sperren (FOR NO KEY UPDATE), bevor die Konten umgestellt werden: «Konto anlegen»
+    # liest die Währung mit FOR SHARE auf derselben Zeile. So wartet jeweils der zweite Request und
+    # kein Konto bleibt auf der alten Währung zurück.
+    tenant = db.execute(
+        select(Tenant).where(Tenant.id == user.current_tenant_id).with_for_update(key_share=True).execution_options(populate_existing=True)
+    ).scalar_one_or_none()
+    if tenant is None:
+        raise HTTPException(status_code=404, detail="Tenant not found")
     previous = tenant.finance_currency
     if body.currency != previous:
         tenant.finance_currency = body.currency
