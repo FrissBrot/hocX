@@ -490,7 +490,8 @@
       "storage-worker": "Worker de stockage",
       "document-worker": "Worker de documents",
       "job-worker": "Worker de tâches",
-      "backup-worker": "Worker de sauvegarde"
+      "backup-worker": "Worker de sauvegarde",
+      "media-worker": "Worker média"
     },
     "interval": {
       "onDemand": "À la demande",

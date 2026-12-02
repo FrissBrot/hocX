@@ -17,6 +17,7 @@ Installationen aktualisieren können.
 - **Domain-Prüfung:** wird eine Domain während ihrer Prüfung entfernt, bricht der Prüflauf nicht mehr ab; die übrigen Domains werden weiter geprüft (#211).
 - **Echtheitsprüfung:** ein zweiter gleichzeitiger Bestätigungsantrag wird sauber abgelehnt statt mit Serverfehler, und ein Antrag während einer direkten Bestätigung bleibt nicht offen an der bestätigten Organisation hängen (#212).
 - **Adminportal Cashflow:** «Neu berechnen» ändert keine Forderung mehr, die gleichzeitig als bezahlt markiert wurde (#213).
+- **Adminportal, Jobs:** Der Dienst «media-worker» (Videoverarbeitung) erscheint in der Job-Übersicht beschriftet statt als Übersetzungsschlüssel (Nachtlauf #214).
 
 ## [1.10.0] - 2026-12-01
 

@@ -490,7 +490,8 @@
       "storage-worker": "Storage-Worker",
       "document-worker": "Dokument-Worker",
       "job-worker": "Job-Worker",
-      "backup-worker": "Backup-Worker"
+      "backup-worker": "Backup-Worker",
+      "media-worker": "Medien-Worker"
     },
     "interval": {
       "onDemand": "Bei Bedarf",
