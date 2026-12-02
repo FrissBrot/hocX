@@ -243,7 +243,8 @@
     "emailPendingCancelled": "Modifica in sospeso dell’indirizzo di accesso annullata",
     "emailPendingToast": "Link di conferma inviato a {email}. L’indirizzo di accesso cambia solo dopo la conferma.",
     "loginConfirmSentToast": "Link di conferma inviato a {email}. L’accesso diventa attivo non appena la persona conferma il suo indirizzo.",
-    "passwordDescriptionConfirm": "Comunica la password alla persona in modo sicuro. L’accesso diventa attivo solo quando conferma il link ricevuto per e-mail. Un invito per e-mail è più semplice."
+    "passwordDescriptionConfirm": "Comunica la password alla persona in modo sicuro. L’accesso diventa attivo solo quando conferma il link ricevuto per e-mail. Un invito per e-mail è più semplice.",
+    "externalHint": "Gestito {source}. Se modifichi qui nome, e-mail o entrata/uscita, la tua modifica resta finché il valore non cambia anche in hitobito – allora hocX te lo chiede."
   },
   "newMember": {
     "description": "La persona compare poi nella lista dei membri. Senza invito resta membro senza accesso.",
@@ -294,5 +295,11 @@
       "protected": "regola di protezione, ad es. ultimo admin",
       "user_limit": "limite di utenti raggiunto"
     }
+  },
+  "externalSource": {
+    "midata": "da MiData",
+    "jubla": "da jubla.db",
+    "cevi": "da cevi.db",
+    "other": "da hitobito"
   }
 }

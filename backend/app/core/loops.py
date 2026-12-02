@@ -293,6 +293,14 @@ async def holiday_sync_loop() -> None:
     await run_advisory_locked_loop(name="holiday_sync", interval_seconds=60 * 60, task=holiday_sync.process_due)
 
 
+async def hitobito_sync_loop() -> None:
+    """Mitglieder aus hitobito (MiData, Jubla, Cevi) je Verbindung abgleichen (Standard täglich),
+    siehe services/connections/hitobito/people.py::process_due."""
+    from app.services.connections.hitobito import people as hitobito_people
+
+    await run_advisory_locked_loop(name="hitobito_sync", interval_seconds=15 * 60, task=hitobito_people.process_due)
+
+
 async def tenant_data_export_loop() -> None:
     """Baut bestellte Vereinsexporte und löscht abgelaufene (services/data_export/tenant.py)."""
     from app.services.data_export import tenant as tenant_data_export_service
@@ -572,6 +580,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     cloud_import_loop,
     connection_sync_loop,
     holiday_sync_loop,
+    hitobito_sync_loop,
     tenant_data_export_loop,
     notification_dispatch_loop,
     todo_reminders_loop,

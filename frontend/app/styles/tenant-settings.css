@@ -1116,6 +1116,7 @@
   background: var(--success-bg); color: var(--success-fg); font-weight: 700; font-size: var(--text-sm); letter-spacing: -0.02em;
 }
 .external-sources-mark-openholidays { background: var(--warning-bg); color: var(--warning-fg); }
+.external-sources-mark-hitobito { background: var(--success-bg); color: var(--success-fg); }
 .external-sources-mark-md { width: 44px; height: 44px; }
 .external-sources-mark-sm { width: 32px; height: 32px; font-size: var(--text-xs); border-radius: var(--radius-sm); }
 
@@ -1293,3 +1294,29 @@
 .holiday-fields { align-items: start; }
 .holiday-preview { display: grid; gap: var(--space-3); }
 .holiday-license { margin: 0; }
+
+/* Mitglieder aus hitobito (components/settings/hitobito/*) */
+.hitobito-guide { display: grid; gap: var(--space-2); }
+.hitobito-guide-steps { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+.hitobito-check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.hitobito-check-item .checkbox-row { color: var(--text); }
+.hitobito-depth-1 { padding-left: var(--space-5); }
+.hitobito-depth-2 { padding-left: var(--space-6); }
+.hitobito-depth-3 { padding-left: 48px; }
+.hitobito-category { display: grid; gap: var(--space-1); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.hitobito-category:last-child { border-bottom: 0; }
+.hitobito-category-head { color: var(--text); }
+.hitobito-category-details summary { cursor: pointer; color: var(--accent); font-size: var(--text-sm); }
+.hitobito-category-details .hitobito-check-list { padding: var(--space-2) 0 0 var(--space-5); }
+.hitobito-preview-scroll { max-height: 420px; overflow-y: auto; }
+.hitobito-decision-cell { display: grid; gap: var(--space-2); min-width: 220px; }
+.hitobito-row-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.hitobito-bulk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.hitobito-bulk-actions .muted { margin-right: auto; }
+/* Fester Dialog: Inhalt scrollt, Kopf und Aktionen springen nicht (DESIGN.md Abschnitt 8) */
+.modal-shell.hitobito-conflicts { height: min(760px, calc(100dvh - 48px)); }
+.hitobito-conflicts .modal-content { overflow-y: auto; min-height: 0; }
+@media (max-width: 900px) {
+  .modal-shell.hitobito-conflicts { height: auto; }
+  .hitobito-decision-cell { min-width: 0; }
+}

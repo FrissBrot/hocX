@@ -1,0 +1,1223 @@
+"""Mitglieder-Abgleich hitobito → hocX (Plan 2026-11-29, Abschnitte 3, 4, 6 und 13.7).
+
+Richtung: nur hitobito → hocX, nur lesend. Felder (Entscheid E3a): Vorname, Nachname, E-Mail,
+Ein- und Austritt. Anzeigename immer «Vorname Nachname» (E5b). Gruppen nur als Filter (E6).
+
+Feldhoheit je verknüpfter Person (``integration_person_link.applied_values`` = zuletzt
+übernommener Wert):
+
+- hocX-Wert = zuletzt übernommener Wert → neuen hitobito-Wert still übernehmen.
+- In hocX geändert, hitobito unverändert → nichts tun (die Änderung in hocX bleibt).
+- Beide geändert → Konflikt (``integration_conflict``): «hitobito übernehmen» oder «hocX behalten»
+  (dauerhafte Übersteuerung je Feld, ``overrides``).
+- Leere Werte aus hitobito überschreiben nie einen Wert in hocX.
+- E-Mail einer Person mit Login bleibt immer bei hocX (Login-Adresse); eine abweichende Adresse in
+  hitobito ist nur ein Hinweis (``email_login``) - ändern lässt sie sich in der Personenverwaltung
+  mit Bestätigung an die neue Adresse.
+- Eintritt: beim ersten Abgleich füllen, danach nur nach vorne (früher) korrigieren - Jubla-Leute
+  wechseln jedes Schuljahr die Rolle (Plan 13.7 a). Neu nur bei einem echten Wiedereintritt.
+- Austritt (Entscheid E4a): keine gezählte Rolle mehr → ``left_at``, automatisch; bei Personen
+  mit Login oder Verwaltungsrecht (``access.manage``) erst nach Bestätigung (Konflikt ``exit``).
+  Datum: ``end_on`` der Rollen über die gezielte Nachfrage ``filter[active][eq]=<zuletzt
+  gesehen>``, sonst nach zwei vollständigen Läufen ohne die Person der letzte Tag, an dem sie noch
+  da war. Nie löschen, ``is_active`` bleibt.
+- Wiedereintritt innert 30 Tagen nach dem Austritt gilt als Rollenwechsel: Austritt zurück,
+  Eintritt bleibt. Bei Personen mit Login erst nach Bestätigung (``return``).
+- Neue hitobito-Personen: sichere Zuordnung (gleiche E-Mail und gleicher Vor- und Nachname, genau
+  ein Treffer) verknüpft, ohne jeden Treffer wird die Person angelegt (ohne Login,
+  Standardrolle), sonst wartet sie als ``pending`` auf eine Entscheidung (``match``). Geschwister
+  teilen oft die Eltern-E-Mail: gleiche E-Mail allein ist nie sicher (Plan 13.7 b).
+- In hocX gelöscht → Link ``ignored`` (Trigger der Migration 0520), die Person wird nicht neu
+  angelegt.
+
+Personenänderungen laufen über ``ParticipantService.update_participant`` (Seiteneffekte: Links
+widerrufen, Sitzungen beenden, letzter Administrator, Zugriffe) mit einem Savepoint je Person.
+Audit nur mit Zählern, nie mit Namen. Der Token steht nie in Antworten, Logs oder Audit.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import unicodedata
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
+
+from fastapi import HTTPException
+from sqlalchemy import delete, func, select
+from sqlalchemy.orm import Session
+
+from app.core.locale_config_generated import DEFAULT_LOCALE
+from app.core.permissions import P
+from app.models.connection_entities import IntegrationConflict, IntegrationConnection, IntegrationPersonLink, IntegrationSource
+from app.models.entities import AppUser
+from app.schemas.participant import ParticipantUpdate
+from app.services.audit_service import AuditService
+from app.services.cloud_import.http import ProviderError
+from app.services.connections import providers, secrets
+from app.services.connections import sync as base_sync
+from app.services.connections.hitobito import api, instances
+from app.services.connections.providers.base import InvalidSourceData
+
+PROVIDER_KEY = "hitobito"
+SOURCE_MODE = "people"
+DEFAULT_INTERVAL_MINUTES = 24 * 60
+MIN_INTERVAL_MINUTES = 6 * 60
+MAX_INTERVAL_MINUTES = 24 * 60
+MAX_CONNECTIONS_PER_TENANT = 3
+MISSING_RUNS_BEFORE_EXIT = 2
+RETURN_GRACE_DAYS = 30
+MAX_EXIT_LOOKUPS = 20
+DUE_BATCH = 10
+FIELDS = ("first_name", "last_name", "display_name", "email", "joined_at", "left_at")
+DATE_FIELDS = frozenset({"joined_at", "left_at"})
+_MISSING = object()
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+@contextmanager
+def savepoint(db: Session) -> Iterator[None]:
+    """Savepoint wie ``role_service.admin_guard`` (ausdrücklich freigeben bzw. zurückrollen statt
+    ``with db.begin_nested()``): verschachtelt sich sauber mit dem Savepoint von admin_guard."""
+    point = db.begin_nested()
+    try:
+        yield
+    except BaseException:
+        point.rollback()
+        raise
+    point.commit()
+
+
+# --- Einstellung ----------------------------------------------------------------------------------
+
+
+@dataclass
+class Selection:
+    layer_group_id: str
+    group_ids: list[str]
+    role_types: list[str]
+
+    def as_config(self, *, layer_name: str, profile: str, role_types_hash: str) -> dict:
+        return {
+            "layer_group_id": self.layer_group_id, "layer_name": layer_name[:200], "group_ids": self.group_ids,
+            "role_types": self.role_types, "profile": profile, "profile_version": instances.profile_for("").version,
+            "role_types_hash": role_types_hash,
+        }
+
+    @classmethod
+    def parse(cls, config: dict | None) -> Selection:
+        config = config or {}
+        layer = str(config.get("layer_group_id") or "")
+        group_ids = [str(item) for item in config.get("group_ids") or [] if api.ID_RE.match(str(item))]
+        role_types = [str(item) for item in config.get("role_types") or [] if api.TYPE_RE.match(str(item))]
+        if not api.ID_RE.match(layer) or not group_ids or not role_types:
+            raise InvalidSourceData("invalid_config")
+        return cls(layer, sorted(set(group_ids))[:200], sorted(set(role_types))[:200])
+
+
+def role_types_hash(types: dict) -> str:
+    return hashlib.sha256("\n".join(sorted(types)).encode("utf-8")).hexdigest()[:32]
+
+
+@dataclass
+class Options:
+    layers: list[api.Layer]
+    layer: api.Layer | None
+    groups: list[dict]
+    role_types: list[dict]
+    profile: str
+    instance: str
+    warnings: list[str]
+
+
+def _group_kind(profile: instances.Profile, group: api.Group, layer_id: str) -> str:
+    if group.id == layer_id:
+        return "layer"
+    if profile.alumni_group_suffixes and instances._suffix(group.type, profile.alumni_group_suffixes):
+        return "alumni"
+    if group.type in profile.simple_group_types:
+        return "simple"
+    return "child"
+
+
+def _role_type_rows(profile: instances.Profile, types: dict[str, instances.RoleType], group_types: set[str]) -> list[dict]:
+    rows = []
+    for role in types.values():
+        if role.group_type not in group_types:
+            continue
+        category = instances.classify(profile, role)
+        rows.append({
+            "type": role.type, "label": role.label, "group_type": role.group_type, "category": category,
+            "selectable": instances.selectable(profile, category, role), "default_on": instances.default_on(profile, category)
+            and instances.selectable(profile, category, role),
+        })
+    order = {name: index for index, name in enumerate(instances.CATEGORIES)}
+    return sorted(rows, key=lambda row: (order.get(row["category"], 99), row["label"].lower(), row["type"]))
+
+
+def options(host: str, token: str, layer_group_id: str | None = None) -> Options:
+    """Ebenen des Tokens, Gruppen der gewählten Ebene und Rollentypen mit Kategorie (für den
+    Schritt «Gruppen und Rollen»). Holt keine Personendaten."""
+    _ensure_enabled(host)
+    client = api.client_for(host)
+    profile = instances.profile_for(host)
+    types = api.role_types(client, host)
+    found = api.layers(client, host, token)
+    warnings: list[str] = []
+    candidates = [layer for layer in found if not profile.layer_types or layer.type in profile.layer_types] or found
+    if profile.layer_types and len([layer for layer in found if layer.type in profile.layer_types]) > 1:
+        warnings.append("several_layers")
+    if profile.known and found and not any(layer.type in profile.layer_types for layer in found):
+        warnings.append("not_club_layer")
+    if sum(layer.role_count for layer in found) > api.MANY_ROLES:
+        warnings.append("many_roles")
+    layer = next((item for item in candidates if item.id == layer_group_id), None) if layer_group_id else None
+    if layer is None and len(candidates) == 1:
+        layer = candidates[0]
+    groups: list[dict] = []
+    rows: list[dict] = []
+    if layer is not None:
+        found_groups = api.groups(client, host, token, layer.id)
+        for group in found_groups:
+            kind = _group_kind(profile, group, layer.id)
+            groups.append({
+                "id": group.id, "name": group.name, "type": group.type, "parent_id": group.parent_id, "kind": kind,
+                "selectable": kind != "alumni", "default_on": kind in ("layer", "child"),
+            })
+        rows = _role_type_rows(profile, types, {group.type for group in found_groups})
+    return Options(
+        layers=candidates, layer=layer, groups=groups, role_types=rows, profile=profile.key, instance=instances.instance_key(host),
+        warnings=warnings,
+    )
+
+
+def validate_selection(host: str, token: str, selection: Selection) -> tuple[Options, Selection]:
+    """Prüft die Auswahl gegen hitobito: nur Gruppen der Ebene (nie Ehemalige), nur wählbare Rollentypen."""
+    found = options(host, token, selection.layer_group_id)
+    if found.layer is None:
+        raise InvalidSourceData("invalid_layer")
+    groups = {group["id"] for group in found.groups if group["selectable"]}
+    types = {row["type"] for row in found.role_types if row["selectable"]}
+    if not set(selection.group_ids) <= groups:
+        raise InvalidSourceData("invalid_groups")
+    if not set(selection.role_types) <= types:
+        raise InvalidSourceData("invalid_role_types")
+    return found, selection
+
+
+def _ensure_enabled(host: str) -> None:
+    if not providers.is_enabled(PROVIDER_KEY):
+        raise base_sync.SyncFailure("provider_disabled", 409)
+    if not instances.is_allowed(host):
+        raise base_sync.SyncFailure("instance_not_allowed", 400)
+
+
+# --- Zuordnung ------------------------------------------------------------------------------------
+
+
+def fold(value: str | None) -> str:
+    """Vergleichsform: ohne Akzente, ohne Gross-/Kleinschreibung, Leerraum zusammengefasst."""
+    text = unicodedata.normalize("NFKD", value or "")
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    return " ".join(text.casefold().split())
+
+
+@dataclass
+class Candidate:
+    id: int
+    public_id: uuid.UUID
+    display_name: str
+    first: str
+    last: str
+    full: str
+    email: str | None
+    login: bool
+    has_left: bool
+
+
+def _candidates(db: Session, tenant_id: int) -> list[Candidate]:
+    """hocX-Personen, die noch keiner hitobito-Person zugeordnet sind (in keiner Verbindung)."""
+    taken = select(IntegrationPersonLink.app_user_id).where(
+        IntegrationPersonLink.tenant_id == tenant_id, IntegrationPersonLink.app_user_id.is_not(None),
+    )
+    people = db.scalars(select(AppUser).where(AppUser.tenant_id == tenant_id, AppUser.id.not_in(taken)).order_by(AppUser.id))
+    return [
+        Candidate(
+            id=person.id, public_id=person.public_id, display_name=person.display_name, first=fold(person.first_name),
+            last=fold(person.last_name), full=fold(person.display_name), email=(person.email or "").strip().lower() or None,
+            login=person.login_enabled, has_left=person.has_left,
+        )
+        for person in people
+    ]
+
+
+@dataclass
+class Match:
+    level: str  # sure | suggestion | ambiguous | new
+    candidates: list[Candidate]
+    shared_email: bool = False
+
+
+def match_people(records: list[api.PersonRecord], candidates: list[Candidate]) -> dict[str, Match]:
+    """Zuordnung je hitobito-Person. «Sicher» nur mit gleicher E-Mail **und** gleichem Vor- und
+    Nachnamen und genau einem Treffer; dieselbe hocX-Person ist nie für zwei sicher."""
+    email_counts: dict[str, int] = {}
+    for record in records:
+        if record.email:
+            email_counts[record.email] = email_counts.get(record.email, 0) + 1
+    result: dict[str, Match] = {}
+    sure_owner: dict[int, list[str]] = {}
+    for record in records:
+        first, last = fold(record.first_name), fold(record.last_name)
+        full = fold(" ".join(part for part in (record.first_name, record.last_name) if part))
+        named = bool(first and last)
+        sure = [c for c in candidates if record.email and c.email == record.email and named and c.first == first and c.last == last]
+        by_name = [c for c in candidates if named and ((c.first == first and c.last == last) or c.full == full)]
+        by_email = [c for c in candidates if record.email and c.email == record.email]
+        combined: list[Candidate] = []
+        for candidate in [*sure, *by_name, *by_email]:
+            if candidate not in combined:
+                combined.append(candidate)
+        shared = bool(record.email and email_counts.get(record.email, 0) > 1)
+        if len(sure) == 1:
+            result[record.external_id] = Match("sure", sure, shared)
+            sure_owner.setdefault(sure[0].id, []).append(record.external_id)
+        elif not combined:
+            result[record.external_id] = Match("new", [], shared)
+        else:
+            result[record.external_id] = Match("suggestion" if len(combined) == 1 else "ambiguous", combined[:5], shared)
+    for owners in sure_owner.values():
+        if len(owners) > 1:
+            for external_id in owners:
+                result[external_id].level = "ambiguous"
+    return result
+
+
+# --- Wunschwerte aus hitobito ---------------------------------------------------------------------
+
+
+@dataclass
+class Desired:
+    first_name: str | None
+    last_name: str | None
+    display_name: str | None
+    email: str | None
+    joined_at: date | None
+    left_at: date | None
+    roles: list[dict]
+    # Person fehlt im Abruf: nur der Austritt wird bewertet, alle übrigen Felder bleiben unberührt
+    absent: bool = False
+
+
+def desired_for(record: api.PersonRecord, roles: list[api.Membership]) -> Desired:
+    display = " ".join(part for part in (record.first_name, record.last_name) if part)[:200] or None
+    starts = [role.start_on for role in roles if role.start_on is not None]
+    ends = [role.end_on for role in roles]
+    # Haben alle gezählten Rollen ein Enddatum, ist der Austritt schon bekannt (auch künftig)
+    left = max(ends) if roles and all(end is not None for end in ends) else None  # type: ignore[type-var]
+    return Desired(
+        first_name=record.first_name, last_name=record.last_name, display_name=display, email=record.email,
+        joined_at=min(starts) if starts else None, left_at=left,
+        roles=[
+            {"group_id": role.group_id, "type": role.type, "start_on": role.start_on.isoformat() if role.start_on else None,
+             "end_on": role.end_on.isoformat() if role.end_on else None}
+            for role in roles[:30]
+        ],
+    )
+
+
+def _iso(value: Any) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, date):
+        return value.isoformat()
+    return str(value)
+
+
+def _as_date(value: Any) -> date | None:
+    if value is None or isinstance(value, date):
+        return value
+    try:
+        return date.fromisoformat(str(value))
+    except ValueError:
+        return None
+
+
+# --- Ergebnis -------------------------------------------------------------------------------------
+
+
+@dataclass
+class PeopleResult:
+    created: int = 0
+    linked: int = 0
+    updated: int = 0
+    exited: int = 0
+    returned: int = 0
+    unchanged: int = 0
+    pending: int = 0
+    conflicts: int = 0
+    errors: int = 0
+    ignored: int = 0
+
+    def history_counts(self) -> dict[str, int]:
+        """Zähler für den Verlauf (integration_sync_run): neu, geändert, ausgetreten, unverändert,
+        offen (Konflikte und wartende Zuordnungen)."""
+        return {
+            "created": self.created, "updated": self.updated + self.linked + self.returned, "deleted": self.exited,
+            "unchanged": self.unchanged, "kept": self.conflicts + self.pending,
+        }
+
+    def as_dict(self) -> dict[str, int]:
+        return dict(self.__dict__)
+
+
+# --- Konflikte -----------------------------------------------------------------------------------
+
+
+def _set_conflict(
+    db: Session, link: IntegrationPersonLink, field_name: str, kind: str, hocx_value: Any, external_value: Any,
+    *, candidate_user_id: int | None = None,
+) -> None:
+    conflict = db.scalar(select(IntegrationConflict).where(
+        IntegrationConflict.tenant_id == link.tenant_id, IntegrationConflict.link_id == link.id, IntegrationConflict.field == field_name,
+    ))
+    hocx_text, external_text = (_iso(hocx_value) or None), (_iso(external_value) or None)
+    if conflict is None:
+        db.add(IntegrationConflict(
+            tenant_id=link.tenant_id, connection_id=link.connection_id, link_id=link.id, field=field_name, kind=kind,
+            hocx_value=hocx_text[:400] if hocx_text else None, external_value=external_text[:400] if external_text else None,
+            candidate_user_id=candidate_user_id,
+        ))
+        return
+    conflict.kind = kind
+    conflict.hocx_value = hocx_text[:400] if hocx_text else None
+    conflict.external_value = external_text[:400] if external_text else None
+    conflict.candidate_user_id = candidate_user_id
+    conflict.updated_at = _now()
+
+
+def _clear_conflict(db: Session, link: IntegrationPersonLink, field_name: str) -> None:
+    db.execute(delete(IntegrationConflict).where(
+        IntegrationConflict.tenant_id == link.tenant_id, IntegrationConflict.link_id == link.id, IntegrationConflict.field == field_name,
+    ))
+
+
+def needs_confirmation(db: Session, person: AppUser) -> bool:
+    """Austritt/Wiedereintritt nur nach Bestätigung: Personen mit Login oder Verwaltungsrecht."""
+    if person.login_enabled:
+        return True
+    from app.core.security import load_role_permissions
+
+    return P.ACCESS_MANAGE in load_role_permissions(db, person.id)[0]
+
+
+def _update_person(db: Session, person: AppUser, values: dict) -> None:
+    from app.services.participant_service import ParticipantService
+
+    ParticipantService().update_participant(
+        db, person.id, ParticipantUpdate(**values), tenant_id=person.tenant_id, actor=None, commit=False,
+    )
+
+
+# --- Abgleich einer verknüpften Person -----------------------------------------------------------
+
+
+def _apply_linked(
+    db: Session, link: IntegrationPersonLink, person: AppUser, desired: Desired, result: PeopleResult, *, today: date,
+) -> None:
+    """Felder nach der Feldhoheit (siehe Modul) - Änderungen in einem Savepoint; scheitert die
+    Änderung (z. B. letzter Administrator), bleibt die Person unverändert und es zählt als Fehler."""
+    applied = dict(link.applied_values or {})
+    overrides = set(link.overrides or [])
+    values: dict[str, Any] = {}
+    current = {
+        "first_name": person.first_name, "last_name": person.last_name, "display_name": person.display_name,
+        "email": (person.email or "").strip().lower() or None, "joined_at": person.joined_at, "left_at": person.left_at,
+    }
+    wanted = {
+        "first_name": desired.first_name, "last_name": desired.last_name, "display_name": desired.display_name,
+        "email": desired.email, "joined_at": desired.joined_at, "left_at": desired.left_at,
+    }
+    exit_changed = False
+    for name in (("left_at",) if desired.absent else FIELDS):
+        if name in overrides:
+            _clear_conflict(db, link, name)
+            continue
+        new, cur = wanted[name], current[name]
+        last_raw = applied.get(name, _MISSING)
+        last = _as_date(last_raw) if name in DATE_FIELDS and last_raw is not _MISSING else last_raw
+        if name == "left_at":
+            exit_changed = _apply_exit(db, link, person, new, cur, last, values, desired, today=today) or exit_changed
+            applied[name] = _iso(new)
+            continue
+        if name == "joined_at":
+            if new is not None and (cur is None or new < cur) and "joined_at" not in values:
+                values["joined_at"] = new
+            applied[name] = _iso(new)
+            continue
+        if name == "email" and person.login_enabled:
+            # Login-Adresse bleibt bei hocX; abweichende Adresse in hitobito nur als Hinweis
+            if new and new != cur and new != last:
+                _set_conflict(db, link, "email", "email_login", cur, new)
+            elif not new or new == cur:
+                _clear_conflict(db, link, "email")
+            applied[name] = new
+            continue
+        if new is None or new == cur:
+            # Leerer Wert aus hitobito überschreibt nie; gleicher Wert: nichts zu tun
+            if new == cur:
+                _clear_conflict(db, link, name)
+                applied[name] = new
+            continue
+        if last is _MISSING or cur == last or cur is None:
+            values[name] = new
+            applied[name] = new
+            _clear_conflict(db, link, name)
+        elif new == last:
+            continue  # in hocX geändert, hitobito unverändert: hocX bleibt
+        else:
+            _set_conflict(db, link, name, "field", cur, new)
+    if values:
+        try:
+            with savepoint(db):
+                _update_person(db, person, values)
+        except (ValueError, HTTPException):
+            result.errors += 1
+            return
+        if "left_at" in values:
+            if values["left_at"] is None:
+                result.returned += 1
+            else:
+                result.exited += 1
+        if set(values) - {"left_at"}:
+            result.updated += 1
+    elif not exit_changed:
+        result.unchanged += 1
+    link.applied_values = applied
+    link.roles_json = desired.roles
+    link.updated_at = _now()
+
+
+def _apply_exit(
+    db: Session, link: IntegrationPersonLink, person: AppUser, new: date | None, cur: date | None, last: Any, values: dict,
+    desired: Desired, *, today: date,
+) -> bool:
+    """Austritt bzw. Wiedereintritt nach Entscheid E4a. Rückgabe: Konflikt gesetzt/geändert."""
+    if new == cur:
+        _clear_conflict(db, link, "left_at")
+        return False
+    if new is not None:
+        if cur is not None and last is not _MISSING and cur != last:
+            return False  # Austritt in hocX selbst erfasst: hocX bleibt
+        if needs_confirmation(db, person):
+            _set_conflict(db, link, "left_at", "exit", cur, new)
+            return True
+        values["left_at"] = new
+        _clear_conflict(db, link, "left_at")
+        return False
+    # hitobito: wieder aktiv, hocX: ausgetreten
+    if last is _MISSING or last != cur:
+        if last is _MISSING:
+            _set_conflict(db, link, "left_at", "return", cur, None)
+            return True
+        return False  # Austritt in hocX selbst erfasst: bleibt
+    if needs_confirmation(db, person):
+        _set_conflict(db, link, "left_at", "return", cur, None)
+        return True
+    values["left_at"] = None
+    if cur is not None and (today - cur).days > RETURN_GRACE_DAYS and desired.joined_at is not None:
+        # echter Wiedereintritt: neues Eintrittsdatum (sonst Rollenwechsel, Eintritt bleibt)
+        values["joined_at"] = desired.joined_at
+    _clear_conflict(db, link, "left_at")
+    return False
+
+
+# --- Neue Personen ------------------------------------------------------------------------------
+
+
+def _create_person(db: Session, tenant_id: int, desired: Desired) -> AppUser | None:
+    from app.services import role_service
+
+    if not desired.display_name:
+        return None
+    person = AppUser(
+        tenant_id=tenant_id, login_enabled=False, preferred_language=DEFAULT_LOCALE, first_name=desired.first_name,
+        last_name=desired.last_name, display_name=desired.display_name, email=desired.email, is_active=True,
+        joined_at=desired.joined_at, left_at=desired.left_at,
+    )
+    with savepoint(db):
+        db.add(person)
+        db.flush()
+        role_service.assign_default_role(db, person)
+    return person
+
+
+def _new_link(connection: IntegrationConnection, external_id: str, **values) -> IntegrationPersonLink:
+    return IntegrationPersonLink(
+        tenant_id=connection.tenant_id, connection_id=connection.id, external_id=external_id, applied_values={}, overrides=[],
+        roles_json=[], missing_count=0, **values,
+    )
+
+
+def _link_person(
+    db: Session, connection: IntegrationConnection, external_id: str, person: AppUser, method: str, desired: Desired,
+    result: PeopleResult, *, today: date, link: IntegrationPersonLink | None = None,
+) -> IntegrationPersonLink:
+    if link is None:
+        link = _new_link(connection, external_id, app_user_id=person.id, state="linked", match_method=method)
+        db.add(link)
+    else:
+        link.app_user_id, link.state, link.match_method, link.pending_values = person.id, "linked", method, None
+        link.linked_at = _now()
+        _clear_conflict(db, link, "match")
+    db.flush()
+    link.last_seen_on = today
+    link.last_synced_at = _now()
+    _apply_linked(db, link, person, desired, result, today=today)
+    result.linked += 1
+    return link
+
+
+def _pending(
+    db: Session, connection: IntegrationConnection, external_id: str, record: api.PersonRecord, match: Match, today: date,
+    link: IntegrationPersonLink | None = None,
+) -> IntegrationPersonLink:
+    values = {"first_name": record.first_name, "last_name": record.last_name, "email": record.email, "shared_email": match.shared_email}
+    if link is None:
+        link = _new_link(connection, external_id, state="pending", pending_values=values)
+        db.add(link)
+        db.flush()
+    else:
+        link.pending_values = values
+    link.last_seen_on = today
+    link.last_synced_at = _now()
+    candidate = match.candidates[0].id if len(match.candidates) == 1 else None
+    _set_conflict(db, link, "match", "match", None, " ".join(part for part in (record.first_name, record.last_name) if part),
+                  candidate_user_id=candidate)
+    return link
+
+
+# --- Ein Lauf ------------------------------------------------------------------------------------
+
+
+@dataclass
+class Decision:
+    action: str  # link | create | ignore | later
+    user_id: int | None = None
+
+
+def _token(connection: IntegrationConnection) -> str:
+    stored = secrets.decrypt(connection.secret_encrypted)
+    token = (stored or {}).get("token")
+    if not token:
+        raise base_sync.SyncFailure("token_missing", 409)
+    return token
+
+
+def _source(db: Session, connection: IntegrationConnection, selection: Selection) -> IntegrationSource:
+    source = db.scalar(select(IntegrationSource).where(
+        IntegrationSource.tenant_id == connection.tenant_id, IntegrationSource.connection_id == connection.id,
+    ))
+    title = str((connection.config or {}).get("layer_name") or connection.display_name)[:200]
+    if source is None:
+        source = IntegrationSource(
+            tenant_id=connection.tenant_id, connection_id=connection.id, external_id=selection.layer_group_id, title=title,
+            mode=SOURCE_MODE, missing_counts={},
+        )
+        db.add(source)
+        db.flush()
+    source.external_id, source.title = selection.layer_group_id, title
+    return source
+
+
+def _exit_dates(client, host: str, token: str, selection: Selection, absent: list[IntegrationPersonLink], today: date) -> dict[str, date]:
+    """Genaues Austrittsdatum für verschwundene Personen: Rollen am letzten Sichttag mit ``end_on``."""
+    by_day: dict[date, list[str]] = {}
+    for link in absent:
+        if link.last_seen_on is not None:
+            by_day.setdefault(link.last_seen_on, []).append(link.external_id)
+    found: dict[str, date] = {}
+    for day, ids in sorted(by_day.items(), reverse=True)[:MAX_EXIT_LOOKUPS]:
+        for start in range(0, len(ids), 100):
+            snapshot = api.people(
+                client, host, token, group_ids=selection.group_ids, role_types=selection.role_types, active_on=day,
+                person_ids=ids[start : start + 100],
+            )
+            per_person: dict[str, list[api.Membership]] = {}
+            for role in snapshot.roles:
+                per_person.setdefault(role.person_id, []).append(role)
+            for person_id, roles in per_person.items():
+                ends = [role.end_on for role in roles]
+                if ends and all(end is not None for end in ends) and max(ends) < today:  # type: ignore[type-var]
+                    found[person_id] = max(ends)  # type: ignore[type-var]
+    return found
+
+
+def apply_snapshot(
+    db: Session, connection: IntegrationConnection, snapshot: api.PeopleSnapshot, *, selection: Selection, today: date,
+    decisions: dict[str, Decision] | None = None, exit_dates: dict[str, date] | None = None,
+) -> PeopleResult:
+    """Schreibt einen vollständigen Abruf (ohne Commit)."""
+    result = PeopleResult()
+    tenant_id = connection.tenant_id
+    links = {
+        link.external_id: link for link in db.scalars(
+            select(IntegrationPersonLink)
+            .where(IntegrationPersonLink.tenant_id == tenant_id, IntegrationPersonLink.connection_id == connection.id)
+            .with_for_update()
+        )
+    }
+    roles_by_person: dict[str, list[api.Membership]] = {}
+    for role in snapshot.roles:
+        roles_by_person.setdefault(role.person_id, []).append(role)
+    new_records = [record for external_id, record in snapshot.people.items() if external_id not in links]
+    candidates = _candidates(db, tenant_id) if new_records or decisions else []
+    matches = match_people(new_records, candidates)
+    by_id = {candidate.id: candidate for candidate in candidates}
+    used: set[int] = set()
+
+    for external_id, record in sorted(snapshot.people.items(), key=lambda item: int(item[0])):
+        desired = desired_for(record, roles_by_person.get(external_id, []))
+        link = links.get(external_id)
+        decision = (decisions or {}).get(external_id)
+        if link is not None and link.state == "ignored":
+            result.ignored += 1
+            continue
+        if link is not None and link.state == "linked":
+            person = db.get(AppUser, link.app_user_id)
+            if person is None or person.tenant_id != tenant_id:
+                continue
+            link.missing_count = 0
+            link.last_seen_on = today
+            link.last_synced_at = _now()
+            _apply_linked(db, link, person, desired, result, today=today)
+            continue
+        # neu oder wartend
+        if decision is not None:
+            if decision.action == "ignore":
+                if link is None:
+                    link = _new_link(connection, external_id, state="ignored")
+                    db.add(link)
+                else:
+                    link.state, link.pending_values = "ignored", None
+                    _clear_conflict(db, link, "match")
+                result.ignored += 1
+                continue
+            if decision.action == "link" and decision.user_id in by_id and decision.user_id not in used:
+                person = db.get(AppUser, decision.user_id)
+                if person is not None and person.tenant_id == tenant_id:
+                    used.add(person.id)
+                    _link_person(db, connection, external_id, person, "manual", desired, result, today=today, link=link)
+                    continue
+            if decision.action == "create":
+                person = _create_person(db, tenant_id, desired)
+                if person is not None:
+                    _created_link(db, connection, external_id, person, desired, today, link)
+                    result.created += 1
+                continue
+            if decision.action == "later":
+                _pending(db, connection, external_id, record, matches.get(external_id) or Match("new", []), today, link)
+                result.pending += 1
+                continue
+        if link is not None and link.state == "pending":
+            # Wartet weiter auf eine Entscheidung; Name/E-Mail aktuell halten
+            match = matches.get(external_id) or Match("new", [])
+            _pending(db, connection, external_id, record, match, today, link)
+            result.pending += 1
+            continue
+        match = matches.get(external_id) or Match("new", [])
+        if match.level == "sure" and match.candidates[0].id not in used:
+            person = db.get(AppUser, match.candidates[0].id)
+            if person is not None and person.tenant_id == tenant_id:
+                used.add(person.id)
+                _link_person(db, connection, external_id, person, "email", desired, result, today=today)
+                continue
+        if match.level == "new" and decision is None:
+            person = _create_person(db, tenant_id, desired)
+            if person is not None:
+                _created_link(db, connection, external_id, person, desired, today, None)
+                result.created += 1
+            continue
+        _pending(db, connection, external_id, record, match, today, link)
+        result.pending += 1
+
+    # Nicht mehr im (vollständigen) Abruf
+    for external_id, link in links.items():
+        if external_id in snapshot.people:
+            continue
+        if link.state == "pending":
+            db.delete(link)
+            continue
+        if link.state != "linked":
+            continue
+        person = db.get(AppUser, link.app_user_id)
+        if person is None or person.tenant_id != tenant_id:
+            continue
+        link.missing_count = min((link.missing_count or 0) + 1, 1000)
+        link.updated_at = _now()
+        if person.left_at is not None and (link.applied_values or {}).get("left_at") is not None:
+            result.unchanged += 1  # Austritt schon übernommen
+            continue
+        exit_on = (exit_dates or {}).get(external_id)
+        if exit_on is None and link.missing_count >= MISSING_RUNS_BEFORE_EXIT:
+            exit_on = link.last_seen_on or (today - timedelta(days=1))
+        if exit_on is None:
+            result.unchanged += 1
+            continue
+        desired = Desired(
+            first_name=None, last_name=None, display_name=None, email=None, joined_at=None, left_at=exit_on, roles=link.roles_json or [],
+            absent=True,
+        )
+        _apply_linked(db, link, person, desired, result, today=today)
+    db.flush()
+    result.conflicts = int(db.scalar(select(func.count()).select_from(IntegrationConflict).where(
+        IntegrationConflict.tenant_id == tenant_id, IntegrationConflict.connection_id == connection.id, IntegrationConflict.kind != "match",
+    )) or 0)
+    return result
+
+
+def _created_link(
+    db: Session, connection: IntegrationConnection, external_id: str, person: AppUser, desired: Desired, today: date,
+    link: IntegrationPersonLink | None,
+) -> None:
+    applied = {name: _iso(getattr(desired, name)) for name in FIELDS}
+    if link is None:
+        link = _new_link(connection, external_id, app_user_id=person.id, state="linked", match_method="created")
+        db.add(link)
+    else:
+        link.app_user_id, link.state, link.match_method, link.pending_values = person.id, "linked", "created", None
+        _clear_conflict(db, link, "match")
+    link.applied_values = applied
+    link.roles_json = desired.roles
+    link.last_seen_on = today
+    link.last_synced_at = _now()
+    db.flush()
+
+
+def run(
+    db: Session, connection: IntegrationConnection, *, decisions: dict[str, Decision] | None = None, today: date | None = None,
+    actor=None,
+) -> PeopleResult:
+    """Ein vollständiger Abgleich (ohne Commit). Fehler als ``SyncFailure`` mit gesetztem
+    Fehlerstand/Backoff bzw. Pause (Token abgelehnt); danach committet der Aufrufer."""
+    day = today or api.today()
+    try:
+        _ensure_enabled(connection.instance_host)
+    except base_sync.SyncFailure as exc:
+        code = "instance_changed" if exc.code == "instance_not_allowed" else exc.code
+        _record_failure(db, connection, code)
+        raise base_sync.SyncFailure(code, exc.status) from None
+    try:
+        selection = Selection.parse(connection.config)
+    except InvalidSourceData as exc:
+        _record_failure(db, connection, exc.code)
+        raise base_sync.SyncFailure(exc.code, 422) from None
+    try:
+        token = _token(connection)
+    except secrets.SecretDecryptError:
+        base_sync.pause_for_auth(db, connection, reason="secret_unreadable", actor=actor)
+        raise base_sync.SyncFailure("token_rejected_paused", 409) from None
+    except base_sync.SyncFailure:
+        base_sync.pause_for_auth(db, connection, reason="token_missing", actor=actor)
+        raise base_sync.SyncFailure("token_rejected_paused", 409) from None
+    connection.last_attempt_at = _now()
+    host = connection.instance_host
+    try:
+        client = api.client_for(host)
+        snapshot = api.people(client, host, token, group_ids=selection.group_ids, role_types=selection.role_types)
+        absent = [
+            link for link in db.scalars(select(IntegrationPersonLink).where(
+                IntegrationPersonLink.tenant_id == connection.tenant_id, IntegrationPersonLink.connection_id == connection.id,
+                IntegrationPersonLink.state == "linked",
+            ))
+            if link.external_id not in snapshot.people
+        ]
+        exit_dates = _exit_dates(client, host, token, selection, absent, day) if absent else {}
+    except api.TokenRejected:
+        base_sync.pause_for_auth(db, connection, reason="token_rejected", actor=actor)
+        raise base_sync.SyncFailure("token_rejected_paused", 409) from None
+    except ProviderError as exc:
+        code = base_sync._provider_code(exc)
+        _record_failure(db, connection, code, retry_after=getattr(exc, "retry_after", None))
+        raise base_sync.SyncFailure(code, 502) from exc
+    except InvalidSourceData as exc:
+        _record_failure(db, connection, exc.code)
+        raise base_sync.SyncFailure(exc.code, 422) from None
+    result = apply_snapshot(db, connection, snapshot, selection=selection, today=day, decisions=decisions, exit_dates=exit_dates)
+    source = _source(db, connection, selection)
+    now = _now()
+    source.marker_count = linked_count(db, connection)
+    source.last_success_at = source.last_attempt_at = now
+    source.last_error_code = None
+    source.updated_at = now
+    connection.last_success_at = now
+    connection.last_error_code = None
+    connection.last_error_at = None
+    connection.failure_count = 0
+    if connection.status == "error":
+        connection.status, connection.paused_at = "active", None
+    connection.updated_at = now
+    schedule_next(connection)
+    AuditService().log(
+        db, action="integration.people_sync", actor=actor, tenant_id=connection.tenant_id, entity_type="integration_connection",
+        details={"connection_id": str(connection.id), "provider": PROVIDER_KEY, **result.as_dict()}, commit=False,
+    )
+    return result
+
+
+def linked_count(db: Session, connection: IntegrationConnection) -> int:
+    return int(db.scalar(select(func.count()).select_from(IntegrationPersonLink).where(
+        IntegrationPersonLink.tenant_id == connection.tenant_id, IntegrationPersonLink.connection_id == connection.id,
+        IntegrationPersonLink.state == "linked",
+    )) or 0)
+
+
+def schedule_next(connection: IntegrationConnection, *, after: datetime | None = None) -> None:
+    if connection.status == "active" and connection.secret_encrypted is not None:
+        connection.next_sync_at = (after or _now()) + timedelta(minutes=connection.sync_interval_minutes)
+    else:
+        connection.next_sync_at = None
+
+
+def _record_failure(db: Session, connection: IntegrationConnection, code: str, *, retry_after: int | None = None) -> None:
+    now = _now()
+    connection.failure_count = (connection.failure_count or 0) + 1
+    connection.last_error_code = code
+    connection.last_error_at = connection.last_attempt_at = connection.updated_at = now
+    if connection.failure_count >= base_sync.MAX_FAILURES:
+        connection.status, connection.paused_at, connection.next_sync_at = "error", now, None
+        AuditService().log(
+            db, action="integration.sync_paused", tenant_id=connection.tenant_id, entity_type="integration_connection",
+            details={"connection_id": str(connection.id), "reason": code, "failures": connection.failure_count},
+            outcome="failure", commit=False,
+        )
+        base_sync._notify(db, connection)
+        return
+    minutes = base_sync.BACKOFF_MINUTES[min(connection.failure_count, len(base_sync.BACKOFF_MINUTES)) - 1]
+    connection.next_sync_at = now + max(timedelta(minutes=minutes), timedelta(seconds=retry_after or 0))
+
+
+# --- Einrichten -----------------------------------------------------------------------------------
+
+
+def interval(value: int | None) -> int:
+    if value is None:
+        return DEFAULT_INTERVAL_MINUTES
+    return max(MIN_INTERVAL_MINUTES, min(MAX_INTERVAL_MINUTES, int(value)))
+
+
+def preview(db: Session, tenant_id: int, host: str, token: str, selection: Selection) -> dict:
+    """Vorschau ohne zu speichern: Zuordnung je hitobito-Person und Zahl der hocX-Personen ohne
+    Gegenstück. Nur Vorname, Nachname, E-Mail aus hitobito."""
+    found, selection = validate_selection(host, token, selection)
+    client = api.client_for(host)
+    snapshot = api.people(client, host, token, group_ids=selection.group_ids, role_types=selection.role_types)
+    records = sorted(snapshot.people.values(), key=lambda record: (fold(record.last_name), fold(record.first_name), int(record.external_id)))
+    candidates = _candidates(db, tenant_id)
+    matches = match_people(records, candidates)
+    labels = {row["type"]: row["label"] for row in found.role_types}
+    group_names = {group["id"]: group["name"] for group in found.groups}
+    roles_by_person: dict[str, list[api.Membership]] = {}
+    for role in snapshot.roles:
+        roles_by_person.setdefault(role.person_id, []).append(role)
+    matched: set[int] = set()
+    rows = []
+    for record in records:
+        match = matches[record.external_id]
+        if match.level == "sure":
+            matched.add(match.candidates[0].id)
+        rows.append({
+            "external_id": record.external_id, "first_name": record.first_name, "last_name": record.last_name, "email": record.email,
+            "level": match.level, "shared_email": match.shared_email,
+            "candidates": [{"id": candidate.public_id, "display_name": candidate.display_name, "has_login": candidate.login}
+                           for candidate in match.candidates],
+            "roles": sorted({f"{labels.get(role.type, role.type)} · {group_names.get(role.group_id, role.group_id)}"
+                             for role in roles_by_person.get(record.external_id, [])})[:6],
+        })
+    only_hocx = sum(1 for candidate in candidates if candidate.id not in matched and not candidate.has_left)
+    return {"people": rows, "only_in_hocx": only_hocx, "warnings": found.warnings, "layer_name": found.layer.name if found.layer else ""}
+
+
+def create(
+    db: Session, *, tenant_id: int, user, host: str, token: str, selection: Selection, decisions: dict[str, Decision],
+    display_name: str | None, interval_minutes: int | None,
+) -> tuple[IntegrationConnection, PeopleResult]:
+    _ensure_enabled(host)
+    if not secrets.is_configured():
+        raise base_sync.SyncFailure("secret_storage_unavailable", 409)
+    count = db.scalar(
+        select(func.count()).select_from(IntegrationConnection).where(
+            IntegrationConnection.tenant_id == tenant_id, IntegrationConnection.provider == PROVIDER_KEY,
+        )
+    ) or 0
+    if count >= MAX_CONNECTIONS_PER_TENANT:
+        raise base_sync.SyncFailure("too_many_connections", 409)
+    try:
+        found, selection = validate_selection(host, token, selection)
+    except InvalidSourceData as exc:
+        raise base_sync.SyncFailure(exc.code, 400) from None
+    layer_name = found.layer.name if found.layer else selection.layer_group_id
+    types = api.role_types(api.client_for(host), host)
+    name = " ".join((display_name or "").split())[:200] or layer_name[:200]
+    connection = IntegrationConnection(
+        tenant_id=tenant_id, provider=PROVIDER_KEY, display_name=name, status="active", auth_mode="token", instance_host=host,
+        sync_interval_minutes=interval(interval_minutes), created_by=user.user_id, failure_count=0,
+        consent_at=_now(), consent_by=user.user_id, secret_encrypted=secrets.encrypt({"token": token}),
+        config=selection.as_config(layer_name=layer_name, profile=found.profile, role_types_hash=role_types_hash(types)),
+    )
+    db.add(connection)
+    db.flush()
+    result = run(db, connection, decisions=decisions, actor=user)
+    return connection, result
+
+
+def replace_token(db: Session, connection: IntegrationConnection, *, user, token: str) -> None:
+    """Neuer Token (nach Ablehnung oder Wechsel der verantwortlichen Person): setzt fort."""
+    if not secrets.is_configured():
+        raise base_sync.SyncFailure("secret_storage_unavailable", 409)
+    connection.secret_encrypted = secrets.encrypt({"token": token})
+    connection.consent_at, connection.consent_by = _now(), user.user_id
+    connection.created_by = user.user_id
+    connection.status, connection.paused_at, connection.failure_count = "active", None, 0
+    connection.last_error_code = None
+    connection.updated_at = _now()
+
+
+def delete_connection(db: Session, connection: IntegrationConnection) -> dict[str, int]:
+    """Trennen ohne Löschen (Plan 6): Personen bleiben als gewöhnliche hocX-Personen, Verknüpfungen,
+    Konflikte und Token verschwinden (Token vorher überschrieben). Ohne Commit."""
+    linked = linked_count(db, connection)
+    connection.secret_encrypted = None
+    db.flush()
+    db.delete(connection)
+    db.flush()
+    return {"kept_people": linked}
+
+
+def get_connection(db: Session, tenant_id: int, connection_id: uuid.UUID, *, lock: bool = False) -> IntegrationConnection | None:
+    query = select(IntegrationConnection).where(
+        IntegrationConnection.id == connection_id, IntegrationConnection.tenant_id == tenant_id, IntegrationConnection.provider == PROVIDER_KEY,
+    )
+    if lock:
+        query = query.with_for_update(skip_locked=True)
+    return db.scalar(query)
+
+
+# --- Konflikte lösen ------------------------------------------------------------------------------
+
+
+def resolve(
+    db: Session, connection: IntegrationConnection, conflict: IntegrationConflict, *, action: str, user,
+    participant_id: int | None = None,
+) -> str:
+    """Eine offene Entscheidung lösen. Aktionen: ``take`` (hitobito übernehmen), ``keep`` (hocX
+    behalten, dauerhaft), ``unlink`` (Verknüpfung lösen → ignoriert); für ``match``: ``link``
+    (mit ``participant_id``), ``create``, ``ignore``. Ohne Commit; Rückgabe: Ergebniscode."""
+    link = db.scalar(select(IntegrationPersonLink).where(
+        IntegrationPersonLink.id == conflict.link_id, IntegrationPersonLink.tenant_id == connection.tenant_id,
+    ).with_for_update())
+    if link is None:
+        raise base_sync.SyncFailure("not_found", 404)
+    today = api.today()
+    if conflict.kind == "match":
+        return _resolve_match(db, connection, link, action=action, participant_id=participant_id, today=today)
+    person = db.get(AppUser, link.app_user_id) if link.app_user_id else None
+    if person is None or person.tenant_id != connection.tenant_id:
+        raise base_sync.SyncFailure("not_found", 404)
+    if action == "unlink":
+        db.delete(conflict)
+        link.app_user_id = None  # Trigger: ignored, Werte geleert
+        db.flush()
+        return "unlinked"
+    if action == "keep":
+        overrides = list(dict.fromkeys([*(link.overrides or []), conflict.field]))
+        link.overrides = overrides
+        applied = dict(link.applied_values or {})
+        applied[conflict.field] = conflict.external_value
+        link.applied_values = applied
+        db.delete(conflict)
+        db.flush()
+        return "kept"
+    if action != "take":
+        raise base_sync.SyncFailure("invalid_action", 400)
+    if conflict.kind == "email_login":
+        raise base_sync.SyncFailure("email_login_manual", 409)
+    if conflict.kind in ("exit", "return") and person.login_enabled:
+        # Wie die Personenverwaltung: Austritt sperrt den Login - nur mit Zugriffsrecht
+        from app.core.security import require_permission
+
+        require_permission(user, P.ACCESS_MANAGE)
+    value: Any = conflict.external_value
+    if conflict.field in DATE_FIELDS:
+        value = _as_date(value)
+    values = {conflict.field: value}
+    if conflict.kind == "return" and person.left_at is not None and (today - person.left_at).days > RETURN_GRACE_DAYS:
+        starts = [_as_date(role.get("start_on")) for role in link.roles_json or [] if role.get("start_on")]
+        if starts:
+            values["joined_at"] = min(day for day in starts if day is not None)
+    try:
+        with savepoint(db):
+            from app.services.participant_service import ParticipantService
+
+            ParticipantService().update_participant(
+                db, person.id, ParticipantUpdate(**values), tenant_id=connection.tenant_id, actor=user, commit=False,
+            )
+    except ValueError as exc:
+        raise base_sync.SyncFailure("invalid_value", 400) from exc
+    applied = dict(link.applied_values or {})
+    for key, item in values.items():
+        applied[key] = _iso(item)
+    link.applied_values = applied
+    db.delete(conflict)
+    db.flush()
+    return "taken"
+
+
+def _resolve_match(
+    db: Session, connection: IntegrationConnection, link: IntegrationPersonLink, *, action: str, participant_id: int | None, today: date,
+) -> str:
+    pending = dict(link.pending_values or {})
+    record = api.PersonRecord(link.external_id, pending.get("first_name"), pending.get("last_name"), pending.get("email"))
+    desired = desired_for(record, [])
+    result = PeopleResult()
+    if action == "ignore":
+        link.state, link.pending_values = "ignored", None
+        _clear_conflict(db, link, "match")
+        db.flush()
+        return "ignored"
+    if action == "create":
+        person = _create_person(db, connection.tenant_id, desired)
+        if person is None:
+            raise base_sync.SyncFailure("name_required", 400)
+        _created_link(db, connection, link.external_id, person, desired, today, link)
+        return "created"
+    if action == "link":
+        taken = db.scalar(select(IntegrationPersonLink.id).where(
+            IntegrationPersonLink.tenant_id == connection.tenant_id, IntegrationPersonLink.app_user_id == participant_id,
+        ))
+        person = db.get(AppUser, participant_id) if participant_id else None
+        if person is None or person.tenant_id != connection.tenant_id:
+            raise base_sync.SyncFailure("not_found", 404)
+        if taken is not None:
+            raise base_sync.SyncFailure("already_linked", 409)
+        _link_person(db, connection, link.external_id, person, "manual", desired, result, today=today, link=link)
+        return "linked"
+    raise base_sync.SyncFailure("invalid_action", 400)
+
+
+def reset_ignored(db: Session, connection: IntegrationConnection) -> int:
+    """«Ignorierte wieder aufnehmen»: die Links verschwinden, der nächste Abgleich behandelt die
+    Personen wieder als neu (Zuordnung bzw. Entscheidung)."""
+    result = db.execute(delete(IntegrationPersonLink).where(
+        IntegrationPersonLink.tenant_id == connection.tenant_id, IntegrationPersonLink.connection_id == connection.id,
+        IntegrationPersonLink.state == "ignored",
+    ))
+    return int(result.rowcount or 0)
+
+
+# --- Lesen ----------------------------------------------------------------------------------------
+
+
+def counts(db: Session, connection: IntegrationConnection) -> dict[str, int]:
+    rows = dict(db.execute(
+        select(IntegrationPersonLink.state, func.count()).where(
+            IntegrationPersonLink.tenant_id == connection.tenant_id, IntegrationPersonLink.connection_id == connection.id,
+        ).group_by(IntegrationPersonLink.state)
+    ).all())
+    conflicts = dict(db.execute(
+        select(IntegrationConflict.kind, func.count()).where(
+            IntegrationConflict.tenant_id == connection.tenant_id, IntegrationConflict.connection_id == connection.id,
+        ).group_by(IntegrationConflict.kind)
+    ).all())
+    return {
+        "linked": int(rows.get("linked", 0)), "ignored": int(rows.get("ignored", 0)), "pending": int(rows.get("pending", 0)),
+        "conflicts": int(sum(value for key, value in conflicts.items() if key != "match")),
+    }
+
+
+def sources_for_people(db: Session, tenant_id: int, user_ids: list[int]) -> dict[int, str]:
+    """Badge «aus MiData/Jubla/Cevi» der Mitgliederliste: Instanzschlüssel je verknüpfter Person."""
+    if not user_ids:
+        return {}
+    rows = db.execute(
+        select(IntegrationPersonLink.app_user_id, IntegrationConnection.instance_host)
+        .join(IntegrationConnection, (IntegrationConnection.id == IntegrationPersonLink.connection_id)
+              & (IntegrationConnection.tenant_id == IntegrationPersonLink.tenant_id))
+        .where(IntegrationPersonLink.tenant_id == tenant_id, IntegrationPersonLink.state == "linked",
+               IntegrationPersonLink.app_user_id.in_(user_ids))
+    ).all()
+    return {int(user_id): instances.instance_key(host) for user_id, host in rows}
+
+
+# --- Hintergrund -----------------------------------------------------------------------------------
+
+
+def creator_may_manage(db: Session, connection: IntegrationConnection) -> bool:
+    """Die einrichtende Person braucht weiterhin «Externe Quellen verwalten» und «Personen
+    verwalten» (Plan 5.5), sonst pausiert der Abgleich und der Token wird gelöscht."""
+    if not base_sync._creator_may_manage(db, connection):
+        return False
+    from app.core.security import load_role_permissions
+
+    return P.PARTICIPANTS_MANAGE in load_role_permissions(db, connection.created_by)[0]
+
+
+def process_due(db: Session) -> dict[str, int]:
+    """Job ``hitobito_sync``: fällige Verbindungen abgleichen (Standard täglich). Jede in eigener
+    Transaktion, gesperrt mit SKIP LOCKED (kein Doppel-Lauf)."""
+    from app.core.error_log import record_system_error
+    from app.core.tenant_scope import tenant_scope
+    from app.services.connections import history
+
+    stats = {"synced": 0, "failed": 0, "paused": 0}
+    if not providers.is_enabled(PROVIDER_KEY) or not secrets.is_configured():
+        return stats
+    for _ in range(DUE_BATCH):
+        connection = db.scalar(
+            select(IntegrationConnection)
+            .where(
+                IntegrationConnection.provider == PROVIDER_KEY, IntegrationConnection.status == "active",
+                IntegrationConnection.next_sync_at.is_not(None), IntegrationConnection.next_sync_at <= _now(),
+            )
+            .order_by(IntegrationConnection.next_sync_at)
+            .with_for_update(skip_locked=True)
+            .limit(1)
+        )
+        if connection is None:
+            break
+        tenant_id, connection_id = connection.tenant_id, connection.id
+        started = _now()
+        try:
+            with tenant_scope(db, tenant_id):
+                if not creator_may_manage(db, connection):
+                    base_sync.pause_for_auth(db, connection, reason="creator_no_permission")
+                    db.commit()
+                    history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="auto",
+                                   error_code="creator_no_permission", started_at=started)
+                    stats["paused"] += 1
+                    continue
+                result = run(db, connection)
+                db.commit()
+                history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="auto", counts=result.history_counts(),
+                               started_at=started)
+                stats["synced"] += 1
+        except base_sync.SyncFailure as exc:
+            db.commit()  # Fehlerstand, Backoff bzw. Pause sind gesetzt
+            history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="auto", error_code=exc.code, started_at=started)
+            stats["paused" if exc.code == "token_rejected_paused" else "failed"] += 1
+        except Exception as exc:  # noqa: BLE001 - unerwartet: protokollieren, Verbindung zurückstellen
+            db.rollback()
+            record_system_error(db, exc=exc, tenant_id=tenant_id)
+            fresh = db.get(IntegrationConnection, connection_id)
+            if fresh is not None:
+                _record_failure(db, fresh, "internal")
+                db.commit()
+                history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="auto", error_code="internal", started_at=started)
+            stats["failed"] += 1
+    return stats

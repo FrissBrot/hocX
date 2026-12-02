@@ -321,15 +321,17 @@ from app.models.collaboration_entities import (  # noqa: E402 - eigene Datei, si
 __all__ += ["ProtocolChangeLog", "ProtocolRevision"]
 
 from app.models.connection_entities import (  # noqa: E402 - eigene Datei, siehe Migration 0300
+    IntegrationConflict,
     IntegrationConnection,
     IntegrationEventLink,
+    IntegrationPersonLink,
     IntegrationSource,
     IntegrationSyncRun,
     PhotoTimeMarkerLink,
     TimeMarker,
 )
 
-__all__ += ["IntegrationConnection", "IntegrationEventLink", "IntegrationSource", "IntegrationSyncRun", "PhotoTimeMarkerLink", "TimeMarker"]
+__all__ += ["IntegrationConflict", "IntegrationConnection", "IntegrationEventLink", "IntegrationPersonLink", "IntegrationSource", "IntegrationSyncRun", "PhotoTimeMarkerLink", "TimeMarker"]
 
 from app.models.video_entities import LiveClipJob, VideoAsset  # noqa: E402 - eigene Datei, siehe Migration 0337/0400
 

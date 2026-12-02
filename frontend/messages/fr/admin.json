@@ -753,6 +753,10 @@
       "auth_mfa_abandoned": {
         "title": "Enregistrer les connexions interrompues",
         "description": "Chaque minute : enregistre comme événement de sécurité neutre les tickets de connexion expirés après un mot de passe correct sans deuxième facteur (aucune alerte, aucun e-mail)."
+      },
+      "hitobito_sync": {
+        "title": "Synchroniser les membres depuis hitobito",
+        "description": "Synchronise les membres depuis MiData, Jubla et Cevi (hitobito) : noms, e-mail, entrées et sorties (toutes les 6 à 24 heures par connexion, chaque jour par défaut)."
       }
     },
     "kpis": {

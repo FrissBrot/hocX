@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 849 (Plattform-Admin: 231)
-- Mandanten-Routen mit Rechteprüfung: 513
+- Routen gesamt: 857 (Plattform-Admin: 231)
+- Mandanten-Routen mit Rechteprüfung: 521
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 105
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 34
@@ -454,13 +454,21 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/integrations/connections` | integrations.manage |
 | `POST /api/integrations/connections` | integrations.manage |
 | `POST /api/integrations/connections/upload` | integrations.manage |
-| `DELETE /api/integrations/connections/{connection_id}` | integrations.manage |
+| `DELETE /api/integrations/connections/{connection_id}` | integrations.manage · je nach Fall: participants.manage |
 | `PATCH /api/integrations/connections/{connection_id}` | integrations.manage |
 | `GET /api/integrations/connections/{connection_id}/runs` | integrations.manage |
-| `POST /api/integrations/connections/{connection_id}/sync` | integrations.manage |
+| `POST /api/integrations/connections/{connection_id}/sync` | integrations.manage · je nach Fall: participants.manage |
 | `GET /api/integrations/connections/{connection_id}/upcoming` | integrations.manage, meetings.read |
 | `POST /api/integrations/connections/{connection_id}/upload` | integrations.manage |
 | `POST /api/integrations/ecamp3/camps` | integrations.manage |
+| `POST /api/integrations/hitobito/connections` | integrations.manage, participants.manage |
+| `PATCH /api/integrations/hitobito/connections/{connection_id}` | integrations.manage, participants.manage |
+| `GET /api/integrations/hitobito/connections/{connection_id}/conflicts` | integrations.manage, participants.manage |
+| `POST /api/integrations/hitobito/connections/{connection_id}/conflicts/resolve` | integrations.manage, participants.manage |
+| `POST /api/integrations/hitobito/connections/{connection_id}/ignored/reset` | integrations.manage, participants.manage |
+| `GET /api/integrations/hitobito/instances` | integrations.manage, participants.manage |
+| `POST /api/integrations/hitobito/options` | integrations.manage, participants.manage |
+| `POST /api/integrations/hitobito/preview` | integrations.manage, participants.manage |
 | `POST /api/integrations/openholidays/connections` | integrations.manage |
 | `PATCH /api/integrations/openholidays/connections/{connection_id}` | integrations.manage |
 | `GET /api/integrations/openholidays/options` | integrations.manage |

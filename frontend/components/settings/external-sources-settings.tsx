@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -22,6 +22,9 @@ import {
   type ExternalConnection, type ExternalProvider, type ExternalSource, type ProviderKind, type SyncResult,
 } from "./external-sources-shared";
 import { HolidayDeleteDialog, HolidayEditDialog } from "./holiday-sources";
+import { HitobitoConnectDialog } from "./hitobito/hitobito-connect-dialog";
+import { HitobitoConflictsDialog, HitobitoDeleteDialog, HitobitoEditDialog } from "./hitobito/hitobito-dialogs";
+import { HITOBITO_ERRORS, HITOBITO_PROVIDER } from "./hitobito/hitobito-shared";
 
 export type { ExternalConnection, ExternalProvider } from "./external-sources-shared";
 
@@ -34,6 +37,8 @@ export type { ExternalConnection, ExternalProvider } from "./external-sources-sh
 
 type Dialog =
   | { kind: "add"; provider: string | null }
+  | { kind: "hitobito" }
+  | { kind: "conflicts"; id: string }
   | { kind: "detail"; id: string }
   | { kind: "sync"; connection: ExternalConnection }
   | { kind: "upload"; connection: ExternalConnection }
@@ -50,7 +55,10 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
   // Nach jeder Änderung lädt router.refresh() die Serverdaten neu: mountet die Seite neu (Wechsel
   // Desktop/Mobil in ResponsiveView), startet sie mit dem aktuellen Stand statt dem vom Seitenaufruf.
   useEffect(() => { setConnections(initialConnections); }, [initialConnections]);
-  const [dialog, setDialog] = useState<Dialog>(null);
+  // ?connect=hitobito öffnet direkt «Mitglieder aus hitobito verbinden» (Einstieg aus dem
+  // Einrichtungs-Assistenten, Schritt «Mitglieder»)
+  const searchParams = useSearchParams();
+  const [dialog, setDialog] = useState<Dialog>(() => (searchParams?.get("connect") === HITOBITO_PROVIDER ? { kind: "hitobito" } : null));
   const [busyId, setBusyId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const known = providers.filter((entry) => KNOWN_PROVIDERS.has(entry.key));
@@ -61,6 +69,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
   function errorText(error: unknown, fallback: string, holiday = false): string {
     const code = errorCodeOf(error);
     if (code && holiday && HOLIDAY_ERRORS.has(code)) return t(`holidays.errors.${code}`);
+    if (code && HITOBITO_ERRORS.has(code) && !KNOWN_ERRORS.has(code)) return t(`hitobito.errors.${code}`);
     if (code && KNOWN_ERRORS.has(code)) return t(`errors.${code}`);
     if (error instanceof ApiError && error.kind !== "validation" && error.kind !== "conflict" && error.message) return error.message;
     return fallback;
@@ -113,7 +122,10 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
   /** «Jetzt abgleichen»: direkt (Feiertage, gespeichertes Passwort) oder über einen Dialog. Aus der
    * Seitenleiste bleibt die Seitenleiste beim direkten Abgleich offen. */
   function startSync(connection: ExternalConnection) {
-    if (connection.provider === HOLIDAY_PROVIDER) void syncStored(connection);
+    if (connection.provider === HITOBITO_PROVIDER) {
+      if (connection.status === "needs_reauth" || !connection.has_stored_password) setDialog({ kind: "edit", connection });
+      else void syncStored(connection);
+    } else if (connection.provider === HOLIDAY_PROVIDER) void syncStored(connection);
     else if (connection.auth_mode === "file") setDialog({ kind: "upload", connection });
     else if (needsPassword(connection)) setDialog({ kind: "edit", connection });
     else if (connection.auth_mode === "stored") void syncStored(connection);
@@ -173,7 +185,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
                   <button
                     type="button" className="button-secondary"
                     aria-label={t("catalog.connectProvider", { provider: providerName(entry.key) })}
-                    onClick={() => setDialog({ kind: "add", provider: entry.key })}
+                    onClick={() => setDialog(entry.key === HITOBITO_PROVIDER ? { kind: "hitobito" } : { kind: "add", provider: entry.key })}
                   >
                     {t("catalog.connect")}
                   </button>
@@ -209,12 +221,23 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
           errorText={errorText}
           holidayErrorText={holidayErrorText}
           onClose={() => setDialog(null)}
+          onHitobito={() => setDialog({ kind: "hitobito" })}
           onCreated={(result, provider) => {
             upsert(result.connection);
             showToast(provider === HOLIDAY_PROVIDER ? t("holidays.createdToast", { count: result.created }) : t("connectedToast"), "success");
           }}
         />
       ) : null}
+      {dialog?.kind === "hitobito" ? (
+        <HitobitoConnectDialog
+          onClose={() => setDialog(null)}
+          onConnected={(result) => { upsert(result.connection); showToast(t("hitobito.connectedToast", { count: result.created + result.linked }), "success"); }}
+        />
+      ) : null}
+      {dialog?.kind === "conflicts" ? (() => {
+        const target = connections.find((entry) => entry.id === dialog.id);
+        return target ? <HitobitoConflictsDialog connection={target} onClose={() => setDialog({ kind: "detail", id: target.id })} onChanged={upsert} /> : null;
+      })() : null}
       {detail ? (
         <ConnectionDrawer
           connection={detail}
@@ -226,6 +249,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
           onSync={() => startSync(detail)}
           onEdit={() => setDialog({ kind: "edit", connection: detail })}
           onDelete={() => setDialog({ kind: "delete", connection: detail })}
+          onConflicts={() => setDialog({ kind: "conflicts", id: detail.id })}
           onToggle={(source, enabled) => void toggleSource(source, enabled)}
         />
       ) : null}
@@ -243,7 +267,14 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
           onSaved={(result) => { setDialog(null); showResult(result); }}
         />
       ) : null}
-      {dialog?.kind === "edit" && dialog.connection.provider !== HOLIDAY_PROVIDER && providerOf(dialog.connection.provider) ? (
+      {dialog?.kind === "edit" && dialog.connection.provider === HITOBITO_PROVIDER ? (
+        <HitobitoEditDialog
+          connection={dialog.connection}
+          onClose={() => setDialog(null)}
+          onSaved={(connection) => { setDialog(null); upsert(connection); showToast(t("savedToast"), "success"); }}
+        />
+      ) : null}
+      {dialog?.kind === "edit" && dialog.connection.provider !== HOLIDAY_PROVIDER && dialog.connection.provider !== HITOBITO_PROVIDER && providerOf(dialog.connection.provider) ? (
         <EditDialog
           connection={dialog.connection}
           provider={providerOf(dialog.connection.provider)!}
@@ -255,7 +286,10 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
       {dialog?.kind === "delete" && dialog.connection.provider === HOLIDAY_PROVIDER ? (
         <HolidayDeleteDialog connection={dialog.connection} errorText={holidayErrorText} onClose={() => setDialog(null)} onDone={() => remove(dialog.connection.id)} />
       ) : null}
-      {dialog?.kind === "delete" && dialog.connection.provider !== HOLIDAY_PROVIDER ? (
+      {dialog?.kind === "delete" && dialog.connection.provider === HITOBITO_PROVIDER ? (
+        <HitobitoDeleteDialog connection={dialog.connection} onClose={() => setDialog(null)} onDone={() => remove(dialog.connection.id)} />
+      ) : null}
+      {dialog?.kind === "delete" && dialog.connection.provider !== HOLIDAY_PROVIDER && dialog.connection.provider !== HITOBITO_PROVIDER ? (
         <DeleteDialog connection={dialog.connection} errorText={errorText} onClose={() => setDialog(null)} onDone={() => remove(dialog.connection.id)} />
       ) : null}
     </div>
@@ -296,7 +330,9 @@ function ConnectionTable({ kind, connections, providerOf, busyId, onOpen, onSync
           const state = connectionState(connection, !off, busy);
           const content = kind === "events"
             ? t("holidays.factEventsValue", { count: connection.event_count ?? 0 })
-            : t("facts.activitiesValue", { count: connection.sources.reduce((sum, source) => sum + source.marker_count, 0) });
+            : kind === "members"
+              ? t("hitobito.factPeopleValue", { count: connection.people?.linked ?? 0 })
+              : t("facts.activitiesValue", { count: connection.sources.reduce((sum, source) => sum + source.marker_count, 0) });
           const last = connection.last_success_at ? formatDateTime(connection.last_success_at, locale) : t("facts.never");
           return (
             <tr key={connection.id}>

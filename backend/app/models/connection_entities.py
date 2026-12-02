@@ -5,6 +5,7 @@ integration_source: ein Teil davon (z. B. ein eCamp-Lager).
 time_marker: Zeitraum mit Titel (extern, manuell oder per CSV), Wanduhrzeit wie exif_taken_at.
 photo_time_marker_link: Foto → Zeitmarker (0355): die kürzesten passenden (parallele Programme: mehrere), auto, oder genau eine feste (manual).
 integration_event_link: Termin ↔ Quelle + externe ID (OpenHolidays, Migration 0360_openholidays).
+integration_person_link / integration_conflict: Person ↔ hitobito-Person und offene Entscheidungen (0520_hitobito_people).
 Alle mit tenant_id + RLS.
 """
 
@@ -21,11 +22,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 
-CONNECTION_PROVIDERS = ("ecamp3", "openholidays")
+CONNECTION_PROVIDERS = ("ecamp3", "openholidays", "hitobito")
 CONNECTION_STATUSES = ("active", "paused", "needs_reauth", "error", "disabled")
 # once: Passwort nur für einen Abruf · stored: Passwort verschlüsselt gemerkt · file: nur Datei-Upload
-# none: öffentliche API ohne Zugang (OpenHolidays)
-CONNECTION_AUTH_MODES = ("once", "stored", "file", "none")
+# none: öffentliche API ohne Zugang (OpenHolidays) · token: Service-Token (hitobito, verschlüsselt)
+CONNECTION_AUTH_MODES = ("once", "stored", "file", "none", "token")
 MARKER_ORIGINS = ("external", "manual", "csv")
 MARKER_KINDS = ("period", "day", "activity", "event", "other")
 LINK_STATES = ("auto", "confirmed", "rejected")
@@ -34,7 +35,7 @@ LINK_STATES = ("auto", "confirmed", "rejected")
 class IntegrationConnection(Base):
     __tablename__ = "integration_connection"
     __table_args__ = (
-        CheckConstraint("provider IN ('ecamp3', 'openholidays')", name="ck_integration_connection_provider"),
+        CheckConstraint("provider IN ('ecamp3', 'openholidays', 'hitobito')", name="ck_integration_connection_provider"),
         UniqueConstraint("tenant_id", "id", name="uq_integration_connection_tenant_id"),
     )
 
@@ -224,3 +225,87 @@ class IntegrationSyncRun(Base):
     kept: Mapped[int | None] = mapped_column(Integer)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+PERSON_LINK_STATES = ("linked", "ignored", "pending")
+PERSON_LINK_METHODS = ("email", "name", "manual", "created")
+CONFLICT_KINDS = ("field", "exit", "return", "email_login", "match")
+
+
+class IntegrationPersonLink(Base):
+    """hitobito-Person ↔ hocX-Person je Verbindung (Migration 0520_hitobito_people,
+    services/connections/hitobito/people.py).
+
+    ``applied_values``: zuletzt aus hitobito übernommener Wert je Feld (ISO-Text bzw. None).
+    ``overrides``: Felder, die dauerhaft bei hocX bleiben. ``roles_json``: gezählte Rollen nur mit
+    Gruppe, Typ, Beginn, Ende. ``pending_values``: Name/E-Mail einer noch nicht zugeordneten Person
+    (nur Zustand ``pending``). Wird die Person gelöscht, macht ein Trigger daraus ``ignored`` ohne Werte."""
+
+    __tablename__ = "integration_person_link"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "connection_id"], ["integration_connection.tenant_id", "integration_connection.id"],
+            ondelete="CASCADE", name="fk_integration_person_link_connection",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "app_user_id"], ["app_user.tenant_id", "app_user.id"],
+            ondelete="SET NULL (app_user_id)", name="fk_integration_person_link_user",
+        ),
+        UniqueConstraint("tenant_id", "connection_id", "external_id", name="uq_integration_person_link_external"),
+        UniqueConstraint("tenant_id", "connection_id", "app_user_id", name="uq_integration_person_link_user"),
+        UniqueConstraint("tenant_id", "id", name="uq_integration_person_link_tenant_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, server_default=text("uuidv7()"))
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    connection_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    external_id: Mapped[str] = mapped_column(Text, nullable=False)
+    app_user_id: Mapped[int | None] = mapped_column(BigInteger)
+    state: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'linked'"), default="linked")
+    match_method: Mapped[str | None] = mapped_column(Text)
+    applied_values: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"), default=dict)
+    overrides: Mapped[list[str]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)
+    roles_json: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)
+    pending_values: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    content_hash: Mapped[str | None] = mapped_column(Text)
+    missing_count: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
+    last_seen_on: Mapped[date | None] = mapped_column(Date)
+    linked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class IntegrationConflict(Base):
+    """Offene Entscheidung je Link und Feld (Migration 0520): Feldkonflikt (beide Seiten geändert),
+    Austritt/Wiedereintritt einer Person mit Login oder Verwaltungsrecht, abweichende Login-E-Mail,
+    unsichere Zuordnung einer neuen hitobito-Person (``match`` mit ``candidate_user_id``)."""
+
+    __tablename__ = "integration_conflict"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "connection_id"], ["integration_connection.tenant_id", "integration_connection.id"],
+            ondelete="CASCADE", name="fk_integration_conflict_connection",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "link_id"], ["integration_person_link.tenant_id", "integration_person_link.id"],
+            ondelete="CASCADE", name="fk_integration_conflict_link",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "candidate_user_id"], ["app_user.tenant_id", "app_user.id"],
+            ondelete="SET NULL (candidate_user_id)", name="fk_integration_conflict_candidate",
+        ),
+        UniqueConstraint("tenant_id", "link_id", "field", name="uq_integration_conflict_field"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, server_default=text("uuidv7()"))
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    connection_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    link_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    field: Mapped[str] = mapped_column(Text, nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    hocx_value: Mapped[str | None] = mapped_column(Text)
+    external_value: Mapped[str | None] = mapped_column(Text)
+    candidate_user_id: Mapped[int | None] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))

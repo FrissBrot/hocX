@@ -1830,6 +1830,8 @@ export type ParticipantSummary = {
   roles?: RoleRef[];
   /** Bussentarif (null = Standard); nur mit finances.read gefüllt */
   tariff_id?: string | null;
+  /** Von hitobito gepflegt (1.11): midata | jubla | cevi | other, sonst null */
+  external_source?: string | null;
 };
 
 export type ParticipantBulkResult = {

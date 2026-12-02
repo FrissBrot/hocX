@@ -8,6 +8,19 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Mitglieder aus hitobito (MiData, jubla.db, cevi.db).** Unter Einstellungen › Externe Quellen
+  verbindet ein Verein seine Schar bzw. Abteilung mit einem API-Schlüssel (nur lesend, verschlüsselt
+  gespeichert, nur mit Zustimmung). hocX übernimmt Vorname, Nachname, E-Mail sowie Ein- und Austritt
+  und gleicht sie regelmässig ab (6–24 h, dazu «Jetzt abgleichen»). Vorschau mit Zuordnung (sicher nur
+  bei gleicher E-Mail und gleichem Namen, Geschwister mit Eltern-E-Mail nur als Vorschlag),
+  Gruppen- und Rollenauswahl (Jubla: Leitungsteam voreingestellt, Kinder per Häkchen; Austritt-Rollen,
+  Ehemalige und Versandadressen zählen nie), Entscheidungsliste für Konflikte, Austritte von Personen
+  mit Login und unsichere Zuordnungen, Abzeichen «aus MiData/jubla.db/cevi.db» in der Mitgliederliste,
+  Abschnitt in der Datenauskunft, Trennen ohne Löschen. Job `hitobito_sync`, Migration 0520,
+  Betreiber-Variablen `HITOBITO_ENABLED`, `HITOBITO_EXTRA_HOSTS`. In allen Abos enthalten.
+
 ## [1.10.1] - 2026-12-02
 
 ### Wichtig beim Update

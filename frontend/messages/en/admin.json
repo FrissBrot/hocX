@@ -753,6 +753,10 @@
       "auth_mfa_abandoned": {
         "title": "Record abandoned sign-ins",
         "description": "Every minute: records sign-in tickets that expired after a correct password without a second factor as a neutral security event (no alert, no email)."
+      },
+      "hitobito_sync": {
+        "title": "Sync members from hitobito",
+        "description": "Syncs members from MiData, Jubla and Cevi (hitobito): names, email, joining and leaving dates (every 6 to 24 hours per connection, daily by default)."
       }
     },
     "kpis": {

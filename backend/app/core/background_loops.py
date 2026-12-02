@@ -116,6 +116,8 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Verzeichnis der Datenschutzverletzungen (1.10, Migration 0431): Aufbewahrung 5 Jahre.
     # 202600431 nach der Migrationsnummer (wie holiday_sync).
     "privacy_breach_retention": 202600431,
+    # Mitglieder aus hitobito (1.11, Migration 0520_hitobito_people, services/connections/hitobito/people.py).
+    "hitobito_sync": 202600520,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

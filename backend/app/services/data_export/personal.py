@@ -282,8 +282,28 @@ def collect(db: Session, person: AppUser) -> dict[str, list[dict[str, Any]]]:
         WHERE l.tenant_id = :tenant_id AND l.user_id = :pid ORDER BY l.at DESC LIMIT 5000
     """, params)]
 
+    # Externe Quellen (hitobito, 1.11, Migration 0520): Quelle, ID dort, seit wann verknüpft, zuletzt
+    # abgeglichen, welche Felder die Quelle pflegt und welche in hocX übersteuert sind. Nie der Token.
+    data["external_links"] = []
+    for row in _rows(db, """
+        SELECT c.display_name AS connection, c.instance_host AS instance, l.external_id, l.state, l.linked_at, l.last_synced_at,
+               l.overrides
+        FROM integration_person_link l
+        JOIN integration_connection c ON c.id = l.connection_id AND c.tenant_id = l.tenant_id
+        WHERE l.tenant_id = :tenant_id AND l.app_user_id = :pid ORDER BY l.linked_at
+    """, params):
+        item = {key: value for key, value in dict(row).items() if key != "overrides"}
+        overrides = [str(value) for value in (row["overrides"] or [])]
+        item["overrides"] = ", ".join(overrides)
+        item["managed_fields"] = ", ".join(field for field in _HITOBITO_FIELDS if field not in overrides)
+        data["external_links"].append(item)
+
     data["mentions"] = _mentions(db, person)
     return data
+
+
+# Von hitobito gepflegte Felder (services/connections/hitobito/people.py::FIELDS), ohne den Dienst zu laden
+_HITOBITO_FIELDS = ("first_name", "last_name", "display_name", "email", "joined_at", "left_at")
 
 
 def _claude_areas(raw: Any) -> list[str]:
@@ -346,6 +366,7 @@ _SECTIONS: dict[str, list[str]] = {
     "mentions": ["protocol", "date", "block", "excerpt"],
     "claude_connections": ["name", "status", "areas", "created_at", "authorized_at", "expires_at", "last_used_at", "revoked_at", "revoke_reason", "client_host"],
     "claude_access_log": ["at", "name", "tool", "area", "outcome", "deny_reason", "object_count"],
+    "external_links": ["connection", "instance", "external_id", "state", "linked_at", "last_synced_at", "managed_fields", "overrides"],
 }
 
 
