@@ -34,6 +34,7 @@ export default async function WebsiteChangesPage() {
         navLabel={t("nav.label")}
         links={[
           { href: home("produkt"), label: t("nav.product") },
+          { href: home("mehr"), label: t("nav.features") },
           { href: home("fuer-wen"), label: t("nav.audiences") },
           { href: home("sicherheit"), label: t("nav.security") },
           { href: home("preise"), label: t("nav.pricing") },

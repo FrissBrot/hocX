@@ -158,6 +158,16 @@ Installationen aktualisieren können.
   (neu `GET /api/caldav-write-policy`, Recht `meetings.read`), «Später fertigstellen» bis zum ersten
   Abruf und danach eine Abschlussseite, was jetzt auf dem Gerät steht. Auf dem Smartphone als ganzer
   Bildschirm.
+- **Öffentliche Website im Design «Landing Page v3».** Kürzere Startseite: neuer Hero («Von der
+  Sitzung zum fertigen Protokoll»), Hinweis auf den Claude-Zugriff (nur wenn buchbar), Faktenleiste,
+  Abschnitt «Warum hocX», Preise weiter oben, Produkt-Tour mit sechs Reitern (Abgabebox und
+  Echtheitsprüfung jetzt als Reiter), neuer Abschnitt «Im Alltag» (Termine und Pendenzen im Kalender,
+  Kasse & Bussen, Claude), «Und vieles mehr, in jedem Abo», kürzere Fragen. Die Kundenleiste «Im
+  Einsatz bei» bleibt. Die Liste «Neu in hocX» steht nur noch auf der Seite «Neuigkeiten». Abschnitte
+  und Punkte zu buchbaren Funktionen erscheinen wie bisher nur, wenn der Preiskatalog sie enthält.
+- **«Beigezogene Dienstleister»** heisst die öffentliche Liste der Unterauftragsbearbeiter jetzt auf
+  der Website (Seitentitel, Links, Verweis in Datenschutzerklärung und Nutzungsbedingungen; Inhalt der
+  Rechtstexte unverändert; en/fr/it entsprechend).
 
 ### Sicherheit
 

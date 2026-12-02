@@ -10,8 +10,8 @@
     "backToTop": "Back to top",
     "privacy": "Privacy Policy",
     "terms": "Terms of Use",
-    "subprocessors": "Subprocessors",
-    "subprocessorsLink": "Current list of subprocessors (provider, purpose, country, data categories)"
+    "subprocessors": "Engaged service providers",
+    "subprocessorsLink": "Current list of engaged service providers (provider, purpose, country, data categories)"
   },
   "privacy": {
     "meta": {
@@ -34,7 +34,7 @@
           "platform": "Data for operating the platform itself (sign-in and security of user accounts, platform administration accounts, subscription billing) and data collected when you visit this website: here hocX project itself is the controller."
         },
         "p2": "If, as a member of a club, you would like information about your data or its deletion, please contact your club first. If we receive such a request, we forward it to the club and support it in responding.",
-        "p3": "The details of the processing on behalf are governed by the contract with the club. Clubs find the data processing agreement (DPA) in hocX under Settings › Privacy as soon as it is published; the club accepts it there. The service providers we engage are listed on the “Subprocessors” page."
+        "p3": "The details of the processing on behalf are governed by the contract with the club. Clubs find the data processing agreement (DPA) in hocX under Settings › Privacy as soon as it is published; the club accepts it there. The service providers we engage are listed on the “Engaged service providers” page."
       },
       "website": {
         "title": "Visiting this website",
@@ -235,7 +235,7 @@
       },
       "data-protection": {
         "title": "Data protection",
-        "p1": "How we process personal data is described in the Privacy Policy. The club is the controller for a club's data; hocX project processes it as a processor according to the club's instructions. The club accepts the data processing agreement (DPA) in hocX under Settings › Privacy as soon as it is published. The subprocessors are listed on the “Subprocessors” page."
+        "p1": "How we process personal data is described in the Privacy Policy. The club is the controller for a club's data; hocX project processes it as a processor according to the club's instructions. The club accepts the data processing agreement (DPA) in hocX under Settings › Privacy as soon as it is published. The subprocessors are listed on the “Engaged service providers” page."
       },
       "availability": {
         "title": "Availability",
@@ -277,10 +277,10 @@
   },
   "subprocessors": {
     "meta": {
-      "title": "Subprocessors – hocX",
+      "title": "Engaged service providers – hocX",
       "description": "Service providers involved in processing personal data in hocX: provider, purpose, country and data categories."
     },
-    "title": "Subprocessors",
+    "title": "Engaged service providers",
     "lead": "We engage these service providers to operate hocX. They process personal data of the organisations on our behalf and only for the stated purpose.",
     "languageNote": "The entries of the list are maintained in German.",
     "columns": {
