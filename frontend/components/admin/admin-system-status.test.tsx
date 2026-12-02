@@ -202,4 +202,11 @@ describe("AdminSystemStatus", () => {
 
     expect(screen.getByText("In den letzten 7 Tagen wurde niemand wegen Überlast abgewiesen.")).toBeInTheDocument();
   });
+
+  it("erklärt das lokale S3 vor der Erstmigration statt «Status unbekannt»", () => {
+    const status = makeStatus();
+    status.snapshot!.checks = [{ key: "local_s3", status: "ok", params: { needed: 1, reason: "initial_target", objects: 0, gb: 0 }, error: null }];
+    render(<AdminSystemStatus initialStatus={status} />);
+    expect(screen.getByText("Ziel der Erstmigration · 0 Objekte · 0 GB")).toBeInTheDocument();
+  });
 });

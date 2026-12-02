@@ -164,6 +164,19 @@ describe("AdminStorage", () => {
     expect(migrationStep(migration({ state: "completed" }))).toBe(4);
   });
 
+  it("nennt für jeden Grund der lokalen S3-Entscheidung einen Text, auch vor der Erstmigration", () => {
+    // Gründe wie storage_local_s3_decision() (Migration 0113) plus «db_unavailable» der Oberfläche.
+    // «initial_target»: aktiver Speicher ist noch das Dateisystem, lokales S3 ist das vorgesehene Ziel.
+    const reasons = ["no_local_profile", "active", "initial_target", "requested", "migration", "fallback_period", "pending_operation", "unverified_objects", "not_needed"];
+    for (const reason of reasons) {
+      const { container, unmount } = render(<AdminStorage initialOverview={overview({ local_s3: { needed: true, reason, configured: true, requested_until: null } })} />);
+      expect(container.textContent).not.toContain("adminStorage.localS3.reason");
+      unmount();
+    }
+    render(<AdminStorage initialOverview={overview({ local_s3: { needed: true, reason: "initial_target", configured: true, requested_until: null } })} />);
+    expect(screen.getByText("Ziel der Erstmigration")).toBeInTheDocument();
+  });
+
   it("zeigt «seit» der aktiven Generation als Schweizer Kalendertag statt UTC-Tag", () => {
     // 13.10. 22:30 UTC = 14.10. 00:30 in Zürich
     render(<AdminStorage initialOverview={overview({ generations: [generation({ activated_at: "2026-10-13T22:30:00Z" })] })} />);

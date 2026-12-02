@@ -78,6 +78,7 @@
     "notConfigured": "Nicht eingerichtet",
     "reason": {
       "active": "aktiver Speicher",
+      "initial_target": "Ziel der Erstmigration",
       "requested": "von einem Administrator angefordert",
       "migration": "von einer Migration verwendet",
       "fallback_period": "Rückfallfrist läuft",

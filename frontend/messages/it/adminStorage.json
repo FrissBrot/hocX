@@ -78,6 +78,7 @@
     "notConfigured": "Non configurato",
     "reason": {
       "active": "archivio attivo",
+      "initial_target": "destinazione della migrazione iniziale",
       "requested": "richiesto da un amministratore",
       "migration": "usato da una migrazione",
       "fallback_period": "periodo di ripiego in corso",

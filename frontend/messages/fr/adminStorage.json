@@ -78,6 +78,7 @@
     "notConfigured": "Non configuré",
     "reason": {
       "active": "stockage actif",
+      "initial_target": "cible de la migration initiale",
       "requested": "demandé par un administrateur",
       "migration": "utilisé par une migration",
       "fallback_period": "période de repli en cours",
