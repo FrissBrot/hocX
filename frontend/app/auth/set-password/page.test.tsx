@@ -57,9 +57,7 @@ function renderPage() {
 }
 
 async function setPassword(value = PASSWORD) {
-  const [password, repeat] = await screen.findAllByLabelText(/^(Neues Passwort|Passwort wiederholen)$/);
-  fireEvent.change(password, { target: { value } });
-  fireEvent.change(repeat, { target: { value } });
+  fireEvent.change(await screen.findByLabelText("Neues Passwort", { selector: "input" }), { target: { value } });
 }
 
 it("reads the token from the fragment, removes it from the address bar and sends it only in the body", async () => {
@@ -71,23 +69,22 @@ it("reads the token from the fragment, removes it from the address bar and sends
   expect(screen.getByText("Zweiter Faktor")).toBeInTheDocument();
 });
 
-it("shows the live strength and enables saving only for a strong, repeated password", async () => {
+it("shows the live strength and enables saving only for a strong password (one field with «Anzeigen»)", async () => {
   renderPage();
-  const [password, repeat] = await screen.findAllByLabelText(/^(Neues Passwort|Passwort wiederholen)$/);
+  const password = await screen.findByLabelText("Neues Passwort", { selector: "input" });
+  expect(password).toHaveFocus();
+  expect(screen.queryByLabelText("Passwort wiederholen")).not.toBeInTheDocument();
   const submit = screen.getByRole("button", { name: "Passwort festlegen" });
   fireEvent.change(password, { target: { value: "kurz" } });
   expect(screen.getByText("Zu kurz")).toBeInTheDocument();
   // Name der Person drückt die Bewertung auf «Schwach»
   fireEvent.change(password, { target: { value: "NeuPerson-2026!" } });
-  fireEvent.change(repeat, { target: { value: "NeuPerson-2026!" } });
   expect(screen.getByText("Schwach")).toBeInTheDocument();
   expect(screen.getByText(/leicht zu erraten/)).toBeInTheDocument();
   expect(submit).toBeDisabled();
   fireEvent.change(password, { target: { value: PASSWORD } });
-  fireEvent.change(repeat, { target: { value: `${PASSWORD}x` } });
-  expect(screen.getByText("Die Passwörter stimmen nicht überein.")).toBeInTheDocument();
-  expect(submit).toBeDisabled();
-  fireEvent.change(repeat, { target: { value: PASSWORD } });
+  fireEvent.click(screen.getByRole("button", { name: "Anzeigen" }));
+  expect(password).toHaveAttribute("type", "text");
   expect(screen.getByText("Sehr stark")).toBeInTheDocument();
   expect(submit).toBeEnabled();
   fireEvent.click(submit);
@@ -139,7 +136,7 @@ it("shows an invalid invitation without a token", async () => {
 it("keeps the token under React StrictMode (effects run twice in development)", async () => {
   render(<StrictMode><ConfirmProvider><SetPasswordPage /></ConfirmProvider></StrictMode>);
   expect(await screen.findByRole("heading", { name: "Konto einrichten" })).toBeInTheDocument();
-  expect(await screen.findAllByLabelText(/^(Neues Passwort|Passwort wiederholen)$/)).toHaveLength(2);
+  expect(await screen.findAllByLabelText("Neues Passwort", { selector: "input" })).toHaveLength(1);
   expect(screen.queryByRole("heading", { name: "Einladung ungültig" })).not.toBeInTheDocument();
   expect(window.location.hash).toBe("");
 });

@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { PasswordInput, SigninActions, SigninAlert, SigninBack, SigninBrand, SigninFrame, SigninHeading, SigninIcon, SigninSpinner } from "@/components/auth/signin";
-import { StatusBanner } from "@/components/ui/status-banner";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorCode } from "@/lib/api/error-message";
 import { attemptBridgeRedirect } from "@/lib/bridge-redirect";
@@ -28,8 +27,8 @@ import { PasswordStrengthMeter } from "./password-strength-meter";
  * Faktor → Fertig. Nach dem Passwort liefert das Backend ein Login-Ticket (nur im Body); mit dem
  * bestätigten Faktor bzw. dem erlaubten «Später einrichten» ist die Person direkt angemeldet. Ob
  * der Faktor Pflicht ist, entscheidet das Backend (`mfa.required`, account_requires_mfa).
- * Passwort-Reset im Design «hocX Anmeldung» (1.11, components/auth/signin.tsx): ein Feld mit
- * «Anzeigen» statt Wiederholen. Die Einladung behält ihr eigenes Design mit Wiederholungsfeld.
+ * Passwort-Reset im Design «hocX Anmeldung» (1.11, components/auth/signin.tsx); Einladung und
+ * Reset haben ein Passwortfeld mit «Anzeigen»/«Verbergen» statt eines Wiederholungsfelds.
  * Passwortstärke: lib/password-strength.ts, dieselbe Regel prüft das Backend. Zusätzlich prüft nur
  * das Backend, ob das Passwort aus einem Datenleck bekannt ist (`password_leaked`, SEC-AUTH-015).
  */
@@ -60,8 +59,6 @@ export default function SetPasswordPage() {
   const [preview, setPreview] = useState<AccountLinkPreview | null>(null);
   const [step, setStep] = useState<Step>("loading");
   const [password, setPassword] = useState("");
-  const [repeat, setRepeat] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [inviteLink, setInviteLink] = useState(false);
@@ -111,8 +108,7 @@ export default function SetPasswordPage() {
     () => evaluatePassword(password, preview ? [preview.display_name, preview.email, preview.tenant_name] : []),
     [password, preview],
   );
-  const mismatch = repeat.length > 0 && password !== repeat;
-  const canSubmit = strength.acceptable && (!invite || password === repeat) && !busy;
+  const canSubmit = strength.acceptable && !busy;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -122,7 +118,6 @@ export default function SetPasswordPage() {
     try {
       const completed = await browserApiFetch<AccountLinkComplete>("/api/auth/account-link/complete", { method: "POST", body: JSON.stringify({ token, password }) });
       setPassword("");
-      setRepeat("");
       if (completed.purpose !== "invite") setStep("resetDone");
       else if (completed.mfa) {
         setPendingMfa(completed.mfa);
@@ -176,55 +171,33 @@ export default function SetPasswordPage() {
 
   function renderPasswordForm() {
     if (!preview) return null;
+    // Einladung: wie der Reset ein Passwortfeld mit «Anzeigen» und Stärke, ohne Wiederholen (1.11)
     return (
       <form className="account-link-form" onSubmit={(event) => void submit(event)}>
         <div className="invite-step-heading">
-          <h1>{invite ? t("inviteTitle") : t("resetTitle")}</h1>
-          <p className="muted">
-            {invite
-              ? t("inviteIntro", { name: preview.display_name, tenant: preview.tenant_name })
-              : t("resetIntro", { name: preview.display_name, email: preview.email })}
-          </p>
+          <h1>{t("inviteTitle")}</h1>
+          <p className="muted">{t("inviteIntro", { name: preview.display_name, tenant: preview.tenant_name })}</p>
         </div>
         <label className="field-stack">
           <span className="field-label">{t("emailLabel")}</span>
           <input className="input" type="email" value={preview.email} readOnly autoComplete="username" />
         </label>
-        <div className="field-stack">
-          <div className="invite-field-head">
-            <label className="field-label" htmlFor="set-password-new">{t("passwordLabel")}</label>
-            <button type="button" className="button-ghost invite-inline-toggle" onClick={() => setShowPassword((current) => !current)} aria-pressed={showPassword}>
-              {showPassword ? t("hidePassword") : t("showPassword")}
-            </button>
-          </div>
-          <input
-            id="set-password-new"
-            className={strength.acceptable ? "input invite-input-ok" : "input"}
-            type={showPassword ? "text" : "password"}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            autoComplete="new-password"
-            required
-          />
+        <PasswordInput
+          id="set-password-new"
+          label={t("passwordLabel")}
+          value={password}
+          onChange={setPassword}
+          autoComplete="new-password"
+          autoFocus
+          describedBy={error ? "invite-error" : undefined}
+        >
           <PasswordStrengthMeter strength={strength} />
-        </div>
-        <label className="field-stack">
-          <span className="field-label">{t("repeatLabel")}</span>
-          <input
-            className={mismatch ? "input invite-input-bad" : repeat && !mismatch ? "input invite-input-ok" : "input"}
-            type={showPassword ? "text" : "password"}
-            value={repeat}
-            onChange={(event) => setRepeat(event.target.value)}
-            autoComplete="new-password"
-            required
-          />
-          {mismatch ? <span className="field-help invite-field-error">{t("mismatch")}</span> : null}
-        </label>
-        {error ? <StatusBanner tone="error" message={error} /> : null}
+        </PasswordInput>
+        {error ? <SigninAlert tone="error" id="invite-error">{error}</SigninAlert> : null}
         <button type="submit" className="button-primary invite-submit" disabled={!canSubmit}>
-          {busy ? t("saving") : invite ? t("inviteSubmit") : t("resetSubmit")}
+          {busy ? <><SigninSpinner />{t("saving")}</> : t("inviteSubmit")}
         </button>
-        <p className="muted invite-footnote">{invite ? t("nextFactorHint") : t("mfaHint")}</p>
+        <p className="muted invite-footnote">{t("nextFactorHint")}</p>
       </form>
     );
   }
