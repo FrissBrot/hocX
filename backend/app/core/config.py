@@ -541,6 +541,11 @@ class Settings(BaseSettings):
     # Enger als die Netzbereiche (M16/E-03): Namen der Proxys im Compose-Netz (Release: traefik).
     # Gesetzt, zählen nur deren aufgelöste Adressen; leer = trusted_proxy_cidrs (Entwicklung, E2E).
     trusted_proxy_hosts: str = ""
+    # Admin-Gate (app/core/admin_gate.py): Namen der Admin-Frontends im Compose-Netz (Release:
+    # admin-frontend). Ihr X-Forwarded-Host gilt für die Admin-Domain-Prüfung der Admin-API - nur
+    # zusammen mit dem Gate-Secret und NICHT für X-Forwarded-For (Client-IP bleibt bei
+    # trusted_proxy_hosts). Leer = nur die Proxys aus trusted_proxy_hosts/trusted_proxy_cidrs.
+    admin_frontend_hosts: str = ""
     # Netz parser-egress im Release-Stack intern (Standard): Dokument-, Foto- und Video-Worker ohne
     # Internet. Nur für die Prüfung parser_network (externes S3-Profil braucht eine Route).
     parser_network_internal: bool = True

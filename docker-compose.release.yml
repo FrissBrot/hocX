@@ -337,6 +337,10 @@ services:
       # X-Forwarded-For nur von Traefik auswerten, nicht von jedem Container im Netz (M16/E-03,
       # app/core/client_ip.py). Leer setzen (TRUSTED_PROXY_HOSTS=) = alte Netzbereich-Regel.
       TRUSTED_PROXY_HOSTS: ${TRUSTED_PROXY_HOSTS-traefik}
+      # Admin-Gate (1.10.2): X-Forwarded-Host der Admin-Domain auch vom Dienst admin-frontend (dessen
+      # serverseitige Sitzungsprüfung geht direkt an http://backend:8000). Nur für das Gate, nicht für
+      # die Client-IP; Gate-Secret bleibt Pflicht (app/core/admin_gate.py).
+      ADMIN_FRONTEND_HOSTS: ${ADMIN_FRONTEND_HOSTS-admin-frontend}
       # Für die Prüfung «Netz der Parser-Worker» (/admin/system): externes S3-Profil ohne Route?
       PARSER_NETWORK_INTERNAL: ${PARSER_NETWORK_INTERNAL:-true}
       TRAEFIK_DYNAMIC_CONFIG_DIR: /app/traefik_dynamic

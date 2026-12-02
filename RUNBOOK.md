@@ -2870,6 +2870,24 @@ Verbindung von `traefik` kommt (`TRUSTED_PROXY_HOSTS`, Standard `traefik`, Namen
 Adresse als Proxy (Stand bis 1.9.0). Zeigt `/admin/system` → Anmeldeschutz viele private
 Quelladressen, ist die Auflösung gestört.
 
+**Admin-Gate und Admin-Frontend** (1.10.2): Das Admin-Frontend prüft die Admin-Sitzung serverseitig
+direkt bei `http://backend:8000` und reicht dafür Gate-Header und Admin-Domain (`X-Forwarded-Host`)
+weiter. Das Backend nimmt diesen Host nur von Traefik (`TRUSTED_PROXY_HOSTS`) oder von den Diensten in
+`ADMIN_FRONTEND_HOSTS` (Standard `admin-frontend`, gleiche Namensauflösung und Zwischenspeicherung) an
+- nur für die Admin-Domain-Prüfung, nie für die Client-IP; das Gate-Secret bleibt Pflicht. Fehlt der
+Dienst dort (1.9.1 bis 1.10.1 ohne Workaround), zeigt jede Konsolen-Seite nach der Anmeldung nur die
+Fehlerseite. Der Deploy prüft das mit «Admin: Konsole ohne Anmeldung leitet zur Anmeldung»
+(`scripts/lib/traefik_checks.sh`). Ein Workaround `TRUSTED_PROXY_HOSTS=traefik,admin-frontend` in
+`.env` ist harmlos, aber überflüssig: er lässt zusätzlich das Admin-Frontend als Proxy für die
+Client-IP gelten und kann entfernt werden.
+
+**`tenant-domains.yml` mit falschem Besitzer** (1.10.2): Die Datei muss uid 5000 (Backend) gehören,
+sonst darf das Backend sie im Sticky-Verzeichnis (3770) nicht ersetzen. Typische Ursache: ein auf dem
+Server mit der Dev-Compose gestartetes Backend (der Deploy warnt dann vor «Spuren der Dev-Compose»).
+Das Backend startet trotzdem mit dem bestehenden Stand und meldet den Fehler im Fehlerprotokoll;
+Domain-Änderungen scheitern, bis `scripts/deploy.sh` Besitzer und Rechte repariert und verwaiste
+`tenant-domains.yml.*.tmp` (älter als 10 Minuten) entfernt.
+
 **Traefik-Dateiprovider** (E-06): `/admin/system` → «Traefik-Konfigurationsdateien» listet
 unbekannte `*.yml`/`*.yaml`/`*.toml` oder Unterordner in `infra/traefik/dynamic` (kritisch, ntfy).
 Herkunft klären (das Backend kann dort schreiben), Datei entfernen oder als host-eigene Datei in

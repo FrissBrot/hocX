@@ -47,6 +47,10 @@
     "title": "Connexion interrompue",
     "description": "Le serveur est actuellement inaccessible. Les données déjà confirmées sont conservées ; après reconnexion, vérifiez l'état d'enregistrement des modifications en cours."
   },
+  "adminSessionCheckFailed": {
+    "title": "La session d’administration n’a pas pu être vérifiée",
+    "description": "Le serveur est joignable, mais a refusé la vérification de la session d’administration. La cause est généralement la configuration de l’accès administrateur (ADMIN_FRONTEND_HOSTS, voir RUNBOOK «Netze») ; les détails figurent dans le journal du frontend d’administration."
+  },
   "pagination": {
     "range": "{from}–{to} sur {total}"
   },

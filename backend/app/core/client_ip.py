@@ -68,13 +68,30 @@ def _host_addresses(raw: str) -> frozenset[ipaddress.IPv4Address | ipaddress.IPv
     return addresses
 
 
-def _is_trusted(address: str) -> bool:
+def _parse(address: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
     try:
         ip = ipaddress.ip_address(address)
     except ValueError:
-        return False
+        return None
     if ip.version == 6 and ip.ipv4_mapped is not None:
         ip = ip.ipv4_mapped
+    return ip
+
+
+def address_in_hosts(address: str, raw_hosts: str) -> bool:
+    """Ist ``address`` eine der Adressen, auf die die Namen in ``raw_hosts`` (Komma-Liste)
+    auflösen? Gleiche Auflösung und gleicher Zwischenspeicher wie ``trusted_proxy_hosts``. Leere
+    Liste = niemand. Für das Admin-Gate (``admin_frontend_hosts``), nicht für X-Forwarded-For."""
+    ip = _parse(address)
+    if ip is None or not raw_hosts.strip():
+        return False
+    return ip in _host_addresses(raw_hosts)
+
+
+def _is_trusted(address: str) -> bool:
+    ip = _parse(address)
+    if ip is None:
+        return False
     if settings.trusted_proxy_hosts.strip():
         return ip in _host_addresses(settings.trusted_proxy_hosts)
     return any(ip in network for network in _networks(settings.trusted_proxy_cidrs))

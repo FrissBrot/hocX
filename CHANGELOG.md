@@ -8,6 +8,30 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Wichtig beim Update
+
+- **Admin-Konsole nach dem Update von 1.9.0:** Seit 1.9.1 nahm das Admin-Gate die Sitzungsprüfung des
+  Admin-Frontends nicht mehr an, jede Konsolen-Seite zeigte nach der Anmeldung nur «Verbindung
+  unterbrochen». Neu gilt die Einstellung `ADMIN_FRONTEND_HOSTS` (Standard `admin-frontend`, nichts zu
+  tun). Ein Workaround `TRUSTED_PROXY_HOSTS=traefik,admin-frontend` in `.env` ist harmlos, kann aber
+  entfernt werden (er lässt das Admin-Frontend zusätzlich als Proxy für die Client-IP gelten).
+- Meldet der Deploy «Spuren der Dev-Compose» (`backend/storage`, `backend/storage-local`,
+  `backend/abgabebox-storage`, `backend/traefik_dynamic`), wurde auf dem Server ein Dev-Stack
+  gestartet: die genannten Ordner als root entfernen und produktiv nur `scripts/deploy.sh` verwenden.
+
+### Behoben
+
+- **Admin-Konsole nicht erreichbar (1.9.1 bis 1.10.1):** Das Admin-Gate akzeptiert den Host der
+  Admin-Domain wieder vom Admin-Frontend (`ADMIN_FRONTEND_HOSTS`), weiterhin nur mit Gate-Secret; die
+  Client-IP-Regel (`TRUSTED_PROXY_HOSTS`) bleibt unverändert eng. Lehnt das Backend die Prüfung der
+  Admin-Sitzung ab, zeigt die Konsole «Admin-Sitzung konnte nicht geprüft werden» statt
+  «Verbindung unterbrochen». Der Deploy prüft neu «Admin: Konsole ohne Anmeldung leitet zur
+  Anmeldung», die CI meldet sich in der Release-Topologie (Traefik, getrenntes Admin-Frontend) echt an.
+- **Backend-Start nach fremd geschriebener Traefik-Datei:** Gehört `infra/traefik/dynamic/tenant-domains.yml`
+  nicht mehr dem Backend (z. B. nach einem versehentlichen Start mit der Dev-Compose), brach der Start
+  ab. Das Backend startet jetzt mit dem bestehenden Stand und meldet den Fehler im Fehlerprotokoll;
+  `scripts/deploy.sh` repariert Besitzer und Rechte und entfernt verwaiste Zwischendateien.
+
 ## [1.10.1] - 2026-12-02
 
 ### Wichtig beim Update

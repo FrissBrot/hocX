@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { adminGateForwardHeaders, isAdminApiPath } from "@/lib/admin-gate";
-import { backendFetch, internalApiUrl } from "@/lib/api/client";
+import { backendFetch, backendFetchResult, internalApiUrl, type BackendFetchResult } from "@/lib/api/client";
 import { SessionInfo, TenantSummary } from "@/types/api";
 
 export async function cookieHeader(): Promise<string> {
@@ -15,11 +15,16 @@ export async function cookieHeader(): Promise<string> {
 }
 
 export async function backendFetchWithSession<T>(path: string): Promise<T | null> {
+  const result = await backendFetchWithSessionResult<T>(path);
+  return result.ok ? result.data : null;
+}
+
+export async function backendFetchWithSessionResult<T>(path: string): Promise<BackendFetchResult<T>> {
   const cookie = await cookieHeader();
   // Admin-API: Gate-Header und Host vom Admin-Entrypoint weiterreichen (SEC-AUTH-001, lib/admin-gate.ts)
   const gate = isAdminApiPath(path) ? adminGateForwardHeaders(await headers(), internalApiUrl) : {};
   const requestHeaders = { ...gate, ...(cookie ? { Cookie: cookie } : {}) };
-  return backendFetch<T>(path, {
+  return backendFetchResult<T>(path, {
     headers: Object.keys(requestHeaders).length > 0 ? requestHeaders : undefined
   });
 }

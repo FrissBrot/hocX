@@ -47,6 +47,10 @@
     "title": "Connection lost",
     "description": "The server is currently unreachable. Already confirmed data is kept; after reconnecting, check the save status of any open changes."
   },
+  "adminSessionCheckFailed": {
+    "title": "Admin session could not be verified",
+    "description": "The server is reachable but rejected the admin session check. This is usually caused by the admin access configuration (ADMIN_FRONTEND_HOSTS, see RUNBOOK «Netze»); details are in the admin frontend log."
+  },
   "pagination": {
     "range": "{from}–{to} of {total}"
   },

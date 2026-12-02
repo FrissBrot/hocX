@@ -140,6 +140,8 @@ KEYS: dict[str, KeyInfo] = {
     "LOCAL_S3_PHOTO_WORKER_SECRET_KEY": _k("storage", "always", "Nur-Lese-Zugang des Foto-Workers zum lokalen S3 (ab 1.9.1)", "wird neu erzeugt", secret=True),
     "PARSER_NETWORK_INTERNAL": _k("storage", "optional", "Dokument-, Foto- und Video-Worker ohne Internet (Standard true); false nur mit externem S3-Profil",
                                   "ohne: Standard true - mit externem S3-Profil erreichen die Worker den Speicher nicht, bis false gesetzt ist"),
+    "ADMIN_FRONTEND_HOSTS": _k("domains", "optional", "Admin-Frontends, deren X-Forwarded-Host das Admin-Gate annimmt (Standard admin-frontend, ab 1.10.2)",
+                               "ohne: Standard admin-frontend; nichts geht verloren"),
     "TRUSTED_PROXY_HOSTS": _k("domains", "optional", "Hosts, deren X-Forwarded-For gilt (Standard traefik)",
                               "ohne: Standard traefik; nichts geht verloren"),
     # --- Domains --------------------------------------------------------------------------------

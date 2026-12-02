@@ -565,6 +565,43 @@ for name in ("backend", "claude-connector", "abgabebox-backend"):
     assert services[name]["environment"].get("TRUSTED_PROXY_HOSTS") == "traefik", name
 '
 
+# 1.10.2 (Prod-Fehler «Admin-Konsole nicht erreichbar» nach 1.9.1): Jeder Dienst mit
+# HOCX_FRONTEND_ROLE=admin ruft die Admin-API serverseitig direkt beim Backend auf (Gate-Header +
+# X-Forwarded-Host). Das Admin-Gate muss ihn als Quelle für X-Forwarded-Host annehmen
+# (ADMIN_FRONTEND_HOSTS, app/core/admin_gate.py), und er muss das Backend im selben Netz erreichen.
+# ADMIN_FRONTEND_HOSTS darf dabei nie in die Client-IP-Regel (TRUSTED_PROXY_HOSTS) wandern.
+for env_file in .env.prod.example .env.test.example; do
+  extra=()
+  [ "$env_file" != .env.test.example ] || extra=(-f docker-compose.test.yml)
+  docker compose --env-file "$env_file" "${COMPOSE_FILES[@]}" "${extra[@]}" config --format json | ENV_FILE="$env_file" python3 -c '
+import json, os, sys
+services = json.load(sys.stdin)["services"]
+backend = services["backend"]
+env = backend["environment"]
+admin_sources = {h.strip() for h in (env.get("ADMIN_FRONTEND_HOSTS") or "").split(",") if h.strip()}
+proxies = {h.strip() for h in (env.get("TRUSTED_PROXY_HOSTS") or "").split(",") if h.strip()}
+assert proxies == {"traefik"}, f"{os.environ['ENV_FILE']}: TRUSTED_PROXY_HOSTS={proxies}"
+admin_frontends = sorted(n for n, s in services.items() if (s.get("environment") or {}).get("HOCX_FRONTEND_ROLE") == "admin")
+assert admin_frontends == ["admin-frontend"], admin_frontends
+backend_nets = set(backend.get("networks") or {})
+for name in admin_frontends:
+    service = services[name]
+    assert name in admin_sources, f"{name} fehlt in ADMIN_FRONTEND_HOSTS ({sorted(admin_sources)}) - Admin-Gate lehnt seine Sitzungsprüfung ab"
+    shared = backend_nets & set(service.get("networks") or {})
+    assert shared, f"{name} teilt kein Netz mit backend"
+    assert shared == {"edge"}, f"{name}/backend über {sorted(shared)} statt nur edge"
+    assert "database" not in (service.get("networks") or {}), f"{name} im Datenbanknetz"
+    assert service["environment"].get("INTERNAL_API_URL") == "http://backend:8000", f"{name}: INTERNAL_API_URL={service['environment'].get('INTERNAL_API_URL')}"
+    assert "backend" in (service.get("depends_on") or {}), f"{name}: depends_on backend fehlt"
+# Öffentliche Frontends sind nie Quelle für das Admin-Gate
+public = sorted(n for n, s in services.items() if (s.get("environment") or {}).get("HOCX_FRONTEND_ROLE") == "public")
+assert public and not (admin_sources & set(public)), (public, admin_sources)
+'
+done
+# Ohne Angabe gilt der Release-Standard; ein leerer Wert schaltet die zweite Quelle bewusst ab.
+ADMIN_FRONTEND_HOSTS= docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" config --format json \
+  | python3 -c 'import json,sys; assert json.load(sys.stdin)["services"]["backend"]["environment"]["ADMIN_FRONTEND_HOSTS"] == ""'
+
 # E-05/E-07: jeder Dauerläufer hat Speicher- und Prozessgrenzen, /tmp der eigenen Dienste ist noexec
 # (ausser den begründeten Upload-Volumes von backend und abgabebox-backend), Traefik und die
 # Socket-Proxys haben einen Healthcheck.

@@ -47,6 +47,10 @@
     "title": "Verbindung unterbrochen",
     "description": "Der Server ist momentan nicht erreichbar. Bereits bestätigte Daten bleiben erhalten; prüfe nach dem erneuten Verbinden den Speicherstatus offener Änderungen."
   },
+  "adminSessionCheckFailed": {
+    "title": "Admin-Sitzung konnte nicht geprüft werden",
+    "description": "Der Server ist erreichbar, hat die Prüfung der Admin-Sitzung aber abgelehnt. Meist liegt das an der Konfiguration des Admin-Zugangs (ADMIN_FRONTEND_HOSTS, siehe RUNBOOK «Netze»); Details stehen im Log des Admin-Frontends."
+  },
   "pagination": {
     "range": "{from}–{to} von {total}"
   },
