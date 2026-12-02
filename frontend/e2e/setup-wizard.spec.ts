@@ -30,6 +30,7 @@ for (const theme of THEMES) {
     const page = await context.newPage();
     const shot = (name: string) => page.screenshot({ path: `test-results/setup-wizard-${name}-${theme}-1440.png`, fullPage: true });
     const createdIds: string[] = [];
+    const createdEventIds: string[] = [];
     const suffix = `${Date.now()}${theme}`;
     let notifyBefore: string | null = null;
     try {
@@ -39,6 +40,7 @@ for (const theme of THEMES) {
       await expect(page.getByText("Kanton", { exact: true }).first()).toBeVisible();
       const rail = page.getByRole("navigation", { name: "Schritte der Einrichtung" });
       await expect(rail.getByRole("button", { name: /Organisation/ })).toHaveAttribute("aria-current", "step");
+      await expect(page.getByRole("complementary", { name: "So sieht es aus" })).toContainText("Seitenleiste");
       await shot("step");
 
       // Willkommen: «Zurück» auf dem ersten Schritt
@@ -47,6 +49,46 @@ for (const theme of THEMES) {
       await expect(page.getByRole("heading", { level: 1, name: /Richten wir .* ein/ })).toBeVisible();
       await expect(page.getByRole("button", { name: "Los geht's" })).toBeVisible();
       await shot("welcome");
+
+      // ── Erscheinungsbild: Farbe per Tastatur, Vorschau Protokoll-PDF (nicht speichern: Demo-Brand
+      //    bleibt für andere Specs unverändert) ──
+      await openStep(page, "brand", "Erscheinungsbild");
+      const bordeaux = page.getByRole("radio", { name: "Bordeaux" });
+      await bordeaux.focus();
+      await page.keyboard.press("Space");
+      await expect(bordeaux).toBeChecked();
+      await expect(page.getByRole("complementary", { name: "So sieht es aus" })).toContainText("Traktanden");
+      await page.getByRole("radio", { name: "Modern" }).focus();
+      await page.keyboard.press("Space");
+      await expect(page.getByRole("radio", { name: "Modern" })).toBeChecked();
+      await shot("brand");
+
+      // ── Termine: Import aus .xlsx im Assistenten (Termin danach wieder löschen) ──
+      await openStep(page, "events", "Termine");
+      await expect(page.getByRole("checkbox", { name: "Jahresprogramm aus Excel oder CSV" })).toBeChecked();
+      await shot("events");
+      await page.getByRole("button", { name: "Datei wählen", exact: true }).focus();
+      await page.keyboard.press("Enter");
+      const eventDialog = page.getByRole("dialog", { name: "Termine importieren (CSV/Excel)" });
+      await expect(eventDialog).toBeVisible();
+      const eventTitle = `Setup-Termin ${suffix}`;
+      const eventsFile = buildXlsx([
+        ["Startdatum", "Titel"],
+        ["12.07.2031", eventTitle],
+      ]);
+      const eventChooser = page.waitForEvent("filechooser");
+      await eventDialog.getByRole("button", { name: "Datei wählen", exact: true }).click();
+      await (await eventChooser).setFiles({ name: "termine.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: eventsFile });
+      const eventImport = eventDialog.getByRole("button", { name: "1 Termine importieren", exact: true });
+      await expect(eventImport).toBeEnabled({ timeout: 20_000 });
+      await eventImport.focus();
+      const importResponse = page.waitForResponse((response) => response.url().endsWith("/api/events/import-csv") && response.request().method() === "POST");
+      await page.keyboard.press("Enter");
+      const importedEvents: { id: string; title: string }[] = await (await importResponse).json();
+      createdEventIds.push(...importedEvents.map((event) => event.id));
+      await expect(eventDialog).not.toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText(/1 Termin übernommen/)).toBeVisible();
+      expect(importedEvents.map((event) => event.title)).toEqual([eventTitle]);
 
       // ── AVV: Vertrag ansehen (Annahme nur im Backend-Test, siehe oben) ──
       await openStep(page, "avv", "Vertrag & Datenschutz");
@@ -104,6 +146,7 @@ for (const theme of THEMES) {
       await shot("done");
     } finally {
       for (const id of createdIds) await page.request.delete(`/api/participants/${id}`);
+      for (const id of createdEventIds) await page.request.delete(`/api/events/${id}`);
       if (notifyBefore === "open") await page.request.put("/api/setup/steps/notify", { data: { status: "open" } });
       await context.close();
     }
@@ -122,6 +165,17 @@ for (const theme of THEMES) {
       await expect(page.getByText("Link verschickt. Öffne ihn am Computer.")).toBeVisible();
       await page.getByRole("button", { name: "Ein paar von Hand" }).click();
       await expect(page.getByRole("radio", { name: /Von Hand/ })).toBeVisible();
+
+      // «Kalender verbinden» als Bottom-Sheet
+      await page.goto("/setup?step=mobile");
+      await expect(page.getByRole("heading", { level: 1, name: "Kalender aufs Handy", exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Kalender verbinden" }).click();
+      const sheet = page.getByRole("dialog", { name: "Kalender verbinden" });
+      await expect(sheet).toBeVisible();
+      await expect(sheet.getByRole("link", { name: /Abo-Link kopieren/ })).toBeVisible();
+      await page.screenshot({ path: `test-results/setup-wizard-sheet-${theme}-390.png`, fullPage: false });
+      await page.keyboard.press("Escape");
+      await expect(sheet).not.toBeVisible();
 
       await page.goto("/setup?step=profil");
       await expect(page.getByRole("heading", { level: 1, name: "Organisation", exact: true })).toBeVisible();

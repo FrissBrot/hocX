@@ -687,6 +687,7 @@
 
 .setup-pv-letter-head {
   position: relative;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -885,6 +886,10 @@
 
 .setup-swatch-custom {
   cursor: default;
+}
+
+.setup-choice-list-stack {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .setup-choice-row {
