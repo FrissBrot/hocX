@@ -416,12 +416,17 @@ class ProtocolService:
         if excused and clear_pending_fine:
             # Alle offenen Bussen der Person (je fine_type eine: «late» und «absent» können
             # gleichzeitig offen sein), nicht nur die erste.
+            # Zeilensperre wie FinesRepository.delete_fine: wird eine Busse gerade kassiert, wartet
+            # die Abfrage und prüft den Status danach neu - sonst würde die inzwischen kassierte
+            # Busse gelöscht und ihre Buchung bliebe ohne Busse im Konto.
             pending_fines = db.scalars(
-                select(AttendanceFine).where(
+                select(AttendanceFine)
+                .where(
                     AttendanceFine.protocol_id == protocol_id,
                     AttendanceFine.participant_id == participant_id,
                     AttendanceFine.status == "pending",
                 )
+                .with_for_update()
             ).all()
             for pending_fine in pending_fines:
                 if removed_fine_ids is not None:
