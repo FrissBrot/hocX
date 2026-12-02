@@ -27,6 +27,7 @@ import { TodoAutoCloseHint, TodoCollectPanel, TodoSubmittedFileItems, useTodoSub
 import { canCollectAsSubmission } from "@/components/todos/use-create-submission-from-todo";
 import type { TagConfig } from "@/lib/hooks/use-tag-config";
 import type { ParticipantSummary, TodoListItem } from "@/types/api";
+import { useInboxSubjectSeen } from "@/lib/inbox/inbox-store";
 
 type DuePatch = { due_date: string | null; due_event_id: string | null; due_marker: string | null };
 
@@ -67,6 +68,8 @@ export function TodoDetailSheet({
   onChange: (todo: TodoListItem) => void;
   onDeleted: (id: string) => void;
 }) {
+  // Pendenz geöffnet: eigene Benachrichtigungen dazu gelesen (1.11)
+  useInboxSubjectSeen("todo", todo.id);
   const t = useTranslations("mobile");
   const tTodos = useTranslations("todos");
   const locale = useLocale();

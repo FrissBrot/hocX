@@ -1,6 +1,7 @@
 """Benachrichtigungen: Einstellungen der Person (app/notifications/)."""
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -11,11 +12,22 @@ NotificationCategory = Literal[
     "todo_new", "todo_reminders", "todo_submissions", "fines", "submission_changes", "exports", "security_logins", "imports",
     "integrations", "platform_announcements", "claude_access", "setup_reminders",
 ]
+# Kategorien in den Einstellungen (1.11): Katalog-Schlüssel (app/notifications/catalog.py), auch
+# Pflichtmitteilungen mit festem Mail-Kanal und künftige Kategorien anderer Pakete.
+PreferenceCategory = str
 
 
 class NotificationPreferenceRead(BaseModel):
-    category: NotificationCategory
+    category: PreferenceCategory
+    # Kanal E-Mail (bisher der einzige)
     enabled: bool
+    # Kanal «In hocX» (1.11)
+    app_enabled: bool = True
+    # Mail kommt immer (Pflichtmitteilung zu Konto und Sicherheit bzw. des Betreibers)
+    mail_locked: bool = False
+    # Kanal für diese Kategorie verfügbar (z. B. Speicher nur in der App)
+    mail_available: bool = True
+    app_available: bool = True
 
 
 class NotificationPreferencesRead(BaseModel):
@@ -25,8 +37,58 @@ class NotificationPreferencesRead(BaseModel):
     email_enabled: bool
 
 
+class NotificationPreferenceWrite(BaseModel):
+    category: str = Field(min_length=1, max_length=40)
+    # None: Kanal unverändert
+    enabled: bool | None = None
+    app_enabled: bool | None = None
+
+
 class NotificationPreferencesWrite(BaseModel):
-    preferences: list[NotificationPreferenceRead] = Field(max_length=20)
+    preferences: list[NotificationPreferenceWrite] = Field(max_length=30)
+
+
+# ── App-Benachrichtigungen (1.11, app/notifications/inbox.py) ─────────────
+
+
+class InboxItemRead(BaseModel):
+    id: str
+    category: str
+    kind: str
+    subject_type: str
+    subject_ref: str
+    title: str
+    params: dict
+    count: int
+    created_at: datetime
+    updated_at: datetime
+    read: bool
+    resolved: bool
+
+
+class InboxListRead(BaseModel):
+    items: list[InboxItemRead]
+    unread: int
+    unread_by_category: dict[str, int]
+    # Weitere ältere Einträge vorhanden (Seite «Mehr laden» mit before=<letzte id>)
+    has_more: bool
+
+
+class InboxSummaryRead(BaseModel):
+    unread: int
+
+
+class InboxReadState(BaseModel):
+    read: bool
+
+
+class InboxReadAll(BaseModel):
+    categories: list[str] | None = Field(default=None, max_length=30)
+
+
+class InboxSeen(BaseModel):
+    subject_type: str = Field(min_length=1, max_length=40)
+    subject_ref: str = Field(min_length=1, max_length=80)
 
 
 # ── Konto (Phase 3): «Passwort vergessen» und Einladung ──────────────────

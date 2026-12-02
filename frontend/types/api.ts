@@ -3462,12 +3462,54 @@ export type EmailSettingsWrite = {
   email_link_base_url: string | null;
 };
 
-export type NotificationCategory = "todo_new" | "todo_reminders" | "todo_submissions" | "fines" | "submission_changes" | "exports" | "security_logins" | "imports" | "integrations" | "platform_announcements" | "claude_access" | "setup_reminders";
+export type NotificationCategory = "todo_new" | "todo_reminders" | "todo_submissions" | "fines" | "submission_changes" | "exports" | "security_logins" | "imports" | "integrations" | "platform_announcements" | "claude_access" | "setup_reminders" | "account" | "platform_notices" | "storage_alerts";
+
+export type NotificationPreference = {
+  /** Katalog-Schlüssel (backend/app/notifications/catalog.py), auch Kategorien anderer Pakete */
+  category: NotificationCategory | (string & {});
+  /** Kanal E-Mail */
+  enabled: boolean;
+  /** Kanal «In hocX» (1.11) */
+  app_enabled: boolean;
+  /** Mail kommt immer (Konto und Sicherheit, Mitteilungen des Betreibers) */
+  mail_locked: boolean;
+  mail_available: boolean;
+  app_available: boolean;
+};
 
 export type NotificationPreferences = {
-  preferences: { category: NotificationCategory; enabled: boolean }[];
+  preferences: NotificationPreference[];
   has_email: boolean;
   email_enabled: boolean;
+};
+
+// ── Benachrichtigungen in der App (1.11, backend/app/notifications/inbox.py) ──
+
+export type InboxItem = {
+  id: string;
+  category: string;
+  /** Art aus dem Katalog, z. B. "todo.assigned" */
+  kind: string;
+  /** Subjekt: todo, fine, submission_assignment, export, import_job, integration, account, claude_connection, dpa, charge, storage, notice */
+  subject_type: string;
+  subject_ref: string;
+  /** Titel des Subjekts (z. B. Pendenz), nie Namen anderer Personen */
+  title: string;
+  params: Record<string, string | number>;
+  /** Gebündelte Ereignisse («3 neue Abgaben») */
+  count: number;
+  created_at: string;
+  updated_at: string;
+  read: boolean;
+  /** Gegenstandslos (von jemand anderem erledigt, gelöscht, storniert) */
+  resolved: boolean;
+};
+
+export type InboxList = {
+  items: InboxItem[];
+  unread: number;
+  unread_by_category: Record<string, number>;
+  has_more: boolean;
 };
 
 // ── Konto: «Passwort vergessen» und Einladung (backend/app/notifications/account.py) ──

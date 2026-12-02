@@ -4,26 +4,33 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ProfileCallout, ProfileCard } from "@/components/profile/profile-blocks";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
-import type { NotificationCategory, NotificationPreferences } from "@/types/api";
+import type { NotificationPreference, NotificationPreferences } from "@/types/api";
 
-// Gruppen wie im Design «hocX Benutzerprofil». Eine neue Kategorie ohne Eintrag hier landet unter
-// «Weitere», damit nie ein Schalter verschwindet.
-type GroupKey = "tasks" | "submissions" | "security" | "other";
-const GROUP_OF: Partial<Record<NotificationCategory, GroupKey>> = {
+// Gruppen wie im Design «hocX Benachrichtigungen» (Einstellungen). Eine neue Kategorie ohne Eintrag
+// hier landet unter «Weitere», damit nie ein Schalter verschwindet.
+type GroupKey = "tasks" | "submissions" | "connections" | "security" | "org" | "other";
+const GROUP_OF: Record<string, GroupKey> = {
   todo_new: "tasks",
   todo_reminders: "tasks",
-  fines: "tasks",
   todo_submissions: "tasks",
+  fines: "tasks",
+  setup_reminders: "tasks",
   submission_changes: "submissions",
   exports: "submissions",
   imports: "submissions",
-  integrations: "submissions",
-  claude_access: "security",
+  integrations: "connections",
   security_logins: "security",
+  account: "security",
+  claude_access: "org",
+  platform_notices: "org",
+  platform_announcements: "org",
+  storage_alerts: "org",
 };
-const GROUP_ORDER: GroupKey[] = ["tasks", "submissions", "security", "other"];
+const GROUP_ORDER: GroupKey[] = ["tasks", "submissions", "connections", "security", "org", "other"];
+type Channel = "app" | "mail";
 
 type Props = {
   open: boolean;
@@ -34,7 +41,8 @@ type Props = {
   onSaved?: () => void;
 };
 
-/** Eigene E-Mail-Benachrichtigungen im Profil. Jeder Schalter speichert sofort. */
+/** Eigene Benachrichtigungen im Profil: je Kategorie «In hocX» und «E-Mail». Jeder Schalter
+ * speichert sofort; mindestens ein Kanal bleibt an. Pflichtmitteilungen kommen immer per Mail. */
 export function NotificationPreferencesPanel({ open, initial = null, email, onSaved }: Props) {
   const t = useTranslations("settings.profileModal.notifications");
   const showToast = useToast();
@@ -51,12 +59,18 @@ export function NotificationPreferencesPanel({ open, initial = null, email, onSa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  async function toggle(category: NotificationCategory, enabled: boolean) {
+  async function toggle(preference: NotificationPreference, channel: Channel, value: boolean) {
+    const mail = channel === "mail" ? value : preference.enabled;
+    const app = channel === "app" ? value : preference.app_enabled;
+    if (!mail && !app) {
+      showToast(t("oneChannel"), "info");
+      return;
+    }
     setBusy(true);
     try {
       setData(await browserApiFetch<NotificationPreferences>("/api/users/me/notification-preferences", {
         method: "PUT",
-        body: JSON.stringify({ preferences: [{ category, enabled }] }),
+        body: JSON.stringify({ preferences: [channel === "mail" ? { category: preference.category, enabled: value } : { category: preference.category, app_enabled: value }] }),
       }));
       onSaved?.();
     } catch (error) {
@@ -72,6 +86,34 @@ export function NotificationPreferencesPanel({ open, initial = null, email, onSa
     items: data.preferences.filter((preference) => (GROUP_OF[preference.category] ?? "other") === key),
   })).filter((group) => group.items.length > 0);
 
+  function label(preference: NotificationPreference) {
+    const key = `category.${preference.category}.label`;
+    return t.has(key) ? t(key) : preference.category;
+  }
+
+  function channelCell(preference: NotificationPreference, channel: Channel) {
+    const name = label(preference);
+    if (channel === "mail" && preference.mail_locked) {
+      return <span className="inbox-pref-always" title={t("alwaysHint")}>{t("always")}</span>;
+    }
+    const available = channel === "mail" ? preference.mail_available : preference.app_available;
+    if (!available) return <span className="inbox-pref-always muted" aria-label={t(channel === "mail" ? "noMail" : "noApp", { name })}>–</span>;
+    const checked = channel === "mail" ? preference.enabled : preference.app_enabled;
+    return (
+      <label className="inbox-pref-switch">
+        <input
+          type="checkbox"
+          role="switch"
+          aria-label={t(channel === "mail" ? "switchMail" : "switchApp", { name })}
+          checked={checked}
+          disabled={busy}
+          onChange={(event) => void toggle(preference, channel, event.target.checked)}
+        />
+        <span className="album-picker-switch-track" aria-hidden="true" />
+      </label>
+    );
+  }
+
   return (
     <>
       {!data.email_enabled ? (
@@ -81,26 +123,26 @@ export function NotificationPreferencesPanel({ open, initial = null, email, onSa
       ) : null}
       {!data.has_email ? <ProfileCallout tone="warning">{t("noEmail")}</ProfileCallout> : null}
       {groups.map((group) => (
-        <ProfileCard key={group.key} title={t(`groups.${group.key}`)} className="profile-notification-group">
-          <div className="profile-notification-head" aria-hidden="true">
+        <ProfileCard
+          key={group.key}
+          title={t(`groups.${group.key}`)}
+          className="profile-notification-group"
+          actions={group.key === "org" ? <Badge variant="neutral">{t("adminOnly")}</Badge> : undefined}
+        >
+          <div className="profile-notification-head inbox-pref-head" aria-hidden="true">
             <span>{t("columnNotification")}</span>
+            <span>{t("columnApp")}</span>
             <span>{t("columnEmail")}</span>
           </div>
           {group.items.map((preference) => (
-            <label key={preference.category} className="profile-toggle profile-notification-row">
+            <div key={preference.category} className="profile-notification-row inbox-pref-row">
               <span className="profile-toggle-text">
-                <span>{t(`category.${preference.category}.label`)}</span>
-                <span className="field-help">{t(`category.${preference.category}.hint`)}</span>
+                <span>{label(preference)}</span>
+                {t.has(`category.${preference.category}.hint`) ? <span className="field-help">{t(`category.${preference.category}.hint`)}</span> : null}
               </span>
-              <input
-                type="checkbox"
-                role="switch"
-                checked={preference.enabled}
-                disabled={busy}
-                onChange={(event) => void toggle(preference.category, event.target.checked)}
-              />
-              <span className="album-picker-switch-track" aria-hidden="true" />
-            </label>
+              {channelCell(preference, "app")}
+              {channelCell(preference, "mail")}
+            </div>
           ))}
         </ProfileCard>
       ))}

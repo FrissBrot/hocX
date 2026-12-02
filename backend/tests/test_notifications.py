@@ -11,7 +11,7 @@ from app.models import Notification, PlatformNotificationSettings, ProtocolTodo,
 from app.notifications import dispatch, email_transport, publish
 from app.notifications import preferences as notification_preferences
 from app.notifications import todos as todo_notifications
-from app.schemas.notifications import NotificationPreferenceRead, NotificationPreferencesWrite
+from app.schemas.notifications import NotificationPreferencesWrite, NotificationPreferenceWrite
 from app.schemas.protocol import ProtocolTodoCreate, ProtocolTodoUpdate, ProtocolUpdate
 from app.services.notification_settings_service import NotificationSettingsService
 from app.services.protocol_service import ProtocolService
@@ -191,7 +191,7 @@ def test_dispatch_skips_obsolete_items_and_disabled_categories(db, club, sent):
     done_before_send = _standalone(db, club)
     ProtocolTodoService().update_todo(db, done_before_send.id, ProtocolTodoUpdate(todo_status_id=_status(db, "done")))
     notification_preferences.write(
-        db, club["ben"].id, club["tenant"].id, NotificationPreferencesWrite(preferences=[NotificationPreferenceRead(category="todo_new", enabled=False)]),
+        db, club["ben"].id, club["tenant"].id, NotificationPreferencesWrite(preferences=[NotificationPreferenceWrite(category="todo_new", enabled=False)]),
     )
     _standalone(db, club, assignee="ben")
     _enable_email(db)
@@ -273,10 +273,12 @@ def test_reminders_from_the_queue_only_while_their_text_is_true(db, club, sent):
 def test_preferences_default_on_and_scoped_to_own_account(db, club):
     other_tenant = make_tenant(db, "Anderer Verein")
     result = notification_preferences.read(db, club["anna"].id, club["tenant"].id)
-    assert {p.category: p.enabled for p in result.preferences} == {"todo_new": True, "todo_reminders": True, "todo_submissions": True, "fines": True, "exports": True, "security_logins": True, "setup_reminders": True}
+    # «account» (1.11): Mail fest, nur der Kanal «In hocX» ist wählbar
+    assert {p.category: p.enabled for p in result.preferences} == {"todo_new": True, "todo_reminders": True, "todo_submissions": True, "fines": True, "exports": True, "security_logins": True, "setup_reminders": True, "account": True}
+    assert [p.category for p in result.preferences if p.mail_locked] == ["account"]
     notification_preferences.write(
         db, club["anna"].id, club["tenant"].id,
-        NotificationPreferencesWrite(preferences=[NotificationPreferenceRead(category="todo_reminders", enabled=False)]),
+        NotificationPreferencesWrite(preferences=[NotificationPreferenceWrite(category="todo_reminders", enabled=False)]),
     )
     assert {p.category: p.enabled for p in notification_preferences.read(db, club["anna"].id, club["tenant"].id).preferences}["todo_reminders"] is False
     # Unter einem anderen Mandanten gibt es diese Einstellung nicht

@@ -761,6 +761,10 @@
       "storage_usage_sample": {
         "title": "Speichermessung",
         "description": "Misst täglich den Speicher je Verein und Kategorie für Verlauf und Prognose (Abo & Nutzung, Speicher-Übersicht)."
+      },
+      "inbox_maintenance": {
+        "title": "Benachrichtigungen in der App aufräumen",
+        "description": "Löscht Benachrichtigungen in der App nach 90 Tagen und markiert offene Einträge als erledigt, deren Pendenz, Busse oder Export nicht mehr aktuell ist (stündlich)."
       }
     },
     "kpis": {

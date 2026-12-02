@@ -761,6 +761,10 @@
       "storage_usage_sample": {
         "title": "Mesure du stockage",
         "description": "Mesure chaque jour le stockage par société et catégorie pour l’historique et la prévision (abonnement & utilisation, aperçu du stockage)."
+      },
+      "inbox_maintenance": {
+        "title": "Nettoyer les notifications dans l’application",
+        "description": "Supprime les notifications dans l’application après 90 jours et marque comme réglées les entrées ouvertes dont la tâche, l’amende ou l’export n’est plus d’actualité (toutes les heures)."
       }
     },
     "kpis": {

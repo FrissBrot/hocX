@@ -30,6 +30,7 @@ from app.schemas.protocol import (
     TodoDetailsUpdate,
     TodoListItem,
 )
+from app.notifications import inbox as inbox_notifications
 from app.notifications import todos as todo_notifications
 from app.services import public_id_service, task_package_service, todo_fine_service
 
@@ -495,13 +496,21 @@ class ProtocolTodoService:
             task_package_service.set_todo_assignees(db, todo, [participant_id] if participant_id else [])
         status_changed = "todo_status_id" in values
         todo = self.repository.update(db, todo, values)
+        assignees_after = set(todo_notifications.assignee_ids(db, todo))
         if status_changed:
             # Pendenzen-Bussen: beim Erledigen einfrieren. Wiedereröffnen und spätere Änderungen an
             # Fälligkeit/Verantwortlichen/Tags lassen eingefrorene Bussen stehen.
             todo_fine_service.sync_todo(db, todo)
+            # App-Benachrichtigungen (1.11): erledigt/abgebrochen → bei der handelnden Person gelesen,
+            # bei den übrigen erledigt
+            if db.scalar(select(TodoStatus.code).where(TodoStatus.id == todo.todo_status_id)) not in todo_notifications.OPEN_STATUS_CODES:
+                inbox_notifications.on_todo_closed(db, todo, actor_user_id=actor_user_id)
+            db.commit()
+        removed = assignees_before - assignees_after
+        if removed and inbox_notifications.on_todo_unassigned(db, todo, removed):
             db.commit()
         # Neu Verantwortliche melden (nur freigegebene, offene Aufgaben, nicht sich selbst)
-        added = [pid for pid in todo_notifications.assignee_ids(db, todo) if pid not in assignees_before]
+        added = [pid for pid in assignees_after if pid not in assignees_before]
         if added and todo_notifications.on_assignees_added(db, todo, added, actor_user_id=actor_user_id):
             db.commit()
         return todo

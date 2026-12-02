@@ -83,6 +83,25 @@ Installationen aktualisieren können.
   Plattform-Summen sowie die grössten Beiträge je Monat (Termin, Album, Abgabe, Protokoll,
   Cloud-Import, Fotos; nur IDs und Bytes); Aufbewahrung 400 Tage. Migration `0530_storage_usage_sample`.
 
+- **Glocke mit Zähler und Seite «Benachrichtigungen».** Jede bestehende Benachrichtigung (neue und
+  fällige Pendenzen, Abgaben, Bussen, Exporte, Importe, externe Quellen, Claude-Verbindungen,
+  Sicherheitshinweise, Mitteilungen des Betreibers, neue AVV-Version, Zahlungserinnerungen) erscheint
+  auch in hocX: Glocke oben rechts (neueste 8, Alle/Ungelesen, «Alle gelesen»), Seite mit Bereichen,
+  Tagesgruppen und «Als gelesen/ungelesen markieren»; auf dem Smartphone unter «Mehr». Gleiche
+  Ereignisse zur selben Sache werden zusammengefasst («3 neue Abgaben zu Lagerbudget»). Texte nennen
+  nur Titel und Nötigstes, keine Daten anderer Personen. Nur die Person selbst sieht ihre Einträge;
+  sie werden nach 90 Tagen gelöscht (Job `inbox_maintenance`).
+- **Automatisch gelesen.** Wer eine Pendenz öffnet oder erledigt, eine Busse über den Link ansieht,
+  einen Export herunterlädt, einen Import-Bericht öffnet, die AVV annimmt oder unter Profil ›
+  Sicherheit vorbeischaut, hat die Benachrichtigung dazu gelesen - auch über den Link in der Mail.
+  Wird die Sache gegenstandslos (Pendenz von jemand anderem erledigt oder gelöscht, Busse bezahlt
+  oder storniert, Verbindung wieder aktiv), gilt der Eintrag als «Erledigt».
+- **Kanal je Kategorie.** Unter Profil › Benachrichtigungen wählt jede Person je Kategorie «In hocX»,
+  «E-Mail» oder beides. Bisherige Mail-Einstellungen bleiben unverändert, «In hocX» ist für alle
+  eingeschaltet; Sicherheitshinweise und Mitteilungen des Betreibers kommen weiterhin immer per Mail.
+  Mails zu genau einer Pendenz bzw. Busse verlinken direkt darauf. Für Vereins-Admins neu: «Speicher
+  fast voll» (ab 80 % und 95 %, einmal je Stufe und Monat, aus der täglichen Speichermessung).
+
 ### Geändert
 
 - **Begriffe Jahreszyklus und Stichtag.** Die Seite «Arbeitsjahr» heisst jetzt «Jahreszyklus»;

@@ -761,6 +761,10 @@
       "storage_usage_sample": {
         "title": "Misurazione spazio",
         "description": "Misura ogni giorno lo spazio per società e categoria per andamento e previsione (abbonamento e utilizzo, panoramica spazio)."
+      },
+      "inbox_maintenance": {
+        "title": "Pulire le notifiche nell’app",
+        "description": "Elimina le notifiche nell’app dopo 90 giorni e segna come risolte le voci aperte la cui attività, multa o esportazione non è più attuale (ogni ora)."
       }
     },
     "kpis": {

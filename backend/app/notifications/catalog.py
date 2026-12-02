@@ -31,6 +31,10 @@ class Kind:
     category: str
     group: str
     delay: timedelta = timedelta(0)
+    # Kanäle (1.11): E-Mail über die Warteschlange (dispatch.py), App-Eintrag (inbox.py). Eine Art
+    # ohne Mail legt nur einen protokollierten, übersprungenen Warteschlangen-Eintrag an (dedupe).
+    mail: bool = True
+    inbox: bool = True
 
 
 CATEGORIES: dict[str, Category] = {
@@ -63,6 +67,9 @@ CATEGORIES: dict[str, Category] = {
     # Einrichtung 1.11: Verwaltung erinnert an offene persönliche Schritte («Team erinnern»),
     # höchstens einmal pro Woche und Person (services/setup/service.remind)
     "setup_reminders": Category("setup_reminders"),
+    # Speicher des Vereins fast voll (1.11, nur in der App; Messung: Speicherverbrauch 1.11 ruft
+    # inbox.storage_threshold auf), nur an Konten mit settings.manage
+    "storage_alerts": Category("storage_alerts", permission="settings.manage"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -74,11 +81,11 @@ KINDS: dict[str, Kind] = {
     # Elemente nacheinander landen in einer Mail.
     "todo.submission_done": Kind("todo.submission_done", "todo_submissions", "todo.done", timedelta(minutes=2)),
     # Konto (Phase 3): Einmal-Links je Mail, immer nur der neueste (account.py)
-    "account.password_reset": Kind("account.password_reset", "account", "account.password_reset"),
-    "account.invite": Kind("account.invite", "account", "account.invite"),
+    "account.password_reset": Kind("account.password_reset", "account", "account.password_reset", inbox=False),
+    "account.invite": Kind("account.invite", "account", "account.invite", inbox=False),
     # Login-Adresse bestätigen (1.10): Link an die NEUE Adresse bzw. Login mit gesetztem Passwort
-    "account.email_change": Kind("account.email_change", "account", "account.email_change"),
-    "account.login_confirm": Kind("account.login_confirm", "account", "account.login_confirm"),
+    "account.email_change": Kind("account.email_change", "account", "account.email_change", inbox=False),
+    "account.login_confirm": Kind("account.login_confirm", "account", "account.login_confirm", inbox=False),
     # Sicherheitshinweise an die Person selbst, gesammelt in einer Mail
     "security.password_changed": Kind("security.password_changed", "account", "account.security"),
     "security.mfa_added": Kind("security.mfa_added", "account", "account.security"),
@@ -147,8 +154,15 @@ KINDS: dict[str, Kind] = {
     # Einrichtung abschliessen (Einrichtung 1.11): ausgelöst von der Verwaltung, sofort
     "setup.reminder": Kind("setup.reminder", "setup_reminders", "setup.reminder"),
     # «Link an meine E-Mail» (Einrichtung 1.11, mobil): nur an das eigene Konto, auf eigenen Wunsch
-    "setup.desktop_link": Kind("setup.desktop_link", "account", "setup.desktop_link"),
+    "setup.desktop_link": Kind("setup.desktop_link", "account", "setup.desktop_link", inbox=False),
+    # Speicher zu 80 % bzw. 95 % belegt (1.11): nur in der App, je Stufe und Monat einmal
+    "storage.threshold": Kind("storage.threshold", "storage_alerts", "storage.threshold", mail=False),
 }
+
+# Kanäle je Kategorie (Einstellungen «In hocX» / «E-Mail»): verfügbar, wenn mindestens eine Art der
+# Kategorie den Kanal nutzt. Einmal-Links (Passwort, Einladung) erscheinen nie in der App.
+MAIL_CATEGORIES = frozenset(kind.category for kind in KINDS.values() if kind.mail)
+INBOX_CATEGORIES = frozenset(kind.category for kind in KINDS.values() if kind.inbox)
 
 CONFIGURABLE_CATEGORIES = tuple(key for key, category in CATEGORIES.items() if category.configurable)
 # Diese Gruppen erreichen auch Konten ohne Login (die Einladung schaltet den Login erst frei).

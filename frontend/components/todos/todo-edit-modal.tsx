@@ -23,6 +23,7 @@ import { TodoFineSection, type TodoFineDraft } from "@/components/finances/todo-
 import { TodoAutoCloseHint, TodoCollectPanel, TodoSubmittedFileItems, useTodoSubmissionStatus } from "./todo-submission-collect";
 import { TodoFileDropOverlay, TodoPendingUploadItems, useTodoDialogDropzone } from "./todo-file-drop";
 import { useTodoFileUpload } from "./use-todo-file-upload";
+import { useInboxSubjectSeen } from "@/lib/inbox/inbox-store";
 
 export function TodoEditModal({ todo, canEdit, participants, tagSuggestions, onClose, onSaved, onDeleted, showFine = false, canCollectSubmission = false, canReadSubmission = false, onUpdated, canUploadFiles = false, canUploadImages = false }: {
   todo: TodoListItem;
@@ -47,6 +48,8 @@ export function TodoEditModal({ todo, canEdit, participants, tagSuggestions, onC
 }) {
   const isParticipantSelectable = useParticipantSelectable(todo.protocol_date);
   const t = useTranslations("todos");
+  // Pendenz geöffnet: eigene Benachrichtigungen dazu gelesen (1.11)
+  useInboxSubjectSeen("todo", todo.id);
   const tCommon = useTranslations("common");
   const [draft, setDraft] = useState(todo);
   const assignedIds = draft.assigned_participant_ids?.length ? draft.assigned_participant_ids : draft.assigned_participant_id ? [draft.assigned_participant_id] : [];

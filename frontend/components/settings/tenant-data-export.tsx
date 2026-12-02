@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiBaseUrl, browserApiFetch } from "@/lib/api/client";
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
+import { markInboxSubjectSeen } from "@/lib/inbox/inbox-store";
 import { formatDateTime, formatFileSize } from "@/lib/utils/format";
 
 import { PrivacyCard, PrivacyFacts } from "./privacy-shared";
@@ -166,7 +167,12 @@ export function TenantDataExportPanel({ initialExports, onExportsChange }: { ini
               </td>
               <td>
                 {item.status === "done" ? (
-                  <a className="button-secondary" href={`${browserApiBaseUrl}${API}/${item.id}/download`}>
+                  <a
+                    className="button-secondary"
+                    href={`${browserApiBaseUrl}${API}/${item.id}/download`}
+                    // Download gestartet: Benachrichtigung «Export bereit» gelesen (POST, der GET bleibt ohne Seiteneffekt)
+                    onClick={() => markInboxSubjectSeen("export", item.id)}
+                  >
                     <ActionIcon name="download" />
                     {t("download")}
                   </a>

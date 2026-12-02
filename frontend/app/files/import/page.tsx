@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { FileImportView } from "@/components/file-import/file-import-view";
+import { InboxSubjectSeen } from "@/components/notifications/inbox-subject-seen";
 import { AppShell } from "@/components/ui/app-shell";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import type { CloudProvider, ImportJob } from "@/lib/files/file-import";
@@ -17,6 +18,8 @@ export default async function FileImportPage() {
   ]);
   return (
     <AppShell initialSession={session}>
+      {/* Link aus einer Benachrichtigung (?job=<id>): Import-Ergebnis geöffnet */}
+      <InboxSubjectSeen type="import_job" fromQuery="job" />
       <section className="file-import-shell">
         <FileImportView initialJobs={jobs ?? []} providers={providers ?? []} />
       </section>

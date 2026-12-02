@@ -761,6 +761,10 @@
       "storage_usage_sample": {
         "title": "Storage measurement",
         "description": "Measures storage per club and category daily for history and forecast (subscription & usage, storage overview)."
+      },
+      "inbox_maintenance": {
+        "title": "Clean up in-app notifications",
+        "description": "Deletes in-app notifications after 90 days and marks open entries as done whose task, fine or export is no longer current (hourly)."
       }
     },
     "kpis": {

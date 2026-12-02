@@ -3043,6 +3043,26 @@
         "fines.manage"
       ]
     },
+    "GET /api/inbox": {
+      "handler": "inbox.list_inbox",
+      "note": "eigene Benachrichtigungen in der App"
+    },
+    "POST /api/inbox/items/{item_id}/read": {
+      "handler": "inbox.set_inbox_item_read",
+      "note": "eigene Benachrichtigung gelesen/ungelesen"
+    },
+    "POST /api/inbox/read-all": {
+      "handler": "inbox.read_all_inbox",
+      "note": "eigene Benachrichtigungen alle gelesen"
+    },
+    "POST /api/inbox/seen": {
+      "handler": "inbox.mark_inbox_subject_seen",
+      "note": "eigene Benachrichtigungen zu einem geöffneten Subjekt gelesen"
+    },
+    "GET /api/inbox/summary": {
+      "handler": "inbox.get_inbox_summary",
+      "note": "eigene Benachrichtigungen in der App (Zähler)"
+    },
     "GET /api/integrations/connections": {
       "handler": "external_sources.list_connections",
       "requires": [

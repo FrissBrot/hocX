@@ -543,6 +543,73 @@
   background: transparent;
 }
 
+/* Benachrichtigungen je Kanal (1.11): Text, «In hocX», «E-Mail» */
+.inbox-pref-head,
+.profile-notification-group .inbox-pref-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 72px;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.inbox-pref-head span:not(:first-child) {
+  text-align: center;
+}
+
+.profile-notification-group .inbox-pref-row {
+  padding-block: var(--space-3);
+}
+
+.inbox-pref-switch {
+  position: relative;
+  display: inline-flex;
+  justify-self: center;
+  align-items: center;
+  cursor: pointer;
+}
+
+.inbox-pref-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  padding: 0;
+  pointer-events: none;
+}
+
+.inbox-pref-switch input:checked + .album-picker-switch-track {
+  background: var(--accent);
+}
+
+.inbox-pref-switch input:checked + .album-picker-switch-track::after {
+  transform: translateX(14px);
+}
+
+.inbox-pref-switch input:focus-visible + .album-picker-switch-track {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.inbox-pref-switch input:disabled + .album-picker-switch-track {
+  opacity: 0.6;
+}
+
+.inbox-pref-always {
+  justify-self: center;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .inbox-pref-head,
+  .profile-notification-group .inbox-pref-row {
+    grid-template-columns: minmax(0, 1fr) 52px 52px;
+    gap: var(--space-2);
+  }
+}
+
 /* Angemeldete Geräte: eigene Sitzung hervorheben */
 .profile-page .sessions-row-current td {
   background: var(--info-bg);

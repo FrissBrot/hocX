@@ -472,6 +472,15 @@ async def privacy_breach_retention_loop() -> None:
     )
 
 
+async def inbox_maintenance_loop() -> None:
+    """Benachrichtigungen in der App (1.11, Migration 0540): Einträge nach 90 Tagen löschen und offene
+    Einträge zu gegenstandslosen Subjekten (erledigt, gelöscht, storniert) erledigen
+    (app/notifications/inbox.py::sweep)."""
+    from app.notifications import inbox
+
+    await run_advisory_locked_loop(name="inbox_maintenance", interval_seconds=60 * 60, task=inbox.sweep)
+
+
 async def protocol_change_log_cleanup_loop() -> None:
     """Änderungsverlauf der Protokolle (Collaboration 1.7, Migration 0284) nach
     protocol_change_log_retention_days (365 Tage) löschen (Datenschutz)."""
@@ -591,6 +600,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     tenant_data_export_loop,
     notification_dispatch_loop,
     todo_reminders_loop,
+    inbox_maintenance_loop,
     file_trash_purge_loop,
     orphaned_file_cleanup_loop,
     capture_date_file_sync_loop,

@@ -10,6 +10,7 @@ import { ProfileAccountSection } from "@/components/profile/profile-account-sect
 import { ProfileDataSection } from "@/components/profile/profile-data-section";
 import { ProfileIcon, type ProfileIconName } from "@/components/profile/profile-icons";
 import { ProfileSecuritySection } from "@/components/profile/profile-security-section";
+import { InboxSubjectSeen } from "@/components/notifications/inbox-subject-seen";
 import { Badge } from "@/components/ui/badge";
 import { DocsLink } from "@/components/ui/help-popover";
 import { useConfirm } from "@/contexts/confirm-context";
@@ -168,7 +169,13 @@ export function ProfileView({ section, session, me, notifications, children }: P
             {section === "notifications" ? (
               <NotificationPreferencesPanel open initial={notifications} email={email} onSaved={() => announceSaved(t("savedAuto"))} />
             ) : null}
-            {section === "security" ? <ProfileSecuritySection /> : null}
+            {section === "security" ? (
+              <>
+                {/* Sicherheitshinweise (neues Gerät, Passwort geändert …) sind hier angesehen (1.11) */}
+                <InboxSubjectSeen type="account" subjectRef="self" />
+                <ProfileSecuritySection />
+              </>
+            ) : null}
             {section === "data" ? <ProfileDataSection tenantName={tenantName} /> : null}
             {children}
           </div>

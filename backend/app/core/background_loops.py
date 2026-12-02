@@ -121,6 +121,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Tägliche Speichermessung je Mandant und Kategorie (1.11, Migration 0530,
     # services/storage_usage_history_service.py). 202600530 nach der Migrationsnummer.
     "storage_usage_sample": 202600530,
+    # Benachrichtigungen in der App (1.11, Migration 0540): 90 Tage, gegenstandslose erledigen.
+    # 202600540 nach der Migrationsnummer (wie holiday_sync).
+    "inbox_maintenance": 202600540,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

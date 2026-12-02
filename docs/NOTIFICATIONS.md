@@ -112,6 +112,37 @@ Sicherheitshinweise (Passwort geändert, auch durch die Verwaltung; zweiter Fakt
 entfernt) entstehen in `user_service` und `mfa_service` in derselben Transaktion wie die Änderung.
 «Datenexport fertig» kommt aus `services/data_export/tenant.py` an die bestellende Person.
 
+## Benachrichtigungen in der App (1.11)
+
+Eine Quelle: `publish` legt neben der Mail-Warteschlange den App-Eintrag an
+(`app/notifications/inbox.py`, Tabelle `inbox_item`, Migration `0540_inbox_item`).
+
+- **Kanäle:** `Kind.mail`/`Kind.inbox` im Katalog. Einmal-Links (Passwort, Einladung, Adresse
+  bestätigen) erscheinen nie in der App; `storage.threshold` nur in der App (Warteschlangen-Zeile
+  gleich `skipped`/`app_only`, dient nur der Einmaligkeit). Einstellung je Kategorie:
+  `notification_preference.enabled` (Mail, unverändert) und `app_enabled` (App, Standard an);
+  mindestens ein Kanal bleibt an, Pflichtmitteilungen haben Mail fest.
+- **Empfänger:** nur Konten im Mandanten mit Login, aktiv, nicht ausgetreten; Kategorien mit
+  Berechtigung beim Anlegen und beim Anzeigen geprüft.
+- **Subjekt** je Art (`_RESOLVERS`): `todo`, `fine`, `submission_assignment`, `export`,
+  `import_job`, `integration`, `account` (`self`), `claude_connection`, `dpa`, `charge`, `storage`,
+  sonst `notice` (eigener Eintrag, wird in der Glocke geöffnet). Titel/Parameter ohne
+  Personendaten Dritter. Neue Arten ohne eigenen Resolver fallen auf `notice` zurück und brauchen
+  nur `inbox.kinds.<art>.title` in allen Locales.
+- **Bündelung:** offener Eintrag (ungelesen, nicht erledigt) gleicher Art zum selben Subjekt zählt
+  `event_count` hoch (`todo.due_soon`/`todo.overdue` teilen sich einen Eintrag).
+- **Automatisch gelesen:** `mark_subject_read` (Route `POST /api/inbox/seen` aus Detailansichten,
+  auch nach dem Start eines Export-Downloads; der GET selbst bleibt ohne Seiteneffekt); **erledigt:** `resolve_subject` (Pendenz erledigt/abgebrochen/gelöscht/
+  Zuständigkeit entfernt, Busse bezahlt/gelöscht/erlassen, AVV angenommen). Den Rest holt der Job
+  `inbox_maintenance` (stündlich, Lock 202600540) nach und löscht nach 90 Tagen.
+- **Zähler:** `GET /api/inbox/summary` über den Teilindex `idx_inbox_item_open`; das Frontend fragt
+  im sichtbaren Tab mit Backoff ab (`lib/inbox/inbox-store.ts`), kein Websocket.
+- **Erweiterungspunkte:** Speicher (`inbox.storage_threshold`, Stufen 80/95 %, je Monat einmal) für
+  die Messung aus «Speicherverbrauch» 1.11. «Einrichtung offen» für Admins und «neue Rechnung» gibt es
+  als Ereignis noch nicht: eigene Art im Katalog + `publish` genügt.
+- **Nicht doppelt zur Übersicht:** die Übersicht zeigt «Meine Pendenzen» als Liste; die App-Einträge
+  melden nur Ereignisse (neu, Erinnerung, Abgabe), keinen Dauerzustand wie «X offene Pendenzen».
+
 ## Neue Benachrichtigung hinzufügen
 
 1. Art (und bei Bedarf Kategorie) im Katalog ergänzen.

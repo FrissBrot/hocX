@@ -14026,3 +14026,236 @@ a.export-step-meta {
   font-size: var(--text-sm);
   font-weight: 700;
 }
+
+/* ── Benachrichtigungen in der App (1.11): Glocke, Popover, Einträge ─────────────── */
+.inbox-bell {
+  position: relative;
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.inbox-bell:hover,
+.inbox-bell[aria-expanded="true"] {
+  background: var(--neutral-bg);
+  color: var(--text);
+}
+
+.inbox-bell-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--space-1);
+  border: 2px solid var(--panel);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-solid);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 14px;
+  text-align: center;
+}
+
+.mobile-tab-badge.mobile-tab-badge-accent {
+  background: var(--accent);
+}
+
+.mobile-inbox-count {
+  min-width: 20px;
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-solid);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+.popover-panel.inbox-popover {
+  display: grid;
+  gap: var(--space-3);
+  width: min(420px, calc(100vw - 32px));
+  max-height: min(640px, calc(100dvh - 96px));
+  padding: var(--space-4);
+  overflow-y: auto;
+  box-shadow: var(--shadow-popover);
+}
+
+.inbox-popover-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.inbox-popover-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.inbox-popover-sub {
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
+}
+
+.inbox-popover-foot {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.inbox-popover-all {
+  color: var(--accent-strong);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.inbox-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inbox-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 8px 32px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+
+.inbox-list > .inbox-row:first-child {
+  border-top: 0;
+}
+
+.inbox-row-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 12px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.inbox-row-unread .inbox-row-dot {
+  background: var(--accent);
+}
+
+.inbox-row-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--neutral-bg);
+  color: var(--neutral-fg);
+}
+
+.inbox-row-unread .inbox-row-icon {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.inbox-row-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.inbox-row-main:hover .inbox-row-title {
+  text-decoration: underline;
+}
+
+.inbox-row-title {
+  font-size: var(--text-base);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.inbox-row-unread .inbox-row-title {
+  font-weight: 600;
+}
+
+.inbox-row-resolved .inbox-row-title {
+  color: var(--muted);
+}
+
+.inbox-row-sub {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.inbox-row-meta {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.inbox-row-action {
+  justify-self: start;
+  margin-top: var(--space-1);
+  color: var(--accent-strong);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.inbox-row-side {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.inbox-empty {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+  margin: 0;
+  padding: var(--space-5) var(--space-3);
+  text-align: center;
+}
+
+.inbox-detail {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.inbox-detail-message {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .inbox-row {
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+  }
+
+  .inbox-row .inbox-row-icon {
+    display: none;
+  }
+}

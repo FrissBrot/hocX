@@ -11,7 +11,7 @@ from app.models import Notification, ProtocolTodo, StoredFile, SubmissionAssignm
 from app.notifications import dispatch, email_transport
 from app.notifications import preferences as notification_preferences
 from app.notifications import todos as todo_notifications
-from app.schemas.notifications import NotificationPreferenceRead, NotificationPreferencesWrite
+from app.schemas.notifications import NotificationPreferencesWrite, NotificationPreferenceWrite
 from app.schemas.submission import SubmissionAssignmentCreate, SubmissionLinkCreate
 from app.services.notification_settings_service import NotificationSettingsService
 from app.services.submission_link_service import SubmissionLinkService
@@ -109,7 +109,7 @@ def test_old_completions_are_not_picked_up(db, box):
 def test_dispatch_sends_the_mail_and_respects_the_setting(db, box, sent):
     notification_preferences.write(
         db, box["ben"].id, box["tenant"].id,
-        NotificationPreferencesWrite(preferences=[NotificationPreferenceRead(category="todo_submissions", enabled=False)]),
+        NotificationPreferencesWrite(preferences=[NotificationPreferenceWrite(category="todo_submissions", enabled=False)]),
     )
     _submit(db, box)
     _enable_email(db)

@@ -5,7 +5,7 @@
       "download": "Download my data"
     },
     "notifications": {
-      "description": "Which emails you receive from your organization. We deliberately send few: new tasks bundled and one reminder per task before and after the due date.",
+      "description": "Where you learn what happens in your organization that concerns you: in hocX (bell at the top right), by email or both. Several events about the same thing are combined.",
       "loading": "Loading …",
       "loadFailed": "Settings could not be loaded.",
       "saveFailed": "Setting could not be saved.",
@@ -14,7 +14,7 @@
       "category": {
         "todo_new": {
           "label": "New tasks",
-          "hint": "Bundled email when you get new tasks. Tasks from a protocol arrive once it is closed."
+          "hint": "Bundled. Tasks from minutes arrive once the minutes are closed."
         },
         "todo_reminders": {
           "label": "Task reminders",
@@ -22,7 +22,7 @@
         },
         "fines": {
           "label": "Fines",
-          "hint": "“Fine ahead” 3 days before a to-do with a fine is due (instead of the normal reminder), and an email when fines are charged to you."
+          "hint": "“Fine pending” 3 days before a task with a fine is due (instead of the normal reminder) and when fines are charged to you."
         },
         "todo_submissions": {
           "label": "Submission received",
@@ -34,7 +34,7 @@
         },
         "exports": {
           "label": "Data export ready",
-          "hint": "Only if you request an organization data export: an email once it is ready or has failed."
+          "hint": "Only if you order a full export: as soon as it is ready or has failed."
         },
         "security_logins": {
           "label": "Sign-in from a new device",
@@ -59,20 +59,43 @@
         "setup_reminders": {
           "label": "Setup reminders",
           "hint": "When your club's administrators remind you to finish your setup in hocX (at most once a week)."
+        },
+        "account": {
+          "label": "Account and security",
+          "hint": "Password or second factor changed, suspicious sign-ins, Claude connections. Always by email."
+        },
+        "platform_notices": {
+          "label": "Contract, invoices and privacy",
+          "hint": "New DPA version, payment reminders, changes to sub-processors. Always by email."
+        },
+        "storage_alerts": {
+          "label": "Storage",
+          "hint": "When storage reaches 80 % and 95 %. Only in hocX."
         }
       },
-      "securityNote": "Security notices (password or second factor changed, suspicious sign-ins, many failed attempts) and password reset links are always sent.",
+      "securityNote": "Security notices (password or second factor changed, suspicious sign-ins, many failed attempts) and password reset links are always sent by email. Members without a login receive no notifications in hocX. Anything already listed as a task on the overview does not appear again.",
       "platformOffTitle": "Email delivery not set up",
       "sentTo": "Emails go to {email}. Changes are saved immediately.",
       "groups": {
-        "tasks": "Tasks",
-        "submissions": "Submissions, imports and connections",
+        "tasks": "Tasks and fines",
+        "submissions": "Submissions and completed jobs",
         "security": "Security",
-        "other": "Other"
+        "other": "Other",
+        "connections": "Connections",
+        "org": "Organization"
       },
       "columnNotification": "Notification",
       "columnEmail": "Email",
-      "alwaysTitle": "Always by email"
+      "alwaysTitle": "Always by email",
+      "columnApp": "In hocX",
+      "always": "Always",
+      "alwaysHint": "These notices are always sent by email.",
+      "switchApp": "{name} in hocX",
+      "switchMail": "{name} by email",
+      "noMail": "{name}: not available by email",
+      "noApp": "{name}: not available in hocX",
+      "oneChannel": "At least one channel stays on.",
+      "adminOnly": "Admins only"
     }
   },
   "logoutFailed": "Logout failed. Please try again.",
@@ -178,7 +201,7 @@
     "nav": {
       "label": "Profile sections",
       "profile": "Details, language, appearance",
-      "notifications": "Which emails you receive",
+      "notifications": "In hocX and by email",
       "security": "Password, MFA, devices",
       "connections": "Calendars, reminders, Claude",
       "data": "Export of your data",
@@ -193,7 +216,7 @@
     },
     "descriptions": {
       "profile": "Who you are in hocX, which language you use and how hocX looks for you.",
-      "notifications": "Which emails you receive from your organisation. We deliberately send few: new tasks in a digest and one reminder before and one after each task is due.",
+      "notifications": "Where you learn what happens in your organization that concerns you: in hocX (bell at the top right), by email or both. Several events about the same thing are combined.",
       "security": "Password, second factor and the devices you are logged in on.",
       "connections": "Here you see everything outside hocX that accesses data with your account – calendar subscriptions, devices with Apple Reminders and Claude. For each entry: which data, when it was last fetched, and what you can do.",
       "data": "Download all data hocX has stored about you – as a password-protected ZIP file with an Excel spreadsheet and a machine-readable JSON file.",

@@ -20,6 +20,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, aliased
 
 from app.core.db import get_db
+from app.notifications import inbox as inbox_notifications
 from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
@@ -377,6 +378,8 @@ def collect_todo_fine(fine_id: uuid.UUID, db: Session = Depends(get_db), user: C
     except SQLAlchemyError as exc:
         raise _bad_request(db, exc, "Fine could not be collected") from exc
     if fine is not None:
+        inbox_notifications.resolve_subject(db, tenant_id=tenant_id, subject_type="fine", subject_ref=fine_id, actor_user_id=user.user_id)
+        db.commit()
         audit.log(db, action="todo_fine.collected", actor=user, entity_type="todo_fine", entity_id=fine.id, details={"amount": float(fine.amount)})
     return _single(db, fine)
 
@@ -406,6 +409,8 @@ def waive_todo_fine(fine_id: uuid.UUID, payload: TodoFineDelete, db: Session = D
     except SQLAlchemyError as exc:
         raise _bad_request(db, exc, "Fine could not be waived") from exc
     if fine is not None:
+        inbox_notifications.resolve_subject(db, tenant_id=tenant_id, subject_type="fine", subject_ref=fine_id, actor_user_id=user.user_id)
+        db.commit()
         audit.log(db, action="todo_fine.waived", actor=user, entity_type="todo_fine", entity_id=fine.id, details={"reason": payload.reason})
     return _single(db, fine)
 
