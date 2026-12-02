@@ -101,6 +101,9 @@ def _cfg(**areas) -> ConnectionConfig:
     ({"photos": {"exclude_cloud_imports": False}}, {"photos": {}}, True),
     ({"files": {}}, {"files": {"exclude_cloud_imports": False}}, False),
     ({"files": {"exclude_cloud_imports": False}}, {"files": {}}, True),
+    # Bereich «Termine» bei Fotos wegnehmen: Termin-Angaben über Fotos nicht mehr eingegrenzt (Erweitern)
+    ({"photos": {"all_photos": True}, "events": {"all_events": False}}, {"photos": {"all_photos": True}}, False),
+    ({"events": {"all_events": True}, "todos": {"all_todos": True}}, {"todos": {"all_todos": True}}, True),
 ])
 def test_is_narrowing(old, new, narrowing):
     assert is_narrowing(_cfg(**old), _cfg(**new)) is narrowing

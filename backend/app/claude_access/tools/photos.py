@@ -172,17 +172,19 @@ def photo_get_original_file(db, principal: Principal, args: PhotoGetInput) -> Ou
     pending = len(principal.reservations)
     source.reserve_images(principal, original=True)
     link = original_links.issue(db, principal, stored_file)
-    # Ab hier bucht der Link zurück (verfallen, original_links.expire_due), nicht mehr der Executor:
-    # sonst bei einem späteren Fehler doppelt (1.10.2-Rückbuchung + Link-Verfall)
+    data = _with_event(db, principal, args.photo_id, {
+        "id": str(args.photo_id), "dateiname": stored_file.original_name, "format": stored_file.mime_type,
+        "groesse_bytes": stored_file.file_size_bytes, "breite": stored_file.width, "hoehe": stored_file.height,
+        "download_url": link.url, "gueltig_bis": link.expires_at.isoformat(), "gueltig_minuten": original_links.LINK_MINUTES,
+        "einmalig": True, "unveraendert": True,
+        "hinweis": ("Datei per HTTP GET laden (ohne Anmeldung, einmalig). Pixel und Kodierung wie im Original; entfernt sind nur "
+                    "Standort, Seriennummer, Kamera und Besitzer, daher kann die Datei wenige KB kleiner sein als groesse_bytes."),
+    })
+    # Link festschreiben, dann übernimmt er die Rückbuchung (Verfall, original_links.expire_due) statt des
+    # Executors: so bucht ein späterer Fehler weder doppelt zurück noch gar nicht (Rollback ohne Link)
+    db.commit()
     del principal.reservations[pending:]
     return Output(
-        data=_with_event(db, principal, args.photo_id, {
-            "id": str(args.photo_id), "dateiname": stored_file.original_name, "format": stored_file.mime_type,
-            "groesse_bytes": stored_file.file_size_bytes, "breite": stored_file.width, "hoehe": stored_file.height,
-            "download_url": link.url, "gueltig_bis": link.expires_at.isoformat(), "gueltig_minuten": original_links.LINK_MINUTES,
-            "einmalig": True, "unveraendert": True,
-            "hinweis": ("Datei per HTTP GET laden (ohne Anmeldung, einmalig). Pixel und Kodierung wie im Original; entfernt sind nur "
-                        "Standort, Seriennummer, Kamera und Besitzer, daher kann die Datei wenige KB kleiner sein als groesse_bytes."),
-        }),
+        data=data,
         area="photos", items=[("photos", args.photo_id)],
     )

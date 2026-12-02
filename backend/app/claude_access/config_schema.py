@@ -262,6 +262,10 @@ def is_narrowing(old: ConnectionConfig, new: ConnectionConfig) -> bool:
     for area in ALL_AREAS:
         if getattr(old, area, None) is None and getattr(new, area, None) is not None:
             return False
+    # Ohne Bereich «Termine» liefern Fotos Termin-Angaben aller Termine (sources/photo_events.py); mit dem
+    # Bereich nur die dort freigegebenen. Den Bereich bei Fotos wegnehmen erweitert also (Security-Review 1.11).
+    if old.events is not None and new.events is None and new.photos is not None:
+        return False
     for area, flag in (("protocols", "all_templates"), ("photos", "all_photos"), ("todos", "all_todos"), ("events", "all_events"),
                        ("files", "all_files")):
         o_filter, n_filter = getattr(old, area, None), getattr(new, area, None)

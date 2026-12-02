@@ -145,7 +145,8 @@ describe("PhotoFilterEditor", () => {
 
   it("names the default sources when none is chosen - submission photos are not included (1.10.2)", () => {
     renderEditor();
-    expect(screen.getByText("Standard: Galerie-Upload, Bild im Protokoll (ohne Abgabebox)")).toBeInTheDocument();
+    // 1.11: Quellen als Chips; die geltenden Standardquellen nennt der Hilfetext
+    expect(screen.getByText("Ohne Auswahl: Galerie-Uploads und Bilder in Protokollen, keine Fotos aus der Abgabebox.")).toBeInTheDocument();
     expect(screen.queryByText("Alle Quellen")).not.toBeInTheDocument();
   });
 
