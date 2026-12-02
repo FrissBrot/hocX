@@ -101,6 +101,11 @@ def create_user(
         require_recent_auth(user, kind=ADMIN, action="user.create")
     try:
         return service.create_user(db, payload, user)
+    except ValueError as exc:
+        # Kuratierter Eingabefehler (z. B. ungültige Login-Adresse für den Bestätigungslink, 1.10) -
+        # wie PATCH /users/{id}. Das Konto ist erst geflusht: zurückrollen.
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="User could not be created") from exc
