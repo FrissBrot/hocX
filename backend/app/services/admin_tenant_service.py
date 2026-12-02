@@ -576,7 +576,8 @@ class AdminTenantService:
         # liess allen Mandanten Domain und Modul. Gleiche Regeln wie beim Planwechsel (nur lesen
         # bzw. wegfallen), einzeln gebuchte Zusatzmodule bleiben unangetastet.
         changed: set[str] = set()
-        for tenant_id in db.scalars(select(Tenant.id).where(Tenant.plan_code == code)).all():
+        # Feste Reihenfolge: apply_effective_storage_quota sperrt je Mandant (kein Deadlock mit dem Katalog-Import)
+        for tenant_id in db.scalars(select(Tenant.id).where(Tenant.plan_code == code).order_by(Tenant.id)).all():
             changed |= self._apply_plan_features(db, tenant_id, code, admin_id=admin_id)
             self.apply_effective_storage_quota(db, tenant_id)
         db.commit()
@@ -665,11 +666,21 @@ class AdminTenantService:
     def apply_effective_storage_quota(self, db: Session, tenant_id: int) -> bool:
         """Wie recompute_effective_storage_quota, aber ohne Commit - für Aufrufer, die mehrere
         Mandanten in einer Transaktion nachführen (Katalog-Import). True, wenn etwas gesetzt wurde."""
-        tenant = db.get(Tenant, tenant_id)
+        # Lesen, Rechnen und Schreiben als Einheit je Mandant: ohne Zeilensperre schreibt eine
+        # gleichzeitige Neuberechnung mit älterem Lesestand (Pakete bzw. Plan vor der Änderung
+        # eines zweiten Admins) zuletzt, und das Kontingent passt dauerhaft nicht mehr zu Plan und
+        # Paketen. Die Sperre hält bis zum Commit des Aufrufers; wer wartet, liest danach frisch
+        # (populate_existing, Plan-Speicher als Spalte statt aus der Identity-Map). Vorher flushen,
+        # damit populate_existing keine offenen Änderungen am Mandanten verwirft.
+        db.flush()
+        tenant = db.scalar(
+            select(Tenant).where(Tenant.id == tenant_id).with_for_update(key_share=True).execution_options(populate_existing=True)
+        )
         if tenant is None:
             return False
-        plan = db.get(Plan, tenant.plan_code) if tenant.plan_code is not None else None
-        plan_bytes = plan.included_storage_bytes if plan is not None else None
+        plan_bytes = (
+            db.scalar(select(Plan.included_storage_bytes).where(Plan.code == tenant.plan_code)) if tenant.plan_code is not None else None
+        )
         package_bytes = int(
             db.scalar(
                 select(func.coalesce(func.sum(StoragePackage.bytes * TenantStoragePackage.quantity), 0))
