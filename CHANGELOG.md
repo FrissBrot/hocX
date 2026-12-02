@@ -124,6 +124,17 @@ Installationen aktualisieren können.
 - Backend: `GET /api/claude-access/me/connections/{id}/status` (schlanker Zustand der eigenen
   Verbindung, Rate-Limit 60/min) und `counts_only` für die Vorschau (nur Zahlen, eigenes Rate-Limit
   90/min). Der Bestätigungsdialog (Step-up) nennt den Grund der Aktion.
+- **Mein Profil auf dem Smartphone:** Auf Handy und Tablet ist «Mein Profil» jetzt ein Einstieg mit
+  Person und allen Bereichen als Liste (Angaben, Benachrichtigungen, Sicherheit, Verbindungen, Meine
+  Daten), «Abmelden» ganz unten. Jeder Bereich ist ein eigener Bildschirm mit «‹ Profil»; erreichbar
+  auch über die Profilkarte unter «Mehr». Am Computer bleibt die Profilseite unverändert.
+- **Verbindungen auf dem Smartphone:** oben, was aktiv ist (Geräte, Kalender-Abos, Claude) mit
+  Zustand und letztem Abruf, darunter, was sich einrichten lässt. Ein Gerät öffnet eine eigene
+  Ansicht mit Inhalt, Optionen, neuem Passwort und Widerrufen (Rückfrage als Blatt von unten).
+- **Sicherheit auf dem Smartphone:** zweiter Faktor, angemeldete und bekannte Geräte als Listen mit
+  «Dieses Gerät», Passwort ändern im Dialog, Sicherheitsaktivität als eigene Ansicht.
+- **Kalender-Abo auf dem Smartphone** als Assistent in zwei Schritten: Inhalt und Optionen (Standard
+  «nur Titel und Datum»), dann Kalender-App wählen, direkt öffnen, Anleitung und Abo-Adresse.
 
 ### Geändert
 
@@ -141,6 +152,12 @@ Installationen aktualisieren können.
 - Filter im Assistenten als Chips statt Auswahllisten (bei vielen Werten weiter mit Suche); vom Verein
   erzwungene Vorgaben (Namen ausblenden, keine Originale) erscheinen als Schloss statt als
   gesperrter Schalter. Das Beispielprotokoll der alten Vorschau entfällt.
+- **Assistent «Termine und Pendenzen auf dem Gerät»:** Fortschrittsbalken, Gerät und Inhalt als
+  Karten (dieses Gerät vorgewählt), Anzahl der passenden Termine und Pendenzen, Umfang als Auswahl,
+  Abhaken mit Schloss, wenn die Organisation es sperrt oder die Person keine Pendenzen erledigen darf
+  (neu `GET /api/caldav-write-policy`, Recht `meetings.read`), «Später fertigstellen» bis zum ersten
+  Abruf und danach eine Abschlussseite, was jetzt auf dem Gerät steht. Auf dem Smartphone als ganzer
+  Bildschirm.
 
 ### Sicherheit
 

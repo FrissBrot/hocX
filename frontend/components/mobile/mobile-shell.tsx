@@ -229,13 +229,16 @@ export function MobileMorePanel({
   return (
     <div className="mobile-page mobile-more">
       <h1 className="mobile-page-title mobile-more-title">{t("tabs.more")}</h1>
-      <div className="mobile-card mobile-more-profile">
+      {/* 1.11: Einstieg in «Mein Profil» über die eigene Karte (Design «hocX Profil Mobile») */}
+      <button type="button" className="mobile-card mobile-more-profile" onClick={onOpenProfile}>
         <MobileAvatar name={name} size="lg" />
-        <div className="mobile-more-profile-text">
-          <div className="mobile-more-profile-name">{name}</div>
-          <div className="mobile-muted-sm">{subtitle}</div>
-        </div>
-      </div>
+        <span className="mobile-more-profile-text">
+          <span className="visually-hidden">{tNav("myProfile")}: </span>
+          <span className="mobile-more-profile-name">{name}</span>
+          <span className="mobile-muted-sm">{subtitle}</span>
+        </span>
+        <MobileIcon name="chevronRight" size={16} strokeWidth={2.2} className="mobile-list-row-chevron" />
+      </button>
 
       <button type="button" className="mobile-card global-search-mobile-trigger" onClick={onOpenSearch}>
         <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">

@@ -95,7 +95,8 @@
       "noMail": "{name} : pas disponible par e-mail",
       "noApp": "{name} : pas disponible dans hocX",
       "oneChannel": "Au moins un canal reste activé.",
-      "adminOnly": "Admins uniquement"
+      "adminOnly": "Admins uniquement",
+      "alwaysRow": "Avis de sécurité"
     }
   },
   "logoutFailed": "Échec de la déconnexion. Veuillez réessayer.",
@@ -310,6 +311,11 @@
       "deleteTitle": "Supprimer le compte",
       "deleteText": "Votre compte appartient à {tenant}. Pour le faire supprimer, adressez-vous à l'administration de votre organisation.",
       "deleteTextNoTenant": "Pour faire supprimer votre compte, adressez-vous à l'administration de votre organisation."
+    },
+    "mobile": {
+      "back": "Profil",
+      "activeCount": "{count, plural, one {# active} other {# actives}}",
+      "accountTitle": "Informations"
     }
   },
   "legalNotice": {

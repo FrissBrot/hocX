@@ -22,7 +22,7 @@ export function passwordChangeBlocker(current: string, next: string, repeat: str
  * Eigenes Passwort ändern (POST /api/users/me/password). Das Backend beendet dabei alle anderen
  * Sitzungen und stellt der aktuellen ein neues Cookie aus; per E-Mail kommt ein Sicherheitshinweis.
  */
-export function PasswordChangePanel() {
+export function PasswordChangePanel({ variant = "card", onDone }: { /** «plain»: ohne Karte und Titel (Dialog auf dem Smartphone, 1.11) */ variant?: "card" | "plain"; onDone?: () => void } = {}) {
   const t = useTranslations("security.passwordChange");
   const tSecurity = useTranslations("security");
   const showToast = useToast();
@@ -45,6 +45,7 @@ export function PasswordChangePanel() {
       setNext("");
       setRepeat("");
       showToast(t("success"), "success");
+      onDone?.();
     } catch (error) {
       showToast(apiErrorMessage(error, tSecurity, "apiErrors", t("failed")), "error");
     } finally {
@@ -53,11 +54,15 @@ export function PasswordChangePanel() {
   }
 
   return (
-    <form className="profile-card profile-card-full profile-form" onSubmit={(event) => void submit(event)}>
-      <div className="profile-card-heading">
-        <h3 className="profile-card-title">{t("title")}</h3>
-        <p className="profile-card-description">{t("description")}</p>
-      </div>
+    <form className={variant === "plain" ? "grid" : "profile-card profile-card-full profile-form"} onSubmit={(event) => void submit(event)}>
+      {variant === "plain" ? (
+        <p className="muted">{t("description")}</p>
+      ) : (
+        <div className="profile-card-heading">
+          <h3 className="profile-card-title">{t("title")}</h3>
+          <p className="profile-card-description">{t("description")}</p>
+        </div>
+      )}
       <label className="field-stack">
         <span className="field-label">{t("current")}</span>
         <input type="password" autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} />
@@ -74,7 +79,7 @@ export function PasswordChangePanel() {
         </label>
       </div>
       <div className="table-actions table-actions-start">
-        <button type="submit" className="button-secondary" disabled={Boolean(blocker) || busy}>
+        <button type="submit" className={variant === "plain" ? "button-primary" : "button-secondary"} disabled={Boolean(blocker) || busy}>
           {busy ? t("saving") : t("submit")}
         </button>
         {blocker && (current || next || repeat) ? <span className="field-help">{t(`reasons.${blocker}`, { count: MIN_PASSWORD_LENGTH })}</span> : null}

@@ -10227,7 +10227,22 @@ body:has(.mobile-shell) .app-toast-stack {
   padding: var(--space-3) var(--space-4);
 }
 
-.mobile-more-profile-text { min-width: 0; }
+.mobile-more-profile-text { display: grid; flex: 1 1 auto; min-width: 0; }
+
+/* 1.11: Karte führt zu «Mein Profil» (Karte als Knopf, eigener Hintergrund) */
+button.mobile-more-profile {
+  width: 100%;
+  min-height: 0;
+  background: var(--panel);
+  color: var(--text);
+  font-weight: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.mobile-more-profile:hover {
+  background: var(--neutral-bg);
+}
 
 .mobile-more-profile-name {
   font-size: var(--text-md);

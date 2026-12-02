@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 882 (Plattform-Admin: 234)
-- Mandanten-Routen mit Rechteprüfung: 530
+- Routen gesamt: 883 (Plattform-Admin: 234)
+- Mandanten-Routen mit Rechteprüfung: 531
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 118
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 34
@@ -248,6 +248,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/caldav-connections/{connection_id}/reset-password` | meetings.read |
 | `GET /api/caldav-settings` | settings.manage |
 | `PATCH /api/caldav-settings` | settings.manage |
+| `GET /api/caldav-write-policy` | meetings.read |
 | `ANY /api/caldav/{path:path}` | meetings.read |
 | `GET /api/calendar-feeds` | eigene Kalender-Abos |
 | `GET /api/calendar-feeds/tag-options` | meetings.read |

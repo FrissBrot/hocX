@@ -4,6 +4,7 @@ import { ReactNode, useCallback, useEffect, useId, useRef, useState } from "reac
 import { useLocale, useTranslations } from "next-intl";
 
 import { ClaudeConnectionsSection } from "@/components/claude-access/claude-connections-section";
+import { ConnectionsMobile } from "@/components/connections/connections-mobile";
 import { RemindersSection } from "@/components/connections/reminders-section";
 import { CalendarGuide } from "@/components/connections/setup-guides";
 import { TagFilterField } from "@/components/connections/tag-filter-field";
@@ -13,7 +14,8 @@ import { Badge, BadgeVariant } from "@/components/ui/badge";
 import { CopyField } from "@/components/ui/copy-field";
 import { Select } from "@/components/ui/select";
 import { StatusBanner } from "@/components/ui/status-banner";
-import { useConfirm } from "@/contexts/confirm-context";
+import { useLocalConfirm } from "@/contexts/local-confirm-context";
+import { useContentIsMobile } from "@/lib/hooks/use-is-mobile";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import {
@@ -24,7 +26,7 @@ import {
   googleSubscribeUrl,
   outlookSubscribeUrl,
 } from "@/lib/calendar-feeds";
-import type { CalDavConnection } from "@/lib/caldav";
+import type { CalDavConnection, CalDavWritePolicy } from "@/lib/caldav";
 import { openConnections } from "@/lib/claude-access/config";
 import type { ClaudeAccessMe, ClaudeConnection } from "@/lib/claude-access/types";
 import { formatDateTime } from "@/lib/utils/format";
@@ -69,6 +71,7 @@ export function ConnectionsView({
   caldavConnections = null,
   tagOptions = { events: [], todos: [] },
   mfaActive = false,
+  writePolicy = null,
   claude = null,
 }: {
   initialFeeds: CalendarFeed[];
@@ -79,11 +82,14 @@ export function ConnectionsView({
   tagOptions?: CalendarTagOptions;
   /** Konto nutzt einen zweiten Faktor bzw. der Verein verlangt ihn (Hinweis beim Abhaken) */
   mfaActive?: boolean;
+  /** Abhaken für ein neues Gerät (Assistent): erlaubt, vom Verein gesperrt, ohne Berechtigung */
+  writePolicy?: CalDavWritePolicy | null;
   /** Claude-Zugriff (null = Feature nicht im Abo, Art fehlt) */
   claude?: { me: ClaudeAccessMe; connections: ClaudeConnection[] } | null;
 }) {
   const t = useTranslations("connections");
   const tClaude = useTranslations("claudeAccess.user");
+  const mobile = useContentIsMobile();
   const [started, setStarted] = useState<ConnectionKind["id"] | null>(null);
   const [opened, setOpened] = useState<Set<ConnectionKind["id"]>>(() => new Set());
 
@@ -103,6 +109,7 @@ export function ConnectionsView({
           tagOptions={tagOptions.todos}
           eventTagOptions={tagOptions.events}
           mfaActive={mfaActive}
+          writePolicy={writePolicy}
           autoStart={isStarted}
           onUseSubscription={feedKinds.length > 0 ? () => start("calendar") : undefined}
         />
@@ -135,6 +142,23 @@ export function ConnectionsView({
   function start(id: ConnectionKind["id"]) {
     setOpened((current) => new Set(current).add(id));
     setStarted(id);
+  }
+
+  // Smartphone/Tablet (Design «hocX Profil Mobile», 1.11): Liste «Aktiv»/«Einrichten», Geräte als
+  // eigene Ansicht. Gleiche Daten und Bausteine, nur andere Anordnung.
+  if (mobile) {
+    return (
+      <ConnectionsMobile
+        feedKinds={feedKinds}
+        initialFeeds={initialFeeds}
+        tenantName={tenantName}
+        caldavConnections={caldavConnections}
+        tagOptions={tagOptions}
+        mfaActive={mfaActive}
+        writePolicy={writePolicy}
+        claude={claude}
+      />
+    );
   }
 
   return (
@@ -182,18 +206,21 @@ function KindLine({ kind, t, onStart }: { kind: ConnectionKind; t: Translate; on
 }
 
 /** Block «Kalender-Abos»: Termine und Pendenzen als Zeilen, Anleitung zum Aufklappen. */
-function CalendarFeedsBlock({
+export function CalendarFeedsBlock({
   kinds,
   initialFeeds,
   tenantName,
   tagOptions,
   started,
+  onFeedsChange,
 }: {
   kinds: CalendarFeedKind[];
   initialFeeds: CalendarFeed[];
   tenantName: string;
   tagOptions: CalendarTagOptions;
   started: boolean;
+  /** Stand nach jeder Änderung (Liste «Aktiv» auf dem Smartphone) */
+  onFeedsChange?: (feeds: CalendarFeed[]) => void;
 }) {
   const t = useTranslations("connections");
   const [feeds, setFeeds] = useState<CalendarFeed[]>(initialFeeds);
@@ -211,7 +238,9 @@ function CalendarFeedsBlock({
   }, [started]);
 
   function replaceFeed(kind: CalendarFeedKind, next: CalendarFeed | null) {
-    setFeeds((current) => [...current.filter((feed) => feed.kind !== kind), ...(next ? [next] : [])]);
+    const updated = [...feeds.filter((feed) => feed.kind !== kind), ...(next ? [next] : [])];
+    setFeeds(updated);
+    onFeedsChange?.(updated);
   }
 
   return (
@@ -286,7 +315,7 @@ function FeedRow({
   const t = useTranslations("connections");
   const locale = useLocale();
   const showToast = useToast();
-  const confirm = useConfirm();
+  const confirm = useLocalConfirm();
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(!feed && setupOpen);
   // Vor dem Anlegen gewaehlte Optionen; danach gilt der gespeicherte Stand (jede Aenderung speichert sofort).

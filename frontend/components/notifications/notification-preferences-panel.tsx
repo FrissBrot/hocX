@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ProfileCallout, ProfileCard } from "@/components/profile/profile-blocks";
+import { ProfileIcon } from "@/components/profile/profile-icons";
+import { PmCallout, PmCustomRow, PmGroup, PmInfoRow } from "@/components/profile/profile-mobile-ui";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
@@ -39,11 +41,13 @@ type Props = {
   /** Empfangsadresse für den Hinweis «E-Mails gehen an …» */
   email?: string;
   onSaved?: () => void;
+  /** Smartphone (1.11): Gruppen als Listen, Sicherheit als feste Zeile «Immer» */
+  variant?: "cards" | "mobile";
 };
 
 /** Eigene Benachrichtigungen im Profil: je Kategorie «In hocX» und «E-Mail». Jeder Schalter
  * speichert sofort; mindestens ein Kanal bleibt an. Pflichtmitteilungen kommen immer per Mail. */
-export function NotificationPreferencesPanel({ open, initial = null, email, onSaved }: Props) {
+export function NotificationPreferencesPanel({ open, initial = null, email, onSaved, variant = "cards" }: Props) {
   const t = useTranslations("settings.profileModal.notifications");
   const showToast = useToast();
   const [data, setData] = useState<NotificationPreferences | null>(initial);
@@ -114,6 +118,49 @@ export function NotificationPreferencesPanel({ open, initial = null, email, onSa
     );
   }
 
+  const channelHead = (
+    <div className="profile-notification-head inbox-pref-head" aria-hidden="true">
+      <span>{t("columnNotification")}</span>
+      <span>{t("columnApp")}</span>
+      <span>{t("columnEmail")}</span>
+    </div>
+  );
+
+  const channelRow = (preference: NotificationPreference) => (
+    <div key={preference.category} className="profile-notification-row inbox-pref-row">
+      <span className="profile-toggle-text">
+        <span>{label(preference)}</span>
+        {t.has(`category.${preference.category}.hint`) ? <span className="field-help">{t(`category.${preference.category}.hint`)}</span> : null}
+      </span>
+      {channelCell(preference, "app")}
+      {channelCell(preference, "mail")}
+    </div>
+  );
+
+  if (variant === "mobile") {
+    return (
+      <>
+        {!data.email_enabled ? (
+          <PmCallout tone="warning" icon="warn" title={t("platformOffTitle")} role="status">{t("platformOff")}</PmCallout>
+        ) : data.has_email && email ? (
+          <PmCallout tone="info" icon="mail">{t("sentTo", { email })}</PmCallout>
+        ) : null}
+        {!data.has_email ? <PmCallout tone="warning" icon="warn">{t("noEmail")}</PmCallout> : null}
+        {groups.map((group) => (
+          <PmGroup key={group.key} label={t(`groups.${group.key}`)} className="pm-switch-group profile-notification-group">
+            <PmCustomRow>{channelHead}</PmCustomRow>
+            {group.items.map((preference) => (
+              <PmCustomRow key={preference.category}>{channelRow(preference)}</PmCustomRow>
+            ))}
+          </PmGroup>
+        ))}
+        <PmGroup label={t("alwaysTitle")} foot={t("securityNote")}>
+          <PmInfoRow icon="shield" title={t("alwaysRow")} right={<span className="pm-locked"><ProfileIcon name="lock" size={13} />{t("always")}</span>} />
+        </PmGroup>
+      </>
+    );
+  }
+
   return (
     <>
       {!data.email_enabled ? (
@@ -129,21 +176,8 @@ export function NotificationPreferencesPanel({ open, initial = null, email, onSa
           className="profile-notification-group"
           actions={group.key === "org" ? <Badge variant="neutral">{t("adminOnly")}</Badge> : undefined}
         >
-          <div className="profile-notification-head inbox-pref-head" aria-hidden="true">
-            <span>{t("columnNotification")}</span>
-            <span>{t("columnApp")}</span>
-            <span>{t("columnEmail")}</span>
-          </div>
-          {group.items.map((preference) => (
-            <div key={preference.category} className="profile-notification-row inbox-pref-row">
-              <span className="profile-toggle-text">
-                <span>{label(preference)}</span>
-                {t.has(`category.${preference.category}.hint`) ? <span className="field-help">{t(`category.${preference.category}.hint`)}</span> : null}
-              </span>
-              {channelCell(preference, "app")}
-              {channelCell(preference, "mail")}
-            </div>
-          ))}
+          {channelHead}
+          {group.items.map(channelRow)}
         </ProfileCard>
       ))}
       <ProfileCallout title={t("alwaysTitle")}>{t("securityNote")}</ProfileCallout>

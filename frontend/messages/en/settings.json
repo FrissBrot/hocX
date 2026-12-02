@@ -95,7 +95,8 @@
       "noMail": "{name}: not available by email",
       "noApp": "{name}: not available in hocX",
       "oneChannel": "At least one channel stays on.",
-      "adminOnly": "Admins only"
+      "adminOnly": "Admins only",
+      "alwaysRow": "Security notices"
     }
   },
   "logoutFailed": "Logout failed. Please try again.",
@@ -310,6 +311,11 @@
       "deleteTitle": "Delete account",
       "deleteText": "Your account belongs to {tenant}. If you want it deleted, contact the administrators of your organisation.",
       "deleteTextNoTenant": "If you want your account deleted, contact the administrators of your organisation."
+    },
+    "mobile": {
+      "back": "Profile",
+      "activeCount": "{count} active",
+      "accountTitle": "Details"
     }
   },
   "legalNotice": {

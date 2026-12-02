@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { useConfirm } from "@/contexts/confirm-context";
+import { useLocalConfirm } from "@/contexts/local-confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { stepUpFetch } from "@/lib/admin-step-up";
 import { browserApiFetch } from "@/lib/api/client";
@@ -64,7 +64,7 @@ export function useMfaEnrollment(
   const t = useTranslations("security.mfaEnrollment");
   const tSecurity = useTranslations("security");
   const showToast = useToast();
-  const confirm = useConfirm();
+  const confirm = useLocalConfirm();
   const [totpSetup, setTotpSetup] = useState<TotpEnrollmentStart | null>(null);
   const [totpCode, setTotpCode] = useState("");
   const [totpLabel, setTotpLabel] = useState("");
