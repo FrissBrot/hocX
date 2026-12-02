@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { isNavLinkActive, SETTINGS_HREF, type SettingsGroup } from "@/components/ui/app-shell-nav";
 import { NavIcon } from "@/components/ui/nav-icons";
+import { useSetupOpenCount } from "@/lib/setup/use-setup";
 
 /** Zahnrad für den Knopf «Einstellungen» (Seitenleiste) und den Querverweis in der Kopfzeile. */
 export function SettingsIcon(props: Omit<SVGProps<SVGSVGElement>, "viewBox" | "fill">) {
@@ -40,6 +41,8 @@ export function usesSettingsFrame(pathname: string): boolean {
 export function SettingsFrame({ groups, pathname, enabled = true, children }: { groups: SettingsGroup[]; pathname: string; enabled?: boolean; children: ReactNode }) {
   const t = useTranslations("nav");
   const tSettings = useTranslations("settings.hub");
+  // Badge «offene Einrichtungsschritte» nur laden, wenn der Eintrag sichtbar ist
+  const setupOpen = useSetupOpenCount(enabled && groups.some((group) => group.links.some((link) => link.badge === "setupOpen")));
   return (
     <div className={enabled ? "settings-frame" : "shell-slot"}>
       {enabled ? (
@@ -66,6 +69,11 @@ export function SettingsFrame({ groups, pathname, enabled = true, children }: { 
                   >
                     <NavIcon name={link.icon} className="settings-subnav-icon" />
                     <span>{t(link.labelKey)}</span>
+                    {link.badge === "setupOpen" && setupOpen ? (
+                      <span className="settings-subnav-badge" aria-label={t("setupOpenBadge", { count: setupOpen })}>
+                        {setupOpen}
+                      </span>
+                    ) : null}
                   </Link>
                 );
               })}

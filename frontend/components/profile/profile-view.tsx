@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { DocsLink } from "@/components/ui/help-popover";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useShellAccount } from "@/contexts/shell-account-context";
-import { rolesLabel } from "@/lib/permissions";
+import { can, rolesLabel } from "@/lib/permissions";
 import { PROFILE_SECTIONS, type ProfileSection } from "@/lib/profile/sections";
 import type { NotificationPreferences, SessionInfo, UserSummary } from "@/types/api";
 
@@ -24,6 +24,7 @@ const SECTION_ICONS: Record<ProfileSection, ProfileIconName> = {
   security: "shield",
   connections: "link",
   data: "data",
+  setup: "check",
 };
 
 type Props = {
@@ -110,7 +111,8 @@ export function ProfileView({ section, session, me, notifications, children }: P
 
       <div className="profile-layout">
         <nav className="profile-nav" aria-label={t("nav.label")}>
-          {PROFILE_SECTIONS.map((entry) => {
+          {/* Einrichtung (1.11): Admins sehen ihre Schritte unter Einstellungen › Einrichtung */}
+          {PROFILE_SECTIONS.filter((entry) => entry.id !== "setup" || section === "setup" || !can(session, "settings.manage")).map((entry) => {
             const active = entry.id === section;
             const warn = entry.id === "notifications" && mailOff;
             return (

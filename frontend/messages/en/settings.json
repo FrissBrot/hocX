@@ -95,7 +95,9 @@
       "modules": "{count, plural, =0 {No modules booked} one {# module active} other {# modules active}}",
       "mfaRequired": "MFA required for all logins",
       "mfaOptional": "MFA optional",
-      "publicLinks": "{count, plural, =0 {No active access links} one {# active access link} other {# active access links}}"
+      "publicLinks": "{count, plural, =0 {No active access links} one {# active access link} other {# active access links}}",
+      "setupOpen": "{count, plural, one {# step open} other {# steps open}}",
+      "setupDone": "All set up"
     },
     "cards": {
       "sessionTemplates": {
@@ -151,6 +153,9 @@
       },
       "claudeAccess": {
         "description": "Members let their Claude read selected organisation data: sharing, limits and connections."
+      },
+      "setup": {
+        "description": "Steps to get started: what is done, what is still open, and your team."
       }
     }
   },
@@ -177,7 +182,8 @@
       "security": "Password, MFA, devices",
       "connections": "Calendars, reminders, Claude",
       "data": "Export of your data",
-      "mailOff": "Email delivery not set up"
+      "mailOff": "Email delivery not set up",
+      "setup": "Your open steps"
     },
     "docs": {
       "account": "Help with your account",
@@ -190,7 +196,8 @@
       "notifications": "Which emails you receive from your organisation. We deliberately send few: new tasks in a digest and one reminder before and one after each task is due.",
       "security": "Password, second factor and the devices you are logged in on.",
       "connections": "Here you see everything outside hocX that accesses data with your account – calendar subscriptions, devices with Apple Reminders and Claude. For each entry: which data, when it was last fetched, and what you can do.",
-      "data": "Download all data hocX has stored about you – as a password-protected ZIP file with an Excel spreadsheet and a machine-readable JSON file."
+      "data": "Download all data hocX has stored about you – as a password-protected ZIP file with an Excel spreadsheet and a machine-readable JSON file.",
+      "setup": "What you can still do to get started in hocX."
     },
     "savedAuto": "Saved automatically",
     "account": {

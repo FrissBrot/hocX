@@ -18,7 +18,9 @@ export type NavGroup = { titleKey: string | null; links: NavLink[] };
 // `hrefs` zeigt die Kopfzeile ein Zahnrad zur Einstellung, auf der Einstellung den Chip «← Zurück
 // zu <titleKey>» (relatedNavLink). titleKey ist ein Schlüssel im "nav"-Namespace.
 export type SettingsArea = { titleKey: string; hrefs: string[] };
-export type SettingsLink = NavLink & { area?: SettingsArea };
+// badge: Zahl, die die Darstellung zur Laufzeit holt (setupOpen = offene Einrichtungsschritte,
+// GET /api/setup/summary in settings-frame.tsx); buildSettingsNav bleibt ohne Datenabfrage.
+export type SettingsLink = NavLink & { area?: SettingsArea; badge?: "setupOpen" };
 export type SettingsGroup = { titleKey: string; links: SettingsLink[] };
 
 /** Beschriftung des Einstellungen-Knopfs und der Kopfzeile (nav.groups.settings). */
@@ -126,6 +128,12 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
   const managesSettings = can(session, "settings.manage");
 
   const groups: SettingsGroup[] = [
+    // Einrichtung (1.11): erste Gruppe mit Badge für offene Schritte. Bleibt auch im Modus «off»
+    // erreichbar (dann ohne Badge und Karte); persönliche Schritte ohne settings.manage: /profile/setup.
+    {
+      titleKey: "groups.setup",
+      links: managesSettings ? [{ href: "/tenant-settings/setup", labelKey: "setup", icon: "todos" as const, badge: "setupOpen" as const }] : [],
+    },
     {
       titleKey: "groups.settingsAreas",
       links: [

@@ -8,7 +8,7 @@ import { MobileDashboard } from "@/components/mobile/mobile-dashboard";
 import { dashboardPermissions } from "@/components/dashboard/dashboard-permissions";
 import { ResponsiveView } from "@/components/mobile/responsive-view";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
-import { AttendanceFineListItem, NextSessionInfo, OpenFinesSummary, ProtocolSummary, TodoListItem } from "@/types/api";
+import { AttendanceFineListItem, NextSessionInfo, OpenFinesSummary, ProtocolSummary, SetupState, TodoListItem } from "@/types/api";
 import "@/app/styles/event-dialog.css";
 import "@/app/styles/home.css";
 
@@ -21,12 +21,14 @@ export default async function HomePage() {
   // Bussen nur laden, wenn Finanzen gebucht sind (sonst 403). Die Liste zeigt nur offene Bussen
   // (die neuesten zuerst); Summe je Währung und Personenzahl rechnet der Server über ALLE offenen
   // Bussen (/api/fines/open-summary) - früher: Summe aus den 200 neuesten aller Status, Währungen gemischt.
-  const [todos, fines, fineSummary, upcomingSessions, protocols] = await Promise.all([
+  const [todos, fines, fineSummary, upcomingSessions, protocols, setupState] = await Promise.all([
     backendFetchWithSession<TodoListItem[]>("/api/todos"),
     permissions.hasFinance ? backendFetchWithSession<AttendanceFineListItem[]>("/api/fines?status=pending&limit=50") : Promise.resolve([]),
     permissions.hasFinance ? backendFetchWithSession<OpenFinesSummary>("/api/fines/open-summary") : Promise.resolve(null),
     backendFetchWithSession<NextSessionInfo[]>("/api/protocols/upcoming-sessions"),
     backendFetchWithSession<ProtocolSummary[]>("/api/protocols?limit=1"),
+    // Einrichtungskarte (1.11) serverseitig vorladen: kein Springen der Seite beim Laden
+    backendFetchWithSession<SetupState>("/api/setup").catch(() => null),
   ]);
 
   const hasProtocols = (protocols ?? []).length > 0;
@@ -45,6 +47,7 @@ export default async function HomePage() {
               upcomingSessions={upcomingSessions ?? []}
               access={access}
               hasProtocols={hasProtocols}
+              setupState={setupState ?? null}
             />
           }
           desktop={
@@ -58,6 +61,7 @@ export default async function HomePage() {
                 access={access}
                 hasProtocols={hasProtocols}
                 userName={session.user?.first_name || session.user?.display_name || ""}
+                setupState={setupState ?? null}
               />
             </>
           }
