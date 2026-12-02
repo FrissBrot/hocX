@@ -61,6 +61,8 @@ Installationen aktualisieren können.
 - Finanzen: wird eine Buchung oder ein Konto gleichzeitig von zwei Personen bearbeitet und gelöscht,
   antwortet der zweite Request mit «nicht gefunden» statt mit einem Fehler bzw. einem doppelten
   «gelöscht» im Protokoll.
+- Bussen: «Entschuldigen» löscht keine Busse mehr, die im selben Moment kassiert wurde (die Buchung
+  blieb sonst ohne Busse im Konto).
 
 
 ## [1.10.0] - 2026-12-01
