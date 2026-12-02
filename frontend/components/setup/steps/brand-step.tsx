@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ColorInput, normalizeHex } from "@/components/ui/color-input";
@@ -68,6 +68,8 @@ export function BrandStep({ ctx }: SetupStepProps) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [choice, setChoice] = useState<BrandChoice>(() => brandChoiceFrom(null));
   const [touched, setTouched] = useState(false);
+  // Wahl, die schon vor dem Laden getroffen wurde, nicht mit dem gespeicherten Stand überschreiben
+  const touchedRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -77,7 +79,7 @@ export function BrandStep({ ctx }: SetupStepProps) {
         if (!active) return;
         const found = (list ?? []).find((entry) => entry.is_default && !entry.archived) ?? (list ?? [])[0] ?? null;
         setBrand(found);
-        if (found) setChoice(brandChoiceFrom(found.tokens));
+        if (found && !touchedRef.current) setChoice(brandChoiceFrom(found.tokens));
       })
       .catch(() => active && setLoadFailed(true));
     return () => {
@@ -87,6 +89,7 @@ export function BrandStep({ ctx }: SetupStepProps) {
 
   function update(next: Partial<BrandChoice>) {
     setChoice((current) => ({ ...current, ...next }));
+    touchedRef.current = true;
     setTouched(true);
   }
 
