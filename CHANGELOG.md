@@ -8,6 +8,10 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- Adminportal › Sicherheit › Vorfälle: Ein Klick auf einen Vorfall öffnet das Detail jetzt sichtbar. Bisher lag es bei Fensterbreiten um 1280–1440 px rechts neben der Liste ausserhalb des Bildes, und nur die Vorfall-Nummer war anklickbar. Die ganze Zeile öffnet das Detail, der Fokus springt hinein (Escape schliesst und führt zurück zur Zeile); bei wenig Platz steht das Detail über der Liste, breit als mitlaufende Spalte. «Übernehmen» und neu «Abschliessen» stehen oben im Detail (Bestätigung weiterhin per Passkey); der Schliessen-Knopf des Detail heisst «Detail schliessen», um ihn vom Abschliessen des Vorfalls zu unterscheiden.
+
 ## [1.10.1] - 2026-12-02
 
 ### Wichtig beim Update
