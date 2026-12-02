@@ -20,7 +20,7 @@ Veröffentlichung legt neben der Mail-Warteschlange (``notification``) einen Ein
   Der Claude-Connector (``hocx_connector``) bekommt keine Rechte auf die Tabelle.
 
 Revision ID: 0540_inbox_item
-Revises: 0491_privacy_breach_guard
+Revises: 0530_storage_usage_sample
 Create Date: 2026-12-01
 """
 
@@ -29,7 +29,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0540_inbox_item"
-down_revision = "0491_privacy_breach_guard"
+down_revision = "0530_storage_usage_sample"
 branch_labels = None
 depends_on = None
 

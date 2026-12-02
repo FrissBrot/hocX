@@ -20,11 +20,10 @@
 Alle neuen Tabellen: ``tenant_id NOT NULL``, mandantengleiche Fremdschlüssel, RLS-Policy
 ``tenant_isolation`` (SECURITY-RULES 2.1, Muster 0300/0360).
 
-Hinweis Zusammenführung: down_revision vorläufig 0493_finance_tx_protocol_fk (Kopf von main bei
-Beginn 1.11), Bereich 0520-0529; beim Integrieren umhängen.
+Kette 1.11 (Integration): 0493 → 0505 → 0510 → 0511 → 0520 → 0530 → 0540 → 0545 → 0550.
 
 Revision ID: 0520_hitobito_people
-Revises: 0493_finance_tx_protocol_fk
+Revises: 0511_cycle_primary
 Create Date: 2026-12-02
 """
 
@@ -33,7 +32,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0520_hitobito_people"
-down_revision = "0493_finance_tx_protocol_fk"
+down_revision = "0511_cycle_primary"
 branch_labels = None
 depends_on = None
 

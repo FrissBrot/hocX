@@ -22,7 +22,7 @@ Mitteilung («n neu, n geändert, n entfällt»).
   und anfügen, kein UPDATE/DELETE).
 
 Revision ID: 0545_subprocessor_notice
-Revises: 0493_finance_tx_protocol_fk
+Revises: 0540_inbox_item
 Create Date: 2026-12-02
 """
 
@@ -31,7 +31,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0545_subprocessor_notice"
-down_revision = "0493_finance_tx_protocol_fk"
+down_revision = "0540_inbox_item"
 branch_labels = None
 depends_on = None
 

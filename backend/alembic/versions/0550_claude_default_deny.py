@@ -14,7 +14,7 @@ Downgrade entfernt die Schlüssel wieder (der alte Code kennt sie nicht, ``extra
 dort wieder «alles», die Wirkung bleibt gleich.
 
 Revision ID: 0550_claude_default_deny
-Revises: 0493_finance_tx_protocol_fk
+Revises: 0545_subprocessor_notice
 Create Date: 2026-12-02
 """
 
@@ -23,7 +23,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0550_claude_default_deny"
-down_revision = "0493_finance_tx_protocol_fk"
+down_revision = "0545_subprocessor_notice"
 branch_labels = None
 depends_on = None
 

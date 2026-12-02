@@ -17,7 +17,7 @@
   Tagen, ab der ein Hinweis erscheint). Preise stehen bewusst nicht im Code.
 
 Revision ID: 0530_storage_usage_sample
-Revises: 0491_privacy_breach_guard
+Revises: 0520_hitobito_people
 Create Date: 2026-12-01
 """
 
@@ -26,7 +26,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0530_storage_usage_sample"
-down_revision = "0491_privacy_breach_guard"
+down_revision = "0520_hitobito_people"
 branch_labels = None
 depends_on = None
 
