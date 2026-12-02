@@ -63,6 +63,8 @@ Installationen aktualisieren können.
   «gelöscht» im Protokoll.
 - Bussen: «Entschuldigen» löscht keine Busse mehr, die im selben Moment kassiert wurde (die Buchung
   blieb sonst ohne Busse im Konto).
+- Pendenzen-Bussen: «Neu rechnen» ersetzt keine gleichzeitig kassierte Busse mehr (die Person schuldete
+  sonst denselben Betrag doppelt).
 
 
 ## [1.10.0] - 2026-12-01
