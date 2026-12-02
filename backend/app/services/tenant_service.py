@@ -28,7 +28,7 @@ from app.schemas.user import (
     TenantUpdate,
 )
 from app.schemas.cashflow import TenantPortalCharges
-from app.services import cashflow_service, tenant_locale, user_limit_service
+from app.services import cashflow_service, tenant_locale, tenant_region, user_limit_service
 from app.services import domain_verification_service, identity_verification_service, traefik_config_service
 from app.services.audit_service import AuditService
 from app.services.storage_service import StorageService
@@ -365,7 +365,7 @@ class TenantService:
             region = tenant.region_code
             if "region_code" in fields and (payload.region_code or "").strip().upper() != (tenant.region_code or ""):
                 # Nur bei Änderung gegen die API prüfen (kein Abruf bei jedem Speichern)
-                region = tenant_locale.normalize_region_code(payload.region_code)
+                region = tenant_region.normalize_region_code(payload.region_code)
         except tenant_locale.TenantLocaleError as exc:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"code": exc.code, "message": exc.code}) from exc
         before = {"default_language": tenant.default_language, "region_code": tenant.region_code}
