@@ -2241,6 +2241,7 @@
     "throttled": "ralenti",
     "cancel": "Annuler",
     "cancelImport": "Interrompre l’importation",
+    "cancelFor": "Annuler l’import de « {tenant} »",
     "cancelConfirm": "Annuler l’import de « {tenant} » ? Les fichiers déjà importés restent, l’accès cloud est supprimé.",
     "cancelled": "L’import est en cours d’annulation.",
     "cancelFailed": "L’import n’a pas pu être annulé."
