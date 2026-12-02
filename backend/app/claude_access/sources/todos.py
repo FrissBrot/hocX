@@ -56,7 +56,8 @@ def _query(db: Session, principal: Principal, args: ListArgs | None = None):
     from app.claude_access.sources.photos import protocol_scope_for_user
 
     filters = principal.config.todos
-    if filters is None or principal.area_denial("todos") is not None:
+    # 1.11: ohne Freigabe («nur meine», Tags oder «alle») zeigt der Bereich nichts
+    if filters is None or not filters.has_release() or principal.area_denial("todos") is not None:
         return None
     args = args or ListArgs()
     scope = protocol_scope_for_user(db, principal.user)

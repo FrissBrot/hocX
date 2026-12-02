@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 849 (Plattform-Admin: 231)
+- Routen gesamt: 850 (Plattform-Admin: 231)
 - Mandanten-Routen mit Rechteprüfung: 513
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 105
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 106
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 34
 
@@ -115,6 +115,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/claude-access/me/connections` | eigene Claude-Verbindungen |
 | `GET /api/claude-access/me/connections/{connection_id}/log` | Zugriffsprotokoll der eigenen Claude-Verbindung |
 | `POST /api/claude-access/me/connections/{connection_id}/revoke` | eigene Claude-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug) |
+| `GET /api/claude-access/me/connections/{connection_id}/status` | Zustand der eigenen Claude-Verbindung (Assistent wartet auf Claude); Rate-Limit |
 | `GET /api/cloud-import/oauth/{provider_key}/callback` | OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import) |
 | `POST /api/cloud-import/oauth/{provider_key}/callback` | OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import) |
 | `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) |
@@ -255,6 +256,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/claude-access/me/connections/{connection_id}/log` | Zugriffsprotokoll der eigenen Claude-Verbindung |
 | `POST /api/claude-access/me/connections/{connection_id}/prepare` | files.read oder meetings.read oder photos.read oder submissions.read · Feature claude_access |
 | `POST /api/claude-access/me/connections/{connection_id}/revoke` | eigene Claude-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug) |
+| `GET /api/claude-access/me/connections/{connection_id}/status` | Zustand der eigenen Claude-Verbindung (Assistent wartet auf Claude); Rate-Limit |
 | `GET /api/claude-access/me/options` | files.read oder meetings.read oder photos.read oder submissions.read |
 | `POST /api/claude-access/me/preview` | files.read oder meetings.read oder photos.read oder submissions.read · Feature claude_access |
 | `GET /api/claude-access/tenant` | settings.manage |

@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from app.claude_access import cimd, consent, render
-from app.claude_access.config_schema import ConnectionConfig, effective_sources, is_narrowing, parse_stored, to_stored
+from app.claude_access.config_schema import ConnectionConfig, effective_sources, explicit_legacy, is_narrowing, parse_stored, to_stored
 from app.claude_access.constants import READ_ALLOWLIST
 from app.claude_access.masking import Masker
 from app.claude_access.rights import cut_user
@@ -65,7 +65,8 @@ def test_photo_sources_default_excludes_submissions():
 
 
 def _cfg(**areas) -> ConnectionConfig:
-    return ConnectionConfig.model_validate(areas)
+    """Format bis 1.10 («keine Auswahl = alles»), ausdrücklich gemacht wie Migration 0550."""
+    return ConnectionConfig.model_validate(explicit_legacy(areas))
 
 
 @pytest.mark.parametrize(("old", "new", "narrowing"), [
@@ -86,9 +87,61 @@ def _cfg(**areas) -> ConnectionConfig:
     ({"photos": {"album_ids": [str(uuid.UUID(int=2))]}}, {"photos": {"album_ids": [str(uuid.UUID(int=3))]}}, False),
     ({"photos": {"tags_any": ["a", "b"]}}, {"photos": {"tags_any": ["a"]}}, True),
     ({"photos": {"tags_any": ["a"]}}, {"photos": {}}, False),
+    # 1.11: ausdrücklich ohne Freigabe (leer = nichts) - jede Freigabe erweitert
+    ({"protocols": {"all_templates": False}}, {"protocols": {"template_ids": [str(uuid.UUID(int=1))]}}, False),
+    ({"protocols": {"template_ids": [str(uuid.UUID(int=1))]}}, {"protocols": {"all_templates": False}}, True),
+    ({"photos": {"all_photos": False}}, {"photos": {"album_ids": [str(uuid.UUID(int=2))]}}, False),
+    ({"photos": {"album_ids": [str(uuid.UUID(int=2))]}}, {"photos": {"all_photos": True}}, False),
+    ({"events": {"tags_any": ["Lager"]}}, {"events": {"all_events": True}}, False),
+    ({"events": {"all_events": False}}, {"events": {"tags_any": ["Lager"]}}, False),
+    ({"todos": {"only_mine": True}}, {"todos": {"all_todos": True}}, False),
+    ({"files": {"file_ids": [str(uuid.UUID(int=4))]}}, {"files": {"all_files": True}}, False),
 ])
 def test_is_narrowing(old, new, narrowing):
     assert is_narrowing(_cfg(**old), _cfg(**new)) is narrowing
+
+
+@pytest.mark.parametrize(("raw", "released"), [
+    ({"protocols": {}}, False), ({"protocols": {"template_ids": [str(uuid.UUID(int=1))]}}, True), ({"protocols": {"all_templates": True}}, True),
+    ({"photos": {"sources": ["gallery_upload"], "tags_any": ["Lager"], "date_from": "2026-01-01"}}, False),
+    ({"photos": {"album_ids": [str(uuid.UUID(int=2))]}}, True), ({"photos": {"file_ids": [str(uuid.UUID(int=3))]}}, True),
+    ({"photos": {"all_photos": True}}, True),
+    ({"todos": {"only_open": True}}, False), ({"todos": {"only_mine": True}}, True), ({"todos": {"tags_any": ["Lager"]}}, True),
+    ({"todos": {"all_todos": True}}, True),
+    ({"events": {"date_from": "2026-01-01", "date_to": "2026-12-31"}}, False), ({"events": {"tags_any": ["Lager"]}}, True),
+    ({"events": {"all_events": True}}, True),
+    ({"files": {"sources": ["word_import"], "tags_any": ["a"]}}, False), ({"files": {"file_ids": [str(uuid.UUID(int=4))]}}, True),
+    ({"files": {"all_files": True}}, True),
+])
+def test_release_is_explicit(raw, released):
+    """1.11: Standard «nichts» - nur eine ausdrückliche Auswahl oder «alle …» gibt etwas frei."""
+    config = ConnectionConfig.model_validate(raw)
+    assert (config.areas_without_release() == []) is released
+
+
+def test_explicit_legacy_keeps_old_meaning_and_marks_wide_open():
+    legacy = {"schema_version": 1, "protocols": {}, "photos": {"album_ids": [str(uuid.UUID(int=2))]}, "todos": {"only_mine": True},
+              "events": {"tags_any": []}, "files": {"file_ids": []}, "submissions": {"assignment_ids": [str(uuid.UUID(int=5))]}}
+    config = ConnectionConfig.model_validate(explicit_legacy(legacy))
+    assert config.protocols.all_templates and config.events.all_events and config.files.all_files
+    assert not config.photos.all_photos and not config.todos.all_todos  # hatten schon eine Auswahl
+    assert config.areas_without_release() == []
+    assert config.wide_open_areas() == ["protocols", "events", "files"]
+    # ausdrückliche Werte bleiben unangetastet
+    assert explicit_legacy({"protocols": {"all_templates": False}}) == {"protocols": {"all_templates": False}}
+
+
+def test_all_clears_individual_selection():
+    """«alle …» und Einzelauswahl schliessen sich aus (eindeutig gespeichert, angezeigt, ausgewertet)."""
+    one = str(uuid.UUID(int=1))
+    config = ConnectionConfig.model_validate({
+        "protocols": {"all_templates": True, "template_ids": [one]}, "photos": {"all_photos": True, "album_ids": [one], "file_ids": [one]},
+        "todos": {"all_todos": True, "only_mine": True, "tags_any": ["a"]}, "events": {"all_events": True, "tags_any": ["a"]},
+        "files": {"all_files": True, "file_ids": [one]},
+    })
+    assert config.protocols.template_ids == [] and config.photos.album_ids == [] and config.photos.file_ids == []
+    assert config.todos.tags_any == [] and not config.todos.only_mine and config.events.tags_any == [] and config.files.file_ids == []
+    assert config.areas_without_release() == []
 
 
 def test_config_roundtrip():

@@ -55,7 +55,8 @@ def _base_filters(db: Session, user) -> dict:
 
 def _filters(db: Session, principal: Principal, args: SearchArgs) -> dict | None:
     files = principal.config.files
-    if files is None or principal.area_denial("files") is not None:
+    # 1.11: ohne Freigabe (einzelne Dateien oder «alle») zeigt der Bereich nichts
+    if files is None or not files.has_release() or principal.area_denial("files") is not None:
         return None
     sources = effective_file_sources(files)
     if args.source is not None:
@@ -77,7 +78,8 @@ def _filters(db: Session, principal: Principal, args: SearchArgs) -> dict | None
         "tags": list(args.tags) or None,
         "date_from": date_from,
         "date_to": date_to,
-        "connector_scope": ConnectorPhotoScope(sources=sources, tags_any=tuple(files.tags_any), file_ids=tuple(files.file_ids),
+        "connector_scope": ConnectorPhotoScope(sources=sources, tags_any=tuple(files.tags_any),
+                                               file_ids=() if files.all_files else tuple(files.file_ids),
                                                submission_assignment_ids=assignment_ids),
     }
 

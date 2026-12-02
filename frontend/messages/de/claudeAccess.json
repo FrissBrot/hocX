@@ -48,7 +48,7 @@
     "photoCount": "{count, plural, one {# einzeln gewähltes Foto} other {# einzeln gewählte Fotos}}",
     "originals": "Originale erlaubt (ohne Standort, Seriennummer und Besitzer)",
     "previewOnly": "Nur verkleinerte Bilder",
-    "allPhotos": "Alle eigenen Fotos des Vereins",
+    "allPhotos": "Alle eigenen Fotos",
     "textOnly": "Nur Text, nie die Originaldatei; keine Cloud-Importe",
     "fileCount": "{count, plural, one {# einzeln gewählte Datei} other {# einzeln gewählte Dateien}}",
     "assignments": "Abgaben: {names}",
@@ -57,7 +57,12 @@
     "allTodos": "Offene und erledigte Pendenzen",
     "noFines": "Ohne Bussen",
     "onlyMine": "Nur eigene Pendenzen",
-    "noPeopleLists": "Ohne Personenlisten (nur Anzahl)"
+    "noPeopleLists": "Ohne Personenlisten (nur Anzahl)",
+    "defaultFileSources": "Quellen: Ablage, Protokoll",
+    "nothingReleased": "Nichts freigegeben",
+    "allTodosRelease": "Alle Pendenzen",
+    "allEvents": "Alle Termine",
+    "allFiles": "Alle Dokumente der Quellen"
   },
   "maskingLimits": "Maskiert werden nur bekannte Namen der Vereinspersonen. Kontaktangaben (E-Mail, Telefon, IBAN, AHV-Nummer) werden ebenfalls ausgeblendet. Spitznamen, Abkürzungen, Namen Dritter und ungewöhnlich geschriebene Kontaktangaben bleiben stehen.",
   "errors": {
@@ -74,7 +79,8 @@
     "claude_connection_ended": "Die Verbindung ist bereits beendet.",
     "claude_user_not_found": "Das Mitglied gibt es nicht mehr.",
     "feature_not_booked": "Der Claude-Zugriff ist im Abo des Vereins nicht enthalten.",
-    "rate_limited": "Zu viele Versuche. Bitte warte kurz."
+    "rate_limited": "Zu viele Versuche. Bitte warte kurz.",
+    "claude_area_without_release": "Ein gewählter Bereich gibt noch nichts frei. Wähle aus, was Claude sehen darf."
   },
   "filters": {
     "dateFrom": "Von",
@@ -85,17 +91,20 @@
       "onlyFinal": "Claude sieht nur abgeschlossene Protokolle. Entwürfe, Bussen und Finanzblöcke sind nie dabei.",
       "templates": "Vorlagen",
       "allTemplates": "Alle Vorlagen",
-      "templatesHelp": "Ohne Auswahl gelten alle Vorlagen.",
+      "templatesHelp": "Nur Protokolle dieser Vorlagen. Ohne Auswahl sieht Claude keine Protokolle.",
       "maskNames": "Personennamen ausblenden",
       "maskHelp": "Entfernt Namen aus Anwesenheit, Zuständigen und Ein-/Austritten und ersetzt bekannte Namen im Text.",
-      "maskForced": "Der Verein verlangt, dass Namen immer ausgeblendet werden."
+      "maskForced": "Der Verein verlangt, dass Namen immer ausgeblendet werden.",
+      "all": "Alle Vorlagen freigeben",
+      "allWarning": "Weit offen: Claude sieht alle abgeschlossenen Protokolle, die du lesen kannst. Wähle wenn möglich einzelne Vorlagen.",
+      "noTemplates": "Keine Vorlage gewählt"
     },
     "photos": {
       "legend": "Fotos",
       "lead": "Wähle Alben und/oder einzelne Fotos. Quelle, Tags und Zeitraum grenzen das Ergebnis weiter ein.",
       "minorsHint": "Fotos können Kinder und Jugendliche zeigen. Gib nur Alben frei, für die ein Einverständnis vorliegt.",
       "albums": "Alben",
-      "noAlbum": "Keine Alben gewählt",
+      "noAlbum": "Ohne Album oder einzeln gewählte Fotos sieht Claude keine Fotos.",
       "albumOption": "{name} ({count, plural, one {# Foto} other {# Fotos}})",
       "sources": "Quelle",
       "anySource": "Alle Quellen",
@@ -113,11 +122,15 @@
       "selectedCount": "{count, plural, one {# Foto einzeln gewählt} other {# Fotos einzeln gewählt}}",
       "unknownPhoto": "Gewähltes Foto",
       "remove": "{name} entfernen",
-      "unbounded": "Ohne Album und Einzelauswahl sieht Claude alle eigenen Fotos des Vereins, eingegrenzt nur durch Quelle, Tags und Zeitraum. Besser einzelne Alben wählen.",
+      "unbounded": "Ohne Album und Einzelauswahl sieht Claude alle eigenen Fotos deiner Organisation, eingegrenzt nur durch Quelle, Tags und Zeitraum. Besser einzelne Alben wählen.",
       "originals": "Originale in voller Auflösung erlauben",
       "originalsHelp": "Für Gestaltungsaufgaben: Claude darf das Original laden, ohne Standort, Seriennummer und Besitzer. Eigenes Tageslimit, jeder Abruf steht im Protokoll.",
       "originalsNotAllowed": "Der Verein erlaubt keine Originale. Claude sieht nur verkleinerte Bilder.",
-      "narrow": "Weiter eingrenzen (gilt für alle Fotos oben):"
+      "narrow": "Weiter eingrenzen (gilt für alle Fotos oben):",
+      "albumsHelp": "Nur Fotos aus den gewählten Alben, plus einzeln gewählte.",
+      "anySourceHelp": "Ohne Auswahl: alle Quellen.",
+      "all": "Alle eigenen Fotos freigeben",
+      "noAlbums": "Keine Alben vorhanden"
     },
     "todos": {
       "legend": "Pendenzen",
@@ -128,14 +141,20 @@
       "onlyMineHelp": "Nur Pendenzen, für die du zuständig bist.",
       "tags": "Tags",
       "anyTag": "Alle Tags",
-      "maskHelp": "Ersetzt Namen von Zuständigen und bekannte Namen im Aufgabentext."
+      "maskHelp": "Ersetzt Namen von Zuständigen und bekannte Namen im Aufgabentext.",
+      "all": "Alle Pendenzen freigeben",
+      "allWarning": "Weit offen: Claude sieht alle Pendenzen, die du sehen kannst (nie Bussen).",
+      "tagsHelp": "Nur Pendenzen mit diesen Tags. Ohne «Nur meine», Tags oder «Alle» sieht Claude keine Pendenzen."
     },
     "events": {
       "legend": "Termine",
       "fixed": "Personenlisten (Leitung, Teilnehmende) sind nie dabei, nur ihre Anzahl.",
       "tags": "Termin-Tags",
       "anyTag": "Alle Tags",
-      "maskHelp": "Ersetzt bekannte Namen in Titel, Ort, Beschreibung und Programm."
+      "maskHelp": "Ersetzt bekannte Namen in Titel, Ort, Beschreibung und Programm.",
+      "all": "Alle Termine freigeben",
+      "allWarning": "Weit offen: Claude sieht alle Termine deiner Organisation (nie Personenlisten).",
+      "tagsHelp": "Nur Termine mit diesen Tags. Ohne Auswahl sieht Claude keine Termine."
     },
     "files": {
       "legend": "Dateien",
@@ -147,7 +166,7 @@
       "anyTag": "Alle Tags",
       "maskHelp": "Ersetzt bekannte Namen in Dateinamen und Text. Die Suche nach Dateinamen ist dann für Claude nicht verfügbar.",
       "single": "Einzelne Dateien",
-      "singleHelp": "Optional: nur diese Dateien freigeben (Suche nach Dateiname, mindestens 2 Zeichen).",
+      "singleHelp": "Nur diese Dateien (Suche nach Dateiname, mindestens 2 Zeichen). Ohne Auswahl sieht Claude keine Dateien.",
       "searchPlaceholder": "Dateien suchen",
       "clearSearch": "Suche leeren",
       "searching": "Suche läuft …",
@@ -158,7 +177,9 @@
       "selectedCount": "{count, plural, one {# Datei einzeln gewählt} other {# Dateien einzeln gewählt}}",
       "unknownPhoto": "Gewählte Datei",
       "remove": "{name} entfernen",
-      "sourcesHelp": "Abgaben (Quelle «Abgabebox») kommen nur aus den im Bereich Abgaben gewählten Abgaben."
+      "sourcesHelp": "Abgaben (Quelle «Abgabebox») kommen nur aus den im Bereich Abgaben gewählten Abgaben.",
+      "all": "Alle Dokumente der Quellen freigeben",
+      "allWarning": "Weit offen: Claude liest den Text aller Dokumente aus den Quellen unten. Besser einzelne Dateien wählen."
     },
     "submissions": {
       "legend": "Abgaben",
@@ -168,40 +189,36 @@
       "assignmentsHelp": "Nur die gewählten Abgaben sind sichtbar; es gibt bewusst keine Auswahl «alle».",
       "required": "Wähle mindestens eine Abgabe.",
       "maskHelp": "Ersetzt bekannte Namen in Bezeichnungen, Dateinamen und Text."
-    }
+    },
+    "lockedAlways": "Immer",
+    "lockedOff": "Aus",
+    "anyTagHelp": "Ohne Auswahl: alle Tags.",
+    "noRelease": "Noch nichts freigegeben. Claude sieht in diesem Bereich nichts, bis du etwas auswählst.",
+    "allHelp": "Sonst gibst du unten einzeln frei. Ohne Auswahl bleibt alles verborgen.",
+    "narrowAll": "Weiter eingrenzen (gilt für alles oben):",
+    "noTags": "Keine Tags vorhanden"
   },
   "wizard": {
     "title": "Claude verbinden",
     "titleEdit": "Verbindung ändern",
     "stepsLabel": "Schritte",
-    "steps": {
-      "name": "Name und Ablauf",
-      "areas": "Bereiche",
-      "filters": "Filter",
-      "summary": "Zusammenfassung"
-    },
     "name": {
       "label": "Name der Verbindung",
-      "help": "Zum Wiedererkennen, z. B. «Protokolle Vorstand»."
+      "help": "Zum Wiedererkennen in deiner Liste und in Claude."
     },
     "expiry": {
       "label": "Gültig für",
       "labelEdit": "Neue Laufzeit ab heute",
       "keep": "Unverändert",
       "days": "{count, plural, one {# Tag} other {# Tage}}",
-      "help": "Danach muss die Verbindung neu angelegt werden. Höchstens {max} Tage (Vorgabe des Vereins)."
-    },
-    "areas": {
-      "help": "Wähle, was Claude lesen darf. Alles andere bleibt aus.",
-      "none": "Noch kein Bereich gewählt."
+      "help": "Danach muss die Verbindung neu angelegt werden. Höchstens {max} Tage (Vorgabe des Vereins).",
+      "hint": "Gültig bis {date}. Danach legst du die Verbindung neu an. Höchstens {max} Tage (Vorgabe deiner Organisation).",
+      "hintKeep": "Bleibt gültig bis {date}. Eine neue Laufzeit zählt ab heute, höchstens {max} Tage (Vorgabe deiner Organisation)."
     },
     "optionsFailed": "Die Auswahllisten konnten nicht geladen werden.",
     "notice": "Du gibst diese Daten an deinen Claude-Zugang weiter. hocX hat keinen Einfluss darauf, was dort damit geschieht. Gib nur frei, was du für deine Vereinsarbeit brauchst.",
     "consent": "Ich habe den Hinweis gelesen und gebe diese Daten für meinen Claude-Zugang frei.",
     "stepUpHint": "Zum Anlegen bestätigst du deine Anmeldung noch einmal.",
-    "done": {
-      "title": "Jetzt in Claude verbinden"
-    },
     "actions": {
       "cancel": "Abbrechen",
       "back": "Zurück",
@@ -214,17 +231,170 @@
       "created": "Verbindung «{name}» angelegt",
       "updated": "Verbindung «{name}» gespeichert",
       "failed": "Die Verbindung konnte nicht gespeichert werden."
+    },
+    "subtitle": "Claude liest ausgewählte Daten aus hocX, nur lesend.",
+    "subtitleEdit": "{name} · gültig bis {date}",
+    "stepOf": "Schritt {step} von {total}",
+    "progressLabel": "Fortschritt",
+    "railNote": "Claude kann nur lesen. Finanzen, Bussen und Entwürfe sind nie dabei.",
+    "stepUpReason": "Eine Verbindung zu Claude gibt Daten frei. Bestätige deshalb kurz, dass du es bist.",
+    "flow": {
+      "purpose": "Zweck und Laufzeit",
+      "areas": "Bereiche",
+      "filters": "Eingrenzen",
+      "review": "Prüfen und freigeben",
+      "reviewEdit": "Prüfen und speichern",
+      "connect": "In Claude verbinden"
+    },
+    "detail": {
+      "noName": "Noch ohne Namen",
+      "noAreas": "Noch nichts gewählt",
+      "filters": "Filter je Bereich",
+      "filtersSet": "Filter gesetzt",
+      "filtersIncomplete": "Noch unvollständig",
+      "review": "Hinweis bestätigen",
+      "reviewEdit": "Änderungen speichern",
+      "connect": "Adresse in Claude einfügen"
+    },
+    "heads": {
+      "purpose": {
+        "title": "Wofür ist die Verbindung?",
+        "lead": "Eine Vorlage wählt passende Bereiche vor. Danach gibst du der Verbindung einen Namen und legst fest, wie lange sie gilt."
+      },
+      "areas": {
+        "title": "Was darf Claude lesen?",
+        "lead": "Wähle nur, was du für diese Aufgabe brauchst. Alles andere bleibt aus."
+      },
+      "filters": {
+        "title": "Eingrenzen",
+        "lead": "Standardmässig sieht Claude nichts. Gib je Bereich ausdrücklich frei, was Claude lesen darf. In der Vorschau siehst du sofort, wie viel das ist."
+      },
+      "review": {
+        "title": "Prüfen und freigeben",
+        "lead": "Das gibt diese Verbindung an Claude weiter. Mit «Ändern» springst du zurück."
+      },
+      "reviewEdit": {
+        "title": "Prüfen und speichern",
+        "lead": "Das gibt diese Verbindung an Claude weiter. Mit «Ändern» springst du zurück."
+      },
+      "connect": {
+        "title": "In Claude verbinden",
+        "lead": "Die Verbindung ist 30 Minuten lang bereit. Füge in dieser Zeit die Adresse in Claude hinzu."
+      },
+      "connected": {
+        "title": "Verbunden",
+        "lead": "Die Verbindung ist aktiv. Du kannst sie jederzeit ändern oder widerrufen."
+      }
+    },
+    "presets": {
+      "legend": "Wofür brauchst du Claude?",
+      "help": "Die Vorlage wählt passende Bereiche vor. Was Claude darin sieht, gibst du im Schritt «Eingrenzen» ausdrücklich frei.",
+      "summary": {
+        "label": "Protokolle zusammenfassen",
+        "description": "Beschlüsse und Pendenzen finden, Sitzungen vorbereiten.",
+        "name": "Protokolle"
+      },
+      "camp": {
+        "label": "Lager planen",
+        "description": "Termine, Pendenzen und Unterlagen für ein Lager.",
+        "name": "Lagerplanung"
+      },
+      "report": {
+        "label": "Jahresbericht schreiben",
+        "description": "Protokolle, Termine und ausgewählte Fotos.",
+        "name": "Jahresbericht {year}"
+      },
+      "custom": {
+        "label": "Eigene Auswahl",
+        "description": "Du wählst alle Bereiche selbst."
+      }
+    },
+    "areaCards": {
+      "protocols": "Abgeschlossene Protokolle als Text. Entwürfe nie.",
+      "events": "Zeit, Ort und Beschreibung, ohne Personenlisten.",
+      "todos": "Offene und erledigte Pendenzen, ohne Bussen.",
+      "files": "Text von Dokumenten (PDF, Word), nie die Originaldatei.",
+      "photos": "Verkleinert (1024 px), ohne Standort und Kameradaten.",
+      "submissions": "Einzeln gewählte Abgaben aus der Abgabebox."
+    },
+    "areaWarnings": {
+      "photos": "Kann Kinder und Jugendliche zeigen",
+      "submissions": "Inhalte oft von Personen ausserhalb"
+    },
+    "areasLocked": "{count, plural, one {{areas} hat deine Organisation für Claude nicht freigegeben oder du hast dort keine Leserechte.} other {{areas} hat deine Organisation für Claude nicht freigegeben oder du hast dort keine Leserechte.}}",
+    "blocked": {
+      "name": "Gib der Verbindung einen Namen.",
+      "areas": "Wähle mindestens einen Bereich.",
+      "range": "Das Enddatum bei {area} liegt vor dem Anfangsdatum.",
+      "submissions": "Wähle bei Abgaben mindestens eine Abgabe.",
+      "consent": "Bestätige zuerst den Hinweis.",
+      "noRelease": "Wähle bei {area} aus, was Claude sehen darf, oder nimm den Bereich heraus."
+    },
+    "review": {
+      "name": "Name",
+      "valid": "Gültig",
+      "access": "Zugriff",
+      "readOnly": "Nur lesen",
+      "edit": "Ändern",
+      "editAria": "{area} ändern",
+      "validValue": "{count, plural, one {# Tag} other {# Tage}}, bis {date}",
+      "validKeep": "Unverändert, bis {date}"
+    },
+    "connect": {
+      "waitingTitle": "Warte auf Claude.",
+      "waitingText": "Diese Seite merkt von selbst, wenn du verbunden bist.",
+      "remaining": "Noch {time} bereit",
+      "connectedTitle": "Verbunden.",
+      "connectedText": "Claude kann jetzt die freigegebenen Daten lesen. Frage Claude zum Beispiel: «Fasse die letzten drei Leitersitzungen zusammen.»",
+      "expired": "Das Zeitfenster ist abgelaufen. Bereite die Verbindung neu vor und füge die Adresse danach in Claude hinzu.",
+      "prepare": "Neu vorbereiten",
+      "urlLabel": "Connector-Adresse",
+      "urlHelp": "Für alle dieselbe Adresse. Was Claude sieht, bestimmt deine Verbindung.",
+      "copy": "Kopieren",
+      "copyDone": "Kopiert",
+      "copied": "Adresse kopiert",
+      "noConnector": "Der Claude-Zugriff ist auf diesem Server noch nicht eingerichtet.",
+      "teamHint": "In Team- und Enterprise-Konten von Claude fügt eine Person mit der Rolle Owner den Connector hinzu.",
+      "steps": {
+        "1": {
+          "title": "In Claude die Connectors öffnen",
+          "text": "claude.ai oder die App: Einstellungen › Connectors."
+        },
+        "2": {
+          "title": "Eigenen Connector hinzufügen",
+          "text": "«Eigenen Connector hinzufügen» wählen und die Adresse oben einfügen."
+        },
+        "3": {
+          "title": "In hocX bestätigen",
+          "text": "Claude öffnet hocX. Melde dich an und bestätige mit «Verbinden»."
+        },
+        "4": {
+          "title": "Claude fragen",
+          "text": "Danach liest Claude die freigegebenen Daten, nur lesend."
+        }
+      }
+    },
+    "preview": {
+      "title": "Was Claude sehen würde",
+      "empty": "Noch kein Bereich gewählt. Claude sieht nichts.",
+      "never": "Nie dabei",
+      "neverItems": {
+        "finance": "Finanzen und Bussen",
+        "drafts": "Protokoll-Entwürfe",
+        "cloud": "Cloud-Importe",
+        "write": "Schreiben und Löschen"
+      },
+      "line": "Claude würde sehen: <strong>{counts}</strong>",
+      "announce": "Claude würde sehen: {counts}",
+      "nothing": "nichts",
+      "counting": "wird gezählt …"
     }
   },
   "preview": {
     "title": "Was Claude sehen würde",
-    "loading": "Vorschau wird berechnet …",
     "failed": "Die Vorschau konnte nicht berechnet werden.",
     "protocols": "{count, plural, =0 {Keine Protokolle} one {{formatted} Protokoll} other {{formatted} Protokolle}}",
     "photos": "{count, plural, =0 {Keine Fotos} one {{formatted} Foto} other {{formatted} Fotos}}",
-    "photosOriginals": "(auch als Original)",
-    "photosReduced": "(verkleinert)",
-    "sample": "Beispiel: {title}",
     "files": "{count, plural, =0 {Keine Dateien} one {{formatted} Datei} other {{formatted} Dateien}}",
     "submissions": "{count, plural, =0 {Keine Abgaben} one {{formatted} Abgabe} other {{formatted} Abgaben}}",
     "todos": "{count, plural, =0 {Keine Pendenzen} one {{formatted} Pendenz} other {{formatted} Pendenzen}}",
@@ -345,7 +515,8 @@
       "edit": "Ändern oder verlängern",
       "log": "Zugriffe ansehen",
       "revoke": "Widerrufen",
-      "prepare": "Neu verbinden"
+      "prepare": "Neu verbinden",
+      "narrow": "Jetzt eingrenzen"
     },
     "revokeConfirm": {
       "title": "Verbindung widerrufen?",
@@ -357,7 +528,8 @@
       "failed": "Das hat nicht geklappt.",
       "prepared": "«{name}» ist 30 Minuten lang bereit zum Verbinden"
     },
-    "docsLink": "Anleitung"
+    "docsLink": "Anleitung",
+    "wideOpen": "{count, plural, one {Weit offen: {areas} gibt alles frei. Jetzt eingrenzen?} other {Weit offen: {areas} geben alles frei. Jetzt eingrenzen?}}"
   },
   "tenant": {
     "eyebrow": "KI-Assistent",
@@ -556,20 +728,13 @@
   },
   "consent": {
     "title": "Claude mit hocX verbinden",
-    "subtitle": "{client} möchte im Namen von dir lesend auf Daten von {tenant} zugreifen.",
     "loading": "Anfrage wird geprüft …",
-    "redirectLabel": "Weiterleitung nach der Bestätigung an",
     "chooseConnection": "Welche Verbindung?",
-    "grant": "Claude erhält Lesezugriff gemäss der Verbindung <strong>{name}</strong>:",
-    "expires": "Gültig bis {date}. Du kannst die Verbindung jederzeit unter «Mein Profil › Verbindungen» widerrufen.",
-    "expiresUnknown": "Du kannst die Verbindung jederzeit unter «Mein Profil › Verbindungen» widerrufen.",
-    "notice": "Du gibst diese Daten an deinen Claude-Zugang weiter. hocX hat keinen Einfluss darauf, was dort damit geschieht.",
-    "readOnly": "Claude kann in hocX nichts ändern, nichts löschen und keine Finanzen oder Bussen sehen.",
     "approve": "Verbinden",
     "approving": "Wird verbunden …",
     "deny": "Abbrechen",
     "toConnections": "Zu den Verbindungen",
-    "redirectInvalid": "Die Weiterleitung passt nicht zur Anfrage und wurde gestoppt.",
+    "redirectInvalid": "Die Weiterleitung passt nicht zur Anfrage. Aus Sicherheitsgründen wurde nichts verbunden.",
     "errors": {
       "invalid_request": "Diese Anfrage ist ungültig. Starte das Verbinden in Claude neu.",
       "claude_consent_not_found": "Diese Anfrage ist abgelaufen oder wurde schon verwendet. Starte das Verbinden in Claude neu.",
@@ -578,16 +743,46 @@
       "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal."
     },
     "reasons": {
-      "no_pending_connection": "Du hast keine vorbereitete Verbindung. Lege sie zuerst in hocX unter «Mein Profil › Verbindungen» an und starte das Verbinden danach in Claude neu.",
-      "feature_not_booked": "Der Claude-Zugriff ist im Abo des Vereins nicht enthalten.",
+      "no_pending_connection": "Lege sie zuerst in hocX unter «Mein Profil › Verbindungen» an. Starte das Verbinden danach in Claude neu.",
+      "feature_not_booked": "Der Claude-Zugriff ist im Abo deiner Organisation nicht enthalten.",
       "platform_disabled": "Der Claude-Zugriff ist zurzeit für alle abgeschaltet.",
-      "tenant_disabled": "Dein Verein hat den Claude-Zugriff nicht eingeschaltet.",
+      "tenant_disabled": "Deine Organisation hat den Claude-Zugriff nicht eingeschaltet.",
       "user_blocked": "Der Claude-Zugriff ist für dich gesperrt.",
       "user_not_allowed": "Der Claude-Zugriff ist für dich nicht freigeschaltet.",
       "no_readable_area": "Du hast in keinem freigegebenen Bereich Leserechte.",
       "connector_not_configured": "Der Claude-Zugriff ist auf diesem Server noch nicht eingerichtet.",
       "other": "Verbinden ist gerade nicht möglich."
-    }
+    },
+    "stepUpReason": "Eine Verbindung zu Claude gibt Daten frei. Bestätige deshalb kurz, dass du es bist.",
+    "leadRich": "{client} möchte im Namen von dir Daten von <strong>{tenant}</strong> lesen.",
+    "signedInAs": "Angemeldet als <strong>{email}</strong>",
+    "promises": {
+      "readOnly": {
+        "title": "Nur lesen",
+        "text": "Claude ändert und löscht nichts"
+      },
+      "noFinance": {
+        "title": "Keine Finanzen",
+        "text": "Kasse und Bussen bleiben privat"
+      },
+      "revoke": {
+        "title": "Jederzeit beenden",
+        "text": "Unter «Mein Profil»"
+      }
+    },
+    "detailLabel": "Was Claude lesen darf",
+    "connectionLabel": "Verbindung",
+    "validUntil": "Gültig bis {date}",
+    "revokeHint": "Jederzeit widerrufbar unter «Mein Profil › Verbindungen».",
+    "info": "Was Claude liest, liegt danach in deinem Claude-Konto. Was dort damit geschieht, kann hocX nicht beeinflussen.",
+    "redirectNext": "Danach geht es weiter zu",
+    "stoppedTitle": "Weiterleitung gestoppt",
+    "noPendingTitle": "Noch keine Verbindung vorbereitet",
+    "unavailableTitle": "Verbinden ist nicht möglich",
+    "prepare": "Verbindung vorbereiten",
+    "backToClaude": "Zurück zu Claude",
+    "expiredTitle": "Anfrage abgelaufen",
+    "errorTitle": "Das hat nicht geklappt"
   },
   "restrictions": {
     "user": {

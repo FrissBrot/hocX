@@ -45,69 +45,6 @@
   margin-top: var(--space-2);
 }
 
-.claude-summary-meta {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--space-3);
-  margin: 0;
-}
-
-.claude-summary-meta dt {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: 600;
-}
-
-.claude-summary-meta dd {
-  margin: 0;
-  font-weight: 500;
-}
-
-.claude-area-choices {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.claude-area-choice-text {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-/* --- Filter-Editoren --- */
-.claude-filter {
-  display: grid;
-  gap: var(--space-4);
-  min-width: 0;
-  margin: 0;
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-}
-
-.claude-filter-legend {
-  padding: 0 var(--space-1);
-  font-size: var(--text-md);
-  font-weight: 700;
-}
-
-.claude-filter-fixed {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--info-bg);
-  color: var(--info-fg);
-  font-size: var(--text-sm);
-}
-
-.claude-filter-lead {
-  margin: 0;
-}
-
 .claude-photo-results {
   display: grid;
   gap: var(--space-1);
@@ -154,117 +91,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* --- Assistent: feste Höhe, damit Schritte und Buttons nicht springen (DESIGN.md Abschnitt 8) --- */
-@media (min-width: 901px) {
-  .claude-wizard.modal-shell {
-    height: min(760px, calc(100dvh - 2 * clamp(16px, 2.5vw, 28px)));
-  }
-}
-
-.claude-wizard-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  margin: 0;
-  padding: 0 0 var(--space-3);
-  border-bottom: 1px solid var(--border);
-  list-style: none;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.claude-wizard-step {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.claude-wizard-step-number {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--border-strong);
-  border-radius: 50%;
-  font-size: var(--text-xs);
-  font-weight: 600;
-}
-
-.claude-wizard-step-current {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.claude-wizard-step-current .claude-wizard-step-number {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-solid);
-}
-
-.claude-wizard-step-done .claude-wizard-step-number {
-  border-color: var(--accent);
-  color: var(--accent-strong);
-}
-
-.claude-wizard-body {
-  display: grid;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.claude-wizard-heading {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 700;
-}
-
-.claude-consent-check {
-  align-items: flex-start;
-  color: var(--text);
-}
-
-/* --- Vorschau --- */
-.claude-preview {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--panel-solid);
-}
-
-.claude-preview-title {
-  margin: 0;
-  font-size: var(--text-md);
-  font-weight: 700;
-}
-
-.claude-preview-counts {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding-left: var(--space-5);
-}
-
-.claude-preview-sample {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-}
-
-.claude-preview-markdown {
-  max-height: 240px;
-  margin: 0;
-  padding: var(--space-3);
-  overflow: auto;
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  font-size: var(--text-xs);
-  white-space: pre-wrap;
-  word-break: break-word;
 }
 
 /* --- Anleitung Connector-URL --- */
@@ -733,47 +559,6 @@
   font-size: var(--text-xs);
 }
 
-/* --- Zustimmungsseite --- */
-.claude-consent {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.claude-consent-target {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-md);
-  background: var(--accent-soft);
-}
-
-.claude-consent-host {
-  font-size: var(--text-lg);
-  overflow-wrap: anywhere;
-}
-
-.claude-consent-choices {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.claude-consent-connection {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.claude-consent-connection > p {
-  margin: 0;
-}
-
-.claude-consent-actions {
-  justify-content: flex-end;
-}
-
 @media (max-width: 900px) {
   .claude-settings-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -799,12 +584,1580 @@
     margin-left: 0;
   }
 
-  .claude-filter {
-    padding: var(--space-3);
+}
+
+/* ===================================================================================
+   Assistent «Claude verbinden» (Design 2026-12-02): Kopf, Schrittliste links, Inhalt,
+   Vorschau rechts. Feste Höhe, nur der Inhalt scrollt (DESIGN.md Abschnitt 8). Der Dialog
+   richtet sich nach seiner eigenen Breite (Container-Abfragen): schmal ohne Vorschau-Spalte
+   (Zeile unten), sehr schmal ohne Schrittliste (Fortschrittsbalken oben).
+   =================================================================================== */
+.modal-shell.claude-wizard {
+  width: min(1080px, 100%);
+  height: min(760px, calc(100dvh - 2 * clamp(16px, 2.5vw, 28px)));
+  padding: 0;
+  background: var(--panel-solid);
+}
+
+.claude-wizard .modal-header {
+  margin: 0;
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+  align-items: center;
+}
+
+.claude-wizard .modal-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+}
+
+.claude-wizard .modal-footer {
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  background: var(--panel-solid);
+}
+
+.claude-wizard-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.claude-wizard-head-icon,
+.claude-choice-icon,
+.claude-review-icon,
+.claude-consent-area-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: var(--neutral-bg);
+  color: var(--neutral-fg);
+}
+
+.claude-wizard-head-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.claude-wizard-head-text {
+  min-width: 0;
+}
+
+.claude-wizard-head-text h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.claude-wizard-head-text p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.claude-wizard-frame {
+  container-type: inline-size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.claude-wizard-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.claude-wizard-mprog,
+.claude-wizard-mprev {
+  display: none;
+}
+
+/* Schrittliste */
+.claude-wizard-rail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 248px;
+  box-sizing: border-box;
+  padding: var(--space-4);
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.claude-wizard-rail ol {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claude-rail-step {
+  display: flex;
+  gap: var(--space-3);
+  padding: 10px; /* design-ok: an die 26-px-Punkte gekoppelt */
+  border-radius: var(--radius-sm);
+}
+
+.claude-rail-step-current {
+  background: var(--panel-solid);
+}
+
+.claude-rail-dot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.claude-rail-step-current .claude-rail-dot {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.claude-rail-step-done .claude-rail-dot {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-solid);
+}
+
+.claude-rail-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.claude-rail-label {
+  color: var(--muted);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.claude-rail-step-current .claude-rail-label,
+.claude-rail-step-done .claude-rail-label {
+  color: var(--text);
+}
+
+.claude-rail-step-current .claude-rail-label {
+  font-weight: 700;
+}
+
+.claude-rail-detail {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.claude-rail-note,
+.claude-stepup-hint,
+.claude-filter-fixed,
+.claude-consent-readonly {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.claude-rail-note {
+  margin-top: auto;
+  padding: var(--space-3) 10px 0; /* design-ok: bündig mit den Schritten */
+  font-size: var(--text-xs);
+}
+
+.claude-rail-note svg,
+.claude-filter-fixed svg,
+.claude-consent-readonly svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Inhalt */
+.claude-wizard-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-5) var(--space-6);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* Inhalt scrollt als Ganzes: Blöcke nie zusammenstauchen (sonst schneidet overflow: hidden Listen ab) */
+.claude-wizard-body > * {
+  flex-shrink: 0;
+}
+
+/* Überschriften sind nur programmatisches Fokusziel (Schrittwechsel, Seitenstart), nicht bedienbar */
+.claude-wizard-heading:focus,
+.claude-filter-title:focus,
+.claude-consent-heading h1:focus {
+  outline: none; /* a11y-ok: tabIndex=-1-Ziel für Screenreader, kein Bedienelement */
+}
+
+.claude-wizard-intro {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.claude-wizard-intro p {
+  max-width: 64ch;
+  margin: 0;
+}
+
+.claude-wizard-heading {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.claude-presets {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.claude-presets > legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+
+.claude-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 10px; /* design-ok: Kachelabstand aus dem Design */
+}
+
+/* Kacheln mit verstecktem Radio/Checkbox: Fokus am Rahmen */
+.claude-choice-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.claude-choice-card,
+.claude-area-card,
+.claude-consent-choice {
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: 14px; /* design-ok: Kachel-Innenabstand aus dem Design */
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+
+.claude-choice-card:hover,
+.claude-area-card:hover,
+.claude-consent-choice:hover {
+  border-color: var(--border-strong);
+}
+
+.claude-choice-card-on,
+.claude-area-card-on,
+.claude-consent-choice-on,
+.claude-choice-card-on:hover,
+.claude-area-card-on:hover,
+.claude-consent-choice-on:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.claude-choice-card:has(:focus-visible),
+.claude-area-card:has(:focus-visible),
+.claude-consent-choice:has(:focus-visible),
+.claude-segment:has(:focus-visible) {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.claude-choice-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.claude-choice-card-on .claude-choice-icon,
+.claude-area-card-on .claude-choice-icon {
+  background: var(--accent);
+  color: var(--on-solid);
+}
+
+.claude-choice-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.claude-choice-text strong {
+  line-height: 1.3;
+}
+
+.claude-choice-text span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.claude-name-field {
+  max-width: 520px;
+}
+
+.claude-segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px; /* design-ok: Abstand der Laufzeit-Knöpfe aus dem Design */
+}
+
+.claude-segment {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: var(--button-height);
+  padding: 0 var(--space-4);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.claude-segment-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+/* Bereiche */
+.claude-area-card {
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.claude-area-card .claude-choice-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+}
+
+.claude-area-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px; /* design-ok: Abstand Icon/Titel aus dem Design */
+  width: 100%;
+}
+
+.claude-area-card-head strong {
+  flex: 1;
+  font-size: var(--text-md);
+}
+
+.claude-area-check {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.claude-area-card-desc {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.claude-area-card-warn {
+  display: flex;
+  gap: 6px; /* design-ok: Icon-Abstand */
+  color: var(--warning-fg);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.claude-area-card-warn svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Eingrenzen */
+.claude-filter-list {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.claude-filter {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  scroll-margin-top: var(--space-4);
+}
+
+.claude-filter-head {
+  display: flex;
+  align-items: center;
+  gap: 10px; /* design-ok: Abstand Icon/Titel aus dem Design */
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.claude-filter-icon {
+  display: flex;
+  color: var(--neutral-fg);
+}
+
+.claude-filter-title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.claude-filter-count,
+.claude-review-count {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.claude-filter-body {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.claude-filter-sub {
+  margin: var(--space-1) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.claude-filter-norelease {
+  margin: 0;
+  padding: 10px var(--space-3); /* design-ok: Hinweiszeile aus dem Design */
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.claude-wide-open {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.claude-release-all {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.claude-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px; /* design-ok: Chip-Abstand aus dem Design */
+}
+
+.claude-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px; /* design-ok: Icon-Abstand */
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--panel-solid);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.claude-chip-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.claude-help-warning {
+  color: var(--warning-fg);
+}
+
+.claude-switch-locked {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.claude-switch-locked .share-metadata-text {
+  flex: 1;
+}
+
+.claude-switch-lock {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px; /* design-ok: Icon-Abstand */
+  padding-top: 2px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.claude-photo-selected-count {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* Prüfen */
+.claude-review-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--border);
+}
+
+.claude-review-meta > div {
+  padding: var(--space-3) 14px; /* design-ok: Zellenabstand aus dem Design */
+  background: var(--panel-solid);
+}
+
+.claude-review-meta dt {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.claude-review-meta dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+.claude-review-list,
+.claude-howto-list,
+.claude-consent-areas {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  list-style: none;
+}
+
+.claude-review-item,
+.claude-howto-item,
+.claude-consent-areas > li {
+  display: flex;
+  gap: var(--space-3);
+  padding: 14px var(--space-4); /* design-ok: Zeilenabstand aus dem Design */
+}
+
+.claude-review-item + .claude-review-item,
+.claude-howto-item + .claude-howto-item,
+.claude-consent-areas > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.claude-review-icon,
+.claude-consent-area-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+}
+
+.claude-review-text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.claude-review-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.claude-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) 6px; /* design-ok: Tag-Abstand aus dem Design */
+}
+
+.claude-tag {
+  padding: 5px var(--space-2); /* design-ok: kompakte Tags */
+  border-radius: var(--radius-xs);
+  background: var(--neutral-bg);
+  color: var(--neutral-fg);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+}
+
+.claude-review-edit {
+  flex: none;
+  align-self: flex-start;
+  padding-inline: 10px; /* design-ok: kompakter Text-Knopf */
+  color: var(--accent-strong);
+}
+
+.claude-consent-box {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+.claude-consent-box p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.claude-consent-check {
+  align-items: flex-start;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.claude-stepup-hint {
+  align-items: center;
+}
+
+/* In Claude verbinden */
+.claude-connect-waiting,
+.claude-connect-done {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+}
+
+.claude-connect-waiting {
+  background: var(--info-bg);
+  color: var(--info-fg);
+}
+
+.claude-connect-waiting-text {
+  flex: 1 1 200px;
+}
+
+.claude-connect-countdown {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.claude-pulse {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: claude-pulse 1.6s ease-in-out infinite; /* design-ok: Puls-Dauer aus dem Design, keine Übergangsdauer */
+}
+
+@keyframes claude-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .claude-pulse {
+    animation: none;
+  }
+}
+
+.claude-connect-done {
+  padding: var(--space-4);
+  border: 1px solid var(--success);
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+
+.claude-connect-done > span {
+  flex: 1;
+}
+
+.claude-connect-expired {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.claude-connector-url-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.claude-connector-url {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--button-height);
+  box-sizing: border-box;
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: all;
+}
+
+.claude-copy-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.claude-howto-item {
+  gap: 14px; /* design-ok: Abstand Nummer/Text aus dem Design */
+}
+
+.claude-howto-dot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--neutral-bg);
+  color: var(--neutral-fg);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.claude-howto-item-done .claude-howto-dot {
+  background: var(--success);
+  color: var(--on-solid);
+}
+
+.claude-howto-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+
+.claude-howto-text strong {
+  line-height: 1.3;
+}
+
+.claude-howto-text span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/* Vorschau */
+.claude-wizard-preview {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 264px;
+  box-sizing: border-box;
+  padding: var(--space-5) var(--space-4);
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
+}
+
+.claude-preview-list {
+  display: grid;
+  gap: 10px; /* design-ok: Zeilenabstand aus dem Design */
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claude-preview-list li {
+  display: grid;
+  gap: 2px;
+}
+
+.claude-preview-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-weight: 500;
+}
+
+.claude-preview-number {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.claude-preview-hint {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.claude-preview-never {
+  display: grid;
+  gap: 6px; /* design-ok: Listenabstand aus dem Design */
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.claude-preview-never-item {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* Fussleiste */
+.claude-wizard-foot {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.claude-wizard-foot-right {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.claude-wizard-next-blocked {
+  opacity: 0.55;
+}
+
+.claude-wizard-hint {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: right;
+}
+
+/* Dialog schmal: Vorschau als Zeile unten */
+@container (max-width: 1000px) {
+  .claude-wizard-preview {
+    display: none;
+  }
+
+  .claude-wizard-mprev {
+    display: block;
+    padding: 10px var(--space-5); /* design-ok: Zeile aus dem Design */
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
+  .claude-wizard-mprev strong {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Dialog sehr schmal: Fortschrittsbalken statt Schrittliste */
+@container (max-width: 740px) {
+  .claude-wizard-rail {
+    display: none;
+  }
+
+  .claude-wizard-mprog {
+    display: flex;
+    flex-direction: column;
+    gap: 6px; /* design-ok: Abstand Text/Balken */
+    padding: var(--space-3) var(--space-5);
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
+  .claude-wizard-mprog strong {
+    color: var(--text);
+  }
+
+  .claude-wizard-body {
+    padding: var(--space-5);
+  }
+}
+
+.claude-wizard-progress {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-bg);
+}
+
+.claude-wizard-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+
+/* Smartphone: ganzer Bildschirm, Hauptknopf breit */
+@media (max-width: 640px) {
+  .modal-shell.claude-wizard {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+
+  .claude-wizard .modal-footer {
+    border-radius: 0;
+  }
+
+  .claude-wizard-cancel {
+    display: none;
+  }
+
+  .claude-wizard-foot-right {
+    flex: 1;
+    justify-content: flex-end;
+  }
+
+  .claude-wizard-foot-right .button-primary {
+    flex: 1;
+  }
+}
+
+body:has(.mobile-shell) .modal-shell.claude-wizard {
+  height: 93dvh;
+  padding: 0;
+}
+
+body:has(.mobile-shell) .modal-shell.claude-wizard .modal-footer {
+  margin: 0;
+  padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+}
+
+/* ===================================================================================
+   Zustimmungsseite «Claude Zustimmung» (Design 2026-12-02): Bild Client ⇄ Organisation, drei
+   Zusagen, Bereiche als Liste (Smartphone eingeklappt), Weiterleitung beim Knopf; auf dem
+   Smartphone Aktionen fest unten im Daumenbereich.
+   =================================================================================== */
+.claude-consent-stage {
+  display: flex;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: 36px 20px; /* design-ok: Seitenrand aus dem Design */
+  background: radial-gradient(circle at 50% 0%, var(--accent-soft), transparent 60%), var(--bg);
+  color: var(--text);
+}
+
+.claude-consent-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: 520px;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: auto;
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.claude-consent-logos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: var(--space-1);
+}
+
+.claude-consent-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 4px var(--panel); /* design-ok: Trennring in der Kartenfarbe */
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.claude-consent-logo-client {
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+
+.claude-consent-logo-org {
+  background: var(--success);
+  color: var(--on-solid);
+}
+
+.claude-consent-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 2px;
+  background-image: linear-gradient(90deg, var(--border-strong) 50%, transparent 50%);
+  background-size: 8px 2px;
+}
+
+.claude-consent-link-badge {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.claude-consent-link-minus {
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+
+.claude-consent-link-x,
+.claude-consent-link-clock {
+  background: var(--neutral-bg);
+  color: var(--muted);
+}
+
+.claude-consent-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.claude-consent-heading h1 {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.claude-consent-heading p {
+  max-width: 34ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-md);
+  line-height: 1.55;
+}
+
+.claude-consent-heading strong {
+  color: var(--text);
+}
+
+.claude-consent-account {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  margin-top: var(--space-1);
+  padding: 5px var(--space-3) 5px 5px; /* design-ok: Etikett um den Avatar */
+  border-radius: var(--radius-pill);
+  background: var(--neutral-bg);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.claude-consent-avatar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.claude-consent-account-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.claude-consent-account-text strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.claude-consent-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px; /* design-ok: Platzhalterabstand aus dem Design */
+}
+
+.claude-consent-skeleton > span[aria-hidden] {
+  height: 18px;
+  border-radius: var(--radius-sm);
+  background: var(--neutral-bg);
+  animation: claude-pulse 1.4s ease-in-out infinite; /* design-ok: Puls-Dauer aus dem Design */
+}
+
+.claude-consent-skeleton > span[aria-hidden]:nth-child(1) { height: 72px; }
+.claude-consent-skeleton > span[aria-hidden]:nth-child(2) { height: 120px; }
+.claude-consent-skeleton > span[aria-hidden]:nth-child(3) { width: 70%; }
+.claude-consent-skeleton > span[aria-hidden]:nth-child(4) { width: 50%; }
+
+.claude-consent-skeleton-text {
+  color: var(--muted);
+  font-size: var(--text-base);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .claude-consent-skeleton > span[aria-hidden] {
+    animation: none;
+  }
+}
+
+.claude-consent-banner {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: 14px var(--space-4); /* design-ok: Hinweis-Innenabstand aus dem Design */
+  border-radius: var(--radius-md);
+  line-height: 1.5;
+}
+
+.claude-consent-banner svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.claude-consent-banner > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.claude-consent-banner-danger {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+
+.claude-consent-banner-warning {
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+
+.claude-consent-banner-neutral {
+  background: var(--neutral-bg);
+  color: var(--text);
+}
+
+.claude-consent-promises {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claude-consent-promises > li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  text-align: center;
+}
+
+.claude-consent-promise-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+
+.claude-consent-promise-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.claude-consent-promise-text strong {
+  font-size: var(--text-base);
+}
+
+.claude-consent-promise-text span {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.claude-consent-choices {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.claude-consent-choices > legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 600;
+}
+
+.claude-consent-choice {
+  min-height: 60px;
+  align-items: center;
+  padding: var(--space-3) 14px; /* design-ok: Kachel-Innenabstand aus dem Design */
+}
+
+.claude-consent-choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.claude-consent-choice-text {
+  display: grid;
+  gap: 2px;
+}
+
+.claude-consent-choice-text strong {
+  font-size: var(--text-md);
+}
+
+.claude-consent-choice-text span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.claude-consent-grant {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.claude-consent-grant-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px; /* design-ok: Abstand aus dem Design */
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px var(--space-4); /* design-ok: Kopf-Innenabstand aus dem Design */
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.claude-consent-grant-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.claude-consent-grant-name strong {
+  font-size: var(--text-lg);
+}
+
+.claude-consent-until {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px; /* design-ok: Icon-Abstand */
+  padding: 5px 10px; /* design-ok: kompaktes Etikett */
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.claude-consent-area + .claude-consent-area {
+  border-top: 1px solid var(--border);
+}
+
+.claude-consent-area-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 14px var(--space-4); /* design-ok: Zeilen-Innenabstand aus dem Design */
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.claude-consent-area-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px; /* design-ok: Icon-Kachel aus dem Design */
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.claude-consent-area-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.claude-consent-area-text strong {
+  font-size: var(--text-md);
+}
+
+.claude-consent-area-text span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.claude-consent-chevron {
+  display: flex;
+  flex: none;
+  color: var(--muted);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.claude-consent-chevron-open {
+  transform: rotate(180deg);
+}
+
+.claude-consent-area-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 7px; /* design-ok: Zeilenabstand aus dem Design */
+  margin: 0;
+  padding: 0 var(--space-4) 14px 64px; /* design-ok: bündig unter dem Bereichsnamen */
+  list-style: none;
+}
+
+.claude-consent-area-lines li {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--text);
+  font-size: var(--text-base);
+  line-height: 1.45;
+}
+
+.claude-consent-area-lines svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.claude-consent-line-ok svg {
+  color: var(--success-fg);
+}
+
+.claude-consent-revoke {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.claude-consent-info {
+  display: flex;
+  gap: 10px; /* design-ok: Icon-Abstand aus dem Design */
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+.claude-consent-info svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.claude-consent-redirect {
+  display: flex;
+  align-items: center;
+  gap: 10px; /* design-ok: Icon-Abstand aus dem Design */
+  margin: 0;
+  padding: 10px var(--space-3); /* design-ok: Zeile aus dem Design */
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.claude-consent-redirect > span {
+  flex: 1;
+}
+
+.claude-consent-host {
+  color: var(--text);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.claude-consent-actions {
+  display: flex;
+  gap: 10px; /* design-ok: Knopfabstand aus dem Design */
+  justify-content: flex-end;
+  padding-top: var(--space-1);
+}
+
+.claude-consent-approve {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px; /* design-ok: Abstand Spinner/Text */
+  min-width: 150px;
+}
+
+.claude-consent-spinner {
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 2.5px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: claude-spin 0.8s linear infinite; /* design-ok: Drehdauer, keine Übergangsdauer */
+}
+
+@keyframes claude-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .claude-consent-spinner {
+    animation: none;
+  }
+}
+
+/* Smartphone: ganze Fläche, Zusagen als Liste, Aktionen fest unten (gross: Verbinden oben) */
+@media (max-width: 640px) {
+  .claude-consent-stage {
+    padding: 0;
+    background: var(--panel);
+  }
+
+  .claude-consent-card {
+    width: 100%;
+    margin: 0;
+    gap: 18px; /* design-ok: Abstand aus dem Design */
+    padding: var(--space-5) 20px 0; /* design-ok: Rand aus dem Design */
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .claude-consent-heading h1 {
+    font-size: var(--text-2xl);
+  }
+
+  .claude-consent-promises {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-1) 14px; /* design-ok: Listen-Innenabstand aus dem Design */
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg);
+  }
+
+  .claude-consent-promises > li {
+    flex-direction: row;
+    padding: var(--space-2) 0;
+    border: 0;
+    background: none;
+    text-align: left;
   }
 
   .claude-consent-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
     flex-direction: column-reverse;
-    align-items: stretch;
+    gap: 6px; /* design-ok: Abstand aus dem Design */
+    margin: 0 -20px; /* design-ok: an den Kartenrand gekoppelt */
+    padding: var(--space-3) 20px calc(var(--space-5) + env(safe-area-inset-bottom)); /* design-ok: an den Kartenrand gekoppelt */
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+  }
+
+  .claude-consent-actions > * {
+    width: 100%;
+  }
+
+  .claude-consent-actions .button-secondary {
+    --button-bg: transparent;
+    border-color: transparent;
   }
 }

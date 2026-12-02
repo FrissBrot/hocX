@@ -77,6 +77,7 @@ ALLOWED = {
     "claude_access.list_my_connections": "eigene Claude-Verbindungen",
     "claude_access.revoke_my_connection": "eigene Claude-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug)",
     "claude_access.get_my_connection_log": "Zugriffsprotokoll der eigenen Claude-Verbindung",
+    "claude_access.get_my_connection_status": "Zustand der eigenen Claude-Verbindung (Assistent wartet auf Claude); Rate-Limit",
     "claude_access.inspect_consent": "Zustimmungsseite: zeigt nur eigene vorbereitete Verbindungen; Rate-Limit",
     "claude_access.deny_consent": "Zustimmung ablehnen (gibt nichts frei); Rate-Limit",
     # Prüfung im Service (dort mit require_permission, Tests in test_user_service.py usw.).

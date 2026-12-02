@@ -32,14 +32,15 @@ class ListArgs:
 def _base(db: Session, principal: Principal):
     """Alle Protokolle, die die Verbindung zeigt - als Select (ohne Sortierung/Paging)."""
     filters = principal.config.protocols
-    if filters is None or principal.area_denial("protocols") is not None:
+    # 1.11: ohne Freigabe (Vorlagen oder «alle») zeigt der Bereich nichts
+    if filters is None or not filters.has_release() or principal.area_denial("protocols") is not None:
         return None
     scope = AccessService().protocol_read_scope(db, principal.user)
     statement = select(Protocol).where(Protocol.tenant_id == principal.tenant_id, Protocol.status == FINAL_PROTOCOL_STATUS)
     if scope is not None:
         # Ohne meetings.read_drafts ist scope nie None; sonst gilt die Regel der App (final/assigned/none)
         statement = statement.where(scope.readable(Protocol.id))
-    if filters.template_ids:
+    if not filters.all_templates:
         statement = statement.where(Protocol.template_id.in_(
             select(Template.id).where(Template.public_id.in_(filters.template_ids), Template.tenant_id == principal.tenant_id)))
     if filters.date_from is not None:

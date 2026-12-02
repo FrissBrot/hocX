@@ -21,6 +21,7 @@ export function ClaudeSwitch({
   help,
   note,
   disabled,
+  locked,
 }: {
   checked: boolean;
   onChange: (value: boolean) => void;
@@ -28,10 +29,29 @@ export function ClaudeSwitch({
   help?: string;
   note?: string;
   disabled?: boolean;
+  /** Vorgabe der Organisation (z. B. «Immer»/«Aus»): statt des Schalters ein Schloss mit diesem Wort */
+  locked?: string;
 }) {
   const helpId = useId();
   const noteId = useId();
   const describedBy = [help ? helpId : null, note ? noteId : null].filter(Boolean).join(" ");
+  if (locked) {
+    return (
+      <div className="claude-switch claude-switch-locked">
+        <span className="share-metadata-text">
+          <span>{label}</span>
+          {help ? <span className="field-help">{help}</span> : null}
+          {note ? <span className="field-help">{note}</span> : null}
+        </span>
+        <span className="claude-switch-lock">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3" />
+          </svg>
+          {locked}
+        </span>
+      </div>
+    );
+  }
   return (
     <label className="share-metadata-option claude-switch">
       <input
@@ -100,69 +120,89 @@ export function useSourceLabel() {
   return (code: string) => (t.has(`sources.${code}`) ? t(`sources.${code}`) : code);
 }
 
+export type SummaryBlock = { area: ClaudeArea; lines: string[] };
+
+/**
+ * Filter einer Verbindung in Worten, je Bereich eine Liste von Zeilen (Zusammenfassung im
+ * Assistenten, Zustimmung, Verein). Keine Objekt-IDs (Entscheid 4).
+ */
+export function useSummaryBlocks(): (summary: ClaudeConfigSummary) => SummaryBlock[] {
+  const t = useTranslations("claudeAccess");
+  const sourceLabel = useSourceLabel();
+  return (summary) => {
+    const blocks: Array<{ area: ClaudeArea; lines: string[] }> = [];
+    if (summary.protocols) {
+      const p = summary.protocols;
+      const lines = [t("summary.onlyFinal")];
+      // 1.11: nur ausdrücklich «alle» heisst alle; ohne Auswahl gibt der Bereich nichts frei
+      lines.push(p.all_templates ? t("summary.allTemplates") : p.templates.length > 0 ? t("summary.templates", { names: p.templates.join(", ") }) : t("summary.nothingReleased"));
+      const range = rangeText(t, p.date_from, p.date_to);
+      if (range) lines.push(range);
+      lines.push(p.mask_names ? t("summary.masked") : t("summary.unmasked"));
+      blocks.push({ area: "protocols", lines });
+    }
+    if (summary.photos) {
+      const f = summary.photos;
+      const lines: string[] = [];
+      if (f.all_photos) lines.push(t("summary.allPhotos"));
+      if (!f.all_photos && f.albums.length > 0) lines.push(t("summary.albums", { names: f.albums.join(", ") }));
+      if (f.sources.length > 0) lines.push(t("summary.sources", { names: f.sources.map(sourceLabel).join(", ") }));
+      if (f.tags_any.length > 0) lines.push(t("summary.tags", { names: f.tags_any.join(", ") }));
+      const range = rangeText(t, f.date_from, f.date_to);
+      if (range) lines.push(range);
+      if (!f.all_photos && f.selected_photo_count > 0) lines.push(t("summary.photoCount", { count: f.selected_photo_count }));
+      if (!f.all_photos && f.albums.length === 0 && f.selected_photo_count === 0) lines.unshift(t("summary.nothingReleased"));
+      lines.push(f.allow_originals ? t("summary.originals") : t("summary.previewOnly"));
+      blocks.push({ area: "photos", lines });
+    }
+    if (summary.files) {
+      const d = summary.files;
+      const lines = [t("summary.textOnly")];
+      if (d.all_files) lines.push(t("summary.allFiles"));
+      else if (d.selected_file_count > 0) lines.push(t("summary.fileCount", { count: d.selected_file_count }));
+      else lines.push(t("summary.nothingReleased"));
+      lines.push(d.sources.length > 0 ? t("summary.sources", { names: d.sources.map(sourceLabel).join(", ") }) : t("summary.defaultFileSources"));
+      if (d.tags_any.length > 0) lines.push(t("summary.tags", { names: d.tags_any.join(", ") }));
+      const range = rangeText(t, d.date_from, d.date_to);
+      if (range) lines.push(range);
+      lines.push(d.mask_names ? t("summary.masked") : t("summary.unmasked"));
+      blocks.push({ area: "files", lines });
+    }
+    if (summary.submissions) {
+      const a = summary.submissions;
+      const lines = [a.assignments.length > 0 ? t("summary.assignments", { names: a.assignments.join(", ") }) : t("summary.noAssignments")];
+      lines.push(a.mask_names ? t("summary.masked") : t("summary.unmasked"));
+      blocks.push({ area: "submissions", lines });
+    }
+    if (summary.todos) {
+      const p = summary.todos;
+      const lines = [p.only_open ? t("summary.onlyOpen") : t("summary.allTodos"), t("summary.noFines")];
+      if (p.all_todos) lines.unshift(t("summary.allTodosRelease"));
+      if (p.only_mine) lines.push(t("summary.onlyMine"));
+      if (p.tags_any.length > 0) lines.push(t("summary.tags", { names: p.tags_any.join(", ") }));
+      if (!p.all_todos && !p.only_mine && p.tags_any.length === 0) lines.unshift(t("summary.nothingReleased"));
+      lines.push(p.mask_names ? t("summary.masked") : t("summary.unmasked"));
+      blocks.push({ area: "todos", lines });
+    }
+    if (summary.events) {
+      const e = summary.events;
+      const lines = [t("summary.noPeopleLists")];
+      if (e.all_events) lines.unshift(t("summary.allEvents"));
+      else if (e.tags_any.length > 0) lines.unshift(t("summary.tags", { names: e.tags_any.join(", ") }));
+      else lines.unshift(t("summary.nothingReleased"));
+      const range = rangeText(t, e.date_from, e.date_to);
+      if (range) lines.push(range);
+      lines.push(e.mask_names ? t("summary.masked") : t("summary.unmasked"));
+      blocks.push({ area: "events", lines });
+    }
+    return blocks;
+  };
+}
+
 /** Filter einer Verbindung in Worten, je Bereich eine Liste. Keine Objekt-IDs (Entscheid 4). */
 export function ConfigSummaryList({ summary, compact = false }: { summary: ClaudeConfigSummary; compact?: boolean }) {
   const t = useTranslations("claudeAccess");
-  const sourceLabel = useSourceLabel();
-  const blocks: Array<{ area: ClaudeArea; lines: string[] }> = [];
-  if (summary.protocols) {
-    const p = summary.protocols;
-    const lines = [t("summary.onlyFinal")];
-    lines.push(p.templates.length > 0 ? t("summary.templates", { names: p.templates.join(", ") }) : t("summary.allTemplates"));
-    const range = rangeText(t, p.date_from, p.date_to);
-    if (range) lines.push(range);
-    lines.push(p.mask_names ? t("summary.masked") : t("summary.unmasked"));
-    blocks.push({ area: "protocols", lines });
-  }
-  if (summary.photos) {
-    const f = summary.photos;
-    const lines: string[] = [];
-    if (f.albums.length > 0) lines.push(t("summary.albums", { names: f.albums.join(", ") }));
-    if (f.sources.length > 0) lines.push(t("summary.sources", { names: f.sources.map(sourceLabel).join(", ") }));
-    if (f.tags_any.length > 0) lines.push(t("summary.tags", { names: f.tags_any.join(", ") }));
-    const range = rangeText(t, f.date_from, f.date_to);
-    if (range) lines.push(range);
-    if (f.selected_photo_count > 0) lines.push(t("summary.photoCount", { count: f.selected_photo_count }));
-    if (f.albums.length === 0 && f.selected_photo_count === 0 && f.sources.length === 0 && f.tags_any.length === 0 && !f.date_from && !f.date_to) {
-      lines.unshift(t("summary.allPhotos"));
-    }
-    lines.push(f.allow_originals ? t("summary.originals") : t("summary.previewOnly"));
-    blocks.push({ area: "photos", lines });
-  }
-  if (summary.files) {
-    const d = summary.files;
-    const lines = [t("summary.textOnly")];
-    if (d.selected_file_count > 0) lines.push(t("summary.fileCount", { count: d.selected_file_count }));
-    lines.push(t("summary.sources", { names: d.sources.map(sourceLabel).join(", ") }));
-    if (d.tags_any.length > 0) lines.push(t("summary.tags", { names: d.tags_any.join(", ") }));
-    const range = rangeText(t, d.date_from, d.date_to);
-    if (range) lines.push(range);
-    lines.push(d.mask_names ? t("summary.masked") : t("summary.unmasked"));
-    blocks.push({ area: "files", lines });
-  }
-  if (summary.submissions) {
-    const a = summary.submissions;
-    const lines = [a.assignments.length > 0 ? t("summary.assignments", { names: a.assignments.join(", ") }) : t("summary.noAssignments")];
-    lines.push(a.mask_names ? t("summary.masked") : t("summary.unmasked"));
-    blocks.push({ area: "submissions", lines });
-  }
-  if (summary.todos) {
-    const p = summary.todos;
-    const lines = [p.only_open ? t("summary.onlyOpen") : t("summary.allTodos"), t("summary.noFines")];
-    if (p.only_mine) lines.push(t("summary.onlyMine"));
-    if (p.tags_any.length > 0) lines.push(t("summary.tags", { names: p.tags_any.join(", ") }));
-    lines.push(p.mask_names ? t("summary.masked") : t("summary.unmasked"));
-    blocks.push({ area: "todos", lines });
-  }
-  if (summary.events) {
-    const e = summary.events;
-    const lines = [t("summary.noPeopleLists")];
-    const range = rangeText(t, e.date_from, e.date_to);
-    if (range) lines.push(range);
-    if (e.tags_any.length > 0) lines.push(t("summary.tags", { names: e.tags_any.join(", ") }));
-    lines.push(e.mask_names ? t("summary.masked") : t("summary.unmasked"));
-    blocks.push({ area: "events", lines });
-  }
+  const blocks = useSummaryBlocks()(summary);
   if (blocks.length === 0) return <p className="muted">{t("summary.noAreas")}</p>;
   return (
     <dl className={compact ? "claude-summary claude-summary-compact" : "claude-summary"}>
