@@ -8,6 +8,8 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.10.2] - 2026-12-02
+
 ### Wichtig beim Update
 
 - **Admin-Konsole nach dem Update von 1.9.0:** Seit 1.9.1 nahm das Admin-Gate die Sitzungsprüfung des
