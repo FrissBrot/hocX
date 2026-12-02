@@ -34,7 +34,7 @@ describe("AdminLegal (Plattform-Admin › Rechtliches)", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Rechtliches" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /Auftragsbearbeitungsvertrag/ }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("tab", { name: /Unterauftragsbearbeiter/ }).textContent).toContain("1");
+    expect(screen.getByRole("tab", { name: /Beigezogene Dienstleister/ }).textContent).toContain("1");
     expect(screen.getByRole("link", { name: "Datenschutzerklärung" }).getAttribute("href")).toBe("/website/privacy");
     expect(screen.getByRole("link", { name: "Nutzungsbedingungen" }).getAttribute("href")).toBe("/website/terms");
   });

@@ -294,14 +294,14 @@
         "problem": "Cloud import: client secret expiring or imports stuck"
       },
       "subprocessors": {
-        "title": "Subprocessors",
+        "title": "Engaged service providers",
         "detail": "{count, number} entries in the public list",
-        "problem": "List of subprocessors is empty"
+        "problem": "List of engaged service providers is empty"
       },
       "subprocessor_notice": {
-        "title": "Subprocessors: notice",
+        "title": "Engaged service providers: notice",
         "detail": "Organisations informed about the current state of the list",
-        "problem": "List of subprocessors changed, organisations not yet informed"
+        "problem": "List of engaged service providers changed, organisations not yet informed"
       },
       "video_queue": {
         "title": "Video processing",
@@ -2041,7 +2041,7 @@
       "cloud_import_done": "File import finished",
       "cloud_import_failed": "File import interrupted",
       "integration_paused": "External source paused",
-      "platform_subprocessors_changed": "Subprocessors changed",
+      "platform_subprocessors_changed": "Engaged service providers changed",
       "platform_dpa_published": "New version of the data processing agreement",
       "platform_privacy_breach": "Data breach notification",
       "claude_connection_created": "Claude access: new connection",
@@ -2422,7 +2422,7 @@
   },
   "subprocessors": {
     "title": "Public list",
-    "publicHint": "Appears unchanged on the public «Subprocessors» page.",
+    "publicHint": "Appears unchanged on the public list of engaged service providers.",
     "changedAt": "As of {date}.",
     "neverChanged": "The list has never been maintained.",
     "publicPage": "Public page",
@@ -2453,8 +2453,8 @@
       "text": "Only service providers that process personal data of the organisations on our behalf. The entries are public – do not enter internal details or personal data. The system status warns as long as the list is empty or organisations have not been informed after a change."
     },
     "form": {
-      "createTitle": "Add subprocessor",
-      "editTitle": "Edit subprocessor",
+      "createTitle": "Add engaged service provider",
+      "editTitle": "Edit engaged service provider",
       "notifyHint": "Publicly visible. Do not enter personal data or internal details. Afterwards, inform the organisations with «Inform organisations».",
       "countryHelp": "Country of the registered office and, if different, place of processing.",
       "orderHelp": "Smaller numbers appear higher up.",
@@ -2463,7 +2463,7 @@
     "notice": {
       "open": "Inform organisations",
       "title": "Inform organisations",
-      "description": "Sends the admins of all organisations an email about the change in subprocessors, with a link to the public list.",
+      "description": "Sends the admins of all organisations an email about the change in engaged service providers, with a link to the public list.",
       "kpis": "Recipients and changes",
       "recipients": "Recipients",
       "recipientsValue": "{count, plural, one {# admin} other {# admins}}",
@@ -2542,16 +2542,16 @@
   },
   "legal": {
     "title": "Legal",
-    "description": "Data processing agreement and subprocessors. Organisations only see published versions and accept them in their privacy settings.",
+    "description": "Data processing agreement and engaged service providers. Organisations only see published versions and accept them in their privacy settings.",
     "tabs": {
       "avv": "Data processing agreement",
-      "sub": "Subprocessors"
+      "sub": "Engaged service providers"
     },
     "website": {
       "text": "The website's privacy policy and terms of use are maintained in the repository, not here.",
       "privacy": "Privacy policy",
       "terms": "Terms of use",
-      "subprocessors": "Public list of subprocessors"
+      "subprocessors": "Public list of engaged service providers"
     }
   },
   "bulk": {
@@ -2735,7 +2735,7 @@
       "security_incident": "Security incident (console)",
       "tenant": "Report by an organisation",
       "data_subject": "Report by a person concerned",
-      "subprocessor": "Subprocessor",
+      "subprocessor": "Engaged service provider",
       "third_party": "Third party",
       "internal": "Internal finding",
       "other": "Other"

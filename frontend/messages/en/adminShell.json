@@ -56,7 +56,7 @@
     "settingsIntegrations": "SMTP ntfy S3 captcha ClamAV Docker backup",
     "settingsSystem": "version environment migration database domains catalogue",
     "cloudImports": "import OneDrive SharePoint cloud ZIP Takeout",
-    "legal": "DPA data processing agreement subprocessors privacy",
+    "legal": "DPA data processing agreement engaged service providers subprocessors privacy",
     "claudeAccess": "Claude AI MCP connector Anthropic kill switch",
     "privacyBreaches": "register data breach incident notification FDPIC GDPR Art. 33",
     "storageUsage": "storage capacity sold quota runway forecast costs S3"

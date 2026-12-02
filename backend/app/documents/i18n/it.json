@@ -671,7 +671,7 @@
       "dpaSubject": "hocX: contratto di trattamento dei dati versione {version}",
       "dpaValidFrom": "Valida dal {date}.",
       "mandatory": "Comunicazione obbligatoria all’amministrazione dell’organizzazione, non disattivabile.",
-      "subprocessorsBody": "Il gestore di hocX informa di una modifica dell'elenco dei sub-responsabili del trattamento. Sono i fornitori che partecipano al trattamento dei dati di {tenant}.",
+      "subprocessorsBody": "Il gestore di hocX informa di una modifica dell'elenco dei fornitori incaricati. Sono i fornitori che partecipano al trattamento dei dati di {tenant}.",
       "subprocessorsButton": "Visualizza l'elenco",
       "subprocessorsChangesHeading": "Cosa cambia · {counts}",
       "subprocessorsCount": {
@@ -691,7 +691,7 @@
         "new": "Nuovo",
         "removed": "Eliminato"
       },
-      "subprocessorsSubject": "hocX: modifica dei sub-responsabili"
+      "subprocessorsSubject": "hocX: modifica dei fornitori incaricati"
     },
     "security": {
       "emailChanged": "E-mail di accesso modificata ({at})",
@@ -769,7 +769,7 @@
       "setupReminder": "Completa la configurazione",
       "submissionDone": "Consegna ricevuta",
       "submissionWithdrawn": "Consegna ritirata",
-      "subprocessorsChanged": "Modifica dei sub-responsabili",
+      "subprocessorsChanged": "Modifica dei fornitori incaricati",
       "test": "E-mail di prova",
       "todosNew": "Nuove attività per te"
     },

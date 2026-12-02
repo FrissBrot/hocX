@@ -7,6 +7,8 @@ import {
   eventExportParams,
   initialEventExportFilter,
   matchesEventFilter,
+  pageSetsCycle,
+  primaryCycleSelection,
   selectedPeriods,
   type EventExportFilter,
 } from "./event-export-filter";
@@ -100,5 +102,17 @@ describe("initialEventExportFilter", () => {
         exclude_ids: ["e1"],
       },
     });
+  });
+
+  it("wählt ohne Zyklus der Seite die aktuelle Periode des Hauptzyklus (Einrichtung 1.11)", () => {
+    const configs = [{ id: "a", is_primary: false }, { id: "b", is_primary: true }];
+    expect(initialEventExportFilter({}, configs).cycle).toBe("b|0");
+    expect(initialEventExportFilter({}, []).cycle).toBe("");
+    // Die Seite hat «alle Perioden» bzw. einen Zyklus gesetzt: das gilt
+    expect(initialEventExportFilter({ cycle: "" }, configs).cycle).toBe("");
+    expect(initialEventExportFilter({ cycle: "a" }, configs).cycle).toBe("a|0");
+    expect(pageSetsCycle({})).toBe(false);
+    expect(pageSetsCycle({ cycle: "" })).toBe(true);
+    expect(primaryCycleSelection([{ id: "x", is_primary: false }])).toBe("x|0");
   });
 });

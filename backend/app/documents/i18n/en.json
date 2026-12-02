@@ -671,7 +671,7 @@
       "dpaSubject": "hocX: data processing agreement version {version}",
       "dpaValidFrom": "Valid from {date}.",
       "mandatory": "Mandatory notice to the organisation's administrators; it cannot be turned off.",
-      "subprocessorsBody": "The operator of hocX informs you of a change to the list of subprocessors. These are the service providers involved in processing the data of {tenant}.",
+      "subprocessorsBody": "The operator of hocX informs you of a change to the list of engaged service providers. These are the service providers involved in processing the data of {tenant}.",
       "subprocessorsButton": "View list",
       "subprocessorsChangesHeading": "What changes · {counts}",
       "subprocessorsCount": {
@@ -691,7 +691,7 @@
         "new": "New",
         "removed": "Removed"
       },
-      "subprocessorsSubject": "hocX: change to the subprocessors"
+      "subprocessorsSubject": "hocX: change to the engaged service providers"
     },
     "security": {
       "emailChanged": "Login email changed ({at})",
@@ -769,7 +769,7 @@
       "setupReminder": "Finish your setup",
       "submissionDone": "Submission received",
       "submissionWithdrawn": "Submission withdrawn",
-      "subprocessorsChanged": "Change to the subprocessors",
+      "subprocessorsChanged": "Change to the engaged service providers",
       "test": "Test email",
       "todosNew": "New to-dos for you"
     },

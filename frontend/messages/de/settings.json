@@ -66,7 +66,7 @@
         },
         "platform_notices": {
           "label": "Vertrag, Rechnungen und Datenschutz",
-          "hint": "Neue AVV-Version, Zahlungserinnerungen, Änderungen bei Unterauftragsbearbeitern. Per E-Mail immer."
+          "hint": "Neue AVV-Version, Zahlungserinnerungen, Änderungen bei beigezogenen Dienstleistern. Per E-Mail immer."
         },
         "storage_alerts": {
           "label": "Speicher",
@@ -331,7 +331,7 @@
     },
     "subprocessors": {
       "kicker": "Mitteilung des Betreibers · {date}",
-      "title": "Neue Liste der Unterauftragsbearbeiter",
+      "title": "Neue Liste der beigezogenen Dienstleister",
       "lead": "Diese Dienstleister helfen hocX beim Betrieb und bearbeiten dabei Daten von <strong>{tenant}</strong>. Die Liste ändert sich. Du musst nichts tun.",
       "factEffective": "Gilt ab",
       "factAffects": "Betrifft",

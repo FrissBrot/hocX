@@ -896,7 +896,7 @@
       "to": "Bis",
       "cycle": "Jahreszyklus",
       "cycleAll": "Alle Perioden",
-      "cycleCurrentAll": "Aktuelle Periode aller Zyklen",
+      "cycleCurrentAll": "Aktuelle Periode aller Jahreszyklen",
       "cycleCurrent": "{name} (aktuell)",
       "tags": "Tags",
       "allTags": "Alle Tags",

@@ -294,14 +294,14 @@
         "problem": "Cloud-Import: Client-Secret läuft ab oder Importe hängen"
       },
       "subprocessors": {
-        "title": "Unterauftragsbearbeiter",
+        "title": "Beigezogene Dienstleister",
         "detail": "{count, number} Einträge in der öffentlichen Liste",
-        "problem": "Liste der Unterauftragsbearbeiter ist leer"
+        "problem": "Liste der beigezogenen Dienstleister ist leer"
       },
       "subprocessor_notice": {
-        "title": "Unterauftragsbearbeiter: Information",
+        "title": "Beigezogene Dienstleister: Information",
         "detail": "Vereine über den aktuellen Stand der Liste informiert",
-        "problem": "Liste der Unterauftragsbearbeiter geändert, Vereine noch nicht informiert"
+        "problem": "Liste der beigezogenen Dienstleister geändert, Vereine noch nicht informiert"
       },
       "video_queue": {
         "title": "Video-Verarbeitung",
@@ -2041,7 +2041,7 @@
       "cloud_import_done": "Datei-Import abgeschlossen",
       "cloud_import_failed": "Datei-Import unterbrochen",
       "integration_paused": "Externe Quelle pausiert",
-      "platform_subprocessors_changed": "Unterauftragsbearbeiter geändert",
+      "platform_subprocessors_changed": "Beigezogene Dienstleister geändert",
       "platform_dpa_published": "Neue Version des Auftragsbearbeitungsvertrags",
       "platform_privacy_breach": "Meldung einer Datenschutzverletzung",
       "claude_connection_created": "Claude-Zugriff: neue Verbindung",
@@ -2422,7 +2422,7 @@
   },
   "subprocessors": {
     "title": "Öffentliche Liste",
-    "publicHint": "Erscheint unverändert auf der öffentlichen Seite «Unterauftragsbearbeiter».",
+    "publicHint": "Erscheint unverändert auf der öffentlichen Liste der beigezogenen Dienstleister.",
     "changedAt": "Stand: {date}.",
     "neverChanged": "Die Liste wurde noch nie gepflegt.",
     "publicPage": "Öffentliche Seite",
@@ -2453,8 +2453,8 @@
       "text": "Nur Dienstleister, die in unserem Auftrag Personendaten der Organisationen bearbeiten. Die Einträge sind öffentlich – keine internen Angaben oder Personendaten eintragen. Der Systemstatus warnt, solange die Liste leer ist oder Organisationen nach einer Änderung nicht informiert wurden."
     },
     "form": {
-      "createTitle": "Unterauftragsbearbeiter hinzufügen",
-      "editTitle": "Unterauftragsbearbeiter bearbeiten",
+      "createTitle": "Beigezogenen Dienstleister hinzufügen",
+      "editTitle": "Beigezogenen Dienstleister bearbeiten",
       "notifyHint": "Öffentlich sichtbar. Keine Personendaten und keine internen Angaben eintragen. Die Organisationen informierst du danach mit «Organisationen informieren».",
       "countryHelp": "Staat des Sitzes und, falls abweichend, Ort der Bearbeitung.",
       "orderHelp": "Kleinere Zahl steht weiter oben.",
@@ -2463,7 +2463,7 @@
     "notice": {
       "open": "Organisationen informieren",
       "title": "Organisationen informieren",
-      "description": "Schickt den Admins aller Organisationen eine E-Mail über die Änderung bei den Unterauftragsbearbeitern, mit Link zur öffentlichen Liste.",
+      "description": "Schickt den Admins aller Organisationen eine E-Mail über die Änderung bei den beigezogenen Dienstleistern, mit Link zur öffentlichen Liste.",
       "kpis": "Empfänger und Änderungen",
       "recipients": "Empfänger",
       "recipientsValue": "{count, plural, one {# Admin} other {# Admins}}",
@@ -2542,16 +2542,16 @@
   },
   "legal": {
     "title": "Rechtliches",
-    "description": "Auftragsbearbeitungsvertrag und Unterauftragsbearbeiter. Organisationen sehen nur veröffentlichte Versionen und nehmen sie in ihren Datenschutz-Einstellungen an.",
+    "description": "Auftragsbearbeitungsvertrag und beigezogene Dienstleister. Organisationen sehen nur veröffentlichte Versionen und nehmen sie in ihren Datenschutz-Einstellungen an.",
     "tabs": {
       "avv": "Auftragsbearbeitungsvertrag",
-      "sub": "Unterauftragsbearbeiter"
+      "sub": "Beigezogene Dienstleister"
     },
     "website": {
       "text": "Datenschutzerklärung und Nutzungsbedingungen der Website werden im Repository gepflegt, nicht hier.",
       "privacy": "Datenschutzerklärung",
       "terms": "Nutzungsbedingungen",
-      "subprocessors": "Öffentliche Liste der Unterauftragsbearbeiter"
+      "subprocessors": "Öffentliche Liste der beigezogenen Dienstleister"
     }
   },
   "bulk": {
@@ -2735,7 +2735,7 @@
       "security_incident": "Sicherheitsvorfall (Konsole)",
       "tenant": "Meldung einer Organisation",
       "data_subject": "Meldung einer betroffenen Person",
-      "subprocessor": "Unterauftragsbearbeiter",
+      "subprocessor": "Beigezogener Dienstleister",
       "third_party": "Dritte",
       "internal": "Interne Feststellung",
       "other": "Andere"

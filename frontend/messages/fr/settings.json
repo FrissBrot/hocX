@@ -66,7 +66,7 @@
         },
         "platform_notices": {
           "label": "Contrat, factures et protection des données",
-          "hint": "Nouvelle version du contrat de sous-traitance, rappels de paiement, changements de sous-traitants. Toujours par e-mail."
+          "hint": "Nouvelle version du contrat de sous-traitance, rappels de paiement, changements de prestataires mandatés. Toujours par e-mail."
         },
         "storage_alerts": {
           "label": "Stockage",
@@ -331,7 +331,7 @@
     },
     "subprocessors": {
       "kicker": "Communication de l’exploitant · {date}",
-      "title": "Nouvelle liste des sous-traitants ultérieurs",
+      "title": "Nouvelle liste des prestataires mandatés",
       "lead": "Ces prestataires aident à exploiter hocX et traitent à cette occasion des données de <strong>{tenant}</strong>. La liste change. Tu n’as rien à faire.",
       "factEffective": "En vigueur dès",
       "factAffects": "Concerne",

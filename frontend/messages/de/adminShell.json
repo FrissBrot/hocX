@@ -56,7 +56,7 @@
     "settingsIntegrations": "SMTP ntfy S3 Captcha ClamAV Docker Backup",
     "settingsSystem": "Version Umgebung Migration Datenbank Domains Katalog",
     "cloudImports": "Import OneDrive SharePoint Cloud ZIP Takeout",
-    "legal": "AVV Auftragsbearbeitung Vertrag Unterauftragsbearbeiter Datenschutz DPA",
+    "legal": "AVV Auftragsbearbeitung Vertrag beigezogene Dienstleister Unterauftragsbearbeiter Datenschutz DPA",
     "claudeAccess": "Claude KI MCP Connector Anthropic Notschalter",
     "privacyBreaches": "Verzeichnis Datenschutzverletzung Vorfall Meldung EDÖB DSGVO Art. 33 Datenpanne",
     "storageUsage": "Speicher Kapazität verkauft Kontingent Reichweite Prognose Kosten S3"

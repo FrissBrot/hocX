@@ -2,14 +2,14 @@ import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import { authFiles } from "./auth";
 
-// Mitteilung «Neue Liste der Unterauftragsbearbeiter» beim Öffnen (1.11, Design 2026-12-02).
+// Mitteilung «Neue Liste der beigezogenen Dienstleister» beim Öffnen (1.11, Design 2026-12-02).
 // Der Versand verlangt im Adminportal eine Passkey-Bestätigung; Diff-Logik, Rechte und Mail prüfen
 // die Backend-Tests (test_subprocessors_db.py). Hier zählt die Oberfläche: die Antwort von
 // /api/legal-notices wird vorgegeben, die Kenntnisnahme abgefangen und geprüft.
 // Screenshots Light/Dark × 1440/390 nach SUBPROC_SHOTS_DIR (sonst in den Testausgaben).
 
 const shotsDir = process.env.SUBPROC_SHOTS_DIR;
-const TITLE = "Neue Liste der Unterauftragsbearbeiter";
+const TITLE = "Neue Liste der beigezogenen Dienstleister";
 
 const notice = {
   id: "0193b2f0-0000-7000-8000-000000000001",
@@ -32,7 +32,7 @@ async function withNotice(page: Page, acks: string[]) {
   });
 }
 
-test.describe("Mitteilung zu den Unterauftragsbearbeitern", () => {
+test.describe("Mitteilung zu den beigezogenen Dienstleistern", () => {
   test.use({ storageState: authFiles.admin });
   test.setTimeout(240_000);
 

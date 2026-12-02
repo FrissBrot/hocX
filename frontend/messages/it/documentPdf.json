@@ -772,7 +772,7 @@
       "cloudImportDone": "Importazione di file completata",
       "cloudImportFailed": "Importazione di file interrotta",
       "incidentNotice": "Tentativi di accesso sospetti presso {tenant}",
-      "subprocessorsChanged": "Modifica dei sub-responsabili",
+      "subprocessorsChanged": "Modifica dei fornitori incaricati",
       "dpaPublished": "Nuova versione del contratto di trattamento dei dati",
       "privacyBreach": "Notifica di una violazione della sicurezza dei dati",
       "integrationPaused": "Connessione in pausa",
@@ -904,8 +904,8 @@
       "accountsOther": "{count} account interessati"
     },
     "platform": {
-      "subprocessorsSubject": "hocX: modifica dei sub-responsabili",
-      "subprocessorsBody": "Il gestore di hocX informa di una modifica dell'elenco dei sub-responsabili del trattamento. Sono i fornitori che partecipano al trattamento dei dati di {tenant}.",
+      "subprocessorsSubject": "hocX: modifica dei fornitori incaricati",
+      "subprocessorsBody": "Il gestore di hocX informa di una modifica dell'elenco dei fornitori incaricati. Sono i fornitori che partecipano al trattamento dei dati di {tenant}.",
       "subprocessorsHint": "Ricevi questa comunicazione perché gestisci le impostazioni dell'organizzazione. Ti preghiamo di consultare l'elenco; in caso di obiezioni rivolgiti al gestore.",
       "subprocessorsButton": "Visualizza l'elenco",
       "subprocessorsEffective": "La modifica vale dal {date}.",

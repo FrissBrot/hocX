@@ -66,7 +66,7 @@
         },
         "platform_notices": {
           "label": "Contract, invoices and privacy",
-          "hint": "New DPA version, payment reminders, changes to sub-processors. Always by email."
+          "hint": "New DPA version, payment reminders, changes to engaged service providers. Always by email."
         },
         "storage_alerts": {
           "label": "Storage",
@@ -331,7 +331,7 @@
     },
     "subprocessors": {
       "kicker": "Notice from the operator · {date}",
-      "title": "New list of subprocessors",
+      "title": "New list of engaged service providers",
       "lead": "These service providers help run hocX and process data of <strong>{tenant}</strong> in doing so. The list is changing. You don't need to do anything.",
       "factEffective": "Applies from",
       "factAffects": "Affects",

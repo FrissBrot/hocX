@@ -671,7 +671,7 @@
       "dpaSubject": "hocX: Auftragsbearbeitungsvertrag Version {version}",
       "dpaValidFrom": "Gültig ab {date}.",
       "mandatory": "Pflichtmitteilung an die Verwaltung der Organisation, nicht abschaltbar.",
-      "subprocessorsBody": "Der Betreiber von hocX informiert über eine Änderung der Liste der Unterauftragsbearbeiter. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
+      "subprocessorsBody": "Der Betreiber von hocX informiert über eine Änderung der Liste der beigezogenen Dienstleister. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
       "subprocessorsButton": "Liste ansehen",
       "subprocessorsChangesHeading": "Was sich ändert · {counts}",
       "subprocessorsCount": {
@@ -691,7 +691,7 @@
         "new": "Neu",
         "removed": "Entfällt"
       },
-      "subprocessorsSubject": "hocX: Änderung bei den Unterauftragsbearbeitern"
+      "subprocessorsSubject": "hocX: Änderung bei den beigezogenen Dienstleistern"
     },
     "security": {
       "emailChanged": "Login-E-Mail geändert ({at})",
@@ -769,7 +769,7 @@
       "setupReminder": "Einrichtung abschliessen",
       "submissionDone": "Abgabe eingegangen",
       "submissionWithdrawn": "Abgabe zurückgezogen",
-      "subprocessorsChanged": "Änderung bei den Unterauftragsbearbeitern",
+      "subprocessorsChanged": "Änderung bei den beigezogenen Dienstleistern",
       "test": "Test-E-Mail",
       "todosNew": "Neue Aufgaben für dich"
     },

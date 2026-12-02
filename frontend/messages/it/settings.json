@@ -66,7 +66,7 @@
         },
         "platform_notices": {
           "label": "Contratto, fatture e protezione dei dati",
-          "hint": "Nuova versione del contratto di trattamento, promemoria di pagamento, modifiche ai subresponsabili. Sempre via e-mail."
+          "hint": "Nuova versione del contratto di trattamento, promemoria di pagamento, modifiche ai fornitori incaricati. Sempre via e-mail."
         },
         "storage_alerts": {
           "label": "Spazio",
@@ -331,7 +331,7 @@
     },
     "subprocessors": {
       "kicker": "Comunicazione del gestore · {date}",
-      "title": "Nuovo elenco dei sub-responsabili",
+      "title": "Nuovo elenco dei fornitori incaricati",
       "lead": "Questi fornitori aiutano a gestire hocX e trattano così dati di <strong>{tenant}</strong>. L'elenco cambia. Non devi fare nulla.",
       "factEffective": "Valido dal",
       "factAffects": "Riguarda",

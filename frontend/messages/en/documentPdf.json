@@ -772,7 +772,7 @@
       "cloudImportDone": "File import finished",
       "cloudImportFailed": "File import interrupted",
       "incidentNotice": "Suspicious sign-in attempts at {tenant}",
-      "subprocessorsChanged": "Change to the subprocessors",
+      "subprocessorsChanged": "Change to the engaged service providers",
       "dpaPublished": "New version of the data processing agreement",
       "privacyBreach": "Notification of a personal data breach",
       "integrationPaused": "Connection paused",
@@ -904,8 +904,8 @@
       "accountsOther": "{count} affected accounts"
     },
     "platform": {
-      "subprocessorsSubject": "hocX: change to the subprocessors",
-      "subprocessorsBody": "The operator of hocX informs you of a change to the list of subprocessors. These are the service providers involved in processing the data of {tenant}.",
+      "subprocessorsSubject": "hocX: change to the engaged service providers",
+      "subprocessorsBody": "The operator of hocX informs you of a change to the list of engaged service providers. These are the service providers involved in processing the data of {tenant}.",
       "subprocessorsHint": "You receive this notice because you manage the organisation's settings. Please review the list; if you have objections, contact the operator.",
       "subprocessorsButton": "View list",
       "subprocessorsEffective": "The change applies from {date}.",

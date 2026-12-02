@@ -2,6 +2,7 @@
 // Server (backend/app/services/event_filter.py: event_matches_export_filter), damit Zähler, Liste
 // und Export (PDF, CSV, Excel, Kalender) übereinstimmen. Gesendet wird der Filter als Seitenkontext
 // `export_filter` (Schema: backend/app/documents/catalog.py::EventExportFilter).
+import { primaryCycleId } from "@/lib/cycles/primary";
 import { isHolidayEvent } from "@/lib/events/categories";
 import { getCycleYear } from "@/lib/utils/cycle";
 import type { CycleConfigSummary, EventSummary } from "@/types/api";
@@ -46,15 +47,30 @@ export type EventPageParams = {
 export const NO_TAG_PAGE_FILTER = "__no_tag__";
 export const HOLIDAY_PAGE_FILTER = "__holidays__";
 
-export function initialEventExportFilter(pageParams: Record<string, unknown> = {}): EventExportFilter {
+/** Die Seite hat keinen Zyklus übergeben (z. B. Jahreskalender): dann gilt der Hauptzyklus. */
+export function pageSetsCycle(pageParams: Record<string, unknown> = {}): boolean {
+  return typeof (pageParams as EventPageParams).cycle === "string";
+}
+
+/** Aktuelle Periode des Hauptzyklus (Einrichtung 1.11), "" ohne Jahreszyklus. */
+export function primaryCycleSelection(configs: readonly Pick<CycleConfigSummary, "id" | "is_primary">[]): string {
+  const id = primaryCycleId(configs);
+  return id ? `${id}|0` : "";
+}
+
+export function initialEventExportFilter(
+  pageParams: Record<string, unknown> = {},
+  configs: readonly Pick<CycleConfigSummary, "id" | "is_primary">[] = [],
+): EventExportFilter {
   const page = pageParams as EventPageParams;
   const tag = typeof page.tag === "string" ? page.tag : "all";
-  const cycle = typeof page.cycle === "string" ? page.cycle : "";
+  const cycle = typeof page.cycle === "string" ? page.cycle : null;
   return {
     range: page.time === "upcoming" || page.time === "past" ? page.time : "all",
     date_from: "",
     date_to: "",
-    cycle: cycle === "" ? "" : cycle === "all" ? CURRENT_CYCLES : `${cycle}|0`,
+    // Ohne Zyklus der Seite: aktuelle Periode des Hauptzyklus vorwählen (sobald die Zyklen geladen sind)
+    cycle: cycle === null ? primaryCycleSelection(configs) : cycle === "" ? "" : cycle === "all" ? CURRENT_CYCLES : `${cycle}|0`,
     tags: tag !== "all" && tag !== NO_TAG_PAGE_FILTER && tag !== HOLIDAY_PAGE_FILTER ? [tag] : [],
     untagged: tag === NO_TAG_PAGE_FILTER,
     categories: [],

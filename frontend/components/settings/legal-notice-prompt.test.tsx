@@ -17,7 +17,7 @@ const changes = [
   { status: "changed" as const, name: "Hosting AG", purpose: "Server", country: "Deutschland", data_categories: "Alle Daten", previous_name: "Hosting GmbH" },
   { status: "removed" as const, name: "Altmail", purpose: "Bisheriger Versand", country: "USA", data_categories: "" },
 ];
-const TITLE = "Neue Liste der Unterauftragsbearbeiter";
+const TITLE = "Neue Liste der beigezogenen Dienstleister";
 
 function mount(notices: LegalNotices, pathname = "/") {
   browserApiFetchMock.mockImplementation((path: string) => Promise.resolve(path === "/api/legal-notices" ? notices : undefined));
@@ -32,7 +32,7 @@ describe("LegalNoticePrompt (Hinweise des Betreibers beim Öffnen)", () => {
     window.sessionStorage.clear();
   });
 
-  it("zeigt eine neue AVV-Version, «Später» merkt sich die Sitzung und zeigt danach die Unterauftragsbearbeiter", async () => {
+  it("zeigt eine neue AVV-Version, «Später» merkt sich die Sitzung und zeigt danach die beigezogenen Dienstleister", async () => {
     mount({ dpa, subprocessors });
     const dialog = await screen.findByRole("dialog", { name: "Neue Version 2.0 des Auftragsbearbeitungsvertrags" });
     expect(dialog.textContent).toContain("weiterhin die angenommene Version 1.0");
@@ -67,7 +67,7 @@ describe("LegalNoticePrompt (Hinweise des Betreibers beim Öffnen)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("Unterauftragsbearbeiter: Schliessen per Escape gilt als zur Kenntnis genommen (einmalig)", async () => {
+  it("Beigezogene Dienstleister: Schliessen per Escape gilt als zur Kenntnis genommen (einmalig)", async () => {
     mount({ dpa: null, subprocessors });
     const dialog = await screen.findByRole("dialog", { name: TITLE });
     fireEvent.keyDown(dialog, { key: "Escape" });
@@ -75,7 +75,7 @@ describe("LegalNoticePrompt (Hinweise des Betreibers beim Öffnen)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("Unterauftragsbearbeiter: Kopf, Fakten, Änderungen mit Zählung und Screenreader-Beschreibung", async () => {
+  it("Beigezogene Dienstleister: Kopf, Fakten, Änderungen mit Zählung und Screenreader-Beschreibung", async () => {
     mount({ dpa: null, subprocessors: { ...subprocessors, url: "https://www.example.ch/subprocessors", changes } });
     const dialog = await screen.findByRole("dialog", { name: TITLE });
     expect(dialog.getAttribute("aria-modal")).toBe("true");
@@ -94,7 +94,7 @@ describe("LegalNoticePrompt (Hinweise des Betreibers beim Öffnen)", () => {
     expect(link.getAttribute("rel")).toContain("noopener");
   });
 
-  it("Unterauftragsbearbeiter: nur Mitteilung ohne Änderungen und ohne Stichtag", async () => {
+  it("Beigezogene Dienstleister: nur Mitteilung ohne Änderungen und ohne Stichtag", async () => {
     mount({ dpa: null, subprocessors: { ...subprocessors, effective_date: null, changes: [] } });
     const dialog = await screen.findByRole("dialog", { name: TITLE });
     expect(dialog.textContent).not.toContain("Was sich ändert");
@@ -103,7 +103,7 @@ describe("LegalNoticePrompt (Hinweise des Betreibers beim Öffnen)", () => {
     expect(screen.queryByRole("link", { name: /Ganze Liste ansehen/ })).toBeNull();
   });
 
-  it("Unterauftragsbearbeiter: Tab bleibt im Dialog, «Verstanden» quittiert per Tastatur", async () => {
+  it("Beigezogene Dienstleister: Tab bleibt im Dialog, «Verstanden» quittiert per Tastatur", async () => {
     mount({ dpa: null, subprocessors: { ...subprocessors, url: "https://www.example.ch/subprocessors", changes } });
     const dialog = await screen.findByRole("dialog", { name: TITLE });
     const ack = screen.getByRole("button", { name: "Verstanden" });

@@ -896,7 +896,7 @@
       "to": "To",
       "cycle": "Annual cycle",
       "cycleAll": "All periods",
-      "cycleCurrentAll": "Current period of all cycles",
+      "cycleCurrentAll": "Current period of all annual cycles",
       "cycleCurrent": "{name} (current)",
       "tags": "Tags",
       "allTags": "All tags",

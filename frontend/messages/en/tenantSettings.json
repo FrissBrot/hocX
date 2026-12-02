@@ -1499,7 +1499,7 @@
     "whatsNewPrevious": "Your organization has accepted version {previous} so far; it remains in force until you accept.",
     "documentLabel": "Agreement text",
     "hashLabel": "Checksum of the text (SHA-256)",
-    "subprocessorsTitle": "Subprocessors",
+    "subprocessorsTitle": "Engaged service providers",
     "subprocessorsText": "The service providers that help run hocX and process your organisation's data in doing so are listed publicly. The operator informs you about changes.",
     "subprocessorsLink": "View list",
     "subprocessorsNewTab": " (opens in a new tab)"

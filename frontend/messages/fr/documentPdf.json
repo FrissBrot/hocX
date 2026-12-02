@@ -772,7 +772,7 @@
       "cloudImportDone": "Import de fichiers terminé",
       "cloudImportFailed": "Import de fichiers interrompu",
       "incidentNotice": "Tentatives de connexion suspectes chez {tenant}",
-      "subprocessorsChanged": "Modification des sous-traitants ultérieurs",
+      "subprocessorsChanged": "Modification des prestataires mandatés",
       "dpaPublished": "Nouvelle version du contrat de sous-traitance",
       "privacyBreach": "Notification d’une violation de la sécurité des données",
       "integrationPaused": "Connexion en pause",
@@ -904,8 +904,8 @@
       "accountsOther": "{count} comptes concernés"
     },
     "platform": {
-      "subprocessorsSubject": "hocX : modification des sous-traitants ultérieurs",
-      "subprocessorsBody": "L'exploitant de hocX vous informe d'une modification de la liste des sous-traitants ultérieurs. Il s'agit des prestataires qui participent au traitement des données de {tenant}.",
+      "subprocessorsSubject": "hocX : modification des prestataires mandatés",
+      "subprocessorsBody": "L'exploitant de hocX vous informe d'une modification de la liste des prestataires mandatés. Il s'agit des prestataires qui participent au traitement des données de {tenant}.",
       "subprocessorsHint": "Vous recevez cette communication parce que vous gérez les paramètres de l'organisation. Veuillez consulter la liste ; en cas d'objection, adressez-vous à l'exploitant.",
       "subprocessorsButton": "Voir la liste",
       "subprocessorsEffective": "La modification s'applique dès le {date}.",

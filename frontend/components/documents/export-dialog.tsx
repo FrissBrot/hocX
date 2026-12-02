@@ -42,6 +42,8 @@ import {
   eventExportParams,
   initialEventExportFilter,
   matchesEventFilter,
+  pageSetsCycle,
+  primaryCycleSelection,
   selectedPeriods,
 } from "@/lib/documents/event-export-filter";
 import {
@@ -129,6 +131,16 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
   const [eventFilter, setEventFilter] = useState<EventExportFilter>(() => initialEventExportFilter(context.params));
   const isEvents = documentType === "events" || documentType === "calendar";
   const eventData = useExportEvents(open && isEvents);
+  // Hat die Seite keinen Zyklus übergeben, gilt nach dem Laden der Zyklen der Hauptzyklus (einmal,
+  // solange die Auswahl noch unberührt ist)
+  const primaryApplied = useRef(false);
+  useEffect(() => {
+    if (primaryApplied.current || eventData === null || eventData === "error") return;
+    primaryApplied.current = true;
+    if (pageSetsCycle(context.params)) return;
+    const selection = primaryCycleSelection(eventData.configs);
+    if (selection) setEventFilter((current) => (current.cycle === "" ? { ...current, cycle: selection } : current));
+  }, [eventData, context.params]);
   const cache = useRef(new Map<string, { pages: string[]; count: number }>());
 
   useEffect(() => {

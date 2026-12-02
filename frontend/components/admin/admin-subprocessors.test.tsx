@@ -43,7 +43,7 @@ describe("AdminSubprocessors (Plattform-Admin › Rechtliches)", () => {
     render(<AdminSubprocessors initialList={empty} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Eintrag hinzufügen" }));
-    const dialog = screen.getByRole("dialog", { name: "Unterauftragsbearbeiter hinzufügen" });
+    const dialog = screen.getByRole("dialog", { name: "Beigezogenen Dienstleister hinzufügen" });
     expect(within(dialog).getByText(/Die Organisationen informierst du danach mit «Organisationen informieren»/)).toBeTruthy();
     const save = within(dialog).getByRole("button", { name: "Speichern" });
     expect(save).toBeDisabled();
@@ -158,7 +158,7 @@ describe("AdminSubprocessors (Plattform-Admin › Rechtliches)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Organisationen informieren" }));
     const dialog = screen.getByRole("dialog", { name: "Organisationen informieren" });
     const preview = await within(dialog).findByRole("region", { name: "Vorschau des Hinweises" });
-    expect(within(preview).getByRole("heading", { name: "Neue Liste der Unterauftragsbearbeiter" })).toBeTruthy();
+    expect(within(preview).getByRole("heading", { name: "Neue Liste der beigezogenen Dienstleister" })).toBeTruthy();
     expect(preview.textContent).toContain("Name der Organisation");
     expect(within(preview).getByText("Altmail").tagName).toBe("DEL");
     expect(within(preview).getByRole("button", { name: "Verstanden" })).toBeDisabled();

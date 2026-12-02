@@ -772,7 +772,7 @@
       "cloudImportDone": "Datei-Import abgeschlossen",
       "cloudImportFailed": "Datei-Import unterbrochen",
       "incidentNotice": "Auffällige Anmeldeversuche bei {tenant}",
-      "subprocessorsChanged": "Änderung bei den Unterauftragsbearbeitern",
+      "subprocessorsChanged": "Änderung bei den beigezogenen Dienstleistern",
       "dpaPublished": "Neue Version des Auftragsbearbeitungsvertrags",
       "privacyBreach": "Meldung einer Verletzung der Datensicherheit",
       "integrationPaused": "Verbindung pausiert",
@@ -904,8 +904,8 @@
       "accountsOther": "{count} betroffene Konten"
     },
     "platform": {
-      "subprocessorsSubject": "hocX: Änderung bei den Unterauftragsbearbeitern",
-      "subprocessorsBody": "Der Betreiber von hocX informiert über eine Änderung der Liste der Unterauftragsbearbeiter. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
+      "subprocessorsSubject": "hocX: Änderung bei den beigezogenen Dienstleistern",
+      "subprocessorsBody": "Der Betreiber von hocX informiert über eine Änderung der Liste der beigezogenen Dienstleister. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
       "subprocessorsHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Bitte sieh dir die Liste an; bei Einwänden wende dich an den Betreiber.",
       "subprocessorsButton": "Liste ansehen",
       "subprocessorsEffective": "Die Änderung gilt ab {date}.",

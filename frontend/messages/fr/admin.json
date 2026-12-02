@@ -294,14 +294,14 @@
         "problem": "Import cloud : le secret client expire ou des imports sont bloqués"
       },
       "subprocessors": {
-        "title": "Sous-traitants ultérieurs",
+        "title": "Prestataires mandatés",
         "detail": "{count, number} entrées dans la liste publique",
-        "problem": "La liste des sous-traitants ultérieurs est vide"
+        "problem": "La liste des prestataires mandatés est vide"
       },
       "subprocessor_notice": {
-        "title": "Sous-traitants ultérieurs : information",
+        "title": "Prestataires mandatés : information",
         "detail": "Organisations informées de l'état actuel de la liste",
-        "problem": "Liste des sous-traitants ultérieurs modifiée, organisations pas encore informées"
+        "problem": "Liste des prestataires mandatés modifiée, organisations pas encore informées"
       },
       "video_queue": {
         "title": "Traitement vidéo",
@@ -2041,7 +2041,7 @@
       "cloud_import_done": "Import de fichiers terminé",
       "cloud_import_failed": "Import de fichiers interrompu",
       "integration_paused": "Source externe en pause",
-      "platform_subprocessors_changed": "Sous-traitants ultérieurs modifiés",
+      "platform_subprocessors_changed": "Prestataires mandatés modifiés",
       "platform_dpa_published": "Nouvelle version du contrat de sous-traitance",
       "platform_privacy_breach": "Notification d’une violation de données",
       "claude_connection_created": "Accès Claude : nouvelle connexion",
@@ -2422,7 +2422,7 @@
   },
   "subprocessors": {
     "title": "Liste publique",
-    "publicHint": "Apparaît telle quelle sur la page publique « Sous-traitants ultérieurs ».",
+    "publicHint": "Apparaît telle quelle sur la liste publique des prestataires mandatés.",
     "changedAt": "État : {date}.",
     "neverChanged": "La liste n'a jamais été tenue à jour.",
     "publicPage": "Page publique",
@@ -2453,8 +2453,8 @@
       "text": "Uniquement les prestataires qui traitent pour notre compte des données personnelles des organisations. Les entrées sont publiques – ne pas saisir d'informations internes ni de données personnelles. L'état du système avertit tant que la liste est vide ou que les organisations n'ont pas été informées après une modification."
     },
     "form": {
-      "createTitle": "Ajouter un sous-traitant ultérieur",
-      "editTitle": "Modifier le sous-traitant ultérieur",
+      "createTitle": "Ajouter un prestataire mandaté",
+      "editTitle": "Modifier le prestataire mandaté",
       "notifyHint": "Visible publiquement. Ne saisir ni données personnelles ni informations internes. Informe ensuite les organisations avec « Informer les organisations ».",
       "countryHelp": "Pays du siège et, s'il diffère, lieu du traitement.",
       "orderHelp": "Un nombre plus petit apparaît plus haut.",
@@ -2463,7 +2463,7 @@
     "notice": {
       "open": "Informer les organisations",
       "title": "Informer les organisations",
-      "description": "Envoie aux admins de toutes les organisations un e-mail sur la modification des sous-traitants ultérieurs, avec un lien vers la liste publique.",
+      "description": "Envoie aux admins de toutes les organisations un e-mail sur la modification des prestataires mandatés, avec un lien vers la liste publique.",
       "kpis": "Destinataires et modifications",
       "recipients": "Destinataires",
       "recipientsValue": "{count, plural, one {# admin} other {# admins}}",
@@ -2542,16 +2542,16 @@
   },
   "legal": {
     "title": "Juridique",
-    "description": "Contrat de sous-traitance et sous-traitants ultérieurs. Les organisations ne voient que les versions publiées et les acceptent dans leurs paramètres de protection des données.",
+    "description": "Contrat de sous-traitance et prestataires mandatés. Les organisations ne voient que les versions publiées et les acceptent dans leurs paramètres de protection des données.",
     "tabs": {
       "avv": "Contrat de sous-traitance",
-      "sub": "Sous-traitants ultérieurs"
+      "sub": "Prestataires mandatés"
     },
     "website": {
       "text": "La déclaration de protection des données et les conditions d'utilisation du site sont gérées dans le dépôt, pas ici.",
       "privacy": "Déclaration de protection des données",
       "terms": "Conditions d'utilisation",
-      "subprocessors": "Liste publique des sous-traitants ultérieurs"
+      "subprocessors": "Liste publique des prestataires mandatés"
     }
   },
   "bulk": {
@@ -2735,7 +2735,7 @@
       "security_incident": "Incident de sécurité (console)",
       "tenant": "Annonce d’une organisation",
       "data_subject": "Annonce d’une personne concernée",
-      "subprocessor": "Sous-traitant ultérieur",
+      "subprocessor": "Prestataire mandaté",
       "third_party": "Tiers",
       "internal": "Constat interne",
       "other": "Autre"

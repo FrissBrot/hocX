@@ -671,7 +671,7 @@
       "dpaSubject": "hocX : contrat de sous-traitance version {version}",
       "dpaValidFrom": "Valable dès le {date}.",
       "mandatory": "Communication obligatoire à l’administration de l’organisation, ne peut pas être désactivée.",
-      "subprocessorsBody": "L'exploitant de hocX vous informe d'une modification de la liste des sous-traitants ultérieurs. Il s'agit des prestataires qui participent au traitement des données de {tenant}.",
+      "subprocessorsBody": "L'exploitant de hocX vous informe d'une modification de la liste des prestataires mandatés. Il s'agit des prestataires qui participent au traitement des données de {tenant}.",
       "subprocessorsButton": "Voir la liste",
       "subprocessorsChangesHeading": "Ce qui change · {counts}",
       "subprocessorsCount": {
@@ -691,7 +691,7 @@
         "new": "Nouveau",
         "removed": "Supprimé"
       },
-      "subprocessorsSubject": "hocX : modification des sous-traitants ultérieurs"
+      "subprocessorsSubject": "hocX : modification des prestataires mandatés"
     },
     "security": {
       "emailChanged": "E-mail de connexion modifié ({at})",
@@ -769,7 +769,7 @@
       "setupReminder": "Terminer la configuration",
       "submissionDone": "Dépôt reçu",
       "submissionWithdrawn": "Remise retirée",
-      "subprocessorsChanged": "Modification des sous-traitants ultérieurs",
+      "subprocessorsChanged": "Modification des prestataires mandatés",
       "test": "E-mail de test",
       "todosNew": "Nouvelles tâches pour toi"
     },
