@@ -5,7 +5,8 @@
     "events": "Rendez-vous",
     "todos": "Tâches",
     "more": "Plus",
-    "overdueBadge": "{count, plural, one {# tâche en retard} other {# tâches en retard}}"
+    "overdueBadge": "{count, plural, one {# tâche en retard} other {# tâches en retard}}",
+    "quickActions": "Actions rapides"
   },
   "common": {
     "all": "Tous",

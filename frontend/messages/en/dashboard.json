@@ -59,5 +59,227 @@
   "expectedCount": "{count} expected",
   "excusedCount": "{count} excused",
   "excuseHint": "Click a person to excuse them or to withdraw the excuse.",
-  "withoutProtocol": "No minutes"
+  "withoutProtocol": "No minutes",
+  "loading": "Loading …",
+  "overdue": "Overdue",
+  "dueOn": "due {date}",
+  "todoCheck": "{task} done",
+  "todoDone": "Done: {task}",
+  "moreSessions": "More meetings",
+  "moreCount": "{count, plural, one {# more} other {# more}}",
+  "packageSub": "{items, plural, one {# task} other {# tasks}} · {open} open",
+  "attendHint": "Attendance {year} · {count, plural, one {# meeting} other {# meetings}}",
+  "onAccounts": "across {count, plural, one {# account} other {# accounts}}",
+  "fineCollect": "Collect",
+  "fineCollectAria": "Collect fine from {name}",
+  "fineCollected": "Fine from {name} collected",
+  "myFinesHint": "{count, plural, one {# open fine} other {# open fines}}",
+  "chartIncome": "Income",
+  "chartExpense": "Expenses",
+  "chartMonth": "Month",
+  "chartTable": "Data as table",
+  "chartSummary": "Last {months} months: income {income}, expenses {expense}.",
+  "deadlineOn": "Due {date}",
+  "submittedOf": "{submitted} of {total} submitted",
+  "reviewOpen": "To review",
+  "focusLabel": "Focus",
+  "focus": {
+    "admin": "Administration",
+    "cash": "Treasury",
+    "meet": "Meetings",
+    "member": "Member"
+  },
+  "quickActions": {
+    "invite": "Invite member",
+    "new_protocol": "New minutes",
+    "new_transaction": "Record transaction",
+    "new_fine": "Record fine",
+    "new_todo": "Add task"
+  },
+  "footer": {
+    "requestSubmission": "Request submission",
+    "upload": "Upload"
+  },
+  "state": {
+    "readOnly": "Read-only in your plan.",
+    "stepUp": "You will see these details once your second factor is set up.",
+    "stepUpButton": "Set up second factor",
+    "error": "Could not be loaded.",
+    "loadFailed": "The overview could not be loaded.",
+    "retry": "Reload"
+  },
+  "customize": {
+    "button": "Customise",
+    "done": "Done",
+    "hint": "You are customising the focus “{focus}”. Order, size and selection apply only to you.",
+    "reset": "Restore default",
+    "resetTitle": "Restore default?",
+    "resetMessage": "Your changes for this focus will be lost.",
+    "resetDone": "Default restored",
+    "saved": "Overview saved",
+    "saveFailed": "Overview could not be saved",
+    "addTitle": "Add widgets",
+    "addHint": "You only see widgets you can use.",
+    "addEmpty": "All available widgets are already on your overview.",
+    "add": "Add {title}",
+    "hide": "Hide {title}",
+    "sizeGroup": "Size of {title}",
+    "sizeAria": "Size {size}",
+    "size": {
+      "S": "small",
+      "M": "medium",
+      "L": "large",
+      "XL": "full width"
+    },
+    "pending": "Loads after saving.",
+    "layoutEmpty": "Your overview is empty. Add widgets.",
+    "mobileTitle": "Customise overview",
+    "onDashboard": "On your overview · {count}",
+    "mobileHint": "On the phone all widgets are stacked. Set the size on a computer; order and selection apply everywhere."
+  },
+  "org": {
+    "setupTitle": "Setup",
+    "setupProgress": "{done} of {total} steps done",
+    "setupContinue": "Continue setup",
+    "storageTitle": "Storage",
+    "storageUsed": "{percent, number} % used",
+    "storageAlmostFull": "Almost full",
+    "storageLink": "View storage",
+    "dpaTitle": "Data processing agreement",
+    "dpaPending": "A new version is waiting for your acceptance.",
+    "dpaLink": "View"
+  },
+  "access": {
+    "logins": "{count, plural, one {person with login} other {people with login}}",
+    "withMfa": "{count} with second factor",
+    "pendingEmail": "{count, plural, one {# new address unconfirmed} other {# new addresses unconfirmed}}"
+  },
+  "security": {
+    "warnings": "{count, plural, one {warning in the last 7 days} other {warnings in the last 7 days}}",
+    "failures": "{count, plural, one {# failed attempt in 24 hours} other {# failed attempts in 24 hours}}",
+    "newDevices": "{count, plural, one {# sign-in from a new device} other {# sign-ins from new devices}}"
+  },
+  "widgets": {
+    "session": {
+      "title": "Next meeting",
+      "description": "Date, minutes and participants",
+      "empty": "No meeting planned.",
+      "link": "All events"
+    },
+    "todos": {
+      "title": "My tasks",
+      "description": "Your open tasks to tick off",
+      "empty": "No open tasks. Well done.",
+      "link": "All tasks"
+    },
+    "agenda": {
+      "title": "Events & deadlines",
+      "description": "Upcoming events and submission deadlines",
+      "empty": "Nothing coming up in the next 4 weeks.",
+      "link": "Calendar"
+    },
+    "drafts": {
+      "title": "Minutes in progress",
+      "description": "Minutes that are not finalised yet",
+      "empty": "No minutes in progress.",
+      "link": "Minutes"
+    },
+    "approve": {
+      "title": "Awaiting approval",
+      "description": "Held meetings whose minutes wait for approval",
+      "empty": "Nothing is waiting for your approval.",
+      "link": "Minutes"
+    },
+    "packages": {
+      "title": "Task packages",
+      "description": "Recurring tasks per cycle",
+      "empty": "No task packages yet.",
+      "link": "Task packages"
+    },
+    "attend": {
+      "title": "Attendance",
+      "description": "Rate in the current year",
+      "empty": "No meeting this year yet.",
+      "link": "Statistics"
+    },
+    "cash": {
+      "title": "Treasury",
+      "description": "Account balances and record a transaction",
+      "empty": "No account yet. Create the first one under Finances.",
+      "link": "Finances"
+    },
+    "fines": {
+      "title": "Open fines",
+      "description": "Fines of all people, collect directly",
+      "empty": "No open fines.",
+      "link": "Fines"
+    },
+    "tx": {
+      "title": "Latest transactions",
+      "description": "The newest transactions of all accounts",
+      "empty": "No transactions yet.",
+      "link": "Finances"
+    },
+    "chart": {
+      "title": "Income and expenses",
+      "description": "Per month over the last six months",
+      "empty": "No transactions in the last six months.",
+      "link": "Finances"
+    },
+    "myfines": {
+      "title": "My fines",
+      "description": "Your open fines",
+      "empty": "You have no open fines.",
+      "link": "Fines"
+    },
+    "subs": {
+      "title": "Submissions",
+      "description": "Open submissions with deadline and progress",
+      "empty": "No open submissions.",
+      "link": "Submissions"
+    },
+    "review": {
+      "title": "Review submissions",
+      "description": "Submitted items waiting for review",
+      "empty": "Everything reviewed.",
+      "link": "Submissions"
+    },
+    "files": {
+      "title": "Files",
+      "description": "Recently uploaded files",
+      "empty": "No files yet.",
+      "link": "Files"
+    },
+    "org": {
+      "title": "Organisation",
+      "description": "Setup, storage and agreement",
+      "empty": "All done: nothing open.",
+      "link": "Settings"
+    },
+    "access": {
+      "title": "Members & access",
+      "description": "Logins and second factor",
+      "empty": "No people with login yet.",
+      "link": "Users"
+    },
+    "security": {
+      "title": "Security",
+      "description": "Warnings and sign-ins of the last days",
+      "empty": "Nothing unusual in the last 7 days.",
+      "link": "Security"
+    }
+  },
+  "cashForm": {
+    "title": "Record transaction",
+    "expense": "Expense",
+    "income": "Income",
+    "amount": "Amount",
+    "description": "Description",
+    "date": "Date",
+    "account": "Account",
+    "save": "Save",
+    "saved": "Transaction saved: {amount}",
+    "failed": "Transaction could not be saved",
+    "invalid": "Enter an amount above 0 and a description."
+  }
 }
