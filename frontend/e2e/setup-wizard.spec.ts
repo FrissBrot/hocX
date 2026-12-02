@@ -53,6 +53,8 @@ for (const theme of THEMES) {
       // ── Erscheinungsbild: Farbe per Tastatur, Vorschau Protokoll-PDF (nicht speichern: Demo-Brand
       //    bleibt für andere Specs unverändert) ──
       await openStep(page, "brand", "Erscheinungsbild");
+      // Erst nach dem Laden des Erscheinungsbilds ist «weiter» aktiv
+      await expect(page.locator("#setup-step-form button[type=submit]")).toBeEnabled();
       const bordeaux = page.getByRole("radio", { name: "Bordeaux" });
       await bordeaux.focus();
       await page.keyboard.press("Space");
