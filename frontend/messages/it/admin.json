@@ -185,12 +185,12 @@
       },
       "runtime": {
         "title": "Carico dei processi di servizio",
-        "detail": "{instances, number} processi · event loop max {maxLagMs, number} ms · pool DB {poolPeakPercent, number} % · pool di thread {threadPeakPercent, number} % · {poolTimeouts, number} timeout del pool",
+        "detail": "{instances, plural, =0 {Nell’ultimo minuto nessun processo ha trasmesso valori.} other {{instances, number} processi · event loop max {maxLagMs, number} ms · pool DB {poolPeakPercent, number} % · pool di thread {threadPeakPercent, number} % · {poolTimeouts, number} timeout del pool}}",
         "problem": "Processi di servizio bloccati o saturi"
       },
       "collaboration": {
         "title": "Collaborazione in tempo reale",
-        "detail": "{open, number} editor aperti · {connects, number} connessioni · {publishFailed, number} eventi non inviati · {reconnects, number} riconnessioni pub/sub · {rateLimited, number} limitati (ultimo minuto)",
+        "detail": "{instances, plural, =0 {Nell’ultimo minuto nessun processo backend ha trasmesso valori.} other {{open, number} editor aperti · {connects, number} connessioni · {publishFailed, number} eventi non inviati · {reconnects, number} riconnessioni pub/sub · {rateLimited, number} limitati (ultimo minuto)}}",
         "problem": "Si perdono eventi in tempo reale"
       },
       "document_verification": {

@@ -185,12 +185,12 @@
       },
       "runtime": {
         "title": "Auslastung der Dienstprozesse",
-        "detail": "{instances, number} Prozesse · Event-Loop max. {maxLagMs, number} ms · DB-Pool {poolPeakPercent, number} % · Threadpool {threadPeakPercent, number} % · {poolTimeouts, number} Pool-Zeitüberschreitungen",
+        "detail": "{instances, plural, =0 {In der letzten Minute hat kein Prozess Messwerte gemeldet.} other {{instances, number} Prozesse · Event-Loop max. {maxLagMs, number} ms · DB-Pool {poolPeakPercent, number} % · Threadpool {threadPeakPercent, number} % · {poolTimeouts, number} Pool-Zeitüberschreitungen}}",
         "problem": "Dienstprozesse blockiert oder ausgelastet"
       },
       "collaboration": {
         "title": "Live-Zusammenarbeit",
-        "detail": "{open, number} offene Editoren · {connects, number} Verbindungen · {publishFailed, number} Ereignisse nicht gesendet · {reconnects, number} Pub/Sub-Neuverbindungen · {rateLimited, number} gedrosselt (letzte Minute)",
+        "detail": "{instances, plural, =0 {In der letzten Minute hat kein Backend-Prozess Messwerte gemeldet.} other {{open, number} offene Editoren · {connects, number} Verbindungen · {publishFailed, number} Ereignisse nicht gesendet · {reconnects, number} Pub/Sub-Neuverbindungen · {rateLimited, number} gedrosselt (letzte Minute)}}",
         "problem": "Live-Ereignisse gehen verloren"
       },
       "document_verification": {

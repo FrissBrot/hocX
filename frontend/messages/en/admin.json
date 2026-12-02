@@ -185,12 +185,12 @@
       },
       "runtime": {
         "title": "Service process load",
-        "detail": "{instances, number} processes · event loop max {maxLagMs, number} ms · DB pool {poolPeakPercent, number} % · thread pool {threadPeakPercent, number} % · {poolTimeouts, number} pool timeouts",
+        "detail": "{instances, plural, =0 {No process has reported metrics in the last minute.} other {{instances, number} processes · event loop max {maxLagMs, number} ms · DB pool {poolPeakPercent, number} % · thread pool {threadPeakPercent, number} % · {poolTimeouts, number} pool timeouts}}",
         "problem": "Service processes blocked or saturated"
       },
       "collaboration": {
         "title": "Live collaboration",
-        "detail": "{open, number} open editors · {connects, number} connections · {publishFailed, number} events not sent · {reconnects, number} pub/sub reconnects · {rateLimited, number} throttled (last minute)",
+        "detail": "{instances, plural, =0 {No backend process has reported metrics in the last minute.} other {{open, number} open editors · {connects, number} connections · {publishFailed, number} events not sent · {reconnects, number} pub/sub reconnects · {rateLimited, number} throttled (last minute)}}",
         "problem": "Live events are being lost"
       },
       "document_verification": {
