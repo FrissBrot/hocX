@@ -68,8 +68,10 @@ print(f"Verbindungsbudget ok: {total} <= {max_connections} - {RESERVE} ({len(row
 '
 
 # Speicher der Datenbank (1.10.2): Limit und Postgres-Parameter aus der .env, Standard 3g
-grep -q 'mem_limit: ${DB_MEM_LIMIT:-3g}' docker-compose.release.yml
-grep -q 'shared_buffers=${DB_SHARED_BUFFERS:-768MB}' docker-compose.release.yml
+# shellcheck disable=SC2016 # Literal aus der Compose-Datei, keine Expansion gewollt
+grep -qF 'mem_limit: ${DB_MEM_LIMIT:-3g}' docker-compose.release.yml
+# shellcheck disable=SC2016
+grep -qF 'shared_buffers=${DB_SHARED_BUFFERS:-768MB}' docker-compose.release.yml
 
 # MAIN-OPS-005: Redis haengt nur im internen Netz "cache", das ausser Redis nur backend und job-worker
 # nutzen (job-worker seit 1.6: Token-Bucket der Cloud-Downloads, CHANGELOG [1.6.0]; claude-connector
