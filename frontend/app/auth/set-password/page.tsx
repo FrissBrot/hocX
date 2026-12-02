@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { PasswordInput, SigninActions, SigninAlert, SigninBack, SigninBrand, SigninFrame, SigninHeading, SigninIcon, SigninSpinner } from "@/components/auth/signin";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorCode } from "@/lib/api/error-message";
@@ -27,6 +28,8 @@ import { PasswordStrengthMeter } from "./password-strength-meter";
  * Faktor → Fertig. Nach dem Passwort liefert das Backend ein Login-Ticket (nur im Body); mit dem
  * bestätigten Faktor bzw. dem erlaubten «Später einrichten» ist die Person direkt angemeldet. Ob
  * der Faktor Pflicht ist, entscheidet das Backend (`mfa.required`, account_requires_mfa).
+ * Passwort-Reset im Design «hocX Anmeldung» (1.11, components/auth/signin.tsx): ein Feld mit
+ * «Anzeigen» statt Wiederholen. Die Einladung behält ihr eigenes Design mit Wiederholungsfeld.
  * Passwortstärke: lib/password-strength.ts, dieselbe Regel prüft das Backend. Zusätzlich prüft nur
  * das Backend, ob das Passwort aus einem Datenleck bekannt ist (`password_leaked`, SEC-AUTH-015).
  */
@@ -40,6 +43,8 @@ function readTokenFromFragment(): { token: string; invite: boolean } {
   // «Passwort vergessen» nicht (das Konto hat noch keinen Login), nur eine neue Einladung.
   return { token, invite: params.get("kind") === "invite" };
 }
+
+const RESET_TITLE_ID = "signin-title";
 
 type Step = "loading" | "invalid" | "locked" | "password" | "factor" | "done" | "resetDone" | "inviteLogin" | "expired" | "unavailable";
 
@@ -95,12 +100,19 @@ export default function SetPasswordPage() {
   }, []);
 
   const invite = preview ? preview.purpose === "invite" : inviteLink;
+
+  // Passwort-Reset: nach einem Schrittwechsel (gespeichert, Link ungültig …) Fokus auf den neuen
+  // Titel, damit Screenreader das Ergebnis hören. Der Startschritt fokussiert das Passwortfeld.
+  useEffect(() => {
+    if (invite || step === "loading" || step === "password") return;
+    document.getElementById(RESET_TITLE_ID)?.focus();
+  }, [invite, step]);
   const strength = useMemo(
     () => evaluatePassword(password, preview ? [preview.display_name, preview.email, preview.tenant_name] : []),
     [password, preview],
   );
   const mismatch = repeat.length > 0 && password !== repeat;
-  const canSubmit = strength.acceptable && password === repeat && !busy;
+  const canSubmit = strength.acceptable && (!invite || password === repeat) && !busy;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -260,6 +272,78 @@ export default function SetPasswordPage() {
     );
   }
 
+  // ── Passwort-Reset (Design «hocX Anmeldung») ──
+  function renderResetForm() {
+    if (!preview) return null;
+    return (
+      <>
+        <SigninBrand tenant={preview.tenant_name ? { name: preview.tenant_name, imageUrl: null } : null} />
+        <form className="signin-form" onSubmit={(event) => void submit(event)}>
+          <div className="signin-body">
+            <SigninHeading id={RESET_TITLE_ID} title={t("resetTitle")} lead={t("resetFor", { name: preview.display_name, email: preview.email })} />
+            {/* Für Passwort-Manager: zu welchem Konto das neue Passwort gehört */}
+            <input className="visually-hidden" type="email" value={preview.email} readOnly autoComplete="username" tabIndex={-1} aria-hidden="true" />
+            {error ? <SigninAlert tone="error" id="reset-error">{error}</SigninAlert> : null}
+            <PasswordInput
+              id="set-password-new"
+              label={t("passwordLabel")}
+              value={password}
+              onChange={setPassword}
+              autoComplete="new-password"
+              autoFocus
+              describedBy={error ? "reset-error" : undefined}
+            >
+              <PasswordStrengthMeter strength={strength} />
+            </PasswordInput>
+          </div>
+          <SigninActions>
+            <button type="submit" className="button-primary signin-primary" disabled={!canSubmit}>
+              {busy ? <><SigninSpinner />{t("saving")}</> : t("resetSubmit")}
+            </button>
+          </SigninActions>
+        </form>
+        <p className="signin-note">{t("mfaHint")}</p>
+      </>
+    );
+  }
+
+  function renderResetMessage(title: string, message: string, tone: "error" | "success", secondary?: React.ReactNode) {
+    return (
+      <>
+        <SigninBack href="/login" label={t("toLogin")} />
+        <div className="signin-body">
+          {tone === "success" ? <SigninIcon name="shieldCheck" tone="success" /> : null}
+          <SigninHeading id={RESET_TITLE_ID} title={title} />
+          <SigninAlert tone={tone}>{message}</SigninAlert>
+        </div>
+        <SigninActions>
+          <a className="button-primary signin-primary" href="/login">{t("toLogin")}</a>
+          {secondary}
+        </SigninActions>
+      </>
+    );
+  }
+
+  function renderResetStep() {
+    switch (step) {
+      case "loading":
+        return <p className="signin-note" role="status">{t("loading")}</p>;
+      case "password":
+        return renderResetForm();
+      case "locked":
+        return renderResetMessage(t("lockedTitle"), t("rateLimited"), "error");
+      case "resetDone":
+        return renderResetMessage(t("resetTitle"), t("resetDone"), "success");
+      default:
+        return renderResetMessage(
+          t("invalidTitle"),
+          t("invalid"),
+          "error",
+          <a className="button-ghost signin-secondary" href="/auth/forgot-password">{t("requestNew")}</a>,
+        );
+    }
+  }
+
   const toLogin = <a className="button-primary invite-submit" href="/login">{t("toLogin")}</a>;
 
   function renderStep() {
@@ -300,6 +384,10 @@ export default function SetPasswordPage() {
       case "unavailable":
         return renderMessage(t("emailUnavailableTitle"), t("emailUnavailable", { email: preview?.email ?? "", tenant: preview?.tenant_name ?? "" }), toLogin);
     }
+  }
+
+  if (!invite) {
+    return <SigninFrame busy={busy} labelledBy={RESET_TITLE_ID}>{renderResetStep()}</SigninFrame>;
   }
 
   return (

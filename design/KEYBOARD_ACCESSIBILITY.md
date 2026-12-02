@@ -61,6 +61,7 @@ Bausteine dokumentieren ihren Vertrag hier und testen ihn in `keyboard-contracts
 | `DataTable` | Sortierknöpfe im Kopf, `aria-sort` an der sortierten Spalte. Zeilenaktionen als Knöpfe/`ActionMenu`. |
 | `ReorderButtons` | Sichtbare Alternative zum Ziehen: «nach oben/unten», Fokus bleibt auf dem Knopf der verschobenen Zeile, neue Position wird angesagt. |
 | `RichTextEditor` | Werkzeugleiste `role="toolbar"`, Knöpfe mit `aria-pressed`; Formatierung auch per Strg/⌘+B/I (Editor). Tab verlässt den Editor (kein Tab-Einfügen). |
+| Anmeldung (`components/auth/signin.tsx`) | `OneTimeCodeInput`: ein echtes Feld für alle sechs Ziffern (`autocomplete="one-time-code"`, Einfügen/Autofill verteilt nichts, nur Ziffern zählen), Kästchen sind `aria-hidden`, Enter sendet das Formular. `PasswordInput`: «Anzeigen»/«Verbergen» als Knopf mit `aria-pressed` hinter dem Feld. `SigninRadioCards`: echte Radios (Pfeiltasten nativ), Karte zeigt den Fokus per `:focus-within`. Schrittwechsel: Fokus auf den Titel (`tabIndex=-1`), ausser der Schritt fokussiert ein Feld. Test: `components/auth/signin.test.tsx`, `app/login/page.test.tsx`. |
 | App-Shell | Erster Tab-Halt «Zum Inhalt springen» → `<main id="main-content">`. Aktive Navigation `aria-current="page"`. Einklappbare Seitenleiste: Menü-Knopf mit `aria-expanded`, per Tastatur geöffnet geht der Fokus hinein, Escape schliesst und gibt ihn an den Knopf zurück. |
 
 ## 3. Shortcut-Architektur

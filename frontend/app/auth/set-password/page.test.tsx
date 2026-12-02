@@ -158,10 +158,30 @@ it("ends a password reset at the login without a second step", async () => {
       ? { purpose: "password_reset", display_name: "Neu Person", email: "neu@example.com", tenant_name: "Pfadi Test" }
       : { purpose: "password_reset", mfa: null, mfa_required: null }));
   renderPage();
-  await setPassword();
-  fireEvent.click(screen.getByRole("button", { name: "Passwort speichern" }));
+  // Reset (Design «hocX Anmeldung»): ein Feld mit «Anzeigen» statt Wiederholen
+  const password = await screen.findByLabelText("Neues Passwort", { selector: "input" });
+  expect(screen.queryByLabelText("Passwort wiederholen")).not.toBeInTheDocument();
+  expect(screen.getByText("Für Neu Person (neu@example.com)")).toBeInTheDocument();
+  expect(password).toHaveAttribute("autocomplete", "new-password");
+  const submit = screen.getByRole("button", { name: "Passwort speichern" });
+  fireEvent.change(password, { target: { value: "kurz" } });
+  expect(submit).toBeDisabled();
+  fireEvent.change(password, { target: { value: PASSWORD } });
+  fireEvent.click(screen.getByRole("button", { name: "Anzeigen" }));
+  expect(password).toHaveAttribute("type", "text");
+  fireEvent.click(submit);
   expect(await screen.findByText(/Dein Passwort ist geändert/)).toBeInTheDocument();
+  expect(api).toHaveBeenCalledWith("/api/auth/account-link/complete", { method: "POST", body: JSON.stringify({ token: "abc123", password: PASSWORD }) });
   expect(screen.queryByText("Zweiter Faktor")).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Neues Passwort" })).toHaveFocus());
+});
+
+it("shows an expired reset link with a way to request a new one", async () => {
+  window.history.replaceState(null, "", "/auth/set-password#token=abc123");
+  api.mockRejectedValue(new ApiError("invalid", "backend", 404, { code: "link_invalid", message: "invalid" }));
+  renderPage();
+  expect(await screen.findByRole("heading", { name: "Link ungültig" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Neuen Link anfordern" })).toHaveAttribute("href", "/auth/forgot-password");
 });
 
 it("Einladung an eine schon vergebene Adresse: klare Meldung vor der Passwort-Eingabe (1.10)", async () => {
