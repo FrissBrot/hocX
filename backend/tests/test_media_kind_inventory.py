@@ -36,6 +36,7 @@ PHOTO_ONLY = {
     "services/photo_places.py": 1,  # Fotostandorte
     "services/share_link_service.py": 1,
     "services/storage_service.py": 1,  # Kommentar
+    "services/storage_usage_history_service.py": 1,  # Sprung-Erklärung: Quelle «Fotos» ohne Termin/Album (Videos sind eigene Kategorie)
     "services/upload_job_service.py": 2,  # Kamera-Statistik (EXIF)
     "services/upload_precheck_service.py": 1,  # Metadaten-Abgleich (EXIF)
 }

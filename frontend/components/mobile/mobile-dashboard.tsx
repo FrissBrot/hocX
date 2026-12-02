@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useParticipants, useProtocolsByEvent } from "@/components/mobile/mobile-data";
 import { EventDialog } from "@/components/events/event-dialog";
 import { EventDetailSheet } from "@/components/mobile/mobile-event-sheets";
-import { MobileEventRow, useMobileEventUpdate } from "@/components/mobile/mobile-events";
+import { MobileEventRow, useMobileEventUpdate } from "@/components/mobile/mobile-event-row";
 import { MobileStatsCard } from "@/components/mobile/areas/mobile-stats-card";
 import { MobileIcon } from "@/components/mobile/mobile-icons";
 import { useMobileSession } from "@/components/mobile/mobile-shell";

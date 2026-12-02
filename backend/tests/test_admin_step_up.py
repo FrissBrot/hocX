@@ -269,6 +269,7 @@ EXEMPT = {
     ("POST", "/api/admin/notifications/log/{notification_id}/retry"): "fehlgeschlagene Mail erneut einplanen (ohne Einmal-Links); Audit",
     ("POST", "/api/admin/domains/{domain_id}/check"): "DNS-/TLS-Prüfung einer Domain; gedrosselt, Audit",
     ("POST", "/api/admin/domains/check"): "stösst nur den Domain-Prüf-Job an; gedrosselt, Audit",
+    ("PUT", "/api/admin/storage/usage-settings"): "nur Anzeige-Parameter der Speicher-Übersicht (Preis je TB, Überbuchungsfaktor, Reichweiten-Schwelle), require_admin_write und auditiert; ändert weder Daten noch Kontingente",
 }
 
 

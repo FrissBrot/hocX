@@ -41,10 +41,15 @@ const me = {
   mfa_enabled: true,
 } as unknown as UserSummary;
 
+// Form ab 1.11 (Benachrichtigungen in der App): Kanal «In hocX» und «E-Mail» je Kategorie
+function pref(category: string, enabled: boolean) {
+  return { category, enabled, app_enabled: true, mail_locked: false, mail_available: true, app_available: true };
+}
+
 const notifications: NotificationPreferences = {
   preferences: [
-    { category: "todo_new", enabled: true },
-    { category: "exports", enabled: false },
+    pref("todo_new", true),
+    pref("exports", false),
   ],
   has_email: true,
   email_enabled: true,
@@ -100,6 +105,8 @@ describe("Einstieg", () => {
       "/profile/security",
       "/profile/connections",
       "/profile/data",
+      // persönliche Einrichtungsschritte: Konto ohne settings.manage (wie am Computer)
+      "/profile/setup",
     ]);
     // Kalender-Abo + ein gültiges Gerät (das ungültige zählt nicht)
     expect(await within(nav).findByText("2 aktiv")).toBeInTheDocument();
@@ -147,12 +154,13 @@ describe("Bildschirme", () => {
     expect(shell.selectTheme).toHaveBeenCalledWith("light");
   });
 
-  it("Benachrichtigungen: ein Schalter je Art, speichert sofort, Sicherheit immer", async () => {
-    api.mockResolvedValue({ ...notifications, preferences: [{ category: "todo_new", enabled: false }, { category: "exports", enabled: false }] });
+  it("Benachrichtigungen: Schalter je Art und Kanal, speichert sofort, Sicherheit immer", async () => {
+    api.mockResolvedValue({ ...notifications, preferences: [pref("todo_new", false), pref("exports", false)] });
     renderMobile({ hub: false, section: "notifications" });
     expect(screen.getByText("Immer")).toBeInTheDocument();
-    const toggle = screen.getAllByRole("switch")[0];
-    expect(toggle).toBeChecked();
+    // je Zeile «In hocX», dann «E-Mail»: E-Mail für neue Pendenzen einschalten
+    const toggle = screen.getAllByRole("switch")[1];
+    expect(toggle).not.toBeChecked();
     fireEvent.click(toggle);
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/users/me/notification-preferences", expect.objectContaining({ method: "PUT" })));
   });
