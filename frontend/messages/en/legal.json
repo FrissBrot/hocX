@@ -99,9 +99,9 @@
         "p1": "If you connect Google Drive or Google Photos, the following also applies:",
         "list1": {
           "what": "What data hocX reads: only the files or photos that you explicitly select in Google's selection window (Google Picker or Google Photos Picker), as well as the identifier of your Google account (email address). For this, hocX uses the scopes «drive.file» and «photospicker.mediaitems.readonly» and has no access to your other files or photos.",
-          "why": "Why: for the one-time import of the selected files into your club's file storage in hocX. They are sent to the AI assistant Claude only after an explicit release (see «No sharing»).",
+          "why": "Why: for the one-time import of the selected files into your club's file storage in hocX. They are never sent to the AI assistant Claude.",
           "howLong": "How long: the access keys are kept only until the end of the import, then revoked with Google and deleted (at the latest 7 days after their last use).",
-          "sharing": "No sharing by hocX: we do not share data from Google services with or sell it to third parties, do not use it for advertising and do not use it to train AI or machine learning models. By default, it is not sent to the AI assistant Claude either; this only happens if a member explicitly releases it for their Claude connection (see «Claude access»). Humans read this data only if you explicitly request it (for example in support), or if it is necessary for security or under applicable law."
+          "sharing": "No sharing by hocX: we do not share data from Google services with or sell it to third parties, do not use it for advertising and do not use it to train AI or machine learning models. It is also never sent to the AI assistant Claude. Humans read this data only if you explicitly request it (for example in support), or if it is necessary for security or under applicable law."
         },
         "p2": "hocX's use and transfer of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements: https://developers.google.com/terms/api-services-user-data-policy"
       },
@@ -123,7 +123,7 @@
         "list1": {
           "readOnly": "Read-only: nothing in hocX can be changed through Claude.",
           "excluded": "Never transmitted: finances and fines, draft minutes, location and camera data of photos, lists of people attending events and original document files (only their text).",
-          "cloud": "Photos and files from cloud imports (Google, Microsoft, Dropbox, WebDAV) are not transmitted by default. A member can explicitly release them for a connection; this counts as widening the connection (renewed confirmation, notification email). For data from Google services, Google's API terms («Limited Use») restrict passing it to AI services; the club is responsible for any release.",
+          "cloud": "Photos and files from cloud imports (Google, Microsoft, Dropbox, WebDAV) are not transmitted by default. A member can explicitly release them for a connection; this counts as widening the connection (renewed confirmation, notification email). Data from Google services (Google Drive, Google Photos) is never transmitted to Claude.",
           "masking": "Names of people in the club are replaced by placeholders such as “Person 1” by default; the club can enforce this. In free text, only known names are replaced.",
           "control": "Quantity limits per connection, revocation at any time by the member and the club, notification e-mails for new or extended connections."
         },

@@ -192,7 +192,7 @@ def validate_references(db: Session, user: CurrentUser, config: ConnectionConfig
                 StoredFile.public_id.in_(config.photos.file_ids), StoredFile.tenant_id == tenant_id, StoredFile.mime_type.like("image/%"))))
             if found != set(config.photos.file_ids) or not _readable_photos(db, principal, list(found)):
                 raise _invalid_reference()
-            if config.photos.exclude_cloud_imports and _any_cloud_import(db, tenant_id, list(found)):
+            if _any_cloud_import(db, tenant_id, list(found), exclude_cloud_imports=config.photos.exclude_cloud_imports):
                 # Gleiche Antwort wie fremde IDs: blockierte Cloud-Importe nur mit Freigabe wählbar (1.10.2)
                 raise _invalid_reference()
     if config.files is not None and config.files.file_ids:
@@ -208,13 +208,17 @@ def validate_references(db: Session, user: CurrentUser, config: ConnectionConfig
             raise _invalid_reference()
 
 
-def _any_cloud_import(db: Session, tenant_id: int, file_ids: list[uuid.UUID]) -> bool:
-    """Ist eine der Dateien (Public-IDs) ein Cloud-Import (wie file_repository, exclude_cloud_imports)?"""
-    from app.models.import_entities import IMPORT_PROVIDERS, ImportItem, ImportJob
+def _any_cloud_import(db: Session, tenant_id: int, file_ids: list[uuid.UUID], *, exclude_cloud_imports: bool) -> bool:
+    """Ist eine der Dateien (Public-IDs) ein gesperrter Cloud-Import (Google immer, sonst ohne Freigabe -
+    wie file_repository mit ConnectorPhotoScope.blocked_import_sources)?"""
+    from app.models.import_entities import ImportItem, ImportJob
+    from app.repositories.connector_scope import ConnectorPhotoScope
+
+    blocked = ConnectorPhotoScope(sources=(), exclude_cloud_imports=exclude_cloud_imports).blocked_import_sources()
 
     return db.scalar(select(select(ImportItem.id).join(ImportJob, ImportJob.id == ImportItem.job_id).join(
         StoredFile, StoredFile.id == ImportItem.stored_file_id).where(
-        StoredFile.public_id.in_(file_ids), StoredFile.tenant_id == tenant_id, ImportJob.source.in_(IMPORT_PROVIDERS),
+        StoredFile.public_id.in_(file_ids), StoredFile.tenant_id == tenant_id, ImportJob.source.in_(blocked),
     ).exists())) is True
 
 

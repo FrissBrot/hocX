@@ -63,9 +63,9 @@ class PhotoFilter(_DateRange):
     sources: list[PhotoSource] = Field(default_factory=list, max_length=3)
     tags_any: list[Tag] = Field(default_factory=list, max_length=50)
     allow_originals: bool = False
-    # Fotos aus Cloud-Importen (Google, Microsoft, Dropbox, WebDAV): standardmässig blockiert, auch für
-    # gespeicherte Verbindungen ohne Feld; Freigabe nur ausdrücklich je Verbindung (Erweitern mit
-    # Step-up). Nutzer-Entscheid 1.10.2; Google API Limited Use beachten (Rechtstexte).
+    # Fotos aus Cloud-Importen: standardmässig blockiert, auch für gespeicherte Verbindungen ohne Feld;
+    # Freigabe nur ausdrücklich je Verbindung (Erweitern mit Step-up) und nur für Microsoft, Dropbox,
+    # WebDAV - Google-Importe nie (connector_scope.NEVER_RELEASED_IMPORT_SOURCES). Nutzer-Entscheid 1.10.2.
     exclude_cloud_imports: bool = True
 
 

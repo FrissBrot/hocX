@@ -790,6 +790,28 @@ hocX eine Nachricht mit Priorität 2 «Lebenszeichen der Überwachung». Bleibt 
 ist der Kanal kaputt, obwohl ntfy den Versand angenommen hat (Topic/Abo prüfen). Das gilt nur für
 einen Kanal, der schon einmal zugestellt hat (Testnachricht beim Einrichten).
 
+### Speicher und OOM (1.10.2)
+
+Jeder Container hat ein festes `mem_limit`; wird es überschritten, beendet der Kernel einen Prozess im
+Container (cgroup-OOM, `dmesg`: «Memory cgroup out of memory: Killed process …»). Bei Postgres heisst
+das «client backend terminated by signal 9», danach kurz «recovery mode» (Fehler in der App, z. B.
+fehlende Galerie-Vorschaubilder).
+
+- **Erkennen:** Systemstatus/ntfy warnt ab 85 % des Limits (ohne Page-Cache, Spalte «davon Cache»),
+  kritisch ab 95 %, und meldet einen OOM-Kill. Schwellen per `CONTAINER_MEMORY_WARNING_RATIO` /
+  `CONTAINER_MEMORY_CRITICAL_RATIO` in der `.env`. Auf dem Host: `dmesg -T | grep -i "out of memory"`,
+  `docker stats --no-stream`.
+- **Datenbank:** `DB_MEM_LIMIT` (Standard `3g`) und dazu passend `DB_SHARED_BUFFERS` (~25 %, Standard
+  `768MB`), `DB_EFFECTIVE_CACHE_SIZE` (~70 %, Standard `2GB`), `DB_WORK_MEM` (Standard `16MB`) – immer
+  gemeinsam ändern, danach `scripts/deploy.sh`. `work_mem` gilt je Sortier-/Hash-Knoten und Verbindung;
+  das Verbindungsbudget aller Pools (≈95 bei `max_connections=150`) prüft `scripts/tests/test_release_config.sh`.
+- **Claude-Connector:** 1280m für zwei Bildplätze (je bis ~450 MB beim Neukodieren eines 40-MP-Originals).
+- **Host-RAM:** Die Limits sind bewusst überbucht (Summe aller Dienste rund 25 GB); im Normalbetrieb
+  belegt der Stack deutlich weniger (Prod 2.12.2026: rund 4–5 GB). Empfohlen sind 16 GB Host-RAM; die DB
+  braucht seit 1.10.2 bis zu 3 GB. Ohne Swap darf die tatsächliche Belegung den freien Host-RAM nie
+  erreichen – bei wenig freiem RAM zuerst die grössten Verbraucher prüfen (backend, db, clamav), nicht
+  pauschal Limits erhöhen.
+
 ### Wenn etwas nicht stimmt
 
 - „Systemstatus veraltet“: Backend-Logs auf `Background-Loop system_monitor` prüfen;

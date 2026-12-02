@@ -23,10 +23,16 @@ Installationen aktualisieren können.
   gestartet: die genannten Ordner als root entfernen und produktiv nur `scripts/deploy.sh` verwenden.
 - **Claude-Zugriff und Cloud-Importe:** Keine Verhaltensänderung für bestehende Verbindungen – Fotos
   und Dateien aus Cloud-Importen (Google Fotos/Drive, OneDrive/SharePoint, Dropbox, WebDAV) bleiben
-  für Claude blockiert. Neu kann ein Mitglied sie je Verbindung ausdrücklich freigeben (gilt als
-  Erweitern: Bestätigung und Hinweis-Mail). Datenschutzerklärung (Abschnitte «Google-Daten»,
+  für Claude blockiert. Neu kann ein Mitglied Importe aus Microsoft, Dropbox und WebDAV je Verbindung
+  ausdrücklich freigeben (gilt als Erweitern: Bestätigung und Hinweis-Mail); Importe aus Google Drive
+  und Google Fotos gehen nie an Claude. Datenschutzerklärung (Abschnitte «Google-Daten»,
   «Microsoft-, Dropbox- und WebDAV-Daten», «Claude-Zugriff») entsprechend präzisiert, Stand
   2. Dezember 2026.
+
+- **Speicher der Datenbank:** Das Limit des db-Containers steigt von 1536 MB auf 3 GB (`DB_MEM_LIMIT`,
+  dazu `DB_SHARED_BUFFERS` 768MB, `DB_EFFECTIVE_CACHE_SIZE` 2GB, `DB_WORK_MEM` 16MB – nur gemeinsam
+  ändern), der Claude-Connector auf 1280 MB. Empfohlen bleiben 16 GB Host-RAM; ohne Swap genug RAM frei
+  halten (RUNBOOK «Speicher und OOM»). Ein gesetzter Wert in der `.env` geht vor.
 
 ### Behoben
 
@@ -52,6 +58,13 @@ Installationen aktualisieren können.
 - **Claude: Fehlgeschlagene Bildabrufe zählen nicht mehr gegen das Tageslimit:** Wird ein Bild oder
   Original nicht ausgeliefert (ausgelastet, nicht ladbar, unlesbar, zu gross), wird die Reservierung
   für «Bilder/Originale pro Tag» zurückgebucht. Ausgelieferte Bilder zählen immer.
+- **Datenbank wegen Speichermangel neu gestartet (Prod 2.12.2026):** Der db-Container lief mit 1536 MB an
+  sein Limit, der Kernel beendete einen Postgres-Prozess (danach kurz «recovery mode», fehlende
+  Vorschaubilder). Neues Standardlimit 3 GB mit passenden Postgres-Parametern; ein CI-Test prüft, dass
+  die Verbindungspools aller Dienste (≈95) unter `max_connections` (150) minus Reserve bleiben.
+- **Speicherwarnung vor dem OOM:** Systemstatus und ntfy warnen bei Container-Speicher (ohne Page-Cache)
+  schon ab 85 % des Limits und melden ab 95 % kritisch, zusätzlich zur OOM-Meldung. Schwellen per
+  `CONTAINER_MEMORY_WARNING_RATIO` / `CONTAINER_MEMORY_CRITICAL_RATIO`.
 - **Claude-Connector:** Verbindungspool 6 statt 4 und Speichergrenze 1280 MB statt 768 MB (zwei
   Bildplätze mit je bis rund 450 MB beim Neukodieren eines 40-MP-Originals, gemessen).
 - **Claude-Verbindung, Fotofilter:** Ohne gewählte Quelle zeigte das Feld «Alle Quellen», es gelten
@@ -64,9 +77,9 @@ Installationen aktualisieren können.
   Fotos und Dateien aus Cloud-Importen war fest und nirgends zu sehen. Sie bleibt Standard (auch für
   bestehende Verbindungen), ist jetzt aber im Verbindungsdialog (Fotos und Dateien), in der
   Zusammenfassung «Filter anzeigen» und im Claude-Überblick als «Cloud-Importe: blockiert» bzw.
-  «freigegeben» sichtbar. Der neue Schalter «Cloud-Importe (Google, Microsoft, Dropbox, WebDAV)
-  freigeben» warnt vor Personendaten Dritter und bei Google vor den Google-API-Bedingungen
-  («Limited Use»).
+  «freigegeben» sichtbar. Der neue Schalter «Cloud-Importe (Microsoft, Dropbox, WebDAV) freigeben»
+  warnt vor Personendaten Dritter; Google-Importe bleiben wegen der Google-API-Bedingungen
+  («Limited Use») immer gesperrt, auch in der Einzelauswahl.
 - **Foto-Details nach einem Datei-Import:** Statt «über Upload mit N Dateien» steht «über Datei-Import
   aus <Anbieter> (N Dateien)» (ZIP/Ordner: «über Datei-Import»), die Herkunft zeigt bei Cloud-Anbietern
   «Cloud-Import (<Anbieter>)» statt «Direkt hochgeladen».

@@ -48,7 +48,7 @@
     "photoCount": "{count, plural, one {# photo choisie individuellement} other {# photos choisies individuellement}}",
     "originals": "Originaux autorisés (sans lieu, numéro de série ni propriétaire)",
     "cloudBlocked": "Importations cloud : bloquées",
-    "cloudReleased": "Importations cloud : autorisées",
+    "cloudReleased": "Importations cloud : Microsoft, Dropbox, WebDAV autorisés (jamais Google)",
     "previewOnly": "Images réduites uniquement",
     "allPhotos": "Toutes les photos propres de l'organisation",
     "textOnly": "Texte uniquement, jamais le fichier original",
@@ -175,11 +175,11 @@
     },
     "cloudImports": {
       "statusBlocked": "Importations cloud : bloquées. Les photos et fichiers importés depuis Google, Microsoft, Dropbox ou WebDAV ne sont pas transmis à Claude.",
-      "statusReleased": "Importations cloud : autorisées. Claude peut aussi récupérer les photos et fichiers importés depuis Google, Microsoft, Dropbox ou WebDAV.",
-      "release": "Autoriser les importations cloud (Google, Microsoft, Dropbox, WebDAV)",
+      "statusReleased": "Importations cloud : Microsoft, Dropbox et WebDAV autorisés. Les importations Google ne sont jamais incluses.",
+      "release": "Autoriser les importations cloud (Microsoft, Dropbox, WebDAV) – les importations Google ne sont jamais incluses",
       "releaseHelp": "Par défaut : bloquées. Les autoriser élargit la connexion (confirmation requise, e-mail d’information).",
       "warning": "Attention : les photos et fichiers importés peuvent contenir des données personnelles de tiers. Ne les autorise que si l’association est d’accord.",
-      "googleWarning": "Google : les conditions d’API de Google (« Limited Use ») limitent la transmission de données de Google Drive et Google Photos à des services d’IA. Si tu les autorises, l’association en assume la responsabilité."
+      "googleWarning": "Google Drive et Google Photos ne sont jamais transmis à Claude : les conditions d’API de Google (« Limited Use ») limitent la transmission à des services d’IA."
     }
   },
   "wizard": {

@@ -48,7 +48,7 @@
     "photoCount": "{count, plural, one {# foto scelta singolarmente} other {# foto scelte singolarmente}}",
     "originals": "Originali consentiti (senza luogo, numero di serie e proprietario)",
     "cloudBlocked": "Importazioni cloud: bloccate",
-    "cloudReleased": "Importazioni cloud: consentite",
+    "cloudReleased": "Importazioni cloud: Microsoft, Dropbox, WebDAV consentiti (mai Google)",
     "previewOnly": "Solo immagini ridotte",
     "allPhotos": "Tutte le foto proprie dell'organizzazione",
     "textOnly": "Solo testo, mai il file originale",
@@ -175,11 +175,11 @@
     },
     "cloudImports": {
       "statusBlocked": "Importazioni cloud: bloccate. Le foto e i file importati da Google, Microsoft, Dropbox o WebDAV non vengono trasmessi a Claude.",
-      "statusReleased": "Importazioni cloud: consentite. Claude può recuperare anche foto e file importati da Google, Microsoft, Dropbox o WebDAV.",
-      "release": "Consenti importazioni cloud (Google, Microsoft, Dropbox, WebDAV)",
+      "statusReleased": "Importazioni cloud: Microsoft, Dropbox e WebDAV consentiti. Le importazioni Google non sono mai incluse.",
+      "release": "Consenti importazioni cloud (Microsoft, Dropbox, WebDAV) – le importazioni Google non sono mai incluse",
       "releaseHelp": "Predefinito: bloccate. Consentirle amplia la connessione (conferma necessaria, e-mail di avviso).",
       "warning": "Attenzione: le foto e i file importati possono contenere dati personali di terzi. Consentili solo se l’associazione è d’accordo.",
-      "googleWarning": "Google: le condizioni API di Google («Limited Use») limitano la trasmissione di dati da Google Drive e Google Foto a servizi di IA. Se li consenti, ne risponde l’associazione."
+      "googleWarning": "Google Drive e Google Foto non vengono mai trasmessi a Claude: le condizioni API di Google («Limited Use») limitano la trasmissione a servizi di IA."
     }
   },
   "wizard": {

@@ -29,7 +29,7 @@ describe("ConfigSummaryList: Quelle Abgabebox (1.10.2)", () => {
     expect(screen.getAllByText("Cloud-Importe: blockiert")).toHaveLength(2);
     unmount();
     render(<ConfigSummaryList summary={{ areas: ["photos", "files"], photos: { ...PHOTOS, exclude_cloud_imports: false }, files: { ...FILES, exclude_cloud_imports: true } }} />);
-    expect(screen.getByText("Cloud-Importe: freigegeben")).toBeInTheDocument();
+    expect(screen.getByText("Cloud-Importe: Microsoft, Dropbox, WebDAV freigegeben (Google nie)")).toBeInTheDocument();
     expect(screen.getByText("Cloud-Importe: blockiert")).toBeInTheDocument();
   });
 

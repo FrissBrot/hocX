@@ -53,6 +53,7 @@ _CONTAINER_REASONS_DE = {
     "oom_killed": "wurde wegen Speichermangel beendet",
     "starting": "kommt nicht aus dem Start heraus",
     "memory_high": "hat fast keinen Speicher mehr",
+    "memory_critical": "steht kurz vor dem Speicher-Limit (OOM droht)",
 }
 _CHECK_TITLES_DE = {
     "postgres": "Datenbank (Postgres)",
@@ -444,14 +445,14 @@ def derive_problems(
             ]
             if not reasons:
                 continue
-            critical = [reason for reason in reasons if reason in ("not_running", "unhealthy", "oom_killed")]
+            critical = [reason for reason in reasons if reason in ("not_running", "unhealthy", "oom_killed", "memory_critical")]
             reason = (critical or reasons)[0]
             detail = ""
             if reason == "not_running":
                 detail = f" Status: {container.state}" + (f", Exit-Code {container.exit_code}." if container.exit_code is not None else ".")
             elif reason == "unhealthy" and container.health_output:
                 detail = f" Letzter Healthcheck: {container.health_output[:200]}"
-            elif reason == "memory_high" and (pressure := system_health_service.memory_pressure_bytes(container)) and container.memory_limit_bytes:
+            elif reason in ("memory_high", "memory_critical") and (pressure := system_health_service.memory_pressure_bytes(container)) and container.memory_limit_bytes:
                 # Nicht freigebbarer Speicher (ohne Page-Cache), wie die Warnung selbst
                 detail = f" {round(pressure / container.memory_limit_bytes * 100)} % des Limits belegt (ohne Cache)."
             problems.append(_problem(

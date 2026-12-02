@@ -48,7 +48,7 @@
     "photoCount": "{count, plural, one {# individually selected photo} other {# individually selected photos}}",
     "originals": "Originals allowed (without location, serial number and owner)",
     "cloudBlocked": "Cloud imports: blocked",
-    "cloudReleased": "Cloud imports: released",
+    "cloudReleased": "Cloud imports: Microsoft, Dropbox, WebDAV released (never Google)",
     "previewOnly": "Reduced images only",
     "allPhotos": "All of the organisation's own photos",
     "textOnly": "Text only, never the original file",
@@ -175,11 +175,11 @@
     },
     "cloudImports": {
       "statusBlocked": "Cloud imports: blocked. Photos and files imported from Google, Microsoft, Dropbox or WebDAV are not sent to Claude.",
-      "statusReleased": "Cloud imports: released. Claude can also retrieve photos and files imported from Google, Microsoft, Dropbox or WebDAV.",
-      "release": "Release cloud imports (Google, Microsoft, Dropbox, WebDAV)",
+      "statusReleased": "Cloud imports: Microsoft, Dropbox and WebDAV released. Google imports are never included.",
+      "release": "Release cloud imports (Microsoft, Dropbox, WebDAV) – Google imports are never included",
       "releaseHelp": "Default: blocked. Releasing counts as widening the connection (confirmation required, notification email).",
       "warning": "Caution: imported photos and files may contain personal data of third parties. Only release them if the club agrees.",
-      "googleWarning": "Google: Google's API terms («Limited Use») restrict passing data from Google Drive and Google Photos to AI services. If you release them, the club is responsible for doing so."
+      "googleWarning": "Google Drive and Google Photos are never sent to Claude: Google's API terms («Limited Use») restrict passing data to AI services."
     }
   },
   "wizard": {

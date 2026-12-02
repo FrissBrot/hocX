@@ -56,6 +56,12 @@ def areas(db, club):  # noqa: F811 - Fixture aus test_claude_access
     db.add(job)
     db.flush()
     db.add(ImportItem(tenant_id=tenant.id, job_id=job.id, path="drive/google.pdf", kind="document", status="imported", stored_file_id=cloud.id))
+    dropbox = _document(db, tenant.id, "dropbox.pdf", "AUS-DROPBOX")
+    dropbox_job = ImportJob(tenant_id=tenant.id, source="dropbox", status="done")
+    db.add(dropbox_job)
+    db.flush()
+    db.add(ImportItem(tenant_id=tenant.id, job_id=dropbox_job.id, path="d/dropbox.pdf", kind="document", status="imported",
+                      stored_file_id=dropbox.id))
     foreign_document = _document(db, other.id, "fremd.pdf", "FREMD")
     # Abgaben
     assignment, upload_file = _submission(db, tenant.id, "Lagerberichte", "abgabe.pdf", "Text der Abgabe von Anna Muster")
@@ -64,7 +70,7 @@ def areas(db, club):  # noqa: F811 - Fixture aus test_claude_access
     db.flush()
     return {**club, "todo_final": todo_final, "todo_draft": todo_draft, "todo_free": todo_free, "todo_done": todo_done,
             "todo_foreign": todo_foreign, "camp": camp, "old_event": old_event, "foreign_event": foreign_event, "document": document,
-            "cloud": cloud, "foreign_document": foreign_document, "assignment": assignment, "upload_file": upload_file, "second": second,
+            "cloud": cloud, "dropbox": dropbox, "foreign_document": foreign_document, "assignment": assignment, "upload_file": upload_file, "second": second,
             "foreign_assignment": foreign_assignment, "foreign_upload": foreign_upload}
 
 
@@ -163,11 +169,11 @@ def test_events_without_person_lists_filtered_and_masked(db, areas):
 
 def test_files_text_only_cloud_imports_blocked_unless_released(db, areas):
     """1.10.2: Cloud-Importe standardmässig blockiert (kein Orakel), Freigabe nur per Schalter."""
-    ids = {key: areas[key].public_id for key in ("document", "cloud", "foreign_document", "in_album")}
+    ids = {key: areas[key].public_id for key in ("document", "cloud", "dropbox", "foreign_document", "in_album")}
     _row, access, _ = _connection(db, areas["anna"], {"files": {"mask_names": False}})
     listed = _payload(_call(db, access, "files_search"))
     names = [item["name"] for item in listed["dateien"]]
-    assert "bericht-anna.pdf" in names and "google.pdf" not in names and "fremd.pdf" not in names
+    assert "bericht-anna.pdf" in names and "google.pdf" not in names and "dropbox.pdf" not in names and "fremd.pdf" not in names
     assert "lager.jpg" not in names  # Bilder: Bereich Fotos
     text_result = _call(db, access, "file_get_text", {"file_id": str(ids["document"])})
     assert not text_result.is_error and "Bericht von Anna Muster" in text_result.text
@@ -177,13 +183,16 @@ def test_files_text_only_cloud_imports_blocked_unless_released(db, areas):
     unknown = _call(db, access, "file_get_text", {"file_id": str(uuid.uuid4())})
     assert cloud.text == foreign.text == unknown.text and cloud.is_error
     assert "Dateien: Cloud-Importe (Google, Microsoft, Dropbox, WebDAV) blockiert." in _payload(_call(db, access, "hocx_overview"))["hinweise"]
-    # Ausdrücklich freigegeben
+    # Ausdrücklich freigegeben: Microsoft/Dropbox/WebDAV ja, Google nie (gleiche Antwort wie fremd)
     _row2, released, _ = _connection(db, areas["anna"], {"files": {"mask_names": False, "exclude_cloud_imports": False}})
     names = [item["name"] for item in _payload(_call(db, released, "files_search"))["dateien"]]
-    assert "bericht-anna.pdf" in names and "google.pdf" in names
-    assert not _call(db, released, "file_get_text", {"file_id": str(ids["cloud"])}).is_error
+    assert "bericht-anna.pdf" in names and "dropbox.pdf" in names and "google.pdf" not in names
+    assert not _call(db, released, "file_get_text", {"file_id": str(ids["dropbox"])}).is_error
+    google = _call(db, released, "file_get_text", {"file_id": str(ids["cloud"])})
+    assert google.is_error and google.text == _call(db, released, "file_get_text", {"file_id": str(uuid.uuid4())}).text
     hints = _payload(_call(db, released, "hocx_overview"))["hinweise"]
-    assert "Dateien: Cloud-Importe (Google, Microsoft, Dropbox, WebDAV) von der Verbindung freigegeben." in hints
+    assert ("Dateien: Cloud-Importe aus Microsoft, Dropbox und WebDAV von der Verbindung freigegeben; "
+            "Google-Importe sind nie dabei.") in hints
 
 
 def test_files_masking_disables_name_search_and_masks_text(db, areas):
@@ -221,10 +230,20 @@ def test_cloud_imported_photo_blocked_unless_released(db, areas, jpeg):  # noqa:
     blocked = _call(db, access, "photo_get_image", {"photo_id": str(photo.public_id)})
     unknown = _call(db, access, "photo_get_image", {"photo_id": str(uuid.uuid4())})
     assert blocked.is_error and blocked.text == unknown.text
+    other = _photo(db, areas["tenant"].id, "aus-onedrive.jpg")
+    other_job = ImportJob(tenant_id=areas["tenant"].id, source="microsoft", status="done")
+    db.add(other_job)
+    db.flush()
+    db.add(ImportItem(tenant_id=areas["tenant"].id, job_id=other_job.id, path="o/1.jpg", kind="image", status="imported",
+                      stored_file_id=other.id))
+    db.flush()
     _row2, released, _ = _connection(db, areas["anna"], {"photos": {"exclude_cloud_imports": False}})
     names = [item["dateiname"] for item in _payload(_call(db, released, "photos_search"))["fotos"]]
-    assert "aus-google-fotos.jpg" in names and "lager.jpg" in names
-    assert not _call(db, released, "photo_get_image", {"photo_id": str(photo.public_id)}).is_error
+    assert "aus-onedrive.jpg" in names and "lager.jpg" in names and "aus-google-fotos.jpg" not in names
+    assert not _call(db, released, "photo_get_image", {"photo_id": str(other.public_id)}).is_error
+    # Google nie, auch mit Freigabe - gleiche Antwort wie unbekannt
+    google = _call(db, released, "photo_get_image", {"photo_id": str(photo.public_id)})
+    assert google.is_error and google.text == unknown.text
 
 
 # ── Abgaben ────────────────────────────────────────────────────────────────
@@ -285,11 +304,13 @@ def test_create_validates_references_and_sends_mail(db, areas):
     with pytest.raises(Exception) as caught:
         routes.create_my_connection(routes.ConnectionCreate(**cloud), db=db, user=anna)
     assert getattr(caught.value, "detail", {}).get("code") == "claude_invalid_reference"
-    # 1.10.2: einzeln wählbar nur, wenn die Verbindung Cloud-Importe ausdrücklich freigibt
+    # 1.10.2: einzeln wählbar nur mit Freigabe und nie aus Google
     from app.claude_access.rights import cut_user
     from app.claude_access.sources import files as file_source
 
-    assert file_source.all_selectable(db, cut_user(anna), [areas["cloud"].public_id], exclude_cloud_imports=False)
+    assert not file_source.all_selectable(db, cut_user(anna), [areas["dropbox"].public_id])
+    assert file_source.all_selectable(db, cut_user(anna), [areas["dropbox"].public_id], exclude_cloud_imports=False)
+    assert not file_source.all_selectable(db, cut_user(anna), [areas["cloud"].public_id], exclude_cloud_imports=False)
     from app.claude_access import connections as connection_service
     from app.claude_access.config_schema import ConnectionConfig
 
@@ -306,6 +327,17 @@ def test_create_validates_references_and_sends_mail(db, areas):
     assert caught.value.code == "claude_invalid_reference"
     released_photo = ConnectionConfig.model_validate({"photos": {"file_ids": [str(cloud_photo.public_id)], "exclude_cloud_imports": False}})
     connection_service.validate_references(db, anna, released_photo)
+    google_photo = _photo(db, areas["tenant"].id, "aus-google.jpg")
+    google_job = ImportJob(tenant_id=areas["tenant"].id, source="google_photos", status="done")
+    db.add(google_job)
+    db.flush()
+    db.add(ImportItem(tenant_id=areas["tenant"].id, job_id=google_job.id, path="g/1.jpg", kind="image", status="imported",
+                      stored_file_id=google_photo.id))
+    db.flush()
+    with pytest.raises(connection_service.ClaudeAccessError) as caught:
+        connection_service.validate_references(db, anna, ConnectionConfig.model_validate(
+            {"photos": {"file_ids": [str(google_photo.public_id)], "exclude_cloud_imports": False}}))
+    assert caught.value.code == "claude_invalid_reference"
     empty = {**foreign, "config": {"schema_version": 1, "submissions": {"assignment_ids": []}}}
     with pytest.raises(Exception) as caught:
         routes.create_my_connection(routes.ConnectionCreate(**empty), db=db, user=anna)

@@ -326,6 +326,10 @@ class Settings(BaseSettings):
     auth_alert_blocks_per_hour: int = 10
     auth_alert_cross_tenant: int = 3
     auth_alert_redis_memory_ratio: float = 0.7
+    # Container-Speicher (Systemstatus/ntfy, 1.10.2): Anteil des mem_limit ohne Page-Cache, ab dem
+    # «Speicher fast voll» warnt bzw. kritisch meldet - vor dem cgroup-OOM-Kill (Prod-Vorfall 2.12.2026)
+    container_memory_warning_ratio: float = Field(default=0.85, ge=0.5, le=0.99, validation_alias="CONTAINER_MEMORY_WARNING_RATIO")
+    container_memory_critical_ratio: float = Field(default=0.95, ge=0.5, le=1.0, validation_alias="CONTAINER_MEMORY_CRITICAL_RATIO")
     # Erkennung nach der Anmeldung (1.9.1, Audit D-01/D-05): abgelehnte Zugriffe (403/404) eines
     # angemeldeten Kontos in 10 min bzw. fehlgeschlagene Step-up-Bestätigungen eines Kontos in 15 min
     auth_alert_authz_denials: int = 30

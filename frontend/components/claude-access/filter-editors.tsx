@@ -298,8 +298,8 @@ function ItemPicker({
 }
 
 /** Namensmaskierung eines Bereichs (Standard an, vom Verein erzwingbar). */
-/** Cloud-Importe (Google, Microsoft, Dropbox, WebDAV): standardmässig blockiert, gut sichtbar mit
- *  fester Statuszeile; Freigabe nur ausdrücklich, mit Warnung und Google-Hinweis (1.10.2). */
+/** Cloud-Importe: standardmässig blockiert, gut sichtbar mit fester Statuszeile; Freigabe nur
+ *  ausdrücklich und nur für Microsoft, Dropbox, WebDAV - Google nie (1.10.2). */
 function CloudImportControl({ blocked, onChange }: { blocked: boolean; onChange: (blocked: boolean) => void }) {
   const t = useTranslations("claudeAccess.filters.cloudImports");
   return (
@@ -307,7 +307,7 @@ function CloudImportControl({ blocked, onChange }: { blocked: boolean; onChange:
       <p className="claude-filter-fixed">{blocked ? t("statusBlocked") : t("statusReleased")}</p>
       <ClaudeSwitch checked={!blocked} onChange={(released) => onChange(!released)} label={t("release")} help={t("releaseHelp")} />
       {blocked ? null : <StatusBanner tone="warning" message={t("warning")} />}
-      {blocked ? null : <StatusBanner tone="warning" message={t("googleWarning")} />}
+      <p className="field-help">{t("googleWarning")}</p>
     </div>
   );
 }

@@ -29,8 +29,11 @@ def _cloud_hints(summary: dict[str, Any], areas: list[str]) -> list[str]:
         if area not in areas:
             continue
         blocked = (summary.get(area) or {}).get("exclude_cloud_imports", True) is not False
-        state = "blockiert" if blocked else "von der Verbindung freigegeben"
-        hints.append(f"{names[area]}: Cloud-Importe (Google, Microsoft, Dropbox, WebDAV) {state}.")
+        if blocked:
+            hints.append(f"{names[area]}: Cloud-Importe (Google, Microsoft, Dropbox, WebDAV) blockiert.")
+        else:
+            hints.append(f"{names[area]}: Cloud-Importe aus Microsoft, Dropbox und WebDAV von der Verbindung freigegeben; "
+                         "Google-Importe sind nie dabei.")
     return hints
 
 

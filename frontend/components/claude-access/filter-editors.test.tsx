@@ -128,14 +128,15 @@ describe("PhotoFilterEditor", () => {
   it("cloud imports are blocked by default, visibly, and released only explicitly with warnings (1.10.2)", () => {
     const { onChange, unmount } = renderEditor();
     expect(screen.getByText(/^Cloud-Importe: blockiert\./)).toBeInTheDocument();
-    const toggle = screen.getByRole("switch", { name: /Cloud-Importe \(Google, Microsoft, Dropbox, WebDAV\) freigeben/ });
+    const toggle = screen.getByRole("switch", { name: /Cloud-Importe \(Microsoft, Dropbox, WebDAV\) freigeben – Google-Importe sind nie dabei/ });
     expect(toggle).not.toBeChecked();
-    expect(screen.queryByText(/Limited Use/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Google Drive und Google Fotos gehen nie an Claude/)).toBeInTheDocument();
+    expect(screen.queryByText(/Personendaten Dritter/)).not.toBeInTheDocument();
     fireEvent.click(toggle);
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ exclude_cloud_imports: false }));
     unmount();
     renderEditor({ ...defaultPhotoFilter(), exclude_cloud_imports: false });
-    expect(screen.getByText(/^Cloud-Importe: freigegeben\./)).toBeInTheDocument();
+    expect(screen.getByText("Cloud-Importe: Microsoft, Dropbox und WebDAV freigegeben. Google-Importe sind nie dabei.")).toBeInTheDocument();
     expect(screen.getByText(/Limited Use/)).toBeInTheDocument();
     expect(screen.getByText(/Personendaten Dritter/)).toBeInTheDocument();
   });
@@ -207,7 +208,7 @@ describe("Filter der Bereiche von 1.10", () => {
     render(<FileFilterEditor value={defaultFileFilter()} onChange={onChange} options={{ file_sources: ["gallery_upload"], file_tags: [] }} forceMask={false} />);
     expect(screen.getByText(/nur den Text von Dokumenten/)).toBeInTheDocument();
     expect(screen.getByText(/^Cloud-Importe: blockiert\./)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("switch", { name: /Cloud-Importe \(Google, Microsoft, Dropbox, WebDAV\) freigeben/ }));
+    fireEvent.click(screen.getByRole("switch", { name: /Cloud-Importe \(Microsoft, Dropbox, WebDAV\) freigeben – Google-Importe sind nie dabei/ }));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ exclude_cloud_imports: false }));
     onChange.mockClear();
     fireEvent.change(screen.getByPlaceholderText("Dateien suchen"), { target: { value: "beri" } });

@@ -67,7 +67,16 @@ DEPLOY_MAINTENANCE_CRITICAL_AGE = timedelta(hours=2)
 # die in diesem Zeitraum endgültig gescheitert sind (nach max_attempts, «Erneut verarbeiten»).
 DOCUMENT_QUEUE_WARNING_AGE = timedelta(minutes=30)
 DOCUMENT_FAILED_WINDOW = timedelta(hours=24)
-CONTAINER_MEMORY_WARNING_RATIO = 0.9
+# Standardwerte; wirksam sind settings.container_memory_warning_ratio/_critical_ratio (1.10.2)
+CONTAINER_MEMORY_WARNING_RATIO = 0.85
+CONTAINER_MEMORY_CRITICAL_RATIO = 0.95
+
+
+def memory_ratios() -> tuple[float, float]:
+    from app.core.config import settings
+
+    warning = settings.container_memory_warning_ratio
+    return warning, max(warning, settings.container_memory_critical_ratio)
 _HEALTH_OUTPUT_MAX_LENGTH = 500
 
 _STATUS_RANK: dict[HealthStatus, int] = {"ok": 0, "unknown": 1, "warning": 2, "critical": 3}
@@ -186,7 +195,11 @@ def evaluate_container(container: ContainerStatusRead, *, one_shot: bool = False
         reasons.append("oom_killed")
         status = "critical"
     pressure = memory_pressure_bytes(container)
-    if pressure and container.memory_limit_bytes and pressure / container.memory_limit_bytes >= CONTAINER_MEMORY_WARNING_RATIO:
+    warning_ratio, critical_ratio = memory_ratios()
+    if pressure and container.memory_limit_bytes and pressure / container.memory_limit_bytes >= critical_ratio:
+        reasons.append("memory_critical")
+        status = "critical"
+    elif pressure and container.memory_limit_bytes and pressure / container.memory_limit_bytes >= warning_ratio:
         reasons.append("memory_high")
         status = _worst(status, "warning")
     return container.model_copy(update={"status": status, "reasons": reasons})

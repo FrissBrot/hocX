@@ -57,9 +57,9 @@ Unter *Mein Profil › Verbindungen*, Block *Claude* (noch ohne Verbindung: *Ein
     - **Fotos:** Alben und/oder einzelne Fotos; Quelle, Tags und Zeitraum grenzen weiter ein.
       Claude bekommt verkleinerte Bilder (1024 px) ohne Standort und Kamera. Originale nur mit
       eigenem Schalter. Fotos aus Cloud-Importen (Google, Microsoft, Dropbox, WebDAV) sind
-      standardmässig blockiert; freigeben nur ausdrücklich mit dem Schalter «Cloud-Importe … freigeben»
-      (seit 1.10.2, gilt als Erweitern; bei Google schränken Googles API-Bedingungen die Weitergabe an
-      KI-Dienste ein, das verantwortet der Verein).
+      standardmässig blockiert; Importe aus Microsoft, Dropbox und WebDAV lassen sich mit dem Schalter
+      «Cloud-Importe (Microsoft, Dropbox, WebDAV) freigeben» ausdrücklich freigeben (seit 1.10.2, gilt als
+      Erweitern). Importe aus Google Drive und Google Fotos sind nie dabei.
     - **Pendenzen:** standardmässig nur offene; wahlweise nur eigene und nach Tags. Bussen und
       Pendenzen aus Protokoll-Entwürfen sind nie dabei.
     - **Termine:** Zeitraum und Termin-Tags. Personenlisten (Leitung, Teilnehmende) gehen nie an

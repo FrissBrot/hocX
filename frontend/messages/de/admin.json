@@ -130,6 +130,7 @@
       "oom_killed": "Wegen Speichermangel beendet",
       "starting": "Startet noch",
       "memory_high": "Speicher fast voll",
+      "memory_critical": "Speicher am Limit",
       "not_needed": "Gestoppt, wird nicht benötigt (Dateien liegen bei einem anderen Anbieter)"
     },
     "checks": {
@@ -350,6 +351,7 @@
         "oom_killed": "Container {subject} wurde wegen Speichermangel beendet",
         "starting": "Container {subject} kommt nicht aus dem Start heraus",
         "memory_high": "Container {subject} hat fast keinen Speicher mehr",
+        "memory_critical": "Container {subject} steht kurz vor dem Speicher-Limit",
         "restart_loop": "Container {subject} startet ständig neu"
       },
       "check": {

@@ -48,7 +48,7 @@
     "photoCount": "{count, plural, one {# einzeln gewähltes Foto} other {# einzeln gewählte Fotos}}",
     "originals": "Originale erlaubt (ohne Standort, Seriennummer und Besitzer)",
     "cloudBlocked": "Cloud-Importe: blockiert",
-    "cloudReleased": "Cloud-Importe: freigegeben",
+    "cloudReleased": "Cloud-Importe: Microsoft, Dropbox, WebDAV freigegeben (Google nie)",
     "previewOnly": "Nur verkleinerte Bilder",
     "allPhotos": "Alle eigenen Fotos des Vereins",
     "textOnly": "Nur Text, nie die Originaldatei",
@@ -175,11 +175,11 @@
     },
     "cloudImports": {
       "statusBlocked": "Cloud-Importe: blockiert. Fotos und Dateien, die aus Google, Microsoft, Dropbox oder WebDAV importiert wurden, gehen nicht an Claude.",
-      "statusReleased": "Cloud-Importe: freigegeben. Claude kann auch Fotos und Dateien abrufen, die aus Google, Microsoft, Dropbox oder WebDAV importiert wurden.",
-      "release": "Cloud-Importe (Google, Microsoft, Dropbox, WebDAV) freigeben",
+      "statusReleased": "Cloud-Importe: Microsoft, Dropbox und WebDAV freigegeben. Google-Importe sind nie dabei.",
+      "release": "Cloud-Importe (Microsoft, Dropbox, WebDAV) freigeben – Google-Importe sind nie dabei",
       "releaseHelp": "Standard: blockiert. Freigeben gilt als Erweitern der Verbindung (Bestätigung nötig, Hinweis-Mail).",
       "warning": "Achtung: Importierte Fotos und Dateien können Personendaten Dritter enthalten. Gib sie nur frei, wenn der Verein damit einverstanden ist.",
-      "googleWarning": "Google: Die API-Bedingungen von Google («Limited Use») schränken die Weitergabe von Daten aus Google Drive und Google Fotos an KI-Dienste ein. Gibst du sie frei, verantwortet das der Verein selbst."
+      "googleWarning": "Google Drive und Google Fotos gehen nie an Claude: Die API-Bedingungen von Google («Limited Use») schränken die Weitergabe an KI-Dienste ein."
     }
   },
   "wizard": {

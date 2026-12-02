@@ -15,6 +15,62 @@ docker compose --env-file .env.test.example "${COMPOSE_FILES[@]}" -f docker-comp
 docker compose -p hocx-tests -f docker-compose.tests.yml --profile tests config --quiet
 docker compose -p hocx-e2e --env-file .env.e2e.example -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.e2e.yml config --quiet
 
+# Verbindungsbudget (1.10.2, Prod-OOM 2.12.2026): Pool + Overflow aller Dienste mit Datenbankzugang
+# (Netz «database») x Prozesse muss unter max_connections minus Reserve (superuser_reserved_connections,
+# ungepoolte Kurzverbindungen, pg_dump, Migration) bleiben. Ein neuer Dienst im Netz database ohne
+# bekannten Pool lässt den Test scheitern.
+docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" config --format json | python3 -c '
+import json, re, sys
+from pathlib import Path
+
+RESERVE = 25
+services = json.load(sys.stdin)["services"]
+command = services["db"].get("command") or []
+max_connections = int(next(part.split("=", 1)[1] for part in command if part.startswith("max_connections=")))
+
+def dockerfile_workers(path):
+    match = re.search(r"\"--workers\", \"(\d+)\"", Path(path).read_text())
+    return int(match.group(1)) if match else 1
+
+def code_pool(path):
+    text = Path(path).read_text()
+    return int(re.search(r"pool_size=(\d+)", text).group(1)) + int(re.search(r"max_overflow=(\d+)", text).group(1))
+
+# Dienste mit eigenem, im Code festem Pool: (Pool+Overflow, Prozesse)
+FIXED = {
+    "abgabebox-backend": (code_pool("abgabebox-backend/app/db.py"), dockerfile_workers("abgabebox-backend/Dockerfile")),
+    "photo-analysis-worker": (code_pool("photo-analysis-worker/app/db.py"), 1),
+}
+total, rows, unknown = 0, [], []
+for name, service in services.items():
+    if name == "db" or "database" not in (service.get("networks") or {}):
+        continue
+    env = service.get("environment") or {}
+    if "DB_POOL_SIZE" in env:
+        argv = (service.get("entrypoint") or []) + (service.get("command") or [])
+        if "--workers" in argv:
+            processes = int(argv[argv.index("--workers") + 1])
+        elif not argv:
+            processes = dockerfile_workers("backend/Dockerfile")  # Image-CMD des Backends
+        else:
+            processes = 1
+        per_process = int(env["DB_POOL_SIZE"]) + int(env.get("DB_MAX_OVERFLOW") or 10)
+    elif name in FIXED:
+        per_process, processes = FIXED[name]
+    else:
+        unknown.append(name)
+        continue
+    total += per_process * processes
+    rows.append(f"{name}: {processes} x {per_process}")
+assert not unknown, f"Dienste im Netz database ohne bekanntes Pool-Budget: {unknown}"
+assert total <= max_connections - RESERVE, f"Pool-Budget {total} > max_connections {max_connections} - Reserve {RESERVE}: {rows}"
+print(f"Verbindungsbudget ok: {total} <= {max_connections} - {RESERVE} ({len(rows)} Dienste)")
+'
+
+# Speicher der Datenbank (1.10.2): Limit und Postgres-Parameter aus der .env, Standard 3g
+grep -q 'mem_limit: ${DB_MEM_LIMIT:-3g}' docker-compose.release.yml
+grep -q 'shared_buffers=${DB_SHARED_BUFFERS:-768MB}' docker-compose.release.yml
+
 # MAIN-OPS-005: Redis haengt nur im internen Netz "cache", das ausser Redis nur backend und job-worker
 # nutzen (job-worker seit 1.6: Token-Bucket der Cloud-Downloads, CHANGELOG [1.6.0]; claude-connector
 # seit 1.8: Autorisierungscodes, Mengenlimits und Zähler des Claude-Zugriffs).

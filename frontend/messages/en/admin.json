@@ -130,6 +130,7 @@
       "oom_killed": "Killed (out of memory)",
       "starting": "Still starting",
       "memory_high": "Memory almost full",
+      "memory_critical": "Memory at limit",
       "not_needed": "Stopped, not needed (files are stored with another provider)"
     },
     "checks": {
@@ -350,6 +351,7 @@
         "oom_killed": "Container {subject} was killed (out of memory)",
         "starting": "Container {subject} is stuck starting",
         "memory_high": "Container {subject} is almost out of memory",
+        "memory_critical": "Container {subject} is about to hit its memory limit",
         "restart_loop": "Container {subject} keeps restarting"
       },
       "check": {

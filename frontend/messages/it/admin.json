@@ -130,6 +130,7 @@
       "oom_killed": "Terminato (memoria insufficiente)",
       "starting": "Ancora in avvio",
       "memory_high": "Memoria quasi piena",
+      "memory_critical": "Memoria al limite",
       "not_needed": "Fermato, non necessario (i file sono presso un altro fornitore)"
     },
     "checks": {
@@ -350,6 +351,7 @@
         "oom_killed": "Il container {subject} è stato terminato (memoria insufficiente)",
         "starting": "Il container {subject} resta bloccato in avvio",
         "memory_high": "Il container {subject} ha quasi esaurito la memoria",
+        "memory_critical": "Il container {subject} sta per raggiungere il limite di memoria",
         "restart_loop": "Il container {subject} si riavvia continuamente"
       },
       "check": {

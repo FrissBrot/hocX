@@ -130,6 +130,7 @@
       "oom_killed": "Arrêté (mémoire insuffisante)",
       "starting": "Démarrage en cours",
       "memory_high": "Mémoire presque pleine",
+      "memory_critical": "Mémoire à la limite",
       "not_needed": "Arrêté, inutile (les fichiers sont chez un autre fournisseur)"
     },
     "checks": {
@@ -350,6 +351,7 @@
         "oom_killed": "Le conteneur {subject} a été arrêté (mémoire insuffisante)",
         "starting": "Le conteneur {subject} reste bloqué au démarrage",
         "memory_high": "Le conteneur {subject} manque presque de mémoire",
+        "memory_critical": "Le conteneur {subject} est sur le point d’atteindre sa limite de mémoire",
         "restart_loop": "Le conteneur {subject} redémarre sans cesse"
       },
       "check": {
