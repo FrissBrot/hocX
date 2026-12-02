@@ -2,6 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -60,13 +61,19 @@ export function SetupDone({ flow, tenantName }: { flow: SetupFlow; tenantName: s
   const t = useTranslations("setup.done");
   const unfinished = flow.steps.filter((step) => step.status === "open" || step.status === "skipped");
   const first = unfinished[0]?.key ?? null;
+  const goRef = useRef<HTMLAnchorElement>(null);
+  // Fokus auf die Hauptaktion (autoFocus wirkt bei Links nicht): Tastatur und Screenreader landen
+  // nach dem letzten Schritt nicht auf <body>.
+  useEffect(() => {
+    goRef.current?.focus();
+  }, []);
   return (
     <section className="setup-welcome setup-done" aria-labelledby="setup-done-title">
       <span className="setup-done-mark" aria-hidden="true" />
       <h1 id="setup-done-title" className="setup-title">{unfinished.length ? t("titleOpen") : t("title")}</h1>
       <p className="setup-lead">{unfinished.length ? t("textOpen", { count: unfinished.length }) : t("text", { tenant: tenantName })}</p>
       <div className="setup-welcome-actions">
-        <Link className="button-primary" href={"/" as Route} autoFocus>
+        <Link ref={goRef} className="button-primary" href={"/" as Route}>
           {t("go")}
         </Link>
         {first ? (

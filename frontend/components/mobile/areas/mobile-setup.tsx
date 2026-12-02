@@ -42,7 +42,7 @@ export function MobileSetup({ data }: { data: SetupPageData }) {
   }
 
   const step = ctx?.step ?? null;
-  const preferDesktop = step !== null && step.desktop_preferred && step.permitted && !step.blocked && step.status !== "done" && !byHand.includes(step.key);
+  const preferDesktop = step !== null && step.desktop_preferred && step.permitted && !step.blocked && !byHand.includes(step.key);
 
   return (
     <div className="setup-shell setup-shell-mobile">
