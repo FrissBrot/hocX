@@ -537,5 +537,29 @@
   "linkUnlimitedBadge": "Senza scadenza",
   "newLinkExpiryHelp": "Proposta: {days, number} giorni. Dopo, il link non è più raggiungibile; senza data vale lo stesso termine.",
   "linkUnlimitedLabel": "Senza scadenza",
-  "linkUnlimitedHelp": "Il link resta valido finché non viene eliminato o la sua chiave rinnovata. Chiunque l'abbia ricevuto vede anche le consegne future."
+  "linkUnlimitedHelp": "Il link resta valido finché non viene eliminato o la sua chiave rinnovata. Chiunque l'abbia ricevuto vede anche le consegne future.",
+  "boxHint": {
+    "notInBox": "Al momento non nella casella di consegna",
+    "notInBoxReason": "Al momento non nella casella di consegna: {reason}",
+    "expired": "{source, select, events {Finestra temporale scaduta per {count, plural, one {# evento} other {# eventi}}} list {Scadenza superata per {count, plural, one {# voce} other {# voci}}} other {Finestra temporale scaduta per {count, plural, one {# elemento} other {# elementi}}}}",
+    "expiredUntil": "{source, select, events {Finestra temporale scaduta per {count, plural, one {# evento} other {# eventi}}} list {Scadenza superata per {count, plural, one {# voce} other {# voci}}} other {Finestra temporale scaduta per {count, plural, one {# elemento} other {# elementi}}}} (l’ultima fino al {date})",
+    "opensOn": "Apre il {date}",
+    "opensLater": "La finestra temporale inizia più tardi",
+    "editWindow": "Modifica finestra temporale",
+    "expiredGroup": "Finestra temporale scaduta",
+    "expiredGroupCount": "Finestra temporale scaduta ({count, number})",
+    "expiredCount": "{count, plural, one {# consegna con finestra scaduta} other {# consegne con finestra scaduta}}",
+    "expiredGroupHelp": "Queste consegne non sono completate, ma non compaiono più in nessuna casella di consegna. Prolunga la finestra temporale, attiva «mantieni aperto dopo la fine» o chiudi gli elementi mancanti.",
+    "noLinkUnassigned": "Non assegnato a nessun link attivo",
+    "noLinkExpired": "Non assegnato a nessun link attivo: tutti i link assegnati sono scaduti",
+    "emptyEvents": "Nessun evento corrispondente: nessun evento con il tag «{tag}»",
+    "emptyEventsCycle": "Nessun evento corrispondente: nessun evento con il tag «{tag}» nei cicli scelti",
+    "emptyList": "Nessuna voce corrispondente: la lista è vuota",
+    "emptyManual": "Nessun elemento",
+    "personalOnly": "{count, plural, one {# elemento è raggiungibile} other {# elementi sono raggiungibili}} solo tramite il link personale dopo il ritiro",
+    "personalOnlyBadge": "Solo link personale",
+    "manageLinks": "Gestisci link",
+    "assignLink": "Assegna link",
+    "editSource": "Modifica origine"
+  }
 }

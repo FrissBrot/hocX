@@ -137,6 +137,20 @@
     },
     {
       "title": {
+        "de": "Abgaben mit Blick aufs Zeitfenster",
+        "en": "Submissions with an eye on the time window",
+        "fr": "Remises avec la fenêtre de temps en vue",
+        "it": "Consegne con un occhio alla finestra temporale"
+      },
+      "text": {
+        "de": "Die Abgabenliste zeigt, wenn eine Abgabe zurzeit nicht in der Abgabebox steht: Zeitfenster beginnt später, ist abgelaufen, es fehlt ein Abgabe-Link oder ein passender Termin. Ein Klick führt direkt zur passenden Einstellung.",
+        "en": "The submissions list shows when a submission is currently not offered in the submission box: the time window starts later or has expired, or a submission link or matching event is missing. One click leads straight to the right setting.",
+        "fr": "La liste des remises indique lorsqu’une remise n’est actuellement pas proposée dans la boîte de remise : la fenêtre de temps commence plus tard ou a expiré, ou il manque un lien de remise ou un événement correspondant. Un clic mène directement au bon réglage.",
+        "it": "L’elenco delle consegne mostra quando una consegna al momento non è offerta nella casella di consegna: la finestra temporale inizia più tardi o è scaduta, oppure manca un link di consegna o un evento corrispondente. Un clic porta direttamente all’impostazione giusta."
+      }
+    },
+    {
+      "title": {
         "de": "Mein Profil auf dem Smartphone",
         "en": "My profile on smartphones",
         "fr": "Mon profil sur smartphone",

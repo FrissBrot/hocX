@@ -8,11 +8,11 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
-Feature-Version 1.11.0: Einrichtungs-Assistent für neue Vereine und Einrichtungskarte für bestehende,
+Feature-Version 1.11.0: Einrichtungs-Assistent für neue Organisationen und Einrichtungskarte für bestehende,
 Hauptzyklus und Vorlagen für Jahreszyklen, Mitglieder aus hitobito (MiData, jubla.db, cevi.db) und aus
-Excel, Benachrichtigungen in der App, Speicher-Übersicht für Vereine und Plattform, Claude verbinden in
+Excel, Benachrichtigungen in der App, Speicher-Übersicht für Organisationen und Plattform, Claude verbinden in
 fünf Schritten mit «standardmässig nichts freigegeben», «Mein Profil» und Termin-Export auf dem
-Smartphone bzw. mit Filtern, neue Anmeldung, Landingpage v3 und der Begriff «Beigezogene Dienstleister».
+Smartphone bzw. mit Filtern, Hinweise zum Zeitfenster in der Abgabenliste, neue Anmeldung, Landingpage v3 sowie die Begriffe «Organisation» (statt «Verein») und «Beigezogene Dienstleister».
 Enthält alle Korrekturen aus 1.10.1.
 
 ### Wichtig beim Update
@@ -166,6 +166,21 @@ Enthält alle Korrekturen aus 1.10.1.
   der Server prüft den Filter streng (ungültige Werte: 422, fremde Zyklen: 404). Auf dem Smartphone
   gibt es den Export neu oben auf der Terminseite (Dokument-Symbol neben der Suche).
 
+**Abgaben**
+
+- **Abgaben: Hinweis, wenn eine Abgabe zurzeit nicht in der Abgabebox steht.** Die Abgabenliste
+  (Desktop und mobil) zählt je Abgabe, wie viele Elemente die Abgabebox heute anbietet und warum die
+  übrigen fehlen (Zeitfenster beginnt später, abgelaufen, von Hand geschlossen) - mit derselben Regel
+  wie die Abgabebox (Paritätskatalog `backend/tests/fixtures/submission_window_parity.json`).
+  Beginnt das Fenster später, steht «Öffnet am …» an der Abgabe; ist nichts mehr einreichbar und
+  öffnet auch nichts mehr, zählt sie nicht mehr als offen, sondern steht unten im Reiter «Offen» in
+  der Gruppe «Zeitfenster abgelaufen» (nicht automatisch geschlossen), mit «Zeitfenster bearbeiten».
+  Gilt für Termine (auch mit Zyklus), Listen mit Stichtag und Einzelabgaben. Ebenso erkennt die
+  Liste Abgaben ohne passende Elemente (z. B. kein Termin mit dem Tag im gewählten Zyklus), Abgaben
+  ohne aktiven Abgabe-Link (mit «Link zuordnen» bzw. «Links verwalten») und, als dezenten Hinweis,
+  Elemente, die nach dem Zurückziehen nur noch über den persönlichen Link erreichbar sind. Die
+  Knöpfe öffnen das Formular direkt beim passenden Abschnitt.
+
 **Rechtliches**
 
 - **Beigezogene Dienstleister: Hinweis zeigt, was sich ändert.** Informiert der Betreiber über eine neue
@@ -225,6 +240,11 @@ Enthält alle Korrekturen aus 1.10.1.
   Adminportal (Rechtliches, Systemstatus, Mail-Protokoll) und Admin-Suche sagen «Beigezogene
   Dienstleister» (en Engaged service providers, fr Prestataires mandatés, it Fornitori incaricati);
   im Rechtstext und im AVV bleibt der Rechtsbegriff.
+- **«Organisation» statt «Verein».** App, Adminportal, Mails, Dokumenttexte, Website und
+  Benutzerdoku sagen «Organisation» (en organisation, fr organisation, it organizzazione); die
+  Jahreszyklus-Vorlagen heissen «Scharjahr (Jugendverband)» und «Geschäftsjahr». Rechtstexte bleiben
+  bis zur fachlichen Prüfung unverändert. Neu prüft `scripts/check-terminology.py` (Liste
+  `i18n/terminology.json`) in CI und Pre-Commit, dass der alte Begriff nicht zurückkommt.
 - **Landingpage:** Der Hinweis im Hero nennt wieder automatisch die Neuheit der letzten veröffentlichten
   Version (website/content), die Fragen «Zählen alle Mitglieder zum Benutzerlimit?» und «Wie schützt
   hocX Fotos von Kindern?» sind zurück.

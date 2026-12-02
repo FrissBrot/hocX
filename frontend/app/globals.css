@@ -9917,6 +9917,14 @@ body:has(.mobile-shell) .app-toast-stack {
   font-size: var(--text-xs);
   font-weight: 600;
 }
+.mobile-warning-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
 .mobile-cycle-pill {
   display: inline-flex;
   align-items: center;
@@ -9928,6 +9936,9 @@ body:has(.mobile-shell) .app-toast-stack {
 
 .mobile-status-pill { background: var(--info-bg); color: var(--info-fg); }
 .mobile-overdue-pill { background: var(--danger-bg); color: var(--danger-fg); font-weight: 700; }
+.mobile-warning-pill { background: var(--warning-bg); color: var(--warning-fg); }
+.mobile-neutral-pill { display: inline-flex; align-items: center; padding: 2px var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: 500; background: var(--neutral-bg); color: var(--neutral-fg); }
+.mobile-box-hint { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .mobile-cycle-pill { padding: var(--space-1) var(--space-3); background: var(--accent-soft); color: var(--accent-strong); font-size: var(--text-sm); }
 
 /* ── Avatare ───────────────────────────────────────────────────── */

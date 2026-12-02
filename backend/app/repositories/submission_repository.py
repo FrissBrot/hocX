@@ -22,6 +22,7 @@ from app.models import (
     SubmissionUploadLog,
     Tenant,
 )
+from app.core.trash_scope import not_trashed_id
 from app.services import public_id_service
 from app.services.event_categories import HOLIDAY_CATEGORY_ID
 
@@ -308,6 +309,34 @@ class SubmissionRepository:
             .order_by(SubmissionUpload.id)
         ):
             entry(assignment_id, upload_ref(event_id, entry_id, manual_id))["latest"] = status
+        # Zurückgezogene Dateien (über den persönlichen Link): mit «nach dem Zurückziehen nur über den
+        # persönlichen Link» (0182) zeigt die Abgabebox das Element nicht mehr. Gleiche Regel wie
+        # submission_withdrawn_elements (0199): Einreichungen mit zurückgezogener Datei und verknüpfte
+        # Galerie-Dateien mit Rückzug, ohne Papierkorb.
+        for assignment_id, event_id, entry_id, manual_id in db.execute(
+            select(SubmissionUpload.assignment_id, Event.public_id, ListEntry.public_id, SubmissionManualElement.public_id)
+            .select_from(SubmissionUpload)
+            .join(SubmissionUploadFile, SubmissionUploadFile.upload_id == SubmissionUpload.id)
+            .outerjoin(Event, Event.id == SubmissionUpload.event_id)
+            .outerjoin(ListEntry, ListEntry.id == SubmissionUpload.list_entry_id)
+            .outerjoin(SubmissionManualElement, SubmissionManualElement.id == SubmissionUpload.manual_element_id)
+            .where(SubmissionUpload.assignment_id.in_(assignment_ids), SubmissionUploadFile.withdrawn_at.is_not(None))
+            .distinct()
+        ):
+            entry(assignment_id, upload_ref(event_id, entry_id, manual_id))["withdrawn"] = True
+        for assignment_id, ref in db.execute(
+            select(GalleryImage.submission_assignment_id, GalleryImage.submission_element_ref)
+            .join(SubmissionAssignment, SubmissionAssignment.id == GalleryImage.submission_assignment_id)
+            .where(
+                GalleryImage.submission_assignment_id.in_(assignment_ids),
+                GalleryImage.submission_withdrawn_at.is_not(None),
+                GalleryImage.tenant_id == SubmissionAssignment.tenant_id,
+                not_trashed_id(GalleryImage.stored_file_id),
+            )
+            .distinct()
+        ):
+            if ref:
+                entry(assignment_id, ref)["withdrawn"] = True
         return states
 
     @staticmethod

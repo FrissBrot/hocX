@@ -100,6 +100,43 @@ def window_expired(element: SubmissionElementRead, assignment: SubmissionAssignm
     return element.window_end is not None and element.window_end < today and not assignment.keep_open_after_end
 
 
+# Zustand eines Elements gegenüber der öffentlichen Abgabebox (Abgabenliste der Verwaltung):
+# nur «open» erscheint in der Box. Reihenfolge der Prüfung wie die Abgabebox nicht nötig - dort
+# fällt jedes Element ausser «open» weg -, hier zählt jedes Element genau einmal:
+# geschlossen → noch nicht offen → abgelaufen → nur noch persönlicher Link → einreichbar.
+BOX_STATES = ("open", "upcoming", "expired", "closed", "personal_only")
+
+
+def element_box_state(
+    *, window_start: date | None, window_end: date | None, today: date, keep_open: bool, closed: bool,
+    personal_only: bool = False,
+) -> str:
+    """Bewusst parallel zu abgabebox-backend/app/element_resolver.py::element_box_state (Paritäts-
+    katalog backend/tests/fixtures/submission_window_parity.json, beide Seiten prüfen ihn)."""
+    if closed:
+        return "closed"
+    if window_start is not None and today < window_start:
+        return "upcoming"
+    if window_end is not None and today > window_end and not keep_open:
+        return "expired"
+    # «nach dem Zurückziehen nur über den persönlichen Link» (0182) und Dateien zurückgezogen
+    if personal_only:
+        return "personal_only"
+    return "open"
+
+
+def event_window(event: Event, assignment: SubmissionAssignment) -> tuple[date | None, date | None]:
+    """Zeitfenster eines Termins: ab ``event_date - offset_days_before`` bis zum letzten Tag des
+    Termins ``+ offset_days_after``; None (kein Offset) = auf dieser Seite offen. Gleiche Regel wie
+    die Abgabebox (element_resolver)."""
+    start = _shift_date(event.event_date, -assignment.offset_days_before) if assignment.offset_days_before is not None else None
+    end = (
+        _shift_date(event.event_end_date or event.event_date, assignment.offset_days_after)
+        if assignment.offset_days_after is not None else None
+    )
+    return start, end
+
+
 def local_today() -> date:
     """Heute in Schweizer Zeit wie die Abgabebox (element_resolver) und die Bussen; der Container
     läuft in UTC, sonst öffnen und schliessen Zeitfenster nachts bis zu zwei Stunden zu spät."""
@@ -607,17 +644,12 @@ class SubmissionService:
                     "sort_date": event.event_date,
                     # None (kein Offset gesetzt) = kein Zeitfenster auf dieser Seite - die
                     # Abgabe bleibt offen, bis sie manuell geschlossen wird.
-                    "window_start": (
-                        _shift_date(event.event_date, -assignment.offset_days_before)
-                        if assignment.offset_days_before is not None else None
-                    ),
-                    "window_end": (
-                        _shift_date(event.event_end_date or event.event_date, assignment.offset_days_after)
-                        if assignment.offset_days_after is not None else None
-                    ),
+                    "window_start": window[0],
+                    "window_end": window[1],
                     "responsible_participant_ids": _resolve_event_responsible(event, source),
                 }
                 for event in events
+                for window in (event_window(event, assignment),)
             ]
             return self._sort_raw_elements(raw, assignment.sort_order)
 
@@ -722,28 +754,79 @@ class SubmissionService:
         elif value_type == "event" and value_json.get("event_id"):
             event_ids.add(int(value_json["event_id"]))
 
-    def element_refs(self, db: Session, assignment: SubmissionAssignment) -> list[str]:
-        """Referenzen aller Elemente, die heute zur Abgabe gehören - ohne Bezeichnungen und
-        Verantwortliche (für den Fortschritt, günstiger als _resolve_raw_elements)."""
+    def element_windows(self, db: Session, assignment: SubmissionAssignment) -> list[tuple[str, date | None, date | None]]:
+        """(Referenz, Fensterbeginn, Fensterende) aller Elemente, die heute zur Abgabe gehören - ohne
+        Bezeichnungen und Verantwortliche (für den Fortschritt, günstiger als _resolve_raw_elements)."""
         if assignment.source_type == "manual":
             elements = self.repository.list_manual_elements(db, assignment_id=assignment.id)
-            return [manual_element_ref(element) for element in elements] if elements else [MANUAL_ELEMENT_REF]
+            if not elements:
+                return [(MANUAL_ELEMENT_REF, None, None)]
+            return [(manual_element_ref(element), element.window_start, element.window_end) for element in elements]
         if assignment.source_type == "events":
-            return [f"event-{event.public_id}" for event in self.list_assignment_events(db, assignment)]
+            return [
+                (f"event-{event.public_id}", *event_window(event, assignment))
+                for event in self.list_assignment_events(db, assignment)
+            ]
         if assignment.list_definition_id is None:
             return []
+        # Listen-Einträge haben kein eigenes Fenster, nur den gemeinsamen Stichtag
         return [
-            f"entry-{entry.public_id}"
+            (f"entry-{entry.public_id}", None, assignment.deadline)
             for entry in self.repository.list_list_entries(db, list_definition_id=assignment.list_definition_id)
         ]
 
+    def element_refs(self, db: Session, assignment: SubmissionAssignment) -> list[str]:
+        """Referenzen aller Elemente, die heute zur Abgabe gehören."""
+        return [ref for ref, _start, _end in self.element_windows(db, assignment)]
+
+    @staticmethod
+    def box_availability(
+        windows: list[tuple[str, date | None, date | None]],
+        states: dict[str, dict],
+        *,
+        keep_open: bool,
+        today: date,
+        resubmit_only_personal: bool = False,
+    ) -> dict:
+        """Wie viele Elemente die öffentliche Abgabebox heute zeigt (``open``) und warum die übrigen
+        fehlen (noch nicht offen, Fenster abgelaufen, von Hand geschlossen). Gleiche Regel wie
+        abgabebox-backend element_resolver (siehe element_box_state). Dazu der früheste Beginn eines
+        noch nicht offenen Fensters und das späteste Ende eines abgelaufenen. Mit
+        ``resubmit_only_personal`` zählen offene Elemente mit zurückgezogenen Dateien als
+        «personal_only» (Abgabebox: resolve_open_elements blendet sie aus)."""
+        counts = {state: 0 for state in BOX_STATES}
+        next_opens_on: date | None = None
+        last_window_end: date | None = None
+        for ref, start, end in windows:
+            element_state = states.get(ref) or {}
+            state = element_box_state(
+                window_start=start, window_end=end, today=today, keep_open=keep_open,
+                closed=element_state.get("latest") == "closed",
+                personal_only=resubmit_only_personal and bool(element_state.get("withdrawn")),
+            )
+            counts[state] += 1
+            if state == "upcoming" and start is not None and (next_opens_on is None or start < next_opens_on):
+                next_opens_on = start
+            if state == "expired" and end is not None and (last_window_end is None or end > last_window_end):
+                last_window_end = end
+        return {**counts, "next_opens_on": next_opens_on, "last_window_end": last_window_end}
+
     def summaries(self, db: Session, assignments: list[SubmissionAssignment]) -> dict[int, dict]:
-        """Fortschritt mehrerer Abgaben: Element-Zustände in einer Runde Abfragen statt je Abgabe."""
+        """Fortschritt mehrerer Abgaben: Element-Zustände in einer Runde Abfragen statt je Abgabe,
+        dazu die Sichtbarkeit in der Abgabebox (``box``)."""
         states = self.repository.element_states(db, assignment_ids=[assignment.id for assignment in assignments])
-        return {
-            assignment.id: self.repository.summarize_states(states.get(assignment.id, {}), self.element_refs(db, assignment))
-            for assignment in assignments
-        }
+        today = local_today()
+        result: dict[int, dict] = {}
+        for assignment in assignments:
+            assignment_states = states.get(assignment.id, {})
+            windows = self.element_windows(db, assignment)
+            summary = self.repository.summarize_states(assignment_states, [ref for ref, _start, _end in windows])
+            summary["box"] = self.box_availability(
+                windows, assignment_states, keep_open=bool(assignment.keep_open_after_end), today=today,
+                resubmit_only_personal=bool(assignment.owner_resubmit_only_personal),
+            )
+            result[assignment.id] = summary
+        return result
 
     def get_assignment_elements(self, db: Session, assignment: SubmissionAssignment) -> list[SubmissionElementRead]:
         """Abgaben sind kumulativ (siehe 2026-08-17 Umstellung): jede oeffentliche Einreichung

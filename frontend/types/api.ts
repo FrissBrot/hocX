@@ -389,6 +389,25 @@ export type AssignmentSummary = {
   /** nur infizierte Dateien */
   infected: number;
   total: number;
+  /** Sichtbarkeit in der öffentlichen Abgabebox (fehlt in älteren Antworten) */
+  box?: SubmissionBoxAvailability;
+};
+
+/** Je Element genau ein Zustand; nur «open» erscheint in der Abgabebox (Backend box_availability). */
+export type SubmissionBoxAvailability = {
+  open: number;
+  /** Fenster beginnt später */
+  upcoming: number;
+  /** Fenster bzw. Stichtag vorbei, nicht geschlossen, nicht offen gehalten */
+  expired: number;
+  /** von Hand geschlossen */
+  closed: number;
+  /** offen, aber nach dem Zurückziehen nur noch über den persönlichen Link (fehlt in älteren Antworten) */
+  personal_only?: number;
+  /** frühester Beginn eines noch nicht offenen Fensters (ISO) */
+  next_opens_on: string | null;
+  /** spätestes Ende eines abgelaufenen Fensters (ISO) */
+  last_window_end: string | null;
 };
 
 export type SubmissionFile = {
