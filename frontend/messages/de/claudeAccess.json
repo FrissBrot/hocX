@@ -107,7 +107,7 @@
       "noAlbum": "Ohne Album oder einzeln gewählte Fotos sieht Claude keine Fotos.",
       "albumOption": "{name} ({count, plural, one {# Foto} other {# Fotos}})",
       "sources": "Quelle",
-      "anySource": "Alle Quellen",
+      "anySource": "Galerie und Protokolle",
       "tags": "Tags",
       "anyTag": "Alle Tags",
       "single": "Einzelne Fotos",
@@ -128,7 +128,7 @@
       "originalsNotAllowed": "Der Verein erlaubt keine Originale. Claude sieht nur verkleinerte Bilder.",
       "narrow": "Weiter eingrenzen (gilt für alle Fotos oben):",
       "albumsHelp": "Nur Fotos aus den gewählten Alben, plus einzeln gewählte.",
-      "anySourceHelp": "Ohne Auswahl: alle Quellen.",
+      "anySourceHelp": "Ohne Auswahl: Galerie-Uploads und Bilder in Protokollen, keine Fotos aus der Abgabebox.",
       "all": "Alle eigenen Fotos freigeben",
       "noAlbums": "Keine Alben vorhanden"
     },

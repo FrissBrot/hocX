@@ -107,7 +107,7 @@
       "noAlbum": "Without an album or individually chosen photos Claude sees no photos.",
       "albumOption": "{name} ({count, plural, one {# photo} other {# photos}})",
       "sources": "Source",
-      "anySource": "All sources",
+      "anySource": "Gallery and minutes",
       "tags": "Tags",
       "anyTag": "All tags",
       "single": "Individual photos",
@@ -128,7 +128,7 @@
       "originalsNotAllowed": "The organisation does not allow originals. Claude only sees reduced images.",
       "narrow": "Narrow further (applies to all photos above):",
       "albumsHelp": "Only photos from the chosen albums, plus individually chosen ones.",
-      "anySourceHelp": "Without a choice: all sources.",
+      "anySourceHelp": "Without a choice: gallery uploads and images in minutes, no photos from the submission box.",
       "all": "Share all own photos",
       "noAlbums": "No albums available"
     },

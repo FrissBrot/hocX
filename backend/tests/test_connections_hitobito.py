@@ -715,3 +715,22 @@ def test_job_skips_tenant_with_dpa_block(db, server, monkeypatch):
     db.expire_all()
     connection = db.get(IntegrationConnection, connection_id)
     assert connection.status == "active" and connection.next_sync_at > hitobito._now() + timedelta(minutes=50)
+
+
+def test_manual_link_of_login_account_needs_access_manage(db, server):
+    """Security-Review 1.11 (L1): eine Person mit Login nur mit access.manage von Hand verknüpfen."""
+    tenant = make_tenant(db, f"Verknuepfen {uuid.uuid4().hex[:6]}")
+    admin_account = make_app_user(db, f"{uuid.uuid4().hex[:10]}@example.com", tenant_id=tenant.id, role_code="admin")
+    admin_account.login_enabled = True
+    plain = make_app_user(db, f"{uuid.uuid4().hex[:10]}@example.com", tenant_id=tenant.id)
+    plain.login_enabled = False
+    db.flush()
+    account = make_app_user(db, f"{uuid.uuid4().hex[:10]}@example.com", tenant_id=tenant.id)
+    limited = make_current_user(
+        tenant.id, user_id=account.id, permissions=frozenset({str(P.INTEGRATIONS_MANAGE), str(P.PARTICIPANTS_MANAGE)}),
+    )
+    with pytest.raises(HTTPException) as error:
+        hitobito_routes._ensure_may_link(db, limited, admin_account)
+    assert error.value.status_code == 403
+    hitobito_routes._ensure_may_link(db, limited, plain)  # ohne Login: frei
+    hitobito_routes._ensure_may_link(db, _admin(db, tenant), plain)

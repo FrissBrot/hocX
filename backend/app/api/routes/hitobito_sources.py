@@ -226,7 +226,20 @@ def hitobito_preview(payload: HitobitoPreviewRequest, db: Session = Depends(get_
     return HitobitoPreview(**result)
 
 
-def _decisions(db: Session, tenant_id: int, payload: HitobitoConnectionCreate) -> dict[str, hitobito.Decision]:
+def _ensure_may_link(db: Session, user: CurrentUser, person: AppUser) -> None:
+    """Security-Review 1.11 (L1): eine Person mit Login (oder offener Bestätigung) von Hand mit
+    hitobito verknüpfen übergibt Name/Anzeigename an die Quelle - nur mit Zugriffsrecht und nur für
+    Konten, deren Rechte eine Teilmenge der eigenen sind (wie Austritt in ``resolve``)."""
+    if not (person.login_enabled or hitobito.needs_confirmation(db, person)):
+        return
+    from app.services import role_service
+
+    require_permission(user, P.ACCESS_MANAGE)
+    if person.id != user.user_id:
+        role_service.ensure_can_manage_account(db, user, person.id)
+
+
+def _decisions(db: Session, tenant_id: int, payload: HitobitoConnectionCreate, user: CurrentUser) -> dict[str, hitobito.Decision]:
     decisions: dict[str, hitobito.Decision] = {}
     seen_people: set[int] = set()
     for item in payload.decisions:
@@ -239,6 +252,7 @@ def _decisions(db: Session, tenant_id: int, payload: HitobitoConnectionCreate) -
                 raise HTTPException(status_code=404, detail="Person nicht gefunden")
             if person.id in seen_people:
                 raise _fail("duplicate_link")
+            _ensure_may_link(db, user, person)
             seen_people.add(person.id)
             user_id = person.id
         decisions[item.external_id] = hitobito.Decision(item.action, user_id)
@@ -256,7 +270,7 @@ def create_hitobito_connection(payload: HitobitoConnectionCreate, db: Session = 
         raise _fail("consent_required")
     token = _token(payload.token)
     selection = _selection(payload.selection)
-    decisions = _decisions(db, tenant_id, payload)
+    decisions = _decisions(db, tenant_id, payload, user)
     try:
         # Savepoint: scheitert der erste Abgleich, verschwindet die angefangene Verbindung samt Token
         with hitobito.savepoint(db):
@@ -417,6 +431,8 @@ def resolve_hitobito_conflicts(
         person = public_id_service.get_by_public_id(db, AppUser, payload.participant_id, tenant_id=tenant_id)
         if person is None:
             raise HTTPException(status_code=404, detail="Person nicht gefunden")
+        if payload.action == "link":
+            _ensure_may_link(db, user, person)
         participant_id = person.id
     if payload.action == "link" and (participant_id is None or len(payload.ids) != 1):
         raise _fail("participant_required")

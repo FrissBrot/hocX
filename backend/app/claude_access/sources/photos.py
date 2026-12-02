@@ -86,7 +86,7 @@ def _connector_scope(db: Session, principal: Principal) -> ConnectorPhotoScope |
         sources=sources, tags_any=tuple(photos.tags_any),
         # «alle» gibt alle eigenen Fotos frei; sonst nur die gewählten Alben/Fotos (ODER)
         album_ids=() if photos.all_photos else tuple(photos.album_ids), file_ids=() if photos.all_photos else tuple(photos.file_ids),
-        submission_assignment_ids=assignment_ids,
+        submission_assignment_ids=assignment_ids, unrestricted=bool(photos.all_photos),
     )
 
 

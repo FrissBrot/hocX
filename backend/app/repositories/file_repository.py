@@ -575,6 +575,8 @@ class StoredFileRepository:
                     union_query.c.public_id.in_(in_album) if connector_scope.album_ids else literal(False),
                     union_query.c.public_id.in_(list(connector_scope.file_ids)) if connector_scope.file_ids else literal(False),
                 ))
+            elif not connector_scope.unrestricted:
+                query = query.where(literal(False))
             if connector_scope.submission_assignment_ids is not None:
                 query = query.where(or_(
                     union_query.c.source != "submission_upload",

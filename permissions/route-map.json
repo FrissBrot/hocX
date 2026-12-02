@@ -3163,6 +3163,9 @@
       "requires": [
         "integrations.manage",
         "participants.manage"
+      ],
+      "requires_if": [
+        "access.manage"
       ]
     },
     "PATCH /api/integrations/hitobito/connections/{connection_id}": {
@@ -3187,6 +3190,9 @@
       "requires": [
         "integrations.manage",
         "participants.manage"
+      ],
+      "requires_if": [
+        "access.manage"
       ]
     },
     "POST /api/integrations/hitobito/connections/{connection_id}/ignored/reset": {

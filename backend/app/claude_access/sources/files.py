@@ -80,7 +80,7 @@ def _filters(db: Session, principal: Principal, args: SearchArgs) -> dict | None
         "date_to": date_to,
         "connector_scope": ConnectorPhotoScope(sources=sources, tags_any=tuple(files.tags_any),
                                                file_ids=() if files.all_files else tuple(files.file_ids),
-                                               submission_assignment_ids=assignment_ids),
+                                               submission_assignment_ids=assignment_ids, unrestricted=bool(files.all_files)),
     }
 
 
@@ -120,7 +120,8 @@ def all_selectable(db: Session, user, file_ids: list[uuid.UUID]) -> bool:
     unique = list(dict.fromkeys(file_ids))
     items = _file_service().list_tenant_files(
         db, user.current_tenant_id, skip=0, limit=len(unique), file_ids=unique, **_base_filters(db, user),
-        connector_scope=ConnectorPhotoScope(sources=FILE_SOURCES),
+        # Einschränkung kommt über file_ids oben, nicht über den Bereich
+        connector_scope=ConnectorPhotoScope(sources=FILE_SOURCES, unrestricted=True),
     )
     return {item.id for item in items} == set(unique)
 

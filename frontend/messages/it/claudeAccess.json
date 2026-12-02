@@ -107,7 +107,7 @@
       "noAlbum": "Senza album o foto scelte singolarmente Claude non vede foto.",
       "albumOption": "{name} ({count, plural, one {# foto} other {# foto}})",
       "sources": "Fonte",
-      "anySource": "Tutte le fonti",
+      "anySource": "Galleria e verbali",
       "tags": "Tag",
       "anyTag": "Tutti i tag",
       "single": "Singole foto",
@@ -128,7 +128,7 @@
       "originalsNotAllowed": "L'organizzazione non consente gli originali. Claude vede solo immagini ridotte.",
       "narrow": "Limita ulteriormente (vale per tutte le foto sopra):",
       "albumsHelp": "Solo le foto degli album scelti, più quelle scelte singolarmente.",
-      "anySourceHelp": "Senza scelta: tutte le fonti.",
+      "anySourceHelp": "Senza scelta: caricamenti nella galleria e immagini nei verbali, nessuna foto dalla casella di consegna.",
       "all": "Condividere tutte le foto proprie",
       "noAlbums": "Nessun album disponibile"
     },

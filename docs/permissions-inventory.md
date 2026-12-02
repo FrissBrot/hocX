@@ -482,10 +482,10 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/integrations/connections/{connection_id}/upcoming` | integrations.manage, meetings.read |
 | `POST /api/integrations/connections/{connection_id}/upload` | integrations.manage |
 | `POST /api/integrations/ecamp3/camps` | integrations.manage |
-| `POST /api/integrations/hitobito/connections` | integrations.manage, participants.manage |
+| `POST /api/integrations/hitobito/connections` | integrations.manage, participants.manage · je nach Fall: access.manage |
 | `PATCH /api/integrations/hitobito/connections/{connection_id}` | integrations.manage, participants.manage |
 | `GET /api/integrations/hitobito/connections/{connection_id}/conflicts` | integrations.manage, participants.manage |
-| `POST /api/integrations/hitobito/connections/{connection_id}/conflicts/resolve` | integrations.manage, participants.manage |
+| `POST /api/integrations/hitobito/connections/{connection_id}/conflicts/resolve` | integrations.manage, participants.manage · je nach Fall: access.manage |
 | `POST /api/integrations/hitobito/connections/{connection_id}/ignored/reset` | integrations.manage, participants.manage |
 | `GET /api/integrations/hitobito/connections/{connection_id}/options` | integrations.manage, participants.manage |
 | `GET /api/integrations/hitobito/instances` | integrations.manage, participants.manage |
