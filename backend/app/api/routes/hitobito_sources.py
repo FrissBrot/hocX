@@ -57,6 +57,7 @@ from app.services.connections.hitobito import api as hitobito_api
 from app.services.connections.hitobito import instances
 from app.services.connections.hitobito import people as hitobito
 from app.services.connections.providers.base import InvalidSourceData
+from app.services.setup import service as setup_service
 
 router = APIRouter()
 
@@ -210,6 +211,8 @@ def _options_read(found) -> HitobitoOptions:
 def hitobito_preview(payload: HitobitoPreviewRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     """Vorschau der Zuordnung ohne zu speichern (nur Vorname, Nachname, E-Mail aus hitobito)."""
     tenant_id = _tenant(user)
+    # Personendaten erst nach angenommenem AVV (Einrichtung 1.11, Modus «wizard»): 409 dpa_required
+    setup_service.ensure_dpa_accepted(db, tenant_id)
     _api_rate_limit(user, tenant_id)
     token = _token(payload.token)
     try:
@@ -247,6 +250,7 @@ def create_hitobito_connection(payload: HitobitoConnectionCreate, db: Session = 
     """Einrichten: Token (mit Zustimmung) verschlüsselt speichern, Auswahl prüfen, erster Abgleich
     mit den Entscheidungen aus der Vorschau."""
     tenant_id = _tenant(user)
+    setup_service.ensure_dpa_accepted(db, tenant_id)
     _api_rate_limit(user, tenant_id)
     if not payload.consent:
         raise _fail("consent_required")
@@ -298,6 +302,10 @@ def update_hitobito_connection(
         connection.sync_interval_minutes = hitobito.interval(payload.sync_interval_minutes)
         changes["interval"] = connection.sync_interval_minutes
     token = _token(payload.token) if payload.token is not None else None
+    if payload.selection is not None or token is not None or payload.paused is False:
+        # Neuer Token (sofortiger Abgleich), neue Auswahl oder Fortsetzen holen Personendaten:
+        # erst nach angenommenem AVV. Umbenennen, Intervall und Pausieren bleiben möglich.
+        setup_service.ensure_dpa_accepted(db, tenant_id)
     if payload.selection is not None or token is not None:
         _api_rate_limit(user, tenant_id)
     if payload.selection is not None:
@@ -372,6 +380,7 @@ def list_hitobito_conflicts(
     """Offene Entscheidungen (Feldkonflikte, Austritte/Wiedereintritte mit Login, Login-E-Mail,
     Zuordnungen). E-Mail-Werte nur mit participants.contacts."""
     tenant_id = _tenant(user)
+    setup_service.ensure_dpa_accepted(db, tenant_id)
     connection = _load(db, tenant_id, connection_id)
     base = select(IntegrationConflict).where(IntegrationConflict.tenant_id == tenant_id, IntegrationConflict.connection_id == connection.id)
     total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
@@ -401,6 +410,7 @@ def resolve_hitobito_conflicts(
     """Entscheidungen lösen (Mehrfachauswahl). Jede in einem Savepoint; eine gescheiterte hält die
     anderen nicht auf. Antwort mit Zählern und kuratierten Codes."""
     tenant_id = _tenant(user)
+    setup_service.ensure_dpa_accepted(db, tenant_id)
     connection = _load(db, tenant_id, connection_id, lock=True)
     participant_id = None
     if payload.participant_id is not None:

@@ -23,6 +23,7 @@ dem im Adminportal eingetragenen Preis je TB und Monat.
 """
 from __future__ import annotations
 
+import logging
 import uuid
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -32,6 +33,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.services.metrics_rollup_service import today_local
+
+logger = logging.getLogger(__name__)
 
 CATEGORIES: tuple[str, ...] = ("photos", "videos", "video_copies", "files", "protocols", "trash", "other")
 RETENTION_DAYS = 400  # 12 Monate Verlauf plus Reserve
@@ -170,7 +173,45 @@ def run_job(db: Session, *, today: date | None = None) -> dict:
     db.execute(text("DELETE FROM tenant_storage_sample WHERE day < :cutoff"), {"cutoff": cutoff})
     db.execute(text("DELETE FROM platform_storage_sample WHERE day < :cutoff"), {"cutoff": cutoff})
     db.commit()
-    return {"sampled": len(sums), "day": today.isoformat()}
+    # Nach dem Commit: ein Fehler bei den Benachrichtigungen verwirft nie die Messung
+    try:
+        notified = notify_thresholds(db, {tenant_id: bucket.get("total", 0) for tenant_id, bucket in sums.items()}, today=today)
+        db.commit()
+    except Exception:  # noqa: BLE001 - Messung ist gespeichert; Fehler ins Log
+        db.rollback()
+        logger.exception("storage_usage_sample: Benachrichtigung «Speicher fast voll» fehlgeschlagen")
+        notified = 0
+    return {"sampled": len(sums), "day": today.isoformat(), "notified": notified}
+
+
+def notify_thresholds(db: Session, used_by_tenant: dict[int, int], *, today: date) -> int:
+    """Benachrichtigung «Speicher fast voll» (1.11, ``inbox.storage_threshold``): Mandanten mit
+    Kontingent, deren Verbrauch aus der heutigen Messung 80 % bzw. 95 % erreicht, an die Konten mit
+    ``settings.manage``. Je Stufe und Monat einmal (dedupe in ``inbox``). Ohne Commit; ``run_job``
+    ruft es erst nach dem Speichern der Messung auf."""
+    from app.notifications import inbox
+    from app.notifications.platform import settings_managers_by_tenant
+
+    lowest = min(inbox.STORAGE_LEVELS)
+    over: dict[int, int] = {}
+    for tenant_id, quota in db.execute(
+        text(
+            "SELECT id, storage_quota_bytes FROM tenant WHERE storage_quota_bytes > 0 "
+            "AND (contract_ends_on IS NULL OR contract_ends_on >= :today)"
+        ),
+        {"today": today},
+    ).all():
+        percent = int(used_by_tenant.get(int(tenant_id), 0) * 100 // int(quota))
+        if percent >= lowest:
+            over[int(tenant_id)] = percent
+    if not over:
+        return 0
+    managers = settings_managers_by_tenant(db)
+    month = today.strftime("%Y-%m")
+    created = 0
+    for tenant_id, percent in sorted(over.items()):
+        created += inbox.storage_threshold(db, tenant_id=tenant_id, percent=percent, recipient_ids=managers.get(tenant_id, []), month=month)
+    return created
 
 
 # --- Lesen: Mandant ---------------------------------------------------------------------------

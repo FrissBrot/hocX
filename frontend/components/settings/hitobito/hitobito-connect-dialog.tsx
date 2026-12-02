@@ -39,6 +39,9 @@ type HitobitoConnectDialogProps = {
   onConnected?: (result: HitobitoSyncResult) => void;
   /** Vorgewählte Instanz (Host), z. B. «db.jubla.ch» */
   initialHost?: string;
+  /** Einrichtungs-Assistent: AVV noch nicht angenommen (409 dpa_required) - statt der Fehlermeldung
+   * zum Schritt «Vertrag & Datenschutz» führen */
+  onDpaRequired?: () => void;
 };
 
 type PersonOption = { id: string; display_name: string };
@@ -52,7 +55,7 @@ export function useHitobitoErrorText(): (error: unknown, fallback: string) => st
   };
 }
 
-export function HitobitoConnectDialog({ onClose, onConnected, initialHost }: HitobitoConnectDialogProps) {
+export function HitobitoConnectDialog({ onClose, onConnected, initialHost, onDpaRequired }: HitobitoConnectDialogProps) {
   const t = useTranslations("tenantSettings.externalSources.hitobito");
   const errorText = useHitobitoErrorText();
   const formId = useId();
@@ -104,6 +107,10 @@ export function HitobitoConnectDialog({ onClose, onConnected, initialHost }: Hit
     try {
       await action();
     } catch (caught) {
+      if (onDpaRequired && errorCode(caught) === "dpa_required") {
+        onDpaRequired();
+        return;
+      }
       setError(errorText(caught, t("genericError")));
     } finally {
       setBusy(false);

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ParticipantImportDialog } from "@/components/participants/participant-import-dialog";
+import { HitobitoConnectDialog } from "@/components/settings/hitobito/hitobito-connect-dialog";
 import { DataTable } from "@/components/ui/data-table";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
@@ -12,7 +13,7 @@ import { can } from "@/lib/permissions";
 import type { ParticipantBulkResult, ParticipantSummary, TenantMfaPolicy } from "@/types/api";
 
 import { apiErrorCode } from "../setup-flow";
-import { SetupChoiceList, SetupLinkCard } from "../setup-parts";
+import { SetupActionCard, SetupChoiceList, SetupLinkCard } from "../setup-parts";
 import { SetupPreview } from "../setup-preview";
 import { SetupStepForm, type SetupStepProps } from "../setup-step-form";
 
@@ -47,6 +48,7 @@ export function MembersStep({ ctx }: SetupStepProps) {
   const showToast = useToast();
   const [way, setWay] = useState<Way>("table");
   const [importOpen, setImportOpen] = useState(false);
+  const [hitobitoOpen, setHitobitoOpen] = useState(false);
   const [imported, setImported] = useState<number | null>(null);
   const [rows, setRows] = useState<HandRow[]>([{ first: "", last: "" }, { first: "", last: "" }, { first: "", last: "" }]);
   const hitobito = useHitobitoAvailable(can(ctx.session, "integrations.manage"));
@@ -124,11 +126,26 @@ export function MembersStep({ ctx }: SetupStepProps) {
       ) : null}
       {way === "later" ? <StatusBanner tone="neutral" message={t("laterHint")} /> : null}
       {hitobito ? (
-        <SetupLinkCard
+        // Derselbe Dialog wie unter Einstellungen › Externe Quellen (?connect=hitobito); Stile aus
+        // tenant-settings.css und Texte aus «tenantSettings» lädt das Layout des Assistenten mit.
+        <SetupActionCard
           title={t("hitobitoTitle")}
           description={t("hitobitoDesc")}
-          href="/tenant-settings/external-sources?provider=hitobito"
           label={t("hitobitoOpen")}
+          onClick={() => setHitobitoOpen(true)}
+        />
+      ) : null}
+      {hitobitoOpen ? (
+        <HitobitoConnectDialog
+          onClose={() => setHitobitoOpen(false)}
+          onConnected={(result) => {
+            showToast(t("hitobitoConnected", { count: result.created + result.linked }), "success");
+            void ctx.refresh();
+          }}
+          onDpaRequired={() => {
+            setHitobitoOpen(false);
+            ctx.goTo("avv");
+          }}
         />
       ) : null}
       <ParticipantImportDialog

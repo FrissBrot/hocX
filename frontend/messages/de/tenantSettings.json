@@ -1337,6 +1337,7 @@
         "consent_required": "Bitte bestätige, dass du die Daten für den Verein nutzen darfst.",
         "creator_no_permission": "Die Person, die die Verbindung eingerichtet hat, darf Personen oder externe Quellen nicht mehr verwalten. Bitte trage einen neuen Schlüssel ein.",
         "creator_removed": "Die Person, die die Verbindung eingerichtet hat, gibt es nicht mehr. Bitte trage einen neuen Schlüssel ein.",
+        "dpa_required": "Zuerst den Auftragsbearbeitungsvertrag annehmen (Einrichtung › Vertrag & Datenschutz). Danach lassen sich Mitglieder aus hitobito übernehmen.",
         "duplicate_link": "Eine hocX-Person kann nur mit einer Person aus hitobito verknüpft werden.",
         "email_login_manual": "Die Login-Adresse änderst du in der Personenverwaltung (mit Bestätigung an die neue Adresse).",
         "host_not_allowed": "hitobito hat auf einen anderen Server verwiesen. Der Abruf wurde abgebrochen.",

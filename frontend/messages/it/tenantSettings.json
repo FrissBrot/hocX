@@ -1337,6 +1337,7 @@
         "consent_required": "Conferma di poter usare i dati per la società.",
         "creator_no_permission": "La persona che ha configurato il collegamento non può più gestire persone o fonti esterne. Inserisci una nuova chiave.",
         "creator_removed": "La persona che ha configurato il collegamento non esiste più. Inserisci una nuova chiave.",
+        "dpa_required": "Accetta prima il contratto di elaborazione dei dati (Configurazione › Contratto & protezione dei dati). Poi i membri possono essere ripresi da hitobito.",
         "duplicate_link": "Una persona di hocX può essere collegata solo a una persona di hitobito.",
         "email_login_manual": "L'indirizzo di login lo modifichi nella gestione delle persone (con conferma al nuovo indirizzo).",
         "host_not_allowed": "hitobito ha rimandato a un altro server. La richiesta è stata interrotta.",

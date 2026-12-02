@@ -1337,6 +1337,7 @@
         "consent_required": "Please confirm that you may use the data for the club.",
         "creator_no_permission": "The person who set up the connection is no longer allowed to manage people or external sources. Please enter a new key.",
         "creator_removed": "The person who set up the connection no longer exists. Please enter a new key.",
+        "dpa_required": "Accept the data processing agreement first (Setup › Contract & privacy). After that, members can be taken over from hitobito.",
         "duplicate_link": "A hocX person can only be linked to one person from hitobito.",
         "email_login_manual": "You change the login address in people management (with confirmation sent to the new address).",
         "host_not_allowed": "hitobito redirected to another server. The request was cancelled.",

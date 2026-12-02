@@ -64,7 +64,7 @@ export const HITOBITO_TIMEOUT_MS = 90_000;
 // Fehlercodes mit eigenem Text (hitobito.errors.<code>), Vorrang vor den allgemeinen Texten.
 export const HITOBITO_ERRORS = new Set([
   "access_denied", "already_linked", "bad_request", "bad_response", "consent_required", "creator_no_permission", "creator_removed",
-  "duplicate_link", "email_login_manual", "host_not_allowed", "instance_changed", "instance_not_allowed", "internal", "invalid_action",
+  "dpa_required", "duplicate_link", "email_login_manual", "host_not_allowed", "instance_changed", "instance_not_allowed", "internal", "invalid_action",
   "invalid_config", "invalid_groups", "invalid_layer", "invalid_role_types", "invalid_selection", "invalid_token", "invalid_value",
   "name_required", "network", "not_found", "nothing_selected", "participant_required", "provider_disabled", "secret_storage_unavailable",
   "server_error", "sync_running", "throttled", "token_missing", "token_rejected", "token_rejected_paused", "token_required",

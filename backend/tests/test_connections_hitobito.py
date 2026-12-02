@@ -650,3 +650,68 @@ def test_change_selection_with_stored_token(db, server):
     with pytest.raises(HTTPException) as error:
         hitobito_routes.hitobito_connection_options(connection_id, db=db, user=stranger)
     assert error.value.status_code == 404
+
+
+# --- AVV-Sperre der Einrichtung (Integration 1.11) ----------------------------------------------
+
+
+def _block_dpa(db, tenant):
+    """Verein im Assistenten-Modus, neue AVV-Version veröffentlicht, nicht angenommen."""
+    from app.services import dpa_service
+
+    tenant.setup_mode = "wizard"
+    row = dpa_service.create_version(
+        db, version=f"hb-{uuid.uuid4().hex[:6]}", valid_from=date(2026, 1, 1), title="AVV", body_markdown="# AVV",
+        source_ref=None, admin_id=None,
+    )
+    dpa_service.publish(db, row, admin_id=None)
+    db.flush()
+
+
+def test_dpa_block_stops_preview_create_and_person_routes(db, server):
+    """Einrichtung 1.11: Vorschau, Übernehmen, Entscheidungen und Fortsetzen holen bzw. zeigen
+    Personendaten - im Modus wizard erst nach angenommenem AVV (409 dpa_required)."""
+    tenant, user, connection_id = _setup(db, server)
+    _block_dpa(db, tenant)
+    with pytest.raises(HTTPException) as error:
+        hitobito_routes.hitobito_preview(
+            HitobitoPreviewRequest(host="db.jubla.ch", token=SecretStr(TOKEN), selection=_selection()), db=db, user=user,
+        )
+    assert error.value.status_code == 409 and _code(error) == "dpa_required"
+    with pytest.raises(HTTPException) as error:
+        _create(db, user)
+    assert _code(error) == "dpa_required"
+    with pytest.raises(HTTPException) as error:
+        hitobito_routes.list_hitobito_conflicts(connection_id, offset=0, limit=50, db=db, user=user)
+    assert _code(error) == "dpa_required"
+    with pytest.raises(HTTPException) as error:
+        hitobito_routes.resolve_hitobito_conflicts(connection_id, HitobitoResolveRequest(ids=[uuid.uuid4()], action="keep"), db=db, user=user)
+    assert _code(error) == "dpa_required"
+    with pytest.raises(HTTPException) as error:
+        hitobito_routes.update_hitobito_connection(connection_id, HitobitoConnectionUpdate(paused=False), db=db, user=user)
+    assert _code(error) == "dpa_required"
+    with pytest.raises(HTTPException) as error:
+        _sync(db, user, connection_id)  # «Jetzt abgleichen» über die gemeinsame Route
+    assert _code(error) == "dpa_required"
+    # Umbenennen und Pausieren bleiben möglich
+    renamed = hitobito_routes.update_hitobito_connection(connection_id, HitobitoConnectionUpdate(display_name="Schar", paused=True), db=db, user=user)
+    assert renamed.display_name == "Schar"
+    # Bestandsverein (Karte statt Assistent): keine Sperre
+    tenant.setup_mode = "card"
+    db.flush()
+    assert hitobito_routes.list_hitobito_conflicts(connection_id, offset=0, limit=50, db=db, user=user).total >= 0
+
+
+def test_job_skips_tenant_with_dpa_block(db, server, monkeypatch):
+    tenant, _user, connection_id = _setup(db, server)
+    _block_dpa(db, tenant)
+    connection = db.get(IntegrationConnection, connection_id)
+    connection.next_sync_at = hitobito._now() - timedelta(minutes=1)
+    db.flush()
+    monkeypatch.setattr(db, "commit", db.flush)
+    monkeypatch.setattr(hitobito, "run", lambda *a, **k: pytest.fail("kein Abgleich ohne AVV"))
+    stats = hitobito.process_due(db)
+    assert stats["skipped_dpa"] == 1 and stats["synced"] == 0
+    db.expire_all()
+    connection = db.get(IntegrationConnection, connection_id)
+    assert connection.status == "active" and connection.next_sync_at > hitobito._now() + timedelta(minutes=50)

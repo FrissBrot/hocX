@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 /**
  * Kleine Bausteine der Assistenten-Schritte (Optik in app/styles/setup.css).
  * - SetupLinkCard: Hinweis mit Link in die zuständige Seite (neuer Tab, der Assistent bleibt offen).
+ * - SetupActionCard: dasselbe mit Knopf, der einen Dialog im Assistenten öffnet.
  * - SetupChoiceList: Auswahl als Karten aus echten Radio- oder Checkbox-Feldern (Pfeiltasten bzw.
  *   Leertaste wie gewohnt, Enter sendet das Schrittformular).
  */
@@ -25,6 +26,21 @@ export function SetupLinkCard({ title, description, href, label, children }: { t
         {label}
         <span className="visually-hidden"> ({t("newTab")})</span>
       </Link>
+    </div>
+  );
+}
+
+/** Wie SetupLinkCard, öffnet aber einen Dialog im Assistenten (z. B. hitobito verbinden). */
+export function SetupActionCard({ title, description, label, onClick }: { title: string; description?: ReactNode; label: string; onClick: () => void }) {
+  return (
+    <div className="setup-link-card">
+      <div className="setup-link-card-text">
+        <strong>{title}</strong>
+        {description ? <span className="muted">{description}</span> : null}
+      </div>
+      <button type="button" className="button-secondary" onClick={onClick}>
+        {label}
+      </button>
     </div>
   );
 }

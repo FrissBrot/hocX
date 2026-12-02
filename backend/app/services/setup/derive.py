@@ -8,8 +8,8 @@ Fakten, deren Tabelle (noch) nicht existiert, fehlen im Ergebnis und gelten als 
 die beim Integrieren späterer Pakete angepasst werden (Bericht E0):
 
 - ``INVITE_PURPOSES``: 1.10-account-confirm ergänzt ``login_confirm``.
-- ``EVENT_PROVIDERS``: hitobito-Connector (1.11, A1-A9) ergänzt ``hitobito``; zählt dann auch für
-  ``members`` (``MEMBER_PROVIDERS``).
+- ``EVENT_PROVIDERS``: Anbieter, die Termine liefern (der hitobito-Connector 1.11 liefert nur
+  Mitglieder und zählt deshalb nur für ``members`` über ``MEMBER_PROVIDERS``).
 - ``_TENANT_FACTS``/``_PERSON_FACTS``: neue Tabellen nur hier eintragen, mit ``tables=`` für die
   Existenzprüfung.
 """
@@ -26,8 +26,8 @@ from app.services import dpa_service
 
 # Integrationsstellen (siehe Modul-Docstring)
 INVITE_PURPOSES: tuple[str, ...] = ("invite", "login_confirm")
-EVENT_PROVIDERS: tuple[str, ...] = ("openholidays", "ecamp3", "hitobito")
-MEMBER_PROVIDERS: tuple[str, ...] = ("hitobito",)  # Verbindung zählt, sobald der Connector (feat/1.11-hitobito) da ist
+EVENT_PROVIDERS: tuple[str, ...] = ("openholidays", "ecamp3")
+MEMBER_PROVIDERS: tuple[str, ...] = ("hitobito",)  # Mitglieder aus MiData/jubla.db/cevi.db
 
 
 @dataclass(frozen=True)

@@ -117,6 +117,37 @@ def test_run_job_samples_categories_once_per_day(clean):
     assert _samples(db, tenant.id)["other"] == 300
 
 
+def test_run_job_notifies_settings_managers_at_thresholds(clean):
+    """Integration 1.11: die Messung löst «Speicher fast voll» (inbox.storage_threshold) aus -
+    ab 80 % bzw. 95 %, nur an Konten mit settings.manage, je Stufe und Monat einmal."""
+    from sqlalchemy import select
+
+    from app.models import InboxItem, Notification
+    from tests.factories import make_app_user
+
+    db = clean
+    full = _tenant(db, "Fast voll", quota=1000)
+    calm = _tenant(db, "Viel Platz", quota=1000)
+    admin = make_app_user(db, "admin-storage-threshold@example.com", tenant_id=full.id, role_code="admin")
+    reader = make_app_user(db, "reader-storage-threshold@example.com", tenant_id=full.id)
+    calm_admin = make_app_user(db, "admin-storage-calm@example.com", tenant_id=calm.id, role_code="admin")
+    _file(db, full.id, 850)
+    _file(db, calm.id, 100)
+
+    def items(user):
+        return db.scalars(select(InboxItem).where(InboxItem.user_id == user.id, InboxItem.kind == "storage.threshold")).all()
+
+    assert history.run_job(db, today=TODAY)["notified"] >= 1
+    [item] = items(admin)
+    assert item.params == {"percent": 85, "level": 80}
+    assert items(reader) == [] and items(calm_admin) == []
+    # nächster Tag, gleiche Stufe im selben Monat: kein zweiter Eintrag; 95 % schon
+    assert history.notify_thresholds(db, {full.id: 870}, today=TODAY + timedelta(days=1)) == 0
+    assert history.notify_thresholds(db, {full.id: 960}, today=TODAY + timedelta(days=1)) == 1
+    sent = db.scalars(select(Notification.dedupe_key).where(Notification.kind == "storage.threshold", Notification.recipient_id == admin.id)).all()
+    assert sorted(sent) == [f"storage.threshold:{full.id}:2026-12:80:{admin.id}", f"storage.threshold:{full.id}:2026-12:95:{admin.id}"]
+
+
 def test_run_job_drops_old_samples(clean):
     db = clean
     tenant = _tenant(db, "Alt")

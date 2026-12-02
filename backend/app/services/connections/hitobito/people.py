@@ -72,6 +72,8 @@ MISSING_RUNS_BEFORE_EXIT = 2
 RETURN_GRACE_DAYS = 30
 MAX_EXIT_LOOKUPS = 20
 DUE_BATCH = 10
+# Job: Mandant im Assistenten-Modus ohne angenommenen AVV - später erneut prüfen (process_due)
+DPA_RETRY = timedelta(hours=1)
 FIELDS = ("first_name", "last_name", "display_name", "email", "joined_at", "left_at")
 DATE_FIELDS = frozenset({"joined_at", "left_at"})
 _MISSING = object()
@@ -1192,7 +1194,9 @@ def process_due(db: Session) -> dict[str, int]:
     from app.core.tenant_scope import tenant_scope
     from app.services.connections import history
 
-    stats = {"synced": 0, "failed": 0, "paused": 0}
+    from app.services.setup import service as setup_service
+
+    stats = {"synced": 0, "failed": 0, "paused": 0, "skipped_dpa": 0}
     if not providers.is_enabled(PROVIDER_KEY) or not secrets.is_configured():
         return stats
     for _ in range(DUE_BATCH):
@@ -1210,6 +1214,14 @@ def process_due(db: Session) -> dict[str, int]:
             break
         tenant_id, connection_id = connection.tenant_id, connection.id
         started = _now()
+        if setup_service.dpa_block_active(db, tenant_id):
+            # Einrichtung 1.11 (Modus «wizard»): ohne angenommenen AVV keine Personendaten holen.
+            # Verbindung bleibt aktiv, nächster Versuch in einer Stunde (nach der Annahme genügt
+            # auch «Jetzt abgleichen»).
+            connection.next_sync_at = _now() + DPA_RETRY
+            db.commit()
+            stats["skipped_dpa"] += 1
+            continue
         try:
             with tenant_scope(db, tenant_id):
                 if not creator_may_manage(db, connection):

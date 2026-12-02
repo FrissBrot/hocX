@@ -312,7 +312,8 @@
       "laterHint": "Without members, attendance and responsibilities stay empty. The step remains open.",
       "hitobitoTitle": "From MiData, JublaDB or Cevi-DB",
       "hitobitoDesc": "Take members directly from the association database and keep them up to date.",
-      "hitobitoOpen": "Set up connection"
+      "hitobitoOpen": "Set up connection",
+      "hitobitoConnected": "{count, plural, one {# person taken over from hitobito} other {# people taken over from hitobito}}"
     },
     "roles": {
       "intro": "Roles decide who sees and may do what. The four default roles fit most clubs, you don't need to change anything here.",
