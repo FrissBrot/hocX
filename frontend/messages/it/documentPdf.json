@@ -918,7 +918,22 @@
       "breachSubject": "hocX: notifica di una violazione della sicurezza dei dati – {tenant} ({reference})",
       "breachIntro": "In qualità di responsabile del trattamento per {tenant}, il gestore di hocX notifica una violazione della sicurezza dei dati (voce {reference}):",
       "breachHint": "Ricevi questa comunicazione perché gestisci le impostazioni dell’organizzazione. La tua organizzazione è titolare dei dati e decide sulle notifiche all’autorità e alle persone interessate.",
-      "dpaChanges": "Novità"
+      "dpaChanges": "Novità",
+      "subprocessorsChangesHeading": "Cosa cambia · {counts}",
+      "subprocessorsCount": {
+        "newOne": "{count} nuovo",
+        "newOther": "{count} nuovi",
+        "changedOne": "{count} modificato",
+        "changedOther": "{count} modificati",
+        "removedOne": "{count} eliminato",
+        "removedOther": "{count} eliminati"
+      },
+      "subprocessorsStatus": {
+        "new": "Nuovo",
+        "changed": "Modificato",
+        "removed": "Eliminato"
+      },
+      "subprocessorsPreviousName": "finora: {name}"
     },
     "claude": {
       "area": {

@@ -43,12 +43,16 @@ type ModalProps = {
   hideHeader?: boolean;
   /** Ersetzt Titel + Beschreibung im Kopf (z.B. Avatar + Name); `title` bleibt das aria-label. */
   header?: ReactNode;
+  /** ID der Überschrift in einem eigenen `header` (statt aria-label = `title`). */
+  labelledBy?: string;
+  /** IDs der Texte, die den Dialog beschreiben (aria-describedby), z. B. Einleitung im Inhalt. */
+  describedBy?: string;
   /** Feste Aktionsleiste unten, scrollt nicht mit dem Inhalt (Submit per `form`-Attribut). */
   footer?: ReactNode;
   className?: string;
 };
 
-export function Modal({ open, title, description, children, onClose, onEscape, size = "default", headerActions, hideCloseButton = false, hideHeader = false, header, footer, className = "" }: ModalProps) {
+export function Modal({ open, title, description, children, onClose, onEscape, size = "default", headerActions, hideCloseButton = false, hideHeader = false, header, labelledBy, describedBy, footer, className = "" }: ModalProps) {
   const t = useTranslations("common");
   const [mounted, setMounted] = useState(false);
 
@@ -132,9 +136,9 @@ export function Modal({ open, title, description, children, onClose, onEscape, s
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label={hideHeader || header ? title : undefined}
-        aria-labelledby={hideHeader || header ? undefined : titleId}
-        aria-describedby={description && !hideHeader && !header ? descriptionId : undefined}
+        aria-label={(hideHeader || header) && !labelledBy ? title : undefined}
+        aria-labelledby={labelledBy ?? (hideHeader || header ? undefined : titleId)}
+        aria-describedby={describedBy ?? (description && !hideHeader && !header ? descriptionId : undefined)}
       >
         {!hideHeader ? (
           <div className="modal-header">

@@ -657,9 +657,24 @@
       "mandatory": "Mandatory notice to the organisation's administrators; it cannot be turned off.",
       "subprocessorsBody": "The operator of hocX informs you of a change to the list of subprocessors. These are the service providers involved in processing the data of {tenant}.",
       "subprocessorsButton": "View list",
+      "subprocessorsChangesHeading": "What changes · {counts}",
+      "subprocessorsCount": {
+        "changedOne": "{count} changed",
+        "changedOther": "{count} changed",
+        "newOne": "{count} new",
+        "newOther": "{count} new",
+        "removedOne": "{count} removed",
+        "removedOther": "{count} removed"
+      },
       "subprocessorsEffective": "The change applies from {date}.",
       "subprocessorsHint": "You receive this notice because you manage the organisation's settings. Please review the list; if you have objections, contact the operator.",
       "subprocessorsMessageLabel": "Message from the operator:",
+      "subprocessorsPreviousName": "previously: {name}",
+      "subprocessorsStatus": {
+        "changed": "Changed",
+        "new": "New",
+        "removed": "Removed"
+      },
       "subprocessorsSubject": "hocX: change to the subprocessors"
     },
     "security": {

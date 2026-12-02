@@ -918,7 +918,22 @@
       "breachSubject": "hocX: notification of a personal data breach – {tenant} ({reference})",
       "breachIntro": "As the processor for {tenant}, the operator of hocX is notifying you of a personal data breach (entry {reference}):",
       "breachHint": "You receive this notice because you manage the organisation's settings. Your organisation is the controller of the data and decides on notifications to the authority and to the people concerned.",
-      "dpaChanges": "What's new?"
+      "dpaChanges": "What's new?",
+      "subprocessorsChangesHeading": "What changes · {counts}",
+      "subprocessorsCount": {
+        "newOne": "{count} new",
+        "newOther": "{count} new",
+        "changedOne": "{count} changed",
+        "changedOther": "{count} changed",
+        "removedOne": "{count} removed",
+        "removedOther": "{count} removed"
+      },
+      "subprocessorsStatus": {
+        "new": "New",
+        "changed": "Changed",
+        "removed": "Removed"
+      },
+      "subprocessorsPreviousName": "previously: {name}"
     },
     "claude": {
       "area": {

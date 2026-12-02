@@ -290,13 +290,34 @@
       "changes": "Novità"
     },
     "subprocessors": {
-      "title": "Modifica dei sub-responsabili",
-      "intro": "Il gestore di hocX informa di una modifica dell’elenco dei sub-responsabili. Sono i fornitori che partecipano al trattamento dei dati di {tenant}.",
-      "effective": "La modifica vale dal {date}.",
+      "kicker": "Comunicazione del gestore · {date}",
+      "title": "Nuovo elenco dei sub-responsabili",
+      "lead": "Questi fornitori aiutano a gestire hocX e trattano così dati di <strong>{tenant}</strong>. L'elenco cambia. Non devi fare nulla.",
+      "factEffective": "Valido dal",
+      "factAffects": "Riguarda",
+      "affectsAll": "Tutte le organizzazioni",
+      "changesTitle": "Cosa cambia",
+      "count": {
+        "new": "{count, plural, one {# nuovo} other {# nuovi}}",
+        "changed": "{count, plural, one {# modificato} other {# modificati}}",
+        "removed": "{count, plural, one {# eliminato} other {# eliminati}}"
+      },
+      "status": {
+        "new": "Nuovo",
+        "changed": "Modificato",
+        "removed": "Eliminato"
+      },
+      "previousName": "finora: {name}",
+      "countryLabel": "Paese e garanzia:",
+      "dataLabel": "Dati interessati:",
       "messageLabel": "Comunicazione del gestore",
-      "hint": "In caso di obiezioni rivolgiti al gestore. Questo avviso appare una sola volta.",
-      "view": "Vedi l’elenco",
-      "acknowledge": "Preso atto"
+      "objection": "Se non sei d'accordo, rivolgiti al gestore prima della data di entrata in vigore. L'elenco attuale si trova sempre in {path}.",
+      "objectionNoDate": "Se non sei d'accordo, rivolgiti al gestore. L'elenco attuale si trova sempre in {path}.",
+      "footNote": "Questo avviso appare una sola volta. Chiuderlo vale come presa visione.",
+      "view": "Vedi l'elenco completo",
+      "newTab": "(si apre in una nuova scheda)",
+      "acknowledge": "Ho capito",
+      "contractTab": "Contratto e informative"
     }
   }
 }

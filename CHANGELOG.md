@@ -8,6 +8,16 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Unterauftragsbearbeiter: Hinweis zeigt, was sich ändert.** Informiert der Betreiber über eine neue
+  Liste der Unterauftragsbearbeiter, sehen die Vereins-Admins im Hinweis beim Öffnen (und in der
+  E-Mail) die Einträge, die seit der letzten Mitteilung neu sind, geändert wurden oder entfallen,
+  dazu Stichtag, Text des Betreibers und Link zur ganzen Liste. Auf dem Smartphone als Bottom-Sheet.
+  Jede Mitteilung hält dafür eine Momentaufnahme der Liste fest (Migration 0545); das Adminportal
+  zeigt vor dem Versand eine Vorschau des Hinweises. Unter Einstellungen › Datenschutz › Vertrag &
+  Hinweise führt ein Link zur aktuellen Liste.
+
 ## [1.10.1] - 2026-12-02
 
 ### Wichtig beim Update

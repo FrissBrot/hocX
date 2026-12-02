@@ -290,13 +290,34 @@
       "changes": "Was ist neu?"
     },
     "subprocessors": {
-      "title": "Änderung bei den Unterauftragsbearbeitern",
-      "intro": "Der Betreiber von hocX informiert über eine Änderung der Liste der Unterauftragsbearbeiter. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
-      "effective": "Die Änderung gilt ab {date}.",
+      "kicker": "Mitteilung des Betreibers · {date}",
+      "title": "Neue Liste der Unterauftragsbearbeiter",
+      "lead": "Diese Dienstleister helfen hocX beim Betrieb und bearbeiten dabei Daten von <strong>{tenant}</strong>. Die Liste ändert sich. Du musst nichts tun.",
+      "factEffective": "Gilt ab",
+      "factAffects": "Betrifft",
+      "affectsAll": "Alle Organisationen",
+      "changesTitle": "Was sich ändert",
+      "count": {
+        "new": "{count} neu",
+        "changed": "{count} geändert",
+        "removed": "{count, plural, one {# entfällt} other {# entfallen}}"
+      },
+      "status": {
+        "new": "Neu",
+        "changed": "Geändert",
+        "removed": "Entfällt"
+      },
+      "previousName": "bisher: {name}",
+      "countryLabel": "Staat und Garantie:",
+      "dataLabel": "Betroffene Daten:",
       "messageLabel": "Mitteilung des Betreibers",
-      "hint": "Bei Einwänden wende dich an den Betreiber. Dieser Hinweis erscheint nur einmal.",
-      "view": "Liste ansehen",
-      "acknowledge": "Zur Kenntnis genommen"
+      "objection": "Bist du nicht einverstanden, wende dich vor dem Stichtag an den Betreiber. Die aktuelle Liste findest du jederzeit unter {path}.",
+      "objectionNoDate": "Bist du nicht einverstanden, wende dich an den Betreiber. Die aktuelle Liste findest du jederzeit unter {path}.",
+      "footNote": "Dieser Hinweis erscheint nur einmal. Schliessen gilt als zur Kenntnis genommen.",
+      "view": "Ganze Liste ansehen",
+      "newTab": "(öffnet in neuem Tab)",
+      "acknowledge": "Verstanden",
+      "contractTab": "Vertrag & Hinweise"
     }
   }
 }

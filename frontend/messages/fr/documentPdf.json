@@ -918,7 +918,22 @@
       "breachSubject": "hocX : notification d’une violation de la sécurité des données – {tenant} ({reference})",
       "breachIntro": "En tant que sous-traitant de {tenant}, l’exploitant de hocX notifie une violation de la sécurité des données (entrée {reference}) :",
       "breachHint": "Tu reçois cette communication parce que tu gères les paramètres de l’organisation. Ton organisation est responsable des données et décide des annonces à l’autorité et aux personnes concernées.",
-      "dpaChanges": "Quoi de neuf ?"
+      "dpaChanges": "Quoi de neuf ?",
+      "subprocessorsChangesHeading": "Ce qui change · {counts}",
+      "subprocessorsCount": {
+        "newOne": "{count} nouveau",
+        "newOther": "{count} nouveaux",
+        "changedOne": "{count} modifié",
+        "changedOther": "{count} modifiés",
+        "removedOne": "{count} supprimé",
+        "removedOther": "{count} supprimés"
+      },
+      "subprocessorsStatus": {
+        "new": "Nouveau",
+        "changed": "Modifié",
+        "removed": "Supprimé"
+      },
+      "subprocessorsPreviousName": "auparavant : {name}"
     },
     "claude": {
       "area": {

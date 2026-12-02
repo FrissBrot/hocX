@@ -42,6 +42,8 @@ export type DpaState = {
   accepted_current: boolean;
   pending: boolean;
   history: DpaAcceptance[];
+  /** Öffentliche Liste der Unterauftragsbearbeiter (1.11), ohne Website-Domain null */
+  subprocessors_url?: string | null;
 };
 
 const STANDARD_ROLES = new Set(["admin", "writer", "kassier", "reader"]);
@@ -97,10 +99,22 @@ export function DpaSection({ initialState, autoOpen = false, onChange }: { initi
     }
   }
 
+  // Liste der Unterauftragsbearbeiter (öffentliche Seite): darauf verweist die Mitteilung des Betreibers
+  const subprocessors = state.subprocessors_url ? (
+    <PrivacyCallout
+      tone="neutral"
+      title={t("subprocessorsTitle")}
+      action={<a className="button-secondary" href={state.subprocessors_url} target="_blank" rel="noopener noreferrer">{t("subprocessorsLink")}<span className="visually-hidden">{t("subprocessorsNewTab")}</span></a>}
+    >
+      {t("subprocessorsText")}
+    </PrivacyCallout>
+  ) : null;
+
   if (!current) {
     return (
       <div className="privacy-stack settings-anchor" id="privacy-dpa">
         <PrivacyCallout tone="neutral" title={t("cardTitle")}>{t("notAvailable")}</PrivacyCallout>
+        {subprocessors}
       </div>
     );
   }
@@ -146,6 +160,8 @@ export function DpaSection({ initialState, autoOpen = false, onChange }: { initi
           {state.history.length > 0 ? t("pendingNewVersion", { version: current.version }) : t("pendingFirst")}
         </PrivacyCallout>
       ) : null}
+
+      {subprocessors}
 
       <PrivacyCard title={t("historyTitle")} count={state.history.length}>
         <DataTable columns={[t("columns.version"), t("columns.acceptedAt"), t("columns.account"), t("columns.role"), t("columns.document")]} emptyMessage={t("historyEmpty")}>

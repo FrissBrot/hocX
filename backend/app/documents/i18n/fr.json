@@ -657,9 +657,24 @@
       "mandatory": "Communication obligatoire à l’administration de l’organisation, ne peut pas être désactivée.",
       "subprocessorsBody": "L'exploitant de hocX vous informe d'une modification de la liste des sous-traitants ultérieurs. Il s'agit des prestataires qui participent au traitement des données de {tenant}.",
       "subprocessorsButton": "Voir la liste",
+      "subprocessorsChangesHeading": "Ce qui change · {counts}",
+      "subprocessorsCount": {
+        "changedOne": "{count} modifié",
+        "changedOther": "{count} modifiés",
+        "newOne": "{count} nouveau",
+        "newOther": "{count} nouveaux",
+        "removedOne": "{count} supprimé",
+        "removedOther": "{count} supprimés"
+      },
       "subprocessorsEffective": "La modification s'applique dès le {date}.",
       "subprocessorsHint": "Vous recevez cette communication parce que vous gérez les paramètres de l'organisation. Veuillez consulter la liste ; en cas d'objection, adressez-vous à l'exploitant.",
       "subprocessorsMessageLabel": "Message de l'exploitant :",
+      "subprocessorsPreviousName": "auparavant : {name}",
+      "subprocessorsStatus": {
+        "changed": "Modifié",
+        "new": "Nouveau",
+        "removed": "Supprimé"
+      },
       "subprocessorsSubject": "hocX : modification des sous-traitants ultérieurs"
     },
     "security": {

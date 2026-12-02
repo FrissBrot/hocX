@@ -290,13 +290,34 @@
       "changes": "What's new?"
     },
     "subprocessors": {
-      "title": "Change to the subprocessors",
-      "intro": "The operator of hocX is informing you of a change to the list of subprocessors. These are the service providers involved in processing the data of {tenant}.",
-      "effective": "The change applies from {date}.",
+      "kicker": "Notice from the operator · {date}",
+      "title": "New list of subprocessors",
+      "lead": "These service providers help run hocX and process data of <strong>{tenant}</strong> in doing so. The list is changing. You don't need to do anything.",
+      "factEffective": "Applies from",
+      "factAffects": "Affects",
+      "affectsAll": "All organisations",
+      "changesTitle": "What changes",
+      "count": {
+        "new": "{count} new",
+        "changed": "{count} changed",
+        "removed": "{count} removed"
+      },
+      "status": {
+        "new": "New",
+        "changed": "Changed",
+        "removed": "Removed"
+      },
+      "previousName": "previously: {name}",
+      "countryLabel": "Country and safeguard:",
+      "dataLabel": "Data concerned:",
       "messageLabel": "Notice from the operator",
-      "hint": "If you have objections, contact the operator. This notice is shown only once.",
-      "view": "View list",
-      "acknowledge": "Acknowledged"
+      "objection": "If you do not agree, contact the operator before the effective date. You can always find the current list under {path}.",
+      "objectionNoDate": "If you do not agree, contact the operator. You can always find the current list under {path}.",
+      "footNote": "This notice is shown only once. Closing it counts as acknowledged.",
+      "view": "View full list",
+      "newTab": "(opens in a new tab)",
+      "acknowledge": "Got it",
+      "contractTab": "Agreement & notices"
     }
   }
 }

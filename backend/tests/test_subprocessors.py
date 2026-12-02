@@ -106,3 +106,64 @@ def test_migration_seeds_no_providers():
     sql = "\n".join(statements)
     assert "INSERT INTO subprocessor " not in sql and "INSERT INTO subprocessor(" not in sql
     assert "tenant_id" not in sql  # Plattformdaten ohne Mandantenbezug
+
+
+# ── Änderungen seit der letzten Mitteilung (1.11) ──────────────────────────────────────
+
+
+def _item(entry_id: str, name: str, **overrides) -> dict:
+    return {"id": entry_id, "name": name, "purpose": "Zweck", "country": "Schweiz", "data_categories": "Alle Daten", **overrides}
+
+
+def test_diff_finds_new_changed_and_removed_in_that_order():
+    from app.services import subprocessor_service
+
+    previous = [_item("a", "Alt Mail"), _item("b", "Hosting"), _item("c", "Gleich")]
+    current = [_item("d", "Neu Mail"), _item("b", "Hosting", country="Deutschland und Finnland"), _item("c", "Gleich"), _item("e", "Zweiter Neuer")]
+
+    changes = subprocessor_service.diff(previous, current)
+
+    assert [(change["status"], change["name"]) for change in changes] == [
+        ("new", "Neu Mail"), ("new", "Zweiter Neuer"), ("changed", "Hosting"), ("removed", "Alt Mail"),
+    ]
+    assert changes[2]["changed_fields"] == ["country"] and changes[2]["country"] == "Deutschland und Finnland"
+    assert changes[3]["purpose"] == "Zweck"  # entfallene mit den damaligen Angaben
+
+
+def test_diff_ignores_order_only_and_reports_renames():
+    from app.services import subprocessor_service
+
+    previous = [_item("a", "Erster"), _item("b", "Zweiter")]
+    assert subprocessor_service.diff(previous, list(reversed(previous))) == []
+    renamed = subprocessor_service.diff(previous, [_item("a", "Erster AG"), _item("b", "Zweiter")])
+    assert renamed[0]["status"] == "changed" and renamed[0]["previous_name"] == "Erster"
+
+
+def test_public_changes_drop_internal_fields_and_unknown_status():
+    from app.services import subprocessor_service
+
+    out = subprocessor_service.public_changes([
+        {**_item("a", "Neu"), "status": "new", "changed_fields": []},
+        {**_item("b", "Kaputt"), "status": "deleted"},
+    ])
+    assert out == [{"status": "new", "name": "Neu", "purpose": "Zweck", "country": "Schweiz", "data_categories": "Alle Daten", "previous_name": None}]
+
+
+@pytest.mark.parametrize("lang", sorted(SUPPORTED_LOCALES))
+def test_mail_lists_the_changes_like_the_popup(lang):
+    changes = [
+        {"status": "new", "name": "Post <Mark>", "purpose": "E-Mail-Versand", "country": "USA, Standardvertragsklauseln", "data_categories": "E-Mail-Adressen"},
+        {"status": "changed", "name": "Hosting AG", "purpose": "Server", "country": "Deutschland", "data_categories": "Alle Daten", "previous_name": "Hosting GmbH"},
+        {"status": "removed", "name": "Altmail", "purpose": "Bisheriger Versand", "country": "USA", "data_categories": ""},
+    ]
+    item = {"kind": platform_notices.KIND_SUBPROCESSORS, "url": None, "effective_date": "2027-02-01", "message": "Wechsel", "changes": changes}
+    mail = render.render(group="platform.subprocessors", items=[item], lang=lang, recipient_name="Anna", tenant_name="Pfadi",
+                         base_url="https://app.example.ch", can_login=True)
+    for name in ("Post <Mark>", "Hosting AG", "Hosting GmbH", "Altmail", "USA, Standardvertragsklauseln"):
+        assert name in mail.text
+    assert "Post <Mark>" not in mail.html and "Post &lt;Mark&gt;" in mail.html
+    assert "line-through" in mail.html  # entfallener Eintrag durchgestrichen
+    assert "email.platform" not in mail.text and "{count}" not in mail.text
+    without = render.render(group="platform.subprocessors", items=[{**item, "changes": []}], lang=lang, recipient_name="Anna",
+                            tenant_name="Pfadi", base_url=None, can_login=True)
+    assert "Altmail" not in without.text

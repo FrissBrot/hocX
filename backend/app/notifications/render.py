@@ -916,6 +916,32 @@ def render_integration(
 # ── Mitteilung des Betreibers: Liste der Unterauftragsbearbeiter geändert ────────
 
 
+_SUBPROCESSOR_STATUS = ("new", "changed", "removed")
+
+
+def _subprocessor_changes_heading(lang: str, changes: list[dict]) -> str:
+    """«Was sich ändert · 1 neu, 1 geändert, 1 entfällt» (nur vorhandene Arten)."""
+    parts = []
+    for status in _SUBPROCESSOR_STATUS:
+        count = sum(1 for change in changes if change.get("status") == status)
+        if count:
+            parts.append(_plural(lang, f"email.platform.subprocessorsCount.{status}", count))
+    return text(lang, "email.platform.subprocessorsChangesHeading", counts=", ".join(parts))
+
+
+def _subprocessor_row(lang: str, change: dict) -> Row:
+    status = change["status"]
+    details = [str(change.get(field) or "").strip() for field in ("purpose", "country", "data_categories")]
+    previous = str(change.get("previous_name") or "").strip()
+    if previous:
+        details.append(text(lang, "email.platform.subprocessorsPreviousName", name=previous))
+    return Row(
+        title=str(change.get("name") or ""), sub=" · ".join(part for part in details if part),
+        right=text(lang, f"email.platform.subprocessorsStatus.{status}"), marker="dot",
+        color=NAVY if status == "new" else SUBTLE, done=status == "removed",
+    )
+
+
 def render_subprocessors_changed(
     *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
     brand: Brand | None = None, **_,
@@ -941,6 +967,13 @@ def render_subprocessors_changed(
         line = text(lang, "email.platform.subprocessorsEffective", date=effective)
         html_parts.append(_p(escape(line), weight=600))
         plain += [line, ""]
+    # Änderungen seit der vorherigen Mitteilung (1.11): dieselbe Liste wie im Popup
+    changes = [change for change in item.get("changes") or [] if change.get("status") in _SUBPROCESSOR_STATUS]
+    if changes:
+        heading = _subprocessor_changes_heading(lang, changes)
+        rows = [_subprocessor_row(lang, change) for change in changes]
+        html_parts.append(_rows(rows, heading=heading))
+        plain += [heading, *[f"- {row.right}: {row.title}" + (f" ({row.sub})" if row.sub else "") for row in rows], ""]
     note = str(item.get("message") or "").strip()
     if note:
         label = text(lang, "email.platform.subprocessorsMessageLabel")
