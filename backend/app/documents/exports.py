@@ -291,7 +291,9 @@ def ics_content(prepared: Any) -> bytes:
     if not specs:
         if prepared.document_type not in ("events", "calendar"):
             raise ValueError("noTable")
-        selected = events.select_events(ctx, EventSelectionParams(event_filter={"range": {"mode": "future"}}))
+        selected = events.select_events(
+            ctx, EventSelectionParams(event_filter={"range": {"mode": "future"}}, export_filter=prepared.params.get("export_filter"))
+        )
     else:
         selected = []
         for spec in specs:

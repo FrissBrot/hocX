@@ -30,7 +30,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, or_, select, true, update
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -43,7 +43,7 @@ from app.core.storage import MAIN, InvalidObjectKey, StorageError, StorageWriteF
 from app.core.tenant_scope import bind_system_scope
 from app.documents import brand_service, template_service
 from app.documents.brand import BrandTokens, apply_overrides
-from app.documents.catalog import BlockSpec
+from app.documents.catalog import BlockSpec, EventExportFilter
 from app.documents.compiler import CompiledDocument, CompileInput, Diagnostic, compile_document
 from app.documents.context import AssetCollector, BuildContext, DocumentNotFoundError, DocumentPermissionError, swiss_today
 from app.documents.doc_types import get_type
@@ -114,6 +114,16 @@ class DocumentRequest(BaseModel):
     # Vorlagen-Editor: Traktanden aus dieser Sitzungsvorlage, Inhalte aus ``protocol_id`` bzw.
     # der letzten Sitzung der Vorlage (nur Vorschau)
     protocol_template_id: uuid.UUID | None = None
+
+    @field_validator("params")
+    @classmethod
+    def _check_export_filter(cls, value: dict[str, Any]) -> dict[str, Any]:
+        # Filter des Export-Dialogs (Termine) streng prüfen, bevor etwas geladen wird: ungültige
+        # Werte ergeben 422 statt eines Fehlerblocks bzw. eines stillschweigend ungefilterten Exports.
+        if "export_filter" in value:
+            checked = EventExportFilter.model_validate(value["export_filter"])
+            value = {**value, "export_filter": checked.model_dump(mode="json")}
+        return value
 
     def is_studio_preview(self) -> bool:
         return (

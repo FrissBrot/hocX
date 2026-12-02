@@ -23,6 +23,7 @@ import { Switch } from "@/components/ui/switch";
 import { isHolidayEvent } from "@/lib/events/categories";
 import { browserApiFetch } from "@/lib/api/client";
 import { useToast } from "@/contexts/toast-context";
+import type { EventPageParams } from "@/lib/documents/event-export-filter";
 import { useInfiniteScroll } from "@/lib/hooks/use-infinite-scroll";
 import { sortTagsByImportance, useTagConfig } from "@/lib/hooks/use-tag-config";
 import { formatCycleName, getCycleYear } from "@/lib/utils/cycle";
@@ -372,6 +373,17 @@ export function EventManager({
   }
 
   const hasActiveFilter = tagFilter !== "all" || search.trim().length > 0;
+  // Export-Dialog übernimmt die Filter der Seite als Vorbelegung (lib/documents/event-export-filter.ts)
+  const exportContext = {
+    documentType: "events",
+    params: {
+      time: timeFilter,
+      tag: tagFilter,
+      hide_holidays: hideHolidays,
+      cycle: showAllPeriods || cycleConfigs.length === 0 ? "" : cycleFilter,
+      search: search.trim(),
+    } satisfies EventPageParams,
+  };
 
   function resetFilters() {
     setTagFilter("all");
@@ -631,7 +643,7 @@ export function EventManager({
                   {t("csvImport")}
                 </button>
               ) : null}
-              <DocumentExportButton className="button-secondary button-ghost" label={t("export")} context={{ documentType: "events" }} />
+              <DocumentExportButton className="button-secondary button-ghost" label={t("export")} context={exportContext} />
             </div>
             {canEdit ? (
               <button type="button" className="button-primary event-new-button" onClick={() => openCreate()}>

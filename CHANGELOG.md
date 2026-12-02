@@ -135,6 +135,13 @@ Installationen aktualisieren können.
   «Dieses Gerät», Passwort ändern im Dialog, Sicherheitsaktivität als eigene Ansicht.
 - **Kalender-Abo auf dem Smartphone** als Assistent in zwei Schritten: Inhalt und Optionen (Standard
   «nur Titel und Datum»), dann Kalender-App wählen, direkt öffnen, Anleitung und Abo-Adresse.
+- **Termine › Export mit Filtern:** Der Export-Dialog fragt wie bei den Pendenzen zuerst «Welche
+  Termine?» – Zeitraum (kommende, vergangene, von–bis), Jahreszyklus, Tags, Kategorien, Ferien &
+  Feiertage, abgesagte Termine und einzelne Termine zum Abwählen; die Anzahl passender Termine steht
+  live im Dialog. Vorbelegt sind die Filter, die auf der Terminseite gerade gesetzt sind. PDF, CSV,
+  Excel und Kalenderdatei (.ics) enthalten nur noch die gewählten Termine (bisher immer alle);
+  der Server prüft den Filter streng (ungültige Werte: 422, fremde Zyklen: 404). Auf dem Smartphone
+  gibt es den Export neu oben auf der Terminseite (Dokument-Symbol neben der Suche).
 
 ### Geändert
 

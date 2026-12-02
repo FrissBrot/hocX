@@ -270,6 +270,8 @@ describe("DocumentExportDialog", () => {
     beforeEach(() => {
       api.studioApi.catalog.mockResolvedValue({ document_types: [{ key: "events", category: "events", needs_protocol: false, formats: ["csv", "xlsx", "ics"] }] });
       api.studioApi.listTemplates.mockResolvedValue([template("e", { document_type: "events", category: "events", is_default: true })]);
+      // Termine und Zyklen für den Filter-Schritt: keine
+      client.browserApiFetch.mockResolvedValue([]);
     });
 
     it("clears the loading state of an aborted preview", async () => {
@@ -298,6 +300,60 @@ describe("DocumentExportDialog", () => {
       await flushPreview();
       expect(screen.getByText("Für Kalenderdateien gibt es keine Vorschau.")).toBeInTheDocument();
       expect(screen.queryByText("Vorlage fehlerhaft.")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("events", () => {
+    const EVENTS = [
+      { id: "e1", title: "Sommerlager", event_date: iso(20), event_end_date: iso(25), tag: "Lager", event_category_id: 4, is_cancelled: false, cycle_assignments: [] },
+      { id: "e2", title: "Altjahrshock", event_date: iso(-30), event_end_date: null, tag: null, event_category_id: 4, is_cancelled: false, cycle_assignments: [] },
+      { id: "e3", title: "Abgesagter Ausflug", event_date: iso(5), event_end_date: null, tag: "Ausflug", event_category_id: 4, is_cancelled: true, cycle_assignments: [] },
+      { id: "e4", title: "Sommerferien", event_date: iso(30), event_end_date: null, tag: null, event_category_id: 5, is_cancelled: false, cycle_assignments: [] },
+    ];
+
+    beforeEach(() => {
+      api.studioApi.catalog.mockResolvedValue({ document_types: [{ key: "events", category: "events", needs_protocol: false, formats: ["csv", "xlsx", "ics"] }] });
+      api.studioApi.listTemplates.mockResolvedValue([template("ev", { document_type: "events", is_default: true })]);
+      client.browserApiFetch.mockImplementation(async (path: string) => (path.startsWith("/api/events") ? EVENTS : []));
+    });
+
+    it("pre-fills the filters of the events page and counts matching events live", async () => {
+      render(<DocumentExportDialog open onClose={() => undefined} context={{ documentType: "events", params: { time: "upcoming", tag: "all", hide_holidays: true, cycle: "" } }} />);
+      await flushPreview();
+      // Kommende ohne Ferien: Sommerlager und der abgesagte Ausflug
+      expect(await screen.findByText("2 von 2 ausgewählt")).toBeInTheDocument();
+      const group = (name: string) => within(screen.getByRole("group", { name }));
+      expect(group("Zeitraum").getByRole("tab", { name: /Kommende/ })).toHaveAttribute("aria-selected", "true");
+      expect(group("Zeitraum").getByRole("tab", { name: /Vergangene/ })).toHaveTextContent("Vergangene1");
+      expect(screen.getByRole("button", { name: "PDF erstellen (2)" })).toBeEnabled();
+      await waitFor(() =>
+        expect(api.previewDocument.mock.calls.at(-1)![0].params).toEqual({ export_filter: expect.objectContaining({ range: "upcoming", holidays: "exclude", include_cancelled: true }) })
+      );
+
+      // Abgesagte weg, Sommerlager von Hand abwählen -> nichts mehr, kein leerer Export
+      fireEvent.click(screen.getByRole("checkbox", { name: "Abgesagte Termine mitnehmen" }));
+      expect(await screen.findByText("1 von 1 ausgewählt")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("checkbox", { name: /Sommerlager/ }));
+      expect(screen.getByText("0 von 1 ausgewählt")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "PDF erstellen (0)" })).toBeDisabled();
+      await flushPreview();
+      await waitFor(() =>
+        expect(api.previewDocument.mock.calls.at(-1)![0].params.export_filter).toMatchObject({ include_cancelled: false, exclude_ids: ["e1"] })
+      );
+
+      // Tastatur: Pfeil nach rechts in der Zeitraum-Schiene wählt «Vergangene»
+      const upcoming = group("Zeitraum").getByRole("tab", { name: /Kommende/ });
+      upcoming.focus();
+      fireEvent.keyDown(upcoming, { key: "ArrowRight" });
+      expect(await screen.findByText("1 von 1 ausgewählt")).toBeInTheDocument();
+      expect(screen.getByText("Altjahrshock")).toBeInTheDocument();
+    });
+
+    it("offers holidays only-mode taken over from the page", async () => {
+      render(<DocumentExportDialog open onClose={() => undefined} context={{ documentType: "events", params: { tag: "__holidays__" } }} />);
+      await flushPreview();
+      expect(await screen.findByText("1 von 1 ausgewählt")).toBeInTheDocument();
+      expect(screen.getByText("Sommerferien")).toBeInTheDocument();
     });
   });
 });

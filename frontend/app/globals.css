@@ -9525,6 +9525,12 @@ body:has(.mobile-shell) .app-toast-stack {
   padding: var(--space-1) var(--space-4) var(--space-3);
 }
 
+.mobile-page-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .mobile-page-title {
   margin: 0;
   font-size: var(--text-3xl);
@@ -11744,6 +11750,8 @@ a.mobile-list-row { color: var(--text); }
   border-right: 1px solid var(--border);
 }
 .export-step {
+  /* Schritte nie stauchen: die Auswahlspalte scrollt, statt Inhalte zu quetschen */
+  flex: none;
   display: grid;
   gap: var(--space-3);
   padding: var(--space-5);
@@ -11861,6 +11869,23 @@ a.export-step-meta {
 .export-todo-empty {
   padding: var(--space-4) var(--space-2);
   text-align: center;
+}
+/* Termin-Export (1.11): abgesagt durchgestrichen, langer Tag gekürzt, Suchhinweis der Seite */
+.export-event-cancelled {
+  text-decoration: line-through;
+}
+.export-todo-tag {
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.export-event-query {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
 }
 .export-templates {
   display: grid;
@@ -12153,6 +12178,13 @@ a.export-step-meta {
   .export-dialog {
     grid-template-columns: minmax(0, 1fr);
     height: auto;
+    /* Untereinander: Zeilen so hoch wie ihr Inhalt, sonst schrumpft die Auswahl (min-height: 0)
+       und ein langer Filter-Schritt läuft unter die Vorschau */
+    flex: none;
+  }
+  .export-dialog-panel,
+  .export-dialog-preview {
+    min-height: auto;
   }
   .export-dialog-panel {
     overflow: visible;

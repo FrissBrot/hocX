@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
 import { CalendarLinkHint } from "@/components/connections/calendar-link-hint";
+import { DocumentExportDialog } from "@/components/documents/export-dialog";
 import { useAllEvents, useParticipants, useProtocolsByEvent } from "@/components/mobile/mobile-data";
 import { EventDetailSheet } from "@/components/mobile/mobile-event-sheets";
 import { EventDialog } from "@/components/events/event-dialog";
@@ -16,6 +17,7 @@ import { useCycleOptions } from "@/lib/hooks/use-cycle-options";
 import { sortTagsByImportance, TagConfig, useTagConfig } from "@/lib/hooks/use-tag-config";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
+import type { EventPageParams } from "@/lib/documents/event-export-filter";
 import type { EventPatch, EventSummary, ParticipantSummary } from "@/types/api";
 
 type Period = "upcoming" | "all" | "past";
@@ -124,6 +126,7 @@ export function MobileEvents({
   const [openId, setOpenId] = useState<string | null>(searchParams.get("event"));
   // `null` = geschlossen, "new" = neuer Termin, sonst ID des bearbeiteten Termins.
   const [formFor, setFormFor] = useState<string | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const tags = useMemo(
     () => sortTagsByImportance([...new Set([...events.map((event) => event.tag).filter((tag): tag is string => !!tag), ...Object.keys(tagConfig)])], tagConfig, (tag) => tag),
@@ -174,7 +177,23 @@ export function MobileEvents({
         searchValue={query}
         onSearchChange={setQuery}
         searchPlaceholder={t("events.searchPlaceholder")}
+        actions={
+          <button type="button" className="mobile-icon-button" aria-label={t("events.export")} onClick={() => setExportOpen(true)}>
+            <MobileIcon name="document" />
+          </button>
+        }
       />
+      {exportOpen ? (
+        <DocumentExportDialog
+          open
+          onClose={() => setExportOpen(false)}
+          // Filter der mobilen Liste als Vorbelegung (lib/documents/event-export-filter.ts)
+          context={{
+            documentType: "events",
+            params: { time: period, tag: tagFilter ?? "all", search: query.trim() } satisfies EventPageParams,
+          }}
+        />
+      ) : null}
       <div className="mobile-page-inset">
         <CalendarLinkHint kind="events" mobile />
         <MobileSegmented<Period>

@@ -84,7 +84,8 @@
     "descriptionPlaceholder": "Worum geht es?",
     "cancelledToggle": "Termin abgesagt",
     "formDesktopHint": "Personen, Zyklen und Spezialfelder bearbeitest du am Computer.",
-    "program": "Programm"
+    "program": "Programm",
+    "export": "Termine exportieren"
   },
   "todos": {
     "searchPlaceholder": "Pendenzen durchsuchen",

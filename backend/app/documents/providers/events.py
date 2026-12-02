@@ -9,7 +9,7 @@ from datetime import date
 from sqlalchemy import exists, or_, select
 
 from app.documents.catalog import BlockSpec, EventAgendaParams, EventCalendarParams, EventSelectionParams, EventTableParams
-from app.documents.context import BuildContext, format_date, format_date_range
+from app.documents.context import BuildContext, DocumentNotFoundError, format_date, format_date_range
 from app.documents.model import (
     AgendaItem,
     AgendaMonth,
@@ -28,7 +28,7 @@ from app.documents.model import (
 from app.documents.providers.common import col, safe_color, spec_fields, split_tag_text, tags_cell, text_cell
 from app.documents.richtext import markdown_to_rich
 from app.models import Event, Participant, Protocol, Tenant
-from app.services.event_filter import default_event_filter, filter_events, normalize_event_filter, split_tags
+from app.services.event_filter import apply_export_filter, default_event_filter, filter_events, normalize_event_filter, split_tags
 
 EVENT_COLUMN_ORDER = ["date", "tag", "title", "description", "participant_count", "location", "organizers", "cancelled"]
 
@@ -56,6 +56,12 @@ def tag_config(ctx: BuildContext) -> dict:
 
 def select_events(ctx: BuildContext, params: EventSelectionParams, *, default_range_mode: str = "all") -> list[Event]:
     events = tenant_events(ctx)
+    if params.export_filter is not None:
+        # Export-Dialog: ersetzt die Auswahl der Vorlage (event_filter.apply_export_filter)
+        try:
+            return apply_export_filter(ctx.db, events, params.export_filter.model_dump(), tenant_id=ctx.tenant_id, today=ctx.today)
+        except LookupError as exc:
+            raise DocumentNotFoundError("cycle_config") from exc
     if params.event_filter:
         normalized = normalize_event_filter(params.event_filter, default_range_mode=default_range_mode)
         # Schalter des Bausteins gilt auch mit gespeichertem Filter (einer von beiden genügt)
@@ -190,11 +196,15 @@ def calendar_months(events: list[Event], config: dict, *, start: date, end: date
 def provide_calendar(ctx: BuildContext, spec: BlockSpec, params: EventCalendarParams):
     events = select_events(ctx, params)
     reference = ctx.reference_protocol().protocol_date or ctx.today
-    start = params.date_from or (min((event.event_date for event in events), default=None)) or reference
-    end = params.date_to or (max(((event.event_end_date or event.event_date) for event in events), default=None)) or start
+    # Export-Dialog mit Zeitraum von–bis: genau diese Monate zeigen
+    custom = params.export_filter if params.export_filter is not None and params.export_filter.range == "custom" else None
+    date_from = (custom.date_from if custom else None) or params.date_from
+    date_to = (custom.date_to if custom else None) or params.date_to
+    start = date_from or (min((event.event_date for event in events), default=None)) or reference
+    end = date_to or (max(((event.event_end_date or event.event_date) for event in events), default=None)) or start
     if end < start:
         end = start
-    months = calendar_months(events, tag_config(ctx), start=start, end=end, reference_date=reference) if events or params.date_from else []
+    months = calendar_months(events, tag_config(ctx), start=start, end=end, reference_date=reference) if events or date_from else []
     return [EventCalendarMonthBlock(**spec_fields(spec), months=months)]
 
 

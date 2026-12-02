@@ -10,6 +10,7 @@ import { Fragment, ReactNode, useEffect, useMemo, useRef, useState } from "react
 import { useTranslations } from "next-intl";
 
 import { templateDisplayName } from "@/components/documents/studio-labels";
+import { EventExportFilters, useExportEvents } from "@/components/documents/event-export-filters";
 import { TodoExportFilters, useExportTodos } from "@/components/documents/todo-export-filters";
 import { Badge } from "@/components/ui/badge";
 import { FilterTabs } from "@/components/ui/filter-tabs";
@@ -36,6 +37,13 @@ import {
   saveBlob,
   studioApi,
 } from "@/lib/documents/api";
+import {
+  EventExportFilter,
+  eventExportParams,
+  initialEventExportFilter,
+  matchesEventFilter,
+  selectedPeriods,
+} from "@/lib/documents/event-export-filter";
 import {
   initialTodoExportFilter,
   localIsoDate,
@@ -117,6 +125,10 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
   const [todoFilter, setTodoFilter] = useState<TodoExportFilter>(() => initialTodoExportFilter(context.params));
   const isTodos = documentType === "todos";
   const todos = useExportTodos(open && isTodos);
+  // Termine (und Jahreskalender): Zeitraum, Zyklus, Tags, Kategorien, Auswahl von Hand
+  const [eventFilter, setEventFilter] = useState<EventExportFilter>(() => initialEventExportFilter(context.params));
+  const isEvents = documentType === "events" || documentType === "calendar";
+  const eventData = useExportEvents(open && isEvents);
   const cache = useRef(new Map<string, { pages: string[]; count: number }>());
 
   useEffect(() => {
@@ -172,7 +184,33 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
     return loadedTodos.filter((todo) => matchesTodoFilter(todo, todoFilter, todoDates) && !excluded.has(todo.id)).length;
   }, [isTodos, loadedTodos, todoFilter, todoDates]);
 
-  const paramsKey = JSON.stringify({ ...(context.params ?? {}), ...(isTodos ? todoExportParams(todoFilter, todoDates) : {}) });
+  const loadedEvents = eventData !== null && eventData !== "error" ? eventData : null;
+  const eventPeriods = useMemo(() => selectedPeriods(eventFilter, loadedEvents?.configs ?? [], today), [eventFilter, loadedEvents, today]);
+  const matchingEvents = useMemo(() => {
+    if (!isEvents || !loadedEvents) return null;
+    const context = { today, periods: eventPeriods, configs: loadedEvents.configs };
+    return loadedEvents.events.filter((event) => matchesEventFilter(event, eventFilter, context));
+  }, [isEvents, loadedEvents, eventFilter, eventPeriods, today]);
+  const selectedEvents = useMemo(() => {
+    if (!matchingEvents) return null;
+    const excluded = new Set(eventFilter.exclude_ids);
+    return matchingEvents.filter((event) => !excluded.has(event.id)).length;
+  }, [matchingEvents, eventFilter.exclude_ids]);
+  // Nur Abwahlen unter den passenden Terminen senden (sonst wächst die Liste über die
+  // Server-Grenze von 5000, z. B. nach «Keine» und einem Filterwechsel)
+  const sentEventFilter = useMemo(() => {
+    if (!matchingEvents) return eventFilter;
+    const ids = new Set(matchingEvents.map((event) => event.id));
+    return { ...eventFilter, exclude_ids: eventFilter.exclude_ids.filter((id) => ids.has(id)) };
+  }, [matchingEvents, eventFilter]);
+  const selectedCount = selectedTodos ?? selectedEvents;
+
+  // Termine: die Seitenfilter stecken schon im Dialogfilter; gesendet wird nur export_filter.
+  const paramsKey = JSON.stringify(
+    isEvents
+      ? eventExportParams(sentEventFilter, eventPeriods)
+      : { ...(context.params ?? {}), ...(isTodos ? todoExportParams(todoFilter, todoDates) : {}) }
+  );
   const request = useMemo<DocumentRequest>(
     () => ({
       document_type: documentType,
@@ -322,9 +360,9 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
   const selectableTypes = types.filter((item) => (context.protocolId ? PROTOCOL_TYPES.includes(item.key) || item.key === context.documentType : item.key === context.documentType));
   const selected = templates?.find((item) => item.id === templateId) ?? null;
   const showColumns = format !== "pdf" && format !== "ics" && columns.length > 0;
-  const runLabel = selectedTodos === null ? t(`export.run.${format}`) : t("export.runCount", { label: t(`export.run.${format}`), count: selectedTodos });
+  const runLabel = selectedCount === null ? t(`export.run.${format}`) : t("export.runCount", { label: t(`export.run.${format}`), count: selectedCount });
   const passwordValid = zipPassword.trim().length >= MIN_EXPORT_PASSWORD_LENGTH && zipPassword === zipPasswordRepeat;
-  const runDisabled = busy || !templateId || selectedTodos === 0 || (needsPassword && !passwordValid);
+  const runDisabled = busy || !templateId || selectedCount === 0 || (needsPassword && !passwordValid);
   const optionBits = [
     language ? t(`language.${language}`) : null,
     options.title ? t("export.summaryTitle") : null,
@@ -467,11 +505,12 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
           )}
 
           {isTodos && <TodoExportFilters todos={todos} dates={todoDates} value={todoFilter} onChange={setTodoFilter} />}
+          {isEvents && <EventExportFilters data={eventData} today={today} periods={eventPeriods} value={eventFilter} onChange={setEventFilter} />}
 
           <section className="export-step" aria-labelledby="export-step-appearance">
             <div className="export-step-head">
               <span className="export-step-number" aria-hidden="true">
-                {isTodos ? 2 : 1}
+                {isTodos || isEvents ? 2 : 1}
               </span>
               <h3 id="export-step-appearance" className="export-step-title">
                 {t("export.appearance")}
