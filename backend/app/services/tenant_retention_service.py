@@ -38,10 +38,13 @@ def get_policy(db: Session, tenant_id: int) -> TenantRetentionPolicy:
 
 
 def save_policy(db: Session, tenant_id: int, values: dict[str, Any]) -> TenantRetentionPolicy:
-    policy = db.get(TenantRetentionPolicy, tenant_id)
-    if policy is None:
-        policy = TenantRetentionPolicy(tenant_id=tenant_id)
-        db.add(policy)
+    # Erstes Speichern zweimal gleichzeitig (Doppelklick, zwei Admins): «gibt es die Zeile?» und
+    # danach einfügen scheiterte für die zweite Anfrage am Primärschlüssel (500). Zeile anlegen,
+    # falls sie fehlt, dann gesperrt und frisch lesen - die spätere Anfrage wartet und gewinnt.
+    db.execute(insert(TenantRetentionPolicy).values(tenant_id=tenant_id).on_conflict_do_nothing(index_elements=["tenant_id"]))
+    policy = db.scalar(
+        select(TenantRetentionPolicy).where(TenantRetentionPolicy.tenant_id == tenant_id).with_for_update().execution_options(populate_existing=True)
+    )
     for key in ("submissions_months", "unlinked_gallery_years", "auto_apply"):
         if key in values:
             setattr(policy, key, values[key])
