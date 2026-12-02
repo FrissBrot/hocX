@@ -156,3 +156,22 @@ def test_event_details_follow_tenant_cap_and_connection_event_release(db, club, 
     db.execute(text("UPDATE claude_access_tenant SET area_events = true WHERE tenant_id = :t"), {"t": club["tenant"].id})
     db.flush()
     assert _names(_call(db, plain, "photos_search", {"event": "Schneetag"})) == ["IMG_4711.jpg"]
+
+
+@pytest.mark.parametrize(("source", "released", "visible"), [
+    ("dropbox", False, False), ("dropbox", True, True), ("google_photos", True, False),
+])
+def test_event_search_keeps_cloud_import_block(db, club, snow, source, released, visible):
+    """Merge 1.10.2/1.11: die Termin-Suche zeigt blockierte Cloud-Importe nicht (Google nie)."""
+    from app.models.import_entities import ImportItem, ImportJob
+
+    job = ImportJob(tenant_id=club["tenant"].id, source=source, status="done")
+    db.add(job)
+    db.flush()
+    db.add(ImportItem(tenant_id=club["tenant"].id, job_id=job.id, path="c/1.jpg", kind="image", status="imported",
+                      stored_file_id=snow["photo"].id))
+    db.flush()
+    _row, access, _ = _connection(db, club["anna"], {"photos": {"exclude_cloud_imports": not released, "all_photos": True}})
+    expected = ["IMG_4711.jpg"] if visible else []
+    assert _names(_call(db, access, "photos_search", {"event": "schneetag"})) == expected
+    assert _names(_call(db, access, "photos_search", {"event_id": snow["event_id"]})) == expected

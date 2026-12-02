@@ -437,3 +437,46 @@ def test_malformed_webp_is_a_value_error():
     broken = b"RIFF" + st.pack("<I", 20) + b"WEBP" + b"VP8X" + st.pack("<I", 0)
     with pytest.raises(ValueError):
         b"".join(iter_sanitized(_chunks(broken, 5), "image/webp", POLICY))
+
+
+def _mark_imported(db, club, stored_file, source: str) -> None:
+    from app.models.import_entities import ImportItem, ImportJob
+
+    job = ImportJob(tenant_id=club["tenant"].id, source=source, status="done")
+    db.add(job)
+    db.flush()
+    db.add(ImportItem(tenant_id=club["tenant"].id, job_id=job.id, path=f"{source}/1.jpg", kind="image", status="imported",
+                      stored_file_id=stored_file.id))
+    db.flush()
+
+
+def _set_photo_config(db, originals, **changes) -> None:
+    config = dict(originals["row"].config)
+    config["photos"] = {**config["photos"], **changes}
+    db.execute(text("UPDATE claude_connection SET config = CAST(:c AS jsonb) WHERE id = :id"),
+               {"c": json.dumps(config), "id": originals["connection_id"]})
+    db.flush()
+    db.expire_all()
+
+
+def test_cloud_import_block_applies_to_original_file(db, club, originals):
+    """Merge 1.10.2/1.11: Cloud-Sperre (Standard) und Google nie gelten auch für den Download-Link -
+    bei der Ausgabe und beim Abruf; ausdrücklich freigegebene Anbieter gehen."""
+    _mark_imported(db, club, originals["photo"], "dropbox")
+    unknown = _call(db, originals["access"], "photo_get_original_file", {"photo_id": "00000000-0000-4000-8000-000000000000"})
+    blocked = _call(db, originals["access"], "photo_get_original_file", {"photo_id": originals["photo_id"]})
+    assert blocked.is_error and blocked.text == unknown.text
+    # Freigegeben: Link geht; wird die Freigabe zurückgenommen, liefert der Abruf 404
+    _set_photo_config(db, originals, exclude_cloud_imports=False)
+    url = _link(db, originals)
+    _set_photo_config(db, originals, exclude_cloud_imports=True)
+    assert _get(originals, url).status_code == 404
+    assert _log(db, originals["connection_id"])[-1][:2] == ("photo_original_download", "denied")
+
+
+def test_google_import_never_as_original_file(db, club, originals):
+    _mark_imported(db, club, originals["photo"], "google_photos")
+    _set_photo_config(db, originals, exclude_cloud_imports=False)
+    for tool in ("photo_get_original_file", "photo_get_original", "photo_get_image"):
+        result = _call(db, originals["access"], tool, {"photo_id": originals["photo_id"]})
+        assert result.is_error and result.reason == "not_found", (tool, result.text)

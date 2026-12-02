@@ -13,7 +13,7 @@ Hauptzyklus und Vorlagen für Jahreszyklen, Mitglieder aus hitobito (MiData, jub
 Excel, Benachrichtigungen in der App, Speicher-Übersicht für Organisationen und Plattform, Claude verbinden in
 fünf Schritten mit «standardmässig nichts freigegeben», «Mein Profil» und Termin-Export auf dem
 Smartphone bzw. mit Filtern, Hinweise zum Zeitfenster in der Abgabenliste, neue Anmeldung, Landingpage v3 sowie die Begriffe «Organisation» (statt «Verein») und «Beigezogene Dienstleister».
-Enthält alle Korrekturen aus 1.10.1.
+Enthält alle Korrekturen aus 1.10.1 und 1.10.2.
 
 ### Wichtig beim Update
 
@@ -161,6 +161,11 @@ Enthält alle Korrekturen aus 1.10.1.
   Abgabe zu einem Termin, Protokoll zum Termin). Der Termin-Bezug gibt nichts frei, was die Verbindung
   nicht ohnehin zeigt; Termin-Angaben nur mit Leserecht auf Termine und Obergrenze der Organisation «Termine»
   (mit Bereich «Termine» in der Verbindung nur dort freigegebene Termine), Titel maskiert.
+- **Claude: Cloud-Importe auch bei den neuen Werkzeugen gesperrt.** Die Cloud-Import-Sperre aus 1.10.2
+  (Standard blockiert, Freigabe je Verbindung für Microsoft, Dropbox und WebDAV, Google nie) gilt auch
+  für «Originaldatei herunterladen» (Ausgabe und Abruf des Links), die Termin-Suche und die Freigabe
+  «Alle Fotos»/«Alle Dateien»; der Schalter steht im neuen Assistenten im Schritt «Eingrenzen» bei
+  Fotos und Dateien und in der Zusammenfassung.
 
 **Smartphone und Export**
 
