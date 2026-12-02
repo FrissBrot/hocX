@@ -14,7 +14,7 @@ const noSubscribe = () => () => {};
  * (`window.__HOCX_CONFIG__`), der Server rendert deshalb ohne Link. Über den Server-Snapshot
  * stimmt das erste Client-Rendering mit dem Server-HTML überein (sonst Hydration-Fehler).
  */
-function useDocsUrl(page: DocsPage | undefined, anchor?: string): string | null {
+export function useDocsUrl(page: DocsPage | undefined, anchor?: string): string | null {
   return useSyncExternalStore(noSubscribe, () => (page ? docsUrl(page, anchor) : null), () => null);
 }
 

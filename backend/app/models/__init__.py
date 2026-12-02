@@ -347,9 +347,11 @@ from app.models.claude_access_entities import (  # noqa: E402 - Claude-Zugriff, 
 __all__ += ["ClaudeAccessLog", "ClaudeAccessPlatform", "ClaudeAccessTenant", "ClaudeAccessUser", "ClaudeConnection", "ClaudeConnectionToken"]
 
 from app.models.caldav_entities import CalDavConnection, CalDavProfileTicket  # noqa: E402 - Pendenzen in Kalender-Apps, Migration 0350
+from app.models.setup_entities import SetupPerson, SetupStepState  # noqa: E402 - Einrichtungs-Assistent, Migration 0510
 
 __all__ += ["CalDavConnection", "CalDavProfileTicket"]
 
 from app.models.admin_entities import JobTrigger, SystemErrorGroup, TenantAdminNote  # noqa: E402 - Admin-Handaktionen, Migrationen 0440-0442
 
 __all__ += ["JobTrigger", "SystemErrorGroup", "TenantAdminNote"]
+__all__ += ["SetupPerson", "SetupStepState"]

@@ -88,7 +88,9 @@ test("task package with two event tags creates one to-do per event", async ({ re
     // Zyklus zuweisen (laufend): drei Termine → drei Pendenzen, keine doppelt
     await page.getByRole("button", { name: "Zyklus zuweisen" }).first().click();
     const assignDialog = page.getByRole("dialog", { name: new RegExp(`einem Zyklus zuweisen`) });
-    await assignDialog.getByRole("radio", { name: new RegExp(`E2E Zyklus ${suffix}`) }).check();
+    // Die Auswahl erscheint nur bei mehr als einem freien Jahreszyklus (1.11), sonst gilt der einzige
+    const cycleRadio = assignDialog.getByRole("radio", { name: new RegExp(`E2E Zyklus ${suffix}`) });
+    if (await cycleRadio.count()) await cycleRadio.check();
     await assignDialog.getByRole("button", { name: "Zuweisen" }).click();
     await expect(assignDialog).toBeHidden();
     await expect(page.getByText("3 offen von 3 Pendenzen")).toBeVisible();

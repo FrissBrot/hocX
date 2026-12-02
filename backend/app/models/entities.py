@@ -124,6 +124,16 @@ class Tenant(Base, TimestampMixin):
     # Pendenzen in Kalender-Apps (CalDAV, 0350): «Abhaken aus Kalender-Apps erlauben». Aus = jede
     # Verbindung nur lesend, unabhängig von ihrer eigenen Einstellung (services/caldav).
     caldav_write_allowed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"), default=True)
+    # Vereinssprache und Kanton (Einrichtung 1.11, Migration 0505, services/tenant_locale.py):
+    # Rückfall für Mails an Personen, die hocX noch nie geöffnet haben, Standardsprache neuer
+    # Personen und Rückfall für document_language. NULL = Standard aus i18n/locales.json.
+    default_language: Mapped[str | None] = mapped_column(Text)
+    # ISO 3166-2 (z. B. CH-BE), geprüft gegen die OpenHolidays-Regionen; Vorschlag für Feiertage
+    region_code: Mapped[str | None] = mapped_column(Text)
+    # Einrichtungs-Assistent (Migration 0510, services/setup): wizard | card | off. Spaltenstandard
+    # card (Bestand, Kopien, Testdaten); nur AdminTenantService.create_tenant legt wizard an.
+    setup_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'card'"), default="card")
+    setup_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
 
 
 class TenantDomain(Base, TimestampMixin):
@@ -578,6 +588,8 @@ class CycleConfig(Base, TimestampMixin, UpdatedAtMixin):
     reset_month: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("12"))
     reset_day: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("31"))
     name_pattern: Mapped[str | None] = mapped_column(Text)
+    # Hauptzyklus des Mandanten (Migration 0511, höchstens einer je Mandant per Teilindex)
+    is_primary: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
 
 
 class TableSnapshot(Base, TimestampMixin):

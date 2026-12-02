@@ -8,6 +8,54 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Einrichtungs-Assistent.** Neue Organisationen werden nach der ersten Anmeldung Schritt für
+  Schritt durch die Einrichtung geführt (`/setup`, auch auf dem Handy): Organisation mit
+  Vereinssprache und Kanton, Erscheinungsbild, Auftragsbearbeitungsvertrag, Mitglieder (Excel/CSV
+  mit Spaltenzuordnung), Rollen, Team einladen, Jahreszyklus, Protokollvorlage, Termine,
+  Aufgabenpakete, Ablage, Fotos, Zusatzmodule und persönliche Schritte (zweiter Faktor, Kalender
+  aufs Handy, Benachrichtigungen). Viele Schritte gelten automatisch als erledigt, sobald die Daten
+  da sind; Überspringen und «Nicht nötig» von Hand. Im Assistenten verlangen Mitglieder-Import und
+  Einladungen zuerst den angenommenen AVV (`409 dpa_required`). Am Handy schickt «Link an meine
+  E-Mail» einen Link ohne Token, um einen Schritt am Computer fortzusetzen (höchstens dreimal pro
+  Stunde). API unter `/api/setup`; Migration `0510_setup_progress`.
+- **Einrichtungskarte und Einstellungen › Einrichtung.** Bestehende Organisationen sehen eine Karte
+  mit den offenen Punkten auf der Startseite (kein Assistent). Die Übersicht unter Einstellungen ›
+  Einrichtung zeigt alle Schritte mit Status, «Nicht nötig»/«Doch erledigen» und lässt den Bereich
+  ausblenden. Unter «Team» sehen Verwaltende, wie weit die Personen sind, und können sie erinnern
+  (höchstens einmal pro Woche und Person; neue Mail-Kategorie «Erinnerung an die Einrichtung»,
+  abschaltbar). Personen ohne Einstellungsrechte finden ihre Schritte unter Mein Profil ›
+  Einrichtung.
+- **Protokollvorlagen mit Startpunkt.** Neue Sitzungsvorlagen lassen sich mit typischen Traktanden
+  anlegen: Leitersitzung, Vorstandssitzung, Generalversammlung (Titel in der Vereinssprache);
+  `POST /api/templates/presets/{preset}`.
+- **Hauptzyklus.** Genau ein Jahreszyklus je Organisation ist der Hauptzyklus. Er ist überall
+  vorausgewählt, wo ein Jahreszyklus gewählt wird (Vorlagen, Aufgabenpakete, Galerie-Upload,
+  Protokoll-Diagramme, Document Studio); die Auswahl erscheint nur bei mehr als einem Jahreszyklus.
+  Wechsel auf der Seite Jahreszyklus; der Hauptzyklus lässt sich erst löschen, wenn ein anderer
+  markiert ist. Migration `0511_cycle_primary`: bei einem Jahreszyklus dieser, bei mehreren der von
+  den meisten Protokollvorlagen genutzte (bei Gleichstand der älteste); ohne Jahreszyklus wird keiner
+  angelegt.
+- **Vorlagen für Jahreszyklen.** Beim Anlegen (Seite Jahreszyklus und Assistent): Kalenderjahr
+  (Stichtag 31.12.), Scharjahr (31.7.), Saison (30.6., Saison August bis Juni mit Sommerpause) und
+  Vereinsjahr von GV zu GV (Stichtag frei), je mit passendem Namensmuster.
+- **Vereinssprache und Kanton.** Unter Einstellungen › Organisation › Profil. Die Vereinssprache
+  gilt für neue Personen, für Mails an Personen, die hocX noch nie geöffnet haben (z. B. Einladungen),
+  und als Rückfall der Dokumentsprache. Der Kanton wird gegen die Regionen der OpenHolidays API
+  geprüft und für Feiertage und Schulferien vorgeschlagen. Migration `0505_tenant_locale_region`.
+- **Mitglieder aus Excel importieren, mit Spaltenzuordnung.** Der Import unter Mitglieder nimmt neben CSV auch Excel-Dateien (.xlsx) an. hocX schlägt die Zuordnung der Spalten vor (Vorname/Prénom/Nome/First name, Nachname, Übername/Pfadiname, Firma, E-Mail/Courriel, Eintritt) und zeigt vor dem Import je Zeile, ob die Person neu ist, schon existiert (gleicher Name oder gleiche E-Mail) oder übersprungen wird. Neue Routen `POST /api/participants/import/preview` und `POST /api/participants/import` (Form-Feld `column_map`); `import-csv` bleibt als Alias.
+- **Termine aus Excel importieren.** `POST /api/events/import-csv[/preview]` nimmt zusätzlich .xlsx an; Termine und Mitglieder nutzen denselben Import-Dialog (`components/import/column-mapping-modal.tsx`).
+
+### Geändert
+
+- **Begriffe Jahreszyklus und Stichtag.** Die Seite «Arbeitsjahr» heisst jetzt «Jahreszyklus»;
+  «Reset-Tag/Reset-Monat» heissen «Stichtag», in allen Sprachen, in der Hilfe und in der Doku.
+
+### Sicherheit
+
+- Excel-Dateien werden nie gespeichert und nur in einem eigenen Kindprozess gelesen (openpyxl `read_only`, nur Werte; bereinigte Umgebung, Speicher-, CPU- und Zeitlimit, keine Dateischreibrechte). Vorab prüft hocX Magic-Bytes (ZIP), Grösse (5 MB) und das ZIP-Verzeichnis gegen ZIP-Bomben; höchstens 2000 Datenzeilen, 50 Spalten und 20 Tabellenblätter. Der Termin-Import hat damit neu ebenfalls eine Grössengrenze von 5 MB.
+
 ## [1.10.1] - 2026-12-02
 
 ### Wichtig beim Update

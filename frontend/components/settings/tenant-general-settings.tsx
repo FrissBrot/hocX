@@ -12,7 +12,8 @@ import { useTenantDomains } from "@/components/settings/tenant-domains-manager";
 import { ProfileSection } from "@/components/settings/profile-section";
 import { CopyField } from "@/components/ui/copy-field";
 import { useConfirm } from "@/contexts/confirm-context";
-import { browserApiFetch } from "@/lib/api/client";
+import { TenantLocaleRegionFields } from "@/components/settings/tenant-locale-region-fields";
+import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { useToast } from "@/contexts/toast-context";
 import { PROFILE_IMAGE_ACCEPT, profileImageErrorMessage, profileImageProblem } from "@/lib/utils/profile-image";
 import { TenantSummary } from "@/types/api";
@@ -25,7 +26,12 @@ type TenantFormState = {
   name: string;
   profileImage: File | null;
   profileImageUrl: string | null;
+  /** Vereinssprache ("" = Standard) und Kanton ("" = keiner), Einrichtung 1.11 */
+  defaultLanguage: string;
+  regionCode: string;
 };
+
+const LOCALE_REGION_ERRORS = new Set(["unsupported_language", "invalid_region"]);
 
 /** Formularzustand und Speichern der Stammdaten - geteilt zwischen Desktop und Mobile. */
 export function useTenantGeneralForm(initialTenant: TenantSummary) {
@@ -40,6 +46,8 @@ export function useTenantGeneralForm(initialTenant: TenantSummary) {
     name: initialTenant.name,
     profileImage: null,
     profileImageUrl: initialTenant.profile_image_url,
+    defaultLanguage: initialTenant.default_language ?? "",
+    regionCode: initialTenant.region_code ?? "",
   });
   const [saving, setSaving] = useState(false);
   const { domains } = useTenantDomains(tenantId);
@@ -59,6 +67,8 @@ export function useTenantGeneralForm(initialTenant: TenantSummary) {
     try {
       const formData = new FormData();
       formData.append("name", tenantForm.name);
+      formData.append("default_language", tenantForm.defaultLanguage);
+      formData.append("region_code", tenantForm.regionCode);
       if (tenantForm.profileImage) {
         formData.append("profile_image", tenantForm.profileImage);
       }
@@ -71,6 +81,11 @@ export function useTenantGeneralForm(initialTenant: TenantSummary) {
       // Namensänderung hebt eine Verifizierung durch hocX auf (Prüfseite) - darauf hinweisen
       showToast(updated.identity_verification_revoked ? t("saveSuccessVerificationRevoked") : t("saveSuccess"), updated.identity_verification_revoked ? "info" : "success");
     } catch (error) {
+      const code = error instanceof ApiError && error.detail && typeof error.detail === "object" ? (error.detail as { code?: unknown }).code : null;
+      if (typeof code === "string" && LOCALE_REGION_ERRORS.has(code)) {
+        showToast(t(`localeRegion.errors.${code}`), "error");
+        return;
+      }
       showToast(profileImageErrorMessage(error, tCommon) ?? (error instanceof Error ? error.message : t("saveFailed")), "error");
     } finally {
       setSaving(false);
@@ -82,6 +97,11 @@ export function useTenantGeneralForm(initialTenant: TenantSummary) {
   return { tenantForm, setTenantForm, submitTenant, saving, primaryDomain };
 }
 
+/** Sprache oder Kanton gegenüber dem gespeicherten Stand geändert? */
+export function localeRegionChanged(initialTenant: TenantSummary, form: { defaultLanguage: string; regionCode: string }): boolean {
+  return form.defaultLanguage !== (initialTenant.default_language ?? "") || form.regionCode !== (initialTenant.region_code ?? "");
+}
+
 export function TenantGeneralSettings({ initialTenant }: Props) {
   const t = useTranslations("tenantSettings");
   const tCommon = useTranslations("common");
@@ -89,7 +109,7 @@ export function TenantGeneralSettings({ initialTenant }: Props) {
   const { tenantForm, setTenantForm, submitTenant, saving, primaryDomain } = useTenantGeneralForm(initialTenant);
   const profileImageInputRef = useRef<HTMLInputElement>(null);
   const nameChanged = tenantForm.name.trim() !== initialTenant.name;
-  const dirty = nameChanged || tenantForm.profileImage !== null;
+  const dirty = nameChanged || tenantForm.profileImage !== null || localeRegionChanged(initialTenant, tenantForm);
 
   return (
     <ProfileSection id="stammdaten" title={t("masterDataEyebrow")} description={t("profile.masterDataDescription")}>
@@ -129,6 +149,12 @@ export function TenantGeneralSettings({ initialTenant }: Props) {
             <span className="field-label">{t("tenantNameLabel")}</span>
             <input value={tenantForm.name} onChange={(event) => setTenantForm((current) => ({ ...current, name: event.target.value }))} required />
           </label>
+          <TenantLocaleRegionFields
+            language={tenantForm.defaultLanguage}
+            region={tenantForm.regionCode}
+            onLanguageChange={(value) => setTenantForm((current) => ({ ...current, defaultLanguage: value }))}
+            onRegionChange={(value) => setTenantForm((current) => ({ ...current, regionCode: value }))}
+          />
           <div className="field-stack">
             <span className="field-label">{t("tenantIdLabel")}</span>
             <CopyField label={t("tenantIdLabel")} value={initialTenant.id} />

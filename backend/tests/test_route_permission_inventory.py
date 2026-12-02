@@ -79,6 +79,13 @@ ALLOWED = {
     "claude_access.get_my_connection_log": "Zugriffsprotokoll der eigenen Claude-Verbindung",
     "claude_access.inspect_consent": "Zustimmungsseite: zeigt nur eigene vorbereitete Verbindungen; Rate-Limit",
     "claude_access.deny_consent": "Zustimmung ablehnen (gibt nichts frei); Rate-Limit",
+    "setup.get_setup": "Einrichtung: Vereinsschritte nur mit settings.manage (Service), sonst nur eigene persönliche Schritte",
+    "setup.get_setup_summary": "Einrichtung: wie get_setup, nur Zahlen und nächste Schritte",
+    "setup.put_setup_step": "Einrichtung: Vereinsschritt settings.manage + Rechte/Feature des Schritts im Service, persönlicher Schritt nur eigenes Konto",
+    "setup.post_setup_welcome_seen": "eigene Einrichtung (Willkommen gesehen)",
+    "setup.post_setup_finish": "eigene Einrichtung (Assistent beendet)",
+    "setup.post_setup_card": "eigene Einrichtungskarte ein-/ausblenden",
+    "setup.post_setup_desktop_link": "Link an die eigene Login-Adresse (ohne Token, 3 pro Stunde)",
     # Prüfung im Service (dort mit require_permission, Tests in test_user_service.py usw.).
     "users.list_users": "UserService (access.manage)",
     "users.create_user": "UserService (access.manage)",

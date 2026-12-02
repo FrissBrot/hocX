@@ -303,7 +303,19 @@
     "activeLabel": "{column} filtern (aktiv)"
   },
   "csvImportErrors": {
-    "csv_too_many_rows": "Die CSV-Datei hat zu viele Zeilen (höchstens {max, number} Datenzeilen). Bitte aufteilen und in mehreren Schritten importieren."
+    "csv_too_many_rows": "Die Datei hat zu viele Zeilen (höchstens {max, number} Datenzeilen). Bitte aufteilen und in mehreren Schritten importieren.",
+    "tabular_empty": "Die Datei enthält keine Daten oder keine Kopfzeile.",
+    "tabular_encoding": "Die CSV-Datei ist nicht UTF-8-kodiert. Bitte in Excel als «CSV UTF-8» speichern oder direkt die .xlsx-Datei wählen.",
+    "tabular_unreadable": "Die CSV-Datei konnte nicht gelesen werden.",
+    "tabular_unsupported_format": "Die Datei ist keine gültige Excel-Datei (.xlsx). Bitte als .xlsx oder .csv speichern.",
+    "tabular_xls_unsupported": "Alte Excel-Dateien (.xls) und Dateien mit Passwort werden nicht unterstützt. Bitte als .xlsx (ohne Passwort) oder .csv speichern.",
+    "tabular_invalid_xlsx": "Die Excel-Datei ist beschädigt oder keine .xlsx-Datei.",
+    "tabular_xlsx_too_complex": "Die Excel-Datei ist zu umfangreich oder konnte nicht rechtzeitig gelesen werden. Bitte nur die benötigten Spalten als .xlsx oder .csv speichern.",
+    "tabular_too_many_columns": "Die Datei hat zu viele Spalten (höchstens {max, number}).",
+    "tabular_too_many_sheets": "Die Excel-Datei hat zu viele Tabellenblätter (höchstens {max, number}).",
+    "tabular_too_large": "Die Datei ist zu gross (höchstens {max_mb, number} MB).",
+    "tabular_busy": "Der Server ist gerade ausgelastet. Bitte in einem Moment erneut versuchen.",
+    "column_map_invalid": "Die Spaltenzuordnung ist ungültig. Bitte die Datei neu wählen."
   },
   "keyboard": {
     "skipToContent": "Zum Inhalt springen",
@@ -385,5 +397,21 @@
     "remove": "{keyword} entfernen",
     "placeholder": "Begriff, Enter",
     "empty": "Keine"
-  }
+  },
+  "tabularImport": {
+    "selectFile": "CSV- oder Excel-Datei wählen",
+    "fileTypes": "CSV (UTF-8) oder Excel (.xlsx), höchstens 5 MB. Die erste Zeile enthält die Spaltennamen.",
+    "chooseFile": "Datei wählen",
+    "otherFile": "Andere Datei",
+    "reading": "wird gelesen…",
+    "columnsDetected": "{count, plural, one {# Spalte erkannt} other {# Spalten erkannt}}",
+    "mappingTitle": "Spalten zuordnen",
+    "doNotMap": "– nicht zuordnen –",
+    "updatingPreview": "Aktualisiere Vorschau…",
+    "requiredMissing": "Ordne zuerst alle Pflichtfelder (*) einer Spalte zu.",
+    "noRows": "Keine Datenzeilen gefunden.",
+    "cancel": "Abbrechen",
+    "importing": "Importiere…"
+  },
+  "cycleFilterOnly": "Nur Jahreszyklus «{name}»"
 }

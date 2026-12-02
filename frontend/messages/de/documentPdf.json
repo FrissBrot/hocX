@@ -748,7 +748,8 @@
       "incident": "Sicherheit",
       "platform": "Mitteilung des Betreibers",
       "claude": "Claude-Zugriff",
-      "integration": "Externe Quellen"
+      "integration": "Externe Quellen",
+      "setup": "Einrichtung"
     },
     "title": {
       "todosNew": "Neue Aufgaben für dich",
@@ -771,7 +772,9 @@
       "subprocessorsChanged": "Änderung bei den Unterauftragsbearbeitern",
       "dpaPublished": "Neue Version des Auftragsbearbeitungsvertrags",
       "privacyBreach": "Meldung einer Verletzung der Datensicherheit",
-      "integrationPaused": "Verbindung pausiert"
+      "integrationPaused": "Verbindung pausiert",
+      "setupReminder": "Einrichtung abschliessen",
+      "setupDesktopLink": "Einrichtung am Computer fortsetzen"
     },
     "weekday": {
       "0": "Montag",
@@ -1008,6 +1011,16 @@
       "calm": "Das passiert schnell, zum Beispiel bei einem vertippten Code oder wenn das Handy gerade nicht zur Hand ist. Warst du das, ist nichts zu tun. Dein zweiter Faktor hat die Anmeldung zurückgehalten.",
       "hint": "Warst du das nicht? Dann ändere dein Passwort und melde unter «Angemeldete Geräte» die Sitzungen ab, die du nicht kennst.",
       "action": "Passwort ändern oder Sitzungen beenden"
+    },
+    "setup": {
+      "reminderSubject": "{tenant}: Bitte schliesse deine Einrichtung in hocX ab",
+      "reminderBodyOne": "{tenant} bittet dich, deine Einrichtung in hocX abzuschliessen. Es ist noch {count} Schritt offen, das dauert nur wenige Minuten.",
+      "reminderBodyOther": "{tenant} bittet dich, deine Einrichtung in hocX abzuschliessen. Es sind noch {count} Schritte offen, das dauert nur wenige Minuten.",
+      "reminderButton": "Einrichtung fortsetzen",
+      "desktopSubject": "{tenant}: Einrichtung am Computer fortsetzen",
+      "desktopBody": "Du hast auf dem Handy einen Link angefordert, um die Einrichtung von hocX für {tenant} am Computer fortzusetzen.",
+      "desktopButton": "Am Computer öffnen",
+      "desktopHint": "Du hast diesen Link nicht angefordert? Dann kannst du diese Mail ignorieren; der Link funktioniert nur mit deiner Anmeldung."
     }
   },
   "eventField": {
@@ -1066,6 +1079,38 @@
       "optional": "Optionaler Feiertag",
       "bank": "Bankfeiertag",
       "school": "Schulferien"
+    }
+  },
+  "setupPresets": {
+    "leitersitzung": {
+      "name": "Leitersitzung"
+    },
+    "vorstand": {
+      "name": "Vorstandssitzung"
+    },
+    "gv": {
+      "name": "Generalversammlung"
+    },
+    "leer": {
+      "name": "Neue Sitzungsvorlage"
+    },
+    "items": {
+      "attendance": "Anwesenheit",
+      "lastMinutes": "Protokoll der letzten Sitzung",
+      "events": "Termine",
+      "activities": "Rückblick und Aktivitäten",
+      "todos": "Pendenzen",
+      "misc": "Varia",
+      "announcements": "Mitteilungen",
+      "finances": "Finanzen",
+      "business": "Geschäfte",
+      "welcome": "Begrüssung",
+      "scrutineers": "Wahl der Stimmenzähler",
+      "annualReport": "Jahresbericht",
+      "accounts": "Jahresrechnung und Revisionsbericht",
+      "budget": "Budget und Mitgliederbeitrag",
+      "elections": "Wahlen",
+      "motions": "Anträge"
     }
   }
 }

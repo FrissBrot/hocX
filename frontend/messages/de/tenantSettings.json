@@ -1213,5 +1213,20 @@
     "saved": "Gespeichert",
     "saveFailed": "Die Einstellung konnte nicht gespeichert werden.",
     "loadFailed": "Die Einstellung konnte nicht geladen werden."
+  },
+  "localeRegion": {
+    "languageLabel": "Vereinssprache",
+    "languageDefault": "Standard",
+    "languageHelp": "Sprache für Einladungen und Mails an Personen, die hocX noch nie geöffnet haben, und für neue Dokumente. Jede Person kann ihre eigene Sprache wählen.",
+    "regionLabel": "Kanton",
+    "regionNone": "Kein Kanton",
+    "regionSearch": "Kanton suchen",
+    "regionEmpty": "Keine Treffer",
+    "regionHelp": "Wird für Feiertage und Schulferien vorgeschlagen.",
+    "regionUnavailable": "Die Kantonsliste ist gerade nicht verfügbar. Der gespeicherte Kanton bleibt erhalten.",
+    "errors": {
+      "unsupported_language": "Diese Sprache wird nicht unterstützt.",
+      "invalid_region": "Diesen Kanton kennen wir nicht. Bitte aus der Liste wählen."
+    }
   }
 }

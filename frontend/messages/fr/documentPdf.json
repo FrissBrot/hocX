@@ -748,7 +748,8 @@
       "incident": "Sécurité",
       "platform": "Communication de l'exploitant",
       "claude": "Accès Claude",
-      "integration": "Sources externes"
+      "integration": "Sources externes",
+      "setup": "Configuration"
     },
     "title": {
       "todosNew": "Nouvelles tâches pour toi",
@@ -771,7 +772,9 @@
       "subprocessorsChanged": "Modification des sous-traitants ultérieurs",
       "dpaPublished": "Nouvelle version du contrat de sous-traitance",
       "privacyBreach": "Notification d’une violation de la sécurité des données",
-      "integrationPaused": "Connexion en pause"
+      "integrationPaused": "Connexion en pause",
+      "setupReminder": "Terminer la configuration",
+      "setupDesktopLink": "Poursuivre la configuration sur l'ordinateur"
     },
     "weekday": {
       "0": "lundi",
@@ -1008,6 +1011,16 @@
       "calm": "Cela arrive vite, par exemple avec un code mal saisi ou quand le téléphone n'est pas à portée de main. Si c'était toi, il n'y a rien à faire. Ton deuxième facteur a retenu la connexion.",
       "hint": "Ce n'était pas toi ? Alors change ton mot de passe et déconnecte sous « Appareils connectés » les sessions que tu ne reconnais pas.",
       "action": "Changer le mot de passe ou terminer les sessions"
+    },
+    "setup": {
+      "reminderSubject": "{tenant} : merci de terminer ta configuration dans hocX",
+      "reminderBodyOne": "{tenant} te demande de terminer ta configuration dans hocX. Il reste {count} étape, cela ne prend que quelques minutes.",
+      "reminderBodyOther": "{tenant} te demande de terminer ta configuration dans hocX. Il reste {count} étapes, cela ne prend que quelques minutes.",
+      "reminderButton": "Continuer la configuration",
+      "desktopSubject": "{tenant} : poursuivre la configuration sur l'ordinateur",
+      "desktopBody": "Tu as demandé sur ton téléphone un lien pour poursuivre la configuration de hocX pour {tenant} sur l'ordinateur.",
+      "desktopButton": "Ouvrir sur l'ordinateur",
+      "desktopHint": "Tu n'as pas demandé ce lien ? Tu peux ignorer cet e-mail ; le lien ne fonctionne qu'avec ta connexion."
     }
   },
   "eventField": {
@@ -1066,6 +1079,38 @@
       "optional": "Jour férié facultatif",
       "bank": "Jour férié bancaire",
       "school": "Vacances scolaires"
+    }
+  },
+  "setupPresets": {
+    "leitersitzung": {
+      "name": "Séance des responsables"
+    },
+    "vorstand": {
+      "name": "Séance du comité"
+    },
+    "gv": {
+      "name": "Assemblée générale"
+    },
+    "leer": {
+      "name": "Nouveau modèle de séance"
+    },
+    "items": {
+      "attendance": "Présences",
+      "lastMinutes": "Procès-verbal de la dernière séance",
+      "events": "Dates",
+      "activities": "Rétrospective et activités",
+      "todos": "Tâches en suspens",
+      "misc": "Divers",
+      "announcements": "Communications",
+      "finances": "Finances",
+      "business": "Affaires",
+      "welcome": "Accueil",
+      "scrutineers": "Élection des scrutateurs",
+      "annualReport": "Rapport annuel",
+      "accounts": "Comptes annuels et rapport de révision",
+      "budget": "Budget et cotisation",
+      "elections": "Élections",
+      "motions": "Propositions"
     }
   }
 }

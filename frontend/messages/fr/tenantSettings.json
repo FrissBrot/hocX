@@ -1213,5 +1213,20 @@
     "saved": "Enregistré",
     "saveFailed": "Le réglage n'a pas pu être enregistré.",
     "loadFailed": "Le réglage n'a pas pu être chargé."
+  },
+  "localeRegion": {
+    "languageLabel": "Langue de l'association",
+    "languageDefault": "Par défaut",
+    "languageHelp": "Langue des invitations et des e-mails aux personnes qui n'ont encore jamais ouvert hocX, et des nouveaux documents. Chaque personne peut choisir sa propre langue.",
+    "regionLabel": "Canton",
+    "regionNone": "Aucun canton",
+    "regionSearch": "Rechercher un canton",
+    "regionEmpty": "Aucun résultat",
+    "regionHelp": "Sert à proposer les jours fériés et les vacances scolaires.",
+    "regionUnavailable": "La liste des cantons n'est pas disponible pour le moment. Le canton enregistré est conservé.",
+    "errors": {
+      "unsupported_language": "Cette langue n'est pas prise en charge.",
+      "invalid_region": "Nous ne connaissons pas ce canton. Choisis-en un dans la liste."
+    }
   }
 }

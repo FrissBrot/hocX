@@ -1219,6 +1219,60 @@ def render_claude_admin(
     )
 
 
+# ── Einrichtung abschliessen (Einrichtung 1.11) ─────────────────────────────────────────
+
+
+def render_setup_reminder(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    count = max(int(items[-1].get("open") or 0), 1)
+    body = _plural(lang, "email.setup.reminderBody", count, tenant=tenant_name)
+    html_parts = [
+        _kicker(text(lang, "email.kicker.setup")),
+        _title(text(lang, "email.title.setupReminder")),
+        _greeting(greeting, body),
+    ]
+    plain = [greeting, "", body, ""]
+    link = f"{base_url}/setup" if base_url and can_login else None
+    if link:
+        button = text(lang, "email.setup.reminderButton")
+        html_parts.append(_button(button, link))
+        plain += [f"{button}: {link}", ""]
+    return _finish(
+        subject=text(lang, "email.setup.reminderSubject", tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,
+    )
+
+
+def render_setup_desktop_link(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Selbst angeforderter Link «Am Computer weitermachen»: ohne Token, Anmeldung wie immer."""
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    body = text(lang, "email.setup.desktopBody", tenant=tenant_name)
+    html_parts = [_kicker(text(lang, "email.kicker.setup")), _title(text(lang, "email.title.setupDesktopLink")), _greeting(greeting, body)]
+    plain = [greeting, "", body, ""]
+    step = str(items[-1].get("step") or "")
+    if base_url and can_login:
+        link = f"{base_url}/setup" + (f"?step={step}" if step else "")
+        button = text(lang, "email.setup.desktopButton")
+        html_parts.append(_button(button, link))
+        plain += [f"{button}: {link}", ""]
+    hint = text(lang, "email.setup.desktopHint")
+    html_parts.append(_p(escape(hint), size=13, color=MUTED))
+    plain += [hint, ""]
+    return _finish(
+        subject=text(lang, "email.setup.desktopSubject", tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)),
+        footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False), plain=plain,
+    )
+
+
 FINE_RENDERERS = {
     "fine.upcoming": render_fine_upcoming, "fine.issued": render_fine_issued, "submission.withdrawn": render_submission_withdrawn,
     "cloud_import": render_cloud_import, "security.incident_notice": render_incident_notice,
@@ -1229,6 +1283,8 @@ FINE_RENDERERS = {
     "platform.charge_reminder": render_charge_reminder,
     "claude.connection": render_claude_connection,
     "claude.admin": render_claude_admin,
+    "setup.reminder": render_setup_reminder,
+    "setup.desktop_link": render_setup_desktop_link,
 }
 
 

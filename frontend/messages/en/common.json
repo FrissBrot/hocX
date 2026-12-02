@@ -303,7 +303,19 @@
     "activeLabel": "Filter {column} (active)"
   },
   "csvImportErrors": {
-    "csv_too_many_rows": "The CSV file has too many rows (at most {max, number} data rows). Please split it and import it in several steps."
+    "csv_too_many_rows": "The file has too many rows (at most {max, number} data rows). Please split it and import in several steps.",
+    "tabular_empty": "The file contains no data or no header row.",
+    "tabular_encoding": "The CSV file is not UTF-8 encoded. Save it as \"CSV UTF-8\" in Excel or choose the .xlsx file directly.",
+    "tabular_unreadable": "The CSV file could not be read.",
+    "tabular_unsupported_format": "The file is not a valid Excel file (.xlsx). Please save it as .xlsx or .csv.",
+    "tabular_xls_unsupported": "Old Excel files (.xls) and password-protected files are not supported. Please save as .xlsx (without password) or .csv.",
+    "tabular_invalid_xlsx": "The Excel file is damaged or not an .xlsx file.",
+    "tabular_xlsx_too_complex": "The Excel file is too large or could not be read in time. Please save only the columns you need as .xlsx or .csv.",
+    "tabular_too_many_columns": "The file has too many columns (at most {max, number}).",
+    "tabular_too_many_sheets": "The Excel file has too many sheets (at most {max, number}).",
+    "tabular_too_large": "The file is too large (at most {max_mb, number} MB).",
+    "tabular_busy": "The server is busy right now. Please try again in a moment.",
+    "column_map_invalid": "The column mapping is invalid. Please choose the file again."
   },
   "keyboard": {
     "skipToContent": "Skip to content",
@@ -385,5 +397,21 @@
     "remove": "Remove {keyword}",
     "placeholder": "Term, Enter",
     "empty": "None"
-  }
+  },
+  "tabularImport": {
+    "selectFile": "Choose a CSV or Excel file",
+    "fileTypes": "CSV (UTF-8) or Excel (.xlsx), up to 5 MB. The first row contains the column names.",
+    "chooseFile": "Choose file",
+    "otherFile": "Other file",
+    "reading": "reading…",
+    "columnsDetected": "{count, plural, one {# column detected} other {# columns detected}}",
+    "mappingTitle": "Map columns",
+    "doNotMap": "– do not map –",
+    "updatingPreview": "Updating preview…",
+    "requiredMissing": "Map all required fields (*) to a column first.",
+    "noRows": "No data rows found.",
+    "cancel": "Cancel",
+    "importing": "Importing…"
+  },
+  "cycleFilterOnly": "Only annual cycle “{name}”"
 }

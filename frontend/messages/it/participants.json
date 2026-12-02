@@ -48,7 +48,8 @@
     "skippedExisting": "Saltati (già esistenti)",
     "errorsLabel": "Errori",
     "close": "Chiudi",
-    "errorRow": "Impossibile importare la riga {row}."
+    "errorRow": "Impossibile importare la riga {row}.",
+    "skippedNoName": "{count} senza nome ignorati"
   },
   "editModal": {
     "createTitle": "Aggiungi membro",
@@ -88,7 +89,7 @@
     "bulkDeleteConfirmMessage": "Eliminare definitivamente {count} membri? L'operazione non può essere annullata.",
     "bulkDeleted": "Membri eliminati",
     "bulkDeleteFailed": "Impossibile eliminare i membri",
-    "csvImportFailed": "Importazione CSV non riuscita"
+    "csvImportFailed": "Importazione non riuscita"
   },
   "membership": {
     "leftSince": "Uscito il {date}",
@@ -294,5 +295,36 @@
       "protected": "regola di protezione, ad es. ultimo admin",
       "user_limit": "limite di utenti raggiunto"
     }
-  }
+  },
+  "importModal": {
+    "title": "Importa membri",
+    "description": "Scegli un file CSV o Excel, assegna le colonne e controlla l'anteprima.",
+    "help": "Colonne come nome, cognome, soprannome/nome scout, e-mail e data di entrata vengono riconosciute in tutte le lingue.",
+    "fields": {
+      "nickname": "Soprannome / nome scout",
+      "companyName": "Ditta",
+      "joinedAt": "Entrata"
+    },
+    "columns": {
+      "row": "Riga"
+    },
+    "status": {
+      "new": "Nuovo",
+      "duplicate": "Già presente"
+    },
+    "summary": {
+      "new": "{count, plural, one {# nuovo} other {# nuovi}}",
+      "duplicates": "{count, plural, one {# già presente} other {# già presenti}}",
+      "skipped": "{count, plural, one {# senza nome} other {# senza nome}}",
+      "errors": "{count, plural, one {# con errore} other {# con errori}}"
+    },
+    "rowErrors": {
+      "nameMissing": "Senza nome – verrà ignorato",
+      "invalidCharacters": "Caratteri non validi",
+      "valueTooLong": "Valore troppo lungo",
+      "joinedAtInvalid": "Data di entrata sconosciuta (GG.MM.AAAA)",
+      "unknown": "Errore"
+    }
+  },
+  "importButton": "Importa (CSV/Excel)"
 }

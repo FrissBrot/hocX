@@ -35,7 +35,7 @@
   "activeHelp": "Solo i pacchetti attivi creano e aggiornano attività.",
   "create": "Crea",
   "assignTitle": "Assegna «{name}» a un ciclo",
-  "noCycleConfigs": "Non ci sono ancora cicli. Creane prima uno in «Cicli» – per esempio un anno associativo che inizia il 1° settembre.",
+  "noCycleConfigs": "Non c'è ancora un ciclo annuale. Creane prima uno in «Ciclo annuale» – per esempio un anno associativo che inizia il 1° settembre.",
   "cycleLabel": "Ciclo",
   "startLabel": "A partire dal ciclo",
   "startCurrentShort": "{label} (in corso)",
@@ -218,9 +218,22 @@
         "settlement": "Allestire il conteggio finale e completare la chiusura G+S"
       }
     },
+    "clubYear": {
+      "name": "Anno sociale",
+      "description": "Programma annuale, quote sociali, preventivo, rapporto annuale e assemblea",
+      "items": {
+        "yearProgram": "Definire e inviare il programma annuale",
+        "memberList": "Aggiornare l'elenco dei membri",
+        "fees": "Incassare le quote sociali",
+        "materialCheck": "Controllo del materiale",
+        "budget": "Preparare il preventivo per l'anno successivo",
+        "annualReport": "Scrivere il rapporto annuale",
+        "gvPrepare": "Preparare e convocare l'assemblea"
+      }
+    },
     "leadership": {
-      "name": "Anno associativo",
-      "description": "Pianificazione, materiale, soci e rapporto annuale",
+      "name": "Team dei responsabili",
+      "description": "Pianificazione, materiale, membri e rapporto annuale",
       "items": {
         "yearPlan": "Preparare la pianificazione annuale",
         "materialCheck": "Controllo del materiale",

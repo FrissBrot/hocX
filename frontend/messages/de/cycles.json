@@ -1,33 +1,70 @@
 {
-  "pageTitle": "Arbeitsjahr",
-  "pageDescription": "Zyklus-Definitionen verwalten und Protokoll-Templates zuordnen.",
-  "newCycle": "+ Neuer Zyklus",
-  "newCycleEyebrow": "Neuer Zyklus",
+  "pageTitle": "Jahreszyklus",
+  "pageDescription": "Jahreszyklen verwalten: Stichtag, Namen der Jahre und den Hauptzyklus, der überall vorausgewählt ist.",
+  "newCycle": "+ Neuer Jahreszyklus",
+  "newCycleEyebrow": "Neuer Jahreszyklus",
   "nameLabel": "Name",
   "namePlaceholder": "z.B. Scharjahr",
-  "nameHelp": "Interne Bezeichnung dieser Zyklus-Konfiguration.",
-  "resetMonthLabel": "Reset-Monat",
-  "resetDayLabel": "Reset-Tag",
-  "resetHelp": "Neuer Zyklus beginnt nach diesem Datum — z. B. 31. Juli → Start 1. August.",
+  "nameHelp": "Bezeichnung dieses Jahreszyklus.",
+  "resetMonthLabel": "Stichtag: Monat",
+  "resetDayLabel": "Stichtag: Tag",
+  "resetHelp": "Der Stichtag ist der letzte Tag eines Jahres; das neue beginnt am Tag danach, z. B. 31. Juli → Start 1. August.",
   "patternLabel": "Namens-Muster",
   "patternPlaceholder": "z.B. Scharjahr [cy]/[cy_end]",
   "patternHelpCy": "= Startjahr,",
   "patternHelpCyEnd": "= Endjahr. Ohne Muster: 2025/2026.",
   "patternHelpPreviewLabel": "Vorschau:",
   "saving": "Wird gespeichert…",
-  "createCycle": "Zyklus erstellen",
-  "deleteConfirm": "Zyklus-Konfiguration löschen? Nur möglich solange kein Template zugeordnet ist.",
+  "createCycle": "Jahreszyklus erstellen",
+  "deleteConfirm": "Jahreszyklus löschen? Nur möglich, solange keine Vorlage zugeordnet ist.",
   "createFailed": "Fehler beim Erstellen",
   "saveFailed": "Fehler beim Speichern",
   "deleteFailedGeneric": "Fehler beim Löschen",
-  "noCycles": "Noch keine Zyklen konfiguriert.",
-  "editCycleEyebrow": "Zyklus bearbeiten",
-  "resetLabel": "Reset {date}",
+  "noCycles": "Noch kein Jahreszyklus eingerichtet.",
+  "editCycleEyebrow": "Jahreszyklus bearbeiten",
+  "resetLabel": "Stichtag {date}",
   "currentLabel": "Aktuell:",
   "editButton": "Bearbeiten",
   "resetLabelHelpTopic": "Stichtag",
-  "resetReassignHelp": "Jeder Termin gehört standardmässig zum Zyklus, in den sein Datum fällt. Ein neuer Zyklus übernimmt alle bestehenden Termine so; wird der Stichtag geändert, wandern diese Standard-Zuordnungen mit. Manuell gesetzte Zuordnungen bleiben unverändert.",
-  "deleteInUse": "Dieser Zyklus wird noch von einer Vorlage oder einer Abgabe verwendet und kann nicht gelöscht werden.",
+  "resetReassignHelp": "Jeder Termin gehört standardmässig zum Jahr, in das sein Datum fällt. Ein neuer Jahreszyklus übernimmt alle bestehenden Termine so; wird der Stichtag geändert, wandern diese Standard-Zuordnungen mit. Manuell gesetzte Zuordnungen bleiben unverändert.",
+  "deleteInUse": "Dieser Jahreszyklus wird noch von einer Vorlage oder einer Abgabe verwendet und kann nicht gelöscht werden.",
   "deleteImpact": "Dabei werden auch gelöscht: {snapshots, plural, one {# gespeicherter Tabellenstand} other {# gespeicherte Tabellenstände}}, {packages, plural, one {# Zuordnung eines Aufgabenpakets} other {# Zuordnungen von Aufgabenpaketen}} und {albums, plural, one {# Zyklus-Album} other {# Zyklus-Alben}}. Die {photos, plural, one {# Foto darin bleibt} other {# Fotos darin bleiben}} in der Galerie.",
-  "deleteImpactUnknown": "Gespeicherte Tabellenstände, Zuordnungen von Aufgabenpaketen und Zyklus-Alben dieses Zyklus werden mitgelöscht (die Fotos bleiben in der Galerie)."
+  "deleteImpactUnknown": "Gespeicherte Tabellenstände, Zuordnungen von Aufgabenpaketen und Zyklus-Alben dieses Jahreszyklus werden mitgelöscht (die Fotos bleiben in der Galerie).",
+  "presets": {
+    "calendar": {
+      "name": "Kalenderjahr",
+      "pattern": "[cy]",
+      "description": "1. Januar bis 31. Dezember"
+    },
+    "scoutYear": {
+      "name": "Scharjahr",
+      "pattern": "Scharjahr [cy]/[cy_end]",
+      "description": "1. August bis 31. Juli, nach dem Sommerlager"
+    },
+    "season": {
+      "name": "Saison",
+      "pattern": "Saison [cy]/[cy_end]",
+      "description": "1. Juli bis 30. Juni, Saison August bis Juni mit Sommerpause"
+    },
+    "agmYear": {
+      "name": "Vereinsjahr",
+      "pattern": "Vereinsjahr [cy]/[cy_end]",
+      "description": "Von GV zu GV, Stichtag frei wählbar"
+    },
+    "legend": "Vorlage",
+    "custom": {
+      "name": "Eigener",
+      "description": "Name und Stichtag selbst festlegen"
+    },
+    "resetFixed": "Stichtag: {day}.{month}."
+  },
+  "primary": {
+    "badge": "Hauptzyklus",
+    "makePrimary": "Als Hauptzyklus festlegen",
+    "createOption": "Als Hauptzyklus festlegen (überall vorausgewählt)",
+    "firstIsPrimary": "Der erste Jahreszyklus ist automatisch der Hauptzyklus.",
+    "changed": "«{name}» ist jetzt der Hauptzyklus.",
+    "deleteBlocked": "Der Hauptzyklus lässt sich nicht löschen, solange es weitere Jahreszyklen gibt. Lege zuerst einen anderen als Hauptzyklus fest."
+  },
+  "presetsLegend": "Wann beginnt euer Jahr?"
 }

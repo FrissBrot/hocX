@@ -581,6 +581,7 @@
       "platform": "Comunicazione del gestore",
       "reminder": "Promemoria",
       "security": "Sicurezza",
+      "setup": "Configurazione",
       "submission": "Consegna",
       "submissionWithdrawn": "Consegna ritirata",
       "test": "L'invio funziona",
@@ -691,6 +692,16 @@
     "settingsHint": "Scegli quali e-mail ricevere nelle tue impostazioni delle notifiche: {url}",
     "settingsHintHtml": "Scegli quali e-mail ricevere nelle tue {link}.",
     "settingsLink": "impostazioni delle notifiche",
+    "setup": {
+      "desktopBody": "Hai richiesto sul telefono un link per continuare la configurazione di hocX per {tenant} al computer.",
+      "desktopButton": "Apri al computer",
+      "desktopHint": "Non hai richiesto questo link? Puoi ignorare questa e-mail; il link funziona solo con il tuo accesso.",
+      "desktopSubject": "{tenant}: continuare la configurazione al computer",
+      "reminderBodyOne": "{tenant} ti chiede di completare la tua configurazione in hocX. Manca ancora {count} passaggio, bastano pochi minuti.",
+      "reminderBodyOther": "{tenant} ti chiede di completare la tua configurazione in hocX. Mancano ancora {count} passaggi, bastano pochi minuti.",
+      "reminderButton": "Continua la configurazione",
+      "reminderSubject": "{tenant}: completa la tua configurazione in hocX"
+    },
     "submission": {
       "filesOne": "1 file",
       "filesOther": "{count} file",
@@ -724,6 +735,8 @@
       "privacyBreach": "Notifica di una violazione della sicurezza dei dati",
       "reminder": "Le tue attività",
       "security": "Modifiche al tuo account",
+      "setupDesktopLink": "Continuare la configurazione al computer",
+      "setupReminder": "Completa la configurazione",
       "submissionDone": "Consegna ricevuta",
       "submissionWithdrawn": "Consegna ritirata",
       "subprocessorsChanged": "Modifica dei sub-responsabili",
@@ -1023,6 +1036,38 @@
     "task4": "Aggiornare il sito web",
     "templateName": "Seduta di comitato",
     "yes": "Sì"
+  },
+  "setupPresets": {
+    "gv": {
+      "name": "Assemblea generale"
+    },
+    "items": {
+      "accounts": "Conti annuali e rapporto di revisione",
+      "activities": "Retrospettiva e attività",
+      "announcements": "Comunicazioni",
+      "annualReport": "Rapporto annuale",
+      "attendance": "Presenze",
+      "budget": "Preventivo e quota sociale",
+      "business": "Trattande",
+      "elections": "Elezioni",
+      "events": "Date",
+      "finances": "Finanze",
+      "lastMinutes": "Verbale dell'ultima riunione",
+      "misc": "Varie",
+      "motions": "Proposte",
+      "scrutineers": "Nomina degli scrutatori",
+      "todos": "Compiti in sospeso",
+      "welcome": "Saluto"
+    },
+    "leer": {
+      "name": "Nuovo modello di riunione"
+    },
+    "leitersitzung": {
+      "name": "Riunione dei responsabili"
+    },
+    "vorstand": {
+      "name": "Riunione di comitato"
+    }
   },
   "titlePage": {
     "date": "Data",

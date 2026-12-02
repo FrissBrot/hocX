@@ -88,15 +88,30 @@ describe("buildNav", () => {
     }
   });
 
-  it("gruppiert die Einstellungen in Bereiche, Auftritt und Organisation", () => {
+  it("gruppiert die Einstellungen in Einrichtung, Bereiche, Auftritt und Organisation", () => {
     const settings = settingsOf(adminSession());
-    expect(settings.map((group) => group.titleKey)).toEqual(["groups.settingsAreas", "groups.appearance", "groups.organisation"]);
+    expect(settings.map((group) => group.titleKey)).toEqual(["groups.setup", "groups.settingsAreas", "groups.appearance", "groups.organisation"]);
+    expect(hrefsOf(settings, "groups.setup")).toEqual(["/tenant-settings/setup"]);
     expect(hrefsOf(settings, "groups.settingsAreas")).toEqual(["/templates", "/task-packages", "/fine-settings", "/users", "/tenant-settings/search", "/tenant-settings/external-sources"]);
     expect(hrefsOf(settings, "groups.appearance")).toEqual(["/documents", "/documents/brand", "/tenant-settings/domains"]);
     expect(hrefsOf(settings, "groups.organisation")).toEqual([
       "/tenant-settings", "/tenant-settings/abo", "/tenant-settings/privacy", "/tenant-settings/links", "/shared-links", "/tenant-settings/activity",
       "/tenant-settings/security", "/tools/import",
     ]);
+  });
+
+  it("Einrichtung (1.11): erste Gruppe mit Badge, nur mit settings.manage", () => {
+    const [first] = settingsOf(adminSession());
+    expect(first.titleKey).toBe("groups.setup");
+    expect(first.links[0]).toMatchObject({ href: "/tenant-settings/setup", labelKey: "setup", badge: "setupOpen" });
+    for (const role of ["writer", "kassier", "reader"] as const) {
+      expect(settingsOf(sessionFor(role)).flatMap((group) => group.links.map((link) => link.href))).not.toContain("/tenant-settings/setup");
+    }
+    for (const locale of locales) {
+      const t = translatorFor(locale);
+      expect(t("groups.setup")).not.toBe("groups.setup");
+      expect(t("setup")).not.toBe("setup");
+    }
   });
 
   it("zeigt «Sicherheit & Anmeldungen» nur mit security.read", () => {

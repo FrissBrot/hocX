@@ -59,6 +59,7 @@ from app.documents.strings import normalize_language, strings_for
 from app.documents import page_fingerprints
 from app.documents.xmp import DocumentXmp, add_document_xmp
 from app.services import verify_domain_service
+from app.services.tenant_locale import tenant_document_language
 from app.models import (
     DocumentBrandRevision,
     DocumentExport,
@@ -336,7 +337,7 @@ def prepare(
     else:
         content = template_service.revision_content(revision)
 
-    language = normalize_language(content.settings.language or request.language or (tenant.document_language if tenant else None))
+    language = normalize_language(content.settings.language or request.language or tenant_document_language(tenant))
     strings = strings_for(language)
     ctx = BuildContext(
         db=db, tenant_id=tenant_id, language=language, user=user, today=today or swiss_today(), protocol=protocol,

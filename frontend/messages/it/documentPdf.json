@@ -748,7 +748,8 @@
       "incident": "Sicurezza",
       "platform": "Comunicazione del gestore",
       "claude": "Accesso Claude",
-      "integration": "Fonti esterne"
+      "integration": "Fonti esterne",
+      "setup": "Configurazione"
     },
     "title": {
       "todosNew": "Nuove attività per te",
@@ -771,7 +772,9 @@
       "subprocessorsChanged": "Modifica dei sub-responsabili",
       "dpaPublished": "Nuova versione del contratto di trattamento dei dati",
       "privacyBreach": "Notifica di una violazione della sicurezza dei dati",
-      "integrationPaused": "Connessione in pausa"
+      "integrationPaused": "Connessione in pausa",
+      "setupReminder": "Completa la configurazione",
+      "setupDesktopLink": "Continuare la configurazione al computer"
     },
     "weekday": {
       "0": "lunedì",
@@ -1008,6 +1011,16 @@
       "calm": "Succede facilmente, per esempio con un codice digitato male o quando il telefono non è a portata di mano. Se eri tu, non c'è nulla da fare. Il tuo secondo fattore ha trattenuto l'accesso.",
       "hint": "Non eri tu? Allora cambia la password e disconnetti in «Dispositivi connessi» le sessioni che non riconosci.",
       "action": "Cambiare la password o terminare le sessioni"
+    },
+    "setup": {
+      "reminderSubject": "{tenant}: completa la tua configurazione in hocX",
+      "reminderBodyOne": "{tenant} ti chiede di completare la tua configurazione in hocX. Manca ancora {count} passaggio, bastano pochi minuti.",
+      "reminderBodyOther": "{tenant} ti chiede di completare la tua configurazione in hocX. Mancano ancora {count} passaggi, bastano pochi minuti.",
+      "reminderButton": "Continua la configurazione",
+      "desktopSubject": "{tenant}: continuare la configurazione al computer",
+      "desktopBody": "Hai richiesto sul telefono un link per continuare la configurazione di hocX per {tenant} al computer.",
+      "desktopButton": "Apri al computer",
+      "desktopHint": "Non hai richiesto questo link? Puoi ignorare questa e-mail; il link funziona solo con il tuo accesso."
     }
   },
   "eventField": {
@@ -1066,6 +1079,38 @@
       "optional": "Festività facoltativa",
       "bank": "Festività bancaria",
       "school": "Vacanze scolastiche"
+    }
+  },
+  "setupPresets": {
+    "leitersitzung": {
+      "name": "Riunione dei responsabili"
+    },
+    "vorstand": {
+      "name": "Riunione di comitato"
+    },
+    "gv": {
+      "name": "Assemblea generale"
+    },
+    "leer": {
+      "name": "Nuovo modello di riunione"
+    },
+    "items": {
+      "attendance": "Presenze",
+      "lastMinutes": "Verbale dell'ultima riunione",
+      "events": "Date",
+      "activities": "Retrospettiva e attività",
+      "todos": "Compiti in sospeso",
+      "misc": "Varie",
+      "announcements": "Comunicazioni",
+      "finances": "Finanze",
+      "business": "Trattande",
+      "welcome": "Saluto",
+      "scrutineers": "Nomina degli scrutatori",
+      "annualReport": "Rapporto annuale",
+      "accounts": "Conti annuali e rapporto di revisione",
+      "budget": "Preventivo e quota sociale",
+      "elections": "Elezioni",
+      "motions": "Proposte"
     }
   }
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { primaryCycleId } from "@/lib/cycles/primary";
 import { FormEvent, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -265,7 +266,8 @@ export function TaskPackageManager({ initialPackages, cycleConfigs, responsibleL
 
   function openCycleModal(pkg: TaskPackage) {
     setPreviewTarget(null);
-    setCycleForm({ cycleConfigId: availableCycles(pkg)[0]?.id ?? null, start: "current" });
+    // Hauptzyklus vorausgewählt (1.11), sonst der erste noch freie Jahreszyklus
+    setCycleForm({ cycleConfigId: primaryCycleId(availableCycles(pkg)), start: "current" });
     setCycleModal(pkg);
   }
 

@@ -9,7 +9,8 @@
     "appearance": "Public image",
     "settings": "Settings",
     "organisation": "Organization",
-    "settingsAreas": "Areas"
+    "settingsAreas": "Areas",
+    "setup": "Setup"
   },
   "protocols": "Protocols",
   "events": "Events",
@@ -23,7 +24,7 @@
   "files": "Files",
   "sharedLinks": "Shares",
   "templates": "Templates",
-  "cycles": "Cycles",
+  "cycles": "Annual cycle",
   "users": "Access",
   "tenantSettings": "Organization settings",
   "import": "Import",
@@ -81,7 +82,7 @@
   "memberList": "Member list",
   "domainsAndVerification": "Domains & authenticity",
   "organisationProfile": "Profile",
-  "workYear": "Working year",
+  "workYear": "Annual cycle",
   "accessWho": "Who has access",
   "accessSecurity": "Security",
   "submissionPhotos": "Photos from submissions",
@@ -95,6 +96,9 @@
     "notifications": "Notifications",
     "security": "Security",
     "connections": "Connections",
-    "data": "My data"
-  }
+    "data": "My data",
+    "setup": "Setup"
+  },
+  "setup": "Setup",
+  "setupOpenBadge": "{count, plural, one {# step open} other {# steps open}}"
 }

@@ -535,6 +535,12 @@
         "admin"
       ]
     },
+    "POST /api/cycle-configs/{cycle_config_id}/primary": {
+      "handler": "cycle_configs.set_primary_cycle_config",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/document-assets": {
       "handler": "document_studio.list_document_assets",
       "allowed": [
@@ -1878,8 +1884,22 @@
         "admin"
       ]
     },
+    "POST /api/participants/import": {
+      "handler": "participants.import_participants",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/participants/import-csv": {
       "handler": "participants.import_participants_csv",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/participants/import/preview": {
+      "handler": "participants.preview_participant_import",
       "allowed": [
         "admin",
         "writer"
@@ -2592,6 +2612,24 @@
         "admin"
       ]
     },
+    "PUT /api/setup/mode": {
+      "handler": "setup.put_setup_mode",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/setup/team": {
+      "handler": "setup.get_setup_team",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/setup/team/remind": {
+      "handler": "setup.post_setup_team_remind",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/share-links": {
       "handler": "share_links.list_share_links",
       "allowed": [
@@ -3153,6 +3191,12 @@
     },
     "POST /api/templates": {
       "handler": "templates.create_template",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/templates/presets/{preset}": {
+      "handler": "templates.create_template_from_preset",
       "allowed": [
         "admin"
       ]

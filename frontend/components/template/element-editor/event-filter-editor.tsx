@@ -4,6 +4,7 @@
 // Termin, Terminliste, Sitzungsdatum, Matrix-Automodus, Matrix-Terminzeile und eingebettete
 // Terminliste. Vorher hatte jede Stelle eigene Felder mit eigener Logik (siehe
 // lib/element-types/event-filter.ts für Speicherformat und Auswertung).
+import { showsCycleChoice } from "@/lib/cycles/primary";
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -132,7 +133,7 @@ export function EventFilterEditor({
       ) : null}
 
       {showCycle ? (
-        <div className={cycleConfigs ? "two-col" : undefined}>
+        <div className={cycleConfigs && showsCycleChoice(cycleConfigs) ? "two-col" : undefined}>
           <label className="field-stack">
             <span className="field-label">{t("filter.cycle")}</span>
             <Select
@@ -148,7 +149,8 @@ export function EventFilterEditor({
             </Select>
             <span className="field-help">{t("filter.cycleHelp")}</span>
           </label>
-          {cycleConfigs && value.cycle ? (
+          {/* Jahreszyklus nur wählbar bei mehr als einem (1.11); sonst gilt der Zyklus der Vorlage */}
+          {cycleConfigs && value.cycle && (showsCycleChoice(cycleConfigs) || (value.cycle.config_id && value.cycle.config_id !== cycleConfigs[0]?.id)) ? (
             <label className="field-stack">
               <span className="field-label">{t("filter.cycleConfig")}</span>
               <SearchableSelect

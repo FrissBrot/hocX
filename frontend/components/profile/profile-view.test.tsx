@@ -81,11 +81,13 @@ describe("Kopf und Navigation", () => {
     expect(within(hero).getByText("LB")).toBeInTheDocument();
   });
 
-  it("führt die fünf Bereiche als Links, der aktuelle mit aria-current", () => {
+  it("führt die Bereiche als Links, der aktuelle mit aria-current (Einrichtung ohne settings.manage)", () => {
     renderView("data");
     const nav = screen.getByRole("navigation", { name: "Profilbereiche" });
     const links = within(nav).getAllByRole("link").filter((link) => link.getAttribute("href")?.startsWith("/profile"));
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/profile", "/profile/notifications", "/profile/security", "/profile/connections", "/profile/data"]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/profile", "/profile/notifications", "/profile/security", "/profile/connections", "/profile/data", "/profile/setup",
+    ]);
     expect(within(nav).getByRole("link", { name: /Meine Daten/ })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: /^Profil/ })).not.toHaveAttribute("aria-current");
   });

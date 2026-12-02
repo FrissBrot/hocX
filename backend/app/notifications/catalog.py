@@ -60,6 +60,9 @@ CATEGORIES: dict[str, Category] = {
     "platform_announcements": Category("platform_announcements", permission="settings.manage"),
     # Claude-Zugriff (1.10): Hinweis an die Verwaltung, wenn eine Verbindung ein Tageslimit erreicht
     "claude_access": Category("claude_access", permission="settings.manage"),
+    # Einrichtung 1.11: Verwaltung erinnert an offene persönliche Schritte («Team erinnern»),
+    # höchstens einmal pro Woche und Person (services/setup/service.remind)
+    "setup_reminders": Category("setup_reminders"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -141,6 +144,10 @@ KINDS: dict[str, Kind] = {
     "claude.connection_expiring": Kind("claude.connection_expiring", "account", "claude.connection"),
     # An die Vereins-Admins: eine Verbindung hat ein Tageslimit erreicht (einmal je Verbindung, Limit und Tag)
     "claude.daily_limit": Kind("claude.daily_limit", "claude_access", "claude.admin"),
+    # Einrichtung abschliessen (Einrichtung 1.11): ausgelöst von der Verwaltung, sofort
+    "setup.reminder": Kind("setup.reminder", "setup_reminders", "setup.reminder"),
+    # «Link an meine E-Mail» (Einrichtung 1.11, mobil): nur an das eigene Konto, auf eigenen Wunsch
+    "setup.desktop_link": Kind("setup.desktop_link", "account", "setup.desktop_link"),
 }
 
 CONFIGURABLE_CATEGORIES = tuple(key for key, category in CATEGORIES.items() if category.configurable)

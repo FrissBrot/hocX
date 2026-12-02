@@ -67,11 +67,12 @@
     "documentBrand": "Farben Schrift Logo Marke",
     "domainsAndVerification": "Domain Adresse Webadresse Echtheit Prüfung QR",
     "organisationProfile": "Organisation Profil Allgemein Name Logo Einstellungen Konfiguration Verein Stammdaten",
-    "cycles": "Abläufe Zyklen Zyklen",
+    "cycles": "Jahreszyklus Zyklen Stichtag Hauptzyklus Arbeitsjahr Vereinsjahr Scharjahr Saison Kalenderjahr",
     "myTasks": "Meine Pendenzen Aufgaben To-do Abgaben offene Punkte erledigen",
     "settings": "Einstellungen Konfiguration Übersicht Optionen",
     "tenant-settings-search": "Suche Synonyme Keywords Suchbegriffe gleichbedeutend Wörter",
-    "claudeAccess": "Claude KI Assistent MCP Connector Anthropic"
+    "claudeAccess": "Claude KI Assistent MCP Connector Anthropic",
+    "setup": "Einrichtung Onboarding Erste Schritte Assistent Start Team erinnern Checkliste"
   },
   "blockIn": "Block in «{element}»",
   "roleLabel": "Rolle",

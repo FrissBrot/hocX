@@ -55,6 +55,10 @@
         "platform_announcements": {
           "label": "Comunicazioni del gestore",
           "hint": "Avvisi del gestore di hocX all'amministrazione, ad es. su manutenzioni o modifiche. Solo per le persone che gestiscono le impostazioni dell'organizzazione."
+        },
+        "setup_reminders": {
+          "label": "Promemoria della configurazione",
+          "hint": "Quando l'amministrazione della tua associazione ti ricorda di completare la configurazione in hocX (al massimo una volta alla settimana)."
         }
       },
       "securityNote": "Gli avvisi di sicurezza (password o secondo fattore modificati, accessi sospetti, molti tentativi falliti) e i link per reimpostare la password ti vengono sempre inviati.",
@@ -91,11 +95,13 @@
       "modules": "{count, plural, =0 {Nessun modulo prenotato} one {# modulo attivo} other {# moduli attivi}}",
       "mfaRequired": "MFA richiesta per tutti gli accessi",
       "mfaOptional": "MFA facoltativa",
-      "publicLinks": "{count, plural, =0 {Nessun link di accesso attivo} one {# link di accesso attivo} other {# link di accesso attivi}}"
+      "publicLinks": "{count, plural, =0 {Nessun link di accesso attivo} one {# link di accesso attivo} other {# link di accesso attivi}}",
+      "setupOpen": "{count, plural, one {# passo aperto} other {# passi aperti}}",
+      "setupDone": "Tutto configurato"
     },
     "cards": {
       "sessionTemplates": {
-        "description": "Modelli di verbale, elementi e anno di lavoro delle sedute."
+        "description": "Modelli di verbale, elementi e ciclo annuale delle sedute."
       },
       "taskPackages": {
         "description": "Compiti ricorrenti raggruppati in pacchetti da assegnare a una seduta."
@@ -147,6 +153,9 @@
       },
       "claudeAccess": {
         "description": "I membri consentono al loro Claude di leggere dati scelti: autorizzazione, limiti e collegamenti."
+      },
+      "setup": {
+        "description": "Passi per iniziare: cosa è fatto, cosa è ancora aperto e il tuo team."
       }
     }
   },
@@ -173,7 +182,8 @@
       "security": "Password, MFA, dispositivi",
       "connections": "Calendari, promemoria, Claude",
       "data": "Esportazione dei tuoi dati",
-      "mailOff": "Invio e-mail non configurato"
+      "mailOff": "Invio e-mail non configurato",
+      "setup": "I tuoi passi aperti"
     },
     "docs": {
       "account": "Aiuto sull'account",
@@ -186,7 +196,8 @@
       "notifications": "Quali e-mail ricevi dalla tua organizzazione. Ne inviamo volutamente poche: le nuove attività raggruppate e, per ogni attività, un promemoria prima e uno dopo la scadenza.",
       "security": "Password, secondo fattore e dispositivi su cui hai effettuato l'accesso.",
       "connections": "Qui vedi tutto ciò che, al di fuori di hocX, accede ai dati con il tuo account – abbonamenti al calendario, dispositivi con Apple Promemoria e Claude. Per ogni voce: quali dati, quando sono stati scaricati l'ultima volta e cosa puoi fare.",
-      "data": "Scarica tutti i dati che hocX ha salvato su di te – come file ZIP protetto da password con una tabella Excel e un file JSON leggibile da una macchina."
+      "data": "Scarica tutti i dati che hocX ha salvato su di te – come file ZIP protetto da password con una tabella Excel e un file JSON leggibile da una macchina.",
+      "setup": "Cosa puoi ancora fare per iniziare con hocX."
     },
     "savedAuto": "Salvato automaticamente",
     "account": {

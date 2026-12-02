@@ -55,6 +55,10 @@
         "platform_announcements": {
           "label": "Messages de l'exploitant",
           "hint": "Informations de l'exploitant de hocX à l'administration, p. ex. sur les maintenances ou les changements. Uniquement pour les personnes qui gèrent les paramètres de l'organisation."
+        },
+        "setup_reminders": {
+          "label": "Rappels de configuration",
+          "hint": "Lorsque l'administration de ton association te rappelle de terminer ta configuration dans hocX (au plus une fois par semaine)."
         }
       },
       "securityNote": "Les avis de sécurité (mot de passe ou second facteur modifié, connexions suspectes, nombreuses tentatives échouées) et les liens de réinitialisation du mot de passe te sont toujours envoyés.",
@@ -91,11 +95,13 @@
       "modules": "{count, plural, =0 {Aucun module réservé} one {# module actif} other {# modules actifs}}",
       "mfaRequired": "MFA exigée pour toutes les connexions",
       "mfaOptional": "MFA facultative",
-      "publicLinks": "{count, plural, =0 {Aucun lien d'accès actif} one {# lien d'accès actif} other {# liens d'accès actifs}}"
+      "publicLinks": "{count, plural, =0 {Aucun lien d'accès actif} one {# lien d'accès actif} other {# liens d'accès actifs}}",
+      "setupOpen": "{count, plural, one {# étape ouverte} other {# étapes ouvertes}}",
+      "setupDone": "Tout est configuré"
     },
     "cards": {
       "sessionTemplates": {
-        "description": "Modèles de procès-verbal, éléments et année de travail des séances."
+        "description": "Modèles de procès-verbal, éléments et cycle annuel des séances."
       },
       "taskPackages": {
         "description": "Tâches récurrentes regroupées en paquets à attribuer à une séance."
@@ -147,6 +153,9 @@
       },
       "claudeAccess": {
         "description": "Les membres permettent à leur Claude de lire des données choisies : autorisation, limites et connexions."
+      },
+      "setup": {
+        "description": "Étapes pour bien démarrer : ce qui est fait, ce qui reste ouvert, et ton équipe."
       }
     }
   },
@@ -173,7 +182,8 @@
       "security": "Mot de passe, MFA, appareils",
       "connections": "Calendriers, rappels, Claude",
       "data": "Export de vos données",
-      "mailOff": "Envoi d'e-mails non configuré"
+      "mailOff": "Envoi d'e-mails non configuré",
+      "setup": "Tes étapes ouvertes"
     },
     "docs": {
       "account": "Aide sur le compte",
@@ -186,7 +196,8 @@
       "notifications": "Les e-mails que vous recevez de votre organisation. Nous en envoyons volontairement peu : les nouvelles tâches regroupées et, pour chaque tâche, un rappel avant et un après l'échéance.",
       "security": "Mot de passe, second facteur et appareils sur lesquels vous êtes connecté.",
       "connections": "Tu vois ici tout ce qui, en dehors de hocX, accède à des données avec ton compte – abonnements de calendrier, appareils avec Apple Rappels et Claude. Pour chaque entrée : quelles données, quand elles ont été récupérées pour la dernière fois et ce que tu peux faire.",
-      "data": "Téléchargez toutes les données que hocX a enregistrées à votre sujet – sous forme de fichier ZIP protégé par mot de passe, avec un tableau Excel et un fichier JSON lisible par machine."
+      "data": "Téléchargez toutes les données que hocX a enregistrées à votre sujet – sous forme de fichier ZIP protégé par mot de passe, avec un tableau Excel et un fichier JSON lisible par machine.",
+      "setup": "Ce que tu peux encore faire pour bien démarrer dans hocX."
     },
     "savedAuto": "Enregistré automatiquement",
     "account": {

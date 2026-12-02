@@ -4,7 +4,7 @@ from datetime import date
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 
 from app.schemas.base import MAX_QUERY_OFFSET
 from app.auth_security.step_up import ADMIN, require_recent_auth
@@ -26,6 +26,7 @@ from app.schemas.participant import (
     ParticipantBulkSkipped,
     ParticipantOverviewRead,
     ParticipantCreate,
+    ParticipantImportPreview,
     ParticipantImportResult,
     ParticipantRead,
     ParticipantTemplateAssignmentUpdate,
@@ -34,8 +35,10 @@ from app.schemas.participant import (
     ParticipantUpdate,
     TemplateParticipantAssignmentUpdate,
 )
-from app.services import public_id_service, role_service, user_limit_service
+from app.services import public_id_service, role_service, tabular_import, user_limit_service
+from app.services.tabular_import import MAX_TABULAR_IMPORT_BYTES, TabularImportError
 from app.services.participant_service import ParticipantService
+from app.services.setup import service as setup_service
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 from app.services.template_service import TemplateService
@@ -73,19 +76,7 @@ def _get_participant_or_404(db: Session, participant_id: uuid.UUID, user: Curren
 # Participant CSV imports are small by nature (one row per person); unlike word_import.py's
 # uploads there was no limit at all here before this fix - an arbitrarily large "CSV" body
 # was read fully into memory (audit finding, 2026-08-25).
-MAX_PARTICIPANT_CSV_BYTES = 5 * 1024 * 1024  # 5 MB
-
-
-async def _read_upload_within_limit(file: UploadFile, max_bytes: int) -> bytes | None:
-    """Mirrors word_import.py's helper of the same name - rejects an oversized upload using
-    Starlette's already-known `.size` before buffering the whole thing into memory just to
-    measure it. Returns None if too large."""
-    if file.size is not None and file.size > max_bytes:
-        return None
-    content = await file.read()
-    if len(content) > max_bytes:
-        return None
-    return content
+MAX_PARTICIPANT_CSV_BYTES = MAX_TABULAR_IMPORT_BYTES  # 5 MB (CSV und XLSX)
 
 
 def _normalized_template_participant_assignments(
@@ -272,12 +263,79 @@ def export_participant_personal_data(
     return personal_data.respond(db, participant, password=payload.password, actor=user, self_export=False)
 
 
+def _import_http_error(db: Session, exc: Exception) -> HTTPException:
+    """Erwartete Ablehnungen des Tabellen-Imports als 400/503 mit Code (common.csvImportErrors)."""
+    db.rollback()
+    if isinstance(exc, CsvTooManyRows):
+        return HTTPException(status_code=400, detail=exc.detail())
+    if isinstance(exc, TabularImportError):
+        return HTTPException(status_code=exc.status_code, detail=exc.detail())
+    # ValueError ohne Code (z. B. Kodierung) - Eingabefehler; SQLAlchemyError wird über
+    # «from exc» im Fehlerprotokoll erfasst.
+    return HTTPException(status_code=400, detail="Import failed")
+
+
+async def _read_import_table(db: Session, user: CurrentUser, file: UploadFile):  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    tabular_import.prepare_import(db, user)
+    raw_bytes = await tabular_import.read_upload_limited(file, MAX_PARTICIPANT_CSV_BYTES)
+    if raw_bytes is None:
+        raise HTTPException(
+            status_code=413,
+            detail={
+                "code": "tabular_too_large",
+                "message": f"Datei zu gross. Maximum {MAX_PARTICIPANT_CSV_BYTES // 1024 // 1024} MB",
+                "params": {"max_mb": MAX_PARTICIPANT_CSV_BYTES // 1024 // 1024},
+            },
+        )
+    return tabular_import.parse_tabular(raw_bytes, file.filename)
+
+
+@router.post("/participants/import/preview", response_model=ParticipantImportPreview)
+async def preview_participant_import(
+    file: UploadFile = File(...),
+    column_map: str = Form(default=""),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Vorschau eines Personen-Imports aus CSV oder XLSX (Zuordnung, Dubletten, Fehler je Zeile).
+    Schreibt nichts; die Datei wird nicht gespeichert."""
+    # Lesen (XLSX im Kindprozess) und DB-Abfragen im Worker-Thread (Concurrency-Audit CONC-001).
+    return await run_coroutine_in_thread(_preview_participant_import_impl, file=file, column_map=column_map, db=db, user=user)
+
+
+async def _preview_participant_import_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    file: UploadFile, column_map: str, db: Session, user: CurrentUser
+) -> ParticipantImportPreview:
+    require_permission(user, P.PARTICIPANTS_MANAGE)
+    # Auch die Vorschau verarbeitet Personendaten: erst nach angenommenem AVV (Einrichtung 1.11, E2)
+    setup_service.ensure_dpa_accepted(db, user.current_tenant_id)
+    try:
+        mapping = tabular_import.parse_column_map(column_map)
+        table = await _read_import_table(db, user, file)
+        return participant_service.preview_rows(db, table, tenant_id=user.current_tenant_id, column_map=mapping)
+    except (SQLAlchemyError, ValueError) as exc:
+        raise _import_http_error(db, exc) from exc
+
+
+@router.post("/participants/import", response_model=ParticipantImportResult, status_code=status.HTTP_200_OK)
+async def import_participants(
+    file: UploadFile = File(...),
+    column_map: str = Form(default=""),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Personen aus CSV oder XLSX anlegen; ``column_map`` (JSON Zielfeld → Spaltenkopf) aus der
+    Vorschau, leer = automatische Zuordnung."""
+    return await run_coroutine_in_thread(_import_participants_impl, file=file, column_map=column_map, db=db, user=user)
+
+
 @router.post("/participants/import-csv", response_model=ParticipantImportResult, status_code=status.HTTP_200_OK)
 async def import_participants_csv(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
+    """Alias des bisherigen CSV-Imports (mobile Ansicht, Skripte): automatische Zuordnung."""
     # Ganze Verarbeitung im Worker-Thread (Concurrency-Audit CONC-001): sie mischt synchrone
     # DB-Zugriffe mit awaits und blockierte sonst den Event-Loop des ganzen Workers.
     return await run_coroutine_in_thread(_import_participants_csv_impl, file=file, db=db, user=user)
@@ -288,21 +346,34 @@ async def _import_participants_csv_impl(  # loop-ok: nur über run_coroutine_in_
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
+    return await _import_participants_impl(file=file, column_map="", db=db, user=user)
+
+
+async def _import_participants_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    file: UploadFile, column_map: str, db: Session, user: CurrentUser
+) -> ParticipantImportResult:
     require_permission(user, P.PARTICIPANTS_MANAGE)
-    raw_bytes = await _read_upload_within_limit(file, MAX_PARTICIPANT_CSV_BYTES)
-    if raw_bytes is None:
-        raise HTTPException(status_code=413, detail=f"Datei zu gross. Maximum {MAX_PARTICIPANT_CSV_BYTES // 1024 // 1024} MB")
+    # Einrichtung 1.11 (Entscheid E2): neue Vereine importieren erst nach angenommenem AVV
+    setup_service.ensure_dpa_accepted(db, user.current_tenant_id)
     try:
-        content = raw_bytes.decode("utf-8-sig")
-        return participant_service.import_csv(db, content, tenant_id=user.current_tenant_id)
-    except CsvTooManyRows as exc:
-        db.rollback()
-        raise HTTPException(status_code=400, detail=exc.detail()) from exc
+        mapping = tabular_import.parse_column_map(column_map)
+        table = await _read_import_table(db, user, file)
+        result = participant_service.import_rows(db, table, tenant_id=user.current_tenant_id, column_map=mapping)
     except (SQLAlchemyError, ValueError) as exc:
-        # ValueError: Kodierung (UnicodeDecodeError) oder unlesbares CSV (csv.Error, z. B. Feld
-        # über 128 KiB) - Eingabefehler, deshalb 400 ohne Eintrag im Fehlerprotokoll.
-        db.rollback()
-        raise HTTPException(status_code=400, detail="CSV import failed") from exc
+        raise _import_http_error(db, exc) from exc
+    # Ohne Personendaten: nur Format und Zahlen.
+    audit.log(
+        db, action="participant.imported", actor=user, entity_type="participant",
+        details={
+            "format": table.format,
+            "mapped": mapping is not None,
+            "imported": len(result.imported),
+            "duplicates": len(result.duplicates),
+            "errors": len(result.errors),
+            "skipped": len(result.skipped),
+        },
+    )
+    return result
 
 
 @router.delete("/participants", response_model=dict[str, int])
@@ -443,6 +514,8 @@ def list_participant_invites(db: Session = Depends(get_db), user: CurrentUser = 
 def invite_participant(participant_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.PARTICIPANTS_MANAGE)
     require_permission(user, P.ACCESS_MANAGE)
+    # Einrichtung 1.11 (Entscheid E2): neue Vereine laden erst nach angenommenem AVV ein
+    setup_service.ensure_dpa_accepted(db, user.current_tenant_id)
     participant = _get_participant_or_404(db, participant_id, user)
     return _invite_read(db, _invite_one(db, user, participant))
 
@@ -464,6 +537,17 @@ def _invite_one(db: Session, user: CurrentUser, participant: Participant, *, cou
     token = account_links.invite(db, participant, actor_user_id=user.user_id)
     AuditService().log(db, action="user.invited", actor=user, entity_type="app_user", entity_id=participant.id)
     return token
+
+
+def _invite_preflight(db: Session, user: CurrentUser, participant: Participant) -> None:
+    """Step-up für Konten mit Administrationsrechten und Einladungs-Limit, ohne zu versenden -
+    für Aufrufer, die vor dem Versand selbst etwas festhalten (Einrichtung «Team erinnern»)."""
+    from app.core.permissions import requires_mfa
+    from app.core.security import load_role_permissions
+
+    if requires_mfa(load_role_permissions(db, participant.id)[0]):
+        require_recent_auth(user, kind=ADMIN, action="participant.invite_admin")
+    _enforce_invite_rate_limit(user)
 
 
 def _enforce_invite_rate_limit(user: CurrentUser) -> None:
@@ -545,6 +629,7 @@ def bulk_invite_participants(payload: ParticipantBulkInvite, db: Session = Depen
     Eingeladenen eine Rolle (über role_service, mit dessen Schutzregeln)."""
     require_permission(user, P.PARTICIPANTS_MANAGE)
     require_permission(user, P.ACCESS_MANAGE)
+    setup_service.ensure_dpa_accepted(db, user.current_tenant_id)  # Einrichtung 1.11, Entscheid E2
     if payload.role_id is not None:
         role_service.resolve_roles(db, user.current_tenant_id, [payload.role_id])
         # Rollenwechsel verlangt eine frische Bestätigung (update_user): vor der Schleife fragen,

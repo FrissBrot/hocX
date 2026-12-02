@@ -581,6 +581,7 @@
       "platform": "Notice from the operator",
       "reminder": "Reminder",
       "security": "Security",
+      "setup": "Setup",
       "submission": "Submission",
       "submissionWithdrawn": "Submission withdrawn",
       "test": "Sending works",
@@ -691,6 +692,16 @@
     "settingsHint": "Choose which emails you receive in your notification settings: {url}",
     "settingsHintHtml": "You choose which emails you receive in your {link}.",
     "settingsLink": "notification settings",
+    "setup": {
+      "desktopBody": "You requested a link on your phone to continue setting up hocX for {tenant} on your computer.",
+      "desktopButton": "Open on computer",
+      "desktopHint": "Didn't request this link? You can ignore this email; the link only works when you sign in.",
+      "desktopSubject": "{tenant}: continue setup on your computer",
+      "reminderBodyOne": "{tenant} asks you to finish your setup in hocX. {count} step is still open, it only takes a few minutes.",
+      "reminderBodyOther": "{tenant} asks you to finish your setup in hocX. {count} steps are still open, it only takes a few minutes.",
+      "reminderButton": "Continue setup",
+      "reminderSubject": "{tenant}: Please finish your setup in hocX"
+    },
     "submission": {
       "filesOne": "1 file",
       "filesOther": "{count} files",
@@ -724,6 +735,8 @@
       "privacyBreach": "Notification of a personal data breach",
       "reminder": "Your to-dos",
       "security": "Changes to your account",
+      "setupDesktopLink": "Continue setup on your computer",
+      "setupReminder": "Finish your setup",
       "submissionDone": "Submission received",
       "submissionWithdrawn": "Submission withdrawn",
       "subprocessorsChanged": "Change to the subprocessors",
@@ -1023,6 +1036,38 @@
     "task4": "Update the website",
     "templateName": "Board meeting",
     "yes": "Yes"
+  },
+  "setupPresets": {
+    "gv": {
+      "name": "General assembly"
+    },
+    "items": {
+      "accounts": "Annual accounts and audit report",
+      "activities": "Review and activities",
+      "announcements": "Announcements",
+      "annualReport": "Annual report",
+      "attendance": "Attendance",
+      "budget": "Budget and membership fee",
+      "business": "Business",
+      "elections": "Elections",
+      "events": "Dates",
+      "finances": "Finances",
+      "lastMinutes": "Minutes of the last meeting",
+      "misc": "Any other business",
+      "motions": "Motions",
+      "scrutineers": "Election of vote counters",
+      "todos": "Open tasks",
+      "welcome": "Welcome"
+    },
+    "leer": {
+      "name": "New meeting template"
+    },
+    "leitersitzung": {
+      "name": "Leaders' meeting"
+    },
+    "vorstand": {
+      "name": "Board meeting"
+    }
   },
   "titlePage": {
     "date": "Date",

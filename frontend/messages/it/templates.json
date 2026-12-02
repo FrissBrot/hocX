@@ -105,7 +105,7 @@
     "createdToast": "Modello \"{name}\" creato",
     "currentResponsibleLabel": "Responsabili attuali",
     "cycleHelp": "Gestisci i cicli in Modelli → Cicli.",
-    "cycleLabel": "Ciclo",
+    "cycleLabel": "Ciclo annuale",
     "delete": "Elimina",
     "deleteConfirm": "Eliminare definitivamente questo modello? Questa azione non può essere annullata.",
     "deleteFailedToast": "Il modello non ha potuto essere eliminato",
@@ -202,7 +202,15 @@
     "unknownList": "Lista sconosciuta",
     "unknownParticipant": "Partecipante sconosciuto",
     "unknownRow": "Riga sconosciuta",
-    "unnamed": "Senza nome"
+    "unnamed": "Senza nome",
+    "presetLabel": "Punto di partenza",
+    "presetNone": "Iniziare vuoto",
+    "presetHelp": "Iniziare con trattande tipiche; tutto si può modificare in seguito.",
+    "presets": {
+      "leitersitzung": "Riunione dei responsabili",
+      "vorstand": "Riunione di comitato",
+      "gv": "Assemblea generale"
+    }
   },
   "editor": {
     "active": "Attivo",
@@ -426,7 +434,7 @@
       "eyebrow": "Modifica blocco",
       "titlePlaceholder": "Titolo dell’elemento",
       "insertPlaceholder": "Inserisci segnaposto",
-      "placeholderHint": "Sostituito per ogni anno di lavoro",
+      "placeholderHint": "Sostituito per ogni anno del ciclo annuale",
       "footnote": "I blocchi vengono salvati subito. «Salva» applica il titolo.",
       "blocksTitle": "Blocchi",
       "blocksCount": "{count, plural, one {# blocco} other {# blocchi}} · clic apre, trascina per ordinare",
@@ -550,7 +558,7 @@
       "windowHelp": "Contato dalla data del verbale.",
       "cycle": "Ciclo",
       "cycleHelp": "Rispetto al ciclo in cui cade la data del verbale.",
-      "cycleConfig": "Definizione del ciclo",
+      "cycleConfig": "Ciclo annuale",
       "useColumnFilter": "Applica il filtro tag della colonna (altrimenti il titolo)",
       "sort": "Ordinamento",
       "sortAsc": "Prima i meno recenti",
@@ -625,7 +633,7 @@
         "since_date": "Da una data",
         "this_year": "Quest’anno",
         "last_n": "Ultime N",
-        "this_cycle": "Questo ciclo (p. es. anno di lavoro)"
+        "this_cycle": "Questo ciclo (p. es. l'anno in corso)"
       },
       "lastN": "Numero",
       "sinceDate": "Da",

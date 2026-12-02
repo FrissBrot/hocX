@@ -35,7 +35,7 @@
   "activeHelp": "Seuls les paquets actifs créent et mettent à jour des tâches.",
   "create": "Créer",
   "assignTitle": "Attribuer « {name} » à un cycle",
-  "noCycleConfigs": "Il n’y a pas encore de cycles. Crée-en d’abord un sous « Cycles » – par exemple une année associative qui commence le 1er septembre.",
+  "noCycleConfigs": "Il n’y a pas encore de cycle annuel. Crée-en d’abord un sous « Cycle annuel » – par exemple une année associative qui commence le 1er septembre.",
   "cycleLabel": "Cycle",
   "startLabel": "À partir du cycle",
   "startCurrentShort": "{label} (en cours)",
@@ -218,8 +218,21 @@
         "settlement": "Établir le décompte et effectuer la clôture J+S"
       }
     },
-    "leadership": {
+    "clubYear": {
       "name": "Année associative",
+      "description": "Programme annuel, cotisations, budget, rapport annuel et AG",
+      "items": {
+        "yearProgram": "Fixer et envoyer le programme annuel",
+        "memberList": "Mettre à jour la liste des membres",
+        "fees": "Encaisser les cotisations",
+        "materialCheck": "Contrôle du matériel",
+        "budget": "Établir le budget de l'année suivante",
+        "annualReport": "Rédiger le rapport annuel",
+        "gvPrepare": "Préparer l'AG et convoquer"
+      }
+    },
+    "leadership": {
+      "name": "Équipe de responsables",
       "description": "Planification, matériel, membres et rapport annuel",
       "items": {
         "yearPlan": "Établir la planification annuelle",

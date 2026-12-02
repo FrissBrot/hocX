@@ -200,7 +200,7 @@
     "chooseCsv": "Scegli file CSV"
   },
   "cycles": {
-    "fab": "Ciclo",
+    "fab": "Ciclo annuale",
     "deleteHint": "L’eliminazione è possibile solo finché nessun modello è assegnato."
   },
   "users": {

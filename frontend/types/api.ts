@@ -201,6 +201,10 @@ export type TenantSummary = {
   identity_verified?: boolean;
   /** MFA für alle Logins der Organisation verlangt (Zugriff › Sicherheit) */
   require_mfa?: boolean;
+  /** Vereinssprache (null = Standard aus i18n/locales.json), Einrichtung 1.11 */
+  default_language?: string | null;
+  /** Kanton/Region nach ISO 3166-2 (z. B. «CH-BE»), Vorschlag für Feiertage */
+  region_code?: string | null;
 };
 
 /** GET/PUT /api/users/mfa-policy */
@@ -1761,6 +1765,8 @@ export type CycleConfigSummary = {
   reset_month: number;
   reset_day: number;
   name_pattern?: string | null;
+  /** Hauptzyklus des Mandanten (1.11): überall vorausgewählt, genau einer je Mandant */
+  is_primary?: boolean;
   created_at?: string;
   updated_at?: string;
 };
@@ -1904,6 +1910,31 @@ export type EventImportPreview = {
   rows: EventImportPreviewRow[];
   valid_count: number;
   error_count: number;
+};
+
+/** Vorschau des Personen-Imports (POST /api/participants/import/preview, CSV oder XLSX). */
+export type ParticipantImportPreviewRow = {
+  row_number: number;
+  /** new = wird angelegt, duplicate = Name/E-Mail gibt es schon, skipped = kein Name, error = ungültiger Wert */
+  status: "new" | "duplicate" | "skipped" | "error";
+  display_name: string;
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+  joined_at: string | null;
+  /** participants.importModal.rowErrors.<code> */
+  error_code: string | null;
+};
+
+export type ParticipantImportPreview = {
+  format: "csv" | "xlsx";
+  detected_columns: string[];
+  resolved_map: Record<string, string>;
+  rows: ParticipantImportPreviewRow[];
+  new_count: number;
+  duplicate_count: number;
+  error_count: number;
+  skipped_count: number;
 };
 
 export type StructuredListValueType = "text" | "participant" | "participants" | "event";
@@ -3363,7 +3394,7 @@ export type EmailSettingsWrite = {
   email_link_base_url: string | null;
 };
 
-export type NotificationCategory = "todo_new" | "todo_reminders" | "todo_submissions" | "fines" | "submission_changes" | "exports" | "security_logins" | "imports" | "integrations" | "platform_announcements" | "claude_access";
+export type NotificationCategory = "todo_new" | "todo_reminders" | "todo_submissions" | "fines" | "submission_changes" | "exports" | "security_logins" | "imports" | "integrations" | "platform_announcements" | "claude_access" | "setup_reminders";
 
 export type NotificationPreferences = {
   preferences: { category: NotificationCategory; enabled: boolean }[];
@@ -3581,3 +3612,90 @@ export type SyncRun = {
   started_at: string | null;
   finished_at: string;
 };
+
+// ── Einrichtungs-Assistent (backend/app/api/routes/setup.py, hocX 1.11) ──
+
+export type SetupMode = "wizard" | "card" | "off";
+export type SetupStepStatus = "open" | "done" | "skipped" | "not_needed";
+export type SetupStepKey =
+  | "profil" | "brand" | "avv" | "members" | "roles" | "invite" | "cycle" | "template" | "events" | "packages"
+  | "files" | "photos" | "finance" | "abgabebox" | "domain" | "claude"
+  | "security" | "mobile" | "mprofile" | "work" | "kasse" | "notify";
+export type SetupGroup = "org" | "people" | "meet" | "files" | "modules" | "safe" | "me";
+export type SetupFeatureState = "included" | "locked" | "new";
+
+/** Ein Schritt aus dem Katalog des Backends (services/setup/catalog.py) samt Zustand. */
+export type SetupStep = {
+  key: SetupStepKey;
+  group: SetupGroup;
+  scope: "tenant" | "person";
+  status: SetupStepStatus;
+  /** derived = aus den Daten, manual = von Hand, legacy = Bestandsverein ohne Ableitung */
+  source: "derived" | "manual" | "legacy" | null;
+  /** Zahlen für die Anzeige, z. B. { count: 42 } Mitglieder */
+  detail: Record<string, number> | null;
+  set_by: string | null;
+  set_at: string | null;
+  choice: Record<string, string | number | boolean>;
+  feature: string | null;
+  feature_state: SetupFeatureState;
+  required: boolean;
+  can_skip: boolean;
+  can_mark_not_needed: boolean;
+  blocked_by: SetupStepKey[];
+  /** Im Modus «wizard» noch gesperrt (z. B. Mitglieder vor dem AVV) */
+  blocked: boolean;
+  /** Darf das Konto den Schritt erledigen? Sonst fehlen missing_permissions */
+  permitted: boolean;
+  missing_permissions: string[];
+  desktop_preferred: boolean;
+  minutes: number;
+  /** false = nur von Hand erledigt */
+  derivable: boolean;
+};
+
+export type SetupProgress = { done: number; total: number; open: number };
+export type SetupCardState = { visible: boolean; hidden: boolean; reminder_due: boolean };
+
+/** GET /api/setup */
+export type SetupState = {
+  mode: SetupMode;
+  started_at: string;
+  steps: SetupStep[];
+  progress: SetupProgress;
+  next: SetupStepKey[];
+  card: SetupCardState;
+  welcome_pending: boolean;
+  wizard_finished: boolean;
+  can_manage: boolean;
+};
+
+/** GET /api/setup/summary */
+export type SetupSummary = {
+  mode: SetupMode;
+  progress: SetupProgress;
+  card: SetupCardState;
+  welcome_pending: boolean;
+  next: { key: SetupStepKey; group: SetupGroup; feature_state: SetupFeatureState }[];
+};
+
+/** PUT /api/setup/steps/{key} */
+export type SetupStepUpdate = { status: SetupStepStatus; choice?: Record<string, string | number | boolean> | null };
+
+/** GET /api/setup/team */
+export type SetupTeamMember = {
+  person_id: string;
+  display_name: string;
+  invite: "accepted" | "pending";
+  mfa: boolean;
+  calendar: boolean;
+  steps_done: number;
+  steps_total: number;
+  can_remind_from: string | null;
+  is_self: boolean;
+};
+export type SetupTeam = { people: SetupTeamMember[]; pending_invites: number };
+
+/** POST /api/setup/team/remind */
+export type SetupRemindResult = { person_id: string; result: "sent" | "too_soon" | "not_eligible" };
+export type SetupRemindResponse = { results: SetupRemindResult[] };

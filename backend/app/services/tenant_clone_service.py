@@ -395,6 +395,10 @@ class TenantCloneService:
             tag_config_json=copy.deepcopy(source.tag_config_json or {}),
             event_field_config_json=copy.deepcopy(source.event_field_config_json or {}),
             finance_currency=source.finance_currency,
+            # Kopie eines eingerichteten Vereins: Sprache/Kanton mitnehmen, kein Assistent
+            default_language=source.default_language,
+            region_code=source.region_code,
+            setup_mode="card",
         )
         db.add(new_tenant)
         db.commit()

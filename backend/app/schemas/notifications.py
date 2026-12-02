@@ -9,7 +9,7 @@ from app.schemas.mfa import MfaPendingLoginRead
 
 NotificationCategory = Literal[
     "todo_new", "todo_reminders", "todo_submissions", "fines", "submission_changes", "exports", "security_logins", "imports",
-    "integrations", "platform_announcements", "claude_access",
+    "integrations", "platform_announcements", "claude_access", "setup_reminders",
 ]
 
 

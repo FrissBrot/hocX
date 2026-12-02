@@ -37,7 +37,7 @@ type HasT = TFunc & { has?: (key: string) => boolean };
 const TABS_BY_HREF: Record<string, (t: TFunc, session: SessionInfo | null) => RouteTab[]> = {
   "/": dashboardTabs,
   "/finances": financeTabs,
-  // Arbeitsjahr (Zyklen) nur mit templates.manage - wie der Tab auf der Seite selbst.
+  // Jahreszyklus nur mit templates.manage - wie der Tab auf der Seite selbst.
   "/templates": (t, session) => protocolTemplateTabs(t, can(session, "templates.manage")),
   "/documents/brand": designAreaTabs,
   "/users": userAreaTabs,
