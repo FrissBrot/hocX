@@ -549,6 +549,17 @@
     "expiredGroup": "Finestra temporale scaduta",
     "expiredGroupCount": "Finestra temporale scaduta ({count, number})",
     "expiredCount": "{count, plural, one {# consegna con finestra scaduta} other {# consegne con finestra scaduta}}",
-    "expiredGroupHelp": "Queste consegne non sono completate, ma non compaiono più in nessuna casella di consegna. Prolunga la finestra temporale, attiva «mantieni aperto dopo la fine» o chiudi gli elementi mancanti."
+    "expiredGroupHelp": "Queste consegne non sono completate, ma non compaiono più in nessuna casella di consegna. Prolunga la finestra temporale, attiva «mantieni aperto dopo la fine» o chiudi gli elementi mancanti.",
+    "noLinkUnassigned": "Non assegnato a nessun link attivo",
+    "noLinkExpired": "Non assegnato a nessun link attivo: tutti i link assegnati sono scaduti",
+    "emptyEvents": "Nessun evento corrispondente: nessun evento con il tag «{tag}»",
+    "emptyEventsCycle": "Nessun evento corrispondente: nessun evento con il tag «{tag}» nei cicli scelti",
+    "emptyList": "Nessuna voce corrispondente: la lista è vuota",
+    "emptyManual": "Nessun elemento",
+    "personalOnly": "{count, plural, one {# elemento è raggiungibile} other {# elementi sono raggiungibili}} solo tramite il link personale dopo il ritiro",
+    "personalOnlyBadge": "Solo link personale",
+    "manageLinks": "Gestisci link",
+    "assignLink": "Assegna link",
+    "editSource": "Modifica origine"
   }
 }

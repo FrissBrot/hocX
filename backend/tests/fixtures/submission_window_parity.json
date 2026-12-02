@@ -1,29 +1,244 @@
 {
-  "_comment": "Gemeinsamer Katalog: Abgabebox (abgabebox-backend/app/element_resolver.py) und Abgabenliste der Verwaltung (backend/app/services/submission_service.py) entscheiden mit bewusst duplizierter Logik, ob ein Element heute einreichbar ist. Beide Seiten prüfen diese Fälle (backend/tests/test_submission_window_parity.py, abgabebox-backend/tests/test_submission_window_parity.py). Zustände: open = in der Abgabebox, upcoming = Fenster beginnt später, expired = Fenster/Stichtag vorbei ohne «nach dem Ende offen halten», closed = von Hand geschlossen.",
+  "_comment": "Gemeinsamer Katalog: Abgabebox (abgabebox-backend/app/element_resolver.py) und Abgabenliste der Verwaltung (backend/app/services/submission_service.py) entscheiden mit bewusst duplizierter Logik, ob ein Element heute einreichbar ist. Beide Seiten prüfen diese Fälle (backend/tests/test_submission_window_parity.py, abgabebox-backend/tests/test_submission_window_parity.py). Zustände: open = in der Abgabebox, upcoming = Fenster beginnt später, expired = Fenster/Stichtag vorbei ohne «nach dem Ende offen halten», closed = von Hand geschlossen, personal_only = offen, aber nach dem Zurückziehen nur noch über den persönlichen Link (Option 0182 und zurückgezogene Datei).",
   "states": [
-    {"name": "ohne-fenster", "today": "2026-12-02", "window_start": null, "window_end": null, "keep_open": false, "closed": false, "expected": "open"},
-    {"name": "im-fenster", "today": "2026-12-02", "window_start": "2026-11-30", "window_end": "2026-12-05", "keep_open": false, "closed": false, "expected": "open"},
-    {"name": "erster-tag", "today": "2026-12-02", "window_start": "2026-12-02", "window_end": "2026-12-02", "keep_open": false, "closed": false, "expected": "open"},
-    {"name": "vor-dem-fenster", "today": "2026-12-02", "window_start": "2026-12-03", "window_end": "2026-12-03", "keep_open": false, "closed": false, "expected": "upcoming"},
-    {"name": "vor-dem-fenster-keep-open", "today": "2026-12-02", "window_start": "2026-12-03", "window_end": null, "keep_open": true, "closed": false, "expected": "upcoming"},
-    {"name": "nach-dem-fenster", "today": "2026-12-02", "window_start": "2026-03-10", "window_end": "2026-12-01", "keep_open": false, "closed": false, "expected": "expired"},
-    {"name": "nach-dem-fenster-keep-open", "today": "2026-12-02", "window_start": "2026-03-10", "window_end": "2026-12-01", "keep_open": true, "closed": false, "expected": "open"},
-    {"name": "nur-ende-vorbei", "today": "2026-12-02", "window_start": null, "window_end": "2026-11-01", "keep_open": false, "closed": false, "expected": "expired"},
-    {"name": "geschlossen-im-fenster", "today": "2026-12-02", "window_start": "2026-11-30", "window_end": "2026-12-05", "keep_open": false, "closed": true, "expected": "closed"},
-    {"name": "geschlossen-und-abgelaufen", "today": "2026-12-02", "window_start": null, "window_end": "2026-11-01", "keep_open": false, "closed": true, "expected": "closed"},
-    {"name": "geschlossen-vor-dem-fenster", "today": "2026-12-02", "window_start": "2027-01-01", "window_end": null, "keep_open": false, "closed": true, "expected": "closed"}
+    {
+      "name": "ohne-fenster",
+      "today": "2026-12-02",
+      "window_start": null,
+      "window_end": null,
+      "keep_open": false,
+      "closed": false,
+      "expected": "open",
+      "personal_only": false
+    },
+    {
+      "name": "im-fenster",
+      "today": "2026-12-02",
+      "window_start": "2026-11-30",
+      "window_end": "2026-12-05",
+      "keep_open": false,
+      "closed": false,
+      "expected": "open",
+      "personal_only": false
+    },
+    {
+      "name": "erster-tag",
+      "today": "2026-12-02",
+      "window_start": "2026-12-02",
+      "window_end": "2026-12-02",
+      "keep_open": false,
+      "closed": false,
+      "expected": "open",
+      "personal_only": false
+    },
+    {
+      "name": "vor-dem-fenster",
+      "today": "2026-12-02",
+      "window_start": "2026-12-03",
+      "window_end": "2026-12-03",
+      "keep_open": false,
+      "closed": false,
+      "expected": "upcoming",
+      "personal_only": false
+    },
+    {
+      "name": "vor-dem-fenster-keep-open",
+      "today": "2026-12-02",
+      "window_start": "2026-12-03",
+      "window_end": null,
+      "keep_open": true,
+      "closed": false,
+      "expected": "upcoming",
+      "personal_only": false
+    },
+    {
+      "name": "nach-dem-fenster",
+      "today": "2026-12-02",
+      "window_start": "2026-03-10",
+      "window_end": "2026-12-01",
+      "keep_open": false,
+      "closed": false,
+      "expected": "expired",
+      "personal_only": false
+    },
+    {
+      "name": "nach-dem-fenster-keep-open",
+      "today": "2026-12-02",
+      "window_start": "2026-03-10",
+      "window_end": "2026-12-01",
+      "keep_open": true,
+      "closed": false,
+      "expected": "open",
+      "personal_only": false
+    },
+    {
+      "name": "nur-ende-vorbei",
+      "today": "2026-12-02",
+      "window_start": null,
+      "window_end": "2026-11-01",
+      "keep_open": false,
+      "closed": false,
+      "expected": "expired",
+      "personal_only": false
+    },
+    {
+      "name": "geschlossen-im-fenster",
+      "today": "2026-12-02",
+      "window_start": "2026-11-30",
+      "window_end": "2026-12-05",
+      "keep_open": false,
+      "closed": true,
+      "expected": "closed",
+      "personal_only": false
+    },
+    {
+      "name": "geschlossen-und-abgelaufen",
+      "today": "2026-12-02",
+      "window_start": null,
+      "window_end": "2026-11-01",
+      "keep_open": false,
+      "closed": true,
+      "expected": "closed",
+      "personal_only": false
+    },
+    {
+      "name": "geschlossen-vor-dem-fenster",
+      "today": "2026-12-02",
+      "window_start": "2027-01-01",
+      "window_end": null,
+      "keep_open": false,
+      "closed": true,
+      "expected": "closed",
+      "personal_only": false
+    },
+    {
+      "name": "persoenlich-im-fenster",
+      "today": "2026-12-02",
+      "window_start": "2026-11-30",
+      "window_end": "2026-12-05",
+      "keep_open": false,
+      "closed": false,
+      "personal_only": true,
+      "expected": "personal_only"
+    },
+    {
+      "name": "persoenlich-aber-abgelaufen",
+      "today": "2026-12-02",
+      "window_start": null,
+      "window_end": "2026-11-01",
+      "keep_open": false,
+      "closed": false,
+      "personal_only": true,
+      "expected": "expired"
+    },
+    {
+      "name": "persoenlich-und-geschlossen",
+      "today": "2026-12-02",
+      "window_start": null,
+      "window_end": null,
+      "keep_open": false,
+      "closed": true,
+      "personal_only": true,
+      "expected": "closed"
+    }
   ],
   "event_windows": [
-    {"name": "null-null", "event_date": "2026-03-10", "event_end_date": null, "offset_before": 0, "offset_after": 0, "expected_start": "2026-03-10", "expected_end": "2026-03-10"},
-    {"name": "mehrtaegig", "event_date": "2026-07-20", "event_end_date": "2026-07-25", "offset_before": 7, "offset_after": 3, "expected_start": "2026-07-13", "expected_end": "2026-07-28"},
-    {"name": "ohne-beginn", "event_date": "2026-07-20", "event_end_date": null, "offset_before": null, "offset_after": 3, "expected_start": null, "expected_end": "2026-07-23"},
-    {"name": "ohne-ende", "event_date": "2026-07-20", "event_end_date": null, "offset_before": 2, "offset_after": null, "expected_start": "2026-07-18", "expected_end": null},
-    {"name": "kalenderrand", "event_date": "9999-12-30", "event_end_date": null, "offset_before": 0, "offset_after": 3650, "expected_start": "9999-12-30", "expected_end": "9999-12-31"}
+    {
+      "name": "null-null",
+      "event_date": "2026-03-10",
+      "event_end_date": null,
+      "offset_before": 0,
+      "offset_after": 0,
+      "expected_start": "2026-03-10",
+      "expected_end": "2026-03-10"
+    },
+    {
+      "name": "mehrtaegig",
+      "event_date": "2026-07-20",
+      "event_end_date": "2026-07-25",
+      "offset_before": 7,
+      "offset_after": 3,
+      "expected_start": "2026-07-13",
+      "expected_end": "2026-07-28"
+    },
+    {
+      "name": "ohne-beginn",
+      "event_date": "2026-07-20",
+      "event_end_date": null,
+      "offset_before": null,
+      "offset_after": 3,
+      "expected_start": null,
+      "expected_end": "2026-07-23"
+    },
+    {
+      "name": "ohne-ende",
+      "event_date": "2026-07-20",
+      "event_end_date": null,
+      "offset_before": 2,
+      "offset_after": null,
+      "expected_start": "2026-07-18",
+      "expected_end": null
+    },
+    {
+      "name": "kalenderrand",
+      "event_date": "9999-12-30",
+      "event_end_date": null,
+      "offset_before": 0,
+      "offset_after": 3650,
+      "expected_start": "9999-12-30",
+      "expected_end": "9999-12-31"
+    }
   ],
   "cycle_years": [
-    {"name": "vorheriger-zyklus", "today": "2026-12-02", "reset_month": 7, "reset_day": 31, "offsets": [-1], "expected": [2025]},
-    {"name": "stichtag-gehoert-zum-alten", "today": "2026-07-31", "reset_month": 7, "reset_day": 31, "offsets": [0, -1], "expected": [2024, 2025]},
-    {"name": "jahreswechsel", "today": "2026-01-01", "reset_month": 12, "reset_day": 31, "offsets": [0], "expected": [2026]},
-    {"name": "geklemmt", "today": "2026-02-28", "reset_month": 2, "reset_day": 30, "offsets": [0], "expected": [2025]}
+    {
+      "name": "vorheriger-zyklus",
+      "today": "2026-12-02",
+      "reset_month": 7,
+      "reset_day": 31,
+      "offsets": [
+        -1
+      ],
+      "expected": [
+        2025
+      ]
+    },
+    {
+      "name": "stichtag-gehoert-zum-alten",
+      "today": "2026-07-31",
+      "reset_month": 7,
+      "reset_day": 31,
+      "offsets": [
+        0,
+        -1
+      ],
+      "expected": [
+        2024,
+        2025
+      ]
+    },
+    {
+      "name": "jahreswechsel",
+      "today": "2026-01-01",
+      "reset_month": 12,
+      "reset_day": 31,
+      "offsets": [
+        0
+      ],
+      "expected": [
+        2026
+      ]
+    },
+    {
+      "name": "geklemmt",
+      "today": "2026-02-28",
+      "reset_month": 2,
+      "reset_day": 30,
+      "offsets": [
+        0
+      ],
+      "expected": [
+        2025
+      ]
+    }
   ]
 }

@@ -103,12 +103,13 @@ def window_expired(element: SubmissionElementRead, assignment: SubmissionAssignm
 # Zustand eines Elements gegenüber der öffentlichen Abgabebox (Abgabenliste der Verwaltung):
 # nur «open» erscheint in der Box. Reihenfolge der Prüfung wie die Abgabebox nicht nötig - dort
 # fällt jedes Element ausser «open» weg -, hier zählt jedes Element genau einmal:
-# geschlossen → noch nicht offen → abgelaufen → einreichbar.
-BOX_STATES = ("open", "upcoming", "expired", "closed")
+# geschlossen → noch nicht offen → abgelaufen → nur noch persönlicher Link → einreichbar.
+BOX_STATES = ("open", "upcoming", "expired", "closed", "personal_only")
 
 
 def element_box_state(
-    *, window_start: date | None, window_end: date | None, today: date, keep_open: bool, closed: bool
+    *, window_start: date | None, window_end: date | None, today: date, keep_open: bool, closed: bool,
+    personal_only: bool = False,
 ) -> str:
     """Bewusst parallel zu abgabebox-backend/app/element_resolver.py::element_box_state (Paritäts-
     katalog backend/tests/fixtures/submission_window_parity.json, beide Seiten prüfen ihn)."""
@@ -118,6 +119,9 @@ def element_box_state(
         return "upcoming"
     if window_end is not None and today > window_end and not keep_open:
         return "expired"
+    # «nach dem Zurückziehen nur über den persönlichen Link» (0182) und Dateien zurückgezogen
+    if personal_only:
+        return "personal_only"
     return "open"
 
 
@@ -777,18 +781,29 @@ class SubmissionService:
 
     @staticmethod
     def box_availability(
-        windows: list[tuple[str, date | None, date | None]], states: dict[str, dict], *, keep_open: bool, today: date
+        windows: list[tuple[str, date | None, date | None]],
+        states: dict[str, dict],
+        *,
+        keep_open: bool,
+        today: date,
+        resubmit_only_personal: bool = False,
     ) -> dict:
         """Wie viele Elemente die öffentliche Abgabebox heute zeigt (``open``) und warum die übrigen
         fehlen (noch nicht offen, Fenster abgelaufen, von Hand geschlossen). Gleiche Regel wie
         abgabebox-backend element_resolver (siehe element_box_state). Dazu der früheste Beginn eines
-        noch nicht offenen Fensters und das späteste Ende eines abgelaufenen."""
+        noch nicht offenen Fensters und das späteste Ende eines abgelaufenen. Mit
+        ``resubmit_only_personal`` zählen offene Elemente mit zurückgezogenen Dateien als
+        «personal_only» (Abgabebox: resolve_open_elements blendet sie aus)."""
         counts = {state: 0 for state in BOX_STATES}
         next_opens_on: date | None = None
         last_window_end: date | None = None
         for ref, start, end in windows:
-            closed = (states.get(ref) or {}).get("latest") == "closed"
-            state = element_box_state(window_start=start, window_end=end, today=today, keep_open=keep_open, closed=closed)
+            element_state = states.get(ref) or {}
+            state = element_box_state(
+                window_start=start, window_end=end, today=today, keep_open=keep_open,
+                closed=element_state.get("latest") == "closed",
+                personal_only=resubmit_only_personal and bool(element_state.get("withdrawn")),
+            )
             counts[state] += 1
             if state == "upcoming" and start is not None and (next_opens_on is None or start < next_opens_on):
                 next_opens_on = start
@@ -807,7 +822,8 @@ class SubmissionService:
             windows = self.element_windows(db, assignment)
             summary = self.repository.summarize_states(assignment_states, [ref for ref, _start, _end in windows])
             summary["box"] = self.box_availability(
-                windows, assignment_states, keep_open=bool(assignment.keep_open_after_end), today=today
+                windows, assignment_states, keep_open=bool(assignment.keep_open_after_end), today=today,
+                resubmit_only_personal=bool(assignment.owner_resubmit_only_personal),
             )
             result[assignment.id] = summary
         return result

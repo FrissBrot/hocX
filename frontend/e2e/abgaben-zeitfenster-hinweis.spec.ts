@@ -14,6 +14,8 @@ const SHOTS = "test-results/abgaben-zeitfenster";
 const suffix = `${Date.now()}-${Math.round(Math.random() * 1e6)}`;
 const expiredTitle = `E2E Fenster vorbei ${suffix}`;
 const upcomingTitle = `E2E Fenster später ${suffix}`;
+const emptyTitle = `E2E Ohne Termine ${suffix}`;
+const noLinkTitle = `E2E Ohne Link ${suffix}`;
 
 function isoInDays(days: number): string {
   return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
@@ -34,8 +36,9 @@ test.describe("Abgaben: Hinweis auf Zeitfenster", () => {
   const assignmentIds: string[] = [];
   const eventIds: string[] = [];
   const upcomingDate = isoInDays(12);
+  let linkId: string | undefined;
 
-  async function makeAssignment(title: string, tag: string, days: number[]) {
+  async function makeAssignment(title: string, tag: string, days: number[], linkIds?: string[]) {
     for (const offset of days) {
       const event = await api.post("/api/events", { data: { event_date: isoInDays(offset), title: `E2E Anlass ${offset} ${suffix}`, tag } });
       expect(event.ok(), await event.text()).toBeTruthy();
@@ -53,6 +56,7 @@ test.describe("Abgaben: Hinweis auf Zeitfenster", () => {
         max_files_per_element: 3,
         max_file_size_mb: 5,
         sort_order: "date",
+        link_ids: linkIds ?? [linkId],
       },
     });
     expect(assignment.ok(), await assignment.text()).toBeTruthy();
@@ -61,13 +65,20 @@ test.describe("Abgaben: Hinweis auf Zeitfenster", () => {
 
   test.beforeAll(async () => {
     api = await playwrightRequest.newContext({ baseURL: process.env.PLAYWRIGHT_BASE_URL, storageState: authFiles.admin });
+    // Eigener, unbefristeter Link: sonst hinge «Keinem aktiven Link zugeordnet» vom Standardlink ab
+    const link = await api.post("/api/submission-links", { data: { name: `E2E Fenster ${suffix}`, unlimited: true } });
+    expect(link.ok(), await link.text()).toBeTruthy();
+    linkId = (await link.json()).id;
     await makeAssignment(expiredTitle, `e2e-vorbei-${suffix}`, [-20, -10]);
     await makeAssignment(upcomingTitle, `e2e-spaeter-${suffix}`, [12, 30]);
+    await makeAssignment(emptyTitle, `e2e-leer-${suffix}`, []);
+    await makeAssignment(noLinkTitle, `e2e-ohnelink-${suffix}`, [0], []);
   });
 
   test.afterAll(async () => {
     for (const id of assignmentIds) await api.delete(`/api/submission-assignments/${id}`).catch(() => {});
     for (const id of eventIds) await api.delete(`/api/events/${id}`).catch(() => {});
+    if (linkId) await api.delete(`/api/submission-links/${linkId}`).catch(() => {});
     await api.dispose();
   });
 
@@ -91,6 +102,14 @@ test.describe("Abgaben: Hinweis auf Zeitfenster", () => {
     await expect(group.locator("article.subm-card", { hasText: upcomingTitle })).toHaveCount(0);
     await expect(upcomingCard.getByTestId("submission-box-hint")).toContainText(`Öffnet am ${swissDate(upcomingDate)}`);
 
+    // Ohne Elemente: Grund mit Tag; ohne aktiven Link: Hinweis und «Link zuordnen»
+    const emptyCard = page.locator("article.subm-card", { hasText: emptyTitle });
+    await expect(emptyCard.getByTestId("submission-box-hint")).toContainText(`kein Termin mit Tag «e2e-leer-${suffix}»`);
+    await expect(emptyCard.getByRole("button", { name: "Quelle bearbeiten" })).toBeVisible();
+    const noLinkCard = page.locator("article.subm-card", { hasText: noLinkTitle });
+    await expect(noLinkCard.getByTestId("submission-box-hint")).toContainText("Keinem aktiven Link zugeordnet");
+    await expect(noLinkCard.getByRole("button", { name: "Link zuordnen" })).toBeVisible();
+
     for (const theme of ["light", "dark"] as const) {
       await setTheme(page, theme);
       await page.screenshot({ path: `${SHOTS}/abgaben-zeitfenster-1440-${theme}.png`, fullPage: true });
@@ -105,9 +124,21 @@ test.describe("Abgaben: Hinweis auf Zeitfenster", () => {
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    await expect(dialog.locator("input").first()).toBeVisible();
+    // direkt der Abschnitt «Zeitfenster»: aufgeklappt, fokussiert, im Bild
+    const windowToggle = dialog.locator(".subm-edit-section-open .subm-edit-section-toggle");
+    await expect(windowToggle).toHaveCount(1);
+    await expect(windowToggle).toBeFocused();
+    await expect(windowToggle).toHaveAttribute("aria-expanded", "true");
+    await expect(windowToggle).toBeInViewport();
+    await expect(dialog.locator(".subm-window")).toBeVisible();
+    await page.screenshot({ path: `${SHOTS}/abgaben-zeitfenster-1440-formular.png` });
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
+
+    // «Link zuordnen» öffnet den Abschnitt «Erreichbar über»
+    await noLinkCard.getByRole("button", { name: "Link zuordnen" }).click();
+    await expect(dialog.locator(".subm-edit-section-open .subm-edit-section-toggle")).toBeFocused();
+    await page.keyboard.press("Escape");
   });
 
   test("390 px: Gruppe, Hinweis-Pille und Banner im Detail", async ({ page }) => {
@@ -135,5 +166,6 @@ test.describe("Abgaben: Hinweis auf Zeitfenster", () => {
     await setTheme(page, "light");
     await banner.getByRole("button", { name: "Zeitfenster bearbeiten" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("dialog").locator(".subm-edit-section-open .subm-edit-section-toggle")).toBeFocused();
   });
 });

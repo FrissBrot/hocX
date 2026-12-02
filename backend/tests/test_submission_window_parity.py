@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -18,11 +18,13 @@ import pytest
 from sqlalchemy import select
 
 from app.core.cycle_utils import cycle_years_for_offsets
-from app.models import EventCycle, SubmissionAssignment, SubmissionUpload
-from app.schemas.submission import SubmissionAssignmentCreate, SubmissionManualElementWrite
+from app.models import EventCycle, StoredFile, SubmissionAssignment, SubmissionManualElement, SubmissionUpload, SubmissionUploadFile
+from app.schemas.submission import SubmissionAssignmentCreate, SubmissionLinkCreate, SubmissionManualElementWrite
+from app.services.submission_link_service import SubmissionLinkService
 from app.services.submission_service import SubmissionService, element_box_state, event_window
 from app.services.todo_fine_service import today as swiss_today
 from tests.factories import make_cycle_config, make_event, make_list_definition, make_list_entry, make_tenant
+from tests.test_submission_links import _probe_as_abgabebox
 
 CATALOG = json.loads((Path(__file__).parent / "fixtures" / "submission_window_parity.json").read_text(encoding="utf-8"))
 service = SubmissionService()
@@ -36,7 +38,7 @@ def _day(value: str | None) -> date | None:
 def test_element_state_matches_shared_catalog(case):
     assert element_box_state(
         window_start=_day(case["window_start"]), window_end=_day(case["window_end"]),
-        today=_day(case["today"]), keep_open=case["keep_open"], closed=case["closed"],
+        today=_day(case["today"]), keep_open=case["keep_open"], closed=case["closed"], personal_only=case["personal_only"],
     ) == case["expected"]
 
 
@@ -147,3 +149,43 @@ def test_list_deadline_expires_all_entries(db):
     assignment.deadline = today
     db.flush()
     assert _box(db, assignment)["open"] == 2
+
+
+@pytest.mark.owner_setup(reason="prüft submission_withdrawn_elements als Rolle hocx_abgabebox (SET ROLE nur als Eigentümerin)")
+def test_withdrawn_element_counts_as_personal_only_like_the_abgabebox(db):
+    """«Nach dem Zurückziehen nur über den persönlichen Link» (0182): die Abgabebox blendet Elemente
+    mit zurückgezogener Datei aus (submission_withdrawn_elements). Die Verwaltung zählt dieselben
+    Elemente als «personal_only» - geprüft gegen die Funktion selbst, als Abgabebox-Rolle."""
+    tenant = make_tenant(db, "Pfadi Rückzug")
+    link = SubmissionLinkService().create_link(db, SubmissionLinkCreate(name="Eltern"), tenant_id=tenant.id)
+    assignment = _assignment(
+        db, tenant, title="Formulare", source_type="manual", owner_resubmit_only_personal=True, link_ids=[link.id],
+        manual_elements=[SubmissionManualElementWrite(name="Anmeldung"), SubmissionManualElementWrite(name="Fotos")],
+    )
+    extra = db.scalars(
+        select(SubmissionManualElement).where(SubmissionManualElement.assignment_id == assignment.id, SubmissionManualElement.is_default.is_(False))
+    ).one()
+    upload = SubmissionUpload(assignment_id=assignment.id, manual_element_id=extra.id, status="submitted", submitted_at=datetime.now(UTC))
+    db.add(upload)
+    db.flush()
+    stored = StoredFile(
+        tenant_id=tenant.id, original_name="fotos.pdf", mime_type="application/pdf",
+        storage_path=f"tenant-{tenant.id}/{uuid.uuid4().hex}.pdf", scan_status="clean",
+    )
+    db.add(stored)
+    db.flush()
+    db.add(SubmissionUploadFile(upload_id=upload.id, stored_file_id=stored.id, sort_index=0, withdrawn_at=datetime.now(UTC)))
+    db.flush()
+
+    rows, error = _probe_as_abgabebox(
+        db, "SELECT event_id, list_entry_id, manual_element_id FROM public.submission_withdrawn_elements(:id)",
+        {"id": assignment.id}, link_token=link.token,
+    )
+    assert error is None and {tuple(row) for row in rows} == {(None, None, extra.id)}
+    box = _box(db, assignment)
+    assert (box["open"], box["personal_only"]) == (1, 1)
+
+    # Ohne die Option zeigt die Abgabebox das Element weiter
+    assignment.owner_resubmit_only_personal = False
+    db.flush()
+    assert (_box(db, assignment)["open"], _box(db, assignment)["personal_only"]) == (2, 0)

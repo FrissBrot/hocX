@@ -549,6 +549,17 @@
     "expiredGroup": "Période expirée",
     "expiredGroupCount": "Période expirée ({count, number})",
     "expiredCount": "{count, plural, one {# dépôt avec période expirée} other {# dépôts avec période expirée}}",
-    "expiredGroupHelp": "Ces dépôts ne sont pas terminés, mais n’apparaissent plus dans aucune boîte de dépôt. Prolongez la période, activez « garder ouvert après la fin » ou fermez les éléments manquants."
+    "expiredGroupHelp": "Ces dépôts ne sont pas terminés, mais n’apparaissent plus dans aucune boîte de dépôt. Prolongez la période, activez « garder ouvert après la fin » ou fermez les éléments manquants.",
+    "noLinkUnassigned": "Attribué à aucun lien actif",
+    "noLinkExpired": "Attribué à aucun lien actif : tous les liens attribués ont expiré",
+    "emptyEvents": "Aucun événement correspondant : aucun événement avec le tag « {tag} »",
+    "emptyEventsCycle": "Aucun événement correspondant : aucun événement avec le tag « {tag} » dans les cycles choisis",
+    "emptyList": "Aucune entrée correspondante : la liste est vide",
+    "emptyManual": "Aucun élément",
+    "personalOnly": "{count, plural, one {# élément n’est plus accessible} other {# éléments ne sont plus accessibles}} que via le lien personnel après le retrait",
+    "personalOnlyBadge": "Lien personnel uniquement",
+    "manageLinks": "Gérer les liens",
+    "assignLink": "Attribuer un lien",
+    "editSource": "Modifier la source"
   }
 }

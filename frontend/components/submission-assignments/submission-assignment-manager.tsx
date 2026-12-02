@@ -13,6 +13,7 @@ import { Modal } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
 import {
   FormState,
+  SectionKey,
   SubmissionAssignmentFormModal,
   cycleOffsetLabel,
   formFromAssignment,
@@ -21,8 +22,8 @@ import {
   assignmentPayload,
 } from "@/components/submission-assignments/submission-assignment-form";
 import { SubmissionLinkManager } from "@/components/submission-assignments/submission-link-manager";
-import { useBoxHintText } from "@/components/submission-assignments/submission-box-hint";
-import { boxHint, splitOpenAssignments } from "@/lib/submissions/box-availability";
+import { boxHintTarget, boxHintVariant, useBoxHintText } from "@/components/submission-assignments/submission-box-hint";
+import { boxHint, linkState, splitOpenAssignments } from "@/lib/submissions/box-availability";
 import { AssignmentLinkField, SubmissionCreatedModal } from "@/components/submission-assignments/submission-share-link";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatDate, formatDateTime } from "@/lib/utils/format";
@@ -323,7 +324,9 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
   // Reiter «Offen» / «Abgeschlossen» (completed_at, docs/SUBMISSION_OWNER_ACCESS.md Teil 2)
   const [completion, setCompletion] = useState<"open" | "completed">("open");
   const [createdAssignment, setCreatedAssignment] = useState<SubmissionAssignment | null>(null);
-  const boxHintText = useBoxHintText();
+  const boxHintTexts = useBoxHintText();
+  // Abschnitt, den das Bearbeiten-Formular aufklappt (Knopf am Hinweis «Zurzeit nicht in der Abgabebox»)
+  const [editSection, setEditSection] = useState<SectionKey | null>(null);
 
   const availableTags = Array.from(
     new Set(availableEvents.map((e) => e.tag).filter((t): t is string => Boolean(t)))
@@ -375,9 +378,10 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
     setForm((c) => ({ ...c, link_ids: c.link_ids.filter((id) => id !== linkId) }));
   }
 
-  function openEdit(assignment: SubmissionAssignment) {
+  function openEdit(assignment: SubmissionAssignment, section: SectionKey | null = null) {
     setEditingId(assignment.id);
     setForm(formFromAssignment(assignment));
+    setEditSection(section);
     setModalOpen(true);
   }
 
@@ -674,19 +678,27 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
   }
 
   function renderBoxHint(assignment: SubmissionAssignment) {
-    const hint = boxHint(summaries[assignment.id], Boolean(assignment.completed_at));
+    const hint = boxHint(summaries[assignment.id], Boolean(assignment.completed_at), linkState(assignment.link_ids, links));
     if (!hint) return null;
+    const target = boxHintTarget(hint);
+    const actionLabel = boxHintTexts.actionLabel(hint);
     return (
-      <div className="subm-card-box-hint" data-testid="submission-box-hint">
-        <Badge variant={hint.kind === "expired" ? "warning" : "info"} dot>{t("boxHint.notInBox")}</Badge>
-        <span className="subm-card-box-hint-text">{boxHintText(hint, assignment.source_type)}</span>
-        {canManage ? (
+      <div className="subm-card-box-hint" data-testid="submission-box-hint" data-kind={hint.kind}>
+        <Badge variant={boxHintVariant(hint)} dot>{boxHintTexts.badge(hint)}</Badge>
+        <span className={hint.kind === "personalOnly" ? "subm-card-box-hint-text muted" : "subm-card-box-hint-text"}>
+          {boxHintTexts.text(hint, assignment)}
+        </span>
+        {canManage && target && actionLabel ? (
           <button
             type="button"
             className="button-secondary subm-card-box-hint-action"
-            onClick={(e) => { e.stopPropagation(); openEdit(assignment); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (target.kind === "links") setLinksModalOpen(true);
+              else openEdit(assignment, target.section);
+            }}
           >
-            {t("boxHint.editWindow")}
+            {actionLabel}
           </button>
         ) : null}
       </div>
@@ -1120,6 +1132,7 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
         }
         onSubmit={submit}
         onClose={() => setModalOpen(false)}
+        initialSection={editSection}
         onManageLinks={openLinksFromForm}
       />
 

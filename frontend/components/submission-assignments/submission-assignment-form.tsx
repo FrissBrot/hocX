@@ -759,6 +759,9 @@ type Props = {
   onSubmit: () => void | Promise<void>;
   onClose: () => void;
   onManageLinks: () => void;
+  /** Bearbeiten: diesen Abschnitt beim Öffnen aufklappen, hinscrollen und fokussieren
+   * (z. B. «Zeitfenster bearbeiten» aus dem Hinweis der Abgabenliste). */
+  initialSection?: SectionKey | null;
 };
 
 export function SubmissionAssignmentFormModal({
@@ -779,6 +782,7 @@ export function SubmissionAssignmentFormModal({
   onSubmit,
   onClose,
   onManageLinks,
+  initialSection = null,
 }: Props) {
   const t = useTranslations("submissionAssignments");
   const locale = useLocale();
@@ -807,8 +811,20 @@ export function SubmissionAssignmentFormModal({
   useEffect(() => {
     if (open) {
       setStep(0);
-      setOpenSection(null);
+      setOpenSection(editing ? initialSection : null);
     }
+    // bewusst nur beim Öffnen, nicht bei jedem Wechsel von initialSection/editing
+  }, [open]);
+  // Gewünschten Abschnitt nach dem Öffnen sichtbar machen und fokussieren (nach dem Anfangsfokus des Modals)
+  useEffect(() => {
+    if (!open || !editing || !initialSection) return;
+    const frame = window.requestAnimationFrame(() => {
+      const toggle = document.getElementById(ids(`toggle-${initialSection}`));
+      toggle?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+      toggle?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+    // bewusst nur beim Öffnen
   }, [open]);
   const selectedList = availableLists.find((list) => list.id === form.list_definition_id) ?? null;
   const selectedLinks = links.filter((link) => form.link_ids.includes(link.id));
@@ -1633,6 +1649,7 @@ export function SubmissionAssignmentFormModal({
                 <section key={key} className={isOpen ? "subm-edit-section subm-edit-section-open" : "subm-edit-section"}>
                   <button
                     type="button"
+                    id={ids(`toggle-${key}`)}
                     className="subm-edit-section-toggle"
                     aria-expanded={isOpen}
                     aria-controls={ids(`section-${key}`)}

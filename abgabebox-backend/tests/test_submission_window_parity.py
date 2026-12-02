@@ -32,7 +32,7 @@ def _stub(monkeypatch, *, today: date, manual=(), events=(), statuses=None):
 def test_state_matches_shared_catalog(case):
     assert element_resolver.element_box_state(
         window_start=_day(case["window_start"]), window_end=_day(case["window_end"]),
-        today=_day(case["today"]), keep_open=case["keep_open"], closed=case["closed"],
+        today=_day(case["today"]), keep_open=case["keep_open"], closed=case["closed"], personal_only=case["personal_only"],
     ) == case["expected"]
 
 
@@ -43,8 +43,11 @@ def test_resolver_shows_exactly_the_open_elements(monkeypatch, case):
                "window_start": _day(case["window_start"]), "window_end": _day(case["window_end"])}
     _stub(monkeypatch, today=_day(case["today"]), manual=[element],
           statuses={(None, None, 7): "closed"} if case["closed"] else {})
+    # «nach dem Zurückziehen nur über den persönlichen Link» mit zurückgezogener Datei
+    monkeypatch.setattr(repository, "withdrawn_elements",
+                        lambda db, assignment_id: {(None, None, 7)} if case["personal_only"] else set())
     assignment = {"id": 1, "tenant_id": 1, "title": "A", "source_type": "manual", "sort_order": "date",
-                  "deadline": None, "keep_open_after_end": case["keep_open"]}
+                  "deadline": None, "keep_open_after_end": case["keep_open"], "owner_resubmit_only_personal": True}
     shown = element_resolver.resolve_open_elements(None, assignment)
     assert bool(shown) == (case["expected"] == "open")
 

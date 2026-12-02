@@ -549,6 +549,17 @@
     "expiredGroup": "Zeitfenster abgelaufen",
     "expiredGroupCount": "Zeitfenster abgelaufen ({count, number})",
     "expiredCount": "{count, plural, one {# Abgabe mit abgelaufenem Zeitfenster} other {# Abgaben mit abgelaufenem Zeitfenster}}",
-    "expiredGroupHelp": "Diese Abgaben sind nicht abgeschlossen, erscheinen aber in keiner Abgabebox mehr. Zeitfenster verlängern, «nach dem Ende offen halten» einschalten oder die fehlenden Elemente schliessen."
+    "expiredGroupHelp": "Diese Abgaben sind nicht abgeschlossen, erscheinen aber in keiner Abgabebox mehr. Zeitfenster verlängern, «nach dem Ende offen halten» einschalten oder die fehlenden Elemente schliessen.",
+    "noLinkUnassigned": "Keinem aktiven Link zugeordnet",
+    "noLinkExpired": "Keinem aktiven Link zugeordnet: alle zugeordneten Links sind abgelaufen",
+    "emptyEvents": "Keine passenden Termine: kein Termin mit Tag «{tag}»",
+    "emptyEventsCycle": "Keine passenden Termine: kein Termin mit Tag «{tag}» in den gewählten Zyklen",
+    "emptyList": "Keine passenden Einträge: die Liste ist leer",
+    "emptyManual": "Keine Elemente",
+    "personalOnly": "{count, plural, one {# Element ist} other {# Elemente sind}} nach dem Zurückziehen nur noch über den persönlichen Link erreichbar",
+    "personalOnlyBadge": "Nur persönlicher Link",
+    "manageLinks": "Links verwalten",
+    "assignLink": "Link zuordnen",
+    "editSource": "Quelle bearbeiten"
   }
 }

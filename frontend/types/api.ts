@@ -398,6 +398,8 @@ export type SubmissionBoxAvailability = {
   expired: number;
   /** von Hand geschlossen */
   closed: number;
+  /** offen, aber nach dem Zurückziehen nur noch über den persönlichen Link (fehlt in älteren Antworten) */
+  personal_only?: number;
   /** frühester Beginn eines noch nicht offenen Fensters (ISO) */
   next_opens_on: string | null;
   /** spätestes Ende eines abgelaufenen Fensters (ISO) */

@@ -237,19 +237,19 @@ def test_summary_counts_each_element_once_and_only_current_ones(db, box):
     service.close_element(db, box["assignment"], f"event-{box['event'].public_id}")
     service.close_element(db, box["assignment"], f"event-{box['second'].public_id}")
     summary = service.summaries(db, [box["assignment"]])[box["assignment"].id]
-    assert summary == {"submitted": 1, "quarantine": 0, "infected": 0, "closed": 1, "total": 2, "box": {"open": 0, "upcoming": 0, "expired": 0, "closed": 2, "next_opens_on": None, "last_window_end": None}}
+    assert summary == {"submitted": 1, "quarantine": 0, "infected": 0, "closed": 1, "total": 2, "box": {"open": 0, "upcoming": 0, "expired": 0, "closed": 2, "personal_only": 0, "next_opens_on": None, "last_window_end": None}}
 
     box["event"].tag = "anderes"  # Termin gehört nicht mehr dazu
     db.flush()
     summary = service.summaries(db, [box["assignment"]])[box["assignment"].id]
-    assert summary == {"submitted": 0, "quarantine": 0, "infected": 0, "closed": 1, "total": 1, "box": {"open": 0, "upcoming": 0, "expired": 0, "closed": 1, "next_opens_on": None, "last_window_end": None}}
+    assert summary == {"submitted": 0, "quarantine": 0, "infected": 0, "closed": 1, "total": 1, "box": {"open": 0, "upcoming": 0, "expired": 0, "closed": 1, "personal_only": 0, "next_opens_on": None, "last_window_end": None}}
 
 
 def test_summaries_route_returns_all_assignments_of_the_tenant(db, box):
     _submit(db, box)
     user = make_current_user(box["tenant"].id, role="admin")
     result = routes.get_assignment_summaries(db=db, user=user)
-    assert result == {str(box["assignment"].public_id): {"submitted": 1, "quarantine": 0, "infected": 0, "closed": 0, "total": 2, "box": {"open": 2, "upcoming": 0, "expired": 0, "closed": 0, "next_opens_on": None, "last_window_end": None}}}
+    assert result == {str(box["assignment"].public_id): {"submitted": 1, "quarantine": 0, "infected": 0, "closed": 0, "total": 2, "box": {"open": 2, "upcoming": 0, "expired": 0, "closed": 0, "personal_only": 0, "next_opens_on": None, "last_window_end": None}}}
     assert routes.get_assignment_summaries(db=db, user=make_current_user(box["other"].id, role="admin")) == {}
 
 

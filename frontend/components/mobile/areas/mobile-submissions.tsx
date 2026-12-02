@@ -25,12 +25,13 @@ import {
   formFromAssignment,
   FormState,
   initialForm,
+  SectionKey,
   SubmissionAssignmentFormModal,
 } from "@/components/submission-assignments/submission-assignment-form";
 import { SubmissionLinkManager } from "@/components/submission-assignments/submission-link-manager";
 import { SubmissionCreatedModal } from "@/components/submission-assignments/submission-share-link";
-import { useBoxHintText } from "@/components/submission-assignments/submission-box-hint";
-import { boxHint, splitOpenAssignments } from "@/lib/submissions/box-availability";
+import { boxHintTarget, useBoxHintText } from "@/components/submission-assignments/submission-box-hint";
+import { boxHint, linkState, splitOpenAssignments, type BoxHint } from "@/lib/submissions/box-availability";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Modal } from "@/components/ui/modal";
@@ -125,7 +126,11 @@ export function MobileSubmissions({
   const [linksOpen, setLinksOpen] = useState(false);
   const [createdAssignment, setCreatedAssignment] = useState<SubmissionAssignment | null>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
-  const boxHintText = useBoxHintText();
+  const boxHintTexts = useBoxHintText();
+  // Abschnitt, den das Bearbeiten-Formular aufklappt (Knopf am Hinweis «Zurzeit nicht in der Abgabebox»)
+  const [editSection, setEditSection] = useState<SectionKey | null>(null);
+  const hintPillClass = (hint: BoxHint) =>
+    hint.kind === "personalOnly" ? "mobile-neutral-pill" : hint.kind === "upcoming" ? "mobile-status-pill" : "mobile-warning-pill";
   const availableTags = useMemo(() => [...new Set(availableEvents.map((event) => event.tag).filter((tag): tag is string => !!tag))].sort(), [availableEvents]);
   const participantName = (id: string | null) => (id ? availableParticipants.find((participant) => participant.id === id)?.display_name ?? null : null);
   // Alle Verantwortlichen eines Elements (mehrere = gemeinsam), null = niemand
@@ -272,6 +277,7 @@ export function MobileSubmissions({
         }
         onSubmit={save}
         onClose={() => setFormOpen(false)}
+        initialSection={editSection}
         onManageLinks={() => {
           setFormOpen(false);
           setLinksOpen(true);
@@ -304,7 +310,9 @@ export function MobileSubmissions({
       return elementFilter === "all" || (elementFilter === "open" ? state === "open" || state === "missed" || state === "pending" : state === elementFilter);
     });
     const summary = summaries[selected.id];
-    const selectedHint = boxHint(summary, Boolean(selected.completed_at));
+    const selectedHint = boxHint(summary, Boolean(selected.completed_at), linkState(selected.link_ids, links));
+    const selectedTarget = selectedHint ? boxHintTarget(selectedHint) : null;
+    const selectedAction = selectedHint ? boxHintTexts.actionLabel(selectedHint) : null;
     return (
       <div className="mobile-page mobile-page-list">
         <MobileSubHeader
@@ -321,11 +329,31 @@ export function MobileSubmissions({
           }
         />
         {selectedHint ? (
-          <div className="mobile-section mobile-box-hint" data-testid="submission-box-hint">
-            <StatusBanner tone={selectedHint.kind === "expired" ? "warning" : "neutral"} message={t("boxHint.notInBoxReason", { reason: boxHintText(selectedHint, selected.source_type) })} />
-            {canManage ? (
-              <button type="button" className="button-secondary" onClick={() => { setEditingId(selected.id); setForm(formFromAssignment(selected)); setFormOpen(true); }}>
-                {t("boxHint.editWindow")}
+          <div className="mobile-section mobile-box-hint" data-testid="submission-box-hint" data-kind={selectedHint.kind}>
+            <StatusBanner
+              tone={selectedHint.kind === "personalOnly" || selectedHint.kind === "upcoming" ? "neutral" : "warning"}
+              message={
+                selectedHint.kind === "personalOnly"
+                  ? boxHintTexts.text(selectedHint, selected)
+                  : t("boxHint.notInBoxReason", { reason: boxHintTexts.text(selectedHint, selected) })
+              }
+            />
+            {canManage && selectedTarget && selectedAction ? (
+              <button
+                type="button"
+                className="button-secondary"
+                onClick={() => {
+                  if (selectedTarget.kind === "links") {
+                    setLinksOpen(true);
+                    return;
+                  }
+                  setEditingId(selected.id);
+                  setForm(formFromAssignment(selected));
+                  setEditSection(selectedTarget.section);
+                  setFormOpen(true);
+                }}
+              >
+                {selectedAction}
               </button>
             ) : null}
           </div>
@@ -386,6 +414,7 @@ export function MobileSubmissions({
                 onClick: () => {
                   setEditingId(selected.id);
                   setForm(formFromAssignment(selected));
+                  setEditSection(null);
                   setFormOpen(true);
                 },
               },
@@ -473,7 +502,7 @@ export function MobileSubmissions({
   const expiredVisible = completion === "open" ? openSplit.expired.filter(matchesSearch) : [];
   const renderRow = (assignment: SubmissionAssignment) => {
     const summary = summaries[assignment.id];
-    const hint = boxHint(summary, Boolean(assignment.completed_at));
+    const hint = boxHint(summary, Boolean(assignment.completed_at), linkState(assignment.link_ids, links));
     return (
       <MobileListRow
         key={assignment.id}
@@ -488,8 +517,8 @@ export function MobileSubmissions({
             {hint || (summary && (summary.quarantine > 0 || summary.infected > 0)) ? (
               <span className="mobile-row-pills">
                 {hint ? (
-                  <span className={hint.kind === "expired" ? "mobile-warning-pill" : "mobile-status-pill"} data-testid="submission-box-hint">
-                    {boxHintText(hint, assignment.source_type)}
+                  <span className={hintPillClass(hint)} data-testid="submission-box-hint" data-kind={hint.kind}>
+                    {boxHintTexts.text(hint, assignment)}
                   </span>
                 ) : null}
                 {summary && summary.quarantine > 0 ? <span className="mobile-status-pill">{t("quarantineCount", { count: summary.quarantine })}</span> : null}
@@ -557,6 +586,7 @@ export function MobileSubmissions({
           onClick={() => {
             setEditingId(null);
             setForm({ ...initialForm, link_ids: links.filter((link) => link.is_default).map((link) => link.id) });
+            setEditSection(null);
             setFormOpen(true);
           }}
         />

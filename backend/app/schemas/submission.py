@@ -285,6 +285,8 @@ class SubmissionBoxAvailabilityRead(BaseModel):
     expired: int = 0
     # von Hand geschlossen
     closed: int = 0
+    # offen, aber nach dem Zurückziehen nur noch über den persönlichen Link (Migration 0182)
+    personal_only: int = 0
     # frühester Beginn eines noch nicht offenen Fensters
     next_opens_on: date | None = None
     # spätestes Ende eines abgelaufenen Fensters

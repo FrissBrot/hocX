@@ -17,7 +17,11 @@ Installationen aktualisieren können.
   Beginnt das Fenster später, steht «Öffnet am …» an der Abgabe; ist nichts mehr einreichbar und
   öffnet auch nichts mehr, zählt sie nicht mehr als offen, sondern steht unten im Reiter «Offen» in
   der Gruppe «Zeitfenster abgelaufen» (nicht automatisch geschlossen), mit «Zeitfenster bearbeiten».
-  Gilt für Termine (auch mit Zyklus), Listen mit Stichtag und Einzelabgaben.
+  Gilt für Termine (auch mit Zyklus), Listen mit Stichtag und Einzelabgaben. Ebenso erkennt die
+  Liste Abgaben ohne passende Elemente (z. B. kein Termin mit dem Tag im gewählten Zyklus), Abgaben
+  ohne aktiven Abgabe-Link (mit «Link zuordnen» bzw. «Links verwalten») und, als dezenten Hinweis,
+  Elemente, die nach dem Zurückziehen nur noch über den persönlichen Link erreichbar sind. Die
+  Knöpfe öffnen das Formular direkt beim passenden Abschnitt.
 
 ## [1.10.1] - 2026-12-02
 

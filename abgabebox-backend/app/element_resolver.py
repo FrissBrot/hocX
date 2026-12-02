@@ -64,7 +64,8 @@ def _shift_date(day: date, days: int) -> date:
 
 
 def element_box_state(
-    *, window_start: date | None, window_end: date | None, today: date, keep_open: bool, closed: bool
+    *, window_start: date | None, window_end: date | None, today: date, keep_open: bool, closed: bool,
+    personal_only: bool = False,
 ) -> str:
     """Zustand eines Elements: nur «open» erscheint in der Abgabebox. Bewusst parallel zu
     backend/app/services/submission_service.py::element_box_state (die Abgabenliste der Verwaltung
@@ -76,6 +77,9 @@ def element_box_state(
         return "upcoming"
     if window_end is not None and today > window_end and not keep_open:
         return "expired"
+    # Nach dem Zurückziehen nur über den persönlichen Link (resolve_open_elements, Migration 0182)
+    if personal_only:
+        return "personal_only"
     return "open"
 
 
@@ -164,6 +168,7 @@ def resolve_open_elements(db: Session, assignment: dict) -> list[dict]:
     locked = repository.withdrawn_elements(db, assignment_id=assignment["id"])
     if not locked:
         return elements
+    # Gleiche Regel wie element_box_state(personal_only=True): nur bisher offene Elemente fallen weg
     return [element for element in elements if repository.element_key(element) not in locked]
 
 
