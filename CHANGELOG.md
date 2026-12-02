@@ -13,6 +13,7 @@ Installationen aktualisieren können.
 - **Eigene Domains: Routing-Datei bei gleichzeitigen Änderungen.** Liefen zwei Domain-Änderungen (oder Abo-/Modulwechsel) gleichzeitig, konnte die Routing-Datei mit einem älteren Stand überschrieben werden: eine gelöschte Domain blieb erreichbar, eine frisch bestätigte fehlte bis zur nächsten Änderung. Die Datei wird jetzt nacheinander neu geschrieben (#207).
 - **Tag-Einstellungen:** zwei kurz nacheinander gespeicherte Änderungen an verschiedenen Tags überschreiben sich nicht mehr gegenseitig (#208).
 - **Aufbewahrungsfristen:** zweimal gleichzeitiges erstes Speichern (Doppelklick, zwei Admins) ergibt keinen Serverfehler mehr (#209).
+- **Adminportal: Speicherkontingent.** Gleichzeitige Änderungen an Plan-Speicher, Speicherpaketen oder Katalog-Import führen das Kontingent eines Mandanten nicht mehr mit einem veralteten Stand nach (#210).
 
 ## [1.10.0] - 2026-12-01
 
