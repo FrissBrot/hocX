@@ -2484,7 +2484,10 @@
       "pendingTitle": "Organisations pas encore informées",
       "pendingSince": "La liste a été modifiée le {changed}. Les admins des organisations ont été informés pour la dernière fois le {date}.",
       "pendingNever": "Les admins des organisations n'ont encore jamais été informés de cette liste.",
-      "lastSent": "Organisations informées pour la dernière fois : {date}."
+      "lastSent": "Organisations informées pour la dernière fois : {date}.",
+      "popupPreview": "Aperçu de l’avis",
+      "previewTenant": "Nom de l’organisation",
+      "removedUnknown": "Première communication depuis la mise à jour 1.11 : les entrées nouvelles et modifiées sont connues, celles supprimées depuis ne le sont pas. Désormais, chaque communication enregistre l’état de la liste."
     }
   },
   "claudeAccess": {

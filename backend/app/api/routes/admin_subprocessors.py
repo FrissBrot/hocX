@@ -5,13 +5,15 @@ Die Einträge erscheinen unverändert auf der öffentlichen Seite «Unterauftrag
 owner mit Passkey (Zweck platform-settings), Audit-Eintrag. Die Vereine werden nicht automatisch
 benachrichtigt: «Vereine informieren» (POST /subprocessors/notify) löst die Mitteilung an die
 Vereins-Admins ausdrücklich aus - optional mit Datum des Wechsels und kurzem Text, mit Vorschau
-des Empfängerkreises, Audit-Eintrag und Rate-Limit (app/notifications/platform.py).
+des Empfängerkreises und der Änderungen seit der letzten Mitteilung, Audit-Eintrag und Rate-Limit
+(app/notifications/platform.py). Jede Mitteilung hält eine Momentaufnahme der Liste fest
+(``subprocessor_notice``, 1.11), daraus entsteht die Änderungsliste in Popup und Mail.
 """
 from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -52,12 +54,26 @@ class SubprocessorListRead(BaseModel):
     notice_pending: bool
 
 
+class SubprocessorChangeRead(BaseModel):
+    status: Literal["new", "changed", "removed"]
+    name: str
+    purpose: str
+    country: str
+    data_categories: str
+    # Bei geändertem Namen der bisherige (sonst None)
+    previous_name: str | None = None
+
+
 class SubprocessorNoticePreview(BaseModel):
     tenants: int
     recipients: int
     notice_pending: bool
     changed_at: datetime | None
     notified_at: datetime | None
+    # Was die Mitteilung jetzt als Änderung mitteilen würde (1.11, auch für die Popup-Vorschau)
+    changes: list[SubprocessorChangeRead] = []
+    # snapshot | timestamps (entfallene vor 1.11 nicht bekannt) | initial (noch nie informiert)
+    changes_basis: str = "snapshot"
 
 
 class SubprocessorNotice(BaseModel):
@@ -166,9 +182,12 @@ def delete_subprocessor(entry_id: uuid.UUID, db: Session = Depends(get_db), admi
 def preview_subprocessor_notice(db: Session = Depends(get_db)):
     """Empfängerkreis vor dem Versand: Zahl der Vereine und der Konten mit settings.manage (keine Namen)."""
     state = subprocessor_service.state(db)
+    pending = subprocessor_service.pending_changes(db)
     return SubprocessorNoticePreview(
         **platform_notices.recipient_preview(db), notice_pending=subprocessor_service.notice_pending(db),
         changed_at=state.changed_at if state else None, notified_at=state.notified_at if state else None,
+        changes=[SubprocessorChangeRead(**change) for change in subprocessor_service.public_changes(pending.changes)],
+        changes_basis=pending.basis,
     )
 
 
@@ -180,11 +199,18 @@ def notify_subprocessors(payload: SubprocessorNotice, db: Session = Depends(get_
     if subprocessor_service.count(db) == 0:
         raise HTTPException(status_code=422, detail="Die Liste ist leer. Trage zuerst die Unterauftragsbearbeiter ein.")
     enforce_rate_limit("admin-subprocessor-notice:platform", limit=NOTICE_LIMIT_PER_HOUR, period_seconds=3600)
-    result = platform_notices.notify_subprocessors_changed(db, effective_date=payload.effective_date, message=payload.message)
+    # Momentaufnahme + Änderungen seit der letzten Mitteilung festhalten (1.11): Popup und Mail
+    # zeigen genau diesen Stand, auch wenn die Liste danach weiter geändert wird
+    message = (payload.message or "").strip()[:platform_notices.MESSAGE_MAX] or None
+    record = subprocessor_service.record_notice(db, admin_id=admin.admin_id, effective_date=payload.effective_date, message=message)
+    result = platform_notices.notify_subprocessors_changed(
+        db, effective_date=payload.effective_date, message=message, notice_id=str(record.public_id),
+    )
     subprocessor_service.mark_notified(db, admin_id=admin.admin_id)
     # Der Text selbst steht nicht im Audit-Log (nur, ob einer mitging); er geht an die Empfänger
     audit.log(db, action="admin.subprocessor_notice_sent", actor_email=admin.email, entity_type="subprocessor",
               details={**result, "effective_date": payload.effective_date.isoformat() if payload.effective_date else None,
-                       "with_message": bool(payload.message)})
+                       "with_message": bool(message), "notice_id": str(record.public_id),
+                       "changes": {status: sum(1 for change in record.changes if change["status"] == status) for status in ("new", "changed", "removed")}})
     db.commit()
     return SubprocessorNoticeResult(**_list(db).model_dump(), **result)

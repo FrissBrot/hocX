@@ -1,9 +1,10 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { AdminCallout } from "@/components/admin/admin-callout";
+import { SubprocessorNoticeBody, SubprocessorNoticeFooter, SubprocessorNoticeHeader, type SubprocessorChange } from "@/components/settings/subprocessor-notice";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
@@ -36,8 +37,10 @@ export type AdminSubprocessorList = {
   notice_pending: boolean;
 };
 
-type NoticePreview = { tenants: number; recipients: number };
-type NoticeResult = AdminSubprocessorList & NoticePreview;
+type NoticeCounts = { tenants: number; recipients: number };
+/** Vorschau vor dem Versand: Empfängerkreis und Änderungen seit der letzten Mitteilung (1.11). */
+type NoticePreview = NoticeCounts & { changes?: SubprocessorChange[]; changes_basis?: "snapshot" | "timestamps" | "initial" };
+type NoticeResult = AdminSubprocessorList & NoticeCounts;
 
 type Form = { id: string | null; name: string; purpose: string; country: string; dataCategories: string; sortOrder: string };
 
@@ -82,6 +85,7 @@ export function AdminSubprocessors({
   const formValid = !!form && orderValid && [form.name, form.purpose, form.country, form.dataCategories].every((value) => value.trim() !== "");
   const pending = list.items.length > 0 && list.notice_pending;
   const changed = list.items.filter((item) => changedSinceNotice(item, list.notified_at));
+  const previewId = useId();
 
   useEffect(() => {
     onChange?.(list);
@@ -259,11 +263,19 @@ export function AdminSubprocessors({
           {preview && preview.recipients > 0 ? (
             <section className="admin-kpi-row" aria-label={t("notice.kpis")}>
               <StatTile label={t("notice.recipients")} value={t("notice.recipientsValue", { count: preview.recipients })} hint={t("notice.recipientsHint", { count: preview.tenants })} />
-              <StatTile
-                label={list.notified_at ? t("notice.changesSince", { date: formatDate(list.notified_at) }) : t("notice.entries")}
-                value={formatInteger(list.notified_at ? changed.length : list.items.length, locale)}
-                hint={(list.notified_at ? changed : list.items).map((item) => item.name).join(", ") || undefined}
-              />
+              {preview.changes ? (
+                <StatTile
+                  label={list.notified_at ? t("notice.changesSince", { date: formatDate(list.notified_at) }) : t("notice.entries")}
+                  value={formatInteger(preview.changes.length, locale)}
+                  hint={preview.changes.map((item) => item.name).join(", ") || undefined}
+                />
+              ) : (
+                <StatTile
+                  label={list.notified_at ? t("notice.changesSince", { date: formatDate(list.notified_at) }) : t("notice.entries")}
+                  value={formatInteger(list.notified_at ? changed.length : list.items.length, locale)}
+                  hint={(list.notified_at ? changed : list.items).map((item) => item.name).join(", ") || undefined}
+                />
+              )}
             </section>
           ) : null}
           <StatusBanner
@@ -282,6 +294,22 @@ export function AdminSubprocessors({
             <textarea value={message} maxLength={500} rows={3} onChange={(event) => setMessage(event.target.value)} />
             <span className="field-help">{t("notice.messageHelp")}</span>
           </label>
+          {preview?.changes_basis === "timestamps" ? <StatusBanner tone="neutral" message={t("notice.removedUnknown")} /> : null}
+          {preview ? (
+            // Vorschau des Popups, wie es die Admins der Organisationen beim nächsten Öffnen sehen
+            <section className="grid" aria-labelledby={`${previewId}-label`}>
+              <span id={`${previewId}-label`} className="field-label">{t("notice.popupPreview")}</span>
+              <div className="legal-notice-preview">
+                <SubprocessorNoticeHeader notifiedAt={new Date().toISOString()} titleId={`${previewId}-title`} level={3} />
+                <SubprocessorNoticeBody
+                  notice={{ notified_at: new Date().toISOString(), effective_date: effectiveDate || null, message: message.trim() || null, url: publicUrl, changes: preview.changes ?? [] }}
+                  tenantName={t("notice.previewTenant")}
+                  leadId={`${previewId}-lead`}
+                />
+                <SubprocessorNoticeFooter url={publicUrl} noteId={`${previewId}-note`} />
+              </div>
+            </section>
+          ) : null}
           <p className="field-help">{t("stepUpNote")}</p>
           <div className="modal-actions">
             <button type="button" className="button-ghost" onClick={() => setNoticeOpen(false)}>{tCommon("cancel")}</button>

@@ -2484,7 +2484,10 @@
       "pendingTitle": "Organisations not informed yet",
       "pendingSince": "The list was changed on {changed}. The admins of the organisations were last informed on {date}.",
       "pendingNever": "The admins of the organisations have never been informed about this list.",
-      "lastSent": "Organisations last informed: {date}."
+      "lastSent": "Organisations last informed: {date}.",
+      "popupPreview": "Preview of the notice",
+      "previewTenant": "Name of the organisation",
+      "removedUnknown": "First notice since the update to 1.11: new and changed entries are known, entries removed since then are not. From now on, every notice records the state of the list."
     }
   },
   "claudeAccess": {

@@ -8,6 +8,7 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+
 ### Wichtig beim Update
 
 - **Speicher-Übersicht (1.11)**: optional `STORAGE_CAPACITY_BYTES` setzen (Grösse der Platte unter dem
@@ -101,6 +102,13 @@ Installationen aktualisieren können.
   eingeschaltet; Sicherheitshinweise und Mitteilungen des Betreibers kommen weiterhin immer per Mail.
   Mails zu genau einer Pendenz bzw. Busse verlinken direkt darauf. Für Vereins-Admins neu: «Speicher
   fast voll» (ab 80 % und 95 %, einmal je Stufe und Monat, aus der täglichen Speichermessung).
+- **Unterauftragsbearbeiter: Hinweis zeigt, was sich ändert.** Informiert der Betreiber über eine neue
+  Liste der Unterauftragsbearbeiter, sehen die Vereins-Admins im Hinweis beim Öffnen (und in der
+  E-Mail) die Einträge, die seit der letzten Mitteilung neu sind, geändert wurden oder entfallen,
+  dazu Stichtag, Text des Betreibers und Link zur ganzen Liste. Auf dem Smartphone als Bottom-Sheet.
+  Jede Mitteilung hält dafür eine Momentaufnahme der Liste fest (Migration 0545); das Adminportal
+  zeigt vor dem Versand eine Vorschau des Hinweises. Unter Einstellungen › Datenschutz › Vertrag &
+  Hinweise führt ein Link zur aktuellen Liste.
 
 ### Geändert
 
@@ -108,7 +116,6 @@ Installationen aktualisieren können.
   «Reset-Tag/Reset-Monat» heissen «Stichtag», in allen Sprachen, in der Hilfe und in der Doku.
 
 ### Sicherheit
-
 
 - Excel-Dateien werden nie gespeichert und nur in einem eigenen Kindprozess gelesen (openpyxl `read_only`, nur Werte; bereinigte Umgebung, Speicher-, CPU- und Zeitlimit, keine Dateischreibrechte). Vorab prüft hocX Magic-Bytes (ZIP), Grösse (5 MB) und das ZIP-Verzeichnis gegen ZIP-Bomben; höchstens 2000 Datenzeilen, 50 Spalten und 20 Tabellenblätter. Der Termin-Import hat damit neu ebenfalls eine Grössengrenze von 5 MB.
 

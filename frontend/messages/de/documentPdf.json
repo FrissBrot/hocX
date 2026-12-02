@@ -924,7 +924,22 @@
       "breachSubject": "hocX: Meldung einer Verletzung der Datensicherheit – {tenant} ({reference})",
       "breachIntro": "Der Betreiber von hocX meldet als Auftragsbearbeiter von {tenant} eine Verletzung der Datensicherheit (Eintrag {reference}):",
       "breachHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Deine Organisation ist für die Daten verantwortlich und entscheidet über Meldungen an die Behörde und an Betroffene.",
-      "dpaChanges": "Was ist neu?"
+      "dpaChanges": "Was ist neu?",
+      "subprocessorsChangesHeading": "Was sich ändert · {counts}",
+      "subprocessorsCount": {
+        "newOne": "{count} neu",
+        "newOther": "{count} neu",
+        "changedOne": "{count} geändert",
+        "changedOther": "{count} geändert",
+        "removedOne": "{count} entfällt",
+        "removedOther": "{count} entfallen"
+      },
+      "subprocessorsStatus": {
+        "new": "Neu",
+        "changed": "Geändert",
+        "removed": "Entfällt"
+      },
+      "subprocessorsPreviousName": "bisher: {name}"
     },
     "claude": {
       "area": {

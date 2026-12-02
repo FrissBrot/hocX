@@ -1497,7 +1497,11 @@
     "whatsNewText": "Votre organisation a accepté jusqu’ici la version {previous} ; elle reste valable jusqu’à l’acceptation. Les modifications figurent dans le texte du contrat ci-dessous.",
     "whatsNewPrevious": "Votre organisation a accepté jusqu’ici la version {previous} ; elle reste valable jusqu’à l’acceptation.",
     "documentLabel": "Texte du contrat",
-    "hashLabel": "Somme de contrôle du texte (SHA-256)"
+    "hashLabel": "Somme de contrôle du texte (SHA-256)",
+    "subprocessorsTitle": "Sous-traitants ultérieurs",
+    "subprocessorsText": "Les prestataires qui aident à exploiter hocX et traitent à cette occasion des données de ton organisation figurent dans une liste publique. L’exploitant te communique les changements.",
+    "subprocessorsLink": "Voir la liste",
+    "subprocessorsNewTab": " (s’ouvre dans un nouvel onglet)"
   },
   "mediaSettings": {
     "title": "Vidéos",

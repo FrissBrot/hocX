@@ -673,9 +673,24 @@
       "mandatory": "Comunicazione obbligatoria all’amministrazione dell’organizzazione, non disattivabile.",
       "subprocessorsBody": "Il gestore di hocX informa di una modifica dell'elenco dei sub-responsabili del trattamento. Sono i fornitori che partecipano al trattamento dei dati di {tenant}.",
       "subprocessorsButton": "Visualizza l'elenco",
+      "subprocessorsChangesHeading": "Cosa cambia · {counts}",
+      "subprocessorsCount": {
+        "changedOne": "{count} modificato",
+        "changedOther": "{count} modificati",
+        "newOne": "{count} nuovo",
+        "newOther": "{count} nuovi",
+        "removedOne": "{count} eliminato",
+        "removedOther": "{count} eliminati"
+      },
       "subprocessorsEffective": "La modifica vale dal {date}.",
       "subprocessorsHint": "Ricevi questa comunicazione perché gestisci le impostazioni dell'organizzazione. Ti preghiamo di consultare l'elenco; in caso di obiezioni rivolgiti al gestore.",
       "subprocessorsMessageLabel": "Messaggio del gestore:",
+      "subprocessorsPreviousName": "finora: {name}",
+      "subprocessorsStatus": {
+        "changed": "Modificato",
+        "new": "Nuovo",
+        "removed": "Eliminato"
+      },
       "subprocessorsSubject": "hocX: modifica dei sub-responsabili"
     },
     "security": {

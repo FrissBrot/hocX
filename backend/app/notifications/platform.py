@@ -72,15 +72,20 @@ def recipient_preview(db: Session) -> dict[str, int]:
 
 def notify_subprocessors_changed(
     db: Session, *, effective_date: date | None = None, message: str | None = None, now: datetime | None = None,
+    notice_id: str | None = None,
 ) -> dict[str, int]:
     """Je Vereins-Admin eine Benachrichtigung (ohne Commit), ausgelöst ausdrücklich durch den
     Betreiber. ``effective_date``: Datum des Wechsels (Ankündigung vorab), ``message``: kurzer
-    Text des Betreibers. Der Zeitpunkt im Schlüssel trennt zwei bewusste Informationen."""
+    Text des Betreibers, ``notice_id``: öffentliche ID der festgehaltenen Mitteilung
+    (``subprocessor_notice``, 1.11) mit den Änderungen für Popup und Mail. Der Zeitpunkt im
+    Schlüssel trennt zwei bewusste Informationen."""
     moment = (now or datetime.now(UTC)).astimezone(_ZONE)
     payload = {
         "effective_date": effective_date.isoformat() if effective_date else None,
         "message": (message or "").strip()[:MESSAGE_MAX] or None,
     }
+    if notice_id:
+        payload["notice_id"] = notice_id
     managers = settings_managers_by_tenant(db)
     created = 0
     for tenant_id, recipient_ids in managers.items():
@@ -97,14 +102,30 @@ def subprocessors_url() -> str | None:
     return f"https://{domain}/subprocessors" if domain else None
 
 
+def notice_changes(db: Session, payload: dict | None) -> list[dict]:
+    """Änderungen der Mitteilung, auf die eine Benachrichtigung verweist (1.11); ältere
+    Benachrichtigungen ohne Verweis oder mit unbekannter ID: keine Liste."""
+    import uuid as _uuid
+
+    from app.services import subprocessor_service
+
+    try:
+        notice_id = _uuid.UUID(str((payload or {}).get("notice_id")))
+    except ValueError:
+        return []
+    record = subprocessor_service.get_notice(db, notice_id)
+    return subprocessor_service.public_changes(record.changes) if record is not None else []
+
+
 def items_for(db: Session, notifications: list, recipient_id: int, **_) -> dict[int, dict]:
-    del db, recipient_id
+    del recipient_id
     url = subprocessors_url()
     return {
         notification.id: {
             "kind": notification.kind, "url": url,
             "effective_date": (notification.payload or {}).get("effective_date"),
             "message": (notification.payload or {}).get("message"),
+            "changes": notice_changes(db, notification.payload),
         }
         for notification in notifications
     }

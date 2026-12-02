@@ -1497,7 +1497,11 @@
     "whatsNewText": "Eure Organisation hat bisher Version {previous} angenommen; sie gilt bis zur Annahme weiter. Die Änderungen stehen im Vertragstext unten.",
     "whatsNewPrevious": "Eure Organisation hat bisher Version {previous} angenommen; sie gilt bis zur Annahme weiter.",
     "documentLabel": "Vertragstext",
-    "hashLabel": "Prüfsumme des Texts (SHA-256)"
+    "hashLabel": "Prüfsumme des Texts (SHA-256)",
+    "subprocessorsTitle": "Unterauftragsbearbeiter",
+    "subprocessorsText": "Die Dienstleister, die hocX beim Betrieb helfen und dabei Daten deiner Organisation bearbeiten, stehen in einer öffentlichen Liste. Änderungen teilt dir der Betreiber mit.",
+    "subprocessorsLink": "Liste ansehen",
+    "subprocessorsNewTab": " (öffnet in neuem Tab)"
   },
   "mediaSettings": {
     "title": "Videos",

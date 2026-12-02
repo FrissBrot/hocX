@@ -2,16 +2,17 @@
 
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { SubprocessorNoticeBody, SubprocessorNoticeFooter, SubprocessorNoticeHeader, type SubprocessorNoticeData } from "@/components/settings/subprocessor-notice";
 import { Modal } from "@/components/ui/modal";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatDate } from "@/lib/utils/format";
 
 export type LegalNotices = {
   dpa: { version_id: string; version: string; title: string; valid_from: string; previous_version: string | null; change_summary?: string | null } | null;
-  subprocessors: { id: string; notified_at: string; effective_date: string | null; message: string | null; url: string | null } | null;
+  subprocessors: (SubprocessorNoticeData & { id: string }) | null;
 };
 
 export const DPA_REVIEW_HREF = "/tenant-settings/privacy?dpa=review";
@@ -60,6 +61,10 @@ export function LegalNoticePrompt({ tenantId, enabled, pathname, tenantName }: {
   const [notices, setNotices] = useState<LegalNotices | null>(null);
   const [step, setStep] = useState<"dpa" | "subprocessors" | null>(null);
   const onPrivacyPage = pathname.startsWith("/tenant-settings/privacy");
+  const baseId = useId();
+  const titleId = `${baseId}-title`;
+  const leadId = `${baseId}-lead`;
+  const noteId = `${baseId}-note`;
 
   useEffect(() => {
     if (!enabled || !tenantId || checkedTenant === tenantId) return;
@@ -140,26 +145,21 @@ export function LegalNoticePrompt({ tenantId, enabled, pathname, tenantName }: {
   }
 
   if (step === "subprocessors" && notices.subprocessors) {
+    // Design 2026-12-02: Kopf mit Kicker, Änderungen seit der letzten Mitteilung, Fuss mit Hinweis.
+    // Schliessen (Kreuz, Escape, Hintergrund) und «Verstanden» gelten als zur Kenntnis genommen.
     const sub = notices.subprocessors;
     return (
-      <Modal open onClose={acknowledge} title={t("subprocessors.title")}>
-        <div className="grid">
-          <p>{t("subprocessors.intro", { tenant: tenantName })}</p>
-          {sub.effective_date ? <p><strong>{t("subprocessors.effective", { date: formatDate(sub.effective_date) })}</strong></p> : null}
-          {sub.message ? (
-            <div className="grid">
-              <span className="field-label">{t("subprocessors.messageLabel")}</span>
-              <p className="legal-notice-message">{sub.message}</p>
-            </div>
-          ) : null}
-          <p className="field-help">{t("subprocessors.hint")}</p>
-          <div className="modal-actions">
-            {sub.url ? (
-              <a className="button-secondary" href={sub.url} target="_blank" rel="noopener noreferrer">{t("subprocessors.view")}</a>
-            ) : null}
-            <button type="button" className="button-primary" onClick={acknowledge}>{t("subprocessors.acknowledge")}</button>
-          </div>
-        </div>
+      <Modal
+        open
+        onClose={acknowledge}
+        title={t("subprocessors.title")}
+        header={<SubprocessorNoticeHeader notifiedAt={sub.notified_at} titleId={titleId} />}
+        labelledBy={titleId}
+        describedBy={`${leadId} ${noteId}`}
+        footer={<SubprocessorNoticeFooter url={sub.url} noteId={noteId} onAcknowledge={acknowledge} />}
+        className="legal-notice-dialog"
+      >
+        <SubprocessorNoticeBody notice={sub} tenantName={tenantName} leadId={leadId} scrollLabelledBy={titleId} />
       </Modal>
     );
   }

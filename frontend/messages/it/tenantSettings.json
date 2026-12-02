@@ -1497,7 +1497,11 @@
     "whatsNewText": "Finora la vostra organizzazione ha accettato la versione {previous}; resta valida fino all’accettazione. Le modifiche sono nel testo del contratto qui sotto.",
     "whatsNewPrevious": "Finora la vostra organizzazione ha accettato la versione {previous}; resta valida fino all’accettazione.",
     "documentLabel": "Testo del contratto",
-    "hashLabel": "Checksum del testo (SHA-256)"
+    "hashLabel": "Checksum del testo (SHA-256)",
+    "subprocessorsTitle": "Sub-responsabili",
+    "subprocessorsText": "I fornitori che aiutano a gestire hocX e trattano così dati della tua organizzazione figurano in un elenco pubblico. Il gestore ti comunica le modifiche.",
+    "subprocessorsLink": "Vedi elenco",
+    "subprocessorsNewTab": " (si apre in una nuova scheda)"
   },
   "mediaSettings": {
     "title": "Video",

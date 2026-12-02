@@ -6,7 +6,7 @@ import uuid
 from datetime import date, datetime
 
 from sqlalchemy import BigInteger, Boolean, Date, DateTime, ForeignKey, Identity, Integer, Text, UniqueConstraint, text
-from sqlalchemy.dialects.postgresql import ARRAY, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -78,6 +78,25 @@ class SubprocessorListState(Base):
     # Letzte ausdrückliche Information der Vereins-Admins («Vereine informieren»)
     notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     notified_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
+
+
+class SubprocessorNoticeRecord(Base):
+    """Eine Mitteilung des Betreibers an die Vereine zur Liste der Unterauftragsbearbeiter
+    (Migration 0545): Momentaufnahme der Liste beim Versand und Änderungen seit der vorherigen
+    Mitteilung. Plattformdaten ohne Mandantenbezug; nur services/subprocessor_service.py schreibt."""
+
+    __tablename__ = "subprocessor_notice"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()"))
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    sent_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
+    effective_date: Mapped[date | None] = mapped_column(Date)
+    message: Mapped[str | None] = mapped_column(Text)
+    # snapshot | timestamps | initial (siehe Migration 0545)
+    basis: Mapped[str] = mapped_column(Text, nullable=False)
+    snapshot: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    changes: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
 
 
 class LegalNoticeAck(Base):

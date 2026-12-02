@@ -673,9 +673,24 @@
       "mandatory": "Pflichtmitteilung an die Verwaltung der Organisation, nicht abschaltbar.",
       "subprocessorsBody": "Der Betreiber von hocX informiert über eine Änderung der Liste der Unterauftragsbearbeiter. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
       "subprocessorsButton": "Liste ansehen",
+      "subprocessorsChangesHeading": "Was sich ändert · {counts}",
+      "subprocessorsCount": {
+        "changedOne": "{count} geändert",
+        "changedOther": "{count} geändert",
+        "newOne": "{count} neu",
+        "newOther": "{count} neu",
+        "removedOne": "{count} entfällt",
+        "removedOther": "{count} entfallen"
+      },
       "subprocessorsEffective": "Die Änderung gilt ab {date}.",
       "subprocessorsHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Bitte sieh dir die Liste an; bei Einwänden wende dich an den Betreiber.",
       "subprocessorsMessageLabel": "Mitteilung des Betreibers:",
+      "subprocessorsPreviousName": "bisher: {name}",
+      "subprocessorsStatus": {
+        "changed": "Geändert",
+        "new": "Neu",
+        "removed": "Entfällt"
+      },
       "subprocessorsSubject": "hocX: Änderung bei den Unterauftragsbearbeitern"
     },
     "security": {

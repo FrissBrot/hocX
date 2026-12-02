@@ -324,13 +324,34 @@
       "changes": "Quoi de neuf ?"
     },
     "subprocessors": {
-      "title": "Modification des sous-traitants ultérieurs",
-      "intro": "L’exploitant de hocX informe d’une modification de la liste des sous-traitants ultérieurs. Ce sont les prestataires qui participent au traitement des données de {tenant}.",
-      "effective": "La modification s’applique dès le {date}.",
+      "kicker": "Communication de l’exploitant · {date}",
+      "title": "Nouvelle liste des sous-traitants ultérieurs",
+      "lead": "Ces prestataires aident à exploiter hocX et traitent à cette occasion des données de <strong>{tenant}</strong>. La liste change. Tu n’as rien à faire.",
+      "factEffective": "En vigueur dès",
+      "factAffects": "Concerne",
+      "affectsAll": "Toutes les organisations",
+      "changesTitle": "Ce qui change",
+      "count": {
+        "new": "{count, plural, one {# nouveau} other {# nouveaux}}",
+        "changed": "{count, plural, one {# modifié} other {# modifiés}}",
+        "removed": "{count, plural, one {# supprimé} other {# supprimés}}"
+      },
+      "status": {
+        "new": "Nouveau",
+        "changed": "Modifié",
+        "removed": "Supprimé"
+      },
+      "previousName": "auparavant : {name}",
+      "countryLabel": "Pays et garantie :",
+      "dataLabel": "Données concernées :",
       "messageLabel": "Communication de l’exploitant",
-      "hint": "En cas d’objection, adresse-toi à l’exploitant. Cet avis n’apparaît qu’une fois.",
-      "view": "Voir la liste",
-      "acknowledge": "Pris connaissance"
+      "objection": "Si tu n’es pas d’accord, adresse-toi à l’exploitant avant la date d’entrée en vigueur. Tu trouves la liste actuelle à tout moment sous {path}.",
+      "objectionNoDate": "Si tu n’es pas d’accord, adresse-toi à l’exploitant. Tu trouves la liste actuelle à tout moment sous {path}.",
+      "footNote": "Ce message n’apparaît qu'une fois. Le fermer vaut prise de connaissance.",
+      "view": "Voir la liste complète",
+      "newTab": "(s’ouvre dans un nouvel onglet)",
+      "acknowledge": "Compris",
+      "contractTab": "Contrat et mentions"
     }
   }
 }
