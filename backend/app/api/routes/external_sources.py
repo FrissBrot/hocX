@@ -252,6 +252,7 @@ def update_connection(
 ):
     tenant_id = _tenant(user)
     connection = _load(db, tenant_id, connection_id, lock=True)
+    _ensure_dpa_for_people(db, tenant_id, connection.provider)
     if connection.provider == holiday_sync.PROVIDER_KEY:
         raise _fail("not_supported", status.HTTP_409_CONFLICT)  # eigene Route holiday_sources.py
     credentials = _credentials(payload.identifier, payload.password)
@@ -331,6 +332,7 @@ def upload_program(
     tenant_id = _tenant(user)
     documents = _read_uploads(files)
     connection = _load(db, tenant_id, connection_id, lock=True)
+    _ensure_dpa_for_people(db, tenant_id, connection.provider)
     if connection.provider == holiday_sync.PROVIDER_KEY:
         raise _fail("not_supported", status.HTTP_409_CONFLICT)
     try:
