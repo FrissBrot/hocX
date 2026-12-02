@@ -580,7 +580,7 @@ backend = services["backend"]
 env = backend["environment"]
 admin_sources = {h.strip() for h in (env.get("ADMIN_FRONTEND_HOSTS") or "").split(",") if h.strip()}
 proxies = {h.strip() for h in (env.get("TRUSTED_PROXY_HOSTS") or "").split(",") if h.strip()}
-assert proxies == {"traefik"}, f"{os.environ['ENV_FILE']}: TRUSTED_PROXY_HOSTS={proxies}"
+assert proxies == {"traefik"}, f"{os.environ["ENV_FILE"]}: TRUSTED_PROXY_HOSTS={proxies}"
 admin_frontends = sorted(n for n, s in services.items() if (s.get("environment") or {}).get("HOCX_FRONTEND_ROLE") == "admin")
 assert admin_frontends == ["admin-frontend"], admin_frontends
 backend_nets = set(backend.get("networks") or {})
@@ -591,7 +591,7 @@ for name in admin_frontends:
     assert shared, f"{name} teilt kein Netz mit backend"
     assert shared == {"edge"}, f"{name}/backend über {sorted(shared)} statt nur edge"
     assert "database" not in (service.get("networks") or {}), f"{name} im Datenbanknetz"
-    assert service["environment"].get("INTERNAL_API_URL") == "http://backend:8000", f"{name}: INTERNAL_API_URL={service['environment'].get('INTERNAL_API_URL')}"
+    assert service["environment"].get("INTERNAL_API_URL") == "http://backend:8000", f"{name}: INTERNAL_API_URL={service["environment"].get("INTERNAL_API_URL")}"
     assert "backend" in (service.get("depends_on") or {}), f"{name}: depends_on backend fehlt"
 # Öffentliche Frontends sind nie Quelle für das Admin-Gate
 public = sorted(n for n, s in services.items() if (s.get("environment") or {}).get("HOCX_FRONTEND_ROLE") == "public")
@@ -599,7 +599,7 @@ assert public and not (admin_sources & set(public)), (public, admin_sources)
 '
 done
 # Ohne Angabe gilt der Release-Standard; ein leerer Wert schaltet die zweite Quelle bewusst ab.
-ADMIN_FRONTEND_HOSTS= docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" config --format json \
+ADMIN_FRONTEND_HOSTS='' docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" config --format json \
   | python3 -c 'import json,sys; assert json.load(sys.stdin)["services"]["backend"]["environment"]["ADMIN_FRONTEND_HOSTS"] == ""'
 
 # E-05/E-07: jeder Dauerläufer hat Speicher- und Prozessgrenzen, /tmp der eigenen Dienste ist noexec

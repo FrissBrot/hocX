@@ -21,7 +21,9 @@ const cookies = new Map();
 
 function request(method, path, body) {
   const payload = body === undefined ? null : Buffer.from(JSON.stringify(body));
-  const headers = { Host: `${domain}:${port}`, Origin: origin, Accept: "application/json, text/html" };
+  // Host ohne Port wie hinter dem OpenZiti-Tunnel (Browser auf 443); der Origin-Schutz vergleicht ihn
+  // mit dem Origin https://<admin-domain>
+  const headers = { Host: domain, Origin: origin, Accept: "application/json, text/html" };
   if (payload) {
     headers["Content-Type"] = "application/json";
     headers["Content-Length"] = String(payload.length);
