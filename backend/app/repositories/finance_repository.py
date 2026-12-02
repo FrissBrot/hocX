@@ -32,6 +32,11 @@ class FinanceConflictError(ValueError):
         self.code = code
 
 
+class FinanceAccountGoneError(ValueError):
+    """Das Konto wurde von einem gleichzeitigen Request gelöscht (Route: 404 wie unbekannt).
+    ValueError = erwartete, kuratierte Ablehnung, landet nicht im Fehlerprotokoll."""
+
+
 # Gründe, warum eine Buchung nicht direkt geändert oder gelöscht werden darf (locked_reason)
 LOCK_FINE = "fine_transaction"
 LOCK_TODO_FINE = "todo_fine_transaction"
@@ -130,11 +135,15 @@ class FinanceRepository:
         return self._account_with_balance(db, account)
 
     def update_account(self, db: Session, account_id: int, tenant_id: int, payload: FinanceAccountUpdate) -> FinanceAccountRead | None:
+        # Zeilensperre: wird das Konto gerade gelöscht, wartet dieser Request und findet es danach
+        # nicht mehr (None → 404) statt mit einem UPDATE ins Leere zu laufen.
         account = db.scalar(
-            select(FinanceAccount).where(
+            select(FinanceAccount)
+            .where(
                 FinanceAccount.id == account_id,
                 FinanceAccount.tenant_id == tenant_id,
             )
+            .with_for_update()
         )
         if account is None:
             return None
@@ -322,12 +331,17 @@ class FinanceRepository:
             locks.setdefault(row.collected_transaction_id, (LOCK_TODO_FINE, row.participant_name_snapshot))
         return locks
 
-    def _get_transaction_scoped(self, db: Session, tx_id: int, tenant_id: int) -> FinanceTransaction | None:
-        return db.scalar(
+    def _get_transaction_scoped(self, db: Session, tx_id: int, tenant_id: int, *, for_update: bool = False) -> FinanceTransaction | None:
+        statement = (
             select(FinanceTransaction)
             .join(FinanceAccount, FinanceAccount.id == FinanceTransaction.account_id)
             .where(FinanceTransaction.id == tx_id, FinanceAccount.tenant_id == tenant_id)
         )
+        if for_update:
+            # Ändern/Löschen: die Buchungszeile sperren. Ein gleichzeitiges Löschen wird abgewartet,
+            # danach ist die Buchung weg (None → 404) statt UPDATE/DELETE ins Leere.
+            statement = statement.with_for_update(of=FinanceTransaction)
+        return db.scalar(statement)
 
     def _get_transaction_scoped_by_public_id(self, db: Session, public_id: uuid.UUID, tenant_id: int) -> FinanceTransaction | None:
         # FinanceTransaction has no tenant_id column of its own - joined through
@@ -340,7 +354,17 @@ class FinanceRepository:
 
     def create_transaction(self, db: Session, account_id: int, tenant_id: int, payload: FinanceTransactionCreate) -> FinanceTransactionRead | None:
         """Returns None if protocol_id is set but doesn't belong to tenant_id - the caller
-        (route) turns that into a 404, matching FinesRepository.create_fine's convention."""
+        (route) turns that into a 404, matching FinesRepository.create_fine's convention.
+        Raises FinanceAccountGoneError, wenn das Konto inzwischen gelöscht wurde."""
+        # FOR KEY SHARE (dieselbe Sperre wie die Fremdschlüssel-Prüfung beim INSERT): wartet auf ein
+        # gleichzeitiges Löschen des Kontos und meldet es sauber, statt am Fremdschlüssel zu scheitern.
+        account_exists = db.scalar(
+            select(FinanceAccount.id)
+            .where(FinanceAccount.id == account_id, FinanceAccount.tenant_id == tenant_id)
+            .with_for_update(read=True, key_share=True)
+        )
+        if account_exists is None:
+            raise FinanceAccountGoneError("Account not found")
         protocol_id: int | None = None
         if payload.protocol_id is not None:
             protocol = public_id_service.get_by_public_id(db, Protocol, payload.protocol_id, tenant_id=tenant_id)
@@ -368,7 +392,7 @@ class FinanceRepository:
         return self._tx_read(db, tx)
 
     def update_transaction(self, db: Session, tx_id: int, tenant_id: int, payload: FinanceTransactionUpdate) -> FinanceTransactionRead | None:
-        tx = self._get_transaction_scoped(db, tx_id, tenant_id)
+        tx = self._get_transaction_scoped(db, tx_id, tenant_id, for_update=True)
         if tx is None:
             return None
         self._ensure_editable(db, tx)
@@ -383,7 +407,7 @@ class FinanceRepository:
         return self._tx_read(db, tx)
 
     def delete_transaction(self, db: Session, tx_id: int, tenant_id: int) -> bool:
-        tx = self._get_transaction_scoped(db, tx_id, tenant_id)
+        tx = self._get_transaction_scoped(db, tx_id, tenant_id, for_update=True)
         if tx is None:
             return False
         self._ensure_editable(db, tx)

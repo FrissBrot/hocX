@@ -12,7 +12,7 @@ from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.models.entities import FinanceAccount, Protocol
-from app.repositories.finance_repository import FinanceConflictError, FinanceRepository
+from app.repositories.finance_repository import FinanceAccountGoneError, FinanceConflictError, FinanceRepository
 from app.schemas.finance import (
     FinanceAccountCreate,
     FinanceAccountRead,
@@ -183,6 +183,10 @@ def create_transaction(
             raise HTTPException(status_code=404, detail="Protocol not found")
     try:
         created = repo.create_transaction(db, internal_id, user.current_tenant_id, payload)
+    except FinanceAccountGoneError as exc:
+        # Gleichzeitig gelöscht: dieselbe 404 wie bei einer unbekannten ID.
+        db.rollback()
+        raise HTTPException(status_code=404, detail="Account not found") from exc
     except FinanceConflictError as exc:
         raise _conflict(exc) from exc
     except SQLAlchemyError as exc:
