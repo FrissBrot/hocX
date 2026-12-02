@@ -15,10 +15,10 @@ import "@/app/styles/home.css";
 
 export default async function HomePage() {
   const session = await requireSession();
-  // Einrichtung (1.11): beim ersten Öffnen einmal in den Assistenten. welcome_pending gilt bis
-  // «Willkommen gesehen» (neuer Verein im Modus «wizard» oder neues Konto, Entscheid E5).
+  // Einrichtung (1.11): neue Vereine (Modus «wizard») öffnen beim ersten Mal einmal den Assistenten,
+  // bis «Willkommen gesehen». Neue Konten in Bestandsvereinen (Entscheid E5) führt die Karte hin.
   const setup = session.current_tenant ? await backendFetchWithSession<SetupSummary>("/api/setup/summary") : null;
-  if (setup?.welcome_pending) redirect("/setup");
+  if (setup?.welcome_pending && setup.mode === "wizard") redirect("/setup");
   const t = await getTranslations("nav");
   const access = { permissions: session.permissions ?? [], features: session.current_tenant?.enabled_features ?? [] };
   const permissions = dashboardPermissions(access);
