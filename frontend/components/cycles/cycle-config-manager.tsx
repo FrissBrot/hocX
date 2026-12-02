@@ -3,7 +3,16 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useConfirm } from "@/contexts/confirm-context";
+import { useToast } from "@/contexts/toast-context";
 import { ActionIcon } from "@/components/ui/action-icons";
+import { Badge } from "@/components/ui/badge";
+import {
+  CyclePresetPicker,
+  cyclePresetBody,
+  cyclePresetValid,
+  cyclePresetValue,
+  type CyclePresetValue,
+} from "@/components/cycles/cycle-preset-picker";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { CycleConfigSummary } from "@/types/api";
@@ -22,6 +31,17 @@ const emptyForm: CycleConfigForm = {
   reset_day: "31",
   name_pattern: "",
 };
+
+/** Hauptzyklus zuerst, dann nach Name (wie GET /api/cycle-configs). */
+export function sortCycleConfigs(configs: CycleConfigSummary[]): CycleConfigSummary[] {
+  return [...configs].sort((a, b) => Number(Boolean(b.is_primary)) - Number(Boolean(a.is_primary)) || a.name.localeCompare(b.name));
+}
+
+function apiErrorCode(err: unknown): string | null {
+  if (!(err instanceof ApiError) || !err.detail || typeof err.detail !== "object") return null;
+  const code = (err.detail as { code?: unknown }).code;
+  return typeof code === "string" ? code : null;
+}
 
 function currentCycleYear(resetMonth: number): number {
   const today = new Date();
@@ -143,6 +163,74 @@ function CycleForm({
 }
 
 
+/** Neuer Jahreszyklus: Vorlage wählen, Name und Namensmuster anpassen, optional als Hauptzyklus. */
+function CreateCycleForm({
+  value,
+  setValue,
+  makePrimary,
+  setMakePrimary,
+  showPrimaryOption,
+  onSubmit,
+  error,
+  saving,
+  onCancel,
+}: {
+  value: CyclePresetValue;
+  setValue: (value: CyclePresetValue) => void;
+  makePrimary: boolean;
+  setMakePrimary: (value: boolean) => void;
+  showPrimaryOption: boolean;
+  onSubmit: (e: React.FormEvent) => Promise<void>;
+  error: string | null;
+  saving: boolean;
+  onCancel: () => void;
+}) {
+  const t = useTranslations("cycles");
+  const tCommon = useTranslations("common");
+  const preview = cyclePreview({
+    name: value.name,
+    reset_month: String(value.resetMonth),
+    reset_day: String(value.resetDay),
+    name_pattern: value.namePattern,
+  });
+  return (
+    <form className="grid" onSubmit={(e) => void onSubmit(e)}>
+      <CyclePresetPicker value={value} onChange={setValue} />
+      <div className="two-col">
+        <label className="field-stack">
+          <span className="field-label">{t("nameLabel")}</span>
+          <input required value={value.name} onChange={(e) => setValue({ ...value, name: e.target.value })} placeholder={t("namePlaceholder")} />
+          <span className="field-help">{t("nameHelp")}</span>
+        </label>
+        <label className="field-stack">
+          <span className="field-label">{t("patternLabel")}</span>
+          <input value={value.namePattern} onChange={(e) => setValue({ ...value, namePattern: e.target.value })} placeholder={t("patternPlaceholder")} />
+          <span className="field-help">
+            {t("patternHelpPreviewLabel")} <strong>{preview}</strong>
+          </span>
+        </label>
+      </div>
+      {showPrimaryOption ? (
+        <label className="checkbox-row">
+          <input type="checkbox" checked={makePrimary} onChange={(e) => setMakePrimary(e.target.checked)} />
+          <span>{t("primary.createOption")}</span>
+        </label>
+      ) : (
+        <p className="field-help">{t("primary.firstIsPrimary")}</p>
+      )}
+      {error && <div className="form-error-banner">{error}</div>}
+      <div className="cycle-form-actions">
+        <button type="button" className="button-ghost" onClick={onCancel}>
+          {tCommon("cancel")}
+        </button>
+        <button type="submit" className="button-secondary" disabled={saving || !cyclePresetValid(value)}>
+          {saving ? t("saving") : t("createCycle")}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export type CycleDeleteImpact = {
   table_snapshot_count: number;
   task_package_count: number;
@@ -175,9 +263,11 @@ export function CycleConfigManager({ initialConfigs }: { initialConfigs: CycleCo
   const tCommon = useTranslations("common");
   const locale = useLocale();
   const confirm = useConfirm();
-  const [configs, setConfigs] = useState(initialConfigs);
+  const showToast = useToast();
+  const [configs, setConfigs] = useState(() => sortCycleConfigs(initialConfigs));
   const [showCreate, setShowCreate] = useState(false);
-  const [createForm, setCreateForm] = useState<CycleConfigForm>(emptyForm);
+  const [createValue, setCreateValue] = useState<CyclePresetValue>(() => cyclePresetValue("calendar", t));
+  const [makePrimary, setMakePrimary] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<CycleConfigForm>(emptyForm);
   const [saving, setSaving] = useState(false);
@@ -209,20 +299,29 @@ export function CycleConfigManager({ initialConfigs }: { initialConfigs: CycleCo
     try {
       const created = await browserApiFetch<CycleConfigSummary>("/api/cycle-configs", {
         method: "POST",
-        body: JSON.stringify({
-          name: createForm.name.trim(),
-          reset_month: Number(createForm.reset_month),
-          reset_day: Number(createForm.reset_day),
-          name_pattern: createForm.name_pattern.trim() || null,
-        }),
+        body: JSON.stringify(cyclePresetBody(createValue, { isPrimary: makePrimary })),
       });
-      setConfigs((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
-      setCreateForm(emptyForm);
+      setConfigs((prev) =>
+        sortCycleConfigs([...prev.map((c) => (created.is_primary ? { ...c, is_primary: false } : c)), created])
+      );
+      setCreateValue(cyclePresetValue("calendar", t));
+      setMakePrimary(false);
       setShowCreate(false);
     } catch (err: unknown) {
       setCreateError(err instanceof Error ? err.message : t("createFailed"));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleMakePrimary(id: string) {
+    setDeleteError(null);
+    try {
+      const updated = await browserApiFetch<CycleConfigSummary>(`/api/cycle-configs/${id}/primary`, { method: "POST" });
+      setConfigs((prev) => sortCycleConfigs(prev.map((c) => (c.id === id ? updated : { ...c, is_primary: false }))));
+      showToast(t("primary.changed", { name: updated.name }), "success");
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : t("saveFailed"), "error");
     }
   }
 
@@ -242,7 +341,7 @@ export function CycleConfigManager({ initialConfigs }: { initialConfigs: CycleCo
         }),
       });
       setConfigs((prev) =>
-        prev.map((c) => (c.id === editId ? updated : c)).sort((a, b) => a.name.localeCompare(b.name))
+        sortCycleConfigs(prev.map((c) => (c.id === editId ? updated : c)))
       );
       setEditId(null);
     } catch (err: unknown) {
@@ -253,6 +352,12 @@ export function CycleConfigManager({ initialConfigs }: { initialConfigs: CycleCo
   }
 
   async function handleDelete(id: string) {
+    // Der Hauptzyklus bleibt, solange es andere gibt: zuerst einen anderen markieren (0511)
+    const target = configs.find((c) => c.id === id);
+    if (target?.is_primary && configs.length > 1) {
+      setDeleteError(t("primary.deleteBlocked"));
+      return;
+    }
     // Was per Kaskade mitgeht, vorher nennen (Fachentscheid 2026-11-25, wie beim Termin)
     let impact: CycleDeleteImpact | null = null;
     try {
@@ -275,7 +380,9 @@ export function CycleConfigManager({ initialConfigs }: { initialConfigs: CycleCo
       if (editId === id) setEditId(null);
     } catch (err: unknown) {
       setDeleteError(
-        err instanceof ApiError && err.status === 409
+        apiErrorCode(err) === "primary_cycle"
+          ? t("primary.deleteBlocked")
+          : err instanceof ApiError && err.status === 409
           ? t("deleteInUse")
           : err instanceof Error
             ? err.message
@@ -309,11 +416,13 @@ export function CycleConfigManager({ initialConfigs }: { initialConfigs: CycleCo
       {showCreate && (
         <div className="card">
           <div className="eyebrow">{t("newCycleEyebrow")}</div>
-          <CycleForm
-            form={createForm}
-            setForm={setCreateForm}
+          <CreateCycleForm
+            value={createValue}
+            setValue={setCreateValue}
+            makePrimary={makePrimary}
+            setMakePrimary={setMakePrimary}
+            showPrimaryOption={configs.length > 0}
             onSubmit={handleCreate}
-            submitLabel={t("createCycle")}
             error={createError}
             saving={saving}
             onCancel={() => {
@@ -360,7 +469,10 @@ export function CycleConfigManager({ initialConfigs }: { initialConfigs: CycleCo
               ) : (
                 <div className="responsibility-card-head">
                   <div style={{ display: "grid", gap: "var(--space-1)" }}>
-                    <strong style={{ fontSize: "var(--text-lg)" }}>{cfg.name}</strong>
+                    <div className="cycle-card-title">
+                      <strong>{cfg.name}</strong>
+                      {cfg.is_primary ? <Badge variant="info">{t("primary.badge")}</Badge> : null}
+                    </div>
                     <div
                       style={{
                         display: "flex",
@@ -403,10 +515,16 @@ export function CycleConfigManager({ initialConfigs }: { initialConfigs: CycleCo
                     </div>
                   </div>
                   <div className="responsibility-card-actions">
-                    <button className="button-ghost" onClick={() => openEdit(cfg)}>
+                    {!cfg.is_primary && configs.length > 1 ? (
+                      <button type="button" className="button-ghost" onClick={() => void handleMakePrimary(cfg.id)}>
+                        {t("primary.makePrimary")}
+                      </button>
+                    ) : null}
+                    <button type="button" className="button-ghost" onClick={() => openEdit(cfg)}>
                       {t("editButton")}
                     </button>
                     <button
+                      type="button"
                       className="button-ghost button-icon button-icon-danger"
                       title={tCommon("delete")}
                       aria-label={tCommon("delete")}

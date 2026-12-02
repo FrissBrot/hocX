@@ -99,7 +99,7 @@
     },
     "cards": {
       "sessionTemplates": {
-        "description": "Protokollvorlagen, Bausteine und das Arbeitsjahr der Sitzungen."
+        "description": "Protokollvorlagen, Bausteine und der Jahreszyklus der Sitzungen."
       },
       "taskPackages": {
         "description": "Wiederkehrende Pendenzen als Paket, das man einer Sitzung zuweist."

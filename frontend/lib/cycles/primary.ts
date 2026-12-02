@@ -18,3 +18,19 @@ export function primaryCycleId(configs: readonly Pick<CycleConfigSummary, "id" |
 export function showsCycleChoice(configs: readonly unknown[]): boolean {
   return configs.length > 1;
 }
+
+/**
+ * Zyklusfeld in einem Formular zeigen? Neue Einträge: nur bei mehr als einem Zyklus (sonst gilt
+ * still der einzige bzw. der Hauptzyklus). Bestehende Einträge: zusätzlich, wenn der gespeicherte
+ * Wert nicht der einzige Zyklus ist (leer oder ein gelöschter) - sonst liesse er sich nicht mehr
+ * setzen; bestehende Werte werden nie still überschrieben.
+ */
+export function showsCycleField(
+  configs: readonly Pick<CycleConfigSummary, "id">[],
+  current: string | null | undefined,
+  options: { isNew: boolean },
+): boolean {
+  if (configs.length > 1) return true;
+  if (configs.length === 0 || options.isNew) return false;
+  return (current ?? "") !== configs[0].id;
+}

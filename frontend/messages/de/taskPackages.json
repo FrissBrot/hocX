@@ -35,7 +35,7 @@
   "activeHelp": "Nur aktive Pakete erzeugen und aktualisieren Aufgaben.",
   "create": "Erstellen",
   "assignTitle": "„{name}“ einem Zyklus zuweisen",
-  "noCycleConfigs": "Es gibt noch keine Zyklen. Lege zuerst unter «Zyklen» einen an – zum Beispiel ein Vereinsjahr, das jeweils am 1. September beginnt.",
+  "noCycleConfigs": "Es gibt noch keinen Jahreszyklus. Lege zuerst unter «Jahreszyklus» einen an – zum Beispiel ein Vereinsjahr, das jeweils am 1. September beginnt.",
   "cycleLabel": "Zyklus",
   "startLabel": "Ab Zyklus",
   "startCurrentShort": "{label} (laufend)",

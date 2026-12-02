@@ -35,7 +35,7 @@
   "activeHelp": "Solo i pacchetti attivi creano e aggiornano attività.",
   "create": "Crea",
   "assignTitle": "Assegna «{name}» a un ciclo",
-  "noCycleConfigs": "Non ci sono ancora cicli. Creane prima uno in «Cicli» – per esempio un anno associativo che inizia il 1° settembre.",
+  "noCycleConfigs": "Non c'è ancora un ciclo annuale. Creane prima uno in «Ciclo annuale» – per esempio un anno associativo che inizia il 1° settembre.",
   "cycleLabel": "Ciclo",
   "startLabel": "A partire dal ciclo",
   "startCurrentShort": "{label} (in corso)",

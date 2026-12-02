@@ -1,5 +1,6 @@
 "use client";
 
+import { primaryCycleId, showsCycleChoice } from "@/lib/cycles/primary";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -80,7 +81,14 @@ export function useUploadTarget() {
     // oft nachträglich mit älteren Anlässen verknüpft.
     fetchAllPages<EventSummary>("/api/events").then((data) => setEvents(data)).catch(() => {});
     browserApiFetch<SubmissionAssignment[]>("/api/submission-assignments").then((data) => setAssignments(data ?? [])).catch(() => {});
-    browserApiFetch<CycleConfigSummary[]>("/api/cycle-configs").then((data) => setCycleConfigs(data ?? [])).catch(() => {});
+    browserApiFetch<CycleConfigSummary[]>("/api/cycle-configs")
+      .then((data) => {
+        const configs = data ?? [];
+        setCycleConfigs(configs);
+        // Hauptzyklus vorausgewählt (1.11); eine schon getroffene Wahl bleibt
+        setSelectedCycleConfigId((current) => current || (primaryCycleId(configs) ?? ""));
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -189,7 +197,8 @@ export function UploadTargetFields({ target }: { target: ReturnType<typeof useUp
             />
           </label>
         )}
-        {target.targetKind === "cycle" && (
+        {/* Auswahl nur bei mehr als einem Jahreszyklus; sonst gilt still der Hauptzyklus */}
+        {target.targetKind === "cycle" && showsCycleChoice(target.cycleConfigs) && (
           <label>
             {t("target.cycleLabel")}
             <SearchableSelect

@@ -99,7 +99,7 @@
     },
     "cards": {
       "sessionTemplates": {
-        "description": "Minutes templates, building blocks and the working year of your meetings."
+        "description": "Minutes templates, building blocks and the annual cycle of your meetings."
       },
       "taskPackages": {
         "description": "Recurring tasks bundled into packages you assign to a meeting."

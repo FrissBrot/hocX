@@ -99,7 +99,7 @@
     },
     "cards": {
       "sessionTemplates": {
-        "description": "Modèles de procès-verbal, éléments et année de travail des séances."
+        "description": "Modèles de procès-verbal, éléments et cycle annuel des séances."
       },
       "taskPackages": {
         "description": "Tâches récurrentes regroupées en paquets à attribuer à une séance."

@@ -35,7 +35,7 @@
   "activeHelp": "Only active packages create and update tasks.",
   "create": "Create",
   "assignTitle": "Assign “{name}” to a cycle",
-  "noCycleConfigs": "There are no cycles yet. First create one under “Cycles” – for example a club year that starts on 1 September.",
+  "noCycleConfigs": "There is no annual cycle yet. First create one under “Annual cycle” – for example a club year that starts on 1 September.",
   "cycleLabel": "Cycle",
   "startLabel": "Starting with cycle",
   "startCurrentShort": "{label} (current)",

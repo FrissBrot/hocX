@@ -1,5 +1,6 @@
 "use client";
 
+import { primaryCycleId, showsCycleField } from "@/lib/cycles/primary";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { useMemo, useState } from "react";
@@ -35,13 +36,14 @@ type Settings = {
   auto_create_next_protocol: boolean;
 };
 
-function settingsFrom(template: TemplateSummary | null): Settings {
+function settingsFrom(template: TemplateSummary | null, cycleConfigs: CycleConfigSummary[] = []): Settings {
   return {
     name: template?.name ?? "",
     description: template?.description ?? "",
     protocol_number_pattern: template?.protocol_number_pattern ?? "",
     title_pattern: template?.title_pattern ?? "",
-    cycle_config_id: template?.cycle_config_id ?? "",
+    // Neue Vorlage: Hauptzyklus vorausgewählt (1.11)
+    cycle_config_id: template ? (template.cycle_config_id ?? "") : (primaryCycleId(cycleConfigs) ?? ""),
     auto_create_next_protocol: template?.auto_create_next_protocol ?? false,
   };
 }
@@ -60,7 +62,7 @@ function TemplateSettingsSheet({
 }) {
   const t = useTranslations("templates.builder");
   const showToast = useToast();
-  const [form, setForm] = useState<Settings>(() => settingsFrom(template));
+  const [form, setForm] = useState<Settings>(() => settingsFrom(template, cycleConfigs));
   const [saving, setSaving] = useState(false);
   const update = (patch: Partial<Settings>) => setForm((current) => ({ ...current, ...patch }));
 
@@ -132,17 +134,19 @@ function TemplateSettingsSheet({
           <input value={form.title_pattern} onChange={(event) => update({ title_pattern: event.target.value })} placeholder={t("titlePatternPlaceholder")} />
           <span className="field-help">{t("titlePatternHelp")}</span>
         </label>
+        {showsCycleField(cycleConfigs, form.cycle_config_id, { isNew: !template }) ? (
         <label className="field-stack">
-          <span className="field-label">{t("cycleLabel")}</span>
-          <Select value={form.cycle_config_id} onChange={(event) => update({ cycle_config_id: event.target.value })}>
-            <option value="">{t("noCycle")}</option>
-            {cycleConfigs.map((config) => (
-              <option key={config.id} value={config.id}>
-                {config.name}
-              </option>
-            ))}
-          </Select>
-        </label>
+            <span className="field-label">{t("cycleLabel")}</span>
+            <Select value={form.cycle_config_id} onChange={(event) => update({ cycle_config_id: event.target.value })}>
+              <option value="">{t("noCycle")}</option>
+              {cycleConfigs.map((config) => (
+                <option key={config.id} value={config.id}>
+                  {config.name}
+                </option>
+              ))}
+            </Select>
+          </label>
+        ) : null}
         <div className="mobile-card mobile-group-card">
           <button type="button" className="mobile-list-row" aria-pressed={form.auto_create_next_protocol} onClick={() => update({ auto_create_next_protocol: !form.auto_create_next_protocol })}>
             <span className="mobile-list-row-label">{t("autoCreateNextProtocolLabel")}</span>
