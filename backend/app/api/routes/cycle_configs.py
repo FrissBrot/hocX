@@ -28,6 +28,13 @@ def _get_owned(db: Session, cycle_config_id: uuid.UUID, tenant_id: int) -> Cycle
     return obj
 
 
+def _reload_owned(db: Session, obj: CycleConfig, tenant_id: int) -> CycleConfig:
+    """Stand nach dem Warten auf den Lock; gleichzeitig gelöscht = 404 statt ObjectDeletedError (500)."""
+    public_id = obj.public_id
+    db.expire(obj)
+    return _get_owned(db, public_id, tenant_id)
+
+
 @router.get("/cycle-configs", response_model=list[CycleConfigRead])
 def list_cycle_configs(
     db: Session = Depends(get_db),
@@ -140,7 +147,7 @@ def set_primary_cycle_config(
     obj = _get_owned(db, cycle_config_id, user.current_tenant_id)
     # Gleiche Sperre wie Anlegen/Löschen: kein gleichzeitiger zweiter Hauptzyklus, kein Löschen dazwischen
     lock_cycle_assignments(db, user.current_tenant_id, exclusive=True)
-    db.refresh(obj)
+    obj = _reload_owned(db, obj, user.current_tenant_id)
     if not obj.is_primary:
         try:
             _clear_primary(db, user.current_tenant_id)
@@ -190,7 +197,7 @@ def delete_cycle_config(
     obj = _get_owned(db, cycle_config_id, user.current_tenant_id)
     # Ein parallel angelegter Termin schriebe sonst eine Zuordnung auf den gelöschten Zyklus.
     lock_cycle_assignments(db, user.current_tenant_id, exclusive=True)
-    db.refresh(obj)
+    obj = _reload_owned(db, obj, user.current_tenant_id)
     # Der Hauptzyklus bleibt, solange es andere gibt: zuerst einen anderen markieren.
     if obj.is_primary and db.scalar(
         select(CycleConfig.id).where(CycleConfig.tenant_id == obj.tenant_id, CycleConfig.id != obj.id).limit(1)

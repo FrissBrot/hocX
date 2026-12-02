@@ -57,6 +57,14 @@ def login_email_changes(current_email: str | None, values: dict) -> bool:
     return (values["email"] or "").strip().lower() != (current_email or "").strip().lower()
 
 
+
+def _ensure_dpa_for_login(db: Session, tenant_id: int) -> None:
+    """Einrichtung 1.11 (Entscheid E2): neue Vereine im Assistenten-Modus vergeben Logins erst nach
+    angenommenem AVV - auch über Benutzer und Personen, nicht nur über die Einladung (409 dpa_required)."""
+    from app.services.setup import service as setup_service
+
+    setup_service.ensure_dpa_accepted(db, tenant_id)
+
 class UserService:
     """A user belongs to exactly one tenant (app_user.tenant_id) and has one or more of that
     tenant's roles (user_role, see role_service). The tenant entry points (list_users/get_user/
@@ -176,6 +184,8 @@ class UserService:
             ensure_password_acceptable(payload.password, personal=(payload.first_name, payload.last_name, payload.display_name, payload.email, tenant_name))
         if payload.tenant_id is not None and payload.tenant_id != actor.current_tenant_public_id:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Users can only be created in the own tenant")
+        if payload.login_enabled:
+            _ensure_dpa_for_login(db, actor.current_tenant_id)
         if payload.login_enabled and payload.is_active:
             user_limit_service.ensure_login_capacity(db, actor.current_tenant_id)
         confirm_login = payload.login_enabled and account_notifications.mail_configured(db)
@@ -254,6 +264,8 @@ class UserService:
 
     def _update_user_core(self, db: Session, user: AppUser, payload: UserUpdate, actor: CurrentUser | None):
         was_login_enabled = bool(user.login_enabled)
+        if actor is not None and payload.login_enabled and not was_login_enabled:
+            _ensure_dpa_for_login(db, actor.current_tenant_id)
         old_email = user.email
         values = payload.model_dump(exclude_unset=True, exclude={"password", "role_ids", "system_role"})
         _drop_null_required(values)

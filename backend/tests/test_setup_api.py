@@ -361,3 +361,31 @@ def test_desktop_link_mail_has_no_token(db, no_dpa):
     )
     assert "https://hocx.example/setup?step=members" in rendered.text
     assert "token" not in rendered.text.lower()
+
+
+def test_dpa_block_also_covers_logins_via_users_and_the_import_preview(db, no_dpa, monkeypatch):
+    """Security-Review 1.11: Logins über Benutzer/Personen und die Import-Vorschau sind im
+    Assistenten-Modus ebenfalls erst nach angenommenem AVV möglich."""
+    from app.schemas.user import UserCreate, UserUpdate
+    from app.services import tabular_import
+    from app.services.user_service import UserService
+
+    monkeypatch.setattr(tabular_import, "prepare_import", lambda db, user: None)
+    tenant = make_tenant(db)
+    tenant.setup_mode = "wizard"
+    _admin, admin = _account(db, tenant, "admin")
+    person = make_participant(db, tenant.id, "Berta")
+    _publish_dpa(db)
+    calls = (
+        lambda: UserService().create_user(
+            db, UserCreate(display_name="Neu", email=f"{uuid.uuid4().hex[:10]}@example.com", login_enabled=True), admin
+        ),
+        lambda: UserService().update_user(db, person.id, UserUpdate(email=f"{uuid.uuid4().hex[:10]}@example.com", login_enabled=True), admin),
+        lambda: asyncio.run(participant_routes._preview_participant_import_impl(file=_csv_upload(), column_map="", db=db, user=admin)),
+    )
+    for call in calls:
+        with pytest.raises(HTTPException) as error:
+            call()
+        assert error.value.status_code == 409 and _code(error) == "dpa_required"
+    # Ohne Login bleibt das Anlegen frei
+    assert UserService().create_user(db, UserCreate(display_name="Ohne Login"), admin) is not None

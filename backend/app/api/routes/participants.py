@@ -307,6 +307,8 @@ async def _preview_participant_import_impl(  # loop-ok: nur über run_coroutine_
     file: UploadFile, column_map: str, db: Session, user: CurrentUser
 ) -> ParticipantImportPreview:
     require_permission(user, P.PARTICIPANTS_MANAGE)
+    # Auch die Vorschau verarbeitet Personendaten: erst nach angenommenem AVV (Einrichtung 1.11, E2)
+    setup_service.ensure_dpa_accepted(db, user.current_tenant_id)
     try:
         mapping = tabular_import.parse_column_map(column_map)
         table = await _read_import_table(db, user, file)
