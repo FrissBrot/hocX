@@ -57,6 +57,18 @@ def _tenant(user: CurrentUser) -> int:
     return user.current_tenant_id
 
 
+def _ensure_dpa_for_people(db: Session, tenant_id: int, provider: str) -> None:
+    """Anbieter mit Personendaten (hitobito: Mitglieder aus MiData/JublaDB/Cevi-DB) im
+    Assistenten-Modus erst nach angenommenem AVV (Einrichtung 1.11, Fachentscheid 2.12.).
+    Der hitobito-Connector ruft für eigene Routen/Jobs ``setup_service.ensure_dpa_accepted``
+    bzw. ``dpa_block_active`` selbst auf."""
+    from app.services.setup import derive
+    from app.services.setup import service as setup_service
+
+    if provider in derive.MEMBER_PROVIDERS:
+        setup_service.ensure_dpa_accepted(db, tenant_id)
+
+
 def _visible_files(db: Session, user: CurrentUser):
     """Fotos, die die Fotoliste dieser Person zeigt (wie routes/time_markers.py): «Fotos zugeordnet»
     je Verbindung zählt nur diese; ohne photos.read gibt es keine Zahl (None)."""
@@ -184,6 +196,7 @@ def list_ecamp_camps(payload: CampListRequest, db: Session = Depends(get_db), us
 @router.post("/integrations/connections", response_model=SyncResult, status_code=status.HTTP_201_CREATED)
 def create_connection(payload: ConnectionCreate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     tenant_id = _tenant(user)
+    _ensure_dpa_for_people(db, tenant_id, payload.provider)
     _login_rate_limit(user, tenant_id)
     credentials = sync.Credentials(payload.identifier, payload.password.get_secret_value())
     try:
@@ -286,6 +299,7 @@ def sync_connection(
     gespeichertem Passwort ohne. Ein Lauf je Verbindung gleichzeitig (sonst 409)."""
     tenant_id = _tenant(user)
     connection = _load(db, tenant_id, connection_id, lock=True)
+    _ensure_dpa_for_people(db, tenant_id, connection.provider)
     if connection.provider == holiday_sync.PROVIDER_KEY:
         return _sync_holidays(db, connection, user, tenant_id)
     credentials = _credentials(payload.identifier, payload.password)

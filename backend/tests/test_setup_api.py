@@ -389,3 +389,25 @@ def test_dpa_block_also_covers_logins_via_users_and_the_import_preview(db, no_dp
         assert error.value.status_code == 409 and _code(error) == "dpa_required"
     # Ohne Login bleibt das Anlegen frei
     assert UserService().create_user(db, UserCreate(display_name="Ohne Login"), admin) is not None
+
+
+def test_dpa_block_covers_word_import_and_member_connections(db, no_dpa):
+    """Fachentscheid 2.12.: Word-Import und hitobito verarbeiten Personendaten - im Modus wizard
+    erst nach angenommenem AVV. Andere Anbieter (eCamp, Feiertage) bleiben frei."""
+    from app.api.routes import external_sources, word_import
+    from app.schemas.word_import import WordImportDocumentReanalyzeRequest
+
+    tenant = make_tenant(db)
+    tenant.setup_mode = "wizard"
+    _admin, admin = _account(db, tenant, "admin")
+    _publish_dpa(db)
+    with pytest.raises(HTTPException) as error:
+        word_import.reanalyze_word_import_document(uuid.uuid4(), WordImportDocumentReanalyzeRequest(), db=db, user=admin)
+    assert error.value.status_code == 409 and _code(error) == "dpa_required"
+    with pytest.raises(HTTPException) as error:
+        external_sources._ensure_dpa_for_people(db, tenant.id, "hitobito")
+    assert _code(error) == "dpa_required"
+    external_sources._ensure_dpa_for_people(db, tenant.id, "ecamp3")  # keine Sperre
+    tenant.setup_mode = "card"
+    db.flush()
+    external_sources._ensure_dpa_for_people(db, tenant.id, "hitobito")  # Bestandsverein: frei
