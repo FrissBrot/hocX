@@ -56,6 +56,8 @@ Installationen aktualisieren können.
   löschen oder wiederherstellen, während gleichzeitig das Protokoll abgeschlossen wird, warten jetzt auf
   den Abschluss und werden danach wie bei einem abgeschlossenen Protokoll abgelehnt. Bisher konnten sie am
   Einfrieren vorbei schreiben.
+- Finanzen: ein Konto, das während einer Änderung der Vereinswährung angelegt wird, bekommt die neue
+  Währung statt der alten.
 
 
 ## [1.10.0] - 2026-12-01

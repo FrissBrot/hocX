@@ -118,7 +118,10 @@ class FinanceRepository:
 
     def create_account(self, db: Session, tenant_id: int, payload: FinanceAccountCreate) -> FinanceAccountRead:
         # Die Währung gilt für den ganzen Verein (tenant.finance_currency, Mandanten-Einstellungen)
-        currency = db.scalar(select(Tenant.finance_currency).where(Tenant.id == tenant_id)) or "CHF"
+        # FOR SHARE: eine gleichzeitige Währungsänderung (finance_settings.py, sperrt dieselbe Zeile)
+        # wird abgewartet bzw. wartet bis nach diesem Commit - sonst bliebe das neue Konto auf der
+        # alten Währung stehen.
+        currency = db.scalar(select(Tenant.finance_currency).where(Tenant.id == tenant_id).with_for_update(read=True)) or "CHF"
         account = FinanceAccount(
             tenant_id=tenant_id,
             name=payload.name,
