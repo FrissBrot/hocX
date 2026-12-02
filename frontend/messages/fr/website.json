@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "hocX – procès-verbaux, tâches et photos pour associations et organisations",
-    "description": "hocX décharge les associations, organisations de jeunesse, comités et commissions de la paperasse : rédiger le procès-verbal ensemble, tâches avec rappels, collecter photos et documents en toute sécurité, PDF avec vérification d’authenticité."
+    "description": "Tout le monde rédige en même temps, et le PDF est prêt à la fin de la séance. Procès-verbaux, tâches, caisse et photos pour associations et organisations, en un seul endroit."
   },
   "brand": {
     "home": "hocX – vers la page d’accueil"
@@ -12,23 +12,23 @@
     "audiences": "Pour qui",
     "security": "Sécurité",
     "pricing": "Tarifs",
-    "news": "Nouveau dans {version}",
     "login": "Se connecter",
     "tryFree": "Essayer {days} jours",
     "language": "Langue",
-    "comparison": "Comparaison",
-    "verify": "Authenticité"
+    "features": "Fonctions"
   },
   "hero": {
-    "announceLabel": "Nouveau dans hocX {version} : {title}",
-    "titleLead": "Moins de paperasse dans l’association.",
-    "titleEmphasis": "Plus de temps pour le bénévolat.",
-    "lead": "hocX est l’endroit commun du comité, de l’équipe de direction ou de la commission : le procès-verbal se rédige ensemble pendant la séance, les tâches rappellent d’elles-mêmes, photos et documents arrivent au bon endroit. Rien à installer, dans le navigateur et sur le téléphone.",
+    "titleLead": "De la séance au procès-verbal terminé.",
+    "titleEmphasis": "Sans retouches.",
+    "lead": "Tout le monde rédige en même temps. À la fin de la séance, le PDF est prêt et chaque tâche est chez la bonne personne.",
     "ctaPrimary": "Essai gratuit de {days} jours",
     "ctaSecondary": "Découvrir le produit",
     "bulletsLabel": "En bref",
     "bulletNoCard": "Sans carte de crédit",
-    "bulletEurope": "Fournisseur suisse, serveurs et sauvegardes dans l’UE"
+    "announceChip": "Nouveau",
+    "announce": "Interrogez vos procès-verbaux avec Claude",
+    "bulletProvider": "Prestataire suisse",
+    "bulletServer": "Serveurs dans l’UE"
   },
   "mock": {
     "url": "votre-societe.hocx.ch/proces-verbaux",
@@ -88,279 +88,21 @@
     "label": "Ils nous font confiance",
     "count": "Plus de {count} organisations travaillent avec hocX."
   },
-  "beforeAfter": {
-    "eyebrow": "Avant – après",
-    "title": "Ce qui change quand hocX met la main à la pâte.",
-    "lead": "Cinq situations que tout comité et toute équipe de direction connaissent – et à quoi elles ressemblent avec hocX.",
-    "before": "Jusqu’ici",
-    "after": "Avec hocX",
-    "items": {
-      "protocol": {
-        "title": "Le procès-verbal",
-        "before": "Le soir, quelqu’un retape les notes dans Word, les envoie par e-mail puis rassemble les corrections.",
-        "after": "Tout le monde écrit dans le même procès-verbal pendant la séance, même sur le téléphone. Un clic à la fin, et le PDF est prêt."
-      },
-      "todos": {
-        "title": "Les tâches",
-        "before": "Les tâches se perdent dans le chat de groupe. À la séance suivante, plus personne ne sait vraiment qui s’en charge.",
-        "after": "Chaque tâche a une personne responsable et un délai. hocX rappelle à temps par e-mail, et le tableau montre où ça bloque."
-      },
-      "fines": {
-        "title": "Absences et amendes",
-        "before": "La liste des absences vit dans un fichier Excel, et en fin d’année quelqu’un additionne les amendes à la main.",
-        "after": "Les présences sont saisies pendant la séance, les amendes naissent d’elles-mêmes selon votre tarif et arrivent dans la caisse lors de l’encaissement."
-      },
-      "photos": {
-        "title": "Photos et documents",
-        "before": "Les photos du camp sont sur vingt téléphones, inscriptions et justificatifs arrivent par e-mail, chat et sur papier.",
-        "after": "Les photos rejoignent le bon événement grâce à leur heure de prise de vue. Les documents arrivent dans la boîte de remise via un lien, sans que personne n’ait besoin d’un compte."
-      },
-      "handover": {
-        "title": "Changement de comité",
-        "before": "Le nouveau comité hérite d’une clé USB, de trois classeurs et d’identifiants que plus personne ne connaît.",
-        "after": "Procès-verbaux, décisions, listes et photos restent dans l’organisation. Les nouveaux reçoivent un rôle, ceux qui partent rendent leur accès – l’historique reste."
-      }
-    }
-  },
-  "board": {
-    "eyebrow": "Tableau des tâches",
-    "title": "Qui fait quoi et pour quand – d’un coup d’œil.",
-    "text": "À côté de la liste, le tableau montre toutes les tâches ouvertes classées par personne. Ce qui est en retard saute aux yeux. Si quelqu’un d’autre reprend, il suffit de glisser la carte vers la personne suivante.",
-    "point1": "Une colonne par personne, avec le nombre de ses tâches ouvertes",
-    "point2": "Glisser une carte vers une autre personne – et la tâche est réattribuée",
-    "point3": "Des délais en clair : « échéance aujourd’hui », « 3 jours de retard », « d’ici la prochaine séance »",
-    "point4": "Chaque tâche indique si elle vient d’un procès-verbal, d’un paquet de tâches ou d’une remise",
-    "mock": {
-      "title": "Tâches",
-      "viewList": "Liste",
-      "viewBoard": "Tableau",
-      "open": "{count} ouvertes",
-      "col1": "Anna M.",
-      "col2": "Luca K.",
-      "col3": "Reto B.",
-      "card1": "Préparer le rapport de caisse",
-      "card1Meta": "Paquet de tâches bouclement annuel",
-      "card1Due": "d’ici le 01.12.",
-      "card2": "Envoyer l’invitation à l’AG",
-      "card2Meta": "Du point 6",
-      "card2Due": "échéance aujourd’hui",
-      "card3": "Demander une offre pour la salle",
-      "card3Meta": "Du point 4",
-      "card3Due": "prochaine séance",
-      "card4": "Contrôler le matériel du camp",
-      "card4Meta": "Paquet de tâches camp d’été",
-      "card4Due": "2 jours de retard",
-      "card5": "Rassembler les rapports annuels",
-      "card5Meta": "Boîte de remise · 14 sur 18",
-      "card5Due": "avec remise",
-      "card6": "Trier les photos du camp",
-      "card6Meta": "Du point 5",
-      "card6Due": "d’ici le 15.09.",
-      "hint": "Glisser une carte vers une autre personne pour réattribuer la tâche."
-    }
-  },
-  "automation": {
-    "eyebrow": "Fait automatiquement",
-    "title": "La routine qui tourne toute seule.",
-    "lead": "Configuré une fois, hocX s’en occupe – à chaque séance, chaque année. Vous gardez la vue d’ensemble et décidez de ce qui s’applique.",
-    "when": "Quand",
-    "then": "alors",
-    "availableFrom": "Inclus dès {plan}",
-    "addon": "Disponible en option",
-    "items": {
-      "protocol": {
-        "title": "Le procès-verbal se remplit tout seul",
-        "when": "vous créez une séance,",
-        "then": "les prochains rendez-vous, les tâches ouvertes, le solde du compte et la liste de présence y figurent déjà."
-      },
-      "packages": {
-        "title": "Paquets de tâches",
-        "when": "une nouvelle année d’activité commence,",
-        "then": "les tâches récurrentes comme le bouclement annuel ou la préparation du camp sont créées – réparties selon votre liste des charges."
-      },
-      "reminders": {
-        "title": "Rappels par e-mail",
-        "when": "une échéance approche,",
-        "then": "la personne responsable reçoit un e-mail trois jours avant, et un autre en cas de retard. Les nouvelles tâches arrivent groupées."
-      },
-      "attendanceFines": {
-        "title": "Amendes selon les présences",
-        "when": "quelqu’un arrive en retard ou est absent sans excuse,",
-        "then": "l’amende naît selon votre tarif. hocX comptabilise les amendes encaissées directement sur le compte des amendes."
-      },
-      "todoFines": {
-        "title": "Amendes pour tâches en souffrance",
-        "when": "une tâche avec amende arrive bientôt à échéance,",
-        "then": "l’avertissement « amende imminente » arrive trois jours avant, et en cas de retard l’amende selon vos règles."
-      },
-      "calendar": {
-        "title": "Calendrier et Rappels Apple",
-        "when": "un rendez-vous change,",
-        "then": "l’abonnement dans Apple Calendrier, Google Agenda ou Outlook se met à jour tout seul. Les tâches apparaissent aussi comme liste dans Rappels d’Apple."
-      },
-      "holidays": {
-        "title": "Jours fériés et vacances scolaires",
-        "when": "vous planifiez l’année,",
-        "then": "les jours fériés et vacances scolaires de votre canton sont déjà dans le calendrier – personne ne place une séance pendant les vacances par erreur."
-      },
-      "ecamp": {
-        "title": "Programme de camp depuis eCamp",
-        "when": "le programme dans eCamp est prêt ou change,",
-        "then": "hocX récupère les activités automatiquement ou en un clic."
-      },
-      "photos": {
-        "title": "Les photos au bon endroit",
-        "when": "des centaines de photos sont téléversées après le camp,",
-        "then": "chaque photo rejoint le bon événement et l’activité correspondante grâce à son heure de prise de vue. Plus besoin de trier à la main."
-      }
-    }
-  },
-  "year": {
-    "eyebrow": "Une année avec hocX",
-    "title": "Voici à quoi ressemble votre année associative avec hocX.",
-    "lead": "Un exemple tiré d’une organisation de jeunesse. Pour les comités et commissions, c’est très semblable, avec moins de feux de camp.",
-    "steps": {
-      "start": {
-        "when": "Août",
-        "title": "L’année d’activité commence",
-        "text": "Les paquets de tâches créent les charges de chacun, jours fériés et vacances scolaires sont dans le calendrier, et tout le monde s’abonne aux rendez-vous sur son téléphone."
-      },
-      "meetings": {
-        "when": "Chaque mois",
-        "title": "Séance de direction",
-        "text": "Le procès-verbal est préparé, tout le monde écrit, les présences sont saisies. Après la séance, le PDF est prêt et les tâches sont attribuées."
-      },
-      "collect": {
-        "when": "Printemps",
-        "title": "Inscriptions et documents",
-        "text": "Parents et participants déposent formulaires et justificatifs via la boîte de remise, sans compte. Vous voyez à tout moment ce qui est déjà arrivé."
-      },
-      "camp": {
-        "when": "Été",
-        "title": "Le camp",
-        "text": "Le programme vient d’eCamp, les photos se classent par activité. Vous partagez des albums choisis par un lien que vous pouvez révoquer à tout moment."
-      },
-      "closing": {
-        "when": "Fin d’année",
-        "title": "Le bouclement",
-        "text": "Caisse, amendes et présences sont saisies toute l’année. Le rapport annuel est produit en PDF – avec vérification d’authenticité."
-      },
-      "handover": {
-        "when": "Assemblée générale",
-        "title": "Passation à la nouvelle équipe",
-        "text": "Le procès-verbal de l’élection part à la banque, qui peut vérifier elle-même qu’il est authentique. Les nouveaux reçoivent leur rôle, tout l’historique reste."
-      }
-    }
-  },
-  "submissions": {
-    "eyebrow": "Boîte de remise",
-    "title": "Collecter documents et photos – sans comptes et sans chaos.",
-    "text": "Vous envoyez un lien, les autres téléversent. Parents, membres, responsables ou partenaires : personne n’a besoin d’un compte, personne ne doit donner son nom ou son adresse e-mail. Vous voyez d’un coup d’œil ce qui est arrivé et ce qui manque encore.",
-    "availableFrom": "Inclus dès {plan}",
-    "addon": "Disponible en option",
-    "point1": "Chaque fichier est contrôlé contre les virus avant que quiconque dans votre organisation ne le voie",
-    "point2": "hocX retire la localisation des photos, sauf si la personne choisit expressément de l’envoyer",
-    "point3": "Protection anti-spam sans cookies et sans suivi",
-    "point4": "Le lien expire après le délai",
-    "point5": "Une remise termine automatiquement la tâche correspondante",
-    "step1Title": "Créer un lien",
-    "step1Text": "Un lien par demande, par exemple « Photos du camp » ou « Rapport annuel », avec un délai et les types de fichiers autorisés.",
-    "step2Title": "Téléverser sans compte",
-    "step2Text": "Dans le navigateur ou sur le téléphone : glisser ou choisir simplement photos, PDF et documents Office.",
-    "step3Title": "hocX contrôle",
-    "step3Text": "Contrôle antivirus, format autorisé, localisation retirée des photos. Ce n’est qu’ensuite qu’un fichier est classé.",
-    "step4Title": "Classé, terminé",
-    "step4Text": "Les fichiers sont dans la bonne demande, la tâche correspondante est terminée, et après le délai le lien est fermé.",
-    "mock": {
-      "url": "remise.votre-organisation.ch/photos-camp",
-      "org": "Votre organisation",
-      "title": "Photos du camp d’été",
-      "meta": "Délai 31.08. · Photos et vidéos",
-      "drop": "Glisser les fichiers ici ou choisir",
-      "file1": "Randonnee_lac.jpg",
-      "file1Status": "Sans localisation",
-      "file2": "Feu_de_camp.zip",
-      "file2Status": "Contrôle antivirus",
-      "file3": "Inscription_camp.pdf",
-      "file3Status": "Contrôlé",
-      "received": "Reçus",
-      "receivedValue": "14 / 18",
-      "todoDone": "Tâche terminée",
-      "todoDoneText": "La remise du groupe Renards a automatiquement terminé la tâche « Rassembler les photos du camp »."
-    }
-  },
-  "verify": {
-    "eyebrow": "Vérification d’authenticité",
-    "title": "Chaque PDF peut être vérifié – par tout le monde, sans compte.",
-    "text": "Un procès-verbal part à la commune, à la banque ou au conseil de fondation. Qui le reçoit peut vérifier lui-même qu’il provient bien de votre organisation et n’a pas été modifié depuis.",
-    "how1Title": "À la création",
-    "how1Text": "hocX donne à chaque PDF son propre identifiant de document et retient une empreinte numérique du fichier final. Par défaut, un code QR et un court lien de vérification figurent à la fin du document.",
-    "how2Title": "À la vérification",
-    "how2Text": "Qui a reçu le PDF scanne le code QR ou ouvre la page de vérification et y dépose le fichier. L’empreinte est calculée dans son propre navigateur – le document lui-même n’est pas téléversé.",
-    "how3Title": "Le résultat",
-    "how3Text": "hocX compare l’empreinte avec tous les documents jamais créés avec hocX et indique aussitôt si le fichier est l’original inchangé.",
-    "open": "Ouvrir la page de vérification →",
-    "resultsTitle": "Ce qu’affiche la page de vérification",
-    "resultsLead": "C’est le fichier lui-même qui est vérifié, jusqu’au dernier caractère. Même un PDF réenregistré n’est plus l’original – hocX indique alors précisément ce qui diffère.",
-    "results": {
-      "original": {
-        "label": "Original",
-        "text": "Le fichier est une copie inchangée. S’y ajoutent date de création, type de document, titre, version et si le procès-verbal était terminé ou encore un brouillon à sa création."
-      },
-      "resaved": {
-        "label": "Réenregistré",
-        "text": "Le fichier a été réenregistré, par exemple sur un téléphone ou avec « Imprimer en PDF ». Le texte de toutes les pages correspond toutefois à l’original."
-      },
-      "modified": {
-        "label": "Modifié",
-        "text": "La page de vérification indique les pages qui diffèrent de l’original ou signale un nombre de pages différent."
-      },
-      "newer": {
-        "label": "Version plus récente",
-        "text": "S’il existe entre-temps une version plus récente du procès-verbal, c’est indiqué – si votre organisation l’autorise."
-      },
-      "notFound": {
-        "label": "Introuvable",
-        "text": "Le fichier ne provient pas de hocX ou ne peut plus être associé à aucun document."
-      }
-    },
-    "trust1": "Le nom et le logo de votre organisation n’apparaissent sur la page de vérification que si vous l’autorisez",
-    "trust2": "Badge « Organisation vérifiée » dès que hocX a confirmé que le compte appartient bien à votre organisation",
-    "trust3": "Si vous le souhaitez, votre propre adresse de vérification, par exemple verifier.votre-organisation.ch",
-    "trust4": "Pour tous les PDF de hocX : procès-verbaux, ordres du jour, listes de présence, rapports financiers et annuels. Lors de la vérification, hocX n’enregistre ni le fichier ni son empreinte",
-    "availableFrom": "Inclus dès {plan}",
-    "addon": "Disponible en option",
-    "honest": "Bon à savoir : seul le fichier inchangé compte comme original. Transmettez donc les procès-verbaux en PDF, pas en version imprimée ou scannée. La vérification ne remplace pas une signature, mais montre de manière fiable si un PDF provient tel quel de hocX.",
-    "mock": {
-      "org": "Votre organisation",
-      "page": "Page 4",
-      "noteTitle": "Vérifier l’authenticité",
-      "noteUrl": "verifier.votre-organisation.ch",
-      "noteId": "ID 7F3A-91C2",
-      "resultChip": "Original",
-      "verifiedBadge": "Organisation vérifiée",
-      "resultTitle": "Ce fichier est authentique et inchangé.",
-      "resultText": "Créé le 14.03. dans le compte hocX de « Votre organisation ».",
-      "fieldType": "Type de document",
-      "fieldTypeValue": "Procès-verbal",
-      "fieldTitle": "Titre",
-      "fieldTitleValue": "Assemblée générale",
-      "fieldStatus": "Statut à la création",
-      "fieldStatusValue": "Terminé",
-      "fieldVersion": "Version",
-      "fieldVersionValue": "1",
-      "fieldCreated": "Créé",
-      "fieldCreatedValue": "14.03.",
-      "modifiedChip": "Modifié",
-      "modifiedText": "Autre fichier vérifié : la page 3 diffère de l’original."
-    }
+  "facts": {
+    "label": "En bref",
+    "placeTitle": "Un seul endroit au lieu de cinq",
+    "placeText": "Procès-verbal, tâches, caisse, photos",
+    "trialTitle": "{days} jours gratuits",
+    "trialText": "Sans carte de crédit",
+    "serverTitle": "Serveurs dans l’UE",
+    "serverText": "Prestataire suisse",
+    "languagesTitle": "{count, plural, one {En # langue} other {En # langues}}"
   },
   "steps": {
     "title": "Une séance, trois phases. hocX vous accompagne dans chacune.",
-    "lead": "Le modèle définit ce qui figure dans chaque procès-verbal. hocX remplit le reste lui-même : prochains rendez-vous, tâches ouvertes, solde du compte et présences.",
     "step1Label": "01 — Avant",
     "step1Title": "Procès-verbal à partir du modèle",
-    "step1Text": "Points de l’ordre du jour, rendez-vous et tâches ouvertes de la dernière séance sont déjà là. Les textes peuvent être repris de la dernière séance.",
+    "step1Text": "Les points de l’ordre du jour, les tâches ouvertes et les rendez-vous sont déjà là.",
     "step1Template": "Modèle « Séance du comité »",
     "step1Blocks": "7 blocs",
     "step1Todos": "Tâches ouvertes",
@@ -369,13 +111,13 @@
     "step1Balance": "Solde",
     "step2Label": "02 — Pendant",
     "step2Title": "Rédiger ensemble en direct",
-    "step2Text": "Plusieurs personnes écrivent en même temps, aussi sur le téléphone. Saisir les présences, consigner les décisions, attribuer les tâches directement dans le point.",
+    "step2Text": "Tout le monde rédige en même temps, aussi sur le téléphone.",
     "step2Live1": "Anna écrit dans <strong>3 · Finances</strong>",
     "step2Live2": "Luca est sur <strong>4 · Jubilé</strong>",
     "step2Live3": "Reto saisit les présences",
     "step3Label": "03 — Après",
     "step3Title": "PDF prêt, tâches distribuées",
-    "step3Text": "Un clic crée le document final. Les tâches partent par e-mail aux responsables.",
+    "step3Text": "Un clic, et le PDF est prêt. Les tâches partent par e-mail aux responsables.",
     "step3Cover": "Procès-verbal séance du comité",
     "step3Org": "Votre organisation",
     "step3Pdf": "PDF créé",
@@ -384,57 +126,145 @@
     "step3Sent": "distribuées",
     "step3Version": "Version 1"
   },
+  "why": {
+    "eyebrow": "Pourquoi hocX",
+    "title": "Cinq outils en moins. Un seul endroit pour tout.",
+    "today": "Aujourd’hui",
+    "todayLabel": "Aujourd’hui : procès-verbal dans Word, corrections par e-mail, tâches dans le chat de groupe, caisse dans Excel, photos sur de nombreux téléphones.",
+    "withHocx": "Avec hocX",
+    "connected": "Tout est relié",
+    "chaos": {
+      "word": {
+        "app": "Word",
+        "text": "PV_AG_final_v3_NOUVEAU.docx"
+      },
+      "mail": {
+        "app": "E-mail",
+        "text": "« Quelqu’un a encore des corrections ? »"
+      },
+      "chat": {
+        "app": "Chat de groupe",
+        "text": "« Qui devait commander les tentes ? »"
+      },
+      "excel": {
+        "app": "Excel",
+        "text": "Caisse_2026_Anna.xlsx"
+      },
+      "photos": {
+        "app": "Photos",
+        "text": "Photos du camp sur 12 téléphones"
+      }
+    },
+    "calm": {
+      "protocol": {
+        "title": "Procès-verbal",
+        "text": "Prêt en PDF le soir même",
+        "status": "Terminé"
+      },
+      "todos": {
+        "title": "Tâches",
+        "text": "Avec responsable et délai",
+        "status": "5 ouvertes"
+      },
+      "events": {
+        "title": "Rendez-vous",
+        "text": "Dans le calendrier du téléphone",
+        "status": "Synchronisé"
+      },
+      "finance": {
+        "title": "Caisse",
+        "text": "Solde directement dans le procès-verbal",
+        "status": "CHF 12 480"
+      },
+      "photos": {
+        "title": "Photos",
+        "text": "Triées par événement et activité",
+        "status": "412"
+      }
+    }
+  },
+  "pricing": {
+    "eyebrow": "Tarifs",
+    "title": "Des prix équitables qui évoluent avec vous.",
+    "note": "En CHF, hors TVA. {days} jours d’essai gratuit, sans carte de crédit.",
+    "intervalLabel": "Période de facturation",
+    "monthly": "Mensuel",
+    "yearly": "Annuel",
+    "monthsFree": "{count, plural, one {# mois offert} other {# mois offerts}}",
+    "savePercent": "Jusqu’à {percent} % d’économie",
+    "perMonth": "/ mois",
+    "perYear": "/ an",
+    "onRequest": "Sur demande",
+    "featured": "Le plus populaire",
+    "everythingFrom": "Tout de {plan}",
+    "usersUpTo": "{count, plural, one {# utilisateur} other {Jusqu’à # utilisateurs}}",
+    "usersUnlimited": "Utilisateurs illimités",
+    "storageGb": "{gb} Go de stockage",
+    "storageUnlimited": "Stockage illimité",
+    "ctaFeatured": "Essayer {days} jours",
+    "ctaDefault": "Commencer avec {plan}",
+    "mailSubject": "Demande hocX {plan}",
+    "empty": "Les prix actuels ne sont pas disponibles pour le moment. Veuillez réessayer plus tard.",
+    "storagePackages": "Du stockage supplémentaire peut être ajouté sous forme de forfait.",
+    "compareLink": "Comparer toutes les fonctions →",
+    "perMonthEquivalent": "soit {price} par mois",
+    "orYearly": "ou {price} par an",
+    "loginsOnly": "Seules les personnes disposant d’un login comptent dans la limite d’utilisateurs. Vous saisissez sans limite les membres sans login."
+  },
   "tour": {
     "eyebrow": "Produit",
-    "title": "Tout ce qui est sinon dispersé entre Word, Excel, e-mails et chats.",
+    "title": "Tout ce qu’un comité ou une direction répartit sinon sur cinq outils.",
     "tabsLabel": "Domaines du produit",
     "availableFrom": "Inclus dès {plan}",
     "addon": "Disponible en option",
     "tabs": {
       "protocol": {
         "label": "Procès-verbal",
-        "title": "Un procès-verbal que tous rédigent en même temps.",
-        "text": "Vous voyez qui écrit où, et chaque modification est enregistrée aussitôt. Si deux personnes modifient la même entrée, hocX demande au lieu d’écraser en silence.",
-        "point1": "Prendre le procès-verbal en direct sur l’ordinateur ou le téléphone",
-        "point2": "Chaque bloc indique qui l’a modifié en dernier",
-        "point3": "Modèles avec des blocs pour texte, tableaux, listes, présences et solde du compte",
-        "point4": "À la clôture, hocX montre ce qui s’écarte du modèle"
+        "title": "Un procès-verbal que tout le monde rédige en même temps.",
+        "text": "Chaque modification est enregistrée aussitôt. Si deux personnes modifient la même chose, hocX demande.",
+        "point1": "Rédiger sur l’ordinateur et sur le téléphone",
+        "point2": "Les modèles donnent la structure",
+        "point3": "Rendez-vous, tâches et solde s’ajoutent d’eux-mêmes"
       },
       "todos": {
         "label": "Tâches",
-        "title": "Des tâches qui savent d’où elles viennent.",
-        "text": "Chaque tâche du procès-verbal sait de quel point elle vient, qui en est responsable et pour quand – y compris « d’ici la prochaine séance ». Vous regroupez les tâches récurrentes dans des paquets de tâches.",
-        "point1": "E-mail récapitulatif pour les nouvelles tâches, rappel peu avant l’échéance",
-        "point2": "Les paquets de tâches créent des tâches par rendez-vous ou chaque année",
-        "point3": "Amendes facultatives pour les tâches en retard, selon votre propre tarif",
-        "point4": "Sous forme de liste propre dans Rappels d’Apple sur iPhone, iPad et Mac"
+        "title": "Qui fait quoi et pour quand, d’un coup d’œil.",
+        "text": "Chaque tâche a une personne responsable et un délai. hocX rappelle à temps.",
+        "point1": "E-mail trois jours avant le délai",
+        "point2": "Tâches récurrentes réparties automatiquement chaque année",
+        "point3": "Sur demande, une amende quand quelque chose traîne"
       },
       "photos": {
         "label": "Photos",
-        "title": "Des milliers de photos et de vidéos, et l’on trouve quand même la bonne.",
-        "text": "Les photos rejoignent le bon événement selon leur heure de prise de vue et, automatiquement, l’activité correspondante la plus courte. Les vidéos se lisent directement dans la galerie. La recherche trouve tout par tags, albums, rendez-vous et lieux.",
-        "point1": "Envoyer et lire des vidéos jusqu’à 1 Go, y compris depuis l’iPhone",
-        "point2": "Activités depuis eCamp, saisies à la main ou depuis un tableau – les photos sont attribuées sans demander",
-        "point3": "Noms de lieux tirés de la localisation de la photo, déterminés sur notre propre serveur",
-        "point4": "Partager des albums avec des organisations partenaires"
+        "title": "Des centaines de photos de camp, et toujours vite la bonne.",
+        "text": "Les photos se rangent au bon événement grâce à l’heure de prise de vue.",
+        "point1": "Programme depuis eCamp : les photos arrivent à la bonne activité",
+        "point2": "Aussi des vidéos, directement depuis le téléphone",
+        "point3": "Partager des albums par lien et révoquer à tout moment"
       },
       "documents": {
         "label": "Documents",
-        "title": "Des procès-verbaux à votre image.",
-        "text": "Dans Document Studio, l’espace de mise en page de hocX, vous définissez couleurs, polices, en-tête et pied de page, page de titre et table des matières et voyez le résultat aussitôt.",
-        "point1": "Modèles pour procès-verbaux et listes",
-        "point2": "Logo, couleurs et polices de votre organisation dans chaque PDF",
-        "point3": "Chaque PDF avec un code QR pour la vérification d’authenticité",
-        "point4": "Tableaux en Excel, rendez-vous en fichier de calendrier"
+        "title": "L’authenticité de chaque PDF peut être vérifiée.",
+        "text": "Qui reçoit votre procès-verbal, la banque par exemple, vérifie lui-même qu’il est authentique et inchangé.",
+        "point1": "Logo, couleurs et polices de votre organisation",
+        "point2": "Code QR à la fin de chaque PDF",
+        "point3": "Vérifier sans compte, le fichier reste chez la personne qui vérifie"
       },
       "import": {
         "label": "Import",
-        "title": "Reprendre vos archives, sans tout retaper.",
-        "text": "Un assistant reprend des dossiers entiers depuis le cloud ou votre propre ordinateur. hocX reconnaît les anciens procès-verbaux Word comme procès-verbaux, avec tableaux, présences et rendez-vous.",
-        "point1": "OneDrive, SharePoint, Google Drive, Google Photos, Dropbox",
-        "point2": "kDrive, Nextcloud et d’autres stockages en ligne",
-        "point3": "Aperçu avec règles avant l’import, rapport après",
-        "point4": "E-mail dès qu’un gros import est terminé"
+        "title": "Reprendre les anciens procès-verbaux au lieu de les retaper.",
+        "text": "Un assistant reprend des dossiers entiers. hocX reconnaît les anciens procès-verbaux Word comme procès-verbaux.",
+        "point1": "Depuis OneDrive, Google Drive, Dropbox et d’autres stockages en ligne",
+        "point2": "Aperçu avant toute reprise",
+        "point3": "E-mail dès qu’une grande importation est terminée"
+      },
+      "submissions": {
+        "label": "Boîte de dépôt",
+        "title": "Collecter des documents sans que personne n’ait besoin d’un compte.",
+        "text": "Vous envoyez un lien, les autres téléversent. Vous voyez ce qui manque encore.",
+        "point1": "Chaque fichier est d’abord contrôlé contre les virus",
+        "point2": "La localisation est retirée des photos",
+        "point3": "Un dépôt règle automatiquement la tâche correspondante"
       }
     },
     "mock": {
@@ -520,303 +350,204 @@
       "sourceZipName": "ZIP ou dossier",
       "sourceWordName": "Procès-verbaux Word",
       "video": "Vidéo · 0:42",
-      "remindersChip": "Rappels d’Apple",
-      "remindersText": "Vos tâches dans une liste propre sur iPhone, iPad et Mac"
-    }
+      "submission": {
+        "url": "remise.votre-organisation.ch/photos-camp",
+        "org": "Votre organisation",
+        "title": "Photos du camp d’été",
+        "meta": "Délai 31.08. · Photos et vidéos",
+        "drop": "Glisser les fichiers ici ou choisir",
+        "file1": "Randonnee_lac.jpg",
+        "file1Status": "Sans localisation",
+        "file2": "Feu_de_camp.zip",
+        "file2Status": "Contrôle antivirus",
+        "file3": "Inscription_camp.pdf",
+        "file3Status": "Contrôlé",
+        "received": "Reçus",
+        "receivedValue": "14 / 18",
+        "todoDone": "Tâche terminée",
+        "todoDoneText": "La remise du groupe Renards a automatiquement terminé la tâche « Rassembler les photos du camp »."
+      }
+    },
+    "verifyLink": "Ouvrir la page de vérification →"
   },
-  "more": {
-    "title": "Et tout ce qui, sinon, reste en suspens au quotidien.",
-    "lead": "Les fonctions de base sont incluses dans chaque abonnement et s’articulent entre elles. Ce qui n’est inclus qu’à partir d’un abonnement donné est indiqué.",
-    "items": {
-      "events": {
-        "title": "Rendez-vous",
-        "text": "Regroupés par tags, annulés en un clic et disponibles en abonnement de calendrier pour Outlook, Apple et Google, au besoin uniquement avec certains tags. Les jours fériés et vacances scolaires de votre canton s’ajoutent automatiquement."
-      },
-      "attendance": {
-        "title": "Présences",
-        "text": "Saisies par séance, avec excuses et statistiques sur toute l’année."
-      },
-      "finance": {
-        "title": "Caisse",
-        "text": "Comptes, transactions et un solde qui apparaît directement dans le procès-verbal."
-      },
-      "lists": {
-        "title": "Listes",
-        "text": "Listes de membres, tâches, matériel – avec les colonnes que vous définissez."
-      },
-      "search": {
-        "title": "Recherche",
-        "text": "{shortcut} trouve procès-verbaux, tâches, fichiers et listes, synonymes compris."
-      },
-      "roles": {
-        "title": "Rôles",
-        "text": "Quatre rôles standard – ou vos propres rôles avec exactement les droits nécessaires."
-      },
-      "mobile": {
-        "title": "En déplacement",
-        "text": "Comme app sur l’écran d’accueil, avec un éditeur dédié pour les séances sur téléphone."
-      },
-      "accessibility": {
-        "title": "Utilisable au clavier",
-        "text": "Tout s’utilise sans souris, avec un focus visible et un aperçu de tous les raccourcis clavier (touche « ? »)."
-      },
-      "languages": {
-        "title": "Langues",
-        "text": "{languages} – chacun dans sa propre langue."
-      },
-      "domain": {
-        "title": "Domaine propre",
-        "text": "hocX à votre adresse, par exemple pv.votre-organisation.ch."
-      },
-      "export": {
-        "title": "Export complet",
-        "text": "Toutes les données de votre organisation à tout moment en fichier, sans passer par le support."
+  "everyday": {
+    "eyebrow": "Au quotidien",
+    "title": "Aussi entre les séances.",
+    "availableFrom": "Inclus dès {plan}",
+    "addon": "Disponible en option",
+    "calendar": {
+      "label": "Rendez-vous & tâches",
+      "title": "Rendez-vous et tâches directement dans le calendrier du téléphone.",
+      "text": "Vos rendez-vous et tâches apparaissent dans votre calendrier, sur iPhone, Android ou dans Outlook.",
+      "point1": "Configuré en quelques étapes, avec instructions",
+      "point2": "Si un rendez-vous change, il change aussi sur le téléphone",
+      "point3": "Cocher les tâches directement sur le téléphone, si vous le souhaitez",
+      "mock": {
+        "time": "9:41",
+        "weekday": "Samedi",
+        "date": "19 décembre",
+        "event1": "Noël en forêt",
+        "event1Meta": "17:00 – 21:00 · hocX – Rendez-vous",
+        "event2": "Séance des responsables",
+        "event2Meta": "Ve 15.01. · 19:30 · hocX – Rendez-vous",
+        "event3": "Anniversaire de Mia",
+        "event3Meta": "Toute la journée · Privé",
+        "reminders": "Rappels · hocX – Tâches",
+        "todo1": "Commander les tentes",
+        "todo1Due": "Échéance 31.01.",
+        "todo2": "Envoyer l’invitation",
+        "todo2Due": "Échéance aujourd’hui",
+        "todo3": "Relire le procès-verbal",
+        "todo3Due": "Terminé",
+        "setupTitle": "Configurer l’iPhone",
+        "setup1": "Charger le profil",
+        "setup2": "Ouvrir dans Réglages",
+        "setup3": "Installer",
+        "setup4": "Terminé",
+        "connected": "Connecté · rendez-vous et tâches"
+      }
+    },
+    "cash": {
+      "label": "Caisse & amendes",
+      "title": "La caisse qui figure déjà dans le procès-verbal.",
+      "text": "Comptes et écritures en un seul endroit. Le solde apparaît de lui-même dans le prochain procès-verbal.",
+      "point1": "Amendes pour absences et tâches en retard, selon votre tarif",
+      "point1Attendance": "Amendes pour absences, selon votre tarif",
+      "point2": "Les amendes encaissées arrivent directement dans la caisse",
+      "point3": "Solde et variation depuis la dernière séance dans le procès-verbal",
+      "mock": {
+        "balance": "Solde",
+        "balanceValue": "12 480",
+        "balanceSub": "CHF · compte de l’association",
+        "delta": "Depuis la dernière séance",
+        "deltaValue": "+ 1 920",
+        "deltaSub": "CHF · 3 écritures",
+        "fines": "Amendes ouvertes",
+        "finesValue": "35",
+        "finesSub": "CHF · 4 personnes",
+        "ledger": "Écritures · compte de l’association",
+        "add": "+ Saisir une écriture",
+        "row1Date": "02.08.",
+        "row1Text": "Cotisations juillet",
+        "row1Amount": "+ 2 400.00",
+        "row2Date": "05.08.",
+        "row2Text": "Sponsoring imprimerie",
+        "row2Amount": "+ 300.00",
+        "row3Date": "09.08.",
+        "row3Text": "Location de salle",
+        "row3Amount": "− 780.00",
+        "row4Date": "14.08.",
+        "row4Text": "Amende · tâche en retard",
+        "row4Amount": "+ 10.00",
+        "fineTag": "Amende"
+      }
+    },
+    "claude": {
+      "label": "Claude",
+      "title": "Interrogez vos procès-verbaux au lieu de les parcourir.",
+      "text": "Posez vos questions à Claude avec vos propres mots. Claude ne voit que ce que vous autorisez.",
+      "point1": "Lecture seule : Claude ne peut rien modifier ni supprimer",
+      "point2": "Les noms sont masqués par défaut",
+      "point3": "Votre organisation l’active, vous pouvez y mettre fin à tout moment",
+      "mock": {
+        "question": "Qu’a décidé le comité cette année au sujet du jubilé, et qu’est-ce qui reste ouvert ?",
+        "answer": "En août, le comité a approuvé un budget de <strong>CHF 3 000</strong> pour le jubilé. La tâche <strong>« Demander une offre pour la salle »</strong> est encore ouverte.",
+        "connection": "Connexion « Comité – rétrospective annuelle »",
+        "connectionMeta": "Lecture seule · procès-verbaux et tâches · noms masqués",
+        "revocable": "Révocable à tout moment"
       }
     }
   },
-  "claude": {
-    "eyebrow": "Accès Claude",
-    "title": "Utiliser les données de l’organisation avec Claude.",
-    "text": "Interrogez votre propre Claude, avec vos propres mots, sur les procès-verbaux clôturés, les tâches, les événements, les photos, les fichiers et les dépôts de votre organisation – selon ce que votre organisation autorise. Les noms des personnes sont masqués par défaut, les photos arrivent sans lieu ni données de l’appareil.",
-    "availableFrom": "Inclus dès {plan}",
-    "addon": "Disponible en option",
-    "point1": "Lecture seule : Claude ne peut rien modifier ni supprimer dans hocX",
-    "point2": "Au plus avec vos propres droits de lecture dans hocX ; les brouillons, les finances et les amendes n’en font jamais partie",
-    "point3": "Chaque connexion se limite à des domaines, modèles, une période, des albums, fichiers, dépôts et tags, avec un aperçu de ce que Claude voit",
-    "point4": "Révocable à tout moment. L’organisation active l’accès, voit toutes les connexions et peut y mettre fin",
-    "mock": {
-      "connected": "hocX connecté",
-      "readOnly": "Lecture seule",
-      "question1": "Qu’a décidé le comité au sujet de l’anniversaire ?",
-      "answer1": "Selon le procès-verbal de la séance du comité du 12 août, l’anniversaire sera fêté le 12 juin. Person 1 demandera deux offres pour la salle d’ici la prochaine séance.",
-      "source1": "Source : procès-verbal de la séance du comité d’août · noms masqués",
-      "moreQuestions": "Autres exemples de questions",
-      "question2": "Résume les décisions des trois dernières séances du comité.",
-      "question3": "Montre-moi les photos de la randonnée au lac de montagne.",
-      "factAreas": "Domaines",
-      "factAreasValue": "Procès-verbaux, tâches, photos",
-      "factNames": "Noms",
-      "factNamesValue": "Masqués",
-      "factExpiry": "Valable jusqu’au",
-      "factExpiryValue": "31.03. · révocable"
+  "more": {
+    "title": "Et bien plus, dans chaque abonnement.",
+    "items": {
+      "events": {
+        "title": "Rendez-vous",
+        "text": "Avec les jours fériés et vacances scolaires de votre canton"
+      },
+      "attendance": {
+        "title": "Présences",
+        "text": "Saisies par séance, avec un aperçu annuel"
+      },
+      "lists": {
+        "title": "Listes",
+        "text": "Membres, charges, matériel"
+      },
+      "search": {
+        "title": "Recherche",
+        "text": "Trouve tout, même avec d’autres mots"
+      },
+      "roles": {
+        "title": "Rôles",
+        "text": "Chaque personne voit ce dont elle a besoin"
+      },
+      "mobile": {
+        "title": "Sur le téléphone",
+        "text": "Comme app sur l’écran d’accueil"
+      },
+      "languages": {
+        "title": "Langues"
+      },
+      "export": {
+        "title": "Emporter ses données",
+        "text": "Tout exporter à tout moment"
+      }
     }
-  },
-  "news": {
-    "eyebrow": "Nouveau dans hocX {version}",
-    "title": "Ce qui a changé ces dernières semaines.",
-    "lead": "hocX paraît à intervalles rapprochés. Voici les nouvelles fonctions de chaque version.",
-    "all": "Toutes les nouveautés →",
-    "version": "hocX {version}",
-    "listLabel": "Nouvelles fonctions des dernières versions"
-  },
-  "changes": {
-    "metaTitle": "Nouveautés – hocX",
-    "metaDescription": "Les nouvelles fonctions de hocX, version par version.",
-    "eyebrow": "Nouveautés",
-    "title": "Nouvelles fonctions dans hocX",
-    "lead": "Chaque version de fonctionnalités avec un bref résumé. Les corrections paraissent en continu et ne sont pas détaillées ici.",
-    "version": "hocX {version}",
-    "empty": "Pas encore de nouveautés.",
-    "back": "Retour à la page d’accueil"
   },
   "audiences": {
     "eyebrow": "Pour qui",
-    "title": "Pour toutes celles et ceux qui se réunissent régulièrement et ont ensuite des choses à faire.",
-    "typical": "Typiquement :",
+    "title": "Pour toutes celles et ceux qui se réunissent régulièrement.",
     "items": {
       "boards": {
-        "title": "Associations & fédérations",
-        "text": "De la société de gym à la fédération faîtière : préparer les séances, consigner les décisions, suivre les tâches – au fil des mandats.",
-        "example": "Séance de comité chaque mois, assemblée générale une fois par an.",
-        "use1": "Procès-verbal de la séance de comité prêt le soir même",
-        "use2": "Saisir tous les membres – seules les personnes avec accès comptent dans la limite d’utilisateurs",
-        "use3": "Procès-verbal d’élection de l’AG avec vérification d’authenticité pour la banque"
+        "title": "Comités & fédérations",
+        "text": "Préparer les séances, consigner les décisions, suivre les tâches."
       },
       "youth": {
         "title": "Organisations de jeunesse",
-        "text": "Pour fédérations de jeunesse, groupes de jeunes et équipes de camp : séances de direction, événements et camps avec photos, remises et programme depuis eCamp.",
-        "example": "Séance des responsables toutes les deux semaines, camp d’été avec 400 photos.",
-        "use1": "Charges et tâches du camp réparties automatiquement chaque année",
-        "use2": "Photos du camp triées par activité, photos de la boîte de remise sans localisation",
-        "use3": "Saisir tous les participants, même sans accès – seules les personnes avec accès comptent dans la limite d’utilisateurs"
+        "text": "Séances de responsables et camps, avec photos et programme depuis eCamp."
       },
       "companies": {
         "title": "Entreprises & PME",
-        "text": "Direction et équipes rédigent leurs procès-verbaux de manière uniforme et à leur image.",
-        "example": "Séance de direction hebdomadaire, tâches avec responsabilité claire.",
-        "use1": "Tâches avec responsabilité et délai clairs",
-        "use2": "Procès-verbaux à l’image de votre entreprise",
-        "use3": "Rôles personnalisés avec exactement les droits nécessaires"
+        "text": "Des procès-verbaux uniformes, des responsabilités claires."
       },
       "committees": {
         "title": "Commissions & fondations",
-        "text": "Des procès-verbaux traçables avec versions, que des tiers peuvent aussi vérifier.",
-        "example": "Conseil de fondation deux fois par an, procès-verbaux transmis à la commune et à l’autorité de surveillance.",
-        "use1": "Procès-verbaux en PDF avec code QR pour la vérification d’authenticité",
-        "use2": "Version plus récente d’un procès-verbal visible sur la page de vérification, si vous l’autorisez",
-        "use3": "Documents de tiers via la boîte de remise"
+        "text": "Des procès-verbaux dont même des tiers peuvent vérifier l’authenticité."
       }
     }
   },
   "security": {
     "eyebrow": "Sécurité et protection des données",
-    "title": "Vos données vous appartiennent. Cela se voit dans les détails.",
-    "text": "Les procès-verbaux contiennent des noms, des décisions et des finances, les photos montrent souvent des enfants. hocX est conçu pour cela dès le départ : fournisseur suisse soumis à la loi suisse sur la protection des données, serveurs et sauvegardes dans l’UE, textes juridiques publics et liste complète des prestataires impliqués.",
+    "title": "Vos données vous appartiennent.",
+    "text": "Les procès-verbaux contiennent des noms et des décisions, les photos montrent souvent des enfants. hocX est conçu pour cela dès le départ.",
     "privacy": "Déclaration de protection des données",
-    "subprocessors": "Sous-traitants",
+    "subprocessors": "Prestataires mandatés",
     "items": {
-      "hosting": {
-        "title": "Serveurs et sauvegardes dans l’UE"
-      },
       "backup": {
         "title": "Sauvegardes chiffrées",
-        "text": "Vos données sont sauvegardées régulièrement et chiffrées sur notre serveur avant de partir vers un second centre de données dans l’UE. Le fournisseur du stockage ne peut pas les lire."
+        "text": "Sauvegardé régulièrement, dans un deuxième centre de données."
       },
       "login": {
         "title": "Connexion sécurisée",
-        "text": "Au choix avec empreinte digitale ou reconnaissance faciale (passkey) ou un code d’une application sur le téléphone. L’organisation peut l’imposer à tout le monde. hocX refuse les mots de passe divulgués."
-      },
-      "contracts": {
-        "title": "Des contrats clairs",
-        "text": "Accepter le contrat de sous-traitance directement dans hocX, tous les prestataires impliqués sont listés publiquement."
-      },
-      "export": {
-        "title": "Vos données à emporter",
-        "text": "Export complet à tout moment, droit d’accès pour chaque personne sous forme de fichier ZIP protégé par mot de passe."
+        "text": "Avec empreinte digitale, reconnaissance faciale ou app de codes."
       },
       "photos": {
         "title": "Photos d’enfants protégées",
-        "text": "Seules les personnes autorisées dans votre organisation voient les photos. Via la boîte de remise, elles arrivent sans localisation, et les liens partagés peuvent être révoqués à tout moment."
+        "text": "Seules les personnes autorisées les voient. Les liens partagés peuvent être révoqués."
       },
       "viruses": {
         "title": "Contrôle antivirus",
-        "text": "Chaque fichier téléversé est contrôlé contre les logiciels malveillants sur notre propre serveur."
+        "text": "Chaque fichier téléversé est contrôlé."
       },
       "noAds": {
         "title": "Pas de publicité, pas d’entraînement d’IA",
-        "text": "Nous n’utilisons vos données que pour exploiter hocX pour vous – jamais pour la publicité ou l’entraînement de modèles d’IA. Ce site web fonctionne aussi sans suivi."
+        "text": "Vos données servent uniquement à exploiter hocX."
+      },
+      "provider": {
+        "title": "Prestataire suisse",
+        "text": "Les serveurs et les sauvegardes se trouvent dans l’UE."
       }
     }
-  },
-  "pricing": {
-    "eyebrow": "Tarifs",
-    "title": "Des prix équitables qui évoluent avec vous.",
-    "note": "Tous les prix en CHF, hors TVA. Essai gratuit de {days} jours, ensuite au mois ou à l’année.",
-    "intervalLabel": "Période de facturation",
-    "monthly": "Mensuel",
-    "yearly": "Annuel",
-    "monthsFree": "{count, plural, one {# mois offert} other {# mois offerts}}",
-    "savePercent": "Jusqu’à {percent} % d’économie",
-    "perMonth": "/ mois",
-    "perYear": "/ an",
-    "onRequest": "Sur demande",
-    "featured": "Le plus populaire",
-    "everythingFrom": "Tout de {plan}",
-    "usersUpTo": "{count, plural, one {# utilisateur} other {Jusqu’à # utilisateurs}}",
-    "usersUnlimited": "Utilisateurs illimités",
-    "storageGb": "{gb} Go de stockage",
-    "storageUnlimited": "Stockage illimité",
-    "ctaFeatured": "Essayer {days} jours",
-    "ctaDefault": "Commencer avec {plan}",
-    "mailSubject": "Demande hocX {plan}",
-    "empty": "Les prix actuels ne sont pas disponibles pour le moment. Veuillez réessayer plus tard.",
-    "storagePackages": "Du stockage supplémentaire peut être ajouté sous forme de forfait.",
-    "compareLink": "Comparer toutes les fonctions →",
-    "perMonthEquivalent": "soit {price} par mois",
-    "orYearly": "ou {price} par an",
-    "loginsOnly": "Seules les personnes avec accès comptent dans la limite d’utilisateurs – vous saisissez les membres sans accès sans limite."
-  },
-  "faq": {
-    "eyebrow": "Questions",
-    "title": "Questions fréquentes.",
-    "lead": "Il manque quelque chose ? Écrivez-nous, nous répondons personnellement.",
-    "items": {
-      "word": {
-        "q": "Pouvons-nous reprendre nos procès-verbaux Word existants ?",
-        "a": "Oui. Téléversez des dossiers entiers de procès-verbaux Word ou récupérez-les directement depuis OneDrive, SharePoint ou Google Drive. hocX reconnaît textes, tableaux, présences et rendez-vous, vous vérifiez et confirmez."
-      },
-      "data": {
-        "q": "Où sont stockées nos données ?",
-        "a": "Serveurs et sauvegardes se trouvent dans l’UE. {hosting} ; les sauvegardes chiffrées sont conservées dans un second centre de données dans l’UE. hocX est un fournisseur suisse et respecte la loi suisse sur la protection des données et, si nécessaire, le RGPD. Les autres services que nous utilisons figurent publiquement dans la liste des sous-traitants."
-      },
-      "accounts": {
-        "q": "Toutes les personnes impliquées ont-elles besoin d’un compte ?",
-        "a": "Non. Qui ne fait que remettre des documents utilise la boîte de remise via un lien. Les membres sans accès apparaissent quand même dans les présences, amendes et tâches. Un compte est nécessaire pour rédiger des procès-verbaux, accomplir soi-même des tâches ou voir et gérer des photos."
-      },
-      "claude": {
-        "q": "Puis-je utiliser hocX avec Claude ? Que voit Claude ?",
-        "a": "Oui, si votre organisation active l’accès Claude. Vous reliez des procès-verbaux clôturés, des tâches, des événements, des photos, des fichiers et des dépôts choisis à votre propre Claude, en lecture seule et au plus avec les droits que vous avez dans hocX. Des fichiers, Claude ne lit que le texte, et il ne voit jamais les listes de personnes des événements. Claude ne voit jamais les brouillons, les finances ni les amendes, et les noms sont masqués par défaut. Ce que Claude lit est transmis à votre compte Claude chez Anthropic (États-Unis). L’organisation décide de l’activation, voit toutes les connexions et peut les révoquer à tout moment, tout comme vous."
-      },
-      "mobile": {
-        "q": "hocX fonctionne-t-il sur le téléphone ?",
-        "a": "Oui. hocX s’installe comme app sur l’écran d’accueil et dispose d’un éditeur dédié pour prendre le procès-verbal sur le téléphone, en direct avec tous les autres."
-      },
-      "languages": {
-        "q": "Dans quelles langues hocX est-il disponible ?",
-        "a": "{languages}. Chaque personne choisit sa langue, les e-mails arrivent aussi dans cette langue."
-      },
-      "trial": {
-        "q": "Que se passe-t-il après les {days} jours ?",
-        "a": "L’essai est gratuit et se termine sans frais si vous ne souscrivez pas d’abonnement. Aucune carte de crédit n’est nécessaire, et vous pouvez exporter vos données à tout moment."
-      },
-      "termination": {
-        "q": "Comment résilier, et qu’advient-il de nos données ?"
-      },
-      "prices": {
-        "q": "Les prix peuvent-ils changer, et quand une facture est-elle due ?"
-      },
-      "notTechnical": {
-        "q": "Nous ne sommes pas une association de techniciens. Y arriverons-nous ?",
-        "a": "Oui. hocX fonctionne dans le navigateur et sur le téléphone, il n’y a rien à installer. Les modèles donnent la structure du procès-verbal, un assistant reprend les anciens procès-verbaux Word, et qui ne fait que remettre des documents n’a même pas besoin de compte. En cas de question, le guide vous aide – ou écrivez-nous."
-      },
-      "costs": {
-        "q": "Combien coûte hocX pour une petite association ?",
-        "a": "Les abonnements actuels figurent plus haut sous « Tarifs », toujours repris directement de notre catalogue de prix. Ils se distinguent surtout par les utilisateurs, le stockage et les fonctions ; certaines fonctions peuvent être ajoutées. Vous pouvez tester gratuitement pendant {days} jours sans carte de crédit."
-      },
-      "handover": {
-        "q": "Que se passe-t-il lors d’un changement de comité ?",
-        "a": "Les données appartiennent à l’organisation, pas à des personnes. Procès-verbaux, décisions, tâches, listes et photos restent quand quelqu’un part. Vous invitez les nouveaux membres et leur attribuez un rôle. Qui se retire perd l’accès mais reste dans les présences et les procès-verbaux. Les listes peuvent être consultées par année d’activité."
-      },
-      "children": {
-        "q": "Comment hocX protège-t-il les photos d’enfants ?",
-        "a": "Seules les personnes autorisées dans votre organisation voient les photos. Les photos remises via la boîte de remise arrivent sans localisation, sauf si la personne l’envoie expressément. Si vous partagez un album par lien, vous choisissez si la localisation, la date et l’appareil sont retirés des fichiers, et vous pouvez révoquer le lien à tout moment. Ce que vous montrez, votre organisation le décide – hocX n’utilise jamais vos photos à ses propres fins."
-      },
-      "verify": {
-        "q": "Comment quelqu’un peut-il vérifier que notre procès-verbal est authentique ?",
-        "a": "Par défaut, chaque PDF de hocX porte à la fin un code QR et un lien de vérification. Qui a reçu le fichier le dépose sur la page de vérification et voit aussitôt s’il est inchangé, quand il a été créé et s’il existe une version plus récente. Le fichier n’est pas téléversé pour cela, et personne n’a besoin de compte."
-      },
-      "members": {
-        "q": "Tous les membres comptent-ils dans la limite d’utilisateurs ?",
-        "a": "Non. Seules les personnes avec accès et les invitations en cours comptent dans la limite d’utilisateurs de l’abonnement. Vous saisissez les membres sans accès sans limite ; ils apparaissent quand même dans les présences, amendes et tâches. Les personnes qui sont parties ne comptent plus."
-      }
-    },
-    "termsLink": "Plus de détails dans les conditions d’utilisation"
-  },
-  "cta": {
-    "titleLead": "La prochaine séance arrive.",
-    "titleEmphasis": "Cette fois, le procès-verbal aussi.",
-    "text": "Testez gratuitement pendant {days} jours sans carte de crédit, avec toutes les fonctions de l’abonnement choisi. Vous pouvez exporter vos données à tout moment.",
-    "start": "Essayer {days} jours gratuitement",
-    "demo": "Demander une démo"
-  },
-  "footer": {
-    "tagline": "Procès-verbaux, tâches et photos pour associations et organisations.",
-    "navLabel": "Pied de page",
-    "product": "Produit",
-    "features": "Fonctions",
-    "pricing": "Tarifs",
-    "news": "Nouveautés",
-    "docs": "Documentation",
-    "trust": "Confiance",
-    "privacy": "Déclaration de protection des données",
-    "terms": "Conditions d’utilisation",
-    "subprocessors": "Sous-traitants",
-    "contactTitle": "Contact",
-    "contact": "Contact",
-    "login": "Se connecter",
-    "copyright": "© {year} hocX",
-    "status": "Page d’état",
-    "verify": "Vérifier l’authenticité"
   },
   "comparison": {
     "eyebrow": "Comparaison",
@@ -848,5 +579,83 @@
       "administration": "Administration",
       "other": "Autres fonctions"
     }
+  },
+  "faq": {
+    "eyebrow": "Questions",
+    "title": "Questions fréquentes.",
+    "lead": "Il manque quelque chose ? Écrivez-nous, nous répondons personnellement.",
+    "items": {
+      "word": {
+        "q": "Pouvons-nous reprendre nos procès-verbaux Word ?",
+        "a": "Oui. Un assistant reprend des dossiers entiers, aussi depuis OneDrive ou Google Drive. Vous vérifiez et confirmez."
+      },
+      "data": {
+        "q": "Où sont stockées nos données ?",
+        "a": "Serveurs et sauvegardes se trouvent dans l’UE. {hosting} ; les sauvegardes chiffrées sont conservées dans un second centre de données dans l’UE. hocX est un fournisseur suisse et respecte la loi suisse sur la protection des données et, si nécessaire, le RGPD. Les autres services que nous utilisons figurent publiquement dans la liste des prestataires mandatés."
+      },
+      "accounts": {
+        "q": "Tout le monde a-t-il besoin d’un compte ?",
+        "a": "Non. Qui dépose seulement des documents utilise un lien. Les membres sans login apparaissent quand même dans les présences et les tâches."
+      },
+      "claude": {
+        "q": "Puis-je utiliser hocX avec Claude ? Que voit Claude ?",
+        "a": "Oui, si votre organisation active l’accès Claude. Vous reliez des procès-verbaux clôturés, des tâches, des événements, des photos, des fichiers et des dépôts choisis à votre propre Claude, en lecture seule et au plus avec les droits que vous avez dans hocX. Des fichiers, Claude ne lit que le texte, et il ne voit jamais les listes de personnes des événements. Claude ne voit jamais les brouillons, les finances ni les amendes, et les noms sont masqués par défaut. Ce que Claude lit est transmis à votre compte Claude chez Anthropic (États-Unis). L’organisation décide de l’activation, voit toutes les connexions et peut les révoquer à tout moment, tout comme vous."
+      },
+      "mobile": {
+        "q": "hocX fonctionne-t-il sur le téléphone ?",
+        "a": "Oui. Vous pouvez placer hocX comme app sur l’écran d’accueil et rédiger aussi sur le téléphone."
+      },
+      "trial": {
+        "q": "Que se passe-t-il après les {days} jours ?",
+        "a": "Sans abonnement, l’essai se termine simplement, sans frais. Vous pouvez exporter vos données à tout moment."
+      },
+      "termination": {
+        "q": "Comment résilier, et qu’advient-il de nos données ?"
+      },
+      "prices": {
+        "q": "Les prix peuvent-ils changer, et quand une facture est-elle due ?"
+      },
+      "notTechnical": {
+        "q": "Nous ne sommes pas des techniciens. Allons-nous y arriver ?",
+        "a": "Oui. hocX fonctionne dans le navigateur et sur le téléphone, il n’y a rien à installer. Les modèles donnent la structure du procès-verbal."
+      }
+    },
+    "termsLink": "Plus de détails dans les conditions d’utilisation"
+  },
+  "cta": {
+    "titleLead": "La prochaine séance arrive.",
+    "titleEmphasis": "Cette fois, le procès-verbal aussi.",
+    "text": "{days} jours d’essai gratuit, sans carte de crédit. Vous pouvez exporter vos données à tout moment.",
+    "start": "Commencer",
+    "demo": "Demander une démo"
+  },
+  "footer": {
+    "tagline": "Procès-verbaux, tâches et photos pour associations et organisations.",
+    "navLabel": "Pied de page",
+    "product": "Produit",
+    "features": "Fonctions",
+    "pricing": "Tarifs",
+    "news": "Nouveautés",
+    "docs": "Documentation",
+    "trust": "Confiance",
+    "privacy": "Déclaration de protection des données",
+    "terms": "Conditions d’utilisation",
+    "subprocessors": "Prestataires mandatés",
+    "contactTitle": "Contact",
+    "contact": "Contact",
+    "login": "Se connecter",
+    "copyright": "© {year} hocX",
+    "status": "Page d’état",
+    "verify": "Vérifier l’authenticité"
+  },
+  "changes": {
+    "metaTitle": "Nouveautés – hocX",
+    "metaDescription": "Les nouvelles fonctions de hocX, version par version.",
+    "eyebrow": "Nouveautés",
+    "title": "Nouvelles fonctions dans hocX",
+    "lead": "Chaque version de fonctionnalités avec un bref résumé. Les corrections paraissent en continu et ne sont pas détaillées ici.",
+    "version": "hocX {version}",
+    "empty": "Pas encore de nouveautés.",
+    "back": "Retour à la page d’accueil"
   }
 }

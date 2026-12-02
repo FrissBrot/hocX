@@ -10,8 +10,8 @@
     "backToTop": "Nach oben",
     "privacy": "Datenschutzerklärung",
     "terms": "Nutzungsbedingungen",
-    "subprocessors": "Unterauftragsbearbeiter",
-    "subprocessorsLink": "Aktuelle Liste der Unterauftragsbearbeiter (Anbieter, Zweck, Staat, Datenkategorien)"
+    "subprocessors": "Beigezogene Dienstleister",
+    "subprocessorsLink": "Aktuelle Liste der beigezogenen Dienstleister (Anbieter, Zweck, Staat, Datenkategorien)"
   },
   "privacy": {
     "meta": {
@@ -34,7 +34,7 @@
           "platform": "Daten für den Betrieb der Plattform selbst (Anmeldung und Sicherheit der Benutzerkonten, Konten der Plattform-Administration, Abrechnung der Abos) und die Daten beim Besuch dieser Website: Hier ist hocX project selbst verantwortlich."
         },
         "p2": "Möchten Sie als Mitglied eines Vereins Auskunft über Ihre Daten oder deren Löschung, wenden Sie sich bitte zuerst an Ihren Verein. Erreicht uns eine solche Anfrage, leiten wir sie an den Verein weiter und unterstützen ihn bei der Beantwortung.",
-        "p3": "Die Einzelheiten der Auftragsbearbeitung regelt der Vertrag mit dem Verein. Den Auftragsbearbeitungsvertrag (AVV) finden Vereine in hocX unter Einstellungen › Datenschutz, sobald er veröffentlicht ist; dort nimmt ihn der Verein an. Die beigezogenen Dienstleister stehen auf der Seite «Unterauftragsbearbeiter»."
+        "p3": "Die Einzelheiten der Auftragsbearbeitung regelt der Vertrag mit dem Verein. Den Auftragsbearbeitungsvertrag (AVV) finden Vereine in hocX unter Einstellungen › Datenschutz, sobald er veröffentlicht ist; dort nimmt ihn der Verein an. Die beigezogenen Dienstleister stehen auf der Seite «Beigezogene Dienstleister»."
       },
       "website": {
         "title": "Besuch dieser Website",
@@ -235,7 +235,7 @@
       },
       "data-protection": {
         "title": "Datenschutz",
-        "p1": "Wie wir Personendaten bearbeiten, beschreibt die Datenschutzerklärung. Für die Daten eines Vereins ist der Verein verantwortlich; hocX project bearbeitet sie als Auftragsbearbeiter nach seinen Weisungen. Den Auftragsbearbeitungsvertrag (AVV) nimmt der Verein in hocX unter Einstellungen › Datenschutz an, sobald er veröffentlicht ist. Die Unterauftragsbearbeiter stehen auf der Seite «Unterauftragsbearbeiter»."
+        "p1": "Wie wir Personendaten bearbeiten, beschreibt die Datenschutzerklärung. Für die Daten eines Vereins ist der Verein verantwortlich; hocX project bearbeitet sie als Auftragsbearbeiter nach seinen Weisungen. Den Auftragsbearbeitungsvertrag (AVV) nimmt der Verein in hocX unter Einstellungen › Datenschutz an, sobald er veröffentlicht ist. Die Unterauftragsbearbeiter stehen auf der Seite «Beigezogene Dienstleister»."
       },
       "availability": {
         "title": "Verfügbarkeit",
@@ -277,10 +277,10 @@
   },
   "subprocessors": {
     "meta": {
-      "title": "Unterauftragsbearbeiter – hocX",
+      "title": "Beigezogene Dienstleister – hocX",
       "description": "Dienstleister, die an der Bearbeitung von Personendaten in hocX beteiligt sind: Anbieter, Zweck, Staat und Datenkategorien."
     },
-    "title": "Unterauftragsbearbeiter",
+    "title": "Beigezogene Dienstleister",
     "lead": "Diese Dienstleister ziehen wir für den Betrieb von hocX bei. Sie bearbeiten Personendaten der Organisationen in unserem Auftrag und nur für den genannten Zweck.",
     "languageNote": "Die Einträge der Liste werden auf Deutsch gepflegt.",
     "columns": {

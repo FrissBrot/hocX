@@ -10,8 +10,8 @@
     "backToTop": "Haut de page",
     "privacy": "Déclaration de protection des données",
     "terms": "Conditions d’utilisation",
-    "subprocessors": "Sous-traitants ultérieurs",
-    "subprocessorsLink": "Liste actuelle des sous-traitants ultérieurs (prestataire, finalité, pays, catégories de données)"
+    "subprocessors": "Prestataires mandatés",
+    "subprocessorsLink": "Liste actuelle des prestataires mandatés (prestataire, finalité, pays, catégories de données)"
   },
   "privacy": {
     "meta": {
@@ -34,7 +34,7 @@
           "platform": "Données nécessaires à l’exploitation de la plateforme elle-même (connexion et sécurité des comptes utilisateurs, comptes de l’administration de la plateforme, facturation des abonnements) et données collectées lors de la visite de ce site web : hocX project est ici lui-même responsable du traitement."
         },
         "p2": "Si, en tant que membre d’une association, vous souhaitez obtenir des renseignements sur vos données ou leur effacement, veuillez vous adresser d’abord à votre association. Si une telle demande nous parvient, nous la transmettons à l’association et l’aidons à y répondre.",
-        "p3": "Les modalités de la sous-traitance sont réglées par le contrat conclu avec l’association. Les associations trouvent le contrat de sous-traitance dans hocX sous Paramètres › Protection des données dès qu’il est publié ; l’association l’y accepte. Les prestataires auxquels nous faisons appel figurent sur la page « Sous-traitants ultérieurs »."
+        "p3": "Les modalités de la sous-traitance sont réglées par le contrat conclu avec l’association. Les associations trouvent le contrat de sous-traitance dans hocX sous Paramètres › Protection des données dès qu’il est publié ; l’association l’y accepte. Les prestataires auxquels nous faisons appel figurent sur la page « Prestataires mandatés »."
       },
       "website": {
         "title": "Visite de ce site web",
@@ -235,7 +235,7 @@
       },
       "data-protection": {
         "title": "Protection des données",
-        "p1": "La manière dont nous traitons les données personnelles est décrite dans la déclaration de protection des données. L’association est responsable du traitement des données de l’association ; hocX project les traite en qualité de sous-traitant selon ses instructions. L’association accepte le contrat de sous-traitance dans hocX sous Paramètres › Protection des données dès qu’il est publié. Les sous-traitants ultérieurs figurent sur la page « Sous-traitants ultérieurs »."
+        "p1": "La manière dont nous traitons les données personnelles est décrite dans la déclaration de protection des données. L’association est responsable du traitement des données de l’association ; hocX project les traite en qualité de sous-traitant selon ses instructions. L’association accepte le contrat de sous-traitance dans hocX sous Paramètres › Protection des données dès qu’il est publié. Les sous-traitants ultérieurs figurent sur la page « Prestataires mandatés »."
       },
       "availability": {
         "title": "Disponibilité",
@@ -277,10 +277,10 @@
   },
   "subprocessors": {
     "meta": {
-      "title": "Sous-traitants ultérieurs – hocX",
+      "title": "Prestataires mandatés – hocX",
       "description": "Prestataires qui participent au traitement de données personnelles dans hocX : prestataire, finalité, pays et catégories de données."
     },
-    "title": "Sous-traitants ultérieurs",
+    "title": "Prestataires mandatés",
     "lead": "Nous faisons appel à ces prestataires pour l'exploitation de hocX. Ils traitent des données personnelles des organisations pour notre compte et uniquement pour la finalité indiquée.",
     "languageNote": "Les entrées de la liste sont tenues en allemand.",
     "columns": {
