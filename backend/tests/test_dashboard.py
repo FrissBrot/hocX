@@ -221,7 +221,7 @@ def _put(db, user, focus, widgets, version=None, *, reset=False):
         focus=focus, widgets=None if widgets is None else [DashboardLayoutItem(id=wid, size=size) for wid, size in widgets],
         version=version or CATALOG["layout_version"], reset=reset,
     )
-    return dashboard_routes.put_my_dashboard_layout(payload=payload, db=db, user=user)
+    return dashboard_routes.put_my_dashboard_layout(payload=payload, request=_Request(), db=db, user=user)
 
 
 def test_layout_is_saved_per_focus_and_restored(db):
@@ -231,7 +231,7 @@ def test_layout_is_saved_per_focus_and_restored(db):
     assert saved["customized"] is True
     assert saved["layout"] == [{"id": "todos", "size": "L"}, {"id": "session", "size": "M"}]
     # Ausgeblendete Widgets bleiben weg (beim Speichern bekannt)
-    again = dashboard_routes.get_my_dashboard_layout(db=db, user=writer)
+    again = dashboard_routes.get_my_dashboard_layout(request=_Request(), db=db, user=writer)
     assert [item["id"] for item in again["layout"]] == ["todos", "session"]
     # Nur Schwerpunkt setzen: Layout bleibt
     assert _put(db, writer, "meet", None)["customized"] is True
@@ -278,14 +278,14 @@ def test_lost_right_removes_widget_and_new_right_appends_it(db):
     writer = _account(db, tenant, "writer")
     _put(db, writer, "meet", [("session", "L"), ("subs", "M")])
     without_abgabebox = dataclasses.replace(writer, current_tenant_features=frozenset({"finance"}))
-    assert [item["id"] for item in dashboard_routes.get_my_dashboard_layout(db=db, user=without_abgabebox)["layout"]] == ["session"]
+    assert [item["id"] for item in dashboard_routes.get_my_dashboard_layout(request=_Request(), db=db, user=without_abgabebox)["layout"]] == ["session"]
     # Gespeichert, als «files» noch nicht erlaubt war: kommt mit dem neuen Recht ans Ende
     row = db.get(UserDashboardPreference, (writer.user_id, tenant.id))
     layout = dict(row.layout)
     layout["layouts"] = {"meet": {"widgets": [{"id": "session", "size": "L"}], "known": ["session", "todos", "drafts", "subs", "agenda"]}}
     row.layout = layout
     db.flush()
-    ids = [item["id"] for item in dashboard_routes.get_my_dashboard_layout(db=db, user=writer)["layout"]]
+    ids = [item["id"] for item in dashboard_routes.get_my_dashboard_layout(request=_Request(), db=db, user=writer)["layout"]]
     assert ids == ["session", "files"]
 
 
@@ -308,3 +308,37 @@ def test_layout_of_foreign_tenant_is_invisible(db):
     # Gleiches Konto, anderer Mandant in der Session: keine Übernahme fremder Layouts
     swapped = dataclasses.replace(writer, current_tenant_id=other.id)
     assert dashboard_service.load_preference(db, swapped) == {}
+
+
+def test_call_refuses_routes_with_unpassed_dependencies():
+    """_call darf keine Abhängigkeit (Guard) still überspringen (Security-Review N3)."""
+    from fastapi import Depends
+
+    def guarded(db=None, user=None, _guard=Depends(lambda: None)):
+        return "ok"
+
+    with pytest.raises(TypeError):
+        dashboard_service._call(guarded, db=None, user=None)
+
+
+def test_wrapped_unexpected_error_is_logged(db, monkeypatch):
+    tenant = make_tenant(db)
+    reader = _account(db, tenant, "reader", features=frozenset())
+
+    def wrapped(_db, _user):
+        try:
+            raise KeyError("intern")
+        except KeyError as exc:
+            raise HTTPException(status_code=500, detail="kuratiert") from exc
+
+    monkeypatch.setitem(dashboard_service.SUMMARIES, "agenda", wrapped)
+    assert _get(db, reader)["widgets"]["agenda"]["state"] == "error"
+    assert db.scalars(select(SystemErrorLog).where(SystemErrorLog.tenant_id == tenant.id, SystemErrorLog.error_type == "KeyError")).all()
+
+
+def test_request_budget_marks_remaining_widgets_as_error(db, monkeypatch):
+    tenant = make_tenant(db)
+    reader = _account(db, tenant, "reader", features=frozenset())
+    monkeypatch.setattr(dashboard_service, "REQUEST_BUDGET_SECONDS", -1.0)
+    result = _get(db, reader)
+    assert {widget["state"] for widget in result["widgets"].values()} == {"error"}

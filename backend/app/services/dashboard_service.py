@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import inspect
 import logging
+import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -32,11 +33,14 @@ from fastapi import HTTPException
 from fastapi.encoders import jsonable_encoder
 from pydantic import TypeAdapter
 from pydantic.fields import FieldInfo
+from pydantic_core import PydanticUndefined
+from fastapi import params
 from sqlalchemy import and_, case, func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
+from app.core import runtime_metrics
 from app.core.dashboard_catalog_generated import CATALOG
 from app.core.permissions import P
 from app.core.security import CurrentUser
@@ -56,6 +60,10 @@ QUICK_ACTIONS: dict[str, dict[str, Any]] = CATALOG["quick_actions"]
 
 # Obergrenze für eine Zusammenfassung (Plan: «Zusammenfassung mit Zeitlimit, sonst Zustand Fehler»)
 SUMMARY_STATEMENT_TIMEOUT_MS = 2500
+# Obergrenze für die ganze Anfrage GET /api/dashboard
+REQUEST_BUDGET_SECONDS = 6.0
+# «Letzte Buchungen»: höchstens so viele Konten je Anfrage (je Konto eine Fach-Abfrage)
+TX_MAX_ACCOUNTS = 8
 LIST_LIMIT = 6
 AGENDA_DAYS = 28
 CHART_MONTHS = 6
@@ -250,7 +258,15 @@ def _call(route: Callable[..., Any], **kwargs: Any) -> Any:
         if name in kwargs or parameter.default is inspect.Parameter.empty:
             continue
         default = parameter.default
-        kwargs[name] = default.default if isinstance(default, FieldInfo) else default
+        # Eine Abhängigkeit (Depends) würde hier still übersprungen - z. B. ein späterer Guard.
+        # Solche Routen nicht direkt aufrufen (Security-Review N3).
+        if isinstance(default, params.Depends):
+            raise TypeError(f"{route.__name__}: Abhängigkeit {name!r} muss übergeben werden")
+        if isinstance(default, FieldInfo):
+            if default.default is PydanticUndefined:
+                raise TypeError(f"{route.__name__}: Pflichtparameter {name!r} fehlt")
+            default = default.default
+        kwargs[name] = default
     return route(**kwargs)
 
 
@@ -370,7 +386,7 @@ def _tx(db: Session, user: CurrentUser) -> dict[str, Any]:
     # Je Konto über die Fach-Route (inkl. Maskierung gebüsster Namen ohne reports.personal)
     accounts = _dump(list[FinanceAccountRead], _call(finance_routes.list_accounts, db=db, user=user))
     items: list[dict[str, Any]] = []
-    for account in accounts[:20]:
+    for account in accounts[:TX_MAX_ACCOUNTS]:
         rows = _dump(list[FinanceTransactionRead], _call(
             finance_routes.list_transactions, account_id=uuid.UUID(str(account["id"])), skip=0, limit=LIST_LIMIT, year=None, db=db, user=user,
         ))
@@ -577,8 +593,12 @@ def build_widget(db: Session, user: CurrentUser, widget_id: str) -> WidgetResult
         data = SUMMARIES[widget_id](db, user)
         savepoint.commit()
     except HTTPException as exc:
-        # Erwartete Ablehnung (Recht, Feature): darf nach der Vorprüfung nicht vorkommen - Widget leer
         savepoint.rollback()
+        # Unerwarteter Fehler, den die Fach-Route als HTTPException ... from exc weiterwirft: wie der
+        # globale Handler protokollieren (CLAUDE.md «Zentrale Fehlererfassung»)
+        if exc.__cause__ is not None and not isinstance(exc.__cause__, ValueError) and isinstance(exc.__cause__, Exception):
+            return WidgetResult("error", [], None, exc.__cause__)
+        # Erwartete Ablehnung (Recht, Feature): darf nach der Vorprüfung nicht vorkommen
         _logger.warning("Dashboard-Widget %s: Fach-Endpunkt lehnt ab (%s)", widget_id, exc.status_code)
         return WidgetResult("error", [], None)
     except Exception as exc:  # noqa: BLE001 - je Widget isoliert; protokolliert in record_errors
@@ -592,9 +612,10 @@ def build_widget(db: Session, user: CurrentUser, widget_id: str) -> WidgetResult
     return WidgetResult(state, actions, data)
 
 
-def setup_open_for(db: Session, user: CurrentUser) -> bool:
+def setup_open_for(db: Session, user: CurrentUser, errors: list[tuple[str, Exception]] | None = None) -> bool:
     """Einrichtung des Mandanten offen (Hero «Organisation» im Schwerpunkt Verwaltung)? Nur für
-    Konten mit settings.manage relevant; sonst False ohne Abfrage."""
+    Konten mit settings.manage relevant; sonst False ohne Abfrage. Ein Fehler wählt den Hero ohne
+    Einrichtung und landet in ``errors`` (die Route protokolliert ihn)."""
     if not user.can(P.SETTINGS_MANAGE):
         return False
     from app.services.setup import service as setup_service
@@ -602,8 +623,10 @@ def setup_open_for(db: Session, user: CurrentUser) -> bool:
     try:
         with db.begin_nested():
             summary = setup_service.summary(db, user)
-    except Exception:  # noqa: BLE001 - Hero-Wahl ist best effort, das Widget meldet den Fehler selbst
+    except Exception as exc:  # noqa: BLE001 - Hero-Wahl ist best effort; Fehler geht ins Fehlerprotokoll
         _logger.exception("Dashboard: Einrichtungsstand nicht lesbar")
+        if errors is not None and not _is_timeout(exc):
+            errors.append(("setup", exc))
         return False
     return summary["mode"] != "off" and summary["progress"]["open"] > 0
 
@@ -613,14 +636,25 @@ def dashboard(db: Session, user: CurrentUser) -> tuple[dict[str, Any], list[tupl
     kleine Zusammenfassung. Gibt zusätzlich die unerwarteten Fehler zurück (die Route protokolliert)."""
     # Nur für diese Transaktion (Request): langsame Zusammenfassungen brechen ab statt zu blockieren
     db.execute(text("SELECT set_config('statement_timeout', :ms, true)"), {"ms": str(SUMMARY_STATEMENT_TIMEOUT_MS)})
-    setup_open = setup_open_for(db, user)
+    errors: list[tuple[str, Exception]] = []
+    setup_open = setup_open_for(db, user, errors)
     resolved = resolve(user, load_preference(db, user), setup_open=setup_open)
     widgets: dict[str, Any] = {}
-    errors: list[tuple[str, Exception]] = []
+    # Gesamtbudget der Anfrage (Security-Review M1): der Statement-Timeout gilt je Abfrage; ist das
+    # Budget aufgebraucht, bekommen die übrigen Widgets «Fehler» (Erneut laden) statt gerechnet zu werden.
+    deadline = time.monotonic() + REQUEST_BUDGET_SECONDS
     for item in resolved["layout"]:
+        if time.monotonic() > deadline:
+            runtime_metrics.count("dashboard_widget_budget_exceeded")
+            widgets[item["id"]] = {"state": "error", "actions": [], "data": None}
+            continue
         result = build_widget(db, user, item["id"])
-        if result.error is not None and not _is_timeout(result.error):
-            errors.append((item["id"], result.error))
+        if result.error is not None:
+            if _is_timeout(result.error):
+                runtime_metrics.count("dashboard_widget_timeouts")
+                _logger.info("Dashboard-Widget %s: Zeitlimit erreicht", item["id"])
+            else:
+                errors.append((item["id"], result.error))
         widgets[item["id"]] = {"state": result.state, "actions": result.actions, "data": result.data}
     return {
         "layout_version": LAYOUT_VERSION,

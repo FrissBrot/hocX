@@ -40,10 +40,12 @@ def get_dashboard(request: Request, db: Session = Depends(get_db), user: Current
     return result
 
 
-def _layout(db: Session, user: CurrentUser) -> dict:
-    resolved = dashboard_service.resolve(
-        user, dashboard_service.load_preference(db, user), setup_open=dashboard_service.setup_open_for(db, user),
-    )
+def _layout(db: Session, user: CurrentUser, request: Request) -> dict:
+    errors: list = []
+    setup_open = dashboard_service.setup_open_for(db, user, errors)
+    resolved = dashboard_service.resolve(user, dashboard_service.load_preference(db, user), setup_open=setup_open)
+    for _key, exc in errors:
+        record_system_error(db, exc=exc, request=request, tenant_id=user.current_tenant_id, actor_user_id=user.user_id)
     return {
         "layout_version": dashboard_service.LAYOUT_VERSION, "focus": resolved["focus"], "foci": resolved["foci"],
         "customized": resolved["customized"], "layout": resolved["layout"],
@@ -51,18 +53,20 @@ def _layout(db: Session, user: CurrentUser) -> dict:
 
 
 @router.get("/users/me/dashboard", response_model=DashboardLayoutRead)
-def get_my_dashboard_layout(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def get_my_dashboard_layout(request: Request, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     """Eigenes Layout (ohne Daten); nur Widgets, die das Konto jetzt sehen darf."""
     _tenant(user)
-    return _layout(db, user)
+    return _layout(db, user, request)
 
 
 @router.put("/users/me/dashboard", response_model=DashboardLayoutRead)
-def put_my_dashboard_layout(payload: DashboardLayoutUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def put_my_dashboard_layout(
+    payload: DashboardLayoutUpdate, request: Request, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
     """Aktiven Schwerpunkt und optional dessen Layout speichern; ``reset`` stellt den Standard wieder her.
     Nur eigene Daten (``user_id`` des Kontos, Mandant aus der Session)."""
     _tenant(user)
     widgets = [item.model_dump() for item in payload.widgets] if payload.widgets is not None else None
     dashboard_service.save_preference(db, user, focus=payload.focus, widgets=widgets, version=payload.version, reset=payload.reset)
     db.commit()
-    return _layout(db, user)
+    return _layout(db, user, request)
