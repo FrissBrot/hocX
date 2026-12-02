@@ -485,7 +485,8 @@
       "dpa_acceptances": "Contratto trattamento dati",
       "claude_connections": "Connessioni Claude",
       "claude_access_log": "Registro accessi Claude",
-      "inbox": "Notifiche in hocX"
+      "inbox": "Notifiche in hocX",
+      "external_links": "Fonti esterne (hitobito)"
     },
     "col": {
       "first_name": "Nome",
@@ -578,7 +579,18 @@
       "deny_reason": "Motivo",
       "object_count": "Numero di oggetti",
       "read_at": "Letta il",
-      "resolved_at": "Risolta il"
+      "resolved_at": "Risolta il",
+      "instance": "Istanza",
+      "external_id": "ID nella fonte",
+      "state": "Stato",
+      "linked_at": "Collegato dal",
+      "last_synced_at": "Ultima sincronizzazione",
+      "managed_fields": "Campi gestiti dalla fonte",
+      "overrides": "Sovrascritti in hocX",
+      "connection": "Connessione",
+      "roles": "Ruoli nella fonte",
+      "applied_values": "Ultimi valori ripresi",
+      "open_decisions": "Decisioni in sospeso"
     },
     "file": {
       "workbook": "Rapporto dati",

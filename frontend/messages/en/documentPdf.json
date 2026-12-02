@@ -485,7 +485,8 @@
       "dpa_acceptances": "Data processing agreement",
       "claude_connections": "Claude connections",
       "claude_access_log": "Claude access log",
-      "inbox": "Notifications in hocX"
+      "inbox": "Notifications in hocX",
+      "external_links": "External sources (hitobito)"
     },
     "col": {
       "first_name": "First name",
@@ -578,7 +579,18 @@
       "deny_reason": "Reason",
       "object_count": "Number of objects",
       "read_at": "Read on",
-      "resolved_at": "Done on"
+      "resolved_at": "Done on",
+      "instance": "Instance",
+      "external_id": "ID in the source",
+      "state": "State",
+      "linked_at": "Linked since",
+      "last_synced_at": "Last synced",
+      "managed_fields": "Fields maintained by the source",
+      "overrides": "Overridden in hocX",
+      "connection": "Connection",
+      "roles": "Roles in the source",
+      "applied_values": "Last applied values",
+      "open_decisions": "Open decisions"
     },
     "file": {
       "workbook": "Data report",

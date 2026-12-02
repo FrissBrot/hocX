@@ -485,7 +485,8 @@
       "dpa_acceptances": "Contrat de sous-traitance",
       "claude_connections": "Connexions Claude",
       "claude_access_log": "Journal d’accès Claude",
-      "inbox": "Notifications dans hocX"
+      "inbox": "Notifications dans hocX",
+      "external_links": "Sources externes (hitobito)"
     },
     "col": {
       "first_name": "Prénom",
@@ -578,7 +579,18 @@
       "deny_reason": "Motif",
       "object_count": "Nombre d’objets",
       "read_at": "Lue le",
-      "resolved_at": "Réglée le"
+      "resolved_at": "Réglée le",
+      "instance": "Instance",
+      "external_id": "ID dans la source",
+      "state": "État",
+      "linked_at": "Lié depuis",
+      "last_synced_at": "Dernière synchronisation",
+      "managed_fields": "Champs gérés par la source",
+      "overrides": "Remplacés dans hocX",
+      "connection": "Connexion",
+      "roles": "Rôles dans la source",
+      "applied_values": "Dernières valeurs reprises",
+      "open_decisions": "Décisions en attente"
     },
     "file": {
       "workbook": "Rapport de données",

@@ -485,7 +485,8 @@
       "dpa_acceptances": "Auftragsbearbeitungsvertrag",
       "claude_connections": "Claude-Verbindungen",
       "claude_access_log": "Claude-Zugriffsprotokoll",
-      "inbox": "Benachrichtigungen in hocX"
+      "inbox": "Benachrichtigungen in hocX",
+      "external_links": "Externe Quellen (hitobito)"
     },
     "col": {
       "first_name": "Vorname",
@@ -578,7 +579,18 @@
       "deny_reason": "Grund",
       "object_count": "Anzahl Objekte",
       "read_at": "Gelesen am",
-      "resolved_at": "Erledigt am"
+      "resolved_at": "Erledigt am",
+      "instance": "Instanz",
+      "external_id": "ID in der Quelle",
+      "state": "Zustand",
+      "linked_at": "Verknüpft seit",
+      "last_synced_at": "Zuletzt abgeglichen",
+      "managed_fields": "Aus der Quelle gepflegte Felder",
+      "overrides": "In hocX übersteuert",
+      "connection": "Verbindung",
+      "roles": "Rollen in der Quelle",
+      "applied_values": "Zuletzt übernommene Werte",
+      "open_decisions": "Offene Entscheidungen"
     },
     "file": {
       "workbook": "Auskunft",
