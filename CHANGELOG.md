@@ -65,7 +65,8 @@ Installationen aktualisieren können.
   blieb sonst ohne Busse im Konto).
 - Pendenzen-Bussen: «Neu rechnen» ersetzt keine gleichzeitig kassierte Busse mehr (die Person schuldete
   sonst denselben Betrag doppelt).
-
+- Bussentarife: gleichzeitiges Anlegen oder Löschen von Tarifen ergibt keinen Fehler mehr und lässt den
+  Verein nicht ohne Standardtarif zurück.
 
 ## [1.10.0] - 2026-12-01
 
