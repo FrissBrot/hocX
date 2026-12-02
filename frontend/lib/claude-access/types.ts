@@ -264,6 +264,7 @@ export type ClaudeDenyReason =
   | "images_per_day"
   | "originals_per_day"
   | "text_chars_per_day"
+  | "busy"
   // outcome = "error"
   | "limiter_unavailable"
   | "internal";

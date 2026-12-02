@@ -301,6 +301,7 @@
       "images_per_day": "Images par jour",
       "originals_per_day": "Originaux par jour",
       "text_chars_per_day": "Volume de texte par jour",
+      "busy": "Surchargé",
       "limiter_unavailable": "Contrôle des limites indisponible",
       "internal": "Erreur interne"
     }

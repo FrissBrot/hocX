@@ -35,6 +35,19 @@ Installationen aktualisieren können.
   ab. Das Backend startet jetzt mit dem bestehenden Stand, meldet den Fehler im Fehlerprotokoll und
   zeigt im Systemstatus die neue kritische Prüfung «Routing-Datei der Mandanten-Domains» (mit Alarm),
   bis `scripts/deploy.sh` Besitzer und Rechte repariert und verwaiste Zwischendateien entfernt.
+- **Claude: Originalfotos parallel abgerufen ergab «Interner Fehler»:** Ruft Claude mehrere Fotos
+  gleichzeitig ab, hielt jeder Aufruf seine Datenbankverbindung, während das Bild aus dem
+  Objektspeicher geladen und verarbeitet wurde – der Verbindungspool des Connectors lief voll. Bilder
+  werden jetzt erst nach allen Prüfungen und ohne gehaltene Verbindung geladen; auch das Laden zählt
+  zu den Bildplätzen (vorher lagen alle wartenden Bilder schon im Speicher). Ist kein Bildplatz oder
+  keine Verbindung frei, antwortet hocX nach höchstens 10 Sekunden «hocX ist gerade ausgelastet, bitte
+  gleich nochmals versuchen» (Zugriffsprotokoll: «Ausgelastet») statt eines internen Fehlers. Die
+  Werkzeugbeschreibung bittet Claude, Originale nacheinander abzurufen.
+- **Claude: Fehlgeschlagene Bildabrufe zählen nicht mehr gegen das Tageslimit:** Wird ein Bild oder
+  Original nicht ausgeliefert (ausgelastet, nicht ladbar, unlesbar, zu gross), wird die Reservierung
+  für «Bilder/Originale pro Tag» zurückgebucht. Ausgelieferte Bilder zählen immer.
+- **Claude-Connector:** Verbindungspool 6 statt 4 und Speichergrenze 1280 MB statt 768 MB (zwei
+  Bildplätze mit je bis rund 450 MB beim Neukodieren eines 40-MP-Originals, gemessen).
 
 ## [1.10.1] - 2026-12-02
 

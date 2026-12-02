@@ -88,9 +88,8 @@ class PhotoGetInput(BaseModel):
 )
 def photo_get_image(db, principal: Principal, args: PhotoGetInput) -> Output:
     stored_file = source.get_photo(db, principal, args.photo_id)
-    source.reserve_images(principal, original=False)
-    data = source.preview_bytes(db, stored_file)
-    return Output(data={"id": str(args.photo_id), "dateiname": stored_file.original_name, "format": "image/jpeg", "max_kante_px": 1024},
+    ref, data, _mime, _reduced = source.load_image(db, principal, stored_file, original=False)
+    return Output(data={"id": str(args.photo_id), "dateiname": ref.original_name, "format": "image/jpeg", "max_kante_px": 1024},
                   area="photos", items=[("photos", args.photo_id)], images=[(data, "image/jpeg")])
 
 
@@ -99,14 +98,14 @@ def photo_get_image(db, principal: Principal, args: PhotoGetInput) -> Output:
     description=(
         "Liefert ein Foto in voller Auflösung, ohne Standort, Seriennummer, Kamera und Besitzer - nur wenn die Verbindung "
         "Originale erlaubt. Eigenes, kleineres Tageslimit; nur verwenden, wenn die volle Qualität wirklich nötig ist "
-        "(z. B. Gestaltung), sonst photo_get_image."
+        "(z. B. Gestaltung), sonst photo_get_image. Mehrere Originale nacheinander abrufen, nicht parallel - "
+        "sonst meldet hocX «ausgelastet»."
     ),
 )
 def photo_get_original(db, principal: Principal, args: PhotoGetInput) -> Output:
     if not principal.originals_allowed:
         raise ToolDenied("originals_not_allowed", "Originale sind für diese Verbindung nicht freigegeben. Bitte photo_get_image verwenden.")
     stored_file = source.get_photo(db, principal, args.photo_id)
-    source.reserve_images(principal, original=True)
-    data, mime, reduced = source.original_bytes(db, stored_file)
-    return Output(data={"id": str(args.photo_id), "dateiname": stored_file.original_name, "format": mime, "verkleinert": reduced},
+    ref, data, mime, reduced = source.load_image(db, principal, stored_file, original=True)
+    return Output(data={"id": str(args.photo_id), "dateiname": ref.original_name, "format": mime, "verkleinert": reduced},
                   area="photos", items=[("photos", args.photo_id)], images=[(data, mime)])

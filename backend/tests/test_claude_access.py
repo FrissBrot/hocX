@@ -16,7 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from fastapi import HTTPException
 from PIL import Image
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 
 from app.api.routes import claude_access as routes
 from app.claude_access import cleanup, connections, executor, settings_service, tokens
@@ -548,7 +548,7 @@ def jpeg(monkeypatch):
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", exif=exif.tobytes())
     data = buffer.getvalue()
-    monkeypatch.setattr("app.claude_access.sources.photos._load", lambda db, stored_file: data)
+    monkeypatch.setattr("app.claude_access.sources.photos._fetch", lambda ref: data)
     return data
 
 
@@ -769,6 +769,212 @@ def test_infected_photo_not_delivered(db, club, jpeg):
     db.flush()
     _row, access, _ = _connection(db, club["anna"], {"photos": {}})
     assert _call(db, access, "photo_get_image", {"photo_id": str(club["in_album"].public_id)}).is_error
+
+
+# ── 1.10.2: Originale parallel (Produktionsfund 2.12.2026) ─────────────────
+
+
+def _originals_connection(db, club):
+    db.execute(text("UPDATE claude_access_tenant SET allow_photo_originals = true WHERE tenant_id = :t"), {"t": club["tenant"].id})
+    db.flush()
+    return _connection(db, club["admin"], {"photos": {"allow_originals": True}})
+
+
+def test_photo_load_holds_no_db_work_while_fetching_and_processing(db, club, jpeg, monkeypatch):
+    """Zwischen Commit (Verbindung zurück in den Pool) und fertigem Bild läuft keine Abfrage."""
+    from sqlalchemy import event
+
+    from app.claude_access.sources import photos as source
+
+    _row, access, _ = _originals_connection(db, club)
+    timeline: list[str] = []
+    real_commit = db.commit
+
+    def commit():
+        real_commit()
+        timeline.append("commit")
+
+    def fetch(ref):
+        timeline.append("fetch")
+        return jpeg
+
+    real_original = source.original_bytes
+
+    def original(data, mime):
+        result = real_original(data, mime)
+        timeline.append("processed")
+        return result
+
+    def on_sql(_conn, _cursor, statement, *_args):
+        # Nur die Testsitzung: SAVEPOINT nach dem Commit und die Mandantenbindung beim Neubeginn
+        if not statement.lstrip().upper().startswith(("SAVEPOINT", "RELEASE", "ROLLBACK")) and "set_config" not in statement:
+            timeline.append("sql")
+
+    monkeypatch.setattr(db, "commit", commit)
+    monkeypatch.setattr(source, "_fetch", fetch)
+    monkeypatch.setattr(source, "original_bytes", original)
+    bind = db.get_bind()
+    event.listen(bind, "before_cursor_execute", on_sql)
+    try:
+        result = _call(db, access, "photo_get_original", {"photo_id": str(club["in_album"].public_id)})
+    finally:
+        event.remove(bind, "before_cursor_execute", on_sql)
+    assert not result.is_error, result.text
+    start, done = timeline.index("fetch"), timeline.index("processed")
+    last_commit = max(index for index, value in enumerate(timeline[:start]) if value == "commit")
+    assert "sql" in timeline[:last_commit]
+    assert timeline[last_commit:done + 1] == ["commit", "fetch", "processed"]
+    assert "sql" in timeline[done:]  # danach kurz neu verbunden (Nachprüfung, Protokoll)
+
+
+def test_photo_load_returns_pool_connection_before_fetch(monkeypatch):
+    """Wie in Produktion (eigener Pool, eine Verbindung): während des Ladens ist sie frei."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session as OrmSession
+
+    from app.claude_access.sources import photos as source
+    from app.core.db import engine as app_engine
+
+    small = create_engine(app_engine.url, pool_size=1, max_overflow=0, pool_timeout=0.5)
+    image = Image.new("RGB", (40, 30), (1, 2, 3))
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG")
+    seen: dict = {}
+
+    def ref(db, stored_file):
+        db.execute(text("SELECT 1"))
+        return source.PhotoRef(namespace="main", storage_path="x.jpg", mime="image/jpeg", original_name="x.jpg")
+
+    def fetch(photo_ref):
+        seen["checked_out"] = small.pool.checkedout()
+        with small.connect() as other:  # ohne Freigabe: TimeoutError nach 0.5 s
+            other.execute(text("SELECT 1"))
+        return buffer.getvalue()
+
+    monkeypatch.setattr(source, "_ref", ref)
+    monkeypatch.setattr(source, "_fetch", fetch)
+    monkeypatch.setattr(source, "reserve_images", lambda principal, original: None)
+    try:
+        with OrmSession(small) as session:
+            photo_ref, data, mime, _reduced = source.load_image(session, object(), object(), original=True)
+    finally:
+        small.dispose()
+    assert seen["checked_out"] == 0
+    assert photo_ref.original_name == "x.jpg" and mime == "image/jpeg" and data
+
+
+def _limit_count(connection_id: int, scope: str) -> int:
+    from app.claude_access import limits
+    from app.core.rate_limit import redis_key
+    from app.core.redis_client import get_ratelimit_redis_sync
+
+    day, _ = limits._window(86_400, __import__("time").time())
+    return int(get_ratelimit_redis_sync().get(f"{redis_key(scope, str(connection_id))}:{day}") or 0)
+
+
+def test_busy_image_slot_answers_busy_and_refunds(db, club, jpeg, monkeypatch):
+    import threading
+
+    from app.claude_access.sources import photos as source
+
+    monkeypatch.setattr(settings, "claude_limit_originals_per_day", 1)
+    row, access, _ = _originals_connection(db, club)
+    slots = threading.BoundedSemaphore(1)
+    slots.acquire()
+    monkeypatch.setattr(source, "_IMAGE_SLOTS", slots)
+    monkeypatch.setattr(source, "IMAGE_SLOT_WAIT_SECONDS", 0.05)
+    photo = {"photo_id": str(club["in_album"].public_id)}
+    busy = _call(db, access, "photo_get_original", photo)
+    assert busy.is_error and busy.outcome == "limited" and busy.reason == "busy"
+    assert "ausgelastet" in busy.text and "Interner Fehler" not in busy.text
+    entry = db.scalar(select(ClaudeAccessLog).where(ClaudeAccessLog.connection_id == row.id).order_by(ClaudeAccessLog.id.desc()))
+    assert (entry.outcome, entry.deny_reason) == ("limited", "busy")
+    # Zurückgebucht: das eine Original des Tages ist noch frei
+    assert _limit_count(row.id, "claude_originals_day") == 0 and _limit_count(row.id, "claude_images_day") == 0
+    slots.release()
+    assert not _call(db, access, "photo_get_original", photo).is_error
+    assert _limit_count(row.id, "claude_originals_day") == 1
+    assert _call(db, access, "photo_get_original", photo).reason == "originals_per_day"
+
+
+def test_pool_timeout_is_busy_not_internal_error(db, club, monkeypatch):
+    from sqlalchemy.exc import TimeoutError as PoolTimeout
+
+    from app.claude_access.sources import photos as source
+    from app.models import SystemErrorLog
+
+    _row, access, _ = _connection(db, club["anna"], {"photos": {}})
+
+    def exhausted(*_args, **_kwargs):
+        raise PoolTimeout("QueuePool limit of size 4 overflow 2 reached, connection timed out, timeout 5.00")
+
+    monkeypatch.setattr(source, "get_photo", exhausted)
+    # Das Rollback des Executors gäbe hier die äussere Testtransaktion frei (conftest)
+    monkeypatch.setattr(db, "rollback", lambda: None)
+    errors_before = db.scalar(select(func.count()).select_from(SystemErrorLog))
+    result = _call(db, access, "photo_get_image", {"photo_id": str(club["in_album"].public_id)})
+    assert (result.outcome, result.reason) == ("limited", "busy") and "ausgelastet" in result.text
+    assert db.scalar(select(func.count()).select_from(SystemErrorLog)) == errors_before
+
+
+def test_failed_image_calls_do_not_count_but_delivered_ones_do(db, club, jpeg, monkeypatch):
+    from app.claude_access import access_log
+    from app.claude_access.sources import photos as source
+
+    monkeypatch.setattr(settings, "claude_limit_originals_per_day", 1)
+    row, access, _ = _originals_connection(db, club)
+    photo = {"photo_id": str(club["in_album"].public_id)}
+    # Unlesbar, nicht gefunden, zu gross: nichts ausgeliefert, nichts gezählt
+    monkeypatch.setattr(source, "_fetch", lambda ref: b"kein bild")
+    assert _call(db, access, "photo_get_original", photo).reason == "image_unreadable"
+
+    def missing(ref):
+        raise source.NotFound()
+
+    monkeypatch.setattr(source, "_fetch", missing)
+    assert _call(db, access, "photo_get_original", photo).reason == "not_found"
+    monkeypatch.setattr(source, "_fetch", lambda ref: jpeg)
+    monkeypatch.setattr(source, "IMAGE_MAX_PIXELS", 100)
+    assert _call(db, access, "photo_get_original", photo).reason == "image_too_large"
+    monkeypatch.setattr(source, "IMAGE_MAX_PIXELS", 40_000_000)
+    assert _limit_count(row.id, "claude_originals_day") == 0
+    # Fehler NACH der Auslieferung (hier: Zugriffsprotokoll) bucht nicht zurück
+    real_record = access_log.record
+
+    def failing_record(db_, **kwargs):
+        if kwargs.get("outcome") == "ok":
+            raise RuntimeError("Protokoll kaputt")
+        return real_record(db_, **kwargs)
+
+    monkeypatch.setattr(access_log, "record", failing_record)
+    with monkeypatch.context() as patched:
+        patched.setattr(db, "rollback", lambda: None)  # sonst endet die Testtransaktion (conftest)
+        delivered = _call(db, access, "photo_get_original", photo)
+    assert not delivered.is_error and delivered.images
+    monkeypatch.setattr(access_log, "record", real_record)
+    assert _limit_count(row.id, "claude_originals_day") == 1
+    # Limit erreicht: abgelehnte Aufrufe buchen nichts zurück, das Limit bleibt
+    for _ in range(2):
+        assert _call(db, access, "photo_get_original", photo).reason == "originals_per_day"
+    assert _limit_count(row.id, "claude_originals_day") == 1
+
+
+def test_limit_release_is_exact_and_never_negative(db, club):
+    from app.claude_access import limits
+
+    row, _access, _ = _connection(db, club["anna"], {"photos": {}})
+    reservation = limits.consume(row.id, images=1)
+    assert reservation is not None and _limit_count(row.id, "claude_images_day") == 1
+    limits.release(reservation)
+    limits.release(reservation)  # doppelt: nie unter 0
+    assert _limit_count(row.id, "claude_images_day") == 0
+    # Abgelaufener Zähler: Rückbuchung legt keinen (negativen, TTL-losen) Schlüssel an
+    stale = limits.Reservation(counters=((f"{reservation.counters[0][0]}-alt", 1),))
+    limits.release(stale)
+    from app.core.redis_client import get_ratelimit_redis_sync
+
+    assert get_ratelimit_redis_sync().get(stale.counters[0][0]) is None
+    assert limits.consume(row.id) is None
 
 
 def test_limits_and_access_log(db, club, monkeypatch):

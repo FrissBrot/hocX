@@ -116,8 +116,7 @@ def submission_file_get(db, principal: Principal, args: SubmissionFileInput) -> 
     if mime.startswith("video/"):
         raise ToolDenied("not_found", NotFound.MESSAGE)
     if mime.startswith("image/"):
-        photo_source.reserve_images(principal, original=False)
-        data = photo_source.preview_bytes(db, stored_file)
+        _ref, data, _mime, _reduced = photo_source.load_image(db, principal, stored_file, original=False)
         return Output(data={"id": str(args.file_id), "name": name, "format": "image/jpeg", "max_kante_px": IMAGE_MAX_EDGE},
                       area="submissions", items=[("submissions", args.file_id)], images=[(data, "image/jpeg")])
     extracted = file_source.text_of(db, principal, stored_file)

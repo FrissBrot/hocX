@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 
 from fastapi import HTTPException
 from pydantic import ValidationError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 from app.claude_access import access_log, limits, policy
 from app.claude_access.tools.registry import load_all
@@ -34,6 +35,22 @@ def _error(message: str, outcome: str, reason: str | None) -> ToolCallResult:
     return ToolCallResult(text=f"[hocX] {message}", is_error=True, outcome=outcome, reason=reason)
 
 
+def busy_result() -> ToolCallResult:
+    """Kein Bildplatz oder keine DB-Verbindung frei (1.10.2): klare Antwort statt «Interner Fehler»."""
+    return _error(policy.BUSY_MESSAGE, "limited", "busy")
+
+
+def _release_reservations(principal: policy.Principal) -> None:
+    """Bucht die Bild-/Original-Reservierungen dieses Aufrufs zurück - nur auf Pfaden ohne
+    Auslieferung (Fehler, Ablehnung, ausgelastet). Redis weg: Reservierung bleibt gezählt."""
+    pending, principal.reservations = list(principal.reservations), []
+    for reservation in pending:
+        try:
+            limits.release(reservation)
+        except LimiterUnavailable:
+            _logger.warning("claude-connector: Rückbuchung der Bildreservierung nicht möglich (Limiter nicht verfügbar)")
+
+
 def execute(db, access_token: str, name: str, arguments: dict | None) -> ToolCallResult:
     tools = load_all()
     principal = policy.resolve(db, access_token)
@@ -43,6 +60,9 @@ def execute(db, access_token: str, name: str, arguments: dict | None) -> ToolCal
     spec = tools.get(name)
     started = time.monotonic()
     connection = principal.connection
+    # Als Zahl festhalten: nach dem Commit vor dem Bildladen (sources.photos.load_image) sind die
+    # Attribute abgelaufen, und bei erschöpftem Pool darf die Fehlerbehandlung nicht neu laden.
+    tenant_id = connection.tenant_id
     area = spec.area if spec is not None else None
 
     def log(outcome: str, *, reason: str | None = None, object_ids=None, object_count: int | None = None, bytes_out: int = 0) -> None:
@@ -52,9 +72,13 @@ def execute(db, access_token: str, name: str, arguments: dict | None) -> ToolCal
                               duration_ms=policy.elapsed_ms(started))
         except Exception as exc:  # noqa: BLE001 - Protokoll darf den Aufruf nicht verdecken, Fehler aber erfassen
             db.rollback()
+            if isinstance(exc, PoolTimeout):
+                # Keine Verbindung frei: auch das Fehlerprotokoll bekäme keine
+                _logger.warning("claude-connector: Zugriffsprotokoll ausgelassen (DB-Pool ausgelastet)")
+                return
             from app.core.error_log import record_system_error
 
-            record_system_error(db, exc=exc, tenant_id=connection.tenant_id)
+            record_system_error(db, exc=exc, tenant_id=tenant_id)
 
     try:
         # Aufruflimit zuerst - auch Ablehnungen zählen (sonst unbegrenzt Protokollzeilen)
@@ -85,11 +109,23 @@ def execute(db, access_token: str, name: str, arguments: dict | None) -> ToolCal
         except ValidationError as exc:
             fields = sorted({".".join(str(part) for part in error.get("loc", ())) for error in exc.errors()})[:10]
             raise policy.ToolDenied("invalid_arguments", f"Ungültige Eingabe: {', '.join(fields) or 'Parameter'}.") from None
-        output = spec.handler(db, principal, args)
-        emitted = policy.emit(db, principal, output)
+        try:
+            output = spec.handler(db, principal, args)
+            emitted = policy.emit(db, principal, output)
+        except BaseException:
+            # Nichts ausgeliefert: Bilder/Originale zählen nicht gegen das Tageslimit (1.10.2).
+            # Nach erfolgreichem emit gibt es keinen Rückbuchungspfad mehr.
+            _release_reservations(principal)
+            raise
     except limits.LimitExceeded as exc:
         log("limited", reason=exc.kind)
         return _error(f"Mengenlimit erreicht ({exc.kind}). Bitte in {exc.retry_after} Sekunden erneut versuchen.", "limited", exc.kind)
+    except (policy.Busy, PoolTimeout) as exc:
+        if isinstance(exc, PoolTimeout):
+            db.rollback()
+        _logger.warning("claude-connector: Werkzeug %s ausgelastet (Bildplätze oder DB-Pool)", name)
+        log("limited", reason="busy")
+        return busy_result()
     except policy.ToolDenied as exc:
         log("denied", reason=exc.reason)
         return _error(exc.message, "denied", exc.reason)
@@ -101,7 +137,7 @@ def execute(db, access_token: str, name: str, arguments: dict | None) -> ToolCal
         from app.core.error_log import record_system_error
 
         _logger.exception("claude-connector: Werkzeug %s fehlgeschlagen", name)
-        record_system_error(db, exc=exc, tenant_id=connection.tenant_id)
+        record_system_error(db, exc=exc, tenant_id=tenant_id)
         log("error", reason="internal")
         return _error("Interner Fehler. Der Vorfall wurde protokolliert.", "error", "internal")
     log("ok", object_ids=emitted.object_ids, object_count=len(emitted.object_ids), bytes_out=emitted.bytes_out)
