@@ -1,12 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { Badge } from "@/components/ui/badge";
+import { DataTable } from "@/components/ui/data-table";
+import { FilterTabs } from "@/components/ui/filter-tabs";
+import { Pagination } from "@/components/ui/pagination";
+import { Switch } from "@/components/ui/switch";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatDate } from "@/lib/utils/format";
+
+import { PrivacyCallout, PrivacyCard, PrivacyIcon } from "./privacy-shared";
 
 export type RetentionPolicy = {
   submissions_months: number | null;
@@ -14,9 +21,9 @@ export type RetentionPolicy = {
   auto_apply: boolean;
 };
 
-type ProposalKind = "submission_upload" | "gallery_image";
+export type ProposalKind = "submission_upload" | "gallery_image";
 
-type RetentionProposal = {
+export type RetentionProposal = {
   id: string;
   kind: ProposalKind;
   label: string | null;
@@ -26,13 +33,15 @@ type RetentionProposal = {
 
 type DecisionResult = { applied: number; dismissed: number; failed: number; missing: number };
 
-const RULES: { key: keyof Omit<RetentionPolicy, "auto_apply">; unit: "months" | "years"; max: number }[] = [
-  { key: "submissions_months", unit: "months", max: 240 },
-  { key: "unlinked_gallery_years", unit: "years", max: 50 },
+const RULES: { key: keyof Omit<RetentionPolicy, "auto_apply">; unit: "months" | "years"; max: number; initial: number }[] = [
+  { key: "submissions_months", unit: "months", max: 240, initial: 12 },
+  { key: "unlinked_gallery_years", unit: "years", max: 50, initial: 5 },
 ];
 const KINDS: ProposalKind[] = ["submission_upload", "gallery_image"];
+const PAGE_SIZE = 25;
 
 type RuleKey = (typeof RULES)[number]["key"];
+type KindFilter = "all" | ProposalKind;
 
 /** Ganze Zahl von 1 bis max (wie das Backend, ge=1/le=max), sonst null. */
 function parseRuleValue(raw: string, max: number): number | null {
@@ -48,39 +57,79 @@ function draftsFrom(policy: RetentionPolicy): Record<RuleKey, string> {
   };
 }
 
-// Mandanten-Einstellungen → Aufbewahrung (Datenschutz-Audit Paket 8). Alle Regeln sind
-// standardmässig aus. Ausgetretene sind ab dem Austritt gesperrt (keine eigene Regel mehr).
-export function RetentionSettings({ initialPolicy }: { initialPolicy: RetentionPolicy }) {
+function samePolicy(a: RetentionPolicy, b: RetentionPolicy): boolean {
+  return a.submissions_months === b.submissions_months && a.unlinked_gallery_years === b.unlinked_gallery_years && a.auto_apply === b.auto_apply;
+}
+
+/** Anzahl eingeschalteter Fristen (für die Übersicht der Seite). */
+export function activeRuleCount(policy: RetentionPolicy): number {
+  return RULES.filter((rule) => policy[rule.key] !== null).length;
+}
+export const RULE_TOTAL = RULES.length;
+
+// Mandanten-Einstellungen → Datenschutz › «Aufbewahrung» (Datenschutz-Audit Paket 8, Design 2026-11-30).
+// Alle Regeln sind standardmässig aus. Ausgetretene sind ab dem Austritt gesperrt (keine eigene Regel).
+// Backend routes/retention.py; Vorschläge berechnet der nächtliche Job oder «Jetzt prüfen».
+export function RetentionSettings({ initialPolicy, initialProposals, onPolicyChange, onProposalsChange }: {
+  initialPolicy: RetentionPolicy;
+  /** Vom Server mitgeliefert; ohne lädt die Karte die Vorschläge selbst. */
+  initialProposals?: RetentionProposal[] | null;
+  onPolicyChange?: (policy: RetentionPolicy) => void;
+  onProposalsChange?: (proposals: RetentionProposal[]) => void;
+}) {
   const t = useTranslations("tenantSettings.retention");
   const toast = useToast();
   const confirm = useConfirm();
+  const baseId = useId();
+  const [saved, setSaved] = useState(initialPolicy);
   const [policy, setPolicy] = useState(initialPolicy);
   // Eingabe als Text: ein geleertes Feld bleibt leer (statt sofort 1), sonst wird aus «24» beim Tippen «124»
   const [drafts, setDrafts] = useState(() => draftsFrom(initialPolicy));
   const draftsValid = RULES.every((rule) => policy[rule.key] === null || parseRuleValue(drafts[rule.key], rule.max) !== null);
-  const [proposals, setProposals] = useState<RetentionProposal[]>([]);
+  const dirty = !samePolicy(policy, saved) || RULES.some((rule) => policy[rule.key] !== null && drafts[rule.key] !== String(policy[rule.key]));
+  const [proposals, setProposalsState] = useState<RetentionProposal[]>(initialProposals ?? []);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [filter, setFilter] = useState<KindFilter>("all");
+  const [offset, setOffset] = useState(0);
   const [busy, setBusy] = useState(false);
+
+  const setProposals = useCallback((next: RetentionProposal[]) => {
+    setProposalsState(next);
+    onProposalsChange?.(next);
+  }, [onProposalsChange]);
 
   const load = useCallback(async () => {
     try {
-      setProposals(await browserApiFetch<RetentionProposal[]>("/api/retention/proposals"));
+      setProposals((await browserApiFetch<RetentionProposal[]>("/api/retention/proposals")) ?? []);
     } catch (error) {
       toast(error instanceof Error ? error.message : t("loadFailed"), "error");
     }
-  }, [t, toast]);
+  }, [setProposals, t, toast]);
 
+  const hasInitial = initialProposals !== undefined && initialProposals !== null;
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!hasInitial) void load();
+  }, [hasInitial, load]);
+
+  const counts = useMemo(() => ({
+    all: proposals.length,
+    submission_upload: proposals.filter((item) => item.kind === "submission_upload").length,
+    gallery_image: proposals.filter((item) => item.kind === "gallery_image").length,
+  }), [proposals]);
+  const shown = filter === "all" ? proposals : proposals.filter((item) => item.kind === filter);
+  const page = shown.slice(offset, offset + PAGE_SIZE);
+  const paginated = shown.length > PAGE_SIZE;
+  const allShownSelected = shown.length > 0 && shown.every((item) => selected.has(item.id));
 
   async function save() {
     if (!draftsValid) return;
     setBusy(true);
     try {
-      const saved = await browserApiFetch<RetentionPolicy>("/api/retention/policy", { method: "PUT", body: JSON.stringify(policy) });
-      setPolicy(saved);
-      setDrafts(draftsFrom(saved));
+      const next = await browserApiFetch<RetentionPolicy>("/api/retention/policy", { method: "PUT", body: JSON.stringify(policy) });
+      setSaved(next);
+      setPolicy(next);
+      setDrafts(draftsFrom(next));
+      onPolicyChange?.(next);
       toast(t("saved"), "success");
     } catch (error) {
       toast(error instanceof Error ? error.message : t("saveFailed"), "error");
@@ -92,8 +141,11 @@ export function RetentionSettings({ initialPolicy }: { initialPolicy: RetentionP
   async function refresh() {
     setBusy(true);
     try {
-      setProposals(await browserApiFetch<RetentionProposal[]>("/api/retention/proposals/refresh", { method: "POST" }));
+      const next = await browserApiFetch<RetentionProposal[]>("/api/retention/proposals/refresh", { method: "POST" });
+      setProposals(next);
       setSelected(new Set());
+      setOffset(0);
+      toast(next.length ? t("refreshed", { count: next.length }) : t("refreshedNone"), "success");
     } catch (error) {
       toast(error instanceof Error ? error.message : t("loadFailed"), "error");
     } finally {
@@ -104,15 +156,28 @@ export function RetentionSettings({ initialPolicy }: { initialPolicy: RetentionP
   async function decide(action: "apply" | "dismiss") {
     const ids = Array.from(selected);
     if (!ids.length) return;
-    if (action === "apply") {
-      const ok = await confirm({ message: t("applyConfirm", { count: ids.length }), tone: "danger", confirmLabel: t("apply") });
-      if (!ok) return;
-    }
+    const chosen = proposals.filter((item) => selected.has(item.id));
+    const submissions = chosen.filter((item) => item.kind === "submission_upload").length;
+    const gallery = chosen.length - submissions;
+    const ok = action === "apply"
+      ? await confirm({
+        title: t("applyTitle", { count: ids.length }),
+        message: [
+          submissions ? t("applySubmissions", { count: submissions }) : null,
+          gallery ? t("applyGallery", { count: gallery }) : null,
+          t("applyIrreversible"),
+        ].filter(Boolean).join(" "),
+        tone: "danger",
+        confirmLabel: t("applyConfirmLabel"),
+      })
+      : await confirm({ title: t("dismissTitle", { count: ids.length }), message: t("dismissConfirm"), confirmLabel: t("dismiss") });
+    if (!ok) return;
     setBusy(true);
     try {
       const result = await browserApiFetch<DecisionResult>("/api/retention/proposals/decide", { method: "POST", body: JSON.stringify({ ids, action }) });
       toast(t("decided", { done: result.applied + result.dismissed, failed: result.failed }), result.failed ? "error" : "success");
       setSelected(new Set());
+      setOffset(0);
       await load();
     } catch (error) {
       toast(error instanceof Error ? error.message : t("saveFailed"), "error");
@@ -130,110 +195,154 @@ export function RetentionSettings({ initialPolicy }: { initialPolicy: RetentionP
     });
   }
 
+  function toggleAllShown() {
+    setSelected(allShownSelected ? new Set() : new Set(shown.map((item) => item.id)));
+  }
+
   return (
-    <div className="docverify">
-      <div className="grid docverify-main">
-        <p className="muted docverify-intro">{t("intro")}</p>
-        <section className="card docverify-card settings-anchor" id="retention-rules">
-          <div className="docverify-card-head">
-            <h2 className="docverify-heading">{t("rulesTitle")}</h2>
-          </div>
+    <div className="privacy-stack">
+      <div className="privacy-split">
+        <PrivacyCard id="retention-rules" title={t("rulesTitle")} className="privacy-split-main">
           {RULES.map((rule) => {
             const value = policy[rule.key];
             const invalid = value !== null && parseRuleValue(drafts[rule.key], rule.max) === null;
             return (
-              <div key={rule.key} className="retention-rule">
-                <label className="checkbox-row">
-                  <input
-                    type="checkbox"
-                    checked={value !== null}
-                    onChange={(event) => {
-                      const next = event.target.checked ? (rule.unit === "months" ? 12 : 5) : null;
-                      setPolicy((current) => ({ ...current, [rule.key]: next }));
-                      setDrafts((current) => ({ ...current, [rule.key]: next === null ? "" : String(next) }));
-                    }}
-                  />
-                  <span>{t(`rules.${rule.key}.label`)}</span>
-                </label>
+              <div key={rule.key} className="privacy-rule">
+                <Switch
+                  checked={value !== null}
+                  label={t(`rules.${rule.key}.label`)}
+                  help={t(`rules.${rule.key}.hint`)}
+                  onChange={(checked) => {
+                    const next = checked ? rule.initial : null;
+                    setPolicy((current) => ({ ...current, [rule.key]: next }));
+                    setDrafts((current) => ({ ...current, [rule.key]: next === null ? "" : String(next) }));
+                  }}
+                />
                 {value !== null ? (
-                  <label className="field-stack retention-rule-value">
-                    <span className="field-label">{t(`unit.${rule.unit}`)}</span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={rule.max}
-                      step={1}
-                      value={drafts[rule.key]}
-                      aria-invalid={invalid || undefined}
-                      onChange={(event) => {
-                        const raw = event.target.value;
-                        setDrafts((current) => ({ ...current, [rule.key]: raw }));
-                        const parsed = parseRuleValue(raw, rule.max);
-                        if (parsed !== null) setPolicy((current) => ({ ...current, [rule.key]: parsed }));
-                      }}
-                    />
+                  <div className="field-stack privacy-rule-value">
+                    <label className="field-label" htmlFor={`${baseId}-${rule.key}`}>{t(`unit.${rule.unit}`)}</label>
+                    <span className="privacy-rule-input">
+                      <input
+                        id={`${baseId}-${rule.key}`}
+                        type="number"
+                        min={1}
+                        max={rule.max}
+                        step={1}
+                        value={drafts[rule.key]}
+                        aria-invalid={invalid || undefined}
+                        aria-describedby={`${baseId}-${rule.key}-suffix`}
+                        onChange={(event) => {
+                          const raw = event.target.value;
+                          setDrafts((current) => ({ ...current, [rule.key]: raw }));
+                          const parsed = parseRuleValue(raw, rule.max);
+                          if (parsed !== null) setPolicy((current) => ({ ...current, [rule.key]: parsed }));
+                        }}
+                      />
+                      <span className="muted" id={`${baseId}-${rule.key}-suffix`}>{t(`suffix.${rule.key}`)}</span>
+                    </span>
                     {invalid ? <span className="field-help">{t("valueRange", { max: rule.max })}</span> : null}
-                  </label>
+                  </div>
                 ) : null}
-                <p className="field-help">{t(`rules.${rule.key}.hint`)}</p>
               </div>
             );
           })}
-          <label className="checkbox-row">
-            <input type="checkbox" checked={policy.auto_apply} onChange={(event) => setPolicy((current) => ({ ...current, auto_apply: event.target.checked }))} />
-            <span>{t("autoApply")}</span>
-          </label>
-          <p className="field-help">{t("autoApplyHint")}</p>
+          <div className="privacy-rule privacy-rule-last">
+            <Switch
+              checked={policy.auto_apply}
+              label={t("autoApplySubmissions")}
+              help={t("autoApplyHint")}
+              onChange={(checked) => setPolicy((current) => ({ ...current, auto_apply: checked }))}
+            />
+          </div>
           <div className="table-actions table-actions-start">
-            <button type="button" className="button-primary" disabled={busy || !draftsValid} onClick={() => void save()}>
+            <button type="button" className="button-primary" disabled={busy || !draftsValid || !dirty} onClick={() => void save()}>
               {t("save")}
             </button>
           </div>
-        </section>
+        </PrivacyCard>
+        <PrivacyCallout tone="info" title={t("formerTitle")} className="privacy-split-side">
+          {t("formerText")}
+        </PrivacyCallout>
+      </div>
 
-        <section className="card docverify-card settings-anchor" id="retention-proposals">
-          <div className="docverify-card-head">
-            <h2 className="docverify-heading">{t("proposalsTitle")}</h2>
-            <button type="button" className="button-secondary" disabled={busy} onClick={() => void refresh()}>
-              {t("refresh")}
-            </button>
-          </div>
-          {proposals.length === 0 ? <p className="muted">{t("empty")}</p> : null}
-          {KINDS.map((kind) => {
-            const items = proposals.filter((item) => item.kind === kind);
-            if (!items.length) return null;
-            return (
-              <div key={kind} className="retention-group">
-                <h3 className="retention-group-title">{t(`kind.${kind}`, { count: items.length })}</h3>
-                <ul className="retention-list">
-                  {items.map((item) => (
-                    <li key={item.id}>
-                      <label className="checkbox-row">
-                        <input type="checkbox" checked={selected.has(item.id)} onChange={(event) => toggle(item.id, event.target.checked)} />
-                        <span>{item.label || t("unnamed")}</span>
-                        {item.reference_date ? <span className="muted">{formatDate(item.reference_date)}</span> : null}
-                      </label>
-                    </li>
-                  ))}
-                </ul>
+      <PrivacyCard
+        id="retention-proposals"
+        title={t("proposalsTitle")}
+        count={proposals.length}
+        description={t("proposalsHint")}
+        actions={
+          <button type="button" className="button-secondary" disabled={busy} onClick={() => void refresh()}>
+            <PrivacyIcon name="refresh" />
+            {t("refresh")}
+          </button>
+        }
+      >
+        {proposals.length ? (
+          <div className="privacy-toolbar">
+            <FilterTabs<KindFilter>
+              variant="chips"
+              value={filter}
+              onChange={(value) => {
+                setFilter(value);
+                setSelected(new Set());
+                setOffset(0);
+              }}
+              options={[
+                { value: "all", label: t("filter.all"), count: counts.all },
+                ...KINDS.map((kind) => ({ value: kind, label: t(`filter.${kind}`), count: counts[kind] })),
+              ]}
+            />
+            {selected.size ? (
+              <div className="privacy-bulk" role="group" aria-label={t("selectionLabel")}>
+                <span className="privacy-bulk-count" aria-live="polite">{t("selectedCount", { count: selected.size })}</span>
+                <button type="button" className="button-secondary" disabled={busy} onClick={() => void decide("dismiss")}>
+                  {t("dismiss")}
+                </button>
+                <button type="button" className="button-danger" disabled={busy} onClick={() => void decide("apply")}>
+                  {t("apply")}
+                </button>
               </div>
+            ) : null}
+          </div>
+        ) : null}
+        <DataTable
+          className="privacy-proposals"
+          columns={[
+            { key: "select", label: t("columns.select"), header: <span className="visually-hidden">{t("columns.select")}</span> },
+            t("columns.entry"),
+            t("columns.kind"),
+            t("columns.referenceDate"),
+          ]}
+          emptyMessage={t("empty")}
+        >
+          {page.map((item) => {
+            const label = item.label || t("unnamed");
+            return (
+              <tr key={item.id}>
+                <td className="privacy-check-cell">
+                  <input
+                    type="checkbox"
+                    checked={selected.has(item.id)}
+                    aria-label={t("selectItem", { label })}
+                    onChange={(event) => toggle(item.id, event.target.checked)}
+                  />
+                </td>
+                <td>{label}</td>
+                <td><Badge variant={item.kind === "submission_upload" ? "warning" : "neutral"}>{t(`kindLabel.${item.kind}`)}</Badge></td>
+                <td className="muted">{item.reference_date ? formatDate(item.reference_date) : "–"}</td>
+              </tr>
             );
           })}
-          {proposals.length ? (
-            <div className="table-actions table-actions-start">
-              <button type="button" className="button-ghost" disabled={busy} onClick={() => setSelected(new Set(proposals.map((item) => item.id)))}>
-                {t("selectAll")}
-              </button>
-              <button type="button" className="button-secondary" disabled={busy || !selected.size} onClick={() => void decide("dismiss")}>
-                {t("dismiss")}
-              </button>
-              <button type="button" className="button-danger" disabled={busy || !selected.size} onClick={() => void decide("apply")}>
-                {t("apply")}
-              </button>
-            </div>
-          ) : null}
-        </section>
-      </div>
+        </DataTable>
+        {shown.length ? (
+          <div className="privacy-table-foot">
+            <button type="button" className="button-ghost" disabled={busy} onClick={toggleAllShown}>
+              {allShownSelected ? t("selectNone") : t("selectAllCount", { count: shown.length })}
+            </button>
+            {paginated ? <Pagination offset={offset} limit={PAGE_SIZE} total={shown.length} onOffsetChange={setOffset} /> : null}
+          </div>
+        ) : null}
+      </PrivacyCard>
     </div>
   );
 }

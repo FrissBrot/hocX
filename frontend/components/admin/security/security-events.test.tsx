@@ -104,4 +104,20 @@ describe("Ereignisse (1.6)", () => {
     expect(stepUpFetchMock.mock.calls[0][1]).toBe(`/api/admin/auth-security/events/${EVENT_ID}/block`);
     expect(JSON.parse(stepUpFetchMock.mock.calls[0][2].body)).toEqual({ minutes: 60, reason: "Spraying aus NL" });
   });
+
+  it("zeigt den Typ übersetzt; «Anmeldung nicht abgeschlossen» neutral mit Grund und Code (1.10)", async () => {
+    const incomplete = { ...ROW, event_id: "0193a6f0-0000-7000-8000-000000000002", event_type: "login.mfa.incomplete", outcome: "info", risk_score: null, risk_reasons: [], reason: "abandoned" };
+    browserApiFetchMock.mockImplementation((path: string) => {
+      if (path.startsWith("/api/admin/auth-security/events/histogram")) return Promise.resolve(HISTOGRAM);
+      if (path.startsWith("/api/admin/auth-security/events?")) return Promise.resolve({ items: [ROW, incomplete], next_cursor: null, start: HISTOGRAM.start, end: HISTOGRAM.end });
+      return Promise.resolve(undefined);
+    });
+    render(<SecurityEvents />);
+    const label = await screen.findByText("Anmeldung nicht abgeschlossen – zweiter Faktor · abgebrochen");
+    const row = label.closest("tr") as HTMLElement;
+    expect(within(row).getByText("login.mfa.incomplete")).toBeInTheDocument();
+    // Ergebnis «info» ist neutral, nie rot
+    expect(row.querySelector(".badge-danger")).toBeNull();
+    expect(screen.getByText("Passwortprüfung")).toBeInTheDocument();
+  });
 });

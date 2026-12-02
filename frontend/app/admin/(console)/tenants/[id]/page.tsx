@@ -2,13 +2,14 @@ import Link from "next/link";
 import type { Route } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { TenantAdminNotes } from "@/components/admin/tenant-detail/tenant-admin-notes";
 import { TenantSubscriptionFacts } from "@/components/admin/tenant-detail/tenant-subscription-facts";
 import { Badge } from "@/components/ui/badge";
 import { adminIsOwner, loadAdminTenant } from "@/lib/admin/tenant-detail-server";
 import { backendFetchWithSession } from "@/lib/api/server";
 import { describeAuditAction } from "@/lib/audit-labels";
 import { formatDateTime, formatFileSize, formatRappen } from "@/lib/utils/format";
-import { AuditLogPage, TenantChargePage } from "@/types/api";
+import { AuditLogPage, TenantAdminNote, TenantChargePage } from "@/types/api";
 
 // Übersicht eines Mandanten: Kennzahlen aus vorhandenen Quellen (keine Verläufe - die kommen aus der
 // Aggregation, Phase D) und die letzten Audit-Einträge (nur owner, require_admin_owner).
@@ -17,9 +18,10 @@ export default async function AdminTenantOverviewPage({ params }: { params: Prom
   const [tenant, isOwner, locale] = await Promise.all([loadAdminTenant(id), adminIsOwner(), getLocale()]);
   const t = await getTranslations("adminTenantDetail.overview");
   const tActions = await getTranslations("common.auditActions");
-  const [charges, audit] = await Promise.all([
+  const [charges, audit, notes] = await Promise.all([
     backendFetchWithSession<TenantChargePage>(`/api/admin/cashflow/charges?tenant_id=${tenant.id}&status=open&limit=1&offset=0`),
     isOwner ? backendFetchWithSession<AuditLogPage>(`/api/admin/audit-log?tenant_id=${tenant.id}&limit=10&offset=0`) : Promise.resolve(null),
+    backendFetchWithSession<TenantAdminNote[]>(`/api/admin/tenants/${tenant.id}/notes`),
   ]);
   const quota = tenant.storage_quota_bytes;
   const storageRatio = quota ? tenant.storage_used_bytes / quota : null;
@@ -70,6 +72,7 @@ export default async function AdminTenantOverviewPage({ params }: { params: Prom
         ))}
       </div>
       <TenantSubscriptionFacts tenant={tenant} />
+      <TenantAdminNotes tenantId={tenant.id} initialNotes={notes ?? []} canWrite={isOwner} />
       {isOwner ? (
         <section className="panel admin-tenant-detail-panel">
           <div className="admin-tenant-detail-section-head">

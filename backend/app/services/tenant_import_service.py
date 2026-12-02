@@ -31,6 +31,8 @@ from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from fastapi import HTTPException
+
 from app import scanner
 from app.core.trash_scope import include_trashed
 from app.core.config import settings
@@ -188,6 +190,18 @@ def validated_column_row(row: dict[str, Any]) -> dict[str, Any]:
         "sort_index": int(row.get("sort_index") or 0),
         "legacy_key": legacy_key,
     }
+
+
+def _sniffed_import_mime(path: Path, name: str) -> str:
+    """MIME-Typ einer importierten Datei aus ihrem Inhalt (wie die Upload-Wege: Bild, Video,
+    Dokument nach Endung + Signatur); Unbekanntes als application/octet-stream - die Datei bleibt
+    herunterladbar, wird aber nie inline ausgeliefert (Security-Audit 2026-11-28, C-04)."""
+    from app.services.upload_pipeline import _sniff_document_mime, _sniff_image_mime
+    from app.services.video_container import sniff_video_mime
+
+    with path.open("rb") as handle:
+        head = handle.read(8192)
+    return _sniff_image_mime(head) or sniff_video_mime(head) or _sniff_document_mime(head, name) or "application/octet-stream"
 
 
 class TenantImportService:
@@ -593,7 +607,10 @@ class TenantImportService:
         self.db.add(new_tenant)
         self.db.commit()
         self.db.refresh(new_tenant)
-        image_path = self._restore_file(data.get("profile_image_path"), root=settings.storage_root, new_tenant_id=new_tenant.id, subdir="profile")
+        image_path = self._checked_profile_image(
+            self._restore_file(data.get("profile_image_path"), root=settings.storage_root, new_tenant_id=new_tenant.id, subdir="profile"),
+            new_tenant_id=new_tenant.id,
+        )
         if image_path is not None:
             new_tenant.profile_image_path = image_path
             self.db.add(new_tenant)
@@ -887,12 +904,74 @@ class TenantImportService:
         self.db.commit()
         return id_map
 
+    def _scan_restored(self, key: str) -> tuple[bytes, str]:
+        content = get_object_store().get_bytes(MAIN, key)
+        return content, scanner.scan_bytes(content, host=settings.clamav_host, port=settings.clamav_port)
+
+    def _checked_profile_image(self, key: str | None, *, new_tenant_id: int) -> str | None:
+        """Vereinslogo wie beim Upload (Security-Audit 2026-11-28, C-05): Virenprüfung, Pillow-
+        Prüfung und Neukodierung als PNG (tenant_service._normalize_tenant_profile_image). Sonst
+        ohne Logo importieren, mit Hinweis."""
+        if key is None:
+            return None
+        from app.services.tenant_service import _normalize_tenant_profile_image
+
+        content, status = self._scan_restored(key)
+        normalized = None
+        if status == "clean":
+            try:
+                normalized = _normalize_tenant_profile_image(content)
+            except HTTPException:
+                normalized = None
+        get_object_store().delete(self.db, MAIN, key)
+        if normalized is None:
+            self.warnings.append(
+                "Vereinslogo wurde nicht übernommen (Virenprüfung nicht bestanden bzw. nicht möglich oder kein gültiges Bild)."
+            )
+            return None
+        upload_prefix = Path(settings.upload_root).resolve().relative_to(Path(settings.storage_root).resolve()).as_posix()
+        target = new_object_key(upload_prefix, "tenant-profiles", filename=f"tenant-{new_tenant_id}.png")
+        get_object_store().put_bytes(self.db, MAIN, target, normalized, content_type="image/png")
+        return target
+
+    def _checked_asset(self, key: str, *, kind: str, label: str) -> dict[str, Any] | None:
+        """Document-Studio-Asset wie beim Upload (documents/assets.py, Security-Audit 2026-11-28,
+        C-04/C-05): Bild per Pillow (nur PNG/JPEG/WebP, MIME aus dem Inhalt) bzw. Schrift per
+        fontTools, Virenprüfung (nur «clean»). Sonst übersprungen, mit Hinweis. Rückgabe: Spalten,
+        die nie aus dem Manifest kommen."""
+        from app.documents import assets as asset_service
+
+        content, status = self._scan_restored(key)
+        values: dict[str, Any] | None = None
+        if status == "clean":
+            try:
+                if kind == "image":
+                    mime_type, _suffix, width, height = asset_service._validated_image(content)
+                    values = {"mime_type": mime_type, "width_px": width, "height_px": height, "font_family": None}
+                else:
+                    suffix = Path(key).suffix.lower()
+                    if suffix in asset_service.FONT_SUFFIXES:
+                        values = {"mime_type": asset_service.FONT_SUFFIXES[suffix], "font_family": asset_service.font_family_of(content)}
+            except Exception:  # noqa: BLE001 - jede Pillow-/fontTools-Ausnahme heisst «ungültige Datei», wie beim Upload
+                values = None
+        if values is None:
+            get_object_store().delete(self.db, MAIN, key)
+            reason = "Virenprüfung nicht bestanden bzw. nicht möglich" if status != "clean" else "keine gültige Datei"
+            self.warnings.append(f"Dokument-Asset '{label}': {reason}, übersprungen.")
+            return None
+        return {**values, "file_size_bytes": len(content)}
+
     def _restore_asset(self, new_tenant_id: int, data: dict[str, Any], *, kind: str, category: str) -> DocumentAsset | None:
         path = self._restore_file(data.get("storage_path"), root=settings.storage_root, new_tenant_id=new_tenant_id, subdir="document_assets")
         if path is None:
             self.warnings.append(f"Dokument-Asset '{data.get('name')}': Datei fehlte im Export, übersprungen.")
             return None
-        asset = self._build(DocumentAsset, {**data, "kind": kind, "category": category}, {"tenant_id": new_tenant_id, "storage_path": path})
+        if kind not in ("image", "font"):
+            kind = "image"
+        checked = self._checked_asset(path, kind=kind, label=str(data.get("name") or kind))
+        if checked is None:
+            return None
+        asset = self._build(DocumentAsset, {**data, "kind": kind, "category": category}, {"tenant_id": new_tenant_id, "storage_path": path, **checked})
         self.db.add(asset)
         self.db.flush()
         return asset
@@ -960,14 +1039,10 @@ class TenantImportService:
                     path = self._restore_file(part.get("storage_path"), root=settings.storage_root, new_tenant_id=new_tenant_id, subdir="document_assets")
                     if path is None:
                         continue
-                    content = get_object_store().get_bytes(MAIN, path)
-                    family = None
-                    if kind == "font":
-                        try:
-                            family = asset_service.font_family_of(content)
-                        except Exception:  # noqa: BLE001 - unlesbare Schrift: Brand nutzt Hausschrift
-                            family = None
-                    asset = DocumentAsset(tenant_id=new_tenant_id, kind=kind, category="font" if kind == "font" else ("logo" if role == "logo" else "image"), name=part.get("name") or kind, original_name=Path(path).name, storage_path=path, file_size_bytes=len(content), font_family=family)
+                    checked = self._checked_asset(path, kind=kind, label=str(part.get("name") or kind))
+                    if checked is None:
+                        continue  # unlesbare Schrift/Grafik: Brand nutzt Hausschrift bzw. kein Bild
+                    asset = DocumentAsset(tenant_id=new_tenant_id, kind=kind, category="font" if kind == "font" else ("logo" if role == "logo" else "image"), name=part.get("name") or kind, original_name=Path(path).name, storage_path=path, **checked)
                     self.db.add(asset)
                     self.db.flush()
                     restored[key] = asset
@@ -1563,14 +1638,17 @@ class TenantImportService:
             # SECURITY (audit S4, 2026-08-16): never trust data["scan_status"] from the
             # manifest (self._build() forces it to "pending" regardless, see
             # FORCED_SECURE_DEFAULTS) - actually run the restored bytes past ClamAV here,
-            # the same way a fresh upload does (file_service.py's save_word_import_document),
-            # so an imported file goes through the real scan workflow instead of either
-            # trusting an attacker-supplied verdict or sitting at "pending" forever with no
-            # sweep ever reaching it (the periodic rescan sweeps are scoped to their own
-            # storage-path prefixes, which tenant-import restores don't share).
+            # the same way a fresh upload does (file_service.py's save_word_import_document).
+            # Bleibt das Ergebnis «pending» (ClamAV nicht erreichbar), holen es die Rescan-Schleifen
+            # nach: sie finden Dateien über ihre Herkunftstabellen (file_repository.
+            # list_pending_internal_files bzw. Abgabebox-Einreichungen, dort ohne Quarantäne-
+            # Verschiebung für tenant_imports/, submission_service.rescan_pending).
             # Geprüft wird die entpackte Datei, bevor sie überhaupt im Objektspeicher landet.
             pdf_hash = None
             with self.source.local_file(member) as source:
+                # MIME aus dem Inhalt, nie aus dem Manifest (Security-Audit 2026-11-28, C-04): die
+                # Auslieferung entscheidet danach über inline/Download.
+                sniffed_mime = _sniffed_import_mime(source, data.get("original_name") or member)
                 if (data.get("mime_type") or "").startswith("video/"):
                     # Galerie-Videos bis 1 GiB (1.8.0): grosse Virenprüfung mit plattformweitem Slot
                     scan_status = scanner.scan_large_file(source, host=settings.clamav_host, port=settings.clamav_port)
@@ -1603,7 +1681,7 @@ class TenantImportService:
                 data,
                 {
                     "tenant_id": new_tenant_id, "storage_path": new_storage_path, "scan_status": scan_status,
-                    "thumbnail_path": None, **capture_overrides,
+                    "mime_type": sniffed_mime, "thumbnail_path": None, **capture_overrides,
                     # Upload-Verlauf: der Import bildet einen eigenen Vorgang (tenant_import); das
                     # Kamera-Kürzel des Quellmandanten gilt hier nicht (anderer Schlüssel, E-13)
                     "upload_job_id": None, "camera_serial_key": None,
@@ -1675,6 +1753,10 @@ class TenantImportService:
             regions = values.get("meta_regions")
             if not isinstance(regions, dict):
                 values["meta_regions"] = {}
+            else:
+                # Datums-/Kamerabereiche für öffentliche Links nie aus einem Archiv übernehmen: ohne
+                # sie liefert ein Link, der etwas ausblendet, die bereinigte Fassung (1.10)
+                values["meta_regions"] = {key: value for key, value in regions.items() if key != "overlay"}
             self.db.add(VideoAsset(tenant_id=new_tenant_id, stored_file_id=new_stored_file_id, state="pending", **values))
         self.db.flush()
 
@@ -1726,6 +1808,17 @@ class TenantImportService:
                     else None
                 ),
             }))
+        self.db.flush()
+        # Live-Photo-Clips aus dem Archiv (1.10): Herkunft und Metadaten unbekannt - der media-worker
+        # verpackt sie ohne Metadaten neu, bis dahin nur für Personen mit Standortrecht
+        from app.services import live_clip_service
+
+        for image_id, clip_id in self.db.execute(
+            select(GalleryImage.id, GalleryImage.live_video_stored_file_id).where(
+                GalleryImage.tenant_id == new_tenant_id, GalleryImage.live_video_stored_file_id.is_not(None)
+            )
+        ).all():
+            live_clip_service.enqueue(self.db, tenant_id=new_tenant_id, gallery_image_id=image_id, clip_id=clip_id, mode="sanitize")
         self.db.commit()
 
     def _import_protocols(self, new_tenant_id: int, template_map, event_map) -> dict[int, int]:

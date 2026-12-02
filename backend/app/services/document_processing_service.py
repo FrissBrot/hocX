@@ -464,7 +464,7 @@ def _run_parser_sandboxed(parser: str, mime_type: str, data: bytes, work_dir: Pa
     output = work_dir / "content.json"
     sandbox.run(
         sandbox.python_entry_args("extract", parser, mime_type, str(source), str(output)),
-        work_dir=work_dir, limits=_extraction_limits(),
+        work_dir=work_dir, limits=_extraction_limits(), confine=sandbox.document_confinement(sandbox.PARSER_CONFINEMENT),
     )
     return json.loads(output.read_text(encoding="utf-8"))
 

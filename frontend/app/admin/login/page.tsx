@@ -1,12 +1,13 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { browserSupportsPasskeys, createPasskeyCredential, getPasskeyAssertion } from "@/lib/webauthn";
+import { isPasskeyCancellation } from "@/lib/webauthn-errors";
 import { AdminLoginResponse, AdminSessionInfo, PasskeyAssertionStart, PasskeyRegistrationStart, PendingMfaLogin } from "@/types/api";
 import { CopyrightNotice } from "@/components/ui/copyright-notice";
 
@@ -27,6 +28,11 @@ export default function AdminLoginPage() {
   const [pendingMfa, setPendingMfa] = useState<PendingMfaLogin | null>(null);
   const [passkeyLabel, setPasskeyLabel] = useState("");
   const [passkeysSupported, setPasskeysSupported] = useState(true);
+  // Automatischer Passkey-Start: höchstens einmal pro Anmelde-Ticket (auch im Strict-Mode-Doppellauf),
+  // nach Abbruch nie erneut - dann bleibt der Knopf.
+  const autoStartedTicketRef = useRef<string | null>(null);
+  const verifyButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [refocusVerifyButton, setRefocusVerifyButton] = useState(false);
 
   useEffect(() => {
     setPasskeysSupported(browserSupportsPasskeys());
@@ -41,6 +47,26 @@ export default function AdminLoginPage() {
     void checkSession();
   }, [router]);
 
+  // Passkey direkt abfragen, sobald der Bestätigungsschritt erscheint (ohne Extraklick). Lehnt der
+  // Browser ohne Nutzergeste ab (Safari: NotAllowedError) oder bricht der Nutzer ab, fällt
+  // verifyPasskey("auto") still auf den Knopf zurück.
+  useEffect(() => {
+    if (pendingMfa?.status !== "verification_required" || !passkeysSupported) return;
+    if (autoStartedTicketRef.current === pendingMfa.ticket) return;
+    autoStartedTicketRef.current = pendingMfa.ticket;
+    void verifyPasskey("auto");
+    // verifyPasskey liest nur pendingMfa; der Ref verhindert jeden zweiten Start
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingMfa, passkeysSupported]);
+
+  // Während der Abfrage ist der Knopf deaktiviert und verliert den Fokus; nach dem automatischen
+  // Versuch bekommt er ihn zurück (Tastatur/Screenreader landen direkt auf «Mit Passkey bestätigen»).
+  useEffect(() => {
+    if (!refocusVerifyButton || loading) return;
+    setRefocusVerifyButton(false);
+    verifyButtonRef.current?.focus();
+  }, [refocusVerifyButton, loading]);
+
   function finishLogin() {
     // Nur replace(), kein zusätzliches refresh() - beide lösen sonst nahezu gleichzeitig
     // eine Server-Neuladen für die Zielroute aus (spürbar als Login-Loop).
@@ -49,6 +75,7 @@ export default function AdminLoginPage() {
 
   function resetMfaFlow() {
     setPendingMfa(null);
+    autoStartedTicketRef.current = null;
     setPasskeyLabel("");
     setStatusMsg("");
   }
@@ -79,7 +106,7 @@ export default function AdminLoginPage() {
     }
   }
 
-  async function verifyPasskey() {
+  async function verifyPasskey(mode: "auto" | "manual" = "manual") {
     if (!pendingMfa) return;
     setLoading(true);
     setStatusMsg(t("status.passkeyChecking"));
@@ -98,8 +125,15 @@ export default function AdminLoginPage() {
         return;
       }
       setStatusMsg(t("status.passkeyFailed"));
+      if (mode === "auto") setRefocusVerifyButton(true);
     } catch (error) {
-      setStatusMsg(apiErrorMessage(error, tSecurity, "apiErrors", t("status.passkeyFailed")));
+      if (mode === "auto") setRefocusVerifyButton(true);
+      // Abbruch oder Ablehnung ohne Nutzergeste beim automatischen Start: still auf den Knopf zurück
+      if (mode === "auto" && isPasskeyCancellation(error)) {
+        setStatusMsg("");
+      } else {
+        setStatusMsg(apiErrorMessage(error, tSecurity, "apiErrors", t("status.passkeyFailed")));
+      }
     } finally {
       setLoading(false);
     }
@@ -197,7 +231,7 @@ export default function AdminLoginPage() {
         </div>
         <p className="muted">{t("passkeyVerifyHint")}</p>
         {passkeysSupported ? (
-          <button type="button" className="button-secondary" onClick={() => void verifyPasskey()} disabled={loading} autoFocus>
+          <button ref={verifyButtonRef} type="button" className="button-secondary" onClick={() => void verifyPasskey("manual")} disabled={loading} autoFocus>
             {loading ? t("checking") : t("verifyWithPasskey")}
           </button>
         ) : (

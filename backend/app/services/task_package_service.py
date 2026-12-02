@@ -43,7 +43,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any, Iterable
 
-from sqlalchemy import delete, func, select, text, update
+from sqlalchemy import delete, func, or_, select, text, update
 from sqlalchemy.orm import Session
 
 from app.core.error_log import record_system_error
@@ -114,6 +114,23 @@ def _clamped(year: int, month: int, day: int) -> date:
     return date(year, month, min(day, calendar.monthrange(year, month)[1]))
 
 
+def recurrence_event_tags(recurrence: dict[str, Any] | None) -> list[str]:
+    """Termin-Tags einer Wiederholung "pro Termin" (bereinigt, ohne Duplikate). Liest event_tags,
+    für nicht migrierte Altdaten auch das frühere einzelne event_tag."""
+    recurrence = recurrence or {}
+    raw = recurrence.get("event_tags")
+    values: list[Any] = list(raw) if isinstance(raw, list) else []
+    legacy = recurrence.get("event_tag")
+    if isinstance(legacy, str):
+        values.append(legacy)
+    result: list[str] = []
+    for value in values:
+        tag = value.strip() if isinstance(value, str) else ""
+        if tag and tag not in result:
+            result.append(tag)
+    return result
+
+
 def occurrences_for(
     db: Session, item: TaskPackageItem, *, tenant_id: int, cycle_config: CycleConfig, cycle_year: int
 ) -> list[Occurrence]:
@@ -141,14 +158,16 @@ def occurrences_for(
             current += timedelta(days=7)
         return result
     if kind == "events":
-        tag = (recurrence.get("event_tag") or "").strip()
-        if not tag:
+        tags = recurrence_event_tags(recurrence)
+        if not tags:
             return []
+        # Ein Termin hat genau einen Tag: jeder passende Termin ist genau eine Instanz (event:<id>),
+        # auch wenn die Aufgabe mehrere Tags nennt.
         events = db.execute(
             select(Event.id, Event.event_date)
             .where(
                 Event.tenant_id == tenant_id,
-                Event.tag == tag,
+                Event.tag.in_(tags),
                 Event.is_cancelled.is_(False),
                 Event.event_category_id != HOLIDAY_CATEGORY_ID,
                 Event.event_date >= start,
@@ -415,18 +434,29 @@ def sync_packages_for_list(db: Session, *, tenant_id: int, list_definition_id: i
     return len(packages)
 
 
-def sync_packages_for_event_tag(db: Session, *, tenant_id: int, tag: str | None, today: date | None = None) -> None:
-    """Nach Anlegen/Ändern eines Termins: Pakete mit Wiederholung "pro Termin" für diesen Tag
-    nachführen, damit die Aufgabe für den neuen Termin sofort entsteht."""
-    if not tag:
-        return
+def sync_packages_for_event_tags(db: Session, *, tenant_id: int, tags: Iterable[str | None], today: date | None = None) -> int:
+    """Nach Anlegen/Ändern eines Termins: Pakete mit Wiederholung "pro Termin" für einen dieser
+    Tags nachführen, damit die Aufgabe für den neuen Termin sofort entsteht (bzw. beim Tag-Wechsel
+    beim alten Tag wegfällt). Jedes Paket genau einmal, auch wenn mehrere Tags passen."""
+    wanted: list[str] = []
+    for tag in tags:
+        if tag and tag not in wanted:
+            wanted.append(tag)
+    if not wanted:
+        return 0
+    # JSONB-Enthaltensein je Tag (gebundene Parameter): {"event_tags": ["A"]} ist in ["A", "B"] enthalten.
+    # Altdaten mit einzelnem event_tag (vor Migration 0485) zählen ebenfalls.
+    conditions = []
+    for tag in wanted:
+        conditions.append(TaskPackageItem.recurrence_json.contains({"type": "events", "event_tags": [tag]}))
+        conditions.append(TaskPackageItem.recurrence_json.contains({"type": "events", "event_tag": tag}))
     packages = db.scalars(
         select(TaskPackage)
         .join(TaskPackageItem, TaskPackageItem.task_package_id == TaskPackage.id)
         .where(
             TaskPackage.tenant_id == tenant_id,
             TaskPackage.is_active.is_(True),
-            TaskPackageItem.recurrence_json.contains({"type": "events", "event_tag": tag}),
+            or_(*conditions),
         )
         .distinct()
         .order_by(TaskPackage.id)  # feste Lock-Reihenfolge (sync_package), sonst Deadlock möglich
@@ -434,9 +464,22 @@ def sync_packages_for_event_tag(db: Session, *, tenant_id: int, tag: str | None,
     for package in packages:
         sync_package(db, package, today=today, commit=False)
     db.commit()
+    return len(packages)
 
 
-def sync_packages_after_change(db: Session, *, tenant_id: int, list_definition_id: int | None = None, event_tag: str | None = None) -> None:
+def sync_packages_for_event_tag(db: Session, *, tenant_id: int, tag: str | None, today: date | None = None) -> None:
+    """Ein einzelner Tag (ältere Aufrufer), siehe sync_packages_for_event_tags."""
+    sync_packages_for_event_tags(db, tenant_id=tenant_id, tags=[tag], today=today)
+
+
+def sync_packages_after_change(
+    db: Session,
+    *,
+    tenant_id: int,
+    list_definition_id: int | None = None,
+    event_tag: str | None = None,
+    event_tags: Iterable[str | None] | None = None,
+) -> None:
     """Best-Effort-Nachführen nach einer Listen- oder Terminänderung aus einer Route heraus.
     Die eigentliche Änderung ist dann bereits gespeichert und soll nicht scheitern, nur weil das
     Nachführen scheitert (der tägliche Job holt es nach) - der Fehler wird aber zentral erfasst.
@@ -454,8 +497,9 @@ def sync_packages_after_change(db: Session, *, tenant_id: int, list_definition_i
             return
         if list_definition_id is not None:
             sync_packages_for_list(db, tenant_id=tenant_id, list_definition_id=list_definition_id)
-        if event_tag:
-            sync_packages_for_event_tag(db, tenant_id=tenant_id, tag=event_tag)
+        tags = [event_tag, *(event_tags or [])]
+        if any(tags):
+            sync_packages_for_event_tags(db, tenant_id=tenant_id, tags=tags)
     except Exception as exc:
         db.rollback()
         record_system_error(db, exc=exc, tenant_id=tenant_id)
@@ -509,8 +553,10 @@ def remove_todos(
     mode: str,
     cycle_config_id: int | None = None,
     today: date | None = None,
+    dry_run: bool = False,
 ) -> tuple[int, int]:
-    """Entfernt die Instanzen eines Pakets (optional nur eines Zyklus):
+    """dry_run: nur zählen, nichts löschen (Vorschau im Löschdialog).
+    Entfernt die Instanzen eines Pakets (optional nur eines Zyklus):
     - all: alle Instanzen löschen
     - future: nur Instanzen ab dem nächsten Zyklus löschen (laufender und vergangene bleiben)
     - none: nichts löschen
@@ -532,9 +578,18 @@ def remove_todos(
                 current_years[todo.cycle_config_id] = current_cycle_year(cycle_config, today) if cycle_config else 0
             remove = todo.cycle_year > current_years[todo.cycle_config_id]
         if remove:
-            db.delete(todo)
+            if not dry_run:
+                db.delete(todo)
             deleted += 1
     return deleted, len(todos) - deleted
+
+
+def removal_impact(db: Session, package: TaskPackage, *, cycle_config_id: int | None = None, today: date | None = None) -> dict[str, tuple[int, int]]:
+    """{modus: (gelöscht, behalten)} für alle Löschmodi, ohne etwas zu löschen."""
+    return {
+        mode: remove_todos(db, package, mode=mode, cycle_config_id=cycle_config_id, today=today, dry_run=True)
+        for mode in ("all", "future", "none")
+    }
 
 
 def delete_package(db: Session, package: TaskPackage, *, mode: str, today: date | None = None) -> tuple[int, int]:
@@ -608,6 +663,53 @@ def todo_counts(db: Session, package_ids: Iterable[int]) -> dict[int, tuple[int,
         .group_by(TaskPackageItem.task_package_id)
     ).all()
     return {row[0]: (row[2], row[1]) for row in rows}
+
+
+def next_due(db: Session, package_ids: Iterable[int], *, today: date | None = None) -> dict[int, tuple[date, str]]:
+    """{package_id: (Fälligkeit, Aufgabe)} der frühesten Fälligkeit ab heute unter den offenen
+    Instanzen - eine Abfrage für alle Pakete."""
+    ids = list(package_ids)
+    if not ids:
+        return {}
+    today = today or _swiss_today()
+    _, closed = _status_ids(db)
+    rows = db.execute(
+        select(TaskPackageItem.task_package_id, ProtocolTodo.due_date, ProtocolTodo.task)
+        .join(ProtocolTodo, ProtocolTodo.task_package_item_id == TaskPackageItem.id)
+        .where(
+            TaskPackageItem.task_package_id.in_(ids),
+            ProtocolTodo.todo_status_id.not_in(closed or {-1}),
+            ProtocolTodo.pending_delete.is_(False),
+            ProtocolTodo.due_date.is_not(None),
+            ProtocolTodo.due_date >= today,
+        )
+        .distinct(TaskPackageItem.task_package_id)
+        .order_by(TaskPackageItem.task_package_id, ProtocolTodo.due_date, TaskPackageItem.sort_index, ProtocolTodo.id)
+    ).all()
+    return {row[0]: (row[1], row[2]) for row in rows}
+
+
+def event_tag_summary(db: Session, *, tenant_id: int, today: date | None = None) -> list[dict[str, Any]]:
+    """Termin-Tags des Mandanten mit Anzahl Termine und nächstem Termin (ohne abgesagte und
+    Ferien/Feiertage) - für die Tag-Auswahl und den Hinweis «Termin-Tag fehlt»."""
+    today = today or _swiss_today()
+    rows = db.execute(
+        select(
+            Event.tag,
+            func.count(Event.id),
+            func.min(Event.event_date).filter(Event.event_date >= today),
+        )
+        .where(
+            Event.tenant_id == tenant_id,
+            Event.tag.is_not(None),
+            Event.tag != "",
+            Event.is_cancelled.is_(False),
+            Event.event_category_id != HOLIDAY_CATEGORY_ID,
+        )
+        .group_by(Event.tag)
+        .order_by(Event.tag)
+    ).all()
+    return [{"tag": row[0], "event_count": int(row[1]), "next_date": row[2]} for row in rows]
 
 
 def preview(

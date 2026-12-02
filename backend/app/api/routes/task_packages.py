@@ -18,12 +18,17 @@ from app.schemas.task_package import (
     TaskPackageCreate,
     TaskPackageCycleAssign,
     TaskPackageCycleRead,
+    TaskPackageDuplicate,
+    TaskPackageEventTag,
     TaskPackageItemCreate,
     TaskPackageItemRead,
     TaskPackageItemUpdate,
+    TaskPackageNextDue,
     TaskPackagePreview,
     TaskPackagePreviewEntry,
     TaskPackageRead,
+    TaskPackageRemovalCount,
+    TaskPackageRemovalImpact,
     TaskPackageResponsible,
     TaskPackageSyncResult,
     TaskPackageTodoRemovalResult,
@@ -129,9 +134,16 @@ def _item_read(db: Session, item: TaskPackageItem) -> TaskPackageItemRead:
     )
 
 
-def _package_read(db: Session, package: TaskPackage, counts: dict[int, tuple[int, int]] | None = None) -> TaskPackageRead:
+def _package_read(
+    db: Session,
+    package: TaskPackage,
+    counts: dict[int, tuple[int, int]] | None = None,
+    next_dues: dict | None = None,
+) -> TaskPackageRead:
     if counts is None:
         counts = packages.todo_counts(db, [package.id])
+    if next_dues is None:
+        next_dues = packages.next_due(db, [package.id])
     cycles = []
     for package_cycle in packages.list_package_cycles(db, package.id):
         cycle_config = db.get(CycleConfig, package_cycle.cycle_config_id)
@@ -158,6 +170,7 @@ def _package_read(db: Session, package: TaskPackage, counts: dict[int, tuple[int
         items=[_item_read(db, item) for item in packages.list_items(db, package.id)],
         open_todo_count=open_count,
         todo_count=total,
+        next_due=TaskPackageNextDue(due_date=next_dues[package.id][0], task=next_dues[package.id][1]) if package.id in next_dues else None,
         created_at=package.created_at,
         updated_at=package.updated_at,
     )
@@ -190,7 +203,20 @@ def list_task_packages(
         select(TaskPackage).where(TaskPackage.tenant_id == user.current_tenant_id).order_by(TaskPackage.name)
     ).all()
     counts = packages.todo_counts(db, [row.id for row in rows])
-    return [_package_read(db, row, counts) for row in rows]
+    next_dues = packages.next_due(db, [row.id for row in rows])
+    return [_package_read(db, row, counts, next_dues) for row in rows]
+
+
+@router.get("/task-packages/event-tags", response_model=list[TaskPackageEventTag])
+def list_task_package_event_tags(
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Termin-Tags mit Anzahl Termine und nächstem Termin für die Auswahl «pro Termin». Steht vor
+    /task-packages/{package_id}, sonst würde «event-tags» als Paket-ID gelesen."""
+    require_permission(user, P.TEMPLATES_MANAGE)
+    require_feature(user, F.TASK_PACKAGES, write=False)
+    return [TaskPackageEventTag(**row) for row in packages.event_tag_summary(db, tenant_id=user.current_tenant_id)]
 
 
 @router.post("/task-packages", response_model=TaskPackageRead, status_code=status.HTTP_201_CREATED)
@@ -285,6 +311,74 @@ def delete_task_package(
         details={"todos": todos, "deleted_todos": deleted, "kept_todos": kept},
     )
     return TaskPackageTodoRemovalResult(deleted=deleted, kept=kept)
+
+
+@router.post("/task-packages/{package_id}/duplicate", response_model=TaskPackageRead, status_code=status.HTTP_201_CREATED)
+def duplicate_task_package(
+    package_id: uuid.UUID,
+    payload: TaskPackageDuplicate,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Kopie mit allen Aufgaben, aktiv, aber ohne Zyklus-Zuweisung (es entsteht also noch nichts)."""
+    require_permission(user, P.TEMPLATES_MANAGE)
+    require_feature(user, F.TASK_PACKAGES, write=True)
+    source = _get_package(db, package_id, user.current_tenant_id)
+    source_id = source.id
+    try:
+        copy = TaskPackage(tenant_id=user.current_tenant_id, name=payload.name.strip(), description=source.description, is_active=True)
+        db.add(copy)
+        db.flush()
+        for item in packages.list_items(db, source_id):
+            db.add(
+                TaskPackageItem(
+                    task_package_id=copy.id,
+                    sort_index=item.sort_index,
+                    task=item.task,
+                    reference_link=item.reference_link,
+                    tags=list(item.tags or []),
+                    responsible_json=list(item.responsible_json or []),
+                    recurrence_json=dict(item.recurrence_json or {}),
+                    due_rule_json=dict(item.due_rule_json or {}),
+                )
+            )
+        db.commit()
+        db.refresh(copy)
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=_error("name_taken", "Ein Aufgabenpaket mit diesem Namen existiert bereits")) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=_error("duplicate_failed", "Aufgabenpaket konnte nicht dupliziert werden")) from exc
+    audit.log(
+        db, action="task_package.duplicated", actor=user, entity_type="task_package", entity_id=copy.id,
+        details={"source_task_package_id": source_id},
+    )
+    return _package_read(db, copy)
+
+
+@router.get("/task-packages/{package_id}/removal-impact", response_model=TaskPackageRemovalImpact)
+def task_package_removal_impact(
+    package_id: uuid.UUID,
+    package_cycle_id: uuid.UUID | None = None,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Wie viele erzeugte Aufgaben je Löschmodus gelöscht bzw. behalten würden (Paket löschen
+    oder, mit package_cycle_id, eine Zyklus-Zuweisung entfernen). Ändert nichts."""
+    require_permission(user, P.TEMPLATES_MANAGE)
+    require_feature(user, F.TASK_PACKAGES, write=False)
+    package = _get_package(db, package_id, user.current_tenant_id)
+    cycle_config_id = None
+    if package_cycle_id is not None:
+        package_cycle = public_id_service.get_by_public_id(db, TaskPackageCycle, package_cycle_id)  # nosemgrep: public-id-lookup-without-tenant -- Zuweisung ohne tenant_id, danach Prüfung task_package_id == Paket des Mandanten
+        if package_cycle is None or package_cycle.task_package_id != package.id:
+            raise HTTPException(status_code=404, detail=_error("assignment_not_found", "Zuweisung nicht gefunden"))
+        cycle_config_id = package_cycle.cycle_config_id
+    impact = packages.removal_impact(db, package, cycle_config_id=cycle_config_id)
+    return TaskPackageRemovalImpact(
+        **{mode: TaskPackageRemovalCount(deleted=deleted, kept=kept) for mode, (deleted, kept) in impact.items()}
+    )
 
 
 @router.post("/task-packages/{package_id}/sync", response_model=TaskPackageSyncResult)
@@ -476,7 +570,7 @@ def update_task_package_cycle(
     require_permission(user, P.TEMPLATES_MANAGE)
     require_feature(user, F.TASK_PACKAGES, write=True)
     package = _get_package(db, package_id, user.current_tenant_id)
-    package_cycle = public_id_service.get_by_public_id(db, TaskPackageCycle, package_cycle_id)
+    package_cycle = public_id_service.get_by_public_id(db, TaskPackageCycle, package_cycle_id)  # nosemgrep: public-id-lookup-without-tenant -- Untertabelle ohne tenant_id; gleich danach muss sie zum mandantengeprüften Paket gehören, sonst 404
     if package_cycle is None or package_cycle.task_package_id != package.id:
         raise HTTPException(status_code=404, detail=_error("assignment_not_found", "Zuweisung nicht gefunden"))
     cycle_config = db.get(CycleConfig, package_cycle.cycle_config_id)
@@ -505,7 +599,7 @@ def unassign_task_package_cycle(
     require_permission(user, P.TEMPLATES_MANAGE)
     require_feature(user, F.TASK_PACKAGES, write=True)
     package = _get_package(db, package_id, user.current_tenant_id)
-    package_cycle = public_id_service.get_by_public_id(db, TaskPackageCycle, package_cycle_id)
+    package_cycle = public_id_service.get_by_public_id(db, TaskPackageCycle, package_cycle_id)  # nosemgrep: public-id-lookup-without-tenant -- Untertabelle ohne tenant_id; gleich danach muss sie zum mandantengeprüften Paket gehören, sonst 404
     if package_cycle is None or package_cycle.task_package_id != package.id:
         raise HTTPException(status_code=404, detail=_error("assignment_not_found", "Zuweisung nicht gefunden"))
     cycle_config_id = package_cycle.cycle_config_id

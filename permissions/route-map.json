@@ -293,6 +293,22 @@
       "admin_level": "W",
       "step_up": "backup-settings"
     },
+    "GET /api/admin/backups/recovery-kit": {
+      "handler": "admin_backups.recovery_kit_status",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "POST /api/admin/backups/recovery-kit/confirm": {
+      "handler": "admin_backups.recovery_kit_confirm",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "POST /api/admin/backups/recovery-kit/script": {
+      "handler": "admin_backups.recovery_kit_script",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "recovery-kit"
+    },
     "POST /api/admin/backups/restore-test": {
       "handler": "admin_backups.create_restore_test",
       "platform": true,
@@ -355,6 +371,12 @@
       "platform": true,
       "admin_level": "A"
     },
+    "POST /api/admin/cashflow/charges/bulk": {
+      "handler": "admin_actions.bulk_update_charges",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "charge-bulk"
+    },
     "PATCH /api/admin/cashflow/charges/{charge_id}": {
       "handler": "admin_cashflow.update_charge",
       "platform": true,
@@ -364,6 +386,16 @@
       "handler": "admin_cashflow.recalculate_charge",
       "platform": true,
       "admin_level": "W"
+    },
+    "POST /api/admin/cashflow/charges/{charge_id}/reminder": {
+      "handler": "admin_actions.send_charge_reminder",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "POST /api/admin/cashflow/charges/{charge_id}/reminder/preview": {
+      "handler": "admin_actions.preview_charge_reminder",
+      "platform": true,
+      "admin_level": "O"
     },
     "GET /api/admin/cashflow/costs": {
       "handler": "admin_cashflow.list_costs",
@@ -459,8 +491,23 @@
       "platform": true,
       "admin_level": "A"
     },
+    "POST /api/admin/domains/check": {
+      "handler": "admin_actions.check_all_domains",
+      "platform": true,
+      "admin_level": "W"
+    },
     "DELETE /api/admin/domains/{domain_id}": {
       "handler": "admin.delete_domain",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "GET /api/admin/domains/{domain_id}": {
+      "handler": "admin_actions.get_domain",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "POST /api/admin/domains/{domain_id}/check": {
+      "handler": "admin_actions.check_domain_now",
       "platform": true,
       "admin_level": "W"
     },
@@ -468,6 +515,11 @@
       "handler": "admin_dpa.list_dpa_acceptances",
       "platform": true,
       "admin_level": "A"
+    },
+    "GET /api/admin/dpa/notify-preview": {
+      "handler": "admin_dpa.preview_dpa_notice",
+      "platform": true,
+      "admin_level": "O"
     },
     "GET /api/admin/dpa/versions": {
       "handler": "admin_dpa.list_dpa_versions",
@@ -518,6 +570,11 @@
       "platform": true,
       "admin_level": "O"
     },
+    "PATCH /api/admin/error-logs/groups/{fingerprint}": {
+      "handler": "admin_actions.update_error_group",
+      "platform": true,
+      "admin_level": "W"
+    },
     "GET /api/admin/error-logs/summary": {
       "handler": "admin.error_log_summary",
       "platform": true,
@@ -548,6 +605,12 @@
       "handler": "admin.get_job_status",
       "platform": true,
       "admin_level": "O"
+    },
+    "POST /api/admin/jobs/{job_name}/run": {
+      "handler": "admin_actions.run_job_now",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "job-run"
     },
     "GET /api/admin/jobs/{job_name}/runs": {
       "handler": "admin.list_job_runs",
@@ -653,6 +716,11 @@
       "platform": true,
       "admin_level": "O"
     },
+    "POST /api/admin/notifications/log/{notification_id}/retry": {
+      "handler": "admin_actions.retry_notification",
+      "platform": true,
+      "admin_level": "W"
+    },
     "POST /api/admin/notifications/status-token": {
       "handler": "admin.rotate_status_token",
       "platform": true,
@@ -694,6 +762,51 @@
       "handler": "admin.upsert_plan",
       "platform": true,
       "admin_level": "W"
+    },
+    "GET /api/admin/privacy-breaches": {
+      "handler": "admin_privacy_breaches.list_privacy_breaches",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "POST /api/admin/privacy-breaches": {
+      "handler": "admin_privacy_breaches.create_privacy_breach",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "privacy-breach"
+    },
+    "GET /api/admin/privacy-breaches/{breach_id}": {
+      "handler": "admin_privacy_breaches.get_privacy_breach",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "PATCH /api/admin/privacy-breaches/{breach_id}": {
+      "handler": "admin_privacy_breaches.update_privacy_breach",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "privacy-breach"
+    },
+    "POST /api/admin/privacy-breaches/{breach_id}/notify": {
+      "handler": "admin_privacy_breaches.notify_privacy_breach_tenants",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "privacy-breach"
+    },
+    "GET /api/admin/privacy-breaches/{breach_id}/notify-preview": {
+      "handler": "admin_privacy_breaches.preview_privacy_breach_notice",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "POST /api/admin/privacy-breaches/{breach_id}/tenants": {
+      "handler": "admin_privacy_breaches.add_privacy_breach_tenant",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "privacy-breach"
+    },
+    "DELETE /api/admin/privacy-breaches/{breach_id}/tenants/{entry_id}": {
+      "handler": "admin_privacy_breaches.remove_privacy_breach_tenant",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "privacy-breach"
     },
     "GET /api/admin/restores": {
       "handler": "admin_backups.restore_jobs",
@@ -933,6 +1046,28 @@
       "platform": true,
       "admin_level": "W"
     },
+    "POST /api/admin/tenants/bulk/announcement": {
+      "handler": "admin_actions.send_bulk_announcement",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "tenant-bulk"
+    },
+    "POST /api/admin/tenants/bulk/announcement/preview": {
+      "handler": "admin_actions.preview_bulk_announcement",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "POST /api/admin/tenants/bulk/subscription": {
+      "handler": "admin_actions.apply_bulk_subscription",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "tenant-bulk"
+    },
+    "POST /api/admin/tenants/bulk/subscription/preview": {
+      "handler": "admin_actions.preview_bulk_subscription",
+      "platform": true,
+      "admin_level": "O"
+    },
     "POST /api/admin/tenants/import": {
       "handler": "admin.import_tenant",
       "platform": true,
@@ -1011,6 +1146,26 @@
     },
     "POST /api/admin/tenants/{tenant_id}/identity-verification/revoke": {
       "handler": "admin_identity_verification.revoke_identity_verification",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "GET /api/admin/tenants/{tenant_id}/notes": {
+      "handler": "admin_actions.list_tenant_notes",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "POST /api/admin/tenants/{tenant_id}/notes": {
+      "handler": "admin_actions.create_tenant_note",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "DELETE /api/admin/tenants/{tenant_id}/notes/{note_id}": {
+      "handler": "admin_actions.delete_tenant_note",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "PATCH /api/admin/tenants/{tenant_id}/notes/{note_id}": {
+      "handler": "admin_actions.update_tenant_note",
       "platform": true,
       "admin_level": "W"
     },
@@ -1172,6 +1327,10 @@
     },
     "POST /api/auth/account-link/complete": {
       "handler": "auth.account_link_complete",
+      "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
+    },
+    "POST /api/auth/account-link/confirm": {
+      "handler": "auth.account_link_confirm",
       "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
     },
     "POST /api/auth/account-link/preview": {
@@ -1395,8 +1554,10 @@
       "handler": "claude_access.approve_consent",
       "requires_any": [
         [
+          "files.read",
           "meetings.read",
-          "photos.read"
+          "photos.read",
+          "submissions.read"
         ]
       ],
       "features": [
@@ -1423,8 +1584,10 @@
       "handler": "claude_access.create_my_connection",
       "requires_any": [
         [
+          "files.read",
           "meetings.read",
-          "photos.read"
+          "photos.read",
+          "submissions.read"
         ]
       ],
       "features": [
@@ -1435,8 +1598,10 @@
       "handler": "claude_access.update_my_connection",
       "requires_any": [
         [
+          "files.read",
           "meetings.read",
-          "photos.read"
+          "photos.read",
+          "submissions.read"
         ]
       ],
       "features": [
@@ -1451,8 +1616,10 @@
       "handler": "claude_access.prepare_my_connection",
       "requires_any": [
         [
+          "files.read",
           "meetings.read",
-          "photos.read"
+          "photos.read",
+          "submissions.read"
         ]
       ],
       "features": [
@@ -1467,21 +1634,27 @@
       "handler": "claude_access.get_my_options",
       "requires_any": [
         [
+          "files.read",
           "meetings.read",
-          "photos.read"
+          "photos.read",
+          "submissions.read"
         ]
       ],
       "branches": [
+        "files.read",
         "meetings.read",
-        "photos.read"
+        "photos.read",
+        "submissions.read"
       ]
     },
     "POST /api/claude-access/me/preview": {
       "handler": "claude_access.preview_my_connection",
       "requires_any": [
         [
+          "files.read",
           "meetings.read",
-          "photos.read"
+          "photos.read",
+          "submissions.read"
         ]
       ],
       "features": [
@@ -2891,6 +3064,12 @@
         "photos.read"
       ]
     },
+    "GET /api/integrations/connections/{connection_id}/runs": {
+      "handler": "external_sources.list_sync_runs",
+      "requires": [
+        "integrations.manage"
+      ]
+    },
     "POST /api/integrations/connections/{connection_id}/sync": {
       "handler": "external_sources.sync_connection",
       "requires": [
@@ -2898,6 +3077,13 @@
       ],
       "branches": [
         "photos.read"
+      ]
+    },
+    "GET /api/integrations/connections/{connection_id}/upcoming": {
+      "handler": "external_sources.list_upcoming",
+      "requires": [
+        "integrations.manage",
+        "meetings.read"
       ]
     },
     "POST /api/integrations/connections/{connection_id}/upload": {
@@ -2955,6 +3141,18 @@
       ],
       "branches": [
         "photos.read"
+      ]
+    },
+    "GET /api/legal-notices": {
+      "handler": "dpa.get_legal_notices",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "POST /api/legal-notices/subprocessors/ack": {
+      "handler": "dpa.acknowledge_subprocessor_notice",
+      "requires": [
+        "settings.manage"
       ]
     },
     "GET /api/list-entries": {
@@ -3134,6 +3332,13 @@
       ],
       "requires_if": [
         "access.manage"
+      ]
+    },
+    "DELETE /api/participants/{participant_id}/email-change": {
+      "handler": "participants.cancel_participant_email_change",
+      "requires": [
+        "access.manage",
+        "participants.manage"
       ]
     },
     "DELETE /api/participants/{participant_id}/invite": {
@@ -3686,9 +3891,18 @@
         "settings.manage"
       ]
     },
+    "GET /api/public/caldav-profile": {
+      "handler": "caldav_connections.caldav_profile_page_redirect",
+      "note": "nur 303 auf die öffentliche Seite /connections/apple-profile, liefert keine Daten"
+    },
     "POST /api/public/caldav-profile": {
       "handler": "caldav_connections.download_caldav_profile",
       "note": "Apple-Profil: Einmal-Ticket im POST-Body (10 min, einmalig) + Rate-Limit; Person frisch aufgelöst (meetings.read in caldav.connections._resolve_user)"
+    },
+    "GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig": {
+      "handler": "caldav_connections.fetch_caldav_profile",
+      "note": "Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit",
+      "serves_files": true
     },
     "GET /api/public/calendar/{token}.ics": {
       "handler": "calendar_feeds.get_calendar_feed",
@@ -3731,6 +3945,11 @@
     },
     "GET /api/public/share/{token}/files/{file_id}/download": {
       "handler": "public_share.download_public_share_file",
+      "note": "öffentliche Freigabelinks: Token + Rate-Limit (share_link_service)",
+      "serves_files": true
+    },
+    "GET /api/public/share/{token}/files/{file_id}/poster": {
+      "handler": "public_share.get_public_share_poster",
       "note": "öffentliche Freigabelinks: Token + Rate-Limit (share_link_service)",
       "serves_files": true
     },
@@ -4358,6 +4577,15 @@
         "task_packages"
       ]
     },
+    "GET /api/task-packages/event-tags": {
+      "handler": "task_packages.list_task_package_event_tags",
+      "requires": [
+        "templates.manage"
+      ],
+      "features": [
+        "task_packages (lesen)"
+      ]
+    },
     "DELETE /api/task-packages/{package_id}": {
       "handler": "task_packages.delete_task_package",
       "requires": [
@@ -4412,6 +4640,15 @@
         "task_packages"
       ]
     },
+    "POST /api/task-packages/{package_id}/duplicate": {
+      "handler": "task_packages.duplicate_task_package",
+      "requires": [
+        "templates.manage"
+      ],
+      "features": [
+        "task_packages"
+      ]
+    },
     "POST /api/task-packages/{package_id}/items": {
       "handler": "task_packages.create_task_package_item",
       "requires": [
@@ -4450,6 +4687,15 @@
     },
     "GET /api/task-packages/{package_id}/preview": {
       "handler": "task_packages.preview_task_package",
+      "requires": [
+        "templates.manage"
+      ],
+      "features": [
+        "task_packages (lesen)"
+      ]
+    },
+    "GET /api/task-packages/{package_id}/removal-impact": {
+      "handler": "task_packages.task_package_removal_impact",
       "requires": [
         "templates.manage"
       ],
@@ -5070,6 +5316,14 @@
       "handler": "users.revoke_my_device",
       "note": "eigenes bekanntes Gerät vergessen, fremde ergeben 404"
     },
+    "DELETE /api/users/me/email-change": {
+      "handler": "users.cancel_my_email_change",
+      "note": "eigene ausstehende Login-Adresse verwerfen"
+    },
+    "POST /api/users/me/email-change": {
+      "handler": "users.request_my_email_change",
+      "note": "eigene Login-Adresse (Bestätigung per Link an die neue Adresse, Step-up)"
+    },
     "GET /api/users/me/mfa": {
       "handler": "users.get_my_mfa",
       "note": "eigene MFA"
@@ -5113,6 +5367,10 @@
     "POST /api/users/me/personal-data": {
       "handler": "users.export_my_personal_data",
       "note": "eigene Datenauskunft (rate-limitiert)"
+    },
+    "GET /api/users/me/security-activity": {
+      "handler": "users.list_my_security_activity",
+      "note": "eigene Sicherheitsaktivität (nur eigenes Konto)"
     },
     "GET /api/users/me/sessions": {
       "handler": "users.list_my_sessions",

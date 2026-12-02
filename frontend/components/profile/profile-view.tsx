@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { NotificationPreferencesPanel } from "@/components/notifications/notification-preferences-panel";
@@ -22,6 +22,7 @@ const SECTION_ICONS: Record<ProfileSection, ProfileIconName> = {
   profile: "user",
   notifications: "bell",
   security: "shield",
+  connections: "link",
   data: "data",
 };
 
@@ -31,6 +32,8 @@ type Props = {
   /** GET /api/users/me (Vor-/Nachname, Rollen, Eintritt, MFA-Status); null, wenn nicht ladbar */
   me: UserSummary | null;
   notifications: NotificationPreferences | null;
+  /** Inhalt eines Bereichs mit eigenen Serverdaten (Verbindungen: app/profile/connections/page.tsx) */
+  children?: ReactNode;
 };
 
 /** Initialen für den Avatar: Vor- und Nachname, sonst die ersten zwei Wörter des Anzeigenamens. */
@@ -41,10 +44,11 @@ export function profileInitials(first: string | null | undefined, last: string |
 
 /**
  * «Mein Profil» (Design «hocX Benutzerprofil», 2026-11-29): Kopf mit Person, Badges und Abmelden,
- * links die vier Bereiche als Links (eigene Routen), rechts der Inhalt des Bereichs. Ersetzt den
+ * links die Bereiche als Links (eigene Routen), rechts der Inhalt des Bereichs. Ersetzt den
  * früheren Profil-Dialog mit Reitern; alle Funktionen von dort stehen in den Bereichen.
+ * 1.9.1: Bereich «Verbindungen» (Inhalt kommt als `children` von der Route).
  */
-export function ProfileView({ section, session, me, notifications }: Props) {
+export function ProfileView({ section, session, me, notifications, children }: Props) {
   const t = useTranslations("settings.profilePage");
   const tNav = useTranslations("nav");
   const confirm = useConfirm();
@@ -132,6 +136,8 @@ export function ProfileView({ section, session, me, notifications }: Props) {
               <DocsLink page="konto" anchor="mfa">{t("docs.security")}</DocsLink>
             ) : section === "notifications" ? (
               <DocsLink page="benachrichtigungen">{t("docs.notifications")}</DocsLink>
+            ) : section === "connections" ? (
+              <DocsLink page="verknuepfungen">{t("docs.connections")}</DocsLink>
             ) : (
               <DocsLink page="konto">{t("docs.account")}</DocsLink>
             )}
@@ -155,13 +161,14 @@ export function ProfileView({ section, session, me, notifications }: Props) {
           </div>
           <div className="profile-blocks">
             {section === "profile" ? (
-              <ProfileAccountSection me={me} session={session} tenantName={tenantName} roles={roles} onSaved={announceSaved} />
+              <ProfileAccountSection me={me} session={session} tenantName={tenantName} roles={roles} onSaved={announceSaved} mailOff={mailOff} />
             ) : null}
             {section === "notifications" ? (
               <NotificationPreferencesPanel open initial={notifications} email={email} onSaved={() => announceSaved(t("savedAuto"))} />
             ) : null}
             {section === "security" ? <ProfileSecuritySection /> : null}
             {section === "data" ? <ProfileDataSection tenantName={tenantName} /> : null}
+            {children}
           </div>
         </div>
       </div>

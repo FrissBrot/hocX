@@ -171,4 +171,9 @@ describe("protocolActionError", () => {
     const error = new ApiError("Protocol has collected attendance fines", "conflict", 409, { code: "protocol_has_collected_fines", message: "x" });
     expect(protocolActionError(error, t, "deleteFailed")).toBe("deleteHasCollectedFinesError");
   });
+
+  it("übersetzt die Ablehnung beim Löschen eines Protokolls mit Buchungen", () => {
+    const error = new ApiError("Protocol has finance transactions", "conflict", 409, { code: "protocol_has_transactions", message: "x" });
+    expect(protocolActionError(error, t, "deleteFailed")).toBe("deleteHasTransactionsError");
+  });
 });

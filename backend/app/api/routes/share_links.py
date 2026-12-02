@@ -184,6 +184,7 @@ def create_share_link(payload: ShareLinkCreate, db: Session = Depends(get_db), u
             db, tenant_id=user.current_tenant_id, name=name or album.name[:120], album=album, expires_at=expires_at, created_by=user.user_id, metadata=metadata
         )
         _audit(db, user, "public_link.created", link, expires_at=link.expires_at.isoformat() if link.expires_at else None)
+        _prepare_videos(db, link)
         return _read(link, album_name=album.name, file_count=len(share_link_service.file_ids_for_link(db, link)), created_by_name=user.display_name)
 
     ids = list(dict.fromkeys(payload.file_ids or []))
@@ -197,10 +198,14 @@ def create_share_link(payload: ShareLinkCreate, db: Session = Depends(get_db), u
     )
     if {item.id for item in found} != set(ids):
         raise HTTPException(status_code=404, detail="Mindestens eine Datei wurde nicht gefunden")
-    # Je Datei nur, was man selbst sehen darf: Bilder mit photos.read, Dokumente mit files.read
-    if any(item.mime_type and item.mime_type.startswith("image/") for item in found):
+    # Je Datei nur, was man selbst sehen darf: Fotos und Videos mit photos.read, Dokumente mit files.read
+    def _is_media(item) -> bool:
+        # Galerie-Videos (is_video aus der Dateiübersicht) wie Fotos; andere Videos sind Dateien
+        return bool(item.mime_type and item.mime_type.startswith("image/")) or bool(getattr(item, "is_video", False))
+
+    if any(_is_media(item) for item in found):
         require_permission(user, P.PHOTOS_READ)
-    if any(not (item.mime_type and item.mime_type.startswith("image/")) for item in found):
+    if any(not _is_media(item) for item in found):
         require_permission(user, P.FILES_READ)
     # Leserecht je Datei wie im Einzelabruf (Protokollbilder/-exporte nur aus lesbaren Protokollen,
     # Nachtlauf 2026-11-22): der Link gibt die Datei ohne Anmeldung weiter, also nur Rollenrechte
@@ -226,7 +231,16 @@ def create_share_link(payload: ShareLinkCreate, db: Session = Depends(get_db), u
     except share_link_service.ShareLinkError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
     _audit(db, user, "public_link.created", link, file_count=len(ids), expires_at=link.expires_at.isoformat() if link.expires_at else None)
+    _prepare_videos(db, link)
     return _read(link, album_name=None, file_count=len(ids), created_by_name=user.display_name)
+
+
+def _prepare_videos(db: Session, link) -> None:
+    """Videos, die der Link nur bereinigt zeigen darf: Fassung schon jetzt vorbereiten (1.10)."""
+    from app.api.routes.public_share import prepare_link_videos
+
+    if prepare_link_videos(db, link):
+        db.commit()
 
 
 @router.get("/share-links", response_model=list[ShareLinkRead])

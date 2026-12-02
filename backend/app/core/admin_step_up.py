@@ -56,6 +56,12 @@ PURPOSES = frozenset({
     "security-resolve",   # pseudonymisiertes Subjekt eines Ereignisses einer Person zuordnen
     "cloud-import-cancel",  # 1.6: Notfall-Abbruch eines Datei-Imports (Plattform-Admin › Datei-Importe)
     "security-incident",  # 1.6: Vorfall-Status, Zuständig und Notizen (Sicherheit › Vorfälle)
+    "recovery-kit",       # 1.9.1: Skript der Notfallmappe anzeigen (Backups › Notfallmappe)
+    "privacy-breach",     # 1.10: Verzeichnis der Datenschutzverletzungen (Erfassen, Ändern, Melden)
+    # 1.10 Handaktionen (Plan Admin-Panel §6.1/6.4): eine Bestätigung je Sammelaktion bzw. Joblauf
+    "tenant-bulk",        # Sammelaktion Mandanten: Plan ändern, Mitteilung an die Admins
+    "charge-bulk",        # Sammelaktion Forderungen: bezahlt/erlassen
+    "job-run",            # Job jetzt ausführen (Jobs)
 })
 
 

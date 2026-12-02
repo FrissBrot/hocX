@@ -6,10 +6,13 @@ Jeder Aufruf ist ein eigener Kindprozess (eigene Prozessgruppe) mit
 - bereinigter Umgebung (keine DB-URLs, Secrets oder Speicher-Zugangsdaten) und
 - einem eigenen, leeren Arbeitsordner, in dem nur die Eingabedatei liegt.
 
-Mehr Isolation (eigener Netzwerk-Namespace, seccomp) bräuchte Container-Rechte; sie kommt deshalb
-aus dem Deployment: der document-worker läuft read_only, ohne Capabilities, in einem Netz ohne
-Internetzugang (docker-compose*.yml). Ausgaben des Kindprozesses werden nie mit Dokumentinhalt
-protokolliert - nur gekürzte stderr-Zeilen für Fehlermeldungen."""
+Dazu grenzt Landlock (landlock.py) den Kindprozess ein, wo der Kernel es kann: kein Zugriff auf
+/run/secrets, die Speicherpfade und fremde Arbeitsordner, kein TCP (media-worker immer, document-
+worker ab 1.9.1, ``document_confinement``). Mehr Isolation (eigener Netzwerk-Namespace, seccomp)
+bräuchte Container-Rechte; sie kommt aus dem Deployment: document- und media-worker laufen
+read_only, ohne Capabilities, in internen Netzen ohne Internetzugang (docker-compose*.yml).
+Ausgaben des Kindprozesses werden nie mit Dokumentinhalt protokolliert - nur gekürzte stderr-
+Zeilen für Fehlermeldungen."""
 
 from __future__ import annotations
 
@@ -31,6 +34,61 @@ class SandboxError(Exception):
 
 class SandboxTimeout(SandboxError):
     """Kindprozess hat das Zeitlimit überschritten und wurde beendet."""
+
+
+@dataclass(frozen=True)
+class Confinement:
+    """Landlock-Ausnahmen eines Aufrufs (landlock.build_ruleset): ``read_paths`` nur lesen,
+    ``socket_dirs`` nur Unix-Sockets anlegen/entfernen. Ohne Angaben: Systempfade und Arbeitsordner."""
+
+    read_paths: tuple[str, ...] = ()
+    # wie Systempfade lesen und ausführen (Python-Installation ausserhalb von /usr, siehe unten)
+    exec_paths: tuple[str, ...] = ()
+    socket_dirs: tuple[str, ...] = ()
+
+
+# Code-Ordner der App (/app/app im Image): die Python-Parser (sandbox_entry.py) importieren daraus.
+# Nie /app selbst - darunter hängen die Speicherpfade (/app/storage, /app/storage-local, ...).
+APP_PACKAGE_DIR = Path(__file__).resolve().parents[2]
+# Werkzeuge ohne Zusatzbedarf (pdftoppm, tesseract, ffmpeg)
+TOOL_CONFINEMENT = Confinement()
+# LibreOffice legt seine Einzelinstanz-Pipe (Unix-Socket) fest unter /tmp an.
+OFFICE_CONFINEMENT = Confinement(socket_dirs=("/tmp",))
+
+
+def _interpreter_paths() -> tuple[str, ...]:
+    """Installation des Python-Interpreters, falls sie nicht unter den Systempfaden liegt (im Image
+    /usr/local, in der CI z. B. /opt/hostedtoolcache/Python/...): ohne sie kann der Parser-Prozess
+    sys.executable und die Standardbibliothek nicht laden. Nie ein Vorfahre des Code-Ordners oder
+    einer Speicherwurzel (sonst wären /app bzw. Speicherpfade lesbar) und nie die Wurzel."""
+    from app.core.config import settings
+
+    protected = [APP_PACKAGE_DIR]
+    for name in ("storage_root", "export_root", "upload_root", "thumbnail_root", "abgabebox_storage_root",
+                 "video_cache_root", "storage_work_root"):
+        value = getattr(settings, name, "")
+        if value:
+            protected.append(Path(value).resolve())
+    paths: list[str] = []
+    for prefix in dict.fromkeys((sys.base_prefix, sys.prefix)):
+        candidate = Path(prefix).resolve()
+        if candidate == Path("/") or any(path.is_relative_to(candidate) for path in protected):
+            continue
+        if any(candidate.is_relative_to(system) for system in landlock.SYSTEM_READ_PATHS):
+            continue
+        paths.append(str(candidate))
+    return tuple(paths)
+
+
+PARSER_CONFINEMENT = Confinement(read_paths=(str(APP_PACKAGE_DIR),), exec_paths=_interpreter_paths())
+
+
+def document_confinement(confinement: Confinement) -> Confinement | bool:
+    """Dokument-Aufrufe (document-worker, Security-Audit 2026-11-28 C-01): mit Landlock
+    eingegrenzt, wenn der Kernel es kann. Ohne Landlock (alter Kernel, nicht aktiviert) wie vor
+    1.9.1 nur Limits, bereinigte Umgebung und eigener Arbeitsordner - die Dokumentverarbeitung
+    fällt auf solchen Hosts nicht aus; der document-worker meldet das einmal im Fehlerprotokoll."""
+    return confinement if landlock.available() else False
 
 
 @dataclass(frozen=True)
@@ -134,12 +192,15 @@ def run(
     limits: Limits,
     env: dict[str, str] | None = None,
     capture: CaptureLimits | None = None,
-    confine: bool = False,
+    confine: bool | Confinement = False,
 ) -> subprocess.CompletedProcess:
     """``confine``: Kindprozess per Landlock auf Systempfade (lesen) und ``work_dir`` eingrenzen,
-    ohne Netz (landlock.py, media-worker). Fehlt Landlock, wirft das OSError statt ungeschützt zu
-    starten."""
-    landlock_fd = landlock.build_ruleset(work_dir) if confine else None
+    ohne Netz (landlock.py); eine ``Confinement`` nennt zusätzliche Ausnahmen. Fehlt Landlock,
+    wirft das OSError statt ungeschützt zu starten."""
+    landlock_fd = None
+    if confine:
+        rules = confine if isinstance(confine, Confinement) else Confinement()
+        landlock_fd = landlock.build_ruleset(work_dir, read_paths=rules.read_paths, exec_paths=rules.exec_paths, socket_dirs=rules.socket_dirs)
     try:
         process = subprocess.Popen(
             args,

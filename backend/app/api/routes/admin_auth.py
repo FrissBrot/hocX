@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.admin_origin import admin_request_hostname, expected_admin_origin
 from app.core.admin_security import CurrentAdmin, get_optional_current_admin
 from app.core.client_ip import client_ip
-from app.core.db import get_db
+from app.core.db import get_db, system_scope_dependency
 from app.schemas.admin import AdminLoginRequest, AdminSessionRead
 from app.schemas.mfa import (
     MfaTicketRequest,
@@ -22,7 +22,8 @@ from app.schemas.mfa import (
 )
 from app.services.admin_auth_service import AdminAuthService
 
-router = APIRouter()
+# Plattform-Admin-Anmeldung: ausdrücklicher Systemkontext (M8), kein Mandant
+router = APIRouter(dependencies=[Depends(system_scope_dependency("platform_admin_auth"))])
 service = AdminAuthService()
 
 

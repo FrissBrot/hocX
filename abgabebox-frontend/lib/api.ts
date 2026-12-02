@@ -13,6 +13,8 @@ export type AssignmentDetailPublic = {
   allowed_file_types: string[];
   max_files_per_element: number | null;
   max_file_size_mb: number;
+  /** Grenze je Video (.mp4/.m4v/.mov) in MB; 0 = keine Videos (Betriebsschalter). */
+  max_video_size_mb?: number;
   tenant_name?: string | null;
   privacy_notice_url?: string | null;
 };

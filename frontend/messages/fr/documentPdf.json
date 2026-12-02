@@ -482,7 +482,9 @@
       "place_changes": "Modifications de lieu",
       "upload_items": "Entrées de téléversement",
       "protocol_changes": "Modifications de procès-verbaux",
-      "dpa_acceptances": "Contrat de sous-traitance"
+      "dpa_acceptances": "Contrat de sous-traitance",
+      "claude_connections": "Connexions Claude",
+      "claude_access_log": "Journal d’accès Claude"
     },
     "col": {
       "first_name": "Prénom",
@@ -562,7 +564,18 @@
       "tags": "Tags",
       "undone_at": "Annulé le",
       "version": "Version",
-      "accepted_at": "Accepté le"
+      "accepted_at": "Accepté le",
+      "areas": "Domaines",
+      "authorized_at": "Connecté le",
+      "expires_at": "Valable jusqu’au",
+      "revoked_at": "Révoqué le",
+      "revoke_reason": "Motif de révocation",
+      "client_host": "Client",
+      "at": "Moment",
+      "tool": "Outil",
+      "area": "Domaine",
+      "deny_reason": "Motif",
+      "object_count": "Nombre d’objets"
     },
     "file": {
       "workbook": "Rapport de données",
@@ -668,7 +681,18 @@
       "inviteIntro": "{tenant} t’invite à rejoindre hocX. Définis un mot de passe pour configurer ton compte.",
       "inviteValidity": "Le lien est valable {days} jours et ne fonctionne qu’une seule fois.",
       "inviteAction": "Configurer le compte",
-      "linkFallback": "Si le bouton ne fonctionne pas, ouvre ce lien : {url}"
+      "linkFallback": "Si le bouton ne fonctionne pas, ouvre ce lien : {url}",
+      "emailChangeSubject": "{tenant} : confirme ta nouvelle adresse e-mail de connexion",
+      "emailChangeIntro": "Tu souhaites utiliser cette adresse comme e-mail de connexion pour ton compte chez {tenant}. Confirme-la avec le lien ; d’ici là, ton adresse actuelle reste valable.",
+      "emailChangeIntroByAdmin": "L’administration de {tenant} a saisi cette adresse comme nouvel e-mail de connexion pour ton compte. Confirme-la avec le lien ; d’ici là, ton adresse actuelle reste valable.",
+      "emailChangeValidity": "Le lien est valable {hours} heures et ne fonctionne qu’une seule fois.",
+      "emailChangeAction": "Confirmer le nouvel e-mail de connexion",
+      "emailChangeIgnore": "Tu ne t’y attendais pas ? Ignore simplement cet e-mail. Sans confirmation, rien ne change.",
+      "loginConfirmSubject": "{tenant} : confirme ton accès à hocX",
+      "loginConfirmIntro": "Un accès à hocX a été créé pour toi chez {tenant}. Confirme ton adresse e-mail, puis connecte-toi avec le mot de passe reçu de ton organisation.",
+      "loginConfirmIntroByAdmin": "L’administration de {tenant} a créé pour toi un accès à hocX. Confirme ton adresse e-mail, puis connecte-toi avec le mot de passe reçu de ton organisation.",
+      "loginConfirmAction": "Confirmer l’accès",
+      "loginConfirmIgnore": "Tu ne t’y attendais pas ? Ignore simplement cet e-mail. Sans confirmation, aucun accès n’est créé."
     },
     "security": {
       "subject": "{tenant} : avis de sécurité concernant ton compte",
@@ -691,7 +715,9 @@
         "mfaRemoved": "Deuxième facteur supprimé",
         "mfaRemovedByAdmin": "Deuxième facteur supprimé par l'administration de ton organisation",
         "emailChanged": "E-mail de connexion modifié",
-        "emailChangedByAdmin": "E-mail de connexion modifié par l'administration de ton organisation"
+        "emailChangedByAdmin": "E-mail de connexion modifié par l'administration de ton organisation",
+        "emailChangeRequested": "Nouvel e-mail de connexion demandé, valable seulement après confirmation",
+        "emailChangeRequestedByAdmin": "Nouvel e-mail de connexion demandé par l’administration de ton organisation, valable seulement après confirmation"
       }
     },
     "export": {
@@ -721,6 +747,8 @@
       "cloudImport": "Import de fichiers",
       "incident": "Sécurité",
       "platform": "Communication de l'exploitant",
+      "claude": "Accès Claude",
+      "integration": "Sources externes",
       "setup": "Configuration"
     },
     "title": {
@@ -742,6 +770,9 @@
       "cloudImportFailed": "Import de fichiers interrompu",
       "incidentNotice": "Tentatives de connexion suspectes chez {tenant}",
       "subprocessorsChanged": "Modification des sous-traitants ultérieurs",
+      "dpaPublished": "Nouvelle version du contrat de sous-traitance",
+      "privacyBreach": "Notification d’une violation de la sécurité des données",
+      "integrationPaused": "Connexion en pause",
       "setupReminder": "Terminer la configuration"
     },
     "weekday": {
@@ -874,7 +905,111 @@
       "subprocessorsHint": "Vous recevez cette communication parce que vous gérez les paramètres de l'organisation. Veuillez consulter la liste ; en cas d'objection, adressez-vous à l'exploitant.",
       "subprocessorsButton": "Voir la liste",
       "subprocessorsEffective": "La modification s'applique dès le {date}.",
-      "subprocessorsMessageLabel": "Message de l'exploitant :"
+      "subprocessorsMessageLabel": "Message de l'exploitant :",
+      "announcementSubject": "hocX : {subject}",
+      "announcementFallbackSubject": "Message de l'exploitant",
+      "announcementHint": "Tu reçois ce message de l'exploitant de hocX parce que tu gères les paramètres de {tenant}.",
+      "dpaSubject": "hocX : contrat de sous-traitance version {version}",
+      "dpaBody": "L’exploitant de hocX a publié la version {version} du contrat de sous-traitance pour {tenant}.",
+      "dpaValidFrom": "Valable dès le {date}.",
+      "dpaPrevious": "Jusqu’à l’acceptation, la version acceptée {version} reste en vigueur.",
+      "dpaNoPrevious": "Ton organisation n’a encore accepté aucune version.",
+      "dpaHint": "Tu reçois cette communication parce que tu gères les paramètres de l’organisation. Consulter et accepter sous Paramètres › Protection des données.",
+      "dpaButton": "Consulter et accepter",
+      "mandatory": "Communication obligatoire à l’administration de l’organisation, ne peut pas être désactivée.",
+      "breachSubject": "hocX : notification d’une violation de la sécurité des données – {tenant} ({reference})",
+      "breachIntro": "En tant que sous-traitant de {tenant}, l’exploitant de hocX notifie une violation de la sécurité des données (entrée {reference}) :",
+      "breachHint": "Tu reçois cette communication parce que tu gères les paramètres de l’organisation. Ton organisation est responsable des données et décide des annonces à l’autorité et aux personnes concernées.",
+      "dpaChanges": "Quoi de neuf ?"
+    },
+    "claude": {
+      "area": {
+        "protocols": "Procès-verbaux",
+        "photos": "Photos",
+        "todos": "Tâches",
+        "events": "Rendez-vous",
+        "files": "Fichiers",
+        "submissions": "Remises"
+      },
+      "row": {
+        "created": "Nouvelle connexion « {name} »",
+        "widened": "Connexion « {name} » étendue",
+        "revoked": "Connexion « {name} » révoquée par l’administration",
+        "expiring": "La connexion « {name} » expire bientôt",
+        "revokedReuse": "Connexion « {name} » révoquée pour des raisons de sécurité"
+      },
+      "rowMeta": "Domaines : {areas} · valable jusqu’au {date}",
+      "intro": {
+        "created": "Une connexion à Claude a été configurée dans ton compte chez {tenant}. Claude pourra lire les données partagées dès que tu confirmes la connexion dans Claude.",
+        "widened": "Une connexion de ton compte chez {tenant} à Claude a été étendue. Claude peut désormais lire plus de données qu’avant.",
+        "revoked": "Une connexion de ton compte chez {tenant} à Claude a été terminée. Claude ne peut plus lire de données par ce biais.",
+        "expiring": "Une connexion de ton compte chez {tenant} à Claude expire dans 7 jours. Ensuite, Claude ne pourra plus lire de données par ce biais."
+      },
+      "title": {
+        "created": "Nouvelle connexion à Claude",
+        "widened": "Connexion à Claude étendue",
+        "revoked": "Connexion à Claude révoquée",
+        "expiring": "La connexion à Claude expire",
+        "dailyLimit": "Limite journalière de Claude atteinte"
+      },
+      "subject": {
+        "created": "{tenant} : nouvelle connexion à Claude",
+        "widened": "{tenant} : connexion à Claude étendue",
+        "revoked": "{tenant} : connexion à Claude révoquée",
+        "expiring": "{tenant} : la connexion à Claude expire",
+        "dailyLimit": "{tenant} : limite journalière de Claude atteinte"
+      },
+      "hint": "Ce n’était pas toi ? Révoque immédiatement la connexion sous Connexions et change ton mot de passe.",
+      "hintRevoked": "Tu peux configurer une nouvelle connexion sous Connexions si tu en as encore besoin.",
+      "openButton": "Ouvrir les connexions",
+      "mandatory": "Tu reçois toujours cette communication relative à la sécurité de ton compte.",
+      "limit": {
+        "calls_per_day": "Requêtes par jour",
+        "images_per_day": "Images par jour",
+        "originals_per_day": "Originaux par jour",
+        "text_chars_per_day": "Quantité de texte par jour"
+      },
+      "limitRow": "« {name} » de {person}",
+      "limitIntro": "Une connexion à Claude chez {tenant} a atteint aujourd’hui une limite journalière. Les autres requêtes de ce type sont bloquées jusqu’à demain.",
+      "limitHint": "C’est souvent sans gravité (analyse plus importante). Un nombre inhabituel de requêtes peut toutefois indiquer un abus : vérifie le journal d’accès et révoque la connexion en cas de doute.",
+      "limitButton": "Ouvrir l’accès Claude"
+    },
+    "greetingNeutral": "Bonjour",
+    "chargeReminder": {
+      "subject1": "Rappel de paiement pour {tenant}",
+      "subject2": "2e rappel pour {tenant}",
+      "subject3": "Dernier rappel pour {tenant}",
+      "title1": "Rappel de paiement",
+      "title2": "2e rappel",
+      "title3": "Dernier rappel",
+      "body1": "Une facture hocX de {amount} pour {tenant} est encore ouverte. Merci de régler le montant dans les prochains jours.",
+      "body2": "La facture hocX de {amount} pour {tenant} est toujours ouverte malgré un rappel. Merci de régler le montant sans tarder.",
+      "body3": "La facture hocX de {amount} pour {tenant} est toujours ouverte. Merci de régler le montant immédiatement ou de contacter l'exploitant afin de trouver une solution.",
+      "period": "Période : du {start} au {end}",
+      "due": "Échue depuis le : {date}",
+      "hint": "Tu as déjà payé ? Dans ce cas, ne tiens pas compte de ce message.",
+      "button": "Voir l'abonnement et les factures",
+      "mandatory": "Les rappels de paiement destinés à l'administration sont toujours envoyés et ne peuvent pas être désactivés."
+    },
+    "integration": {
+      "pausedSubject": "{tenant} : connexion eCamp en pause",
+      "pausedBody": "La connexion « {name} » que tu as configurée pour {tenant} est en pause. Les événements ne sont plus synchronisés jusqu’à ce que tu la reprennes.",
+      "openButton": "Ouvrir les sources externes",
+      "reason": {
+        "generic": "Dans les paramètres, sous « Sources externes », tu vois la raison et peux reprendre la connexion.",
+        "auth_failed": "eCamp a refusé la connexion, probablement parce que le mot de passe a été modifié. Le mot de passe enregistré a été supprimé ; saisis-le à nouveau pour continuer.",
+        "secret_unreadable": "Le mot de passe enregistré n’était plus lisible et a été supprimé. Saisis-le à nouveau pour continuer.",
+        "creator_no_permission": "Tu ne peux plus gérer les sources externes ; le mot de passe enregistré a été supprimé. Une personne disposant de ce droit peut reprendre la connexion."
+      }
+    },
+    "mfaNotice": {
+      "subject": "{tenant} : connexion non terminée",
+      "title": "Connexion non terminée",
+      "intro": "Le bon mot de passe de ton compte chez {tenant} a été saisi sur un appareil que nous ne connaissons pas encore. La connexion n'a cependant pas été terminée au deuxième facteur :",
+      "row": "Tentatives infructueuses au deuxième facteur : {count}",
+      "calm": "Cela arrive vite, par exemple avec un code mal saisi ou quand le téléphone n'est pas à portée de main. Si c'était toi, il n'y a rien à faire. Ton deuxième facteur a retenu la connexion.",
+      "hint": "Ce n'était pas toi ? Alors change ton mot de passe et déconnecte sous « Appareils connectés » les sessions que tu ne reconnais pas.",
+      "action": "Changer le mot de passe ou terminer les sessions"
     },
     "setup": {
       "reminderSubject": "{tenant} : merci de terminer ta configuration dans hocX",

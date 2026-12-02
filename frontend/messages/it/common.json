@@ -222,7 +222,7 @@
     "claude_access": "Accesso Claude"
   },
   "featureDescriptions": {
-    "finance": "Libro cassa, quote e multe",
+    "finance": "Cassa e multe",
     "abgabebox": "Pagina di caricamento pubblica per le consegne dei partecipanti",
     "custom_domain": "Un dominio proprio al posto del dominio standard di hocX (configurato da hocX)",
     "verify_domain": "Un dominio proprio per la verifica pubblica di autenticità (p. es. verify.club.ch)",

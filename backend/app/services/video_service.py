@@ -70,9 +70,13 @@ def asset_for(db: Session, stored_file_id: int) -> VideoAsset | None:
 
 
 def is_gallery_video(db: Session, stored_file_id: int) -> bool:
-    from app.models.entities import GalleryImage
+    """Original eines Videos mit eigener Verarbeitung (Galerie oder Abgabebox) - nie ein Live-Clip
+    oder eine Begleitdatei; ohne video_asset-Zeile wird so etwas nie roh bzw. per ffmpeg ausgeliefert."""
+    from app.models.entities import GalleryImage, SubmissionUploadFile
 
-    return db.scalar(select(GalleryImage.id).where(GalleryImage.stored_file_id == stored_file_id).limit(1)) is not None
+    if db.scalar(select(GalleryImage.id).where(GalleryImage.stored_file_id == stored_file_id).limit(1)) is not None:
+        return True
+    return db.scalar(select(SubmissionUploadFile.id).where(SubmissionUploadFile.stored_file_id == stored_file_id).limit(1)) is not None
 
 
 def companion_ids(db: Session, stored_file_id: int) -> list[int]:
@@ -95,14 +99,18 @@ def is_playable(asset: VideoAsset | None) -> bool:
     return has_playback_copy(asset) or asset.playback_mode == "original"
 
 
+# Herkünfte, deren Videos über video_asset verarbeitet werden: Galerie und Abgabebox (1.10)
+VIDEO_SOURCES = ("gallery_upload", "submission_upload")
+
+
 def attach_video_info(db: Session, rows, items) -> None:
-    """Video-Felder der Dateiübersicht in einer Abfrage je Seite (nur Galerie-Videos)."""
-    video_ids = [row.id for row in rows if row.source == "gallery_upload" and is_video_mime(row.mime_type)]
+    """Video-Felder der Dateiübersicht in einer Abfrage je Seite (Galerie- und Abgabebox-Videos)."""
+    video_ids = [row.id for row in rows if row.source in VIDEO_SOURCES and is_video_mime(row.mime_type)]
     if not video_ids:
         return
     assets = {asset.stored_file_id: asset for asset in db.scalars(select(VideoAsset).where(VideoAsset.stored_file_id.in_(video_ids)))}
     for row, item in zip(rows, items):
-        if row.source != "gallery_upload" or not is_video_mime(row.mime_type):
+        if row.source not in VIDEO_SOURCES or not is_video_mime(row.mime_type):
             continue
         asset = assets.get(row.id)
         base = f"/api/stored-files/{item.id}"
@@ -148,6 +156,8 @@ class Delivery:
     stored_file: StoredFile | None = None
     path: Path | None = None
     restore_location: bool = False
+    # Öffentliche Links (1.10): Datum/Kamera ausblenden (Offset, Ersatzbytes; patch_chunks)
+    patches: tuple[tuple[int, bytes], ...] = ()
 
 
 def _clean_ready(asset: VideoAsset) -> Path | None:
@@ -196,6 +206,54 @@ def _original_or_clean(stored_file: StoredFile, asset: VideoAsset, *, strips_loc
             return Delivery("preparing")
         return Delivery("clean", path=path)
     return Delivery("original", stored_file=stored_file, restore_location=restore)
+
+
+# ── Öffentliche Freigabe-Links (1.10, WP6b) ──────────────────────────────────────────────────
+# Entscheid 2026-11-29: im Link abspielbar über die abspielbare Fassung, Datum und Kamera nach der
+# Link-Policy ausgeblendet, Standort nie (auch wenn der Link ihn bei Fotos teilt: im Video bleibt er
+# entfernt, Telemetriespuren nur über die bereinigte Fassung).
+
+
+def public_needs_clean(asset: VideoAsset, *, hide_date: bool, hide_camera: bool) -> bool:
+    """Braucht der Link die bereinigte Fassung statt des (überlagerten) Originals?"""
+    from app.services.video_container import overlay_patches
+
+    if asset.has_telemetry:
+        return True
+    return overlay_patches((asset.meta_regions or {}).get("overlay"), hide_date=hide_date, hide_camera=hide_camera) is None
+
+
+def _public_original(stored_file: StoredFile, asset: VideoAsset, *, hide_date: bool, hide_camera: bool) -> Delivery:
+    from app.services.video_container import overlay_patches
+
+    if not asset.has_telemetry:
+        patches = overlay_patches((asset.meta_regions or {}).get("overlay"), hide_date=hide_date, hide_camera=hide_camera)
+        if patches is not None:
+            return Delivery("original", stored_file=stored_file, patches=tuple(patches))
+    path = _clean_ready(asset)
+    if path is not None:
+        return Delivery("clean", path=path)
+    if asset.clean_state == "failed" and asset.clean_attempts >= 3:
+        return Delivery("unavailable")  # bereinigte Fassung liess sich nicht erzeugen
+    return Delivery("preparing")
+
+
+def choose_public(
+    db: Session, stored_file: StoredFile, asset: VideoAsset | None, *, hide_date: bool, hide_camera: bool, play: bool
+) -> Delivery:
+    """Fassung für einen öffentlichen Link. ``play``: zum Abspielen (Kopie bevorzugt; ohne Kopie nur
+    ein browsertaugliches Original), sonst zum Herunterladen (Original bzw. bereinigt, sonst Kopie)."""
+    if asset is None or asset.state != "ready":
+        return Delivery("preparing" if asset is not None and asset.state in ("pending", "processing") else "unavailable")
+    copy = _companion(db, asset.playback_stored_file_id) if has_playback_copy(asset) else None
+    if play and copy is not None:
+        return Delivery("copy", stored_file=copy)
+    if play and asset.playback_mode != "original":
+        return Delivery("unavailable")
+    delivery = _public_original(stored_file, asset, hide_date=hide_date, hide_camera=hide_camera)
+    if delivery.kind == "preparing" and copy is not None:
+        return Delivery("copy", stored_file=copy)
+    return delivery
 
 
 def location_patches(asset: VideoAsset) -> list[tuple[int, bytes]]:

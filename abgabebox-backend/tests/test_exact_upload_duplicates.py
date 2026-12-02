@@ -46,7 +46,7 @@ def test_all_duplicates_succeed_without_scan_or_quota(monkeypatch):
     monkeypatch.setattr(public.repository, 'count_files_by_element', forbidden)
     monkeypatch.setattr(public, '_compute_perceptual_hash', forbidden)
     scan = AsyncMock(side_effect=forbidden)
-    monkeypatch.setattr(public.scanner, 'scan_many', scan)
+    monkeypatch.setattr(public, '_scan_files', scan)
     result = upload([PDF, PDF])
     assert result.ok and result.files_received == 2
     assert result.image_duplicate_files == []
@@ -56,16 +56,21 @@ def test_all_duplicates_succeed_without_scan_or_quota(monkeypatch):
 def test_mixed_batch_only_scans_and_stores_new_file(monkeypatch):
     setup_upload(monkeypatch)
     monkeypatch.setattr(public.repository, 'count_files_by_element', lambda *a, **k: {})
-    monkeypatch.setattr(public, 'save_to_quarantine', lambda db, content, **k: ('quarantine/test.pdf', hashlib.sha256(content).hexdigest()))
+    monkeypatch.setattr(public, 'save_to_quarantine', lambda db, content, **k: ('quarantine/test.pdf', hashlib.sha256(content.read_bytes()).hexdigest()))
     monkeypatch.setattr(public, 'move_from_quarantine', lambda *a: 'test.pdf')
     saved = []
     monkeypatch.setattr(public.repository, 'insert_full_upload', lambda *a, **k: saved.extend(k['files']))
-    scan = AsyncMock(return_value=['clean'])
-    monkeypatch.setattr(public.scanner, 'scan_many', scan)
+    scanned = []
+
+    async def scan(paths):
+        # Staging wird nach der Anfrage gelöscht: Inhalt während des Scans festhalten
+        scanned.append([path.read_bytes() for path in paths])
+        return ['clean'] * len(paths)
+    monkeypatch.setattr(public, '_scan_files', scan)
     result = upload([PDF, NEW, NEW])
     assert result.ok and result.files_received == 3
     assert not result.image_duplicate_files
-    assert scan.call_args.args[0] == [NEW]
+    assert scanned == [[NEW]]
     assert len(saved) == 1
 
 
@@ -75,7 +80,7 @@ def test_concurrent_duplicates_are_silently_accepted_but_scanned_once(monkeypatc
     scans = []
     monkeypatch.setattr(public.repository, 'list_checksums_for_element', lambda *a, **k: set(committed))
     monkeypatch.setattr(public.repository, 'count_files_by_element', lambda *a, **k: {(1, None, None): len(committed)})
-    monkeypatch.setattr(public, 'save_to_quarantine', lambda db, content, **k: ('quarantine/test.pdf', hashlib.sha256(content).hexdigest()))
+    monkeypatch.setattr(public, 'save_to_quarantine', lambda db, content, **k: ('quarantine/test.pdf', hashlib.sha256(content.read_bytes()).hexdigest()))
     monkeypatch.setattr(public, 'move_from_quarantine', lambda *a: 'test.pdf')
     monkeypatch.setattr(public.repository, 'insert_full_upload', lambda *a, **k: committed.update(f['checksum_sha256'] for f in k['files']))
 
@@ -83,7 +88,7 @@ def test_concurrent_duplicates_are_silently_accepted_but_scanned_once(monkeypatc
         scans.extend(contents)
         await asyncio.sleep(0.15)
         return ['clean'] * len(contents)
-    monkeypatch.setattr(public.scanner, 'scan_many', scan)
+    monkeypatch.setattr(public, '_scan_files', scan)
 
     async def run():
         def request():

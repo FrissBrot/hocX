@@ -145,9 +145,12 @@ def delete_tariff(tariff_id: uuid.UUID, db: Session = Depends(get_db), user: Cur
         raise HTTPException(status_code=404, detail="Tariff not found")
     group_id, name = group.id, group.name
     try:
-        config.delete_group(db, tenant_id, group)
+        deleted = config.delete_group(db, tenant_id, group)
     except SQLAlchemyError as exc:
         raise _bad_request(db, exc, "Tariff could not be deleted") from exc
+    if not deleted:
+        db.rollback()
+        raise HTTPException(status_code=404, detail="Tariff not found")
     audit.log(db, action="todo_fine.tariff_deleted", actor=user, entity_type="fine_tariff_group", entity_id=group_id, details={"name": name})
 
 

@@ -10,11 +10,13 @@ import pytest
 from fastapi import HTTPException, UploadFile
 from PIL import Image
 from pydantic import ValidationError
+from redis.asyncio import Redis
 from starlette.datastructures import Headers
 
 from app.api.routes import files as files_routes
 from app.api.routes.collaboration_ws import FocusThrottle, parse_focus
-from app.core.redis_client import get_redis, get_redis_sync
+from app.core.config import settings
+from app.core.redis_client import get_redis_sync
 from app.models import ProtocolImage
 from app.schemas.protocol import ProtocolImageCaptionUpdate
 from app.services.collaboration_service import CollaborationService, _lock_key
@@ -63,8 +65,8 @@ def test_focus_throttle_sends_first_then_latest_per_interval():
 
 
 def test_focus_snapshot_only_for_present_connections():
-    async def scenario():
-        collab = CollaborationService(get_redis())
+    async def scenario(client):
+        collab = CollaborationService(client)
         protocol_id = 900_000 + uuid.uuid4().int % 1000
         await collab.join(protocol_id, "c1", 7, "Anna")
         await collab.set_focus(protocol_id, "c1", {"user_id": 7, "display_name": "Anna", "element_id": None, "block_id": None, "mode": "viewing"})
@@ -77,11 +79,14 @@ def test_focus_snapshot_only_for_present_connections():
         return snapshot, other, after_leave
 
     async def run():
+        # Eigener Client mit eigenem Pool statt get_redis(): der gemeinsame Pool kann Verbindungen aus
+        # dem Event-Loop eines früheren Tests enthalten, deren Health-Check dann mit «Event loop is
+        # closed» scheitert (Wackler im Volllauf).
+        client = Redis.from_url(settings.redis_url, decode_responses=True, password=settings.redis_password or None)
         try:
-            return await scenario()
+            return await scenario(client)
         finally:
-            # Gemeinsamer Async-Client: Verbindungen dieses Loops schliessen (wie test_collaboration_locks)
-            await get_redis().connection_pool.disconnect()
+            await client.aclose()
 
     snapshot, other, after_leave = asyncio.run(run())
     assert [(entry["connection_id"], entry["user_id"]) for entry in snapshot] == [("c1", 7)]

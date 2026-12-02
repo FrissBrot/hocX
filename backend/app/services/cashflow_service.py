@@ -285,6 +285,8 @@ def _charge_read(charge: TenantCharge, tenant_public_id: uuid.UUID | None, today
         paid_on=charge.paid_on,
         note=charge.note,
         updated_at=charge.updated_at,
+        reminder_level=charge.reminder_level or 0,
+        reminder_sent_at=charge.reminder_sent_at,
     )
 
 
@@ -355,7 +357,10 @@ def tenant_charges(db: Session, tenant: Tenant, *, today: date | None = None) ->
 
 
 def _charge_with_tenant(db: Session, charge_id: uuid.UUID) -> tuple[TenantCharge, Tenant | None] | None:
-    charge = db.get(TenantCharge, charge_id)
+    # Nur für Schreibwege (Status setzen, neu berechnen): Forderung sperren und frisch lesen. Ohne
+    # Sperre prüfte «neu berechnen» den Status am alten Stand und überschrieb den Betrag einer
+    # gleichzeitig als bezahlt markierten Forderung.
+    charge = db.scalar(select(TenantCharge).where(TenantCharge.id == charge_id).with_for_update().execution_options(populate_existing=True))
     if charge is None:
         return None
     return charge, (db.get(Tenant, charge.tenant_id) if charge.tenant_id is not None else None)

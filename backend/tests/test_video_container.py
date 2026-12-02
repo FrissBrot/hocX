@@ -269,3 +269,21 @@ def test_unhandled_location_formats_force_the_clean_version(tmp_path):
     # Offsets hinter moov verschieben sich (faststart: mdat liegt dahinter) - für den Parser egal
     info = vc.parse_video_file(_write(tmp_path, patched, "loci.mp4"))
     assert info.has_telemetry is True
+
+
+@needs_ffmpeg
+def test_oversized_or_unreadable_location_forces_the_clean_version(tmp_path):
+    """Security-Review 1.10: ©xyz über 4 KiB (bzw. ohne lesbare data-Box) bleibt nie stehen."""
+    base = h264_mp4(tmp_path / "a.mp4").read_bytes()
+    moov_at = base.find(b"moov") - 4
+    size = struct.unpack(">I", base[moov_at:moov_at + 4])[0]
+    oversized = b"+46.9480+007.4474/" + b"0" * 5000
+    variants = (
+        _box(b"\xa9xyz", _box(b"data", b"\x00\x00\x00\x01\x00\x00\x00\x00" + oversized)),  # iTunes-Stil, zu gross
+        _box(b"\xa9xyz", b"\xff\xff\x00\x00"),  # klassisch mit unmöglicher Länge, keine data-Box
+    )
+    for index, xyz in enumerate(variants):
+        udta = _box(b"udta", xyz)
+        patched = base[:moov_at] + struct.pack(">I", size + len(udta)) + base[moov_at + 4:moov_at + size] + udta + base[moov_at + size:]
+        info = vc.parse_video_file(_write(tmp_path, patched, f"big{index}.mp4"))
+        assert info.has_telemetry is True

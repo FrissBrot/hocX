@@ -142,14 +142,16 @@ ohne die Compose-Dateien zu ändern.
 
 ## Datenbank und Migrationen
 
-Im Entwicklungs-Stack und in der Quellcode-Instanz (`docker-compose.yml`) führt das Backend beim Start
-automatisch `alembic upgrade head` aus. In Test und Produktion migriert `scripts/deploy.sh`
-vor dem Start der neuen Images; das Release-Image selbst startet nur uvicorn. Manuelle Kontrolle und
-Migration im laufenden Entwicklungs-Stack:
+Migrationen laufen im Einmal-Dienst `migrate` (gleiches Image wie das Backend, nur er hat die
+Owner-URL und die Rollenpasswörter; Ausnahme: Restores und Restore-Tests migriert der
+`backup-worker` in seiner eigenen Zieldatenbank). Im Entwicklungs-Stack und in der Quellcode-Instanz
+(`docker-compose.yml`) startet `docker compose up` ihn vor dem Backend; in Test und Produktion ruft
+`scripts/deploy.sh` ihn vor dem Start der neuen Images auf (RUNBOOK Abschnitt 4, «Migrationsdienst»).
+Das Backend selbst startet nur uvicorn. Manuelle Kontrolle und Migration im Entwicklungs-Stack:
 
 ```bash
-docker compose -p hocx-dev exec backend alembic current
-docker compose -p hocx-dev exec backend alembic upgrade head
+docker compose -p hocx-dev -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps migrate alembic current
+docker compose -p hocx-dev -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps migrate
 ```
 
 Protokolle speichern Schnappschüsse ihrer Vorlagen. Spätere Änderungen an einer Vorlage
@@ -179,6 +181,18 @@ E2E-Dateispeicher. Die Vitest-Läufe (`frontend`, `abgabebox-frontend`) nutzen e
 python3 scripts/check-design-rules.py
 ```
 
+Die Backend-Suite läuft parallel (`backend/scripts/pytest-parallel.sh`, pytest-xdist): jeder
+Worker bekommt einen eigenen Klon der migrierten Test-Datenbank, eine eigene Redis-Datenbank, ein
+eigenes S3-Präfix und eigene Arbeitsordner (`backend/tests/_xdist_isolation.py`). Tests mit dem
+Marker `serial` (tauschen die Datenbank aus, legen Rollen an) laufen danach allein auf der
+Vorlage. Worker-Zahl über `HOCX_TEST_WORKERS` (Standard `auto` = Anzahl Kerne). Gezielte Läufe
+bleiben seriell:
+
+```bash
+docker compose -f docker-compose.tests.yml --profile tests run --rm --build backend-test \
+  python3 -m pytest tests/test_mfa.py -q
+```
+
 Die Browser-Suite verwendet Playwright und prüft aktuell Anmeldung, Ablehnung falscher
 Zugangsdaten, den Schutz angemeldeter Seiten, die zentrale Workspace- und
 Admin-Navigation sowie das Erstellen von Todos und Terminen. Für Todo-Exporte werden
@@ -206,6 +220,15 @@ Der isolierte Stack kann zur Fehlersuche auch getrennt gesteuert werden:
 Standardmässig läuft Playwright lokal in einem passenden Browser-Container. Wenn Chromium
 bereits auf dem Host installiert ist, spart `E2E_USE_HOST_PLAYWRIGHT=1 ./scripts/e2e.sh all`
 mehrere Gigabyte Docker-Speicher. Die CI verwendet diese platzsparende Variante.
+
+Das Frontend läuft im E2E-Stack als Produktions-Build (`next build` beim Stackstart, danach der
+Standalone-Server wie produktiv); der Build-Cache bleibt in `frontend/.next-e2e`. Weitere
+Schalter von `scripts/e2e.sh`:
+
+- `E2E_SHARD=k/n`: nur die Spec-Dateien von Shard k (`frontend/e2e/shard.ts`; die Specs, die den
+  ganzen Demo-Mandanten umstellen, laufen immer im letzten Shard).
+- `HOCX_STACK_SLOT=k`: zweiter Stack auf demselben Host (Projekt `hocx-e2e-s<k>`, Ports +10·k).
+- `E2E_FRONTEND_PREBUILT=1`: fertigen Build aus `frontend/.next-e2e` nur starten (CI).
 
 Einzelne Tests können weiterhin direkt gestartet werden:
 

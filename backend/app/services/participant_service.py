@@ -13,6 +13,7 @@ from app.services.tenant_locale import default_language_for
 from app.models import ListDefinition, ListEntry, Participant, Template
 from app.repositories.participant_repository import ParticipantRepository
 from app.schemas.participant import ParticipantCreate, ParticipantImportResult, ParticipantUpdate
+from app.schemas.user import EMAIL_MAX_LENGTH
 from app.services import role_service, user_limit_service
 from app.services.access_service import AccessService
 from app.notifications import account as account_notifications
@@ -108,12 +109,22 @@ class ParticipantService:
         if not values:
             return participant
         from app.services.user_service import UserService
+        pending_email: str | None = None
         if participant.login_enabled:
             email = values.get("email", participant.email)
             if not email or not email.strip():
                 raise ValueError("Eine E-Mail-Adresse ist für einen Login erforderlich")
             values["email"] = email.strip().lower()
-            UserService().ensure_login_email_available(db, values["email"], excluding_user_id=participant.id)
+            if account_notifications.mail_configured(db):
+                # 1.10: neue Login-Adresse erst nach Bestätigung per Link; ob sie auf hocX schon
+                # vergeben ist, erfährt die Verwaltung nicht (gleiche Antwort für frei/vergeben).
+                pending_email = values.pop("email")
+                if pending_email == (participant.email or "").strip().lower():
+                    pending_email = None
+                if not values and pending_email is None:
+                    return participant
+            else:
+                UserService().ensure_login_email_available(db, values["email"], excluding_user_id=participant.id, actor=actor)
         joined_at = values.get("joined_at", participant.joined_at)
         left_at = values.get("left_at", participant.left_at)
         if joined_at and left_at and left_at < joined_at:
@@ -142,6 +153,8 @@ class ParticipantService:
                 if old_email and "email" in values:
                     # Login-E-Mail geändert: Hinweis an die bisherige Adresse (Audit Bereich 05)
                     account_notifications.notify_email_changed(db, updated, old_email, by_admin=True)
+                if pending_email is not None:
+                    account_notifications.request_email_change(db, updated, pending_email, actor_user_id=actor.user_id if actor else None)
         except HTTPException:
             raise
         except Exception:
@@ -201,13 +214,16 @@ class ParticipantService:
         from app.services.audit_service import AuditService
 
         AuditService().forget_actors(db, [participant_id])
-        from app.auth_security import events as auth_events
-
-        auth_events.forget_user(db, [participant_id])
         from app.services import erasure_journal
 
         erasure_journal.record(db, "app_user", participant.public_id, tenant_id=tenant_id)
         self.repository.delete(db, participant)
+        db.flush()
+        # Anmeldeereignisse erst nach dem Löschen anonymisieren: die DEFINER-Funktion (0370, M18)
+        # nimmt nur Konten an, die es nicht mehr gibt (actor_user_id hat keinen Fremdschlüssel).
+        from app.auth_security import events as auth_events
+
+        auth_events.forget_user(db, [participant_id])
         db.commit()
         return True
 
@@ -223,14 +239,15 @@ class ParticipantService:
         ids = [participant.id for participant in participants]
         role_service.ensure_not_last_admin_removed(db, tenant_id, ids)
         AuditService().forget_actors(db, ids)
-        from app.auth_security import events as auth_events
-
-        auth_events.forget_user(db, ids)
         self._clear_orphaned_list_references(db, tenant_id, set(ids))
         for participant in participants:
             erasure_journal.record(db, "app_user", participant.public_id, tenant_id=tenant_id)
             db.delete(participant)
         db.flush()
+        # Nach dem Löschen (DEFINER-Funktion 0370 nimmt nur gelöschte Konten an)
+        from app.auth_security import events as auth_events
+
+        auth_events.forget_user(db, ids)
         db.commit()
         return len(participants)
 
@@ -291,6 +308,11 @@ class ParticipantService:
                 nickname = _csv_field(row, "nickname")
                 company_name = _csv_field(row, "company_name")
                 email = _csv_field(row, "email")
+                if email and len(email) > EMAIL_MAX_LENGTH:
+                    # Wie im Formular (422): kaputte Zeile, kein Systemfehler. Der INSERT scheiterte
+                    # sonst am Index auf app_user.email und stand je Zeile im Fehlerprotokoll.
+                    errors.append(str(i))
+                    continue
                 display_name = nickname or " ".join(part for part in [first_name, last_name] if part) or company_name
                 if not display_name:
                     continue

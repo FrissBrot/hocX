@@ -34,7 +34,7 @@ Regeln für Identitäten und Berechtigungen:
 |---|---|
 | Mandant | neue interne ID, neuer Name; öffentliche IDs werden übernommen, wenn frei, sonst neu vergeben und alle Verweise umgeschrieben |
 | Benutzer | E-Mail existiert bereits (z. B. im Original) → **nicht** übernommen, Hinweis; sonst neues Konto inkl. Rolle und Passwort-Hash |
-| MFA | TOTP-Faktoren werden mit dem Schlüssel dieser Installation neu verschlüsselt (gleiches `ADMIN_AUTH_SECRET` nötig) |
+| MFA | TOTP-Faktoren werden mit dem Schlüssel dieser Installation neu verschlüsselt (gleicher `DATA_ENCRYPTION_KEY` nötig, bis 1.9.0 `ADMIN_AUTH_SECRET`) |
 | Freigabe-/Abgabelinks, Kalender-Feeds | Token bleibt, wenn frei; sonst neues Token (der alte Link bleibt beim Original) |
 | Vertrauensbeziehungen, Album-Freigaben an andere Mandanten, Domains | **nie** übernommen – eine Kopie bekäme sonst Rechte, die Partner nur dem Original gegeben haben |
 | Dateien | neu unter `tenant_imports/tenant-<neue id>/…`, jede Datei läuft durch die Virenprüfung |
@@ -106,7 +106,43 @@ vorhandenen Datenbanken abgeglichen:
 
 Braucht weder laufendes Backend noch Redis noch eine hocX-Datenbank – nur Docker, den
 Repository-Zugang und die Notfallmappe (Passphrase, Borg-Schlüssel-Export, `.env` mit
-`STORAGE_CREDENTIALS_KEY`, `ADMIN_AUTH_SECRET`, `AUTH_SECRET`).
+`STORAGE_CREDENTIALS_KEY`, `ADMIN_AUTH_SECRET`, `DATA_ENCRYPTION_KEY`, `CAMERA_SERIAL_KEY`, `AUTH_SECRET`).
+
+### Notfallmappe (ab hocX 1.9.1)
+
+Die Notfallmappe ist **eine** Datei mit allem, was ein Restore auf einem neuen Server braucht:
+`.env` mit allen Schlüsseln, Secret-Dateien, die nicht aus der `.env` kommen (Backup-SSH-Schlüssel,
+`known_hosts`), Borg-Passphrase, Repository-ID, Host-Key-Fingerabdruck und Borg-Schlüssel-Export,
+Domains, `docker-compose.local.yml`. Erstellt wird sie über Admin-Konsole › System › Backups ›
+«Notfallmappe» (nur Owner, Skript erst nach Passkey-Bestätigung): die Konsole erzeugt ein Skript mit
+der Erwartungsliste dieser Version (keine Werte), das auf dem Server als Deploy-Benutzer läuft, die
+Werte dort liest und die Datei verschlüsselt (gpg AES256 oder age, Passwort interaktiv) mit Rechten
+0600 schreibt. Danach in der Konsole «Mappe erstellt und abgelegt» bestätigen.
+
+```yaml
+# hocX Notfallmappe - prod, hocX v1.9.1, erstellt … (Kopf mit Kurzanleitung Restore)
+meta:
+  schema_version: 1
+  kind: "hocx-recovery-kit"
+  environment: "prod"
+env:
+  # verschlüsselt die Zugangsdaten der S3-Speicherprofile [storage, geheim, Pflicht] | ohne: …
+  STORAGE_CREDENTIALS_KEY: "…"
+secret_files: …
+backup: …        # Repository, ID, Passphrase, Host-Key-Fingerabdruck, Borg-Schlüssel-Export
+domains: …
+missing: []      # fehlende Pflichtwerte (Skript endet dann mit Exit 3)
+checksum:
+  algorithm: "sha256"
+  value: "…"     # über alle Zeilen vor «checksum:»
+```
+
+Alle Werte stehen einzeilig in doppelten Anführungszeichen (Escapes `\n`, `\"`, `\\`, `\xNN`) - jeder
+YAML-Parser liest die Datei, `scripts/lib/recovery_kit.sh` ohne Python. Nicht enthalten (getrennt
+aufbewahren): privater Dump-Schlüssel `dump-private.asc`, Hetzner-Robot-/DNS-Zugang,
+OpenZiti-Identitäten. Nach jedem Schlüsselwechsel neu erstellen; die Konsole meldet eine veraltete
+Mappe, sobald sich die Liste der erwarteten Schlüssel geändert hat. Ablauf im Detail: RUNBOOK
+Abschnitt 15, «Notfallmappe».
 
 ### Server verloren: geführt mit `deploy.sh --restore-from-backup`
 
@@ -114,17 +150,27 @@ Auf einem neuen, leeren Server (nach RUNBOOK Abschnitt 8 bis und mit
 `provision_deploy_user.sh`, als `hocx-deploy` im Repo):
 
 ```bash
-./scripts/deploy.sh prod --restore-from-backup
+./scripts/deploy.sh prod --restore-from-backup --recovery-kit ~/hocx-notfallmappe-prod-….yaml.gpg
+# ohne Notfallmappe: ./scripts/deploy.sh prod --restore-from-backup
 ```
 
 Das Skript führt durch alles und macht danach den normalen Deploy:
 
-1. **Konfiguration:** Pfad zur gesicherten `.env` aus der Notfallmappe (empfohlen: sie enthält
-   `ADMIN_AUTH_SECRET`, `STORAGE_CREDENTIALS_KEY` und `EXPORT_ENCRYPTION_KEY`). Ohne sie legt es eine
-   neue an und fragt diese drei Schlüssel einzeln ab - leer gelassen müssen Zwei-Faktor-Apps neu
-   eingerichtet und gespeicherte Zugangsdaten neu eingegeben werden.
+1. **Konfiguration:** am besten die Notfallmappe (siehe oben) - mit
+   `--recovery-kit <datei>` oder als Pfad bei der Abfrage. Das Skript prüft Prüfsumme und
+   Schema-Version, fragt das Passwort der Mappe und übernimmt `.env`, Host-Key der Storage Box und
+   öffentlichen Dump-Schlüssel (immer nach `$HOME/.hocx-backup/`); `docker-compose.local.yml` legt
+   es nur als `docker-compose.local.yml.from-kit` zur Prüfung ab. Alternativ eine gesicherte `.env`
+   (sie enthält `ADMIN_AUTH_SECRET`, `STORAGE_CREDENTIALS_KEY` und `EXPORT_ENCRYPTION_KEY`). Ohne
+   beides legt es eine neue an und fragt diese drei Schlüssel einzeln ab - leer gelassen müssen
+   Zwei-Faktor-Apps neu eingerichtet und gespeicherte Zugangsdaten neu eingegeben werden. Danach
+   fragt es `DATA_ENCRYPTION_KEY` und `CAMERA_SERIAL_KEY` (ab 1.9.1); leer gelassen leitet es beide
+   wie bis 1.9.0 aus dem eingegebenen `ADMIN_AUTH_SECRET` ab (richtig, solange der Datenschlüssel
+   nie rotiert wurde).
 2. **Storage Box:** fehlende Werte (Host, Benutzer, Passphrase, Repository-ID) werden abgefragt.
-   Für diesen Server entsteht ein neuer SSH-Schlüssel; das Skript zeigt die fertige Zeile für
+   Enthält die Notfallmappe den Backup-Schlüssel des alten Servers, fragt das Skript, ob er
+   weiterverwendet werden soll (nur, wenn der alte Server sicher ausser Betrieb ist). Sonst entsteht
+   für diesen Server ein neuer SSH-Schlüssel; das Skript zeigt die fertige Zeile für
    `authorized_keys` (append-only, nur dieses Repository) und wartet, bis sie eingetragen ist. Der
    Host-Key der Box wird angezeigt und nur nach Bestätigung des Fingerabdrucks übernommen.
 3. **Images** ziehen und Signaturen prüfen, wie bei jedem Deploy.

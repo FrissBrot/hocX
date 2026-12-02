@@ -482,7 +482,9 @@
       "place_changes": "Ortsänderungen",
       "upload_items": "Upload-Einträge",
       "protocol_changes": "Protokoll-Änderungen",
-      "dpa_acceptances": "Auftragsbearbeitungsvertrag"
+      "dpa_acceptances": "Auftragsbearbeitungsvertrag",
+      "claude_connections": "Claude-Verbindungen",
+      "claude_access_log": "Claude-Zugriffsprotokoll"
     },
     "col": {
       "first_name": "Vorname",
@@ -562,7 +564,18 @@
       "tags": "Tags",
       "undone_at": "Rückgängig gemacht am",
       "version": "Version",
-      "accepted_at": "Angenommen am"
+      "accepted_at": "Angenommen am",
+      "areas": "Bereiche",
+      "authorized_at": "Verbunden am",
+      "expires_at": "Gültig bis",
+      "revoked_at": "Widerrufen am",
+      "revoke_reason": "Widerrufsgrund",
+      "client_host": "Client",
+      "at": "Zeitpunkt",
+      "tool": "Werkzeug",
+      "area": "Bereich",
+      "deny_reason": "Grund",
+      "object_count": "Anzahl Objekte"
     },
     "file": {
       "workbook": "Auskunft",
@@ -668,7 +681,18 @@
       "inviteIntro": "{tenant} lädt dich zu hocX ein. Lege ein Passwort fest, um dein Konto einzurichten.",
       "inviteValidity": "Der Link ist {days} Tage gültig und funktioniert nur einmal.",
       "inviteAction": "Konto einrichten",
-      "linkFallback": "Falls die Schaltfläche nicht funktioniert, öffne diesen Link: {url}"
+      "linkFallback": "Falls die Schaltfläche nicht funktioniert, öffne diesen Link: {url}",
+      "emailChangeSubject": "{tenant}: Neue Login-E-Mail bestätigen",
+      "emailChangeIntro": "Du möchtest diese Adresse als Login-E-Mail für dein Konto bei {tenant} verwenden. Bestätige sie mit dem Link; bis dahin gilt deine bisherige Adresse.",
+      "emailChangeIntroByAdmin": "Die Verwaltung von {tenant} hat diese Adresse als neue Login-E-Mail für dein Konto eingetragen. Bestätige sie mit dem Link; bis dahin gilt deine bisherige Adresse.",
+      "emailChangeValidity": "Der Link ist {hours} Stunden gültig und funktioniert nur einmal.",
+      "emailChangeAction": "Neue Login-E-Mail bestätigen",
+      "emailChangeIgnore": "Hast du das nicht erwartet? Dann ignoriere diese E-Mail. Ohne Bestätigung ändert sich nichts.",
+      "loginConfirmSubject": "{tenant}: Login bei hocX bestätigen",
+      "loginConfirmIntro": "Für dich wurde bei {tenant} ein Login für hocX eingerichtet. Bestätige deine E-Mail-Adresse, dann kannst du dich mit dem Passwort anmelden, das du von deinem Verein bekommen hast.",
+      "loginConfirmIntroByAdmin": "Die Verwaltung von {tenant} hat für dich einen Login für hocX eingerichtet. Bestätige deine E-Mail-Adresse, dann kannst du dich mit dem Passwort anmelden, das du von deinem Verein bekommen hast.",
+      "loginConfirmAction": "Login bestätigen",
+      "loginConfirmIgnore": "Hast du das nicht erwartet? Dann ignoriere diese E-Mail. Ohne Bestätigung entsteht kein Login."
     },
     "security": {
       "subject": "{tenant}: Sicherheitshinweis zu deinem Konto",
@@ -691,7 +715,9 @@
         "mfaRemoved": "Zweiter Faktor entfernt",
         "mfaRemovedByAdmin": "Zweiter Faktor durch die Verwaltung deiner Organisation entfernt",
         "emailChanged": "Login-E-Mail geändert",
-        "emailChangedByAdmin": "Login-E-Mail durch die Verwaltung deiner Organisation geändert"
+        "emailChangedByAdmin": "Login-E-Mail durch die Verwaltung deiner Organisation geändert",
+        "emailChangeRequested": "Neue Login-E-Mail beantragt, gilt erst nach Bestätigung",
+        "emailChangeRequestedByAdmin": "Neue Login-E-Mail durch die Verwaltung deiner Organisation beantragt, gilt erst nach Bestätigung"
       }
     },
     "export": {
@@ -721,6 +747,8 @@
       "cloudImport": "Datei-Import",
       "incident": "Sicherheit",
       "platform": "Mitteilung des Betreibers",
+      "claude": "Claude-Zugriff",
+      "integration": "Externe Quellen",
       "setup": "Einrichtung"
     },
     "title": {
@@ -742,6 +770,9 @@
       "cloudImportFailed": "Datei-Import unterbrochen",
       "incidentNotice": "Auffällige Anmeldeversuche bei {tenant}",
       "subprocessorsChanged": "Änderung bei den Unterauftragsbearbeitern",
+      "dpaPublished": "Neue Version des Auftragsbearbeitungsvertrags",
+      "privacyBreach": "Meldung einer Verletzung der Datensicherheit",
+      "integrationPaused": "Verbindung pausiert",
       "setupReminder": "Einrichtung abschliessen"
     },
     "weekday": {
@@ -874,7 +905,111 @@
       "subprocessorsHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Bitte sieh dir die Liste an; bei Einwänden wende dich an den Betreiber.",
       "subprocessorsButton": "Liste ansehen",
       "subprocessorsEffective": "Die Änderung gilt ab {date}.",
-      "subprocessorsMessageLabel": "Mitteilung des Betreibers:"
+      "subprocessorsMessageLabel": "Mitteilung des Betreibers:",
+      "announcementSubject": "hocX: {subject}",
+      "announcementFallbackSubject": "Mitteilung des Betreibers",
+      "announcementHint": "Du erhältst diese Mitteilung des hocX-Betreibers, weil du die Einstellungen von {tenant} verwaltest.",
+      "dpaSubject": "hocX: Auftragsbearbeitungsvertrag Version {version}",
+      "dpaBody": "Der Betreiber von hocX hat die Version {version} des Auftragsbearbeitungsvertrags für {tenant} veröffentlicht.",
+      "dpaValidFrom": "Gültig ab {date}.",
+      "dpaPrevious": "Bis zur Annahme gilt weiterhin die angenommene Version {version}.",
+      "dpaNoPrevious": "Deine Organisation hat noch keine Version angenommen.",
+      "dpaHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Ansehen und annehmen unter Einstellungen › Datenschutz.",
+      "dpaButton": "Ansehen und annehmen",
+      "mandatory": "Pflichtmitteilung an die Verwaltung der Organisation, nicht abschaltbar.",
+      "breachSubject": "hocX: Meldung einer Verletzung der Datensicherheit – {tenant} ({reference})",
+      "breachIntro": "Der Betreiber von hocX meldet als Auftragsbearbeiter von {tenant} eine Verletzung der Datensicherheit (Eintrag {reference}):",
+      "breachHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Deine Organisation ist für die Daten verantwortlich und entscheidet über Meldungen an die Behörde und an Betroffene.",
+      "dpaChanges": "Was ist neu?"
+    },
+    "claude": {
+      "area": {
+        "protocols": "Protokolle",
+        "photos": "Fotos",
+        "todos": "Pendenzen",
+        "events": "Termine",
+        "files": "Dateien",
+        "submissions": "Abgaben"
+      },
+      "row": {
+        "created": "Neue Verbindung «{name}»",
+        "widened": "Verbindung «{name}» erweitert",
+        "revoked": "Verbindung «{name}» durch die Verwaltung widerrufen",
+        "expiring": "Verbindung «{name}» läuft bald ab",
+        "revokedReuse": "Verbindung «{name}» aus Sicherheitsgründen widerrufen"
+      },
+      "rowMeta": "Bereiche: {areas} · gültig bis {date}",
+      "intro": {
+        "created": "In deinem Konto bei {tenant} wurde eine Verbindung zu Claude eingerichtet. Claude kann damit die freigegebenen Daten lesen, sobald du die Verbindung in Claude bestätigst.",
+        "widened": "Eine Verbindung deines Kontos bei {tenant} zu Claude wurde erweitert. Claude kann damit mehr Daten lesen als bisher.",
+        "revoked": "Eine Verbindung deines Kontos bei {tenant} zu Claude wurde beendet. Claude kann darüber keine Daten mehr lesen.",
+        "expiring": "Eine Verbindung deines Kontos bei {tenant} zu Claude läuft in 7 Tagen ab. Danach kann Claude darüber keine Daten mehr lesen."
+      },
+      "title": {
+        "created": "Neue Verbindung zu Claude",
+        "widened": "Verbindung zu Claude erweitert",
+        "revoked": "Verbindung zu Claude widerrufen",
+        "expiring": "Verbindung zu Claude läuft ab",
+        "dailyLimit": "Claude-Tageslimit erreicht"
+      },
+      "subject": {
+        "created": "{tenant}: Neue Verbindung zu Claude",
+        "widened": "{tenant}: Verbindung zu Claude erweitert",
+        "revoked": "{tenant}: Verbindung zu Claude widerrufen",
+        "expiring": "{tenant}: Verbindung zu Claude läuft ab",
+        "dailyLimit": "{tenant}: Claude-Tageslimit erreicht"
+      },
+      "hint": "Warst du das nicht? Widerrufe die Verbindung sofort unter Verknüpfungen und ändere dein Passwort.",
+      "hintRevoked": "Du kannst unter Verknüpfungen eine neue Verbindung einrichten, falls du sie weiterhin brauchst.",
+      "openButton": "Verknüpfungen öffnen",
+      "mandatory": "Diese Mitteilung zur Sicherheit deines Kontos bekommst du immer.",
+      "limit": {
+        "calls_per_day": "Abrufe pro Tag",
+        "images_per_day": "Bilder pro Tag",
+        "originals_per_day": "Originale pro Tag",
+        "text_chars_per_day": "Textmenge pro Tag"
+      },
+      "limitRow": "«{name}» von {person}",
+      "limitIntro": "Eine Verbindung zu Claude bei {tenant} hat heute ein Tageslimit erreicht. Weitere Abrufe dieser Art sind bis morgen gesperrt.",
+      "limitHint": "Das ist oft harmlos (grössere Auswertung). Ungewöhnlich viele Abrufe können aber auf Missbrauch hinweisen: prüfe das Zugriffsprotokoll und widerrufe die Verbindung im Zweifel.",
+      "limitButton": "Claude-Zugriff öffnen"
+    },
+    "greetingNeutral": "Hallo",
+    "chargeReminder": {
+      "subject1": "Zahlungserinnerung für {tenant}",
+      "subject2": "2. Mahnung für {tenant}",
+      "subject3": "Letzte Mahnung für {tenant}",
+      "title1": "Zahlungserinnerung",
+      "title2": "2. Mahnung",
+      "title3": "Letzte Mahnung",
+      "body1": "Für {tenant} ist eine Rechnung von hocX über {amount} noch offen. Bitte begleiche den Betrag in den nächsten Tagen.",
+      "body2": "Die Rechnung von hocX für {tenant} über {amount} ist trotz Erinnerung noch offen. Bitte begleiche den Betrag umgehend.",
+      "body3": "Die Rechnung von hocX für {tenant} über {amount} ist weiterhin offen. Bitte begleiche den Betrag sofort oder melde dich beim Betreiber, damit wir eine Lösung finden.",
+      "period": "Zeitraum: {start} bis {end}",
+      "due": "Fällig seit: {date}",
+      "hint": "Hast du bereits bezahlt? Dann betrachte diese Nachricht als gegenstandslos.",
+      "button": "Abo und Rechnungen ansehen",
+      "mandatory": "Zahlungserinnerungen an die Verwaltung bekommst du immer, sie lassen sich nicht abschalten."
+    },
+    "integration": {
+      "pausedSubject": "{tenant}: eCamp-Verbindung pausiert",
+      "pausedBody": "Die Verbindung «{name}», die du für {tenant} eingerichtet hast, ist pausiert. Termine werden nicht mehr abgeglichen, bis du sie fortsetzt.",
+      "openButton": "Externe Quellen öffnen",
+      "reason": {
+        "generic": "In den Einstellungen unter «Externe Quellen» siehst du den Grund und kannst die Verbindung fortsetzen.",
+        "auth_failed": "eCamp hat die Anmeldung abgelehnt, vermutlich wurde das Passwort geändert. Das gespeicherte Passwort ist gelöscht; gib es neu ein, um fortzufahren.",
+        "secret_unreadable": "Das gespeicherte Passwort liess sich nicht mehr lesen und wurde gelöscht. Gib es neu ein, um fortzufahren.",
+        "creator_no_permission": "Du darfst externe Quellen nicht mehr verwalten; das gespeicherte Passwort wurde gelöscht. Eine Person mit diesem Recht kann die Verbindung übernehmen."
+      }
+    },
+    "mfaNotice": {
+      "subject": "{tenant}: Anmeldung nicht abgeschlossen",
+      "title": "Anmeldung nicht abgeschlossen",
+      "intro": "Für dein Konto bei {tenant} wurde auf einem Gerät, das wir noch nicht kennen, das richtige Passwort eingegeben. Beim zweiten Faktor wurde die Anmeldung aber nicht abgeschlossen:",
+      "row": "Erfolglose Versuche beim zweiten Faktor: {count}",
+      "calm": "Das passiert schnell, zum Beispiel bei einem vertippten Code oder wenn das Handy gerade nicht zur Hand ist. Warst du das, ist nichts zu tun. Dein zweiter Faktor hat die Anmeldung zurückgehalten.",
+      "hint": "Warst du das nicht? Dann ändere dein Passwort und melde unter «Angemeldete Geräte» die Sitzungen ab, die du nicht kennst.",
+      "action": "Passwort ändern oder Sitzungen beenden"
     },
     "setup": {
       "reminderSubject": "{tenant}: Bitte schliesse deine Einrichtung in hocX ab",

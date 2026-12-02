@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from app.models.entities import Tenant
 from app.schemas.base import PublicIdModel, clean_display_name, reject_null
 from app.schemas.role import RoleRef
+from app.schemas.user import EMAIL_MAX_LENGTH
 
 
 class ParticipantBase(BaseModel):
@@ -28,6 +29,10 @@ class ParticipantBase(BaseModel):
 
 
 class ParticipantCreate(ParticipantBase):
+    # Obergrenze nur beim Schreiben (ParticipantRead erbt ParticipantBase und liest Altbestand):
+    # app_user.email ist indexiert, überlange Werte scheiterten erst in der Datenbank.
+    email: str | None = Field(default=None, max_length=EMAIL_MAX_LENGTH)
+
     _clean_display_name = field_validator("display_name")(clean_display_name)
 
 
@@ -39,7 +44,7 @@ class ParticipantUpdate(BaseModel):
     first_name: str | None = None
     last_name: str | None = None
     display_name: str | None = None
-    email: str | None = None
+    email: str | None = Field(default=None, max_length=EMAIL_MAX_LENGTH)
     is_active: bool | None = None
     joined_at: date | None = None
     left_at: date | None = None
@@ -126,6 +131,9 @@ class ParticipantOverviewRead(ParticipantRead):
     login_status: Literal["active", "invited", "none"] = "none"
     roles: list[RoleRef] = Field(default_factory=list)
     tariff_id: uuid.UUID | None = None
+    # Neue Login-Adresse wartet auf Bestätigung per Link (1.10), nur für Verwaltende
+    pending_email: str | None = None
+    pending_email_expires_at: datetime | None = None
 
 
 class ParticipantBulkInvite(BaseModel):
@@ -142,7 +150,7 @@ class ParticipantBulkRoles(BaseModel):
 
 class ParticipantBulkSkipped(BaseModel):
     participant_id: uuid.UUID
-    # has_login, inactive, former, no_email, no_roles_left, not_allowed, protected, rate_limited, not_found, failed
+    # has_login, inactive, former, no_email, invalid_email, no_roles_left, not_allowed, protected, rate_limited, not_found, failed
     reason: str
 
 

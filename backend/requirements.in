@@ -1,0 +1,69 @@
+# Direkte Abhängigkeiten, exakt gepinnt. Installiert wird die daraus erzeugte Lockdatei
+# requirements.txt (alle transitiven Pakete mit Version und SHA-256, pip --require-hashes).
+# Nach jeder Änderung: ./scripts/lock-python-deps.sh (Security-Audit G-07).
+fastapi==0.163.1
+starlette==1.10.0  # CVE-2026-48710 (BadHost) fix, siehe security-audit/FINDINGS.md DEP-02
+uvicorn[standard]==0.54.0
+sqlalchemy==2.1.9
+alembic==1.20.1
+psycopg[binary]==3.3.9
+pydantic==2.14.3
+pydantic-settings==2.16.3
+python-multipart==0.0.34
+pyclamd==0.4.0
+redis==8.1.0
+dnspython==2.9.2  # CVE-2026-128089 (GHSA-vvf4-9x63-8xvv, WKS-Parser), Sicherheitsfix
+PyYAML==6.0.4
+# CalDAV (Pendenzen in Kalender-Apps): WebDAV-XML ohne DTD/Entitäten/externe Verweise parsen
+defusedxml==0.7.1
+cryptography==50.0.2
+python-docx==1.2.0
+pdfplumber==0.11.10
+scipy==1.18.1
+Pillow==13.0.0
+# Dokument-Engine (app/documents): Typst-Compiler (QR-Codes über das vendorte Typst-Paket
+# tiaoma), Markdown-Parser, XMP-Ergänzung (pypdf, inkrementell) und XLSX-Export. Versionen
+# fest, damit Dev, CI und Produktion identisch rendern.
+typst==0.15.2
+markdown-it-py==4.3.0
+pypdf==7.1.1
+# Vorschau/Thumbnails: nur die benötigten Seiten aus dem PDF rastern (TYPST-005, STUDIO-015)
+pypdfium2==5.15.2
+openpyxl==3.1.5
+# Zeichenabdeckung der Schriften (PDF/A verbietet fehlende Glyphen, siehe renderer.py)
+fonttools==4.68.0
+pillow-heif==1.8.1
+ImageHash==4.3.2
+
+# S3-Objektspeicher (app/core/objstore_client.py, docs-site/docs/technik/storage/architektur.md)
+boto3==1.44.4
+
+# Passwortgeschützte ZIP-Dateien (AES-256, WinZip-AE-2) für Datenauskunft und Vereinsexport
+# (app/services/personal_data_export_service.py, Datenschutz-Audit Paket 5/6) - lesbar mit 7-Zip,
+# Keka und WinRAR (nicht mit dem eingebauten Entpacker von macOS).
+pyzipper==0.4.0
+
+# Passwortgeschützte Excel-Dateien (Office-Verschlüsselung «Agile», AES) für die Tabellenexporte des
+# Document Studio (app/documents/exports.py::encrypt_xlsx) - öffnen ohne Zusatzsoftware in Excel,
+# Numbers und LibreOffice. olefile ist die Abhängigkeit von msoffcrypto-tool.
+msoffcrypto-tool==6.1.0
+olefile==0.47
+
+# Länder-Geolocation als Risikosignal (app/core/geoip.py): Leser für die lokale MMDB-Datei von
+# DB-IP «IP to Country Lite» (CC BY 4.0). Nur Ländercode, keine Abfrage nach aussen.
+maxminddb==3.3.0
+google-re2==1.1.20251105  # Regel-Engine Datei-Import: lineare Regex (ReDoS-Schutz), BSD-3
+
+# Claude-Zugriff (MCP-Connector, 1.8, app/claude_access): offizielles MCP-SDK für Protokoll und
+# Transport (Streamable HTTP, zustandslos); OAuth-Server und Token-Prüfung sind eigener Code. Die
+# neu hinzukommenden Abhängigkeiten des SDK sind mit fester Version gepinnt (pip-audit sauber).
+mcp==2.3.0
+mcp-types==2.3.0
+httpx2==2.16.2
+sse-starlette==3.7.1
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+referencing==0.37.0
+rpds-py==2026.9.1
+attrs==26.1.0
+PyJWT==2.15.1

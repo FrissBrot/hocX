@@ -12,6 +12,8 @@ StepUpMethod = Literal["totp", "passkey", "password"]
 
 class StepUpOptionsRead(BaseModel):
     methods: list[StepUpMethod]
+    # Standardmethode des Kontos (Profil › Sicherheit), damit der Dialog sie vorwählt
+    preferred: StepUpMethod | None = None
     auth_time: datetime | None = None
 
 
@@ -60,4 +62,14 @@ class KnownDeviceRead(BaseModel):
     last_seen_at: datetime
     current: bool = False
     # Land der letzten Anmeldung mit diesem Gerät (Ländercode)
+    country: str | None = None
+
+
+class SecurityActivityItemRead(BaseModel):
+    """Eintrag «Mein Profil › Sicherheitsaktivität» (1.10): nur eigene Ereignisse, ohne Pseudonyme
+    und ohne Risikowert. ``reason`` nur bei ``login.mfa.incomplete``."""
+    at: datetime
+    kind: Literal["login.success", "login.mfa.incomplete", "password.change", "reset.complete", "mfa.enroll", "mfa.remove"]
+    reason: Literal["wrong_code", "passkey_failed", "abandoned"] | None = None
+    device: str | None = None
     country: str | None = None

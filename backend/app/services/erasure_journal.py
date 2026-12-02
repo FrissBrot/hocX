@@ -29,7 +29,12 @@ KINDS = ("tenant", "app_user", "protocol", "event", "submission_assignment", "su
          # sie sonst zurück. Nachgespielt wird der Widerruf (Tokens weg), nicht eine Löschung.
          "claude_connection",
          # Widerruf einer CalDAV-Verbindung (Migration 0350): das App-Passwort käme sonst zurück.
-         "caldav_connection")
+         "caldav_connection",
+         # hocX 1.9.1 (Migration 0380): neues CalDAV-Passwort bzw. neue Kalender-Abo-URL und
+         # gelöschtes Kalender-Abo. Ein Backup von davor brächte das alte Passwort bzw. die alte
+         # URL zurück. Nachgespielt wird die Ungültigkeit des alten Geheimnisses (neues, niemandem
+         # bekanntes Passwort bzw. neue URL), beim gelöschten Abo die Löschung.
+         "caldav_secret", "calendar_feed_token", "calendar_feed")
 
 
 @dataclass(frozen=True)
@@ -227,12 +232,16 @@ def describe(details: list[dict[str, str]], *, limit: int = 10) -> str:
 
 def _models() -> dict[str, Any]:
     from app.models import AppUser, CalDavConnection, ClaudeConnection, Event, Protocol, StoredFile, SubmissionAssignment, SubmissionUpload, Tenant
+    from app.models.entities import CalendarFeed
 
     return {
         "tenant": Tenant, "app_user": AppUser, "protocol": Protocol, "event": Event,
         "submission_assignment": SubmissionAssignment, "submission_upload": SubmissionUpload, "stored_file": StoredFile,
         "claude_connection": ClaudeConnection,
         "caldav_connection": CalDavConnection,
+        "caldav_secret": CalDavConnection,
+        "calendar_feed_token": CalendarFeed,
+        "calendar_feed": CalendarFeed,
     }
 
 
@@ -340,6 +349,18 @@ def _erase(db: Session, entry: ErasureEntry, target) -> None:
         from app.services.caldav import connections as caldav_connections
 
         caldav_connections.revoke_replayed(db, target)
+    elif kind == "caldav_secret":
+        from app.services.caldav import connections as caldav_connections
+
+        caldav_connections.invalidate_secret_replayed(db, target)
+    elif kind == "calendar_feed_token":
+        from app.services import calendar_feed_service
+
+        calendar_feed_service.rotate_token_replayed(db, target)
+    elif kind == "calendar_feed":
+        from app.services import calendar_feed_service
+
+        calendar_feed_service.delete_replayed(db, target)
 
 
 def invalidate_claude_tokens(db: Session, *, tenant_id: int | None = None) -> int:

@@ -46,6 +46,10 @@ SLICE_SECONDS = 60
 MAX_CLAIMS_PER_TICK = 20
 IMAGE_BATCH_FILES = 4  # wie FileService.GALLERY_INGEST_BATCH_SIZE (Speicher: je Bild bis 100 MB)
 DOCUMENT_BATCH_FILES = 10
+VIDEO_BATCH_FILES = 1  # Videos (1.10) einzeln und pfadbasiert, bis 1 GiB
+# Ein Video (Virenprüfung, Hochladen in den Objektspeicher) kann länger dauern als die Zeitscheibe
+VIDEO_LEASE = timedelta(minutes=90)
+_ZIP_COPY_CHUNK = 8 * 1024 * 1024
 BATCH_CANDIDATES = 40
 MAX_ATTEMPTS = 3
 UPLOAD_IDLE_TIMEOUT = timedelta(days=7)
@@ -231,7 +235,7 @@ def _next_batch(db: Session, job: ImportJob) -> list[ImportItem]:
         .order_by(ImportItem.id)
         .limit(BATCH_CANDIDATES)
     )
-    limit = IMAGE_BATCH_FILES if first.kind == paths.KIND_IMAGE else DOCUMENT_BATCH_FILES
+    limit = {paths.KIND_IMAGE: IMAGE_BATCH_FILES, paths.KIND_VIDEO: VIDEO_BATCH_FILES}.get(first.kind, DOCUMENT_BATCH_FILES)
     batch: list[ImportItem] = []
     names: set[str] = set()
     for item in candidates:
@@ -323,6 +327,8 @@ def _process_batch(db: Session, service: FileService, job: ImportJob, batch: lis
         )
         db.commit()
         return False
+    if first.kind == paths.KIND_VIDEO:
+        return _process_video(db, service, job, first, work, viewer)
     files: list[tuple[str, bytes]] = []
     by_name: dict[str, ImportItem] = {}
     read_failures: list[ImportItem] = []
@@ -407,10 +413,161 @@ def _process_batch(db: Session, service: FileService, job: ImportJob, batch: lis
     return True
 
 
+def _zip_entry_info(job: ImportJob, item: ImportItem, work: _Slice) -> tuple[zipfile.ZipFile, zipfile.ZipInfo] | str:
+    if item.archive_index is None or item.entry_index is None or item.archive_index >= len(job.archives):
+        return "internal"
+    cached = work.archives.get(item.archive_index)
+    if cached is None:
+        archive_path = Path(settings.storage_root) / job.archives[item.archive_index]["path"]
+        try:
+            archive = zipfile.ZipFile(archive_path)
+        except (zipfile.BadZipFile, OSError) as exc:
+            _logger.warning("Import-Archiv nicht lesbar: %s", type(exc).__name__)
+            return "source_gone"
+        cached = (archive, archive.infolist())
+        work.archives[item.archive_index] = cached
+    archive, infos = cached
+    if item.entry_index >= len(infos):
+        return "corrupt_entry"
+    info = infos[item.entry_index]
+    if info.flag_bits & 0x1:
+        return "encrypted"
+    return archive, info
+
+
+def _extract_zip_video(job: ImportJob, item: ImportItem, work: _Slice) -> Path | str:
+    """ZIP-Eintrag eines Videos gestreamt auf die Platte (nie in den Speicher), höchstens Grenze+1
+    Byte und nie mehr als angegeben+1 (Zip-Bomb); der Name wird nie als Pfad verwendet."""
+    from app.services.upload_pipeline import STAGE_DISK_RESERVE_BYTES
+
+    found = _zip_entry_info(job, item, work)
+    if isinstance(found, str):
+        return found
+    archive, info = found
+    limit = paths.MAX_BYTES_BY_KIND[paths.KIND_VIDEO]
+    if int(info.file_size) > limit:
+        return "video_too_large"
+    target_dir = jobs.staging_dir(job.id)
+    target_dir.mkdir(parents=True, exist_ok=True)
+    import shutil
+
+    if shutil.disk_usage(target_dir).free < int(info.file_size) + STAGE_DISK_RESERVE_BYTES:
+        return "disk_full"
+    target = target_dir / f"zip-{uuid.uuid4().hex}.video"
+    allowed = min(limit, int(info.file_size)) + 1
+    written = 0
+    try:
+        with archive.open(info) as source, target.open("wb") as sink:
+            while written < allowed:
+                chunk = source.read(min(_ZIP_COPY_CHUNK, allowed - written))
+                if not chunk:
+                    break
+                sink.write(chunk)
+                written += len(chunk)
+    except (zipfile.BadZipFile, zlib.error, OSError, RuntimeError, NotImplementedError, EOFError, ValueError):
+        target.unlink(missing_ok=True)
+        return "corrupt_entry"
+    if written > limit:
+        target.unlink(missing_ok=True)
+        return "video_too_large"
+    if written > info.file_size:
+        target.unlink(missing_ok=True)
+        return "corrupt_entry"
+    return target
+
+
+def _staged_video(item: ImportItem) -> Path | str | None:
+    if not item.staged_path:
+        return None
+    path = Path(settings.storage_root) / item.staged_path
+    try:
+        size = path.stat().st_size
+    except FileNotFoundError:
+        return None
+    if size > paths.MAX_BYTES_BY_KIND[paths.KIND_VIDEO]:
+        return "video_too_large"
+    return path
+
+
+def _process_video(db: Session, service: FileService, job: ImportJob, item: ImportItem, work: _Slice, viewer) -> bool:
+    """Ein Video (1.10) pfadbasiert durch denselben Kern wie der Galerie-Upload
+    (video_ingest.ingest_video_file): Signatur, 1 GiB, Box-Parser, Virenprüfung, Standort in place
+    entfernen, Kontingent, media-worker. Das Ergebnis landet in derselben Transaktion im Import-Eintrag."""
+    from app.services import upload_job_service
+    from app.services.video_ingest import VideoHooks, VideoTarget, ingest_video_file
+
+    staged_items = [item] if item.staged_path else []
+    source = _extract_zip_video(job, item, work) if job.source == "zip" else _staged_video(item)
+    if source is None:
+        item.status = "queued"
+        item.staged_path = None
+        db.commit()
+        return True
+    if isinstance(source, str):
+        item.status = "failed"
+        item.result_code = source
+        upload_job_service.record_items(
+            db, upload_job_service.import_job_for(db, job),
+            [upload_job_service.ItemIn(status="failed", name=paths.file_name(item.path), reason_code=source)],
+        )
+        _unlink_staged(staged_items)
+        item.staged_path = None
+        job.last_progress_at = jobs.now()
+        db.commit()
+        return True
+    name = paths.file_name(item.path)
+    results: list[dict] = []
+
+    class _ImportHooks(VideoHooks):
+        def record(self, result: dict, error: str | None, imported: str | None) -> None:
+            results.append(result)
+            _apply_results(db, job, {name: item}, [result], work, viewer)
+
+    job.lease_until = jobs.now() + VIDEO_LEASE
+    db.commit()
+    target = VideoTarget(
+        tenant_id=job.tenant_id, requested_by=job.requested_by, tags=list(item.tags or []), include_gps=bool(job.include_gps),
+        estimated_taken_on=item.estimated_date,
+    )
+    try:
+        asyncio.run(ingest_video_file(service, db, target, source, name, viewer=viewer, hooks=_ImportHooks()))
+    except UploadLockBusy:
+        raise
+    except Exception as exc:  # noqa: BLE001 - einzelnes Video: Fehlerprotokoll, Versuche zählen
+        from app.core.error_log import record_system_error
+
+        db.rollback()
+        record_system_error(db, exc=exc, tenant_id=job.tenant_id)
+        db.refresh(item)
+        item.attempts += 1
+        if item.attempts >= MAX_ATTEMPTS:
+            item.status = "failed"
+            item.result_code = "internal"
+        db.commit()
+        return True
+    finally:
+        if job.source == "zip":
+            source.unlink(missing_ok=True)
+    _unlink_staged(staged_items)
+    db.refresh(item)
+    if item.status == "imported":
+        _note_imported(db, job, 1)
+    if item.result_code == "quota_exceeded":
+        job.status = "failed"
+        job.error = "quota_exceeded"
+        job.finished_at = jobs.now()
+        upload_job_service.finish_import_job(db, job)
+        _notify_end(db, job)
+        db.commit()
+        return False
+    db.commit()
+    return True
+
+
 def _requester_allowed(viewer, kind: str) -> bool:
     from app.core.permissions import P
 
-    area = P.PHOTOS_MANAGE if kind == paths.KIND_IMAGE else P.FILES_MANAGE
+    area = P.PHOTOS_MANAGE if kind in paths.MEDIA_KINDS else P.FILES_MANAGE
     return viewer.can(P.FILES_IMPORT) and viewer.can(area)
 
 
@@ -505,7 +662,7 @@ def _enrich_duplicates(db: Session, job: ImportJob, duplicates: dict[str, Import
         if merged != current and set(current) <= set(merged):
             stored.tags = merged
             changed = True
-        if item.kind == paths.KIND_IMAGE and item.albums and stored.scan_status not in BLOCKED_SCAN_STATUSES:
+        if item.kind in paths.MEDIA_KINDS and item.albums and stored.scan_status not in BLOCKED_SCAN_STATUSES:
             album_targets.append((stored.public_id, item))
             changed = True
         if changed:

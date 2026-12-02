@@ -54,6 +54,10 @@ bereits laufenden Zertifikate der anderen Umgebungen.
    `ghcr.io/<namespace>/hocx-{backend,frontend,abgabebox-backend,abgabebox-frontend,docs}:<image_tag>`.
 6. Diesen Candidate-Tag aus der Workflow-Summary notieren; genau derselbe Tag wird auf
    dem Test-Host deployed.
+7. Jedes Image bekommt die Debian-/Alpine-Sicherheitsupdates des Bautags (Schicht mit
+   `OS_UPGRADE_STAMP`, nie aus dem Cache), SBOM und Provenance als BuildKit-Attestierung sowie
+   eine mit cosign signierte CycloneDX-SBOM (gleiche Identität wie die Image-Signatur). Nur ein
+   von `main` gebauter Kandidat ist promotebar (Abschnitt 3).
 
 ## 2. Testumgebung aktualisieren
 
@@ -139,12 +143,20 @@ Wenn Test erfolgreich war:
      ein Testbuild: erst den Versionsabschnitt im Changelog anlegen, dann neu bauen.
    - `update_latest`: in der Regel `true`
    - `confirm_production`: zur Fehlklick-Sicherung exakt `DEPLOY`
+   - `allow_vulnerabilities` / `vulnerability_override_reason`: nur im Notfall. Der Scan sperrt
+     jedes HIGH/CRITICAL mit verfügbarem Fix (Trivy). Regulär: Kandidat neu bauen (holt die
+     OS-Updates) oder eine begründete, befristete Ausnahme (höchstens 90 Tage) in
+     `.github/trivy-allowlist.json` einchecken. Der Override verlangt eine Begründung, die in der
+     Summary und in den Release-Notes steht.
 3. Der Workflow verlangt einen erfolgreichen, von `verify_release.sh test` erzeugten
    GitHub-Testnachweis fuer genau den `source_tag`. Danach laeuft er in der GitHub-
    Umgebung `production`. Fuer deinen Solo-Workflow muss dort kein Required Reviewer
    konfiguriert werden.
 4. Der Workflow baut **nicht** neu, sondern setzt die finalen GHCR-Tags auf dieselben
-   bereits getesteten Images.
+   bereits getesteten Images. Vorher prüft er je Image die cosign-Signatur (gebaut von
+   `build-test-images.yml` auf `main`) und die signierte CycloneDX-SBOM - dieselbe Prüfung wie
+   `deploy.sh` auf dem Host; die SBOMs hängen danach am GitHub-Release. Kandidaten, die vor 1.9.1
+   gebaut wurden, haben keine SBOM-Attestierung und sind nicht mehr promotebar: neu bauen.
 5. Nach erfolgreicher Promotion aller sechs Images erstellt der Workflow automatisch
    den GitHub-Release mit Git-Tag auf dem getesteten Commit. Die Release Notes enthalten
    den passenden Versionsabschnitt aus `CHANGELOG.md` dieses Commits sowie die Image-Tags.
@@ -210,6 +222,10 @@ vim .env   # HOCX_VERSION auf die neue Version setzen
 ```
 
 Auf Prod immer den finalen Release-Tag pinnen, nie einen Candidate-Tag.
+`deploy.sh` prüft vor dem Start die cosign-Signatur jedes Images und ab v1.9.1 zusätzlich die
+signierte CycloneDX-SBOM (`cosign verify-attestation --type cyclonedx`); fehlt sie, bricht das
+Deploy ab. Ein Rollback auf ein älteres Release bzw. ein Testkandidat ohne SBOM läuft mit Hinweis
+weiter (nur Signatur geprüft).
 
 `deploy.sh` migriert eine bestehende `.env` bei jedem Lauf selbst auf das aktuelle Schema
 (fehlende Variablen ergaenzen - Secrets werden neu erzeugt -, entfernte loeschen, Sicherung
@@ -218,6 +234,65 @@ als `.env.bak-<Zeitstempel>`, siehe `scripts/lib/env_migrate.sh`). Beim Update v
 mehreren Mandanten (`HOCX_SINGLE_TENANT_RESOLUTION=auto`) stehen im CHANGELOG unter
 "Update von 1.0.x auf 1.1.0". Bricht die Migration `0078` ab, ist nichts veraendert: die
 alte Version laeuft weiter, Ursache beheben und `deploy.sh` erneut starten.
+
+### Migrationsdienst `migrate` (ab 1.9.1)
+
+Datenbankmigrationen laufen in einem eigenen, kurzlebigen Dienst `migrate` (gleiches, signiertes
+Backend-Image, `HOCX_PROCESS_KIND=migrate`, Compose-Profil `tools`). Nur er bekommt die Owner-URL
+(`.secrets/database_url`) und die Passwörter der Laufzeitrollen (`app_db_password`,
+`abgabebox_db_password`, `photo_worker_db_password`, `geo_db_password`), die die Migrationen
+0001/0067/0260 beim Anlegen der Rollen setzen. `backend`, `job-worker`, `document-worker`,
+`storage-worker` und alle anderen Dauerdienste arbeiten nur mit ihrer eingeschränkten Rolle
+(`hocx_app` usw.). Einzige Ausnahme: der `backup-worker` behält die Owner-URL für `pg_dump` und
+Restore, aber keine Rollenpasswörter (Security-Audit 2026-11-28, A-01/F-01/D-03, Massnahme M1;
+`scripts/tests/test_release_config.sh` schlägt fehl, wenn ein Dauerdienst diese Secrets bekommt).
+
+Ablauf in `deploy.sh`: Pre-Deploy-Backup → Images ziehen und prüfen → (PostgreSQL-Upgrade,
+Restore) → `db`/`redis` starten → Wartungsmodus → `run --rm --no-deps migrate alembic upgrade head`
+→ erst danach `up -d` der Dauerdienste. Scheitert die Migration, bricht `deploy.sh` ab: die alte
+App läuft unverändert weiter, die Wartung wird beendet. `up -d` und der automatische Rollback
+starten `migrate` nie (Profil). Der Dienst hängt nur im Netz `default` (Datenbank), ohne Ports,
+Traefik, S3 oder Redis, `read_only`, ohne Capabilities.
+
+Von Hand (z. B. Stand prüfen oder nach `restore_db.sh`):
+
+```bash
+DC="docker compose -p hocx --env-file .env -f docker-compose.release.yml -f docker-compose.clamav.yml -f docker-compose.traefik.yml"
+$DC run --rm --no-deps migrate alembic current
+$DC run --rm --no-deps migrate                 # = alembic upgrade head
+```
+
+`verify_release.sh` liest den Stand ohne Owner-URL direkt aus `alembic_version` (psql im
+`db`-Container) und vergleicht mit `alembic heads` aus dem Backend-Image. Die CLIs im Backend
+(`maintenance_cli`, `admin_cli`, `seed_test_tenant.py`) laufen wie bisher als `hocx_app`.
+
+Ein Backend-Image **vor 1.9.1** kennt die Prozessart `migrate` nicht und verlangt
+`AUTH_SECRET`/`ADMIN_AUTH_SECRET`. `deploy.sh` reicht dafür je Lauf Wegwerfwerte durch (keine
+Migration nutzt sie), damit ein bewusstes Zurückgehen per `HOCX_VERSION` (Abschnitt 5) weiter
+funktioniert. Wer so ein altes Image von Hand migriert, hängt
+`-e AUTH_SECRET="$(openssl rand -hex 32)" -e ADMIN_AUTH_SECRET="$(openssl rand -hex 32)"` an
+`run --rm` an.
+
+**Update bestehender Installationen (z. B. 1.9.0 → 1.9.1):** keine Handarbeit. `env_migrate.sh` ergänzt
+`DATA_ENCRYPTION_KEY` und `CAMERA_SERIAL_KEY` (aus `ADMIN_AUTH_SECRET` abgeleitet, Abschnitt 31),
+`deploy.sh` aktualisiert zuerst seinen Code, schreibt die Secret-Dateien, migriert über `migrate` und
+gleicht danach im selben Dienst die Passwörter der Laufzeitrollen ab (`python -m app.db_role_passwords
+sync`). `up -d` erstellt das Backend neu, ohne die Owner-URL und ohne Rollenpasswörter. Prüfen:
+`$DC exec backend ls /run/secrets` zeigt weder `database_url` noch `*_db_password`.
+
+**Harte Prüfung im Release-Stack (1.9.1):** `docker-compose.release.yml` setzt beim Backend
+`HOCX_RELEASE_STACK=true`. Sieht das Backend dort trotzdem `DATABASE_URL`, ein `*_DB_PASSWORD` oder
+`POSTGRES_PASSWORD` (Umgebung, `*_FILE` oder Datei in `/run/secrets`, z. B. über ein lokales
+Compose-Override), bricht der Start mit `FATAL: The backend sees migration-only secrets (…)` ab - der
+Deploy rollt dann zurück. Die Quellcode-Instanz (`docker-compose.yml`, lädt per `env_file` die ganze
+`.env`), CI und Tests setzen die Kennung nicht und bekommen nur eine Warnung.
+
+**Neue Migration braucht ein neues Secret** (z. B. Passwort einer weiteren Rolle): nur beim Dienst
+`migrate` verdrahten (und bei dem Dauerdienst, der die neue Rolle nutzt, nur dessen URL), nie
+beim Backend. Für den Restore zusätzlich `restore_core.APP_ROLE_PASSWORD_ENV` und die `-e`-Liste von
+`restore_cli` in `scripts/lib/restore_from_backup.sh` ergänzen, sonst legt `restore-full` die Rolle
+nicht an. Restores und Restore-Tests des `backup-worker` migrieren ihre Zieldatenbank weiterhin
+selbst (Owner-URL des backup-workers, ohne Rollenpasswörter).
 
 ### Vor dem Update auf 1.1.10: Vorab-Check Migration 0108
 
@@ -324,7 +399,8 @@ den Aufruf setzen oder den Schlüssel im GPG-Schlüsselbund des Benutzers haben.
 `ON_ERROR_STOP=1` in einer einzigen Transaktion ein. Schlägt das fehl, bleibt die Datenbank leer
 und das Skript nennt den Befehl, mit dem sich die eben gezogene Sicherung zurückspielen lässt.
 Die Dienste bleiben gestoppt, bis `deploy.sh` (bzw. auf der Quellcode-Instanz `docker compose up -d`)
-die passende Code-Version startet.
+die passende Code-Version startet; beide bringen das Schema über den Einmal-Dienst `migrate` auf den
+Stand dieser Version (Abschnitt 4, «Migrationsdienst»), nie über das Backend.
 
 **Nie** einen Dump direkt per `gunzip -c … | psql` in die laufende Datenbank pipen: Die Dumps
 sind Plain-SQL ohne `--clean`; in einer bereits migrierten, gefüllten Datenbank scheitern
@@ -669,8 +745,9 @@ Gemeldet wird:
 | Container neu gestartet (gleicher Container, neuer Start; ein Deploy zählt nicht) | 3 |
 
 Mehr als fünf Meldungen auf einmal gehen als eine Sammelnachricht raus. Der Token liegt
-verschlüsselt in `platform_notification_settings` (Schlüssel aus `ADMIN_AUTH_SECRET`) - wird
-`ADMIN_AUTH_SECRET` rotiert, das ntfy-Token und das Status-Token neu setzen.
+verschlüsselt in `platform_notification_settings` (Schlüssel `DATA_ENCRYPTION_KEY`, seit 1.9.1; bis
+1.9.0 aus `ADMIN_AUTH_SECRET` abgeleitet). Eine Rotation folgt Abschnitt 31 («Secrets rotieren»);
+die Token müssen dafür nicht neu gesetzt werden.
 
 ### Uptime Kuma (Überwachung von aussen)
 
@@ -680,6 +757,9 @@ Fällt das Backend oder der ganze Host aus, kann es selbst nichts mehr melden. D
    angezeigte URL kopieren (`https://<TRAEFIK_DOMAIN>/api/system-status/summary?token=…`).
 2. In Uptime Kuma einen Monitor vom Typ **HTTP(s)** mit dieser URL anlegen, akzeptierte
    Statuscodes `200-299`, Intervall z. B. 60 s, Benachrichtigung über denselben ntfy-Server.
+   Besser das Token nicht in der URL, sondern als Header mitgeben (Uptime Kuma: «Headers»
+   `{"Authorization": "Bearer <token>"}`, URL dann ohne `?token=`) - Query-Parameter landen in
+   Proxy-Logs und im Verlauf des Monitors (Security-Audit D-06). Beide Wege funktionieren.
 
 Der Endpunkt antwortet `200` (`status` = `ok` oder `warning`) bzw. `503` bei einem offenen
 kritischen Problem oder wenn der Systemstatus älter als 3 Minuten ist (`status` = `critical`
@@ -691,6 +771,24 @@ Typ **HTTP(s)** auf `https://<TRAEFIK_WEBSITE_DOMAIN>/`, akzeptierte Statuscodes
 **Zertifikatsablauf-Benachrichtigung** aktivieren. Die Website läuft im `frontend`-Container
 mit; der Systemstatus sieht deshalb nur den Container, nicht ein falsches Routing, fehlendes
 DNS oder ein abgelaufenes Zertifikat der Website-Domain.
+
+### Alarmkanal überwachen (Check `alert_channel`, 1.9.1)
+
+Der Kanal selbst wird überwacht (Security-Audit D-02), sichtbar im Systemstatus und über den
+Statusendpunkt - also auch, wenn ntfy ausfällt:
+
+| Zustand | Status |
+|---|---|
+| ntfy nimmt Meldungen seit über 30 min nicht an (`system_health_event.notified_at` leer) | kritisch, Statusendpunkt `503` |
+| letzter Versand an ntfy gescheitert (auch das Lebenszeichen) | Warnung |
+| ntfy nicht eingerichtet bzw. ausgeschaltet (nur `HOCX_ENVIRONMENT=production`) | Warnung |
+| Statusendpunkt wurde schon abgefragt, aber seit über `ALERT_STATUS_POLL_MAX_MINUTES` (15) min nicht mehr - Uptime Kuma aus oder mit altem Token | Warnung |
+
+Ein Token, das nie abgefragt wurde, gilt als «keine Überwachung von aussen» (kein Problem).
+**Lebenszeichen:** War der Kanal `ALERT_HEARTBEAT_DAYS` (Standard 7, `0` = aus) Tage still, sendet
+hocX eine Nachricht mit Priorität 2 «Lebenszeichen der Überwachung». Bleibt sie am Handy aus,
+ist der Kanal kaputt, obwohl ntfy den Versand angenommen hat (Topic/Abo prüfen). Das gilt nur für
+einen Kanal, der schon einmal zugestellt hat (Testnachricht beim Einrichten).
 
 ### Wenn etwas nicht stimmt
 
@@ -858,6 +956,17 @@ ein geschütztes Backup an und bricht bei Fehlschlag ab (bewusst überspringen:
 | Worker hängt/abgestürzt | Container startet neu und setzt den Auftrag fort; verwaister Backup-Hold wird automatisch gelöst |
 | Verwaister Borg-Lock nach Absturz | nur wenn sicher kein Worker läuft: `… python -m app.backup.cli break-lock --yes` |
 
+### Wiederherstellungsziele (RPO/RTO) und Notfallmappe
+
+Ausführlich: `docs-site/docs/technik/backup/betrieb.md`, Abschnitt «Wiederherstellungsziele und
+Notfallmappe» (Security-Audit 2026-11-28, H-01/H-02). Kurzfassung, **festgelegt (vom Betreiber
+bestätigt am 30.11./1.12.2026)**: RPO = Backup-Intervall (Standard 6 h), RTO = 8 h für Neuaufbau auf neuem Server inkl.
+Restore. Die Warnung «überfällig» (Intervall + 90 min) und der kritische Alarm (2 × Intervall + 1 h)
+leiten sich daraus ab. Die Notfallmappe (`.env` mit allen Secrets, `STORAGE_CREDENTIALS_KEY`,
+Borg-Passphrase und Schlüssel-Export, Zugänge Storage Box/DNS/Registry/OpenZiti) wird nach jedem
+Deploy aktualisiert, dessen Ausgabe «.env auf aktuelles Schema migriert … (neu erzeugt)» zeigt,
+und halbjährlich mit Prüfdatum kontrolliert. Bei einem Sicherheitsvorfall: Abschnitt 33.
+
 ### Löschjournal und geschützte Sicherungspunkte
 
 Ausführlich: `docs-site/docs/technik/backup/loeschjournal.md`.
@@ -920,6 +1029,77 @@ Wiederholbar; Exit 2 heisst, einzelne Einträge (in der Ausgabe genannt) konnten
 werden. «Neu verknüpft» in der Ausgabe: die Datei wurde nach dem Restore bereits wieder verwendet
 und bleibt deshalb stehen - von Hand prüfen.
 
+
+### Notfallmappe (ab 1.9.1)
+
+Für einen Restore auf einem **neuen** Server braucht es mehr als das Borg-Repository: `.env` (alle
+Schlüssel), Secret-Dateien, Borg-Passphrase und -Schlüssel, Repository-ID, Zugang und Host-Key der
+Storage Box, Domains. Die Notfallmappe fasst das in **einer** Datei zusammen.
+
+**Erstellen** (Owner, Admin-Konsole › System › Backups › Reiter «Notfallmappe»):
+
+1. «Skript anzeigen» (Passkey-Bestätigung, Step-up `recovery-kit`, auditiert `backup.recovery_kit.script`)
+   und kopieren. Das Skript erzeugt die Konsole aus dem aktuellen Stand: Version, Umgebung,
+   Compose-Projekt, erwartete `.env`-Schlüssel und Secret-Dateien dieser Version (aus der Allowlist
+   `scripts/lib/env.sh` und `deploy.sh`, `scripts/sync-recovery-kit-catalog.py`), aktive Funktionen,
+   Mandanten-Domains, Repository-Adresse und -ID. **Es enthält keine Werte** - die Konsole sieht sie nie.
+2. Auf dem Server als Deploy-Benutzer im Projektverzeichnis in eine Datei einfügen und starten:
+
+   ```bash
+   sudo -iu hocx-deploy
+   cd /pfad/zum/repo
+   nano /tmp/notfallmappe.sh          # Skript einfügen
+   bash /tmp/notfallmappe.sh          # Ziel: $HOME; anderes Ziel als Argument
+   rm /tmp/notfallmappe.sh
+   ```
+
+   Das Skript liest `.env` als Daten (nie `source`) und `.secrets/*`, prüft die Vollständigkeit gegen
+   die Erwartungsliste, exportiert den Borg-Schlüssel (`export-key --paper` im laufenden
+   `backup-worker`), fragt ein Passwort (mind. 12 Zeichen, nur interaktiv) und schreibt
+   `hocx-notfallmappe-<umgebung>-<datum>.yaml.gpg` (gpg, AES256; ohne gpg: `age`) mit Rechten 0600.
+   Klartext nur mit `--plaintext` (Warnung). Ausgaben nennen nur Namen und Anzahlen, nie Werte.
+   Exit 0 = vollständig, 3 = Datei geschrieben, aber Pflichtwerte fehlen (Abschnitt `missing`), 1 = Fehler.
+3. Datei vom Server holen (z. B. `scp`), im Passwortmanager/Tresor ablegen, Passwort getrennt;
+   auf dem Server `shred -u` - die Mappe gehört nicht neben die Daten, die sie schützt.
+4. In der Konsole «Mappe erstellt und abgelegt» bestätigen (Zeitpunkt und Person werden gespeichert,
+   auditiert `backup.recovery_kit.confirm`; das Skript meldet selbst nichts an den Server).
+
+**Format** (für Menschen und Maschinen): YAML mit Kopfkommentar (Kurzanleitung Restore), Abschnitte
+`meta` (Schema-Version, erstellt, Host, hocX-Version, Umgebung, Compose-Projekt), `env` (jeder Schlüssel
+mit Kommentar «wofür | ohne: was verloren geht»), `secret_files` (Dateien, deren Inhalt nicht aus der
+`.env` kommt, vollständig: Backup-SSH-Schlüssel, `known_hosts`; die übrigen schreibt `deploy.sh` bei
+jedem Deploy aus der `.env`), `extra_files` (`docker-compose.local.yml`, öffentlicher Dump-Schlüssel),
+`backup` (Repository, ID, Passphrase, Host-Key-Fingerabdruck, Borg-Schlüssel-Export), `domains`,
+`features`, `missing`, `checksum` (SHA-256 über alle Zeilen davor). Alle Werte stehen einzeilig in
+doppelten Anführungszeichen.
+
+**Nicht in der Mappe** (getrennt aufbewahren): privater Dump-Schlüssel `dump-private.asc` (liegt
+absichtlich nie auf dem Server, Abschnitt 10), Zugang Hetzner Robot/Wartungsschlüssel der Storage Box,
+DNS-/Registrar-Zugang, OpenZiti-Identitäten, Passkeys der Plattform-Admins. Achtung: Dateien in
+`.secrets/`, die die Erwartungsliste nicht kennt, nimmt das Skript vollständig mit - einen dort
+abgelegten Wartungsschlüssel oder `dump-private.asc` also vorher entfernen. Ziel muss ein eigenes,
+für andere nicht beschreibbares Verzeichnis sein (Standard `$HOME`, nicht `/tmp`).
+
+**Neu erstellen** nach jedem Schlüsselwechsel (Abschnitt 31 «Secrets rotieren», z. B.
+`DATA_ENCRYPTION_KEY`, `CAMERA_SERIAL_KEY`, `*_PREVIOUS` während einer Rotation), nach Änderungen an
+Storage Box/Repository und nach einem Update, das neue Schlüssel bringt. Die Konsole zeigt die Mappe
+als veraltet, sobald sich die Liste der erwarteten Schlüssel seit der letzten Bestätigung geändert
+hat (Wertewechsel ohne neue Namen erkennt sie nicht - darum nach jeder Rotation selbst neu erstellen).
+
+**Restore damit:** `./scripts/deploy.sh <prod|test> --restore-from-backup --recovery-kit <datei>`
+(oder beim Restore den Pfad eingeben). Prüfsumme und Schema-Version werden geprüft (verschlüsselt nur
+`gpg --symmetric`/age), dann `.env`, Host-Key (mit Fingerabdruckvergleich) und öffentlicher
+Dump-Schlüssel übernommen - Dateien immer unter `$HOME/.hocx-backup/`, nie unter Pfaden aus der Mappe;
+`docker-compose.local.yml` landet nur als `docker-compose.local.yml.from-kit` (prüfen, von Hand
+umbenennen). Wird ein abgebrochener Restore mit `--recovery-kit` fortgesetzt, liest er die Mappe erneut,
+ohne die `.env` zu überschreiben; den Backup-SSH-Schlüssel des alten Servers übernimmt der Restore nur nach Rückfrage
+(sonst neuer Schlüssel wie bisher). Fehlende Werte fragt er weiter ab. Details:
+`docs-site/docs/technik/backup/restore.md`.
+
+**Erweitern:** neuer Schlüssel in der Allowlist → `python3 scripts/sync-recovery-kit-catalog.py`
+(CI/Pre-Commit prüfen mit `--check`); ein neues Geheimnis braucht eine Beschreibung in
+`backend/app/services/recovery_kit/catalog.py` (sonst schlägt `tests/test_recovery_kit.py` fehl).
+Neue Schema-Version der Mappe nur zusammen mit dem Leser in `scripts/lib/recovery_kit.sh`.
 
 ## 16. Dokumentverarbeitung (PDF-Ansicht, Textextraktion)
 
@@ -985,7 +1165,9 @@ Auch das PDF nach dem Abschliessen eines Protokolls ist ein Auftrag (übersteht 
 | `SECURITY_FAILED_LOGINS_WARNING` / `_CRITICAL` (50/200 in 15 min), `SECURITY_FAILED_LOGINS_PER_ACCOUNT` (20 in 15 min), `SECURITY_EXPORTS_PER_HOUR` (3), `SECURITY_ALERT_ADMIN_LOGINS` (false) | Schwellen des Checks «security» in `/admin/system` und ntfy |
 | `GALLERY_UPLOAD_CONCURRENCY` (2) / `GALLERY_UPLOAD_SLOT_WAIT_SECONDS` (60) | gleichzeitige Galerie-Uploads je Backend-Worker, Wartezeit auf einen Platz |
 | `CLOUD_IMPORT_MAX_JOB_FILES` (50000) / `CLOUD_IMPORT_MAX_JOB_BYTES` (107374182400 = 100 GiB) | Obergrenzen je Datei-Import (Mandanten › Dateien › Importieren); höchstens die Standardwerte. Einzeldateien behalten die Upload-Grenzen (20 MB Dokument, 100 MB Bild), ZIP-Archive je bis 10 GiB. Import-Uploads (`/api/cloud-import/uploads/`) nutzen dieselbe Upload-Annahme wie die Galerie (`GALLERY_UPLOAD_CONCURRENCY`, eigene Plätze) und stagen unter `UPLOAD_ROOT/_staging/cloud-import/<Auftrag>`; verarbeitet wird im job-worker (Job `cloud_import`) |
-| `ABGABEBOX_UPLOAD_CONCURRENCY` (2) / `ABGABEBOX_UPLOAD_SLOT_WAIT_SECONDS` (120) | gleichzeitige öffentliche Uploads je Abgabebox-Worker (je bis 150 MiB im Speicher) |
+| `ABGABEBOX_UPLOAD_CONCURRENCY` (2) / `ABGABEBOX_UPLOAD_SLOT_WAIT_SECONDS` (120) | gleichzeitige öffentliche Uploads je Abgabebox-Worker (seit 1.10 Datei für Datei auf der Platte im /tmp-Volume, bis 2 GiB je Anfrage, im Speicher höchstens ein Bild) |
+| `ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE` (4) / `ABGABEBOX_UPLOAD_SLOTS_PER_LINK` (8) / `ABGABEBOX_UPLOAD_MAX_RECEIVING` (32) / `ABGABEBOX_UPLOAD_MAX_SECONDS` (3600) / `ABGABEBOX_UPLOAD_MIN_BYTES_PER_SECOND` (32768) | Abgabebox-Schutz (1.10): gleichzeitige Empfänge je Absender (IPv4 bzw. IPv6-/64), je Abgabe-Link und plattformweit über alle Worker (weitere bekommen 503 und versuchen es selbst erneut; `ABGABEBOX_UPLOAD_CONCURRENCY` gilt nur noch der Verarbeitung nach dem Empfang, ein langsamer Absender hält keinen dieser Plätze), Gesamtfrist eines Uploads und Mindestrate nach einer Minute Anlauf (sonst 408). Link und Sicherheitscheck werden vor dem Body geprüft (Header `X-Abgabebox-Captcha-Session`), Platz wird plattformweit inkl. Staging zugesagt (1 GiB bleibt frei), Staging-Reste älter als 2 h räumt der Quarantäne-Cleanup weg |
+| `ABGABEBOX_LARGE_SCAN_WAIT_SECONDS` (60) | so lange wartet ein Abgabebox-Upload auf den plattformweiten Slot für Videos über 100 MB, danach bleibt das Video in der Quarantäne und `abgabebox_rescan` prüft es |
 | `DOCUMENT_RENDER_CONCURRENCY` (2) | Typst-Compiles je Prozess (Backend: Vorschau; Job-Worker: PDF-Aufträge) |
 | `BACKUP_HEAVY_WINDOW_HOURS` (`1-5`) | lokales Zeitfenster (Europe/Zurich) für Backup-Verify und Restore-Test; der Backup-Worker läuft mit niedriger CPU-Priorität |
 
@@ -1140,7 +1322,7 @@ Prüfseite und ihre API). Sie zeigen auf `maintenance-page@file`. Fehlt
 
 **Wartungsmodus während des Updates** (`deploy.sh`, `backend/app/maintenance_cli.py`):
 
-1. Vor `alembic upgrade`: `python -m app.maintenance_cli begin-deploy --version <v> --from-version <laufend>` (per
+1. Vor `alembic upgrade` (Dienst `migrate`, Abschnitt 4): `python -m app.maintenance_cli begin-deploy --version <v> --from-version <laufend>` (per
    `docker compose run --rm --no-deps backend`, mit dem Backend-Image des neuen Releases) legt ein
    volles Wartungsfenster an (`reason_code=deploy`, `source_job_type=deploy`) und setzt es sofort
    aktiv. Die noch laufenden alten Container sperren damit die API (503 `maintenance`); das
@@ -1265,6 +1447,17 @@ Ausserhalb der Entwicklung startet die API ohne `TRAEFIK_ADMIN_DOMAIN` und `ADMI
 - **Erster Login / nach dem Update / neues Konto:** Nach dem Passwort verlangt die Login-Seite
   zwingend die Einrichtung eines Passkeys (Trust on first use). Erst danach gibt es eine Session;
   vorher erreicht das Konto keine andere Admin-API.
+- **Frist für die Ersteinrichtung (1.9.1, Security-Audit B-02):** Ein Konto ohne Passkey darf den
+  ersten Passkey nur innerhalb von `ADMIN_PASSKEY_SETUP_HOURS` (Standard 72 h) ab Anlage bzw.
+  Freigabe selbst einrichten (`platform_admin.passkey_setup_until`). Danach lehnt der Login nach dem
+  Passwort mit `passkey_setup_expired` ab - das Passwort allein genügt dann nicht mehr. Neu
+  freigeben: eine Owner-Person setzt im Panel ein neues Passwort oder reaktiviert das Konto (beides
+  mit Passkey bestätigt), oder auf dem Host `admin_cli allow-passkey-setup` (siehe unten);
+  `reset-passkeys` setzt die Frist ebenfalls neu. Beim Update auf 1.9.1 bekamen bestehende Konten
+  ohne Passkey 7 Tage. Der Systemcheck «Admin-Konten ohne Passkey» warnt nach 24 h und zählt
+  abgelaufene Fristen. Auch das Bootstrap-Konto aus `INITIAL_ADMIN_PASSWORD` hat die Frist ab dem
+  ersten Start: bei einer neuen Installation innerhalb von 72 h anmelden, sonst zuerst
+  `allow-passkey-setup`.
 - **Weitere Passkeys** (empfohlen: zweites Gerät oder Sicherheitsschlüssel): Profil-Dialog
   (`/admin/security`). Der letzte Passkey lässt sich nicht entfernen. Sicherheitsschlüssel ohne
   PIN/Biometrie funktionieren nicht - die Nutzerverifikation ist Pflicht.
@@ -1293,7 +1486,18 @@ Ausserhalb der Entwicklung startet die API ohne `TRAEFIK_ADMIN_DOMAIN` und `ADMI
 ```bash
 docker compose -p <projekt> exec backend python -m app.admin_cli reset-passkeys --email <admin-email>
 docker compose -p <projekt> exec backend python -m app.admin_cli reset-password --email <admin-email>
+docker compose -p <projekt> exec backend python -m app.admin_cli allow-passkey-setup --email <admin-email>
+docker compose -p <projekt> exec backend python -m app.admin_cli set-role --email <admin-email> --role owner
+docker compose -p <projekt> exec backend python -m app.admin_cli activate --email <admin-email>
+docker compose -p <projekt> exec backend python -m app.admin_cli deactivate --email <admin-email>
 ```
+
+`allow-passkey-setup` gibt die Ersteinrichtung für ein Konto ohne Passkey erneut frei (neue Frist
+ab jetzt). `set-role`/`activate`/`deactivate` (1.9.1, Audit B-07) sind der Notausgang, wenn kein
+aktives Owner-Konto mehr übrig ist; sie halten dieselben Regeln wie das Panel (mindestens ein
+aktives Konto und ein aktiver Owner) unter einer Sperre aller Admin-Zeilen, `deactivate` beendet die
+Sessions, `activate` eines Kontos ohne Passkey öffnet die Einrichtungsfrist neu. Alle schreiben den
+Audit-Eintrag mit `actor_email = cli` und erscheinen im Check «Sicherheitsereignisse».
 
 `reset-passkeys` löscht alle Passkeys des Kontos, `reset-password` setzt ein neues zufälliges
 Passwort und zeigt es genau einmal an. Beide beenden alle Sessions und offenen Login-Vorgänge,
@@ -1499,6 +1703,26 @@ anderen Problemen. Vorgehen bei Stuffing: Angriffsmodus läuft automatisch (unbe
 Code/Faktor); betroffene Konten mit Erfolg aus neuem Netz → Sessions der Person beenden
 (`/api/admin/auth-security/events?event_type=login.success`), Passwort zurücksetzen lassen.
 
+**Nach der Anmeldung (1.9.1, Security-Audit D-01/D-05)** - Vorfälle bündeln je Konto-Pseudonym:
+
+- `authz_probe`: ein angemeldetes Mandantenkonto erhält in 10 min mindestens
+  `AUTH_ALERT_AUTHZ_DENIALS` (30) Ablehnungen 403/404 (Zähler in Redis je Konto, beim Erreichen ein
+  Ereignis `access.denied_burst`, ohne Pfad und IDs). Typisch: Durchprobieren fremder IDs mit einer
+  gestohlenen Session oder einem Skript. Vorgehen: Ereignisse des Kontos ansehen, bei Verdacht
+  Sessions der Person beenden und den Verein informieren. Falsch-Positiv möglich bei einer
+  Oberfläche, die viele veraltete Links abruft - dann Schwelle anheben.
+- `rls_violation` (kritisch): Datenbankfehler 42501 (Row-Level-Security bzw. fehlendes Recht),
+  Ereignis `access.rls_violation`. Bedeutet: ein Codepfad kam an der Mandantenprüfung vorbei bis zur
+  Datenbank, die zweite Linie hat gehalten. Fehlerprotokoll (Traceback, Pfad) prüfen, als Bug
+  behandeln.
+- `stepup_failures`: mindestens `AUTH_ALERT_STEPUP_FAILURES` (5) falsche Step-up-Bestätigungen eines
+  Kontos in 15 min - Hinweis auf eine übernommene Session.
+- `privileged_new_country`: Konto mit Verwaltungsrechten meldet sich von unbekanntem Gerät aus einem
+  in 90 Tagen nie gesehenen Land an (braucht GeoIP). Person kontaktieren.
+
+Exporte (> 3/h), Restores und Änderungen an Admin-Konten/MFA (inkl. `admin_cli`) meldet weiterhin der
+Check `security`. Bei bestätigter Übernahme: Abschnitt 33.
+
 ### Sessions und Schlüsselrotation
 
 - Profil › Sicherheit › «Angemeldete Geräte»: einzelne Sessions oder alle anderen abmelden. «Abmelden»
@@ -1574,8 +1798,10 @@ docker compose -p <projekt> <compose-dateien> exec -T backend python -m app.work
 Ohne diesen Lauf funktioniert alles; ältere Dateien zeigen dann keinen Upload-Vorgang und lassen sich
 nicht über den Verlauf als Ganzes bearbeiten. Last: liest nur Datenbankzeilen (keine Dateien aus S3).
 
-**Kamera-Kürzel:** abgeleitet aus `ADMIN_AUTH_SECRET` (HKDF je Mandant). Wird dieses Secret gewechselt,
-erscheinen ältere und neuere Fotos derselben Kamera als zwei Geräte; sonst keine Folgen.
+**Kamera-Kürzel:** HKDF je Mandant aus `CAMERA_SERIAL_KEY` (seit 1.9.1; beim Update aus `ADMIN_AUTH_SECRET`
+berechnet, die Kürzel bleiben gleich). Wird `CAMERA_SERIAL_KEY` gewechselt, erscheinen ältere und neuere
+Fotos derselben Kamera als zwei Geräte; sonst keine Folgen. `ADMIN_AUTH_SECRET` lässt sich unabhängig davon
+rotieren.
 Für Fotos von vor 1.6 trägt der Job `camera_serial_backfill` (job-worker) die Kürzel selbst nach;
 Fortschritt je Verein: `SELECT tenant_id, last_file_id, upper_file_id, checked, keyed, finished_at FROM
 camera_serial_backfill WHERE finished_at IS NULL;`. Neu starten für einen Verein (z. B. nach einem
@@ -1600,7 +1826,7 @@ Mandantentabellen. `hocx_app` liest die Ortsdaten nur. Technik: `backend/UPLOAD_
 
 1. `scripts/deploy.sh` wie gewohnt ausführen. `scripts/lib/env_migrate.sh` ergänzt beide Werte in
    der `.env` (64 Hex-Zeichen, einmalig erzeugt) und meldet «ergaenzt: GEO_DB_PASSWORD»; deploy.sh
-   schreibt `.secrets/geo_db_password` (Backend, für die Migration) und `.secrets/geo_database_url`
+   schreibt `.secrets/geo_db_password` (ab 1.9.1 nur Dienst `migrate`, vorher Backend) und `.secrets/geo_database_url`
    (nur job-worker) und bricht ab, wenn das Passwort fehlt oder ein Platzhalter ist.
 2. Die Migration legt die Rolle an (fehlt `GEO_DB_PASSWORD` und gibt es die Rolle noch nicht,
    bricht sie ab - wie bei den anderen Rollen). Gibt es die Rolle schon (z. B. beim Restore älterer
@@ -1614,8 +1840,9 @@ Manuelle Installationen ohne deploy.sh (z. B. die Dev-Instanz mit `docker-compos
 Update `GEO_DB_PASSWORD` (zufällig, `openssl rand -hex 32`) und
 `GEO_DATABASE_URL=postgresql+psycopg://hocx_geo:<passwort>@db:5432/<POSTGRES_DB>` in die `.env`
 eintragen. Ohne Netz zu den Quellen: `GEO_PLACES_AUTO_UPDATE=false` und
-`docker compose exec backend python -m scripts.import_geo_places --geonames-cities … --swissnames …`
-(nutzt `GEO_DATABASE_URL`, sonst den Owner-Zugang des Backends).
+`docker compose exec job-worker python -m scripts.import_geo_places --geonames-cities … --swissnames …`
+(nutzt `GEO_DATABASE_URL`; ausserhalb des Release-Stacks ohne sie den Owner-Zugang aus der `.env`).
+Ab 1.9.1 nicht mehr im Backend: es hat weder `GEO_DATABASE_URL` noch die Owner-URL.
 
 Restore auf einen neuen Server: `restore-full` legt `hocx_geo` wie die anderen Laufzeitrollen an,
 sofern `GEO_DB_PASSWORD` gesetzt ist (`scripts/lib/restore_from_backup.sh` reicht es durch).
@@ -2244,8 +2471,11 @@ ist besser als eine vollständige späte.
    - an jeden betroffenen Verein (Mustertext 28.8.1), an die Admin-Konten des Vereins und, falls
      hinterlegt, an dessen Datenschutzkontakt. Empfänger je Verein aus der Admin-Konsole; je
      Verein eine eigene Nachricht (nie mehrere Vereine in einer Mail, kein offenes CC).
-     Einen automatischen Versand aus der Konsole gibt es noch nicht; der Versand erfolgt von
-     `[Absenderadresse]`.
+     Seit 1.10 direkt aus dem Verzeichnis: Konsole › Einstellungen › Datenschutzverletzungen ›
+     Eintrag › «Organisationen benachrichtigen» (Text vorausgefüllt mit 28.8.1, je Verein eigene
+     Pflichtmitteilung an die Konten mit «Einstellungen verwalten», Passkey, Audit
+     `admin.privacy_breach_tenants_notified` ohne Text). Ein Datenschutzkontakt des Vereins
+     ausserhalb dieser Konten wird weiterhin von `[Absenderadresse]` angeschrieben.
    - für eigene Daten des Betreibers: Meldung an den EDÖB über dessen Meldeportal bzw. an die
      zuständige EU-Aufsichtsbehörde, Information der Betroffenen (28.8.2).
 8. **Nachmelden**, sobald neue Erkenntnisse vorliegen (Umfang, Ursache, Massnahmen), bis der
@@ -2311,14 +2541,23 @@ Abs. 3; DSGVO Art. 34 Abs. 2). Keine Angaben, die den Angriff erleichtern oder D
 
 ### 28.6 Verzeichnis der Verletzungen
 
-Für **1.8** ist ein Verzeichnis der Datenschutzverletzungen im Plattform-Admin geplant. **Bis
-dahin** wird das Verzeichnis mit der Vorlage unten ausserhalb der Anwendung geführt; bestehende
-Einträge werden später übernommen.
+Seit **1.10** in der Konsole: Einstellungen › **Datenschutzverletzungen** (`/admin/privacy-breaches`,
+nur Owner; Erfassen, Ändern und Melden mit Passkey `privacy-breach`; jedes Ändern, Melden und
+Öffnen eines Eintrags im Audit-Log `admin.privacy_breach_*`, Freitexte nie im Audit). Eine Zeile je
+Verletzung bzw. Verdacht, Nummer `JJJJ-NNN` automatisch; ein nicht bestätigter Verdacht wird mit
+Status «Kein Datenschutzfall» abgeschlossen, nicht gelöscht. Felder wie die Vorlage unten; die
+Konsole zeigt die Frist von 48 Stunden gegenüber den Vereinen (Kennzahl «Frist verpasst») und
+erzeugt die Mustertexte 28.8 aus dem Eintrag. Betroffene Vereine bleiben mit Namen im Eintrag,
+auch wenn der Verein gelöscht wird.
 
-Geführt von der Vorfallleitung **ausserhalb der Anwendung** an `[Ablageort, zugriffsbeschränkt]`,
-eine Zeile je Verletzung bzw. Verdacht. Das Verzeichnis enthält **keine** Personendaten der
-Betroffenen (nur Kategorien und Zahlen). Aufbewahrung: mindestens 2 Jahre ab der Meldung
-(DSV Art. 15 Abs. 4), praktisch `[Frist, z. B. 5 Jahre]`. Vorlage:
+Das Verzeichnis enthält **keine** Personendaten der Betroffenen (nur Kategorien und Zahlen).
+**Aufbewahrung:** 5 Jahre ab dem letzten der Zeitpunkte Abschluss, Meldung an die Behörde,
+Information der Betroffenen, Meldung an einen Verein (DSV Art. 15 Abs. 4 verlangt mindestens 2
+Jahre ab der Meldung); danach löscht der Job `privacy_breach_retention` (täglich) den Eintrag.
+Offene Einträge werden nie gelöscht. Einträge, die vor 1.10 ausserhalb der Anwendung geführt
+wurden, von Hand übertragen.
+
+Vorlage (Felder des Verzeichnisses):
 
 | Nr. | Entdeckt am (Datum, Zeit) | Eingetreten (von-bis) | Gemeldet durch / erkannt über | Art der Verletzung | Betroffene Vereine | Datenkategorien | Anzahl Personen / Datensätze (ca.) | Ursache | Folgen und Risiko (tief/mittel/hoch, Begründung) | Sofortmassnahmen | Meldung an Vereine (Datum, Zeit) | Meldung an Behörde (welche, Datum) oder Grund für Verzicht | Information Betroffener (Datum) oder Grund für Verzicht | Verweis Belege (Vorfall-Nr., Backup, Log-Auszug) | Massnahmen gegen Wiederholung | Abgeschlossen am | Verantwortlich |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -2421,9 +2660,9 @@ Verwendet der Betreiber für eigene Daten; Vereine können den Text als Vorlage 
   Erreichbarkeit ausserhalb der Arbeitszeit regeln.
 - Einmal jährlich eine Trockenübung mit einem erfundenen Fall: Einstufen, Belege sichern,
   Verzeichniseintrag, Meldung an einen Testverein. Datum und Erkenntnisse festhalten: `[Datum]`.
-- Geplant für 1.8: Verzeichnis der Datenschutzverletzungen im Plattform-Admin (28.6). Weiter offen
-  (Produkt): Datenschutzkontakt je Verein, Versand der Vorfallmeldung an die Vereins-Admins aus der
-  Konsole, Vorfalltypen ausserhalb des Anmeldeschutzes.
+- Seit 1.10: Verzeichnis der Datenschutzverletzungen und Versand der Vorfallmeldung an die
+  Vereins-Admins aus der Konsole (28.6, 28.3 Schritt 7). Weiter offen (Produkt):
+  Datenschutzkontakt je Verein, Vorfalltypen ausserhalb des Anmeldeschutzes.
 
 ## 29. Rechtliches: Auftragsbearbeitungsvertrag und Unterauftragsbearbeiter (1.7)
 
@@ -2435,7 +2674,9 @@ owner; Ändern mit Passkey `platform-settings`, jede Änderung im Audit-Log `adm
 1. Der Text liegt als **Entwurf** im Repository: `docs/legal/avv-entwurf.md`. Platzhalter füllen und
    **juristisch prüfen lassen**. Ohne Prüfung nichts veröffentlichen.
 2. «Neuer Entwurf»: Versionsnummer (z. B. `1.0`), Gültig-ab-Datum, Titel, geprüften Text einfügen,
-   als Quelle Pfad und Commit des Dokuments angeben. Entwürfe sind für Vereine unsichtbar und lassen
+   als Quelle Pfad und Commit des Dokuments angeben. Ab 1.10 optional «Was ist neu?»: kurze Übersicht der Änderungen
+   gegenüber der letzten Version in einfachen Worten (erscheint im Popup, in der Mail und in den
+   Datenschutz-Einstellungen; nach dem Veröffentlichen unveränderlich). Entwürfe sind für Vereine unsichtbar und lassen
    sich ändern oder löschen.
 3. **Veröffentlichen** ist der Schalter, ab dem Vereine die Version sehen (ab dem Gültig-ab-Datum)
    und annehmen können. Nicht umkehrbar; der Text ist danach unveränderlich (auch in der Datenbank
@@ -2444,6 +2685,13 @@ owner; Ändern mit Passkey `platform-settings`, jede Änderung im Audit-Log `adm
    Gespeichert werden Version, Zeitpunkt, Konto (nur die ID), Rolle und die Prüfsumme des Texts
    (`tenant_dpa_acceptance`, mandantengetrennt mit RLS). Eine fehlende Annahme sperrt nichts; nach
    einer neuen Version sehen die Vereine einen Hinweis.
+   **Seit 1.10:** Beim Veröffentlichen geht standardmässig eine Pflichtmitteilung per E-Mail an alle
+   Konten mit «Einstellungen verwalten» (Schalter im Dialog, Empfängerzahl vorab; Audit
+   `admin.dpa_version_published` mit `notified`). Ab dem Gültig-ab-Datum sehen diese Konten beim
+   Öffnen von hocX ein Popup «Ansehen und annehmen» / «Später»; «Später» gilt bis zur nächsten
+   Sitzung, das Popup kommt wieder, bis der Verein angenommen hat. Bis dahin gilt die zuletzt
+   angenommene Fassung weiter (Vertragsversion ≠ Softwareversion). Die Mail entfällt beim Versand,
+   wenn der Verein schon angenommen hat.
 5. «Annahmen je Verein» zeigt, wer die aktuelle, eine ältere oder keine Version angenommen hat.
    Nachfassen erfolgt ausserhalb der Anwendung.
 
@@ -2471,7 +2719,10 @@ Datenschutz-Audit 2026-11-28, LEG-004. Öffentliche Seite `https://<TRAEFIK_WEBS
   Empfängerkreis (Zahl der Vereine und der Konten mit «Einstellungen verwalten») und nimmt optional
   das **Datum des Wechsels** und einen **kurzen Text** auf (bis 500 Zeichen, erscheint in der Mail
   als Mitteilung des Betreibers; keine Personendaten). Die Mail ist eine Pflichtmitteilung und geht
-  sofort raus; der Link zur Liste setzt `TRAEFIK_WEBSITE_DOMAIN` voraus.
+  sofort raus; der Link zur Liste setzt `TRAEFIK_WEBSITE_DOMAIN` voraus. Seit 1.10 sehen die
+  Empfänger zusätzlich beim nächsten Öffnen von hocX **einmal** ein Popup mit Datum und Text
+  (Schliessen = zur Kenntnis genommen, `legal_notice_ack`, Audit `legal.subprocessor_notice_acknowledged`);
+  nur die jüngste Information erscheint, ältere als 90 Tage nicht mehr.
 - **Ausstehende Information:** Wurde die Liste seit der letzten Information geändert, zeigt die
   Konsole einen Hinweis und der Systemcheck `subprocessor_notice` warnt (`/admin/system`, ntfy), bis
   «Vereine informieren» ausgelöst wurde.
@@ -2490,7 +2741,8 @@ Datenschutz-Audit 2026-11-28, LEG-004. Öffentliche Seite `https://<TRAEFIK_WEBS
 `storage-local/video-cache` (legt `deploy.sh` mit den Rechten der anderen `storage-local`-Ordner an).
 ClamAV: `infra/clamav/clamd.conf` erlaubt jetzt 1100 MB je Scan, der Puffer liegt in
 `/var/lib/clamav/tmp` (Datenbank-Volume, Platte statt RAM) - der Dienst `clamav` muss dafür neu
-starten. Neues internes Netz `media` (Datenbank + media-worker, ohne Internet).
+starten. Neues internes Netz `media` (Datenbank + media-worker, ohne Internet; ab 1.9.1 im Netz
+`database` aufgegangen, Abschnitt 32).
 
 **Schalter**: `VIDEO_UPLOADS_ENABLED` (Standard an). Aus = neue Videos werden mit Code
 `videos_disabled` abgewiesen, vorhandene bleiben abspielbar. Weitere Werte optional:
@@ -2504,10 +2756,435 @@ Zeit. Videos über 30 min werden nicht umgewandelt (nur Download).
 **Überwachung**: `/admin/jobs` → `media_worker` (Heartbeat jede Minute), `/admin/system` → Prüfung
 `video_queue` (wartende Videos, ältestes, in 24 h gescheiterte). Hängt die Warteschlange:
 `docker compose logs media-worker`. Aufträge mit abgelaufener Lease übernimmt ein neu gestarteter
-Worker. Mit einem externen S3-Speicherprofil braucht der media-worker eine Route dorthin (sonst nur
-Netze `media` und `storage`).
+Worker. Mit einem externen S3-Speicherprofil braucht der media-worker eine Route dorthin
+(`PARSER_NETWORK_INTERNAL=false`, Abschnitt 32).
 
 **Caches**: Standbilder in `storage-local/thumbnails` (`<id>.jpg`, `<id>-poster.jpg`), bereinigte
 Fassungen ohne Telemetriespuren in `storage-local/video-cache` - beide regenerierbar, nicht im
 Backup, zählen nicht zum Kontingent. Abspielkopien und Hover-Vorschauen sind eigene Dateien im
 Objektspeicher und zählen zum Kontingent («Abspielkopien und Vorschauen»).
+
+## 31. Secrets rotieren (ab 1.9.1)
+
+Security-Audit 2026-11-28, F-03/F-05/F-06 (Massnahme M5). Grundsätze:
+
+- Werte nur in `.env` ändern und `./scripts/deploy.sh <env>` laufen lassen (gleiche Version genügt).
+  `deploy.sh` schreibt `.secrets/` neu und **erstellt jeden Dienst neu, dessen Secret-Datei sich
+  geändert hat** (Compose bindet die Datei beim Erstellen des Containers ein; ohne Neuerstellung sähe
+  ein laufender Container den alten Wert). Ausnahme: `db` (siehe `POSTGRES_PASSWORD`).
+- Neue Zufallswerte: `openssl rand -hex 32`; Fernet-Schlüssel (`DATA_ENCRYPTION_KEY`):
+  `openssl rand 32 | openssl base64 -A | tr '+/' '-_'`.
+- Rechte: `.env` 0600 (sonst bricht `deploy.sh` ab), `.secrets/` 0700, beide im Besitz des
+  Deploy-Benutzers; die Dateien in `.secrets/` bleiben 0644, weil Compose file-Secrets ohne Swarm mit
+  den Host-Rechten einbindet und die Container sie als verschiedene UIDs lesen (0400 wäre für alle
+  ausser root unlesbar). Schutz ist das Verzeichnis. `deploy.sh` korrigiert zu weite Rechte
+  (Schreiben/Ausführen für Gruppe oder andere) und bricht bei Symlinks oder fremden Besitzern ab (F-06).
+- Nach einer vermuteten oder bestätigten Kompromittierung die betroffenen Werte nach Abschnitt 33
+  (Reihenfolge, ohne `*_PREVIOUS`) rotieren und danach die Notfallmappe (`docs-site/docs/technik/backup/betrieb.md`) aktualisieren.
+
+| Secret | Vorgehen | Ausfall / Folgen |
+|---|---|---|
+| `AUTH_SECRET` | alten Wert in `AUTH_SECRET_PREVIOUS`, neuen in `AUTH_SECRET`, deployen; nach 14 Tagen (`AUTH_SESSION_ABSOLUTE_HOURS`) `_PREVIOUS` leeren, erneut deployen (Abschnitt 23) | keiner; Zähler/Netz-Baselines beginnen neu |
+| `ADMIN_AUTH_SECRET` | alten Wert in `ADMIN_AUTH_SECRET_PREVIOUS`, neuen in `ADMIN_AUTH_SECRET`, deployen; nach `ADMIN_SESSION_TTL_HOURS` (12 h) `_PREVIOUS` leeren, erneut deployen. Mit `_PREVIOUS` gelten nur Sitzungen, die vor dem Neustart des Backends ausgestellt wurden. **Bei Verdacht auf Kompromittierung `_PREVIOUS` leer lassen** (alle Admins melden sich neu an). Signiert seit 1.9.1 nur Admin-Sitzungen | keiner; gespeicherte Geheimnisse bleiben lesbar (eigener `DATA_ENCRYPTION_KEY`). Danach ist ein Zurückgehen auf 1.9.0 nicht mehr möglich (liest Daten mit dem alten Ableitungsweg) |
+| `DATA_ENCRYPTION_KEY` | bisherigen Wert in `DATA_ENCRYPTION_KEY_PREVIOUS`, neuen Fernet-Schlüssel in `DATA_ENCRYPTION_KEY`, deployen. `deploy.sh` schlüsselt, sobald das Release läuft, im Dienst `migrate` alle gespeicherten Geheimnisse um (`python -m app.secret_rotation_cli rekey-data`, nur Anzahlen in der Ausgabe). Prüfen: `$DC run --rm --no-deps migrate python -m app.secret_rotation_cli rekey-data --check` meldet «Alle … verschlüsselt» (Exit 0); erst dann `_PREVIOUS` leeren und erneut deployen | keiner; während der Rotation lesen alle Dienste mit beiden Schlüsseln. «unlesbar > 0» = Wert passt zu keinem Schlüssel → `_PREVIOUS` nicht leeren, Ursache klären. Nach der Rotation kein Zurückgehen auf Releases vor 1.9.1 |
+| `CAMERA_SERIAL_KEY` | neuen Wert (64 Hex) setzen, deployen | neue Fotos derselben Kamera erscheinen als neues Gerät (Abschnitt 25) |
+| `APP_DB_PASSWORD`, `ABGABEBOX_DB_PASSWORD`, `PHOTO_WORKER_DB_PASSWORD`, `GEO_DB_PASSWORD`, `CONNECTOR_DB_PASSWORD` | neues Passwort **sowohl** im `*_DB_PASSWORD` **als auch** in der zugehörigen `*_DATABASE_URL` eintragen, deployen. `deploy.sh` prüft, dass beide übereinstimmen, setzt das Rollenpasswort nach der Migration selbst (`python -m app.db_role_passwords sync`: SCRAM-Verifier, kein Klartext an den Server, «Passwort neu gesetzt»/«unverändert» je Rolle) und erstellt die Dienste mit der neuen URL neu | im Wartungsfenster: zwischen Abgleich und Neuerstellung können sich alte Container nicht neu anmelden (bestehende Verbindungen bleiben) |
+| `POSTGRES_PASSWORD` (Owner `hocx`, in `DATABASE_URL`) | `$DC exec -T db psql -U hocx -d hocx` → `\password hocx` (neues Passwort), dann `POSTGRES_PASSWORD` und das Passwort in `DATABASE_URL` in `.env` ändern, deployen | kurz: backup-worker wird neu erstellt; `db` läuft weiter (der Wert wirkt nur bei der Erstinitialisierung) |
+| `ADMIN_GATE_SECRET` | neuen Wert setzen, deployen (schreibt `admin-gate.yml`, Abschnitt 21) | Admin-API wenige Sekunden 404, bis Traefik die Datei neu liest |
+| `REDIS_PASSWORD` | neuen Wert setzen, deployen (`redis` und alle Dienste mit `redis_password` werden neu erstellt) | Redis wenige Sekunden nicht erreichbar (im Wartungsfenster) |
+| `CLOUD_IMPORT_TOKEN_KEY` | wie in Abschnitt 27 (`_PREVIOUS`, nach 7 Tagen leeren) | keiner |
+| `CONNECTIONS_SECRET_KEY` | bisherigen Wert in `CONNECTIONS_SECRET_KEY_PREVIOUS`, neuen setzen, deployen; der Abgleich schlüsselt gespeicherte Zugänge selbst um (`connections/sync.py::reencrypt_pending`), danach `_PREVIOUS` leeren | ohne `_PREVIOUS`: eCamp-Verbindungen pausieren, Passwort neu eingeben |
+| `ABGABEBOX_CAPTCHA_SESSION_SECRET`, `INITIAL_ADMIN_PASSWORD` | neuen Wert setzen, deployen | laufende Captcha-Sitzungen der Abgabebox enden; das Initialpasswort wirkt nur bei leerer Admin-Tabelle |
+| `EXPORT_ENCRYPTION_KEY` | erst rotieren, wenn keine ohne Passwort erstellten Exporte mehr offen sind (`EXPORT_RETENTION_DAYS`), dann neuen Wert (64 Hex) setzen, deployen | ältere Exporte ohne Passwort lassen sich danach nicht mehr öffnen |
+| `STORAGE_CREDENTIALS_KEY` | noch ohne Übergangsschlüssel (offen, F-05): neuen Wert setzen, deployen; das eingebaute lokale Profil verschlüsselt das Backend beim Start neu (`ensure_local_profile`), die Zugangsdaten externer Storage-Profile im Admin-Portal neu eintragen. Nur mit Wartungsfenster | bis zum Neueintragen kein Zugriff auf externe Profile |
+| `LOCAL_S3_ACCESS_KEY` + `LOCAL_S3_SECRET_KEY`, `LOCAL_S3_ABGABEBOX_ACCESS_KEY` + `LOCAL_S3_ABGABEBOX_SECRET_KEY`, `LOCAL_S3_PHOTO_WORKER_ACCESS_KEY` + `LOCAL_S3_PHOTO_WORKER_SECRET_KEY` | neues **Paar** (Access Key `GK` + 24 Hex, Secret 64 Hex) in `.env`, deployen: `storage-init` importiert einen noch unbekannten Schlüssel und gibt ihn für den Bucket frei (`infra/garage/bootstrap.py`); das Backend trägt ihn beim Start ins eingebaute Profil ein. Nur das Secret bei gleichem Access Key zu ändern wirkt **nicht**. Alten Schlüssel in Garage löschen: manuell (kein Skript). Nur mit Wartungsfenster und Objekt-Backup (Abschnitt 14) | ungetestet; vor dem Ernstfall auf dem Test-Host üben |
+| `GARAGE_RPC_SECRET`, `GARAGE_ADMIN_TOKEN` | manuell (kein Skript): Wert ersetzen, deployen, `local-s3` neu erstellen | ungetestet; Garage-Admin-API lauscht nur im Container |
+| `CF_DNS_API_TOKEN`, `CLOUD_IMPORT_*_CLIENT_SECRET`, `CLOUD_IMPORT_GOOGLE_API_KEY`, `CLOUD_IMPORT_DROPBOX_APP_SECRET`, `FRIENDLY_CAPTCHA_API_KEY` | beim Anbieter neu ausstellen, in `.env` setzen (bei Cloud-Import auch `_EXPIRES`), deployen, alten Wert beim Anbieter widerrufen (Abschnitt 27.1–27.3); bei `CF_DNS_API_TOKEN` wird `traefik` neu erstellt | bis zum Deploy scheitern neue Anmeldungen beim Anbieter bzw. die Zertifikatserneuerung per DNS-01 |
+| `BACKUP_PASSPHRASE`, Borg-Schlüssel | nur nach `docs-site/docs/technik/backup/betrieb.md` (Schlüssel-Export, Notfallmappe) | - |
+| `DEMO_TOTP_SEED` (nur Testumgebung) | Wert ersetzen, deployen | Demo-Konten im Authenticator neu einrichten |
+| Nicht in `.env`: SMTP-Passwort, ntfy-Token, Status-Token (Uptime Kuma) | im Admin-Panel › Benachrichtigungen neu setzen bzw. neu erzeugen (Passkey); SMTP-Passwort zuerst beim Mailanbieter ändern; Status-Token danach in Uptime Kuma eintragen | bis dahin keine Mails bzw. Alarme |
+| Nicht in `.env`: TLS-Schlüssel (`acme.json`), OpenZiti-Identitäten, Deploy-SSH-Schlüssel, Wartungsschlüssel der Storage Box, GitHub/GHCR-Token, Hoster-, DNS- und Storage-Box-Konsole | manuell beim jeweiligen Anbieter (kein Skript) | – |
+
+Nicht geheim und deshalb nicht in der Tabelle: `*_CLIENT_ID`, `*_ACCESS_KEY` allein (ohne Secret),
+`FRIENDLY_CAPTCHA_SITEKEY`, Domains, Pfade, Schwellwerte.
+
+**Übergang 1.9.0 → 1.9.1 (M5/F-03):** `env_migrate.sh` schreibt `DATA_ENCRYPTION_KEY` und `CAMERA_SERIAL_KEY`
+als genau die Werte, die bis 1.9.0 aus `ADMIN_AUTH_SECRET` abgeleitet wurden: nichts wird umgeschlüsselt,
+Kamera-Kürzel bleiben gleich, ein Rollback auf 1.9.0 liest weiter alles. `job-worker` und
+`backup-worker` bekommen `ADMIN_AUTH_SECRET` nicht mehr, nur noch die Datenschlüssel; der
+`storage-worker` weder `AUTH_SECRET` noch `ADMIN_AUTH_SECRET`. Für ein Backend-Image vor 1.9.1 (Rollback,
+`HOCX_VERSION` auf eine ältere Version) hängt `deploy.sh` automatisch `docker-compose.legacy-secrets.yml`
+an, das den alten Workern die Werte zurückgibt. Zur vollständigen Trennung nach einer vermuteten
+Kompromittierung `DATA_ENCRYPTION_KEY` wie oben rotieren - danach ist kein Rollback auf 1.9.0 mehr möglich:
+`deploy.sh` startet ein Backend-Image vor 1.9.1 nur, solange `DATA_ENCRYPTION_KEY`/`CAMERA_SERIAL_KEY` die aus
+`ADMIN_AUTH_SECRET` abgeleiteten Werte sind und keine Rotation läuft, sonst bricht es ab (auch der
+automatische Rollback).
+
+**Schlüsselprüfung bei jedem Deploy:** nach der Migration prüft `deploy.sh` mit `rekey-data --check`, ob die
+gespeicherten Geheimnisse lesbar sind. Ist **kein einziger** Wert lesbar (falscher `DATA_ENCRYPTION_KEY`,
+z. B. falsch kopiert oder beim Restore leer gelassen), bricht es vor dem Start der Dienste ab; das bisherige
+Release läuft weiter. Einzelne unlesbare Werte (z. B. noch mit einem früher gewechselten `ADMIN_AUTH_SECRET`
+verschlüsselt) sind nur ein Hinweis - diese Werte neu setzen (TOTP neu einrichten, SMTP-Passwort neu
+eintragen). Bewusst übergehen: `HOCX_ALLOW_UNREADABLE_SECRETS=1 ./scripts/deploy.sh <env>`.
+
+`decrypt_secret` gibt bei einem falschen Schlüssel nicht mehr still den Chiffretext zurück (bis 1.9.0 wurde
+er z. B. als SMTP-Passwort verwendet), sondern meldet einen Fehler (Fehlerprotokoll im Admin-Portal).
+Werte ohne Fernet-Form (Klartext aus der Zeit vor der Verschlüsselung) kommen unverändert zurück.
+
+## 32. Netze und Container-Härtung (1.9.1)
+
+Security-Audit 2026-11-28 (M2, M16, M17, E-02 bis E-08). Der Release-Stack hat kein flaches
+Standardnetz mehr; jeder Dienst hängt nur in den Netzen, die er braucht
+(`scripts/tests/test_release_config.sh` prüft die Mitglieder):
+
+| Netz | intern | Mitglieder | Zweck |
+|---|---|---|---|
+| `edge` | nein | traefik, backend, frontend, admin-frontend, abgabebox-backend, abgabebox-frontend, docs, claude-connector | Traefik → Apps; Frontends → `backend:8000`; Ausgang dieser Dienste |
+| `database` | ja | db, backend, migrate, backup-worker, storage-worker, document-worker, media-worker, photo-analysis-worker, job-worker, claude-connector, abgabebox-backend | Postgres (ersetzt `default` und `media`) |
+| `scan` | ja | clamav, backend, job-worker, abgabebox-backend | ClamAV :3310 |
+| `egress` | nein, ohne Verbindungen untereinander | job-worker, backup-worker, storage-worker | nur Weg nach draussen (SMTP, Datei-Import, GeoIP, eCamp/OpenHolidays, Storage Box, externes S3) |
+| `clamav-egress` | nein | clamav | freshclam (Signaturen) |
+| `parser-egress` | ja (Standard) | document-worker, media-worker, photo-analysis-worker | Route zu einem externen S3-Profil, nur mit `PARSER_NETWORK_INTERNAL=false` |
+| `storage`, `cache`, `docker-api`, `traefik-docker-api`, `maintenance` | ja | unverändert | |
+
+**Kein Internet** haben: db, redis, die Socket-Proxys, local-s3, maintenance-page und die
+Parser-Worker (document-, media-, photo-analysis-worker). Die Kindprozesse des document-worker
+(LibreOffice, Poppler, Tesseract, Parser) laufen zusätzlich unter Landlock wie ffmpeg im
+media-worker (kein Zugriff auf `/run/secrets` und Speicherpfade, kein TCP). Fehlt Landlock im
+Kernel, verarbeitet der document-worker weiter ohne diese Eingrenzung und meldet das einmal im
+Fehlerprotokoll.
+
+**Externes S3-Speicherprofil** (Hetzner, AWS, S3-kompatibel): die Parser-Worker erreichen es nur,
+wenn `PARSER_NETWORK_INTERNAL=false` in `.env` steht, danach `deploy.sh`. Dieselbe Variable gilt an
+zwei Stellen: in Compose steuert sie, ob das Netz `parser-egress` der Worker intern ist, und
+`deploy.sh` reicht sie unverändert an das Backend durch (Umgebung `PARSER_NETWORK_INTERNAL`), das
+daraus den Wert im Adminportal (Storage und `/admin/system`) und die Sperre ableitet. Solange sie
+`true` ist (Standard), lässt das Backend eine Migration auf ein externes Ziel weder anlegen noch
+starten oder fortsetzen (409, Code `parser_network_internal`); ein lokales Ziel bleibt erlaubt.
+`/admin/system` meldet ein aktives externes Profil ohne Route als Warnung «Netz der Parser-Worker».
+Mit dem lokalen S3 die Variable wieder entfernen.
+
+**Client-IP**: Backend, Connector und Abgabebox werten `X-Forwarded-For` nur aus, wenn die
+Verbindung von `traefik` kommt (`TRUSTED_PROXY_HOSTS`, Standard `traefik`, Namensauflösung im Netz
+`edge`, 30 s zwischengespeichert). Leer gesetzt (`TRUSTED_PROXY_HOSTS=`) gilt wieder jede private
+Adresse als Proxy (Stand bis 1.9.0). Zeigt `/admin/system` → Anmeldeschutz viele private
+Quelladressen, ist die Auflösung gestört.
+
+**Traefik-Dateiprovider** (E-06): `/admin/system` → «Traefik-Konfigurationsdateien» listet
+unbekannte `*.yml`/`*.yaml`/`*.toml` oder Unterordner in `infra/traefik/dynamic` (kritisch, ntfy).
+Herkunft klären (das Backend kann dort schreiben), Datei entfernen oder als host-eigene Datei in
+`TRAEFIK_HOST_DYNAMIC_FILES` freigeben. Bekannte Dateien: `TRAEFIK_KNOWN_DYNAMIC_FILES` in
+`backend/app/services/system_health_service.py`.
+
+**Härtung**: `db` und `redis` laufen read-only mit `no-new-privileges` (Redis ohne
+Standard-Capabilities, `/data` im RAM - kurzlebige Zustände gingen schon bisher bei jedem
+Neuerstellen verloren); jeder Dienst hat `pids_limit`; job-worker-`/tmp` ist `noexec`; Traefik
+(`/ping` nur auf 127.0.0.1:8082 im Container) und die Socket-Proxys haben Healthchecks; der
+Backend-Socket-Proxy gibt keine Docker-Ereignisse mehr frei (`EVENTS: 0`). HSTS setzt nur Traefik
+(`infra/traefik/dynamic/security.yml`, Entscheid zu Vereinsdomains dort).
+
+**Prüfen nach dem Update** (Test-Host):
+
+```bash
+P=hocx; docker compose ps   # alle healthy, traefik mit Health-Status
+docker network ls | grep "${P}_"   # database, scan, egress, clamav-egress, parser-egress neu; alte default/media leer
+docker exec ${P}-document-worker-1 python3 -c "import socket; socket.create_connection(('1.1.1.1', 443), timeout=5)"   # muss scheitern
+docker exec ${P}-job-worker-1 python3 -c "import socket; socket.create_connection(('openholidaysapi.org', 443), timeout=5)"   # klappt
+docker run --rm --network ${P}_edge alpine:3.20 nc -zw3 db 5432   # muss scheitern (bad address)
+```
+
+Leere alte Netze (`<projekt>_default`, `<projekt>_media`) räumt `docker network rm` weg, sobald
+kein Container mehr daran hängt; sie stören nicht.
+
+## 33. Bestätigte Kompromittierung (Sicherheitsvorfall)
+
+Gilt, sobald ein Angreifer nachweislich oder sehr wahrscheinlich **Zugang erlangt hat** (Konto,
+Server, Container, Backup-Geheimnis, Daten). Abgewehrte Anmeldeversuche und Alarme ohne
+erfolgreichen Zugriff: Abschnitt 23. Meldepflichten, Fristen, Verzeichnis und Mustertexte stehen
+**nur** in Abschnitt 28 und laufen parallel ab dem Zeitpunkt der Kenntnis (Security-Audit
+2026-11-28, D-04, F-05, H-06, H-07).
+
+Rollen wie 28.1 (Vorfallleitung, Technik, Kommunikation, rechtliche Abklärung). Platzhalter in
+`[…]` legt der Betreiber vorab fest.
+
+### 33.1 Schweregrade und Entscheidungsbefugnis
+
+| Stufe | Beispiele | Wer entscheidet | Sofort erlaubt ohne Rückfrage |
+|---|---|---|---|
+| **K1 kritisch** | Server oder Container übernommen, Plattform-Admin-Konto übernommen, Borg-Passphrase/-Schlüssel oder `.env` abgeflossen, laufender Datenabfluss, Mandantenübergriff | Vorfallleitung; nicht erreichbar innert `[30 min]` → Technik | Wartungsmodus (Abschnitt 20), Dienste stoppen, Netze sperren, Admin-Sessions beenden |
+| **K2 hoch** | ein Mandantenkonto übernommen, ein öffentlicher Link missbraucht, OAuth-/SMTP-/S3-Zugang eines Drittanbieters offengelegt | Vorfallleitung | Konto sperren, Sessions beenden, Link widerrufen, betroffenes Secret rotieren |
+| **K3 Verdacht** | Alarm `authz_probe`/`rls_violation`/`stepup_failures` (ab 1.9.1), auffälliger Audit-Eintrag, Meldung Dritter ohne Beleg | Technik, Vorfallleitung informiert | nur Beobachten und Beweise sichern (33.3); bei Bestätigung hochstufen |
+
+Im Zweifel die höhere Stufe. Neustarts, Restores, `DROP DATABASE` und das Löschen von Containern
+oder Volumes nur auf Entscheid der Vorfallleitung und **erst nach 33.3**.
+
+### 33.2 Reihenfolge der Eindämmung
+
+1. Zeitpunkt der Kenntnis notieren, Vorfallleitung informieren, Eintrag im Verzeichnis 28.6.
+2. Laufenden Abfluss stoppen, ohne Spuren zu zerstören: Wartungsmodus bzw. betroffenen Dienst mit
+   `docker compose -p hocx stop <dienst>` anhalten (**nicht** `down`, `rm` oder `restart`).
+3. Beweise sichern (33.3) – vor jeder Rotation, jedem Neustart und jedem Restore.
+4. Zugänge schliessen: Konten sperren, Sessions beenden (33.6), öffentliche Links widerrufen
+   (Mandant-Einstellungen › Zugangslinks), angreifende Netze sperren (Konsole › Sicherheit).
+5. Secrets rotieren (33.5) in dieser Reihenfolge: Plattform-Admin-Zugang → `AUTH_SECRET`/
+   `ADMIN_AUTH_SECRET` → `DATA_ENCRYPTION_KEY` → DB-Rollen → Objektspeicher → Backup → Drittanbieter.
+6. Bereinigen: Ursache beheben, bei Server-Kompromittierung Neuaufbau (33.4 C), sonst ggf. Restore.
+7. Freigabe nach Prüfung (Anmeldung, Stichproben, Systemstatus grün, erstes Backup erfolgreich),
+   danach erhöhte Beobachtung (Konsole › Sicherheit, Audit-Log) für `[14 Tage]`.
+8. Mandanten informieren (33.7) und Meldungen nach Abschnitt 28 – parallel ab Schritt 1.
+
+### 33.3 Beweissicherung vor Restore oder Neustart
+
+Container-Logs rotieren nach 3 × 10 MB je Dienst (`max-size: 10m`, `max-file: 3` in den
+Compose-Dateien); ein Neustart oder `--force-recreate` verwirft sie. Deshalb zuerst:
+
+```bash
+ts=$(date -u +%Y%m%dT%H%M%SZ); mkdir -m 700 -p ~/incident-$ts && cd ~/incident-$ts
+# Logs aller Container des Stacks (auch gestoppte), mit Zeitstempeln
+for c in $(docker ps -a --filter label=com.docker.compose.project=hocx --format '{{.Names}}'); do
+  docker logs --timestamps "$c" > "$c.log" 2>&1
+done
+docker ps -a --no-trunc > containers.txt
+docker inspect $(docker ps -aq --filter label=com.docker.compose.project=hocx) > inspect.json
+# Sicherheitstabellen (Owner-Rolle, Zeitraum anpassen)
+for q in \
+  "auth_event:SELECT * FROM auth_event WHERE ts >= now() - interval '90 days'" \
+  "audit_log:SELECT * FROM audit_log WHERE created_at >= now() - interval '90 days'" \
+  "security_incident:SELECT * FROM security_incident" \
+  "security_incident_activity:SELECT * FROM security_incident_activity" \
+  "system_error_log:SELECT * FROM system_error_log WHERE created_at >= now() - interval '30 days'"; do
+  docker compose -p hocx exec -T db psql -U hocx -d hocx \
+    -c "\copy (${q#*:}) TO STDOUT WITH CSV HEADER" > "${q%%:*}.csv"
+done
+sha256sum * > SHA256SUMS
+```
+
+- Zusätzlich oder statt `psql`: Konsole › Sicherheit › Export (Anmeldeereignisse bzw. Audit-Log,
+  höchstens 92 Tage, nur verschlüsselt, owner mit Passkey).
+- **Geschütztes Backup** anlegen (System › Backups, «geschützt» mit Begründung), sofern der
+  Server als vertrauenswürdig genug gilt; bei Server-Kompromittierung (33.4 C) stattdessen die
+  Platte bzw. einen Snapshot beim Hoster sichern `[Weg beim Hoster]`.
+- Ordner verschlüsselt und ausserhalb des Hosts ablegen `[Ablageort]`, Hashwerte ins Verzeichnis
+  28.6. Die Dateien enthalten Personendaten (pseudonymisiert nur in `auth_event`) – nicht in
+  Tickets oder Chats kopieren.
+- **Restore:** Wiederherstellungspunkt **vor** dem vermuteten Einbruch wählen (Zeitpunkt aus
+  `auth_event`/`audit_log`/Logs, im Zweifel früher). Ein Voll-Restore übernimmt nur `audit_log`;
+  `auth_event`, `security_incident*` und `system_health_event` stammen danach aus dem Punkt
+  (H-06). Die bisherige Datenbank bleibt als `hocx_pre_restore_<zeit>` erhalten – erst nach
+  Abschluss der Auswertung entfernen (Befehl in `docs-site/docs/technik/backup/restore.md`).
+  Ebenso die bisherige Storage-Generation.
+
+### 33.4 Checklisten je Szenario
+
+**A – Mandantenkonto übernommen (K2)**
+
+- [ ] Sessions beenden: Vereins-Admin unter Mandant-Einstellungen › Sicherheit «Sitzungen
+  beenden» (Recht `access.manage`, frische Bestätigung) oder Plattform-Admin über den Vorfall
+  («Gerät widerrufen») bzw. die Mandanten-Kontoverwaltung (Deaktivieren, Passkey).
+- [ ] Passwort-Reset auslösen lassen («Passwort vergessen» beendet alle Sessions und vergisst die
+  Geräte), zweiten Faktor zurücksetzen (Vereins-Admin oder Plattform-Admin, Passkey) und neu
+  einrichten lassen.
+- [ ] Vom Konto erstellte öffentliche Links, Kalender-Abos, CalDAV-Verbindungen und
+  Claude-Verbindungen widerrufen (Mandant-Einstellungen › Zugangslinks).
+- [ ] Cloud-Import-Verbindungen und eCamp-Zugänge des Kontos trennen (Verknüpfungen).
+- [ ] Audit-Log des Mandanten für den Zeitraum prüfen: Exporte, Rollen- und Rechteänderungen,
+  neue Konten, Löschungen, Freigaben. Neu angelegte Konten/Rollen zurücknehmen.
+- [ ] Datenabfluss geprüft? Sonst weiter mit E.
+
+**B – Plattform-Admin-Konto übernommen (K1)**
+
+- [ ] Admin-Sessions beenden: im Vorfall «Admin-Sessions beenden» oder auf dem Host
+  `docker compose -p hocx exec backend python -m app.admin_cli reset-password --email <admin>`
+  (neues Passwort, beendet alle Sessions und offenen Login-Vorgänge).
+- [ ] Passkeys des Kontos entfernen: `… python -m app.admin_cli reset-passkeys --email <admin>`;
+  danach sofort selbst anmelden und neuen Passkey einrichten (Abschnitt 22). Ab 1.9.1 gilt für die
+  Ersteinrichtung eine Frist; abgelaufen → `… python -m app.admin_cli allow-passkey-setup --email <admin>`.
+- [ ] Konto bis zur Klärung sperren: `… python -m app.admin_cli deactivate --email <admin>`
+  (wieder freigeben: `activate --email <admin>`), Rolle bei Bedarf herabsetzen:
+  `… python -m app.admin_cli set-role --email <admin> --role support` (bzw. `owner`). Diese drei
+  Befehle gibt es ab 1.9.1.
+- [ ] Alle anderen Admin-Konten prüfen (neue Konten, Rollenwechsel, neue Passkeys) – Audit-Log
+  `admin.*`, Konsole › Sicherheit (Regeln `admin_mfa`, `admin_new_device`).
+- [ ] Was das Konto konnte, als offengelegt behandeln: Benachrichtigungs- und SMTP-Einstellungen,
+  Status-Token, Speicherprofile, Backup-Einstellungen, Mandanten-Exporte → 33.5 (SMTP, ntfy,
+  Status-Token, `EXPORT_ENCRYPTION_KEY`, S3) und Audit-Log auf Exporte/Restores prüfen.
+- [ ] Zugang über OpenZiti: Identität des betroffenen Geräts im Ziti-Controller widerrufen
+  (manuell, nicht im Repo).
+
+**C – Server oder Container kompromittiert (K1)**
+
+- [ ] 33.3 vollständig, inkl. Snapshot beim Hoster; danach Server vom Netz bzw. Wartungsmodus.
+- [ ] Container-Übernahme: welche Secrets der Container hatte, steht in
+  `docker-compose.release.yml` (`secrets:` je Dienst); diese gelten als abgeflossen. Das Backend
+  hält fast alle (Owner-DB-URL, alle Rollenpasswörter, Auth-Secrets) → wie Host-Übernahme
+  behandeln. Der `backup-worker` hält Borg-Passphrase und -Schlüssel → zusätzlich D.
+- [ ] Host-Übernahme: **Neuaufbau auf neuem Server** (Abschnitt 8, dann
+  `./scripts/deploy.sh prod --restore-from-backup`, `docs-site/docs/technik/backup/restore.md`)
+  statt Bereinigung. Dabei **alle** Secrets aus 33.5 neu erzeugen, nicht die `.env` aus der
+  Notfallmappe unverändert übernehmen; Ausnahme: die Schlüssel, die zum Lesen alter Daten nötig
+  sind (`STORAGE_CREDENTIALS_KEY`, `DATA_ENCRYPTION_KEY`, `EXPORT_ENCRYPTION_KEY`), siehe
+  Nebenwirkungen in 33.5.
+- [ ] Wiederherstellungspunkt vor dem vermuteten Einbruch; Löschjournal läuft automatisch
+  (Abschnitt 15).
+- [ ] Deploy-Benutzer, SSH-Schlüssel des Hosts, Cloudflare-Token, GHCR-/GitHub-Zugänge,
+  Storage-Box-Konsole und OpenZiti-Identitäten des Servers erneuern (manuell, kein Skript).
+- [ ] Images nur aus der signierten Promotion (`deploy.sh` prüft die Signatur); keine lokal
+  gebauten Images vom alten Server übernehmen.
+
+**D – Backup-Schlüssel oder Borg-Passphrase abgeflossen (K1)**
+
+Wer Passphrase und Schlüssel (bzw. Zugang zum `backup-worker`) hat, kann **alle** Backups lesen;
+mit dem append-only-Schlüssel kann er Archive logisch löschen (H-07, H-03).
+
+- [ ] Backup-SSH-Schlüssel auf der Storage Box aus `authorized_keys` entfernen; neuen Schlüssel
+  erzeugen und mit `--append-only` hinterlegen (`docs-site/docs/technik/backup/betrieb.md`,
+  Schritte 1 und 3).
+- [ ] **Kein** `compact` mit dem Wartungsschlüssel, bis geklärt ist, ob Archive gelöscht wurden
+  (Wartungsschlüssel: `list` gegen die erwarteten Punkte; Storage-Box-Snapshots prüfen).
+- [ ] Neues Repository mit neuer Passphrase: `BACKUP_PASSPHRASE` neu, `BACKUP_REPOSITORY_PATH`
+  auf einen neuen Pfad (und `--restrict-to-repository` in `authorized_keys` anpassen),
+  `./scripts/deploy.sh prod`, dann
+  `docker compose -p hocx exec backup-worker python -m app.backup.cli init --i-understand-this-creates-a-new-repository`,
+  neue ID als `BACKUP_REPOSITORY_ID`, `… cli export-key --paper` in die Notfallmappe. Eine
+  blosse Passphrasen-Änderung genügt nicht (der Repository-Schlüssel kann bereits exportiert
+  sein); einen Befehl dafür gibt es in hocX nicht.
+- [ ] Altes Repository nicht sofort löschen (enthält die Punkte vor dem Vorfall); Zugang nur noch
+  mit dem Wartungsschlüssel, Löschen nach Entscheid der Vorfallleitung. Für betroffene Vereine ist
+  das ein Abfluss nach Abschnitt 28 (alle Daten bis zum ältesten Punkt).
+- [ ] Erstes Backup, Restore-Test und Integritätsprüfung im neuen Repository erfolgreich.
+
+**E – Datenabfluss (K1/K2)**
+
+- [ ] Weg bestimmen: Konto (A/B), öffentlicher Link, Export, Fehlversand, Mandantenübergriff
+  (Programmfehler), Container/Server (C), Backup (D), Drittanbieter.
+- [ ] Weg schliessen: Link widerrufen, Export-/Freigabe-Funktion des Mandanten vorübergehend
+  abschalten (Feature/Plan im Plattform-Admin), fehlerhaften Stand zurücknehmen (Abschnitt 5).
+- [ ] Umfang je Verein (28.3 Schritt 5) aus `audit_log` (Exporte, Downloads, Freigaben),
+  Container-Logs (Traefik/Backend: Pfade, Tokens nur gekürzt) und `auth_event`.
+- [ ] Mandantenübergriff durch Programmfehler: RLS-Fehler (`rls_violation`, ab 1.9.1) und
+  Fehlerprotokoll prüfen, Fix als Notfall-Patch, Test für den Fremd-Mandanten-Fall.
+- [ ] Meldungen nach Abschnitt 28.
+
+### 33.5 Secrets rotieren
+
+Vorgehen und Nebenwirkungen je Secret stehen in **Abschnitt 31 «Secrets rotieren»** (Tabelle aller
+Secrets aus `.env*.example` und der Werte ausserhalb der `.env`). `deploy.sh` erstellt jeden Dienst
+neu, dessen Secret-Datei sich geändert hat, und gleicht die Passwörter der Datenbankrollen selbst ab.
+Bei einer Kompromittierung zusätzlich:
+
+- **Keinen alten Wert als `*_PREVIOUS` stehen lassen**, wenn der alte Wert dem Angreifer bekannt
+  sein kann (`AUTH_SECRET`, `ADMIN_AUTH_SECRET`, `CLOUD_IMPORT_TOKEN_KEY`, `CONNECTIONS_SECRET_KEY`) –
+  sonst bleiben seine Sessions bzw. Schlüssel gültig. Ausnahme `DATA_ENCRYPTION_KEY`: der alte Wert
+  muss als `_PREVIOUS` bleiben, bis `rekey-data --check` alles mit dem neuen Schlüssel meldet
+  (er öffnet nur gespeicherte Werte, keine Sessions), danach sofort leeren.
+- eCamp-Passwörter (`CONNECTIONS_SECRET_KEY`) und ohne Passwort erstellte Exporte
+  (`EXPORT_ENCRYPTION_KEY`) als offengelegt behandeln.
+- Alte Werte, die für Restores älterer Punkte nötig sind (`STORAGE_CREDENTIALS_KEY`,
+  `DATA_ENCRYPTION_KEY`, `EXPORT_ENCRYPTION_KEY`), in der Notfallmappe als «kompromittiert»
+  markiert behalten.
+
+### 33.6 Sessions beenden
+
+| Wer | Weg |
+|---|---|
+| eigene Sessions (Mandant) | Mein Profil › Sicherheit › Geräte: einzelne oder alle anderen abmelden; `/api/auth/logout-all` |
+| ein Mandantenkonto | Vereins-Admin: Mandant-Einstellungen › Sicherheit «Sitzungen beenden» (setzt `session_revoke_at`); Passwort-/Faktor-Reset, Deaktivieren und Login-Entzug beenden ebenfalls alle Sessions |
+| ein Mandantenkonto (Plattform) | Vorfall › «Gerät widerrufen»; Mandanten-Konto deaktivieren bzw. MFA zurücksetzen (Passkey) |
+| alle Mandantenkonten | `AUTH_SECRET` rotieren ohne `AUTH_SECRET_PREVIOUS` (33.5) |
+| ein Plattform-Admin | Vorfall › «Admin-Sessions beenden»; Host: `python -m app.admin_cli reset-password` bzw. `reset-passkeys --email …`; ab 1.9.1 `deactivate --email …` |
+| alle Plattform-Admins | `ADMIN_AUTH_SECRET` rotieren (Nebenwirkungen 33.5) |
+| Claude-Verbindungen | Mandant-Einstellungen › Claude-Zugriff (je Verbindung); alle: Plattform-Admin › Claude-Zugriff, Notschalter (owner) |
+| CalDAV, Kalender-Abos, Freigabe- und Abgabe-Links | Mandant-Einstellungen › Zugangslinks |
+
+### 33.7 Kommunikation an Mandanten
+
+- Pflicht und Inhalt der Meldung an Vereine: Abschnitt 28.2, 28.5, Mustertext 28.8.1 (Frist
+  gegenüber Vereinen 48 Stunden).
+- Technischer Versand an die Vereins-Admins der beteiligten Mandanten: im Vorfall «Mandanten
+  informieren» (nur Vorfälle des Sicherheitsbereichs), sonst per Mail von `[Absenderadresse]`, je
+  Verein eine eigene Nachricht.
+- Allen Vereinen (auch nicht betroffenen) bei K1 mit Ausfall: Hinweis auf der Statusseite
+  `[HOCX_STATUS_PAGE_URL]` und Wartungsseite; keine Details zum Angriffsweg.
+- Empfehlungen an die Vereine konkret halten: Passwörter ändern, zweite Faktoren neu einrichten
+  (nur falls gespeicherte Geheimnisse unlesbar wurden), Zugangslinks prüfen, Kalender-Abos neu abonnieren.
+
+### 33.8 Nachbereitung
+
+- Ursache und Zeitleiste ins Verzeichnis 28.6; Vorfall im Sicherheitsbereich abschliessen und ggf.
+  als «Datenschutzverletzung» kennzeichnen (28.7).
+- Fund in `security-audit/REGISTER.md` eintragen (ID, Status, Massnahme) und Test für den Weg des
+  Angreifers ergänzen.
+- Notfallmappe aktualisieren (neue Secrets; alte nur behalten, wo sie für Restores älterer Punkte
+  nötig sind, als «kompromittiert» markiert) – `docs-site/docs/technik/backup/betrieb.md`,
+  Abschnitt «Wiederherstellungsziele und Notfallmappe».
+- Gesicherte Beweise und `hocx_pre_restore_<zeit>` nach Abschluss der Auswertung und Ablauf der
+  Aufbewahrungsfrist (28.6) gezielt löschen.
+- Nachbesprechung innert `[Frist]`: was hat gefehlt (Alarm, Befehl, Recht, Kontakt)? Anpassungen in
+  diesem Abschnitt, Abschnitt 23/28, Tests und Monitoring.
+
+### 33.9 Trockenübung
+
+Einmal jährlich (zusammen mit 28.9 möglich) ein Szenario aus 33.4 auf dem **Test-Host**
+durchspielen: Beweissicherung 33.3 tatsächlich ausführen, mindestens eine Rotation aus 33.5
+(abwechselnd DB-Rolle, `LOCAL_S3_*`, `STORAGE_CREDENTIALS_KEY`), Sessions beenden, Meldung an
+einen Testverein. Durchführung ist Betreiberaufgabe. Protokoll ablegen unter `[Ablageort]`:
+
+| Feld | Inhalt |
+|---|---|
+| Datum, Dauer (Start–Ende) | |
+| Teilnehmende und Rollen | |
+| Szenario (33.4 A–E) und Ausgangslage | |
+| Zeit bis Eindämmung / bis Erstmeldung an Verein | |
+| Ausgeführte Befehle und Ergebnis | |
+| Lücken (fehlender Befehl, Recht, Kontakt, Doku falsch) | |
+| Massnahmen, verantwortlich, bis wann | |
+
+Letzte Übung: `[Datum]`.
+
+### 33.10 Offene Punkte (Stand 1.9.1)
+
+- Kein Skript für `POSTGRES_PASSWORD` (Owner) – Vorgehen in Abschnitt 31.
+- Kein Übergangsschlüssel für `STORAGE_CREDENTIALS_KEY` und `EXPORT_ENCRYPTION_KEY` (F-05);
+  `ADMIN_AUTH_SECRET` und `DATA_ENCRYPTION_KEY` haben seit 1.9.1 je einen `_PREVIOUS`-Wert und sind
+  getrennt (M5/F-03).
+- Rotation von `LOCAL_S3_*` und `GARAGE_*` ist ungetestet – auf dem Test-Host üben.
+- Kein manuell anlegbarer Vorfall für Ereignisse ausserhalb des Anmeldeschutzes und keine Aktion
+  «alle Sessions eines Mandanten beenden» (D-04, Produktergänzung).
+
+## 34. Testläufe und CI-Laufzeit
+
+**CI (`.github/workflows/ci.yml`)** läuft auf Pull-Requests nach `main` und auf Pushes nach `main`,
+`release/**` und `integrate/**`. Ein neuer Push auf denselben PR/Zweig bricht den laufenden Lauf ab
+(nicht auf `main`). Die Required Checks heissen unverändert; zwei davon sind Sammeljobs:
+
+| Check | Läuft als | Prüft zusätzlich |
+|---|---|---|
+| `backend-tests` | `backend-shard (1..6/6)`, je 4 xdist-Worker | Summe der Shards = ganze Suite, jeder Test hat ein JUnit-Ergebnis; Coverage (zusammengeführt), Audit-Coverage, Dokument-Katalog |
+| `e2e-tests` | `e2e-build` (einmal `next build`) → `e2e-shard (1..4/4)`, je eigener Stack | Summe der Specs aller Shards = ganze Suite |
+
+Ein Sammeljob ist rot, sobald ein Shard rot ist; den Fehler im jeweiligen Shard-Job ansehen
+(Artefakte `backend-shard-<k>` mit JUnit, `playwright-report-<k>`).
+
+**Verteilung.** Backend: Testdateien nach gemessener Laufzeit (`backend/tests/.test_durations.json`,
+`backend/tests/_sharding.py`), neue Dateien werden über die Testanzahl geschätzt. Nach grösseren
+Verschiebungen neu messen: JUnit-Dateien aller Shards herunterladen und
+`python3 backend/scripts/update_test_durations.py <junit.xml> <junit.serial.xml> …` ausführen, Datei
+committen. E2E: Spec-Dateien nach `frontend/e2e/shard.ts`; die Specs, die den ganzen Demo-Mandanten
+umstellen (Feature-Gating, Kontingent, Pakete, Claude-Zugriff), laufen immer im letzten Shard nach
+dessen übrigen Specs.
+
+**Parallele Backend-Tests.** `backend/scripts/pytest-parallel.sh` (Standardbefehl von `backend-test`
+in `docker-compose.tests.yml`, auch `./scripts/test.sh backend`): pytest-xdist, je Worker ein Klon der
+migrierten Test-Datenbank (`CREATE DATABASE … TEMPLATE`), eigene Redis-Datenbank, eigenes S3-Präfix,
+eigene Arbeitsordner (`backend/tests/_xdist_isolation.py`); danach die Tests mit Marker `serial`
+allein auf der Vorlage. Ein Test, der Rollen oder Datenbanken anlegt oder die Test-Datenbank
+austauscht, bekommt `pytest.mark.serial`. Worker-Zahl: `HOCX_TEST_WORKERS` (Standard `auto`).
+Messung 2026-12-01 (8 Kerne, 6088 Tests): seriell 57 min, parallel 14,5 min (8:40 parallel +
+5:30 für `test_zz_backup_full_restore.py` allein). Reihenfolge ist unter xdist nicht mehr alphabetisch:
+ein Test darf sich nicht auf Nebenwirkungen einer anderen Datei verlassen (gemeinsame Startzustände
+gehören in eine Session-Fixture in `backend/tests/conftest.py`), Parametrize-Werte aus Zufallsdaten
+brauchen feste `ids=`.
+
+**E2E** läuft gegen den Produktions-Build des Frontends (`frontend/scripts/e2e-start.sh`), nicht mehr
+gegen `next dev`. `scripts/e2e.sh` kennt `E2E_SHARD=k/n`, `HOCX_STACK_SLOT=k` (eigenes Projekt
+`hocx-e2e-s<k>`, Ports +10·k) und `E2E_FRONTEND_PREBUILT=1`.

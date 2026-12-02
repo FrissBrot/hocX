@@ -24,7 +24,8 @@ const securityHeaders = [
   // Referer an Dritte gelangen noch von Suchmaschinen indexiert werden.
   { key: "Referrer-Policy", value: "no-referrer" },
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
-  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+  // Kein Strict-Transport-Security hier: einzige Quelle ist Traefik (infra/traefik/dynamic/
+  // security.yml, Security-Audit 2026-11-28 E-08) - zwei Quellen mit verschiedenen Angaben.
 ];
 
 const apiProxyTarget = process.env.ABGABEBOX_API_PROXY_TARGET?.replace(/\/$/, "");

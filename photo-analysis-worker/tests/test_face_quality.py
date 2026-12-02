@@ -95,3 +95,28 @@ def test_score_face_quality_is_lower_for_a_blurred_copy_of_the_same_real_photo(d
     assert sharp_score is not None
     assert blurred_score is not None
     assert sharp_score > blurred_score
+
+
+def test_images_over_the_pixel_limit_are_not_decoded():
+    """Security-Audit M3/C-02: einheitliches Pixel-Limit (80 MP) vor der Dekodierung. Eigener
+    Prozess, weil OpenCV die Grenze nur beim Laden liest (app/__init__.py setzt sie vor cv2)."""
+    import subprocess
+    import sys
+
+    script = (
+        "import app, cv2, numpy as np\n"
+        "from app.face_quality import score_face_quality\n"
+        "ok, buf = cv2.imencode('.png', np.zeros((9000, 9000), dtype=np.uint8))\n"
+        "assert ok and len(buf) < 2_000_000\n"
+        "try:\n"
+        "    decoded = cv2.imdecode(buf, cv2.IMREAD_COLOR)\n"
+        "except cv2.error:\n"
+        "    decoded = None\n"
+        "assert decoded is None, 'ueber dem Limit dekodiert'\n"
+        "ok, small = cv2.imencode('.png', np.zeros((800, 600), dtype=np.uint8))\n"
+        "assert cv2.imdecode(small, cv2.IMREAD_COLOR) is not None\n"
+        "assert score_face_quality(None, buf.tobytes()) is None\n"
+    )
+    env = {key: value for key, value in os.environ.items() if key != "OPENCV_IO_MAX_IMAGE_PIXELS"}
+    result = subprocess.run([sys.executable, "-c", script], cwd=Path(__file__).parent.parent, env=env, capture_output=True, text=True, timeout=120)
+    assert result.returncode == 0, result.stderr[-2000:]

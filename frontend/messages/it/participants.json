@@ -234,7 +234,16 @@
     "unsavedCount": "{count, plural, one {# modifica non salvata} other {# modifiche non salvate}}",
     "savedCheck": "✓ Salvato",
     "activeMemberOn": "Appare nelle liste, può accedere.",
-    "activeMemberOff": "Nascosto nelle liste, accesso bloccato."
+    "activeMemberOff": "Nascosto nelle liste, accesso bloccato.",
+    "emailLoginChangedConfirm": "Nuovo indirizzo di accesso – vale solo quando la persona conferma il link inviato a questo indirizzo. Fino ad allora resta valido {email}, che riceve un avviso.",
+    "emailLoginHelpConfirm": "È anche l’indirizzo di accesso. Un nuovo indirizzo vale solo dopo la conferma tramite link.",
+    "emailPending": "In sospeso: {email} – in attesa di conferma (link valido fino al {expires}).",
+    "emailPendingQueued": "In sospeso: {email} – il link di conferma è in fase di invio.",
+    "emailPendingCancel": "Annulla la modifica",
+    "emailPendingCancelled": "Modifica in sospeso dell’indirizzo di accesso annullata",
+    "emailPendingToast": "Link di conferma inviato a {email}. L’indirizzo di accesso cambia solo dopo la conferma.",
+    "loginConfirmSentToast": "Link di conferma inviato a {email}. L’accesso diventa attivo non appena la persona conferma il suo indirizzo.",
+    "passwordDescriptionConfirm": "Comunica la password alla persona in modo sicuro. L’accesso diventa attivo solo quando conferma il link ricevuto per e-mail. Un invito per e-mail è più semplice."
   },
   "newMember": {
     "description": "La persona compare poi nella lista dei membri. Senza invito resta membro senza accesso.",
@@ -276,14 +285,14 @@
       "inactive": "inattivo",
       "former": "uscito",
       "no_email": "nessuna e-mail",
+      "invalid_email": "e-mail non valida",
       "no_roles_left": "nessun ruolo rimasto",
       "not_allowed": "non consentito",
       "rate_limited": "troppi inviti",
       "not_found": "non trovato",
       "failed": "non riuscito",
       "protected": "regola di protezione, ad es. ultimo admin",
-      "user_limit": "limite di utenti raggiunto",
-      "email_taken": "e-mail già usata per un accesso"
+      "user_limit": "limite di utenti raggiunto"
     }
   }
 }

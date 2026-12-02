@@ -8,7 +8,7 @@ import { AppShell } from "@/components/ui/app-shell";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { can } from "@/lib/permissions";
 
-// Externe Quellen (eCamp, hocX 1.7, Design 2026-11-29): Verbindungen des Vereins, eigenes Recht integrations.manage
+// Externe Quellen (eCamp, hocX 1.7, Design 2026-11-30): Verbindungen des Vereins, eigenes Recht integrations.manage
 // (backend routes/external_sources.py).
 export default async function TenantExternalSourcesPage() {
   const session = await requireSession();
@@ -31,7 +31,7 @@ export default async function TenantExternalSourcesPage() {
           </MobileTenantSettings>
         }
         desktop={
-          // Kopf mit Titel und Aktionen rendert ExternalSourcesSettings selbst (Design 2026-11-29)
+          // Kopf mit Titel und Aktionen rendert ExternalSourcesSettings selbst (Design 2026-11-30)
           <section className="panel">{content}</section>
         }
       />

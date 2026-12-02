@@ -89,7 +89,7 @@ class PhotoGetInput(BaseModel):
 def photo_get_image(db, principal: Principal, args: PhotoGetInput) -> Output:
     stored_file = source.get_photo(db, principal, args.photo_id)
     source.reserve_images(principal, original=False)
-    data = source.preview_bytes(stored_file)
+    data = source.preview_bytes(db, stored_file)
     return Output(data={"id": str(args.photo_id), "dateiname": stored_file.original_name, "format": "image/jpeg", "max_kante_px": 1024},
                   area="photos", items=[("photos", args.photo_id)], images=[(data, "image/jpeg")])
 
@@ -107,6 +107,6 @@ def photo_get_original(db, principal: Principal, args: PhotoGetInput) -> Output:
         raise ToolDenied("originals_not_allowed", "Originale sind für diese Verbindung nicht freigegeben. Bitte photo_get_image verwenden.")
     stored_file = source.get_photo(db, principal, args.photo_id)
     source.reserve_images(principal, original=True)
-    data, mime, reduced = source.original_bytes(stored_file)
+    data, mime, reduced = source.original_bytes(db, stored_file)
     return Output(data={"id": str(args.photo_id), "dateiname": stored_file.original_name, "format": mime, "verkleinert": reduced},
                   area="photos", items=[("photos", args.photo_id)], images=[(data, mime)])

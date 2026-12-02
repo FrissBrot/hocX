@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from app.api.routes import admin_console
-from app.services.admin_mfa_service import FLOW_TTL_SECONDS
+from app.services.admin_mfa_service import STEP_UP_FLOW_TTL_SECONDS
 from tests.test_admin_step_up import STEP_UP
 
 
@@ -26,4 +26,4 @@ def test_step_up_inventory_equals_reviewed_list():
 
 def test_step_up_flow_minutes_is_the_real_ttl():
     body = admin_console.settings_security()
-    assert body["step_up_flow_minutes"] * 60 == FLOW_TTL_SECONDS
+    assert body["step_up_flow_minutes"] * 60 == STEP_UP_FLOW_TTL_SECONDS == 120

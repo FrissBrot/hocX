@@ -83,6 +83,7 @@ EXEMPT_COLUMNS: dict[str, str] = {
     "user_mfa_factor.secret_encrypted": "TOTP-Schlüssel des zweiten Faktors, kein Link",
     "storage_profile.secret_key_enc": "Zugangsdaten zum Objektspeicher (Betrieb), kein Link",
     "storage_profile.restricted_secret_key_enc": "Zugangsdaten zum Objektspeicher (Betrieb), kein Link",
+    "storage_profile.readonly_secret_key_enc": "Nur-Lese-Zugangsdaten des Foto-Workers (Betrieb), kein Link",
     "storage_state.fence_token": "Sperrzähler gegen parallele Speicher-Migrationen, kein Zugang",
     "storage_migration.fencing_token": "Sperrzähler gegen parallele Speicher-Migrationen, kein Zugang",
     "backup_job.fencing_token": "Sperrzähler gegen parallele Backups, kein Zugang",

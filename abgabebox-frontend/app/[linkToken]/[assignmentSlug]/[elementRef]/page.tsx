@@ -79,6 +79,7 @@ export default async function ElementUploadPage({
         allowedFileTypes={assignment.allowed_file_types}
         maxFiles={assignment.max_files_per_element}
         maxFileSizeMb={assignment.max_file_size_mb}
+        maxVideoSizeMb={assignment.max_video_size_mb ?? 0}
         alreadyUploadedCount={element.uploaded_count}
         sitekey={sitekey}
         puzzleEndpoint={puzzleEndpoint}

@@ -2,6 +2,7 @@ import { test, expect, type APIRequestContext } from "@playwright/test";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { authFiles } from "./auth";
+import { filterPhotos, selectPhoto } from "./photos-page";
 import { pngWithGps, uniquePng } from "./unique-fixture";
 
 // Foto-Standorte (Migration 0260): Ortsname aus GPS, Ortssuche (Treffertyp «Ort») mit Umkreis und
@@ -71,15 +72,21 @@ test("Ortsname aus GPS, Ortssuche mit Umkreis und Umgebungssuche aus der Foto-An
 
 test("Ort von Hand setzen (Mehrfachauswahl) und rückgängig machen", async ({ page, request }) => {
   test.setTimeout(180_000);
-  const name = `ort-hand-${Date.now()}.png`;
+  // Ein Wort ohne Bindestrich: die Suche zerlegt «ort-hand-…» und fände Fotos früherer Versuche
+  const name = `orthand${Date.now()}.png`;
   const fileId = await uploadPhoto(request, name);
   try {
     await page.goto("/photos");
-    await page.getByPlaceholder(/^Suchen nach Name, Tag/).fill(name);
-    await page.getByRole("checkbox", { name: `${name} auswählen` }).click();
-    await page.locator(".photo-bulk-bar").getByRole("button", { name: "Ort", exact: true }).click();
-
+    // Ohne Endung suchen: «.png» träfe als eigenes Suchwort alle PNG-Fotos. Ohne Wettlauf mit dem
+    // verzögerten Neuladen der Liste (e2e/photos-page.ts)
+    await filterPhotos(page, name.replace(/\.png$/, ""));
+    const bulkBar = page.locator(".photo-bulk-bar");
     const dialog = page.getByRole("dialog", { name: "Ort setzen" });
+    await expect(async () => {
+      await selectPhoto(page, name);
+      await bulkBar.getByRole("button", { name: "Ort", exact: true }).click({ timeout: 2_000 });
+      await expect(dialog).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 60_000 });
     await dialog.getByText("Ort wählen").click();
     await page.getByRole("combobox").fill("Kanderst");
     await page.getByRole("option", { name: "Kandersteg · Dorf · BE" }).click();

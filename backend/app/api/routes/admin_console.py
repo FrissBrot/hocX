@@ -64,10 +64,12 @@ _ADMIN_ROUTE_MODULES = (
     ("admin_dpa", "/api/admin"),
     ("admin_subprocessors", "/api/admin"),
     ("admin_claude_access", "/api/admin"),
+    ("admin_privacy_breaches", "/api/admin"),
     ("admin_storage", "/api/admin"),
     ("admin_maintenance", "/api/admin"),
     ("admin_backups", "/api/admin"),
     ("admin_cashflow", "/api/admin"),
+    ("admin_actions", "/api/admin"),
     ("admin_auth_security", "/api/admin"),
     ("admin_analytics", "/api/admin"),
     ("admin_overview", "/api/admin"),
@@ -108,12 +110,12 @@ def step_up_inventory() -> tuple[tuple[str, str, str], ...]:
 @router.get("/settings/security")
 def settings_security():
     """Wirksame Anmelderegeln der Plattform-Admins (read-only, aus Code und Umgebung)."""
-    from app.services.admin_mfa_service import FLOW_TTL_SECONDS
+    from app.services.admin_mfa_service import STEP_UP_FLOW_TTL_SECONDS
 
     return {
         "admin_login": {"password": True, "passkey_required": True, "totp_allowed": False},
         "admin_session_ttl_hours": settings.admin_session_ttl_hours,
-        "step_up_flow_minutes": FLOW_TTL_SECONDS // 60,
+        "step_up_flow_minutes": STEP_UP_FLOW_TTL_SECONDS // 60,
         "step_up_actions": [{"method": method, "path": path, "purpose": purpose} for method, path, purpose in step_up_inventory()],
     }
 

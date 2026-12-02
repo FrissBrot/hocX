@@ -26,7 +26,12 @@ export type StepUpPurpose =
   | "security-export"
   | "security-resolve"
   | "cloud-import-cancel"
-  | "security-incident";
+  | "security-incident"
+  | "recovery-kit"
+  | "privacy-breach"
+  | "tenant-bulk"
+  | "charge-bulk"
+  | "job-run";
 
 export const STEP_UP_HEADER = "X-Hocx-Step-Up";
 

@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const browserApiFetchMock = vi.fn();
+vi.mock("@/contexts/toast-context", () => ({ useToast: () => () => undefined }));
+vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => () => Promise.resolve(true) }));
 vi.mock("@/lib/api/client", () => ({
   browserApiFetch: (...args: unknown[]) => browserApiFetchMock(...args),
 }));
@@ -61,5 +63,32 @@ describe("AdminEmailLog", () => {
     expect(screen.queryByRole("region", { name: "Kennzahlen des Versands" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Fehlgeschlagen" }));
     expect(await screen.findByText("Keine E-Mails für diese Auswahl.")).toBeInTheDocument();
+  });
+
+  it("beschriftet jede Art aus dem Benachrichtigungskatalog und bietet sie im Filter an", async () => {
+    // Arten wie KINDS in backend/app/notifications/catalog.py: eine neue Art braucht
+    // admin.emailLog.kinds.<art> (Punkt als Unterstrich) in allen Sprachen und einen Eintrag im Filter.
+    const catalog = [
+      "todo.assigned", "todo.due_soon", "todo.overdue", "todo.submission_done", "account.password_reset", "account.invite",
+      "account.email_change", "account.login_confirm", "security.password_changed", "security.mfa_added", "security.mfa_removed",
+      "security.email_change_requested", "security.login_new_device", "security.mfa_not_completed", "security.login_suspicious",
+      "security.failed_attempts", "security.login_after_lockout", "security.password_breached", "security.incident_notice",
+      "security.email_changed", "fine.upcoming", "fine.issued", "submission.withdrawn", "export.ready", "export.failed",
+      "cloud_import.needs_reauth", "cloud_import.done", "cloud_import.failed", "integration.paused", "platform.subprocessors_changed",
+      "platform.dpa_published", "platform.privacy_breach", "platform.announcement", "platform.charge_reminder",
+      "claude.connection_created", "claude.connection_widened", "claude.connection_revoked", "claude.connection_expiring", "claude.daily_limit",
+    ];
+    browserApiFetchMock.mockResolvedValue({
+      total: catalog.length,
+      items: catalog.map((kind, index) => ({ ...PAGE.items[0], id: `k${index}`, recipient_name: `Person ${index}`, kind })),
+    });
+    render(<AdminEmailLog />);
+    expect(await screen.findByText("Person 0")).toBeInTheDocument();
+
+    // Kein roher Code («security.login_new_device») in Tabelle oder Filter
+    expect(screen.queryAllByText(/^[a-z_]+\.[a-z_]+$/).map((node) => node.textContent)).toEqual([]);
+    expect(screen.getByText("Sicherheit: Anmeldung von neuem Gerät", { selector: "td" })).toBeInTheDocument();
+    const options = Array.from(screen.getByLabelText("Art").querySelectorAll("option")).map((option) => option.getAttribute("value"));
+    expect(options.filter(Boolean).sort()).toEqual([...catalog].sort());
   });
 });

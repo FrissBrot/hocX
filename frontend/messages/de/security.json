@@ -134,6 +134,7 @@
     "already_has_login": "Diese Person hat bereits einen Login.",
     "inactive_person": "Inaktive Personen können nicht eingeladen werden.",
     "email_required": "Für eine Einladung braucht die Person eine gespeicherte E-Mail-Adresse.",
+    "email_invalid": "Die gespeicherte E-Mail-Adresse der Person ist ungültig. Bitte korrigiere sie vor der Einladung.",
     "email_not_configured": "Der E-Mail-Versand ist nicht eingerichtet. Bitte die Plattform-Betreiber fragen.",
     "last_admin": "Die Organisation braucht mindestens ein aktives Konto, das Logins und Rollen verwalten darf.",
     "own_access_management": "Die eigene Benutzerverwaltung kannst du dir nicht selbst entziehen. Das macht ein anderer Administrator.",
@@ -179,7 +180,10 @@
     "own_account_delete": "Dein eigenes Konto kannst du nicht löschen. Entferne es aus der Auswahl.",
     "user_limit_reached": "Das Benutzerlimit des Abos ist erreicht ({limit, number} Konten mit Login inkl. offener Einladungen). Ziehe eine Einladung zurück, deaktiviere ein Konto oder erweitere das Abo.",
     "mfa_last_factor_required": "Dein Konto braucht mindestens einen zweiten Faktor. Richte zuerst einen weiteren ein, bevor du diesen entfernst.",
-    "mfa_method_not_configured": "Diese Methode ist für dein Konto noch nicht eingerichtet."
+    "mfa_method_not_configured": "Diese Methode ist für dein Konto noch nicht eingerichtet.",
+    "login_email_unavailable": "Diese E-Mail-Adresse kann für dieses Konto nicht verwendet werden.",
+    "email_invalid": "Ungültige E-Mail-Adresse.",
+    "passkey_setup_expired": "Die Frist zum Einrichten des Passkeys ist abgelaufen. Eine Owner-Person muss die Einrichtung neu freigeben (Konto reaktivieren bzw. admin_cli allow-passkey-setup)."
   },
   "grace": {
     "title": "Zweiter Faktor wird Pflicht",
@@ -248,5 +252,30 @@
   "mfaFactorName": {
     "totp": "Authenticator-App",
     "webauthn": "Passkey"
+  },
+  "activity": {
+    "title": "Sicherheitsaktivität",
+    "description": "Anmeldungen und Änderungen an deinem Konto der letzten 30 Tage.",
+    "columns": {
+      "time": "Zeit",
+      "event": "Ereignis",
+      "device": "Gerät"
+    },
+    "empty": "Keine Einträge in den letzten 30 Tagen.",
+    "loadFailed": "Sicherheitsaktivität konnte nicht geladen werden.",
+    "kinds": {
+      "login_success": "Anmeldung",
+      "login_mfa_incomplete": "Anmeldung nicht abgeschlossen – zweiter Faktor",
+      "password_change": "Passwort geändert",
+      "reset_complete": "Passwort zurückgesetzt",
+      "mfa_enroll": "Zweiter Faktor hinzugefügt",
+      "mfa_remove": "Zweiter Faktor entfernt"
+    },
+    "reasons": {
+      "wrong_code": "Passwort richtig, Code falsch",
+      "passkey_failed": "Passwort richtig, Passkey nicht bestätigt",
+      "abandoned": "Passwort richtig, Anmeldung abgebrochen"
+    },
+    "incompleteHelp": "Das passiert schnell, zum Beispiel bei einem vertippten Code oder einem abgebrochenen Passkey-Dialog. Warst du das nicht? Dann ändere dein Passwort."
   }
 }

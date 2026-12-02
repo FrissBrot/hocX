@@ -13,7 +13,7 @@ import ssl
 from collections.abc import Callable
 from dataclasses import dataclass
 from email.message import EmailMessage
-from email.utils import formataddr, make_msgid
+from email.utils import getaddresses, formataddr, make_msgid
 
 from sqlalchemy.orm import Session
 
@@ -142,7 +142,11 @@ def load_config(db: Session, *, require_enabled: bool = True) -> EmailConfig | N
 def _message(config: EmailConfig, email: OutgoingEmail) -> EmailMessage:
     message = EmailMessage()
     message["From"] = formataddr((config.from_name, config.from_address))
-    message["To"] = email.to.strip()
+    # Genau ein Empfänger: eine Adresse wie «a@x.ch,b@y.ch» ginge sonst an beide (Security-Review 1.10)
+    recipients = [address for _name, address in getaddresses([email.to]) if address]
+    if len(recipients) != 1 or any(char in email.to for char in ",;\r\n"):
+        raise ValueError("Empfängeradresse muss genau eine E-Mail-Adresse sein")
+    message["To"] = recipients[0]
     message["Subject"] = email.subject
     message["Message-ID"] = make_msgid(domain=config.from_address.rpartition("@")[2] or None)
     # Automatisch erzeugt: keine Abwesenheitsnotizen zurück (RFC 3834)

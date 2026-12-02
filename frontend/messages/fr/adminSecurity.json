@@ -147,7 +147,46 @@
     "blocked": "Réseau bloqué.",
     "blockTitle": "Bloquer le réseau {net}",
     "blockDescription": "Blocage manuel (niveau 5) du réseau de cet événement (IPv4 /24, IPv6 /48). Confirmé par passkey et consigné dans le journal d'audit. Les admins plateforme restent exemptés.",
-    "blockShared": "Ce réseau a produit {count, plural, one {# événement} other {# événements}} en ±{hours} h. Un réseau partagé (NAT d'entreprise, proxy, école) bloque toutes les personnes sans appareil connu."
+    "blockShared": "Ce réseau a produit {count, plural, one {# événement} other {# événements}} en ±{hours} h. Un réseau partagé (NAT d'entreprise, proxy, école) bloque toutes les personnes sans appareil connu.",
+    "types": {
+      "login_password": "Vérification du mot de passe",
+      "login_locked": "Tentative bloquée",
+      "login_challenge": "Vérification supplémentaire",
+      "login_mfa_totp": "Deuxième facteur : code (TOTP)",
+      "login_mfa_passkey": "Deuxième facteur : passkey",
+      "login_mfa_incomplete": "Connexion non terminée – deuxième facteur",
+      "login_success": "Connexion",
+      "mfa_enroll": "Deuxième facteur ajouté",
+      "mfa_remove": "Deuxième facteur supprimé",
+      "mfa_setup_skipped": "Configuration MFA ignorée",
+      "session_revoke": "Sessions terminées",
+      "session_logout": "Déconnexion",
+      "reset_request": "Réinitialisation du mot de passe demandée",
+      "reset_complete": "Mot de passe réinitialisé",
+      "password_change": "Mot de passe modifié",
+      "token_invalid": "Lien ou procédure invalide",
+      "block_set": "Blocage posé",
+      "block_clear": "Blocage levé",
+      "device_revoke": "Appareil oublié",
+      "stepup_success": "Confirmation",
+      "stepup_failure": "Échec de la confirmation",
+      "stepup_required": "Confirmation demandée",
+      "ratelimit_backend_error": "Erreur du limiteur",
+      "admin_login_password": "Admin : vérification du mot de passe",
+      "admin_login_mfa": "Admin : deuxième facteur",
+      "admin_login_success": "Admin : connexion",
+      "admin_mfa_enroll": "Admin : deuxième facteur ajouté",
+      "admin_mfa_remove": "Admin : deuxième facteur supprimé",
+      "admin_stepup": "Admin : confirmation",
+      "admin_logout": "Admin : déconnexion",
+      "access_denied_burst": "Nombreux accès refusés",
+      "access_rls_violation": "Violation d'accès à la base de données"
+    },
+    "incompleteReasons": {
+      "wrong_code": "code erroné",
+      "passkey_failed": "passkey non confirmée",
+      "abandoned": "interrompue"
+    }
   },
   "blocks": {
     "title": "Blocages",
@@ -295,7 +334,11 @@
       "cross_tenant": "Schéma d’attaque sur plusieurs mandants",
       "tenant": "Nombreux comptes d’un mandant avec des échecs",
       "limiter": "Protection des connexions (Redis) perturbée",
-      "unknown": "Autre règle"
+      "unknown": "Autre règle",
+      "stepup_failures": "Confirmations échouées répétées (step-up)",
+      "authz_probe": "Compte qui sonde des données ou fonctions étrangères",
+      "rls_violation": "La base de données refuse l’accès (RLS/droits)",
+      "privileged_new_country": "Compte d’administration depuis un nouveau pays et un nouvel appareil"
     },
     "clearsAt": "Disparaît d'elle-même à {time} si rien de nouveau ne se produit d'ici là (fenêtre de {minutes, plural, one {# minute} other {# minutes}} après le dernier événement).",
     "openTitle": "Alertes déclenchées",
@@ -378,7 +421,11 @@
       "network": "tentatives",
       "cross_tenant": "mandants",
       "tenant": "comptes",
-      "limiter": "pannes"
+      "limiter": "pannes",
+      "stepup_failures": "échecs",
+      "authz_probe": "pics",
+      "rls_violation": "erreurs",
+      "privileged_new_country": "connexions"
     },
     "conditions": {
       "stuffing": "Au moins {threshold} échecs (max. entre minimum et facteur × taux habituel) depuis de nombreux réseaux en {minutes} minutes. Active le mode attaque.",
@@ -390,7 +437,11 @@
       "network": "Au moins {threshold} échecs depuis un réseau (IPv4 /24, IPv6 /48) en {minutes} minutes.",
       "cross_tenant": "Échecs depuis un réseau contre au moins {threshold} mandants en {minutes} minutes.",
       "tenant": "Au moins {threshold} comptes différents d'un mandant avec des échecs en {minutes} minutes.",
-      "limiter": "Au moins {threshold} panne du limiteur de débit en {minutes} minutes. Les appareils inconnus sont alors refusés."
+      "limiter": "Au moins {threshold} panne du limiteur de débit en {minutes} minutes. Les appareils inconnus sont alors refusés.",
+      "stepup_failures": "Au moins {threshold} confirmations échouées pour des actions critiques sur un compte en {minutes} minutes – session peut-être compromise.",
+      "authz_probe": "Un compte connecté reçoit de nombreux refus (403/404), p. ex. en essayant des ID étrangers. Au moins {threshold} pic en {minutes} minutes.",
+      "rls_violation": "Au moins {threshold} erreur de base de données 42501 (row-level security ou droits manquants) en {minutes} minutes. Toujours critique.",
+      "privileged_new_country": "Un compte avec des droits d’administration se connecte depuis un appareil inconnu dans un pays absent depuis 90 jours ({minutes} minutes)."
     },
     "title": "Règles",
     "description": "Les seuils se modifient dans la configuration du serveur et ne sont qu'affichés ici.",
@@ -722,7 +773,9 @@
       "vsPrevious": "{change} % par rapport à la période précédente ({previous})",
       "noPrevious": "Période précédente : {previous}",
       "sparkLabel": "Évolution : {label}",
-      "moreLabel": "Autres indicateurs"
+      "moreLabel": "Autres indicateurs",
+      "mfaIncomplete": "Non terminées au deuxième facteur {range}",
+      "mfaIncompleteHint": "Mot de passe correct, code erroné ou interruption – généralement anodin"
     },
     "queue": {
       "title": "Incidents",

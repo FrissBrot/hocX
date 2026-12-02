@@ -66,6 +66,13 @@ entryPoints:
         - admin-gate-strip@file
         - security-headers@file
         - compress@file
+  # Nur für den Healthcheck (Security-Audit 2026-11-28, E-07): /ping auf Loopback im Container,
+  # kein veröffentlichter Port, von anderen Containern nicht erreichbar.
+  ping:
+    address: "127.0.0.1:8082"
+
+ping:
+  entryPoint: ping
 
 providers:
   docker:

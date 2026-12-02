@@ -9,11 +9,11 @@ import { useTranslations } from "next-intl";
 
 import { attemptBridgeRedirect } from "@/lib/bridge-redirect";
 import { browserApiFetch } from "@/lib/api/client";
-import { CONNECTIONS_HREF } from "@/lib/calendar-feeds";
 import { PROFILE_HREF, profileHrefFromLink, profileSectionFromPath, profileSectionHref } from "@/lib/profile/sections";
 import { ShellAccountProvider, type ShellAccount } from "@/contexts/shell-account-context";
 import { getRuntimeConfig } from "@/lib/runtime-config";
 import { SessionInfo } from "@/types/api";
+import { can } from "@/lib/permissions";
 
 import {
   activeSettingsLink,
@@ -58,6 +58,8 @@ const GlobalSearch = dynamic(() => import("@/components/search/global-search").t
 
 // Shortcut-Hilfe («?»): erst beim Oeffnen laden.
 const ShortcutHelp = dynamic(() => import("@/components/ui/shortcut-help").then((m) => m.ShortcutHelp), { ssr: false });
+// Hinweise des Betreibers (neue AVV-Version, geänderte Unterauftragsbearbeiter): nur für Vereins-Admins
+const LegalNoticePrompt = dynamic(() => import("@/components/settings/legal-notice-prompt").then((m) => m.LegalNoticePrompt), { ssr: false });
 
 // Sitzungspruefung im Browser: Jede Seite liefert die serverseitig frisch geladene Sitzung als
 // initialSession mit; ein eigener Abruf von /api/auth/session ist daher nur noetig, wenn keine
@@ -341,9 +343,6 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
     const profile = profileSectionFromPath(pathname);
     if (profile) {
       return { group: t("myProfile"), label: t(`profileSections.${profile}`), settings: false };
-    }
-    if (pathname === CONNECTIONS_HREF) {
-      return { group: null, label: t("connections"), settings: false };
     }
     return { group: null, label: t("dashboard"), settings: false };
   }, [navGroups, settingsGroups, pathname, t]);
@@ -630,15 +629,6 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
                   {t("myProfile")}
                 </MenuItem>
                 <MenuItem
-                  selected={pathname === CONNECTIONS_HREF}
-                  onSelect={() => {
-                    setAvatarMenuOpen(false);
-                    router.push(CONNECTIONS_HREF as Route);
-                  }}
-                >
-                  {t("connections")}
-                </MenuItem>
-                <MenuItem
                   onSelect={() => {
                     setAvatarMenuOpen(false);
                     setShortcutHelpOpen(true);
@@ -684,6 +674,14 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
             ) : null}
             {desktop ? <MfaGraceBanner until={session?.mfa_grace_until} onSetup={() => openProfile(profileSectionHref("security"))} /> : null}
             <InstallAppPrompt />
+            {session && can(session, "settings.manage") ? (
+              <LegalNoticePrompt
+                tenantId={session.current_tenant?.id ?? null}
+                tenantName={session.current_tenant?.name ?? ""}
+                enabled
+                pathname={pathname}
+              />
+            ) : null}
             <SettingsFrame groups={settingsGroups} pathname={pathname} enabled={desktop && inSettings && usesSettingsFrame(pathname)}>
               <ShellAccountProvider value={account}>{children}</ShellAccountProvider>
             </SettingsFrame>

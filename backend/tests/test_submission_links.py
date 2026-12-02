@@ -450,6 +450,7 @@ def _denied(db, sql: str) -> bool:
     return error is not None and "permission denied" in error
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_restricted_role_can_resolve_a_token_but_only_read_the_columns_it_needs(db):
     tenant = make_tenant(db)
     link = links.create_link(db, SubmissionLinkCreate(name="Eltern"), tenant_id=tenant.id)
@@ -477,6 +478,7 @@ def test_restricted_role_can_resolve_a_token_but_only_read_the_columns_it_needs(
     assert _denied(db, "DELETE FROM submission_assignment_link")
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_restricted_role_sees_only_the_tenant_of_its_link(db):
     """SEC-008 (Migration 0133_abgabebox_rls): die Rolle sieht nur Daten des Mandanten, dem das
     gesetzte Link-Token gehört - ohne Token nichts, auch nicht die Tokens anderer Links."""
@@ -509,6 +511,7 @@ def test_restricted_role_sees_only_the_tenant_of_its_link(db):
     assert error is None and rows == []
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_restricted_role_reads_the_scan_status_for_its_duplicate_check(db):
     """Migration 0201: die Duplikatprüfung der Abgabebox lässt Dateien mit gescheitertem Nachscan
     (error) oder Schadware-Befund aus und liest dafür stored_file.scan_status - nur diese Spalte
@@ -531,6 +534,7 @@ def test_restricted_role_reads_the_scan_status_for_its_duplicate_check(db):
     assert _denied(db, "SELECT storage_path FROM stored_file")
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_restricted_role_cannot_write_files_into_another_tenant(db):
     tenant, other = make_tenant(db), make_tenant(db)
     link = links.create_link(db, SubmissionLinkCreate(name="Eltern"), tenant_id=tenant.id)
@@ -544,6 +548,7 @@ def test_restricted_role_cannot_write_files_into_another_tenant(db):
     assert error is not None and "row-level security" in error
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
 def test_restricted_role_reads_no_file_metadata_beyond_duplicate_checks(db):
     for column in ("gps_latitude", "original_name", "storage_path", "camera_model"):
         assert _denied(db, f"SELECT {column} FROM stored_file")

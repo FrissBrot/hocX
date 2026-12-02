@@ -75,55 +75,90 @@ describe("TenantClaudeSettings", () => {
 
   it("shows only a hint without the feature", () => {
     renderPage({ ...SETTINGS, feature_booked: false });
-    expect(screen.getByText(/im Abo nicht enthalten/)).toBeInTheDocument();
+    expect(screen.getAllByText(/im Abo nicht enthalten/).length).toBeGreaterThan(0);
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 
   it("explains the limits of enforced name masking", () => {
     renderPage();
     const force = screen.getByRole("switch", { name: /Personennamen immer ausblenden/ });
-    expect(force).toHaveAccessibleDescription(/Maskiert werden nur bekannte Namen der Vereinspersonen\. Spitznamen, Abkürzungen und Namen Dritter bleiben stehen\./);
+    expect(force).toHaveAccessibleDescription(/Maskiert werden nur bekannte Namen der Vereinspersonen\. Kontaktangaben \(E-Mail, Telefon, IBAN, AHV-Nummer\) werden ebenfalls ausgeblendet\./);
+  });
+
+  it("shows every available area as a switch in «Was Claude lesen darf»", () => {
+    renderPage({ ...SETTINGS, available_areas: ["protocols", "photos", "todos", "events", "files", "submissions"] });
+    for (const name of ["Protokolle", "Fotos", "Pendenzen", "Termine", "Dateien", "Abgaben"]) {
+      expect(screen.getByRole("switch", { name })).not.toBeChecked();
+    }
   });
 
   it("shows «—» for a connection whose account no longer belongs to the club", () => {
     render(<TenantClaudeSettings initialSettings={SETTINGS} initialUsers={[USER]} initialUsersTotal={1} initialConnections={[{ ...CONNECTION, user: null }]} />);
-    const row = screen.getAllByRole("row").find((item) => within(item).queryByText(CONNECTION.name));
-    expect(row).toBeDefined();
-    expect(within(row as HTMLElement).getAllByRole("cell")[0]).toHaveTextContent("—");
+    fireEvent.click(screen.getByRole("tab", { name: /Verbindungen/ }));
+    const row = screen.getByRole("button", { name: CONNECTION.name }).closest("tr")!;
+    expect(within(row).getAllByRole("cell")[0]).toHaveTextContent("—");
   });
 
-  it("asks before switching on and sends the acknowledgement", async () => {
-    confirm.mockResolvedValue(true);
+  it("asks in a dialog before switching on and sends the acknowledgement from the save bar", async () => {
     api.saveClaudeTenantSettings.mockImplementation(async (input) => ({ ...SETTINGS, ...input }));
     renderPage();
-    expect(screen.getByRole("button", { name: "Speichern" })).toBeDisabled();
+    expect(screen.queryByRole("region", { name: "Ungespeicherte Änderungen" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("switch", { name: /Claude-Zugriff erlauben/ }));
-    fireEvent.click(screen.getByRole("checkbox", { name: /Protokolle/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    const dialog = screen.getByRole("dialog", { name: "Claude-Zugriff erlauben?" });
+    expect(dialog).toHaveTextContent("Anthropic (USA)");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Erlauben" }));
+    fireEvent.click(screen.getByRole("switch", { name: /Protokolle/ }));
+    const bar = screen.getByRole("region", { name: "Ungespeicherte Änderungen" });
+    expect(bar).toHaveTextContent(/bestätigst du deine Anmeldung/);
+    fireEvent.click(within(bar).getByRole("button", { name: "Speichern" }));
     await waitFor(() => expect(api.saveClaudeTenantSettings).toHaveBeenCalled());
-    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining("Anthropic (USA)") }));
     expect(api.saveClaudeTenantSettings).toHaveBeenCalledWith(expect.objectContaining({ enabled: true, acknowledged: true, areas: { protocols: true, photos: false } }));
     expect(showToast).toHaveBeenCalledWith("Einstellungen gespeichert", "success");
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Ungespeicherte Änderungen" })).not.toBeInTheDocument());
   });
 
-  it("does not save when the confirmation is cancelled", async () => {
-    confirm.mockResolvedValue(false);
+  it("does not switch on when the dialog is cancelled", () => {
     renderPage();
     fireEvent.click(screen.getByRole("switch", { name: /Claude-Zugriff erlauben/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
-    await waitFor(() => expect(confirm).toHaveBeenCalled());
-    expect(api.saveClaudeTenantSettings).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Abbrechen" }));
+    expect(screen.getByRole("switch", { name: /Claude-Zugriff erlauben/ })).not.toBeChecked();
+    expect(screen.queryByRole("region", { name: "Ungespeicherte Änderungen" })).not.toBeInTheDocument();
+  });
+
+  it("switches off right away after a danger confirmation", async () => {
+    confirm.mockResolvedValue(true);
+    const on = { ...SETTINGS, enabled: true, acknowledged_at: "2026-11-01T10:00:00Z", areas: { protocols: true, photos: false } };
+    api.saveClaudeTenantSettings.mockImplementation(async (input) => ({ ...on, ...input }));
+    renderPage(on);
+    expect(screen.getByText("https://connect.example.ch/mcp")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: /Claude-Zugriff erlauben/ }));
+    await waitFor(() => expect(api.saveClaudeTenantSettings).toHaveBeenCalledWith(expect.objectContaining({ enabled: false })));
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ tone: "danger", message: expect.stringContaining("aktive Verbindung") }));
+    expect(showToast).toHaveBeenCalledWith("Claude-Zugriff ausgeschaltet", "success");
+  });
+
+  it("asks before allowing photos and discards drafts from the save bar", async () => {
+    confirm.mockResolvedValue(true);
+    renderPage();
+    fireEvent.click(screen.getByRole("switch", { name: "Fotos" }));
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Fotos" })).toBeChecked());
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: "Fotos freigeben?" }));
+    expect(screen.getByRole("switch", { name: /Originale in voller Auflösung/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Verwerfen" }));
+    expect(screen.getByRole("switch", { name: "Fotos" })).not.toBeChecked();
   });
 
   it("enables a member from the row and asks before blocking one with connections", async () => {
     api.setClaudeTenantUserState.mockImplementation(async (_id, state) => ({ ...USER, state, effective: state === "allowed" }));
     confirm.mockResolvedValue(true);
     renderPage();
-    const select = screen.getByRole("combobox", { name: "Claude-Zugriff für Anna Muster" });
-    fireEvent.change(select, { target: { value: "allowed" } });
+    fireEvent.click(screen.getByRole("tab", { name: /Mitglieder/ }));
+    const group = screen.getByRole("group", { name: "Claude-Zugriff für Anna Muster" });
+    expect(within(group).getByRole("button", { name: "Standard" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(group).getByRole("button", { name: "Freischalten" }));
     await waitFor(() => expect(api.setClaudeTenantUserState).toHaveBeenCalledWith("u1", "allowed"));
     expect(await screen.findAllByText("Darf verbinden")).not.toHaveLength(0);
-    fireEvent.change(select, { target: { value: "blocked" } });
+    fireEvent.click(within(group).getByRole("button", { name: "Sperren" }));
     await waitFor(() => expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ tone: "danger" })));
     await waitFor(() => expect(api.setClaudeTenantUserState).toHaveBeenCalledWith("u1", "blocked"));
   });
@@ -132,11 +167,35 @@ describe("TenantClaudeSettings", () => {
     confirm.mockResolvedValue(true);
     api.revokeClaudeTenantConnection.mockResolvedValue({ ...CONNECTION, status: "revoked", effective_status: "revoked" });
     renderPage();
-    const row = screen.getByRole("cell", { name: "Vorstand" }).closest("tr")!;
-    fireEvent.click(within(row).getByRole("button", { name: "Widerrufen" }));
+    fireEvent.click(screen.getByRole("tab", { name: /Verbindungen/ }));
+    fireEvent.click(screen.getByRole("button", { name: "«Vorstand» widerrufen" }));
     await waitFor(() => expect(api.revokeClaudeTenantConnection).toHaveBeenCalledWith("c1"));
     expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ tone: "danger" }));
-    expect(await within(row).findByText("Widerrufen", { selector: ".badge, .badge *" })).toBeInTheDocument();
+    // Widerrufene Verbindung wandert nach «Beendet»
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("Verbindung «Vorstand» widerrufen", "success"));
+    fireEvent.click(screen.getByRole("tab", { name: /Beendet/ }));
+    const row = screen.getByRole("button", { name: "Vorstand" }).closest("tr")!;
+    expect(within(row).getByText("Widerrufen", { selector: ".badge, .badge *" })).toBeInTheDocument();
+  });
+
+  it("opens the details with «Was Claude sieht» and switches to the access log", async () => {
+    api.fetchClaudeTenantLog.mockResolvedValue({ items: [], next_before: null });
+    renderPage();
+    fireEvent.click(screen.getByRole("tab", { name: /Verbindungen/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Vorstand" }));
+    const drawer = screen.getByRole("dialog", { name: "Vorstand" });
+    expect(drawer).toHaveTextContent("Verbindung von Anna Muster");
+    expect(within(drawer).getByRole("heading", { name: "Was Claude sieht" })).toBeInTheDocument();
+    expect(drawer).toHaveTextContent("Nur abgeschlossene");
+    fireEvent.click(within(drawer).getByRole("button", { name: "Zugriffe ansehen" }));
+    await waitFor(() => expect(api.fetchClaudeTenantLog).toHaveBeenCalledWith("c1", null));
+    expect(screen.getByRole("dialog", { name: /Zugriffe: Vorstand/ })).toBeInTheDocument();
+  });
+
+  it("shows the capabilities and a link to the subscription without the feature", () => {
+    renderPage({ ...SETTINGS, feature_booked: false });
+    expect(screen.getByRole("heading", { name: "Was der Claude-Zugriff kann" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Abo & Nutzung" })).toHaveAttribute("href", "/tenant-settings/abo");
   });
 
   it("knows which changes widen access (step-up)", () => {

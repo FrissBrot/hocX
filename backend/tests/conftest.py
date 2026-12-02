@@ -4,7 +4,13 @@ import pytest
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
-from app.core.db import engine
+# Vor dem ersten Import aus `app`: unter pytest-xdist eigene Datenbank, Redis-DB, S3-Präfix und
+# Arbeitsordner je Worker (tests/_xdist_isolation.py). Ohne xdist ohne Wirkung.
+from tests._xdist_isolation import isolate_worker
+
+isolate_worker()
+
+from app.core.db import engine  # noqa: E402 - erst nach isolate_worker()
 
 
 @pytest.fixture(autouse=True)
@@ -15,8 +21,29 @@ def _forget_auth_events():
     yield
     from sqlalchemy import text
 
-    with engine.begin() as connection:
+    # hocx_app darf auth_event nicht löschen (Migration 0370, M18) - im RLS-Testmodus räumt die
+    # Eigentümerrolle (DATABASE_URL) auf.
+    with _owner_engine().begin() as connection:
         connection.execute(text("DELETE FROM auth_event"))
+
+
+_OWNER_ENGINE = None
+
+
+def _owner_engine():
+    """Engine der Eigentümerrolle für Aufräumarbeiten ausserhalb der Testtransaktion. Ohne
+    RLS-Testmodus ist das die Engine der App (sie läuft dann ohnehin als Eigentümerin)."""
+    global _OWNER_ENGINE
+    if os.environ.get("HOCX_TEST_RLS") != "1":
+        return engine
+    if _OWNER_ENGINE is None:
+        from sqlalchemy import create_engine
+
+        from app.core.config import settings
+
+        # pool_pre_ping: Restore-Tests beenden alle Verbindungen (pg_terminate_backend)
+        _OWNER_ENGINE = create_engine(settings.database_url, future=True, pool_size=1, max_overflow=0, pool_pre_ping=True)
+    return _OWNER_ENGINE
 
 
 def _flush_auth_counters() -> None:
@@ -44,6 +71,44 @@ def _fresh_auth_counters():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _fresh_async_redis_pools():
+    """Die asynchronen Redis-Pools (app/core/redis_client.py) hängen an der Event-Loop, in der ihre
+    Verbindungen entstanden; jeder TestClient/asyncio.run hat eine eigene. Hatte ein früherer Test
+    derselben Sitzung den Pool benutzt, scheiterten spätere Lifespans mit «attached to a different
+    loop» bzw. beim Schliessen mit «Event loop is closed» - je nach Reihenfolge, die unter
+    pytest-xdist und in CI-Shards eine andere ist als seriell. Wie ein frischer Prozess: jeder Test
+    beginnt ohne Pool (die alten Verbindungen gehören zu längst beendeten Loops)."""
+    from app.core import redis_client
+
+    redis_client._pool = None
+    redis_client._pubsub_pool = None
+    yield
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _document_studio_like_app_start():
+    """Systemvorlagen und Standard-Brands wie beim App-Start (app/main.py::ensure_document_studio).
+
+    Seriell erledigte das bisher nebenbei tests/test_app_lifespan_smoke.py, alphabetisch eine der
+    ersten Dateien - Render-Tests (z. B. test_audit_2026_08_12_high_fixes_D.py) verliessen sich
+    stillschweigend darauf. Unter pytest-xdist und in CI-Shards ist die Reihenfolge eine andere;
+    deshalb einmal je Sitzung (je Worker-Datenbank) vorab, idempotent wie beim echten Start."""
+    from sqlalchemy import select
+
+    from app.documents import brand_service
+    from app.documents.system_templates import sync_system_templates
+    from app.models import Tenant
+
+    # Als Eigentümerin wie der echte Start (im RLS-Testmodus läuft die App-Engine als hocx_app).
+    with Session(bind=_owner_engine(), future=True) as session:
+        sync_system_templates(session)
+        for tenant in session.scalars(select(Tenant).order_by(Tenant.id.asc())):
+            brand_service.ensure_default_brand(session, tenant.id)
+        session.commit()
+    yield
+
+
 @pytest.fixture
 def db():
     """A session bound to a connection wrapped in an outer transaction that's always
@@ -64,6 +129,19 @@ def db():
         if transaction.nested and not transaction._parent.nested:
             sess.begin_nested()
 
+    if os.environ.get("HOCX_TEST_RLS") == "1":
+        from app.core.tenant_scope import SYSTEM_SCOPE_KEY, TENANT_SCOPE_KEY, _apply, _apply_system
+
+        @event.listens_for(session, "after_begin")
+        def _forget_stale_scope(sess, _transaction, connection):
+            # In Produktion endet set_config(..., true) mit dem Commit. Hier gibt ein Commit nur den
+            # SAVEPOINT frei, die äussere Transaktion bleibt - eine nach dem Commit aufgehobene
+            # Bindung (bind_tenant_scope(db, None) in Jobs) bliebe sonst auf der Verbindung stehen.
+            if sess.info.get(TENANT_SCOPE_KEY) is None:
+                _apply(connection, None)
+            if sess.info.get(SYSTEM_SCOPE_KEY) is None:
+                _apply_system(connection, None)
+
     try:
         yield session
     finally:
@@ -75,6 +153,33 @@ def db():
 def pytest_configure(config):
     config.addinivalue_line("markers", "admin_gate: Test prüft das Admin-Gate selbst (kein automatisches Öffnen)")
     config.addinivalue_line("markers", "db_role_guard: Test prüft den Start-Check der Datenbankrolle selbst")
+    config.addinivalue_line(
+        "markers",
+        "serial: nicht parallel ausführbar (tauscht die Test-Datenbank aus o. ä.) - scripts/pytest-parallel.sh "
+        "führt diese Tests nach dem parallelen Durchgang seriell auf der Vorlage-Datenbank aus",
+    )
+    config.addinivalue_line(
+        "markers",
+        "owner_setup(reason): Testvorbereitung braucht Rechte, die die Laufzeitrolle bewusst nicht hat "
+        "(z. B. append-only-Protokolle, Migration 0370) - im RLS-Testmodus übersprungen",
+    )
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(config, items):
+    """CI-Shards (HOCX_TEST_SHARD=k/n, tests/_sharding.py) - vor der Marker-Auswahl (-m), damit
+    der parallele und der serielle Durchgang dieselbe Dateizuteilung sehen. Danach im
+    RLS-Testmodus die Tests mit Marker owner_setup überspringen."""
+    from tests._sharding import select_shard
+
+    select_shard(config, items)
+    if os.environ.get("HOCX_TEST_RLS") != "1":
+        return
+    for item in items:
+        marker = item.get_closest_marker("owner_setup")
+        if marker is not None:
+            reason = marker.kwargs.get("reason") or (marker.args[0] if marker.args else "Setup braucht die Eigentümerrolle")
+            item.add_marker(pytest.mark.skip(reason=f"RLS-Testmodus: {reason}"))
 
 
 @pytest.fixture(autouse=True)

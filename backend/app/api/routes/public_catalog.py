@@ -22,13 +22,14 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.client_ip import rate_limit_source
-from app.core.db import get_db
+from app.core.db import get_db, system_scope_dependency
 from app.core.rate_limit import enforce_rate_limit
 from app.schemas.public_catalog import PublicCustomerCountRead, PublicCustomerRead, PublicPlanComparisonRead, PublicPlanRead
 from app.services import subprocessor_service, website_customer_logo_service
 from app.services.admin_tenant_service import AdminTenantService
 
-router = APIRouter()
+# Öffentlicher Katalog der Website (Pläne, gelistete Vereine): bewusst mandantenübergreifend, Systemkontext (M8)
+router = APIRouter(dependencies=[Depends(system_scope_dependency("public:catalog"))])
 service = AdminTenantService()
 
 

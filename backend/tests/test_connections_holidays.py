@@ -474,3 +474,75 @@ def test_job_is_registered():
     from app.core.job_registry import JOBS_BY_NAME
 
     assert "holiday_sync" in BACKGROUND_LOCK_IDS and JOBS_BY_NAME["holiday_sync"].service == "job-worker"
+
+
+def test_api_failures_keep_cause_for_error_log_but_curated_errors_do_not(db, fake, monkeypatch):
+    """1.9-Review: API-Ausfälle gehören ins Fehlerprotokoll (`from exc`), kuratierte Fehler nicht."""
+    from app.services.cloud_import.http import ProviderError
+
+    tenant = make_tenant(db)
+    admin = _admin(db, tenant)
+    fake.fail_status = 500
+    with pytest.raises(HTTPException) as error:
+        holiday_routes.holiday_preview(_config(), db=db, user=admin)
+    assert error.value.status_code == 502
+    assert error.value.__cause__ is not None and not isinstance(error.value.__cause__, ValueError)
+    cause = error.value.__cause__
+    assert isinstance(cause, (ProviderError, base_sync.SyncFailure))
+    with pytest.raises(HTTPException) as error:
+        _create(db, admin)
+    assert error.value.status_code == 502 and error.value.__cause__ is not None
+    fake.fail_status = None
+    # Quelle abgeschaltet: erwarteter Zustand, kein Eintrag im Fehlerprotokoll
+    monkeypatch.setattr(settings, "openholidays_enabled", False)
+    with pytest.raises(HTTPException) as error:
+        holiday_routes.holiday_preview(_config(), db=db, user=admin)
+    assert error.value.status_code == 409 and error.value.__cause__ is None
+
+
+def test_sync_history_records_setup_manual_and_failures(db, fake):
+    from app.services.connections import history
+
+    tenant = make_tenant(db)
+    admin = _admin(db, tenant)
+    connection_id = _create(db, admin).connection.id
+    routes.sync_connection(connection_id, SyncRequest(), db=db, user=admin)
+    fake.fail_status = 500
+    row = _row(db, connection_id)
+    row.next_sync_at = datetime.now(UTC) - timedelta(seconds=1)
+    db.flush()
+    holiday_sync.process_due(db)
+    runs = history.runs(db, tenant_id=tenant.id, connection_id=connection_id)
+    assert [(run.trigger, run.outcome, run.error_code) for run in runs] == [
+        ("auto", "failed", "server_error"), ("manual", "ok", None), ("setup", "ok", None),
+    ]
+    assert runs[2].created and runs[1].unchanged == runs[2].created and runs[1].kept == 0
+
+
+def test_upcoming_lists_next_linked_events_with_manual_changes(db, fake):
+    """Seitenleiste «Nächste Einträge»: ab heute, nach Datum, Titel aus dem Termin, Kennzeichen
+    «von Hand geändert»; Rechte (integrations.manage + meetings.read), fremde Verbindung 404."""
+    tenant = make_tenant(db)
+    admin = _admin(db, tenant)
+    connection_id = _create(db, admin).connection.id
+    edited = _by_title(db, tenant.id, "Bundesfeiertag")
+    edited.title = "1. August Brunch"
+    db.flush()
+    routes.sync_connection(connection_id, SyncRequest(), db=db, user=admin)  # markiert die Änderung
+    entries = routes.list_upcoming(connection_id, limit=10, db=db, user=admin)
+    assert 1 <= len(entries) <= 10
+    assert all(entry.ends_on >= TODAY for entry in entries)
+    assert [entry.starts_on for entry in entries] == sorted(entry.starts_on for entry in entries)
+    brunch = next(entry for entry in entries if entry.title == "1. August Brunch")
+    assert brunch.modified is True and brunch.starts_on == date(2026, 8, 1)
+    assert not any(entry.modified for entry in entries if entry.title != "1. August Brunch")
+    assert len(routes.list_upcoming(connection_id, limit=2, db=db, user=admin)) == 2
+
+    foreign = _admin(db, make_tenant(db, "Fremd"))
+    with pytest.raises(HTTPException) as error:
+        routes.list_upcoming(connection_id, limit=5, db=db, user=foreign)
+    assert error.value.status_code == 404
+    no_events = make_current_user(tenant.id, role="writer", permissions=frozenset({"integrations.manage"}))
+    with pytest.raises(HTTPException) as error:
+        routes.list_upcoming(connection_id, limit=5, db=db, user=no_events)
+    assert error.value.status_code == 403

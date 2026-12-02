@@ -63,7 +63,12 @@ def score_face_quality(detector: cv2.FaceDetectorYN, image_bytes: bytes) -> floa
         # returning None the way it does for non-empty-but-invalid data.
         return None
     array = np.frombuffer(image_bytes, dtype=np.uint8)
-    image = cv2.imdecode(array, cv2.IMREAD_COLOR)
+    try:
+        image = cv2.imdecode(array, cv2.IMREAD_COLOR)
+    except cv2.error:
+        # OpenCV 5 bricht über OPENCV_IO_MAX_IMAGE_PIXELS (einheitliches Pixel-Limit, app/__init__.py)
+        # mit einer Assertion ab, statt None zu liefern - wie ein nicht lesbares Bild behandeln.
+        return None
     if image is None:
         return None
 

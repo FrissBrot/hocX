@@ -1,5 +1,5 @@
 # Lasttest-Stack (loadtest/stack/up.sh): Release-Konfiguration ohne Traefik. Der Lastgenerator
-# (k6) läuft als Container im Netz <projekt>_default und spricht backend:8000 bzw.
+# (k6) läuft als Container im Netz <projekt>_edge (seit 1.9.1, Netzplan) und spricht backend:8000 bzw.
 # abgabebox-backend:8000 direkt an - Traefik-Limits (inflightreq, Rate-Limits) gelten deshalb
 # nicht und sind im Ergebnis zu vermerken.
 services:

@@ -3,8 +3,15 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  # Integrations- und Release-Zweige laufen schon vor dem PR auf main durch (früher erst im PR).
   push:
-    branches: [main]
+    branches: [main, "release/**", "integrate/**"]
+
+# Ein neuer Push auf denselben PR bzw. Zweig bricht den laufenden Lauf ab - ausser auf main, dort
+# soll jeder Commit sein Ergebnis behalten.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # security-audit DEPLOY-01: no job here needs more than read access; explicit beats the
 # repository-default fallback so a future job can't silently inherit broader rights.
@@ -33,6 +40,9 @@ jobs:
           bash scripts/tests/test_local_hotfix_cleanup.sh
           bash scripts/tests/test_image_cleanup.sh
           bash scripts/tests/test_deploy_guards.sh
+          bash scripts/tests/test_deploy_secrets.sh
+          bash scripts/tests/test_sbom_attestation.sh
+          python3 scripts/ci/trivy-ignorefile.py --check
           python3 -m unittest discover -s scripts/tests -p "test_release_notes.py"
           python3 -m unittest discover -s scripts/tests -p "test_legal_placeholders.py"
           python3 -m unittest discover -s scripts/tests -p "test_website_content.py"
@@ -44,6 +54,7 @@ jobs:
           bash scripts/tests/test_env_migrate.sh
           bash scripts/tests/test_run_job.sh
           bash scripts/tests/test_backup_restore.sh
+          bash scripts/tests/test_recovery_kit.sh
           bash scripts/tests/test_legacy_backup_guard.sh
           bash scripts/tests/test_pg_upgrade.sh
           bash scripts/tests/test_storage_gate.sh
@@ -65,6 +76,11 @@ jobs:
       # Prüft zusätzlich Übersetzungen, Migration und Verwendung jeder Berechtigung.
       - name: Berechtigungskatalog ist aktuell generiert
         run: python3 scripts/sync-permission-catalog.py --check
+
+      # Notfallmappe: Erwartungsliste (backend/app/core/recovery_kit_generated.py) muss zur Allowlist
+      # in scripts/lib/env.sh und zu den Secret-Dateien in scripts/deploy.sh passen.
+      - name: Notfallmappe-Katalog ist aktuell generiert
+        run: python3 scripts/sync-recovery-kit-catalog.py --check
 
       # Buchbare Features (Abo-Entitlements) kommen ausschliesslich aus permissions/features.json.
       - name: Feature-Katalog ist aktuell generiert
@@ -117,7 +133,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:18
+        image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -155,6 +171,7 @@ jobs:
           ABGABEBOX_DB_PASSWORD: ci-migration-check-dummy-abgabebox-password
           PHOTO_WORKER_DB_PASSWORD: ci-migration-check-dummy-photo-worker-password
           GEO_DB_PASSWORD: ci-migration-check-dummy-geo-password
+          CONNECTOR_DB_PASSWORD: ci-migration-check-dummy-connector-password
           AUTH_SECRET: ci-migration-check-dummy-secret-0123456789
           ADMIN_AUTH_SECRET: ci-migration-check-dummy-admin-secret-0123456789
           # Nur noch S3 (0168_s3_only): eine frische Datenbank startet auf dem lokalen S3-Profil;
@@ -169,18 +186,31 @@ jobs:
           for value in "$STORAGE_CREDENTIALS_KEY" "$LOCAL_S3_ACCESS_KEY" "$LOCAL_S3_SECRET_KEY"; do echo "::add-mask::$value"; done
           python3 -m alembic upgrade head
 
-  backend-tests:
+  # Backend-Suite in 6 Shards (Testdateien nach gemessener Laufzeit verteilt, backend/tests/_sharding.py),
+  # je Shard 4 xdist-Worker mit eigener Datenbank (backend/tests/_xdist_isolation.py). Der Sammeljob
+  # backend-tests (Required Check) spiegelt das Ergebnis und prüft, dass die Shards zusammen die ganze
+  # Suite ergeben.
+  backend-shard:
+    name: backend-shard (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     services:
       postgres:
-        image: postgres:18
+        image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
           POSTGRES_DB: hocx_ci
         ports:
           - 5432:5432
+        # Daten im RAM - Wegwerf-Datenbank (wie test-db in docker-compose.tests.yml)
         options: >-
+          --tmpfs /var/lib/postgresql
+          --shm-size 512m
           --health-cmd pg_isready
           --health-interval 5s
           --health-timeout 5s
@@ -189,7 +219,7 @@ jobs:
       # lookups etc.) needs a real Redis - without it every test that logs in fails with
       # a connection error, not a rate-limit-logic error.
       redis:
-        image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+        image: redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
         ports:
           - 6379:6379
         options: >-
@@ -200,6 +230,23 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Service-Container nehmen keine Startargumente: Einstellungen wie in docker-compose.tests.yml
+      # per ALTER SYSTEM und Neustart (max_connections braucht ihn). Je xdist-Worker eigene Pools.
+      - name: Tune Postgres for tests
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$PG_CONTAINER" psql -U ci -d hocx_ci -v ON_ERROR_STOP=1 \
+            -c "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET synchronous_commit = off" \
+            -c "ALTER SYSTEM SET full_page_writes = off" -c "ALTER SYSTEM SET max_connections = 400"
+          docker restart "$PG_CONTAINER"
+          for _ in $(seq 1 30); do
+            docker exec "$PG_CONTAINER" pg_isready -U ci -d hocx_ci && break
+            sleep 1
+          done
+          docker exec "$PG_CONTAINER" psql -U ci -d hocx_ci -tAc "SHOW max_connections"
+
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -210,36 +257,34 @@ jobs:
       - name: Install backend dependencies
         run: pip install -r backend/requirements-dev.txt
 
-      # Die Dokument-Engine rendert mit Typst (Python-Paket, Schriften im Repo); die Tests
-      # lesen erzeugte PDFs mit pdftotext/pdfinfo aus - wie backend/Dockerfile.test.
-      - name: Install PDF test tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends poppler-utils
-
       # Backup-Tests (tests/test_backup_*.py) brauchen borg 1.4 - Ubuntu liefert nur 1.2, auf PyPI
       # gibt es keine Wheels. Scheitert der Build, werden diese Tests übersprungen (requires_borg)
       # statt die CI zu blockieren; vollständig laufen sie im Backend-Testimage (scripts/test.sh).
-      - name: Install BorgBackup 1.4 for backup tests
-        run: |
-          sudo apt-get install -y --no-install-recommends libacl1-dev liblz4-dev libzstd-dev libxxhash-dev libssl-dev pkg-config \
-            && pip install "borgbackup==1.4.1" \
-            || echo "borg 1.4 nicht installiert - Borg-Tests werden übersprungen"
-
-      # Backup-Tests (tests/test_backup_*.py) brauchen borg 1.4 - Ubuntu liefert nur 1.2, auf PyPI
-      # gibt es keine Wheels. Scheitert der Build, werden diese Tests übersprungen (requires_borg)
-      # statt die CI zu blockieren; vollständig laufen sie im Backend-Testimage (scripts/test.sh).
-      - name: Install BorgBackup 1.4 for backup tests
-        run: |
-          sudo apt-get install -y --no-install-recommends libacl1-dev liblz4-dev libzstd-dev libxxhash-dev libssl-dev pkg-config \
-            && pip install "borgbackup==1.4.1" \
-            || echo "borg 1.4 nicht installiert - Borg-Tests werden übersprungen"
-
       # Dokumentverarbeitung (tests/test_document_*.py): LibreOffice, Tesseract und Poppler wie
       # in backend/Dockerfile(.test) - ohne sie würden Konvertierung, OCR und Vorschau übersprungen.
-      - name: Install document toolchain
+      # Die Dokument-Engine liest erzeugte PDFs mit pdftotext/pdfinfo (poppler-utils).
+      # Die .deb-Dateien (rund 120 MB, v. a. LibreOffice) aus dem Cache: der Ubuntu-Mirror der Runner
+      # lieferte zeitweise nur 225 kB/s - ein Shard stand 9 von 13 Minuten im apt-get install.
+      # Schlüssel je Runner-Image; ein neuer Paketstand lädt nur die geänderten Pakete nach.
+      - name: Runner-Image für den apt-Cache
+        id: runner-image
+        run: echo "id=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache apt packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/apt-archives
+          key: apt-backend-tests-v1-${{ runner.arch }}-${{ steps.runner-image.outputs.id }}
+          restore-keys: |
+            apt-backend-tests-v1-${{ runner.arch }}-
+
+      - name: Install system test tools (Poppler, BorgBackup 1.4, document toolchain)
         run: |
-          sudo apt-get install -y --no-install-recommends \
+          mkdir -p ~/apt-archives/partial
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends -o Dir::Cache::Archives="$HOME/apt-archives" \
+            poppler-utils \
+            libacl1-dev liblz4-dev libzstd-dev libxxhash-dev libssl-dev pkg-config \
             libreoffice-writer-nogui \
             libreoffice-calc-nogui \
             libreoffice-impress-nogui \
@@ -247,11 +292,13 @@ jobs:
             tesseract-ocr-deu \
             tesseract-ocr-fra \
             tesseract-ocr-ita \
-            poppler-utils \
             fonts-liberation \
             fonts-dejavu-core \
             fonts-crosextra-carlito \
             fonts-crosextra-caladea
+          # apt legt die Dateien als root ab; lesbar für den Cache-Upload
+          sudo chmod -R a+rX ~/apt-archives
+          pip install "borgbackup==1.4.1" || echo "borg 1.4 nicht installiert - Borg-Tests werden übersprungen"
 
       # Nur noch S3: alle Dateitests laufen gegen ein echtes Garage (wie test-s3 in
       # docker-compose.tests.yml). Endpunkt = private IP des Runners, siehe Skript.
@@ -267,11 +314,12 @@ jobs:
           ABGABEBOX_DB_PASSWORD: ci-backend-tests-dummy-abgabebox-password
           PHOTO_WORKER_DB_PASSWORD: ci-backend-tests-dummy-photo-worker-password
           GEO_DB_PASSWORD: ci-backend-tests-dummy-geo-password
+          CONNECTOR_DB_PASSWORD: ci-backend-tests-dummy-connector-password
           AUTH_SECRET: ci-backend-tests-dummy-secret-0123456789
           ADMIN_AUTH_SECRET: ci-backend-tests-dummy-admin-secret-0123456789
         run: python3 -m alembic -x seed_demo=true upgrade head
 
-      - name: Run pytest
+      - name: Run pytest (shard ${{ matrix.shard }}/6)
         working-directory: backend
         env:
           DATABASE_URL: postgresql+psycopg://ci:ci@localhost:5432/hocx_ci
@@ -282,6 +330,7 @@ jobs:
           # These all default to /app/... (docker-compose.yml's WORKDIR), which doesn't
           # exist on a bare runner and can't be created by the unprivileged runner user
           # either, so they point at the checked-out storage/ tree (absolute paths).
+          # Unter xdist bekommt jeder Worker einen eigenen Unterordner (tests/_xdist_isolation.py).
           STORAGE_ROOT: ${{ github.workspace }}/storage
           EXPORT_ROOT: ${{ github.workspace }}/storage/exports
           UPLOAD_ROOT: ${{ github.workspace }}/storage/uploads
@@ -302,35 +351,44 @@ jobs:
           # festen Testpasswörter als geleakt, und seit 1.5.2 verlangt ein geleaktes Passwort beim
           # Login einen zweiten Faktor bzw. Mail-Code.
           PASSWORD_LEAK_CHECK: local-only
+          # Wie docker-compose.tests.yml: die Tests migrieren auf ein S3-kompatibles Ziel; die Sperre
+          # «externes Ziel nur mit Route der Parser-Worker» prüfen eigene Tests mit beiden Werten.
+          PARSER_NETWORK_INTERNAL: "false"
+          HOCX_TEST_SHARD: ${{ matrix.shard }}/6
+          HOCX_TEST_SHARD_REPORT: ${{ runner.temp }}/shard-out/shard-report.json
+          HOCX_TEST_WORKERS: "4"
         # No coverage threshold gate: per hocX.wiki/Bekannte-offene-Punkte, meaningful
         # domain/security test cases matter more than a bare percentage. This is purely
-        # for visibility into which areas have no test coverage at all.
-        run: python3 -m pytest tests/ -v --cov=app --cov-report=term-missing
+        # for visibility into which areas have no test coverage at all (Bericht im Sammeljob).
+        run: |
+          mkdir -p "$RUNNER_TEMP/shard-out"
+          status=0
+          scripts/pytest-parallel.sh tests/ -q -rfE --cov=app --cov-report= --junitxml="$RUNNER_TEMP/shard-out/junit.xml" || status=$?
+          if [ -f .coverage ]; then cp .coverage "$RUNNER_TEMP/shard-out/coverage-shard-${{ matrix.shard }}"; fi
+          exit "$status"
 
-      - name: Audit-log coverage report (informational)
-        working-directory: backend
-        run: python3 scripts/check_audit_coverage.py
-
-      # Jede Fachkomponente hat Modell, Provider, Basis-Komponente und Texte, jeder Eintrag des
-      # Document Studio (Knotentypen, Bibliothek, Bindungen, Systemvorlagen) seine Labels;
-      # Typst-Pakete sind vendored (der Compile greift nie aufs Netz).
-      - name: Dokument-Engine - Katalog vollstaendig
-        env:
-          DATABASE_URL: postgresql+psycopg://ci:ci@localhost:5432/hocx_ci
-          AUTH_SECRET: ci-backend-tests-dummy-secret-0123456789
-          ADMIN_AUTH_SECRET: ci-backend-tests-dummy-admin-secret-0123456789
-        run: python3 scripts/check-document-catalog.py
+      # Bericht (Testzahl), JUnit (Laufzeiten: backend/scripts/update_test_durations.py) und
+      # Coverage für den Sammeljob backend-tests.
+      - name: Upload shard results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/shard-out/
+          if-no-files-found: warn
+          retention-days: 7
 
       # Visuelle Regression: bei Abweichungen Ist- und Differenzbilder zum Ansehen.
       - name: Upload document golden diffs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: document-golden-diffs
+          name: document-golden-diffs-${{ matrix.shard }}
           path: ${{ runner.temp }}/document-golden-diffs
           if-no-files-found: ignore
 
-      # Galerie «alle Systemvorlagen mit Beispieldaten» (entsteht im pytest-Lauf oben).
+      # Galerie «alle Systemvorlagen mit Beispieldaten» (entsteht im pytest-Lauf des Shards, der den
+      # Galerie-Test enthält - nur dort gibt es die Datei).
       - name: Upload document gallery
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -339,11 +397,72 @@ jobs:
           path: ${{ runner.temp }}/document-gallery.pdf
           if-no-files-found: ignore
 
+  # Required Check (Name muss bleiben): Ergebnis der Shards, Vollständigkeit, Coverage, Einmal-Prüfungen.
+  backend-tests:
+    runs-on: ubuntu-latest
+    needs: backend-shard
+    if: always()
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+
+      - name: Download shard results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: backend-shard-*
+          path: ${{ runner.temp }}/shards
+
+      # Jeder Test genau einmal: Summe der Shards == ganze Suite, und jeder hat ein JUnit-Ergebnis.
+      - name: Alle Tests genau einmal ausgeführt
+        run: python3 scripts/ci/check_shards.py 6 "$RUNNER_TEMP/shards" --junit
+
+      - name: Ergebnis der Shards
+        env:
+          SHARDS_RESULT: ${{ needs.backend-shard.result }}
+        run: |
+          echo "backend-shard: $SHARDS_RESULT"
+          test "$SHARDS_RESULT" = success
+
+      - name: Install backend dependencies
+        if: ${{ !cancelled() }}
+        run: pip install -r backend/requirements-dev.txt
+
+      - name: Coverage report (informational)
+        if: ${{ !cancelled() }}
+        working-directory: backend
+        run: |
+          python3 -m coverage combine --keep "$RUNNER_TEMP"/shards/*/coverage-shard-*
+          python3 -m coverage report --show-missing > "$RUNNER_TEMP/coverage-report.txt"
+          cat "$RUNNER_TEMP/coverage-report.txt"
+          echo "Coverage gesamt: $(tail -1 "$RUNNER_TEMP/coverage-report.txt")" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Audit-log coverage report (informational)
+        if: ${{ !cancelled() }}
+        working-directory: backend
+        run: python3 scripts/check_audit_coverage.py
+
+      # Jede Fachkomponente hat Modell, Provider, Basis-Komponente und Texte, jeder Eintrag des
+      # Document Studio (Knotentypen, Bibliothek, Bindungen, Systemvorlagen) seine Labels;
+      # Typst-Pakete sind vendored (der Compile greift nie aufs Netz).
+      - name: Dokument-Engine - Katalog vollstaendig
+        if: ${{ !cancelled() }}
+        env:
+          DATABASE_URL: postgresql+psycopg://ci:ci@localhost:5432/hocx_ci
+          AUTH_SECRET: ci-backend-tests-dummy-secret-0123456789
+          ADMIN_AUTH_SECRET: ci-backend-tests-dummy-admin-secret-0123456789
+        run: python3 scripts/check-document-catalog.py
+
   abgabebox-backend-tests:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:18
+        image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -386,6 +505,7 @@ jobs:
           ABGABEBOX_DB_PASSWORD: ci-abgabebox-tests-password
           PHOTO_WORKER_DB_PASSWORD: ci-abgabebox-tests-photo-worker-password
           GEO_DB_PASSWORD: ci-abgabebox-tests-geo-password
+          CONNECTOR_DB_PASSWORD: ci-abgabebox-tests-connector-password
           AUTH_SECRET: ci-abgabebox-tests-dummy-secret-0123456789
           ADMIN_AUTH_SECRET: ci-abgabebox-tests-dummy-admin-secret-0123456789
         run: python3 -m alembic -x seed_demo=true upgrade head
@@ -409,7 +529,7 @@ jobs:
     # so this job needs Postgres + the backend migrations like abgabebox-backend-tests.
     services:
       postgres:
-        image: postgres:18
+        image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -447,6 +567,7 @@ jobs:
           ABGABEBOX_DB_PASSWORD: ci-photo-worker-tests-abgabebox-password
           PHOTO_WORKER_DB_PASSWORD: ci-photo-worker-tests-password
           GEO_DB_PASSWORD: ci-geo-tests-password
+          CONNECTOR_DB_PASSWORD: ci-connector-tests-password
           AUTH_SECRET: ci-photo-worker-tests-dummy-secret-0123456789
           ADMIN_AUTH_SECRET: ci-photo-worker-tests-dummy-admin-secret-0123456789
           # Nur noch S3 (0168_s3_only): die Migration legt nur das Profil an und verbindet
@@ -523,11 +644,56 @@ jobs:
         if: matrix.app == 'frontend'
         run: python3 scripts/check-bundle-budget.py
 
-  e2e-tests:
+  # E2E gegen den Produktions-Build des Frontends (wie ausgeliefert, statt `next dev`): einmal bauen,
+  # dann 4 Shards mit je eigenem Stack (Spec-Dateien verteilt nach frontend/e2e/shard.ts). Der
+  # Sammeljob e2e-tests (Required Check) spiegelt das Ergebnis und prüft die Vollständigkeit.
+  e2e-build:
     runs-on: ubuntu-latest
-    # 45 statt 30 min: der Lauf braucht inzwischen 28-32 min (Build + rund 200 Tests); mit einem
-    # einzelnen Wackler samt Wiederholung lief er am 2026-11-28 ins Zeitlimit und wurde abgebrochen.
-    timeout-minutes: 45
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install npm dependencies
+        working-directory: frontend
+        run: npm ci
+
+      # Die Rewrites (/api -> Backend im Compose-Netz) entstehen beim Build (next.config.mjs) -
+      # gleicher Wert wie im E2E-Stack (docker-compose.e2e.yml). Alles andere liest der Server zur
+      # Laufzeit, wie beim Release-Image.
+      - name: Build (next build)
+        working-directory: frontend
+        env:
+          FRONTEND_API_PROXY_TARGET: http://backend:8000
+          HOCX_VERSION: e2e
+        run: npm run build
+
+      - name: Pack build
+        run: tar -C frontend/.next --exclude=./cache -czf "$RUNNER_TEMP/next-e2e.tgz" .
+
+      - name: Upload build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-frontend-build
+          path: ${{ runner.temp }}/next-e2e.tgz
+          if-no-files-found: error
+          retention-days: 3
+
+  e2e-shard:
+    name: e2e-shard (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    needs: e2e-build
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -557,22 +723,84 @@ jobs:
         working-directory: frontend
         run: npx playwright install --with-deps chromium
 
-      - name: Run isolated Playwright stack and browser tests
+      - name: Download frontend build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-frontend-build
+          path: ${{ runner.temp }}
+
+      - name: Unpack frontend build
+        run: |
+          mkdir -p frontend/.next-e2e
+          tar -C frontend/.next-e2e -xzf "$RUNNER_TEMP/next-e2e.tgz"
+
+      # Testzahl dieses Shards und der ganzen Suite (ohne das Login-Setup, das jeder Shard ausführt)
+      # für die Vollständigkeitsprüfung im Sammeljob.
+      - name: Shard-Bericht
+        working-directory: frontend
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          count() { npx playwright test --list | grep -E '^\s+\[' | grep -vc '^\s*\[setup\]' || true; }
+          total=$(E2E_SHARD='' count)
+          selected=$(E2E_SHARD="$SHARD/4" count)
+          mkdir -p "$RUNNER_TEMP/shard-out"
+          printf '{"shard": %s, "shards": 4, "total": %s, "selected": %s}\n' "$SHARD" "$total" "$selected" | tee "$RUNNER_TEMP/shard-out/shard-report.json"
+
+      - name: Run isolated Playwright stack and browser tests (shard ${{ matrix.shard }}/4)
         env:
           CI: "true"
           E2E_USE_HOST_PLAYWRIGHT: "1"
+          E2E_FRONTEND_PREBUILT: "1"
+          E2E_SHARD: ${{ matrix.shard }}/4
         run: ./scripts/e2e.sh all
+
+      - name: Upload shard report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/shard-out/
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Upload Playwright diagnostics
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             frontend/playwright-report/
             frontend/test-results/playwright/
+            frontend/test-results/e2e-services.log
           if-no-files-found: ignore
           retention-days: 14
+
+  # Required Check (Name muss bleiben): Ergebnis von Build und Shards, Vollständigkeit.
+  e2e-tests:
+    runs-on: ubuntu-latest
+    needs: [e2e-build, e2e-shard]
+    if: always()
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download shard reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: e2e-shard-*
+          path: ${{ runner.temp }}/shards
+
+      - name: Alle Specs genau einmal ausgeführt
+        run: python3 scripts/ci/check_shards.py 4 "$RUNNER_TEMP/shards"
+
+      - name: Ergebnis von Build und Shards
+        env:
+          BUILD_RESULT: ${{ needs.e2e-build.result }}
+          SHARDS_RESULT: ${{ needs.e2e-shard.result }}
+        run: |
+          echo "e2e-build: $BUILD_RESULT, e2e-shard: $SHARDS_RESULT"
+          test "$BUILD_RESULT" = success && test "$SHARDS_RESULT" = success
 
 
   # Non-blocking vulnerability check for Python and Node dependencies.
@@ -603,9 +831,12 @@ jobs:
         run: |
           set -o pipefail
           status=0
-          for requirements in backend/requirements.txt abgabebox-backend/requirements.txt photo-analysis-worker/requirements.txt; do
+          # Gehashte Lockdateien (scripts/lock-python-deps.sh, G-07): geprüft wird genau das, was die
+          # Images installieren (--disable-pip: keine Neuauflösung), inklusive transitiver Pakete und
+          # der Doku-Site.
+          for requirements in backend/requirements.txt abgabebox-backend/requirements.txt photo-analysis-worker/requirements.txt docs-site/requirements.txt; do
             echo "## pip-audit: ${requirements}" >> "$GITHUB_STEP_SUMMARY"
-            pip-audit -r "$requirements" -f markdown --progress-spinner off | tee -a "$GITHUB_STEP_SUMMARY" || status=1
+            pip-audit -r "$requirements" --disable-pip --require-hashes -f markdown --progress-spinner off | tee -a "$GITHUB_STEP_SUMMARY" || status=1
           done
           exit "$status"
 

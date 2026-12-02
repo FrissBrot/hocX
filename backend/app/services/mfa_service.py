@@ -8,9 +8,10 @@ from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth_security import events
+from app.auth_security import events, mfa_incomplete
 from app.auth_security.guard import consume_factor_attempt, count_invalid_token, refund_factor_attempt
 from app.core.audit_context import current_client_ip
 from app.core.rate_limit import enforce_rate_limit
@@ -18,6 +19,7 @@ from app.core.secret_crypto import decrypt_secret, encrypt_secret
 from app.core.mfa_policy import account_requires_mfa, mfa_grace_until
 from app.core.permissions import P
 from app.core.tenant_mfa import tenant_requires_mfa
+from app.core.tenant_scope import tenant_scope_suspended
 from app.core.security import CurrentUser, build_current_user, require_permission
 from app.core.totp import build_totp_uri, generate_totp_secret, verify_totp_code
 from app.core.webauthn import (
@@ -49,6 +51,8 @@ from app.schemas.mfa import (
 
 _FLOW_PREFIX = "mfa:flow:"
 _FLOW_TTL_SECONDS = 10 * 60
+_PASSKEY_CREDENTIAL_CONSTRAINT = "uq_user_mfa_factor_webauthn_credential_id"
+_PASSKEY_TAKEN_DETAIL = {"code": "passkey_already_registered", "message": "Diese Passkey-Anmeldung ist bereits hinterlegt"}
 # Erstlogin über Einladung: Zeit für Passkey bzw. Authenticator-App (App installieren, scannen).
 # Läuft das Ticket ab, ist das Passwort trotzdem gesetzt - dann führt der normale Login weiter.
 _INVITE_TICKET_TTL_SECONDS = 30 * 60
@@ -661,11 +665,16 @@ class MfaService:
             )
         except WebauthnError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "passkey_invalid", "message": str(exc)}) from exc
-        existing = db.scalar(
-            select(UserMfaFactor).where(UserMfaFactor.webauthn_credential_id == registered.credential_id)
-        )
-        if existing is not None:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "passkey_already_registered", "message": "Diese Passkey-Anmeldung ist bereits hinterlegt"})
+        # Die Credential-ID ist plattformweit eindeutig (uq_user_mfa_factor_webauthn_credential_id).
+        # In einer an den Mandanten gebundenen Session sähe ein normales SELECT Faktoren fremder
+        # Mandanten nicht, der INSERT scheiterte dann mit IntegrityError/500 (Nachtlauf
+        # 2026-11-29, Verdacht 2). Darum die Prüfung ohne Bindung - sie liefert nur Ja/Nein.
+        with tenant_scope_suspended(db):  # rls-ok: nur Existenzprüfung (Ja/Nein) gegen den plattformweiten Unique-Index
+            taken = db.scalar(
+                select(func.count()).select_from(UserMfaFactor).where(UserMfaFactor.webauthn_credential_id == registered.credential_id)
+            )
+        if taken:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_PASSKEY_TAKEN_DETAIL)
         factor = self._create_passkey_factor(db, user, registered, rp_id=str(flow["rp_id"]), label=label)
         self._delete_flow(flow_token)
         return factor
@@ -686,7 +695,18 @@ class MfaService:
         )
         db.add(factor)
         account_notifications.notify_security(db, user, "security.mfa_added")
-        db.commit()
+        credential_taken = False
+        try:
+            db.commit()
+        except IntegrityError as exc:
+            db.rollback()
+            # Gleichzeitige Registrierung derselben Credential-ID: der Unique-Index entscheidet,
+            # erwarteter Konflikt (409) statt 500. Andere Integritätsfehler bleiben unerwartet.
+            if _PASSKEY_CREDENTIAL_CONSTRAINT not in str(exc.orig):
+                raise
+            credential_taken = True
+        if credential_taken:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_PASSKEY_TAKEN_DETAIL)
         db.refresh(factor)
         events.record(event_type="mfa.enroll", outcome="success", user_id=user.id, tenant_id=user.tenant_id, details={"factor": "passkey"})
         self._sync_preferred_factor_type(db, user, self._list_factors(db, user.id))
@@ -720,6 +740,11 @@ class MfaService:
         )
         if factors:
             default_factor_type = self._resolve_preferred_factor_type(user, factors)
+            # Abbruch-Erkennung (1.10): Ticket ohne erfolgreichen Faktor läuft ab → «abandoned»
+            mfa_incomplete.track(
+                ticket, user_id=user.id, tenant_id=user.tenant_id, factor="passkey" if default_factor_type == "webauthn" else default_factor_type,
+                risk_context=risk_context, ttl_seconds=_FLOW_TTL_SECONDS,
+            )
             return self._build_pending_login(
                 ticket=ticket,
                 user=user,
@@ -859,6 +884,7 @@ class MfaService:
         # nicht zwei Sessions.
         if self._redis().getdel(f"{_FLOW_PREFIX}{ticket}") is None:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "mfa_flow_expired", "message": "MFA-Vorgang ist abgelaufen"})
+        mfa_incomplete.completed(ticket)
         return context
 
     def verify_login_totp(self, db: Session, *, ticket: str, code: str) -> PendingLoginContext:
@@ -870,6 +896,7 @@ class MfaService:
         factors = self._list_factors(db, context.user.id, factor_type="totp")
         if not factors:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "totp_not_configured", "message": "Für dieses Konto ist kein TOTP-Faktor hinterlegt"})
+        replay = False
         for factor in factors:
             if not factor.secret_encrypted:
                 continue
@@ -882,6 +909,7 @@ class MfaService:
                 continue
             if not claim_totp_counter(db, factor.id, counter):
                 # Derselbe Code wurde gleichzeitig schon verwendet (SEC-AUTH-004): Replay
+                replay = True
                 break
             refund_factor_attempt(attempt)
             events.record(event_type="login.mfa.totp", outcome="success", user_id=context.user.id, tenant_id=context.user.tenant_id)
@@ -893,6 +921,12 @@ class MfaService:
             actor_user_id=context.user.id, details={"factor": "totp"},
         )
         events.record(event_type="login.mfa.totp", outcome="failure", user_id=context.user.id, tenant_id=context.user.tenant_id, details={"factor": "totp"})
+        if not replay:
+            # Doppelt abgeschickter richtiger Code ist kein «falscher Code» (zählt nicht zur Mail-Schwelle)
+            mfa_incomplete.failed(
+                ticket=ticket, user_id=context.user.id, tenant_id=context.user.tenant_id, reason="wrong_code", factor="totp",
+                risk_context=context.risk_context,
+            )
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "totp_invalid", "message": "Der TOTP-Code ist nicht gültig"})
 
     def start_login_passkey_assertion(
@@ -963,7 +997,7 @@ class MfaService:
         )
         attempt = consume_factor_attempt(context.user.id, kind="passkey")
         if factor is None or not factor.webauthn_public_key_pem:
-            self._passkey_failed(db, context.user, "unknown_credential")
+            self._passkey_failed(db, context, ticket, "unknown_credential")
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "passkey_unknown", "message": "Unbekannte Passkey-Anmeldung"})
         try:
             result = verify_assertion(
@@ -976,7 +1010,7 @@ class MfaService:
                 expected_credential_id=credential_id,
             )
         except WebauthnError as exc:
-            self._passkey_failed(db, context.user, "invalid_assertion")
+            self._passkey_failed(db, context, ticket, "invalid_assertion")
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "passkey_invalid", "message": str(exc)}) from exc
         factor.webauthn_sign_count = result.sign_count
         factor.last_used_at = datetime.now(UTC)
@@ -987,12 +1021,18 @@ class MfaService:
         events.record(event_type="login.mfa.passkey", outcome="success", user_id=context.user.id, tenant_id=context.user.tenant_id)
         return self._consume_login_ticket(db, ticket)
 
-    def _passkey_failed(self, db: Session, user: AppUser, reason: str) -> None:
+    def _passkey_failed(self, db: Session, context: PendingLoginContext, ticket: str, reason: str) -> None:
         """Passkey-Fehlschlag war nicht auditiert (SEC-AUTH-012)."""
         from app.services.audit_service import AuditService
 
+        user = context.user
+
         AuditService().log(db, action="user.passkey_failed", outcome="failure", tenant_id=user.tenant_id, actor_user_id=user.id, details={"reason": reason})
         events.record(event_type="login.mfa.passkey", outcome="failure", user_id=user.id, tenant_id=user.tenant_id, details={"reason": reason, "factor": "passkey"})
+        mfa_incomplete.failed(
+            ticket=ticket, user_id=user.id, tenant_id=user.tenant_id, reason="passkey_failed", factor="passkey",
+            risk_context=context.risk_context,
+        )
 
 
 def claim_totp_counter(db: Session, factor_id: int, counter: int) -> bool:

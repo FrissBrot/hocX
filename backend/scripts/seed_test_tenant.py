@@ -29,6 +29,7 @@ from starlette.datastructures import Headers
 
 from app.core.config import settings
 from app.core.db import SessionLocal
+from app.core.tenant_scope import bind_system_scope
 from app.core.secret_crypto import encrypt_secret
 from app.core.security import hash_password
 from app.core.storage import ABGABEBOX, get_object_store
@@ -469,6 +470,7 @@ def main() -> None:
         sys.exit(1)
 
     db = SessionLocal()
+    bind_system_scope(db, "script:seed_test_tenant")
     try:
         wipe_existing_tenant(db)
         db.commit()

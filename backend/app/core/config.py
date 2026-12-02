@@ -3,7 +3,7 @@ import secrets
 import sys
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, PrivateAttr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _INSECURE_DEFAULTS = {
@@ -21,7 +21,7 @@ def _load_file_secrets() -> None:
     """Resolve Docker-style VAR_FILE inputs without exposing values in Config.Env."""
     for variable in (
         "DATABASE_URL", "APP_DATABASE_URL", "AUTH_SECRET", "AUTH_SECRET_PREVIOUS", "ADMIN_AUTH_SECRET", "INITIAL_ADMIN_PASSWORD",
-        "STORAGE_CREDENTIALS_KEY", "LOCAL_S3_SECRET_KEY", "LOCAL_S3_ABGABEBOX_SECRET_KEY", "REDIS_PASSWORD",
+        "STORAGE_CREDENTIALS_KEY", "LOCAL_S3_SECRET_KEY", "LOCAL_S3_ABGABEBOX_SECRET_KEY", "LOCAL_S3_PHOTO_WORKER_SECRET_KEY", "REDIS_PASSWORD",
         "EXPORT_ENCRYPTION_KEY", "ADMIN_GATE_SECRET", "GEO_DATABASE_URL",
         # Datei-Import aus der Cloud (services/cloud_import, Plan 2026-11-21 §12.1)
         "CLOUD_IMPORT_TOKEN_KEY", "CLOUD_IMPORT_TOKEN_KEY_PREVIOUS", "CLOUD_IMPORT_MS_CLIENT_SECRET",
@@ -29,6 +29,9 @@ def _load_file_secrets() -> None:
         "CLOUD_IMPORT_DROPBOX_APP_SECRET",
         # Externe Quellen (services/connections, 1.7): gespeicherte eCamp-Zugänge
         "CONNECTIONS_SECRET_KEY", "CONNECTIONS_SECRET_KEY_PREVIOUS",
+        # Getrennt von ADMIN_AUTH_SECRET (Security-Audit 2026-11-28, M5/F-03): Datenschlüssel für
+        # secret_crypto, Schlüssel der Kamera-Kürzel und Übergangswert einer Admin-Secret-Rotation
+        "DATA_ENCRYPTION_KEY", "DATA_ENCRYPTION_KEY_PREVIOUS", "CAMERA_SERIAL_KEY", "ADMIN_AUTH_SECRET_PREVIOUS",
     ):
         file_variable = f"{variable}_FILE"
         if variable not in os.environ and (path := os.environ.get(file_variable)):
@@ -49,21 +52,30 @@ PRODUCTION_ENVIRONMENT_NAMES = frozenset({"production", "prod"})
 # storage-worker (Security-Audit 2026-11-28, F-02): spricht frei konfigurierbare S3-Endpunkte an;
 # seine Module nutzen weder Sitzungen noch secret_crypto - Zugangsdaten der Storage-Profile
 # verschlüsselt STORAGE_CREDENTIALS_KEY (objstore_client), nicht ADMIN_AUTH_SECRET.
+# migrate (Security-Audit 2026-11-28, M1): der kurzlebige Migrationsdienst braucht die Owner-URL und
+# die Rollenpasswörter, aber weder Sitzungen noch ADMIN_AUTH_SECRET (keine Migration verschlüsselt
+# damit; Storage-Profile in 0168 verschlüsselt STORAGE_CREDENTIALS_KEY).
 # claude-connector (1.8): Connector-Dienst für Claude, liest Vereinsdaten nur über eigene Tokens -
 # signiert keine Sessions und braucht kein secret_crypto.
-SECRETLESS_PROCESS_KINDS = frozenset({"document-worker", "storage-worker", "media-worker", "claude-connector"})
-# Prozesse ohne Anmeldesitzungen, die aber ADMIN_AUTH_SECRET für secret_crypto brauchen (z. B.
-# Passwörter der Vereinsexporte): bekommen nur für AUTH_SECRET einen Zufallswert - damit lassen
-# sich keine Session-Cookies signieren (job-worker verarbeitet nicht vertrauenswürdige Uploads).
-# backup-worker (F-02): braucht ADMIN_AUTH_SECRET (ntfy-Token der Alarme, Mandanten-Wiederherstellung
-# über tenant_export/-import mit secret_crypto), aber nie AUTH_SECRET.
-SESSIONLESS_PROCESS_KINDS = frozenset({"job-worker", "backup-worker"})
+# job-worker, backup-worker (1.9.1, M5/F-03): secret_crypto nutzt DATA_ENCRYPTION_KEY statt
+# ADMIN_AUTH_SECRET, die Kamera-Kürzel CAMERA_SERIAL_KEY - ADMIN_AUTH_SECRET signiert nur noch
+# Admin-Sitzungen und gehört allein ins Backend.
+SECRETLESS_PROCESS_KINDS = frozenset({"document-worker", "storage-worker", "media-worker", "claude-connector", "migrate", "job-worker", "backup-worker"})
+# Prozesse ohne Anmeldesitzungen, die aber ADMIN_AUTH_SECRET bräuchten: seit 1.9.1 keine mehr
+# (job-worker und backup-worker sind jetzt SECRETLESS, siehe oben). Mechanismus bleibt für Neues.
+SESSIONLESS_PROCESS_KINDS: frozenset[str] = frozenset()
+# Prozessarten ohne ADMIN_AUTH_SECRET, die trotzdem gespeicherte Geheimnisse ent- und verschlüsseln
+# (secret_crypto: SMTP-Passwort, ntfy-Token, Export-Passwörter, TOTP bei der
+# Mandanten-Wiederherstellung) bzw. Kamera-Kürzel rechnen: sie behalten DATA_ENCRYPTION_KEY[_PREVIOUS]
+# und CAMERA_SERIAL_KEY. migrate nur für die Umschlüsselung (secret_rotation_cli rekey-data).
+DATA_KEY_PROCESS_KINDS = frozenset({"job-worker", "backup-worker", "migrate"})
 # Worker, die über app/core/db.py als eingeschränkte Rolle hocx_app arbeiten und deren Prozessart
 # nur der jeweilige Dienst setzt: in Produktion ist APP_DATABASE_URL für sie Pflicht (Security-Audit
 # 2026-11-28, A-02 - sonst fiele db.py still auf die Owner-URL zurück und die Row-Level-Security
-# wäre wirkungslos). Nicht dabei: «backend» (dieselbe Prozessart haben alembic, admin_cli und
-# maintenance_cli, die ohne die Variable laufen dürfen - das Backend prüft beim Start in
-# app/core/db_role_guard.py) und «backup-worker» (braucht die Owner-Rolle für Dump und Restore).
+# wäre wirkungslos). Nicht dabei: «backend» (dieselbe Prozessart haben admin_cli, maintenance_cli
+# und ausserhalb des Release-Stacks alembic, die ohne die Variable laufen dürfen - das Backend prüft
+# beim Start in app/core/db_role_guard.py), «migrate» (Migrationsdienst, nur Owner-URL) und
+# «backup-worker» (braucht die Owner-Rolle für Dump und Restore).
 APP_ROLE_WORKER_KINDS = frozenset({"storage-worker", "document-worker", "job-worker", "media-worker", "claude-connector"})
 
 
@@ -79,7 +91,9 @@ class Settings(BaseSettings):
     environment: str = Field(default="production", validation_alias="HOCX_ENVIRONMENT")
     # Art des Prozesses (backend, document-worker, ...), siehe SECRETLESS_PROCESS_KINDS.
     process_kind: str = Field(default="backend", validation_alias="HOCX_PROCESS_KIND")
-    # Admin/migration connection (superuser role) - used by alembic (see alembic/env.py).
+    # Admin/migration connection (superuser role) - used by alembic (see alembic/env.py). Im
+    # Release-Stack hat sie nur der Einmal-Dienst migrate (und der backup-worker für Dump/Restore),
+    # nie das laufende Backend (Security-Audit 2026-11-28, M1).
     database_url: str = "postgresql+psycopg://hocx:hocx@db:5432/hocx"
     # Runtime connection for the FastAPI app itself, using the least-privilege
     # 'hocx_app' role (see alembic/versions/0070_restrict_app_db_role.py) instead of the
@@ -114,6 +128,9 @@ class Settings(BaseSettings):
     router_prefix: str = "hocx"
     traefik_middleware_prefix: str = ""
     traefik_dynamic_config_dir: str = "/app/traefik_dynamic"
+    # Host-eigene Dateien im Dateiprovider-Verzeichnis, die der Betreiber freigegeben hat (wie
+    # scripts/lib/traefik_checks.sh); für die Prüfung traefik_files in /admin/system (E-06).
+    traefik_host_dynamic_files: str = ""
     domain_health_check_interval_minutes: int = 30
     abgabebox_rescan_interval_minutes: int = 15
     # Shared by the three internal upload paths (protocol image, gallery upload, word
@@ -309,6 +326,17 @@ class Settings(BaseSettings):
     auth_alert_blocks_per_hour: int = 10
     auth_alert_cross_tenant: int = 3
     auth_alert_redis_memory_ratio: float = 0.7
+    # Erkennung nach der Anmeldung (1.9.1, Audit D-01/D-05): abgelehnte Zugriffe (403/404) eines
+    # angemeldeten Kontos in 10 min bzw. fehlgeschlagene Step-up-Bestätigungen eines Kontos in 15 min
+    auth_alert_authz_denials: int = 30
+    auth_alert_stepup_failures: int = 5
+    # Plattform-Admin ohne Passkey (1.9.1, Audit B-02): so lange nach Anlage bzw. Freigabe darf das
+    # Konto den ersten Passkey im Login selbst einrichten; danach nur nach neuer Freigabe (admin_cli)
+    admin_passkey_setup_hours: int = 72
+    # Alarmkanal (1.9.1, Audit D-02): Lebenszeichen per ntfy, wenn so viele Tage nichts gesendet
+    # wurde (0 = aus); Warnung, wenn ein Status-Token gesetzt ist, aber so lange nicht abgefragt wurde
+    alert_heartbeat_days: int = 7
+    alert_status_poll_max_minutes: int = 15
     # Prüfung neuer Passwörter auf bekannte Leaks (SEC-AUTH-015, app/core/password_leak.py):
     # "on" = HIBP-Range-API (k-Anonymität, nur 5 Hex-Zeichen des SHA-1 gehen raus), Rückfall auf die
     # lokale Liste; "local-only" = nur die lokale Liste im Image; "off" = keine Leak-Prüfung.
@@ -341,6 +369,19 @@ class Settings(BaseSettings):
     geo_database_url: str = ""
 
     admin_auth_secret: str = "hocx-local-dev-admin-secret"
+    # Rotation (RUNBOOK «Secrets rotieren»): bisheriger Wert, Admin-Sitzungen damit bleiben bis
+    # ADMIN_SESSION_TTL_HOURS gültig. Leer = keine Rotation im Gang.
+    admin_auth_secret_previous: str = ""
+    # Schlüssel für gespeicherte Geheimnisse (app/core/secret_crypto.py, Security-Audit M5/F-03):
+    # Fernet-Schlüssel (urlsafe-Base64, 32 Byte). Unabhängig von ADMIN_AUTH_SECRET rotierbar
+    # (_PREVIOUS + secret_rotation_cli rekey-data). Leer: aus ADMIN_AUTH_SECRET abgeleitet wie bis
+    # 1.9.0 (nur wo dieser Wert echt vorliegt; env_migrate.sh schreibt beim Update genau diesen
+    # abgeleiteten Wert in die .env, damit nichts umgeschlüsselt werden muss).
+    data_encryption_key: str = ""
+    data_encryption_key_previous: str = ""
+    # Schlüssel der Kamera-Kürzel (services/camera_serial.py): 64 Hex-Zeichen (HKDF-PRK). Leer: aus
+    # ADMIN_AUTH_SECRET abgeleitet wie bis 1.9.0 (gleiche Kürzel).
+    camera_serial_key: str = ""
     admin_session_cookie: str = "hocx_admin_session"
     admin_session_ttl_hours: int = 12
     # Nachweis «kam über den Admin-Entrypoint» (SEC-AUTH-001, app/core/admin_gate.py): Traefik setzt
@@ -497,6 +538,12 @@ class Settings(BaseSettings):
     # Proxys, deren X-Forwarded-For ausgewertet wird (Traefik im Compose-Netz), siehe
     # app/core/client_ip.py.
     trusted_proxy_cidrs: str = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8,::1/128,fc00::/7"
+    # Enger als die Netzbereiche (M16/E-03): Namen der Proxys im Compose-Netz (Release: traefik).
+    # Gesetzt, zählen nur deren aufgelöste Adressen; leer = trusted_proxy_cidrs (Entwicklung, E2E).
+    trusted_proxy_hosts: str = ""
+    # Netz parser-egress im Release-Stack intern (Standard): Dokument-, Foto- und Video-Worker ohne
+    # Internet. Nur für die Prüfung parser_network (externes S3-Profil braucht eine Route).
+    parser_network_internal: bool = True
 
     # --- Objektspeicher (docs-site/docs/technik/storage/architektur.md) ---------------------------------------
     # Schlüssel für die Verschlüsselung der S3-Zugangsdaten in storage_profile. Gemeinsam mit
@@ -518,6 +565,10 @@ class Settings(BaseSettings):
     local_s3_secret_key: str = ""
     local_s3_abgabebox_access_key: str = ""
     local_s3_abgabebox_secret_key: str = ""
+    # Nur-Lese-Schlüssel des Foto-Workers auf den Haupt-Bucket (Security-Audit M21/F-04). Leer =
+    # der Foto-Worker nutzt wie bisher den Hauptschlüssel (Warnung im Adminportal).
+    local_s3_photo_worker_access_key: str = ""
+    local_s3_photo_worker_secret_key: str = ""
     # Wie lange eine abgelöste Speichergeneration nach einem Cutover garantiert erhalten bleibt.
     storage_fallback_days: int = 14
     # Lokaler Arbeitsbereich für materialisierte Vorlagen-Snapshots und temporäre Kopien.
@@ -591,6 +642,8 @@ class Settings(BaseSettings):
     claude_access_cleanup_interval_minutes: int = 60
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # True, wenn DATA_ENCRYPTION_KEY aus ADMIN_AUTH_SECRET abgeleitet wurde (_resolve_data_keys)
+    _data_key_derived: bool = PrivateAttr(default=False)
 
     @property
     def extra_cors_origin_set(self) -> set[str]:
@@ -604,7 +657,35 @@ class Settings(BaseSettings):
     def is_sessionless_process(self) -> bool:
         return self.is_secretless_process or self.process_kind.strip().lower() in SESSIONLESS_PROCESS_KINDS
 
+    @property
+    def normalized_process_kind(self) -> str:
+        return self.process_kind.strip().lower()
+
+    @property
+    def uses_data_keys(self) -> bool:
+        """Prozess darf gespeicherte Geheimnisse ent-/verschlüsseln (Backend und DATA_KEY_PROCESS_KINDS)."""
+        return not self.is_secretless_process or self.normalized_process_kind in DATA_KEY_PROCESS_KINDS
+
+    def _admin_secret_is_genuine(self) -> bool:
+        return self.admin_auth_secret not in _INSECURE_DEFAULTS and len(self.admin_auth_secret) >= 32
+
+    def _resolve_data_keys(self) -> None:
+        """Rückfall ohne DATA_ENCRYPTION_KEY/CAMERA_SERIAL_KEY (Quellcode-Instanz, Tests, .env vor
+        1.9.1): dieselben Schlüssel wie bis 1.9.0 aus ADMIN_AUTH_SECRET ableiten - nur, wenn der Wert
+        echt ist (nie aus dem Entwicklungs-Default) und nicht im Migrationsdienst, dem deploy.sh für
+        alte Images Wegwerfwerte durchreicht."""
+        if self.normalized_process_kind == "migrate" or not self._admin_secret_is_genuine():
+            return
+        from app.core.data_keys import legacy_camera_serial_key, legacy_data_encryption_key
+
+        if not self.data_encryption_key.strip():
+            self.data_encryption_key = legacy_data_encryption_key(self.admin_auth_secret)
+            self._data_key_derived = True
+        if not self.camera_serial_key.strip():
+            self.camera_serial_key = legacy_camera_serial_key(self.admin_auth_secret)
+
     def apply_process_kind(self) -> None:
+        self._resolve_data_keys()
         if self.is_sessionless_process:
             self.auth_secret = secrets.token_hex(32)
             self.auth_secret_previous = ""
@@ -621,6 +702,12 @@ class Settings(BaseSettings):
                 ).hexdigest()
         if self.is_secretless_process:
             self.admin_auth_secret = secrets.token_hex(32)
+            self.admin_auth_secret_previous = ""
+        if not self.uses_data_keys:
+            # Least Privilege: auch wenn die Umgebung sie enthält (Quellcode-Instanz mit env_file)
+            self.data_encryption_key = ""
+            self.data_encryption_key_previous = ""
+            self.camera_serial_key = ""
 
     def validate_for_production(self) -> None:
         # Prozesse ohne Sitzungen bekommen ihre Werte aus apply_process_kind, nicht aus der Konfiguration.
@@ -643,6 +730,38 @@ class Settings(BaseSettings):
                 file=sys.stderr,
             )
             sys.exit(1)
+        if self.admin_auth_secret_previous and (
+            self.admin_auth_secret_previous in _INSECURE_DEFAULTS or len(self.admin_auth_secret_previous) < 32
+        ):
+            print("FATAL: ADMIN_AUTH_SECRET_PREVIOUS must be empty or a random value of at least 32 characters.", file=sys.stderr)
+            sys.exit(1)
+        if self.uses_data_keys:
+            from app.core.data_keys import valid_camera_serial_key, valid_data_encryption_key
+
+            if not self.data_encryption_key.strip() and self.normalized_process_kind != "migrate":
+                print(
+                    "FATAL: DATA_ENCRYPTION_KEY is not set (key for stored secrets, app/core/secret_crypto.py). "
+                    "Run scripts/deploy.sh (scripts/lib/env_migrate.sh creates it).",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
+            for name, value in (
+                ("DATA_ENCRYPTION_KEY", self.data_encryption_key),
+                ("DATA_ENCRYPTION_KEY_PREVIOUS", self.data_encryption_key_previous),
+            ):
+                if value.strip() and not valid_data_encryption_key(value.strip()):
+                    print(f"FATAL: {name} must be a Fernet key (urlsafe base64, 32 bytes).", file=sys.stderr)
+                    sys.exit(1)
+            if self.camera_serial_key.strip() and not valid_camera_serial_key(self.camera_serial_key.strip()):
+                print("FATAL: CAMERA_SERIAL_KEY must be 64 hex characters.", file=sys.stderr)
+                sys.exit(1)
+            if self.is_production and self._data_key_derived and not self.is_secretless_process:
+                print(
+                    "WARNING: DATA_ENCRYPTION_KEY is not set and was derived from ADMIN_AUTH_SECRET - rotating "
+                    "ADMIN_AUTH_SECRET would make stored secrets unreadable. Run scripts/deploy.sh "
+                    "(scripts/lib/env_migrate.sh writes the key to .env).",
+                    file=sys.stderr,
+                )
         if self.local_s3_access_key and (
             self.storage_credentials_key in _INSECURE_DEFAULTS or len(self.storage_credentials_key) < 32
         ):

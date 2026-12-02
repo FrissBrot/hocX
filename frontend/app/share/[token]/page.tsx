@@ -22,5 +22,5 @@ export default async function PublicSharePage({ params }: { params: Promise<{ to
     );
   }
 
-  return <PublicShareGallery share={share} />;
+  return <PublicShareGallery share={share} token={token} />;
 }

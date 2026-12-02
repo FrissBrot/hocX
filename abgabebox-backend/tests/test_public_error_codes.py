@@ -39,7 +39,7 @@ def _prepare_upload(monkeypatch, *, max_files=None, already=0):
     monkeypatch.setattr(public.repository, "latest_status_by_element", lambda *a, **k: {})
     monkeypatch.setattr(public.repository, "count_files_by_element", lambda *a, **k: {
         public.repository.element_key({"event_id": 1, "list_entry_id": None}): already})
-    monkeypatch.setattr(public, "save_to_quarantine", lambda db, content, **k: ("quarantine/x", hashlib.sha256(content).hexdigest()))
+    monkeypatch.setattr(public, "save_to_quarantine", lambda db, content, **k: ("quarantine/x", hashlib.sha256(content.read_bytes()).hexdigest()))
     monkeypatch.setattr(public, "move_from_quarantine", lambda *a: "x")
     monkeypatch.setattr(public.repository, "insert_full_upload", lambda *a, **k: None)
     # Jedes Bild gilt als ähnlich zu einem bereits hochgeladenen.
@@ -49,7 +49,7 @@ def _prepare_upload(monkeypatch, *, max_files=None, already=0):
     async def clean(items, **kwargs):
         return ["clean"] * len(items)
 
-    monkeypatch.setattr(public.scanner, "scan_many", clean)
+    monkeypatch.setattr(public, "_scan_files", clean)
 
 
 def _run_upload(files):

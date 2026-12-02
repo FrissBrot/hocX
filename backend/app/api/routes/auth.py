@@ -6,12 +6,13 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.client_ip import client_ip, rate_limit_source
-from app.core.db import SessionLocal, get_db
+from app.core.db import SessionLocal, get_db, system_scope_dependency
 from app.core.error_log import record_system_error
 from app.core.origin_guard import origin_hostname
 from app.core.rate_limit import enforce_rate_limit, within_limit
 from app.auth_security import devices
 from app.core.security import CurrentUser, get_current_user, get_optional_current_user
+from app.core.tenant_scope import bind_system_scope
 from app.schemas.mfa import (
     EmailChallengeVerifyRequest,
     LoginResponse,
@@ -31,6 +32,7 @@ from app.notifications import account as account_links
 from app.schemas.notifications import (
     AccountLinkComplete,
     AccountLinkCompleteRead,
+    AccountLinkConfirmRead,
     AccountLinkPreviewRead,
     AccountLinkToken,
     PasswordResetAvailableRead,
@@ -44,7 +46,9 @@ from app.services.auth_service import AuthService
 from app.services.step_up_service import StepUpService
 from app.services.tenant_service import build_tenant_profile_image_url
 
-router = APIRouter()
+# Anmeldung arbeitet vor der Mandantenbindung (E-Mail plattformweit, Domain → Mandant): ausdrücklicher
+# Systemkontext (M8). Eine gültige Sitzung bindet danach den Mandanten (get_optional_current_user), der vorgeht.
+router = APIRouter(dependencies=[Depends(system_scope_dependency("auth"))])
 service = AuthService()
 step_up_service = StepUpService()
 
@@ -320,6 +324,7 @@ def _issue_password_reset(email: str) -> None:
     """Läuft nach der Antwort (BackgroundTasks) mit eigener Session: so verrät auch die Antwortzeit
     nicht, ob es das Konto gibt."""
     with SessionLocal() as db:
+        bind_system_scope(db, "auth:password_reset")
         try:
             account_links.request_password_reset(db, email)
         except Exception as exc:  # noqa: BLE001 - ausserhalb des Requests: selbst ins Fehlerprotokoll
@@ -339,6 +344,7 @@ def _issue_password_reset_from_known_device(email: str, device_id: str) -> None:
     PASSWORD_RESET_DEVICE_LIMIT-mal pro Stunde je Gerät. Läuft wie dort erst nach der Antwort -
     Kontosuche und Geräteprüfung verraten so weder über Antwort noch Zeit etwas."""
     with SessionLocal() as db:
+        bind_system_scope(db, "auth:password_reset")
         try:
             user = account_links.password_reset_account(db, email)
             device = devices.known_device(db, user.id, device_id) if user is not None else None
@@ -409,6 +415,16 @@ def account_link_preview(payload: AccountLinkToken, request: Request, db: Sessio
     if preview is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "link_invalid", "message": "Der Link ist ungültig oder abgelaufen."})
     return AccountLinkPreviewRead(**preview)
+
+
+@router.post("/account-link/confirm", response_model=AccountLinkConfirmRead)
+def account_link_confirm(payload: AccountLinkToken, request: Request, db: Session = Depends(get_db)):
+    """Neue Login-Adresse bzw. von der Verwaltung eingerichteten Login bestätigen (1.10). Token nur im
+    Body (Link mit Fragment). Erst hier wird geprüft, ob die Adresse frei ist; ein Konflikt geht nur
+    an die bestätigende Person (409 ``login_email_unavailable``). Keine Session."""
+    enforce_rate_limit(f"account-link-ip:{_source(request)}", limit=30, period_seconds=15 * 60)
+    purpose, user = account_links.confirm(db, payload.token)
+    return AccountLinkConfirmRead(purpose=purpose, email=user.email)
 
 
 @router.post("/account-link/complete", response_model=AccountLinkCompleteRead)

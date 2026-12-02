@@ -25,9 +25,10 @@ def test_foreign_key_indexes_exist(db):
 
 def test_role_timeouts_are_set_and_restore_sets_the_same(db):
     migration = _migration()
-    # hocx_geo kam erst mit 0260_photo_places dazu (setzt dort denselben Timeout); die übrigen
-    # Rollen stellt die Wiederherstellung wie 0135 ein
-    assert migration.ROLE_SETTINGS == {role: value for role, value in APP_ROLE_SETTINGS.items() if role != "hocx_geo"}
+    # hocx_geo kam erst mit 0260_photo_places dazu, hocx_connector mit 0371 (setzen dort dieselben
+    # Timeouts); die übrigen Rollen stellt die Wiederherstellung wie 0135 ein
+    later = {"hocx_geo", "hocx_connector"}
+    assert migration.ROLE_SETTINGS == {role: value for role, value in APP_ROLE_SETTINGS.items() if role not in later}
     for role, settings in APP_ROLE_SETTINGS.items():
         config = db.scalar(text("SELECT rolconfig FROM pg_roles WHERE rolname = :role"), {"role": role}) or []
         for name, value in settings.items():

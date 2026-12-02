@@ -275,6 +275,7 @@ def _apply_credentials(profile: StorageProfile, values: dict[str, Any]) -> bool:
     for field, column in (
         ("access_key", "access_key_enc"), ("secret_key", "secret_key_enc"),
         ("restricted_access_key", "restricted_access_key_enc"), ("restricted_secret_key", "restricted_secret_key_enc"),
+        ("readonly_access_key", "readonly_access_key_enc"), ("readonly_secret_key", "readonly_secret_key_enc"),
     ):
         if field not in values or values[field] is None:
             continue  # nicht mitgeschickt = unverändert lassen
@@ -292,6 +293,8 @@ def create_profile(db: Session, values: dict[str, Any], *, actor_email: str | No
         raise StorageProfileError("Access Key und Secret Key sind erforderlich")
     if bool(values.get("restricted_access_key")) != bool(values.get("restricted_secret_key")):
         raise StorageProfileError("Eingeschränkte Zugangsdaten nur vollständig (Key und Secret) angeben")
+    if bool(values.get("readonly_access_key")) != bool(values.get("readonly_secret_key")):
+        raise StorageProfileError("Nur-Lese-Zugangsdaten nur vollständig (Key und Secret) angeben")
     name = (values.get("name") or "").strip()
     if not name or len(name) > 120:
         raise StorageProfileError("Anzeigename fehlt oder ist zu lang")
@@ -368,6 +371,10 @@ def update_profile(db: Session, profile: StorageProfile, values: dict[str, Any],
     if location_change or any(values.get(key) is not None for key in ("data_location", "transfer_basis", "location_confirmed")):
         _apply_location(profile, values, actor_email=actor_email)
     credentials_changed = _apply_credentials(profile, values)
+    for prefix, label in (("restricted", "Eingeschränkte"), ("readonly", "Nur-Lese")):
+        # Endzustand prüfen: Key und Secret nur gemeinsam (sonst bekäme der Dienst ein halbes Paar)
+        if bool(getattr(profile, f"{prefix}_access_key_enc")) != bool(getattr(profile, f"{prefix}_secret_key_enc")):
+            raise StorageProfileError(f"{label} Zugangsdaten nur vollständig (Key und Secret) angeben")
     if location_change or credentials_changed or encryption_changed or "tls_verify" in values or "ca_bundle_pem" in values:
         profile.config_version += 1
         # Neue Zugangsdaten/Orte gelten erst nach einem erneuten erfolgreichen Test.
@@ -458,6 +465,7 @@ def run_connection_test(db: Session, profile: StorageProfile) -> dict[str, Any]:
         _logger.warning("Verbindungstest für Profil %s fehlgeschlagen", profile.id, exc_info=True)
         result["error"] = _sanitize(exc)
     result["restricted_credentials"] = bool(profile.restricted_access_key_enc)
+    result["readonly_credentials"] = bool(profile.readonly_access_key_enc)
     profile.last_test_at = datetime.now(UTC)
     profile.last_test_ok = bool(result["ok"])
     profile.last_test_error = result["error"]
@@ -473,6 +481,9 @@ def _local_credentials() -> tuple[tuple[str, str | None], ...]:
         ("access_key_enc", settings.local_s3_access_key), ("secret_key_enc", settings.local_s3_secret_key),
         ("restricted_access_key_enc", settings.local_s3_abgabebox_access_key or None),
         ("restricted_secret_key_enc", settings.local_s3_abgabebox_secret_key or None),
+        # Nur-Lese-Schlüssel des Foto-Workers (Security-Audit M21/F-04, garage-init legt ihn an)
+        ("readonly_access_key_enc", settings.local_s3_photo_worker_access_key or None),
+        ("readonly_secret_key_enc", settings.local_s3_photo_worker_secret_key or None),
     )
 
 

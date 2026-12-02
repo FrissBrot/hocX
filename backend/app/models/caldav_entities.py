@@ -1,6 +1,6 @@
-"""Pendenzen in Apple Erinnerungen & Co. (CalDAV, Migration 0350_calendar_tags_caldav).
+"""Termine und Pendenzen in Kalender-Apps (CalDAV, Migrationen 0350_calendar_tags_caldav, 0475_caldav_events).
 
-Eine Verbindung je Gerät: eigene Liste, eigener Benutzername, eigenes App-Passwort (nur als
+Eine Verbindung je Gerät: Sammlungen «Termine» und/oder «Pendenzen», eigener Benutzername, eigenes App-Passwort (nur als
 SHA-256-Hash). Geschrieben nur über ``app/services/caldav``."""
 from __future__ import annotations
 
@@ -22,6 +22,9 @@ class CalDavConnection(Base):
         CheckConstraint("length(btrim(name)) BETWEEN 1 AND 80", name="ck_caldav_connection_name"),
         CheckConstraint("length(btrim(list_name)) BETWEEN 1 AND 120", name="ck_caldav_connection_list_name"),
         CheckConstraint("todo_scope IN ('mine', 'all')", name="ck_caldav_connection_todo_scope"),
+        CheckConstraint("include_events OR include_todos", name="ck_caldav_connection_collections"),
+        CheckConstraint("event_list_name IS NULL OR length(btrim(event_list_name)) BETWEEN 1 AND 120", name="ck_caldav_connection_event_list_name"),
+        CheckConstraint("jsonb_typeof(event_filter_tags) = 'array' AND jsonb_array_length(event_filter_tags) <= 20", name="ck_caldav_connection_event_filter_tags"),
         Index("idx_caldav_connection_tenant", "tenant_id"),
         Index("idx_caldav_connection_user", "user_id"),
     )
@@ -44,6 +47,14 @@ class CalDavConnection(Base):
     allow_complete: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     # Letzter Stand für sync-collection (RFC 6578): {"token": str, "members": {uid: etag}}
     sync_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # 1.10 (Migration 0475): Sammlung «Termine» (VEVENT, nur lesend) neben «Pendenzen».
+    # Mindestens eine von beiden; Bestandsgeräte: nur Pendenzen.
+    include_events: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    include_todos: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
+    event_list_name: Mapped[str | None] = mapped_column(Text)
+    event_filter_tags: Mapped[list[str]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)
+    include_holidays: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    event_sync_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     last_accessed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Grobe Client-Familie für «Verbindung erkannt» (apple/davx5/thunderbird/other), kein User-Agent
     last_client: Mapped[str | None] = mapped_column(Text)

@@ -838,6 +838,13 @@ input[type="file"] {
   cursor: pointer;
 }
 
+/* Hinweis bei ausgewählten Videos (1.10): lange Übertragung auf langsamer Leitung */
+.upload-video-hint {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
 .upload-privacy-note {
   margin: var(--space-2) 0 var(--space-3);
   font-size: var(--text-xs);

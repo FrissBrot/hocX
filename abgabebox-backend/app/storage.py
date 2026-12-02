@@ -73,13 +73,23 @@ def move_from_quarantine(db: Session, quarantine_rel_path: str) -> str:
     return target
 
 
-def save_to_quarantine(db: Session, content: bytes, *, tenant_id: int, assignment_id: int, suffix: str) -> tuple[str, str]:
+def save_to_quarantine(
+    db: Session, source: bytes | Path, *, tenant_id: int, assignment_id: int, suffix: str, sha256: str | None = None
+) -> tuple[str, str]:
     """Save file to quarantine. Returns (key, checksum_sha256).
+
+    ``source`` ist normalerweise die Datei im Upload-Staging auf der Platte (1.10: Datei für Datei
+    gestreamt, Videos bis 1 GiB ohne Kopie im Speicher oder im RAM-/tmp); Bytes nur für Tests.
 
     Quarantine keys look like: quarantine/tenant-1/assignment-2/<uuid>.pdf - the main backend
     reaches them through the same namespace when rescanning."""
     key = _key("quarantine", f"tenant-{tenant_id}", f"assignment-{assignment_id}", suffix=suffix)
-    info = get_store().put_bytes(db, NAMESPACE, key, content)
+    if isinstance(source, (bytes, bytearray)):
+        info = get_store().put_bytes(db, NAMESPACE, key, bytes(source))
+    elif sha256 is not None:
+        info = get_store().put_large_file(db, NAMESPACE, key, Path(source), sha256=sha256)
+    else:
+        info = get_store().put_file(db, NAMESPACE, key, Path(source))
     return key, info.sha256 or ""
 
 

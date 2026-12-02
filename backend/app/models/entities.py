@@ -162,6 +162,10 @@ class TenantDomain(Base, TimestampMixin):
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     is_healthy: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Prüf-Job (0443): Ablauf des ausgelieferten Zertifikats (TLS-Handshake, nie acme.json) und
+    # Ergebnis der letzten Prüfung (erwartete/gefundene IPs, Fehlercode) für den Admin-Drawer.
+    cert_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_check_detail: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class Feature(Base):
@@ -472,6 +476,9 @@ class PlatformAdmin(Base, TimestampMixin, UpdatedAtMixin):
     password_breached_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_breach_check_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     breach_check_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Frist für die Ersteinrichtung des Passkeys im Login (Migration 0390, Audit B-02): NULL = ab
+    # created_at + ADMIN_PASSKEY_SETUP_HOURS. Neu gesetzt von admin_cli reset-passkeys/allow-passkey-setup.
+    passkey_setup_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class GroupEntity(Base, TimestampMixin, UpdatedAtMixin):
@@ -2203,6 +2210,7 @@ class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin):
         ),
         CheckConstraint("max_files_per_element IS NULL OR max_files_per_element >= 1", name="ck_submission_assignment_max_files"),
         CheckConstraint("max_file_size_mb >= 1", name="ck_submission_assignment_max_size"),
+        CheckConstraint("max_video_size_mb IS NULL OR max_video_size_mb BETWEEN 1 AND 1024", name="ck_submission_assignment_max_video_size"),
         CheckConstraint("sort_order IN ('alphabetical', 'date', 'proximity')", name="ck_submission_assignment_sort_order"),
         CheckConstraint("auto_close IN ('never', 'first_upload', 'max_files')", name="ck_submission_assignment_auto_close"),
         Index("idx_submission_assignment_tenant_active", "tenant_id", "is_active"),
@@ -2232,6 +2240,9 @@ class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin):
     allowed_file_types: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)
     max_files_per_element: Mapped[int | None] = mapped_column(Integer, server_default=text("5"))
     max_file_size_mb: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("20"))
+    # Eigene Grenze für Videos (.mp4/.m4v/.mov), bis zur Galerie-Grenze 1 GiB (Migration 0410).
+    # NULL = die öffentliche Abgabebox nimmt keine Videos an (Bestand vor 1.10: erst auf Wunsch)
+    max_video_size_mb: Mapped[int | None] = mapped_column(Integer, server_default=text("1024"), default=1024)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"))
     sort_order: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'date'"))
     # Element nach einer Abgabe ueber die Abgabebox automatisch schliessen: 'never',
@@ -2495,6 +2506,8 @@ class SystemErrorLog(Base):
     error_message: Mapped[str] = mapped_column(Text, nullable=False)
     traceback: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+    # Fehlergruppe (0441): Hash aus Typ + normalisierter Route, gesetzt vom Datenbank-Trigger.
+    fingerprint: Mapped[str | None] = mapped_column(Text)
 
 
 
@@ -2623,6 +2636,8 @@ class PlatformNotificationSettings(Base):
     reminder_hours: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("6"))
     status_token_hash: Mapped[str | None] = mapped_column(Text)
     status_token_encrypted: Mapped[str | None] = mapped_column(Text)
+    # Letzte Abfrage des Statusendpunkts mit gültigem Token (Migration 0390, Check alert_channel)
+    status_polled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_send_error: Mapped[str | None] = mapped_column(Text)
     last_send_error_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -2760,12 +2775,15 @@ class ContextVisibility(Base):
 
 
 class AccountToken(Base):
-    """Einmal-Link für «Passwort vergessen» und Einladungen (Migration 0171). Nur der SHA-256-Hash
+    """Einmal-Link für «Passwort vergessen» und Einladungen (Migration 0171), seit 1.10 auch
+    Bestätigung einer neuen Login-Adresse (``email_change``, Adresse in ``new_email``) und eines von
+    der Verwaltung eingerichteten Logins (``login_confirm``, Migration 0450). Nur der SHA-256-Hash
     wird gespeichert; das Token entsteht erst beim Versand (notifications/account.py)."""
 
     __tablename__ = "account_token"
     __table_args__ = (
-        CheckConstraint("purpose IN ('password_reset', 'invite')", name="ck_account_token_purpose"),
+        CheckConstraint("purpose IN ('password_reset', 'invite', 'email_change', 'login_confirm')", name="ck_account_token_purpose"),
+        CheckConstraint("(purpose = 'email_change') = (new_email IS NOT NULL AND new_email <> '')", name="ck_account_token_new_email"),
         UniqueConstraint("token_hash", name="uq_account_token_hash"),
         Index("idx_account_token_tenant", "tenant_id"),
         Index("idx_account_token_open", "user_id", "purpose", postgresql_where=text("used_at IS NULL AND revoked_at IS NULL")),
@@ -2776,6 +2794,9 @@ class AccountToken(Base):
     user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="CASCADE"), nullable=False)
     purpose: Mapped[str] = mapped_column(Text, nullable=False)
     token_hash: Mapped[str | None] = mapped_column(Text)
+    new_email: Mapped[str | None] = mapped_column(Text)
+    # Adresse, an die der Link beim Versand ging (0450); Einlösen nur, solange sie noch gilt
+    sent_to: Mapped[str | None] = mapped_column(Text)
     created_by_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

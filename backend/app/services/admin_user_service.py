@@ -4,7 +4,7 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.schemas.admin import AdminUserPage, AdminUserRead, PlatformAdminCreate, PlatformAdminRead, PlatformAdminUpdate
@@ -12,7 +12,7 @@ from app.schemas.user import UserCreate, UserRead, UserUpdate
 from app.services.user_service import UserService
 from app.core.password_policy import ensure_password_acceptable
 from app.core.security import hash_password
-from app.models import PlatformAdmin
+from app.models import PlatformAdmin, UserMfaFactor
 
 
 def build_admin_user_rows(
@@ -113,7 +113,7 @@ class AdminUserService:
         # idx_account_token_open (user_id, purpose) WHERE used_at IS NULL AND revoked_at IS NULL
         invited = set(db.scalars(
             text(
-                "SELECT DISTINCT user_id FROM account_token WHERE user_id = ANY(:ids) AND purpose = 'invite' "
+                "SELECT DISTINCT user_id FROM account_token WHERE user_id = ANY(:ids) AND purpose IN ('invite', 'login_confirm') "
                 "AND used_at IS NULL AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())"
             ),
             {"ids": ids},
@@ -129,6 +129,12 @@ class AdminUserService:
     def update_user(self, db: Session, user_id: int, payload: UserUpdate) -> UserRead | None:
         return self.user_service.admin_update_user(db, user_id, payload)
 
+
+
+def _has_passkey(db: Session, admin_id: int) -> bool:
+    return db.scalar(
+        select(UserMfaFactor.id).where(UserMfaFactor.platform_admin_id == admin_id, UserMfaFactor.factor_type == "webauthn").limit(1)
+    ) is not None
 
 
 class PlatformAdminService:
@@ -180,12 +186,16 @@ class PlatformAdminService:
     def create_admin(self, db: Session, payload: PlatformAdminCreate) -> PlatformAdminRead:
         # Dieselbe Passwortregel wie für Konten, inkl. Leak-Prüfung (SEC-AUTH-015)
         ensure_password_acceptable(payload.password, personal=(payload.email, payload.display_name))
+        from app.services.admin_mfa_service import default_passkey_setup_until
+
         admin = PlatformAdmin(
             email=payload.email,
             display_name=payload.display_name,
             password_hash=hash_password(payload.password),
             is_active=payload.is_active,
             role=payload.role,
+            # Frist für die Ersteinrichtung des Passkeys (Audit B-02): die Person meldet sich rasch an
+            passkey_setup_until=default_passkey_setup_until(),
         )
         db.add(admin)
         db.commit()
@@ -193,36 +203,69 @@ class PlatformAdminService:
         return self._read_model(admin)
 
     def update_admin(self, db: Session, admin_id: int, payload: PlatformAdminUpdate, *, current_admin_id: int) -> PlatformAdminRead | None:
-        admin = db.get(PlatformAdmin, admin_id)
+        # Passwort vor der Sperre prüfen und hashen (Leak-Prüfung per HTTP, PBKDF2): die Sperre
+        # aller Admin-Zeilen soll Logins nicht so lange aufhalten
+        new_hash = None
+        if payload.password:
+            target = db.get(PlatformAdmin, admin_id)
+            if target is None:
+                return None
+            ensure_password_acceptable(payload.password, personal=(target.email, payload.display_name or target.display_name))
+            new_hash = hash_password(payload.password)
+        # Alle Admin-Zeilen sperren (Audit B-07): zwei gleichzeitige Herabstufungen/Deaktivierungen
+        # können nicht beide «es bleibt noch ein Owner» sehen
+        db.execute(select(PlatformAdmin.id).order_by(PlatformAdmin.id).with_for_update())
+        admin = db.get(PlatformAdmin, admin_id, populate_existing=True)
         if admin is None:
             return None
+        # Handelnde Person nach der Sperre neu lesen: wurde sie inzwischen deaktiviert oder
+        # herabgestuft, darf sie nichts mehr ändern
+        actor = db.get(PlatformAdmin, current_admin_id, populate_existing=True)
+        if actor is None or not actor.is_active or actor.role != "owner":  # rbac-ok: Plattform-Admin-Rolle, kein Mandanten-Rollencode
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Owner role required")
         if payload.is_active is False and admin_id == current_admin_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You cannot deactivate your own admin account")
         if payload.is_active is False:
             remaining_active = db.query(PlatformAdmin).filter(PlatformAdmin.id != admin_id, PlatformAdmin.is_active.is_(True)).count()
             if remaining_active == 0:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="At least one active admin account is required")
-        if payload.role == "support":
+        if payload.role == "support" or (payload.is_active is False and admin.role == "owner"):  # rbac-ok: Plattform-Admin-Rolle
             remaining_owners = db.query(PlatformAdmin).filter(
                 PlatformAdmin.id != admin_id, PlatformAdmin.role == "owner", PlatformAdmin.is_active.is_(True)
             ).count()
             if remaining_owners == 0:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="At least one active owner admin account is required")
+        reopened_setup = False
         if payload.display_name is not None:
             admin.display_name = payload.display_name
-        if payload.password:
-            ensure_password_acceptable(payload.password, personal=(admin.email, payload.display_name or admin.display_name))
-            admin.password_hash = hash_password(payload.password)
+        if new_hash is not None:
+            admin.password_hash = new_hash
             # Password change invalidates all existing sessions
             admin.session_revoke_at = datetime.now(UTC)
         if payload.is_active is False:
             # Deactivation invalidates all existing sessions
             admin.session_revoke_at = datetime.now(UTC)
+        if (payload.password or (payload.is_active and not admin.is_active)) and not _has_passkey(db, admin.id):
+            # Neues Passwort bzw. Reaktivierung durch eine Owner-Person (mit Passkey bestätigt) gilt
+            # als neue Freigabe der Passkey-Ersteinrichtung (Audit B-02)
+            from app.services.admin_mfa_service import default_passkey_setup_until
+
+            admin.passkey_setup_until = default_passkey_setup_until()
+            reopened_setup = True
         if payload.is_active is not None:
             admin.is_active = payload.is_active
         if payload.role is not None:
             admin.role = payload.role
         db.add(admin)
+        if reopened_setup:
+            # Neue Frist (TOFU) sichtbar machen: Check «Sicherheitsereignisse» (Security-Review H2)
+            from app.services.audit_service import AuditService
+
+            actor_row = db.get(PlatformAdmin, current_admin_id)
+            AuditService().log(
+                db, action="admin.passkey_setup_allowed", actor_email=actor_row.email if actor_row else None,
+                entity_type="platform_admin", entity_id=admin.id, details={"via": "panel"}, commit=False,
+            )
         db.commit()
         db.refresh(admin)
         return self._read_model(admin)

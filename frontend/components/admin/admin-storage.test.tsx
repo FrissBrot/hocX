@@ -5,6 +5,7 @@ const browserApiFetchMock = vi.fn();
 
 vi.mock("@/lib/api/client", () => ({
   browserApiFetch: (...args: unknown[]) => browserApiFetchMock(...args),
+  ApiError: class ApiError extends Error {},
 }));
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => vi.fn() }));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn(async () => true) }));
@@ -16,7 +17,7 @@ function profile(overrides: Partial<StorageProfile> = {}): StorageProfile {
   return {
     id: "p-1", name: "Hetzner Prod", provider: "hetzner", endpoint_url: "https://fsn1.your-objectstorage.com", region: "fsn1",
     bucket: "hocx-prod", abgabebox_bucket: null, prefix: "hocx", addressing_style: "virtual", access_key_masked: "••••1234",
-    has_secret_key: true, has_restricted_credentials: false, tls_verify: true, has_ca_bundle: false, is_enabled: true, is_builtin: false,
+    has_secret_key: true, has_restricted_credentials: false, has_readonly_credentials: false, tls_verify: true, has_ca_bundle: false, is_enabled: true, is_builtin: false,
     is_active: false, in_use_by_migration: false, pinned_generations: [], config_version: 1, last_test_at: "2026-10-14T10:00:00Z",
     last_test_ok: true, last_test_error: null, created_at: "2026-10-14T09:00:00Z", updated_at: "2026-10-14T09:00:00Z", ...overrides,
   };
@@ -58,6 +59,7 @@ function generation(overrides: Partial<StorageGeneration> = {}): StorageGenerati
 function overview(overrides: Partial<StorageOverview> = {}): StorageOverview {
   return {
     active_profile: localS3, active_generation: 1, write_fenced: false, fence_reason: null, credentials_key_configured: true,
+    parser_network_internal: false,
     local_s3: { needed: true, reason: "active", configured: true, requested_until: null }, open_migration: null,
     generations: [generation()], profiles: [localS3, profile()], ...overrides,
   };
@@ -82,6 +84,26 @@ describe("AdminStorage", () => {
     expect(screen.getByRole("button", { name: "Migration starten" })).toBeTruthy();
     // Während eine Migration offen ist, kann keine zweite vorbereitet werden.
     expect((screen.getByRole("button", { name: "Migration vorbereiten" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("sperrt den Start auf ein externes Ziel, solange die Parser-Worker kein Internet haben", () => {
+    render(<AdminStorage initialOverview={overview({ parser_network_internal: true, open_migration: migration() })} />);
+    expect(screen.getByText(/Netz der Parser-Worker: PARSER_NETWORK_INTERNAL=true/)).toBeTruthy();
+    expect(screen.getByText(/Externes Ziel gesperrt/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Migration starten" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("erlaubt den Start auf ein lokales Ziel auch mit internem Parser-Netz", () => {
+    render(<AdminStorage initialOverview={overview({
+      parser_network_internal: true, open_migration: migration({ target_provider: "garage_local", target_profile_name: "Lokales S3 2" }),
+    })} />);
+    expect(screen.queryByText(/Externes Ziel gesperrt/)).toBeNull();
+    expect((screen.getByRole("button", { name: "Migration starten" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("zeigt PARSER_NETWORK_INTERNAL=false als offene Route", () => {
+    render(<AdminStorage initialOverview={overview()} />);
+    expect(screen.getByText(/PARSER_NETWORK_INTERNAL=false – Dokument-, Foto- und Video-Worker erreichen ein externes S3/)).toBeTruthy();
   });
 
   it("zeigt Fortschritt, Raten und warnt bei fehlendem Lebenszeichen des Workers", () => {
@@ -140,6 +162,19 @@ describe("AdminStorage", () => {
     expect(migrationStep(migration({ state: "paused", resume_state: "verifying" }))).toBe(2);
     expect(migrationStep(migration({ state: "ready_for_cutover" }))).toBe(3);
     expect(migrationStep(migration({ state: "completed" }))).toBe(4);
+  });
+
+  it("nennt für jeden Grund der lokalen S3-Entscheidung einen Text, auch vor der Erstmigration", () => {
+    // Gründe wie storage_local_s3_decision() (Migration 0113) plus «db_unavailable» der Oberfläche.
+    // «initial_target»: aktiver Speicher ist noch das Dateisystem, lokales S3 ist das vorgesehene Ziel.
+    const reasons = ["no_local_profile", "active", "initial_target", "requested", "migration", "fallback_period", "pending_operation", "unverified_objects", "not_needed"];
+    for (const reason of reasons) {
+      const { container, unmount } = render(<AdminStorage initialOverview={overview({ local_s3: { needed: true, reason, configured: true, requested_until: null } })} />);
+      expect(container.textContent).not.toContain("adminStorage.localS3.reason");
+      unmount();
+    }
+    render(<AdminStorage initialOverview={overview({ local_s3: { needed: true, reason: "initial_target", configured: true, requested_until: null } })} />);
+    expect(screen.getByText("Ziel der Erstmigration")).toBeInTheDocument();
   });
 
   it("zeigt «seit» der aktiven Generation als Schweizer Kalendertag statt UTC-Tag", () => {

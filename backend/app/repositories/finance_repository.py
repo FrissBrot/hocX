@@ -8,6 +8,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.models.entities import AttendanceFine, FinanceAccount, FinanceTransaction, Protocol, Tenant, TodoFine
+from app.repositories.protocol_repository import ProtocolRepository
 from app.services import public_id_service
 from app.schemas.finance import (
     FinanceAccountCreate,
@@ -30,6 +31,11 @@ class FinanceConflictError(ValueError):
     def __init__(self, message: str, *, code: str) -> None:
         super().__init__(message)
         self.code = code
+
+
+class FinanceAccountGoneError(ValueError):
+    """Das Konto wurde von einem gleichzeitigen Request gelöscht (Route: 404 wie unbekannt).
+    ValueError = erwartete, kuratierte Ablehnung, landet nicht im Fehlerprotokoll."""
 
 
 # Gründe, warum eine Buchung nicht direkt geändert oder gelöscht werden darf (locked_reason)
@@ -117,7 +123,10 @@ class FinanceRepository:
 
     def create_account(self, db: Session, tenant_id: int, payload: FinanceAccountCreate) -> FinanceAccountRead:
         # Die Währung gilt für den ganzen Verein (tenant.finance_currency, Mandanten-Einstellungen)
-        currency = db.scalar(select(Tenant.finance_currency).where(Tenant.id == tenant_id)) or "CHF"
+        # FOR SHARE: eine gleichzeitige Währungsänderung (finance_settings.py, sperrt dieselbe Zeile)
+        # wird abgewartet bzw. wartet bis nach diesem Commit - sonst bliebe das neue Konto auf der
+        # alten Währung stehen.
+        currency = db.scalar(select(Tenant.finance_currency).where(Tenant.id == tenant_id).with_for_update(read=True)) or "CHF"
         account = FinanceAccount(
             tenant_id=tenant_id,
             name=payload.name,
@@ -130,11 +139,15 @@ class FinanceRepository:
         return self._account_with_balance(db, account)
 
     def update_account(self, db: Session, account_id: int, tenant_id: int, payload: FinanceAccountUpdate) -> FinanceAccountRead | None:
+        # Zeilensperre: wird das Konto gerade gelöscht, wartet dieser Request und findet es danach
+        # nicht mehr (None → 404) statt mit einem UPDATE ins Leere zu laufen.
         account = db.scalar(
-            select(FinanceAccount).where(
+            select(FinanceAccount)
+            .where(
                 FinanceAccount.id == account_id,
                 FinanceAccount.tenant_id == tenant_id,
             )
+            .with_for_update()
         )
         if account is None:
             return None
@@ -294,6 +307,21 @@ class FinanceRepository:
             for row in rows
         ]
 
+    def fine_names_by_public_id(self, db: Session, account_id: int, public_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+        """Buchung (public_id) → Name der gebüssten Person, für die Maskierung ohne
+        ``reports.personal`` (fine_name_masking). Unabhängig vom Sperrgrund der Buchung."""
+        from app.services.fine_name_masking import fine_names_by_transaction
+
+        if not public_ids:
+            return {}
+        internal = dict(db.execute(
+            select(FinanceTransaction.id, FinanceTransaction.public_id).where(
+                FinanceTransaction.account_id == account_id, FinanceTransaction.public_id.in_(public_ids)
+            )
+        ).all())
+        names = fine_names_by_transaction(db, list(internal))
+        return {internal[tx_id]: name for tx_id, name in names.items()}
+
     def _lock_reasons(self, db: Session, transactions: list[FinanceTransaction]) -> dict[int, tuple[str, str | None]]:
         """Je gesperrter Buchung (Grund, Hinweis): Busse/Pendenzen-Busse (Name der Person) oder
         abgeschlossenes Protokoll (Protokollnummer). Gesammelt, eine Abfrage je Art."""
@@ -322,12 +350,17 @@ class FinanceRepository:
             locks.setdefault(row.collected_transaction_id, (LOCK_TODO_FINE, row.participant_name_snapshot))
         return locks
 
-    def _get_transaction_scoped(self, db: Session, tx_id: int, tenant_id: int) -> FinanceTransaction | None:
-        return db.scalar(
+    def _get_transaction_scoped(self, db: Session, tx_id: int, tenant_id: int, *, for_update: bool = False) -> FinanceTransaction | None:
+        statement = (
             select(FinanceTransaction)
             .join(FinanceAccount, FinanceAccount.id == FinanceTransaction.account_id)
             .where(FinanceTransaction.id == tx_id, FinanceAccount.tenant_id == tenant_id)
         )
+        if for_update:
+            # Ändern/Löschen: die Buchungszeile sperren. Ein gleichzeitiges Löschen wird abgewartet,
+            # danach ist die Buchung weg (None → 404) statt UPDATE/DELETE ins Leere.
+            statement = statement.with_for_update(of=FinanceTransaction)
+        return db.scalar(statement)
 
     def _get_transaction_scoped_by_public_id(self, db: Session, public_id: uuid.UUID, tenant_id: int) -> FinanceTransaction | None:
         # FinanceTransaction has no tenant_id column of its own - joined through
@@ -340,10 +373,25 @@ class FinanceRepository:
 
     def create_transaction(self, db: Session, account_id: int, tenant_id: int, payload: FinanceTransactionCreate) -> FinanceTransactionRead | None:
         """Returns None if protocol_id is set but doesn't belong to tenant_id - the caller
-        (route) turns that into a 404, matching FinesRepository.create_fine's convention."""
+        (route) turns that into a 404, matching FinesRepository.create_fine's convention.
+        Raises FinanceAccountGoneError, wenn das Konto inzwischen gelöscht wurde."""
+        # FOR KEY SHARE (dieselbe Sperre wie die Fremdschlüssel-Prüfung beim INSERT): wartet auf ein
+        # gleichzeitiges Löschen des Kontos und meldet es sauber, statt am Fremdschlüssel zu scheitern.
+        account_exists = db.scalar(
+            select(FinanceAccount.id)
+            .where(FinanceAccount.id == account_id, FinanceAccount.tenant_id == tenant_id)
+            .with_for_update(read=True, key_share=True)
+        )
+        if account_exists is None:
+            raise FinanceAccountGoneError("Account not found")
         protocol_id: int | None = None
         if payload.protocol_id is not None:
             protocol = public_id_service.get_by_public_id(db, Protocol, payload.protocol_id, tenant_id=tenant_id)
+            if protocol is None:
+                return None
+            # Sperre vor der Statusprüfung: ein gerade laufender Abschluss wird abgewartet, sonst
+            # hinge die Buchung danach unveränderbar an einem abgeschlossenen Protokoll.
+            protocol = ProtocolRepository().lock_shared(db, protocol.id)
             if protocol is None:
                 return None
             # Freeze-Schutz (audit S8, 2026-08-16) - see FinesRepository.create_fine's
@@ -368,7 +416,7 @@ class FinanceRepository:
         return self._tx_read(db, tx)
 
     def update_transaction(self, db: Session, tx_id: int, tenant_id: int, payload: FinanceTransactionUpdate) -> FinanceTransactionRead | None:
-        tx = self._get_transaction_scoped(db, tx_id, tenant_id)
+        tx = self._get_transaction_scoped(db, tx_id, tenant_id, for_update=True)
         if tx is None:
             return None
         self._ensure_editable(db, tx)
@@ -383,7 +431,7 @@ class FinanceRepository:
         return self._tx_read(db, tx)
 
     def delete_transaction(self, db: Session, tx_id: int, tenant_id: int) -> bool:
-        tx = self._get_transaction_scoped(db, tx_id, tenant_id)
+        tx = self._get_transaction_scoped(db, tx_id, tenant_id, for_update=True)
         if tx is None:
             return False
         self._ensure_editable(db, tx)
@@ -398,6 +446,9 @@ class FinanceRepository:
         - Audit MAIN-BE-008: Die Buchung einer einkassierten Busse - Präsenz- wie Pendenzen-Busse -
           gehört zur Busse; ändern oder löschen nur über «Busse wiedereröffnen», sonst laufen
           Busse und Saldo auseinander (die Busse bliebe «kassiert», der FK würde NULL)."""
+        if tx.protocol_id is not None:
+            # Laufenden Abschluss abwarten, damit die Statusprüfung unten den Stand danach sieht.
+            ProtocolRepository().lock_shared(db, tx.protocol_id)
         lock = self._lock_reasons(db, [tx]).get(tx.id)
         if lock is None:
             return

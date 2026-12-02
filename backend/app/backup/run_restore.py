@@ -79,7 +79,7 @@ BACKUP_TABLES = ("backup_settings", "backup_set", "backup_job", "backup_pool_arc
 # 2026-11-25, W1) - sonst fehlten Admin-Aktionen zwischen Punkt und Restore im laufenden System.
 AUDIT_CARRY_TABLE = "_restore_audit_carry"
 _IDENTIFIER = re.compile(r"^[a-z_][a-z0-9_]*$")
-APP_ROLES = ("hocx_app", "hocx_abgabebox", "hocx_photo_worker", "hocx_geo")
+APP_ROLES = ("hocx_app", "hocx_abgabebox", "hocx_photo_worker", "hocx_geo", "hocx_connector")
 CUTOVER_LOCK_TIMEOUT = "20s"
 
 
@@ -608,7 +608,7 @@ def _release_live_after_failed_copy(db: Session, job: BackupRestoreJob, cp: dict
 
 def _after_swap(env: RunEnv, ctx: jobs.JobCtx, job: BackupRestoreJob, cp: dict[str, Any], journal: dict[str, Any], journal_path: Path) -> str:
     """Läuft gegen die NEUE Live-Datenbank (Kopie des Auftrags mit demselben Fencing-Token)."""
-    from app.core.db import SessionLocal
+    from app.core.db import system_session
     from app.services import maintenance_service
 
     target = PgTarget.from_url(env.database_url)
@@ -619,7 +619,7 @@ def _after_swap(env: RunEnv, ctx: jobs.JobCtx, job: BackupRestoreJob, cp: dict[s
         problems += smoke["problems"]
     env.store.invalidate()
     sample_ok = True
-    with SessionLocal() as db:
+    with system_session("cli:restore") as db:
         state = db.get(StorageState, 1)
         if state.active_generation != cp["generation"] or state.write_fenced:
             problems.append("storage_state")
@@ -635,7 +635,7 @@ def _after_swap(env: RunEnv, ctx: jobs.JobCtx, job: BackupRestoreJob, cp: dict[s
             problems.append("object_sample")
     if problems:
         return _rollback_swap(env, ctx, job, cp, journal, journal_path, problems)
-    with SessionLocal() as db:
+    with system_session("cli:restore") as db:
         ctx_job = jobs.load(db, ctx)
         try:
             maintenance_service.release(db, uuid.UUID(cp["window_restored"]), actor_email=None, source="job")
@@ -704,10 +704,10 @@ def _rollback_swap(env: RunEnv, ctx: jobs.JobCtx, job: BackupRestoreJob, cp: dic
 def _finish_rollback(env: RunEnv, ctx: jobs.JobCtx, job: BackupRestoreJob, cp: dict[str, Any], failed: str, problems: list[str],
                      journal_path: Path) -> str:
     """Läuft gegen die wieder aktive BISHERIGE Datenbank: Fence und Wartung lösen, Status setzen."""
-    from app.core.db import SessionLocal
+    from app.core.db import system_session
     from app.services import maintenance_service
 
-    with SessionLocal() as db:
+    with system_session("cli:restore") as db:
         db.execute(text("UPDATE storage_state SET write_fenced = false, fence_reason = NULL, fenced_at = NULL WHERE id = 1 AND fence_reason = :r"),
                    {"r": f"restore:{job.id}"})
         db.commit()

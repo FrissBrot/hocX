@@ -234,7 +234,16 @@
     "unsavedCount": "{count, plural, one {# modification non enregistrée} other {# modifications non enregistrées}}",
     "savedCheck": "✓ Enregistré",
     "activeMemberOn": "Apparaît dans les listes, peut se connecter.",
-    "activeMemberOff": "Masqué dans les listes, connexion bloquée."
+    "activeMemberOff": "Masqué dans les listes, connexion bloquée.",
+    "emailLoginChangedConfirm": "Nouvelle adresse de connexion – elle ne s’applique que lorsque la personne confirme le lien envoyé à cette adresse. D’ici là, {email} reste valable et reçoit un avis.",
+    "emailLoginHelpConfirm": "C’est aussi l’adresse de connexion. Une nouvelle adresse ne s’applique qu’après confirmation par lien.",
+    "emailPending": "En attente : {email} – confirmation requise (lien valable jusqu’au {expires}).",
+    "emailPendingQueued": "En attente : {email} – le lien de confirmation est en cours d’envoi.",
+    "emailPendingCancel": "Annuler la modification",
+    "emailPendingCancelled": "Modification en attente de l’adresse de connexion annulée",
+    "emailPendingToast": "Lien de confirmation envoyé à {email}. L’adresse de connexion ne change qu’après confirmation.",
+    "loginConfirmSentToast": "Lien de confirmation envoyé à {email}. L’accès devient actif dès que la personne confirme son adresse.",
+    "passwordDescriptionConfirm": "Communique le mot de passe à la personne de manière sûre. L’accès ne devient actif que lorsqu’elle confirme le lien reçu par e-mail. Une invitation par e-mail est plus simple."
   },
   "newMember": {
     "description": "La personne apparaît ensuite dans la liste des membres. Sans invitation, elle reste membre sans connexion.",
@@ -276,14 +285,14 @@
       "inactive": "inactif",
       "former": "sorti",
       "no_email": "pas d'e-mail",
+      "invalid_email": "e-mail non valide",
       "no_roles_left": "aucun rôle restant",
       "not_allowed": "non autorisé",
       "rate_limited": "trop d'invitations",
       "not_found": "introuvable",
       "failed": "échec",
       "protected": "règle de protection, p. ex. dernier admin",
-      "user_limit": "limite d'utilisateurs atteinte",
-      "email_taken": "e-mail déjà utilisée pour une connexion"
+      "user_limit": "limite d'utilisateurs atteinte"
     }
   }
 }

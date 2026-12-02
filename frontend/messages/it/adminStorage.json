@@ -78,6 +78,7 @@
     "notConfigured": "Non configurato",
     "reason": {
       "active": "archivio attivo",
+      "initial_target": "destinazione della migrazione iniziale",
       "requested": "richiesto da un amministratore",
       "migration": "usato da una migrazione",
       "fallback_period": "periodo di ripiego in corso",
@@ -117,6 +118,7 @@
     "inMigration": "In migrazione",
     "pinned": "Dati nel periodo di ripiego",
     "sharedCredentials": "Casella di consegna senza credenziali proprie",
+    "photoWorkerFullAccess": "Worker foto con accesso completo",
     "encrypted": "Cifrato"
   },
   "test": {
@@ -229,6 +231,9 @@
     "restrictedAccessKey": "Access key (casella di consegna, limitata)",
     "restrictedSecretKey": "Secret key (casella di consegna, limitata)",
     "restrictedHelp": "La casella di consegna raggiungibile pubblicamente usa queste credenziali. Senza di esse usa le credenziali principali.",
+    "readonlyAccessKey": "Access key (worker foto, sola lettura)",
+    "readonlySecretKey": "Secret key (worker foto, sola lettura)",
+    "readonlyHelp": "Il worker foto analizza le immagini e ha bisogno solo dell’accesso in lettura a entrambi i bucket. Senza queste credenziali usa le credenziali principali (scrittura ed eliminazione comprese).",
     "tlsVerify": "Verifica certificato TLS",
     "caBundle": "Certificato CA personalizzato (PEM, facoltativo)",
     "caBundleStored": "È salvato un certificato CA",
@@ -333,5 +338,11 @@
     "eu_eea": "UE/SEE",
     "adequate": "Paese adeguato",
     "third_country": "Paese terzo"
+  },
+  "parserNetwork": {
+    "internal": "Rete dei worker di analisi: PARSER_NETWORK_INTERNAL=true – i worker di documenti, foto e video non hanno accesso a Internet. Una migrazione verso un S3 esterno richiede PARSER_NETWORK_INTERNAL=false.",
+    "open": "Rete dei worker di analisi: PARSER_NETWORK_INTERNAL=false – i worker di documenti, foto e video raggiungono un S3 esterno. Da rimuovere con l’S3 locale (predefinito true).",
+    "activeExternal": "S3 esterno attivo, ma PARSER_NETWORK_INTERNAL=true: i worker di documenti, foto e video non raggiungono lo storage. Impostare PARSER_NETWORK_INTERNAL=false in .env ed eseguire deploy.sh.",
+    "blocked": "Destinazione esterna bloccata: i worker di documenti, foto e video non hanno accesso a Internet (PARSER_NETWORK_INTERNAL=true). Prima impostare PARSER_NETWORK_INTERNAL=false in .env ed eseguire deploy.sh, poi avviare la migrazione."
   }
 }

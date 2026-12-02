@@ -40,11 +40,11 @@ def _upload(files):
 
 def _stored_flow(monkeypatch, scan_result=("clean",), upload_id=42):
     monkeypatch.setattr(public.repository, "count_files_by_element", lambda *a, **k: {})
-    monkeypatch.setattr(public, "save_to_quarantine", lambda db, content, **k: ("quarantine/t.pdf", hashlib.sha256(content).hexdigest()))
+    monkeypatch.setattr(public, "save_to_quarantine", lambda db, content, **k: ("quarantine/t.pdf", hashlib.sha256(content.read_bytes()).hexdigest()))
     monkeypatch.setattr(public, "move_from_quarantine", lambda *a: "t.pdf")
     monkeypatch.setattr(public, "delete_object", lambda *a: None)
     monkeypatch.setattr(public.repository, "insert_full_upload", lambda *a, **k: upload_id)
-    monkeypatch.setattr(public.scanner, "scan_many", AsyncMock(return_value=list(scan_result)))
+    monkeypatch.setattr(public, "_scan_files", AsyncMock(return_value=list(scan_result)))
 
 
 def test_duplicates_are_logged_with_the_stored_submission_but_not_revealed(monkeypatch):
@@ -61,7 +61,7 @@ def test_duplicates_are_logged_with_the_stored_submission_but_not_revealed(monke
 def test_all_duplicates_are_logged_per_request(monkeypatch):
     setup_upload(monkeypatch)
     calls = _collect(monkeypatch)
-    monkeypatch.setattr(public.scanner, "scan_many", AsyncMock(return_value=[]))
+    monkeypatch.setattr(public, "_scan_files", AsyncMock(return_value=[]))
     _upload([("a.pdf", PDF), ("b.pdf", PDF)])
     [call] = calls
     assert call["upload_id"] is None and [entry[0] for entry in call["files"]] == ["duplicate_exact", "duplicate_exact"]

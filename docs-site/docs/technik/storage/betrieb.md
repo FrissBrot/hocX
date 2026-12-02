@@ -7,7 +7,9 @@
 1. `.env` wird um fehlende Werte ergänzt (`scripts/lib/env_migrate.sh`, einmalig zufällig erzeugt,
    bestehende Werte werden nie überschrieben): `STORAGE_CREDENTIALS_KEY`, `GARAGE_RPC_SECRET`,
    `GARAGE_ADMIN_TOKEN`, `LOCAL_S3_ACCESS_KEY`/`LOCAL_S3_SECRET_KEY`,
-   `LOCAL_S3_ABGABEBOX_ACCESS_KEY`/`LOCAL_S3_ABGABEBOX_SECRET_KEY`.
+   `LOCAL_S3_ABGABEBOX_ACCESS_KEY`/`LOCAL_S3_ABGABEBOX_SECRET_KEY`,
+   `LOCAL_S3_PHOTO_WORKER_ACCESS_KEY`/`LOCAL_S3_PHOTO_WORKER_SECRET_KEY` (seit 1.9.1: Nur-Lese-Schlüssel
+   des Foto-Workers auf beide Buckets; `storage-init` vergibt nur Leserecht).
 2. Geheimnisse landen als Compose-Secret-Dateien in `.secrets/` (0600).
 3. `local-s3` startet, `storage-init` richtet Layout, Schlüssel und Buckets idempotent ein,
    das Backend legt das Profil «Lokales S3 (Garage)» an bzw. hält es aktuell. Bei einer
@@ -87,3 +89,16 @@ Generation in der Rückfallfrist halten, lassen sich weder löschen noch in ihre
 | Profil lässt sich nicht ändern | aktiv oder in Migration/Rückfallfrist – neues Profil anlegen und migrieren. |
 | `deploy.sh` meldet «Upgrade gesperrt» | Instanz noch nicht vollständig auf S3, Migration offen oder Dateisystem-Bestand nicht bereinigt – siehe [Upgrade auf S3-only](migration.md#upgrade-auf-s3-only). |
 | Login zeigt Wartung, obwohl Arbeiten fertig sind | Wartung endet nur über die Freigabe (System → Wartung); offene Bedingungen werden dort angezeigt. |
+
+## Nur-Lese-Schlüssel des Foto-Workers (ab 1.9.1)
+
+Der Foto-Worker dekodiert hochgeladene Bilder und liest dafür nur Objekte. Er bekommt über
+`storage_active_config('photo-worker')` die Nur-Lese-Zugangsdaten des aktiven Profils
+(`storage_profile.readonly_*`), solange sie gesetzt sind; sonst wie bisher den Hauptschlüssel.
+
+- **Lokales S3 (Garage):** automatisch beim Update (Schlüssel in `.env`, `storage-init` legt ihn mit
+  reinem Leserecht an, das Backend trägt ihn beim Start ins Profil ein).
+- **Externe S3-Profile:** beim Anbieter einen Schlüssel nur mit Leserecht (z. B. `s3:GetObject` auf
+  Haupt- und Abgabebox-Bucket, kein `PutObject`/`DeleteObject`) anlegen und im Adminportal unter
+  Speicher › Profil bearbeiten bei «Nur-Lese-Zugang Foto-Worker» eintragen. Ohne Eintrag zeigt die
+  Profilliste «Foto-Worker mit Vollzugriff».

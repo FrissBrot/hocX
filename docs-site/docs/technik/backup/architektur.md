@@ -201,6 +201,6 @@ Ein Restore aktiviert nie blind ein altes Storage-Profil: Objekte werden immer a
   auf den Produktivserver.
 * Ein Voll-Restore ersetzt die Datenbank per Umbenennen; alle Dienste verlieren dabei ihre
   DB-Verbindungen kurz (Wartungsfenster). Sitzungen in Redis werden verworfen.
-* Wiederherstellung eines Mandanten setzt dasselbe `ADMIN_AUTH_SECRET` voraus (TOTP-Secrets sind
-  damit verschlüsselt) – bei einem Backup einer anderen Installation werden MFA-Faktoren
+* Wiederherstellung eines Mandanten setzt denselben Datenschlüssel voraus (TOTP-Secrets sind damit
+  verschlüsselt; seit 1.9.1 `DATA_ENCRYPTION_KEY`, bis 1.9.0 aus `ADMIN_AUTH_SECRET` abgeleitet) – bei einem Backup einer anderen Installation werden MFA-Faktoren
   verworfen und gemeldet.

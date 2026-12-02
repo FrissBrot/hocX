@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from fastapi import HTTPException
+from sqlalchemy import select
 
 from app.api.routes import files as files_routes
 from app.core.storage import MAIN, get_object_store
@@ -142,7 +143,10 @@ def _ffprobe_tags(path: Path) -> dict:
 
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None, reason="ffmpeg nicht installiert")
-def test_live_photo_video_loses_its_location_for_partners_without_the_location(db, tmp_path):
+def test_live_photo_video_loses_its_location_for_partners_without_the_location(db, tmp_path, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "storage_work_root", str(tmp_path / "work"))
     owner, _partner, album, _owner_user, partner_user = _shared_album(db, share_location=False)
     clip = tmp_path / "clip.mp4"
     subprocess.run(
@@ -154,6 +158,17 @@ def test_live_photo_video_loses_its_location_for_partners_without_the_location(d
     video = _photo(db, owner.id, clip.read_bytes(), name="clip.mp4", mime="video/mp4")
     photo = _photo(db, owner.id, jpeg(latitude=LATITUDE, longitude=LONGITUDE))
     _add(db, album, photo, live_video=video)
+    # Clip von vor 1.10 (Migration 0400 reiht ihn zur Bereinigung ein): bis dahin nicht für Partner
+    # ohne Standortfreigabe, danach ohne Metadaten (media-worker, Sandbox)
+    from app.services import live_clip_service
+    from tests.video_fixtures import process_live_clips
+
+    gallery_id = db.scalar(select(GalleryImage.id).where(GalleryImage.stored_file_id == photo.id))
+    live_clip_service.enqueue(db, tenant_id=owner.id, gallery_image_id=gallery_id, clip_id=video.id, mode="sanitize")
+    db.commit()
+    with pytest.raises(HTTPException):
+        files_routes.download_stored_file(photo.public_id, part="video", db=db, user=partner_user)
+    assert process_live_clips(db) == ["done"]
 
     # Partner erhalten den Clip nur über den Download des Fotos (die Inhalts-Route des Clips
     # selbst ist für sie gesperrt).

@@ -1,12 +1,18 @@
-/* Bereichs-CSS, geladen nur von: connections. Siehe design/DESIGN.md Abschnitt 10. */
+/* Bereichs-CSS, geladen nur von: connections (apple-profile), profile/connections. Siehe design/DESIGN.md Abschnitt 10. */
 
-/* Verknuepfungen (connections-view.tsx): Kalender-Abos fuer Apple/Google, Karten je Kalenderart. */
-.connections-cards {
+/* «Mein Profil › Verbindungen» (connections-view.tsx, app/profile/connections): je Art ein Block,
+   nicht eingerichtete Arten als kurze Zeile. Blöcke sehen aus wie die Profilkarten (profile.css). */
+.connections-overview {
   display: grid;
   /* minmax(0, 1fr): sonst bestimmt die lange Abo-URL die Spaltenbreite und die Seite laeuft mobil seitlich ueber. */
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
-  max-width: 760px;
+  min-width: 0;
+}
+
+.connections-kind {
+  min-width: 0;
+  scroll-margin-top: var(--space-6);
 }
 
 .connections-card {
@@ -15,13 +21,65 @@
   min-width: 0;
 }
 
-.connections-page .connections-card {
+.connections-overview .connections-card {
+  padding: var(--space-4);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+  box-shadow: none;
 }
 
-.connections-mobile .connections-card {
-  padding: var(--space-4);
+.connections-card-title:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.connections-row-title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.connections-row-scope {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.connections-row-scope-label {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.connections-row-panel {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding-top: var(--space-2);
+}
+
+.connections-row-panel[hidden] {
+  display: none;
+}
+
+.connections-kind-line {
+  scroll-margin-top: var(--space-6);
+}
+
+.connections-kind-setup {
+  flex: none;
+  width: auto;
+}
+
+.connections-guide-details > summary {
+  margin-bottom: var(--space-1);
+}
+
+.connections-guide {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
 }
 
 .connections-card-header {
@@ -150,6 +208,11 @@
 }
 
 @media (max-width: 640px) {
+  .connections-kind-setup {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
   .connections-subscribe-link,
   .connections-card-actions,
   .connections-card-actions button,
@@ -294,7 +357,8 @@
 }
 
 /* «Pendenzen in Apple Erinnerungen» (reminders-section.tsx, reminders-wizard.tsx). */
-.reminders-list {
+.reminders-list,
+.connections-rows {
   display: grid;
   gap: var(--space-3);
   margin: 0;
@@ -302,7 +366,8 @@
   list-style: none;
 }
 
-.reminders-row {
+.reminders-row,
+.connections-row {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3);
@@ -517,4 +582,40 @@
 .reminders-row .connections-options[hidden],
 .reminders-manual > [hidden] {
   display: none;
+}
+
+/* 1.10: Assistent in vier Schritten (Gerät, Inhalt, Optionen, Einrichten) */
+.reminders-wizard-step {
+  margin: 0 0 var(--space-2);
+}
+
+.reminders-content-choice,
+.reminders-options-group {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.reminders-more-ways {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.reminders-more-ways p {
+  margin: 0;
+}
+
+.reminders-password-note {
+  margin: 0;
+}
+
+/* «Weitere Möglichkeiten»: Abo-Link nach dem Gerät */
+.connections-more-ways {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.connections-more-ways .muted {
+  margin: 0;
 }

@@ -9,21 +9,19 @@ nicht aufbewahrt; EXIF (Aufnahmedatum, Kamera) und das ICC-Profil (Display-P3) b
 
 Ein Live Photo besteht beim Export aus zwei Dateien mit gleichem Namen: IMG_1234.HEIC (das
 Standbild) und IMG_1234.MOV (ca. 3 s Video, oft HEVC). pair_live_clips ordnet sie ueber den
-Dateinamen zu; transcode_live_clip macht aus dem MOV ein kleines, ueberall abspielbares
-H.264-MP4, das die Galerie beim Hovern ueber dem Bild abspielt."""
+Dateinamen zu; der media-worker macht aus dem MOV in seiner Sandbox ein kleines, ueberall
+abspielbares H.264-MP4 ohne Metadaten (live_clip_transcode_args, services/live_clip_service.py), das
+die Galerie beim Hovern ueber dem Bild abspielt."""
 
 from __future__ import annotations
 
 import io
-import shutil
-import subprocess
-import tempfile
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 
 import pillow_heif
 from PIL import Image, ImageOps
 
-from app.core.config import settings
+from app.core.image_limits import IMAGE_PIXEL_LIMIT, exceeds_pixel_limit
 
 pillow_heif.register_heif_opener()
 
@@ -41,7 +39,7 @@ MAX_LIVE_CLIP_BYTES = 30 * 1024 * 1024  # Eingabe, unkomprimierte iPhone-Clips s
 LIVE_CLIP_MAX_SECONDS = 6
 LIVE_CLIP_MAX_WIDTH = 1280
 LIVE_CLIP_TRANSCODE_TIMEOUT_SECONDS = 90
-HEIC_MAX_PIXELS = 120_000_000  # Schutz gegen Dekompressionsbomben, ein 48-MP-iPhone-Foto hat 48 M
+HEIC_MAX_PIXELS = IMAGE_PIXEL_LIMIT  # einheitliches Pixel-Limit (Security-Audit M3), bisher 120 MP; ein 48-MP-iPhone-Foto hat 48 M
 HEIC_JPEG_QUALITY = 92
 
 
@@ -65,7 +63,7 @@ def convert_heic_to_jpeg(content: bytes) -> bytes | None:
     unverhaeltnismaessig gross waere."""
     try:
         with Image.open(io.BytesIO(content)) as image:
-            if image.width * image.height > HEIC_MAX_PIXELS:
+            if exceeds_pixel_limit(image.width, image.height, limit=HEIC_MAX_PIXELS):
                 return None
             image = ImageOps.exif_transpose(image)
             exif = image.getexif()
@@ -108,64 +106,27 @@ def pair_live_clips(names: list[str]) -> dict[int, int]:
     return pairs
 
 
-def transcode_live_clip(content: bytes) -> bytes | None:
-    """Live-Photo-Clip -> H.264-MP4 (max. 6 s, max. 1280 px breit, ohne Ton, faststart), das
-    jeder Browser inline abspielt - iPhone-Clips sind haeufig HEVC, das Chrome/Firefox nicht
-    ueberall koennen. None, wenn ffmpeg fehlt oder die Datei kein lesbares Video ist; die
-    Galerie zeigt das Bild dann als normales Foto. ffmpeg bekommt nur Dateizugriff
-    (-protocol_whitelist file), damit ein praeparierter Container nichts nachladen kann."""
-    ffmpeg = shutil.which("ffmpeg")
-    if ffmpeg is None or len(content) > MAX_LIVE_CLIP_BYTES:
-        return None
-    # Auf einer echten Platte (nicht /tmp, das im Release-Deployment ein RAM-Tmpfs ist).
-    work_root = Path(settings.upload_root) / "_staging" / "live"
-    work_root.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=work_root) as work_dir:
-        source = Path(work_dir) / "in.mov"
-        target = Path(work_dir) / "out.mp4"
-        source.write_bytes(content)
-        command = [
-            ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error",
-            "-protocol_whitelist", "file",
-            "-i", str(source),
-            "-t", str(LIVE_CLIP_MAX_SECONDS),
-            "-an",
-            "-vf", f"scale='min({LIVE_CLIP_MAX_WIDTH},iw)':-2,format=yuv420p",
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "26",
-            "-movflags", "+faststart",
-            "-y", str(target),
-        ]
-        try:
-            subprocess.run(command, check=True, capture_output=True, timeout=LIVE_CLIP_TRANSCODE_TIMEOUT_SECONDS)
-        except (subprocess.SubprocessError, OSError):
-            return None
-        try:
-            output = target.read_bytes()
-        except OSError:
-            return None
-    return output or None
-
-
-def clip_without_metadata(source: Path, target: Path) -> bool:
-    """Kopie eines gespeicherten Live-Photo-Clips ohne Container-Metadaten (Standort-Atome der
-    Kamera, Erstellungszeit) - fuer Partner-Mandanten ohne Standortfreigabe (IMGMETA-007). Nur
-    umverpackt (-c copy), nicht neu kodiert. False, wenn ffmpeg fehlt oder scheitert; der
-    Aufrufer liefert das Video dann nicht aus, statt Metadaten mitzuschicken."""
-    ffmpeg = shutil.which("ffmpeg")
-    if ffmpeg is None:
-        return False
-    command = [
-        ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error",
-        "-protocol_whitelist", "file",
-        "-i", str(source),
-        "-map", "0", "-map_metadata", "-1", "-map_chapters", "-1",
-        "-c", "copy",
-        "-movflags", "+faststart",
-        "-f", "mp4", "-y", str(target),
+def live_clip_transcode_args(name: str, out: str) -> list[str]:
+    """ffmpeg-Aufruf für den media-worker (Sandbox, Arbeitsordner enthält nur die Eingabe):
+    Live-Photo-Clip -> H.264-MP4 (max. 6 s, max. 1280 px breit, ohne Ton, ohne Metadaten,
+    faststart), das jeder Browser inline abspielt - iPhone-Clips sind häufig HEVC. Nur Dateizugriff
+    (-protocol_whitelist file), damit ein präparierter Container nichts nachladen kann."""
+    return [
+        "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file", "-threads", "2",
+        "-f", "mov", "-format_whitelist", "mov,mp4,m4a,3gp,3g2,mj2", "-i", name,
+        "-map", "0:v:0", "-t", str(LIVE_CLIP_MAX_SECONDS), "-an", "-dn", "-sn",
+        "-map_metadata", "-1", "-map_chapters", "-1",
+        "-vf", f"scale='min({LIVE_CLIP_MAX_WIDTH},iw)':-2,format=yuv420p",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "26",
+        "-movflags", "+faststart", "-f", "mp4", "-y", out,
     ]
-    try:
-        subprocess.run(command, check=True, capture_output=True, timeout=LIVE_CLIP_TRANSCODE_TIMEOUT_SECONDS)
-    except (subprocess.SubprocessError, OSError):
-        target.unlink(missing_ok=True)
-        return False
-    return target.exists() and target.stat().st_size > 0
+
+
+def live_clip_sanitize_args(name: str, out: str) -> list[str]:
+    """Clip von vor 1.10 (schon H.264-MP4) ohne Container-Metadaten neu verpacken (-c copy)."""
+    return [
+        "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file", "-threads", "2",
+        "-f", "mov", "-format_whitelist", "mov,mp4,m4a,3gp,3g2,mj2", "-i", name,
+        "-map", "0:v:0", "-an", "-dn", "-sn", "-map_metadata", "-1", "-map_chapters", "-1",
+        "-c", "copy", "-movflags", "+faststart", "-f", "mp4", "-y", out,
+    ]

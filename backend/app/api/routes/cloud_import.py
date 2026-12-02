@@ -75,7 +75,7 @@ def _load(db: Session, user: CurrentUser, job_id: uuid.UUID, *, owner: bool = Fa
 
 # --- Schemas ----------------------------------------------------------------------------------
 
-TypeFilter = Literal["all", "images", "documents"]
+TypeFilter = Literal["all", "images", "videos", "media", "documents"]
 
 
 class ImportJobCreate(BaseModel):
@@ -112,7 +112,7 @@ class RuleMatchIn(BaseModel):
     folder: str | None = Field(default=None, max_length=2048)
     path_glob: str | None = Field(default=None, max_length=1000)
     name_regex: str | None = Field(default=None, max_length=1000)
-    kind: Literal["all", "images", "documents"] = "all"
+    kind: Literal["all", "images", "videos", "media", "documents"] = "all"
     case_sensitive: bool = False
 
 
@@ -187,6 +187,7 @@ class PreviewSummaryRead(BaseModel):
     total: int
     importable: int
     images: int
+    videos: int = 0
     documents: int
     planned_bytes: int
     conflicts: int
@@ -491,7 +492,7 @@ def start_import_job(job_id: uuid.UUID, db: Session = Depends(get_db), user: Cur
     if summary.importable == 0:
         raise _http(ImportFailure(400, "nothing_to_import"))
     # Inhalt bestimmt die zusätzlich nötigen Rechte (Plan 10.4)
-    if summary.images:
+    if summary.images or summary.videos:
         require_permission(user, P.PHOTOS_MANAGE)
     if summary.documents:
         require_permission(user, P.FILES_MANAGE)

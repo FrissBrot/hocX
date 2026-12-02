@@ -131,6 +131,11 @@ STEP_UP = {
     ("POST", "/api/admin/auth-security/export"): "security-export",
     ("POST", "/api/admin/auth-security/events/{event_id}/resolve-subject"): "security-resolve",
     ("POST", "/api/admin/cloud-imports/{job_id}/cancel"): "cloud-import-cancel",
+    # Handaktionen 1.10: Sammelaktionen und «Job ausführen»
+    ("POST", "/api/admin/tenants/bulk/subscription"): "tenant-bulk",
+    ("POST", "/api/admin/tenants/bulk/announcement"): "tenant-bulk",
+    ("POST", "/api/admin/cashflow/charges/bulk"): "charge-bulk",
+    ("POST", "/api/admin/jobs/{job_name}/run"): "job-run",
     ("POST", "/api/admin/auth-security/events/{event_id}/block"): "security-block",
     # 1.6: Vorfälle (Status, Zuständig, Notizen) und Netzsperre aus dem Vorfall
     ("POST", "/api/admin/auth-security/incidents/{incident_id}/status"): "security-incident",
@@ -163,6 +168,8 @@ STEP_UP = {
     ("POST", "/api/admin/restores"): "backup-restore",
     # 1.7: «Verbindung jetzt prüfen» (Backups) und Aktionen im Vorfall
     ("POST", "/api/admin/backups/probe"): "backup-settings",
+    # 1.9.1: Skript der Notfallmappe (Struktur der Installation, Owner)
+    ("POST", "/api/admin/backups/recovery-kit/script"): "recovery-kit",
     ("POST", "/api/admin/auth-security/incidents/{incident_id}/notify-tenants"): "security-incident",
     ("POST", "/api/admin/auth-security/incidents/{incident_id}/revoke-device"): "security-incident",
     ("POST", "/api/admin/auth-security/incidents/{incident_id}/end-admin-sessions"): "security-incident",
@@ -173,6 +180,12 @@ STEP_UP = {
     ("PATCH", "/api/admin/dpa/versions/{version_id}"): "platform-settings",
     ("DELETE", "/api/admin/dpa/versions/{version_id}"): "platform-settings",
     ("POST", "/api/admin/dpa/versions/{version_id}/publish"): "platform-settings",
+    # 1.10 Verzeichnis der Datenschutzverletzungen
+    ("POST", "/api/admin/privacy-breaches"): "privacy-breach",
+    ("PATCH", "/api/admin/privacy-breaches/{breach_id}"): "privacy-breach",
+    ("POST", "/api/admin/privacy-breaches/{breach_id}/tenants"): "privacy-breach",
+    ("DELETE", "/api/admin/privacy-breaches/{breach_id}/tenants/{entry_id}"): "privacy-breach",
+    ("POST", "/api/admin/privacy-breaches/{breach_id}/notify"): "privacy-breach",
     ("POST", "/api/admin/subprocessors"): "platform-settings",
     ("POST", "/api/admin/subprocessors/notify"): "platform-settings",
     ("PATCH", "/api/admin/subprocessors/{entry_id}"): "platform-settings",
@@ -198,6 +211,7 @@ EXEMPT = {
     ("POST", "/api/admin/restores/preview"): "nur Vorschau, ändert nichts",
     ("POST", "/api/admin/restores/{restore_id}/cancel"): _OPERATIONAL,
     ("POST", "/api/admin/backups"): "erstellt ein zusätzliches Backup",
+    ("POST", "/api/admin/backups/recovery-kit/confirm"): "vermerkt nur Zeitpunkt der abgelegten Notfallmappe; Audit-Log",
     ("PUT", "/api/admin/backups/sets/{set_id}/protection"): "nur schützen/verlängern (behält mehr); aufheben und verkürzen lehnt die Route ab -> .../protection/reduce",
     ("POST", "/api/admin/backups/restore-test"): "Probe-Wiederherstellung in isolierter Umgebung",
     ("POST", "/api/admin/backups/{job_id}/verify"): _OPERATIONAL,
@@ -242,6 +256,19 @@ EXEMPT = {
     ("POST", "/api/admin/storage/migrations/{migration_id}/retry-failed"): _OPERATIONAL,
     ("POST", "/api/admin/storage/migrations/{migration_id}/acknowledge-rollback"): _OPERATIONAL,
     ("POST", "/api/admin/search"): "liest nur (Ctrl+K-Suche); POST, damit der Begriff nicht in URL/Logs steht",
+    # Handaktionen 1.10 (Plan Admin-Panel §6): Einzelaktionen ohne Datenabfluss, Owner + Rate-Limit + Audit;
+    # die Sammelaktionen selbst (tenant-bulk, charge-bulk) und «Job ausführen» (job-run) brauchen den Passkey
+    ("POST", "/api/admin/tenants/{tenant_id}/notes"): "interne Notiz (Owner, gedrosselt, Audit ohne Text)",
+    ("PATCH", "/api/admin/tenants/{tenant_id}/notes/{note_id}"): "interne Notiz (Owner, gedrosselt, Audit ohne Text)",
+    ("DELETE", "/api/admin/tenants/{tenant_id}/notes/{note_id}"): "interne Notiz (Owner, gedrosselt, Audit ohne Text)",
+    ("POST", "/api/admin/tenants/bulk/subscription/preview"): "Vorschau, ändert nichts; Ausführung braucht tenant-bulk",
+    ("POST", "/api/admin/tenants/bulk/announcement/preview"): "Vorschau, versendet nichts; Versand braucht tenant-bulk",
+    ("POST", "/api/admin/cashflow/charges/{charge_id}/reminder/preview"): "Vorschau, versendet nichts",
+    ("POST", "/api/admin/cashflow/charges/{charge_id}/reminder"): "eine Mahnung an die Admins eines Vereins; Bestätigung, je Stufe einmal, 7 Tage Abstand, Audit",
+    ("PATCH", "/api/admin/error-logs/groups/{fingerprint}"): "Bearbeitungsstand einer Fehlergruppe; Audit",
+    ("POST", "/api/admin/notifications/log/{notification_id}/retry"): "fehlgeschlagene Mail erneut einplanen (ohne Einmal-Links); Audit",
+    ("POST", "/api/admin/domains/{domain_id}/check"): "DNS-/TLS-Prüfung einer Domain; gedrosselt, Audit",
+    ("POST", "/api/admin/domains/check"): "stösst nur den Domain-Prüf-Job an; gedrosselt, Audit",
 }
 
 

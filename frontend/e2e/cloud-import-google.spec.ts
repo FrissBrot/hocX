@@ -92,7 +92,9 @@ test("Google Drive: anmelden, im Picker wählen, Google-Formate importieren", as
   await dialog.getByRole("button", { name: "Select" }).click();
 
   // Zurück im Wizard (wieder strenge CSP), Auflisten im Hintergrund, Regeln, Import
-  await page.waitForURL(/^http:\/\/127\.0\.0\.1:13000\/files\/import\?job=/);
+  // Origin der App (nicht der Picker-Origin) - Port je nach E2E-Stack (scripts/e2e.sh, HOCX_STACK_SLOT)
+  const appOrigin = new URL(process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:13000").origin;
+  await page.waitForURL((url) => url.origin === appOrigin && url.pathname === "/files/import" && url.searchParams.has("job"));
   const start = page.getByRole("button", { name: "Import starten" });
   await expect(start).toBeVisible({ timeout: 120_000 });
   await expect(start).toBeEnabled({ timeout: 30_000 });

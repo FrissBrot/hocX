@@ -115,8 +115,8 @@ def test_missing_original_and_photo_without_serial_are_counted_and_skipped(db, m
 
 
 def test_process_without_secret_does_nothing(db, monkeypatch):
-    monkeypatch.setattr(settings, "process_kind", "document-worker")
-    assert settings.is_secretless_process
+    # Prozesse ohne CAMERA_SERIAL_KEY (document-worker u. a., apply_process_kind leert ihn)
+    monkeypatch.setattr(settings, "camera_serial_key", "")
     tenant = make_tenant(db)
     report = camera_serial_backfill.run_tick(db)
     assert report.checked == 0

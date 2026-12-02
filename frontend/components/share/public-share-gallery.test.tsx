@@ -132,4 +132,47 @@ describe("PublicShareGallery", () => {
     expect(screen.getByRole("dialog", { name: "Liste.csv" })).toBeInTheDocument();
     expect(screen.getByText("Für diese Datei gibt es keine Vorschau.")).toBeInTheDocument();
   });
+
+  it("spielt Videos in der Lightbox ab und blättert mit den Pfeiltasten weiter, solange der Player keinen Fokus hat", () => {
+    const video = makeFile("v", {
+      original_name: "Lagerfeuer.mp4",
+      mime_type: "video/mp4",
+      is_image: false,
+      is_video: true,
+      duration_ms: 83_000,
+      poster_url: "/api/public/share/tok/files/v/poster",
+      video_state: "ready"
+    });
+    const { container } = render(<PublicShareGallery share={makeShare({ files: [makeFile("a"), video] })} />);
+
+    expect(screen.getByText("2 Fotos und Videos")).toBeInTheDocument();
+    expect(screen.getByText("1:23")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Lagerfeuer.mp4 öffnen" }));
+    const player = container.ownerDocument.querySelector("video.public-share-viewer-video");
+    expect(player).toHaveAttribute("src", "/api/public/share/tok/files/v/view");
+    expect(player).toHaveAttribute("poster", "/api/public/share/tok/files/v/poster");
+    expect(player).toHaveAttribute("controls");
+
+    // Fokus im Player: Pfeiltasten gehören dem Video (Spulen), kein Blättern
+    (player as HTMLVideoElement).focus();
+    fireEvent.keyDown(player as HTMLVideoElement, { key: "ArrowLeft" });
+    expect(screen.getByRole("dialog", { name: "Lagerfeuer.mp4" })).toBeInTheDocument();
+    // Fokus ausserhalb: ArrowLeft blättert zurück
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    expect(screen.getByRole("dialog", { name: "a.jpg" })).toBeInTheDocument();
+  });
+
+  it("zeigt bei Videos in Vorbereitung bzw. ohne abspielbare Fassung einen Hinweis mit Download", () => {
+    const preparing = makeFile("p", { original_name: "Drohne.mp4", is_image: false, is_video: true, video_state: "preparing", view_url: null });
+    const blocked = makeFile("u", { original_name: "Alt.mov", is_image: false, is_video: true, video_state: "unavailable", view_url: null });
+    render(<PublicShareGallery share={makeShare({ files: [preparing, blocked], zip_omits_videos: true })} />);
+
+    expect(screen.getByText(/enthält Videos nur bis 2 GB/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Drohne.mp4 öffnen" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Video wird vorbereitet");
+    fireEvent.click(screen.getByRole("button", { name: "Nächstes" }));
+    expect(screen.getByText(/lässt sich hier nicht abspielen/)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /Herunterladen/ }).some((link) => link.getAttribute("href") === "/api/public/share/tok/files/u/download")).toBe(true);
+  });
 });

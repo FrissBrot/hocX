@@ -7,12 +7,15 @@ gespeichert und erscheint deshalb auch hier nicht: nur wer, was, wann und mit we
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import AppUser, Notification, Tenant
 from app.schemas.admin import NotificationLogEntry, NotificationLogPage
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
+from app.notifications.catalog import KINDS
 
 STATUSES = ("pending", "sent", "skipped", "failed")
 
@@ -65,7 +68,35 @@ def list_log(
             skip_reason=row.Notification.skip_reason,
             attempts=row.Notification.attempts,
             last_error=row.Notification.last_error,
+            can_retry=can_retry(row.Notification),
         )
         for row in rows
     ]
     return NotificationLogPage(items=items, total=int(total), counts=status_counts(db))
+
+
+# Einmal-Links (Zurücksetzen, Einladung) und der Hinweis an die alte Adresse nicht: ein erneuter
+# Versand stellt einen neuen, gültigen Link aus - dafür gibt es den eigenen Weg mit Passkey
+# (Benutzer › «Zurücksetzungslink senden», Step-up «user-credentials»).
+NOT_RETRYABLE_GROUPS = frozenset({"account.password_reset", "account.invite", "account.email_changed"})
+
+
+def can_retry(notification: Notification) -> bool:
+    """«Erneut senden» (1.10): nur endgültig fehlgeschlagene Mails einer bekannten Art. Übersprungene
+    (z. B. «von der Person abgeschaltet», keine Berechtigung) bleiben übersprungen."""
+    kind = KINDS.get(notification.kind)
+    return notification.status == "failed" and kind is not None and kind.group not in NOT_RETRYABLE_GROUPS
+
+
+def retry(db: Session, notification: Notification) -> bool:
+    """Fehlgeschlagene Mail wieder in die Warteschlange (ohne Commit): Versuche zurück, sofort fällig.
+    Ob sie noch aktuell ist, Einstellungen und Rechte prüft der Versand-Loop wie immer erst beim
+    Versand. False, wenn die Mail nicht (mehr) fehlgeschlagen ist."""
+    if not can_retry(notification):
+        return False
+    notification.status = "pending"
+    notification.attempts = 0
+    notification.skip_reason = None
+    notification.deliver_after = datetime.now(timezone.utc)
+    db.flush()
+    return True

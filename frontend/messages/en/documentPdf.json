@@ -482,7 +482,9 @@
       "place_changes": "Place changes",
       "upload_items": "Upload entries",
       "protocol_changes": "Protocol changes",
-      "dpa_acceptances": "Data processing agreement"
+      "dpa_acceptances": "Data processing agreement",
+      "claude_connections": "Claude connections",
+      "claude_access_log": "Claude access log"
     },
     "col": {
       "first_name": "First name",
@@ -562,7 +564,18 @@
       "tags": "Tags",
       "undone_at": "Undone on",
       "version": "Version",
-      "accepted_at": "Accepted on"
+      "accepted_at": "Accepted on",
+      "areas": "Areas",
+      "authorized_at": "Connected on",
+      "expires_at": "Valid until",
+      "revoked_at": "Revoked on",
+      "revoke_reason": "Reason for revocation",
+      "client_host": "Client",
+      "at": "Time",
+      "tool": "Tool",
+      "area": "Area",
+      "deny_reason": "Reason",
+      "object_count": "Number of objects"
     },
     "file": {
       "workbook": "Data report",
@@ -668,7 +681,18 @@
       "inviteIntro": "{tenant} invites you to hocX. Set a password to set up your account.",
       "inviteValidity": "The link is valid for {days} days and works only once.",
       "inviteAction": "Set up account",
-      "linkFallback": "If the button doesn't work, open this link: {url}"
+      "linkFallback": "If the button doesn't work, open this link: {url}",
+      "emailChangeSubject": "{tenant}: Confirm your new login email",
+      "emailChangeIntro": "You want to use this address as the login email for your account at {tenant}. Confirm it with the link; until then your current address stays valid.",
+      "emailChangeIntroByAdmin": "The administrators of {tenant} entered this address as the new login email for your account. Confirm it with the link; until then your current address stays valid.",
+      "emailChangeValidity": "The link is valid for {hours} hours and works only once.",
+      "emailChangeAction": "Confirm new login email",
+      "emailChangeIgnore": "Not expecting this? Just ignore this email. Nothing changes without your confirmation.",
+      "loginConfirmSubject": "{tenant}: Confirm your hocX login",
+      "loginConfirmIntro": "A hocX login was set up for you at {tenant}. Confirm your email address, then sign in with the password you received from your organisation.",
+      "loginConfirmIntroByAdmin": "The administrators of {tenant} set up a hocX login for you. Confirm your email address, then sign in with the password you received from your organisation.",
+      "loginConfirmAction": "Confirm login",
+      "loginConfirmIgnore": "Not expecting this? Just ignore this email. No login is created without your confirmation."
     },
     "security": {
       "subject": "{tenant}: Security notice for your account",
@@ -691,7 +715,9 @@
         "mfaRemoved": "Second factor removed",
         "mfaRemovedByAdmin": "Second factor removed by your organization's administration",
         "emailChanged": "Login email changed",
-        "emailChangedByAdmin": "Login email changed by your organization's administration"
+        "emailChangedByAdmin": "Login email changed by your organization's administration",
+        "emailChangeRequested": "New login email requested, valid only after confirmation",
+        "emailChangeRequestedByAdmin": "New login email requested by the administrators of your organisation, valid only after confirmation"
       }
     },
     "export": {
@@ -721,6 +747,8 @@
       "cloudImport": "File import",
       "incident": "Security",
       "platform": "Notice from the operator",
+      "claude": "Claude access",
+      "integration": "External sources",
       "setup": "Setup"
     },
     "title": {
@@ -742,6 +770,9 @@
       "cloudImportFailed": "File import interrupted",
       "incidentNotice": "Suspicious sign-in attempts at {tenant}",
       "subprocessorsChanged": "Change to the subprocessors",
+      "dpaPublished": "New version of the data processing agreement",
+      "privacyBreach": "Notification of a personal data breach",
+      "integrationPaused": "Connection paused",
       "setupReminder": "Finish your setup"
     },
     "weekday": {
@@ -874,7 +905,111 @@
       "subprocessorsHint": "You receive this notice because you manage the organisation's settings. Please review the list; if you have objections, contact the operator.",
       "subprocessorsButton": "View list",
       "subprocessorsEffective": "The change applies from {date}.",
-      "subprocessorsMessageLabel": "Message from the operator:"
+      "subprocessorsMessageLabel": "Message from the operator:",
+      "announcementSubject": "hocX: {subject}",
+      "announcementFallbackSubject": "Message from the operator",
+      "announcementHint": "You are receiving this message from the hocX operator because you manage the settings of {tenant}.",
+      "dpaSubject": "hocX: data processing agreement version {version}",
+      "dpaBody": "The operator of hocX has published version {version} of the data processing agreement for {tenant}.",
+      "dpaValidFrom": "Valid from {date}.",
+      "dpaPrevious": "Until it is accepted, the accepted version {version} remains in force.",
+      "dpaNoPrevious": "Your organisation has not accepted any version yet.",
+      "dpaHint": "You receive this notice because you manage the organisation's settings. Review and accept it under Settings › Privacy.",
+      "dpaButton": "Review and accept",
+      "mandatory": "Mandatory notice to the organisation's administrators; it cannot be turned off.",
+      "breachSubject": "hocX: notification of a personal data breach – {tenant} ({reference})",
+      "breachIntro": "As the processor for {tenant}, the operator of hocX is notifying you of a personal data breach (entry {reference}):",
+      "breachHint": "You receive this notice because you manage the organisation's settings. Your organisation is the controller of the data and decides on notifications to the authority and to the people concerned.",
+      "dpaChanges": "What's new?"
+    },
+    "claude": {
+      "area": {
+        "protocols": "Minutes",
+        "photos": "Photos",
+        "todos": "To-dos",
+        "events": "Events",
+        "files": "Files",
+        "submissions": "Submissions"
+      },
+      "row": {
+        "created": "New connection “{name}”",
+        "widened": "Connection “{name}” extended",
+        "revoked": "Connection “{name}” revoked by an administrator",
+        "expiring": "Connection “{name}” expires soon",
+        "revokedReuse": "Connection “{name}” revoked for security reasons"
+      },
+      "rowMeta": "Areas: {areas} · valid until {date}",
+      "intro": {
+        "created": "A connection to Claude was set up in your account at {tenant}. Claude can read the shared data as soon as you confirm the connection in Claude.",
+        "widened": "A connection from your account at {tenant} to Claude was extended. Claude can now read more data than before.",
+        "revoked": "A connection from your account at {tenant} to Claude was ended. Claude can no longer read data through it.",
+        "expiring": "A connection from your account at {tenant} to Claude expires in 7 days. After that, Claude can no longer read data through it."
+      },
+      "title": {
+        "created": "New connection to Claude",
+        "widened": "Connection to Claude extended",
+        "revoked": "Connection to Claude revoked",
+        "expiring": "Connection to Claude expires",
+        "dailyLimit": "Claude daily limit reached"
+      },
+      "subject": {
+        "created": "{tenant}: New connection to Claude",
+        "widened": "{tenant}: Connection to Claude extended",
+        "revoked": "{tenant}: Connection to Claude revoked",
+        "expiring": "{tenant}: Connection to Claude expires",
+        "dailyLimit": "{tenant}: Claude daily limit reached"
+      },
+      "hint": "Wasn't you? Revoke the connection immediately under Connections and change your password.",
+      "hintRevoked": "You can set up a new connection under Connections if you still need it.",
+      "openButton": "Open Connections",
+      "mandatory": "You always receive this notice about the security of your account.",
+      "limit": {
+        "calls_per_day": "Requests per day",
+        "images_per_day": "Images per day",
+        "originals_per_day": "Originals per day",
+        "text_chars_per_day": "Amount of text per day"
+      },
+      "limitRow": "“{name}” by {person}",
+      "limitIntro": "A connection to Claude at {tenant} reached a daily limit today. Further requests of this kind are blocked until tomorrow.",
+      "limitHint": "This is often harmless (a larger analysis). Unusually many requests can, however, indicate misuse: check the access log and revoke the connection if in doubt.",
+      "limitButton": "Open Claude access"
+    },
+    "greetingNeutral": "Hello",
+    "chargeReminder": {
+      "subject1": "Payment reminder for {tenant}",
+      "subject2": "Second reminder for {tenant}",
+      "subject3": "Final reminder for {tenant}",
+      "title1": "Payment reminder",
+      "title2": "Second reminder",
+      "title3": "Final reminder",
+      "body1": "An invoice from hocX for {tenant} of {amount} is still open. Please settle the amount in the next few days.",
+      "body2": "The hocX invoice for {tenant} of {amount} is still open despite a reminder. Please settle the amount promptly.",
+      "body3": "The hocX invoice for {tenant} of {amount} remains open. Please settle the amount immediately or contact the operator so we can find a solution.",
+      "period": "Period: {start} to {end}",
+      "due": "Due since: {date}",
+      "hint": "Already paid? Then please disregard this message.",
+      "button": "View subscription and invoices",
+      "mandatory": "Payment reminders to administrators are always sent and cannot be turned off."
+    },
+    "integration": {
+      "pausedSubject": "{tenant}: eCamp connection paused",
+      "pausedBody": "The connection “{name}” you set up for {tenant} is paused. Events are no longer synced until you resume it.",
+      "openButton": "Open external sources",
+      "reason": {
+        "generic": "Under “External sources” in the settings you can see the reason and resume the connection.",
+        "auth_failed": "eCamp rejected the sign-in, probably because the password was changed. The stored password has been deleted; enter it again to continue.",
+        "secret_unreadable": "The stored password could no longer be read and has been deleted. Enter it again to continue.",
+        "creator_no_permission": "You may no longer manage external sources; the stored password has been deleted. A person with this permission can take over the connection."
+      }
+    },
+    "mfaNotice": {
+      "subject": "{tenant}: Sign-in not completed",
+      "title": "Sign-in not completed",
+      "intro": "The correct password for your account at {tenant} was entered on a device we don't know yet. The sign-in was not completed at the second factor:",
+      "row": "Unsuccessful attempts at the second factor: {count}",
+      "calm": "This happens easily, for example with a mistyped code or when your phone isn't at hand. If it was you, there is nothing to do. Your second factor held the sign-in back.",
+      "hint": "Wasn't you? Then change your password and sign out any sessions you don't recognise under «Signed-in devices».",
+      "action": "Change password or end sessions"
     },
     "setup": {
       "reminderSubject": "{tenant}: Please finish your setup in hocX",

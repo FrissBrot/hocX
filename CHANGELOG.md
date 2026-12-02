@@ -24,6 +24,577 @@ Installationen aktualisieren können.
   und als Rückfall der Dokumentsprache. Der Kanton wird gegen die Regionen der OpenHolidays API
   geprüft und für Feiertage und Schulferien vorgeschlagen. Migration `0505_tenant_locale_region`.
 
+## [1.10.1] - 2026-12-02
+
+### Wichtig beim Update
+
+- **Protokolle mit Buchungen lassen sich nicht mehr löschen.** Hat ein Protokoll Buchungen in der
+  Kasse (im Protokoll erfasst oder aus dort kassierten Bussen), lehnt hocX das Löschen mit einer
+  verständlichen Meldung ab; die Buchungen bleiben erhalten. Wer das Protokoll trotzdem löschen will,
+  lässt die Buchungen zuerst in der Kasse entfernen. Die Migration 0493 läuft beim Update automatisch.
+
+### Sicherheit
+
+- **Kasse:** Protokoll löschen konnte Buchungen der Kasse mitnehmen. Buchungen bleiben jetzt immer
+  erhalten (siehe oben); auch ein gleichzeitiges Kassieren oder Buchen wird abgewartet.
+- **Kassenbuch und Bussenliste:** Namen gebüsster Personen und Bussen aus nicht lesbaren Protokollen
+  erscheinen nur noch für Konten mit dem passenden Recht, auch nach dem Abschluss eines Protokolls
+  und im Document Studio.
+- **Document Studio:** Hochgeladene Schriften werden nur noch als echte TTF/OTF-Datei angenommen
+  (andere Schrift-Container werden abgelehnt), was das Backend vor übergrossen Entpack-Vorgängen schützt.
+- **Mandant löschen:** Dateien, die während der Löschung eines Mandanten hochgeladen werden, bleiben
+  nicht mehr im Speicher zurück.
+- **Claude-Zugang:** Eine gesenkte Obergrenze der Laufzeit gilt auch für Verbindungen, die im selben
+  Moment angelegt oder geändert werden.
+
+### Behoben
+
+- **Eigene Domains: Routing-Datei bei gleichzeitigen Änderungen.** Liefen zwei Domain-Änderungen (oder Abo-/Modulwechsel) gleichzeitig, konnte die Routing-Datei mit einem älteren Stand überschrieben werden: eine gelöschte Domain blieb erreichbar, eine frisch bestätigte fehlte bis zur nächsten Änderung. Die Datei wird jetzt nacheinander neu geschrieben (#207).
+- **Tag-Einstellungen:** zwei kurz nacheinander gespeicherte Änderungen an verschiedenen Tags überschreiben sich nicht mehr gegenseitig (#208).
+- **Aufbewahrungsfristen:** zweimal gleichzeitiges erstes Speichern (Doppelklick, zwei Admins) ergibt keinen Serverfehler mehr (#209).
+- **Adminportal: Speicherkontingent.** Gleichzeitige Änderungen an Plan-Speicher, Speicherpaketen oder Katalog-Import führen das Kontingent eines Mandanten nicht mehr mit einem veralteten Stand nach (#210).
+- **Domain-Prüfung:** wird eine Domain während ihrer Prüfung entfernt, bricht der Prüflauf nicht mehr ab; die übrigen Domains werden weiter geprüft (#211).
+- **Echtheitsprüfung:** ein zweiter gleichzeitiger Bestätigungsantrag wird sauber abgelehnt statt mit Serverfehler, und ein Antrag während einer direkten Bestätigung bleibt nicht offen an der bestätigten Organisation hängen (#212).
+- **Adminportal Cashflow:** «Neu berechnen» ändert keine Forderung mehr, die gleichzeitig als bezahlt markiert wurde (#213).
+- **Adminportal, Jobs:** Der Dienst «media-worker» (Videoverarbeitung) erscheint in der Job-Übersicht beschriftet statt als Übersetzungsschlüssel (Nachtlauf #214).
+- **Adminportal, Systemstatus:** Haben in der letzten Minute keine Prozesse Messwerte gemeldet (z. B. direkt nach einem Neustart), zeigen «Auslastung der Dienstprozesse» und «Live-Zusammenarbeit» einen Hinweis statt des Übersetzungsschlüssels (Nachtlauf #215).
+- **Adminportal, E-Mail-Protokoll:** Alle Mail-Arten des Benachrichtigungskatalogs sind beschriftet und im Filter «Art» wählbar; 18 Arten (u. a. Sicherheits-, Import-, Claude- und Pflichtmitteilungen) standen bisher als Rohcode da (Nachtlauf #216).
+- **Adminportal, Zeitpunkte als Kalendertag:** Schutzfrist eines Sicherungspunkts (Anzeige und Datumsfeld), «seit» im Betriebsverlauf und die Datumskachel einer geplanten Wartung (Screenreader) zeigen den Schweizer Kalendertag statt des UTC-Tags; zwischen Mitternacht und 01:00/02:00 stand bisher der Vortag (Nachtlauf #217).
+- **Adminportal, Speicher und Systemstatus:** Vor der Erstmigration auf das lokale S3 (Grund «initial_target») steht «Ziel der Erstmigration» statt eines Übersetzungsschlüssels bzw. «Status unbekannt» (Nachtlauf #218).
+- **Adminportal, Datei-Importe:** Der Tag der Kennzahlen erscheint als TT.MM.JJJJ statt ISO-Datum, und «Abbrechen» nennt für Screenreader die Organisation der Zeile (Nachtlauf #219).
+- Document Studio: Name und Dateiname beim Hochladen von Bildern/Schriften sowie Dateinamen im Word-Import werden von Steuerzeichen bereinigt und in der Länge begrenzt; ein NUL-Zeichen ergab zuvor einen Serverfehler. Zu tief verschachtelte Tabellen-Zuordnungen im Word-Import ergeben 400 statt 500.
+- Terminfilter: unendliche Zahlen («Infinity», «1e999») in Grenze, Fenster oder Zyklus-Versatz fallen auf den Standard zurück statt Kalender-Export, Vorschau und PDF mit einem Serverfehler abzubrechen.
+- Konten: Anlegen eines Kontos mit ungültiger Login-Adresse (und im Adminportal Austritt vor Eintritt) antwortet mit 400 und verständlicher Meldung statt 500.
+- Konten/Personen: ein ausdrückliches `null` für Sprache, Login oder Benachrichtigung ohne Login zählt wie Weglassen statt eines Datenbankfehlers.
+- Personen und Konten: E-Mail-Adressen sind beim Speichern auf 320 Zeichen begrenzt (422 bzw. Fehlerzeile im CSV-Import statt Datenbankfehler).
+- Einladungen: eine ungültige gespeicherte E-Mail-Adresse wird sofort mit verständlicher Meldung abgelehnt (in Mehrfachaktionen als eigener Grund), statt eine offene Einladung ohne Versand anzulegen, die einen Platz im Benutzerlimit belegt.
+- Finanzen/Bussen: Buchungen anlegen, ändern oder löschen sowie Bussen kassieren, wiedereröffnen,
+  löschen oder wiederherstellen, während gleichzeitig das Protokoll abgeschlossen wird, warten jetzt auf
+  den Abschluss und werden danach wie bei einem abgeschlossenen Protokoll abgelehnt. Bisher konnten sie am
+  Einfrieren vorbei schreiben.
+- Finanzen: ein Konto, das während einer Änderung der Vereinswährung angelegt wird, bekommt die neue
+  Währung statt der alten.
+- Finanzen: wird eine Buchung oder ein Konto gleichzeitig von zwei Personen bearbeitet und gelöscht,
+  antwortet der zweite Request mit «nicht gefunden» statt mit einem Fehler bzw. einem doppelten
+  «gelöscht» im Protokoll.
+- Bussen: «Entschuldigen» löscht keine Busse mehr, die im selben Moment kassiert wurde (die Buchung
+  blieb sonst ohne Busse im Konto).
+- Pendenzen-Bussen: «Neu rechnen» ersetzt keine gleichzeitig kassierte Busse mehr (die Person schuldete
+  sonst denselben Betrag doppelt).
+- Bussentarife: gleichzeitiges Anlegen oder Löschen von Tarifen ergibt keinen Fehler mehr und lässt den
+  Verein nicht ohne Standardtarif zurück.
+- Abhängigkeiten (Patch-Updates, Lockdateien mit `./scripts/lock-python-deps.sh` neu erzeugt):
+  fastapi 0.163.1, SQLAlchemy 2.1.9, python-multipart 0.0.34 (fehlerhaftes Padding nach einer
+  Boundary ergibt einen Parse-Fehler statt Teil-Daten), boto3 1.44.4, maxminddb 3.3.0 (beschädigte
+  GeoIP-Datenbank ergibt einen Lesefehler statt falscher Werte), numpy 2.5.5 (Foto-Analyse-Worker).
+
+## [1.10.0] - 2026-12-01
+
+Feature-Version 1.10.0: Videos in Freigaben, Import und Abgabebox, Claude liest auf Wunsch auch
+Pendenzen, Termine, Dateien und Abgaben, Termine und Pendenzen gemeinsam auf dem Gerät, Login-Adressen
+erst nach Bestätigung, Aufgabenpakete mit Vorlagen, neu gestaltete Seiten «Datenschutz», «Externe
+Quellen» und «Aufgabenpakete», Rechtliches (AVV-Hinweis, Verzeichnis der Datenschutzverletzungen) und
+Ausbau des Adminportals. Enthält alle Korrekturen aus 1.9.1.
+
+### Neu
+
+**Videos**
+
+- **Videos in öffentlichen Freigabe-Links.** Ein Link auf Fotos/Alben spielt Videos direkt im Browser
+  ab (abspielbare Fassung, Vollbild-Ansicht mit Standbild und Dauer). Datum und Kamera blendet der
+  Link nach seiner Einstellung aus; den Standort enthält ein Video im Link nie. Videos mit
+  Telemetriespuren oder unklaren Metadaten (und Videos von vor 1.10, wenn der Link etwas ausblendet)
+  laufen über eine bereinigte Fassung, die beim Anlegen des Links vorbereitet wird (Seite zeigt «wird
+  vorbereitet»). «Alle herunterladen» nimmt Videos bis 2 GB ins ZIP auf, grössere einzeln.
+- **Videos im Datei-Import.** ZIP/Takeout, Ordner-Upload, OneDrive/SharePoint, Google Drive,
+  Google Fotos (erst wenn Google das Video fertig verarbeitet hat), Dropbox und WebDAV übernehmen
+  MP4/M4V/MOV bis 1 GB wie der Galerie-Upload (Standort entfernt, Virenprüfung). Neue Dateitypen «Nur
+  Videos» und «Bilder und Videos» für Auftrag und Regeln; «Nur Bilder» bleibt «nur Fotos». Datum- und
+  Album-Regeln gelten auch für Videos; das Video eines Live Photos wird nicht doppelt importiert. Auch
+  ZIPs im Galerie-Upload nehmen Videos jetzt auf.
+- **Videos in der Abgabebox.** Über den öffentlichen Abgabelink lassen sich auch Videos (MP4, M4V,
+  MOV, bis 1 GB je Video) einreichen. Neu je Abgabe «Max. Grösse je Video» (1–1024 MB), Schalter
+  «Videos annehmen» und Dateigruppe «Videos». Neue Abgaben nehmen Videos an, sofern die Endung erlaubt
+  ist; **bestehende Abgaben erst, wenn ein Admin «Videos annehmen» einschaltet** (Bestandsschutz). Der
+  Standort wird immer entfernt (mit «Standort mitsenden» nur für Standortberechtigte wieder
+  eingesetzt), grosse Videos werden wie Galerie-Videos auf Viren geprüft; danach erscheinen sie unter
+  Fotos und auf der Abgabe-Seite wie Galerie-Videos. Migration `0410_abgabebox_videos`.
+
+**Claude-Zugriff (Schritt 2)**
+
+- **Pendenzen, Termine, Dateien und Abgaben.** Neben Protokollen und Fotos können Vereine jetzt auch
+  diese Bereiche für Claude freigeben (Obergrenze je Bereich, Standard aus), und Mitglieder grenzen
+  jede Verbindung weiter ein: Pendenzen (nur eigene, nur offene, Tags; nie Bussen, nie aus
+  Protokoll-Entwürfen), Termine (Zeitraum, Tags; nie Personenlisten, nur ihre Anzahl), Dateien
+  (Quelle, Tags, Zeitraum oder einzelne Dateien; nur der extrahierte Text, nie die Originaldatei, nie
+  Protokoll-PDFs und nie Dateien aus Cloud-Importen) und Abgaben (nur einzeln gewählte Aufträge).
+  Namensmaskierung je Bereich, vom Verein erzwingbar. Sieben neue, nur lesende Werkzeuge
+  (`todos_list`, `events_list`, `files_search`, `file_get_text`, `submissions_list`,
+  `submission_get`, `submission_file_get`) mit Nachprüfung, Zugriffsprotokoll und Mengenlimits wie
+  bisher. Zum Anlegen/Erweitern genügt eines der Leserechte `meetings.read`, `photos.read`,
+  `files.read` oder `submissions.read`.
+- **E-Mails zum Claude-Zugriff.** Die Person bekommt eine Mail bei neuer und bei erweiterter
+  Verbindung, bei Widerruf (durch die Verwaltung oder wegen Token-Wiederverwendung) und 7 Tage vor dem
+  Ablauf. Erreicht eine Verbindung ein Tageslimit, bekommen die Vereins-Admins einmal pro Tag und
+  Verbindung einen Hinweis (neue, abschaltbare Kategorie «Claude-Zugriff (Verwaltung)»). Der
+  Systemcheck `claude_connector` warnt bis zum Tageswechsel, ntfy meldet das Erreichen einmal.
+- **Claude-Zugriff im Personenexport**: eigene Verbindungen (ohne Tokens) und eigenes
+  Zugriffsprotokoll, verschlüsselt wie bisher.
+- **Datenschutzerklärung: Abschnitt «Claude-Zugriff»** (Funktion, Rollen, Ausschlüsse, Protokoll und
+  Fristen; Fristen auch unter «Aufbewahrung»).
+
+**Termine, Pendenzen, Aufgabenpakete**
+
+- **Termine und Pendenzen auf dem Gerät (ein Konto je Gerät).** Die Verbindung «Pendenzen in Apple
+  Erinnerungen» wird zu «Termine und Pendenzen auf deinem Gerät»: dasselbe CalDAV-Konto liefert neben
+  der Liste «hocX – Pendenzen (…)» auch den Kalender «hocX – Termine (…)» (nur lesend). Filter je Gerät
+  wie beim Kalender-Abo (Tags, Ferien & Feiertage), sichtbar nur mit `meetings.read`. Der Assistent
+  führt in vier Schritten durch die Einrichtung (Profil/QR-Code für Apple, Server/Benutzer/Passwort
+  für DAVx⁵/Thunderbird); je Gerät lassen sich Termine und Pendenzen ein- und ausschalten. Der
+  Abo-Link für Google Kalender/Outlook bleibt unter «Weitere Möglichkeiten». Migration
+  `0475_caldav_events`.
+- **Aufgabenpakete: mehrere Termin-Tags.** Eine Aufgabe «pro Termin» gilt für Termine mit einem von
+  mehreren Tags (z. B. «Höck» und «Leitersitzung»); jeder Termin erzeugt die Pendenz genau einmal.
+  Hinweis «Termin-Tag fehlt», wenn ein gewählter Tag bei keinem Termin vorkommt. Die API nimmt
+  `event_tag` weiterhin an (neu `event_tags`). Migration `0485_task_pkg_event_tags`.
+- **Aufgabenpakete: Duplizieren und Vorlagen.** Pakete lassen sich duplizieren (ohne Zyklus); im
+  leeren Zustand stehen drei Vorlagen bereit: «J+S-Lager», «Vereinsjahr» und «Elternabend». Die
+  Vorlage «J+S-Lager» (15 Aufgaben von «Lagerdaten festlegen» bis «Abrechnung und J+S-Abschluss», mit
+  J+S-Anmeldung, J+S-Leihmaterial und Coach) gilt pro Lagertermin: beim Übernehmen wird der Termin-Tag
+  gewählt (Vorschlag «Lager»), die Fristen sind relativ zum Lagerbeginn.
+
+**Konto und Datenschutz**
+
+- **Login-E-Mail selbst ändern** (*Profil › Login-E-Mail*). Die neue Adresse gilt erst, wenn der Link
+  in der Mail an sie bestätigt ist (24 Stunden gültig); bis dahin bleibt die bisherige Adresse gültig
+  und bekommt einen Hinweis. Verlangt eine frische Anmeldung.
+- **Neue AVV-Version: Popup und Mail.** Veröffentlicht der Betreiber eine neue Version des
+  Auftragsbearbeitungsvertrags, erhalten die Vereins-Admins eine Pflichtmitteilung per E-Mail und
+  sehen ab dem Gültig-ab-Datum beim Öffnen von hocX ein Popup «Ansehen und annehmen» / «Später», bis
+  die Version angenommen ist. Bis dahin gilt die zuletzt angenommene Fassung weiter, nichts wird
+  gesperrt. Je Version zeigen Popup, Mail und Datenschutz-Seite eine kurze Übersicht «Was ist neu?».
+  Migration `0432_dpa_change_summary`.
+- **Geänderte Unterauftragsbearbeiter: einmaliges Popup** zusätzlich zur Mail (Migration
+  `0430_legal_notice_ack`).
+
+**Anmeldung und Sicherheit**
+
+- **Mein Profil › Sicherheit › Sicherheitsaktivität:** Anmeldungen, Passwort- und Faktor-Änderungen
+  der letzten 30 Tage mit Zeit, Gerät und Land. Neu erscheint dort neutral «Anmeldung nicht
+  abgeschlossen – zweiter Faktor» (Passwort richtig, Code falsch, Passkey nicht bestätigt oder
+  abgebrochen) mit dem Hinweis «Warst du das nicht? Dann ändere dein Passwort.».
+- **Plattform-Admin › Sicherheit › Ereignisse:** Ereignistypen übersetzt (Code klein darunter),
+  neuer Typ «Anmeldung nicht abgeschlossen – zweiter Faktor» mit Grund filterbar; im Lagebild als
+  neutrale Zahl unter «Weitere Kennzahlen» ohne Warnstatus.
+
+**Externe Quellen**
+
+- **Verlauf der Abgleiche** je Verbindung (eCamp und Feiertage) mit Zeitpunkt, Auslöser, Ergebnis,
+  Anzahl der neuen, geänderten und entfernten Einträge und Fehlergrund; die letzten 50 je Verbindung
+  bleiben erhalten. Migration `0425_integration_sync_run`.
+
+**Adminportal (Betreiber)**
+
+- **Verzeichnis der Datenschutzverletzungen** (DSV Art. 15, DSGVO Art. 33 Abs. 5) unter
+  Einstellungen › Datenschutzverletzungen: nur Owner, Änderungen mit Passkey, alles im Audit-Log.
+  Erfasst Entdeckung, Art, Datenkategorien und Zahlen (keine Personendaten Betroffener), Risiko,
+  Massnahmen, Meldungen an Behörde und Betroffene sowie betroffene Vereine mit Frist 48 h; Meldung an
+  die Vereins-Admins direkt aus dem Eintrag (je Verein eigene Mail). Aufbewahrung 5 Jahre, Job
+  `privacy_breach_retention`. Migration `0431_privacy_breach`.
+- **Sammelaktionen** in Mandantenliste und Cashflow › Forderungen: Plan ändern (mit Vorschau der
+  Folgen), E-Mail an die Vereins-Admins (neue, abschaltbare Kategorie «Mitteilungen des Betreibers»,
+  gedrosselt) und Forderungen bezahlt/erlassen; je Aktion eine Passkey-Bestätigung und ein
+  Audit-Eintrag je Mandant bzw. Forderung.
+- **Interne Notizen je Mandant** (nur im Adminportal, schreiben nur Owner; Migration
+  `0440_tenant_admin_note`).
+- **Fehlergruppen mit Status** *Offen/Erledigt/Ignoriert*; ein erledigter Fehler, der wieder
+  auftritt, ist wieder offen. Migration `0441_system_error_group`.
+- **Handaktionen im Betrieb**: *Jobs › Jetzt ausführen* für unkritische Jobs (Migration
+  `0442_job_trigger`), *Zustellung › Erneut senden*, *Cashflow › Mahnung senden* (Erinnerung,
+  2. und letzte Mahnung; Migration `0444_charge_reminder`).
+- **Domains**: Ablauf des Zertifikats, DNS-Details, *Jetzt prüfen* / *Alle prüfen*; neuer Systemcheck
+  `domain_certs` (Warnung unter 14 Tagen, kritisch abgelaufen). Migration `0443_domain_check_detail`.
+
+### Geändert
+
+- **Modul «Finanzen» ohne «Beiträge» beschrieben**: «Kassenbuch und Bussen» (alle Sprachen, Website
+  und Adminportal; Migration `0492_finance_feature_desc` passt die gespeicherte Beschreibung an, sofern
+  sie nicht von Hand geändert wurde). Mitgliederbeiträge gibt es in hocX nicht; die Beschreibung
+  versprach sie bisher. Das Beispiel auf der Website zeigt statt «Beiträge Juli» eine Spende.
+- **Login-Adressen erst nach Bestätigung (kein Rückschluss auf andere Vereine).** Ob eine Adresse auf
+  hocX schon einen Login hat, erfährt eine Vereins-Verwaltung nicht mehr:
+  - Einladungen gehen immer raus und stehen auf «eingeladen»; den Grund «E-Mail wird schon für einen
+    Login verwendet» gibt es nicht mehr. Ist die Adresse vergeben, sieht das nur die eingeladene
+    Person beim Öffnen des Links; es entsteht kein Login.
+  - Eine neue Login-Adresse (Personenseite, Benutzerverwaltung) wird erst mit dem Link an die neue
+    Adresse wirksam (24 h); bis dahin zeigt die Personenseite «Ausstehend».
+  - «Passwort setzen» durch die Verwaltung und neue Konten mit Login werden erst aktiv, wenn die
+    Person ihre Adresse per Link bestätigt (7 Tage); bis dahin «eingeladen».
+  - Neue Mails «Neue Login-E-Mail bestätigen», «Login bestätigen» und der Sicherheitshinweis «Neue
+    Login-E-Mail beantragt» an die bisherige Adresse; neue öffentliche Seite `/auth/confirm-email`
+    (Token nur im Fragment, nur gehasht gespeichert, unter Zugangslinks sichtbar). Migration
+    `0450_account_email_confirm`.
+- **Einstellungen › Datenschutz neu gestaltet**: vier Karten, die zugleich die Reiter sind – *Vertrag
+  & Hinweise* (AVV mit Stand, Annahme, «Was ist neu?», Verlauf; eigene Datenschutzhinweise mit
+  Vorschau), *Sichtbarkeit*, *Aufbewahrung* (bisher eigene Seite, `/tenant-settings/retention` leitet
+  weiter) und *Gesamtexport*. Funktionen unverändert.
+- **Seite «Externe Quellen» neu gestaltet**: Tabellen «Aktivitäten für Fotos» (eCamp) und «Termine»
+  (Feiertage & Schulferien) mit Zustand und direkter Aktion; Seitenleiste mit Kennzahlen, Lagern bzw.
+  nächsten Einträgen (von Hand geänderte gekennzeichnet) und Verlauf; «Quelle verbinden» und
+  «Verbindung bearbeiten» führen durch dieselben Schritte.
+- **Seite «Aufgabenpakete» neu gestaltet**: Pakete als Reiter (ab sieben ein Paketwähler mit Suche),
+  Kopf mit Zyklen, offenen Pendenzen und nächster Fälligkeit, Aufgaben-Dialog «Wer / Wann / Bis wann»
+  mit Beispiel aus echten Terminen, Löschen mit den tatsächlichen Anzahlen. Jetzt auch auf dem
+  Smartphone bedienbar.
+- **Termine und Pendenzen auf dem Gerät**: bestehende Geräte zeigen nach dem Update weiterhin nur die
+  Pendenzen; Termine lassen sich in der Karte des Geräts einschalten (kein neues Profil nötig). Das
+  Apple-Profil heisst neu «hocX (<Verein>)».
+- **Einstellungen › Claude-Zugriff neu gestaltet**: Kopf mit Hauptschalter, Zustand, Adresse des
+  Connectors und Limits; Reiter *Einstellungen* («Was Claude lesen darf» mit allen Bereichen, «Wer darf
+  verbinden?»), *Mitglieder* (Standard / Freischalten / Sperren) und *Verbindungen* (Details «Was
+  Claude sieht», Zugriffsprotokoll, Widerruf). Ungespeicherte Änderungen sammelt eine Leiste mit
+  Speichern/Verwerfen; ohne Abo erklärt die Seite, was der Zugriff kann.
+- **Claude-Zugriff: Fotos aus Cloud-Importen** (Google Fotos/Drive, OneDrive/SharePoint, Dropbox,
+  WebDAV) sind über Claude nicht mehr abrufbar – die Datenschutzerklärung sagt für diese Importe
+  «keine Weitergabe an Dritte» zu. ZIP- und Ordner-Importe bleiben abrufbar.
+- **Claude-Zugriff: Quelle «Abgabebox»** bei Fotos und Dateien liefert nur noch Einreichungen aus den
+  im Bereich «Abgaben» gewählten Aufträgen. Bestehende Verbindungen mit dieser Quelle ohne Bereich
+  «Abgaben» sehen diese Fotos nicht mehr.
+- **Abgabebox nimmt Uploads Datei für Datei auf der Platte an** statt alle Dateien einer Einreichung
+  gleichzeitig im Speicher zu halten; Grenze je Anfrage 2 GB (bisher 150 MB). Der Nachscan prüft
+  Dateien über 100 MB über den plattformweiten Slot für grosse Virenprüfungen.
+
+### Sicherheit
+
+- **Live-Photo-Clips nur noch in der Sandbox.** ffmpeg läuft für Live-Clips nicht mehr im job-worker
+  bzw. im Backend, sondern im media-worker (Landlock, ohne Netz). Neue Clips werden erst nach der
+  Umwandlung (ohne Metadaten) ausgeliefert; bestehende Clips werden neu verpackt und gehen bis dahin
+  nur an Personen mit Standortrecht (Migration `0400_videos_increment2`).
+- **Claude-Connector liest nur die zusätzlich nötigen Tabellen.** Die Datenbankrolle
+  `hocx_connector` (1.9.1) bekommt für die neuen Werkzeuge nur Leserechte auf die dafür gebrauchten
+  Tabellen (Migration `0490_connector_step2_grants`); Schreiben bleibt auf ihre eigenen Tabellen
+  beschränkt.
+- Kein Rückschluss mehr, ob eine E-Mail-Adresse anderswo einen hocX-Login hat (siehe «Geändert»,
+  Login-Adressen); ohne Mailversand bleibt ein begrenztes, protokolliertes Rest-Orakel.
+- **Verzeichnis der Datenschutzverletzungen nicht löschbar für die App-Rolle**: Einträge entfernt nur
+  noch die Aufbewahrungsfunktion mit fester Untergrenze von 5 Jahren (Migration
+  `0491_privacy_breach_guard`).
+- Login-Adressen sind genau eine Adresse (keine Listen wie `a@…,b@…`); der Mailversand verweigert
+  mehr als einen Empfänger.
+- Claude-Zugriff: Abgaben mit Personen als Bezeichnung liefern Platzhalter statt Namen (keine
+  Personenlisten), zurückgezogene Abgabe-Dateien gehen nie an Claude, und der Datenrahmen jeder
+  Antwort trägt eine zufällige Kennung (Schutz gegen eingeschleuste Anweisungen in Abgabetexten).
+- **Claude-Zugriff: Kontaktangaben werden mit den Namen ausgeblendet.** Mit Namensmaskierung ersetzt
+  der Connector E-Mail-Adressen, Telefonnummern (CH und international), IBAN und AHV-Nummern in jedem
+  Text durch «[E-Mail]», «[Telefon]», «[IBAN]» bzw. «[AHV-Nr.]». Zuständige von Pendenzen werden über
+  die Personen-ID maskiert (auch kurze Namen wie «Li»), und Claudes eigener Tag-Filter bei Pendenzen
+  und Terminen ist mit Maskierung nicht verfügbar (Tags können Namen enthalten; die Tags der
+  Verbindung gelten weiter). Bilder aus Abgaben werden aus dem Speicher der Abgabebox gelesen (vorher
+  «nicht gefunden»).
+- **Abgabebox: Schutz der Upload-Annahme.** Link und Sicherheitscheck werden geprüft, bevor ein Upload
+  einen Platz belegt oder der Server den Inhalt liest (die Abgabeseite schickt die Captcha-Sitzung
+  dafür im Header `X-Abgabebox-Captcha-Session`); Uploads ohne angekündigte Grösse bekommen 411.
+  Gleichzeitige Uploads sind begrenzt: höchstens 4 je Absender, 8 je Abgabe-Link und 32 insgesamt über
+  alle Worker (weitere bekommen 503, die Seite versucht es selbst erneut). Die knappen
+  Verarbeitungsplätze (Virenprüfung, Ablage) belegt ein Upload erst, wenn er vollständig angekommen
+  ist; langsame Absender halten sie nicht mehr fest. Platzreserve für Upload und Staging über alle Worker, eine
+  Gesamtfrist von einer Stunde und eine Mindestrate von 32 KiB/s (sonst 408 mit verständlicher
+  Meldung). Platz wird auch beim Staging geprüft (507 «zu wenig Speicher»), Reste abgebrochener
+  Uploads älter als 2 Stunden räumt der Quarantäne-Cleanup weg. Die Absenderadresse für Captcha-
+  Bindung und Grenzen kommt nur noch von vertrauenswürdigen Proxys (bisher erster Eintrag von
+  `X-Forwarded-For`, vom Client frei setzbar).
+- **Sitzungen enden nach bestätigtem Wechsel der Login-Adresse**; danach meldet man sich mit der
+  neuen Adresse an.
+- **Freigabe-Links mit Videos**: offene oder grosse Bereichsanfragen (z. B. `bytes=1-`) zählen als
+  Videostart im Limit; nur Folgeanfragen bis 8 MiB zählen nicht.
+- **Videos: grosse Standortangaben** (über 4 KiB oder ungewöhnlich verpackt) führen in Galerie und
+  Abgabebox zur bereinigten Fassung, statt im Original stehen zu bleiben.
+- Nach richtigem Passwort gescheiterter oder abgebrochener zweiter Faktor wird als eigenes
+  Ereignis `login.mfa.incomplete` erfasst (Ergebnis `info`, Grund `wrong_code`/`passkey_failed`/
+  `abandoned`, bekanntes/unbekanntes Gerät, ohne Personendaten im Klartext). Bewusst kein Alarm:
+  keine Alarmregel, kein ntfy, kein Vorfall, kein Einfluss auf Warnfarben, Fehlversuch-Zähler oder
+  Sperren; bestehende Regeln (account_attack, admin_mfa) bleiben unverändert. Abbrüche erkennt der
+  neue Job `auth_mfa_abandoned` (jede Minute, Redis-Merkliste nur mit Hash des Login-Tickets).
+- Ruhige Hinweis-Mail «Anmeldung nicht abgeschlossen» nur im klaren Fall: mindestens 3 falsche
+  Codes bzw. Passkey-Fehler nach richtigem Passwort von einem unbekannten Gerät innerhalb von 24 h,
+  höchstens einmal pro Woche und Konto, mit Link zu Passwort ändern und Sitzungen beenden.
+  Abschaltbar über «Anmeldung von neuem Gerät» (Kategorie `security_logins`); ein Abbruch allein
+  löst nie eine Mail aus. Kein automatischer Passwort-Reset, keine zusätzliche Sperre.
+- Anmeldehinweis-Mails zeigen das Land jetzt auch tatsächlich an (der Ländercode wurde gespeichert,
+  aber beim Versand nicht weitergegeben).
+
+### Wichtig beim Update
+
+Kurz: `./scripts/deploy.sh prod` genügt; die Migrationen `0400` bis `0492` laufen automatisch.
+
+1. **Abgabebox mit Videos**: neue optionale Variablen `VIDEO_UPLOADS_ENABLED` (Standard an) und
+   `ABGABEBOX_LARGE_SCAN_WAIT_SECONDS` (Standard 60). Das Volume `abgabebox_upload_tmp` braucht Platz
+   für zwei gleichzeitige Uploads zu 2 GB je Worker plus die Staging-Kopie (sonst Antwort 507).
+   `ABGABEBOX_TENANT_STORAGE_QUOTA_MB` (Standard 2048 MB je Verein) begrenzt Videos zusätzlich – bei
+   Vereinen mit vielen Videos anheben. Der Traefik-Puffer `abgabebox-upload-body-limit` entfällt.
+2. **Live-Photo-Clips**: `0400_videos_increment2` reiht jeden bestehenden Clip zur Bereinigung ein;
+   der media-worker muss laufen. Bis dahin sehen Personen ohne Standortrecht bei alten Live Photos nur
+   das Standbild.
+3. **Login-Adressen**: neue Konten mit Login und von der Verwaltung gesetzte Passwörter werden erst
+   nach Bestätigung per Link aktiv – der Mailversand muss eingerichtet sein. Ohne Mailversand bleibt
+   der bisherige direkte Weg.
+4. **Verzeichnis der Datenschutzverletzungen**: wer es bisher ausserhalb der Anwendung geführt hat
+   (RUNBOOK 28.6), überträgt die Einträge von Hand in die Konsole.
+5. **Neue AVV-Version veröffentlichen**: beim Entwurf das Feld «Was ist neu?» ausfüllen.
+6. **Abgabebox-Schutz**: neue optionale Variablen `ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE` (Standard 4),
+   `ABGABEBOX_UPLOAD_SLOTS_PER_LINK` (8), `ABGABEBOX_UPLOAD_MAX_RECEIVING` (32),
+   `ABGABEBOX_UPLOAD_MAX_SECONDS` (3600) und `ABGABEBOX_UPLOAD_MIN_BYTES_PER_SECOND` (32768);
+   `ABGABEBOX_UPLOAD_CONCURRENCY` begrenzt nur noch die Verarbeitung nach dem Empfang. Laden mehr als
+   vier Personen gleichzeitig aus demselben Netz hoch (grosses Lager-WLAN), warten die weiteren kurz;
+   bei Bedarf `ABGABEBOX_UPLOAD_SLOTS_PER_SOURCE` anheben. Für Lasttests mit k6
+   (`loadtest/k6/abgabebox_storm.js`) den Wert ebenfalls hochsetzen. Abgabebox-Frontend und
+   -Backend zusammen aktualisieren (die alte Seite schickt die Captcha-Sitzung noch im Formular).
+7. Notfallmappe nach dem Update erneut erstellen (neue Schlüssel `ABGABEBOX_LARGE_SCAN_WAIT_SECONDS`
+   und `ABGABEBOX_UPLOAD_*` in der Liste; die Konsole meldet die Mappe sonst als veraltet).
+
+## [1.9.1] - 2026-12-01
+
+Sicherheits- und Fehlerbehebungsversion (Security-Audit 2026-11-28, Nachtläufe 2026-11-29 und
+2026-12-01). Keine neuen Funktionen; sichtbar sind nur Hinweise im Adminportal, die Notfallmappe
+für den Restore und die zusammengelegte Seite «Mein Profil › Verbindungen».
+
+### Sicherheit
+
+**Betrieb, Secrets und Datenbankrollen**
+
+- **Migrationen in einem eigenen Einmal-Dienst; das laufende Backend hat keinen Owner-Zugang mehr**
+  (M1, A-01/F-01/D-03). Bisher bekam der dauerhaft laufende `backend`-Container die Owner-URL der
+  Datenbank (Superuser) und die Passwörter aller Laufzeitrollen, nur weil `deploy.sh` die Migration
+  über ihn startete. Wer Code im Backend ausführen oder Dateien lesen konnte, hätte damit RLS und
+  Rollentrennung umgangen. Jetzt migriert der neue Dienst `migrate` (gleiches Image, ohne Sitzungs-
+  und Admin-Secrets, nur im Datenbanknetz, Profil `tools`): `deploy.sh` startet ihn im
+  Wartungsfenster vor den Dauerdiensten und bricht bei einem Fehler ab, die alte App läuft dann
+  weiter. `backend` und alle Worker starten ohne Owner-URL und ohne Rollenpasswörter (nur der
+  `backup-worker` behält die Owner-URL für Dump und Restore). Sieht das Backend im Release-Stack
+  trotzdem eine Owner-URL oder ein Rollenpasswort (z. B. über ein lokales Compose-Override),
+  **bricht der Start ab**. Quellcode-, Dev- und E2E-Stack folgen demselben Muster.
+- **`ADMIN_AUTH_SECRET` signiert nur noch Admin-Sitzungen** (M5, F-03). Gespeicherte Geheimnisse
+  (TOTP-Faktoren, SMTP-Passwort, ntfy-/Status-Token, Kalender-Feeds, Export-Passwörter,
+  CalDAV-Tickets) verschlüsselt der neue `DATA_ENCRYPTION_KEY`, die Kamera-Kürzel rechnet
+  `CAMERA_SERIAL_KEY`. `job-worker`, `backup-worker` und `storage-worker` bekommen keine
+  Sitzungs-Secrets mehr (F-02). Beide Schlüssel lassen sich unabhängig rotieren
+  (`ADMIN_AUTH_SECRET_PREVIOUS`, `DATA_ENCRYPTION_KEY_PREVIOUS`; `deploy.sh` schlüsselt den Bestand
+  um). Ein Wert, den kein Schlüssel öffnet, führt zu einem Fehler statt still zum Chiffretext;
+  ist gar kein gespeicherter Wert lesbar, bricht `deploy.sh` vor dem Start der Dienste ab.
+  Admin-Sitzungen gelten nie länger als `ADMIN_SESSION_TTL_HOURS`.
+- **Rollenpasswörter bei jedem Deploy abgleichen** (F-05). Nach der Migration setzt `deploy.sh` im
+  Dienst `migrate` die Passwörter von `hocx_app`, `hocx_abgabebox`, `hocx_photo_worker`, `hocx_geo`
+  und `hocx_connector` auf die Werte aus `.env` (SCRAM-Verifier, kein Klartext an den Server, nur
+  wenn sie abweichen) und prüft vorher, dass `*_DB_PASSWORD` und `*_DATABASE_URL` übereinstimmen.
+  Dienste, deren Secret-Datei sich geändert hat, werden neu erstellt. Rechte von `.secrets/` werden
+  geprüft und korrigiert (F-06). Neuer RUNBOOK-Abschnitt 31 «Secrets rotieren» mit Vorgehen und
+  Folgen je Secret.
+- **Claude-Connector mit eigener, nur lesender Datenbankrolle `hocx_connector`** (Migration
+  `0371_connector_db_role`): der öffentlich erreichbare Dienst liest nur die Tabellen seiner
+  Werkzeuge und schreibt nur Tokens, Zugriffsprotokoll, Löschjournal, Fehlerprotokoll und
+  Sicherheitsereignisse; den Objektspeicher liest er mit dem Nur-Lese-Schlüssel.
+- **Sicherheitsprotokolle gegen Löschen geschützt** (M18, Migration `0370_security_log_append_only`).
+  `hocx_app` darf Anmeldeereignisse und die Zeitleiste der Vorfälle nur noch anlegen und lesen;
+  Aufbewahrung und Anonymisierung laufen über schmale Datenbankfunktionen mit fester Untergrenze.
+- **Ausdrücklicher Systemkontext für Hintergrundjobs und Systempfade** (M8). Jobs, Worker,
+  Plattform-Admin, Anmeldung und öffentliche Links setzen einen benannten Systemkontext statt
+  implizit ohne Mandant zu laufen; neue Sessions ohne Bindung meldet die Sicherheitsprüfung. Der
+  wöchentliche RBAC-Audit führt die ganze Backend-Suite im RLS-Testmodus aus (M9).
+
+**Netze und Container**
+
+- **Netze getrennt** (M2/M16, C-01/E-02/E-03). Kein flaches Standardnetz mehr im Release-Stack:
+  Datenbank im internen Netz `database` nur mit den Diensten, die sie brauchen; Frontends und Doku
+  nur im Netz `edge`; ClamAV im internen Netz `scan`. Dokument-, Foto- und Video-Worker haben kein
+  Internet mehr (`parser-egress` intern); job-, backup- und storage-worker gehen über `egress`
+  hinaus, ClamAV über `clamav-egress`. Übersicht: RUNBOOK Abschnitt 32.
+- **Migration auf externes S3 nur mit Route der Parser-Worker.** Solange
+  `PARSER_NETWORK_INTERNAL=true` (Standard) gilt, sperrt das Backend eine Speicher-Migration auf ein
+  externes S3-Ziel; Storage-Seite und `/admin/system` zeigen den Wert und den nötigen Schritt.
+- **Landlock für den document-worker**: LibreOffice, Poppler, Tesseract und die Parser laufen
+  eingegrenzt (keine Secrets, keine Speicherpfade, kein TCP); ohne Landlock im Kernel wie bisher,
+  mit Hinweis im Fehlerprotokoll.
+- **Client-IP nur von Traefik** (`TRUSTED_PROXY_HOSTS`, Standard `traefik`): Backend, Connector und
+  Abgabebox werten `X-Forwarded-For` nicht mehr von jedem Container im privaten Netz aus.
+- **Container gehärtet** (M17, E-04/E-05/E-07): Datenbank und Redis read-only mit
+  `no-new-privileges`, `pids_limit` für jeden Dienst, `/tmp` des job-worker `noexec`, Healthchecks
+  für Traefik und die Socket-Proxys, keine Docker-Ereignisse mehr über den Socket-Proxy des Backends.
+  `/admin/system` meldet unbekannte Dateien im Traefik-Dateiprovider sofort (E-06); HSTS setzt nur
+  noch Traefik (E-08).
+
+**Lieferkette** (M4/M22)
+
+- Laufzeit-Images ohne pip bzw. npm/npx/corepack; jeder Kandidatenbau holt die
+  Betriebssystem-Updates des Bautags. Freigabe-Gate und Wochenscan sperren jedes HIGH/CRITICAL mit
+  verfügbarem Fix (Ausnahmen nur begründet und befristet in `.github/trivy-allowlist.json`); der
+  Wochenscan prüft das zuletzt veröffentlichte Release.
+- Kandidaten-Images tragen SBOM und Provenance und eine mit cosign signierte CycloneDX-SBOM; die
+  Promotion prüft Signatur und SBOM, `deploy.sh` prüft die SBOM-Attestierung ab v1.9.1.
+- Alle Python-Images installieren aus Lockdateien mit SHA-256 je Paket (`--require-hashes`), Quelle
+  `requirements*.in` (`./scripts/lock-python-deps.sh`).
+- Abhängigkeiten: fastapi 0.163.0, psycopg 3.3.9, pydantic-settings 2.16.3, boto3 1.44.3,
+  markdown-it-py 4.3.0, next-intl 4.15.1, Tiptap 3.34.0, @vitejs/plugin-react 6.3.0,
+  Node-Basis-Image, Traefik 3.8.0 (behebt drei Advisories), Garage 2.6.0, Redis 8 und ClamAV (neue
+  Digests), cosign-installer 4.1.4.
+
+**Anwendung**
+
+- **Einheitliches Pixel-Limit (80 MP) vor jeder Bilddekodierung** in Backend, Abgabebox und
+  Foto-Worker (M3/C-02, Dekompressionsbomben über die öffentliche Abgabebox). Grössere Bilder werden
+  gespeichert, aber ohne Vorschaubild und Analyse; HEIC über 80 MP (bisher 120 MP) wird nicht mehr
+  umgewandelt.
+- **Scan-Status und Dateityp auf allen Eingangswegen** (M12, C-03 bis C-05): Document-Studio-Assets
+  werden bei ausgefallenem Virenscanner abgelehnt statt ungeprüft gespeichert; inline nur noch eine
+  feste Typenliste (nie SVG/HTML); der Mandantenimport bestimmt den MIME-Typ aus dem Inhalt und prüft
+  Assets und Logo wie beim Upload. Abgebrochene Staging-Ordner werden nach 24 h geleert (C-08).
+- **Foto-Worker nur lesend auf den Objektspeicher** (M21/F-04, Migration `0381_storage_readonly_key`):
+  eigener Garage-Schlüssel nur mit Leserecht; für externe S3-Profile optional im Adminportal.
+- **Restore bringt keine alten Zugänge zurück** (Migration `0380_erasure_secret_kinds`): ein
+  zurückgesetztes CalDAV-Passwort, eine neue Kalender-Abo-URL und ein gelöschtes Abo stehen im
+  Löschjournal und gelten nach einem Restore nicht wieder.
+- **Kein Existenz-Orakel**: Mandanten- und Domain-Routen antworten für fremde wie für unbekannte IDs
+  mit 404; eine schon vergebene Passkey-ID ergibt 409 statt eines Serverfehlers.
+- **Anmeldung verrät nicht, ob es ein Konto gibt**: die Passwortprüfung braucht für bekannte und
+  unbekannte Adressen gleich lang (Login, Admin-Login, «Passwort vergessen», Konto-Links, Beginn der
+  Zwei-Faktor-Anmeldung). Keine Bedienänderung.
+- **Fehlermeldungen ohne Eingabe:** 422-Antworten bei ungültigen Anfragen enthalten je Fehler nur
+  noch Typ, Feld und Meldung, nicht mehr die gesendete Eingabe (`input`) und deren Kontext (`ctx`) -
+  bisher kam z. B. ein Passwort mit falschem Typ im Klartext in die Antwort zurück. Gilt für Backend,
+  Abgabebox und Claude-Connector; sehr tief verschachteltes JSON (rund 1000 Ebenen) ergibt damit 422
+  statt 500 (Nachtlauf 2026-12-01).
+- **CalDAV-Anmeldung mit NUL-Zeichen** im Basic-Header ergibt 401 statt eines wiederholbaren
+  Serverfehlers ohne Anmeldung (Nachtlauf 2026-12-01).
+
+**Erkennung und Plattform-Admin** (D-01/D-02/D-05, B-02/B-06/B-07)
+
+- Vier neue Alarmregeln im Anmeldeschutz: `authz_probe` (viele 403/404 eines angemeldeten Kontos),
+  `rls_violation` (kritisch), `stepup_failures` und `privileged_new_country`. Änderungen über
+  `admin_cli` erscheinen im Check «Sicherheitsereignisse».
+- Der **Alarmkanal wird selbst überwacht** (Check `alert_channel`): kritisch, wenn ntfy Meldungen
+  seit über 30 Minuten nicht annimmt; Warnung bei gescheitertem Versand, fehlendem ntfy in der
+  Produktion und wenn die Statusabfrage von aussen ausbleibt; Lebenszeichen nach 7 stillen Tagen.
+- **Plattform-Admin ohne Passkey: befristete Ersteinrichtung.** Den ersten Passkey kann ein
+  Admin-Konto nur innerhalb von `ADMIN_PASSKEY_SETUP_HOURS` (Standard 72 h) ab Anlage bzw. Freigabe
+  selbst einrichten. Neu freigeben: neues Passwort oder Reaktivierung im Panel, oder
+  `python -m app.admin_cli allow-passkey-setup --email …`. Neue CLI-Befehle `set-role`, `activate`,
+  `deactivate` als Notausgang; kein «letzter Owner» mehr durch zwei gleichzeitige Änderungen.
+- Ein gestarteter **Step-up** (Passkey-Bestätigung) gilt noch 2 statt 10 Minuten.
+- **Betriebsdoku:** RUNBOOK Abschnitt 33 «Bestätigte Kompromittierung» (Eindämmen, Beweise sichern,
+  Rotation, Mandanten informieren), Wiederherstellungsziele festgelegt (RPO 6 h, RTO 8 h), Threat
+  Model nachgeführt, zentrales Fundregister `security-audit/REGISTER.md`.
+- Sicherheitsereignisse speichern den Pfad ohne Zugangstoken (Kalender-Abo, Freigabe-Link,
+  Profil-Download).
+
+**Notfallmappe**
+
+- Admin-Konsole › System › Backups › «Notfallmappe» (nur Owner, nach Passkey-Bestätigung) erzeugt
+  ein Skript, das auf dem Server **eine** verschlüsselte Datei mit allem schreibt, was ein Restore auf
+  einem neuen Server braucht (`.env`-Schlüssel dieser Version, Secret-Dateien, Borg-Passphrase und
+  -Schlüssel-Export, Domains; je Schlüssel kommentiert, wofür er dient und was ohne ihn verloren
+  geht). Die Konsole hält fest, wann die Mappe erstellt wurde, und meldet sie als veraltet, sobald
+  sich die Liste der Schlüssel ändert. `deploy.sh <env> --restore-from-backup --recovery-kit <datei>`
+  liest sie ein. Migration `0366_recovery_kit`.
+
+### Behoben
+
+- **Pendenzen in Apple Erinnerungen: «Profil laden» auf dem iPhone zeigte `{"detail":"Method Not
+  Allowed"}`.** Safari lädt eine Datei aus der Antwort eines Formular-POST per erneutem GET nach. Der
+  POST löst das Einmal-Ticket jetzt ein und leitet auf einen kurzlebigen Download um (2 Minuten,
+  höchstens 3 Abrufe); gilt auch für den Mac-Download. Die Seite hinter dem QR-Code erklärt «In Safari
+  öffnen».
+- **Mail «eCamp-Verbindung pausiert» zeigte rohe Textschlüssel** statt Betreff, Text und Grund (alle
+  Sprachen).
+- CalDAV: eine Fälligkeit im Jahr 9999 oder eine kaputte URL im Multiget ergeben 403 bzw. 404 für den
+  einen Eintrag statt eines Serverfehlers.
+- Bussen-Regeln: der Tag-Filter kürzte Tags über 80 Zeichen still, die Regel passte danach auf keine
+  Pendenz mehr. Tags bleiben jetzt unverändert.
+- Ausfälle der OpenHolidays-API landen wieder im Fehlerprotokoll.
+- Website: die Protokoll-Vorschau im Kopfbereich wirkte am Desktop zerquetscht.
+- **Systemstatus: Fehlalarm «Speicher fast voll» beim Container `db`** (z. B. 1.4 von 1.5 GB). Der
+  aktive Page-Cache von Postgres zählte als belegt. Die Warnung (ab 90 % des Limits) richtet sich jetzt
+  nach dem nicht freigebbaren Speicher (cgroup v2: `anon` + `shmem`, cgroup v1: `rss` + `shmem`);
+  `/admin/system` zeigt «belegt» und «davon Cache» getrennt.
+
+### Geändert
+
+- **Passkey-Anmeldung ohne Extraklick.** Bei der Anmeldung zur Plattform-Admin-Konsole fragt der
+  Browser nach E-Mail und Passwort den Passkey direkt ab. Lehnt der Browser den automatischen Start
+  ab (z. B. Safari ohne Klick) oder bricht man ab, bleibt still der fokussierte Knopf «Mit Passkey
+  bestätigen» – ohne Fehlermeldung und ohne erneuten Auto-Start. Die Vereins-Anmeldung (Passkey als
+  Standardmethode) startete schon automatisch und fällt bei Abbruch jetzt ebenso still auf den
+  fokussierten Knopf zurück. Bestätigungsdialoge (Step-up) starten weiterhin erst auf Klick.
+- **Identität bestätigen wählt die Standardmethode vor.** Ist im Profil der Passkey als Standardmethode
+  fürs Login gesetzt, ist er im Dialog «Identität bestätigen» jetzt vorausgewählt statt des Codes aus
+  der App. Ist die Standardmethode hier nicht nutzbar (Browser oder Domain), bleibt es bei der ersten
+  verfügbaren Methode.
+- **Mein Profil › Verbindungen.** Die Seite *Verknüpfungen* ist jetzt ein Bereich von *Mein Profil*
+  (`/profile/connections`) und zeigt alles, was ausserhalb von hocX mit dem eigenen Konto auf Daten
+  zugreift: Kalender-Abos, Geräte für Apple Erinnerungen (CalDAV) und Claude-Verbindungen, je mit
+  übertragenen Daten, letztem Abruf und den Aktionen *Widerrufen*, *Neue URL* bzw. *Neues Passwort*.
+  Der Menüeintrag *Verknüpfungen* entfällt; `/connections` leitet dauerhaft (308) weiter.
+  `/connections/apple-profile` (QR-Code-Ziel) und die CalDAV-Pfade bleiben unverändert.
+- **Website** als Verkaufsseite für Vereine, Jugendorganisationen, Vorstände und Kommissionen
+  überarbeitet (Nutzen in Alltagssprache, neue Abschnitte zu Pendenzen-Board, Automatiken,
+  Vereinsjahr, Abgabebox, Echtheitsprüfung und «Vereinsdaten mit Claude nutzen», neue Fragen); Standort
+  einheitlich «Server und Backups in der EU», Hinweis, dass zum Benutzerlimit nur Personen mit Login
+  zählen. Alle vier Sprachen.
+
+### Wichtig beim Update
+
+Kurz: `./scripts/deploy.sh prod` genügt. Danach die Punkte 2 bis 5 erledigen.
+
+1. **Automatisch durch `deploy.sh`** (auch von 1.6.x bis 1.9.0): `env_migrate` ergänzt in der `.env`
+   `DATA_ENCRYPTION_KEY` und `CAMERA_SERIAL_KEY` (genau die bis 1.9.0 aus `ADMIN_AUTH_SECRET`
+   abgeleiteten Werte - nichts wird umgeschlüsselt, Kamera-Kürzel bleiben gleich),
+   `CONNECTOR_DB_PASSWORD`/`CONNECTOR_DATABASE_URL` (Rolle `hocx_connector`) und
+   `LOCAL_S3_PHOTO_WORKER_ACCESS_KEY`/`_SECRET_KEY` (Nur-Lese-Schlüssel des Foto-Workers); es schreibt
+   die neuen Secret-Dateien, migriert über den Dienst `migrate` (`0366`, `0370`, `0371`, `0380`,
+   `0381`, `0390`), gleicht die Rollenpasswörter ab und erstellt die Dienste mit den neuen Netzen
+   und ohne die bisherigen Secret-Einbindungen neu. **Traefik wird neu erstellt** (neuer Healthcheck,
+   kurzer Unterbruch wie bei jedem Traefik-Update); Redis verliert wie bei jedem Neuerstellen seine
+   kurzlebigen Zustände (laufende Logins, Sperrzähler).
+2. **Plattform-Admins ohne Passkey haben 7 Tage ab dem Update**, um ihn einzurichten; danach braucht
+   es eine neue Freigabe (Owner im Panel oder `admin_cli allow-passkey-setup`). Konten mit Passkey
+   sind nicht betroffen.
+3. **Externes S3-Speicherprofil?** `PARSER_NETWORK_INTERNAL=false` in `.env` setzen und erneut
+   deployen, sonst erreichen Dokument-, Foto- und Video-Worker den Speicher nicht (PDF-Ansicht,
+   Textextraktion, Bildanalyse und Videos bleiben liegen; `/admin/system` warnt «Netz der
+   Parser-Worker»). Zusätzlich beim Anbieter einen Schlüssel nur mit Leserecht anlegen und unter
+   Speicher › Profil eintragen (bis dahin nutzt der Foto-Worker den Hauptschlüssel, Badge «Foto-Worker
+   mit Vollzugriff»). Mit dem lokalen S3 nichts tun.
+4. **Notfallmappe erstellen**: als Owner unter System › Backups › «Notfallmappe» das Skript auf dem
+   Server ausführen, die Datei getrennt vom Server ablegen und in der Konsole bestätigen - und nach
+   jeder Secret-Rotation erneut. Die neuen Schlüssel `DATA_ENCRYPTION_KEY` und `CAMERA_SERIAL_KEY`
+   gehören hinein.
+5. **Alarmkanal prüfen**: im Adminportal unter Benachrichtigungen eine Testnachricht senden; ohne
+   ntfy zeigt der Systemstatus in der Produktion neu eine Warnung «Alarmkanal».
+6. **Alte Netze entfernen** (optional): `<projekt>_default` und `<projekt>_media` bleiben leer zurück;
+   `docker network rm` räumt sie weg, sobald kein Container mehr daran hängt.
+7. **Eigene Abläufe anpassen**: `docker compose … run --rm backend alembic …` und
+   `exec backend alembic current` funktionieren nicht mehr (keine Owner-URL) - stattdessen
+   `docker compose … run --rm --no-deps migrate alembic …` (RUNBOOK Abschnitt 4). Der manuelle
+   Ortsdaten-Import läuft im `job-worker`. Eine eigene `docker-compose.local.yml`, die dem Backend
+   `database_url` oder Rollenpasswörter zurückgibt, entfernen - das Backend startet sonst nicht. Wer
+   `.env` und Secrets von Hand pflegt, ergänzt die Werte aus Punkt 1 (siehe `.env.example`).
+8. **Abbruchmeldungen von `deploy.sh`** (das bisherige Release läuft jeweils weiter):
+   «… enthalten verschiedene Passwörter» - ein `*_DB_PASSWORD` und die zugehörige `*_DATABASE_URL`
+   angleichen; «Kein gespeichertes Geheimnis ist … lesbar» - `DATA_ENCRYPTION_KEY` passt nicht zu den
+   Daten (RUNBOOK Abschnitt 31).
+9. **Rollback** per `HOCX_VERSION` auf 1.9.0 funktioniert (alte Images migrieren über `migrate`,
+   ihre Worker bekommen die alten Secrets über `docker-compose.legacy-secrets.yml`), solange
+   `ADMIN_AUTH_SECRET` bzw. `DATA_ENCRYPTION_KEY` nicht rotiert wurden - danach verweigert
+   `deploy.sh` ihn. Auf Prod prüft `deploy.sh` ab v1.9.1 zusätzlich die signierte SBOM; ein Rollback
+   auf ≤ 1.9.0 prüft wie bisher nur die Signatur.
+10. **Aufbewahrung**: `AUDIT_LOG_RETENTION_DAYS` unter 365 wird angehoben (Warnung im Log);
+    Anmeldeereignisse lassen sich nicht unter 30, Vorfälle nicht unter 90 Tage kürzen.
+11. Neue optionale Einstellungen (Standardwerte genügen): `TRUSTED_PROXY_HOSTS`,
+    `PARSER_NETWORK_INTERNAL`, `AUTH_ALERT_AUTHZ_DENIALS`, `AUTH_ALERT_STEPUP_FAILURES`,
+    `ADMIN_PASSKEY_SETUP_HOURS`, `ALERT_HEARTBEAT_DAYS`, `ALERT_STATUS_POLL_MAX_MINUTES`.
+12. **Release-Ablauf**: vor dieser Version gebaute Kandidaten haben keine SBOM-Attestierung und
+    lassen sich nicht promoten - für 1.9.1 einen neuen Kandidaten bauen. Der Workflow-Schalter heisst
+    `allow_vulnerabilities` (Pflichtfeld `vulnerability_override_reason`). Entwicklung:
+    Python-Abhängigkeiten in `requirements*.in` ändern, danach `./scripts/lock-python-deps.sh`.
+
 ## [1.9.0] - 2026-11-30
 
 ### Neu

@@ -133,6 +133,8 @@ class FakeGoogle:
             "mediaZelt0001": ("IMG_2042.jpg", "image/jpeg", _image((20, 120, 220), 5), "PHOTO"),
             "mediaWald0001": ("", "image/jpeg", _image((60, 200, 60), 6), "PHOTO"),  # ohne Dateinamen
             "mediaClip0001": ("VID_2043.mp4", "video/mp4", b"\x00\x00\x00\x18ftypmp42", "VIDEO"),
+            # Google verarbeitet das Video noch (processingStatus PROCESSING): «noch nicht bereit»
+            "mediaClip0002": ("VID_2044.mp4", "video/mp4", b"\x00\x00\x00\x18ftypmp42", "VIDEO"),
         }
 
     # --- Hilfen ----------------------------------------------------------------------------------
@@ -389,6 +391,10 @@ class FakeGoogle:
             "baseUrl": f"https://lh3.googleusercontent.com/ppa/{media_id}-e{self.base_url_epoch}",
             "mimeType": mime, "mediaFileMetadata": {"width": 40, "height": 30},
         }
+        if kind == "VIDEO":
+            media_file["mediaFileMetadata"]["videoMetadata"] = {
+                "processingStatus": "PROCESSING" if media_id == "mediaClip0002" else "READY",
+            }
         if filename:
             media_file["filename"] = filename
         return {"id": media_id, "createTime": "2025-07-19T14:05:00Z", "type": kind, "mediaFile": media_file}
@@ -400,7 +406,8 @@ class FakeGoogle:
         tail = request.path.removeprefix("/ppa/")
         media_id, _dash, rest = tail.partition("-e")
         epoch, _eq, param = rest.partition("=")
-        if media_id not in self.media or param != "d":
+        # Fotos «=d», Videos «=dv» (Originalvideo)
+        if media_id not in self.media or param != ("dv" if self.media[media_id][3] == "VIDEO" else "d"):
             return FakeResponse(404)
         if epoch != str(self.base_url_epoch):
             return FakeResponse(403)  # abgelaufene baseUrl

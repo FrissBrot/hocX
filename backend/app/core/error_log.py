@@ -52,6 +52,8 @@ def redact(text: str) -> str:
 _PATH_SECRETS = (
     (re.compile(r"^/api/public/calendar/[^/]+?(\.ics)?$"), r"/api/public/calendar/<token>\1"),
     (re.compile(r"^/api/public/share/[^/]+"), "/api/public/share/<token>"),
+    # Kurzlebiger Download-Handle des Apple-Profils (services/caldav/profile_download.py)
+    (re.compile(r"^/api/public/caldav-profile/d/[^/]+"), "/api/public/caldav-profile/d/<id>"),
 )
 
 
@@ -76,6 +78,10 @@ def record_system_error(
 ) -> None:
     """Akteure nur als ID (PRIV-002): die Admin-Ansicht löst die E-Mail beim Lesen auf, nach dem
     Löschen des Kontos bleibt nichts zurück."""
+    # Datenbankfehler 42501 (RLS-/Rechteverletzung) zusätzlich als Sicherheitsereignis (1.9.1, D-01)
+    from app.auth_security.access_watch import note_privilege_error
+
+    note_privilege_error(exc, tenant_id=tenant_id, user_id=actor_user_id)
     try:
         entry = SystemErrorLog(
             source=source,
@@ -173,6 +179,14 @@ async def record_request_error(request: Request, exc: Exception, status_code: in
     """Für die globalen async Exception-Handler. Wirft nie."""
     from starlette.concurrency import run_in_threadpool
 
+    from app.auth_security.access_watch import PRIVILEGE_SQLSTATE, note_privilege_error, sqlstates_of
+
+    if PRIVILEGE_SQLSTATE in sqlstates_of(exc):
+        # 42501 auch bei überlastetem Fehlerprotokoll melden (Security-Review N5); gedrosselt
+        try:
+            await run_in_threadpool(note_privilege_error, exc)
+        except Exception:
+            logger.exception("42501-Erkennung fehlgeschlagen")
     if not _ERROR_LOG_SLOTS.acquire(blocking=False):
         logger.error("Fehlerprotokoll überlastet, Eintrag nur im Log: %s %s -> %s: %s", request.method, redact_path(request.url.path), type(exc).__name__, redact(str(exc)))
         return

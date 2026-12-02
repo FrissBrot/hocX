@@ -2,6 +2,7 @@ import { test, expect, type APIRequestContext } from "@playwright/test";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { authFiles } from "./auth";
+import { clearPhotoSelection, filterPhotos, selectPhoto } from "./photos-page";
 import { uniquePng } from "./unique-fixture";
 
 // Korrigiertes Aufnahmedatum (Migration 0200): Mehrfachauswahl der Galerie «Aufnahmedatum» ->
@@ -27,13 +28,16 @@ test("Aufnahmedatum per Mehrfachauswahl korrigieren und im Viewer wiederherstell
   const fileId = await uploadPhoto(request, name);
   try {
     await page.goto("/photos");
-    // Gemeinsamer E2E-Mandant: auf das eigene Bild filtern (bleibt nach dem Neuladen bestehen)
-    await page.getByPlaceholder(/^Suchen nach Name, Tag/).fill(name);
+    // Gemeinsamer E2E-Mandant: auf das eigene Bild filtern (e2e/photos-page.ts, ohne Wettlauf mit dem Neuladen)
+    await filterPhotos(page, name);
     const select = page.getByRole("checkbox", { name: `${name} auswählen` });
-    await select.click();
-    await page.locator(".photo-bulk-bar").getByRole("button", { name: "Aufnahmedatum" }).click();
-
+    const bulkBar = page.locator(".photo-bulk-bar");
     const dialog = page.getByRole("dialog", { name: "Aufnahmedatum ändern" });
+    await expect(async () => {
+      await selectPhoto(page, name);
+      await bulkBar.getByRole("button", { name: "Aufnahmedatum" }).click({ timeout: 2_000 });
+      await expect(dialog).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 60_000 });
     await expect(dialog.getByText("Gilt für 1 ausgewähltes Bild.")).toBeVisible();
     const date = dialog.getByLabel("Datum", { exact: true });
     await date.fill("05.06.2001");
@@ -60,8 +64,7 @@ test("Aufnahmedatum per Mehrfachauswahl korrigieren und im Viewer wiederherstell
     expect(metadata.capture_corrected_has_time).toBe(true);
 
     // Einzelbearbeitung: im Viewer wieder auf das Original zurück (Datei hat kein EXIF -> Upload)
-    if (await page.locator(".photo-bulk-bar").count()) await page.locator(".photo-bulk-clear").click();
-    await expect(page.locator(".photo-bulk-bar")).toHaveCount(0);
+    await clearPhotoSelection(page);
     await page.locator(".photo-tile", { has: select }).locator(".photo-tile-preview").click();
     const viewer = page.getByRole("dialog", { name });
     await expect(viewer.getByText("Aufnahmedatum · Korrigiert", { exact: true })).toBeVisible();

@@ -208,7 +208,9 @@ Projektabhängigkeiten und Projektbefehle laufen in Containern. Auf dem Host ins
 
 - Typecheck/Tests Frontend: `docker compose exec frontend node_modules/.bin/tsc --noEmit` bzw. `.../vitest run`
 - i18n (vor jedem Commit mit UI-Änderung): `python3 scripts/check-i18n-completeness.py`, `python3 scripts/check-i18n-hardcoded-text.py` und `python3 scripts/check-i18n-key-resolution.py`, nach jeder Änderung an `i18n/locales.json` zusätzlich `python3 scripts/sync-i18n-config.py`
+- Backend-Tests: `./scripts/test.sh backend` (parallel mit pytest-xdist, `HOCX_TEST_WORKERS`, danach die `serial`-Tests allein). Einzelne Dateien gezielt laufen lassen. Tests dürfen sich nicht auf die Reihenfolge oder Nebenwirkungen anderer Dateien verlassen; wer Rollen/Datenbanken anlegt, bekommt `pytest.mark.serial` (RUNBOOK §34).
 - E2E-Stack (eigene DB, Wegwerf-Konten): `./scripts/e2e.sh up` / `test` / `down`
+- E2E läuft gegen den Produktions-Build; einzelne Shards mit `E2E_SHARD=k/n`, mehrere Stacks nebeneinander mit `HOCX_STACK_SLOT=k` (RUNBOOK §34). Die CI teilt Backend in 6 und E2E in 4 Shards; die Required Checks `backend-tests` und `e2e-tests` sind Sammeljobs.
 - Für visuelle Vergleiche Playwright-Screenshots gegen den E2E-Stack (`mcr.microsoft.com/playwright:v1.65.1-noble@sha256:…` - Image-Tag (per Digest gepinnt) muss `frontend/package.json`s `@playwright/test`-Version entsprechen, siehe `scripts/e2e.sh`), Light/Dark, 1440 und 390 px.
 - Auf dem Test-Host (`/etc/hocx/environment` = `test`): nach einem Update Skill `testhost-abnahme` ausführen und selbst auswerten (`.claude/skills/testhost-abnahme/SKILL.md`).
 - Zuerst die kleinste relevante Prüfung ausführen; vollständige Test- oder E2E-Suites nur, wenn sie für die Änderung sinnvoll sind.

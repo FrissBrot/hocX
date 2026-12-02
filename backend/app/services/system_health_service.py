@@ -13,6 +13,7 @@ import logging
 import shutil
 import time
 import urllib.request
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -57,6 +58,10 @@ DEPLOY_MAINTENANCE_WARNING_AGE = timedelta(minutes=30)
 # Aktives Plattform-Admin-Konto ohne Passkey: so lange genügt das Passwort allein, um den ersten
 # Passkey zu hinterlegen (Ersteinrichtung, Security-Audit 2026-11-28 B-02). Nach dieser Frist Warnung.
 ADMIN_WITHOUT_PASSKEY_WARNING_AGE = timedelta(hours=24)
+# Alarmkanal (1.9.1, Audit D-02): ein Ereignis gilt als nicht zugestellt, wenn ntfy es nach dieser
+# Karenz noch nicht angenommen hat (Nachsenden läuft alle 30 s, system_alert_service.RESEND_WINDOW)
+ALERT_UNDELIVERED_AFTER = timedelta(minutes=30)
+ALERT_RESEND_WINDOW = timedelta(hours=24)
 DEPLOY_MAINTENANCE_CRITICAL_AGE = timedelta(hours=2)
 # Dokumentverarbeitung (document-worker): fällige Aufträge, die so lange warten, bzw. Aufträge,
 # die in diesem Zeitraum endgültig gescheitert sind (nach max_attempts, «Erneut verarbeiten»).
@@ -105,14 +110,52 @@ def _cpu_percent(stats: dict | None) -> float | None:
     return round(cpu_delta / system_delta * online_cpus * 100, 1)
 
 
-def _memory(stats: dict | None) -> tuple[int | None, int | None]:
+@dataclass(frozen=True)
+class MemoryUsage:
+    used: int | None = None  # wie `docker stats`: Nutzung ohne inaktiven Page-Cache
+    limit: int | None = None
+    cache: int | None = None  # davon aktiver Page-Cache (freigebbar, zählt in `used` mit)
+    unreclaimable: int | None = None  # nicht freigebbar (anon + shmem); Basis der Warnung
+
+
+def _memory(stats: dict | None) -> MemoryUsage:
+    """Speicher eines Containers aus den Docker-Stats (cgroup v2 und v1).
+
+    `used` zeigt wie `docker stats` die Nutzung ohne inaktiven Page-Cache. Der aktive Page-Cache
+    bleibt darin, ist aber ebenfalls freigebbar - bei Postgres oft der Grossteil (db: 1.4 von
+    1.5 GB «belegt», fast alles Cache). Die Warnung «Speicher fast voll» richtet sich darum nach dem
+    nicht freigebbaren Teil: cgroup v2 `anon` + `shmem` (shared_buffers), cgroup v1 `rss` + `shmem`
+    (bzw. `total_*`). Fehlen diese Zähler, gilt wie bisher `used`."""
     memory = (stats or {}).get("memory_stats") or {}
     usage = memory.get("usage")
     if usage is None:
-        return None, None
-    # Wie `docker stats`: Page-Cache abziehen, sonst wirkt jeder Container mit Dateizugriffen voll.
-    cache = (memory.get("stats") or {}).get("inactive_file", 0)
-    return max(0, usage - cache), memory.get("limit")
+        return MemoryUsage()
+    detail = memory.get("stats") or {}
+
+    def value(*keys: str) -> int | None:
+        for key in keys:
+            if isinstance(detail.get(key), int):
+                return detail[key]
+        return None
+
+    # v1 liefert neben den Zählern der eigenen cgroup die hierarchischen `total_*` (wie docker CLI).
+    inactive = value("total_inactive_file", "inactive_file") or 0
+    used = max(0, usage - inactive)
+    active = value("total_active_file", "active_file")
+    cache = min(used, active) if active is not None else None
+    if "anon" in detail:  # cgroup v2
+        anon, shmem = value("anon"), value("shmem") or 0
+    else:  # cgroup v1
+        anon, shmem = value("total_rss", "rss"), value("total_shmem", "shmem") or 0
+    unreclaimable = min(used, anon + shmem) if anon is not None else None
+    return MemoryUsage(used=used, limit=memory.get("limit"), cache=cache, unreclaimable=unreclaimable)
+
+
+def memory_pressure_bytes(container: ContainerStatusRead) -> int | None:
+    """Für Warnung und Alarm massgebliche Belegung: nicht freigebbarer Speicher, sonst `used`."""
+    if container.memory_unreclaimable_bytes is not None:
+        return container.memory_unreclaimable_bytes
+    return container.memory_bytes
 
 
 def image_tag(image: str | None) -> str | None:
@@ -142,7 +185,8 @@ def evaluate_container(container: ContainerStatusRead, *, one_shot: bool = False
     if container.oom_killed:
         reasons.append("oom_killed")
         status = "critical"
-    if container.memory_bytes and container.memory_limit_bytes and container.memory_bytes / container.memory_limit_bytes >= CONTAINER_MEMORY_WARNING_RATIO:
+    pressure = memory_pressure_bytes(container)
+    if pressure and container.memory_limit_bytes and pressure / container.memory_limit_bytes >= CONTAINER_MEMORY_WARNING_RATIO:
         reasons.append("memory_high")
         status = _worst(status, "warning")
     return container.model_copy(update={"status": status, "reasons": reasons})
@@ -154,7 +198,7 @@ def _container_from_docker(summary: dict, details: dict, stats: dict | None) -> 
     health = state.get("Health") or {}
     health_log = health.get("Log") or []
     image = details.get("Config", {}).get("Image") or summary.get("Image")
-    memory_bytes, memory_limit = _memory(stats)
+    memory = _memory(stats)
     name = (summary.get("Names") or [details.get("Name", "")])[0].lstrip("/")
     restart_policy = ((details.get("HostConfig") or {}).get("RestartPolicy") or {}).get("Name")
     return evaluate_container(
@@ -172,8 +216,10 @@ def _container_from_docker(summary: dict, details: dict, stats: dict | None) -> 
             image=image,
             version=labels.get("org.opencontainers.image.version") or image_tag(image),
             cpu_percent=_cpu_percent(stats),
-            memory_bytes=memory_bytes,
-            memory_limit_bytes=memory_limit,
+            memory_bytes=memory.used,
+            memory_limit_bytes=memory.limit,
+            memory_cache_bytes=memory.cache,
+            memory_unreclaimable_bytes=memory.unreclaimable,
             status="ok",
         ),
         one_shot=restart_policy in ("", "no"),
@@ -443,9 +489,31 @@ def _check_backup(db: Session, now: datetime) -> list[HealthCheckRead]:
     return checks
 
 
+CERT_WARNING_DAYS = 14
+
+
+def _check_domain_certs(db: Session, now: datetime) -> HealthCheckRead:
+    """Zertifikate eigener Domains (1.10): Ablauf aus dem Domain-Prüf-Job (TLS-Handshake). Warnung,
+    wenn eines in weniger als 14 Tagen abläuft, kritisch, wenn eines abgelaufen ist. Domains ohne
+    bekannten Ablauf (noch nicht geprüft, Handshake nicht möglich) zählen nicht."""
+    from app.models import TenantDomain
+
+    expiring, expired = db.execute(
+        select(
+            func.count().filter(TenantDomain.cert_expires_at < now + timedelta(days=CERT_WARNING_DAYS), TenantDomain.cert_expires_at >= now),
+            func.count().filter(TenantDomain.cert_expires_at < now),
+        ).where(TenantDomain.status == "active", TenantDomain.is_healthy.is_(True), TenantDomain.cert_expires_at.is_not(None))
+    ).one()
+    status: HealthStatus = "critical" if expired else "warning" if expiring else "ok"
+    return HealthCheckRead(key="domain_certs", status=status, params={"expiring": int(expiring or 0), "expired": int(expired or 0), "days": CERT_WARNING_DAYS})
+
+
 def _check_error_rate(db: Session) -> HealthCheckRead:
-    last_hour = db.scalar(select(func.count()).select_from(SystemErrorLog).where(SystemErrorLog.created_at >= func.now() - timedelta(hours=1))) or 0
-    last_day = db.scalar(select(func.count()).select_from(SystemErrorLog).where(SystemErrorLog.created_at >= func.now() - timedelta(days=1))) or 0
+    # Fehlergruppen mit Status «ignoriert» (1.10) zählen nicht
+    from app.services.admin_error_log_service import not_ignored
+
+    last_hour = db.scalar(select(func.count()).select_from(SystemErrorLog).where(SystemErrorLog.created_at >= func.now() - timedelta(hours=1), not_ignored())) or 0
+    last_day = db.scalar(select(func.count()).select_from(SystemErrorLog).where(SystemErrorLog.created_at >= func.now() - timedelta(days=1), not_ignored())) or 0
     status: HealthStatus = "ok"
     if last_hour >= ERRORS_PER_HOUR_WARNING:
         status = "warning"
@@ -464,7 +532,11 @@ def _check_scan_backlog(db: Session) -> HealthCheckRead:
 
 
 _EXPORT_ACTIONS = ("admin.tenant_exported", "tenant.exported", "personal_data.exported")
-_ADMIN_CHANGE_ACTIONS = ("admin.admin_created", "admin.user_mfa_factor_deleted", "user.mfa_factor_deleted")
+_ADMIN_CHANGE_ACTIONS = (
+    "admin.admin_created", "admin.user_mfa_factor_deleted", "user.mfa_factor_deleted",
+    # Notausgang admin_cli (1.9.1, Audit B-02/B-07): Rolle, Aktivierung, Passkey-Freigabe
+    "admin.role_changed", "admin.activated", "admin.passkey_setup_allowed", "admin.passkeys_reset",
+)
 
 
 def _check_security(db: Session) -> HealthCheckRead:
@@ -626,6 +698,56 @@ def _check_captcha_endpoint() -> HealthCheckRead:
     return HealthCheckRead(key="captcha_endpoint", status="ok", params={"region": region})
 
 
+def _check_parser_network(db: Session) -> HealthCheckRead:
+    """Netz der Parser-Worker (document-, photo-analysis-, media-worker, Security-Audit 2026-11-28
+    M2): sie haben kein Internet. Ist ein externes S3-Profil aktiv, erreichen sie den Speicher nicht
+    mehr - Warnung, bis der Betreiber PARSER_NETWORK_INTERNAL=false setzt. Umgekehrt nur ein
+    Hinweis (Route offen, obwohl das lokale S3 aktiv ist)."""
+    provider = db.execute(
+        text("SELECT p.provider FROM storage_state s JOIN storage_profile p ON p.id = s.active_profile_id")
+    ).scalar()
+    external = provider is not None and provider != "garage_local"
+    if settings.parser_network_internal:
+        state = "blocked" if external else "isolated"
+    else:
+        state = "open" if external else "open_unneeded"
+    return HealthCheckRead(
+        key="parser_network", status="warning" if state == "blocked" else "ok",
+        params={"state": state, "internal": "true" if settings.parser_network_internal else "false"},
+    )
+
+
+# Versionierte Dateien in infra/traefik/dynamic (scripts/tests/test_release_config.sh vergleicht mit
+# git ls-files) und die beiden generierten (tenant-domains.yml: Backend, admin-gate.yml: deploy.sh).
+TRAEFIK_KNOWN_DYNAMIC_FILES = frozenset({"admin-isolation.yml", "maintenance.yml", "security.yml", "tenant-domains.yml", "admin-gate.yml"})
+_TRAEFIK_CONFIG_SUFFIXES = (".yml", ".yaml", ".toml")
+
+
+def _check_traefik_files() -> HealthCheckRead:
+    """Dateiprovider-Verzeichnis von Traefik (Security-Audit 2026-11-28, E-06): das Backend schreibt
+    dort tenant-domains.yml und könnte (nach einer Übernahme) weitere Dateien mit eigenen Routern
+    anlegen, die Traefik sofort lädt. deploy.sh/verify_release.sh prüfen das nur beim Update; hier
+    alle paar Sekunden. Unbekannte Konfigurationsdateien oder Unterordner = kritisch. Ohne
+    Verzeichnis (Entwicklung ohne Traefik-Dateiprovider): nicht eingerichtet."""
+    import os
+
+    directory = settings.traefik_dynamic_config_dir
+    if not directory or not os.path.isdir(directory):
+        return HealthCheckRead(key="traefik_files", status="unknown", params={"state": "not_configured", "unexpected": 0, "names": ""})
+    allowed = set(TRAEFIK_KNOWN_DYNAMIC_FILES)
+    allowed |= {name for name in settings.traefik_host_dynamic_files.replace(",", " ").split() if name}
+    unexpected = sorted(
+        entry.name
+        for entry in os.scandir(directory)
+        if entry.is_dir(follow_symlinks=False) or (entry.name.endswith(_TRAEFIK_CONFIG_SUFFIXES) and entry.name not in allowed)
+    )
+    status: HealthStatus = "critical" if unexpected else "ok"
+    names = ", ".join(unexpected)[:300]
+    return HealthCheckRead(
+        key="traefik_files", status=status, params={"state": "unexpected" if unexpected else "ok", "unexpected": len(unexpected), "names": names},
+    )
+
+
 def _check_tenant_offboarding(db: Session) -> HealthCheckRead:
     """Mandanten nach Vertragsende plus Exportfenster (Datenschutz-Audit G): ihre Daten gehören
     gelöscht. Gelöscht wird bewusst von Hand (Adminportal → Mandant löschen), nie automatisch."""
@@ -679,17 +801,75 @@ def _check_admin_without_passkey(db: Session, now: datetime) -> HealthCheckRead:
         .where(UserMfaFactor.platform_admin_id == PlatformAdmin.id, UserMfaFactor.factor_type == "webauthn")
         .exists()
     )
-    count = db.scalar(
-        select(func.count())
-        .select_from(PlatformAdmin)
-        .where(
-            PlatformAdmin.is_active.is_(True),
-            PlatformAdmin.created_at <= now - ADMIN_WITHOUT_PASSKEY_WARNING_AGE,
-            ~has_passkey,
-        )
-    ) or 0
+    from app.services.admin_mfa_service import passkey_setup_open
+
+    admins = list(db.scalars(select(PlatformAdmin).where(PlatformAdmin.is_active.is_(True), ~has_passkey)))
+    count = sum(1 for admin in admins if admin.created_at is not None and admin.created_at <= now - ADMIN_WITHOUT_PASSKEY_WARNING_AGE)
+    # 1.9.1 (Audit B-02): Frist der Ersteinrichtung abgelaufen - Login abgewiesen, bis eine Owner-Person
+    # neu freigibt (admin_cli allow-passkey-setup); zählt auch, wenn das Konto jünger ist
+    expired = sum(1 for admin in admins if not passkey_setup_open(admin, now))
     hours = round(ADMIN_WITHOUT_PASSKEY_WARNING_AGE.total_seconds() / 3600)
-    return HealthCheckRead(key="admin_without_passkey", status="warning" if count else "ok", params={"count": count, "hours": hours})
+    return HealthCheckRead(
+        key="admin_without_passkey", status="warning" if count or expired else "ok",
+        params={"count": count, "hours": hours, "expired": expired, "setupHours": settings.admin_passkey_setup_hours},
+    )
+
+
+def _check_alert_channel(db: Session, now: datetime) -> HealthCheckRead:
+    """Ist der Alarmkanal selbst funktionsfähig (1.9.1, Security-Audit D-02)? Sichtbar über Seite
+    und Statusendpunkt, also auch dann, wenn ntfy ausfällt:
+
+    - ntfy ausgeschaltet bzw. nicht eingerichtet: in der Produktion Warnung (Alarme erscheinen nur,
+      wenn jemand /admin/system öffnet), sonst ok.
+    - Ereignisse, die ntfy seit über ALERT_UNDELIVERED_AFTER nicht angenommen hat: kritisch (der
+      Statusendpunkt antwortet dann 503 - Uptime Kuma schlägt an).
+    - Letzter Versand gescheitert (auch das Lebenszeichen): Warnung.
+    - Status-Token wurde schon abgefragt, aber seit über ``alert_status_poll_max_minutes`` nicht mehr
+      (Monitor abgeschaltet oder mit altem Token): Warnung. Nie abgefragt = kein externer Monitor
+      eingerichtet, kein Problem."""
+    from app.models import PlatformNotificationSettings
+    from app.services.system_alert_service import NOTIFIED_EVENT_KINDS
+
+    row = db.get(PlatformNotificationSettings, 1)
+    enabled = bool(row is not None and row.ntfy_enabled and row.ntfy_server_url and row.ntfy_topic)
+    undelivered, oldest = 0, None
+    if enabled:
+        undelivered, oldest = db.execute(
+            select(func.count(), func.min(SystemHealthEvent.created_at)).where(
+                SystemHealthEvent.kind.in_(NOTIFIED_EVENT_KINDS),
+                SystemHealthEvent.notified_at.is_(None),
+                SystemHealthEvent.created_at >= now - ALERT_RESEND_WINDOW,
+                SystemHealthEvent.created_at < now - ALERT_UNDELIVERED_AFTER,
+            )
+        ).one()
+    polled = row.status_polled_at if row is not None else None
+    poll_minutes = int((now - polled).total_seconds() // 60) if polled is not None else 0
+    monitor = "none" if row is None or row.status_token_hash is None or polled is None else (
+        "stale" if poll_minutes > settings.alert_status_poll_max_minutes else "ok"
+    )
+    if not enabled:
+        state = "disabled"
+    elif undelivered:
+        state = "undelivered"
+    elif row.last_send_error:
+        state = "failing"
+    else:
+        state = "ok"
+    status: HealthStatus = "ok"
+    if state == "undelivered":
+        status = "critical"
+    elif state == "failing" or monitor == "stale" or (state == "disabled" and settings.is_production):
+        status = "warning"
+    return HealthCheckRead(
+        key="alert_channel",
+        status=status,
+        params={
+            "state": state, "undelivered": int(undelivered or 0),
+            "oldestMinutes": int((now - oldest).total_seconds() // 60) if oldest is not None else 0,
+            "lastSentAt": (_iso(row.last_sent_at) if row is not None else None) or "none",
+            "monitor": monitor, "pollMinutes": poll_minutes,
+        },
+    )
 
 
 def _check_subprocessors(db: Session) -> HealthCheckRead:
@@ -788,7 +968,7 @@ def _check_claude_connector(db: Session) -> HealthCheckRead:
 
     if not settings.claude_resource_url:
         return HealthCheckRead(key="claude_connector", status="ok", params={
-            "configured": 0, "enabled": 0, "latencyMs": 0, "denied": 0, "limited": 0, "errors": 0, "tokenReuse": 0})
+            "configured": 0, "enabled": 0, "latencyMs": 0, "denied": 0, "limited": 0, "errors": 0, "tokenReuse": 0, "dailyLimit": 0})
     signals = metrics.alert_signals(db)
     enabled = 1 if settings_service.platform_enabled(db) else 0
     url = f"{settings.claude_connector_internal_url.rstrip('/')}/healthz"
@@ -799,11 +979,14 @@ def _check_claude_connector(db: Session) -> HealthCheckRead:
     if body.get("status") != "ok":
         raise RuntimeError("Unerwartete Antwort des Connectors")
     status: HealthStatus = "ok"
-    if signals["token_reuse_24h"] or signals["denied_1h"] > CLAUDE_DENIED_WARNING_PER_HOUR or signals["errors_1h"] > CLAUDE_ERRORS_WARNING_PER_HOUR or signals["limited_1h"]:
+    # Tageslimit (1.10): eine Verbindung, die heute ein Tageslimit erreicht hat, hält die Warnung bis zum
+    # Tageswechsel - so meldet ntfy das Erreichen einmal (entprellt) und nicht nur in der ersten Stunde
+    if (signals["token_reuse_24h"] or signals["denied_1h"] > CLAUDE_DENIED_WARNING_PER_HOUR or signals["errors_1h"] > CLAUDE_ERRORS_WARNING_PER_HOUR
+            or signals["limited_1h"] or signals["daily_limit_today"]):
         status = "warning"
     return HealthCheckRead(key="claude_connector", status=status, params={
         "configured": 1, "enabled": enabled, "latencyMs": latency_ms, "denied": signals["denied_1h"], "limited": signals["limited_1h"],
-        "errors": signals["errors_1h"], "tokenReuse": signals["token_reuse_24h"],
+        "errors": signals["errors_1h"], "tokenReuse": signals["token_reuse_24h"], "dailyLimit": signals["daily_limit_today"],
     })
 
 
@@ -1121,6 +1304,8 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     # Lokale Prüfungen ohne Netz (Status aus Redis bzw. Datei): Ausfall = Bug, kein Alarm
     checks += _run_check("password_leak", _check_password_leak, failure_status="unknown", db=db)
     checks += _run_check("geoip", _check_geoip, failure_status="unknown", db=db)
+    checks += _run_check("parser_network", lambda: _check_parser_network(db), failure_status="unknown", db=db)
+    checks += _run_check("traefik_files", _check_traefik_files, failure_status="unknown", db=db)
     checks += _run_check("photo_queue", lambda: _check_photo_queue(db, now), failure_status="unknown", db=db)
     checks += _run_check("document_queue", lambda: _check_document_queue(db, now), failure_status="unknown", db=db)
     checks += _run_check("render_queue", lambda: _check_render_queue(db, now), failure_status="unknown", db=db)
@@ -1136,6 +1321,8 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("local_s3", lambda: _cached_slow_check("local_s3", lambda: _check_local_s3(db)), failure_status="unknown", db=db)
     checks += _run_check("backup", lambda: _check_backup(db, now), failure_status="unknown", db=db)
     checks += _run_check("email", lambda: _check_email(db), failure_status="unknown", db=db)
+    checks += _run_check("alert_channel", lambda: _check_alert_channel(db, now), failure_status="unknown", db=db)
+    checks += _run_check("domain_certs", lambda: _check_domain_certs(db, now), failure_status="unknown", db=db)
     return checks
 
 

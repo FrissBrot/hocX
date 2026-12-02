@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ProfileCallout, ProfileCard } from "@/components/profile/profile-blocks";
+import { ProfileEmailChange } from "@/components/profile/profile-email-change";
 import { ProfileLanguageModal, languageDisplayName } from "@/components/profile/profile-language-modal";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useShellAccount, type ThemePreference } from "@/contexts/shell-account-context";
@@ -17,10 +18,12 @@ type Props = {
   tenantName: string;
   roles: string;
   onSaved: (message: string) => void;
+  /** Mailversand nicht eingerichtet (Login-E-Mail lässt sich dann nicht selbst ändern) */
+  mailOff?: boolean;
 };
 
 /** Bereich «Profil»: Angaben aus dem Mitgliedereintrag (nur lesen), Sprache, Darstellung. */
-export function ProfileAccountSection({ me, session, tenantName, roles, onSaved }: Props) {
+export function ProfileAccountSection({ me, session, tenantName, roles, onSaved, mailOff = false }: Props) {
   const t = useTranslations("settings.profilePage.account");
   const tNav = useTranslations("nav");
   const uiLocale = useLocale();
@@ -61,6 +64,8 @@ export function ProfileAccountSection({ me, session, tenantName, roles, onSaved 
       <ProfileCallout width="narrow" title={t("whyTitle")}>
         {t("whyText")}
       </ProfileCallout>
+
+      {me ? <ProfileEmailChange me={me} mailOff={mailOff} /> : null}
 
       <ProfileCard width="wide" title={t("languageTitle")} description={t("languageDescription")}>
         <div className="profile-row">

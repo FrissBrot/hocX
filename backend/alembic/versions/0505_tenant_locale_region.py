@@ -19,7 +19,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0505_tenant_locale_region"
-down_revision = "0360_openholidays"
+down_revision = "0493_finance_tx_protocol_fk"
 branch_labels = None
 depends_on = None
 

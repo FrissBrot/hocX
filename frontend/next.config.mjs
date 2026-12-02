@@ -7,7 +7,8 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+  // Kein Strict-Transport-Security hier: einzige Quelle ist Traefik (infra/traefik/dynamic/
+  // security.yml, Security-Audit 2026-11-28 E-08) - zwei Quellen mit verschiedenen Angaben.
 ];
 
 // Öffentliche Seiten ohne Anmeldung, deren Link selbst die Zugangsberechtigung ist (Freigabelink
@@ -71,8 +72,14 @@ const nextConfig = {
   },
   // CalDAV-Erkennung (RFC 6764): Kalender-Apps fragen /.well-known/caldav (auch per PROPFIND) und
   // folgen der Weiterleitung auf den Kontext-Pfad des Backends (routes/caldav.py).
+  // /connections («Verknüpfungen» bis 1.9.0) ist seit 1.9.1 «Mein Profil › Verbindungen»: dauerhaft
+  // weiterleiten (Lesezeichen, alte Hilfe-Links; der Anker #… bleibt im Browser erhalten). Nur der
+  // genaue Pfad - /connections/apple-profile (QR-Code-Ziel, ohne Sitzung) bleibt, wo es ist.
   async redirects() {
-    return [{ source: "/.well-known/caldav", destination: "/api/caldav/", statusCode: 301 }];
+    return [
+      { source: "/.well-known/caldav", destination: "/api/caldav/", statusCode: 301 },
+      { source: "/connections", destination: "/profile/connections", permanent: true },
+    ];
   },
   async rewrites() {
     if (!apiProxyTarget) {

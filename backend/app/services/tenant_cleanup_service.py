@@ -167,17 +167,18 @@ class TenantCleanupService:
             ParticipantService()._clear_orphaned_list_references(db, tenant_id, set(participant_ids))
             # Wie ParticipantService.delete_participants (ohne dessen Commit, das Aufräumen bleibt
             # eine Transaktion): Personenbezug in Audit-Log und Anmeldeereignissen entfernen
-            # (PRIV-007/013), solange actor_user_id noch gesetzt ist, und Löschjournal für Restores.
+            # (PRIV-007/013) und Löschjournal für Restores.
             from app.auth_security import events as auth_events
             from app.services import erasure_journal
             from app.services.audit_service import AuditService
 
             AuditService().forget_actors(db, participant_ids)
-            auth_events.forget_user(db, participant_ids)
             for public_id in db.scalars(select(Participant.public_id).where(Participant.id.in_(participant_ids))):
                 erasure_journal.record(db, "app_user", public_id, tenant_id=tenant_id)
             result = db.execute(delete(Participant).where(Participant.id.in_(participant_ids)))
             counts.participants = result.rowcount or 0
+            # Nach dem Löschen: die DEFINER-Funktion (0370) nimmt nur gelöschte Konten an
+            auth_events.forget_user(db, participant_ids)
 
         if "documents" in selected:
             counts.documents = self._cleanup_documents(db, tenant)

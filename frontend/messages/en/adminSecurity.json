@@ -147,7 +147,46 @@
     "blocked": "Network blocked.",
     "blockTitle": "Block network {net}",
     "blockDescription": "Manual block (stage 5) of this event's network (IPv4 /24, IPv6 /48). Confirmed with a passkey and recorded in the audit log. Platform admins remain exempt.",
-    "blockShared": "This network produced {count, plural, one {# event} other {# events}} within ±{hours} h. A shared network (company NAT, proxy, school) blocks everyone without a known device."
+    "blockShared": "This network produced {count, plural, one {# event} other {# events}} within ±{hours} h. A shared network (company NAT, proxy, school) blocks everyone without a known device.",
+    "types": {
+      "login_password": "Password check",
+      "login_locked": "Blocked attempt",
+      "login_challenge": "Additional check",
+      "login_mfa_totp": "Second factor: code (TOTP)",
+      "login_mfa_passkey": "Second factor: passkey",
+      "login_mfa_incomplete": "Sign-in not completed – second factor",
+      "login_success": "Sign-in",
+      "mfa_enroll": "Second factor added",
+      "mfa_remove": "Second factor removed",
+      "mfa_setup_skipped": "MFA setup skipped",
+      "session_revoke": "Sessions ended",
+      "session_logout": "Sign-out",
+      "reset_request": "Password reset requested",
+      "reset_complete": "Password reset",
+      "password_change": "Password changed",
+      "token_invalid": "Invalid link or flow",
+      "block_set": "Block set",
+      "block_clear": "Block lifted",
+      "device_revoke": "Device forgotten",
+      "stepup_success": "Confirmation",
+      "stepup_failure": "Confirmation failed",
+      "stepup_required": "Confirmation required",
+      "ratelimit_backend_error": "Rate limiter error",
+      "admin_login_password": "Admin: password check",
+      "admin_login_mfa": "Admin: second factor",
+      "admin_login_success": "Admin: sign-in",
+      "admin_mfa_enroll": "Admin: second factor added",
+      "admin_mfa_remove": "Admin: second factor removed",
+      "admin_stepup": "Admin: confirmation",
+      "admin_logout": "Admin: sign-out",
+      "access_denied_burst": "Many denied requests",
+      "access_rls_violation": "Database access violation"
+    },
+    "incompleteReasons": {
+      "wrong_code": "wrong code",
+      "passkey_failed": "passkey not confirmed",
+      "abandoned": "abandoned"
+    }
   },
   "blocks": {
     "title": "Blocks",
@@ -295,7 +334,11 @@
       "cross_tenant": "Attack pattern across several tenants",
       "tenant": "Many accounts of one tenant with failures",
       "limiter": "Sign-in protection (Redis) disrupted",
-      "unknown": "Other rule"
+      "unknown": "Other rule",
+      "stepup_failures": "Repeated failed confirmation (step-up)",
+      "authz_probe": "Account probing foreign data or functions",
+      "rls_violation": "Database denies access (RLS/privileges)",
+      "privileged_new_country": "Admin account from new country on new device"
     },
     "clearsAt": "Clears by itself at {time} if nothing new happens until then (window of {minutes, plural, one {# minute} other {# minutes}} after the last event).",
     "openTitle": "Triggered alerts",
@@ -378,7 +421,11 @@
       "network": "attempts",
       "cross_tenant": "tenants",
       "tenant": "accounts",
-      "limiter": "outages"
+      "limiter": "outages",
+      "stepup_failures": "failures",
+      "authz_probe": "bursts",
+      "rls_violation": "errors",
+      "privileged_new_country": "sign-ins"
     },
     "conditions": {
       "stuffing": "At least {threshold} failed attempts (max. of minimum and factor × usual rate) from many networks in {minutes} minutes. Switches on attack mode.",
@@ -390,7 +437,11 @@
       "network": "At least {threshold} failed attempts from one network (IPv4 /24, IPv6 /48) in {minutes} minutes.",
       "cross_tenant": "Failed attempts from one network against at least {threshold} tenants in {minutes} minutes.",
       "tenant": "At least {threshold} different accounts of one tenant with failed attempts in {minutes} minutes.",
-      "limiter": "At least {threshold} rate limiter outage in {minutes} minutes. Unknown devices are then rejected."
+      "limiter": "At least {threshold} rate limiter outage in {minutes} minutes. Unknown devices are then rejected.",
+      "stepup_failures": "At least {threshold} failed confirmations for critical actions on one account in {minutes} minutes – possibly a hijacked session.",
+      "authz_probe": "A signed-in account receives many denials (403/404), e.g. while trying foreign IDs. At least {threshold} burst in {minutes} minutes.",
+      "rls_violation": "At least {threshold} database error 42501 (row-level security or missing privileges) in {minutes} minutes. Always critical.",
+      "privileged_new_country": "An account with admin rights signs in from an unknown device in a country not seen in 90 days ({minutes} minutes)."
     },
     "title": "Rules",
     "description": "Thresholds are changed in the server configuration and only shown here.",
@@ -722,7 +773,9 @@
       "vsPrevious": "{change} % vs. previous period ({previous})",
       "noPrevious": "Previous period: {previous}",
       "sparkLabel": "Trend: {label}",
-      "moreLabel": "More key figures"
+      "moreLabel": "More key figures",
+      "mfaIncomplete": "Not completed at second factor {range}",
+      "mfaIncompleteHint": "Correct password, wrong code or abandoned – usually harmless"
     },
     "queue": {
       "title": "Incidents",

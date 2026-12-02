@@ -222,7 +222,7 @@
     "claude_access": "Claude-Zugriff"
   },
   "featureDescriptions": {
-    "finance": "Kassenbuch, Beiträge und Bussen",
+    "finance": "Kassenbuch und Bussen",
     "abgabebox": "Öffentliche Upload-Seite für Teilnehmer-Abgaben",
     "custom_domain": "Eigene Domain statt der hocX-Standarddomain (Einrichtung durch hocX)",
     "verify_domain": "Eigene Domain für die öffentliche Echtheitsprüfung (z. B. verify.verein.ch)",

@@ -38,7 +38,7 @@
         },
         "security_logins": {
           "label": "Anmeldung von neuem Gerät",
-          "hint": "Wenn sich jemand mit deinem Konto auf einem Gerät anmeldet, das wir noch nicht kennen."
+          "hint": "Wenn sich jemand mit deinem Konto auf einem Gerät anmeldet, das wir noch nicht kennen, oder dort nach richtigem Passwort mehrmals ein falscher Code eingegeben wird (höchstens einmal pro Woche)."
         },
         "imports": {
           "label": "Datei-Import",
@@ -47,6 +47,14 @@
         "integrations": {
           "label": "Externe Quellen",
           "hint": "Wenn eine eCamp-Verbindung mit gespeichertem Passwort pausiert wurde (z. B. weil das Passwort geändert wurde). Nur für Personen, die externe Quellen verwalten dürfen."
+        },
+        "claude_access": {
+          "label": "Claude-Zugriff (Verwaltung)",
+          "hint": "Wenn eine Verbindung zu Claude ein Tageslimit erreicht. Nur für Personen, die die Vereinseinstellungen verwalten."
+        },
+        "platform_announcements": {
+          "label": "Mitteilungen des Betreibers",
+          "hint": "Hinweise des hocX-Betreibers an die Verwaltung, z. B. zu Wartungen oder Änderungen. Nur für Personen, die die Einstellungen der Organisation verwalten."
         },
         "setup_reminders": {
           "label": "Erinnerung an die Einrichtung",
@@ -167,18 +175,21 @@
       "profile": "Angaben, Sprache, Darstellung",
       "notifications": "Welche E-Mails du bekommst",
       "security": "Passwort, MFA, Geräte",
+      "connections": "Kalender, Erinnerungen, Claude",
       "data": "Export deiner Daten",
       "mailOff": "E-Mail-Versand nicht eingerichtet"
     },
     "docs": {
       "account": "Hilfe zum Konto",
       "notifications": "Mehr zu E-Mail-Benachrichtigungen",
-      "security": "Mehr zu Passwort und zweitem Faktor"
+      "security": "Mehr zu Passwort und zweitem Faktor",
+      "connections": "Mehr zu Verbindungen"
     },
     "descriptions": {
       "profile": "Wer du in hocX bist, in welcher Sprache und wie hocX für dich aussieht.",
       "notifications": "Welche E-Mails du von deiner Organisation bekommst. Wir schicken bewusst wenig: neue Aufgaben gesammelt und je Aufgabe eine Erinnerung vor und nach der Fälligkeit.",
       "security": "Passwort, zweiter Faktor und die Geräte, auf denen du angemeldet bist.",
+      "connections": "Hier siehst du alles, was ausserhalb von hocX mit deinem Konto auf Daten zugreift – Kalender-Abos, Geräte mit Apple Erinnerungen und Claude. Je Eintrag: welche Daten, wann zuletzt abgerufen, und was du tun kannst.",
       "data": "Lade alle Daten herunter, die hocX über dich gespeichert hat – als passwortgeschützte ZIP-Datei mit einer Excel-Tabelle und einer maschinenlesbaren JSON-Datei."
     },
     "savedAuto": "Automatisch gespeichert",
@@ -204,7 +215,26 @@
       "appearanceTitle": "Darstellung",
       "appearanceDescription": "Nur auf diesem Gerät.",
       "appearanceHelp": "«Automatisch» folgt der Einstellung deines Geräts.",
-      "appearanceSaved": "Automatisch gespeichert"
+      "appearanceSaved": "Automatisch gespeichert",
+      "loginEmail": {
+        "title": "Login-E-Mail",
+        "description": "Mit dieser Adresse meldest du dich an und bekommst Mitteilungen.",
+        "help": "Eine neue Adresse gilt erst, wenn du den Link in der Mail an sie bestätigst.",
+        "mailOff": "Der Mailversand ist nicht eingerichtet. Wende dich für eine neue Adresse an deinen Verein.",
+        "pending": "Ausstehend: {email} – bestätige den Link in der Mail an diese Adresse (gültig bis {expires}).",
+        "pendingQueued": "Ausstehend: {email} – der Bestätigungslink wird gerade versendet.",
+        "cancel": "Änderung abbrechen",
+        "change": "Ändern",
+        "modalTitle": "Login-E-Mail ändern",
+        "modalDescription": "Bis zur Bestätigung meldest du dich weiter mit {email} an.",
+        "newEmail": "Neue E-Mail-Adresse",
+        "modalHelp": "Du bekommst einen Link an die neue Adresse (24 Stunden gültig).",
+        "close": "Abbrechen",
+        "submit": "Link senden",
+        "sentToast": "Bestätigungslink an {email} verschickt.",
+        "cancelledToast": "Änderung abgebrochen",
+        "failed": "Die Änderung konnte nicht gestartet werden."
+      }
     },
     "language": {
       "title": "Sprache wählen",
@@ -250,6 +280,27 @@
       "deleteTitle": "Konto löschen",
       "deleteText": "Dein Konto gehört zu {tenant}. Möchtest du es löschen lassen, wende dich an die Verwaltung deiner Organisation.",
       "deleteTextNoTenant": "Möchtest du dein Konto löschen lassen, wende dich an die Verwaltung deiner Organisation."
+    }
+  },
+  "legalNotice": {
+    "dpa": {
+      "title": "Neue Version {version} des Auftragsbearbeitungsvertrags",
+      "intro": "Der Betreiber von hocX hat die Version {version} des Auftragsbearbeitungsvertrags veröffentlicht (gültig ab {date}). Als Verwaltung von {tenant} kannst du sie ansehen und annehmen.",
+      "previous": "Bis zur Annahme gilt für deine Organisation weiterhin die angenommene Version {version}.",
+      "noPrevious": "Deine Organisation hat noch keine Version angenommen.",
+      "noLock": "Es wird nichts gesperrt. Dieser Hinweis erscheint wieder, bis die Version angenommen ist.",
+      "later": "Später",
+      "review": "Ansehen und annehmen",
+      "changes": "Was ist neu?"
+    },
+    "subprocessors": {
+      "title": "Änderung bei den Unterauftragsbearbeitern",
+      "intro": "Der Betreiber von hocX informiert über eine Änderung der Liste der Unterauftragsbearbeiter. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
+      "effective": "Die Änderung gilt ab {date}.",
+      "messageLabel": "Mitteilung des Betreibers",
+      "hint": "Bei Einwänden wende dich an den Betreiber. Dieser Hinweis erscheint nur einmal.",
+      "view": "Liste ansehen",
+      "acknowledge": "Zur Kenntnis genommen"
     }
   }
 }

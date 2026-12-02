@@ -21,6 +21,7 @@ Rollen, Rechte und Features kommen bei jedem Aufruf frisch aus der Datenbank (bu
 from __future__ import annotations
 
 import json
+import secrets
 import logging
 import time
 import uuid
@@ -29,7 +30,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import exists, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.claude_access import connections, settings_service, tokens
@@ -81,8 +82,14 @@ class Principal:
 
     @property
     def mask_names(self) -> bool:
-        protocols = self.config.protocols
-        return self.caps.force_name_masking or protocols is None or protocols.mask_names
+        """Maskierung im Bereich Protokolle (Fotos, Übersicht und Vorschau nutzen diesen Wert)."""
+        return self.mask_names_for("protocols")
+
+    def mask_names_for(self, area: str) -> bool:
+        """Namensmaskierung eines Bereichs: vom Verein erzwungen oder in der Verbindung gewählt
+        (fehlt der Bereich oder das Feld: an)."""
+        filters = getattr(self.config, area, None)
+        return self.caps.force_name_masking or filters is None or bool(getattr(filters, "mask_names", True))
 
 
 def _account_ok(db: Session, owner: AppUser | None, connection: ClaudeConnection) -> bool:
@@ -115,7 +122,8 @@ def resolve(db: Session, access_token: str | None, *, now: datetime | None = Non
     full_user = build_current_user(db, owner)
     if full_user.current_tenant_id != connection.tenant_id:
         return None
-    has_factor = bool(db.scalar(select(exists().where(UserMfaFactor.user_id == owner.id))))
+    # Nur id/user_id lesen (Rolle hocx_connector hat keine Rechte auf die Faktor-Geheimnisse, 0371)
+    has_factor = bool(db.scalar(select(select(UserMfaFactor.id).where(UserMfaFactor.user_id == owner.id).exists())))
     if not has_factor and account_requires_mfa(
         db, owner.id, permissions=full_user.permissions, tenant_id=full_user.current_tenant_id, role_requires_mfa=full_user.role_requires_mfa,
     ):
@@ -212,11 +220,15 @@ def emit(db: Session, principal: Principal, output: Output) -> Emitted:
             raise NotFound()
     payload = json.dumps(output.data, ensure_ascii=False, default=str)
     parts = [f"[hocX] {DATA_NOTICE}", "Metadaten (JSON):", payload]
+    # Zufällige Kennung je Antwort: Text aus den Daten (z. B. Einreichungen Aussenstehender) kann den
+    # Ende-Marker nicht vorwegnehmen und danach scheinbare Anweisungen platzieren (Prompt-Injection).
+    frame = secrets.token_hex(6)
+    end_marker = f"----- ENDE DATEN AUS HOCX [{frame}] -----"
     if output.content_markdown is not None:
-        parts += ["----- BEGINN DATEN AUS HOCX -----", output.content_markdown, "----- ENDE DATEN AUS HOCX -----"]
+        parts += [f"----- BEGINN DATEN AUS HOCX [{frame}] -----", output.content_markdown, end_marker]
     text = "\n".join(parts)
     if len(text) > MAX_RESPONSE_CHARS:
-        text = text[: MAX_RESPONSE_CHARS - 200] + "\n[… gekürzt: Antwort zu lang - bitte Abschnitt/offset nutzen]\n----- ENDE DATEN AUS HOCX -----"
+        text = text[: MAX_RESPONSE_CHARS - 200] + "\n[… gekürzt: Antwort zu lang - bitte Abschnitt/offset nutzen]\n" + end_marker
     # Bilder/Originale zählen die Quellen schon vor dem Laden (sources.photos.reserve_images)
     limits.consume(principal.connection.id, text_chars=len(text))
     image_bytes = sum(len(data) for data, _ in output.images)

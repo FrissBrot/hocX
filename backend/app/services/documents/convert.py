@@ -110,7 +110,10 @@ def convert(data: bytes, mime_type: str, *, target: str, work_dir: Path, limits:
     if infilter:
         args.append(f"--infilter={infilter}")
     args += ["--convert-to", target_filter, "--outdir", str(out_dir), str(source)]
-    sandbox.run(args, work_dir=work_dir, limits=limits, env=sandbox.minimal_env(work_dir, {"SAL_USE_VCLPLUGIN": "svp"}))
+    sandbox.run(
+        args, work_dir=work_dir, limits=limits, env=sandbox.minimal_env(work_dir, {"SAL_USE_VCLPLUGIN": "svp"}),
+        confine=sandbox.document_confinement(sandbox.OFFICE_CONFINEMENT),
+    )
     result = out_dir / f"{source.stem}.{target}"
     if not result.is_file() or result.stat().st_size == 0:
         raise sandbox.SandboxError("LibreOffice hat keine Ausgabe erzeugt")

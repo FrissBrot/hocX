@@ -94,3 +94,39 @@ class VideoAsset(Base):
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+
+
+LIVE_CLIP_MODES = ("transcode", "sanitize")
+LIVE_CLIP_STATES = ("pending", "processing", "failed")
+
+
+class LiveClipJob(Base):
+    """Live-Photo-Clip in der Warteschlange des media-workers (Migration 0400, 1.10). ``transcode``:
+    roh gespeicherter neuer Clip → H.264-MP4 ohne Metadaten; ``sanitize``: Clip von vor 1.10 bzw.
+    aus einem Mandanten-Import ohne Metadaten neu verpacken. Solange eine Zeile existiert, wird ein
+    roher Clip nie ausgeliefert (services/live_clip_service.py); nach Erfolg wird sie gelöscht."""
+
+    __tablename__ = "live_clip_job"
+    __table_args__ = (
+        CheckConstraint("mode IN ('transcode', 'sanitize')", name="ck_live_clip_job_mode"),
+        CheckConstraint("state IN ('pending', 'processing', 'failed')", name="ck_live_clip_job_state"),
+        Index("idx_live_clip_job_tenant", "tenant_id"),
+        Index("idx_live_clip_job_image", "gallery_image_id"),
+        Index("idx_live_clip_job_queue", "mode", "next_attempt_at", postgresql_where=text("state IN ('pending', 'processing')")),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    gallery_image_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("gallery_image.id", ondelete="CASCADE"), nullable=False)
+    source_stored_file_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("stored_file.id", ondelete="CASCADE"), nullable=False, unique=True
+    )
+    mode: Mapped[str] = mapped_column(Text, nullable=False)
+    state: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'pending'"), default="pending")
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    lease_owner: Mapped[str | None] = mapped_column(Text)
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    next_attempt_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+    error_code: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))

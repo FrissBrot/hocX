@@ -152,15 +152,11 @@
   "seatsPendingInvites": "{count, plural, one {# open invitation takes a seat} other {# open invitations take seats}}",
   "noFilesYet": "no files stored yet",
   "privacy": {
-    "intro": "Decide who sees which personal data. Applies to all members of this organization.",
     "statisticsTitle": "Statistics",
     "statisticsPerPersonPublic": "Fines and attendance per person visible to everyone",
-    "statisticsPerPersonPublicHint": "Off: members with read access only see their own figures in the statistics. Writers, treasurers and admins always see everyone.",
     "saved": "Saved",
     "saveFailed": "Saving failed",
     "export": {
-      "title": "Organization export",
-      "description": "All organization data for further use: Excel tables (members, events, attendance, fines, finances, tasks, lists), the PDFs of closed minutes and optionally photos, submissions and documents as original files. Without credentials. The export is created in the background and can be downloaded for 7 days. Requires a sign-in confirmed with two-factor authentication.",
       "includeFiles": "Include photos, submissions and documents",
       "password": "Password for the ZIP file",
       "passwordHelp": "At least {min} characters. Stored encrypted only until the export is created – without the password the file cannot be opened.",
@@ -171,7 +167,6 @@
       "queued": "The export is being created. You can leave this page.",
       "failed": "The export could not be started.",
       "download": "Download",
-      "expires": "available until {date}",
       "missingFiles": "{count, plural, one {# file was missing} other {# files were missing}}",
       "status": {
         "queued": "Queued",
@@ -179,11 +174,50 @@
         "done": "Ready",
         "failed": "Failed",
         "expired": "Expired"
-      }
+      },
+      "includeFilesHint": "Makes the file considerably larger.",
+      "stepUpHint": "Requires a sign-in with two-factor confirmation.",
+      "running": "Export running …",
+      "contentsTitle": "What it contains",
+      "newTitle": "Create a new export",
+      "historyTitle": "Previous exports",
+      "empty": "No export created yet.",
+      "facts": {
+        "tables": "Excel tables",
+        "tablesValue": "Members, events, attendance, fines, finances, tasks, lists",
+        "pdf": "PDF",
+        "pdfValue": "Completed minutes",
+        "files": "Original files",
+        "filesValue": "Photos, submissions and documents",
+        "filesNone": "not included",
+        "protection": "Protection"
+      },
+      "contentDone": "{size} · available until {date}",
+      "contentExpiredSize": "{size} · no longer available",
+      "contentExpired": "No longer available",
+      "contentFailed": "Please create it again",
+      "contentRunning": "May take a few minutes",
+      "withFiles": "with original files",
+      "withoutFiles": "without original files",
+      "columns": {
+        "created": "Created",
+        "status": "Status",
+        "content": "Content",
+        "action": "Action"
+      },
+      "confirmTitle": "Create export?",
+      "confirmText": "hocX creates the export in the background. You will get a notification as soon as it is ready.",
+      "confirmContent": "Content",
+      "confirmContentFiles": "Tables, minutes PDFs and original files",
+      "confirmContentTables": "Tables and minutes PDFs",
+      "confirmAvailable": "Available",
+      "confirmAvailableValue": "7 days after completion",
+      "confirmSecurity": "Confirmation",
+      "cancel": "Cancel",
+      "confirmButton": "Continue"
     },
     "noticeTitle": "Privacy notice",
     "noticeUrl": "Link to your privacy notice",
-    "noticeUrlHint": "Before uploading, the upload box shows that your organization is responsible and links to this page. Empty = the platform’s default notice.",
     "noticeUrlInvalid": "Please enter a complete address starting with https://, without spaces.",
     "noticeSave": "Save link",
     "fileVisibility": {
@@ -209,8 +243,85 @@
       "filter": {
         "images": "Photos and videos only",
         "all": "All file types"
+      },
+      "fixedHint": "Files in minutes always follow the minutes (drafts, participant assignment) – not adjustable here."
+    },
+    "pageIntro": "Who sees which personal data, how long you keep data and the agreement with the operator. Applies to all members of your organization.",
+    "overview": {
+      "label": "Areas",
+      "contract": {
+        "none": "No agreement published",
+        "noneSub": "Appears as soon as the operator publishes it",
+        "accepted": "Agreement accepted",
+        "acceptedSub": "Version {version} · {date}",
+        "versionSub": "Version {version}",
+        "newVersion": "Version {version} pending",
+        "never": "Not accepted yet",
+        "pendingSub": "All features remain available"
+      },
+      "visibility": {
+        "statsAll": "Statistics visible to all",
+        "statsOwn": "Statistics: own values only",
+        "sub": "Photos: {album} · Submissions: {abgabe}",
+        "audience": {
+          "role_only": "role permissions only",
+          "all_participants": "everyone with a login",
+          "own_submissions": "own only"
+        }
+      },
+      "retention": {
+        "active": "{count} of {total} periods active",
+        "none": "No period active",
+        "proposals": "{count, plural, one {# suggestion open} other {# suggestions open}}",
+        "noProposals": "No open suggestions"
+      },
+      "export": {
+        "running": "Being created …",
+        "runningSub": "You can leave this page",
+        "ready": "Ready until {date}",
+        "readySub": "{size} · AES-encrypted",
+        "none": "No export ready",
+        "noneSub": "All data as an encrypted ZIP file"
       }
-    }
+    },
+    "sections": {
+      "contract": {
+        "title": "Agreement & notices"
+      },
+      "visibility": {
+        "title": "Visibility",
+        "description": "In addition to role permissions. Shares are view-only, never for editing. People without a login never see anything."
+      },
+      "retention": {
+        "title": "Retention",
+        "description": "All periods are off until you switch them on. hocX checks daily and suggests matching entries; you confirm or discard them."
+      },
+      "export": {
+        "title": "Organization export",
+        "description": "All of the organization’s data for further use, without login credentials. The export is created in the background and can then be downloaded for 7 days."
+      }
+    },
+    "noticeDescription": "Before uploading, the submission box shows that your organization is responsible and links to this page.",
+    "noticeUrlHelp": "Empty = the platform’s default notice. Only complete addresses with https://, without spaces.",
+    "noticePreview": "Preview",
+    "noticePreviewTitle": "How it looks in the submission box",
+    "noticePreviewHint": "Using the link from the field, even if it is not saved yet.",
+    "noticePreviewLabel": "Notice before uploading",
+    "noticePreviewResponsible": "{tenant} is responsible for your files.",
+    "noticePreviewLink": "Privacy notice",
+    "noticePreviewDefault": "Without your own link, the submission box refers to the platform’s default notice.",
+    "noticePreviewTarget": "The link opens {url} in a new window.",
+    "statisticsOn": "On: everyone with read access sees the values of all people.",
+    "statisticsOff": "Off: members with read access only see their own values.",
+    "statisticsWhoTitle": "Who sees what in the statistics",
+    "statisticsWhoHint": "For the standard roles. Custom roles see everyone’s values only with the permission “Personal data of everyone” or when the statistics are visible to all.",
+    "statisticsColumns": {
+      "role": "Role",
+      "own": "Own values",
+      "all": "Values of all people"
+    },
+    "yes": "Yes",
+    "no": "No"
   },
   "activity": {
     "intro": "Changes, sign-ins and accesses by the hocX platform to this organization's data. Without IP or email addresses.",
@@ -246,7 +357,6 @@
     "privacyHint": "Successful sign-ins stay visible here for 30 days, failed attempts and changes longer. Anyone who opens this log appears in it too. Please mention this logging in your organisation's privacy notice."
   },
   "retention": {
-    "intro": "Decide how long the organization keeps certain data. All rules are off until you switch them on. hocX suggests matching entries every day; you confirm or dismiss them. Former members are locked automatically from the day after they leave; their data is kept.",
     "rulesTitle": "Retention periods",
     "rules": {
       "submissions_months": {
@@ -263,7 +373,6 @@
       "years": "Years"
     },
     "valueRange": "Whole number from 1 to {max}",
-    "autoApply": "Apply suggestions for submissions and former members automatically",
     "autoApplyHint": "Gallery images always remain a suggestion. Every action is listed in the activity log.",
     "save": "Save",
     "saved": "Retention saved.",
@@ -272,16 +381,47 @@
     "proposalsTitle": "Suggestions",
     "refresh": "Check now",
     "empty": "No open suggestions.",
-    "kind": {
-      "submission_upload": "Submissions ({count})",
-      "gallery_image": "Gallery images ({count})"
-    },
     "unnamed": "Unnamed",
-    "selectAll": "Select all",
     "dismiss": "Dismiss",
     "apply": "Apply",
-    "applyConfirm": "{count, plural, one {Apply one suggestion?} other {Apply # suggestions?}} Submissions and gallery images are deleted permanently, members are deactivated.",
-    "decided": "{done} done, {failed} failed."
+    "decided": "{done} done, {failed} failed.",
+    "autoApplySubmissions": "Apply suggestions for submissions automatically",
+    "suffix": {
+      "submissions_months": "after the deadline",
+      "unlinked_gallery_years": "after the photo was taken"
+    },
+    "formerTitle": "Former members",
+    "formerText": "Are blocked automatically from the day after they leave. Their data is kept – no retention period is needed for this.",
+    "proposalsHint": "hocX checks daily. “Check now” calculates the suggestions immediately but does not apply anything.",
+    "refreshed": "{count, plural, one {Checked: # suggestion open.} other {Checked: # suggestions open.}}",
+    "refreshedNone": "Checked: no suggestions.",
+    "filter": {
+      "all": "All",
+      "submission_upload": "Submissions",
+      "gallery_image": "Gallery images"
+    },
+    "kindLabel": {
+      "submission_upload": "Submission",
+      "gallery_image": "Gallery image"
+    },
+    "columns": {
+      "select": "Selection",
+      "entry": "Entry",
+      "kind": "Type",
+      "referenceDate": "Reference date"
+    },
+    "selectItem": "Select {label}",
+    "selectionLabel": "Selected suggestions",
+    "selectedCount": "{count} selected",
+    "selectAllCount": "Select all {count}",
+    "selectNone": "Clear selection",
+    "applyTitle": "{count, plural, one {Apply one suggestion?} other {Apply # suggestions?}}",
+    "applySubmissions": "{count, plural, one {# submission: files including previews are deleted permanently.} other {# submissions: files including previews are deleted permanently.}}",
+    "applyGallery": "{count, plural, one {# gallery image is deleted permanently.} other {# gallery images are deleted permanently.}}",
+    "applyIrreversible": "This cannot be undone. Every action is recorded in the activity log.",
+    "applyConfirmLabel": "Delete permanently",
+    "dismissTitle": "{count, plural, one {Discard one suggestion?} other {Discard # suggestions?}}",
+    "dismissConfirm": "The entries are kept and will not be suggested again."
   },
   "eventFields": {
     "eyebrow": "Special event fields",
@@ -368,7 +508,9 @@
       "album_partner": "Shared album",
       "submission_access": "Personal submission",
       "claude_connection": "Claude",
-      "caldav_connection": "Reminders"
+      "caldav_connection": "Devices (calendar)",
+      "account_email_change": "Login email",
+      "account_login_confirm": "Login"
     },
     "reason": {
       "share_files": "Public link to {count, plural, one {# file} other {# files}}",
@@ -383,7 +525,9 @@
       "unknown": "Public access (new type)",
       "submission_access": "Personal link of {person} for “{assignment}”: {level, select, manage {view, withdraw and resubmit} other {view}}",
       "claude_connection": "Claude connection “{name}” of {person} (read-only: {areas}){status, select, pending { – not connected yet} other {{hasClient, select, yes { – connected to {client}} other {}}}}",
-      "caldav_connection": "Tasks on the device “{device}” of {person} ({scope, select, all {all visible} other {own}}{tags, select, 0 {} other {, with tag filter}}; {write, select, 1 {checking off allowed} other {read only}})"
+      "caldav_connection": "{events, select, 1 {Events (read only)} other {}}{events, select, 1 {{todos, select, 1 { and } other {}}} other {}}{todos, select, 1 {{events, select, 1 {tasks} other {Tasks}} ({scope, select, all {all visible} other {own}}{tags, select, 0 {} other {, with tag filter}}; {write, select, 1 {checking off allowed} other {read only}})} other {}} on the device “{device}” of {person}",
+      "account_email_change": "Link to confirm the new login email of {person}{sent, select, 0 { (being sent)} other {}}",
+      "account_login_confirm": "Link to confirm the login of {person}{sent, select, 0 { (being sent)} other {}}"
     },
     "expiry": {
       "date": "until {date}",
@@ -578,12 +722,74 @@
     "builtinIntro": "These synonyms always apply (club life, Swiss terms, German/English/French/Italian)."
   },
   "externalSources": {
-    "eyebrow": "Connections",
-    "intro": "Bring data from other services into hocX: the programme of an eCamp camp as activities (photos are matched by the time they were taken and can then be searched) or public and school holidays as events.",
+    "intro": "Services from which hocX regularly fetches activities and events.",
+    "sections": {
+      "activities": "Activities for photos",
+      "events": "Events"
+    },
+    "table": {
+      "connection": "Connection",
+      "state": "Status",
+      "lastSync": "Last sync",
+      "actions": "Actions",
+      "details": "Details of {name}",
+      "lastSyncShort": "Last sync: {time}"
+    },
+    "syncNowFor": "Sync {name} now",
+    "uploadAgainFor": "Upload programme file for {name}",
+    "edit": {
+      "open": "Edit",
+      "access": "Access",
+      "selection": "Selection",
+      "sync": "Sync",
+      "current": "Current",
+      "onceAccess": "With «Use only once» you sign in to eCamp again for every sync. For automatic syncing, choose «Remember password in hocX» below.",
+      "sourceOn": "Included in sync",
+      "noSources": "No camps in this connection."
+    },
+    "drawer": {
+      "upcoming": "Upcoming entries",
+      "upcomingEmpty": "No further entries in the period.",
+      "modified": "changed by hand",
+      "holidayNote": "Events changed or deleted by hand are left untouched. Removed entries disappear after two syncs.",
+      "history": "History",
+      "historyEmpty": "No syncs recorded yet.",
+      "loading": "Loading …",
+      "loadFailed": "Could not be loaded.",
+      "columns": {
+        "date": "Date",
+        "entry": "Event",
+        "time": "Time",
+        "trigger": "Trigger",
+        "result": "Result",
+        "activity": "Activity"
+      }
+    },
+    "run": {
+      "trigger": {
+        "auto": "Automatic",
+        "manual": "By hand",
+        "setup": "Setup",
+        "upload": "Programme file"
+      },
+      "noChange": "no change",
+      "changesShort": "+{created} · ~{updated} · −{deleted}",
+      "changes": "{created} new, {updated} changed, {deleted} removed",
+      "failed": {
+        "auth_failed": "Login rejected",
+        "auth_failed_paused": "Login rejected",
+        "network": "Unreachable",
+        "server_error": "Service error",
+        "throttled": "Too many requests",
+        "access_denied": "No access",
+        "not_found": "Not found",
+        "default": "Failed"
+      }
+    },
     "add": "Connect source",
     "openActivities": "View activities",
     "emptyTitle": "No source connected yet",
-    "emptyText": "Connect a source below: an eCamp camp so hocX fetches its programme as activities, or “Holidays & school holidays” for your region. You can also create activities by hand or via CSV.",
+    "emptyText": "Choose what hocX should fetch for you. Activities and events can also be created by hand.",
     "providerLine": "{provider} ({host})",
     "status": {
       "active": "Active",
@@ -592,7 +798,8 @@
       "error": "Error",
       "disabled": "Switched off",
       "unknown": "Unknown",
-      "syncing": "Syncing"
+      "syncing": "Syncing",
+      "lastFailed": "Last sync failed"
     },
     "mode": {
       "once": "Sync on request",
@@ -612,12 +819,14 @@
       "creatorGone": "Account no longer exists",
       "photos": "Photos matched",
       "photosValue": "{count, plural, =0 {no photos} one {# photo} other {# photos}}",
-      "fileOnly": "Programme file only"
+      "fileOnly": "Programme file only",
+      "state": "Status",
+      "sync": "Sync",
+      "account": "eCamp account"
     },
     "syncNow": "Sync now",
     "syncing": "Syncing …",
     "uploadAgain": "Upload programme file",
-    "settings": "Settings",
     "disconnect": "Disconnect",
     "cancel": "Cancel",
     "save": "Save",
@@ -633,8 +842,8 @@
     "syncDescription": "Sign in to eCamp for “{name}”. The password is discarded after the sync.",
     "uploadTitle": "Upload programme file",
     "editTitle": "Edit connection",
-    "disconnectTitle": "Remove connection",
-    "disconnectDescription": "“{name}” ({provider}) will be disconnected. A stored password is deleted immediately.",
+    "disconnectTitle": "Disconnect «{name}»?",
+    "disconnectDescription": "A stored password is deleted immediately.",
     "disconnectKeep": "Keep activities",
     "disconnectKeepHint": "The activities stay as your own activities; photos remain matched.",
     "disconnectDeleteHint": "The activities of this connection and their links to photos are deleted. The photos themselves stay.",
@@ -709,43 +918,15 @@
     "title": "External sources",
     "providerDisabledLong": "The connection to {provider} is turned off on this installation. Existing activities are kept.",
     "providerDisabledCard": "{provider} is turned off on this installation. The activities remain, syncing is not possible.",
-    "how": {
-      "label": "How it works",
-      "connect": {
-        "title": "Connect a source",
-        "text": "An eCamp camp with your eCamp login or a programme file, or public and school holidays for your country, region and municipality."
-      },
-      "fetch": {
-        "title": "Fetch data",
-        "text": "Programme blocks arrive as activities with time and place, holidays as events. hocX syncs regularly."
-      },
-      "find": {
-        "title": "Use it",
-        "text": "Photos are matched to the right activity by the time they were taken; holidays appear in the event list and, if you like, in the calendar subscription."
-      }
-    },
-    "connectedTitle": "Connected sources",
-    "filterAll": "All",
     "catalog": {
-      "title": "Add source",
-      "intro": "The service provides activities with time and place. You choose how hocX signs in when connecting.",
-      "available": "Available",
-      "disabled": "Turned off",
-      "authLabel": "Sign-in",
-      "authLogin": "Account login",
-      "authFile": "Programme file",
-      "connections": "{count, plural, one {# connection} other {# connections}}",
-      "notConnected": "Not connected yet",
       "connect": "Connect",
       "connectProvider": "Connect {provider}"
     },
     "privacyNote": "Only people with the permission “Manage external sources” see this page. hocX never shows or logs passwords of other services. Stored access is encrypted and deleted immediately when you disconnect.",
     "connectedToast": "Connection set up.",
     "enterPassword": "Enter password",
-    "sourcesHead": "Sources in this connection",
     "inSync": "Included in sync",
     "sourceOff": "Turned off – skipped when syncing",
-    "lastAt": "last {time}",
     "opensInNewTab": "(opens in a new tab)",
     "sourceInSync": "Include “{title}” in sync",
     "providers": {
@@ -753,13 +934,14 @@
         "name": "eCamp",
         "mark": "eC",
         "brings": "Camp programme: every programme block becomes an activity with time and place.",
-        "sourcesHead": "Camps in this connection"
+        "sourcesHead": "Camps in this connection",
+        "auth": "eCamp login or programme file"
       },
       "openholidays": {
         "name": "Holidays & school holidays",
         "mark": "HS",
         "brings": "Public holidays and school holidays of your region as events – kept up to date automatically.",
-        "sourcesHead": "Calendars in this connection"
+        "auth": "Public data, no login"
       }
     },
     "syncWithLogin": "Sign in and sync",
@@ -793,14 +975,14 @@
       "stepsLabel": "Steps",
       "stepOf": "Step {step} of {count}:",
       "steps": {
-        "way": "Method",
-        "login": "Login",
-        "camp": "Camp",
         "sync": "Sync",
-        "file": "Programme file",
-        "done": "Done"
+        "source": "Source",
+        "access": "Access",
+        "selection": "Selection",
+        "preview": "Preview",
+        "result": "Result"
       },
-      "wayLegend": "How should hocX fetch the programme?",
+      "wayLegend": "How does hocX get the programme?",
       "wayLoginHint": "hocX signs in to {host} and fetches the programme. If you like, it syncs automatically.",
       "wayFileHint": "Without a password: you save the programme data in your browser and upload it here. Manual sync only.",
       "noPasswordTitle": "You sign in to eCamp with MiData, Google, cevi.db or jubla.db?",
@@ -812,32 +994,58 @@
       "nameHint": "Leave empty to use the name from the file.",
       "resultLabel": "Result",
       "newActivities": "New activities",
-      "source": "Source",
       "photosHint": "once photos are there",
       "doneText": "Connection set up. The activities are ready; photos with a matching capture time are assigned to them.",
       "back": "Back",
       "next": "Next",
       "showCamps": "Show my camps",
-      "connectAndSync": "Connect and sync",
       "readProgram": "Read in programme",
       "finish": "Done",
-      "rateLimitNote": "At most 5 sign-ins per 10 minutes."
+      "rateLimitNote": "At most 5 sign-ins per 10 minutes.",
+      "heading": {
+        "source": "Where should the data come from?",
+        "access": "How does hocX get the data?",
+        "selection": "What should hocX fetch?",
+        "sync": "How should hocX sync?",
+        "preview": "What hocX will fetch",
+        "result": "What hocX fetched"
+      },
+      "kind": {
+        "activities": "Activities",
+        "events": "Events"
+      },
+      "summary": {
+        "title": "Summary",
+        "source": "Source",
+        "access": "Access",
+        "selection": "Selection",
+        "sync": "Sync",
+        "activities": "Activities",
+        "events": "Events",
+        "login": "eCamp login",
+        "file": "Programme file",
+        "fromFile": "from the programme file",
+        "once": "on click",
+        "stored": "automatic, {interval}",
+        "fileSync": "via programme file",
+        "public": "{country} · public",
+        "weekly": "weekly · {mode}",
+        "modeInfo": "for information only",
+        "modeEvents": "regular events"
+      },
+      "toPreview": "Preview",
+      "connectAndFetch": "Connect and fetch",
+      "fileSelection": "hocX recognises the camp from the programme file. If you entered the camp address above, that one applies.",
+      "fileRhythm": "By hand only: upload the programme file again for a new version.",
+      "firstEntries": "First entries",
+      "campDays": "Camp days",
+      "photosMatchable": "Photos assignable",
+      "stepCounter": "Step {step} of {count}"
     },
     "holidays": {
-      "authPublic": "Public data, no sign-in",
-      "authEvents": "As events in «Holidays & school holidays»",
       "license": "Data: OpenHolidays API (ODbL)",
       "createdToast": "{count, plural, =0 {Connected, no events in the period yet.} one {Connected: # event imported.} other {Connected: # events imported.}}",
       "keptToast": "{count, plural, one {# manually changed event was left unchanged.} other {# manually changed events were left unchanged.}}",
-      "createTitle": "Set up holidays & school holidays",
-      "editTitle": "Change holidays & school holidays",
-      "intro": "Fetches public and school holidays from the OpenHolidays API and creates events – for the current and the two following years.",
-      "guide": {
-        "label": "How it works",
-        "where": "Choose the country and region(s); for local holidays (e.g. Sechseläuten) also the municipality.",
-        "what": "Choose what you want: public holidays, school holidays, optional or bank holidays.",
-        "sync": "hocX syncs every week. Events you change by hand stay the way you changed them."
-      },
       "country": "Country",
       "loading": "Loading …",
       "suggested": "Suggested from the club's photo locations.",
@@ -880,7 +1088,6 @@
       "previewLoading": "Loading preview …",
       "previewDays": "{count, plural, one {# day} other {# days}}",
       "previewEvents": "{count, plural, one {# event} other {# events}}",
-      "previewFirst": "Next entries",
       "previewEmpty": "There are no entries in the period for this selection.",
       "previewAnnounce": "{count, plural, one {Preview: # event} other {Preview: # events}}",
       "previewError": "The preview could not be loaded.",
@@ -893,9 +1100,7 @@
       "factEvents": "Events",
       "factEventsValue": "{count, plural, one {# event} other {# events}}",
       "factModified": "Changed by hand",
-      "factRegions": "Regions",
-      "factKinds": "Kinds",
-      "disconnectDescription": "«{name}» will be disconnected. hocX will no longer sync anything.",
+      "disconnectDescription": "After that, hocX no longer syncs anything.",
       "disconnectLegend": "{count, plural, =0 {What happens to the events?} one {What happens to the # event?} other {What happens to the # events?}}",
       "disconnectKeep": "Keep events",
       "disconnectKeepHint": "They stay as your own events and are no longer updated.",
@@ -903,6 +1108,14 @@
       "disconnectDeleteHint": "Events changed by hand and those with minutes, submissions or photos stay anyway.",
       "disconnectAndKeep": "Disconnect, keep events",
       "disconnectAndDelete": "Disconnect and delete events",
+      "access": "Login",
+      "accessValue": "None – public data from the OpenHolidays API (ODbL).",
+      "regionsHelpNone": "Without a canton, hocX only fetches nationwide holidays. School holidays need at least one canton.",
+      "rhythm": "Rhythm",
+      "rhythmValue": "Weekly, for the current and the next two years. Events changed by hand are left untouched.",
+      "localsCount": "{count, plural, one {+ # municipality} other {+ # municipalities}}",
+      "factSelection": "Selection",
+      "factMode": "Display",
       "errors": {
         "bad_request": "The OpenHolidays API rejected the request.",
         "bad_response": "The OpenHolidays API responded unexpectedly.",
@@ -956,7 +1169,24 @@
       "account": "Account",
       "role": "Role",
       "document": "Document"
-    }
+    },
+    "cardTitle": "Data processing agreement (DPA)",
+    "acceptTitle": "Accept agreement?",
+    "facts": {
+      "status": "Status",
+      "version": "Current version",
+      "acceptedBy": "Accepted by",
+      "acceptedAt": "On"
+    },
+    "versionValue": "{version} · valid from {date}",
+    "acceptedByValue": "{name} ({role})",
+    "whatsNew": "What’s new?",
+    "validFrom": "Valid from {date}",
+    "whatsNewTitle": "New in version {version}",
+    "whatsNewText": "Your organization has accepted version {previous} so far; it remains in force until you accept. The changes are in the agreement text below.",
+    "whatsNewPrevious": "Your organization has accepted version {previous} so far; it remains in force until you accept.",
+    "documentLabel": "Agreement text",
+    "hashLabel": "Checksum of the text (SHA-256)"
   },
   "mediaSettings": {
     "title": "Videos",

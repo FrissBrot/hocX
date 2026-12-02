@@ -6,7 +6,7 @@ import logging
 import secrets
 import time
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -67,10 +67,14 @@ logger = logging.getLogger(__name__)
 _PASSKEY_INVALID = {"code": "passkey_invalid", "message": "Der Passkey konnte nicht geprüft werden"}
 
 _FLOW_PREFIX = "admin-mfa:flow:"
-# Gültigkeit eines MFA-Vorgangs (Login, Einrichtung, Step-up) zwischen Start und Prüfung. Die Seite
-# «Einstellungen › Sicherheit» zeigt diesen Wert an (admin_console.settings_security).
+# Gültigkeit eines MFA-Vorgangs (Login, Einrichtung) zwischen Start und Prüfung.
 FLOW_TTL_SECONDS = 10 * 60
 _FLOW_TTL_SECONDS = FLOW_TTL_SECONDS
+# Step-up (1.9.1, Audit B-06): eigene, kürzere Gültigkeit. Das Panel startet den Vorgang erst
+# unmittelbar vor der Passkey-Abfrage (lib/admin-step-up.ts, WebAuthn-Timeout 60 s) und sendet die
+# Aktion gleich danach - 2 Minuten genügen und verkürzen das Fenster einer abgefangenen, noch nicht
+# eingelösten Bestätigung. Die Seite «Einstellungen › Sicherheit» zeigt diesen Wert an.
+STEP_UP_FLOW_TTL_SECONDS = 2 * 60
 _ISSUER = "hocX Admin"
 _PASSKEY_LABEL = "Passkey"
 
@@ -93,9 +97,9 @@ class AdminMfaService:
 
     # ── Redis-Vorgänge ─────────────────────────────────────────────────────────────────────
 
-    def _create_flow(self, kind: str, data: dict[str, Any]) -> str:
+    def _create_flow(self, kind: str, data: dict[str, Any], *, ttl_seconds: int = _FLOW_TTL_SECONDS) -> str:
         token = secrets.token_urlsafe(32)
-        self._redis().set(f"{_FLOW_PREFIX}{token}", json.dumps({"kind": kind, **data}), nx=True, ex=_FLOW_TTL_SECONDS)
+        self._redis().set(f"{_FLOW_PREFIX}{token}", json.dumps({"kind": kind, **data}), nx=True, ex=ttl_seconds)
         return token
 
     @staticmethod
@@ -438,12 +442,16 @@ class AdminMfaService:
 
     def _ensure_login_setup_allowed(self, db: Session, admin_id: int) -> None:
         """Einrichtung im Login nur ohne bestehenden Passkey (Audit MAIN-SEC-001) - sonst genügte
-        das Passwort, um einen eigenen Passkey hinzuzufügen und eine Session zu erhalten."""
+        das Passwort, um einen eigenen Passkey hinzuzufügen und eine Session zu erhalten. Und nur
+        innerhalb der Frist (Audit B-02, 1.9.1): danach nur nach neuer Freigabe."""
         if self._list_passkeys(db, admin_id):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"code": "mfa_already_configured", "message": "Für dieses Konto ist bereits ein Passkey eingerichtet. Bitte mit diesem anmelden."},
             )
+        admin = db.get(PlatformAdmin, admin_id)
+        if admin is not None:
+            ensure_passkey_setup_open(admin)
 
     # ── Step-up (frische Bestätigung für kritische Aktionen) ───────────────────────────────
 
@@ -460,6 +468,7 @@ class AdminMfaService:
         flow_token = self._create_flow(
             "admin_step_up",
             {"admin_id": admin_id, "purpose": purpose, "binding": binding, "challenge": challenge, "rp_id": rp_id, "origin": request_origin},
+            ttl_seconds=STEP_UP_FLOW_TTL_SECONDS,
         )
         return PasskeyAssertionStartRead(
             flow_token=flow_token,
@@ -497,10 +506,47 @@ class AdminMfaService:
             db.delete(factor)
         removed = len(factors)
         admin.session_revoke_at = datetime.now(UTC)
+        # Neue Frist für die Ersteinrichtung (Audit B-02): sofort selbst anmelden
+        admin.passkey_setup_until = default_passkey_setup_until()
         db.add(admin)
         if commit:
             db.commit()
         return removed
+
+
+# ── Frist für die Ersteinrichtung (1.9.1, Security-Audit B-02 Teil 2) ──────────────────────
+# Ohne Passkey genügt das Passwort, um den ersten Passkey zu hinterlegen (Trust on first use). Das
+# Fenster ist befristet: ab Anlage bzw. Freigabe ADMIN_PASSKEY_SETUP_HOURS (Standard 72 h). Danach
+# lehnt der Login ab (passkey_setup_expired), bis eine Owner-Person das Konto neu freigibt
+# (admin_cli allow-passkey-setup bzw. reset-passkeys). Bestehende Konten ohne Passkey erhielten
+# beim Update 7 Tage (Migration 0390).
+
+PASSKEY_SETUP_EXPIRED = {
+    "code": "passkey_setup_expired",
+    "message": "Die Frist zum Einrichten des Passkeys ist abgelaufen. Eine Owner-Person muss die Einrichtung neu freigeben (admin_cli allow-passkey-setup).",
+}
+
+
+def default_passkey_setup_until(now: datetime | None = None) -> datetime:
+    return (now or datetime.now(UTC)) + timedelta(hours=max(1, settings.admin_passkey_setup_hours))
+
+
+def passkey_setup_deadline(admin: PlatformAdmin) -> datetime:
+    if admin.passkey_setup_until is not None:
+        return admin.passkey_setup_until
+    created = admin.created_at or datetime.now(UTC)
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=UTC)
+    return created + timedelta(hours=max(1, settings.admin_passkey_setup_hours))
+
+
+def passkey_setup_open(admin: PlatformAdmin, now: datetime | None = None) -> bool:
+    return (now or datetime.now(UTC)) <= passkey_setup_deadline(admin)
+
+
+def ensure_passkey_setup_open(admin: PlatformAdmin) -> None:
+    if not passkey_setup_open(admin):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=PASSKEY_SETUP_EXPIRED)
 
 
 def clear_admin_lockouts(admin: PlatformAdmin) -> int:

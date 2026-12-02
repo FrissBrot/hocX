@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.schemas.base import PublicIdModel
 from app.schemas.mfa import MfaPendingLoginRead
 from app.schemas.role import RoleRef
-from app.schemas.user import SystemRoleKey, UserBase, UserRead, UserUpdate
+from app.schemas.user import EMAIL_MAX_LENGTH, SystemRoleKey, UserBase, UserRead, UserUpdate
 
 
 class AdminLoginRequest(BaseModel):
@@ -74,6 +74,7 @@ class AdminUserCreate(UserBase):
 
     model_config = ConfigDict(extra="forbid")
 
+    email: str | None = Field(default=None, max_length=EMAIL_MAX_LENGTH)
     role_ids: list[uuid.UUID] | None = Field(default=None, max_length=50)
     system_role: SystemRoleKey | None = None
     tenant_id: uuid.UUID
@@ -306,6 +307,19 @@ class AdminDomainRead(BaseModel):
     last_checked_at: datetime | None = None
     verified_at: datetime | None = None
     created_at: datetime
+    # Prüf-Job (1.10): Ablauf des ausgelieferten Zertifikats und Ergebnis der letzten Prüfung
+    cert_expires_at: datetime | None = None
+    check_code: str | None = None
+
+
+class AdminDomainDetail(AdminDomainRead):
+    """Drawer im Adminportal: erwartetes/gefundenes DNS-Ziel und Fehlercode der letzten Prüfung."""
+
+    expected_host: str | None = None
+    expected_ips: list[str] = []
+    found_ips: list[str] = []
+    tls: str | None = None
+    detail_checked_at: datetime | None = None
 
 
 class AdminDomainCounts(BaseModel):
@@ -409,6 +423,8 @@ class NotificationLogEntry(BaseModel):
     skip_reason: str | None = None
     attempts: int = 0
     last_error: str | None = None
+    # «Erneut senden» (1.10): nur fehlgeschlagene Mails, deren Art es noch gibt
+    can_retry: bool = False
 
 
 class NotificationLogPage(BaseModel):
@@ -423,6 +439,9 @@ class SystemErrorLogPage(BaseModel):
     total: int
 
 
+ErrorGroupStatus = Literal["open", "resolved", "ignored"]
+
+
 class SystemErrorLogGroup(BaseModel):
     error_type: str
     # Nur bei group_by=route: Methode und Pfad mit «{id}» statt Kennungen (z. B. «GET /api/photos/{id}»).
@@ -431,6 +450,18 @@ class SystemErrorLogGroup(BaseModel):
     tenants: int
     first_at: datetime
     last_at: datetime
+    # Nur bei group_by=route (1.10, Fehlergruppen mit Status): Fingerabdruck und Bearbeitungsstand.
+    fingerprint: str | None = None
+    status: ErrorGroupStatus | None = None
+    status_changed_at: datetime | None = None
+    status_changed_by: str | None = None
+    regressed_at: datetime | None = None
+    note: str | None = None
+
+
+class SystemErrorGroupUpdate(BaseModel):
+    status: ErrorGroupStatus
+    note: str | None = Field(default=None, max_length=500)
 
 
 class SystemErrorLogSummary(BaseModel):
@@ -441,6 +472,8 @@ class SystemErrorLogSummary(BaseModel):
     tenants_24h: int = 0
     top_error_type: str | None = None
     top_error_count: int = 0
+    # Fehlergruppen mit Status «offen» (1.10); ignorierte Gruppen zählen in keiner Kennzahl.
+    open_groups: int = 0
 
 
 class SystemErrorLogFilterOptions(BaseModel):
@@ -514,6 +547,9 @@ class JobStatusRead(BaseModel):
     consecutive_failures: int = 0
     run_count: int = 0
     failure_count: int = 0
+    # Handaktion (1.10): darf von Hand angestossen werden; offene Anforderung seit
+    manual: bool = False
+    trigger_pending_since: datetime | None = None
 
 
 class JobStatusOverview(BaseModel):
@@ -554,6 +590,10 @@ class ContainerStatusRead(BaseModel):
     cpu_percent: float | None = None
     memory_bytes: int | None = None
     memory_limit_bytes: int | None = None
+    # Davon aktiver Page-Cache (freigebbar) und nicht freigebbarer Teil (anon + shmem, Basis von
+    # "memory_high"); None bei alten Snapshots oder fehlenden Docker-Zählern.
+    memory_cache_bytes: int | None = None
+    memory_unreclaimable_bytes: int | None = None
     status: HealthStatus
     # Strukturierte Gründe für status != ok, z. B. "unhealthy", "not_running", "memory_high".
     reasons: list[str] = Field(default_factory=list)

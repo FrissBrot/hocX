@@ -256,7 +256,7 @@ register(Provider(
 
 
 
-# ── Pendenzen in Kalender-Apps (CalDAV, 1.9) ─────────────────────────
+# ── Termine und Pendenzen in Kalender-Apps (CalDAV, 1.9/1.10) ─────────────────────────
 
 
 def _caldav_connections(db: Session, tenant_id: int) -> list[PublicLink]:
@@ -270,7 +270,9 @@ def _caldav_connections(db: Session, tenant_id: int) -> list[PublicLink]:
         PublicLink(
             kind="caldav_connection", id=str(row.public_id), label=row.name,
             params={"person": names.get(row.user_id, ""), "device": row.name, "scope": row.todo_scope,
-                    "write": 1 if row.allow_complete else 0, "tags": len(row.filter_tags or [])},
+                    "write": 1 if row.allow_complete else 0, "tags": len(row.filter_tags or []),
+                    # 1.10: Sammlungen des Geräts (Termine nur lesend, Pendenzen wie bisher)
+                    "events": 1 if row.include_events else 0, "todos": 1 if row.include_todos else 0},
             created_at=row.secret_created_at, created_by=names.get(row.user_id), expiry="never",
             last_used_at=row.last_accessed_at, manage_href=None,
         )
@@ -281,6 +283,8 @@ def _caldav_connections(db: Session, tenant_id: int) -> list[PublicLink]:
 register(Provider(
     kind="caldav_connection",
     token_columns=("caldav_connection.secret_hash", "caldav_profile_ticket.token_hash", "caldav_profile_ticket.secret_encrypted"),
-    # App-Passwort per Basic-Auth bzw. Einmal-Ticket für das Apple-Profil im POST-Body
+    # App-Passwort per Basic-Auth bzw. Einmal-Ticket für das Apple-Profil im POST-Body; der Präfix
+    # deckt auch den kurzlebigen GET-Download /api/public/caldav-profile/d/<id>/… ab (Redis, TTL
+    # 120 s, keine Token-Spalte; entsteht nur aus einem eingelösten Ticket dieser Verbindung)
     public_routes=("/api/caldav", "/api/public/caldav-profile"), collect=_caldav_connections,
 ))

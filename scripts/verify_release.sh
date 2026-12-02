@@ -110,9 +110,12 @@ check_docs_local() {
   probe_from_backend "http://docs/"
 }
 
+# Stand aus der Datenbank (psql im db-Container), Heads aus dem laufenden Backend-Image: `alembic heads`
+# liest nur die Revisionsdateien. `alembic current` bräuchte die Owner-URL, die das Backend seit 1.9.1
+# nicht mehr hat (Security-Audit M1, Einmal-Dienst migrate).
 check_alembic_head() {
   local current heads
-  current="$("${DC[@]}" exec -T backend sh -lc "cd /app && alembic current 2>/dev/null | awk '{print \$1}' | sort -u")"
+  current="$("${DC[@]}" exec -T db psql -X -At -U "${POSTGRES_USER:-hocx}" -d "${POSTGRES_DB:-hocx}" -c 'SELECT version_num FROM alembic_version' 2>/dev/null | sort -u)"
   heads="$("${DC[@]}" exec -T backend sh -lc "cd /app && alembic heads 2>/dev/null | awk '{print \$1}' | sort -u")"
   if [ -z "$current" ] || [ -z "$heads" ]; then
     echo "Alembic current/head konnte nicht ermittelt werden." >&2

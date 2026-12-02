@@ -134,6 +134,7 @@
     "already_has_login": "Questa persona ha già un accesso.",
     "inactive_person": "Le persone inattive non possono essere invitate.",
     "email_required": "Per un invito la persona deve avere un indirizzo e-mail salvato.",
+    "email_invalid": "L'indirizzo e-mail salvato di questa persona non è valido. Correggilo prima di inviare un invito.",
     "email_not_configured": "L'invio di e-mail non è configurato. Rivolgiti al gestore della piattaforma.",
     "last_admin": "L'organizzazione ha bisogno di almeno un account attivo che possa gestire accessi e ruoli.",
     "own_access_management": "Non puoi toglierti da solo la gestione utenti. Deve farlo un altro amministratore.",
@@ -179,7 +180,10 @@
     "own_account_delete": "Non puoi eliminare il tuo account. Rimuovilo dalla selezione.",
     "user_limit_reached": "Il limite di utenti dell'abbonamento è stato raggiunto ({limit, number} account con accesso, inclusi gli inviti aperti). Ritira un invito, disattiva un account o amplia l'abbonamento.",
     "mfa_last_factor_required": "Il tuo account deve mantenere almeno un secondo fattore. Configurane un altro prima di rimuovere questo.",
-    "mfa_method_not_configured": "Questo metodo non è ancora configurato per il tuo account."
+    "mfa_method_not_configured": "Questo metodo non è ancora configurato per il tuo account.",
+    "login_email_unavailable": "Questo indirizzo e-mail non può essere usato per questo account.",
+    "email_invalid": "Indirizzo e-mail non valido.",
+    "passkey_setup_expired": "Il termine per configurare la passkey è scaduto. Una persona owner deve autorizzare di nuovo la configurazione (riattivare l’account o admin_cli allow-passkey-setup)."
   },
   "grace": {
     "title": "Il secondo fattore diventa obbligatorio",
@@ -248,5 +252,30 @@
   "mfaFactorName": {
     "totp": "App di autenticazione",
     "webauthn": "Passkey"
+  },
+  "activity": {
+    "title": "Attività di sicurezza",
+    "description": "Accessi e modifiche al tuo account negli ultimi 30 giorni.",
+    "columns": {
+      "time": "Ora",
+      "event": "Evento",
+      "device": "Dispositivo"
+    },
+    "empty": "Nessuna voce negli ultimi 30 giorni.",
+    "loadFailed": "Impossibile caricare l'attività di sicurezza.",
+    "kinds": {
+      "login_success": "Accesso",
+      "login_mfa_incomplete": "Accesso non completato – secondo fattore",
+      "password_change": "Password modificata",
+      "reset_complete": "Password reimpostata",
+      "mfa_enroll": "Secondo fattore aggiunto",
+      "mfa_remove": "Secondo fattore rimosso"
+    },
+    "reasons": {
+      "wrong_code": "Password corretta, codice errato",
+      "passkey_failed": "Password corretta, passkey non confermata",
+      "abandoned": "Password corretta, accesso interrotto"
+    },
+    "incompleteHelp": "Succede facilmente, per esempio con un codice digitato male o una finestra passkey annullata. Non eri tu? Allora cambia la password."
   }
 }

@@ -162,8 +162,13 @@ def _normalize_image(data: bytes) -> tuple[bytes, str]:
         pillow_heif.register_heif_opener()
     except Exception:  # noqa: BLE001 - HEIC optional
         pass
+    from app.core.image_limits import ensure_decodable
+
     with Image.open(io.BytesIO(data)) as source:
-        image = ImageOps.exif_transpose(source)
+        # JPEG direkt verkleinert dekodieren (DCT-Skalierung); danach das einheitliche Pixel-Limit
+        # (Security-Audit M3) - darüber erscheint das Bild als «fehlt»
+        source.draft(None, (IMAGE_MAX_PIXELS, IMAGE_MAX_PIXELS))
+        image = ImageOps.exif_transpose(ensure_decodable(source))
         image.thumbnail((IMAGE_MAX_PIXELS, IMAGE_MAX_PIXELS))
         buffer = io.BytesIO()
         as_png = image.mode in ("RGBA", "LA", "P")
@@ -216,6 +221,11 @@ class BuildContext:
     # fertiges PDF einer anderen Person bekommt nur, wer dieselben Datenrechte hat
     # (permissions.may_read_export).
     used_access: set[str] = field(default_factory=set)
+    # Claude-Zugriff (app/claude_access/render.py): Blöcke dieser Typen gar nicht aufbauen (Bussen,
+    # Finanzen, Diagramme - nie über Claude) und einen Rechtefehler eines einzelnen Blocks als
+    # Platzhalter statt als Abbruch behandeln. Leer = Verhalten wie bisher (PDF, Vorschau).
+    skip_block_codes: frozenset[str] = frozenset()
+    unavailable_block_text: str | None = None
 
     def protocol_content(self, protocol: Any):
         """Alle Inhalte eines Protokolls (repository.ProtocolContent), einmal je Aufbau."""

@@ -224,6 +224,7 @@ def _event(db, **values) -> uuid.UUID:
     return db.execute(text(f"INSERT INTO auth_event (event_type, outcome, actor_kind, {columns}) VALUES ('login.password', 'failure', 'anonymous', {params}) RETURNING event_id"), values).scalar()  # sql-ok: Spaltennamen aus dem Test selbst
 
 
+@pytest.mark.owner_setup(reason="Vorbereitung ändert auth_event (append-only für hocx_app, 0370)")
 def test_resolve_subject_via_event_related_and_hash(db):
     owner = _admin(db)
     client = _client(db, owner)
@@ -438,7 +439,8 @@ def test_threat_windows_cover_every_rule(db):
     from app.auth_security import threats
 
     assert set(threats.RULE_WINDOW_MINUTES) == {"stuffing", "spraying", "account_attack", "admin_mfa", "admin_new_device", "blocks", "network",
-                                                 "cross_tenant", "tenant", "limiter"}
+                                                 "cross_tenant", "tenant", "limiter",
+                                                 "stepup_failures", "authz_probe", "rls_violation", "privileged_new_country"}
     for threat in threats.detect(db):
         assert threat.window_minutes > 0
 

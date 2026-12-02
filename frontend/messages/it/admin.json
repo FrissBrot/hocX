@@ -118,6 +118,7 @@
     "checkError": "Non raggiungibile: {error}",
     "noDetails": "Nessun dettaglio.",
     "memoryOfLimit": "{used} di {limit}",
+    "memoryCache": "di cui cache {cache}",
     "uptime": {
       "minutes": "{count, plural, one {# minuto} other {# minuti}}",
       "hours": "{count, plural, one {# ora} other {# ore}}",
@@ -184,12 +185,12 @@
       },
       "runtime": {
         "title": "Carico dei processi di servizio",
-        "detail": "{instances, number} processi · event loop max {maxLagMs, number} ms · pool DB {poolPeakPercent, number} % · pool di thread {threadPeakPercent, number} % · {poolTimeouts, number} timeout del pool",
+        "detail": "{instances, plural, =0 {Nell’ultimo minuto nessun processo ha trasmesso valori.} other {{instances, number} processi · event loop max {maxLagMs, number} ms · pool DB {poolPeakPercent, number} % · pool di thread {threadPeakPercent, number} % · {poolTimeouts, number} timeout del pool}}",
         "problem": "Processi di servizio bloccati o saturi"
       },
       "collaboration": {
         "title": "Collaborazione in tempo reale",
-        "detail": "{open, number} editor aperti · {connects, number} connessioni · {publishFailed, number} eventi non inviati · {reconnects, number} riconnessioni pub/sub · {rateLimited, number} limitati (ultimo minuto)",
+        "detail": "{instances, plural, =0 {Nell’ultimo minuto nessun processo backend ha trasmesso valori.} other {{open, number} editor aperti · {connects, number} connessioni · {publishFailed, number} eventi non inviati · {reconnects, number} riconnessioni pub/sub · {rateLimited, number} limitati (ultimo minuto)}}",
         "problem": "Si perdono eventi in tempo reale"
       },
       "document_verification": {
@@ -229,7 +230,7 @@
       },
       "local_s3": {
         "title": "S3 locale (Garage)",
-        "detail": "{reason, select, active {Archivio attivo} migration {Parte di una migrazione in corso} fallback_period {Periodo di ripristino dopo una migrazione} pending_operation {Pulizia in sospeso} requested {Richiesto manualmente} unverified_objects {Oggetti non ancora verificati} not_needed {Non necessario, fermato} other {Stato sconosciuto}} · {objects, number} oggetti · {gb, number} GB",
+        "detail": "{reason, select, initial_target {Destinazione della migrazione iniziale} active {Archivio attivo} migration {Parte di una migrazione in corso} fallback_period {Periodo di ripristino dopo una migrazione} pending_operation {Pulizia in sospeso} requested {Richiesto manualmente} unverified_objects {Oggetti non ancora verificati} not_needed {Non necessario, fermato} other {Stato sconosciuto}} · {objects, number} oggetti · {gb, number} GB",
         "problem": "S3 locale (Garage) non valutabile"
       },
       "orphaned_files": {
@@ -264,7 +265,7 @@
       },
       "admin_without_passkey": {
         "title": "Account admin senza passkey",
-        "detail": "{count, number} account admin attivi senza passkey da più di {hours, number} ore",
+        "detail": "{count, number} account admin attivi senza passkey da oltre {hours, number} ore · termine di configurazione scaduto per {expired, number}",
         "problem": "Account admin attivo senza passkey"
       },
       "auth_protection": {
@@ -309,8 +310,28 @@
       },
       "claude_connector": {
         "title": "Connettore Claude",
-        "detail": "{configured, select, 0 {Non configurato} other {Risposta in {latencyMs, number} ms · ultima ora: {denied, number} rifiuti, {limited, number} superamenti di limite, {errors, number} errori · {tokenReuse, number} riutilizzi di token (24 h)}}",
+        "detail": "{configured, select, 0 {Non configurato} other {Risposta in {latencyMs, number} ms · ultima ora: {denied, number} rifiuti, {limited, number} superamenti di limite, {errors, number} errori · {tokenReuse, number} riutilizzi di token (24 h) · {dailyLimit, number} connessioni al limite giornaliero oggi}}",
         "problem": "Accesso Claude: richieste insolite"
+      },
+      "domain_certs": {
+        "title": "Certificati dei domini propri",
+        "detail": "{expired, number} scaduti, {expiring, number} scadono tra meno di {days, number} giorni",
+        "problem": "Il certificato di un dominio proprio sta per scadere"
+      },
+      "parser_network": {
+        "title": "Rete dei worker di analisi",
+        "detail": "PARSER_NETWORK_INTERNAL={internal} · {state, select, blocked {Profilo S3 esterno attivo, ma i worker di documenti, foto e video non hanno accesso a Internet – impostare PARSER_NETWORK_INTERNAL=false} open {Accesso a Internet aperto (profilo S3 esterno)} open_unneeded {Accesso a Internet aperto anche se è attivo l’S3 locale – rimuovere PARSER_NETWORK_INTERNAL} other {Senza accesso a Internet (S3 locale)}}",
+        "problem": "I worker di analisi non raggiungono l’S3 esterno"
+      },
+      "traefik_files": {
+        "title": "File di configurazione Traefik",
+        "detail": "{state, select, unexpected {{unexpected, number} file sconosciuti: {names}} not_configured {Non configurato} other {Solo file noti}}",
+        "problem": "File sconosciuto nel provider di file di Traefik"
+      },
+      "alert_channel": {
+        "title": "Canale di allarme",
+        "detail": "{state, select, disabled {ntfy non configurato – allarmi solo nello stato del sistema} undelivered {{undelivered, number} messaggi non recapitati da {oldestMinutes, number} minuti} failing {Ultimo invio a ntfy fallito} other {ntfy recapita}} · {monitor, select, stale {Endpoint di stato non interrogato da {pollMinutes, number} minuti} ok {Monitoraggio esterno attivo} other {Nessun monitoraggio esterno}}",
+        "problem": "Gli allarmi non arrivano"
       }
     },
     "problems": {
@@ -345,7 +366,11 @@
         "network": "Molti tentativi falliti da una rete",
         "cross_tenant": "Attacco su più mandanti",
         "tenant": "Molti account di un mandante con tentativi falliti",
-        "limiter": "Protezione accessi (Redis) compromessa"
+        "limiter": "Protezione accessi (Redis) compromessa",
+        "stepup_failures": "Conferme fallite ripetute (step-up)",
+        "authz_probe": "Account che sonda dati o funzioni altrui",
+        "rls_violation": "Il database nega l’accesso (RLS/permessi)",
+        "privileged_new_country": "Account amministrativo da nuovo paese e nuovo dispositivo"
       },
       "email": {
         "connection": "Invio e-mail non funzionante: server SMTP non raggiungibile",
@@ -465,7 +490,8 @@
       "storage-worker": "Worker di archiviazione",
       "document-worker": "Worker documenti",
       "job-worker": "Worker dei job",
-      "backup-worker": "Worker di backup"
+      "backup-worker": "Worker di backup",
+      "media-worker": "Worker multimediale"
     },
     "interval": {
       "onDemand": "Su richiesta",
@@ -714,11 +740,19 @@
       },
       "claude_access_cleanup": {
         "title": "Pulizia accesso Claude",
-        "description": "Ogni ora: termina le connessioni Claude scadute, elimina i token scaduti, il registro degli accessi dopo 90 giorni e le connessioni terminate 90 giorni dopo la fine."
+        "description": "Ogni ora: termina le connessioni Claude scadute, elimina i token scaduti, il registro degli accessi dopo 90 giorni e le connessioni terminate 90 giorni dopo la fine. Invia inoltre gli avvisi dell’accesso Claude (scadenza tra 7 giorni, revoca per riutilizzo del token, limite giornaliero raggiunto all’amministrazione)."
       },
       "holiday_sync": {
         "title": "Sincronizza festività e vacanze",
         "description": "Recupera festività e vacanze scolastiche dall'OpenHolidays API (settimanalmente per connessione, anno in corso e due successivi) e sincronizza gli appuntamenti."
+      },
+      "privacy_breach_retention": {
+        "title": "Conservazione del registro delle violazioni",
+        "description": "Elimina le voci chiuse del registro delle violazioni dei dati 5 anni dopo la chiusura o l’ultima notifica (giornaliero)."
+      },
+      "auth_mfa_abandoned": {
+        "title": "Registrare gli accessi interrotti",
+        "description": "Ogni minuto: registra come evento di sicurezza neutro i ticket di accesso scaduti dopo una password corretta senza secondo fattore (nessun allarme, nessuna e-mail)."
       }
     },
     "kpis": {
@@ -735,7 +769,17 @@
     "emptyFiltered": "Nessun job per questa selezione.",
     "footer": "{shown} di {total} job",
     "historyButton": "Cronologia",
-    "historyFor": "Cronologia di «{name}»"
+    "historyFor": "Cronologia di «{name}»",
+    "run": {
+      "button": "Esegui ora",
+      "pending": "Richiesto",
+      "confirmTitle": "Eseguire il job ora?",
+      "confirm": "«{name}» verrà eseguito entro pochi secondi oltre alla sua cadenza. Confermi l'azione con la tua passkey.",
+      "requested": "Job richiesto – verrà eseguito nei prossimi secondi.",
+      "alreadyRequested": "Il job è già stato richiesto.",
+      "failed": "Non è stato possibile richiedere il job.",
+      "hint": "Solo per job che non eliminano nulla con un'esecuzione aggiuntiva. L'esecuzione compare poi nella cronologia."
+    }
   },
   "notifications": {
     "ntfyTitle": "ntfy",
@@ -1285,14 +1329,31 @@
       "none24h": "nessun errore in 24 ore",
       "deltaUp": "+{percent} % rispetto alle 24 h precedenti",
       "deltaDown": "−{percent} % rispetto alle 24 h precedenti",
-      "deltaFlat": "come nelle 24 h precedenti"
+      "deltaFlat": "come nelle 24 h precedenti",
+      "openGroups": "Gruppi aperti",
+      "openGroupsHint": "Gruppi di errori che nessuno ha ancora risolto o ignorato"
     },
     "searchLabel": "Ricerca",
     "searchPlaceholder": "Tipo, messaggio o route",
     "searchClear": "Cancella ricerca",
     "noErrorsForSearch": "Nessun errore per questa ricerca.",
     "groupByType": "Per tipo",
-    "groupByRoute": "Per route"
+    "groupByRoute": "Per route",
+    "groupStatus": {
+      "open": "Aperto",
+      "resolved": "Risolto",
+      "ignored": "Ignorato",
+      "column": "Gestione",
+      "empty": "Nessun gruppo di errori per questa selezione.",
+      "regressed": "Ricomparso",
+      "changedBy": "da {email}",
+      "failed": "Non è stato possibile modificare lo stato.",
+      "changed": {
+        "open": "Gruppo riaperto.",
+        "resolved": "Gruppo segnato come risolto.",
+        "ignored": "Gruppo ignorato – non conta più negli indicatori e nel monitoraggio."
+      }
+    }
   },
   "domains": {
     "title": "Domini",
@@ -1326,6 +1387,46 @@
       "total": "Domini",
       "pendingHint": "DNS non ancora confermato",
       "unreachableHint": "Non raggiungibile all'ultimo controllo"
+    },
+    "certificate": "Certificato",
+    "check": {
+      "now": "Verifica ora",
+      "running": "Verifica in corso …",
+      "done": "{domain} è stato verificato.",
+      "failed": "Non è stato possibile verificare il dominio.",
+      "rateLimited": "Troppe verifiche – attendi un momento.",
+      "all": "Verifica tutti",
+      "allTitle": "Verificare tutti i domini?",
+      "allConfirm": "Il job di verifica controlla DNS e certificato di tutti i domini attivi. I risultati compaiono dopo la sua esecuzione (di solito entro un minuto).",
+      "allRequested": "Verifica di tutti i domini richiesta.",
+      "allPending": "La verifica di tutti i domini è già stata richiesta."
+    },
+    "checkCode": {
+      "ok": "In ordine",
+      "not_booked": "Non nell'abbonamento",
+      "no_target": "Nessuna destinazione configurata",
+      "dns_missing": "Voce DNS mancante",
+      "dns_mismatch": "Non punta a hocX",
+      "tls_invalid": "Certificato non valido",
+      "tls_unreachable": "TLS non raggiungibile"
+    },
+    "detail": {
+      "open": "Dettagli",
+      "title": "Dominio",
+      "loadFailed": "Non è stato possibile caricare i dettagli.",
+      "result": "Ultimo risultato",
+      "notChecked": "Non ancora verificato",
+      "expectedHost": "Destinazione attesa",
+      "expectedIps": "Indirizzi IP attesi",
+      "foundIps": "Indirizzi IP trovati",
+      "verifiedAt": "Verificato il",
+      "hint": "Il job legge il certificato tramite un handshake TLS, solo se il dominio punta a hocX. Un problema di certificato da solo non rende il dominio «non raggiungibile».",
+      "close": "Chiudi"
+    },
+    "cert": {
+      "expired": "Scaduto",
+      "daysLeft": "{count, plural, one {ancora # giorno} other {ancora # giorni}}",
+      "until": "valido fino al {date}"
     }
   },
   "mfa": {
@@ -1912,7 +2013,30 @@
       "submission_withdrawn": "Consegna ritirata",
       "export_ready": "Esportazione dati pronta",
       "export_failed": "Esportazione dati non riuscita",
-      "security_incident_notice": "Sicurezza: avviso su un incidente"
+      "security_incident_notice": "Sicurezza: avviso su un incidente",
+      "account_email_change": "Conferma e-mail di accesso",
+      "account_login_confirm": "Conferma accesso",
+      "security_email_change_requested": "Sicurezza: nuova e-mail di accesso richiesta",
+      "platform_announcement": "Comunicazione del gestore",
+      "platform_charge_reminder": "Promemoria di pagamento",
+      "security_login_new_device": "Sicurezza: accesso da un nuovo dispositivo",
+      "security_mfa_not_completed": "Sicurezza: secondo fattore non completato",
+      "security_login_suspicious": "Sicurezza: accesso sospetto",
+      "security_failed_attempts": "Sicurezza: molti tentativi falliti",
+      "security_login_after_lockout": "Sicurezza: accesso dopo un blocco",
+      "security_password_breached": "Sicurezza: password trovata in una fuga di dati",
+      "cloud_import_needs_reauth": "Importazione file: nuovo accesso necessario",
+      "cloud_import_done": "Importazione file completata",
+      "cloud_import_failed": "Importazione file interrotta",
+      "integration_paused": "Fonte esterna in pausa",
+      "platform_subprocessors_changed": "Sub-responsabili modificati",
+      "platform_dpa_published": "Nuova versione del contratto di trattamento dei dati",
+      "platform_privacy_breach": "Notifica di una violazione dei dati",
+      "claude_connection_created": "Accesso Claude: nuova connessione",
+      "claude_connection_widened": "Accesso Claude: connessione ampliata",
+      "claude_connection_revoked": "Accesso Claude: connessione revocata",
+      "claude_connection_expiring": "Accesso Claude: connessione in scadenza",
+      "claude_daily_limit": "Accesso Claude: limite giornaliero raggiunto"
     },
     "reasons": {
       "recipient_missing": "destinatario eliminato",
@@ -1930,6 +2054,16 @@
     "kpis": {
       "title": "Cifre degli invii",
       "skippedHint": "per lo più disattivato dalla persona o superato"
+    },
+    "colActions": "Azioni",
+    "retry": {
+      "title": "Inviare di nuovo l'e-mail?",
+      "confirm": "L'e-mail non riuscita a {name} verrà inviata di nuovo al prossimo invio. Impostazioni e permessi vengono verificati come sempre.",
+      "button": "Invia di nuovo",
+      "buttonFor": "Invia di nuovo l'e-mail a {name}",
+      "done": "L'e-mail è di nuovo in coda.",
+      "notFailed": "Si possono inviare di nuovo solo e-mail non riuscite.",
+      "failed": "Non è stato possibile ripianificare l'e-mail."
     }
   },
   "settingsPages": {
@@ -1975,7 +2109,12 @@
         "security-export": "Esportare dati di sicurezza",
         "security-resolve": "Associare uno pseudonimo a un account",
         "cloud-import-cancel": "Interrompere d’emergenza un’importazione di file",
-        "security-incident": "Gestire gli incidenti di sicurezza (stato, responsabile, note)"
+        "security-incident": "Gestire gli incidenti di sicurezza (stato, responsabile, note)",
+        "tenant-bulk": "Azioni di gruppo per i mandanti (cambiare piano, comunicazione agli admin)",
+        "charge-bulk": "Segnare più crediti come pagati o condonati",
+        "job-run": "Eseguire un job manualmente",
+        "privacy-breach": "Registro delle violazioni dei dati (registrare, modificare, notificare)",
+        "recovery-kit": "Kit di emergenza: mostra lo script"
       }
     },
     "integrations": {
@@ -2121,6 +2260,7 @@
     "throttled": "rallentata",
     "cancel": "Annulla",
     "cancelImport": "Interrompi l’importazione",
+    "cancelFor": "Annulla l’importazione di «{tenant}»",
     "cancelConfirm": "Annullare l’importazione di «{tenant}»? I file già importati restano, l’accesso cloud viene eliminato.",
     "cancelled": "L’importazione viene annullata.",
     "cancelFailed": "Non è stato possibile annullare l’importazione."
@@ -2240,7 +2380,9 @@
       "body": "Testo del contratto (Markdown)",
       "bodyHelp": "Le organizzazioni vedono e scaricano esattamente questo testo. Alla pubblicazione viene registrata la sua somma di controllo.",
       "length": "Lunghezza: {count, number} di {max, number} caratteri.",
-      "save": "Salva bozza"
+      "save": "Salva bozza",
+      "changeSummary": "Novità (facoltativo)",
+      "changeSummaryHelp": "Breve riepilogo delle modifiche rispetto all’ultima versione, in parole semplici. Le organizzazioni lo vedono nel popup, nell’e-mail e nelle impostazioni sulla protezione dei dati. Lasciare vuoto per la prima versione."
     },
     "view": {
       "published": "Pubblicata",
@@ -2256,8 +2398,13 @@
       "textNow": "Da subito {tenants, plural, one {# organizzazione vede} other {tutte le # organizzazioni vedono}} il contratto nelle impostazioni sulla protezione dei dati e possono accettarlo. Il testo poi non è più modificabile.",
       "textFuture": "Le organizzazioni vedono la versione dal {date} e possono accettarla da allora. Fino ad allora resta attuale la versione precedente; le accettazioni precedenti contano poi come «Versione precedente». Il testo non è più modificabile da subito.",
       "legalCheck": "Pubblica solo se il testo è stato verificato giuridicamente.",
-      "confirm": "Pubblica definitivamente"
-    }
+      "confirm": "Pubblica definitivamente",
+      "notify": "Informa le organizzazioni via e-mail",
+      "notifyHelp": "Comunicazione obbligatoria all’amministrazione: {tenants, plural, one {# organizzazione} other {# organizzazioni}}, {recipients, plural, one {# account} other {# account}} con «Gestire le impostazioni». Il popup all’apertura appare comunque dalla data di validità.",
+      "notifyHelpUnknown": "Comunicazione obbligatoria a tutti gli account con «Gestire le impostazioni». Il popup all’apertura appare comunque dalla data di validità.",
+      "noChangeSummary": "Senza riepilogo «Novità» – le organizzazioni vedono solo il testo del contratto."
+    },
+    "publishedNotified": "Versione pubblicata. {count, plural, one {# account viene informato} other {# account vengono informati}} via e-mail."
   },
   "subprocessors": {
     "title": "Elenco pubblico",
@@ -2388,6 +2535,286 @@
       "privacy": "Informativa sulla privacy",
       "terms": "Condizioni d'uso",
       "subprocessors": "Elenco pubblico dei subincaricati"
+    }
+  },
+  "bulk": {
+    "selectPage": "Seleziona tutto in questa pagina",
+    "selectRow": "Seleziona {name}",
+    "limitReached": "Al massimo {max} alla volta",
+    "barLabel": "Azioni di gruppo",
+    "selected": "{count, plural, one {# selezionato} other {# selezionati}}",
+    "clear": "Annulla selezione",
+    "unknownEntry": "Voce sconosciuta",
+    "close": "Chiudi",
+    "cancel": "Annulla",
+    "preview": "Anteprima",
+    "rateLimited": "Troppe azioni di gruppo – riprova più tardi.",
+    "outcome": {
+      "ok": "fatto",
+      "unchanged": "invariato",
+      "not_found": "non trovato",
+      "error": "errore"
+    },
+    "plan": {
+      "action": "Cambia piano",
+      "title": "Cambiare il piano di più mandanti",
+      "description": "{count, plural, one {# mandante selezionato} other {# mandanti selezionati}}. Cambia solo il piano; ciclo, sconto, limiti e date del contratto restano.",
+      "planLabel": "Nuovo piano",
+      "planPlaceholder": "Scegli un piano",
+      "planHelp": "L'anteprima mostra prezzo e conseguenze per mandante prima di qualsiasi modifica.",
+      "previewFailed": "Non è stato possibile caricare l'anteprima.",
+      "warnings": "{count, plural, one {Il cambio ha conseguenze per # mandante (limite o sola lettura) – verifica.} other {Il cambio ha conseguenze per # mandanti (limite o sola lettura) – verifica.}}",
+      "colTenant": "Mandante",
+      "colChange": "Cambio",
+      "colPrice": "Nuovo prezzo",
+      "colEffects": "Conseguenze",
+      "emptyPreview": "Nessun mandante selezionato.",
+      "unchanged": "Ha già questo piano",
+      "change": "{from} → {to}",
+      "noPlan": "Senza piano",
+      "perYear": "all'anno, prima dello sconto",
+      "perMonth": "al mese, prima dello sconto",
+      "discount": "Sconto {percent} %",
+      "usersOver": "{count} utenti, limite {limit}",
+      "storageOver": "{used} occupati, nuovo {quota}",
+      "readOnly": "D'ora in poi in sola lettura: {features}",
+      "removed": "Rimosso: {features}",
+      "apply": "{count, plural, one {Cambia per # mandante} other {Cambia per # mandanti}}",
+      "done": "{count, plural, one {Piano cambiato per # mandante.} other {Piano cambiato per # mandanti.}}",
+      "failed": "L'azione di gruppo non è riuscita.",
+      "resultSummary": "{ok, plural, one {# cambiato} other {# cambiati}}, {failed, plural, one {# non riuscito} other {# non riusciti}}."
+    },
+    "announcement": {
+      "action": "E-mail agli admin",
+      "title": "Comunicazione agli admin delle società",
+      "description": "{count, plural, one {# mandante selezionato} other {# mandanti selezionati}}. I destinatari sono gli account che gestiscono le impostazioni della società; possono disattivare le comunicazioni del gestore.",
+      "subject": "Oggetto",
+      "message": "Testo",
+      "messageHelp": "Testo semplice, al massimo 4000 caratteri. Gli a capo vengono mantenuti.",
+      "previewFailed": "Non è stato possibile caricare l'anteprima.",
+      "recipients": "{count, plural, one {Va a # persona} other {Va a # persone}} in {tenants, plural, one {# società} other {# società}}.",
+      "tooManyPreview": "{count} destinatari sono troppi – al massimo {max} per comunicazione. Seleziona meno mandanti.",
+      "withoutRecipients": "Senza destinatari (nessun admin con e-mail): {names}",
+      "sampleLabel": "Ecco come appare l'e-mail",
+      "send": "{count, plural, one {Invia a # persona} other {Invia a # persone}}",
+      "done": "{count, plural, one {Comunicazione pianificata per # persona.} other {Comunicazione pianificata per # persone.}}",
+      "tooMany": "Troppi destinatari per una comunicazione.",
+      "rateLimited": "Oggi sono già state inviate abbastanza comunicazioni. Riprova domani.",
+      "failed": "Non è stato possibile inviare la comunicazione.",
+      "resultSummary": "{recipients, plural, one {# destinatario} other {# destinatari}}, {failed, plural, one {# mandante non riuscito} other {# mandanti non riusciti}}."
+    }
+  },
+  "privacyBreaches": {
+    "title": "Violazioni dei dati",
+    "description": "Registro di tutte le violazioni della sicurezza dei dati e dei casi sospetti (OPDa art. 15, RGPD art. 33 par. 5). Solo categorie e cifre, nessun dato personale delle persone interessate.",
+    "new": "Nuova voce",
+    "ownerOnly": "Solo per admin owner.",
+    "loadFailed": "Non è stato possibile caricare il registro.",
+    "notFound": "Voce non trovata.",
+    "saveFailed": "La modifica non è riuscita.",
+    "saved": "Voce salvata.",
+    "created": "Voce {reference} creata.",
+    "back": "Torna al registro",
+    "stepUpNote": "Il salvataggio richiede una conferma con la tua passkey.",
+    "notApplicable": "–",
+    "overdue": "Termine scaduto",
+    "open": "Apri la voce {reference}",
+    "tenantsCell": "{notified, number} di {total, number} notificate",
+    "empty": "Ancora nessuna voce.",
+    "emptyFiltered": "Nessuna voce per questa selezione.",
+    "referenceLabel": "Voce {reference}",
+    "discoveredLine": "Scoperta il {date}",
+    "deadlineLine": "Termine per la notifica alle organizzazioni {date}",
+    "overdueBanner": "Il termine di 48 ore per notificare le organizzazioni interessate è scaduto. Notifica ora – una notifica incompleta è meglio di una tardiva.",
+    "deadlineBanner": "Notificare le organizzazioni interessate al più tardi entro il {date} (48 ore dalla scoperta, contratto di trattamento cifra 9.3).",
+    "retention": "Conservazione: {years, number} anni dopo la chiusura o l’ultima notifica, poi la voce viene eliminata automaticamente. Le voci aperte restano.",
+    "createTitle": "Nuova voce",
+    "createSubmit": "Crea voce",
+    "kpis": {
+      "title": "Cifre del registro",
+      "open": "Aperte",
+      "openState": "In corso",
+      "noneOpen": "Nessuna aperta",
+      "overdue": "Termine scaduto",
+      "overdueState": "Notificare",
+      "inTime": "Nei termini",
+      "overdueHint": "48 h dalla scoperta",
+      "thisYear": "Quest’anno",
+      "total": "Voci totali",
+      "retentionHint": "Conservazione 5 anni"
+    },
+    "filter": {
+      "all": "Tutte",
+      "open": "Aperte",
+      "suspected": "Sospetto",
+      "confirmed": "Confermata",
+      "contained": "Contenuta",
+      "closed": "Chiusa",
+      "dismissed": "Non è una violazione"
+    },
+    "status": {
+      "suspected": "Sospetto",
+      "confirmed": "Confermata",
+      "contained": "Contenuta",
+      "closed": "Chiusa",
+      "dismissed": "Non è una violazione"
+    },
+    "columns": {
+      "reference": "N.",
+      "title": "Denominazione",
+      "discovered": "Scoperta",
+      "status": "Stato",
+      "tenants": "Organizzazioni",
+      "deadline": "Termine 48 h"
+    },
+    "sections": {
+      "record": "Registrazione",
+      "scope": "Natura ed estensione",
+      "risk": "Valutazione e misure",
+      "reports": "Notifiche"
+    },
+    "fields": {
+      "title": "Denominazione",
+      "titleHelp": "Senza nomi di persone, ad es. «Esportazione inviata a un indirizzo sbagliato».",
+      "discoveredDate": "Scoperta il",
+      "discoveredTime": "Ora",
+      "discoveredHelp": "Momento in cui se ne è venuti a conoscenza: da qui decorrono i termini.",
+      "discovered": "Scoperta",
+      "occurredFrom": "Avvenuta dal",
+      "occurredUntil": "Avvenuta fino al",
+      "dateOf": "{label} – data",
+      "timeOf": "{label} – ora",
+      "status": "Stato",
+      "responsible": "Responsabile (gestione dell’incidente)",
+      "source": "Rilevata tramite",
+      "sourceNote": "Segnalata da / nota",
+      "role": "Ruolo del gestore",
+      "nature": "Natura della violazione",
+      "noPersonalData": "Non inserire dati personali delle persone interessate – solo categorie e cifre.",
+      "types": "Obiettivo di protezione",
+      "sensitive": "Dati degni di particolare protezione o dati di minorenni",
+      "categories": "Categorie di dati",
+      "persons": "Persone interessate (ca.)",
+      "records": "Record interessati (ca.)",
+      "cause": "Causa",
+      "risk": "Rischio per le persone interessate",
+      "riskHelp": "Albero decisionale e criteri: RUNBOOK sezione 28.4.",
+      "riskAssessment": "Conseguenze e motivazione",
+      "immediate": "Misure immediate",
+      "preventive": "Misure contro la ripetizione",
+      "evidence": "Prove",
+      "evidenceHelp": "Riferimenti, ad es. n. incidente, backup protetto, posizione degli estratti di log.",
+      "reportsHelp": "Per i dati delle organizzazioni decide l’organizzazione sulla notifica all’autorità e alle persone interessate; registrare qui solo ciò che il gestore notifica o sa.",
+      "authority": "Notifica all’autorità",
+      "authorityName": "Autorità",
+      "authorityAt": "Notificata",
+      "authorityNote": "Motivo della rinuncia o osservazione",
+      "subjects": "Informazione delle persone interessate",
+      "subjectsAt": "Informate",
+      "subjectsNote": "Motivo della rinuncia o osservazione"
+    },
+    "source": {
+      "monitoring": "Monitoraggio / allarme",
+      "security_incident": "Incidente di sicurezza (console)",
+      "tenant": "Segnalazione di un’organizzazione",
+      "data_subject": "Segnalazione di una persona interessata",
+      "subprocessor": "Sub-responsabile",
+      "third_party": "Terzi",
+      "internal": "Constatazione interna",
+      "other": "Altro"
+    },
+    "role": {
+      "processor": "Responsabile del trattamento (dati delle organizzazioni)",
+      "controller": "Titolare (dati propri del gestore)",
+      "both": "Entrambi"
+    },
+    "type": {
+      "confidentiality": "Riservatezza",
+      "integrity": "Integrità",
+      "availability": "Disponibilità"
+    },
+    "sensitive": {
+      "unknown": "ancora aperto",
+      "yes": "sì",
+      "no": "no"
+    },
+    "category": {
+      "master_data": "Dati anagrafici",
+      "contact": "Dati di contatto",
+      "protocol_content": "Contenuti dei verbali",
+      "financial": "Dati finanziari",
+      "photos_location": "Foto e posizioni",
+      "submissions": "Consegne",
+      "credentials": "Dati di accesso",
+      "operator_customer": "Dati contrattuali e di fatturazione (gestore)",
+      "other": "Altro"
+    },
+    "risk": {
+      "unknown": "Non ancora valutato",
+      "none": "Nessun rischio",
+      "low": "Basso",
+      "medium": "Medio",
+      "high": "Alto"
+    },
+    "authority": {
+      "open": "Aperto",
+      "not_required": "Non necessario",
+      "notified": "Notificata"
+    },
+    "subjects": {
+      "open": "Aperto",
+      "not_required": "Non necessario",
+      "tenant": "Compito dell’organizzazione",
+      "notified": "Informate"
+    },
+    "tenants": {
+      "title": "Organizzazioni interessate",
+      "help": "Ogni organizzazione interessata riceve una propria notifica – al più tardi 48 ore dopo la scoperta, indipendentemente dal rischio.",
+      "columns": {
+        "name": "Organizzazione",
+        "persons": "Persone (ca.)",
+        "notified": "Notificata (e-mail avviata)",
+        "actions": "Azioni"
+      },
+      "empty": "Ancora nessuna organizzazione registrata.",
+      "deleted": "(eliminata)",
+      "recipients": "{count, plural, one {# account} other {# account}}",
+      "notNotified": "Non ancora notificata",
+      "remove": "Rimuovi",
+      "removeFor": "Rimuovi {name}",
+      "removeConfirm": "Rimuovere {name} da questa voce?",
+      "add": "Aggiungi organizzazione",
+      "pick": "Cerca organizzazione",
+      "addButton": "Aggiungi"
+    },
+    "notify": {
+      "open": "Notifica le organizzazioni",
+      "title": "Notifica per la voce {reference}",
+      "calloutTitle": "Comunicazione obbligatoria via e-mail",
+      "calloutText": "Gli account con «Gestire le impostazioni» di ogni organizzazione selezionata ricevono il testo in un’e-mail separata. Le altre organizzazioni non compaiono né nel testo né come destinatari – non scrivere nomi di altre organizzazioni nel testo.",
+      "tenants": "Destinatari",
+      "first": "Prima notifica",
+      "followUp": "Notifica successiva",
+      "message": "Testo della notifica",
+      "messageHelp": "Modello dal RUNBOOK 28.8.1 con i dati della voce. Sostituire o rimuovere i segnaposto […].",
+      "send": "{count, plural, one {Invia a # organizzazione} other {Invia a # organizzazioni}}",
+      "sent": "{count, plural, one {Notifica inviata a # organizzazione.} other {Notifica inviata a # organizzazioni.}}",
+      "noRecipients": "Nessun destinatario – notificare in altro modo, altrimenti non conta come notificata."
+    },
+    "templates": {
+      "title": "Testi modello",
+      "help": "Modelli dal RUNBOOK 28.8, compilati con i dati di questa voce. La notifica alle organizzazioni viene inviata direttamente con «Notifica le organizzazioni».",
+      "tenantButton": "Notifica a un’organizzazione",
+      "subjectsButton": "Informazione alle persone interessate",
+      "legalHint": "Non affermare nulla che non sia accertato. Far verificare i testi da un giurista prima del primo utilizzo.",
+      "textLabel": "Testo modello",
+      "copy": "Copia",
+      "copied": "Testo copiato.",
+      "copyFailed": "Copia non riuscita – seleziona il testo e copialo a mano.",
+      "placeholder": "[…]",
+      "period": "dal {from} al {until}",
+      "tenant": "Oggetto: Notifica di una violazione della sicurezza dei dati – hocX, voce {reference}\n\nBuongiorno\n\nIn qualità di responsabile del trattamento per la vostra organizzazione vi notifichiamo una violazione della sicurezza dei dati ai sensi dell’art. 24 cpv. 3 della legge federale sulla protezione dei dati (LPD) o dell’art. 33 par. 2 del regolamento generale sulla protezione dei dati (RGPD). Prima notifica, stato al {placeholder}.\n\nCosa è successo: {nature}\n\nQuando: {period}. Ne siamo venuti a conoscenza il {discovered}.\n\nDati della vostra organizzazione interessati: {categories}, circa {persons} persone o {records} record. Dati personali degni di particolare protezione o dati di minorenni: {sensitive}.\n\nPossibili conseguenze: {consequences}\n\nCosa abbiamo fatto e stiamo ancora facendo: {measures}\n\nCosa vi raccomandiamo: {placeholder}\n\nAncora aperto: {placeholder}\n\nLa vostra organizzazione è titolare di questi dati. Verificate se dovete notificare la violazione all’Incaricato federale della protezione dei dati e della trasparenza (IFPDT) o alla vostra autorità di controllo e informare le persone interessate. Se per voi si applica il RGPD, il termine di 72 ore decorre da questa comunicazione. Vi sosteniamo con tutte le informazioni in nostro possesso.\n\nPersona di contatto: {contact}\n\nCordiali saluti",
+      "subjects": "Oggetto: Informazione importante sui vostri dati\n\nBuongiorno {placeholder}\n\nVi informiamo di un incidente che riguarda i vostri dati.\n\nCosa è successo: {nature}\n\nQuali vostri dati sono interessati: {categories}. Non sono interessati: {placeholder}\n\nCosa può significare per voi: {consequences}\n\nCosa abbiamo fatto: {measures}\n\nCosa potete fare: {placeholder}\n\nPer domande potete contattarci a {contact}.\n\nCi dispiace che sia successo.\n\nCordiali saluti"
     }
   }
 }

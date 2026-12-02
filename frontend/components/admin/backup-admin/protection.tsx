@@ -7,7 +7,7 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { stepUpFetch } from "@/lib/admin-step-up";
 import { browserApiFetch } from "@/lib/api/client";
-import { formatDate } from "@/lib/utils/format";
+import { appCalendarDate, formatDate } from "@/lib/utils/format";
 import type { BackupSet } from "@/types/api";
 
 import { isoDay, PROTECT_MAX_DAYS } from "./backup-utils";
@@ -22,7 +22,9 @@ export function ProtectionPanel({ t, set, isOwner, onChanged }: {
 }) {
   const confirm = useConfirm();
   const showToast = useToast();
-  const current = set.protected && set.protected_until ? set.protected_until.slice(0, 10) : "";
+  // Die Frist ist ein Zeitpunkt in UTC (Standard: Sicherung + n Tage, von Hand: 23:59:59 Schweizer
+  // Zeit). Ihr Kalendertag ist der Schweizer Tag - der UTC-Tag wäre nach Mitternacht der Vortag.
+  const current = set.protected && set.protected_until ? appCalendarDate(set.protected_until) : "";
   const [until, setUntil] = useState(current);
   const [busy, setBusy] = useState(false);
   const today = isoDay(new Date());
@@ -42,7 +44,7 @@ export function ProtectionPanel({ t, set, isOwner, onChanged }: {
       const updated = reduce
         ? await stepUpFetch<BackupSet>("backup-settings", `${path}/reduce`, init)
         : await browserApiFetch<BackupSet>(path, init);
-      setUntil(updated.protected && updated.protected_until ? updated.protected_until.slice(0, 10) : "");
+      setUntil(updated.protected && updated.protected_until ? appCalendarDate(updated.protected_until) : "");
       onChanged(updated);
       showToast(done, "success");
     } catch (error) {
@@ -66,7 +68,7 @@ export function ProtectionPanel({ t, set, isOwner, onChanged }: {
     <div className="backup-stack">
       <h3 className="backup-subtitle">{t("protection.title")}</h3>
       <p className="muted backup-small">
-        {set.protected && set.protected_until ? t("protection.activeUntil", { date: formatDate(set.protected_until) }) : t("protection.inactive")}
+        {set.protected && set.protected_until ? t("protection.activeUntil", { date: formatDate(current) }) : t("protection.inactive")}
         {set.protected && set.protected_reason ? ` · ${set.protected_reason}` : ""}
       </p>
       {isOwner && available ? (

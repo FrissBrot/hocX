@@ -1,0 +1,79 @@
+/* Plattform-Admin › Datenschutzverletzungen (1.10). Nur Tokens (design/tokens.css). */
+
+.admin-breach-back {
+  justify-self: start;
+}
+
+.admin-breach-eyebrow {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.admin-breach-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.admin-breach-choices legend {
+  width: 100%;
+  margin-bottom: var(--space-2);
+}
+
+.admin-breach-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.admin-breach-save .field-help {
+  margin: 0;
+}
+
+.admin-breach-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.admin-breach-section-head .section-title {
+  margin: 0;
+}
+
+.admin-breach-add {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.admin-breach-template {
+  width: 100%;
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+}
+
+@media (max-width: 640px) {
+  .admin-breach-add {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Eine Spalte, die nie breiter als der Inhaltsbereich wird: breite Tabellen scrollen in ihrer
+   .table-shell statt die Seite bei 390 px seitlich zu verschieben. */
+.admin-breach-page {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.admin-breach-page > *,
+.admin-breach-page .card {
+  min-width: 0;
+}

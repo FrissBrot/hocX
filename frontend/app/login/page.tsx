@@ -13,6 +13,7 @@ import { formatDateTime } from "@/lib/utils/format";
 import { VersionNotice } from "@/components/ui/version-notice";
 import { getRuntimeConfig } from "@/lib/runtime-config";
 import { browserSupportsPasskeys, createPasskeyCredential, getPasskeyAssertion } from "@/lib/webauthn";
+import { isPasskeyCancellation } from "@/lib/webauthn-errors";
 import { LoginResponse, PasskeyAssertionStart, PasskeyRegistrationStart, PendingMfaLogin, SessionInfo, TotpEnrollmentStart } from "@/types/api";
 import { CopyrightNotice } from "@/components/ui/copyright-notice";
 import { TotpEnrollCard } from "@/components/security/totp-enroll-card";
@@ -104,6 +105,9 @@ export default function LoginPage() {
     return () => { cancelled = true; };
   }, []);
   const autoStartedPasskeyTicketRef = useRef<string | null>(null);
+  // Nach dem automatischen Passkey-Versuch den (während der Abfrage deaktivierten) Knopf wieder fokussieren
+  const passkeyButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [refocusPasskeyButton, setRefocusPasskeyButton] = useState(false);
   // Während voller Wartung ist die Anmeldung serverseitig gesperrt (503) - hier nur sichtbar machen.
   const { status: maintenance } = useMaintenanceStatus();
   const maintenanceActive = maintenance?.active === true;
@@ -220,6 +224,12 @@ export default function LoginPage() {
     autoStartedPasskeyTicketRef.current = pendingMfa.ticket;
     void runPasskeyFlow("auto");
   }, [activeMethod, canUsePasskeys, hasPasskey, loading, pendingMfa, showMethodChooser]);
+
+  useEffect(() => {
+    if (!refocusPasskeyButton || loading) return;
+    setRefocusPasskeyButton(false);
+    passkeyButtonRef.current?.focus();
+  }, [loading, refocusPasskeyButton]);
 
   function resetMfaFlow() {
     setPendingMfa(null);
@@ -567,7 +577,13 @@ export default function LoginPage() {
       });
       finishLogin(session);
     } catch (error) {
-      setStatusMsg(apiErrorMessage(error, tSecurity, "apiErrors", t("status.passkeyFailed")));
+      if (mode === "auto") setRefocusPasskeyButton(true);
+      // Automatischer Start abgebrochen oder ohne Nutzergeste abgelehnt (Safari): still auf den Knopf
+      if (mode === "auto" && isPasskeyCancellation(error)) {
+        setStatusMsg("");
+      } else {
+        setStatusMsg(apiErrorMessage(error, tSecurity, "apiErrors", t("status.passkeyFailed")));
+      }
     } finally {
       setLoading(false);
     }
@@ -836,6 +852,7 @@ export default function LoginPage() {
         </div>
 
         <button
+          ref={passkeyButtonRef}
           type="button"
           className="button-secondary login-submit mfa-primary-button"
           disabled={loading || !canUsePasskeys}

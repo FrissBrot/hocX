@@ -23,6 +23,7 @@ from PIL import Image, ImageFilter, ImageOps, UnidentifiedImageError
 
 import imagehash
 
+from app.core.image_limits import ImageTooLarge, ensure_decodable
 from app.services.photo_quality import composite_quality_score
 from app.services.upload_pipeline import PERCEPTUAL_DUPLICATE_THRESHOLD
 
@@ -185,13 +186,13 @@ def duplicate_signature(path: "Path | BinaryIO") -> tuple[float, np.ndarray] | N
     frühere Radius 6 liess genau solche Serienbilder als Duplikate durch)."""
     try:
         with Image.open(path) as original:
-            image = ImageOps.exif_transpose(original).convert("RGB")
+            image = ImageOps.exif_transpose(ensure_decodable(original)).convert("RGB")
             ratio = image.width / image.height
             image = image.resize((128, 128), Image.Resampling.LANCZOS)
             image = image.filter(ImageFilter.GaussianBlur(radius=2))
             return ratio, np.asarray(image, dtype=np.float32)
-    except (OSError, UnidentifiedImageError, Image.DecompressionBombError):
-        # Fehlende/unlesbare Originale sind kein Beleg für ein Duplikat.
+    except (OSError, UnidentifiedImageError, Image.DecompressionBombError, ImageTooLarge):
+        # Fehlende/unlesbare bzw. zu grosse (Pixel-Limit) Originale sind kein Beleg für ein Duplikat.
         return None
 
 

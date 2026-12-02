@@ -6,7 +6,7 @@
 # laufende Instanz. Die Anfragen laufen per `docker exec` im Proxy selbst gegen 127.0.0.1:2375.
 #
 # Prüft: was Backend (/admin/system: containers/json, inspect, stats) und Traefik (events, version)
-# brauchen, antwortet 200; Dateien (archive), Logs, Export, exec und alle schreibenden Aufrufe sowie
+# brauchen, antwortet 200 (Ereignisse nur beim Traefik-Proxy); Dateien (archive), Logs, Export, exec und alle schreibenden Aufrufe sowie
 # nicht freigegebene Bereiche (images, volumes, secrets, info, ...) antworten 403. Schlägt fehl,
 # sobald ein Image-Update oder ein geänderter Schalter einen dieser Pfade öffnet.
 #
@@ -81,9 +81,12 @@ while read -r proxy image env_pairs; do
   for path in /_ping /version /containers/json "/containers/$id/json" "/containers/$id/stats?stream=false"; do
     expect "$container" "$proxy" 200 GET "$path"
   done
-  # Ereignisse: Traefik braucht sie; das Image gibt sie auch ohne EVENTS=1 frei (Vorgabe EVENTS=1),
-  # beim Backend-Proxy also ebenfalls 200 - nur Metadaten (Name, Labels, Aktion), keine Inhalte.
-  expect "$container" "$proxy" 200 GET "/events?since=0&until=1"
+  # Ereignisse: nur Traefik braucht sie (Docker-Provider). Das Image gibt sie ohne Angabe frei
+  # (Vorgabe EVENTS=1), der Backend-Proxy schaltet sie seit 1.9.1 ab (EVENTS=0, Nebenbefund Q9).
+  case "$proxy" in
+    traefik-socket-proxy) expect "$container" "$proxy" 200 GET "/events?since=0&until=1" ;;
+    *) expect "$container" "$proxy" 403 GET "/events?since=0&until=1" ;;
+  esac
 
   # Gesperrt: Dateien, Logs, Export anderer Container und nicht freigegebene Bereiche
   for path in "/containers/$id/archive?path=/etc/hostname" "/containers/$id/logs?stdout=1&stderr=1" \

@@ -41,7 +41,10 @@ def test_config_rejects_unknown_fields_and_versions():
     with pytest.raises(ValueError):
         ConnectionConfig.model_validate({"schema_version": 1, "protocols": {"only_final": False}})
     with pytest.raises(ValueError):
-        ConnectionConfig.model_validate({"schema_version": 1, "files": {}})
+        ConnectionConfig.model_validate({"schema_version": 1, "files": {"bogus": 1}})
+    with pytest.raises(ValueError):
+        # Abgaben nur mit mindestens einem Auftrag (Plan 3: keine «alle»)
+        ConnectionConfig.model_validate({"schema_version": 1, "submissions": {"assignment_ids": []}})
     assert parse_stored({"schema_version": 2, "protocols": {}}) is None
     assert parse_stored({"schema_version": 1, "protocols": {"bogus": 1}}) is None
     assert parse_stored("nope") is None
@@ -120,6 +123,64 @@ def test_masker_replaces_known_names_consistently():
 
 def test_masker_without_people_is_identity():
     assert Masker.from_people([]).mask("Text") == "Text"
+
+
+@pytest.mark.parametrize("value", [
+    "anna.muster@beispiel.ch", "ANNA+lager@sub.example.co.uk",
+    "079 123 45 67", "0791234567", "079/123 45 67", "044-123-45-67", "+41 79 123 45 67", "+41791234567",
+    "0041 79 123 45 67", "+41 (0)44 123 45 67", "+49 30 1234567", "+1 (555) 123-4567",
+    "CH93 0076 2011 6238 5295 7", "CH9300762011623852957", "DE89 3704 0044 0532 0130 00",
+    "756.1234.5678.97", "7561234567897", "756 1234 5678 97",
+    "756-1234-5678-97", "ch93 0076 2011 6238 5295 7", "CH93-0076-2011-6238-5295-7", "(079) 123 45 67",
+])
+def test_masker_hides_contact_details(value):
+    masked = Masker.from_people([]).mask(f"Kontakt: {value}.")
+    assert masked.startswith("Kontakt: [") and masked.endswith("].")
+    assert not any(char.isdigit() for char in masked) and "@" not in masked
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("Tel:079 123 45 67", "Tel:[Telefon]"), ("Tel.:+41 79 123 45 67", "Tel.:[Telefon]"), ("tel:+41791234567", "tel:[Telefon]"),
+    ("Tel.044 123 45 67", "Tel.[Telefon]"), ("AHV-Nr.756.1234.5678.97", "AHV-Nr.[AHV-Nr.]"),
+    ("Foto Anna_Muster.jpg", "Foto Person 1_Person 1.jpg"),
+])
+def test_masker_contact_prefixes_and_filename_names(text, expected):
+    assert Masker.from_people([(1, "Anna", "Muster", "Anna Muster")]).mask(text) == expected
+
+
+def test_masker_contact_placeholders_and_names_together():
+    masker = Masker.from_people([(1, "Anna", "Muster", "Anna Muster")])
+    text = masker.mask("Anna Muster (anna.muster@beispiel.ch, 079 123 45 67), IBAN CH93 0076 2011 6238 5295 7, AHV 756.1234.5678.97")
+    assert text == "Person 1 ([E-Mail], [Telefon]), IBAN [IBAN], AHV [AHV-Nr.]"
+
+
+@pytest.mark.parametrize("value", [
+    "Sitzung am 01.02.2026 10 Personen", "Betrag 1250.00 CHF", "um 10:00 12 Leute", "Protokoll V-1/2026",
+    "Saldo 12345678", "Datum 2026-07-10", "Konto 30-12345-6", "um 19:30 Uhr", "Seite 12 von 340", "PLZ 8000 Zürich",
+    "Version 1.10.2", "Tel. 079 fehlt",
+])
+def test_masker_leaves_ordinary_numbers(value):
+    assert Masker.from_people([]).mask(value) == value
+
+
+def test_todo_assignees_masked_by_person_id_even_for_short_names():
+    from types import SimpleNamespace
+
+    from app.claude_access.tools.todos import _item
+
+    masker = Masker.from_people([(7, "Li", "Bo", "Li"), (8, "Anna", "Muster", "Anna Muster")])
+    todo = SimpleNamespace(public_id=uuid.uuid4(), task="Anna Muster ruft Li an", due_date=None, completed_at=None, tags=[],
+                           assigned_participant_id=7)
+    row = SimpleNamespace(ProtocolTodo=todo, assignee_ids=[7, 8], assignee_names=["Li", "Anna Muster"], assigned_participant_name="Li, Anna Muster",
+                          resolved_due_date=None, resolved_due_label=None, todo_status_code="open", protocol_number=None,
+                          protocol_date=None, block_title=None)
+    item = _item(row, masker)
+    assert item["aufgabe"] == "Person 1 ruft Li an"  # Freitext: kurze Namen bleiben (bekannte Grenze)
+    assert item["zustaendig"] == ["Person 2", "Person 1"]
+    # Ohne Mehrfach-Zuständige: Hauptverantwortliche
+    single = SimpleNamespace(**{**row.__dict__, "assignee_ids": None, "assignee_names": None, "assigned_participant_name": "Li"})
+    assert _item(single, masker)["zustaendig"] == ["Person 2"]
+    assert _item(single, None)["zustaendig"] == ["Li"]
 
 
 # ── PKCE ──────────────────────────────────────────────────────────────────
@@ -257,12 +318,13 @@ def test_every_tool_handler_returns_output_and_is_registered_with_area_and_permi
     from app.claude_access.tools.registry import load_all
 
     tools = load_all()
-    assert set(tools) == {"hocx_overview", "protocols_list", "protocol_get", "photos_search", "photos_list_albums", "photo_get_image", "photo_get_original"}
+    assert set(tools) == {"hocx_overview", "protocols_list", "protocol_get", "photos_search", "photos_list_albums", "photo_get_image", "photo_get_original",
+                          "todos_list", "events_list", "files_search", "file_get_text", "submissions_list", "submission_get", "submission_file_get"}
     for spec in tools.values():
         if spec.overview:
             assert spec.name == "hocx_overview"
             continue
-        assert spec.area in ("protocols", "photos") and spec.permission is not None, spec.name
+        assert spec.area in ("protocols", "photos", "todos", "events", "files", "submissions") and spec.permission is not None, spec.name
     # Jede registrierte Funktion gibt im Quelltext ein Output(...) zurück (geht durch policy.emit)
     for path in _tool_modules():
         if path.name in ("registry.py", "common.py"):

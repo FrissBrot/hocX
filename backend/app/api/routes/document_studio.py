@@ -1366,7 +1366,11 @@ def get_document_asset_content(asset_id: uuid.UUID, db: Session = Depends(get_db
     content = asset_service.read_asset(asset)
     if content is None:
         raise _not_found(user)
-    return Response(content=content, media_type=asset.mime_type or "application/octet-stream", headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"})
+    media_type, download = asset_service.served_media_type(asset.mime_type)
+    headers = {"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"}
+    if download:
+        headers["Content-Disposition"] = "attachment"
+    return Response(content=content, media_type=media_type, headers=headers)
 
 
 @router.get("/document-assets/{asset_id}/references")

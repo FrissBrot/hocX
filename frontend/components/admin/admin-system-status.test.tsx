@@ -78,6 +78,27 @@ describe("AdminSystemStatus", () => {
     expect(screen.getByText(/^512.*MB von 1.*GB$/)).toBeInTheDocument();
   });
 
+  it("zeigt den Page-Cache getrennt und färbt den Balken nur bei nicht freigebbarem Speicher", () => {
+    const mib = 1024 * 1024;
+    const status = makeStatus();
+    status.snapshot!.containers = [
+      makeContainer({
+        service: "db",
+        name: "hocx-db-1",
+        memory_bytes: 1390 * mib,
+        memory_limit_bytes: 1536 * mib,
+        memory_cache_bytes: 1050 * mib,
+        memory_unreclaimable_bytes: 320 * mib,
+      }),
+    ];
+    const { container } = render(<AdminSystemStatus initialStatus={status} />);
+
+    expect(screen.getByText(/^1.*GB von 1.*GB$/)).toBeInTheDocument();
+    expect(screen.getByText(/^davon Cache 1.*GB$/)).toBeInTheDocument();
+    expect(container.querySelector(".admin-status-bar")).not.toBeNull();
+    expect(container.querySelector(".admin-status-bar-high")).toBeNull();
+  });
+
   it("blendet mit «Nur Auffälligkeiten» Dienste im Zustand OK aus", () => {
     const status = makeStatus();
     status.snapshot!.checks.push({ key: "redis", status: "ok", params: { latencyMs: 1, usedMb: 1.3 }, error: null });
@@ -180,5 +201,27 @@ describe("AdminSystemStatus", () => {
     render(<AdminSystemStatus initialStatus={makeStatus()} />);
 
     expect(screen.getByText("In den letzten 7 Tagen wurde niemand wegen Überlast abgewiesen.")).toBeInTheDocument();
+  });
+
+  it("zeigt bei Laufzeit und Zusammenarbeit ohne Meldung einen Hinweis statt des Übersetzungsschlüssels", () => {
+    // Backend (_check_runtime/_check_collaboration): hat in der letzten Minute kein Prozess
+    // Messwerte gemeldet (z. B. direkt nach einem Neustart), kommt nur {"instances": 0}.
+    const status = makeStatus();
+    status.snapshot!.checks = [
+      { key: "runtime", status: "unknown", params: { instances: 0 }, error: null },
+      { key: "collaboration", status: "unknown", params: { instances: 0 }, error: null },
+    ];
+    render(<AdminSystemStatus initialStatus={status} />);
+
+    expect(screen.queryAllByText(/admin\.system\.checks\./)).toHaveLength(0);
+    expect(screen.getByText("In der letzten Minute hat kein Prozess Messwerte gemeldet.")).toBeInTheDocument();
+    expect(screen.getByText("In der letzten Minute hat kein Backend-Prozess Messwerte gemeldet.")).toBeInTheDocument();
+  });
+
+  it("erklärt das lokale S3 vor der Erstmigration statt «Status unbekannt»", () => {
+    const status = makeStatus();
+    status.snapshot!.checks = [{ key: "local_s3", status: "ok", params: { needed: 1, reason: "initial_target", objects: 0, gb: 0 }, error: null }];
+    render(<AdminSystemStatus initialStatus={status} />);
+    expect(screen.getByText("Ziel der Erstmigration · 0 Objekte · 0 GB")).toBeInTheDocument();
   });
 });

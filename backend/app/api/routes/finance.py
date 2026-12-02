@@ -12,7 +12,7 @@ from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.models.entities import FinanceAccount, Protocol
-from app.repositories.finance_repository import FinanceConflictError, FinanceRepository
+from app.repositories.finance_repository import FinanceAccountGoneError, FinanceConflictError, FinanceRepository
 from app.schemas.finance import (
     FinanceAccountCreate,
     FinanceAccountRead,
@@ -25,7 +25,7 @@ from app.schemas.finance import (
 from app.services import public_id_service
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
-from app.services.fine_name_masking import mask_transaction_reads
+from app.services.fine_name_masking import hides_fine_names, mask_transaction_reads
 
 router = APIRouter()
 repo = FinanceRepository()
@@ -129,7 +129,10 @@ def list_transactions(
     if internal_id is None:
         raise HTTPException(status_code=404, detail="Account not found")
     # Namen gebüsster Personen nur mit reports.personal (Fachentscheid 2026-11-25)
-    return mask_transaction_reads(repo.list_transactions(db, internal_id, skip=skip, limit=limit, year=year), user)
+    items = repo.list_transactions(db, internal_id, skip=skip, limit=limit, year=year)
+    if not hides_fine_names(user):
+        return items
+    return mask_transaction_reads(items, user, repo.fine_names_by_public_id(db, internal_id, [item.id for item in items]))
 
 
 @router.get("/finance/accounts/{account_id}/summary", response_model=FinancePeriodSummary)
@@ -183,6 +186,10 @@ def create_transaction(
             raise HTTPException(status_code=404, detail="Protocol not found")
     try:
         created = repo.create_transaction(db, internal_id, user.current_tenant_id, payload)
+    except FinanceAccountGoneError as exc:
+        # Gleichzeitig gelöscht: dieselbe 404 wie bei einer unbekannten ID.
+        db.rollback()
+        raise HTTPException(status_code=404, detail="Account not found") from exc
     except FinanceConflictError as exc:
         raise _conflict(exc) from exc
     except SQLAlchemyError as exc:

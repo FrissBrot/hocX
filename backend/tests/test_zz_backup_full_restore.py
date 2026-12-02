@@ -10,6 +10,8 @@ from __future__ import annotations
 import time
 import uuid
 
+import pytest
+
 from sqlalchemy import select, update
 
 from app.backup import jobs
@@ -26,7 +28,9 @@ from tests.backup_support import backup_env  # noqa: F401 - Fixture
 from tests.backup_support import put_object, requires_borg, run_backup_job
 from tests.storage_support import committed_storage, make_committed_tenant, requires_s3  # noqa: F401 - Fixture
 
-pytestmark = [requires_borg, requires_s3]
+# serial: tauscht die Test-Datenbank aus - unter xdist nach dem parallelen Durchgang allein
+# (scripts/pytest-parallel.sh), wie bisher als letzte Datei.
+pytestmark = [requires_borg, requires_s3, pytest.mark.serial]
 
 
 def _drive(env, restore_id, timeout: float = 600) -> BackupRestoreJob:

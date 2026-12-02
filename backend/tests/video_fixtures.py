@@ -68,3 +68,21 @@ def with_subtitle_track(target: Path, work: Path) -> Path:
     _ffmpeg(*_source(), "-i", str(srt), "-map", "0:v", "-map", "1:a", "-map", "2:s", "-c:v", "libx264", "-preset", "ultrafast",
             "-pix_fmt", "yuv420p", "-c:a", "aac", "-c:s", "mov_text", str(target))
     return target
+
+
+def process_live_clips(db, owner: str = "test-worker") -> list[str]:
+    """Live-Clip-Aufträge des media-workers abarbeiten (1.10), Backoff übersprungen."""
+    from sqlalchemy import text
+
+    from app.services import media_processing_service as processing
+
+    results = []
+    for mode in ("transcode", "sanitize"):
+        for _ in range(10):
+            db.execute(text("UPDATE live_clip_job SET next_attempt_at = NOW() - interval '1 second' WHERE state = 'pending'"))
+            db.commit()
+            job_id = processing.claim_live_clip(db, owner, mode)
+            if job_id is None:
+                break
+            results.append(processing.process_live_clip(db, job_id, owner))
+    return results

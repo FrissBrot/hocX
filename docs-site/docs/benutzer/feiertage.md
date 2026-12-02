@@ -37,7 +37,7 @@ Termine dieser Kategorie sind nur zur Information:
 | Terminliste | sichtbar mit Kennzeichen, in der Seitenleiste als eigener Eintrag filterbar, mit «Ferien & Feiertage zeigen» ausblendbar |
 | Protokolle: Terminliste, Sitzungsdatum, Matrix, «Pro Termin» | nur, wenn im Baustein «Ferien & Feiertage einbeziehen» gewählt ist |
 | Document Studio: Terminliste, Kalender, Agenda | nur mit «Ferien & Feiertage einbeziehen» |
-| Kalender-Abo | nur mit «Ferien & Feiertage mitliefern» (Benutzermenü › Verknüpfungen) |
+| Kalender-Abo | nur mit «Ferien & Feiertage mitliefern» (Mein Profil › Verbindungen) |
 | Fotos | keine automatische Zuordnung über das Datum |
 | Statistik, Anwesenheit, Bussen | zählen nicht |
 | Zyklen | bekommen keine Zyklus-Zuordnung |

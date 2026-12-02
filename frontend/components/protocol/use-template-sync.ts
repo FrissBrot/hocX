@@ -20,6 +20,9 @@ export function protocolActionError(error: unknown, t: (key: string) => string, 
   if (code === "protocol_has_collected_fines") {
     return t("deleteHasCollectedFinesError");
   }
+  if (code === "protocol_has_transactions") {
+    return t("deleteHasTransactionsError");
+  }
   return error instanceof Error && error.message ? error.message : fallback;
 }
 

@@ -7,7 +7,10 @@ from pydantic import BaseModel, Field
 
 from app.schemas.mfa import MfaPendingLoginRead
 
-NotificationCategory = Literal["todo_new", "todo_reminders", "todo_submissions", "fines", "submission_changes", "exports", "security_logins", "imports", "integrations", "setup_reminders"]
+NotificationCategory = Literal[
+    "todo_new", "todo_reminders", "todo_submissions", "fines", "submission_changes", "exports", "security_logins", "imports",
+    "integrations", "platform_announcements", "claude_access", "setup_reminders",
+]
 
 
 class NotificationPreferenceRead(BaseModel):
@@ -50,10 +53,18 @@ class AccountLinkComplete(AccountLinkToken):
 
 
 class AccountLinkPreviewRead(BaseModel):
-    purpose: Literal["password_reset", "invite"]
+    purpose: Literal["password_reset", "invite", "email_change", "login_confirm"]
     display_name: str
+    # email_change: die neue Adresse (an die der Link ging)
     email: str
     tenant_name: str
+    # Nur für die Person mit dem Link (1.10): False, wenn die Adresse auf hocX schon einen Login hat
+    email_available: bool = True
+
+
+class AccountLinkConfirmRead(BaseModel):
+    purpose: Literal["email_change", "login_confirm"]
+    email: str
 
 
 class AccountLinkCompleteRead(BaseModel):

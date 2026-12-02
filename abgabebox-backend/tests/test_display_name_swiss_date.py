@@ -51,7 +51,7 @@ def test_display_name_uses_the_swiss_date_after_midnight(monkeypatch):
     async def clean(contents, **kwargs):
         return ["clean"] * len(contents)
 
-    monkeypatch.setattr(public.scanner, "scan_many", clean)
+    monkeypatch.setattr(public, "_scan_files", clean)
     stored: list[dict] = []
     monkeypatch.setattr(public.repository, "insert_full_upload", lambda db, **k: stored.extend(k["files"]))
 

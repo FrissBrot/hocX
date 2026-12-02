@@ -1,104 +1,78 @@
 """Regression tests for H11 (2026-08-12 audit): the public Abgabebox upload endpoint had no
 size limit anywhere before `content = await upload_file.read()` unconditionally buffered the
-whole request body into memory. The real fix is two-layered:
+whole request body into memory.
 
-  1. Traefik's abgabebox-upload-body-limit middleware (docker-compose.yml) rejects an
-     oversized request before it ever reaches a backend worker - that layer can't be exercised
-     from a Python test (no Traefik running here), so instead this file pins that its configured
-     number never silently drifts from the application-level constant it's supposed to mirror.
-  2. routes/public.py's _read_upload_within_limit(), used for every uploaded file instead of an
-     unconditional .read(), which this file tests directly.
+Seit 1.10 (Videos bis 1 GiB) zwei Schichten:
 
-This is the first test file for abgabebox-backend, which previously had no pytest harness at
-all (see backend/tests/test_submission_service_quarantine_parity.py's docstring) - hence the new
-requirements-dev.txt alongside this directory.
+  1. UploadAdmissionMiddleware (app/upload_admission.py) weist zu grosse Anfragen vor dem
+     Multipart-Parser ab (Content-Length und mitgezählte Bytes, MAX_UPLOAD_BODY_BYTES) - der
+     frühere Traefik-Puffer (buffering, 151 MiB) ist weg, er hätte jede Anfrage vollständig in
+     Traefik zwischengespeichert. Diese Datei prüft, dass er in keiner Compose-Datei zurückkommt.
+  2. routes/public.py's _stage_upload(): jede Datei blockweise aufs Staging, Abbruch bei der
+     Grenze der Datei - nie die ganze Datei im Speicher.
 """
 from __future__ import annotations
 
-import asyncio
 import io
 import re
 from pathlib import Path
 
-from starlette.datastructures import UploadFile
-
-from app.routes.public import MAX_UPLOAD_BODY_BYTES, MAX_UPLOAD_REQUEST_BYTES, _read_upload_within_limit
+from app.main import app
+from app.routes.public import MAX_UPLOAD_BODY_BYTES, MAX_UPLOAD_REQUEST_BYTES, MAX_VIDEO_BYTES, _stage_upload
+from app.upload_admission import UploadAdmissionMiddleware
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-# Audit A2 (2026-08-16): this test used to check only docker-compose.yml (dev), which is
-# NOT what's actually deployed - scripts/deploy.sh and RUNBOOK.md both use
-# docker-compose.release.yml for that, and that file was missing the middleware entirely
-# (config drift the original H11 test was specifically meant to catch, but couldn't, because
-# it never looked at the file that matters in prod). Both are checked now.
+# Audit A2 (2026-08-16): docker-compose.yml (dev) und docker-compose.release.yml (deploy.sh) beide.
 COMPOSE_PATHS = [REPO_ROOT / "docker-compose.yml", REPO_ROOT / "docker-compose.release.yml"]
 
 
-def _run(coro):
-    """No async test support (pytest-asyncio/anyio) is set up anywhere in this repo yet (grepped
-    both backend/tests and here - no existing async test to follow a convention from), so this
-    just drives the one coroutine under test to completion directly instead of introducing a new
-    plugin/config for a single helper function."""
-    return asyncio.run(coro)
+def test_stage_upload_stops_at_the_limit(tmp_path):
+    target = tmp_path / "x"
+    assert _stage_upload(io.BytesIO(b"x" * 2000), target, max_bytes=1000) is None
 
 
-def test_read_upload_within_limit_rejects_oversized_file_with_known_size():
-    """Multipart-parsed uploads arrive with `.size` already populated (see the function's
-    docstring) - a file over the limit must be rejected without needing a second full read."""
-    data = b"x" * 2000
-    upload = UploadFile(file=io.BytesIO(data), size=len(data), filename="big.pdf")
-
-    result = _run(_read_upload_within_limit(upload, max_bytes=1000))
-
-    assert result is None
+def test_stage_upload_copies_a_file_within_the_limit_and_exactly_at_it(tmp_path):
+    for data in (b"y" * 500, b"z" * 1000):
+        target = tmp_path / f"f{len(data)}"
+        assert _stage_upload(io.BytesIO(data), target, max_bytes=1000) == len(data)
+        assert target.read_bytes() == data
 
 
-def test_read_upload_within_limit_rejects_oversized_file_with_unknown_size():
-    """Falls back to reading-then-measuring when `.size` isn't available (e.g. constructed
-    without it, as can happen outside the normal multipart-parsing path) - must still reject."""
-    data = b"x" * 2000
-    upload = UploadFile(file=io.BytesIO(data), filename="big.pdf")  # size defaults to None
+def test_stage_upload_reads_in_blocks_not_the_whole_file(tmp_path):
+    """Speicher konstant: höchstens ein Block (1 MiB) je read(), nie read() ohne Grenze."""
+    sizes = []
 
-    result = _run(_read_upload_within_limit(upload, max_bytes=1000))
+    class Source(io.BytesIO):
+        def read(self, size=-1):
+            sizes.append(size)
+            return super().read(size)
 
-    assert result is None
-
-
-def test_read_upload_within_limit_accepts_file_within_limit():
-    data = b"y" * 500
-    upload = UploadFile(file=io.BytesIO(data), size=len(data), filename="small.pdf")
-
-    result = _run(_read_upload_within_limit(upload, max_bytes=1000))
-
-    assert result == data
+    _stage_upload(Source(b"a" * (3 * 1024 * 1024)), tmp_path / "big", max_bytes=10 * 1024 * 1024)
+    assert sizes and all(0 < size <= 1024 * 1024 for size in sizes)
 
 
-def test_read_upload_within_limit_accepts_file_exactly_at_limit():
-    data = b"z" * 1000
-    upload = UploadFile(file=io.BytesIO(data), size=len(data), filename="exact.pdf")
-
-    result = _run(_read_upload_within_limit(upload, max_bytes=1000))
-
-    assert result == data
+def test_request_limit_covers_videos():
+    assert MAX_VIDEO_BYTES == 1024**3
+    assert MAX_UPLOAD_REQUEST_BYTES >= MAX_VIDEO_BYTES
+    assert MAX_UPLOAD_BODY_BYTES > MAX_UPLOAD_REQUEST_BYTES
 
 
-def test_max_upload_request_bytes_matches_traefik_body_limit_label():
-    """Config-drift guard: the Traefik maxRequestBodyBytes label (abgabebox-upload-body-limit,
-    optionally prefixed with ${ROUTER_PREFIX:-hocx}- in docker-compose.release.yml) is meant
-    to enforce the exact same ceiling as MAX_UPLOAD_REQUEST_BYTES here, one layer earlier - if
-    either number changes without the other, the two defenses silently disagree about the real
-    limit. Checked in EVERY compose file in COMPOSE_PATHS (see its comment) - a middleware
-    present in only one of them is exactly the config-drift class of bug this guards against.
-    Plain text search (not a YAML parse) deliberately, so this test needs no extra dependency
-    beyond what's already installed."""
-    pattern = re.compile(
-        r"traefik\.http\.middlewares\.(?:\$\{ROUTER_PREFIX:-hocx\}-)?abgabebox-upload-body-limit"
-        r"\.buffering\.maxRequestBodyBytes=(\d+)"
-    )
+def test_admission_middleware_enforces_the_body_limit_for_uploads():
+    middleware = next(m for m in app.user_middleware if m.cls is UploadAdmissionMiddleware)
+    assert middleware.kwargs["max_bytes"] == MAX_UPLOAD_BODY_BYTES
+    assert middleware.kwargs["path_suffix"] == "/upload"
+    assert middleware.kwargs["staging_copies"] == 2
+
+
+def test_upload_router_has_no_traefik_buffering():
+    """Kein buffering-Middleware mehr am Upload-Router (würde bis 2 GiB in Traefik puffern)."""
+    prefix = r"(?:\$\{ROUTER_PREFIX:-hocx\}-)?"
     for compose_path in COMPOSE_PATHS:
-        compose_text = compose_path.read_text()
-        match = pattern.search(compose_text)
-        assert match is not None, f"abgabebox-upload-body-limit maxRequestBodyBytes label not found in {compose_path.name}"
-        assert int(match.group(1)) == MAX_UPLOAD_BODY_BYTES, f"mismatch in {compose_path.name}"
+        text = compose_path.read_text()
+        assert not re.search(rf"middlewares\.{prefix}abgabebox-upload-body-limit\.buffering", text), compose_path.name
+        middlewares = re.search(rf"routers\.{prefix}abgabebox-upload\.middlewares=([^\"]+)", text)
+        assert middlewares and "body-limit" not in middlewares.group(1), compose_path.name
+        assert "abgabebox-upload-ratelimit" in middlewares.group(1), compose_path.name
 
 
 def test_verify_router_has_its_own_small_limits_and_wins_over_the_upload_router():

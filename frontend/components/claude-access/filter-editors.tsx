@@ -8,9 +8,19 @@ import { DateInput } from "@/components/ui/date-input";
 import { SearchInput } from "@/components/ui/search-input";
 import { SearchableMultiSelect } from "@/components/ui/searchable-select";
 import { StatusBanner } from "@/components/ui/status-banner";
-import { searchClaudePhotos } from "@/lib/claude-access/api";
+import { searchClaudeDocuments, searchClaudePhotos } from "@/lib/claude-access/api";
 import { photoFilterIsEmpty } from "@/lib/claude-access/config";
-import type { ClaudeFilterOptions, ClaudeOption, ClaudePhotoOption, PhotoFilter, ProtocolFilter } from "@/lib/claude-access/types";
+import type {
+  ClaudeFilterOptions,
+  ClaudeOption,
+  ClaudePhotoOption,
+  EventFilter,
+  FileFilter,
+  PhotoFilter,
+  ProtocolFilter,
+  SubmissionFilter,
+  TodoFilter,
+} from "@/lib/claude-access/types";
 import { formatDate } from "@/lib/utils/format";
 
 // Filter-Editoren des Assistenten «Claude verbinden» (Plan Abschnitt 6, Entscheide 5, 7, 9, 10, 11).
@@ -116,7 +126,13 @@ export function PhotoFilterEditor({
           triggerProps={{ id: "claude-filter-albums-trigger", "aria-labelledby": "claude-filter-albums-label claude-filter-albums-trigger" }}
         />
       </div>
-      <PhotoPicker selected={value.file_ids} onChange={(ids) => onChange({ ...value, file_ids: ids })} />
+      <ItemPicker
+        selected={value.file_ids}
+        onChange={(ids) => onChange({ ...value, file_ids: ids })}
+        search={searchClaudePhotos}
+        namespace="claudeAccess.filters.photos"
+        idPrefix="claude-photo-picker"
+      />
       <p className="field-help claude-filter-narrow">{t("photos.narrow")}</p>
       <div className="two-col">
         <div className="field-stack">
@@ -169,9 +185,23 @@ export function PhotoFilterEditor({
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-/** Einzelauswahl: Suche (Begriff nur im Request-Body), Treffer als Checkboxen, Auswahl als Liste. */
-function PhotoPicker({ selected, onChange }: { selected: string[]; onChange: (ids: string[]) => void }) {
-  const t = useTranslations("claudeAccess.filters.photos");
+type PickerNamespace = "claudeAccess.filters.photos" | "claudeAccess.filters.files";
+
+/** Einzelauswahl (Fotos bzw. Dokumente): Suche, Treffer als Checkboxen, Auswahl als Liste. */
+function ItemPicker({
+  selected,
+  onChange,
+  search,
+  namespace,
+  idPrefix,
+}: {
+  selected: string[];
+  onChange: (ids: string[]) => void;
+  search: (term: string) => Promise<ClaudePhotoOption[]>;
+  namespace: PickerNamespace;
+  idPrefix: string;
+}) {
+  const t = useTranslations(namespace);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ClaudePhotoOption[]>([]);
   const [searching, setSearching] = useState(false);
@@ -189,7 +219,7 @@ function PhotoPicker({ selected, onChange }: { selected: string[]; onChange: (id
     let cancelled = false;
     const timer = window.setTimeout(() => {
       setSearching(true);
-      searchClaudePhotos(term)
+      search(term)
         .then((found) => {
           if (cancelled) return;
           for (const photo of found) known.current.set(photo.id, photo);
@@ -207,7 +237,7 @@ function PhotoPicker({ selected, onChange }: { selected: string[]; onChange: (id
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, search]);
 
   function toggle(id: string, on: boolean) {
     onChange(on ? [...selected.filter((item) => item !== id), id] : selected.filter((item) => item !== id));
@@ -219,8 +249,8 @@ function PhotoPicker({ selected, onChange }: { selected: string[]; onChange: (id
 
   return (
     <div className="field-stack claude-photo-picker">
-      <span className="field-label" id="claude-photo-picker-label">{t("single")}</span>
-      <SearchInput value={query} onChange={setQuery} placeholder={t("searchPlaceholder")} aria-labelledby="claude-photo-picker-label" clearLabel={t("clearSearch")} />
+      <span className="field-label" id={`${idPrefix}-label`}>{t("single")}</span>
+      <SearchInput value={query} onChange={setQuery} placeholder={t("searchPlaceholder")} aria-labelledby={`${idPrefix}-label`} clearLabel={t("clearSearch")} />
       <span className="field-help">{t("singleHelp")}</span>
       {searching ? <p className="muted" role="status">{t("searching")}</p> : null}
       {failed ? <StatusBanner tone="error" message={t("searchFailed")} /> : null}
@@ -258,5 +288,186 @@ function PhotoPicker({ selected, onChange }: { selected: string[]; onChange: (id
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Namensmaskierung eines Bereichs (Standard an, vom Verein erzwingbar). */
+function MaskSwitch({ value, forceMask, onChange, help }: { value: boolean; forceMask: boolean; onChange: (checked: boolean) => void; help: string }) {
+  const t = useTranslations("claudeAccess.filters");
+  const tAccess = useTranslations("claudeAccess");
+  return (
+    <ClaudeSwitch
+      checked={forceMask ? true : value}
+      disabled={forceMask}
+      onChange={onChange}
+      label={t("protocols.maskNames")}
+      help={forceMask ? t("protocols.maskForced") : help}
+      note={tAccess("maskingLimits")}
+    />
+  );
+}
+
+function TagSelect({ id, label, empty, tags, values, onChange }: {
+  id: string;
+  label: string;
+  empty: string;
+  tags: string[];
+  values: string[];
+  onChange: (next: string[]) => void;
+}) {
+  const options = useMemo<StringOption[]>(() => tags.map((tag) => ({ id: tag, name: tag })), [tags]);
+  return (
+    <div className="field-stack">
+      <span className="field-label" id={`${id}-label`}>{label}</span>
+      <SearchableMultiSelect<StringOption, string>
+        options={options}
+        getId={(option) => option.id}
+        getLabel={(option) => option.name}
+        values={values}
+        onChange={onChange}
+        emptySelectionLabel={empty}
+        triggerProps={{ id: `${id}-trigger`, "aria-labelledby": `${id}-label ${id}-trigger` }}
+      />
+    </div>
+  );
+}
+
+function DateRange({ from, to, onChange }: { from: string | null; to: string | null; onChange: (from: string | null, to: string | null) => void }) {
+  const t = useTranslations("claudeAccess.filters");
+  const rangeInvalid = Boolean(from && to && from > to);
+  return (
+    <>
+      <div className="two-col">
+        <label className="field-stack">
+          <span className="field-label">{t("dateFrom")}</span>
+          <DateInput value={from} max={to ?? undefined} onChange={(next) => onChange(next || null, to)} />
+        </label>
+        <label className="field-stack">
+          <span className="field-label">{t("dateTo")}</span>
+          <DateInput value={to} min={from ?? undefined} onChange={(next) => onChange(from, next || null)} />
+        </label>
+      </div>
+      {rangeInvalid ? <StatusBanner tone="warning" message={t("rangeInvalid")} /> : null}
+    </>
+  );
+}
+
+/** Pendenzen: nur eigene, nur offene (Standard), Tags; nie Bussen, nie aus Entwürfen. */
+export function TodoFilterEditor({ value, onChange, tags, forceMask }: {
+  value: TodoFilter;
+  onChange: (next: TodoFilter) => void;
+  tags: string[];
+  forceMask: boolean;
+}) {
+  const t = useTranslations("claudeAccess.filters.todos");
+  return (
+    <fieldset className="claude-filter">
+      <legend className="claude-filter-legend">{t("legend")}</legend>
+      <p className="claude-filter-fixed">{t("fixed")}</p>
+      <ClaudeSwitch checked={value.only_open} onChange={(only_open) => onChange({ ...value, only_open })} label={t("onlyOpen")} help={t("onlyOpenHelp")} />
+      <ClaudeSwitch checked={value.only_mine} onChange={(only_mine) => onChange({ ...value, only_mine })} label={t("onlyMine")} help={t("onlyMineHelp")} />
+      <TagSelect id="claude-filter-todo-tags" label={t("tags")} empty={t("anyTag")} tags={tags} values={value.tags_any}
+        onChange={(tags_any) => onChange({ ...value, tags_any })} />
+      <MaskSwitch value={value.mask_names} forceMask={forceMask} onChange={(mask_names) => onChange({ ...value, mask_names })} help={t("maskHelp")} />
+    </fieldset>
+  );
+}
+
+/** Termine: Zeitraum und Tags; Personenlisten nie (nur die Anzahl). */
+export function EventFilterEditor({ value, onChange, tags, forceMask }: {
+  value: EventFilter;
+  onChange: (next: EventFilter) => void;
+  tags: string[];
+  forceMask: boolean;
+}) {
+  const t = useTranslations("claudeAccess.filters.events");
+  return (
+    <fieldset className="claude-filter">
+      <legend className="claude-filter-legend">{t("legend")}</legend>
+      <p className="claude-filter-fixed">{t("fixed")}</p>
+      <DateRange from={value.date_from} to={value.date_to} onChange={(date_from, date_to) => onChange({ ...value, date_from, date_to })} />
+      <TagSelect id="claude-filter-event-tags" label={t("tags")} empty={t("anyTag")} tags={tags} values={value.tags_any}
+        onChange={(tags_any) => onChange({ ...value, tags_any })} />
+      <MaskSwitch value={value.mask_names} forceMask={forceMask} onChange={(mask_names) => onChange({ ...value, mask_names })} help={t("maskHelp")} />
+    </fieldset>
+  );
+}
+
+/** Dateien: nur Dokumente als Text; Quelle, Tags, Zeitraum und/oder Einzelauswahl; Cloud-Importe nie. */
+export function FileFilterEditor({ value, onChange, options, forceMask }: {
+  value: FileFilter;
+  onChange: (next: FileFilter) => void;
+  options: Pick<ClaudeFilterOptions, "file_sources" | "file_tags">;
+  forceMask: boolean;
+}) {
+  const t = useTranslations("claudeAccess.filters.files");
+  const sourceLabel = useSourceLabel();
+  const sourceOptions = useMemo<StringOption[]>(
+    () => (options.file_sources ?? []).map((code) => ({ id: code, name: sourceLabel(code) })),
+    [options.file_sources, sourceLabel],
+  );
+  return (
+    <fieldset className="claude-filter">
+      <legend className="claude-filter-legend">{t("legend")}</legend>
+      <p className="claude-filter-fixed">{t("fixed")}</p>
+      <ItemPicker
+        selected={value.file_ids}
+        onChange={(ids) => onChange({ ...value, file_ids: ids })}
+        search={searchClaudeDocuments}
+        namespace="claudeAccess.filters.files"
+        idPrefix="claude-file-picker"
+      />
+      <p className="field-help claude-filter-narrow">{t("narrow")}</p>
+      <div className="two-col">
+        <div className="field-stack">
+          <span className="field-label" id="claude-filter-file-sources-label">{t("sources")}</span>
+          <SearchableMultiSelect<StringOption, string>
+            options={sourceOptions}
+            getId={(option) => option.id}
+            getLabel={(option) => option.name}
+            values={value.sources}
+            onChange={(ids) => onChange({ ...value, sources: ids })}
+            emptySelectionLabel={t("defaultSources")}
+            triggerProps={{ id: "claude-filter-file-sources-trigger", "aria-labelledby": "claude-filter-file-sources-label claude-filter-file-sources-trigger" }}
+          />
+          <span className="field-help">{t("sourcesHelp")}</span>
+        </div>
+        <TagSelect id="claude-filter-file-tags" label={t("tags")} empty={t("anyTag")} tags={options.file_tags ?? []} values={value.tags_any}
+          onChange={(tags_any) => onChange({ ...value, tags_any })} />
+      </div>
+      <DateRange from={value.date_from} to={value.date_to} onChange={(date_from, date_to) => onChange({ ...value, date_from, date_to })} />
+      <MaskSwitch value={value.mask_names} forceMask={forceMask} onChange={(mask_names) => onChange({ ...value, mask_names })} help={t("maskHelp")} />
+    </fieldset>
+  );
+}
+
+/** Abgaben: nur einzeln gewählte Aufträge (Pflicht) - Inhalte stammen oft von Aussenstehenden. */
+export function SubmissionFilterEditor({ value, onChange, assignments, forceMask }: {
+  value: SubmissionFilter;
+  onChange: (next: SubmissionFilter) => void;
+  assignments: ClaudeOption[];
+  forceMask: boolean;
+}) {
+  const t = useTranslations("claudeAccess.filters.submissions");
+  return (
+    <fieldset className="claude-filter">
+      <legend className="claude-filter-legend">{t("legend")}</legend>
+      <StatusBanner tone="warning" message={t("outsidersHint")} />
+      <div className="field-stack">
+        <span className="field-label" id="claude-filter-assignments-label">{t("assignments")}</span>
+        <SearchableMultiSelect<ClaudeOption, string>
+          options={assignments}
+          getId={(option) => option.id}
+          getLabel={(option) => option.name}
+          values={value.assignment_ids}
+          onChange={(ids) => onChange({ ...value, assignment_ids: ids })}
+          emptySelectionLabel={t("noneSelected")}
+          triggerProps={{ id: "claude-filter-assignments-trigger", "aria-labelledby": "claude-filter-assignments-label claude-filter-assignments-trigger" }}
+        />
+        <span className="field-help">{t("assignmentsHelp")}</span>
+      </div>
+      {value.assignment_ids.length === 0 ? <StatusBanner tone="warning" message={t("required")} /> : null}
+      <MaskSwitch value={value.mask_names} forceMask={forceMask} onChange={(mask_names) => onChange({ ...value, mask_names })} help={t("maskHelp")} />
+    </fieldset>
   );
 }

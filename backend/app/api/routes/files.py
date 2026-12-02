@@ -97,12 +97,12 @@ from app.models.upload_history_entities import CaptureChangeBatch
 from app.schemas.upload_jobs import UploadJobOfFile
 from app.services import file_keywords
 from app.services import photo_places
+from app.services.stored_file_location import namespace_for_stored_file
 from app.services import document_service, file_trash_service, image_export_service, image_metadata_service, photo_album_service, photo_album_share_service, public_id_service
 from app.core.trash_scope import TRASH_RETENTION, include_trashed
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
-from app.services import apple_media
-from app.services import video_service
+from app.services import live_clip_service, video_service
 from app.services.video_container import patch_chunks
 from app.models.video_entities import VideoAsset
 from app.services.media_kind import gallery_media_sql, is_gallery_media_mime, is_gallery_video_name, is_video_mime
@@ -113,7 +113,7 @@ from app.services.photo_metadata_privacy import ImageSanitizeError, MetadataPoli
 from app.services.file_service import BLOCKED_SCAN_STATUSES, MAX_UPLOAD_BYTES, FileService
 from app.services import submission_upload_rules
 from app.services.submission_service import SubmissionService, _element_ref, _parse_element_ref, raw_element_key
-from app.services.upload_pipeline import _CONTROL_CHARS, GALLERY_DIRECT_IMAGE_MAX_BYTES, GALLERY_VIDEO_MAX_BYTES, GALLERY_ZIP_MAX_BYTES, stage_upload_to_disk, inspect_gallery_zip, _enforce_tenant_storage_quota, safe_entry_name
+from app.services.upload_pipeline import _CONTROL_CHARS, GALLERY_DIRECT_IMAGE_MAX_BYTES, INLINE_SAFE_MIME_TYPES, GALLERY_VIDEO_MAX_BYTES, GALLERY_ZIP_MAX_BYTES, stage_upload_to_disk, inspect_gallery_zip, _enforce_tenant_storage_quota, safe_entry_name
 from app.repositories.file_repository import StoredFileRepository
 from app.services.upload_lock import acquire_upload_lock
 from starlette.concurrency import run_in_threadpool
@@ -774,7 +774,8 @@ async def _upload_gallery_images_impl(  # loop-ok: nur über run_coroutine_in_th
                 # Galerie-Video (1.8.0): bis 1 GiB je Datei, verarbeitet pfadbasiert im Ingest
                 max_bytes = GALLERY_VIDEO_MAX_BYTES
             if rules is not None and not is_zip and position not in clip_positions:
-                max_bytes = min(max_bytes, rules.max_bytes)
+                # Videos nach der Video-Grenze der Abgabe (Migration 0410), alles andere nach max_file_size_mb
+                max_bytes = min(max_bytes, rules.max_bytes_for(name))
             staged_path = await stage_upload_to_disk(
                 file, target_dir=staging_dir, max_bytes=max_bytes, suffix=Path(name).suffix.lower() or ".bin"
             )
@@ -1381,27 +1382,6 @@ def _strips_location(db: Session, user: CurrentUser, stored_file: StoredFile) ->
     )
 
 
-def _temporary_copy(suffix: str) -> Path:
-    work_dir = Path(settings.upload_root) / "_staging" / "download"
-    work_dir.mkdir(parents=True, exist_ok=True)
-    return work_dir / f"{uuid.uuid4().hex}{suffix}"
-
-
-def _video_without_metadata(key: str) -> Path:
-    """Live-Photo-Clip aus dem Objektspeicher ohne Container-Metadaten als temporäre Datei
-    (ffmpeg braucht einen Pfad); der Aufrufer löscht sie nach dem Senden."""
-    target = _temporary_copy(".mp4")
-    try:
-        with get_object_store().local_copy(MAIN, key, work_dir=target.parent, suffix=".mp4") as source:
-            cleaned = apple_media.clip_without_metadata(source, target)
-    except ObjectNotFound as exc:
-        raise HTTPException(status_code=404, detail="File missing on filesystem") from exc
-    if not cleaned:
-        target.unlink(missing_ok=True)
-        raise HTTPException(status_code=404, detail="Video ist ohne Standortdaten nicht verfügbar")
-    return target
-
-
 # ── Galerie-Videos (1.8.0, services/video_service.py) ─────────────────────────────────────────
 # Nie ffmpeg im Request: ausgeliefert wird immer eine fertige Fassung (Kopie, Original oder die
 # vom media-worker erzeugte bereinigte Fassung), Range-fähig. Rechte wie bei Fotos.
@@ -1446,8 +1426,10 @@ def _serve_video(request, db: Session, stored_file: StoredFile, asset, delivery,
         ))
     patches = video_service.location_patches(asset) if delivery.restore_location and asset is not None else []
     transform = (lambda chunks, start: patch_chunks(chunks, start, patches)) if patches else None
+    # Abgabebox-Videos (1.10) liegen im Namespace der Abgabebox; Kopien und Vorschauen immer in «main»
+    namespace = namespace_for_stored_file(db, stored_file)
     return release_for_stream(db, object_response(
-        request, MAIN, stored_file.storage_path, media_type=stored_file.mime_type, filename=stored_file.original_name,
+        request, namespace, stored_file.storage_path, media_type=stored_file.mime_type, filename=stored_file.original_name,
         attachment=attachment, headers=_VIDEO_HEADERS, not_found_detail="File missing on filesystem",
         transform=transform, etag_suffix="-loc" if patches else "",
     ))
@@ -1564,6 +1546,10 @@ def get_stored_file_content(
             # nie ffmpeg im Request (der Weg unten gilt nur noch für Live-Photo-Clips)
             delivery = video_service.choose_original(db, stored_file, asset, strips_location=_strips_location(db, user, stored_file))
             return _serve_video(request, db, stored_file, asset, delivery, attachment=False)
+        # Live-Photo-Clip (1.10): roh gespeichert bzw. vor 1.10 noch mit Metadaten - der media-worker
+        # bereitet ihn auf; bis dahin nie roh und ohne Standortrecht gar nicht (live_clip_service)
+        if not live_clip_service.clip_servable(db, stored_file.id, strips_location=_strips_location(db, user, stored_file)):
+            raise HTTPException(status_code=404, detail="Video ist noch nicht verfügbar")
     # SECURITY: set nosniff so a browser never MIME-sniffs the content and renders it
     # inline against our wishes, mirroring submission_assignments.get_submission_file_content.
     # inline also covers images now, not just PDF (audit finding, 2026-08-25) - protocol
@@ -1573,21 +1559,14 @@ def get_stored_file_content(
     # nosniff already closes the MIME-confusion risk "attachment" was guarding against
     # for a real image mime type.
     # video/mp4 is the Live Photo clip (see apple_media.py) the Fotos grid plays via <video src>.
-    is_inline_safe = stored_file.mime_type in {"application/pdf", "video/mp4"} or (stored_file.mime_type or "").startswith("image/")
-    # Partner-Mandant ohne Standortfreigabe (IMGMETA-007): Standort aus Bild bzw. Clip entfernen.
-    is_media = stored_file.mime_type == "video/mp4" or (stored_file.mime_type or "").startswith("image/")
+    # Feste Liste statt «image/*» (Security-Audit 2026-11-28, C-04): ein importierter MIME-Wert wie
+    # image/svg+xml (Skript-fähig) geht als Download raus, nie inline.
+    is_inline_safe = stored_file.mime_type in INLINE_SAFE_MIME_TYPES
+    # Partner-Mandant ohne Standortfreigabe (IMGMETA-007): Standort aus dem Bild entfernen. Clips
+    # (video/*) enthalten seit 1.10 keine Metadaten mehr (media-worker, oben geprüft).
+    is_media = (stored_file.mime_type or "").startswith("image/")
     if is_media and _strips_location(db, user, stored_file):
         no_store = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"}
-        if stored_file.mime_type == "video/mp4":
-            clean_path = _video_without_metadata(stored_file.storage_path)
-            return release_for_stream(db, FileResponse(
-                path=clean_path,
-                media_type=stored_file.mime_type,
-                filename=stored_file.original_name,
-                content_disposition_type="inline",
-                headers=no_store,
-                background=BackgroundTask(clean_path.unlink, missing_ok=True),
-            ))
         content = read_bytes_or_404(MAIN, stored_file.storage_path, detail="File missing on filesystem")
         return Response(
             content=_sanitized_or_422(content, stored_file.mime_type),
@@ -2210,6 +2189,11 @@ def download_stored_file(
     video_asset = video_service.asset_for(db, stored_file.id) if is_video_mime(stored_file.mime_type) else None
     if video_asset is None and is_video_mime(stored_file.mime_type) and video_service.is_gallery_video(db, stored_file.id):
         raise HTTPException(status_code=404, detail="Stored file not found")
+    if video_asset is None and is_video_mime(stored_file.mime_type) and not live_clip_service.clip_servable(
+        db, stored_file.id, strips_location=_strips_location(db, user, stored_file)
+    ):
+        # Live-Clip direkt über seine eigene ID: roh bzw. unbereinigt nie (Review 1.10 M2)
+        raise HTTPException(status_code=404, detail="Video ist noch nicht verfügbar")
     if video_asset is not None or part in ("original", "playback"):
         # Galerie-Video: «Original» (Standort für Berechtigte wieder eingesetzt) oder «MP4» (Kopie)
         if video_asset is None:
@@ -2226,6 +2210,9 @@ def download_stored_file(
     live_video_id = db.scalar(select(GalleryImage.live_video_stored_file_id).where(GalleryImage.stored_file_id == stored_file.id))
     live_video = db.get(StoredFile, live_video_id) if live_video_id is not None else None
     if live_video is not None and live_video.scan_status != "clean":
+        live_video = None
+    # 1.10: roher bzw. noch nicht bereinigter Clip (live_clip_service) - wie ohne Clip
+    if live_video is not None and not live_clip_service.clip_servable(db, live_video.id, strips_location=_strips_location(db, user, stored_file)):
         live_video = None
     if part == "video" and live_video is None:
         raise HTTPException(status_code=404, detail="Zu diesem Foto gibt es kein Live-Photo-Video")
@@ -2266,17 +2253,7 @@ def download_stored_file(
 
     if not store.exists(MAIN, live_video.storage_path):
         raise HTTPException(status_code=404, detail="File missing on filesystem")
-    cleanup_video = _video_without_metadata(live_video.storage_path) if strip_location else None
     if part == "video":
-        if cleanup_video is not None:
-            return release_for_stream(db, FileResponse(
-                path=cleanup_video,
-                media_type="video/mp4",
-                filename=live_video.original_name,
-                content_disposition_type="attachment",
-                headers=headers,
-                background=BackgroundTask(cleanup_video.unlink, missing_ok=True),
-            ))
         return release_for_stream(db, object_response(
             request, MAIN, live_video.storage_path, media_type="video/mp4",
             filename=live_video.original_name, attachment=True, headers=headers,
@@ -2293,16 +2270,10 @@ def download_stored_file(
                 archive.writestr((safe_entry_name(stored_file.original_name) or "foto"), export_content)
             else:
                 write_object_to_zip(archive, MAIN, stored_file.storage_path, (safe_entry_name(stored_file.original_name) or "foto"))
-            if cleanup_video is not None:
-                archive.write(cleanup_video, arcname=(safe_entry_name(live_video.original_name) or "video"))
-            else:
-                write_object_to_zip(archive, MAIN, live_video.storage_path, (safe_entry_name(live_video.original_name) or "video"))
+            write_object_to_zip(archive, MAIN, live_video.storage_path, (safe_entry_name(live_video.original_name) or "video"))
     except ObjectNotFound as exc:
         zip_path.unlink(missing_ok=True)
         raise HTTPException(status_code=404, detail="File missing on filesystem") from exc
-    finally:
-        if cleanup_video is not None:
-            cleanup_video.unlink(missing_ok=True)
     return release_for_stream(db, FileResponse(
         path=zip_path,
         media_type="application/zip",

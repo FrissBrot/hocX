@@ -399,7 +399,13 @@ def sync_todo(db: Session, todo: ProtocolTodo, *, ctx: TenantFineContext | None 
     if facts is None:
         return removed
     if recalculate:
-        for fine in db.scalars(select(TodoFine).where(TodoFine.protocol_todo_id == todo.id, TodoFine.status == "pending")):
+        # Zeilensperre: wird eine der Bussen gerade kassiert oder erlassen, wartet die Abfrage und
+        # prüft den Status danach neu. Ohne Sperre löschte das DELETE die inzwischen kassierte
+        # Busse (Buchung ohne Busse im Konto) und die Person bekam unten eine zweite.
+        pending = db.scalars(
+            select(TodoFine).where(TodoFine.protocol_todo_id == todo.id, TodoFine.status == "pending").with_for_update()
+        ).all()
+        for fine in pending:
             removed.append({"participant": fine.participant_name_snapshot, "amount": str(fine.amount)})
             db.delete(fine)
         db.flush()

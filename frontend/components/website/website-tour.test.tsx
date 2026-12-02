@@ -7,7 +7,7 @@ import { WebsiteTour } from "./website-tour";
 
 describe("WebsiteTour", () => {
   it("wechselt die Bereiche per Pfeiltaste (ein Tab-Halt) und zeigt «enthalten ab» aus dem Katalog", () => {
-    render(<WebsiteTour availability={{ submissions: { kind: "plan", plan: "Standard" } }} />);
+    render(<WebsiteTour availability={{ documents: { kind: "plan", plan: "Standard" } }} />);
     const tabs = screen.getAllByRole("tab");
     expect(tabs).toHaveLength(TOUR_TABS.length);
     expect(tabs.filter((tab) => tab.tabIndex === 0)).toHaveLength(1);
@@ -18,7 +18,7 @@ describe("WebsiteTour", () => {
     expect(screen.getByRole("tab", { name: "Pendenzen" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("heading", { name: /woher sie kommen/ })).toBeVisible();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Abgabebox" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Dokumente" }));
     expect(screen.getByText("Enthalten ab Standard")).toBeVisible();
     // Die Oberfläche daneben ist nur Illustration
     expect(document.querySelector(".ws-tour-visual")).toHaveAttribute("aria-hidden", "true");

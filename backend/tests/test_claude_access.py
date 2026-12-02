@@ -172,7 +172,8 @@ def test_tenant_settings_require_settings_manage_and_step_up(db, club):
                                          max_expiry_days=30)
     long_row, _a, _r = _connection(db, club["anna"], {"protocols": {}})
     result = routes.put_tenant_settings(narrow, db, admin_user)
-    assert result["areas"] == {"protocols": True, "photos": False} and result["max_expiry_days"] == 30
+    assert result["areas"] == {"protocols": True, "photos": False, "todos": False, "events": False, "files": False, "submissions": False}
+    assert result["max_expiry_days"] == 30
     db.refresh(long_row)
     assert long_row.expires_at <= datetime.now(UTC) + timedelta(days=30, minutes=1)
 
@@ -547,7 +548,7 @@ def jpeg(monkeypatch):
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", exif=exif.tobytes())
     data = buffer.getvalue()
-    monkeypatch.setattr("app.claude_access.sources.photos._load", lambda stored_file: data)
+    monkeypatch.setattr("app.claude_access.sources.photos._load", lambda db, stored_file: data)
     return data
 
 
@@ -669,6 +670,18 @@ def test_protocol_finance_blocks_never_rendered(db, club):
     got = _call(db, access, "protocol_get", {"protocol_id": str(club["final"].public_id)})
     assert not got.is_error
     assert got.text.count("[nicht über Claude verfügbar]") >= 2
+
+
+def test_protocol_with_finance_chart_renders_placeholder_not_error(db, club):
+    """Nebenfund RLS-Paket: ein Finanzdiagramm verlangt «finance» (DocumentPermissionError) - für
+    Claude wird der Block Platzhalter, das Protokoll bleibt lesbar (vorher outcome «error»)."""
+    element = make_protocol_element(db, club["final"].id, sort_index=2, section_name="Statistik")
+    make_protocol_element_block(db, element.id, {"chart_type": "finance_by_month"}, element_type_code="chart")
+    make_protocol_element_block(db, element.id, {"chart_type": "attendance_over_time"}, sort_index=1, element_type_code="chart")
+    _row, access, _ = _connection(db, club["anna"], {"protocols": {}})
+    got = _call(db, access, "protocol_get", {"protocol_id": str(club["final"].public_id)})
+    assert not got.is_error, got.text
+    assert got.outcome == "ok" and got.text.count("[nicht über Claude verfügbar]") >= 2
 
 
 def test_photos_filter_album_or_file_and_partner_excluded(db, club, jpeg):

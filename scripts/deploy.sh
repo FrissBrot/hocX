@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Profile nie aus der Shell übernehmen: sonst startete `up -d` den Einmal-Dienst migrate (Profil tools) mit.
+unset COMPOSE_PROFILES
 
 # Deploy/Update hocX in einer Zielumgebung.
 #
-# Usage: scripts/deploy.sh <test|prod> [--restore-from-backup]
+# Usage: scripts/deploy.sh <test|prod> [--restore-from-backup [--recovery-kit DATEI]]
 #
 # --restore-from-backup: neuer, leerer Server aus dem Borg-Backup. Führt durch .env (aus der
 #       Notfallmappe), Zugang zur Storage Box (neuer SSH-Schlüssel, Host-Key prüfen), Wahl des
 #       Wiederherstellungspunkts und stellt Datenbank und Dateien ins lokale S3 her; danach
 #       läuft der normale Deploy weiter. Siehe scripts/lib/restore_from_backup.sh.
+#       --recovery-kit DATEI: Notfallmappe aus Admin-Konsole › Backups › Notfallmappe (verschlüsselt
+#       oder Klartext); Werte werden übernommen statt abgefragt (scripts/lib/recovery_kit.sh).
 #
 # test: laeuft direkt auf dem dedizierten Test-Host aus dessen Repo-Checkout. Der Stack
 #       ist derselbe wie auf Prod (Release-Images, ClamAV, eigener Traefik), aber mit
@@ -42,10 +46,21 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENVIRONMENT="${1:-}"
 RESTORE_MODE=0
+RECOVERY_KIT_FILE=""
 case "${2:-}" in
   "") ;;
   --restore-from-backup) RESTORE_MODE=1 ;;
-  *) echo "Usage: $0 <test|prod> [--restore-from-backup]" >&2; exit 1 ;;
+  *) echo "Usage: $0 <test|prod> [--restore-from-backup [--recovery-kit DATEI]]" >&2; exit 1 ;;
+esac
+case "${3:-}" in
+  "") ;;
+  --recovery-kit)
+    [ "$RESTORE_MODE" = 1 ] && [ -n "${4:-}" ] && [ -z "${5:-}" ] || { echo "Usage: $0 <test|prod> --restore-from-backup --recovery-kit DATEI" >&2; exit 1; }
+    # Absolut machen: deploy.sh startet sich nach dem Deploy-Code-Update neu (exec mit "$@")
+    recovery_kit_dir="$(cd "$(dirname "$4")" && pwd)" || { echo "Verzeichnis der Notfallmappe nicht gefunden: $4" >&2; exit 1; }
+    RECOVERY_KIT_FILE="$recovery_kit_dir/$(basename "$4")"
+    ;;
+  *) echo "Usage: $0 <test|prod> [--restore-from-backup [--recovery-kit DATEI]]" >&2; exit 1 ;;
 esac
 
 # shellcheck source=scripts/lib/env.sh
@@ -70,6 +85,8 @@ source "$REPO_DIR/scripts/lib/pg_upgrade.sh"
 source "$REPO_DIR/scripts/lib/storage_gate.sh"
 # shellcheck source=scripts/lib/restore_from_backup.sh
 source "$REPO_DIR/scripts/lib/restore_from_backup.sh"
+# shellcheck source=scripts/lib/recovery_kit.sh
+source "$REPO_DIR/scripts/lib/recovery_kit.sh"
 
 case "$ENVIRONMENT" in
   test)
@@ -279,12 +296,17 @@ create_env_file() {
   ABGABEBOX_CAPTCHA_SESSION_SECRET="$(generate_secret)"
   PHOTO_WORKER_DB_PASSWORD="$(generate_secret)"
   GEO_DB_PASSWORD="$(generate_secret)"
+  CONNECTOR_DB_PASSWORD="$(generate_secret)"
   REDIS_PASSWORD="$(generate_secret)"
+  # 1.9.1 (M5/F-03): eigene Schlüssel statt Ableitung aus ADMIN_AUTH_SECRET
+  DATA_ENCRYPTION_KEY="$(openssl rand 32 | openssl base64 -A | tr '+/' '-_')"
+  CAMERA_SERIAL_KEY="$(generate_secret)"
   DATABASE_URL="postgresql+psycopg://hocx:${POSTGRES_PASSWORD}@db:5432/hocx"
   APP_DATABASE_URL="postgresql+psycopg://hocx_app:${APP_DB_PASSWORD}@db:5432/hocx"
   ABGABEBOX_DATABASE_URL="postgresql+psycopg://hocx_abgabebox:${ABGABEBOX_DB_PASSWORD}@db:5432/hocx"
   PHOTO_WORKER_DATABASE_URL="postgresql+psycopg://hocx_photo_worker:${PHOTO_WORKER_DB_PASSWORD}@db:5432/hocx"
   GEO_DATABASE_URL="postgresql+psycopg://hocx_geo:${GEO_DB_PASSWORD}@db:5432/hocx"
+  CONNECTOR_DATABASE_URL="postgresql+psycopg://hocx_connector:${CONNECTOR_DB_PASSWORD}@db:5432/hocx"
 
   umask 077
   ENV_TMP_FILE="$(mktemp "$PROJECT_DIR/.env.tmp.XXXXXX")"
@@ -315,6 +337,8 @@ create_env_file() {
   write_env_value TRAEFIK_DOCS_DOMAIN "$TRAEFIK_DOCS_DOMAIN"
   write_env_value AUTH_SECRET "$AUTH_SECRET"
   write_env_value ADMIN_AUTH_SECRET "$ADMIN_AUTH_SECRET"
+  write_env_value DATA_ENCRYPTION_KEY "$DATA_ENCRYPTION_KEY"
+  write_env_value CAMERA_SERIAL_KEY "$CAMERA_SERIAL_KEY"
   write_env_value ADMIN_GATE_SECRET "$ADMIN_GATE_SECRET"
   write_env_value INITIAL_ADMIN_EMAIL "$INITIAL_ADMIN_EMAIL"
   write_env_value INITIAL_ADMIN_PASSWORD "$INITIAL_ADMIN_PASSWORD"
@@ -328,6 +352,8 @@ create_env_file() {
   write_env_value PHOTO_WORKER_DATABASE_URL "$PHOTO_WORKER_DATABASE_URL"
   write_env_value GEO_DB_PASSWORD "$GEO_DB_PASSWORD"
   write_env_value GEO_DATABASE_URL "$GEO_DATABASE_URL"
+  write_env_value CONNECTOR_DB_PASSWORD "$CONNECTOR_DB_PASSWORD"
+  write_env_value CONNECTOR_DATABASE_URL "$CONNECTOR_DATABASE_URL"
   write_env_value REDIS_PASSWORD "$REDIS_PASSWORD"
   if [ -n "$DEMO_TOTP_SEED" ]; then
     write_env_value DEMO_TOTP_SEED "$DEMO_TOTP_SEED"
@@ -389,7 +415,7 @@ run_preflight() {
   local command available_kb minimum_kb
 
   echo "==> [$ENVIRONMENT] Preflight"
-  for command in docker openssl gzip stat mktemp df find readlink gh; do
+  for command in docker openssl gzip stat mktemp df find readlink gh cmp awk; do
     command -v "$command" > /dev/null 2>&1 || {
       echo "Erforderliches Kommando fehlt: $command" >&2
       return 1
@@ -521,10 +547,10 @@ run_preflight() {
   esac
   for value in "$POSTGRES_PASSWORD" "$APP_DB_PASSWORD" "$AUTH_SECRET" \
     "$ADMIN_AUTH_SECRET" "${ADMIN_GATE_SECRET:-}" "$INITIAL_ADMIN_PASSWORD" "$ABGABEBOX_DB_PASSWORD" \
-    "$ABGABEBOX_CAPTCHA_SESSION_SECRET" "$PHOTO_WORKER_DB_PASSWORD" "${GEO_DB_PASSWORD:-}" "$STORAGE_CREDENTIALS_KEY" "$EXPORT_ENCRYPTION_KEY" "$CLOUD_IMPORT_TOKEN_KEY" "$CONNECTIONS_SECRET_KEY" \
-    "$GARAGE_RPC_SECRET" "$GARAGE_ADMIN_TOKEN" "$LOCAL_S3_SECRET_KEY" "$LOCAL_S3_ABGABEBOX_SECRET_KEY" "${REDIS_PASSWORD:-}"; do
+    "$ABGABEBOX_CAPTCHA_SESSION_SECRET" "$PHOTO_WORKER_DB_PASSWORD" "${GEO_DB_PASSWORD:-}" "${CONNECTOR_DB_PASSWORD:-}" "$STORAGE_CREDENTIALS_KEY" "$EXPORT_ENCRYPTION_KEY" "$CLOUD_IMPORT_TOKEN_KEY" "$CONNECTIONS_SECRET_KEY" \
+    "$GARAGE_RPC_SECRET" "$GARAGE_ADMIN_TOKEN" "$LOCAL_S3_SECRET_KEY" "$LOCAL_S3_ABGABEBOX_SECRET_KEY" "$LOCAL_S3_PHOTO_WORKER_SECRET_KEY" "${REDIS_PASSWORD:-}"; do
     case "$value" in
-      ""|ChangeMe123\!*|change-me*|changeme*|secret|hocx|hocx_app|hocx_abgabebox|hocx_photo_worker|hocx_geo|*keep-local-only*)
+      ""|ChangeMe123\!*|change-me*|changeme*|secret|hocx|hocx_app|hocx_abgabebox|hocx_photo_worker|hocx_geo|hocx_connector|*keep-local-only*)
         echo "Unsicherer Entwicklungs- oder Platzhalterwert in der Release-Konfiguration." >&2
         return 1
         ;;
@@ -534,6 +560,8 @@ run_preflight() {
       return 1
     fi
   done
+  check_data_keys || return 1
+  check_role_url_passwords || return 1
   case "$TRAEFIK_DOMAIN" in
     localhost|*.local|*.example.com)
       echo "Entwicklungs-/Beispieldomain ist in einer Release-Umgebung verboten: $TRAEFIK_DOMAIN" >&2
@@ -557,8 +585,99 @@ run_preflight() {
     echo "Backup-, Release- oder Secrets-Verzeichnis ist nicht beschreibbar." >&2
     return 1
   fi
+  check_secret_storage_permissions "$PROJECT_DIR/.secrets" || return 1
   ensure_cosign
   echo "    Preflight: ok"
+}
+
+# 1.9.1 (M5/F-03): Format der eigenen Schlüssel; leere *_PREVIOUS = keine Rotation im Gang.
+check_data_keys() {
+  local name value
+  for name in DATA_ENCRYPTION_KEY DATA_ENCRYPTION_KEY_PREVIOUS; do
+    value="${!name:-}"
+    if [ "$name" = DATA_ENCRYPTION_KEY ] && [ -z "$value" ]; then
+      echo "DATA_ENCRYPTION_KEY fehlt (scripts/lib/env_migrate.sh ergänzt ihn normalerweise)." >&2
+      return 1
+    fi
+    if [ -n "$value" ] && ! [[ "$value" =~ ^[A-Za-z0-9_-]{43}=$ ]]; then
+      echo "$name muss ein Fernet-Schlüssel sein (44 Zeichen urlsafe-Base64, RUNBOOK «Secrets rotieren»)." >&2
+      return 1
+    fi
+  done
+  if [ -n "${DATA_ENCRYPTION_KEY_PREVIOUS:-}" ] && [ "$DATA_ENCRYPTION_KEY_PREVIOUS" = "$DATA_ENCRYPTION_KEY" ]; then
+    echo "DATA_ENCRYPTION_KEY_PREVIOUS ist gleich DATA_ENCRYPTION_KEY - bei einer Rotation den bisherigen Wert eintragen." >&2
+    return 1
+  fi
+  if ! [[ "${CAMERA_SERIAL_KEY:-}" =~ ^[0-9a-fA-F]{64}$ ]]; then
+    echo "CAMERA_SERIAL_KEY fehlt oder ist keine 64 Hex-Zeichen lang." >&2
+    return 1
+  fi
+  if [ -n "${ADMIN_AUTH_SECRET_PREVIOUS:-}" ]; then
+    if [ "${#ADMIN_AUTH_SECRET_PREVIOUS}" -lt 32 ] || [ "$ADMIN_AUTH_SECRET_PREVIOUS" = "$ADMIN_AUTH_SECRET" ]; then
+      echo "ADMIN_AUTH_SECRET_PREVIOUS muss leer oder der bisherige Wert (mind. 32 Zeichen) sein." >&2
+      return 1
+    fi
+  fi
+}
+
+# F-05: Die Rollenpasswörter gleicht deploy.sh mit der Datenbank ab (app.db_role_passwords). Steht in
+# einer *_DATABASE_URL ein anderes Passwort als im zugehörigen *_DB_PASSWORD (z. B. nur eines von
+# beiden rotiert), könnte sich der Dienst danach nicht mehr anmelden - Abbruch vor jeder Änderung.
+check_role_url_passwords() {
+  local entry url_name password_name role url password url_password
+  for entry in APP_DATABASE_URL:APP_DB_PASSWORD:hocx_app ABGABEBOX_DATABASE_URL:ABGABEBOX_DB_PASSWORD:hocx_abgabebox \
+    PHOTO_WORKER_DATABASE_URL:PHOTO_WORKER_DB_PASSWORD:hocx_photo_worker GEO_DATABASE_URL:GEO_DB_PASSWORD:hocx_geo \
+    CONNECTOR_DATABASE_URL:CONNECTOR_DB_PASSWORD:hocx_connector; do
+    IFS=: read -r url_name password_name role <<< "$entry"
+    url="${!url_name:-}"
+    password="${!password_name:-}"
+    [ -n "$url" ] && [ -n "$password" ] || continue
+    if [[ "$url" != *"://$role:"*"@"* ]]; then
+      echo "$url_name muss die Rolle $role verwenden (postgresql+psycopg://$role:<Passwort>@db:5432/...)." >&2
+      return 1
+    fi
+    url_password="${url#*://"$role":}"
+    url_password="${url_password%@*}"
+    # URL-kodierte Zeichen (%40 = @) wie der Datenbanktreiber auflösen
+    if [[ "$url_password" == *%* ]]; then
+      url_password="$(printf '%b' "${url_password//%/\\x}")"
+    fi
+    if [ "$url_password" != "$password" ]; then
+      echo "$url_name und $password_name enthalten verschiedene Passwörter. Bei einer Rotation beide" >&2
+      echo "ändern (RUNBOOK «Secrets rotieren»); deploy.sh setzt das Passwort der Rolle $role dann selbst." >&2
+      return 1
+    fi
+  done
+}
+
+# F-06: .secrets/ gehört dem Deploy-Benutzer und ist nur für ihn zugänglich (0700); die .env prüft
+# load_env_file (scripts/lib/env.sh: 0600 oder restriktiver, Besitzer Deploy-Benutzer oder root).
+# Die Dateien in .secrets/ bleiben 0644 (siehe write_secret_file: Compose bindet file:-Secrets ohne
+# Swarm mit den Host-Rechten ein, die Container lesen sie als verschiedene UIDs - 0400/0600 wären
+# für alle ausser root unlesbar); geschützt sind sie über das Verzeichnis. Symlinks oder fremde
+# Besitzer brechen ab, zu weite Rechte (Schreiben für Gruppe/andere, Ausführen) werden korrigiert.
+check_secret_storage_permissions() {
+  local secrets_dir="$1" owner mode file
+  if [ -L "$secrets_dir" ] || [ "$(stat -c '%u' "$secrets_dir")" != "$EUID" ]; then
+    echo "$secrets_dir muss ein Verzeichnis des Deploy-Benutzers (UID $EUID) sein, kein Symlink." >&2
+    return 1
+  fi
+  chmod 700 "$secrets_dir" || return 1
+  while IFS= read -r -d '' file; do
+    owner="$(stat -c '%u' "$file")"
+    if [ -L "$file" ] || [ ! -f "$file" ] || { [ "$owner" != "$EUID" ] && [ "$owner" != 0 ]; }; then
+      echo "$file ist keine reguläre Datei des Deploy-Benutzers - bitte prüfen und entfernen." >&2
+      return 1
+    fi
+    mode="$(stat -c '%a' "$file")"
+    if (( (8#$mode & 8#7133) != 0 )); then
+      if [ "$owner" != "$EUID" ] || ! chmod 644 "$file"; then
+        echo "Unsichere Rechte für $file: $mode (erwartet 644 oder restriktiver)." >&2
+        return 1
+      fi
+      echo "    $(basename "$file"): Rechte von $mode auf 644 korrigiert"
+    fi
+  done < <(find "$secrets_dir" -mindepth 1 -maxdepth 1 ! -name '.tmp.*' -print0)
 }
 
 write_secret_file() {
@@ -576,9 +695,43 @@ write_secret_file() {
   temp_file="$(mktemp "$secrets_dir/.tmp.XXXXXX")"
   printf '%s' "$value" > "$temp_file"
   chmod 644 "$temp_file"
+  # Rotation (F-05): Compose bindet die Datei beim Erstellen des Containers ein (Bind-Mount auf die
+  # Inode); ein laufender Container sieht den neuen Inhalt nach dem mv nie. Geänderte Secrets merken,
+  # recreate_services_with_changed_secrets erstellt die betroffenen Dienste neu. Neu angelegte
+  # Dateien zählen nicht (kein laufender Container kann sie eingebunden haben).
+  if [ -f "$secrets_dir/$name" ] && ! cmp -s "$temp_file" "$secrets_dir/$name"; then
+    CHANGED_SECRETS+=("$name")
+  fi
   mv "$temp_file" "$secrets_dir/$name"
 }
 
+# Dienste, die eines der geänderten Secrets einbinden (aus der aufgelösten Compose-Konfiguration).
+services_using_changed_secrets() {
+  [ "${#CHANGED_SECRETS[@]}" -gt 0 ] || return 0
+  "${DC[@]}" config 2> /dev/null | awk -v want=" ${CHANGED_SECRETS[*]} " '
+    /^services:/ {in_services = 1; next}
+    /^[^ ]/ {in_services = 0}
+    in_services && /^  [A-Za-z0-9_.-]+:$/ {service = substr($1, 1, length($1) - 1)}
+    in_services && /^ +- source: / {if (index(want, " " $3 " ")) print service}
+  ' | sort -u
+}
+
+# Nach `up -d`: Dienste mit geänderten Secrets neu erstellen, auch wenn sich ihr Image nicht geändert
+# hat (Rotation ohne Versionswechsel). db bleibt laufen: POSTGRES_PASSWORD wirkt nur bei der
+# Erstinitialisierung; das Passwort der Owner-Rolle ändert man in der Datenbank (RUNBOOK
+# «Secrets rotieren»).
+recreate_services_with_changed_secrets() {
+  local -a services=()
+  local service
+  while IFS= read -r service; do
+    [ -n "$service" ] && [ "$service" != db ] && services+=("$service")
+  done < <(services_using_changed_secrets)
+  [ "${#services[@]}" -gt 0 ] || return 0
+  echo "==> [$ENVIRONMENT] Geänderte Secrets (${CHANGED_SECRETS[*]}): ${services[*]} neu erstellen"
+  "${DC[@]}" up -d --no-deps --force-recreate --pull never "${services[@]}"
+}
+
+CHANGED_SECRETS=()
 write_secret_files() {
   # Compose-Secrets sind file:-basiert (siehe docker-compose.release.yml), da Docker
   # Compose >= v5.5.0 environment:-Secrets auf read_only-Services ablehnt. Diese
@@ -596,6 +749,11 @@ write_secret_files() {
   # Optional (Rotation, RUNBOOK «Anmeldeschutz»): leer = keine Rotation im Gang
   write_secret_file "$secrets_dir" auth_secret_previous "${AUTH_SECRET_PREVIOUS:-}"
   write_secret_file "$secrets_dir" admin_auth_secret "$ADMIN_AUTH_SECRET"
+  # 1.9.1 (M5/F-03): Rotation des Admin-Secrets (leer = keine), eigene Daten- und Kamera-Schlüssel
+  write_secret_file "$secrets_dir" admin_auth_secret_previous "${ADMIN_AUTH_SECRET_PREVIOUS:-}"
+  write_secret_file "$secrets_dir" data_encryption_key "$DATA_ENCRYPTION_KEY"
+  write_secret_file "$secrets_dir" data_encryption_key_previous "${DATA_ENCRYPTION_KEY_PREVIOUS:-}"
+  write_secret_file "$secrets_dir" camera_serial_key "$CAMERA_SERIAL_KEY"
   write_secret_file "$secrets_dir" admin_gate_secret "$ADMIN_GATE_SECRET"
   write_secret_file "$secrets_dir" initial_admin_password "$INITIAL_ADMIN_PASSWORD"
   write_secret_file "$secrets_dir" abgabebox_db_password "$ABGABEBOX_DB_PASSWORD"
@@ -604,6 +762,9 @@ write_secret_files() {
   write_secret_file "$secrets_dir" photo_worker_database_url "$PHOTO_WORKER_DATABASE_URL"
   write_secret_file "$secrets_dir" geo_db_password "$GEO_DB_PASSWORD"
   write_secret_file "$secrets_dir" geo_database_url "$GEO_DATABASE_URL"
+  # Claude-Connector (1.9.1, Migration 0371): eigene Rolle hocx_connector
+  write_secret_file "$secrets_dir" connector_db_password "$CONNECTOR_DB_PASSWORD"
+  write_secret_file "$secrets_dir" connector_database_url "$CONNECTOR_DATABASE_URL"
   write_secret_file "$secrets_dir" friendly_captcha_api_key "$FRIENDLY_CAPTCHA_API_KEY"
   write_secret_file "$secrets_dir" abgabebox_captcha_session_secret "$ABGABEBOX_CAPTCHA_SESSION_SECRET"
   write_secret_file "$secrets_dir" cf_dns_api_token "$CF_DNS_API_TOKEN"
@@ -625,6 +786,8 @@ write_secret_files() {
   write_secret_file "$secrets_dir" garage_admin_token "$GARAGE_ADMIN_TOKEN"
   write_secret_file "$secrets_dir" local_s3_secret_key "$LOCAL_S3_SECRET_KEY"
   write_secret_file "$secrets_dir" local_s3_abgabebox_secret_key "$LOCAL_S3_ABGABEBOX_SECRET_KEY"
+  # Nur-Lese-Schlüssel des Foto-Workers (Security-Audit M21/F-04)
+  write_secret_file "$secrets_dir" local_s3_photo_worker_secret_key "$LOCAL_S3_PHOTO_WORKER_SECRET_KEY"
   write_secret_file "$secrets_dir" redis_password "$REDIS_PASSWORD"
   # Backup (docs-site/docs/technik/backup/betrieb.md): Passphrase aus .env, SSH-Schlüssel und
   # known_hosts als Dateien auf dem Host. Nicht konfiguriert = leere Platzhalter (der
@@ -884,6 +1047,7 @@ verify_release_images() {
       --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
       > /dev/null
     echo "    $service: Signatur ok ($digest_ref)"
+    verify_sbom_attestation "$digest_ref" "$HOCX_SIGNING_IDENTITY_REGEXP" "$HOCX_VERSION" "$service" || return 1
   done
 }
 
@@ -1004,6 +1168,10 @@ rollback_app_images() {
   unset HOCX_BACKEND_IMAGE HOCX_FRONTEND_IMAGE HOCX_ABGABEBOX_BACKEND_IMAGE \
     HOCX_ABGABEBOX_FRONTEND_IMAGE HOCX_DOCS_IMAGE HOCX_PHOTO_ANALYSIS_WORKER_IMAGE HOCX_BACKEND_WORKERS
   load_env_file "$current_manifest"
+  if ! apply_legacy_secrets_overlay rollback; then
+    echo "    Rollback auf das vorherige Image-Set nicht möglich; manueller Eingriff erforderlich." >&2
+    return 1
+  fi
   # Worker mit dem Backend-Image: mit dem alten Image neu starten, wenn das vorherige Release
   # sie hatte, sonst stoppen (Manifeste vor 1.2.0 kennen HOCX_BACKEND_WORKERS nicht).
   local worker
@@ -1179,6 +1347,117 @@ write_maintenance_info() {
 # Nach dem Update (Erfolg, Rollback, Abbruch): nur noch der Statusseiten-Link bleibt stehen.
 clear_maintenance_info() {
   write_maintenance_info "" "" "" || true
+}
+
+# Migrationen laufen im Einmal-Dienst migrate (Security-Audit 2026-11-28, M1): nur er bekommt die
+# Owner-URL und die Rollenpasswörter, das laufende Backend nie. --no-deps: db läuft schon (oben
+# gestartet und geprüft). Images vor 1.9.1 kennen die Prozessart «migrate» nicht und verlangen
+# AUTH_SECRET/ADMIN_AUTH_SECRET (z. B. ein bewusstes Zurückgehen per HOCX_VERSION, RUNBOOK
+# Abschnitt 5): dafür Wegwerfwerte nur für diesen Lauf, per -e NAME aus der Umgebung (nie als
+# Argument). Keine Migration nutzt sie; neue Images ersetzen sie ohnehin durch Zufallswerte.
+run_migrate() {
+  local throwaway_auth throwaway_admin
+  throwaway_auth="$(generate_secret)" || return 1
+  throwaway_admin="$(generate_secret)" || return 1
+  AUTH_SECRET="$throwaway_auth" ADMIN_AUTH_SECRET="$throwaway_admin" \
+    "${DC[@]}" run --rm --no-deps --pull never -e AUTH_SECRET -e ADMIN_AUTH_SECRET migrate "$@"
+}
+
+# Backend-Images vor 1.9.1 verlangen ADMIN_AUTH_SECRET im job-worker und backup-worker (und Images vor
+# 1.6.2 AUTH_SECRET/ADMIN_AUTH_SECRET im storage-worker bzw. AUTH_SECRET im backup-worker); seit 1.9.1
+# bekommen diese Worker die Werte nicht mehr (Security-Audit F-02/F-03, M5). Für ein solches Image
+# (Rollback, bewusstes Zurückgehen per HOCX_VERSION) hängt deploy.sh docker-compose.legacy-secrets.yml
+# an. Erkannt am Code im Image (DATA_KEY_PROCESS_KINDS in app/core/config.py), nicht an der Version:
+# Test-Hosts deployen Candidate-Tags.
+LEGACY_SECRETS_OVERLAY=0
+backend_image_has_data_keys() {
+  local image="$1" status=0
+  docker run --rm --network none --pull never --entrypoint grep "$image" -q DATA_KEY_PROCESS_KINDS /app/app/core/config.py \
+    > /dev/null 2>&1 || status=$?
+  return "$status"
+}
+
+# Alte Images leiten den Datenschlüssel aus ADMIN_AUTH_SECRET ab und gäben bei einem anderen Schlüssel
+# still den Chiffretext zurück (TOTP, SMTP-Passwort) bzw. schrieben neue Werte mit dem falschen Schlüssel.
+# Nur zulässig, solange DATA_ENCRYPTION_KEY/CAMERA_SERIAL_KEY genau die abgeleiteten Werte sind und
+# keine Rotation läuft (Security-Review 1.9.1).
+legacy_image_keys_compatible() {
+  local derived_data derived_camera
+  [ -z "${DATA_ENCRYPTION_KEY_PREVIOUS:-}" ] || return 1
+  derived_data="$(printf '%s' "${ADMIN_AUTH_SECRET:-}" | openssl dgst -sha256 -binary | openssl base64 -A | tr '+/' '-_')"
+  derived_camera="$(printf '%s' "${ADMIN_AUTH_SECRET:-}" | openssl dgst -sha256 -mac HMAC -macopt key:hocx-camera-serial-v1 -r | cut -d' ' -f1)"
+  [ "${DATA_ENCRYPTION_KEY:-}" = "$derived_data" ] && [ "${CAMERA_SERIAL_KEY:-}" = "$derived_camera" ]
+}
+
+# apply_legacy_secrets_overlay <forward|rollback>: 1 = dieses Image darf nicht gestartet werden.
+apply_legacy_secrets_overlay() {
+  local mode="${1:-forward}" image="${HOCX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}}" status=0
+  [ "$LEGACY_SECRETS_OVERLAY" = 0 ] || return 0
+  backend_image_has_data_keys "$image" || status=$?
+  [ "$status" = 0 ] && return 0
+  if [ "$status" -gt 1 ]; then
+    if [ "$mode" = forward ]; then
+      echo "Backend-Image $image lässt sich nicht prüfen (Status $status) - Abbruch, es läuft weiter das bisherige Release." >&2
+      return 1
+    fi
+    echo "    WARNUNG: Backend-Image $image nicht prüfbar (Status $status) - behandle es als Image vor 1.9.1." >&2
+  fi
+  if ! legacy_image_keys_compatible; then
+    echo "Backend-Image $image ist älter als 1.9.1, aber DATA_ENCRYPTION_KEY/CAMERA_SERIAL_KEY sind nicht mehr die" >&2
+    echo "aus ADMIN_AUTH_SECRET abgeleiteten Werte (Rotation, RUNBOOK Abschnitt 31). Ein Release vor 1.9.1 könnte" >&2
+    echo "gespeicherte Geheimnisse nicht lesen und schriebe neue mit dem falschen Schlüssel - nicht gestartet." >&2
+    return 1
+  fi
+  echo "    Backend-Image vor 1.9.1: Worker bekommen ADMIN_AUTH_SECRET über docker-compose.legacy-secrets.yml"
+  DC+=(-f "$REPO_DIR/docker-compose.legacy-secrets.yml")
+  LEGACY_SECRETS_OVERLAY=1
+}
+
+# Nach der Migration im Einmal-Dienst migrate (Owner-URL, Rollenpasswörter), vor `up -d`:
+# 1. Passwörter der Laufzeitrollen mit .env abgleichen (F-05, Rotation ohne SQL von Hand) - Warnung.
+# 2. Prüfen, ob die gespeicherten Geheimnisse mit DATA_ENCRYPTION_KEY[_PREVIOUS] lesbar sind. Ist kein
+#    einziger Wert lesbar (falscher Schlüssel in .env), Abbruch vor dem Start der Dienste - sonst fielen
+#    TOTP-Anmeldung und Mailversand aus. HOCX_ALLOW_UNREADABLE_SECRETS=1 übergeht das bewusst.
+run_post_migration_secret_steps() {
+  local status=0
+  if [ "$LEGACY_SECRETS_OVERLAY" = 1 ]; then
+    echo "    Backend-Image vor 1.9.1: Abgleich der Rollenpasswörter und Schlüsselprüfung übersprungen."
+    return 0
+  fi
+  echo "==> [$ENVIRONMENT] Passwörter der Datenbankrollen abgleichen"
+  if ! run_migrate python -m app.db_role_passwords sync; then
+    echo "    WARNUNG: Abgleich der Rollenpasswörter fehlgeschlagen (siehe oben)." >&2
+  fi
+  echo "==> [$ENVIRONMENT] Gespeicherte Geheimnisse: Schlüssel prüfen"
+  run_migrate python -m app.secret_rotation_cli rekey-data --check || status=$?
+  case "$status" in
+    0) ;;
+    3)
+      if [ "${HOCX_ALLOW_UNREADABLE_SECRETS:-0}" = 1 ]; then
+        echo "    WARNUNG: kein gespeichertes Geheimnis lesbar - übergangen (HOCX_ALLOW_UNREADABLE_SECRETS=1)." >&2
+      else
+        echo "Kein gespeichertes Geheimnis ist mit DATA_ENCRYPTION_KEY/_PREVIOUS lesbar - DATA_ENCRYPTION_KEY in .env" >&2
+        echo "prüfen (RUNBOOK Abschnitt 31). Die Dienste wurden nicht neu gestartet." >&2
+        return 1
+      fi
+      ;;
+    2) echo "    Hinweis: noch umzuschlüsselnde oder einzelne unlesbare Werte (siehe oben)." ;;
+    *) echo "    WARNUNG: Schlüsselprüfung fehlgeschlagen (Status $status, siehe oben)." >&2 ;;
+  esac
+}
+
+# Erst wenn das neue Release läuft (alle Dienste kennen beide Schlüssel): solange
+# DATA_ENCRYPTION_KEY_PREVIOUS gesetzt ist, den Bestand auf DATA_ENCRYPTION_KEY umschlüsseln (M5).
+# Vorher könnten noch laufende alte Container (nur alter Schlüssel) umgeschlüsselte Werte nicht lesen.
+run_data_rekey() {
+  [ "$LEGACY_SECRETS_OVERLAY" = 0 ] && [ -n "${DATA_ENCRYPTION_KEY_PREVIOUS:-}" ] || return 0
+  echo "==> [$ENVIRONMENT] Gespeicherte Geheimnisse auf DATA_ENCRYPTION_KEY umschlüsseln (Rotation)"
+  if run_migrate python -m app.secret_rotation_cli rekey-data; then
+    echo "    Nach der Rotation: DATA_ENCRYPTION_KEY_PREVIOUS in .env leeren und erneut deployen"
+    echo "    (vorher prüfen: ... run --rm --no-deps migrate python -m app.secret_rotation_cli rekey-data --check)."
+  else
+    echo "    WARNUNG: Umschlüsselung unvollständig - DATA_ENCRYPTION_KEY_PREVIOUS noch nicht leeren." >&2
+  fi
 }
 
 # Immer mit dem Backend-Image des neuen Releases (gemerkt bei begin): nach einem Rollback zeigt
@@ -1383,6 +1662,7 @@ echo "==> [$ENVIRONMENT] Pull Images ($HOCX_VERSION)"
 
 verify_release_images
 create_release_manifest
+apply_legacy_secrets_overlay forward || exit 1
 prepare_thumbnail_dir
 
 # 1.2.0: PostgreSQL 16 -> 18 in ein neues Volume (scripts/lib/pg_upgrade.sh). Läuft nach dem
@@ -1427,7 +1707,7 @@ write_maintenance_info "$DEPLOY_FROM_VERSION" "$HOCX_VERSION" update ||
   echo "    WARNUNG: Update-Info für die Wartungsseite nicht geschrieben." >&2
 begin_deploy_maintenance
 
-echo "==> [$ENVIRONMENT] Datenbankmigration"
+echo "==> [$ENVIRONMENT] Datenbankmigration (Einmal-Dienst migrate)"
 ALEMBIC_ARGS=()
 case "${HOCX_SINGLE_TENANT_RESOLUTION:-}" in
   "") ;;
@@ -1445,7 +1725,7 @@ esac
 MIGRATIONS_APPLIED=0
 MIGRATION_LOG="$(mktemp)"
 migration_status=0
-"${DC[@]}" run --rm --no-deps backend alembic ${ALEMBIC_ARGS[@]+"${ALEMBIC_ARGS[@]}"} upgrade head 2>&1 | tee "$MIGRATION_LOG" || migration_status=$?
+run_migrate alembic ${ALEMBIC_ARGS[@]+"${ALEMBIC_ARGS[@]}"} upgrade head 2>&1 | tee "$MIGRATION_LOG" || migration_status=$?
 if grep -q "Running upgrade" "$MIGRATION_LOG"; then
   MIGRATIONS_APPLIED=1
 fi
@@ -1459,9 +1739,15 @@ if [ "$migration_status" -ne 0 ]; then
   echo "entweder bereinigen oder HOCX_SINGLE_TENANT_RESOLUTION=auto in .env setzen und erneut deployen." >&2
   exit 1
 fi
+if ! run_post_migration_secret_steps; then
+  restart_containers_stopped_for_pg_upgrade
+  end_deploy_maintenance aborted || true
+  [ ! -f "$BACKUP_FILE" ] || echo "Backup dieses Laufs: $BACKUP_FILE" >&2
+  exit 1
+fi
 
 echo "==> [$ENVIRONMENT] Deploy"
-if ! "${DC[@]}" up -d --pull never; then
+if ! "${DC[@]}" up -d --pull never || ! recreate_services_with_changed_secrets; then
   rollback_apps || true
   exit 1
 fi
@@ -1513,6 +1799,7 @@ fi
 # Demo-Seed) ändern daran nichts mehr. Bisher stand das erst am Ende, ein Fehler dazwischen
 # liess current.env auf dem alten Release stehen.
 install -m 600 "$PROJECT_DIR/.releases/${HOCX_VERSION}.env" "$PROJECT_DIR/.releases/current.env"
+run_data_rekey
 # Erst jetzt (Release läuft und ist über Traefik geprüft): bekannte, im Release enthaltene Hotfixes
 # aus docker-compose.local.yml wegräumen. Vorher brauchte sie ein Rollback auf das alte Release.
 retire_local_compose_hotfixes "$PROJECT_DIR" || true

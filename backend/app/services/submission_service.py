@@ -30,7 +30,7 @@ from app.schemas.submission import (
 from app.notifications import todos as todo_notifications
 from app.services import list_columns, public_id_service, submission_link_service, todo_fine_service
 from app.services.task_package_service import set_todo_assignees, todo_assignee_ids
-from app.core.storage import ABGABEBOX, ObjectNotFound, get_object_store, validate_key
+from app.core.storage import ABGABEBOX, ObjectNotFound, get_object_store, storage_work_dir, validate_key
 
 
 def quarantine_target_key(quarantine_rel_path: str) -> str:
@@ -48,6 +48,11 @@ def quarantine_target_key(quarantine_rel_path: str) -> str:
     return validate_key(Path(*parts[1:]).as_posix())
 
 
+# Abgabebox-Dateien aus einem Mandantenimport (tenant_import_service._restore_file, Namespace
+# «abgabebox»): liegen ausserhalb der Quarantäne und werden beim Rescan nur freigegeben.
+IMPORTED_SUBMISSION_PREFIX = "tenant_imports/"
+
+
 def _move_from_quarantine(db: Session, quarantine_rel_path: str) -> str:
     """Move a quarantined file to regular storage (Namespace "abgabebox"). Returns the new key.
     Kopieren + Löschen über den Objektspeicher, beides im Journal der aufrufenden Transaktion."""
@@ -61,6 +66,9 @@ def _move_from_quarantine(db: Session, quarantine_rel_path: str) -> str:
 # von Hand und das Speichern einer Einreichung laufen je Abgabe nacheinander, damit ein Upload, der
 # gerade läuft, ein eben geschlossenes Element nicht wieder öffnet.
 SUBMISSION_ELEMENT_LOCK_NAMESPACE = 909100002
+# Nachscan (abgabebox_rescan, Knopf «Erneut prüfen»): so lange auf den plattformweiten Slot für grosse
+# Scans warten (Videos > 100 MB), danach bleibt die Datei pending bis zum nächsten Lauf.
+RESCAN_LARGE_SLOT_WAIT_SECONDS = 30
 
 
 def submission_todo_tags(assignment: SubmissionAssignment) -> list[str]:
@@ -1270,13 +1278,26 @@ class SubmissionService:
         results = {"scanned": len(pending), "clean": 0, "infected": 0, "still_pending": 0}
         for stored_file, element_ref in pending:
             try:
-                with get_object_store().local_copy(ABGABEBOX, stored_file.storage_path) as file_path:
-                    result = scanner.scan_file(file_path, host=settings.clamav_host, port=settings.clamav_port)
+                # Auf der Platte (STORAGE_WORK_ROOT), nie im RAM-/tmp: Abgabebox-Videos bis 1 GiB
+                # (1.10) über den plattformweiten Slot für grosse Scans; kurz warten, sonst pending
+                # bis zum nächsten Lauf.
+                with get_object_store().local_copy(
+                    ABGABEBOX, stored_file.storage_path, work_dir=storage_work_dir("abgabebox-rescan")
+                ) as file_path:
+                    result = scanner.scan_large_file(
+                        file_path, host=settings.clamav_host, port=settings.clamav_port, wait_seconds=RESCAN_LARGE_SLOT_WAIT_SECONDS
+                    )
             except ObjectNotFound:
                 result = "error"
             if result == "clean":
                 try:
-                    new_path = _move_from_quarantine(db, stored_file.storage_path)
+                    if stored_file.storage_path.startswith(IMPORTED_SUBMISSION_PREFIX):
+                        # Mandantenimport: die Datei lag nie in der Quarantäne, nur der Status
+                        # fehlte (Scan beim Import «pending») - sonst bliebe sie für immer gesperrt
+                        # (Security-Audit 2026-11-28, C-05).
+                        new_path = stored_file.storage_path
+                    else:
+                        new_path = _move_from_quarantine(db, stored_file.storage_path)
                 except ValueError:
                     # _move_from_quarantine now rejects a storage_path that doesn't
                     # actually start with "quarantine/" instead of silently mismoving it

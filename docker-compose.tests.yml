@@ -5,6 +5,25 @@ services:
       POSTGRES_DB: hocx_test
       POSTGRES_USER: hocx_test
       POSTGRES_PASSWORD: hocx_test
+    # Wegwerf-Datenbank im tmpfs: Dauerhaftigkeit ist egal, Geschwindigkeit nicht. Ohne fsync,
+    # synchrones Commit und Full-Page-Writes ist jeder Commit nur noch ein Speicherzugriff.
+    # max_connections: pytest-parallel.sh startet je Kern einen Worker mit eigener Datenbank und
+    # eigenen Pools (Haupt-, App- und Geo-Engine, je bis 20 Verbindungen).
+    command:
+      - postgres
+      - -c
+      - fsync=off
+      - -c
+      - synchronous_commit=off
+      - -c
+      - full_page_writes=off
+      - -c
+      - max_connections=600
+      - -c
+      - shared_buffers=256MB
+    # Docker-Standard 64 MB /dev/shm reicht bei vielen gleichzeitigen Verbindungen nicht (parallele
+    # Abfragen legen ihre Segmente dort an).
+    shm_size: 512m
     tmpfs:
       - /var/lib/postgresql
     healthcheck:
@@ -15,7 +34,7 @@ services:
     profiles: [tests]
 
   test-redis:
-    image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+    image: redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
     tmpfs:
       - /data
     healthcheck:
@@ -27,7 +46,7 @@ services:
 
   # Isoliertes S3 (Garage) nur für Tests - Daten im tmpfs, nichts Persistentes, keine Ports.
   test-s3:
-    image: dxflrs/garage:v2.5.0@sha256:677e5b758e4425a325b811c425c026bf35a4bf42f7ddbaa773de3f4fd779a5a5
+    image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
     environment:
       GARAGE_RPC_SECRET: 5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e
       GARAGE_ADMIN_TOKEN: test-garage-admin-token
@@ -56,6 +75,8 @@ services:
       LOCAL_S3_SECRET_KEY: "1111111111111111111111111111111111111111111111111111111111111111"
       LOCAL_S3_ABGABEBOX_ACCESS_KEY: GK0000000000000000000000b2
       LOCAL_S3_ABGABEBOX_SECRET_KEY: "2222222222222222222222222222222222222222222222222222222222222222"
+      LOCAL_S3_PHOTO_WORKER_ACCESS_KEY: GK0000000000000000000000c3
+      LOCAL_S3_PHOTO_WORKER_SECRET_KEY: "3333333333333333333333333333333333333333333333333333333333333333"
     volumes:
       - ./infra/garage/bootstrap.py:/bootstrap/bootstrap.py:ro
     command: ["python3", "/bootstrap/bootstrap.py"]
@@ -78,6 +99,7 @@ services:
       ABGABEBOX_DB_PASSWORD: hocx_abgabebox_test
       PHOTO_WORKER_DB_PASSWORD: hocx_photo_worker_test
       GEO_DB_PASSWORD: hocx_geo_test
+      CONNECTOR_DB_PASSWORD: hocx_connector_test
       # 32+ chars required by app/core/config.py's startup check - the old value here was
       # only 27 chars and made the whole `tests` profile fail closed on boot (found while
       # fixing the MFA/rate-limit findings, which made this path exercise AUTH_SECRET-gated
@@ -94,6 +116,8 @@ services:
       LOCAL_S3_SECRET_KEY: "1111111111111111111111111111111111111111111111111111111111111111"
       LOCAL_S3_ABGABEBOX_ACCESS_KEY: GK0000000000000000000000b2
       LOCAL_S3_ABGABEBOX_SECRET_KEY: "2222222222222222222222222222222222222222222222222222222222222222"
+      LOCAL_S3_PHOTO_WORKER_ACCESS_KEY: GK0000000000000000000000c3
+      LOCAL_S3_PHOTO_WORKER_SECRET_KEY: "3333333333333333333333333333333333333333333333333333333333333333"
     depends_on:
       test-db:
         condition: service_healthy
@@ -116,6 +140,9 @@ services:
       # `tests` profile could only ever pass by pointing at an ad-hoc container
       # started by hand outside the compose file.
       REDIS_URL: redis://test-redis:6379/0
+      # Der Test-Stack migriert auf ein S3-kompatibles Ziel (tests/storage_support.py); die Sperre
+      # «externes Ziel nur mit Route der Parser-Worker» prüfen eigene Tests mit beiden Werten.
+      PARSER_NETWORK_INTERNAL: "false"
       # Leak-Prüfung ohne Netz (SEC-AUTH-015): Tests prüfen HIBP nur gemockt
       PASSWORD_LEAK_CHECK: local-only
       # Datei-Import aus Cloud-Diensten: Token-Schlüssel nur für Tests (Anbieter nur nachgebaut)
@@ -129,6 +156,8 @@ services:
       TEST_S3_SECRET_KEY: "1111111111111111111111111111111111111111111111111111111111111111"
       TEST_S3_ABGABEBOX_ACCESS_KEY: GK0000000000000000000000b2
       TEST_S3_ABGABEBOX_SECRET_KEY: "2222222222222222222222222222222222222222222222222222222222222222"
+      TEST_S3_PHOTO_WORKER_ACCESS_KEY: GK0000000000000000000000c3
+      TEST_S3_PHOTO_WORKER_SECRET_KEY: "3333333333333333333333333333333333333333333333333333333333333333"
       ABGABEBOX_STORAGE_ROOT: /tmp/hocx-test-abgabebox-storage
       STORAGE_WORK_ROOT: /tmp/hocx-test-work
       # Nur noch S3 (Migration 0168_s3_only): die frische Test-Datenbank startet direkt auf dem
@@ -141,6 +170,10 @@ services:
       LOCAL_S3_SECRET_KEY: "1111111111111111111111111111111111111111111111111111111111111111"
       LOCAL_S3_ABGABEBOX_ACCESS_KEY: GK0000000000000000000000b2
       LOCAL_S3_ABGABEBOX_SECRET_KEY: "2222222222222222222222222222222222222222222222222222222222222222"
+      LOCAL_S3_PHOTO_WORKER_ACCESS_KEY: GK0000000000000000000000c3
+      LOCAL_S3_PHOTO_WORKER_SECRET_KEY: "3333333333333333333333333333333333333333333333333333333333333333"
+      # Anzahl xdist-Worker für scripts/pytest-parallel.sh (Standard auto = Anzahl Kerne)
+      HOCX_TEST_WORKERS: ${HOCX_TEST_WORKERS:-auto}
     depends_on:
       test-migrations:
         condition: service_completed_successfully
@@ -150,6 +183,9 @@ services:
         condition: service_completed_successfully
     volumes:
       - ./backend:/app
+    # Ganze Suite parallel (pytest-xdist, je Worker eigene Datenbank) und danach die seriellen Tests;
+    # gezielte Läufe übergeben ihren eigenen Befehl (`run backend-test python3 -m pytest …`).
+    command: ["scripts/pytest-parallel.sh", "tests/", "-q"]
     profiles: [tests]
 
   abgabebox-backend-test:

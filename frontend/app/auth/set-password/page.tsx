@@ -41,7 +41,7 @@ function readTokenFromFragment(): { token: string; invite: boolean } {
   return { token, invite: params.get("kind") === "invite" };
 }
 
-type Step = "loading" | "invalid" | "locked" | "password" | "factor" | "done" | "resetDone" | "inviteLogin" | "expired";
+type Step = "loading" | "invalid" | "locked" | "password" | "factor" | "done" | "resetDone" | "inviteLogin" | "expired" | "unavailable";
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -83,7 +83,9 @@ export default function SetPasswordPage() {
       .then((loaded) => {
         if (cancelled) return;
         setPreview(loaded);
-        setStep("password");
+        // 1.10: Adresse hat auf hocX schon einen Login - das erfährt nur die eingeladene Person,
+        // vor der Passwort-Eingabe; die Einladung bleibt für den Verein offen.
+        setStep(loaded.purpose === "invite" && loaded.email_available === false ? "unavailable" : "password");
       })
       .catch((caught: unknown) => {
         if (cancelled) return;
@@ -118,6 +120,7 @@ export default function SetPasswordPage() {
       const code = apiErrorCode(caught);
       if (code === "link_invalid") setStep("invalid");
       else if (code === "rate_limited") setStep("locked");
+      else if (code === "login_email_unavailable") setStep("unavailable");
       else if (code === "password_leaked") setError(t("passwordLeaked"));
       else setError(code === "password_weak" ? t("passwordWeak") : t("failed"));
     } finally {
@@ -294,6 +297,8 @@ export default function SetPasswordPage() {
         return renderMessage(t("inviteTitle"), t("inviteDone"), toLogin);
       case "expired":
         return renderMessage(t("expiredTitle"), t("flowExpired"), toLogin);
+      case "unavailable":
+        return renderMessage(t("emailUnavailableTitle"), t("emailUnavailable", { email: preview?.email ?? "", tenant: preview?.tenant_name ?? "" }), toLogin);
     }
   }
 

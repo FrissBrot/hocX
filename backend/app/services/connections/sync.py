@@ -38,7 +38,7 @@ from app.models.connection_entities import IntegrationConnection, IntegrationSou
 from app.models.entities import AppUser
 from app.services.audit_service import AuditService
 from app.services.cloud_import.http import ProviderError, ProviderThrottled
-from app.services.connections import markers, providers, secrets
+from app.services.connections import history, markers, providers, secrets
 from app.services.connections.providers.base import (
     AuthFailed, IntegrationProvider, InvalidSourceData, ProviderSession, SessionExpired, Snapshot,
 )
@@ -487,17 +487,23 @@ def process_due(db: Session) -> dict[str, int]:
         if connection is None:
             break
         tenant_id, connection_id = connection.tenant_id, connection.id
+        started = _now()
         try:
             if not _creator_may_manage(db, connection):
                 pause_for_auth(db, connection, reason="creator_no_permission")
                 stats["paused"] += 1
+                db.commit()
+                history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="auto", error_code="creator_no_permission",
+                               started_at=started)
             else:
-                run(db, connection)
+                totals = run(db, connection)
                 stats["synced"] += 1
-            db.commit()
+                db.commit()
+                history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="auto", counts=totals, started_at=started)
         except SyncFailure as exc:
             db.commit()  # Fehlerstatus, Backoff bzw. Pause sind gesetzt
             stats["paused" if exc.code == "auth_failed_paused" else "failed"] += 1
+            history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="auto", error_code=exc.code, started_at=started)
         except Exception as exc:  # noqa: BLE001 - unerwartet: protokollieren, Verbindung zurückstellen
             db.rollback()
             record_system_error(db, exc=exc, tenant_id=tenant_id)
@@ -505,6 +511,7 @@ def process_due(db: Session) -> dict[str, int]:
             if fresh is not None:
                 _record_failure(db, fresh, "internal")
                 db.commit()
+                history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="auto", error_code="internal", started_at=started)
             stats["failed"] += 1
     return stats
 

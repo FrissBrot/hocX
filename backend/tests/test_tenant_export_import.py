@@ -80,6 +80,7 @@ from app.services.tenant_transfer_common import (
     remap_word_import_analysis,
     remap_word_import_profile_config,
 )
+from tests.image_fixtures import png as png_bytes
 from tests.factories import (
     make_app_user,
     make_cycle_config,
@@ -206,6 +207,8 @@ def test_export_import_roundtrip_keeps_word_import_document_and_source_file(db, 
 
     monkeypatch.setattr(import_module.scanner, "scan_file", lambda *args, **kwargs: "clean")
 
+    monkeypatch.setattr(import_module.scanner, "scan_bytes", lambda *args, **kwargs: "clean")  # Assets/Logo (1.9.1)
+
     tenant = make_tenant(db, "Word Import Tenant")
     creator = make_app_user(db, email="word-import@example.com", tenant_id=tenant.id, role_code="writer")
     template = make_template(db, tenant.id, name="Importvorlage")
@@ -262,6 +265,8 @@ def test_full_backup_roundtrip_keeps_remaining_tenant_state(db, monkeypatch, tmp
 
     monkeypatch.setattr(import_module.scanner, "scan_file", lambda *args, **kwargs: "clean")
 
+    monkeypatch.setattr(import_module.scanner, "scan_bytes", lambda *args, **kwargs: "clean")  # Assets/Logo (1.9.1)
+
     tenant = make_tenant(db, "Complete Backup")
     user = make_app_user(db, email="backup@example.com", tenant_id=tenant.id, role_code="admin")
     template = make_template(db, tenant.id, name="Learned Template")
@@ -300,7 +305,8 @@ def test_full_backup_roundtrip_keeps_remaining_tenant_state(db, monkeypatch, tmp
     from app.documents.brand import BrandTokens
     from app.documents.layout import TemplateContent
 
-    get_object_store().put_bytes(db, MAIN, "document_assets/logo.png", b"png-logo")
+    # Echtes PNG: der Import prüft Assets seit 1.9.1 wie beim Upload (Security-Audit C-05)
+    get_object_store().put_bytes(db, MAIN, "document_assets/logo.png", png_bytes())
     logo = DocumentAsset(tenant_id=tenant.id, kind="image", category="logo", name="Logo", storage_path="document_assets/logo.png", mime_type="image/png")
     db.add(logo)
     db.flush()
@@ -370,7 +376,7 @@ def test_full_backup_roundtrip_keeps_remaining_tenant_state(db, monkeypatch, tmp
     assert get_object_store().get_bytes(MAIN, db.get(StoredFile, cache.stored_file_id).storage_path) == b"pdf-cache"
     assert imported_brand.is_default and imported_logo.category == "logo"
     assert brand_service.tokens_of(brand_service.current_revision(db, imported_brand)).assets.logo == imported_logo.public_id
-    assert get_object_store().get_bytes(MAIN, imported_logo.storage_path) == b"png-logo"
+    assert get_object_store().get_bytes(MAIN, imported_logo.storage_path) == png_bytes()
     assert imported_document_template.brand_id == imported_brand.id
     published = db.get(DocumentTemplateRevision, imported_document_template.published_revision_id)
     assert published.status == "published"
@@ -983,6 +989,8 @@ def test_export_import_roundtrip_recreates_gallery_image(db, monkeypatch, tmp_pa
 
     monkeypatch.setattr(import_svc_module.scanner, "scan_file", lambda path, host, port: "clean")
 
+    monkeypatch.setattr(import_svc_module.scanner, "scan_bytes", lambda *args, **kwargs: "clean")  # Assets/Logo (1.9.1)
+
     tenant_a = make_tenant(db, "Tenant A")
     get_object_store().put_bytes(db, MAIN, "gallery/photo.png", b"fake-png-bytes")
     stored_file = StoredFile(
@@ -1017,9 +1025,12 @@ def test_export_import_roundtrip_remaps_the_live_photo_clip(db, monkeypatch, tmp
 
     monkeypatch.setattr(import_svc_module.scanner, "scan_file", lambda path, host, port: "clean")
 
+    monkeypatch.setattr(import_svc_module.scanner, "scan_bytes", lambda *args, **kwargs: "clean")  # Assets/Logo (1.9.1)
+
     tenant_a = make_tenant(db, "Tenant A")
     get_object_store().put_bytes(db, MAIN, "gallery/photo.jpg", b"fake-jpeg-bytes")
-    get_object_store().put_bytes(db, MAIN, "gallery/photo.mp4", b"fake-mp4-bytes")
+    # MP4-Signatur: der Import bestimmt den MIME-Typ seit 1.9.1 aus dem Inhalt (Security-Audit C-04)
+    get_object_store().put_bytes(db, MAIN, "gallery/photo.mp4", b"\x00\x00\x00\x18ftypmp42fake-mp4")
     photo = StoredFile(
         tenant_id=tenant_a.id, original_name="photo.jpg", mime_type="image/jpeg",
         storage_path="gallery/photo.jpg", file_size_bytes=15,
@@ -1058,6 +1069,8 @@ def test_export_import_roundtrip_remaps_gallery_image_event_id(db, monkeypatch, 
     from app.services import tenant_import_service as import_svc_module
 
     monkeypatch.setattr(import_svc_module.scanner, "scan_file", lambda path, host, port: "clean")
+
+    monkeypatch.setattr(import_svc_module.scanner, "scan_bytes", lambda *args, **kwargs: "clean")  # Assets/Logo (1.9.1)
 
     other_tenant = make_tenant(db, "Other Tenant")
     make_event(db, other_tenant.id, title="Other Tenant's Event")
@@ -1098,6 +1111,7 @@ def _storage(monkeypatch, tmp_path):
 
     # Dateien liegen im Objektspeicher (Test-S3); nur der Virenscan wird ersetzt.
     monkeypatch.setattr(import_module.scanner, "scan_file", lambda *args, **kwargs: "clean")
+    monkeypatch.setattr(import_module.scanner, "scan_bytes", lambda *args, **kwargs: "clean")  # Assets/Logo (1.9.1)
 
 
 def _stored_image(db, tmp_path, tenant_id: int, name: str = "photo.png") -> StoredFile:

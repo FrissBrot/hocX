@@ -10,7 +10,10 @@ import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { Select } from "@/components/ui/select";
 import { StatTile } from "@/components/ui/stat-tile";
+import { useConfirm } from "@/contexts/confirm-context";
+import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
+import { apiErrorCode } from "@/lib/api/error-message";
 import { formatDateTime, formatInteger } from "@/lib/utils/format";
 import { NotificationLogEntry, NotificationLogPage } from "@/types/api";
 
@@ -25,11 +28,18 @@ const STATUS_BADGE: Record<NotificationLogEntry["status"], "success" | "info" | 
   skipped: "neutral",
 };
 
-// Arten für den Filter «Art» (Codes wie im Backend); die Beschriftung kommt aus emailLog.kinds.
+// Arten für den Filter «Art»: alle Arten aus backend/app/notifications/catalog.py (KINDS), in
+// fachlicher Reihenfolge. Die Beschriftung kommt aus emailLog.kinds - eine neue Art hier und in
+// allen Sprachen ergänzen, sonst steht im Protokoll ihr Rohcode.
 const KINDS = [
   "todo.assigned", "todo.due_soon", "todo.overdue", "todo.submission_done", "fine.upcoming", "fine.issued", "submission.withdrawn",
-  "account.invite", "account.password_reset", "security.password_changed", "security.mfa_added", "security.mfa_removed", "security.email_changed",
-  "export.ready", "export.failed",
+  "account.invite", "account.password_reset", "account.email_change", "account.login_confirm",
+  "security.password_changed", "security.mfa_added", "security.mfa_removed", "security.email_change_requested", "security.email_changed",
+  "security.login_new_device", "security.mfa_not_completed", "security.login_suspicious", "security.failed_attempts",
+  "security.login_after_lockout", "security.password_breached", "security.incident_notice",
+  "export.ready", "export.failed", "cloud_import.needs_reauth", "cloud_import.done", "cloud_import.failed", "integration.paused",
+  "claude.connection_created", "claude.connection_widened", "claude.connection_revoked", "claude.connection_expiring", "claude.daily_limit",
+  "platform.announcement", "platform.charge_reminder", "platform.subprocessors_changed", "platform.dpa_published", "platform.privacy_breach",
 ] as const;
 const KPI_STATUSES = ["sent", "pending", "failed", "skipped"] as const;
 
@@ -44,6 +54,27 @@ export function AdminEmailLog() {
   const [kind, setKind] = useState("");
   const [page, setPage] = useState<NotificationLogPage>({ items: [], total: 0 });
   const [loading, setLoading] = useState(true);
+  const [reload, setReload] = useState(0);
+  const [retrying, setRetrying] = useState<string | null>(null);
+  const confirm = useConfirm();
+  const showToast = useToast();
+
+  // «Erneut senden» (1.10): nur fehlgeschlagene Mails; der Versand-Loop prüft Einstellungen und
+  // Rechte beim Versand wie immer neu. Der Mailinhalt wird nicht gespeichert und erscheint nirgends.
+  async function retry(entry: NotificationLogEntry) {
+    const ok = await confirm({ title: t("retry.title"), message: t("retry.confirm", { name: entry.recipient_name }), confirmLabel: t("retry.button") });
+    if (!ok) return;
+    setRetrying(entry.id);
+    try {
+      await browserApiFetch(`/api/admin/notifications/log/${encodeURIComponent(entry.id)}/retry`, { method: "POST" });
+      showToast(t("retry.done"), "success");
+      setReload((value) => value + 1);
+    } catch (error) {
+      showToast(apiErrorCode(error) === "not_failed" ? t("retry.notFailed") : error instanceof Error ? error.message : t("retry.failed"), "error");
+    } finally {
+      setRetrying(null);
+    }
+  }
 
   // Suche erst nach einer kurzen Tipp-Pause abschicken
   useEffect(() => {
@@ -74,7 +105,7 @@ export function AdminEmailLog() {
     return () => {
       cancelled = true;
     };
-  }, [status, kind, query, offset]);
+  }, [status, kind, query, offset, reload]);
 
   // Arten wie «todo.due_soon»: Punkte würde next-intl als Verschachtelung lesen
   const label = (group: "kinds" | "reasons", key: string) => {
@@ -128,7 +159,7 @@ export function AdminEmailLog() {
         </label>
       </article>
       <DataTable
-        columns={[t("colTime"), t("colTenant"), t("colRecipient"), t("colKind"), t("colStatus")]}
+        columns={[t("colTime"), t("colTenant"), t("colRecipient"), t("colKind"), t("colStatus"), { key: "actions", label: t("colActions") }]}
         emptyMessage={loading ? t("loading") : status !== "all" || kind || query ? t("emptyFiltered") : t("empty")}
       >
         {page.items.map((entry) => (
@@ -148,6 +179,19 @@ export function AdminEmailLog() {
               {entry.skip_reason ? <div className="muted">{label("reasons", entry.skip_reason)}</div> : null}
               {entry.last_error && entry.status !== "sent" ? <div className="muted">{entry.last_error}</div> : null}
               {entry.attempts > 1 ? <div className="muted">{t("attempts", { count: entry.attempts })}</div> : null}
+            </td>
+            <td>
+              {entry.can_retry ? (
+                <button
+                  type="button"
+                  className="button-secondary"
+                  disabled={retrying === entry.id}
+                  aria-label={t("retry.buttonFor", { name: entry.recipient_name })}
+                  onClick={() => void retry(entry)}
+                >
+                  {t("retry.button")}
+                </button>
+              ) : null}
             </td>
           </tr>
         ))}

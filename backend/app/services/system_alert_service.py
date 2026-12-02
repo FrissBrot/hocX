@@ -73,6 +73,8 @@ _CHECK_TITLES_DE = {
     "auth_protection": "Anmeldeschutz",
     "password_leak": "Leak-Prüfung neuer Passwörter",
     "geoip": "Länder-Geolocation",
+    "parser_network": "Netz der Parser-Worker",
+    "traefik_files": "Traefik-Konfigurationsdateien",
     "photo_queue": "Bildanalyse-Warteschlange",
     "document_queue": "Dokumentverarbeitung",
     "runtime": "Auslastung der Dienstprozesse",
@@ -91,6 +93,8 @@ _CHECK_TITLES_DE = {
     "backup_repository": "Backup-Repository (Storage Box)",
     "backup_verification": "Backup-Prüfungen",
     "email": "E-Mail-Versand",
+    "alert_channel": "Alarmkanal (ntfy, Überwachung von aussen)",
+    "domain_certs": "Zertifikate eigener Domains",
 }
 # Titel, wenn die Prüfung lief, aber einen Schwellwert reisst (sonst "<Name> nicht erreichbar").
 _CHECK_PROBLEM_TITLES_DE = {
@@ -99,6 +103,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "clamav_signatures": "Virensignaturen veraltet",
     "storage": "Speicherplatz knapp",
     "error_rate": "Viele Einträge im Fehlerprotokoll",
+    "domain_certs": "Zertifikat einer eigenen Domain läuft ab",
     "scan_backlog": "Virenprüfung im Rückstand",
     "orphaned_files": "Verwaiste Dateien im Speicher",
     "tenant_offboarding": "Mandanten nach Vertragsende noch nicht gelöscht",
@@ -111,6 +116,8 @@ _CHECK_PROBLEM_TITLES_DE = {
     "auth_protection": "Anmeldeschutz gestört oder Redis fast voll",
     "password_leak": "Neue Passwörter ohne Leak-Prüfung angenommen",
     "geoip": "Länder-Geolocation gestört",
+    "parser_network": "Parser-Worker erreichen das externe S3 nicht",
+    "traefik_files": "Unbekannte Datei im Traefik-Dateiprovider",
     "photo_queue": "Bildanalyse-Warteschlange staut sich",
     "document_queue": "Dokumentverarbeitung staut sich oder scheitert",
     "runtime": "Dienstprozesse blockiert oder ausgelastet",
@@ -129,6 +136,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "backup_repository": "Backup-Repository gestört oder voll",
     "backup_verification": "Backup-Prüfung oder Restore-Test überfällig",
     "email": "E-Mail-Versand gestört",
+    "alert_channel": "Alarme kommen nicht an",
 }
 # E-Mail-Versand (Problem «email:smtp:<reason>», notifications/delivery_status.py): Titel je Fehlerklasse
 _EMAIL_REASONS_DE = {
@@ -185,6 +193,8 @@ def _check_message(check) -> str:
             return f"Signaturen sind {params.get('ageHours')} Stunden alt (Version {params.get('signatureVersion')}) - freshclam prüfen."
         case "storage":
             return f"Nur noch {params.get('freePercent')} % frei ({params.get('freeGb')} von {params.get('totalGb')} GB)."
+        case "domain_certs":
+            return f"{params.get('expired')} Zertifikat(e) abgelaufen, {params.get('expiring')} laufen in weniger als {params.get('days')} Tagen ab - Admin › Domains prüfen."
         case "error_rate":
             return f"{params.get('lastHour')} Fehler in der letzten Stunde, {params.get('lastDay')} in 24 Stunden - siehe Fehlerprotokoll."
         case "scan_backlog":
@@ -221,6 +231,16 @@ def _check_message(check) -> str:
             )
         case "geoip":
             return "GeoIP-Datenbank nicht lesbar - Job geoip_update prüfen."
+        case "parser_network":
+            return (
+                "Ein externes S3-Speicherprofil ist aktiv, aber Dokument-, Foto- und Video-Worker haben kein Internet - "
+                "PARSER_NETWORK_INTERNAL=false in .env setzen und deploy.sh ausführen (RUNBOOK «Netze»)."
+            )
+        case "traefik_files":
+            return (
+                f"Unbekannte Dateien in infra/traefik/dynamic: {check.params.get('names')} - Herkunft prüfen (Backend kompromittiert?), "
+                "Datei entfernen oder als TRAEFIK_HOST_DYNAMIC_FILES freigeben (RUNBOOK «Netze»)."
+            )
         case "orphaned_files":
             return f"{params.get('count')} Dateien gehören zu nichts mehr (älter als 1 Tag) - Löschpfad prüfen, Bereinigung im Adminportal (Mandant → Bereinigen)."
         case "tenant_offboarding":
@@ -244,10 +264,15 @@ def _check_message(check) -> str:
                 "danach python -m app.admin_cli reset-passkeys (RUNBOOK Abschnitt 22)."
             )
         case "admin_without_passkey":
+            expired = (
+                f" Bei {params.get('expired')} Konto/Konten ist die Frist für die Ersteinrichtung abgelaufen - Anmeldung erst nach "
+                "neuer Freigabe (python -m app.admin_cli allow-passkey-setup)." if params.get("expired") not in (None, "0") else ""
+            )
             return (
                 f"{params.get('count')} aktive(s) Plattform-Admin-Konto/Konten seit über {params.get('hours')} Stunden ohne Passkey - "
-                "bis zur Ersteinrichtung genügt das Passwort allein. Jetzt anmelden und Passkey einrichten oder das Konto "
-                "deaktivieren (Adminportal → Administratoren, RUNBOOK Abschnitt 22)."
+                f"bis zur Ersteinrichtung (höchstens {params.get('setupHours')} Stunden ab Anlage bzw. Freigabe) genügt das Passwort allein. "
+                "Jetzt anmelden und Passkey einrichten oder das Konto deaktivieren (Adminportal → Administratoren, RUNBOOK Abschnitt 22)."
+                + expired
             )
         case "photo_queue":
             return f"{params.get('queued')} Aufträge warten, der älteste seit {params.get('oldestMinutes')} Minuten."
@@ -302,7 +327,8 @@ def _check_message(check) -> str:
         case "claude_connector":
             return (
                 f"Letzte Stunde: {params.get('denied')} Ablehnungen, {params.get('limited')} Limitüberschreitungen, "
-                f"{params.get('errors')} Fehler; {params.get('tokenReuse')} widerrufene Verbindungen wegen Token-Wiederverwendung (24 h) "
+                f"{params.get('errors')} Fehler; {params.get('tokenReuse')} widerrufene Verbindungen wegen Token-Wiederverwendung (24 h); "
+                f"{params.get('dailyLimit') or 0} Verbindungen haben heute ein Tageslimit erreicht "
                 "- Adminportal, Claude-Zugriff, prüfen; im Notfall den globalen Schalter ausschalten."
             )
         case "object_storage":
@@ -337,7 +363,28 @@ def _check_message(check) -> str:
             return f"{params.get('objects')} Objekte, {params.get('gb')} GB - siehe Adminportal, Storage."
         case "email":
             return _email_message(check)
+        case "alert_channel":
+            return _alert_channel_message(check)
     return "Siehe Systemstatus."
+
+
+def _alert_channel_message(check) -> str:
+    params = check.params
+    parts = []
+    match params.get("state"):
+        case "disabled":
+            parts.append("ntfy ist nicht eingerichtet - Alarme erscheinen nur, wenn jemand den Systemstatus öffnet")
+        case "undelivered":
+            parts.append(
+                f"{params.get('undelivered')} Meldungen seit bis zu {params.get('oldestMinutes')} Minuten nicht zugestellt "
+                "(ntfy nimmt nichts an; nach 24 Stunden verfallen sie)"
+            )
+        case "failing":
+            parts.append("der letzte Versand an ntfy ist gescheitert")
+    if params.get("monitor") == "stale":
+        parts.append(f"der Statusendpunkt wurde seit {params.get('pollMinutes')} Minuten nicht mehr abgefragt (Uptime Kuma aus oder mit altem Token?)")
+    text = "; ".join(parts) or "Siehe Systemstatus"
+    return text[:1].upper() + text[1:] + " - Adminportal → Benachrichtigungen prüfen und Testnachricht senden (RUNBOOK Abschnitt 12)."
 
 
 def _email_message(check) -> str:
@@ -396,8 +443,9 @@ def derive_problems(
                 detail = f" Status: {container.state}" + (f", Exit-Code {container.exit_code}." if container.exit_code is not None else ".")
             elif reason == "unhealthy" and container.health_output:
                 detail = f" Letzter Healthcheck: {container.health_output[:200]}"
-            elif reason == "memory_high" and container.memory_bytes and container.memory_limit_bytes:
-                detail = f" {round(container.memory_bytes / container.memory_limit_bytes * 100)} % des Limits belegt."
+            elif reason == "memory_high" and (pressure := system_health_service.memory_pressure_bytes(container)) and container.memory_limit_bytes:
+                # Nicht freigebbarer Speicher (ohne Page-Cache), wie die Warnung selbst
+                detail = f" {round(pressure / container.memory_limit_bytes * 100)} % des Limits belegt (ohne Cache)."
             problems.append(_problem(
                 f"container:{container.service}", "container", container.service, reason,
                 "critical" if critical else "warning",
@@ -641,12 +689,45 @@ def evaluate_and_notify(db: Session, snapshot: SystemHealthSnapshot | None, *, n
     ]
     outgoing.extend((message, [], [row]) for row, message in reminders)
     if not outgoing:
+        _maybe_send_heartbeat(db, settings_service, notification_settings, now=now)
         return
     _send_all(db, settings_service, outgoing, now=now)
     db.commit()
 
 
-_NOTIFIED_EVENT_KINDS = ("problem", "resolved", "container_restart")
+# Nach einem gescheiterten Lebenszeichen frühestens so spät erneut versuchen (sonst alle 30 s)
+HEARTBEAT_RETRY = timedelta(hours=1)
+
+
+def _maybe_send_heartbeat(db: Session, settings_service: NotificationSettingsService, row, *, now: datetime) -> None:
+    """Lebenszeichen (1.9.1, Security-Audit D-02): war der Kanal ``alert_heartbeat_days`` lang still,
+    geht eine Nachricht mit niedriger Priorität raus. Bleibt sie aus, merkt es die Person am Handy;
+    scheitert der Versand, zeigt der Check alert_channel das. Nur für einen Kanal, der schon einmal
+    zugestellt hat (Testnachricht beim Einrichten) - sonst gibt es nichts zu überwachen."""
+    days = settings.alert_heartbeat_days
+    if days <= 0 or row.last_sent_at is None or now - row.last_sent_at < timedelta(days=days):
+        return
+    if row.last_send_error_at is not None and now - row.last_send_error_at < HEARTBEAT_RETRY:
+        return
+    message = ntfy_client.NtfyMessage(
+        title=f"[{_instance_label()}] Lebenszeichen der Überwachung",
+        message=f"Seit {days} Tagen keine Meldung - die Überwachung läuft und dieser Kanal ist erreichbar. Keine Aktion nötig.",
+        priority=2,
+        tags=["heartbeat"],
+        click="/admin/system",
+    )
+    previous_error = row.last_send_error
+    try:
+        settings_service.send(db, message)
+    except ntfy_client.NtfyError as exc:
+        _logger.warning("ntfy-Lebenszeichen fehlgeschlagen: %s", exc)
+        # wie _send_all: nur bei neuer Ursache ins Fehlerprotokoll
+        if str(exc)[:500] != previous_error:
+            record_system_error(db, exc=exc)
+
+
+NOTIFIED_EVENT_KINDS = ("problem", "resolved", "container_restart")
+_NOTIFIED_EVENT_KINDS = NOTIFIED_EVENT_KINDS
 # Wie lange ein nicht zugestelltes Ereignis nachgesendet wird (danach wäre es nur noch Lärm).
 RESEND_WINDOW = timedelta(hours=24)
 

@@ -16,6 +16,7 @@ BOOTSTRAP = Path(__file__).resolve().parents[2] / "infra" / "garage" / "bootstra
 KEYS = (
     "GARAGE_ADMIN_TOKEN", "GARAGE_ADMIN_TOKEN_FILE", "LOCAL_S3_ACCESS_KEY", "LOCAL_S3_SECRET_KEY",
     "LOCAL_S3_SECRET_KEY_FILE", "LOCAL_S3_ABGABEBOX_ACCESS_KEY", "LOCAL_S3_ABGABEBOX_SECRET_KEY",
+    "LOCAL_S3_PHOTO_WORKER_ACCESS_KEY", "LOCAL_S3_PHOTO_WORKER_SECRET_KEY", "LOCAL_S3_PHOTO_WORKER_SECRET_KEY_FILE",
 )
 
 
@@ -58,6 +59,36 @@ class GarageBootstrapTest(unittest.TestCase):
             with self.assertRaises(SystemExit) as raised:
                 module.main()
         self.assertEqual(raised.exception.code, 1)
+
+    def test_photo_worker_key_gets_read_only_on_both_buckets(self):
+        """Security-Audit M21/F-04: der Foto-Worker-Schlüssel darf lesen, nie schreiben/löschen."""
+        env = {
+            "GARAGE_ADMIN_TOKEN": "t", "LOCAL_S3_ACCESS_KEY": "GKmain", "LOCAL_S3_SECRET_KEY": "s1",
+            "LOCAL_S3_PHOTO_WORKER_ACCESS_KEY": "GKphoto", "LOCAL_S3_PHOTO_WORKER_SECRET_KEY_FILE": self.secret("p", "s3"),
+        }
+        module = load(env)
+        calls = []
+
+        def fake_call(method, path, body=None, allow_404=False):
+            calls.append((method, path, body))
+            if path.startswith("/v2/GetKeyInfo"):
+                return None  # Schlüssel noch unbekannt -> ImportKey
+            if path.startswith("/v2/GetBucketInfo"):
+                return {"id": "bucket-main" if "hocx-main" in path else "bucket-box"}
+            return {}
+
+        with mock.patch.dict(os.environ, env), mock.patch.object(module, "call", side_effect=fake_call), \
+                mock.patch.object(module, "wait_ready", return_value={}), mock.patch.object(module, "ensure_layout"):
+            module.main()
+        imported = [body for _m, path, body in calls if path == "/v2/ImportKey" and body["accessKeyId"] == "GKphoto"]
+        self.assertEqual(len(imported), 1)
+        photo = [(path, body) for _m, path, body in calls if body and body.get("accessKeyId") == "GKphoto" and "Bucket" in path]
+        allowed = [body for path, body in photo if path == "/v2/AllowBucketKey"]
+        denied = [body for path, body in photo if path == "/v2/DenyBucketKey"]
+        self.assertEqual({body["bucketId"] for body in allowed}, {"bucket-main", "bucket-box"})
+        self.assertTrue(all(body["permissions"] == {"read": True, "write": False, "owner": False} for body in allowed))
+        self.assertEqual({body["bucketId"] for body in denied}, {"bucket-main", "bucket-box"})
+        self.assertTrue(all(body["permissions"]["write"] and body["permissions"]["owner"] for body in denied))
 
 
 if __name__ == "__main__":

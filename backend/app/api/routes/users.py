@@ -16,7 +16,7 @@ from app.auth_security.step_up import ADMIN, MFA, require_recent_auth
 from app.core.security import CurrentUser, get_current_user, issue_locale_cookie, issue_session_cookie, require_permission
 from app.models import AuthSession
 from app.models.entities import AppUser, Tenant, UserMfaFactor
-from app.schemas.step_up import KnownDeviceRead, SessionDeviceRead, SessionListRead
+from app.schemas.step_up import KnownDeviceRead, SecurityActivityItemRead, SessionDeviceRead, SessionListRead
 from app.schemas.mfa import (
     PasskeyRegistrationComplete,
     PasskeyRegistrationStartRead,
@@ -28,7 +28,7 @@ from app.schemas.mfa import (
     TotpEnrollmentStartRead,
     UserMfaRead,
 )
-from app.schemas.user import UserCreate, UserPasswordChange, UserRead, UserSelfUpdate, UserUpdate
+from app.schemas.user import EmailChangeRequest, UserCreate, UserPasswordChange, UserRead, UserSelfUpdate, UserUpdate
 from app.core.rate_limit import enforce_rate_limit
 from app.schemas.data_export import ProtectedExportRequest
 from app.services import public_id_service, role_service
@@ -37,6 +37,7 @@ from app.services.audit_service import AuditService
 from app.services.mfa_service import MfaService
 from app.services.user_service import UserService
 
+from app.notifications import account as account_links
 from app.notifications import preferences as notification_preferences
 from app.schemas.notifications import NotificationPreferencesRead, NotificationPreferencesWrite
 
@@ -100,6 +101,11 @@ def create_user(
         require_recent_auth(user, kind=ADMIN, action="user.create")
     try:
         return service.create_user(db, payload, user)
+    except ValueError as exc:
+        # Kuratierter Eingabefehler (z. B. ungültige Login-Adresse für den Bestätigungslink, 1.10) -
+        # wie PATCH /users/{id}. Das Konto ist erst geflusht: zurückrollen.
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="User could not be created") from exc
@@ -309,6 +315,42 @@ def delete_my_mfa_factor(
     return result.model_copy(update={"can_add_passkey_here": mfa_service.can_add_passkey_here(_request_hostname(request))})
 
 
+@router.post("/me/email-change", response_model=UserRead)
+def request_my_email_change(
+    payload: EmailChangeRequest,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Eigene Login-Adresse ändern (1.10): die neue Adresse wartet auf die Bestätigung per Link
+    (24 h), die bisherige gilt bis dahin weiter und bekommt einen Hinweis. Ob die neue Adresse auf
+    hocX schon vergeben ist, zeigt erst die Bestätigung - die Antwort hier ist immer gleich."""
+    # Neue Login-Adresse = mögliche Konto-Übernahme über «Passwort vergessen» (SEC-AUTH-010)
+    require_recent_auth(user, kind=ADMIN, action="user.email_change")
+    enforce_rate_limit(f"email-change:{user.user_id}", limit=10, period_seconds=60 * 60)
+    if not account_links.mail_configured(db):
+        raise HTTPException(status_code=409, detail={"code": "email_not_configured", "message": "Der E-Mail-Versand ist nicht eingerichtet."})
+    account = db.get(AppUser, user.user_id)
+    if account is None or account.tenant_id != user.current_tenant_id:
+        raise HTTPException(status_code=404, detail="User not found")
+    email = payload.email.strip().lower()
+    if not account_links.is_single_address(email):
+        raise HTTPException(status_code=400, detail={"code": "email_invalid", "message": "Ungültige E-Mail-Adresse."})
+    account_links.request_email_change(db, account, email, actor_user_id=user.user_id)
+    db.commit()
+    return service.get_self(db, user)
+
+
+@router.delete("/me/email-change", response_model=UserRead)
+def cancel_my_email_change(
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    if account_links.cancel_email_change(db, user.user_id):
+        audit.log(db, action="user.email_change_cancelled", actor=user, entity_type="app_user", entity_id=user.user_id, commit=False)
+    db.commit()
+    return service.get_self(db, user)
+
+
 @router.post("/me/password", response_model=UserRead)
 def change_my_password(
     payload: UserPasswordChange,
@@ -405,6 +447,16 @@ def list_my_devices(request: Request, db: Session = Depends(get_db), user: Curre
                         last_seen_at=row.last_seen_at, current=row.device_hash in current_hashes, country=row.last_country)
         for row in devices.list_active(db, user.user_id)
     ]
+
+
+@router.get("/me/security-activity", response_model=list[SecurityActivityItemRead])
+def list_my_security_activity(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Eigene Sicherheitsaktivität der letzten 30 Tage (1.10): Anmeldungen, nicht abgeschlossene
+    Anmeldungen am zweiten Faktor, Passwort- und Faktor-Änderungen - nur eigene Daten (Konto und
+    Mandant gefiltert, zusätzlich RLS), ohne Netz-/Geräte-Pseudonyme."""
+    from app.auth_security import mfa_incomplete
+
+    return mfa_incomplete.profile_activity(db, user_id=user.user_id, tenant_id=user.current_tenant_id)
 
 
 @router.delete("/me/devices/{device_id}", status_code=status.HTTP_204_NO_CONTENT)

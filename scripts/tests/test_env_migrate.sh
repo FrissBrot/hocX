@@ -70,6 +70,11 @@ geo_password="$(value_of "$ENV_FILE" GEO_DB_PASSWORD)"
 [[ "$geo_password" =~ ^[0-9a-f]{64}$ ]] || fail "GEO_DB_PASSWORD ist kein 64-stelliger Hex-Wert"
 test "$(value_of "$ENV_FILE" GEO_DATABASE_URL)" = "postgresql+psycopg://hocx_geo:${geo_password}@db:5432/hocx" \
   || fail "GEO_DATABASE_URL passt nicht zum Passwort"
+grep -q 'ergaenzt: CONNECTOR_DB_PASSWORD' "$TEST_DIR/out.txt" || fail "CONNECTOR_DB_PASSWORD-Ergaenzung nicht gemeldet"
+connector_password="$(value_of "$ENV_FILE" CONNECTOR_DB_PASSWORD)"
+[[ "$connector_password" =~ ^[0-9a-f]{64}$ ]] || fail "CONNECTOR_DB_PASSWORD ist kein 64-stelliger Hex-Wert"
+test "$(value_of "$ENV_FILE" CONNECTOR_DATABASE_URL)" = "postgresql+psycopg://hocx_connector:${connector_password}@db:5432/hocx" \
+  || fail "CONNECTOR_DATABASE_URL passt nicht zum Passwort"
 # MAIN-OPS-005: Redis-Passwort fuer bestehende Installationen erzeugen.
 grep -q 'ergaenzt: REDIS_PASSWORD' "$TEST_DIR/out.txt" || fail "REDIS_PASSWORD-Ergaenzung nicht gemeldet"
 [[ "$(value_of "$ENV_FILE" REDIS_PASSWORD)" =~ ^[0-9a-f]{64}$ ]] || fail "REDIS_PASSWORD ist kein 64-stelliger Hex-Wert"
@@ -179,9 +184,38 @@ migrate_env_file "$ENV_FILE" > /dev/null
 load_env_file "$ENV_FILE"
 for variable in POSTGRES_PASSWORD APP_DB_PASSWORD AUTH_SECRET ADMIN_AUTH_SECRET \
   INITIAL_ADMIN_PASSWORD ABGABEBOX_DB_PASSWORD ABGABEBOX_CAPTCHA_SESSION_SECRET \
-  PHOTO_WORKER_DB_PASSWORD PHOTO_WORKER_DATABASE_URL GEO_DB_PASSWORD GEO_DATABASE_URL REDIS_PASSWORD; do
+  PHOTO_WORKER_DB_PASSWORD PHOTO_WORKER_DATABASE_URL GEO_DB_PASSWORD GEO_DATABASE_URL \
+  CONNECTOR_DB_PASSWORD CONNECTOR_DATABASE_URL REDIS_PASSWORD DATA_ENCRYPTION_KEY CAMERA_SERIAL_KEY; do
   test -n "${!variable-}" || fail "$variable ist nach der Migration leer"
 done
+
+# --- 7a. 1.9.1 (M5/F-03): Daten- und Kamera-Schlüssel = bisher abgeleitete Werte -------------
+# Schritt 7 hat die migrierte .env in diese Shell geladen; env_file_value sähe sonst deren Werte.
+unset DATA_ENCRYPTION_KEY CAMERA_SERIAL_KEY ADMIN_AUTH_SECRET
+fresh_env
+migrate_env_file "$ENV_FILE" > "$TEST_DIR/out.txt"
+admin_secret="$(value_of "$ENV_FILE" ADMIN_AUTH_SECRET)"
+data_key="$(value_of "$ENV_FILE" DATA_ENCRYPTION_KEY)"
+camera_key="$(value_of "$ENV_FILE" CAMERA_SERIAL_KEY)"
+grep -q 'ergaenzt: DATA_ENCRYPTION_KEY (bisheriger Schlüssel' "$TEST_DIR/out.txt" || fail "DATA_ENCRYPTION_KEY nicht gemeldet"
+test "$data_key" = "$(python3 -c 'import base64,hashlib,sys; print(base64.urlsafe_b64encode(hashlib.sha256(sys.argv[1].encode()).digest()).decode())' "$admin_secret")" \
+  || fail "DATA_ENCRYPTION_KEY entspricht nicht dem bisher abgeleiteten Schlüssel"
+test "$camera_key" = "$(python3 -c 'import hashlib,hmac,sys; print(hmac.new(b"hocx-camera-serial-v1", sys.argv[1].encode(), hashlib.sha256).hexdigest())' "$admin_secret")" \
+  || fail "CAMERA_SERIAL_KEY entspricht nicht dem bisher abgeleiteten Schlüssel"
+# Idempotent: ein zweiter Lauf ändert nichts, auch nicht nach einer Rotation von ADMIN_AUTH_SECRET.
+sed -i "s/^ADMIN_AUTH_SECRET=.*/ADMIN_AUTH_SECRET='$(openssl rand -hex 32)'/" "$ENV_FILE"
+migrate_env_file "$ENV_FILE" > /dev/null
+test "$(value_of "$ENV_FILE" DATA_ENCRYPTION_KEY)" = "$data_key" || fail "DATA_ENCRYPTION_KEY wurde verändert"
+test "$(value_of "$ENV_FILE" CAMERA_SERIAL_KEY)" = "$camera_key" || fail "CAMERA_SERIAL_KEY wurde verändert"
+test "$(grep -c '^DATA_ENCRYPTION_KEY=' "$ENV_FILE")" -eq 1 || fail "DATA_ENCRYPTION_KEY steht mehrfach in der .env"
+# Nie aus einem Platzhalter ableiten (öffentlich bekannt): dann zufällig.
+unset DATA_ENCRYPTION_KEY CAMERA_SERIAL_KEY ADMIN_AUTH_SECRET
+fresh_env
+sed -i "s/^ADMIN_AUTH_SECRET=.*/ADMIN_AUTH_SECRET='change-me-to-a-different-random-32-plus-char-value'/" "$ENV_FILE"
+migrate_env_file "$ENV_FILE" > "$TEST_DIR/out.txt"
+grep -q 'ergaenzt: DATA_ENCRYPTION_KEY (neu erzeugt)' "$TEST_DIR/out.txt" || fail "Platzhalter wurde abgeleitet"
+[[ "$(value_of "$ENV_FILE" DATA_ENCRYPTION_KEY)" =~ ^[A-Za-z0-9_-]{43}=$ ]] || fail "DATA_ENCRYPTION_KEY ist kein Fernet-Schlüssel"
+[[ "$(value_of "$ENV_FILE" CAMERA_SERIAL_KEY)" =~ ^[0-9a-f]{64}$ ]] || fail "CAMERA_SERIAL_KEY ist kein 64-stelliger Hex-Wert"
 
 # --- 7b. Test-Hosts behalten 'test' ----------------------------------------------------------
 fresh_env

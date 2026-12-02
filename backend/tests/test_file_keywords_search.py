@@ -344,6 +344,7 @@ def _analyze_photo_tables(db):
         db.execute(text(f"ANALYZE {table}"))  # sql-ok: feste Tabellennamen aus dem Test
 
 
+@pytest.mark.owner_setup(reason="ANALYZE der Testdaten nur als Eigentümerin (sonst Planung mit veralteter Statistik)")
 def test_search_with_keywords_and_synonyms_stays_fast_on_10k_photos(db, capsys):
     """10 000 Fotos mit Keywords: Suche (Plan + Bewertung, inkl. Synonymen und Tippfehler) bleibt
     weit unter einer Sekunde und nutzt den GIN-Index des Suchdokuments, keinen Volltabellen-Scan
@@ -366,6 +367,7 @@ def test_search_with_keywords_and_synonyms_stays_fast_on_10k_photos(db, capsys):
     assert max(timings.values()) < 1500
 
 
+@pytest.mark.owner_setup(reason="ANALYZE der Testdaten nur als Eigentümerin (sonst Planung mit veralteter Statistik)")
 def test_big_tenant_search_stays_fast_after_many_searches_in_small_tenants(db, capsys):
     """Regression (Integrationsrunde 1.5.1, 250-290 s statt 0.2 s): psycopg bereitet dieselbe
     Abfrage nach 5 Ausführungen auf einer Verbindung serverseitig vor, und Postgres nahm danach einen

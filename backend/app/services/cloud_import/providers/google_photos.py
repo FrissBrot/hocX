@@ -12,8 +12,9 @@ noch über eine Picker-Sitzung. Ablauf (alles serverseitig, die Tokens verlassen
 3. Download: ``baseUrl`` + ``=d`` (Originalbild mit Metadaten ausser Standort), **mit** Bearer-Token
    (Pflicht laut Google), nur an ``lhN.googleusercontent.com``. ``baseUrl`` gilt 60 Minuten: der
    Adapter liest sie bei Bedarf frisch aus der Sitzung (Zwischenspeicher je Prozess, 45 min).
-4. Videos (``VIDEO``) werden wie andere nicht unterstützte Formate im Bericht aufgeführt (E-5:
-   bestehende Grenzen, keine Videos in der Galerie).
+4. Videos (``VIDEO``, seit 1.10): Download mit ``=dv`` (Originalvideo), aber nur, wenn Google die
+   Verarbeitung abgeschlossen hat (``videoMetadata.processingStatus == READY``) - sonst steht das
+   Video als «noch nicht bereit» im Bericht.
 
 Die Sitzung lebt bis ``expireTime``; beim Ende des Imports widerruft ``revoke`` das Token (damit ist
 auch die Sitzung wertlos), eine ersetzte Sitzung löscht ``delete_session`` sofort.
@@ -49,7 +50,10 @@ MAX_REFRESH_PAGES = 600  # 60 000 Medien je Sitzung (Grenze pro Auftrag: 50 000 
 # Bild-Hosts von Google Fotos (baseUrl): lh3.googleusercontent.com usw.
 _IMAGE_HOST = re.compile(r"^lh[0-9]{1,2}\.googleusercontent\.com\Z")
 _DURATION = re.compile(r"^([0-9]{1,6})(\.[0-9]+)?s$")
-_MIME_SUFFIX = {"image/jpeg": ".jpg", "image/png": ".png", "image/heic": ".heic", "image/heif": ".heif", "image/gif": ".gif", "image/webp": ".webp"}
+_MIME_SUFFIX = {
+    "image/jpeg": ".jpg", "image/png": ".png", "image/heic": ".heic", "image/heif": ".heif", "image/gif": ".gif", "image/webp": ".webp",
+    "video/mp4": ".mp4", "video/quicktime": ".mov",
+}
 
 
 @dataclass(frozen=True)
@@ -252,6 +256,7 @@ class GooglePhotosProvider(GoogleProvider):
                 urls[item["id"]] = media_file["baseUrl"]
             created = _parse_time(item.get("createTime"))
             nodes.append(Node(
+                listing_code=_video_listing_code(item, media_file),
                 ref=f"item:{item['id']}", name=self._name(item, media_file), kind="file", item_id=item["id"],
                 drive_id=session_id, mime=media_file.get("mimeType") if isinstance(media_file.get("mimeType"), str) else None,
                 modified_at=created, taken_on=created.date() if created else None,
@@ -303,9 +308,19 @@ class GooglePhotosProvider(GoogleProvider):
         if not GOOGLE_ID.match(session_id) or not GOOGLE_ID.match(item.item_id or ""):
             raise ProviderError("bad_request", detail="ref")
         base = self._base_url(ctx, session_id, item.item_id)
-        # «=d»: Originalbytes mit Metadaten (Google entfernt den Standort); Bearer ist Pflicht
-        url = f"{base}=d"
+        # «=d»: Originalbytes mit Metadaten (Google entfernt den Standort), «=dv» das Originalvideo;
+        # Bearer ist Pflicht
+        url = f"{base}=dv" if (item.mime or "").startswith("video/") else f"{base}=d"
         return ctx.with_token(lambda token: ctx.client.download(url, bearer=token, dest=dest, max_bytes=max_bytes))
+
+
+def _video_listing_code(item: dict, media_file: dict) -> str | None:
+    """Videos erst importieren, wenn Google sie fertig verarbeitet hat (sonst «video_not_ready»)."""
+    if item.get("type") != "VIDEO":
+        return None
+    metadata = media_file.get("mediaFileMetadata") if isinstance(media_file.get("mediaFileMetadata"), dict) else {}
+    video = metadata.get("videoMetadata") if isinstance(metadata.get("videoMetadata"), dict) else {}
+    return None if video.get("processingStatus") == "READY" else "video_not_ready"
 
 
 register(GooglePhotosProvider())

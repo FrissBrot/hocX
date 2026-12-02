@@ -415,8 +415,11 @@ def test_photos_session_poll_listing_and_download_with_token(db, fake, monkeypat
     items = _items(db, job.id)
     assert set(items) == {
         "Google Fotos/IMG_2041.jpg", "Google Fotos/IMG_2042.jpg", "Google Fotos/mediaWald0001.jpg", "Google Fotos/VID_2043.mp4",
+        "Google Fotos/VID_2044.mp4",
     }
-    assert items["Google Fotos/VID_2043.mp4"].listing_code == "unsupported_format"
+    # Videos (1.10): importierbar, sobald Google sie fertig verarbeitet hat
+    assert items["Google Fotos/VID_2043.mp4"].kind == "video" and items["Google Fotos/VID_2043.mp4"].listing_code is None
+    assert items["Google Fotos/VID_2044.mp4"].listing_code == "video_not_ready"
     assert items["Google Fotos/IMG_2041.jpg"].provider_drive_id == session_id
 
     # baseUrl abgelaufen (anderer Prozess/60 min): der Adapter liest sie frisch aus der Sitzung
@@ -428,7 +431,10 @@ def test_photos_session_poll_listing_and_download_with_token(db, fake, monkeypat
     assert final.status == "done", final
     assert final.counts.get("imported") == 3, final.counts
     downloads = [r for r in fake.requests if r.host == "lh3.googleusercontent.com"]
-    assert len(downloads) == 3 and all(r.bearer and r.target.endswith("=d") for r in downloads)
+    assert len(downloads) == 4 and all(r.bearer for r in downloads)
+    assert sorted(r.target.rsplit("=", 1)[-1] for r in downloads) == ["d", "d", "d", "dv"]  # Video: Originalvideo
+    # Das Test-«Video» ist nur ein ftyp-Kopf: als nicht lesbar im Bericht, nicht importiert
+    assert _items(db, job.id)["Google Fotos/VID_2043.mp4"].result_code == "unsupported_format"
 
 
 def test_photos_bearer_only_to_image_hosts(fake):
@@ -523,7 +529,7 @@ def test_export_links_only_on_export_paths_and_base_url_refresh_is_single_flight
         thread.join()
     assert not errors
     pages = len([r for r in fake.requests if r.path == "/v1/mediaItems"]) - before
-    assert pages == 2  # 4 Medien, 2 je Seite: genau ein Durchgang
+    assert pages == 3  # 5 Medien, 2 je Seite: genau ein Durchgang
 
 
 # --- Picker auf eigener Origin (Security-Review 1.6, N3) ---------------------------------------

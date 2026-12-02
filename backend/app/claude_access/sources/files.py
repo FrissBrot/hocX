@@ -1,0 +1,171 @@
+"""Dateien für den Claude-Zugriff (1.10, Plan 2.3/5; Entscheid 10).
+
+Grundlage ist die Dateiliste der App (``FileService.list_tenant_files`` mit ``exclude_images``: nur
+Dokumente, keine Fotos/Videos) mit dem gekürzten Benutzer - gleiche Reichweite («nur zugewiesene»
+Abgaben), gleiche Protokollregel, verschärft auf abgeschlossene Protokolle. Dazu die Filter der
+Verbindung (Quellen, Tags, Zeitraum, Einzelauswahl).
+
+Nie dabei:
+- Protokoll-PDF-Exporte (Quelle ``protocol_export``, enthalten je nach Sicht Bussen/Kontostände),
+- Dateien aus Cloud-Importen (Google, Microsoft, Dropbox, WebDAV - Datenschutzerklärung, Plan 0.3),
+- Dateien, die der Virenscan nicht freigegeben hat,
+- Originaldateien als Binärdaten: Claude bekommt nur den extrahierten Text (Plan 5).
+"""
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+from datetime import date
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.claude_access.config_schema import effective_file_sources
+from app.claude_access.constants import FILE_SOURCES
+from app.claude_access.policy import NotFound, Principal, ToolDenied, register_verifier
+from app.models import Document, DocumentExtraction, DocumentFile, StoredFile
+from app.repositories.connector_scope import ConnectorPhotoScope
+
+
+@dataclass(frozen=True)
+class SearchArgs:
+    query: str | None = None
+    tags: tuple[str, ...] = ()
+    source: str | None = None
+    date_from: date | None = None
+    date_to: date | None = None
+
+
+def _file_service():
+    from app.services.file_service import FileService
+
+    return FileService()
+
+
+def _base_filters(db: Session, user) -> dict:
+    from app.claude_access.sources.photos import protocol_scope_for_user
+    from app.services import context_visibility_service
+
+    return {
+        "exclude_images": True,
+        "readable_assignment_ids": context_visibility_service.readable_assignment_ids(db, user),
+        "protocol_scope": protocol_scope_for_user(db, user),
+    }
+
+
+def _filters(db: Session, principal: Principal, args: SearchArgs) -> dict | None:
+    files = principal.config.files
+    if files is None or principal.area_denial("files") is not None:
+        return None
+    sources = effective_file_sources(files)
+    if args.source is not None:
+        if args.source not in sources:
+            return None
+        sources = (args.source,)
+    from app.claude_access.sources.submissions import scope_for_sources
+
+    sources, assignment_ids = scope_for_sources(db, principal, tuple(sources))
+    if not sources:
+        return None
+    froms = [value for value in (files.date_from, args.date_from) if value is not None]
+    tos = [value for value in (files.date_to, args.date_to) if value is not None]
+    date_from, date_to = (max(froms) if froms else None), (min(tos) if tos else None)
+    if date_from and date_to and date_from > date_to:
+        return None
+    return {
+        **_base_filters(db, principal.user),
+        "tags": list(args.tags) or None,
+        "date_from": date_from,
+        "date_to": date_to,
+        "connector_scope": ConnectorPhotoScope(sources=sources, tags_any=tuple(files.tags_any), file_ids=tuple(files.file_ids),
+                                               submission_assignment_ids=assignment_ids),
+    }
+
+
+def search(db: Session, principal: Principal, args: SearchArgs, *, offset: int, limit: int) -> list:
+    filters = _filters(db, principal, args)
+    if filters is None:
+        return []
+    return _file_service().list_tenant_files(
+        db, principal.tenant_id, skip=offset, limit=limit, search=args.query, sort_by="created_at", sort_dir="desc", **filters,
+    )
+
+
+def count(db: Session, principal: Principal) -> int:
+    from app.repositories.file_repository import StoredFileRepository
+
+    filters = _filters(db, principal, SearchArgs())
+    if filters is None:
+        return 0
+    return StoredFileRepository().count_tenant_files(db, principal.tenant_id, **filters)
+
+
+def verify(db: Session, principal: Principal, ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    filters = _filters(db, principal, SearchArgs())
+    if filters is None or not ids:
+        return set()
+    unique = list(dict.fromkeys(ids))
+    items = _file_service().list_tenant_files(db, principal.tenant_id, skip=0, limit=len(unique), file_ids=unique, **filters)
+    return {item.id for item in items}
+
+
+register_verifier("files", verify)
+
+
+def all_selectable(db: Session, user, file_ids: list[uuid.UUID]) -> bool:
+    """Beim Speichern: jede einzeln gewählte Datei ist ein für den gekürzten Benutzer lesbares
+    Dokument einer wählbaren Quelle (kein Existenz-Orakel für fremde IDs, Security-Review 1.8 N4)."""
+    unique = list(dict.fromkeys(file_ids))
+    items = _file_service().list_tenant_files(
+        db, user.current_tenant_id, skip=0, limit=len(unique), file_ids=unique, **_base_filters(db, user),
+        connector_scope=ConnectorPhotoScope(sources=FILE_SOURCES),
+    )
+    return {item.id for item in items} == set(unique)
+
+
+def get_file(db: Session, principal: Principal, file_id: uuid.UUID) -> StoredFile:
+    if file_id not in verify(db, principal, [file_id]):
+        raise NotFound()
+    stored_file = db.scalar(select(StoredFile).where(StoredFile.public_id == file_id, StoredFile.tenant_id == principal.tenant_id))
+    if stored_file is None:
+        raise NotFound()
+    if stored_file.scan_status != "clean":
+        raise NotFound()
+    return stored_file
+
+
+@dataclass(frozen=True)
+class FileText:
+    status: str  # "ok" | "no_text" | "processing" | "ocr_required" | "unsupported" | "failed"
+    text: str | None = None
+    total_chars: int = 0
+    ocr_applied: bool = False
+
+
+def text_of(db: Session, principal: Principal, stored_file: StoredFile) -> FileText:
+    """Extrahierter Text der aktuellen Dokumentversion, deren Original diese Datei ist."""
+    row = db.execute(
+        select(DocumentFile.document_version_id)
+        .select_from(DocumentFile)
+        .join(Document, Document.current_version_id == DocumentFile.document_version_id)
+        .where(DocumentFile.stored_file_id == stored_file.id)
+        .where(DocumentFile.role == "original", Document.tenant_id == principal.tenant_id, Document.source_kind == "upload")
+        .limit(1)
+    ).first()
+    if row is None:
+        return FileText(status="no_text")
+    extraction = db.scalar(select(DocumentExtraction).where(DocumentExtraction.document_version_id == row.document_version_id))
+    if extraction is None:
+        return FileText(status="processing")
+    if extraction.plain_text is None:
+        status = extraction.status if extraction.status in ("ocr_required", "unsupported", "failed") else "no_text"
+        return FileText(status=status)
+    text = extraction.plain_text
+    return FileText(status="ok", text=text, total_chars=len(text), ocr_applied=bool(extraction.ocr_applied))
+
+
+def ensure_text_allowed(stored_file: StoredFile) -> None:
+    """Nur Dokumente (keine Bilder/Videos) - Bilder laufen über den Bereich Fotos."""
+    mime = stored_file.mime_type or ""
+    if mime.startswith("image/") or mime.startswith("video/"):
+        raise ToolDenied("not_found", NotFound.MESSAGE)

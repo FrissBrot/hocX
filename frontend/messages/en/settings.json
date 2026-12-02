@@ -38,7 +38,7 @@
         },
         "security_logins": {
           "label": "Sign-in from a new device",
-          "hint": "When someone signs in to your account on a device we don't know yet."
+          "hint": "When someone signs in to your account on a device we don't know yet, or enters a wrong code there several times after the correct password (at most once a week)."
         },
         "imports": {
           "label": "File import",
@@ -47,6 +47,14 @@
         "integrations": {
           "label": "External sources",
           "hint": "When an eCamp connection with a stored password was paused (for example because the password was changed). Only for people who may manage external sources."
+        },
+        "claude_access": {
+          "label": "Claude access (administration)",
+          "hint": "When a connection to Claude reaches a daily limit. Only for people who manage the club settings."
+        },
+        "platform_announcements": {
+          "label": "Messages from the operator",
+          "hint": "Notices from the hocX operator to administrators, e.g. about maintenance or changes. Only for people who manage the organisation's settings."
         },
         "setup_reminders": {
           "label": "Setup reminders",
@@ -167,18 +175,21 @@
       "profile": "Details, language, appearance",
       "notifications": "Which emails you receive",
       "security": "Password, MFA, devices",
+      "connections": "Calendars, reminders, Claude",
       "data": "Export of your data",
       "mailOff": "Email delivery not set up"
     },
     "docs": {
       "account": "Help with your account",
       "notifications": "More about email notifications",
-      "security": "More about password and second factor"
+      "security": "More about password and second factor",
+      "connections": "More about connections"
     },
     "descriptions": {
       "profile": "Who you are in hocX, which language you use and how hocX looks for you.",
       "notifications": "Which emails you receive from your organisation. We deliberately send few: new tasks in a digest and one reminder before and one after each task is due.",
       "security": "Password, second factor and the devices you are logged in on.",
+      "connections": "Here you see everything outside hocX that accesses data with your account – calendar subscriptions, devices with Apple Reminders and Claude. For each entry: which data, when it was last fetched, and what you can do.",
       "data": "Download all data hocX has stored about you – as a password-protected ZIP file with an Excel spreadsheet and a machine-readable JSON file."
     },
     "savedAuto": "Saved automatically",
@@ -204,7 +215,26 @@
       "appearanceTitle": "Appearance",
       "appearanceDescription": "On this device only.",
       "appearanceHelp": "“Automatic” follows your device setting.",
-      "appearanceSaved": "Saved automatically"
+      "appearanceSaved": "Saved automatically",
+      "loginEmail": {
+        "title": "Login email",
+        "description": "You sign in and receive notifications with this address.",
+        "help": "A new address only takes effect once you confirm the link in the email sent to it.",
+        "mailOff": "Email sending is not set up. Ask your organisation to change your address.",
+        "pending": "Pending: {email} – confirm the link in the email sent to this address (valid until {expires}).",
+        "pendingQueued": "Pending: {email} – the confirmation link is being sent.",
+        "cancel": "Cancel change",
+        "change": "Change",
+        "modalTitle": "Change login email",
+        "modalDescription": "Until you confirm, you keep signing in with {email}.",
+        "newEmail": "New email address",
+        "modalHelp": "You will receive a link at the new address (valid for 24 hours).",
+        "close": "Cancel",
+        "submit": "Send link",
+        "sentToast": "Confirmation link sent to {email}.",
+        "cancelledToast": "Change cancelled",
+        "failed": "The change could not be started."
+      }
     },
     "language": {
       "title": "Choose language",
@@ -250,6 +280,27 @@
       "deleteTitle": "Delete account",
       "deleteText": "Your account belongs to {tenant}. If you want it deleted, contact the administrators of your organisation.",
       "deleteTextNoTenant": "If you want your account deleted, contact the administrators of your organisation."
+    }
+  },
+  "legalNotice": {
+    "dpa": {
+      "title": "New version {version} of the data processing agreement",
+      "intro": "The operator of hocX has published version {version} of the data processing agreement (valid from {date}). As an administrator of {tenant}, you can review and accept it.",
+      "previous": "Until it is accepted, the accepted version {version} remains in force for your organisation.",
+      "noPrevious": "Your organisation has not accepted any version yet.",
+      "noLock": "Nothing is locked. This notice will appear again until the version has been accepted.",
+      "later": "Later",
+      "review": "Review and accept",
+      "changes": "What's new?"
+    },
+    "subprocessors": {
+      "title": "Change to the subprocessors",
+      "intro": "The operator of hocX is informing you of a change to the list of subprocessors. These are the service providers involved in processing the data of {tenant}.",
+      "effective": "The change applies from {date}.",
+      "messageLabel": "Notice from the operator",
+      "hint": "If you have objections, contact the operator. This notice is shown only once.",
+      "view": "View list",
+      "acknowledge": "Acknowledged"
     }
   }
 }

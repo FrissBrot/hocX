@@ -17,9 +17,13 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Tabs } from "@/components/ui/tabs";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
+import { BulkActionBar, BulkResultList, SelectPageCheckbox, SelectRowCheckbox, useRowSelection } from "@/components/admin/bulk-selection";
+import { stepUpFetch } from "@/lib/admin-step-up";
 import { adminDownload } from "@/lib/admin/download";
+import { apiErrorCode } from "@/lib/api/error-message";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatDate, formatPercentNumber, formatRappen, toIntlLocale } from "@/lib/utils/format";
+import type { BulkResult, ChargeReminderPreview } from "@/types/api";
 import type {
   CashflowCost,
   CashflowCostStatus,
@@ -383,6 +387,64 @@ function ChargesTab({ t, onChanged }: { t: TFunc; onChanged: () => Promise<void>
   const [page, setPage] = useState<TenantChargePage | null>(null);
   const [detail, setDetail] = useState<TenantCharge | null>(null);
   const latest = useLatest({ t, showToast });
+  const confirm = useConfirm();
+  const tBulk = useTranslations("admin.bulk");
+  // Sammelaktion (1.10): bezahlt/erlassen für mehrere Forderungen, eine Passkey-Bestätigung
+  const selection = useRowSelection();
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkResult, setBulkResult] = useState<BulkResult | null>(null);
+
+  async function bulkUpdate(status: "paid" | "waived") {
+    const ok = await confirm({
+      title: t(`charges.bulk.${status}Title`),
+      message: t(`charges.bulk.${status}Confirm`, { count: selection.count }),
+      confirmLabel: t(`charges.bulk.${status}`),
+    });
+    if (!ok) return;
+    setBulkBusy(true);
+    try {
+      const result = await stepUpFetch<BulkResult>("charge-bulk", "/api/admin/cashflow/charges/bulk", {
+        method: "POST",
+        body: JSON.stringify({ charge_ids: selection.ids, status }),
+      });
+      showToast(t("charges.bulk.done", { count: result.succeeded }), result.failed ? "info" : "success");
+      setBulkResult(result.failed ? result : null);
+      selection.clear();
+      await Promise.all([load(), onChanged()]);
+    } catch (error) {
+      showToast(errorText(error, t("toast.failed")), "error");
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  // Mahnung (1.10): Vorschau (Stufe, Empfänger), Bestätigung, Versand an die Vereins-Admins
+  async function remind(charge: TenantCharge) {
+    let preview: ChargeReminderPreview;
+    try {
+      preview = await browserApiFetch<ChargeReminderPreview>(`/api/admin/cashflow/charges/${charge.id}/reminder/preview`, { method: "POST" });
+    } catch (error) {
+      const code = apiErrorCode(error);
+      showToast(code && t.has(`charges.reminder.errors.${code}`) ? t(`charges.reminder.errors.${code}`) : errorText(error, t("toast.failed")), "error");
+      return;
+    }
+    const ok = await confirm({
+      title: t(`charges.reminder.level${preview.level}`),
+      message: t("charges.reminder.confirm", {
+        tenant: preview.tenant_name, amount: formatRappen(preview.amount_rp, locale), count: preview.recipients, level: preview.level,
+      }),
+      confirmLabel: t("charges.reminder.send"),
+    });
+    if (!ok) return;
+    try {
+      await browserApiFetch(`/api/admin/cashflow/charges/${charge.id}/reminder`, { method: "POST" });
+      showToast(t("charges.reminder.sent", { count: preview.recipients }), "success");
+      await load();
+    } catch (error) {
+      const code = apiErrorCode(error);
+      showToast(code && t.has(`charges.reminder.errors.${code}`) ? t(`charges.reminder.errors.${code}`) : errorText(error, t("toast.failed")), "error");
+    }
+  }
 
   const load = useCallback(async () => {
     const params = new URLSearchParams({ offset: String(offset), limit: String(CHARGE_PAGE_SIZE) });
@@ -459,11 +521,17 @@ function ChargesTab({ t, onChanged }: { t: TFunc; onChanged: () => Promise<void>
           aria-label={t("charges.search")}
         />
       </div>
+      <BulkActionBar selection={selection}>
+        <button type="button" className="button-secondary" disabled={bulkBusy} onClick={() => void bulkUpdate("paid")}>{t("charges.bulk.paid")}</button>
+        <button type="button" className="button-secondary" disabled={bulkBusy} onClick={() => void bulkUpdate("waived")}>{t("charges.bulk.waived")}</button>
+      </BulkActionBar>
+      {bulkResult ? <BulkResultList items={bulkResult.items} /> : null}
       {totals && filter !== "all" ? (
         <p className="muted cashflow-sum-line">{t("charges.sum", { amount: formatRappen(totals[filter].amount_rp, locale), count: totals[filter].count })}</p>
       ) : null}
       <DataTable
         columns={[
+          { key: "select", label: tBulk("selectPage"), header: <SelectPageCheckbox pageIds={(page?.items ?? []).map((charge) => charge.id)} selection={selection} /> },
           { key: "tenant", label: t("charges.columns.tenant") },
           { key: "period", label: t("charges.columns.period") },
           { key: "amount", label: t("charges.columns.amount") },
@@ -478,8 +546,14 @@ function ChargesTab({ t, onChanged }: { t: TFunc; onChanged: () => Promise<void>
         {(page?.items ?? []).map((charge) => {
           const items: ActionMenuItem[] = [{ label: t("charges.actions.details"), onClick: () => setDetail(charge) }];
           if (charge.status !== "paid" && charge.tenant_id) items.push({ label: t("charges.actions.recalculate"), onClick: () => void recalculate(charge) });
+          if (charge.is_overdue && charge.tenant_id && (charge.reminder_level ?? 0) < 3) {
+            items.push({ label: t("charges.actions.remind"), onClick: () => void remind(charge) });
+          }
           return (
             <tr key={charge.id}>
+              <td className="admin-bulk-cell">
+                <SelectRowCheckbox id={charge.id} label={charge.tenant_name} selection={selection} />
+              </td>
               <td>
                 <button type="button" className="cashflow-link" onClick={() => setDetail(charge)}>
                   {charge.tenant_name}
@@ -503,6 +577,7 @@ function ChargesTab({ t, onChanged }: { t: TFunc; onChanged: () => Promise<void>
                 <span className="cashflow-status-cell">
                   <PillMenu value={charge.status} options={statusOptions} onChange={(status) => void update(charge, { status })} />
                   {charge.is_overdue ? <Badge variant="danger">{t("chargeStatus.overdue")}</Badge> : null}
+                  {charge.reminder_level ? <Badge variant="warning">{t("charges.reminder.badge", { level: charge.reminder_level })}</Badge> : null}
                 </span>
               </td>
               <td>{charge.paid_on ? formatDate(charge.paid_on) : <span className="muted">–</span>}</td>

@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 814 (Plattform-Admin: 202)
-- Mandanten-Routen mit Rechteprüfung: 508
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 104
+- Routen gesamt: 858 (Plattform-Admin: 231)
+- Mandanten-Routen mit Rechteprüfung: 516
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 111
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
-- Routen, die Dateiinhalt ausliefern: 32
+- Routen, die Dateiinhalt ausliefern: 34
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -46,10 +46,12 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | managed_documents.get_document_file | meetings.read |
 | `GET /api/dpa/{version_id}/document` | dpa.download_dpa_document | settings.manage |
 | `GET /api/files/trash/{file_id}/thumbnail` | files.get_trash_thumbnail | files.manage oder photos.manage |
+| `GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig` | caldav_connections.fetch_caldav_profile | Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit |
 | `GET /api/public/calendar/{token}.ics` | calendar_feeds.get_calendar_feed | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers/logos/{key}.png` | public_catalog.get_public_customer_logo | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/share/{token}/download` | public_share.download_public_share_all | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/download` | public_share.download_public_share_file | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
+| `GET /api/public/share/{token}/files/{file_id}/poster` | public_share.get_public_share_poster | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/thumbnail` | public_share.get_public_share_thumbnail | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/view` | public_share.view_public_share_file | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `POST /api/public/submission-access/download` | public_submission_access.download_submission_file | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
@@ -77,6 +79,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/admin/auth/mfa/passkey/verify` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
 | `GET /api/admin/auth/session` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
 | `POST /api/auth/account-link/complete` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `POST /api/auth/account-link/confirm` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/account-link/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `GET /api/auth/bridge` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/bridge` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
@@ -116,7 +119,9 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/cloud-import/oauth/{provider_key}/callback` | OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import) |
 | `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) |
 | `GET /api/fines/open-summary` | Summe der eigenen Bussen; alle nur mit reports.personal (im Rumpf, wie list_fines) |
+| `GET /api/public/caldav-profile` | nur 303 auf die öffentliche Seite /connections/apple-profile, liefert keine Daten |
 | `POST /api/public/caldav-profile` | Apple-Profil: Einmal-Ticket im POST-Body (10 min, einmalig) + Rate-Limit; Person frisch aufgelöst (meetings.read in caldav.connections._resolve_user) |
+| `GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig` | Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit |
 | `GET /api/public/calendar/{token}.ics` | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/count` | öffentlicher Preis-/Kundenkatalog der Website |
@@ -127,6 +132,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/public/share/{token}` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/download` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/download` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
+| `GET /api/public/share/{token}/files/{file_id}/poster` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/thumbnail` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/view` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `POST /api/public/submission-access/download` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
@@ -157,6 +163,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PATCH /api/users/me` | eigenes Konto |
 | `GET /api/users/me/devices` | eigene bekannte Geräte |
 | `DELETE /api/users/me/devices/{device_id}` | eigenes bekanntes Gerät vergessen, fremde ergeben 404 |
+| `DELETE /api/users/me/email-change` | eigene ausstehende Login-Adresse verwerfen |
+| `POST /api/users/me/email-change` | eigene Login-Adresse (Bestätigung per Link an die neue Adresse, Step-up) |
 | `GET /api/users/me/mfa` | eigene MFA |
 | `DELETE /api/users/me/mfa/factors/{factor_id}` | eigene MFA |
 | `POST /api/users/me/mfa/passkeys/complete` | eigene MFA |
@@ -168,6 +176,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PUT /api/users/me/notification-preferences` | eigene E-Mail-Benachrichtigungen |
 | `POST /api/users/me/password` | eigenes Passwort |
 | `POST /api/users/me/personal-data` | eigene Datenauskunft (rate-limitiert) |
+| `GET /api/users/me/security-activity` | eigene Sicherheitsaktivität (nur eigenes Konto) |
 | `GET /api/users/me/sessions` | eigene Sitzungen (Angemeldete Geräte) |
 | `POST /api/users/me/sessions/revoke-others` | eigene übrige Sitzungen beenden |
 | `DELETE /api/users/me/sessions/{session_id}` | eigene Sitzung beenden, fremde ergeben 404 |
@@ -197,6 +206,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/auth-security/accounts/{user_id}/revoke-sessions` | access.manage |
 | `GET /api/auth-security/activity` | security.read |
 | `POST /api/auth/account-link/complete` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `POST /api/auth/account-link/confirm` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/account-link/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `GET /api/auth/bridge` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/bridge` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
@@ -241,18 +251,18 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/capture-changes` | photos.manage |
 | `POST /api/capture-changes/{batch_id}/undo` | photos.manage |
 | `GET /api/clamav/status` | submissions.read |
-| `POST /api/claude-access/consent/approve` | meetings.read oder photos.read · Feature claude_access |
+| `POST /api/claude-access/consent/approve` | files.read oder meetings.read oder photos.read oder submissions.read · Feature claude_access |
 | `POST /api/claude-access/consent/deny` | Zustimmung ablehnen (gibt nichts frei); Rate-Limit |
 | `POST /api/claude-access/consent/inspect` | Zustimmungsseite: zeigt nur eigene vorbereitete Verbindungen; Rate-Limit |
 | `GET /api/claude-access/me` | eigener Zustand des Claude-Zugriffs (Freigaben, keine Vereinsdaten) |
 | `GET /api/claude-access/me/connections` | eigene Claude-Verbindungen |
-| `POST /api/claude-access/me/connections` | meetings.read oder photos.read · Feature claude_access |
-| `PATCH /api/claude-access/me/connections/{connection_id}` | meetings.read oder photos.read · Feature claude_access |
+| `POST /api/claude-access/me/connections` | files.read oder meetings.read oder photos.read oder submissions.read · Feature claude_access |
+| `PATCH /api/claude-access/me/connections/{connection_id}` | files.read oder meetings.read oder photos.read oder submissions.read · Feature claude_access |
 | `GET /api/claude-access/me/connections/{connection_id}/log` | Zugriffsprotokoll der eigenen Claude-Verbindung |
-| `POST /api/claude-access/me/connections/{connection_id}/prepare` | meetings.read oder photos.read · Feature claude_access |
+| `POST /api/claude-access/me/connections/{connection_id}/prepare` | files.read oder meetings.read oder photos.read oder submissions.read · Feature claude_access |
 | `POST /api/claude-access/me/connections/{connection_id}/revoke` | eigene Claude-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug) |
-| `GET /api/claude-access/me/options` | meetings.read oder photos.read |
-| `POST /api/claude-access/me/preview` | meetings.read oder photos.read · Feature claude_access |
+| `GET /api/claude-access/me/options` | files.read oder meetings.read oder photos.read oder submissions.read |
+| `POST /api/claude-access/me/preview` | files.read oder meetings.read oder photos.read oder submissions.read · Feature claude_access |
 | `GET /api/claude-access/tenant` | settings.manage |
 | `PUT /api/claude-access/tenant` | settings.manage · Feature claude_access |
 | `GET /api/claude-access/tenant/connections` | settings.manage |
@@ -452,7 +462,9 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/integrations/connections/upload` | integrations.manage |
 | `DELETE /api/integrations/connections/{connection_id}` | integrations.manage |
 | `PATCH /api/integrations/connections/{connection_id}` | integrations.manage |
+| `GET /api/integrations/connections/{connection_id}/runs` | integrations.manage |
 | `POST /api/integrations/connections/{connection_id}/sync` | integrations.manage |
+| `GET /api/integrations/connections/{connection_id}/upcoming` | integrations.manage, meetings.read |
 | `POST /api/integrations/connections/{connection_id}/upload` | integrations.manage |
 | `POST /api/integrations/ecamp3/camps` | integrations.manage |
 | `POST /api/integrations/openholidays/connections` | integrations.manage |
@@ -461,6 +473,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/integrations/openholidays/preview` | integrations.manage |
 | `GET /api/integrations/providers` | integrations.manage |
 | `PATCH /api/integrations/sources/{source_id}` | integrations.manage |
+| `GET /api/legal-notices` | settings.manage |
+| `POST /api/legal-notices/subprocessors/ack` | settings.manage |
 | `GET /api/list-entries` | meetings.edit |
 | `DELETE /api/list-entries/{list_entry_id}` | meetings.edit |
 | `PATCH /api/list-entries/{list_entry_id}` | meetings.edit |
@@ -487,6 +501,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |
 | `GET /api/participants/{participant_id}` | participants.read |
 | `PATCH /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |
+| `DELETE /api/participants/{participant_id}/email-change` | access.manage, participants.manage |
 | `DELETE /api/participants/{participant_id}/invite` | access.manage, participants.manage |
 | `POST /api/participants/{participant_id}/invite` | access.manage, participants.manage |
 | `POST /api/participants/{participant_id}/personal-data` | participants.export |
@@ -566,7 +581,9 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/protocols/{protocol_id}/template-changes/apply` | meetings.edit, templates.edit |
 | `GET /api/public-links` | settings.manage |
 | `GET /api/public-links/partner-history` | settings.manage |
+| `GET /api/public/caldav-profile` | nur 303 auf die öffentliche Seite /connections/apple-profile, liefert keine Daten |
 | `POST /api/public/caldav-profile` | Apple-Profil: Einmal-Ticket im POST-Body (10 min, einmalig) + Rate-Limit; Person frisch aufgelöst (meetings.read in caldav.connections._resolve_user) |
+| `GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig` | Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit |
 | `GET /api/public/calendar/{token}.ics` | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/count` | öffentlicher Preis-/Kundenkatalog der Website |
@@ -577,6 +594,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/public/share/{token}` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/download` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/download` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
+| `GET /api/public/share/{token}/files/{file_id}/poster` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/thumbnail` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/view` | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `POST /api/public/submission-access/download` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
@@ -665,17 +683,20 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PATCH /api/tag-config` | templates.manage |
 | `GET /api/task-packages` | templates.manage · Feature task_packages (lesen) |
 | `POST /api/task-packages` | templates.manage · Feature task_packages |
+| `GET /api/task-packages/event-tags` | templates.manage · Feature task_packages (lesen) |
 | `DELETE /api/task-packages/{package_id}` | templates.manage · Feature task_packages |
 | `GET /api/task-packages/{package_id}` | templates.manage · Feature task_packages (lesen) |
 | `PUT /api/task-packages/{package_id}` | templates.manage · Feature task_packages |
 | `POST /api/task-packages/{package_id}/cycles` | templates.manage · Feature task_packages |
 | `DELETE /api/task-packages/{package_id}/cycles/{package_cycle_id}` | templates.manage · Feature task_packages |
 | `PATCH /api/task-packages/{package_id}/cycles/{package_cycle_id}` | templates.manage · Feature task_packages |
+| `POST /api/task-packages/{package_id}/duplicate` | templates.manage · Feature task_packages |
 | `POST /api/task-packages/{package_id}/items` | templates.manage · Feature task_packages |
 | `POST /api/task-packages/{package_id}/items/reorder` | templates.manage · Feature task_packages |
 | `DELETE /api/task-packages/{package_id}/items/{item_id}` | templates.manage · Feature task_packages |
 | `PUT /api/task-packages/{package_id}/items/{item_id}` | templates.manage · Feature task_packages |
 | `GET /api/task-packages/{package_id}/preview` | templates.manage · Feature task_packages (lesen) |
+| `GET /api/task-packages/{package_id}/removal-impact` | templates.manage · Feature task_packages (lesen) |
 | `POST /api/task-packages/{package_id}/sync` | templates.manage · Feature task_packages |
 | `DELETE /api/template-elements/{template_element_id}` | templates.edit |
 | `PATCH /api/template-elements/{template_element_id}` | templates.edit |
@@ -763,6 +784,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PATCH /api/users/me` | eigenes Konto |
 | `GET /api/users/me/devices` | eigene bekannte Geräte |
 | `DELETE /api/users/me/devices/{device_id}` | eigenes bekanntes Gerät vergessen, fremde ergeben 404 |
+| `DELETE /api/users/me/email-change` | eigene ausstehende Login-Adresse verwerfen |
+| `POST /api/users/me/email-change` | eigene Login-Adresse (Bestätigung per Link an die neue Adresse, Step-up) |
 | `GET /api/users/me/mfa` | eigene MFA |
 | `DELETE /api/users/me/mfa/factors/{factor_id}` | eigene MFA |
 | `POST /api/users/me/mfa/passkeys/complete` | eigene MFA |
@@ -774,6 +797,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PUT /api/users/me/notification-preferences` | eigene E-Mail-Benachrichtigungen |
 | `POST /api/users/me/password` | eigenes Passwort |
 | `POST /api/users/me/personal-data` | eigene Datenauskunft (rate-limitiert) |
+| `GET /api/users/me/security-activity` | eigene Sicherheitsaktivität (nur eigenes Konto) |
 | `GET /api/users/me/sessions` | eigene Sitzungen (Angemeldete Geräte) |
 | `POST /api/users/me/sessions/revoke-others` | eigene übrige Sitzungen beenden |
 | `DELETE /api/users/me/sessions/{session_id}` | eigene Sitzung beenden, fremde ergeben 404 |
