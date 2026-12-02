@@ -13,6 +13,7 @@ from app.main import app
 pytestmark = pytest.mark.admin_gate
 
 ADMIN_DOMAIN = "admin.hocx.example"
+_REAL_GETADDRINFO = __import__("socket").getaddrinfo
 PUBLIC_CONFIG = "/api/admin/auth/health"
 
 
@@ -93,6 +94,7 @@ def release_network(gate_secret, monkeypatch) -> str:
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (RELEASE_ADDRESSES[name], 0))]
 
     monkeypatch.setattr(client_ip, "_hosts_cache", {})
+    monkeypatch.setattr(client_ip, "_strict_cache", {})
     monkeypatch.setattr(client_ip.socket, "getaddrinfo", fake_getaddrinfo)
     monkeypatch.setattr(admin_gate.settings, "trusted_proxy_hosts", "traefik")
     monkeypatch.setattr(admin_gate.settings, "admin_frontend_hosts", "admin-frontend")
@@ -148,6 +150,47 @@ def test_old_env_workaround_keeps_working(release_network, monkeypatch):
     """Workaround auf Prod (TRUSTED_PROXY_HOSTS=traefik,admin-frontend) bleibt harmlos gültig."""
     monkeypatch.setattr(admin_gate.settings, "trusted_proxy_hosts", "traefik,admin-frontend")
     assert _forwarded_call(release_network, RELEASE_ADDRESSES["admin-frontend"]) == 200
+
+
+def test_admin_frontend_hosts_fail_closed_when_dns_fails(release_network, monkeypatch):
+    """Security-Review 1.10.2: eine veraltete Adresse des Admin-Frontends gilt nach gescheiterter
+    Auflösung höchstens STRICT_STALE_SECONDS, danach niemand (die IP kann neu vergeben sein)."""
+    import socket
+
+    from app.core import client_ip
+
+    import types
+
+    clock = [1000.0]
+    # Nur die Uhr von client_ip, nicht das globale time-Modul (Connection-Pool)
+    monkeypatch.setattr(client_ip, "time", types.SimpleNamespace(monotonic=lambda: clock[0]))
+    assert _forwarded_call(release_network, RELEASE_ADDRESSES["admin-frontend"]) == 200
+
+    real_getaddrinfo = _REAL_GETADDRINFO
+
+    def dns_down(name, *args, **kwargs):
+        # Nur die Compose-Namen fallen aus; die Test-Datenbank bleibt erreichbar
+        if name in RELEASE_ADDRESSES:
+            raise socket.gaierror(socket.EAI_AGAIN, "down")
+        return real_getaddrinfo(name, *args, **kwargs)
+
+    monkeypatch.setattr(client_ip.socket, "getaddrinfo", dns_down)
+    # Innerhalb der Frist: letzter Stand
+    clock[0] += client_ip.HOSTS_TTL_SECONDS + 1
+    assert _forwarded_call(release_network, RELEASE_ADDRESSES["admin-frontend"]) == 200
+    # Nach der Frist: fail closed
+    clock[0] += client_ip.STRICT_STALE_SECONDS
+    assert _forwarded_call(release_network, RELEASE_ADDRESSES["admin-frontend"]) == 404
+    # Traefik (Client-IP-Regel) behält den letzten Stand weiterhin
+    assert client_ip._is_trusted(RELEASE_ADDRESSES["traefik"])
+
+
+def test_admin_frontend_hosts_never_resolved_trust_nobody(release_network, monkeypatch):
+    from app.core import client_ip
+
+    monkeypatch.setattr(admin_gate.settings, "admin_frontend_hosts", "gibt-es-nicht")
+    assert not client_ip.address_in_hosts(RELEASE_ADDRESSES["admin-frontend"], "gibt-es-nicht")
+    assert _forwarded_call(release_network, RELEASE_ADDRESSES["admin-frontend"]) == 404
 
 
 def test_admin_frontend_is_not_trusted_for_client_ip(release_network):

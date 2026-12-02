@@ -195,15 +195,20 @@ def ensure_traefik_dynamic_config() -> None:
         with system_session("startup:traefik_config") as db:
             traefik_config_service.regenerate(db)
     except PermissionError as exc:
-        # 1.10.2 (Prod-Vorfall): gehört tenant-domains.yml nicht mehr uid 5000 (z. B. nach einem
+        # 1.10.2 (Prod-Vorfall): gehört tenant-domains.yml nicht mehr dem Backend (z. B. nach einem
         # versehentlichen Start mit der Dev-Compose), verbietet das Sticky-Verzeichnis (3770) das
-        # Ersetzen. Bisher brach dann der ganze Start ab. Die bestehende Datei bleibt gültig
-        # (Traefik routet weiter nach ihr; sie stammt vom letzten erfolgreichen Lauf), der Abgleich
-        # beim Start ist nur eine Drift-Korrektur. Domain-Änderungen scheitern weiterhin sichtbar,
-        # bis scripts/deploy.sh die Rechte repariert. Andere Fehler brechen den Start weiter ab.
+        # Ersetzen. Bisher brach dann der ganze Start ab. Jetzt startet das Backend weiter, aber:
+        # Traefik routet nach einer Datei, deren Inhalt NICHT vom Backend stammen muss (ein fremder
+        # Prozess kann sie geschrieben haben) und die bei Domain-Änderungen nicht nachgeführt wird.
+        # Deshalb ist der Systemstatus «Routing-Datei» (traefik_routing) kritisch und löst einen
+        # Alarm aus, bis scripts/deploy.sh Besitz und Rechte repariert. Andere Fehler brechen den
+        # Start weiter ab.
+        info = traefik_config_service.routing_file_info()
         message = (
-            f"Traefik-Datei für Mandanten-Domains nicht schreibbar ({exc}). Start mit dem bestehenden Stand; "
-            "scripts/deploy.sh erneut ausführen (repariert Besitz und Rechte von infra/traefik/dynamic, RUNBOOK «Netze»)."
+            f"Traefik-Datei für Mandanten-Domains nicht schreibbar ({exc}); Besitzer uid {info['owner']} "
+            f"(Backend uid {info['own_uid']}), zuletzt geändert vor {info['age_minutes']} Minuten. Traefik nutzt den "
+            "veralteten Stand, Systemstatus «Routing-Datei» ist kritisch. scripts/deploy.sh erneut ausführen "
+            "(repariert Besitz und Rechte von infra/traefik/dynamic)."
         )
         logging.getLogger(__name__).error(message)
         from app.core.error_log import record_system_error

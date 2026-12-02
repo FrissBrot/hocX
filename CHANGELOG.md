@@ -13,8 +13,9 @@ Installationen aktualisieren können.
 - **Admin-Konsole nach dem Update von 1.9.0:** Seit 1.9.1 nahm das Admin-Gate die Sitzungsprüfung des
   Admin-Frontends nicht mehr an, jede Konsolen-Seite zeigte nach der Anmeldung nur «Verbindung
   unterbrochen». Neu gilt die Einstellung `ADMIN_FRONTEND_HOSTS` (Standard `admin-frontend`, nichts zu
-  tun). Ein Workaround `TRUSTED_PROXY_HOSTS=traefik,admin-frontend` in `.env` ist harmlos, kann aber
-  entfernt werden (er lässt das Admin-Frontend zusätzlich als Proxy für die Client-IP gelten).
+  tun). Einen Workaround `TRUSTED_PROXY_HOSTS=traefik,admin-frontend` in `.env` bitte entfernen: er
+  lässt das Admin-Frontend zusätzlich als Proxy für die Client-IP gelten. Der Deploy warnt davor und
+  nennt den Befehl zum Bereinigen.
 - Meldet der Deploy «Spuren der Dev-Compose» (`backend/storage`, `backend/storage-local`,
   `backend/abgabebox-storage`, `backend/traefik_dynamic`), wurde auf dem Server ein Dev-Stack
   gestartet: die genannten Ordner als root entfernen und produktiv nur `scripts/deploy.sh` verwenden.
@@ -29,8 +30,9 @@ Installationen aktualisieren können.
   Anmeldung», die CI meldet sich in der Release-Topologie (Traefik, getrenntes Admin-Frontend) echt an.
 - **Backend-Start nach fremd geschriebener Traefik-Datei:** Gehört `infra/traefik/dynamic/tenant-domains.yml`
   nicht mehr dem Backend (z. B. nach einem versehentlichen Start mit der Dev-Compose), brach der Start
-  ab. Das Backend startet jetzt mit dem bestehenden Stand und meldet den Fehler im Fehlerprotokoll;
-  `scripts/deploy.sh` repariert Besitzer und Rechte und entfernt verwaiste Zwischendateien.
+  ab. Das Backend startet jetzt mit dem bestehenden Stand, meldet den Fehler im Fehlerprotokoll und
+  zeigt im Systemstatus die neue kritische Prüfung «Routing-Datei der Mandanten-Domains» (mit Alarm),
+  bis `scripts/deploy.sh` Besitzer und Rechte repariert und verwaiste Zwischendateien entfernt.
 
 ## [1.10.1] - 2026-12-02
 

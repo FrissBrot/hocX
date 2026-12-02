@@ -49,7 +49,7 @@
   },
   "adminSessionCheckFailed": {
     "title": "Admin-Sitzung konnte nicht geprüft werden",
-    "description": "Der Server ist erreichbar, hat die Prüfung der Admin-Sitzung aber abgelehnt. Meist liegt das an der Konfiguration des Admin-Zugangs (ADMIN_FRONTEND_HOSTS, siehe RUNBOOK «Netze»); Details stehen im Log des Admin-Frontends."
+    "description": "Der Server ist erreichbar, hat die Prüfung der Admin-Sitzung aber abgelehnt. Bitte die Betreiberin oder den Betreiber informieren; die Ursache steht im Server-Protokoll."
   },
   "pagination": {
     "range": "{from}–{to} von {total}"

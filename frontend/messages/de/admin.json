@@ -328,6 +328,11 @@
         "detail": "{state, select, unexpected {{unexpected, number} unbekannte Dateien: {names}} not_configured {Nicht eingerichtet} other {Nur bekannte Dateien}}",
         "problem": "Unbekannte Datei im Traefik-Dateiprovider"
       },
+      "traefik_routing": {
+        "title": "Routing-Datei der Mandanten-Domains",
+        "detail": "{state, select, foreign_owner {Gehört nicht dem Backend (uid {owner}), geändert vor {ageMinutes, number} Minuten – Traefik nutzt einen veralteten Stand} write_failed {Konnte nicht geschrieben werden – Traefik nutzt einen veralteten Stand} not_configured {Nicht eingerichtet} other {Aktuell}}",
+        "problem": "Routing-Datei veraltet"
+      },
       "alert_channel": {
         "title": "Alarmkanal",
         "detail": "{state, select, disabled {ntfy nicht eingerichtet – Alarme nur im Systemstatus} undelivered {{undelivered, number} Meldungen seit {oldestMinutes, number} Minuten nicht zugestellt} failing {Letzter Versand an ntfy gescheitert} other {ntfy stellt zu}} · {monitor, select, stale {Statusendpunkt seit {pollMinutes, number} Minuten nicht abgefragt} ok {Überwachung von aussen aktiv} other {Keine Überwachung von aussen}}",

@@ -49,7 +49,7 @@
   },
   "adminSessionCheckFailed": {
     "title": "Admin session could not be verified",
-    "description": "The server is reachable but rejected the admin session check. This is usually caused by the admin access configuration (ADMIN_FRONTEND_HOSTS, see RUNBOOK «Netze»); details are in the admin frontend log."
+    "description": "The server is reachable but rejected the admin session check. Please inform the operator; the cause is recorded in the server log."
   },
   "pagination": {
     "range": "{from}–{to} of {total}"

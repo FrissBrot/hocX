@@ -874,8 +874,30 @@ warn_dev_compose_traces() {
   return 0
 }
 
+# 1.10.2: Der Workaround aus 1.10.0/1.10.1 (TRUSTED_PROXY_HOSTS=traefik,admin-frontend) ist durch
+# ADMIN_FRONTEND_HOSTS überflüssig und lässt das Admin-Frontend weiter als Proxy für die Client-IP
+# (X-Forwarded-For) gelten - Ratelimits und Sperren liessen sich von dort mit gefälschter Adresse
+# umgehen. Nur Warnung mit dem Befehl zum Bereinigen, kein Abbruch.
+warn_admin_frontend_trusted_proxy() {
+  local proxies="${TRUSTED_PROXY_HOSTS-traefik}" admin_hosts="${ADMIN_FRONTEND_HOSTS-admin-frontend}" entry keep_list="" listed=""
+  for entry in $(tr ',' ' ' <<< "$proxies"); do
+    if [[ ",${admin_hosts// /}," == *",$entry,"* ]]; then
+      listed="$listed $entry"
+    else
+      keep_list="${keep_list:+$keep_list,}$entry"
+    fi
+  done
+  [ -n "$listed" ] || return 0
+  echo "WARNUNG: TRUSTED_PROXY_HOSTS enthält Admin-Frontends:$listed (Workaround aus 1.10.0/1.10.1)." >&2
+  echo "    Seit 1.10.2 übernimmt das ADMIN_FRONTEND_HOSTS; in TRUSTED_PROXY_HOSTS gilt das Admin-Frontend" >&2
+  echo "    zusätzlich als Proxy für die Client-IP. Entfernen und danach scripts/deploy.sh erneut ausführen:" >&2
+  echo "      sed -i 's/^TRUSTED_PROXY_HOSTS=.*/TRUSTED_PROXY_HOSTS=${keep_list}/' '$PROJECT_DIR/.env'" >&2
+  return 0
+}
+
 prepare_runtime_permissions() {
   warn_dev_compose_traces
+  warn_admin_frontend_trusted_proxy
   local storage_path="${HOCX_STORAGE_PATH:-./storage}"
   local path
 
@@ -936,6 +958,34 @@ traefik_dynamic_dir_ok() {
   ! find "$dir" -mindepth 1 -maxdepth 1 -name 'tenant-domains.yml.*.tmp' -mmin +10 -print -quit | grep -q .
 }
 
+# tenant-domains.yml gehört dem Backend (uid 5000), das im Verzeichnis schreiben kann. Zwischen einer
+# Prüfung und chown/chmod könnte es den Namen durch einen Symlink ersetzen (z. B. auf admin-gate.yml,
+# die danach dem Backend gehörte). Deshalb über einen Dateideskriptor ohne Symlink-Folgen
+# (O_NOFOLLOW, fchown/fchmod); ein Symlink an dieser Stelle wird entfernt (das Backend schreibt die
+# Datei beim Start neu). Argument: Verzeichnis. Auch von scripts/tests/test_deploy_guards.sh benutzt.
+# shellcheck disable=SC2016  # Python-Code
+TRAEFIK_ROUTING_FILE_FIX='
+import errno, os, stat, sys
+path = os.path.join(sys.argv[1], "tenant-domains.yml")
+try:
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+except FileNotFoundError:
+    sys.exit(0)
+except OSError as exc:
+    if exc.errno == errno.ELOOP:
+        os.unlink(path)
+        print("    tenant-domains.yml war ein Symlink - entfernt")
+        sys.exit(0)
+    raise
+try:
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        sys.exit("tenant-domains.yml ist keine normale Datei")
+    os.fchown(fd, 5000, 5001)
+    os.fchmod(fd, 0o660)
+finally:
+    os.close(fd)
+'
+
 prepare_traefik_dynamic_dir() {
   local dir="$PROJECT_DIR/infra/traefik/dynamic"
   if [ -L "$dir" ]; then
@@ -948,15 +998,16 @@ prepare_traefik_dynamic_dir() {
     return 0
   fi
   echo "    Haerte Berechtigungen: $dir"
+  # chgrp -R folgt keinen Symlinks (-P), -delete auch nicht; chmod 0640 nur auf Dateien, die das
+  # Backend nicht besitzt (tenant-domains.yml und .tmp ausgenommen, siehe TRAEFIK_ROUTING_FILE_FIX).
   docker run --rm --pull never --network none --user 0:0 \
     --cap-drop ALL --cap-add CHOWN --cap-add FOWNER --cap-add FSETID --cap-add DAC_OVERRIDE \
     --security-opt no-new-privileges:true --entrypoint sh \
     -v "$dir:/target" "$HOCX_BACKEND_IMAGE" \
-    -c 'chgrp -R 5001 /target && chmod 3770 /target \
-        && find /target -mindepth 1 -maxdepth 1 -name "tenant-domains.yml.*.tmp" -mmin +10 -type f -delete \
-        && find /target -mindepth 1 -maxdepth 1 -type f ! -name tenant-domains.yml -exec chmod 0640 {} + \
-        && find /target -mindepth 1 -maxdepth 1 -type f -name tenant-domains.yml -exec chown 5000:5001 {} + \
-        && find /target -mindepth 1 -maxdepth 1 -type f -name tenant-domains.yml -exec chmod 0660 {} +' || return 1
+    -c 'chgrp -R -P 5001 /target && chmod 3770 /target \
+        && find /target -mindepth 1 -maxdepth 1 -name "tenant-domains.yml.*.tmp" -mmin +10 \( -type f -o -type l \) -delete \
+        && find /target -mindepth 1 -maxdepth 1 -type f ! -name tenant-domains.yml ! -name "*.tmp" ! -user 5000 -exec chmod 0640 {} + \
+        && python3 -c "$1" /target' sh "$TRAEFIK_ROUTING_FILE_FIX" || return 1
   traefik_dynamic_dir_ok "$dir" || { echo "Berechtigungen von $dir konnten nicht gesetzt werden." >&2; return 1; }
 }
 

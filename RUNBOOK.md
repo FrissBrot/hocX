@@ -2878,13 +2878,17 @@ weiter. Das Backend nimmt diesen Host nur von Traefik (`TRUSTED_PROXY_HOSTS`) od
 Dienst dort (1.9.1 bis 1.10.1 ohne Workaround), zeigt jede Konsolen-Seite nach der Anmeldung nur die
 Fehlerseite. Der Deploy prüft das mit «Admin: Konsole ohne Anmeldung leitet zur Anmeldung»
 (`scripts/lib/traefik_checks.sh`). Ein Workaround `TRUSTED_PROXY_HOSTS=traefik,admin-frontend` in
-`.env` ist harmlos, aber überflüssig: er lässt zusätzlich das Admin-Frontend als Proxy für die
-Client-IP gelten und kann entfernt werden.
+`.env` ist überflüssig und lässt zusätzlich das Admin-Frontend als Proxy für die Client-IP gelten;
+`deploy.sh` warnt davor und nennt den Befehl zum Bereinigen. Fällt die Namensauflösung von
+`ADMIN_FRONTEND_HOSTS` aus, gilt die letzte Adresse höchstens 60 s, danach niemand (fail closed;
+anders als `TRUSTED_PROXY_HOSTS`, das den letzten Stand behält).
 
 **`tenant-domains.yml` mit falschem Besitzer** (1.10.2): Die Datei muss uid 5000 (Backend) gehören,
 sonst darf das Backend sie im Sticky-Verzeichnis (3770) nicht ersetzen. Typische Ursache: ein auf dem
 Server mit der Dev-Compose gestartetes Backend (der Deploy warnt dann vor «Spuren der Dev-Compose»).
 Das Backend startet trotzdem mit dem bestehenden Stand und meldet den Fehler im Fehlerprotokoll;
+`/admin/system` zeigt «Routing-Datei der Mandanten-Domains» kritisch (ntfy-Alarm «Routing-Datei
+veraltet»), solange die Datei nicht dem Backend gehört oder das Schreiben scheiterte;
 Domain-Änderungen scheitern, bis `scripts/deploy.sh` Besitzer und Rechte repariert und verwaiste
 `tenant-domains.yml.*.tmp` (älter als 10 Minuten) entfernt.
 

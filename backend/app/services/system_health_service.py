@@ -717,6 +717,32 @@ def _check_parser_network(db: Session) -> HealthCheckRead:
     )
 
 
+def _check_traefik_routing() -> HealthCheckRead:
+    """Routing-Datei der Mandanten-Domains (tenant-domains.yml, 1.10.2): kritisch, wenn sie nicht dem
+    Backend gehört (dann kann es sie nicht ersetzen und ein fremder Prozess hat sie geschrieben), ein
+    Symlink ist oder das letzte Schreiben in diesem Prozess scheiterte - Traefik routet dann nach einem
+    veralteten Stand. Ohne Verzeichnis (Entwicklung ohne Dateiprovider): nicht eingerichtet."""
+    import os
+
+    from app.services import traefik_config_service
+
+    directory = settings.traefik_dynamic_config_dir
+    if not directory or not os.path.isdir(directory):
+        return HealthCheckRead(key="traefik_routing", status="unknown", params={"state": "not_configured", "owner": "", "ageMinutes": 0})
+    info = traefik_config_service.routing_file_info(directory)
+    if info["exists"] and (info["symlink"] or info["owner"] != info["own_uid"]):
+        state = "foreign_owner"
+    elif traefik_config_service.last_write_error() is not None:
+        state = "write_failed"
+    else:
+        state = "ok"
+    return HealthCheckRead(
+        key="traefik_routing",
+        status="ok" if state == "ok" else "critical",
+        params={"state": state, "owner": "" if info["owner"] is None else str(info["owner"]), "ageMinutes": info["age_minutes"] or 0},
+    )
+
+
 # Versionierte Dateien in infra/traefik/dynamic (scripts/tests/test_release_config.sh vergleicht mit
 # git ls-files) und die beiden generierten (tenant-domains.yml: Backend, admin-gate.yml: deploy.sh).
 TRAEFIK_KNOWN_DYNAMIC_FILES = frozenset({"admin-isolation.yml", "maintenance.yml", "security.yml", "tenant-domains.yml", "admin-gate.yml"})
@@ -1306,6 +1332,7 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("geoip", _check_geoip, failure_status="unknown", db=db)
     checks += _run_check("parser_network", lambda: _check_parser_network(db), failure_status="unknown", db=db)
     checks += _run_check("traefik_files", _check_traefik_files, failure_status="unknown", db=db)
+    checks += _run_check("traefik_routing", _check_traefik_routing, failure_status="unknown", db=db)
     checks += _run_check("photo_queue", lambda: _check_photo_queue(db, now), failure_status="unknown", db=db)
     checks += _run_check("document_queue", lambda: _check_document_queue(db, now), failure_status="unknown", db=db)
     checks += _run_check("render_queue", lambda: _check_render_queue(db, now), failure_status="unknown", db=db)

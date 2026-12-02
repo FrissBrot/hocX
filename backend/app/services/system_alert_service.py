@@ -75,6 +75,7 @@ _CHECK_TITLES_DE = {
     "geoip": "Länder-Geolocation",
     "parser_network": "Netz der Parser-Worker",
     "traefik_files": "Traefik-Konfigurationsdateien",
+    "traefik_routing": "Routing-Datei der Mandanten-Domains",
     "photo_queue": "Bildanalyse-Warteschlange",
     "document_queue": "Dokumentverarbeitung",
     "runtime": "Auslastung der Dienstprozesse",
@@ -118,6 +119,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "geoip": "Länder-Geolocation gestört",
     "parser_network": "Parser-Worker erreichen das externe S3 nicht",
     "traefik_files": "Unbekannte Datei im Traefik-Dateiprovider",
+    "traefik_routing": "Routing-Datei veraltet",
     "photo_queue": "Bildanalyse-Warteschlange staut sich",
     "document_queue": "Dokumentverarbeitung staut sich oder scheitert",
     "runtime": "Dienstprozesse blockiert oder ausgelastet",
@@ -240,6 +242,12 @@ def _check_message(check) -> str:
             return (
                 f"Unbekannte Dateien in infra/traefik/dynamic: {check.params.get('names')} - Herkunft prüfen (Backend kompromittiert?), "
                 "Datei entfernen oder als TRAEFIK_HOST_DYNAMIC_FILES freigeben (RUNBOOK «Netze»)."
+            )
+        case "traefik_routing":
+            return (
+                f"infra/traefik/dynamic/tenant-domains.yml ist veraltet ({check.params.get('state')}, Besitzer uid "
+                f"{check.params.get('owner')}, geändert vor {check.params.get('ageMinutes')} Minuten): Traefik routet die "
+                "Mandanten-Domains nach einem Stand, der nicht vom Backend stammen muss - scripts/deploy.sh ausführen."
             )
         case "orphaned_files":
             return f"{params.get('count')} Dateien gehören zu nichts mehr (älter als 1 Tag) - Löschpfad prüfen, Bereinigung im Adminportal (Mandant → Bereinigen)."

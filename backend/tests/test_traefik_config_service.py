@@ -425,8 +425,10 @@ def test_failed_replace_leaves_no_tmp_file_and_keeps_existing_file(db, monkeypat
         raise PermissionError(1, "Operation not permitted")
 
     monkeypatch.setattr(traefik_config_service.os, "replace", denied)
+    monkeypatch.setattr(traefik_config_service, "_last_write_error", None)
     with pytest.raises(PermissionError):
         traefik_config_service.regenerate(db)
+    assert traefik_config_service.last_write_error() is not None
     assert sorted(p.name for p in tmp_path.iterdir()) == ["tenant-domains.yml"]
     assert existing.read_text() == "# letzter gültiger Stand\n"
 
@@ -441,9 +443,16 @@ def test_startup_continues_when_traefik_file_is_not_writable(monkeypatch):
         raise PermissionError(1, "Operation not permitted")
 
     monkeypatch.setattr(main.traefik_config_service, "regenerate", denied)
+    monkeypatch.setattr(
+        main.traefik_config_service,
+        "routing_file_info",
+        lambda *_a: {"exists": True, "owner": 0, "own_uid": 5000, "age_minutes": 42, "symlink": False, "path": "x"},
+    )
     monkeypatch.setattr(error_log, "record_system_error", lambda _db, *, exc, **_kw: recorded.append(str(exc)))
     main.ensure_traefik_dynamic_config()
     assert len(recorded) == 1 and "scripts/deploy.sh" in recorded[0]
+    # Besitzer und Alter stehen in der Meldung
+    assert "uid 0" in recorded[0] and "42 Minuten" in recorded[0]
 
 
 def test_startup_still_fails_on_other_errors(monkeypatch):

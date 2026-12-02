@@ -59,7 +59,7 @@ def test_traefik_files_flags_unknown_configuration(tmp_path, monkeypatch):
 
 
 def test_new_network_checks_have_german_alert_titles():
-    for key in ("parser_network", "traefik_files"):
+    for key in ("parser_network", "traefik_files", "traefik_routing"):
         assert key in system_alert_service._CHECK_TITLES_DE
         assert key in system_alert_service._CHECK_PROBLEM_TITLES_DE
 
@@ -107,3 +107,32 @@ def test_without_trusted_proxy_hosts_private_ranges_stay_trusted(monkeypatch):
     monkeypatch.setattr(settings, "trusted_proxy_hosts", "")
     assert client_ip._is_trusted("172.20.0.9")
     assert not client_ip._is_trusted(str(ipaddress.ip_address("203.0.113.7")))
+
+
+def test_traefik_routing_is_critical_when_file_is_foreign_or_write_failed(tmp_path, monkeypatch):
+    """1.10.2: tenant-domains.yml eines fremden Besitzers (z. B. Dev-Compose) oder ein gescheitertes
+    Schreiben = Routing-Datei veraltet, kritisch bis behoben."""
+    import os
+
+    from app.services import traefik_config_service
+
+    monkeypatch.setattr(settings, "traefik_dynamic_config_dir", str(tmp_path / "missing"))
+    assert system_health_service._check_traefik_routing().params["state"] == "not_configured"
+
+    monkeypatch.setattr(settings, "traefik_dynamic_config_dir", str(tmp_path))
+    monkeypatch.setattr(traefik_config_service, "_last_write_error", None)
+    (tmp_path / "tenant-domains.yml").write_text("{}")
+    assert system_health_service._check_traefik_routing().status == "ok"
+
+    monkeypatch.setattr(traefik_config_service.os, "geteuid", lambda: os.getuid() + 1)
+    check = system_health_service._check_traefik_routing()
+    assert (check.status, check.params["state"], check.params["owner"]) == ("critical", "foreign_owner", str(os.getuid()))
+    assert "deploy.sh" in system_alert_service._check_message(check)
+    monkeypatch.undo()
+
+    monkeypatch.setattr(settings, "traefik_dynamic_config_dir", str(tmp_path))
+    monkeypatch.setattr(traefik_config_service, "_last_write_error", "PermissionError: x")
+    assert system_health_service._check_traefik_routing().params["state"] == "write_failed"
+    # Gelingt das Schreiben wieder, ist der Status ok
+    traefik_config_service._set_write_ok()
+    assert system_health_service._check_traefik_routing().status == "ok"

@@ -328,6 +328,11 @@
         "detail": "{state, select, unexpected {{unexpected, number} unknown files: {names}} not_configured {Not configured} other {Known files only}}",
         "problem": "Unknown file in the Traefik file provider"
       },
+      "traefik_routing": {
+        "title": "Routing file for tenant domains",
+        "detail": "{state, select, foreign_owner {Not owned by the backend (uid {owner}), changed {ageMinutes, number} minutes ago – Traefik uses an outdated version} write_failed {Could not be written – Traefik uses an outdated version} not_configured {Not set up} other {Up to date}}",
+        "problem": "Routing file outdated"
+      },
       "alert_channel": {
         "title": "Alert channel",
         "detail": "{state, select, disabled {ntfy not configured – alerts only in system status} undelivered {{undelivered, number} messages undelivered for {oldestMinutes, number} minutes} failing {Last delivery to ntfy failed} other {ntfy delivers}} · {monitor, select, stale {Status endpoint not polled for {pollMinutes, number} minutes} ok {External monitoring active} other {No external monitoring}}",
