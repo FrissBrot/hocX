@@ -15,8 +15,7 @@ Bestehende Organisationen sehen statt des Assistenten eine **Karte** mit den off
 ## Der Assistent {#assistent}
 
 Der Assistent öffnet sich nach der ersten Anmeldung einer neuen Organisation unter `/setup`.
-Links stehen die Schritte nach Gruppen, rechts der aktuelle Schritt mit einer Vorschau, wie das
-Ergebnis aussieht.
+Links stehen die Schritte nach Gruppen, rechts der aktuelle Schritt.
 
 - **Speichern und weiter** übernimmt die Angaben und springt zum nächsten offenen Schritt.
 - **Überspringen** lässt einen Schritt offen; er bleibt in der Liste und kann später erledigt
