@@ -9,7 +9,7 @@
   },
   "areaDescriptions": {
     "protocols": "Verbali conclusi come testo, senza multe né finanze. Mai le bozze.",
-    "photos": "Foto ridotte (1024 px) e senza luogo, fotocamera e numero di serie.",
+    "photos": "Foto ridotte (1024 px) e senza luogo, fotocamera e numero di serie. Con il loro evento, ricercabili anche per evento.",
     "files": "Testo dei documenti (PDF, Word …), mai il file originale. Mai importazioni cloud.",
     "submissions": "Consegne della casella di consegna scelte singolarmente. I contenuti provengono spesso da persone esterne all’organizzazione.",
     "todos": "Compiti senza multe; mai compiti provenienti da bozze di verbali.",
@@ -124,7 +124,7 @@
       "remove": "Rimuovi {name}",
       "unbounded": "Senza album né scelta singola, Claude vede tutte le foto proprie della tua organizzazione, limitate solo da fonte, tag e periodo. Meglio scegliere singoli album.",
       "originals": "Consenti gli originali in piena risoluzione",
-      "originalsHelp": "Per lavori di grafica: Claude può caricare l'originale, senza luogo, numero di serie e proprietario. Limite giornaliero proprio, ogni accesso è registrato.",
+      "originalsHelp": "Per lavori di grafica: Claude può visualizzare l'originale (fino a circa 5 MB) e, per impaginazione o stampa, scaricare il file originale invariato tramite un link di download monouso (valido 10 minuti). Sempre senza luogo, numero di serie e proprietario. Limite giornaliero proprio, ogni accesso è registrato.",
       "originalsNotAllowed": "L'organizzazione non consente gli originali. Claude vede solo immagini ridotte.",
       "narrow": "Limita ulteriormente (vale per tutte le foto sopra):",
       "albumsHelp": "Solo le foto degli album scelti, più quelle scelte singolarmente.",
@@ -314,7 +314,7 @@
       "events": "Ora, luogo e descrizione, senza elenchi di persone.",
       "todos": "Compiti aperti e svolti, senza multe.",
       "files": "Testo dei documenti (PDF, Word), mai il file originale.",
-      "photos": "Ridotte (1024 px), senza posizione e dati della fotocamera.",
+      "photos": "Ridotte (1024 px), senza posizione e dati della fotocamera. Con evento, ricerca per evento.",
       "submissions": "Consegne scelte singolarmente dalla casella di consegna."
     },
     "areaWarnings": {
@@ -427,14 +427,18 @@
       "ok": "Fornito",
       "denied": "Rifiutato",
       "limited": "Limite raggiunto",
-      "error": "Errore"
+      "error": "Errore",
+      "expired": "Scaduto (inutilizzato, riaccreditato)"
     },
     "tools": {
       "hocx_overview": "Panoramica",
       "photos_search": "Cerca foto",
       "photos_list_albums": "Elenca album",
       "photo_get_image": "Carica foto",
-      "photo_get_original": "Carica originale",
+      "photo_get_original": "Visualizza originale",
+      "photo_get_original_file": "Link di download del file originale",
+      "photo_original_download": "File originale scaricato",
+      "photo_original_link": "Link di download del file originale",
       "protocols_list": "Elenca verbali",
       "protocol_get": "Leggi verbale",
       "todos_list": "Elencare compiti",
@@ -472,7 +476,11 @@
       "originals_per_day": "Originali al giorno",
       "text_chars_per_day": "Quantità di testo al giorno",
       "limiter_unavailable": "Controllo dei limiti non disponibile",
-      "internal": "Errore interno"
+      "internal": "Errore interno",
+      "link_expired": "Link scaduto",
+      "link_used": "Link già usato",
+      "original_format_unsupported": "Formato senza file originale invariato",
+      "file_too_large": "File troppo grande"
     }
   },
   "user": {
@@ -547,7 +555,7 @@
       "help": "Limite per tutti i collegamenti. Al suo interno i membri scelgono cosa vede il loro Claude.",
       "photosHint": "Le foto possono mostrare bambini e giovani. Consenti le foto solo se i consensi sono chiariti.",
       "originals": "Anche originali a piena risoluzione",
-      "originalsHelp": "Senza luogo, numero di serie e proprietario. I membri lo attivano inoltre per ogni collegamento.",
+      "originalsHelp": "Senza luogo, numero di serie e proprietario; anche come file originale invariato tramite un link di download monouso. I membri lo attivano inoltre per ogni collegamento.",
       "submissionsHint": "Le consegne contengono invii di persone esterne all’organizzazione. I membri possono condividerle solo singolarmente."
     },
     "rules": {

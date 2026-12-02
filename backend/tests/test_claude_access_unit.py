@@ -371,7 +371,7 @@ def test_every_tool_handler_returns_output_and_is_registered_with_area_and_permi
     from app.claude_access.tools.registry import load_all
 
     tools = load_all()
-    assert set(tools) == {"hocx_overview", "protocols_list", "protocol_get", "photos_search", "photos_list_albums", "photo_get_image", "photo_get_original",
+    assert set(tools) == {"hocx_overview", "protocols_list", "protocol_get", "photos_search", "photos_list_albums", "photo_get_image", "photo_get_original", "photo_get_original_file",
                           "todos_list", "events_list", "files_search", "file_get_text", "submissions_list", "submission_get", "submission_file_get"}
     for spec in tools.values():
         if spec.overview:
@@ -453,6 +453,8 @@ def test_connector_app_has_no_main_app_routes(connector):
     assert paths <= {
         "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server",
         "/oauth/authorize", "/oauth/authorize/complete", "/oauth/token", "/oauth/revoke", "/healthz",
+        # 1.11: Originaldatei per einmaligem Download-Link (downloads.py)
+        "/download/{token}",
     }, paths
     assert connector.get("/api/health").status_code == 404
     assert connector.get("/api/admin/tenants").status_code == 404

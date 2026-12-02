@@ -122,6 +122,21 @@
       }
     },
     {
+      "feature": "claude_access",
+      "title": {
+        "de": "Claude: Originalfotos und Suche nach Termin",
+        "en": "Claude: original photos and search by event",
+        "fr": "Claude : photos originales et recherche par événement",
+        "it": "Claude: foto originali e ricerca per evento"
+      },
+      "text": {
+        "de": "Für Layout und Druck gibt Claude auf Wunsch einen kurzlebigen Download-Link zur unveränderten Fotodatei, ohne Standort und Kameradaten. Fotos lassen sich zudem nach Termin finden – nur was die Verbindung ohnehin zeigt.",
+        "en": "For layout and print, Claude can provide a short-lived download link to the unchanged photo file, without location and camera data. Photos can also be found by event – only what the connection shows anyway.",
+        "fr": "Pour la mise en page et l’impression, Claude peut fournir un lien de téléchargement de courte durée vers le fichier photo inchangé, sans localisation ni données de l’appareil. Les photos se trouvent aussi par événement – uniquement ce que la connexion montre déjà.",
+        "it": "Per impaginazione e stampa, Claude può fornire un link di download di breve durata al file della foto invariato, senza posizione e dati della fotocamera. Le foto si trovano anche per evento – solo ciò che il collegamento mostra comunque."
+      }
+    },
+    {
       "title": {
         "de": "Termine gezielt exportieren",
         "en": "Export exactly the events you need",

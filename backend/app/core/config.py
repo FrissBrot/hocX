@@ -649,6 +649,8 @@ class Settings(BaseSettings):
     claude_limit_images_per_day: int = 300
     claude_limit_originals_per_day: int = 30
     claude_limit_text_chars_per_day: int = 20_000_000
+    # Originaldatei per Download-Link (1.11, photo_get_original_file): grösste ausgelieferte Datei in MB
+    claude_original_file_max_mb: int = 100
     # Interne Adresse des Connector-Dienstes für den Systemcheck (ohne Traefik)
     claude_connector_internal_url: str = "http://claude-connector:8000"
     # Takt des Aufräumjobs claude_access_cleanup (Minuten)

@@ -1,4 +1,6 @@
 import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
 
 import { expect, request, test, type APIRequestContext, type BrowserContext } from "@playwright/test";
 import { CONNECTIONS_PATH, startByKeyboard } from "./connections-page";
@@ -6,6 +8,7 @@ import { CONNECTIONS_PATH, startByKeyboard } from "./connections-page";
 import { authFiles, platformAdminSpecPasskeyFile } from "./auth";
 import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
 import { confirmTenantStepUp, withTenantStepUp } from "./step-up";
+import { uniquePng } from "./unique-fixture";
 
 // Claude-Zugriff 1.8/1.10 (MCP-Connector, nur lesend) mit Schein-OAuth-Client (Plan Paket 14):
 // Verein schaltet frei, Person legt die Verbindung per Tastatur an, verbindet über die
@@ -119,6 +122,21 @@ async function callTool(accessToken: string, name: string, args: Json = {}): Pro
   } finally {
     await connector.dispose();
   }
+}
+
+// Foto in die Galerie laden (wie photo-viewer.spec.ts), liefert die Public-ID
+async function uploadPng(api: APIRequestContext, name: string, eventId?: string): Promise<string> {
+  const buffer = uniquePng(await fs.readFile(path.join("e2e/fixtures/photos/sample.png")));
+  const multipart: Record<string, any> = { files: { name, mimeType: "image/png", buffer } };
+  if (eventId) multipart.event_id = eventId;
+  const response = await api.post("/api/files/gallery-uploads", { multipart });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const job = (await response.json()) as Json;
+  await expect
+    .poll(async () => ((await (await api.get(`/api/files/gallery-upload-jobs/${job.id}`)).json()) as Json).status, { timeout: 60_000 })
+    .toBe("done");
+  const detail = (await (await api.get(`/api/files/gallery-upload-jobs/${job.id}`)).json()) as Json;
+  return detail.imported_items[0].id as string;
 }
 
 test.describe.configure({ mode: "serial" });
@@ -314,6 +332,53 @@ test.describe("Claude-Zugriff", () => {
     const photos = await callTool(accessToken, "photos_search");
     expect(photos.ok, photos.text).toBeTruthy();
 
+    // 1.11: Fotos nach Termin - ein Foto ohne sprechenden Namen am Termin «Schneetag …» finden
+    const snowTitle = `Schneetag ${Date.now().toString(36)}`;
+    const snowEvent = await tenant.post("/api/events", { data: { event_date: "2026-01-17", title: snowTitle } });
+    expect(snowEvent.ok(), await snowEvent.text()).toBeTruthy();
+    const snowEventId = ((await snowEvent.json()) as Json).id as string;
+    const snowPhoto = await uploadPng(tenant, `IMG_${Date.now()}.png`, snowEventId);
+    for (const args of [{ query: snowTitle }, { event: snowTitle }, { event_id: snowEventId }]) {
+      const found = await callTool(accessToken, "photos_search", args);
+      expect(found.ok, found.text).toBeTruthy();
+      expect(found.text, JSON.stringify(args)).toContain(snowPhoto);
+      expect(found.text).toContain(`"titel": "${snowTitle}"`);
+    }
+
+    // 1.11: Originaldatei per Download-Link (Schein-Client lädt die Datei wie Claudes Code-Umgebung)
+    const stem = `claude-original-${Date.now()}`;
+    const uploaded = await uploadPng(tenant, `${stem}.png`);
+    await putTenantSettings(tenant, { allow_photo_originals: true });
+    const withOriginals = await page.request.patch(`/api/claude-access/me/connections/${connection.id}`, {
+      data: { config: { ...connection.config, photos: { album_ids: [], file_ids: [], all_photos: true, sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: true } } },
+      headers: { Origin: origin },
+    });
+    expect(withOriginals.ok(), await withOriginals.text()).toBeTruthy();
+    const original = await callTool(accessToken, "photo_get_original_file", { photo_id: uploaded });
+    expect(original.ok, original.text).toBeTruthy();
+    const downloadUrl = /"download_url":\s*"([^"]+)"/.exec(original.text)?.[1] ?? "";
+    expect(downloadUrl.startsWith(`${CONNECTOR_PUBLIC}/download/hcxd_`), original.text).toBeTruthy();
+    expect(original.text).toMatch(/"format":\s*"image\/png"/);
+    const fetcher = await request.newContext();
+    try {
+      const direct = downloadUrl.replace(CONNECTOR_PUBLIC, CONNECTOR_DIRECT);
+      const file = await fetcher.get(direct, { headers: { host: new URL(CONNECTOR_PUBLIC).host } });
+      expect(file.status(), await file.text()).toBe(200);
+      expect(file.headers()["content-type"]).toBe("image/png");
+      expect(file.headers()["content-disposition"]).toMatch(/^attachment;/);
+      expect(file.headers()["cache-control"]).toContain("no-store");
+      expect(file.headers()["x-content-type-options"]).toBe("nosniff");
+      const body = await file.body();
+      expect(body.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+      // Einmalig: der zweite Abruf ist dieselbe 404 wie ein unbekannter Link
+      const again = await fetcher.get(direct, { headers: { host: new URL(CONNECTOR_PUBLIC).host } });
+      const unknown = await fetcher.get(`${CONNECTOR_DIRECT}/download/hcxd_${"A".repeat(43)}`, { headers: { host: new URL(CONNECTOR_PUBLIC).host } });
+      expect(again.status()).toBe(404);
+      expect(await again.text()).toBe(await unknown.text());
+    } finally {
+      await fetcher.dispose();
+    }
+
     // Recht entziehen: der Verein nimmt Protokolle aus der Obergrenze → sofort abgelehnt
     await putTenantSettings(tenant, { areas: { protocols: false, photos: true } });
     expect((await callTool(accessToken, "protocols_list")).ok).toBeFalsy();
@@ -362,6 +427,8 @@ test.describe("Claude-Zugriff", () => {
     await drawer.getByRole("button", { name: "Zugriffe ansehen" }).press("Enter");
     const logDrawer = page.getByRole("dialog", { name: `Zugriffe: ${CONNECTION_NAME}` });
     await expect(logDrawer.getByRole("cell", { name: "Protokolle auflisten" }).first()).toBeVisible();
+    await expect(logDrawer.getByRole("cell", { name: "Originaldatei heruntergeladen" }).first()).toBeVisible();
+    await expect(logDrawer.getByRole("cell", { name: "Download-Link Originaldatei" }).first()).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(logDrawer).toHaveCount(0);
 

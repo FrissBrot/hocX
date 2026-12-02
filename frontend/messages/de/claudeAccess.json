@@ -9,7 +9,7 @@
   },
   "areaDescriptions": {
     "protocols": "Abgeschlossene Protokolle als Text, ohne Bussen und Finanzen. Entwürfe nie.",
-    "photos": "Fotos verkleinert (1024 px) und ohne Standort, Kamera und Seriennummer.",
+    "photos": "Fotos verkleinert (1024 px) und ohne Standort, Kamera und Seriennummer. Mit Termin, auch nach Termin suchbar.",
     "files": "Text von Dokumenten (PDF, Word …), nie die Originaldatei. Cloud-Importe nie.",
     "submissions": "Einzeln gewählte Abgaben der Abgabebox. Inhalte stammen oft von Personen ausserhalb der Organisation.",
     "todos": "Pendenzen ohne Bussen; Pendenzen aus Protokoll-Entwürfen nie.",
@@ -124,7 +124,7 @@
       "remove": "{name} entfernen",
       "unbounded": "Ohne Album und Einzelauswahl sieht Claude alle eigenen Fotos deiner Organisation, eingegrenzt nur durch Quelle, Tags und Zeitraum. Besser einzelne Alben wählen.",
       "originals": "Originale in voller Auflösung erlauben",
-      "originalsHelp": "Für Gestaltungsaufgaben: Claude darf das Original laden, ohne Standort, Seriennummer und Besitzer. Eigenes Tageslimit, jeder Abruf steht im Protokoll.",
+      "originalsHelp": "Für Gestaltungsaufgaben: Claude darf das Original ansehen (bis ca. 5 MB) und für Layout oder Druck die unveränderte Originaldatei über einen einmaligen Download-Link holen (10 Minuten gültig). Immer ohne Standort, Seriennummer und Besitzer. Eigenes Tageslimit, jeder Abruf steht im Protokoll.",
       "originalsNotAllowed": "Die Organisation erlaubt keine Originale. Claude sieht nur verkleinerte Bilder.",
       "narrow": "Weiter eingrenzen (gilt für alle Fotos oben):",
       "albumsHelp": "Nur Fotos aus den gewählten Alben, plus einzeln gewählte.",
@@ -314,7 +314,7 @@
       "events": "Zeit, Ort und Beschreibung, ohne Personenlisten.",
       "todos": "Offene und erledigte Pendenzen, ohne Bussen.",
       "files": "Text von Dokumenten (PDF, Word), nie die Originaldatei.",
-      "photos": "Verkleinert (1024 px), ohne Standort und Kameradaten.",
+      "photos": "Verkleinert (1024 px), ohne Standort und Kameradaten. Mit Termin, nach Termin suchbar.",
       "submissions": "Einzeln gewählte Abgaben aus der Abgabebox."
     },
     "areaWarnings": {
@@ -427,14 +427,18 @@
       "ok": "Geliefert",
       "denied": "Abgelehnt",
       "limited": "Limit erreicht",
-      "error": "Fehler"
+      "error": "Fehler",
+      "expired": "Verfallen (ungenutzt, zurückgebucht)"
     },
     "tools": {
       "hocx_overview": "Übersicht",
       "photos_search": "Fotos suchen",
       "photos_list_albums": "Alben auflisten",
       "photo_get_image": "Foto laden",
-      "photo_get_original": "Original laden",
+      "photo_get_original": "Original ansehen",
+      "photo_get_original_file": "Download-Link Originaldatei",
+      "photo_original_download": "Originaldatei heruntergeladen",
+      "photo_original_link": "Download-Link Originaldatei",
       "protocols_list": "Protokolle auflisten",
       "protocol_get": "Protokoll lesen",
       "todos_list": "Pendenzen auflisten",
@@ -472,7 +476,11 @@
       "originals_per_day": "Originale pro Tag",
       "text_chars_per_day": "Textmenge pro Tag",
       "limiter_unavailable": "Limitprüfung nicht verfügbar",
-      "internal": "Interner Fehler"
+      "internal": "Interner Fehler",
+      "link_expired": "Link abgelaufen",
+      "link_used": "Link schon benutzt",
+      "original_format_unsupported": "Format ohne unveränderte Originaldatei",
+      "file_too_large": "Datei zu gross"
     }
   },
   "user": {
@@ -547,7 +555,7 @@
       "help": "Obergrenze für alle Verbindungen. Mitglieder wählen darin, was ihr Claude sieht.",
       "photosHint": "Fotos können Kinder und Jugendliche zeigen. Erlaube Fotos nur, wenn die Einverständnisse geklärt sind.",
       "originals": "Zusätzlich Originale in voller Auflösung",
-      "originalsHelp": "Ohne Standort, Seriennummer und Besitzer. Mitglieder schalten es je Verbindung zusätzlich ein.",
+      "originalsHelp": "Ohne Standort, Seriennummer und Besitzer; auch als unveränderte Originaldatei über einen einmaligen Download-Link. Mitglieder schalten es je Verbindung zusätzlich ein.",
       "submissionsHint": "Abgaben enthalten Einreichungen von Personen ausserhalb der Organisation. Mitglieder können sie nur einzeln freigeben."
     },
     "rules": {

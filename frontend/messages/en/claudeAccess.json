@@ -9,7 +9,7 @@
   },
   "areaDescriptions": {
     "protocols": "Finalised minutes as text, without fines and finances. Never drafts.",
-    "photos": "Photos reduced (1024 px) and without location, camera and serial number.",
+    "photos": "Photos reduced (1024 px) and without location, camera and serial number. With their event, also searchable by event.",
     "files": "Text of documents (PDF, Word …), never the original file. Never cloud imports.",
     "submissions": "Individually selected submissions from the submission box. Content often comes from people outside the organisation.",
     "todos": "To-dos without fines; never to-dos from draft minutes.",
@@ -124,7 +124,7 @@
       "remove": "Remove {name}",
       "unbounded": "Without an album or individual choice, Claude sees all of your organisation's own photos, limited only by source, tags and period. Better choose individual albums.",
       "originals": "Allow originals in full resolution",
-      "originalsHelp": "For design tasks: Claude may load the original, without location, serial number and owner. Separate daily limit, every access is logged.",
+      "originalsHelp": "For design tasks: Claude may view the original (up to about 5 MB) and, for layout or print, fetch the unchanged original file via a one-time download link (valid for 10 minutes). Always without location, serial number and owner. Separate daily limit, every access is logged.",
       "originalsNotAllowed": "The organisation does not allow originals. Claude only sees reduced images.",
       "narrow": "Narrow further (applies to all photos above):",
       "albumsHelp": "Only photos from the chosen albums, plus individually chosen ones.",
@@ -314,7 +314,7 @@
       "events": "Time, place and description, without lists of people.",
       "todos": "Open and completed to-dos, without fines.",
       "files": "Text of documents (PDF, Word), never the original file.",
-      "photos": "Downsized (1024 px), without location and camera data.",
+      "photos": "Downsized (1024 px), without location and camera data. With event, searchable by event.",
       "submissions": "Individually chosen submissions from the submission box."
     },
     "areaWarnings": {
@@ -427,14 +427,18 @@
       "ok": "Delivered",
       "denied": "Denied",
       "limited": "Limit reached",
-      "error": "Error"
+      "error": "Error",
+      "expired": "Expired (unused, refunded)"
     },
     "tools": {
       "hocx_overview": "Overview",
       "photos_search": "Search photos",
       "photos_list_albums": "List albums",
       "photo_get_image": "Load photo",
-      "photo_get_original": "Load original",
+      "photo_get_original": "View original",
+      "photo_get_original_file": "Original file download link",
+      "photo_original_download": "Original file downloaded",
+      "photo_original_link": "Original file download link",
       "protocols_list": "List minutes",
       "protocol_get": "Read minutes",
       "todos_list": "List to-dos",
@@ -472,7 +476,11 @@
       "originals_per_day": "Originals per day",
       "text_chars_per_day": "Text volume per day",
       "limiter_unavailable": "Limit check unavailable",
-      "internal": "Internal error"
+      "internal": "Internal error",
+      "link_expired": "Link expired",
+      "link_used": "Link already used",
+      "original_format_unsupported": "Format without unchanged original file",
+      "file_too_large": "File too large"
     }
   },
   "user": {
@@ -547,7 +555,7 @@
       "help": "Upper limit for all connections. Within it, members choose what their Claude sees.",
       "photosHint": "Photos may show children and young people. Only allow photos once consent has been clarified.",
       "originals": "Also originals in full resolution",
-      "originalsHelp": "Without location, serial number and owner. Members additionally switch it on per connection.",
+      "originalsHelp": "Without location, serial number and owner; also as the unchanged original file via a one-time download link. Members additionally switch it on per connection.",
       "submissionsHint": "Submissions contain entries from people outside the organisation. Members can only share them individually."
     },
     "rules": {

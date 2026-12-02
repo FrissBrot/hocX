@@ -17,8 +17,8 @@ Enthält alle Korrekturen aus 1.10.1.
 
 ### Wichtig beim Update
 
-- **Migrationen** `0505_tenant_locale_region` bis `0550_claude_default_deny` laufen automatisch (Kette
-  0493 → 0505 → 0510 → 0511 → 0520 → 0530 → 0540 → 0545 → 0550). `0550` übersetzt bestehende
+- **Migrationen** `0505_tenant_locale_region` bis `0555_claude_original_link` laufen automatisch (Kette
+  0493 → 0505 → 0510 → 0511 → 0520 → 0530 → 0540 → 0545 → 0550 → 0555). `0550` übersetzt bestehende
   Claude-Verbindungen ohne Auswahl in ausdrücklich «Alle …», damit sie gleich wirksam bleiben.
 - **Neue Jobs** `hitobito_sync`, `storage_usage_sample` (job-worker) und `inbox_maintenance` erscheinen unter
   `/admin/jobs`.
@@ -144,6 +144,23 @@ Enthält alle Korrekturen aus 1.10.1.
 - Backend: `GET /api/claude-access/me/connections/{id}/status` (schlanker Zustand der eigenen
   Verbindung, Rate-Limit 60/min) und `counts_only` für die Vorschau (nur Zahlen, eigenes Rate-Limit
   90/min). Der Bestätigungsdialog (Step-up) nennt den Grund der Aktion.
+- **Claude: Originaldatei herunterladen.** Neues Werkzeug «Originaldatei herunterladen»
+  (`photo_get_original_file`) für Layout und Druck: statt Bilddaten ein Download-Link zur
+  unveränderten Datei (Pixel und Kodierung wie hochgeladen, bis 100 MB, `CLAUDE_ORIGINAL_FILE_MAX_MB`)
+  mit Dateiname, Format, Grösse und Pixelmassen. Standort, Seriennummer, Kamera und Besitzer werden
+  weiterhin entfernt, aber verlustfrei auf Blockebene und gestreamt (JPEG, PNG, WebP; andere Formate
+  werden abgelehnt). Der Link gilt 10 Minuten und einmal, ist an Verbindung und Foto gebunden und
+  prüft beim Abruf dieselben Rechte und Freigaben (Originale-Schalter, Default-Deny); er zählt zum
+  Tageslimit für Originale, ungenutzt abgelaufene Links werden zurückgebucht. Zugriffsprotokoll mit
+  Ausgabe, Download und Verfall (neues Ergebnis «Verfallen»); offene Links unter «Zugangslinks».
+  Connector-Endpunkt `GET /download/{token}` (Rate-Limit, kein Caching, `attachment`), Migration
+  `0555_claude_original_link`.
+- **Claude findet Fotos nach Termin.** «Fotos suchen» filtert neu nach Termin (`event`: Teil des
+  Titels, `event_id`, `event_date`), die Freitextsuche trifft zusätzlich Termin-Titel, und jedes
+  gelieferte Foto bringt seinen Termin mit (ID, Titel, Datum), sofern verknüpft (Galerie-Upload,
+  Abgabe zu einem Termin, Protokoll zum Termin). Der Termin-Bezug gibt nichts frei, was die Verbindung
+  nicht ohnehin zeigt; Termin-Angaben nur mit Leserecht auf Termine und Obergrenze der Organisation «Termine»
+  (mit Bereich «Termine» in der Verbindung nur dort freigegebene Termine), Titel maskiert.
 
 **Smartphone und Export**
 
@@ -203,6 +220,9 @@ Enthält alle Korrekturen aus 1.10.1.
 
 - **Begriffe Jahreszyklus und Stichtag.** Die Seite «Arbeitsjahr» heisst jetzt «Jahreszyklus»;
   «Reset-Tag/Reset-Monat» heissen «Stichtag», in allen Sprachen, in der Hilfe und in der Doku.
+- Claude-Werkzeug «Foto in voller Qualität» heisst im Protokoll «Original ansehen»; die
+  Beschreibung nennt die Grenze (ca. 5 MB/8000 px, sonst verkleinert) und verweist für unveränderte
+  Dateien auf «Originaldatei herunterladen». Datenschutzerklärung und Doku (Claude-Zugriff) ergänzt.
 - **Claude-Zugriff: standardmässig nichts freigegeben.** Ein gewählter Bereich zeigt Claude nichts,
   bis ausdrücklich etwas freigegeben ist (Vorlagen, Alben oder einzelne Fotos, «nur meine»/Tags bei
   Pendenzen, Termin-Tags, einzelne Dateien, Abgaben) oder bewusst «Alle …» mit Warnhinweis. Quelle,

@@ -104,3 +104,49 @@ def consume(connection_id: int, *, calls: int = 0, images: int = 0, originals: i
         key = counters[int(index) - 1][0]
         scope = key[len("ratelimit:"):].split(":", 1)[0]
         raise LimitExceeded(kinds.get(scope, "limit"), counters[int(index) - 1][4])
+
+
+# Zurückbuchen: nur einen Zähler des Tages, an dem gezählt wurde, und nie unter null
+_REFUND_LUA = """
+for i, key in ipairs(KEYS) do
+  local amount = tonumber(ARGV[i])
+  local current = tonumber(redis.call('GET', key) or '0')
+  if current > 0 then
+    redis.call('DECRBY', key, math.min(current, amount))
+  end
+end
+return 1
+"""
+
+_refund_script = None
+
+
+def refund(connection_id: int, *, at: float, images: int = 0, originals: int = 0) -> None:
+    """Bucht Bilder/Originale auf den Tageszähler von ``at`` zurück (1.11: nicht eingelöster,
+    abgelaufener Download-Link). Ist der Tag vorbei, gibt es nichts zurückzubuchen (der Zähler
+    läuft ohnehin ab). Redis weg: LimiterUnavailable (der Aufrufer versucht es später nochmals)."""
+    global _refund_script
+    from app.core.redis_client import get_ratelimit_redis_sync
+
+    day, _retry = _window(86_400, at)
+    current_day, _ = _window(86_400, time.time())
+    if day != current_day:
+        return
+    subject = str(connection_id)
+    keys: list[str] = []
+    args: list[int] = []
+    for scope, amount in (("claude_images_day", images), ("claude_originals_day", originals)):
+        if amount:
+            keys.append(f"{redis_key(scope, subject)}:{day}")
+            args.append(amount)
+    if not keys:
+        return
+    try:
+        client = get_ratelimit_redis_sync()
+        if _refund_script is None:
+            _refund_script = client.register_script(_REFUND_LUA)
+        _refund_script(keys=keys, args=args, client=client)
+    except (redis_sync.ConnectionError, redis_sync.TimeoutError, redis_sync.ResponseError) as exc:
+        note_backend_error(exc)
+        raise LimiterUnavailable(str(exc)) from exc
+

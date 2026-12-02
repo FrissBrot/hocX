@@ -10,7 +10,7 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { CLAUDE_LOG_RETENTION_DAYS, type ClaudeAccessLogEntry, type ClaudeAccessOutcome, type ClaudeLogPage } from "@/lib/claude-access/types";
 import { formatDateTime, formatInteger } from "@/lib/utils/format";
 
-const OUTCOME_VARIANT: Record<ClaudeAccessOutcome, BadgeVariant> = { ok: "success", denied: "danger", limited: "warning", error: "danger" };
+const OUTCOME_VARIANT: Record<ClaudeAccessOutcome, BadgeVariant> = { ok: "success", denied: "danger", limited: "warning", error: "danger", expired: "neutral" };
 
 /**
  * Zugriffsprotokoll einer Verbindung: Zeitpunkt, Werkzeug, Bereich, Ergebnis, Anzahl. Ohne Inhalte,

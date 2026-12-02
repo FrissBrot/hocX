@@ -510,7 +510,8 @@
       "claude_connection": "Claude",
       "caldav_connection": "Geräte (Kalender)",
       "account_email_change": "Login-E-Mail",
-      "account_login_confirm": "Login"
+      "account_login_confirm": "Login",
+      "claude_original_link": "Claude-Original"
     },
     "reason": {
       "share_files": "Öffentlicher Link zu {count, plural, one {# Datei} other {# Dateien}}",
@@ -527,7 +528,8 @@
       "claude_connection": "Claude-Verbindung «{name}» von {person} (nur lesend: {areas}){status, select, pending { – noch nicht verbunden} other {{hasClient, select, yes { – verbunden mit {client}} other {}}}}",
       "caldav_connection": "{events, select, 1 {Termine (nur lesend)} other {}}{events, select, 1 {{todos, select, 1 { und } other {}}} other {}}{todos, select, 1 {Pendenzen ({scope, select, all {alle sichtbaren} other {eigene}}{tags, select, 0 {} other {, mit Tag-Filter}}; {write, select, 1 {Abhaken erlaubt} other {nur lesend}})} other {}} auf dem Gerät «{device}» von {person}",
       "account_email_change": "Link zur Bestätigung der neuen Login-E-Mail von {person}{sent, select, 0 { (wird gerade versendet)} other {}}",
-      "account_login_confirm": "Link zur Bestätigung des Logins von {person}{sent, select, 0 { (wird gerade versendet)} other {}}"
+      "account_login_confirm": "Link zur Bestätigung des Logins von {person}{sent, select, 0 { (wird gerade versendet)} other {}}",
+      "claude_original_link": "Einmaliger Download-Link für «{file}» (Claude-Verbindung «{connection}» von {person})"
     },
     "expiry": {
       "date": "bis {date}",

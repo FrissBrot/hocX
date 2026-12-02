@@ -256,6 +256,39 @@ register(Provider(
 
 
 
+
+def _claude_original_links(db: Session, tenant_id: int) -> list[PublicLink]:
+    """Offene Download-Links für Originalfotos (1.11, Werkzeug photo_get_original_file): höchstens
+    10 Minuten gültig, einmalig. Beenden über die Verbindung (Widerruf macht offene Links wertlos)."""
+    from app.models import ClaudeConnection, ClaudeOriginalLink, StoredFile
+
+    now = datetime.now(UTC)
+    rows = db.execute(
+        select(ClaudeOriginalLink, ClaudeConnection.name, ClaudeConnection.user_id, StoredFile.original_name)
+        .join(ClaudeConnection, ClaudeConnection.id == ClaudeOriginalLink.connection_id)
+        .join(StoredFile, StoredFile.id == ClaudeOriginalLink.stored_file_id)
+        .where(ClaudeOriginalLink.tenant_id == tenant_id, ClaudeOriginalLink.used_at.is_(None), ClaudeOriginalLink.expired_at.is_(None),
+               ClaudeOriginalLink.expires_at > now)
+        .order_by(ClaudeOriginalLink.created_at)
+    ).all()
+    names = _names(db, {row.user_id for row in rows})
+    return [
+        PublicLink(
+            kind="claude_original_link", id=str(row.ClaudeOriginalLink.id), label=row.original_name,
+            params={"file": row.original_name, "connection": row.name, "person": names.get(row.user_id, "")},
+            created_at=row.ClaudeOriginalLink.created_at, created_by=names.get(row.user_id), expiry="single_use",
+            expires_at=row.ClaudeOriginalLink.expires_at, manage_href="/tenant-settings/claude",
+        )
+        for row in rows
+    ]
+
+
+register(Provider(
+    kind="claude_original_link", token_columns=("claude_original_link.token_hash",), public_routes=(), collect=_claude_original_links,
+    services=("claude-connector: GET /download/{token} (Originaldatei, einmalig, 10 Minuten; app/claude_access/downloads.py)",),
+))
+
+
 # ── Termine und Pendenzen in Kalender-Apps (CalDAV, 1.9/1.10) ─────────────────────────
 
 
