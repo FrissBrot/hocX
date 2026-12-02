@@ -285,6 +285,7 @@
       "inactive": "inattivo",
       "former": "uscito",
       "no_email": "nessuna e-mail",
+      "invalid_email": "e-mail non valida",
       "no_roles_left": "nessun ruolo rimasto",
       "not_allowed": "non consentito",
       "rate_limited": "troppi inviti",

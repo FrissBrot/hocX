@@ -134,6 +134,7 @@
     "already_has_login": "This person already has a login.",
     "inactive_person": "Inactive people cannot be invited.",
     "email_required": "An invitation needs a saved email address for this person.",
+    "email_invalid": "This person's saved email address is invalid. Please correct it before sending an invitation.",
     "email_not_configured": "Email sending is not set up. Please ask the platform operator.",
     "last_admin": "The organization needs at least one active account that may manage logins and roles.",
     "own_access_management": "You cannot remove your own user management. Another administrator has to do that.",
