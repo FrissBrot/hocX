@@ -7,6 +7,8 @@ import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
+import { useDocsUrl } from "@/components/ui/help-popover";
+import { StatTile } from "@/components/ui/stat-tile";
 import { StatusBanner } from "@/components/ui/status-banner";
 import type { SetupStep, SetupStepKey } from "@/types/api";
 
@@ -58,27 +60,82 @@ export function SetupWelcome({ flow, tenantName, personName, onLater }: { flow: 
 }
 
 export function SetupDone({ flow, tenantName }: { flow: SetupFlow; tenantName: string }) {
-  const t = useTranslations("setup.done");
+  const t = useTranslations("setup");
   const unfinished = flow.steps.filter((step) => step.status === "open" || step.status === "skipped");
+  const doneCount = flow.steps.filter((step) => step.status === "done" || step.status === "not_needed").length;
   const first = unfinished[0]?.key ?? null;
+  const personal = !flow.state.can_manage;
   const goRef = useRef<HTMLAnchorElement>(null);
   // Fokus auf die Hauptaktion (autoFocus wirkt bei Links nicht): Tastatur und Screenreader landen
   // nach dem letzten Schritt nicht auf <body>.
   useEffect(() => {
     goRef.current?.focus();
   }, []);
+  const docsHref = useDocsUrl("einrichtung");
+  const nextItems = personal ? (["todos", "protocols"] as const) : (["session", "members"] as const);
+  const nextHref: Record<(typeof nextItems)[number], string> = {
+    session: "/protocols",
+    members: "/participants",
+    todos: "/todos",
+    protocols: "/protocols",
+  };
   return (
     <section className="setup-welcome setup-done" aria-labelledby="setup-done-title">
       <span className="setup-done-mark" aria-hidden="true" />
-      <h1 id="setup-done-title" className="setup-title">{unfinished.length ? t("titleOpen") : t("title")}</h1>
-      <p className="setup-lead">{unfinished.length ? t("textOpen", { count: unfinished.length }) : t("text", { tenant: tenantName })}</p>
+      <h1 id="setup-done-title" className="setup-title">{unfinished.length ? t("done.titleOpen") : t("done.title")}</h1>
+      <p className="setup-lead">{unfinished.length ? t("done.textOpen", { count: unfinished.length }) : t("done.text", { tenant: tenantName })}</p>
+      <div className="setup-done-kpis">
+        <StatTile label={t("done.kpiDone")} value={String(doneCount)} status="ok" statusLabel={t("status.done")} />
+        <StatTile label={t("done.kpiOpen")} value={String(unfinished.length)} status={unfinished.length ? "warning" : "ok"} statusLabel={unfinished.length ? t("status.open") : t("status.done")} />
+      </div>
+      <div className="setup-done-columns">
+        {unfinished.length ? (
+          <section className="setup-done-list" aria-labelledby="setup-done-open">
+            <h2 id="setup-done-open" className="setup-subtitle">{t("done.openTitle")}</h2>
+            <ul>
+              {unfinished.map((step) => (
+                <li key={step.key}>
+                  <span className="setup-numbered-text">
+                    <strong>{t(`steps.${step.key}.title`)}</strong>
+                    <span className="muted">{t(`groups.${step.group}.title`)}</span>
+                  </span>
+                  <button type="button" className="button-secondary" onClick={() => flow.goTo(step.key)}>
+                    {t("done.doIt")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        <section className="setup-done-list" aria-labelledby="setup-done-next">
+          <h2 id="setup-done-next" className="setup-subtitle">{personal ? t("done.goodToKnow") : t("done.nextTitle")}</h2>
+          <ul>
+            {nextItems.map((item) => (
+              <li key={item}>
+                <Link className="setup-done-link" href={nextHref[item] as Route}>
+                  <strong>{t(`done.next.${item}.title`)}</strong>
+                  <span className="muted">{t(`done.next.${item}.desc`)}</span>
+                </Link>
+              </li>
+            ))}
+            {docsHref ? (
+              <li>
+                <a className="setup-done-link" href={docsHref} target="_blank" rel="noopener noreferrer">
+                  <strong>{t("done.next.help.title")}</strong>
+                  <span className="muted">{t("done.next.help.desc")}</span>
+                </a>
+              </li>
+            ) : null}
+          </ul>
+        </section>
+      </div>
       <div className="setup-welcome-actions">
         <Link ref={goRef} className="button-primary" href={"/" as Route}>
-          {t("go")}
+          {t("done.go")}
         </Link>
         {first ? (
           <button type="button" className="button-secondary" onClick={() => flow.goTo(first)}>
-            {t("skipped")}
+            {t("done.skipped")}
           </button>
         ) : null}
       </div>

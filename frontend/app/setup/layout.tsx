@@ -3,6 +3,8 @@ import { ConfirmProvider } from "@/contexts/confirm-context";
 import { StepUpProvider } from "@/contexts/step-up-context";
 import { ToastProvider } from "@/contexts/toast-context";
 import "@/app/styles/setup.css";
+import "@/app/styles/studio.css";
+import "@/app/styles/events.css";
 import "@/app/styles/tenant-settings.css";
 import "@/app/styles/privacy-settings.css";
 import "@/app/styles/task-packages.css";

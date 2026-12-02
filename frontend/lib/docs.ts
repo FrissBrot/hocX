@@ -7,6 +7,7 @@ import { getRuntimeConfig } from "@/lib/runtime-config";
  */
 export const DOCS_PAGES = {
   abgabebox: "benutzer/abgabebox/",
+  einrichtung: "benutzer/einrichtung/",
   bussen: "benutzer/bussen/",
   todos: "benutzer/todos/",
   aufgabenpakete: "benutzer/aufgabenpakete/",

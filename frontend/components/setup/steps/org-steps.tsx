@@ -7,34 +7,26 @@ import { DpaSection, type DpaState } from "@/components/settings/dpa-section";
 import { TenantGeneralSettings } from "@/components/settings/tenant-general-settings";
 import { StatusBanner } from "@/components/ui/status-banner";
 
-import { SetupLinkCard } from "../setup-parts";
-import { SetupStepForm, type SetupStepProps } from "../setup-step-form";
+import { SetupPreview } from "../setup-preview";
+import { SetupStepColumns, SetupStepForm, type SetupStepProps } from "../setup-step-form";
 
 /** Organisation: das bestehende Profilformular (Name, Logo, Vereinssprache, Kanton) speichert selbst. */
 export function ProfilStep({ ctx }: SetupStepProps) {
   const t = useTranslations("setup.content.profil");
   return (
     <>
-      <p className="muted setup-step-intro">{t("intro")}</p>
-      <div className="setup-embedded">
-        <TenantGeneralSettings initialTenant={ctx.tenant} />
-      </div>
+      <SetupStepColumns preview={<SetupPreview kind="sidebar" tenant={ctx.tenant} step={ctx.step.key} />}>
+        <p className="muted setup-step-intro">{t("intro")}</p>
+        <div className="setup-embedded">
+          <TenantGeneralSettings initialTenant={ctx.tenant} />
+        </div>
+      </SetupStepColumns>
       <SetupStepForm ctx={ctx} />
     </>
   );
 }
 
-/** Erscheinungsbild: Link ins Document Studio (Farben, Schrift, Logo für alle PDFs). */
-export function BrandStep({ ctx }: SetupStepProps) {
-  const t = useTranslations("setup.content.brand");
-  const tStep = useTranslations("setup.steps.brand");
-  return (
-    <SetupStepForm ctx={ctx}>
-      <p className="muted setup-step-intro">{t("intro")}</p>
-      <SetupLinkCard title={tStep("title")} description={t("hint")} href="/documents/brand" label={t("open")} />
-    </SetupStepForm>
-  );
-}
+export { BrandStep } from "./brand-step";
 
 /** Vertrag & Datenschutz: AVV ansehen und annehmen (Step-up im bestehenden Baustein). Erledigt nur
  *  aus den Daten (echte Annahme), daher nur «weiter» und kein «erledigt» von Hand; ohne Annahme

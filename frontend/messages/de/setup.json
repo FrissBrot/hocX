@@ -182,7 +182,35 @@
     "text": "{tenant} ist eingerichtet. Neue Punkte erscheinen auf der Startseite.",
     "textOpen": "{count, plural, one {# Schritt ist} other {# Schritte sind}} noch offen oder übersprungen. Du kannst sie jederzeit nachholen.",
     "go": "Zur Startseite",
-    "skipped": "Übersprungenes jetzt erledigen"
+    "skipped": "Übersprungenes jetzt erledigen",
+    "kpiDone": "Erledigt",
+    "kpiOpen": "Übersprungen oder offen",
+    "openTitle": "Noch offen",
+    "doIt": "Erledigen",
+    "nextTitle": "Als Nächstes",
+    "goodToKnow": "Gut zu wissen",
+    "next": {
+      "session": {
+        "title": "Erste Sitzung planen",
+        "desc": "Termin wählen, Protokoll vorbereiten"
+      },
+      "members": {
+        "title": "Mitglieder ansehen",
+        "desc": "Alle Personen, mit oder ohne Login"
+      },
+      "todos": {
+        "title": "Meine Aufgaben",
+        "desc": "Alle deine Pendenzen an einem Ort"
+      },
+      "protocols": {
+        "title": "Protokolle",
+        "desc": "Sitzungen nachlesen und vorbereiten"
+      },
+      "help": {
+        "title": "Hilfe & Anleitungen",
+        "desc": "Die Einrichtung Schritt für Schritt erklärt"
+      }
+    }
   },
   "mobile": {
     "close": "Einrichtung schliessen",
@@ -194,7 +222,24 @@
     "byHand": "Ein paar von Hand",
     "calendarSheetTitle": "Kalender verbinden",
     "calendarSheetText": "Termine erscheinen in deiner Kalender-App, Pendenzen in den Erinnerungen. Bearbeitet wird weiterhin in hocX.",
-    "calendarOpen": "Kalender jetzt verbinden"
+    "calendarApps": {
+      "apple": {
+        "title": "Apple Kalender",
+        "desc": "Öffnet «Abonnieren» – einfach bestätigen"
+      },
+      "google": {
+        "title": "Google Kalender",
+        "desc": "Mit deinem Google-Konto"
+      },
+      "outlook": {
+        "title": "Outlook",
+        "desc": "Outlook-App oder Web"
+      },
+      "link": {
+        "title": "Abo-Link kopieren",
+        "desc": "Für jede andere Kalender-App"
+      }
+    }
   },
   "content": {
     "profil": {
@@ -203,7 +248,43 @@
     "brand": {
       "intro": "Farben, Schrift und Logo gelten für alle PDFs: Protokolle, Listen und Abrechnungen.",
       "hint": "Das Erscheinungsbild legst du im Document Studio fest. Ohne Anpassung nutzt hocX eine schlichte Vorlage mit eurem Logo.",
-      "open": "Erscheinungsbild öffnen"
+      "open": "Erscheinungsbild öffnen",
+      "revisionNote": "Einrichtungs-Assistent",
+      "saved": "Erscheinungsbild gespeichert",
+      "color": "Hauptfarbe",
+      "colors": {
+        "navy": "Marine",
+        "forest": "Waldgrün",
+        "bordeaux": "Bordeaux",
+        "petrol": "Petrol",
+        "anthracite": "Anthrazit"
+      },
+      "colorCustom": "Eigene Farbe",
+      "colorCustomActive": "Eigene Farbe (gewählt)",
+      "colorHelp": "Hellere und dunklere Töne leitet hocX daraus ab.",
+      "font": "Schrift für Titel",
+      "fonts": {
+        "liberation_serif": "Serif",
+        "inter": "Inter",
+        "liberation_sans": "Sans"
+      },
+      "layout": "Aufbau",
+      "layouts": {
+        "classic": {
+          "title": "Klassisch",
+          "desc": "Briefkopf mit Linie"
+        },
+        "modern": {
+          "title": "Modern",
+          "desc": "Farbiger Kopfbereich"
+        },
+        "compact": {
+          "title": "Kompakt",
+          "desc": "Wenig Rand, viel Inhalt"
+        }
+      },
+      "loadFailed": "Das Erscheinungsbild konnte nicht geladen werden. Du kannst es später im Document Studio festlegen.",
+      "moreTitle": "Mehr Optionen"
     },
     "avv": {
       "intro": "Der Auftragsbearbeitungsvertrag regelt, wie der Betreiber von hocX eure Daten bearbeitet. Nimm ihn an, bevor Mitglieder und Einladungen dazukommen.",
@@ -284,20 +365,28 @@
       "created": "Vorlage «{name}» angelegt",
       "wordTitle": "Alte Protokolle aus Word?",
       "wordText": "hocX liest bestehende Protokolle ein, mit Anwesenheit, Pendenzen und Terminen.",
-      "wordOpen": "Word-Import öffnen"
+      "wordOpen": "Word-Import öffnen",
+      "previewTitle": "{name} vom 04.12.2026"
     },
     "events": {
       "intro": "Holt eure Termine auf einmal in hocX. Was ihr nicht braucht, lasst ihr aus.",
       "existing": "Bereits im Kalender: {count, plural, one {# Termin} other {# Termine}}",
       "importTitle": "Jahresprogramm aus Excel oder CSV",
-      "importDesc": "Unter Termine › Import mit Spaltenzuordnung (Datum, Titel, Tag).",
-      "importOpen": "Termine öffnen",
+      "importDesc": "Jahresprogramm mit Datum, Titel und Tag; die Spalten ordnest du im nächsten Fenster zu.",
       "holidaysTitle": "Feiertage und Schulferien",
-      "holidaysDesc": "Für euren Kanton ({region}), jede Woche nachgeführt.",
-      "holidaysNoRegion": "Den Kanton legst du im Schritt «Organisation» fest.",
+      "holidaysDesc": "Automatisch für euren Kanton, jede Woche nachgeführt.",
       "ecampTitle": "Lager aus eCamp",
       "ecampDesc": "Programm eines Lagers für die Foto-Zuordnung.",
-      "sourcesOpen": "Externe Quellen öffnen"
+      "sourcesOpen": "Externe Quellen öffnen",
+      "sources": "Woher kommen eure Termine?",
+      "importChoose": "Datei wählen",
+      "imported": "{count, plural, one {# Termin übernommen} other {# Termine übernommen}}",
+      "holidaysConnected": "Ist schon verbunden (Einstellungen › Externe Quellen).",
+      "holidaysNoPermission": "Braucht das Recht «Externe Quellen verwalten».",
+      "holidaysSaved": "Feiertage und Schulferien verbunden",
+      "holidaysFailed": "Feiertage konnten nicht verbunden werden.",
+      "next": "Termine übernehmen",
+      "nextWithout": "Ohne Termine weiter"
     },
     "packages": {
       "intro": "Pendenzen, die jedes Jahr wiederkommen, als Paket: hocX legt sie automatisch an. Wähle Vorlagen zum Übernehmen.",
@@ -353,9 +442,33 @@
       "open": "Zweiten Faktor einrichten"
     },
     "mobile": {
-      "intro": "Termine im Kalender, Pendenzen in den Erinnerungen und hocX als App auf dem Startbildschirm.",
-      "app": "hocX als App: im Browsermenü «Zum Home-Bildschirm» bzw. «App installieren» wählen.",
-      "open": "Kalender verbinden"
+      "intro": "Termine im Kalender, Pendenzen in den Erinnerungen und hocX als App auf dem Startbildschirm. Bearbeitet wird weiterhin in hocX.",
+      "device": "Dein Gerät",
+      "devices": {
+        "iphone": "iPhone",
+        "android": "Android",
+        "computer": "Computer"
+      },
+      "appTitle": "hocX als App installieren",
+      "app": {
+        "iphone": "In Safari auf «Teilen» und dann «Zum Home-Bildschirm».",
+        "android": "Im Browsermenü ⋮ «App installieren» wählen.",
+        "computer": "Scanne den Code mit dem Handy – oder öffne hocX dort im Browser."
+      },
+      "calendarTitle": "Termine im Kalender",
+      "calendar": {
+        "ios": "Apple Kalender abonniert hocX und aktualisiert etwa stündlich.",
+        "other": "Google Kalender oder Outlook laden alle paar Stunden neu."
+      },
+      "remindersTitle": "Pendenzen im Kalender",
+      "remindersTitleIos": "Pendenzen in Erinnerungen",
+      "reminders": {
+        "ios": "Eigene Liste in der Erinnerungen-App. Abhaken erledigt die Pendenz in hocX, sofern erlaubt.",
+        "other": "Als eigener Kalender mit Fälligkeiten."
+      },
+      "calendarOpen": "Kalender verbinden",
+      "remindersOpen": "Pendenzen verbinden",
+      "next": "Fertig auf dem Handy"
     },
     "mprofile": {
       "intro": "Name, Sprache, Darstellung und Foto. Alles freiwillig und jederzeit im Profil änderbar.",
@@ -385,5 +498,35 @@
       "intro": "Welche E-Mails du bekommst. Das kannst du jederzeit im Profil ändern.",
       "open": "Benachrichtigungen öffnen"
     }
+  },
+  "preview": {
+    "label": "So sieht es aus",
+    "letterLabel": "Vorschau Protokoll-PDF",
+    "qrTitle": "Mit dem Handy scannen",
+    "sidebar": "Seitenleiste",
+    "invitationText": "hat dich zu hocX eingeladen …",
+    "invitation": "Einladungs-E-Mail",
+    "letterNumber": "Protokoll Nr. 14",
+    "letterTitle": "Leitersitzung vom 04.12.2026",
+    "letterSection": "Traktanden",
+    "letterFooter": "{tenant} · Seite 1 von 3",
+    "phoneTitle": "Kalender · Dezember",
+    "phone": {
+      "event1": {
+        "title": "Waldweihnacht",
+        "meta": "Sa 05.12. · 17:00"
+      },
+      "event2": {
+        "title": "Höck",
+        "meta": "Fr 11.12. · 19:30"
+      },
+      "todo": {
+        "title": "Höck vorbereiten",
+        "meta": "Pendenz · fällig 09.12."
+      }
+    },
+    "phoneNote": "So erscheinen Termine und Pendenzen aus hocX in deinem Kalender.",
+    "qrAlt": "QR-Code, der diesen Schritt auf dem Handy öffnet",
+    "qrText": "Öffnet diesen Schritt auf dem Handy – angemeldet bleibst du dort."
   }
 }

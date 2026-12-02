@@ -45,7 +45,10 @@ describe("MobileSetup (Einrichtung auf dem Handy)", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Kalender verbinden" }));
     const dialog = await screen.findByRole("dialog", { name: "Kalender verbinden" });
-    expect(dialog).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Kalender jetzt verbinden" })).toHaveAttribute("href", "/profile/connections");
+    // Bottom-Sheet wie im Profil (Modal size="sheet")
+    expect(dialog.closest(".modal-sheet") ?? dialog.querySelector(".modal-sheet") ?? document.querySelector(".modal-sheet")).toBeTruthy();
+    const google = screen.getByRole("link", { name: /Google Kalender/ });
+    expect(google).toHaveAttribute("href", "/profile/connections");
+    expect(screen.getByRole("link", { name: /Abo-Link kopieren/ })).toBeTruthy();
   });
 });

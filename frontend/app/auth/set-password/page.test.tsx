@@ -105,7 +105,21 @@ it("offers «Später einrichten» without obligation and logs in after confirmin
   expect(api).toHaveBeenCalledWith("/api/auth/mfa/setup/skip", { method: "POST", body: JSON.stringify({ ticket: "ticket-1" }) });
   expect(screen.getByText("Nicht eingerichtet")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Zu hocX" }));
-  expect(replace).toHaveBeenCalledWith("/");
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+});
+
+it("opens the setup wizard after the invitation while the welcome is pending (Einrichtung 1.11)", async () => {
+  const base = api.getMockImplementation()!;
+  api.mockImplementation((url: string, init?: unknown) =>
+    url === "/api/setup/summary" ? Promise.resolve({ mode: "card", welcome_pending: true }) : base(url, init)
+  );
+  renderPage();
+  await setPassword();
+  fireEvent.click(screen.getByRole("button", { name: "Passwort festlegen" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Später einrichten" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Überspringen" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Zu hocX" }));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/setup"));
 });
 
 it("hides «Später einrichten» when MFA is mandatory and sets up the authenticator app", async () => {

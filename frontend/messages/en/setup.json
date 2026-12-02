@@ -182,7 +182,35 @@
     "text": "{tenant} is set up. New items will appear on the start page.",
     "textOpen": "{count, plural, one {# step is} other {# steps are}} still open or skipped. You can complete them at any time.",
     "go": "Go to start page",
-    "skipped": "Complete skipped steps now"
+    "skipped": "Complete skipped steps now",
+    "kpiDone": "Done",
+    "kpiOpen": "Skipped or open",
+    "openTitle": "Still open",
+    "doIt": "Do it",
+    "nextTitle": "Next",
+    "goodToKnow": "Good to know",
+    "next": {
+      "session": {
+        "title": "Plan the first meeting",
+        "desc": "Pick a date, prepare the minutes"
+      },
+      "members": {
+        "title": "View members",
+        "desc": "Everyone, with or without login"
+      },
+      "todos": {
+        "title": "My tasks",
+        "desc": "All your tasks in one place"
+      },
+      "protocols": {
+        "title": "Minutes",
+        "desc": "Read and prepare meetings"
+      },
+      "help": {
+        "title": "Help & guides",
+        "desc": "Setup explained step by step"
+      }
+    }
   },
   "mobile": {
     "close": "Close setup",
@@ -194,7 +222,24 @@
     "byHand": "A few by hand",
     "calendarSheetTitle": "Connect calendar",
     "calendarSheetText": "Dates appear in your calendar app, tasks in your reminders. Editing still happens in hocX.",
-    "calendarOpen": "Connect calendar now"
+    "calendarApps": {
+      "apple": {
+        "title": "Apple Calendar",
+        "desc": "Opens “Subscribe” – just confirm"
+      },
+      "google": {
+        "title": "Google Calendar",
+        "desc": "With your Google account"
+      },
+      "outlook": {
+        "title": "Outlook",
+        "desc": "Outlook app or web"
+      },
+      "link": {
+        "title": "Copy subscription link",
+        "desc": "For any other calendar app"
+      }
+    }
   },
   "content": {
     "profil": {
@@ -203,7 +248,43 @@
     "brand": {
       "intro": "Colours, font and logo apply to all PDFs: minutes, lists and statements.",
       "hint": "You set the appearance in the Document Studio. Without changes hocX uses a simple template with your logo.",
-      "open": "Open appearance"
+      "open": "Open appearance",
+      "revisionNote": "Setup wizard",
+      "saved": "Appearance saved",
+      "color": "Main colour",
+      "colors": {
+        "navy": "Navy",
+        "forest": "Forest green",
+        "bordeaux": "Burgundy",
+        "petrol": "Petrol",
+        "anthracite": "Anthracite"
+      },
+      "colorCustom": "Custom colour",
+      "colorCustomActive": "Custom colour (selected)",
+      "colorHelp": "hocX derives lighter and darker shades from it.",
+      "font": "Heading font",
+      "fonts": {
+        "liberation_serif": "Serif",
+        "inter": "Inter",
+        "liberation_sans": "Sans"
+      },
+      "layout": "Layout",
+      "layouts": {
+        "classic": {
+          "title": "Classic",
+          "desc": "Letterhead with a line"
+        },
+        "modern": {
+          "title": "Modern",
+          "desc": "Coloured header"
+        },
+        "compact": {
+          "title": "Compact",
+          "desc": "Narrow margins, more content"
+        }
+      },
+      "loadFailed": "The appearance could not be loaded. You can set it later in the Document Studio.",
+      "moreTitle": "More options"
     },
     "avv": {
       "intro": "The data processing agreement governs how the operator of hocX processes your data. Accept it before members and invitations are added.",
@@ -284,20 +365,28 @@
       "created": "Template «{name}» created",
       "wordTitle": "Old minutes in Word?",
       "wordText": "hocX reads existing minutes, with attendance, tasks and dates.",
-      "wordOpen": "Open Word import"
+      "wordOpen": "Open Word import",
+      "previewTitle": "{name} of 04.12.2026"
     },
     "events": {
       "intro": "Bring all your dates into hocX at once. Leave out what you don't need.",
       "existing": "Already in the calendar: {count, plural, one {# date} other {# dates}}",
       "importTitle": "Annual programme from Excel or CSV",
-      "importDesc": "Under Dates › Import with column mapping (date, title, tag).",
-      "importOpen": "Open dates",
+      "importDesc": "Annual programme with date, title and tag; you map the columns in the next window.",
       "holidaysTitle": "Public and school holidays",
-      "holidaysDesc": "For your canton ({region}), updated every week.",
-      "holidaysNoRegion": "You set the canton in the step «Organisation».",
+      "holidaysDesc": "Automatically for your canton, updated every week.",
       "ecampTitle": "Camp from eCamp",
       "ecampDesc": "Programme of a camp for matching photos.",
-      "sourcesOpen": "Open external sources"
+      "sourcesOpen": "Open external sources",
+      "sources": "Where do your dates come from?",
+      "importChoose": "Choose file",
+      "imported": "{count, plural, one {# date imported} other {# dates imported}}",
+      "holidaysConnected": "Already connected (Settings › External sources).",
+      "holidaysNoPermission": "Requires the permission “Manage external sources”.",
+      "holidaysSaved": "Holidays and school holidays connected",
+      "holidaysFailed": "Holidays could not be connected.",
+      "next": "Take over dates",
+      "nextWithout": "Continue without dates"
     },
     "packages": {
       "intro": "Tasks that come back every year, as a package: hocX creates them automatically. Choose templates to take over.",
@@ -353,9 +442,33 @@
       "open": "Set up second factor"
     },
     "mobile": {
-      "intro": "Dates in your calendar, tasks in your reminders and hocX as an app on your home screen.",
-      "app": "hocX as an app: choose «Add to Home Screen» or «Install app» in the browser menu.",
-      "open": "Connect calendar"
+      "intro": "Dates in your calendar, tasks in your reminders and hocX as an app on your home screen. Editing still happens in hocX.",
+      "device": "Your device",
+      "devices": {
+        "iphone": "iPhone",
+        "android": "Android",
+        "computer": "Computer"
+      },
+      "appTitle": "Install hocX as an app",
+      "app": {
+        "iphone": "In Safari tap “Share”, then “Add to Home Screen”.",
+        "android": "In the browser menu ⋮ choose “Install app”.",
+        "computer": "Scan the code with your phone – or open hocX there in the browser."
+      },
+      "calendarTitle": "Dates in your calendar",
+      "calendar": {
+        "ios": "Apple Calendar subscribes to hocX and updates about every hour.",
+        "other": "Google Calendar or Outlook reload every few hours."
+      },
+      "remindersTitle": "Tasks in your calendar",
+      "remindersTitleIos": "Tasks in Reminders",
+      "reminders": {
+        "ios": "Own list in the Reminders app. Ticking off completes the task in hocX, if allowed.",
+        "other": "As a separate calendar with due dates."
+      },
+      "calendarOpen": "Connect calendar",
+      "remindersOpen": "Connect tasks",
+      "next": "Done on my phone"
     },
     "mprofile": {
       "intro": "Name, language, appearance and photo. All optional and changeable any time in your profile.",
@@ -385,5 +498,35 @@
       "intro": "Which emails you receive. You can change this any time in your profile.",
       "open": "Open notifications"
     }
+  },
+  "preview": {
+    "label": "How it looks",
+    "letterLabel": "Minutes PDF preview",
+    "qrTitle": "Scan with your phone",
+    "sidebar": "Sidebar",
+    "invitationText": "invited you to hocX …",
+    "invitation": "Invitation email",
+    "letterNumber": "Minutes no. 14",
+    "letterTitle": "Leaders' meeting of 04.12.2026",
+    "letterSection": "Agenda",
+    "letterFooter": "{tenant} · Page 1 of 3",
+    "phoneTitle": "Calendar · December",
+    "phone": {
+      "event1": {
+        "title": "Forest Christmas",
+        "meta": "Sat 05.12. · 17:00"
+      },
+      "event2": {
+        "title": "Meeting",
+        "meta": "Fri 11.12. · 19:30"
+      },
+      "todo": {
+        "title": "Prepare the meeting",
+        "meta": "Task · due 09.12."
+      }
+    },
+    "phoneNote": "This is how dates and tasks from hocX appear in your calendar.",
+    "qrAlt": "QR code that opens this step on your phone",
+    "qrText": "Opens this step on your phone – you stay signed in there."
   }
 }
