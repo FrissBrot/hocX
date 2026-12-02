@@ -15,6 +15,7 @@ Installationen aktualisieren können.
 - **Aufbewahrungsfristen:** zweimal gleichzeitiges erstes Speichern (Doppelklick, zwei Admins) ergibt keinen Serverfehler mehr (#209).
 - **Adminportal: Speicherkontingent.** Gleichzeitige Änderungen an Plan-Speicher, Speicherpaketen oder Katalog-Import führen das Kontingent eines Mandanten nicht mehr mit einem veralteten Stand nach (#210).
 - **Domain-Prüfung:** wird eine Domain während ihrer Prüfung entfernt, bricht der Prüflauf nicht mehr ab; die übrigen Domains werden weiter geprüft (#211).
+- **Echtheitsprüfung:** ein zweiter gleichzeitiger Bestätigungsantrag wird sauber abgelehnt statt mit Serverfehler, und ein Antrag während einer direkten Bestätigung bleibt nicht offen an der bestätigten Organisation hängen (#212).
 
 ## [1.10.0] - 2026-12-01
 
