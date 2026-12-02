@@ -23,6 +23,12 @@ Installationen aktualisieren können.
 - **Adminportal, Zeitpunkte als Kalendertag:** Schutzfrist eines Sicherungspunkts (Anzeige und Datumsfeld), «seit» im Betriebsverlauf und die Datumskachel einer geplanten Wartung (Screenreader) zeigen den Schweizer Kalendertag statt des UTC-Tags; zwischen Mitternacht und 01:00/02:00 stand bisher der Vortag (Nachtlauf #217).
 - **Adminportal, Speicher und Systemstatus:** Vor der Erstmigration auf das lokale S3 (Grund «initial_target») steht «Ziel der Erstmigration» statt eines Übersetzungsschlüssels bzw. «Status unbekannt» (Nachtlauf #218).
 - **Adminportal, Datei-Importe:** Der Tag der Kennzahlen erscheint als TT.MM.JJJJ statt ISO-Datum, und «Abbrechen» nennt für Screenreader die Organisation der Zeile (Nachtlauf #219).
+- Document Studio: Name und Dateiname beim Hochladen von Bildern/Schriften sowie Dateinamen im Word-Import werden von Steuerzeichen bereinigt und in der Länge begrenzt; ein NUL-Zeichen ergab zuvor einen Serverfehler. Zu tief verschachtelte Tabellen-Zuordnungen im Word-Import ergeben 400 statt 500.
+- Terminfilter: unendliche Zahlen («Infinity», «1e999») in Grenze, Fenster oder Zyklus-Versatz fallen auf den Standard zurück statt Kalender-Export, Vorschau und PDF mit einem Serverfehler abzubrechen.
+- Konten: Anlegen eines Kontos mit ungültiger Login-Adresse (und im Adminportal Austritt vor Eintritt) antwortet mit 400 und verständlicher Meldung statt 500.
+- Konten/Personen: ein ausdrückliches `null` für Sprache, Login oder Benachrichtigung ohne Login zählt wie Weglassen statt eines Datenbankfehlers.
+- Personen und Konten: E-Mail-Adressen sind beim Speichern auf 320 Zeichen begrenzt (422 bzw. Fehlerzeile im CSV-Import statt Datenbankfehler).
+- Einladungen: eine ungültige gespeicherte E-Mail-Adresse wird sofort mit verständlicher Meldung abgelehnt (in Mehrfachaktionen als eigener Grund), statt eine offene Einladung ohne Versand anzulegen, die einen Platz im Benutzerlimit belegt.
 
 ## [1.10.0] - 2026-12-01
 
