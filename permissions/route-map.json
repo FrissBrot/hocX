@@ -1971,6 +1971,10 @@
         "templates.manage"
       ]
     },
+    "GET /api/dashboard": {
+      "handler": "dashboard.get_dashboard",
+      "note": "eigene Übersicht: je Widget prüft dashboard_service dieselben Rechte wie der Fach-Endpunkt (ruft dessen Route auf); ohne Recht kein Widget"
+    },
     "GET /api/document-assets": {
       "handler": "document_studio.list_document_assets",
       "requires": [
@@ -5468,6 +5472,14 @@
     "PATCH /api/users/me": {
       "handler": "users.patch_me",
       "note": "eigenes Konto"
+    },
+    "GET /api/users/me/dashboard": {
+      "handler": "dashboard.get_my_dashboard_layout",
+      "note": "eigenes Layout der Übersicht (nur Widget-IDs, gefiltert nach eigenen Rechten)"
+    },
+    "PUT /api/users/me/dashboard": {
+      "handler": "dashboard.put_my_dashboard_layout",
+      "note": "eigenes Layout der Übersicht speichern (nur erlaubte Widgets/Schwerpunkte)"
     },
     "GET /api/users/me/devices": {
       "handler": "users.list_my_devices",

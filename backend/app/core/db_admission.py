@@ -54,6 +54,8 @@ _logger = logging.getLogger(__name__)
 PRIORITY_LOW, PRIORITY_NORMAL, PRIORITY_HIGH = 0, 1, 2
 # Plattform-Admin-API: Notfallfunktionen und Monitoring müssen auch unter Last durchkommen.
 PRIORITY_ADMIN = 3
+# Pfade mit low_priority_paths (z. B. GET /api/dashboard): hinter jeder Abo-Stufe
+PRIORITY_DEPRIORITIZED = -1
 PRESSURE_TAU_SECONDS = 10.0
 ACTIVE_MARK_SECONDS = 60.0
 REJECTION_LOG_SECONDS = 60.0
@@ -309,6 +311,7 @@ class DbAdmissionMiddleware:
         wait_seconds: float,
         skip_prefixes: tuple[str, ...] = (),
         skip_paths: tuple[str, ...] = (),
+        low_priority_paths: tuple[str, ...] = (),
         admin_prefix: str = "/api/admin/",
         guard: OverloadGuard | None = None,
     ):
@@ -317,6 +320,7 @@ class DbAdmissionMiddleware:
         self.wait_seconds = wait_seconds
         self.skip_prefixes = skip_prefixes
         self.skip_paths = set(skip_paths)
+        self.low_priority_paths = set(low_priority_paths)
         self.admin_prefix = admin_prefix
         self.guard = guard
         self._slots: dict[int, PrioritySlots] = {}
@@ -360,7 +364,10 @@ class DbAdmissionMiddleware:
                 if await self._excluded(guard, slots, user_id, tenant_id, priority):
                     return await _overloaded(scope, receive, send)
         started = time.monotonic()
-        if not await slots.acquire(priority, self.wait_seconds):
+        # Niedrige Priorität (Übersicht 1.12): wartet hinter allen Stufen; die Abweisung neuer
+        # Nutzer oben bleibt bei der Stufe des Abos.
+        queue_priority = PRIORITY_DEPRIORITIZED if scope["path"] in self.low_priority_paths else priority
+        if not await slots.acquire(queue_priority, self.wait_seconds):
             runtime_metrics.count("admission_timeouts")
             return await JSONResponse(
                 {"detail": "Der Server ist gerade ausgelastet. Bitte gleich erneut versuchen.", "code": "db_busy"},

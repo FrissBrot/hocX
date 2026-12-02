@@ -13,7 +13,7 @@ from starlette.requests import cookie_parser
 from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError
 
 from app.api.routes import caldav, caldav_connections
-from app.api.routes import activity, admin, admin_analytics, admin_cloud_import, agenda_items, admin_auth, admin_auth_security, admin_backups, admin_cashflow, admin_document_templates, admin_identity_verification, admin_maintenance, admin_overview, admin_console, admin_storage, maintenance_public, auth, auth_security, calendar_feeds, cloud_import, cloud_import_google, cloud_import_oauth, collaboration_ws, context_visibility, cycle_configs, document_studio, document_verification, documents, events, files, managed_documents, finance, finance_settings, fines, lists, media_settings, participants, photo_places, privacy_settings, protocol_elements, protocols, public_catalog, public_links, public_share, public_submission_access, retention, roles, search, search_synonyms, share_links, statistics, storage, submission_assignments, system_status, table_snapshots, tag_config, event_field_config, external_sources, hitobito_sources, holiday_sources, setup, task_packages, templates, tenant_data_export, tenants, time_markers, todo_fines, todos, upload_jobs, users, word_import, admin_dpa, admin_subprocessors, admin_privacy_breaches, dpa, claude_access, admin_claude_access, admin_actions, inbox
+from app.api.routes import activity, admin, admin_analytics, admin_cloud_import, agenda_items, admin_auth, admin_auth_security, admin_backups, admin_cashflow, admin_document_templates, admin_identity_verification, admin_maintenance, admin_overview, admin_console, admin_storage, maintenance_public, auth, auth_security, calendar_feeds, cloud_import, cloud_import_google, cloud_import_oauth, collaboration_ws, context_visibility, cycle_configs, document_studio, document_verification, documents, events, files, managed_documents, finance, finance_settings, fines, lists, media_settings, participants, photo_places, privacy_settings, protocol_elements, protocols, public_catalog, public_links, public_share, public_submission_access, retention, roles, search, search_synonyms, share_links, statistics, storage, submission_assignments, system_status, table_snapshots, tag_config, event_field_config, external_sources, hitobito_sources, holiday_sources, setup, task_packages, templates, tenant_data_export, tenants, time_markers, todo_fines, todos, upload_jobs, users, word_import, admin_dpa, admin_subprocessors, admin_privacy_breaches, dpa, claude_access, admin_claude_access, admin_actions, inbox, dashboard
 from app.core import runtime_metrics
 from app.core.loops import BACKEND_LOOPS
 from app.core.db import engine, system_session
@@ -378,6 +378,8 @@ app.add_middleware(
     max_active=settings.db_admission_limit or max(1, settings.db_pool_size + settings.db_max_overflow - settings.db_admission_reserve),
     wait_seconds=settings.db_admission_wait_seconds,
     skip_paths=("/api/health",),
+    # Übersicht (1.12): gebündelte Zusammenfassungen, unter Last nach allen anderen Anfragen
+    low_priority_paths=("/api/dashboard",),
     # Lange Upload-Bodies belegen sonst einen Platz ohne DB-Arbeit; die Galerie hat eine eigene Annahme.
     skip_prefixes=(
         "/api/files/gallery-uploads",
@@ -548,6 +550,8 @@ app.include_router(admin_document_templates.router, prefix="/api/admin", tags=["
 # Datei-Importe aller Mandanten (nur Zähler) und Notfall-Abbruch
 app.include_router(admin_cloud_import.router, prefix="/api/admin", tags=["admin"])
 app.include_router(tenants.router, prefix="/api", tags=["tenants"])
+# Vor users: /api/users/me/dashboard
+app.include_router(dashboard.router, prefix="/api", tags=["dashboard"])
 app.include_router(users.router, prefix="/api/users", tags=["users"])
 app.include_router(inbox.router, prefix="/api", tags=["inbox"])
 app.include_router(roles.router, prefix="/api", tags=["roles"])

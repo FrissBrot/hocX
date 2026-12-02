@@ -418,3 +418,29 @@ def test_upkeep_errors_reach_the_error_log(monkeypatch):
 
     asyncio.run(run())
     assert recorded and isinstance(recorded[0], RuntimeError)
+
+
+def test_dashboard_waits_behind_other_requests_under_load():
+    """Übersicht 1.12 (low_priority_paths): gebündelte Zusammenfassungen kommen erst nach allen
+    anderen wartenden Anfragen an die Reihe, auch wenn sie früher ankamen."""
+    async def run():
+        order: list[str] = []
+        gate = asyncio.Event()
+
+        async def app(scope, receive, send):
+            if scope.get("name") == "blocker":
+                await gate.wait()
+            order.append(scope.get("name"))
+            await send({"type": "http.response.start", "status": 200, "headers": []})
+            await send({"type": "http.response.body", "body": b""})
+
+        middleware = DbAdmissionMiddleware(app, max_active=1, wait_seconds=5, low_priority_paths=("/api/dashboard",))
+        tasks = []
+        for name, path in (("blocker", "/api/protocols"), ("dashboard", "/api/dashboard"), ("todos", "/api/todos")):
+            tasks.append(asyncio.create_task(middleware({**_scope(path), "name": name}, _receive, _collector([]))))
+            await asyncio.sleep(0.01)
+        gate.set()
+        await asyncio.gather(*tasks)
+        return order
+
+    assert asyncio.run(run()) == ["blocker", "todos", "dashboard"]

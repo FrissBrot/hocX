@@ -1773,6 +1773,19 @@ class UserAgendaTemplatePreference(Base):
     template_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("template.id", ondelete="SET NULL"))
 
 
+class UserDashboardPreference(Base):
+    """Persönliches Layout der Übersicht je Person und Mandant (Dashboard-System 1.12, Migration 0600).
+    ``layout``: aktiver Schwerpunkt und je Schwerpunkt die Widgets (``services/dashboard_service.py``)."""
+
+    __tablename__ = "user_dashboard_preference"
+
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="CASCADE"), primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
+    layout: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    layout_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
 class TaskPackage(Base, TimestampMixin, UpdatedAtMixin):
     """Aufgabenpaket (z. B. "Sommerlager"): Sammlung wiederkehrender Aufgaben, die pro Zyklus
     als Todos erzeugt werden. Siehe app/services/task_package_service.py."""
