@@ -79,6 +79,17 @@ describe("AdminJobStatus", () => {
     expect(within(tiles).getByText("Überfällig").parentElement).toHaveTextContent("1");
   });
 
+  it("beschriftet jeden Dienst der Job-Registry statt den Übersetzungsschlüssel zu zeigen", () => {
+    // Dienste wie JobService in backend/app/core/job_registry.py - ein neuer Dienst braucht
+    // admin.jobs.service.<dienst> in allen Sprachen, sonst steht der rohe Schlüssel in der Spalte.
+    const services = ["backend", "job-worker", "abgabebox-backend", "photo-analysis-worker", "storage-worker", "backup-worker", "document-worker", "media-worker", "host"];
+    const items = services.map((service, index) => makeJob({ name: `job_${index}`, registered: false, service }));
+    render(<AdminJobStatus initialOverview={{ generated_at: "2026-10-11T10:01:00Z", items }} />);
+
+    expect(screen.queryByText(/admin\.jobs\.service\./)).not.toBeInTheDocument();
+    expect(screen.getByText("Medien-Worker")).toBeInTheDocument();
+  });
+
   it("filtert über die URL auf Probleme und Kategorien", () => {
     currentSearch = "filter=problems";
     const { rerender } = render(<AdminJobStatus initialOverview={{ generated_at: "2026-10-11T10:01:00Z", items: threeJobs }} />);
