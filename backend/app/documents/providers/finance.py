@@ -285,6 +285,15 @@ def provide_fines(ctx: BuildContext, spec: BlockSpec, params: FinesParams):
         statement = statement.where(Protocol.protocol_date >= date_from)
     if date_to is not None:
         statement = statement.where(Protocol.protocol_date <= date_to)
+    if own_participant_id is None and ctx.user is not None:
+        # Wie GET /api/fines (list_fines_for_tenant): Bussen von Protokollen, die das Konto nicht
+        # lesen darf (Entwürfe ohne meetings.read_drafts, nicht zugeordnete), erscheinen nicht -
+        # sonst stünden Name, Betrag, Nummer und Datum eines Entwurfs im Export.
+        from app.services.access_service import AccessService
+
+        scope = AccessService().protocol_read_scope(ctx.db, ctx.user)
+        if scope is not None:
+            statement = statement.where(scope.readable(AttendanceFine.protocol_id))
     hidden = 0
     if own_participant_id is not None:
         # Ohne reports.personal nur die eigenen Bussen (wie GET /api/fines) - mit Platzhalter
