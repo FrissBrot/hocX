@@ -16,6 +16,7 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:13000";
 const origin = new URL(baseURL).origin;
 // Screenshots hell/dunkel bei 1440 und 390 px (test-results ist nicht eingecheckt)
 const SHOTS = "test-results/secadm-17";
+const SHOTS_111 = "test-results/secadm-111";
 
 type IncidentRow = { id: number; rule: string; status: string; key: string };
 
@@ -64,6 +65,19 @@ async function waitForIncident(api: APIRequestContext, rule: string): Promise<In
   return found!;
 }
 
+/** Seite nicht breiter als das Fenster; bei einem Fund die Elemente nennen, die über den Rand ragen. */
+async function expectNoHorizontalOverflow(page: Page, width: number) {
+  const culprits = await page.evaluate((limit) => {
+    if (document.documentElement.scrollWidth <= limit + 1) return [];
+    return Array.from(document.querySelectorAll<HTMLElement>("body *"))
+      .filter((element) => element.getBoundingClientRect().right > limit + 1 && !element.closest(".table-shell"))
+      .slice(0, 12)
+      .map((element) => `${element.tagName.toLowerCase()}.${element.className.toString().split(" ").join(".")} right=${Math.round(element.getBoundingClientRect().right)}`);
+  }, width);
+  expect(culprits, `Seite breiter als ${width} px`).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+}
+
 async function noOverflowOrOverlap(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
   const overlaps = await page.evaluate(() => {
@@ -96,6 +110,76 @@ test.describe("Sicherheitsbereich 1.6: Vorfälle und Lagebild", () => {
   test.use({ storageState: authFiles.platformAdmin });
   test.describe.configure({ mode: "serial" });
   test.setTimeout(360_000);
+
+  // 1.11 (Befund Prod, ~1365 px): Klick auf den Vorfall schien nichts zu tun - das Detail lag rechts
+  // neben einer zu breiten Seite ausserhalb des sichtbaren Bereichs. Jetzt: ganze Zeile klickbar,
+  // Detail immer sichtbar (schmal über der Liste, breit als Spalte), Seite ohne waagrechten Überlauf.
+  test("1.11: Zeilenklick öffnet das Detail sichtbar bei 1280/1365/1440/390 px, Übernehmen und Abschliessen erreichbar", async ({ page }) => {
+    const api = await request.newContext({ baseURL, storageState: authFiles.platformAdmin, extraHTTPHeaders: { Origin: origin } });
+    mkdirSync(SHOTS_111, { recursive: true });
+    try {
+      await spray(12);
+      const incident = await waitForIncident(api, "spraying");
+      const label = `INC-${String(incident.id).padStart(4, "0")}`;
+      for (const width of [1280, 1365, 1440, 390]) {
+        await page.setViewportSize({ width, height: width > 600 ? 800 : 844 });
+        await page.goto("/admin/security/incidents");
+        const rowButton = page.getByRole("button", { name: `${label} öffnen` });
+        await expect(rowButton).toBeVisible();
+        await expectNoHorizontalOverflow(page, width);
+
+        // Maus: Klick auf die Zeile (Spalte «Betroffen», nicht die Nummer)
+        await rowButton.locator("xpath=ancestor::tr").locator("td").nth(2).click();
+        await expect(page).toHaveURL(new RegExp(`incident=${incident.id}`));
+        const drawer = page.getByRole("complementary", { name: "Password Spraying aus einem Netz" });
+        await expect(drawer).toBeVisible();
+        await expect(page.locator(".admin-incident-drawer-slot")).toBeFocused();
+        await expect(drawer).toBeInViewport();
+        await expectNoHorizontalOverflow(page, width);
+        const takeOver = drawer.getByRole("button", { name: "Übernehmen" });
+        const resolve = drawer.getByRole("button", { name: "Abschliessen" });
+        await expect(takeOver).toBeVisible();
+        await expect(resolve).toBeVisible();
+        await expect(takeOver).toBeInViewport();
+        await expect(resolve).toBeInViewport();
+        await page.screenshot({ path: `${SHOTS_111}/vorfall-drawer-${width}.png` });
+        // Abschliessen öffnet die Bestätigung mit Begründung und Passkey (hier abgebrochen; der echte
+        // Statuswechsel per Passkey folgt im nächsten Test)
+        await resolve.click();
+        const dialog = page.getByRole("dialog", { name: "Status «Erledigt» setzen" });
+        await expect(dialog.getByRole("button", { name: "Mit Passkey bestätigen" })).toBeVisible();
+        await dialog.getByRole("button", { name: "Abbrechen" }).click();
+        await expect(dialog).toHaveCount(0);
+
+        // Tastatur: Escape schliesst, Fokus zurück auf die Zeile; Enter auf der Nummer öffnet wieder
+        await page.locator(".admin-incident-drawer-slot").focus();
+        await page.keyboard.press("Escape");
+        await expect(drawer).toHaveCount(0);
+        await expect(page).not.toHaveURL(/incident=/);
+        await expect(rowButton).toBeFocused();
+        await page.keyboard.press("Enter");
+        await expect(drawer).toBeInViewport();
+        await expect(page.locator(".admin-incident-drawer-slot")).toBeFocused();
+        await page.keyboard.press("Escape");
+        await expect(rowButton).toBeFocused();
+        await page.keyboard.press(" ");
+        await expect(drawer).toBeInViewport();
+        await page.keyboard.press("Escape");
+        await expect(drawer).toHaveCount(0);
+      }
+      // Dunkel bei 1440 und 390 px mit offenem Detail (Direktaufruf über die URL bleibt möglich)
+      for (const width of [1440, 390]) {
+        await page.emulateMedia({ colorScheme: "dark" });
+        await page.setViewportSize({ width, height: width > 600 ? 800 : 844 });
+        await page.goto(`/admin/security/incidents?incident=${incident.id}`);
+        await expect(page.getByRole("complementary", { name: "Password Spraying aus einem Netz" })).toBeInViewport();
+        await page.screenshot({ path: `${SHOTS_111}/vorfall-drawer-dark-${width}.png` });
+      }
+      await page.emulateMedia({ colorScheme: "light" });
+    } finally {
+      await api.dispose();
+    }
+  });
 
   test("Spraying wird zu einem Vorfall; Übernehmen, Fehlalarm mit Begründung und Notiz per Tastatur und Passkey", async ({ page }) => {
     const { api, passkey } = await confirmStepUps(page);

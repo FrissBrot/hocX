@@ -926,6 +926,68 @@
 .admin-incident-dot-warning { background: var(--warning); }
 
 .admin-incident-row-selected td { background: var(--accent-soft); }
+/* 1.11: ganze Zeile öffnet den Vorfall; Tastaturfokus auf der Nummer markiert die ganze Zeile */
+.admin-incident-row:focus-within td { background: var(--accent-soft); }
+.admin-incident-row:focus-within .admin-incident-id-link:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+/* 1.11 Vorfall-Detail: immer im sichtbaren Bereich. Breit (Liste mindestens ~1000 px) als Spalte
+   rechts, die beim Scrollen stehen bleibt; schmaler über der Liste (wie das Audit-Detail), damit es
+   nie rechts neben einer abgeschnittenen Tabelle landet. */
+.admin-incident-workspace {
+  min-width: 0;
+  container: admin-incidents / inline-size;
+}
+
+.admin-incident-drawer-slot {
+  min-width: 0;
+  border-radius: var(--radius-lg);
+  scroll-margin-top: var(--space-4);
+}
+
+/* Lange, unumbrechbare Werte (Pseudonyme, Ereignistypen, Mandantennamen) dürfen das Detail nicht
+   über seine Spalte hinaus verbreitern (sonst ragt es rechts aus dem Fenster) */
+.admin-incident-drawer-slot > .admin-security-drawer {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-incident-drawer-slot .table-shell {
+  max-width: 100%;
+}
+
+.admin-incident-drawer-slot:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+@media (min-width: 901px) {
+  .admin-incident-layout.admin-security-events-layout-detail {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+  }
+
+  .admin-incident-drawer-slot {
+    position: sticky;
+    top: var(--space-4);
+    max-height: calc(100vh - 32px); /* design-ok: an die Viewport-Höhe gekoppelt (wie .audit-detail) */
+    overflow-y: auto;
+  }
+}
+
+@container admin-incidents (max-width: 999px) {
+  .admin-incident-layout.admin-security-events-layout-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-incident-drawer-slot {
+    order: -1;
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+  }
+}
 .admin-incident-row-closed td { color: var(--muted); }
 
 .admin-incident-spark {

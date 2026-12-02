@@ -283,6 +283,10 @@ Enthält alle Korrekturen aus 1.10.1.
 
 - Excel-Dateien werden nie gespeichert und nur in einem eigenen Kindprozess gelesen (openpyxl `read_only`, nur Werte; bereinigte Umgebung, Speicher-, CPU- und Zeitlimit, keine Dateischreibrechte). Vorab prüft hocX Magic-Bytes (ZIP), Grösse (5 MB) und das ZIP-Verzeichnis gegen ZIP-Bomben; höchstens 2000 Datenzeilen, 50 Spalten und 20 Tabellenblätter. Der Termin-Import hat damit neu ebenfalls eine Grössengrenze von 5 MB.
 
+### Behoben
+
+- Adminportal › Sicherheit › Vorfälle: Ein Klick auf einen Vorfall öffnet das Detail jetzt sichtbar. Bisher lag es bei Fensterbreiten um 1280–1440 px rechts neben der Liste ausserhalb des Bildes, und nur die Vorfall-Nummer war anklickbar. Die ganze Zeile öffnet das Detail, der Fokus springt hinein (Escape schliesst und führt zurück zur Zeile); bei wenig Platz steht das Detail über der Liste, breit als mitlaufende Spalte. «Übernehmen» und neu «Abschliessen» stehen oben im Detail (Bestätigung weiterhin per Passkey); der Schliessen-Knopf des Detail heisst «Detail schliessen», um ihn vom Abschliessen des Vorfalls zu unterscheiden.
+
 ## [1.10.2] - 2026-12-02
 
 ### Wichtig beim Update
