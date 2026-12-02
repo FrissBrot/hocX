@@ -166,6 +166,20 @@
     },
     {
       "title": {
+        "de": "Bussen-Vorschau bei Pendenzen",
+        "en": "Fine preview for to-dos",
+        "fr": "Aperçu des amendes pour les tâches",
+        "it": "Anteprima delle multe per le attività"
+      },
+      "text": {
+        "de": "Beim Bearbeiten einer Pendenz mit Bussen-Regel sehen Sie, ab wann und wie viel Busse anfällt – vor der Fälligkeit die erste Stufe, danach den aktuellen Stand und die nächste Stufe. Auch auf dem Smartphone.",
+        "en": "When editing a to-do with a fine rule, you see when a fine starts and how much it will be – the first step before the due date, afterwards the current amount and the next step. On smartphones too.",
+        "fr": "En modifiant une tâche avec une règle d’amende, vous voyez à partir de quand et de combien l’amende s’applique – avant l’échéance le premier palier, ensuite le montant actuel et le palier suivant. Aussi sur smartphone.",
+        "it": "Modificando un’attività con una regola di multa vedete da quando e di quanto si applica la multa – prima della scadenza il primo livello, poi l’importo attuale e il livello successivo. Anche su smartphone."
+      }
+    },
+    {
+      "title": {
         "de": "Mein Profil auf dem Smartphone",
         "en": "My profile on smartphones",
         "fr": "Mon profil sur smartphone",
