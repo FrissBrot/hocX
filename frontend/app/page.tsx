@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { redirect } from "next/navigation";
 import { AppShell } from "@/components/ui/app-shell";
 import { AreaIntlProvider } from "@/components/i18n/area-intl-provider";
 import { RouteTabs } from "@/components/ui/route-tabs";
@@ -8,12 +9,16 @@ import { MobileDashboard } from "@/components/mobile/mobile-dashboard";
 import { dashboardPermissions } from "@/components/dashboard/dashboard-permissions";
 import { ResponsiveView } from "@/components/mobile/responsive-view";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
-import { AttendanceFineListItem, NextSessionInfo, OpenFinesSummary, ProtocolSummary, TodoListItem } from "@/types/api";
+import { AttendanceFineListItem, NextSessionInfo, OpenFinesSummary, ProtocolSummary, SetupSummary, TodoListItem } from "@/types/api";
 import "@/app/styles/event-dialog.css";
 import "@/app/styles/home.css";
 
 export default async function HomePage() {
   const session = await requireSession();
+  // Einrichtung (1.11): beim ersten Öffnen einmal in den Assistenten. welcome_pending gilt bis
+  // «Willkommen gesehen» (neuer Verein im Modus «wizard» oder neues Konto, Entscheid E5).
+  const setup = session.current_tenant ? await backendFetchWithSession<SetupSummary>("/api/setup/summary") : null;
+  if (setup?.welcome_pending) redirect("/setup");
   const t = await getTranslations("nav");
   const access = { permissions: session.permissions ?? [], features: session.current_tenant?.enabled_features ?? [] };
   const permissions = dashboardPermissions(access);

@@ -113,6 +113,8 @@ export const AREA_NAMESPACES = {
     "templates",
     "todos",
   ],
+  // Einrichtungs-Assistent (app/setup): eigene Texte plus die eingebetteten Bausteine
+  setup: ["cycles", "participants", "protocols", "roles", "setup", "taskPackages", "tenantSettings"],
   share: ["share"],
   statistics: ["documentStudio", "statistics"],
   submissionAccess: ["submissionAccess"],

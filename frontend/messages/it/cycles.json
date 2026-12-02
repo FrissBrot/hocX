@@ -51,5 +51,6 @@
       "pattern": "Anno sociale [cy]/[cy_end]",
       "description": "Da un'assemblea generale all'altra, data di riferimento a scelta"
     }
-  }
+  },
+  "presetsLegend": "Quando inizia il vostro anno?"
 }

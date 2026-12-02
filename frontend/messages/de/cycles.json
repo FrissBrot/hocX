@@ -51,5 +51,6 @@
       "pattern": "Vereinsjahr [cy]/[cy_end]",
       "description": "Von GV zu GV, Stichtag frei wählbar"
     }
-  }
+  },
+  "presetsLegend": "Wann beginnt euer Jahr?"
 }

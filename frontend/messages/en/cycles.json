@@ -51,5 +51,6 @@
       "pattern": "Club year [cy]/[cy_end]",
       "description": "From one general meeting to the next, choose the key date"
     }
-  }
+  },
+  "presetsLegend": "When does your year start?"
 }

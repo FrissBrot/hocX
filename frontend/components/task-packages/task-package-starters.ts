@@ -10,7 +10,7 @@ import type { TFunc } from "@/components/task-packages/task-package-labels";
 type StarterItem = { key: string; recurrence: TaskPackageRecurrence; due_rule: TaskPackageDueRule };
 
 export type TaskPackageStarter = {
-  id: "summerCamp" | "leadership" | "parentsEvening";
+  id: "summerCamp" | "clubYear" | "leadership" | "parentsEvening";
   items: StarterItem[];
   /** Vorschlag für den Termin-Tag (wenn ein Termin ihn hat); nur bei Vorlagen «pro Termin» */
   eventTag?: { suggestion: string };
@@ -47,6 +47,20 @@ export const TASK_PACKAGE_STARTERS: TaskPackageStarter[] = [
       campItem("cleanup", 7),
       campItem("thanks", 14),
       campItem("settlement", 30),
+    ],
+  },
+  // «Vereinsjahr» (Einrichtung 1.11, Entscheid E4): Ablauf eines Vereinsjahrs von der Planung bis
+  // zur GV. Fristen relativ zum Start des Jahreszyklus (Übernahme im Assistenten und im Leerzustand).
+  {
+    id: "clubYear",
+    items: [
+      { key: "yearProgram", recurrence: { type: "once" }, due_rule: { type: "offset", offset_days: 30 } },
+      { key: "memberList", recurrence: { type: "once" }, due_rule: { type: "offset", offset_days: 45 } },
+      { key: "fees", recurrence: { type: "once" }, due_rule: { type: "offset", offset_days: 60 } },
+      { key: "materialCheck", recurrence: { type: "once" }, due_rule: { type: "offset", offset_days: 120 } },
+      { key: "budget", recurrence: { type: "once" }, due_rule: { type: "offset", offset_days: 270 } },
+      { key: "annualReport", recurrence: { type: "once" }, due_rule: { type: "offset", offset_days: 300 } },
+      { key: "gvPrepare", recurrence: { type: "once" }, due_rule: { type: "offset", offset_days: 320 } },
     ],
   },
   {

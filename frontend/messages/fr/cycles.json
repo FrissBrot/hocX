@@ -51,5 +51,6 @@
       "pattern": "Année associative [cy]/[cy_end]",
       "description": "D'une AG à l'autre, date de référence au choix"
     }
-  }
+  },
+  "presetsLegend": "Quand commence votre année ?"
 }
