@@ -129,7 +129,7 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
     {
       titleKey: "groups.settingsAreas",
       links: [
-        // Protokollvorlagen mit Bausteinen; das Arbeitsjahr (Zyklen) braucht templates.manage.
+        // Protokollvorlagen mit Bausteinen; der Jahreszyklus braucht templates.manage.
         ...(editsTemplates
           ? [{
               href: "/templates", labelKey: "sessionTemplates", icon: "templates" as const, match: ["/elements", "/cycles"],

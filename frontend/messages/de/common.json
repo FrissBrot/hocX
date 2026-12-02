@@ -412,5 +412,6 @@
     "noRows": "Keine Datenzeilen gefunden.",
     "cancel": "Abbrechen",
     "importing": "Importiere…"
-  }
+  },
+  "cycleFilterOnly": "Nur Jahreszyklus «{name}»"
 }

@@ -200,7 +200,7 @@
     "chooseCsv": "CSV-Datei auswählen"
   },
   "cycles": {
-    "fab": "Zyklus",
+    "fab": "Jahreszyklus",
     "deleteHint": "Löschen ist nur möglich, solange keine Vorlage zugeordnet ist."
   },
   "users": {

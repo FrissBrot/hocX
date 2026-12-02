@@ -61,11 +61,11 @@ hat höchstens einen Tag.
 ## Zyklen {#zyklen}
 
 Ein Termin gehört standardmässig zu dem [Zyklus](zyklen.md), in den sein Datum fällt (bei
-mehreren Zyklus-Definitionen zu je einem pro Definition). Das gilt für neu angelegte, per
+mehreren Jahreszyklen zu je einem Jahr pro Jahreszyklus). Das gilt für neu angelegte, per
 CSV importierte und – beim Anlegen eines neuen Zyklus – auch für bereits bestehende Termine.
 
 Im Feld **Zyklen** des Termins kannst du die Zuordnung von Hand ändern, z. B. wenn ein
-Anlass im August noch zum alten Arbeitsjahr zählen soll. Eine manuelle Zuordnung bleibt auch
+Anlass im August noch zum alten Scharjahr zählen soll. Eine manuelle Zuordnung bleibt auch
 bei einer Datumsänderung bestehen; eine unveränderte Standard-Zuordnung wandert mit dem
 Datum mit. Die Zuordnung bestimmt, in welchen Zyklusfiltern (Protokolle, Abgaben,
 Fotoalben) der Termin erscheint.

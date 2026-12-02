@@ -412,5 +412,6 @@
     "noRows": "No data rows found.",
     "cancel": "Cancel",
     "importing": "Importing…"
-  }
+  },
+  "cycleFilterOnly": "Only annual cycle “{name}”"
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { showsCycleChoice } from "@/lib/cycles/primary";
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -175,6 +176,8 @@ export function AssignCycleDialog({
         </div>
       ) : (
         <ModalSaveForm className="grid" onSubmit={onSubmit}>
+          {/* Auswahl nur bei mehr als einem freien Jahreszyklus (1.11); sonst gilt still der einzige */}
+          {showsCycleChoice(available) ? (
           <fieldset className="task-package-fieldset">
             <legend className="field-label">{t("cycleLabel")}</legend>
             <div className="task-package-radio-grid">
@@ -191,6 +194,7 @@ export function AssignCycleDialog({
               ))}
             </div>
           </fieldset>
+          ) : null}
           {config && current !== null ? (
             <fieldset className="task-package-fieldset">
               <legend className="field-label">{t("startLabel")}</legend>

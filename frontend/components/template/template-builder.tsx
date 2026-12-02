@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { DataTable } from "@/components/ui/data-table";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
+import { primaryCycleId, showsCycleField } from "@/lib/cycles/primary";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { SearchInput } from "@/components/ui/search-input";
 import { browserApiFetch } from "@/lib/api/client";
@@ -267,7 +268,9 @@ export function TemplateBuilder({ initialTemplates, availableCycleConfigs, canMa
   const showToast = useToast();
   const confirm = useConfirm();
   const [templates, setTemplates] = useState(initialTemplates);
-  const [form, setForm] = useState(initialTemplateCreate);
+  // Hauptzyklus vorausgewählt (1.11); das Feld erscheint nur bei mehr als einem Jahreszyklus
+  const initialCreate = { ...initialTemplateCreate, cycle_config_id: primaryCycleId(availableCycleConfigs) ?? "" };
+  const [form, setForm] = useState(initialCreate);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [search, setSearch] = useState("");
   const [duplicateTarget, setDuplicateTarget] = useState<TemplateSummary | null>(null);
@@ -302,7 +305,7 @@ export function TemplateBuilder({ initialTemplates, availableCycleConfigs, canMa
         })
       });
       setTemplates((current) => [created, ...current]);
-      setForm(initialTemplateCreate);
+      setForm(initialCreate);
       setShowCreateForm(false);
       showToast(t("createdToast", { name: created.name }), "success");
     } catch (error) {
@@ -406,18 +409,20 @@ export function TemplateBuilder({ initialTemplates, availableCycleConfigs, canMa
               <span className="field-help">{t("titlePatternHelp")}</span>
             </label>
           </div>
+          {showsCycleField(availableCycleConfigs, form.cycle_config_id, { isNew: true }) ? (
           <label className="field-stack">
-            <span className="field-label">{t("cycleLabel")}</span>
-            <SearchableSelect
-              options={availableCycleConfigs}
-              getId={(cc) => cc.id}
-              getLabel={(cc) => cc.name}
-              value={form.cycle_config_id || null}
-              onChange={(cc) => setForm((current) => ({ ...current, cycle_config_id: cc ? String(cc.id) : "" }))}
-              nullLabel={t("noCycle")}
-            />
-            <span className="field-help">{t("cycleHelp")}</span>
-          </label>
+              <span className="field-label">{t("cycleLabel")}</span>
+              <SearchableSelect
+                options={availableCycleConfigs}
+                getId={(cc) => cc.id}
+                getLabel={(cc) => cc.name}
+                value={form.cycle_config_id || null}
+                onChange={(cc) => setForm((current) => ({ ...current, cycle_config_id: cc ? String(cc.id) : "" }))}
+                nullLabel={t("noCycle")}
+              />
+              <span className="field-help">{t("cycleHelp")}</span>
+            </label>
+          ) : null}
           <label className="checkbox-row">
             <input
               type="checkbox"
@@ -1227,18 +1232,20 @@ export function TemplateEditor({
               <span className="field-help">{t("titlePatternHelp")}</span>
             </label>
           </div>
+          {showsCycleField(availableCycleConfigs, templateMeta.cycle_config_id, { isNew: false }) ? (
           <label className="field-stack">
-            <span className="field-label">{t("cycleLabel")}</span>
-            <SearchableSelect
-              options={availableCycleConfigs}
-              getId={(cc) => cc.id}
-              getLabel={(cc) => cc.name}
-              value={templateMeta.cycle_config_id || null}
-              onChange={(cc) => setTemplateMeta((current) => ({ ...current, cycle_config_id: cc ? String(cc.id) : "" }))}
-              nullLabel={t("noCycle")}
-            />
-            <span className="field-help">{t("cycleHelp")}</span>
-          </label>
+              <span className="field-label">{t("cycleLabel")}</span>
+              <SearchableSelect
+                options={availableCycleConfigs}
+                getId={(cc) => cc.id}
+                getLabel={(cc) => cc.name}
+                value={templateMeta.cycle_config_id || null}
+                onChange={(cc) => setTemplateMeta((current) => ({ ...current, cycle_config_id: cc ? String(cc.id) : "" }))}
+                nullLabel={t("noCycle")}
+              />
+              <span className="field-help">{t("cycleHelp")}</span>
+            </label>
+          ) : null}
           <label className="field-stack">
             <span className="field-label">{t("todoEventTagLabel")}</span>
             <SearchableSelect

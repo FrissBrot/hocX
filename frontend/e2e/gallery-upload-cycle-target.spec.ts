@@ -20,6 +20,11 @@ test("uploading with a Zyklus target puts the photo in that cycle's auto-album",
   });
   expect(created.ok(), await created.text()).toBeTruthy();
   const cycleConfig = await created.json();
+  // Ein zweiter Jahreszyklus, damit die Auswahl erscheint (1.11: bei nur einem gilt still der
+  // Hauptzyklus, die Auswahl ist ausgeblendet).
+  const second = await request.post("/api/cycle-configs", { data: { name: `E2E Zweit ${suffix}` } });
+  expect(second.ok(), await second.text()).toBeTruthy();
+  const secondConfig = await second.json();
 
   try {
     await page.goto("/photos");
@@ -75,6 +80,9 @@ test("uploading with a Zyklus target puts the photo in that cycle's auto-album",
     await expect(albumCard).toBeVisible();
     await expect(albumCard.getByText(/^1 Foto$/)).toBeVisible();
   } finally {
-    await request.delete(`/api/cycle-configs/${cycleConfig.id}`).catch(() => {});
+    // Nicht-Hauptzyklen zuerst: der Hauptzyklus lässt sich erst löschen, wenn er allein ist
+    for (const config of [cycleConfig, secondConfig].sort((a, b) => Number(a.is_primary) - Number(b.is_primary))) {
+      await request.delete(`/api/cycle-configs/${config.id}`).catch(() => {});
+    }
   }
 });

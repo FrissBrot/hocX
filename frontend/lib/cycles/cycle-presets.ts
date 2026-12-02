@@ -42,11 +42,4 @@ export function cyclePresetPayload(preset: CyclePreset, t: TFunc, reset?: { mont
 }
 
 /** Vorschau eines Namensmusters (wie backend/app/core/cycle_utils.format_cycle_name). */
-export function formatCycleName(pattern: string | null | undefined, cycleYear: number): string {
-  if (!pattern) return `${cycleYear}/${cycleYear + 1}`;
-  return pattern
-    .replaceAll("[cy_end]", String(cycleYear + 1))
-    .replaceAll("{cy_end}", String(cycleYear + 1))
-    .replaceAll("[cy]", String(cycleYear))
-    .replaceAll("{cy}", String(cycleYear));
-}
+export { formatCycleName } from "@/lib/utils/cycle";

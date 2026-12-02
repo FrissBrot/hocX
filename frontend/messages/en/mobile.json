@@ -200,7 +200,7 @@
     "chooseCsv": "Choose CSV file"
   },
   "cycles": {
-    "fab": "Cycle",
+    "fab": "Annual cycle",
     "deleteHint": "Deleting is only possible while no template is assigned."
   },
   "users": {

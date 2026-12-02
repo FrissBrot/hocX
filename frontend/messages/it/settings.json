@@ -99,7 +99,7 @@
     },
     "cards": {
       "sessionTemplates": {
-        "description": "Modelli di verbale, elementi e anno di lavoro delle sedute."
+        "description": "Modelli di verbale, elementi e ciclo annuale delle sedute."
       },
       "taskPackages": {
         "description": "Compiti ricorrenti raggruppati in pacchetti da assegnare a una seduta."
