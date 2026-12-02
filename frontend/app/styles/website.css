@@ -2301,6 +2301,7 @@
 .ws-phone-setup .ws-chip {
   align-self: flex-start;
   margin-top: var(--space-1);
+  white-space: normal;
 }
 
 .ws-setup-step {
@@ -2774,6 +2775,18 @@
 
   .ws-editor-outline,
   .ws-avatars {
+    display: none;
+  }
+}
+
+/* Smartphone (wie im Design v3): auch die Seitenspalte weglassen, der Inhalt bekommt die ganze
+   Breite. Ohne diese Regel liess die 760er-Regel oben eine leere zweite Spalte stehen. */
+@container ws-hero-visual (max-width: 540px) {
+  .ws-editor-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ws-editor-side {
     display: none;
   }
 }
