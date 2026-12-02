@@ -626,3 +626,27 @@ def test_deleting_person_removes_its_open_decisions(db, server):
     ParticipantService().delete_participant(db, kai.id, tenant_id=tenant.id)
     db.expire_all()
     assert db.scalar(select(func.count()).select_from(IntegrationConflict).where(IntegrationConflict.connection_id == connection_id)) == 0
+
+
+def test_change_selection_with_stored_token(db, server):
+    tenant, user, connection_id = _setup(db, server)
+    options = hitobito_routes.hitobito_connection_options(connection_id, db=db, user=user)
+    assert options.layer_group_id == "100" and {group.id for group in options.groups} >= {"100", "101", "104"}
+    # Token kommt aus dem Speicher, nie aus der Antwort
+    assert TOKEN not in options.model_dump_json()
+    read = hitobito_routes.update_hitobito_connection(
+        connection_id, HitobitoConnectionUpdate(selection=_selection([*LEADERS, "Group::ChildGroup::Child"])), db=db, user=user,
+    )
+    assert "Group::ChildGroup::Child" in read.people.role_types
+    _sync(db, user, connection_id)
+    assert _person(db, tenant.id, "Lia", "Meier") is not None
+    # Ehemalige bleiben gesperrt
+    with pytest.raises(HTTPException) as error:
+        hitobito_routes.update_hitobito_connection(
+            connection_id, HitobitoConnectionUpdate(selection=_selection(groups=["100", "104"])), db=db, user=user,
+        )
+    assert _code(error) == "invalid_groups"
+    stranger = _admin(db, make_tenant(db, "Fremd Auswahl"))
+    with pytest.raises(HTTPException) as error:
+        hitobito_routes.hitobito_connection_options(connection_id, db=db, user=stranger)
+    assert error.value.status_code == 404

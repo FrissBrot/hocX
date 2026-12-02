@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 857 (Plattform-Admin: 231)
-- Mandanten-Routen mit Rechteprüfung: 521
+- Routen gesamt: 858 (Plattform-Admin: 231)
+- Mandanten-Routen mit Rechteprüfung: 522
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 105
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 34
@@ -466,6 +466,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/integrations/hitobito/connections/{connection_id}/conflicts` | integrations.manage, participants.manage |
 | `POST /api/integrations/hitobito/connections/{connection_id}/conflicts/resolve` | integrations.manage, participants.manage |
 | `POST /api/integrations/hitobito/connections/{connection_id}/ignored/reset` | integrations.manage, participants.manage |
+| `GET /api/integrations/hitobito/connections/{connection_id}/options` | integrations.manage, participants.manage |
 | `GET /api/integrations/hitobito/instances` | integrations.manage, participants.manage |
 | `POST /api/integrations/hitobito/options` | integrations.manage, participants.manage |
 | `POST /api/integrations/hitobito/preview` | integrations.manage, participants.manage |

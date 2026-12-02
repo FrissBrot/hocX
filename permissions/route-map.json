@@ -3145,6 +3145,13 @@
         "participants.manage"
       ]
     },
+    "GET /api/integrations/hitobito/connections/{connection_id}/options": {
+      "handler": "hitobito_sources.hitobito_connection_options",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ]
+    },
     "GET /api/integrations/hitobito/instances": {
       "handler": "hitobito_sources.hitobito_instances",
       "requires": [

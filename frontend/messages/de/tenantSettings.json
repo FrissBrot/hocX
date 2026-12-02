@@ -1436,7 +1436,11 @@
         "ignoredText": "Ignorierte oder in hocX gelöschte Personen legt der Abgleich nicht neu an. Wieder aufnehmen heisst: beim nächsten Abgleich neu zuordnen.",
         "ignoredReset": "Wieder aufnehmen",
         "save": "Speichern",
-        "error": "Die Einstellungen konnten nicht gespeichert werden."
+        "error": "Die Einstellungen konnten nicht gespeichert werden.",
+        "selectionTitle": "Gruppen und Rollen",
+        "selectionValue": "{groups, plural, one {# Gruppe} other {# Gruppen}}, {roles, plural, one {# Rolle} other {# Rollen}} gewählt",
+        "selectionChange": "Auswahl ändern",
+        "selectionHelp": "Die neue Auswahl gilt ab dem nächsten Abgleich (sofort fällig). Wer danach keine gewählte Rolle mehr hat, gilt als ausgetreten."
       },
       "disconnect": {
         "title": "{name} trennen?",

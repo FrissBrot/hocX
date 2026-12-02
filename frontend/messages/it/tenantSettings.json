@@ -1436,7 +1436,11 @@
         "ignoredText": "La sincronizzazione non ricrea le persone ignorate o eliminate in hocX. Riprenderle significa: abbinarle di nuovo alla prossima sincronizzazione.",
         "ignoredReset": "Riprendi",
         "save": "Salva",
-        "error": "Non è stato possibile salvare le impostazioni."
+        "error": "Non è stato possibile salvare le impostazioni.",
+        "selectionTitle": "Gruppi e ruoli",
+        "selectionValue": "{groups, plural, one {# gruppo} other {# gruppi}}, {roles, plural, one {# ruolo} other {# ruoli}} selezionati",
+        "selectionChange": "Modifica selezione",
+        "selectionHelp": "La nuova selezione vale dalla prossima sincronizzazione (subito). Chi poi non ha più un ruolo selezionato risulta uscito."
       },
       "disconnect": {
         "title": "Scollegare {name}?",

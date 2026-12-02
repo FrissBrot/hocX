@@ -164,6 +164,38 @@ def hitobito_options(payload: HitobitoOptionsRequest, user: CurrentUser = Depend
         found = hitobito.options(payload.host, token, payload.layer_group_id)
     except (ProviderError, InvalidSourceData, base_sync.SyncFailure) as exc:
         _provider_failure(exc)
+    return _options_read(found)
+
+
+@router.get("/integrations/hitobito/connections/{connection_id}/options", response_model=HitobitoOptions)
+def hitobito_connection_options(connection_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Gruppen und Rollentypen der verbundenen Ebene mit dem gespeicherten Token (Auswahl ändern in
+    den Einstellungen). Nur Lesen; ohne gespeicherten Token 409 «token_required»."""
+    tenant_id = _tenant(user)
+    connection = _load(db, tenant_id, connection_id)
+    _api_rate_limit(user, tenant_id)
+    token = _stored_token(connection)
+    if not token or connection.status == "needs_reauth":
+        raise _fail("token_required", status.HTTP_409_CONFLICT)
+    layer = str((connection.config or {}).get("layer_group_id") or "") or None
+    try:
+        found = hitobito.options(connection.instance_host, token, layer)
+    except (ProviderError, InvalidSourceData, base_sync.SyncFailure) as exc:
+        _provider_failure(exc)
+    return _options_read(found)
+
+
+def _stored_token(connection) -> str | None:
+    """Gespeicherter Token (nur für Abrufe, nie in Antworten); unlesbar = keiner."""
+    if not connection.secret_encrypted:
+        return None
+    try:
+        return (secrets.decrypt(connection.secret_encrypted) or {}).get("token")
+    except secrets.SecretDecryptError:
+        return None
+
+
+def _options_read(found) -> HitobitoOptions:
     return HitobitoOptions(
         instance=found.instance, profile=found.profile,
         layers=[HitobitoLayerRead(id=layer.id, name=layer.name, type=layer.type, role_count=layer.role_count) for layer in found.layers],
@@ -269,8 +301,7 @@ def update_hitobito_connection(
     if payload.selection is not None or token is not None:
         _api_rate_limit(user, tenant_id)
     if payload.selection is not None:
-        stored = secrets.decrypt(connection.secret_encrypted) if connection.secret_encrypted else None
-        check_token = token or (stored or {}).get("token")
+        check_token = token or _stored_token(connection)
         if not check_token:
             raise _fail("token_required", status.HTTP_409_CONFLICT)
         selection = _selection(payload.selection)

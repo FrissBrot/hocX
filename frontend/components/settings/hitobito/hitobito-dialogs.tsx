@@ -13,9 +13,9 @@ import { browserApiFetch } from "@/lib/api/client";
 import { formatDate } from "@/lib/utils/format";
 
 import type { ExternalConnection } from "../external-sources-shared";
-import { useHitobitoErrorText } from "./hitobito-connect-dialog";
+import { SelectionFields, useHitobitoErrorText } from "./hitobito-connect-dialog";
 import {
-  INTERVAL_HOURS, type HitobitoConflict, type HitobitoConflictPage, type ResolveAction, type ResolveResult,
+  INTERVAL_HOURS, type HitobitoConflict, type HitobitoConflictPage, type HitobitoOptions, type ResolveAction, type ResolveResult,
 } from "./hitobito-shared";
 
 // Dialoge einer bestehenden hitobito-Verbindung: offene Entscheidungen (Konflikte, Austritte mit
@@ -183,9 +183,38 @@ export function HitobitoEditDialog({ connection, onClose, onSaved }: {
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const layerName = useId();
+  // Auswahl ändern: Optionen mit dem gespeicherten Token laden (nur auf Wunsch, ein Abruf bei hitobito)
+  const [options, setOptions] = useState<HitobitoOptions | null>(null);
+  const [groupIds, setGroupIds] = useState<string[]>(connection.people?.group_ids ?? []);
+  const [roleTypes, setRoleTypes] = useState<string[]>(connection.people?.role_types ?? []);
   const needsToken = connection.status === "needs_reauth" || !connection.has_stored_password;
   const tokenValid = /^[A-Za-z0-9_-]{20,200}$/.test(token.trim());
-  const ready = name.trim().length > 0 && (token.length === 0 || (tokenValid && consent)) && (!needsToken || tokenValid);
+  const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((item) => b.includes(item));
+  const selectionChanged = options !== null
+    && (!sameSet(groupIds, connection.people?.group_ids ?? []) || !sameSet(roleTypes, connection.people?.role_types ?? []));
+  const ready = name.trim().length > 0 && (token.length === 0 || (tokenValid && consent)) && (!needsToken || tokenValid)
+    && (options === null || (groupIds.length > 0 && roleTypes.length > 0));
+
+  async function loadSelection() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await browserApiFetch<HitobitoOptions>(`/api/integrations/hitobito/connections/${connection.id}/options`, { timeoutMs: 90_000 });
+      // Ebene bleibt; nur Gruppen und Rollen dieser Ebene sind wählbar
+      const layer = data.layers.filter((entry) => entry.id === (connection.people?.layer_group_id ?? data.layer_group_id));
+      setOptions({ ...data, layers: layer });
+      const groups = new Set(data.groups.filter((group) => group.selectable).map((group) => group.id));
+      const types = new Set(data.role_types.filter((row) => row.selectable).map((row) => row.type));
+      setGroupIds((current) => current.filter((id) => groups.has(id)));
+      setRoleTypes((current) => current.filter((type) => types.has(type)));
+    } catch (caught) {
+      setError(errorText(caught, t("edit.error")));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function save() {
     if (busy || !ready) return;
@@ -197,6 +226,8 @@ export function HitobitoEditDialog({ connection, onClose, onSaved }: {
         body: JSON.stringify({
           display_name: name.trim(), sync_interval_minutes: hours * 60, paused: needsToken ? null : paused,
           token: token ? token.trim() : null, consent: token ? consent : false,
+          selection: selectionChanged && connection.people?.layer_group_id
+            ? { layer_group_id: connection.people.layer_group_id, group_ids: groupIds, role_types: roleTypes } : null,
         }),
       });
       setToken("");
@@ -259,6 +290,23 @@ export function HitobitoEditDialog({ connection, onClose, onSaved }: {
             </span>
           </label>
         ) : null}
+        <section className="external-sources-block" aria-labelledby={`${formId}-selection`}>
+          <h3 className="external-sources-block-title" id={`${formId}-selection`}>{t("edit.selectionTitle")}</h3>
+          {options === null ? (
+            <>
+              <p className="muted">{t("edit.selectionValue", { groups: groupIds.length, roles: roleTypes.length })}</p>
+              <button type="button" className="button-secondary" onClick={() => void loadSelection()} disabled={busy || needsToken}>{t("edit.selectionChange")}</button>
+            </>
+          ) : (
+            <>
+              <SelectionFields
+                options={options} groupIds={groupIds} roleTypes={roleTypes} busy={busy} layerName={layerName}
+                onGroups={setGroupIds} onRoleTypes={setRoleTypes} onLayer={() => undefined}
+              />
+              <span className="field-help">{t("edit.selectionHelp")}</span>
+            </>
+          )}
+        </section>
         {connection.people?.ignored ? (
           <div className="external-sources-callout">
             <strong>{t("edit.ignoredTitle", { count: connection.people.ignored })}</strong>

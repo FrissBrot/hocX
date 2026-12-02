@@ -1436,7 +1436,11 @@
         "ignoredText": "Sync doesn't re-create ignored people or people deleted in hocX. Restoring means: they are matched again at the next sync.",
         "ignoredReset": "Restore",
         "save": "Save",
-        "error": "The settings could not be saved."
+        "error": "The settings could not be saved.",
+        "selectionTitle": "Groups and roles",
+        "selectionValue": "{groups, plural, one {# group} other {# groups}}, {roles, plural, one {# role} other {# roles}} selected",
+        "selectionChange": "Change selection",
+        "selectionHelp": "The new selection applies from the next sync (due right away). Anyone who then has no selected role counts as having left."
       },
       "disconnect": {
         "title": "Disconnect {name}?",

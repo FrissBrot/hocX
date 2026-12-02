@@ -1436,7 +1436,11 @@
         "ignoredText": "La synchronisation ne recrée pas les personnes ignorées ou supprimées dans hocX. Les reprendre signifie : les associer à nouveau lors de la prochaine synchronisation.",
         "ignoredReset": "Reprendre",
         "save": "Enregistrer",
-        "error": "Les paramètres n'ont pas pu être enregistrés."
+        "error": "Les paramètres n'ont pas pu être enregistrés.",
+        "selectionTitle": "Groupes et rôles",
+        "selectionValue": "{groups, plural, one {# groupe} other {# groupes}}, {roles, plural, one {# rôle} other {# rôles}} sélectionnés",
+        "selectionChange": "Modifier la sélection",
+        "selectionHelp": "La nouvelle sélection s’applique dès la prochaine synchronisation (immédiate). Qui n’a ensuite plus de rôle sélectionné est considéré comme sorti."
       },
       "disconnect": {
         "title": "Déconnecter {name} ?",

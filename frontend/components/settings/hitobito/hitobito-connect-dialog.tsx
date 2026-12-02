@@ -368,7 +368,8 @@ export function HitobitoConnectDialog({ onClose, onConnected, initialHost }: Hit
   );
 }
 
-function SelectionFields({ options, groupIds, roleTypes, busy, layerName, onGroups, onRoleTypes, onLayer }: {
+/** Gruppen- und Rollenauswahl (auch im Einstellungsdialog einer bestehenden Verbindung). */
+export function SelectionFields({ options, groupIds, roleTypes, busy, layerName, onGroups, onRoleTypes, onLayer }: {
   options: HitobitoOptions; groupIds: string[]; roleTypes: string[]; busy: boolean; layerName: string;
   onGroups: (ids: string[]) => void; onRoleTypes: (types: string[]) => void; onLayer: (layerId: string) => void;
 }) {

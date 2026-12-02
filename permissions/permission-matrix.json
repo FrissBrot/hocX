@@ -1717,6 +1717,12 @@
         "admin"
       ]
     },
+    "GET /api/integrations/hitobito/connections/{connection_id}/options": {
+      "handler": "hitobito_sources.hitobito_connection_options",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/integrations/hitobito/instances": {
       "handler": "hitobito_sources.hitobito_instances",
       "allowed": [
