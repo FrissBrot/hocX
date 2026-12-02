@@ -25,7 +25,7 @@ from app.schemas.finance import (
 from app.services import public_id_service
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
-from app.services.fine_name_masking import mask_transaction_reads
+from app.services.fine_name_masking import hides_fine_names, mask_transaction_reads
 
 router = APIRouter()
 repo = FinanceRepository()
@@ -129,7 +129,10 @@ def list_transactions(
     if internal_id is None:
         raise HTTPException(status_code=404, detail="Account not found")
     # Namen gebüsster Personen nur mit reports.personal (Fachentscheid 2026-11-25)
-    return mask_transaction_reads(repo.list_transactions(db, internal_id, skip=skip, limit=limit, year=year), user)
+    items = repo.list_transactions(db, internal_id, skip=skip, limit=limit, year=year)
+    if not hides_fine_names(user):
+        return items
+    return mask_transaction_reads(items, user, repo.fine_names_by_public_id(db, internal_id, [item.id for item in items]))
 
 
 @router.get("/finance/accounts/{account_id}/summary", response_model=FinancePeriodSummary)

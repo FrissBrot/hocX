@@ -294,6 +294,21 @@ class FinanceRepository:
             for row in rows
         ]
 
+    def fine_names_by_public_id(self, db: Session, account_id: int, public_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+        """Buchung (public_id) → Name der gebüssten Person, für die Maskierung ohne
+        ``reports.personal`` (fine_name_masking). Unabhängig vom Sperrgrund der Buchung."""
+        from app.services.fine_name_masking import fine_names_by_transaction
+
+        if not public_ids:
+            return {}
+        internal = dict(db.execute(
+            select(FinanceTransaction.id, FinanceTransaction.public_id).where(
+                FinanceTransaction.account_id == account_id, FinanceTransaction.public_id.in_(public_ids)
+            )
+        ).all())
+        names = fine_names_by_transaction(db, list(internal))
+        return {internal[tx_id]: name for tx_id, name in names.items()}
+
     def _lock_reasons(self, db: Session, transactions: list[FinanceTransaction]) -> dict[int, tuple[str, str | None]]:
         """Je gesperrter Buchung (Grund, Hinweis): Busse/Pendenzen-Busse (Name der Person) oder
         abgeschlossenes Protokoll (Protokollnummer). Gesammelt, eine Abfrage je Art."""
