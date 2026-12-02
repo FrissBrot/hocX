@@ -407,6 +407,7 @@
 
 .reminders-wizard-body {
   display: grid;
+  align-content: start;
   gap: var(--space-4);
   min-width: 0;
 }
@@ -791,6 +792,7 @@ body:has(.mobile-shell) .modal-shell.reminders-wizard {
 
 body:has(.mobile-shell) .reminders-wizard .reminders-wizard-actions {
   flex-wrap: nowrap;
+  width: 100%;
 }
 
 body:has(.mobile-shell) .reminders-wizard .reminders-wizard-actions > button {

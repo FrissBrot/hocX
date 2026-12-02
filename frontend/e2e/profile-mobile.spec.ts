@@ -143,7 +143,7 @@ test("Smartphone: Gerät einrichten bis «Verbindung erkannt», Gerät ansehen u
 
   // Widerrufen: Rückfrage als Blatt von unten
   await page.getByRole("button", { name: new RegExp(`^${m.connections.reminders.actions.remove}`) }).click();
-  const confirmDialog = page.getByRole("dialog").filter({ hasText: `E2E Mobil ${suffix}` });
+  const confirmDialog = page.getByRole("alertdialog").filter({ hasText: `E2E Mobil ${suffix}` });
   await expect(confirmDialog).toBeVisible();
   await shoot(page, "14-widerrufen", 390, false);
   await confirmDialog.getByRole("button", { name: m.connections.reminders.confirm.removeLabel }).click();
