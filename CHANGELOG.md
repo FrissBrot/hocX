@@ -8,15 +8,31 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+Feature-Version 1.11.0: Einrichtungs-Assistent für neue Vereine und Einrichtungskarte für bestehende,
+Hauptzyklus und Vorlagen für Jahreszyklen, Mitglieder aus hitobito (MiData, jubla.db, cevi.db) und aus
+Excel, Benachrichtigungen in der App, Speicher-Übersicht für Vereine und Plattform, Claude verbinden in
+fünf Schritten mit «standardmässig nichts freigegeben», «Mein Profil» und Termin-Export auf dem
+Smartphone bzw. mit Filtern, neue Anmeldung, Landingpage v3 und der Begriff «Beigezogene Dienstleister».
+Enthält alle Korrekturen aus 1.10.1.
 
 ### Wichtig beim Update
 
+- **Migrationen** `0505_tenant_locale_region` bis `0550_claude_default_deny` laufen automatisch (Kette
+  0493 → 0505 → 0510 → 0511 → 0520 → 0530 → 0540 → 0545 → 0550). `0550` übersetzt bestehende
+  Claude-Verbindungen ohne Auswahl in ausdrücklich «Alle …», damit sie gleich wirksam bleiben.
+- **Neue Jobs** `hitobito_sync`, `storage_usage_sample` (job-worker) und `inbox_maintenance` erscheinen unter
+  `/admin/jobs`.
+- **hitobito**: `HITOBITO_ENABLED` (Standard an) schaltet den Connector aus, `HITOBITO_EXTRA_HOSTS`
+  erlaubt weitere Instanzen; der API-Schlüssel wird mit dem bestehenden Schlüssel der externen Quellen
+  verschlüsselt.
 - **Speicher-Übersicht (1.11)**: optional `STORAGE_CAPACITY_BYTES` setzen (Grösse der Platte unter dem
   Garage-Datenpfad in Bytes, z. B. `df -B1` auf dem Volume `local_s3_data`). Garage meldet sie nur über
   seine interne Admin-API; ohne Wert zeigt die Übersicht «Kapazität nicht konfiguriert». Bei externem
   S3 den Preis je TB im Adminportal eintragen.
 
 ### Neu
+
+**Einrichtung und Jahreszyklus**
 
 - **Einrichtungs-Assistent.** Neue Organisationen werden nach der ersten Anmeldung Schritt für
   Schritt durch die Einrichtung geführt (`/setup`, auch auf dem Handy): Organisation mit
@@ -52,8 +68,9 @@ Installationen aktualisieren können.
   gilt für neue Personen, für Mails an Personen, die hocX noch nie geöffnet haben (z. B. Einladungen),
   und als Rückfall der Dokumentsprache. Der Kanton wird gegen die Regionen der OpenHolidays API
   geprüft und für Feiertage und Schulferien vorgeschlagen. Migration `0505_tenant_locale_region`.
-- **Mitglieder aus Excel importieren, mit Spaltenzuordnung.** Der Import unter Mitglieder nimmt neben CSV auch Excel-Dateien (.xlsx) an. hocX schlägt die Zuordnung der Spalten vor (Vorname/Prénom/Nome/First name, Nachname, Übername/Pfadiname, Firma, E-Mail/Courriel, Eintritt) und zeigt vor dem Import je Zeile, ob die Person neu ist, schon existiert (gleicher Name oder gleiche E-Mail) oder übersprungen wird. Neue Routen `POST /api/participants/import/preview` und `POST /api/participants/import` (Form-Feld `column_map`); `import-csv` bleibt als Alias.
-- **Termine aus Excel importieren.** `POST /api/events/import-csv[/preview]` nimmt zusätzlich .xlsx an; Termine und Mitglieder nutzen denselben Import-Dialog (`components/import/column-mapping-modal.tsx`).
+
+**Mitglieder**
+
 - **Mitglieder aus hitobito (MiData, jubla.db, cevi.db).** Unter Einstellungen › Externe Quellen
   verbindet ein Verein seine Schar bzw. Abteilung mit einem API-Schlüssel (nur lesend, verschlüsselt
   gespeichert, nur mit Zustimmung). hocX übernimmt Vorname, Nachname, E-Mail sowie Ein- und Austritt
@@ -64,6 +81,32 @@ Installationen aktualisieren können.
   mit Login und unsichere Zuordnungen, Abzeichen «aus MiData/jubla.db/cevi.db» in der Mitgliederliste,
   Abschnitt in der Datenauskunft, Trennen ohne Löschen. Job `hitobito_sync`, Migration 0520,
   Betreiber-Variablen `HITOBITO_ENABLED`, `HITOBITO_EXTRA_HOSTS`. In allen Abos enthalten.
+- **Mitglieder aus Excel importieren, mit Spaltenzuordnung.** Der Import unter Mitglieder nimmt neben CSV auch Excel-Dateien (.xlsx) an. hocX schlägt die Zuordnung der Spalten vor (Vorname/Prénom/Nome/First name, Nachname, Übername/Pfadiname, Firma, E-Mail/Courriel, Eintritt) und zeigt vor dem Import je Zeile, ob die Person neu ist, schon existiert (gleicher Name oder gleiche E-Mail) oder übersprungen wird. Neue Routen `POST /api/participants/import/preview` und `POST /api/participants/import` (Form-Feld `column_map`); `import-csv` bleibt als Alias.
+- **Termine aus Excel importieren.** `POST /api/events/import-csv[/preview]` nimmt zusätzlich .xlsx an; Termine und Mitglieder nutzen denselben Import-Dialog (`components/import/column-mapping-modal.tsx`).
+
+**Benachrichtigungen in der App**
+
+- **Glocke mit Zähler und Seite «Benachrichtigungen».** Jede bestehende Benachrichtigung (neue und
+  fällige Pendenzen, Abgaben, Bussen, Exporte, Importe, externe Quellen, Claude-Verbindungen,
+  Sicherheitshinweise, Mitteilungen des Betreibers, neue AVV-Version, Zahlungserinnerungen) erscheint
+  auch in hocX: Glocke oben rechts (neueste 8, Alle/Ungelesen, «Alle gelesen»), Seite mit Bereichen,
+  Tagesgruppen und «Als gelesen/ungelesen markieren»; auf dem Smartphone unter «Mehr». Gleiche
+  Ereignisse zur selben Sache werden zusammengefasst («3 neue Abgaben zu Lagerbudget»). Texte nennen
+  nur Titel und Nötigstes, keine Daten anderer Personen. Nur die Person selbst sieht ihre Einträge;
+  sie werden nach 90 Tagen gelöscht (Job `inbox_maintenance`).
+- **Automatisch gelesen.** Wer eine Pendenz öffnet oder erledigt, eine Busse über den Link ansieht,
+  einen Export herunterlädt, einen Import-Bericht öffnet, die AVV annimmt oder unter Profil ›
+  Sicherheit vorbeischaut, hat die Benachrichtigung dazu gelesen - auch über den Link in der Mail.
+  Wird die Sache gegenstandslos (Pendenz von jemand anderem erledigt oder gelöscht, Busse bezahlt
+  oder storniert, Verbindung wieder aktiv), gilt der Eintrag als «Erledigt».
+- **Kanal je Kategorie.** Unter Profil › Benachrichtigungen wählt jede Person je Kategorie «In hocX»,
+  «E-Mail» oder beides. Bisherige Mail-Einstellungen bleiben unverändert, «In hocX» ist für alle
+  eingeschaltet; Sicherheitshinweise und Mitteilungen des Betreibers kommen weiterhin immer per Mail.
+  Mails zu genau einer Pendenz bzw. Busse verlinken direkt darauf. Für Vereins-Admins neu: «Speicher
+  fast voll» (ab 80 % und 95 %, einmal je Stufe und Monat, aus der täglichen Speichermessung).
+
+**Speicher**
+
 - **Abo & Nutzung › Speicher.** Neuer Reiter für Vereins-Admins: Ring und Tabelle zeigen, wofür der
   Platz gebraucht wird (Fotos, Videos, Video-Kopien, Dateien, Protokoll-PDFs, Papierkorb, übrige) mit
   Anteil am Kontingent und freiem Platz, dazu woraus sich das Kontingent zusammensetzt (Abo und
@@ -84,31 +127,8 @@ Installationen aktualisieren können.
   Plattform-Summen sowie die grössten Beiträge je Monat (Termin, Album, Abgabe, Protokoll,
   Cloud-Import, Fotos; nur IDs und Bytes); Aufbewahrung 400 Tage. Migration `0530_storage_usage_sample`.
 
-- **Glocke mit Zähler und Seite «Benachrichtigungen».** Jede bestehende Benachrichtigung (neue und
-  fällige Pendenzen, Abgaben, Bussen, Exporte, Importe, externe Quellen, Claude-Verbindungen,
-  Sicherheitshinweise, Mitteilungen des Betreibers, neue AVV-Version, Zahlungserinnerungen) erscheint
-  auch in hocX: Glocke oben rechts (neueste 8, Alle/Ungelesen, «Alle gelesen»), Seite mit Bereichen,
-  Tagesgruppen und «Als gelesen/ungelesen markieren»; auf dem Smartphone unter «Mehr». Gleiche
-  Ereignisse zur selben Sache werden zusammengefasst («3 neue Abgaben zu Lagerbudget»). Texte nennen
-  nur Titel und Nötigstes, keine Daten anderer Personen. Nur die Person selbst sieht ihre Einträge;
-  sie werden nach 90 Tagen gelöscht (Job `inbox_maintenance`).
-- **Automatisch gelesen.** Wer eine Pendenz öffnet oder erledigt, eine Busse über den Link ansieht,
-  einen Export herunterlädt, einen Import-Bericht öffnet, die AVV annimmt oder unter Profil ›
-  Sicherheit vorbeischaut, hat die Benachrichtigung dazu gelesen - auch über den Link in der Mail.
-  Wird die Sache gegenstandslos (Pendenz von jemand anderem erledigt oder gelöscht, Busse bezahlt
-  oder storniert, Verbindung wieder aktiv), gilt der Eintrag als «Erledigt».
-- **Kanal je Kategorie.** Unter Profil › Benachrichtigungen wählt jede Person je Kategorie «In hocX»,
-  «E-Mail» oder beides. Bisherige Mail-Einstellungen bleiben unverändert, «In hocX» ist für alle
-  eingeschaltet; Sicherheitshinweise und Mitteilungen des Betreibers kommen weiterhin immer per Mail.
-  Mails zu genau einer Pendenz bzw. Busse verlinken direkt darauf. Für Vereins-Admins neu: «Speicher
-  fast voll» (ab 80 % und 95 %, einmal je Stufe und Monat, aus der täglichen Speichermessung).
-- **Unterauftragsbearbeiter: Hinweis zeigt, was sich ändert.** Informiert der Betreiber über eine neue
-  Liste der Unterauftragsbearbeiter, sehen die Vereins-Admins im Hinweis beim Öffnen (und in der
-  E-Mail) die Einträge, die seit der letzten Mitteilung neu sind, geändert wurden oder entfallen,
-  dazu Stichtag, Text des Betreibers und Link zur ganzen Liste. Auf dem Smartphone als Bottom-Sheet.
-  Jede Mitteilung hält dafür eine Momentaufnahme der Liste fest (Migration 0545); das Adminportal
-  zeigt vor dem Versand eine Vorschau des Hinweises. Unter Einstellungen › Datenschutz › Vertrag &
-  Hinweise führt ein Link zur aktuellen Liste.
+**Claude**
+
 - **Claude verbinden in fünf Schritten.** Der Assistent unter «Mein Profil › Verbindungen» führt neu
   durch Zweck und Laufzeit (mit Vorlagen wie «Protokolle zusammenfassen», «Lager planen»,
   «Jahresbericht schreiben»), Bereiche, Eingrenzen, Prüfen und freigeben sowie «In Claude verbinden».
@@ -124,6 +144,9 @@ Installationen aktualisieren können.
 - Backend: `GET /api/claude-access/me/connections/{id}/status` (schlanker Zustand der eigenen
   Verbindung, Rate-Limit 60/min) und `counts_only` für die Vorschau (nur Zahlen, eigenes Rate-Limit
   90/min). Der Bestätigungsdialog (Step-up) nennt den Grund der Aktion.
+
+**Smartphone und Export**
+
 - **Mein Profil auf dem Smartphone:** Auf Handy und Tablet ist «Mein Profil» jetzt ein Einstieg mit
   Person und allen Bereichen als Liste (Angaben, Benachrichtigungen, Sicherheit, Verbindungen, Meine
   Daten), «Abmelden» ganz unten. Jeder Bereich ist ein eigener Bildschirm mit «‹ Profil»; erreichbar
@@ -143,6 +166,24 @@ Installationen aktualisieren können.
   der Server prüft den Filter streng (ungültige Werte: 422, fremde Zyklen: 404). Auf dem Smartphone
   gibt es den Export neu oben auf der Terminseite (Dokument-Symbol neben der Suche).
 
+**Rechtliches**
+
+- **Beigezogene Dienstleister: Hinweis zeigt, was sich ändert.** Informiert der Betreiber über eine neue
+  Liste der beigezogenen Dienstleister, sehen die Vereins-Admins im Hinweis beim Öffnen (und in der
+  E-Mail) die Einträge, die seit der letzten Mitteilung neu sind, geändert wurden oder entfallen,
+  dazu Stichtag, Text des Betreibers und Link zur ganzen Liste. Auf dem Smartphone als Bottom-Sheet.
+  Jede Mitteilung hält dafür eine Momentaufnahme der Liste fest (Migration 0545); das Adminportal
+  zeigt vor dem Versand eine Vorschau des Hinweises. Unter Einstellungen › Datenschutz › Vertrag &
+  Hinweise führt ein Link zur aktuellen Liste.
+**Zusammenspiel**
+
+- **Speicher, hitobito, Einrichtung und Export greifen ineinander.** Die tägliche Speichermessung löst
+  «Speicher fast voll» in der App aus (80 % und 95 %, je Stufe und Monat einmal, nur Konten mit `settings.manage`). hitobito verlangt im Modus
+  «Assistent» wie Import und Einladung zuerst den angenommenen AVV (Vorschau, Übernehmen,
+  Entscheidungen, Fortsetzen; `409 dpa_required`), der Abgleich-Job überspringt solche Vereine. Der
+  Assistent öffnet im Schritt «Mitglieder» direkt den Dialog «Mitglieder aus hitobito verbinden». Der
+  Termin-Export wählt ohne Zyklus der Seite die aktuelle Periode des Hauptzyklus vor.
+
 ### Geändert
 
 - **Begriffe Jahreszyklus und Stichtag.** Die Seite «Arbeitsjahr» heisst jetzt «Jahreszyklus»;
@@ -155,7 +196,6 @@ Installationen aktualisieren können.
   (`claude_area_without_release`). **Bestehende Verbindungen bleiben gleich wirksam:** Migration
   0550 übersetzt «keine Auswahl» in ausdrücklich «Alle …»; die Liste zeigt sie mit «Weit offen –
   jetzt eingrenzen».
-
 - Filter im Assistenten als Chips statt Auswahllisten (bei vielen Werten weiter mit Suche); vom Verein
   erzwungene Vorgaben (Namen ausblenden, keine Originale) erscheinen als Schloss statt als
   gesperrter Schalter. Das Beispielprotokoll der alten Vorschau entfällt.
@@ -181,6 +221,13 @@ Installationen aktualisieren können.
   der ganze Bildschirm mit dem Hauptknopf unten im Daumenbereich. Codes gehen in ein einziges Feld
   (Einfügen und automatisches Ausfüllen aus Mail oder App), das Passwort lässt sich anzeigen, auf dem
   Handy öffnet ein Knopf die Authenticator-App direkt. Abläufe und Sicherheitsregeln sind unverändert.
+- **«Beigezogene Dienstleister» auch in der App.** Popup, E-Mail, Benachrichtigung, Einstellungen,
+  Adminportal (Rechtliches, Systemstatus, Mail-Protokoll) und Admin-Suche sagen «Beigezogene
+  Dienstleister» (en Engaged service providers, fr Prestataires mandatés, it Fornitori incaricati);
+  im Rechtstext und im AVV bleibt der Rechtsbegriff.
+- **Landingpage:** Der Hinweis im Hero nennt wieder automatisch die Neuheit der letzten veröffentlichten
+  Version (website/content), die Fragen «Zählen alle Mitglieder zum Benutzerlimit?» und «Wie schützt
+  hocX Fotos von Kindern?» sind zurück.
 
 ### Sicherheit
 
