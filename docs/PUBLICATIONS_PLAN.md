@@ -462,8 +462,8 @@ Abschnitt 18: «Vereinszeitung», «Lagerzeitung», «Jahresbericht (GV)» als S
 
 1. Welche Druckerei und welche PDF-Vorgaben (PDF/X-Version, Farbprofil, Schnittmarken ja/nein)?
 2. Bindung: Rückstichheftung (Seitenzahl Vielfaches von 4) – immer?
-3. Gibt es eine Foto-Einwilligung, die berücksichtigt werden muss?
-4. Sollen die Seitenmuster pro Mandant gestaltbar sein (Phase 6) oder reichen 2–3 Stilvarianten?
+3. ~~Gibt es eine Foto-Einwilligung?~~ Nein (Stand 1.10.1) → wird gebaut, Abschnitt 17.3.
+4. Sollen die Seitenmuster pro Mandant gestaltbar sein (Phase 11) oder reichen 2–3 Stilvarianten?
 5. Schriften: Helvetica/Daily Grind sind lizenzpflichtig – Mandanten-Upload genügt (`assets.py`
    kann TTF/OTF), Lizenz liegt beim Verein.
 6. Rätselwettbewerb: Preise und Auslosung durch die Redaktion, oder nur «Lösung einsenden»?
