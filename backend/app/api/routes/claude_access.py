@@ -122,7 +122,10 @@ def _widens(old: settings_service.TenantCaps, payload: TenantSettingsUpdate) -> 
 def put_tenant_settings(payload: TenantSettingsUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.SETTINGS_MANAGE)
     require_feature(user, F.CLAUDE_ACCESS)
-    row = settings_service.tenant_row(db, user.current_tenant_id)
+    # Exklusiv gegen gleichzeitiges Anlegen/Ändern von Verbindungen: clamp_expiry unten sieht jede
+    # Verbindung, die noch mit den alten Obergrenzen entstanden ist; spätere lesen die neuen.
+    settings_service.lock_tenant_caps(db, user.current_tenant_id, exclusive=True)
+    row = settings_service.tenant_row(db, user.current_tenant_id, fresh=True)
     old = settings_service.caps_from_row(row)
     if payload.enabled and not old.enabled and not payload.acknowledged:
         raise HTTPException(status_code=422, detail={"code": "claude_ack_required", "message": "Hinweis bestätigen", "params": {}})

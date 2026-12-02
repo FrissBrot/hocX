@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.claude_access.constants import ALL_AREAS, AREA_PERMISSION, AVAILABLE_AREAS, MAX_EXPIRY_DAYS
@@ -46,8 +46,26 @@ class TenantCaps:
     force_name_masking: bool = False
 
 
-def tenant_row(db: Session, tenant_id: int) -> ClaudeAccessTenant | None:
-    return db.scalar(select(ClaudeAccessTenant).where(ClaudeAccessTenant.tenant_id == tenant_id))
+# Namensraum für pg_advisory_xact_lock(ns, tenant_id): Obergrenzen des Vereins ändern (exklusiv)
+# gegen Verbindungen anlegen/ändern (geteilt). Ohne die Sperre liest eine Anlage die alte
+# Obergrenze, während der Verein sie senkt und die offenen Verbindungen kürzt - die noch nicht
+# festgeschriebene Verbindung entgeht dem Kürzen und behält ihren zu langen Ablauf.
+CAPS_LOCK_NAMESPACE = 909100031
+
+
+def lock_tenant_caps(db: Session, tenant_id: int, *, exclusive: bool) -> None:
+    """Bis zum Ende der Transaktion. Danach die Obergrenzen mit ``fresh=True`` lesen."""
+    function = "pg_advisory_xact_lock" if exclusive else "pg_advisory_xact_lock_shared"
+    db.execute(text(f"SELECT {function}(:ns, :tenant_id)"), {"ns": CAPS_LOCK_NAMESPACE, "tenant_id": tenant_id})  # sql-ok: fester Funktionsname aus dem Code
+
+
+def tenant_row(db: Session, tenant_id: int, *, fresh: bool = False) -> ClaudeAccessTenant | None:
+    """``fresh``: eine in dieser Session schon geladene Zeile neu aus der Datenbank lesen (nach
+    ``lock_tenant_caps``, sonst käme der Stand von vor der Sperre aus der Identity-Map)."""
+    statement = select(ClaudeAccessTenant).where(ClaudeAccessTenant.tenant_id == tenant_id)
+    if fresh:
+        statement = statement.execution_options(populate_existing=True)
+    return db.scalar(statement)
 
 
 def caps_from_row(row: ClaudeAccessTenant | None) -> TenantCaps:
@@ -60,8 +78,8 @@ def caps_from_row(row: ClaudeAccessTenant | None) -> TenantCaps:
     )
 
 
-def tenant_caps(db: Session, tenant_id: int) -> TenantCaps:
-    return caps_from_row(tenant_row(db, tenant_id))
+def tenant_caps(db: Session, tenant_id: int, *, fresh: bool = False) -> TenantCaps:
+    return caps_from_row(tenant_row(db, tenant_id, fresh=fresh))
 
 
 def user_state(db: Session, tenant_id: int, user_id: int) -> str:
