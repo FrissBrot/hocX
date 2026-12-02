@@ -9,7 +9,7 @@
   },
   "areaDescriptions": {
     "protocols": "Procès-verbaux finalisés sous forme de texte, sans amendes ni finances. Jamais les brouillons.",
-    "photos": "Photos réduites (1024 px), sans lieu, appareil ni numéro de série.",
+    "photos": "Photos réduites (1024 px), sans lieu, appareil ni numéro de série. Avec leur événement, aussi recherchables par événement.",
     "files": "Texte des documents (PDF, Word …), jamais le fichier original. Jamais d’importations cloud.",
     "submissions": "Remises de la boîte de dépôt choisies individuellement. Les contenus proviennent souvent de personnes extérieures à l’association.",
     "todos": "Tâches sans amendes ; jamais de tâches issues de projets de procès-verbaux.",
@@ -124,7 +124,7 @@
       "remove": "Retirer {name}",
       "unbounded": "Sans album ni choix individuel, Claude voit toutes les photos propres de votre organisation, limitées seulement par la source, les tags et la période. Choisissez plutôt des albums.",
       "originals": "Autoriser les originaux en pleine résolution",
-      "originalsHelp": "Pour la mise en page : Claude peut charger l'original, sans lieu, numéro de série ni propriétaire. Limite journalière propre, chaque accès est journalisé.",
+      "originalsHelp": "Pour la mise en page : Claude peut voir l'original (jusqu'à env. 5 Mo) et, pour la mise en page ou l'impression, récupérer le fichier original inchangé via un lien de téléchargement à usage unique (valable 10 minutes). Toujours sans lieu, numéro de série ni propriétaire. Limite journalière propre, chaque accès est journalisé.",
       "originalsNotAllowed": "L'organisation n'autorise pas les originaux. Claude ne voit que des images réduites.",
       "narrow": "Limiter davantage (s'applique à toutes les photos ci-dessus) :",
       "albumsHelp": "Seulement les photos des albums choisis, plus celles choisies une à une.",
@@ -314,7 +314,7 @@
       "events": "Heure, lieu et description, sans listes de personnes.",
       "todos": "Tâches ouvertes et terminées, sans amendes.",
       "files": "Texte des documents (PDF, Word), jamais le fichier original.",
-      "photos": "Réduites (1024 px), sans lieu ni données de l'appareil.",
+      "photos": "Réduites (1024 px), sans lieu ni données de l'appareil. Avec événement, recherche par événement.",
       "submissions": "Remises choisies une à une dans la boîte de remise."
     },
     "areaWarnings": {
@@ -427,14 +427,18 @@
       "ok": "Livré",
       "denied": "Refusé",
       "limited": "Limite atteinte",
-      "error": "Erreur"
+      "error": "Erreur",
+      "expired": "Expiré (inutilisé, recrédité)"
     },
     "tools": {
       "hocx_overview": "Aperçu",
       "photos_search": "Rechercher des photos",
       "photos_list_albums": "Lister les albums",
       "photo_get_image": "Charger une photo",
-      "photo_get_original": "Charger l'original",
+      "photo_get_original": "Voir l'original",
+      "photo_get_original_file": "Lien de téléchargement du fichier original",
+      "photo_original_download": "Fichier original téléchargé",
+      "photo_original_link": "Lien de téléchargement du fichier original",
       "protocols_list": "Lister les procès-verbaux",
       "protocol_get": "Lire un procès-verbal",
       "todos_list": "Lister les tâches",
@@ -472,7 +476,11 @@
       "originals_per_day": "Originaux par jour",
       "text_chars_per_day": "Volume de texte par jour",
       "limiter_unavailable": "Contrôle des limites indisponible",
-      "internal": "Erreur interne"
+      "internal": "Erreur interne",
+      "link_expired": "Lien expiré",
+      "link_used": "Lien déjà utilisé",
+      "original_format_unsupported": "Format sans fichier original inchangé",
+      "file_too_large": "Fichier trop volumineux"
     }
   },
   "user": {
@@ -547,7 +555,7 @@
       "help": "Limite pour toutes les connexions. Les membres y choisissent ce que leur Claude voit.",
       "photosHint": "Les photos peuvent montrer des enfants et des jeunes. N'autorisez les photos que si les consentements sont clarifiés.",
       "originals": "Également les originaux en pleine résolution",
-      "originalsHelp": "Sans lieu, numéro de série ni propriétaire. Les membres l'activent en plus pour chaque connexion.",
+      "originalsHelp": "Sans lieu, numéro de série ni propriétaire ; aussi comme fichier original inchangé via un lien de téléchargement à usage unique. Les membres l'activent en plus pour chaque connexion.",
       "submissionsHint": "Les remises contiennent des envois de personnes extérieures à l’association. Les membres ne peuvent les partager qu’individuellement."
     },
     "rules": {

@@ -136,12 +136,40 @@ class ClaudeConnectionToken(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
 
 
+class ClaudeOriginalLink(Base):
+    """Download-Link für ein Original (1.11, Migration 0555): kurzlebig, einmalig, an Verbindung
+    und Foto gebunden. Nur der SHA-256-Hash des Tokens wird gespeichert.
+
+    Zustand: offen (``used_at`` und ``expired_at`` leer), eingelöst (``used_at``) oder verfallen
+    (``expired_at``: abgelaufen ohne Einlösung, Tageslimit zurückgebucht, protokolliert)."""
+
+    __tablename__ = "claude_original_link"
+    __table_args__ = (
+        CheckConstraint("length(token_hash) = 64", name="ck_claude_original_link_hash"),
+        CheckConstraint("used_at IS NULL OR expired_at IS NULL", name="ck_claude_original_link_state"),
+        Index("idx_claude_original_link_connection", "connection_id"),
+        Index("idx_claude_original_link_tenant", "tenant_id"),
+        Index("idx_claude_original_link_file", "stored_file_id"),
+        Index("idx_claude_original_link_expires", "expires_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    connection_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("claude_connection.id", ondelete="CASCADE"), nullable=False)
+    stored_file_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("stored_file.id", ondelete="CASCADE"), nullable=False)
+    token_hash: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class ClaudeAccessLog(Base):
     """Zugriffsprotokoll: keine Inhalte, keine Suchbegriffe, keine IP."""
 
     __tablename__ = "claude_access_log"
     __table_args__ = (
-        CheckConstraint("outcome IN ('ok', 'denied', 'limited', 'error')", name="ck_claude_access_log_outcome"),
+        CheckConstraint("outcome IN ('ok', 'denied', 'limited', 'error', 'expired')", name="ck_claude_access_log_outcome"),
         CheckConstraint("cardinality(object_ids) <= 50", name="ck_claude_access_log_object_ids"),
         CheckConstraint("length(tool) BETWEEN 1 AND 64", name="ck_claude_access_log_tool"),
         Index("idx_claude_access_log_tenant_at", "tenant_id", "at"),

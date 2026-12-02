@@ -15,7 +15,8 @@ from app.models import ClaudeAccessLog, ClaudeConnection
 
 _logger = logging.getLogger("hocx.claude_access")
 
-OUTCOMES = ("ok", "denied", "limited", "error")
+# expired (1.11): Download-Link für eine Originaldatei ungenutzt abgelaufen (original_links.expire_due)
+OUTCOMES = ("ok", "denied", "limited", "error", "expired")
 # Höchstens so oft je Minute wird last_used_at geschrieben (spart Schreiblast)
 _TOUCH_SECONDS = 60
 

@@ -1091,7 +1091,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=${COMPOSE_PROJECT_NAME}_default"
-      - "traefik.http.routers.hocx-claude-connector.rule=Host(`${CLAUDE_CONNECTOR_DOMAIN:-claude-connector.invalid}`) && (Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`))"
+      - "traefik.http.routers.hocx-claude-connector.rule=Host(`${CLAUDE_CONNECTOR_DOMAIN:-claude-connector.invalid}`) && (Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`) || PathPrefix(`/download/`))"
       - "traefik.http.routers.hocx-claude-connector.entrypoints=websecure"
       - "traefik.http.routers.hocx-claude-connector.tls.certresolver=letsencrypt"
       - "traefik.http.routers.hocx-claude-connector.service=hocx-claude-connector"

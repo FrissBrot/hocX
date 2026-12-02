@@ -9,6 +9,8 @@
    Token-Wiederverwendung (der Connector schreibt selbst keine Benachrichtigungen - seine DB-Rolle
    braucht dafür keine Rechte), Mail an die Vereins-Admins, wenn eine Verbindung heute ein
    Tageslimit erreicht hat. Dedupe je Verbindung (und Tag bzw. Ablaufdatum) in ``publish``.
+6. Download-Links für Originaldateien (1.11): ungenutzt abgelaufene verfallen lassen (Protokoll
+   ``expired``, Tageslimit zurückgebucht), eingelöste/verfallene nach einem Tag löschen.
 
 Läuft ohne Mandantenbindung (alle Vereine). In Stapeln, damit keine lange Sperre entsteht.
 """
@@ -50,8 +52,14 @@ def run(db: Session, *, now: datetime | None = None) -> dict[str, int]:
     tokens = _batched_delete(db, ClaudeConnectionToken, ClaudeConnectionToken.expires_at <= now)
     logs = _batched_delete(db, ClaudeAccessLog, ClaudeAccessLog.at < now - timedelta(days=LOG_RETENTION_DAYS))
     connections = _batched_delete(db, ClaudeConnection, ClaudeConnection.ended_at < now - timedelta(days=ENDED_CONNECTION_RETENTION_DAYS))
+    # 1.11: ungenutzt abgelaufene Download-Links verfallen lassen (Protokoll, Rückbuchung), alte löschen
+    from app.claude_access import original_links
+
+    links_expired = original_links.expire_due(db, now=now)
+    links_purged = original_links.purge_old(db, now=now)
     notified = notify(db, now=now)
-    return {"expired": len(expired_ids), "tokens": tokens, "logs": logs, "connections": connections, **notified}
+    return {"expired": len(expired_ids), "tokens": tokens, "logs": logs, "connections": connections, "links_expired": links_expired,
+            "links_purged": links_purged, **notified}
 
 
 EXPIRY_NOTICE_DAYS = 7

@@ -1,6 +1,7 @@
 """Eigene App des Containers ``claude-connector`` (``uvicorn app.claude_access.connector_app:app``).
 
-Bewusst nur drei Dinge: OAuth-Endpunkte, Metadaten und ``/mcp`` (Plan 1.1). Die Router der
+Bewusst nur wenige Dinge: OAuth-Endpunkte, Metadaten, ``/mcp`` (Plan 1.1) und seit 1.11
+``/download/{token}`` (Originaldatei per einmaligem Link, ``downloads.py``). Die Router der
 Haupt-App (``app.main``) werden nicht eingebunden - «kein Zugriff auf die Admin-API» ist damit
 strukturell. Eigener DB-Pool (eigener Prozess), keine Cookies ausser dem kurzlebigen
 Zustimmungs-Cookie, keine CORS-Freigaben, keine OpenAPI-Doku.
@@ -17,7 +18,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.types import Receive, Scope, Send
 
 from app.core.validation_errors import validation_error_response
-from app.claude_access import mcp_server, oauth
+from app.claude_access import downloads, mcp_server, oauth
 from app.core.config import settings
 
 _logger = logging.getLogger("hocx.claude_access")
@@ -40,6 +41,8 @@ async def lifespan(_app: FastAPI):
 
 api = FastAPI(title="hocX Claude-Connector", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 api.include_router(oauth.router)
+# 1.11: Originaldatei per einmaligem Download-Link (öffentlich, registriert in public_links)
+api.include_router(downloads.router)
 
 
 @api.get("/healthz")
@@ -72,7 +75,10 @@ async def http_exception_handler(request: Request, exc: HTTPException):
 
 @api.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
-    _logger.exception("claude-connector: unerwarteter Fehler auf %s", request.url.path)
+    from app.core.error_log import redact_path
+
+    # Pfad ohne Token (/download/<token>, 1.11) - nie ein gültiges Geheimnis ins Log
+    _logger.exception("claude-connector: unerwarteter Fehler auf %s", redact_path(request.url.path))
     await run_in_threadpool(_record_error, exc)
     return JSONResponse({"error": "server_error"}, status_code=500, headers={"Cache-Control": "no-store"})
 

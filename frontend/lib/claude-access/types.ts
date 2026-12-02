@@ -261,7 +261,8 @@ export type ClaudeConnectionInput = {
   config: ClaudeConnectionConfig;
 };
 
-export type ClaudeAccessOutcome = "ok" | "denied" | "limited" | "error";
+// expired (1.11): Download-Link einer Originaldatei ungenutzt abgelaufen, Tageslimit zurückgebucht
+export type ClaudeAccessOutcome = "ok" | "denied" | "limited" | "error" | "expired";
 
 /** Werte von `deny_reason` (Vertrag Abschnitt 5a); `ok` hat null. */
 export type ClaudeDenyReason =
@@ -284,6 +285,11 @@ export type ClaudeDenyReason =
   | "image_unreadable"
   | "no_verifier"
   | "token_reuse"
+  // 1.11: Originaldatei per Download-Link (photo_get_original_file / photo_original_download)
+  | "link_expired"
+  | "link_used"
+  | "original_format_unsupported"
+  | "file_too_large"
   // outcome = "limited"
   | "calls_per_minute"
   | "calls_per_day"

@@ -371,6 +371,13 @@ def invalidate_claude_tokens(db: Session, *, tenant_id: int | None = None) -> in
         result = db.execute(text("DELETE FROM claude_connection_token"))
     else:
         result = db.execute(text("DELETE FROM claude_connection_token WHERE tenant_id = :tenant_id"), {"tenant_id": tenant_id})
+    # 1.11: offene Download-Links für Originaldateien ebenso (Hashes aus dem Sicherungsstand; ältere
+    # Stände vor Migration 0555 haben die Tabelle noch nicht)
+    if db.execute(text("SELECT to_regclass('public.claude_original_link') IS NOT NULL")).scalar():
+        if tenant_id is None:
+            db.execute(text("DELETE FROM claude_original_link"))
+        else:
+            db.execute(text("DELETE FROM claude_original_link WHERE tenant_id = :tenant_id"), {"tenant_id": tenant_id})
     return int(result.rowcount or 0)
 
 

@@ -510,7 +510,8 @@
       "claude_connection": "Claude",
       "caldav_connection": "Dispositivi (calendario)",
       "account_email_change": "E-mail di accesso",
-      "account_login_confirm": "Accesso"
+      "account_login_confirm": "Accesso",
+      "claude_original_link": "Originale Claude"
     },
     "reason": {
       "share_files": "Link pubblico a {count, plural, one {# file} other {# file}}",
@@ -527,7 +528,8 @@
       "claude_connection": "Connessione Claude «{name}» di {person} (sola lettura: {areas}){status, select, pending { – non ancora collegata} other {{hasClient, select, yes { – collegata a {client}} other {}}}}",
       "caldav_connection": "{events, select, 1 {Appuntamenti (sola lettura)} other {}}{events, select, 1 {{todos, select, 1 { e } other {}}} other {}}{todos, select, 1 {{events, select, 1 {compiti} other {Compiti}} ({scope, select, all {tutti quelli visibili} other {propri}}{tags, select, 0 {} other {, con filtro tag}}; {write, select, 1 {spuntare consentito} other {sola lettura}})} other {}} sul dispositivo «{device}» di {person}",
       "account_email_change": "Link per confermare la nuova e-mail di accesso di {person}{sent, select, 0 { (in fase di invio)} other {}}",
-      "account_login_confirm": "Link per confermare l’accesso di {person}{sent, select, 0 { (in fase di invio)} other {}}"
+      "account_login_confirm": "Link per confermare l’accesso di {person}{sent, select, 0 { (in fase di invio)} other {}}",
+      "claude_original_link": "Link di download monouso per «{file}» (collegamento Claude «{connection}» di {person})"
     },
     "expiry": {
       "date": "fino al {date}",

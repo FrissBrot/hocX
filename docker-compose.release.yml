@@ -1400,6 +1400,8 @@ services:
       CLAUDE_LIMIT_IMAGES_PER_DAY: ${CLAUDE_LIMIT_IMAGES_PER_DAY:-300}
       CLAUDE_LIMIT_ORIGINALS_PER_DAY: ${CLAUDE_LIMIT_ORIGINALS_PER_DAY:-30}
       CLAUDE_LIMIT_TEXT_CHARS_PER_DAY: ${CLAUDE_LIMIT_TEXT_CHARS_PER_DAY:-20000000}
+      # Originaldatei per Download-Link (1.11): grösste ausgelieferte Datei in MB
+      CLAUDE_ORIGINAL_FILE_MAX_MB: ${CLAUDE_ORIGINAL_FILE_MAX_MB:-100}
       TRUSTED_PROXY_HOSTS: ${TRUSTED_PROXY_HOSTS-traefik}
     secrets:
       - connector_database_url
@@ -1426,7 +1428,7 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=${COMPOSE_PROJECT_NAME}_edge"
       # Nur die Pfade des Connectors; alles andere auf diesem Host ergibt 404 von Traefik.
-      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.rule=Host(`${CLAUDE_CONNECTOR_DOMAIN:-claude-connector.invalid}`) && (Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`))"
+      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.rule=Host(`${CLAUDE_CONNECTOR_DOMAIN:-claude-connector.invalid}`) && (Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`) || PathPrefix(`/download/`))"
       - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.entrypoints=websecure"
       - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.tls.certresolver=${CLAUDE_CONNECTOR_DOMAIN:+${TRAEFIK_CERTRESOLVER:-letsencrypt}}"
       - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.priority=100"
