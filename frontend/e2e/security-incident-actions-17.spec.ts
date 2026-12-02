@@ -147,7 +147,7 @@ test.describe("Sicherheitsbereich 1.7: Aktionen im Vorfall", () => {
       await notify.focus();
       await page.keyboard.press("Enter");
       const modal = page.getByRole("dialog", { name: "Mandanten informieren" });
-      await expect(modal.getByText(/Jeder Verein sieht nur seine eigenen Zahlen/)).toBeVisible();
+      await expect(modal.getByText(/Jede Organisation sieht nur ihre eigenen Zahlen/)).toBeVisible();
       await modal.getByLabel(/Jungwacht Sursee/).check();
       await shots(page, "notify-modal");
       await modal.getByRole("button", { name: "2 Mandanten informieren" }).click();

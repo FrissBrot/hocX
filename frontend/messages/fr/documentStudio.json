@@ -768,7 +768,17 @@
     "title": "Titre",
     "todos": "Tâches",
     "year": "Par année",
-    "in_progress": "En cours"
+    "in_progress": "En cours",
+    "camp": "Camp",
+    "group_session": "Séance de groupe",
+    "leader_event": "Événement des responsables",
+    "other": "Autre",
+    "custom": "Du … au …",
+    "past": "Passés",
+    "upcoming": "À venir",
+    "exclude": "Sans",
+    "include": "Avec",
+    "only": "Uniquement vacances et jours fériés"
   },
   "examples": {
     "items": {
@@ -1435,7 +1445,16 @@
     "include_undated": "Inclure les tâches sans échéance",
     "overdue_only": "Seulement en retard",
     "show_fines": "Colonne « Amende » (si présente)",
-    "visible_columns": "Colonnes visibles"
+    "visible_columns": "Colonnes visibles",
+    "categories": "Catégories",
+    "holidays": "Vacances et jours fériés",
+    "range": "Période",
+    "untagged": "Sans tag",
+    "config_id": "Cycle annuel",
+    "cycles": "Cycles annuels",
+    "exclude_ids": "Événements désélectionnés",
+    "query": "Recherche",
+    "year": "Année"
   },
   "preview": {
     "chooseProtocol": "Choisir un procès-verbal",

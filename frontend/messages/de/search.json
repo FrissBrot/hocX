@@ -79,7 +79,7 @@
   "settingEntries": {
     "tenantName": {
       "label": "Name der Organisation",
-      "keywords": "Name Organisation Verein umbenennen Stammdaten"
+      "keywords": "Name Organisation Verein umbenennen Stammdaten Vereinsname"
     },
     "tenantLogo": {
       "label": "Profilbild der Organisation",

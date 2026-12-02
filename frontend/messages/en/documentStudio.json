@@ -768,7 +768,17 @@
     "title": "Title",
     "todos": "To-dos",
     "year": "Per year",
-    "in_progress": "In progress"
+    "in_progress": "In progress",
+    "camp": "Camp",
+    "group_session": "Group session",
+    "leader_event": "Leader event",
+    "other": "Other",
+    "custom": "From–to …",
+    "past": "Past",
+    "upcoming": "Upcoming",
+    "exclude": "Without",
+    "include": "With",
+    "only": "Holidays only"
   },
   "examples": {
     "items": {
@@ -1435,7 +1445,16 @@
     "include_undated": "Include tasks without due date",
     "overdue_only": "Overdue only",
     "show_fines": "“Fine” column (if any)",
-    "visible_columns": "Visible columns"
+    "visible_columns": "Visible columns",
+    "categories": "Categories",
+    "holidays": "Holidays",
+    "range": "Period",
+    "untagged": "No tag",
+    "config_id": "Annual cycle",
+    "cycles": "Annual cycles",
+    "exclude_ids": "Deselected events",
+    "query": "Search",
+    "year": "Year"
   },
   "preview": {
     "chooseProtocol": "Choose protocol",

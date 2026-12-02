@@ -768,7 +768,17 @@
     "title": "Titolo",
     "todos": "Compiti",
     "year": "Per anno",
-    "in_progress": "In corso"
+    "in_progress": "In corso",
+    "camp": "Campo",
+    "group_session": "Attività di gruppo",
+    "leader_event": "Evento capi",
+    "other": "Altro",
+    "custom": "Dal … al …",
+    "past": "Passati",
+    "upcoming": "Prossimi",
+    "exclude": "Senza",
+    "include": "Con",
+    "only": "Solo vacanze e festivi"
   },
   "examples": {
     "items": {
@@ -1435,7 +1445,16 @@
     "include_undated": "Includi attività senza scadenza",
     "overdue_only": "Solo scadute",
     "show_fines": "Colonna «Multa» (se presente)",
-    "visible_columns": "Colonne visibili"
+    "visible_columns": "Colonne visibili",
+    "categories": "Categorie",
+    "holidays": "Vacanze e festivi",
+    "range": "Periodo",
+    "untagged": "Senza tag",
+    "config_id": "Ciclo annuale",
+    "cycles": "Cicli annuali",
+    "exclude_ids": "Eventi deselezionati",
+    "query": "Ricerca",
+    "year": "Anno"
   },
   "preview": {
     "chooseProtocol": "Scegli verbale",

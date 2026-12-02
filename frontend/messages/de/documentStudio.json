@@ -768,7 +768,17 @@
     "title": "Titel",
     "todos": "Pendenzen",
     "year": "Pro Jahr",
-    "in_progress": "In Arbeit"
+    "in_progress": "In Arbeit",
+    "camp": "Lager",
+    "group_session": "Gruppenstunde",
+    "leader_event": "Leiteranlass",
+    "other": "Sonstiges",
+    "custom": "Von–bis …",
+    "past": "Vergangene",
+    "upcoming": "Kommende",
+    "exclude": "Ohne",
+    "include": "Mit",
+    "only": "Nur Ferien & Feiertage"
   },
   "examples": {
     "items": {
@@ -1435,7 +1445,16 @@
     "include_undated": "Ohne Fälligkeit mitnehmen",
     "overdue_only": "Nur überfällige",
     "show_fines": "Spalte «Busse» (wenn vorhanden)",
-    "visible_columns": "Sichtbare Spalten"
+    "visible_columns": "Sichtbare Spalten",
+    "categories": "Kategorien",
+    "holidays": "Ferien & Feiertage",
+    "range": "Zeitraum",
+    "untagged": "Ohne Tag",
+    "config_id": "Jahreszyklus",
+    "cycles": "Jahreszyklen",
+    "exclude_ids": "Abgewählte Termine",
+    "query": "Suche",
+    "year": "Jahr"
   },
   "preview": {
     "chooseProtocol": "Protokoll wählen",
